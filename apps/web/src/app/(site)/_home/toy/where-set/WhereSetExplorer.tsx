@@ -9,8 +9,8 @@ import type { MapPlace } from './types';
 
 /**
  * Which place is picked and which of its shows is up. A pin picks its place
- * (first show); "More set in {place}" steps to the place's next show. Images
- * and logos mount when their pin or button is hovered or focused, so a pick
+ * (first show); a dot on the tile picks one of the place's shows. Images
+ * and logos mount when their pin or dot is hovered or focused, so a pick
  * shows ones that are already loading.
  */
 export default function WhereSetExplorer({
@@ -47,19 +47,16 @@ export default function WhereSetExplorer({
     return null;
   }
 
-  const next = (current.step + 1) % place.shows.length;
-  const warmNext = () => {
-    const image = place.shows[next]?.image;
+  const warmStep = (step: number) => {
+    const image = place.shows[step]?.image;
     if (image !== undefined) {
       addWarm(image);
     }
   };
-  const stepOn = () => {
-    warmNext();
-    setCurrent({ place: current.place, step: next });
+  const select = (step: number) => {
+    warmStep(step);
+    setCurrent({ place: current.place, step });
   };
-  const onMore = place.shows.length > 1 ? stepOn : undefined;
-  const show = place.shows[current.step] ?? place.shows[0];
 
   return (
     <>
@@ -73,10 +70,10 @@ export default function WhereSetExplorer({
       <PlaceDetail
         images={images}
         metas={metas}
-        onMore={onMore}
-        onWarmMore={warmNext}
+        onSelect={select}
+        onWarm={warmStep}
         place={place}
-        show={show}
+        step={current.step}
         titles={titles}
         warm={warm}
       />

@@ -1,37 +1,28 @@
-import {
-  ButtonGhost,
-  Ghost,
-  PULSE,
-  TextLine,
-} from '@/components/ui/ghost/ghosts';
-import { arrowRightGlyph, pinGlyph } from '@/components/ui/icon/glyphs';
+import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import { ACTION_PAIR, ACTION_PAIR_BUTTON } from '../../actionPair';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
 import { TOY_TITLE } from '../../moments';
 import {
   DETAIL,
-  DETAIL_IMAGE,
-  DETAIL_META,
+  DETAIL_CHIP,
+  DETAIL_TEXT,
   DETAIL_TITLE,
   MAP_BOX,
   WHERE_CARD,
 } from './layout';
 
-const IMAGE = cn(DETAIL_IMAGE, GHOST_FILL);
-const DETAIL_GHOST = cn(DETAIL, PULSE);
+const TILE = cn(DETAIL, 'rounded-12', GHOST_FILL, PULSE);
 const MAP = cn(MAP_BOX, 'rounded-12', PULSE);
-const META = cn('text-meta', DETAIL_META);
+const CHIP = cn(DETAIL_CHIP, 'w-32 rounded-full');
 
 /**
  * Where are they set?'s placeholder: the card with a flat ghost in the
  * map's box (the dotted map reads as the finished card: no finished
- * surfaces in a skeleton), and the place's show beside it: the
- * backdrop's box with the title's line, the facts, "Open" and "More set in"
- * as flat pills (as wide as typical labels, so they wrap where the real
- * ones do).
+ * surfaces in a skeleton), and the place's tile beside it, from the same
+ * layout: the "Set in" chip's pill, the title's line and the facts' line.
+ * No dots: a place may have one show.
  */
 export default function WhereSetGhost() {
   return (
@@ -40,24 +31,16 @@ export default function WhereSetGhost() {
         <h2 className="sr-only">{TOY_TITLE['where-set']}</h2>
         <div className={WHERE_CARD}>
           <Ghost className={MAP} />
-          <div className={DETAIL_GHOST}>
-            <div className={IMAGE}>
+          <div className={TILE}>
+            <Ghost className={CHIP} />
+            <span className={DETAIL_TEXT}>
               <span className={DETAIL_TITLE}>
-                <TextLine className="text-title-3" width="w-40" />
+                <TextLine
+                  className="absolute bottom-0 left-0 text-title-3"
+                  width="w-40"
+                />
               </span>
-            </div>
-            <TextLine className={META} width="w-48" />
-            <span className={ACTION_PAIR}>
-              <ButtonGhost
-                className={ACTION_PAIR_BUTTON}
-                icon={arrowRightGlyph}
-                width="w-28"
-              />
-              <ButtonGhost
-                className={ACTION_PAIR_BUTTON}
-                icon={pinGlyph}
-                width="w-32"
-              />
+              <TextLine className="text-meta" width="w-48" />
             </span>
           </div>
         </div>

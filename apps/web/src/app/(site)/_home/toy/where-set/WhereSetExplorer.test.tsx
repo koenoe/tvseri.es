@@ -53,6 +53,10 @@ const renderExplorer = () =>
 
 const pin = (name: string) => screen.getByRole('button', { name });
 
+const tile = (name: string) => screen.getByRole('link', { name });
+
+const arrow = (name: string) => screen.getByRole('button', { name });
+
 describe('WhereSetExplorer', () => {
   it('a pin picks its place and its first show', () => {
     renderExplorer();
@@ -62,25 +66,53 @@ describe('WhereSetExplorer', () => {
 
     expect(pin('Tokyo: Tokyo Vice').getAttribute('aria-pressed')).toBe('true');
     expect(pin('Oslo: Norsemen').getAttribute('aria-pressed')).toBe('false');
-    expect(
-      screen
-        .getByRole('link', { name: 'Open Tokyo Vice' })
-        .getAttribute('href'),
-    ).toBe('/tv/2');
+    expect(tile('Tokyo Vice, set in Tokyo').getAttribute('href')).toBe('/tv/2');
   });
 
-  it('"More set in" steps through the place’s shows, wrapping around', () => {
+  it('the tile is one link to the show, named with its place', () => {
     renderExplorer();
-    expect(screen.queryByRole('button', { name: 'More set in Oslo' })).toBe(
-      null,
-    );
-    fireEvent.click(pin('Tokyo: Tokyo Vice'));
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(tile('Norsemen, set in Oslo').getAttribute('href')).toBe('/tv/1');
+    expect(screen.getByText('Set in Oslo')).toBeTruthy();
+  });
 
-    const more = screen.getByRole('button', { name: 'More set in Tokyo' });
-    fireEvent.click(more);
-    expect(screen.getByRole('link', { name: 'Open Giri/Haji' })).toBeTruthy();
-    fireEvent.click(more);
-    expect(screen.getByRole('link', { name: 'Open Tokyo Vice' })).toBeTruthy();
+  it('a place with one show has no arrows', () => {
+    renderExplorer();
+    expect(screen.queryByRole('button', { name: /show set in/ })).toBe(null);
+  });
+
+  it('the arrows step through the place’s shows, dimmed at the ends, beside the link', () => {
+    renderExplorer();
+    fireEvent.click(pin('Tokyo: Tokyo Vice'));
+    const back = arrow('Previous show set in Tokyo');
+    const on = arrow('Next show set in Tokyo');
+    expect(back.getAttribute('aria-disabled')).toBe('true');
+    expect(on.getAttribute('aria-disabled')).toBe('false');
+    expect(on.closest('a')).toBe(null);
+
+    fireEvent.click(on);
+
+    expect(tile('Giri/Haji, set in Tokyo').getAttribute('href')).toBe('/tv/3');
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe(
+      'Giri/Haji',
+    );
+    expect(on.getAttribute('aria-disabled')).toBe('true');
+    // at the end it stays put: no wrap-around
+    fireEvent.click(on);
+    expect(tile('Giri/Haji, set in Tokyo')).toBeTruthy();
+
+    fireEvent.click(back);
+    expect(tile('Tokyo Vice, set in Tokyo')).toBeTruthy();
+  });
+
+  it('hovering an arrow loads its show’s picture before the press', () => {
+    renderExplorer();
+    fireEvent.click(pin('Tokyo: Tokyo Vice'));
+    expect(screen.queryByText('image 2')).toBe(null);
+
+    fireEvent.pointerEnter(arrow('Next show set in Tokyo'));
+
+    expect(screen.getAllByText('image 2').length).toBeGreaterThan(0);
   });
 
   it('the old show’s facts fade out of reach while the new show’s arrive', () => {

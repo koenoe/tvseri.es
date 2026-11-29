@@ -19,9 +19,12 @@ import { showSeasons, showYears } from '../showFacts';
  */
 export default function ShowMeta({
   className,
+  fit,
   series,
 }: Readonly<{
   className?: string;
+  /** `drop` where the line can be narrower than its facts (`MetaRow`) */
+  fit?: 'drop';
   series: Pick<
     TvSeries,
     | 'firstAirDate'
@@ -35,7 +38,7 @@ export default function ShowMeta({
   const year = showYears(series);
   const seasons = showSeasons(series);
   return (
-    <MetaRow className={className}>
+    <MetaRow className={className} fit={fit}>
       <MetaItem icon={calendarGlyph}>{year}</MetaItem>
       <MetaItem icon={seasonGlyph}>{seasons}</MetaItem>
       <MetaItem icon={tagGlyph} shrink>

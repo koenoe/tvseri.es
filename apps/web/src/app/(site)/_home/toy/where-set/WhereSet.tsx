@@ -13,12 +13,7 @@ import { PAGE_COLUMN } from '../../frame';
 import { TOY_TITLE } from '../../moments';
 import DottedMap from './DottedMap';
 import { labelSides, MAP_PX, roomyPins } from './labelSide';
-import {
-  DETAIL_LOGO,
-  DETAIL_META,
-  DETAIL_TITLE_TEXT,
-  WHERE_CARD,
-} from './layout';
+import { DETAIL_LOGO, DETAIL_TITLE_TEXT, WHERE_CARD } from './layout';
 import type { MapPlace } from './types';
 import WhereSetExplorer from './WhereSetExplorer';
 import { MAP_HEIGHT, MAP_WIDTH, projectToMap } from './worldMap';
@@ -37,10 +32,11 @@ const DETAIL_TITLE_LOOK: TitleTreatmentLook = {
 
 /**
  * Where are they set?: the dotted world
- * map with a white pin per place, and the place's show on the right. The map
- * and every show's image, title (its logo when it has one) and facts are
- * rendered here; the explorer island only picks the pin and, with "More set
- * in {place}", the show. The block starts with the card: its title is a
+ * map with a white pin per place, and the place's show on the right (one
+ * tile, below the map until lg). The map and every show's image, title (its
+ * logo when it has one) and facts are rendered here; the explorer island
+ * only picks the pin and, with the tile's dots, the show. The block starts
+ * with the card: its title is a
  * visually hidden heading, for headings navigation and the region's name.
  */
 export default function WhereSet({
@@ -68,14 +64,12 @@ export default function WhereSet({
             className="object-cover"
             fill
             key={showId}
-            sizes="(min-width: 768px) 460px, 100vw"
+            sizes="(min-width: 1024px) 460px, 100vw"
             src={series.backdropImage}
           />
         ) : null,
       );
-      metas.push(
-        <ShowMeta className={DETAIL_META} key={showId} series={series} />,
-      );
+      metas.push(<ShowMeta fit="drop" key={showId} series={series} />);
       titles.push(
         <TitleTreatment
           key={showId}

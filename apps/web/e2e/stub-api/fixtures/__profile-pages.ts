@@ -17,6 +17,7 @@ import {
 import * as v from 'valibot';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
+import { seriesPrefs, userState } from './show/store.ts';
 import { fail, ok, viewerIdOf } from './user-profile/http.ts';
 import { isOutageId } from './user-profile/outage.ts';
 import { circlePeople } from './user-profile/pages-circle.ts';
@@ -252,15 +253,19 @@ export const routes: readonly StubRoute[] = [
       if (!entry || !request.headers.authorization) {
         return undefined;
       }
+      // Skips and the first-tracking answer live where `PATCH /prefs` keeps
+      // them (the show store); Hide is the Library's
+      const marks = userState(viewerIdOf(request.headers) ?? '');
       return ok({
         isFavorited: entry.favouriteAt !== null,
         isWatchlisted: entry.watchlistAt !== null,
         prefs: {
           firstTrackingAnsweredAt: null,
           neverAskBefore: false,
+          skipped: [],
+          ...(marks && seriesPrefs(marks, id)),
           paused: entry.hiddenAt === null ? null : 'hide',
           pausedAt: entry.hiddenAt,
-          skipped: [],
         },
       } satisfies SeriesStatus);
     },

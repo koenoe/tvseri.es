@@ -3,7 +3,7 @@ export type StubState = {
   feature?: string;
   /** the toy of the day, by kind (toy.ts); unset: the day's rotation pick */
   toy?: string;
-  /** the feature and the toy with long real titles (longTitles.ts), as from 2027 */
+  /** the feature and the toy with long real titles (longTitles.ts), as on the long-title week */
   longTitles?: boolean;
 };
 

@@ -74,6 +74,7 @@ curl -H 'x-api-key: stub' -H "Authorization: Bearer $A" localhost:4116/me/librar
 - A string body with a non-JSON `content-type` header is sent as it is (`/img/:kind/:file` placeholder SVGs, which need no key).
 - Person page (`fixtures/person.ts`, data in `fixtures/person/`): `17419` Bryan Cranston (living, upcoming work, 46 self credits, family and 87 awards, watched line), `129101` Lance Reddick (deceased, work after his death, one nomination, no family), `4242001` Wren Calloway (sparse: no photo, bio, links; two guest roles), `4242003` Mara Linden (spouse linked to Wren Calloway, children and upcoming work: the family block at its usual count, 3 lines on desktop and 2 below lg). Any other id is a 404.
 - A `handle` that returns `undefined` passes the request to the next matching route (file order; e.g. `/series/:id` for ids another fixture owns). Fixtures for invented people answer only for their own viewers and ids, so several streams can serve `/me` side by side.
+- One owner per route and viewer: a fixture that sorts first and answers for the same viewer shadows the state of the one after it. Every signed-in viewer here is also a profile person, so the show store (`show.ts`) alone answers `/me/library-ids` (over the person's profile Library) and `PATCH /me/series/:id/prefs`; the profile fixtures only follow those writes and pass on. `test/stubRouteOwners.test.ts` runs requests through the server's own first-answer loop (`dispatch.ts`).
 
 ## Profile sub-pages (Library, History, Circle)
 

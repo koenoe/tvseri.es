@@ -8,7 +8,7 @@ import type {
 
 import { featureKindOfDay } from '../../../../../packages/utils/src/rotation.ts';
 import { FIXTURE_TODAY, img, series } from './base.ts';
-import { LONG_TITLES_FROM, withLongTitles } from './longTitles.ts';
+import { isLongTitleDay, withLongTitles } from './longTitles.ts';
 import { COUNTDOWN_PREMIERES } from './premieres.ts';
 import { notFound, ok, type StubRoute } from './routes.ts';
 
@@ -239,12 +239,13 @@ export const FEATURES: Readonly<Record<string, Feature>> = {
 
 /**
  * Days the Countdown takes the feature slot (the API's rule, a big premiere
- * 3 days away or less), for `/dev/home?day=` and home-overflow: Thu 31
- * Dec with the sample titles, Sat 9 Jan 2027 with the long ones
+ * 3 days away or less), for `/dev/home?day=`: Sun 1 Nov 2026 with the
+ * sample titles, Sat 7 Nov with the long ones. Past days, like the long-title
+ * week: `/` asks for the real clock's day, which must draw the rotation.
  */
 const COUNTDOWN_DAYS: ReadonlySet<string> = new Set([
-  '2026-12-31',
-  '2027-01-09',
+  '2026-11-01',
+  '2026-11-07',
 ]);
 
 /** The Countdown's premieres as seen from `day`: the same days away */
@@ -268,7 +269,7 @@ export const FEATURE_ROUTES: Readonly<Record<string, StubRoute>> = {
       (COUNTDOWN_DAYS.has(date) ? 'countdown' : undefined) ??
       url.searchParams.get('kind') ??
       featureKindOfDay(date);
-    const long = date >= LONG_TITLES_FROM || state.longTitles;
+    const long = isLongTitleDay(date) || state.longTitles;
     const fixture =
       kind === 'countdown' && COUNTDOWN_DAYS.has(date)
         ? countdownFrom(date)

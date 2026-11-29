@@ -40,6 +40,9 @@ const STUB_SECRET = 'local-stub-only';
 /** A snapshot of this user's processes, for liveness checks. */
 export const liveness = (): Liveness => {
   const procs = allProcs();
+  // An unread table proves nothing dead: everything counts as alive, so no
+  // lock or entry is pruned on a failed `ps`.
+  if (!procs) return { hasGroup: () => true, isSame: () => true };
   const byPid = new Map(procs.map((info) => [info.pid, info]));
   const groups = new Set(procs.map((info) => info.pgid));
   return {
@@ -238,9 +241,13 @@ const findStubAuth = (
       existsSync(join(web, candidate.path)),
   );
 
-/** Stops every process of an entry (verified by PID + start time) and drops it. */
-const stopEntry = async (loaded: LoadedEntry): Promise<void> => {
+/**
+ * Stops every process of an entry (verified by PID + start time) and drops
+ * it. False when `ps` failed: nothing was signalled and the entry stays.
+ */
+const stopEntry = async (loaded: LoadedEntry): Promise<boolean> => {
   const { entry } = loaded;
+  let unverified = false;
   for (const proc of [...entry.procs].reverse()) {
     const outcome = await stopGroup(proc);
     console.log(`  ${proc.role} pid ${proc.pid}: ${outcome}`);
@@ -249,8 +256,15 @@ const stopEntry = async (loaded: LoadedEntry): Promise<void> => {
         `  PID ${proc.pid} now belongs to another process; left it alone.`,
       );
     }
+    unverified ||= outcome === 'unknown';
+  }
+  // Kept so the next `stop` can find the servers once `ps` answers again
+  if (unverified) {
+    console.log('  `ps` failed: nothing was signalled; run stop again.');
+    return false;
   }
   removeIfUnchanged(loaded.path, entry);
+  return true;
 };
 
 export const serve = async (ctx: Context, argv: readonly string[]) => {
@@ -262,7 +276,7 @@ export const serve = async (ctx: Context, argv: readonly string[]) => {
       removeIfUnchanged(loaded.path, loaded.entry);
     } else if (options.replace) {
       console.log(`Replacing ${options.name} at ${loaded.entry.url}`);
-      await stopEntry(loaded);
+      if (!(await stopEntry(loaded))) return 1;
     } else {
       console.log(
         `${options.name} already runs for this worktree at ${loaded.entry.url} (pid ${loaded.entry.procs[0]?.pid}). Use --replace to restart it.`,
@@ -482,7 +496,7 @@ export const stop = async (ctx: Context, argv: readonly string[]) => {
   }
   for (const loaded of mine) {
     console.log(`Stopping ${name} (${loaded.entry.url})`);
-    await stopEntry(loaded);
+    if (!(await stopEntry(loaded))) return 1;
   }
   return 0;
 };
@@ -497,6 +511,8 @@ const unknownListeners = (
   entries: readonly LoadedEntry[],
 ): readonly Unknown[] => {
   const procs = allProcs();
+  // Without the table every agent's server would read as a stray
+  if (!procs) return [];
   const pgidOf = new Map(procs.map((info) => [info.pid, info.pgid]));
   const ours = new Set(
     entries.flatMap(({ entry }) => entry.procs.map((p) => p.pid)),

@@ -36,12 +36,12 @@ const SIGNED_IN_DAY = {
 } as const;
 
 /**
- * Thu 7 Jan 2027: Did you know with the longest real titles
+ * Wed 4 Nov 2026: Did you know with the longest real titles
  * (`fixtures/home/longTitles.ts`; "Open Avatar: The Last Airbender" once ran
  * under its pager at 800). Signed out: the toy is the shared one.
  */
 const LONG_TITLE_DAY = {
-  day: '2027-01-07',
+  day: '2026-11-04',
   feature: 'Did you know',
   toy: 'Where are they set?',
 } as const;
@@ -307,7 +307,7 @@ for (const width of WIDTHS) {
       test('One season in stills holds a long title and twelve stills', async ({
         page,
       }) => {
-        await page.goto('/dev/home?day=2027-01-05');
+        await page.goto('/dev/home?day=2026-11-06');
         await expect(heading(page, 'One season in stills')).toBeVisible();
         await arrived(page);
         const problems = await page

@@ -1,13 +1,15 @@
 /**
  * Real series with the longest titles a moment draws, for the overflow
- * checks ("Open Avatar: The Last Airbender" ran under Did you
- * know's pager at 800, where "Open Breaking Bad" fitted). From
- * `LONG_TITLES_FROM` on, the feature and the toy of the day carry these
- * titles instead of the sample ones (`/dev/home?day=2027-01-04` and on, in the
- * e2e build; on `next dev`, which asks for today's moments, `POST
- * /__stub/state` `{ "longTitles": true }`).
+ * checks ("Open Avatar: The Last Airbender" ran under Did you know's pager at
+ * 800, where "Open Breaking Bad" fitted). On the long-title week, Mon 2 to
+ * Sun 8 Nov 2026, the feature and the toy of the day carry these titles
+ * instead of the sample ones (`/dev/home?day=2026-11-04`, in the e2e build;
+ * on `next dev`, which asks for today's moments, `POST /__stub/state`
+ * `{ "longTitles": true }`). The week is before the demo week (`base.ts`):
+ * `/` asks for the real clock's day, which never goes back to it.
  */
-export const LONG_TITLES_FROM = '2027-01-01';
+export const isLongTitleDay = (date: string): boolean =>
+  date >= '2026-11-02' && date <= '2026-11-08';
 
 const LONG_TITLES = [
   'Law & Order: Special Victims Unit',

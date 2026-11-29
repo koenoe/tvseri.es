@@ -1,0 +1,93 @@
+import type { LibraryIds, SeriesPrefs, SeriesStatus } from '@tvseri.es/schemas';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { answer, loadRoutes } from '../e2e/stub-api/dispatch.ts';
+import { VIEWERS } from '../e2e/stub-api/fixtures/show/store.ts';
+import { libraryIds } from '../e2e/stub-api/fixtures/user-profile/library.ts';
+import type { StubRoute } from '../e2e/stub-api/types';
+
+/**
+ * A signed-in viewer's request through the stub's own first-answer loop:
+ * every fixture's routes in file order, so a fixture that sorts first and
+ * answers for the same viewer shadows the one that owns the state.
+ */
+let routes: StubRoute[];
+beforeAll(async () => {
+  routes = await loadRoutes();
+});
+
+const ALEX = VIEWERS.alex.id;
+// The stub decodes the token without verifying it (`properties.id`)
+const token = `Bearer x.${Buffer.from(JSON.stringify({ properties: { id: ALEX } })).toString('base64url')}.x`;
+
+const call = async <T>(method: string, path: string, body?: unknown) => {
+  const reply = await answer(routes, {
+    body,
+    headers: { authorization: token },
+    method,
+    path,
+    query: new URLSearchParams(),
+  });
+  return reply?.body as T;
+};
+
+/** Lantern Bay: alex has watched its specials only */
+const LANTERN_BAY = 900006;
+
+describe("the stub's viewer routes", () => {
+  it('keep a skip: the reply and the next status read carry it', async () => {
+    const prefs = await call<SeriesPrefs>(
+      'PATCH',
+      `/me/series/${LANTERN_BAY}/prefs`,
+      { skip: ['S01E02'] },
+    );
+    expect(prefs.skipped).toContain('S01E02');
+    const status = await call<SeriesStatus>(
+      'GET',
+      `/me/series/${LANTERN_BAY}/status`,
+    );
+    expect(status.prefs.skipped).toContain('S01E02');
+  });
+
+  it('keep a skip on a show of the profile Library, whose status the Library answers', async () => {
+    const [id] = libraryIds('alex').inProgress;
+    await call('PATCH', `/me/series/${id}/prefs`, { skip: ['S01E01'] });
+    const status = await call<SeriesStatus>('GET', `/me/series/${id}/status`);
+    expect(status.isFavorited).toBeTypeOf('boolean');
+    expect(status.prefs.skipped).toContain('S01E01');
+  });
+
+  it("list a show the viewer marks among the library's ids", async () => {
+    const before = await call<LibraryIds>('GET', '/me/library-ids');
+    expect(before.inProgress).not.toContain(LANTERN_BAY);
+    await call('POST', `/user/${ALEX}/watched/series/${LANTERN_BAY}/season/1`, {
+      watchProvider: null,
+    });
+    const after = await call<LibraryIds>('GET', '/me/library-ids');
+    expect(after.inProgress).toContain(LANTERN_BAY);
+  });
+
+  it('refuse the library ids without a token', async () => {
+    const reply = await answer(routes, {
+      body: undefined,
+      headers: {},
+      method: 'GET',
+      path: '/me/library-ids',
+      query: new URLSearchParams(),
+    });
+    expect(reply?.status).toBe(401);
+  });
+
+  it("keep the profile Library's shows in the library's ids (New to you, relation pills)", async () => {
+    const profile = libraryIds('alex');
+    const ids = await call<LibraryIds>('GET', '/me/library-ids');
+    for (const list of [
+      'favorites',
+      'inProgress',
+      'watched',
+      'watchlist',
+    ] as const) {
+      expect(ids[list]).toEqual(expect.arrayContaining([...profile[list]]));
+    }
+  });
+});

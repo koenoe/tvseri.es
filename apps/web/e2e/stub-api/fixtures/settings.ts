@@ -23,9 +23,11 @@ import {
 import { fail, isRecord, isResponse, ok, requireViewer } from './show/http.ts';
 
 /**
- * Settings: the profile, services and region, the numbers in the header,
- * and the Plex status line. Import, Connected apps and Your data add their
- * own files (`settings-*.ts`) on the same store.
+ * Settings: the profile, services and region, the watch time, and the Plex
+ * status line. Import, Connected apps and Your data add their own files
+ * (`settings-*.ts`) on the same store. The other numbers (episodes, shows,
+ * follows, years) are the profile fixtures' (`__profile.ts`,
+ * `__profile-pages.ts`), which every settings viewer is one of.
  */
 
 const NOT_CONNECTED: ConnectionStatus = {
@@ -85,14 +87,6 @@ const publicUser = (user: User) => ({
 });
 
 const userState = (id: string) => settingsOf(id);
-
-const count =
-  (pick: (c: NonNullable<ReturnType<typeof userState>>['counts']) => number) =>
-  (request: StubRequest): StubResponse | undefined => {
-    const state = userState(request.params.id ?? '');
-    // Other fixtures' users (stats, profile) pass on to their routes
-    return state ? ok({ count: pick(state.counts) }) : undefined;
-  };
 
 const plexStatus = (viewer: SettingsViewer): WebhookStatus => {
   const plex = viewer.state.plex;
@@ -214,43 +208,12 @@ export const routes: readonly StubRoute[] = [
     },
     path: '/user/by-username/:username',
   },
-  { handle: count((c) => c.episodes), path: '/user/:id/watched/count' },
   {
     handle: ({ params }) => {
       const state = userState(params.id ?? '');
       return state ? ok({ runtime: state.counts.runtime }) : undefined;
     },
     path: '/user/:id/watched/runtime',
-  },
-  {
-    handle: (request) => {
-      if (!userState(request.params.id ?? '')) {
-        return undefined;
-      }
-      if (request.params.list === 'watched') {
-        return count((c) => c.shows)(request);
-      }
-      return request.params.list === 'in_progress'
-        ? count((c) => c.watching)(request)
-        : ok({ count: 0 });
-    },
-    path: '/user/:id/list/:list/count',
-  },
-  { handle: count((c) => c.followers), path: '/user/:id/followers/count' },
-  { handle: count((c) => c.following), path: '/user/:id/following/count' },
-  {
-    handle: ({ params }) => {
-      const state = userState(params.id ?? '');
-      return state
-        ? ok({
-            years: state.counts.years.map((year, index) => ({
-              episodes: 400 - index * 10,
-              year,
-            })),
-          })
-        : undefined;
-    },
-    path: '/user/:id/stats/years',
   },
   {
     handle: me(({ params }, viewer) =>

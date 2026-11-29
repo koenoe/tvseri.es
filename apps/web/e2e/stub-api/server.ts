@@ -8,13 +8,13 @@
  * every response, for pending states), `STUB_API_LOG=1` (prints one line
  * per request, so a measurement can count the API reads a page view causes).
  */
-import { readdir } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { serveOnLoopback } from '../helpers/loopback.ts';
+import { answer, loadRoutes, NS_PARAM } from './dispatch.ts';
 import type { StubRoute } from './types';
 
 // Isolated state: a signed-in test carries a namespace in its token (`ns`
@@ -23,8 +23,6 @@ import type { StubRoute } from './types';
 // state (marks, lists, settings, follows, picks) without any fixture knowing
 // about it: the resolve hook below tags each import made from inside a
 // namespaced module with `?stubns=<ns>`, giving it its own module instance.
-const NS_PARAM = 'stubns';
-const INTERCEPT = '*';
 const e2eDir = path.dirname(import.meta.dirname);
 
 // Fixtures may share helpers (`fixtures/<area>/*.ts`) imported without an
@@ -62,57 +60,6 @@ registerHooks({
 const port = Number(process.env.STUB_API_PORT ?? 3190);
 const delay = Number(process.env.STUB_API_DELAY_MS ?? 0);
 const logRequests = process.env.STUB_API_LOG === '1';
-const fixturesDir = path.join(import.meta.dirname, 'fixtures');
-
-async function loadRoutes(namespace?: string): Promise<StubRoute[]> {
-  const files = (await readdir(fixturesDir))
-    .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
-    .sort();
-  const modules = await Promise.all(
-    files.map(
-      (file) =>
-        import(
-          `${pathToFileURL(path.join(fixturesDir, file)).href}${namespace ? `?${NS_PARAM}=${encodeURIComponent(namespace)}` : ''}`
-        ) as Promise<{
-          intercept?: StubRoute['handle'];
-          routes?: readonly StubRoute[];
-        }>,
-    ),
-  );
-  // Every module's `intercept` sees every request of its namespace before
-  // any route (an outage a spec switched on, `fixtures/__outage.ts`), in
-  // file order; then the routes, in file order
-  return [
-    ...modules.flatMap((module) =>
-      module.intercept
-        ? [{ handle: module.intercept, path: INTERCEPT } as const]
-        : [],
-    ),
-    ...modules.flatMap((module) => module.routes ?? []),
-  ];
-}
-
-function match(
-  pattern: string,
-  pathname: string,
-): Record<string, string> | null {
-  const expected = pattern.split('/');
-  const actual = pathname.split('/');
-  if (expected.length !== actual.length) {
-    return null;
-  }
-  const params: Record<string, string> = {};
-  for (const [index, segment] of expected.entries()) {
-    const value = actual[index] ?? '';
-    if (segment.startsWith(':')) {
-      params[segment.slice(1)] = decodeURIComponent(value);
-    } else if (segment !== value) {
-      return null;
-    }
-  }
-  return params;
-}
-
 async function readBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) {
@@ -253,27 +200,14 @@ await serveOnLoopback(port, async (request, response) => {
     );
     return;
   }
-  for (const route of await routesFor(namespace, method)) {
-    const intercepting = route.path === INTERCEPT;
-    if (!intercepting && (route.method ?? 'GET') !== method) {
-      continue;
-    }
-    const params = intercepting ? {} : match(route.path, url.pathname);
-    if (!params) {
-      continue;
-    }
-    const result = await route.handle({
-      body,
-      headers: { authorization: request.headers.authorization },
-      method,
-      params,
-      path: url.pathname,
-      query: url.searchParams,
-    });
-    // No answer: the next matching route (e.g. a narrower fixture) decides.
-    if (!result) {
-      continue;
-    }
+  const result = await answer(await routesFor(namespace, method), {
+    body,
+    headers: { authorization: request.headers.authorization },
+    method,
+    path: url.pathname,
+    query: url.searchParams,
+  });
+  if (result) {
     if (delay > 0) {
       await new Promise((resolve) => setTimeout(resolve, delay));
     }

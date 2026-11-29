@@ -10,8 +10,9 @@ import { failRead, signInAs } from './helpers/session';
  * The stub (`fixtures/home/toy.ts`): signed out, three paths from Malcolm
  * in the Middle; `GET /home/connected?from=` answers five paths from any
  * show it knows, ending at Dept. Q, MobLand, Succession, Black Mirror, Six
- * Feet Under and Shameless. alex (the profile rig's library) has MobLand
- * and finished shows of her own; nina has an empty library.
+ * Feet Under and Shameless. alex has MobLand (her profile Library),
+ * Succession and Shameless (the show store's seed) and finished shows of her
+ * own; nina has an empty library.
  */
 const DAY = '/dev/home?day=2026-11-17';
 
@@ -66,9 +67,10 @@ test.describe('Connected by', () => {
     // one of alex's own shows, not the day's shared start
     expect(start).not.toBe('Malcolm in the Middle');
 
-    // MobLand (in alex's lists) is left out; three steps lead back to the first
+    // MobLand, Succession and Shameless (in alex's lists) are left out; three
+    // steps lead back to the first
     expect(await titles(page, 3)).toEqual(
-      ['Dept. Q', 'Succession', 'Black Mirror'].map(
+      ['Dept. Q', 'Black Mirror', 'Six Feet Under'].map(
         (end) => `${start} to ${end}, in 2 steps`,
       ),
     );

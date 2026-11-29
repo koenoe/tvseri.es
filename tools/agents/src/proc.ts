@@ -36,9 +36,13 @@ export const procInfo = (pid: number): ProcInfo | undefined => {
   return parsePsLine(result.stdout.split('\n')[0] ?? '');
 };
 
-/** Every process of this user (one `ps` call). */
-export const allProcs = (): readonly ProcInfo[] => {
+/**
+ * Every process of this user (one `ps` call). Undefined when `ps` failed (a
+ * timeout under load): an empty table would read every process as dead.
+ */
+export const allProcs = (): readonly ProcInfo[] | undefined => {
   const result = exec('ps', ['-x', '-o', PS_FIELDS]);
+  if (result.code !== 0) return undefined;
   return result.stdout
     .split('\n')
     .map(parsePsLine)
@@ -96,18 +100,18 @@ export const processCwds = (
   );
 };
 
-/** PIDs whose process group is `pgid`. */
-const groupMembers = (pgid: number): readonly number[] =>
-  allProcs()
-    .filter((info) => info.pgid === pgid)
-    .map((info) => info.pid);
+/** No member left in the group `pgid`; false while `ps` can't tell. */
+const groupGone = (pgid: number): boolean =>
+  allProcs()?.every((info) => info.pgid !== pgid) ?? false;
 
 export type StopOutcome =
   | 'stopped'
   | 'killed'
   | 'already-gone'
   | 'not-ours'
-  | 'still-running';
+  | 'still-running'
+  /** `ps` failed, so nothing could be verified and nothing was signalled. */
+  | 'unknown';
 
 /**
  * Stops the process group we started with `identity` (the leader's PID is
@@ -120,11 +124,13 @@ export const stopGroup = async (
   identity: ProcIdentity,
   graceMs = 10_000,
 ): Promise<StopOutcome> => {
+  // `ps -p` fails for a gone PID too, so the whole table tells a failed `ps`
+  // apart from a dead leader; without it the PID can't be verified as ours.
+  if (allProcs() === undefined) return 'unknown';
   const leader = procInfo(identity.pid);
   const leaderOurs = leader !== undefined && leader.lstart === identity.lstart;
   if (leader !== undefined && !leaderOurs) return 'not-ours';
-  if (!leaderOurs && groupMembers(identity.pid).length === 0)
-    return 'already-gone';
+  if (!leaderOurs && groupGone(identity.pid)) return 'already-gone';
   const signal = (sig: NodeJS.Signals) => {
     try {
       process.kill(-identity.pid, sig);
@@ -136,7 +142,7 @@ export const stopGroup = async (
   const deadline = Date.now() + graceMs;
   while (Date.now() < deadline) {
     await sleep(250);
-    if (groupMembers(identity.pid).length === 0) return 'stopped';
+    if (groupGone(identity.pid)) return 'stopped';
   }
   // Re-check the leader before escalating: it must still be ours or gone.
   const again = procInfo(identity.pid);
@@ -144,5 +150,5 @@ export const stopGroup = async (
     return 'not-ours';
   signal('SIGKILL');
   await sleep(500);
-  return groupMembers(identity.pid).length === 0 ? 'killed' : 'still-running';
+  return groupGone(identity.pid) ? 'killed' : 'still-running';
 };

@@ -1,14 +1,34 @@
 #!/bin/sh
 # Installed by `pnpm agents:git-guard install` into each agent worktree's
-# hooks folder (.husky/_). Refuses every update of refs/stash: all worktrees of
-# a repo share one stash list, so one agent's `git stash pop` can take another
-# agent's work. lint-staged's own backup (pre-commit) is let through.
+# hooks folder (.husky/_). Refuses updates of refs/stash (a new stash, clear):
+# all worktrees of a repo share one stash list, so one agent's stash can mix
+# with another agent's work. It can't see pop or drop (README, Git safety).
+# lint-staged's own backup (pre-commit) and pack-refs are let through.
 [ "$1" = "prepared" ] || exit 0
 grep -q ' refs/stash$' || exit 0
 
+git_pid=$PPID
+
+# pack-refs (which gc and maintenance run) moves refs/stash into packed-refs
+# without changing it; refusing it only made gc fail. Allowed when it is git's
+# own subcommand: the first word after git's options, not any word of the line.
+set -f
+set -- $(ps -o command= -p "$git_pid" 2>/dev/null)
+set +f
+[ $# -gt 0 ] && shift
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -c|-C|--git-dir|--work-tree|--namespace|--exec-path|--config-env)
+      [ $# -ge 2 ] || break
+      shift 2 ;;
+    -*) shift ;;
+    *) break ;;
+  esac
+done
+[ "$1" = "pack-refs" ] && exit 0
+
 # lint-staged (the pre-commit hook) stores its backup with `git stash store`:
 # allow it when the git process's own parent is the lint-staged Node process.
-git_pid=$PPID
 parent=$(ps -o ppid= -p "$git_pid" 2>/dev/null | tr -d ' ')
 case "$(ps -o command= -p "${parent:-0}" 2>/dev/null)" in
   *node*lint-staged*) exit 0 ;;

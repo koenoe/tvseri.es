@@ -140,18 +140,14 @@ export const plexMarks = (plex: StubPlex) => {
   };
 };
 
+/**
+ * Your data's export and Import's bookkeeping (`episodes`) and the watch time
+ * (`runtime`); the other numbers are the profile fixtures'
+ */
 export type StubCounts = {
   episodes: number;
-  /** Finished shows (WATCHED list) */
-  shows: number;
-  /** Shows watched in part (IN_PROGRESS list): "shows" in Settings is these plus the finished ones */
-  watching: number;
   /** All-time minutes */
   runtime: number;
-  followers: number;
-  following: number;
-  /** Years with dated marks, newest first */
-  years: number[];
 };
 
 export type SettingsState = {
@@ -235,14 +231,7 @@ const seedFor = (name: ViewerName): SettingsState => {
       return {
         counts: {
           episodes: 4812,
-          followers: 6,
-          following: 8,
           runtime: 158_400,
-          shows: 212,
-          watching: 0,
-          years: [
-            2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016,
-          ],
         },
         plex: {
           createdAt: '2025-02-01T10:00:00.000Z',
@@ -279,15 +268,7 @@ const seedFor = (name: ViewerName): SettingsState => {
       return {
         counts: {
           episodes: name === 'mira' ? 642 : 98_765,
-          followers: name === 'mira' ? 12 : 1234,
-          following: name === 'mira' ? 9 : 987,
           runtime: name === 'mira' ? 30_000 : 5_999_940,
-          shows: name === 'mira' ? 37 : 12_048,
-          watching: name === 'mira' ? 8 : 312,
-          years: [
-            2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016,
-            2015, 2014, 2013, 2012,
-          ],
         },
         plex: null,
         user: base,
@@ -297,12 +278,7 @@ const seedFor = (name: ViewerName): SettingsState => {
       return {
         counts: {
           episodes: 0,
-          followers: 0,
-          following: 0,
           runtime: 0,
-          shows: 0,
-          watching: 0,
-          years: [],
         },
         plex: null,
         user: { ...base, watchProviders: [] },
@@ -311,12 +287,7 @@ const seedFor = (name: ViewerName): SettingsState => {
       return {
         counts: {
           episodes: 312,
-          followers: 2,
-          following: 3,
           runtime: 9_900,
-          shows: 14,
-          watching: 5,
-          years: [2026, 2025, 2024],
         },
         plex: {
           createdAt: '2026-11-12T08:00:00.000Z',

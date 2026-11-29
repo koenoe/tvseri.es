@@ -60,7 +60,7 @@ import {
   unmark,
   watchedList,
 } from './show/marking.ts';
-import { profileStubShow } from './show/profile-shows.ts';
+import { profileStubShow, withProfileLibrary } from './show/profile-shows.ts';
 import {
   deletePreferred,
   episodeKey,
@@ -254,7 +254,9 @@ const meRoutes: readonly StubRoute[] = [
   {
     handle: me((_request, viewer) => {
       const state = mine(viewer.id);
-      return state ? ok(libraryIds(state)) : NOT_FOUND;
+      return state
+        ? ok(withProfileLibrary(viewer.user.username, libraryIds(state)))
+        : NOT_FOUND;
     }),
     path: '/me/library-ids',
   },

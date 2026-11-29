@@ -1,9 +1,4 @@
-import type {
-  ListItemFacts,
-  Overview,
-  SeriesPrefs,
-  TvSeries,
-} from '@tvseri.es/schemas';
+import type { ListItemFacts, Overview, TvSeries } from '@tvseri.es/schemas';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
 import { calendarOf } from './user-profile/calendar.ts';
@@ -72,7 +67,9 @@ import { withWatching } from './user-profile/watchingFollows.ts';
  * follows, per invented person (`user-profile/people.ts`). The file name
  * sorts before `_home.ts`, so these answer before Home's `/me*` routes; a
  * request that isn't about these people (another area's viewer or show)
- * gets no answer here and the next matching fixture decides.
+ * gets no answer here and the next matching fixture decides. The viewer's
+ * library ids and per-show prefs are the show store's (`show.ts`): an answer
+ * here would shadow its state, so a mark or a skip would never read back.
  */
 
 type Name = PersonName;
@@ -359,27 +356,12 @@ const seriesOf = (id: number): TvSeries | null => {
   } as unknown as TvSeries;
 };
 
-const prefsFor = (body: unknown): SeriesPrefs =>
-  ({
-    firstTrackingAnsweredAt: null,
-    neverAskBefore: false,
-    paused:
-      (body as { paused?: 'keep' | 'hide' | null } | undefined)?.paused ?? null,
-    pausedAt: Date.now(),
-    skipped: [],
-  }) as unknown as SeriesPrefs;
-
 export const routes: readonly StubRoute[] = [
   // The viewer
   {
     handle: (request) =>
       withViewer(request, (viewer) => ok(PEOPLE[viewer].user)),
     path: '/me',
-  },
-  {
-    handle: (request) =>
-      withViewer(request, (viewer) => ok(libraryIds(viewer))),
-    path: '/me/library-ids',
   },
   {
     handle: (request) =>
@@ -441,12 +423,6 @@ export const routes: readonly StubRoute[] = [
       ),
     path: '/me/circle',
   },
-  {
-    handle: (request) => withViewer(request, () => ok(prefsFor(request.body))),
-    method: 'PATCH',
-    path: '/me/series/:id/prefs',
-  },
-
   {
     handle: (request) =>
       withViewer(request, (viewer) => ok(PEOPLE[viewer].user)),

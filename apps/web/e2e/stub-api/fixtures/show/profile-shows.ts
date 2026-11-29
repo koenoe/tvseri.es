@@ -1,3 +1,6 @@
+import type { LibraryIds } from '@tvseri.es/schemas';
+
+import { libraryIds as profileLibraryIds } from '../user-profile/library.ts';
 import {
   catalogueShow as profileShowById,
   progressOf,
@@ -66,3 +69,26 @@ setSeriesSeeder((owner, seriesId) => {
       ),
     );
 });
+
+/**
+ * `GET /me/library-ids`: the marks and lists in this store, over the profile
+ * person's own Library (`user-profile/library.ts`), which the profile pages'
+ * New to you tags and relation pills read
+ */
+export const withProfileLibrary = (
+  owner: string,
+  ids: LibraryIds,
+): LibraryIds => {
+  if (!isPerson(owner)) {
+    return ids;
+  }
+  const profile = profileLibraryIds(owner);
+  const both = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) =>
+    [...new Set([...a, ...b])].sort((x, y) => x - y);
+  return {
+    favorites: both(profile.favorites, ids.favorites),
+    inProgress: both(profile.inProgress, ids.inProgress),
+    watched: both(profile.watched, ids.watched),
+    watchlist: both(profile.watchlist, ids.watchlist),
+  };
+};

@@ -13,7 +13,7 @@ import { toyKindOfDay } from '../../../../../packages/utils/src/rotation.ts';
 import { showById } from '../../stub-api/fixtures/user-profile/shows.ts';
 import { FIXTURE_TODAY, img, series, slugify } from './base.ts';
 import { TOP_PICKS, TRENDING } from './core.ts';
-import { LONG_TITLES_FROM, withLongTitles } from './longTitles.ts';
+import { isLongTitleDay, withLongTitles } from './longTitles.ts';
 import { notFound, ok, type StubRoute } from './routes.ts';
 
 /**
@@ -632,7 +632,7 @@ export const TOY_ROUTES: Readonly<Record<string, StubRoute>> = {
     const date = url.searchParams.get('date') ?? '';
     const fixture = TOYS[kind];
     const toy =
-      fixture && (date >= LONG_TITLES_FROM || state.longTitles)
+      fixture && (isLongTitleDay(date) || state.longTitles)
         ? withLongTitles(fixture)
         : fixture;
     return toy ? ok({ date: FIXTURE_TODAY, toy }) : notFound();

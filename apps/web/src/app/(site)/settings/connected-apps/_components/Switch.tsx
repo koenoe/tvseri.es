@@ -20,7 +20,7 @@ export default function Switch({
     SWITCH_BOX_CLASS,
     'cursor-pointer bg-white/16 transition-[background-color,color] duration-200',
     'before:absolute before:inset-x-0 before:-inset-y-[9px]',
-    'after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:transition-[translate,background-color] after:duration-200 after:ease-[cubic-bezier(0.32,0.72,0,1)]',
+    'after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:transition-[translate,background-color] after:duration-200 after:ease-sheet',
     'aria-checked:bg-white aria-checked:after:translate-x-4.5 aria-checked:after:bg-[#171717]',
     className,
   );

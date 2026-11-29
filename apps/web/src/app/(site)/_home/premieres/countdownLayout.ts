@@ -86,4 +86,4 @@ export const COUNTDOWN_FOOT =
 export const COUNTDOWN_DOTS = '-mx-3 -my-1.5';
 
 /** The crossfade of the backdrops (the foreground arrives behind them, `textArrival`) */
-export const COUNTDOWN_FADE = 'transition-opacity duration-300 ease-[ease]';
+export const COUNTDOWN_FADE = 'transition-opacity duration-300';

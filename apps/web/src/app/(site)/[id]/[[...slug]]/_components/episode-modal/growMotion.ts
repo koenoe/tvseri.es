@@ -8,8 +8,11 @@ type Box = Readonly<{
 }>;
 type Viewport = Readonly<{ width: number; height: number }>;
 
-/** .62s cubic-bezier(.22,1.1,.36,1). */
-const GROW_EASE = [0.22, 1.1, 0.36, 1] as const;
+/**
+ * .48s, easing out with no overshoot: past its box a panel this large
+ * reads as a wobble
+ */
+const GROW_EASE = [0.22, 1, 0.36, 1] as const;
 /** The close: .36s cubic-bezier(.4,0,.2,1). */
 const SHRINK_EASE = [0.4, 0, 0.2, 1] as const;
 
@@ -45,7 +48,7 @@ export function growFrom(origin: Box, viewport: Viewport): PanelMotion {
       opacity: 1,
       scaleX: 1,
       scaleY: 1,
-      transition: { duration: 0.62, ease: GROW_EASE },
+      transition: { duration: 0.48, ease: GROW_EASE },
       x: 0,
       y: 0,
     },

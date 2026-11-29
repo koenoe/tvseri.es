@@ -43,7 +43,7 @@ export const DECK_CARD_FRONT =
  * it says the card opens the show. Reduced motion: it still lifts, at once
  */
 export const DECK_CARD_LIFT =
-  'hover:-translate-y-[3px] hover:scale-104 group-has-[[data-deck-link]:hover]/homepick:-translate-y-[3px] group-has-[[data-deck-link]:hover]/homepick:scale-104 group-has-[[data-deck-link]:focus-visible]/homepick:-translate-y-[3px] group-has-[[data-deck-link]:focus-visible]/homepick:scale-104 motion-reduce:transition-none!';
+  'hover:-translate-y-[3px] hover:scale-104 hoverable:group-has-[[data-deck-link]:hover]/homepick:-translate-y-[3px] hoverable:group-has-[[data-deck-link]:hover]/homepick:scale-104 group-has-[[data-deck-link]:focus-visible]/homepick:-translate-y-[3px] group-has-[[data-deck-link]:focus-visible]/homepick:scale-104 motion-reduce:transition-none!';
 
 export const DECK_CARD_BACK =
   'shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_0_24px_rgb(0_0_0/0.5),0_16px_32px_-12px_rgb(0_0_0/0.7)]';

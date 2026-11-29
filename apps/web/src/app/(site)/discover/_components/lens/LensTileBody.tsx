@@ -100,15 +100,15 @@ export default function LensTileBody({
         <span aria-hidden className={PICTURE_LAYER}>
           <Image
             alt=""
-            className="object-cover saturate-80 transition-[scale,filter] duration-[600ms,400ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover/tile:scale-102 group-hover/tile:saturate-95"
+            className="object-cover saturate-80 transition-[scale,filter] duration-[600ms,200ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover/tile:scale-102 group-hover/tile:saturate-95"
             fill
             loading={loading}
             sizes={sizes}
             src={look.image}
             style={position}
           />
-          {/* brightness .55 → .8 on hover, as a fading veil; saturate .8 → .95 and the zoom are the image's own (filter .4s, zoom .6s; Tailwind's `scale-*` sets `scale`, not `transform`) */}
-          <span className="absolute inset-0 bg-black/45 transition-opacity duration-400 group-hover/tile:opacity-44" />
+          {/* brightness .55 → .8 on hover, as a fading veil; saturate .8 → .95 and the zoom are the image's own (filter and veil .2s, zoom .6s; Tailwind's `scale-*` sets `scale`, not `transform`) */}
+          <span className="absolute inset-0 bg-black/45 transition-opacity duration-200 group-hover/tile:opacity-44" />
           <span className={FADE} />
         </span>
       ) : (

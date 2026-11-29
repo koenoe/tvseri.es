@@ -53,7 +53,7 @@ export default function RemotePopover({
     });
     panel.style.left = `${position.left}px`;
     panel.style.top = `${position.top}px`;
-    panel.style.transformOrigin = `${position.originX}px ${position.originY}px`;
+    return { x: position.originX, y: position.originY };
   };
 
   return (

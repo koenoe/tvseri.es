@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority';
 import * as m from 'motion/react-m';
 import { memo, type ReactNode, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { STANDARD_EASE } from '@/components/motion/ease';
+import { SHEET_EASE } from '@/components/motion/ease';
 import MaxMotion from '@/components/motion/MaxMotion';
 import cn from '@/lib/cn';
 
@@ -102,14 +102,16 @@ function HeaderFrame({ children }: Readonly<{ children: ReactNode }>) {
   const shouldAnimate =
     previousMode === 'floating' || mode === 'floating' || named;
 
+  // the pill's moves: 240ms on the sheet curve, as everything that moves on
+  // screen; the sticky columns move with it (`belowFloatingHeader.ts`)
   const headerTransition = useMemo(
-    () => ({ duration: shouldAnimate ? 0.3 : 0, ease: STANDARD_EASE }),
+    () => ({ duration: shouldAnimate ? 0.24 : 0, ease: SHEET_EASE }),
     [shouldAnimate],
   );
 
   const layoutTransition = useMemo(
     () => ({
-      layout: { duration: shouldAnimate ? 0.4 : 0, ease: STANDARD_EASE },
+      layout: { duration: shouldAnimate ? 0.24 : 0, ease: SHEET_EASE },
     }),
     [shouldAnimate],
   );

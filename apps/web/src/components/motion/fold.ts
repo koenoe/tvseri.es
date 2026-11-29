@@ -1,4 +1,4 @@
-import { SHEET_EASE } from './ease';
+import { EASE_OUT, SHEET_EASE } from './ease';
 
 /**
  * One fold for every part that opens to its own height (the calendar's No
@@ -10,7 +10,7 @@ export const FOLD_SHUT = { height: 0, opacity: 0 } as const;
 
 export const FOLD_OPEN_TIMING = {
   height: { duration: 0.32, ease: SHEET_EASE },
-  opacity: { duration: 0.2, ease: 'easeOut' },
+  opacity: { duration: 0.2, ease: EASE_OUT },
 } as const;
 
 export const FOLD_SHUT_TIMING = {
@@ -36,8 +36,8 @@ export const leaveFold = (delay: number, reduced: boolean) =>
         duration: reduced ? 0 : 0.24,
         ease: SHEET_EASE,
       },
-      opacity: { delay, duration: 0.12, ease: 'easeOut' },
-      y: { delay, duration: reduced ? 0 : 0.12, ease: 'easeOut' },
+      opacity: { delay, duration: 0.12, ease: EASE_OUT },
+      y: { delay, duration: reduced ? 0 : 0.12, ease: EASE_OUT },
     },
     y: -4,
   }) as const;

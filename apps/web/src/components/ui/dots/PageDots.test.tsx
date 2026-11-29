@@ -28,6 +28,17 @@ function draw(count: number, overrides: Partial<Props> = {}) {
 
 const row = () => screen.getByRole('slider', { name: 'Shows set in Tokyo' });
 
+/** A finger on the row, as the browser reports it: the first one is primary */
+const finger = (pointerId: number) =>
+  ({
+    button: 0,
+    isPrimary: pointerId === 1,
+    pointerId,
+    pointerType: 'touch',
+  }) as const;
+const FIRST = finger(1);
+const SECOND = finger(2);
+
 /**
  * A press at `x` along the dots. jsdom lays nothing out (the row's left is
  * 0): the row's 12px padding, then 8px dots 8px apart, the current one 24px.
@@ -35,11 +46,12 @@ const row = () => screen.getByRole('slider', { name: 'Shows set in Tokyo' });
 const pressAt = (x: number) =>
   fireEvent.click(row(), { clientX: 12 + x, detail: 1 });
 
-/** The dots drawn in the window (the rest are faded out) */
+/** The dots drawn in the window, the pill one of them (the rest are faded out) */
 const shown = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>('[data-index]')]
     .filter((dot) => !dot.className.includes('opacity-0'))
-    .map((dot) => Number(dot.dataset.index) + 1);
+    .map((dot) => Number(dot.dataset.index) + 1)
+    .sort((a, b) => a - b);
 
 describe('PageDots: one row, a slider', () => {
   it('is one control that says where it is', () => {
@@ -93,12 +105,12 @@ describe('PageDots: one row, a slider', () => {
 
   it('a drag along the row scrubs a dot per 16px', () => {
     const { props } = draw(10, { current: 2 });
-    fireEvent.pointerDown(row(), { button: 0, clientX: 100 });
-    fireEvent.pointerMove(row(), { clientX: 117 });
+    fireEvent.pointerDown(row(), { ...FIRST, clientX: 100 });
+    fireEvent.pointerMove(row(), { ...FIRST, clientX: 117 });
     expect(props.onSelect).toHaveBeenLastCalledWith(3);
-    fireEvent.pointerMove(row(), { clientX: 150 });
+    fireEvent.pointerMove(row(), { ...FIRST, clientX: 150 });
     expect(props.onSelect).toHaveBeenLastCalledWith(5);
-    fireEvent.pointerUp(row(), { clientX: 150 });
+    fireEvent.pointerUp(row(), { ...FIRST, clientX: 150 });
     // the click that ends a scrub selects nothing more
     fireEvent.click(row(), { clientX: 150, detail: 1 });
     expect(props.onSelect).toHaveBeenCalledTimes(2);
@@ -106,11 +118,26 @@ describe('PageDots: one row, a slider', () => {
 
   it('a tap that wobbles a few px but stays on its dot still presses it', () => {
     const { props } = draw(3);
-    fireEvent.pointerDown(row(), { button: 0, clientX: 12 + 52 });
-    fireEvent.pointerMove(row(), { clientX: 12 + 59 });
-    fireEvent.pointerUp(row(), { clientX: 12 + 59 });
+    fireEvent.pointerDown(row(), { ...FIRST, clientX: 12 + 52 });
+    fireEvent.pointerMove(row(), { ...FIRST, clientX: 12 + 59 });
+    fireEvent.pointerUp(row(), { ...FIRST, clientX: 12 + 59 });
     fireEvent.click(row(), { clientX: 12 + 59, detail: 1 });
     expect(props.onSelect).toHaveBeenCalledWith(2);
+  });
+
+  it('a second finger mid-scrub leaves the scrub to the first', () => {
+    const { props } = draw(10, { current: 2 });
+    fireEvent.pointerDown(row(), { ...FIRST, clientX: 100 });
+    fireEvent.pointerMove(row(), { ...FIRST, clientX: 117 });
+    expect(props.onSelect).toHaveBeenLastCalledWith(3);
+    fireEvent.pointerDown(row(), { ...SECOND, clientX: 300 });
+    fireEvent.pointerMove(row(), { ...SECOND, clientX: 340 });
+    fireEvent.pointerUp(row(), { ...SECOND, clientX: 340 });
+    fireEvent.pointerMove(row(), { ...FIRST, clientX: 133 });
+    expect(props.onSelect).toHaveBeenLastCalledWith(4);
+    fireEvent.pointerUp(row(), { ...FIRST, clientX: 133 });
+    fireEvent.click(row(), { clientX: 133, detail: 1 });
+    expect(props.onSelect).toHaveBeenCalledTimes(2);
   });
 
   it('shows a window of eight dots past eight, the ends shrunk', () => {
@@ -133,6 +160,18 @@ describe('PageDots: one row, a slider', () => {
     expect(tip?.textContent).toBe('Show 3');
     expect(tip?.className).toContain('left-(--tip-start)');
     expect(tip?.className).toContain('lg:left-(--tip-end)');
+  });
+
+  it('places the pill and every dot by translate, so a step never resizes one', () => {
+    const { container } = draw(3, { current: 1 });
+    const at = (selector: string) =>
+      Number.parseFloat(
+        container.querySelector<HTMLElement>(selector)?.style.translate ?? '',
+      );
+    // 8px dots 8px apart, the pill 24px: 0–8, the pill 16–40, 48–56
+    expect(at('[data-index="0"]')).toBe(0);
+    expect(at('[data-current]')).toBe(16);
+    expect(at('[data-index="2"]')).toBe(48);
   });
 
   it('without a fill the pill is solid', () => {

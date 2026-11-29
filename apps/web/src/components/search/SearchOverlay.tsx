@@ -26,15 +26,15 @@ export type SearchOverlayProps = Readonly<{
 /**
  * The motion: the dim fades to the page colour at 70% in 200 ms; the panel
  * grows from the header's search icon, scale 0 → 1 and opacity 0 → 1 in
- * 500 ms on `cubic-bezier(.32,.72,0,1)`, and shrinks back into the icon
- * (scale .03) in 200 ms ease-out: ⌘K closes as often as it opens. Opening
+ * 500 ms on the sheet curve, and shrinks back into the icon (scale .03)
+ * in 200 ms, easing out: ⌘K closes as often as it opens. Opening
  * a result only fades it, in place (`data-closing="open"`). The
  * modal is released as the close starts (`useOverlayClose`), so the page
  * takes clicks while the panel shrinks. `transform-origin` is
  * the icon's centre (`growOrigin`), so only `scale` and `opacity` animate,
  * on the compositor.
  */
-const EASE = 'ease-[cubic-bezier(.32,.72,0,1)]';
+const EASE = 'ease-sheet';
 
 const FADE = `transition-opacity duration-200 ${EASE} starting:opacity-0 data-closing:opacity-0`;
 

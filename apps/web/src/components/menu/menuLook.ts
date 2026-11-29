@@ -4,10 +4,10 @@ import cn from '@/lib/cn';
 /*
  * What both layouts share: the current page is a 16 × 2px white
  * rule 26px before the word and the word stepped 26px right (a transform,
- * 200ms); lowercase by CSS only; the white ring on keyboard focus.
+ * 200ms on the sheet curve); lowercase by CSS only; the white ring on keyboard focus.
  */
 export const MARKED_WORD =
-  'pointer-events-auto relative inline-flex items-center rounded-6 lowercase transition-transform duration-200 ease-[cubic-bezier(.25,.1,.25,1)] focus-visible:outline-offset-4 before:absolute before:top-1/2 before:left-[-26px] before:-mt-px before:h-0.5 before:w-4 before:bg-white before:opacity-0 aria-[current=page]:translate-x-[26px] aria-[current=page]:before:opacity-100';
+  'pointer-events-auto relative inline-flex items-center rounded-6 lowercase transition-transform duration-200 ease-sheet focus-visible:outline-offset-4 before:absolute before:top-1/2 before:left-[-26px] before:-mt-px before:h-0.5 before:w-4 before:bg-white before:opacity-0 aria-[current=page]:translate-x-[26px] aria-[current=page]:before:opacity-100';
 
 /**
  * The account line's words: the text links' slight dim on hover (no

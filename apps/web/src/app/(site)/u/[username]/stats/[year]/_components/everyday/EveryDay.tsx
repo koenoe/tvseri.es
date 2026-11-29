@@ -21,7 +21,7 @@ import {
 } from './model';
 
 const HOVER =
-  'shrink-0 [&_rect]:[transition:fill_.12s] [&_rect:hover]:fill-white';
+  'shrink-0 [&_rect]:transition-[fill] [&_rect]:duration-120 hoverable:[&_rect:hover]:fill-white';
 const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'] as const;
 
 /**

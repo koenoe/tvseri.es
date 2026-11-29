@@ -85,7 +85,7 @@ export function SliceBackdrop({
     ? 'opacity-[0.68] group-data-[open=true]/fv:opacity-[0.28]'
     : 'opacity-50 group-data-[open=true]/fv:opacity-20';
   const imageClass = `${FEATURE_BACKDROP} ${saturation}`;
-  const veilClass = `absolute inset-0 bg-black transition-opacity duration-500 ${veil}`;
+  const veilClass = `absolute inset-0 bg-black transition-opacity duration-300 ${veil}`;
   return (
     <>
       <Image

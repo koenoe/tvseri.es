@@ -1,7 +1,7 @@
 /**
- * The marks' fade: 150ms of opacity on Tailwind's default curve,
- * `cubic-bezier(.4, 0, .2, 1)`, on the compositor. Reduced motion makes it
- * instant (globals.css).
+ * The marks' fade: 150ms of opacity on the transitions' default curve
+ * (`--ease-out`), on the compositor. Reduced motion keeps it: a fade
+ * travels nowhere (globals.css).
  */
 
 /**

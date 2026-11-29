@@ -6,7 +6,14 @@ import { nearestDot, scrubTo, slotStart } from './dotWindow';
 /** Movement before a press becomes a scrub (a tap stays a tap) */
 const SLOP = 6;
 
-type Press = { last: number; scrubbing: boolean; start: number; x: number };
+type Press = {
+  last: number;
+  /** The pointer it follows: a second finger never moves or ends the scrub */
+  pointerId: number;
+  scrubbing: boolean;
+  start: number;
+  x: number;
+};
 
 type Options = Readonly<{
   count: number;
@@ -22,7 +29,8 @@ type Options = Readonly<{
 /**
  * The row's pointer, UIPageControl's: a press goes to the dot nearest it
  * (on the pill, `onPressCurrent`); a drag along the row scrubs, a dot per
- * pitch, and swallows the click it ends with; a fine pointer's hover names
+ * pitch, and swallows the click it ends with (one finger: a second one
+ * joining is ignored); a fine pointer's hover names
  * (`hover`, for the tip) and warms the dot under it. React state changes
  * only when the hovered dot does. An activation without a pointer (a
  * screen reader's double tap, `detail` 0) presses the pill.
@@ -39,6 +47,10 @@ export default function useDotsPointer({
   const [hover, setHover] = useState<number | null>(null);
   const press = useRef<Press | null>(null);
   const scrubbed = useRef(false);
+
+  /** The press `event` belongs to, if any: another finger's events are not its */
+  const pressOf = (event: PointerEvent) =>
+    press.current?.pointerId === event.pointerId ? press.current : null;
 
   /** The dot nearest a pointer, on the row's final layout (not mid-slide) */
   const dotAt = (event: MouseEvent<HTMLElement>) => {
@@ -61,15 +73,21 @@ export default function useDotsPointer({
         onSelect(index);
       }
     },
-    onPointerCancel: () => {
-      press.current = null;
+    onPointerCancel: (event: PointerEvent) => {
+      if (pressOf(event)) {
+        press.current = null;
+      }
     },
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (!event.isPrimary) {
+        return;
+      }
       scrubbed.current = false;
       press.current =
         event.button === 0
           ? {
               last: current,
+              pointerId: event.pointerId,
               scrubbing: false,
               start: current,
               x: event.clientX,
@@ -85,7 +103,7 @@ export default function useDotsPointer({
           onIntent(index);
         }
       }
-      const held = press.current;
+      const held = pressOf(event);
       if (!held) {
         return;
       }
@@ -107,10 +125,13 @@ export default function useDotsPointer({
         onSelect(index);
       }
     },
-    onPointerUp: () => {
+    onPointerUp: (event: PointerEvent) => {
       // a wobbly tap that never left its dot is still a press
-      const held = press.current;
-      scrubbed.current = held !== null && held.last !== held.start;
+      const held = pressOf(event);
+      if (!held) {
+        return;
+      }
+      scrubbed.current = held.last !== held.start;
       press.current = null;
     },
   };

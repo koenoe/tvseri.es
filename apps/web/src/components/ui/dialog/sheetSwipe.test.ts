@@ -43,6 +43,15 @@ describe('closesSheet', () => {
     expect(closesSheet({ dy: 40, elapsedMs: 100, height })).toBe(false);
   });
 
+  it('counts the quarter from where the sheet rests when grabbed mid-settle', () => {
+    expect(closesSheet({ dy: 40, elapsedMs: 2000, from: 60, height })).toBe(
+      true,
+    );
+    expect(closesSheet({ dy: 39, elapsedMs: 2000, from: 60, height })).toBe(
+      false,
+    );
+  });
+
   it('never closes on a swipe that ends above where it started', () => {
     expect(closesSheet({ dy: 0, elapsedMs: 1, height })).toBe(false);
     expect(closesSheet({ dy: -300, elapsedMs: 50, height })).toBe(false);

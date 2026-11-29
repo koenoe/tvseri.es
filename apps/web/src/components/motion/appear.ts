@@ -1,3 +1,4 @@
+import { EASE_OUT } from './ease';
 import { ENTER } from './iconSwap';
 
 /**
@@ -16,7 +17,7 @@ import { ENTER } from './iconSwap';
 export const appearFrom = (offset: Readonly<{ x: number } | { y: number }>) =>
   ({
     animate: { opacity: 1, x: 0, y: 0 },
-    exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeOut' } },
+    exit: { opacity: 0, transition: { duration: 0.15, ease: EASE_OUT } },
     initial: { opacity: 0, ...offset },
     transition: ENTER,
   }) as const;

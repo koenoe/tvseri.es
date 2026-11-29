@@ -20,7 +20,7 @@ const CARD = `${DECK_CARD} image-rim bg-ground shadow-[0_24px_40px_-14px_rgb(0_0
 const TOP_CARD = cn(
   CARD,
   POSTER_LIFT_MOVE,
-  'group-has-[[data-deck-link]:hover]/pick:-translate-y-[3px] group-has-[[data-deck-link]:hover]/pick:scale-104 group-has-[[data-deck-link]:focus-visible]/pick:-translate-y-[3px] group-has-[[data-deck-link]:focus-visible]/pick:scale-104',
+  'hoverable:group-has-[[data-deck-link]:hover]/pick:-translate-y-[3px] hoverable:group-has-[[data-deck-link]:hover]/pick:scale-104 group-has-[[data-deck-link]:focus-visible]/pick:-translate-y-[3px] group-has-[[data-deck-link]:focus-visible]/pick:scale-104',
 );
 
 /** The five fanned slots plus one waiting behind: the rest aren't rendered, so their posters don't load */

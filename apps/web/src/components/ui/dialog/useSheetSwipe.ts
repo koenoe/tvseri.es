@@ -2,6 +2,7 @@
 
 import { type RefObject, useCallback, useRef } from 'react';
 
+import { SHEET_EASE_CSS } from '@/components/motion/ease';
 import useSwipeToClose, {
   type SwipeRelease,
 } from '@/components/ui/gesture/useSwipeToClose';
@@ -12,12 +13,22 @@ import { fillsScreen, untintEdges } from './EdgeTint';
 import {
   closesSheet,
   dimAt,
-  SHEET_SETTLE,
+  SHEET_SETTLE_S,
   sheetOffset,
   swipeMovesSheet,
 } from './sheetSwipe';
 
-const SETTLE = `${SHEET_SETTLE.duration}s cubic-bezier(${SHEET_SETTLE.ease.join(',')})`;
+const SETTLE = `${SHEET_SETTLE_S}s ${SHEET_EASE_CSS}`;
+
+/**
+ * How far down the panel is drawn now: mid-settle, part way back (the
+ * transition's current value), else where the last drag left it
+ */
+function drawnOffset(panel: HTMLElement): number {
+  const [, y] = getComputedStyle(panel).translate.split(' ');
+  const offset = Number.parseFloat(y ?? '');
+  return Number.isFinite(offset) ? offset : 0;
+}
 
 /**
  * Swipe down to close a phone bottom sheet, never a full-screen panel
@@ -26,13 +37,19 @@ const SETTLE = `${SHEET_SETTLE.duration}s cubic-bezier(${SHEET_SETTLE.ease.join(
  * Motion animates, so Motion's entry and exit never fight the finger, and a
  * swipe that closes leaves the panel where it went: the exit then plays
  * out of sight. Settling back and leaving are CSS transitions (Vaul's 500
- * ms curve), on the compositor; nothing renders per move.
+ * ms curve), on the compositor; nothing renders per move. A sheet grabbed
+ * while it settles back moves on from where it is drawn; one on its way
+ * out can't be grabbed.
  */
 export default function useSheetSwipe(
   panel: RefObject<HTMLElement | null>,
   onClose: () => void,
 ) {
   const height = useRef(0);
+  /** Where the drag picked the panel up (it may still have been settling) */
+  const from = useRef(0);
+  /** A swipe closed it: it is on its way out */
+  const leaving = useRef(false);
 
   const place = useCallback(
     (offset: number, settle: boolean) => {
@@ -59,7 +76,7 @@ export default function useSheetSwipe(
   // to pull down, so a swipe there only scrolls
   const canStart = useCallback(
     (target: EventTarget | null) =>
-      panel.current && !fillsScreen(panel.current)
+      panel.current && !leaving.current && !fillsScreen(panel.current)
         ? swipeMovesSheet(target, panel.current)
         : false,
     [panel],
@@ -70,9 +87,10 @@ export default function useSheetSwipe(
       const node = panel.current;
       if (node && !height.current) {
         height.current = node.offsetHeight;
+        from.current = drawnOffset(node);
         node.style.willChange = 'translate';
       }
-      place(sheetOffset(dy), false);
+      place(sheetOffset(from.current + dy), false);
     },
     [panel, place],
   );
@@ -83,18 +101,21 @@ export default function useSheetSwipe(
       if (
         node &&
         release &&
-        closesSheet({ ...release, height: height.current })
+        closesSheet({ ...release, from: from.current, height: height.current })
       ) {
+        leaving.current = true;
         place(height.current, true);
         untintEdges(node);
-        const settled = matchesNow(REDUCED_MOTION)
-          ? 0
-          : SHEET_SETTLE.duration * 1000;
-        window.setTimeout(onClose, settled);
+        const settled = matchesNow(REDUCED_MOTION) ? 0 : SHEET_SETTLE_S * 1000;
+        window.setTimeout(() => {
+          leaving.current = false;
+          onClose();
+        }, settled);
       } else {
         place(0, true);
       }
       height.current = 0;
+      from.current = 0;
     },
     [onClose, panel, place],
   );

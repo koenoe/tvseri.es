@@ -115,7 +115,10 @@ function WeekBars({
   year: number;
 }>) {
   return (
-    <div aria-hidden className="absolute inset-0 flex gap-1 md:gap-[13px]">
+    <div
+      aria-hidden
+      className="tip-group absolute inset-0 flex gap-1 md:gap-[13px]"
+    >
       {values.map((episodes, index) => {
         const inFuture = currentWeek !== undefined && index > currentWeek;
         const key = `${year}-${index}`;

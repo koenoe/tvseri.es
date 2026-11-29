@@ -4,6 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { RefObject } from 'react';
 
+import { EASE_OUT } from '@/components/motion/ease';
 import { holdScrollLock } from '@/components/ui/dialog/scrollLock';
 import { WIDE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
@@ -14,7 +15,7 @@ import DayPopover from './DayPopover';
 
 const SCRIM_IN = {
   opacity: 1,
-  transition: { duration: 0.2, ease: 'easeOut' },
+  transition: { duration: 0.2, ease: EASE_OUT },
 } as const;
 const SCRIM_OUT = { opacity: 0, transition: { duration: 0.12 } } as const;
 const HIDDEN = { opacity: 0 } as const;

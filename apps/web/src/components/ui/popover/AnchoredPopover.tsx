@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffectEvent } from 'react';
 import cn from '@/lib/cn';
 
 import ExitGuard from './ExitGuard';
+import type { GrowOrigin } from './place';
 
 type AnchoredPopoverProps = Omit<
   HTMLMotionProps<'div'>,
@@ -20,8 +21,14 @@ type AnchoredPopoverProps = Omit<
     onDismiss: () => void;
     /** Once it is in the top layer and placed: where focus goes in */
     onShow?: (panel: HTMLDivElement) => void;
-    /** Measures the panel against the anchor and writes its position */
-    place: (panel: HTMLDivElement, anchor: HTMLElement) => void;
+    /**
+     * Measures the panel against the anchor and writes its position; returns
+     * where it grows from (nothing: where it grew from before)
+     */
+    place: (
+      panel: HTMLDivElement,
+      anchor: HTMLElement,
+    ) => GrowOrigin | undefined;
   }>;
 
 /**
@@ -30,7 +37,9 @@ type AnchoredPopoverProps = Omit<
  * it. It is placed against the viewport (`place`) and kept there per frame
  * on resize and on a scroll outside it (a row under the anchor); a list
  * scrolling inside it moves nothing, so it measures nothing. A pointer down
- * outside it and its anchor dismisses.
+ * outside it and its anchor dismisses. It scales from the point its
+ * placement returns (`GrowOrigin`), so its motion grows it out of what
+ * was pressed.
  *
  * The owner wraps it in `AnimatePresence` with its motion, and holds the
  * page's scroll lock (`holdScrollLock`) while open, rendered before it, so
@@ -63,8 +72,9 @@ export default function AnchoredPopover({
     const target = anchorOf();
     node.showPopover?.();
     const reposition = () => {
-      if (target) {
-        placeAt(node, target);
+      const origin = target ? placeAt(node, target) : undefined;
+      if (origin) {
+        node.style.transformOrigin = `${origin.x}px ${origin.y}px`;
       }
     };
     const outside = (event: PointerEvent) => {

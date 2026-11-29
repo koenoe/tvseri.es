@@ -48,7 +48,7 @@ const WORDS = 'pointer-events-none absolute inset-0';
 /** A layer of the image that cross-fades in when its show is up */
 const fade = (on: boolean) =>
   cn(
-    'absolute inset-0 opacity-0 transition-opacity duration-300 ease-[ease]',
+    'absolute inset-0 opacity-0 transition-opacity duration-300',
     on && 'opacity-100',
   );
 

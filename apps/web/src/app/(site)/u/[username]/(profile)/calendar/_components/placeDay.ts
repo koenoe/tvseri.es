@@ -1,4 +1,8 @@
-import { placeArrowed, type Rect } from '@/components/ui/popover/place';
+import {
+  type GrowOrigin,
+  placeArrowed,
+  type Rect,
+} from '@/components/ui/popover/place';
 
 /** Between the cell and the popover's edge (its arrow sits in it) */
 const GAP = 10;
@@ -56,19 +60,21 @@ function naturalHeight(panel: HTMLElement) {
 /**
  * Places a day's popover against the viewport on its cell (`placeArrowed`)
  * and writes it: position, the cap that shortens the tickets when neither
- * side has the room, the arrow (`--arrow`, `data-side`) and the grow's
- * origin at the arrow. Offset sizes, not boxes: the panel grows from 0.96.
+ * side has the room and the arrow (`--arrow`, `data-side`). Returns the
+ * side and where it grows from: the arrow's tip. Offset sizes, not boxes:
+ * the panel grows from 0.96.
  */
 export function placeDay(
   panel: HTMLElement,
   cell: HTMLElement,
   stage: HTMLElement,
-) {
+): Readonly<{ origin: GrowOrigin; side: 'above' | 'below' }> {
+  const natural = naturalHeight(panel);
   const place = placeArrowed({
     anchor: cellRect(cell, stage),
     arrowInset: ARROW_INSET,
     gap: GAP,
-    panel: { height: naturalHeight(panel), width: panel.offsetWidth },
+    panel: { height: natural, width: panel.offsetWidth },
     viewport: {
       height: window.innerHeight,
       width: document.documentElement.clientWidth,
@@ -80,7 +86,10 @@ export function placeDay(
   panel.style.maxHeight =
     place.maxHeight === null ? '' : `${place.maxHeight}px`;
   panel.style.setProperty('--arrow', `${place.arrow}px`);
-  panel.style.transformOrigin = `${place.arrow}px ${below ? '0' : '100%'}`;
   panel.dataset.side = place.side;
-  return place.side;
+  const height = place.maxHeight ?? natural;
+  return {
+    origin: { x: place.arrow, y: below ? 0 : height },
+    side: place.side,
+  };
 }

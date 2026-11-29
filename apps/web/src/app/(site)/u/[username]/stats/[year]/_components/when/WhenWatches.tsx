@@ -113,7 +113,7 @@ function Bars({
     episodes,
     label: tip(index),
   }));
-  const barsClass = cn('flex items-end', className);
+  const barsClass = cn('tip-group flex items-end', className);
   return (
     <>
       <ChartTable caption={label} rows={rows} />

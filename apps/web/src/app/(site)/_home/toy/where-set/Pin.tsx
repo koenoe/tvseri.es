@@ -31,7 +31,7 @@ const WIDE_SIDE: Readonly<Record<LabelSide, string>> = {
 function PinLabel({ on, place }: Readonly<{ on: boolean; place: MapPlace }>) {
   const position: CSSProperties = { left: place.left, top: place.top };
   const classes = cn(
-    'absolute text-caption font-medium whitespace-nowrap text-white opacity-0 transition-opacity duration-200 ease-[ease] [text-shadow:0_1px_6px_rgb(0_0_0/0.8)]',
+    'absolute text-caption font-medium whitespace-nowrap text-white opacity-0 transition-opacity duration-200 [text-shadow:0_1px_6px_rgb(0_0_0/0.8)]',
     PHONE_SIDE[place.label.phone],
     WIDE_SIDE[place.label.wide],
     on && 'opacity-100',
@@ -97,8 +97,8 @@ function Pin({
       style={position}
       type="button"
     >
-      <span className="absolute top-1/2 left-1/2 -mt-1.25 -ml-1.25 size-2.5 rounded-full bg-white transition-transform duration-200 ease-[ease] group-aria-pressed:scale-130" />
-      <span className="absolute top-1/2 left-1/2 -mt-3 -ml-3 size-6 rounded-full shadow-[inset_0_0_0_2px_rgb(255_255_255/0)] transition-shadow duration-200 ease-[ease] group-hover:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.35)] group-aria-pressed:shadow-[inset_0_0_0_2px_#fff]" />
+      <span className="absolute top-1/2 left-1/2 -mt-1.25 -ml-1.25 size-2.5 rounded-full bg-white transition-transform duration-200 group-aria-pressed:scale-130" />
+      <span className="absolute top-1/2 left-1/2 -mt-3 -ml-3 size-6 rounded-full shadow-[inset_0_0_0_2px_rgb(255_255_255/0)] transition-shadow duration-200 group-hover:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.35)] group-aria-pressed:shadow-[inset_0_0_0_2px_#fff]" />
     </button>
   );
 }

@@ -18,8 +18,7 @@ const HOVER =
   'group-hover/vp:shadow-[0_10px_18px_rgb(0_0_0/0.35),0_0_0_2px_rgb(255_255_255/0.4)]';
 const CHOSEN = 'shadow-[0_10px_18px_rgb(0_0_0/0.35),0_0_0_3px_#fff]';
 
-const IMAGE =
-  'rounded-12 object-cover transition-opacity duration-300 ease-[ease]';
+const IMAGE = 'rounded-12 object-cover transition-opacity duration-300';
 
 /** One pair's poster on this side: shown, or mounted out of sight */
 function Poster({ shown, src }: Readonly<{ shown: boolean; src: string }>) {
@@ -69,11 +68,11 @@ export default function VersusPoster({
     return null;
   }
   const button = cn(
-    'group/vp flex w-full cursor-pointer rounded-12 transition-[scale] duration-150 ease-[ease] active:scale-96',
+    'group/vp flex w-full cursor-pointer rounded-12 transition-[scale] duration-150 active:scale-96',
   );
   const box = cn(
     VERSUS_POSTER,
-    'bg-white/5 transition-[box-shadow,opacity] duration-[200ms,250ms] ease-[ease]',
+    'bg-white/5 transition-[box-shadow,opacity] duration-[200ms,250ms]',
     state === 'chosen' ? CHOSEN : cn(SHADOW, HOVER),
     state === 'out' && 'opacity-40',
   );

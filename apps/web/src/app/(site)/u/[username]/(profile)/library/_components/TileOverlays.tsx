@@ -3,6 +3,7 @@
 import * as m from 'motion/react-m';
 import { useState } from 'react';
 
+import { EASE_OUT } from '@/components/motion/ease';
 import PosterCircle, {
   watchlistGlyph,
 } from '@/components/ui/button/PosterCircle';
@@ -61,6 +62,11 @@ export function HeartBadge() {
   );
 }
 
+/** It comes in from 95% (a small step: from further it reads as a pop) */
+const CHECK_FROM = { opacity: 0, scale: 0.95 } as const;
+const CHECK_SHOWN = { opacity: 1, scale: 1 } as const;
+const CHECK_IN = { duration: 0.16, ease: EASE_OUT } as const;
+
 /** Select mode's circle: ringed, white with a check when picked */
 export function CheckCircle({ picked }: Readonly<{ picked: boolean }>) {
   const circleClass = cn(
@@ -71,11 +77,11 @@ export function CheckCircle({ picked }: Readonly<{ picked: boolean }>) {
   );
   return (
     <m.span
-      animate={{ opacity: 1, scale: 1 }}
+      animate={CHECK_SHOWN}
       aria-hidden="true"
       className={circleClass}
-      initial={{ opacity: 0, scale: 0.8 }}
-      transition={{ duration: 0.16, ease: 'easeOut' }}
+      initial={CHECK_FROM}
+      transition={CHECK_IN}
     >
       {/* drawn always, coloured when picked: picking is select mode's
           constant action, so the check changes at once */}

@@ -1,6 +1,6 @@
 import type { Variants } from 'motion/react';
 
-import { STANDARD_EASE as EASE } from '@/components/motion/ease';
+import { EASE_OUT } from '@/components/motion/ease';
 
 /*
  * Transform and opacity only, the blur set once and never
@@ -8,13 +8,11 @@ import { STANDARD_EASE as EASE } from '@/components/motion/ease';
  * and `exit` from the dialog (AnimatePresence).
  */
 
-const EASE_IN = [0.42, 0, 1, 1] as const;
-
 /** Phone: the glass fades in over 200ms and out over 160ms */
 export const phoneGlassVariants: Variants = {
-  exit: { opacity: 0, transition: { duration: 0.16, ease: EASE_IN } },
+  exit: { opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } },
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.2, ease: EASE } },
+  visible: { opacity: 1, transition: { duration: 0.2, ease: EASE_OUT } },
 };
 
 /**
@@ -23,11 +21,11 @@ export const phoneGlassVariants: Variants = {
  * comes with the word under it); all go out together in 120ms.
  */
 export const phoneWordVariants: Variants = {
-  exit: { opacity: 0, transition: { duration: 0.12, ease: EASE_IN } },
+  exit: { opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } },
   hidden: { opacity: 0, y: 14 },
   visible: (fromBottom: number) => ({
     opacity: 1,
-    transition: { delay: fromBottom * 0.03, duration: 0.18, ease: EASE },
+    transition: { delay: fromBottom * 0.03, duration: 0.18, ease: EASE_OUT },
     y: 0,
   }),
 };

@@ -57,3 +57,21 @@ describe('AnchoredPopover: re-placing on scroll', () => {
     expect(place).not.toHaveBeenCalled();
   });
 });
+
+describe('AnchoredPopover: growing from its anchor', () => {
+  it('scales from the point its placement names (the anchor, or the arrow on it)', () => {
+    const button = document.createElement('button');
+    document.body.append(button);
+    const anchor = () => button;
+    const place = vi.fn(() => ({ x: 24, y: -18 }));
+    render(
+      <AnchoredPopover anchor={anchor} onDismiss={vi.fn()} place={place}>
+        <div data-testid="panel-body">tickets</div>
+      </AnchoredPopover>,
+    );
+    const panel = screen.getByTestId('panel-body').closest('[popover]');
+    expect((panel as HTMLElement | null)?.style.transformOrigin).toBe(
+      '24px -18px',
+    );
+  });
+});

@@ -108,6 +108,7 @@ export default function SeasonLine({
     : undefined;
   const lineClass = cn(
     styles.line,
+    'tip-group',
     run && styles.dragging,
     anchored && styles.anchored,
     locked && styles.locked,

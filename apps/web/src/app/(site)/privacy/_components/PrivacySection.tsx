@@ -23,7 +23,7 @@ export default function PrivacySection({
         <Icon className="text-white/60" glyph={icon} size={20} />
         {title}
       </h2>
-      <div className="flex flex-col gap-3 text-body text-white/80 [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-white [&_li]:pl-1 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-2 [&_ul]:pl-5">
+      <div className="flex flex-col gap-3 text-body text-white/80 [&_a]:underline [&_a]:underline-offset-2 hoverable:[&_a:hover]:text-white [&_li]:pl-1 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-2 [&_ul]:pl-5">
         {children}
       </div>
     </section>

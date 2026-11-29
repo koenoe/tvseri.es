@@ -6,11 +6,11 @@
  * tile React keeps still replays it.
  */
 .a0 {
-  animation: focus-in-a 0.15s ease-out both;
+  animation: focus-in-a 0.15s var(--ease-out) both;
 }
 
 .a1 {
-  animation: focus-in-b 0.15s ease-out both;
+  animation: focus-in-b 0.15s var(--ease-out) both;
 }
 
 @keyframes focus-in-a {

@@ -8,6 +8,13 @@ export type Rect = Readonly<{
 
 export type Size = Readonly<{ height: number; width: number }>;
 
+/**
+ * Where a popover grows from, px from its own top left: the control it
+ * opens from, or the arrow pointing at it. Its scale starts there, so it
+ * comes out of what was pressed.
+ */
+export type GrowOrigin = Readonly<{ x: number; y: number }>;
+
 /** How close a popover comes to the viewport's edges */
 export const MARGIN = 16;
 

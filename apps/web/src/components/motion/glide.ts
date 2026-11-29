@@ -1,4 +1,4 @@
-import { SHEET_EASE } from './ease';
+import { SHEET_EASE_CSS } from './ease';
 
 /**
  * The pill glide: a selection's fill moves from the old choice to the new
@@ -30,7 +30,7 @@ export function glideTiming(
   return {
     ...GLIDE,
     duration: Math.min(360, Math.round(240 + (steps - 1) * 40)),
-    easing: `cubic-bezier(${SHEET_EASE.join(', ')})`,
+    easing: SHEET_EASE_CSS,
   };
 }
 

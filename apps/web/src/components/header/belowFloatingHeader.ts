@@ -1,6 +1,6 @@
 /*
  * A sticky element moves down out of the way while the floating header pill
- * is shown, in step with the pill (HeaderFrame: 300 ms on its curve), and
+ * is shown, in step with the pill (HeaderFrame: 240 ms on the sheet curve), and
  * back up when the pill hides. The pill ends 80px from the top on desktop
  * (24 + 56) and 68px on a phone (12 + 56); a sticky column at 32px moves
  * 64px, so 16px clear the pill. `transform` only, on the compositor.
@@ -22,4 +22,4 @@
  * 64px into the air above the footer. Its 64px bottom margin is that room.
  */
 export const BELOW_FLOATING_HEADER_LG =
-  'lg:mb-16 lg:animate-[sticky-settle_400ms] lg:transition-transform lg:duration-300 lg:ease-[cubic-bezier(.25,.1,.25,1)] lg:header-floating:translate-y-16';
+  'lg:mb-16 lg:animate-[sticky-settle_400ms] lg:transition-transform lg:duration-240 lg:ease-sheet lg:header-floating:translate-y-16';

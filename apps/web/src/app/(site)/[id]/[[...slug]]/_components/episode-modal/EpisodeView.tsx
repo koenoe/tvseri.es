@@ -4,6 +4,7 @@ import { compareEpisodes, type EpisodeRef } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { type CSSProperties, type RefObject, useMemo, useState } from 'react';
+import { EASE_OUT } from '@/components/motion/ease';
 import PageSlide from '@/components/motion/PageSlide';
 import { PICTURE_SURFACE_LG } from '@/components/ui/picture/pictureSurface';
 import cn from '@/lib/cn';
@@ -45,9 +46,11 @@ const STILL_LAYER = cn(
  */
 const KEN_BURNS = {
   animate: { opacity: 1, scale: 1.06 },
-  exit: { opacity: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+  exit: { opacity: 0, transition: { duration: 0.2, ease: EASE_OUT } },
   transition: {
-    opacity: { duration: 0.28, ease: 'easeOut' },
+    opacity: { duration: 0.28, ease: EASE_OUT },
+    // a drift, not an arrival: Motion's gentle ease-out, which EASE_OUT
+    // would spend in its first second
     scale: { delay: 0.6, duration: 16, ease: 'easeOut' },
   },
 } as const;
@@ -77,7 +80,7 @@ const WORDS = 'flex w-full flex-col items-start gap-4 max-lg:gap-2.5';
 const FADE_IN = {
   animate: { opacity: 1 },
   initial: { opacity: 0 },
-  transition: { delay: 0.28, duration: 0.35, ease: 'easeOut' },
+  transition: { delay: 0.28, duration: 0.35, ease: EASE_OUT },
 } as const;
 
 type Props = Readonly<{

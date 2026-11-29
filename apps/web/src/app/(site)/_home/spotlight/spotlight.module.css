@@ -21,7 +21,7 @@
 
 /*
  * One switch, one timeline: the ground animates to the slide's
- * colour over 600ms (CSS's `ease`). The backdrop (its shade in the slide's colour included) and the
+ * colour over 600ms, easing out (`--ease-out`). The backdrop (its shade in the slide's colour included) and the
  * new text fade in over the same 600ms on the same curve, and the old text
  * fades out over the first 300ms. All of them start in the frame the slide
  * switches (one React commit: the classes and the ground's colour together)
@@ -41,11 +41,11 @@
 }
 
 .ground {
-  transition: background-color 600ms ease;
+  transition: background-color 600ms var(--ease-out);
 }
 
 .fadeIn {
-  animation: spotlight-fade-in 600ms ease both;
+  animation: spotlight-fade-in 600ms var(--ease-out) both;
 }
 
 /* a backdrop that isn't decoded yet holds until it loads, over the old one */
@@ -55,5 +55,5 @@
 
 .leaving {
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition: opacity 300ms var(--ease-out);
 }

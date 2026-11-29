@@ -7,10 +7,8 @@
  * rubber-banded.
  */
 
-export const SHEET_SETTLE = {
-  duration: 0.5,
-  ease: [0.32, 0.72, 0, 1],
-} as const;
+/** The settle's length in seconds, on the sheet curve (`SHEET_EASE`) */
+export const SHEET_SETTLE_S = 0.5;
 
 const CLOSE_THRESHOLD = 0.25;
 const VELOCITY_THRESHOLD = 0.4;
@@ -35,18 +33,28 @@ export function dimAt(offset: number, height: number): number {
   return Math.min(1, Math.max(0, 1 - offset / height));
 }
 
-/** Whether a release closes the sheet, or it settles back. */
+/**
+ * Whether a release closes the sheet, or it settles back: the flick is the
+ * finger's own speed; the quarter counts from where the sheet rests, so a
+ * drag that picked it up mid-settle (`from` px down) counts that too.
+ */
 export function closesSheet({
   dy,
   elapsedMs,
+  from = 0,
   height,
-}: Readonly<{ dy: number; elapsedMs: number; height: number }>): boolean {
+}: Readonly<{
+  dy: number;
+  elapsedMs: number;
+  from?: number;
+  height: number;
+}>): boolean {
   if (dy <= 0) {
     return false;
   }
   return (
     dy / Math.max(1, elapsedMs) > VELOCITY_THRESHOLD ||
-    dy >= height * CLOSE_THRESHOLD
+    from + dy >= height * CLOSE_THRESHOLD
   );
 }
 

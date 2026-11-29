@@ -31,7 +31,7 @@ export default function Screen({
       <span aria-hidden="true" className={PICTURE_LAYER}>
         {backdrops.map((backdrop, index) => {
           const classes = cn(
-            'absolute inset-0 opacity-0 transition-opacity duration-220 ease-[ease]',
+            'absolute inset-0 opacity-0 transition-opacity duration-220',
             index === current && 'opacity-100',
           );
           return warm.has(index) ? (

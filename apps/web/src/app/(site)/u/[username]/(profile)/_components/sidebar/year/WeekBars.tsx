@@ -48,6 +48,9 @@ function Bar({
 export const WEEK_BARS = 'flex h-14 items-stretch gap-0.5';
 export const WEEK_SLOT = 'flex flex-1 items-end';
 
+/** The bars' tips: the first waits, the next opens at once */
+const BARS = cn(WEEK_BARS, 'tip-group');
+
 /** An empty year's 4px stub, this week cyan */
 const STUB = 'block h-1 w-full rounded-2';
 const STUB_CURRENT = `${STUB} bg-cyan`;
@@ -76,7 +79,7 @@ export default function WeekBars({
     <>
       {flat ? null : <ChartTable caption={label} rows={bars} />}
       <ViewTransition default="none" name={name} share={YEAR_WEEKS_SHARE}>
-        <div aria-hidden="true" className={WEEK_BARS}>
+        <div aria-hidden="true" className={BARS}>
           {bars.map((bar, index) =>
             flat ? (
               <span aria-hidden="true" className={WEEK_SLOT} key={bar.label}>

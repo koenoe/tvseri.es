@@ -63,7 +63,7 @@ export default function FactDeck({
         // (`TEXT_ARRIVAL`)
         const layer = cn(
           TEXT_ARRIVAL_GROUP,
-          '[grid-area:1/1] transition-opacity duration-500 ease-[ease]',
+          '[grid-area:1/1] transition-opacity duration-500',
           on ? 'opacity-100' : 'opacity-0',
         );
         return (

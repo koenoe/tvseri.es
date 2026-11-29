@@ -1,12 +1,12 @@
 import { REDUCED_MOTION } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
 
-import { SHEET_EASE } from './ease';
+import { SHEET_EASE_CSS } from './ease';
 
 /** The sheet's pace: a pressed control opening into what replaced it */
 const GROW = {
   duration: 280,
-  easing: `cubic-bezier(${SHEET_EASE.join(', ')})`,
+  easing: SHEET_EASE_CSS,
 } as const;
 
 /**

@@ -3,7 +3,7 @@
 import { useMotionValue } from 'motion/react';
 import { type KeyboardEvent, type RefObject, useId } from 'react';
 
-import { SHEET_EASE } from '@/components/motion/ease';
+import { EASE_OUT, SHEET_EASE } from '@/components/motion/ease';
 import AnchoredPopover from '@/components/ui/popover/AnchoredPopover';
 
 import type { CalendarDayModel } from '../_lib/calendarModel';
@@ -27,7 +27,7 @@ const INITIAL = { opacity: 0, scale: 0.96 } as const;
 const EXIT = {
   opacity: 0,
   scale: 0.98,
-  transition: { duration: 0.12, ease: 'easeOut' },
+  transition: { duration: 0.12, ease: EASE_OUT },
 } as const;
 
 const focusPanel = (panel: HTMLElement) => panel.focus({ preventScroll: true });
@@ -73,10 +73,11 @@ export default function DayPopover({
     if (!stage.current) {
       return;
     }
-    const side = placeDay(panel, cell, stage.current);
+    const { origin, side } = placeDay(panel, cell, stage.current);
     if (first) {
       y.set(side === 'below' ? -6 : 6);
     }
+    return origin;
   };
   const dismiss = () => onClose(false);
   const close = () => onClose(true);

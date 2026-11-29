@@ -1,3 +1,5 @@
+import { EASE_OUT } from './ease';
+
 /**
  * Something that replaces something else in place (a card's status line, a
  * body that swaps): the new one rises 6px into place and fades in over
@@ -10,7 +12,7 @@ export const SWAP_FROM = { opacity: 0, y: 6 } as const;
 
 export const SWAP_IN = {
   opacity: 1,
-  transition: { duration: 0.2, ease: 'easeOut' },
+  transition: { duration: 0.2, ease: EASE_OUT },
   y: 0,
 } as const;
 
@@ -36,14 +38,14 @@ export const SWAP_ARRIVE =
   'transition-[opacity,translate] duration-200 ease-out starting:translate-y-1.5 starting:opacity-0';
 
 /**
- * Colour's pace: 360ms on `STANDARD_EASE` (`ease.ts`). For a colour that
+ * Colour's pace: 360ms, easing out (`ease.ts`). For a colour that
  * can't sit on a layer of its own (a frame's ground under its picture),
  * with the property it moves.
  */
-export const TINT_TIMING = 'duration-360 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
+export const TINT_TIMING = 'duration-360 ease-out';
 
 /**
  * Colour means data is flowing, so it arrives and drains slowly: 360ms of
- * opacity on `STANDARD_EASE` (`ease.ts`), on a layer of its own.
+ * opacity, easing out (`ease.ts`), on a layer of its own.
  */
 export const TINT_FADE = `transition-opacity ${TINT_TIMING}`;

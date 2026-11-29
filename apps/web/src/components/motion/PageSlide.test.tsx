@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { SHEET_EASE } from './ease';
+import { EASE_OUT, SHEET_EASE } from './ease';
 import MotionProvider from './MotionProvider';
 import PageSlide, { PAGE_HEAD, PAGE_SLIDE } from './PageSlide';
 
@@ -43,7 +43,7 @@ describe('a page that slides the way you travel (the calendar’s month)', () =>
     });
     expect((PAGE_HEAD.exit as Resolver)(-1)).toEqual({
       opacity: 0,
-      transition: { duration: 0.14, ease: 'easeOut' },
+      transition: { duration: 0.14, ease: EASE_OUT },
       y: 6,
     });
   });

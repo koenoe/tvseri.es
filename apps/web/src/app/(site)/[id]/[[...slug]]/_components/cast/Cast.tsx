@@ -52,11 +52,11 @@ const CAST_FACE: FaceLook = {
   blank:
     'mx-auto aspect-square w-full rounded-full border-2 border-white bg-white/10 lg:size-24',
   caption:
-    'mt-2 flex w-full flex-col items-center gap-1 whitespace-nowrap text-center lg:mt-3 lg:gap-0 lg:-translate-y-[15px] lg:opacity-0 lg:transition-[opacity,translate] lg:duration-300 lg:ease-[cubic-bezier(.2,.8,.2,1)] lg:group-hover/avatar:translate-y-0 lg:group-hover/avatar:opacity-100 lg:group-focus-visible/avatar:translate-y-0 lg:group-focus-visible/avatar:opacity-100',
+    'mt-2 flex w-full flex-col items-center gap-1 whitespace-nowrap text-center lg:mt-3 lg:gap-0 lg:-translate-y-[15px] lg:opacity-0 lg:transition-[opacity,translate] lg:duration-180 lg:ease-[cubic-bezier(.2,.8,.2,1)] lg:group-hover/avatar:translate-y-0 lg:group-hover/avatar:opacity-100 lg:group-focus-visible/avatar:translate-y-0 lg:group-focus-visible/avatar:opacity-100',
   link: 'group/avatar relative z-0 flex w-full flex-col outline-none lg:-mt-4 lg:-mr-4 lg:-mb-14 lg:w-24 lg:[transition:z-index_0s_300ms] lg:hover:z-10 lg:hover:[transition:z-index_0s] lg:focus-visible:z-10 lg:focus-visible:[transition:z-index_0s]',
   name: 'text-body-sm font-semibold max-lg:truncate max-lg:w-full',
   photo:
-    'mx-auto aspect-square h-auto w-full rounded-full border-2 border-white object-cover transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-focus-visible/avatar:outline-2 group-focus-visible/avatar:outline-white group-focus-visible/avatar:outline-offset-2 lg:size-24 lg:group-hover/avatar:scale-115 lg:group-focus-visible/avatar:scale-115',
+    'mx-auto aspect-square h-auto w-full rounded-full border-2 border-white object-cover transition-transform duration-180 ease-[cubic-bezier(.2,.8,.2,1)] group-focus-visible/avatar:outline-2 group-focus-visible/avatar:outline-white group-focus-visible/avatar:outline-offset-2 lg:size-24 lg:group-hover/avatar:scale-115 lg:group-focus-visible/avatar:scale-115',
   role: 'text-caption text-white/60 max-lg:truncate max-lg:w-full',
   size: 192,
   sizes: '(min-width: 1024px) 96px, 17vw',

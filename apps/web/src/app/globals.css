@@ -42,6 +42,17 @@
 @custom-variant header-fixed (:root[data-header-mode]:not([data-header-mode=static]) &);
 
 /*
+ * A raw `:hover` inside an arbitrary variant (`[&_a:hover]:`,
+ * `group-has-[…:hover]:`) only where a pointer can hover, as Tailwind's own
+ * `hover:` is: a tap on a touch screen would leave it stuck on
+ */
+@custom-variant hoverable {
+  @media (hover: hover) {
+    @slot;
+  }
+}
+
+/*
  * Design tokens. Tailwind's default palette, type scale and radii are cleared on
  * purpose: only the tokens exist, so a raw value can't slip in.
  *
@@ -138,8 +149,14 @@
   --radius-24: 24px;
   --radius-26: 26px;
 
-  /* the sheet curve (`SHEET_EASE` in components/motion/ease.ts): ease-sheet */
+  /*
+   * The two curves (components/motion/ease.ts). In and out: `ease-out`
+   * (`EASE_OUT`), also every transition's default, so a transition without a
+   * curve of its own eases out. A move on screen: `ease-sheet` (`SHEET_EASE`).
+   */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* the page container (header, rows, footer): max-w-page */
   --container-page: 1280px;
@@ -291,15 +308,15 @@ html[data-signing-out] body > * {
 }
 
 /*
- * Toasts arrive in .3s, not sonner's own 400ms. Unlayered and two attributes deep, so it
+ * Toasts arrive in .3s, not sonner's own 400ms, moving on the compositor only
+ * (no `height` or `box-shadow`, which sonner also transitions: each frame of
+ * those is a layout or a paint). Unlayered and two attributes deep, so it
  * wins over the stylesheet sonner injects.
  */
 [data-sonner-toaster] [data-sonner-toast] {
   transition:
     transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.2s;
+    opacity 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Leaving is quicker than arriving, and ends before sonner unmounts the toast (200ms). */
@@ -384,13 +401,49 @@ html[data-signing-out] body > * {
 }
 
 /*
- * Reduced motion (`prefers-reduced-motion: reduce`): every CSS transition and
- * animation reaches its end state at once (a tile's grow, a fade-in, the
- * placeholders' pulse, which then rests at full fill). 0.01ms rather than
- * none, so `transitionend` and `animationend` still fire for code that waits
- * on them. A busy spinner keeps turning: a still one would read as an icon.
- * Unlayered and `!important`, so it wins over every utility. Motion's
- * animations follow the same setting in `MotionProvider`.
+ * Tooltips on hover: the first one waits 300ms (a pointer passing over
+ * opens nothing); once one could have shown, the next in the same group
+ * opens at once, until the pointer leaves the group. `tip-group` goes on
+ * the element around the tips (a chart's bars, a row of dots), one with no
+ * transition of its own: its `--tip-wait` drops to 0s after 300ms of hover
+ * and is back at once when the pointer leaves. A tip takes its wait with
+ * `tip-wait` in its hover state only, so leaving and keyboard focus are
+ * immediate. The wait is a transition delay: a tip fades in (opacity), and
+ * one that toggles `display` fades from its `@starting-style`.
+ */
+@property --tip-wait {
+  syntax: '<time>';
+  inherits: true;
+  initial-value: 0s;
+}
+
+@utility tip-group {
+  --tip-wait: 300ms;
+  &:hover {
+    --tip-wait: 0s;
+    transition: --tip-wait 0s 300ms;
+  }
+}
+
+@utility tip-wait {
+  transition-delay: var(--tip-wait);
+}
+
+/*
+ * Reduced motion (`prefers-reduced-motion: reduce`): nothing travels, fades
+ * stay, as Motion does below `MotionProvider` (`reducedMotion="user"`).
+ * - A transition keeps only the properties that change in place (opacity,
+ *   visibility, colours, shadows, filters), at its own pace: a move, a grow
+ *   or a fold (`translate`, `scale`, `transform`, sizes, `clip-path`) lands
+ *   at once, and an element that transitioned nothing still doesn't. No
+ *   delays: a reveal behind its picture comes with it. Not on what a script
+ *   fades itself, nor on what opted out.
+ * - A keyframe animation can't be split into its fade and its travel: it
+ *   reaches its end at once (the placeholders' pulse then rests at full
+ *   fill). 0.01ms rather than none, so `animationend` still fires for code
+ *   that waits on it. A busy spinner keeps turning: a still one would read
+ *   as an icon.
+ * Unlayered and `!important`, so it wins over every utility.
  */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -399,14 +452,31 @@ html[data-signing-out] body > * {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property:
+      opacity, visibility, color, background-color, border-color, outline-color,
+      text-decoration-color, fill, stroke, box-shadow, filter !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 
+  /* An opacity or filter written inline is a script's (Motion's), which
+     eases it already: a CSS transition on it would trail every frame */
+  [style*='opacity'],
+  [style*='filter'] {
+    transition-property:
+      visibility, color, background-color, border-color, outline-color,
+      text-decoration-color, fill, stroke, box-shadow !important;
+  }
+
+  /* An element that opted out of transitions here (`motion-reduce:transition-none`) gets none */
+  [class*='transition-none'] {
+    transition-property: none !important;
+  }
+
   /* View transitions draw on pseudo-elements of the root, which neither
-     `*` nor `::before`/`::after` reach: the Stats year switch would still
-     fade over 200ms */
+     `*` nor `::before`/`::after` reach. They morph one box into another
+     (the Stats year's glance, the week strip), and their fades are drawn
+     over the morph, so both land at once */
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
@@ -472,12 +542,14 @@ html[data-signing-out] body > * {
     inset 0 -2px 0 var(--rk-edge),
     inset 0 0 0 1px var(--rk-line);
   transition:
-    transform 80ms,
-    box-shadow 80ms,
-    background-color 120ms,
-    color 120ms;
-  &:hover {
-    background: var(--rk-key-hover);
+    transform 80ms var(--ease-out),
+    box-shadow 80ms var(--ease-out),
+    background-color 120ms var(--ease-out),
+    color 120ms var(--ease-out);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--rk-key-hover);
+    }
   }
   &:active {
     transform: translateY(1px);
@@ -556,7 +628,7 @@ html[data-signing-out] body > * {
 ::view-transition-old(stats-glance),
 ::view-transition-new(stats-glance) {
   animation-duration: 200ms;
-  animation-timing-function: ease-out;
+  animation-timing-function: var(--ease-out);
 }
 
 /*

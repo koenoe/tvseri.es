@@ -14,7 +14,7 @@
     rgb(var(--rc) / 0) 100%
   );
   mask-image: linear-gradient(180deg, transparent 0, #000 96px);
-  animation: glow-in 1.2s ease both;
+  animation: glow-in 1.2s var(--ease-out) both;
 }
 
 @media (width < 48rem) {

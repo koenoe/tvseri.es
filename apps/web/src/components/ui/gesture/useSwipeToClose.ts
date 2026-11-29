@@ -9,6 +9,8 @@ type Press = {
   dragging: boolean;
   /** The layer, while it holds the browser's scrolling back */
   layer: HTMLElement;
+  /** The finger it follows: a second one never moves or ends the swipe */
+  pointerId: number;
   startTime: number;
   startX: number;
   startY: number;
@@ -41,7 +43,8 @@ type Options = Readonly<{
  * down, a press becomes a swipe; a first move up or sideways, or a
  * `canStart` that says no, leaves the press to the page. The layer follows
  * through `onMove` (no React render per move) and `onRelease` decides. A
- * swipe that starts on a link or button swallows its click. While a press may become a swipe, a
+ * swipe that starts on a link or button swallows its click. It follows one
+ * finger: a second one joining mid-swipe is ignored. While a press may become a swipe, a
  * non-passive `touchmove` keeps the browser from scrolling under it (React
  * listens passively), so it never takes the gesture over half way.
  * Returns the handlers for the layer's root.
@@ -55,6 +58,9 @@ export default function useSwipeToClose({
   const swiped = useRef(false);
 
   return useMemo(() => {
+    /** The press `event` belongs to, if any: another finger's events are not its */
+    const pressOf = (event: PointerEvent) =>
+      press.current?.pointerId === event.pointerId ? press.current : null;
     const allowed = (current: Press) => {
       current.allowed ??= canStart ? canStart(current.target) : true;
       return current.allowed;
@@ -72,23 +78,32 @@ export default function useSwipeToClose({
           event.stopPropagation();
         }
       },
-      onPointerCancel: () => {
-        const dragging = press.current?.dragging;
+      onPointerCancel: (event: PointerEvent) => {
+        const current = pressOf(event);
+        if (!current) {
+          return;
+        }
         end();
-        if (dragging) {
+        if (current.dragging) {
           onRelease(null);
         }
       },
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
+        // a second finger joins the press under way: it starts nothing and
+        // ends nothing (ending it would leave the layer where it was dragged)
+        if (!event.isPrimary) {
+          return;
+        }
         swiped.current = false;
         end();
-        if (event.pointerType === 'mouse' || !event.isPrimary) {
+        if (event.pointerType === 'mouse') {
           return;
         }
         const layer = event.currentTarget;
         const current: Press = {
           dragging: false,
           layer,
+          pointerId: event.pointerId,
           startTime: event.timeStamp,
           startX: event.clientX,
           startY: event.clientY,
@@ -115,7 +130,7 @@ export default function useSwipeToClose({
         press.current = current;
       },
       onPointerMove: (event: PointerEvent<HTMLElement>) => {
-        const current = press.current;
+        const current = pressOf(event);
         if (!current) {
           return;
         }
@@ -139,9 +154,12 @@ export default function useSwipeToClose({
         onMove(dy);
       },
       onPointerUp: (event: PointerEvent) => {
-        const current = press.current;
+        const current = pressOf(event);
+        if (!current) {
+          return;
+        }
         end();
-        if (!current?.dragging) {
+        if (!current.dragging) {
           return;
         }
         swiped.current = true;

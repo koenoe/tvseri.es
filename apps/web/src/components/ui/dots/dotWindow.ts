@@ -49,9 +49,21 @@ export const slotStart = (index: number, current: number) =>
 export const dotCentre = (index: number, current: number) =>
   slotStart(index, current) + (index === current ? PILL_PX : DOT_PX) / 2;
 
+/** The width of `count` dots in a row, the pill one of them */
+export const stripWidth = (count: number) =>
+  PILL_PX + Math.max(count - 1, 0) * PITCH;
+
 /** The drawn row's width: the pill and the other dots shown */
 export const dotsWidth = (count: number) =>
-  PILL_PX + (Math.min(count, DOT_WINDOW) - 1) * PITCH;
+  stripWidth(Math.min(count, DOT_WINDOW));
+
+/**
+ * Where a dot is drawn on the row (px from the first dot's left edge): in
+ * its slot, or, while it is the current one, hidden under the pill's middle
+ * (it grows out of there when the pill moves on)
+ */
+export const dotLeft = (index: number, current: number) =>
+  slotStart(index, current) + (index === current ? (PILL_PX - DOT_PX) / 2 : 0);
 
 /** The shown dot (`sizes` > 0) nearest `x` (px from the first dot's left edge) */
 export function nearestDot(

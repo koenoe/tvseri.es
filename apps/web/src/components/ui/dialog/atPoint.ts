@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { SHEET_EASE } from '@/components/motion/ease';
+import { EASE_OUT, SHEET_EASE } from '@/components/motion/ease';
 
 import type { PanelMotion } from './dialogMotion';
 
@@ -52,7 +52,7 @@ export const atPointMotion = (origin: Point): PanelMotion => ({
   exit: {
     opacity: 0,
     scale: 0.96,
-    transition: { duration: 0.12, ease: 'easeIn' },
+    transition: { duration: 0.12, ease: EASE_OUT },
   },
   initial: { opacity: 0, scale: 0.96 },
   style: { originX: `${origin.left}px`, originY: `${origin.top}px` },

@@ -97,6 +97,29 @@ test('on a phone the dots take a tap anywhere on their 44px row, its foot too', 
   await onSlide(page, 3);
 });
 
+test('the dots’ title waits on the first hover, then follows the pointer at once', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1440 });
+  await page.goto('/');
+  await page.waitForLoadState('load');
+  // the row's tip wait (`tip-group`, globals.css): 300ms cold, 0s warm
+  const wait = () =>
+    spotlightDots(page).evaluate((row) =>
+      getComputedStyle(row).getPropertyValue('--tip-wait'),
+    );
+  const tip = spotlightDots(page).locator(':scope > span[aria-hidden="true"]');
+  expect(await wait()).toBe('0.3s');
+  await dot(page, 3).hover();
+  await expect.poll(wait).toBe('0s');
+  await expect(tip).toBeVisible();
+  await dot(page, 5).hover();
+  await expect(tip).toBeVisible();
+  // leaving the row makes the next hover wait again
+  await page.mouse.move(10, 10);
+  await expect.poll(wait).toBe('0.3s');
+});
+
 /** The current slide ("1 of 10: Pluribus", the dots' value) and the page colour */
 const shown = (page: Page) =>
   page.evaluate(() => ({
@@ -330,6 +353,8 @@ test.describe('a paused slideshow stays paused', () => {
     await page.setViewportSize({ height: 900, width: 1440 });
     await page.goto('/');
     await page.waitForLoadState('load');
+    // as its siblings do: a press before the countdown machine hydrates is lost
+    await countdownReady(page);
     await spotlightPill(page).click();
     await dot(page, 3).click();
     await expect(slide(page, 3)).toBeVisible();

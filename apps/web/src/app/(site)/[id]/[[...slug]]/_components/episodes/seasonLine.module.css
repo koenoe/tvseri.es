@@ -134,11 +134,15 @@
   color: var(--color-white);
 }
 
-/* hover previews one episode, mouse only */
+/*
+ * hover previews one episode, mouse only: the first waits, the next
+ * segment's opens at once (`tip-group` on the line, globals.css)
+ */
 .tip {
   bottom: 30px;
   left: 50%;
   display: none;
+  transition: opacity 0.15s var(--ease-out);
   transform: translateX(-50%);
   box-shadow:
     0 10px 30px -8px rgb(0 0 0 / 0.8),
@@ -152,6 +156,14 @@
 
   .line:not(.dragging) .seg:hover .tip {
     display: flex;
+    transition-delay: var(--tip-wait);
+  }
+}
+
+/* it fades in as it appears, after the group's wait */
+@starting-style {
+  .tip {
+    opacity: 0;
   }
 }
 

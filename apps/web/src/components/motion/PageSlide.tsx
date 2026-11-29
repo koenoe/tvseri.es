@@ -6,7 +6,7 @@ import type { Key, ReactNode, Ref } from 'react';
 
 import cn from '@/lib/cn';
 
-import { SHEET_EASE } from './ease';
+import { EASE_OUT, SHEET_EASE } from './ease';
 
 /**
  * A page change with arrows (the calendar's month, a ranked list's ten, a
@@ -39,7 +39,7 @@ export const PAGE_HEAD: Variants = {
   enter: (direction: number) => ({ opacity: 0, y: direction * 10 }),
   exit: (direction: number) => ({
     opacity: 0,
-    transition: { duration: 0.14, ease: 'easeOut' },
+    transition: { duration: 0.14, ease: EASE_OUT },
     y: direction * -6,
   }),
 };

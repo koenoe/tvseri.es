@@ -30,16 +30,16 @@ const EYE = '[&>svg]:text-white/70';
 
 /**
  * The season just completed by the viewer's mark here: "Watched" rises in
- * (the swap's CSS form, played as the item is inserted) and its eye pops
- * from 0.4, as `PopDot` does (200ms, easing out). Reduced motion ends both
- * at once (the global rule). Once played the rise is dropped: a page Next
+ * (the swap's CSS form, played as the item is inserted) and its eye grows
+ * from 0.9, as `PopDot` does (200ms, easing out). Reduced motion keeps the
+ * fade and drops the rise and the grow (the global rule). Once played the rise is dropped: a page Next
  * keeps in a hidden `<Activity>` re-applies `@starting-style` when Back
  * shows it again.
  */
 const EYE_ARRIVES = cn(
   EYE,
   SWAP_ARRIVE,
-  '[&>svg]:transition-[scale] [&>svg]:duration-200 [&>svg]:ease-out [&>svg]:starting:scale-40',
+  '[&>svg]:transition-[scale] [&>svg]:duration-200 [&>svg]:ease-out [&>svg]:starting:scale-90',
 );
 
 /**

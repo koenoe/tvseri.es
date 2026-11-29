@@ -5,9 +5,9 @@ import { nextFrames } from './helpers/viewport';
 
 /**
  * A visitor who asks for reduced motion (`prefers-reduced-motion: reduce`)
- * gets every state at once: Motion's moves and layout morphs are instant
+ * gets nothing that travels: Motion's moves and layout morphs are instant
  * (`MotionProvider`'s `reducedMotion="user"`; opacity still fades), CSS
- * transitions and animations finish at once (globals.css), and a row's
+ * transitions keep only their fades and colours (globals.css), and a row's
  * arrows jump instead of scrolling smoothly (`RowArrows`).
  */
 
@@ -77,11 +77,11 @@ test('the desktop menu panel jumps into place, with no slide', async ({
   expect(atPlace(transforms.at(-1) ?? '')).toBe(true);
 });
 
-test('a tile’s hover grow and the CSS transitions finish at once', async ({
+test('a tile’s hover grow lands at once; CSS keeps only fades', async ({
   page,
 }) => {
   await open(page, '/discover');
-  const durations = await page.evaluate(() =>
+  const properties = await page.evaluate(() =>
     // the tiles' grow (`tileHover`)
     [
       ...document.querySelectorAll<HTMLElement>(
@@ -89,13 +89,12 @@ test('a tile’s hover grow and the CSS transitions finish at once', async ({
       ),
     ]
       .slice(0, 40)
-      .map((link) => getComputedStyle(link).transitionDuration),
+      .map((link) => getComputedStyle(link).transitionProperty),
   );
-  expect(durations.length).toBeGreaterThan(0);
-  for (const duration of durations) {
-    for (const part of duration.split(',')) {
-      expect(Number.parseFloat(part)).toBeLessThan(0.001);
-    }
+  expect(properties.length).toBeGreaterThan(0);
+  for (const list of properties) {
+    expect(list).toContain('opacity');
+    expect(list).not.toMatch(/\b(scale|translate|transform|rotate)\b/);
   }
 });
 

@@ -36,7 +36,7 @@ const SLICE_CLASS = `${SLICE} ${TEXT_ARRIVAL_GROUP} bg-ground-deep`;
  * opening is the reveal itself, and the veil and the content's fade are
  * timed to it.
  */
-const OPEN = { duration: 0.5, ease: [0.2, 0.8, 0.2, 1] } as const;
+const OPEN = { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] } as const;
 
 /**
  * The backdrop accordion, one component for the profile's

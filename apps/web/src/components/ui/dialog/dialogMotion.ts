@@ -1,6 +1,6 @@
 import type { MotionStyle, TargetAndTransition, Variants } from 'motion/react';
 
-import { SHEET_EASE, STANDARD_EASE } from '@/components/motion/ease';
+import { EASE_OUT, SHEET_EASE } from '@/components/motion/ease';
 
 export type PanelMotion = Readonly<{
   animate: TargetAndTransition;
@@ -27,14 +27,14 @@ export const PHONE_MOTION: PanelMotion = {
     transition: { duration: 0.24, ease: SHEET_EASE },
     y: 0,
   },
-  exit: { opacity: 0, transition: { duration: 0.16, ease: 'easeOut' }, y: 24 },
+  exit: { opacity: 0, transition: { duration: 0.16, ease: EASE_OUT }, y: 24 },
   initial: { opacity: 0, y: 24 },
 };
 
 /** A fade and an 8px rise over 200ms */
 export const CENTER_MOTION: PanelMotion = {
-  animate: { opacity: 1, transition: { duration: 0.2, ease: 'easeOut' }, y: 0 },
-  exit: { opacity: 0, transition: { duration: 0.12, ease: 'easeOut' }, y: 8 },
+  animate: { opacity: 1, transition: { duration: 0.2, ease: EASE_OUT }, y: 0 },
+  exit: { opacity: 0, transition: { duration: 0.12, ease: EASE_OUT }, y: 8 },
   initial: { opacity: 0, y: 8 },
 };
 
@@ -56,7 +56,7 @@ export const SIDE_MOTION: PanelMotion = {
 export const SIDE_SCRIM_MOTION: PanelMotion = {
   animate: {
     opacity: 1,
-    transition: { duration: 0.2, ease: STANDARD_EASE },
+    transition: { duration: 0.2, ease: EASE_OUT },
   },
   exit: { opacity: 0, transition: SIDE_EXIT },
   initial: { opacity: 0 },
@@ -84,14 +84,14 @@ export const LARGE_MOTION: PanelMotion = {
   exit: {
     opacity: 0,
     scale: 0.98,
-    transition: { duration: 0.16, ease: 'easeOut' },
+    transition: { duration: 0.16, ease: EASE_OUT },
   },
   initial: { opacity: 0, scale: 0.96 },
 };
 
-/** The dim fades in over 300ms */
+/** The dim fades in over 200ms, with the panel it sits under */
 export const BACKDROP_MOTION: PanelMotion = {
-  animate: { opacity: 1, transition: { duration: 0.3, ease: 'easeOut' } },
-  exit: { opacity: 0, transition: { duration: 0.16, ease: 'easeOut' } },
+  animate: { opacity: 1, transition: { duration: 0.2, ease: EASE_OUT } },
+  exit: { opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } },
   initial: { opacity: 0 },
 };

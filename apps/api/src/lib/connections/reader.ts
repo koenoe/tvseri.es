@@ -48,11 +48,15 @@ export type ReadFailure = Readonly<{
 export type HistoryEntry = Readonly<{
   /** The service's own id for the entry: the review list remembers it by this */
   key: string;
-  /** Null for a film: counted, never written or kept for review */
+  /**
+   * Null for a film: counted, never written or kept for review. On an
+   * unfinished entry, set only when the service's own progress says where
+   * it stopped (null: unknown), and used only to suggest it
+   */
   row: ImportRow | null;
   /**
-   * Played but not to the end (the service's own progress says so): read
-   * past, never written, counted or kept for review
+   * Played but not to the end: never written or counted, at most suggested
+   * for review once a later episode was started after it (./unfinished.ts)
    */
   unfinished?: true;
   /** Epoch ms */

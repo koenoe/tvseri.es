@@ -103,7 +103,7 @@ beforeEach(() => {
 
 /** The count line as read out (its drawn digits roll beside it, hidden) */
 const countLine = (count: number, noun: string) =>
-  `${count} ${noun} the sync couldn’t match · fix them here, or skip`;
+  `${count} ${noun} the sync couldn’t settle · fix them here, or skip`;
 
 describe('ServiceReview', () => {
   it('draws nothing when nothing needs checking', () => {
@@ -492,5 +492,141 @@ describe('ServiceReview and focus', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     });
     expect(document.activeElement?.textContent).toBe('To review');
+  });
+});
+
+/** iPlayer kept S2E2 paused (watched offline); S2E3 was started after it */
+const LOOKS: ConnectionUnresolved = {
+  after: { episodeNumber: 3, seasonNumber: 2 },
+  episode: { episodeNumber: 2, seasonNumber: 2, title: 'Episode 2' },
+  key: 'm0020bbb',
+  kind: 'looks-watched',
+  row: { episode: 2, season: 'Series 2', title: 'This City Is Ours' },
+  series: {
+    id: 7,
+    network: 'BBC One',
+    posterImage: null,
+    title: 'This City Is Ours',
+    year: '2025',
+  },
+  watchedAt: 1_700_000_300_000,
+};
+
+const MARK = 'Mark watched: This City Is Ours · S02E02';
+
+describe('ServiceReview’s suggestions', () => {
+  it('lists an episode that looks watched in its own group, saying why', () => {
+    render(<ServiceReview count={2} overflow={0} page={page([LOST, LOOKS])} />);
+    expect(screen.getByText(spokenLine(countLine(2, 'entries')))).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Looks watched/ })).toBeTruthy();
+    expect(screen.getByText('This City Is Ours · S02E02')).toBeTruthy();
+    expect(
+      screen.getByText('Looks watched: you started episode 3 after it'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: MARK })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Skip: This City Is Ours · S02E02' }),
+    ).toBeTruthy();
+  });
+
+  it('names the later episode by its code when it is in another season', () => {
+    render(
+      <ServiceReview
+        count={1}
+        overflow={0}
+        page={page([
+          { ...LOOKS, after: { episodeNumber: 1, seasonNumber: 3 } },
+        ])}
+      />,
+    );
+    expect(
+      screen.getByText('Looks watched: you started S03E01 after it'),
+    ).toBeTruthy();
+  });
+
+  it('marks it watched in one tap, dated at its own play', async () => {
+    const answer = deferred<unknown>();
+    resolve.mockReturnValue(answer.promise);
+    render(<ServiceReview count={1} overflow={0} page={page([LOOKS])} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: MARK }));
+    });
+    expect(resolve).toHaveBeenCalledWith('netflix', {
+      entries: [{ key: LOOKS.key, row: LOOKS.row, watchedAt: LOOKS.watchedAt }],
+      pick: {
+        episodeNumber: 2,
+        kind: 'episode',
+        seasonNumber: 2,
+        seriesId: 7,
+      },
+    });
+    expect(screen.queryByText('This City Is Ours · S02E02')).toBeNull();
+    await act(async () => {
+      answer.release({
+        data: { closed: [LOOKS.key], failed: null, open: [], written: 1 },
+        ok: true,
+      });
+    });
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'Marked 1 episode of This City Is Ours S02E02',
+    });
+  });
+
+  it('skips it for good', async () => {
+    dismiss.mockResolvedValue({
+      data: { closed: [LOOKS.key], failed: null },
+      ok: true,
+    });
+    render(<ServiceReview count={2} overflow={0} page={page([LOST, LOOKS])} />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Skip: This City Is Ours · S02E02',
+        }),
+      );
+    });
+    expect(dismiss).toHaveBeenCalledWith('netflix', { keys: [LOOKS.key] });
+    expect(screen.queryByText('This City Is Ours · S02E02')).toBeNull();
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'Skipped This City Is Ours · S02E02',
+    });
+  });
+
+  it('moves focus to the item before it when it leaves last', async () => {
+    resolve.mockResolvedValue({
+      data: { closed: [LOOKS.key], failed: null, open: [], written: 1 },
+      ok: true,
+    });
+    render(<ServiceReview count={2} overflow={0} page={page([LOST, LOOKS])} />);
+    const mark = screen.getByRole('button', { name: MARK });
+    mark.focus();
+    await act(async () => {
+      fireEvent.click(mark);
+    });
+    expect(document.activeElement?.textContent).toBe('Search manually');
+  });
+
+  it('moves focus to the next suggestion when one leaves', async () => {
+    dismiss.mockResolvedValue({
+      data: { closed: [LOOKS.key], failed: null },
+      ok: true,
+    });
+    const next: ConnectionUnresolved = {
+      ...LOOKS,
+      after: { episodeNumber: 4, seasonNumber: 2 },
+      episode: { episodeNumber: 3, seasonNumber: 2, title: 'Episode 3' },
+      key: 'm0020ccc',
+    };
+    render(<ServiceReview count={2} overflow={0} page={page([LOOKS, next])} />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Skip: This City Is Ours · S02E02',
+        }),
+      );
+    });
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Mark watched: This City Is Ours · S02E03',
+    );
   });
 });

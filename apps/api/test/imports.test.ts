@@ -1,3 +1,4 @@
+import { QueryCommand } from '@aws-sdk/client-dynamodb';
 import type { SQSEvent } from 'aws-lambda';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -255,6 +256,31 @@ describe('undo import', () => {
     });
     expect(await runUndoQueue()).toEqual({ batchItemFailures: [] });
     expect(await episodes()).toHaveLength(2);
+  });
+
+  it('reads the watched items strongly: a batch may have landed a moment before', async () => {
+    seedUser();
+    const importId = await startImport();
+    await request(`/me/imports/${importId}/batch`, {
+      as: USER_ID,
+      body: [row(1, 1)],
+      method: 'POST',
+    });
+    await request(`/me/imports/${importId}`, {
+      as: USER_ID,
+      method: 'DELETE',
+    });
+    db.calls.length = 0;
+    await runUndoQueue();
+    const watchedQueries = db.calls.filter(
+      (command) =>
+        command instanceof QueryCommand &&
+        command.input.TableName === 'Watched',
+    );
+    expect(watchedQueries).not.toHaveLength(0);
+    for (const query of watchedQueries) {
+      expect((query as QueryCommand).input.ConsistentRead).toBe(true);
+    }
   });
 
   it('refuses a new import while the last one is being undone', async () => {

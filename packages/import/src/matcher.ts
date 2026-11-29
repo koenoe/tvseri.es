@@ -144,7 +144,8 @@ const readTag = (title: string): Tag | null => {
   return { base, fits: (series) => series.originCountry?.code === code };
 };
 
-const toCandidate = (series: TvSeries): SeriesCandidate => ({
+/** A series as the review list offers it */
+export const seriesCandidateOf = (series: TvSeries): SeriesCandidate => ({
   id: series.id,
   network: series.network?.name ?? series.originCountry?.name ?? null,
   posterImage: series.posterImage || null,
@@ -462,7 +463,7 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
     problem: {
       episodes: await episodesToPick(series, target),
       kind: 'episode-not-found',
-      series: toCandidate(series),
+      series: seriesCandidateOf(series),
     },
   });
 
@@ -598,7 +599,7 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
         problem: {
           candidates: offered
             .slice(0, MAX_CANDIDATES)
-            .map(({ series }) => toCandidate(series)),
+            .map(({ series }) => seriesCandidateOf(series)),
           kind: 'ambiguous',
         },
       };
@@ -612,7 +613,7 @@ export const createEpisodeMatcher = (catalog: Catalog) => {
     const rest = results.filter((result) => !similar.includes(result));
     const candidates = [...similar, ...rest]
       .slice(0, MAX_CANDIDATES)
-      .map(toCandidate);
+      .map(seriesCandidateOf);
     return {
       kind: 'problem',
       problem:

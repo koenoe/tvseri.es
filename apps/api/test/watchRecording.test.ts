@@ -630,6 +630,80 @@ describe('a Plex scrobble (the scrobble Lambda)', () => {
   });
 });
 
+describe('a Plex scrobble without ids Plex matched (the title search)', () => {
+  const scrobbleByTitle = (title: string) =>
+    scrobbleHandler(
+      {
+        Records: [
+          {
+            attributes: { SentTimestamp: String(WATCHED_AT) },
+            body: JSON.stringify({
+              metadata: {
+                plex: { grandparentTitle: title, index: 2, parentIndex: 1 },
+              },
+              userId: USER_ID,
+            }),
+            messageId: 'm1',
+          },
+        ],
+      } as unknown as SQSEvent,
+      lambdaContext(),
+    );
+
+  const searchFinds = (
+    title: string,
+    results: ReadonlyArray<Readonly<{ id: number; name: string }>>,
+  ) =>
+    onTmdb(
+      '/search/tv',
+      {
+        results: results.map(({ id, name }) => ({
+          id,
+          name,
+          poster_path: `/poster-${id}.jpg`,
+        })),
+      },
+      { query: { include_adult: 'false', page: '1', query: title } },
+    );
+
+  it('writes the episode of the one show with that title', async () => {
+    const show = setup();
+    const other = newShow();
+    // TMDB ranks a show with a longer title first
+    searchFinds('The Office', [
+      { id: other, name: 'The Office Mixer' },
+      { id: show, name: 'The Office' },
+    ]);
+
+    expect(await scrobbleByTitle('The Office')).toEqual({
+      batchItemFailures: [],
+    });
+
+    expect(watchedRows().map((row) => row.seriesId)).toEqual([show]);
+    expect(codesOf(watchedRows())).toEqual(['S01E02']);
+  });
+
+  it('writes nothing when two shows share the title: a doubtful match is never written', async () => {
+    const show = setup();
+    const namesake = newShow();
+    searchFinds('The Office', [
+      { id: show, name: 'The Office' },
+      { id: namesake, name: 'The Office' },
+    ]);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(await scrobbleByTitle('The Office')).toEqual({
+      batchItemFailures: [],
+    });
+
+    expect(watchedRows()).toEqual([]);
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining('doubtful title match: 2 shows'),
+      expect.any(String),
+    );
+  });
+});
+
 describe('errors from the data layer answer as before', () => {
   it('a malformed cursor is a 400', async () => {
     seedUser();

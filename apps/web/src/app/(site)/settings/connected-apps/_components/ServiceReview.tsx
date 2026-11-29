@@ -7,12 +7,15 @@ import { useId, useMemo, useRef } from 'react';
 import RollingCount from '@/components/motion/RollingCount';
 import Button from '@/components/ui/button/Button';
 
-import {
-  type ProblemItem,
-  problemGroups,
-} from '../../_components/problems/problems';
+import { problemGroups } from '../../_components/problems/problems';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
-import { focusTargetAfter, reviewProblems } from '../_lib/serviceReview';
+import {
+  focusTargetAfter,
+  type LooksWatchedItem,
+  looksWatchedItems,
+  type ReviewItem,
+  reviewProblems,
+} from '../_lib/serviceReview';
 import { appToggleId } from './AppsAccordion';
 import { OPTION_LINE_CLASS, OPTION_TITLE_CLASS } from './layout';
 import { usePublishReviewCount } from './reviewCount';
@@ -31,8 +34,8 @@ const controlOf = (section: HTMLElement, key: string) =>
     ?.querySelector<HTMLElement>('button') ?? null;
 
 /**
- * Entries the sync couldn't match: pick the right series or episode, or
- * skip. `count` is the server's total, including entries not loaded yet.
+ * Entries the sync couldn't settle: pick the right series or episode, mark
+ * a suggested one watched, or skip. `count` is the server's total, including entries not loaded yet.
  * When an item leaves, focus moves to the next one, else the heading, else
  * the card's toggle; after a Skip all, to the heading or the toggle.
  */
@@ -55,6 +58,10 @@ export default function ServiceReview({
     () => problemGroups(reviewProblems(entries, closed)),
     [closed, entries],
   );
+  const looksWatched = useMemo(
+    () => looksWatchedItems(entries, closed),
+    [closed, entries],
+  );
   // The sync row above says "N to review" from this, as it changes
   usePublishReviewCount(service.id, remaining + overflow);
   if (remaining === 0 && overflow === 0) {
@@ -62,10 +69,12 @@ export default function ServiceReview({
   }
 
   // Before the item leaves, while its neighbours are still drawn
-  const leave = (item: ProblemItem) => {
-    const order = [...groups.ambiguous, ...groups.notFound].map(
-      ({ key }) => key,
-    );
+  const leave = (item: ReviewItem) => {
+    const order = [
+      ...groups.ambiguous,
+      ...groups.notFound,
+      ...looksWatched,
+    ].map(({ key }) => key);
     const target = focusTargetAfter(order, item.key);
     const next =
       target && section.current ? controlOf(section.current, target) : null;
@@ -87,13 +96,15 @@ export default function ServiceReview({
     leave(item);
     review.fix(item, pick, label);
   };
-  const skip = (item: ProblemItem) => {
+  const skip = (item: ReviewItem) => {
     leave(item);
     review.skip(item);
   };
+  const markWatched = (item: LooksWatchedItem) =>
+    fix(item, item.pick, item.label);
   const skippedAll = (
     closedCount: number,
-    items: ReadonlyArray<ProblemItem>,
+    items: ReadonlyArray<ReviewItem>,
   ) => {
     leaveAfter(closedCount);
     review.sweep(items);
@@ -117,7 +128,7 @@ export default function ServiceReview({
         </h3>
         {remaining > 0 ? (
           <p className={OPTION_LINE_CLASS}>
-            <RollingCount value={remaining} /> {noun} the sync couldn’t match ·
+            <RollingCount value={remaining} /> {noun} the sync couldn’t settle ·
             fix them here, or skip
           </p>
         ) : null}
@@ -129,6 +140,8 @@ export default function ServiceReview({
         arrives={review.arrives}
         fix={fix}
         groups={groups}
+        looksWatched={looksWatched}
+        markWatched={markWatched}
         onSkippedAll={skippedAll}
         skip={skip}
       />

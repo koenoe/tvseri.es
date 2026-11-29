@@ -1,11 +1,16 @@
-import { TransactWriteItemsCommand } from '@aws-sdk/client-dynamodb';
+import {
+  GetItemCommand,
+  TransactWriteItemsCommand,
+} from '@aws-sdk/client-dynamodb';
 import { KMSClient } from '@aws-sdk/client-kms';
+import { SQSClient } from '@aws-sdk/client-sqs';
 import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { MATCHER_VERSION } from '@tvseri.es/import';
 import type { ConnectionCookie } from '@tvseri.es/schemas';
 import type { SQSEvent } from 'aws-lambda';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import app from '@/app';
 import { handler } from '@/lambdas/connectionSync';
 import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
 import { cookiesFromSecret, mergeSetCookies } from '@/lib/connections/jar';
@@ -25,7 +30,7 @@ import { fakeFetch, onTmdb } from './fakeHttp';
 import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { lambdaContext } from './lambdaContext';
-import { request } from './request';
+import { API_KEY, request } from './request';
 import { seedUser, USER_ID } from './seed';
 
 // The shared quick retry's pause (lib/connections/http) would make a
@@ -148,6 +153,8 @@ const faultAnswer = (fault: Fault): Response => {
 
 /** Episodes played only partway (their position short of the credits) */
 let unfinished = new Set<number>();
+/** Episodes Netflix gives no position for */
+let unmeasured = new Set<number>();
 let progressCalls = 0;
 
 /** The positions behind Netflix's progress bars: finished unless listed */
@@ -157,14 +164,16 @@ const progressAnswer = (init?: RequestInit) => {
     decodeURIComponent(String(init?.body).replace(/^path=/, '')),
   ) as [string, number[], string[]];
   const videos = Object.fromEntries(
-    path[1].map((id) => [
-      id,
-      {
-        bookmarkPosition: { value: unfinished.has(id) ? 600 : 2500 },
-        creditsOffset: { value: 2400 },
-        runtime: { value: 2600 },
-      },
-    ]),
+    path[1]
+      .filter((id) => !unmeasured.has(id))
+      .map((id) => [
+        id,
+        {
+          bookmarkPosition: { value: unfinished.has(id) ? 600 : 2500 },
+          creditsOffset: { value: 2400 },
+          runtime: { value: 2600 },
+        },
+      ]),
   );
   return Response.json({ jsonGraph: { videos } });
 };
@@ -260,6 +269,23 @@ const queued = () =>
     .filter((message) => message.queueUrl === QUEUE)
     .map((message) => message.body as ConnectionSyncMessage);
 
+/** The next message to the sync queue fails to send; other queues work */
+const failNextSyncQueueSend = () => {
+  const send = vi.mocked(SQSClient.prototype.send);
+  const working = send.getMockImplementation()!;
+  let failed = false;
+  send.mockImplementation(((
+    command: Readonly<{ input: Readonly<{ QueueUrl?: string }> }>,
+    ...rest: unknown[]
+  ) => {
+    if (!failed && command.input.QueueUrl === QUEUE) {
+      failed = true;
+      return Promise.reject(new Error('SQS is down'));
+    }
+    return (working as (...args: unknown[]) => unknown)(command, ...rest);
+  }) as never);
+};
+
 const noPause = { pause: async () => {} };
 
 const showOneEpisode = {
@@ -319,6 +345,7 @@ beforeEach(async () => {
   browseSetCookie = null;
   pageSetCookie = null;
   unfinished = new Set();
+  unmeasured = new Set();
   progressCalls = 0;
   pageCookies.length = 0;
   browseLocation = '/gb/login?nextpage=%2Fbrowse';
@@ -438,6 +465,38 @@ describe('POST /me/connections/netflix/sync', () => {
     expect((await getConnection(USER_ID, 'netflix'))?.sync).toEqual(next);
   });
 
+  it('lets go of the claim when the run can’t be queued, so Sync now works again', async () => {
+    await seedConnection();
+    await syncNow();
+    const quiet = (await getConnection(USER_ID, 'netflix'))?.sync;
+    const stalled = { ...quiet, heartbeatAt: NOW - 21 * 60_000, page: 3 };
+    db.seed('Connections', [
+      {
+        ...(db
+          .dump('Connections')
+          .find((item) => item.sk === 'SERVICE#netflix') ?? {}),
+        sync: stalled,
+      },
+    ]);
+    failNextSyncQueueSend();
+    expect((await syncNow()).status).toBe(500);
+    // As before the attempt: the checkpoint it would carry on from included
+    expect((await getConnection(USER_ID, 'netflix'))?.sync).toEqual(stalled);
+    expect((await syncNow()).status).toBe(202);
+    expect((await getConnection(USER_ID, 'netflix'))?.sync).toMatchObject({
+      page: 3,
+      state: 'queued',
+    });
+  });
+
+  it('a first sync that can’t be queued leaves no run behind', async () => {
+    await seedConnection();
+    failNextSyncQueueSend();
+    expect((await syncNow()).status).toBe(500);
+    expect((await getConnection(USER_ID, 'netflix'))?.sync).toBeUndefined();
+    expect((await syncNow()).status).toBe(202);
+  });
+
   it('tells the card when a run went quiet past the claim’s limit', async () => {
     await seedConnection();
     await syncNow();
@@ -541,6 +600,36 @@ describe('How far back, on the first sync', () => {
     });
     expect(response.status).toBe(202);
     expect((await status()).sync).not.toHaveProperty('since');
+  });
+
+  it.each([
+    ['a JSON null', null],
+    ['an empty object', {}],
+  ])('with %s, reads as it would by itself', async (_, body) => {
+    seedUser();
+    await seedConnection();
+    const response = await request('/me/connections/netflix/sync', {
+      as: USER_ID,
+      body,
+      method: 'POST',
+    });
+    expect(response.status).toBe(202);
+    expect((await status()).sync).not.toHaveProperty('since');
+  });
+
+  it('refuses a body that isn’t JSON', async () => {
+    seedUser();
+    await seedConnection();
+    const broken = await app.request('/me/connections/netflix/sync', {
+      body: '{"since":',
+      headers: {
+        authorization: `Bearer test-token:${USER_ID}`,
+        'content-type': 'application/json',
+        'x-api-key': API_KEY,
+      },
+      method: 'POST',
+    });
+    expect(broken.status).toBe(400);
   });
 
   it('refuses a day in the future, or a body that isn’t one', async () => {
@@ -992,6 +1081,23 @@ describe('a sync run', () => {
       state: 'running',
     });
     expect(await runSync(message!, () => true, noPause)).toBe('done');
+  });
+
+  it('reads its claim and session strongly: a step may follow the write at once', async () => {
+    await seedConnection();
+    pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
+    await syncNow();
+    db.calls.length = 0;
+    expect(await runQueued()).toBe('done');
+    const connectionReads = db.calls.filter(
+      (command) =>
+        command instanceof GetItemCommand &&
+        command.input.TableName === 'Connections',
+    );
+    expect(connectionReads.length).toBeGreaterThan(0);
+    for (const read of connectionReads) {
+      expect((read as GetItemCommand).input.ConsistentRead).toBe(true);
+    }
   });
 
   it('does nothing for a run that lost its claim (Disconnect, a newer run)', async () => {
@@ -2320,6 +2426,250 @@ describe('a sync through any reader', () => {
     expect(byEpisode.get(1)).toBe(NOW - 10 * DAY);
     expect(byEpisode.get(2)).toBe(NOW - DAY);
     expect((await status()).sync).toMatchObject({ skipped: 1, written: 1 });
+  });
+});
+
+describe('an unfinished episode with a later one started after it', () => {
+  const PROVIDER = { id: 99, logo: '', logoPath: '/x.jpg', name: 'Elsewhere' };
+
+  /** Show One, Season 1: as a service names it */
+  const showOne = (
+    key: string,
+    episode: number,
+    watchedAt: number,
+    unfinished = true,
+  ): HistoryEntry => ({
+    key,
+    row: {
+      episode: `Episode ${episode}`,
+      index: 0,
+      season: 'Season 1',
+      title: 'Show One',
+      watchedAt,
+    },
+    watchedAt,
+    ...(unfinished && { unfinished: true as const }),
+  });
+
+  const readerOf = (
+    history: ReadonlyArray<ReadonlyArray<HistoryEntry>>,
+  ): ServiceReader => ({
+    label: 'FAKE SYNC',
+    link: async () => ({ ok: false, reason: 'read-failed' }),
+    open: async (secret) => ({
+      ok: true,
+      session: {
+        readPage: async (page) => ({
+          ok: true,
+          page: { entries: history[page] ?? [], invalid: 0 },
+        }),
+        secret,
+      },
+    }),
+    watchProvider: PROVIDER,
+  });
+
+  /** Sync now, then the run to its end, reading `history` */
+  const sync = async (history: ReadonlyArray<ReadonlyArray<HistoryEntry>>) => {
+    sqsMessages.length = 0;
+    await syncNow();
+    const [message] = queued();
+    return runSync(message!, () => true, {
+      ...noPause,
+      readerOf: () => readerOf(history),
+    });
+  };
+
+  const review = async () =>
+    (
+      (await (
+        await request('/me/connections/netflix/unresolved', { as: USER_ID })
+      ).json()) as { items: Array<Record<string, unknown>> }
+    ).items;
+
+  it('suggests it for review, never marks it (both plays unfinished, as on the plane)', async () => {
+    await seedConnection();
+    expect(
+      await sync([
+        [showOne('e3', 3, NOW - DAY), showOne('e2', 2, NOW - 5 * DAY)],
+      ]),
+    ).toBe('done');
+    expect(watched()).toEqual([]);
+    expect(await review()).toEqual([
+      {
+        after: { episodeNumber: 3, seasonNumber: 1 },
+        episode: { episodeNumber: 2, seasonNumber: 1, title: 'Episode 2' },
+        key: 'e2',
+        kind: 'looks-watched',
+        row: { episode: 'Episode 2', season: 'Season 1', title: 'Show One' },
+        series: expect.objectContaining({ id: 1, title: 'Show One' }),
+        // The unfinished play's own time: the date a confirm writes
+        watchedAt: NOW - 5 * DAY,
+      },
+    ]);
+    expect((await status()).unresolvedCount).toBe(1);
+    expect((await status()).sync).toMatchObject({ unresolved: 1, written: 0 });
+  });
+
+  it('finds the later play on an earlier page of the run', async () => {
+    await seedConnection();
+    await sync([
+      [showOne('e3', 3, NOW - DAY, false)],
+      [showOne('e2', 2, NOW - 5 * DAY)],
+    ]);
+    expect(watched().map((mark) => mark.episodeNumber)).toEqual([3]);
+    expect((await review()).map((item) => item.key)).toEqual(['e2']);
+  });
+
+  it('finds it across runs, after the unfinished play fell out of the overlap', async () => {
+    await seedConnection();
+    await sync([[showOne('e2', 2, NOW - 10 * DAY)]]);
+    // An unrelated play moves the next run's cut-off past e2
+    await sync([[showOne('t1', 1, NOW - 6 * DAY, false)]]);
+    expect(await review()).toEqual([]);
+    let readPast = false;
+    await sync([
+      [
+        showOne('e3', 3, NOW - DAY),
+        showOne('t1', 1, NOW - 6 * DAY, false),
+        {
+          ...showOne('e2', 2, NOW - 10 * DAY),
+          get key() {
+            readPast = true;
+            return 'e2';
+          },
+        },
+      ],
+    ]);
+    expect(readPast).toBe(false);
+    expect((await review()).map((item) => item.key)).toEqual(['e2']);
+  });
+
+  it('keeps the waiting play through a run resumed between pages', async () => {
+    await seedConnection();
+    sqsMessages.length = 0;
+    await syncNow();
+    const [message] = queued();
+    const reader = readerOf([
+      [showOne('e3', 3, NOW - DAY)],
+      [showOne('e2', 2, NOW - 5 * DAY)],
+    ]);
+    let pages = 0;
+    // Out of time after the first page: the next step resumes from the checkpoint
+    expect(
+      await runSync(message!, () => pages++ < 1, {
+        ...noPause,
+        readerOf: () => reader,
+      }),
+    ).toBe('continue');
+    expect(
+      await runSync(message!, () => true, {
+        ...noPause,
+        readerOf: () => reader,
+      }),
+    ).toBe('done');
+    expect((await review()).map((item) => item.key)).toEqual(['e2']);
+  });
+
+  it('suggests nothing for an episode already watched here, nor for an unknown show', async () => {
+    await seedConnection();
+    await writeWatchedBatch(USER_ID, 'manual', [
+      {
+        ...showOneEpisode,
+        episode: { ...showOneEpisode.episode, episodeNumber: 2 },
+      },
+    ]);
+    await sync([
+      [
+        showOne('e3', 3, NOW - DAY),
+        showOne('e2', 2, NOW - 5 * DAY),
+        {
+          key: 'n2',
+          row: {
+            episode: 'Episode 2',
+            index: 0,
+            season: 'Season 1',
+            title: 'Nowhere',
+            watchedAt: NOW - 6 * DAY,
+          },
+          unfinished: true,
+          watchedAt: NOW - 6 * DAY,
+        },
+      ],
+    ]);
+    expect(await review()).toEqual([]);
+  });
+
+  it('never brings a skipped suggestion back', async () => {
+    await seedConnection();
+    const history = [
+      [showOne('e3', 3, NOW - DAY), showOne('e2', 2, NOW - 2 * DAY)],
+    ];
+    await sync(history);
+    await request('/me/connections/netflix/unresolved/dismiss', {
+      as: USER_ID,
+      body: { keys: ['e2'] },
+      method: 'POST',
+    });
+    await sync(history);
+    expect(await review()).toEqual([]);
+    expect((await status()).unresolvedCount).toBe(0);
+  });
+
+  it('takes the suggestion back once the service says it was finished', async () => {
+    await seedConnection();
+    await sync([
+      [showOne('e3', 3, NOW - DAY), showOne('e2', 2, NOW - 2 * DAY)],
+    ]);
+    await sync([
+      [showOne('e2', 2, NOW - DAY / 2, false), showOne('e3', 3, NOW - DAY)],
+    ]);
+    expect(watched().map((mark) => mark.episodeNumber)).toEqual([2]);
+    expect(await review()).toEqual([]);
+    expect((await status()).unresolvedCount).toBe(0);
+  });
+
+  it('is never marked by the review list’s re-check', async () => {
+    await seedConnection();
+    await sync([
+      [showOne('e3', 3, NOW - DAY), showOne('e2', 2, NOW - 2 * DAY)],
+    ]);
+    const item = db
+      .dump('Connections')
+      .find((row) => row.sk === 'SERVICE#netflix');
+    db.seed('Connections', [{ ...item, recheckedWith: MATCHER_VERSION - 1 }]);
+    await sync([]);
+    expect(watched()).toEqual([]);
+    expect((await review()).map((entry) => entry.key)).toEqual(['e2']);
+  });
+
+  it('reads Netflix’s positions: suggests an episode stopped short, never one without a position', async () => {
+    await seedConnection();
+    pages = [
+      [
+        episode(103, 'Show One', 'Season 1', 'Episode 3', NOW - DAY),
+        episode(102, 'Show One', 'Season 1', 'Episode 2', NOW - 2 * DAY),
+        episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - 3 * DAY),
+      ],
+    ];
+    unfinished = new Set([101, 102, 103]);
+    unmeasured = new Set([101]);
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+    expect(watched()).toEqual([]);
+    expect((await review()).map((item) => item.key)).toEqual(['102']);
+  });
+
+  it('skips all suggestions as their own group', async () => {
+    await seedConnection();
+    await sync([
+      [showOne('e3', 3, NOW - DAY), showOne('e2', 2, NOW - 2 * DAY)],
+    ]);
+    const response = await request(
+      '/me/connections/netflix/unresolved/dismiss-all?group=looks-watched',
+      { as: USER_ID, method: 'POST' },
+    );
+    await expect(response.json()).resolves.toEqual({ closed: 1 });
   });
 });
 

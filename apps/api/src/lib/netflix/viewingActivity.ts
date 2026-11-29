@@ -189,38 +189,44 @@ const ProgressResponseSchema = v.object({
 const FINISHED_SHARE = 0.9;
 
 /**
- * Played to the end: the position reached the credits, or 90% of the
- * runtime. A title without a position or runtime can't be known finished.
+ * `finished`: the position reached the credits, or 90% of the runtime.
+ * `short`: a position before that. Null: no position or runtime, so
+ * nothing can be known.
  */
-export const isFinished = (video: unknown): boolean => {
+export const progressOf = (video: unknown): 'finished' | 'short' | null => {
   const parsed = v.safeParse(VideoSchema, video);
   if (!parsed.success) {
-    return false;
+    return null;
   }
   const bookmark = parsed.output.bookmarkPosition?.value ?? null;
   const runtime = parsed.output.runtime?.value ?? null;
   const credits = parsed.output.creditsOffset?.value ?? null;
   if (bookmark === null || runtime === null || runtime <= 0) {
-    return false;
+    return null;
   }
-  return (
-    (credits !== null && credits > 0 && bookmark >= credits) ||
+  return (credits !== null && credits > 0 && bookmark >= credits) ||
     bookmark / runtime >= FINISHED_SHARE
-  );
+    ? 'finished'
+    : 'short';
 };
 
+export type Progress = Readonly<{
+  finished: ReadonlySet<number>;
+  /** Stopped before the end, by a position Netflix gave */
+  short: ReadonlySet<number>;
+}>;
+
 /**
- * Which of `ids` the session's profile played to the end, from the
- * positions behind Netflix's own progress bars (one call per page)
+ * Which of `ids` the session's profile played to the end, and which it
+ * stopped short of it, from the positions behind Netflix's own progress
+ * bars (one call per page)
  */
-export const readFinished = async (
+export const readProgress = async (
   session: NetflixSession,
   ids: ReadonlyArray<number>,
-): Promise<
-  Readonly<{ ok: true; finished: ReadonlySet<number> }> | ReadFailure
-> => {
+): Promise<(Progress & Readonly<{ ok: true }>) | ReadFailure> => {
   if (ids.length === 0) {
-    return { finished: new Set(), ok: true };
+    return { finished: new Set(), ok: true, short: new Set() };
   }
   const path = JSON.stringify([
     'videos',
@@ -260,9 +266,12 @@ export const readFinished = async (
     return readFailure('changed');
   }
   const { videos } = parsed.output.jsonGraph;
+  const progressIs = (want: 'finished' | 'short') =>
+    new Set(ids.filter((id) => progressOf(videos[String(id)]) === want));
   return {
-    finished: new Set(ids.filter((id) => isFinished(videos[String(id)]))),
+    finished: progressIs('finished'),
     ok: true,
+    short: progressIs('short'),
   };
 };
 

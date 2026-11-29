@@ -1,12 +1,8 @@
-import {
-  ConditionalCheckFailedException,
-  DeleteItemCommand,
-  UpdateItemCommand,
-} from '@aws-sdk/client-dynamodb';
+import { DeleteItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
 import { userKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-import client from '@/lib/db/client';
+import { writeIf } from '@/lib/db/conditional';
 import { queryPages } from '@/lib/db/query';
 import { WATCHED_SK_PREFIX, watchedPk } from '@/lib/db/watched/keys';
 import { createLimiter } from '@/utils/limit';
@@ -22,27 +18,15 @@ const DELETE_CONCURRENCY = 10;
  * Deletes one item if it still carries the import id: an episode the user
  * marked again after the import (a new write without the id) is kept.
  */
-const deleteIfImported = async (
-  key: Record<string, unknown>,
-  importId: string,
-) => {
-  try {
-    await client.send(
-      new DeleteItemCommand({
-        ConditionExpression: 'importId = :importId',
-        ExpressionAttributeValues: marshall({ ':importId': importId }),
-        Key: marshall(key),
-        TableName: Resource.Watched.name,
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
-    throw error;
-  }
-};
+const deleteIfImported = (key: Record<string, unknown>, importId: string) =>
+  writeIf(
+    new DeleteItemCommand({
+      ConditionExpression: 'importId = :importId',
+      ExpressionAttributeValues: marshall({ ':importId': importId }),
+      Key: marshall(key),
+      TableName: Resource.Watched.name,
+    }),
+  );
 
 /**
  * Undoes an import: puts back the skips the import cleared
@@ -66,6 +50,8 @@ export const undoImport = async (
     return 'continue';
   }
   for await (const page of queryPages({
+    // An import batch written just before the undo was queued must be seen
+    ConsistentRead: true,
     ExpressionAttributeValues: marshall({
       ':importId': importId,
       ':pk': watchedPk(userId),
@@ -88,27 +74,20 @@ export const undoImport = async (
     }
   }
 
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'lastImport.importId = :importId',
-        ExpressionAttributeValues: marshall({
-          ':importId': importId,
-          ':now': Date.now(),
-        }),
-        Key: marshall({ pk: userKey(userId) }),
-        TableName: Resource.Users.name,
-        // The skips are back: the record has done its job
-        UpdateExpression:
-          'SET lastImport.undoneAt = :now REMOVE importUnskipped',
+  // False when a newer import replaced it meanwhile: the deletes still stand
+  await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'lastImport.importId = :importId',
+      ExpressionAttributeValues: marshall({
+        ':importId': importId,
+        ':now': Date.now(),
       }),
-    );
-  } catch (error) {
-    // A newer import replaced it meanwhile: the deletes still stand
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+      Key: marshall({ pk: userKey(userId) }),
+      TableName: Resource.Users.name,
+      // The skips are back: the record has done its job
+      UpdateExpression: 'SET lastImport.undoneAt = :now REMOVE importUnskipped',
+    }),
+  );
 
   return 'done';
 };

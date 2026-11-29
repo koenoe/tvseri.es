@@ -113,49 +113,52 @@ app.get(SERVICE, serviceParam, async (c) => {
   } satisfies ConnectionStatus);
 });
 
+/**
+ * Optional: the button before this one sent none, and an admin's sends none.
+ * The validator reads a body sent without a JSON content type as `{}`.
+ */
+const SyncNowBodySchema = v.union([
+  v.null(),
+  v.strictObject({}),
+  ConnectionSyncRequestSchema,
+]);
+
 // Syncs run nightly; a viewer may sync now only until the first has
 // finished (to see the connection work), admins any time
-app.post(`${SERVICE}/sync`, serviceParam, async (c) => {
-  const { user } = c.get('auth');
-  const { service } = c.req.valid('param');
-  // Consistent: the claim holds only while the stored run is the one read
-  const connection = await getConnection(user.id, service, true);
-  if (!connection) {
-    return c.json(
-      { message: `${READERS[service].watchProvider.name} is not connected` },
-      404,
-    );
-  }
-  if (!canSyncNow(user.role, connection.lastSyncedAt)) {
-    return c.json({ message: 'Syncs run every night' }, 403);
-  }
-  // Optional: the button before this one sent none, and an admin's sends none
-  const text = await c.req.text();
-  let body: unknown = null;
-  try {
-    body = text ? JSON.parse(text) : null;
-  } catch {
-    return c.json({ message: 'Invalid JSON' }, 400);
-  }
-  const request =
-    body === null ? null : v.safeParse(ConnectionSyncRequestSchema, body);
-  if (
-    request &&
-    (!request.success ||
-      (request.output.since !== null && request.output.since > Date.now()))
-  ) {
-    return c.json({ message: 'Invalid sync request' }, 400);
-  }
-  // "How far back" is the first sync's alone: never a resumed run's
-  const scope =
-    request?.success && connection.lastSyncedAt === null && !connection.sync
-      ? request.output
-      : undefined;
-  if ((await queueSync(user.id, service, connection, { scope })) === 'busy') {
-    return c.json({ message: 'A sync is already running' }, 409);
-  }
-  return c.json({ state: 'queued' } as const, 202);
-});
+app.post(
+  `${SERVICE}/sync`,
+  serviceParam,
+  vValidator('json', SyncNowBodySchema),
+  async (c) => {
+    const { user } = c.get('auth');
+    const { service } = c.req.valid('param');
+    const body = c.req.valid('json');
+    const request = body && 'since' in body ? body : null;
+    // Consistent: the claim holds only while the stored run is the one read
+    const connection = await getConnection(user.id, service, true);
+    if (!connection) {
+      return c.json(
+        { message: `${READERS[service].watchProvider.name} is not connected` },
+        404,
+      );
+    }
+    if (!canSyncNow(user.role, connection.lastSyncedAt)) {
+      return c.json({ message: 'Syncs run every night' }, 403);
+    }
+    if (request && request.since !== null && request.since > Date.now()) {
+      return c.json({ message: 'Invalid sync request' }, 400);
+    }
+    // "How far back" is the first sync's alone: never a resumed run's
+    const scope =
+      request && connection.lastSyncedAt === null && !connection.sync
+        ? request
+        : undefined;
+    if ((await queueSync(user.id, service, connection, { scope })) === 'busy') {
+      return c.json({ message: 'A sync is already running' }, 409);
+    }
+    return c.json({ state: 'queued' } as const, 202);
+  },
+);
 
 const UnresolvedQuerySchema = v.object({
   cursor: v.optional(UnresolvedKeySchema),

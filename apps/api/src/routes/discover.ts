@@ -50,11 +50,7 @@ const enrichWatchProvidersWithColors = async (
 };
 
 app.get('/', async (c) => {
-  // `pageOrCursor` is the legacy name for `page` (older web deploys). Remove the
-  // alias once every web deploy sends `page`.
-  const page = parseDiscoverPage(
-    c.req.query('page') ?? c.req.query('pageOrCursor'),
-  );
+  const page = parseDiscoverPage(c.req.query('page'));
 
   if (page === null) {
     throw new HTTPException(400, { message: 'Invalid page' });

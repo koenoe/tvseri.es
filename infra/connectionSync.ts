@@ -45,7 +45,6 @@ const connectionSync = connectionSyncQueue.subscribe(
       dynamo.cache,
       dynamo.lists,
       dynamo.preferredImages,
-      dynamo.users,
       dynamo.watched,
       connectionSyncQueue,
       secrets.tmdbApiAccessToken,

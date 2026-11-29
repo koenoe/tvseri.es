@@ -11,6 +11,7 @@ import {
   type ConnectionService,
   ConnectionServiceSchema,
   ConnectionSyncRunSchema,
+  ConnectionUnresolvedSchema,
 } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
 import * as v from 'valibot';
@@ -41,6 +42,18 @@ import { connectionKey, connectionsPk, resumeSk } from './keys';
 
 const table = () => Resource.Connections.name;
 
+const UnfinishedPlaySchema = v.object({
+  episodeNumber: v.number(),
+  key: v.string(),
+  row: ConnectionUnresolvedSchema.entries.row,
+  seasonNumber: v.number(),
+  seriesId: v.number(),
+  watchedAt: v.number(),
+});
+export type UnfinishedPlay = Readonly<
+  v.InferOutput<typeof UnfinishedPlaySchema>
+>;
+
 /**
  * What the card shows plus the run's bookkeeping. Only the run holding
  * `runId` may write, so a stale or duplicate message changes nothing.
@@ -70,6 +83,11 @@ const StoredSyncSchema = v.pipe(
     stopBefore: v.nullable(v.number()),
     /** Refusals in a row (429/5xx); the third fails the run */
     strikes: v.number(),
+    /**
+     * Unfinished plays not yet suggested for review, newest first: the play
+     * after one may come in a later page or run. Carried from run to run.
+     */
+    unfinished: v.optional(v.array(UnfinishedPlaySchema)),
   }),
   v.transform((sync) => ({ ...sync, chainId: sync.chainId ?? sync.runId })),
 );
@@ -173,7 +191,7 @@ export const saveConnection = async (
 export const getConnection = async (
   userId: string,
   service: ConnectionService,
-  /** A claim pins the run it read */
+  /** A claim pins the run it read; a run reads the claim it was queued with */
   consistent = false,
 ): Promise<Connection | null> => {
   const found = await client.send(

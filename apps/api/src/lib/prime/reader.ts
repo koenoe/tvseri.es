@@ -61,8 +61,11 @@ const entryKey = (gti: string): string => {
 
 type Played = Readonly<{
   episodeText: string | null;
-  /** Not played to the end (by its season page's progress bar): read, never marked */
-  unfinished?: true;
+  /**
+   * Not played to the end: never marked. `short` by its season page's own
+   * progress bar; `unknown` without that bar or a sure season.
+   */
+  unfinished?: 'short' | 'unknown';
   gti: string;
   /** Null for a film */
   season: Readonly<{ season: number; show: string }> | null;
@@ -94,8 +97,17 @@ type SeasonOf = (entry: PrimeEntry) => Promise<
 const FINISHED = 0.9;
 
 /** Without its progress an episode can't be known finished: it isn't marked */
-const finished = (progress: ReadonlyMap<string, number> | null, gti: string) =>
-  (progress?.get(gti) ?? 0) >= FINISHED;
+const unfinishedOf = (
+  progress: ReadonlyMap<string, number> | null,
+  gti: string,
+  sure: boolean,
+): Played['unfinished'] => {
+  const played = progress?.get(gti);
+  if (played !== undefined && played >= FINISHED) {
+    return undefined;
+  }
+  return played === undefined || !sure ? 'unknown' : 'short';
+};
 
 /** A real episode: "Episode <n>: …" past Episode 0 (trailers and extras) */
 const isEpisode = (entry: PrimeEntry) => primeEpisode(entry.text) !== null;
@@ -179,6 +191,7 @@ const flatten = async (
     const progress = resolved.ok ? resolved.progress : null;
     const season = sure ?? guessedSeason(entry.text);
     for (const episode of episodes) {
+      const unfinished = unfinishedOf(progress, episode.gti, sure !== null);
       played.push({
         episodeText: episode.text,
         gti: episode.gti,
@@ -186,9 +199,7 @@ const flatten = async (
         time: episode.time,
         title: season.show,
         ...(sure ? {} : { unsure: true as const }),
-        ...(finished(progress, episode.gti)
-          ? {}
-          : { unfinished: true as const }),
+        ...(unfinished && { unfinished }),
       });
     }
   }
@@ -215,16 +226,17 @@ const toPage = ({ invalid, played }: Flattened, more: boolean): HistoryPage => {
       });
       continue;
     }
+    const row = primeRow(play.season, play.episodeText, index, play.time);
     if (play.unfinished) {
+      // Its row only when the bar says it stopped short: a suggestion may come of it
       entries.push({
         key: entryKey(play.gti),
-        row: null,
+        row: play.unfinished === 'short' ? row : null,
         unfinished: true,
         watchedAt: play.time,
       });
       continue;
     }
-    const row = primeRow(play.season, play.episodeText, index, play.time);
     if (row) {
       // An unsure season of 0 is no season at all: the matcher looks by show
       const sure =

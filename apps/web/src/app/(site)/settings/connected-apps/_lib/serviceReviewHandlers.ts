@@ -8,11 +8,11 @@ import {
   pickedSeriesLabel,
   seriesLabel,
 } from '../../_components/problems/problems';
-import type { ReviewPick } from './serviceReview';
+import type { ReviewItem, ReviewPick } from './serviceReview';
 
 export type ReviewFixes = Readonly<{
-  fix: (item: ProblemItem, pick: ReviewPick, label: string) => void;
-  skip: (item: ProblemItem) => void;
+  fix: (item: ReviewItem, pick: ReviewPick, label: string) => void;
+  skip: (item: ReviewItem) => void;
 }>;
 
 /**

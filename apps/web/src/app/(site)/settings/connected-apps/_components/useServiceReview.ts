@@ -9,10 +9,10 @@ import { useMemo, useOptimistic, useState, useTransition } from 'react';
 import { showToast } from '@/components/ui/toast/showToast';
 import type { ActionError } from '@/lib/actions/result';
 
-import type { ProblemItem } from '../../_components/problems/problems';
 import { appErrorText } from '../_lib/appState';
 import {
   entriesOf,
+  type ReviewItem,
   type ReviewPick,
   toReviewEntry,
   withNewEntries,
@@ -121,7 +121,7 @@ export default function useServiceReview(
     }
   };
 
-  const fix = (item: ProblemItem, pick: ReviewPick, label: string) => {
+  const fix = (item: ReviewItem, pick: ReviewPick, label: string) => {
     const picked = entriesOf(item, entries);
     startFix(async () => {
       closeNow(picked.map(({ key }) => key));
@@ -150,7 +150,7 @@ export default function useServiceReview(
     });
   };
 
-  const skip = (item: ProblemItem) => {
+  const skip = (item: ReviewItem) => {
     const keys = entriesOf(item, entries).map(({ key }) => key);
     startFix(async () => {
       closeNow(keys);
@@ -176,7 +176,7 @@ export default function useServiceReview(
   const loadedOpen = entries.filter(({ key }) => !hidden.has(key)).length;
 
   /** After a Skip all: its group's loaded items leave the list */
-  const sweep = (items: ReadonlyArray<ProblemItem>) => {
+  const sweep = (items: ReadonlyArray<ReviewItem>) => {
     const keys = items.flatMap((item) =>
       entriesOf(item, entries).map(({ key }) => key),
     );
@@ -184,7 +184,7 @@ export default function useServiceReview(
   };
 
   /** An item Show more brought (its first entry came with a page) */
-  const arrives = (item: ProblemItem) =>
+  const arrives = (item: ReviewItem) =>
     paged.has(entries[item.indexes[0] ?? -1]?.key ?? '');
 
   return {

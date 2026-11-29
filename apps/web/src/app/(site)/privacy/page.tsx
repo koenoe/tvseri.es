@@ -61,7 +61,8 @@ export default function PrivacyPage() {
               </li>
               <li>
                 With a connected streaming service: its sign-in, encrypted, the
-                profile it reads, and entries the sync couldn’t match.
+                profile it reads, entries the sync couldn’t match, and recent
+                episodes left unfinished there.
               </li>
             </ul>
             <p>

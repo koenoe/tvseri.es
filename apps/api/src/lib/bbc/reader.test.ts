@@ -50,7 +50,7 @@ const play = (
 const FIRST_PAGE = [
   // Finished, by the player's own word
   play('m0020aaa', 'ended', 3500, T0),
-  // Stopped halfway: not watched yet
+  // Stopped halfway: unfinished, never marked
   play('m0020bbb', 'paused', 900, T0 - DAY),
   // A heartbeat in the credits counts as watched
   play('m0020ccc', 'heartbeat', 3480, T0 - 2 * DAY),
@@ -234,13 +234,19 @@ describe('bbcReader.open', () => {
     expect(session.ok && session.session.secret).toBe(secret);
   });
 
-  it('reads the watched plays of a page, each dated by its play', async () => {
+  it('reads the plays of a page, each dated by its play, the ones stopped short as unfinished', async () => {
     const session = await opened();
     expect(await session.readPage(0)).toEqual({
       ok: true,
       page: {
         entries: [
           { key: 'm0020aaa', row: harbour(3, 0, T0), watchedAt: T0 },
+          {
+            key: 'm0020bbb',
+            row: harbour(4, 1, T0 - DAY),
+            unfinished: true,
+            watchedAt: T0 - DAY,
+          },
           {
             key: 'm0020ccc',
             row: {
@@ -277,7 +283,21 @@ describe('bbcReader.open', () => {
     const session = await opened();
     expect(await session.readPage(1)).toEqual({
       ok: true,
-      page: { entries: [], invalid: 0, more: true },
+      page: {
+        entries: [
+          {
+            key: 'm0020hhh',
+            row: {
+              ...harbour(1, 100, T0 - 30 * DAY),
+              season: 'Series 1',
+            },
+            unfinished: true,
+            watchedAt: T0 - 30 * DAY,
+          },
+        ],
+        invalid: 0,
+        more: true,
+      },
     });
     expect(await session.readPage(2)).toEqual({
       ok: true,
@@ -337,6 +357,22 @@ describe('bbcReader.open', () => {
       .filter((url) => !url.includes('activity.api'))
       .join(' ');
     expect(asked).not.toContain('m0020ggg');
+  });
+
+  it('calls a play unfinished only with a position and a length to measure it by', async () => {
+    const [unmeasured] = expired(1, 0);
+    history = [
+      [
+        play('m0020bbb', 'paused', 'undefined', T0),
+        play(unmeasured!, 'paused', 100, T0 - DAY),
+        play('m0020ggg', 'paused', 60, T0 - 2 * DAY, { playMode: 'live' }),
+      ],
+    ];
+    const session = await opened();
+    expect(await session.readPage(0)).toEqual({
+      ok: true,
+      page: { entries: [], invalid: 0, more: true },
+    });
   });
 
   it('ends at a page without any play', async () => {

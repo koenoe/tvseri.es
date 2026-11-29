@@ -69,6 +69,20 @@ const CASES: ReadonlyArray<Case> = [
     path: '/metrics/api',
   },
   {
+    allowed: true,
+    headers: { authorization: 'Bearer x' },
+    method: 'GET',
+    name: 'dashboard web-vitals read with Bearer',
+    path: '/metrics/web-vitals/countries',
+  },
+  {
+    allowed: false,
+    headers: { authorization: 'Bearer x' },
+    method: 'GET',
+    name: 'a web-vitals view the dashboard has no route for',
+    path: '/metrics/web-vitals/devices',
+  },
+  {
     allowed: false,
     headers: { authorization: 'Bearer x' },
     method: 'GET',

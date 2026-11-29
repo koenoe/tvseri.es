@@ -574,10 +574,10 @@ describe('primeReader: a page', () => {
     const session = await open();
     const read = await session.readPage(0);
     const entries = 'page' in read ? read.page.entries : [];
-    // E5 stopped at 27%: read past, never marked or reviewed
+    // E5 stopped at 27%: never marked; its row only to suggest it
     expect(entries.find((entry) => entry.key === key(2))).toEqual({
       key: key(2),
-      row: null,
+      row: expect.objectContaining({ episode: 5 }),
       unfinished: true,
       watchedAt: T,
     });

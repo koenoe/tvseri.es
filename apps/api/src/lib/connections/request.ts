@@ -6,7 +6,11 @@ import { Resource } from 'sst';
 import * as v from 'valibot';
 
 import type { Connection } from '@/lib/db/connections';
-import { claimSync, type SyncScope } from '@/lib/db/connections/sync';
+import {
+  claimSync,
+  releaseClaim,
+  type SyncScope,
+} from '@/lib/db/connections/sync';
 import { sendMessage } from '@/lib/sqs';
 
 /**
@@ -43,10 +47,18 @@ export const queueSync = async (
   if (!sync) {
     return 'busy';
   }
-  await sendMessage(
-    Resource.ConnectionSyncQueue.url,
-    { runId: sync.runId, service, userId } satisfies ConnectionSyncMessage,
-    delaySeconds,
-  );
+  try {
+    await sendMessage(
+      Resource.ConnectionSyncQueue.url,
+      { runId: sync.runId, service, userId } satisfies ConnectionSyncMessage,
+      delaySeconds,
+    );
+  } catch (error) {
+    // A failed release leaves the claim to go quiet: the send's error is the one to report
+    await releaseClaim(userId, service, sync.runId, connection.sync).catch(
+      () => undefined,
+    );
+    throw error;
+  }
   return 'queued';
 };

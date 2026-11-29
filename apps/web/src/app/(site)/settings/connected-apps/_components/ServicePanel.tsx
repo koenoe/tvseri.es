@@ -50,7 +50,7 @@ export default function ServicePanel({
   syncNow?: boolean;
   /** Whether this browser can run the extension (from the request) */
   browser: BrowserSupport;
-  /** The review list of entries the sync couldn't match (server-rendered) */
+  /** The review list of entries the sync couldn't settle (server-rendered) */
   review?: ReactNode;
   service: ConnectionService;
   status: ServiceCardStatus;

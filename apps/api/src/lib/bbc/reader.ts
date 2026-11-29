@@ -100,19 +100,32 @@ const episodesOf = async (
   return { episodes, ok: true };
 };
 
-type WatchedPlay = Readonly<{
+/**
+ * Stopped short by iPlayer's own measure: a position in an episode of known
+ * length. Without either (or on a live stream) it can't be known.
+ */
+const stoppedShort = (play: ActivityPlay, episode: BbcEpisode) =>
+  !play.live &&
+  play.offset !== null &&
+  episode.durationSeconds !== null &&
+  episode.durationSeconds > 0 &&
+  !watched(play, episode);
+
+type ReadPlay = Readonly<{
   episode: BbcEpisode;
   /** The play's place in the whole history */
   index: number;
   play: ActivityPlay;
+  unfinished: boolean;
 }>;
 
-const watchedPlays = (
+/** Watched plays, and plays stopped short (newest first, as read) */
+const readPlays = (
   plays: ReadonlyArray<ActivityPlay>,
   episodes: ReadonlyMap<string, BbcEpisode>,
   firstIndex: number,
 ) => {
-  const list: WatchedPlay[] = [];
+  const list: ReadPlay[] = [];
   let unknown = 0;
   plays.forEach((play, at) => {
     const episode = episodes.get(play.pid);
@@ -120,8 +133,9 @@ const watchedPlays = (
       unknown += play.live && play.offset === null ? 0 : 1;
       return;
     }
-    if (watched(play, episode)) {
-      list.push({ episode, index: firstIndex + at, play });
+    const unfinished = stoppedShort(play, episode);
+    if (unfinished || watched(play, episode)) {
+      list.push({ episode, index: firstIndex + at, play, unfinished });
     }
   });
   return { list, unknown };
@@ -145,7 +159,7 @@ const readWatched = async (
   if (!catalogue.ok) {
     return catalogue;
   }
-  const { list, unknown } = watchedPlays(
+  const { list, unknown } = readPlays(
     read.plays,
     catalogue.episodes,
     page * PLAYS_PER_PAGE,
@@ -155,11 +169,18 @@ const readWatched = async (
       `[${LABEL}] ${unknown} plays left out: no catalogue knows them | Page: ${page}`,
     );
   }
-  const entries: HistoryEntry[] = list.map(({ episode, index, play }) => ({
-    key: play.pid,
-    row: bbcRow(episode, index, play.watchedAt),
-    watchedAt: play.watchedAt,
-  }));
+  const entries: HistoryEntry[] = list.flatMap(
+    ({ episode, index, play, unfinished }): HistoryEntry[] => {
+      const row = bbcRow(episode, index, play.watchedAt);
+      if (!unfinished) {
+        return [{ key: play.pid, row, watchedAt: play.watchedAt }];
+      }
+      // An unfinished film is nothing to count or suggest
+      return row
+        ? [{ key: play.pid, row, unfinished: true, watchedAt: play.watchedAt }]
+        : [];
+    },
+  );
   // A page of plays not yet watched has no entries but isn't the end; a
   // page without any play is
   const more = read.plays.length + read.invalid > 0;
@@ -174,7 +195,9 @@ const latestOf = async (
   if (!catalogue.ok) {
     return null;
   }
-  const [first] = watchedPlays(newest, catalogue.episodes, 0).list;
+  const [first] = readPlays(newest, catalogue.episodes, 0).list.filter(
+    ({ unfinished }) => !unfinished,
+  );
   if (!first) {
     return null;
   }

@@ -1,5 +1,6 @@
 import {
   type ConnectionUnresolved,
+  episodeCode,
   UnresolvedKeySchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
@@ -7,7 +8,11 @@ import * as v from 'valibot';
 import type { ActionError } from '@/lib/actions/result';
 import type { ImportProblem } from '@/lib/import/contract';
 
-import type { ProblemItem } from '../../_components/problems/problems';
+import {
+  type ProblemItem,
+  pickedEpisodeLabel,
+  rowLabel,
+} from '../../_components/problems/problems';
 
 /**
  * A service's review list's shapes, shared by the card and its actions:
@@ -87,17 +92,21 @@ export type ResolveOutcome = DismissOutcome &
     written: number;
   }>;
 
+/** What a fix or Skip reads of a review item: its entries and its name */
+export type ReviewItem = Pick<ProblemItem, 'indexes' | 'key' | 'title'>;
+
 /**
  * The entries as the importer's problems, so its grouping and review items
  * draw them: `index` is the entry's place in `entries` (which only grows,
- * so an item's indexes stay valid while others close).
+ * so an item's indexes stay valid while others close). Suggestions are
+ * not problems: `looksWatchedItems` draws them.
  */
 export const reviewProblems = (
   entries: ReadonlyArray<ConnectionUnresolved>,
   closed: ReadonlySet<string>,
 ): ReadonlyArray<ImportProblem> =>
   entries.flatMap((entry, index) =>
-    closed.has(entry.key)
+    closed.has(entry.key) || entry.kind === 'looks-watched'
       ? []
       : [
           {
@@ -115,9 +124,68 @@ export const reviewProblems = (
         ],
   );
 
+/** An episode the service never saw finished, with a later one started after it */
+export type LooksWatchedItem = ReviewItem &
+  Readonly<{
+    /** As a fix's toast names it: "This City Is Ours S02E02" */
+    label: string;
+    /** Exactly its episode: Mark watched needs no question */
+    pick: Extract<ReviewPick, Readonly<{ kind: 'episode' }>>;
+    /** "Looks watched: you started episode 3 after it" */
+    why: string;
+  }>;
+
+/** The later episode by its number in the same season, else by its code */
+const startedAfter = (
+  episode: Readonly<{ seasonNumber: number }>,
+  after: NonNullable<ConnectionUnresolved['after']>,
+) =>
+  `Looks watched: you started ${
+    after.seasonNumber === episode.seasonNumber
+      ? `episode ${after.episodeNumber}`
+      : episodeCode(after)
+  } after it`;
+
+/** The suggestions, one item each, in the list's order */
+export const looksWatchedItems = (
+  entries: ReadonlyArray<ConnectionUnresolved>,
+  closed: ReadonlySet<string>,
+): ReadonlyArray<LooksWatchedItem> =>
+  entries.flatMap((entry, index) => {
+    const { after, episode, series } = entry;
+    if (
+      entry.kind !== 'looks-watched' ||
+      closed.has(entry.key) ||
+      !after ||
+      !episode ||
+      !series
+    ) {
+      return [];
+    }
+    return [
+      {
+        indexes: [index],
+        key: `lw:${entry.key}`,
+        label: pickedEpisodeLabel(series, episode),
+        pick: {
+          episodeNumber: episode.episodeNumber,
+          kind: 'episode',
+          seasonNumber: episode.seasonNumber,
+          seriesId: series.id,
+        },
+        title: rowLabel({
+          episode: String(episode.episodeNumber),
+          season: String(episode.seasonNumber),
+          title: series.title,
+        }),
+        why: startedAfter(episode, after),
+      },
+    ];
+  });
+
 /** The entries behind one review item */
 export const entriesOf = (
-  item: ProblemItem,
+  item: ReviewItem,
   entries: ReadonlyArray<ConnectionUnresolved>,
 ): ReadonlyArray<ConnectionUnresolved> =>
   item.indexes.flatMap((index) => {

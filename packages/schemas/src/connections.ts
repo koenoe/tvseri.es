@@ -273,23 +273,39 @@ export const ConnectionSyncRequestSchema = v.object({
 
 const ImportCellSchema = v.union([v.string(), v.number()]);
 
+const EpisodeNumberSchema = v.object({
+  episodeNumber: v.number(),
+  seasonNumber: v.number(),
+});
+
 /**
- * A synced entry the matcher couldn't settle, kept for the review list.
+ * A synced entry the matcher couldn't settle, kept for the review list, or
+ * (`looks-watched`) an episode the service never saw finished though a later
+ * one was started after it: a suggestion only the viewer confirms.
  * `key` is the entry's id at the service, which resolve and dismiss take.
  */
 export const ConnectionUnresolvedSchema = v.object({
+  /** `looks-watched`: the nearest later episode started after it */
+  after: v.optional(EpisodeNumberSchema),
   /** `ambiguous`: the series to pick from (best first, ≤ 4) */
   candidates: v.optional(v.array(SeriesCandidateSchema)),
+  /** `looks-watched`: the episode it matched */
+  episode: v.optional(EpisodeOptionSchema),
   /** `episode-not-found`: the series' episodes to pick from (≤ 60) */
   episodes: v.optional(v.array(EpisodeOptionSchema)),
   key: v.string(),
-  kind: v.picklist(['ambiguous', 'series-not-found', 'episode-not-found']),
+  kind: v.picklist([
+    'ambiguous',
+    'series-not-found',
+    'episode-not-found',
+    'looks-watched',
+  ]),
   row: v.object({
     episode: ImportCellSchema,
     season: ImportCellSchema,
     title: v.string(),
   }),
-  /** `episode-not-found`: the series it matched */
+  /** `episode-not-found` and `looks-watched`: the series it matched */
   series: v.optional(SeriesCandidateSchema),
   /** Epoch ms */
   watchedAt: v.number(),
@@ -323,7 +339,11 @@ const UnresolvedKeysSchema = v.pipe(
 );
 
 /** The review list's groups, as Skip all takes them */
-export const UNRESOLVED_GROUPS = ['ambiguous', 'not-found'] as const;
+export const UNRESOLVED_GROUPS = [
+  'ambiguous',
+  'not-found',
+  'looks-watched',
+] as const;
 export type UnresolvedGroup = (typeof UNRESOLVED_GROUPS)[number];
 
 /** `POST …/unresolved/dismiss-all?group=`: one group, or all when absent */

@@ -3,7 +3,6 @@ import {
   GetItemCommand,
   PutItemCommand,
   QueryCommand,
-  TransactionCanceledException,
   TransactWriteItemsCommand,
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
@@ -17,7 +16,7 @@ import { buildPosterImageUrl } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { batchGet } from '../batch';
 import client from '../client';
-import { writeIf } from '../conditional';
+import { transactIf, writeIf } from '../conditional';
 import { countQuery } from '../count';
 import { decodeCursor, encodeCursor } from '../cursor';
 import { prefsKey, toSeriesPrefs } from '../prefs';
@@ -342,63 +341,58 @@ export const moveListItems = async (
       sk: listItemSk(listId, input.id),
     });
   const put = input.put;
-  try {
-    await client.send(
-      new TransactWriteItemsCommand({
-        TransactItems: [
-          ...(put
-            ? [
-                {
-                  Put: {
-                    ...unchangedSince(put.read),
-                    Item: toListItemRecord({
-                      item: put,
-                      listId: put.listId,
-                      userId: input.userId,
-                    }),
-                    TableName,
-                  },
+  // Only a failed condition means the lists changed; a conflict or
+  // throttling throws, so the caller retries rather than skips
+  const refused = await transactIf(
+    new TransactWriteItemsCommand({
+      TransactItems: [
+        ...(put
+          ? [
+              {
+                Put: {
+                  ...unchangedSince(put.read),
+                  Item: toListItemRecord({
+                    item: put,
+                    listId: put.listId,
+                    userId: input.userId,
+                  }),
+                  TableName,
                 },
-              ]
-            : []),
-          // An item read as absent is only checked: still absent
-          ...input.remove.map(({ listId, read }) =>
-            read === null
-              ? {
-                  ConditionCheck: {
-                    ...unchangedSince(read),
-                    Key: keyOf(listId),
-                    TableName,
-                  },
-                }
-              : {
-                  Delete: {
-                    ...unchangedSince(read),
-                    Key: keyOf(listId),
-                    TableName,
-                  },
+              },
+            ]
+          : []),
+        // An item read as absent is only checked: still absent
+        ...input.remove.map(({ listId, read }) =>
+          read === null
+            ? {
+                ConditionCheck: {
+                  ...unchangedSince(read),
+                  Key: keyOf(listId),
+                  TableName,
                 },
-          ),
-          ...(input.keep ?? []).map(({ listId, read }) => ({
-            ConditionCheck: {
-              ...unchangedSince(read),
-              Key: keyOf(listId),
-              TableName,
-            },
-          })),
-          ...(input.alsoRemove ?? []).map((listId) => ({
-            Delete: { Key: keyOf(listId), TableName },
-          })),
-        ],
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof TransactionCanceledException) {
-      return false;
-    }
-    throw error;
-  }
+              }
+            : {
+                Delete: {
+                  ...unchangedSince(read),
+                  Key: keyOf(listId),
+                  TableName,
+                },
+              },
+        ),
+        ...(input.keep ?? []).map(({ listId, read }) => ({
+          ConditionCheck: {
+            ...unchangedSince(read),
+            Key: keyOf(listId),
+            TableName,
+          },
+        })),
+        ...(input.alsoRemove ?? []).map((listId) => ({
+          Delete: { Key: keyOf(listId), TableName },
+        })),
+      ],
+    }),
+  );
+  return refused === null;
 };
 
 /**

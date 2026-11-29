@@ -6,9 +6,11 @@ export {
 } from './importItem';
 export {
   type Catalog,
+  compareTitles,
   createEpisodeMatcher,
   MATCHER_VERSION,
   type MatchResult,
+  seriesCandidateOf,
 } from './matcher';
 export { namesEpisode, netflixRow } from './netflixRow';
 export {

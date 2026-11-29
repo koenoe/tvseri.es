@@ -1,3 +1,5 @@
+import { DOT_SEGMENT_SOURCE } from '../packages/constants/src/dotSegment';
+
 /**
  * The API bulkhead: one Hono app deployed as two Lambdas (infra/api.ts).
  *
@@ -18,7 +20,7 @@
  */
 export const API_WRITE_ROUTES = {
   /** No dot segments: those stay on the default route */
-  dotSegmentSource: '\\.\\.|%2e',
+  dotSegmentSource: DOT_SEGMENT_SOURCE,
   /**
    * The KeyValueStore key holding the write function's URL host. The edge
    * only routes to it once the key exists, so a deploy that hasn't written it

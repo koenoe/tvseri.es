@@ -27,8 +27,9 @@ export const isSyncStalled = (
   (sync.state === 'queued' || sync.state === 'running') &&
   sync.heartbeatAt < now - SYNC_STALE_MS;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** Later syncs read back past the last synced watch date by this much */
-const OVERLAP_MS = 2 * 24 * 60 * 60 * 1000;
+const OVERLAP_MS = 2 * DAY_MS;
 
 const key = (userId: string, service: ConnectionService) =>
   marshall(connectionKey(userId, service));
@@ -46,7 +47,11 @@ const nextSync = (
   previous: StoredSync | undefined,
   scope: SyncScope | undefined,
 ): StoredSync => {
-  const fresh = freshSync(now, syncedThrough, scope);
+  const fresh = {
+    ...freshSync(now, syncedThrough, scope),
+    // Waiting for the play after them, whichever run reads it
+    ...(previous?.unfinished && { unfinished: previous.unfinished }),
+  };
   return previous && previous.state !== 'ok'
     ? {
         ...fresh,
@@ -188,6 +193,20 @@ const forRun = (
       UpdateExpression: expression,
     }),
   );
+
+/**
+ * Undoes a claim whose run never got queued: the run before it (or none)
+ * is back, so Sync now isn't refused until the claim goes quiet.
+ */
+export const releaseClaim = (
+  userId: string,
+  service: ConnectionService,
+  runId: string,
+  previous: StoredSync | undefined,
+) =>
+  previous
+    ? forRun(userId, service, runId, 'SET sync = :sync', { ':sync': previous })
+    : forRun(userId, service, runId, 'REMOVE sync', {});
 
 export const checkpointSync = (
   userId: string,

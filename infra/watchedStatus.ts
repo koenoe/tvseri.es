@@ -43,7 +43,6 @@ watchedStatusQueue.subscribe(
       dynamo.cache,
       dynamo.lists,
       dynamo.preferredImages,
-      dynamo.users,
       dynamo.watched,
       secrets.tmdbApiAccessToken,
       secrets.tmdbApiKey,

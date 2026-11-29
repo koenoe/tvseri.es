@@ -13,7 +13,7 @@ import {
   netflixTestRead,
   openSession,
   readActivityPage,
-  readFinished,
+  readProgress,
 } from './viewingActivity';
 
 /** Netflix for the sync; an entry is remembered by its `movieID` */
@@ -56,28 +56,39 @@ export const netflixReader: ServiceReader = {
             row: netflixRow(item, index),
           }));
           // Positions are the session's profile's: for another profile none
-          // can be known, so nothing is marked on a guess
-          const finished =
+          // can be known, so nothing is marked or suggested on a guess
+          const progress =
             session.guid === profileId
-              ? await readFinished(
+              ? await readProgress(
                   session,
                   rows.flatMap(({ item, row }) =>
                     row.kind === 'episode' ? [item.movieID] : [],
                   ),
                 )
-              : { finished: new Set<number>(), ok: true as const };
-          if (!finished.ok) {
-            return finished;
+              : {
+                  finished: new Set<number>(),
+                  ok: true as const,
+                  short: new Set<number>(),
+                };
+          if (!progress.ok) {
+            return progress;
           }
           const entries = rows.map(({ item, row }): HistoryEntry => {
             const key = String(item.movieID);
             if (row.kind !== 'episode') {
               return { key, row: null, watchedAt: item.date };
             }
-            // Played but not to the end: read past, never marked
-            return finished.finished.has(item.movieID)
-              ? { key, row: row.row, watchedAt: item.date }
-              : { key, row: null, unfinished: true, watchedAt: item.date };
+            if (progress.finished.has(item.movieID)) {
+              return { key, row: row.row, watchedAt: item.date };
+            }
+            // Not to the end: never marked; its row only when Netflix's own
+            // position says it stopped short (a suggestion may come of it)
+            return {
+              key,
+              row: progress.short.has(item.movieID) ? row.row : null,
+              unfinished: true,
+              watchedAt: item.date,
+            };
           });
           return { ok: true, page: { entries, invalid: read.page.invalid } };
         },

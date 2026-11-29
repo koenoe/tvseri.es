@@ -1,6 +1,6 @@
 import { SendMessageBatchCommand } from '@aws-sdk/client-sqs';
 import { vValidator } from '@hono/valibot-validator';
-import { type WebVitalRecord, WebVitalsBatchSchema } from '@tvseri.es/schemas';
+import { WebVitalsBatchSchema } from '@tvseri.es/schemas';
 import { chunk } from '@tvseri.es/utils';
 import { Hono } from 'hono';
 import { Resource } from 'sst';
@@ -17,7 +17,7 @@ const app = new Hono<{ Variables: Variables }>();
  * Accepts an array of metrics (batched on visibilitychange/pagehide).
  */
 app.post('/', vValidator('json', WebVitalsBatchSchema), async (c) => {
-  const metrics = c.req.valid('json') as Array<WebVitalRecord>;
+  const metrics = c.req.valid('json');
 
   if (metrics.length === 0) {
     return c.body(null, 204);

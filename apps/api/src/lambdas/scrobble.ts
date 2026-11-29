@@ -1,11 +1,11 @@
 import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
+import { compareTitles } from '@tvseri.es/import';
 import {
   type Episode,
   episodeCode,
   type PlexMetadata,
   PlexMetadataSchema,
   type ScrobbleEvent,
-  type TmdbExternalSource,
   type TvSeries,
 } from '@tvseri.es/schemas';
 import type {
@@ -27,7 +27,11 @@ import { recordMarks } from '@/lib/watchLog';
 
 type EpisodeWithTvSeriesId = Episode & { tvSeriesId: number };
 
-type ExternalIds = Record<Partial<TmdbExternalSource>, string | undefined>;
+/**
+ * The ids TMDB can find an episode by. Plex's `tmdb://` Guid is the
+ * episode's own TMDB id, which no TMDB endpoint looks up.
+ */
+type ExternalIds = Readonly<{ imdb_id?: string; tvdb_id?: string }>;
 
 type Metadata = Readonly<{
   seriesTitle?: string;
@@ -44,11 +48,10 @@ function normalizePlexMetadata(metadata: PlexMetadata): Metadata {
       ?.id.replace(`${prefix}://`, '');
   };
 
-  const externalIds = {
+  const externalIds: ExternalIds = {
     imdb_id: extractExternalId(metadata.Guid, 'imdb'),
-    tmdb_id: extractExternalId(metadata.Guid, 'tmdb'),
     tvdb_id: extractExternalId(metadata.Guid, 'tvdb'),
-  } as unknown as ExternalIds;
+  };
 
   return {
     episodeNumber: metadata.index,
@@ -110,37 +113,47 @@ const processScrobble = async (record: SQSRecord) => {
     }
   }
 
-  // Else a fuzzy search (it needs the title and both numbers)
+  // Else a title search (it needs the title and both numbers). As in the
+  // imports, a doubtful match is never written: only the one show with
+  // exactly that title
   const { episodeNumber, seasonNumber, seriesTitle } = metadata;
-  if (
-    !episode &&
-    seriesTitle &&
-    seasonNumber !== undefined &&
-    episodeNumber !== undefined
-  ) {
-    const fuzzyResult = await searchTvSeries(seriesTitle, {
-      year: metadata.year,
-    });
-
-    if (fuzzyResult.length > 0) {
-      const tvSeriesFromResult = fuzzyResult[0]!;
-      const episodeFromResult = await fetchTvSeriesEpisode(
-        tvSeriesFromResult.id,
+  const canSearch =
+    !!seriesTitle && seasonNumber !== undefined && episodeNumber !== undefined;
+  let titleMatches: number | undefined;
+  if (!episode && canSearch) {
+    const named = (
+      await searchTvSeries(seriesTitle, { year: metadata.year })
+    ).filter((result) => compareTitles(result.title, seriesTitle) === 'exact');
+    titleMatches = named.length;
+    const [only] = named;
+    if (only && named.length === 1) {
+      const found = await fetchTvSeriesEpisode(
+        only.id,
         seasonNumber,
         episodeNumber,
       );
-
-      if (episodeFromResult) {
-        episode = episodeFromResult;
-        tvSeries = tvSeriesFromResult;
+      if (found) {
+        episode = found;
+        tvSeries = only;
       }
     }
   }
 
   if (!episode || !tvSeries) {
-    const reason = !metadata.externalIds
-      ? 'No external IDs found in payload, and no fuzzy result'
-      : 'No episode found via external IDs or fuzzy search';
+    const byIds = metadata.externalIds
+      ? 'no episode found by its IMDb/TVDB id'
+      : 'no IMDb/TVDB id';
+    const byTitle = !canSearch
+      ? 'no title with season and episode numbers to search'
+      : titleMatches === 1
+        ? `no S${seasonNumber}E${episodeNumber} in the one show titled that way`
+        : titleMatches === 0
+          ? 'no show with that exact title'
+          : `doubtful title match: ${titleMatches} shows`;
+    // An episode found by id whose show TMDB didn't give skips the search
+    const reason = episode
+      ? 'episode found by its IMDb/TVDB id, but not its show'
+      : `${byIds}; ${byTitle}`;
     // The validated fields only: a message from before the route checked it
     // holds everything the media server sent
     console.error(

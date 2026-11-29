@@ -30,6 +30,7 @@ import {
   closeUnresolved,
   type OpenEntry,
   openEntriesAfter,
+  resolveOpenOf,
 } from '@/lib/db/connections/unresolved';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { seasonForMark } from '@/lib/marking/catalog';
@@ -45,11 +46,14 @@ import type {
 } from './reader';
 import { READERS } from './readers';
 import type { ConnectionSyncMessage } from './request';
+import { type PagePlay, suggestUnfinished } from './unfinished';
 
 /**
  * A connection's sync, the same for every service: reads the history newest
  * first, matches with the CSV import's matcher, writes as the import does and
- * keeps doubtful entries for review. Checkpoints after every page. A later
+ * keeps doubtful entries for review; an unfinished episode with a later one
+ * started after it is suggested there (./unfinished.ts), never written.
+ * Checkpoints after every page. A later
  * sync stops two days before the last synced watch date. A run ends by
  * re-matching open review entries once per matcher version.
  */
@@ -148,6 +152,7 @@ const syncEntries = async (
   let { films, newest, unresolved, unresolvedOverflow } = sync;
   let reachedEnd = false;
   const toWrite: ImportBatch[number][] = [];
+  const plays: PagePlay[] = [];
 
   for (const entry of entries) {
     if (sync.stopBefore !== null && entry.watchedAt < sync.stopBefore) {
@@ -155,15 +160,27 @@ const syncEntries = async (
       break;
     }
     newest = Math.max(newest ?? 0, entry.watchedAt);
-    if (entry.unfinished) {
-      continue;
-    }
     const { row } = entry;
     if (!row) {
-      films += 1;
+      films += entry.unfinished ? 0 : 1;
       continue;
     }
     const result = await match(row);
+    if (result.kind === 'matched') {
+      plays.push({
+        episodeNumber: result.episode.episodeNumber,
+        finished: !entry.unfinished,
+        key: entry.key,
+        row: { episode: row.episode, season: row.season, title: row.title },
+        seasonNumber: result.seasonNumber,
+        seriesId: result.tvSeries.id,
+        watchedAt: entry.watchedAt,
+      });
+    }
+    if (entry.unfinished) {
+      // Never written, nor kept as a match problem: at most suggested below
+      continue;
+    }
     if (result.kind === 'matched') {
       // The batch write sets the service on every item
       toWrite.push(importItemOf(result, row.watchedAt, now));
@@ -194,18 +211,34 @@ const syncEntries = async (
   // Not held to the claim: Disconnect keeps what was synced, so a page
   // landing just after it is as one landing just before
   const counts = await writeMatches(run, sync, toWrite);
+  // Written now: a suggestion for one of them (finished at last) is settled
+  await resolveOpenOf(
+    run.userId,
+    run.service,
+    plays.filter((play) => play.finished).map(({ key }) => key),
+    now,
+  );
+  const suggested = await suggestUnfinished(
+    run,
+    { ...sync, unresolved, unresolvedOverflow },
+    plays,
+    match,
+    now,
+  );
+  if (suggested === 'stale') {
+    return 'stale';
+  }
 
   return {
     reachedEnd,
     sync: {
       ...sync,
       ...counts,
+      ...suggested,
       films,
       newest,
       page: sync.page + 1,
       strikes: 0,
-      unresolved,
-      unresolvedOverflow,
     },
   };
 };
@@ -467,7 +500,8 @@ const recheckPage = async (
     [];
   const unusable: string[] = [];
   for (const entry of entries) {
-    if (entry.chainId === sync.chainId) {
+    // A suggestion matches by construction: only the viewer marks it
+    if (entry.chainId === sync.chainId || entry.kind === 'looks-watched') {
       continue;
     }
     if (!namesEpisode(entry.row)) {
@@ -572,7 +606,9 @@ export const runSync = async (
   overrides: Partial<SyncDeps> = {},
 ): Promise<SyncOutcome | 'continue'> => {
   const deps = { ...defaultDeps, ...overrides };
-  const connection = await getConnection(userId, service);
+  // Strong: the claim (or a continue hop's renewed secret) may have been
+  // written a moment ago
+  const connection = await getConnection(userId, service, true);
   const sync = connection?.sync;
   if (
     !connection ||

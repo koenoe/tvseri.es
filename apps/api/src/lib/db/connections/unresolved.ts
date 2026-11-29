@@ -15,6 +15,7 @@ import {
 import { Resource } from 'sst';
 import * as v from 'valibot';
 
+import { batchGet } from '../batch';
 import client from '../client';
 import { transactIf } from '../conditional';
 import {
@@ -27,7 +28,9 @@ import {
 import { claimCheck } from './sync';
 
 /**
- * The review list: synced entries the matcher couldn't settle. Closing one
+ * The review list: synced entries the matcher couldn't settle, and episodes
+ * that look watched (`looks-watched`, ../../connections/looksWatched.ts),
+ * suggested but never written by a sync. Closing one
  * moves it to a small closed marker, so a later sync's overlap can't bring it
  * back. The open count is its own item, moved in the same transaction as
  * every entry write, so the two can't drift.
@@ -64,10 +67,18 @@ const moveCount = (userId: string, service: ConnectionService, by: number) => ({
   },
 });
 
+/** An episode the sync suggests rather than writes */
+export type LooksWatchedProblem = Readonly<{
+  after: NonNullable<ConnectionUnresolved['after']>;
+  episode: NonNullable<ConnectionUnresolved['episode']>;
+  kind: 'looks-watched';
+  series: NonNullable<ConnectionUnresolved['series']>;
+}>;
+
 export type NewUnresolved = Readonly<{
   /** The service's id for the entry (Netflix: `movieID`) */
   key: string;
-  problem: MatchProblem;
+  problem: MatchProblem | LooksWatchedProblem;
   row: ConnectionUnresolved['row'];
   watchedAt: number;
 }>;
@@ -202,12 +213,14 @@ export type OpenEntry = Readonly<{
   key: string;
   /** The chain whose run kept it (absent on entries from before chains) */
   chainId: string | null;
+  kind: ConnectionUnresolved['kind'];
   row: ConnectionUnresolved['row'];
   watchedAt: number;
 }>;
 
 const OpenEntrySchema = v.object({
   chainId: v.optional(v.string()),
+  kind: ConnectionUnresolvedSchema.entries.kind,
   row: ConnectionUnresolvedSchema.entries.row,
   sk: v.string(),
   watchedAt: v.number(),
@@ -225,14 +238,14 @@ export const openEntriesAfter = async (
   const page = await client.send(
     new QueryCommand({
       ExclusiveStartKey: cursor ? openKey(userId, service, cursor) : undefined,
-      ExpressionAttributeNames: { '#row': 'row' },
+      ExpressionAttributeNames: { '#kind': 'kind', '#row': 'row' },
       ExpressionAttributeValues: marshall({
         ':pk': connectionsPk(userId),
         ':prefix': prefix,
       }),
       KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
       Limit: limit,
-      ProjectionExpression: 'sk, chainId, #row, watchedAt',
+      ProjectionExpression: 'sk, chainId, #kind, #row, watchedAt',
       TableName: table(),
     }),
   );
@@ -241,11 +254,12 @@ export const openEntriesAfter = async (
     if (!parsed.success) {
       return [];
     }
-    const { chainId, row, sk, watchedAt } = parsed.output;
+    const { chainId, kind, row, sk, watchedAt } = parsed.output;
     return [
       {
         chainId: chainId ?? null,
         key: sk.slice(prefix.length),
+        kind,
         row,
         watchedAt,
       },
@@ -323,11 +337,41 @@ export const closeUnresolved = async (
   return closed;
 };
 
+/**
+ * Closes the entries among `keys` that are open, as resolved: the sync just
+ * wrote them (a suggestion the service now says was finished). One batch
+ * read per page, so only the open ones cost a transaction.
+ */
+export const resolveOpenOf = async (
+  userId: string,
+  service: ConnectionService,
+  keys: ReadonlyArray<string>,
+  now = Date.now(),
+): Promise<number> => {
+  if (keys.length === 0) {
+    return 0;
+  }
+  const prefix = openPrefix(service);
+  const open = await batchGet(
+    table(),
+    keys.map((id) => openKey(userId, service, id)),
+    { ProjectionExpression: 'sk' },
+  );
+  return closeUnresolved(
+    userId,
+    service,
+    open.map((item) => String(unmarshall(item).sk).slice(prefix.length)),
+    'resolvedAt',
+    now,
+  );
+};
+
 /** The entry kinds each review group holds */
 const GROUP_KINDS: Readonly<
   Record<UnresolvedGroup, ReadonlyArray<ConnectionUnresolved['kind']>>
 > = {
   ambiguous: ['ambiguous'],
+  'looks-watched': ['looks-watched'],
   'not-found': ['series-not-found', 'episode-not-found'],
 };
 

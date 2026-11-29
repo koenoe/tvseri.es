@@ -1,5 +1,6 @@
 'use client';
 
+import type { UnresolvedGroup } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 
@@ -10,14 +11,13 @@ import {
   NotFoundProblems,
 } from '../../_components/problems/KindGroups';
 import { rowsIn } from '../../_components/problems/problemRows';
-import type {
-  ProblemGroups,
-  ProblemItem,
-} from '../../_components/problems/problems';
+import type { ProblemGroups } from '../../_components/problems/problems';
+import type { LooksWatchedItem, ReviewItem } from '../_lib/serviceReview';
 import {
   type ReviewFixes,
   reviewHandlers,
 } from '../_lib/serviceReviewHandlers';
+import LooksWatchedGroup from './LooksWatchedGroup';
 import { useConnectedService } from './ServiceContext';
 import SkipAllButton from './SkipAllButton';
 
@@ -28,72 +28,102 @@ import SkipAllButton from './SkipAllButton';
 const GROUP_FOLD = '-mt-3';
 const GROUP_GAP = 'pt-3';
 
+type Group = 'ambiguous' | 'looksWatched' | 'notFound';
+
+/** The group as Skip all names it to the API */
+const UNRESOLVED_GROUP: Readonly<Record<Group, UnresolvedGroup>> = {
+  ambiguous: 'ambiguous',
+  looksWatched: 'looks-watched',
+  notFound: 'not-found',
+};
+
+/** The groups' names, as Skip all says them (their headers' words) */
+const AMBIGUOUS = 'Which series?';
+const NOT_FOUND = 'Not found';
+const LOOKS_WATCHED = 'Looks watched';
+
 /**
- * The review list's two groups, the importer's own: two series with the
- * entry's name (pick one), and not found (search for the show or pick the
- * episode). Skip closes the entry for good; each group's Skip all closes all
- * of its entries, the ones not loaded yet too: the group stays while its
- * items leave one after another, then folds away.
+ * The review list's groups: the importer's own two, two series with the
+ * entry's name (pick one) and not found (search for the show or pick the
+ * episode), then the sync's suggestions (Mark watched). Skip closes the
+ * entry for good; each group's Skip all closes all of its entries, the ones
+ * not loaded yet too: the group stays while its items leave one after
+ * another, then folds away.
  */
 export default function ServiceReviewGroups({
   arrives,
   fix,
   groups,
+  looksWatched,
+  markWatched,
   onSkippedAll,
   skip,
 }: Readonly<
   ReviewFixes & {
     /** An item Show more brought: it opens into its group */
-    arrives: (item: ProblemItem) => boolean;
+    arrives: (item: ReviewItem) => boolean;
     groups: ProblemGroups;
+    looksWatched: ReadonlyArray<LooksWatchedItem>;
+    markWatched: (item: LooksWatchedItem) => void;
     /** After a Skip all: how many it closed, and the group's loaded items */
-    onSkippedAll: (closed: number, items: ReadonlyArray<ProblemItem>) => void;
+    onSkippedAll: (closed: number, items: ReadonlyArray<ReviewItem>) => void;
   }
 >) {
   const { id } = useConnectedService();
   const ambiguousId = `${id}-review-ambiguous`;
   const notFoundId = `${id}-review-not-found`;
-  const [open, setOpen] = useState({ ambiguous: true, notFound: true });
-  const [sweeping, setSweeping] = useState<'ambiguous' | 'notFound' | null>(
-    null,
-  );
+  const looksWatchedId = `${id}-review-looks-watched`;
+  const [open, setOpen] = useState<Readonly<Record<Group, boolean>>>({
+    ambiguous: true,
+    looksWatched: true,
+    notFound: true,
+  });
+  const [sweeping, setSweeping] = useState<Group | null>(null);
   const swept = () => setSweeping(null);
-  // A shut group has no items drawn to leave: it goes at once
-  const skippedAmbiguous = (closed: number) => {
-    setSweeping(open.ambiguous ? 'ambiguous' : null);
-    onSkippedAll(closed, groups.ambiguous);
+  const toggle = (group: Group) => () =>
+    setOpen((was) => ({ ...was, [group]: !was[group] }));
+  /**
+   * Skip all for a group of more than one (a group of one has its own
+   * Skip). A shut group has no items drawn to leave: it goes at once.
+   */
+  const skipAllOf = (
+    group: Group,
+    items: ReadonlyArray<ReviewItem>,
+    name: string,
+  ) => {
+    if (items.length < 2) {
+      return null;
+    }
+    const skipped = (closed: number) => {
+      setSweeping(open[group] ? group : null);
+      onSkippedAll(closed, items);
+    };
+    return (
+      <SkipAllButton
+        group={UNRESOLVED_GROUP[group]}
+        groupName={name}
+        onSkipped={skipped}
+      />
+    );
   };
-  const skippedNotFound = (closed: number) => {
-    setSweeping(open.notFound ? 'notFound' : null);
-    onSkippedAll(closed, groups.notFound);
-  };
-  const toggleAmbiguous = () =>
-    setOpen((was) => ({ ...was, ambiguous: !was.ambiguous }));
-  const toggleNotFound = () =>
-    setOpen((was) => ({ ...was, notFound: !was.notFound }));
+  const shows = (group: Group, items: ReadonlyArray<ReviewItem>) =>
+    items.length > 0 || sweeping === group;
   const { notFound, pickCandidate } = reviewHandlers({ fix, skip });
   const ambiguousCount = rowsIn(groups.ambiguous);
   const notFoundCount = rowsIn(groups.notFound);
-  // A group of one has its own Skip
-  const skipAmbiguous =
-    groups.ambiguous.length > 1 ? (
-      <SkipAllButton
-        group="ambiguous"
-        groupName="Which series?"
-        onSkipped={skippedAmbiguous}
-      />
-    ) : null;
-  const skipNotFound =
-    groups.notFound.length > 1 ? (
-      <SkipAllButton
-        group="not-found"
-        groupName="Not found"
-        onSkipped={skippedNotFound}
-      />
-    ) : null;
-
-  const showAmbiguous = groups.ambiguous.length > 0 || sweeping === 'ambiguous';
-  const showNotFound = groups.notFound.length > 0 || sweeping === 'notFound';
+  const skipAmbiguous = skipAllOf('ambiguous', groups.ambiguous, AMBIGUOUS);
+  const skipNotFound = skipAllOf('notFound', groups.notFound, NOT_FOUND);
+  const skipLooksWatched = skipAllOf(
+    'looksWatched',
+    looksWatched,
+    LOOKS_WATCHED,
+  );
+  const toggleAmbiguous = toggle('ambiguous');
+  const toggleNotFound = toggle('notFound');
+  const toggleLooksWatched = toggle('looksWatched');
+  const showAmbiguous = shows('ambiguous', groups.ambiguous);
+  const showNotFound = shows('notFound', groups.notFound);
+  const showLooksWatched = shows('looksWatched', looksWatched);
   return (
     <AnimatePresence initial={false}>
       {showAmbiguous ? (
@@ -131,6 +161,24 @@ export default function ServiceReviewGroups({
               open={open.notFound}
               sweeping={sweeping === 'notFound'}
               unit="entries"
+            />
+          </div>
+        </FoldPresence>
+      ) : null}
+      {showLooksWatched ? (
+        <FoldPresence className={GROUP_FOLD} key="looks-watched">
+          <div className={GROUP_GAP}>
+            <LooksWatchedGroup
+              action={skipLooksWatched}
+              arrives={arrives}
+              bodyId={looksWatchedId}
+              items={looksWatched}
+              onMark={markWatched}
+              onSkip={skip}
+              onSwept={swept}
+              onToggle={toggleLooksWatched}
+              open={open.looksWatched}
+              sweeping={sweeping === 'looksWatched'}
             />
           </div>
         </FoldPresence>

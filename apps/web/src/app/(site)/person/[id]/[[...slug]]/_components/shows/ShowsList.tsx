@@ -133,9 +133,10 @@ function SelfFold({
         onClick={toggle}
         type="button"
       >
-        <Icon glyph={userGlyph} size={14} />
-        {label}
-        <span className="truncate font-normal text-white/60">
+        <Icon className="shrink-0" glyph={userGlyph} size={14} />
+        {/* the label stays on one line; the summary gives way and truncates */}
+        <span className="shrink-0 whitespace-nowrap">{label}</span>
+        <span className="min-w-0 truncate font-normal text-white/60">
           {count} talk shows, award shows and documentaries
         </span>
         <ExpandChevron className="ml-auto" open={open} size={16} />

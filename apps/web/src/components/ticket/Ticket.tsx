@@ -1,7 +1,6 @@
 import type { ComingUpItem } from '@tvseri.es/schemas';
 import CodeBadge from '@/components/ui/button/CodeBadge';
 import { bookmarkGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
 import LanePoster from '@/components/ui/lane/LanePoster';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
@@ -25,23 +24,18 @@ export const TICKET_BODY =
 export const TICKET_TEXT = 'flex min-w-0 flex-1 flex-col gap-2 @container';
 
 /**
- * The date's line. "On your watchlist" sits at its end. Where the line is
- * tight (a 416px lane) it follows the date and may run up to 12px into the
- * ticket's padding, as on the board; where even that is too narrow it takes
- * a line of its own, never cut
+ * The date's line. "Watchlist" sits at its end, right-aligned under the
+ * service logo (both 16px in from the edge), so every ticket keeps one
+ * height. Where the line is too narrow for the word (a phone's ticket) the
+ * bookmark stands alone; the words stay for screen readers.
  */
 export const ticketDateLine = (onWatchlist: boolean) =>
-  cn(
-    'mt-0.5',
-    onWatchlist &&
-      'flex-wrap justify-between gap-2 @max-[240px]:-mr-3 @max-[240px]:max-w-none @max-[240px]:justify-start',
-  );
+  cn('mt-0.5', onWatchlist && 'justify-between gap-3');
 
-/** The watchlist tag's words and box, without its look (the ghost tag takes the same) */
-export const WATCHLIST_LABEL = 'On your watchlist';
-export const WATCHLIST_TAG =
-  'inline-flex min-w-0 max-w-full shrink-0 items-center gap-1 whitespace-normal rounded-[5px] px-[7px] py-0.5 text-caption';
-const WATCHLIST_TAG_CLASS = cn(WATCHLIST_TAG, 'bg-black/10 text-white/60');
+/** The tag's visible word; screen readers hear "On your watchlist" */
+export const WATCHLIST_WORD = 'Watchlist';
+/** Below this the word goes and the bookmark stays (date + gap + tag need 178px) */
+export const WATCHLIST_WORD_FITS = '@max-[180px]:sr-only';
 
 /**
  * The punched notches either side of the tear and the hover. The notches
@@ -122,10 +116,10 @@ export default function Ticket({
               {formatAirWeekdayDate(item.date, now)}
             </MetaItem>
             {item.onWatchlist ? (
-              <span className={WATCHLIST_TAG_CLASS}>
-                <Icon active glyph={bookmarkGlyph} size={12} />
-                {WATCHLIST_LABEL}
-              </span>
+              <MetaItem icon={bookmarkGlyph}>
+                <span className="sr-only">On your </span>
+                <span className={WATCHLIST_WORD_FITS}>{WATCHLIST_WORD}</span>
+              </MetaItem>
             ) : null}
           </MetaRow>
         </span>

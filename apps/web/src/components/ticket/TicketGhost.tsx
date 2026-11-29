@@ -1,7 +1,5 @@
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import MetaRow from '@/components/ui/meta/MetaRow';
-import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
-import cn from '@/lib/cn';
 
 import {
   TICKET_BODY,
@@ -9,18 +7,16 @@ import {
   TICKET_STUB,
   TICKET_TEXT,
   ticketDateLine,
-  WATCHLIST_LABEL,
-  WATCHLIST_TAG,
 } from './Ticket';
 
-/** The watchlist tag as a ghost: its box, its words hidden */
-const WATCHLIST_TAG_GHOST = cn(WATCHLIST_TAG, GHOST_FILL, 'text-transparent');
+/** The watchlist tag's ghost: its bookmark and word (75px), the bookmark alone where the word goes */
+const WATCHLIST_GHOST = 'text-meta @max-[180px]:w-3.5';
 const DATE_LINE = ticketDateLine(false);
 const DATE_LINE_TAGGED = ticketDateLine(true);
 
 /**
- * A ticket's ghost. `onWatchlist`: its date line carries the tag's ghost,
- * which wraps where the real tag does (its own line on a phone)
+ * A ticket's ghost. `onWatchlist`: its date line carries the tag's ghost
+ * at its end, as the real tag sits
  */
 export default function TicketGhost({
   onWatchlist,
@@ -40,13 +36,10 @@ export default function TicketGhost({
             <TextLine className="text-caption" width="w-36" />
           </MetaRow>
           <MetaRow className={dateLine}>
-            {/* a date with its icon ("Thu Nov 19"): with the tag it fits a 416px lane's line */}
+            {/* a date with its icon ("Thu Nov 19") */}
             <TextLine className="text-meta" width="w-21" />
             {onWatchlist ? (
-              <span className={WATCHLIST_TAG_GHOST}>
-                <span className="size-3 shrink-0" />
-                {WATCHLIST_LABEL}
-              </span>
+              <TextLine className={WATCHLIST_GHOST} width="w-[75px]" />
             ) : null}
           </MetaRow>
         </span>

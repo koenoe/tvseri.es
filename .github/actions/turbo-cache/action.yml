@@ -1,0 +1,31 @@
+name: Turbo cache
+description: Turborepo's local cache (.turbo) across runs, one line of caches per scope
+
+inputs:
+  scope:
+    description: >-
+      Jobs that run the same tasks with the same arguments share a scope;
+      PRs restore main's line of it (GitHub lets a PR read its base
+      branch's caches, never the other way round)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the turbo cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo
+        key: ${{ runner.os }}-turbo-${{ inputs.scope }}-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-turbo-${{ inputs.scope }}-
+
+    # Each run restores the last cache and adds to it, and turbo never
+    # evicts: entries older than a week go, so it stays small. A hit doesn't
+    # refresh an entry, so a long-unchanged package reruns once a week.
+    - name: Prune week-old turbo entries
+      shell: bash
+      run: |
+        if [ -d .turbo/cache ]; then
+          find .turbo/cache -type f -mtime +7 -delete
+        fi

@@ -13,14 +13,81 @@ concurrency:
   # Never cancel a running production deploy: it would leave SST state locked.
   cancel-in-progress: false
 
-permissions:
-  id-token: write
-  contents: read
+# Each job asks for what it needs: only the deploy job may assume the AWS
+# role.
+permissions: {}
 
 jobs:
+  # The gate, in parallel jobs: format, lint, unused code, types and the
+  # small packages' tests here; the web's and the API's tests, nearly all of
+  # the time, split across `unit`. The deploy job runs only when all pass.
+  # Main's turbo cache is main's own: a PR can't write to it.
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Shared with e2e.yml's checks job (see there)
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: checks
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Format and lint
+        run: pnpm format-and-lint
+
+      - name: Check for unused code
+        run: pnpm knip
+
+      - name: Check types
+        run: pnpm check-types
+
+      - name: Test (all but the web and the API)
+        run: pnpm turbo run test --filter='!@tvseri.es/web' --filter='!@tvseri.es/api'
+
+  # Vitest's file sharding, per package. Only the two big ones: a package with
+  # fewer test files than shards fails the run
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: unit-${{ matrix.shard }}of3
+
+      # With install scripts: the API's tests read `.sst/platform`
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Test the web and the API (shard ${{ matrix.shard }} of 3)
+        run: pnpm turbo run test --filter=@tvseri.es/web --filter=@tvseri.es/api -- --shard=${{ matrix.shard }}/3
+
   deploy:
+    needs: [checks, unit]
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      id-token: write
+      contents: read
     environment:
       name: Production
       url: https://www.tvseri.es
@@ -35,37 +102,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          run_install: false
 
-      - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
+      - name: Setup
+        uses: ./.github/actions/setup
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Gate: the AWS role and the deploy secrets are only obtained after
-      # these pass.
-      - name: Format and lint
-        run: pnpm format-and-lint
-
-      - name: Check for unused code
-        run: pnpm knip
-
-      - name: Check types
-        run: pnpm check-types
-
-      - name: Test
-        run: pnpm test
-
-      # The role is assumed only now: dependencies' install scripts and the
-      # checks above run without AWS access (none of them needs it), and a
-      # failed check stops the job before it.
+      # The role is assumed only now: dependencies' install scripts run
+      # without AWS access, and the checks ran in jobs that can't assume it.
       - name: Configure AWS Credentials
         id: aws
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
@@ -81,7 +123,7 @@ jobs:
           aws configure set aws_session_token "$AWS_SESSION_TOKEN" --profile tvseries-production
 
       - name: Add SST bin to PATH (workaround for SST issue #6314)
-        run: echo "$HOME/.config/sst/bin" >> $GITHUB_PATH
+        run: echo "$HOME/.config/sst/bin" >> "$GITHUB_PATH"
 
       - name: Setup SST secrets
         env:

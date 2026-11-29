@@ -19,27 +19,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Cache turbo setup
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo
-          key: ${{ runner.os }}-turbo-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-turbo-
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Shared with deploy.yml's checks job: its types and the small
+      # packages' tests are the same tasks, so a PR starts from main's
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
         with:
-          run_install: false
+          scope: checks
 
-      - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup
+        uses: ./.github/actions/setup
 
       - name: Format and lint
         run: pnpm format-and-lint
@@ -61,7 +50,10 @@ jobs:
     runs-on: macos-latest
 
     # Four shards on two workers each, plus the job's own install, browsers
-    # and build (about 2 minutes)
+    # and build (about 2 minutes). Not more: an account runs 5 macOS jobs at
+    # once, and a second PR's shards would queue behind them. Each shard
+    # builds the web itself: a shared build would be a job the shards wait
+    # for, longer than the build it saves them (about a minute)
     strategy:
       fail-fast: false
       matrix:
@@ -73,19 +65,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No install scripts: the web and the auth harness need neither SST's
+      # providers nor anything else a script builds
+      - name: Setup
+        uses: ./.github/actions/setup
         with:
-          run_install: false
-
-      - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          ignore-scripts: 'true'
 
       - name: Install browsers
         run: pnpm --filter @tvseri.es/web exec playwright install --only-shell chromium webkit
@@ -102,12 +87,14 @@ jobs:
       # Playwright splits the tests, in file order, into equal counts, but the
       # files are not equally slow. The weights set each shard's share of the
       # tests (Playwright's own, undocumented `PWTEST_SHARD_WEIGHTS`). Recut
-      # them into equal time from the per-test durations the log lists, when
-      # the shards' "passed (Xm)" lines drift apart.
+      # them into equal time from the per-test durations the log lists (the
+      # median over recent runs: one runner can be twice as slow as another),
+      # with shard 4's share smaller by the auth suite it also runs (about
+      # 50 s); `playwright test --list --shard=N/4` shows a cut.
       - name: E2E (shard ${{ matrix.shard }} of 4)
         env:
           E2E_CLASSIC_SCROLLBARS: '1'
-          PWTEST_SHARD_WEIGHTS: '208:154:152:149'
+          PWTEST_SHARD_WEIGHTS: '215:156:174:109'
         run: pnpm --filter @tvseri.es/web e2e --shard=${{ matrix.shard }}/4 --workers=2
 
       # The sign-in pages on their own harness (stand-ins for SES and Google,

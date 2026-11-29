@@ -187,7 +187,7 @@ test('a broken Get started answer is the slot’s failed state', async ({
  * clock): The Rings of Power in 2 days, The Chosen and Dexter: Resurrection
  * in 6; The Gilded Age's finale in 20 days waits for the calendar
  */
-test('This week for you: your airings of the week under Continue watching, with Calendar ›', async ({
+test('This week for you: your airings of the week under Continue watching, with the Calendar link', async ({
   context,
   page,
 }) => {

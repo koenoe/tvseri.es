@@ -31,7 +31,7 @@ type State =
    */
   | Readonly<{ onRetry?: undefined; state: 'unavailable' }>;
 
-type Props = Omit<RowHeading, 'count' | 'seeAllHref'> &
+type Props = Omit<RowHeading, 'count'> &
   Readonly<{
     /** the lines under each tile, as the row's skeleton draws them (same height) */
     caption?: GhostCaption;

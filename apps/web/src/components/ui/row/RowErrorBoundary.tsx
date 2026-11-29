@@ -8,7 +8,7 @@ import type { GhostCaption } from './RowGhosts';
 import type { RowHeading } from './RowHeader';
 import type { RowInset, RowLook, RowTiles } from './rowLayout';
 
-type Props = Omit<RowHeading, 'count' | 'seeAllHref'> &
+type Props = Omit<RowHeading, 'count'> &
   Readonly<{
     /** the lines under each tile, as the row's skeleton draws them */
     caption?: GhostCaption;

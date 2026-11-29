@@ -4,6 +4,7 @@ import { variantBurstGlyph } from '@/components/ui/icon/glyphs';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import Row from '@/components/ui/row/Row';
 import RowError from '@/components/ui/row/RowError';
+import RowLink from '@/components/ui/row/RowLink';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import BackdropTile from '@/components/ui/tile/BackdropTile';
 import PosterTile from '@/components/ui/tile/PosterTile';
@@ -113,10 +114,10 @@ function ColumnRow() {
         Profile column: the row clips at the column and bleeds right.
       </p>
       <Row
+        actions={WATCHLIST_LINK}
         count={42}
         id="sg-watchlist"
         inset="column"
-        seeAllHref="/u/margaux/watchlist"
         title="Watchlist"
       >
         {SHOWS.map((show) => (
@@ -191,6 +192,10 @@ function Bleed({ children }: Readonly<{ children: ReactNode }>) {
     </div>
   );
 }
+
+const WATCHLIST_LINK = (
+  <RowLink href="/u/margaux/watchlist" label="All 42 series" />
+);
 
 export default function RowSection() {
   const short = SHOWS.slice(0, 3);

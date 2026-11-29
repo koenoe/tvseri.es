@@ -6,12 +6,11 @@ import {
   DEFAULT_LOGO_RATIO,
   getNetworkDetails,
 } from '@/app/(site)/_discover/data/network';
-import ButtonLink from '@/components/ui/button/ButtonLink';
-import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import Row from '@/components/ui/row/Row';
 import RowError from '@/components/ui/row/RowError';
 import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
+import RowLink from '@/components/ui/row/RowLink';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
@@ -102,15 +101,9 @@ export default async function Essentials() {
     </span>
   );
   const allLabel = `All ${pluralCapped(essentials.total, 'series', 'series')}`;
+  // phones: the logo and "Essentials" fill the line, so the pill steps aside
   const all = (
-    <ButtonLink
-      className="px-4 max-md:hidden"
-      href={href}
-      icon={arrowRightGlyph}
-      size="sm"
-    >
-      {allLabel}
-    </ButtonLink>
+    <RowLink className="max-md:hidden" href={href} label={allLabel} />
   );
   const title = `${network.name} Essentials`;
   return (

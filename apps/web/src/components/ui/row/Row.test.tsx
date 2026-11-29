@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Row, { type RowSwap } from './Row';
+import RowLink from './RowLink';
 
 function serverRender(markup: string) {
   const root = document.createElement('div');
@@ -45,17 +46,21 @@ describe('Row (server markup)', () => {
     ]);
   });
 
-  it('renders no arrows on the server (they appear once the rail is measured)', () => {
-    expect(topPicks().querySelectorAll('button')).toHaveLength(0);
+  it('renders the arrows held on the server: their place kept, unseen and out of reach until the rail is measured', () => {
+    const pair = topPicks().querySelector('[data-row-arrows]');
+    expect(pair?.className).toContain('invisible');
+    expect(pair?.hasAttribute('inert')).toBe(true);
   });
 
-  it('adds the count, subtitle and See all link to the header when given', () => {
+  it('adds the count, subtitle and the row link to the header when given', () => {
     const root = serverRender(
       renderToStaticMarkup(
         <Row
+          actions={
+            <RowLink href="/u/margaux/watchlist" label="All 42 series" />
+          }
           count={42}
           id="watchlist"
-          seeAllHref="/u/margaux/watchlist"
           subtitle="Shows you saved for later"
           title="Watchlist"
         >
@@ -66,7 +71,7 @@ describe('Row (server markup)', () => {
     expect(root.textContent).toContain('42');
     expect(root.textContent).toContain('Shows you saved for later');
     const seeAll = root.querySelector('a[href="/u/margaux/watchlist"]')!;
-    expect(seeAll.textContent).toBe('See all');
+    expect(seeAll.textContent).toBe('All 42 series');
   });
 
   it('shows a switch beside the title and on its own phone line', () => {
@@ -81,7 +86,10 @@ describe('Row (server markup)', () => {
         </Row>,
       ),
     );
-    expect(root.querySelectorAll('button')).toHaveLength(2);
+    // the switch, twice (beside the title, its own phone line); the held arrows aside
+    expect(
+      root.querySelectorAll('button:not([data-row-arrows] button)'),
+    ).toHaveLength(2);
   });
 });
 

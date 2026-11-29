@@ -261,37 +261,71 @@ test.describe('profile signed in', () => {
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     });
 
-    test('the tabs keep one size and the row scrolls the active one into view', async ({
+    // the open tab shows its label, the other five only an icon: all six
+    // share the bar, so nothing scrolls sideways
+    test('the six tabs fit the bar, the open one named in full', async ({
       page,
     }) => {
-      await page.goto('/u/alex/history');
+      await page.goto('/u/alex');
       const nav = page.getByRole('navigation', { name: 'Profile' });
       const tabs = nav.getByRole('link');
       await expect(tabs).toHaveCount(6);
       await fontsSettled(page);
-      const boxes = await tabs.evaluateAll((links) =>
-        links.map((link) => link.getBoundingClientRect()),
-      );
-      const widths = new Set(boxes.map((box) => Math.round(box.width)));
-      expect(widths.size).toBe(1);
-      expect([...widths][0]).toBeGreaterThanOrEqual(63);
-      // the bar's frame holds a scroller (the fade masks only the tabs)
-      const row = await nav
-        .locator('[data-tab-scroller]')
-        .evaluate((element) => ({
-          overflows: element.scrollWidth > element.clientWidth,
-          scrolled: element.scrollLeft,
+      const bar = await nav.evaluate((element) => {
+        const frame = element.getBoundingClientRect();
+        return {
+          fits: [...element.querySelectorAll('a')].every((link) => {
+            const box = link.getBoundingClientRect();
+            return box.left >= frame.left && box.right <= frame.right + 0.5;
+          }),
+          // the bar and its row
+          overflows: [element, element.firstElementChild].some(
+            (box) => box !== null && box.scrollWidth > box.clientWidth + 1,
+          ),
+        };
+      });
+      expect(bar).toEqual({ fits: true, overflows: false });
+      // Overview, the longest label, is not cut at 390
+      const label = await nav
+        .getByRole('link', { name: 'Overview' })
+        .locator('span')
+        .evaluate((span) => ({
+          cut: span.scrollWidth > span.clientWidth,
+          width: span.getBoundingClientRect().width,
         }));
-      expect(row.overflows).toBe(true);
-      expect(row.scrolled).toBeGreaterThan(0);
-      const active = await nav
-        .getByRole('link', { name: 'History' })
-        .boundingBox();
-      const frame = await nav.boundingBox();
-      expect(active?.x ?? 0).toBeGreaterThanOrEqual(frame?.x ?? 0);
-      expect((active?.x ?? 0) + (active?.width ?? 0)).toBeLessThanOrEqual(
-        (frame?.x ?? 0) + (frame?.width ?? 0),
-      );
+      expect(label.cut).toBe(false);
+      expect(label.width).toBeGreaterThan(50);
+      const shut = await nav
+        .getByRole('link', { name: 'Calendar' })
+        .evaluate((link) => ({
+          height: link.getBoundingClientRect().height,
+          label: link.querySelector('span')?.getBoundingClientRect().width,
+          width: link.getBoundingClientRect().width,
+        }));
+      expect(shut.width).toBeGreaterThanOrEqual(40);
+      expect(shut.height).toBe(50);
+      expect(shut.label).toBeLessThanOrEqual(1);
+      // narrower screens: still no scroll; a label too long is cut by its
+      // own ellipsis
+      for (const width of [320, 360]) {
+        await page.setViewportSize({ height: 844, width });
+        await phoneScrollbars(page, width);
+        const narrow = await nav.evaluate((element) => {
+          const frame = element.getBoundingClientRect();
+          const span = element.querySelector('[aria-current] span');
+          return {
+            ellipsis:
+              span === null ||
+              span.scrollWidth <= span.clientWidth ||
+              getComputedStyle(span).textOverflow === 'ellipsis',
+            fits: [...element.querySelectorAll('a')].every((link) => {
+              const box = link.getBoundingClientRect();
+              return box.left >= frame.left && box.right <= frame.right + 0.5;
+            }),
+          };
+        });
+        expect(narrow, `at ${width}px`).toEqual({ ellipsis: true, fits: true });
+      }
     });
 
     const identityGap = async (page: Page) => {

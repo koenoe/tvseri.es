@@ -16,13 +16,18 @@ const boxOf = (item: HTMLElement): GlideBox => ({
 /**
  * Where the fill is drawn now: mid-glide, part way from its old box to its
  * new one (the glide is cancelled, the next starts from here); else on the
- * item it was on
+ * item it was on, in the box it had when pressed away from (`resting`) if
+ * the row has reflowed since
  */
-function drawnFill(group: Element, before: HTMLElement): GlideBox {
+function drawnFill(
+  group: Element,
+  before: HTMLElement,
+  resting?: GlideBox,
+): GlideBox {
   const glide = glidingIn.get(group);
   glidingIn.delete(group);
   if (glide?.animation.playState !== 'running') {
-    return boxOf(before);
+    return resting ?? boxOf(before);
   }
   const progress = glide.animation.effect?.getComputedTiming().progress ?? 1;
   glide.animation.cancel();
@@ -47,13 +52,17 @@ function cornerOf(item: HTMLElement): number {
  * fill is drawn. Items share their offset parent (`group`). Nothing moves
  * without Web Animations (jsdom) or with reduced motion: the fill is simply
  * on its item. In a row that wraps, a choice on another line is a jump: a
- * sideways glide would run along the wrong line.
+ * sideways glide would run along the wrong line. `resting` is the old
+ * item's box before a reflow the change caused (the profile's phone tabs
+ * widen the open one). Returns the glide's timing, for parts that move
+ * with it; nothing when the fill doesn't glide.
  */
 export function glideFill(
   group: Element,
   before: HTMLElement,
   item: HTMLElement,
-): void {
+  resting?: GlideBox,
+): KeyframeAnimationOptions | undefined {
   if (
     before === item ||
     !before.isConnected ||
@@ -67,14 +76,16 @@ export function glideFill(
     glidingIn.delete(group);
     return;
   }
-  const from = drawnFill(group, before);
+  const from = drawnFill(group, before, resting);
   const to = boxOf(item);
   const frames = sidewaysGlide(from, to, cornerOf(item));
+  const timing = glideTiming(from.left - to.left, to.width);
   const animation = item.animate(frames, {
-    ...glideTiming(from.left - to.left, to.width),
+    ...timing,
     pseudoElement: '::before',
   });
   glidingIn.set(group, { animation, from, to });
+  return timing;
 }
 
 /**
@@ -111,21 +122,25 @@ export function useFillGlide(pressed: boolean) {
 /**
  * For a row of links whose current one (`aria-current="page"`) follows the
  * URL (the profile's tabs, the Stats year pills, the phone's shelves): the
- * fill glides from the link that was current, only after a plain press on
+ * fill glides from the link that was current (from its box at the press:
+ * the row may reflow with the change), only after a plain press on
  * another link. The first paint, Back and Forward put it on its link at
  * once. `row` finds the links' group when the active link changes; the
- * returned handler goes on each link's `onClick`.
+ * returned handler goes on each link's `onClick`. `onGlide` moves other
+ * parts of the row with the fill, on its timing (the phone tabs' icons).
  */
 export function useLinkGlide(
   row: () => HTMLElement | null | undefined,
   active: unknown,
+  onGlide?: (group: HTMLElement, timing: KeyframeAnimationOptions) => void,
 ) {
   const current = useRef<HTMLElement | null>(null);
-  const pressed = useRef(false);
+  /** After a press: the current link's box then, before any reflow */
+  const pressed = useRef<GlideBox | null>(null);
 
   useEffect(() => {
     const restore = () => {
-      pressed.current = false;
+      pressed.current = null;
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
@@ -137,16 +152,20 @@ export function useLinkGlide(
     const item = group?.querySelector<HTMLElement>('[aria-current="page"]');
     const before = current.current;
     current.current = item ?? null;
-    const glide = pressed.current;
-    pressed.current = false;
-    if (glide && group && item && before) {
-      glideFill(group, before, item);
+    const resting = pressed.current;
+    pressed.current = null;
+    if (resting && group && item && before) {
+      const timing = glideFill(group, before, item, resting);
+      if (timing) {
+        onGlide?.(group, timing);
+      }
     }
   }, [active]);
 
   return (event: MouseEvent<HTMLAnchorElement>) => {
-    pressed.current =
+    const glides =
       isPlainClick(event) &&
       event.currentTarget.getAttribute('aria-current') !== 'page';
+    pressed.current = glides && current.current ? boxOf(current.current) : null;
   };
 }

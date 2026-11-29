@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeTabScroll } from './tabs';
+import { iconSlide } from './tabs';
 
-describe('the phone tab row keeps the active tab in view', () => {
-  // six 64px tabs 2px apart after 4px of padding, in a 358px row
-  const row = { clientWidth: 358, scrollWidth: 402, width: 64 };
-  const leftOf = (index: number) => 4 + index * 66;
-
-  it('rests at the start on the overview', () => {
-    expect(activeTabScroll({ ...row, first: true, left: leftOf(0) })).toBe(0);
+describe('a phone tab’s icon slides to its place in the reflowed row', () => {
+  it('starts where it was drawn, at its old size, and settles in place', () => {
+    // the open tab's 18px icon at 12px in, now a 20px icon in a 46px tab
+    const frames = iconSlide({ left: 12, width: 18 }, { left: 125, width: 20 });
+    expect(frames).toEqual([
+      {
+        transform: 'translateX(-113px) scale(0.9)',
+        transformOrigin: 'left center',
+      },
+      { transform: 'none', transformOrigin: 'left center' },
+    ]);
   });
 
-  it('lands on Calendar with Overview half under the left fade', () => {
-    expect(
-      activeTabScroll({ ...row, first: false, left: leftOf(1) }),
-    ).toBeCloseTo(34.8);
-  });
-
-  it('stops at the end of the row for the last tabs', () => {
-    expect(activeTabScroll({ ...row, first: false, left: leftOf(5) })).toBe(44);
+  it('only moves an icon that keeps its size', () => {
+    const [from] = iconSlide({ left: 60, width: 20 }, { left: 40, width: 20 });
+    expect(from?.transform).toBe('translateX(20px) scale(1)');
   });
 });

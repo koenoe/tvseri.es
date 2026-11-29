@@ -29,7 +29,13 @@ function reducedMotion(matches: boolean) {
   );
 }
 
-const box = (element: HTMLElement) => BOXES[element.dataset.item ?? ''];
+/** A box an item moved to since (a row that reflows when its choice changes) */
+const moved = new Map<string, { left: number; top: number; width: number }>();
+
+const box = (element: HTMLElement) => {
+  const name = element.dataset.item ?? '';
+  return moved.get(name) ?? BOXES[name];
+};
 
 function measure(key: 'left' | 'top' | 'width') {
   return {
@@ -42,6 +48,7 @@ function measure(key: 'left' | 'top' | 'width') {
 
 beforeEach(() => {
   animate.mockReset();
+  moved.clear();
   reducedMotion(false);
   Object.defineProperty(HTMLElement.prototype, 'offsetLeft', measure('left'));
   Object.defineProperty(HTMLElement.prototype, 'offsetTop', measure('top'));
@@ -105,9 +112,15 @@ describe('glideFill', () => {
 
 const LINKS = ['a', 'b'] as const;
 
-function Row({ active }: Readonly<{ active: string }>) {
+function Row({
+  active,
+  onGlide,
+}: Readonly<{
+  active: string;
+  onGlide?: (row: HTMLElement, timing: KeyframeAnimationOptions) => void;
+}>) {
   const row = useRef<HTMLDivElement>(null);
-  const onPress = useLinkGlide(() => row.current, active);
+  const onPress = useLinkGlide(() => row.current, active, onGlide);
   return (
     <div ref={row}>
       {LINKS.map((name) => (
@@ -142,6 +155,39 @@ describe('useLinkGlide', () => {
       'translateX(-62px) scaleX(0.5)',
     );
     expect(options).toMatchObject({ pseudoElement: '::before' });
+  });
+
+  // the profile's phone tabs: the open one is wider, so the row reflows
+  it('glides from where the link was at the press, though the row reflowed', () => {
+    const { rerender } = render(<Row active="a" />);
+    fireEvent.click(link('b'));
+    moved.set('a', { left: 4, top: 4, width: 40 });
+    moved.set('b', { left: 46, top: 4, width: 120 });
+    rerender(<Row active="b" />);
+    const [frames] = animate.mock.calls[0] ?? [];
+    expect((frames as Keyframe[])[0]?.transform).toBe(
+      'translateX(-42px) scaleX(0.5)',
+    );
+  });
+
+  it('hands the glide’s timing to the parts that move with it', () => {
+    const onGlide = vi.fn();
+    const { container, rerender } = render(
+      <Row active="a" onGlide={onGlide} />,
+    );
+    fireEvent.click(link('b'));
+    rerender(<Row active="b" onGlide={onGlide} />);
+    expect(onGlide).toHaveBeenCalledWith(
+      container.firstChild,
+      expect.objectContaining({ duration: 240 }),
+    );
+  });
+
+  it('moves nothing with the fill after Back or Forward', () => {
+    const onGlide = vi.fn();
+    const { rerender } = render(<Row active="a" onGlide={onGlide} />);
+    rerender(<Row active="b" onGlide={onGlide} />);
+    expect(onGlide).not.toHaveBeenCalled();
   });
 
   it('puts the fill on its link after Back or Forward', () => {

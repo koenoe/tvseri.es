@@ -22,6 +22,20 @@ const LEFT: Readonly<Record<string, number>> = {
 };
 const boxOf = (element: HTMLElement) => LEFT[element.textContent ?? ''];
 
+/** Each tab's icon on screen, by its tab; the row starts at 0 */
+let icons: Readonly<Record<string, Readonly<{ left: number; width: number }>>> =
+  {};
+const iconBox = (element: Element) => {
+  const icon = icons[element.closest('a')?.textContent ?? ''];
+  return icon ? new DOMRect(icon.left, 0, icon.width, icon.width) : null;
+};
+
+/** The calls that slid an icon (an svg), not the fill */
+const slides = () =>
+  animate.mock.calls.filter(
+    (_, index) => animate.mock.contexts[index] instanceof SVGElement,
+  );
+
 beforeEach(() => {
   nav.segment = null;
   animate.mockReset();
@@ -45,18 +59,25 @@ beforeEach(() => {
       return boxOf(this) === undefined ? 0 : 110;
     },
   });
-  HTMLElement.prototype.animate = animate;
+  Element.prototype.animate = animate;
+  icons = {};
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: Element) {
+      return iconBox(this) ?? new DOMRect(0, 0, 0, 0);
+    },
+  );
   HTMLElement.prototype.scrollTo = () => undefined;
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const tabs = () => (
   <nav>
-    <div data-tab-scroller="">
+    <div>
       <TabLinks statsHref="/u/koen/stats/2026" username="koen" />
     </div>
   </nav>
@@ -73,12 +94,46 @@ describe('TabLinks', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Library' }));
     nav.segment = 'library';
     rerender(tabs());
-    expect(animate).toHaveBeenCalledTimes(1);
     const [frames, options] = animate.mock.calls[0] ?? [];
     expect((frames as Keyframe[])[0]?.transform).toBe(
       'translateX(-240px) scaleX(1)',
     );
     expect(options).toMatchObject({ pseudoElement: '::before' });
+  });
+
+  // the open tab is wider on a phone: Overview's icon moves right as it
+  // closes, and Library's left as it opens
+  it('slides each icon from where it was to its place in the reflowed row', () => {
+    icons = {
+      Library: { left: 152, width: 20 },
+      Overview: { left: 16, width: 18 },
+    };
+    const { rerender } = render(tabs());
+    fireEvent.click(screen.getByRole('link', { name: 'Library' }));
+    icons = {
+      Library: { left: 112, width: 18 },
+      Overview: { left: 17, width: 20 },
+    };
+    nav.segment = 'library';
+    rerender(tabs());
+    const transforms = slides().map(
+      ([frames]) => (frames as Keyframe[])[0]?.transform,
+    );
+    expect(transforms).toEqual([
+      'translateX(-1px) scale(0.9)',
+      'translateX(40px) scale(1.1111111111111112)',
+    ]);
+  });
+
+  it('keeps every tab’s name for assistive tech, the open one marked', () => {
+    nav.segment = 'history';
+    render(tabs());
+    expect(screen.getByRole('link', { name: 'Calendar' })).toBeTruthy();
+    expect(
+      screen
+        .getByRole('link', { name: 'History' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
   });
 
   it('jumps on Back or Forward: no press, no glide', () => {

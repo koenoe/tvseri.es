@@ -49,14 +49,8 @@ import {
 /** The night's picture layer, on the show's colour (white at 5% without one) */
 const NIGHT_PICTURE = cn(PICTURE_LAYER, 'bg-white/5');
 
-/**
- * The Card variant's crop, at 70% brightness (an override, kept from
- * before; no reason is recorded, the audit board keeps it)
- */
-const NIGHT_BACKDROP = cn(
-  titleArt({ variant: 'card' }).backdrop,
-  'brightness-[0.7]',
-);
+/** The Card variant's crop */
+const NIGHT_BACKDROP = titleArt({ variant: 'card' }).backdrop;
 
 /** The art a night's show brings, or nothing when it can't be read */
 async function artOf(seriesId: number | undefined): Promise<SeriesArt | null> {
@@ -130,8 +124,8 @@ export default async function BiggestNight({ user, year }: SectionProps) {
 }
 
 /**
- * The backdrop card, the Card variant (`TitleArt`): the show's backdrop at
- * 70% brightness under its shade, the title treatment, the episode badge
+ * The backdrop card, the Card variant (`TitleArt`): the show's backdrop under
+ * its shade, the title treatment, the episode badge
  * with the line, and the date, episodes and runtime, the same at every width.
  */
 function NightCard({

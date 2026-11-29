@@ -45,13 +45,6 @@ export const TICKET_ART =
   'relative isolate aspect-video overflow-hidden bg-white/4';
 
 /**
- * The logo's foot: the Tile variant's, but 64px from the art's right edge
- * (an override, kept from before; no reason is recorded, the audit board
- * keeps it): a written title wraps short of the art's right edge.
- */
-export const TICKET_LOGO_INSET = 'right-16 md:right-16';
-
-/**
  * Under the backdrop: what happens and when, then the Watchlist pill; on a
  * phone the pill takes its own line under the facts (beside them the 260px
  * body would leave the facts about 110px)
@@ -112,7 +105,7 @@ export default function PremiereTicket({
             />
           ) : null}
           <TitleArtShade variant="tile" />
-          <TitleArtFoot inset={TICKET_LOGO_INSET} variant="tile">
+          <TitleArtFoot variant="tile">
             <TitleArt
               src={series.titleTreatmentImage}
               title={series.title}

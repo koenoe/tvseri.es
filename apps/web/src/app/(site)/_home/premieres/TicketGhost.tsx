@@ -9,7 +9,6 @@ import {
   TICKET_BODY,
   TICKET_FRAME,
   TICKET_LINES,
-  TICKET_LOGO_INSET,
   TICKET_WIDTH,
 } from './PremiereTicket';
 import { TICKET_STUB } from './TicketStub';
@@ -29,7 +28,7 @@ export default function TicketGhost() {
       </span>
       <span className="flex min-w-0 flex-col">
         <span className={ART}>
-          <TitleArtFoot inset={TICKET_LOGO_INSET} variant="tile">
+          <TitleArtFoot variant="tile">
             <Ghost className={LOGO} />
           </TitleArtFoot>
         </span>

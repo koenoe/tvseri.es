@@ -136,7 +136,7 @@ export function menuSuite(
           phone ? 0 : 1,
         );
         if (!phone) {
-          // the dialogs' scrim (BACKDROP.dialog), under the header and the panel
+          // the dialogs' scrim (BACKDROP.dialog), under the header and beside the panel
           await expect(menu(page).locator('[data-menu-dim]')).toHaveCSS(
             'background-color',
             /^(rgba\(0, 0, 0, 0\.5\)|oklab\(0 0 0 \/ 0\.5\))$/,

@@ -52,7 +52,16 @@ const PANEL_LOOK: MenuLook = {
  * out (`SIDE_MOTION`), and a click on the dimmed page closes it. The header
  * stays above it, live (the menu's toggle is its ✕).
  */
-const DIM = cn('fixed inset-0', BACKDROP.side);
+/*
+ * The menu's dim stops at its panel (an override of the side panels' dim,
+ * which runs under the sheets): its glass then blurs the page itself, not a
+ * halved one, and reads as glass, as the phone's does. The page beside it
+ * dims as before.
+ */
+const DIM = cn(
+  'fixed inset-y-0 left-0 right-[380px] xl:right-[420px]',
+  BACKDROP.side,
+);
 
 const PANEL = cn(
   'fixed inset-y-0 right-0 flex w-[380px] flex-col pt-[120px] pr-12 pb-7 pl-14 shadow-[-1px_0_0_rgb(255_255_255/0.1),-24px_0_48px_rgb(0_0_0/0.28)] xl:w-[420px]',

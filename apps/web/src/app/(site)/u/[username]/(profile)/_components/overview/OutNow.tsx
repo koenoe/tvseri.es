@@ -6,68 +6,41 @@ import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
-import CappedRows from '../blocks/CappedRows';
+import { seasonRuntimesOf } from '../../_lib/seasonRuntimes';
 import EmptyState from '../blocks/EmptyState';
-import Lane from '../blocks/Lane';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
-import OutNowRow, {
+import {
   OUT_NOW_CONTROLS,
   OUT_NOW_ROW,
   OUT_NOW_ROW_GHOST,
 } from './lane-rows/OutNowRow';
-
-/** The cyan-tinted lane (quieter when empty) */
-const TINT =
-  'bg-[rgb(0_255_255/0.05)] shadow-[inset_0_0_0_1px_rgb(0_255_255/0.14)]';
-const TINT_EMPTY =
-  'bg-[rgb(0_255_255/0.025)] shadow-[inset_0_0_0_1px_rgb(0_255_255/0.08)]';
+import OutNowLane from './out-now/OutNowLane';
 
 /**
  * Out now: a show's latest episode while fewer than three wait (more is
  * Catching up), and a whole season for 14 days after it completes. Owner
- * only.
+ * only. The lane follows the viewer's marks (`OutNowLane`): a watched
+ * episode or season folds out, and the empty state rises in after the
+ * last, so the server draws it either way.
  */
 export default async function OutNow({
   profile,
 }: Readonly<{ profile: Profile }>) {
   const overview = await loadOverview(profile);
-  const items = overview.outNow;
-  const ids = items.map((item) => item.seriesId);
-  const now = Date.now();
-
-  if (items.length === 0) {
-    const emptySub = emptyLine(overview);
-    return (
-      <Lane className={TINT_EMPTY} dot="cyan" hollow id="b-out" title="Out now">
-        <EmptyState glyph={inboxGlyph} sub={emptySub} title="Nothing new out" />
-      </Lane>
-    );
-  }
-
-  const rows = items.map((item) => {
-    const releaseId = `${item.seriesId}-${item.kind}`;
-    return <OutNowRow item={item} key={releaseId} now={now} />;
-  });
-  return (
-    <Lane
-      className={TINT}
-      count={items.length}
-      dot="cyan"
-      glow
-      id="b-out"
-      title="Out now"
-    >
-      <CappedRows
-        as="ul"
-        cap={LANE_CAPS.outNow}
-        className="px-1 pt-0.5 pb-1"
-        gap="5"
-        ids={ids}
-        rows={rows}
-      />
-    </Lane>
+  const emptySub = emptyLine(overview);
+  const empty = (
+    <EmptyState glyph={inboxGlyph} sub={emptySub} title="Nothing new out" />
   );
+  const rows = overview.outNow.map((item) => ({
+    item,
+    seasonRuntimes:
+      item.kind === 'season-complete'
+        ? seasonRuntimesOf(item, overview.upNext)
+        : undefined,
+  }));
+  const now = Date.now();
+  return <OutNowLane empty={empty} now={now} rows={rows} />;
 }
 
 function emptyLine(overview: Overview) {

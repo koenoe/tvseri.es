@@ -2,12 +2,9 @@
 
 import type { CatchingUpItem } from '@tvseri.es/schemas';
 import { useEffect, useMemo, useRef } from 'react';
-import { useShallow } from 'zustand/shallow';
 
-import {
-  useMarkingStore,
-  useMarkingStoreApi,
-} from '@/lib/marking/MarkingProvider';
+import { useSeriesViews } from '@/lib/marking/hooks';
+import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import type { MarkingState } from '@/lib/marking/store';
 import useRouteRefresh from '@/lib/navigation/useRouteRefresh';
 import { liveCatchingUp, needsFreshRun } from './live';
@@ -28,13 +25,7 @@ import { liveCatchingUp, needsFreshRun } from './live';
 export default function useLiveCatchingUp(
   items: ReadonlyArray<CatchingUpItem>,
 ): ReadonlyArray<CatchingUpItem | null> {
-  // the views of these items' shows only (shallow): a mark on another show
-  // leaves the lane and its render alone
-  const views = useMarkingStore(
-    useShallow((state) =>
-      items.map((item) => state.series[item.seriesId]?.view),
-    ),
-  );
+  const views = useSeriesViews(items);
   const store = useMarkingStoreApi();
   const [, refresh] = useRouteRefresh();
   const refreshedFor = useRef(new Map<number, string>());

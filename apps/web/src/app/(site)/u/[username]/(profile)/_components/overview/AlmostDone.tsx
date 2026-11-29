@@ -5,17 +5,16 @@ import { libraryPath } from '@/lib/routing/profilePath';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
-import CappedRows from '../blocks/CappedRows';
+import { seasonRuntimesOf } from '../../_lib/seasonRuntimes';
 import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
-import Lane from '../blocks/Lane';
 import LaneGhost, {
   GhostRows,
   LinkGhost,
   ShowAllGhost,
 } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
-import AlmostDoneRow from './almost-done/AlmostDoneRow';
+import AlmostDoneLane from './almost-done/AlmostDoneLane';
 import { closestLabel } from './almost-done/almostDoneCopy';
 import {
   ALMOST_DONE_POSTER,
@@ -26,7 +25,10 @@ import {
 /**
  * Almost done: seasons one or two episodes from their end, with the
  * time it takes and one tap on the eye. Empty names the closest show once
- * there is one, and describes itself on day 0.
+ * there is one, and describes itself on day 0. The lane follows the
+ * viewer's marks (`AlmostDoneLane`): a row moves on to the next episode,
+ * a finished season folds out, and the empty state rises in after the
+ * last, so the server draws it either way.
  */
 export default async function AlmostDone({
   profile,
@@ -40,49 +42,26 @@ export default async function AlmostDone({
     overview.upNext.length === 0 ? null : (
       <HeadLink href={href}>All in progress</HeadLink>
     );
-
-  if (items.length === 0) {
-    const sub = closest ? (
-      <>
-        Closest is{' '}
-        <b className="font-semibold text-white/80">{closest.title}</b>,{' '}
-        {closestLabel(closest.toGo)}.
-      </>
-    ) : (
-      'Seasons with an episode or two to go.'
-    );
-    return (
-      <Lane dot="cyan" hollow id="almost-done" link={link} title="Almost done">
-        <EmptyState
-          glyph={flagGlyph}
-          sub={sub}
-          title={dayZero ? 'No finish line yet' : 'No finish line in sight'}
-        />
-      </Lane>
-    );
-  }
-
-  const ids = items.map((item) => item.seriesId);
-  const rows = items.map((item) => (
-    <AlmostDoneRow item={item} key={item.seriesId} />
-  ));
-  return (
-    <Lane
-      count={items.length}
-      dot="cyan"
-      id="almost-done"
-      link={link}
-      title="Almost done"
-    >
-      <CappedRows
-        cap={LANE_CAPS.almostDone}
-        equalRows
-        gap="2.5"
-        ids={ids}
-        rows={rows}
-      />
-    </Lane>
+  const sub = closest ? (
+    <>
+      Closest is <b className="font-semibold text-white/80">{closest.title}</b>,{' '}
+      {closestLabel(closest.toGo)}.
+    </>
+  ) : (
+    'Seasons with an episode or two to go.'
   );
+  const empty = (
+    <EmptyState
+      glyph={flagGlyph}
+      sub={sub}
+      title={dayZero ? 'No finish line yet' : 'No finish line in sight'}
+    />
+  );
+  const rows = items.map((item) => ({
+    item,
+    seasonRuntimes: seasonRuntimesOf(item, overview.upNext),
+  }));
+  return <AlmostDoneLane empty={empty} link={link} rows={rows} />;
 }
 
 /** A row's ghosts: the poster, the title and "1 to go", the time, the eye */

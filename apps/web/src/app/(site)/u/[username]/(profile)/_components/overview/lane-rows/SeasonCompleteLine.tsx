@@ -1,14 +1,16 @@
-import { formatRuntime } from '@tvseri.es/utils';
+import { formatRuntime, plural } from '@tvseri.es/utils';
 
 import ProgressTrack from '@/components/ui/progress/ProgressTrack';
 
-/** "▬▬▬ 8 episodes · 7h 10m" under a Full season row (Out now) */
+/** "▬▬▬ 8 episodes · 7h 10m" under a Full season row (Out now): the episodes still to watch */
 export default function SeasonCompleteLine({
   episodes,
   runtimeMinutes,
 }: Readonly<{ episodes: number; runtimeMinutes: number | null }>) {
   const runtime = formatRuntime(runtimeMinutes);
-  const label = `All ${episodes} episodes out, none watched`;
+  // a season counts down as its episodes get marks (`liveOutNow`), and E01
+  // may be watched already: the label says what's left, not "none watched"
+  const label = `Whole season out, ${plural(episodes, 'episode')} to watch`;
   return (
     <span className="flex items-center gap-4">
       <ProgressTrack

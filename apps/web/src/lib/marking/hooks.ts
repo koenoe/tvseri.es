@@ -97,6 +97,22 @@ export function useNextEpisode(
 }
 
 /**
+ * The views of these items' shows (`undefined` until a show is seeded), in
+ * their order: what a lane's live items (`liveUpNext`, `liveCatchingUp`,
+ * `liveAlmostDone`) are read from. Shallow, so a mark on another show
+ * leaves the lane and its render alone.
+ */
+export function useSeriesViews(
+  items: ReadonlyArray<Readonly<{ seriesId: number }>>,
+): ReadonlyArray<SeriesBase | undefined> {
+  return useMarkingStore(
+    useShallow((state) =>
+      items.map((item) => state.series[item.seriesId]?.view),
+    ),
+  );
+}
+
+/**
  * Up next items (`GET /me/overview`) as the store has their shows now
  * (`liveUpNext`): a mark made anywhere in the tab moves an item on at once,
  * an Undo moves it back, and a show with nothing aired left drops out. The
@@ -108,13 +124,7 @@ export function useLiveUpNext(
   /** the page's clock, for the air-day rule (a season finale) */
   now: number,
 ): ReadonlyArray<UpNextItem> {
-  // the views of these items' shows only (shallow): a mark on another show
-  // leaves the list and its render alone
-  const views = useMarkingStore(
-    useShallow((state) =>
-      items.map((item) => state.series[item.seriesId]?.view),
-    ),
-  );
+  const views = useSeriesViews(items);
   const hidden = useHiddenShows();
   return useMemo(
     () =>

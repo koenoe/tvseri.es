@@ -2,11 +2,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { EXTENSION_STORE_URL } from '@/lib/extension/extension';
 import ExtensionCtaClient from './ExtensionCtaClient';
 
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast: vi.fn() }));
-
-const ZIP = '/tvseries-extension-0.2.0.zip';
 
 /** The extension answers the ping with these services and version */
 const installed = (version: string, services: ReadonlyArray<string>) =>
@@ -21,15 +20,17 @@ const installed = (version: string, services: ReadonlyArray<string>) =>
   });
 
 const show = async (browser: 'supported' | 'unsupported') => {
-  render(<ExtensionCtaClient browser={browser} latest="0.2.0" zip={ZIP} />);
+  render(<ExtensionCtaClient browser={browser} latest="0.2.0" />);
   await act(async () => {});
 };
 
 describe('/extension’s call-to-action', () => {
-  it('installs it (the manual install, no listing yet) when nothing answers', async () => {
+  it('adds it from the Chrome Web Store when nothing answers', async () => {
     vi.stubGlobal('chrome', undefined);
     await show('supported');
-    expect(screen.getByRole('link', { name: 'Install it' })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: /^Add to Chrome/ }).getAttribute('href'),
+    ).toBe(EXTENSION_STORE_URL);
     expect(screen.getByText('Not installed in this browser')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'How it works' })).toBeTruthy();
   });
@@ -45,13 +46,13 @@ describe('/extension’s call-to-action', () => {
     expect(screen.getByText('Installed · 0.2.0')).toBeTruthy();
   });
 
-  it('nudges an update when it is too old for a service: the zip, without a listing', async () => {
+  it('nudges an update from the store when it is too old for a service', async () => {
     installed('0.1.0', ['netflix']);
     await show('supported');
     expect(screen.getByText(/0\.2\.0 is out/)).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: 'Update now' }).getAttribute('href'),
-    ).toBe(ZIP);
+      screen.getByRole('link', { name: /^Update now/ }).getAttribute('href'),
+    ).toBe(EXTENSION_STORE_URL);
   });
 
   it('offers Copy link where the extension can’t run', async () => {
@@ -60,6 +61,6 @@ describe('/extension’s call-to-action', () => {
     expect(
       screen.getByText('Open this on a computer with Chrome or Edge'),
     ).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Install it' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Add to Chrome/ })).toBeNull();
   });
 });

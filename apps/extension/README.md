@@ -14,8 +14,8 @@ result per site, for the popup and the toolbar icon.
    (gitignored): this folder with its site moved to `http://localhost:3000`
    (`writeDevExtension` in `apps/web/src/lib/extension/extensionZip.ts`).
 2. `chrome://extensions` → Developer mode → **Load unpacked** →
-   `apps/extension/dev-build`. Not this folder, and not the zip /extension
-   offers: both talk to www.tvseri.es only. The dev copy is named
+   `apps/extension/dev-build`. Not this folder, and not the store's
+   install: both talk to www.tvseri.es only. The dev copy is named
    "tvseri.es (localhost)" and its consent screen says "Sends to
    localhost:3000".
 3. On the site: Settings → Connected apps → **Connect Netflix**. The card
@@ -29,9 +29,8 @@ extension, run it again and press reload on `chrome://extensions`.
 
 ## One site per build
 
-Every build talks to one site: `SITE_ORIGIN` in `origins.js`. The source,
-the zip /extension offers and the store package use
-`https://www.tvseri.es`. The dev copy rewrites that line to
+Every build talks to one site: `SITE_ORIGIN` in `origins.js`. The source
+and the store package use `https://www.tvseri.es`. The dev copy rewrites that line to
 `http://localhost:3000`, swaps the manifest's www patterns for localhost's
 and changes the name; the `key` stays, so the extension id is the same.
 There is no runtime choice of site.
@@ -92,13 +91,25 @@ Continue records `consent[service] = { version, agreedAt }` in
 `chrome.storage.local`. Bump `CONSENT_VERSION` with any change to the
 sentence.
 
-## Development ID
+## IDs
 
-`manifest.json` carries a public `key`, so the unpacked extension always
-has the ID `midgpplaihphccejepaigffjjlbcjkmc`. Keep the private key out of
-git. The Chrome Web Store refuses uploads that contain `key`: strip it
-from the store package. Once the store item exists, make the dev key the
-store item's public key so both IDs match.
+The Chrome Web Store item is `gnejijlljabmdidklojkipaflnpameok` (unlisted;
+every Add to Chrome on the site goes to its listing). `manifest.json`
+carries a public `key`, so an unpacked build (the dev copy) always has the
+ID `midgpplaihphccejepaigffjjlbcjkmc`. The site asks the store's ID first,
+then this one (`EXTENSION_IDS` in `apps/web/src/lib/extension/extension.ts`).
+Keep the private key out of git. The store refuses uploads that contain
+`key`, so the store package strips it.
+
+## Publishing
+
+Bump `version` in `manifest.json` and merge to main. The
+`extension-publish` workflow builds the store package
+(`node apps/web/scripts/extension-zip.ts --store`, written to
+`apps/extension/store-build/`), uploads it through the Chrome Web Store
+API and submits it for review. It skips with a notice while its
+`CWS_*` secrets aren't set, or when the version didn't change; run it by
+hand (workflow_dispatch) to retry a failed upload.
 
 ## Permissions
 

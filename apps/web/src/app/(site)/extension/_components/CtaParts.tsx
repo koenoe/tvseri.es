@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
 
 import AddToChrome from '@/components/extension/AddToChrome';
-import ButtonLink from '@/components/ui/button/ButtonLink';
 import { Ghost, PULSE } from '@/components/ui/ghost/ghosts';
-import { plusGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
-import { extensionInstall } from '@/lib/extension/extension';
 
 /**
  * The call-to-action's shared pieces. Server-safe, so the streamed slot's
@@ -37,18 +34,6 @@ export function EdgeNote({ hidden = false }: Readonly<{ hidden?: boolean }>) {
   );
 }
 
-/** Until there is a store listing, the button jumps to the manual install */
-export function InstallButton() {
-  if (extensionInstall().external) {
-    return <AddToChrome />;
-  }
-  return (
-    <ButtonLink href="#install" icon={plusGlyph} variant="primary">
-      Install it
-    </ButtonLink>
-  );
-}
-
 /** How it works (130 wide) and the status line (170) as they wait */
 const BUTTON_GHOST = cn('h-10 w-32.5 rounded-full', PULSE);
 const LINE_GHOST = cn('h-3 w-42.5 rounded-6', PULSE);
@@ -58,7 +43,7 @@ export function CtaSkeleton() {
   return (
     <div className={CTA_STACK}>
       <div className={CTA_ROW}>
-        <InstallButton />
+        <AddToChrome />
         <Ghost className={BUTTON_GHOST} />
       </div>
       <div aria-hidden="true" className="flex h-5 items-center">

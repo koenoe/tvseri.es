@@ -13,30 +13,18 @@ import * as v from 'valibot';
  */
 
 /**
- * The ids the site asks, in turn: the hand-loaded build's (its manifest's
- * key fixes it), then the Chrome Web Store's, which gives a listed
- * extension its own
+ * The ids the site asks, in turn: the Chrome Web Store's first, then the
+ * hand-loaded build's (its manifest's key fixes it), which the localhost dev
+ * copy and older installs from a zip still carry
  */
 export const EXTENSION_IDS: ReadonlyArray<string> = [
-  'midgpplaihphccejepaigffjjlbcjkmc',
   'gnejijlljabmdidklojkipaflnpameok',
+  'midgpplaihphccejepaigffjjlbcjkmc',
 ];
 
-/**
- * The Chrome Web Store listing, or null while there is none (install by hand
- * from /extension). Setting it switches every Add to Chrome over.
- */
-const EXTENSION_STORE_URL: string | null = null;
-
-/** Where Add to Chrome goes: the listing in a new tab, else /extension's manual install */
-export type ExtensionInstall = Readonly<{ external: boolean; href: string }>;
-
-export const extensionInstall = (
-  storeUrl: string | null = EXTENSION_STORE_URL,
-): ExtensionInstall =>
-  storeUrl === null
-    ? { external: false, href: '/extension' }
-    : { external: true, href: storeUrl };
+/** Where every Add to Chrome goes, in a new tab */
+export const EXTENSION_STORE_URL =
+  'https://chromewebstore.google.com/detail/gnejijlljabmdidklojkipaflnpameok';
 
 /** `outdated`: installed, but from before the service was added */
 export type ExtensionCheck =

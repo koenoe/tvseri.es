@@ -19,15 +19,6 @@ const CENTRED = 'absolute inset-0 flex items-center justify-center';
 const CHROME_BUTTON_RINGED = cn(CHROME_BUTTON, RING);
 const PUZZLE_RING = cn('flex rounded-6 p-0.5', RING);
 const PIN_RING = cn('ml-auto flex rounded-6 p-0.5 text-cyan', RING);
-const DOWNLOAD_BOX = cn(CENTRED, 'flex-col gap-2.5 text-white/80');
-const UNZIP_BOX = cn(CENTRED, 'gap-3.5 text-white/80');
-const FOLDER_RING = cn('flex rounded-10 p-1.5', RING);
-const DEV_TOGGLE = cn(
-  'absolute top-10 right-2.5 flex items-center gap-2 rounded-8 px-2 py-1.5 text-[#e8eaed] text-[11px]',
-  RING,
-);
-const PACK_CHIP = cn(CHROME_OUTLINE, '@max-[13rem]:hidden');
-const CHROME_OUTLINE_RINGED = cn(CHROME_OUTLINE, RING);
 
 function Drawn({
   children,
@@ -51,15 +42,6 @@ function Drawn({
   );
 }
 
-const FOLDER = (
-  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-);
-const ZIP = (
-  <>
-    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-    <path d="M14 3v6h6M10 11v2M10 15v2" />
-  </>
-);
 const PUZZLE = (
   <>
     <rect height="7" rx="1.5" width="7" x="3" y="3" />
@@ -83,20 +65,17 @@ function Picture({ children }: Readonly<{ children: ReactNode }>) {
 function ChromeWindow({
   children,
   url,
-  urlRinged = false,
   tool,
 }: Readonly<{
   children?: ReactNode;
   url: string;
-  urlRinged?: boolean;
   /** Beside the address: the extensions button */
   tool?: ReactNode;
 }>) {
-  const urlClass = cn(BAR_URL, urlRinged && RING);
   return (
     <div className="absolute inset-x-3 top-3 bottom-0 rounded-t-8 bg-[#202124] shadow-[0_0_0_1px_rgb(255_255_255/0.08)]">
       <div className="flex h-7 items-center gap-2 rounded-t-8 bg-[#2b2c2f] px-2 text-[#e8eaed]">
-        <span className={urlClass}>{url}</span>
+        <span className={BAR_URL}>{url}</span>
         {tool}
       </div>
       {children}
@@ -194,83 +173,6 @@ export function ConnectPicture() {
           </span>
         </div>
       </div>
-    </Picture>
-  );
-}
-
-export function DownloadPicture({ fileName }: Readonly<{ fileName: string }>) {
-  return (
-    <Picture>
-      <div className={DOWNLOAD_BOX}>
-        <Drawn size={44}>{ZIP}</Drawn>
-        <span className="text-caption text-white/60">{fileName}</span>
-      </div>
-    </Picture>
-  );
-}
-
-export function UnzipPicture() {
-  return (
-    <Picture>
-      <div className={UNZIP_BOX}>
-        <Drawn size={40}>{ZIP}</Drawn>
-        <Drawn size={18} stroke={2}>
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </Drawn>
-        <span className={FOLDER_RING}>
-          <Drawn size={44}>{FOLDER}</Drawn>
-        </span>
-      </div>
-      <span className="absolute inset-x-0 bottom-2.5 text-center text-caption text-white/60">
-        double-click
-      </span>
-    </Picture>
-  );
-}
-
-export function ExtensionsPagePicture() {
-  return (
-    <Picture>
-      <ChromeWindow url="chrome://extensions" urlRinged>
-        <div className="px-3 py-3.5 text-[#9aa0a6] text-[11px]">
-          Type it in the address bar
-        </div>
-      </ChromeWindow>
-    </Picture>
-  );
-}
-
-export function DeveloperModePicture() {
-  return (
-    <Picture>
-      <ChromeWindow url="chrome://extensions">
-        <span className={DEV_TOGGLE}>
-          Developer mode
-          <span className="relative inline-block h-3.5 w-6.5 rounded-full bg-[#8ab4f8]">
-            <span className="absolute top-0.5 right-0.5 size-2.5 rounded-full bg-[#202124]" />
-          </span>
-        </span>
-      </ChromeWindow>
-    </Picture>
-  );
-}
-
-export function LoadUnpackedPicture() {
-  return (
-    <Picture>
-      <ChromeWindow url="chrome://extensions">
-        <div className="absolute top-10 left-2.5 flex gap-1.5">
-          <span className={CHROME_OUTLINE_RINGED}>Load unpacked</span>
-          {/* a 320px phone keeps only the one to press */}
-          <span className={PACK_CHIP}>Pack extension</span>
-        </div>
-        <div className="absolute inset-x-2.5 top-19 bottom-2.5 flex items-center justify-center gap-1.5 rounded-8 border-[1.5px] border-[#8ab4f8]/60 border-dashed text-[#8ab4f8] text-[11px]">
-          <Drawn size={14} stroke={1.8}>
-            {FOLDER}
-          </Drawn>
-          or drop the folder here
-        </div>
-      </ChromeWindow>
     </Picture>
   );
 }

@@ -197,12 +197,6 @@ export const flagGlyph: Glyph = {
   outline: <path d="M4 22V4M4 4h12l-2 4.5L16 13H4" />,
 };
 
-export const folderGlyph: Glyph = {
-  outline: (
-    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-  ),
-};
-
 export const globeGlyph: Glyph = {
   outline: (
     <>
@@ -551,15 +545,6 @@ export const tagGlyph: Glyph = {
     <>
       <path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z" />
       <path d="M7.5 7.5h.01" />
-    </>
-  ),
-};
-
-export const toggleGlyph: Glyph = {
-  outline: (
-    <>
-      <rect height="12" rx="6" width="20" x="2" y="6" />
-      <circle cx="16" cy="12" r="3" />
     </>
   ),
 };

@@ -8,7 +8,6 @@ import {
 } from '@/lib/extension/browserSupport';
 import { EXTENSION_VERSION } from '@/lib/extension/release';
 
-import { EXTENSION_ZIP_HREF } from '../_lib/zip';
 import ExtensionCtaClient from './ExtensionCtaClient';
 
 /**
@@ -17,11 +16,5 @@ import ExtensionCtaClient from './ExtensionCtaClient';
  */
 export default async function ExtensionCta() {
   const browser = browserSupport(browserFactsFrom(await headers()));
-  return (
-    <ExtensionCtaClient
-      browser={browser}
-      latest={EXTENSION_VERSION}
-      zip={EXTENSION_ZIP_HREF}
-    />
-  );
+  return <ExtensionCtaClient browser={browser} latest={EXTENSION_VERSION} />;
 }

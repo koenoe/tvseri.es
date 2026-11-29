@@ -11,12 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import {
-  buildExtensionZip,
-  buildStoreZip,
-  DEV_FOLDER,
-  writeDevExtension,
-} from './extensionZip';
+import { buildStoreZip, DEV_FOLDER, writeDevExtension } from './extensionZip';
 
 const REAL_EXTENSION = fileURLToPath(
   new URL('../../../../extension', import.meta.url),
@@ -41,35 +36,15 @@ function extensionFolder(
   return dir;
 }
 
-describe('buildExtensionZip', () => {
+describe('buildStoreZip', () => {
   it('names the zip after the manifest’s version', () => {
-    expect(buildExtensionZip(extensionFolder('0.4.1')).fileName).toBe(
-      'tvseries-extension-0.4.1.zip',
+    expect(buildStoreZip(extensionFolder('0.4.1')).fileName).toBe(
+      'tvseries-extension-0.4.1-store.zip',
     );
   });
 
-  it('holds every file at the zip’s root, the manifest’s key kept, no dev copy', () => {
-    const { bytes } = buildExtensionZip(extensionFolder('0.1.0'));
-    const files = unzipSync(bytes);
-    expect(Object.keys(files).sort()).toEqual([
-      'icons/services/bbc.svg',
-      'manifest.json',
-      'popup.js',
-    ]);
-    const manifest = JSON.parse(
-      strFromU8(files['manifest.json'] ?? new Uint8Array()),
-    );
-    expect(manifest).toEqual({
-      key: 'MIIB',
-      name: 'tvseri.es',
-      version: '0.1.0',
-    });
-  });
-
-  it('builds the store’s upload without the key: the store gives its own', () => {
-    const { bytes, fileName } = buildStoreZip(extensionFolder('0.1.0'));
-    expect(fileName).toBe('tvseries-extension-0.1.0-store.zip');
-    const files = unzipSync(bytes);
+  it('holds every file at the zip’s root without the key, no dev copy: the store gives its own', () => {
+    const files = unzipSync(buildStoreZip(extensionFolder('0.1.0')).bytes);
     expect(Object.keys(files).sort()).toEqual([
       'icons/services/bbc.svg',
       'manifest.json',
@@ -81,7 +56,7 @@ describe('buildExtensionZip', () => {
   });
 
   it('names no local server anywhere in the real extension’s shipped manifest', () => {
-    const { bytes } = buildExtensionZip(REAL_EXTENSION);
+    const { bytes } = buildStoreZip(REAL_EXTENSION);
     const manifest = strFromU8(
       unzipSync(bytes)['manifest.json'] ?? new Uint8Array(),
     );
@@ -91,7 +66,7 @@ describe('buildExtensionZip', () => {
 
   // The README may name localhost (how to develop); nothing that runs may
   it('names no local server in any shipped script or page', () => {
-    const files = unzipSync(buildExtensionZip(REAL_EXTENSION).bytes);
+    const files = unzipSync(buildStoreZip(REAL_EXTENSION).bytes);
     const code = Object.entries(files).filter(([name]) =>
       /\.(js|html|json)$/.test(name),
     );
@@ -103,7 +78,7 @@ describe('buildExtensionZip', () => {
 
   it('is the same bytes for the same files, so a rebuild changes nothing', () => {
     const dir = extensionFolder('0.1.0');
-    expect(buildExtensionZip(dir).bytes).toEqual(buildExtensionZip(dir).bytes);
+    expect(buildStoreZip(dir).bytes).toEqual(buildStoreZip(dir).bytes);
   });
 });
 

@@ -4,7 +4,10 @@ import type { ConnectionStatus } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
-import { extensionInstall, linkFailureText } from '@/lib/extension/extension';
+import {
+  EXTENSION_STORE_URL,
+  linkFailureText,
+} from '@/lib/extension/extension';
 import { NETFLIX } from '../../_lib/services/netflix';
 import ServicePanel from './ServicePanel';
 
@@ -586,9 +589,8 @@ describe('ServicePanel and the extension', () => {
         status={NOT_CONNECTED}
       />,
     );
-    // No store listing yet: Add to Chrome is /extension's manual install
     const add = screen.getByRole('link', { name: /^Add to Chrome/ });
-    expect(add.getAttribute('href')).toBe(extensionInstall().href);
+    expect(add.getAttribute('href')).toBe(EXTENSION_STORE_URL);
     const connectButton = screen.getByRole('button', {
       name: 'Connect Netflix',
     }) as HTMLButtonElement;
@@ -663,7 +665,7 @@ describe('ServicePanel and the extension', () => {
     );
     await connect();
     expect(sendMessage).toHaveBeenCalledWith(
-      'midgpplaihphccejepaigffjjlbcjkmc',
+      'gnejijlljabmdidklojkipaflnpameok',
       { code: '4829', service: 'netflix', type: 'link' },
       expect.any(Function),
     );
@@ -748,7 +750,7 @@ describe('ServicePanel and the extension', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     });
     expect(sendMessage).toHaveBeenCalledWith(
-      'midgpplaihphccejepaigffjjlbcjkmc',
+      'gnejijlljabmdidklojkipaflnpameok',
       { code: '4829', type: 'cancel' },
       expect.any(Function),
     );

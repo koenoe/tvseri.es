@@ -1,0 +1,198 @@
+name: Publish Extension
+
+# Uploads the extension to the Chrome Web Store and submits it for review
+# when a push to main changes the manifest's version. Run it by hand to
+# retry a failed upload of the current version, or with `check` to test the
+# credentials only (a token exchange and a status read; nothing uploaded).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/extension/manifest.json'
+  workflow_dispatch:
+    inputs:
+      check:
+        description: Only test the credentials (nothing is uploaded)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}
+  # A cancelled run could leave an upload without its submission
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The store's item, public in its listing's URL
+      CWS_ITEM_ID: gnejijlljabmdidklojkipaflnpameok
+      # The publisher the item belongs to: an id, not a credential (the
+      # OAuth refresh token is what grants access)
+      CWS_PUBLISHER_ID: bfd9fb25-acad-4c9b-955e-3683aa19fac7
+      MANIFEST: apps/extension/manifest.json
+
+    steps:
+      # Secrets can't gate a job's `if`, so this step decides for the rest
+      - name: Check the store's credentials
+        id: credentials
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          if [ -n "$CWS_CLIENT_ID" ] && [ -n "$CWS_CLIENT_SECRET" ] && [ -n "$CWS_REFRESH_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Extension not published::Add the CWS_CLIENT_ID, CWS_CLIENT_SECRET and CWS_REFRESH_TOKEN secrets to publish to the Chrome Web Store."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test the credentials
+        if: steps.credentials.outputs.ready == 'true' && inputs.check
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          grant=$(curl -sS -X POST https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CWS_CLIENT_ID" \
+            --data-urlencode "client_secret=$CWS_CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$CWS_REFRESH_TOKEN" \
+            --data-urlencode 'grant_type=refresh_token')
+          token=$(jq -r '.access_token // empty' <<<"$grant")
+          if [ -z "$token" ]; then
+            echo "::error title=Credentials refused::$(jq -r '"\(.error // "unknown") \(.error_description // "")"' <<<"$grant")"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          if ! status=$(curl -sS --fail-with-body -H "Authorization: Bearer $token" \
+            "https://chromewebstore.googleapis.com/v2/publishers/$CWS_PUBLISHER_ID/items/$CWS_ITEM_ID:fetchStatus"); then
+            echo "::error title=Store refused the read::$(jq -c '.error // .' <<<"$status" 2>/dev/null || echo "$status")"
+            exit 1
+          fi
+          echo "::notice title=Credentials work::The store answered for $CWS_ITEM_ID: $(jq -c '{published: .publishedItemRevisionStatus.state, submitted: .submittedItemRevisionStatus.state}' <<<"$status")"
+
+      - name: Checkout
+        if: steps.credentials.outputs.ready == 'true' && !inputs.check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The paths filter also fires on edits that keep the version, which
+      # the store would refuse
+      - name: Compare the manifest's version
+        id: version
+        if: steps.credentials.outputs.ready == 'true' && !inputs.check
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          version=$(jq -r .version "$MANIFEST")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = 'workflow_dispatch' ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A push of several commits: the one before them isn't in a
+          # shallow checkout
+          if git fetch --quiet --depth=1 origin "$BEFORE" 2>/dev/null; then
+            previous=$(git show "$BEFORE:$MANIFEST" 2>/dev/null | jq -r '.version // empty' || true)
+          else
+            # Unknown (e.g. a force push): try; the store refuses a version it has
+            previous=''
+          fi
+          if [ "$previous" = "$version" ]; then
+            echo "::notice title=Extension not published::The manifest's version is still $version."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install pnpm
+        if: steps.version.outputs.changed == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        if: steps.version.outputs.changed == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+
+      # The zip script only needs fflate: no install scripts (`sst install`)
+      - name: Install dependencies
+        if: steps.version.outputs.changed == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build the store's zip
+        id: zip
+        if: steps.version.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node apps/web/scripts/extension-zip.ts --store
+          echo "path=apps/extension/store-build/tvseries-extension-$VERSION-store.zip" >> "$GITHUB_OUTPUT"
+
+      # Chrome Web Store API v2: upload, wait for it to be processed, then
+      # submit for review. The item keeps its visibility (unlisted).
+      - name: Upload and submit for review
+        if: steps.version.outputs.changed == 'true'
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP: ${{ steps.zip.outputs.path }}
+        run: |
+          set -euo pipefail
+
+          grant=$(curl -sS -X POST https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CWS_CLIENT_ID" \
+            --data-urlencode "client_secret=$CWS_CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$CWS_REFRESH_TOKEN" \
+            --data-urlencode 'grant_type=refresh_token')
+          token=$(jq -r '.access_token // empty' <<<"$grant")
+          if [ -z "$token" ]; then
+            # The error names the cause (e.g. invalid_grant: a new refresh token is needed)
+            echo "::error title=Extension not published::Google refused the refresh token: $(jq -r '"\(.error // "unknown") \(.error_description // "")"' <<<"$grant")"
+            exit 1
+          fi
+          echo "::add-mask::$token"
+
+          api='https://chromewebstore.googleapis.com'
+          item="publishers/$CWS_PUBLISHER_ID/items/$CWS_ITEM_ID"
+          auth="Authorization: Bearer $token"
+
+          if ! upload=$(curl -sS --fail-with-body -X POST -H "$auth" -T "$ZIP" "$api/upload/v2/${item}:upload"); then
+            echo "::error title=Extension not published::The upload failed: $(jq -c . <<<"$upload" 2>/dev/null || echo "$upload")"
+            exit 1
+          fi
+          # Large packages are processed after the upload: poll until it ends
+          state=$(jq -r '.uploadState // empty' <<<"$upload")
+          for _ in $(seq 1 30); do
+            case "$state" in SUCCEEDED | FAILED | NOT_FOUND) break ;; esac
+            sleep 10
+            if ! status=$(curl -sS --fail-with-body -H "$auth" "$api/v2/${item}:fetchStatus"); then
+              echo "::error title=Extension not published::Checking the upload failed: $(jq -c . <<<"$status" 2>/dev/null || echo "$status")"
+              exit 1
+            fi
+            state=$(jq -r '.lastAsyncUploadState // empty' <<<"$status")
+          done
+          if [ "$state" != 'SUCCEEDED' ]; then
+            echo "::error title=Extension not published::The upload ended as ${state:-unknown}: $(jq -c . <<<"$upload")"
+            exit 1
+          fi
+
+          if ! submitted=$(curl -sS --fail-with-body -X POST -H "$auth" -H 'Content-Type: application/json' -d '{}' "$api/v2/${item}:publish"); then
+            echo "::error title=Extension not submitted::$VERSION is uploaded, but the submission failed: $(jq -c . <<<"$submitted" 2>/dev/null || echo "$submitted")"
+            exit 1
+          fi
+          jq -r '.warningInfo.warnings[]? | "::warning title=Chrome Web Store::\(.reason): \(.description)"' <<<"$submitted"
+          echo "::notice title=Extension submitted::$VERSION is $(jq -r '.state' <<<"$submitted")."

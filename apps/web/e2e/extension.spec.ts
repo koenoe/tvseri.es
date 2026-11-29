@@ -19,9 +19,8 @@ const expectShell = async (page: Page) => {
   await expect(
     page.getByRole('heading', { level: 2, name: 'Install it' }),
   ).toBeVisible();
-  // no store listing yet: the manual install is open from the first paint
   await expect(
-    page.getByRole('link', { name: 'Download the zip' }),
+    page.getByRole('heading', { level: 3, name: 'Click “Add extension”' }),
   ).toBeVisible();
 };
 
@@ -92,21 +91,6 @@ test.describe('/extension', () => {
     await expect(howItWorks(page)).toBeHidden();
     expect(new URL(page.url()).hash).toBe('');
   });
-
-  test('the manual install downloads the extension’s zip', async ({
-    page,
-    request,
-  }) => {
-    await page.goto('/extension');
-    const href = await page
-      .getByRole('link', { name: 'Download the zip' })
-      .getAttribute('href');
-    expect(href).toMatch(/^\/tvseries-extension-\d+\.\d+\.\d+\.zip$/);
-    const response = await request.get(href ?? '');
-    expect(response.status()).toBe(200);
-    // a zip starts with PK
-    expect((await response.body()).subarray(0, 2).toString()).toBe('PK');
-  });
 });
 
 test.describe('/extension on a phone', () => {
@@ -134,7 +118,7 @@ test.describe('/extension on a phone', () => {
     await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
   });
 
-  // The chrome://extensions chip and Copy are the widest line in a step
+  // The store step's drawing (name and Add to Chrome in one row) is the widest line
   for (const width of [320, 360] as const) {
     test(`holds its text at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ height: 844, width });

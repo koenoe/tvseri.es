@@ -7,7 +7,7 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import { extensionGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
-import { extensionInstall } from '@/lib/extension/extension';
+import { EXTENSION_STORE_URL } from '@/lib/extension/extension';
 import { useExtensionPing } from '@/lib/extension/useExtension';
 
 import LineSkeleton from '../../_components/LineSkeleton';
@@ -23,8 +23,6 @@ const LINE =
 const TEXT = 'min-w-0 overflow-x-clip text-ellipsis';
 /** An inline link in the 20px line, reaching about 40px to the pointer */
 const LINK = `relative font-medium text-white/80 underline decoration-white/30 underline-offset-3 transition-colors hover:text-white ${HIT_Y[12]}`;
-
-const INSTALL = extensionInstall();
 
 /**
  * Each answer fades in over the bar or the answer before it (200ms); the
@@ -56,16 +54,14 @@ export default function ExtensionStatusLine({
     state = (
       <>
         Not installed ·{' '}
-        <Link
+        <a
           className={LINK}
-          href={INSTALL.href}
-          {...(INSTALL.external && {
-            rel: 'noopener noreferrer',
-            target: '_blank',
-          })}
+          href={EXTENSION_STORE_URL}
+          rel="noopener noreferrer"
+          target="_blank"
         >
-          Add to Chrome
-        </Link>
+          Add to Chrome<span className="sr-only"> (opens in a new tab)</span>
+        </a>
       </>
     );
   }

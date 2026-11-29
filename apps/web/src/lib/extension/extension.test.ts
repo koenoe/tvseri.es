@@ -6,7 +6,6 @@ const NETFLIX = { name: 'Netflix', site: 'netflix.com' } as const;
 import {
   type ChromeRuntime,
   EXTENSION_IDS,
-  extensionInstall,
   linkFailureText,
   pingExtension,
   sendLinkCode,
@@ -40,23 +39,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('extensionInstall', () => {
-  it('installs by hand from /extension while there is no store listing', () => {
-    expect(extensionInstall(null)).toEqual({
-      external: false,
-      href: '/extension',
-    });
-  });
-
-  it('sends Add to Chrome to the listing once there is one', () => {
-    const listing = 'https://chromewebstore.google.com/detail/tvseries/abc';
-    expect(extensionInstall(listing)).toEqual({
-      external: true,
-      href: listing,
-    });
-  });
-});
-
 describe('pingExtension', () => {
   it('finds the extension and the services it can connect', async () => {
     const runtime = runtimeOf((_id, message) =>
@@ -71,15 +53,29 @@ describe('pingExtension', () => {
     });
   });
 
-  it('finds the store’s install as well as the hand-loaded one', async () => {
+  it('asks the store’s id first, so its install wins over a hand-loaded one', async () => {
     const STORE_ID = 'gnejijlljabmdidklojkipaflnpameok';
     const runtime = runtimeOf((id, message) =>
-      id === STORE_ID && (message as { type: string }).type === 'ping'
+      (message as { type: string }).type === 'ping'
+        ? { installed: true, services: ['netflix'], version: id }
+        : undefined,
+    );
+    expect(await pingExtension(runtime)).toEqual({
+      id: STORE_ID,
+      services: ['netflix'],
+      version: STORE_ID,
+    });
+  });
+
+  it('still finds the hand-loaded build (the localhost dev copy)', async () => {
+    const DEV_ID = 'midgpplaihphccejepaigffjjlbcjkmc';
+    const runtime = runtimeOf((id, message) =>
+      id === DEV_ID && (message as { type: string }).type === 'ping'
         ? { installed: true, services: ['netflix'], version: '0.3.1' }
         : null,
     );
     expect(await pingExtension(runtime)).toEqual({
-      id: STORE_ID,
+      id: DEV_ID,
       services: ['netflix'],
       version: '0.3.1',
     });

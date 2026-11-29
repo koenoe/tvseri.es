@@ -55,7 +55,7 @@
   "name": "@tvseri.es/web",
   "private": true,
   "scripts": {
-    "build": "node scripts/extension-zip.ts && next build",
+    "build": "next build",
     "build:analyze": "next analyze",
     "check-types": "next typegen && tsc",
     "dev": "node scripts/extension-zip.ts --dev && next dev",

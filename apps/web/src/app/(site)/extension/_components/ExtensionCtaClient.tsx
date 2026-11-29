@@ -1,6 +1,7 @@
 'use client';
 
 import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
+import AddToChrome from '@/components/extension/AddToChrome';
 import { HowItWorksButton } from '@/components/extension/HowItWorks';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import CopyButton from '@/components/ui/button/CopyButton';
@@ -12,7 +13,7 @@ import {
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
-import { extensionInstall } from '@/lib/extension/extension';
+import { EXTENSION_STORE_URL } from '@/lib/extension/extension';
 import { useExtensionPing } from '@/lib/extension/useExtension';
 import { type ExtensionCta, extensionCta } from '../_lib/extensionCta';
 import {
@@ -21,7 +22,6 @@ import {
   CtaSkeleton,
   CtaStatus,
   EdgeNote,
-  InstallButton,
 } from './CtaParts';
 
 const UPDATE_LINK =
@@ -39,32 +39,21 @@ function ConnectButton() {
   );
 }
 
-const INSTALL = extensionInstall();
-/** From the store, Chrome updates it by itself; a manual install doesn't */
-const STORE = INSTALL.external;
-
-/** The store listing, else the zip to load again by hand */
-function UpdateNow({ zip }: Readonly<{ zip: string }>) {
-  if (STORE) {
-    return (
-      <a
-        className={UPDATE_LINK}
-        href={INSTALL.href}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        Update now<span className="sr-only"> (opens in a new tab)</span>
-      </a>
-    );
-  }
+/** The store listing, in a new tab */
+function UpdateNow() {
   return (
-    <a className={UPDATE_LINK} download href={zip}>
-      Update now
+    <a
+      className={UPDATE_LINK}
+      href={EXTENSION_STORE_URL}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      Update now<span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }
 
-function Status({ cta, zip }: Readonly<{ cta: ExtensionCta; zip: string }>) {
+function Status({ cta }: Readonly<{ cta: ExtensionCta }>) {
   switch (cta.kind) {
     case 'installed':
       return (
@@ -78,8 +67,7 @@ function Status({ cta, zip }: Readonly<{ cta: ExtensionCta; zip: string }>) {
         <CtaStatus>
           <Icon glyph={updateGlyph} size={14} />
           <span>
-            {cta.latest} is out{STORE ? ' · Chrome updates it by itself' : ''}{' '}
-            <UpdateNow zip={zip} />
+            {cta.latest} is out · Chrome updates it by itself <UpdateNow />
           </span>
         </CtaStatus>
       );
@@ -104,12 +92,10 @@ function Status({ cta, zip }: Readonly<{ cta: ExtensionCta; zip: string }>) {
 export default function ExtensionCtaClient({
   browser,
   latest,
-  zip,
 }: Readonly<{
   browser: BrowserSupport;
-  /** The version this site serves */
+  /** The extension’s current version */
   latest: string;
-  zip: string;
 }>) {
   const ping = useExtensionPing(true, browser);
   const cta = extensionCta(ping, CONNECTION_SERVICES, latest);
@@ -118,7 +104,7 @@ export default function ExtensionCtaClient({
   }
   const unsupported = cta.kind === 'unsupported';
   const installed = cta.kind === 'installed' || cta.kind === 'outdated';
-  let primary = <InstallButton />;
+  let primary = <AddToChrome />;
   if (unsupported) {
     primary = <CopyButton copied="Copied the link">Copy link</CopyButton>;
   } else if (installed) {
@@ -130,7 +116,7 @@ export default function ExtensionCtaClient({
         {primary}
         <HowItWorksButton />
       </div>
-      <Status cta={cta} zip={zip} />
+      <Status cta={cta} />
       <EdgeNote hidden={unsupported} />
     </div>
   );

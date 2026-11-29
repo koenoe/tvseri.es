@@ -1,16 +1,12 @@
 import type { ReactNode } from 'react';
 
-export const STEP_GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
-
 /** A list item, so the steps read as one numbered list */
 export default function InstallStep({
-  action,
   children,
   number,
   picture,
   title,
 }: Readonly<{
-  action?: ReactNode;
   children: ReactNode;
   number: number;
   picture: ReactNode;
@@ -29,7 +25,6 @@ export default function InstallStep({
       </h3>
       {picture}
       <p className="text-body-sm text-white/80 leading-5.5">{children}</p>
-      {action}
     </li>
   );
 }

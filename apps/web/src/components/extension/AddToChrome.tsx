@@ -1,29 +1,15 @@
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { plusGlyph } from '@/components/ui/icon/glyphs';
-import { extensionInstall } from '@/lib/extension/extension';
+import { EXTENSION_STORE_URL } from '@/lib/extension/extension';
 
-const INSTALL = extensionInstall();
-
-/** The store listing in a new tab, or /extension's manual install while there is none */
+/** The Chrome Web Store listing, in a new tab */
 export default function AddToChrome({
   className,
 }: Readonly<{ className?: string }>) {
-  if (!INSTALL.external) {
-    return (
-      <ButtonLink
-        className={className}
-        href={INSTALL.href}
-        icon={plusGlyph}
-        variant="primary"
-      >
-        Add to Chrome
-      </ButtonLink>
-    );
-  }
   return (
     <ButtonLink
       className={className}
-      href={INSTALL.href}
+      href={EXTENSION_STORE_URL}
       icon={plusGlyph}
       rel="noopener noreferrer"
       target="_blank"

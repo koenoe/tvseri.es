@@ -92,13 +92,17 @@ describe('RowArrows', () => {
     expect(next().getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('shows no arrows for a row that fits, but keeps their place (nothing beside them moves)', () => {
+  it('a row that fits draws no arrows and holds no space (a rule or link beside them reaches the end)', () => {
     mountRow({ posters: 5 });
     expect(screen.queryAllByRole('button')).toHaveLength(0);
-    const pair = document.querySelector('[data-row-arrows]');
-    expect(pair).not.toBeNull();
-    expect(pair?.className).toContain('invisible');
-    expect(pair?.hasAttribute('inert')).toBe(true);
+    expect(document.querySelector('[data-row-arrows]')).toBeNull();
+  });
+
+  it('a row that usually fits reserves nothing before it is measured', () => {
+    render(
+      <RowArrows railId="nowhere" reserve={false} title="Recently watched" />,
+    );
+    expect(document.querySelector('[data-row-arrows]')).toBeNull();
   });
 
   it("holds the arrows' place, unseen, before the rail is measured (server render, hydration)", () => {

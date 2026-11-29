@@ -68,7 +68,7 @@ export default async function FromYourCircle({
   });
   // the arrows alone (no "More picks": the Circle tab is the way there);
   // they draw themselves only when the row overflows (not for one pick)
-  const link = <RowArrows railId={RAIL_ID} title={TITLE} />;
+  const link = <RowArrows railId={RAIL_ID} reserve={false} title={TITLE} />;
   return (
     <Frame link={link}>
       <PickStage picks={stage} railId={RAIL_ID} />

@@ -94,7 +94,8 @@ export default async function RecentlyWatched({
   const link =
     tiles.length === 0 ? null : (
       <span className="flex shrink-0 items-center gap-4">
-        <RowArrows railId={RAIL_ID} title="Recently watched" />
+        {/* five stacks fit the column: nothing held for arrows */}
+        <RowArrows railId={RAIL_ID} reserve={false} title="Recently watched" />
         <HeadLink href={history}>History</HeadLink>
       </span>
     );

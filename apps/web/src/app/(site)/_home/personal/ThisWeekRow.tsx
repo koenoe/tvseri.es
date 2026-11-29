@@ -61,7 +61,12 @@ export default function ThisWeekRow({
         title={THIS_WEEK_TITLE}
         titleId={THIS_WEEK_TITLE_ID}
       >
-        <RowArrows railId={RAIL_ID} title={THIS_WEEK_TITLE} />
+        {/* three 400px tickets already pass the 1216 column; two fit */}
+        <RowArrows
+          railId={RAIL_ID}
+          reserve={items.length > 2}
+          title={THIS_WEEK_TITLE}
+        />
       </RowHeader>
       <WeekTickets railId={RAIL_ID} tickets={tickets} />
       <WeekHint empty={false} />

@@ -20,6 +20,12 @@ import {
 type Props = Readonly<{
   /** the rail's element id (also the arrows' `aria-controls`) */
   railId: string;
+  /**
+   * Hold the arrows' place before the rail is measured (true by default):
+   * for a row that usually overflows, so a link before them doesn't jump.
+   * A row that usually fits passes false, so nothing is held at all.
+   */
+  reserve?: boolean;
   /** the row's title: "Previous: Top Picks for November" */
   title: string;
 }>;
@@ -58,12 +64,13 @@ function pageRail(rail: HTMLElement, direction: PageDirection) {
  * touch swipes.
  *
  * The rail is measured, never counted. Until it is (server render and
- * hydration), and whenever it fits, the pair keeps its place unseen and out
- * of reach (invisible, inert): a link before it ("All 2,955 series",
- * "Calendar") stands where it will stay instead of jumping left when the
- * arrows arrive. Measured and overflowing, they fade in.
+ * hydration), a row that usually overflows (`reserve`) keeps the pair's
+ * place unseen and out of reach (invisible, inert), so a link before it
+ * ("All 2,955 series", "Calendar") stands where it will stay. A row that
+ * fits draws nothing and holds nothing: a rule or link beside it reaches the
+ * end. Measured and overflowing, the arrows fade in.
  */
-export default function RowArrows({ railId, title }: Props) {
+export default function RowArrows({ railId, reserve = true, title }: Props) {
   const subscribe = useCallback(
     (onChange: () => void) => {
       const rail = document.getElementById(railId);
@@ -103,7 +110,10 @@ export default function RowArrows({ railId, title }: Props) {
   const pagePrevious = useCallback(() => page('previous'), [page]);
   const pageNext = useCallback(() => page('next'), [page]);
 
-  const held = position === 'unmeasured' || position === 'fits';
+  if (position === 'fits' || (position === 'unmeasured' && !reserve)) {
+    return null;
+  }
+  const held = position === 'unmeasured';
   const atStart = position === 'start';
   const atEnd = position === 'end';
   const previousLabel = `Previous: ${title}`;

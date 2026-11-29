@@ -10,14 +10,11 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import RowArrows from '@/components/ui/row/RowArrows';
 import SectionHead from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
-import profilePath from '@/lib/routing/profilePath';
 import { loadCircle } from '../../_data/circle';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
 import EmptyState from '../blocks/EmptyState';
-import HeadLink from '../blocks/HeadLink';
-import { LinkGhost } from '../blocks/LaneGhost';
 import FindPeople from './circle/FindPeople';
 import { loadPicks } from './circle/loadCircle';
 import PickCard, { PICK_CONTENT } from './circle/PickCard';
@@ -67,14 +64,9 @@ export default async function FromYourCircle({
       id: loaded.series.id,
     };
   });
-  const circleHref = profilePath(profile.user.username, 'circle');
-  // the arrows draw themselves only when the row overflows (not for one pick)
-  const link = (
-    <span className="flex shrink-0 items-center gap-4">
-      <RowArrows railId={RAIL_ID} title={TITLE} />
-      <HeadLink href={circleHref}>More picks</HeadLink>
-    </span>
-  );
+  // the arrows alone (no "More picks": the Circle tab is the way there);
+  // they draw themselves only when the row overflows (not for one pick)
+  const link = <RowArrows railId={RAIL_ID} title={TITLE} />;
   return (
     <Frame link={link}>
       <PickStage picks={stage} railId={RAIL_ID} />
@@ -142,11 +134,10 @@ function EmptyCircle({
  * people) and the ⋯ as a flat shape, and the next card's edge peeking.
  */
 export function FromYourCircleSkeleton() {
-  const link = <LinkGhost alone width="w-24" />;
   return (
     <div aria-hidden="true" className={FRAME_CLASS}>
       <div className={HEAD_CLASS}>
-        <SectionHead id="from-your-circle-sk" link={link} title={TITLE} />
+        <SectionHead id="from-your-circle-sk" title={TITLE} />
         <p className={LINE_CLASS}>{FRAME}</p>
       </div>
       <div className={GHOST_ROW}>

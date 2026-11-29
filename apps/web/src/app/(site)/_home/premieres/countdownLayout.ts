@@ -74,9 +74,8 @@ export const COUNTDOWN_FOOT =
   'absolute right-5 bottom-5 left-5 z-3 flex md:right-10 md:bottom-8 md:left-10 lg:right-8 lg:left-auto lg:max-w-[55%] lg:justify-end';
 
 /**
- * The premieres' switch (the shared `PillSwitch`, as From your circle), the
- * foot's width at most: on a narrow card it scrolls sideways inside its
- * ground
+ * The premieres' switch (the shared `PillSwitch`), the foot's width at
+ * most: on a narrow card it scrolls sideways inside its ground
  */
 export const COUNTDOWN_SWITCH = 'min-w-0 max-w-full';
 

@@ -198,8 +198,8 @@ function ChipSpecimens() {
         </button>
       </Specimen>
       <Specimen
-        label="Pill switch on a picture: From your circle's picks, the Countdown's premieres"
-        note="Pills: From your circle, the Countdown steps"
+        label="Pill switch on a picture: the Countdown's premieres"
+        note="Pills: the Countdown steps"
       >
         <OnStill>
           <PillSwitch label="Picks">

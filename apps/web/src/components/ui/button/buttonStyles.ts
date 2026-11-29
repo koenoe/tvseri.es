@@ -242,12 +242,11 @@ export function textLinkStyles({ className }: WithClassName = {}) {
 }
 
 /**
- * The pill switch on a picture (From your circle; the
- * Countdown's premieres): one dark rounded ground holding the choices, the
- * chosen one filled. Its ground is 75% dark: the least that keeps the
- * unchosen names (white at 60%) at 4.5:1 over a white picture (4.52:1). A
- * row too long for its place scrolls
- * sideways inside it.
+ * The pill switch on a picture (the Countdown's premieres): one dark
+ * rounded ground holding the choices, the chosen one filled. Its ground is
+ * 75% dark: the least that keeps the unchosen names (white at 60%) at
+ * 4.5:1 over a white picture (4.52:1). A row too long for its place
+ * scrolls sideways inside it.
  */
 export function pillSwitchStyles({ className }: WithClassName = {}) {
   return cn(

@@ -1,6 +1,6 @@
 /**
  * Text arriving behind its picture, the favourites accordion's reveal (also
- * Did you know, the Countdown, From your circle, Where set and Versus): the
+ * Did you know, the Countdown, Where set and Versus): the
  * picture comes first, then the text rises 6px and fades in over 300ms,
  * 150ms behind it. Leaving text falls back 6px and fades over 300ms at
  * once. Tailwind's default curve; reduced motion makes it instant

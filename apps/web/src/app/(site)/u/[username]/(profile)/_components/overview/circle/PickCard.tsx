@@ -1,7 +1,6 @@
 import { isHexColor } from '@tvseri.es/schemas';
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
-import { TEXT_ARRIVAL } from '@/components/motion/textArrival';
 import { LazyShowRemote } from '@/components/remote/LazyRemote';
 import { calendarGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
@@ -31,8 +30,7 @@ const tint = (ink: string, percent: number) =>
 export const PICK_CONTENT =
   'absolute inset-y-0 left-0 z-3 flex w-full flex-col items-start justify-end px-5 pt-7 pb-6 xl:w-[540px] xl:pr-0 xl:pb-[30px] xl:pl-9';
 
-/** The words arrive behind the picture when the pick changes (`PickStage`) */
-const CONTENT = `pointer-events-none ${PICK_CONTENT} ${TEXT_ARRIVAL}`;
+const CONTENT = `pointer-events-none ${PICK_CONTENT}`;
 
 /**
  * One pick of From your circle: the backdrop fading in from the right, the
@@ -42,7 +40,13 @@ const CONTENT = `pointer-events-none ${PICK_CONTENT} ${TEXT_ARRIVAL}`;
 export default function PickCard({
   eager,
   loaded,
-}: Readonly<{ eager: boolean; loaded: LoadedPick }>) {
+  sizes,
+}: Readonly<{
+  eager: boolean;
+  loaded: LoadedPick;
+  /** the backdrop's rendered width: the row's card or the whole row (`PICK_SIZES`) */
+  sizes: string;
+}>) {
   const { pick, series } = loaded;
   const href = showPath(series.id, series.slug);
   const ink = inkOf(series.backdropColor);
@@ -72,7 +76,7 @@ export default function PickCard({
               className="object-cover object-top [mask-image:linear-gradient(90deg,transparent_0,#000_35%)]"
               fill
               loading={eager ? 'eager' : 'lazy'}
-              sizes="(min-width: 1280px) 664px, 100vw"
+              sizes={sizes}
               src={series.backdropImage}
             />
           </span>

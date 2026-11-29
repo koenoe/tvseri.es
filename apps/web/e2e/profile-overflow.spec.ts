@@ -303,8 +303,7 @@ for (const width of [390] as const) {
 // edge, beside the title when it fits and under it when not, in every lane
 // card. A row's title has the
 // row's width before its secondary facts (Almost done's "1 to go", Paused's
-// Keep and Hide, Coming up's service logo and "31 days to go");
-// the circle switcher's names stay readable. A Library
+// Keep and Hide, Coming up's service logo and "31 days to go"). A Library
 // tile's fact drops whole or ends with an ellipsis, never cut mid-word.
 for (const width of [360] as const) {
   test(`phone lanes: one header rule, titles before facts at ${width}px`, async ({
@@ -398,16 +397,6 @@ for (const width of [360] as const) {
         .map((title) => `${title.textContent} beside a fact`),
     );
     expect(cut).toEqual([]);
-    const chips = await page
-      .getByRole('group', { name: 'Picks' })
-      .getByRole('button')
-      .evaluateAll((buttons) =>
-        buttons
-          .filter((button) => button.scrollWidth > button.clientWidth + 1)
-          .filter((button) => button.clientWidth < 120)
-          .map((button) => button.textContent),
-      );
-    expect(chips).toEqual([]);
   });
 
   for (const shelf of ['watching'] as const) {

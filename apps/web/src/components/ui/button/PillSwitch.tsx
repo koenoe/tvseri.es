@@ -11,12 +11,12 @@ import cn from '@/lib/cn';
 import { pillSwitchItemStyles, pillSwitchStyles } from './buttonStyles';
 
 /**
- * The pill switch on a picture: a group of toggle buttons on
- * one dark rounded ground, one pressed. From your circle's picks and the
- * Countdown's premieres. The caller owns the state and the place
- * (`className`); each choice is a `PillSwitchItem`. The pressed fill slides
- * to the new choice (production's spring); each switch is its own layout
- * group, so two on a page never trade fills.
+ * The pill switch on a picture (the Countdown's premieres): a group of
+ * toggle buttons on one dark rounded ground, one pressed. The caller owns
+ * the state and the place (`className`); each choice is a
+ * `PillSwitchItem`. The pressed fill slides to the new choice (production's
+ * spring); each switch is its own layout group, so two on a page never
+ * trade fills.
  *
  * @example
  * <PillSwitch label="Picks">

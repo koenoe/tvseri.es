@@ -12,8 +12,8 @@ export type CountdownPill = Readonly<{
 }>;
 
 /**
- * The Countdown's switch: the shared pill switch (From your circle's), one
- * choice per premiere, its title; the chosen one filled.
+ * The Countdown's switch: the shared pill switch, one choice per premiere,
+ * its title; the chosen one filled.
  */
 export default function CountdownPills({
   onChoose,

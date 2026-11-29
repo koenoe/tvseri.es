@@ -54,6 +54,21 @@ describe('getPageTarget', () => {
     expect(getPageTarget('next', { ...column, scrollLeft: 0 })).toBe(880);
     expect(getPageTarget('previous', { ...column, scrollLeft: 880 })).toBe(0);
   });
+
+  it('pages a one-card row (From your circle) one card at a time', () => {
+    // the 852px profile column: three 772px cards 16 apart, 64px of the next
+    // one showing; the last one can only end against the right edge
+    const cards = {
+      clientWidth: 852,
+      items: [0, 788, 1576].map((left) => ({ left, width: 772 })),
+      paddingStart: 0,
+      scrollWidth: 2348,
+    };
+    expect(getPageTarget('next', { ...cards, scrollLeft: 0 })).toBe(788);
+    expect(getPageTarget('next', { ...cards, scrollLeft: 788 })).toBe(1496);
+    expect(getPageTarget('previous', { ...cards, scrollLeft: 1496 })).toBe(788);
+    expect(getPageTarget('previous', { ...cards, scrollLeft: 788 })).toBe(0);
+  });
 });
 
 describe('getRowPosition', () => {

@@ -1,6 +1,4 @@
 import Image from 'next/image';
-import { PillSwitchGhost } from '@/components/ui/button/PillSwitch';
-
 import {
   Ghost,
   ghostCircle,
@@ -9,6 +7,7 @@ import {
 } from '@/components/ui/ghost/ghosts';
 import { usersGlyph } from '@/components/ui/icon/glyphs';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import RowArrows from '@/components/ui/row/RowArrows';
 import SectionHead from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
@@ -23,14 +22,16 @@ import FindPeople from './circle/FindPeople';
 import { loadPicks } from './circle/loadCircle';
 import PickCard, { PICK_CONTENT } from './circle/PickCard';
 import PickStage from './circle/PickStage';
+import { PICK_BOX, PICK_FLOW, PICK_SIZES, PICK_WIDTH } from './circle/pickRow';
 
 const FRAME =
   'Series you haven’t seen yet, picked from the people whose taste matches yours.';
 
 /**
  * From your circle: shows the people you follow love and you haven't seen.
- * Up to three picks on one 400px card, switched with the pill. Owner only:
- * a visitor's page has no circle.
+ * Up to three picks as a row of 400px cards, one in view and the next
+ * peeking, paged by the header's arrows. Owner only: a visitor's page has
+ * no circle.
  */
 export default async function FromYourCircle({
   profile,
@@ -49,6 +50,7 @@ export default async function FromYourCircle({
       </Frame>
     );
   }
+  const sizes = picks.length === 1 ? PICK_SIZES.alone : PICK_SIZES.row;
   const stage = picks.map((loaded, index) => {
     const eager = index === 0;
     return {
@@ -61,32 +63,35 @@ export default async function FromYourCircle({
           src={loaded.series.backdropImage}
         />
       ) : null,
-      card: <PickCard eager={eager} loaded={loaded} />,
+      card: <PickCard eager={eager} loaded={loaded} sizes={sizes} />,
       id: loaded.series.id,
-      title: loaded.series.title,
     };
   });
   const circleHref = profilePath(profile.user.username, 'circle');
+  // the arrows draw themselves only when the row overflows (not for one pick)
+  const link = (
+    <span className="flex shrink-0 items-center gap-4">
+      <RowArrows railId={RAIL_ID} title={TITLE} />
+      <HeadLink href={circleHref}>More picks</HeadLink>
+    </span>
+  );
   return (
-    <Frame link={<HeadLink href={circleHref}>More picks</HeadLink>}>
-      <PickStage picks={stage} />
+    <Frame link={link}>
+      <PickStage picks={stage} railId={RAIL_ID} />
     </Frame>
   );
 }
 
 const TITLE = 'From your circle';
+const RAIL_ID = 'from-your-circle-rail';
 const FRAME_CLASS = 'flex flex-col gap-5';
 const HEAD_CLASS = 'flex flex-col gap-3';
 const LINE_CLASS = 'm-0 text-body-sm text-white/60';
 
-/** The card's box: a flat panel that pulses as one layer */
-const CARD = cn(
-  'relative h-[400px] overflow-hidden rounded-14 bg-black/22',
-  PULSE,
-);
-/** The switcher's place: top left on a phone, bottom right from xl */
-const SWITCHER =
-  'absolute top-4 left-4 xl:top-auto xl:right-5 xl:bottom-[30px] xl:left-auto';
+/** The row's flow; the cards pulse as one layer */
+const GHOST_ROW = cn(PICK_FLOW, 'overflow-hidden', PULSE);
+/** A card's box as a flat panel: the one in view and the one peeking */
+const GHOST_CARD = cn(PICK_BOX, PICK_WIDTH, 'bg-black/22');
 const REMOTE = ghostCircle('absolute top-4 right-4');
 
 function Frame({
@@ -131,13 +136,10 @@ function EmptyCircle({
   );
 }
 
-/** The switcher's three picks (the card shows up to three) */
-const PICKS = 3;
-
 /**
- * The block while it streams: the real head and line, then the card's box
- * with its words as ghosts (logo, facts, the reason, two people) and the
- * switcher and ⋯ as flat shapes.
+ * The block while it streams: the real head and line, then the row: the
+ * card in view with its words as ghosts (logo, facts, the reason, two
+ * people) and the ⋯ as a flat shape, and the next card's edge peeking.
  */
 export function FromYourCircleSkeleton() {
   const link = <LinkGhost alone width="w-24" />;
@@ -147,20 +149,22 @@ export function FromYourCircleSkeleton() {
         <SectionHead id="from-your-circle-sk" link={link} title={TITLE} />
         <p className={LINE_CLASS}>{FRAME}</p>
       </div>
-      <div className={CARD}>
-        <div className={PICK_CONTENT}>
-          <Ghost className="h-[72px] w-[300px] max-w-full rounded-8" />
-          <MetaRow className="mt-5 xl:mt-[22px]" fit="drop">
-            <TextLine className="text-meta" width="w-40" />
-          </MetaRow>
-          <TextLine className="mt-[18px] text-body" width="w-64" />
-          <span className="mt-3.5 flex gap-2">
-            <Ghost className="h-8 w-36 rounded-full" />
-            <Ghost className="h-8 w-28 rounded-full" />
-          </span>
+      <div className={GHOST_ROW}>
+        <div className={GHOST_CARD}>
+          <div className={PICK_CONTENT}>
+            <Ghost className="h-[72px] w-[300px] max-w-full rounded-8" />
+            <MetaRow className="mt-5 xl:mt-[22px]" fit="drop">
+              <TextLine className="text-meta" width="w-40" />
+            </MetaRow>
+            <TextLine className="mt-[18px] text-body" width="w-64" />
+            <span className="mt-3.5 flex gap-2">
+              <Ghost className="h-8 w-36 rounded-full" />
+              <Ghost className="h-8 w-28 rounded-full" />
+            </span>
+          </div>
+          <span className={REMOTE} />
         </div>
-        <PillSwitchGhost className={SWITCHER} count={PICKS} />
-        <span className={REMOTE} />
+        <div className={GHOST_CARD} />
       </div>
     </div>
   );

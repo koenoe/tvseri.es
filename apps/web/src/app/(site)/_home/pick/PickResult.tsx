@@ -4,7 +4,11 @@ import Link from 'next/link';
 import WatchlistToggle from '@/components/marking/WatchlistToggle';
 import CrossFade from '@/components/motion/CrossFade';
 import Button from '@/components/ui/button/Button';
-import { ROLL_GLYPH, ROLL_LABEL } from '@/components/ui/button/roll';
+import {
+  ROLL_GLYPH,
+  ROLL_LABEL,
+  ROLL_STEADY,
+} from '@/components/ui/button/roll';
 import {
   calendarGlyph,
   seasonGlyph,
@@ -28,7 +32,7 @@ type Props = Readonly<{
   card: PickCardItem;
   /** none when only one card was dealt: nothing to roll to */
   onRoll?: () => void;
-  /** a roll is under way: Roll again shows it can't take another yet */
+  /** a roll is under way: Roll again can't take another yet */
   rolling: boolean;
   /**
    * The viewer's states (the page's one read, the deck included): a roll
@@ -43,9 +47,9 @@ type Props = Readonly<{
  * Roll again (when there is another card). Announced politely when a roll
  * lands, the text fading to the new pick (`CrossFade`; the actions
  * stay).
- * Roll again reads as disabled for the roll's length: the roll can't take
- * another press (`usePickRoll`), and the button says so rather than drop it
- * silently.
+ * Roll again is `aria-disabled` for the roll's length: the roll can't take
+ * another press (`usePickRoll`), so assistive tech hears it, but the pill
+ * keeps its look (`ROLL_STEADY`): the shuffle shows the press landed.
  */
 export default function PickResult({ card, onRoll, rolling, states }: Props) {
   const href = showPath(card.id, card.slug);
@@ -81,6 +85,7 @@ export default function PickResult({ card, onRoll, rolling, states }: Props) {
         {onRoll ? (
           <Button
             aria-disabled={settling}
+            className={ROLL_STEADY}
             icon={ROLL_GLYPH}
             onClick={onRoll}
             size="sm"

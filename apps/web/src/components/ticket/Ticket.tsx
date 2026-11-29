@@ -96,7 +96,8 @@ export default function Ticket({
         <span className="text-overline uppercase text-white/60">{unit}</span>
       </span>
       <span className={TICKET_BODY}>
-        <LanePoster src={item.posterImage} width={36} />
+        {/* as tall as the ticket's three lines: big enough to read on Home's rail */}
+        <LanePoster src={item.posterImage} width={56} />
         <span className={TICKET_TEXT}>
           <span
             className="min-w-0 truncate pr-8 text-body-sm font-semibold max-md:pr-0"

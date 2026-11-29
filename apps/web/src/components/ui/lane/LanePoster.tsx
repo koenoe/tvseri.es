@@ -2,7 +2,7 @@ import Image from 'next/image';
 
 import cn from '@/lib/cn';
 
-/** A lane row's 2:3 poster (34px in Out now, 36px on Coming up's tickets, 48px in You both watch) */
+/** A lane row's 2:3 poster (34px in Out now, 56px on the airing tickets (Coming up, This week for you), 48px in You both watch) */
 export default function LanePoster({
   className,
   src,

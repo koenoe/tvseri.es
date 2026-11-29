@@ -98,10 +98,14 @@ export function StorePicture() {
       <ChromeWindow url="chromewebstore.google.com">
         <div className="flex items-center gap-2.5 px-3 py-4.5">
           <ExtensionTile />
-          <span className="flex-1 font-semibold text-[#e8eaed] text-[12px]">
+          {/* the name gives way at 320px (with a classic scrollbar the card is
+              a few px narrower): the button stays whole */}
+          <span className="min-w-0 flex-1 truncate font-semibold text-[#e8eaed] text-[12px]">
             tvseri.es
           </span>
-          <span className={CHROME_BUTTON_RINGED}>Add to Chrome</span>
+          <span className={cn(CHROME_BUTTON_RINGED, 'shrink-0')}>
+            Add to Chrome
+          </span>
         </div>
       </ChromeWindow>
     </Picture>

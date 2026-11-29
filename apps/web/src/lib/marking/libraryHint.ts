@@ -10,9 +10,10 @@ const MAX_HINT_IDS = 5000;
 
 /**
  * The stored hint: ids only, versioned, for one account. A show counts as
- * tracked when it is finished, in progress, or started at all: a show taken
- * out of In progress by hand is in no list, but "Seen it before?" still
- * isn't for it, and without it here the prompt flashed and collapsed.
+ * tracked when it is finished, in progress, or started at all (watched,
+ * skipped or the prompt answered, `started`): a show taken out of In
+ * progress by hand, or only skipped, is in no list, but "Seen it before?"
+ * still isn't for it, and without it here the prompt flashed and collapsed.
  */
 export function toLibraryHint(username: string, library: LibraryIds): string {
   const ids = [

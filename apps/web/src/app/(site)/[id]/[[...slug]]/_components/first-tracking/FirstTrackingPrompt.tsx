@@ -8,6 +8,7 @@ import type { SeriesBase } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
 import { openUpTo } from '../../_lib/dialogs';
 import { preloadUpTo } from '../picker/UpToHost';
+import useLeaveFolds from './leaveFolds';
 import PromptCard, { type PromptAnswers } from './PromptCard';
 import PromptFold from './PromptFold';
 import { rememberPromptAnswer } from './promptHint';
@@ -22,8 +23,9 @@ type Props = Readonly<{ seriesId: number; title: string }>;
  * the show or answered it on this browser, and for a visitor who dismissed
  * it here. Signed in, any answer or mark hides it for good; signed out an
  * answer asks to sign in (as Watchlist does) and Not now dismisses it on
- * this browser for this series. Leaving, it folds shut (`PromptFold`) and
- * is removed. Not rendered before the premiere (the hero decides).
+ * this browser for this series. Leaving because of the viewer, it folds
+ * shut (`PromptFold`) and is removed; the page load's own decision removes
+ * it at once (`useLeaveFolds`). Not rendered before the premiere (the hero decides).
  */
 function FirstTrackingPrompt({ seriesId, title }: Props) {
   const signedIn = useIsSignedIn();
@@ -35,6 +37,8 @@ function FirstTrackingPrompt({ seriesId, title }: Props) {
   const decision = useSeriesAnswer(seriesId, decide);
   const marking = useMarking();
   const [dismissed, setDismissed] = useState(false);
+  const [answered, setAnswered] = useState(false);
+  const folds = useLeaveFolds(decision, answered);
   // once it has folded away it stays gone, whatever a later Undo says
   const [gone, setGone] = useState(false);
   const markGone = useCallback(() => setGone(true), []);
@@ -46,6 +50,7 @@ function FirstTrackingPrompt({ seriesId, title }: Props) {
         promptSignIn();
         return;
       }
+      setAnswered(true);
       rememberPromptAnswer(seriesId);
       marking.answerFirstTracking(seriesId, value);
     };
@@ -55,6 +60,7 @@ function FirstTrackingPrompt({ seriesId, title }: Props) {
         ? answer('not-now')
         : () => {
             rememberPromptAnswer(seriesId);
+            setAnswered(true);
             setDismissed(true);
           },
       onStarting: answer('starting'),
@@ -77,7 +83,7 @@ function FirstTrackingPrompt({ seriesId, title }: Props) {
 
   const asking = decision === 'ask';
   return (
-    <PromptFold asking={asking} gone={leaving} onGone={markGone}>
+    <PromptFold asking={asking} folds={folds} gone={leaving} onGone={markGone}>
       <PromptCard answers={answers} seriesTitle={title} />
     </PromptFold>
   );

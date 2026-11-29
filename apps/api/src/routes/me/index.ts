@@ -15,6 +15,7 @@ import { invalidatePaths } from '@/lib/cdn';
 import { getCircle } from '@/lib/circle';
 import { getCirclePeople } from '@/lib/circlePeople';
 import { getLibraryIds } from '@/lib/db/list';
+import { readPromptDoneIds } from '@/lib/db/prefs';
 import {
   clearDeletionRequested,
   markDeletionRequested,
@@ -48,14 +49,17 @@ app.get('/', async (c) => {
 });
 
 // The viewer's show ids per list: one call for labels and `+` states. With
-// `started`, so the page can hide "Seen it before?" before the first paint
-// for a show the viewer took out of In progress, not only for listed ones.
+// `started` (a regular episode watched or skipped, or the prompt answered),
+// so the page can hide "Seen it before?" before the first paint, not only
+// for listed shows.
 app.get('/library-ids', async (c) => {
   const { user } = c.get('auth');
-  const [library, started] = await Promise.all([
+  const [library, watched, done] = await Promise.all([
     getLibraryIds(user.id),
     readStartedIds(user.id),
+    readPromptDoneIds(user.id),
   ]);
+  const started = [...new Set([...watched, ...done])].sort((a, b) => a - b);
   return c.json({ ...library, started });
 });
 

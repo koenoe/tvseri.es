@@ -43,7 +43,8 @@ describe('GET /me/library-ids', () => {
     expect(await response.json()).toEqual({
       favorites: [1],
       inProgress: [3],
-      started: [],
+      // a regular episode skipped: "Seen it before?" isn't for it
+      started: [5],
       watched: [1, 2],
       watchlist: [4],
     });
@@ -100,6 +101,39 @@ describe('GET /me/library-ids', () => {
     ).json()) as { started?: number[] };
 
     expect(ids.started).toEqual([7]);
+  });
+
+  it('counts a show skipped or answered as started, never one with only a special skipped or nothing marked', async () => {
+    seedUser();
+    const pref = (id: number, fields: Record<string, unknown>) => ({
+      pk: `USER#${USER_ID}`,
+      sk: `PREF#SERIES#${id}`,
+      ...fields,
+    });
+    db.seed('Lists', [
+      // all its aired episodes skipped, none watched
+      pref(20, { skipped: new Set(['S01E01', 'S01E02']) }),
+      // only a special skipped
+      pref(21, { skipped: new Set(['S00E01']) }),
+      // the prompt answered (on another device too)
+      pref(22, { firstTrackingAnsweredAt: 1 }),
+      // paused, nothing marked
+      pref(23, { paused: 'hide' }),
+      {
+        asOf: 1,
+        c: [10_001],
+        pk: `USER#${USER_ID}`,
+        r: [30],
+        sk: 'AGG#SHOW#7',
+        t: [1],
+      },
+    ]);
+
+    const ids = (await (
+      await request('/me/library-ids', { as: USER_ID })
+    ).json()) as { started?: number[] };
+
+    expect(ids.started).toEqual([7, 20, 22]);
   });
 
   it('returns empty lists for a new user', async () => {

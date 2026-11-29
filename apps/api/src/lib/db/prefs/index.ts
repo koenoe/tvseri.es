@@ -380,3 +380,38 @@ export const getSeriesPrefsChangedSince = async (
   }
   return changed;
 };
+
+/**
+ * The shows whose "Seen it before?" is done without a regular episode
+ * watched: one skipped (all of a show can be skipped, none watched), or the
+ * prompt answered (Not now too, on any device). With the watched shows
+ * (`readStartedIds`) they make `/me/library-ids`' `started`, so the page
+ * hides the prompt before its first paint. One Query of the user's prefs
+ * rows, which are small and few.
+ */
+export const readPromptDoneIds = async (
+  userId: string,
+): Promise<ReadonlyArray<number>> => {
+  const items = await queryAll<StoredPrefs & Readonly<{ sk: string }>>({
+    ExpressionAttributeValues: marshall({
+      ':pk': userPk(userId),
+      ':prefix': PREF_SERIES_PREFIX,
+    }),
+    KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+    TableName: Resource.Lists.name,
+  });
+  const ids: number[] = [];
+  for (const item of items) {
+    const seriesId = parsePrefSk(item.sk);
+    const skippedRegular = [...(item.skipped ?? [])].some(
+      (code) => !code.startsWith('S00'),
+    );
+    if (
+      seriesId !== null &&
+      (skippedRegular || item.firstTrackingAnsweredAt !== undefined)
+    ) {
+      ids.push(seriesId);
+    }
+  }
+  return ids;
+};

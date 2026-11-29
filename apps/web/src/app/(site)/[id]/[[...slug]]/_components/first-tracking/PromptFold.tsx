@@ -65,21 +65,28 @@ function PromptFrame({
  * The prompt's place: drawn at once (it is in the static shell), and when
  * `gone` it folds shut like every part that leaves the flow
  * (`FoldPresence`), so what is below glides up; then it is removed and
- * `onGone` says so. Asked back while it folds, it opens again.
+ * `onGone` says so. Asked back while it folds, it opens again. Gone without
+ * `folds` (nothing the viewer did) it is removed at once.
  */
 export default function PromptFold({
   asking,
   children,
+  folds,
   gone,
   onGone,
 }: Readonly<{
   /** The viewer's own marks say ask: the pre-paint hint can't hide it */
   asking: boolean;
   children: ReactNode;
+  /** Leaving folds shut; false (the page load's own decision) removes it at once */
+  folds: boolean;
   gone: boolean;
   /** It has folded away */
   onGone: () => void;
 }>) {
+  if (gone && !folds) {
+    return null;
+  }
   return (
     <AnimatePresence initial={false} onExitComplete={onGone}>
       {gone ? null : (

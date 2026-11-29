@@ -7,9 +7,9 @@ import MotionProvider from '@/components/motion/MotionProvider';
 
 import PromptFold from './PromptFold';
 
-const hero = (gone: boolean, asking = false) => (
+const hero = (gone: boolean, asking = false, folds = true) => (
   <MotionProvider>
-    <PromptFold asking={asking} gone={gone} onGone={vi.fn()}>
+    <PromptFold asking={asking} folds={folds} gone={gone} onGone={vi.fn()}>
       <button type="button">Not now</button>
     </PromptFold>
     {/* a control drawn for another width: it can't take focus */}
@@ -35,6 +35,12 @@ describe('PromptFold', () => {
     const frame = container.querySelector('[data-prompt]');
     expect(frame?.hasAttribute('data-leaving')).toBe(true);
     expect(frame?.closest('[inert]')).not.toBeNull();
+  });
+
+  it('gone without folding (the page load’s own decision): removed at once, no fold', () => {
+    const { container, rerender } = render(hero(false));
+    rerender(hero(true, false, false));
+    expect(container.querySelector('[data-prompt]')).toBeNull();
   });
 
   it('moves focus from the answer pressed on to the next control that takes it', () => {

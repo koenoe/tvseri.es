@@ -11,6 +11,7 @@ import {
   kindTone,
   releaseLabel,
   ticketDate,
+  ticketFacts,
   ticketLabel,
   ticketStub,
 } from './format';
@@ -104,6 +105,45 @@ describe('ticketLabel', () => {
         ),
       ),
     ).toBe('Dept. Q, Special, Thu Nov 19, on HBO Max');
+  });
+});
+
+describe('ticketFacts', () => {
+  it('gives the date and the release ahead of the day', () => {
+    expect(ticketFacts(premiere({}, 'Netflix'))).toEqual({
+      date: 'Thu Nov 12',
+      network: null,
+      release: 'Full season',
+    });
+  });
+
+  it('names the network instead of the date on the day: the stub says Tonight', () => {
+    expect(
+      ticketFacts(
+        premiere(
+          { daysAway: 0, kind: 'season-finale', release: null },
+          'HBO Max',
+        ),
+      ),
+    ).toEqual({ date: null, network: 'HBO Max', release: null });
+  });
+
+  it('leaves the line empty on the day when nothing else is known', () => {
+    expect(
+      ticketFacts(premiere({ daysAway: 0, kind: 'special', release: null })),
+    ).toEqual({ date: null, network: null, release: null });
+  });
+
+  // the stub and the body must never say the same thing
+  it('never repeats the stub’s words, from tonight to two months out', () => {
+    for (let daysAway = 0; daysAway <= 60; daysAway += 1) {
+      const facts = Object.values(
+        ticketFacts(premiere({ daysAway }, 'Netflix')),
+      ).join(' ');
+      const { count, unit } = ticketStub(daysAway);
+      const stub = count === null ? unit : `${count} ${unit}`;
+      expect(facts.toLowerCase()).not.toContain(stub.toLowerCase());
+    }
   });
 });
 

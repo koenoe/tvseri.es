@@ -1,7 +1,11 @@
 import type { Premiere } from '@tvseri.es/schemas';
 import Image from 'next/image';
 import WatchlistToggle from '@/components/marking/WatchlistToggle';
-import { calendarGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
+import {
+  calendarGlyph,
+  networkGlyph,
+  seasonGlyph,
+} from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
@@ -13,13 +17,7 @@ import TitleTreatment, {
 import cn from '@/lib/cn';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
-import {
-  kindLabel,
-  kindTone,
-  releaseLabel,
-  ticketDate,
-  ticketLabel,
-} from './format';
+import { kindLabel, kindTone, ticketFacts, ticketLabel } from './format';
 import TicketStub from './TicketStub';
 
 /** The ticket's frame: the stub column (68, 78 from md) beside the body; shared with the placeholder */
@@ -78,8 +76,9 @@ const BACKDROP_SIZES = '(min-width: 768px) 382px, 260px';
 /**
  * One Premieres ticket (the profile's Coming up ticket):
  * the countdown stub, a dashed tear, the backdrop with the logo under a
- * scrim, then what happens, the date and
- * the release, and the Watchlist pill. The whole ticket opens the show.
+ * scrim, then what happens, the date (on the day the network: the stub
+ * says Tonight) and the release, and the Watchlist pill. The whole ticket
+ * opens the show.
  */
 export default function PremiereTicket({
   premiere,
@@ -92,6 +91,8 @@ export default function PremiereTicket({
     tone === 'cyan' ? 'text-cyan' : 'text-pink',
   );
   const label = ticketLabel(premiere);
+  const facts = ticketFacts(premiere);
+  const hasFacts = Boolean(facts.date || facts.network || facts.release);
   const href = showPath(series.id, series.slug);
   return (
     <article className={TICKET} data-hairline>
@@ -125,14 +126,19 @@ export default function PremiereTicket({
             <span className={kindClass}>
               {kindLabel(premiere.kind, premiere.seasonNumber)}
             </span>
-            <MetaRow>
-              <MetaItem icon={calendarGlyph} shrink>
-                {ticketDate(premiere.date, premiere.daysAway)}
-              </MetaItem>
-              <MetaItem icon={seasonGlyph} shrink>
-                {releaseLabel(premiere.release)}
-              </MetaItem>
-            </MetaRow>
+            {hasFacts ? (
+              <MetaRow>
+                <MetaItem icon={calendarGlyph} shrink>
+                  {facts.date}
+                </MetaItem>
+                <MetaItem icon={networkGlyph} shrink>
+                  {facts.network}
+                </MetaItem>
+                <MetaItem icon={seasonGlyph} shrink>
+                  {facts.release}
+                </MetaItem>
+              </MetaRow>
+            ) : null}
           </div>
           <WatchlistToggle
             className={TICKET_ACTION}

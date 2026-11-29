@@ -30,12 +30,32 @@ export function ticketStub(daysAway: number): TicketStub {
   return { count, unit: stubUnit(count, unit) };
 }
 
-/** "Thu Nov 12", or "Tonight" on the day */
+/** "Thu Nov 12", or "Tonight" on the day (the link's name: the stub is hidden from screen readers) */
 export function ticketDate(date: string, daysAway: number): string {
   if (daysAway <= 0) {
     return 'Tonight';
   }
   return formatDay(date, WEEKDAY_PATTERN);
+}
+
+export type TicketFacts = Readonly<{
+  date: string | null;
+  network: string | null;
+  release: string | null;
+}>;
+
+/**
+ * The facts under a ticket's kind: the date, then the release. On the day
+ * the stub already says Tonight, so the network takes the date's place
+ * (null when TMDB names none); all null and the line drops.
+ */
+export function ticketFacts(premiere: Premiere): TicketFacts {
+  const tonight = premiere.daysAway <= 0;
+  return {
+    date: tonight ? null : ticketDate(premiere.date, premiere.daysAway),
+    network: tonight ? (premiere.series.network?.name ?? null) : null,
+    release: releaseLabel(premiere.release),
+  };
 }
 
 export function kindLabel(kind: PremiereKind, seasonNumber: number): string {

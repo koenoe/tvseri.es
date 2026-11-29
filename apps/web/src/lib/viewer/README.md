@@ -8,6 +8,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
   - **signed in**: a stylesheet that shows signed-in-only space, and on a profile the owner's or a visitor's placeholders;
   - `applyHtmlHints` (`htmlHints.ts`) on `<html>`:
     - `data-home`: Home's new or member layout;
+    - `data-home-week`: Home's This week for you holds no space when it was empty on the viewer's last visit here;
     - `data-show-prompt`: whether the "Seen it before?" prompt applies;
     - `data-stats-year`: whether the year is finished, so it has a Share row;
     - `data-plex`: the Plex settings card's last known shape;

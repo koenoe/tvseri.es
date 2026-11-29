@@ -1,10 +1,8 @@
-import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
+import Ticket from '@/components/ticket/Ticket';
+import TicketGhost from '@/components/ticket/TicketGhost';
+import { monthsBetween, ticketText } from '@/components/ticket/ticketText';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
-import MetaRow from '@/components/ui/meta/MetaRow';
-import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
-import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
-
 import { loadOverview, loadWaitingFor } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import EmptyState from '../blocks/EmptyState';
@@ -12,16 +10,7 @@ import HeadLink from '../blocks/HeadLink';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
-import Ticket, {
-  TICKET_BODY,
-  TICKET_GRID,
-  TICKET_STUB,
-  TICKET_TEXT,
-  ticketDateLine,
-  WATCHLIST_LABEL,
-  WATCHLIST_TAG,
-} from './coming-up/Ticket';
-import { monthsBetween, nothingAhead, ticketText } from './coming-up/tickets';
+import { nothingAhead } from './coming-up/tickets';
 
 /**
  * Coming up: the four nearest tickets of the next 30 days (premieres pink,
@@ -73,46 +62,6 @@ export default async function ComingUp({
         />
       )}
     </Lane>
-  );
-}
-
-/** The watchlist tag as a ghost: its box, its words hidden */
-const WATCHLIST_TAG_GHOST = cn(WATCHLIST_TAG, GHOST_FILL, 'text-transparent');
-const DATE_LINE = ticketDateLine(false);
-const DATE_LINE_TAGGED = ticketDateLine(true);
-
-/**
- * A ticket's ghost. `onWatchlist`: its date line carries the tag's ghost,
- * which wraps where the real tag does (its own line on a phone)
- */
-function TicketGhost({ onWatchlist }: Readonly<{ onWatchlist: boolean }>) {
-  const dateLine = onWatchlist ? DATE_LINE_TAGGED : DATE_LINE;
-  return (
-    <div className={TICKET_GRID}>
-      <span className={TICKET_STUB}>
-        <TextLine className="text-title-3" width="w-5" />
-        <TextLine className="text-overline" width="w-8" />
-      </span>
-      <span className={TICKET_BODY}>
-        <Ghost className="h-[54px] w-9 shrink-0 rounded-[5px]" />
-        <span className={TICKET_TEXT}>
-          <TextLine className="text-body-sm" width="w-32" />
-          <MetaRow fit="drop">
-            <TextLine className="text-caption" width="w-36" />
-          </MetaRow>
-          <MetaRow className={dateLine}>
-            {/* a date with its icon ("Thu Nov 19"): with the tag it fits a 416px lane's line */}
-            <TextLine className="text-meta" width="w-21" />
-            {onWatchlist ? (
-              <span className={WATCHLIST_TAG_GHOST}>
-                <span className="size-3 shrink-0" />
-                {WATCHLIST_LABEL}
-              </span>
-            ) : null}
-          </MetaRow>
-        </span>
-      </span>
-    </div>
   );
 }
 

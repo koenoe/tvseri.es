@@ -1,11 +1,8 @@
 import type { ComingUpItem } from '@tvseri.es/schemas';
 import { type ComponentType, Fragment, type ReactNode } from 'react';
 
-import Ticket from '../../_components/overview/coming-up/Ticket';
-import {
-  monthsBetween,
-  ticketText,
-} from '../../_components/overview/coming-up/tickets';
+import Ticket from '@/components/ticket/Ticket';
+import { monthsBetween, ticketText } from '@/components/ticket/ticketText';
 import type { CalendarDayModel, DayTicket } from '../_lib/calendarModel';
 
 /** A calendar ticket as the overview's Ticket reads it: its first episode leads */

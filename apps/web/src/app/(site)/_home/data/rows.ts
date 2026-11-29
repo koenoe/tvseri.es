@@ -22,8 +22,8 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  * Home's rows in page order, each drawing no show a row above it already
  * draws (`claims.ts`). The one place that order and each row's rule live:
  *
- * Spotlight → Continue watching (yours, exempt, but claims its shows) → Top
- * Picks → Pick one (the seven dealt) → Hidden gems → the feature → New this
+ * Spotlight → Continue watching and This week for you (yours, exempt, but
+ * claim their shows) → Top Picks → Pick one (the seven dealt) → Hidden gems → the feature → New this
  * week → Premieres → the toy; then the viewer's own rows, in page order:
  * Because you watched, If you liked X (in the toy's slot on its days),
  * More {genre}. They give way to every shared row, wherever they sit, so
@@ -71,6 +71,8 @@ export type ViewerSources = Readonly<{
   library: Promise<LibraryIds | null>;
   /** The shows Continue watching draws */
   continueWatching: Promise<ReadonlyArray<number>>;
+  /** The shows This week for you draws (the viewer's own airings) */
+  thisWeek: Promise<ReadonlyArray<number>>;
   becauseYouWatched: Promise<BecauseYouWatched>;
   /** null: not an If you liked day */
   ifYouLiked: Promise<BecauseYouWatched | null> | null;
@@ -332,13 +334,17 @@ export function planHome(
     showsRow({ limit: SPOTLIGHT_COUNT }),
   );
   if (viewer) {
-    chain.row(viewer.continueWatching, (ids, claimed) =>
-      claimRow(
-        claimed,
-        ids.map((id) => ({ id })),
-        { exempt: true, idsOf: ownId },
-      ),
-    );
+    // the viewer's own state in their order, so never skipped, but no row
+    // below repeats it: Continue watching, then This week for you
+    for (const own of [viewer.continueWatching, viewer.thisWeek]) {
+      chain.row(own, (ids, claimed) =>
+        claimRow(
+          claimed,
+          ids.map((id) => ({ id })),
+          { exempt: true, idsOf: ownId },
+        ),
+      );
+    }
   }
   const topPicks = chain.row(withRules(shared.topPicks), ([read, rules], c) =>
     showsRow({ leaveOut: rules.page, limit: ROW_LIMIT })(read, c),

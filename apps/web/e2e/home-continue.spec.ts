@@ -180,3 +180,46 @@ test('a broken Get started answer is the slot’s failed state', async ({
   await expect(page.locator('[data-slot="get-started"]')).toHaveCount(0);
   await expect(topPicks(page)).toBeVisible();
 });
+
+/**
+ * This week for you, under Continue watching: alex's airings of the next
+ * seven days from the overview's Coming up (the stub's dates follow the
+ * clock): The Rings of Power in 2 days, The Chosen and Dexter: Resurrection
+ * in 6; The Gilded Age's finale in 20 days waits for the calendar
+ */
+test('This week for you: your airings of the week under Continue watching, with Calendar ›', async ({
+  context,
+  page,
+}) => {
+  await page.goto('/');
+  await expect(topPicks(page)).toBeVisible();
+  // signed out: no row and no held space
+  await expect(
+    page.getByRole('region', { name: 'This week for you' }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator('[data-placeholder="this-week"]').filter({ visible: true }),
+  ).toHaveCount(0);
+
+  await signInAs(context, 'alex');
+  await page.goto('/');
+  const week = page.getByRole('region', { name: 'This week for you' });
+  const tickets = week.getByRole('listitem');
+  await expect(tickets).toHaveCount(3);
+  await expect(tickets.first()).toContainText('The Rings of Power');
+  // the countdown stub: 2 above DAYS
+  await expect(tickets.first()).toContainText(/^2\s*Days/i);
+  await expect(week).not.toContainText('The Gilded Age');
+  await expect(week.getByRole('link', { name: 'Calendar' })).toHaveAttribute(
+    'href',
+    '/u/alex/calendar',
+  );
+  // right under Continue watching
+  const order = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-slot]')]
+      .filter((element) => element.getClientRects().length > 0)
+      .filter((element) => !element.parentElement?.closest('[data-slot]'))
+      .map((element) => element.getAttribute('data-slot')),
+  );
+  expect(order.indexOf('this-week')).toBe(order.indexOf('continue') + 1);
+});

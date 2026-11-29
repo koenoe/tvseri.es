@@ -9,6 +9,7 @@ import {
   tagGlyph,
   usersGlyph,
 } from '@/components/ui/icon/glyphs';
+import LanePoster from '@/components/ui/lane/LanePoster';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
@@ -24,7 +25,6 @@ import LaneGhost, {
   LANE_ROW_GHOST,
   LinkGhost,
 } from '../blocks/LaneGhost';
-import LanePoster from '../blocks/LanePoster';
 import { LANE_CAPS } from '../blocks/laneCaps';
 import {
   factsLine,

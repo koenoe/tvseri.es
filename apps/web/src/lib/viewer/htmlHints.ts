@@ -16,6 +16,9 @@
  *   paint, so nothing moves when the viewer's marks arrive.
  * - `data-stats-year="finished|current|future"` on a stats route, from the
  *   year in the path against the current year: a finished year has a Share row.
+ * - `data-home-week="none"` on Home, for a signed-in viewer whose This week
+ *   for you was empty on their last visit here: its placeholder holds no
+ *   space (`persistWeekHint`).
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
@@ -39,6 +42,10 @@ export const PROMPT_HINT_VERSION = 1;
 export const PLEX_HINT_KEY = 'tvseries:plex-hint';
 export const PLEX_HINT_VERSION = 1;
 
+/** Home's This week for you, empty or not, one entry per browser (`persistWeekHint`). */
+export const WEEK_HINT_KEY = 'tvseries:week-hint';
+export const WEEK_HINT_VERSION = 1;
+
 /**
  * Sets (or clears) the hints for a path. Self-contained on purpose: the root
  * pre-paint script (`viewerHintsScript`) is this function's source
@@ -59,9 +66,17 @@ export function applyHtmlHints(
   plexVersion: number,
   promptKey: string,
   promptVersion: number,
+  weekKey: string,
+  weekVersion: number,
 ): void {
   try {
-    for (const name of ['home', 'show-prompt', 'stats-year', 'plex']) {
+    for (const name of [
+      'home',
+      'home-week',
+      'show-prompt',
+      'stats-year',
+      'plex',
+    ]) {
       root.removeAttribute(`data-${name}`);
     }
     const stats = /^\/u\/[^/]+\/stats\/(\d{4})(?:\/|$)/.exec(path);
@@ -89,6 +104,7 @@ export function applyHtmlHints(
       // Signed out: nothing of the last viewer stays on this browser
       storage?.removeItem(key);
       storage?.removeItem(plexKey);
+      storage?.removeItem(weekKey);
       if (show && listed(read(promptKey, promptVersion, ''))) {
         noPrompt();
       }
@@ -113,6 +129,9 @@ export function applyHtmlHints(
         'data-home',
         Array.isArray(library?.ids) && !library.ids.length ? 'new' : 'member',
       );
+      if (read(weekKey, weekVersion, user)?.e) {
+        root.setAttribute('data-home-week', 'none');
+      }
     } else if (
       listed(library) ||
       listed(read(promptKey, promptVersion, user))

@@ -131,6 +131,7 @@ const viewerSources = (
     share: { matching: 0, sampled: 0 },
   } satisfies MoreGenre),
   ownPaths: Promise.resolve([]),
+  thisWeek: Promise.resolve([]),
   ...(Object.fromEntries(
     Object.entries(sources).map(([key, value]) => [
       key,
@@ -322,6 +323,20 @@ describe('planHome, signed in', () => {
     const toy = await rows.toy;
     expect(!isUnavailable(toy) && toy?.kind).toBe('if-you-liked');
     expect(idsOf((await rows.moreGenre)?.items ?? [])).toEqual([103]);
+  });
+
+  it('This week for you keeps the viewer’s airings (the spotlight’s too), and no row below repeats them', async () => {
+    const rows = planHome(
+      sharedSources(),
+      viewerSources({ thisWeek: [1, 71, 13] }),
+    );
+    const page = await pageShows(rows);
+    // the spotlight's first show airs this week: both draw it, as Continue watching would
+    expect(page).toContain(1);
+    expect(page).not.toContain(71);
+    expect(page).not.toContain(13);
+    // Premieres keeps 72 and 73: under its three it steps aside
+    expect(listed(await rows.premieres)).toEqual([]);
   });
 
   it('leaves out of the shared rows what the viewer finished or has on their watchlist, drawing the next ones', async () => {

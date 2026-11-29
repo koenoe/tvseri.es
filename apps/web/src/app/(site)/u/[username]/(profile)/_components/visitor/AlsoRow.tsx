@@ -1,13 +1,13 @@
 import type { UpNextItem } from '@tvseri.es/schemas';
 import CodeBadge from '@/components/ui/button/CodeBadge';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
+import LanePoster from '@/components/ui/lane/LanePoster';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import { formatWhen } from '@/lib/format/when';
 import showPath from '@/lib/routing/showPath';
 import { LANE_ROW } from '../blocks/Lane';
-import LanePoster from '../blocks/LanePoster';
 import NewToYouTag from '../blocks/NewToYouTag';
 import WatchlistAdd from '../blocks/WatchlistAdd';
 

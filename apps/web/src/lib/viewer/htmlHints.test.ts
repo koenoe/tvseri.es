@@ -10,6 +10,8 @@ import {
   PLEX_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
+  WEEK_HINT_KEY,
+  WEEK_HINT_VERSION,
 } from './htmlHints';
 
 const COOKIE = '__tvseries_user';
@@ -21,6 +23,8 @@ function run(
     stored?: string | null;
     /** The first-tracking prompt hint (`PROMPT_HINT_KEY`) */
     prompt?: string | null;
+    /** Home's This week for you hint (`WEEK_HINT_KEY`) */
+    week?: string | null;
     throws?: boolean;
     year?: number;
   }> = {},
@@ -43,7 +47,11 @@ function run(
       }
     : {
         getItem: (key: string) =>
-          (key === PROMPT_HINT_KEY ? options.prompt : options.stored) ?? null,
+          (key === PROMPT_HINT_KEY
+            ? options.prompt
+            : key === WEEK_HINT_KEY
+              ? options.week
+              : options.stored) ?? null,
         removeItem: (key: string) => void removed.push(key),
       };
   applyHtmlHints(
@@ -58,6 +66,8 @@ function run(
     PLEX_HINT_VERSION,
     PROMPT_HINT_KEY,
     PROMPT_HINT_VERSION,
+    WEEK_HINT_KEY,
+    WEEK_HINT_VERSION,
   );
   return { attributes: Object.fromEntries(attributes), removed };
 }
@@ -129,7 +139,11 @@ describe('show library hint (the first-tracking prompt)', () => {
   it('clears the stored hint when signed out, and sets nothing', () => {
     const result = run('/136315', { cookie: '', stored: hint() });
     expect(result.attributes).toEqual({});
-    expect(result.removed).toEqual([LIBRARY_HINT_KEY, PLEX_HINT_KEY]);
+    expect(result.removed).toEqual([
+      LIBRARY_HINT_KEY,
+      PLEX_HINT_KEY,
+      WEEK_HINT_KEY,
+    ]);
   });
 
   it('survives storage that throws', () => {
@@ -232,5 +246,33 @@ describe('Home hint', () => {
     expect(run('/discover', { stored: hint({ ids: [] }) }).attributes).toEqual(
       {},
     );
+  });
+});
+
+describe('This week for you hint', () => {
+  const week = (empty: boolean, u = 'kit') =>
+    JSON.stringify({ e: empty ? 1 : 0, u, v: WEEK_HINT_VERSION });
+
+  it('says none when this viewer’s last known week was empty', () => {
+    expect(run('/', { week: week(true) }).attributes).toEqual({
+      'data-home': 'member',
+      'data-home-week': 'none',
+    });
+  });
+
+  it('says nothing when their week had tickets, for another viewer’s hint, or another version', () => {
+    expect(run('/', { week: week(false) }).attributes).toEqual({
+      'data-home': 'member',
+    });
+    expect(run('/', { week: week(true, 'rae') }).attributes).toEqual({
+      'data-home': 'member',
+    });
+    expect(
+      run('/', { week: JSON.stringify({ e: 1, u: 'kit', v: 0 }) }).attributes,
+    ).toEqual({ 'data-home': 'member' });
+  });
+
+  it('says nothing off Home', () => {
+    expect(run('/discover', { week: week(true) }).attributes).toEqual({});
   });
 });

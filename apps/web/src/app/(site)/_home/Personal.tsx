@@ -3,6 +3,7 @@ import {
   getGetStarted,
   getViewerSession,
   getViewerToken,
+  readThisWeek,
   withSummaries,
 } from './data/personal';
 import { getViewerRows } from './data/viewer';
@@ -10,6 +11,8 @@ import BecauseYouWatchedRow from './personal/BecauseYouWatchedRow';
 import ContinueWatching from './personal/ContinueWatching';
 import GetStarted from './personal/GetStarted';
 import MoreGenreRow from './personal/MoreGenreRow';
+import ThisWeekRow from './personal/ThisWeekRow';
+import WeekHint from './personal/WeekHint';
 
 /**
  * The signed-in touches: Suspense children that read
@@ -55,6 +58,38 @@ export async function ContinueOrGetStarted() {
       items={data.items}
       now={now}
       second={data.second}
+      username={viewer.user.username}
+    />
+  );
+}
+
+/**
+ * This week for you, under Continue watching: its read starts from the
+ * token beside the profile, as Continue watching's does; signed out, or
+ * with nothing airing this week, nothing at all (and the week's hint says
+ * so for the next visit)
+ */
+export async function ThisWeekSection() {
+  const accessToken = await getViewerToken();
+  if (!accessToken) {
+    return null;
+  }
+  const week = readThisWeek(accessToken);
+  // a failed profile read is the slot's failure, not this one's
+  week.catch(() => undefined);
+  const viewer = await getViewerSession();
+  if (!viewer) {
+    return null;
+  }
+  const items = await week;
+  if (items.length === 0) {
+    // the next first paint holds no space for it (`persistWeekHint.ts`)
+    return <WeekHint empty />;
+  }
+  return (
+    <ThisWeekRow
+      items={items}
+      now={Date.now()}
       username={viewer.user.username}
     />
   );

@@ -14,14 +14,13 @@ import type {
 } from '@/components/lane-row/laneRowLayout';
 import RowRemote from '@/components/remote/RowRemote';
 import { calendarGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
+import LanePoster from '@/components/ui/lane/LanePoster';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import { formatWhen } from '@/lib/format/when';
 import { useSeriesAnswer } from '@/lib/marking/hooks';
 import { openEpisodes } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 import showPath from '@/lib/routing/showPath';
-
-import LanePoster from '../../blocks/LanePoster';
 import ToggleEye from '../../blocks/ToggleEye';
 import SeasonCompleteLine from './SeasonCompleteLine';
 

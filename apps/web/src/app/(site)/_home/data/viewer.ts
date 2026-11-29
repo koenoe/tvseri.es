@@ -16,6 +16,7 @@ import {
   readAsViewer,
   readBecauseYouWatched,
   readMoreGenre,
+  readThisWeek,
 } from './personal';
 import { type HomeRows, planHome } from './rows';
 import { within } from './within';
@@ -52,6 +53,13 @@ const viewerRows = cache((accessToken: string, day: string): HomeRows => {
     library,
     moreGenre: readMoreGenre(accessToken),
     ownPaths,
+    thisWeek: within(
+      readThisWeek(accessToken).then((items) =>
+        items.map((item) => item.seriesId),
+      ),
+      PLAN_WAIT_MS,
+      [],
+    ),
   });
 });
 

@@ -13,6 +13,8 @@ import {
   PLEX_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
+  WEEK_HINT_KEY,
+  WEEK_HINT_VERSION,
 } from './htmlHints';
 
 function storage(): Storage | null {
@@ -43,6 +45,8 @@ export default function RouteHints() {
       PLEX_HINT_VERSION,
       PROMPT_HINT_KEY,
       PROMPT_HINT_VERSION,
+      WEEK_HINT_KEY,
+      WEEK_HINT_VERSION,
     );
   }, [pathname]);
   return null;

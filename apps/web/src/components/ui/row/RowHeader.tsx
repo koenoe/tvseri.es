@@ -12,6 +12,8 @@ export type RowHeading = Readonly<{
   count?: number;
   /** only when the row has a page to go to (home rows have none) */
   seeAllHref?: string;
+  /** the link's words when the page has a name ("Calendar"); "See all" by default */
+  seeAllLabel?: string;
   /**
    * one plain line after the title, e.g. "Loved by the few who found them";
    * desktop only: phones have no room for it
@@ -49,6 +51,7 @@ export default function RowHeader({
   count,
   note,
   seeAllHref,
+  seeAllLabel = 'See all',
   subtitle,
   subtitleGlyph,
   switcher,
@@ -97,7 +100,7 @@ export default function RowHeader({
           className="-my-2.5 inline-flex shrink-0 items-center gap-1 rounded-6 py-2.5 text-body-sm font-medium whitespace-nowrap text-white/60 transition-colors hover:text-white max-md:ml-auto"
           href={seeAllHref}
         >
-          See all
+          {seeAllLabel}
           <Icon className="max-md:hidden" glyph={chevronRightGlyph} size={13} />
         </Link>
       ) : null}

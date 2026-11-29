@@ -3,12 +3,11 @@ import { plural } from '@tvseri.es/utils';
 
 import { clockGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import LanePoster from '@/components/ui/lane/LanePoster';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 import { formatMonthYear } from '@/lib/format/date';
 import showPath from '@/lib/routing/showPath';
-
-import LanePoster from '../../_components/blocks/LanePoster';
 import { NO_DATE_TILE } from './calendarStyles';
 
 const TILE = cn(

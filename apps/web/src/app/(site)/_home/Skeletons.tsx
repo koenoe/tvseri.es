@@ -13,6 +13,7 @@ import DidYouKnowGhost from './feature/didYouKnow/DidYouKnowGhost';
 import StillsGhost from './feature/stills/StillsGhost';
 import ContinueGhost from './personal/ContinueGhost';
 import GetStartedGhost from './personal/GetStartedGhost';
+import ThisWeekGhost from './personal/ThisWeekGhost';
 import PickGhost from './pick/PickGhost';
 import CountdownGhost from './premieres/CountdownGhost';
 import {
@@ -227,6 +228,26 @@ function SignedInRowSkeleton({
 export const BecauseYouWatchedSkeleton = () => (
   <SignedInRowSkeleton id="because-you-watched" />
 );
+
+/** Nor for a viewer whose week was empty on their last visit (`data-home-week`) */
+const THIS_WEEK_HELD = cn(
+  NOT_FOR_NEW_VIEWER,
+  '[html[data-home-week=none]_&]:hidden!',
+);
+
+/**
+ * This week for you: held for a signed-in viewer who isn't new (as their
+ * rows above) and whose last known week had tickets, nothing for everyone
+ * else; its own header and tickets (`personal/ThisWeekGhost.tsx`)
+ */
+export function ThisWeekSkeleton() {
+  const signedIn = { [SIGNED_IN_ONLY]: '' };
+  return (
+    <div {...signedIn} className={THIS_WEEK_HELD}>
+      <ThisWeekGhost />
+    </div>
+  );
+}
 
 export const MoreGenreSkeleton = () => (
   <SignedInRowSkeleton id="more-genre" tiles="backdrop" />

@@ -2,6 +2,7 @@ import type { ComingUpItem } from '@tvseri.es/schemas';
 import CodeBadge from '@/components/ui/button/CodeBadge';
 import { bookmarkGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import LanePoster from '@/components/ui/lane/LanePoster';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import ServiceIcon, {
@@ -11,8 +12,7 @@ import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import showPath from '@/lib/routing/showPath';
-import LanePoster from '../../blocks/LanePoster';
-import { countdown, type TicketText } from './tickets';
+import { countdown, type TicketText } from './ticketText';
 
 /** The ticket's grid, its stub and its body (the ghost ticket takes the same) */
 export const TICKET_GRID =
@@ -43,9 +43,13 @@ export const WATCHLIST_TAG =
   'inline-flex min-w-0 max-w-full shrink-0 items-center gap-1 whitespace-normal rounded-[5px] px-[7px] py-0.5 text-caption';
 const WATCHLIST_TAG_CLASS = cn(WATCHLIST_TAG, 'bg-black/10 text-white/60');
 
-/** The punched notches either side of the tear and the hover */
+/**
+ * The punched notches either side of the tear and the hover. The notches
+ * are the ground showing through: the profile's deep ground, or where the
+ * ticket sits on another one, its `--ticket-ground` (Home's)
+ */
 const TICKET_LOOK =
-  'transition-colors hover:bg-white/8 before:absolute before:-top-[7px] before:left-[71px] before:size-3.5 before:rounded-full before:bg-ground-deep after:absolute after:-bottom-[7px] after:left-[71px] after:size-3.5 after:rounded-full after:bg-ground-deep';
+  'transition-colors hover:bg-white/8 before:absolute before:-top-[7px] before:left-[71px] before:size-3.5 before:rounded-full before:bg-[var(--ticket-ground,var(--color-ground-deep))] after:absolute after:-bottom-[7px] after:left-[71px] after:size-3.5 after:rounded-full after:bg-[var(--ticket-ground,var(--color-ground-deep))]';
 
 const TICKET_CLASS = cn(TICKET_GRID, TICKET_LOOK);
 

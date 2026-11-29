@@ -30,13 +30,19 @@ const showsBySection = (page: Page) =>
       })),
   );
 
+/**
+ * The viewer's own state, in their order: it may repeat a show above it
+ * (Continue watching's show airs this week), but no row below repeats it
+ */
+const OWN = new Set(['continue', 'this-week']);
+
 const repeats = (sections: Awaited<ReturnType<typeof showsBySection>>) => {
   const seen = new Map<number, string>();
   const found: string[] = [];
   for (const { ids, slot } of sections) {
     for (const id of ids) {
       const above = seen.get(id);
-      if (above) {
+      if (above && !OWN.has(slot)) {
         found.push(`${id}: ${above} and ${slot}`);
       } else {
         seen.set(id, slot);

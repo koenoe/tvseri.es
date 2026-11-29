@@ -11,8 +11,10 @@ import {
   BecauseYouWatchedSection,
   ContinueOrGetStarted,
   MoreGenreSection,
+  ThisWeekSection,
 } from './Personal';
 import { CONTINUE_WATCHING_TITLE } from './personal/continueLayout';
+import { THIS_WEEK_TITLE } from './personal/thisWeekLayout';
 import { PREMIERES_TITLE, PremieresSkeleton } from './premieres/PremieresRow';
 import {
   HIDDEN_GEMS_GLYPH,
@@ -35,6 +37,7 @@ import {
   PickSkeleton,
   SIGNED_IN_ROW_CAPTION,
   SpotlightSkeleton,
+  ThisWeekSkeleton,
 } from './Skeletons';
 import { FeatureSlot, ToySlot } from './Slots';
 import spotlightStyles from './spotlight/spotlight.module.css';
@@ -113,6 +116,14 @@ export default async function HomeView({ day }: Readonly<{ day: string }>) {
             title={CONTINUE_WATCHING_TITLE}
           >
             <ContinueOrGetStarted />
+          </GuardedSection>
+          <GuardedSection
+            fallback={<ThisWeekSkeleton />}
+            id="this-week"
+            look="home"
+            title={THIS_WEEK_TITLE}
+          >
+            <ThisWeekSection />
           </GuardedSection>
           <GuardedSection
             fallback={topPicksRow}

@@ -1,14 +1,21 @@
 import { marshall } from '@aws-sdk/util-dynamodb';
 import { SCROBBLE_PROVIDERS } from '@tvseri.es/constants';
 import {
+  CONNECTION_STATUSES,
+  ConnectionServiceSchema,
+  ConnectionUnresolvedSchema,
   compareEpisodes,
   type ExportEverything,
+  type ExportedConnection,
   type ExportedListItem,
+  type ExportedReviewEntry,
   type ExportedWatchedItem,
   type User,
 } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
+import * as v from 'valibot';
 
+import { connectionsPk } from '@/lib/db/connections/keys';
 import { getFollowers, getFollowing } from '@/lib/db/follow';
 import {
   LIST_PREFIX,
@@ -152,12 +159,161 @@ const fetchPeople = async (list: typeof getFollowers, userId: string) => {
   return people;
 };
 
+/**
+ * Read by name only: the connection item also holds the sealed session, the
+ * linking browser and a sync's cursor, none of which may leave
+ */
+const STREAMING_ATTRIBUTES = [
+  'sk',
+  'service',
+  'status',
+  'createdAt',
+  'lastSyncedAt',
+  'syncedThrough',
+  'profileName',
+  'kind',
+  'row',
+  'watchedAt',
+  'resolvedAt',
+  'dismissedAt',
+] as const;
+
+const ConnectionItemSchema = v.object({
+  createdAt: v.number(),
+  lastSyncedAt: v.nullable(v.number()),
+  profileName: v.nullable(v.string()),
+  service: ConnectionServiceSchema,
+  status: v.picklist(CONNECTION_STATUSES),
+  syncedThrough: v.optional(v.nullable(v.number())),
+});
+
+/** What Disconnect keeps of a connection (`RESUME#<service>`) */
+const ResumeItemSchema = v.object({
+  sk: v.pipe(
+    v.string(),
+    v.transform((sk) => sk.slice('RESUME#'.length)),
+    ConnectionServiceSchema,
+  ),
+  syncedThrough: v.optional(v.nullable(v.number())),
+});
+
+const OpenEntrySchema = v.object({
+  kind: ConnectionUnresolvedSchema.entries.kind,
+  row: ConnectionUnresolvedSchema.entries.row,
+  watchedAt: v.number(),
+});
+
+const ClosedEntrySchema = v.object({
+  dismissedAt: v.optional(v.number()),
+  resolvedAt: v.optional(v.number()),
+});
+
+const isoOrNull = (ms: number | null | undefined) =>
+  ms == null ? null : new Date(ms).toISOString();
+
+/** `UNRESOLVED#<service>#<key>` or `CLOSED#<service>#<key>` */
+const REVIEW_SK = /^(UNRESOLVED|CLOSED)#([a-z]+)#(.+)$/;
+
+/** The review entry an item is, if it is one */
+const reviewEntryOf = (
+  item: Readonly<Record<string, unknown>>,
+): ExportedReviewEntry | null => {
+  const [, prefix, rawService, key] = REVIEW_SK.exec(String(item.sk)) ?? [];
+  const service = v.safeParse(ConnectionServiceSchema, rawService);
+  if (!service.success || !key) {
+    return null;
+  }
+  if (prefix === 'UNRESOLVED') {
+    const open = v.safeParse(OpenEntrySchema, item);
+    return open.success
+      ? {
+          closedAt: null,
+          key,
+          kind: open.output.kind,
+          row: open.output.row,
+          service: service.output,
+          state: 'open',
+          watchedAt: isoOrNull(open.output.watchedAt),
+        }
+      : null;
+  }
+  const closed = v.safeParse(ClosedEntrySchema, item);
+  if (!closed.success) {
+    return null;
+  }
+  const { dismissedAt, resolvedAt } = closed.output;
+  return {
+    closedAt: isoOrNull(resolvedAt ?? dismissedAt),
+    key,
+    kind: null,
+    row: null,
+    service: service.output,
+    state: resolvedAt === undefined ? 'dismissed' : 'resolved',
+    watchedAt: null,
+  };
+};
+
+/**
+ * The streaming connections, what Disconnect kept of others, and the review
+ * list: the user's Connections partition as account deletion clears it
+ * (lib/account/delete.ts), less the link code and the open counts
+ */
+const fetchStreaming = async (userId: string) => {
+  const items = await queryAll({
+    ExpressionAttributeNames: Object.fromEntries(
+      STREAMING_ATTRIBUTES.map((name) => [`#${name}`, name]),
+    ),
+    ExpressionAttributeValues: marshall({ ':pk': connectionsPk(userId) }),
+    KeyConditionExpression: 'pk = :pk',
+    ProjectionExpression: STREAMING_ATTRIBUTES.map((name) => `#${name}`).join(
+      ', ',
+    ),
+    TableName: Resource.Connections.name,
+  });
+  const streaming: ExportedConnection[] = [];
+  const disconnected: Array<
+    ExportEverything['connections']['disconnected'][number]
+  > = [];
+  const reviewList: ExportedReviewEntry[] = [];
+  for (const item of items) {
+    if (String(item.sk).startsWith('RESUME#')) {
+      const resume = v.safeParse(ResumeItemSchema, item);
+      if (resume.success) {
+        disconnected.push({
+          service: resume.output.sk,
+          syncedThrough: isoOrNull(resume.output.syncedThrough),
+        });
+      }
+      continue;
+    }
+    if (String(item.sk).startsWith('SERVICE#')) {
+      const connection = v.safeParse(ConnectionItemSchema, item);
+      if (connection.success) {
+        const { createdAt, lastSyncedAt, syncedThrough, ...rest } =
+          connection.output;
+        streaming.push({
+          ...rest,
+          lastSyncedAt: isoOrNull(lastSyncedAt),
+          linkedAt: new Date(createdAt).toISOString(),
+          syncedThrough: isoOrNull(syncedThrough),
+        });
+      }
+      continue;
+    }
+    const entry = reviewEntryOf(item);
+    if (entry) {
+      reviewList.push(entry);
+    }
+  }
+  return { disconnected, reviewList, streaming };
+};
+
 /** Everything stored about the user; never a secret (see ExportEverything) */
 export const exportEverything = async (
   user: User,
 ): Promise<ExportEverything> => {
   const { role: _role, version: _version, ...profile } = user;
-  const [watched, lists, prefs, followers, following, tokens] =
+  const [watched, lists, prefs, followers, following, tokens, streaming] =
     await Promise.all([
       fetchWatched(user.id),
       fetchLists(user.id),
@@ -169,16 +325,22 @@ export const exportEverything = async (
           findWebhookTokenByUserAndType({ type, userId: user.id }),
         ),
       ),
+      fetchStreaming(user.id),
     ]);
 
   return {
-    connections: { plex: tokens.some(Boolean) },
+    connections: {
+      disconnected: streaming.disconnected,
+      plex: tokens.some(Boolean),
+      streaming: streaming.streaming,
+    },
     exportedAt: new Date().toISOString(),
     followers,
     following,
     lists,
     prefs,
     profile,
+    reviewList: streaming.reviewList,
     watched,
   };
 };

@@ -75,8 +75,17 @@ describe('daily metrics aggregation', () => {
     });
   });
 
-  it('scales Web Vitals page views by 4', async () => {
-    db.seed('MetricsRaw', [webVital]);
+  it('counts a page load once, by its TTFB, and scales page views by 4', async () => {
+    // One load's metrics, each with its own id as web-vitals gives them
+    db.seed(
+      'MetricsRaw',
+      ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'].map((name, index) => ({
+        ...webVital,
+        id: `v${index}`,
+        name,
+        sk: `${DAY}T10:00:00.000Z#v${index}`,
+      })),
+    );
 
     await run('web-vitals');
 

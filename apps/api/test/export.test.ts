@@ -171,7 +171,11 @@ describe('GET /me/export/everything.json', () => {
     ]);
     expect(body.following).toEqual([{ id: OTHER_USER_ID, username: 'other' }]);
     expect(body.followers).toEqual([]);
-    expect(body.connections).toEqual({ plex: true });
+    expect(body.connections).toEqual({
+      disconnected: [],
+      plex: true,
+      streaming: [],
+    });
   });
 
   it('says no Plex link when there is none', async () => {
@@ -181,7 +185,119 @@ describe('GET /me/export/everything.json', () => {
       await request('/me/export/everything.json', { as: USER_ID })
     ).json()) as ExportEverything;
 
-    expect(body.connections).toEqual({ plex: false });
+    expect(body.connections).toEqual({
+      disconnected: [],
+      plex: false,
+      streaming: [],
+    });
+    expect(body.reviewList).toEqual([]);
     expect(body.watched).toEqual([]);
+  });
+
+  it('has the streaming connections and their review list, never a session or anything to read it with', async () => {
+    seedUser();
+    const pk = `USER#${USER_ID}`;
+    db.seed('Connections', [
+      {
+        createdAt: Date.parse('2026-11-01T10:00:00Z'),
+        lastSyncedAt: Date.parse('2026-11-20T04:00:00Z'),
+        latestEpisodeTitle: null,
+        latestTitle: null,
+        latestWatchedAt: null,
+        pk,
+        profileId: 'PROFILEGUID',
+        profileName: 'Wren',
+        secret: 'sealed-session-blob',
+        service: 'prime',
+        sk: 'SERVICE#prime',
+        status: 'ok',
+        sync: {
+          cursor: { page: 2, token: 'opaque-cursor-token' },
+          runId: 'run-1',
+          state: 'ok',
+        },
+        syncedThrough: Date.parse('2026-11-19T21:00:00Z'),
+        total: null,
+        userAgent: 'Mozilla/5.0 (linking browser)',
+        userId: USER_ID,
+        via: 'extension',
+      },
+      {
+        chainId: 'run-1',
+        createdAt: 1,
+        kind: 'episode-not-found',
+        pk,
+        row: { episode: 'Part 2 · 3', season: 5, title: 'Vikings' },
+        sk: 'UNRESOLVED#prime#abc',
+        watchedAt: Date.parse('2026-11-18T20:00:00Z'),
+      },
+      {
+        pk,
+        resolvedAt: Date.parse('2026-11-21T08:00:00Z'),
+        sk: 'CLOSED#prime#def',
+      },
+      { open: 1, pk, sk: 'UNRESOLVEDCOUNT#prime' },
+      {
+        pk,
+        profileId: 'OLDGUID',
+        sk: 'RESUME#netflix',
+        syncedThrough: Date.parse('2026-10-01T12:00:00Z'),
+      },
+      { code: 'live-link-code', pk, sk: 'LINKCODE' },
+    ]);
+
+    const response = await request('/me/export/everything.json', {
+      as: USER_ID,
+    });
+    const text = await response.text();
+    const body = JSON.parse(text) as ExportEverything;
+
+    expect(body.connections.streaming).toEqual([
+      {
+        lastSyncedAt: '2026-11-20T04:00:00.000Z',
+        linkedAt: '2026-11-01T10:00:00.000Z',
+        profileName: 'Wren',
+        service: 'prime',
+        status: 'ok',
+        syncedThrough: '2026-11-19T21:00:00.000Z',
+      },
+    ]);
+    // Disconnected, its sync position kept for a link from the same profile
+    expect(body.connections.disconnected).toEqual([
+      { service: 'netflix', syncedThrough: '2026-10-01T12:00:00.000Z' },
+    ]);
+    expect(body.reviewList).toEqual([
+      {
+        closedAt: '2026-11-21T08:00:00.000Z',
+        key: 'def',
+        kind: null,
+        row: null,
+        service: 'prime',
+        state: 'resolved',
+        watchedAt: null,
+      },
+      {
+        closedAt: null,
+        key: 'abc',
+        kind: 'episode-not-found',
+        row: { episode: 'Part 2 · 3', season: 5, title: 'Vikings' },
+        service: 'prime',
+        state: 'open',
+        watchedAt: '2026-11-18T20:00:00.000Z',
+      },
+    ]);
+    for (const stored of [
+      'sealed-session-blob',
+      'opaque-cursor-token',
+      'linking browser',
+      'live-link-code',
+      'PROFILEGUID',
+      'OLDGUID',
+    ]) {
+      expect(text).not.toContain(stored);
+    }
+    for (const attribute of ['secret', 'sync', 'cursor', 'userAgent']) {
+      expect(text).not.toContain(`"${attribute}"`);
+    }
   });
 });

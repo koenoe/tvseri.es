@@ -150,6 +150,13 @@ const readList = async (
     }
     throw error;
   }
+  // Our lists are never empty: a 404 or an answer without shows is a broken
+  // list, never stored over a good copy. The copy is stored again instead,
+  // so the list is asked for again in half a day, not on every claim
+  if (ids.length === 0 && copy) {
+    logWarn(`MDBList list unusable for ${slug}, serving stored`, 'no shows');
+    ids = copy.ids.slice(0, limit);
+  }
 
   await setCacheItem(key, { fetchedAt: Date.now(), ids } satisfies StoredList, {
     ttl: LIST_LIFE,

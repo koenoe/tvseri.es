@@ -58,6 +58,25 @@ describe('MDBList lists', () => {
 
     expect(await fetchTrending()).toEqual([1, 2]);
   });
+
+  it.each([
+    ['is gone (404)', { status: 404 }, {}],
+    ['answers without shows', {}, { movies: [] }],
+  ])(
+    'keeps serving the stored list when MDBList %s, and keeps it',
+    async (_, options, body) => {
+      await fetchTrending();
+      vi.setSystemTime(new Date('2026-12-02T20:30:00Z'));
+      onGet(TRENDING, body, options);
+
+      expect(await fetchTrending()).toEqual([1, 2]);
+      // Past the refresh claim, the good copy is still the one served, and
+      // MDBList isn't asked again before another half day
+      vi.setSystemTime(new Date('2026-12-02T20:40:00Z'));
+      expect(await fetchTrending()).toEqual([1, 2]);
+      expect(mdblistCalls()).toBe(2);
+    },
+  );
 });
 
 describe('the MDBList daily allowance', () => {

@@ -23,7 +23,7 @@ import {
  * re-checks a connection's open review entries once per version, so
  * entries an older matcher couldn't settle get one more try.
  */
-export const MATCHER_VERSION = 1;
+export const MATCHER_VERSION = 2;
 
 const DICE_COEFFICIENT_THRESHOLD = 0.75;
 // Slugs shorter than this (e.g. '' for CJK titles) would "contain" anything

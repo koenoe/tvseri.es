@@ -42,6 +42,15 @@ export const UserRefSchema = v.union([
   ),
 ]);
 
+/** A stats year: four digits, 2000 to 2100 */
+export const YearParamSchema = v.pipe(
+  v.string(),
+  v.regex(/^\d{4}$/),
+  v.transform(Number),
+  v.minValue(2000),
+  v.maxValue(2100),
+);
+
 /** `/:id`: a show's, person's, keyword's or network's TMDB id */
 export const IdParamSchema = v.object({ id: NumericIdSchema });
 

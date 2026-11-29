@@ -72,6 +72,50 @@ const RETRY_DELAY_SECONDS = 300;
 /** SQS's longest delay: a longer `Retry-After` gets this, and a strike if still busy */
 const MAX_DELAY_SECONDS = 900;
 
+/**
+ * Runs in a row a title's lookup may be busy, each failing the page, before
+ * the reader reads past it: a title that never answers can't stall the sync
+ */
+const MAX_BUSY_RUNS = 3;
+/** Busy titles remembered, newest first */
+const MAX_BUSY_TITLES = 20;
+
+/** Busy on as many earlier runs: this run's own retries still ask */
+const readPastOf = (sync: StoredSync): ReadonlySet<string> =>
+  new Set(
+    (sync.busy ?? [])
+      .filter(
+        ({ runId, runs }) => runs >= MAX_BUSY_RUNS && runId !== sync.runId,
+      )
+      .map(({ key }) => key),
+  );
+
+/** Counts each title once a run: a retry within the run is the same run */
+const withBusy = (
+  sync: StoredSync,
+  keys: ReadonlyArray<string>,
+): StoredSync => {
+  const busy = [...(sync.busy ?? [])];
+  for (const key of keys) {
+    const at = busy.findIndex((entry) => entry.key === key);
+    const was = at === -1 ? undefined : busy.splice(at, 1)[0];
+    busy.unshift(
+      was?.runId === sync.runId
+        ? was
+        : { key, runId: sync.runId, runs: (was?.runs ?? 0) + 1 },
+    );
+  }
+  return { ...sync, busy: busy.slice(0, MAX_BUSY_TITLES) };
+};
+
+const withAnswered = (
+  sync: StoredSync,
+  keys: ReadonlyArray<string> = [],
+): StoredSync =>
+  sync.busy && keys.length > 0
+    ? { ...sync, busy: sync.busy.filter(({ key }) => !keys.includes(key)) }
+    : sync;
+
 const isOutcome = (value: object | string): value is SyncOutcome | 'continue' =>
   typeof value === 'string' || 'later' in value;
 /** The import's batch cap (`ImportBatchSchema`) */
@@ -421,6 +465,7 @@ const readPages = async (
     const read = await session.readPage(sync.page, {
       from: sync.cursor,
       hasTime,
+      readPast: readPastOf(sync),
     });
     if (session.secret !== kept) {
       if (!(await keepSecret(run, sync, secret, session.secret))) {
@@ -429,7 +474,11 @@ const readPages = async (
       kept = session.secret;
     }
     if (!read.ok) {
-      return onReadFailure(run, sync, read);
+      return onReadFailure(
+        run,
+        read.busy ? withBusy(sync, read.busy) : sync,
+        read,
+      );
     }
     if ('walking' in read) {
       // Out of time on the way to the page: the next step walks on from here
@@ -440,7 +489,8 @@ const readPages = async (
         ? 'continue'
         : 'stale';
     }
-    const { entries, invalid, more = false } = read.page;
+    const { answered, entries, invalid, more = false } = read.page;
+    sync = withAnswered(sync, answered);
     if (entries.length === 0 && invalid > 0 && !more) {
       return onReadFailure(run, sync, readFailure('changed'));
     }

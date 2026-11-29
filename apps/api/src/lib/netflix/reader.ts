@@ -43,11 +43,16 @@ export const netflixReader: ServiceReader = {
       return opened;
     }
     const { session } = opened;
+    // Positions are the session's profile's: read on another profile, every
+    // episode would be read past unmarked and never come round again
+    if (session.guid !== profileId) {
+      return readFailure('profile-changed');
+    }
     return {
       ok: true,
       session: {
         readPage: async (page) => {
-          const read = await readActivityPage(session, page, profileId);
+          const read = await readActivityPage(session, page);
           if (!read.ok) {
             return read;
           }
@@ -55,21 +60,12 @@ export const netflixReader: ServiceReader = {
             item,
             row: netflixRow(item, index),
           }));
-          // Positions are the session's profile's: for another profile none
-          // can be known, so nothing is marked or suggested on a guess
-          const progress =
-            session.guid === profileId
-              ? await readProgress(
-                  session,
-                  rows.flatMap(({ item, row }) =>
-                    row.kind === 'episode' ? [item.movieID] : [],
-                  ),
-                )
-              : {
-                  finished: new Set<number>(),
-                  ok: true as const,
-                  short: new Set<number>(),
-                };
+          const progress = await readProgress(
+            session,
+            rows.flatMap(({ item, row }) =>
+              row.kind === 'episode' ? [item.movieID] : [],
+            ),
+          );
           if (!progress.ok) {
             return progress;
           }

@@ -156,10 +156,17 @@ let unfinished = new Set<number>();
 /** Episodes Netflix gives no position for */
 let unmeasured = new Set<number>();
 let progressCalls = 0;
+/** Answered instead of the positions (a payload Netflix changed) */
+let progressBody: unknown = null;
+/** The profile `/browse` lands on */
+let browseGuid = GUID;
 
 /** The positions behind Netflix's progress bars: finished unless listed */
 const progressAnswer = (init?: RequestInit) => {
   progressCalls += 1;
+  if (progressBody !== null) {
+    return Response.json(progressBody);
+  }
   const path = JSON.parse(
     decodeURIComponent(String(init?.body).replace(/^path=/, '')),
   ) as [string, number[], string[]];
@@ -195,7 +202,7 @@ const netflix = async (url: URL, init?: RequestInit): Promise<Response> => {
       headers.set('location', browseLocation);
     }
     return new Response(
-      `<script>netflix = {"BUILD_IDENTIFIER":"v1","guid":"${GUID}"};</script>`,
+      `<script>netflix = {"BUILD_IDENTIFIER":"v1","guid":"${browseGuid}"};</script>`,
       { headers, status: browseStatus },
     );
   }
@@ -347,6 +354,8 @@ beforeEach(async () => {
   unfinished = new Set();
   unmeasured = new Set();
   progressCalls = 0;
+  progressBody = null;
+  browseGuid = GUID;
   pageCookies.length = 0;
   browseLocation = '/gb/login?nextpage=%2Fbrowse';
   whileServing = null;
@@ -1452,6 +1461,63 @@ describe('a played-but-unfinished episode', () => {
     );
   });
 
+  describe('whose progress can’t be read this time', () => {
+    // The film is the newest play: a run that called it done would end past
+    // the episode, and later runs would stop before it
+    const history = () => [
+      [
+        film(102, 'A Film', NOW - DAY),
+        episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - 5 * DAY),
+      ],
+    ];
+    const syncedBefore = async () => {
+      await seedConnection();
+      pages = [[film(100, 'Old Film', NOW - 10 * DAY)]];
+      await syncNow();
+      await runQueued();
+      sqsMessages.length = 0;
+      pages = history();
+    };
+    const syncAgain = async () => {
+      sqsMessages.length = 0;
+      await syncNow();
+      return runQueued();
+    };
+
+    it('stops the run, rather than read past it, when Netflix lands on another profile', async () => {
+      await syncedBefore();
+      browseGuid = 'ANOTHERPROFILEGUID00000A';
+      await syncNow();
+      expect(await runQueued()).toBe('failed');
+      expect((await status()).sync).toMatchObject({
+        error: 'profile-changed',
+      });
+      expect((await getConnection(USER_ID, 'netflix'))?.syncedThrough).toBe(
+        NOW - 10 * DAY,
+      );
+
+      browseGuid = GUID;
+      expect(await syncAgain()).toBe('done');
+      expect(watched().map((mark) => mark.episodeNumber)).toEqual([1]);
+    });
+
+    it('fails the page as changed on a progress answer without videos', async () => {
+      await syncedBefore();
+      progressBody = { jsonGraph: {} };
+      await syncNow();
+      expect(await runQueued()).toBe('failed');
+      expect((await status()).sync).toMatchObject({ error: 'changed' });
+      expect(watched()).toEqual([]);
+      expect((await getConnection(USER_ID, 'netflix'))?.syncedThrough).toBe(
+        NOW - 10 * DAY,
+      );
+
+      progressBody = null;
+      expect(await syncAgain()).toBe('done');
+      expect(watched().map((mark) => mark.episodeNumber)).toEqual([1]);
+    });
+  });
+
   it('asks Netflix for the page’s positions once, for its episodes only', async () => {
     await seedConnection();
     pages = [
@@ -2426,6 +2492,98 @@ describe('a sync through any reader', () => {
     expect(byEpisode.get(1)).toBe(NOW - 10 * DAY);
     expect(byEpisode.get(2)).toBe(NOW - DAY);
     expect((await status()).sync).toMatchObject({ skipped: 1, written: 1 });
+  });
+  describe('a title whose lookup is busy', () => {
+    /** One played episode, whose title lookup (`t1`) is busy while `busy` */
+    let busy = true;
+    const readPast: Array<ReadonlyArray<string>> = [];
+    const titleReader = (): ServiceReader => ({
+      ...fakeReader([], []),
+      open: async (secret) => ({
+        ok: true,
+        session: {
+          readPage: async (page, options) => {
+            const given = [...(options?.readPast ?? [])];
+            readPast.push(given);
+            if (page > 0) {
+              return { ok: true, page: { entries: [], invalid: 0 } };
+            }
+            if (busy && !given.includes('t1')) {
+              return { busy: ['t1'], ok: false, reason: 'unavailable' };
+            }
+            const entry: HistoryEntry = busy
+              ? // Read past: without its progress, never marked
+                { key: 'e1', row: null, unfinished: true, watchedAt: NOW - DAY }
+              : {
+                  key: 'e1',
+                  row: row('Show One', 'Episode 1', NOW - DAY),
+                  watchedAt: NOW - DAY,
+                };
+            return {
+              ok: true,
+              page: {
+                answered: busy ? [] : ['t1'],
+                entries: [entry],
+                invalid: 0,
+              },
+            };
+          },
+          secret,
+        },
+      }),
+    });
+    /** A run to its end, its retries after a busy answer included */
+    const oneRun = async () => {
+      sqsMessages.length = 0;
+      await syncNow();
+      const message = queued().at(-1)!;
+      for (;;) {
+        const outcome = await runSync(message, () => true, {
+          ...noPause,
+          readerOf: titleReader,
+        });
+        if (typeof outcome === 'string') {
+          return outcome;
+        }
+      }
+    };
+    const busyTitles = async () =>
+      (await getConnection(USER_ID, 'netflix'))?.sync?.busy ?? [];
+
+    beforeEach(() => {
+      busy = true;
+      readPast.length = 0;
+    });
+
+    it('fails the run, which then carries on there once the title answers, its strike cleared', async () => {
+      await seedConnection();
+      expect(await oneRun()).toBe('failed');
+      expect(watched()).toEqual([]);
+      expect(await busyTitles()).toEqual([
+        expect.objectContaining({ key: 't1', runs: 1 }),
+      ]);
+
+      busy = false;
+      expect(await oneRun()).toBe('done');
+      expect(watched().map((mark) => mark.episodeNumber)).toEqual([1]);
+      expect(await busyTitles()).toEqual([]);
+    });
+
+    it('reads past it on the fourth run once it was busy on three in a row', async () => {
+      await seedConnection();
+      for (const _ of [1, 2, 3]) {
+        expect(await oneRun()).toBe('failed');
+      }
+      expect(readPast.every((given) => given.length === 0)).toBe(true);
+      expect(await busyTitles()).toEqual([
+        expect.objectContaining({ key: 't1', runs: 3 }),
+      ]);
+
+      readPast.length = 0;
+      expect(await oneRun()).toBe('done');
+      expect(readPast[0]).toEqual(['t1']);
+      expect(watched()).toEqual([]);
+    });
   });
 });
 

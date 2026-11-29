@@ -83,17 +83,23 @@ export const primeRow = (
   watchedAt: number,
 ): ImportRow | null => {
   const episode = primeEpisode(episodeText);
+  if (!episode) {
+    return null;
+  }
   // A later part of a split season numbers its episodes from 1 again, so
-  // only the name finds the episode in TMDB's whole season
-  const byName = (where.part ?? 1) > 1 && episode?.name;
-  return episode
-    ? {
-        episode: byName ? episode.name : episode.number,
-        index,
-        season: where.season,
-        title: where.show,
-        watchedAt,
-        watchProvider: PRIME_VIDEO,
-      }
-    : null;
+  // only the name finds the episode in TMDB's whole season; without one, a
+  // cell no number is read from leaves it to the review list
+  const part = where.part ?? 1;
+  const cell =
+    part === 1
+      ? episode.number
+      : episode.name || `Part ${part} · ${episode.number}`;
+  return {
+    episode: cell,
+    index,
+    season: where.season,
+    title: where.show,
+    watchedAt,
+    watchProvider: PRIME_VIDEO,
+  };
 };

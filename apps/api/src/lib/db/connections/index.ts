@@ -62,6 +62,15 @@ const StoredSyncSchema = v.pipe(
   v.object({
     ...ConnectionSyncRunSchema.entries,
     /**
+     * Titles whose lookup was busy, newest first: on how many runs in a row,
+     * and the last of them. Carried from run to run; cleared once one answers
+     */
+    busy: v.optional(
+      v.array(
+        v.object({ key: v.string(), runId: v.string(), runs: v.number() }),
+      ),
+    ),
+    /**
      * The first run's id in a chain of resumed runs: it tags the chain's
      * writes, so a resuming run counts the failed run's work as its own.
      */

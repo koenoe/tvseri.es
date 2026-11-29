@@ -161,6 +161,32 @@ describe('person known for', () => {
       title: 'Trumbo',
     });
   });
+
+  it('takes the search result that is this person, never a more famous namesake', async () => {
+    const result = (id: number, title: string) => ({
+      id,
+      known_for: [
+        { id, media_type: 'tv', name: title, poster_path: `/${id}.jpg` },
+      ],
+      name: 'Sam Jones',
+    });
+    onTmdb('/person/500', { id: 500, name: 'Sam Jones' });
+    onTmdb('/person/600', { id: 600, name: 'Sam Jones' });
+    onTmdb('/search/person', {
+      results: [result(400, 'Famous Show'), result(500, 'Own Show')],
+    });
+
+    const titles = async (id: number) =>
+      (
+        (await (
+          await request(`/person/${id}/known-for`)
+        ).json()) as ReadonlyArray<{ title: string }>
+      ).map(({ title }) => title);
+
+    expect(await titles(500)).toEqual(['Own Show']);
+    // Not among the results at all: nothing rather than someone else's
+    expect(await titles(600)).toEqual([]);
+  });
 });
 
 describe('merged credits', () => {

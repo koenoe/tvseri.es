@@ -81,11 +81,18 @@ const guessedSeason = (text: string) => {
   return { season: named.season ?? 0, show: named.show ?? text };
 };
 
-type Flattened = Readonly<{ invalid: number; played: ReadonlyArray<Played> }>;
+type Flattened = Readonly<{
+  /** Detail pages that answered */
+  answered: ReadonlyArray<string>;
+  invalid: number;
+  played: ReadonlyArray<Played>;
+}>;
 
 type SeasonOf = (entry: PrimeEntry) => Promise<
   | Readonly<{
       ok: true;
+      /** The detail page read (its id), null when none was */
+      title: string | null;
       /** By episode gti; null when the season page couldn't be read */
       progress: ReadonlyMap<string, number> | null;
       season: Played['season'];
@@ -133,18 +140,24 @@ const episodesOf = (
 };
 
 /**
- * Amazon's sign-in, or `MAX_FAILED_LOOKUPS` busy or down, fails the page. A
- * page with nothing in the known shape (and nothing merely left out) has
+ * Amazon's sign-in fails the page, and so does a season page busy or down,
+ * naming every busy one (asking no more after `MAX_FAILED_LOOKUPS`): read
+ * past without its progress, a finished episode would never come round
+ * again. Only a season in `readPast` (busy on too many runs) is read past.
+ * A page with nothing in the known shape (and nothing merely left out) has
  * changed.
  */
 const flatten = async (
   raw: ReadonlyArray<unknown>,
   seasonOf: SeasonOf,
+  readPast: ReadonlySet<string> = new Set(),
 ): Promise<Readonly<{ ok: true; flattened: Flattened }> | ReadFailure> => {
   // Entries outside the known shape, and episodes left out for their season
   let outOfShape = 0;
-  let failedLookups = 0;
   const played: Played[] = [];
+  const answered: string[] = [];
+  const busy: string[] = [];
+  let retryAfterSeconds: number | undefined;
   for (const item of raw) {
     const entry = parseEntry(item);
     if (!entry) {
@@ -175,15 +188,22 @@ const flatten = async (
       if (resolved.reason === 'signed-out') {
         return resolved;
       }
-      if (resolved.reason === 'unavailable') {
-        failedLookups += 1;
-        if (failedLookups >= MAX_FAILED_LOOKUPS) {
-          return resolved;
+      const title = resolved.busy?.[0] ?? entry.gti;
+      if (resolved.reason === 'unavailable' && !readPast.has(title)) {
+        busy.push(title);
+        retryAfterSeconds = resolved.retryAfterSeconds ?? retryAfterSeconds;
+        if (busy.length >= MAX_FAILED_LOOKUPS) {
+          break;
         }
+        continue;
       }
+      // Withheld or gone for its own reasons, or busy run after run: asking
+      // again won't help
       console.warn(
-        `[${LABEL}] ${episodes.length} episodes read from their title alone: their detail page answered ${resolved.reason}`,
+        `[${LABEL}] ${episodes.length} episodes read from their title alone: detail page ${title} answered ${resolved.reason}`,
       );
+    } else if (resolved.title) {
+      answered.push(resolved.title);
     }
     // Never left out: without a sure season, the title's own words go to
     // the matcher, and what it can't place waits in the review list
@@ -203,18 +223,29 @@ const flatten = async (
       });
     }
   }
+  if (busy.length > 0) {
+    return {
+      busy,
+      ok: false,
+      reason: 'unavailable',
+      ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
+    };
+  }
   if (played.length === 0 && outOfShape > 0) {
     return readFailure('changed');
   }
   played.sort((a, b) => b.time - a.time);
   return {
-    flattened: { invalid: outOfShape, played },
+    flattened: { answered, invalid: outOfShape, played },
     ok: true,
   };
 };
 
 /** A page of only trailers and extras has no entries but isn't the end */
-const toPage = ({ invalid, played }: Flattened, more: boolean): HistoryPage => {
+const toPage = (
+  { answered, invalid, played }: Flattened,
+  more: boolean,
+): HistoryPage => {
   const entries: HistoryEntry[] = [];
   for (const play of played) {
     const index = entries.length;
@@ -248,7 +279,12 @@ const toPage = ({ invalid, played }: Flattened, more: boolean): HistoryPage => {
       });
     }
   }
-  return more ? { entries, invalid, more } : { entries, invalid };
+  return {
+    ...(answered.length > 0 && { answered }),
+    entries,
+    invalid,
+    ...(more && { more }),
+  };
 };
 
 const latestOf = (played: ReadonlyArray<Played>): ConnectionLatest | null => {
@@ -367,14 +403,14 @@ const createHistory = (
         : null;
     const id = seasonPages ? detailId(entry.href) : null;
     if (!id) {
-      return { ok: true, progress: null, season: fromTitle };
+      return { ok: true, progress: null, season: fromTitle, title: null };
     }
     let detail = details.get(id);
     if (!detail) {
       await pace();
       const read = await readSeasonDetail(jar, id);
       if (!read.ok) {
-        return read;
+        return read.reason === 'unavailable' ? { ...read, busy: [id] } : read;
       }
       detail = read.detail;
       details.set(id, detail);
@@ -383,6 +419,7 @@ const createHistory = (
       ok: true,
       progress: detail.progress,
       season: fromTitle ?? seasonFrom(named, detail),
+      title: id,
     };
   };
 
@@ -406,7 +443,7 @@ const createHistory = (
     }
     if (!read.answer) {
       return {
-        flattened: { invalid: 0, played: [] },
+        flattened: { answered: [], invalid: 0, played: [] },
         more: false,
         next: null,
         ok: true,
@@ -414,7 +451,7 @@ const createHistory = (
       };
     }
     const { nextToken, profileName } = read.answer;
-    const flat = await flatten(read.answer.entries, seasonOf);
+    const flat = await flatten(read.answer.entries, seasonOf, options.readPast);
     return flat.ok
       ? {
           ...flat,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { createEpisodeMatcher } from './matcher';
 import { primeEpisode, primeRow, primeSeason } from './primeRow';
 
 describe('primeSeason', () => {
@@ -111,5 +112,28 @@ describe('primeRow', () => {
         1,
       ),
     ).toMatchObject({ episode: 'The Lost Moment', season: 5 });
+  });
+
+  it('sends a later part’s nameless episode to review: its number is the part’s, not the season’s', async () => {
+    const episodes = Array.from({ length: 20 }, (_, at) => ({
+      episodeNumber: at + 1,
+      title: `Title ${at + 1}`,
+    }));
+    const series = { id: 7, numberOfSeasons: 5, title: 'Vikings' };
+    const { match } = createEpisodeMatcher({
+      getSeason: async () => ({ episodes, seasonNumber: 5 }) as never,
+      getTvSeries: async () => series as never,
+      searchTvSeries: async () => [series] as never,
+    });
+    const row = primeRow(
+      { part: 2, season: 5, show: 'Vikings' },
+      'Episode 3',
+      0,
+      1,
+    );
+    expect(await match(row!)).toMatchObject({
+      kind: 'problem',
+      problem: { kind: 'episode-not-found' },
+    });
   });
 });

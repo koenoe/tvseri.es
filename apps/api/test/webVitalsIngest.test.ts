@@ -54,12 +54,52 @@ describe('POST /metrics/web-vitals', () => {
     });
 
     expect(res.status).toBe(204);
-    expect(webVitals().map((message) => message.body)).toEqual(batch);
+    expect(
+      webVitals().map((message) => (message.body as WebVitalRecord).name),
+    ).toEqual(batch.map(({ name }) => name));
+    expect(
+      webVitals().map(
+        (message) => (message.body as WebVitalRecord).navigationType,
+      ),
+    ).toEqual(batch.map(({ navigationType }) => navigationType));
     expect(
       webVitals().every(
         (message) => message.queueUrl === 'https://sqs.test/metrics',
       ),
     ).toBe(true);
+  });
+
+  it('stamps each record with the time it arrived: a browser’s clock never names the day', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 20, 9), toFake: ['Date'] });
+    const res = await request('/metrics/web-vitals', {
+      body: [
+        { ...record('navigate'), timestamp: '2099-01-01T00:00:00.000Z' },
+        { ...record('reload'), timestamp: 'not a time' },
+      ],
+      method: 'POST',
+    });
+
+    expect(res.status).toBe(204);
+    expect(
+      webVitals().map((message) => (message.body as WebVitalRecord).timestamp),
+    ).toEqual(['2026-11-20T09:00:00.000Z', '2026-11-20T09:00:00.000Z']);
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['an id', { id: 'v'.repeat(65) }],
+    ['a route', { route: `/${'r'.repeat(256)}` }],
+    ['a path', { path: `/${'p'.repeat(2048)}` }],
+    ['a timestamp', { timestamp: 't'.repeat(65) }],
+    ['a device type', { device: { type: 'd'.repeat(33) } }],
+  ])('refuses %s longer than any real one', async (_, field) => {
+    const res = await request('/metrics/web-vitals', {
+      body: [{ ...record('navigate'), ...field }],
+      method: 'POST',
+    });
+
+    expect(res.status).toBe(400);
+    expect(webVitals()).toHaveLength(0);
   });
 
   it('refuses a navigation type it does not know', async () => {

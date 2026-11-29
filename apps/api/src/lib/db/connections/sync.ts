@@ -51,6 +51,8 @@ const nextSync = (
     ...freshSync(now, syncedThrough, scope),
     // Waiting for the play after them, whichever run reads it
     ...(previous?.unfinished && { unfinished: previous.unfinished }),
+    // Counted across runs, in a row
+    ...(previous?.busy && { busy: previous.busy }),
   };
   return previous && previous.state !== 'ok'
     ? {

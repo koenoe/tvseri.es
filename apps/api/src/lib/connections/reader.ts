@@ -18,8 +18,8 @@ import type {
 export const NO_PROFILE = 'default';
 
 /**
- * Lookups that may fail on one page before the page is read again later:
- * one title never holds the sync up, and an outage doesn't drop a page.
+ * Busy lookups (a title's own page) on one page before the reader stops
+ * asking: that many is the service being down, not one title
  */
 export const MAX_FAILED_LOOKUPS = 3;
 
@@ -39,6 +39,11 @@ export type ReadFailureReason =
   | 'unavailable';
 
 export type ReadFailure = Readonly<{
+  /**
+   * `unavailable` for a title's lookup: the titles busy on the page (the
+   * sync counts the runs each was busy on, `StoredSync.busy`)
+   */
+  busy?: ReadonlyArray<string>;
   ok: false;
   reason: ReadFailureReason;
   /** An `unavailable` service's `Retry-After`; the sync waits that long instead of its own pause */
@@ -51,7 +56,10 @@ export type HistoryEntry = Readonly<{
   /**
    * Null for a film: counted, never written or kept for review. On an
    * unfinished entry, set only when the service's own progress says where
-   * it stopped (null: unknown), and used only to suggest it
+   * it stopped (null: unknown), and used only to suggest it. Progress that
+   * could be read another time (a busy lookup) fails the page instead, but
+   * for a title in `readPast`: a run reads past an unknown entry, and later
+   * runs stop before it
    */
   row: ImportRow | null;
   /**
@@ -64,6 +72,8 @@ export type HistoryEntry = Readonly<{
 }>;
 
 export type HistoryPage = Readonly<{
+  /** Titles whose lookups answered on the page: a busy run of theirs is over */
+  answered?: ReadonlyArray<string>;
   /** Newest first */
   entries: ReadonlyArray<HistoryEntry>;
   /** Entries not in the service's documented shape: left out, counted */
@@ -89,6 +99,11 @@ export type ReadPageOptions = Readonly<{
   from?: PageCursor | null;
   /** Whether the step may make another request (a walk to the page stops when not) */
   hasTime: () => boolean;
+  /**
+   * Titles busy on too many runs in a row: when busy again, their plays are
+   * read past (logged), so one broken title can't hold the sync up for good
+   */
+  readPast?: ReadonlySet<string>;
 }>;
 
 export type PageRead =

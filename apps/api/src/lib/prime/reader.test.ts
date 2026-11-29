@@ -191,6 +191,7 @@ describe('primeReader: a page', () => {
       next: { page: 1, token: 'cursor-1' },
       ok: true,
       page: {
+        answered: ['0DETAIL1'],
         entries: [
           {
             key: key(2),
@@ -240,6 +241,7 @@ describe('primeReader: a page', () => {
       next: null,
       ok: true,
       page: {
+        answered: ['0DETAIL5'],
         entries: [
           {
             key: key(6),
@@ -475,6 +477,58 @@ describe('primeReader: a page', () => {
       ['busy twice (503)', () => json({}, 503)],
       ['timing out twice', timeout],
       ['refused as busy (429)', json({}, 429)],
+    ])(
+      'tries the page later, rather than read its episode past unmarked, on one lookup %s, naming it',
+      async (_, answer) => {
+        answers.set(detailUrl(2), answer);
+        const session = await open();
+        expect(await session.readPage(0)).toEqual({
+          busy: ['0DETAIL2'],
+          ok: false,
+          reason: 'unavailable',
+        });
+        // The rest are still asked: every busy title on the page is named
+        expect(urls()).toContain(detailUrl(4));
+      },
+    );
+
+    it('stops asking once three lookups are busy or down: the service is', async () => {
+      for (const n of [1, 2, 3]) {
+        answers.set(detailUrl(n), json({}, 503));
+      }
+      const session = await open();
+      expect(await session.readPage(0)).toEqual({
+        busy: ['0DETAIL1', '0DETAIL2', '0DETAIL3'],
+        ok: false,
+        reason: 'unavailable',
+      });
+      expect(urls()).not.toContain(detailUrl(4));
+    });
+
+    it('reads past a title busy on too many runs, as before, and logs it', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      answers.set(detailUrl(2), json({}, 503));
+      const session = await open();
+      const read = await session.readPage(0, {
+        hasTime: () => true,
+        readPast: new Set(['0DETAIL2']),
+      });
+      expect('page' in read && read.page.entries.map(({ key }) => key)).toEqual(
+        [key(5), key(6), key(7), key(8), key(9)],
+      );
+      expect(
+        'page' in read && read.page.entries.find(({ key: k }) => k === key(6)),
+      ).toMatchObject({ row: null, unfinished: true });
+      expect(String(warn.mock.calls.at(-1)?.[0])).toContain('0DETAIL2');
+      // The others answered: their busy runs, if any, are over
+      expect('page' in read && read.page.answered).toEqual([
+        '0DETAIL1',
+        '0DETAIL3',
+        '0DETAIL4',
+      ]);
+    });
+
+    it.each<readonly [string, Answer]>([
       [
         'withheld (403): a title’s page says nothing of the session',
         json({}, 403),
@@ -510,32 +564,18 @@ describe('primeReader: a page', () => {
       },
     );
 
-    it('tries the page later when three lookups are busy or down', async () => {
-      for (const n of [1, 2, 3]) {
-        answers.set(detailUrl(n), json({}, 503));
-      }
+    it('carries the lookup’s Retry-After to the loop', async () => {
+      answers.set(
+        detailUrl(2),
+        () =>
+          new Response(null, {
+            headers: { 'retry-after': '600' },
+            status: 429,
+          }),
+      );
       const session = await open();
       expect(await session.readPage(0)).toEqual({
-        ok: false,
-        reason: 'unavailable',
-      });
-      // The fourth season isn't asked about once the page is to be read again
-      expect(urls()).not.toContain(detailUrl(4));
-    });
-
-    it('carries the last lookup’s Retry-After to the loop', async () => {
-      for (const n of [1, 2, 3]) {
-        answers.set(
-          detailUrl(n),
-          () =>
-            new Response(null, {
-              headers: { 'retry-after': '600' },
-              status: 429,
-            }),
-        );
-      }
-      const session = await open();
-      expect(await session.readPage(0)).toEqual({
+        busy: ['0DETAIL2'],
         ok: false,
         reason: 'unavailable',
         retryAfterSeconds: 600,

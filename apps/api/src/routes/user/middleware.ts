@@ -9,7 +9,7 @@ import {
   auth,
   type SignedInGuard,
 } from '@/middleware/auth';
-import { UserRefSchema } from '@/utils/params';
+import { UserRefSchema, YearParamSchema } from '@/utils/params';
 
 export type UserVariables = {
   /** Includes the internal activity fields: never return it as is */
@@ -65,15 +65,6 @@ const checkIsMe = <T extends UserVariables>(): MiddlewareHandler<{
  * Automatically runs auth() first.
  */
 export const requireIsMe = (): SignedInGuard => every(auth(), checkIsMe());
-
-/** A stats year: four digits, 2000 to 2100 */
-const YearParamSchema = v.pipe(
-  v.string(),
-  v.regex(/^\d{4}$/),
-  v.transform(Number),
-  v.minValue(2000),
-  v.maxValue(2100),
-);
 
 export const yearMiddleware = <
   T extends { year: number },

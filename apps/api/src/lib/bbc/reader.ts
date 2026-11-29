@@ -59,11 +59,23 @@ const watched = (play: ActivityPlay, episode: BbcEpisode) =>
         episode.durationSeconds,
       );
 
-/** iPlayer's catalogue being down, or /programmes on several PIDs, fails the page */
+/**
+ * iPlayer's catalogue busy or down fails the page, and so does /programmes
+ * for any episode, naming every busy one (asking no more after
+ * `MAX_FAILED_LOOKUPS`): left out, its play would be behind the next sync's
+ * cut-off for good. Only an episode in `readPast` (busy on too many runs) is
+ * left out.
+ */
 const episodesOf = async (
   plays: ReadonlyArray<ActivityPlay>,
+  readPast: ReadonlySet<string> = new Set(),
 ): Promise<
-  | Readonly<{ ok: true; episodes: ReadonlyMap<string, BbcEpisode> }>
+  | Readonly<{
+      ok: true;
+      /** Episodes /programmes answered for */
+      answered: ReadonlyArray<string>;
+      episodes: ReadonlyMap<string, BbcEpisode>;
+    }>
   | ReadFailure
 > => {
   // A live play without a position can't count: no need to know it
@@ -76,28 +88,35 @@ const episodesOf = async (
   }
   const episodes = new Map(catalogue.episodes);
   const missing = asked.filter((play) => !episodes.has(play.pid));
-  let failed = 0;
+  const answered: string[] = [];
+  const busy = new Set<string>();
   for (const batch of chunk(missing, LOOKUPS_AT_ONCE)) {
     const found = await Promise.all(
       batch.map((play) => readProgramme(play.pid, play.versionPid)),
     );
-    for (const episode of found) {
-      if (episode === 'unavailable') {
-        failed += 1;
-      } else if (episode !== 'unknown') {
-        episodes.set(episode.id, episode);
+    found.forEach((episode, at) => {
+      const { pid } = batch[at]!;
+      if (episode !== 'unavailable') {
+        answered.push(pid);
+        if (episode !== 'unknown') {
+          episodes.set(episode.id, episode);
+        }
+      } else if (readPast.has(pid)) {
+        console.warn(
+          `[${LABEL}] episode ${pid} left out: /programmes busy run after run`,
+        );
+      } else {
+        busy.add(pid);
       }
-    }
-    if (failed >= MAX_FAILED_LOOKUPS) {
-      return readFailure('unavailable');
+    });
+    if (busy.size >= MAX_FAILED_LOOKUPS) {
+      break;
     }
   }
-  if (failed > 0) {
-    console.warn(
-      `[${LABEL}] ${failed} episodes left out: /programmes was busy or down`,
-    );
+  if (busy.size > 0) {
+    return { busy: [...busy], ok: false, reason: 'unavailable' };
   }
-  return { episodes, ok: true };
+  return { answered, episodes, ok: true };
 };
 
 /**
@@ -144,6 +163,7 @@ const readPlays = (
 const readWatched = async (
   jar: CookieJar,
   page: number,
+  readPast?: ReadonlySet<string>,
 ): Promise<Readonly<{ ok: true; page: HistoryPage }> | ReadFailure> => {
   const read = await readActivityPage(jar, page);
   if (!read.ok) {
@@ -155,7 +175,7 @@ const readWatched = async (
   if (read.plays.length === 0 && read.invalid > 0) {
     return readFailure('changed');
   }
-  const catalogue = await episodesOf(read.plays);
+  const catalogue = await episodesOf(read.plays, readPast);
   if (!catalogue.ok) {
     return catalogue;
   }
@@ -184,7 +204,16 @@ const readWatched = async (
   // A page of plays not yet watched has no entries but isn't the end; a
   // page without any play is
   const more = read.plays.length + read.invalid > 0;
-  return { ok: true, page: { entries, invalid: read.invalid, more } };
+  const { answered } = catalogue;
+  return {
+    ok: true,
+    page: {
+      ...(answered.length > 0 && { answered }),
+      entries,
+      invalid: read.invalid,
+      more,
+    },
+  };
 };
 
 const latestOf = async (
@@ -238,9 +267,9 @@ export const bbcReader: ServiceReader = {
     return {
       ok: true,
       session: {
-        readPage: async (page) => {
+        readPage: async (page, options) => {
           await pace();
-          return readWatched(jar, page);
+          return readWatched(jar, page, options?.readPast);
         },
         // Whatever the BBC renews on a read is stored after the page
         get secret() {

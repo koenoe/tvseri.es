@@ -101,7 +101,9 @@ export async function fetchPersonKnownFor(
   person: Person,
 ): Promise<ReadonlyArray<TvSeries | Movie>> {
   const results = await searchPerson(person.name);
-  return results[0]?.knownFor.filter((item) => !!item.posterImage) ?? [];
+  // Searched by name: a more famous namesake may come first
+  const own = results.find((result) => result.id === person.id);
+  return own?.knownFor.filter((item) => !!item.posterImage) ?? [];
 }
 
 /**

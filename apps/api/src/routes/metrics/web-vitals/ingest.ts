@@ -17,7 +17,12 @@ const app = new Hono<{ Variables: Variables }>();
  * Accepts an array of metrics (batched on visibilitychange/pagehide).
  */
 app.post('/', vValidator('json', WebVitalsBatchSchema), async (c) => {
-  const metrics = c.req.valid('json');
+  // The raw row's day and sort key come from the timestamp: the arrival
+  // time, as a browser's clock may be off or made up
+  const arrived = new Date().toISOString();
+  const metrics = c.req
+    .valid('json')
+    .map((metric) => ({ ...metric, timestamp: arrived }));
 
   if (metrics.length === 0) {
     return c.body(null, 204);

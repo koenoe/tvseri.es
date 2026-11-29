@@ -6,10 +6,14 @@ const MetricClientSchema = v.object({
   version: v.nullable(v.string()),
 });
 
+/** A browser's text, capped: the raw rows' keys and the aggregates' are built from it */
+const boundedString = (max: number) => v.pipe(v.string(), v.maxLength(max));
+
 const MetricDeviceSchema = v.object({
   os: v.optional(v.nullable(v.string())),
   osVersion: v.optional(v.nullable(v.string())),
-  type: v.string(),
+  /** 'mobile', 'tablet' or 'desktop' from the web */
+  type: boundedString(32),
 });
 
 export const DependencyMetricSchema = v.object({
@@ -182,14 +186,16 @@ export const WebVitalRecordSchema = v.object({
   /** Delta between current value and last-reported value (useful for CLS) */
   delta: v.number(),
   device: MetricDeviceSchema,
-  /** Unique ID for deduplication across multiple reports */
-  id: v.string(),
+  /** web-vitals' own id for the metric ("v5-<ms>-<13 digits>"), one per metric and load */
+  id: boundedString(64),
   name: WebVitalNameSchema,
   navigationType: NavigationTypeSchema,
-  path: v.string(),
+  path: boundedString(2048),
   rating: WebVitalRatingSchema,
-  route: v.string(),
-  timestamp: v.string(),
+  /** The path's route template (`/[id]/[[...slug]]`) */
+  route: boundedString(256),
+  /** The browser's; the API replaces it with the time the record arrived */
+  timestamp: boundedString(64),
   type: v.literal('web-vital'),
   value: v.number(),
 });

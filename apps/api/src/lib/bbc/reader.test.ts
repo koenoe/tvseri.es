@@ -239,6 +239,8 @@ describe('bbcReader.open', () => {
     expect(await session.readPage(0)).toEqual({
       ok: true,
       page: {
+        // Gone from iPlayer, named by /programmes
+        answered: ['m0020eee', 'm0020fff'],
         entries: [
           { key: 'm0020aaa', row: harbour(3, 0, T0), watchedAt: T0 },
           {
@@ -371,7 +373,7 @@ describe('bbcReader.open', () => {
     const session = await opened();
     expect(await session.readPage(0)).toEqual({
       ok: true,
-      page: { entries: [], invalid: 0, more: true },
+      page: { answered: [unmeasured], entries: [], invalid: 0, more: true },
     });
   });
 
@@ -410,23 +412,61 @@ describe('bbcReader.open', () => {
     return pids;
   };
 
-  it('leaves out an episode /programmes can’t answer for now, and reads the rest', async () => {
-    expired(5, 2);
+  const programmeCalls = () =>
+    fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/programmes/'),
+    );
+
+  it('tries the page later, rather than leave an episode out for good, when /programmes can’t answer for one, naming it', async () => {
+    expired(5, 1);
     const session = await opened();
-    const read = await session.readPage(0);
+    expect(await session.readPage(0)).toEqual({
+      busy: ['m0030x0'],
+      ok: false,
+      reason: 'unavailable',
+    });
+    // The rest are still asked: every busy episode on the page is named
+    expect(
+      programmeCalls().some(([url]) => String(url).includes('m0030x4')),
+    ).toBe(true);
+  });
+
+  it('stops asking once three are busy or down: /programmes is', async () => {
+    expired(5, 3);
+    const session = await opened();
+    expect(await session.readPage(0)).toEqual({
+      busy: ['m0030x0', 'm0030x1', 'm0030x2'],
+      ok: false,
+      reason: 'unavailable',
+    });
+    expect(
+      programmeCalls().some(([url]) => String(url).includes('m0030x4')),
+    ).toBe(false);
+  });
+
+  it('leaves out an episode busy on too many runs, as before, and logs it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expired(5, 1);
+    const session = await opened();
+    const read = await session.readPage(0, {
+      hasTime: () => true,
+      readPast: new Set(['m0030x0']),
+    });
     expect('page' in read && read.page.entries.map(({ key }) => key)).toEqual([
+      'm0030x1',
       'm0030x2',
       'm0030x3',
       'm0030x4',
     ]);
-  });
-
-  it('tries the page later when /programmes is down for several episodes', async () => {
-    expired(5, 3);
-    const session = await opened();
-    expect(await session.readPage(0)).toEqual({
-      ok: false,
-      reason: 'unavailable',
-    });
+    expect(warn.mock.calls.map(([line]) => String(line)).join('\n')).toContain(
+      'm0030x0',
+    );
+    // The others answered: their busy runs, if any, are over
+    expect('page' in read && read.page.answered).toEqual([
+      'm0030x1',
+      'm0030x2',
+      'm0030x3',
+      'm0030x4',
+    ]);
   });
 });

@@ -85,9 +85,14 @@ const aggregateWebVitals = (
     };
   };
 
+  // Each metric has its own id: a load is counted by its TTFB, the one
+  // metric web-vitals reports for every load (and bfcache restore), visible
+  // or not, interacted with or not. Distinct ids: a re-sent row counts once
   const countPageviews = (recs: WebVitalRecord[]): number => {
-    const uniqueIds = new Set(recs.map((r) => r.id));
-    return uniqueIds.size * SAMPLE_RATE_MULTIPLIER;
+    const loads = new Set(
+      recs.filter((r) => r.name === 'TTFB').map((r) => r.id),
+    );
+    return loads.size * SAMPLE_RATE_MULTIPLIER;
   };
 
   const createAggregate = (

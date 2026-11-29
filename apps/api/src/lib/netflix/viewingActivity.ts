@@ -112,11 +112,9 @@ export const openSession = async (
   return { ok: true, session: { build, guid, jar } };
 };
 
-/** `guid` may be the linked profile rather than the one `/browse` landed on */
 export const readActivityPage = async (
   session: NetflixSession,
   page: number,
-  guid = session.guid,
 ): Promise<Readonly<{ ok: true; page: ActivityPage }> | ReadFailure> => {
   const callPath = encodeURIComponent(
     `["aui","viewingActivity",${page},${PAGE_SIZE}]`,
@@ -125,7 +123,7 @@ export const readActivityPage = async (
   const answer = await ask(
     `${ORIGIN}/api/aui/pathEvaluator/web/^2.0.0?method=call&callPath=${callPath}&falcor_server=0.1.0`,
     {
-      body: `param=${encodeURIComponent(JSON.stringify({ guid }))}`,
+      body: `param=${encodeURIComponent(JSON.stringify({ guid: session.guid }))}`,
       headers: {
         accept: '*/*',
         'content-type': 'application/x-www-form-urlencoded',
@@ -180,9 +178,7 @@ const VideoSchema = v.object({
   runtime: Seconds,
 });
 const ProgressResponseSchema = v.object({
-  jsonGraph: v.object({
-    videos: v.fallback(v.record(v.string(), v.unknown()), {}),
-  }),
+  jsonGraph: v.object({ videos: v.record(v.string(), v.unknown()) }),
 });
 
 /** Netflix's own share of a title that counts as seen when it has no credits mark */

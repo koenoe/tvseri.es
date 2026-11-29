@@ -1,3 +1,4 @@
+import { CLAMP_GAP, READ_MORE_ROW } from '@/components/ui/fold/clampLayout';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
@@ -41,8 +42,13 @@ const TITLE_GHOST = cn(
 );
 
 const META_GHOST = cn(HERO_META_ROW, PULSE);
-/** Laid out as `ClampedText`: the lines, then the toggle 8px under them */
-const DESCRIPTION_GHOST = cn(HERO_DESCRIPTION, 'flex flex-col gap-2', PULSE);
+/** Laid out as `ClampedText` with Read more (`HeroSynopsis`): the lines, then the control under them */
+const DESCRIPTION_GHOST = cn(
+  HERO_DESCRIPTION,
+  'flex flex-col',
+  CLAMP_GAP,
+  PULSE,
+);
 
 /**
  * The description's three lines (its clamp): 22px lines on phones, 28px on
@@ -55,17 +61,17 @@ const DESCRIPTION_LINES = ['w-full', 'w-full', 'w-3/5'].map((bar, index) => ({
 const DESCRIPTION_LINE = 'flex h-[22px] items-center md:h-7';
 
 /**
- * The typical synopsis overflows three lines on phones only, so the More
- * toggle's 24px row is there on phones
+ * The typical synopsis overflows three lines on phones only, so Read more's
+ * row is there on phones
  */
-const TOGGLE_GHOST = 'flex h-6 items-center md:hidden';
-const TOGGLE_BAR = `h-3 w-12 ${BAR}`;
+const TOGGLE_GHOST = cn('flex items-center md:hidden', READ_MORE_ROW);
+const TOGGLE_BAR = `h-2.5 w-15 ${BAR}`;
 
 /**
  * The hero for a show that is not known yet (the page's loading shell): the
  * hero's own grid and cells, with quiet bars where the title, facts,
  * description and actions go. The description is the typical show's: its
- * three-line clamp, with the More toggle on phones; the actions are the four
+ * three-line clamp, with Read more on phones; the actions are the four
  * circles and the rating.
  */
 export default function HeroSkeleton() {

@@ -1,3 +1,5 @@
+import type { ClampFit } from '@/components/ui/fold/ClampedText';
+
 /**
  * The hero's grid cells, shared by the hero and the page's loading shell so
  * both draw the same boxes. Phones and desktop stack the same rows: the
@@ -45,7 +47,8 @@ export const HERO_PROMPT_SLOT =
  * The synopsis' cell: four fifths of the 1216 page, wider than the progress
  * line and the prompt above it: fewer lines, so the hero stays short. It
  * holds the text clamped to three lines and, when the clamp cuts it, the
- * More toggle; the Storyline band below keeps the full text.
+ * More toggle (on phones Read more, which opens it whole in a sheet:
+ * `HeroSynopsis`); the Storyline band below keeps the full text.
  */
 export const HERO_DESCRIPTION =
   'col-start-1 row-start-3 max-w-[973px] max-md:mb-5 md:mb-6 md:group-data-docked/hero:hidden';
@@ -65,3 +68,9 @@ export const HERO_RATING_CELL = 'empty:hidden max-md:mr-auto';
 
 export const HERO_ACTIONS_ROW =
   'col-start-1 row-start-4 flex items-center md:mb-6 md:gap-12 md:group-data-docked/hero:hidden';
+
+/**
+ * Read more's first guess: prose overflowed three lines from about 140
+ * characters at 390 and 380 at 1440, so a little under that
+ */
+export const HERO_DESCRIPTION_FIT: ClampFit = { base: 120, md: 340 };

@@ -91,7 +91,7 @@ export default function Sidebar({ person }: Readonly<{ person: Person }>) {
           <Links id={person.id} imdbId={person.imdbId} name={person.name} />
         </Suspense>
       </div>
-      {bio ? <Bio text={bio} /> : null}
+      {bio ? <Bio name={person.name} text={bio} /> : null}
       <Suspense fallback={<FamilyFactsSkeleton />}>
         <FamilyFacts died={died} id={person.id} />
       </Suspense>

@@ -63,7 +63,20 @@ describe('LineFacts: one line, the same words at every width', () => {
 });
 
 describe('ProgressLineLayout (one rule for the hero, the sheet and the placeholder)', () => {
-  it('one row; under 28rem the facts and the chevron take the next row, the % stays by the bar', () => {
+  it('the chevron follows the facts 4px on, at every width: the line reads as one link', () => {
+    const { container } = render(
+      <ProgressLineLayout end="›" facts="facts" percent="76%" track={<i />} />,
+    );
+    const line =
+      container.firstElementChild?.firstElementChild?.lastElementChild;
+    const [facts, end] = [...(line?.children ?? [])];
+    // the facts take their words' width, not the row's
+    expect(facts?.className).not.toMatch(/flex-1|grow/);
+    expect(end?.textContent).toBe('›');
+    expect(end?.className).toMatch(/\bml-1\b/);
+  });
+
+  it('one row; under 28rem the facts and the chevron after them take the next row, the % stays by the bar', () => {
     const { container } = render(
       <ProgressLineLayout end="›" facts="facts" percent="76%" track={<i />} />,
     );

@@ -2,10 +2,9 @@
 
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
-
+import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 import { useShow } from '../../_lib/ShowProvider';
 import { closeHistory, toNumberParam } from '../../_lib/urlState';
-import useOpenedOnce from '../../_lib/useOpenedOnce';
 import useShowQuery from '../../_lib/useShowQuery';
 
 /**

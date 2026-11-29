@@ -5,10 +5,9 @@ import { type ReactNode, useState } from 'react';
 import useBackCloses from '@/components/ui/dialog/useBackCloses';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
+import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 import { requestJson } from '@/lib/series/useCachedJson';
-
 import { useShow } from '../../_lib/ShowProvider';
-import useOpenedOnce from '../../_lib/useOpenedOnce';
 import { castAndCrewUrl } from './castSheetData';
 
 // A plain loader, not `next/dynamic`: a chunk that failed is tried again on

@@ -5,6 +5,8 @@ import { act } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PHONE } from '@/lib/media/breakpoints';
+
 import ClampedText, { guessToggleClass } from './ClampedText';
 
 /** The clamped box's heights (jsdom has no layout) */
@@ -25,15 +27,17 @@ const finish = (motion: Motion | undefined) =>
     );
   });
 
-const reduceMotion = (reduced: boolean) =>
+/** The media the page answers: reduced motion, and whether it is a phone */
+const media = (reduced: boolean, phone = false) =>
   vi.stubGlobal(
     'matchMedia',
-    vi.fn(() => ({
+    vi.fn((query: string) => ({
       addEventListener: () => undefined,
-      matches: reduced,
+      matches: query === PHONE ? phone : reduced,
       removeEventListener: () => undefined,
     })),
   );
+const reduceMotion = (reduced: boolean) => media(reduced);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -205,5 +209,103 @@ describe('ClampedText', () => {
     heights.scroll = 66;
     act(() => resize());
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('ClampedText with Read more (phones read the whole text in a sheet)', () => {
+  const readMore = () => ({ open: vi.fn(), preload: vi.fn() });
+
+  it('with a sheet: Read more at every width, never More', () => {
+    heights.scroll = 140;
+    const sheet = readMore();
+    render(
+      <ClampedText fit={FIT} readMore={sheet} text={LONG} textClassName="" />,
+    );
+    const button = screen.getByRole('button', { name: 'Read more' });
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button.className).not.toMatch(/md:hidden/);
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+  });
+
+  it('opens the sheet from Read more, the text staying clamped', () => {
+    heights.scroll = 140;
+    const sheet = readMore();
+    render(
+      <ClampedText fit={FIT} readMore={sheet} text={LONG} textClassName="" />,
+    );
+    const button = screen.getByRole('button', { name: 'Read more' });
+    fireEvent.pointerEnter(button);
+    expect(sheet.preload).toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(sheet.open).toHaveBeenCalledWith(button);
+    expect(isClamped()).toBe(true);
+  });
+
+  it('opens the sheet on a phone tap on the clamped text', () => {
+    media(false, true);
+    heights.scroll = 140;
+    const sheet = readMore();
+    render(
+      <ClampedText fit={FIT} readMore={sheet} text={LONG} textClassName="" />,
+    );
+    fireEvent.click(screen.getByText(LONG));
+    expect(sheet.open).toHaveBeenCalledWith(
+      screen.getByRole('button', { name: 'Read more' }),
+    );
+    expect(isClamped()).toBe(true);
+  });
+
+  it('with a sheet: a click on the text opens the sheet at every width and the text stays clamped', () => {
+    heights.scroll = 140;
+    const sheet = readMore();
+    render(
+      <ClampedText fit={FIT} readMore={sheet} text={LONG} textClassName="" />,
+    );
+    fireEvent.click(screen.getByText(LONG));
+    expect(sheet.open).toHaveBeenCalledTimes(1);
+    expect(isClamped()).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Less' })).toBeNull();
+  });
+
+  it('shows no Read more when the clamp cuts nothing', () => {
+    render(
+      <ClampedText
+        fit={FIT}
+        readMore={readMore()}
+        text={LONG}
+        textClassName=""
+      />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('server-renders Read more by the length guess too', () => {
+    const medium = renderToString(
+      <ClampedText
+        fit={FIT}
+        readMore={readMore()}
+        text={'x'.repeat(200)}
+        textClassName=""
+      />,
+    );
+    expect(medium).toContain('Read more');
+    const short = renderToString(
+      <ClampedText
+        fit={FIT}
+        readMore={readMore()}
+        text="Short."
+        textClassName=""
+      />,
+    );
+    expect(short).not.toContain('<button');
+  });
+
+  it('keeps no Read more without the opt-in (the biography)', () => {
+    heights.scroll = 140;
+    render(<ClampedText fit={FIT} text={LONG} textClassName="" />);
+    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'More' }).className).not.toMatch(
+      /max-md:hidden/,
+    );
   });
 });

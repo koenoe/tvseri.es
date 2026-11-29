@@ -1,9 +1,8 @@
 'use client';
 
 import { lazy, Suspense } from 'react';
-
+import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 import { useDialogs } from '../../_lib/dialogs';
-import useOpenedOnce from '../../_lib/useOpenedOnce';
 
 const loadPicker = () => import('./DatePicker');
 const DatePicker = lazy(loadPicker);

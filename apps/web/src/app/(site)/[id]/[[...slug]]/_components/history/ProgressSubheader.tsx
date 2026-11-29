@@ -18,7 +18,7 @@ import {
 } from '../progress/progressLine';
 import ShowProgressTrack from '../progress/ShowProgressTrack';
 
-/** The phone's chevron at the end of the line's row */
+/** The phone's chevron, right after the line's facts */
 const CHEVRON = (
   <Icon
     className="shrink-0 text-white/60 sm:hidden"

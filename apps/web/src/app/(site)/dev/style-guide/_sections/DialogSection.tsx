@@ -13,6 +13,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog/Dialog';
 import LargeDialog from '@/components/ui/dialog/LargeDialog';
+import PanelSheet from '@/components/ui/dialog/PanelSheet';
 import SideSheet from '@/components/ui/dialog/SideSheet';
 import {
   calendarGlyph,
@@ -30,7 +31,7 @@ import { OnStill, Specimen } from './Specimen';
 
 const CHIP_TONAL = chipStyles({ variant: 'tonal' });
 
-type Open = 'dialog' | 'large' | 'sheet' | null;
+type Open = 'dialog' | 'large' | 'panel' | 'sheet' | null;
 
 const EPISODES = Array.from({ length: 10 }, (_, index) => shortCode(index + 1));
 
@@ -52,12 +53,15 @@ export default function DialogSection() {
   const openDialog = show('dialog');
   const openSheet = show('sheet');
   const openLarge = show('large');
+  const openPanel = show('panel');
   const changeDialog = change('dialog');
   const changeSheet = change('sheet');
   const changeLarge = change('large');
+  const changePanel = change('panel');
   const dialogOpen = open === 'dialog';
   const sheetOpen = open === 'sheet';
   const largeOpen = open === 'large';
+  const panelOpen = open === 'panel';
 
   return (
     <Section
@@ -72,10 +76,11 @@ export default function DialogSection() {
       </p>
       <Specimen
         label="Open one"
-        note="Dialog (560, radius 18) · side sheet (600, right) · episode shell (1320 × 880)"
+        note="Dialog (560, radius 18) · side sheet (600, right) · panel (480, right; a bottom sheet below 768: cast & crew, Synopsis, Biography) · episode shell (1320 × 880)"
       >
         <Button onClick={openDialog}>Centred dialog</Button>
         <Button onClick={openSheet}>Side sheet</Button>
+        <Button onClick={openPanel}>Panel</Button>
         <Button onClick={openLarge}>Episode modal shell</Button>
       </Specimen>
 
@@ -144,6 +149,19 @@ export default function DialogSection() {
           </DialogFooter>
         </Dialog>
       </SideSheet>
+
+      <PanelSheet
+        onOpenChange={changePanel}
+        open={panelOpen}
+        phoneHeight="fit"
+        subtitle="The Bear"
+        title="Synopsis"
+      >
+        <p className="m-0 pt-4 text-body text-white/80 md:pt-6">
+          Carmy, a young fine-dining chef, comes home to Chicago to run his
+          family’s sandwich shop.
+        </p>
+      </PanelSheet>
 
       <LargeDialog
         onOpenChange={changeLarge}

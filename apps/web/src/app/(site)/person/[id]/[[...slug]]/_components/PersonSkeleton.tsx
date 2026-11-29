@@ -32,7 +32,8 @@ const BIOGRAPHY_GHOST = cn('flex flex-col gap-2', PULSE);
 const NAME_BAR = `${BAR} h-10 w-4/5 lg:h-14`;
 const FACT_BAR = `${BAR} h-4 w-3/5`;
 const SHORT_FACT_BAR = `${BAR} h-4 w-1/2`;
-const MORE_BAR = `${BAR} h-3 w-12`;
+/** Read more's line (`ReadMoreText`), 8px under the three lines */
+const READ_MORE_BAR = `${BAR} h-3 w-16`;
 
 /**
  * While the person resolves (a first visit, a client navigation): the whole
@@ -68,7 +69,7 @@ export default function PersonSkeleton() {
                 );
               })}
               <span className="flex h-5 items-center">
-                <span className={MORE_BAR} />
+                <span className={READ_MORE_BAR} />
               </span>
             </div>
             <FamilyFactsSkeleton />

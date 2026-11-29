@@ -1,8 +1,6 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
-
-import ClampedText, { type ClampFit } from '@/components/ui/fold/ClampedText';
-
+import ReadMoreText from '@/components/ui/fold/ReadMoreText';
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
 import ActionsHole from '../actions/ActionsHole';
 import FirstTrackingPrompt from '../first-tracking/FirstTrackingPrompt';
@@ -17,6 +15,7 @@ import HeroTitle from './HeroTitle';
 import {
   HERO_ACTIONS_ROW,
   HERO_DESCRIPTION,
+  HERO_DESCRIPTION_FIT,
   HERO_DESCRIPTION_TEXT,
   HERO_META_ROW,
   HERO_PROMPT_SLOT,
@@ -28,12 +27,6 @@ import ImdbRating, { ImdbRatingSkeleton } from './ImdbRating';
 import PhoneBackdrop from './PhoneBackdrop';
 
 type Props = Readonly<{ series: TvSeries }>;
-
-/**
- * The More toggle's first guess: prose overflowed three lines from about 140
- * characters at 390 and 380 at 1440, so a little under that
- */
-const DESCRIPTION_FIT: ClampFit = { base: 120, md: 340 };
 
 /**
  * The hero: title treatment,
@@ -77,11 +70,13 @@ export default function Hero({ series }: Props) {
         ) : null}
       </div>
       {series.description ? (
-        <ClampedText
+        <ReadMoreText
           className={HERO_DESCRIPTION}
-          fit={DESCRIPTION_FIT}
+          fit={HERO_DESCRIPTION_FIT}
+          subtitle={series.title}
           text={series.description}
           textClassName={HERO_DESCRIPTION_TEXT}
+          title="Synopsis"
         />
       ) : null}
       <div className={HERO_ACTIONS_ROW}>

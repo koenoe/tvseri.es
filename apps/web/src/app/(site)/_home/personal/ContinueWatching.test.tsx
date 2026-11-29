@@ -70,6 +70,39 @@ const row = (items: ReadonlyArray<UpNextItem>) => (
 
 const lane = () => screen.getByRole('region', { name: /In progress/ });
 
+describe('Continue watching’s In progress lane', () => {
+  afterEach(cleanup);
+
+  it('holds its head and the rows after the tile’s show; the phone’s profile link with the count sits under it', () => {
+    live.mockImplementation((items) => items);
+    render(row([bear, dark, silo]));
+
+    expect(
+      within(lane()).getByRole('heading', { name: 'In progress' }),
+    ).toBeTruthy();
+    expect(within(lane()).queryByText('The Bear')).toBe(null);
+    expect(within(lane()).getByText('Dark')).toBeTruthy();
+    expect(within(lane()).getByText('Silo')).toBeTruthy();
+
+    const profile = screen.getByRole('link', {
+      name: 'Your profile · 3 in progress',
+    });
+    expect(profile.getAttribute('href')).toBe('/u/nina');
+    expect(lane().contains(profile)).toBe(false);
+  });
+
+  it('draws no lane with one show: the phone’s profile link alone', () => {
+    live.mockImplementation((items) => items);
+    render(row([bear]));
+
+    expect(screen.queryByRole('region', { name: /In progress/ })).toBe(null);
+    expect(
+      screen.getAllByRole('link', { name: 'Your profile' }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /in progress/ })).toBe(null);
+  });
+});
+
 describe('Continue watching after your mark finishes the show on the tile', () => {
   beforeEach(() => {
     vi.useFakeTimers();

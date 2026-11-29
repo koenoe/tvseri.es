@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import Badge from '@/components/ui/button/Badge';
-import { GLASS } from '@/components/ui/glass/glass';
+import { BAR_GLASS } from '@/components/ui/glass/glass';
 import cn from '@/lib/cn';
 
 import {
@@ -10,7 +10,7 @@ import {
   UP_NEXT_EPISODE_END,
 } from './upNextLayout';
 
-const BAR = cn(UP_NEXT_BAR, GLASS);
+const BAR = cn(UP_NEXT_BAR, BAR_GLASS);
 
 /**
  * The card's glass bar: the episode code and title (a control at the end of

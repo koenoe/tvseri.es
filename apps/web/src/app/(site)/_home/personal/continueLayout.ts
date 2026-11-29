@@ -34,8 +34,11 @@ export const PROFILE_LABEL = 'Your profile';
 /** The title row's "Your profile" (from md; the phone has it under the grid) */
 export const PROFILE_BUTTON_HEAD = '-my-1.5 ml-auto max-md:hidden';
 
-/** The phone's "Your profile" under the tile or the lane */
-export const PROFILE_BUTTON_PHONE = 'self-start md:hidden';
+/**
+ * The phone's "Your profile" under the tile or the lane, a grid item as wide
+ * as its label; its count drops live as shows leave: equal-width digits
+ */
+export const PROFILE_BUTTON_PHONE = 'justify-self-start tabular-nums md:hidden';
 
 /**
  * The Up next card beside the In progress lane (stacked below 1024). The one
@@ -50,6 +53,13 @@ export const continueGrid = (hasLane: boolean) =>
 
 /** The lane shows three compact rows under its head; the phone one */
 export const LANE_ROWS = 3;
+
+/**
+ * The rows under the lane's head: beside the tile (lg) the lane takes the
+ * tile's height and the rows share it, each centred in its part, the
+ * hairlines midway between them
+ */
+export const LANE_BODY = 'flex flex-1 flex-col';
 
 export const LANE_TITLE_TEXT = 'In progress';
 
@@ -66,9 +76,12 @@ export const LANE_POSTER = cn(
 /** A row without a poster: the poster's place, empty */
 export const LANE_POSTER_EMPTY = cn(LANE_POSTER_BOX, 'bg-white/8');
 
-/** Its corners concentric with the poster's: 6 + the 12px padding (14 from md) */
+/**
+ * No box of its own on the lane's glass: a white/8 hairline over every row
+ * after the first (a top border, so the phone's one row has none under it)
+ */
 const LANE_ROW =
-  'relative flex items-center gap-4 rounded-18 bg-white/4 p-3 md:rounded-20 md:p-3.5';
+  'relative flex flex-1 items-center gap-4 border-white/8 border-t py-3 first:border-t-0 md:py-3.5';
 
 /**
  * In progress's rows on the shared lane row (`components/lane-row`). Each place keeps its own look on purpose; don't unify them.
@@ -86,7 +99,7 @@ export const IN_PROGRESS_ROW: LaneRowLayout = {
   titleLine: 'flex items-baseline justify-between gap-2.5',
 };
 
-/** The rows' placeholder: the row's box (the grid pulses), empty segments */
+/** The rows' placeholder: the row's place and hairline (the grid pulses), empty segments */
 export const IN_PROGRESS_ROW_GHOST: LaneRowGhostLayout = {
   row: LANE_ROW,
   segment: cn(SEGMENT_CLASS, SEGMENT_OFF),

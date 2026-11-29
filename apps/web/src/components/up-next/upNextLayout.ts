@@ -56,11 +56,11 @@ export const UP_NEXT_ACTIONS =
   'pointer-events-auto ml-auto flex shrink-0 gap-2';
 
 /**
- * The glass bar's box (the bar adds the glass): a row from md; on a phone
- * the progress stacks under the episode
+ * The glass bar's box (the bar adds the glass, `BAR_GLASS`): a row from md;
+ * on a phone the progress stacks under the episode
  */
 export const UP_NEXT_BAR =
-  'flex flex-col gap-3 self-stretch rounded-12 bg-white/[0.03] p-3.5 md:flex-row md:items-center md:gap-10 md:p-6 md:*:last:min-w-max';
+  'flex flex-col gap-3 self-stretch rounded-12 p-3.5 md:flex-row md:items-center md:gap-10 md:p-6 md:*:last:min-w-max';
 
 /** The bar's episode line: the code, the title, a control at its end */
 export const UP_NEXT_EPISODE = 'flex min-w-0 items-center gap-2.5 md:gap-3';

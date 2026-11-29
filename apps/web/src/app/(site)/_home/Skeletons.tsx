@@ -171,7 +171,7 @@ export const PickSkeleton = PickGhost;
  * nothing below it (`e2e/home-continue.spec.ts` measures it)
  */
 export const CONTINUE_RESERVE =
-  'min-h-[518px] md:min-h-[842px] lg:min-h-[420px]';
+  'min-h-[590px] md:min-h-[822px] lg:min-h-[420px]';
 
 /**
  * Continue watching: held for a signed-in viewer (shown before the first

@@ -46,9 +46,10 @@ type Props = Readonly<{
 /**
  * Continue watching: a
  * one-click resume right under the spotlight. Title + a 36px "Your
- * profile" button, then the Up next tile beside the In progress lane
- * (stacked below 1024; on the phone one lane row and the profile button
- * under it). Rendered only signed in, with at least one show.
+ * profile" button, then the Up next tile beside the In progress lane, on
+ * the tile's glass and at its height (stacked below 1024; on the phone the
+ * lane's head and one row, and "Your profile · 5 in progress" under it).
+ * Rendered only signed in, with at least one show.
  *
  * The items read through the marking core (`useLiveUpNext`): a mark from
  * the ⋯ Remote moves the tile and the lane rows on at once, and a
@@ -89,6 +90,10 @@ export default function ContinueWatching({
   );
   const profileHref = profilePath(username);
   const grid = continueGrid(hasLane);
+  // one string, so the pill truncates it as one label
+  const phoneProfileLabel = hasLane
+    ? `${PROFILE_LABEL} · ${count} in progress`
+    : PROFILE_LABEL;
   return (
     <section
       aria-labelledby="continue-watching-title"
@@ -116,22 +121,15 @@ export default function ContinueWatching({
         >
           <UpNextTile finishing={finishing} item={head} now={now} show={art} />
         </CrossFade>
-        {hasLane ? (
-          <InProgressLane
-            count={count}
-            items={items}
-            profileHref={profileHref}
-          />
-        ) : (
-          <ButtonLink
-            className={PROFILE_BUTTON_PHONE}
-            href={profileHref}
-            icon={userGlyph}
-            size="sm"
-          >
-            {PROFILE_LABEL}
-          </ButtonLink>
-        )}
+        {hasLane ? <InProgressLane count={count} items={items} /> : null}
+        <ButtonLink
+          className={PROFILE_BUTTON_PHONE}
+          href={profileHref}
+          icon={userGlyph}
+          size="sm"
+        >
+          {phoneProfileLabel}
+        </ButtonLink>
       </div>
     </section>
   );

@@ -22,6 +22,7 @@ import {
   continueGrid,
   IN_PROGRESS_ROW,
   IN_PROGRESS_ROW_GHOST,
+  LANE_BODY,
   LANE_POSTER_EMPTY,
   LANE_REMOTE,
   LANE_ROW_PHONE_HIDDEN,
@@ -35,11 +36,13 @@ import {
 /**
  * Continue watching's placeholder, built from the section's own layout
  * (`continueLayout.ts`): the real title, then the Up next card's ghost (the
- * shared card's, with its ⋯) and the In progress lane in the real grid: the lane's rows with their
- * poster, lines, empty segments and pill; "Your profile" as a flat pill. The
- * grid pulses as one layer, so the ghosts inside carry the fill only. The
- * lane is drawn: most viewers have more than one show in progress (one show
- * has no lane).
+ * shared card's, with its ⋯) and the In progress lane in the real grid, at
+ * the card's height from lg: the panel's box in the ghost fill (no glass),
+ * its head, the rows with their poster, lines, empty segments, pill and
+ * hairlines; the phone's "Your profile" as a flat pill under it. The grid
+ * pulses as one layer, so the ghosts inside carry the fill only. The lane is
+ * drawn: most viewers have more than one show in progress (one show has no
+ * lane).
  */
 
 const LANE_GHOST_ROWS = Array.from({ length: LANE_ROWS }, (_, n) => n);
@@ -72,25 +75,23 @@ function LaneGhost() {
       placeholder="continue-lane"
       title={LANE_TITLE_TEXT}
     >
-      {LANE_GHOST_ROWS.map((n) => {
-        const phoneHidden = n > 0 ? LANE_ROW_PHONE_HIDDEN : undefined;
-        return (
-          <LaneRowGhost
-            className={phoneHidden}
-            end={ROW_REMOTE}
-            facts={ROW_FACTS}
-            ghost={IN_PROGRESS_ROW_GHOST}
-            key={n}
-            layout={IN_PROGRESS_ROW}
-            poster={ROW_POSTER}
-            title={ROW_TITLE}
-          />
-        );
-      })}
-      <ButtonFace className={PROFILE_BUTTON_PHONE} icon={userGlyph}>
-        {PROFILE_LABEL}
-        <Line className="h-5" width="w-24" />
-      </ButtonFace>
+      <div className={LANE_BODY}>
+        {LANE_GHOST_ROWS.map((n) => {
+          const phoneHidden = n > 0 ? LANE_ROW_PHONE_HIDDEN : undefined;
+          return (
+            <LaneRowGhost
+              className={phoneHidden}
+              end={ROW_REMOTE}
+              facts={ROW_FACTS}
+              ghost={IN_PROGRESS_ROW_GHOST}
+              key={n}
+              layout={IN_PROGRESS_ROW}
+              poster={ROW_POSTER}
+              title={ROW_TITLE}
+            />
+          );
+        })}
+      </div>
     </BaseLaneGhost>
   );
 }
@@ -113,6 +114,10 @@ export default function ContinueGhost() {
       <div className={GRID}>
         <UpNextCardGhost actions={CARD_ACTION} />
         <LaneGhost />
+        <ButtonFace className={PROFILE_BUTTON_PHONE} icon={userGlyph}>
+          {PROFILE_LABEL}
+          <Line className="h-5" width="w-24" />
+        </ButtonFace>
       </div>
     </section>
   );

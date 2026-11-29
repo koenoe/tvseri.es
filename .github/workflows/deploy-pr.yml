@@ -14,10 +14,9 @@ concurrency:
   group: pr-stage-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-permissions:
-  id-token: write
-  contents: read
-  pull-requests: write
+# Each job asks for what it needs: the deploy job installs and builds the
+# PR's code, so it gets no write token; only the comment job may write.
+permissions: {}
 
 jobs:
   deploy:
@@ -25,6 +24,11 @@ jobs:
     timeout-minutes: 45
     environment:
       name: Preview
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      web_url: ${{ steps.deploy.outputs.web_url }}
     env:
       # Pulumi fetches provider plugins (e.g. pulumiverse/vercel) from GitHub
       # releases; unauthenticated, runners share a 60-an-hour limit and a
@@ -67,7 +71,7 @@ jobs:
           aws configure set aws_session_token "$AWS_SESSION_TOKEN" --profile tvseries-dev
 
       - name: Add SST bin to PATH (workaround for SST issue #6314)
-        run: echo "$HOME/.config/sst/bin" >> $GITHUB_PATH
+        run: echo "$HOME/.config/sst/bin" >> "$GITHUB_PATH"
 
       - name: Setup SST secrets
         env:
@@ -101,7 +105,7 @@ jobs:
           WEB_URL=$(echo "$OUTPUT" | grep -oE 'https://www.pr-[0-9]+\.dev\.tvseri\.es' | head -1 || \
                     echo "$OUTPUT" | grep -oE 'https://[a-z0-9-]+\.vercel\.app' | head -1 || \
                     echo "")
-          echo "web_url=$WEB_URL" >> $GITHUB_OUTPUT
+          echo "web_url=$WEB_URL" >> "$GITHUB_OUTPUT"
 
       # Only once there are credentials to unlock with: an install failure
       # never took the lock
@@ -109,11 +113,27 @@ jobs:
         if: ${{ (failure() || cancelled()) && steps.aws.outcome == 'success' }}
         run: pnpm sst unlock --stage pr-${{ github.event.pull_request.number }}
 
+  comment:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+
+    steps:
       - name: Update PR with Preview URL
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          # Through env, never spliced into the script: the deploy job ran the
+          # PR's code, which could write any output. Only a preview URL passes.
+          DEPLOY_URL: ${{ needs.deploy.outputs.web_url }}
         with:
           script: |
-            const webUrl = '${{ steps.deploy.outputs.web_url }}';
+            const deployUrl = process.env.DEPLOY_URL ?? '';
+            const webUrl =
+              /^https:\/\/(www\.pr-[0-9]+\.dev\.tvseri\.es|[a-z0-9-]+\.vercel\.app)$/.test(deployUrl)
+                ? deployUrl
+                : '';
 
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,

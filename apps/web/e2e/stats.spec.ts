@@ -1,6 +1,7 @@
 import { instant } from '@next/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
+import { expectHydrated } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs, signInShownAs } from './helpers/session';
 import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
@@ -672,6 +673,8 @@ test.describe('stats', () => {
       .getByRole('button', { name: /^More actions for/ })
       .filter({ visible: true })
       .first();
+    // a press before the tile hydrates is dropped (seen under full-suite load)
+    await expectHydrated(more);
     await more.click();
     await expect(
       page.getByRole('menu', { name: /^Actions for/ }),

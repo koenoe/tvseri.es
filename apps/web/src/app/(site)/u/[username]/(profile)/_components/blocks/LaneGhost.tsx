@@ -7,10 +7,10 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 
 import { LANE_LINK_CLASS, LANE_ROW } from './Lane';
-import { SHOW_ALL_CLASS } from './laneCaps';
 
 const DOT = <Ghost className="size-2 shrink-0 rounded-full" />;
 const COUNT = <Badge className={FLAT} variant="count" />;
+const SHOW_ALL_GHOST = cn('h-11 w-32 self-center rounded-full', GHOST_FILL);
 
 /**
  * A lane while it streams (skeletons mirror the component):
@@ -65,13 +65,9 @@ export function LinkGhost({
   return <TextLine className={line} width={width} />;
 }
 
-/** A capped lane's foot ("Show all 22"): a bar in the foot's box */
+/** A capped lane's foot ("Show all 22"): a flat pill in the dashed pill's box */
 export function ShowAllGhost() {
-  return (
-    <span className={SHOW_ALL_CLASS}>
-      <TextLine className="text-body-sm" width="w-20" />
-    </span>
-  );
+  return <span className={SHOW_ALL_GHOST} />;
 }
 
 /** A ghost row of `count` copies (the lane's typical rows) */

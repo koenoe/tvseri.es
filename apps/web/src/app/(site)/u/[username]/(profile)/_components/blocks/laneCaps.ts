@@ -1,5 +1,5 @@
-import { HIT_Y } from '@/components/ui/button/hitArea';
 import type { ExpandLayout } from '@/components/ui/fold/ExpandButton';
+import { FOLD_PILL_CLASS } from '@/components/ui/fold/foldPill';
 
 /**
  * How many rows each lane lists before "Show all N" (`CappedRows`), so a
@@ -17,8 +17,8 @@ export const LANE_CAPS = {
   paused: 3,
 } as const;
 
-/** The foot of a capped lane: "Show all 22" / "Show fewer"; 44px to the pointer */
-export const SHOW_ALL_CLASS = `${HIT_Y[4]} relative flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-12 text-body-sm font-medium whitespace-nowrap text-white/60 transition-[background-color,color,scale] duration-150 ease-out hover:bg-white/4 hover:text-white active:scale-96`;
+/** The foot of a capped lane: "Show all 22" / "Show fewer", the fold's dashed pill, centred under the rows */
+const SHOW_ALL_CLASS = `${FOLD_PILL_CLASS} self-center`;
 
-/** The same control for the button (the ghost above takes the classes) */
-export const SHOW_ALL: ExpandLayout = { button: SHOW_ALL_CLASS, chevron: 13 };
+/** The same control for the button */
+export const SHOW_ALL: ExpandLayout = { button: SHOW_ALL_CLASS, chevron: 15 };

@@ -4,9 +4,8 @@ import { AnimatePresence } from 'motion/react';
 import { type ReactNode, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 
-import ExpandButton, {
-  type ExpandLayout,
-} from '@/components/ui/fold/ExpandButton';
+import ExpandButton from '@/components/ui/fold/ExpandButton';
+import { FOLD_PILL } from '@/components/ui/fold/foldPill';
 import cn from '@/lib/cn';
 import type { WallDispatch } from './EpisodesView';
 import { WALL_GRID, WATCHED_GRID } from './tileLayout';
@@ -36,17 +35,6 @@ const OPEN_GRID = cn(WALL_GRID, 'mt-0 md:mt-0');
 const MORE_ROW =
   'col-span-full flex min-h-14 items-center justify-center gap-3';
 const PHONE_MORE_ROW = `${MORE_ROW} md:hidden`;
-
-/**
- * Show all / Show fewer with a chevron: the dashed pill in both states. Both
- * labels share one grid cell (the other one invisible), so the pill keeps its
- * width when the label changes and nothing moves under the pointer.
- */
-const TOGGLE: ExpandLayout = {
-  button:
-    'inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-white/22 border-dashed px-5.5 font-medium text-body-sm text-white/80 transition-colors hover:bg-white/6',
-  chevron: 15,
-};
 
 /**
  * Shows every open episode at once, then gives keyboard focus to the first
@@ -107,7 +95,7 @@ function FoldToggle({
         <ExpandButton
           className="max-md:hidden"
           label={desktopLabel}
-          layout={TOGGLE}
+          layout={FOLD_PILL}
           onClick={open ? fold : expand}
           open={open}
         />
@@ -115,7 +103,7 @@ function FoldToggle({
       <ExpandButton
         className="md:hidden"
         label={phoneLabel}
-        layout={TOGGLE}
+        layout={FOLD_PILL}
         onClick={open ? fold : expandPhone}
         open={open}
       />

@@ -4,10 +4,7 @@ import Link from 'next/link';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
-import TitleTreatment, {
-  TITLE_LOGO_FIT,
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import showPath from '@/lib/routing/showPath';
 import {
   ACTION_PAIR,
@@ -17,12 +14,9 @@ import {
 import ShowMeta from '../../feature/ShowMeta';
 import {
   CAPTION_CHANNEL,
-  CAPTION_FOOT,
-  CAPTION_LOGO,
   CAPTION_META,
   CAPTION_NETWORK,
   CAPTION_SERVICE,
-  CAPTION_TITLE,
   CAPTION_TOP,
   CAPTION_WORDMARK,
 } from './layout';
@@ -32,20 +26,11 @@ import {
 const WORDMARK_HEIGHT_2X = 30;
 const WORDMARK_WIDTH_2X = 120;
 
-/** The show's logo in a 240 × 60 limit, else its title written */
-// Each place keeps its own look on purpose; don't unify them.
-const CAPTION_TITLE_LOOK: TitleTreatmentLook = {
-  box: CAPTION_LOGO,
-  logo: TITLE_LOGO_FIT,
-  sizes: '240px',
-  text: CAPTION_TITLE,
-};
-
 /**
  * What's on the screen for one channel: "CH 01"
  * top left and the service top right (the network's wordmark, white, else
  * its name), the show's logo (or its title), its facts and
- * the two actions bottom left.
+ * the two actions bottom left: the Feature variant (`TitleArt`).
  */
 export default function ChannelCaption({
   channel: { network, series },
@@ -76,7 +61,7 @@ export default function ChannelCaption({
           )}
         </span>
       </span>
-      <div className={CAPTION_FOOT}>
+      <TitleArtFoot as="div" variant="feature">
         {/* The logo (or title) opens the show too, for a pointer; keyboards
             and screen readers get the one "Open {show}" link below */}
         <Link
@@ -86,11 +71,10 @@ export default function ChannelCaption({
           prefetch={false}
           tabIndex={-1}
         >
-          {/* 240 × 60 limit, the logo on its bottom left */}
-          <TitleTreatment
-            look={CAPTION_TITLE_LOOK}
+          <TitleArt
             src={series.titleTreatmentImage}
             title={series.title}
+            variant="feature"
           />
         </Link>
         <ShowMeta className={CAPTION_META} series={series} />
@@ -115,7 +99,7 @@ export default function ChannelCaption({
             </ButtonLink>
           ) : null}
         </span>
-      </div>
+      </TitleArtFoot>
     </>
   );
 }

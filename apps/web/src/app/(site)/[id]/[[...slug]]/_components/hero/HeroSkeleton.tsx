@@ -23,7 +23,6 @@ import {
   HERO_RATING_CELL,
   HERO_SPACER,
   HERO_TITLE_GROUP,
-  HERO_TITLE_SPACE,
 } from './heroLayout';
 import { ImdbRatingSkeleton } from './ImdbRating';
 
@@ -35,7 +34,6 @@ const SEASONS_BAR = `ml-4 h-3.5 w-20 ${BAR}`;
 const GENRES_BAR = `ml-4 h-3.5 w-16 md:w-40 ${BAR}`;
 
 const TITLE_GHOST = cn(
-  HERO_TITLE_SPACE,
   'block h-20 w-[300px] rounded-8 md:h-24 md:w-[420px]',
   GHOST_FILL,
   PULSE,

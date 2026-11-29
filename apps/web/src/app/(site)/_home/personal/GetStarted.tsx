@@ -63,7 +63,6 @@ const steps = (
 export const GET_STARTED_SECTION = cn(PAGE_COLUMN, 'flex flex-col gap-5');
 export const GET_STARTED_GRID = 'grid gap-4 md:grid-cols-3';
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const HEAD: SectionHeadLayout = {
   row: 'flex items-center gap-3',
   rule: 'flex-1',

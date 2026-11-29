@@ -3,9 +3,11 @@ import type { ReactNode } from 'react';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import { ROW_IMAGE_SIZES } from '@/components/ui/row/rowLayout';
 import TileLink from '@/components/ui/tile/TileLink';
-import TitleTreatment, {
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import TitleArt, {
+  TitleArtFoot,
+  TitleArtShade,
+} from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import showPath from '@/lib/routing/showPath';
 import { TILE_HOVER_WIDE } from './tileHover';
 
@@ -19,17 +21,13 @@ export const BACKDROP_FRAME = `relative block w-full overflow-hidden rounded-12 
 
 const LINK = `${BACKDROP_FRAME} aspect-video`;
 
-/**
- * The dark fade from the bottom, under the logo or title: a pixel past the
- * frame, so the frame's edge cuts through it while the tile grows
- */
-const FADE =
-  'absolute -inset-px bg-linear-to-t from-black/72 to-transparent to-62%';
+/** The Tile variant's crop of the backdrop */
+const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
 
 /**
- * The backdrop filling its frame under its fade, one picture layer
- * (`PICTURE_LAYER`) so the frame's corners clip them together; the fade
- * stays without a backdrop. Decorative: the logo or title names the show.
+ * The backdrop filling its frame under the Tile variant's fade, one picture
+ * layer (`PICTURE_LAYER`) so the frame's corners clip them together; the
+ * fade stays without a backdrop. Decorative: the logo or title names the show.
  */
 export function BackdropImage({
   backdrop,
@@ -45,14 +43,14 @@ export function BackdropImage({
       {backdrop ? (
         <Image
           alt=""
-          className="object-cover"
+          className={TILE_BACKDROP}
           fill
           loading={loading}
           sizes={sizes}
           src={backdrop}
         />
       ) : null}
-      <span className={FADE} />
+      <TitleArtShade variant="tile" />
     </span>
   );
 }
@@ -73,21 +71,11 @@ type Props = Readonly<{
   title: string;
 }>;
 
-/** The show's logo, up to 180 × 56 at the bottom left; else its title */
-// Each place keeps its own look on purpose; don't unify them.
-const BACKDROP_TITLE: TitleTreatmentLook = {
-  height: 56,
-  logo: 'h-auto max-h-14 w-auto max-w-45 object-contain object-left-bottom',
-  sizes: '180px',
-  text: 'text-body font-semibold text-white',
-  width: 180,
-};
-
 /**
- * Home's 16:9 tile ("More Sci-Fi & Fantasy"): the backdrop under a dark
- * fade from the bottom, the show's logo (max 180 × 56) or its title at the
- * bottom left, a 1px inner ring, radius 12, and a 3% grow on hover. The line
- * below sits 12px under it (8 on phones), as under a poster.
+ * Home's 16:9 tile ("More Sci-Fi & Fantasy"): the Tile variant (`TitleArt`):
+ * the backdrop under a dark fade from the bottom, the show's logo or its
+ * title at the bottom left, a 1px inner ring, radius 12, and a 3% grow on
+ * hover. The line below sits 12px under it (8 on phones), as under a poster.
  */
 export default function BackdropTile({
   backdrop,
@@ -105,14 +93,9 @@ export default function BackdropTile({
     <div className="flex flex-col gap-2 md:gap-3">
       <TileLink aria-label={label} className={LINK} data-hairline href={href}>
         <BackdropImage backdrop={backdrop} loading={loading} sizes={sizes} />
-        <span className="absolute right-4.5 bottom-4 left-4.5 z-2 flex items-end">
-          <TitleTreatment
-            loading={loading}
-            look={BACKDROP_TITLE}
-            src={logo}
-            title={title}
-          />
-        </span>
+        <TitleArtFoot variant="tile">
+          <TitleArt loading={loading} src={logo} title={title} variant="tile" />
+        </TitleArtFoot>
       </TileLink>
       {children}
     </div>

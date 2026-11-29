@@ -75,6 +75,5 @@ export default function PosterTile({
   );
 }
 
-// Each place keeps its own look on purpose; don't unify them.
 /** A tile's: the one tile hover, the focus ring 4px out */
 const TILE_LINK: PosterLinkLook = { link: LINK };

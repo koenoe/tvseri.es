@@ -41,8 +41,6 @@ const EPISODE_CAPTION: Omit<FaceLook, 'photo' | 'sizes'> = {
   size: 88,
 };
 
-// Each place keeps its own look on purpose; don't unify them.
-
 /** Guest starring: 88px faces */
 const GUEST_FACE: FaceLook = {
   ...EPISODE_CAPTION,

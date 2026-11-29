@@ -11,8 +11,7 @@ import { PROFILE_TRY_AGAIN } from './profileTryAgain';
 
 /**
  * A profile block whose data is unavailable: the disc beside the title and
- * line, Try again under them. Each place keeps its own look on purpose;
- * don't unify them.
+ * line, Try again under them.
  */
 const PROFILE_SETTLED: FailedLook = {
   body: 'text-caption text-white/60',

@@ -1,10 +1,9 @@
 import type { WherePlace } from '@tvseri.es/schemas';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
-import TitleTreatment, {
-  TITLE_LOGO_FIT,
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import { pictureShade } from '@/components/ui/picture/pictureShade';
+import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import showPath from '@/lib/routing/showPath';
 
 import { MomentFrame } from '../../feature/Moment';
@@ -13,7 +12,7 @@ import { PAGE_COLUMN } from '../../frame';
 import { TOY_TITLE } from '../../moments';
 import DottedMap from './DottedMap';
 import { labelSides, MAP_PX, roomyPins } from './labelSide';
-import { DETAIL_LOGO, DETAIL_TITLE_TEXT, WHERE_CARD } from './layout';
+import { WHERE_CARD } from './layout';
 import type { MapPlace } from './types';
 import WhereSetExplorer from './WhereSetExplorer';
 import { MAP_HEIGHT, MAP_WIDTH, projectToMap } from './worldMap';
@@ -21,19 +20,15 @@ import { MAP_HEIGHT, MAP_WIDTH, projectToMap } from './worldMap';
 /** One Where are they set? per page: its hidden heading names the section */
 const HEADING_ID = 'where-set-heading';
 
-/** A show's logo in the detail's 200 × 48 box, else its title written */
-// Each place keeps its own look on purpose; don't unify them.
-const DETAIL_TITLE_LOOK: TitleTreatmentLook = {
-  box: DETAIL_LOGO,
-  logo: TITLE_LOGO_FIT,
-  sizes: '200px',
-  text: DETAIL_TITLE_TEXT,
-};
+const { backdrop: CARD_BACKDROP } = titleArt({ variant: 'card' });
+
+/** One show's picture layer: its backdrop under its own shade, in its colour */
+const SHOW_PICTURE = 'absolute inset-0';
 
 /**
  * Where are they set?: the dotted world
  * map with a white pin per place, and the place's show on the right (one
- * tile, below the map until lg). The map and every show's image, title (its
+ * tile, below the map until lg; the Card variant, `TitleArt`). The map and every show's image, title (its
  * logo when it has one) and facts are rendered here; the explorer island
  * only picks the pin and, with the tile's dots, the show. The block starts
  * with the card: its title is a
@@ -57,25 +52,32 @@ export default function WhereSet({
     points.push({ name: place.name, point });
     const shows = [place.series, ...place.others].map((series) => {
       const showId = `${place.slug}-${series.id}`;
+      // each show brings its shade, in its colour: they cross-fade together
       images.push(
-        series.backdropImage ? (
-          <Image
-            alt=""
-            className="object-cover"
-            fill
-            key={showId}
-            sizes="(min-width: 1024px) 460px, 100vw"
-            src={series.backdropImage}
-          />
-        ) : null,
+        <span
+          className={SHOW_PICTURE}
+          key={showId}
+          style={pictureShade(series.backdropColor)}
+        >
+          {series.backdropImage ? (
+            <Image
+              alt=""
+              className={CARD_BACKDROP}
+              fill
+              sizes="(min-width: 1024px) 460px, 100vw"
+              src={series.backdropImage}
+            />
+          ) : null}
+          <TitleArtShade variant="card" />
+        </span>,
       );
       metas.push(<ShowMeta fit="drop" key={showId} series={series} />);
       titles.push(
-        <TitleTreatment
+        <TitleArt
           key={showId}
-          look={DETAIL_TITLE_LOOK}
           src={series.titleTreatmentImage}
           title={series.title}
+          variant="card"
         />,
       );
       return {

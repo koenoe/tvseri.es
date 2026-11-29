@@ -14,10 +14,7 @@ import {
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-import {
-  TITLE_LOGO_FIT,
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 
 /** The pieces every accordion slice is made of */
 
@@ -61,6 +58,14 @@ const FACT_ICON: Readonly<Record<FactKind, Glyph | ToggleGlyph>> = {
 export const OPEN_HIDES_AT_ONCE =
   'group-data-[open=true]/fv:opacity-0 group-data-[open=true]/fv:duration-0';
 
+/** The Feature variant's crop of the backdrop (`TitleArt`) */
+const { backdrop: FEATURE_BACKDROP } = titleArt({ variant: 'feature' });
+
+/**
+ * The slice's backdrop, desaturated and under a black veil that lifts as it
+ * opens (an override the Feature variant doesn't have): the closed slices
+ * step back so the open one leads
+ */
 export function SliceBackdrop({
   dim,
   loading,
@@ -79,7 +84,7 @@ export function SliceBackdrop({
   const veil = dim
     ? 'opacity-[0.68] group-data-[open=true]/fv:opacity-[0.28]'
     : 'opacity-50 group-data-[open=true]/fv:opacity-20';
-  const imageClass = `object-cover ${saturation}`;
+  const imageClass = `${FEATURE_BACKDROP} ${saturation}`;
   const veilClass = `absolute inset-0 bg-black transition-opacity duration-500 ${veil}`;
   return (
     <>
@@ -96,15 +101,6 @@ export function SliceBackdrop({
   );
 }
 
-export function SliceShade() {
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute inset-0 bg-[linear-gradient(0deg,rgb(15_20_20/0.9)_0%,rgb(15_20_20/0.35)_45%,transparent_75%)]"
-    />
-  );
-}
-
 /**
  * The inner 1px ring of the slice at rest. No hover state: the
  * slice opening is the hover's feedback. It hides at once
@@ -118,7 +114,12 @@ export function SliceRing({ dim }: Readonly<{ dim?: boolean }>) {
   return <span aria-hidden="true" className={ringClass} data-hairline />;
 }
 
-/** The open slice's content: title treatment, facts, an action */
+/**
+ * The open slice's content: title treatment, facts, an action. The Feature
+ * variant's stack (`TitleArt`), but on the open slice's own fixed geometry
+ * (an override, 24 in and 26 up at xl): the slice's size animates, so the
+ * content can't follow its box (see above).
+ */
 export function SliceFull({
   children,
   interactive,
@@ -132,15 +133,6 @@ export function SliceFull({
   const classes = `${layer} absolute top-0 right-4 left-4 flex h-[284px] flex-col items-start justify-end gap-[18px] xl:top-auto xl:right-auto xl:bottom-[26px] xl:left-6 xl:h-auto xl:w-[440px] ${TEXT_ARRIVAL}`;
   return <span className={classes}>{children}</span>;
 }
-
-/** The open slice's title treatment (240 × 80), or its name when it has none */
-// Each place keeps its own look on purpose; don't unify them.
-export const SLICE_TITLE: TitleTreatmentLook = {
-  box: 'relative block h-20 w-60 max-w-full',
-  logo: `${TITLE_LOGO_FIT} drop-shadow-[0_2px_12px_rgb(0_0_0/0.45)]`,
-  sizes: '240px',
-  text: 'line-clamp-2 font-display text-title-1 drop-shadow-[0_2px_12px_rgb(0_0_0/0.45)]',
-};
 
 export function SliceFacts({
   facts,

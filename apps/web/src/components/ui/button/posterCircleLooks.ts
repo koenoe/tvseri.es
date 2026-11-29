@@ -4,7 +4,7 @@ import { HIT_ALL } from './hitArea';
 import type { PosterCircleLook } from './PosterCircle';
 
 /*
- * Each place keeps its own look on purpose; don't unify them. Both share
+ * Both share
  * the press (0.96) and a 40px target around the 32px circle.
  */
 

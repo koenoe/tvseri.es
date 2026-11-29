@@ -61,6 +61,7 @@ The pre-commit hook runs `biome check --write` through lint-staged.
 Biome, not ESLint/Prettier: single quotes, semicolons, trailing commas, `(x) => x`, template literals over concatenation, imports sorted. `noExplicitAny` is an error.
 
 - **No copy-paste.** Shared logic goes in `packages/*` (cross-app), a dedicated file in the app (app-wide), or a shared file in the feature folder. Check for existing code before writing new code.
+- Unify by default: one shared component with variants; a place deviates only when its context needs it, as a commented override on the shared component, never a copy.
 - **TypeScript**: no `any`; use `unknown` and narrow. Wrap object types in `Readonly<>`. Use `import type` for type-only imports. Shared types live in `packages/schemas` and are exported from its barrel.
 
 ### React

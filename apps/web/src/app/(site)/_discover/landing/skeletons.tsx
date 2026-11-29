@@ -9,6 +9,8 @@ import {
   GhostLine,
   TitleGhost,
 } from '@/components/ui/row/RowGhosts';
+import { TitleArtFoot } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 
 import {
@@ -133,45 +135,51 @@ export function LandingHeroDetailsSkeleton({
 }
 
 const SPOTLIGHT_GHOST = cn(
-  'flex h-75 flex-col justify-end rounded-16 md:h-110',
+  'relative block h-75 rounded-16 md:h-110',
   GHOST_LOOK.loading,
+);
+/** The Feature variant's logo box, 16 under the kicker (8 on a phone) */
+const SPOTLIGHT_LOGO_GHOST = cn(
+  titleArt({ variant: 'feature' }).logo.box,
+  'mt-2 rounded-8 md:mt-4',
+  GHOST_FILL,
 );
 const SPOTLIGHT_PILL_WIDE = cn('h-10 w-31 rounded-full', GHOST_FILL);
 const SPOTLIGHT_PILL_NARROW = cn('h-10 w-27 rounded-full', GHOST_FILL);
 
 /**
- * The recommendation tile while it loads, built from `Spotlight`'s layout:
- * the kicker, the title (the logo's 32 / 44px line), the meta line
- * (desktop), the reason and the two pills, at the bottom of the tile.
+ * The recommendation tile while it loads, built from `Spotlight`'s layout
+ * (the Feature variant's foot, `TitleArtFoot`): the kicker, the logo's box,
+ * the meta line (desktop), the reason and the two pills, at the bottom of
+ * the tile.
  */
 function SpotlightGhost() {
   return (
     <span aria-hidden className={SPOTLIGHT_GHOST}>
-      <span className="flex flex-col items-start p-4 md:p-8">
-        <GhostLine className="h-5" inPulse look="loading" width="w-24" />
-        <GhostLine
-          className="mt-2 h-8 md:mt-4 md:h-11"
-          inPulse
-          look="loading"
-          width="w-48 md:w-64"
-        />
-        <GhostLine
-          className="mt-4 h-5 max-md:hidden"
-          inPulse
-          look="loading"
-          width="w-56"
-        />
-        <GhostLine
-          className="mt-2 h-6 md:mt-3"
-          inPulse
-          look="loading"
-          width="w-4/5 max-w-[520px]"
-        />
-        <span className="mt-4 flex items-center gap-2 md:mt-6 md:gap-3">
-          <span className={SPOTLIGHT_PILL_WIDE} />
-          <span className={SPOTLIGHT_PILL_NARROW} />
+      <TitleArtFoot variant="feature">
+        <span className="flex flex-col items-start">
+          <GhostLine className="h-5" inPulse look="loading" width="w-24" />
+          <span className={SPOTLIGHT_LOGO_GHOST} />
         </span>
-      </span>
+        <span className="flex w-full flex-col items-start">
+          <GhostLine
+            className="h-5 max-md:hidden"
+            inPulse
+            look="loading"
+            width="w-56"
+          />
+          <GhostLine
+            className="h-6 md:mt-3"
+            inPulse
+            look="loading"
+            width="w-4/5 max-w-[520px]"
+          />
+          <span className="mt-4 flex items-center gap-2 md:mt-6 md:gap-3">
+            <span className={SPOTLIGHT_PILL_WIDE} />
+            <span className={SPOTLIGHT_PILL_NARROW} />
+          </span>
+        </span>
+      </TitleArtFoot>
     </span>
   );
 }

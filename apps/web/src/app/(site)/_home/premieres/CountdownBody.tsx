@@ -5,19 +5,15 @@ import { calendarGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
-import TitleTreatment, {
-  TITLE_LOGO_FIT,
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import TitleArt from '@/components/ui/title/TitleArt';
 import showPath from '@/lib/routing/showPath';
 
 import {
   COUNTDOWN_BODY,
   COUNTDOWN_COUNT,
   COUNTDOWN_FACTS,
-  COUNTDOWN_LOGO,
   COUNTDOWN_NUMBER,
-  COUNTDOWN_TITLE_TEXT,
+  COUNTDOWN_TITLE_LINK,
   COUNTDOWN_TONIGHT,
   COUNTDOWN_TRACK,
   COUNTDOWN_UNIT,
@@ -30,19 +26,11 @@ import {
   countdownUnit,
 } from './format';
 
-/** The show's logo in the countdown's 260 × 48 box, else its title written */
-// Each place keeps its own look on purpose; don't unify them.
-const COUNTDOWN_TITLE_LOOK: TitleTreatmentLook = {
-  box: COUNTDOWN_LOGO,
-  logo: TITLE_LOGO_FIT,
-  sizes: '260px',
-  text: COUNTDOWN_TITLE_TEXT,
-};
-
 /**
  * One premiere's foreground: the count with "days to
  * go" on its baseline, the line that fills over the last 30 days with the
- * pink dot, the logo (or the written title; it opens the show), then the
+ * pink dot, the logo (or the written title, the Feature variant; it opens
+ * the show), then the
  * pink date and the season. The same with one
  * premiere or three.
  */
@@ -78,13 +66,16 @@ export default function CountdownBody({
       <TileLink
         aria-label={open}
         backdrop={series.backdropImage}
-        className="block max-w-full"
+        className={COUNTDOWN_TITLE_LINK}
         href={href}
       >
-        <TitleTreatment
-          look={COUNTDOWN_TITLE_LOOK}
+        {/* one line (an override): the count above is the card's
+            headline and must not move with the title */}
+        <TitleArt
+          oneLine
           src={series.titleTreatmentImage}
           title={series.title}
+          variant="feature"
         />
       </TileLink>
       <MetaRow className={COUNTDOWN_FACTS} fit="drop">

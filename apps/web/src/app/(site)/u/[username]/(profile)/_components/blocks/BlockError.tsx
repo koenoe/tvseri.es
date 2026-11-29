@@ -32,7 +32,7 @@ type Props = Readonly<{
 
 /**
  * The profile's two failed looks: the card, and the one line of a small
- * block. Each place keeps its own look on purpose; don't unify them.
+ * block.
  */
 const LOOKS: Readonly<
   Record<

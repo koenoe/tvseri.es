@@ -84,7 +84,7 @@ const LANE_ROW =
   'relative flex flex-1 items-center gap-4 border-white/8 border-t py-3 first:border-t-0 md:py-3.5';
 
 /**
- * In progress's rows on the shared lane row (`components/lane-row`). Each place keeps its own look on purpose; don't unify them.
+ * In progress's rows on the shared lane row (`components/lane-row`).
  */
 export const IN_PROGRESS_ROW: LaneRowLayout = {
   code: 'home',

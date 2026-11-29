@@ -12,6 +12,8 @@ export type SpotlightCard = Readonly<{
   label: string;
   title: string;
   backdrop: string | null;
+  /** the backdrop's colour, for the shade under the logo (`pictureShade`) */
+  color: string | null;
   logo: string | null;
   code: string;
   episodeTitle: string;
@@ -32,6 +34,7 @@ export function spotlightCard({
   return {
     backdrop: tvSeries.backdropImage,
     code,
+    color: tvSeries.backdropColor,
     date: shortDay(watchedAt),
     duration: episode.runtime > 0 ? formatDuration(episode.runtime) : null,
     episodeTitle: episode.title,

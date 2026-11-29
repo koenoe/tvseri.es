@@ -33,7 +33,10 @@ export const COUNTDOWN_LABEL =
 
 /**
  * The left column, bottom left: above the foot's row below lg (20px under
- * it on a phone, 32 from md), on the card's foot from lg
+ * it on a phone, 32 from md), on the card's foot from lg. The Feature
+ * variant's logo (`TitleArt`) sits mid-column here, not on the foot (an
+ * override): the count above it is the card's headline, the date below it
+ * the answer. So the column keeps its own insets, 40 from md.
  */
 export const COUNTDOWN_BODY =
   'absolute right-5 bottom-[72px] left-5 flex flex-col items-start gap-4 md:right-10 md:bottom-[84px] md:left-10 lg:right-auto lg:bottom-8';
@@ -55,12 +58,14 @@ export const COUNTDOWN_UNIT =
 export const COUNTDOWN_TRACK =
   'relative h-0.5 w-full max-w-[420px] rounded-2 bg-white/18 md:w-[420px]';
 
-/** The logo's box (260 × 48, the logo contained, bottom left) */
-export const COUNTDOWN_LOGO = 'relative block h-12 w-[260px] max-w-full';
-
-/** The written title when there is no logo: one line, the logo's height */
-export const COUNTDOWN_TITLE_TEXT =
-  'block h-12 max-w-full truncate text-title-1 leading-12 text-white md:max-w-[420px]';
+/**
+ * The logo's link (or the written title's): the Feature variant's logo box
+ * height, its title on the foot, as wide as the line at most. A fixed
+ * height, so the count above never moves between a premiere with a logo and
+ * one without (the written title keeps to one line: `oneLine`).
+ */
+export const COUNTDOWN_TITLE_LINK =
+  'flex h-12 max-w-full items-end md:h-16 md:max-w-[420px]';
 
 /** The date and the season */
 export const COUNTDOWN_FACTS = 'max-w-[420px]';

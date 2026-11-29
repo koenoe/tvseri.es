@@ -54,18 +54,6 @@ export const SEGMENT_CLASS =
 export const PAUSE_LINE =
   'While paused, plays aren’t marked. Handy when someone else watches on your account.';
 
-/**
- * The Last scrobble card's fade: from the left, plus a shade from the foot
- * so the week's bars and letters read over a bright still.
- */
-export const LAST_FADE = {
-  /** the shade from the foot */
-  foot: 0.6,
-  left: 0.94,
-  middle: 0.7,
-  right: 0.45,
-} as const;
-
 /** The week's bars: tallest bar per breakpoint, in px */
 export const WEEK_BAR_MAX = { desktop: 56, phone: 40 } as const;
 

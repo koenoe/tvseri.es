@@ -11,16 +11,15 @@ export const UP_NEXT_SIZE = 'h-90 md:h-auto md:min-h-[420px]';
 
 export const UP_NEXT_BOX = `relative overflow-hidden rounded-12 ${UP_NEXT_SIZE}`;
 
-/** The words at the card's foot: centred on a phone, left from md */
+/**
+ * The words at the card's foot, bottom left (the Hero variant at card size,
+ * `TitleArt`): 16px in on a phone, 36 from md
+ */
 export const UP_NEXT_BODY =
-  'pointer-events-none relative flex h-full flex-col items-center justify-end gap-3 p-4 md:min-h-[420px] md:items-stretch md:gap-6 md:p-9';
+  'pointer-events-none relative flex h-full flex-col items-start justify-end gap-3 p-4 md:min-h-[420px] md:items-stretch md:gap-6 md:p-9';
 
-/** The title treatment's box (the image fits inside, bottom, left from md) */
-export const UP_NEXT_LOGO =
-  'relative block aspect-[360/110] w-55 md:aspect-auto md:h-36 md:w-[425px] md:max-w-full';
-
-/** The facts line: centred with 12px gaps on a phone */
-export const UP_NEXT_FACTS = 'max-md:justify-center max-md:gap-x-3';
+/** The facts line: 12px gaps on a phone */
+export const UP_NEXT_FACTS = 'max-md:gap-x-3';
 
 /**
  * The card's top row: the pill at its start and the place's controls at its

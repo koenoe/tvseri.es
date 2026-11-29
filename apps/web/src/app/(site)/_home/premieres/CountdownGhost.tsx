@@ -2,6 +2,7 @@ import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { ButtonGhost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 
 import { MomentFrame } from '../feature/Moment';
@@ -16,7 +17,6 @@ import {
   COUNTDOWN_FACTS,
   COUNTDOWN_FOOT,
   COUNTDOWN_LABEL,
-  COUNTDOWN_LOGO,
   COUNTDOWN_NUMBER,
   COUNTDOWN_TRACK,
   COUNTDOWN_UNIT,
@@ -24,7 +24,12 @@ import {
 
 const CARD = cn(COUNTDOWN_CARD, PULSE);
 
-const LOGO = cn(COUNTDOWN_LOGO, 'rounded-8', GHOST_FILL);
+/** The Feature variant's logo box */
+const LOGO = cn(
+  titleArt({ variant: 'feature' }).logo.box,
+  'rounded-8',
+  GHOST_FILL,
+);
 const FACTS = cn('text-meta', COUNTDOWN_FACTS);
 
 /** Up to three premieres: the dots' usual count when the day's isn't known */

@@ -5,6 +5,7 @@ import { FLAT, TextLine } from '@/components/ui/ghost/ghosts';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { PROGRESS_TRACK } from '@/components/ui/progress/ProgressTrack';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 
 import {
@@ -15,14 +16,18 @@ import {
   UP_NEXT_EPISODE,
   UP_NEXT_EPISODE_END,
   UP_NEXT_FACTS,
-  UP_NEXT_LOGO,
   UP_NEXT_PROGRESS,
   UP_NEXT_START,
   UP_NEXT_TOP,
 } from './upNextLayout';
 
 const BOX = cn(UP_NEXT_BOX, GHOST_FILL);
-const LOGO = cn(UP_NEXT_LOGO, GHOST_FILL, 'rounded-8');
+/** The Hero variant's card-size logo box */
+const LOGO = cn(
+  titleArt({ size: 'card', variant: 'hero' }).logo.box,
+  GHOST_FILL,
+  'rounded-8',
+);
 const BAR = cn(UP_NEXT_BAR, FLAT);
 const PILL = cn(GHOST_FILL, 'h-7 w-52 max-w-full rounded-full md:h-8');
 

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { formatAirWeekdayDate } from '../src/lib/format/airDate';
+import { expectHydrated } from './helpers';
 import { CLS_LIMIT, readShifts, SHIFT_OBSERVER } from './helpers/parity';
 import {
   answerStates,
@@ -205,6 +206,10 @@ test.describe('a Premieres ticket', () => {
       ghost,
     );
     await expect(on.getByRole('button')).toHaveText('On watchlist');
+    // the toggle streams in its own Suspense boundary as server HTML, and
+    // hydrates after it shows: React drops a click on a boundary it hasn't
+    // hydrated yet (on a loaded machine the press landed in that gap)
+    await expectHydrated(on.getByRole('button'));
     await on.getByRole('button').click();
     await expect(
       page.getByText(/^Removed .+ from your watchlist$/),

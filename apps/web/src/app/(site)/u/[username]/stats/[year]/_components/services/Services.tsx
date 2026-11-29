@@ -65,7 +65,6 @@ const chipFor = (status: ServiceStatus | 'unused', username: string): Chip => {
   }
 };
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const LOGO: ServiceIconLayout = {
   className: 'block size-[26px] shrink-0 rounded-6',
   size: 26,

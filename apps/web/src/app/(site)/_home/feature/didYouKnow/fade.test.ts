@@ -1,7 +1,7 @@
 import { contrastRatio, hexChannels, type Rgb } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 
-import { PICTURE_SHADE_SHARE } from '../../pictureCard';
+import { PICTURE_SHADE_SHARE } from '@/components/ui/picture/pictureShade';
 import { factFadeStops, numberRoom } from './fade';
 
 /** The brightest grounds the API serves (white/60 at 4.5:1 on them), and the default near-black */

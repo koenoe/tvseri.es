@@ -1,13 +1,12 @@
 import Image from 'next/image';
 
-/** The common fit: the logo contained, on its box's bottom left */
-export const TITLE_LOGO_FIT = 'object-contain object-left-bottom';
-
 /**
- * How one place draws a show's logo: its classes (fit, shade, and its size
- * when it has no box) and its `sizes`. The logo fills `box`; with `width`
- * and `height` it keeps that intrinsic size instead (inside `box` when the
- * place has one).
+ * How a show's logo is drawn: its classes (fit, shadow, and its size when it
+ * has no box) and its `sizes`. The logo fills `box`; with `width` and
+ * `height` it keeps that intrinsic size instead (inside `box` when there is
+ * one). Over a picture the look is the place's title-art variant
+ * (`titleArtSpec.ts`); a logo that isn't over a picture (the episode modal's)
+ * passes its own.
  */
 export type TitleLogoLook = Readonly<
   {
@@ -20,21 +19,13 @@ export type TitleLogoLook = Readonly<
   )
 >;
 
-/**
- * A place's title treatment: its logo's look, and the written title's
- * classes for a show without one (`lines` wraps the words in a second span,
- * for a line limit inside a box that aligns them)
- */
-export type TitleTreatmentLook = TitleLogoLook &
-  Readonly<{ lines?: string; text: string }>;
+export type TitleTag = 'h1' | 'h3' | 'span';
 
-type Tag = 'h1' | 'h3' | 'span';
-
-type LogoProps = Readonly<{
+export type TitleLogoProps = Readonly<{
   /** the logo's alt: the title, or '' where a link around it names it */
   alt?: string;
   /** the box's element: a heading where the title is the page's or card's heading */
-  as?: Tag;
+  as?: TitleTag;
   draggable?: boolean;
   loading?: 'eager' | 'lazy';
   look: TitleLogoLook;
@@ -43,9 +34,9 @@ type LogoProps = Readonly<{
 }>;
 
 /**
- * The show's logo as one place draws it (`look`), its alt the title. For a
- * place that writes its own title when there is no logo; the others use
- * `TitleTreatment`.
+ * The show's logo as `look` draws it, its alt the title. Over a picture,
+ * `TitleArt` draws it in the place's variant (and writes the title when
+ * there is no logo).
  */
 export function TitleTreatmentLogo({
   alt,
@@ -55,7 +46,7 @@ export function TitleTreatmentLogo({
   look,
   src,
   title,
-}: LogoProps) {
+}: TitleLogoProps) {
   const logoAlt = alt ?? title;
   const image =
     look.width === undefined ? (
@@ -84,40 +75,5 @@ export function TitleTreatmentLogo({
     image
   ) : (
     <Box className={look.box}>{image}</Box>
-  );
-}
-
-/**
- * A show's title on its picture: its logo (the title treatment) as the place
- * draws it, or, when the show has none, its title in the place's type. Only
- * the drawing: each place passes its own look and loading.
- */
-export default function TitleTreatment({
-  as: Text = 'span',
-  look,
-  src,
-  title,
-  ...logo
-}: Omit<LogoProps, 'look' | 'src'> &
-  Readonly<{ look: TitleTreatmentLook; src: string | null | undefined }>) {
-  if (!src) {
-    return (
-      <Text className={look.text}>
-        {look.lines === undefined ? (
-          title
-        ) : (
-          <span className={look.lines}>{title}</span>
-        )}
-      </Text>
-    );
-  }
-  return (
-    <TitleTreatmentLogo
-      {...logo}
-      as={Text}
-      look={look}
-      src={src}
-      title={title}
-    />
   );
 }

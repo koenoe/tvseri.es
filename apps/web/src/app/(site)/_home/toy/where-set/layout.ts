@@ -31,26 +31,16 @@ export const DETAIL =
 export const DETAIL_FRAME =
   'image-rim absolute inset-0 block overflow-hidden rounded-12 bg-[#14181a]';
 
-/** The shade over the backdrops, in their own picture layer (`PICTURE_LAYER`): the title and facts sit on it */
-export const DETAIL_SHADE =
-  'absolute inset-0 bg-[linear-gradient(0deg,rgb(14_16_17/0.85),rgb(14_16_17/0.45)_35%,rgb(14_16_17/0)_65%)]';
-
 /** "Set in {place}": top left, 12px in on a phone, 16 from md; it leaves the arrows their room on its right (`--arrows-room`, set by the tile) */
 export const DETAIL_CHIP =
   'absolute top-3 left-3 z-2 h-7 max-w-[calc(100%-24px-var(--arrows-room,0px))] md:top-4 md:left-4 md:max-w-[calc(100%-32px-var(--arrows-room,0px))]';
 
-/** The title over the facts: bottom left, 16px in on a phone, 20 from md */
-export const DETAIL_TEXT =
-  'absolute inset-x-4 bottom-4 z-2 flex flex-col items-start gap-2 md:inset-x-5 md:bottom-5';
-
-/** The title's box, as tall as the logo: the shows' titles cross-fade in it */
-export const DETAIL_TITLE = 'relative block h-12 w-full';
-
-/** The title written, when the show has no logo */
-export const DETAIL_TITLE_TEXT = 'text-title-3 text-white';
-
-/** The logo's limit (200 × 48, never past the tile's inset): it sits on its bottom left */
-export const DETAIL_LOGO = 'relative block h-12 w-[200px] max-w-full';
+/**
+ * The title's box, as tall as the Card variant's logo box (`TitleArt`): the
+ * shows' titles cross-fade in it, each on its foot, so a written title in
+ * two lines grows up from it
+ */
+export const DETAIL_TITLE = 'relative block h-11 w-full md:h-14';
 
 /** The "Set in" chip's and the arrows' dark backing: they read on bright art (not glass) */
 export const DETAIL_BACKING = 'bg-[rgb(15_20_20/0.55)]';

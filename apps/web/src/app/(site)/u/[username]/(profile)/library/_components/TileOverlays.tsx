@@ -84,7 +84,6 @@ export function CheckCircle({ picked }: Readonly<{ picked: boolean }>) {
   );
 }
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const PILL: RelationPillLayout = {
   icon: 11,
   label: 'truncate',

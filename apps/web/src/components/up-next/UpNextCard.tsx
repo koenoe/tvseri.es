@@ -3,9 +3,7 @@ import type { MouseEventHandler, ReactNode } from 'react';
 import GlassPill from '@/components/ui/glass/GlassPill';
 import type { Glyph } from '@/components/ui/icon/types';
 import CardRim from '@/components/ui/tile/CardRim';
-import TitleTreatment, {
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import TitleArt from '@/components/ui/title/TitleArt';
 import cn from '@/lib/cn';
 
 import UpNextArt from './UpNextArt';
@@ -13,24 +11,10 @@ import {
   UP_NEXT_ACTIONS,
   UP_NEXT_BODY,
   UP_NEXT_BOX,
-  UP_NEXT_LOGO,
   UP_NEXT_PILL_SIZE,
   UP_NEXT_START,
   UP_NEXT_TOP,
 } from './upNextLayout';
-
-/**
- * The show's title treatment in the logo box, or its title in up to two
- * lines on a phone, three in the 144px box from md
- */
-// Each place keeps its own look on purpose; don't unify them.
-const UP_NEXT_TITLE: TitleTreatmentLook = {
-  box: UP_NEXT_LOGO,
-  lines: 'line-clamp-2 min-w-0 [overflow-wrap:anywhere] md:line-clamp-3',
-  logo: 'object-contain object-bottom md:object-left-bottom',
-  sizes: '(min-width: 768px) 425px, 220px',
-  text: 'flex items-end justify-center text-center font-display text-title-1 text-balance text-white md:h-36 md:justify-start md:text-left',
-};
 
 const CARD = cn(
   UP_NEXT_BOX,
@@ -66,8 +50,8 @@ type Props = Readonly<{
 /**
  * The Up next card, one component for Home's Continue watching and the
  * profile's Up next / Watching now: the backdrop under its shades (the whole
- * card is one link), the title treatment, the facts line and the glass bar
- * at its foot, the place's tag and a glass pill top left (the tag first)
+ * card is one link), the title treatment (the Hero variant at card size,
+ * `TitleArt`), the facts line and the glass bar at its foot, bottom left, the place's tag and a glass pill top left (the tag first)
  * and the place's own controls top right. The words sit above the link and let presses through to it.
  */
 export default function UpNextCard({
@@ -98,11 +82,12 @@ export default function UpNextCard({
         onIntent={onIntent}
       />
       <div className={UP_NEXT_BODY}>
-        <TitleTreatment
+        <TitleArt
           loading={loading}
-          look={UP_NEXT_TITLE}
+          size="card"
           src={logo}
           title={title}
+          variant="hero"
         />
         {facts}
         {bar}

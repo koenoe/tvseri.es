@@ -1,6 +1,8 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { onAirGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { TitleArtFoot } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { ACTION_PAIR } from '../../actionPair';
 import { MomentFrame } from '../../feature/Moment';
@@ -9,8 +11,6 @@ import MomentLabel from '../../MomentLabel';
 import { TOY_TITLE } from '../../moments';
 import {
   CAPTION_CHANNEL,
-  CAPTION_FOOT,
-  CAPTION_LOGO,
   CAPTION_META,
   CAPTION_TOP,
   CHANNEL,
@@ -29,6 +29,8 @@ import {
 const TV = cn(SCREEN, GHOST_FILL);
 const ROW = cn(CHANNEL, 'cursor-default hover:bg-transparent');
 const META = cn('text-meta', CAPTION_META);
+/** The Feature variant's logo box */
+const LOGO = cn(titleArt({ variant: 'feature' }).logo.box, 'rounded-8');
 const PILL = 'h-9 rounded-full';
 const OPEN_PILL = cn(PILL, 'w-40');
 const SECOND_PILL = cn(PILL, 'w-32');
@@ -55,14 +57,14 @@ export default function WhatsOnGhost() {
               <TextLine bar="h-5" className={CAPTION_CHANNEL} width="w-16" />
               <TextLine className="text-body-sm" width="w-24" />
             </span>
-            <div className={CAPTION_FOOT}>
-              <Ghost className={CAPTION_LOGO} />
+            <TitleArtFoot as="div" variant="feature">
+              <Ghost className={LOGO} />
               <TextLine className={META} width="w-48" />
               <span className={ACTION_PAIR}>
                 <Ghost className={OPEN_PILL} />
                 <Ghost className={SECOND_PILL} />
               </span>
-            </div>
+            </TitleArtFoot>
           </div>
           <div className={REMOTE}>
             <div className={REMOTE_HEAD}>

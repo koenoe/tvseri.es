@@ -21,7 +21,6 @@ const STEP_LINK = `${STEP_CARD} transition-[background-color,scale] duration-150
 /** The numbered circle's box (the placeholder's ghost) */
 export const STEP_CIRCLE = 'size-8 rounded-full';
 
-/** Each place keeps its own look on purpose; don't unify them. */
 // The numeral's type sits on both states: a number leaving for its check
 // (`MarkSwap`) keeps its own size and weight as it fades
 const CIRCLE: StepCircleLayout = {

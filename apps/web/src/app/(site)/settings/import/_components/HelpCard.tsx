@@ -27,7 +27,6 @@ const TAB = cn(
   'after:absolute after:inset-x-0 after:-top-2.5 after:bottom-0',
 );
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const HELP_STEPS: NumberedStepsLayout = {
   item: 'grid grid-cols-[24px_minmax(0,1fr)] gap-x-3.5',
   list: 'flex flex-col gap-3',

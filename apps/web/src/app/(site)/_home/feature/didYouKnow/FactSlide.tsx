@@ -5,10 +5,10 @@ import type { CSSProperties } from 'react';
 import { TEXT_ARRIVAL } from '@/components/motion/textArrival';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
+import { pictureShade } from '@/components/ui/picture/pictureShade';
 import cn from '@/lib/cn';
 import showPath from '@/lib/routing/showPath';
-
-import { PICTURE_BLEED, pictureShade } from '../../pictureCard';
+import { PICTURE_BLEED } from '../../pictureCard';
 import ShowMeta from '../ShowMeta';
 import type { FactCopy } from './facts';
 import { factFade } from './fade';

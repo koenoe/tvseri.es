@@ -66,7 +66,6 @@ export default async function RatingAndProvider({
 
 const RATING_PROVIDER = 'flex gap-2 max-md:ml-auto md:ml-6';
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const OWNED: ServiceIconLayout = {
   className: 'block size-7 rounded-4',
   size: 28,

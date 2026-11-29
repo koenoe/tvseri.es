@@ -1,5 +1,7 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { TitleArtFoot } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
@@ -7,7 +9,6 @@ import { TOY_TITLE } from '../../moments';
 import {
   DETAIL,
   DETAIL_CHIP,
-  DETAIL_TEXT,
   DETAIL_TITLE,
   MAP_BOX,
   WHERE_CARD,
@@ -16,12 +17,14 @@ import {
 const TILE = cn(DETAIL, 'rounded-12', GHOST_FILL, PULSE);
 const MAP = cn(MAP_BOX, 'rounded-12', PULSE);
 const CHIP = cn(DETAIL_CHIP, 'w-32 rounded-full');
+/** The Card variant's logo box, on the title box's foot */
+const LOGO = cn(titleArt({ variant: 'card' }).logo.box, 'rounded-6');
 
 /**
  * Where are they set?'s placeholder: the card with a flat ghost in the
  * map's box (the dotted map reads as the finished card: no finished
  * surfaces in a skeleton), and the place's tile beside it, from the same
- * layout: the "Set in" chip's pill, the title's line and the facts' line.
+ * layout: the "Set in" chip's pill, the logo's box and the facts' line.
  * No dots: a place may have one show.
  */
 export default function WhereSetGhost() {
@@ -33,15 +36,12 @@ export default function WhereSetGhost() {
           <Ghost className={MAP} />
           <div className={TILE}>
             <Ghost className={CHIP} />
-            <span className={DETAIL_TEXT}>
+            <TitleArtFoot variant="card">
               <span className={DETAIL_TITLE}>
-                <TextLine
-                  className="absolute bottom-0 left-0 text-title-3"
-                  width="w-40"
-                />
+                <Ghost className={LOGO} />
               </span>
               <TextLine className="text-meta" width="w-48" />
-            </span>
+            </TitleArtFoot>
           </div>
         </div>
       </div>

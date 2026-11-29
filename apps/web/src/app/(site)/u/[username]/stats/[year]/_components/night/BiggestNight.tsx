@@ -13,11 +13,14 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { pictureShade } from '@/components/ui/picture/pictureShade';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import CardRim from '@/components/ui/tile/CardRim';
-import TitleTreatment, {
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import TitleArt, {
+  TitleArtFoot,
+  TitleArtShade,
+} from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { episodeRun } from '@/lib/marking/copy';
 import showPath from '@/lib/routing/showPath';
@@ -45,6 +48,15 @@ import {
 
 /** The night's picture layer, on the show's colour (white at 5% without one) */
 const NIGHT_PICTURE = cn(PICTURE_LAYER, 'bg-white/5');
+
+/**
+ * The Card variant's crop, at 70% brightness (an override, kept from
+ * before; no reason is recorded, the audit board keeps it)
+ */
+const NIGHT_BACKDROP = cn(
+  titleArt({ variant: 'card' }).backdrop,
+  'brightness-[0.7]',
+);
 
 /** The art a night's show brings, or nothing when it can't be read */
 async function artOf(seriesId: number | undefined): Promise<SeriesArt | null> {
@@ -118,9 +130,9 @@ export default async function BiggestNight({ user, year }: SectionProps) {
 }
 
 /**
- * The backdrop card: the show's backdrop at 70% brightness under a fade, the
- * title treatment, the episode badge with the line, and the date, episodes
- * and runtime, the same at every width.
+ * The backdrop card, the Card variant (`TitleArt`): the show's backdrop at
+ * 70% brightness under its shade, the title treatment, the episode badge
+ * with the line, and the date, episodes and runtime, the same at every width.
  */
 function NightCard({
   art,
@@ -138,7 +150,7 @@ function NightCard({
   const code = episodeRun(series.items);
   const backdropColor = art?.backdropColor;
   const cardStyle = backdropColor
-    ? { backgroundColor: backdropColor }
+    ? { ...pictureShade(backdropColor), backgroundColor: backdropColor }
     : undefined;
   return (
     <Link
@@ -153,22 +165,22 @@ function NightCard({
         {art?.backdropImage ? (
           <Image
             alt=""
-            className="object-cover object-[center_25%] brightness-[0.7]"
+            className={NIGHT_BACKDROP}
             fill
             loading="lazy"
             sizes="(min-width: 768px) 33vw, 100vw"
             src={art.backdropImage}
           />
         ) : null}
-        <span className="absolute inset-0 bg-[linear-gradient(0deg,rgba(15,20,20,0.92)_0%,rgba(15,20,20,0.2)_65%)] md:bg-[linear-gradient(0deg,rgba(15,20,20,0.92)_0%,rgba(15,20,20,0.3)_55%,rgba(15,20,20,0)_80%)]" />
+        <TitleArtShade variant="card" />
       </span>
-      <span className="absolute right-4 bottom-4 left-4 flex flex-col gap-3 md:right-5 md:bottom-5 md:left-5 md:gap-3.5">
-        <TitleTreatment
-          look={NIGHT_TITLE}
+      <TitleArtFoot variant="card">
+        <TitleArt
           src={art?.titleTreatmentImage}
           title={series.title}
+          variant="card"
         />
-        <span className="flex min-w-0 flex-col gap-2">
+        <span className="flex w-full min-w-0 flex-col gap-2">
           <span className="flex items-center gap-2.5">
             <span className="inline-flex h-6 min-w-14 shrink-0 items-center justify-center rounded-6 bg-white/10 px-1.5 font-medium text-caption tabular-nums">
               {code}
@@ -189,20 +201,11 @@ function NightCard({
             </MetaItem>
           </MetaRow>
         </span>
-      </span>
+      </TitleArtFoot>
       <CardRim />
     </Link>
   );
 }
-
-/** The title treatment, 180 by 28 at the bottom left; the name without one */
-// Each place keeps its own look on purpose; don't unify them.
-const NIGHT_TITLE: TitleTreatmentLook = {
-  height: 28,
-  logo: 'h-7 w-[180px] object-contain object-left-bottom',
-  text: 'truncate font-semibold text-title-2',
-  width: 180,
-};
 
 /**
  * The lane's height: padding 36, head 24, the card (at least 230), the two

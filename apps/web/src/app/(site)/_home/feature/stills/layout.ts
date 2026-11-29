@@ -47,20 +47,24 @@ export const STILLS_CONTENT =
 export const STILLS_PICTURE =
   'image-rim relative block aspect-video overflow-hidden rounded-14 bg-[#14181a] lg:aspect-auto';
 
-/** The season's poster on the picture: 88 × 132, 56 × 84 on a phone */
+/**
+ * The season's poster on the picture: 88 × 132, 56 × 84 on a phone, in the
+ * Card variant's corner (20 in, 16 on a phone), so it stands on the logo's
+ * foot line
+ */
 export const STILLS_POSTER =
-  'absolute bottom-5 left-5 z-2 h-33 w-22 rounded-8 max-md:bottom-3 max-md:left-3 max-md:h-21 max-md:w-14 max-md:rounded-6';
+  'absolute bottom-5 left-5 z-2 h-33 w-22 rounded-8 max-md:bottom-4 max-md:left-4 max-md:h-21 max-md:w-14 max-md:rounded-6';
 
-/** The logo and the series' facts, beside the poster */
-export const STILLS_PICTURE_TEXT =
-  'absolute right-5 bottom-5 left-32 z-2 flex flex-col items-start gap-2.5 max-md:right-3 max-md:bottom-3 max-md:left-20 max-md:gap-1.5';
+/**
+ * The logo and the series' facts beside the poster: the Card variant's foot
+ * (`TitleArt`) with its left edge past the poster (an override: the poster
+ * is the subject here, so it keeps the corner), 12px from it on a phone and
+ * 20 from md
+ */
+export const STILLS_BESIDE_POSTER = 'left-21 md:left-32';
 
 /** The series' facts under the logo: they wrap, 2px apart, where the line is short (a phone) */
 export const STILLS_PICTURE_FACTS = 'flex-wrap gap-y-0.5';
-
-/** The logo's box: up to 180 × 40, 132 × 28 on a phone */
-export const STILLS_LOGO =
-  'relative block h-10 w-45 max-w-full max-md:h-7 max-md:w-33';
 
 /** The episode stills: one grid for both layouts (`stillsLayout.ts`) */
 export const STILLS_GRID =

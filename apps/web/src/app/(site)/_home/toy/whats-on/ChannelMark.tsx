@@ -3,7 +3,6 @@ import ServiceIcon, {
   type ServiceIconLayout,
 } from '@/components/ui/service/ServiceIcon';
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const MARK: ServiceIconLayout = {
   className: 'block size-7 rounded-6 object-contain',
   size: 28,

@@ -7,11 +7,7 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import TileLink from '@/components/ui/tile/TileLink';
-import {
-  TITLE_LOGO_FIT,
-  TitleTreatmentLogo,
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import showPath from '@/lib/routing/showPath';
 import { pickReason, seasonsAndEpisodes } from '../../../_lib/circleCopy';
 import type { LoadedPick } from './loadCircle';
@@ -26,16 +22,19 @@ const inkOf = (backdropColor: string | undefined) =>
 const tint = (ink: string, percent: number) =>
   `color-mix(in srgb, ${ink} ${percent}%, transparent)`;
 
-/** Where the card's words sit (its ghost uses the same) */
-export const PICK_CONTENT =
-  'absolute inset-y-0 left-0 z-3 flex w-full flex-col items-start justify-end px-5 pt-7 pb-6 xl:w-[540px] xl:pr-0 xl:pb-[30px] xl:pl-9';
-
-const CONTENT = `pointer-events-none ${PICK_CONTENT}`;
+/**
+ * The words: the Feature variant's foot (`TitleArt`), but from xl only as
+ * wide as the ink left of the picture (an override): there the picture
+ * fills the card's right and the words stay on the ink. Its ghost uses the
+ * same.
+ */
+export const PICK_WORDS_INSET = 'xl:right-auto xl:w-[504px]';
 
 /**
- * One pick of From your circle: the backdrop fading in from the right, the
- * title treatment, the meta line, why it is here and who picked it. The
- * whole card is one link; the ⋯ (the show's Remote) sits above it.
+ * One pick of From your circle, the Feature variant (`TitleArt`): the
+ * backdrop fading in from the right, the title treatment, the meta line, why
+ * it is here and who picked it. The whole card is one link; the ⋯ (the
+ * show's Remote) sits above it.
  */
 export default function PickCard({
   eager,
@@ -55,6 +54,9 @@ export default function PickCard({
     series.numberOfSeasons,
     series.numberOfEpisodes,
   );
+  // The card's own shade, in its ink (an override of the Feature's): the
+  // picture sits right of the words, masked in from the left, so the shade
+  // tints the ink around it rather than rising under the logo
   const shade: CSSProperties = {
     background: `linear-gradient(0deg, rgb(10 13 14 / 0.3) 0, transparent 186px), linear-gradient(270deg, ${tint(ink, 0)} 0%, ${tint(ink, 63)} 60%, ${tint(ink, 70)} 100%), radial-gradient(${tint(ink, 0)} 0%, ${tint(ink, 70)} 100%)`,
   };
@@ -88,21 +90,33 @@ export default function PickCard({
         className="absolute inset-0 z-1"
         href={href}
       />
-      <div className={CONTENT}>
-        <PickTitle logo={series.titleTreatmentImage} title={series.title} />
-        <MetaRow className="mt-5 max-w-full gap-3.5 xl:mt-[22px]" fit="drop">
-          <MetaItem icon={calendarGlyph}>{year}</MetaItem>
-          <MetaItem icon={seasonGlyph}>{size}</MetaItem>
-        </MetaRow>
-        <p className="mt-[18px] mb-0 text-body text-white/80">
-          {pickReason(pick)}
-        </p>
-        <div className="mt-3.5 flex flex-wrap gap-2">
-          {pick.people.map((person) => (
-            <PersonChip key={person.id} person={person} />
-          ))}
+      <TitleArtFoot
+        as="div"
+        inset={PICK_WORDS_INSET}
+        passThrough
+        variant="feature"
+      >
+        <TitleArt
+          as="h3"
+          src={series.titleTreatmentImage}
+          title={series.title}
+          variant="feature"
+        />
+        <div className="flex max-w-full flex-col items-start">
+          <MetaRow className="max-w-full gap-3.5" fit="drop">
+            <MetaItem icon={calendarGlyph}>{year}</MetaItem>
+            <MetaItem icon={seasonGlyph}>{size}</MetaItem>
+          </MetaRow>
+          <p className="mt-[18px] mb-0 text-body text-white/80">
+            {pickReason(pick)}
+          </p>
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            {pick.people.map((person) => (
+              <PersonChip key={person.id} person={person} />
+            ))}
+          </div>
         </div>
-      </div>
+      </TitleArtFoot>
       <div className="absolute top-4 right-4 z-4">
         <LazyShowRemote
           hasAired
@@ -118,32 +132,5 @@ export default function PickCard({
         data-hairline
       />
     </article>
-  );
-}
-
-/** The pick's logo in a 300 × 72 box, else its title in two lines at most */
-// Each place keeps its own look on purpose; don't unify them.
-const PICK_TITLE: TitleTreatmentLook = {
-  box: 'relative m-0 block h-[72px] w-[300px] max-w-full',
-  logo: `${TITLE_LOGO_FIT} drop-shadow-[0_2px_14px_rgb(0_0_0/0.5)]`,
-  sizes: '300px',
-  text: 'm-0 line-clamp-2 max-w-full font-display text-title-1 drop-shadow-[0_2px_14px_rgb(0_0_0/0.5)] [overflow-wrap:anywhere]',
-};
-
-function PickTitle({
-  logo,
-  title,
-}: Readonly<{ logo?: string; title: string }>) {
-  if (!logo) {
-    return (
-      // two lines at most (the logo's 72px box holds less), then an ellipsis;
-      // the full title on hover
-      <h3 className={PICK_TITLE.text} title={title}>
-        {title}
-      </h3>
-    );
-  }
-  return (
-    <TitleTreatmentLogo as="h3" look={PICK_TITLE} src={logo} title={title} />
   );
 }

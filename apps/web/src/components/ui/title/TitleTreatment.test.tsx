@@ -1,69 +1,41 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import TitleTreatment, {
-  TitleTreatmentLogo,
-  type TitleTreatmentLook,
-} from './TitleTreatment';
+import { type TitleLogoLook, TitleTreatmentLogo } from './TitleTreatment';
 
-const IN_BOX: TitleTreatmentLook = {
+const IN_BOX: TitleLogoLook = {
   box: 'logo-box',
   logo: 'logo-fit',
   sizes: '200px',
-  text: 'title-text',
 };
 
-const OWN_SIZE: TitleTreatmentLook = {
-  height: 44,
-  lines: 'title-lines',
+const OWN_SIZE: TitleLogoLook = {
+  height: 36,
   logo: 'logo-size',
-  text: 'title-text',
-  width: 150,
+  width: 220,
 };
 
 const SRC = 'https://image.example/logo.png';
 
-describe('TitleTreatment', () => {
+describe('TitleTreatmentLogo', () => {
   it('draws the logo filling its box, its alt the title', () => {
     const html = renderToStaticMarkup(
-      <TitleTreatment look={IN_BOX} src={SRC} title="Breaking Bad" />,
+      <TitleTreatmentLogo look={IN_BOX} src={SRC} title="Breaking Bad" />,
     );
 
+    expect(html).toMatch(/^<span class="logo-box"><img/);
     expect(html).toContain('alt="Breaking Bad"');
     expect(html).toContain('sizes="200px"');
-    expect(html).not.toContain('>Breaking Bad<');
   });
 
   it('draws a logo at its own size, lazily by default', () => {
     const html = renderToStaticMarkup(
-      <TitleTreatment look={OWN_SIZE} src={SRC} title="Breaking Bad" />,
+      <TitleTreatmentLogo look={OWN_SIZE} src={SRC} title="Breaking Bad" />,
     );
 
-    expect(html).toContain('width="150"');
-    expect(html).toContain('height="44"');
+    expect(html).toContain('width="220"');
+    expect(html).toContain('height="36"');
     expect(html).toContain('loading="lazy"');
-  });
-
-  it('writes the title when the show has no logo', () => {
-    const html = renderToStaticMarkup(
-      <TitleTreatment look={IN_BOX} src={undefined} title="Breaking Bad" />,
-    );
-
-    expect(html).not.toContain('<img');
-    expect(html).toContain('>Breaking Bad<');
-  });
-
-  it('writes the title in the place’s element', () => {
-    const html = renderToStaticMarkup(
-      <TitleTreatment
-        as="h1"
-        look={OWN_SIZE}
-        src={null}
-        title="Breaking Bad"
-      />,
-    );
-
-    expect(html).toMatch(/^<h1[^>]*>.*Breaking Bad.*<\/h1>$/);
   });
 
   it('passes the place’s alt, loading and dragging to the logo', () => {

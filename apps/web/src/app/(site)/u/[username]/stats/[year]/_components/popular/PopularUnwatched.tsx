@@ -17,7 +17,6 @@ import { POPULAR_SLOTS, popularMeta, unwatchedPopular } from './model';
 
 const SIZES = '(min-width: 768px) 170px, 30vw';
 
-// Each place keeps its own look on purpose; don't unify them.
 /** The poster's link: no hover of its own (10px corners from the tile) */
 const POPULAR_POSTER: PosterLinkLook = { link: 'block' };
 

@@ -2,12 +2,20 @@ import { landingSlugForId } from '@tvseri.es/constants';
 import type { WhatsOnChannel } from '@tvseri.es/schemas';
 import Image from 'next/image';
 
+import { pictureShade } from '@/components/ui/picture/pictureShade';
+import { TitleArtShade } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import landingPath from '@/lib/routing/landingPath';
 import { TOY_TITLE } from '../../moments';
 import ChannelCaption from './ChannelCaption';
 import ChannelMark from './ChannelMark';
 import { channelNumber } from './layout';
 import WhatsOnRemote from './WhatsOnRemote';
+
+const { backdrop: FEATURE_BACKDROP } = titleArt({ variant: 'feature' });
+
+/** One channel's picture layer: its backdrop under its own shade, in its colour */
+const CHANNEL_PICTURE = 'absolute inset-0';
 
 /**
  * What's on: one show airing now per service, as a
@@ -21,18 +29,28 @@ import WhatsOnRemote from './WhatsOnRemote';
 export default function WhatsOn({
   channels,
 }: Readonly<{ channels: ReadonlyArray<WhatsOnChannel> }>) {
-  const backdrops = channels.map(({ series }) =>
-    series.backdropImage ? (
-      <Image
-        alt=""
-        className="object-cover"
-        fill
-        key={series.id}
-        sizes="(min-width: 1024px) 600px, 100vw"
-        src={series.backdropImage}
-      />
-    ) : null,
-  );
+  // each channel brings the Feature variant's shade, in its colour: they
+  // cross-fade together
+  const backdrops = channels.map(({ series }) => (
+    <span
+      className={CHANNEL_PICTURE}
+      key={series.id}
+      style={pictureShade(series.backdropColor)}
+    >
+      {series.backdropImage ? (
+        <Image
+          alt=""
+          className={FEATURE_BACKDROP}
+          fill
+          sizes="(min-width: 1024px) 600px, 100vw"
+          src={series.backdropImage}
+        />
+      ) : null}
+      {/* "CH 01" and the network's white wordmark sit on the picture's
+          top edge: the top layer too (an override) */}
+      <TitleArtShade extra="top" variant="feature" />
+    </span>
+  ));
   const captions = channels.map((channel, index) => {
     const slug = landingSlugForId('network', channel.network.id);
     const networkHref = slug ? landingPath('network', slug) : undefined;

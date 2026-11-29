@@ -8,8 +8,8 @@ import cn from '@/lib/cn';
 import { SCREEN } from './layout';
 
 /**
- * The TV: the backdrops stacked and cross-faded (220ms),
- * the shade, the zap layer and the current channel's caption. Only the
+ * The TV: the backdrops stacked and cross-faded (220ms), each under its
+ * shade, the zap layer and the current channel's caption. Only the
  * `warm` backdrops are mounted.
  */
 export default function Screen({
@@ -27,7 +27,7 @@ export default function Screen({
 }>) {
   return (
     <div aria-live="polite" className={SCREEN}>
-      {/* the backdrops and the shade: one layer, clipped once by the corners */}
+      {/* the backdrops and their shades: one layer, clipped once by the corners */}
       <span aria-hidden="true" className={PICTURE_LAYER}>
         {backdrops.map((backdrop, index) => {
           const classes = cn(
@@ -40,7 +40,6 @@ export default function Screen({
             </span>
           ) : null;
         })}
-        <span className="absolute inset-0 bg-[linear-gradient(0deg,rgb(10_12_13/0.94)_0%,rgb(10_12_13/0.7)_38%,rgb(10_12_13/0)_78%),linear-gradient(180deg,rgb(0_0_0/0.6)_0%,rgb(0_0_0/0)_30%)]" />
       </span>
       <span
         aria-hidden="true"

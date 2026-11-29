@@ -2,27 +2,18 @@
 
 import Image from 'next/image';
 import { memo, type SyntheticEvent, useCallback } from 'react';
-
-import { FOOT_SHADE } from '@/components/ui/tile/footShade';
+import { pictureShade } from '@/components/ui/picture/pictureShade';
+import { TitleArtShade } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
-import { PICTURE_BLEED, pictureShade } from '../pictureCard';
+import { PICTURE_BLEED } from '../pictureCard';
 import { COUNTDOWN_FADE } from './countdownLayout';
 
-/**
- * A left-to-right shade from md; from the foot up on a phone. In
- * the picture's colour, darkened (`pictureShade`), near-black without one
- */
-const SHADE =
-  'absolute inset-0 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_97%,transparent)_0%,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_82%,transparent)_50%,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_25%,transparent)_82%),linear-gradient(180deg,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_70%,transparent)_0%,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_0%,transparent)_22%)] md:bg-[linear-gradient(90deg,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_96%,transparent)_0%,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_70%,transparent)_45%,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_10%,transparent)_85%)]';
+const { backdrop: FEATURE_BACKDROP } = titleArt({ variant: 'feature' });
 
 /**
- * From md, the landing tile's foot shade (`FOOT_SHADE`) under the foot, so
- * the dots and "Open" read on a bright picture
- */
-const FOOT = cn(FOOT_SHADE, 'max-md:hidden');
-
-/**
- * One premiere's backdrop layer under its shade, opaque while it is shown.
+ * One premiere's backdrop layer under the Feature variant's shade
+ * (`TitleArtShade`, in the picture's colour), opaque while it is shown.
  * Memoised: a dot press re-renders only the layers whose `on` changed.
  */
 function CountdownBackdrop({
@@ -67,15 +58,16 @@ function CountdownBackdrop({
     >
       <Image
         alt=""
-        className="object-cover object-[center_30%]"
+        className={FEATURE_BACKDROP}
         fill
         onError={onError}
         onLoad={onLoad}
         sizes="(min-width: 1280px) 1216px, calc(100vw - 32px)"
         src={backdrop}
       />
-      <span className={SHADE} />
-      <span className={FOOT} />
+      {/* on a phone the count and the label run up the tall card, past
+          the Feature's foot shade: its deeper stack layer (an override) */}
+      <TitleArtShade extra="stack" variant="feature" />
     </div>
   );
 }

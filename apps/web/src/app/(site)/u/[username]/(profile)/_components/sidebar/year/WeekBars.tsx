@@ -9,7 +9,6 @@ import type { YearBar } from './yearBars';
 /** Tooltips on the first and last bars hang inward so they never leave the viewport */
 const EDGE = 3;
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const TIP_START: BarTipLayout = { place: 'left-0 z-5' };
 const TIP_END: BarTipLayout = { place: 'right-0 z-5' };
 const TIP_MIDDLE: BarTipLayout = { place: 'left-1/2 z-5 -translate-x-1/2' };

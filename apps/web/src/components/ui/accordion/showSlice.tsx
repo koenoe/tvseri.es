@@ -2,17 +2,15 @@ import type { ReactNode } from 'react';
 
 import { LazyShowRemote } from '@/components/remote/LazyRemote';
 import TileLink from '@/components/ui/tile/TileLink';
-import TitleTreatment from '@/components/ui/title/TitleTreatment';
+import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
 
 import {
   type Fact,
-  SLICE_TITLE,
   SliceBackdrop,
   SliceCorner,
   SliceFacts,
   SliceFull,
   SliceRing,
-  SliceShade,
 } from './slice';
 
 /** A slice's two layers: the backdrop stretches with it, the content only moves */
@@ -20,8 +18,8 @@ export type SliceParts = Readonly<{ backdrop: ReactNode; content: ReactNode }>;
 
 /**
  * A show as a slice of the accordion (the profile's Favourites, Stats'
- * Finished in the year): its backdrop and shade, the title treatment and
- * facts while open, its name on a closed row below xl, the ring, the link to
+ * Finished in the year), the Feature variant (`TitleArt`): its backdrop and
+ * shade, the title treatment and facts while open, its name on a closed row below xl, the ring, the link to
  * the show and the show's ⋯. A place with something more (the visitor's
  * relation pill) passes it as `left`, the corner it sits in. Presentational:
  * every value is already loaded and formatted.
@@ -51,13 +49,13 @@ export function showSlice({
     backdrop: (
       <>
         <SliceBackdrop loading={loading} src={backdrop} />
-        <SliceShade />
+        <TitleArtShade variant="feature" />
       </>
     ),
     content: (
       <>
         <SliceFull>
-          <TitleTreatment look={SLICE_TITLE} src={logo} title={title} />
+          <TitleArt src={logo} title={title} variant="feature" />
           <SliceFacts facts={facts} />
         </SliceFull>
         <SliceRing />

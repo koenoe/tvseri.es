@@ -15,6 +15,7 @@ import {
   PICTURE_ZOOM,
   PICTURE_ZOOM_GROUP,
 } from '@/components/ui/tile/tileHover';
+import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import cn from '@/lib/cn';
 
 import {
@@ -23,8 +24,6 @@ import {
   DETAIL_BACKING,
   DETAIL_CHIP,
   DETAIL_FRAME,
-  DETAIL_SHADE,
-  DETAIL_TEXT,
   DETAIL_TITLE,
 } from './layout';
 import ShowArrows from './ShowArrows';
@@ -53,7 +52,7 @@ const fade = (on: boolean) =>
     on && 'opacity-100',
   );
 
-/** The warm shows' backdrops (the current one shown) under one shade, clipped once */
+/** The warm shows' backdrops (the current one shown), each under its shade, clipped once */
 function TileArt({
   images,
   shown,
@@ -75,7 +74,6 @@ function TileArt({
           ) : null;
         })}
       </span>
-      <span className={DETAIL_SHADE} />
     </span>
   );
 }
@@ -138,7 +136,7 @@ export default function PlaceDetail({
         <GlassPill className={CHIP} glyph={pinGlyph}>
           {setIn}
         </GlassPill>
-        <span className={DETAIL_TEXT}>
+        <TitleArtFoot variant="card">
           <span className={DETAIL_TITLE}>
             {titles.map((title, index) => {
               const classes = cn(
@@ -157,7 +155,7 @@ export default function PlaceDetail({
               {metas[show.image]}
             </CrossFade>
           </span>
-        </span>
+        </TitleArtFoot>
       </div>
       {many ? (
         <ShowArrows

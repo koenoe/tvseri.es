@@ -3,7 +3,7 @@ import cn from '@/lib/cn';
 import Badge from './Badge';
 
 /**
- * The episode code badge's box per place. Each place keeps its own look on purpose; don't unify them.
+ * The episode code badge's box per place.
  */
 const CODE_BADGE_SIZE = {
   /** Home's In progress rows (20 × 50, 7px in) */

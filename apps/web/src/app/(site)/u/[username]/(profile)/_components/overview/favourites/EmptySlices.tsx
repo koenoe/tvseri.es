@@ -1,17 +1,15 @@
 import type { SliceParts } from '@/components/ui/accordion/showSlice';
 import {
   OPEN_HIDES_AT_ONCE,
-  SLICE_TITLE,
   SliceBackdrop,
   SliceFacts,
   SliceFull,
   SliceRing,
-  SliceShade,
 } from '@/components/ui/accordion/slice';
 import { heartGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import TileLink from '@/components/ui/tile/TileLink';
-import TitleTreatment from '@/components/ui/title/TitleTreatment';
+import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
 import showPath from '@/lib/routing/showPath';
 import AddToFavourites from './AddToFavourites';
 import { suggestionFacts } from './favouriteFacts';
@@ -69,16 +67,16 @@ export function suggestionSlice({
     backdrop: (
       <>
         <SliceBackdrop dim loading={eager ? 'eager' : 'lazy'} src={backdrop} />
-        <SliceShade />
+        <TitleArtShade variant="feature" />
       </>
     ),
     content: (
       <>
         <SliceFull interactive>
-          <TitleTreatment
-            look={SLICE_TITLE}
+          <TitleArt
             src={series?.titleTreatmentImage}
             title={item.title}
+            variant="feature"
           />
           <SliceFacts facts={shown} />
           <AddToFavourites seriesId={item.id} />

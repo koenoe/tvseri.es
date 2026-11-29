@@ -48,7 +48,6 @@ const GHOST_FACE = `mx-auto aspect-square w-full rounded-full lg:size-24 ${GHOST
  * TMDB loader picks the face crop for the density (the 138 crop or its 2×
  * 276); the intrinsic size is the 96px box at 2×.
  */
-// Each place keeps its own look on purpose; don't unify them.
 const CAST_FACE: FaceLook = {
   blank:
     'mx-auto aspect-square w-full rounded-full border-2 border-white bg-white/10 lg:size-24',

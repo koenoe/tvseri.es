@@ -15,11 +15,16 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { pictureShade } from '@/components/ui/picture/pictureShade';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import SectionHead from '@/components/ui/section/SectionHead';
 import CardRim from '@/components/ui/tile/CardRim';
 import TileLink from '@/components/ui/tile/TileLink';
-import TitleTreatment from '@/components/ui/title/TitleTreatment';
+import TitleArt, {
+  TitleArtFoot,
+  TitleArtShade,
+} from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { libraryPath } from '@/lib/routing/profilePath';
 import {
@@ -29,7 +34,6 @@ import {
   type SeriesArt,
 } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
-import { FINISHED_TITLE } from '../firstlast/statsTitle';
 import type { SectionProps } from '../types';
 import {
   FINISHED_TILES,
@@ -62,7 +66,9 @@ function finishedSlice({ art, tile }: Tile): AccordionSlice {
   };
 }
 
-/** A card of the sideways strip (phone) */
+const { backdrop: CARD_BACKDROP } = titleArt({ variant: 'card' });
+
+/** A card of the sideways strip (phone): the Card variant (`TitleArt`) */
 function StripCard({ art, tile }: Readonly<Tile>) {
   const logo = art?.titleTreatmentImage ?? null;
   return (
@@ -72,28 +78,32 @@ function StripCard({ art, tile }: Readonly<Tile>) {
       href={tile.href}
     >
       {/* the backdrop and its fade: one layer, clipped once by the corners */}
-      <span aria-hidden className={PICTURE_LAYER}>
+      <span
+        aria-hidden
+        className={PICTURE_LAYER}
+        style={pictureShade(art?.backdropColor ?? undefined)}
+      >
         {art?.backdropImage ? (
           <Image
             alt=""
-            className="object-cover brightness-75"
+            className={CARD_BACKDROP}
             fill
             loading="lazy"
             sizes="276px"
             src={art.backdropImage}
           />
         ) : null}
-        <span className="absolute inset-0 bg-[linear-gradient(0deg,rgba(15,20,20,0.92)_0%,rgba(15,20,20,0.2)_70%)]" />
+        <TitleArtShade variant="card" />
       </span>
-      <span className="absolute inset-x-4 bottom-4 flex flex-col gap-3">
-        <TitleTreatment look={FINISHED_TITLE} src={logo} title={tile.title} />
+      <TitleArtFoot variant="card">
+        <TitleArt src={logo} title={tile.title} variant="card" />
         <MetaRow className="gap-3">
           <MetaItem icon={completeGlyph}>{tile.finished}</MetaItem>
           {tile.duration ? (
             <MetaItem icon={clockGlyph}>{tile.duration}</MetaItem>
           ) : null}
         </MetaRow>
-      </span>
+      </TitleArtFoot>
       <CardRim />
     </TileLink>
   );

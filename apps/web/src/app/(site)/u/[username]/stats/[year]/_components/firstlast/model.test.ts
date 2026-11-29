@@ -28,6 +28,7 @@ describe('spotlightCard', () => {
     expect(spotlightCard(item)).toEqual({
       backdrop: 'backdrop.jpg',
       code: 'S01E01',
+      color: null,
       date: 'Sat Jan 4',
       duration: '59m',
       episodeTitle: 'Episode 1',

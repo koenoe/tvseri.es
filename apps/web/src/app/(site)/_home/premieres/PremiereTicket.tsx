@@ -6,10 +6,11 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import { TILE_HOVER_WIDE } from '@/components/ui/tile/tileHover';
-import TitleTreatment, {
-  TITLE_LOGO_FIT,
-  type TitleTreatmentLook,
-} from '@/components/ui/title/TitleTreatment';
+import TitleArt, {
+  TitleArtFoot,
+  TitleArtShade,
+} from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
@@ -35,14 +36,20 @@ export const TICKET_FRAME =
 export const TICKET_WIDTH =
   'w-[min(328px,calc(100vw_-_var(--page-gutter)_-_24px))] shrink-0 md:w-[460px]';
 
+/**
+ * The backdrop above the ticket's lines: the Tile variant's picture
+ * (`TitleArt`). Its own stacking layer, so the logo stays under the
+ * ticket's link and a press on it opens the show.
+ */
 export const TICKET_ART =
-  'relative aspect-video overflow-hidden bg-white/4 before:absolute before:inset-0 before:z-1 before:bg-[linear-gradient(20deg,rgb(0_0_0/0.72)_0%,rgb(0_0_0/0.3)_38%,rgb(0_0_0/0)_62%)]';
+  'relative isolate aspect-video overflow-hidden bg-white/4';
 
-/** The logo's place, bottom left of the backdrop */
-export const TICKET_LOGO =
-  'absolute right-16 bottom-3 left-3 z-1 flex h-8 items-end md:bottom-4 md:left-4 md:h-11';
-
-export const TICKET_LOGO_BOX = 'h-8 w-[140px] md:h-11 md:w-[200px]';
+/**
+ * The logo's foot: the Tile variant's, but 64px from the art's right edge
+ * (an override, kept from before; no reason is recorded, the audit board
+ * keeps it): a written title wraps short of the art's right edge.
+ */
+export const TICKET_LOGO_INSET = 'right-16 md:right-16';
 
 /**
  * Under the backdrop: what happens and when, then the Watchlist pill; on a
@@ -63,22 +70,14 @@ const TICKET_ACTION = 'relative z-3';
  */
 const TICKET = `group/ticket image-rim relative ${TICKET_FRAME} bg-white/5 after:z-4 ${TILE_HOVER_WIDE}`;
 
-/** The show's logo in the ticket's logo box (140 × 32, 200 × 44 from md); else its title */
-// Each place keeps its own look on purpose; don't unify them.
-const TICKET_TITLE: TitleTreatmentLook = {
-  height: 44,
-  logo: `${TICKET_LOGO_BOX} ${TITLE_LOGO_FIT}`,
-  sizes: '200px',
-  text: 'truncate text-title-3 text-white',
-  width: 200,
-};
+const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
 
 const BACKDROP_SIZES = '(min-width: 768px) 382px, 260px';
 
 /**
  * One Premieres ticket (the profile's Coming up ticket):
- * the countdown stub, a dashed tear, the backdrop with the logo under a
- * scrim, then what happens, the date and
+ * the countdown stub, a dashed tear, the backdrop with the logo bottom left
+ * (the Tile variant, `TitleArt`), then what happens, the date and
  * the release, and the Watchlist pill. The whole ticket opens the show.
  */
 export default function PremiereTicket({
@@ -106,19 +105,20 @@ export default function PremiereTicket({
           {series.backdropImage ? (
             <Image
               alt=""
-              className="object-cover object-[center_25%]"
+              className={TILE_BACKDROP}
               fill
               sizes={BACKDROP_SIZES}
               src={series.backdropImage}
             />
           ) : null}
-          <span className={TICKET_LOGO}>
-            <TitleTreatment
-              look={TICKET_TITLE}
+          <TitleArtShade variant="tile" />
+          <TitleArtFoot inset={TICKET_LOGO_INSET} variant="tile">
+            <TitleArt
               src={series.titleTreatmentImage}
               title={series.title}
+              variant="tile"
             />
-          </span>
+          </TitleArtFoot>
         </div>
         <div className={TICKET_BODY}>
           <div className={TICKET_LINES}>

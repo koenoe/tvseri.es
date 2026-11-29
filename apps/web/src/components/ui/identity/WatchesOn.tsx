@@ -17,7 +17,6 @@ const MAX_LOGOS = 8;
 /** 22px, 40 to the pointer */
 const ADD_SERVICES = `${HIT_ALL[9]} relative flex size-[22px] items-center justify-center rounded-[5px] border-[1.5px] border-dashed border-white/30 bg-ground text-white/60 transition-colors hover:border-white/60 hover:text-white`;
 
-/** Each place keeps its own look on purpose; don't unify them. */
 const LOGO: ServiceIconLayout = {
   className: 'size-[22px] shrink-0 rounded-[5px]',
   size: 22,

@@ -1,11 +1,14 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 
 import { ACCORDION, SLICE } from './sliceLayout';
 
 const ROW = cn(ACCORDION, PULSE);
 const SLICE_GHOST = cn(SLICE, 'rounded-12', GHOST_FILL);
+/** The Feature variant's logo box (`TitleArt`) */
+const LOGO = cn(titleArt({ variant: 'feature' }).logo.box, 'rounded-8');
 
 /**
  * The accordion while its slices stream: the slices in their boxes, the
@@ -23,7 +26,7 @@ export default function SliceAccordionGhost({
           <div className={SLICE_GHOST} data-open={first} key={index}>
             {first ? (
               <span className="absolute right-4 bottom-5 left-4 flex flex-col gap-[18px] xl:right-auto xl:bottom-[26px] xl:left-6 xl:w-[440px]">
-                <Ghost className="h-16 w-56 max-w-full rounded-8" />
+                <Ghost className={LOGO} />
                 <TextLine className="text-meta" width="w-48" />
               </span>
             ) : null}

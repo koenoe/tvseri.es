@@ -19,7 +19,6 @@ export type TileData = Readonly<{
   title: string;
 }>;
 
-// Each place keeps its own look on purpose; don't unify them.
 /** A recently watched poster's link: no hover of its own */
 export const RECENT_POSTER: PosterLinkLook = { link: 'block' };
 

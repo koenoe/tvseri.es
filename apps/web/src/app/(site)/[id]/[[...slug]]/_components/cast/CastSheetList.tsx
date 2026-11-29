@@ -65,7 +65,6 @@ const GHOST_LIST = `${LIST} animate-ghost`;
 
 const GHOST_CIRCLE = `${CIRCLE} ${GHOST_FILL}`;
 
-// Each place keeps its own look on purpose; don't unify them.
 const SHEET_FACE: FaceLook = {
   blank: `${CIRCLE} bg-white/10`,
   caption: 'flex min-w-0 flex-col',

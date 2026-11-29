@@ -1,20 +1,22 @@
 import WatchlistToggleGhost from '@/components/marking/WatchlistToggleGhost';
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { TitleArtFoot } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import {
   TICKET_ART,
   TICKET_BODY,
   TICKET_FRAME,
   TICKET_LINES,
-  TICKET_LOGO,
-  TICKET_LOGO_BOX,
+  TICKET_LOGO_INSET,
   TICKET_WIDTH,
 } from './PremiereTicket';
 import { TICKET_STUB } from './TicketStub';
 
 const TICKET = cn(TICKET_FRAME, TICKET_WIDTH, GHOST_FILL);
-const LOGO = cn(TICKET_LOGO_BOX, 'rounded-6');
+/** The Tile variant's logo box */
+const LOGO = cn(titleArt({ variant: 'tile' }).logo.box, 'rounded-6');
 const ART = cn(TICKET_ART, GHOST_FILL);
 
 /** One Premieres ticket while the row loads, in the ticket's own layout */
@@ -27,9 +29,9 @@ export default function TicketGhost() {
       </span>
       <span className="flex min-w-0 flex-col">
         <span className={ART}>
-          <span className={TICKET_LOGO}>
+          <TitleArtFoot inset={TICKET_LOGO_INSET} variant="tile">
             <Ghost className={LOGO} />
-          </span>
+          </TitleArtFoot>
         </span>
         <span className={TICKET_BODY}>
           <span className={TICKET_LINES}>

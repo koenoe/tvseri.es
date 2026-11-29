@@ -29,15 +29,16 @@ export const HERO_SPACER =
  * margin). Desktop has 24px under the title (a treatment's artwork often
  * reaches its box's foot), then 12px to the line's box and 16px under it,
  * which puts the line 36px from the facts' text and 36px from what follows.
+ * The space under the title is the facts row's (`HERO_META_ROW`), so the
+ * title (`TitleArt`, the h1) is the group's first row as it is.
  */
-export const HERO_TITLE_SPACE = 'mb-4 md:mb-6';
+const HERO_TITLE_SPACE = 'mt-4 md:mt-6';
 
 export const HERO_TITLE_GROUP =
   'col-start-1 row-start-1 self-end md:w-[973px] md:max-w-full';
 
 /** 28px tall at every width: the age rating box streaming in never grows it */
-export const HERO_META_ROW =
-  'mb-4 flex min-h-7 items-center md:mb-3 md:group-data-docked/hero:mb-px';
+export const HERO_META_ROW = `${HERO_TITLE_SPACE} mb-4 flex min-h-7 items-center md:mb-3 md:group-data-docked/hero:mb-px`;
 
 /** On the 24px gutter on phones too */
 export const HERO_PROMPT_SLOT =

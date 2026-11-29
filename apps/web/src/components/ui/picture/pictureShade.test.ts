@@ -1,7 +1,7 @@
 import { contrastRatio, hexChannels, type Rgb } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 
-import { PICTURE_SHADE_SHARE, pictureShade } from './pictureCard';
+import { PICTURE_SHADE_SHARE, pictureShade } from './pictureShade';
 
 /** `color-mix(in srgb, <color> share, black)`, as the browser mixes it */
 const mixWithBlack = (color: string): Rgb => {

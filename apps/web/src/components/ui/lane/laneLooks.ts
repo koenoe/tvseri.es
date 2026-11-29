@@ -15,10 +15,6 @@ export type LaneLook = Readonly<{
   title: string;
 }>;
 
-/*
- * Each place keeps its own look on purpose; don't unify them.
- */
-
 /**
  * Home's In progress lane beside the Up next card: the card's glass bar's
  * surface (`BAR_GLASS`) and the card's 12px corners, so the two read as one

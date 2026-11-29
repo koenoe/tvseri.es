@@ -28,7 +28,7 @@ import SeasonCompleteLine from './SeasonCompleteLine';
 type Item = Overview['outNow'][number];
 
 /*
- * Out now's rows on the shared lane row (the ghost row takes the same). Each place keeps its own look on purpose; don't unify them.
+ * Out now's rows on the shared lane row (the ghost row takes the same).
  */
 export const OUT_NOW_ROW: LaneRowLayout = {
   code: 'meta',

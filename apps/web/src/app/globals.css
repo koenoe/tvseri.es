@@ -158,6 +158,13 @@
   --spacing-gutter: var(--page-gutter);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  /*
+   * The shade under a show's logo on its picture (`TitleArtShade`): the
+   * picture's colour, darkened, where the place sets `--picture-shade`
+   * (`pictureShade`), else the one near-black (`--art-shade`). Inline, so
+   * the variable is read on the element, not at :root.
+   */
+  --color-art-shade: var(--picture-shade, var(--art-shade));
   /* the page colour from the background system (BackgroundStyle), ground by default */
   --color-page: var(--main-background-color, #1c2223);
   /*
@@ -191,6 +198,8 @@
   /* a meta row's line height, shared with its skeleton bars */
   --meta-row-height: 20px;
   --main-background-color: #1c2223;
+  /* the near-black under a logo on a picture without a known colour (`--color-art-shade`) */
+  --art-shade: rgb(12 15 16);
   /* the page gutter: 32px at every width; change it here only */
   --gutter: 32px;
   /* kept clear of a landscape notch (env() is 0 unless viewport-fit=cover) */

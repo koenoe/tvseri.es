@@ -13,8 +13,7 @@ import cn from '@/lib/cn';
 const TRACK = 'relative h-1 rounded-2';
 
 /*
- * The ground and length per place. Each place keeps its own look on purpose;
- * don't unify them.
+ * The ground and length per place.
  */
 export const TRACK_LOOK = {
   /** A line beside its caption (Up next, Full season, the show page): grows, at least 80px */

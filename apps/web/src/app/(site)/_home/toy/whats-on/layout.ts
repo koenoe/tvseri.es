@@ -56,24 +56,11 @@ export const CAPTION_NETWORK =
  */
 export const CAPTION_WORDMARK = 'h-[15px] w-auto max-w-28';
 
-/** The logo, the facts and the actions, bottom left */
-export const CAPTION_FOOT =
-  'absolute inset-x-5 bottom-5 z-3 flex flex-col items-start md:inset-x-8 md:bottom-8';
-
-/** The logo's box (240 × 60 limit) */
-export const CAPTION_LOGO =
-  'relative mb-4 block h-12 w-[200px] md:mb-4.5 md:h-15 md:w-[240px]';
-
 /**
- * The show's title written, when it has no logo: a block, so its margin
- * holds (an inline title's margin is ignored and its line would sit on the
- * facts), and a little more room under it than under a logo, as its tight
- * line sits closer to the facts
+ * The facts' room above the actions: the Feature variant's 16px gap
+ * (`TitleArtFoot`) and 4 more, 8 from md (20 and 24 in all)
  */
-export const CAPTION_TITLE =
-  'mb-5.5 block text-[32px] leading-8 font-bold tracking-[-0.03em] text-white md:mb-6.5 md:text-[40px] md:leading-10';
-
-export const CAPTION_META = 'mb-5 md:mb-6';
+export const CAPTION_META = 'mb-1 md:mb-2';
 
 /** The channels: beside the screen they share the height under the label row */
 export const CHANNELS = 'flex min-h-0 min-w-0 flex-col gap-1.5 lg:flex-1';

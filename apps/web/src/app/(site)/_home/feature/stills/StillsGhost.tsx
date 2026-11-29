@@ -9,6 +9,8 @@ import {
   variantFilmStripGlyph,
 } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { TitleArtFoot } from '@/components/ui/title/TitleArt';
+import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { PAGE_COLUMN } from '../../frame';
 import MomentLabel from '../../MomentLabel';
@@ -16,16 +18,15 @@ import { FEATURE_TITLE } from '../../moments';
 import { MomentFrame } from '../Moment';
 import {
   STILL_TILE,
+  STILLS_BESIDE_POSTER,
   STILLS_CARD,
   STILLS_CONTENT,
   STILLS_GRID,
   STILLS_HEADLINE,
   STILLS_LABEL,
-  STILLS_LOGO,
   STILLS_OPEN,
   STILLS_PICTURE,
   STILLS_PICTURE_FACTS,
-  STILLS_PICTURE_TEXT,
   STILLS_POSTER,
   stillsGridStyles,
 } from './layout';
@@ -43,7 +44,8 @@ const PICTURE = cn(STILLS_PICTURE, GHOST_FILL);
 const FACTS = cn('flex flex-col', STILLS_PICTURE_FACTS);
 const FACTS_WRAP = 'text-meta md:hidden';
 const STILL = cn(STILL_TILE, GHOST_FILL);
-const LOGO = cn(STILLS_LOGO, 'rounded-6');
+/** The Card variant's logo box */
+const LOGO = cn(titleArt({ variant: 'card' }).logo.box, 'rounded-6');
 
 /**
  * One season in stills' placeholder, frame included, from the block's own
@@ -79,13 +81,13 @@ export default function StillsGhost({
           <div className={CONTENT}>
             <span className={PICTURE}>
               <Ghost className={STILLS_POSTER} />
-              <span className={STILLS_PICTURE_TEXT}>
+              <TitleArtFoot inset={STILLS_BESIDE_POSTER} variant="card">
                 <Ghost className={LOGO} />
                 <span className={FACTS}>
                   <TextLine className="text-meta" width="w-40 md:w-48" />
                   <TextLine className={FACTS_WRAP} width="w-20" />
                 </span>
-              </span>
+              </TitleArtFoot>
             </span>
             <div className={STILLS_GRID} style={grid.grid}>
               {tiles.map((tile) => (

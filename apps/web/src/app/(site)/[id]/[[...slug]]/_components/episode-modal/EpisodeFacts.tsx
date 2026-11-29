@@ -63,8 +63,10 @@ const TITLE_GHOST = cn(
   PULSE,
 );
 
-/** The show's logo above the facts, 220 × 36 on its left (desktop only) */
-// Each place keeps its own look on purpose; don't unify them.
+/**
+ * The show's logo above the facts, 220 × 36 on its left (desktop only). Not
+ * over a picture, so not a title-art variant (`TitleArt`): the bare logo.
+ */
 const EPISODE_LOGO: TitleLogoLook = {
   height: 36,
   logo: 'h-9 w-[220px] object-contain object-left opacity-90 max-lg:hidden',

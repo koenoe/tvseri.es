@@ -198,7 +198,7 @@ const badge = cva('inline-flex shrink-0 items-center whitespace-nowrap', {
        * an outline only, no fill or glass, so it reads as part of the type
        */
       label:
-        'h-6 gap-1.5 rounded-full border border-white/25 px-2.5 text-meta text-white/90',
+        'h-6 gap-1.5 rounded-full border border-white/20 px-2.5 text-meta text-white/60',
       /** "New" on an option */
       new: 'h-4.5 rounded-full bg-white/12 px-1.5 text-overline uppercase text-white/80',
     },

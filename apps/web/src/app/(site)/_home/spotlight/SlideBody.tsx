@@ -24,8 +24,8 @@ import cn from '@/lib/cn';
 import type { Slide } from './slide';
 import { SLIDE_BODY } from './slideFrame';
 
-/** The rank's quiet outline label, 18px over the title on desktop */
-const RANK_LABEL = 'md:mb-[18px]';
+/** The rank's quiet outline label: 20px over the title on a phone (the stack's 12px gap + 8), 24px on desktop */
+const RANK_LABEL = 'mb-2 md:mb-6';
 
 import styles from './spotlight.module.css';
 

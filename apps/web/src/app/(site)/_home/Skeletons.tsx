@@ -69,7 +69,7 @@ export function SpotlightSkeleton() {
       <div className={SPOTLIGHT_TEXT_FRAME}>
         <div className="relative mx-auto h-full max-w-page">
           <div className={SLIDE_BODY}>
-            <span className="flex h-6 items-center md:mb-[18px]">
+            <span className="mb-2 flex h-6 items-center md:mb-6">
               <span className={RANK_BAR} />
             </span>
             <span className={TITLE_BOX} />

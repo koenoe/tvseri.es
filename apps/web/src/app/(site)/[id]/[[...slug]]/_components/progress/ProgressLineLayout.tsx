@@ -19,11 +19,11 @@ import cn from '@/lib/cn';
  * follows the words 4px on at every width, so the line reads as one link;
  * the facts take their words' width and shrink (clipping from the end)
  * only when the row is too narrow. The bar sits
- * 14px above the facts' line: 8px of the %'s 20px row under its centred
- * bar, then the 6px row gap.
+ * 10px above the facts' line (8px of the %'s 20px row under its centred
+ * bar, then a 2px row gap), close enough to read as the bar's caption.
  */
 const ROOT = '@container block min-w-0 flex-1';
-const ROW = 'flex min-w-0 items-center @max-md:flex-wrap @max-md:gap-y-1.5';
+const ROW = 'flex min-w-0 items-center @max-md:flex-wrap @max-md:gap-y-0.5';
 /**
  * At least 80px: a phone's facts row (`basis-full`) never joins the bar's.
  * Relative: a finish's sheen lies over the bar (`ProgressBar`)

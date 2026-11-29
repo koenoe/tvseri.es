@@ -281,9 +281,9 @@ test.describe('viewer', () => {
       await expect(line).toHaveText(/^47 episodes\s*·\s*26h 51m in all$/);
       await expect(line).not.toContainText('%');
       // the same box as a signed-in viewer's line: on a phone the bar's row,
-      // then the facts' (`ProgressLineLayout`)
+      // a 2px gap, then the facts' (`ProgressLineLayout`)
       const box = await line.boundingBox();
-      expect(box?.height).toBe(width < 500 ? 70 : 40);
+      expect(box?.height).toBe(width < 500 ? 66 : 40);
       await line.click();
       await expect(
         page.getByText('Please sign in to use this feature'),

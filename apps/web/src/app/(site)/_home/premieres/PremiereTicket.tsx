@@ -23,9 +23,9 @@ import {
 } from './format';
 import TicketStub from './TicketStub';
 
-/** The ticket's frame: the stub column (68, 78 from md) beside the body; shared with the placeholder */
+/** The ticket's frame: the stub column (76 on a phone, so TONIGHT has air each side; 78 from md) beside the body; shared with the placeholder */
 export const TICKET_FRAME =
-  'grid w-full grid-cols-[68px_minmax(0,1fr)] overflow-hidden rounded-12 md:grid-cols-[78px_minmax(0,1fr)]';
+  'grid w-full grid-cols-[76px_minmax(0,1fr)] overflow-hidden rounded-12 md:grid-cols-[78px_minmax(0,1fr)]';
 
 /**
  * A ticket's width in the row (328, 460 from md). On a phone narrower than
@@ -72,7 +72,7 @@ const TICKET = `group/ticket image-rim relative ${TICKET_FRAME} bg-white/5 after
 
 const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
 
-const BACKDROP_SIZES = '(min-width: 768px) 382px, 260px';
+const BACKDROP_SIZES = '(min-width: 768px) 382px, 252px';
 
 /**
  * One Premieres ticket (the profile's Coming up ticket):

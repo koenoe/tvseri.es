@@ -64,7 +64,11 @@ export default async function RatingAndProvider({
   );
 }
 
-const RATING_PROVIDER = 'flex gap-2 max-md:ml-auto md:ml-6';
+/**
+ * Never shrinks: Safari otherwise squeezes this box rather than truncating
+ * the genres (the shrink item), and the logo runs past the row's end
+ */
+const RATING_PROVIDER = 'flex shrink-0 gap-2 max-md:ml-auto md:ml-6';
 
 const OWNED: ServiceIconLayout = {
   className: 'block size-7 rounded-4',

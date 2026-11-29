@@ -7,17 +7,20 @@ import PosterTile from '@/components/ui/tile/PosterTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 
 type Props = Readonly<{
+  /** the row's element id (`copyId` on Home) */
   id: string;
   items: ReadonlyArray<TvSeries>;
+  /** the parity checks' name (`data-slot`), the same for both copies */
+  name: string;
   subtitle?: string;
   subtitleGlyph?: Glyph;
   title: string;
 }>;
 
 /** A plain poster row on home (Top Picks, Hidden gems), Watched labels on */
-export default function PosterRow({ id, items, ...heading }: Props) {
+export default function PosterRow({ id, items, name, ...heading }: Props) {
   return (
-    <Row id={id} look="home" name={id} {...heading}>
+    <Row id={id} look="home" name={name} {...heading}>
       {items.map((show) => (
         <PosterTile
           id={show.id}

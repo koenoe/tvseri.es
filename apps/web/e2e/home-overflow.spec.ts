@@ -175,7 +175,7 @@ for (const width of WIDTHS) {
         await page.goto('/');
         await arrived(page);
         const tickets = page
-          .locator('#premieres-rail')
+          .locator('#premieres-viewer-rail')
           .filter({ visible: true })
           .locator('> li');
         await expect(tickets.nth(1)).toBeAttached();

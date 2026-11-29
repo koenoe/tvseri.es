@@ -9,12 +9,12 @@ import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
-
+import { copyId, type RowCopy } from '../SharedRow';
 import LeadTile from './LeadTile';
 import { ID, LEAD_COLUMN, LEAD_HEIGHT, LEAD_WIDTH, TITLE } from './layout';
 
+/** The placeholder's title id (it stands in for either copy, one at a time) */
 const TITLE_ID = `${ID}-title`;
-const RAIL_ID = `${ID}-rail`;
 
 /** A tile's place in the rail, as `Row` gives it */
 const SLOT = 'shrink-0 snap-start';
@@ -31,8 +31,16 @@ const LEAD_SLOT = cn(SLOT, LEAD_WIDTH);
  * show there is no lead and every tile is a poster.
  */
 export default function NewThisWeekRow({
+  copy = 'shared',
   items,
-}: Readonly<{ items: ReadonlyArray<NewRelease> }>) {
+}: Readonly<{
+  /** which copy of Home's shared row (`copyId`); one copy elsewhere */
+  copy?: RowCopy;
+  items: ReadonlyArray<NewRelease>;
+}>) {
+  const id = copyId(ID, copy);
+  const titleId = `${id}-title`;
+  const railId = `${id}-rail`;
   const [first, ...others] = items;
   const lead = first?.series.backdropImage ? first : undefined;
   const posters = lead ? others : items;
@@ -42,12 +50,12 @@ export default function NewThisWeekRow({
       look="home"
       name={ID}
       tiles="poster"
-      titleId={TITLE_ID}
+      titleId={titleId}
     >
-      <RowHeader title={TITLE} titleId={TITLE_ID}>
-        <RowArrows railId={RAIL_ID} title={TITLE} />
+      <RowHeader title={TITLE} titleId={titleId}>
+        <RowArrows railId={railId} title={TITLE} />
       </RowHeader>
-      <ul className={ROW_RAIL} id={RAIL_ID} role="list">
+      <ul className={ROW_RAIL} id={railId} role="list">
         {lead ? (
           <li className={LEAD_SLOT} key={lead.series.id}>
             <LeadTile release={lead} />
@@ -65,7 +73,7 @@ export default function NewThisWeekRow({
           </li>
         ))}
       </ul>
-      <RowScrollRestore railId={RAIL_ID} restoreKey={ID} />
+      <RowScrollRestore railId={railId} restoreKey={id} />
     </RowFrame>
   );
 }

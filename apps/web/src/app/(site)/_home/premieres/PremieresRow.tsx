@@ -7,6 +7,7 @@ import RowHeader from '@/components/ui/row/RowHeader';
 import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
 import cn from '@/lib/cn';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
+import { copyId, type RowCopy } from '../SharedRow';
 import PremiereTicket, { TICKET_WIDTH } from './PremiereTicket';
 import TicketGhost from './TicketGhost';
 
@@ -33,27 +34,32 @@ const GHOST_TICKETS = [0, 1, 2, 3];
  * only the arrows and each ticket's Watchlist pill are islands.
  */
 export default function PremieresRow({
+  copy = 'shared',
   premieres,
   states,
 }: Readonly<{
+  /** which copy of Home's shared row (`copyId`); one copy elsewhere */
+  copy?: RowCopy;
   premieres: ReadonlyArray<Premiere>;
   /** the viewer's states (the page's one read) for the tickets' Watchlist */
   states?: ControlStatesRead;
 }>) {
-  const railId = `${ID}-rail`;
+  const id = copyId(ID, copy);
+  const titleId = `${id}-title`;
+  const railId = `${id}-rail`;
   return (
     <RowFrame
       inset="page"
       look="home"
       name={ID}
       tiles="backdrop"
-      titleId={TITLE_ID}
+      titleId={titleId}
     >
       <RowHeader
         subtitle={SUBTITLE}
         subtitleGlyph={calendarGlyph}
         title={PREMIERES_TITLE}
-        titleId={TITLE_ID}
+        titleId={titleId}
       >
         <RowArrows railId={railId} title={PREMIERES_TITLE} />
       </RowHeader>
@@ -67,7 +73,7 @@ export default function PremieresRow({
           );
         })}
       </ul>
-      <RowScrollRestore railId={railId} restoreKey={ID} />
+      <RowScrollRestore railId={railId} restoreKey={id} />
     </RowFrame>
   );
 }

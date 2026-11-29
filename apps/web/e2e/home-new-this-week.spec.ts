@@ -102,3 +102,29 @@ test('on a phone the lead is as tall as the posters, and the next one peeks', as
   );
   expect(scroll).toBeLessThanOrEqual(room);
 });
+
+// Signed in, Home holds each shared row twice (the shared copy hidden): with
+// one id for both, the arrows measured the hidden copy and never showed
+test('signed in, every id on Home is unique and the shared rows get their arrows', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1440 });
+  await signInAs(context, 'alex');
+  await page.goto('/');
+  const row = shownRow(page);
+  await expect(
+    row.getByRole('heading', { name: 'New this week' }),
+  ).toBeVisible();
+  await expect(
+    row.getByRole('button', { name: 'Next: New this week' }),
+  ).toBeVisible();
+  const repeated = await page.evaluate(() => {
+    const seen = new Map<string, number>();
+    for (const { id } of document.querySelectorAll('[id]')) {
+      seen.set(id, (seen.get(id) ?? 0) + 1);
+    }
+    return [...seen].filter(([, count]) => count > 1).map(([id]) => id);
+  });
+  expect(repeated).toEqual([]);
+});

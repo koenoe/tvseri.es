@@ -8,8 +8,22 @@ import { getViewerRows } from './data/viewer';
 
 type RowKey = keyof SharedRows;
 
+/** Which of the row's two copies a view draws */
+export type RowCopy = 'shared' | 'viewer';
+
+/**
+ * A row's element id for its copy. Signed in, the page holds both copies
+ * (the shared one hidden), so the viewer's ids carry `-viewer`: each id is
+ * on the page once, and the arrows, `aria-controls` and Back's scroll
+ * restore find the row that shows, not the hidden one.
+ */
+export const copyId = (id: string, copy: RowCopy) =>
+  copy === 'viewer' ? `${id}-viewer` : id;
+
 /** What a section draws of its row, signed out and signed in alike */
 export type RowViewProps<K extends RowKey> = Readonly<{
+  /** which copy this is; its element ids go through `copyId` */
+  copy: RowCopy;
   day: string;
   /** The page's placeholder for the section, which its failure keeps */
   placeholder: ReactNode;
@@ -56,7 +70,7 @@ async function ViewerRow<K extends RowKey>({
   const drawn = (await rows[row]) as SharedRows[K];
   return (
     <div className="contents" data-viewer-row="">
-      <View day={day} placeholder={placeholder} row={drawn} />
+      <View copy="viewer" day={day} placeholder={placeholder} row={drawn} />
     </div>
   );
 }
@@ -84,7 +98,12 @@ export default async function SharedRow<K extends RowKey>({
   return (
     <div className={ROW}>
       <div {...signedOut} className="contents" data-shared-row="">
-        <View day={day} placeholder={placeholder} row={shared[row]} />
+        <View
+          copy="shared"
+          day={day}
+          placeholder={placeholder}
+          row={shared[row]}
+        />
       </div>
       <Suspense fallback={ghost}>
         <ViewerRow day={day} placeholder={placeholder} row={row} view={View} />

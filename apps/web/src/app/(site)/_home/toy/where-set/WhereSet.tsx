@@ -18,7 +18,6 @@ import WhereSetExplorer from './WhereSetExplorer';
 import { MAP_HEIGHT, MAP_WIDTH, projectToMap } from './worldMap';
 
 /** One Where are they set? per page: its hidden heading names the section */
-const HEADING_ID = 'where-set-heading';
 
 const { backdrop: CARD_BACKDROP } = titleArt({ variant: 'card' });
 
@@ -122,10 +121,9 @@ export default function WhereSet({
   return (
     <MomentFrame name="toy">
       <div className={PAGE_COLUMN}>
-        <h2 className="sr-only" id={HEADING_ID}>
-          {TOY_TITLE['where-set']}
-        </h2>
-        <section aria-labelledby={HEADING_ID} className={WHERE_CARD}>
+        <h2 className="sr-only">{TOY_TITLE['where-set']}</h2>
+        {/* named by its text, not an id: signed in, Home holds the row twice */}
+        <section aria-label={TOY_TITLE['where-set']} className={WHERE_CARD}>
           <WhereSetExplorer
             images={images}
             map={<DottedMap />}

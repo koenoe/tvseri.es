@@ -12,7 +12,7 @@ import NewThisWeekRow from './new-this-week/NewThisWeekRow';
 import PickOneForMe from './pick/PickOneForMe';
 import PremieresRow, { PREMIERES_TITLE } from './premieres/PremieresRow';
 import PosterRow from './rows/PosterRow';
-import SharedRow, { type RowViewProps } from './SharedRow';
+import SharedRow, { copyId, type RowViewProps } from './SharedRow';
 import Spotlight from './spotlight/Spotlight';
 import IfYouLiked from './toy/IfYouLiked';
 import Toy from './toy/Toy';
@@ -65,12 +65,13 @@ export async function SpotlightSection({ day, placeholder }: PlacedProps) {
   return <Spotlight day={day} items={items} />;
 }
 
-function TopPicksView({ day, row }: RowViewProps<'topPicks'>) {
+function TopPicksView({ copy, day, row }: RowViewProps<'topPicks'>) {
   const title = topPicksTitle(day);
+  const id = copyId('top-picks', copy);
   return isUnavailable(row) ? (
-    <RowError id="top-picks" look="home" state="unavailable" title={title} />
+    <RowError id={id} look="home" state="unavailable" title={title} />
   ) : (
-    <PosterRow id="top-picks" items={row} title={title} />
+    <PosterRow id={id} items={row} name="top-picks" title={title} />
   );
 }
 
@@ -109,11 +110,12 @@ export const PickOneSection = ({ day, placeholder }: PlacedProps) => (
   />
 );
 
-function HiddenGemsView({ row }: RowViewProps<'hiddenGems'>) {
+function HiddenGemsView({ copy, row }: RowViewProps<'hiddenGems'>) {
+  const id = copyId('hidden-gems', copy);
   if (isUnavailable(row)) {
     return (
       <RowError
-        id="hidden-gems"
+        id={id}
         look="home"
         state="unavailable"
         subtitle={HIDDEN_GEMS_SUBTITLE}
@@ -124,8 +126,9 @@ function HiddenGemsView({ row }: RowViewProps<'hiddenGems'>) {
   }
   return row.length > 0 ? (
     <PosterRow
-      id="hidden-gems"
+      id={id}
       items={row}
+      name="hidden-gems"
       subtitle={HIDDEN_GEMS_SUBTITLE}
       subtitleGlyph={HIDDEN_GEMS_GLYPH}
       title={HIDDEN_GEMS_TITLE}
@@ -164,7 +167,11 @@ export const FeatureSection = ({ day, placeholder }: PlacedProps) => (
   />
 );
 
-function NewThisWeekView({ placeholder, row }: RowViewProps<'newThisWeek'>) {
+function NewThisWeekView({
+  copy,
+  placeholder,
+  row,
+}: RowViewProps<'newThisWeek'>) {
   if (isUnavailable(row)) {
     return (
       <SectionError
@@ -175,7 +182,7 @@ function NewThisWeekView({ placeholder, row }: RowViewProps<'newThisWeek'>) {
     );
   }
   // under three shows the row steps aside (`rows.ts`: MIN_POSTERS)
-  return row.length > 0 ? <NewThisWeekRow items={row} /> : null;
+  return row.length > 0 ? <NewThisWeekRow copy={copy} items={row} /> : null;
 }
 
 export const NewThisWeekSection = ({ day, placeholder }: PlacedProps) => (
@@ -187,7 +194,12 @@ export const NewThisWeekSection = ({ day, placeholder }: PlacedProps) => (
   />
 );
 
-function PremieresView({ day, placeholder, row }: RowViewProps<'premieres'>) {
+function PremieresView({
+  copy,
+  day,
+  placeholder,
+  row,
+}: RowViewProps<'premieres'>) {
   if (isUnavailable(row)) {
     return (
       <SectionError
@@ -202,7 +214,7 @@ function PremieresView({ day, placeholder, row }: RowViewProps<'premieres'>) {
     return null;
   }
   const states = getHomeControlStates(day);
-  return <PremieresRow premieres={row} states={states} />;
+  return <PremieresRow copy={copy} premieres={row} states={states} />;
 }
 
 export const PremieresSection = ({ day, placeholder }: PlacedProps) => (

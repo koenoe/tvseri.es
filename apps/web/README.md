@@ -22,7 +22,7 @@ Plain "on mount / on unmount" logic therefore runs at the wrong moments. The rul
 |---|---|---|
 | `src/components/background/` | the page colour per entry; a hidden page's `<style>` is switched off | wrong colour after navigating, Home loses its slide on Back |
 | `src/lib/navigation/NavigationTracker.tsx` | scroll to top on a new path | the old page hides, the document shrinks, you land mid-page |
-| `src/app/(site)/[id]/[[...slug]]/_lib/useShowQuery.ts` | the show page's last query while hidden | the hidden page read "no episode" and closed the episode modal, and Back reopened it small |
+| `src/lib/navigation/useOwnSearchParams.ts` (the show page's `useShowQuery`, the calendar, History's Jump to) | a page's last query while hidden | the hidden show page read "no episode" and closed the episode modal, and Back reopened it small; the calendar slid back to its month |
 | `src/components/ui/row/RowScrollRestore.tsx` | each rail's scroll offset per entry, recorded on scroll | rows lose their scroll on Back |
 | `src/components/remote/` | the Remote's menu re-shows closed, focus stays put | the menu was still open when you came back |
 | `src/components/ui/dialog/keptOpener.ts` | what opened a dialog, from the first attach | focus returned to whatever led away instead |

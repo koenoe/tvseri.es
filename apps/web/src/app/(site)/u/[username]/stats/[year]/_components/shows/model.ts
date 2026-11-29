@@ -193,6 +193,9 @@ export function monthsInView(from: number, to: number, year: number): string {
 /** Position along the 53 weeks, in percent */
 export const weekPercent = (week: number) => (week / WEEKS) * 100;
 
+/** `weekPercent` as a CSS length ("12.345%") */
+export const weekCss = (week: number) => `${weekPercent(week).toFixed(3)}%`;
+
 /**
  * The moment "still watching" is measured against: the end of a finished
  * year; in a year in progress, the latest watch of the year.

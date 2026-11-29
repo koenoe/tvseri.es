@@ -28,9 +28,11 @@ export const config = {
     '/api/admin/:path*',
     // Other route handlers that read the session (`auth(req)`): they never
     // refresh themselves, the proxy does it first. Only with a session cookie.
+    // Sign in among them: with an expired access token it would otherwise
+    // send a signed-in visitor through a whole new sign-in.
     {
       has: [{ key: '__tvseries_session', type: 'cookie' }],
-      source: '/api/(region|account/import|connections/[^/]+)',
+      source: '/api/(region|account/import|connections/[^/]+|auth/login)',
     },
     // Everywhere else the proxy only refreshes the session, so skip requests
     // without a session cookie (crawlers, anonymous visitors): each proxy run

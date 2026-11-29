@@ -259,6 +259,28 @@ describe('useImporter', () => {
     expect(state.step === 'import' && state.run.fixes).toEqual({});
   });
 
+  // the toast's timer pauses (hover, hidden tab) while the send's doesn't
+  it('the toast’s Undo changes nothing once the pick is sent', async () => {
+    const hook = await importedWithProblems();
+    vi.useFakeTimers();
+    pickTopBoy(hook);
+    const toast = vi.mocked(showToast).mock.lastCall?.[0];
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+    vi.useRealTimers();
+    await waitFor(() =>
+      expect(runOf(hook).fixes['amb:top boy']).toMatchObject({
+        status: 'sent',
+      }),
+    );
+
+    act(() => toast?.action?.onClick());
+    expect(runOf(hook).fixes['amb:top boy']).toMatchObject({
+      status: 'sent',
+    });
+  });
+
   it('counts a pick only once its write has answered', async () => {
     const hook = await importedWithProblems();
     vi.useFakeTimers();

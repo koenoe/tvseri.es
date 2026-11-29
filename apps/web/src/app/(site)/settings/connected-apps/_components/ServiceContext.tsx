@@ -18,11 +18,8 @@ export function ServiceProvider({
   children,
   service,
 }: Readonly<{ children: ReactNode; service: ConnectionService }>) {
-  return (
-    <ServiceContext value={connectedService(service)}>
-      {children}
-    </ServiceContext>
-  );
+  const value = connectedService(service);
+  return <ServiceContext value={value}>{children}</ServiceContext>;
 }
 
 export function useConnectedService(): ConnectedService {

@@ -12,6 +12,7 @@ import {
 import { getTopLayer, subscribeLayers } from '@/components/ui/layer/topLayer';
 import { REDUCED_MOTION } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
+import usePageHidden from '@/lib/media/usePageHidden';
 
 /**
  * Why an auto-advancing element (the Home spotlight) holds still:
@@ -43,11 +44,6 @@ const VISIBLE_SHARE = 0.5;
 const THRESHOLDS = [0, 0.25, 0.5, 0.75, 1];
 
 const noopSubscribe = () => () => undefined;
-
-function subscribeVisibility(onChange: () => void) {
-  document.addEventListener('visibilitychange', onChange);
-  return () => document.removeEventListener('visibilitychange', onChange);
-}
 
 /**
  * Whether something covers the page: a modal dialog or search (the layer
@@ -87,11 +83,7 @@ export default function useAutoAdvance({
     () => true,
     () => false,
   );
-  const hidden = useSyncExternalStore(
-    subscribeVisibility,
-    () => document.hidden,
-    () => false,
-  );
+  const hidden = usePageHidden();
 
   const pause = useCallback((reason: PauseReason, on: boolean) => {
     if (reason === 'user') {

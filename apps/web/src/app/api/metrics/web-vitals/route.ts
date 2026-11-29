@@ -5,8 +5,9 @@
  * adding the visitor's country from the geo headers. The API validates the
  * records; this handler only refuses another site's request (403, before
  * reading it: each forward is a function run and an API write), caps the
- * body (413) and requires a JSON object or array (400). Answers 204, or the API's error status (500 when the API
- * is unreachable or times out).
+ * body (413) and requires a JSON array (400): `WebVitals` only sends
+ * batches. Answers 204, or the API's error status (500 when the API is
+ * unreachable or times out).
  */
 import type { NextRequest } from 'next/server';
 
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   const body = parseJson(text);
-  if (!Array.isArray(body) && !isRecord(body)) {
+  if (!Array.isArray(body)) {
     return new Response(null, { status: 400 });
   }
 
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   try {
     await apiFetch('/metrics/web-vitals', {
-      body: Array.isArray(body) ? body.map(withCountry) : withCountry(body),
+      body: body.map(withCountry),
       method: 'POST',
     });
     return new Response(null, { status: 204 });

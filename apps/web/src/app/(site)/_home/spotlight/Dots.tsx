@@ -3,6 +3,7 @@
 import { dotLabels } from '@/components/ui/dots/dotLabels';
 import PageDots from '@/components/ui/dots/PageDots';
 import cn from '@/lib/cn';
+import { pad2 } from '@/lib/format/pad2';
 
 import { SPOTLIGHT_DOTS } from './slideFrame';
 import styles from './spotlight.module.css';
@@ -86,7 +87,7 @@ export default function Dots({
     <div className={SPOTLIGHT_DOTS}>
       {/* polite only while it holds still: a rotating slideshow stays quiet */}
       <span aria-live={running ? 'off' : 'polite'} className="sr-only">
-        Series {String(current + 1).padStart(2, '0')} of {count}
+        Series {pad2(current + 1)} of {count}
       </span>
       <PageDots
         current={current}

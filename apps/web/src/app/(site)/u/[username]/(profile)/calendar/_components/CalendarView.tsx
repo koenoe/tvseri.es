@@ -42,14 +42,17 @@ export default function CalendarView({
   data,
   noDateYet,
   now,
+  path,
 }: Readonly<{
   data: CalendarData;
   /** How many shows wait under the grid without a date */
   noDateYet: number;
   now: number;
+  /** The calendar's own path, whose `?month=` and `?day=` it follows */
+  path: string;
 }>) {
   const calendar = useMemo(() => buildCalendar(data), [data]);
-  const nav = useCalendarNav(calendar);
+  const nav = useCalendarNav(calendar, path);
   const { month, openIso } = nav;
   const phone = useMediaQuery(PHONE);
   // one per month, as the summary's: the leaving month keeps its own while it slides out

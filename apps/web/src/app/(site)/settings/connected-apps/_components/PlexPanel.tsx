@@ -42,6 +42,10 @@ const PART_FOLD = '-mt-4';
 const PART_GAP = 'pt-4';
 const ACTIVITY_GAP = 'flex flex-col gap-4 pt-4';
 
+/** Before there is a URL; once there is one and Plex hasn't sent a play */
+const SETUP_LINES = plexSteps(false);
+const WAIT_LINES = plexSteps(true);
+
 /**
  * The Plex card's client half. The server hands over the status and the
  * Last scrobble card (never the token: Show and Copy fetch it); this owns
@@ -117,7 +121,7 @@ export default function PlexPanel({
         <SwapIn className={BODY_STACK_CLASS} swapKey={stage}>
           {stage === 'setup' ? (
             <>
-              <SetupSteps lines={plexSteps(false)} />
+              <SetupSteps lines={SETUP_LINES} />
               <CreatePlexUrl />
             </>
           ) : (
@@ -143,7 +147,7 @@ export default function PlexPanel({
                 {look === 'wait' || look === 'broken' ? (
                   <FoldPresence className={PART_FOLD} key="steps">
                     <div className={PART_GAP}>
-                      <SetupSteps lines={plexSteps(true)} />
+                      <SetupSteps lines={WAIT_LINES} />
                     </div>
                   </FoldPresence>
                 ) : null}

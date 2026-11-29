@@ -30,9 +30,11 @@ describe('proxy matcher', () => {
     ['/', DISPLAY, PREFETCH, false],
     // A session-reading route has nothing to refresh for an anonymous visitor
     ['/api/region', {}, {}, false],
-    // Other API routes refresh for themselves; assets never need a session
+    // Sign in reads it too: refreshed first, a signed-in visitor goes straight back
+    ['/api/auth/login', SESSION, {}, true],
+    ['/api/auth/login', {}, {}, false],
+    // Other API routes read no session; assets never need one
     ['/api/tv/1396', SESSION, {}, false],
-    ['/api/auth/login', SESSION, {}, false],
     ['/_next/static/chunks/main.js', SESSION, {}, false],
     ['/_next/image', SESSION, {}, false],
     ['/robots.txt', SESSION, {}, false],

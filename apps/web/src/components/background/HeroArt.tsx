@@ -61,9 +61,10 @@ export default function HeroArt({
 }>) {
   const style = heroShade(color, kind);
   const tint = cn(TINT, tintClassName);
+  const ambient = image ? ambientSource(image) : null;
   return (
     <div aria-hidden="true" className="absolute inset-0" style={style}>
-      {image ? (
+      {ambient ? (
         <div className={AMBIENT}>
           {/* biome-ignore lint/performance/noImgElement: one fixed 300px TMDB file, no srcset to pick from */}
           <img
@@ -73,7 +74,7 @@ export default function HeroArt({
             draggable={false}
             fetchPriority="low"
             loading="eager"
-            src={ambientSource(image)}
+            src={ambient}
           />
           <span className={FADE} />
         </div>

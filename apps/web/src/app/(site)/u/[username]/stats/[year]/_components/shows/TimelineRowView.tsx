@@ -7,29 +7,27 @@ import { arrowLeftGlyph, arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
-import { NOMINAL_WEEKS, type TimelineRow, weekPercent } from './model';
+import { NOMINAL_WEEKS, type TimelineRow, weekCss } from './model';
 
 /** Spring 400 / 40 for the "Most hours" re-sort */
 const SPRING = { damping: 40, stiffness: 400, type: 'spring' } as const;
 
-const WEEK_WIDTH = weekPercent(1);
-
-const percent = (value: number) => `${value.toFixed(3)}%`;
+const WEEK_WIDTH = weekCss(1);
 
 const spanStyle = (row: TimelineRow): CSSProperties => ({
-  left: percent(weekPercent(row.start)),
-  width: percent(weekPercent(row.end - row.start)),
+  left: weekCss(row.start),
+  width: weekCss(row.end - row.start),
 });
 
 /** A week's segment, `--seg-inset` in from each side of the week */
 const segmentStyle = (week: number): CSSProperties => ({
-  left: `calc(${percent(weekPercent(week))} + var(--seg-inset))`,
-  width: `calc(${percent(WEEK_WIDTH)} - 2 * var(--seg-inset))`,
+  left: `calc(${weekCss(week)} + var(--seg-inset))`,
+  width: `calc(${WEEK_WIDTH} - 2 * var(--seg-inset))`,
 });
 
 /** Tick: 2px, ending on the span; dot: centred on the span's end */
 const endStyle = (row: TimelineRow): CSSProperties => ({
-  left: `calc(${percent(weekPercent(row.end))} - ${row.live ? 4 : 2}px)`,
+  left: `calc(${weekCss(row.end)} - ${row.live ? 4 : 2}px)`,
 });
 
 /** The lane's colour: the lines fade into it at an edge with more beyond */

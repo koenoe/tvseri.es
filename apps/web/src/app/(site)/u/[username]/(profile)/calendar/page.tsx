@@ -1,6 +1,8 @@
 import { formatGrouped, plural } from '@tvseri.es/utils';
 import type { Metadata } from 'next';
 
+import profilePath from '@/lib/routing/profilePath';
+
 import Hole from '../_components/blocks/Hole';
 import SubpageHeader, {
   SUBPAGE_TITLE_ID,
@@ -56,6 +58,7 @@ async function Calendar({ params }: Props) {
   const { grid, noDateYet } = await loadCalendar(profile);
   const { noDate, nothing, showsThisMonth } = calendarCounts(grid, noDateYet);
   const count = nothing ? 'Nothing yet' : countLine(showsThisMonth, noDate);
+  const path = profilePath(profile.user.username, 'calendar');
   return (
     <div className={CALENDAR_PAGE} data-slot="calendar">
       <SubpageHeader className="max-md:hidden" count={count} title="Calendar" />
@@ -63,7 +66,12 @@ async function Calendar({ params }: Props) {
         <CalendarEmpty owner={owner} username={profile.user.username} />
       ) : (
         <>
-          <CalendarView data={grid} noDateYet={noDate} now={Date.now()} />
+          <CalendarView
+            data={grid}
+            noDateYet={noDate}
+            now={Date.now()}
+            path={path}
+          />
           {noDate > 0 ? (
             <NoDateYet count={noDate} noDateYet={noDateYet} />
           ) : null}

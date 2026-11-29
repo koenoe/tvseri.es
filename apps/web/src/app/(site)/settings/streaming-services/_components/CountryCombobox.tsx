@@ -131,33 +131,39 @@ export default function CountryCombobox({
           value={query}
         />
       </InputShell>
-      <div
-        aria-label="Countries"
-        className="flex max-h-66 flex-col overflow-y-auto [scrollbar-width:thin]"
-        id={listId}
-        role="listbox"
-      >
-        {matches.map((country) => {
-          const optionId = `${listId}-${country.code}`;
-          const isActive = country.code === active?.code;
-          const isSelected = country.code === selected;
-          return (
-            <CountryOption
-              country={country}
-              id={optionId}
-              isActive={isActive}
-              isSelected={isSelected}
-              key={country.code}
-              onPick={pick}
-              reveals={moved}
-            />
-          );
-        })}
-        {matches.length === 0 ? (
-          <p className="rounded-14 bg-white/3 p-[18px] text-meta text-white/60">
-            No country matches.
-          </p>
-        ) : null}
+      {/* One flex item, so the empty listbox and the message take no gap */}
+      <div>
+        <div
+          aria-label="Countries"
+          className="flex max-h-66 flex-col overflow-y-auto [scrollbar-width:thin]"
+          id={listId}
+          role="listbox"
+        >
+          {matches.map((country) => {
+            const optionId = `${listId}-${country.code}`;
+            const isActive = country.code === active?.code;
+            const isSelected = country.code === selected;
+            return (
+              <CountryOption
+                country={country}
+                id={optionId}
+                isActive={isActive}
+                isSelected={isSelected}
+                key={country.code}
+                onPick={pick}
+                reveals={moved}
+              />
+            );
+          })}
+        </div>
+        {/* A listbox may hold options only; always mounted, so it is heard */}
+        <div role="status">
+          {matches.length === 0 ? (
+            <p className="rounded-14 bg-white/3 p-[18px] text-meta text-white/60">
+              No country matches.
+            </p>
+          ) : null}
+        </div>
       </div>
     </div>
   );

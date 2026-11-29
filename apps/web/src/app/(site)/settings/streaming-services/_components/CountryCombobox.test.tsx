@@ -126,7 +126,10 @@ describe('CountryCombobox', () => {
     const { input, onPick, user } = setup();
 
     await user.type(input, 'qqqq');
-    expect(screen.getByText('No country matches.')).toBeTruthy();
+    // a listbox may only hold options: the message is a polite status beside it
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('No country matches.');
+    expect(screen.getByRole('listbox').contains(status)).toBe(false);
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(input.hasAttribute('aria-activedescendant')).toBe(false);
     await user.keyboard('{Enter}');

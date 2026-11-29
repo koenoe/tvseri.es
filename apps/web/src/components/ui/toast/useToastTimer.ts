@@ -4,16 +4,10 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { toast } from 'sonner';
 
-const subscribeVisibility = (onChange: () => void) => {
-  document.addEventListener('visibilitychange', onChange);
-  return () => document.removeEventListener('visibilitychange', onChange);
-};
-const isHidden = () => document.visibilityState === 'hidden';
-const neverHidden = () => false;
+import usePageHidden from '@/lib/media/usePageHidden';
 
 /**
  * Closes the toast after `duration`, paused while it is hovered, has focus
@@ -28,11 +22,7 @@ export default function useToastTimer({
 }: Readonly<{ duration: number; toastId: number | string; version: number }>) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const hidden = useSyncExternalStore(
-    subscribeVisibility,
-    isHidden,
-    neverHidden,
-  );
+  const hidden = usePageHidden();
   const paused = hovered || focused || hidden;
   const remaining = useRef(duration);
   const lastVersion = useRef(version);

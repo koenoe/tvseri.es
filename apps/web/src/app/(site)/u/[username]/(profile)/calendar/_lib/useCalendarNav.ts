@@ -12,10 +12,10 @@ import { useCalendarUrl, writeCalendarUrl } from './calendarUrl';
  * moves between them. Focus follows the keys, Today and a closed popover
  * into the day's cell once it is drawn: `claimFocus` is the Tab stop's ref.
  */
-export function useCalendarNav(calendar: CalendarModel) {
+export function useCalendarNav(calendar: CalendarModel, path: string) {
   const { today } = calendar;
   const todayMonth = monthOf(today);
-  const url = useCalendarUrl(today);
+  const url = useCalendarUrl(today, path);
   const month = coversMonth(calendar, url.month) ? url.month : todayMonth;
   const openIso = url.day && calendar.days.has(url.day) ? url.day : null;
 

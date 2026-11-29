@@ -107,12 +107,13 @@ export function AppToggle({
     [choose, isOpen, app],
   );
   const accessibleLabel = `${label} ${name}`;
+  const id = appToggleId(app);
   return (
     <Button
       aria-expanded={isOpen}
       aria-label={accessibleLabel}
       className={TOGGLE}
-      id={appToggleId(app)}
+      id={id}
       onClick={onClick}
       variant="tonal"
     >

@@ -1,17 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { type TimelineRow, weekPercent } from './model';
-
-const percent = (value: number) => `${value.toFixed(3)}%`;
+import { type TimelineRow, weekCss } from './model';
 
 const at = (start: number, weeks: number): CSSProperties => ({
-  left: percent(weekPercent(start)),
-  width: percent(weekPercent(weeks)),
+  left: weekCss(start),
+  width: weekCss(weeks),
 });
 
 /** Still watching: 3px of cyan at the line's end */
 const liveStyle = (end: number): CSSProperties => ({
-  left: `calc(${percent(weekPercent(end))} - 3px)`,
+  left: `calc(${weekCss(end)} - 3px)`,
 });
 
 function OverviewRow({ row }: Readonly<{ row: TimelineRow }>) {

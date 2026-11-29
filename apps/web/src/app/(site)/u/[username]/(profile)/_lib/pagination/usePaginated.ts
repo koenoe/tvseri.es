@@ -137,6 +137,9 @@ export default function usePaginated<T>({
       nextCursor: initialCursor,
       prevCursor: initialPrevCursor,
     });
+    // The old list's failures are not this one's: it can load on at once
+    setStatus('idle');
+    setBeforeStatus('idle');
     generation.current += 1;
   }
 

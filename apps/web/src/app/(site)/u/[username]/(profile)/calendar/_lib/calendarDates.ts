@@ -1,3 +1,5 @@
+import { addDaysUtc } from '@tvseri.es/utils';
+
 import { MONTH_NAMES } from '@/lib/format/months';
 
 /**
@@ -6,13 +8,8 @@ import { MONTH_NAMES } from '@/lib/format/months';
  * move one.
  */
 
-const DAY = 86_400_000;
-
 const utc = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 const isoOf = (time: number) => new Date(time).toISOString().slice(0, 10);
-
-export const addDays = (iso: string, days: number) =>
-  isoOf(utc(iso) + days * DAY);
 
 export const monthOf = (iso: string) => iso.slice(0, 7);
 
@@ -25,7 +22,7 @@ export function addMonths(month: string, count: number): string {
 /** Monday 0 … Sunday 6 */
 const weekdayOf = (iso: string) => (new Date(utc(iso)).getUTCDay() + 6) % 7;
 
-export const weekStart = (iso: string) => addDays(iso, -weekdayOf(iso));
+export const weekStart = (iso: string) => addDaysUtc(iso, -weekdayOf(iso));
 
 /**
  * A month's grid: six weeks from the Monday on or before its 1st, always
@@ -33,10 +30,11 @@ export const weekStart = (iso: string) => addDays(iso, -weekdayOf(iso));
  */
 export function monthCells(month: string): ReadonlyArray<string> {
   const start = weekStart(`${month}-01`);
-  return Array.from({ length: 42 }, (_, index) => addDays(start, index));
+  return Array.from({ length: 42 }, (_, index) => addDaysUtc(start, index));
 }
 
-const lastDayOf = (month: string) => addDays(`${addMonths(month, 1)}-01`, -1);
+const lastDayOf = (month: string) =>
+  addDaysUtc(`${addMonths(month, 1)}-01`, -1);
 
 /** The same day `count` months on, kept inside a shorter month (31 → 30) */
 export function shiftMonth(iso: string, count: number): string {

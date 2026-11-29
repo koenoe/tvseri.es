@@ -221,3 +221,40 @@ describe('usePaginated, pages above the first', () => {
     expect(again.result.current.canLoadMore).toBe(false);
   });
 });
+
+describe('usePaginated, new server data (router.refresh())', () => {
+  type Seed = Readonly<{ cursor: string; items: ReadonlyArray<Item> }>;
+  const SEED: Seed = { cursor: 'c1', items: FIRST };
+  const REFRESHED: Seed = { cursor: 'r1', items: [{ id: 9 }] };
+
+  const startSeeded = (fetch: typeof globalThis.fetch, seed: Seed) => {
+    vi.stubGlobal('fetch', fetch);
+    return renderHook(
+      ({ cursor, items }: Seed) =>
+        usePaginated<Item>({
+          endpoint: '/api/u/juno/list/watchlist',
+          getId,
+          initialCursor: cursor,
+          initialItems: items,
+          initialPrevCursor: 'p1',
+        }),
+      { initialProps: seed },
+    );
+  };
+
+  it('starts the new list without the old one’s failures', async () => {
+    const { rerender, result } = startSeeded(
+      vi.fn(() => reply(500)),
+      SEED,
+    );
+    await act(() => result.current.loadMore());
+    await act(() => result.current.loadBefore());
+    expect(result.current.status).toBe('error');
+    expect(result.current.beforeStatus).toBe('error');
+
+    rerender(REFRESHED);
+    expect(result.current.status).toBe('idle');
+    expect(result.current.beforeStatus).toBe('idle');
+    expect(result.current.canLoadMore).toBe(true);
+  });
+});

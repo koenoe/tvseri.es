@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
+import { Activity, createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
@@ -71,5 +72,45 @@ describe('useIntentSeed', () => {
     expect(state.enabled.at(-1)).toBe(false);
     act(() => result.current.intent());
     expect(state.enabled.at(-1)).toBe(true);
+  });
+
+  // `pressMark` keeps the control inert until `run` settles
+  it('drops a waiting click when the control goes away, settling its press', async () => {
+    const { result, unmount } = renderHook(() => useIntentSeed(1));
+    const action = vi.fn();
+    const onFail = vi.fn();
+    let pressed: Promise<unknown> = Promise.resolve();
+    act(() => {
+      pressed = result.current.run(action, onFail);
+    });
+    const settled = vi.fn();
+    void pressed.then(settled);
+    unmount();
+    await vi.runAllTimersAsync();
+    expect(settled).toHaveBeenCalledWith(undefined);
+    expect(onFail).toHaveBeenCalledOnce();
+    expect(action).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('comes back unpressed when its page was hidden with a click waiting', async () => {
+    let mode: 'hidden' | 'visible' = 'visible';
+    const wrapper = ({ children }: Readonly<{ children: ReactNode }>) =>
+      createElement(Activity, { children, mode });
+    const { rerender, result } = renderHook(() => useIntentSeed(1), {
+      wrapper,
+    });
+    const onFail = vi.fn();
+    act(() => {
+      void result.current.run(vi.fn(), onFail);
+    });
+    expect(result.current.pending).toBe(true);
+    mode = 'hidden';
+    act(() => rerender());
+    mode = 'visible';
+    act(() => rerender());
+    await vi.runAllTimersAsync();
+    expect(result.current.pending).toBe(false);
+    expect(onFail).toHaveBeenCalledOnce();
   });
 });

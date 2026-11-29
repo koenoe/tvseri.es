@@ -1,6 +1,6 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import useOwnSearchParams from '@/lib/navigation/useOwnSearchParams';
 
 import { monthOf, parseDay, parseMonth } from './calendarDates';
 
@@ -8,9 +8,11 @@ import { monthOf, parseDay, parseMonth } from './calendarDates';
  * The calendar's place in its URL: `?month=2026-12` (left out for this
  * month) and `?day=2026-12-04` for an open day, so a day can be linked and
  * a reload keeps it. Read by the grid and the sidebar's months alike.
+ * `path` is the calendar's own (`/u/juno/calendar`): while another page
+ * shows, a hidden calendar keeps its month, so Back slides nothing.
  */
-export function useCalendarUrl(today: string) {
-  const params = useSearchParams();
+export function useCalendarUrl(today: string, path: string) {
+  const params = useOwnSearchParams((pathname) => pathname === path);
   const day = parseDay(params.get('day'));
   const month =
     parseMonth(params.get('month')) ?? (day ? monthOf(day) : monthOf(today));

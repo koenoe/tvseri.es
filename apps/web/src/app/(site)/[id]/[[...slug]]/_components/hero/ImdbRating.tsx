@@ -92,12 +92,13 @@ export function RatedBadge({
     count > 0
       ? `IMDb rating ${value} out of 10, ${votes} votes`
       : `IMDb rating ${value} out of 10`;
-  return imdbId ? (
+  const href = imdbId ? imdbHref(imdbId) : null;
+  return href ? (
     <a
       aria-label={label}
       className={RATED_BADGE}
       data-slot="imdb"
-      href={imdbHref(imdbId)}
+      href={href}
       rel="noopener noreferrer"
       target="_blank"
     >

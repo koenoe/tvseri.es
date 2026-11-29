@@ -350,13 +350,18 @@ export function useImporter(initialLast: UndoableImport | null = null) {
     const { importId } = state.run;
     dispatch({ fix, key, type: 'fix' });
     const send = () => sendFix(key, importId, rows);
-    pendingFixes.current.set(key, {
-      send,
-      timer: setTimeout(send, FIX_GRACE_MS),
-    });
+    const pending = { send, timer: setTimeout(send, FIX_GRACE_MS) };
+    pendingFixes.current.set(key, pending);
     syncLeaveWarning();
+    // The toast can outlive the grace (its timer pauses on hover): once this
+    // pick is sent, or replaced by another, its Undo has nothing to undo.
+    const undo = () => {
+      if (pendingFixes.current.get(key) === pending) {
+        clearFix(key);
+      }
+    };
     showToast({
-      action: { label: 'Undo', onClick: () => clearFix(key) },
+      action: { label: 'Undo', onClick: undo },
       duration: FIX_GRACE_MS,
       title: toast,
     });

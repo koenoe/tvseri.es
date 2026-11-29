@@ -23,9 +23,8 @@ export default function VisitorHero({
   now: number;
   series: TvSeries | null;
 }>) {
-  const facts = series ? (
-    <UpNextFacts facts={visitorFacts(series, item.runtime)} />
-  ) : null;
+  const shown = series ? visitorFacts(series, item.runtime) : null;
+  const facts = shown ? <UpNextFacts facts={shown} /> : null;
   const actions = (
     <WatchlistAdd
       className="bg-[rgb(15_20_20/0.35)]"

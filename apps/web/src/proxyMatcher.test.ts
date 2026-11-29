@@ -18,7 +18,7 @@ import { config } from './proxy';
 const API_DIR = path.join(import.meta.dirname, 'app', 'api');
 // a direct read, or a handler on one of `app/api/handlers.ts`'s adapters
 const READS_SESSION =
-  /\b(?:auth|getViewer)\(req\b|\b(?:viewerRoute|ownPagesRoute|adminRoute)\(/;
+  /\b(?:auth|getViewer|readRouteSession)\(req\b|\b(?:viewerRoute|ownPagesRoute|adminRoute)\(/;
 /** The adapter itself is no route */
 const ADAPTER = path.join(API_DIR, 'handlers.ts');
 
@@ -54,6 +54,7 @@ describe('proxy matcher', () => {
     expect(urls).toEqual(
       expect.arrayContaining([
         '/api/admin/series/x/images',
+        '/api/auth/login',
         '/api/connections/link-code',
         '/api/connections/x',
         '/api/me/import-status',

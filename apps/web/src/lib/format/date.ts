@@ -14,9 +14,10 @@ import {
  */
 export const DATE_ORDER: DateOrder = 'us';
 
-type DateInput = string | number | Date;
+export type DateInput = string | number | Date;
 
-const toDate = (value: DateInput): Date =>
+/** A bare YYYY-MM-DD is a UTC day */
+export const toDate = (value: DateInput): Date =>
   value instanceof Date ? value : new Date(value);
 
 const partsOf = (formatter: Intl.DateTimeFormat, date: Date) =>

@@ -76,16 +76,15 @@ describe('POST /api/metrics/web-vitals', () => {
   it('marks the country unknown without a geo header', async () => {
     await POST(
       new NextRequest('https://www.tvseri.es/api/metrics/web-vitals', {
-        body: JSON.stringify(METRIC),
+        body: JSON.stringify([METRIC]),
         method: 'POST',
       }),
     );
 
     const init = vi.mocked(fetch).mock.lastCall?.[1];
-    expect(JSON.parse(String(init?.body))).toEqual({
-      ...METRIC,
-      country: 'unknown',
-    });
+    expect(JSON.parse(String(init?.body))).toEqual([
+      { ...METRIC, country: 'unknown' },
+    ]);
   });
 
   it('refuses a declared body over the cap without reading it', async () => {
@@ -110,7 +109,8 @@ describe('POST /api/metrics/web-vitals', () => {
     expect((await post(chunked(text))).status).toBe(204);
   });
 
-  it.each(['not json', '42', 'null', '"text"'])(
+  // `WebVitals` only ever sends a batch
+  it.each(['not json', '42', 'null', '"text"', '{"name":"LCP"}'])(
     'answers 400 for the body %s',
     async (body) => {
       expect((await post(body)).status).toBe(400);

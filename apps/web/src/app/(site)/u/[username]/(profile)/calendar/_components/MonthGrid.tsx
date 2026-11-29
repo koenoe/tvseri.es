@@ -1,11 +1,11 @@
 'use client';
 
+import { addDaysUtc } from '@tvseri.es/utils';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
 import PageSlide from '@/components/motion/PageSlide';
 
 import {
-  addDays,
   monthCells,
   monthOf,
   shiftMonth,
@@ -31,13 +31,13 @@ const KEY_STEP: Readonly<Record<string, number>> = {
 function keyTarget(iso: string, key: string): string | null {
   const step = KEY_STEP[key];
   if (step !== undefined) {
-    return addDays(iso, step);
+    return addDaysUtc(iso, step);
   }
   if (key === 'Home') {
     return weekStart(iso);
   }
   if (key === 'End') {
-    return addDays(weekStart(iso), 6);
+    return addDaysUtc(weekStart(iso), 6);
   }
   if (key === 'PageUp' || key === 'PageDown') {
     return shiftMonth(iso, key === 'PageUp' ? -1 : 1);

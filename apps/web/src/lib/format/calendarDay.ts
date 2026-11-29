@@ -6,13 +6,13 @@
 
 import { DAY_MS } from '@tvseri.es/utils';
 
-import { dayMonth, dayMonthYear, utcParts } from './date';
-
-type DateInput = string | number | Date;
-
-// A bare YYYY-MM-DD is a UTC day
-const toDate = (value: DateInput): Date =>
-  value instanceof Date ? value : new Date(value);
+import {
+  type DateInput,
+  dayMonth,
+  dayMonthYear,
+  toDate,
+  utcParts,
+} from './date';
 
 /** The UTC day of a moment, as a day number */
 const dayNumber = (date: Date) => Math.floor(date.getTime() / DAY_MS);

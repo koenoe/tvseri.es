@@ -32,13 +32,16 @@ const nameOf = (month: string, today: string) =>
 export default function MonthsNav({
   months,
   noDateYet,
+  path,
   today,
 }: Readonly<{
   months: ReadonlyArray<DatedMonth>;
   noDateYet: number;
+  /** The calendar's own path, whose `?month=` it follows */
+  path: string;
   today: string;
 }>) {
-  const { month: current } = useCalendarUrl(today);
+  const { month: current } = useCalendarUrl(today, path);
   const nav = useRef<HTMLElement>(null);
   const glide = usePillGlide(nav, current);
   return (

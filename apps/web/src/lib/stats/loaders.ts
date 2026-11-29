@@ -148,9 +148,6 @@ export async function getProfileCounts(
   cacheTag(tags.user(userId), tags.stats(userId));
   const counts = await readProfileCounts(userId);
   cacheLifeFor('statsCurrent', counts);
-  if (isUnavailable(counts)) {
-    return counts;
-  }
   return counts;
 }
 

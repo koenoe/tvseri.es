@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 
 import { TextLine } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
+import profilePath from '@/lib/routing/profilePath';
 
 import BlockError from '../../_components/blocks/BlockError';
 import PageKindMarker from '../../_components/shell/PageKindMarker';
@@ -64,5 +65,13 @@ async function Months({ params }: Props) {
   if (months.length === 0 && noDate === 0) {
     return null;
   }
-  return <MonthsNav months={months} noDateYet={noDate} today={grid.today} />;
+  const path = profilePath(profile.user.username, 'calendar');
+  return (
+    <MonthsNav
+      months={months}
+      noDateYet={noDate}
+      path={path}
+      today={grid.today}
+    />
+  );
 }

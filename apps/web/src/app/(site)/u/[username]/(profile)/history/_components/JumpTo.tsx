@@ -1,8 +1,8 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { WIDE_LG } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
+import useOwnSearchParams from '@/lib/navigation/useOwnSearchParams';
 import {
   type JumpYear,
   openingMonth,
@@ -26,7 +26,9 @@ export default function JumpTo({
   index: ReadonlyArray<JumpYear>;
   week: Readonly<{ episodes: number; last: string | null }> | null;
 }>) {
-  const from = parseMonthKey(useSearchParams().get('month'));
+  // hidden behind another page, it keeps its month: Back moves nothing
+  const query = useOwnSearchParams((pathname) => pathname === basePath);
+  const from = parseMonthKey(query.get('month'));
   // below `lg` the sidebar is hidden: the month header's sheet has the list
   const shown = useMediaQuery(WIDE_LG);
   const opening = openingMonth(index, from);

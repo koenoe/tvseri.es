@@ -60,7 +60,21 @@ export default function useIntentSeed(seriesId: number) {
     }
   }, [view, stopTimer]);
 
-  useEffect(() => stopTimer, [stopTimer]);
+  // Gone (or hidden) with a click still waiting: it is dropped, undrawn and
+  // settled, since `pressMark` keeps the control inert until it settles
+  useEffect(
+    () => () => {
+      const dropped = queued.current;
+      queued.current = null;
+      stopTimer();
+      if (dropped) {
+        setPending(false);
+        dropped.onFail?.();
+        dropped.done(undefined);
+      }
+    },
+    [stopTimer],
+  );
 
   const intent = useCallback(() => setArmed(true), []);
 

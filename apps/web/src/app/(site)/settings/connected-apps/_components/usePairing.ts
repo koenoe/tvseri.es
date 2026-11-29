@@ -17,6 +17,7 @@ import {
   readRuntime,
   sendLinkCode,
 } from '@/lib/extension/extension';
+import { pad2 } from '@/lib/format/pad2';
 import { connectedService } from '../../_lib/services';
 import { codeLifeLeft } from '../_lib/codeLife';
 import { type ServiceCardStatus, toCardStatus } from '../_lib/serviceCard';
@@ -59,7 +60,7 @@ const isLanded = (
 const countdownOf = (remaining: number): string => {
   const minutes = Math.floor(remaining / 60_000);
   const seconds = Math.floor((remaining % 60_000) / 1000);
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  return `${minutes}:${pad2(seconds)}`;
 };
 
 /** A code's time left: in words, and as the share of its life (the bar) */

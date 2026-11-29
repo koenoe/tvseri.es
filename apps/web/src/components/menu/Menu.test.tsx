@@ -295,15 +295,13 @@ describe('the menu is a non-modal dialog', () => {
     expect(document.activeElement).toBe(menuButton());
   });
 
-  it('desktop: the dim stops at the panel, so the glass blurs the undimmed page as on a phone', async () => {
+  it("desktop: the dim rides with the panel (its edge is the panel's, mid-slide too), so the glass blurs the undimmed page", async () => {
     renderMenu();
     const menu = await open();
-    const dim = menu.querySelector<HTMLElement>('[data-menu-dim]');
     const panel = menu.querySelector<HTMLElement>('[data-menu-panel]');
-    expect(dim?.className).toContain('right-[380px]');
-    expect(dim?.className).toContain('xl:right-[420px]');
-    expect(panel?.className).toContain('w-[380px]');
-    expect(panel?.className).toContain('xl:w-[420px]');
+    const dim = menu.querySelector<HTMLElement>('[data-menu-dim]');
+    expect(dim?.parentElement).toBe(panel);
+    expect(dim?.className).toContain('right-full');
   });
 
   it('closes when a destination is followed', async () => {

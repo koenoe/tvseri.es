@@ -53,18 +53,17 @@ const PANEL_LOOK: MenuLook = {
  * stays above it, live (the menu's toggle is its ✕).
  */
 /*
- * The menu's dim stops at its panel (an override of the side panels' dim,
- * which runs under the sheets): its glass then blurs the page itself, not a
- * halved one, and reads as glass, as the phone's does. The page beside it
- * dims as before.
+ * The menu's dim rides with its panel (an override of the side panels' dim,
+ * which runs under the sheet): it covers everything left of the panel and
+ * moves with it, so its edge is the panel's edge mid-slide too. The glass
+ * then blurs the page itself, not a halved one, and reads as glass, as the
+ * phone's does. It fades on its own timing.
  */
-const DIM = cn(
-  'fixed inset-y-0 left-0 right-[380px] xl:right-[420px]',
-  BACKDROP.side,
-);
+const DIM = cn('absolute inset-y-0 right-full w-[100vw]', BACKDROP.side);
 
 const PANEL = cn(
-  'fixed inset-y-0 right-0 flex w-[380px] flex-col pt-[120px] pr-12 pb-7 pl-14 shadow-[-1px_0_0_rgb(255_255_255/0.1),-24px_0_48px_rgb(0_0_0/0.28)] xl:w-[420px]',
+  // the hairline and shadow on an ::after, painted over the dim (a child)
+  'fixed inset-y-0 right-0 flex w-[380px] flex-col pt-[120px] pr-12 pb-7 pl-14 after:pointer-events-none after:absolute after:inset-0 after:shadow-[-1px_0_0_rgb(255_255_255/0.1),-24px_0_48px_rgb(0_0_0/0.28)] xl:w-[420px]',
   MENU_GLASS,
 );
 
@@ -73,18 +72,16 @@ export default function DesktopMenu({
   onClose,
 }: Readonly<{ model: MenuModel; onClose: () => void }>) {
   return (
-    <>
+    <m.div className={PANEL} data-menu-panel="" variants={PANEL_VARIANTS}>
       <m.div
         className={DIM}
         data-menu-dim=""
         onClick={onClose}
         variants={SCRIM_VARIANTS}
       />
-      <m.div className={PANEL} data-menu-panel="" variants={PANEL_VARIANTS}>
-        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
-          <MenuGroups look={PANEL_LOOK} model={model} onNavigate={onClose} />
-        </nav>
-      </m.div>
-    </>
+      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+        <MenuGroups look={PANEL_LOOK} model={model} onNavigate={onClose} />
+      </nav>
+    </m.div>
   );
 }

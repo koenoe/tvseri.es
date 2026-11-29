@@ -30,32 +30,12 @@ export function ticketStub(daysAway: number): TicketStub {
   return { count, unit: stubUnit(count, unit) };
 }
 
-/** "Thu Nov 12", or "Tonight" on the day (the link's name: the stub is hidden from screen readers) */
-export function ticketDate(date: string, daysAway: number): string {
-  if (daysAway <= 0) {
-    return 'Tonight';
-  }
-  return formatDay(date, WEEKDAY_PATTERN);
-}
-
-export type TicketFacts = Readonly<{
-  date: string | null;
-  network: string | null;
-  release: string | null;
-}>;
-
 /**
- * The facts under a ticket's kind: the date, then the release. On the day
- * the stub already says Tonight, so the network takes the date's place
- * (null when TMDB names none); all null and the line drops.
+ * The body's date: always the day itself ("Thu Nov 12"), also on the day,
+ * because the stub beside it already counts down (Tonight, 3 days)
  */
-export function ticketFacts(premiere: Premiere): TicketFacts {
-  const tonight = premiere.daysAway <= 0;
-  return {
-    date: tonight ? null : ticketDate(premiere.date, premiere.daysAway),
-    network: tonight ? (premiere.series.network?.name ?? null) : null,
-    release: releaseLabel(premiere.release),
-  };
+export function ticketDate(date: string): string {
+  return formatDay(date, WEEKDAY_PATTERN);
 }
 
 export function kindLabel(kind: PremiereKind, seasonNumber: number): string {
@@ -82,14 +62,19 @@ export function releaseLabel(release: Premiere['release']): string | null {
   return release === 'full-season' ? 'Full season' : null;
 }
 
-/** The ticket link's name: "Dept. Q, Season 2 premiere, Thu Nov 12, full season, on Netflix" */
+/**
+ * The ticket link's name: "Dept. Q, Season 2 premiere, Thu Nov 12, full
+ * season, on Netflix". On the day it starts the date with Tonight, the
+ * stub's word: the stub is hidden from screen readers.
+ */
 export function ticketLabel(premiere: Premiere): string {
   const release = releaseLabel(premiere.release);
   const network = premiere.series.network?.name;
   return [
     premiere.series.title,
     kindLabel(premiere.kind, premiere.seasonNumber),
-    ticketDate(premiere.date, premiere.daysAway),
+    premiere.daysAway <= 0 ? 'Tonight' : undefined,
+    ticketDate(premiere.date),
     release?.toLowerCase(),
     network ? `on ${network}` : undefined,
   ]

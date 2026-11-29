@@ -11,7 +11,6 @@ import {
   kindTone,
   releaseLabel,
   ticketDate,
-  ticketFacts,
   ticketLabel,
   ticketStub,
 } from './format';
@@ -37,13 +36,31 @@ describe('ticketStub', () => {
 
 describe('ticketDate', () => {
   it('is the weekday, day and month', () => {
-    expect(ticketDate('2026-11-12', 1)).toBe('Thu Nov 12');
-    expect(ticketDate('2026-12-02', 21)).toBe('Wed Dec 2');
-    expect(ticketDate('2027-01-08', 58)).toBe('Fri Jan 8');
+    expect(ticketDate('2026-11-12')).toBe('Thu Nov 12');
+    expect(ticketDate('2026-12-02')).toBe('Wed Dec 2');
+    expect(ticketDate('2027-01-08')).toBe('Fri Jan 8');
   });
 
-  it('is Tonight on the day', () => {
-    expect(ticketDate('2026-11-11', 0)).toBe('Tonight');
+  it('is the date on the day too: the stub already says Tonight', () => {
+    expect(ticketDate('2026-11-29')).toBe('Sun Nov 29');
+  });
+
+  // the stub counts, the body dates: they must never say the same thing
+  it('is always a date, never the stub’s words, from tonight to two months out', () => {
+    const today = Date.UTC(2026, 10, 29);
+    for (let daysAway = 0; daysAway <= 60; daysAway += 1) {
+      const date = new Date(today + daysAway * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const body = ticketDate(date);
+      const { count, unit } = ticketStub(daysAway);
+      const stub = count === null ? unit : `${count} ${unit}`;
+      expect(body).toMatch(
+        /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) [A-Z][a-z]{2} \d{1,2}$/,
+      );
+      expect(body.toLowerCase()).not.toContain(stub.toLowerCase());
+      expect(body.toLowerCase()).not.toContain(unit.toLowerCase());
+    }
   });
 });
 
@@ -96,7 +113,7 @@ describe('ticketLabel', () => {
       ticketLabel(
         premiere({ date: '2026-11-11', daysAway: 0, seasonNumber: 7 }),
       ),
-    ).toBe('Dept. Q, Season 7 premiere, Tonight, full season');
+    ).toBe('Dept. Q, Season 7 premiere, Tonight, Wed Nov 11, full season');
     expect(
       ticketLabel(
         premiere(
@@ -105,45 +122,6 @@ describe('ticketLabel', () => {
         ),
       ),
     ).toBe('Dept. Q, Special, Thu Nov 19, on HBO Max');
-  });
-});
-
-describe('ticketFacts', () => {
-  it('gives the date and the release ahead of the day', () => {
-    expect(ticketFacts(premiere({}, 'Netflix'))).toEqual({
-      date: 'Thu Nov 12',
-      network: null,
-      release: 'Full season',
-    });
-  });
-
-  it('names the network instead of the date on the day: the stub says Tonight', () => {
-    expect(
-      ticketFacts(
-        premiere(
-          { daysAway: 0, kind: 'season-finale', release: null },
-          'HBO Max',
-        ),
-      ),
-    ).toEqual({ date: null, network: 'HBO Max', release: null });
-  });
-
-  it('leaves the line empty on the day when nothing else is known', () => {
-    expect(
-      ticketFacts(premiere({ daysAway: 0, kind: 'special', release: null })),
-    ).toEqual({ date: null, network: null, release: null });
-  });
-
-  // the stub and the body must never say the same thing
-  it('never repeats the stub’s words, from tonight to two months out', () => {
-    for (let daysAway = 0; daysAway <= 60; daysAway += 1) {
-      const facts = Object.values(
-        ticketFacts(premiere({ daysAway }, 'Netflix')),
-      ).join(' ');
-      const { count, unit } = ticketStub(daysAway);
-      const stub = count === null ? unit : `${count} ${unit}`;
-      expect(facts.toLowerCase()).not.toContain(stub.toLowerCase());
-    }
   });
 });
 

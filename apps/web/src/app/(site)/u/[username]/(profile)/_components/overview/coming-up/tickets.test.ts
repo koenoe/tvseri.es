@@ -1,5 +1,6 @@
 import type { ComingUpItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
+import { formatAirWeekdayDate } from '@/lib/format/airDate';
 
 import { countdown, monthsBetween, nothingAhead, ticketText } from './tickets';
 
@@ -29,6 +30,22 @@ describe('countdown', () => {
     expect(countdown(0)).toEqual({ n: '', unit: 'Today' });
     expect(countdown(120)).toEqual({ n: '4', unit: 'Months' });
     expect(countdown(-2)).toEqual({ n: '', unit: 'Aired' });
+  });
+
+  // the stub counts, the body's date line dates (`Ticket`): never the same words
+  it('never says what the date line says, from today to two months out', () => {
+    const today = Date.UTC(2026, 10, 29);
+    for (let daysToGo = 0; daysToGo <= 60; daysToGo += 1) {
+      const date = new Date(today + daysToGo * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const body = formatAirWeekdayDate(date, today);
+      const { unit } = countdown(daysToGo);
+      expect(body).toMatch(
+        /^((Sun|Mon|Tue|Wed|Thu|Fri|Sat) [A-Z][a-z]{2} \d{1,2}|[A-Z][a-z]{2} \d{1,2}, \d{4})$/,
+      );
+      expect(body.toLowerCase()).not.toContain(unit.toLowerCase());
+    }
   });
 });
 

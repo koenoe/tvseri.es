@@ -27,15 +27,17 @@ export const TICKET_TEXT = 'flex min-w-0 flex-1 flex-col gap-2 @container';
  * The date's line. "Watchlist" sits at its end, right-aligned under the
  * service logo (both 16px in from the edge), so every ticket keeps one
  * height. Where the line is too narrow for the word (a phone's ticket) the
- * bookmark stands alone; the words stay for screen readers.
+ * bookmark stands alone, 8px from the date (a 360px phone's profile lane
+ * has 116px: date 91 + 8 + 13); the words stay for screen readers. It never
+ * takes a line of its own; at the very worst the date truncates.
  */
 export const ticketDateLine = (onWatchlist: boolean) =>
-  cn('mt-0.5', onWatchlist && 'justify-between gap-3');
+  cn('mt-0.5', onWatchlist && 'justify-between gap-3 @max-[180px]:gap-2');
 
 /** The tag's visible word; screen readers hear "On your watchlist" */
-export const WATCHLIST_WORD = 'Watchlist';
+const WATCHLIST_WORD = 'Watchlist';
 /** Below this the word goes and the bookmark stays (date + gap + tag need 178px) */
-export const WATCHLIST_WORD_FITS = '@max-[180px]:sr-only';
+const WATCHLIST_WORD_FITS = '@max-[180px]:sr-only';
 
 /**
  * The punched notches either side of the tear and the hover. The notches
@@ -112,7 +114,7 @@ export default function Ticket({
             ) : null}
           </MetaRow>
           <MetaRow className={dateLine}>
-            <MetaItem icon={calendarGlyph}>
+            <MetaItem icon={calendarGlyph} shrink>
               {formatAirWeekdayDate(item.date, now)}
             </MetaItem>
             {item.onWatchlist ? (

@@ -13,6 +13,7 @@ import { readThrough, readThroughMany } from '@/lib/db/cache/readThrough';
 import { fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import { fetchGenresForTvSeries } from '@/lib/tmdb/reference';
 import { fetchTvSeriesForPicks } from '@/lib/tmdb/series';
+import { withTitleTreatment } from './artwork';
 import { isDrawablePick, withGenreNames } from './pickItems';
 
 const MAX_ITEMS = 12;
@@ -181,12 +182,13 @@ const genreIdsOf = async (
 };
 
 /**
- * A genre's most popular shows (one discover page), the same for everyone:
- * stored for a day, so More {genre} costs no TMDB call per view
+ * A genre's most popular shows (one discover page) with their logos (its
+ * backdrop tiles draw the title treatment), the same for everyone: stored
+ * for a day, so More {genre} costs no TMDB call per view
  */
 const discoverGenre = (genreId: number) =>
   readThrough(
-    `discover-genre:v1:${genreId}`,
+    `discover-genre:v2:${genreId}`,
     CACHE_LIFE.short.sMaxAge,
     async () => {
       const { items } = await fetchDiscoverTvSeries({
@@ -194,7 +196,9 @@ const discoverGenre = (genreId: number) =>
         'vote_count.gte': 200,
         with_genres: String(genreId),
       });
-      return { items };
+      // The logo is optional (`withTitleTreatment` never throws): without
+      // one the tile writes the title
+      return { items: await Promise.all(items.map(withTitleTreatment)) };
     },
   );
 

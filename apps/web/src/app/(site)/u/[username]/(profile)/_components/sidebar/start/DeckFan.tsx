@@ -3,12 +3,25 @@
 import * as m from 'motion/react-m';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
+import { POSTER_LIFT_MOVE } from '@/components/motion/posterLift';
+import cn from '@/lib/cn';
 
 import { DECK_CARD, DECK_FAN } from './deckLayout';
 import { type StartCard, slotAt } from './startCards';
 
 /** The rim is a layer over the poster: an inset shadow on the card would sit under it */
 const CARD = `${DECK_CARD} image-rim bg-ground shadow-[0_24px_40px_-14px_rgb(0_0_0/0.85)]`;
+
+/**
+ * The top card lifts while its poster or its title (`data-deck-link`, in
+ * the deck's `group/pick` frame) is pointed at or focused, as the calendar's
+ * stack does (`POSTER_LIFT_MOVE`): it says the card opens the show
+ */
+const TOP_CARD = cn(
+  CARD,
+  POSTER_LIFT_MOVE,
+  'group-has-[[data-deck-link]:hover]/pick:-translate-y-[3px] group-has-[[data-deck-link]:hover]/pick:scale-104 group-has-[[data-deck-link]:focus-visible]/pick:-translate-y-[3px] group-has-[[data-deck-link]:focus-visible]/pick:scale-104',
+);
 
 /** The five fanned slots plus one waiting behind: the rest aren't rendered, so their posters don't load */
 const VISIBLE = 6;
@@ -42,7 +55,8 @@ export default function DeckFan({
   return (
     <div className={DECK_FAN}>
       {visible.map((card) => {
-        const slot = slotAt(order.indexOf(card.id));
+        const index = order.indexOf(card.id);
+        const slot = slotAt(index);
         const animate = {
           opacity: slot.opacity,
           rotate: slot.rotate,
@@ -55,7 +69,7 @@ export default function DeckFan({
           <m.div
             animate={animate}
             aria-hidden="true"
-            className={CARD}
+            className={index === 0 ? TOP_CARD : CARD}
             data-hairline
             initial={false}
             key={card.id}

@@ -1,5 +1,6 @@
 import Image from 'next/image';
 
+import { POSTER_LIFT_MOVE } from '@/components/motion/posterLift';
 import cn from '@/lib/cn';
 
 import type { CalendarDayModel } from '../_lib/calendarModel';
@@ -17,8 +18,7 @@ const POSTER =
  * the pointer crosses a month of cells, so the fan answers rather than
  * plays (a CSS transition, so it retargets when the pointer moves on).
  */
-const MOVE =
-  'transition-[translate,rotate,scale] duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none';
+const MOVE = POSTER_LIFT_MOVE;
 
 const BEHIND = [
   cn(

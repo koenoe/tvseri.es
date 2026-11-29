@@ -14,7 +14,7 @@ export const PICK_PANEL =
 
 /** The deck and the result: the 400px dark card from xl (1280: the fan's room, `PickCard`) */
 export const PICK_BODY =
-  'flex flex-col gap-6 xl:grid xl:h-[400px] xl:grid-cols-[minmax(0,1fr)_300px] xl:items-center xl:gap-12 xl:overflow-hidden xl:rounded-16 xl:bg-black/25 xl:py-8 xl:pr-10 xl:pl-12';
+  'group/homepick flex flex-col gap-6 xl:grid xl:h-[400px] xl:grid-cols-[minmax(0,1fr)_300px] xl:items-center xl:gap-12 xl:overflow-hidden xl:rounded-16 xl:bg-black/25 xl:py-8 xl:pr-10 xl:pl-12';
 
 /**
  * The fan at every width: its 336px box drawn at 0.64 on a phone (0.58
@@ -36,6 +36,14 @@ export const DECK_CARD =
 
 export const DECK_CARD_FRONT =
   'shadow-[0_0_0_2px_#fff,0_24px_48px_-16px_rgb(0_0_0/0.8)]';
+
+/**
+ * The pick at rest lifts while it or the result's title (`data-deck-link`)
+ * is pointed at or focused, as every poster deck does (`posterLift.ts`):
+ * it says the card opens the show. Reduced motion: it still lifts, at once
+ */
+export const DECK_CARD_LIFT =
+  'hover:-translate-y-[3px] hover:scale-104 group-has-[[data-deck-link]:hover]/homepick:-translate-y-[3px] group-has-[[data-deck-link]:hover]/homepick:scale-104 group-has-[[data-deck-link]:focus-visible]/homepick:-translate-y-[3px] group-has-[[data-deck-link]:focus-visible]/homepick:scale-104 motion-reduce:transition-none!';
 
 export const DECK_CARD_BACK =
   'shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_0_24px_rgb(0_0_0/0.5),0_16px_32px_-12px_rgb(0_0_0/0.7)]';

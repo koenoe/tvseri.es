@@ -189,6 +189,32 @@ describe('GET /me/home/more-genre', () => {
     expect(requestedUrls()).toHaveLength(0);
   });
 
+  it("carries each show's logo when TMDB has one; none is fine", async () => {
+    seedUser();
+    db.seed('Lists', [listItem('WATCHLIST', 1)]);
+    onTmdb('/tv/1', {
+      genres: [{ id: 18, name: 'Drama' }],
+      id: 1,
+      name: 'A',
+    });
+    onTmdb('/genre/tv/list', { genres: [{ id: 18, name: 'Drama' }] });
+    onTmdb(
+      '/discover/tv',
+      { results: [tv(60), tv(61)] },
+      { query: { with_genres: '18' } },
+    );
+    onTmdb('/tv/60/images', {
+      logos: [{ file_path: '/logo60.png', iso_639_1: 'en', vote_average: 5 }],
+    });
+    onTmdb('/tv/61/images', { logos: [] });
+
+    const { body } = await get<MoreGenre>('/me/home/more-genre');
+
+    const [withLogo, without] = body.items;
+    expect(withLogo?.titleTreatmentImage).toContain('/logo60.png');
+    expect(without?.titleTreatmentImage).toBeFalsy();
+  });
+
   it('is empty for an empty watchlist', async () => {
     seedUser();
 

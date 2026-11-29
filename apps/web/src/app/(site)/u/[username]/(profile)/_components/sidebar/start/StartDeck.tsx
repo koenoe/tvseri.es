@@ -37,9 +37,11 @@ import { dealRandom, type StartCard, sendToBack } from './startCards';
 /** The top card's link: over its slot, above every card (the top is z 5) */
 const POSTER_LINK = 'absolute inset-0 z-6 rounded-14';
 
-/** The title links to the show, as the poster above it does */
-const TITLE_LINK =
-  'min-w-0 truncate rounded-4 underline-offset-4 hover:underline';
+/**
+ * The title links to the show, as the poster above it does: no underline,
+ * pointing at either lifts the top card (`DeckFan`, `data-deck-link`)
+ */
+const TITLE_LINK = 'min-w-0 truncate rounded-4';
 
 /** The card on top: its provider and title, then what there is to know */
 function Face({
@@ -70,7 +72,12 @@ function Face({
             width={128}
           />
         ) : null}
-        <TileLink className={TITLE_LINK} href={href} title={card.title}>
+        <TileLink
+          className={TITLE_LINK}
+          data-deck-link
+          href={href}
+          title={card.title}
+        >
           {card.title}
         </TileLink>
       </span>
@@ -115,7 +122,11 @@ export default function StartDeck({
     setDealt(true);
     setOrder((current) => dealRandom(current, Math.random));
   };
-  const frame = cn(DECK_FRAME, badge ? DECK_TOP_WITH_BADGE : DECK_TOP);
+  const frame = cn(
+    'group/pick',
+    DECK_FRAME,
+    badge ? DECK_TOP_WITH_BADGE : DECK_TOP,
+  );
   const href = showPath(top.id, top.slug);
   const openClass = circleButtonStyles({ size: 44 });
   const open = `Open ${top.title}`;
@@ -127,7 +138,12 @@ export default function StartDeck({
       />
       {badge}
       <DeckFan cards={cards} dealt={dealt} order={order}>
-        <TileLink aria-label={top.title} className={POSTER_LINK} href={href} />
+        <TileLink
+          aria-label={top.title}
+          className={POSTER_LINK}
+          data-deck-link
+          href={href}
+        />
       </DeckFan>
       <Face card={top} dealt={dealt} href={href} key={top.id} />
       <div className={DECK_BUTTONS}>

@@ -3,11 +3,18 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { POSTER_LIFT_TRANSITION } from '@/components/motion/posterLift';
 
 import cn from '@/lib/cn';
 import showPath from '@/lib/routing/showPath';
 import { type CardPose, restPose, shufflePose } from './deck';
-import { DECK_BOX, DECK_CARD, DECK_CARD_BACK, DECK_CARD_FRONT } from './layout';
+import {
+  DECK_BOX,
+  DECK_CARD,
+  DECK_CARD_BACK,
+  DECK_CARD_FRONT,
+  DECK_CARD_LIFT,
+} from './layout';
 import styles from './pick.module.css';
 import type { RollPhase } from './usePickRoll';
 
@@ -49,9 +56,12 @@ const TRANSITION: Readonly<
   },
 };
 
-// at rest nothing moves, so the server's 'none' always matches the first paint
+// At rest only the pick's lift moves (`POSTER_LIFT_TRANSITION`): the
+// server's value always matches the first paint
 const transitionFor = (phase: RollPhase) =>
-  phase === 'rest' ? { card: 'none', shade: 'none' } : TRANSITION[phase];
+  phase === 'rest'
+    ? { card: POSTER_LIFT_TRANSITION, shade: 'none' }
+    : TRANSITION[phase];
 
 const cardStyle = (pose: CardPose, transition: string): CSSProperties => ({
   transform: pose.transform,
@@ -94,6 +104,7 @@ export default function PickDeck({ cards, phase, pick, seed }: Props) {
           // only the pick opens its show, and never mid-roll
           !(front && phase === 'rest') && 'pointer-events-none',
           front ? DECK_CARD_FRONT : DECK_CARD_BACK,
+          front && phase === 'rest' && DECK_CARD_LIFT,
         );
         const href = showPath(card.id, card.slug);
         return (

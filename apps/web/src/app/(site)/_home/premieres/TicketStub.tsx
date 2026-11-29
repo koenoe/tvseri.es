@@ -15,7 +15,8 @@ export const TICKET_STUB =
 /**
  * The ticket's stub: the countdown in the moment's
  * colour on a faint wash of it, cut off from the body by a dashed tear.
- * Tonight is a pink dot over the word.
+ * Tonight is a dot over the word, in the same colour as the count it
+ * replaces.
  */
 export default function TicketStub({ daysAway, tone }: Props) {
   const { count, unit } = ticketStub(daysAway);
@@ -24,10 +25,14 @@ export default function TicketStub({ daysAway, tone }: Props) {
     'text-title-2 tabular-nums',
     tone === 'cyan' ? 'text-cyan' : 'text-pink',
   );
+  const dotClass = cn(
+    'block size-2 rounded-full',
+    tone === 'cyan' ? 'bg-cyan' : 'bg-pink',
+  );
   return (
     <span aria-hidden="true" className={classes}>
       {count === null ? (
-        <i className="block size-2 rounded-full bg-pink" />
+        <i className={dotClass} />
       ) : (
         <b className={countClass}>{count}</b>
       )}

@@ -179,6 +179,13 @@ describe('linkFailureText', () => {
     }
   });
 
+  // The API's limit is ten wrong codes an hour per address, typos included
+  it('says when to try again after too many wrong codes', () => {
+    expect(linkFailureText(NETFLIX)['rate-limited']).toBe(
+      'Too many tries. Try again later.',
+    );
+  });
+
   it('names the service and where to sign in to it', () => {
     expect(linkFailureText(NETFLIX)['signed-out']).toBe(
       'This browser isn’t signed in to Netflix. Sign in on netflix.com, then try again.',

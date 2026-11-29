@@ -17,12 +17,37 @@ const listeners: { external: Array<Listener>; internal: Array<Listener> } = {
   internal: [],
 };
 
-const area = () => ({
-  get: vi.fn(async () => ({})),
-  remove: vi.fn(async () => undefined),
-  set: vi.fn(async () => undefined),
-});
+type Keys = string | ReadonlyArray<string>;
+
+/** A chrome.storage area in memory, so a test reads what the worker left */
+const area = () => {
+  const data = new Map<string, unknown>();
+  const keysOf = (keys: Keys) => (typeof keys === 'string' ? [keys] : keys);
+  return {
+    data,
+    get: vi.fn(async (keys: Keys) =>
+      Object.fromEntries(
+        keysOf(keys)
+          .filter((key) => data.has(key))
+          .map((key) => [key, data.get(key)]),
+      ),
+    ),
+    remove: vi.fn(async (keys: Keys) => {
+      for (const key of keysOf(keys)) {
+        data.delete(key);
+      }
+    }),
+    set: vi.fn(async (items: Readonly<Record<string, unknown>>) => {
+      for (const [key, value] of Object.entries(items)) {
+        data.set(key, value);
+      }
+    }),
+  };
+};
 const ignore = { addListener: () => undefined };
+
+type InstalledListener = (details: Readonly<{ reason: string }>) => unknown;
+const installedListeners: Array<InstalledListener> = [];
 
 const NETFLIX_ID = {
   domain: '.netflix.com',
@@ -44,7 +69,10 @@ const chrome = {
   runtime: {
     getManifest: () => ({ version: '0.1.0' }),
     id: 'self',
-    onInstalled: ignore,
+    onInstalled: {
+      addListener: (listener: InstalledListener) =>
+        installedListeners.push(listener),
+    },
     onMessage: {
       addListener: (listener: Listener) => listeners.internal.push(listener),
     },
@@ -75,8 +103,12 @@ beforeEach(() => {
   fetchMock.mockReset();
   chrome.cookies.getAll.mockReset();
   chrome.cookies.getAll.mockResolvedValue([]);
-  chrome.storage.session.set.mockClear();
-  chrome.storage.local.set.mockClear();
+  for (const storage of [chrome.storage.local, chrome.storage.session]) {
+    storage.data.clear();
+    storage.get.mockClear();
+    storage.remove.mockClear();
+    storage.set.mockClear();
+  }
 });
 
 /** Lets the worker's async replies settle */
@@ -211,5 +243,91 @@ describe('the consent screen’s check', () => {
     }
     await settle();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('a link from the popup’s Continue', () => {
+  const LINK = { code: '4829', service: 'netflix', type: 'link' };
+  const request = (code: string) => ({
+    at: Date.now(),
+    code,
+    service: 'netflix',
+  });
+  const linked = () =>
+    (
+      chrome.storage.local.data.get('results') as
+        | Readonly<Record<string, Readonly<Record<string, unknown>>>>
+        | undefined
+    )?.['https://www.tvseri.es']?.netflix;
+
+  it('drops the site’s request once its code links, as the popup may have closed', async () => {
+    chrome.storage.session.data.set('pending', request('4829'));
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    await fromPopup(LINK);
+    expect(chrome.storage.session.data.has('pending')).toBe(false);
+  });
+
+  it('keeps a newer request with another code', async () => {
+    chrome.storage.session.data.set('pending', request('1111'));
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    await fromPopup(LINK);
+    expect(chrome.storage.session.data.get('pending')).toMatchObject({
+      code: '1111',
+    });
+  });
+
+  it('keeps the request after a failed link, to try again', async () => {
+    chrome.storage.session.data.set('pending', request('4829'));
+    await fromPopup(LINK);
+    expect(chrome.storage.session.data.get('pending')).toMatchObject({
+      code: '4829',
+    });
+  });
+
+  it('keeps an earlier link when a new one fails, and keeps why for the popup', async () => {
+    chrome.storage.local.data.set('results', {
+      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Koen' } },
+    });
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'signed-out',
+    });
+    expect(linked()).toEqual({ ok: true, profile: 'Koen' });
+    expect(chrome.storage.session.data.get('failed:netflix')).toBe(
+      'signed-out',
+    );
+  });
+
+  it('keeps why when the site can’t be reached', async () => {
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    await fromPopup(LINK);
+    expect(chrome.storage.session.data.get('failed:netflix')).toBe(
+      'unavailable',
+    );
+  });
+
+  it('forgets an earlier failure once it links', async () => {
+    chrome.storage.session.data.set('failed:netflix', 'signed-out');
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    await fromPopup(LINK);
+    expect(linked()).toEqual({ ok: true, profile: 'Koen' });
+    expect(chrome.storage.session.data.has('failed:netflix')).toBe(false);
+  });
+});
+
+describe('an update', () => {
+  it('drops the consent record 0.3.1 and before kept', async () => {
+    chrome.storage.local.data.set('consent', {
+      netflix: { agreedAt: 1, version: 1 },
+    });
+    await Promise.all(
+      installedListeners.map((listener) => listener({ reason: 'update' })),
+    );
+    expect(chrome.storage.local.data.has('consent')).toBe(false);
   });
 });

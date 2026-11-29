@@ -5,8 +5,9 @@ tvseri.es account. The extension hands the service's browser session to
 tvseri.es once, against a short-lived code the site minted; sync then runs
 on the server. Nothing is sent before the viewer presses Continue on the
 service's consent screen in the popup, except the code itself (see
-Consent). The extension never syncs by itself; it keeps only the last link
-result per site, for the popup and the toolbar icon.
+Consent). The extension never syncs by itself; it keeps only each
+service's last good link, for the popup and the toolbar icon, and why the
+last link failed until the popup has said so.
 
 ## Load it (development)
 
@@ -61,10 +62,11 @@ four-digit code and a known service, get a reply:
 A `link` from the site sends nothing. The worker keeps it as the pending
 request in `chrome.storage.session` (never on disk) and calls
 `chrome.action.openPopup()` without a user gesture, which Chrome allows
-since 127 but hasn't been tried in a real install yet. A newer request
-replaces an older one, and one older than five minutes (the code's life)
-is dropped. If the popup can't open, the request waits and the popup
-shows it first when next opened.
+since 127. Chrome opens it only in the active window, and refuses while
+that window isn't focused or another popup is open. A newer request
+replaces an older one, and one older than five minutes (the code's life,
+`LINK_CODE_LIFETIME_MS`) is dropped. If the popup can't open, the request
+waits and the popup shows it first when next opened. A link drops it.
 
 The reply comes at once because the worker may be stopped while the popup
 waits, and the site gives up after 20 seconds. The card shows "Confirm in
@@ -85,11 +87,11 @@ A full code is checked first, and the line over Continue says "Links to
 **<username>** on tvseri.es". Continue turns on only then, so a code
 someone else sent (to have this history land in their account) never
 links unseen. The check never spends the code, but a wrong code counts
-against the link's hourly limit.
+against the link's hourly limit (ten per address). When the site can't be
+reached, "Check again" asks once more; after a wrong code or the limit it
+doesn't, as asking again would count.
 
-Continue records `consent[service] = { version, agreedAt }` in
-`chrome.storage.local`. Bump `CONSENT_VERSION` with any change to the
-sentence.
+Nothing records the agreement: the screen shows on every link.
 
 ## IDs
 
@@ -118,7 +120,7 @@ hand (workflow_dispatch) to retry a failed upload.
 | `cookies` + `https://netflix.com/*`, `https://*.netflix.com/*` | Read the Netflix session to send it once. No content scripts. |
 | `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
 | `cookies` + `https://primevideo.com/*`, `https://*.primevideo.com/*` | Read the Prime Video session to send it once. No content scripts. |
-| `storage` | The last result per site, the agreed consent wording per service, and the site's waiting request (session storage). |
+| `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request and why the last link failed. |
 | `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`). |
 | `http://localhost:3000/*` (dev copy only) | Replaces the line above in `dev-build/`'s manifest. |
 
@@ -126,10 +128,13 @@ No tabs, no browsing history, no `<all_urls>`.
 
 ## Results
 
-The link POST gives up after 25 seconds (`unavailable`). Results and
-consent records are written under a Web Lock shared by the popup and the
-worker, so two writes never drop each other's change. The popup has copy
-for `bad-code`, `rate-limited`, `signed-out`, `test-read-failed` and
+The link POST gives up after 25 seconds (`unavailable`). Results are
+written under a Web Lock shared by the popup and the worker, so two writes
+never drop each other's change. A failed link never replaces a good one
+(the site's connection may still be fine): the worker keeps its reason
+apart, in session storage, and the popup says it once, on that service's
+code screen, in case it closed before the reply. The popup has copy for
+`bad-code`, `rate-limited`, `signed-out`, `test-read-failed` and
 `unavailable`; any other reason shows "Couldn't connect. Try again."
 
 ## The toolbar icon
@@ -149,8 +154,8 @@ the brand mark. Only the toolbar icon switches between `idle` and
 | --- | --- |
 | `manifest.json` | MV3, the permissions above |
 | `background.js` | The service worker: pending requests, the link POST, the toolbar icon |
-| `consent.js` | The consent sentence, its version and the pending request's life |
-| `origins.js` | The build's one site, shared by the popup and the worker |
+| `consent.js` | The consent sentence, the code's shape and the pending request's life |
+| `origins.js` | The build's one site and the stored results, shared by the popup and the worker |
 | `services.js` | The services: names, cookie domains, logos |
 | `popup.html/js/css` | The service list, the consent screen and the results |
 | `fonts/` | Inter (OFL), the site's typeface |
@@ -171,4 +176,7 @@ handlers.
 
 An entry in `SERVICES` (`services.js`), its host permissions in the
 manifest, and a link route on the site. Results are stored per service, so
-each links on its own.
+each links on its own. `extensionDrift.test.ts` (`apps/web/src/app/(site)/settings/_lib/services`)
+checks the extension's copies against the site's: the service ids and their
+order, names and sign-in sites, cookie domains against host permissions,
+the code's shape and its life.

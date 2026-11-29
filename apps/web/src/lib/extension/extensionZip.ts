@@ -20,7 +20,10 @@ export const DEV_FOLDER = 'dev-build';
 /** Where `--store` writes the store's upload; never inside a zip */
 export const STORE_FOLDER = 'store-build';
 
-/** Sorted, `/`-separated, without dotfiles or the dev copy, so the zip is stable */
+/**
+ * Sorted, `/`-separated, so the zip is stable. Without dotfiles, the dev copy
+ * or the docs (the README is for developers, not the store)
+ */
 function filesIn(dir: string): ReadonlyArray<string> {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .flatMap((entry) => {
@@ -32,7 +35,8 @@ function filesIn(dir: string): ReadonlyArray<string> {
         .split(path.sep);
       return parts[0] === DEV_FOLDER ||
         parts[0] === STORE_FOLDER ||
-        parts.some((part) => part.startsWith('.'))
+        parts.some((part) => part.startsWith('.')) ||
+        entry.name.endsWith('.md')
         ? []
         : [parts.join('/')];
     })

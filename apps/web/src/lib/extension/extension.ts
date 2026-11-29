@@ -195,7 +195,7 @@ export const linkFailureText = ({
 > => ({
   'bad-code':
     'That code isn’t valid, or it expired. Get a new one on tvseri.es.',
-  'rate-limited': 'Too many tries. Wait a minute, then get a new code.',
+  'rate-limited': 'Too many tries. Try again later.',
   'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${site}, then try again.`,
   'test-read-failed': `${name} didn’t answer the check. Get a new code on tvseri.es and try again in a moment.`,
   unavailable: 'tvseri.es couldn’t be reached. Try again shortly.',

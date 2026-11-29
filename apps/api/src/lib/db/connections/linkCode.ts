@@ -8,6 +8,7 @@ import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
   type ConnectionService,
   ConnectionServiceSchema,
+  LINK_CODE_LIFETIME_MS,
   type LinkCode,
 } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
@@ -40,7 +41,6 @@ const PointerItemSchema = v.object({ code: v.string() });
 const generateCode = () =>
   String(randomBytes(2).readUInt16BE(0) % 10_000).padStart(4, '0');
 
-const CODE_MS = 5 * 60 * 1000;
 const MINT_ATTEMPTS = 5;
 
 /** Deletes a code only while it is still this user's (never a reissued one) */
@@ -93,7 +93,7 @@ export const mintLinkCode = async (
   service: ConnectionService,
   now = Date.now(),
 ): Promise<LinkCode> => {
-  const expiresAt = now + CODE_MS;
+  const expiresAt = now + LINK_CODE_LIFETIME_MS;
   const code = await claimCode(userId, service, now, expiresAt);
   const { Attributes } = await client.send(
     new PutItemCommand({

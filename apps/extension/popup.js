@@ -8,16 +8,18 @@ import {
   isCode,
   livePending,
   PENDING_KEY,
-  recordConsent,
 } from './consent.js';
 import {
+  failedKey,
   PRODUCTION_ORIGIN,
   RESULTS_KEY,
-  SERVICE_KEY,
   SITE_ORIGIN,
   updateResults,
 } from './origins.js';
 import { SERVICE_IDS, SERVICES } from './services.js';
+
+// chrome.storage.local: the service left open, so the popup reopens on it
+const SERVICE_KEY = 'service';
 
 const form = document.querySelector('#link');
 const input = document.querySelector('#code');
@@ -26,6 +28,7 @@ const slots = [...otp.querySelectorAll('.sl')];
 const submit = document.querySelector('#submit');
 const cancel = document.querySelector('#cancel');
 const status = document.querySelector('#status');
+const retry = document.querySelector('#retry');
 const home = document.querySelector('#home');
 const list = document.querySelector('#services');
 const view = document.querySelector('#service');
@@ -47,7 +50,7 @@ const message = (reason, { name, site: signIn }) =>
   ({
     'bad-code':
       'That code isn’t valid, or it expired. Get a new one on tvseri.es.',
-    'rate-limited': 'Too many tries. Wait a minute, then get a new code.',
+    'rate-limited': 'Too many tries. Try again later.',
     'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${signIn}, then try again.`,
     'test-read-failed': `${name} didn’t answer the check. Get a new code on tvseri.es and try again in a moment.`,
     unavailable: 'tvseri.es couldn’t be reached. Try again shortly.',
@@ -152,10 +155,12 @@ const paint = () => {
   submit.disabled = !isCode(value) || !named();
 };
 
-// Built from text nodes: the username is the site's, never markup
+// Built from text nodes: the username is the site's, never markup. Only an
+// unreached site is worth asking again: a wrong code counts against the limit
 const showVerdict = () => {
   const reply = verdict?.reply;
   account.className = reply === null ? 'body acct wait' : 'body acct';
+  retry.hidden = reply?.reason !== 'unavailable';
   if (!verdict) {
     account.replaceChildren();
   } else if (!reply) {
@@ -191,6 +196,12 @@ const checkCode = async () => {
   showVerdict();
 };
 
+// The button hides while it checks: focus goes back to the code
+retry.addEventListener('click', () => {
+  input.focus();
+  checkCode();
+});
+
 const checkIfFull = () => {
   // The same code pasted over itself: its answer stands, shown again as the
   // input cleared the note
@@ -212,6 +223,7 @@ const showDone = (profile, fresh) => {
   pair.hidden = true;
   done.hidden = false;
   back.hidden = false;
+  retry.hidden = true;
   title.textContent = `${config().name} is linked`;
   const whose = profile ? `${profile}’s history` : 'Your history';
   doneBody.textContent = fresh
@@ -247,6 +259,16 @@ const showPair = () => {
   checkIfFull();
 };
 
+/** Why the last link failed, said once: the popup may have closed before */
+const takeFailure = async (id) => {
+  const key = failedKey(id);
+  const { [key]: reason } = await chrome.storage.session.get(key);
+  if (reason) {
+    await chrome.storage.session.remove(key);
+  }
+  return reason;
+};
+
 // A pending request for the service wins over its linked state
 const open = async (id) => {
   service = id;
@@ -260,12 +282,16 @@ const open = async (id) => {
   const request = await readPending();
   pending = request?.service === id ? request : null;
   const result = (await readResults())[id];
+  const failure = await takeFailure(id);
   if (!pending && result?.ok) {
     showDone(result.profile, false);
     title.focus();
     return;
   }
   showPair();
+  if (failure) {
+    say(message(failure, config()) ?? GENERIC_MESSAGE, 'warn');
+  }
 };
 
 // Repainted, as a link may have just landed
@@ -370,7 +396,6 @@ const link = async () => {
   submit.setAttribute('aria-busy', 'true');
   submit.textContent = 'Connecting…';
   say('', null);
-  await recordConsent(service);
   const reply = await chrome.runtime
     .sendMessage({ code: input.value, service, type: 'link' })
     .catch(() => null);
@@ -379,14 +404,15 @@ const link = async () => {
   submit.textContent = 'Continue';
   const result = reply || { ok: false, reason: 'no-reply' };
   if (result.ok) {
-    if (pending) {
-      await chrome.storage.session.remove(PENDING_KEY);
-      pending = null;
-    }
+    // The worker dropped the site's request; unset at once, so its removal
+    // landing now can't send the popup home
+    pending = null;
     showDone(result.profile, true);
     title.focus();
     return;
   }
+  // Said here, so not again when the popup next opens
+  await takeFailure(service);
   // The code died after its check (spent, expired, revoked)
   if (result.reason === 'bad-code') {
     verdict = { key: codeKey(), reply: result };

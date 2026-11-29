@@ -18,32 +18,67 @@ let checkReply: (code: string) => Promise<Reply> = async () => null;
 /** The worker's answer to Continue */
 let linkReply: Reply = null;
 
+type Keys = string | ReadonlyArray<string>;
+
+/** A chrome.storage area in memory, so a test reads what the popup left */
+const area = () => {
+  const data = new Map<string, unknown>();
+  const keysOf = (keys: Keys) => (typeof keys === 'string' ? [keys] : keys);
+  return {
+    data,
+    get: vi.fn(async (keys: Keys) =>
+      Object.fromEntries(
+        keysOf(keys)
+          .filter((key) => data.has(key))
+          .map((key) => [key, data.get(key)]),
+      ),
+    ),
+    remove: vi.fn(async (keys: Keys) => {
+      for (const key of keysOf(keys)) {
+        data.delete(key);
+      }
+    }),
+    set: vi.fn(async (items: Readonly<Record<string, unknown>>) => {
+      for (const [key, value] of Object.entries(items)) {
+        data.set(key, value);
+      }
+    }),
+  };
+};
+const local = area();
+const session = area();
+
+/** The worker: a failed link keeps why, as background.js does */
 const sendMessage = vi.fn(
-  async (message: Readonly<{ code: string; type: string }>) =>
-    message.type === 'check' ? checkReply(message.code) : linkReply,
+  async (
+    message: Readonly<{ code: string; service: string; type: string }>,
+  ) => {
+    if (message.type === 'check') {
+      return checkReply(message.code);
+    }
+    const reply = linkReply as { ok?: boolean; reason?: string } | null;
+    if (reply && !reply.ok) {
+      session.data.set(`failed:${message.service}`, reply.reason);
+    }
+    return linkReply;
+  },
 );
 
 type StorageListener = (
-  changes: Readonly<Record<string, { newValue?: unknown }>>,
+  changes: Readonly<Record<string, { newValue?: unknown; oldValue?: unknown }>>,
   area: string,
 ) => void;
 const storageListeners: Array<StorageListener> = [];
 
-const area = () => ({
-  get: vi.fn(async () => ({})),
-  remove: vi.fn(async () => undefined),
-  set: vi.fn(async () => undefined),
-});
-
 const chrome = {
   runtime: { sendMessage },
   storage: {
-    local: area(),
+    local,
     onChanged: {
       addListener: (listener: StorageListener) =>
         storageListeners.push(listener),
     },
-    session: area(),
+    session,
   },
 };
 
@@ -54,7 +89,7 @@ beforeAll(async () => {
     'text/html',
   ).body.innerHTML;
   vi.stubGlobal('chrome', chrome);
-  // Continue notes the consent under a Web Lock, which jsdom lacks
+  // "Use another code" clears a result under a Web Lock, which jsdom lacks
   Object.defineProperty(navigator, 'locks', {
     configurable: true,
     value: { request: (_name: string, run: () => unknown) => run() },
@@ -128,7 +163,10 @@ describe('the consent screen’s account line', () => {
   });
 
   it.each([
-    [{ ok: false, reason: 'rate-limited' }, /Too many tries/],
+    [
+      { ok: false, reason: 'rate-limited' },
+      /^Too many tries\. Try again later\.$/,
+    ],
     [{ ok: false, reason: 'unavailable' }, /couldn’t be reached/],
     [null, /couldn’t be reached/],
   ])('keeps Continue off when the site can’t say: %o', async (reply, text) => {
@@ -198,7 +236,7 @@ describe('the consent screen’s account line', () => {
         answer = resolve;
       });
     const pending = { at: Date.now(), code: '7777', service: 'netflix' };
-    chrome.storage.session.get.mockResolvedValue({ pending } as never);
+    session.data.set('pending', pending);
     for (const listener of storageListeners) {
       listener({ pending: { newValue: pending } }, 'session');
     }
@@ -215,5 +253,134 @@ describe('the consent screen’s account line', () => {
     await settle();
     expect(line()?.textContent).toBe('Links to jemoeder on tvseri.es');
     expect(continueButton()?.disabled).toBe(false);
+  });
+});
+
+const retry = () => document.querySelector<HTMLButtonElement>('#retry');
+const done = () => document.querySelector<HTMLElement>('#done');
+
+/** Back to the list with Cancel, then the service again */
+const reopen = async () => {
+  document.querySelector<HTMLButtonElement>('#cancel')?.click();
+  await settle();
+  await settle();
+  document.querySelector<HTMLButtonElement>('button[value="netflix"]')?.click();
+  await settle();
+  await settle();
+};
+
+describe('a check that can’t reach the site', () => {
+  it('offers to check the same code again', async () => {
+    checkReply = async () => ({ ok: false, reason: 'unavailable' });
+    type('8888');
+    await settle();
+    expect(retry()?.hidden).toBe(false);
+    expect(continueButton()?.disabled).toBe(true);
+
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    sendMessage.mockClear();
+    retry()?.click();
+    await settle();
+    expect(sendMessage).toHaveBeenCalledWith({
+      code: '8888',
+      service: 'netflix',
+      type: 'check',
+    });
+    expect(line()?.textContent).toBe('Links to jemoeder on tvseri.es');
+    expect(retry()?.hidden).toBe(true);
+    expect(document.activeElement).toBe(input());
+    expect(continueButton()?.disabled).toBe(false);
+  });
+
+  it('offers no retry on a linked service’s screen', async () => {
+    checkReply = async () => ({ ok: false, reason: 'unavailable' });
+    type('8642');
+    await settle();
+    local.data.set('results', {
+      'https://www.tvseri.es': { prime: { ok: true, profile: null } },
+    });
+    document.querySelector<HTMLButtonElement>('#cancel')?.click();
+    await settle();
+    await settle();
+    document.querySelector<HTMLButtonElement>('button[value="prime"]')?.click();
+    await settle();
+    await settle();
+    expect(done()?.hidden).toBe(false);
+    expect(retry()?.hidden).toBe(true);
+    local.data.delete('results');
+    document.querySelector<HTMLButtonElement>('#back')?.click();
+    await settle();
+    await settle();
+    document
+      .querySelector<HTMLButtonElement>('button[value="netflix"]')
+      ?.click();
+    await settle();
+    await settle();
+  });
+
+  it.each(['bad-code', 'rate-limited'])(
+    'offers no retry for %s: a wrong code counts against the limit',
+    async (reason) => {
+      checkReply = async () => ({ ok: false, reason });
+      type('9999');
+      await settle();
+      expect(retry()?.hidden).toBe(true);
+      type('');
+    },
+  );
+});
+
+describe('the link’s outcome', () => {
+  it('says why a link failed after the popup closed, once', async () => {
+    session.data.set('failed:netflix', 'signed-out');
+    await reopen();
+    expect(note()).toMatch(/isn’t signed in to Netflix/);
+    await reopen();
+    expect(note()).toBe('');
+  });
+
+  it('says a failure it showed itself only then', async () => {
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    type('4321');
+    await settle();
+    linkReply = { ok: false, reason: 'signed-out' };
+    continueButton()?.click();
+    await settle();
+    await settle();
+    expect(note()).toMatch(/isn’t signed in to Netflix/);
+    await reopen();
+    expect(note()).toBe('');
+  });
+
+  it('stays on the done screen when the worker drops the site’s request', async () => {
+    const pending = { at: Date.now(), code: '2468', service: 'netflix' };
+    session.data.set('pending', pending);
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    for (const listener of storageListeners) {
+      listener({ pending: { newValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+    linkReply = { ok: true, profile: 'Koen' };
+    continueButton()?.click();
+    await settle();
+    session.data.delete('pending');
+    for (const listener of storageListeners) {
+      listener({ pending: { oldValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+    expect(document.querySelector<HTMLElement>('#service')?.hidden).toBe(false);
+    expect(done()?.hidden).toBe(false);
+  });
+});
+
+describe('the popup’s page', () => {
+  it('is in UK English', () => {
+    const page = new DOMParser().parseFromString(
+      readFileSync(path.join(EXTENSION, 'popup.html'), 'utf8'),
+      'text/html',
+    );
+    expect(page.documentElement.lang).toBe('en-GB');
   });
 });

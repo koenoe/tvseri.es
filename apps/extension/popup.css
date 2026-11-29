@@ -278,6 +278,10 @@ form {
   margin-top: 24px;
 }
 
+#retry {
+  margin-top: 8px;
+}
+
 #pair .body,
 #done .body {
   margin-top: 16px;
@@ -509,6 +513,20 @@ form {
 
 .title:focus {
   outline: none;
+}
+
+/* Forced colours drop box-shadows, which draw the slots and the focused one:
+   outlines stand in */
+@media (forced-colors: active) {
+  .sl {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .sl.on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

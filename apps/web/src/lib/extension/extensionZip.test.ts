@@ -28,6 +28,9 @@ function extensionFolder(
     JSON.stringify({ key: 'MIIB', name: 'tvseri.es', version, ...manifest }),
   );
   writeFileSync(path.join(dir, 'popup.js'), 'console.log(1);');
+  writeFileSync(path.join(dir, 'README.md'), '# How to develop it');
+  mkdirSync(path.join(dir, 'fonts'));
+  writeFileSync(path.join(dir, 'fonts', 'Inter-OFL.txt'), 'licence');
   mkdirSync(path.join(dir, 'icons', 'services'), { recursive: true });
   writeFileSync(path.join(dir, 'icons', 'services', 'bbc.svg'), '<svg/>');
   writeFileSync(path.join(dir, '.DS_Store'), 'finder');
@@ -43,9 +46,10 @@ describe('buildStoreZip', () => {
     );
   });
 
-  it('holds every file at the zip’s root without the key, no dev copy: the store gives its own', () => {
+  it('holds every file at the zip’s root without the key, no dev copy, no docs: the store gives its own', () => {
     const files = unzipSync(buildStoreZip(extensionFolder('0.1.0')).bytes);
     expect(Object.keys(files).sort()).toEqual([
+      'fonts/Inter-OFL.txt',
       'icons/services/bbc.svg',
       'manifest.json',
       'popup.js',
@@ -64,7 +68,6 @@ describe('buildStoreZip', () => {
     expect(manifest).not.toMatch(/localhost|127\.0\.0\.1/);
   });
 
-  // The README may name localhost (how to develop); nothing that runs may
   it('names no local server in any shipped script or page', () => {
     const files = unzipSync(buildStoreZip(REAL_EXTENSION).bytes);
     const code = Object.entries(files).filter(([name]) =>

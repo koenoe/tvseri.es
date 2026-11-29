@@ -93,6 +93,9 @@ export const LinkCodeRequestSchema = v.object({
   service: ConnectionServiceSchema,
 });
 
+/** How long a minted link code lives; the extension keeps a request as long */
+export const LINK_CODE_LIFETIME_MS = 5 * 60_000;
+
 /**
  * A minted link code: five minutes, single use, bound to the viewer, and
  * only one live per viewer (a new one revokes the last).

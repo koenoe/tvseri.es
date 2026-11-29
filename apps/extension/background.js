@@ -5,6 +5,7 @@
 import { DECLINED_KEY, isCode, livePending, PENDING_KEY } from './consent.js';
 import {
   allowedOrigin,
+  failedKey,
   RESULTS_KEY,
   SITE_ORIGIN,
   updateResults,
@@ -60,22 +61,45 @@ async function link({ code, service }) {
 
 // Per site and per service, so linking a second service never overwrites
 // the first
-const storeResult = (service, result) =>
+const storeLinked = (service, result) =>
   updateResults((results) => ({
     ...results,
     [SITE_ORIGIN]: { ...results[SITE_ORIGIN], [service]: result },
   }));
 
-/** The one link flow, only ever from the popup's Continue */
-const linkAndStore = async (message) => {
-  try {
-    const result = await link(message);
-    await storeResult(message.service, result);
-    return result;
-  } catch {
-    // Network failure, or an answer that isn't JSON
-    return { ok: false, reason: 'unavailable' };
+// The popup closes on blur, maybe before the reply: the worker drops the
+// site's request itself, unless a newer one took its place
+const dropPending = async ({ code, service }) => {
+  const { [PENDING_KEY]: pending } =
+    await chrome.storage.session.get(PENDING_KEY);
+  if (pending?.code === code && pending.service === service) {
+    await chrome.storage.session.remove(PENDING_KEY);
   }
+};
+
+/**
+ * The one link flow, only ever from the popup's Continue. A failure never
+ * replaces a good link (the site's connection may be fine): it's kept apart,
+ * for a popup that closed before the reply
+ */
+const linkAndStore = async (message) => {
+  // Network failure, or an answer that isn't JSON
+  const result = await link(message).catch(() => ({
+    ok: false,
+    reason: 'unavailable',
+  }));
+  try {
+    if (result.ok) {
+      await storeLinked(message.service, result);
+      await chrome.storage.session.remove(failedKey(message.service));
+      await dropPending(message);
+    } else {
+      await chrome.storage.session.set({
+        [failedKey(message.service)]: result.reason,
+      });
+    }
+  } catch {}
+  return result;
 };
 
 // The check answers well within the popup's patience: it only reads
@@ -234,6 +258,12 @@ const paintIcon = async () => {
 };
 
 chrome.runtime.onInstalled.addListener(paintIcon);
+// 0.3.1 and before kept a consent record that nothing read
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === 'update') {
+    await chrome.storage.local.remove('consent');
+  }
+});
 chrome.runtime.onStartup.addListener(paintIcon);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && RESULTS_KEY in changes) {

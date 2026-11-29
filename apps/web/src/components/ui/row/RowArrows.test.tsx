@@ -92,9 +92,29 @@ describe('RowArrows', () => {
     expect(next().getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('renders no arrows for a row that fits', () => {
+  it('shows no arrows for a row that fits, but keeps their place (nothing beside them moves)', () => {
     mountRow({ posters: 5 });
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+    const pair = document.querySelector('[data-row-arrows]');
+    expect(pair).not.toBeNull();
+    expect(pair?.className).toContain('invisible');
+    expect(pair?.hasAttribute('inert')).toBe(true);
+  });
+
+  it("holds the arrows' place, unseen, before the rail is measured (server render, hydration)", () => {
+    render(<RowArrows railId="nowhere" title="Top Picks for November" />);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    const pair = document.querySelector('[data-row-arrows]');
+    expect(pair?.className).toContain('invisible');
+    expect(pair?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('a row that overflows shows them, focusable', () => {
+    mountRow();
+    const pair = document.querySelector('[data-row-arrows]');
+    expect(pair?.className).not.toContain('invisible');
+    expect(pair?.hasAttribute('inert')).toBe(false);
+    expect(next()).toBeTruthy();
   });
 
   it('pages smoothly to the cut-off card', () => {

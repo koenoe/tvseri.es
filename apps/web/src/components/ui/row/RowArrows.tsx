@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { LATE_FADE } from '@/components/motion/lateFade';
+import { CROSSFADE } from '@/components/motion/lateFade';
 import {
   chevronLeftGlyph,
   chevronRightGlyph,
 } from '@/components/ui/icon/glyphs';
+import cn from '@/lib/cn';
 import scrollBehavior from '@/lib/media/scrollBehavior';
 
 import ArrowButton from './ArrowButton';
@@ -27,7 +28,13 @@ type Measured = RowPosition | 'unmeasured';
 
 const unmeasured = (): Measured => 'unmeasured';
 
-const ARROWS = `-my-1.5 ml-auto hidden shrink-0 items-center gap-2 md:[@media(hover:hover)_and_(pointer:fine)]:flex ${LATE_FADE}`;
+const ARROWS = cn(
+  '-my-1.5 ml-auto hidden shrink-0 items-center gap-2 self-center md:[@media(hover:hover)_and_(pointer:fine)]:flex',
+  CROSSFADE,
+);
+
+/** Not measured yet, or the row fits: the pair keeps its place, unseen */
+const HELD = 'invisible opacity-0';
 
 function pageRail(rail: HTMLElement, direction: PageDirection) {
   const items = Array.from(rail.children as HTMLCollectionOf<HTMLElement>);
@@ -50,10 +57,11 @@ function pageRail(rail: HTMLElement, direction: PageDirection) {
  * ends and stay focused after paging. Only for a fine pointer with hover;
  * touch swipes.
  *
- * The rail is measured, never counted: until it is (server render and
- * hydration) and whenever it fits, the pair isn't rendered at all. That can't
- * shift anything: the pair overflows the header's title line and nothing
- * sits after it.
+ * The rail is measured, never counted. Until it is (server render and
+ * hydration), and whenever it fits, the pair keeps its place unseen and out
+ * of reach (invisible, inert): a link before it ("All 2,955 series",
+ * "Calendar") stands where it will stay instead of jumping left when the
+ * arrows arrive. Measured and overflowing, they fade in.
  */
 export default function RowArrows({ railId, title }: Props) {
   const subscribe = useCallback(
@@ -95,16 +103,19 @@ export default function RowArrows({ railId, title }: Props) {
   const pagePrevious = useCallback(() => page('previous'), [page]);
   const pageNext = useCallback(() => page('next'), [page]);
 
-  if (position === 'unmeasured' || position === 'fits') {
-    return null;
-  }
+  const held = position === 'unmeasured' || position === 'fits';
   const atStart = position === 'start';
   const atEnd = position === 'end';
   const previousLabel = `Previous: ${title}`;
   const nextLabel = `Next: ${title}`;
+  const className = cn(ARROWS, held && HELD);
   return (
-    // Drawn once the rail is measured, after the first paint: fades in
-    <span className={ARROWS}>
+    <span
+      aria-hidden={held || undefined}
+      className={className}
+      data-row-arrows=""
+      inert={held}
+    >
       <ArrowButton
         controls={railId}
         disabled={atStart}

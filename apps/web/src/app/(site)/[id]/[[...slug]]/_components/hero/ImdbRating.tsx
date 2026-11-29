@@ -19,12 +19,12 @@ const IMDB_URL = 'https://www.imdb.com/title/';
 /**
  * The value and the votes sit close: line boxes as tall as the type (22px
  * under a 24px value, so its baseline is the box's bottom; 20px on phones).
- * On phones no margin, so the vote count starts about 4px under the value's
- * digits; on desktop a 4px margin puts it about 8px under them.
+ * A 4px margin puts the vote count about 8px under the value's digits at
+ * every width: closer, on a phone, read as one cramped block.
  */
 const VALUE =
   'block font-semibold text-[20px] leading-5 tabular-nums md:text-[24px] md:leading-[22px]';
-const VOTES = 'block text-caption/none text-white/60 tabular-nums md:mt-1';
+const VOTES = 'mt-1 block text-caption/none text-white/60 tabular-nums';
 /**
  * The value's line, at least as wide as the placeholder's bar, so the
  * buttons beside the badge sit where they will (a rated or unrated badge)
@@ -148,7 +148,7 @@ export function ImdbRatingSkeleton() {
       data-placeholder="imdb"
     >
       <span className={STAR_GHOST} />
-      <span className="flex flex-col gap-1 md:gap-2">
+      <span className="flex flex-col gap-2">
         <span className={VALUE_GHOST} />
         <span className={VOTES_GHOST} />
       </span>

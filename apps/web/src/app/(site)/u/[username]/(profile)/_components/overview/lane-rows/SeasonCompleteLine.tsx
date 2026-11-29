@@ -8,9 +8,10 @@ export default function SeasonCompleteLine({
   runtimeMinutes,
 }: Readonly<{ episodes: number; runtimeMinutes: number | null }>) {
   const runtime = formatRuntime(runtimeMinutes);
+  const count = plural(episodes, 'episode');
   // a season counts down as its episodes get marks (`liveOutNow`), and E01
   // may be watched already: the label says what's left, not "none watched"
-  const label = `Whole season out, ${plural(episodes, 'episode')} to watch`;
+  const label = `Whole season out, ${count} to watch`;
   return (
     <span className="flex items-center gap-4">
       <ProgressTrack
@@ -20,7 +21,7 @@ export default function SeasonCompleteLine({
         watched={0}
       />
       <span className="shrink-0 whitespace-nowrap text-caption text-white/60 tabular-nums">
-        <b className="font-medium text-white/80">{episodes} episodes</b>
+        <b className="font-medium text-white/80">{count}</b>
         {runtime ? ` · ${runtime}` : null}
       </span>
     </span>

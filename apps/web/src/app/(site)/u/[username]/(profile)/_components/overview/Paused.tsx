@@ -49,6 +49,7 @@ export default async function Paused({
   const rows = overview.paused.map((item) => ({
     code: item.lastWatchedCode,
     lastWatched: lastWatchedLine(item, now),
+    lastWatchedAt: item.lastWatchedAt,
     posterImage: item.posterImage,
     seriesId: item.seriesId,
     slug: item.slug,

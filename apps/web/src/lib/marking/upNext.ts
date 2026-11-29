@@ -26,7 +26,7 @@ const sameRef = (
   a.episodeNumber === b.episodeNumber;
 
 /** "Last watched" by the one rule (`lastWatchOf`): the newest dated regular watch */
-function lastWatched(view: SeriesBase) {
+export function lastWatched(view: SeriesBase) {
   const last = lastWatchOf(
     Object.entries(view.watched).flatMap(([key, record]) => {
       const ref = parseCode(key);

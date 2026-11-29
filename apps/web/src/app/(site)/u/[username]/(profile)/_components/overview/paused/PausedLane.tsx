@@ -5,7 +5,7 @@ import { HEAD_LINK } from '@/app/(site)/u/[username]/_lib/headLink';
 import SwapIn from '@/components/motion/SwapIn';
 import { pauseCircleGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
-import { useHiddenShows } from '@/lib/marking/hooks';
+import { useHiddenShows, useSeriesViews } from '@/lib/marking/hooks';
 import CappedRows from '../../blocks/CappedRows';
 import EmptyState from '../../blocks/EmptyState';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -13,7 +13,7 @@ import { LANE_CAPS } from '../../blocks/laneCaps';
 import { focusLaneHeading } from '../../blocks/rowFocus';
 import useSettledEmpty from '../../blocks/useSettledEmpty';
 import PausedRow, { type PausedRowView } from './PausedRow';
-import { withoutAnswered } from './pausedCopy';
+import { watchedSince, withoutAnswered } from './pausedCopy';
 import { PAUSED_QUESTION, PAUSED_QUESTION_CLASS } from './pausedLayout';
 import usePausedAnswers from './usePausedAnswers';
 
@@ -25,7 +25,8 @@ const LANE_ID = 'paused';
  * Paused: not watched in over 3 months. Still watching? Keep or Hide per
  * show, or Hide all. An answered row folds out without waiting for the API
  * (the owner's choice: the rows under it close up rather than jump); if
- * the API refuses, it comes back with an error toast. Hide all sweeps the
+ * the API refuses, it comes back with an error toast. A show watched since
+ * in this tab (`watchedSince`) folds out too. Hide all sweeps the
  * rows out one after another, and "Nothing paused" rises in once the last
  * has gone.
  */
@@ -35,10 +36,17 @@ export default function PausedLane({
 }: Readonly<{ emptyLine: string; rows: ReadonlyArray<PausedRowView> }>) {
   const { answer, answered, hideAll: hideShows } = usePausedAnswers();
   const hidden = useHiddenShows();
+  const views = useSeriesViews(rows);
   const [sweeping, setSweeping] = useState(false);
-  // a show hidden from in progress anywhere in the tab leaves too
+  // a show hidden from in progress anywhere in the tab leaves too, as does
+  // one watched since (a mark from Almost done, the Remote, the show page)
+  const resumed = new Set(
+    rows.flatMap((row, index) =>
+      watchedSince(views[index], row.lastWatchedAt) ? [row.seriesId] : [],
+    ),
+  );
   const left = withoutAnswered(rows, answered).filter(
-    (row) => hidden[row.seriesId] !== true,
+    (row) => hidden[row.seriesId] !== true && !resumed.has(row.seriesId),
   );
   const { empty, onSettled } = useSettledEmpty(left.length);
   const settled = () => {

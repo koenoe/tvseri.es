@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { lastWatchedLine } from './pausedCopy';
+import type { SeriesBase } from '@/lib/marking/types';
+import { lastWatchedLine, watchedSince } from './pausedCopy';
 
 const NOW = Date.UTC(2026, 10, 12, 15);
 
@@ -12,5 +13,41 @@ describe('Paused copy', () => {
     expect(lastWatchedLine({ lastWatchedAt: Date.UTC(2025, 5, 1) }, NOW)).toBe(
       'Last watched Jun 1, 2025',
     );
+  });
+});
+
+describe('watchedSince', () => {
+  const LAST = Date.UTC(2026, 6, 1);
+  const view = (watched: SeriesBase['watched']): SeriesBase => ({
+    prefs: null,
+    seasons: [{ airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 }],
+    seriesId: 1,
+    skipped: [],
+    status: null,
+    watched,
+  });
+
+  it('is false while the show is not seeded or has no newer watch', () => {
+    expect(watchedSince(undefined, LAST)).toBe(false);
+    expect(
+      watchedSince(view({ S01E02: { runtime: 40, watchedAt: LAST } }), LAST),
+    ).toBe(false);
+    // an undated watch has no day to be newer by
+    expect(
+      watchedSince(
+        view({ S01E03: { dateUnknown: true, runtime: 40, watchedAt: NOW } }),
+        LAST,
+      ),
+    ).toBe(false);
+  });
+
+  it('is true once a regular episode was watched after it paused', () => {
+    expect(
+      watchedSince(view({ S01E03: { runtime: 40, watchedAt: NOW } }), LAST),
+    ).toBe(true);
+    // a special never counts
+    expect(
+      watchedSince(view({ S00E01: { runtime: 40, watchedAt: NOW } }), LAST),
+    ).toBe(false);
   });
 });

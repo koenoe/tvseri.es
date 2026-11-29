@@ -31,6 +31,8 @@ const HIDE = cn(LANE_ROW_BUTTON, 'text-white/80');
 export type PausedRowView = Readonly<{
   code: string;
   lastWatched: string;
+  /** The overview's last watch (ms): a newer one in this tab takes the row out */
+  lastWatchedAt: number;
   posterImage: string;
   seriesId: number;
   slug: string;

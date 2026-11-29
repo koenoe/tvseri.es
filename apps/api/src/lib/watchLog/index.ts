@@ -7,6 +7,8 @@ import {
   type TvSeriesForWatched,
   type WatchedItem,
   type WatchProvider,
+  type WatchSource,
+  watchSourceOf,
 } from '@tvseri.es/schemas';
 import { hasAiredAt } from '@tvseri.es/utils';
 
@@ -19,11 +21,13 @@ import {
 import {
   deleteWatchedItems,
   getAllWatchedForTvSeries,
+  getWatchedEpisodeKeys,
   getWatchedForSeason,
   putWatchedItems,
   type WatchedPut,
   type WatchedWhen,
 } from '@/lib/db/watched';
+import { episodeSk } from '@/lib/db/watched/keys';
 import { syncListsForMark } from '@/lib/listSync';
 import { seasonForMark, seriesForMark } from '@/lib/marking/catalog';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
@@ -42,8 +46,11 @@ import {
  * stream places them after every write anyway: lib/listSync/README.md).
  */
 
-/** Who records the watches; it decides what follows the write (RULES) */
-export type WatchSource = 'viewer' | 'restore' | 'import' | 'scrobble';
+/**
+ * Who records the watches: it decides what follows the write (RULES) and
+ * the source each written episode stores (`sourcesOf`)
+ */
+export type Writer = 'viewer' | 'restore' | 'import' | 'scrobble';
 
 type Rule = Readonly<{
   /** The prefs side of the written episodes */
@@ -52,7 +59,7 @@ type Rule = Readonly<{
   placeLists: boolean;
 }>;
 
-const RULES: Readonly<Record<WatchSource, Rule>> = {
+const RULES: Readonly<Record<Writer, Rule>> = {
   // An import or a service sync restores history too. Nobody waits on a
   // screen and a batch holds many shows: the stream places them
   import: { placeLists: false, prefs: clearSkipped },
@@ -71,14 +78,16 @@ export type EpisodeMark = WatchedWhen &
   Readonly<{
     episode: EpisodeForWatched;
     importId?: string;
+    /** A restore: the source the record had (absent: unknown, kept so) */
+    source?: WatchSource;
     tvSeries: TvSeriesForWatched;
     watchProvider?: WatchProvider | null;
   }>;
 
 type RecordOptions =
-  | Readonly<{ source: Exclude<WatchSource, 'import'> }>
+  | Readonly<{ writer: Exclude<Writer, 'import'> }>
   | Readonly<{
-      source: 'import';
+      writer: 'import';
       /**
        * Which of the written episodes to un-skip, per show, for an import that
        * reads (and keeps) them itself: no prefs write for the rest
@@ -87,6 +96,45 @@ type RecordOptions =
         items: ReadonlyArray<WatchedItem>,
       ) => Promise<ReadonlyMap<number, ReadonlySet<string>>>;
     }>;
+
+/**
+ * The source each mark stores, by who writes it (HS Final, decision 5): a
+ * viewer's mark is marked here, but a new date for a watched episode (Change
+ * date) keeps where the record came from, read consistently first; a
+ * restore puts back the record's own (the caller reads an older
+ * record's from what it sent back); an import is its CSV or sync (from its
+ * import id); a scrobble is Plex.
+ */
+const sourcesOf = async (
+  userId: string,
+  marks: ReadonlyArray<EpisodeMark>,
+  writer: Writer,
+): Promise<ReadonlyArray<WatchSource | undefined>> => {
+  switch (writer) {
+    case 'viewer': {
+      const existing = await getWatchedEpisodeKeys(
+        userId,
+        marks.map((mark) => mark.tvSeries.id),
+      );
+      return marks.map((mark) => {
+        const record = existing.get(
+          episodeSk(
+            mark.tvSeries.id,
+            mark.episode.seasonNumber,
+            mark.episode.episodeNumber,
+          ),
+        );
+        return record ? record.source : 'here';
+      });
+    }
+    case 'restore':
+      return marks.map((mark) => mark.source);
+    case 'import':
+      return marks.map((mark) => watchSourceOf({ importId: mark.importId }));
+    case 'scrobble':
+      return marks.map(() => 'plex');
+  }
+};
 
 /**
  * Records watched episodes as given (an episode twice once), never asking
@@ -98,11 +146,12 @@ export const recordMarks = async (
   marks: ReadonlyArray<EpisodeMark>,
   options: RecordOptions,
 ): Promise<WatchedItem[]> => {
+  const sources = await sourcesOf(userId, marks, options.writer);
   const items = await putWatchedItems(
-    marks.map((mark) => ({ ...mark, userId })),
+    marks.map((mark, index) => ({ ...mark, source: sources[index], userId })),
   );
-  const rule = RULES[options.source];
-  if (options.source === 'import' && options.unskipped) {
+  const rule = RULES[options.writer];
+  if (options.writer === 'import' && options.unskipped) {
     await clearSkippedCodes(userId, await options.unskipped(items));
   } else {
     await rule.prefs(items);
@@ -308,6 +357,8 @@ const seasonPuts = ({
         stillPath: episode.stillPath,
         title: episode.title,
       },
+      // Only episodes not watched yet: a mark made here
+      source: 'here' as const,
       tvSeries,
       userId,
       watchedAt: when.watchedAt,

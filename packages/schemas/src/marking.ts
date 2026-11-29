@@ -1,7 +1,10 @@
 import * as v from 'valibot';
 
+import { ConnectionServiceSchema } from './connection-service';
+import { NotThisShowSchema } from './connections';
 import { PositiveIdSchema } from './positive-id';
-import { DateUnknownSchema, ImportIdSchema, WatchedAtSchema } from './watched';
+import { ImportIdSchema, WatchSourceSchema } from './watch-source';
+import { DateUnknownSchema, SyncTagSchema, WatchedAtSchema } from './watched';
 
 /**
  * Inputs of the web's marking server actions (`apps/web/src/lib/marking`).
@@ -54,18 +57,22 @@ const episodeList = <T extends v.GenericSchema>(item: T) =>
   );
 
 /**
- * Undo of an unmark: the record exactly as it was. `source` names where it
+ * Undo of an unmark: the record exactly as it was. `provider` names where it
  * was watched; the server keeps it only when it is a service it knows.
+ * `source` is where the record came from (a sync, Plex, an import, here),
+ * so a restored mark keeps its tag.
  */
 export const RestoreWhenSchema = v.object({
   dateUnknown: v.optional(DateUnknownSchema),
-  importId: v.optional(ImportIdSchema),
+  /** An import's id, or a sync's tag: the restored mark rejoins it */
+  importId: v.optional(v.union([ImportIdSchema, SyncTagSchema])),
   kind: v.literal('restore'),
+  provider: v.optional(v.pipe(v.string(), v.maxLength(100))),
   /** The record's minutes: an episode TMDB no longer lists is put back with them */
   runtime: v.optional(
     v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1440)),
   ),
-  source: v.optional(v.pipe(v.string(), v.maxLength(100))),
+  source: v.optional(WatchSourceSchema),
   watchedAt: WatchedAtSchema,
 });
 
@@ -148,3 +155,18 @@ export type BulkLibraryResult = Readonly<{
   done: ReadonlyArray<number>;
   failed: ReadonlyArray<number>;
 }>;
+
+/**
+ * Not this show (the unmark toast of what a sync wrote): the service whose
+ * titles that matched the show are not it
+ */
+export const NotThisShowInputSchema = v.object({
+  seriesId: PositiveIdSchema,
+  service: ConnectionServiceSchema,
+});
+
+/** Forget one remembered title (the confirmation's Undo, Connected apps) */
+export const ForgetNotThisShowInputSchema = v.object({
+  ...NotThisShowInputSchema.entries,
+  title: NotThisShowSchema.entries.title,
+});

@@ -35,6 +35,10 @@ import { connectionKey, connectionsPk, resumeSk } from './keys';
  * - Review count:      pk `USER#{userId}`, sk `UNRESOLVEDCOUNT#{service}`
  * - Resume point:      pk `USER#{userId}`, sk `RESUME#{service}`: left by
  *   Disconnect (profile, sync position), taken by the next link
+ * - Not this show:     pk `USER#{userId}`, sk
+ *   `NOTMATCH#{service}#{title key}#{seriesId}`, and the titles a sync
+ *   matched per show, sk `MATCHED#{service}#{seriesId}` (./notThisShow.ts);
+ *   both outlive a Disconnect
  * - Link attempts:     pk `LINKFAIL#ALL#{hour}` and
  *   `LINKFAIL#ADDR#{address hash}#{hour}`, sk `LINKFAIL`, with `ttl`;
  *   reserved before a code is tried, given back for a right one

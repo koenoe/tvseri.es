@@ -11,6 +11,7 @@ export {
   MATCHER_VERSION,
   type MatchResult,
   seriesCandidateOf,
+  titleKey,
 } from './matcher';
 export { namesEpisode, netflixRow } from './netflixRow';
 export {

@@ -6,7 +6,33 @@ import {
   compareTitles,
   createEpisodeMatcher,
   normalizeTitle,
+  titleKey,
 } from './matcher';
+
+// What a remembered "not this show" is keyed by
+describe('titleKey', () => {
+  it('is one key for the titles the matcher calls the same', () => {
+    expect(titleKey('Task')).toBe(titleKey('TASK'));
+    expect(titleKey('The Office (U.K.)')).toBe(titleKey('the office (uk)'));
+    expect(titleKey('Grey’s Anatomy')).toBe(titleKey("Grey's Anatomy"));
+    expect(titleKey('Dark (TV)')).toBe(titleKey('Dark'));
+  });
+
+  it('tells different titles apart', () => {
+    expect(titleKey('Task')).not.toBe(titleKey('Tasks'));
+    expect(titleKey('The Office (U.K.)')).not.toBe(titleKey('The Office'));
+  });
+
+  it('keeps a title without letters or digits a slug drops', () => {
+    expect(titleKey('ロマンス')).toBe('ロマンス');
+    expect(titleKey('ロマンス')).not.toBe(titleKey('ドラマ'));
+  });
+
+  it('never runs past 200 characters, nor holds a hash', () => {
+    expect(titleKey('a'.repeat(500)).length).toBeLessThanOrEqual(200);
+    expect(titleKey('#1 ### ロマンス#')).not.toContain('#');
+  });
+});
 
 const episode = (
   seasonNumber: number,

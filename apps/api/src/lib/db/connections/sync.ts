@@ -91,6 +91,7 @@ const freshSync = (
     heartbeatAt: now,
     invalid: 0,
     newest: null,
+    notThisShow: 0,
     page: 0,
     requestedAt: now,
     runId,

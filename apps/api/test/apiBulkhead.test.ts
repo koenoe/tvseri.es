@@ -22,6 +22,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'DELETE /admin/preferred-images/series/:id{[0-9]+}': 'catalogue',
   'DELETE /me': 'write',
   [`DELETE /me/connections/${SERVICE}`]: 'write',
+  [`DELETE /me/connections/${SERVICE}/not-this-show`]: 'write',
   'DELETE /me/connections/link-code': 'write',
   'DELETE /me/imports/:importId': 'write',
   'DELETE /user/:id/list/:list{favorites|in_progress|watchlist}/:itemId{[0-9]+}':
@@ -57,6 +58,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /me/circle': 'catalogue',
   'GET /me/circle/people': 'catalogue',
   [`GET /me/connections/${SERVICE}`]: 'write',
+  [`GET /me/connections/${SERVICE}/not-this-show`]: 'write',
   [`GET /me/connections/${SERVICE}/unresolved`]: 'write',
   'GET /me/export/everything.json': 'catalogue',
   'GET /me/export/history.csv': 'catalogue',
@@ -150,6 +152,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /user/:id/watched/count': 'write',
   'GET /user/:id/watched/runtime': 'write',
   'GET /user/:id/watched/series/:series-id{[0-9]+}': 'write',
+  'GET /user/:id/watched/sources': 'write',
   'GET /user/by-username/:username': 'catalogue',
   'GET /webhook/type/:type{plex}': 'catalogue',
   'GET /webhook/type/:type{plex}/status': 'catalogue',
@@ -159,6 +162,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   [`POST /connections/${SERVICE}/link`]: 'catalogue',
   // The consent screen's check: public, beside the link it comes before
   [`POST /connections/${SERVICE}/link/check`]: 'catalogue',
+  // Reads the catalogue only for a show synced before titles were kept
+  [`POST /me/connections/${SERVICE}/not-this-show`]: 'write',
   [`POST /me/connections/${SERVICE}/sync`]: 'write',
   [`POST /me/connections/${SERVICE}/unresolved/dismiss`]: 'write',
   [`POST /me/connections/${SERVICE}/unresolved/dismiss-all`]: 'write',

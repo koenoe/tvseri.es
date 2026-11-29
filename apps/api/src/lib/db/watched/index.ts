@@ -1,13 +1,21 @@
 import { type AttributeValue, QueryCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
+  CONNECTION_SERVICES,
   type EpisodeForWatched,
   episodeCode,
   type PaginationOptions,
+  PLEX_PROVIDER_NAME,
   type RecentScrobble,
+  serviceOfSource,
+  syncTagPrefix,
   type TvSeriesForWatched,
+  WATCH_SOURCES,
   type WatchedItem,
   type WatchProvider,
+  type WatchSource,
+  type WatchSourceCounts,
+  watchSourceOf,
 } from '@tvseri.es/schemas';
 import {
   buildLogoImageUrl,
@@ -92,6 +100,7 @@ const createWatchedItem = ({
   dateUnknown,
   episode,
   importId,
+  source,
   tvSeries,
   userId,
   watchProvider,
@@ -99,6 +108,7 @@ const createWatchedItem = ({
 }: WatchedPut): WatchedItem => ({
   ...(dateUnknown && { dateUnknown }),
   ...(importId && { importId }),
+  ...(source && { source }),
   episodeAirDate: episode.airDate,
   episodeNumber: episode.episodeNumber,
   episodeStillPath: episode.stillPath,
@@ -169,6 +179,8 @@ export type WatchedPut = WatchedWhen &
   Readonly<{
     episode: EpisodeForWatched;
     importId?: string;
+    /** Where it came from; undefined only when a restore can't say */
+    source: WatchSource | undefined;
     tvSeries: TvSeriesForWatched;
     userId: string;
     watchProvider?: WatchProvider | null;
@@ -333,7 +345,7 @@ export type CalendarInput = Readonly<{
 
 /**
  * A watched item as the summaries read it: its sort key's series, season
- * and episode, plus three attributes
+ * and episode, three attributes and where it came from
  */
 type SummaryRow = Readonly<{
   seriesId: number;
@@ -342,6 +354,8 @@ type SummaryRow = Readonly<{
   watchedAt?: number;
   runtime?: number;
   dateUnknown?: boolean;
+  /** `watchSourceOf`: stored, or read from an older item */
+  source: WatchSource | undefined;
 }>;
 
 /**
@@ -357,11 +371,15 @@ async function* readSummaryRows(
     ConsistentRead: true,
     ExpressionAttributeNames: {
       '#dateUnknown': 'dateUnknown',
+      '#importId': 'importId',
+      '#provider': 'watchProviderName',
       '#runtime': 'runtime',
       '#sk': 'sk',
+      '#source': 'source',
       '#watchedAt': 'watchedAt',
     },
-    ProjectionExpression: '#sk, #watchedAt, #runtime, #dateUnknown',
+    ProjectionExpression:
+      '#sk, #watchedAt, #runtime, #dateUnknown, #source, #importId, #provider',
     TableName: Resource.Watched.name,
   })) {
     for (const raw of page.Items ?? []) {
@@ -370,6 +388,9 @@ async function* readSummaryRows(
         watchedAt?: number;
         runtime?: number;
         dateUnknown?: boolean;
+        importId?: string;
+        source?: string;
+        watchProviderName?: string | null;
       }>;
       const match = EPISODE_SK.exec(item.sk);
       if (match) {
@@ -379,6 +400,7 @@ async function* readSummaryRows(
           runtime: item.runtime,
           seasonNumber: Number(match[2]),
           seriesId: Number(match[1]),
+          source: watchSourceOf(item),
           watchedAt: item.watchedAt,
         };
       }
@@ -438,9 +460,10 @@ export const getSeriesWatchSummary = async (
  * Per show the user has watched items of: how many regular episodes (season
  * 1 and up; a show with specials only is there with 0), the newest
  * `watchedAt` of any of its items, and its items as the watch calendar
- * counts them; and the user's totals of regular episodes and their minutes
- * (the stored counters' true values). One consistent base-table Query of the
- * user's partition, four attributes (the nightly job).
+ * counts them; and the user's totals of regular episodes, their minutes and
+ * their sources (the stored counters' true values). One consistent
+ * base-table Query of the user's partition, a few attributes (the nightly
+ * job, and the source counters' first read).
  */
 export const getWatchedBySeries = async (
   userId: string,
@@ -454,7 +477,11 @@ export const getWatchedBySeries = async (
         items: ReadonlyArray<CalendarInput>;
       }>
     >;
-    totals: Readonly<{ count: number; runtime: number }>;
+    totals: Readonly<{
+      count: number;
+      runtime: number;
+      sources: WatchSourceCounts;
+    }>;
   }>
 > => {
   const bySeries = new Map<
@@ -462,6 +489,10 @@ export const getWatchedBySeries = async (
     { regular: number; lastWatchedAt: number; items: CalendarInput[] }
   >();
   const totals = { count: 0, runtime: 0 };
+  const sources = Object.fromEntries(
+    WATCH_SOURCES.map((source) => [source, 0]),
+  ) as Record<WatchSource, number>;
+  let unknown = 0;
 
   for await (const row of readSummaryRows(userKeyCondition(userId))) {
     const isRegular = row.seasonNumber > 0;
@@ -480,10 +511,15 @@ export const getWatchedBySeries = async (
     if (isRegular) {
       totals.count += 1;
       totals.runtime += row.runtime || 0;
+      if (row.source) {
+        sources[row.source] += 1;
+      } else {
+        unknown += 1;
+      }
     }
   }
 
-  return { bySeries, totals };
+  return { bySeries, totals: { ...totals, sources: { sources, unknown } } };
 };
 
 /**
@@ -572,6 +608,193 @@ export const getWatched = async <
   };
 };
 
+/**
+ * A FilterExpression keeping the items `watchSourceOf` gives `source`: its
+ * stored value, or for an older item without one what its import id or
+ * provider says. Every import id stored is a UUID or a sync tag (both are
+ * validated before a write), so "an import id that is no sync tag" is a CSV.
+ */
+const sourceFilter = (source: WatchSource) => {
+  const names = { '#imp': 'importId', '#src': 'source' };
+  const values = { ':src': source };
+  const older = (condition: string) =>
+    `(#src = :src OR (attribute_not_exists(#src) AND ${condition}))`;
+  const service = serviceOfSource(source);
+  if (service) {
+    return {
+      ExpressionAttributeNames: names,
+      ExpressionAttributeValues: { ...values, ':tag': syncTagPrefix(service) },
+      FilterExpression: older('begins_with(#imp, :tag)'),
+    };
+  }
+  switch (source) {
+    case 'here':
+      // Never read from an older item: a hand mark and an early import look alike
+      return {
+        ExpressionAttributeNames: { '#src': 'source' },
+        ExpressionAttributeValues: values,
+        FilterExpression: '#src = :src',
+      };
+    case 'plex':
+      return {
+        ExpressionAttributeNames: { ...names, '#prov': 'watchProviderName' },
+        ExpressionAttributeValues: { ...values, ':plex': PLEX_PROVIDER_NAME },
+        FilterExpression: older('attribute_not_exists(#imp) AND #prov = :plex'),
+      };
+    default: {
+      const tags = Object.fromEntries(
+        CONNECTION_SERVICES.map((each, index) => [
+          `:tag${index}`,
+          syncTagPrefix(each),
+        ]),
+      );
+      return {
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: { ...values, ...tags },
+        FilterExpression: older(
+          [
+            'attribute_exists(#imp)',
+            ...Object.keys(tags).map((tag) => `NOT begins_with(#imp, ${tag})`),
+          ].join(' AND '),
+        ),
+      };
+    }
+  }
+};
+
+/** Items a source-filtered read evaluates per Query: a page of any source */
+const SOURCE_READ_PAGE = 250;
+/**
+ * At most this many items (any source) are read for one filtered page or
+ * one nearest-watch look: a rare source on a long history returns a short
+ * page, even an empty one, with a cursor to read on from
+ */
+const SOURCE_SCAN_CAP = 5000;
+
+/** The gsi2 key of a stored item: where a read that stops after it carries on */
+const historyKeyOf = (item: Readonly<Record<string, AttributeValue>>) =>
+  Object.fromEntries(
+    ['gsi2pk', 'gsi2sk', 'pk', 'sk'].flatMap((key) =>
+      item[key] ? [[key, item[key]]] : [],
+    ),
+  );
+
+/** One user's dated items, newest first (or oldest), with a source's filter */
+const sourceQuery = (
+  input: Readonly<{
+    from: WatchSource;
+    key: Pick<
+      QueryInput,
+      'ExpressionAttributeValues' | 'KeyConditionExpression'
+    >;
+    ascending: boolean;
+  }>,
+): QueryInput => {
+  const filter = sourceFilter(input.from);
+  return {
+    ExpressionAttributeNames: filter.ExpressionAttributeNames,
+    ExpressionAttributeValues: {
+      ...input.key.ExpressionAttributeValues,
+      ...marshall(filter.ExpressionAttributeValues),
+    },
+    FilterExpression: filter.FilterExpression,
+    IndexName: 'gsi2',
+    KeyConditionExpression: input.key.KeyConditionExpression,
+    Limit: SOURCE_READ_PAGE,
+    ScanIndexForward: input.ascending,
+    TableName: Resource.Watched.name,
+  };
+};
+
+/**
+ * `getWatched` with only one source's watches (`sourceFilter`). The filter
+ * applies after each Query's `Limit`, so it reads on until the page holds
+ * `limit` of them, the range ends, or SOURCE_SCAN_CAP items were read: a
+ * page can come back short, or empty, with a `nextCursor`. A page that holds
+ * more than it needs stops after its last kept item, which the cursor then
+ * names.
+ */
+export const getWatchedFrom = async (
+  input: Readonly<{
+    userId: string;
+    from: WatchSource;
+    startDate?: Date;
+    endDate?: Date;
+    options?: Omit<PaginationOptions, 'sortBy'>;
+  }>,
+): Promise<WatchedPage<keyof WatchedItem>> => {
+  const { limit = 20, cursor, sortDirection = 'desc' } = input.options ?? {};
+  const query = sourceQuery({
+    ascending: sortDirection === 'asc',
+    from: input.from,
+    key: datedKeyCondition(input),
+  });
+  const kept: Record<string, AttributeValue>[] = [];
+  let start = decodeCursor(cursor);
+  let scanned = 0;
+  while (true) {
+    const page = await client.send(
+      new QueryCommand({ ...query, ExclusiveStartKey: start }),
+    );
+    scanned += page.ScannedCount ?? 0;
+    const matched = page.Items ?? [];
+    const room = limit - kept.length;
+    if (matched.length > room) {
+      kept.push(...matched.slice(0, room));
+      start = historyKeyOf(kept.at(-1) ?? {});
+      break;
+    }
+    kept.push(...matched);
+    start = page.LastEvaluatedKey;
+    if (!start || kept.length === limit || scanned >= SOURCE_SCAN_CAP) {
+      break;
+    }
+  }
+  return {
+    items: toReadWatchedItems(kept),
+    nextCursor: encodeCursor(start),
+  };
+};
+
+/**
+ * When the nearest watch from a source outside a range was: the oldest after
+ * `after`, or the newest before `before` (epoch ms), from one filtered read
+ * that stops at the first; null when there is none, or none within
+ * SOURCE_SCAN_CAP items
+ */
+export const nearestWatchFrom = async (
+  input: Readonly<{ userId: string; from: WatchSource }> &
+    (Readonly<{ after: number }> | Readonly<{ before: number }>),
+): Promise<number | null> => {
+  const newer = 'after' in input;
+  let scanned = 0;
+  for await (const page of queryPages(
+    sourceQuery({
+      ascending: newer,
+      from: input.from,
+      key: {
+        ExpressionAttributeValues: marshall({
+          ':at': newer ? input.after : input.before,
+          ':pk': historyIndexPk(input.userId),
+        }),
+        KeyConditionExpression: newer
+          ? 'gsi2pk = :pk AND gsi2sk > :at'
+          : 'gsi2pk = :pk AND gsi2sk < :at',
+      },
+    }),
+  )) {
+    const [first] = page.Items ?? [];
+    if (first?.watchedAt?.N) {
+      return Number(first.watchedAt.N);
+    }
+    scanned += page.ScannedCount ?? 0;
+    if (scanned >= SOURCE_SCAN_CAP) {
+      break;
+    }
+  }
+  return null;
+};
+
 // Every watched item of a user, dated or not, is in the base table under
 // `USER#<userId>` with an `SERIES#...` sort key
 const userKeyCondition = (userId: string) => ({
@@ -643,13 +866,15 @@ export const getWatchedCount = async (
 type WatchedEpisodeKey = Readonly<{
   /** The import (or sync chain) that wrote it; null: marked any other way */
   importId: string | null;
+  /** Where it came from (`watchSourceOf`): stored, or read from an older record */
+  source: WatchSource | undefined;
   watchedAt: number | null;
 }>;
 
 /**
  * The episode codes (`SERIES#<id>#S001#E001` sort keys) a user has of some
- * shows, each with who wrote it and when it was watched: one consistent
- * base-table Query per show (bounded concurrency).
+ * shows, each with who wrote it, where it came from and when it was watched:
+ * one consistent base-table Query per show (bounded concurrency).
  */
 export const getWatchedEpisodeKeys = async (
   userId: string,
@@ -663,18 +888,26 @@ export const getWatchedEpisodeKeys = async (
       limit(async () => {
         for await (const page of queryPages({
           ConsistentRead: true,
+          ExpressionAttributeNames: { '#source': 'source' },
           ExpressionAttributeValues: marshall({
             ':pk': watchedPk(userId),
             ':prefix': seriesSkPrefix(seriesId),
           }),
           KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
-          ProjectionExpression: 'sk, importId, watchedAt',
+          ProjectionExpression:
+            'sk, importId, watchedAt, #source, watchProviderName',
           TableName: Resource.Watched.name,
         })) {
           for (const item of page.Items ?? []) {
             if (item.sk?.S) {
+              const importId = item.importId?.S ?? null;
               keys.set(item.sk.S, {
-                importId: item.importId?.S ?? null,
+                importId,
+                source: watchSourceOf({
+                  importId,
+                  source: item.source?.S,
+                  watchProviderName: item.watchProviderName?.S,
+                }),
                 watchedAt: item.watchedAt?.N ? Number(item.watchedAt.N) : null,
               });
             }

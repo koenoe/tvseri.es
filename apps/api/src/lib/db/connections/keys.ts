@@ -20,3 +20,9 @@ export const countSk = (service: ConnectionService) =>
   `UNRESOLVEDCOUNT#${service}`;
 /** Where a disconnected service's sync got to, so linking again carries on */
 export const resumeSk = (service: ConnectionService) => `RESUME#${service}`;
+/** A remembered wrong match: `NOTMATCH#{service}#{title key}#{seriesId}` */
+export const notMatchPrefix = (service: ConnectionService) =>
+  `NOTMATCH#${service}#`;
+/** The service's titles a sync matched to one show: `MATCHED#{service}#{seriesId}` */
+export const matchedSk = (service: ConnectionService, seriesId: number) =>
+  `MATCHED#${service}#${seriesId}`;

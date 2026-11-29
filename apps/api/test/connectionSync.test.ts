@@ -1376,6 +1376,7 @@ describe('the run’s end in the logs', () => {
       films: 1,
       invalid: 1,
       msg: '[NETFLIX SYNC] run done',
+      notThisShow: 0,
       outcome: 'done',
       pages: 1,
       reason: null,
@@ -1995,6 +1996,26 @@ describe('re-checking the review list', () => {
     const card = await status();
     expect(card.unresolvedCount).toBe(1);
     expect(card.sync).toMatchObject({ state: 'ok', unresolved: 0, written: 1 });
+  });
+
+  it('leaves open an entry that now matches a show the viewer said it is not', async () => {
+    await seedConnection();
+    seedOpen([
+      {
+        key: '201',
+        row: { episode: 'Episode 3', season: 'Season 1', title: 'Show One' },
+      },
+    ]);
+    await request('/me/connections/netflix/not-this-show', {
+      as: USER_ID,
+      body: { seriesId: 1 },
+      method: 'POST',
+    });
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+
+    expect(watched()).toEqual([]);
+    expect(sks()).toEqual(['UNRESOLVED#netflix#201']);
   });
 
   it('leaves the entries this run kept alone: today’s matcher read them', async () => {
@@ -2828,6 +2849,197 @@ describe('an unfinished episode with a later one started after it', () => {
       { as: USER_ID, method: 'POST' },
     );
     await expect(response.json()).resolves.toEqual({ closed: 1 });
+  });
+});
+
+// HS States 4: a sync matched the wrong show; later syncs skip that match
+describe('not this show', () => {
+  const PROVIDER = { id: 99, logo: '', logoPath: '/x.jpg', name: 'Elsewhere' };
+  const BASE = '/me/connections/netflix/not-this-show';
+
+  /** Show One, Season 1, as the service names it */
+  const entry = (key: string, episode: number, watchedAt: number) => ({
+    key,
+    row: {
+      episode: `Episode ${episode}`,
+      index: 0,
+      season: 'Season 1',
+      title: 'SHOW ONE',
+      watchedAt,
+    },
+    watchedAt,
+  });
+  const HISTORY = [[entry('e2', 2, NOW - DAY), entry('e1', 1, NOW - 2 * DAY)]];
+
+  const reader = (
+    history: ReadonlyArray<ReadonlyArray<HistoryEntry>>,
+  ): ServiceReader => ({
+    label: 'FAKE SYNC',
+    link: async () => ({ ok: false, reason: 'read-failed' }),
+    open: async (secret) => ({
+      ok: true,
+      session: {
+        readPage: async (page) => ({
+          ok: true,
+          page: { entries: history[page] ?? [], invalid: 0 },
+        }),
+        secret,
+      },
+    }),
+    watchProvider: PROVIDER,
+  });
+
+  const sync = async (
+    history: ReadonlyArray<ReadonlyArray<HistoryEntry>> = HISTORY,
+  ) => {
+    sqsMessages.length = 0;
+    await syncNow();
+    const [message] = queued();
+    return runSync(message!, () => true, {
+      ...noPause,
+      readerOf: () => reader(history),
+    });
+  };
+
+  const unmarkAll = () => db.table('Watched').items.clear();
+
+  const remember = (body: unknown) =>
+    request(BASE, { as: USER_ID, body, method: 'POST' });
+
+  const remembered = async () =>
+    (
+      (await (await request(BASE, { as: USER_ID })).json()) as {
+        items: Array<Record<string, unknown>>;
+      }
+    ).items;
+
+  it('remembers the title the sync matched to the show, and lists it', async () => {
+    await seedConnection();
+    await sync();
+    unmarkAll();
+
+    const response = await remember({ seriesId: 1 });
+
+    expect(response.status).toBe(201);
+    const item = {
+      at: expect.any(Number),
+      seriesId: 1,
+      serviceTitle: 'SHOW ONE',
+      title: 'show-one',
+    };
+    expect(await response.json()).toEqual({ items: [item] });
+    expect(await remembered()).toEqual([item]);
+  });
+
+  it('keeps later syncs from writing that match, the two-day re-read included, and counts it', async () => {
+    await seedConnection();
+    expect(await sync()).toBe('done');
+    expect(
+      watched()
+        .map((mark) => mark.episodeNumber)
+        .sort(),
+    ).toEqual([1, 2]);
+    unmarkAll();
+    await remember({ seriesId: 1 });
+
+    expect(await sync()).toBe('done');
+
+    expect(watched()).toEqual([]);
+    expect((await status()).sync).toMatchObject({
+      notThisShow: 2,
+      written: 0,
+    });
+    // Nor does it go to the review list
+    expect((await status()).unresolvedCount).toBe(0);
+  });
+
+  it('writes the match again once it is forgotten', async () => {
+    await seedConnection();
+    await sync();
+    unmarkAll();
+    await remember({ seriesId: 1 });
+
+    const forgot = await request(`${BASE}?seriesId=1&title=show-one`, {
+      as: USER_ID,
+      method: 'DELETE',
+    });
+    expect(forgot.status).toBe(204);
+    expect(await remembered()).toEqual([]);
+
+    await sync();
+    expect(
+      watched()
+        .map((mark) => mark.episodeNumber)
+        .sort(),
+    ).toEqual([1, 2]);
+    expect((await status()).sync).toMatchObject({ notThisShow: 0 });
+  });
+
+  it('falls back to the show’s own title for a match synced before titles were kept', async () => {
+    await seedConnection();
+
+    const response = await remember({ seriesId: 1 });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({
+      items: [
+        expect.objectContaining({
+          seriesId: 1,
+          serviceTitle: 'Show One',
+          title: 'show-one',
+        }),
+      ],
+    });
+    expect(await sync()).toBe('done');
+    expect(watched()).toEqual([]);
+  });
+
+  it('is a 404 for a show no sync matched and the catalogue does not know', async () => {
+    await seedConnection();
+
+    expect((await remember({ seriesId: 999_999 })).status).toBe(404);
+  });
+
+  it('outlives a Disconnect', async () => {
+    await seedConnection();
+    await sync();
+    await remember({ seriesId: 1 });
+
+    await deleteConnection(USER_ID, 'netflix');
+
+    expect(await remembered()).toHaveLength(1);
+  });
+
+  it('is per service', async () => {
+    await seedConnection();
+    await sync();
+    await remember({ seriesId: 1 });
+
+    const prime = await request('/me/connections/prime/not-this-show', {
+      as: USER_ID,
+    });
+
+    expect(await prime.json()).toEqual({ items: [] });
+  });
+
+  it('validates every request and is the owner’s alone', async () => {
+    await seedConnection();
+
+    expect((await remember({ seriesId: 'x' })).status).toBe(400);
+    expect((await remember({})).status).toBe(400);
+    expect(
+      (await request(`${BASE}?seriesId=1`, { as: USER_ID, method: 'DELETE' }))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await request(`${BASE}?seriesId=1&title=a%23b`, {
+          as: USER_ID,
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(400);
+    expect((await request(BASE)).status).toBe(401);
   });
 });
 

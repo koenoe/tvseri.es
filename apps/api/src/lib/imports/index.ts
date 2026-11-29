@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
-import type {
-  ImportBatch,
-  ImportBatchResult,
-  ImportCheckResult,
-  LastImport,
+import {
+  type ImportBatch,
+  type ImportBatchResult,
+  type ImportCheckResult,
+  isImportOpen,
+  type LastImport,
 } from '@tvseri.es/schemas';
 import { userKey } from '@tvseri.es/utils';
 import { HTTPException } from 'hono/http-exception';
@@ -48,15 +49,6 @@ export const startImport = async (userId: string): Promise<LastImport> => {
   );
   return lastImport;
 };
-
-/** Whether `importId` is the user's last import and it isn't being undone */
-export const isImportOpen = (
-  lastImport: LastImport | undefined,
-  importId: string,
-) =>
-  lastImport?.importId === importId &&
-  !lastImport.undoRequestedAt &&
-  !lastImport.undoneAt;
 
 /** 409 unless the import is open (`isImportOpen`) */
 export const assertImportOpen = (

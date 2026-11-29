@@ -22,6 +22,18 @@ export const LastImportSchema = v.object({
 
 export type LastImport = v.InferOutput<typeof LastImportSchema>;
 
+/**
+ * Whether `importId` is the user's last import and it isn't being undone:
+ * the one import Undo still applies to (History's CSV tag links to it)
+ */
+export const isImportOpen = (
+  lastImport: LastImport | undefined,
+  importId: string,
+): boolean =>
+  lastImport?.importId === importId &&
+  !lastImport.undoRequestedAt &&
+  !lastImport.undoneAt;
+
 /** `POST /me/imports/:importId/batch` and `POST /me/imports/check` */
 export const ImportBatchSchema = v.pipe(
   v.array(WatchedEpisodeEntrySchema),

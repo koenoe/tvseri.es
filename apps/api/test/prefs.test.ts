@@ -348,11 +348,15 @@ describe('per-show prefs', () => {
       'episodeNumber',
       'runtime',
       'seasonNumber',
+      'source',
       'watchProviderLogoPath',
       'watchProviderName',
       'watchedAt',
     ]);
-    expect(items[0]).toMatchObject({ watchProviderName: 'Netflix' });
+    expect(items[0]).toMatchObject({
+      source: 'here',
+      watchProviderName: 'Netflix',
+    });
   });
 
   it('returns list status and prefs in one call', async () => {

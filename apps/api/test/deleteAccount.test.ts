@@ -496,7 +496,7 @@ describe('the sign-ins', () => {
 });
 
 describe('the streaming connections', () => {
-  it('go with the account at once (stored sign-ins, the review list, the live code), another user’s stay', async () => {
+  it('go with the account at once (stored sign-ins, the review list, not this show, the live code), another user’s stay', async () => {
     seedEverything();
     const connection = (userId: string) => ({
       pk: `USER#${userId}`,
@@ -511,6 +511,9 @@ describe('the streaming connections', () => {
       { pk: `USER#${USER_ID}`, sk: 'UNRESOLVED#netflix#80001' },
       { pk: `USER#${USER_ID}`, sk: 'CLOSED#netflix#80002' },
       { count: 1, pk: `USER#${USER_ID}`, sk: 'UNRESOLVEDCOUNT#netflix' },
+      // Not this show, and the titles a sync matched to a show
+      { pk: `USER#${USER_ID}`, seriesId: 1, sk: 'NOTMATCH#netflix#task#1' },
+      { pk: `USER#${USER_ID}`, sk: 'MATCHED#netflix#1' },
       {
         code: '1234',
         expiresAt: Date.now() + 60_000,

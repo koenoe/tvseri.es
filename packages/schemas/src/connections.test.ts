@@ -7,7 +7,7 @@ import {
   ConnectionLinkRequestSchema,
   UnresolvedKeySchema,
 } from './connections';
-import { isSyncTag } from './watched';
+import { isSyncTag } from './watch-source';
 
 const ID = '0b9c1f9e-2f4b-4c3a-9a51-3f6f5d0c7e21';
 

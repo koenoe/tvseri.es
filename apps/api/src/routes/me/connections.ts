@@ -9,17 +9,27 @@ import {
   ConnectionSyncRunSchema,
   canSyncNow,
   LinkCodeRequestSchema,
+  NotThisShowForgetQuerySchema,
+  type NotThisShowList,
+  NotThisShowRequestSchema,
   syncTagPrefix,
   UnresolvedKeySchema,
 } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
 import * as v from 'valibot';
 
+import { readShow } from '@/lib/catalogue';
 import { READERS } from '@/lib/connections/readers';
 import { queueSync } from '@/lib/connections/request';
 import { syncTag } from '@/lib/connections/sync';
 import { deleteConnection, getConnection } from '@/lib/db/connections';
 import { mintLinkCode, revokeLinkCode } from '@/lib/db/connections/linkCode';
+import {
+  forgetNotThisShow,
+  listNotThisShow,
+  matchedTitles,
+  rememberNotThisShow,
+} from '@/lib/db/connections/notThisShow';
 import { isSyncStalled } from '@/lib/db/connections/sync';
 import {
   closeUnresolved,
@@ -231,6 +241,58 @@ app.post(
       'dismissedAt',
     );
     return c.json({ closed });
+  },
+);
+
+// Not this show (HS States 4): kept per service, across a Disconnect
+app.get(`${SERVICE}/not-this-show`, serviceParam, async (c) => {
+  const { user } = c.get('auth');
+  const items = await listNotThisShow(user.id, c.req.valid('param').service);
+  return c.json({ items: [...items] } satisfies NotThisShowList);
+});
+
+app.post(
+  `${SERVICE}/not-this-show`,
+  serviceParam,
+  vValidator('json', NotThisShowRequestSchema),
+  async (c) => {
+    const { user } = c.get('auth');
+    const { service } = c.req.valid('param');
+    const { seriesId } = c.req.valid('json');
+    const matched = await matchedTitles(user.id, service, seriesId);
+    // A match synced before the titles were kept: the matcher only writes a
+    // show whose title is the service's (exactly, as it reads titles), so
+    // the show's own title stands in for it
+    const show = matched.length > 0 ? null : await readShow(seriesId, 'mark');
+    const titles = show ? [show.title] : matched;
+    if (titles.length === 0) {
+      return c.json({ message: 'No title of this service matched it' }, 404);
+    }
+    const items = await rememberNotThisShow(
+      user.id,
+      service,
+      seriesId,
+      titles,
+      Date.now(),
+    );
+    return c.json({ items: [...items] } satisfies NotThisShowList, 201);
+  },
+);
+
+app.delete(
+  `${SERVICE}/not-this-show`,
+  serviceParam,
+  vValidator('query', NotThisShowForgetQuerySchema),
+  async (c) => {
+    const { user } = c.get('auth');
+    const { seriesId, title } = c.req.valid('query');
+    await forgetNotThisShow(
+      user.id,
+      c.req.valid('param').service,
+      seriesId,
+      title,
+    );
+    return c.body(null, 204);
   },
 );
 

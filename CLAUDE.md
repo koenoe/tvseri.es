@@ -92,6 +92,8 @@ Upstreams: TMDB (series data, watch providers via JustWatch), OMDb (IMDb ratings
 
 `src/lambdas/` holds the non-HTTP handlers: DynamoDB stream subscribers (`watched`: lists and per-show summaries; `follow`), the Plex scrobble, the streaming-service history sync (`connectionSync`: one resumable loop for every connected service, each read through its reader in `src/lib/connections/readers.ts`; the first sync is the viewer's own Sync now, from the day they choose ("How far back"), and after it `connectionSyncNightly` queues one a night, reading on from the last; the only function that may decrypt stored sessions), metrics, account-deletion and import-undo queues, dominant-color extraction, and daily crons (watched-status validation and summary repair, metrics aggregation, the nightly connection sync).
 
+Every watched write stores where it came from (`source`, `WatchSource` in `packages/schemas/src/watch-source.ts`); older items get theirs from `watchSourceOf`, and History's `?from=` filter, the per-source counters and the members' views (`routes/user/watchedView.ts`, never `importId`) all follow it. A sync skips a match the viewer marked "Not this show" (`lib/db/connections/notThisShow.ts`).
+
 ## Infrastructure
 
 - Region `eu-west-2`. AWS profiles: `tvseries-production` / `tvseries-dev`. Stages: `production`, `pr-{n}`, local.

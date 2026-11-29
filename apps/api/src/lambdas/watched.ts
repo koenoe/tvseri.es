@@ -1,6 +1,10 @@
 import type { AttributeValue } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
-import type { WatchedItem } from '@tvseri.es/schemas';
+import {
+  type WatchedItem,
+  type WatchSource,
+  watchSourceOf,
+} from '@tvseri.es/schemas';
 import { USER_KEY_PREFIX, userKey } from '@tvseri.es/utils';
 import type { DynamoDBStreamEvent } from 'aws-lambda';
 import { Resource } from 'sst';
@@ -74,8 +78,9 @@ const markUsersActive = async (userIds: ReadonlySet<string>) => {
  *   year sections are not cleared: they follow the stats profile (fresh a
  *   day). The all-time runtime and count deltas are not idempotent: a retry
  *   after they were applied applies them again (rare, accepted; the nightly
- *   list check corrects both counters, `healWatchedCounters`, so the drift
- *   is temporary).
+ *   list check corrects the counters, `healWatchedCounters`, so the drift
+ *   is temporary). The source counters (Came from) move the same way, on a
+ *   MODIFY too when the record's source changed.
  */
 export const handler = async (event: DynamoDBStreamEvent) => {
   const groups = new Map<string, SeriesGroup>();
@@ -83,6 +88,16 @@ export const handler = async (event: DynamoDBStreamEvent) => {
   const allTimeToInvalidate = new Set<string>();
   const runtimeChanges = new Map<string, number>();
   const countChanges = new Map<string, number>();
+  const sourceChanges = new Map<string, Map<WatchSource | undefined, number>>();
+  const moveSource = (
+    userId: string,
+    source: WatchSource | undefined,
+    delta: number,
+  ) => {
+    const byUser = sourceChanges.get(userId) ?? new Map();
+    byUser.set(source, (byUser.get(source) ?? 0) + delta);
+    sourceChanges.set(userId, byUser);
+  };
   const activeUserIds = new Set<string>();
 
   for (const record of event.Records) {
@@ -126,6 +141,21 @@ export const handler = async (event: DynamoDBStreamEvent) => {
       );
     }
 
+    // The source counters move on a MODIFY too: a scrobble or an Undo
+    // writing over a record can change where it came from
+    if (countsInStats(watchedItem)) {
+      const before = oldImage ? watchSourceOf(oldImage) : null;
+      const after = newImage ? watchSourceOf(newImage) : null;
+      if (before !== after) {
+        if (before !== null) {
+          moveSource(watchedItem.userId, before, -1);
+        }
+        if (after !== null) {
+          moveSource(watchedItem.userId, after, 1);
+        }
+      }
+    }
+
     if (record.eventName === 'INSERT') {
       activeUserIds.add(watchedItem.userId);
     }
@@ -164,5 +194,6 @@ export const handler = async (event: DynamoDBStreamEvent) => {
   await applyWatchedCounterDeltas({
     countDeltas: ofLive(countChanges),
     runtimeDeltas: ofLive(runtimeChanges),
+    sourceDeltas: ofLive(sourceChanges),
   });
 };

@@ -6,6 +6,7 @@ import {
   ImportBatchSchema,
   SeriesCandidateSchema,
 } from './import';
+import { PositiveIdSchema } from './positive-id';
 import { RecentScrobbleSchema } from './webhook';
 
 /**
@@ -206,6 +207,12 @@ export const ConnectionSyncRunSchema = v.object({
   films: v.number(),
   /** Epoch ms; null while it runs */
   finishedAt: v.nullable(v.number()),
+  /**
+   * Matches skipped because the viewer said the title is not that show
+   * (`NotThisShow`): counted, never written nor kept for review. Absent on
+   * runs from before
+   */
+  notThisShow: v.optional(v.number(), 0),
   /** Epoch ms */
   requestedAt: v.number(),
   /**
@@ -366,4 +373,52 @@ export const ConnectionDismissRequestSchema = v.object({
 export const ConnectionResolveRequestSchema = v.object({
   items: ImportBatchSchema,
   keys: UnresolvedKeysSchema,
+});
+
+/**
+ * A remembered wrong match (HS States 4): this service's title is not this
+ * show, so the service's later syncs skip that match. Kept across a
+ * Disconnect, deleted with the account.
+ */
+const NotThisShowTitleSchema = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(200),
+  v.excludes('#'),
+);
+
+export const NotThisShowSchema = v.object({
+  /** When it was remembered (epoch ms) */
+  at: v.number(),
+  /** The TMDB show the title is not */
+  seriesId: v.number(),
+  /** The title as the service wrote it */
+  serviceTitle: v.string(),
+  /** The title as the matcher reads it: what Forget names */
+  title: NotThisShowTitleSchema,
+});
+export type NotThisShow = v.InferOutput<typeof NotThisShowSchema>;
+
+/**
+ * `GET /me/connections/:service/not-this-show` (newest first), and what
+ * `POST` remembered
+ */
+export const NotThisShowListSchema = v.object({
+  items: v.array(NotThisShowSchema),
+});
+export type NotThisShowList = v.InferOutput<typeof NotThisShowListSchema>;
+
+/**
+ * `POST /me/connections/:service/not-this-show`: the show the service's
+ * titles that matched it are not. 201 with the remembered titles; 404 when
+ * no title is known for it
+ */
+export const NotThisShowRequestSchema = v.object({
+  seriesId: PositiveIdSchema,
+});
+
+/** `DELETE /me/connections/:service/not-this-show?seriesId=&title=`: Forget */
+export const NotThisShowForgetQuerySchema = v.object({
+  seriesId: v.pipe(v.string(), v.regex(/^[1-9]\d{0,9}$/), v.transform(Number)),
+  title: NotThisShowTitleSchema,
 });

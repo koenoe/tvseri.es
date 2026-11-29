@@ -675,6 +675,44 @@ describe('nightly counter heal', () => {
     log.mockRestore();
   });
 
+  it('corrects drifted source counters, older records counted by what they say', async () => {
+    vi.useFakeTimers({ now: TUESDAY, toFake: ['Date'] });
+    seedUser();
+    const show = newShow([{ airDate: '2020-01-01', episodes: 5 }], {
+      status: 'Ended',
+    });
+    seedWatched(USER_ID, show, episodes(1, 1, 3), LAST_WATCH);
+    // E1 stored here, E2 an older Netflix sync, E3 nothing names
+    db.seed('Watched', [
+      {
+        ...db.dump('Watched').find((row) => row.episodeNumber === 1),
+        source: 'here',
+      },
+      {
+        ...db.dump('Watched').find((row) => row.episodeNumber === 2),
+        importId: 'netflix-sync:0b9c1f9e-2f4b-4c3a-9a51-3f6f5d0c7e21',
+      },
+    ]);
+    seedListItem('IN_PROGRESS', show, 1, 'Ended');
+    const source = (bucket: string) =>
+      `CACHE#profile:${USER_ID}:watched-source:${bucket}`;
+    db.seed('Cache', [
+      { pk: source('here'), value: 4 },
+      { pk: source('netflix-sync'), value: 0 },
+      { pk: source('none'), value: 1 },
+      { pk: source('plex'), value: 2 },
+    ]);
+
+    await run();
+
+    expect(counter(source('here'))).toMatchObject({ value: 1 });
+    expect(counter(source('netflix-sync'))).toMatchObject({ value: 1 });
+    expect(counter(source('none'))).toMatchObject({ value: 1 });
+    expect(counter(source('plex'))).toMatchObject({ value: 0 });
+    // A missing one is left for the read to seed
+    expect(counter(source('csv'))).toBeUndefined();
+  });
+
   it('a user with nothing watched gets 0; a missing counter is left for the read to seed', async () => {
     vi.useFakeTimers({ now: TUESDAY, toFake: ['Date'] });
     seedUser();

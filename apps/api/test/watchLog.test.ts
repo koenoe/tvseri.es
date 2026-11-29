@@ -5,7 +5,7 @@ import {
   eraseMarks,
   recordMarks,
   recordScopeMark,
-  type WatchSource,
+  type Writer,
 } from '@/lib/watchLog';
 import {
   SeasonNotAiredError,
@@ -62,18 +62,18 @@ const hideAndSkip = (show: number) =>
     skip: ['S01E01', 'S01E02'],
   });
 
-describe('recordMarks: what follows the write, per source', () => {
-  it.each<[WatchSource, { paused: string | null; placed: boolean }]>([
+describe('recordMarks: what follows the write, per writer', () => {
+  it.each<[Writer, { paused: string | null; placed: boolean }]>([
     ['viewer', { paused: null, placed: true }],
     ['restore', { paused: 'hide', placed: true }],
     ['import', { paused: 'hide', placed: false }],
     ['scrobble', { paused: null, placed: false }],
-  ])('%s', async (source, expected) => {
+  ])('%s', async (writer, expected) => {
     const show = newShow();
     await hideAndSkip(show);
 
     const items = await recordMarks(USER_ID, [mark(show, 1), mark(show, 1)], {
-      source,
+      writer,
     });
 
     expect(items).toHaveLength(1);
@@ -91,8 +91,8 @@ describe('recordMarks: what follows the write, per source', () => {
     await hideAndSkip(show);
 
     await recordMarks(USER_ID, [mark(show, 1), mark(show, 2)], {
-      source: 'import',
       unskipped: async () => new Map([[show, new Set(['S01E02'])]]),
+      writer: 'import',
     });
 
     expect((await getSeriesPrefs(USER_ID, show)).skipped).toEqual(['S01E01']);

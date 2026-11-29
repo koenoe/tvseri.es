@@ -182,7 +182,7 @@ const processScrobble = async (record: SQSRecord) => {
         watchProvider: PLEX_WATCH_PROVIDER,
       },
     ],
-    { source: 'scrobble' },
+    { writer: 'scrobble' },
   );
 
   console.log(

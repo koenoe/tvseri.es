@@ -7,9 +7,14 @@ import {
   CreateWatchedItemSchema,
   type DeleteWatchedItemBatch,
   DeleteWatchedItemBatchSchema,
+  type HistoryPage,
+  isImportOpen,
   isSyncTag,
+  MIN_WATCHED_AT,
   type User,
   type WatchedItem,
+  type WatchSourceCounts,
+  watchSourceOf,
 } from '@tvseri.es/schemas';
 import { pick } from '@tvseri.es/utils';
 import { type Context, Hono } from 'hono';
@@ -38,12 +43,14 @@ import {
   getAllWatchedForTvSeries,
   getWatched,
   getWatchedCount,
+  getWatchedFrom,
+  nearestWatchFrom,
   PROGRESS_ATTRIBUTES,
 } from '@/lib/db/watched';
-import { isImportOpen } from '@/lib/imports';
 import { readWatchingNowMany } from '@/lib/library';
 import { withListFacts } from '@/lib/listFacts';
 import {
+  getAllTimeSourceCounts,
   getAllTimeWatchedCount,
   getAllTimeWatchedRuntime,
 } from '@/lib/profileCounters';
@@ -74,6 +81,7 @@ import {
   WatchedViewQuerySchema,
 } from './query';
 import stats from './stats';
+import { forViewer } from './watchedView';
 
 const app = new Hono();
 
@@ -115,16 +123,21 @@ const toPublicUser = (
   user: Pick<User, (typeof PUBLIC_USER_KEYS)[number]>,
 ): Partial<User> => pick(user, PUBLIC_USER_KEYS);
 
-/** A mark's answer: the written items, or only a view's fields of them */
+/**
+ * A mark's answer, the viewer's own: the written items and the ones watched
+ * before, each with where it came from, or only a view's fields of them
+ */
 const markWatchedResponse = (
   c: Context,
   items: ReadonlyArray<WatchedItem>,
   view: keyof typeof VIEW_ATTRIBUTES | undefined,
-) =>
-  c.json(
-    view ? items.map((item) => pick(item, VIEW_ATTRIBUTES[view])) : items,
+) => {
+  const own = forViewer(items, true);
+  return c.json(
+    view ? own.map((item) => pick(item, VIEW_ATTRIBUTES[view])) : own,
     201,
   );
+};
 
 const validateBatchWatchedItemsOwnership = (
   items: CreateWatchedItemBatch | DeleteWatchedItemBatch,
@@ -219,11 +232,22 @@ app.get('/:id/watched/runtime', user(), async (c) => {
   return c.json({ runtime });
 });
 
+// Came from's counts (`WatchSourceCounts`): members see them on anyone's
+// History, as they see the sources on its rows. Kept like the runtime counter
+app.get('/:id/watched/sources', user(), requireAuth(), async (c) => {
+  const counts: WatchSourceCounts = await getAllTimeSourceCounts(
+    c.get('user').id,
+  );
+  return c.json(counts);
+});
+
 /** `?view=track`: what the /track page and the marking store read per watched episode */
 const TRACK_ATTRIBUTES = [
   ...PROGRESS_ATTRIBUTES,
   // Undo of an unmark puts an imported episode back in its import
   'importId',
+  // Where it came from (with the import id and provider, `forViewer`)
+  'source',
   'watchProviderLogoPath',
   'watchProviderName',
 ] as const;
@@ -253,7 +277,12 @@ app.get(
       userId: user.id,
     });
 
-    return c.json(items);
+    // Progress reads no source: those few fields only
+    return c.json(
+      view === 'progress'
+        ? items
+        : forViewer(items, c.get('auth').user.id === user.id),
+    );
   },
 );
 
@@ -350,20 +379,48 @@ app.get(
   vValidator('query', HistoryQuerySchema),
   async (c) => {
     const user = c.get('user');
-    const startDate = parseDate(c.req.valid('query').start_date);
-    const endDate = parseDate(c.req.valid('query').end_date);
-    const limit = parseLimit(c.req.valid('query').limit, { max: 100 });
-    const result = await getWatched({
+    const query = c.req.valid('query');
+    const startDate = parseDate(query.start_date);
+    const endDate = parseDate(query.end_date);
+    const read = {
       endDate,
       options: {
-        cursor: c.req.valid('query').cursor,
-        limit,
-        sortDirection: c.req.valid('query').sort_direction,
+        cursor: query.cursor,
+        limit: parseLimit(query.limit, { max: 100 }),
+        sortDirection: query.sort_direction,
       },
       startDate,
       userId: user.id,
-    });
-    return c.json(result);
+    };
+    const result = query.from
+      ? await getWatchedFrom({ ...read, from: query.from })
+      : await getWatched(read);
+    const page = {
+      ...result,
+      items: forViewer(result.items, c.get('auth').user.id === user.id),
+    };
+    // A filtered range's first page names the nearest watches from the
+    // source outside it, so a month it never touched can point to some
+    if (!query.from || query.cursor || !startDate || !endDate) {
+      return c.json(page);
+    }
+    const [newer, older] = await Promise.all([
+      endDate.getTime() < Date.now()
+        ? nearestWatchFrom({
+            after: endDate.getTime(),
+            from: query.from,
+            userId: user.id,
+          })
+        : null,
+      startDate.getTime() > MIN_WATCHED_AT
+        ? nearestWatchFrom({
+            before: startDate.getTime(),
+            from: query.from,
+            userId: user.id,
+          })
+        : null,
+    ]);
+    return c.json({ ...page, newer, older } satisfies HistoryPage);
   },
 );
 
@@ -382,15 +439,25 @@ app.post(
 
     // An episode Undo puts back rejoins its import only while that import
     // can still be undone: otherwise it is restored as an ordinary mark. A
-    // sync's tag has no Undo to protect, so it stays (the card reads by it)
-    const marks = body.map(({ importId, userId: _, ...mark }) =>
-      importId &&
-      (isSyncTag(importId) || isImportOpen(user.lastImport, importId))
-        ? { ...mark, importId }
-        : mark,
-    );
+    // sync's tag has no Undo to protect, so it stays (the card reads by it).
+    // Its source stays either way: read from the id when Undo sends none
+    const marks = body.map(({ importId, source, userId: _, ...mark }) => ({
+      ...mark,
+      ...(restore && {
+        source:
+          source ??
+          watchSourceOf({
+            importId,
+            watchProviderName: mark.watchProvider?.name,
+          }),
+      }),
+      ...(importId &&
+        (isSyncTag(importId) || isImportOpen(user.lastImport, importId)) && {
+          importId,
+        }),
+    }));
     const watchedItems = await recordMarks(user.id, marks, {
-      source: restore ? 'restore' : 'viewer',
+      writer: restore ? 'restore' : 'viewer',
     });
     return c.json(watchedItems, 201);
   },

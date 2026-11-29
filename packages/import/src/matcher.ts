@@ -108,6 +108,22 @@ export const normalizeTitle = (title: string) =>
     .replace(/\(u\.s\.\)/g, '(us)')
     .trim();
 
+/** A title key's longest: a stored sort key holds it */
+const TITLE_KEY_MAX = 200;
+
+/**
+ * One key for every spelling the matcher reads as the same title (its exact
+ * match after `normalizeTitle`, as `compareTitles` decides it): a slug, or
+ * the trimmed lower-case title where the slug drops every character. Never a
+ * `#`, so it can end a stored sort key.
+ */
+export const titleKey = (title: string) => {
+  const normalized = normalizeTitle(title);
+  return (toSlug(normalized) || normalized.replaceAll('#', ''))
+    .trim()
+    .slice(0, TITLE_KEY_MAX);
+};
+
 /** Netflix's "(U.K.)" is TMDB's GB */
 const COUNTRY_OF_TAG: Readonly<Record<string, string>> = {
   uk: 'GB',

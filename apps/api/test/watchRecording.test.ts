@@ -152,6 +152,7 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
 
     expect(response.status).toBe(201);
     const netflix = {
+      source: 'here',
       watchProviderLogoPath: '/n.jpg',
       watchProviderName: 'Netflix',
     };
@@ -161,6 +162,7 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
       ...undated
     } = storedRow(show, 1, 2, {
       dateUnknown: true,
+      source: 'here',
     });
     expect(watchedRows()).toEqual([storedRow(show, 1, 1, netflix), undated]);
     const keys = ['gsi1pk', 'gsi1sk', 'gsi2pk', 'gsi2sk', 'pk', 'sk'];
@@ -219,7 +221,61 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
 
     await post('/watched/batch', [batchRow(show, 1, 99)]);
 
-    expect(watchedRows()).toEqual([storedRow(show, 1, 99)]);
+    expect(watchedRows()).toEqual([storedRow(show, 1, 99, { source: 'here' })]);
+  });
+
+  // HS Final decision 5: Change date keeps the source, a hand re-mark replaces it
+  it('a new date for a watched episode keeps where it came from', async () => {
+    const show = setup();
+    db.seed('Watched', [
+      storedRow(show, 1, 1, { source: 'plex', watchProviderName: 'Plex' }),
+      // Synced before sources were stored: its tag names the sync
+      storedRow(show, 1, 2, { importId: SYNC_TAG }),
+      // Marked by hand before sources were stored: nothing names it
+      storedRow(show, 1, 3),
+    ]);
+    const redated = { watchedAt: WATCHED_AT + 1000 };
+
+    await post('/watched/batch', [
+      batchRow(show, 1, 1, redated),
+      batchRow(show, 1, 2, redated),
+      batchRow(show, 1, 3, redated),
+    ]);
+
+    const rows = watchedRows();
+    expect(rows.map((row) => row.watchedAt)).toEqual([
+      WATCHED_AT + 1000,
+      WATCHED_AT + 1000,
+      WATCHED_AT + 1000,
+    ]);
+    expect(rows.map((row) => row.source)).toEqual([
+      'plex',
+      'netflix-sync',
+      undefined,
+    ]);
+    // The date changed by hand: Undo import spares it, as before
+    expect(rows.map((row) => row.importId)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('an episode unmarked and marked again is marked here', async () => {
+    const show = setup();
+    db.seed('Watched', [storedRow(show, 1, 1, { source: 'netflix-sync' })]);
+
+    await post('/watched/batch/delete', [
+      {
+        episodeNumber: 1,
+        seasonNumber: 1,
+        tvSeries: batchRow(show, 1, 1).tvSeries,
+        userId: USER_ID,
+      },
+    ]);
+    await post('/watched/batch', [batchRow(show, 1, 1)]);
+
+    expect(watchedRows().map((row) => row.source)).toEqual(['here']);
   });
 });
 
@@ -233,12 +289,47 @@ describe('Undo puts marks back (POST /watched/batch?restore=true)', () => {
     ]);
 
     expect(response.status).toBe(201);
+    // Nothing said where it came from: it stays unknown, never "here"
     expect(watchedRows()).toEqual([storedRow(show, 1, 1)]);
     expect(await prefsOf(show)).toMatchObject({
       paused: 'hide',
       skipped: ['S01E02'],
     });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
+  });
+
+  it('puts each back with the source it had', async () => {
+    const show = setup();
+
+    await post('/watched/batch?restore=true', [
+      batchRow(show, 1, 1, { source: 'plex' }),
+      // An older synced record, read before sources were stored: its tag
+      batchRow(show, 1, 2, { importId: SYNC_TAG }),
+      // From an import no longer open: the id goes, the source stays
+      batchRow(show, 1, 3, {
+        importId: '6f0b2c1e-9d4a-4b7e-8c3f-1a2b3c4d5e6f',
+      }),
+    ]);
+
+    const rows = watchedRows();
+    expect(rows.map((row) => row.source)).toEqual([
+      'plex',
+      'netflix-sync',
+      'csv',
+    ]);
+    expect(rows.map((row) => row.importId)).toEqual([
+      undefined,
+      SYNC_TAG,
+      undefined,
+    ]);
+  });
+
+  it('takes a source only from Undo: a plain mark is marked here', async () => {
+    const show = setup();
+
+    await post('/watched/batch', [batchRow(show, 1, 1, { source: 'plex' })]);
+
+    expect(watchedRows().map((row) => row.source)).toEqual(['here']);
   });
 });
 
@@ -270,6 +361,7 @@ describe('a viewer marks a season', () => {
       seasonNumber: 1,
       seriesId: show,
       slug: `show-${show}`,
+      source: 'here',
       title: `Show ${show}`,
       userId: USER_ID,
       watchedAt: WATCHED_AT,
@@ -308,6 +400,23 @@ describe('a viewer marks a season', () => {
       skipped: ['S01E03'],
     });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
+  });
+
+  it('answers each watched episode with where it came from, older ones too', async () => {
+    const show = setup();
+    db.seed('Watched', [storedRow(show, 1, 1, { importId: SYNC_TAG })]);
+
+    const response = await post(`/watched/series/${show}/season/1?view=track`, {
+      watchedAt: WATCHED_AT,
+      watchProvider: null,
+    });
+
+    const items = (await response.json()) as Array<Record<string, unknown>>;
+    expect(items.map((item) => item.source)).toEqual([
+      'netflix-sync',
+      'here',
+      'here',
+    ]);
   });
 
   it('writes only the episodes that have aired', async () => {
@@ -379,6 +488,9 @@ describe('a viewer marks a whole show', () => {
       'S01E03',
       'S02E02',
     ]);
+    expect(new Set(watchedRows().map((row) => row.source))).toEqual(
+      new Set(['here']),
+    );
     expect(await prefsOf(show)).toMatchObject({
       paused: null,
       skipped: ['S02E01'],
@@ -509,8 +621,8 @@ describe('an import writes a batch (POST /me/imports/:id/batch)', () => {
 
     expect(response.status).toBe(201);
     expect(watchedRows()).toEqual([
-      storedRow(show, 1, 1, { importId }),
-      storedRow(show, 1, 2, { importId }),
+      storedRow(show, 1, 1, { importId, source: 'csv' }),
+      storedRow(show, 1, 2, { importId, source: 'csv' }),
     ]);
     expect(await prefsOf(show)).toMatchObject({
       paused: 'hide',
@@ -548,6 +660,7 @@ describe('a picked sync entry (POST /me/connections/:service/unresolved/resolve)
     expect(row).toEqual(
       storedRow(show, 1, 1, {
         importId: expect.stringMatching(/^netflix-sync:/),
+        source: 'netflix-sync',
         watchProviderLogoPath: row?.watchProviderLogoPath,
         watchProviderName: 'Netflix',
       }),
@@ -615,6 +728,7 @@ describe('a Plex scrobble (the scrobble Lambda)', () => {
         seriesId: show,
         sk: `SERIES#${show}#S001#E002`,
         slug: `show-${show}`,
+        source: 'plex',
         title: `Show ${show}`,
         userId: USER_ID,
         watchedAt: WATCHED_AT,

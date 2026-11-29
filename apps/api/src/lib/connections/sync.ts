@@ -20,6 +20,10 @@ import {
   type StoredSync,
 } from '@/lib/db/connections';
 import {
+  keepMatchedTitles,
+  notThisShowOf,
+} from '@/lib/db/connections/notThisShow';
+import {
   checkpointSync,
   failSync,
   finishSync,
@@ -55,7 +59,9 @@ import { type PagePlay, suggestUnfinished } from './unfinished';
  * started after it is suggested there (./unfinished.ts), never written.
  * Checkpoints after every page. A later
  * sync stops two days before the last synced watch date. A run ends by
- * re-matching open review entries once per matcher version.
+ * re-matching open review entries once per matcher version. A match the
+ * viewer said is not that show (../db/connections/notThisShow.ts) is skipped
+ * everywhere, and the titles it matched are kept per show for that.
  */
 
 /** `stale`: the run lost its claim. `later`: the same message goes again after that many seconds */
@@ -144,10 +150,14 @@ const defaultDeps: SyncDeps = {
 };
 
 type Run = Readonly<{
+  /** A match the viewer said is not that show (read once per run) */
+  isNotThisShow: (serviceTitle: string, seriesId: number) => boolean;
   reader: ServiceReader;
   service: ConnectionService;
   userId: string;
 }>;
+
+type MatchedTitle = Readonly<{ seriesId: number; serviceTitle: string }>;
 
 type Match = ReturnType<typeof createEpisodeMatcher>['match'];
 
@@ -193,10 +203,11 @@ const syncEntries = async (
   match: Match,
   now: number,
 ): Promise<PageResult | 'stale'> => {
-  let { films, newest, unresolved, unresolvedOverflow } = sync;
+  let { films, newest, notThisShow, unresolved, unresolvedOverflow } = sync;
   let reachedEnd = false;
   const toWrite: ImportBatch[number][] = [];
   const plays: PagePlay[] = [];
+  const matched: MatchedTitle[] = [];
 
   for (const entry of entries) {
     if (sync.stopBefore !== null && entry.watchedAt < sync.stopBefore) {
@@ -210,7 +221,16 @@ const syncEntries = async (
       continue;
     }
     const result = await match(row);
+    if (
+      result.kind === 'matched' &&
+      run.isNotThisShow(row.title, result.tvSeries.id)
+    ) {
+      // Not written, not suggested, not kept for review: counted
+      notThisShow += entry.unfinished ? 0 : 1;
+      continue;
+    }
     if (result.kind === 'matched') {
+      matched.push({ seriesId: result.tvSeries.id, serviceTitle: row.title });
       plays.push({
         episodeNumber: result.episode.episodeNumber,
         finished: !entry.unfinished,
@@ -255,6 +275,7 @@ const syncEntries = async (
   // Not held to the claim: Disconnect keeps what was synced, so a page
   // landing just after it is as one landing just before
   const counts = await writeMatches(run, sync, toWrite);
+  await keepMatchedTitles(run.userId, run.service, matched);
   // Written now: a suggestion for one of them (finished at last) is settled
   await resolveOpenOf(
     run.userId,
@@ -281,6 +302,7 @@ const syncEntries = async (
       ...suggested,
       films,
       newest,
+      notThisShow,
       page: sync.page + 1,
       strikes: 0,
     },
@@ -316,6 +338,7 @@ const logRunEnd = (
     films: sync.films,
     invalid: sync.invalid,
     msg: `[${reader.label}] run ${error ? 'failed' : 'done'}`,
+    notThisShow: sync.notThisShow,
     outcome: error ? 'failed' : 'done',
     pages: sync.page,
     reason: error,
@@ -549,6 +572,7 @@ const recheckPage = async (
   const toWrite: Array<Readonly<{ item: ImportBatch[number]; key: string }>> =
     [];
   const unusable: string[] = [];
+  const matched: MatchedTitle[] = [];
   for (const entry of entries) {
     // A suggestion matches by construction: only the viewer marks it
     if (entry.chainId === sync.chainId || entry.kind === 'looks-watched') {
@@ -559,7 +583,15 @@ const recheckPage = async (
       continue;
     }
     const result = await match(entry.row);
-    if (result.kind === 'matched') {
+    // A remembered wrong match stays open, for the viewer to pick
+    if (
+      result.kind === 'matched' &&
+      !run.isNotThisShow(entry.row.title, result.tvSeries.id)
+    ) {
+      matched.push({
+        seriesId: result.tvSeries.id,
+        serviceTitle: entry.row.title,
+      });
       toWrite.push({
         item: importItemOf(result, entry.watchedAt, now),
         key: entry.key,
@@ -580,6 +612,7 @@ const recheckPage = async (
       ),
   );
   await closeUnresolved(userId, service, unusable, 'dismissedAt', now);
+  await keepMatchedTitles(userId, service, matched);
   return { ...sync, ...counts, strikes: 0 };
 };
 
@@ -669,7 +702,12 @@ export const runSync = async (
   ) {
     return 'stale';
   }
-  const run: Run = { reader: deps.readerOf(service), service, userId };
+  const run: Run = {
+    isNotThisShow: await notThisShowOf(userId, service),
+    reader: deps.readerOf(service),
+    service,
+    userId,
+  };
   const { match } = createEpisodeMatcher(deps.catalog);
   const read =
     sync.recheckFrom === undefined

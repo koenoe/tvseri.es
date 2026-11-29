@@ -101,7 +101,7 @@ export const writeWatchedBatch = async (
         importId,
         ...(watchProvider && { watchProvider }),
       })),
-      { source: 'import', unskipped: onWritten },
+      { unskipped: onWritten, writer: 'import' },
     );
   }
 

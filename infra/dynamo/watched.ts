@@ -34,6 +34,7 @@ export const watched = new sst.aws.Dynamo('Watched', {
     // watchedAt: 'number'
     // dateUnknown: true (optional; then no gsi2 keys)
     // importId: 'string' (optional; written by imports, used by Undo)
+    // source: 'string' (where it came from, WatchSource; absent before sources were stored)
   },
   globalIndexes: {
     gsi1: { hashKey: 'gsi1pk', projection: 'all', rangeKey: 'gsi1sk' }, // A show's / a season's episodes

@@ -1,8 +1,8 @@
 import * as v from 'valibot';
 
-import { CONNECTION_SERVICES, syncTagPrefix } from './connection-service';
 import { PositiveIdSchema } from './positive-id';
 import { WatchProviderSchema } from './watch-provider';
+import { ImportIdSchema, isSyncTag, WatchSourceSchema } from './watch-source';
 
 /** ISO 3166-1 alpha-2, e.g. `GB` */
 const RegionSchema = v.pipe(v.string(), v.regex(/^[A-Z]{2}$/));
@@ -74,6 +74,11 @@ export const WatchedItemSchema = v.object({
   seasonNumber: v.number(),
   seriesId: v.number(),
   slug: v.string(),
+  /**
+   * Where it came from, stored on every write since History sources
+   * shipped; read through `watchSourceOf`, which knows older records too
+   */
+  source: v.optional(WatchSourceSchema),
   title: v.string(),
   userId: v.string(),
   watchedAt: v.number(),
@@ -83,6 +88,27 @@ export const WatchedItemSchema = v.object({
 });
 
 export type WatchedItem = Readonly<v.InferOutput<typeof WatchedItemSchema>>;
+
+/**
+ * `GET /user/:id/watched`: a page of History, newest first (`sort_direction`
+ * turns it). Every item has `source` where it is known (`watchSourceOf`);
+ * only the owner's carry `importId`.
+ *
+ * With `?from=<WatchSource>` only that source's watches: a page holds up to
+ * `limit` of them, read from at most a few thousand items, so a short or
+ * even empty page with a `nextCursor` is normal (read on). The first page
+ * (no cursor) of a filtered range (`start_date` and `end_date`) also says
+ * where the source's nearest watches outside it are, for a month it never
+ * touched (HS States 5).
+ */
+export type HistoryPage = Readonly<{
+  items: ReadonlyArray<WatchedItem>;
+  nextCursor: string | null;
+  /** `watchedAt` of the oldest watch from the source after `end_date`; null: none */
+  newer?: number | null;
+  /** `watchedAt` of the newest watch from the source before `start_date`; null: none */
+  older?: number | null;
+}>;
 
 /**
  * Body of the mark-watched routes (season, show). Without
@@ -127,25 +153,8 @@ export const WatchedEpisodeEntrySchema = v.object({
   watchProvider: v.optional(v.nullable(WatchProviderSchema)),
 });
 
-/**
- * An import's id as a request names it: the API mints a UUID per import
- * (`POST /me/imports`), so anything else is refused before it is looked up.
- */
-export const ImportIdSchema = v.pipe(v.string(), v.uuid());
-
-/**
- * Whether an import id is a sync's tag (`<service>-sync:<id>`, any service):
- * a sync's writes carry one in place of an import id.
- */
-export const isSyncTag = (tag: string): boolean =>
-  CONNECTION_SERVICES.some((service) => {
-    const prefix = syncTagPrefix(service);
-    return (
-      tag.startsWith(prefix) && v.is(ImportIdSchema, tag.slice(prefix.length))
-    );
-  });
-
-const SyncTagSchema = v.pipe(v.string(), v.check(isSyncTag));
+/** A sync's tag in place of an import id (`<service>-sync:<uuid>`) */
+export const SyncTagSchema = v.pipe(v.string(), v.check(isSyncTag));
 
 /** Most episodes one watched batch request takes (mark and unmark) */
 export const WATCHED_BATCH_MAX = 50;
@@ -157,6 +166,11 @@ export const CreateWatchedItemBatchSchema = v.pipe(
       // Undo of an unmark puts an imported or synced episode back with its
       // tag; the API keeps an import's only for the caller's open last import
       importId: v.optional(v.union([ImportIdSchema, SyncTagSchema])),
+      /**
+       * Undo of an unmark: the source the record had, as the reads gave it
+       * (none for an older record nothing names). Ignored on any other mark
+       */
+      source: v.optional(WatchSourceSchema),
       userId: boundedString(64),
     }),
   ),

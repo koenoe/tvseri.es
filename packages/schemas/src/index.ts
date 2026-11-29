@@ -47,5 +47,6 @@ export * from './tmdb';
 export * from './tv-series';
 export * from './user';
 export * from './watch-provider';
+export * from './watch-source';
 export * from './watched';
 export * from './webhook';

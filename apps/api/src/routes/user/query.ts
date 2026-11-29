@@ -1,4 +1,4 @@
-import { FollowIncludeSchema } from '@tvseri.es/schemas';
+import { FollowIncludeSchema, WatchSourceSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import { parseLimit } from '@/utils/query';
@@ -21,7 +21,12 @@ const dateRange = {
 
 export const DateRangeQuerySchema = v.object(dateRange);
 
-export const HistoryQuerySchema = v.object({ ...page, ...dateRange });
+/** History's pages; `from`: only the watches from one source (Came from) */
+export const HistoryQuerySchema = v.object({
+  ...page,
+  ...dateRange,
+  from: v.optional(WatchSourceSchema),
+});
 
 /** `?include=facts` costs a facts lookup and a Watched query per item: the UI pages are 5 and 20 */
 const LIST_FACTS_MAX_LIMIT = 24;

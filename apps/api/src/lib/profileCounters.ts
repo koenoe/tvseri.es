@@ -1,18 +1,30 @@
 import {
+  WATCH_SOURCES,
+  type WatchSource,
+  type WatchSourceCounts,
+} from '@tvseri.es/schemas';
+
+import {
   addToCounter,
   getCounter,
   replaceCounter,
   setCounter,
 } from '@/lib/db/cache';
-import { getAllWatched, getWatchedCount } from '@/lib/db/watched';
+import {
+  getAllWatched,
+  getWatchedBySeries,
+  getWatchedCount,
+} from '@/lib/db/watched';
 import { countsInStats } from '@/lib/stats/regular';
 
 /**
  * All-time profile counters in the Cache table, kept up to date with atomic
  * deltas by the watched stream subscriber (lambdas/watched.ts). When a counter
- * is missing, the API computes it once and seeds it.
+ * is missing, the API computes it once and seeds it: the episode count, its
+ * minutes, and the count per source (Came from), one counter per source plus
+ * one for episodes nothing names.
  *
- * Both are permanent. A delta that races the seeding read, a retried stream
+ * All are permanent. A delta that races the seeding read, a retried stream
  * batch or a MODIFY that changed a runtime can make them drift; the nightly
  * job recomputes both from the read it already does and corrects them
  * (`healWatchedCounters`). A count item that still carries an `expiresAt`
@@ -25,6 +37,14 @@ const watchedRuntimeCacheKey = (userId: string) =>
 const watchedCountCacheKey = (userId: string) =>
   `profile:${userId}:watched-count`;
 
+/** A source counter: one source's episodes, or (`none`) those nothing names */
+type SourceBucket = WatchSource | 'none';
+const SOURCE_BUCKETS: ReadonlyArray<SourceBucket> = [...WATCH_SOURCES, 'none'];
+const bucketOf = (source: WatchSource | undefined): SourceBucket =>
+  source ?? 'none';
+const watchedSourceCacheKey = (userId: string, bucket: SourceBucket) =>
+  `profile:${userId}:watched-source:${bucket}`;
+
 /**
  * Every Cache key a user's profile counters live under: the current ones
  * and the runtime counter's earlier versions, which may still exist
@@ -33,6 +53,7 @@ const watchedCountCacheKey = (userId: string) =>
 export const profileCounterCacheKeys = (userId: string) => [
   watchedCountCacheKey(userId),
   watchedRuntimeCacheKey(userId),
+  ...SOURCE_BUCKETS.map((bucket) => watchedSourceCacheKey(userId, bucket)),
   `profile:${userId}:watched-runtime`,
   `profile:${userId}:watched-runtime:v2`,
 ];
@@ -59,16 +80,39 @@ const applyCounterDeltas = async (
   );
 };
 
+/** Per user, per source (undefined: nothing names it), a change in episodes */
+export type SourceDeltas = ReadonlyMap<
+  string,
+  ReadonlyMap<WatchSource | undefined, number>
+>;
+
 export const applyWatchedCounterDeltas = async ({
   countDeltas,
   runtimeDeltas,
+  sourceDeltas,
 }: Readonly<{
   countDeltas: ReadonlyMap<string, number>;
   runtimeDeltas: ReadonlyMap<string, number>;
+  sourceDeltas: SourceDeltas;
 }>) => {
+  const bySource = SOURCE_BUCKETS.map((bucket) =>
+    applyCounterDeltas(
+      new Map(
+        [...sourceDeltas].map(([userId, deltas]) => [
+          userId,
+          [...deltas]
+            .filter(([source]) => bucketOf(source) === bucket)
+            .reduce((sum, [, delta]) => sum + delta, 0),
+        ]),
+      ),
+      (userId) => watchedSourceCacheKey(userId, bucket),
+      `source ${bucket}`,
+    ),
+  );
   await Promise.all([
     applyCounterDeltas(runtimeDeltas, watchedRuntimeCacheKey, 'runtime'),
     applyCounterDeltas(countDeltas, watchedCountCacheKey, 'count'),
+    ...bySource,
   ]);
 };
 
@@ -120,20 +164,79 @@ export const getAllTimeWatchedRuntime = async (userId: string) => {
   return runtime;
 };
 
+type SourceCounters = Readonly<Record<SourceBucket, number | undefined>>;
+
+const readSourceCounters = async (userId: string): Promise<SourceCounters> =>
+  Object.fromEntries(
+    await Promise.all(
+      SOURCE_BUCKETS.map(
+        async (bucket) =>
+          [
+            bucket,
+            await getCounter(watchedSourceCacheKey(userId, bucket)),
+          ] as const,
+      ),
+    ),
+  ) as SourceCounters;
+
+/** The source counters as counts, when every one is there */
+const toSourceCounts = (
+  counters: SourceCounters,
+): WatchSourceCounts | undefined => {
+  const values = SOURCE_BUCKETS.map((bucket) => counters[bucket]);
+  if (values.some((value) => value === undefined || value < 0)) {
+    return undefined;
+  }
+  return {
+    sources: Object.fromEntries(
+      WATCH_SOURCES.map((source) => [source, counters[source]]),
+    ) as Record<WatchSource, number>,
+    unknown: counters.none ?? 0,
+  };
+};
+
+/**
+ * All-time watched regular episodes per source (Came from): the counters,
+ * or, when any is missing (no one had them before sources, and the nightly
+ * job only visits recent watchers), every one computed from one read of the
+ * user's items and seeded.
+ */
+export const getAllTimeSourceCounts = async (
+  userId: string,
+): Promise<WatchSourceCounts> => {
+  const stored = toSourceCounts(await readSourceCounters(userId));
+  if (stored) {
+    return stored;
+  }
+  const { sources } = (await getWatchedBySeries(userId)).totals;
+  await Promise.all(
+    SOURCE_BUCKETS.map((bucket) =>
+      setCounter(
+        watchedSourceCacheKey(userId, bucket),
+        bucket === 'none' ? sources.unknown : sources.sources[bucket],
+        { ttl: null },
+      ),
+    ),
+  );
+  return sources;
+};
+
 type Counters = Readonly<{
   count: number | undefined;
   runtime: number | undefined;
+  sources: SourceCounters;
 }>;
 
-/** Both counters as stored (undefined: missing, or expired), for the heal */
+/** Every counter as stored (undefined: missing, or expired), for the heal */
 export const readWatchedCounters = async (
   userId: string,
 ): Promise<Counters> => {
-  const [count, runtime] = await Promise.all([
+  const [count, runtime, sources] = await Promise.all([
     getCounter(watchedCountCacheKey(userId)),
     getCounter(watchedRuntimeCacheKey(userId)),
+    readSourceCounters(userId),
   ]);
-  return { count, runtime };
+  return { count, runtime, sources };
 };
 
 /**
@@ -147,10 +250,14 @@ export const readWatchedCounters = async (
 export const healWatchedCounters = async (
   userId: string,
   read: Counters,
-  actual: Readonly<{ count: number; runtime: number }>,
+  actual: Readonly<{
+    count: number;
+    runtime: number;
+    sources: WatchSourceCounts;
+  }>,
 ) => {
   const heal = async (
-    label: 'count' | 'runtime',
+    label: string,
     key: string,
     before: number | undefined,
     after: number,
@@ -172,6 +279,16 @@ export const healWatchedCounters = async (
       watchedRuntimeCacheKey(userId),
       read.runtime,
       actual.runtime,
+    ),
+    ...SOURCE_BUCKETS.map((bucket) =>
+      heal(
+        `source ${bucket}`,
+        watchedSourceCacheKey(userId, bucket),
+        read.sources[bucket],
+        bucket === 'none'
+          ? actual.sources.unknown
+          : actual.sources.sources[bucket],
+      ),
     ),
   ]);
 };

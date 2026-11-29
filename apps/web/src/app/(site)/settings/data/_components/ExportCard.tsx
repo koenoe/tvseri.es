@@ -47,7 +47,7 @@ const episodesSkeleton = <EpisodesSkeleton />;
  */
 export default function ExportCard() {
   return (
-    <DataCard dot="bg-white/75" title="Export">
+    <DataCard dot="bg-white/75" isNew title="Export">
       <DataRow
         action={
           <DownloadButton file="history" label="Download watch history" />

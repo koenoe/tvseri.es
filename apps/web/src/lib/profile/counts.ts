@@ -94,3 +94,10 @@ export function readProfileCounts(
 /** Shows the user has watched anything of: the finished and the in-progress ones */
 export const showsWatched = (finished: number, watching: number): number =>
   finished + watching;
+
+/**
+ * What `showsWatched` is called wherever it is shown ("230 watched series"):
+ * the Library's "All series" counts more (the watchlist and favourites not
+ * started), so the bare word would read as that number.
+ */
+export const SHOWS_WATCHED_LABEL = 'watched series';

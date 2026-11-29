@@ -10,7 +10,7 @@ import type {
   StatsWatchedSeriesItem,
   StatsWeeklyItem,
 } from '@tvseri.es/schemas';
-import { buildPosterImageUrl, yearWeekIndex } from '@tvseri.es/utils';
+import { buildPosterImageUrl } from '@tvseri.es/utils';
 
 import { getAllListItems } from '@/lib/db/list';
 
@@ -22,12 +22,8 @@ import {
 import { getAllTimeStats } from './allTime';
 import { getStatsCaches, setStatsCache } from './cache';
 import { calculateMetrics, getUniqueSeriesIds } from './calculations';
-import {
-  getWatchedItemsForLocalYear,
-  getWatchedItemsForYear,
-  type StatsWatchedItem,
-  utcYear,
-} from './data';
+import { getWatchedItemsForYear, type StatsWatchedItem } from './data';
+import { localWeekIndex, localYear } from './days';
 import {
   calculateDaily,
   calculateFinished,
@@ -37,9 +33,11 @@ import {
 } from './segments';
 import { fetchStatsSeriesMeta } from './seriesMeta';
 
+/** Episodes and runtime per week of local days */
 const calculateWeekly = (
   items: ReadonlyArray<StatsWatchedItem>,
   year: number,
+  timeZone: string,
 ): StatsWeeklyItem[] => {
   const weekCounts = Array.from({ length: 53 }, (_, i) => ({
     episodes: 0,
@@ -49,7 +47,7 @@ const calculateWeekly = (
   }));
 
   items.forEach((item) => {
-    const weekIndex = yearWeekIndex(item.watchedAt, year);
+    const weekIndex = localWeekIndex(item.watchedAt, timeZone, year);
 
     if (weekIndex >= 0 && weekIndex < 53) {
       weekCounts[weekIndex]!.episodes += 1;
@@ -81,9 +79,9 @@ const calculateWatchedSeries = (
 
 /** What a segment is computed from */
 type SegmentInput = Readonly<{
-  /** The year's watches (UTC year), read only by the segments that use them */
+  /** The year's watches (local year), read only by the segments that use them */
   load: () => Promise<StatsWatchedItem[]>;
-  /** The user's zone (from their country): `when` and the days of `daily` */
+  /** The user's zone (from their country): the year, its days and weeks */
   timeZone: string;
   userId: string;
   year: number;
@@ -94,16 +92,16 @@ const SEGMENTS = {
     aggregateCountries(
       await fetchStatsSeriesMeta(getUniqueSeriesIds(await load())),
     ),
-  // Its own read: the year's days are local days (getWatchedItemsForLocalYear)
-  daily: async ({ timeZone, userId, year }: SegmentInput) =>
-    calculateDaily(
-      await getWatchedItemsForLocalYear(userId, year, timeZone),
-      timeZone,
-    ),
-  finished: async ({ load, userId, year }: SegmentInput) => {
+  daily: async ({ load, timeZone }: SegmentInput) =>
+    calculateDaily(await load(), timeZone),
+  finished: async ({ load, timeZone, userId, year }: SegmentInput) => {
     const [items, finishedItems] = await Promise.all([
       load(),
-      getAllListItems({ ...utcYear(year), listId: 'WATCHED', userId }),
+      getAllListItems({
+        ...localYear(year, timeZone),
+        listId: 'WATCHED',
+        userId,
+      }),
     ]);
     return calculateFinished(items, finishedItems);
   },
@@ -116,15 +114,20 @@ const SEGMENTS = {
       load(),
       getAllTimeStats(userId, timeZone),
     ]);
-    return calculateNewOrBack(items, new Map(allTime.firstWatch), year);
+    return calculateNewOrBack(
+      items,
+      new Map(allTime.firstWatch),
+      year,
+      timeZone,
+    );
   },
   providers: async ({ load }: SegmentInput) => aggregateProviders(await load()),
-  shows: async ({ load, year }: SegmentInput) =>
-    calculateShows(await load(), year),
+  shows: async ({ load, timeZone, year }: SegmentInput) =>
+    calculateShows(await load(), year, timeZone),
   'watched-series': async ({ load }: SegmentInput) =>
     calculateWatchedSeries(await load()),
-  weekly: async ({ load, year }: SegmentInput) =>
-    calculateWeekly(await load(), year),
+  weekly: async ({ load, timeZone, year }: SegmentInput) =>
+    calculateWeekly(await load(), year, timeZone),
   when: async ({ load, timeZone }: SegmentInput) =>
     calculateWhen(await load(), timeZone),
 };
@@ -142,7 +145,7 @@ export const computeYearSegment = async (
   segment: YearSegment,
 ) => {
   const result = await SEGMENTS[segment]({
-    load: () => getWatchedItemsForYear(userId, year),
+    load: () => getWatchedItemsForYear(userId, year, timeZone),
     timeZone,
     userId,
     year,
@@ -152,32 +155,63 @@ export const computeYearSegment = async (
   return result;
 };
 
+/** StatsMetrics as cached: with the zone its days were counted in */
+type CachedMetrics = StatsMetrics & Readonly<{ timeZone?: string }>;
+
 /**
- * A cached StatsMetrics with zero runtime but watched episodes comes from
- * before runtimes were backfilled: recompute it.
+ * A cached StatsMetrics is used only when counted in the user's zone (one
+ * from before a country change, or from before the tiles counted local
+ * days, is computed again), and not with zero runtime but watched episodes
+ * (cached before runtimes were backfilled).
  */
-const isStaleMetrics = (metrics: StatsMetrics | null | undefined) =>
-  metrics?.totalRuntime === 0 && metrics.episodeCount > 0;
-
 const isUsableMetrics = (
-  metrics: StatsMetrics | null | undefined,
-): metrics is StatsMetrics => !!metrics && !isStaleMetrics(metrics);
+  metrics: CachedMetrics | null | undefined,
+  timeZone: string,
+): metrics is CachedMetrics =>
+  !!metrics &&
+  metrics.timeZone === timeZone &&
+  !(metrics.totalRuntime === 0 && metrics.episodeCount > 0);
 
-const computeMetrics = async (userId: string, year: number) => {
-  const items = await getWatchedItemsForYear(userId, year);
-  const metrics = calculateMetrics(items, year);
+const toMetrics = ({
+  avgPerDay,
+  episodeCount,
+  longestStreak,
+  seriesCount,
+  totalRuntime,
+}: CachedMetrics): StatsMetrics => ({
+  avgPerDay,
+  episodeCount,
+  longestStreak,
+  seriesCount,
+  totalRuntime,
+});
 
-  await setStatsCache(userId, year, 'metrics', metrics);
+const computeMetrics = async (
+  userId: string,
+  year: number,
+  timeZone: string,
+) => {
+  const items = await getWatchedItemsForYear(userId, year, timeZone);
+  const metrics = calculateMetrics(items, year, timeZone);
+
+  await setStatsCache<CachedMetrics>(userId, year, 'metrics', {
+    ...metrics,
+    timeZone,
+  });
   return metrics;
 };
 
 /**
  * StatsMetrics for this year and last year (the summary), each from its own
  * per-year cache key when present; a missing year computes and caches only
- * its metrics.
+ * its metrics. Counted in `timeZone`, the user's (`timeZoneForCountry`).
  */
-export const getSummaryMetrics = async (userId: string, year: number) => {
-  const [cachedCurrent, cachedPrevious] = await getStatsCaches<StatsMetrics>(
+export const getSummaryMetrics = async (
+  userId: string,
+  year: number,
+  timeZone: string,
+) => {
+  const [cachedCurrent, cachedPrevious] = await getStatsCaches<CachedMetrics>(
     [
       [year, 'metrics'],
       [year - 1, 'metrics'],
@@ -186,12 +220,12 @@ export const getSummaryMetrics = async (userId: string, year: number) => {
   );
 
   const [current, previous] = await Promise.all([
-    isUsableMetrics(cachedCurrent)
-      ? cachedCurrent
-      : computeMetrics(userId, year),
-    isUsableMetrics(cachedPrevious)
-      ? cachedPrevious
-      : computeMetrics(userId, year - 1),
+    isUsableMetrics(cachedCurrent, timeZone)
+      ? toMetrics(cachedCurrent)
+      : computeMetrics(userId, year, timeZone),
+    isUsableMetrics(cachedPrevious, timeZone)
+      ? toMetrics(cachedPrevious)
+      : computeMetrics(userId, year - 1, timeZone),
   ]);
 
   return { current, previous };

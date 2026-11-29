@@ -15,7 +15,6 @@
     "@tvseri.es/import": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",
     "@tvseri.es/utils": "workspace:*",
-    "date-fns": "^4.4.0",
     "hono": "^4.13.23",
     "path-to-regexp": "^9.0.0",
     "sst": "catalog:",

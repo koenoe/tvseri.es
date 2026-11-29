@@ -2,7 +2,8 @@
  * The 53 visual weeks of a year, as the API counts them (`yearWeekIndex`
  * in `@tvseri.es/utils`): ISO weeks, Monday to Sunday; week 0
  * starts on the Monday of ISO week 1 (which can fall in December before).
- * All UTC.
+ * The API puts each watch on its local day (the user's zone) first; the
+ * day arithmetic here is plain UTC calendar dates.
  */
 
 import { DAY_MS, firstMondayOf, yearWeekIndex } from '@tvseri.es/utils';

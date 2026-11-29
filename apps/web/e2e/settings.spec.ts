@@ -209,9 +209,11 @@ test.describe('settings signed in (phone)', () => {
 });
 
 /**
- * "shows" in the header and in Your data are the shows you have watched
- * anything of (finished or in progress), the profile's "finished" is the
- * finished ones only: sam has 31 finished and 2 in progress.
+ * "watched series" in the header and in Your data are the shows you have
+ * watched anything of (finished or in progress; the Library's All series
+ * also counts the watchlist and favourites not started), the profile's
+ * "finished" is the finished ones only: sam has 31 finished and 2 in
+ * progress.
  */
 test.describe('settings show counts', () => {
   test.beforeEach(async ({ context }) => {
@@ -222,9 +224,11 @@ test.describe('settings show counts', () => {
     page,
   }) => {
     await page.goto('/settings/data');
-    await expect(page.getByText('33 series').first()).toBeVisible();
+    await expect(page.getByText('33 watched series').first()).toBeVisible();
     const tile = page.locator('b', { hasText: /^33$/ }).locator('..');
-    await expect(tile.getByText('series', { exact: true })).toBeVisible();
+    await expect(
+      tile.getByText('watched series', { exact: true }),
+    ).toBeVisible();
     await page.goto('/settings/profile');
     await expect(page.getByText(/820 episodes, 31 finished/)).toBeVisible();
   });

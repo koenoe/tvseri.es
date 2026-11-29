@@ -1,6 +1,8 @@
 import { formatGrouped } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
 
+import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
+
 import {
   loadFirstMarkYear,
   loadRuntimeMinutes,
@@ -13,7 +15,7 @@ const DASH = '–';
 /** The four tiles' labels, in order: static, so the placeholder shows them */
 export const STATS_LABELS = [
   'episodes',
-  'shows',
+  SHOWS_WATCHED_LABEL,
   'hours',
   'your first mark',
 ] as const;
@@ -34,8 +36,8 @@ export function Tile({
 export const STATS_GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4';
 
 /**
- * The four numbers: episodes, finished shows, hours
- * and the year of your first mark. A number that didn't load is a dash, so
+ * The four numbers: episodes, watched series (finished or in progress),
+ * hours and the year of your first mark. A number that didn't load is a dash, so
  * the others still show. Per user, never cached.
  */
 export default async function DataStats() {
@@ -51,12 +53,12 @@ export default async function DataStats() {
   const hoursValue =
     minutes === null ? DASH : formatGrouped(Math.round(minutes / 60));
   const firstYearValue = firstYear === null ? DASH : String(firstYear);
+  const values = [episodesValue, showsValue, hoursValue, firstYearValue];
   return (
     <div className={STATS_GRID}>
-      <Tile label="episodes" value={episodesValue} />
-      <Tile label="series" value={showsValue} />
-      <Tile label="hours" value={hoursValue} />
-      <Tile label="your first mark" value={firstYearValue} />
+      {STATS_LABELS.map((label, index) => (
+        <Tile key={label} label={label} value={values[index]} />
+      ))}
     </div>
   );
 }

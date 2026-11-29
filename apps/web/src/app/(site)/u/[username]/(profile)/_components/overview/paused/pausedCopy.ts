@@ -12,6 +12,17 @@ export function lastWatchedLine(
   return `Last watched ${formatWhen(item.lastWatchedAt, now, { capital: false })}`;
 }
 
+/**
+ * The empty lane's line: before anything is watched (day zero) what fills
+ * the lane, after that that no show in progress has stalled, as Catching up
+ * says "No episodes are piling up."
+ */
+export function pausedEmptyLine(dayZero: boolean): string {
+  return dayZero
+    ? 'Series you haven’t touched in 3 months.'
+    : 'No series in progress has gone 3 months without a watch.';
+}
+
 /** The rows that stay after some were answered */
 export function withoutAnswered<T extends Readonly<{ seriesId: number }>>(
   rows: ReadonlyArray<T>,

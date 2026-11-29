@@ -39,6 +39,7 @@ describe('calculateShows', () => {
         at('2026-01-01T20:00:00Z', { seriesId: 2, title: 'Show 2' }),
       ],
       2025,
+      'UTC',
     );
 
     expect(shows.map((show) => show.id)).toEqual([2, 1]);
@@ -324,6 +325,7 @@ describe('calculateNewOrBack', () => {
         [3, Date.parse('2025-02-03T20:00:00Z')],
       ]),
       2025,
+      'UTC',
     );
 
     expect(result.new.map((show) => show.id)).toEqual([3, 1]);

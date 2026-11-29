@@ -12,16 +12,22 @@ function NewBadge() {
   );
 }
 
-/** A card with a dot header; `danger` is the muted red one. */
+/**
+ * A card with a dot header; `danger` is the muted red one. `isNew` puts the
+ * "New" badge on a card that offers something new (Export); off by default,
+ * so a card never claims it by inheriting it.
+ */
 export function DataCard({
   children,
   danger = false,
   dot,
+  isNew = false,
   title,
 }: Readonly<{
   children: ReactNode;
   danger?: boolean;
   dot: string;
+  isNew?: boolean;
   title: string;
 }>) {
   const classes = cn(
@@ -35,7 +41,7 @@ export function DataCard({
       <div className="-mb-2 flex min-h-6 items-center gap-3">
         <Dot colour={dot} />
         <h3 className="text-body">{title}</h3>
-        <NewBadge />
+        {isNew ? <NewBadge /> : null}
       </div>
       {children}
     </section>

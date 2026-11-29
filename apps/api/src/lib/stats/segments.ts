@@ -20,9 +20,10 @@ import {
   DAY_MS,
   dayKeyIn,
   todayUtc,
-  yearWeekIndex,
   zonedParts,
 } from '@tvseri.es/utils';
+
+import { dayMs, localWeekIndex, localYear, longestRun } from './days';
 
 export type SegmentItem = Readonly<
   Pick<
@@ -40,8 +41,6 @@ export type SegmentItem = Readonly<
 
 const poster = (posterPath: string) =>
   posterPath ? buildPosterImageUrl(posterPath) : null;
-
-const dayMs = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
 type SeriesTotals = Readonly<{
   episodes: number;
@@ -75,15 +74,16 @@ const totalsPerSeries = (items: ReadonlyArray<SegmentItem>) => {
   return totals;
 };
 
-/** Series × week, in the order first watched */
+/** Series × week (of local days), in the order first watched */
 export const calculateShows = (
   items: ReadonlyArray<SegmentItem>,
   year: number,
+  timeZone: string,
 ): StatsShows => {
   const weeks = new Map<number, number[]>();
   for (const item of items) {
     const row = weeks.get(item.seriesId) ?? Array(53).fill(0);
-    row[yearWeekIndex(item.watchedAt, year)] += 1;
+    row[localWeekIndex(item.watchedAt, timeZone, year)] += 1;
     weeks.set(item.seriesId, row);
   }
 
@@ -179,24 +179,12 @@ export const calculateDaily = (
       null,
     );
 
-  let longest: StatsDaily['longestStreak'] = null;
-  let run = { days: 0, from: '', to: '' };
-  for (const { date } of days) {
-    run =
-      run.days > 0 && dayMs(date) - dayMs(run.to) === DAY_MS
-        ? { ...run, days: run.days + 1, to: date }
-        : { days: 1, from: date, to: date };
-    if (!longest || run.days > longest.days) {
-      longest = run;
-    }
-  }
-
   return {
     activeDays: days.length,
     busiestDay,
     busiestWeek,
     days,
-    longestStreak: longest,
+    longestStreak: longestRun(days.map(({ date }) => date)),
     timeZone,
   };
 };
@@ -282,13 +270,14 @@ export const calculateWhen = (
   };
 };
 
-/** Series first watched ever in the year, and series seen before it */
+/** Series first watched ever in the (local) year, and series seen before it */
 export const calculateNewOrBack = (
   items: ReadonlyArray<SegmentItem>,
   firstWatch: ReadonlyMap<number, number>,
   year: number,
+  timeZone: string,
 ): StatsNewOrBack => {
-  const start = Date.parse(`${year}-01-01T00:00:00.000Z`);
+  const start = localYear(year, timeZone).startDate.getTime();
   const ranked = [...totalsPerSeries(items)].sort(
     ([, a], [, b]) => b.runtimeMinutes - a.runtimeMinutes,
   );

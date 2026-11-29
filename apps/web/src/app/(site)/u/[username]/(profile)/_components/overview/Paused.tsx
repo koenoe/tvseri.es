@@ -20,6 +20,7 @@ import LaneGhost, {
 import { LANE_CAPS } from '../blocks/laneCaps';
 import { LANE_ROW_BUTTON } from '../blocks/laneRowButton';
 import PausedLane from './paused/PausedLane';
+import { lastWatchedLine, pausedEmptyLine } from './paused/pausedCopy';
 import {
   PAUSED_ACTIONS,
   PAUSED_META,
@@ -33,8 +34,6 @@ import {
 const POSTER = cn('row-span-2 shrink-0', PAUSED_POSTER);
 /** The title's line box, a bar in it */
 const TITLE = cn(PAUSED_TITLE, 'flex');
-
-import { lastWatchedLine } from './paused/pausedCopy';
 
 /**
  * Paused: in-progress shows not watched for over 3 months, asked "Still
@@ -55,9 +54,7 @@ export default async function Paused({
     slug: item.slug,
     title: item.title,
   }));
-  const emptyLine = isDayZero(overview)
-    ? 'Series you haven’t touched in 3 months.'
-    : 'You finish what you start.';
+  const emptyLine = pausedEmptyLine(isDayZero(overview));
   return <PausedLane emptyLine={emptyLine} rows={rows} />;
 }
 

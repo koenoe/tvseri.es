@@ -27,26 +27,38 @@ const statsJson = (c: Context, value: unknown) => {
   return c.json(value);
 };
 
+/** The user and the zone their stats count days and years in */
+const statsUser = (c: Context<{ Variables: Variables }>) => {
+  const { country, id } = c.get('user');
+  return { timeZone: timeZoneForCountry(country), userId: id };
+};
+
 // Summary endpoint: totalRuntime, episodeCount, seriesCount, longestStreak, avgPerDay
 app.get('/:id/stats/:year/summary', user(), yearMiddleware(), async (c) => {
-  const { id: userId } = c.get('user');
+  const { timeZone, userId } = statsUser(c);
 
   // Read from the per-year `metrics` cache (see getSummaryMetrics)
-  return statsJson(c, await getSummaryMetrics(userId, c.get('year')));
+  return statsJson(c, await getSummaryMetrics(userId, c.get('year'), timeZone));
 });
 
 app.get(
   '/:id/stats/:year/favorites-count',
   user(),
   yearMiddleware(),
-  async (c) =>
-    statsJson(c, await getFavoritesCount(c.get('user').id, c.get('year'))),
+  async (c) => {
+    const { timeZone, userId } = statsUser(c);
+    return statsJson(
+      c,
+      await getFavoritesCount(userId, c.get('year'), timeZone),
+    );
+  },
 );
 
 // First and last watch of the year
-app.get('/:id/stats/:year/spotlight', user(), yearMiddleware(), async (c) =>
-  statsJson(c, await getYearSpotlight(c.get('user').id, c.get('year'))),
-);
+app.get('/:id/stats/:year/spotlight', user(), yearMiddleware(), async (c) => {
+  const { timeZone, userId } = statsUser(c);
+  return statsJson(c, await getYearSpotlight(userId, c.get('year'), timeZone));
+});
 
 const isInZone = (value: unknown, timeZone: string) =>
   typeof value !== 'object' ||
@@ -60,13 +72,13 @@ const isInZone = (value: unknown, timeZone: string) =>
  */
 const yearSegment =
   (segment: YearSegment) => async (c: Context<{ Variables: Variables }>) => {
-    const { country, id: userId } = c.get('user');
+    const { timeZone, userId } = statsUser(c);
     const year = c.get('year');
-    const timeZone = timeZoneForCountry(country);
 
     const cached = await getStatsCache(userId, year, segment);
-    // A segment counted in a zone (`daily`, `when`) is stale once the user's
-    // country moved them to another one
+    // A segment that names its zone (`daily`, `when`) is stale once the
+    // user's country moved them to another one; the others (counted in the
+    // same local year) catch up when their day in the cache runs out
     if (cached && isInZone(cached, timeZone)) {
       return statsJson(c, cached);
     }

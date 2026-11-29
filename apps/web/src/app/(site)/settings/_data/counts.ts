@@ -19,7 +19,7 @@ export type SettingsCounts = Readonly<{
   episodes: number | null;
   /** Shows with a finish: the profile's "N finished" (the preview) */
   finished: number | null;
-  /** Shows the viewer has watched anything of, finished or not (the header and Your data say "shows") */
+  /** Shows the viewer has watched anything of, finished or not (the header and Your data say "watched series") */
   shows: number | null;
   followers: number | null;
   following: number | null;

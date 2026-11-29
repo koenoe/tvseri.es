@@ -15,14 +15,15 @@ import { getListItemsCount } from '@/lib/db/list';
 import { getWatched } from '@/lib/db/watched';
 
 import { getStatsCache, setStatsCache } from './cache';
-import { utcYear } from './data';
+import { localYear } from './days';
 import { countsInStats } from './regular';
 import { spotlightItem } from './segments';
 
-/** Favourites added in the year and in the year before */
+/** Favourites added in the (local) year and in the year before */
 export const getFavoritesCount = async (
   userId: string,
   year: number,
+  timeZone: string,
 ): Promise<StatsFavoritesCount> => {
   const cached = await getStatsCache<StatsFavoritesCount>(
     userId,
@@ -34,8 +35,16 @@ export const getFavoritesCount = async (
   }
 
   const [current, previous] = await Promise.all([
-    getListItemsCount({ ...utcYear(year), listId: 'FAVORITES', userId }),
-    getListItemsCount({ ...utcYear(year - 1), listId: 'FAVORITES', userId }),
+    getListItemsCount({
+      ...localYear(year, timeZone),
+      listId: 'FAVORITES',
+      userId,
+    }),
+    getListItemsCount({
+      ...localYear(year - 1, timeZone),
+      listId: 'FAVORITES',
+      userId,
+    }),
   ]);
   const result = { current, previous };
 
@@ -82,10 +91,11 @@ const toSpotlight = async (item: WatchedItem | undefined) => {
   };
 };
 
-/** The year's first and last watch (regular episodes only) */
+/** The (local) year's first and last watch (regular episodes only) */
 export const getYearSpotlight = async (
   userId: string,
   year: number,
+  timeZone: string,
 ): Promise<StatsSpotlight> => {
   const cached = await getStatsCache<StatsSpotlight>(userId, year, 'spotlight');
   if (cached) {
@@ -96,7 +106,7 @@ export const getYearSpotlight = async (
   // index orders those arbitrarily (spotlightItem picks by episode)
   const fromEnd = async (end: 'first' | 'last') => {
     const { items } = await getWatched({
-      ...utcYear(year),
+      ...localYear(year, timeZone),
       options: {
         limit: SPOTLIGHT_READ,
         sortDirection: end === 'first' ? 'asc' : 'desc',

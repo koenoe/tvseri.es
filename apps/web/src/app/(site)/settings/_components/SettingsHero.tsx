@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
 import { memberSince } from '@/lib/profile/memberSince';
 import { loadConnectionStatuses } from '../_data/connections';
 import { loadSettingsCounts } from '../_data/counts';
@@ -70,7 +71,7 @@ async function HeroMeta() {
       ) : null}
       {counts.shows !== null ? (
         <MetaItem icon={showGlyph}>
-          {plural(counts.shows, 'series', 'series')}
+          {plural(counts.shows, SHOWS_WATCHED_LABEL, SHOWS_WATCHED_LABEL)}
         </MetaItem>
       ) : null}
       <span className="contents max-md:hidden">

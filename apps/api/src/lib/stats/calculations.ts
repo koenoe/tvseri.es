@@ -1,55 +1,22 @@
 import type { StatsMetrics, WatchedItem } from '@tvseri.es/schemas';
-import {
-  addDays,
-  differenceInDays,
-  isEqual,
-  isLeapYear,
-  startOfDay,
-} from 'date-fns';
+import { dayKeyIn } from '@tvseri.es/utils';
+
+import { daysInYearSoFar, longestRun } from './days';
 
 type MetricsItem = Readonly<
   Pick<WatchedItem, 'runtime' | 'seriesId' | 'watchedAt'>
 >;
 
-const calculateLongestStreak = (items: ReadonlyArray<MetricsItem>): number => {
-  const uniqueDays = new Set(
-    items.map((item) => startOfDay(item.watchedAt).getTime()),
-  );
-  const watchDates = Array.from(uniqueDays)
-    .sort((a, b) => a - b)
-    .map((timestamp) => new Date(timestamp));
-
-  let longestStreak = watchDates.length > 0 ? 1 : 0;
-  let currentStreak = 1;
-
-  for (let i = 1; i < watchDates.length; i++) {
-    const expectedDate = addDays(watchDates[i - 1]!, 1);
-    if (isEqual(startOfDay(expectedDate), startOfDay(watchDates[i]!))) {
-      currentStreak++;
-      longestStreak = Math.max(longestStreak, currentStreak);
-    } else {
-      currentStreak = 1;
-    }
-  }
-
-  return longestStreak;
-};
-
-const getDaysInPeriod = (year: number): number => {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-
-  if (year === currentYear) {
-    const startOfYear = new Date(year, 0, 1);
-    return Math.max(1, differenceInDays(now, startOfYear) + 1);
-  }
-
-  return isLeapYear(new Date(year, 0, 1)) ? 366 : 365;
-};
-
+/**
+ * The year's tiles from its watches (the local year, `getWatchedItemsForYear`):
+ * the streak and the average per day count the user's local days, as the
+ * heatmap does (`calculateDaily`).
+ */
 export const calculateMetrics = (
   items: ReadonlyArray<MetricsItem>,
   year: number,
+  timeZone: string,
+  now = Date.now(),
 ): StatsMetrics => {
   const totalRuntime = items.reduce(
     (sum, item) => sum + (item.runtime || 0),
@@ -57,8 +24,10 @@ export const calculateMetrics = (
   );
   const episodeCount = items.length;
   const seriesCount = new Set(items.map((i) => i.seriesId)).size;
-  const longestStreak = calculateLongestStreak(items);
-  const daysInPeriod = getDaysInPeriod(year);
+  const longestStreak =
+    longestRun(items.map((item) => dayKeyIn(item.watchedAt, timeZone)))?.days ??
+    0;
+  const daysInPeriod = daysInYearSoFar(year, timeZone, now);
   const avgPerDay =
     episodeCount > 0 ? Math.round((episodeCount / daysInPeriod) * 10) / 10 : 0;
 

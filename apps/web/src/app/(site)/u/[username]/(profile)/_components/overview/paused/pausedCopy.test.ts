@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SeriesBase } from '@/lib/marking/types';
-import { lastWatchedLine, watchedSince } from './pausedCopy';
+import { lastWatchedLine, pausedEmptyLine, watchedSince } from './pausedCopy';
 
 const NOW = Date.UTC(2026, 10, 12, 15);
 
@@ -12,6 +12,17 @@ describe('Paused copy', () => {
     );
     expect(lastWatchedLine({ lastWatchedAt: Date.UTC(2025, 5, 1) }, NOW)).toBe(
       'Last watched Jun 1, 2025',
+    );
+  });
+});
+
+describe('pausedEmptyLine', () => {
+  it('says what fills the lane before anything is watched, and that nothing has stalled after', () => {
+    expect(pausedEmptyLine(true)).toBe(
+      'Series you haven’t touched in 3 months.',
+    );
+    expect(pausedEmptyLine(false)).toBe(
+      'No series in progress has gone 3 months without a watch.',
     );
   });
 });

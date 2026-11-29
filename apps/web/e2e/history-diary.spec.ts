@@ -220,7 +220,7 @@ test.describe('History on a desktop', () => {
     ).toBeVisible();
   });
 
-  test('a row of several episodes opens and folds; a bulk day says so', async ({
+  test('a run lists its first three episodes; Show all opens the rest; a bulk day says so', async ({
     context,
     page,
   }) => {
@@ -232,18 +232,25 @@ test.describe('History on a desktop', () => {
       .filter({ hasText: 'Marked in one go' })
       .first();
     await bulk.scrollIntoViewIfNeeded();
-    const toggle = bulk.getByRole('button', { name: /^36 episodes of / });
+    await expect(bulk.getByText('36 episodes')).toBeVisible();
+    // one button: its name turns to Show fewer as it opens
+    const toggle = bulk.locator('button[aria-controls]');
+    await expect(toggle).toHaveAccessibleName('Show all 36');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const list = page.locator(`#${await toggle.getAttribute('aria-controls')}`);
+    await expect(list.getByRole('link')).toHaveCount(3);
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const list = page.locator(`#${await toggle.getAttribute('aria-controls')}`);
+    await expect(toggle).toHaveAccessibleName('Show fewer');
     await expect(list.getByRole('link')).toHaveCount(36);
+    await expect(list.getByRole('link').nth(3)).toBeFocused();
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(list).toHaveCount(0);
+    await expect(list.getByRole('link')).toHaveCount(3);
+    await expect(toggle).toBeInViewport();
   });
 
-  test('with Motion’s layout chunk blocked, an opened row’s episodes are visible', async ({
+  test('with Motion’s layout chunk blocked, a run’s opened episodes are visible', async ({
     context,
     page,
   }) => {
@@ -266,15 +273,16 @@ test.describe('History on a desktop', () => {
       .filter({ hasText: 'Marked in one go' })
       .first();
     await bulk.scrollIntoViewIfNeeded();
-    const toggle = bulk.getByRole('button', { name: /^36 episodes of / });
+    const toggle = bulk.locator('button[aria-controls]');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const list = page.locator(`#${await toggle.getAttribute('aria-controls')}`);
     await expect(list.getByRole('link')).toHaveCount(36);
     expect(blocked).toBeGreaterThan(0);
     // toBeVisible counts opacity 0 as visible: read what is drawn
+    const opened = list.locator('li').last();
     await expect
-      .poll(() => list.evaluate((node) => getComputedStyle(node).opacity))
+      .poll(() => opened.evaluate((node) => getComputedStyle(node).opacity))
       .toBe('1');
     // The page keeps asking for chunks (prefetches) after the assertions:
     // let the handler finish the ones it is reading before the test closes
@@ -285,9 +293,18 @@ test.describe('History on a desktop', () => {
   test('the owner’s rows carry the Remote', async ({ context, page }) => {
     await signInAs(context, HEAVY);
     await page.goto(PATH);
-    await expect(
-      page.getByRole('button', { name: /^More actions for / }).first(),
-    ).toBeAttached();
+    const more = page
+      .getByRole('button', { name: /^More actions for / })
+      .first();
+    // shown without a hover: read what is drawn (toBeVisible counts opacity 0)
+    await expect(more).toBeVisible();
+    await expect
+      .poll(() =>
+        more.evaluate(
+          (node) => getComputedStyle(node.parentElement as Element).opacity,
+        ),
+      )
+      .toBe('1');
     await expect(diary(page).getByText('New to you')).toHaveCount(0);
   });
 

@@ -71,11 +71,7 @@ describe('DiaryMonth (month header, days, rows)', () => {
       '2024-03-14',
     ]);
     expect(within(section).getByText('Marked in one go')).toBeTruthy();
-    expect(
-      within(section).getByRole('button', {
-        name: '3 episodes of Peaky Blinders',
-      }),
-    ).toBeTruthy();
+    expect(within(section).getByText('3 episodes')).toBeTruthy();
     expect(
       within(section)
         .getByRole('link', { name: 'Fleabag' })

@@ -12,11 +12,12 @@ import {
 import { loadMax } from '@/components/motion/useMaxFeatures';
 
 /**
- * A row opening moves the rows and days below it (they FLIP down, 200ms). One month at a time: its rows and days ask for
+ * A run's Show all opening moves the rows and days below it (they FLIP
+ * down, 200ms). One month at a time: its rows and days ask for
  * Motion's `layout="position"` once the month is armed (a pointer went down
- * or focus entered it: before the click that opens a row, never on a mere
+ * or focus entered it: before the click that opens a run, never on a mere
  * pass of the pointer while scrolling, which would re-render the month),
- * and measure only when `version` changes (a row in the month opened or
+ * and measure only when `version` changes (a run in the month opened or
  * closed). Arming also loads `domMax`; `ArmedMaxMotion` switches the month
  * to it. Untouched months measure nothing, and a page appended or a month
  * prepended above never animates anything.
@@ -47,7 +48,7 @@ export function useDiaryLayout() {
   };
 }
 
-/** Called by a row when it opens or closes */
+/** Called by a run when its rest opens or closes */
 export function useDiaryLayoutBump() {
   return use(DiaryLayoutContext).bump;
 }

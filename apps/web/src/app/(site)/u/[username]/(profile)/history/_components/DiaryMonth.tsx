@@ -19,8 +19,8 @@ export type RenderRow = (row: Row, isNew: boolean) => ReactNode;
 /**
  * One month of the diary: its header and its days. Each day off screen is
  * skipped (`content-visibility`, `DIARY_DAY_SKIPPED`) at its own height
- * from its row count, so a long diary costs little to scroll; a row
- * opening inside it moves the rows below (`diaryMotion`). The page renders
+ * from its rows (`daySize`), so a long diary costs little to scroll; a
+ * run opening its rest inside it moves the rows below (`diaryMotion`). The page renders
  * each row (`renderRow`: the ⋯ for the owner, a tag for a visitor) and the
  * phone's Jump (`jump`). Memoised: a page landing below re-renders only the
  * months it changed (`createDiary` keeps the others' objects; `renderRow`

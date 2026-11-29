@@ -47,11 +47,11 @@ const episode = (number: number) => ({
 
 const RUN: Row = {
   bulk: false,
-  episodes: [episode(2), episode(3), episode(4)],
+  episodes: [episode(2), episode(3), episode(4), episode(5), episode(6)],
   key: '2025-12-03:1',
   poster: null,
-  range: 'S01E02–E04',
-  runtime: 156,
+  range: 'S01E02–E06',
+  runtime: 260,
   season: 1,
   seriesId: 95396,
   show: 'Severance',
@@ -59,33 +59,34 @@ const RUN: Row = {
   title: null,
 };
 
-/** The fold the episodes sit in: the box around their list, inside the row */
-const fold = () => {
-  const box = screen.getByRole('list').parentElement as HTMLElement;
-  expect(box.hasAttribute('data-diary-row')).toBe(false);
-  return box;
+/** The fold an opened line sits in: its `li`, inside the run's one list */
+const fold = (title: string) => {
+  const line = screen.getByText(title).closest('li') as HTMLElement;
+  expect(line.parentElement).toBe(screen.getByRole('list'));
+  return line;
 };
 
 describe('DiaryEpisodes', () => {
-  it('folds a row’s episodes open, and shut again, while the month’s Motion is live', async () => {
+  it('folds a run’s rest open, and shut again, while the month’s Motion is live', async () => {
     const user = userEvent.setup();
     render(
       <ArmedMaxMotion armed>
         <DiaryRow row={RUN} />
       </ArmedMaxMotion>,
     );
-    const toggle = screen.getByRole('button', { name: /^3 episodes/ });
+    const toggle = screen.getByRole('button', { name: /Show all 5/ });
 
     await user.click(toggle);
     await vi.waitFor(() =>
-      expect(fold().className).toContain('overflow-hidden'),
+      expect(fold('Episode 5').className).toContain('overflow-hidden'),
     );
 
     await user.click(toggle);
     // still drawn while it folds shut, out of reach
-    expect(fold().hasAttribute('inert')).toBe(true);
-    await vi.waitFor(() => expect(screen.queryByRole('list')).toBeNull(), {
+    expect(fold('Episode 6').hasAttribute('inert')).toBe(true);
+    await vi.waitFor(() => expect(screen.queryByText('Episode 6')).toBeNull(), {
       timeout: 2000,
     });
+    expect(screen.getByText('Episode 4')).toBeTruthy();
   });
 });

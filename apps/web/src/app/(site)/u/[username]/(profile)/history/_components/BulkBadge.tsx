@@ -3,7 +3,7 @@ import Icon from '@/components/ui/icon/Icon';
 
 /**
  * Several episodes marked at one moment (a whole season at once).
- * Not on a phone, where the code line keeps its room for the toggle.
+ * Not on a phone, where the code line keeps its room for the range and count.
  */
 export default function BulkBadge() {
   return (

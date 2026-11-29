@@ -24,12 +24,11 @@ const VisitorRow = memo(function VisitorRow({
   row,
 }: Readonly<{ isNew: boolean; row: Row }>) {
   if (!isNew) {
-    return <DiaryRow actionAlways row={row} />;
+    return <DiaryRow row={row} />;
   }
   return (
     <DiaryRow
       action={<WatchlistAdd seriesId={row.seriesId} title={row.show} />}
-      actionAlways
       row={row}
       tag={<RowNewTag />}
     />

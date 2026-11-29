@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MotionGlobalConfig } from 'motion/react';
 import type { ReactNode } from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import type { DiaryRow as Row } from '@/lib/profile/diary';
 import DiaryRow from './DiaryRow';
@@ -30,6 +38,7 @@ beforeAll(() => {
 afterAll(() => {
   MotionGlobalConfig.skipAnimations = false;
 });
+afterEach(cleanup);
 
 const episode = (season: number, number: number, title: string | null) => ({
   code: `S${String(season).padStart(2, '0')}E${String(number).padStart(2, '0')}`,
@@ -66,6 +75,17 @@ const run: Row = {
   title: null,
 };
 
+const long: Row = {
+  ...run,
+  episodes: [
+    ...run.episodes,
+    episode(1, 5, 'Hide and Seek'),
+    episode(1, 6, 'Defiant Jazz'),
+  ],
+  range: 'S01E02–E06',
+  runtime: 260,
+};
+
 describe('DiaryRow (one show on one day)', () => {
   it('one episode: code, title and runtime, the row opens the episode', () => {
     render(<DiaryRow row={base} />);
@@ -79,32 +99,81 @@ describe('DiaryRow (one show on one day)', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('several episodes: "3 episodes" opens and folds the list', async () => {
-    const user = userEvent.setup();
+  it('several episodes: the range, the count and every line, always open', () => {
     render(<DiaryRow row={run} />);
-    const toggle = screen.getByRole('button', {
-      name: '3 episodes of Severance',
-    });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByText('S01E02–E04')).toBeTruthy();
+    expect(screen.getByText('3 episodes')).toBeTruthy();
     expect(screen.getByText('2h 36m')).toBeTruthy();
-    expect(screen.queryByRole('list')).toBeNull();
-
-    await user.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    const list = screen.getByRole('list');
-    expect(toggle.getAttribute('aria-controls')).toBe(list.id);
-    const links = within(list).getAllByRole('link');
+    expect(screen.queryByRole('button')).toBeNull();
+    const links = within(screen.getByRole('list')).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/95396/severance?season=1&episode=2',
       '/95396/severance?season=1&episode=3',
       '/95396/severance?season=1&episode=4',
     ]);
-    expect(within(list).getByText('The You You Are')).toBeTruthy();
+    expect(screen.getByText('The You You Are')).toBeTruthy();
+  });
+
+  it('a run’s ⋯ sits in the row’s slot, as a single’s does', () => {
+    render(
+      <DiaryRow
+        action={<button type="button">More actions for Severance</button>}
+        row={run}
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'More actions for Severance' }),
+    ).toBeTruthy();
+  });
+
+  it('the ⋯ is always shown, on a phone too: never waits for hover', () => {
+    render(
+      <DiaryRow
+        action={<button type="button">More actions for Severance</button>}
+        row={base}
+      />,
+    );
+    const cell = screen.getByRole('button', {
+      name: 'More actions for Severance',
+    }).parentElement;
+    expect(cell?.className).not.toMatch(/opacity-0|hidden/);
+  });
+
+  it('past three, "Show all N" opens the rest in place and moves focus to it', async () => {
+    const user = userEvent.setup();
+    render(<DiaryRow row={long} />);
+    const list = screen.getByRole('list');
+    expect(within(list).getAllByRole('link')).toHaveLength(3);
+    const toggle = screen.getByRole('button', { name: /Show all 5/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(list.id);
+
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const links = within(list).getAllByRole('link');
+    expect(links).toHaveLength(5);
+    expect(document.activeElement).toBe(links[3]);
 
     await user.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('list')).toBeNull();
+    await vi.waitFor(() =>
+      expect(within(list).getAllByRole('link')).toHaveLength(3),
+    );
+  });
+
+  it('a run that drops to three loses its pill and keeps its lines', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<DiaryRow row={long} />);
+    await user.click(screen.getByRole('button', { name: /Show all 5/ }));
+    rerender(
+      <DiaryRow row={{ ...long, episodes: long.episodes.slice(0, 3) }} />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    await vi.waitFor(() =>
+      expect(
+        within(screen.getByRole('list')).getAllByRole('link'),
+      ).toHaveLength(3),
+    );
   });
 
   it('a bulk mark says so', () => {

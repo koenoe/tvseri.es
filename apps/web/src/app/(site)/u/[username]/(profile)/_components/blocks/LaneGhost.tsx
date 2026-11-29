@@ -10,7 +10,10 @@ import { LANE_LINK_CLASS, LANE_ROW } from './Lane';
 
 const DOT = <Ghost className="size-2 shrink-0 rounded-full" />;
 const COUNT = <Badge className={FLAT} variant="count" />;
-const SHOW_ALL_GHOST = cn('h-11 w-32 self-center rounded-full', GHOST_FILL);
+const SHOW_ALL_GHOST = cn(
+  'mt-2.5 h-11 w-32 self-center rounded-full',
+  GHOST_FILL,
+);
 
 /**
  * A lane while it streams (skeletons mirror the component):

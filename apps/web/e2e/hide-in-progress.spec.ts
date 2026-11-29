@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { expectHydrated } from './helpers';
 import { signInAs } from './helpers/session';
 
 /**
@@ -64,9 +65,13 @@ test('hidden by keyboard, focus lands on the next show’s ⋯', async ({
   const tile = () =>
     page.locator('[data-slot="continue"] [data-cross-fade]:not([inert])');
   await expect(tile().getByText('S03E05', { exact: true })).toBeVisible();
-  await tile()
-    .getByRole('button', { name: /^More actions for The Bear/ })
-    .focus();
+  const more = tile().getByRole('button', {
+    name: /^More actions for The Bear/,
+  });
+  // the tile streams in after the page and hydrates after it shows: Enter on
+  // a control React hasn't hydrated yet is dropped (seen under full-suite load)
+  await expectHydrated(more);
+  await more.focus();
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: /Hide from in progress/ }).focus();
   await page.keyboard.press('Enter');

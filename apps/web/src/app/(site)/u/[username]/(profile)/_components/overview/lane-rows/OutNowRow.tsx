@@ -1,5 +1,11 @@
-import { type Overview, seasonCode } from '@tvseri.es/schemas';
+import {
+  episodeCode,
+  type Overview,
+  parseEpisodeCode,
+  seasonCode,
+} from '@tvseri.es/schemas';
 import { formatRuntime } from '@tvseri.es/utils';
+import { useCallback } from 'react';
 
 import LaneRow from '@/components/lane-row/LaneRow';
 import type {
@@ -10,6 +16,9 @@ import RowRemote from '@/components/remote/RowRemote';
 import { calendarGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import { formatWhen } from '@/lib/format/when';
+import { useSeriesAnswer } from '@/lib/marking/hooks';
+import { openEpisodes } from '@/lib/marking/progress';
+import type { SeriesBase } from '@/lib/marking/types';
 import showPath from '@/lib/routing/showPath';
 
 import LanePoster from '../../blocks/LanePoster';
@@ -37,15 +46,40 @@ export const OUT_NOW_ROW_GHOST: LaneRowGhostLayout = { row: OUT_NOW_ROW.row };
 /** The row's two controls */
 export const OUT_NOW_CONTROLS = 'flex shrink-0 gap-2';
 
-/** One Out now row: a new episode, or a season on the day it completes */
+/**
+ * A full season's next to watch (`S02E02`): its first aired episode with no
+ * mark, once the show is seeded (the eye's intent, the ⋯'s Remote); null
+ * when none is left. Its first episode may be watched already, so the eye
+ * never guesses E01: it would light up on the seed and a press would
+ * unmark it.
+ */
+function useSeasonNextUp(seriesId: number, season: number) {
+  const answer = useCallback(
+    (view: SeriesBase | undefined) => {
+      const next = view
+        ? openEpisodes(view).find((ref) => ref.seasonNumber === season)
+        : undefined;
+      return next ? episodeCode(next) : null;
+    },
+    [season],
+  );
+  return useSeriesAnswer(seriesId, answer);
+}
+
+/**
+ * One Out now row: a new episode, or a season on the day it completes. The
+ * eye marks the new episode, or the season's next to watch
+ * (`useSeasonNextUp`; E01 until the show is seeded).
+ */
 export default function OutNowRow({
   item,
   now,
 }: Readonly<{ item: Item; now: number }>) {
   const isSeason = item.kind === 'season-complete';
   const code = isSeason ? seasonCode(item.season) : (item.code ?? '');
-  const markCode = isSeason ? `${code}E01` : (item.code ?? '');
-  const markEpisode = isSeason ? 1 : (item.episode ?? 1);
+  const seasonNext = useSeasonNextUp(item.seriesId, item.season);
+  const markCode = isSeason ? (seasonNext ?? `${code}E01`) : (item.code ?? '');
+  const markEpisode = parseEpisodeCode(markCode)?.episodeNumber ?? 1;
   const seasonEpisodes = item.episodes ?? 0;
   const poster = <LanePoster src={item.posterImage} width={34} />;
   const facts = isSeason ? (

@@ -1,6 +1,6 @@
 'use client';
 
-import type { MouseEvent } from 'react';
+import { type MouseEvent, useLayoutEffect, useRef } from 'react';
 
 import CircleButton from '@/components/ui/button/CircleButton';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
@@ -32,10 +32,17 @@ export default function ToggleEye({
   const ref = { episodeNumber: episode, seasonNumber: season };
   const { isWatched, toggle } = useEpisodeToggle(seriesId, ref, { title });
   const { intent, pending, run } = useIntentSeed(seriesId);
+  // A press before the seed lands runs once it has: by then the row may
+  // point at another episode (the one it had was marked already), so it
+  // runs the toggle as it is then, never the one from the press
+  const latest = useRef(toggle);
+  useLayoutEffect(() => {
+    latest.current = toggle;
+  }, [toggle]);
   // a lane row moves on to the show's next episode in the same spot: one
   // press, one write
   const onPress = (event: MouseEvent<HTMLButtonElement>) => {
-    pressMark(nextKey(seriesId), event, () => run(toggle));
+    pressMark(nextKey(seriesId), event, () => run(() => latest.current()));
   };
   const label = isWatched
     ? `Unmark ${title} ${code}`

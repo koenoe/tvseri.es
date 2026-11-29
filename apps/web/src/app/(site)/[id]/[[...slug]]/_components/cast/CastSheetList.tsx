@@ -50,8 +50,8 @@ const ROW_BOX =
 /** A section's name, on the sheet's text edge */
 const SECTION_TITLE = cn(
   'pt-4 pb-1 text-overline text-white/80 uppercase',
-  // The heading stays at the top of the sheet's scroll while its section
-  // passes under it, on the sheet's own ground and as wide as the rows'
+  // The heading stays at the top of the sheet's scroll until the next one
+  // covers it, on the sheet's own ground and as wide as the rows'
   // hover fill (-mx-3), so nothing shows round its edges. Its own compositing
   // layer (transform-gpu): Safari paints the rows' image layers over a sticky
   // element without one, whatever its z-index
@@ -205,34 +205,40 @@ function Section({
   const folding = folds ? opened : [];
   const atOnce = folds ? [] : opened;
   const showAll = `Show all ${formatGrouped(people.length)}`;
+  // The heading sits beside its section, not in it: the headings share the
+  // list as their sticky area, so the next one slides over the stuck one.
+  // Inside the section, its end pushed the heading out and the bottoms of its
+  // letters showed under the sheet's title
   return (
-    <section aria-labelledby={titleId}>
+    <>
       <h3 className={SECTION_TITLE} id={titleId}>
         {title}
       </h3>
-      <ul className={LIST} id={listId}>
-        {first.map((person) => (
-          <PersonRow key={person.id} labelOf={labelOf} person={person} />
-        ))}
-        <AnimatePresence initial={false}>
-          {folding.map((person) => (
-            <FoldingRow key={person.id} labelOf={labelOf} person={person} />
+      <section aria-labelledby={titleId}>
+        <ul className={LIST} id={listId}>
+          {first.map((person) => (
+            <PersonRow key={person.id} labelOf={labelOf} person={person} />
           ))}
-        </AnimatePresence>
-        {atOnce.map((person) => (
-          <PersonRow key={person.id} labelOf={labelOf} person={person} />
-        ))}
-      </ul>
-      {capped ? (
-        <ExpandButton
-          aria-controls={listId}
-          label={showAll}
-          layout={SHOW_ALL}
-          onClick={toggle}
-          open={open}
-        />
-      ) : null}
-    </section>
+          <AnimatePresence initial={false}>
+            {folding.map((person) => (
+              <FoldingRow key={person.id} labelOf={labelOf} person={person} />
+            ))}
+          </AnimatePresence>
+          {atOnce.map((person) => (
+            <PersonRow key={person.id} labelOf={labelOf} person={person} />
+          ))}
+        </ul>
+        {capped ? (
+          <ExpandButton
+            aria-controls={listId}
+            label={showAll}
+            layout={SHOW_ALL}
+            onClick={toggle}
+            open={open}
+          />
+        ) : null}
+      </section>
+    </>
   );
 }
 

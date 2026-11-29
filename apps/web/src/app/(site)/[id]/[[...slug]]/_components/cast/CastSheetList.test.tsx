@@ -89,7 +89,11 @@ describe('CastSheetList', () => {
     await screen.findByRole('region', { name: 'Cast' });
     const regions = screen.getAllByRole('region');
     expect(
-      regions.map((region) => region.querySelector('h3')?.textContent),
+      regions.map(
+        (region) =>
+          document.getElementById(region.getAttribute('aria-labelledby') ?? '')
+            ?.textContent,
+      ),
     ).toEqual(['Cast', 'Created by', 'Directed by', 'Music by']);
     expect(regions[0]?.textContent).toContain('Jeremy Allen White');
     expect(regions[0]?.textContent).not.toContain('Christopher Storer');

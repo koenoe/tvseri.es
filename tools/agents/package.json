@@ -3,7 +3,7 @@
     "@tvseri.es/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "name": "@tvseri.es/agents-tools",
   "private": true,

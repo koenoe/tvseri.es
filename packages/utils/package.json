@@ -8,7 +8,7 @@
     "@tvseri.es/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "main": "./src/index.ts",
   "name": "@tvseri.es/utils",

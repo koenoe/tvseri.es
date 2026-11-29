@@ -1,13 +1,13 @@
 {
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1169.0",
-    "@aws-sdk/client-sesv2": "^3.1169.0",
+    "@aws-sdk/client-dynamodb": "^3.1179.0",
+    "@aws-sdk/client-sesv2": "^3.1179.0",
     "@aws-sdk/util-dynamodb": "^3.996.9",
     "@openauthjs/openauth": "0.4.3",
     "@tvseri.es/constants": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",
     "@tvseri.es/utils": "workspace:*",
-    "hono": "^4.13.18",
+    "hono": "^4.13.23",
     "sst": "catalog:",
     "ulid": "^3.0.2"
   },
@@ -19,7 +19,7 @@
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
     "typescript": "catalog:",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "name": "@tvseri.es/auth",
   "private": true,

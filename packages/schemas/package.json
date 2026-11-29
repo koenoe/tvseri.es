@@ -7,7 +7,7 @@
     "@typescript/native": "catalog:",
     "openapi-typescript": "^7.13.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "main": "./src/index.ts",
   "name": "@tvseri.es/schemas",

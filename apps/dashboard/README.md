@@ -36,3 +36,5 @@ Set `DASHBOARD_USE_PROD_API=1` to use the production API and auth instead of you
 ## Deployment
 
 SST deploys it as a static site on CloudFront, alongside the rest of the infra in CI.
+
+CloudFront serves it with a Content Security Policy (`infra/dashboardCsp.ts`) that allows only the stage's own API and auth origins. `sst dev` serves the site from Vite without it, so a new external origin (a fetch, image or font host) or an inline script only breaks once deployed: add the origin to the policy in the same change.

@@ -2,6 +2,7 @@
 
 import { apiRouter } from './api';
 import { auth } from './auth';
+import { buildDashboardCsp } from './dashboardCsp';
 import { domain, zone } from './dns';
 
 const PROD_API_URL = 'https://api.tvseri.es';
@@ -36,4 +37,39 @@ new sst.aws.StaticSite('Dashboard', {
     VITE_AUTH_URL: authUrl,
   },
   path: 'apps/dashboard',
+  transform: {
+    // In the CDN transform, so the policy exists only where SST builds a
+    // distribution: `sst dev` serves the site from Vite and builds none. The
+    // global Distribution transform in sst.config.ts leaves
+    // defaultCacheBehavior alone, so this survives it.
+    cdn: (args) => {
+      const headers = new aws.cloudfront.ResponseHeadersPolicy(
+        'DashboardHeaders',
+        {
+          comment: 'Dashboard CSP and security headers',
+          securityHeadersConfig: {
+            contentSecurityPolicy: {
+              contentSecurityPolicy: $resolve([apiBaseUrl, authUrl]).apply(
+                ([api, authOrigin]) =>
+                  buildDashboardCsp({ apiUrl: api, authUrl: authOrigin }),
+              ),
+              override: true,
+            },
+            contentTypeOptions: { override: true },
+            referrerPolicy: {
+              override: true,
+              referrerPolicy: 'strict-origin-when-cross-origin',
+            },
+          },
+        },
+      );
+      args.defaultCacheBehavior = $resolve({
+        behavior: args.defaultCacheBehavior,
+        responseHeadersPolicyId: headers.id,
+      }).apply(({ behavior, responseHeadersPolicyId }) => ({
+        ...behavior,
+        responseHeadersPolicyId,
+      }));
+    },
+  },
 });

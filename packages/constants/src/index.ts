@@ -6,7 +6,11 @@ export {
   isAuthNotice,
 } from './authNotice';
 export { awsHttpOptions } from './awsHttp';
-export { CACHE_LIFE, type CacheLifeProfile } from './cacheLife';
+export {
+  CACHE_LIFE,
+  type CacheLifeProfile,
+  cacheControlHeader,
+} from './cacheLife';
 export { DASHBOARD_READ } from './dashboardRead';
 export {
   DURATION_TILES_VERSION,

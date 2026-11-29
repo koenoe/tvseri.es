@@ -6,6 +6,7 @@ import { getLibraryIds } from '@/lib/db/list';
 import { becauseYouWatched, moreGenre } from '@/lib/home/picks';
 import { spotlightLines } from '@/lib/home/spotlightLines';
 import type { SignedInVariables } from '@/middleware/auth';
+import { cacheHeader } from '@/utils/cacheHeader';
 
 const DateQuerySchema = v.object({
   date: v.optional(v.pipe(v.string(), v.isoDate())),
@@ -14,8 +15,9 @@ const DateQuerySchema = v.object({
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 
-// Personal rows picked per UTC day: only the viewer's browser keeps them, a day
-const HOME_CACHE_CONTROL = 'private, max-age=86400';
+// Personal rows picked per UTC day: only the viewer's browser keeps them, for
+// the daily `short` profile
+const HOME_CACHE_CONTROL = cacheHeader('short', { scope: 'private' });
 
 app.use(async (c, next) => {
   await next();

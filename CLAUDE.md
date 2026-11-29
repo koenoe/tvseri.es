@@ -18,8 +18,10 @@ apps/
   api/        Hono API on Lambda, plus the queue/stream/cron Lambdas in src/lambdas
   auth/       OpenAuth service (Google OIDC + email OTP via SES)
   dashboard/  Internal admin dashboard: Vite, TanStack Router/Query, shadcn (dashboard.tvseri.es)
+  extension/  Chrome extension (Manifest V3, plain JS): hands a streaming service's session to the server sync
 packages/
-  constants/          Shared constants, including CACHE_LIFE
+  constants/          Shared constants, including CACHE_LIFE and its Cache-Control builder
+  import/             Watch-history rows (Netflix, Prime Video, BBC iPlayer) and title matching, for the web's CSV import and the API's sync
   schemas/            Valibot schemas and shared types
   utils/              Shared utilities
   kill-switch/        Budget kill-switch handlers
@@ -72,7 +74,7 @@ Biome, not ESLint/Prettier: single quotes, semicolons, trailing commas, `(x) => 
 
 ## apps/web
 
-- **Cache Components is on** (`cacheComponents: true`). The `use cache` profiles in `next.config.ts` are generated from `CACHE_LIFE` in `@tvseri.es/constants`, which is also used for the API's `Cache-Control`. Change caching there, not per route.
+- **Cache Components is on** (`cacheComponents: true`). The `use cache` profiles in `next.config.ts` are generated from `CACHE_LIFE` in `@tvseri.es/constants`, which also gives the API's and the web route handlers' `Cache-Control`: build those headers with `cacheControlHeader`. Change caching there, not per route.
 - Fetch data in Server Components. Avoid `cookies()`/`headers()` where they'd make a route dynamic for no reason.
 - Watch the size of props serialised from RSC to client components.
 - Request interception lives in `src/proxy.ts` (Next 16), not `middleware.ts`.
@@ -92,7 +94,7 @@ Upstreams: TMDB (series data, watch providers via JustWatch), OMDb (IMDb ratings
 ## Infrastructure
 
 - Region `eu-west-2`. AWS profiles: `tvseries-production` / `tvseries-dev`. Stages: `production`, `pr-{n}`, local.
-- Global transforms in `sst.config.ts`: every Lambda is arm64/Node 24 with the AWS SDK bundled; every CloudFront distribution gets geo-blocking (`infra/blockedCountries.ts`), Origin Shield and HTTP/3.
+- Global transforms in `sst.config.ts`: every Lambda is arm64/Node 24 with the AWS SDK bundled; every CloudFront distribution gets geo-blocking (`infra/blockedCountries.ts`), Origin Shield (except the dashboard's: internal and low-traffic, where it only adds cost) and HTTP/3.
 - **SST links**: a Lambda can only use `Resource.X` if X is in its `link` array. If you forget the link, it fails at runtime with "Resource not found".
 - The CloudFront budget kill switch (`infra/distributionDisabler.ts`) is deployed in production only.
 

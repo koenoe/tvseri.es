@@ -1,4 +1,4 @@
-import { CACHE_LIFE } from '@tvseri.es/constants';
+import { cacheControlHeader } from '@tvseri.es/constants';
 
 import statsPath from '@/lib/routing/statsPath';
 
@@ -123,24 +123,15 @@ export const cardFileName = (
   theme: CardTheme,
 ) => `${username}-${year}-${format}${theme === 'colour' ? '-colour' : ''}.jpg`;
 
-/** The browser keeps a card for an hour, so reopening the dialog is free */
-const BROWSER_MAX_AGE = 3600;
-
-/** At most a day of serving a stale card while the CDN refetches it */
-const CDN_STALE = 86_400;
-
 /**
- * The card is the same for every viewer: the CDN keeps it a day (the
- * `stats` profile's `s-maxage`) and serves it stale for at most a day more.
- * A mark expires only the server's entry (`renderCardImage`'s tags), never
- * the CDN's copy: a changed year reaches a shared card within about two days.
+ * The card is the same for every viewer: the `statsCard` profile. A mark
+ * expires only the server's entry (`renderCardImage`'s tags), never the
+ * CDN's copy: a changed year reaches a shared card within about two days.
  * A card drawn with a failed poster (`degraded`) gets the `unavailable`
- * profile's numbers instead, so the posters come back within minutes.
+ * profile at the CDN only instead, so the posters come back within minutes.
  */
 export function cardCacheControl(degraded: boolean): string {
-  if (degraded) {
-    const { sMaxAge, staleWhileRevalidate } = CACHE_LIFE.unavailable;
-    return `public, s-maxage=${sMaxAge}, stale-while-revalidate=${staleWhileRevalidate}`;
-  }
-  return `public, max-age=${BROWSER_MAX_AGE}, s-maxage=${CACHE_LIFE.stats.sMaxAge}, stale-while-revalidate=${CDN_STALE}`;
+  return degraded
+    ? cacheControlHeader('unavailable', { scope: 'cdn' })
+    : cacheControlHeader('statsCard');
 }

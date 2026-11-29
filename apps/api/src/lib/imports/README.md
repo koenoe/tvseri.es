@@ -6,13 +6,13 @@ A CSV of watched episodes (Netflix's viewing history or any file with mappable c
 
 - The file never leaves the browser. One CSV, up to 4 MB (`IMPORT_MAX_FILE_BYTES`), any number of rows, sent in chunks. Only parsed rows reach the server.
 - Netflix's `Title,Date` header is recognised; other files are mapped on column names the user can edit.
-- Titles like "Show: Season 2: Chapter One" are split by `apps/web/src/lib/import/parseEntry.ts` (season words, "Limited Series", "Specials", episode numbers written as words).
+- Titles like "Show: Season 2: Chapter One" are split by `packages/import/src/parseEntry.ts` (season words, "Limited Series", "Specials", episode numbers written as words).
 - Dates (`apps/web/src/app/(site)/settings/import/_lib/parseDate.ts`): the day/month order is detected once per file. With no evidence, slash dates are month-first (Netflix) and dot or dash dates day-first, and the UI says the order was assumed. An empty date means "I don't remember". Dates before 2000 or after tomorrow are refused, as the API refuses them.
 - The same episode twice becomes one row with the latest date (`prepareRows.ts`, same folder).
 
 ## Matching (web route)
 
-`apps/web/src/lib/import/matcher.ts`. Shows match on exact title only. If several shows share the title, the one that certainly has the episode wins; otherwise the user picks (up to 4 candidates). Episodes match by exact title or by number, never by a similar title. A doubtful match is never written. Exact matching misses some rows, but it never writes a wrong one.
+`packages/import/src/matcher.ts`. Shows match on exact title only. If several shows share the title, the one that certainly has the episode wins; otherwise the user picks (up to 4 candidates). Episodes match by exact title or by number, never by a similar title. A doubtful match is never written. Exact matching misses some rows, but it never writes a wrong one.
 
 ## Check, then write (API)
 

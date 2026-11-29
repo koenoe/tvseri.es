@@ -73,8 +73,9 @@ const markUsersActive = async (userIds: ReadonlySet<string>) => {
  *   idempotent, so a retried or bisected batch gives the same result. The
  *   year sections are not cleared: they follow the stats profile (fresh a
  *   day). The all-time runtime and count deltas are not idempotent: a retry
- *   after they were applied applies them again (rare, accepted; the count
- *   counter re-seeds daily, so its drift is temporary).
+ *   after they were applied applies them again (rare, accepted; the nightly
+ *   list check corrects both counters, `healWatchedCounters`, so the drift
+ *   is temporary).
  */
 export const handler = async (event: DynamoDBStreamEvent) => {
   const groups = new Map<string, SeriesGroup>();

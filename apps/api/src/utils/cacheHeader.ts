@@ -1,4 +1,8 @@
-import { CACHE_LIFE, type CacheLifeProfile } from '@tvseri.es/constants';
+import {
+  CACHE_LIFE,
+  type CacheLifeProfile,
+  cacheControlHeader,
+} from '@tvseri.es/constants';
 
 import { DAY_MS, startOfDayUtc, todayUtc } from '@tvseri.es/utils';
 
@@ -9,24 +13,25 @@ import { DAY_MS, startOfDayUtc, todayUtc } from '@tvseri.es/utils';
 export const PRIVATE_NO_STORE = 'private, no-store';
 
 /**
- * For an answer built from incomplete data (some lookups failed): the browser
- * and CDN keep it briefly, so the next visit rebuilds it.
+ * For an answer built from incomplete data (some lookups failed): the
+ * `partial` profile, so the next visit after it rebuilds it.
  */
-export const PARTIAL_CACHE_CONTROL = 'public, max-age=300, s-maxage=3600';
+export const PARTIAL_CACHE_CONTROL = cacheControlHeader('partial');
 
 /**
  * For another day's build standing in for the asked day's (`readThroughDay`:
- * while today's is built, or when it can't be): the CDN keeps it 30 seconds
- * at most, no stale serving, the web's own outage life, so today's build
- * shows as soon as it is stored.
+ * while today's is built, or when it can't be): the `standIn` profile, so
+ * today's build shows as soon as it is stored.
  */
-export const STAND_IN_CACHE_CONTROL = 'public, max-age=0, s-maxage=30';
+export const STAND_IN_CACHE_CONTROL = cacheControlHeader('standIn');
 
 /** How long the Cache table keeps an incomplete answer (seconds) */
-export const PARTIAL_TTL = 3600;
+export const PARTIAL_TTL = CACHE_LIFE.partial.sMaxAge;
 
 /**
- * Generates a Cache-Control header string for the given profile.
+ * Generates a Cache-Control header string for the given profile. A public
+ * one also serves the stale copy when the origin errors, for the same
+ * window as stale-while-revalidate.
  *
  * `scope: 'private'` only allows the browser to cache the response (no
  * `s-maxage`, no shared caches). Use it for authenticated responses.
@@ -46,30 +51,7 @@ export const PARTIAL_TTL = 3600;
 export const cacheHeader = (
   profile: CacheLifeProfile,
   { scope = 'public' }: Readonly<{ scope?: 'public' | 'private' }> = {},
-): string => {
-  const config = CACHE_LIFE[profile];
-
-  if (scope === 'private') {
-    return `private, max-age=${config.maxAge}`;
-  }
-
-  const parts = ['public'];
-
-  parts.push(`max-age=${config.maxAge}`);
-  parts.push(`s-maxage=${config.sMaxAge}`);
-
-  if (config.staleWhileRevalidate > 0) {
-    parts.push(`stale-while-revalidate=${config.staleWhileRevalidate}`);
-    // Same window: keep serving the stale copy if the origin errors meanwhile
-    parts.push(`stale-if-error=${config.staleWhileRevalidate}`);
-  }
-
-  if (profile === 'immutable') {
-    parts.push('immutable');
-  }
-
-  return parts.join(', ');
-};
+): string => cacheControlHeader(profile, { scope, staleIfError: true });
 
 /**
  * True when a Cache-Control value can't be stored by a shared cache (CDN).

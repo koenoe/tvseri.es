@@ -1,4 +1,17 @@
 /**
+ * How soon a placeholder answer is replaced: the web's failed-read life
+ * (`unavailable`) and the API's stand-in life (`standIn`) are one window,
+ * so the real answer takes over on both sides together.
+ */
+const OUTAGE_SECONDS = 30;
+
+/**
+ * How long the CDN keeps a user's stats (`stats`) and their year's card
+ * (`statsCard`): one value, so a shared card is never staler than the page.
+ */
+const STATS_CDN_SECONDS = 86400;
+
+/**
  * Cache life durations in seconds.
  * Single source of truth for API Cache-Control headers and Next.js cacheLife.
  *
@@ -47,6 +60,17 @@ export const CACHE_LIFE = {
   },
 
   /**
+   * An answer built from incomplete data (some lookups failed; API only):
+   * the browser keeps it 5 minutes, the CDN and the Cache table an hour, no
+   * stale serving, so the next visit after that rebuilds it.
+   */
+  partial: {
+    maxAge: 300,
+    sMaxAge: 3600,
+    staleWhileRevalidate: 0,
+  },
+
+  /**
    * A username's public identity (`GET /user/by-username/:username`, API
    * only): a minute at the CDN, so a signed-out profile visit doesn't reach
    * the API each time and a rename shows within a minute; a name nobody has
@@ -69,13 +93,37 @@ export const CACHE_LIFE = {
   },
 
   /**
+   * Another day's build standing in for the asked day's (API only,
+   * `readThroughDay`): never kept by the browser, at the CDN only as long as
+   * an outage (`unavailable`), no stale serving, so the asked day's build
+   * shows as soon as it is stored.
+   */
+  standIn: {
+    maxAge: 0,
+    sMaxAge: OUTAGE_SECONDS,
+    staleWhileRevalidate: 0,
+  },
+
+  /**
    * User stats - 24h, SWR 7 days
    * Public profile data that updates daily.
    */
   stats: {
     maxAge: 86400,
-    sMaxAge: 86400,
+    sMaxAge: STATS_CDN_SECONDS,
     staleWhileRevalidate: 604800,
+  },
+
+  /**
+   * A year's stats card image (web route only): the same for every viewer.
+   * The browser keeps it an hour, so reopening the share dialog is free; the
+   * CDN a day (as `stats`) and stale for at most a day more, since a mark
+   * never purges the CDN's copy.
+   */
+  statsCard: {
+    maxAge: 3600,
+    sMaxAge: STATS_CDN_SECONDS,
+    staleWhileRevalidate: 86400,
   },
 
   /**
@@ -101,9 +149,59 @@ export const CACHE_LIFE = {
    */
   unavailable: {
     maxAge: 300,
-    sMaxAge: 30,
+    sMaxAge: OUTAGE_SECONDS,
     staleWhileRevalidate: 86400,
   },
 } as const;
 
 export type CacheLifeProfile = keyof typeof CACHE_LIFE;
+
+type CacheControlOptions = Readonly<{
+  /**
+   * `public` (default): browser and CDN. `private`: the browser only, for
+   * anything user-specific. `cdn`: the CDN only, no `max-age`, so browsers
+   * always revalidate with the CDN.
+   */
+  scope?: 'public' | 'private' | 'cdn';
+  /** Also serve the stale copy when the origin errors, for the same window */
+  staleIfError?: boolean;
+}>;
+
+/**
+ * The Cache-Control header for a `CACHE_LIFE` profile: the one builder for
+ * the API's and the web's headers, so a profile means the same everywhere.
+ *
+ * @example
+ * cacheControlHeader('short', { staleIfError: true })
+ * // => 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=21600, stale-if-error=21600'
+ *
+ * @example
+ * cacheControlHeader('medium', { scope: 'cdn' })
+ * // => 'public, s-maxage=604800, stale-while-revalidate=86400'
+ */
+export const cacheControlHeader = (
+  profile: CacheLifeProfile,
+  { scope = 'public', staleIfError = false }: CacheControlOptions = {},
+): string => {
+  const { maxAge, sMaxAge, staleWhileRevalidate } = CACHE_LIFE[profile];
+
+  if (scope === 'private') {
+    return `private, max-age=${maxAge}`;
+  }
+
+  const parts = ['public'];
+  if (scope === 'public') {
+    parts.push(`max-age=${maxAge}`);
+  }
+  parts.push(`s-maxage=${sMaxAge}`);
+  if (staleWhileRevalidate > 0) {
+    parts.push(`stale-while-revalidate=${staleWhileRevalidate}`);
+    if (staleIfError) {
+      parts.push(`stale-if-error=${staleWhileRevalidate}`);
+    }
+  }
+  if (profile === 'immutable') {
+    parts.push('immutable');
+  }
+  return parts.join(', ');
+};

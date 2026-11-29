@@ -1,22 +1,13 @@
-import { CACHE_LIFE } from '@tvseri.es/constants';
-
-/**
- * CDN-only Cache-Control for a `CACHE_LIFE` profile. No `max-age`, so browsers
- * always revalidate with the CDN.
- */
-const cdnCacheHeader = ({
-  sMaxAge,
-  staleWhileRevalidate,
-}: Readonly<{ sMaxAge: number; staleWhileRevalidate: number }>) =>
-  `public, s-maxage=${sMaxAge}, stale-while-revalidate=${staleWhileRevalidate}`;
+import { cacheControlHeader } from '@tvseri.es/constants';
 
 /**
  * CDN cache headers for public, cookie-less route handlers. Never use them on
- * user-specific routes.
+ * user-specific routes. CDN only (no `max-age`), so browsers always
+ * revalidate with the CDN.
  */
 export const CACHE_HEADERS = {
-  medium: cdnCacheHeader(CACHE_LIFE.medium),
-  short: cdnCacheHeader(CACHE_LIFE.short),
+  medium: cacheControlHeader('medium', { scope: 'cdn' }),
+  short: cacheControlHeader('short', { scope: 'cdn' }),
 } as const;
 
 /** How long the CDN keeps a public answer: a profile, or never */

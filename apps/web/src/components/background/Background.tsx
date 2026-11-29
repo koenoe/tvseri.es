@@ -9,8 +9,8 @@ export type BackgroundProps = Readonly<{
 }>;
 
 /**
- * A page's backdrop: the image with side, radial and bottom gradients in the
- * page colour. `animated` crossfades when the store changes.
+ * A page's backdrop: the image with the hero shade in the page colour
+ * (`HeroArt`). `animated` crossfades when the store changes.
  */
 export default function Background({
   animated = false,

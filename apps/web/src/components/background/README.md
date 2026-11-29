@@ -30,13 +30,13 @@ await preloadImage(src, responsive).catch(() => undefined);
 setBackground({ backgroundColor: colour, backgroundImage: url });
 ```
 
-`backgroundContext` is `page` (the backdrop and its side, radial and bottom gradients in the page colour) or `none` (the page colour only). It defaults to `page` when the page passes a `backgroundImage` or `animateBackground`, else `none`: gradients in the page colour over the page colour would draw nothing.
+`backgroundContext` is `page` (the backdrop with the hero shade in the page colour) or `none` (the page colour only). It defaults to `page` when the page passes a `backgroundImage` or `animateBackground`, else `none`: gradients in the page colour over the page colour would draw nothing.
 
 Reading the colour:
 
 - **CSS (preferred):** the `page` token: `bg-page`, `text-page`, `from-page/0`, `bg-page/90`. It reads the variable on `:root`, so it also works in portals and in the top layer (`<dialog>`, popovers): the search overlay, sheets and menus need nothing else.
 - **JS, the value itself:** `getMainBackgroundColor()` returns the validated hex right now (the show page's admin preview falls back to it).
-- **Hero artwork under the header:** `heroShade(color)` returns the vignette and side fade in the hero's colour, for the end of the hero's own background list (the show page's phone backdrop, Home's spotlight artwork).
+- **Hero artwork under the header:** `HeroArt` draws the hero shade (G1, "Ambient") around the hero's own `<img>`: a 300px copy of the backdrop, blurred and dimmed, glowing past the hero and fading into the colour; the sharp art dissolving into it; the header tint (the colour at half brightness) and, on desktop, a tint behind the text. One recipe (`heroShade.ts`) for Home's spotlight and the show page (desktop backdrop, phone band). Whatever follows the hero must paint above the glow (Home's rows are positioned; the show page's content is `z-10`, its phone band `-z-10`).
 - **Inside a Page:** `useBackground((state) => state.backgroundColor)`.
 
 The colour must be a six-digit hex (`#1c2223`, any case). Anything else (a name, `url()`, a `;}` that breaks out of the rule) becomes the ground `#1c2223`: `toPageColor()` runs in `Page`, at the `<style>` sink (`BackgroundStyle`) and in the store, so a bad value never reaches the DOM.
@@ -53,7 +53,7 @@ Page.tsx (server)
 │   └── <main>
 │       ├── Background          (backgroundContext `page`; none for `none`)
 │       │   ├── BackgroundDynamic  AnimatePresence crossfade (animateBackground)
-│       │   │   └── BackgroundBase  backdrop + gradient overlays
+│       │   │   └── BackgroundBase  backdrop + hero shade (HeroArt)
 │       │   └── BackgroundStatic   plain div
 │       │       └── BackgroundBase
 │       └── children
@@ -84,13 +84,14 @@ Page.tsx (server)
 | `Background.tsx` | Server | Picks Dynamic or Static |
 | `BackgroundDynamic.tsx` | Client | Crossfade on store change |
 | `BackgroundStatic.tsx` | Server | No animation |
-| `BackgroundBase.tsx` | Shared | Backdrop + gradients in the layer's own colour |
+| `BackgroundBase.tsx` | Shared | The show page's desktop backdrop: `HeroArt` in the layer's own colour |
+| `HeroArt.tsx` | Shared | The hero shade's layers around a hero's sharp art (ambient glow, dissolve, tints) |
 | `BackgroundImage.tsx` | Server | Responsive `<img>` through the TMDB loader, `preload()` when `priority` |
 | `store.ts` | Shared | Zustand store; validates the colour |
 | `cache.ts` | Client | `Map<historyKey, state>`; `saveBackground`, `restoreBackground` |
 | `pageColor.ts` | Shared | `toPageColor`, `DEFAULT_PAGE_COLOR` (`#1c2223`), `PAGE_COLOUR_LIVE`, `contrast` |
 | `getMainBackgroundColor.ts` | Client | The current colour, validated |
-| `heroShade.ts` | Shared | The vignette and side fade for hero artwork under the header |
+| `heroShade.ts` | Shared | The hero shade's recipe per hero (spotlight, show) and width, the ambient's 300px file |
 | `hexToRgb.ts`, `preloadImage.ts` | Shared | Helpers |
 
 ## Cache lifecycle

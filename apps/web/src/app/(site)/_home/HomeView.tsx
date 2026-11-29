@@ -87,9 +87,10 @@ export default async function HomeView({ day }: Readonly<{ day: string }>) {
             <SpotlightSection day={day} placeholder={spotlight} />
           </GuardedSection>
         </div>
-        {/* on a phone the pager sits 28px under the spotlight's buttons: the
-            first row's title keeps the same 28px under the pager */}
-        <div className="flex flex-col gap-12 pt-7 md:gap-16 md:pt-10">
+        {/* the first row's title keeps 28px under the spotlight's stage on a
+            phone (its dots end there), 40px on desktop. Positioned,
+            so the rows paint over the spotlight's glow running past it */}
+        <div className="relative flex flex-col gap-12 pt-7 md:gap-16 md:pt-10">
           <GuardedSection
             fallback={<ContinueSkeleton />}
             id="continue-watching"

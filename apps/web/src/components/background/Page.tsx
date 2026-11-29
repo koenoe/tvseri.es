@@ -21,9 +21,9 @@ export type PageProps = Readonly<{
   /** Crossfade when the store's background changes (carousel pages). */
   animateBackground?: boolean;
   /**
-   * `page`: the backdrop and its gradients; `none`: the page colour only (the
+   * `page`: the backdrop and its hero shade; `none`: the page colour only (the
    * Discover landings draw their own static glow). By default `page` with a
-   * backdrop image or `animateBackground`, else `none`: gradients in the
+   * backdrop image or `animateBackground`, else `none`: a shade in the
    * page colour over the page colour would draw nothing.
    */
   backgroundContext?: 'page' | 'none';

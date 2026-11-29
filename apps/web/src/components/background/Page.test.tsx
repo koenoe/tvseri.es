@@ -42,13 +42,16 @@ describe('Page', () => {
     expect(html).not.toContain('gradient');
   });
 
-  it('draws the backdrop and its gradients with an image', () => {
+  it('draws the backdrop with the hero shade with an image: the art, its glow and the tints in the colour', () => {
     const html = renderToStaticMarkup(
       <Page backgroundColor="#2b3a4c" backgroundImage="/b.jpg">
         x
       </Page>,
     );
-    expect(html).toContain('<img');
-    expect(html).toContain('radial-gradient');
+    expect(html.match(/<img/g)).toHaveLength(2);
+    expect(html).toContain('fetchPriority="low"');
+    expect(html).toContain(
+      '--hero-tint-md:linear-gradient(180deg, rgba(22,29,38,0.5) 0px',
+    );
   });
 });

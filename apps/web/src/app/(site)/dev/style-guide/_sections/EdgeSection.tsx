@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { heroShade } from '@/components/background/heroShade';
+import { heroShadeLayers } from '@/components/background/heroShade';
 import Dot from '@/components/ui/lane/Dot';
 import SectionHead from '@/components/ui/section/SectionHead';
 
@@ -18,8 +18,11 @@ const ARTWORK = {
   },
 } as const;
 
+/** The hero shade's tints (header and text) over the stand-in */
 const shaded = ({ art, color }: Readonly<{ art: string; color: string }>) =>
-  ({ background: `${heroShade(color)}, ${art}` }) satisfies CSSProperties;
+  ({
+    background: `${heroShadeLayers(color, 'spotlight', 'desktop').tint}, ${art}`,
+  }) satisfies CSSProperties;
 
 const HERO =
   'flex h-48 w-80 items-end rounded-12 p-5 text-title-2 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]';
@@ -43,7 +46,10 @@ export default function EdgeSection() {
       source="the header read (gutter, contrast)"
       title="Shade, gutter and contrast"
     >
-      <Specimen label="Hero shade" note="heroShade(color) over the artwork">
+      <Specimen
+        label="Hero shade"
+        note="heroShadeLayers(color, kind, device).tint over the artwork; the glow and the dissolve need a real backdrop (HeroArt: Home, a show)"
+      >
         <State name="bright backdrop">
           <div className={HERO} style={bright}>
             The Studio

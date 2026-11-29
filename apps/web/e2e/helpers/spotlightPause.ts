@@ -1,9 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { pillOffers, spotlightPill } from './spotlightDots';
 import { untilStable } from './viewport';
 
 /**
- * The spotlight's pause button holds in real time, shared by the Chromium
+ * The spotlight's pause (its active dot, the pill) holds in real time, shared by the Chromium
  * and WebKit specs, on a desktop and on a phone with touch: paused, the
  * countdown and the slide stay put past a slide's 8s, also when the reader
  * scrolls the spotlight away and back; play resumes the line from where it
@@ -13,12 +14,7 @@ import { untilStable } from './viewport';
 /** A slide lasts 8s: waiting longer proves a pause holds */
 const PAST_A_SLIDE_MS = 9000;
 
-const toggle = (page: Page, name: 'Pause' | 'Play') =>
-  page
-    .getByRole('region', { name: 'Trending spotlight' })
-    .getByRole('button', { name: `${name} the slideshow` });
-
-/** The current pager line and its countdown's progress (ms) */
+/** The current slide (the dots' value) and its countdown's progress (ms) */
 const countdown = (page: Page) =>
   page.evaluate(() => {
     const [animation] = document
@@ -30,8 +26,8 @@ const countdown = (page: Page) =>
       );
     return {
       line: document
-        .querySelector('[data-slot="spotlight"] [aria-current="true"]')
-        ?.getAttribute('aria-label'),
+        .querySelector('[data-slot="spotlight"] [role="slider"]')
+        ?.getAttribute('aria-valuetext'),
       time: Math.round(Number(animation?.currentTime ?? Number.NaN)),
     };
   });
@@ -42,7 +38,7 @@ const countdown = (page: Page) =>
  * before the pause lands (183ms, then 200 for good).
  */
 const pausedCountdown = async (page: Page) => {
-  await expect(toggle(page, 'Play')).toBeVisible();
+  await expect(pillOffers(page, 'Play')).toBeAttached();
   await untilStable(() => countdown(page), {
     message: 'the countdown stops',
   });
@@ -81,9 +77,7 @@ export function spotlightPauseSuite(device: 'desktop' | 'phone') {
         await page.setViewportSize({ height: 900, width: 1280 });
         await page.goto('/');
         await page.waitForLoadState('load');
-        await toggle(page, 'Pause').click();
-        // the mouse away from the spotlight (hover holds it too)
-        await page.mouse.move(4, 896);
+        await spotlightPill(page).click();
         const paused = await pausedCountdown(page);
         expect(paused.time).toBeGreaterThanOrEqual(0);
 
@@ -93,8 +87,7 @@ export function spotlightPauseSuite(device: 'desktop' | 'phone') {
         await scrollAwayAndBack(page);
         expect(await countdown(page)).toEqual(paused);
 
-        await toggle(page, 'Play').click();
-        await page.mouse.move(4, 896);
+        await spotlightPill(page).click();
         await expectResumed(page, paused);
       });
     }
@@ -108,7 +101,7 @@ export function spotlightPauseSuite(device: 'desktop' | 'phone') {
         }) => {
           await page.goto('/');
           await page.waitForLoadState('load');
-          await toggle(page, 'Pause').tap();
+          await spotlightPill(page).tap();
           const paused = await pausedCountdown(page);
           expect(paused.time).toBeGreaterThanOrEqual(0);
 
@@ -118,11 +111,7 @@ export function spotlightPauseSuite(device: 'desktop' | 'phone') {
           await scrollAwayAndBack(page);
           expect(await countdown(page)).toEqual(paused);
 
-          // Playwright's WebKit keeps a mouse where the tap was and fires a
-          // mouse `pointerenter` on the spotlight when the page scrolls under
-          // it (a hover hold no phone has): the mouse leaves first
-          await page.mouse.move(4, 840);
-          await toggle(page, 'Play').tap();
+          await spotlightPill(page).tap();
           await expectResumed(page, paused);
         });
       });

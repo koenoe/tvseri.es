@@ -9,7 +9,6 @@ import {
   useMemo,
   useState,
 } from 'react';
-import MarkControl from '@/components/marking/MarkControl';
 import {
   calendarGlyph,
   seasonGlyph,
@@ -21,13 +20,9 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
-import type { ControlStatesRead } from '@/lib/marking/controlState';
 import type { Slide } from './slide';
-import { SLIDE_ACTIONS, SLIDE_BODY } from './slideFrame';
+import { SLIDE_BODY } from './slideFrame';
 import styles from './spotlight.module.css';
-
-/** The buttons take clicks; the rest of the text lets them through */
-const ACTIONS = `pointer-events-auto ${SLIDE_ACTIONS}`;
 
 /** The logo inside the 460 × 150 cap (260 × 70 on a phone) */
 const LOGO_BOX =
@@ -70,14 +65,14 @@ const TITLE_LINK =
 
 /**
  * One slide's text: the rank
- * line, the logo (or the title when there is none), the meta row, the hook
- * line and the actions. Desktop: bottom left on the page container, left
- * aligned. Phone: centred, 12px apart. The logo links to the show; the rest
- * of the text lets clicks through to the artwork's link behind it, except
- * the buttons. A switch fades the new text in over 600ms while the old one
- * fades out over the first 300ms (in step with the backdrop and the page
- * colour); the old one is inert meanwhile. Memoised: the carousel renders
- * on every pause, hover and pager press, which change no slide's text.
+ * line, the logo (or the title when there is none), the meta row and the
+ * hook line. Desktop: bottom left on the page container, left aligned.
+ * Phone: centred, 12px apart. The logo links to the show; the rest of the
+ * text lets clicks through to the artwork's link behind it. A switch fades
+ * the new text in over 600ms while the old one fades out over the first
+ * 300ms (in step with the backdrop and the page colour); the old one is
+ * inert meanwhile. Memoised: the carousel renders on every pause, hover and
+ * dot press, which change no slide's text.
  */
 function SlideBody({
   entering = false,
@@ -85,7 +80,6 @@ function SlideBody({
   label,
   leaving = false,
   slide,
-  states,
 }: Readonly<{
   /** fading in: the slide just switched to */
   entering?: boolean;
@@ -95,13 +89,10 @@ function SlideBody({
   /** fading out under the slide switched to */
   leaving?: boolean;
   slide: Slide;
-  /** the viewer's states (the page's one read) for the slide's control */
-  states?: ControlStatesRead;
 }>) {
   const metaClasses = cn(
     'justify-center gap-3 md:justify-start md:gap-4',
-    // the hook line stands the same 16px from the meta row and the buttons
-    hook ? 'md:mb-4' : 'md:mb-6',
+    hook && 'md:mb-4',
   );
   // the logo stands 24px above the meta row, the title 8px
   const titleClasses = slide.logo ? 'm-0 md:mb-6' : 'm-0 md:mb-2';
@@ -114,16 +105,6 @@ function SlideBody({
         [LOGO_RATIO]: slide.logoRatio ?? INTRINSIC_RATIO,
       }) as CSSProperties,
     [slide.logoRatio],
-  );
-
-  const show = useMemo(
-    () => ({
-      href: slide.href,
-      id: slide.id,
-      seasons: slide.seasons,
-      title: slide.title,
-    }),
-    [slide],
   );
 
   const bodyClasses = cn(
@@ -194,13 +175,10 @@ function SlideBody({
         </MetaItem>
       </MetaRow>
       {hook ? (
-        <p className="m-0 max-w-full truncate text-body text-white/80 md:mb-4">
+        <p className="m-0 max-w-full truncate text-body text-white/80">
           {hook}
         </p>
       ) : null}
-      <div className={ACTIONS}>
-        <MarkControl look="spotlight" show={show} states={states} />
-      </div>
     </div>
   );
 }

@@ -1,17 +1,16 @@
 'use client';
 
 import * as m from 'motion/react-m';
-import { type ComponentProps, useRef } from 'react';
+import type { ComponentProps } from 'react';
 import MaxMotion from '@/components/motion/MaxMotion';
 import TileLink from '@/components/ui/tile/TileLink';
-import type { ControlStatesRead } from '@/lib/marking/controlState';
 
 import {
   spotlightLineText,
   useSpotlightLines,
 } from '../marking/spotlightLines';
 import Artwork from './Artwork';
-import Pager, { type PagerHandle } from './Pager';
+import Dots from './Dots';
 import SlideBody from './SlideBody';
 import {
   type SpotlightPreview,
@@ -76,13 +75,11 @@ function TextLayers({
   lines,
   previewLine,
   slides,
-  states,
   top,
 }: Layers &
   Readonly<{
     lines: ReturnType<typeof useSpotlightLines>;
     previewLine: SpotlightPreview['line'];
-    states: ControlStatesRead | undefined;
     top: StageLayer;
   }>) {
   return layers.map((layer) => {
@@ -102,7 +99,6 @@ function TextLayers({
         label={label}
         leaving={leaving}
         slide={item}
-        states={states}
       />
     );
   });
@@ -110,19 +106,16 @@ function TextLayers({
 
 /**
  * The trending spotlight's client island: the stage (the slide's artwork, plus the one it replaces while
- * it fades in), its text and the pager. A switch is one timeline: the
+ * it fades in), its text and the dots. A switch is one timeline: the
  * artwork, the text and the page colour (the ground's 600ms) start in the
  * same frame and end together, once the next backdrop is decoded (it is
- * preloaded during the countdown and on a pager line's hover or focus).
+ * preloaded during the countdown and on a dot's hover or focus).
  * The artwork and the title link to the show, and open it whole.
  */
 export default function SpotlightCarousel({
   slides,
-  states,
 }: Readonly<{
   slides: ReadonlyArray<Slide>;
-  /** the viewer's states for the slides' controls (the page's one read) */
-  states?: ControlStatesRead;
 }>) {
   const preview = useSpotlightPreview();
 
@@ -132,11 +125,8 @@ export default function SpotlightCarousel({
   // replaces the hook once it arrives
   const lines = useSpotlightLines();
 
-  const pager = useRef<PagerHandle>(null);
-  const sweepTo = (index: number) => pager.current?.sweepTo(index);
   const slideshow = useSlideshow({
     count: slides.length,
-    onSwipe: sweepTo,
     prepare,
     ready,
     startAt: preview?.startAt,
@@ -166,14 +156,15 @@ export default function SpotlightCarousel({
       <m.section
         aria-label="Trending spotlight"
         aria-roledescription="carousel"
-        // phone: the stage (553px of page) and the 23px pager under it
+        // phone: 553px of art and the 23px under it, where the hook ends and the dots sit
         className={SPOTLIGHT_STAGE}
         data-slot="spotlight"
         ref={attach}
         style={PAN_STYLE}
         {...slideshow.handlers}
       >
-        <div className="absolute inset-x-0 -top-[47px] h-[600px] overflow-hidden md:top-0 md:h-full">
+        {/* not clipped: each slide's ambient glow runs past the stage, under the rows (HomeView) */}
+        <div className="absolute inset-x-0 -top-[47px] h-[600px] md:top-0 md:h-full">
           <ArtworkLayers
             firstIndex={firstIndex}
             layers={stage.layers}
@@ -201,10 +192,9 @@ export default function SpotlightCarousel({
               lines={lines}
               previewLine={preview?.line}
               slides={slides}
-              states={states}
               top={top}
             />
-            <Pager
+            <Dots
               countdownKey={slideshow.countdownKey}
               current={slideshow.target}
               hydrated={slideshow.hydrated}
@@ -214,10 +204,9 @@ export default function SpotlightCarousel({
               onSelect={slideshow.goTo}
               onTogglePlay={slideshow.togglePlay}
               pending={slideshow.pending}
-              ref={pager}
+              reducedMotion={slideshow.reducedMotion}
               running={slideshow.running}
               titles={titles}
-              userChose={slideshow.userChose}
               userPaused={slideshow.userPaused}
             />
           </div>

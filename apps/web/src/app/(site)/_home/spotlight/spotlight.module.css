@@ -1,9 +1,9 @@
 /*
- * The active pager line's 8s countdown: one
- * finite animation per slide, restarted per slide (a new element), never
- * infinite. Pausing freezes it at the elapsed share (animation-play-state);
- * resuming runs the remaining time. Its end advances the slide. A transform,
- * so it runs on the compositor.
+ * The active dot's 8s countdown (its pill fills): one finite animation per
+ * slide, restarted per slide (a new element), never infinite. Pausing
+ * freezes it at the elapsed share (animation-play-state); resuming runs the
+ * remaining time. Its end advances the slide. A transform, so it runs on
+ * the compositor. With reduced motion there is none: the pill is solid.
  */
 @keyframes spotlight-countdown {
   from {
@@ -17,18 +17,6 @@
 .countdown {
   transform-origin: left center;
   animation: spotlight-countdown 8s linear forwards;
-}
-
-/*
- * Reduced motion ends every animation at once (globals.css). The countdown
- * is the slideshow's timer, not a decoration: it only runs there once the
- * reader presses play, and then a slide still lasts 8s. A class beats the
- * global rule's `*` (both `!important`).
- */
-@media (prefers-reduced-motion: reduce) {
-  .countdown {
-    animation-duration: 8s !important;
-  }
 }
 
 /*

@@ -1,5 +1,6 @@
 import type { ToyKind } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
+import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { GHOST_LOOK, type GhostCaption } from '@/components/ui/row/RowGhosts';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
@@ -15,8 +16,8 @@ import GetStartedGhost from './personal/GetStartedGhost';
 import PickGhost from './pick/PickGhost';
 import CountdownGhost from './premieres/CountdownGhost';
 import {
-  SLIDE_ACTIONS,
   SLIDE_BODY,
+  SPOTLIGHT_DOTS,
   SPOTLIGHT_STAGE,
   SPOTLIGHT_TEXT_FRAME,
 } from './spotlight/slideFrame';
@@ -37,7 +38,7 @@ import WhereSetGhost from './toy/where-set/WhereSetGhost';
 
 const GHOST = GHOST_LOOK.loading;
 
-/** The spotlight placeholder's lines and buttons, as the slide draws them */
+/** The spotlight placeholder's lines and dots, as the slide draws them */
 const RANK_BAR = cn('h-3 w-28 rounded-4', GHOST);
 const TITLE_BOX = cn(
   'block h-[70px] w-[200px] rounded-8 md:mb-6 md:h-[100px] md:w-[320px]',
@@ -45,8 +46,6 @@ const TITLE_BOX = cn(
 );
 const META_BAR = cn('h-3 w-56 rounded-4', GHOST);
 const HOOK_BAR = cn('h-3 w-64 rounded-4 md:w-96', GHOST);
-const WATCHLIST_PILL = cn('h-[38px] w-28 rounded-full md:h-10', GHOST);
-const SEEN_PILL = cn('h-[38px] w-24 rounded-full md:h-10', GHOST);
 
 /**
  * A new viewer (`data-home="new"`, `htmlHints.ts`) has none of the
@@ -60,7 +59,7 @@ const NOT_FOR_NEW_VIEWER = 'hidden [html[data-home=new]_&]:hidden!';
 /**
  * The spotlight's stage in the page colour (the ground behind it is the
  * page's) with the slide block's ghost where the text stands: the rank line,
- * the title image, the meta row, the hook line and the two buttons, on the
+ * the title image, the meta row and the hook line, and the dots, on the
  * slide's own frame (`slideFrame.ts`), so the text lands on its ghosts.
  */
 export function SpotlightSkeleton() {
@@ -76,13 +75,13 @@ export function SpotlightSkeleton() {
             <span className="flex h-5 items-center md:mb-4">
               <span className={META_BAR} />
             </span>
-            <span className="flex h-7 items-center md:mb-4">
+            <span className="flex h-7 items-center">
               <span className={HOOK_BAR} />
             </span>
-            <span className={SLIDE_ACTIONS}>
-              <span className={WATCHLIST_PILL} />
-              <span className={SEEN_PILL} />
-            </span>
+          </div>
+          <div className={SPOTLIGHT_DOTS}>
+            {/* the trending top 10's */}
+            <PageDotsGhost count={10} fill={GHOST} />
           </div>
         </div>
       </div>

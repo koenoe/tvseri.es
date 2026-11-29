@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { PREFETCH_FETCH_LIMIT } from '../src/components/ui/tile/prefetchBudget';
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
+import { spotlightPill } from './helpers/spotlightDots';
 
 /**
  * Bug (PR #1012 preview): resting the mouse on the Spotlight's title asked
@@ -64,7 +65,7 @@ test('a resting mouse opens the Spotlight show whole after the budget ran out', 
   await page.goto('/');
   const spotlight = page.getByRole('region', { name: 'Trending spotlight' });
   // the slide must stay while the test rests on it
-  await spotlight.getByRole('button', { name: 'Pause the slideshow' }).click();
+  await spotlightPill(page).click();
   const title = spotlight
     .getByRole('group', { name: /^1 of 10: / })
     .getByRole('link', { name: 'Pluribus' });

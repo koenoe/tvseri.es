@@ -70,8 +70,7 @@ export async function SpotlightSection({ day, placeholder }: PlacedProps) {
   if (items.length === 0) {
     return null;
   }
-  const states = getHomeControlStates(day);
-  return <Spotlight day={day} items={items} states={states} />;
+  return <Spotlight day={day} items={items} />;
 }
 
 export async function TopPicksSection({ day }: DayProps) {

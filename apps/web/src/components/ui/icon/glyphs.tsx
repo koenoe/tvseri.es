@@ -394,8 +394,6 @@ export const overviewGlyph: Glyph = {
   ),
 };
 
-export const pauseGlyph: Glyph = { outline: <path d="M8 5v14M16 5v14" /> };
-
 export const pauseCircleGlyph: Glyph = {
   outline: (
     <>

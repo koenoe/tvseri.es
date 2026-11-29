@@ -114,60 +114,48 @@ describe('useAutoAdvance', () => {
       );
     });
 
-    it('never starts: it shows as paused by the pause button', () => {
+    it('never advances by itself: no autoplay, no timer', () => {
       vi.useFakeTimers();
       render(<Probe />);
       expect(state.running).toBe(false);
-      expect(state.pauses.user).toBe(true);
-      expect(state.userChose).toBe(false);
+      expect(state.reducedMotion).toBe(true);
       expect(vi.getTimerCount()).toBe(0);
       vi.useRealTimers();
     });
 
-    it('runs once the reader presses play, and pauses again on a press', () => {
+    it('has no play to press: the reader’s play leaves it still', () => {
       render(<Probe />);
       act(() => state.pause('user', false));
-      expect(state.running).toBe(true);
-      expect(state.userChose).toBe(true);
-      act(() => state.pause('user', true));
       expect(state.running).toBe(false);
     });
 
-    it('follows the setting while the reader has not pressed', () => {
+    it('follows the setting as it changes', () => {
       render(<Probe />);
       act(() => {
         reduce = false;
         change();
       });
       expect(state.running).toBe(true);
+      expect(state.reducedMotion).toBe(false);
       act(() => {
         reduce = true;
         change();
       });
       expect(state.running).toBe(false);
     });
+  });
 
-    it('keeps the reader’s press over a later change of the setting', () => {
-      render(<Probe />);
-      act(() => state.pause('user', false));
-      act(() => {
-        reduce = false;
-        change();
-      });
-      act(() => {
-        reduce = true;
-        change();
-      });
-      expect(state.running).toBe(true);
-    });
+  it('a mouse over it never holds it: only focus listeners', () => {
+    render(<Probe />);
+    expect(Object.keys(state.handlers).sort()).toEqual(['onBlur', 'onFocus']);
   });
 
   it('every reason holds it on its own; no timer runs meanwhile', () => {
     vi.useFakeTimers();
     render(<Probe />);
-    act(() => state.pause('hover', true));
+    act(() => state.pause('touch', true));
     act(() => state.pause('user', true));
-    act(() => state.pause('hover', false));
+    act(() => state.pause('touch', false));
     expect(state.running).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
     act(() => state.pause('user', false));

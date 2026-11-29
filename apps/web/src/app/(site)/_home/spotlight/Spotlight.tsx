@@ -1,7 +1,5 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 
-import type { ControlStatesRead } from '@/lib/marking/controlState';
-
 import { HOME_GROUND } from './ground';
 import SpotlightCarousel from './SpotlightCarousel';
 import { toSlide } from './slide';
@@ -14,13 +12,10 @@ import { toSlide } from './slide';
 export default function Spotlight({
   day,
   items,
-  states,
 }: Readonly<{
   /** the page's day (`YYYY-MM-DD`), for the hook line */
   day?: string;
   items: ReadonlyArray<TvSeries>;
-  /** the viewer's states for the slides' controls; none: the pair (a preview) */
-  states?: ControlStatesRead;
 }>) {
   if (items.length === 0) {
     return null;
@@ -32,7 +27,7 @@ export default function Spotlight({
   return (
     <>
       <style>{ground}</style>
-      <SpotlightCarousel slides={slides} states={states} />
+      <SpotlightCarousel slides={slides} />
     </>
   );
 }

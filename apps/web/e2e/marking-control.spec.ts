@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { formatAirWeekdayDate } from '../src/lib/format/airDate';
-import { open } from './helpers';
 import { CLS_LIMIT, readShifts, SHIFT_OBSERVER } from './helpers/parity';
 import {
   answerStates,
@@ -22,8 +21,6 @@ import { untilStable } from './helpers/viewport';
  * so the presses stay optimistic, as on a slow network.
  */
 
-const PLURIBUS = 225171;
-
 /** What each state draws in the row */
 const DRAWN: Readonly<Record<StateName, RegExp>> = {
   finished: /^Finished/,
@@ -33,8 +30,6 @@ const DRAWN: Readonly<Record<StateName, RegExp>> = {
   watching: /^Continue S01E043 of 8$/,
   watchlist: /^On watchlist$/,
 };
-
-const SLIDE = '[aria-roledescription="slide"]:not([aria-hidden="true"])';
 
 const holdWrites = (page: Page) =>
   page.route('**/*', (route) =>
@@ -141,101 +136,6 @@ async function ghostThenState(
   expect(cls, shifts.join('\n')).toBeLessThan(CLS_LIMIT);
   return row;
 }
-
-// Each state draws a different control in the same box: one state of each
-// size at each width, not every state at every width
-for (const { kinds, viewport } of [
-  {
-    kinds: ['watching', 'finished'],
-    viewport: { height: 900, width: 1440 },
-  },
-  { kinds: ['new'], viewport: { height: 844, width: 390 } },
-] as const) {
-  test.describe(`Home spotlight at ${viewport.width}`, () => {
-    // the slideshow holds still (reduced motion): the first slide stays
-    test.use({ reducedMotion: 'reduce', viewport });
-
-    for (const kind of kinds) {
-      test(`${kind}: the ghost, then the state in the same box`, async ({
-        context,
-        page,
-      }) => {
-        await signInAs(context, 'alex');
-        await lateState(page, kind, PLURIBUS);
-        await ghostThenState(page, '/', SLIDE, kind);
-      });
-    }
-  });
-}
-
-test.describe('Home spotlight presses', () => {
-  test.use({ reducedMotion: 'reduce', viewport: { height: 900, width: 1440 } });
-
-  test('+ Watchlist: On watchlist with the toast; Undo: the pair again', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await answerStates('alex', { [PLURIBUS]: STATES.new });
-    await holdWrites(page);
-    await open(page, '/');
-    const row = page.locator(`${SLIDE} [data-mark-control]`).last();
-    const before = await boxOf(page, `${SLIDE} [data-mark-control]`);
-    await page
-      .locator(SLIDE)
-      .getByRole('button', { name: 'Add Pluribus to your watchlist' })
-      .click();
-    await expect(
-      page.getByText('Added Pluribus to your watchlist'),
-    ).toBeVisible();
-    await expect(row).toHaveAttribute('data-mark-control', 'watchlist');
-    expect(await shownText(row)).toBe('On watchlist');
-    expect(await boxOf(page, `${SLIDE} [data-mark-control]`)).toEqual(before);
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(row).toHaveAttribute('data-mark-control', 'new');
-    expect(await shownText(row)).toBe('WatchlistSeen it');
-  });
-
-  test('Seen it: the one button, Finished or Up to date, with the toast', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await answerStates('alex', { [PLURIBUS]: STATES.new });
-    await holdWrites(page);
-    await open(page, '/');
-    await page
-      .locator(SLIDE)
-      .getByRole('button', { name: 'Mark Pluribus as seen' })
-      .click();
-    await expect(page.getByText('Marked Pluribus as seen')).toBeVisible();
-    const row = page.locator(`${SLIDE} [data-mark-control]`).last();
-    await expect(row).toHaveAttribute(
-      'data-mark-control',
-      /^(finished|up-to-date)$/,
-    );
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(row).toHaveAttribute('data-mark-control', 'new');
-  });
-
-  test('Continue opens the episode on the series page', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await answerStates('alex', { [PLURIBUS]: STATES.watching });
-    await open(page, '/');
-    // the stub answers no Pluribus season (404), so the series page then drops the
-    // episode it can't find (`?season=1`): catch the navigation itself, not
-    // a poll that can miss the moment on a loaded machine
-    const opened = page.waitForURL(/\/225171\/pluribus\?season=1&episode=4$/);
-    await page
-      .locator(SLIDE)
-      .getByRole('link', { name: /^Continue S01E04/ })
-      .click();
-    await opened;
-  });
-});
 
 test.describe('the landing’s Start here tile', () => {
   test.use({ viewport: { height: 900, width: 1440 } });

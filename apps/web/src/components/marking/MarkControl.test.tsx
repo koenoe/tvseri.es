@@ -31,7 +31,7 @@ const SHOW = {
 
 const renderControl = async (
   state: ControlState | null,
-  look: MarkLook = 'spotlight',
+  look: MarkLook = 'landing',
 ) => {
   const states = Promise.resolve<ControlStates | null>(
     state ? { [SHOW.id]: state } : null,

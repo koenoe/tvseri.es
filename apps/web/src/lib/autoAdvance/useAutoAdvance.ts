@@ -2,7 +2,6 @@
 
 import {
   type FocusEvent,
-  type PointerEvent,
   useCallback,
   useEffectEvent,
   useRef,
@@ -16,20 +15,16 @@ import useMediaQuery from '@/lib/media/useMediaQuery';
 
 /**
  * Why an auto-advancing element (the Home spotlight) holds still:
- * - `hover`: a mouse over it; `focus`: keyboard focus in it (:focus-visible)
- * - `touch`: a finger on it; `user`: its pause button, which starts pressed
- *   for a reader who asked for reduced motion (until they press it)
+ * - `focus`: keyboard focus in it (:focus-visible); a mouse over it never
+ *   holds it (the owner's call: only the reader's pause stops it)
+ * - `touch`: a finger on it; `user`: its pause (the spotlight's active dot)
  * - `offscreen`: less than `visibleShare` of it on screen
  * - `overlay`: the menu, search or a dialog open over the page
- * A hidden tab holds it too (not a reason: read from the document).
+ * A hidden tab holds it too, and so does a reader who asked for reduced
+ * motion: for them it never advances by itself (not reasons: read from the
+ * document and the setting).
  */
-export type PauseReason =
-  | 'focus'
-  | 'hover'
-  | 'offscreen'
-  | 'overlay'
-  | 'touch'
-  | 'user';
+export type PauseReason = 'focus' | 'offscreen' | 'overlay' | 'touch' | 'user';
 
 type Pauses = Readonly<Record<PauseReason, boolean>>;
 
@@ -38,7 +33,6 @@ type Holds = Readonly<Record<Exclude<PauseReason, 'user'>, boolean>>;
 
 const NO_HOLDS: Holds = {
   focus: false,
-  hover: false,
   offscreen: false,
   overlay: false,
   touch: false,
@@ -73,22 +67,20 @@ type Options = Readonly<{
 /**
  * The one rule for anything on the site that advances by itself: it runs
  * only while the page is hydrated, the tab is visible, at least half of it
- * is on screen, nothing covers the page and the reader is not on it. A
- * reader who asked for reduced motion gets it paused (the pause button
- * shows play) until they press play; their press wins over the setting. While
+ * is on screen, nothing covers the page and the reader is not on it, and
+ * never for a reader who asked for reduced motion (they move it by hand). While
  * it doesn't run, nothing runs: the caller freezes its one countdown
  * (`running` false), so the page never changes under the reader.
  *
- * `observe` is a callback ref for the element; `handlers` are its hover and
- * focus listeners; `pause` sets any other reason (touch, the pause button).
+ * `observe` is a callback ref for the element; `handlers` are its focus
+ * listeners; `pause` sets any other reason (touch, the pause button).
  */
 export default function useAutoAdvance({
   onBackInView,
   still = false,
 }: Options = {}) {
   const [holds, setHolds] = useState(NO_HOLDS);
-  // the pause button's last press; none yet: paused for reduced motion
-  const [userChoice, setUserChoice] = useState<boolean | null>(null);
+  const [userPaused, setUserPaused] = useState(false);
   const reduceMotion = useMediaQuery(REDUCED_MOTION);
   const hydrated = useSyncExternalStore(
     noopSubscribe,
@@ -103,7 +95,7 @@ export default function useAutoAdvance({
 
   const pause = useCallback((reason: PauseReason, on: boolean) => {
     if (reason === 'user') {
-      setUserChoice(on);
+      setUserPaused(on);
       return;
     }
     setHolds((current) =>
@@ -112,7 +104,6 @@ export default function useAutoAdvance({
   }, []);
 
   const cleanupRef = useRef<(() => void) | null>(null);
-  const userPaused = userChoice ?? reduceMotion;
   // paused by the reader, it keeps its place until they press play
   const backInView = useEffectEvent(() => {
     if (!userPaused) {
@@ -175,16 +166,6 @@ export default function useAutoAdvance({
         pause('focus', true);
       }
     },
-    onPointerEnter: (event: PointerEvent<HTMLElement>) => {
-      if (event.pointerType === 'mouse') {
-        pause('hover', true);
-      }
-    },
-    onPointerLeave: (event: PointerEvent<HTMLElement>) => {
-      if (event.pointerType === 'mouse') {
-        pause('hover', false);
-      }
-    },
   };
 
   const pauses: Pauses = { ...holds, user: userPaused };
@@ -195,8 +176,8 @@ export default function useAutoAdvance({
     observe,
     pause,
     pauses,
-    running: hydrated && !hidden && !still && !paused,
-    /** the reader has pressed the pause button (else it follows the setting) */
-    userChose: userChoice !== null,
+    /** the reader asked for reduced motion: it never advances by itself */
+    reducedMotion: reduceMotion,
+    running: hydrated && !hidden && !still && !paused && !reduceMotion,
   };
 }

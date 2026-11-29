@@ -8,16 +8,23 @@ import {
   useRef,
   useState,
 } from 'react';
+import { PAGE_DOTS_ATTRIBUTE } from '@/components/ui/dots/dotStyles';
 import useAutoAdvance from '@/lib/autoAdvance/useAutoAdvance';
 import getHistoryKey from '@/lib/navigation/getHistoryKey';
 import isBackNavigation from '@/lib/navigation/isBackNavigation';
+import wrapIndex from '@/lib/wrapIndex';
 import { getSlideIndex, setSlideIndex } from './slideIndexCache';
-import { swipeStep, wrapIndex } from './slideshow';
+import { swipeStep } from './slideshow';
+
+/** The dots scrub on their own drag (`PageDots`) */
+const onDots = (target: EventTarget | null) =>
+  target instanceof Element &&
+  target.closest(`[${PAGE_DOTS_ATTRIBUTE}]`) !== null;
 
 /**
  * How long a switch waits for the next backdrop to decode before it goes
  * anyway (that backdrop then fades in when it arrives). Preloaded ones (the
- * next slide during the countdown, a pager line on hover or focus) switch
+ * next slide during the countdown, a dot on hover or focus) switch
  * in the same frame.
  */
 const PREPARE_LIMIT_MS = 300;
@@ -36,25 +43,22 @@ type Options = Readonly<{
   startAt?: number;
   /** preview: never runs, never restores */
   still?: boolean;
-  /** a swipe is about to move to this slide (the pager sweeps, as for a press) */
-  onSwipe?: (index: number) => void;
 }>;
 
 /**
  * The spotlight's slideshow: the slide and its
  * countdown. When it holds is the site's one auto-advance rule
- * (`useAutoAdvance`): hover, keyboard focus, a touch (a swipe moves one
- * slide), the pause button (pressed from the start for a reader who asked
- * for reduced motion), the menu, search or a dialog over the page, a hidden
- * tab, or less than half of the spotlight on screen (back in view, the
- * current line restarts from zero; paused by the reader, it keeps its
- * place). The countdown element's `animationend`
+ * (`useAutoAdvance`): keyboard focus (never a mouse hover), a touch (a swipe moves one
+ * slide), the active dot pressed (pause), the menu, search or a dialog over
+ * the page, a hidden tab, or less than half of the spotlight on screen (back
+ * in view, the current dot's fill restarts from zero; paused by the reader,
+ * it keeps its place). With reduced motion it never advances by itself. The
+ * countdown element's `animationend`
  * advances (one finite CSS animation per slide, no timers to drift; paused,
  * it freezes, so the page colour stays put).
  */
 export default function useSlideshow({
   count,
-  onSwipe,
   prepare,
   ready,
   startAt = 0,
@@ -67,11 +71,11 @@ export default function useSlideshow({
     instant: true,
     run: 0,
   });
-  // The pager follows a press at once; the slide follows once its backdrop
+  // The dots follow a press at once; the slide follows once its backdrop
   // is decoded (in the same frame when it was preloaded)
   const [target, setTarget] = useState(startAt);
   const requestRef = useRef(0);
-  // back in view: the current line restarts from zero (not while the reader
+  // back in view: the current fill restarts from zero (not while the reader
   // has paused it: `useAutoAdvance` skips the call back)
   const restart = useCallback(
     () => setSlide((current) => ({ ...current, run: current.run + 1 })),
@@ -103,7 +107,7 @@ export default function useSlideshow({
   }, [still]);
 
   // Every switch (a press, a swipe, the countdown) takes this one path: the
-  // pager moves at once; the slide (backdrop, text and page colour, one
+  // dots move at once; the slide (backdrop, text and page colour, one
   // crossfade) switches once the backdrop is decoded, at most
   // PREPARE_LIMIT_MS later. The latest press wins: an earlier one still
   // decoding never switches.
@@ -140,16 +144,14 @@ export default function useSlideshow({
 
   const handlers = {
     ...advance.handlers,
-    /** a horizontal swipe (Motion's pan; touch only) moves one slide */
+    /** a horizontal swipe (Motion's pan; touch only) moves one slide; a drag on the dots is their scrub */
     onPanEnd: (event: globalThis.PointerEvent, info: PanInfo) => {
-      if (event.pointerType !== 'touch') {
+      if (event.pointerType !== 'touch' || onDots(event.target)) {
         return;
       }
       const step = swipeStep(info.offset.x, info.offset.y);
       if (step !== 0) {
-        const next = wrapIndex(slide.index + step, count);
-        onSwipe?.(next);
-        goTo(next);
+        goTo(slide.index + step);
       }
     },
     onPointerCancel: () => pause('touch', false),
@@ -183,12 +185,12 @@ export default function useSlideshow({
     },
     /** a pressed slide waits for its backdrop: its countdown hasn't started */
     pending: target !== slide.index,
+    /** the reader asked for reduced motion: it moves only by hand */
+    reducedMotion: advance.reducedMotion,
     running: advance.running,
-    /** the pager's current line: the slide showing, or the one just pressed */
+    /** the dots' current one: the slide showing, or the one just pressed */
     target,
     togglePlay: () => pause('user', !advance.pauses.user),
-    /** the reader pressed pause or play (before that, reduced motion decides) */
-    userChose: advance.userChose,
     userPaused: advance.pauses.user,
   };
 }

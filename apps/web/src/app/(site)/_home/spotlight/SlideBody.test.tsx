@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import SlideBody from './SlideBody';
 import type { Slide } from './slide';
-
-vi.mock('@/components/marking/MarkControl', () => ({
-  default: () => null,
-}));
 
 const SLIDE: Slide = {
   backdrop: '',

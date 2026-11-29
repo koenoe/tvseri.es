@@ -1,13 +1,19 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { png, routeImages } from './helpers/png';
+import {
+  pillOffers,
+  spotlightDot,
+  spotlightDots,
+  spotlightPill,
+} from './helpers/spotlightDots';
 import { nextFrames, phoneScrollbars } from './helpers/viewport';
 
 /**
  * Home's spotlight on a production build, signed out: the slide opens its
- * show (the logo or title, the artwork; the buttons and the pager keep their
- * own jobs), its logo holds its box, and the slideshow holds or pauses
- * when it should.
+ * show (the logo or title, the artwork; the dots keep their own job), its
+ * logo holds its box, the dots work from the keyboard, and the slideshow
+ * holds or pauses when it should.
  */
 
 test.beforeEach(async ({ context }) => {
@@ -18,10 +24,11 @@ const spotlight = (page: Page) =>
   page.getByRole('region', { name: 'Trending spotlight' });
 const slide = (page: Page, n: number) =>
   spotlight(page).getByRole('group', { name: new RegExp(`^${n} of 10: `) });
-const pagerLine = (page: Page, n: number) =>
-  spotlight(page)
-    .getByRole('group', { name: 'Trending series' })
-    .getByRole('button', { name: new RegExp(`^${n} of 10: `) });
+const dot = spotlightDot;
+
+/** The slide the dots are on (1-based) */
+const onSlide = (page: Page, n: number) =>
+  expect(spotlightDots(page)).toHaveAttribute('aria-valuenow', String(n));
 
 test('the logo opens the show', async ({ page }) => {
   await page.goto('/');
@@ -40,37 +47,65 @@ test('Enter on the focused logo opens the show', async ({ page }) => {
   await expect(page).toHaveURL(/\/225171\/pluribus$/);
 });
 
-test('the artwork opens the show; the buttons and the pager do their own thing', async ({
+test('the artwork opens the show; a dot switches the slide', async ({
   page,
 }) => {
   await page.setViewportSize({ height: 900, width: 1440 });
   await page.goto('/');
-  // Watchlist signed out asks to sign in, and stays on Home
-  await slide(page, 1)
-    .getByRole('button', { name: 'Add Pluribus to your watchlist' })
-    .click();
-  await expect(
-    page.getByText('Please sign in to use this feature'),
-  ).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
-  // a pager line switches the slide, and stays on Home
-  await pagerLine(page, 3).click();
+  // no buttons on a slide: the spotlight is for finding a show
+  await expect(slide(page, 1).getByRole('button')).toHaveCount(0);
+  // a dot switches the slide, and stays on Home
+  await dot(page, 3).click();
   await expect(slide(page, 3)).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
-  // an empty part of the artwork (right of the text, above the pager)
+  // an empty part of the artwork (right of the text, above the dots)
   await page.mouse.click(1000, 300);
   await expect(page).not.toHaveURL(/\/$/);
 });
 
-/** The pager's current line ("1 of 10: Pluribus") and the page colour */
+test('the dots are one tab stop, a slider: the arrows move it, Space pauses', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1440 });
+  await page.goto('/');
+  await page.waitForLoadState('load');
+  await spotlightDots(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await onSlide(page, 2);
+  await expect(slide(page, 2)).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(pillOffers(page, 'Play')).toBeAttached();
+  // Tab leaves the row in one press
+  await page.keyboard.press('Tab');
+  await expect(spotlightDots(page)).not.toBeFocused();
+});
+
+test('on a phone the dots take a tap anywhere on their 44px row, its foot too', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto('/');
+  await page.waitForLoadState('load');
+  const row = await spotlightDots(page).boundingBox();
+  const third = await dot(page, 3).boundingBox();
+  expect(row?.height).toBe(44);
+  // 2px above the row's foot, which hangs past the stage over the rows
+  await page.mouse.click(
+    (third?.x ?? 0) + (third?.width ?? 0) / 2,
+    (row?.y ?? 0) + (row?.height ?? 0) - 2,
+  );
+  await onSlide(page, 3);
+});
+
+/** The current slide ("1 of 10: Pluribus", the dots' value) and the page colour */
 const shown = (page: Page) =>
   page.evaluate(() => ({
     colour: getComputedStyle(
       document.querySelector('[data-home-ground]') as Element,
     ).backgroundColor,
     slide: document
-      .querySelector('[data-slot="spotlight"] [aria-current="true"]')
-      ?.getAttribute('aria-label'),
+      .querySelector('[data-slot="spotlight"] [role="slider"]')
+      ?.getAttribute('aria-valuetext'),
   }));
 
 /**
@@ -174,7 +209,7 @@ test("the logo's box stays held for a smaller file or a failed one, on a phone",
 });
 
 /**
- * The active pager line's countdown (one finite animation per slide, its end
+ * The active dot's countdown (one finite animation per slide, its end
  * advances the slide; paused, it freezes). Seeks it to 100ms before its end
  * and returns how many there were: a slideshow that is held does not advance
  * from there, one that runs does within a frame or two, without waiting out
@@ -199,8 +234,8 @@ const nearTheEnd = (page: Page) =>
   });
 
 /**
- * The page has hydrated: the pager's current line carries its countdown
- * (before that it is a static line). `load` can come first on a slow
+ * The page has hydrated: the current dot's pill carries its countdown
+ * (before that it is a static fill). `load` can come first on a slow
  * machine, and a check made before it finds no countdown to seek.
  */
 const countdownReady = (page: Page) =>
@@ -254,8 +289,6 @@ test.describe('the spotlight holds when the reader is elsewhere', () => {
     await page.goto('/');
     await page.waitForLoadState('load');
     await countdownReady(page);
-    // the mouse away from the spotlight (hover holds it too)
-    await page.mouse.move(4, 896);
   });
 
   test('scrolled away: the slide and the page colour stay; back, it runs', async ({
@@ -291,16 +324,15 @@ test.describe('the spotlight holds when the reader is elsewhere', () => {
 });
 
 test.describe('a paused slideshow stays paused', () => {
-  test('pressing another pager line keeps it paused until play is pressed', async ({
+  test('pressing another dot keeps it paused until the pill plays it', async ({
     page,
   }) => {
     await page.setViewportSize({ height: 900, width: 1440 });
     await page.goto('/');
     await page.waitForLoadState('load');
-    await page.getByRole('button', { name: 'Pause the slideshow' }).click();
-    await pagerLine(page, 3).click();
+    await spotlightPill(page).click();
+    await dot(page, 3).click();
     await expect(slide(page, 3)).toBeVisible();
-    await page.mouse.move(4, 896);
     // the new countdown is paused in fact: its animation does not progress
     const countdown = () =>
       page.evaluate(() =>
@@ -322,11 +354,10 @@ test.describe('a paused slideshow stays paused', () => {
     expect(await countdown()).toEqual([first]);
     // seeked to its end, a paused slideshow still does not advance
     await expectHolds(page);
-    await expect(pagerLine(page, 3)).toHaveAttribute('aria-current', 'true');
+    await onSlide(page, 3);
 
     // play resumes it: the end advances
-    await page.getByRole('button', { name: 'Play the slideshow' }).click();
-    await page.mouse.move(4, 896);
+    await spotlightPill(page).click();
     await expect
       .poll(async () => {
         await nearTheEnd(page);
@@ -343,15 +374,10 @@ test.describe('auto-advance and reduced motion', () => {
     await page.goto('/');
     await page.waitForLoadState('load');
     await countdownReady(page);
-    // the mouse away from the spotlight (hover holds it too)
-    await page.mouse.move(4, 896);
   };
-  const toggle = (page: Page, name: 'Pause' | 'Play') =>
-    spotlight(page).getByRole('button', { name: `${name} the slideshow` });
-
-  test('it advances by itself, the button offering pause', async ({ page }) => {
+  test('it advances by itself, the pill offering pause', async ({ page }) => {
     await open(page);
-    await expect(toggle(page, 'Pause')).toBeVisible();
+    await expect(pillOffers(page, 'Pause')).toBeAttached();
     const before = await shown(page);
     await expect
       .poll(async () => (await shown(page)).slide, { timeout: 11_000 })
@@ -361,30 +387,23 @@ test.describe('auto-advance and reduced motion', () => {
   test.describe('asked for', () => {
     test.use({ reducedMotion: 'reduce' });
 
-    test('it never advances by itself; the same button offers play, and play runs it a slide at a time', async ({
+    test('it never advances by itself: a solid pill, nothing to play; the dots still switch', async ({
       page,
     }) => {
-      await open(page);
-      const button = toggle(page, 'Play');
-      await expect(button).toBeVisible();
-      // the same button in the same place as the pause it replaces
-      const play = await button.boundingBox();
-      await expectHolds(page);
+      await page.setViewportSize({ height: 900, width: 1440 });
+      await page.goto('/');
+      await page.waitForLoadState('load');
+      // no countdown at all, and no pause or play to press
+      await onSlide(page, 1);
+      await expect(pillOffers(page, 'Play')).toHaveCount(0);
+      await expect(pillOffers(page, 'Pause')).toHaveCount(0);
+      expect(await nearTheEnd(page)).toEqual([]);
+      await spotlightPill(page).click();
+      await onSlide(page, 1);
 
-      // the pager still switches
-      await pagerLine(page, 3).click();
-      await expect(pagerLine(page, 3)).toHaveAttribute('aria-current', 'true');
-      await page.mouse.move(4, 896);
-
-      // pressing play is the reader's choice: it runs, still 8s a slide
-      await button.click();
-      await expect(toggle(page, 'Pause')).toBeVisible();
-      await page.mouse.move(4, 896);
-      const pause = await toggle(page, 'Pause').boundingBox();
-      expect(pause).toEqual(play);
-      await expect(pagerLine(page, 3)).toHaveAttribute('aria-current', 'true');
-      expect(await nearTheEnd(page)).toEqual([8000]);
-      await expect(pagerLine(page, 4)).toHaveAttribute('aria-current', 'true');
+      await dot(page, 3).click();
+      await onSlide(page, 3);
+      await expect(slide(page, 3)).toBeVisible();
     });
   });
 });

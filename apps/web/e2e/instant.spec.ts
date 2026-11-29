@@ -42,13 +42,10 @@ test.describe('home (/)', () => {
         await expect(
           page.getByRole('img', { name: 'tvseri.es' }).first(),
         ).toBeVisible();
-        // signed out, the marking controls are in the shell: the slide's
-        // pair and the Premieres tickets' Watchlist
+        // the spotlight's dots, and signed out the marking controls are in
+        // the shell: the Premieres tickets' Watchlist
         await expect(
-          page.getByRole('button', { name: 'Add Pluribus to your watchlist' }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole('button', { name: 'Mark Pluribus as seen' }),
+          page.getByRole('slider', { name: 'Trending series' }),
         ).toBeVisible();
         await expect(
           page

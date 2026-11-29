@@ -1,14 +1,10 @@
-import { formatRuntime, plural } from '@tvseri.es/utils';
+import { formatRuntime } from '@tvseri.es/utils';
 import Image from 'next/image';
 import type { DurationTileShow } from '@/app/(site)/_discover/data/duration';
 import ButtonContent from '@/components/ui/button/ButtonContent';
 import { FLAT } from '@/components/ui/ghost/ghosts';
-import {
-  arrowRightGlyph,
-  calendarGlyph,
-  clockGlyph,
-  seasonGlyph,
-} from '@/components/ui/icon/glyphs';
+import { arrowRightGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
+import LengthFacts from '@/components/ui/meta/LengthFacts';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { SectionError } from '@/components/ui/row/RowError';
@@ -75,17 +71,7 @@ function ShowLine({ show }: Readonly<{ show: DurationTileShow }>) {
   return (
     <div className={WEEKEND_LINE}>
       <span className="truncate text-body-sm font-semibold">{show.title}</span>
-      <MetaRow className="gap-3 text-caption max-xl:hidden" fit="drop">
-        <MetaItem icon={seasonGlyph} iconSize={12}>
-          {plural(show.episodes, 'episode')}
-        </MetaItem>
-        <MetaItem icon={calendarGlyph} iconSize={12}>
-          {show.year ?? ''}
-        </MetaItem>
-        <MetaItem icon={clockGlyph} iconSize={12} tone="highlight">
-          {formatRuntime(show.minutes)}
-        </MetaItem>
-      </MetaRow>
+      <LengthFacts className="max-xl:hidden" show={show} />
       <MetaRow className="gap-3 text-caption xl:hidden">
         <MetaItem icon={clockGlyph} iconSize={12} tone="highlight">
           {formatRuntime(show.minutes)}

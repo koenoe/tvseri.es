@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   becauseSubtitle,
   finishLine,
+  moreGenreLength,
   reasonLine,
   watchlistShareLine,
 } from './format';
@@ -79,5 +80,32 @@ describe('watchlistShareLine', () => {
     expect(watchlistShareLine({ matching: 0, sampled: 0 }, genre)).toBe(
       'Picked from your watchlist',
     );
+  });
+});
+
+describe('moreGenreLength', () => {
+  it('takes the episodes, year and length from the show’s summary', () => {
+    expect(
+      moreGenreLength(
+        { releaseYear: '2002' },
+        { episodes: 60, totalMinutes: 3480, year: 2002 },
+      ),
+    ).toEqual({ episodes: 60, minutes: 3480, year: 2002 });
+  });
+
+  // a summary the API couldn't give leaves the year the row always had
+  it('falls back to the release year alone', () => {
+    expect(moreGenreLength({ releaseYear: '2019' })).toEqual({
+      episodes: 0,
+      minutes: null,
+      year: 2019,
+    });
+    expect(
+      moreGenreLength(
+        { releaseYear: '2019' },
+        { episodes: 8, totalMinutes: null, year: null },
+      ),
+    ).toEqual({ episodes: 8, minutes: null, year: 2019 });
+    expect(moreGenreLength({ releaseYear: '' }).year).toBeNull();
   });
 });

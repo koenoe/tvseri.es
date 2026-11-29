@@ -9,7 +9,11 @@ import {
   type UpNextItem,
 } from '@tvseri.es/schemas';
 import { isIfYouLikedDay } from '@tvseri.es/utils';
-
+import {
+  getShowSummaries,
+  type ShowSummary,
+  summaryIds,
+} from '@/app/(site)/_discover/data/summaries';
 import auth, { type Session } from '@/auth';
 import { getViewer } from '@/auth/viewer';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
@@ -205,6 +209,10 @@ export async function getIfYouLiked(
   return pickedApart(data, [above], Number.POSITIVE_INFINITY);
 }
 
+/** More {genre} and each show's numbers for its caption, by id */
+type MoreGenreRead = MoreGenre &
+  Readonly<{ summaries: Readonly<Record<number, ShowSummary>> }>;
+
 /**
  * More {genre}: gives way to the slot above it, the toy of the day, or on
  * If you liked days what that card shows this viewer.
@@ -212,7 +220,7 @@ export async function getIfYouLiked(
 export async function getMoreGenre(
   accessToken: string,
   day: string,
-): Promise<MoreGenre | null> {
+): Promise<MoreGenreRead | null> {
   const [data, above] = await Promise.all([
     apiFetch<MoreGenre>('/me/home/more-genre', { accessToken }),
     toySlotShowIds(accessToken, day),
@@ -221,7 +229,19 @@ export async function getMoreGenre(
     return null;
   }
   const items = withoutNeighbours(data.items, [above], ROW_LIMIT);
-  return items.length > 0 ? { ...data, items } : null;
+  if (items.length === 0) {
+    return null;
+  }
+  // A discover result has no episodes or length: Discover's summaries fill
+  // them, cached by the ids alone; unavailable, the tiles show the year
+  const summaries = await getShowSummaries(
+    summaryIds(items.map((show) => show.id)),
+  );
+  return {
+    ...data,
+    items,
+    summaries: isUnavailable(summaries) ? {} : summaries,
+  };
 }
 
 async function toySlotShowIds(

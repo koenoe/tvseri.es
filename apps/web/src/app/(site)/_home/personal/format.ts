@@ -1,4 +1,6 @@
-import type { PickReason } from '@tvseri.es/schemas';
+import type { PickReason, TvSeries } from '@tvseri.es/schemas';
+import type { ShowSummary } from '@/app/(site)/_discover/data/summaries';
+import type { ShowLength } from '@/components/ui/meta/LengthFacts';
 
 /**
  * The words on home's signed-in touches: the In
@@ -57,4 +59,21 @@ export function watchlistShareLine(
                 ? 'A quarter'
                 : 'Some';
   return `${amount} of your watchlist is ${genre}`;
+}
+
+/**
+ * A More {genre} tile's caption: a TMDB discover result lacks episodes and
+ * length, so they come from the show's summary; without one (the API
+ * unavailable) the line is the release year, as it was
+ */
+export function moreGenreLength(
+  series: Pick<TvSeries, 'releaseYear'>,
+  summary?: Pick<ShowSummary, 'episodes' | 'totalMinutes' | 'year'>,
+): ShowLength {
+  const released = Number.parseInt(series.releaseYear, 10);
+  return {
+    episodes: summary?.episodes ?? 0,
+    minutes: summary?.totalMinutes ?? null,
+    year: summary?.year ?? (Number.isNaN(released) ? null : released),
+  };
 }

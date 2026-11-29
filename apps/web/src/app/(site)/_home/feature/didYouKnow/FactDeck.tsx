@@ -3,48 +3,46 @@
 import { type ReactNode, useState } from 'react';
 
 import { TEXT_ARRIVAL_GROUP } from '@/components/motion/textArrival';
-import Button from '@/components/ui/button/Button';
-import { infoGlyph, shuffleGlyph } from '@/components/ui/icon/glyphs';
+import { dotLabels } from '@/components/ui/dots/dotLabels';
+import PageDots from '@/components/ui/dots/PageDots';
+import { infoGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
 
 import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
-import {
-  ANOTHER_LABEL,
-  DECK,
-  DECK_CONTROLS,
-  DECK_LABEL,
-  DECK_LABEL_ID,
-  PIP_FILL,
-  PIP_OFF,
-  PIP_STEP,
-  PIPS,
-} from './layout';
+import { DECK, DECK_DOTS, DECK_LABEL, DECK_LABEL_ID } from './layout';
+
+/** The slides are on the page already: nothing to warm before a press */
+const NOTHING_TO_WARM = () => undefined;
 
 /**
  * Did you know's deck, its label top left: the
- * facts stacked in one place, one shown, cross-fading (opacity, 0.5s) to the next on "Another",
- * its text rising in just behind the picture, as the favourites accordion's does;
- * the pips say which, the fill gliding to the next. Hidden facts are inert (out of the tab order). The
- * slides are rendered on the server; this island only holds the index.
+ * facts stacked in one place, one shown, cross-fading (opacity, 0.5s) to the
+ * one picked on the dots (`PageDots`, solid: nothing counts down; the deck's
+ * only control), its text rising in just behind the picture, as the
+ * favourites accordion's does. Hidden facts are
+ * inert (out of the tab order). The slides are rendered on the server; this
+ * island only holds the index.
  */
 export default function FactDeck({
   sentences,
   slides,
+  titles,
 }: Readonly<{
-  /** Each slide's sentence, said aloud when "Another" brings it in */
+  /** Each slide's sentence, said aloud when the dots bring it in */
   sentences: ReadonlyArray<string>;
   slides: ReadonlyArray<ReactNode>;
+  /** Each fact's show, its dot's name */
+  titles: ReadonlyArray<string>;
 }>) {
   const [shown, setShown] = useState(0);
-  // Empty until "Another": the first fact is read with the page, not twice
+  // Empty until a pick: the first fact is read with the page, not twice
   const [announced, setAnnounced] = useState('');
-  const next = () => {
-    const index = (shown + 1) % slides.length;
+  const show = (index: number) => {
     setShown(index);
     setAnnounced(sentences[index] ?? '');
   };
-  const fillAt = { translate: `${shown * PIP_STEP}rem` };
+  const labels = dotLabels(titles);
   return (
     <section aria-labelledby={DECK_LABEL_ID} className={DECK}>
       <MomentLabel
@@ -81,16 +79,16 @@ export default function FactDeck({
         );
       })}
       {slides.length > 1 ? (
-        <div className={DECK_CONTROLS}>
-          <span aria-hidden className={PIPS}>
-            {slides.map((_, index) => (
-              <i className={PIP_OFF} key={index} />
-            ))}
-            <i className={PIP_FILL} data-pip-fill="" style={fillAt} />
-          </span>
-          <Button icon={shuffleGlyph} onClick={next}>
-            {ANOTHER_LABEL}
-          </Button>
+        <div className={DECK_DOTS}>
+          <PageDots
+            current={shown}
+            label="Facts"
+            labels={labels}
+            onIntent={NOTHING_TO_WARM}
+            onSelect={show}
+            tipAlign="start-until-lg"
+            titles={titles}
+          />
         </div>
       ) : null}
     </section>

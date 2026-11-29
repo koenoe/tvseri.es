@@ -6,8 +6,9 @@ import { nextFrames } from './helpers/viewport';
 /**
  * The Countdown on `/dev/home`'s
  * fixture (`#feature-countdown`: The White Lotus in 3 days, Barry without a
- * logo in 5, a long title in 18): the label inside the card, three pills,
- * and a crossfade between the premieres that never lands on an empty layer.
+ * logo in 5, a long title in 18): the label inside the card, three dots
+ * (`PageDots`), and a crossfade between the premieres that never lands on
+ * an empty layer.
  */
 
 test.use({ viewport: { height: 900, width: 1440 } });
@@ -17,8 +18,14 @@ test.beforeEach(async ({ context }) => {
 });
 
 const card = (page: Page) => page.locator('#feature-countdown');
-const pills = (page: Page) =>
-  card(page).getByRole('group', { name: 'Next premieres' }).getByRole('button');
+const dots = (page: Page) =>
+  card(page).getByRole('slider', { name: 'Next premieres' });
+/** The nth dot as drawn (0-based): a press lands on the dot nearest it */
+const dot = (page: Page, n: number) =>
+  dots(page).locator(`[data-index="${n}"]`);
+/** The premiere the dots are on (0-based) */
+const onDot = (page: Page, n: number) =>
+  expect(dots(page)).toHaveAttribute('aria-valuenow', String(n + 1));
 const backdrop = (page: Page, n: number) =>
   card(page).locator(`[data-countdown-backdrop="${n}"]`);
 const body = (page: Page, n: number) =>
@@ -50,12 +57,10 @@ async function settledOn(page: Page, shown: number) {
 async function open(page: Page) {
   await page.goto('/dev/home');
   await card(page).scrollIntoViewIfNeeded();
-  await expect(pills(page)).toHaveCount(3);
+  await expect(dots(page)).toHaveAttribute('aria-valuemax', '3');
 }
 
-test('the label names the card; three pills, the first pressed', async ({
-  page,
-}) => {
+test('the label names the card; three dots, on the first', async ({ page }) => {
   await open(page);
   await expect(
     card(page).getByRole('heading', { level: 2, name: 'Next big premiere' }),
@@ -63,9 +68,12 @@ test('the label names the card; three pills, the first pressed', async ({
   await expect(
     card(page).getByRole('region', { name: 'Next big premiere' }),
   ).toBeVisible();
-  await expect(pills(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(pills(page).nth(1)).toHaveAttribute('aria-pressed', 'false');
-  // only the first backdrop is there until the pills are approached
+  await onDot(page, 0);
+  await expect(dots(page)).toHaveAttribute(
+    'aria-valuetext',
+    '1 of 3: The White Lotus, In 3 days',
+  );
+  // only the first backdrop is there until the dots are approached
   await expect(backdrop(page, 0)).toBeAttached();
   await expect(backdrop(page, 1)).toHaveCount(0);
   await settledOn(page, 0);
@@ -87,8 +95,8 @@ test('a backdrop that is not ready holds the old one until it is', async ({
     await route.fallback();
   });
   await open(page);
-  await pills(page).nth(2).click();
-  await expect(pills(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await dot(page, 2).click();
+  await onDot(page, 2);
   // a window where nothing may happen: the layer must stay put
   await nextFrames(page, 30);
   // still The White Lotus: no fade to an empty layer
@@ -100,27 +108,27 @@ test('a backdrop that is not ready holds the old one until it is', async ({
 
 test('quick switching settles on the last choice', async ({ page }) => {
   await open(page);
-  await pills(page).nth(0).hover();
+  await dot(page, 0).hover();
   await decoded(page, 1);
   await decoded(page, 2);
   await nextFrames(page, 3);
-  await pills(page).nth(1).click();
-  await pills(page).nth(2).click();
-  await pills(page).nth(0).click();
+  await dot(page, 1).click();
+  await dot(page, 2).click();
+  await dot(page, 0).click();
   await settledOn(page, 0);
   await expect.poll(() => opacity(backdrop(page, 0))).toBe(1);
   await expect.poll(() => opacity(backdrop(page, 1))).toBe(0);
   await expect.poll(() => opacity(backdrop(page, 2))).toBe(0);
 });
 
-test('the pills work from the keyboard', async ({ page }) => {
+test('the dots work from the keyboard', async ({ page }) => {
   await open(page);
-  await pills(page).nth(1).focus();
-  await page.keyboard.press('Enter');
-  await expect(pills(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await dots(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await onDot(page, 1);
   await settledOn(page, 1);
-  await page.keyboard.press('Tab');
-  await expect(pills(page).nth(2)).toBeFocused();
-  await page.keyboard.press('Space');
+  await page.keyboard.press('End');
   await settledOn(page, 2);
+  await page.keyboard.press('Home');
+  await settledOn(page, 0);
 });

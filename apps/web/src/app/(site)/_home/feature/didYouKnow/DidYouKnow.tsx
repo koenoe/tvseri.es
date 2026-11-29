@@ -13,13 +13,14 @@ export default function DidYouKnow({
 }: Readonly<{ feature: DidYouKnowFeature }>) {
   const copy = deckCopy(feature.facts);
   const sentences = copy.map((one) => one.text);
+  const titles = feature.facts.map((fact) => fact.series.title);
   const slides = feature.facts.map((fact, index) => (
     <FactSlide copy={copy[index]!} fact={fact} key={fact.series.id} />
   ));
   return (
     <MomentFrame name="feature">
       <div className={PAGE_COLUMN}>
-        <FactDeck sentences={sentences} slides={slides} />
+        <FactDeck sentences={sentences} slides={slides} titles={titles} />
       </div>
     </MomentFrame>
   );

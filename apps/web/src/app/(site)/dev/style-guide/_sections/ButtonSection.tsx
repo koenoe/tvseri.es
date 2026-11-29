@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/button/buttonStyles';
 import ChipLink from '@/components/ui/button/ChipLink';
 import CircleButton from '@/components/ui/button/CircleButton';
-import { PillSwitch, PillSwitchItem } from '@/components/ui/button/PillSwitch';
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import {
   arrowRightGlyph,
@@ -196,18 +195,6 @@ function ChipSpecimens() {
         <button aria-pressed className={CHIP_PLAIN} type="button">
           Selected
         </button>
-      </Specimen>
-      <Specimen
-        label="Pill switch on a picture: the Countdown's premieres"
-        note="Pills: the Countdown steps"
-      >
-        <OnStill>
-          <PillSwitch label="Picks">
-            <PillSwitchItem pressed>Dark</PillSwitchItem>
-            <PillSwitchItem pressed={false}>McMafia</PillSwitchItem>
-            <PillSwitchItem pressed={false}>Frieren</PillSwitchItem>
-          </PillSwitch>
-        </OnStill>
       </Specimen>
       <Specimen label="Sheet chips · 30px" note="Sheet chips">
         <button className={CHIP_TONAL} type="button">

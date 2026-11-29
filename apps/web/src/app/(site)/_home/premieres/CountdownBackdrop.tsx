@@ -17,13 +17,13 @@ const SHADE =
 
 /**
  * From md, the landing tile's foot shade (`FOOT_SHADE`) under the foot, so
- * the pills and "Open" read on a bright picture
+ * the dots and "Open" read on a bright picture
  */
 const FOOT = cn(FOOT_SHADE, 'max-md:hidden');
 
 /**
  * One premiere's backdrop layer under its shade, opaque while it is shown.
- * Memoised: a pill press re-renders only the layers whose `on` changed.
+ * Memoised: a dot press re-renders only the layers whose `on` changed.
  */
 function CountdownBackdrop({
   backdrop,

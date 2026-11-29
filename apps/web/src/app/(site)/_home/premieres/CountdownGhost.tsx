@@ -1,4 +1,4 @@
-import { PillSwitchGhost } from '@/components/ui/button/PillSwitch';
+import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { ButtonGhost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
@@ -12,12 +12,12 @@ import {
   COUNTDOWN_BODY,
   COUNTDOWN_CARD,
   COUNTDOWN_COUNT,
+  COUNTDOWN_DOTS,
   COUNTDOWN_FACTS,
   COUNTDOWN_FOOT,
   COUNTDOWN_LABEL,
   COUNTDOWN_LOGO,
   COUNTDOWN_NUMBER,
-  COUNTDOWN_SWITCH,
   COUNTDOWN_TRACK,
   COUNTDOWN_UNIT,
 } from './countdownLayout';
@@ -27,14 +27,14 @@ const CARD = cn(COUNTDOWN_CARD, PULSE);
 const LOGO = cn(COUNTDOWN_LOGO, 'rounded-8', GHOST_FILL);
 const FACTS = cn('text-meta', COUNTDOWN_FACTS);
 
-/** Up to three premieres: the pills' usual count when the day's isn't known */
+/** Up to three premieres: the dots' usual count when the day's isn't known */
 const TYPICAL = 3;
 
 /**
  * The Countdown's placeholder (on its days it takes the feature's slot): the
  * card with its label (real text), the count and its unit,
  * the empty 30-day line, the logo's box, the facts line, and in the foot
- * the pills, or "Open" with one premiere.
+ * the dots, or "Open" with one premiere.
  */
 export default function CountdownGhost({
   count,
@@ -64,7 +64,9 @@ export default function CountdownGhost({
             {premieres === 1 ? (
               <ButtonGhost icon={arrowRightGlyph} width="w-28" />
             ) : (
-              <PillSwitchGhost className={COUNTDOWN_SWITCH} count={premieres} />
+              <div className={COUNTDOWN_DOTS}>
+                <PageDotsGhost count={premieres} fill={GHOST_FILL} />
+              </div>
             )}
           </div>
         </div>

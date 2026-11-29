@@ -10,9 +10,9 @@ import { PICTURE_CARD } from '../../pictureCard';
 
 /**
  * The deck: the facts stacked in one place. From lg a 240px band, the
- * number beside the text and the controls bottom right; below lg
+ * number beside the text and the dots bottom right; below lg
  * the phone's stack, whatever the width: at 800 the band's text column would
- * run under the pager. A picture card (`PICTURE_CARD`), its edge in the
+ * run under the dots. A picture card (`PICTURE_CARD`), its edge in the
  * card's own colour: the page colour under its 25% black, so the edge
  * disappears on a light page colour too (a fixed near-black would draw a
  * black outline there).
@@ -28,40 +28,24 @@ export const DECK_LABEL =
 
 export const DECK_LABEL_ID = 'did-you-know-label';
 
-/** The pips and "Another", bottom right (across the foot below lg) */
-export const DECK_CONTROLS =
-  'absolute right-4 bottom-6 left-4 z-3 flex items-center justify-between gap-4 lg:left-auto lg:right-7 lg:justify-start';
-
-export const PIPS = 'relative flex gap-1.5';
-
-export const PIP = 'block h-0.5 w-4.5 rounded-2 bg-white';
-
-/** A pip not on show: the track the fill moves along */
-export const PIP_OFF = cn(PIP, 'opacity-35');
-
-/** From one pip to the next, in rem: its width and the gap (`w-4.5`, `gap-1.5`) */
-export const PIP_STEP = 1.5;
-
 /**
- * The shown fact's pip: one fill over the first pip, moved `PIP_STEP` per
- * fact, so "Another" glides it to the next pip at the
- * selection pills' pace (`GLIDE`, 240ms)
+ * The dots (`PageDots`), the deck's only control: bottom left below lg,
+ * under the text, as the Countdown's; bottom right from lg. Placed by
+ * their 44px row, whose 12px padding stands outside the drawn dots: those
+ * line up with the text below lg (16px in) and stand 28px from the right
+ * from lg, their line 44px above the foot.
  */
-export const PIP_FILL = cn(
-  PIP,
-  'absolute top-0 left-0 transition-[translate] duration-240 ease-[cubic-bezier(0.2,0.8,0.2,1)]',
-);
-
-export const ANOTHER_LABEL = 'Another';
+export const DECK_DOTS =
+  'absolute bottom-5.5 left-1 z-3 flex lg:right-4 lg:left-auto';
 
 /**
  * One fact's text: the number column beside the sentence column (stacked
- * below lg, under the label and over the controls' foot). From lg it stops 244px from the right,
- * left of the pips and "Another" (28px in, about 216px wide), so a long
+ * below lg, under the label and over the dots' foot). From lg it stops 140px from the right,
+ * 40px left of the dots (28px in, four of them 72px wide), so a long
  * "Open …" never runs under them; at 1440 the text column keeps its 520px.
  */
 export const FACT_BODY =
-  'relative flex flex-col items-start gap-4 px-4 pt-16 pb-20 lg:absolute lg:inset-y-0 lg:right-61 lg:left-10 lg:flex-row lg:items-center lg:gap-9 lg:p-0 lg:pt-5.5';
+  'relative flex flex-col items-start gap-4 px-4 pt-16 pb-20 lg:absolute lg:inset-y-0 lg:right-35 lg:left-10 lg:flex-row lg:items-center lg:gap-9 lg:p-0 lg:pt-5.5';
 
 export const FACT_NUMBER_COLUMN =
   'flex shrink-0 flex-col items-start gap-1 lg:min-w-50';
@@ -83,7 +67,7 @@ export const FACT_SENTENCE =
 
 /**
  * Room for the longest phrasing below lg (four lines on a phone, three from
- * md, with the longest real titles), so "Another" never changes the deck's
+ * md, with the longest real titles), so a pick on the dots never changes the deck's
  * height and the placeholder's lines match it. From lg the band is a fixed
  * 240px.
  */

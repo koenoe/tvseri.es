@@ -240,30 +240,3 @@ export function textLinkStyles({ className }: WithClassName = {}) {
     className,
   );
 }
-
-/**
- * The pill switch on a picture (the Countdown's premieres): one dark
- * rounded ground holding the choices, the chosen one filled. Its ground is
- * 75% dark: the least that keeps the unchosen names (white at 60%) at
- * 4.5:1 over a white picture (4.52:1). A row too long for its place
- * scrolls sideways inside it.
- */
-export function pillSwitchStyles({ className }: WithClassName = {}) {
-  return cn(
-    'flex items-center gap-0.5 overflow-x-auto rounded-full bg-[rgb(8_11_12/0.75)] p-0.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] [scrollbar-width:none]',
-    className,
-  );
-}
-
-/**
- * One choice of the pill switch: 28px, a long name truncates (its max width
- * is the caller's). The label truncates, not the button: the pressed fill
- * slides in from the old choice and must not be clipped on its way.
- */
-export function pillSwitchItemStyles({ className }: WithClassName = {}) {
-  return cn(
-    'relative flex h-7 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3 text-body-sm font-medium transition-colors duration-150 ease-out',
-    'text-white/60 hover:text-white/80 aria-pressed:text-white aria-pressed:hover:text-white',
-    className,
-  );
-}

@@ -108,8 +108,8 @@ export const PREMIERES: Premieres = {
 
 /**
  * The Countdown as Sat 14 draws it: in 3, 5 and 18 days. Barry without its
- * logo (the written title stands in) and the third with a long title, so
- * the pills truncate on a phone.
+ * logo (the written title stands in) and the third with a long title (the
+ * dots' title tip runs long).
  */
 const COUNTDOWN_EDGES: Readonly<Record<string, Partial<TvSeries>>> = {
   Barry: { titleTreatmentImage: undefined },

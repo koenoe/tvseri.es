@@ -66,10 +66,12 @@ describe('Countdown', () => {
 
     expect(label.startsWith('<h2')).toBe(true);
     expect(label).toContain('Next big premiere');
-    expect(html).not.toContain('backdrop-blur-');
+    // the card wears no glass; only the dots' title tip does
+    const dots = element(html, 'aria-label="Next premieres"');
+    expect(html.replace(dots, '')).not.toContain('backdrop-blur-');
   });
 
-  it('only the foot differs: "Open" with one premiere, the pills with three', () => {
+  it('only the foot differs: "Open" with one premiere, the dots with three', () => {
     const one = renderToStaticMarkup(<Countdown premieres={[first]} />);
     const many = renderToStaticMarkup(<Countdown premieres={three} />);
 
@@ -77,6 +79,20 @@ describe('Countdown', () => {
     expect(one).not.toContain('aria-label="Next premieres"');
     expect(many).toContain('aria-label="Next premieres"');
     expect(many).not.toContain('>Open Northern Lights<');
+  });
+
+  it('the dots say which premiere is on show and when it starts', () => {
+    const dots = element(
+      renderToStaticMarkup(<Countdown premieres={three} />),
+      'aria-label="Next premieres"',
+    );
+
+    expect(dots).toContain('role="slider"');
+    expect(dots).toContain(
+      'aria-valuetext="1 of 3: Northern Lights, In 3 days"',
+    );
+    // the other titles are named on hover: the tip over the dots
+    expect(dots).toContain('>Northern Lights<');
   });
 
   it('shades each backdrop in its picture’s colour; no colour keeps the near-black', () => {

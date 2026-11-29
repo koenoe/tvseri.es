@@ -6,10 +6,9 @@
  *
  * One wide card: the label top left; the count, the 30-day line, the logo,
  * the date with the season bottom left, the
- * same with one premiere or three; only the foot differs: the pills, or
+ * same with one premiere or three; only the foot differs: the dots, or
  * "Open" with one premiere. The foot sits bottom right from lg (a row of its
- * own under the count below it, where the count's column and three titles
- * don't fit side by side).
+ * own under the count below it).
  */
 
 import cn from '@/lib/cn';
@@ -67,20 +66,19 @@ export const COUNTDOWN_TITLE_TEXT =
 export const COUNTDOWN_FACTS = 'max-w-[420px]';
 
 /**
- * The foot: the premieres' switch, or "Open" with one premiere. A row of
+ * The foot: the premieres' dots, or "Open" with one premiere. A row of
  * its own under the left column below lg, bottom right from lg
  */
 export const COUNTDOWN_FOOT =
   'absolute right-5 bottom-5 left-5 z-3 flex md:right-10 md:bottom-8 md:left-10 lg:right-8 lg:left-auto lg:max-w-[55%] lg:justify-end';
 
 /**
- * The premieres' switch (the shared `PillSwitch`), the foot's width at
- * most: on a narrow card it scrolls sideways inside its ground
+ * The dots' place in the foot (`PageDots`): their 44px row as tall as the
+ * switch it replaced (32px), so the left column keeps its place, and its
+ * 12px padding outside the foot, so the drawn dots line up with the left
+ * column below lg and with the foot's right edge from lg
  */
-export const COUNTDOWN_SWITCH = 'min-w-0 max-w-full';
-
-/** A premiere's name: a long title truncates at 160px */
-export const COUNTDOWN_PILL = 'max-w-[160px]';
+export const COUNTDOWN_DOTS = '-mx-3 -my-1.5';
 
 /** The crossfade of the backdrops (the foreground arrives behind them, `textArrival`) */
 export const COUNTDOWN_FADE = 'transition-opacity duration-300 ease-[ease]';

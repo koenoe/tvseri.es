@@ -1,23 +1,15 @@
-import {
-  ButtonFace,
-  ButtonGhost,
-  PULSE,
-  TextLine,
-} from '@/components/ui/ghost/ghosts';
-import {
-  arrowRightGlyph,
-  infoGlyph,
-  shuffleGlyph,
-} from '@/components/ui/icon/glyphs';
+import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
+import { ButtonGhost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
+import { arrowRightGlyph, infoGlyph } from '@/components/ui/icon/glyphs';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { PAGE_COLUMN } from '../../frame';
 import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
 import { MomentFrame } from '../Moment';
 import {
-  ANOTHER_LABEL,
   DECK,
-  DECK_CONTROLS,
+  DECK_DOTS,
   DECK_LABEL,
   FACT_BODY,
   FACT_NUMBER,
@@ -26,9 +18,6 @@ import {
   FACT_SENTENCE,
   FACT_TEXT_COLUMN,
   FACT_UNIT,
-  PIP,
-  PIP_OFF,
-  PIPS,
 } from './layout';
 
 const CARD = cn(DECK, PULSE);
@@ -39,14 +28,14 @@ const SENTENCE_BELOW_LG = cn(FACT_SENTENCE, 'lg:hidden');
 const SENTENCE_PHONE = cn(FACT_SENTENCE, 'md:hidden');
 
 /** The deck's facts (the API sends up to four) */
-const PIP_COUNT = [0, 1, 2, 3];
+const FACT_COUNT = 4;
 
 /**
  * Did you know's placeholder, frame included (no title above): the deck
  * with its label (real text) and one fact's layout in it, the
  * number and its unit, the sentence's room (four lines on a phone, three from
  * md, two in the lg band), the facts line and the "Open" button, then the
- * pips and "Another".
+ * dots.
  */
 export default function DidYouKnowGhost() {
   return (
@@ -93,16 +82,8 @@ export default function DidYouKnowGhost() {
               </div>
             </div>
           </div>
-          <div className={DECK_CONTROLS}>
-            <span className={PIPS}>
-              {PIP_COUNT.map((n) => {
-                const pip = n > 0 ? PIP_OFF : PIP;
-                return <i className={pip} key={n} />;
-              })}
-            </span>
-            <ButtonFace icon={shuffleGlyph} size="md">
-              {ANOTHER_LABEL}
-            </ButtonFace>
+          <div className={DECK_DOTS}>
+            <PageDotsGhost count={FACT_COUNT} fill={GHOST_FILL} />
           </div>
         </div>
       </div>

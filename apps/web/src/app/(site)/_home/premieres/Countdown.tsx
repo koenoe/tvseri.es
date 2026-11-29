@@ -32,7 +32,7 @@ export const COUNTDOWN_TITLE = 'Next big premiere';
  * feature slot when the nearest big premiere is 3 days away or less (the
  * API's rule). One wide card, no title above it: the label
  * top left, the count, line, logo, date and season bottom left,
- * and bottom right up to three pills that crossfade between the next big
+ * and bottom right up to three dots that crossfade between the next big
  * premieres; with one, "Open" in their place. Rendered here on the server;
  * only the switch is a client island. The logo and "Open" open the show
  * whole.
@@ -51,11 +51,11 @@ export default function Countdown({
     backdrop: premiere.series.backdropImage ?? '',
     body: <CountdownBody premiere={premiere} />,
     color: premiere.series.backdropColor,
-    key: premiere.series.id,
-    pill: {
+    dot: {
       label: countdownChip(premiere.daysAway),
       title: premiere.series.title,
     },
+    key: premiere.series.id,
   }));
   const firstHref = showPath(first.series.id, first.series.slug);
   const open = alone ? (

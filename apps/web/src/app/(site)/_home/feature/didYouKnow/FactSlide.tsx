@@ -39,9 +39,9 @@ const TOP =
   'absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_75%,transparent)_0px,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_70%,transparent)_44px,transparent_104px)] lg:hidden';
 
 /**
- * From lg the deck's controls sit bottom right on the picture, where the
- * fade has cleared: a shade in that corner only, as big as the pips and
- * "Another" need (below lg the fade already rises from the foot)
+ * From lg the deck's dots sit bottom right on the picture, where the
+ * fade has cleared: a shade in that corner only (below lg the fade already
+ * rises from the foot)
  */
 const FOOT =
   'absolute inset-0 bg-[radial-gradient(440px_150px_at_100%_100%,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_84%,transparent)_0%,color-mix(in_srgb,var(--picture-shade,rgb(14_16_17))_70%,transparent)_50%,transparent_100%)] max-lg:hidden';

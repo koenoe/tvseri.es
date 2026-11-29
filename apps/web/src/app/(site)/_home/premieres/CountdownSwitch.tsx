@@ -6,12 +6,12 @@ import { textArrival } from '@/components/motion/textArrival';
 import cn from '@/lib/cn';
 import useWarmSet from '../toy/useWarmSet';
 import CountdownBackdrop from './CountdownBackdrop';
-import CountdownPills, { type CountdownPill } from './CountdownPills';
+import CountdownDots, { type CountdownDot } from './CountdownDots';
 import { COUNTDOWN_FOOT } from './countdownLayout';
 
 /**
  * One premiere: its backdrop's address and colour (the shade's), its
- * foreground and its pill
+ * foreground and its dot
  */
 export type CountdownSlide = Readonly<{
   backdrop: string;
@@ -20,14 +20,14 @@ export type CountdownSlide = Readonly<{
   color: string;
   /** the show's id */
   key: number;
-  pill: CountdownPill;
+  dot: CountdownDot;
 }>;
 
 /** Only the first backdrop is there from the start */
 const FIRST: ReadonlyArray<number> = [0];
 
 /**
- * The pressed pill (`target`), the premiere on show (`shown`: the target
+ * The pressed dot (`target`), the premiere on show (`shown`: the target
  * once its backdrop is decoded) and the backdrops mounted so far (`warm`).
  */
 function useCountdownChoice(count: number) {
@@ -64,28 +64,28 @@ function useCountdownChoice(count: number) {
 }
 
 /**
- * Which premiere is on show. A pill is pressed at once; the card crossfades
+ * Which premiere is on show. A dot is pressed at once; the card crossfades
  * to it once its backdrop is decoded (until then the old one stays, so a
  * fade never lands on an empty layer). The incoming backdrop fades in on top
  * while the outgoing one waits under it, then goes, so the card's ground
  * never shows through; the foreground arrives behind it, rising 6px 150ms
  * later, as the favourites accordion's text does. Only the shown
  * layer is opaque, so quick switching settles on the last choice. The other
- * backdrops mount when the pills are first hovered, focused or touched.
- * The foot holds the pills, or `open` with one premiere.
+ * backdrops mount when the dots are first hovered or focused.
+ * The foot holds the dots, or `open` with one premiere.
  */
 export default function CountdownSwitch({
   open,
   slides,
 }: Readonly<{
-  /** "Open" for the day's only premiere, in the pills' place */
+  /** "Open" for the day's only premiere, in the dots' place */
   open: ReactNode;
   slides: ReadonlyArray<CountdownSlide>;
 }>) {
   const { choose, loaded, shown, target, warm, warmAll } = useCountdownChoice(
     slides.length,
   );
-  const pills = slides.map((slide) => slide.pill);
+  const dots = slides.map((slide) => slide.dot);
   return (
     <>
       {slides.map((slide, index) => {
@@ -124,11 +124,11 @@ export default function CountdownSwitch({
       })}
       <div className={COUNTDOWN_FOOT}>
         {slides.length > 1 ? (
-          <CountdownPills
+          <CountdownDots
+            current={target}
+            dots={dots}
             onChoose={choose}
             onWarm={warmAll}
-            pills={pills}
-            pressed={target}
           />
         ) : (
           open

@@ -217,11 +217,12 @@ test.describe('the episode wall holds together on small and odd seasons', () => 
         .locator('[data-episode-tile="S01E12"]')
         .scrollIntoViewIfNeeded();
       await expect(visibleTiles).toHaveCount(13);
-      // One button in both states: same size, the chevron turned.
+      // One button in both states: it hugs its words ("Show fewer" is
+      // shorter, the chevron right after it), same height, the chevron turned
       const fewer = wall.getByRole('button', { name: 'Show fewer' });
       await expect(fewer).toHaveAttribute('aria-expanded', 'true');
       const open = await fewer.boundingBox();
-      expect(open?.width).toBe(folded?.width);
+      expect(open?.width).toBeLessThan(folded?.width ?? 0);
       expect(open?.height).toBe(folded?.height);
       await fewer.click();
       await expect(visibleTiles).toHaveCount(3);

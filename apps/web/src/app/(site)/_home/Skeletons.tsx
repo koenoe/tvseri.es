@@ -39,7 +39,8 @@ import WhereSetGhost from './toy/where-set/WhereSetGhost';
 const GHOST = GHOST_LOOK.loading;
 
 /** The spotlight placeholder's lines and dots, as the slide draws them */
-const RANK_BAR = cn('h-3 w-28 rounded-4', GHOST);
+/** The rank's outline label (`Badge` label): a 24px pill */
+const RANK_BAR = cn('h-6 w-44 rounded-full', GHOST);
 const TITLE_BOX = cn(
   'block h-[70px] w-[200px] rounded-8 md:mb-6 md:h-[100px] md:w-[320px]',
   GHOST,
@@ -68,7 +69,7 @@ export function SpotlightSkeleton() {
       <div className={SPOTLIGHT_TEXT_FRAME}>
         <div className="relative mx-auto h-full max-w-page">
           <div className={SLIDE_BODY}>
-            <span className="flex h-5 items-center md:mb-[18px]">
+            <span className="flex h-6 items-center md:mb-[18px]">
               <span className={RANK_BAR} />
             </span>
             <span className={TITLE_BOX} />

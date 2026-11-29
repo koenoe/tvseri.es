@@ -9,6 +9,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import Badge from '@/components/ui/button/Badge';
 import {
   calendarGlyph,
   seasonGlyph,
@@ -22,6 +23,10 @@ import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 import type { Slide } from './slide';
 import { SLIDE_BODY } from './slideFrame';
+
+/** The rank's quiet outline label, 18px over the title on desktop */
+const RANK_LABEL = 'md:mb-[18px]';
+
 import styles from './spotlight.module.css';
 
 /** The logo inside the 460 × 150 cap (260 × 70 on a phone) */
@@ -122,14 +127,10 @@ function SlideBody({
       inert={leaving}
       role="group"
     >
-      <span className="inline-flex items-center gap-3 text-meta text-white/60 md:mb-[18px] md:gap-2 md:text-white/80">
-        <Icon
-          className="size-[13px] md:size-3.5"
-          glyph={trendingGlyph}
-          size={13}
-        />
-        <span className="text-white/80">{slide.rank}</span>
-      </span>
+      <Badge className={RANK_LABEL} variant="label">
+        <Icon className="size-3" glyph={trendingGlyph} size={12} />
+        {slide.rank}
+      </Badge>
       <h2 className={titleClasses}>
         <TileLink
           backdrop={slide.backdrop}

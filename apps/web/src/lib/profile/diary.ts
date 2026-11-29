@@ -3,6 +3,7 @@ import {
   episodeCode,
   type StatsDaily,
   type StatsYears,
+  type WatchSource,
 } from '@tvseri.es/schemas';
 import {
   DAY_MS,
@@ -16,6 +17,7 @@ import { MONTH_NAMES, SHORT_WEEKDAYS } from '@/lib/format/months';
 import { pad2 } from '@/lib/format/pad2';
 import { episodeRun } from '@/lib/marking/copy';
 import type { DiaryItem } from '@/lib/profile/views';
+import { isElsewhere } from '@/lib/watchSource/look';
 
 /**
  * The History diary, pure: watched episodes become months, days and rows
@@ -32,6 +34,12 @@ import type { DiaryItem } from '@/lib/profile/views';
 /** `YYYY-MM` */
 export type MonthKey = string;
 
+/**
+ * A tag: where a row or a line came from, and whether that is the owner's
+ * last import still open (its tag links there)
+ */
+export type DiaryTag = Readonly<{ source: WatchSource; lastImport: boolean }>;
+
 export type DiaryEpisode = Readonly<{
   /** Unique in its row */
   key: string;
@@ -42,6 +50,8 @@ export type DiaryEpisode = Readonly<{
   title: string | null;
   /** Minutes, 0 when unknown */
   runtime: number;
+  /** Its own tag, in a mixed run only (`runTags`) */
+  tag: DiaryTag | null;
 }>;
 
 /** One show on one day */
@@ -64,6 +74,8 @@ export type DiaryRow = Readonly<{
   runtime: number;
   /** Two or more episodes sharing one `watchedAt`: "Marked in one go" */
   bulk: boolean;
+  /** The head's tag: every episode from the same place elsewhere (`runTags`) */
+  tag: DiaryTag | null;
 }>;
 
 export type DiaryDay = Readonly<{
@@ -115,7 +127,7 @@ const splitKey = (key: MonthKey) => {
   return { month: month - 1, year };
 };
 
-const monthTitle = (key: MonthKey) => {
+export const monthTitle = (key: MonthKey) => {
   const { month, year } = splitKey(key);
   return `${MONTH_NAMES[month] ?? ''} ${year}`;
 };
@@ -155,20 +167,51 @@ export function jumpRange(
 
 type Draft = { latest: number; items: DiaryItem[] };
 
+const tagOf = (items: ReadonlyArray<DiaryItem>): DiaryTag | null => {
+  const source = items[0]?.source;
+  return source
+    ? { lastImport: items.every((item) => item.lastImport), source }
+    : null;
+};
+
+/**
+ * Where a row's episodes came from (HS Final 2): a tag only for a watch
+ * from elsewhere. One source on every episode: on the head. Mixed (one from
+ * elsewhere at least): no head tag, each line its own, a mark made here in
+ * words (beside a Plex line silence would read as unknown), an unknown one
+ * nothing. Marks made here and unknown ones alone: nothing anywhere.
+ */
+function runTags(items: ReadonlyArray<DiaryItem>): Readonly<{
+  head: DiaryTag | null;
+  lines: ReadonlyArray<DiaryTag | null>;
+}> {
+  const none = items.map(() => null);
+  if (!items.some((item) => isElsewhere(item.source))) {
+    return { head: null, lines: none };
+  }
+  const first = items[0]?.source;
+  if (items.every((item) => item.source === first)) {
+    return { head: tagOf(items), lines: none };
+  }
+  return { head: null, lines: items.map((item) => tagOf([item])) };
+}
+
 function toRow(dayKey: string, draft: Draft): DiaryRow {
   const items = [...draft.items].sort(compareEpisodes);
   // the grouping guarantees one item at least
   const first = items[0] as DiaryItem;
   const last = items.at(-1) as DiaryItem;
   const single = items.length === 1;
+  const tags = runTags(items);
   return {
     bulk: !single && items.every((item) => item.watchedAt === first.watchedAt),
-    episodes: items.map((item) => ({
+    episodes: items.map((item, index) => ({
       code: episodeCode(item),
       episode: item.episodeNumber,
       key: `${item.seasonNumber}:${item.episodeNumber}:${item.watchedAt}`,
       runtime: item.runtime,
       season: item.seasonNumber,
+      tag: tags.lines[index] ?? null,
       title: item.episodeTitle || null,
     })),
     key: `${dayKey}:${first.seriesId}`,
@@ -179,11 +222,13 @@ function toRow(dayKey: string, draft: Draft): DiaryRow {
     seriesId: first.seriesId,
     show: first.title,
     slug: first.slug,
+    tag: tags.head,
     title: single ? first.episodeTitle || null : null,
   };
 }
 
-function monthLine(
+/** The month header's line: the month's episodes and time (all sources), else what is loaded */
+export function monthLine(
   key: MonthKey,
   years: Years | undefined,
   loaded: number,

@@ -39,7 +39,6 @@ export const NETFLIX: ConnectedService = {
   facts: ['Chrome extension'],
   hairline: 'border-netflix/18',
   id: 'netflix',
-  name: 'Netflix',
   pill: 'bg-netflix text-white',
   site: 'netflix.com',
 };

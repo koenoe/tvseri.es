@@ -75,6 +75,7 @@ describe('serviceCardPlan', () => {
       error: null,
       films: 0,
       finishedAt: 2,
+      notThisShow: 0,
       requestedAt: 1,
       skipped: 0,
       stalled: false,

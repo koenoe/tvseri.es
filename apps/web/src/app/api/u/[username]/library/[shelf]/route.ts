@@ -42,7 +42,11 @@ export const GET = viewerRoute(async (signedIn, req, { params }: Context) => {
     return privateJson({ error: 'Send cursor or before, not both' }, 400);
   }
   try {
-    const page = await loadShelfPage(gate, query, { before, cursor });
+    const { accessToken, userId } = gate;
+    const page = await loadShelfPage({ accessToken, userId }, query, {
+      before,
+      cursor,
+    });
     return Response.json(page);
   } catch (error) {
     // the API's 4xx is the answer (a 403 as a 404); a 401 is the session's

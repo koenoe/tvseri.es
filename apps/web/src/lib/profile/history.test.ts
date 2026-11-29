@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  loadCameFrom,
   loadHistoryStart,
   loadHistoryYears,
   loadNewerMonth,
@@ -14,6 +15,7 @@ const getYears = vi.fn();
 const getCachedYears = vi.fn();
 const getDaily = vi.fn();
 const getStatsTimeZone = vi.fn();
+const getSources = vi.fn();
 
 vi.mock('@/lib/profile/pages', () => ({
   loadHistoryPage: (...args: unknown[]) => loadHistoryPage(...args),
@@ -32,7 +34,9 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiFetch: (path: string, options: unknown) =>
     path === '/user/:id/stats/years'
       ? getYears(options)
-      : Promise.reject(new Error(`unexpected ${path}`)),
+      : path === '/user/:id/watched/sources'
+        ? getSources(options)
+        : Promise.reject(new Error(`unexpected ${path}`)),
 }));
 
 const months = (counts: Readonly<Record<number, number>>) =>
@@ -226,7 +230,11 @@ describe('loadHistoryStart: the diary doesn’t wait on /stats/years', () => {
 
     const start = loadHistoryStart(READ, null, false, NOW);
     await vi.waitFor(() =>
-      expect(loadHistoryPage).toHaveBeenCalledWith({ ...READ, limit: 100 }),
+      expect(loadHistoryPage).toHaveBeenCalledWith({
+        ...READ,
+        limit: 100,
+        openImport: null,
+      }),
     );
     release('Europe/London');
 
@@ -258,5 +266,53 @@ describe('loadHistoryStart: the diary doesn’t wait on /stats/years', () => {
     );
     // an unobserved rejection of the years or the page would fail this run
     await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+});
+
+describe('History by source (`?from=`, Came from)', () => {
+  it('reads the first page from that source, from a jumped month down', async () => {
+    loadHistoryPage.mockResolvedValue({ items: [], nextCursor: null });
+    await loadHistoryStart(
+      READ,
+      '2025-03',
+      false,
+      Date.parse('2026-11-12T09:00:00Z'),
+      'plex',
+    );
+    expect(loadHistoryPage).toHaveBeenCalledWith({
+      ...READ,
+      endDate: '2025-03-31T22:59:59.999Z',
+      from: 'plex',
+      limit: 100,
+      startDate: '2000-01-01T00:00:00.000Z',
+    });
+  });
+
+  it('keeps the source while the counts are known, with its total', async () => {
+    getSources.mockResolvedValue({
+      sources: {
+        'bbc-sync': 0,
+        csv: 0,
+        here: 5,
+        'netflix-sync': 0,
+        plex: 7,
+        'prime-sync': 0,
+      },
+      unknown: 1,
+    });
+    const shown = await loadCameFrom(READ, 'plex');
+    expect(shown.from).toBe('plex');
+    expect(shown.total).toBe(7);
+    expect(shown.list?.everything).toBe(13);
+  });
+
+  it('an API from before sources (404 on the counts) drops the filter and the list', async () => {
+    // `notFound: 'null'`: the client answers a 404 with null
+    getSources.mockResolvedValue(null);
+    expect(await loadCameFrom(READ, 'plex')).toEqual({
+      from: null,
+      list: null,
+      total: null,
+    });
   });
 });

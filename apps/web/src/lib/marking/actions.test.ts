@@ -353,7 +353,7 @@ describe('markEpisodes: a restore, and a plain mark', () => {
             dateUnknown: true,
             importId,
             kind: 'restore',
-            source: 'Plex',
+            provider: 'Plex',
             watchedAt: Date.UTC(2024, 0, 1),
           },
         },

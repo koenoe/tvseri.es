@@ -137,3 +137,14 @@ export const PARTIAL_MESSAGE = 'Saved part of it. The rest is back as it was.';
 /** The viewer's marks for a show didn't load: nothing is changed until they do */
 export const UNAVAILABLE_MESSAGE =
   'Your progress for this series didn’t load, so nothing was changed.';
+
+/** Not this show remembered: "Netflix won’t match “Task” to Task (2025) again" */
+export const notThisShowMessage = (
+  service: string,
+  serviceTitle: string,
+  show: string,
+) => `${service} won’t match “${serviceTitle}” to ${show} again`;
+
+/** Not this show with no title of the service known for the show */
+export const noTitleToRememberMessage = (service: string) =>
+  `${service} has no title to remember for this show`;

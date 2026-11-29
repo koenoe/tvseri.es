@@ -11,6 +11,7 @@ import {
   TextLine,
 } from '@/components/ui/ghost/ghosts';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
+import SourceTag, { SourceMark } from '@/components/ui/source/SourceTag';
 import { clearToastOver } from '@/components/ui/toast/clearToast';
 import cn from '@/lib/cn';
 import { episodeLabel } from '@/lib/marking/copy';
@@ -18,6 +19,7 @@ import { useEpisodeRecord, useNextEpisode } from '@/lib/marking/hooks';
 import { episodeKey, pressMark } from '@/lib/marking/pressGate';
 import { codeOf } from '@/lib/marking/progress';
 import { useEpisodeToggle } from '@/lib/marking/toggles';
+import { isElsewhere, sourceHref } from '@/lib/watchSource/look';
 
 import { openPicker } from '../../_lib/dialogs';
 import { openHistory } from '../../_lib/urlState';
@@ -63,7 +65,7 @@ const LINK = cn(
 );
 
 /**
- * The record stub: the eye
+ * The record stub: where a watch from elsewhere came from, by its date; the eye
  * toggles this episode (Just now; the "before it too?" question rides in the
  * toast, as on the page), Change date opens the picker, See full history the
  * sheet at this season; ‹ › step through the show. Hovering or focusing
@@ -110,6 +112,12 @@ function RecordStub({
   }, [episode.seasonNumber]);
 
   const seeded = eye.state !== undefined;
+  // where a watch from elsewhere came from, just left of its date (HS
+  // Final 5): the desktop's tag a link (an import's only from History,
+  // which knows the last import), a phone's the logo, named
+  const tag =
+    stub.pressed && isElsewhere(record?.source) ? record.source : null;
+  const tagHref = tag && tag !== 'csv' ? sourceHref(tag, false) : null;
   const eyeLabel = `${what} · ${
     stub.pressed ? 'Watched · tap to unmark' : 'Mark watched (just now)'
   }`;
@@ -135,16 +143,28 @@ function RecordStub({
         EYE_GHOST
       )}
       <span className="flex min-w-0 flex-col gap-0.5 text-body-sm sm:text-[13px] sm:leading-5">
-        <b className="truncate font-semibold text-white sm:font-bold">
-          {seeded ? (
+        <span className="flex min-w-0 items-center gap-3 max-sm:gap-2.5">
+          {tag ? (
             <>
-              <span className="max-sm:hidden">{stub.desktop.line}</span>
-              <span className="sm:hidden">{stub.phone.line}</span>
+              <SourceTag
+                className="max-sm:hidden"
+                href={tagHref}
+                source={tag}
+              />
+              <SourceMark className="sm:hidden" source={tag} />
             </>
-          ) : (
-            LINE_GHOST
-          )}
-        </b>
+          ) : null}
+          <b className="truncate font-semibold text-white sm:font-bold">
+            {seeded ? (
+              <>
+                <span className="max-sm:hidden">{stub.desktop.line}</span>
+                <span className="sm:hidden">{stub.phone.line}</span>
+              </>
+            ) : (
+              LINE_GHOST
+            )}
+          </b>
+        </span>
         <span className="text-caption text-white/60">
           {stub.desktop.sub ? (
             <span className="max-sm:hidden">{stub.desktop.sub} · </span>

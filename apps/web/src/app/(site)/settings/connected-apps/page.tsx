@@ -12,7 +12,7 @@ import PlexCard from './_components/PlexCard';
 import PlexSkeleton from './_components/PlexSkeleton';
 import ServiceCard from './_components/ServiceCard';
 import ServiceSkeleton from './_components/ServiceSkeleton';
-import { loadAppNeedingYou } from './_data/appNeedingYou';
+import { loadOpenApp } from './_data/appNeedingYou';
 
 /** Each card's skeleton: its hole's fallback and its failure's space */
 const plexSkeleton = <PlexSkeleton />;
@@ -26,14 +26,21 @@ const extensionSkeleton = <ExtensionStatusSkeleton />;
 
 export const metadata: Metadata = { title: 'Connected apps' };
 
+type Props = Readonly<{
+  searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
+  >;
+}>;
+
 /**
  * Connected apps: the extension's status, then each streaming service's
  * extension link (most used first) and Plex's webhook, each streamed in;
- * How it works opens over the page.
+ * How it works opens over the page. `?app=netflix` opens that card (a
+ * History tag's link), as a card that needs the viewer opens on its own.
  */
-export default function Page() {
+export default function Page({ searchParams }: Props) {
   // Not awaited: each card's own boundary reads it as it streams in
-  const needsYou = loadAppNeedingYou();
+  const needsYou = loadOpenApp(searchParams);
   return (
     <section
       className="flex flex-col gap-6"

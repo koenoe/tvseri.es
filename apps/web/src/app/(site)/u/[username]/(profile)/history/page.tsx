@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import { isUnavailable, tryApi } from '@/lib/cache/unavailable';
+import { parseFrom } from '@/lib/profile/cameFrom';
 import { readCount } from '@/lib/profile/counts';
 import { parseMonthKey } from '@/lib/profile/diary';
-import { loadHistoryStart } from '@/lib/profile/history';
+import {
+  loadCameFrom,
+  loadHistoryStart,
+  loadOpenImport,
+} from '@/lib/profile/history';
 import Hole from '../_components/blocks/Hole';
 import EpisodesCount from '../_components/shell/EpisodesCount';
 import SubpageHeader, {
@@ -46,7 +50,8 @@ export function generateMetadata({ params }: Props): Promise<Metadata> {
  * History: the only place that lists everything someone watched, by day.
  * The header and the frame are the static shell; the count, a visitor's
  * description and the diary stream in. `?month=` opens the diary at that
- * month (a jump). The phone frame has no header.
+ * month (a jump); `?from=` shows one source's watches (Came from). The
+ * phone frame has no header.
  */
 export default function HistoryPage({ params, searchParams }: Props) {
   const count = (
@@ -129,19 +134,25 @@ async function History({ params, searchParams }: Props) {
     searchParams,
   ]);
   const owner = profile.viewer === 'owner';
-  // lenient: a malformed month opens the newest
+  // lenient: a malformed month opens the newest, a malformed source everything
   const month = parseMonthKey(firstValue(search.month));
+  const asked = parseFrom(search.from);
+  // the owner's tags link to their last import while it can be undone
+  const openImport = await loadOpenImport(owner);
+  const read = { ...withToken(profile), openImport, userId: profile.user.id };
+  // Came from's counts; a source is read only while they are known (an API
+  // from before sources has none, and no list to clear it from)
+  const sources = loadCameFrom(read, asked);
+  const from = asked ? (await sources).from : null;
   // The diary, the years and This week in the owner's zone (the zone read
   // apart from the years, so the diary doesn't wait on them)
-  const { first, timeZone, week, years } = await loadHistoryStart(
-    { ...withToken(profile), userId: profile.user.id },
-    month,
-    owner,
-    Date.now(),
-  );
+  const [{ first, timeZone, week, years }, cameFrom] = await Promise.all([
+    loadHistoryStart(read, month, owner, Date.now(), from),
+    sources,
+  ]);
   const stats = isUnavailable(years) ? null : years;
   const undated = stats?.undated ?? 0;
-  if (first.items.length === 0 && !month) {
+  if (first.items.length === 0 && !month && !from) {
     return (
       <div data-slot="history-diary">
         <HistoryDayZero owner={owner} username={profile.user.username} />
@@ -154,10 +165,13 @@ async function History({ params, searchParams }: Props) {
   return (
     <div data-slot="history-diary">
       <Diary
+        cameFrom={cameFrom.list}
         first={first}
+        from={from}
         month={month}
         owner={owner}
         timeZone={timeZone}
+        total={cameFrom.total}
         undated={undated}
         username={profile.user.username}
         week={jumpWeek}

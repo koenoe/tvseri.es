@@ -2,7 +2,10 @@ import {
   type EpisodeRef,
   episodeCode,
   type MarkWhen,
+  serviceOfSource,
 } from '@tvseri.es/schemas';
+
+import { sourceName } from '@/lib/watchSource/look';
 
 import {
   callsFor,
@@ -28,6 +31,8 @@ import {
   listMessage,
   markedMessage,
   neverAskMessage,
+  noTitleToRememberMessage,
+  notThisShowMessage,
   PARTIAL_MESSAGE,
   SEEN_MESSAGE,
   STARTED_MESSAGE,
@@ -347,6 +352,84 @@ export function createMarkingCommands(deps: MarkingDeps) {
   });
 
   /**
+   * Not this show, for the toast of an unmark: offered when the episodes
+   * it unmarked (`unmarked`, as `prior` had them) came from a sync. It
+   * remembers that the service's titles matched to the show aren't it,
+   * then the toast says so in place, with Undo to forget it again; a show
+   * no title of the service is known for says that, quietly.
+   */
+  const notThisShow = (
+    seriesId: number,
+    prior: SeriesBase,
+    unmarked: ReadonlyArray<EpisodeRef>,
+  ): ToastInput['secondaryAction'] => {
+    const service = unmarked
+      .map((ref) => prior.watched[codeOf(ref)]?.source)
+      .map((source) => (source ? serviceOfSource(source) : null))
+      .find((found) => found !== null);
+    if (!service) {
+      return undefined;
+    }
+    const name = sourceName(`${service}-sync`);
+    const remember = async () => {
+      const result = await actions.rememberNotThisShow({ seriesId, service });
+      if (!result.ok) {
+        if (result.error === 'not-found') {
+          deps.toast({ title: noTitleToRememberMessage(name) });
+        } else {
+          failureToast(result);
+        }
+        return;
+      }
+      const { items, show } = result.data;
+      const first = items[0];
+      if (!first) {
+        return;
+      }
+      const forget = () => {
+        for (const item of items) {
+          void actions
+            .forgetNotThisShow({ seriesId, service, title: item.title })
+            .then((answer) => {
+              if (!answer.ok) {
+                failureToast(answer);
+              }
+            });
+        }
+      };
+      deps.toast({
+        action: { label: 'Undo', onClick: forget },
+        title: notThisShowMessage(name, first.serviceTitle, show),
+      });
+    };
+    return {
+      label: 'Not this show',
+      onClick: () => {
+        void remember();
+      },
+      stays: true,
+    };
+  };
+
+  /**
+   * An unmark's toast: Undo, and Not this show when what it unmarked
+   * (`unmarked`, else `refs`) came from a sync
+   */
+  const unmarkToast = (
+    seriesId: number,
+    prior: SeriesBase,
+    refs: ReadonlyArray<EpisodeRef>,
+    title: string,
+    unmarked: ReadonlyArray<EpisodeRef> = refs,
+  ): ToastInput => {
+    const offer = notThisShow(seriesId, prior, unmarked);
+    return {
+      ...undoToast(seriesId, prior, refs, title),
+      ...(offer ? { secondaryAction: offer } : {}),
+    };
+  };
+
+  /**
    * The toast of a mark of `refs` (`markToast`), with Undo back to `prior`
    * (`unmarked` included). `releaseDates`: offers "Use release dates", which
    * marks the same episodes again with their air dates.
@@ -514,7 +597,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
     return settledOf(
       command(seriesId, (prior) => ({
         send: () => unmark(seriesId, refs),
-        toast: undoToast(seriesId, prior, refs, title),
+        toast: unmarkToast(seriesId, prior, refs, title),
       })),
     );
   }
@@ -579,15 +662,17 @@ export function createMarkingCommands(deps: MarkingDeps) {
         ? null
         : {
             send: () => runOps(seriesId, ops),
-            toast: undoToast(
-              seriesId,
-              prior,
-              refs,
+            toast:
               // Nothing was watched: it was never marked, only skipped
               watched.length === 0
-                ? unskippedMessage(what)
-                : unmarkedMessage(what),
-            ),
+                ? undoToast(seriesId, prior, refs, unskippedMessage(what))
+                : unmarkToast(
+                    seriesId,
+                    prior,
+                    refs,
+                    unmarkedMessage(what),
+                    watched,
+                  ),
           };
     });
   }
@@ -1119,7 +1204,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
                 [{ codes: watched.map(codeOf), kind: 'unmark' }],
                 () => actions.unmarkScope({ seasonNumber, seriesId }),
               ),
-            toast: undoToast(
+            toast: unmarkToast(
               seriesId,
               prior,
               watched,

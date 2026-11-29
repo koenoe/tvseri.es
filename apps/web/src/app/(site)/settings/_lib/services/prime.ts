@@ -38,7 +38,6 @@ export const PRIME_VIDEO: ConnectedService = {
   facts: ['Chrome extension'],
   hairline: 'border-prime/18',
   id: 'prime',
-  name: 'Prime Video',
   // White on Prime blue is under 4.5:1: dark text, as Plex's gold pill
   pill: 'bg-prime text-[#00141c]',
   site: 'primevideo.com',

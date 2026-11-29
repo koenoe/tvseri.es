@@ -51,6 +51,7 @@ export default function ServiceConnectedBody({
   activity,
   syncNow,
   live,
+  notThisShow,
   onDisconnected,
   reconnecting,
   review,
@@ -59,6 +60,8 @@ export default function ServiceConnectedBody({
   activity: ReactNode;
   syncNow: boolean;
   live: boolean;
+  /** The titles later syncs won't match, above the review list */
+  notThisShow: ReactNode;
   onDisconnected: () => void;
   /** The reconnect block leads the body: it says why nothing syncs */
   reconnecting: boolean;
@@ -100,6 +103,7 @@ export default function ServiceConnectedBody({
           total={status.total}
         />
       </div>
+      {notThisShow}
       {review}
       <ServiceAccountActions onDisconnected={onDisconnected} />
     </>

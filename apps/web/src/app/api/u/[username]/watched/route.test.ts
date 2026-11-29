@@ -13,6 +13,10 @@ vi.mock('@/auth/viewer', () => ({
 vi.mock('@/lib/profile/user', () => ({
   resolveProfileUser: (...args: unknown[]) => resolveProfileUser(...args),
 }));
+const auth = vi.fn();
+vi.mock('@/auth', () => ({
+  default: (...args: unknown[]) => auth(...args),
+}));
 const loadNewerMonth = vi.fn();
 vi.mock('@/lib/profile/pages', () => ({
   loadHistoryPage: (...args: unknown[]) => loadHistoryPage(...args),
@@ -52,6 +56,7 @@ describe('/api/u/:username/watched: the History diary pages', () => {
       cursor: 'c2',
       endDate: '2024-03-31T23:59:59.999Z',
       limit: 100,
+      openImport: null,
       startDate: '2000-01-01T00:00:00.000Z',
       userId: 'u1',
     });
@@ -74,8 +79,9 @@ describe('/api/u/:username/watched: the History diary pages', () => {
       prevCursor: '2024-05',
     });
     expect(loadNewerMonth).toHaveBeenCalledWith(
-      { accessToken: 'token', userId: 'u1' },
+      { accessToken: 'token', openImport: null, userId: 'u1' },
       '2024-04',
+      undefined,
     );
     expect(loadHistoryPage).not.toHaveBeenCalled();
   });
@@ -86,6 +92,7 @@ describe('/api/u/:username/watched: the History diary pages', () => {
       accessToken: 'token',
       cursor: 'c3',
       limit: 100,
+      openImport: null,
       userId: 'u1',
     });
     expect(loadHistoryPage.mock.calls[0]?.[0]).not.toHaveProperty('startDate');
@@ -97,6 +104,8 @@ describe('/api/u/:username/watched: the History diary pages', () => {
       '?within=March',
       '?month=1999-12',
       '?month=2024-03&within=2024-4',
+      '?from=netflix',
+      '?from=',
     ]) {
       const response = await get(query);
       expect(response.status).toBe(400);
@@ -104,5 +113,61 @@ describe('/api/u/:username/watched: the History diary pages', () => {
     }
     expect(loadHistoryPage).not.toHaveBeenCalled();
     expect(loadNewerMonth).not.toHaveBeenCalled();
+  });
+});
+
+describe('/api/u/:username/watched?from=: one source’s pages (Came from)', () => {
+  it('passes the source to every read, a jump’s and Newer’s too', async () => {
+    await get('?from=plex&cursor=c2');
+    expect(loadHistoryPage).toHaveBeenCalledWith(
+      expect.objectContaining({ cursor: 'c2', from: 'plex' }),
+    );
+    await get('?from=plex&month=2024-03&within=2024-04');
+    expect(loadNewerMonth).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'u1' }),
+      '2024-04',
+      'plex',
+    );
+  });
+});
+
+describe('/api/u/:username/watched: the owner’s last import', () => {
+  it('names the owner’s open last import, so its rows’ tags link there', async () => {
+    const importId = '7f9c2c1e-5b8a-4d3e-9f10-2a6b8c4d5e6f';
+    resolveProfileUser.mockImplementation(
+      async (_name: string, _viewer: string, own: () => Promise<unknown>) => {
+        await own();
+        return { isOwner: true, user: { id: 'v1', username: 'juno' } };
+      },
+    );
+    auth.mockResolvedValue({
+      user: { lastImport: { createdAt: 1, importId, written: 3 } },
+    });
+    await get('');
+    expect(auth).toHaveBeenCalledTimes(1);
+    expect(loadHistoryPage).toHaveBeenCalledWith(
+      expect.objectContaining({ openImport: importId, userId: 'v1' }),
+    );
+  });
+
+  it('an import being undone links nowhere', async () => {
+    resolveProfileUser.mockResolvedValue({
+      isOwner: true,
+      user: { id: 'v1', username: 'juno' },
+    });
+    auth.mockResolvedValue({
+      user: {
+        lastImport: {
+          createdAt: 1,
+          importId: 'x',
+          undoRequestedAt: 2,
+          written: 3,
+        },
+      },
+    });
+    await get('');
+    expect(loadHistoryPage).toHaveBeenCalledWith(
+      expect.objectContaining({ openImport: null }),
+    );
   });
 });

@@ -19,6 +19,7 @@ export default function ServiceBody({
   syncNow,
   extension,
   onConnect,
+  notThisShow,
   onDisconnected,
   pending,
   review,
@@ -29,6 +30,8 @@ export default function ServiceBody({
   syncNow: boolean;
   extension: ExtensionCheck;
   onConnect: () => void;
+  /** The titles later syncs won't match: kept across a Disconnect */
+  notThisShow: ReactNode;
   onDisconnected: () => void;
   /** A code is being minted */
   pending: boolean;
@@ -39,11 +42,14 @@ export default function ServiceBody({
 }>) {
   if (!status) {
     return (
-      <ServiceIdleBody
-        extension={extension}
-        onConnect={onConnect}
-        pending={pending}
-      />
+      <>
+        <ServiceIdleBody
+          extension={extension}
+          onConnect={onConnect}
+          pending={pending}
+        />
+        {notThisShow}
+      </>
     );
   }
   const reconnecting = state === 'signed-out';
@@ -60,6 +66,7 @@ export default function ServiceBody({
       <ServiceConnectedBody
         activity={activity}
         live={live}
+        notThisShow={notThisShow}
         onDisconnected={onDisconnected}
         reconnecting={reconnecting}
         review={review}

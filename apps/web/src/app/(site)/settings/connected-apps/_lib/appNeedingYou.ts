@@ -26,3 +26,18 @@ export function appNeedingYou(
   });
   return needs ?? '';
 }
+
+/**
+ * `?app=`: the card a link asked for (History's tag: "open Netflix in
+ * Connected apps"), a connectable service or Plex; anything else asks for
+ * none, and the card that needs the viewer opens instead
+ */
+export function appAsked(
+  value: string | ReadonlyArray<string> | undefined,
+): AppBrand | null {
+  const first = Array.isArray(value) ? value[0] : value;
+  return first === 'plex' ||
+    CONNECTION_SERVICES.some((service) => service === first)
+    ? (first as AppBrand)
+    : null;
+}

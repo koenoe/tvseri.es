@@ -64,6 +64,26 @@ describe('JumpList (Jump to)', () => {
     );
   });
 
+  it('keeps the source picked (Came from) on every month and This week', () => {
+    render(
+      <JumpList
+        active="2024-03"
+        basePath={BASE}
+        from="plex"
+        index={INDEX}
+        week={{ episodes: 2, last: 'Wed' }}
+      />,
+    );
+    expect(
+      screen
+        .getByRole('link', { name: 'March 2024, 96 episodes' })
+        .getAttribute('href'),
+    ).toBe('/u/alex/history?month=2024-03&from=plex');
+    expect(
+      screen.getByRole('link', { name: /This week/ }).getAttribute('href'),
+    ).toBe('/u/alex/history?from=plex');
+  });
+
   it('a year opens and folds; one year open at a time', async () => {
     const user = userEvent.setup();
     render(

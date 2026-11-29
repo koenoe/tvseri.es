@@ -32,7 +32,9 @@ export default function MonthHeader({
       <span className="whitespace-nowrap text-meta tabular-nums text-white/60 max-md:order-last max-md:basis-full">
         {line}
       </span>
-      {action ? <span className="ml-auto flex lg:hidden">{action}</span> : null}
+      {action ? (
+        <span className="ml-auto flex gap-2 lg:hidden">{action}</span>
+      ) : null}
     </div>
   );
 }

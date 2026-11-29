@@ -8,8 +8,10 @@ import { loadConnectionUnresolved } from '../../_data/connectionUnresolved';
 import { getSettingsViewer } from '../../_data/session';
 import { connectedService } from '../../_lib/services';
 import { loadLastShow } from '../_data/lastShow';
+import { loadNotThisShow } from '../_data/notThisShow';
 import { serviceCardPlan } from '../_lib/serviceCard';
 import LiveActivity from './LiveActivity';
+import ServiceNotThisShow from './ServiceNotThisShow';
 import ServicePanel from './ServicePanel';
 import ServiceReview from './ServiceReview';
 
@@ -32,15 +34,17 @@ export default async function ServiceCard({
   // Started beside the status rather than after it. It never rejects, so
   // leaving it unused (nothing to review) is safe
   const unresolved = loadConnectionUnresolved(accessToken, service);
+  const remembered = loadNotThisShow(accessToken, service);
   const loaded = await loadConnectionStatus(accessToken, service);
   if (!loaded) {
     throw new Error(`${service} status unavailable`);
   }
   const plan = serviceCardPlan(loaded, role, browserFactsFrom(request));
   const { review: reviewPlan, spotlight } = plan;
-  const [show, page] = await Promise.all([
+  const [show, page, notThisShowItems] = await Promise.all([
     spotlight ? loadLastShow(spotlight.seriesId, spotlight.title) : null,
     reviewPlan?.readPage ? unresolved : null,
+    remembered,
   ]);
   const { copy } = connectedService(service);
   const activity = show ? (
@@ -62,10 +66,16 @@ export default async function ServiceCard({
         page={reviewPage}
       />
     ) : null;
+  // Kept across a Disconnect: listed whenever any are remembered
+  const notThisShow =
+    notThisShowItems.length > 0 ? (
+      <ServiceNotThisShow items={notThisShowItems} />
+    ) : null;
   return (
     <ServicePanel
       activity={activity}
       browser={plan.browser}
+      notThisShow={notThisShow}
       review={review}
       service={service}
       status={plan.status}

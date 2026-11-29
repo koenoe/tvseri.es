@@ -1,7 +1,13 @@
 import 'server-only';
 
-import type { StatsYears } from '@tvseri.es/schemas';
+import type {
+  StatsYears,
+  WatchSource,
+  WatchSourceCounts,
+} from '@tvseri.es/schemas';
 import { cache } from 'react';
+
+import auth from '@/auth';
 import { apiFetch } from '@/lib/api/client';
 import {
   isUnavailable,
@@ -9,8 +15,10 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 import { loadHistoryPage } from '@/lib/profile/pages';
+import { openImportOf } from '@/lib/profile/views';
 import { getDaily } from '@/lib/stats/loaders';
 import { getStatsTimeZone } from '@/lib/stats/timeZone';
+import { type CameFrom, cameFrom } from './cameFrom';
 
 import {
   jumpRange,
@@ -45,6 +53,50 @@ export function loadHistoryYears(
   );
 }
 
+/**
+ * Came from's counts (`GET /user/:id/watched/sources`, members see them on
+ * anyone's History), `Unavailable`, or null from an API from before
+ * History sources (a 404): Came from then stays away, and with it
+ * `?from=`. Per
+ * request, deduped across History's holes (`apiFetch`).
+ */
+function loadSourceCounts(
+  read: Readonly<{ accessToken: string; userId: string }>,
+): Promise<WatchSourceCounts | null | Unavailable> {
+  return tryApi(() =>
+    apiFetch<WatchSourceCounts>('/user/:id/watched/sources', {
+      accessToken: read.accessToken,
+      notFound: 'null',
+      params: { id: read.userId },
+    }),
+  );
+}
+
+/**
+ * Came from's list and the source the page shows (`?from=`, only while the
+ * counts are known: without them there's no list to clear it from)
+ */
+export async function loadCameFrom(
+  read: Readonly<{ accessToken: string; userId: string }>,
+  asked: WatchSource | null,
+): Promise<
+  Readonly<{
+    from: WatchSource | null;
+    list: CameFrom | null;
+    total: number | null;
+  }>
+> {
+  const counts = await loadSourceCounts(read);
+  if (!counts || isUnavailable(counts)) {
+    return { from: null, list: null, total: null };
+  }
+  return {
+    from: asked,
+    list: cameFrom(counts),
+    total: asked ? (counts.sources[asked] ?? 0) : null,
+  };
+}
+
 /** "This week · 1 episode · Wed 11" from the daily counts (two years across New Year), the owner's local week (`timeZone`) */
 export async function loadThisWeek(
   userId: string,
@@ -75,11 +127,31 @@ export async function loadHistoryTimeZone(userId: string): Promise<string> {
 }
 
 /**
+ * The owner's last import while it can be undone (their CSV tags link
+ * there), from their account (`auth()`, shared per request); null for
+ * anyone else's History
+ */
+export async function loadOpenImport(owner: boolean): Promise<string | null> {
+  return owner ? openImportOf((await auth()).user?.lastImport) : null;
+}
+
+/**
+ * A diary read: the owner's carries their open last import (`openImport`,
+ * `openImportOf`), so the page and its sidebar share one newest page
+ */
+type OwnRead = Readonly<{
+  accessToken: string;
+  openImport?: string | null;
+  userId: string;
+}>;
+
+/**
  * The diary's newest page, deduped per request (React `cache`): History's
  * page and its Jump-to sidebar both draw This week from it.
  */
-const loadNewestPage = cache((accessToken: string, userId: string) =>
-  loadHistoryPage({ accessToken, limit: 100, userId }),
+const loadNewestPage = cache(
+  (accessToken: string, userId: string, openImport: string | null = null) =>
+    loadHistoryPage({ accessToken, limit: 100, openImport, userId }),
 );
 
 /**
@@ -87,10 +159,10 @@ const loadNewestPage = cache((accessToken: string, userId: string) =>
  * awaits it later gets the same read. Observed here, so a read nobody ends
  * up awaiting leaves no unhandled rejection.
  */
-function startNewestPage(
-  read: Readonly<{ accessToken: string; userId: string }>,
-): void {
-  loadNewestPage(read.accessToken, read.userId).catch(() => undefined);
+function startNewestPage(read: OwnRead): void {
+  loadNewestPage(read.accessToken, read.userId, read.openImport ?? null).catch(
+    () => undefined,
+  );
 }
 
 /**
@@ -99,11 +171,15 @@ function startNewestPage(
  * year's daily counts.
  */
 async function loadHistoryWeek(
-  read: Readonly<{ accessToken: string; userId: string }>,
+  read: OwnRead,
   now: number,
   timeZone: string,
 ): Promise<ReturnType<typeof thisWeek> | Unavailable> {
-  const newest = await loadNewestPage(read.accessToken, read.userId);
+  const newest = await loadNewestPage(
+    read.accessToken,
+    read.userId,
+    read.openImport ?? null,
+  );
   return (
     thisWeekFromPage(newest.items, newest.nextCursor !== null, now, timeZone) ??
     loadThisWeek(read.userId, now, timeZone)
@@ -117,10 +193,11 @@ async function loadHistoryWeek(
  * `getStatsTimeZone`). `month`: a jump's month, or null for the newest.
  */
 export async function loadHistoryStart(
-  read: Readonly<{ accessToken: string; userId: string }>,
+  read: OwnRead,
   month: MonthKey | null,
   owner: boolean,
   now: number,
+  from: WatchSource | null = null,
 ) {
   const years = loadHistoryYears(read.userId);
   // awaited below; observed now, so a failed zone read leaves no unhandled
@@ -133,9 +210,14 @@ export async function loadHistoryStart(
   }
   const timeZone = await loadHistoryTimeZone(read.userId);
   const [first, week, yearsAnswer] = await Promise.all([
-    month
-      ? loadHistoryPage({ ...read, ...jumpRange(month, timeZone), limit: 100 })
-      : loadNewestPage(read.accessToken, read.userId),
+    month || from
+      ? loadHistoryPage({
+          ...read,
+          ...(month ? jumpRange(month, timeZone) : {}),
+          ...(from ? { from } : {}),
+          limit: 100,
+        })
+      : loadNewestPage(read.accessToken, read.userId, read.openImport ?? null),
     owner ? loadHistoryWeek(read, now, timeZone) : null,
     years,
   ]);
@@ -146,10 +228,7 @@ export async function loadHistoryStart(
  * The owner's This week for History's Jump-to sidebar (in their zone), read
  * in parallel with the years it needs anyway (the month index).
  */
-export async function loadJumpWeek(
-  read: Readonly<{ accessToken: string; userId: string }>,
-  now: number,
-) {
+export async function loadJumpWeek(read: OwnRead, now: number) {
   startNewestPage(read);
   const timeZone = await loadHistoryTimeZone(read.userId);
   return loadHistoryWeek(read, now, timeZone);
@@ -163,8 +242,9 @@ const MONTH_READS = 10;
  * above it as `prevCursor` (null at the newest).
  */
 export async function loadNewerMonth(
-  read: Readonly<{ accessToken: string; userId: string }>,
+  read: OwnRead,
   key: MonthKey,
+  from?: WatchSource,
 ) {
   const [years, timeZone] = await Promise.all([
     loadHistoryYears(read.userId),
@@ -178,6 +258,7 @@ export async function loadNewerMonth(
       ...read,
       ...range,
       cursor,
+      ...(from ? { from } : {}),
       limit: 100,
     });
     items.push(...page.items);

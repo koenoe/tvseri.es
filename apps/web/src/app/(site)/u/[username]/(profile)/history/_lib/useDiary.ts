@@ -1,6 +1,6 @@
 'use client';
 
-import type { Page, StatsYears } from '@tvseri.es/schemas';
+import type { Page, StatsYears, WatchSource } from '@tvseri.es/schemas';
 import {
   type RefObject,
   useCallback,
@@ -18,6 +18,7 @@ import {
 import type { DiaryItem } from '@/lib/profile/views';
 import usePaginated from '../../_lib/pagination/usePaginated';
 import useScrollAnchor from '../../_lib/pagination/useScrollAnchor';
+import { historyHref } from './historyHref';
 
 /** The day rows the scroll anchor holds in place while a month lands above */
 const ANCHOR = '[data-diary-day]';
@@ -42,13 +43,14 @@ function replaceMonth(month: MonthKey | null) {
 
 /**
  * The diary's pages: 100 episodes a read below (`?month=` keeps its range
- * on every page), and after a jump the month above on "Newer" (`within`,
+ * on every page, `?from=` its source), and after a jump the month above on "Newer" (`within`,
  * the whole month) with the reader's place held. The URL follows the top
  * month (`?month=`, dropped once the newest is loaded), so a reload lands
  * where you are; Back restores everything loaded, above and below.
  */
 export default function useDiary({
   first,
+  from,
   listRef,
   month,
   timeZone,
@@ -56,6 +58,8 @@ export default function useDiary({
   years,
 }: Readonly<{
   first: Page<DiaryItem>;
+  /** Came from's pick: every page reads only that source */
+  from: WatchSource | null;
   listRef: RefObject<HTMLElement | null>;
   month: MonthKey | null;
   timeZone: string;
@@ -63,7 +67,7 @@ export default function useDiary({
   years: StatsYears['years'] | null;
 }>) {
   const base = `/api/u/${encodeURIComponent(username)}/watched`;
-  const endpoint = month ? `${base}?month=${month}` : base;
+  const endpoint = historyHref(base, { from, month });
   const index = useMemo(() => (years ? monthIndex(years) : []), [years]);
   const initialPrevCursor = month
     ? (newerMonth(month, index)?.key ?? null)

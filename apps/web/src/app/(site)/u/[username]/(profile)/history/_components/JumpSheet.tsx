@@ -1,5 +1,6 @@
 'use client';
 
+import type { WatchSource } from '@tvseri.es/schemas';
 import { useCallback } from 'react';
 
 import { HIT_Y } from '@/components/ui/button/hitArea';
@@ -13,14 +14,14 @@ import JumpList from './JumpList';
 type Week = Readonly<{ episodes: number; last: string | null }>;
 
 /** The phone month header's Jump: 30px, 44px to the thumb */
-const JUMP = `${HIT_Y[7]} relative inline-flex h-[30px] items-center gap-1.5 rounded-full bg-white/6 pr-3 pl-2.5 text-meta font-medium text-white/80 transition-[scale] duration-150 ease-out active:scale-96`;
+export const JUMP_PILL = `${HIT_Y[7]} relative inline-flex h-[30px] items-center gap-1.5 rounded-full bg-white/6 pr-3 pl-2.5 text-meta font-medium text-white/80 transition-[scale] duration-150 ease-out active:scale-96`;
 
 /** The phone month header's Jump */
 export function JumpButton({ onOpen }: Readonly<{ onOpen: () => void }>) {
   return (
     <button
       aria-haspopup="dialog"
-      className={JUMP}
+      className={JUMP_PILL}
       onClick={onOpen}
       type="button"
     >
@@ -33,11 +34,13 @@ export function JumpButton({ onOpen }: Readonly<{ onOpen: () => void }>) {
 /** The sheet's list: only mounted while the sheet is open */
 function SheetList({
   basePath,
+  from,
   index,
   onPick,
   week,
 }: Readonly<{
   basePath: string;
+  from: WatchSource | null;
   index: ReadonlyArray<JumpYear>;
   onPick: () => void;
   week: Week | null;
@@ -48,6 +51,7 @@ function SheetList({
     <JumpList
       active={active}
       basePath={basePath}
+      from={from}
       index={index}
       onPick={onPick}
       week={week}
@@ -61,12 +65,14 @@ function SheetList({
  */
 export default function JumpSheet({
   basePath,
+  from,
   index,
   onOpenChange,
   open,
   week,
 }: Readonly<{
   basePath: string;
+  from: WatchSource | null;
   index: ReadonlyArray<JumpYear>;
   onOpenChange: (open: boolean) => void;
   open: boolean;
@@ -80,7 +86,13 @@ export default function JumpSheet({
       open={open}
       title="Jump to"
     >
-      <SheetList basePath={basePath} index={index} onPick={close} week={week} />
+      <SheetList
+        basePath={basePath}
+        from={from}
+        index={index}
+        onPick={close}
+        week={week}
+      />
     </Dialog>
   );
 }

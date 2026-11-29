@@ -1,0 +1,79 @@
+import type { WatchSourceCounts } from '@tvseri.es/schemas';
+import { describe, expect, it } from 'vitest';
+
+import { cameFrom, parseFrom, unknownLine } from './cameFrom';
+
+const counts = (
+  sources: Partial<WatchSourceCounts['sources']>,
+  unknown = 0,
+): WatchSourceCounts => ({
+  sources: {
+    'bbc-sync': 0,
+    csv: 0,
+    here: 0,
+    'netflix-sync': 0,
+    plex: 0,
+    'prime-sync': 0,
+    ...sources,
+  },
+  unknown,
+});
+
+describe('cameFrom: the Came from list (HS Final 3)', () => {
+  it('lists the sources with a count in a fixed order, Everything first with every episode', () => {
+    const list = cameFrom(
+      counts(
+        {
+          'bbc-sync': 188,
+          csv: 930,
+          here: 116,
+          'netflix-sync': 2904,
+          plex: 402,
+          'prime-sync': 611,
+        },
+        200,
+      ),
+    );
+    expect(list?.everything).toBe(5351);
+    expect(list?.rows.map((row) => row.source)).toEqual([
+      'netflix-sync',
+      'prime-sync',
+      'bbc-sync',
+      'plex',
+      'csv',
+      'here',
+    ]);
+    expect(list?.unknown).toBe(200);
+  });
+
+  it('leaves out a source with none', () => {
+    const list = cameFrom(counts({ here: 3, plex: 4 }));
+    expect(list?.rows).toEqual([
+      { count: 4, source: 'plex' },
+      { count: 3, source: 'here' },
+    ]);
+  });
+
+  it('is hidden with fewer than two sources: a hand-only owner never sees it', () => {
+    expect(cameFrom(counts({ here: 40 }, 300))).toBeNull();
+    expect(cameFrom(counts({}, 12))).toBeNull();
+  });
+});
+
+describe('unknownLine: why the rows don’t add up', () => {
+  it('says it once, plainly; nothing when every mark is named', () => {
+    expect(unknownLine(200)).toBe('200 older marks have no source to show.');
+    expect(unknownLine(1)).toBe('1 older mark has no source to show.');
+    expect(unknownLine(1200)).toBe('1,200 older marks have no source to show.');
+    expect(unknownLine(0)).toBeNull();
+  });
+});
+
+describe('parseFrom: `?from=`', () => {
+  it('takes a source, else nothing (a malformed one shows everything)', () => {
+    expect(parseFrom('netflix-sync')).toBe('netflix-sync');
+    expect(parseFrom(['plex', 'csv'])).toBe('plex');
+    expect(parseFrom('netflix')).toBeNull();
+    expect(parseFrom(undefined)).toBeNull();
+  });
+});

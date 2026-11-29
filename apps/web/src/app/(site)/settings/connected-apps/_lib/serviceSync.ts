@@ -40,6 +40,7 @@ export const syncFingerprint = (sync: Sync): string =>
         sync.written,
         sync.skipped,
         sync.films,
+        sync.notThisShow,
         sync.unresolved,
         sync.unresolvedOverflow,
       ].join('|');
@@ -59,7 +60,7 @@ const failedLine = (
  */
 export type SyncCount = Readonly<{
   count: number | null;
-  key: 'films' | 'review' | 'skipped' | 'written';
+  key: 'films' | 'notThisShow' | 'review' | 'skipped' | 'written';
   words: string;
 }>;
 
@@ -102,6 +103,14 @@ function countsOf(
       count: sync.films,
       key: 'films',
       words: wordsFor(sync.films, 'film skipped', 'films skipped'),
+    });
+  }
+  // Matches skipped because the viewer said the title is not that show
+  if (sync.notThisShow > 0) {
+    counts.push({
+      count: sync.notThisShow,
+      key: 'notThisShow',
+      words: 'not this show',
     });
   }
   if (toReview > 0) {

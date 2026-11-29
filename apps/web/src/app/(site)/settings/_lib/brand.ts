@@ -13,7 +13,6 @@ export type AppBrandLook = AppTileLook &
     facts: ReadonlyArray<string>;
     /** The hairline under rows on the connected panel */
     hairline: string;
-    name: string;
     /** A connected state pill, filled with the brand's colour */
     pill: string;
   }>;

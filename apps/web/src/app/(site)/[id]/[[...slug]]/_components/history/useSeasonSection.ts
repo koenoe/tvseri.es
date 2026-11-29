@@ -85,6 +85,7 @@ export default function useSeasonSection(season: ShowSeason) {
           chip.state,
           status,
           mode === 'upto',
+          records?.[index]?.source,
         );
       }),
     [chips, episodes, mode, now, records],

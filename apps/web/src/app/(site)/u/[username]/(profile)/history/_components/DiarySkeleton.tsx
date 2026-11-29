@@ -43,10 +43,13 @@ const RUNTIME_BAR = cn(
   'h-5 w-14 max-md:h-3.5 max-md:w-10',
   DIARY_ROW_END_CELL,
 );
-const JUMP_GHOST = cn(
-  'ml-auto h-[30px] w-[74px] rounded-full lg:hidden',
-  GHOST_FILL,
-);
+/**
+ * Below `lg`, the header's pills: Came from's (90px) and Jump's (74px), 8px
+ * apart, as the month header lays them out
+ */
+const PILL_GHOSTS = 'ml-auto flex gap-2 lg:hidden';
+const CAME_FROM_GHOST = cn('h-[30px] w-[90px] rounded-full', GHOST_FILL);
+const JUMP_GHOST = cn('h-[30px] w-[74px] rounded-full', GHOST_FILL);
 
 /** A card's head: poster, the show's and the code's lines, the runtime (the slot stays empty) */
 function GhostHead({ className }: Readonly<{ className: string }>) {
@@ -119,7 +122,10 @@ export default function DiarySkeleton() {
           <span className="flex h-5 items-center max-md:order-last max-md:basis-full">
             <span className={MONTH_COUNT_GHOST} />
           </span>
-          <span className={JUMP_GHOST} />
+          <span className={PILL_GHOSTS}>
+            <span className={CAME_FROM_GHOST} />
+            <span className={JUMP_GHOST} />
+          </span>
         </div>
         {DAYS.map((rows, day) => (
           <div className={DIARY_DAY} key={day}>

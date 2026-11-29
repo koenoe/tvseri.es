@@ -14,6 +14,7 @@ import {
 import { isSignedInNow, showMarkingToast } from './clientDeps';
 import { createMarkingCommands, type MarkingCommands } from './commands';
 import { useMarkingStoreApi } from './MarkingProvider';
+import { forgetNotThisShow, rememberNotThisShow } from './notThisShowActions';
 import promptSignIn from './promptSignIn';
 import type { MarkingStoreApi } from './store';
 
@@ -34,9 +35,11 @@ export default function useMarking(): MarkingCommands {
   if (!commands) {
     commands = createMarkingCommands({
       actions: {
+        forgetNotThisShow,
         markEpisodes,
         markNextEpisode,
         markScope,
+        rememberNotThisShow,
         removeFromInProgress,
         restoreToInProgress,
         setInList,

@@ -19,7 +19,12 @@ export type ToastInput = Readonly<{
   tone?: 'default' | 'error';
   icon?: 'eye' | 'skipped';
   action?: Readonly<{ label: string; onClick: () => void }>;
-  secondaryAction?: Readonly<{ label: string; onClick: () => void }>;
+  secondaryAction?: Readonly<{
+    label: string;
+    onClick: () => void;
+    /** The toast stays: the action swaps it in place (`ToastAction`) */
+    stays?: true;
+  }>;
 }>;
 
 type ToastAction = NonNullable<ToastInput['action']>;

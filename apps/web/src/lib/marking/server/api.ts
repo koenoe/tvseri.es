@@ -10,6 +10,7 @@ import type {
   TvSeries,
   UpdateSeriesPrefs,
   WatchProvider,
+  WatchSource,
 } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
@@ -32,6 +33,7 @@ export type ProgressItem = Readonly<{
   runtime: number;
   watchProviderName?: string;
   importId?: string;
+  source?: WatchSource;
 }>;
 
 const toProgressItem = (
@@ -43,6 +45,7 @@ const toProgressItem = (
     runtime?: number;
     watchProviderName?: string | null;
     importId?: string;
+    source?: WatchSource;
   }>,
 ): ProgressItem => ({
   episodeNumber: item.episodeNumber,
@@ -54,6 +57,7 @@ const toProgressItem = (
     ? { watchProviderName: item.watchProviderName }
     : {}),
   ...(item.importId ? { importId: item.importId } : {}),
+  ...(item.source ? { source: item.source } : {}),
 });
 
 /** At most this many write requests at once. */

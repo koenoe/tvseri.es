@@ -182,7 +182,8 @@ describe('toBatchItems', () => {
           seasonNumber: 3,
           when: {
             kind: 'restore',
-            source: 'Plex',
+            provider: 'Plex',
+            source: 'plex',
             watchedAt: 1_700_000_000_000,
           },
         },
@@ -201,7 +202,7 @@ describe('toBatchItems', () => {
           seasonNumber: 3,
           when: {
             kind: 'restore',
-            source: 'Made up',
+            provider: 'Made up',
             watchedAt: 1_700_000_000_000,
           },
         },
@@ -216,35 +217,42 @@ describe('toBatchItems', () => {
       watchProvider: netflix,
     });
     expect(
-      items.map(({ dateUnknown, importId, watchedAt, watchProvider }) => ({
-        dateUnknown,
-        importId,
-        provider: watchProvider?.name ?? null,
-        watchedAt,
-      })),
+      items.map(
+        ({ dateUnknown, importId, source, watchedAt, watchProvider }) => ({
+          dateUnknown,
+          importId,
+          provider: watchProvider?.name ?? null,
+          source,
+          watchedAt,
+        }),
+      ),
     ).toEqual([
       {
         dateUnknown: undefined,
         importId: undefined,
         provider: 'Plex',
+        source: 'plex',
         watchedAt: 1_700_000_000_000,
       },
       {
         dateUnknown: true,
         importId,
         provider: null,
+        source: undefined,
         watchedAt: 1_600_000_000_000,
       },
       {
         dateUnknown: undefined,
         importId: undefined,
         provider: null,
+        source: undefined,
         watchedAt: 1_700_000_000_000,
       },
       {
         dateUnknown: undefined,
         importId: undefined,
         provider: 'Netflix',
+        source: undefined,
         watchedAt: NOW,
       },
     ]);

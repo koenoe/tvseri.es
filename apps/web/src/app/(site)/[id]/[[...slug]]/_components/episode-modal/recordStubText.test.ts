@@ -85,7 +85,11 @@ describe('toRecordStub per layout', () => {
   it('desktop draws the date and time, and never the source', () => {
     const stub = toRecordStub({
       ...base,
-      record: { runtime: 35, source: 'Plex', watchedAt: at(2025, 7, 5, 22, 2) },
+      record: {
+        provider: 'Plex',
+        runtime: 35,
+        watchedAt: at(2025, 7, 5, 22, 2),
+      },
       state: 'watched',
     });
     expect(stub.desktop).toEqual({ line: 'Jul 5, 2025, 22:02', sub: null });
@@ -95,7 +99,7 @@ describe('toRecordStub per layout', () => {
   it('desktop says "Today, 21:40" after a mark, with its provider', () => {
     const stub = toRecordStub({
       ...base,
-      record: { runtime: 35, source: 'Disney+', watchedAt: NOW },
+      record: { provider: 'Disney+', runtime: 35, watchedAt: NOW },
       state: 'watched',
     });
     expect(stub.desktop).toEqual({ line: 'Today, 21:40', sub: null });

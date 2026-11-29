@@ -14,6 +14,7 @@ import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 
 import type { DiaryEpisode, DiaryRow } from '@/lib/profile/diary';
+import { LineTag } from './DiaryTag';
 import { RUN_LINES } from './daySize';
 import { useDiaryLayoutBump } from './diaryMotion';
 import { DIARY_RUN, DIARY_RUN_LINE, DIARY_RUN_LIST } from './diaryStyles';
@@ -31,7 +32,7 @@ const LINE = cn(
  */
 const PILL = 'mt-2.5 mb-1 self-center max-md:mb-1.5';
 
-/** One episode: code, title, runtime, opening the episode */
+/** One episode: code, title, (a mixed run's tag,) runtime, opening the episode */
 function EpisodeLine({
   episode,
   ref,
@@ -46,8 +47,11 @@ function EpisodeLine({
     <TileLink className={LINE} href={href} prefetchOn="intent" ref={ref}>
       <CodeBadge code={episode.code} size="meta" />
       <span className="min-w-0 truncate">{episode.title}</span>
-      <span className="ml-auto shrink-0 whitespace-nowrap text-[13px] leading-[18px] tabular-nums text-white/60">
-        {formatRuntime(episode.runtime)}
+      <span className="ml-auto flex shrink-0 items-center gap-2">
+        {episode.tag ? <LineTag tag={episode.tag} /> : null}
+        <span className="whitespace-nowrap text-[13px] leading-[18px] tabular-nums text-white/60">
+          {formatRuntime(episode.runtime)}
+        </span>
       </span>
     </TileLink>
   );

@@ -24,6 +24,11 @@ export const GET = viewerRoute(async (viewer, req, { params }: Context) => {
   if (gate instanceof Response) {
     return gate;
   }
-  const read = { ...gate, cursor: req.nextUrl.searchParams.get('cursor') };
+  const { accessToken, userId } = gate;
+  const read = {
+    accessToken,
+    cursor: req.nextUrl.searchParams.get('cursor'),
+    userId,
+  };
   return Response.json(await loadFollowPage(type, read));
 });

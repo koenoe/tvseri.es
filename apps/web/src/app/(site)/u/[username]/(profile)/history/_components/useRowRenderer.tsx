@@ -14,7 +14,7 @@ import RowRemote from './RowRemote';
 
 /** The owner's row with its ⋯: the ⋯'s element is made inside the memo, once per row */
 const OwnerRow = memo(function OwnerRow({ row }: Readonly<{ row: Row }>) {
-  return <DiaryRow action={<RowRemote row={row} />} row={row} />;
+  return <DiaryRow action={<RowRemote row={row} />} owner row={row} />;
 });
 OwnerRow.displayName = 'OwnerRow';
 

@@ -11,7 +11,7 @@ import {
  * The record stub: desktop reads
  * "Jul 5, 2025, 22:02" / "Change date · See full history" (where it was
  * watched is not named here: it arrives after the mark and would push the
- * links; the history sheet names it); the phone
+ * links; where it came from is the stub's tag, beside the line); the phone
  * reads "Watched Jul 20, 2023" / "Change date ·
  * See full history".
  */

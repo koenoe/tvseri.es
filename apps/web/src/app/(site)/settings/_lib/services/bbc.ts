@@ -36,7 +36,6 @@ export const BBC_IPLAYER: ConnectedService = {
   facts: ['Chrome extension'],
   hairline: 'border-iplayer/18',
   id: 'bbc',
-  name: 'BBC iPlayer',
   // White on iPlayer pink is under 4.5:1: dark text, as Plex's gold pill
   pill: 'bg-iplayer text-[#1f0612]',
   site: 'bbc.co.uk/iplayer',

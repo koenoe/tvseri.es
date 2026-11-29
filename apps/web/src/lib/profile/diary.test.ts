@@ -171,6 +171,61 @@ describe('buildDiary: months, days and rows in UTC', () => {
   });
 });
 
+describe('buildDiary: where each row came from (HS Final 2)', () => {
+  const from = (
+    source: DiaryItem['source'],
+    episode: number,
+    extra: Partial<DiaryItem> = {},
+  ): DiaryItem => ({
+    ...item(1, 2, episode, `2026-11-28T1${episode}:00:00.000Z`),
+    ...(source ? { source } : {}),
+    ...extra,
+  });
+  const rowOf = (...items: DiaryItem[]) =>
+    buildDiary(items)[0]?.days[0]?.rows[0];
+
+  it('one episode from elsewhere: the tag on the head', () => {
+    const row = rowOf(from('netflix-sync', 2));
+    expect(row?.tag).toEqual({ lastImport: false, source: 'netflix-sync' });
+    expect(row?.episodes[0]?.tag).toBeNull();
+  });
+
+  it('a run with one source: the tag on the head, none on the lines', () => {
+    const row = rowOf(from('plex', 3), from('plex', 4));
+    expect(row?.tag).toEqual({ lastImport: false, source: 'plex' });
+    expect(row?.episodes.map((episode) => episode.tag)).toEqual([null, null]);
+  });
+
+  it('a mixed run: no head tag; each line its own, Marked here in words, unknown nothing', () => {
+    const row = rowOf(from('plex', 4), from('here', 5), from(undefined, 6));
+    expect(row?.tag).toBeNull();
+    expect(row?.episodes.map((episode) => episode.tag?.source ?? null)).toEqual(
+      ['plex', 'here', null],
+    );
+  });
+
+  it('a mark made here or an unknown one never tags a head', () => {
+    expect(rowOf(from('here', 2))?.tag).toBeNull();
+    expect(rowOf(from(undefined, 2))?.tag).toBeNull();
+    // only marks from here and unknown ones: nothing to tell apart
+    const row = rowOf(from('here', 3), from(undefined, 4));
+    expect(row?.tag).toBeNull();
+    expect(row?.episodes.map((episode) => episode.tag)).toEqual([null, null]);
+  });
+
+  it('an import links to the last import only when every episode is from it', () => {
+    expect(
+      rowOf(
+        from('csv', 3, { lastImport: true }),
+        from('csv', 4, { lastImport: true }),
+      )?.tag,
+    ).toEqual({ lastImport: true, source: 'csv' });
+    expect(
+      rowOf(from('csv', 3, { lastImport: true }), from('csv', 4))?.tag,
+    ).toEqual({ lastImport: false, source: 'csv' });
+  });
+});
+
 describe('createDiary: pages keep what they did not change', () => {
   // three months, newest first, as the API pages them
   const april = [

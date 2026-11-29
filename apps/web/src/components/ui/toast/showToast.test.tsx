@@ -103,6 +103,30 @@ describe('showToast', () => {
     );
   });
 
+  it('an action that stays keeps the toast, for its answer to swap in place', async () => {
+    const user = userEvent.setup();
+    const remember = vi.fn();
+    render(<Toaster />);
+
+    act(() => {
+      showToast({
+        action: { label: 'Undo', onClick: vi.fn() },
+        id: 'marking',
+        secondaryAction: {
+          label: 'Not this show',
+          onClick: remember,
+          stays: true,
+        },
+        title: 'Unmarked Season 1',
+      });
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Not this show' }),
+    );
+    expect(remember).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Unmarked Season 1')).toBeTruthy();
+  });
+
   it('stays while hovered and closes after its time once the pointer leaves', async () => {
     const user = userEvent.setup();
     render(<Toaster />);

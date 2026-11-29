@@ -1,5 +1,6 @@
 'use client';
 
+import type { WatchSource } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import { LayoutGroup } from 'motion/react';
 import Link from 'next/link';
@@ -19,6 +20,7 @@ import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
 import type { MonthKey, JumpYear as Year } from '@/lib/profile/diary';
+import { historyHref } from '../_lib/historyHref';
 import { useDiaryJump } from '../_lib/useDiaryJump';
 import JumpYear from './JumpYear';
 import { JUMP_WEEK, JUMP_YEARS, JUMP_YEARS_FOLD } from './jumpStyles';
@@ -44,6 +46,7 @@ export default function JumpList({
   active,
   basePath,
   fold,
+  from = null,
   index,
   onPick,
   week,
@@ -57,6 +60,8 @@ export default function JumpList({
    * the list doesn't grow and shrink as the scroll moves through the years
    */
   fold?: Readonly<{ opened: number | null }>;
+  /** The source picked in Came from: every link keeps it */
+  from?: WatchSource | null;
   index: ReadonlyArray<Year>;
   onPick?: () => void;
   /** This week so far, the owner only */
@@ -100,6 +105,7 @@ export default function JumpList({
         active={yearActive}
         animate={touched}
         basePath={basePath}
+        from={from}
         key={year.year}
         onPick={pick}
         onToggle={toggle}
@@ -110,10 +116,11 @@ export default function JumpList({
     return { row, year: year.year };
   });
 
+  const weekHref = historyHref(basePath, { from });
   return (
     <MaxMotion>
       {week ? (
-        <Link className={WEEK} href={basePath} onClick={pick}>
+        <Link className={WEEK} href={weekHref} onClick={pick}>
           <Icon className="text-cyan" glyph={calendarGlyph} size={16} />
           This week
           <span className="ml-auto text-meta font-medium text-white/60 max-lg:text-body-sm">

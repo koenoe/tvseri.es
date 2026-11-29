@@ -1,4 +1,4 @@
-import type { EpisodeCode, EpisodeRef } from '@tvseri.es/schemas';
+import type { EpisodeCode, EpisodeRef, WatchSource } from '@tvseri.es/schemas';
 
 export type { EpisodeCode, EpisodeRef };
 
@@ -11,9 +11,11 @@ export type WatchRecord = Readonly<{
   /** Minutes; 0 until the API answers for an optimistic mark. */
   runtime: number;
   /** Where it was watched ("Plex", "Disney+"), when the record carries it. */
-  source?: string;
+  provider?: string;
   /** The import that wrote it: Undo of an unmark puts it back in there. */
   importId?: string;
+  /** Where the record came from (a sync, Plex, an import, here), when known */
+  source?: WatchSource;
 }>;
 
 /** What the store knows about a season (from `TvSeries.seasons`). */
@@ -96,6 +98,8 @@ export type SeriesSeed = Readonly<{
       runtime?: number;
       watchProviderName?: string | null;
       importId?: string;
+      /** Absent from an API older than History sources: `watchSourceOf` reads the rest */
+      source?: WatchSource;
     }>
   >;
   status?: Readonly<{

@@ -10,6 +10,7 @@ const DONE: Sync = {
   error: null,
   films: 0,
   finishedAt: 1_763_100_000_000,
+  notThisShow: 0,
   requestedAt: 1_763_099_000_000,
   skipped: 0,
   stalled: false,
@@ -135,6 +136,22 @@ describe('syncResultLine', () => {
         state: 'failed',
       }),
     ).toBe('The last sync didn’t finish.');
+  });
+});
+
+describe('syncResultLine’s not this show', () => {
+  it('counts the matches the run skipped because you said Not this show', () => {
+    expect(
+      syncResultLine(NETFLIX, { ...DONE, notThisShow: 1, written: 37 }),
+    ).toBe('37 new episodes · 1 not this show');
+    expect(
+      syncResultLine(NETFLIX, {
+        ...DONE,
+        notThisShow: 3,
+        unresolved: 2,
+        written: 37,
+      }),
+    ).toBe('37 new episodes · 3 not this show · 2 to review');
   });
 });
 

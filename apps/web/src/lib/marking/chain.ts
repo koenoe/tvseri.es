@@ -9,6 +9,7 @@ import { unstable_isUnrecognizedActionError } from 'next/navigation';
 import type { ActionResult } from '@/lib/actions/result';
 
 import type * as Actions from './actions';
+import type * as NotThisShowActions from './notThisShowActions';
 import { codeOf, parseCode } from './progress';
 import type { ProgressItem } from './server/api';
 import { recordsFrom } from './state';
@@ -31,7 +32,8 @@ export type MarkingActions = Readonly<
     | 'unmarkEpisodes'
     | 'unmarkScope'
     | 'updateSeriesPrefs'
-  >
+  > &
+    typeof NotThisShowActions
 >;
 
 export type Result = ActionResult<unknown>;
@@ -137,6 +139,7 @@ const restoreOf = (record: WatchRecord): RestoreWhen => ({
   watchedAt: record.watchedAt,
   ...(record.runtime > 0 ? { runtime: record.runtime } : {}),
   ...(record.dateUnknown ? { dateUnknown: true } : {}),
+  ...(record.provider ? { provider: record.provider } : {}),
   ...(record.source ? { source: record.source } : {}),
   ...(record.importId ? { importId: record.importId } : {}),
 });

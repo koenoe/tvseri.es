@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { Page, WatchedItem } from '@tvseri.es/schemas';
+import type { HistoryPage, Page, WatchSource } from '@tvseri.es/schemas';
 
 import { apiFetch } from '@/lib/api/client';
 
@@ -27,31 +27,72 @@ type Read = Readonly<{
 }>;
 
 /**
+ * A History page: `newer` (only on a filtered range's first read) is when
+ * the source's oldest watch after the range is, null for none
+ */
+export type HistoryDiaryPage = Page<DiaryItem> &
+  Readonly<{ newer?: number | null }>;
+
+/**
+ * A filtered read takes at most this many pages to find a watch: the API
+ * reads a few thousand items a page for a source, so a rare one can answer
+ * empty pages with a cursor, and the list's next read only fires as you
+ * scroll, never for a page that added nothing
+ */
+const FILTERED_READS = 20;
+
+/**
  * History, newest first. With `startDate` and `endDate` (ISO, both or
  * neither: the API ignores one alone) only that range; a cursor continues
- * only under the range it came from.
+ * only under the range it came from. `from`: only that source's watches,
+ * read on until one is found (or none are left). `openImport`: the owner's
+ * last import while it can be undone, whose episodes' tag links there.
  */
 export async function loadHistoryPage({
   accessToken,
   cursor,
   endDate,
+  from,
   limit,
+  openImport = null,
   startDate,
   userId,
-}: Read & Readonly<{ startDate?: string; endDate?: string }>): Promise<
-  Page<DiaryItem>
-> {
-  const page = await apiFetch<Page<WatchedItem>>('/user/:id/watched', {
-    accessToken,
-    params: { id: userId },
-    query: {
-      cursor: cursor ?? undefined,
-      end_date: endDate,
-      limit,
-      start_date: startDate,
-    },
-  });
-  return { items: page.items.map(toDiaryItem), nextCursor: page.nextCursor };
+}: Read &
+  Readonly<{
+    startDate?: string;
+    endDate?: string;
+    from?: WatchSource;
+    openImport?: string | null;
+  }>): Promise<HistoryDiaryPage> {
+  const items: DiaryItem[] = [];
+  let next = cursor ?? null;
+  let newer: number | null | undefined;
+  for (let read = 0; read < (from ? FILTERED_READS : 1); read++) {
+    const page = await apiFetch<HistoryPage>('/user/:id/watched', {
+      accessToken,
+      params: { id: userId },
+      query: {
+        cursor: next ?? undefined,
+        end_date: endDate,
+        ...(from ? { from } : {}),
+        limit,
+        start_date: startDate,
+      },
+    });
+    if (read === 0 && page.newer !== undefined) {
+      newer = page.newer;
+    }
+    items.push(...page.items.map((item) => toDiaryItem(item, openImport)));
+    next = page.nextCursor;
+    if (items.length > 0 || !next) {
+      break;
+    }
+  }
+  return {
+    items,
+    nextCursor: next,
+    ...(newer === undefined ? {} : { newer }),
+  };
 }
 
 /** `include=watching` reads two small items per row: the API takes at most 24 a page */

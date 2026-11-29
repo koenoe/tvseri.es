@@ -2,6 +2,7 @@ import {
   CONNECTION_SERVICES,
   type ConnectionService,
   type ConnectionStatus,
+  type NotThisShow,
   type User,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
@@ -20,6 +21,7 @@ import {
   settingsOf,
   stubPlexUrlWorks,
 } from './settings/store.ts';
+import { findShow } from './show/catalog.ts';
 import { fail, isRecord, isResponse, ok, requireViewer } from './show/http.ts';
 
 /**
@@ -43,6 +45,14 @@ const NOT_CONNECTED: ConnectionStatus = {
   unresolvedCount: 0,
   week: [],
 };
+
+/** Not this show, per `<viewer id>:<service>`, newest first */
+const remembered = new Map<string, ReadonlyArray<NotThisShow>>();
+
+const rememberedOf = (
+  viewerId: string,
+  service: ConnectionService,
+): ReadonlyArray<NotThisShow> => remembered.get(`${viewerId}:${service}`) ?? [];
 
 const isConnectionService = (
   value: string | undefined,
@@ -236,5 +246,75 @@ export const routes: readonly StubRoute[] = [
         ? me(() => ok({ items: [], nextCursor: null }))(request)
         : undefined,
     path: '/me/connections/:service/unresolved',
+  },
+  // Not this show: remembered per viewer and service (this test's copy)
+  {
+    handle: (request) =>
+      isConnectionService(request.params.service)
+        ? me((_, viewer) =>
+            ok({
+              items: [
+                ...rememberedOf(
+                  viewer.id,
+                  request.params.service as ConnectionService,
+                ),
+              ],
+            }),
+          )(request)
+        : undefined,
+    path: '/me/connections/:service/not-this-show',
+  },
+  {
+    handle: (request) => {
+      const service = request.params.service;
+      if (!isConnectionService(service)) {
+        return undefined;
+      }
+      return me((_, viewer) => {
+        const seriesId = isRecord(request.body)
+          ? Number(request.body.seriesId)
+          : Number.NaN;
+        // The API's fallback: the show's own title stands in for the
+        // service's (the stub keeps no matched titles)
+        const show = findShow(seriesId);
+        if (!show) {
+          return fail(404, 'No title of this service matched it');
+        }
+        const item: NotThisShow = {
+          at: Date.now(),
+          seriesId,
+          serviceTitle: show.title,
+          title: show.title.toLowerCase(),
+        };
+        const list = rememberedOf(viewer.id, service).filter(
+          (kept) => !(kept.seriesId === seriesId && kept.title === item.title),
+        );
+        remembered.set(`${viewer.id}:${service}`, [item, ...list]);
+        return ok({ items: [item] }, 201);
+      })(request);
+    },
+    method: 'POST',
+    path: '/me/connections/:service/not-this-show',
+  },
+  {
+    handle: (request) => {
+      const service = request.params.service;
+      if (!isConnectionService(service)) {
+        return undefined;
+      }
+      return me((_, viewer) => {
+        const seriesId = Number(request.query.get('seriesId'));
+        const title = request.query.get('title');
+        remembered.set(
+          `${viewer.id}:${service}`,
+          rememberedOf(viewer.id, service).filter(
+            (kept) => !(kept.seriesId === seriesId && kept.title === title),
+          ),
+        );
+        return ok(null, 204);
+      })(request);
+    },
+    method: 'DELETE',
+    path: '/me/connections/:service/not-this-show',
   },
 ];

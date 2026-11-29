@@ -10,10 +10,12 @@
  * (regular user, partway through The Bear), `nina` (new, nothing tracked) and
  * `sam` (admin). Run `stub-auth` for tokens (README).
  */
-import type {
-  ListItem,
-  PreferredImages,
-  WatchedItem,
+import {
+  type ListItem,
+  type PreferredImages,
+  WATCH_SOURCES,
+  type WatchedItem,
+  type WatchSource,
 } from '@tvseri.es/schemas';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
@@ -314,8 +316,11 @@ const PROGRESS_KEYS = [
   'watchedAt',
 ] as const;
 
+/** As the API's track view: Undo needs the import id, the tags the source */
 const TRACK_KEYS = [
   ...PROGRESS_KEYS,
+  'importId',
+  'source',
   'watchProviderLogoPath',
   'watchProviderName',
 ] as const;
@@ -439,6 +444,9 @@ const count = (value: unknown, max: number): value is number =>
 const str = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.length <= max;
 
+const isWatchSource = (value: unknown): value is WatchSource =>
+  (WATCH_SOURCES as ReadonlyArray<unknown>).includes(value);
+
 const isBatch = (body: unknown): body is unknown[] =>
   Array.isArray(body) && body.length >= 1 && body.length <= 50;
 
@@ -455,6 +463,7 @@ const batchRoutes: readonly StubRoute[] = [
       if (!isBatch(request.body)) {
         return fail(400, 'Batch must hold 1 to 50 items');
       }
+      const restore = request.query.get('restore') === 'true';
       const items: WatchedItem[] = [];
       for (const raw of request.body as unknown[]) {
         if (
@@ -510,6 +519,22 @@ const batchRoutes: readonly StubRoute[] = [
             watchProviderLogoPath: provider.logoPath,
             watchProviderName: provider.name,
           }),
+          // As the API: a viewer's mark is made here, a new date keeps the
+          // record's source; Undo (`?restore=true`) puts back the source and
+          // a sync's tag it had
+          ...(restore
+            ? {
+                ...(typeof raw.importId === 'string' && {
+                  importId: raw.importId,
+                }),
+                ...(isWatchSource(raw.source) && { source: raw.source }),
+              }
+            : {
+                source:
+                  seriesWatched(who.state, tvSeries.id).get(
+                    episodeKey(episode.seasonNumber, episode.episodeNumber),
+                  )?.source ?? ('here' as const),
+              }),
         };
         items.push(item);
       }

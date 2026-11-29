@@ -35,7 +35,11 @@ import {
   newGetStarted,
   samOverview,
 } from './user-profile/overview.ts';
-import { historyItems, watchedPage } from './user-profile/pages-diary.ts';
+import {
+  historyItems,
+  UNDATED,
+  watchedPage,
+} from './user-profile/pages-diary.ts';
 import {
   catalogueShow,
   progressOf,
@@ -57,6 +61,7 @@ import {
   match,
   writeFollow,
 } from './user-profile/social.ts';
+import { sourceCounts } from './user-profile/sources.ts';
 import { kitOverview, raeOverview } from './user-profile/states.ts';
 import { day, daysAgo } from './user-profile/time.ts';
 import { withWatching } from './user-profile/watchingFollows.ts';
@@ -506,6 +511,15 @@ export const routes: readonly StubRoute[] = [
         { auth: true },
       ),
     path: '/user/:id/watched',
+  },
+  {
+    handle: (request) =>
+      withOwner(
+        request,
+        (owner) => ok(sourceCounts(historyItems(owner), UNDATED[owner] ?? 0)),
+        { auth: true },
+      ),
+    path: '/user/:id/watched/sources',
   },
   {
     handle: (request) =>

@@ -1,9 +1,11 @@
+import { CAME_FROM_HEADING } from './cameFromStyles';
+import JumpHeadingText from './JumpHeadingText';
+
 /** Above Jump to in the sidebar: what the numbers count */
 export default function JumpHeading() {
   return (
-    <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-[15px] font-semibold leading-6">Jump to</h2>
-      <span className="text-caption text-white/60">episodes</span>
+    <div className={CAME_FROM_HEADING}>
+      <JumpHeadingText title="Jump to" />
     </div>
   );
 }

@@ -190,7 +190,7 @@ describe('withMembership: one show list changed, in the API order', () => {
 });
 
 describe('recordOf: the optimistic record a mark draws until the server answers', () => {
-  const prior = { runtime: 42, source: 'Plex', watchedAt: 100 };
+  const prior = { provider: 'Plex', runtime: 42, watchedAt: 100 };
 
   it('keeps the runtime it had, never the old date or flags', () => {
     expect(recordOf({ kind: 'now' }, 900, prior)).toEqual({
@@ -204,6 +204,25 @@ describe('recordOf: the optimistic record a mark draws until the server answers'
     expect(recordOf({ kind: 'unknown' }, 900)).toEqual({
       dateUnknown: true,
       runtime: 0,
+      watchedAt: 900,
+    });
+  });
+
+  it('a new date keeps where the record came from (Change date on a synced episode)', () => {
+    const synced = {
+      runtime: 50,
+      source: 'netflix-sync' as const,
+      watchedAt: 100,
+    };
+    expect(recordOf({ kind: 'date', watchedAt: 500 }, 900, synced)).toEqual({
+      runtime: 50,
+      source: 'netflix-sync',
+      watchedAt: 500,
+    });
+    expect(recordOf({ kind: 'unknown' }, 900, synced)).toEqual({
+      dateUnknown: true,
+      runtime: 50,
+      source: 'netflix-sync',
       watchedAt: 900,
     });
   });

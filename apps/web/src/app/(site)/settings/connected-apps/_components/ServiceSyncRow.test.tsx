@@ -38,6 +38,7 @@ const RUNNING: Sync = {
   error: null,
   films: 0,
   finishedAt: null,
+  notThisShow: 0,
   requestedAt: 1_763_099_000_000,
   skipped: 0,
   stalled: false,

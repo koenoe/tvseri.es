@@ -135,6 +135,8 @@ export function toBatchItems(
       {
         ...(stamp.dateUnknown ? { dateUnknown: true as const } : {}),
         ...(restore?.importId ? { importId: restore.importId } : {}),
+        // Undo keeps the record's tag: where it came from survives the round trip
+        ...(restore?.source ? { source: restore.source } : {}),
         episode: {
           airDate: episode.airDate ?? '',
           episodeNumber: episode.episodeNumber,
@@ -148,7 +150,7 @@ export function toBatchItems(
         watchedAt: stamp.watchedAt,
         watchProvider: restore
           ? (input.knownProviders.find(
-              (provider) => provider.name === restore.source,
+              (provider) => provider.name === restore.provider,
             ) ?? null)
           : input.watchProvider,
       },

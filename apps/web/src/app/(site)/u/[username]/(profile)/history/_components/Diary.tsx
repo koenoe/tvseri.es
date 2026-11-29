@@ -1,22 +1,27 @@
 'use client';
 
-import type { Page, StatsYears } from '@tvseri.es/schemas';
+import type { Page, StatsYears, WatchSource } from '@tvseri.es/schemas';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import cn from '@/lib/cn';
-import type { MonthKey } from '@/lib/profile/diary';
+import type { CameFrom } from '@/lib/profile/cameFrom';
+import { type MonthKey, monthLine } from '@/lib/profile/diary';
 import type { DiaryItem } from '@/lib/profile/views';
 import profilePath from '@/lib/routing/profilePath';
 import LoadAbove from '../../_components/blocks/LoadAbove';
 import InfiniteScroll from '../../_components/pagination/InfiniteScroll';
 import PaginationNotice from '../../_components/pagination/PaginationNotice';
 import { isJumping, setJumping, useJumping } from '../_lib/activeMonth';
+import { filterZero } from '../_lib/filterZero';
 import useActiveMonthTracker from '../_lib/useActiveMonthTracker';
 import useDiary from '../_lib/useDiary';
 import { scrollToDiaryTop } from '../_lib/useDiaryJump';
+import CameFromSheet, { CameFromButton } from './CameFromSheet';
 import DiaryEnd from './DiaryEnd';
+import { FilterStatus, FilterZero } from './DiaryFilter';
 import DiaryMonth from './DiaryMonth';
 import JumpSheet, { JumpButton } from './JumpSheet';
+import MonthHeader from './MonthHeader';
 import useRowRenderer from './useRowRenderer';
 
 type Week = Readonly<{ episodes: number; last: string | null }>;
@@ -30,20 +35,29 @@ type Week = Readonly<{ episodes: number; last: string | null }>;
  * its own Motion renderer, armed on first touch (`diaryMotion`).
  */
 export default function Diary({
+  cameFrom,
   first,
+  from,
   month,
   owner,
   timeZone,
+  total,
   undated,
   username,
   week,
   years,
 }: Readonly<{
-  first: Page<DiaryItem>;
+  /** Came from's list: null when there's nothing to pick between */
+  cameFrom: CameFrom | null;
+  first: Page<DiaryItem> & Readonly<{ newer?: number | null }>;
+  /** `?from=`: only that source's watches */
+  from: WatchSource | null;
   month: MonthKey | null;
   owner: boolean;
   /** The owner's zone: the days and months are local days in it */
   timeZone: string;
+  /** The picked source's episodes, for the line over the diary */
+  total: number | null;
   undated: number;
   username: string;
   week: Week | null;
@@ -52,6 +66,7 @@ export default function Diary({
   const listRef = useRef<HTMLDivElement>(null);
   const diary = useDiary({
     first,
+    from,
     listRef,
     month,
     timeZone,
@@ -80,7 +95,21 @@ export default function Diary({
 
   const [sheet, setSheet] = useState(false);
   const openSheet = useCallback(() => setSheet(true), []);
-  const jump = useMemo(() => <JumpButton onOpen={openSheet} />, [openSheet]);
+  const [sources, setSources] = useState(false);
+  const openSources = useCallback(() => setSources(true), []);
+  const hasCameFrom = cameFrom !== null;
+  // below `lg` each month header carries Came from (two sources or more) and Jump
+  const pills = useMemo(
+    () => (
+      <>
+        {hasCameFrom ? (
+          <CameFromButton from={from} onOpen={openSources} />
+        ) : null}
+        <JumpButton onOpen={openSheet} />
+      </>
+    ),
+    [from, hasCameFrom, openSheet, openSources],
+  );
 
   const { newRows, renderRow } = useRowRenderer(owner, months);
   const basePath = profilePath(username, 'history');
@@ -89,10 +118,23 @@ export default function Diary({
     jumping && 'opacity-0',
   );
   const loadingNewer = diary.beforeStatus === 'loading';
+  const zero = filterZero({
+    first: months[0]?.key ?? null,
+    from,
+    month,
+    newer: first.newer,
+    timeZone,
+  });
+  const zeroLine = zero?.month
+    ? monthLine(zero.month.key, years ?? undefined, 0)
+    : '';
 
   return (
     <>
       <div className={classes} data-diary ref={listRef}>
+        {from ? (
+          <FilterStatus basePath={basePath} from={from} total={total} />
+        ) : null}
         {diary.newer ? (
           <LoadAbove
             busy={loadingNewer}
@@ -102,13 +144,30 @@ export default function Diary({
             Newer: {diary.newer.title}
           </LoadAbove>
         ) : null}
+        {from && zero ? (
+          <section aria-label={zero.month?.title}>
+            {zero.month ? (
+              <MonthHeader
+                action={pills}
+                line={zeroLine}
+                title={zero.month.title}
+              />
+            ) : null}
+            <FilterZero
+              basePath={basePath}
+              from={from}
+              month={zero.month}
+              next={zero.next}
+            />
+          </section>
+        ) : null}
         <InfiniteScroll hasMore={diary.canLoadMore} loadMore={diary.loadMore}>
           {months.map((entry) => {
             const monthNew = newRows.get(entry.key);
             const skippable = month === null || entry.key <= month;
             return (
               <DiaryMonth
-                jump={jump}
+                jump={pills}
                 key={entry.key}
                 month={entry}
                 newRows={monthNew}
@@ -121,8 +180,18 @@ export default function Diary({
         <PaginationNotice onRetry={diary.loadMore} status={diary.status} />
         <DiaryEnd more={diary.canLoadMore} owner={owner} undated={undated} />
       </div>
+      {cameFrom ? (
+        <CameFromSheet
+          basePath={basePath}
+          from={from}
+          list={cameFrom}
+          onOpenChange={setSources}
+          open={sources}
+        />
+      ) : null}
       <JumpSheet
         basePath={basePath}
+        from={from}
         index={diary.index}
         onOpenChange={setSheet}
         open={sheet}

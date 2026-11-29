@@ -273,7 +273,7 @@ const ALEX_BEAR: ReadonlyArray<
     at?: string;
     dateUnknown?: true;
     episode: number;
-    provider: 'disney' | 'plex';
+    provider: 'disney' | 'netflix' | 'plex';
     season: number;
   }>
 > = [
@@ -287,7 +287,13 @@ const ALEX_BEAR: ReadonlyArray<
   { at: '2023-07-19T21:45:00.000Z', episode: 2, provider: 'disney', season: 2 },
   { dateUnknown: true, episode: 3, provider: 'disney', season: 2 },
   { at: '2023-07-20T20:58:00.000Z', episode: 4, provider: 'disney', season: 2 },
-  { at: '2023-07-20T22:10:00.000Z', episode: 6, provider: 'disney', season: 2 },
+  // Written by a Netflix sync: its unmark toast offers Not this show
+  {
+    at: '2023-07-20T22:10:00.000Z',
+    episode: 6,
+    provider: 'netflix',
+    season: 2,
+  },
   { at: '2024-12-27T21:03:00.000Z', episode: 7, provider: 'plex', season: 2 },
   { at: '2024-12-27T21:41:00.000Z', episode: 8, provider: 'plex', season: 2 },
   { at: '2024-12-28T20:52:00.000Z', episode: 9, provider: 'plex', season: 2 },
@@ -300,7 +306,19 @@ const ALEX_BEAR: ReadonlyArray<
 
 const PROVIDERS = {
   disney: { logoPath: DISNEY_PROVIDER.logoPath, name: DISNEY_PROVIDER.name },
+  netflix: { logoPath: '/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg', name: 'Netflix' },
   plex: { logoPath: '', name: 'Plex' },
+} as const;
+
+/** A Netflix sync's tag on what it wrote (`<service>-sync:<uuid>`) */
+const STUB_NETFLIX_SYNC_TAG =
+  'netflix-sync:5d0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b';
+
+/** Where each seeded provider's marks came from, as the API stores it */
+const SOURCES = {
+  disney: { source: 'here' },
+  netflix: { importId: STUB_NETFLIX_SYNC_TAG, source: 'netflix-sync' },
+  plex: { source: 'plex' },
 } as const;
 
 const seedWatched = (
@@ -320,16 +338,16 @@ const seedWatched = (
     const watchedAt = mark.at
       ? Date.parse(mark.at)
       : Date.parse('2026-11-10T19:00:00.000Z');
-    store.set(
-      episodeKey(mark.season, mark.episode),
-      toWatchedItem(
+    store.set(episodeKey(mark.season, mark.episode), {
+      ...toWatchedItem(
         show,
         episode,
         userId,
         mark.dateUnknown ? { dateUnknown: true, watchedAt } : { watchedAt },
         PROVIDERS[mark.provider],
       ),
-    );
+      ...SOURCES[mark.provider],
+    });
   }
 };
 

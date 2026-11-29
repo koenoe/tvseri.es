@@ -1,15 +1,19 @@
-import type {
-  StatsDaily,
-  StatsMonth,
-  StatsYears,
-  WatchedItem,
+import {
+  type HistoryPage,
+  type StatsDaily,
+  type StatsMonth,
+  type StatsYears,
+  type WatchedItem,
+  WatchSourceSchema,
 } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 
 import { historyOf } from './library.ts';
 import { heavyShows } from './pages-library.ts';
 import { seeded } from './pages-shows.ts';
 import { fakeId, type PersonName } from './people.ts';
 import type { ProfileShow } from './shows.ts';
+import { withSources } from './sources.ts';
 
 /**
  * History data: the heavy profile's diary, the range-aware
@@ -195,15 +199,16 @@ export const heavyDiary = (): ReadonlyArray<WatchedItem> => {
 
 /** A person's whole dated history, newest first (the heavy one: its diary under the recent rows) */
 export const historyItems = (name: PersonName): ReadonlyArray<WatchedItem> =>
-  name === 'marathonwatcher-2026'
-    ? [...historyOf(name), ...heavyDiary()].sort(
-        (a, b) => b.watchedAt - a.watchedAt,
-      )
-    : historyOf(name);
+  withSources(
+    name,
+    name === 'marathonwatcher-2026'
+      ? [...historyOf(name), ...heavyDiary()].sort(
+          (a, b) => b.watchedAt - a.watchedAt,
+        )
+      : historyOf(name),
+  );
 
-type PageResult =
-  | Readonly<{ items: ReadonlyArray<WatchedItem>; nextCursor: string | null }>
-  | Readonly<{ error: string }>;
+type PageResult = HistoryPage | Readonly<{ error: string }>;
 
 const parseDate = (value: string | null): number | null | undefined => {
   if (!value) {
@@ -217,7 +222,10 @@ const parseDate = (value: string | null): number | null | undefined => {
  * As the API pages history: newest first (`sort_direction=asc` flips it),
  * `limit` clamped to 1..100 (default 20), a range only when both
  * `start_date` and `end_date` are set (inclusive), the cursor valid with the
- * same range. The cursor here is an offset (the API's is opaque).
+ * same range. The cursor here is an offset (the API's is opaque). `from`:
+ * only that source's watches (a bad one is a 400, as the API's schema);
+ * a filtered range's first page also says when the source's nearest
+ * watches outside it are (`newer`, `older`).
  */
 export const watchedPage = (
   all: ReadonlyArray<WatchedItem>,
@@ -237,16 +245,34 @@ export const watchedPage = (
   if (!Number.isSafeInteger(offset) || offset < 0) {
     return { error: 'Invalid cursor' };
   }
-  const ranged =
-    start !== undefined && end !== undefined
-      ? all.filter((item) => item.watchedAt >= start && item.watchedAt <= end)
-      : all;
+  const fromParam = query.get('from');
+  if (fromParam !== null && !v.is(WatchSourceSchema, fromParam)) {
+    return { error: 'Invalid from' };
+  }
+  const sourced = fromParam
+    ? all.filter((item) => item.source === fromParam)
+    : all;
+  const bounded = start !== undefined && end !== undefined;
+  const ranged = bounded
+    ? sourced.filter((item) => item.watchedAt >= start && item.watchedAt <= end)
+    : sourced;
   const ordered =
     query.get('sort_direction') === 'asc' ? [...ranged].reverse() : ranged;
   const next = offset + limit;
-  return {
+  const page = {
     items: ordered.slice(offset, next),
     nextCursor: next < ordered.length ? String(next) : null,
+  };
+  if (!fromParam || cursor || !bounded) {
+    return page;
+  }
+  // newest first: the oldest after the range is the last one above it
+  const after = sourced.filter((item) => item.watchedAt > end);
+  const before = sourced.find((item) => item.watchedAt < start);
+  return {
+    ...page,
+    newer: after.at(-1)?.watchedAt ?? null,
+    older: before?.watchedAt ?? null,
   };
 };
 

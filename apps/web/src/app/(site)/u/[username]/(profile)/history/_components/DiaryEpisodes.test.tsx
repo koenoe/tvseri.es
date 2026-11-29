@@ -42,6 +42,7 @@ const episode = (number: number) => ({
   key: `1:${number}`,
   runtime: 52,
   season: 1,
+  tag: null,
   title: `Episode ${number}`,
 });
 
@@ -56,6 +57,7 @@ const RUN: Row = {
   seriesId: 95396,
   show: 'Severance',
   slug: 'severance',
+  tag: null,
   title: null,
 };
 

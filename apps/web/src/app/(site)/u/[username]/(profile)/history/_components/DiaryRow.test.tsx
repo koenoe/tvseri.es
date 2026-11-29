@@ -46,6 +46,7 @@ const episode = (season: number, number: number, title: string | null) => ({
   key: `${season}:${number}`,
   runtime: 52,
   season,
+  tag: null,
   title,
 });
 
@@ -60,6 +61,7 @@ const base: Row = {
   seriesId: 95396,
   show: 'Severance',
   slug: 'severance',
+  tag: null,
   title: 'Half Loop',
 };
 
@@ -179,5 +181,87 @@ describe('DiaryRow (one show on one day)', () => {
   it('a bulk mark says so', () => {
     render(<DiaryRow row={{ ...run, bulk: true }} />);
     expect(screen.getByText('Marked in one go')).toBeTruthy();
+  });
+});
+
+describe('DiaryRow: where it came from (HS Final 2)', () => {
+  const synced: Row = {
+    ...base,
+    tag: { lastImport: false, source: 'netflix-sync' },
+  };
+
+  it('the tag sits in the runtime’s cell, just left of it, the cell’s gap the ⋯’s (20px, 12 on a phone)', () => {
+    render(<DiaryRow row={synced} />);
+    const runtime = screen.getByText('52m');
+    const cell = runtime.parentElement as HTMLElement;
+    expect(cell.className).toMatch(/(^| )gap-5( |$)/);
+    expect(cell.className).toContain('max-md:gap-3');
+    const tag = screen.getByText('Netflix sync').parentElement as HTMLElement;
+    expect(tag.parentElement).toBe(cell);
+    expect(
+      tag.compareDocumentPosition(runtime) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('the owner’s tag is a link to its card in Connected apps; a phone gets the logo alone', () => {
+    render(<DiaryRow owner row={synced} />);
+    const link = screen.getByRole('link', {
+      name: 'Netflix sync: open Netflix in Connected apps',
+    });
+    expect(link.getAttribute('href')).toBe(
+      '/settings/connected-apps?app=netflix',
+    );
+    expect(link.className).toContain('max-md:hidden');
+    const mark = screen.getByRole('img', { name: 'Netflix sync' });
+    expect(mark.className).toContain('md:hidden');
+  });
+
+  it('a member’s tag is plain', () => {
+    render(<DiaryRow row={synced} />);
+    expect(screen.getByText('Netflix sync')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Connected apps/ })).toBeNull();
+  });
+
+  it('an earlier import is no link, even for the owner', () => {
+    render(
+      <DiaryRow
+        owner
+        row={{ ...base, tag: { lastImport: false, source: 'csv' } }}
+      />,
+    );
+    expect(screen.getByText('Imported CSV')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /last import/ })).toBeNull();
+  });
+
+  it('a mixed run: each line’s tag 16px left of its runtime, plain; nothing on the head', () => {
+    render(
+      <DiaryRow
+        owner
+        row={{
+          ...run,
+          episodes: [
+            {
+              ...episode(1, 2, 'Half Loop'),
+              tag: { lastImport: false, source: 'plex' },
+            },
+            {
+              ...episode(1, 3, 'In Perpetuity'),
+              tag: { lastImport: false, source: 'here' },
+            },
+            episode(1, 4, 'The You You Are'),
+          ],
+        }}
+      />,
+    );
+    const lines = within(screen.getByRole('list')).getAllByRole('link');
+    const plex = within(lines[0] as HTMLElement).getByText('Plex')
+      .parentElement as HTMLElement;
+    expect(plex.className).toContain('mr-2');
+    expect(plex.tagName).toBe('SPAN');
+    expect(
+      within(lines[1] as HTMLElement).getByText('Marked here'),
+    ).toBeTruthy();
+    expect(within(lines[2] as HTMLElement).queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Connected apps/ })).toBeNull();
   });
 });

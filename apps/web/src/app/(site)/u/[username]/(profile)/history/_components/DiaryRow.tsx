@@ -13,6 +13,7 @@ import type { DiaryRow as Row } from '@/lib/profile/diary';
 import BulkBadge from './BulkBadge';
 import DiaryEpisodes from './DiaryEpisodes';
 import DiaryPoster, { DiaryGlow } from './DiaryPoster';
+import { HeadTag } from './DiaryTag';
 import { useDiaryLayout } from './diaryMotion';
 import {
   DIARY_ROW,
@@ -43,11 +44,19 @@ const META = cn(
  */
 const RANGE = 'block min-w-0 shrink truncate text-center leading-[22px]';
 
-/** The runtime, a 22px figure (15px on a phone) */
-const RUNTIME = cn(
-  'whitespace-nowrap text-[22px] font-semibold leading-7 tabular-nums max-md:text-[15px] max-md:leading-6',
+/**
+ * The head's end: where it came from, then the runtime, on one centre line;
+ * the tag as far from the runtime as the runtime is from the ⋯ (20px, a
+ * phone's 12). Neither ever truncates: the show and the count give way.
+ */
+const END = cn(
+  'flex shrink-0 items-center gap-5 max-md:gap-3',
   DIARY_ROW_END_CELL,
 );
+
+/** The runtime, a 22px figure (15px on a phone) */
+const RUNTIME =
+  'whitespace-nowrap text-[22px] font-semibold leading-7 tabular-nums max-md:text-[15px] max-md:leading-6';
 
 /**
  * One show on one day, lit by its poster: poster, the show, the code with
@@ -55,14 +64,18 @@ const RUNTIME = cn(
  * one-episode row opens that episode; a run lists its episodes under the
  * head, always open (`DiaryEpisodes`: three lines, then Show all). The
  * page passes the slot's control (`action`: the owner's ⋯ or a visitor's
- * +, always shown, at every width) and a visitor's tag.
+ * +, always shown, at every width) and a visitor's tag. Where it came from
+ * sits by the runtime (`HeadTag`), or per line in a mixed run.
  */
 function DiaryRow({
   action,
+  owner = false,
   row,
   tag,
 }: Readonly<{
   action?: ReactNode;
+  /** The owner's History: a tag from elsewhere links to where it's managed */
+  owner?: boolean;
   row: Row;
   tag?: ReactNode;
 }>) {
@@ -116,7 +129,12 @@ function DiaryRow({
             {row.bulk ? <BulkBadge /> : null}
           </MetaRow>
         </span>
-        {runtime ? <span className={RUNTIME}>{runtime}</span> : null}
+        {row.tag || runtime ? (
+          <span className={END}>
+            {row.tag ? <HeadTag owner={owner} tag={row.tag} /> : null}
+            {runtime ? <span className={RUNTIME}>{runtime}</span> : null}
+          </span>
+        ) : null}
         {actionCell}
       </div>
       {/* after the grid: the row's first child stays its grid (the e2e reads it) */}

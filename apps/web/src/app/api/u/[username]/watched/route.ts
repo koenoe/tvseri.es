@@ -1,3 +1,6 @@
+import { type WatchSource, WatchSourceSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
+
 import { jumpRange, parseMonthKey } from '@/lib/profile/diary';
 import { loadHistoryTimeZone, loadNewerMonth } from '@/lib/profile/history';
 import { loadHistoryPage } from '@/lib/profile/pages';
@@ -14,7 +17,22 @@ function monthParam(search: URLSearchParams, name: string) {
 }
 
 const badRequest = () =>
-  privateJson({ error: 'month and within take one YYYY-MM month' }, 400);
+  privateJson(
+    {
+      error:
+        'month and within take one YYYY-MM month; from, one source (WATCH_SOURCES)',
+    },
+    400,
+  );
+
+/** `from` when present: a source, else null (malformed) */
+function fromParam(search: URLSearchParams): WatchSource | undefined | null {
+  const value = search.get('from');
+  if (value === null) {
+    return undefined;
+  }
+  return v.is(WatchSourceSchema, value) ? value : null;
+}
 
 /**
  * The History diary's pages after the first:
@@ -23,13 +41,15 @@ const badRequest = () =>
  *   under the range it came from;
  * - `within` ("Newer: April 2024", the page above): that whole month, with
  *   the month above it as `prevCursor`. It wins over `month`, which stays
- *   in the list's endpoint for the pages below.
+ *   in the list's endpoint for the pages below;
+ * - `from` (Came from): only that source's watches, on every page of both.
  */
 export const GET = viewerRoute(async (viewer, req, { params }: Context) => {
   const search = req.nextUrl.searchParams;
   const month = monthParam(search, 'month');
   const within = monthParam(search, 'within');
-  if (month === null || within === null) {
+  const from = fromParam(search);
+  if (month === null || within === null || from === null) {
     return badRequest();
   }
   const { username } = await params;
@@ -38,7 +58,7 @@ export const GET = viewerRoute(async (viewer, req, { params }: Context) => {
     return gate;
   }
   if (within) {
-    return Response.json(await loadNewerMonth(gate, within));
+    return Response.json(await loadNewerMonth(gate, within, from));
   }
   // a jump's range ends at the month's end in the profile owner's zone
   const range = month
@@ -48,6 +68,7 @@ export const GET = viewerRoute(async (viewer, req, { params }: Context) => {
     ...gate,
     ...range,
     cursor: search.get('cursor'),
+    ...(from ? { from } : {}),
     limit: 100,
   });
   return Response.json(page);

@@ -10,9 +10,13 @@ import Icon from '@/components/ui/icon/Icon';
 
 import LocalMoment from '../../_components/LocalMoment';
 import type { UndoableImport } from '../_lib/lastImport';
+import ArrivalFlash from './ArrivalFlash';
 import { META_ITEM, META_ROW } from './styles';
 
 const ADDED_ROW = `${META_ROW} text-white/60`;
+
+/** The row's anchor (`LAST_IMPORT_HREF` in lib/watchSource/look) */
+const LAST_IMPORT_ID = 'last-import';
 
 /**
  * "Your last import · 1,834 episodes added · Imported today at 21:14 ·
@@ -32,7 +36,12 @@ export default function LastImportRow({
   const added = `${plural(last.written, 'episode')} added`;
   const label = undoing ? 'Undoing…' : 'Undo import';
   return (
-    <div className="grid grid-cols-[16px_minmax(0,1fr)] items-start gap-x-4 gap-y-2 rounded-16 bg-white/4 px-6 py-4 md:grid-cols-[16px_minmax(0,1fr)_auto] md:items-center">
+    // `#last-import`: History's CSV tag lands here, ringed once
+    <div
+      className="relative grid scroll-mt-24 grid-cols-[16px_minmax(0,1fr)] items-start gap-x-4 gap-y-2 rounded-16 bg-white/4 px-6 py-4 md:grid-cols-[16px_minmax(0,1fr)_auto] md:items-center"
+      id={LAST_IMPORT_ID}
+    >
+      <ArrivalFlash id={LAST_IMPORT_ID} />
       <Icon
         className="text-white/60 max-md:mt-1"
         glyph={downloadGlyph}

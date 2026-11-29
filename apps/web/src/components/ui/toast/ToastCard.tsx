@@ -10,7 +10,15 @@ import cn from '@/lib/cn';
 
 import useToastTimer from './useToastTimer';
 
-export type ToastAction = Readonly<{ label: string; onClick: () => void }>;
+export type ToastAction = Readonly<{
+  label: string;
+  onClick: () => void;
+  /**
+   * The toast stays after the press: the action swaps it in place with its
+   * answer (Not this show), instead of closing it
+   */
+  stays?: true;
+}>;
 
 /** 32px, 40 to the pointer */
 const ACTION = `${HIT_Y[4]} relative h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-8 px-3 text-caption font-medium transition-colors hover:bg-white/18`;
@@ -79,7 +87,9 @@ export default function ToastCard({
   const dismiss = () => toast.dismiss(toastId);
   const run = (chosen: ToastAction) => () => {
     chosen.onClick();
-    dismiss();
+    if (!chosen.stays) {
+      dismiss();
+    }
   };
   const runSecondary = secondaryAction ? run(secondaryAction) : undefined;
   const runAction = action ? run(action) : undefined;

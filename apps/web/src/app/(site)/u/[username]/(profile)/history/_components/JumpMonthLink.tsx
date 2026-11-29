@@ -1,5 +1,6 @@
 'use client';
 
+import type { WatchSource } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import Link from 'next/link';
 import { type MouseEvent, memo } from 'react';
@@ -7,6 +8,7 @@ import { type MouseEvent, memo } from 'react';
 import cn from '@/lib/cn';
 
 import type { JumpMonth } from '@/lib/profile/diary';
+import { historyHref } from '../_lib/historyHref';
 import { JUMP_MONTH } from './jumpStyles';
 
 /**
@@ -18,16 +20,19 @@ import { JUMP_MONTH } from './jumpStyles';
  */
 function JumpMonthLink({
   basePath,
+  from = null,
   month,
   on,
   onPick,
 }: Readonly<{
   basePath: string;
+  /** The source picked in Came from: a jump keeps it */
+  from?: WatchSource | null;
   month: JumpMonth;
   on: boolean;
   onPick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }>) {
-  const href = `${basePath}?month=${month.key}`;
+  const href = historyHref(basePath, { from, month: month.key });
   const label = `${month.title}, ${plural(month.episodes, 'episode')}`;
   const linkClasses = cn(
     'relative text-meta text-white/80 transition-colors hover:bg-white/6 max-lg:text-body',

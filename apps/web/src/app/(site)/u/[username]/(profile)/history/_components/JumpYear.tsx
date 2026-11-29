@@ -1,5 +1,6 @@
 'use client';
 
+import type { WatchSource } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import { type MouseEvent, memo, useCallback, useId } from 'react';
@@ -27,6 +28,7 @@ function JumpYear({
   active,
   animate,
   basePath,
+  from = null,
   onPick,
   onToggle,
   open,
@@ -36,6 +38,7 @@ function JumpYear({
   /** Fold the months open and shut (the viewer has opened a year) */
   animate: boolean;
   basePath: string;
+  from?: WatchSource | null;
   onPick: (event: MouseEvent<HTMLAnchorElement>) => void;
   onToggle: (year: number) => void;
   open: boolean;
@@ -79,6 +82,7 @@ function JumpYear({
                 return (
                   <JumpMonthLink
                     basePath={basePath}
+                    from={from}
                     key={month.key}
                     month={month}
                     on={on}

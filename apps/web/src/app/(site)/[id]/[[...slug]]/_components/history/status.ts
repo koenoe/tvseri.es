@@ -1,8 +1,11 @@
+import type { WatchSource } from '@tvseri.es/schemas';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
+
 import type { WatchRecord } from '@/lib/marking/types';
+import { isElsewhere, sourceLabel } from '@/lib/watchSource/look';
 
 import { formatWatchedAt } from '../episodes/format';
-import type { ChipState } from './chips';
+import { type ChipState, isWatchedChip } from './chips';
 
 /**
  * What one episode's chip says about it:
@@ -31,13 +34,21 @@ export function chipStatus(
   return 'Not watched';
 }
 
-/** A chip's tooltip and accessible name: "S02E05 Pop · Not watched". */
+/**
+ * A chip's tooltip and accessible name: "S02E05 Pop · Not watched", and
+ * where a watch came from elsewhere ("… · Nov 28, 22:41 · Netflix sync")
+ */
 export function chipTitle(
   name: string,
   state: ChipState,
   status: string,
   upTo: boolean,
+  source?: WatchSource,
 ): string {
   const said = state === 'nd' ? 'Watched · don’t remember when' : status;
-  return `${name} · ${said}${upTo ? ' · I’m up to here' : ''}`;
+  const from =
+    isWatchedChip(state) && isElsewhere(source)
+      ? ` · ${sourceLabel(source)}`
+      : '';
+  return `${name} · ${said}${from}${upTo ? ' · I’m up to here' : ''}`;
 }

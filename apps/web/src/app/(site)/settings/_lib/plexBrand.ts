@@ -10,6 +10,5 @@ export const PLEX_BRAND: AppBrandLook = {
   dot: 'rounded-full bg-plex',
   facts: ['Built in', 'Needs Plex Pass'],
   hairline: 'border-plex/18',
-  name: 'Plex',
   pill: 'bg-plex text-[#1d1400]',
 };

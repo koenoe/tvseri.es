@@ -1,7 +1,7 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { appNeedingYou } from './appNeedingYou';
+import { appAsked, appNeedingYou } from './appNeedingYou';
 
 type Facts = Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'>;
 
@@ -37,5 +37,20 @@ describe('appNeedingYou', () => {
 
   it('leaves out a status the API didn’t answer', () => {
     expect(appNeedingYou({ netflix: null })).toBe('');
+  });
+});
+
+describe('appAsked: `?app=` opens that card (a History tag’s link)', () => {
+  it('takes a connectable service or Plex', () => {
+    expect(appAsked('netflix')).toBe('netflix');
+    expect(appAsked('bbc')).toBe('bbc');
+    expect(appAsked('plex')).toBe('plex');
+    expect(appAsked(['prime', 'plex'])).toBe('prime');
+  });
+
+  it('ignores anything else', () => {
+    expect(appAsked('hulu')).toBeNull();
+    expect(appAsked('')).toBeNull();
+    expect(appAsked(undefined)).toBeNull();
   });
 });

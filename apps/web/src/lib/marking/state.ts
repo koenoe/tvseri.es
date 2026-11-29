@@ -3,6 +3,7 @@ import {
   type LibraryIds,
   type LibraryList,
   type MarkWhen,
+  watchSourceOf,
 } from '@tvseri.es/schemas';
 
 import { isStarted, seriesProgress } from './progress';
@@ -24,12 +25,18 @@ export const recordsFrom = (
 ): Record<EpisodeCode, WatchRecord> => {
   const records: Record<EpisodeCode, WatchRecord> = {};
   for (const item of items) {
+    const source = watchSourceOf({
+      importId: item.importId,
+      source: item.source,
+      watchProviderName: item.watchProviderName,
+    });
     records[episodeCode(item)] = {
       runtime: item.runtime ?? 0,
       watchedAt: item.watchedAt,
       ...(item.dateUnknown ? { dateUnknown: true } : {}),
-      ...(item.watchProviderName ? { source: item.watchProviderName } : {}),
+      ...(item.watchProviderName ? { provider: item.watchProviderName } : {}),
       ...(item.importId ? { importId: item.importId } : {}),
+      ...(source ? { source } : {}),
     };
   }
   return records;
@@ -189,17 +196,19 @@ export const recordOf = (
   now: number,
   prior?: WatchRecord,
 ): WatchRecord => {
+  // a new date for a watched episode keeps where it came from, as the API
+  // does (HS Final decision 5); a first mark is made here
+  const kept = {
+    runtime: prior?.runtime ?? 0,
+    ...(prior?.source ? { source: prior.source } : {}),
+  };
   switch (when.kind) {
     case 'now':
-      return { runtime: prior?.runtime ?? 0, watchedAt: now };
+      return { ...kept, watchedAt: now };
     case 'date':
-      return { runtime: prior?.runtime ?? 0, watchedAt: when.watchedAt };
+      return { ...kept, watchedAt: when.watchedAt };
     case 'unknown':
-      return {
-        dateUnknown: true as const,
-        runtime: prior?.runtime ?? 0,
-        watchedAt: now,
-      };
+      return { dateUnknown: true as const, ...kept, watchedAt: now };
     case 'release':
       // The server knows the air dates; until it answers keep what's there.
       return prior ?? { runtime: 0, watchedAt: now };

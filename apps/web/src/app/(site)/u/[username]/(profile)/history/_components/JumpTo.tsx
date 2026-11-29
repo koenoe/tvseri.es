@@ -3,6 +3,7 @@
 import { WIDE_LG } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
 import useOwnSearchParams from '@/lib/navigation/useOwnSearchParams';
+import { parseFrom } from '@/lib/profile/cameFrom';
 import {
   type JumpYear,
   openingMonth,
@@ -29,6 +30,7 @@ export default function JumpTo({
   // hidden behind another page, it keeps its month: Back moves nothing
   const query = useOwnSearchParams((pathname) => pathname === basePath);
   const from = parseMonthKey(query.get('month'));
+  const source = parseFrom(query.get('from'));
   // below `lg` the sidebar is hidden: the month header's sheet has the list
   const shown = useMediaQuery(WIDE_LG);
   const opening = openingMonth(index, from);
@@ -40,6 +42,7 @@ export default function JumpTo({
       active={active}
       basePath={basePath}
       fold={fold}
+      from={source}
       index={index}
       week={week}
     />

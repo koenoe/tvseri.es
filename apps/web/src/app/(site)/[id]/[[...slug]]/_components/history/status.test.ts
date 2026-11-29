@@ -38,3 +38,20 @@ describe('chipTitle', () => {
     );
   });
 });
+
+describe('chipTitle: where a watch came from (HS Final 5)', () => {
+  it('names a source from elsewhere after the date', () => {
+    expect(
+      chipTitle('S02E03 Ghosts', 'w', 'Nov 28, 22:41', false, 'netflix-sync'),
+    ).toBe('S02E03 Ghosts · Nov 28, 22:41 · Netflix sync');
+  });
+
+  it('says nothing for a mark made here, or an episode not watched', () => {
+    expect(
+      chipTitle('S02E03 Ghosts', 'w', 'Nov 28, 22:41', false, 'here'),
+    ).toBe('S02E03 Ghosts · Nov 28, 22:41');
+    expect(chipTitle('S02E05 Pop', 'sk', 'Skipped', false, 'plex')).toBe(
+      'S02E05 Pop · Skipped',
+    );
+  });
+});

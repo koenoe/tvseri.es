@@ -40,6 +40,7 @@ export default function ServicePanel({
   activity = null,
   syncNow = false,
   browser,
+  notThisShow = null,
   review = null,
   service: id,
   status: loaded,
@@ -50,6 +51,8 @@ export default function ServicePanel({
   syncNow?: boolean;
   /** Whether this browser can run the extension (from the request) */
   browser: BrowserSupport;
+  /** The titles later syncs won't match (server-rendered), linked or not */
+  notThisShow?: ReactNode;
   /** The review list of entries the sync couldn't settle (server-rendered) */
   review?: ReactNode;
   service: ConnectionService;
@@ -121,6 +124,7 @@ export default function ServicePanel({
     <ServiceBody
       activity={activity}
       extension={extension.check}
+      notThisShow={notThisShow}
       onConnect={pairing.connect}
       onDisconnected={pairing.forget}
       pending={pairing.minting}

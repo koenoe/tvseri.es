@@ -23,7 +23,8 @@ export default function InstallSection() {
           picture={<StorePicture />}
           title="Add to Chrome"
         >
-          Press the button. The Chrome Web Store opens.
+          Press Add to Chrome at the top of this page. The Chrome Web Store
+          opens in a new tab: press Add to Chrome there too.
         </InstallStep>
         <InstallStep
           number={2}

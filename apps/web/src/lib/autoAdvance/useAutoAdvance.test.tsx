@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, render, waitFor } from '@testing-library/react';
+import { Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { popLayer, pushLayer } from '@/components/ui/layer/topLayer';
@@ -56,6 +57,23 @@ describe('useAutoAdvance', () => {
     act(() => report(0.25));
     expect(state.running).toBe(false);
     act(() => report(0.5));
+    expect(state.running).toBe(true);
+    expect(onBackInView).toHaveBeenCalledOnce();
+  });
+
+  // Next keeps a visited page mounted but hidden (Activity): Home left
+  // scrolled past the spotlight, then shown again at the top (the logo)
+  it('runs again when its page shows in view after it was hidden scrolled away', () => {
+    const page = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>
+        <Probe />
+      </Activity>
+    );
+    const { rerender } = render(page('visible'));
+    act(() => report(0.25));
+    rerender(page('hidden'));
+    rerender(page('visible'));
+    act(() => report(1));
     expect(state.running).toBe(true);
     expect(onBackInView).toHaveBeenCalledOnce();
   });

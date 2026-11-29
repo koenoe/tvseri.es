@@ -96,6 +96,10 @@ export default function useAutoAdvance({
   }, []);
 
   const cleanupRef = useRef<(() => void) | null>(null);
+  // The `offscreen` hold as last reported. It outlives each observer: a page
+  // Next hid (Activity) keeps its holds, and its new observer must compare
+  // with them, or a page left scrolled away stays held when it shows in view
+  const offscreenRef = useRef(false);
   // paused by the reader, it keeps its place until they press play
   const backInView = useEffectEvent(() => {
     if (!userPaused) {
@@ -112,7 +116,6 @@ export default function useAutoAdvance({
       if (!element || typeof IntersectionObserver === 'undefined') {
         return;
       }
-      let offscreen = false;
       const intersection = new IntersectionObserver(
         (entries) => {
           const entry = entries.at(-1);
@@ -120,10 +123,10 @@ export default function useAutoAdvance({
             return;
           }
           const next = entry.intersectionRatio < VISIBLE_SHARE;
-          if (next === offscreen) {
+          if (next === offscreenRef.current) {
             return;
           }
-          offscreen = next;
+          offscreenRef.current = next;
           pause('offscreen', next);
           if (!next) {
             backInView();

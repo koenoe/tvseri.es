@@ -24,6 +24,10 @@ export type BulkDeps = Readonly<{
 }>;
 
 export type BulkOptions = Readonly<{
+  /** At once, the shows this call writes (an add skips ones already on the list) */
+  onApply?: (ids: ReadonlyArray<number>) => void;
+  /** The applied shows whose write failed, put back */
+  onRollBack?: (ids: ReadonlyArray<number>) => void;
   /** After Undo put everything back (the page reloads its list) */
   onUndone?: () => void;
 }>;
@@ -48,6 +52,12 @@ const DONE: Readonly<Record<BulkLibraryOp, (count: number) => string>> = {
   unhide: (n) => `Brought ${shows(n)} back to in progress`,
   'watchlist-add': (n) => `Added ${shows(n)} to your watchlist`,
   'watchlist-remove': (n) => `Removed ${shows(n)} from your watchlist`,
+};
+
+/** An add whose shows were all on the list already */
+const ALREADY: Readonly<Partial<Record<BulkLibraryOp, string>>> = {
+  'favourites-add': 'Already in your favourites',
+  'watchlist-add': 'Already on your watchlist',
 };
 
 /** "2 couldn't be removed" */
@@ -75,8 +85,8 @@ const LIST_CHANGE: Readonly<
  * action does the writes (6 at a time, on the server), one toast says what
  * happened with Undo (the inverse op, with each show's original date), and
  * shows that failed roll back with "2 couldn't be removed · Try again".
- * Lists and prefs only: no watched write exists here.
- * Resolves which shows were done and which failed.
+ * An add skips the shows already on its list. Lists and prefs only: no
+ * watched write exists here. Resolves which shows were done and which failed.
  */
 export function createBulk(deps: BulkDeps) {
   const { store } = deps;
@@ -91,21 +101,49 @@ export function createBulk(deps: BulkDeps) {
     }
   }
 
+  /**
+   * An add leaves out the shows already on its list: rewriting one would
+   * replace its date, and Undo or a rollback would take it off the list
+   */
+  function toWrite(op: BulkLibraryOp, items: ReadonlyArray<BulkItem>) {
+    const change = LIST_CHANGE[op];
+    const library = store.getState().library;
+    if (!change?.[1] || library.status !== 'ready') {
+      return items;
+    }
+    const on = new Set(library.ids[change[0]]);
+    return items.filter((item) => !on.has(item.id));
+  }
+
   async function bulk(
     op: BulkLibraryOp,
-    items: ReadonlyArray<BulkItem>,
+    picked: ReadonlyArray<BulkItem>,
     options: BulkOptions & Readonly<{ quiet?: boolean }> = {},
   ): Promise<BulkLibraryResult> {
-    const none = { done: [], failed: items.map((item) => item.id) };
-    if (items.length === 0) {
+    if (picked.length === 0) {
       return { done: [], failed: [] };
     }
     if (!deps.isSignedIn()) {
       deps.promptSignIn();
-      return none;
+      return { done: [], failed: picked.map((item) => item.id) };
+    }
+    const items = toWrite(op, picked);
+    if (items.length === 0) {
+      const title = ALREADY[op];
+      if (title && !options.quiet) {
+        deps.toast({ title });
+      }
+      return { done: [], failed: [] };
     }
     const ids = items.map((item) => item.id);
+    const rollBack = (back: ReadonlyArray<number>) => {
+      applyIds(INVERSE[op], back);
+      if (back.length > 0) {
+        options.onRollBack?.(back);
+      }
+    };
     applyIds(op, ids);
+    options.onApply?.(ids);
     const result = await settled(() =>
       deps.bulkLibrary({
         items: items.map(({ addedAt, id }) =>
@@ -115,12 +153,12 @@ export function createBulk(deps: BulkDeps) {
       }),
     );
     if (!result.ok) {
-      applyIds(INVERSE[op], ids);
+      rollBack(ids);
       reportFailure(deps, result.error);
-      return none;
+      return { done: [], failed: ids };
     }
     const { done, failed } = result.data;
-    applyIds(INVERSE[op], failed);
+    rollBack(failed);
     if (failed.length > 0) {
       const retry = items.filter((item) => failed.includes(item.id));
       deps.toast({

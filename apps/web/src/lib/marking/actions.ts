@@ -373,8 +373,14 @@ export async function updateSeriesPrefs(
     PrefsInputSchema,
     [{ seriesId: seriesIdInput }, patchInput],
     viewerOnly,
-    async ([{ seriesId }, patch], viewer) =>
-      okResult(await patchPrefs(viewer.accessToken, seriesId, patch)),
+    async ([{ seriesId }, patch], viewer) => {
+      const prefs = await patchPrefs(viewer.accessToken, seriesId, patch);
+      // a skip can finish a show, and Stats counts the finished ones
+      if (patch.skip || patch.unskip) {
+        historyChanged(viewer.id);
+      }
+      return okResult(prefs);
+    },
   );
 }
 

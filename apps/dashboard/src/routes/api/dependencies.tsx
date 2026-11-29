@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import type { PaginationState, SortingState } from '@tanstack/react-table';
 import { memo, useCallback, useMemo, useState } from 'react';
-
 import { ApiDetailHeader } from '@/components/api/api-detail-header';
 import {
   ErrorRateCard,
@@ -18,6 +17,7 @@ import {
   RequestsCard,
   RequestsCardSkeleton,
 } from '@/components/api/requests-card';
+import { QueryErrorState } from '@/components/error-state';
 import { BreadcrumbPage } from '@/components/ui/breadcrumb';
 import { useApiMetricsDependencyDetail } from '@/lib/api/hooks';
 import { formatDependencyName } from '@/lib/api-metrics';
@@ -82,10 +82,11 @@ function DependencyDetail() {
     [],
   );
 
-  const { data, isLoading } = useApiMetricsDependencyDetail({
+  const detail = useApiMetricsDependencyDetail({
     days,
     source,
   });
+  const { data, isLoading } = detail;
 
   const series = useMemo(
     () =>
@@ -97,6 +98,10 @@ function DependencyDetail() {
       })) ?? [],
     [data?.series],
   );
+
+  if (detail.isError) {
+    return <QueryErrorState query={detail} />;
+  }
 
   const aggregated = data?.aggregated;
   const operations = aggregated?.topOperations ?? [];

@@ -52,6 +52,20 @@ describe('groupRoutesByStatus', () => {
     expect(groupRoutesByStatus(routes, 'cls').great[0]?.value).toBe('0.05');
     expect(groupRoutesByStatus(routes, 'res').great[0]?.value).toBe(93.4);
   });
+
+  it('rates no route on a metric it has no samples of', () => {
+    const quiet = row(1000, 7);
+    const routes = [
+      { ...quiet, INP: { ...quiet.INP, count: 0, p75: 0 }, route: '/quiet' },
+    ] as unknown as ReadonlyArray<RouteMetrics>;
+
+    expect(groupRoutesByStatus(routes, 'inp')).toEqual({
+      great: [],
+      needsImprovement: [],
+      poor: [],
+    });
+    expect(groupRoutesByStatus(routes, 'lcp').great).toHaveLength(1);
+  });
 });
 
 describe('groupCountriesByStatus', () => {

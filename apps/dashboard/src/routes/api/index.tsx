@@ -15,6 +15,7 @@ import {
   RequestsCardSkeleton,
 } from '@/components/api/requests-card';
 import { ApiHeader } from '@/components/api-header';
+import { QueryErrorState } from '@/components/error-state';
 import { useApiMetricsSummary } from '@/lib/api/hooks';
 import { formatDependencies } from '@/lib/api-metrics';
 import {
@@ -75,10 +76,10 @@ function ApiMetrics() {
     select: (s) => s.days ?? DEFAULT_DAYS,
   });
 
-  const { data: summaryData, isLoading: isSummaryLoading } =
-    useApiMetricsSummary({
-      days,
-    });
+  const summary = useApiMetricsSummary({
+    days,
+  });
+  const { data: summaryData, isLoading: isSummaryLoading } = summary;
 
   const dependencies = summaryData?.aggregated?.dependencies
     ? formatDependencies(summaryData.aggregated.dependencies)
@@ -86,41 +87,45 @@ function ApiMetrics() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-        {isSummaryLoading ? (
-          <ApdexCardSkeleton />
-        ) : (
-          <ApdexCard score={summaryData?.aggregated?.apdex.score ?? 0} />
-        )}
-        {isSummaryLoading ? (
-          <LatencyCardSkeleton />
-        ) : (
-          <LatencyCard
-            dependencies={dependencies}
-            p75={summaryData?.aggregated?.latency.p75 ?? 0}
-            series={summaryData?.series ?? []}
-          />
-        )}
-        {isSummaryLoading ? (
-          <RequestsCardSkeleton />
-        ) : (
-          <RequestsCard
-            dependencies={dependencies}
-            requestCount={summaryData?.aggregated?.requestCount ?? 0}
-            series={summaryData?.series ?? []}
-            throughput={summaryData?.aggregated?.throughput ?? 0}
-          />
-        )}
-        {isSummaryLoading ? (
-          <ErrorRateCardSkeleton />
-        ) : (
-          <ErrorRateCard
-            dependencies={dependencies}
-            errorRate={summaryData?.aggregated?.errorRate ?? 0}
-            series={summaryData?.series ?? []}
-          />
-        )}
-      </div>
+      {summary.isError ? (
+        <QueryErrorState query={summary} />
+      ) : (
+        <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+          {isSummaryLoading ? (
+            <ApdexCardSkeleton />
+          ) : (
+            <ApdexCard score={summaryData?.aggregated?.apdex.score ?? 0} />
+          )}
+          {isSummaryLoading ? (
+            <LatencyCardSkeleton />
+          ) : (
+            <LatencyCard
+              dependencies={dependencies}
+              p75={summaryData?.aggregated?.latency.p75 ?? 0}
+              series={summaryData?.series ?? []}
+            />
+          )}
+          {isSummaryLoading ? (
+            <RequestsCardSkeleton />
+          ) : (
+            <RequestsCard
+              dependencies={dependencies}
+              requestCount={summaryData?.aggregated?.requestCount ?? 0}
+              series={summaryData?.series ?? []}
+              throughput={summaryData?.aggregated?.throughput ?? 0}
+            />
+          )}
+          {isSummaryLoading ? (
+            <ErrorRateCardSkeleton />
+          ) : (
+            <ErrorRateCard
+              dependencies={dependencies}
+              errorRate={summaryData?.aggregated?.errorRate ?? 0}
+              series={summaryData?.series ?? []}
+            />
+          )}
+        </div>
+      )}
 
       <EndpointsSection days={days} />
     </div>

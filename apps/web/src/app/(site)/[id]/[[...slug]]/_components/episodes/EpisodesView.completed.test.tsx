@@ -11,8 +11,8 @@ import EpisodesView from './EpisodesView';
 import { record, season, view } from './testData';
 
 // focus on the season line loads "I'm up to…" (a chunk of its own)
-vi.mock('../picker/UpToHost', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../picker/UpToHost')>()),
+vi.mock('../picker/DialogHosts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../picker/DialogHosts')>()),
   preloadUpTo: () => undefined,
 }));
 vi.mock('./Still', async (importOriginal) => ({

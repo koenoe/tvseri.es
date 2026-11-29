@@ -5,6 +5,7 @@ import {
   formatMetricDisplay,
   getMetricStatus,
   getMetricValue,
+  hasSamples,
   METRICS_CONFIG,
   type MetricType,
   type RatingStatus,
@@ -36,7 +37,10 @@ function getDisplayValue(
   return `${formatMetricDisplay(metric, value)}${METRICS_CONFIG[metric].unit}`;
 }
 
-/** Groups rows by their rating for `metric`, busiest first within a group. */
+/**
+ * Groups rows by their rating for `metric`, busiest first within a group.
+ * A row with no samples of the metric has no rating, so it is in none.
+ */
 function groupByStatus<T extends WebVitalsData>(
   rows: ReadonlyArray<T>,
   metric: MetricType,
@@ -49,6 +53,7 @@ function groupByStatus<T extends WebVitalsData>(
   };
 
   for (const row of rows) {
+    if (!hasSamples(metric, row)) continue;
     const status = getMetricStatus(metric, getMetricValue(metric, row));
     groups[status].push({
       ...toItem(row),

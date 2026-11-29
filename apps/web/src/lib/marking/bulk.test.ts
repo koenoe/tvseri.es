@@ -136,4 +136,93 @@ describe('bulk', () => {
       'Brought 1 series back to in progress',
     ]);
   });
+
+  it('an add skips shows already on the list: no write, no Undo, no rollback', async () => {
+    const { bulk, bulkLibrary, store, toasts } = setup(allDone);
+    const favourites = () => {
+      const library = store.getState().library;
+      return library.status === 'ready' ? library.ids.favorites : null;
+    };
+    const onApply = vi.fn();
+    const result = await bulk('favourites-add', [{ id: 7 }, { id: 8 }], {
+      onApply,
+    });
+    expect(onApply).toHaveBeenCalledWith([8]);
+    expect(bulkLibrary).toHaveBeenCalledWith({
+      items: [{ id: 8 }],
+      op: 'favourites-add',
+    });
+    expect(result).toEqual({ done: [8], failed: [] });
+    expect(toasts[0]?.title).toBe('Added 1 series to your favourites');
+    toasts[0]?.action?.onClick();
+    await vi.waitFor(() => expect(bulkLibrary).toHaveBeenCalledTimes(2));
+    expect(bulkLibrary).toHaveBeenLastCalledWith({
+      items: [{ id: 8 }],
+      op: 'favourites-remove',
+    });
+    await vi.waitFor(() => expect(favourites()).toEqual([7]));
+  });
+
+  it('a failed add leaves the shows that were already on the list alone', async () => {
+    const { bulk, store } = setup(() => null);
+    const result = await bulk('favourites-add', [{ id: 7 }, { id: 8 }]);
+    const library = store.getState().library;
+    expect(library.status === 'ready' && library.ids.favorites).toEqual([7]);
+    expect(result).toEqual({ done: [], failed: [8] });
+  });
+
+  it('an add of shows all on the list already writes nothing and says so', async () => {
+    const { bulk, bulkLibrary, toasts } = setup(allDone);
+    const result = await bulk('watchlist-add', [{ id: 1 }, { id: 2 }]);
+    expect(bulkLibrary).not.toHaveBeenCalled();
+    expect(result).toEqual({ done: [], failed: [] });
+    expect(toasts.map((toast) => toast.title)).toEqual([
+      'Already on your watchlist',
+    ]);
+  });
+
+  it('tells the caller what it applied and what it took back, Try again too', async () => {
+    let answers = [
+      { done: [8], failed: [9] },
+      { done: [], failed: [9] },
+    ];
+    const { bulk, toasts } = setup(() => {
+      const [answer, ...rest] = answers;
+      answers = rest;
+      return answer ?? null;
+    });
+    const onApply = vi.fn();
+    const onRollBack = vi.fn();
+    await bulk('favourites-add', [{ id: 8 }, { id: 9 }], {
+      onApply,
+      onRollBack,
+    });
+    expect(onApply).toHaveBeenLastCalledWith([8, 9]);
+    expect(onRollBack).toHaveBeenLastCalledWith([9]);
+    toasts[0]?.action?.onClick();
+    await vi.waitFor(() => expect(onRollBack).toHaveBeenCalledTimes(2));
+    expect(onApply).toHaveBeenLastCalledWith([9]);
+    expect(onRollBack).toHaveBeenLastCalledWith([9]);
+  });
+
+  it('takes it all back when the action fails outright; signed out applies nothing', async () => {
+    const { bulk } = setup(() => null);
+    const onApply = vi.fn();
+    const onRollBack = vi.fn();
+    await bulk('favourites-add', [{ id: 8 }], { onApply, onRollBack });
+    expect(onRollBack).toHaveBeenCalledWith([8]);
+
+    const signedOut = createBulk({
+      bulkLibrary: vi.fn(),
+      isSignedIn: () => false,
+      promptSignIn: vi.fn(),
+      store: createMarkingStore(),
+      toast: vi.fn(),
+    });
+    onApply.mockClear();
+    onRollBack.mockClear();
+    await signedOut('favourites-add', [{ id: 8 }], { onApply, onRollBack });
+    expect(onApply).not.toHaveBeenCalled();
+    expect(onRollBack).not.toHaveBeenCalled();
+  });
 });

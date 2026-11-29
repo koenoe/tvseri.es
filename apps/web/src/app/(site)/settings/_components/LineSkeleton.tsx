@@ -15,3 +15,15 @@ export default function LineSkeleton({
   );
   return <span aria-hidden="true" className={classes} />;
 }
+
+/**
+ * A line whose account read failed (`getSettingsSessionOrNull`): its ghost,
+ * still, as nothing is loading any more
+ */
+export function FailedLine({ className }: Readonly<{ className?: string }>) {
+  return (
+    <span className="contents [&_*]:animate-none">
+      <LineSkeleton className={className} />
+    </span>
+  );
+}

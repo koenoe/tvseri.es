@@ -51,7 +51,7 @@ export const config = {
         { key: 'purpose', type: 'header', value: 'prefetch' },
       ],
       source:
-        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image)$).*)',
+        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image(?:-[0-9a-z]+)?)$).*)',
     },
     // A display cookie without a session cookie (e.g. one deleted by hand)
     // would show a logged-in header; this lets the proxy drop it. Rare, so
@@ -66,7 +66,7 @@ export const config = {
         { key: 'purpose', type: 'header', value: 'prefetch' },
       ],
       source:
-        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image)$).*)',
+        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image(?:-[0-9a-z]+)?)$).*)',
     },
   ],
 };

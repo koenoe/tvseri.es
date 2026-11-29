@@ -9,6 +9,7 @@ import {
   formatMetricDisplay,
   getMetricTextClass,
   getMetricValue,
+  hasSamples,
   METRICS_CONFIG,
   type MetricType,
   toWebVitalName,
@@ -52,7 +53,7 @@ function VitalValue({
     return <TabTriggerValueSkeleton width={TAB_SKELETON_WIDTHS[metric]} />;
   }
   const ratings = aggregated?.[toWebVitalName(metric)]?.ratings;
-  if (!ratings) return NO_DATA;
+  if (!ratings || !hasSamples(metric, aggregated)) return NO_DATA;
 
   const unit = METRICS_CONFIG[metric].unit;
   const p75 = getMetricValue(metric, aggregated);

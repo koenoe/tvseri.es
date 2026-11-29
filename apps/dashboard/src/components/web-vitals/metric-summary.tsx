@@ -8,6 +8,7 @@ import {
   formatMetricDisplay,
   getMetricStatusConfig,
   getMetricValue,
+  hasSamples,
   METRICS_CONFIG,
   type MetricType,
   type RatingStatus,
@@ -64,24 +65,18 @@ function MetricReading({
 
 MetricReading.displayName = 'MetricReading';
 
-/** The metric's p75, how it rates, and what the metric measures. */
-export function MetricSummary({
+/** The p75 (or the RES ring) and how it rates */
+function MetricRating({
   aggregated,
-  device,
   metric,
-}: MetricSummaryProps) {
-  const metricConfig = METRICS_CONFIG[metric];
+}: Readonly<{ aggregated: AggregatedMetrics; metric: MetricType }>) {
   const metricValue = getMetricValue(metric, aggregated);
   const currentStatus = getMetricStatusConfig(metric, metricValue);
   const StatusIcon = currentStatus.Icon;
   const iconClasses = cn('size-4', currentStatus.text);
 
   return (
-    <div className="lg:col-span-2">
-      <p className="mb-2 text-sm text-muted-foreground/70">
-        {device === 'mobile' ? 'Mobile' : 'Desktop'}
-      </p>
-      <h3 className="text-2xl">{metricConfig.label}</h3>
+    <>
       {metric === 'res' ? (
         <ScoreRing className="my-4" score={metricValue} size={65} />
       ) : (
@@ -100,6 +95,33 @@ export function MetricSummary({
       <p className="mt-4 text-muted-foreground">
         {getContextualMessage(metric, currentStatus.status)}
       </p>
+    </>
+  );
+}
+
+MetricRating.displayName = 'MetricRating';
+
+/** The metric's p75, how it rates, and what the metric measures. */
+export function MetricSummary({
+  aggregated,
+  device,
+  metric,
+}: MetricSummaryProps) {
+  const metricConfig = METRICS_CONFIG[metric];
+
+  return (
+    <div className="lg:col-span-2">
+      <p className="mb-2 text-sm text-muted-foreground/70">
+        {device === 'mobile' ? 'Mobile' : 'Desktop'}
+      </p>
+      <h3 className="text-2xl">{metricConfig.label}</h3>
+      {hasSamples(metric, aggregated) ? (
+        <MetricRating aggregated={aggregated} metric={metric} />
+      ) : (
+        <p className="my-2 text-muted-foreground">
+          No {metricConfig.name} data for this period.
+        </p>
+      )}
       <hr className="my-4 border-border" />
       <p className="text-muted-foreground">{metricConfig.description}</p>
       <a

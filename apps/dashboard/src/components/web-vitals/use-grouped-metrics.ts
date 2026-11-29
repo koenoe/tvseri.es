@@ -17,7 +17,10 @@ type GroupedMetricsParams = Readonly<{
   metric: MetricType;
 }>;
 
-/** Routes (for the selected country) and countries, grouped by rating. */
+/**
+ * Routes (for the selected country) and countries, grouped by rating, and
+ * `failure` when either list failed to load.
+ */
 export function useGroupedMetrics({
   country,
   days,
@@ -39,8 +42,17 @@ export function useGroupedMetrics({
     [countryRows, metric],
   );
 
+  // Either list failing is the section's error: its empty columns would read
+  // as "nothing rated" (Try again fetches both)
+  const failed = routes.isError ? routes : countries.isError ? countries : null;
+  const failure = failed && {
+    error: failed.error,
+    refetch: () => Promise.all([routes.refetch(), countries.refetch()]),
+  };
+
   return {
     countriesGrouped,
+    failure,
     isLoading: routes.isLoading || countries.isLoading,
     routesGrouped,
   };

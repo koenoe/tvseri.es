@@ -12,18 +12,18 @@ import { memberSince } from '@/lib/profile/memberSince';
 import { loadConnectionStatuses } from '../_data/connections';
 import { loadSettingsCounts } from '../_data/counts';
 import { loadPlexStatus } from '../_data/plex';
-import { getSettingsSession, getSettingsViewer } from '../_data/session';
+import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
   connectedAppsSummary,
   connectedAppsText,
   plexWord,
 } from '../_lib/connectedAppsLine';
 import { plexStateOf } from '../_lib/plexState';
-import LineSkeleton from './LineSkeleton';
+import LineSkeleton, { FailedLine } from './LineSkeleton';
 
 async function Handle() {
-  const { user } = await getSettingsSession();
-  return user.username;
+  const session = await getSettingsSessionOrNull();
+  return session ? session.user.username : <FailedLine className="w-48" />;
 }
 
 /** One item per connected app; Plex's own state when none is */
@@ -44,11 +44,18 @@ async function AppItems() {
 }
 
 async function HeroMeta() {
-  const [{ user }, counts] = await Promise.all([
-    getSettingsSession(),
+  const [session, counts] = await Promise.all([
+    getSettingsSessionOrNull(),
     getSettingsViewer().then(({ id }) => loadSettingsCounts(id)),
   ]);
-  const since = memberSince(user.createdAt, Date.now());
+  if (!session) {
+    return (
+      <div className="h-5">
+        <FailedLine className="w-80" />
+      </div>
+    );
+  }
+  const since = memberSince(session.user.createdAt, Date.now());
   return (
     <MetaRow className="gap-x-4 gap-y-2 text-white/80 max-md:gap-x-3 max-md:text-white/60">
       {since ? (

@@ -2,6 +2,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import type { PaginationState, SortingState } from '@tanstack/react-table';
 import { lazy, memo, Suspense, useCallback, useMemo } from 'react';
 
+import { QueryErrorState } from '@/components/error-state';
 import { useApiMetricsEndpoints } from '@/lib/api/hooks';
 import { DEFAULT_PAGE_SIZE } from '@/lib/search-params';
 import { EndpointsTableSkeleton } from './skeleton';
@@ -29,7 +30,8 @@ const EndpointsSection = memo(function EndpointsSection({
     }),
   });
 
-  const { data: endpointsData, isLoading } = useApiMetricsEndpoints({ days });
+  const endpointsQuery = useApiMetricsEndpoints({ days });
+  const { data: endpointsData, isLoading } = endpointsQuery;
 
   const sorting: SortingState = useMemo(
     () =>
@@ -86,6 +88,9 @@ const EndpointsSection = memo(function EndpointsSection({
 
   if (isLoading) {
     return <EndpointsTableSkeleton />;
+  }
+  if (endpointsQuery.isError) {
+    return <QueryErrorState query={endpointsQuery} />;
   }
 
   const endpoints = endpointsData?.endpoints ?? [];

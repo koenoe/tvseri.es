@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { User } from '@tvseri.es/schemas';
-import { unauthorized } from 'next/navigation';
+import { unauthorized, unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 
 import auth from '@/auth';
@@ -31,6 +31,22 @@ export const getSettingsSession = cache(async (): Promise<SettingsSession> => {
   }
   return { accessToken, user };
 });
+
+/**
+ * `getSettingsSession` for a line of the settings frame (the hero, the nav's
+ * state lines, the signed-in email): null when the account can't be read,
+ * so the line keeps a still ghost instead of the page's error screen; the
+ * section's own card says what failed, and its Try again re-renders the
+ * lines too. Signed out is still the 401.
+ */
+export async function getSettingsSessionOrNull(): Promise<SettingsSession | null> {
+  try {
+    return await getSettingsSession();
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
+}
 
 /**
  * The verified viewer alone (id and token from the access token, no

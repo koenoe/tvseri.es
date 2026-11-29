@@ -22,7 +22,7 @@ import { useEpisodeToggle } from '@/lib/marking/toggles';
 import { openPicker } from '../../_lib/dialogs';
 import { openHistory } from '../../_lib/urlState';
 import { preloadHistorySheet } from '../history/HistorySheetIsland';
-import { preloadPicker } from '../picker/PickerHost';
+import { preloadPicker } from '../picker/DialogHosts';
 import { toRecordStub } from './recordStubText';
 import StepButton from './StepButton';
 

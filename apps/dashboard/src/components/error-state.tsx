@@ -34,21 +34,13 @@ function copyFor(error: unknown) {
   };
 }
 
-/**
- * The router's error state. "Try again" re-runs the route (and the root's
- * sign-in check) and lets failed queries fetch again; after a session ended,
- * that same re-run sends the admin to sign in.
- */
-export function ErrorState({ error }: ErrorComponentProps) {
-  const router = useRouter();
-  const queryErrorResetBoundary = useQueryErrorResetBoundary();
+type ErrorCardProps = Readonly<{
+  error: unknown;
+  onRetry: () => void;
+}>;
+
+function ErrorCard({ error, onRetry }: ErrorCardProps) {
   const { action, description, title } = copyFor(error);
-
-  const handleRetry = useCallback(() => {
-    queryErrorResetBoundary.reset();
-    void router.invalidate();
-  }, [queryErrorResetBoundary, router]);
-
   return (
     <div className="flex min-h-[60svh] w-full flex-1 items-center justify-center p-4">
       <Card className="w-full max-w-sm" role="alert">
@@ -57,11 +49,51 @@ export function ErrorState({ error }: ErrorComponentProps) {
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={handleRetry}>{action}</Button>
+          <Button onClick={onRetry}>{action}</Button>
         </CardContent>
       </Card>
     </div>
   );
 }
 
+ErrorCard.displayName = 'ErrorCard';
+
+/**
+ * The router's error state. "Try again" re-runs the route (and the root's
+ * sign-in check) and lets failed queries fetch again; after a session ended,
+ * that same re-run sends the admin to sign in.
+ */
+export function ErrorState({ error }: ErrorComponentProps) {
+  const router = useRouter();
+  const queryErrorResetBoundary = useQueryErrorResetBoundary();
+
+  const handleRetry = useCallback(() => {
+    queryErrorResetBoundary.reset();
+    void router.invalidate();
+  }, [queryErrorResetBoundary, router]);
+
+  return <ErrorCard error={error} onRetry={handleRetry} />;
+}
+
 ErrorState.displayName = 'ErrorState';
+
+/**
+ * A page's own query that failed (a 5xx, the network): the same card in place
+ * of what it would have drawn, never its numbers read as zeros. Only auth
+ * failures reach the router's error state (`throwOnError` in `main.tsx`), so
+ * "Try again" here fetches the query again.
+ *
+ * @example
+ * if (summary.isError) return <QueryErrorState query={summary} />;
+ */
+export function QueryErrorState({
+  query,
+}: Readonly<{ query: Readonly<{ error: unknown; refetch: () => unknown }> }>) {
+  const { refetch } = query;
+  const handleRetry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+  return <ErrorCard error={query.error} onRetry={handleRetry} />;
+}
+
+QueryErrorState.displayName = 'QueryErrorState';

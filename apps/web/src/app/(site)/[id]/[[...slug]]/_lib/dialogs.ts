@@ -6,7 +6,7 @@ import { create } from 'zustand';
 /**
  * The page's two marking dialogs, opened from anywhere (a tile, the season
  * line, the sheet, the modal, the first-tracking prompt) and rendered once by
- * their hosts (`PickerHost`, `UpToHost`, mounted by the page).
+ * their hosts (`DialogHosts`, mounted by the page).
  */
 export type PickerRequest = Readonly<{
   seriesId: number;

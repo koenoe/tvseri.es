@@ -21,6 +21,7 @@ import {
   StatusCodePopover,
   SuccessCodesPopover,
 } from '@/components/api/status-code-popover';
+import { QueryErrorState } from '@/components/error-state';
 import { RouteLabel } from '@/components/route-label';
 import { BreadcrumbPage } from '@/components/ui/breadcrumb';
 import { useApiMetricsEndpointDetail } from '@/lib/api/hooks';
@@ -68,10 +69,15 @@ function EndpointDetail() {
   const { days: daysParam, endpoint } = Route.useSearch();
   const days = daysParam ?? DEFAULT_DAYS;
 
-  const { data, isLoading } = useApiMetricsEndpointDetail({
+  const detail = useApiMetricsEndpointDetail({
     days,
     endpoint,
   });
+  const { data, isLoading } = detail;
+
+  if (detail.isError) {
+    return <QueryErrorState query={detail} />;
+  }
 
   const series = data?.series ?? [];
 

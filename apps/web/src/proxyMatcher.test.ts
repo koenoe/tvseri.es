@@ -79,20 +79,24 @@ describe('proxy matcher', () => {
   });
 
   // Vercel runs the proxy before its CDN cache: an image that reads no
-  // session would cost a function run per signed-in view for nothing
-  it.each(['/u/juno/stats/2025/card', '/u/juno/stats/2025/opengraph-image'])(
-    'skips the public Stats image %s, signed in too',
-    (url) => {
-      expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(false);
-      const display = { __tvseries_user: 'juno' };
-      expect(doesProxyMatch({ config, cookies: display, url })).toBe(false);
-    },
-  );
+  // session would cost a function run per signed-in view for nothing. The
+  // og:image's URL carries the hash Next gives a dynamic route's image
+  it.each([
+    '/u/juno/stats/2025/card',
+    '/u/juno/stats/2025/opengraph-image',
+    '/u/juno/stats/2025/opengraph-image-1lgw4m',
+  ])('skips the public Stats image %s, signed in too', (url) => {
+    expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(false);
+    const display = { __tvseries_user: 'juno' };
+    expect(doesProxyMatch({ config, cookies: display, url })).toBe(false);
+  });
 
-  it.each(['/u/juno/stats/2025', '/u/card', '/u/juno/stats/2025/cards'])(
-    'still refreshes on the page %s',
-    (url) => {
-      expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(true);
-    },
-  );
+  it.each([
+    '/u/juno/stats/2025',
+    '/u/card',
+    '/u/juno/stats/2025/cards',
+    '/u/juno/stats/2025/opengraph-images',
+  ])('still refreshes on the page %s', (url) => {
+    expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(true);
+  });
 });

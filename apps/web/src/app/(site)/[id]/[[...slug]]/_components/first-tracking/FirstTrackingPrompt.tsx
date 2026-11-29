@@ -7,7 +7,7 @@ import promptSignIn from '@/lib/marking/promptSignIn';
 import type { SeriesBase } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
 import { openUpTo } from '../../_lib/dialogs';
-import { preloadUpTo } from '../picker/UpToHost';
+import { preloadUpTo } from '../picker/DialogHosts';
 import useLeaveFolds from './leaveFolds';
 import PromptCard, { type PromptAnswers } from './PromptCard';
 import PromptFold from './PromptFold';

@@ -35,7 +35,7 @@ The `instant()` e2e rig that guards which UI is in the static shell is described
 
 ## Server actions write, GET routes read
 
-Server actions (`'use server'`) are for writes. A client read after the first paint goes through a GET route handler under `src/app/api` (`/api/me/import-status`, `/api/me/username-check`, `/api/admin/series/[id]/…`, `/api/person/[id]/self-credits` and `/awards`): a GET can be cached (a person's self credits and awards are, at the CDN) and a server action's POST never is. The one read that stays an action is revealing the Plex webhook URL (`settings/connected-apps/actions.ts`), for that reason: the secret can't land in a cache.
+Server actions (`'use server'`) are for writes. A client read after the first paint goes through a GET route handler under `src/app/api` (`/api/me/import-status`, `/api/me/username-check`, `/api/admin/series/[id]/…`, `/api/person/[id]/self-credits` and `/awards`): a GET can be cached (a person's self credits and awards are, at the CDN) and a server action's POST never is. Two reads stay actions: revealing the Plex webhook URL (`settings/connected-apps/actions.ts`), for that reason (the secret can't land in a cache), and the next page of a connected service's review list (`moreUnresolved` in `settings/connected-apps/reviewActions.ts`, beside the review's writes).
 
 ## Where the rules live
 

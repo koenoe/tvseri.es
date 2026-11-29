@@ -4,7 +4,7 @@ import { importedEpisodes } from '@/lib/import/lastImport';
 
 import { loadConnectionStatuses } from '../_data/connections';
 import { loadPlexStatus } from '../_data/plex';
-import { getSettingsSession, getSettingsViewer } from '../_data/session';
+import { getSettingsSessionOrNull, getSettingsViewer } from '../_data/session';
 import {
   connectedAppsSummary,
   connectedAppsText,
@@ -12,17 +12,26 @@ import {
 import { plexStateOf } from '../_lib/plexState';
 import type { SettingsSectionId } from '../_lib/sections';
 import { servicesLine } from '../_lib/servicesLine';
+import { FailedLine } from './LineSkeleton';
 import LocalMoment from './LocalMoment';
 
 const DAY = 24 * 60 * 60 * 1000;
 
 async function ProfileLine() {
-  const { user } = await getSettingsSession();
+  const session = await getSettingsSessionOrNull();
+  if (!session) {
+    return <FailedLine />;
+  }
+  const { user } = session;
   return user.name ? `@${user.username} · ${user.name}` : `@${user.username}`;
 }
 
 async function ServicesLine() {
-  const { user } = await getSettingsSession();
+  const session = await getSettingsSessionOrNull();
+  if (!session) {
+    return <FailedLine />;
+  }
+  const { user } = session;
   return servicesLine(
     user.country ? regionName(user.country) : null,
     user.watchProviders ?? [],
@@ -30,8 +39,11 @@ async function ServicesLine() {
 }
 
 async function ImportLine() {
-  const { user } = await getSettingsSession();
-  const last = user.lastImport;
+  const session = await getSettingsSessionOrNull();
+  if (!session) {
+    return <FailedLine />;
+  }
+  const last = session.user.lastImport;
   // "Imported 1,834 episodes today" for a fresh import that wasn't undone;
   // the server can't know the viewer's day, so "today" means the last 24h.
   if (

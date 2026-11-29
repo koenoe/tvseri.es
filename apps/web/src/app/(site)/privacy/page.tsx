@@ -60,14 +60,14 @@ export default function PrivacyPage() {
                 file, plus a note to undo it.
               </li>
               <li>
-                With a connected streaming service: its sign-in, encrypted, the
-                profile it reads, entries the sync couldn’t match, and recent
-                episodes left unfinished there.
+                With a connected streaming service: its sign-in, encrypted, your
+                browser’s user agent, the profile it reads, entries the sync
+                couldn’t match, and recent episodes left unfinished there.
               </li>
             </ul>
             <p>
               Other signed-in people see your profile: what you watch, your
-              lists and favourites. Signed out, it shows nothing.
+              lists and favourites. Signed out, only your yearly Stats show.
             </p>
           </PrivacySection>
 
@@ -105,18 +105,19 @@ export default function PrivacyPage() {
                 and then Continue in its popup.
               </li>
               <li>
-                Then it sends that service’s sign-in cookies (Netflix, BBC
-                iPlayer or Prime Video) to us once, over HTTPS, with a one-time
-                code. Never your password.
+                Then it sends all of that service’s cookies (Netflix, BBC
+                iPlayer or Prime Video) and your browser’s user agent to us
+                once, over HTTPS, with a one-time code. Never your password.
               </li>
               <li>
-                We check they work, encrypt them (AES-256-GCM, with a key held
-                in AWS KMS) and store them in London.
+                We check they work, encrypt the cookies (AES-256-GCM, with a key
+                held in AWS KMS) and store them in London, with the user agent
+                the sync reads as.
               </li>
               <li>
-                Only the nightly sync can decrypt them. It reads your watch
-                history on that service and marks the episodes you finished. It
-                never plays, changes or buys anything there.
+                Only the sync can decrypt them. It reads your watch history on
+                that service and marks the episodes you finished. It never
+                plays, changes or buys anything there.
               </li>
               <li>
                 The extension keeps only the last result per service in this
@@ -188,7 +189,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               Deleting your account there removes your marks, lists, follows,
-              settings and Plex link, then the account.
+              settings, Plex link and streaming sign-ins, then the account.
             </p>
           </PrivacySection>
 

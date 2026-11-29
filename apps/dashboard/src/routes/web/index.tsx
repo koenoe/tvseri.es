@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 
+import { QueryErrorState } from '@/components/error-state';
 import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import type { PercentileKey } from '@/components/web-vitals/metric-line-chart/constants';
 import { MetricTabContent } from '@/components/web-vitals/metric-tab-content';
@@ -106,13 +107,18 @@ function WebVitals() {
     setActiveMetric(value as MetricType);
   }, []);
 
-  const { data: summaryData, isLoading } = useMetricsSummary({
+  const summary = useMetricsSummary({
     country,
     days,
     device,
   });
+  const { data: summaryData, isLoading } = summary;
   const aggregated = summaryData?.aggregated;
   const hasNoData = !isLoading && !aggregated;
+
+  if (summary.isError) {
+    return <QueryErrorState query={summary} />;
+  }
 
   return (
     <Tabs

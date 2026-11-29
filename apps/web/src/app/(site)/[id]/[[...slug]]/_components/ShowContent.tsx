@@ -15,8 +15,7 @@ import { CAST_FRAME, RECOMMENDATIONS_FRAME } from './frames';
 import Hero from './hero/Hero';
 import HistorySheetIsland from './history/HistorySheetIsland';
 import Storyline from './info/Storyline';
-import PickerHost from './picker/PickerHost';
-import UpToHost from './picker/UpToHost';
+import DialogHosts from './picker/DialogHosts';
 import Recommendations from './recommendations/Recommendations';
 
 /**
@@ -69,8 +68,7 @@ export default function ShowContent({
         <HistorySheetIsland />
         <EpisodeModalIsland />
       </Suspense>
-      <PickerHost />
-      <UpToHost />
+      <DialogHosts />
     </ShowProvider>
   );
 }

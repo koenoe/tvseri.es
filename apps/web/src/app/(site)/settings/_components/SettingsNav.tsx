@@ -3,16 +3,19 @@ import SignOutForm from '@/components/auth/SignOutForm';
 import { BELOW_FLOATING_HEADER_LG } from '@/components/header/belowFloatingHeader';
 import { logOutGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { getSettingsSession } from '../_data/session';
+import { getSettingsSessionOrNull } from '../_data/session';
 import { SETTINGS_SECTIONS } from '../_lib/sections';
-import LineSkeleton from './LineSkeleton';
+import LineSkeleton, { FailedLine } from './LineSkeleton';
 import NavList from './NavList';
 import NavRow from './NavRow';
 import NavStateLine from './NavStateLines';
 
 async function SignedInEmail() {
-  const { user } = await getSettingsSession();
-  return user.email ?? `@${user.username}`;
+  const session = await getSettingsSessionOrNull();
+  if (!session) {
+    return <FailedLine />;
+  }
+  return session.user.email ?? `@${session.user.username}`;
 }
 
 const NAV_CLASSES = `flex flex-col gap-2 lg:sticky lg:top-8 lg:rounded-[20px] lg:bg-white/3.5 lg:p-2 lg:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] ${BELOW_FLOATING_HEADER_LG}`;

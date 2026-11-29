@@ -7,7 +7,7 @@ import cn from '@/lib/cn';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { openUpTo, useDialogs } from '../../_lib/dialogs';
 import { UNAVAILABLE_REASON, ViewerLocked } from '../../_lib/viewerUnavailable';
-import { preloadUpTo } from '../picker/UpToHost';
+import { preloadUpTo } from '../picker/DialogHosts';
 import { useClock } from './clock';
 import { lineGeometry, planRun, segmentStart, segmentTip } from './linePlan';
 import { isWatchedMark, type MarkedEpisode } from './marks';

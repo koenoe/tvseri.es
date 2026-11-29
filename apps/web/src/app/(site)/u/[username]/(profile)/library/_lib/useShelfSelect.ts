@@ -112,26 +112,32 @@ export default function useShelfSelect({
     const picked = tiles.filter((tile) =>
       selection.getState().selected.has(tile.id),
     );
-    const items = picked.map((tile) => ({
-      addedAt: tile.addedAt,
-      id: tile.id,
-    }));
     const ids = picked.map((tile) => tile.id);
     selection.getState().stop();
     // Finished's action adds a heart; the others take the show off the shelf
-    const reason =
-      action.op === 'favourites-add' ? null : (action.op as LeaveReason);
-    if (reason) {
-      leave(ids, reason);
-    } else {
-      bumpCounts(username, {
-        favourites: picked.filter((tile) => !tile.on.favourite).length,
-      });
+    if (action.op === 'favourites-add') {
+      // the shelf's date is the day it was finished, not a favourite's date
+      await bulk(
+        action.op,
+        ids.map((id) => ({ id })),
+        {
+          onApply: (added) =>
+            bumpCounts(username, { favourites: added.length }),
+          onRollBack: (back) =>
+            bumpCounts(username, { favourites: -back.length }),
+          onUndone: () => router.refresh(),
+        },
+      );
+      return;
     }
-    const result = await bulk(action.op, items, {
-      onUndone: () => router.refresh(),
-    });
-    if (reason && result.failed.length > 0) {
+    const reason = action.op as LeaveReason;
+    leave(ids, reason);
+    const result = await bulk(
+      action.op,
+      picked.map((tile) => ({ addedAt: tile.addedAt, id: tile.id })),
+      { onUndone: () => router.refresh() },
+    );
+    if (result.failed.length > 0) {
       comeBack(result.failed, reason);
     }
   };

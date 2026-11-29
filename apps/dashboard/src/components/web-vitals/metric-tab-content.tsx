@@ -1,6 +1,7 @@
 import type { AggregatedMetrics, MetricSeriesItem } from '@tvseri.es/schemas';
 import { memo, useCallback } from 'react';
 
+import { QueryErrorState } from '@/components/error-state';
 import { MetricTabContentSkeleton } from '@/components/skeletons';
 import {
   getMetricStatus,
@@ -117,28 +118,34 @@ function MetricTabContentComponent({
 
       <hr className="border-border" />
 
-      <RoutesSection
-        accordionKey={routesKey}
-        currentStatus={currentStatus}
-        metricName={metricConfig.name}
-        onViewAll={handleRoutesViewAll}
-        routesGrouped={routesGrouped}
-        statusConfig={statusConfig}
-      />
+      {grouped.failure ? (
+        <QueryErrorState query={grouped.failure} />
+      ) : (
+        <>
+          <RoutesSection
+            accordionKey={routesKey}
+            currentStatus={currentStatus}
+            metricName={metricConfig.name}
+            onViewAll={handleRoutesViewAll}
+            routesGrouped={routesGrouped}
+            statusConfig={statusConfig}
+          />
 
-      <hr className="border-border" />
+          <hr className="border-border" />
 
-      <CountriesSection
-        activeCountry={country}
-        countriesGrouped={countriesGrouped}
-        currentStatus={currentStatus}
-        metricLabel={metricConfig.label}
-        metricName={metricConfig.name}
-        onCountrySelect={onCountrySelect}
-        onViewAll={handleCountriesViewAll}
-        statusConfig={statusConfig}
-        uniqueKey={countriesKey}
-      />
+          <CountriesSection
+            activeCountry={country}
+            countriesGrouped={countriesGrouped}
+            currentStatus={currentStatus}
+            metricLabel={metricConfig.label}
+            metricName={metricConfig.name}
+            onCountrySelect={onCountrySelect}
+            onViewAll={handleCountriesViewAll}
+            statusConfig={statusConfig}
+            uniqueKey={countriesKey}
+          />
+        </>
+      )}
 
       <DataPointsFooter count={dataPointCount} />
 

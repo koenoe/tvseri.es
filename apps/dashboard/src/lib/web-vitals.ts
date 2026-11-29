@@ -265,6 +265,19 @@ export function toThresholdUnits(metric: MetricType, ms: number): number {
   return METRICS_CONFIG[metric].unit === 's' ? ms / 1000 : ms;
 }
 
+/**
+ * Whether `metric` was measured at all: a metric with no samples (no
+ * interaction for INP) has a p75 of 0, which would rate as great.
+ */
+export function hasSamples(
+  metric: MetricType,
+  data: WebVitalsData | null | undefined,
+): boolean {
+  if (!data) return false;
+  if (metric === 'res') return true;
+  return (data[toWebVitalName(metric)]?.count ?? 0) > 0;
+}
+
 /** RES is the score; every other metric is its p75 in threshold units. */
 export function getMetricValue(
   metric: MetricType,

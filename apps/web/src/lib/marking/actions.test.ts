@@ -131,6 +131,15 @@ describe('marking actions refresh the viewer’s own stats', () => {
     expect(revalidateTag).toHaveBeenCalledTimes(1);
   });
 
+  it('after a skip or unskip, not after the other prefs', async () => {
+    await updateSeriesPrefs(136315, { skip: ['S01E02'] });
+    await updateSeriesPrefs(136315, { unskip: ['S01E02'] });
+    expect(revalidateTag).toHaveBeenCalledTimes(2);
+    await updateSeriesPrefs(136315, { firstTrackingAnswered: true });
+    await updateSeriesPrefs(136315, { paused: 'hide' });
+    expect(revalidateTag).toHaveBeenCalledTimes(2);
+  });
+
   it('not after a write the API refused', async () => {
     vi.mocked(api.postBatch).mockRejectedValueOnce(new Error('down'));
     vi.mocked(api.postScope).mockRejectedValueOnce(new Error('down'));

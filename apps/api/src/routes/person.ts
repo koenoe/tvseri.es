@@ -15,12 +15,13 @@ import {
 import { fetchPersonFamilyAndAwards } from '@/lib/wikidata';
 import { cachedNotFound } from '@/middleware/cacheControl';
 import { cacheHeader } from '@/utils/cacheHeader';
+import { logWarn } from '@/utils/logWarn';
 import { IdParamSchema } from '@/utils/params';
 
 /**
  * A spouse or child links to their person page with TMDB's own slug (the
  * page's canonical one), so the link never costs a redirect; one TMDB
- * doesn't know is plain text.
+ * doesn't know, or can't name right now, is plain text.
  */
 const withTmdbSlug = async <
   T extends Readonly<{ slug?: string; tmdbId?: number }>,
@@ -29,7 +30,12 @@ const withTmdbSlug = async <
   tmdbId,
   ...person
 }: T) => {
-  const found = tmdbId ? await fetchPerson(tmdbId) : undefined;
+  const found = tmdbId
+    ? await fetchPerson(tmdbId).catch((error: unknown) => {
+        logWarn(`No TMDB slug for family member ${tmdbId}`, error);
+        return undefined;
+      })
+    : undefined;
   return found ? { ...person, slug: found.slug, tmdbId } : person;
 };
 

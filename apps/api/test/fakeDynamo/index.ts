@@ -118,6 +118,21 @@ export class FakeDynamo {
     }
   }
 
+  /**
+   * DynamoDB's TTL sweep: deletes every item whose `expiresAt` (epoch
+   * seconds) has passed. Until a test calls it, expired items stay, as they
+   * do for up to about 48 h in DynamoDB.
+   */
+  sweepExpired(tableName: string) {
+    const now = Math.floor(Date.now() / 1000);
+    const table = this.table(tableName);
+    for (const [id, item] of table.items) {
+      if (typeof item.expiresAt === 'number' && item.expiresAt <= now) {
+        table.items.delete(id);
+      }
+    }
+  }
+
   /** All items of a table (plain objects), for test assertions */
   dump(tableName: string): Item[] {
     return [...this.table(tableName).items.values()].map((item) =>

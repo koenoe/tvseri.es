@@ -4,12 +4,15 @@ import { logWarn } from '@/utils/logWarn';
 import { UpstreamUnavailableError } from './errors';
 
 /**
- * A circuit breaker per external service (TMDB, MDBList, OMDb), kept per
- * Lambda instance and shared across instances through one Cache-table item.
+ * A circuit breaker per external service (TMDB, MDBList, OMDb, Wikidata),
+ * kept per Lambda instance and shared across instances through one
+ * Cache-table item.
  *
  * - **Opens** on a 429 at once, for `Retry-After` (at least MIN_OPEN_MS, at
  *   most MAX_OPEN_MS; TMDB's current 429 may carry none), or after
- *   FAILURES_TO_OPEN 5xx/timeouts/network errors within FAILURE_WINDOW_MS.
+ *   FAILURES_TO_OPEN 5xx/timeouts/network errors within FAILURE_WINDOW_MS
+ *   (a service with long attempts passes a longer window, so its timeouts,
+ *   one per request, can add up to an open).
  *   An open that follows a failed probe waits twice as long as the last one
  *   (10 s, 20 s, 40 s... up to 5 minutes), so a long outage is asked once
  *   per few minutes per instance, not every few seconds.
@@ -100,7 +103,15 @@ export const parseRetryAfter = (
 const clamp = (value: number) =>
   Math.min(MAX_OPEN_MS, Math.max(MIN_OPEN_MS, value));
 
-export const createBreaker = (source: string): Breaker => {
+type BreakerOptions = Readonly<{
+  /** How far back failures count towards an open, ms */
+  failureWindowMs?: number;
+}>;
+
+export const createBreaker = (
+  source: string,
+  { failureWindowMs = FAILURE_WINDOW_MS }: BreakerOptions = {},
+): Breaker => {
   let state: State = CLOSED;
   let consecutiveOpens = 0;
   /** The window's calls: when, and whether they failed */
@@ -165,7 +176,7 @@ export const createBreaker = (source: string): Breaker => {
   const remember = (failed: boolean) => {
     const now = Date.now();
     recent = [
-      ...recent.filter((call) => now - call.at < FAILURE_WINDOW_MS),
+      ...recent.filter((call) => now - call.at < failureWindowMs),
       { at: now, failed },
     ];
   };
@@ -269,10 +280,13 @@ export const createBreaker = (source: string): Breaker => {
 const breakers = new Map<string, Breaker>();
 
 /** This instance's breaker for `source` (one per external service) */
-export const breakerFor = (source: string): Breaker => {
+export const breakerFor = (
+  source: string,
+  options?: BreakerOptions,
+): Breaker => {
   let breaker = breakers.get(source);
   if (!breaker) {
-    breaker = createBreaker(source);
+    breaker = createBreaker(source, options);
     breakers.set(source, breaker);
   }
   return breaker;

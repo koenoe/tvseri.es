@@ -158,6 +158,27 @@ describe('loadFamilyAndAwards', () => {
     expect(lastProfile()).toBe('unavailable');
   });
 
+  it('is Unavailable while the API itself is down', async () => {
+    replies['/person/:id/family-and-awards'] = DOWN;
+    expect(await loadFamilyAndAwards(17419)).toEqual({ unavailable: true });
+    expect(lastProfile()).toBe('unavailable');
+  });
+
+  it('is "nothing known", not a failure, for no awards or an unknown person', async () => {
+    replies['/person/:id/family-and-awards'] = { awards: null, family: null };
+    expect(await loadFamilyAndAwards(17419)).toEqual({
+      awards: null,
+      family: null,
+    });
+    // An unknown person: the API's 404 reads as null
+    replies['/person/:id/family-and-awards'] = null;
+    expect(await loadFamilyAndAwards(1)).toEqual({
+      awards: null,
+      family: null,
+    });
+    expect(lastProfile()).toBe('short');
+  });
+
   it('keeps "nothing known" for a day, something for the medium life', async () => {
     await loadFamilyAndAwards(17419);
     expect(lastProfile()).toBe('short');

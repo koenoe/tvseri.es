@@ -20,6 +20,11 @@ import { UpstreamUnavailableError } from './errors';
  * stream, the Plex queue, the nightly job) are never waited on by a person:
  * 4 in flight and 5 a second, so up to 10 of them together stay near
  * TMDB's limit instead of 20 × 10 in flight.
+ *
+ * Wikidata's query service gives one client (user agent + IP) 60 s of query
+ * time a minute and a few queries at once
+ * (https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits),
+ * and one person's query takes 0.5-7 s cold: 2 in flight and 2 a second.
  */
 export type BudgetConfig = Readonly<{
   /** Calls in flight at once */
@@ -30,11 +35,20 @@ export type BudgetConfig = Readonly<{
 
 export type LambdaKind = 'api' | 'background';
 
+/** The services with a budget (OMDb and MDBList have a daily allowance) */
+type BudgetSource = 'tmdb' | 'wikidata';
+
 export const UPSTREAM_BUDGETS: Readonly<
-  Record<LambdaKind, Readonly<Record<'tmdb', BudgetConfig>>>
+  Record<LambdaKind, Readonly<Record<BudgetSource, BudgetConfig>>>
 > = {
-  api: { tmdb: { concurrency: 8, perSecond: 15 } },
-  background: { tmdb: { concurrency: 4, perSecond: 5 } },
+  api: {
+    tmdb: { concurrency: 8, perSecond: 15 },
+    wikidata: { concurrency: 2, perSecond: 2 },
+  },
+  background: {
+    tmdb: { concurrency: 4, perSecond: 5 },
+    wikidata: { concurrency: 2, perSecond: 2 },
+  },
 };
 
 /**
@@ -57,7 +71,7 @@ export const overrideBudget = (next: Partial<BudgetConfig> | undefined) => {
   override = next;
 };
 
-const configOf = (source: 'tmdb'): BudgetConfig => ({
+const configOf = (source: BudgetSource): BudgetConfig => ({
   ...UPSTREAM_BUDGETS[kind][source],
   ...override,
 });
@@ -92,7 +106,7 @@ export type Budget = Readonly<{
 }>;
 
 export const createBudget = (
-  source: 'tmdb',
+  source: BudgetSource,
   config: () => BudgetConfig = () => configOf(source),
 ): Budget => {
   let active = 0;
@@ -186,10 +200,10 @@ export const createBudget = (
   };
 };
 
-const budgets = new Map<'tmdb', Budget>();
+const budgets = new Map<BudgetSource, Budget>();
 
-/** This instance's budget for `source` (TMDB only: the others are cheap) */
-export const budgetFor = (source: 'tmdb'): Budget => {
+/** This instance's budget for `source` */
+export const budgetFor = (source: BudgetSource): Budget => {
   let budget = budgets.get(source);
   if (!budget) {
     budget = createBudget(source);

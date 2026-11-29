@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { db } from './db';
-import { onGet, onTmdb, requestedUrls } from './fakeHttp';
+import { timeToSettle } from './fakeClock';
+import {
+  onGet,
+  onMatch,
+  onTmdb,
+  requestedUrls,
+  resetRequests,
+  setUpstreamConditions,
+} from './fakeHttp';
 import { request } from './request';
 
 describe('person external ids (socials)', () => {
@@ -898,6 +906,9 @@ describe('family and awards (Wikidata)', () => {
   };
   const withRows = (rows: unknown[]) =>
     onGet(SPARQL, { results: { bindings: rows } });
+  const wikidataCalls = () =>
+    requestedUrls().filter((url) => url.host === 'query.wikidata.org').length;
+  const DAY = 24 * 60 * 60 * 1000;
 
   it('returns spouses, children and awards grouped by family', async () => {
     withPerson();
@@ -1093,33 +1104,171 @@ describe('family and awards (Wikidata)', () => {
     expect(body.awards).toMatchObject({ total: 1, wins: 1 });
   });
 
-  it('caches a hit for 7 days', async () => {
+  it('asks Wikidata again after 7 days for a hit, after a day for "nothing known"', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     withPerson();
     withRows([spouse('Q11', 'Robin Dearden')]);
+    onTmdb('/person/2', { id: 2, imdb_id: 'nm0000002', name: 'Nobody' });
+    onMatch(
+      (url) =>
+        url.host === 'query.wikidata.org' &&
+        !!url.searchParams.get('query')?.includes('"nm0000002"'),
+      () => ({ body: { results: { bindings: [] } }, status: 200 }),
+    );
 
     await request('/person/17419/family-and-awards');
+    const response = await request('/person/2/family-and-awards');
+    expect(await response.json()).toEqual({ awards: null, family: null });
 
-    const cached = db
-      .dump('Cache')
-      .find((item) => item.pk === 'CACHE#wikidata-person:v3:nm0186505');
-    expect(cached?.expiresAt).toBe(
-      Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-    );
+    resetRequests();
+    vi.setSystemTime(Date.now() + DAY - 1000);
+    await request('/person/17419/family-and-awards');
+    await request('/person/2/family-and-awards');
+    expect(wikidataCalls()).toBe(0);
+
+    vi.setSystemTime(Date.now() + 2000);
+    await request('/person/17419/family-and-awards');
+    await request('/person/2/family-and-awards');
+    expect(wikidataCalls()).toBe(1);
+
+    resetRequests();
+    vi.setSystemTime(Date.now() + 6 * DAY);
+    await request('/person/17419/family-and-awards');
+    expect(wikidataCalls()).toBe(1);
   });
 
-  it('caches "nothing on Wikidata" for 1 day', async () => {
+  it('waits for a slow Wikidata (a cold query takes up to ~7 s) and keeps its answer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     withPerson();
-    withRows([]);
+    withRows([award('won', 'Tony Award for Best Actor in a Play')]);
+    setUpstreamConditions({
+      latencyMs: (url) => (url.host === 'query.wikidata.org' ? 6500 : 0),
+    });
+
+    const { ms, value: response } = await timeToSettle(
+      () => request('/person/17419/family-and-awards'),
+      15_000,
+    );
+
+    // Inside the web's 10 s (FETCH_TIMEOUT)
+    expect(ms).toBeLessThan(10_000);
+    expect(response.headers.get('cache-control')).toContain('public');
+    expect(await response.json()).toMatchObject({
+      awards: { total: 1, wins: 1 },
+    });
+    await request('/person/17419/family-and-awards');
+    expect(wikidataCalls()).toBe(1);
+  });
+
+  it('stops waiting on a hanging Wikidata after a few cold persons', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    onGet(SPARQL, { results: { bindings: [] } }, { stallFirst: 6 });
+    const ids = [1, 2, 3, 4, 5, 6];
+    for (const id of ids) {
+      onTmdb(`/person/${id}`, { id, imdb_id: `nm000000${id}`, name: 'X' });
+    }
+    // Back to back, one at a time, as one busy Lambda instance serves them:
+    // each waits out its 8 s attempt
+    for (const id of ids.slice(0, 5)) {
+      await timeToSettle(
+        () => request(`/person/${id}/family-and-awards`),
+        9000,
+      );
+    }
+    resetRequests();
+
+    const { ms, value: response } = await timeToSettle(
+      () => request('/person/6/family-and-awards'),
+      15_000,
+    );
+
+    expect(await response.json()).toMatchObject({ degraded: true });
+    expect(wikidataCalls()).toBe(0);
+    expect(ms).toBeLessThan(1000);
+  });
+
+  it('serves the stored answer, however old, when Wikidata is down', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    withPerson();
+    withRows([award('won', 'Tony Award for Best Actor in a Play')]);
+    await request('/person/17419/family-and-awards');
+
+    vi.setSystemTime(Date.now() + 20 * DAY);
+    db.sweepExpired('Cache');
+    onGet(SPARQL, { error: 'down' }, { status: 503 });
 
     const response = await request('/person/17419/family-and-awards');
 
+    expect(response.headers.get('cache-control')).toContain('public');
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('degraded');
+    expect(body.awards).toMatchObject({ total: 1, wins: 1 });
+  });
+
+  it('serves a stored "nothing known" when Wikidata is down: no awards, not a failure', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    withPerson();
+    withRows([]);
+    await request('/person/17419/family-and-awards');
+
+    vi.setSystemTime(Date.now() + 3 * DAY);
+    db.sweepExpired('Cache');
+    onGet(SPARQL, { error: 'down' }, { status: 503 });
+
+    const response = await request('/person/17419/family-and-awards');
+
+    expect(response.headers.get('cache-control')).toContain('public');
     expect(await response.json()).toEqual({ awards: null, family: null });
-    const cached = db
-      .dump('Cache')
-      .find((item) => item.pk === 'CACHE#wikidata-person:v3:nm0186505');
-    expect(cached?.expiresAt).toBe(
-      Math.floor(Date.now() / 1000) + 24 * 60 * 60,
-    );
+  });
+
+  it('stops asking Wikidata for a while after it fails again and again', async () => {
+    onGet(SPARQL, { error: 'down' }, { status: 503 });
+    for (const id of [1, 2, 3, 4, 5, 6]) {
+      onTmdb(`/person/${id}`, { id, imdb_id: `nm000000${id}`, name: 'X' });
+    }
+    for (const id of [1, 2, 3, 4, 5]) {
+      await request(`/person/${id}/family-and-awards`);
+    }
+    resetRequests();
+
+    const response = await request('/person/6/family-and-awards');
+
+    expect(await response.json()).toMatchObject({ degraded: true });
+    expect(wikidataCalls()).toBe(0);
+  });
+
+  it('stops asking Wikidata at once when it rate limits', async () => {
+    onGet(SPARQL, { error: 'slow down' }, { status: 429 });
+    onTmdb('/person/1', { id: 1, imdb_id: 'nm0000001', name: 'X' });
+    onTmdb('/person/2', { id: 2, imdb_id: 'nm0000002', name: 'Y' });
+    await request('/person/1/family-and-awards');
+    resetRequests();
+
+    const response = await request('/person/2/family-and-awards');
+
+    expect(await response.json()).toMatchObject({ degraded: true });
+    expect(wikidataCalls()).toBe(0);
+  });
+
+  it('still answers when TMDB cannot name a family member: the name stays unlinked', async () => {
+    withPerson();
+    onTmdb('/person/1234', {}, { status: 503 });
+    withRows([
+      child('Q21', 'Taylor Dearden', 'Q6581072', '1234'),
+      award('won', 'Tony Award for Best Actor in a Play'),
+    ]);
+
+    const response = await request('/person/17419/family-and-awards');
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      awards: unknown;
+      family: { children: unknown[] };
+    };
+    expect(body.awards).toMatchObject({ total: 1 });
+    expect(body.family.children).toEqual([
+      { id: 'Q21', name: 'Taylor Dearden', relation: 'daughter' },
+    ]);
   });
 
   it('never fails when Wikidata is down, and does not cache that', async () => {
@@ -1142,12 +1291,14 @@ describe('family and awards (Wikidata)', () => {
     ).toEqual([]);
   });
 
-  it('has nothing for a person without an IMDb id', async () => {
+  it('has nothing for a person without an IMDb id, without asking Wikidata', async () => {
     withPerson(null);
 
     const response = await request('/person/17419/family-and-awards');
 
+    expect(response.headers.get('cache-control')).toContain('public');
     expect(await response.json()).toEqual({ awards: null, family: null });
+    expect(wikidataCalls()).toBe(0);
   });
 
   it('404s for an unknown person', async () => {

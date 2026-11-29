@@ -162,18 +162,6 @@ describe('PageDots: one row, a slider', () => {
     expect(tip?.className).toContain('lg:left-(--tip-end)');
   });
 
-  it('places the pill and every dot by translate, so a step never resizes one', () => {
-    const { container } = draw(3, { current: 1 });
-    const at = (selector: string) =>
-      Number.parseFloat(
-        container.querySelector<HTMLElement>(selector)?.style.translate ?? '',
-      );
-    // 8px dots 8px apart, the pill 24px: 0–8, the pill 16–40, 48–56
-    expect(at('[data-index="0"]')).toBe(0);
-    expect(at('[data-current]')).toBe(16);
-    expect(at('[data-index="2"]')).toBe(48);
-  });
-
   it('without a fill the pill is solid', () => {
     const { container } = draw(3);
     expect(container.querySelector('[data-fill="solid"]')).not.toBeNull();

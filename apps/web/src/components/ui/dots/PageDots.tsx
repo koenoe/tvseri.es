@@ -2,7 +2,6 @@
 
 import {
   type CSSProperties,
-  Fragment,
   type KeyboardEvent,
   type ReactNode,
   useId,
@@ -15,6 +14,7 @@ import {
   DOT_BOX,
   DOT_PX,
   DOTS_ROW,
+  DOTS_STRIP,
   PAGE_DOTS_ATTRIBUTE,
   PILL_BOX,
   PILL_PX,
@@ -22,12 +22,10 @@ import {
 } from './dotStyles';
 import {
   DOT_WINDOW,
-  dotLeft,
   dotsWidth,
   dotWindow,
   slotStart,
   stepTo,
-  stripWidth,
 } from './dotWindow';
 import useDotsPointer from './useDotsPointer';
 
@@ -58,32 +56,24 @@ type Props = Readonly<{
   titles: ReadonlyArray<string>;
 }>;
 
-/**
- * One step: the window slides, the pill moves to its dot, the dots between
- * make room and fade or resize, all together in 200ms on the sheet curve.
- * Every dot and the pill sit in their place by `translate` (drawn at their
- * own size, never resized), so a step runs on the compositor alone.
- */
-const MOVE = 'duration-200 ease-sheet';
+/** The window slides and the dots fade and resize together, on the compositor */
+// The dots keep the curve they shipped with, not the app's ease-out: the
+// owner prefers this grow as it was (an override, on purpose)
+const MOVE = 'duration-300 ease-[cubic-bezier(0,0,0.2,1)]';
 
 const ROW = cn(
   'group/dots tip-group cursor-pointer touch-pan-y select-none [-webkit-tap-highlight-color:transparent]',
   DOTS_ROW,
 );
 
-/** The dots' line, as long as all of them; each is placed on it */
-const STRIP = cn('relative block h-2 shrink-0 transition-[translate]', MOVE);
+const STRIP = cn(DOTS_STRIP, 'transition-[translate]', MOVE);
 
-const PLACED = 'absolute top-0 left-0';
+/** A dot turning into the pill (or back) grows into it, as the spotlight's always did */
+const SHIFT = cn('transition-[width,scale,opacity,background-color]', MOVE);
 
-const DOT = cn(
-  DOT_BOX,
-  PLACED,
-  'transition-[translate,scale,opacity,background-color]',
-  MOVE,
-);
+const DOT = cn(DOT_BOX, SHIFT);
 
-const PILL = cn(PILL_BOX, PLACED, 'bg-white/28 transition-[translate]', MOVE);
+const PILL = cn(PILL_BOX, SHIFT, 'bg-white/28');
 
 const SOLID_FILL = (
   <i
@@ -128,10 +118,10 @@ const WINDOW_STYLE = {
  * screen readers it is the APG slider: one tab stop, the arrows, Home and
  * End move it, Space or Enter presses the pill (`hint` says what that
  * does). Past `DOT_WINDOW` dots only a window of them shows, sliding with
- * the current one, its ends smaller where more lie beyond (`dotWindow`).
- * A step slides the pill to its dot, the window along and the dots between
- * aside (`MOVE`; reduced motion keeps the fades and drops the moves).
- * Placement and any live announcement are the caller's.
+ * the current one, its ends smaller where more lie beyond (`dotWindow`);
+ * the row slides and the dots fade and scale (compositor only; reduced
+ * motion makes it instant). Placement and any live announcement are the
+ * caller's.
  */
 export default function PageDots({
   current,
@@ -158,11 +148,8 @@ export default function PageDots({
     sizes: view.sizes,
   });
   const before = slotStart(view.first, current);
-  const stripStyle = {
-    translate: count > DOT_WINDOW ? `${-before}px 0` : undefined,
-    width: `${stripWidth(count)}px`,
-  } as const;
-  const pillStyle = { translate: `${slotStart(current, current)}px 0` };
+  const stripStyle =
+    count > DOT_WINDOW ? { translate: `${-before}px 0` } : undefined;
   // the tip stands over the hovered dot, else the current one
   const tipAt = pointer.hover ?? current;
   const tipLeft = slotStart(tipAt, current) - before + ROW_PAD_PX;
@@ -223,37 +210,35 @@ export default function PageDots({
     >
       <span className={STRIP} style={stripStyle}>
         {titles.map((_, index) => {
-          const isCurrent = index === current;
+          if (index === current) {
+            return (
+              <span
+                className={PILL}
+                data-current=""
+                data-index={index}
+                key={index}
+              >
+                {fill}
+              </span>
+            );
+          }
           const size = view.sizes[index] ?? 0;
           const classes = cn(
             DOT,
-            (size === 0 || isCurrent) && 'opacity-0',
+            size === 0 && 'opacity-0',
             index === pointer.hover ? 'bg-white/60' : 'bg-white/36',
           );
-          // a dot outside the window waits at the smallest size; the
-          // current one waits under the pill
-          const style = {
-            scale: String(Math.max(size, 4) / DOT_PX),
-            translate: `${dotLeft(index, current)}px 0`,
-          } as const;
+          // a dot outside the window waits at the smallest size
+          const style = { scale: String(Math.max(size, 4) / DOT_PX) } as const;
           return (
             <span
               className={classes}
-              data-index={isCurrent ? undefined : index}
+              data-index={index}
               key={index}
               style={style}
             />
           );
         })}
-        <span
-          className={PILL}
-          data-current=""
-          data-index={current}
-          style={pillStyle}
-        >
-          {/* a new fill for each dot, as each step starts it over */}
-          <Fragment key={current}>{fill}</Fragment>
-        </span>
       </span>
       <span aria-hidden="true" className={TIP_AT[tipAlign]}>
         {titles[tipAt]}

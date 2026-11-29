@@ -30,16 +30,14 @@ vi.mock('@/lib/api/client', () => ({
     error instanceof ApiError && (error.status === 0 || error.status >= 500),
 }));
 
-const {
-  getFeature,
-  getFeatureSlot,
-  getHiddenGems,
-  getNewThisWeek,
-  getPremieres,
-  getToy,
-  getToySlot,
-  getTopPicks,
-} = await import('./home');
+const { getFeature, getFeatureSlot, getSharedRows, getToy, getToySlot } =
+  await import('./home');
+
+const ids = (
+  row:
+    | ReadonlyArray<Readonly<{ id: number }>>
+    | Readonly<{ unavailable: true }>,
+) => (Array.isArray(row) ? row.map((item) => item.id) : row);
 
 const show = (id: number) =>
   ({
@@ -68,7 +66,14 @@ beforeEach(() => {
     '/collection/trending': [show(1)],
     '/home/feature': {
       date: DAY,
-      feature: { kind: 'archive', rank: 1, series: show(7), yearsOld: 24 },
+      feature: {
+        allTime: null,
+        alternates: [{ allTime: null, rank: 2, series: show(9), yearsOld: 30 }],
+        kind: 'archive',
+        rank: 1,
+        series: show(7),
+        yearsOld: 24,
+      },
     },
     '/home/hidden-gems': [show(4), show(6), show(7), show(8)],
     '/home/new-this-week': { date: DAY, items: [] },
@@ -99,56 +104,71 @@ beforeEach(() => {
 
 describe('Hidden gems', () => {
   it('asks the API for the ISO week of the page’s day (one key a week)', async () => {
-    await getHiddenGems('2026-11-15');
+    await getSharedRows('2026-11-15');
     expect(apiFetch).toHaveBeenCalledWith('/home/hidden-gems', {
       query: { week: '2026-W46' },
     });
-    await getHiddenGems('2026-11-16');
+    await getSharedRows('2026-11-16');
     expect(apiFetch).toHaveBeenCalledWith('/home/hidden-gems', {
       query: { week: '2026-W47' },
     });
   });
 });
 
-describe('neighbours never repeat across sections', () => {
-  it('Top Picks gives way to the spotlight above it', async () => {
-    const items = await getTopPicks('2026-11');
-    expect(Array.isArray(items) && items.map((item) => item.id)).toEqual([
-      2, 3,
-    ]);
+describe('the signed-out page: no show twice', () => {
+  it('each row skips the shows of the rows above it, in page order', async () => {
+    const rows = await getSharedRows(DAY);
+    expect(ids(rows.spotlight)).toEqual([1]);
+    // Top Picks gives way to the spotlight
+    expect(ids(rows.topPicks)).toEqual([2, 3]);
+    expect(ids(rows.pick)).toEqual(expect.arrayContaining([4, 5]));
+    // Hidden gems gives way to the deck above it
+    expect(ids(rows.hiddenGems)).toEqual([6, 7, 8]);
+    // the archive's show is in Hidden gems: its next pick takes the slot
+    expect(rows.feature).toMatchObject({ kind: 'archive', series: { id: 9 } });
   });
 
-  it('Hidden gems gives way to the deck above it and the feature below it', async () => {
-    const items = await getHiddenGems(DAY);
-    expect(Array.isArray(items) && items.map((item) => item.id)).toEqual([
-      6, 8,
-    ]);
-  });
-
-  it('Premieres counts days from the page’s day and gives way to the toy', async () => {
-    const items = await getPremieres(DAY);
+  it('Premieres counts days from the page’s day; under three left it steps aside and leaves its shows to the toy', async () => {
+    const rows = await getSharedRows(DAY);
+    expect(rows.premieres).toEqual([]);
+    expect(rows.toy).toMatchObject({
+      kind: 'toy',
+      toy: { channels: [{ series: { id: 11 } }] },
+    });
+    replies['/premieres'] = {
+      ...(replies['/premieres'] as object),
+      items: [
+        premiere(11, '2026-11-13'),
+        premiere(12, '2026-11-20'),
+        premiere(13, '2026-11-21'),
+      ],
+    };
+    const next = await getSharedRows('2026-11-13');
     expect(
-      Array.isArray(items) &&
-        items.map((item) => [item.series.id, item.daysAway]),
-    ).toEqual([[12, 8]]);
+      Array.isArray(next.premieres) &&
+        next.premieres.map((item) => [item.series.id, item.daysAway]),
+    ).toEqual([
+      [11, 0],
+      [12, 7],
+      [13, 8],
+    ]);
+    // the toy's only channel is drawn above it now: no toy
+    expect(next.toy).toBeNull();
   });
 });
 
 describe('a failed API read', () => {
-  it('is Unavailable, kept for the unavailable 5 minutes, and never throws', async () => {
+  it('draws its row’s failed state, kept for the unavailable life, and never throws', async () => {
     replies['/home/hidden-gems'] = new ApiError(503);
-    await expect(getHiddenGems('2026-11-13')).resolves.toEqual({
-      unavailable: true,
-    });
+    const rows = await getSharedRows('2026-11-13');
+    expect(rows.hiddenGems).toEqual({ unavailable: true });
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 
-  it('in a neighbour keeps the section, but only for the unavailable 5 minutes', async () => {
+  it('claims nothing: the rows below draw as if it were not there', async () => {
     replies['/collection/trending'] = new ApiError(0);
-    const items = await getTopPicks('2026-12');
-    expect(Array.isArray(items) && items.map((item) => item.id)).toEqual([
-      1, 2, 3,
-    ]);
+    const rows = await getSharedRows('2026-12-01');
+    expect(ids(rows.topPicks)).toEqual([1, 2, 3]);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 });
@@ -201,8 +221,11 @@ describe('yesterday’s build standing in for today’s', () => {
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
     await getToy(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
-    // The fixture's premieres were computed the day before DAY
-    await getPremieres(DAY);
+    // The fixture's premieres were computed the day before DAY: the plan
+    // built on them is kept only as long
+    replies['/home/feature'] = null;
+    replies['/home/toy'] = null;
+    await getSharedRows(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 });
@@ -238,19 +261,22 @@ describe('New this week', () => {
   });
 
   it('asks the API for the page’s day', async () => {
-    await getNewThisWeek(DAY);
+    await getSharedRows(DAY);
     expect(apiFetch).toHaveBeenCalledWith('/home/new-this-week', {
       query: { date: DAY },
     });
   });
 
-  it('gives way to the spotlight, the feature and the toy, and leads with the first left that has a backdrop', async () => {
-    const items = await getNewThisWeek(DAY);
+  it('gives way to the rows above it, and leads with the first left that has a backdrop', async () => {
+    replies['/premieres'] = { ...(replies['/premieres'] as object), date: DAY };
+    const { newThisWeek } = await getSharedRows(DAY);
     expect(
-      Array.isArray(items) && items.map((item) => [item.series.id, item.rank]),
+      Array.isArray(newThisWeek) &&
+        newThisWeek.map((item) => [item.series.id, item.rank]),
     ).toEqual([
       [14, 4],
       [13, 2],
+      [11, 5],
       [15, 6],
     ]);
     expect(cacheLife).toHaveBeenLastCalledWith('short');
@@ -261,12 +287,12 @@ describe('New this week', () => {
       ...(replies['/home/new-this-week'] as object),
       date: '2026-11-11',
     };
-    await getNewThisWeek(DAY);
+    await getSharedRows(DAY);
     expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 
   it('Premieres asks with the page’s day, so each day has its own CDN copy', async () => {
-    await getPremieres(DAY);
+    await getSharedRows(DAY);
     expect(apiFetch).toHaveBeenCalledWith('/premieres', {
       query: { date: DAY },
     });
@@ -274,15 +300,28 @@ describe('New this week', () => {
 
   it('is Unavailable when the API fails', async () => {
     replies['/home/new-this-week'] = new ApiError(503);
-    await expect(getNewThisWeek(DAY)).resolves.toEqual({ unavailable: true });
+    const { newThisWeek } = await getSharedRows(DAY);
+    expect(newThisWeek).toEqual({ unavailable: true });
   });
 
-  it('is the neighbour Premieres gives way to', async () => {
-    replies['/home/new-this-week'] = { date: DAY, items: [release(12, 1)] };
-    const items = await getPremieres(DAY);
-    expect(Array.isArray(items) && items.map((item) => item.series.id)).toEqual(
-      [],
-    );
+  it('is the row Premieres gives way to', async () => {
+    replies['/home/new-this-week'] = {
+      date: DAY,
+      items: [release(11, 1), release(12, 2), release(14, 3)],
+    };
+    replies['/premieres'] = {
+      ...(replies['/premieres'] as object),
+      items: [
+        premiere(12, '2026-11-13'),
+        premiere(16, '2026-11-20'),
+        premiere(17, '2026-11-20'),
+        premiere(18, '2026-11-21'),
+      ],
+    };
+    const { premieres } = await getSharedRows(DAY);
+    expect(
+      Array.isArray(premieres) && premieres.map((item) => item.series.id),
+    ).toEqual([16, 17, 18]);
   });
 });
 
@@ -292,6 +331,7 @@ describe('the rotating slots’ placeholders', () => {
       date: DAY,
       feature: {
         kind: 'stills',
+        series: show(20),
         stills: [{}, {}, {}],
       },
     };

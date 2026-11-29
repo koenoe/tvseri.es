@@ -1,19 +1,15 @@
 import type { ConnectedPath, LibraryIds, TvSeries } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { apiFetch, fetchLibraryIds } = vi.hoisted(() => ({
-  apiFetch: vi.fn(),
-  fetchLibraryIds: vi.fn(),
-}));
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({
   apiFetch,
-  isUpstreamFailure: () => false,
+  isUpstreamFailure: () => true,
 }));
-vi.mock('@/lib/marking/server/api', () => ({ fetchLibraryIds }));
 
-const { getViewerPaths } = await import('./data');
+const { getOwnPaths } = await import('./data');
 
 const DAY = '2026-11-17';
 const SHARED_START = 1;
@@ -43,63 +39,41 @@ const LIBRARY: LibraryIds = {
   watchlist: [],
 };
 
-/** `/home/connected` by start: the paths from it */
-let paths: Record<number, ReadonlyArray<ConnectedPath>> = {};
-
 beforeEach(() => {
   vi.clearAllMocks();
-  paths = {
-    [OWN_START]: [path(OWN_START, 200)],
-    [SHARED_START]: [path(SHARED_START, 100)],
-  };
   apiFetch.mockImplementation(
     async (_path: string, options: { query: { from: number } }) => ({
       date: DAY,
-      paths: paths[options.query.from] ?? [],
+      paths: [path(options.query.from, 200), path(options.query.from, 201)],
     }),
   );
 });
 
-const fromOf = (call: ReadonlyArray<unknown>) =>
-  (call[1] as { query: { from: number } }).query.from;
-
-describe('getViewerPaths', () => {
-  it('asks for the shared start’s paths while the library is on its way', async () => {
-    let resolveLibrary: (ids: LibraryIds) => void = () => {};
-    fetchLibraryIds.mockReturnValue(
-      new Promise<LibraryIds>((resolve) => {
-        resolveLibrary = resolve;
-      }),
-    );
-    const result = getViewerPaths('token', DAY, [path(SHARED_START, 100)]);
-    await vi.waitFor(() =>
-      expect(apiFetch.mock.calls.map(fromOf)).toEqual([SHARED_START]),
-    );
-    resolveLibrary(LIBRARY);
-    await expect(result).resolves.toEqual([path(OWN_START, 200)]);
-  });
-
-  it('falls back to the shared start’s paths when the viewer’s own has none left', async () => {
-    fetchLibraryIds.mockResolvedValue({
-      ...LIBRARY,
-      watchlist: [200],
-    });
-    await expect(
-      getViewerPaths('token', DAY, [path(SHARED_START, 100)]),
-    ).resolves.toEqual([path(SHARED_START, 100)]);
-    expect(apiFetch.mock.calls.map(fromOf).sort()).toEqual([
-      SHARED_START,
-      OWN_START,
+describe('getOwnPaths', () => {
+  it('reads every path from the viewer’s own start', async () => {
+    await expect(getOwnPaths(LIBRARY, DAY, SHARED_START)).resolves.toEqual([
+      path(OWN_START, 200),
+      path(OWN_START, 201),
     ]);
+    expect(apiFetch).toHaveBeenCalledWith('/home/connected', {
+      notFound: 'null',
+      query: {
+        date: expect.any(String),
+        from: OWN_START,
+        v: expect.any(Number),
+      },
+    });
   });
 
-  it('is null when no start has a path left for the viewer', async () => {
-    fetchLibraryIds.mockResolvedValue({
-      ...LIBRARY,
-      watchlist: [100, 200],
-    });
-    await expect(
-      getViewerPaths('token', DAY, [path(SHARED_START, 100)]),
-    ).resolves.toBeNull();
+  it('reads nothing when the viewer has no start, or theirs is the day’s own', async () => {
+    const empty = { ...LIBRARY, watched: [] };
+    await expect(getOwnPaths(empty, DAY, SHARED_START)).resolves.toEqual([]);
+    await expect(getOwnPaths(LIBRARY, DAY, OWN_START)).resolves.toEqual([]);
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('has none when the read fails, so the day’s paths are planned', async () => {
+    apiFetch.mockRejectedValue(new Error('connected 503'));
+    await expect(getOwnPaths(LIBRARY, DAY, SHARED_START)).resolves.toEqual([]);
   });
 });

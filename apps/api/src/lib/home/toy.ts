@@ -39,8 +39,6 @@ const AIRING_DAYS = 30;
  * day: `fetchConnectedFrom`)
  */
 const MAX_STARTS_TRIED = 3;
-/** Connected by: the start's best paths, each to another end */
-const CONNECTED_PATHS = 3;
 
 export type ToyKind = (typeof KINDS)[number];
 type Kind = ToyKind;
@@ -189,10 +187,9 @@ const connectedBy = async (
       report(1);
     }
     if (result && result.paths.length > 0) {
-      return {
-        kind: 'connected-by',
-        paths: result.paths.slice(0, CONNECTED_PATHS),
-      };
+      // every path (up to 8, best first): Home draws three, the first
+      // whose shows no row above it already draws
+      return { kind: 'connected-by', paths: result.paths };
     }
     logWarn(`Connected by from ${from}: no path, trying the next start`, '');
   }

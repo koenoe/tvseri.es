@@ -188,35 +188,35 @@ test.describe('a Premieres ticket', () => {
   }) => {
     await signInAs(context, 'alex');
     await page.goto('/');
-    const ticket = page.locator(TICKET);
+    // signed in, the shared row stays hidden in the shell until the viewer's
+    // own streams in over it: only the ticket on screen
+    const ticket = page.locator(TICKET).filter({ visible: true });
     await ticket.scrollIntoViewIfNeeded();
     const href = await ticket.locator('a').first().getAttribute('href');
     await lateState(page, 'watchlist', idOfHref(href));
     await holdWrites(page);
     await page.goto('/', { waitUntil: 'commit' });
-    await page.locator(TICKET).scrollIntoViewIfNeeded();
-    const loading = page.locator(`${TICKET} [data-watchlist-toggle="loading"]`);
+    await ticket.scrollIntoViewIfNeeded();
+    const loading = ticket.locator('[data-watchlist-toggle="loading"]');
     await expect(loading).toBeVisible();
     const ghost = await boxOf(page, `${TICKET} [data-watchlist-toggle]`);
     expect(ghost?.height).toBe(36);
     await releaseHeld('alex');
-    const on = page.locator(`${TICKET} [data-watchlist-toggle="on"]`);
+    const on = ticket.locator('[data-watchlist-toggle="on"]');
     await expect(on).toBeVisible();
     expect(await boxOf(page, `${TICKET} [data-watchlist-toggle]`)).toEqual(
       ghost,
     );
     await expect(on.getByRole('button')).toHaveText('On watchlist');
-    // the toggle streams in its own Suspense boundary as server HTML, and
-    // hydrates after it shows: React drops a click on a boundary it hasn't
-    // hydrated yet (on a loaded machine the press landed in that gap)
+    // the viewer's own row streams in over the shared one, its toggle in its
+    // own Suspense boundary as server HTML: React drops a click on a boundary
+    // it hasn't hydrated yet, so press it once hydrated
     await expectHydrated(on.getByRole('button'));
     await on.getByRole('button').click();
     await expect(
       page.getByText(/^Removed .+ from your watchlist$/),
     ).toBeVisible();
-    await expect(
-      page.locator(`${TICKET} [data-watchlist-toggle="off"]`),
-    ).toBeVisible();
+    await expect(ticket.locator('[data-watchlist-toggle="off"]')).toBeVisible();
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(on).toBeVisible();
   });

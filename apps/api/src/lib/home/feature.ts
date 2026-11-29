@@ -1,4 +1,9 @@
-import type { Feature, FeatureOfTheDay, TvSeries } from '@tvseri.es/schemas';
+import type {
+  Feature,
+  FeatureOfTheDay,
+  StillsPick,
+  TvSeries,
+} from '@tvseri.es/schemas';
 import {
   buildStillImageUrl,
   episodeNumbersOf,
@@ -18,7 +23,7 @@ import {
 } from '@/lib/tmdb/seasons';
 import { mapSettledPartial } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
-import { archiveStanding } from './archive';
+import { archivePicks } from './archive';
 import { backdropColorsOf, hasArtwork, withBackdropColor } from './artwork';
 import { bingeShowOf, choicesFrom } from './binge';
 import { factDeck, runtimeOf } from './facts';
@@ -33,6 +38,19 @@ import { pickSeasonStills, STILLS_EPISODES_LOOKED_AT } from './stills';
 
 const ARCHIVE_YEARS = 15;
 const MAX_STILLS_CANDIDATES = 8;
+/**
+ * The archive's next shows after the day's: Home draws the first one no row
+ * above it already draws (the same pool read, no extra request)
+ */
+const MOMENT_ALTERNATES = 3;
+/**
+ * Season in stills tries one more show after the day's, when time allows
+ * (a season's stills: up to 24 TMDB calls, once a day); its failures never
+ * mark the day's build partial
+ */
+const STILLS_ALTERNATES = 1;
+
+const ignore: Report = () => undefined;
 
 export type FeatureKind = (typeof KINDS)[number];
 type Kind = FeatureKind;
@@ -113,19 +131,14 @@ const binge = async (
 
 const archive = async (date: string): Promise<Feature | undefined> => {
   const { pool, topRated } = await fetchArchivePool(date);
-  const index = rotationIndex(date, pool.length, 'archive');
-  const series = pool[index];
-  if (!series) {
-    return undefined;
-  }
-  return {
-    allTime: archiveStanding(series, topRated),
-    kind: 'archive',
-    rank: index + 1,
-    series,
-    yearsOld:
-      Number(date.slice(0, 4)) - Number(series.firstAirDate.slice(0, 4)),
-  };
+  const [pick, ...alternates] = archivePicks(
+    pool,
+    topRated,
+    rotationIndex(date, pool.length, 'archive'),
+    date,
+    1 + MOMENT_ALTERNATES,
+  );
+  return pick ? { ...pick, alternates, kind: 'archive' } : undefined;
 };
 
 const didYouKnow = async (
@@ -162,7 +175,7 @@ const didYouKnow = async (
 const stillsFor = async (
   candidate: TvSeries,
   report: Report,
-): Promise<Feature | undefined> => {
+): Promise<StillsPick | undefined> => {
   const series = await getShow(candidate.id);
   // The newest season that has fully aired and has enough episodes
   const target = [...(series?.seasons ?? [])]
@@ -208,7 +221,6 @@ const stillsFor = async (
   }
 
   return {
-    kind: 'stills',
     season: {
       airDate: details.airDate,
       numberOfEpisodes: details.numberOfEpisodes ?? 0,
@@ -227,31 +239,51 @@ const stillsFor = async (
   };
 };
 
-/** Tries a few shows from the pool: the first whose season passes the rule */
+/**
+ * Tries a few shows from the pool: the first whose season passes the rule,
+ * and the next one as its alternate (for when a row above on Home already
+ * draws the first)
+ */
 const stills = async (
   date: string,
   report: Report,
 ): Promise<Feature | undefined> => {
   const pool = await fetchTopPool();
   const start = rotationIndex(date, pool.length, 'stills');
+  const found: StillsPick[] = [];
+  let sparesTried = 0;
   for (let i = 0; i < Math.min(MAX_STILLS_CANDIDATES, pool.length); i++) {
-    // Out of time: no next show (the answer is partial, kept an hour)
-    if (i > 0 && !hasTimeForAnother()) {
-      report(1);
+    const spare = found.length > 0;
+    if (spare && sparesTried >= STILLS_ALTERNATES) {
       break;
+    }
+    // Out of time: no next show (partial, kept an hour, only when there is
+    // none yet: a spare is never worth a rebuild)
+    if (i > 0 && !hasTimeForAnother()) {
+      if (!spare) {
+        report(1);
+      }
+      break;
+    }
+    if (spare) {
+      sparesTried += 1;
     }
     const candidate = pool[(start + i) % pool.length];
     try {
-      const feature = candidate && (await stillsFor(candidate, report));
-      if (feature) {
-        return feature;
+      const pick =
+        candidate && (await stillsFor(candidate, spare ? ignore : report));
+      if (pick) {
+        found.push(pick);
       }
     } catch (error) {
       logWarn('Stills candidate failed, trying the next show', error);
-      report(1);
+      if (!spare) {
+        report(1);
+      }
     }
   }
-  return undefined;
+  const [pick, ...alternates] = found;
+  return pick ? { ...pick, alternates, kind: 'stills' } : undefined;
 };
 
 const BUILDERS: Readonly<

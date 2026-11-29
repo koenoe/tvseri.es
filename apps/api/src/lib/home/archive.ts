@@ -1,4 +1,8 @@
-import type { ArchiveStanding, TvSeries } from '@tvseri.es/schemas';
+import type {
+  ArchivePick,
+  ArchiveStanding,
+  TvSeries,
+} from '@tvseri.es/schemas';
 
 /** The buckets the archive line rounds a rank up to: "Top 5 all time" */
 const TOP_BUCKETS = [5, 10, 20] as const;
@@ -26,3 +30,27 @@ export const archiveStanding = (
     .every((item) => item.id === series.id || !(year(item) < own));
   return { oldest: !Number.isNaN(own) && oldest, rank, top };
 };
+
+/**
+ * The day's archive show (`start` in the pool) and the next ones, wrapping
+ * round: Home draws the first one no row above it already draws. All from
+ * the same pool read, so the next ones cost no request.
+ */
+export const archivePicks = (
+  pool: ReadonlyArray<TvSeries>,
+  topRated: ReadonlyArray<Pick<TvSeries, 'firstAirDate' | 'id'>>,
+  start: number,
+  date: string,
+  count: number,
+): ReadonlyArray<ArchivePick> =>
+  Array.from({ length: Math.min(count, pool.length) }, (_, offset) => {
+    const index = (start + offset) % pool.length;
+    const series = pool[index]!;
+    return {
+      allTime: archiveStanding(series, topRated),
+      rank: index + 1,
+      series,
+      yearsOld:
+        Number(date.slice(0, 4)) - Number(series.firstAirDate.slice(0, 4)),
+    };
+  });

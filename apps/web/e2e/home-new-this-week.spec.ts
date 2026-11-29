@@ -12,10 +12,20 @@ import { clientSize, phoneScrollbars } from './helpers/viewport';
 
 const ROW = '[data-slot="new-this-week"]';
 
-/** The shared sections around the row, in page order */
+/**
+ * The row on screen: the shared one stays in the shell (hidden signed in)
+ * until the request's own streams in over it
+ */
+const shownRow = (page: Page) => page.locator(ROW).filter({ visible: true });
+
+/**
+ * The shared sections around the row on screen, in page order (signed in,
+ * the shared rows stay hidden in the shell until the viewer's own stream in)
+ */
 const sectionOrder = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('[data-slot]')]
+      .filter((element) => element.getClientRects().length > 0)
       .map((element) => element.getAttribute('data-slot') ?? '')
       .filter((name) =>
         ['feature', 'new-this-week', 'premieres', 'toy'].includes(name),
@@ -26,7 +36,7 @@ const NEIGHBOURS = ['feature', 'new-this-week', 'premieres'];
 
 test('sits between the feature and Premieres, signed out', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator(ROW)).toBeVisible();
+  await expect(shownRow(page)).toBeVisible();
   const order = await sectionOrder(page);
   expect(order.filter((name) => NEIGHBOURS.includes(name))).toEqual(NEIGHBOURS);
 });
@@ -37,16 +47,19 @@ test('sits between the feature and Premieres, signed in', async ({
 }) => {
   await signInAs(context, 'alex');
   await page.goto('/');
-  await expect(page.locator(ROW)).toBeVisible();
-  const order = await sectionOrder(page);
-  expect(order.filter((name) => NEIGHBOURS.includes(name))).toEqual(NEIGHBOURS);
+  // each of the viewer's rows streams in over its own placeholder
+  await expect
+    .poll(async () =>
+      (await sectionOrder(page)).filter((name) => NEIGHBOURS.includes(name)),
+    )
+    .toEqual(NEIGHBOURS);
 });
 
 test('leaves out the spotlight’s shows and leads with the most popular', async ({
   page,
 }) => {
   await page.goto('/');
-  const row = page.locator(ROW);
+  const row = shownRow(page);
   await expect(
     row.getByRole('heading', { level: 2, name: 'New this week' }),
   ).toBeVisible();
@@ -59,9 +72,9 @@ test('leaves out the spotlight’s shows and leads with the most popular', async
 
 test('a tile opens the show', async ({ page }) => {
   await page.goto('/');
-  const lead = page
-    .locator(ROW)
-    .getByRole('link', { name: /Life’s Still Unfair/ });
+  const lead = shownRow(page).getByRole('link', {
+    name: /Life’s Still Unfair/,
+  });
   await lead.scrollIntoViewIfNeeded();
   await lead.click();
   await expect(page).toHaveURL(/\/940001\//);
@@ -73,7 +86,7 @@ test('on a phone the lead is as tall as the posters, and the next one peeks', as
   await page.setViewportSize({ height: 844, width: 390 });
   await phoneScrollbars(page, 390);
   await page.goto('/');
-  const tiles = page.locator(`${ROW} #new-this-week-rail > li`);
+  const tiles = shownRow(page).locator('#new-this-week-rail > li');
   await tiles.first().scrollIntoViewIfNeeded();
   const lead = await tiles.nth(0).locator('a').first().boundingBox();
   const poster = await tiles.nth(1).locator('a').first().boundingBox();

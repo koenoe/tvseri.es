@@ -49,13 +49,15 @@ const GROUND = cn(
  * Home's page for a day; `/` passes today
  * (`getHomeDay`), the dev preview any day.
  *
- * Home: discovery for everyone. The spotlight, the
- * rows and the day's moments are the same for everyone: `use cache` content
- * prerendered into the static shell and served from the CDN, revalidating on
- * its CACHE_LIFE profile (a failed read bakes the section's failed state
- * under the short `unavailable` life: `data/home.ts`). The signed-in touches stream
- * into Suspense holes (`auth()` only there), with space held for signed-in
- * viewers, and Watched labels arrive on the client.
+ * Home: discovery for everyone, no show twice on the page (`data/rows.ts`).
+ * Signed out, the spotlight, the rows and the day's moments are `use cache`
+ * content prerendered into the static shell and served from the CDN,
+ * revalidating on its CACHE_LIFE profile (a failed read bakes the section's
+ * failed state under the short `unavailable` life: `data/home.ts`). Signed
+ * in, every row below the spotlight holds its placeholder while the
+ * viewer's own streams in (their rows in their places, without what they
+ * finished or have on their watchlist: `data/viewer.ts`); `auth()` is read
+ * only in those Suspense holes, and Watched labels arrive on the client.
  *
  * The page colour is the first slide's (the same cached read the spotlight
  * makes), so the server HTML paints the page in it: the header, the footer
@@ -68,7 +70,20 @@ export default async function HomeView({ day }: Readonly<{ day: string }>) {
   // the placeholders the sections that aren't tile rows stream in with, and
   // fail over (the same node: a failure moves nothing)
   const spotlight = <SpotlightSkeleton />;
+  const topPicksRow = (
+    <RowSkeleton id="top-picks" look="home" name="top-picks" title={topPicks} />
+  );
   const pick = <PickSkeleton />;
+  const hiddenGems = (
+    <RowSkeleton
+      id="hidden-gems"
+      look="home"
+      name="hidden-gems"
+      subtitle={HIDDEN_GEMS_SUBTITLE}
+      subtitleGlyph={HIDDEN_GEMS_GLYPH}
+      title={HIDDEN_GEMS_TITLE}
+    />
+  );
   const newThisWeek = <NewThisWeekSkeleton />;
   const premieres = <PremieresSkeleton />;
 
@@ -100,19 +115,12 @@ export default async function HomeView({ day }: Readonly<{ day: string }>) {
             <ContinueOrGetStarted />
           </GuardedSection>
           <GuardedSection
-            fallback={
-              <RowSkeleton
-                id="top-picks"
-                look="home"
-                name="top-picks"
-                title={topPicks}
-              />
-            }
+            fallback={topPicksRow}
             id="top-picks"
             look="home"
             title={topPicks}
           >
-            <TopPicksSection day={day} />
+            <TopPicksSection day={day} placeholder={topPicksRow} />
           </GuardedSection>
           <GuardedSection
             fallback={pick}
@@ -131,23 +139,14 @@ export default async function HomeView({ day }: Readonly<{ day: string }>) {
             <BecauseYouWatchedSection day={day} />
           </GuardedSection>
           <GuardedSection
-            fallback={
-              <RowSkeleton
-                id="hidden-gems"
-                look="home"
-                name="hidden-gems"
-                subtitle={HIDDEN_GEMS_SUBTITLE}
-                subtitleGlyph={HIDDEN_GEMS_GLYPH}
-                title={HIDDEN_GEMS_TITLE}
-              />
-            }
+            fallback={hiddenGems}
             id="hidden-gems"
             look="home"
             subtitle={HIDDEN_GEMS_SUBTITLE}
             subtitleGlyph={HIDDEN_GEMS_GLYPH}
             title={HIDDEN_GEMS_TITLE}
           >
-            <HiddenGemsSection day={day} />
+            <HiddenGemsSection day={day} placeholder={hiddenGems} />
           </GuardedSection>
           <FeatureSlot day={day} />
           <GuardedSection

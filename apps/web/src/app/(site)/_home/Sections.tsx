@@ -1,20 +1,10 @@
-import { hasEnoughPosters } from '@tvseri.es/constants';
 import type { ReactNode } from 'react';
 import { variantBurstGlyph } from '@/components/ui/icon/glyphs';
 import RowError, { SectionError } from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getHomeControlStates } from './data/controlStates';
 import { monthName } from './data/day';
-import {
-  getFeature,
-  getHiddenGems,
-  getNewThisWeek,
-  getPickPool,
-  getPremieres,
-  getSpotlight,
-  getTopPicks,
-  getToy,
-} from './data/home';
+import { getSpotlight } from './data/home';
 import Feature from './feature/Feature';
 import { PICK_TITLE } from './moments';
 import { TITLE as NEW_THIS_WEEK_TITLE } from './new-this-week/layout';
@@ -22,26 +12,28 @@ import NewThisWeekRow from './new-this-week/NewThisWeekRow';
 import PickOneForMe from './pick/PickOneForMe';
 import PremieresRow, { PREMIERES_TITLE } from './premieres/PremieresRow';
 import PosterRow from './rows/PosterRow';
+import SharedRow, { type RowViewProps } from './SharedRow';
 import Spotlight from './spotlight/Spotlight';
+import IfYouLiked from './toy/IfYouLiked';
 import Toy from './toy/Toy';
 
 /**
  * The shared sections of home, each its own async server component so a
- * failure stays in its section (`GuardedSection` in `HomeView`). Their loaders
- * are `use cache` content prerendered into the static shell (at build time
- * too). An unavailable read bakes the section's failed-row state (with Try
- * again) under the `unavailable` life (`data/home.ts`): never a skeleton
- * that waits forever. The sections with marking controls hand them the page's
- * one read of the viewer's states (`getHomeControlStates`), unawaited: each
- * control streams into its own Suspense hole. A section that isn't a poster row fails over its
- * `placeholder` (`SectionError`): the very node `HomeView` holds while it
- * streams, so a read that times out after 10 s moves nothing.
+ * failure stays in its section (`GuardedSection` in `HomeView`). Their rows
+ * are the signed-out page's plan (`getSharedRows`: no show twice on the
+ * page), `use cache` content prerendered into the static shell (at build
+ * time too); a signed-in viewer's own rows stream in over their placeholder
+ * (`SharedRow`). An unavailable read bakes the section's failed-row state
+ * (with Try again) under the `unavailable` life (`data/home.ts`): never a
+ * skeleton that waits forever. The sections with marking controls hand them
+ * the page's one read of the viewer's states (`getHomeControlStates`),
+ * unawaited: each control streams into its own Suspense hole. A section
+ * fails over its `placeholder` (`SectionError`): the very node `HomeView`
+ * holds while it streams, so a read that times out after 10 s moves nothing.
  */
 
-type DayProps = Readonly<{ day: string }>;
-
-/** A section that isn't a tile row: the page's placeholder for it, which its failure keeps */
-export type PlacedProps = DayProps & Readonly<{ placeholder: ReactNode }>;
+/** A section and the page's placeholder for it, which its failure keeps */
+type PlacedProps = Readonly<{ day: string; placeholder: ReactNode }>;
 
 export const HIDDEN_GEMS_TITLE = 'Hidden gems';
 export const HIDDEN_GEMS_SUBTITLE = 'Loved by the few who found them';
@@ -73,20 +65,26 @@ export async function SpotlightSection({ day, placeholder }: PlacedProps) {
   return <Spotlight day={day} items={items} />;
 }
 
-export async function TopPicksSection({ day }: DayProps) {
+function TopPicksView({ day, row }: RowViewProps<'topPicks'>) {
   const title = topPicksTitle(day);
-  const items = await getTopPicks(day.slice(0, 7));
-  if (isUnavailable(items)) {
-    return (
-      <RowError id="top-picks" look="home" state="unavailable" title={title} />
-    );
-  }
-  return <PosterRow id="top-picks" items={items} title={title} />;
+  return isUnavailable(row) ? (
+    <RowError id="top-picks" look="home" state="unavailable" title={title} />
+  ) : (
+    <PosterRow id="top-picks" items={row} title={title} />
+  );
 }
 
-export async function PickOneSection({ day, placeholder }: PlacedProps) {
-  const pool = await getPickPool(day);
-  if (isUnavailable(pool)) {
+export const TopPicksSection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow
+    day={day}
+    placeholder={placeholder}
+    row="topPicks"
+    view={TopPicksView}
+  />
+);
+
+function PickOneView({ day, placeholder, row }: RowViewProps<'pick'>) {
+  if (isUnavailable(row)) {
     return (
       <SectionError
         placeholder={placeholder}
@@ -95,16 +93,24 @@ export async function PickOneSection({ day, placeholder }: PlacedProps) {
       />
     );
   }
-  if (pool.length === 0) {
+  if (row.length === 0) {
     return null;
   }
   const states = getHomeControlStates(day);
-  return <PickOneForMe day={day} pool={pool} states={states} />;
+  return <PickOneForMe day={day} pool={row} states={states} />;
 }
 
-export async function HiddenGemsSection({ day }: DayProps) {
-  const items = await getHiddenGems(day);
-  if (isUnavailable(items)) {
+export const PickOneSection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow
+    day={day}
+    placeholder={placeholder}
+    row="pick"
+    view={PickOneView}
+  />
+);
+
+function HiddenGemsView({ row }: RowViewProps<'hiddenGems'>) {
+  if (isUnavailable(row)) {
     return (
       <RowError
         id="hidden-gems"
@@ -116,10 +122,10 @@ export async function HiddenGemsSection({ day }: DayProps) {
       />
     );
   }
-  return items.length > 0 ? (
+  return row.length > 0 ? (
     <PosterRow
       id="hidden-gems"
-      items={items}
+      items={row}
       subtitle={HIDDEN_GEMS_SUBTITLE}
       subtitleGlyph={HIDDEN_GEMS_GLYPH}
       title={HIDDEN_GEMS_TITLE}
@@ -127,9 +133,17 @@ export async function HiddenGemsSection({ day }: DayProps) {
   ) : null;
 }
 
-export async function FeatureSection({ day, placeholder }: PlacedProps) {
-  const result = await getFeature(day);
-  if (isUnavailable(result)) {
+export const HiddenGemsSection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow
+    day={day}
+    placeholder={placeholder}
+    row="hiddenGems"
+    view={HiddenGemsView}
+  />
+);
+
+function FeatureView({ placeholder, row }: RowViewProps<'feature'>) {
+  if (isUnavailable(row)) {
     return (
       <SectionError
         placeholder={placeholder}
@@ -138,12 +152,20 @@ export async function FeatureSection({ day, placeholder }: PlacedProps) {
       />
     );
   }
-  return result ? <Feature feature={result.feature} /> : null;
+  return row ? <Feature feature={row} /> : null;
 }
 
-export async function NewThisWeekSection({ day, placeholder }: PlacedProps) {
-  const items = await getNewThisWeek(day);
-  if (isUnavailable(items)) {
+export const FeatureSection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow
+    day={day}
+    placeholder={placeholder}
+    row="feature"
+    view={FeatureView}
+  />
+);
+
+function NewThisWeekView({ placeholder, row }: RowViewProps<'newThisWeek'>) {
+  if (isUnavailable(row)) {
     return (
       <SectionError
         placeholder={placeholder}
@@ -152,15 +174,21 @@ export async function NewThisWeekSection({ day, placeholder }: PlacedProps) {
       />
     );
   }
-  // under three shows the row steps aside, as Premieres (MIN_POSTERS)
-  return hasEnoughPosters(items.length) ? (
-    <NewThisWeekRow items={items} />
-  ) : null;
+  // under three shows the row steps aside (`rows.ts`: MIN_POSTERS)
+  return row.length > 0 ? <NewThisWeekRow items={row} /> : null;
 }
 
-export async function PremieresSection({ day, placeholder }: PlacedProps) {
-  const premieres = await getPremieres(day);
-  if (isUnavailable(premieres)) {
+export const NewThisWeekSection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow
+    day={day}
+    placeholder={placeholder}
+    row="newThisWeek"
+    view={NewThisWeekView}
+  />
+);
+
+function PremieresView({ day, placeholder, row }: RowViewProps<'premieres'>) {
+  if (isUnavailable(row)) {
     return (
       <SectionError
         placeholder={placeholder}
@@ -169,17 +197,26 @@ export async function PremieresSection({ day, placeholder }: PlacedProps) {
       />
     );
   }
-  // under three tickets the row steps aside (MIN_POSTERS)
-  if (!hasEnoughPosters(premieres.length)) {
+  // under three tickets the row steps aside (`rows.ts`: MIN_POSTERS)
+  if (row.length === 0) {
     return null;
   }
   const states = getHomeControlStates(day);
-  return <PremieresRow premieres={premieres} states={states} />;
+  return <PremieresRow premieres={row} states={states} />;
 }
 
-export async function ToySection({ day, placeholder }: PlacedProps) {
-  const result = await getToy(day);
-  if (isUnavailable(result)) {
+export const PremieresSection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow
+    day={day}
+    placeholder={placeholder}
+    row="premieres"
+    view={PremieresView}
+  />
+);
+
+/** The toy of the day, or signed in on its days, If you liked X */
+function ToyView({ placeholder, row }: RowViewProps<'toy'>) {
+  if (isUnavailable(row)) {
     return (
       <SectionError
         placeholder={placeholder}
@@ -188,5 +225,16 @@ export async function ToySection({ day, placeholder }: PlacedProps) {
       />
     );
   }
-  return result ? <Toy day={day} toy={result.toy} /> : null;
+  if (!row) {
+    return null;
+  }
+  return row.kind === 'if-you-liked' ? (
+    <IfYouLiked data={row.data} />
+  ) : (
+    <Toy toy={row.toy} />
+  );
 }
+
+export const ToySection = ({ day, placeholder }: PlacedProps) => (
+  <SharedRow day={day} placeholder={placeholder} row="toy" view={ToyView} />
+);

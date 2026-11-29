@@ -1,6 +1,7 @@
+import type { TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { archiveStanding } from './archive';
+import { archivePicks, archiveStanding } from './archive';
 
 const item = (id: number, year: number) => ({
   firstAirDate: `${year}-06-02`,
@@ -60,5 +61,28 @@ describe('archiveStanding', () => {
   it('is null below the last bucket', () => {
     const long = Array.from({ length: 25 }, (_, i) => item(i + 1, 2000 + i));
     expect(archiveStanding(item(21, 2020), long)).toBeNull();
+  });
+});
+
+describe('archivePicks', () => {
+  const show = (id: number, year: number) =>
+    ({ firstAirDate: `${year}-01-01`, id }) as TvSeries;
+  const POOL = [show(21, 1990), show(22, 1995), show(23, 2000)];
+
+  it('takes the day’s show and the next ones in the pool, wrapping round', () => {
+    const picks = archivePicks(POOL, [], 2, '2026-11-29', 3);
+    expect(
+      picks.map((pick) => [pick.series.id, pick.rank, pick.yearsOld]),
+    ).toEqual([
+      [23, 3, 26],
+      [21, 1, 36],
+      [22, 2, 31],
+    ]);
+  });
+
+  it('never more than the pool holds', () => {
+    expect(archivePicks(POOL.slice(0, 1), [], 0, '2026-11-29', 4)).toHaveLength(
+      1,
+    );
   });
 });

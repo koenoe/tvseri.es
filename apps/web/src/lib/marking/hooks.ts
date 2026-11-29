@@ -282,35 +282,6 @@ export function useLibrarySelect<T>(
 }
 
 /**
- * An answer `take`n from the viewer's library ids once, when they first
- * arrive, and the library's status: a later mark or list press changes
- * neither, so nothing moves under the viewer's finger and a mark re-renders
- * nothing. `taken` is null until then (on the server and during hydration
- * too, as `useLibraryIds`), and stays null signed out or when the load
- * failed (`status` says which).
- *
- * @example
- * const { status, taken } = useLibraryOnce(keepUnseen);
- */
-export function useLibraryOnce<T>(
-  take: (ids: LibraryIds) => T,
-): Readonly<{ status: LibraryState['status']; taken: T | null }> {
-  const store = useMarkingStoreApi();
-  const status = useSyncExternalStore(
-    store.subscribe,
-    () => store.getState().library.status,
-    () => IDLE_LIBRARY.status,
-  );
-  useLoadLibrary(store);
-  const [taken, setTaken] = useState<Readonly<{ value: T }> | null>(null);
-  const library = store.getState().library;
-  if (taken === null && status === 'ready' && library.status === 'ready') {
-    setTaken({ value: take(library.ids) });
-  }
-  return { status, taken: taken ? taken.value : null };
-}
-
-/**
  * A profile's episode count as this tab has it: the server's `count`, plus
  * the episodes this tab saved since that count arrived when the profile is
  * the viewer's own (`episodesSaved`), so the sidebar moves with a mark on

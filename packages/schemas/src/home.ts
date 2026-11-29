@@ -116,17 +116,39 @@ export type DidYouKnowFact = Readonly<{
   value: number;
 }>;
 
+/** From the archive's show of the day */
+export type ArchivePick = Readonly<{
+  /** Its place in the all-time top rated list; null when outside the top 20 */
+  allTime: ArchiveStanding | null;
+  /** 1 = the best rated of the old shows */
+  rank: number;
+  series: TvSeries;
+  yearsOld: number;
+}>;
+
+/** Season in stills: one show's season */
+export type StillsPick = Readonly<{
+  season: Readonly<{
+    airDate: string;
+    numberOfEpisodes: number;
+    posterImage: string;
+    seasonNumber: number;
+  }>;
+  series: TvSeries;
+  stills: ReadonlyArray<SeasonStill>;
+}>;
+
 /** The feature of the day (the Countdown takes the slot when a big premiere is near) */
 export type Feature =
-  | Readonly<{
-      /** Its place in the all-time top rated list; null when outside the top 20 */
-      allTime: ArchiveStanding | null;
-      kind: 'archive';
-      /** 1 = the best rated of the old shows */
-      rank: number;
-      series: TvSeries;
-      yearsOld: number;
-    }>
+  | (ArchivePick &
+      Readonly<{
+        /**
+         * The next shows of the day's pool, in order: the web takes the
+         * first one no row above it on Home already draws
+         */
+        alternates?: ReadonlyArray<ArchivePick>;
+        kind: 'archive';
+      }>)
   | Readonly<{
       kind: 'binge';
       episodeRuntime: number;
@@ -138,17 +160,12 @@ export type Feature =
     }>
   | Readonly<{ kind: 'countdown'; premieres: ReadonlyArray<Premiere> }>
   | Readonly<{ kind: 'did-you-know'; facts: ReadonlyArray<DidYouKnowFact> }>
-  | Readonly<{
-      kind: 'stills';
-      season: Readonly<{
-        airDate: string;
-        numberOfEpisodes: number;
-        posterImage: string;
-        seasonNumber: number;
-      }>;
-      series: TvSeries;
-      stills: ReadonlyArray<SeasonStill>;
-    }>;
+  | (StillsPick &
+      Readonly<{
+        /** The next show whose season passes the rule, as `archive`'s */
+        alternates?: ReadonlyArray<StillsPick>;
+        kind: 'stills';
+      }>);
 
 /** `GET /home/feature?date=` */
 export type FeatureOfTheDay = Readonly<{ date: string; feature: Feature }>;

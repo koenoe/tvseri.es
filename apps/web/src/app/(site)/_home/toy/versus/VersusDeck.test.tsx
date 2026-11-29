@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { forgetViewer } from '@/components/menu/displayCookie';
 import MotionProvider from '@/components/motion/MotionProvider';
-import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import { SIGN_IN_MESSAGE } from '@/lib/marking/copy';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 import { viewerFetch } from '@/lib/marking/testing/viewerFetch';
@@ -37,20 +36,6 @@ const PAIRS: ReadonlyArray<VersusPair> = [
   { left: side(1, 'Dark'), right: side(2, 'Devs') },
   { left: side(3, 'Silo'), right: side(4, 'Severance') },
 ];
-
-const library = (watched: ReadonlyArray<number>) =>
-  vi.fn(() =>
-    Promise.resolve(
-      new Response(
-        JSON.stringify({
-          favorites: [],
-          inProgress: [],
-          watched,
-          watchlist: [],
-        }),
-      ),
-    ),
-  );
 
 const signIn = () => {
   setCookie('__tvseries_user=nina; Path=/');
@@ -123,8 +108,6 @@ describe('Versus: tap the one you would start', () => {
 
   it('signed out: every pair, the card shown, and Watchlist asks to sign in', () => {
     renderDeck();
-    const frame = document.querySelector('[data-slot="toy"]');
-    expect(frame?.hasAttribute(SIGNED_OUT_ONLY)).toBe(false);
     expect(poster('Dark')).toBeTruthy();
 
     fireEvent.click(poster('Dark'));
@@ -137,80 +120,10 @@ describe('Versus: tap the one you would start', () => {
     );
   });
 
-  it('signed in: leaves out a pair the viewer has seen, once the library is known', async () => {
-    signIn();
-    vi.stubGlobal('fetch', library([2]));
-    renderDeck();
-
-    await waitFor(() => expect(poster('Silo')).toBeTruthy());
-    expect(screen.queryByRole('button', { name: 'Dark' })).toBeNull();
-    // one pair left: nothing to step to
-    expect(screen.queryByRole('button', { name: 'Another pair' })).toBeNull();
-    const frame = document.querySelector('[data-slot="toy"]');
-    expect(frame?.hasAttribute(SIGNED_OUT_ONLY)).toBe(false);
-  });
-
-  it('signed in: holds the card’s placeholder until the library is known', async () => {
-    signIn();
-    let answer: (response: Response) => void = () => undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        () =>
-          new Promise<Response>((resolve) => {
-            answer = resolve;
-          }),
-      ),
-    );
-    renderDeck();
-
-    const frame = () => document.querySelector('[data-slot="toy"]');
-    const ghost = () => document.querySelector('[data-placeholder="toy"]');
-    // the pre-paint hint shows one of the two: the card signed out, the
-    // placeholder signed in
-    expect(frame()?.hasAttribute(SIGNED_OUT_ONLY)).toBe(true);
-    expect(ghost()?.parentElement?.hasAttribute(SIGNED_IN_ONLY)).toBe(true);
-
-    const card = frame();
-    answer(
-      new Response(
-        JSON.stringify({
-          favorites: [],
-          inProgress: [],
-          watched: [],
-          watchlist: [],
-        }),
-      ),
-    );
-    await waitFor(() => expect(ghost()).toBeNull());
-    expect(frame()?.hasAttribute(SIGNED_OUT_ONLY)).toBe(false);
-    // the same card: shown, not remounted
-    expect(frame()).toBe(card);
-  });
-
-  it('signed in: draws nothing when the viewer has seen a series of every pair', async () => {
-    signIn();
-    const fetch = library([1, 4]);
-    vi.stubGlobal('fetch', fetch);
-    renderDeck();
-
-    await waitFor(() => expect(fetch).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(document.querySelector('[data-slot="toy"]')).toBeNull(),
-    );
-  });
-
   it('signed in: adding to the watchlist presses the button and keeps the pair', async () => {
     signIn();
     vi.stubGlobal('fetch', viewerFetch());
     renderDeck();
-    await waitFor(() =>
-      expect(
-        document
-          .querySelector('[data-slot="toy"]')
-          ?.hasAttribute(SIGNED_OUT_ONLY),
-      ).toBe(false),
-    );
 
     fireEvent.click(poster('Dark'));
     fireEvent.click(

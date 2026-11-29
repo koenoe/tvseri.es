@@ -1,7 +1,11 @@
 import 'server-only';
 
 import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
-import type { ConnectedFrom, ConnectedPath } from '@tvseri.es/schemas';
+import type {
+  ConnectedFrom,
+  ConnectedPath,
+  LibraryIds,
+} from '@tvseri.es/schemas';
 import { cacheTag } from 'next/cache';
 
 import { apiFetch } from '@/lib/api/client';
@@ -13,10 +17,9 @@ import {
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
-import { fetchLibraryIds } from '@/lib/marking/server/api';
 
 import { apiDate } from '../../data/day';
-import { startOf, unseenPaths, viewerStart } from './viewerPaths';
+import { viewerStart } from './viewerPaths';
 
 /**
  * The paths from one start show on `day` (`GET /home/connected`): the same
@@ -45,39 +48,22 @@ async function connectedFrom(
 }
 
 /**
- * A signed-in viewer's Connected by: from one of their finished shows (else
- * a favourite, else a show in progress), the first three paths that end at
- * a show in none of their lists; when that start has none left, the day's
- * shared start (signed out's, already built) the same way. Null when none
- * is left or a read failed: the card then shows the day's shared paths.
- * Per viewer only in the filtering: the paths are shared reads. The shared
- * start's read needs no library, so it is asked beside it: ready when the
- * viewer's own start has nothing left, instead of one read after the other.
+ * Connected by from a signed-in viewer's own start: one of their finished
+ * shows (else a favourite, else a show in progress, `viewerStart`), every
+ * path from it (a shared read keyed by the show and the day). None when
+ * they have no start, when it is the day's own start (the toy already holds
+ * those paths) or when the read fails: the page then plans the day's paths
+ * (`rows.ts`, which also leaves out a path whose end is in their lists).
  */
-export async function getViewerPaths(
-  accessToken: string,
+export async function getOwnPaths(
+  ids: LibraryIds,
   day: string,
-  shared: ReadonlyArray<ConnectedPath>,
-): Promise<ReadonlyArray<ConnectedPath> | null> {
-  const sharedStart = shared[0] ? startOf(shared[0])?.id : undefined;
-  const read = (from: number) => connectedFrom(from, day, HOME_MOMENTS_VERSION);
-  const sharedRead = sharedStart === undefined ? undefined : read(sharedStart);
-  // unawaited when the library read fails or the viewer's start suffices
-  sharedRead?.catch(() => undefined);
-  const ids = await fetchLibraryIds(accessToken);
+  sharedStart: number | undefined,
+): Promise<ReadonlyArray<ConnectedPath>> {
   const own = viewerStart(ids, day);
-  const ownRead =
-    own === undefined || own === sharedStart ? undefined : read(own);
-  for (const next of [ownRead, sharedRead]) {
-    if (!next) {
-      continue;
-    }
-    const answer = await next;
-    const paths =
-      isUnavailable(answer) || !answer ? [] : unseenPaths(answer.paths, ids);
-    if (paths.length > 0) {
-      return paths;
-    }
+  if (own === undefined || own === sharedStart) {
+    return [];
   }
-  return null;
+  const answer = await connectedFrom(own, day, HOME_MOMENTS_VERSION);
+  return isUnavailable(answer) || !answer ? [] : answer.paths;
 }

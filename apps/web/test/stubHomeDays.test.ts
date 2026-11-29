@@ -6,6 +6,7 @@ import {
 } from '../../../packages/utils/src/rotation.ts';
 import { FIXTURE_TODAY } from '../e2e/fixtures/home/base.ts';
 import { HOME_ROUTES } from '../e2e/fixtures/home/index.ts';
+import { premieresOn } from '../e2e/fixtures/home/premieres.ts';
 
 const LONG_TITLE = 'Law & Order: Special Victims Unit';
 
@@ -58,5 +59,21 @@ describe("the stub's Home moments", () => {
 
   it('take no day without a date as a long-title day', () => {
     expect(hasLongTitles(ask('/home/feature', ''))).toBe(false);
+  });
+});
+
+describe("the stub's Premieres", () => {
+  /** Each premiere's days away from `day`, as Home counts them */
+  const daysAway = (day: string) =>
+    premieresOn(day).items.map(
+      (item) => (Date.parse(item.date) - Date.parse(day)) / 864e5,
+    );
+
+  it('draw the whole row on any day the clock can reach, as on the fixtures’ today', () => {
+    const today = daysAway(FIXTURE_TODAY);
+    for (const date of daysFromToday) {
+      expect(premieresOn(date).date, date).toBe(date);
+      expect(daysAway(date), date).toEqual(today);
+    }
   });
 });

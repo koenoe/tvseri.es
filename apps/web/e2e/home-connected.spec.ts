@@ -8,9 +8,9 @@ import { failRead, signInAs } from './helpers/session';
  * 2026 plans it for everyone (not an If you liked X day), so the page is
  * pinned there through `/dev/home?day=` (served in the e2e build only).
  * The stub (`fixtures/home/toy.ts`): signed out, three paths from Malcolm
- * in the Middle; `GET /home/connected?from=` answers five paths from any
- * show it knows, ending at Dept. Q, MobLand, Succession, Black Mirror, Six
- * Feet Under and Shameless. alex has MobLand (her profile Library),
+ * in the Middle; `GET /home/connected?from=` answers six paths from any
+ * other show it knows, ending at The Mandalorian, MobLand, Succession,
+ * Westworld, Six Feet Under and Shameless. alex has MobLand (her profile Library),
  * Succession and Shameless (the show store's seed) and finished shows of her
  * own; nina has an empty library.
  */
@@ -62,7 +62,7 @@ test.describe('Connected by', () => {
   }) => {
     await signInAs(context, 'alex');
     await page.goto(DAY);
-    await expect(title(page)).toHaveText(/ to Dept\. Q, in 2 steps$/);
+    await expect(title(page)).toHaveText(/ to The Mandalorian, in 2 steps$/);
     const [start] = ((await title(page).textContent()) ?? '').split(' to ');
     // one of alex's own shows, not the day's shared start
     expect(start).not.toBe('Malcolm in the Middle');
@@ -70,7 +70,7 @@ test.describe('Connected by', () => {
     // MobLand, Succession and Shameless (in alex's lists) are left out; three
     // steps lead back to the first
     expect(await titles(page, 3)).toEqual(
-      ['Dept. Q', 'Black Mirror', 'Six Feet Under'].map(
+      ['The Mandalorian', 'Westworld', 'Six Feet Under'].map(
         (end) => `${start} to ${end}, in 2 steps`,
       ),
     );
@@ -83,10 +83,10 @@ test.describe('Connected by', () => {
     await signInAs(context, 'nina');
     await page.goto(DAY);
     await expect(title(page)).toHaveText(
-      'Malcolm in the Middle to Dept. Q, in 2 steps',
+      'Malcolm in the Middle to Better Call Saul, in 2 steps',
     );
     expect(await titles(page, 3)).toEqual(
-      ['Dept. Q', 'MobLand', 'Succession'].map(
+      ['Better Call Saul', 'The Mandalorian', 'Westworld'].map(
         (end) => `Malcolm in the Middle to ${end}, in 2 steps`,
       ),
     );
@@ -112,13 +112,9 @@ test.describe('Connected by on a phone', () => {
     page,
   }) => {
     await page.goto(DAY);
-    // the shell's card (the shared paths, signed out) is replaced by the
-    // streamed one with the same paths: act on the streamed card
-    await expect(
-      page
-        .locator('[data-signed-out-only]')
-        .getByRole('region', { name: 'Connected by' }),
-    ).toHaveCount(0);
+    // signed out, the shell's card is the one on screen: nothing streams over it
+    await expect(page.locator('[data-viewer-none]').first()).toBeAttached();
+    await expect(card(page)).toHaveCount(1);
     await card(page).scrollIntoViewIfNeeded();
     await expect(another(page)).toBeVisible();
     await expect(

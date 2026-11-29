@@ -8,7 +8,6 @@ import {
   type Overview,
   type UpNextItem,
 } from '@tvseri.es/schemas';
-import { isIfYouLikedDay } from '@tvseri.es/utils';
 import {
   getShowSummaries,
   type ShowSummary,
@@ -23,11 +22,7 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
 
-import { getViewerPaths } from '../toy/connected-by/data';
 import { apiDate } from './day';
-import { getHiddenGems, getPickDeck, getPremieres, getToy } from './home';
-import { toyShowIds } from './momentShows';
-import { idsOf, withoutNeighbours } from './neighbours';
 
 /**
  * The streamed half of the home page: only ever called inside a Suspense
@@ -36,7 +31,6 @@ import { idsOf, withoutNeighbours } from './neighbours';
  * a shared cache.
  */
 
-const ROW_LIMIT = 20;
 const CONTINUE_LIMIT = 8;
 
 /**
@@ -102,19 +96,34 @@ export type ContinueWatchingData = Readonly<{
 }>;
 
 /**
- * Continue watching: the viewer's Up next (`/me/overview?view=up-next`, the
- * API skips the blocks the row doesn't draw), then the first two shows'
+ * The viewer's Up next (`/me/overview?view=up-next`, the API skips the
+ * blocks the row doesn't draw): one read per request (`apiFetch` dedupes
+ * it), for the row and for the rows below that give way to it
+ */
+const readUpNext = async (accessToken: string) =>
+  (
+    await apiFetch<Overview>('/me/overview', {
+      accessToken,
+      query: { view: 'up-next' },
+    })
+  ).upNext;
+
+/** The shows Continue watching draws, which no row below it repeats */
+export const continueShowIds = async (accessToken: string) =>
+  (await readUpNext(accessToken))
+    .slice(0, CONTINUE_LIMIT)
+    .map((item) => item.seriesId);
+
+/**
+ * Continue watching: the viewer's Up next, then the first two shows'
  * art. Takes the token, not the session, so it starts while `GET /me` is
  * still on its way.
  */
 export async function getContinueWatching(
   accessToken: string,
 ): Promise<ContinueWatchingData | null> {
-  const overview = await apiFetch<Overview>('/me/overview', {
-    accessToken,
-    query: { view: 'up-next' },
-  });
-  const items = overview.upNext.slice(0, CONTINUE_LIMIT);
+  const upNext = await readUpNext(accessToken);
+  const items = upNext.slice(0, CONTINUE_LIMIT);
   const [head] = items;
   if (!head) {
     return null;
@@ -125,7 +134,7 @@ export async function getContinueWatching(
     loadUpNextArt(head.seriesId),
     loadUpNextArt(items[1]?.seriesId),
   ]);
-  return { count: overview.upNext.length, first, items, second };
+  return { count: upNext.length, first, items, second };
 }
 
 /**
@@ -149,124 +158,36 @@ export async function getGetStarted(
   return isGetStartedDone(status) ? null : status;
 }
 
-/** Shows of a shared section, or none when it is unavailable */
-const showIdsOf = (
-  items:
-    | ReadonlyArray<Readonly<{ id: number }>>
-    | Readonly<{ unavailable: true }>,
-) => (isUnavailable(items) ? [] : idsOf(items));
+/** Because you watched X: the API's picks, planned on the page in `rows.ts` */
+export const readBecauseYouWatched = (accessToken: string, day: string) =>
+  apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
+    accessToken,
+    query: { date: apiDate(day) },
+  });
 
-/** Keeps the picks whose show no neighbour already has */
-function pickedApart(
-  data: BecauseYouWatched,
-  neighbours: ReadonlyArray<ReadonlyArray<number>>,
-  limit = ROW_LIMIT,
-): BecauseYouWatched | null {
-  const kept = new Set(
-    idsOf(
-      withoutNeighbours(
-        data.items.map((item) => item.series),
-        neighbours,
-        limit,
-      ),
-    ),
-  );
-  const items = data.items.filter((item) => kept.has(item.series.id));
-  return data.source && items.length > 0 ? { ...data, items } : null;
-}
+/** If you liked X (the signed-in toy on its days), as the API picks it */
+export const getIfYouLiked = (accessToken: string, day: string) =>
+  apiFetch<BecauseYouWatched>('/me/home/if-you-liked', {
+    accessToken,
+    query: { date: apiDate(day) },
+  });
 
-/** Because you watched X: gives way to the deck above and Hidden gems below */
-export async function getBecauseYouWatched(
-  accessToken: string,
-  day: string,
-): Promise<BecauseYouWatched | null> {
-  const [data, deck, gems] = await Promise.all([
-    apiFetch<BecauseYouWatched>('/me/home/because-you-watched', {
-      accessToken,
-      query: { date: apiDate(day) },
-    }),
-    getPickDeck(day),
-    getHiddenGems(day),
-  ]);
-  return pickedApart(data, [showIdsOf(deck), showIdsOf(gems)]);
-}
-
-/** If you liked X (the signed-in toy): gives way to Premieres above */
-export async function getIfYouLiked(
-  accessToken: string,
-  day: string,
-): Promise<BecauseYouWatched | null> {
-  const [data, premieres] = await Promise.all([
-    apiFetch<BecauseYouWatched>('/me/home/if-you-liked', {
-      accessToken,
-      query: { date: apiDate(day) },
-    }),
-    getPremieres(day),
-  ]);
-  const above = isUnavailable(premieres)
-    ? []
-    : premieres.map((premiere) => premiere.series.id);
-  return pickedApart(data, [above], Number.POSITIVE_INFINITY);
-}
+/** More {genre}, as the API picks it */
+export const readMoreGenre = (accessToken: string) =>
+  apiFetch<MoreGenre>('/me/home/more-genre', { accessToken });
 
 /** More {genre} and each show's numbers for its caption, by id */
-type MoreGenreRead = MoreGenre &
+export type MoreGenreRead = MoreGenre &
   Readonly<{ summaries: Readonly<Record<number, ShowSummary>> }>;
 
 /**
- * More {genre}: gives way to the slot above it, the toy of the day, or on
- * If you liked days what that card shows this viewer.
+ * The row's shows with their numbers: a discover result has no episodes
+ * or length, so Discover's summaries fill them, cached by the ids alone;
+ * unavailable, the tiles show the year
  */
-export async function getMoreGenre(
-  accessToken: string,
-  day: string,
-): Promise<MoreGenreRead | null> {
-  const [data, above] = await Promise.all([
-    apiFetch<MoreGenre>('/me/home/more-genre', { accessToken }),
-    toySlotShowIds(accessToken, day),
-  ]);
-  if (!data.genre) {
-    return null;
-  }
-  const items = withoutNeighbours(data.items, [above], ROW_LIMIT);
-  if (items.length === 0) {
-    return null;
-  }
-  // A discover result has no episodes or length: Discover's summaries fill
-  // them, cached by the ids alone; unavailable, the tiles show the year
+export async function withSummaries(data: MoreGenre): Promise<MoreGenreRead> {
   const summaries = await getShowSummaries(
-    summaryIds(items.map((show) => show.id)),
+    summaryIds(data.items.map((show) => show.id)),
   );
-  return {
-    ...data,
-    items,
-    summaries: isUnavailable(summaries) ? {} : summaries,
-  };
-}
-
-async function toySlotShowIds(
-  accessToken: string,
-  day: string,
-): Promise<ReadonlyArray<number>> {
-  if (isIfYouLikedDay(day)) {
-    // the same call as the slot's (apiFetch dedupes GETs per render)
-    const liked = await getIfYouLiked(accessToken, day).catch(() => null);
-    if (liked) {
-      return liked.items.map((item) => item.series.id);
-    }
-  }
-  const toy = await getToy(day);
-  if (isUnavailable(toy) || !toy) {
-    return [];
-  }
-  if (toy.toy.kind === 'connected-by') {
-    // what the card shows this viewer (the same reads as the slot's)
-    const mine = await getViewerPaths(accessToken, day, toy.toy.paths).catch(
-      () => null,
-    );
-    if (mine) {
-      return toyShowIds({ kind: 'connected-by', paths: mine });
-    }
-  }
-  return toyShowIds(toy.toy);
+  return { ...data, summaries: isUnavailable(summaries) ? {} : summaries };
 }

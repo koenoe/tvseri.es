@@ -1,19 +1,15 @@
 import {
-  getBecauseYouWatched,
   getContinueWatching,
   getGetStarted,
-  getIfYouLiked,
-  getMoreGenre,
   getViewerSession,
   getViewerToken,
-  readAsViewer,
+  withSummaries,
 } from './data/personal';
+import { getViewerRows } from './data/viewer';
 import BecauseYouWatchedRow from './personal/BecauseYouWatchedRow';
 import ContinueWatching from './personal/ContinueWatching';
 import GetStarted from './personal/GetStarted';
 import MoreGenreRow from './personal/MoreGenreRow';
-import { type PlacedProps, ToySection } from './Sections';
-import IfYouLiked from './toy/IfYouLiked';
 
 /**
  * The signed-in touches: Suspense children that read
@@ -66,28 +62,19 @@ export async function ContinueOrGetStarted() {
 
 type DayProps = Readonly<{ day: string }>;
 
+/**
+ * Because you watched X: the viewer's row as the page plans it
+ * (`getViewerRows`: none of the shows drawn above it)
+ */
 export async function BecauseYouWatchedSection({ day }: DayProps) {
-  const data = await readAsViewer((accessToken) =>
-    getBecauseYouWatched(accessToken, day),
-  );
+  const rows = await getViewerRows(day);
+  const data = rows && (await rows.becauseYouWatched);
   return data ? <BecauseYouWatchedRow data={data} /> : null;
 }
 
+/** More {genre}: the last row, none of the shows drawn above it */
 export async function MoreGenreSection({ day }: DayProps) {
-  const data = await readAsViewer((accessToken) =>
-    getMoreGenre(accessToken, day),
-  );
-  return data ? <MoreGenreRow data={data} /> : null;
-}
-
-/** On "If you liked" days: signed in, it takes the toy slot; else the toy */
-export async function ToyOrIfYouLiked({ day, placeholder }: PlacedProps) {
-  const data = await readAsViewer((accessToken) =>
-    getIfYouLiked(accessToken, day).catch(() => null),
-  );
-  return data ? (
-    <IfYouLiked data={data} />
-  ) : (
-    <ToySection day={day} placeholder={placeholder} />
-  );
+  const rows = await getViewerRows(day);
+  const data = rows && (await rows.moreGenre);
+  return data ? <MoreGenreRow data={await withSummaries(data)} /> : null;
 }

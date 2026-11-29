@@ -130,7 +130,10 @@ for (const width of WIDTHS) {
           };
           // the picker's fan runs under its card's edges on purpose, as a
           // hand of cards does: the card clips it and stays in the column
-          const pick = document.querySelector('[data-slot="pick-one"]');
+          // the deck on screen (a shared copy may still sit hidden in the shell)
+          const pick = [
+            ...document.querySelectorAll('[data-slot="pick-one"]'),
+          ].find((element) => element.getClientRects().length > 0);
           const panel = pick?.firstElementChild;
           const fan = panel?.querySelector('.origin-top');
           if (!pick || !panel || !fan?.children.length) out.push('no pick fan');
@@ -171,7 +174,10 @@ for (const width of WIDTHS) {
         await signInAs(context, 'alex');
         await page.goto('/');
         await arrived(page);
-        const tickets = page.locator('#premieres-rail > li');
+        const tickets = page
+          .locator('#premieres-rail')
+          .filter({ visible: true })
+          .locator('> li');
         await expect(tickets.nth(1)).toBeAttached();
         const second = await tickets.nth(1).boundingBox();
         const room = (await clientSize(page)).width;

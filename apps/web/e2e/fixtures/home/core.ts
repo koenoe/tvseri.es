@@ -270,7 +270,7 @@ export const TOP_PICKS: ReadonlyArray<TvSeries> = [
   }),
   series({
     genre: 'Reality',
-    id: 136311,
+    id: 133956,
     poster: 'st_p_traitors.jpg',
     seasons: 4,
     title: 'The Traitors',
@@ -373,7 +373,12 @@ export const PICK_POOL: ReadonlyArray<TvSeries> = [
 /** "Hidden gems": high rating, few votes */
 export const HIDDEN_GEMS: ReadonlyArray<TvSeries> = [
   series({ id: 241554, poster: 'ds_eric_p.jpg', title: 'Eric', year: '2024' }),
-  series({ id: 81349, poster: 'ds_devs_p.jpg', title: 'Devs', year: '2020' }),
+  series({
+    id: 60866,
+    poster: 'ds_haltandcatchfire_p.jpg',
+    title: 'Halt and Catch Fire',
+    year: '2014',
+  }),
   series({
     id: 99966,
     poster: 'ds_badsisters_p.jpg',
@@ -417,9 +422,9 @@ export const HIDDEN_GEMS: ReadonlyArray<TvSeries> = [
     year: '2016',
   }),
   series({
-    id: 61851,
-    poster: 'ds_12monkeys_p.jpg',
-    title: '12 Monkeys',
-    year: '2015',
+    id: 69851,
+    poster: 'ds_counterpart_p.jpg',
+    title: 'Counterpart',
+    year: '2017',
   }),
 ];

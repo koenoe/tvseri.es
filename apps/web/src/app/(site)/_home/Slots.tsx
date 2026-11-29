@@ -3,7 +3,6 @@ import { isIfYouLikedDay } from '@tvseri.es/utils';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 
 import { getFeatureSlot, getToySlot } from './data/home';
-import { ToyOrIfYouLiked } from './Personal';
 import { FeatureSection, SECTION_TITLE, ToySection } from './Sections';
 import { FeatureSkeleton, ToySkeleton } from './Skeletons';
 
@@ -36,11 +35,6 @@ export async function ToySlot({ day }: DayProps) {
   const kind = await getToySlot(day);
   const ifYouLiked = isIfYouLikedDay(day);
   const placeholder = <ToySkeleton ifYouLiked={ifYouLiked} kind={kind} />;
-  const toy = ifYouLiked ? (
-    <ToyOrIfYouLiked day={day} placeholder={placeholder} />
-  ) : (
-    <ToySection day={day} placeholder={placeholder} />
-  );
   return (
     <GuardedSection
       fallback={placeholder}
@@ -48,7 +42,7 @@ export async function ToySlot({ day }: DayProps) {
       placeholder={placeholder}
       title={SECTION_TITLE.toy}
     >
-      {toy}
+      <ToySection day={day} placeholder={placeholder} />
     </GuardedSection>
   );
 }

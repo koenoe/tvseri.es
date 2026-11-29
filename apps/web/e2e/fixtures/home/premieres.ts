@@ -168,6 +168,44 @@ export const PICK_DECK: ReadonlyArray<TvSeries> = PICK_POOL.map((item) => ({
   ...DECK_FIELDS[item.title],
 }));
 
+/** `days` after a `YYYY-MM-DD` day */
+const plusDays = (day: string, days: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * 864e5)
+    .toISOString()
+    .slice(0, 10);
+
+const daysFromToday = (day: string) =>
+  Math.round(
+    (Date.parse(`${day}T00:00:00Z`) -
+      Date.parse(`${FIXTURE_TODAY}T00:00:00Z`)) /
+      864e5,
+  );
+
+/**
+ * `GET /premieres?date=` as the API answers on that day: the fixture's list
+ * moved with it (the same days away), so `/`, which asks for the real
+ * clock's day, draws the whole row on any day, as on Wed 11 Nov
+ */
+export function premieresOn(day: string): Premieres {
+  const offset = daysFromToday(day);
+  if (Number.isNaN(offset) || offset === 0) {
+    return PREMIERES;
+  }
+  const moved = (item: Premiere): Premiere => ({
+    ...item,
+    date: plusDays(item.date, offset),
+  });
+  return {
+    countdown: {
+      ...PREMIERES.countdown,
+      items: PREMIERES.countdown.items.map(moved),
+    },
+    date: day,
+    items: PREMIERES.items.map(moved),
+  };
+}
+
 export const PREMIERES_ROUTES: Readonly<Record<string, StubRoute>> = {
-  '/premieres': () => ok(PREMIERES),
+  '/premieres': (url) =>
+    ok(premieresOn(url.searchParams.get('date') ?? FIXTURE_TODAY)),
 };

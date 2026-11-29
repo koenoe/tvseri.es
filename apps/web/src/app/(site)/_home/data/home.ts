@@ -4,9 +4,7 @@ import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
 import type {
   Feature,
   FeatureOfTheDay,
-  NewRelease,
   NewThisWeek,
-  Premiere,
   Premieres,
   ToyOfTheDay,
   TvSeries,
@@ -15,7 +13,6 @@ import {
   type FeatureKind,
   featureKindOfDay,
   isoWeekOf,
-  leadFirst,
   rotationIndex,
   type ToyKind,
   todayUtc,
@@ -36,9 +33,8 @@ import { untilUtcMidnight } from '@/lib/cache/untilUtcMidnight';
 import { loadTrendingShows } from '@/lib/series/trending';
 
 import { apiDate } from './day';
-import { featureShowIds, toyShowIds } from './momentShows';
-import { idsOf, withoutNeighbours } from './neighbours';
 import { onDay } from './premiereDays';
+import { type HomeRows, planHome, type SharedSources } from './rows';
 
 /**
  * The shared half of the home page: the same for
@@ -48,10 +44,10 @@ import { onDay } from './premiereDays';
  * state is baked into the page, which regenerates on a visit 30 s on until the API
  * answers.
  *
- * Neighbours never repeat (neighbours.ts): a section asks the cached loader
- * next to it which shows it has. When that neighbour is unavailable the
- * section still renders, but is kept only for the short `unavailable` life,
- * so it is deduped again soon.
+ * No show twice on Home (`rows.ts`): the loaders here are the raw reads,
+ * and `getSharedRows` plans the signed-out page from them once, cached. A
+ * signed-in viewer's rows are planned per request from the same reads
+ * (`viewer.ts`).
  *
  * Content of the day takes the day as an argument (`getHomeDay()`, UTC), so
  * every instance shows the same "of the day" and a new day is a new entry.
@@ -59,10 +55,8 @@ import { onDay } from './premiereDays';
 
 /** The spotlight's ten: trending this week, each with a backdrop */
 const SPOTLIGHT_COUNT = 10;
-const ROW_LIMIT = 20;
-const PICK_DECK_SIZE = 7;
-/** The deck and its reserve, for a viewer who has seen some of the seven */
-const PICK_POOL_SIZE = 21;
+
+type Shows = ReadonlyArray<TvSeries>;
 
 /**
  * Today (UTC, `YYYY-MM-DD`): the entry turns over at midnight
@@ -104,71 +98,39 @@ export async function getSpotlightColor(): Promise<string | undefined> {
 }
 
 /**
- * "Top Picks for {month}": the most popular this month, minus the spotlight.
- * Keyed by month (`YYYY-MM`), so a new month is a new list.
+ * "Top Picks for {month}": the most popular this month (30, for the 20 the
+ * row draws after the spotlight). Keyed by month (`YYYY-MM`), so a new
+ * month is a new list.
  */
-export async function getTopPicks(
-  month: string,
-): Promise<ReadonlyArray<TvSeries> | Unavailable> {
+async function topPicksPool(month: string): Promise<Shows | Unavailable> {
   'use cache';
   cacheTag(tags.home, tags.homeMonth(month));
-  const [items, spotlight] = await Promise.all([
-    tryApi(() => apiFetch<TvSeries[]>('/collection/most-popular-this-month')),
-    getSpotlight(),
-  ]);
-  // `short`: the spotlight it gives way to turns over that often
-  cacheLifeFor('short', items, spotlight);
-  if (isUnavailable(items)) {
-    return items;
-  }
-  return withoutNeighbours(
-    items,
-    [isUnavailable(spotlight) ? [] : idsOf(spotlight)],
-    ROW_LIMIT,
+  const items = await tryApi(() =>
+    apiFetch<TvSeries[]>('/collection/most-popular-this-month'),
   );
+  cacheLifeFor('short', items);
+  return items;
 }
 
 /**
- * "Can't decide? Let us pick": seven of the all-time top rated, a different
- * seven each day (date-pure), minus Top Picks. Roll again picks among them
- * on the client. The neighbours below give way to these seven.
+ * "Can't decide? Let us pick": the all-time top rated with a poster, from
+ * a different start each day (date-pure). The deck deals the first seven
+ * no row above draws (signed in: new to the viewer, `rows.ts`); Roll again
+ * picks among them on the client.
  */
-export async function getPickDeck(
-  day: string,
-): Promise<ReadonlyArray<TvSeries> | Unavailable> {
-  const pool = await getPickPool(day);
-  return isUnavailable(pool) ? pool : pool.slice(0, PICK_DECK_SIZE);
-}
-
-/**
- * The deck's pool: the day's seven first, then the rest of the rotation as
- * a reserve. Signed out the deck is the seven; a signed-in viewer is dealt
- * the first seven new to them (`pick/deck.ts`, on the client), so the
- * cached read stays the same for everyone.
- */
-export async function getPickPool(
-  day: string,
-): Promise<ReadonlyArray<TvSeries> | Unavailable> {
+async function pickPool(day: string): Promise<Shows | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const [pool, topPicks] = await Promise.all([
-    tryApi(() => apiFetch<TvSeries[]>('/collection/top-rated')),
-    getTopPicks(day.slice(0, 7)),
-  ]);
-  cacheLifeFor('short', pool, topPicks);
+  const pool = await tryApi(() =>
+    apiFetch<TvSeries[]>('/collection/top-rated'),
+  );
+  cacheLifeFor('short', pool);
   if (isUnavailable(pool)) {
     return pool;
   }
-  const candidates = withoutNeighbours(
-    pool.filter((item) => Boolean(item.posterImage)),
-    [isUnavailable(topPicks) ? [] : idsOf(topPicks)],
-  );
-  if (candidates.length <= PICK_DECK_SIZE) {
-    return candidates;
-  }
+  const candidates = pool.filter((item) => Boolean(item.posterImage));
   const start = rotationIndex(day, candidates.length, 'home-pick-one');
-  return Array.from(
-    { length: Math.min(PICK_POOL_SIZE, candidates.length) },
+  return candidates.map(
     (_, index) => candidates[(start + index) % candidates.length]!,
   );
 }
@@ -178,35 +140,17 @@ export async function getPickPool(
  * in the last ten years. A different set each ISO week (UTC),
  * never last week's; the API picks it from its cached pool and keeps it in
  * its Cache table under the week, so the URL (one CDN key) changes weekly.
- * Gives way to the deck above it and the feature below it, which change
- * daily: the entry is per day, its life `medium`.
  */
-export async function getHiddenGems(
-  day: string,
-): Promise<ReadonlyArray<TvSeries> | Unavailable> {
+async function hiddenGemsPool(week: string): Promise<Shows | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const [gems, deck, feature] = await Promise.all([
-    tryApi(() =>
-      apiFetch<TvSeries[]>('/home/hidden-gems', {
-        query: { week: isoWeekOf(day) },
-      }),
-    ),
-    getPickDeck(day),
-    getFeature(day),
-  ]);
-  cacheLifeFor('medium', gems, deck, feature);
-  if (isUnavailable(gems)) {
-    return gems;
-  }
-  return withoutNeighbours(
-    gems.filter((item) => Boolean(item.posterImage)),
-    [
-      isUnavailable(deck) ? [] : idsOf(deck),
-      isUnavailable(feature) || !feature ? [] : featureShowIds(feature.feature),
-    ],
-    ROW_LIMIT,
+  const gems = await tryApi(() =>
+    apiFetch<TvSeries[]>('/home/hidden-gems', { query: { week } }),
   );
+  cacheLifeFor('medium', gems);
+  return isUnavailable(gems)
+    ? gems
+    : gems.filter((item) => Boolean(item.posterImage));
 }
 
 /**
@@ -285,12 +229,13 @@ async function toyOfDay(
 export type FeatureSlotKind = FeatureKind | 'countdown';
 
 /**
- * What the day's feature slot really draws, for its placeholder: the API's
- * answer (the same cached read the section renders, so no extra request),
- * which differs from the date's plan when the planned kind had nothing (a
- * fall-through) or on a Countdown day; a null kind when the slot draws
- * nothing. When the API is unavailable, the plan (`featureKindOfDay`), the
- * best guess for when it answers.
+ * What the day's feature slot really draws, for its placeholder: the
+ * signed-out page's row (the same cached plan the section renders, so no
+ * extra request), which differs from the date's plan when the planned kind
+ * had nothing (a fall-through), on a Countdown day, or when a row above
+ * already draws its show; a null kind when the slot draws nothing. When the
+ * API is unavailable, the plan (`featureKindOfDay`), the best guess for
+ * when it answers.
  */
 export async function getFeatureSlot(day: string): Promise<
   Readonly<{
@@ -299,128 +244,169 @@ export async function getFeatureSlot(day: string): Promise<
     kind: FeatureSlotKind | null;
   }>
 > {
-  const feature = await getFeature(day);
+  const { feature } = await getSharedRows(day);
   if (isUnavailable(feature)) {
     return { count: null, kind: featureKindOfDay(day) };
   }
-  const drawn = feature?.feature ?? null;
   return {
     count:
-      drawn?.kind === 'stills'
-        ? drawn.stills.length
-        : drawn?.kind === 'countdown'
-          ? drawn.premieres.filter(
+      feature?.kind === 'stills'
+        ? feature.stills.length
+        : feature?.kind === 'countdown'
+          ? feature.premieres.filter(
               (premiere) => !!premiere.series.backdropImage,
             ).length
           : null,
-    kind: drawn?.kind ?? null,
+    kind: feature?.kind ?? null,
   };
 }
 
 /** The toy slot's kind on a day, for its placeholder: as `getFeatureSlot` */
 export async function getToySlot(day: string): Promise<ToyKind | null> {
-  const toy = await getToy(day);
-  return isUnavailable(toy) ? toyKindOfDay(day) : (toy?.toy.kind ?? null);
+  const { toy } = await getSharedRows(day);
+  if (isUnavailable(toy)) {
+    return toyKindOfDay(day);
+  }
+  return toy?.kind === 'toy' ? toy.toy.kind : null;
 }
 
 /**
  * "New this week": what premiered (a new series or a new season) in the
- * week up to `day`, minus the spotlight's shows (as Top Picks) and the
- * feature's and the toy's (as Premieres), led by the highest-ranked show
- * left that has a backdrop (`leadFirst`). The rank stays the API's: the
- * place among the week's premieres, also when a show above it is left out.
+ * week up to `day`, as the API ranks it (the rank stays the API's: the
+ * place among the week's premieres, also when a show above it is left out)
  */
-export async function getNewThisWeek(
-  day: string,
-): Promise<ReadonlyArray<NewRelease> | Unavailable> {
+async function newThisWeekOf(day: string): Promise<NewThisWeek | Unavailable> {
   'use cache';
   cacheTag(tags.home);
   const date = apiDate(day);
-  const [answer, spotlight, feature, toy] = await Promise.all([
-    tryApi(() =>
-      apiFetch<NewThisWeek>('/home/new-this-week', { query: { date } }),
-    ),
-    getSpotlight(),
-    getFeature(day),
-    getToy(day),
-  ]);
+  const answer = await tryApi(() =>
+    apiFetch<NewThisWeek>('/home/new-this-week', { query: { date } }),
+  );
   const standIn = !isUnavailable(answer) && isStandIn(answer, date);
-  // `short`, as the spotlight it gives way to
-  cacheLifeFor(
-    standIn ? 'unavailable' : 'short',
-    answer,
-    spotlight,
-    feature,
-    toy,
-  );
-  if (isUnavailable(answer)) {
-    return answer;
-  }
-  const taken = [
-    isUnavailable(spotlight) ? [] : idsOf(spotlight),
-    isUnavailable(feature) || !feature ? [] : featureShowIds(feature.feature),
-    isUnavailable(toy) || !toy ? [] : toyShowIds(toy.toy),
-  ];
-  const kept = new Set(
-    idsOf(
-      withoutNeighbours(
-        answer.items.map((item) => item.series),
-        taken,
-      ),
-    ),
-  );
-  return leadFirst(answer.items.filter((item) => kept.has(item.series.id)));
+  cacheLifeFor(standIn ? 'unavailable' : 'short', answer);
+  return answer;
 }
 
 /**
- * Premieres (new shows and new seasons) as seen on `day`, minus the shows
- * of New this week above it and the feature and toy of the day around it.
- * Asked with the day (`?date=`): the API builds today's list either way,
- * but the day in the URL gives each day its own CDN copy, so the first
- * render of a new day never gets yesterday's list served stale.
+ * Premieres (new shows and new seasons) as seen on `day`. Asked with the
+ * day (`?date=`): the API builds today's list either way, but the day in
+ * the URL gives each day its own CDN copy, so the first render of a new
+ * day never gets yesterday's list served stale.
  */
-export async function getPremieres(
-  day: string,
-): Promise<ReadonlyArray<Premiere> | Unavailable> {
+async function premieresOf(day: string): Promise<Premieres | Unavailable> {
   'use cache';
   cacheTag(tags.home);
-  const [premieres, newThisWeek, feature, toy] = await Promise.all([
-    tryApi(() =>
-      apiFetch<Premieres>('/premieres', { query: { date: apiDate(day) } }),
-    ),
-    getNewThisWeek(day),
-    getFeature(day),
-    getToy(day),
-  ]);
+  const premieres = await tryApi(() =>
+    apiFetch<Premieres>('/premieres', { query: { date: apiDate(day) } }),
+  );
   const standIn = !isUnavailable(premieres) && isStandIn(premieres, day);
+  cacheLifeFor(standIn ? 'unavailable' : 'short', premieres);
+  return premieres;
+}
+
+/** A read's value, or Unavailable as it is */
+const mapRead = <T, U>(
+  read: Promise<T | Unavailable>,
+  map: (value: T) => U,
+): Promise<U | Unavailable> =>
+  read.then((value) => (isUnavailable(value) ? value : map(value)));
+
+/** The day's reads as they answered, for a stand-in check */
+const readsOf = (day: string) => ({
+  feature: getFeature(day),
+  newThisWeek: newThisWeekOf(day),
+  premieres: premieresOf(day),
+  toy: getToy(day),
+});
+
+/**
+ * The shared reads Home is built from (`rows.ts`), each its own cached
+ * loader on its own life: the same for every visitor, signed in or not.
+ */
+export function homeSources(
+  day: string,
+  reads: ReturnType<typeof readsOf> = readsOf(day),
+): SharedSources {
+  return {
+    feature: mapRead(reads.feature, (result) => result?.feature ?? null),
+    hiddenGems: hiddenGemsPool(isoWeekOf(day)),
+    newThisWeek: mapRead(reads.newThisWeek, (answer) => answer.items),
+    pick: pickPool(day),
+    // drawn on their backdrop: one without it is left out (the API already
+    // does; a cached older answer may not)
+    premieres: mapRead(reads.premieres, (answer) =>
+      onDay(answer.items, day).filter((item) => !!item.series.backdropImage),
+    ),
+    spotlight: getSpotlight(),
+    topPicks: topPicksPool(day.slice(0, 7)),
+    toy: mapRead(reads.toy, (result) => result?.toy ?? null),
+  };
+}
+
+/** Home's rows as every signed-out visitor gets them */
+export type SharedRows = Readonly<{
+  [Row in keyof SharedSources]: Awaited<HomeRows[Row]>;
+}>;
+
+/**
+ * The signed-out page's rows, planned once (`planHome`, no show twice) and
+ * cached for the day on the shortest life of what it is built from: a
+ * failed read or another day's stand-in keeps it only for the outage life,
+ * so it is planned again soon. The reads are their own cached loaders, so
+ * planning again costs no request for the ones that answered.
+ */
+export async function getSharedRows(day: string): Promise<SharedRows> {
+  'use cache';
+  cacheTag(tags.home);
+  const date = apiDate(day);
+  const reads = readsOf(day);
+  const rows = planHome(homeSources(day, reads));
+  const [feature, toy, newThisWeek, premieres] = await Promise.all([
+    reads.feature,
+    reads.toy,
+    reads.newThisWeek,
+    reads.premieres,
+  ]);
+  const standIn =
+    [feature, toy, newThisWeek].some(
+      (read) => !!read && !isUnavailable(read) && isStandIn(read, date),
+    ) ||
+    (!isUnavailable(premieres) && isStandIn(premieres, day));
+  const [
+    spotlight,
+    topPicks,
+    pick,
+    hiddenGems,
+    featureRow,
+    newThisWeekRow,
+    premieresRow,
+    toyRow,
+  ] = await Promise.all([
+    rows.spotlight,
+    rows.topPicks,
+    rows.pick,
+    rows.hiddenGems,
+    rows.feature,
+    rows.newThisWeek,
+    rows.premieres,
+    rows.toy,
+  ]);
+  const shared = {
+    feature: featureRow,
+    hiddenGems,
+    newThisWeek: newThisWeekRow,
+    pick,
+    premieres: premieresRow,
+    spotlight,
+    topPicks,
+    toy: toyRow,
+  };
+  // `short`: the spotlight every row gives way to turns over that often
   cacheLifeFor(
     standIn ? 'unavailable' : 'short',
-    premieres,
-    newThisWeek,
+    ...Object.values(shared),
     feature,
     toy,
   );
-  if (isUnavailable(premieres)) {
-    return premieres;
-  }
-  // drawn on their backdrop: one without it is left out (the API already
-  // does; a cached older answer may not)
-  const items = onDay(premieres.items, day).filter(
-    (item) => !!item.series.backdropImage,
-  );
-  const taken = [
-    isUnavailable(newThisWeek) ? [] : newThisWeek.map((item) => item.series.id),
-    isUnavailable(feature) || !feature ? [] : featureShowIds(feature.feature),
-    isUnavailable(toy) || !toy ? [] : toyShowIds(toy.toy),
-  ];
-  const kept = new Set(
-    idsOf(
-      withoutNeighbours(
-        items.map((item) => item.series),
-        taken,
-        ROW_LIMIT,
-      ),
-    ),
-  );
-  return items.filter((item) => kept.has(item.series.id));
+  return shared;
 }

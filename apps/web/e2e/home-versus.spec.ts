@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { TOLERANCE } from './helpers/parity';
-import { signInAs } from './helpers/session';
+import { signInAs, stubFault } from './helpers/session';
 
 /**
  * Versus, the toy of the day. Sun 15 Nov 2026 plans
@@ -138,8 +138,8 @@ test.describe('Versus', () => {
     expect(seen).toEqual([
       'Dark',
       'The Bear',
-      'Severance',
-      'Slow Horses',
+      'Fargo',
+      'The Leftovers',
       'Line of Duty',
       '12 Monkeys',
     ]);
@@ -164,17 +164,12 @@ test.describe('Versus', () => {
     await signInAs(context, 'alex');
     await holdWrites(page);
     // the viewer's library: The Bear in progress (the rig's own viewers
-    // track invented shows)
-    await page.route('**/api/me/library-ids', (route) =>
-      route.fulfill({
-        json: {
-          favorites: [],
-          inProgress: [136315],
-          watched: [],
-          watchlist: [],
-        },
-      }),
-    );
+    // track invented shows); the server deals the pairs from it
+    await stubFault('alex', {
+      body: { favorites: [], inProgress: [136315], watched: [], watchlist: [] },
+      mode: 'answer',
+      path: '/me/library-ids',
+    });
     await page.goto(DAY);
     await expect(
       card(page).getByRole('heading', {

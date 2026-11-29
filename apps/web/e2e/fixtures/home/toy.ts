@@ -323,6 +323,20 @@ const pathVia = (
  * Malcolm to Better Call Saul through Breaking Bad, then two
  * more paths from Malcolm through Breaking Bad to other shows
  */
+const MANDALORIAN = series({
+  id: 82856,
+  poster: 'pp_p_mandalorian.jpg',
+  title: 'The Mandalorian',
+  year: '2019',
+});
+
+const WESTWORLD = series({
+  id: 63247,
+  poster: 'pp_p_westworld.jpg',
+  title: 'Westworld',
+  year: '2016',
+});
+
 const PATHS: ReadonlyArray<ConnectedPath> = [
   pathVia(
     MALCOLM,
@@ -340,12 +354,7 @@ const PATHS: ReadonlyArray<ConnectedPath> = [
       'Gus Fring',
       'Moff Gideon',
     ]),
-    series({
-      id: 82856,
-      poster: 'pp_p_mandalorian.jpg',
-      title: 'The Mandalorian',
-      year: '2019',
-    }),
+    MANDALORIAN,
   ),
   pathVia(
     MALCOLM,
@@ -354,12 +363,7 @@ const PATHS: ReadonlyArray<ConnectedPath> = [
       'Jesse Pinkman',
       'Caleb Nichols',
     ]),
-    series({
-      id: 63247,
-      poster: 'pp_p_westworld.jpg',
-      title: 'Westworld',
-      year: '2016',
-    }),
+    WESTWORLD,
   ),
 ];
 
@@ -385,10 +389,11 @@ const side = (
 
 /**
  * Versus: Dark and Devs first, then five
- * more pairs. Severance is in the member's library (`nina`, watched), so
- * signed in as her that pair is left out; `e2e/home-versus.spec.ts` answers
- * the viewer's library with The Bear in progress for the same check.
- * Severance and Silo have the same number of seasons (no winner on that row).
+ * more pairs, none of them in a row above it on Home (a pair with a show
+ * drawn above is left out: `data/rows.ts`); `e2e/home-versus.spec.ts`
+ * answers the viewer's library with The Bear in progress to leave its pair
+ * out. Fargo and True Detective have the same number of seasons (no winner
+ * on that row).
  */
 const VERSUS: Toy = {
   kind: 'versus',
@@ -422,31 +427,31 @@ const VERSUS: Toy = {
       }),
     },
     {
-      left: side(95396, 'Severance', 'ds_severance_p.jpg', {
-        episodes: 19,
-        seasons: 2,
-        voteAverage: 8.4,
-        years: '2022–',
+      left: side(60622, 'Fargo', 'ds_fargo_p.jpg', {
+        episodes: 51,
+        seasons: 4,
+        voteAverage: 8.3,
+        years: '2014–',
       }),
-      right: side(125988, 'Silo', 'ds_silo_p.jpg', {
-        episodes: 20,
-        seasons: 2,
-        voteAverage: 8.1,
-        years: '2023–',
+      right: side(46648, 'True Detective', 'ds_truedetective_p.jpg', {
+        episodes: 30,
+        seasons: 4,
+        voteAverage: 8.3,
+        years: '2014–',
       }),
     },
     {
-      left: side(95480, 'Slow Horses', 'ds_slowhorses_p.jpg', {
-        episodes: 30,
-        seasons: 5,
+      left: side(54344, 'The Leftovers', 'ds_leftovers_p.jpg', {
+        episodes: 28,
+        seasons: 3,
         voteAverage: 8.1,
-        years: '2022–',
+        years: '2014–2017',
       }),
-      right: side(61859, 'The Night Manager', 'ds_nightmanager_p.jpg', {
-        episodes: 12,
-        seasons: 2,
-        voteAverage: 7.7,
-        years: '2016–',
+      right: side(62560, 'Mr. Robot', 'ds_mrrobot_p.jpg', {
+        episodes: 45,
+        seasons: 4,
+        voteAverage: 8.5,
+        years: '2015–2019',
       }),
     },
     {
@@ -547,11 +552,6 @@ export const IF_YOU_LIKED: BecauseYouWatched = {
   },
 };
 
-const byTitle = (
-  list: ReadonlyArray<TvSeries>,
-  title: string,
-): TvSeries | undefined => list.find((show) => show.title === title);
-
 /** A show of the profile rig (the signed-in viewers' libraries) as a series */
 const profileSeries = (id: number): TvSeries | undefined => {
   const show = showById(id);
@@ -569,16 +569,21 @@ const MOBLAND_ID = 990010;
 /**
  * `GET /home/connected?from=`: paths from any show the fixtures know (Home's
  * and the profile rig's, where the signed-in viewers' libraries
- * live), through Breaking Bad, to Dept. Q, MobLand, Succession, Black
- * Mirror, Six Feet Under and Shameless (never the start itself)
+ * live), through Breaking Bad, to The Mandalorian, MobLand, Succession,
+ * Westworld, Six Feet Under and Shameless (never the start itself, and as
+ * the API never a trending show); from the day's start, the toy's own paths
+ * (the API's toy is that start's build)
  */
 function pathsFrom(start: TvSeries): ReadonlyArray<ConnectedPath> {
+  if (start.id === MALCOLM.id) {
+    return PATHS;
+  }
   const liked = IF_YOU_LIKED.items.map((item) => item.series);
   const ends = [
-    byTitle(TRENDING, 'Dept. Q'),
+    MANDALORIAN,
     profileSeries(MOBLAND_ID),
     liked[0],
-    byTitle(TRENDING, 'Black Mirror'),
+    WESTWORLD,
     liked[1],
     liked[2],
   ].filter(

@@ -1,16 +1,10 @@
 import type { ConnectedPath, LibraryIds, TvSeries } from '@tvseri.es/schemas';
 import { rotationIndex } from '@tvseri.es/utils';
 
-import { isNewToViewer } from '@/lib/marking/librarySets';
-
 /**
  * Connected by's paths read as shows (plain, no server-only: unit-tested):
- * a path's two ends, where a viewer's path starts and which of that
- * start's paths they get.
+ * a path's two ends and where a viewer's path starts.
  */
-
-/** The paths the card steps through with "Another path" */
-const PATHS_SHOWN = 3;
 
 const showsOf = (path: ConnectedPath): TvSeries[] =>
   path.nodes.flatMap((node) => (node.type === 'show' ? [node.series] : []));
@@ -35,21 +29,4 @@ export function viewerStart(ids: LibraryIds, day: string): number | undefined {
     }
   }
   return undefined;
-}
-
-/**
- * The first paths whose end is in none of the viewer's lists (watching,
- * finished, watchlist, favourites: `isNewToViewer`). The shows on the way
- * may be theirs: only the end is the suggestion.
- */
-export function unseenPaths(
-  paths: ReadonlyArray<ConnectedPath>,
-  ids: LibraryIds,
-): ReadonlyArray<ConnectedPath> {
-  return paths
-    .filter((path) => {
-      const end = endOf(path);
-      return end !== undefined && isNewToViewer(ids, end.id);
-    })
-    .slice(0, PATHS_SHOWN);
 }

@@ -6,7 +6,12 @@ import {
   SHIFT_OBSERVER,
   TOLERANCE,
 } from './helpers/parity';
-import { setLibraryHint, signInAs, stubFault } from './helpers/session';
+import {
+  releaseHeld,
+  setLibraryHint,
+  signInAs,
+  stubFault,
+} from './helpers/session';
 import { fontsSettled, untilStable } from './helpers/viewport';
 
 /**
@@ -21,6 +26,17 @@ const VERSUS_DAY = '/dev/home?day=2026-11-15';
 
 /** Tue 10 Nov 2026: If you liked X signed in, Where are they set? signed out */
 const IF_YOU_LIKED_DAY = '/dev/home?day=2026-11-10';
+
+/** The shared rows a signed-in viewer's library plans (`data/rows.ts`) */
+const ROWS_ON_THE_LIBRARY = [
+  'top-picks',
+  'pick-one',
+  'hidden-gems',
+  'feature',
+  'new-this-week',
+  'premieres',
+  'toy',
+];
 
 /** The visible placeholders other than those named in `except` */
 const visiblePlaceholders = (page: Page, except: ReadonlyArray<string>) =>
@@ -62,38 +78,38 @@ test.describe('home: nothing moves for a signed-in viewer', () => {
   }) => {
     await signInAs(context, 'alex');
     await setLibraryHint(context, 'alex', [136315]);
-    // the library answers only once the toy is on screen
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route('**/api/me/library-ids', async (route) => {
-      await gate;
-      await route.fallback();
+    // the library (which every row under the spotlight is planned with, on
+    // the server) answers only once the toy's placeholder is on screen
+    await stubFault('alex', {
+      body: { favorites: [], inProgress: [], watched: [136315], watchlist: [] },
+      held: true,
+      mode: 'answer',
+      path: '/me/library-ids',
     });
     await page.addInitScript(SHIFT_OBSERVER);
-    await page.goto(VERSUS_DAY);
+    // not to `load`: the document's stream ends only once the library answers
+    await page.goto(VERSUS_DAY, { waitUntil: 'commit' });
     // the page has streamed in (before that every placeholder sits in a
     // hidden segment, and "none visible" below would hold at once)
     await expect(
       page.locator('[data-placeholder="toy"]').filter({ visible: true }),
     ).toHaveCount(1);
-    // every other section has arrived; Pick one for me waits on the library
-    // too (it deals only shows new to the viewer)
+    // every section the library doesn't plan has arrived; the shared rows
+    // hold their placeholders until it answers
     await expect
-      .poll(() => visiblePlaceholders(page, ['toy', 'pick-one']), {
+      .poll(() => visiblePlaceholders(page, ROWS_ON_THE_LIBRARY), {
         timeout: 30_000,
       })
       .toEqual([]);
     await fontsSettled(page);
 
-    // the toy's place at the top of the screen, the row under it in view
-    // (the section above it ends 80px down)
+    // the toy's place 80px down the screen, the row under it in view
     await page.evaluate(() => {
-      const card = document.querySelector('[data-slot="toy"]');
-      const above = card?.previousElementSibling;
-      const top = above
-        ? above.getBoundingClientRect().bottom + window.scrollY - 80
+      const held = [
+        ...document.querySelectorAll('[data-placeholder="toy"]'),
+      ].find((element) => element.getClientRects().length > 0);
+      const top = held
+        ? held.getBoundingClientRect().top + window.scrollY - 80
         : 0;
       window.scrollTo(0, top);
     });
@@ -106,7 +122,7 @@ test.describe('home: nothing moves for a signed-in viewer', () => {
       (window as unknown as { __shifts: unknown[] }).__shifts.length = 0;
     });
 
-    release();
+    await releaseHeld('alex');
     const versus = page.getByRole('region', { name: 'Versus' });
     await expect(versus).toBeVisible();
     // the card and the page under it have stopped moving (a late shift counts)
@@ -175,9 +191,11 @@ test.describe('home: nothing moves for a signed-in viewer', () => {
       '[data-placeholder^="toy"]',
       'data-placeholder',
     );
-    await expect(page.locator('[data-slot="toy"]')).toBeVisible({
-      timeout: 30_000,
-    });
+    // the shared card (hidden for a signed-in viewer) stays in the shell
+    // until the viewer's own replaces it
+    await expect(
+      page.locator('[data-slot="toy"]').filter({ visible: true }),
+    ).toBeVisible({ timeout: 30_000 });
     const loaded = await visibleBox(page, '[data-slot^="toy"]', 'data-slot');
     console.log(
       `new viewer, If you liked day: held ${JSON.stringify(held)} loaded ${JSON.stringify(loaded)}`,

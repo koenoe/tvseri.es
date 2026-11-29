@@ -1,0 +1,72 @@
+import 'server-only';
+
+import type { LibraryIds, Toy } from '@tvseri.es/schemas';
+import { isIfYouLikedDay } from '@tvseri.es/utils';
+import { cache } from 'react';
+
+import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import { fetchLibraryIds } from '@/lib/marking/server/api';
+
+import { getOwnPaths } from '../toy/connected-by/data';
+import { startOf } from '../toy/connected-by/viewerPaths';
+import { homeSources } from './home';
+import {
+  continueShowIds,
+  getIfYouLiked,
+  readAsViewer,
+  readBecauseYouWatched,
+  readMoreGenre,
+} from './personal';
+import { type HomeRows, planHome } from './rows';
+import { within } from './within';
+
+/**
+ * A signed-in viewer's Home, planned per request (never in a `use cache`
+ * scope): the same shared reads as the signed-out page, their library (one
+ * read, `/me/library-ids`) and their own rows in their places. Every read is
+ * started once here and shared by every section (`cache`, and `apiFetch`
+ * dedupes the GETs the rows themselves make: Continue watching's).
+ */
+/**
+ * How long the shared rows wait for the library and Continue watching's
+ * shows before they draw without them (unfiltered, nothing claimed): far
+ * under the reads' own 10 s timeout, so a slow read never holds the page
+ * behind its placeholders
+ */
+const PLAN_WAIT_MS = 3000;
+
+const viewerRows = cache((accessToken: string, day: string): HomeRows => {
+  const shared = homeSources(day);
+  const library = within<LibraryIds | null>(
+    fetchLibraryIds(accessToken),
+    PLAN_WAIT_MS,
+    null,
+  );
+  const ownPaths = Promise.all([shared.toy, library]).then(([toy, ids]) =>
+    ids && isConnectedBy(toy) ? getOwnPaths(ids, day, sharedStart(toy)) : [],
+  );
+  return planHome(shared, {
+    becauseYouWatched: readBecauseYouWatched(accessToken, day),
+    continueWatching: within(continueShowIds(accessToken), PLAN_WAIT_MS, []),
+    ifYouLiked: isIfYouLikedDay(day) ? getIfYouLiked(accessToken, day) : null,
+    library,
+    moreGenre: readMoreGenre(accessToken),
+    ownPaths,
+  });
+});
+
+type ConnectedBy = Extract<Toy, Readonly<{ kind: 'connected-by' }>>;
+
+const isConnectedBy = (toy: Toy | null | Unavailable): toy is ConnectedBy =>
+  !!toy && !isUnavailable(toy) && toy.kind === 'connected-by';
+
+const sharedStart = (toy: ConnectedBy) =>
+  toy.paths[0] ? startOf(toy.paths[0])?.id : undefined;
+
+/**
+ * The signed-in viewer's own rows; null signed out. Throws when the
+ * session can't be read (`readAsViewer`): a personal row shows its failed
+ * state.
+ */
+export const getViewerRows = (day: string): Promise<HomeRows | null> =>
+  readAsViewer(async (accessToken) => viewerRows(accessToken, day));

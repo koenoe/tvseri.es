@@ -7,10 +7,7 @@ import type { PickCardItem } from './PickDeck';
 import { pickMeta, pickWhy } from './pickWhy';
 
 type Props = Readonly<{
-  /**
-   * the day's seven, then a reserve (cached, the same for everyone): the
-   * viewer is dealt from it on the client (`dealPick`)
-   */
+  /** The cards dealt (`rows.ts`): the day's seven, or the viewer's own */
   pool: ReadonlyArray<TvSeries>;
   /** `YYYY-MM-DD` the why lines are written for (the page's day) */
   day: string;
@@ -33,5 +30,5 @@ export default function PickOneForMe({ day, pool, states }: Props) {
     title: series.title,
     why: pickWhy(series, day),
   }));
-  return <PickCard pool={cards} states={states} />;
+  return <PickCard cards={cards} states={states} />;
 }

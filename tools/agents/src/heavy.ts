@@ -21,8 +21,8 @@ import { liveness, toArgv } from './serve.ts';
 export type HeavyRecord = Readonly<{
   acquiredAt?: string;
   branch: string;
-  /** The heavy command itself, once started (the lock stays valid while it runs, even if the wrapper dies). */
-  child?: ProcIdentity;
+  /** The heavy commands running (the lock stays valid while any runs, even if the wrapper dies). */
+  children?: readonly ProcIdentity[];
   command: string;
   heartbeatAt: string;
   id: string;
@@ -59,7 +59,7 @@ export const readConfig = (
 
 const isRecordLive = (record: HeavyRecord, live: Liveness): boolean =>
   live.isSame(record) ||
-  (record.child !== undefined && live.isSame(record.child));
+  (record.children ?? []).some((child) => live.isSame(child));
 
 type Loaded = Readonly<{ path: string; record: HeavyRecord }>;
 
@@ -314,12 +314,19 @@ export const withHeavySlot = async (
     writeJsonAtomic(acquired, lock);
   }, 15_000);
   try {
+    // The lock lists every running child, so it outlives a killed wrapper
+    // while any of them runs
+    const recordChildren = () => {
+      if (readJson<HeavyRecord>(acquired)?.id !== record.id) return;
+      lock = { ...lock, children: [...children] };
+      writeJsonAtomic(acquired, lock);
+    };
     return await run({ AGENTS_HEAVY_SLOT: acquired }, (identity) => {
       children.add(identity);
-      lock = { ...lock, child: identity };
-      writeJsonAtomic(acquired, lock);
+      recordChildren();
       return () => {
         children.delete(identity);
+        recordChildren();
       };
     });
   } finally {

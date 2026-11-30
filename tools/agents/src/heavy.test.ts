@@ -72,13 +72,16 @@ describe('heavy semaphore', () => {
     expect(tryAcquire(dir, t2, two, 1, onlyTwo).acquired).toBe(slot);
   });
 
-  it('keeps a lock while the job runs even if its wrapper died', () => {
-    const child = { lstart: 'child', pid: 77 };
+  it('keeps a lock while any of its jobs runs, even if its wrapper died (a checks phase runs several at once)', () => {
+    const lint = { lstart: 'lint', pid: 71 };
+    const types = { lstart: 'types', pid: 72 };
+    const knip = { lstart: 'knip', pid: 73 };
     writeJsonAtomic(join(dir, 'slots', 'slot-0.json'), {
       ...record(1, 1),
-      child,
+      children: [lint, types, knip],
     });
-    expect(pruneStale(dir, fakeLiveness([child]))).toHaveLength(0);
+    // the wrapper, lint and knip are gone; check-types still runs
+    expect(pruneStale(dir, fakeLiveness([types]))).toHaveLength(0);
     expect(pruneStale(dir, fakeLiveness([]))).toHaveLength(1);
   });
 

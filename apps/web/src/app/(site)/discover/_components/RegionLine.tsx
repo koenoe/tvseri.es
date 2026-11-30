@@ -1,7 +1,10 @@
 'use client';
 
+import { useLayoutEffect } from 'react';
+
 import { globeGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
+import { ensureRegionHint } from '@/lib/region/regionHint';
 import { regionLine } from '@/lib/region/regionLine';
 import { useRegion } from '@/lib/region/useRegion';
 
@@ -28,6 +31,19 @@ const PLACEHOLDER = (
 );
 
 /**
+ * The placeholder, with the hint it draws from: a document that opened on
+ * another page has none yet (the pre-paint script draws the line on Discover
+ * only), so it is applied here before the first paint. On Discover's own
+ * document the script already did, and this does nothing.
+ */
+function Placeholder() {
+  // the hint lives on <html>, outside React; a layout effect, so it is
+  // there in the frame the placeholder first paints in
+  useLayoutEffect(ensureRegionHint, []);
+  return PLACEHOLDER;
+}
+
+/**
  * "Streaming in the United Kingdom": the viewer's saved country, else where
  * the request comes from (`/api/region`). A client piece, so the Discover
  * page stays fully static and no view runs a function for it; drawn before
@@ -36,7 +52,7 @@ const PLACEHOLDER = (
 export default function RegionLine() {
   const region = useRegion();
   if (!region) {
-    return PLACEHOLDER;
+    return <Placeholder />;
   }
   return (
     <MetaItem icon={globeGlyph} tone="highlight">

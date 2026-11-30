@@ -71,7 +71,13 @@ export const formatSinceButton = (day: number, now: number) =>
       : DAY_MONTH_YEAR_PATTERN,
   );
 
-const COUNT = new Intl.NumberFormat('en-GB');
+// Made on first use: building it loads its locale data, which every page
+// that imports this module would pay on load
+let count: Intl.NumberFormat | undefined;
+const formatCount = (value: number) => {
+  count ??= new Intl.NumberFormat('en-GB');
+  return count.format(value);
+};
 
 /** The How far back row's line: what the choice reads */
 export const sinceLine = (
@@ -82,7 +88,7 @@ export const sinceLine = (
   if (scope.kind === 'everything') {
     return total === null
       ? 'Your whole history, in one go.'
-      : `All ${COUNT.format(total)} episodes in its history, in one go.`;
+      : `All ${formatCount(total)} episodes in its history, in one go.`;
   }
   return resumeFrom !== null && scope.since === dayOf(resumeFrom)
     ? 'Carries on from your last sync. Pick an earlier day to read further back.'

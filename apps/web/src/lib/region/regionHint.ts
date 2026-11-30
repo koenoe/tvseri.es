@@ -1,4 +1,6 @@
-import type { regionLine } from './regionLine';
+import { readDisplayUsername } from '@/auth/displayUsername';
+
+import { regionLine } from './regionLine';
 
 /**
  * The viewer's region on this browser, so Discover's "Streaming in …" line
@@ -82,4 +84,42 @@ export function applyRegionHint(
   } catch {
     // no stylesheet support or storage: the slot keeps its default width
   }
+}
+
+/**
+ * The hint for a document that opened on another page: its pre-paint script
+ * skips the line (only Discover draws it), so Discover's placeholder, on a
+ * client navigation there, applies it before its first paint (a layout
+ * effect) when no earlier one did. The pre-paint script's adopt helper and
+ * arguments, from the browser.
+ */
+export function ensureRegionHint(): void {
+  const root = document.documentElement;
+  if (root.hasAttribute('data-region')) {
+    return;
+  }
+  let storage: Storage | null = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    // blocked storage: the browser language's guess
+  }
+  const adopt = (declarations: string) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`:root{${declarations}}`);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  };
+  applyRegionHint(
+    root,
+    adopt,
+    storage,
+    readDisplayUsername(document.cookie),
+    Date.now(),
+    navigator.language || '',
+    REGION_HINT_KEY,
+    REGION_HINT_VERSION,
+    REGION_HINT_MAX_AGE_MS,
+    readRegionHint,
+    regionLine,
+  );
 }

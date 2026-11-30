@@ -2,7 +2,7 @@
 
 import { type ComponentType, useEffect, useState } from 'react';
 
-import whenIdle from '@/lib/lazy/whenIdle';
+import whenIdle, { IDLE_PRELOAD } from '@/lib/lazy/whenIdle';
 import {
   OPEN_SEARCH_EVENT,
   type OpenSearchDetail,
@@ -28,9 +28,6 @@ const fresh = (detail: OpenSearchDetail): Opening => {
   openings += 1;
   return { ...detail, id: openings, open: true };
 };
-
-/** The overlay's idle preload: at most 4 s in, 1.5 s where idle callbacks are missing */
-const IDLE_PRELOAD = { fallbackDelay: 1500, timeout: 4000 } as const;
 
 /**
  * What opens search: `openSearch()` and ⌘K/⌘F (Ctrl elsewhere), the keys

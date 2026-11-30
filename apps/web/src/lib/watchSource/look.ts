@@ -11,7 +11,7 @@ import {
 } from '@tvseri.es/schemas';
 import { generateTmdbImageUrl } from '@tvseri.es/utils';
 
-import { APP_TILES } from '@/components/brand/appTiles';
+import { APP_NAMES } from '@/components/brand/appNames';
 
 /**
  * How a watch's source reads everywhere it shows (History's rows and
@@ -40,14 +40,14 @@ export function sourceLabel(source: WatchSource): string {
     return 'Marked here';
   }
   const app = appOf(source);
-  const name = app ? APP_TILES[app].name : source;
+  const name = app ? APP_NAMES[app] : source;
   return source === 'plex' ? name : `${name} sync`;
 }
 
 /** The service in a sentence: "Netflix" for its sync, else the label */
 export function sourceName(source: WatchSource): string {
   const app = appOf(source);
-  return app ? APP_TILES[app].name : sourceLabel(source);
+  return app ? APP_NAMES[app] : sourceLabel(source);
 }
 
 /** The source's logo at the tag's size; null draws a glyph (CSV, here) */

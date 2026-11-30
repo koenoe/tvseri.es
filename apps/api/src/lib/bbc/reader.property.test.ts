@@ -49,9 +49,6 @@ vi.mock('./iplayer', async (original) => ({
         },
   readProgramme: async (pid: string) => state.programmes.get(pid) ?? 'unknown',
 }));
-vi.mock('@/lib/connections/pace', () => ({
-  createPacer: () => async () => {},
-}));
 
 fc.configureGlobal({ numRuns: 200, seed: 20261130 });
 

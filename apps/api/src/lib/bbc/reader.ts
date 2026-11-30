@@ -11,7 +11,6 @@ import {
   openJar,
   secretFromCookies,
 } from '@/lib/connections/jar';
-import { createPacer } from '@/lib/connections/pace';
 import {
   type HistoryEntry,
   type HistoryPage,
@@ -262,15 +261,11 @@ export const bbcReader: ServiceReader = {
     if (!jar) {
       return readFailure('read-failed');
     }
-    // A resumed run's pages never go back to back
-    const pace = createPacer();
     return {
       ok: true,
       session: {
-        readPage: async (page, options) => {
-          await pace();
-          return readWatched(jar, page, options?.readPast);
-        },
+        // The sync loop pauses between pages
+        readPage: (page, options) => readWatched(jar, page, options?.readPast),
         // Whatever the BBC renews on a read is stored after the page
         get secret() {
           return jarSecret(jar, secret);

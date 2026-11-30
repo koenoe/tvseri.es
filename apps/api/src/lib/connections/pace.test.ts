@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createPacer, humanPauseMs } from './pace';
+import { createPacer, pauseMs } from './pace';
 
-describe('humanPauseMs', () => {
-  it('stays between 1.5 and 4 seconds', () => {
-    expect(humanPauseMs(() => 0)).toBe(1500);
-    expect(humanPauseMs(() => 0.999_999)).toBe(3999);
+describe('pauseMs', () => {
+  it('stays between its least and the spread above it', () => {
+    expect(pauseMs(1500, 2500, () => 0)).toBe(1500);
+    expect(pauseMs(1500, 2500, () => 0.999_999)).toBe(3999);
+    expect(pauseMs(250, 500, () => 0.5)).toBe(500);
   });
 });
 

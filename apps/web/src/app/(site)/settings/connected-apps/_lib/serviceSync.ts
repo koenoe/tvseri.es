@@ -110,7 +110,7 @@ function countsOf(
     counts.push({
       count: sync.notThisShow,
       key: 'notThisShow',
-      words: 'not this show',
+      words: 'wrong series',
     });
   }
   if (toReview > 0) {

@@ -113,7 +113,7 @@ describe('showToast', () => {
         action: { label: 'Undo', onClick: vi.fn() },
         id: 'marking',
         secondaryAction: {
-          label: 'Not this show',
+          label: 'Wrong series',
           onClick: remember,
           stays: true,
         },
@@ -121,7 +121,7 @@ describe('showToast', () => {
       });
     });
     await user.click(
-      await screen.findByRole('button', { name: 'Not this show' }),
+      await screen.findByRole('button', { name: 'Wrong series' }),
     );
     expect(remember).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Unmarked Season 1')).toBeTruthy();

@@ -140,10 +140,10 @@ describe('syncResultLine', () => {
 });
 
 describe('syncResultLine’s not this show', () => {
-  it('counts the matches the run skipped because you said Not this show', () => {
+  it('counts the matches the run skipped because you said Wrong series', () => {
     expect(
       syncResultLine(NETFLIX, { ...DONE, notThisShow: 1, written: 37 }),
-    ).toBe('37 new episodes · 1 not this show');
+    ).toBe('37 new episodes · 1 wrong series');
     expect(
       syncResultLine(NETFLIX, {
         ...DONE,
@@ -151,7 +151,7 @@ describe('syncResultLine’s not this show', () => {
         unresolved: 2,
         written: 37,
       }),
-    ).toBe('37 new episodes · 3 not this show · 2 to review');
+    ).toBe('37 new episodes · 3 wrong series · 2 to review');
   });
 });
 

@@ -2239,13 +2239,13 @@ describe('Not this show: the unmark toast of what a sync wrote (HS States 4)', (
       ],
     });
 
-  it('offers Not this show beside Undo when the unmarked episodes came from a sync', async () => {
+  it('offers Wrong series beside Undo when the unmarked episodes came from a sync', async () => {
     const t = synced();
     t.commands.toggleEpisode(SERIES, { episodeNumber: 1, seasonNumber: 3 });
     await flush();
     const toast = t.toasts.at(-1);
     expect(toast?.action?.label).toBe('Undo');
-    expect(toast?.secondaryAction?.label).toBe('Not this show');
+    expect(toast?.secondaryAction?.label).toBe('Wrong series');
   });
 
   it('a mark made here gets today’s toast, nothing more', async () => {
@@ -2296,7 +2296,7 @@ describe('Not this show: the unmark toast of what a sync wrote (HS States 4)', (
     t.toasts.at(-1)?.secondaryAction?.onClick();
     await flush();
     expect(t.toasts.at(-1)).toEqual({
-      title: 'Netflix has no title to remember for this show',
+      title: 'Netflix has no title to remember for this series',
     });
   });
 });

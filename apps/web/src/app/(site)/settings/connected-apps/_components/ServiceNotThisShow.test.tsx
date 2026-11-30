@@ -46,7 +46,7 @@ describe('Not this show under a service (HS States 4, step 6)', () => {
   it('lists each remembered title with the show it isn’t, under a count', () => {
     draw([TASK, GHOSTS]);
     expect(
-      screen.getByRole('heading', { name: 'Not this show 2' }),
+      screen.getByRole('heading', { name: 'Wrong series 2' }),
     ).toBeTruthy();
     expect(
       screen.getByText(
@@ -76,7 +76,7 @@ describe('Not this show under a service (HS States 4, step 6)', () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByRole('heading', { name: 'Not this show 1' }),
+        screen.getByRole('heading', { name: 'Wrong series 1' }),
       ).toBeTruthy(),
     );
   });

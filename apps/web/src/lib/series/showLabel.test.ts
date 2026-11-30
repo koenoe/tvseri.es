@@ -9,8 +9,8 @@ describe('showLabelOf: a show named where titles can clash', () => {
     );
   });
 
-  it('the title alone without a year, and "this show" without a show', () => {
+  it('the title alone without a year, and "this series" without a series', () => {
     expect(showLabelOf({ releaseYear: '', title: 'Task' })).toBe('Task');
-    expect(showLabelOf(null)).toBe('this show');
+    expect(showLabelOf(null)).toBe('this series');
   });
 });

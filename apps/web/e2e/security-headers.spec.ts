@@ -55,21 +55,16 @@ async function watch(page: Page) {
   return problems;
 }
 
-test('the home page renders with no CSP violation', async ({ page }) => {
+test('Home and the 404 (its TMDB posters, the search route) render with no CSP violation', async ({
+  page,
+}) => {
   const problems = await watch(page);
   await page.goto('/');
   // hydrated and the lazy search chunk loaded: every script has run
   await expect(page.locator('html')).toHaveAttribute('data-search-ready', '');
-  expect(problems).toEqual([]);
-});
 
-test('the 404 loads its TMDB posters and the search route with no CSP violation', async ({
-  page,
-}) => {
-  const problems = await watch(page);
   await page.goto('/shows/breaking-bad');
   await expect(page.locator('html')).toHaveAttribute('data-search-ready', '');
-
   const poster = page
     .getByRole('region', { name: 'Or start something new' })
     .locator('img')

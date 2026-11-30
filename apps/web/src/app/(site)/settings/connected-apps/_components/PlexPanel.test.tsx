@@ -3,6 +3,10 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { USER_DISPLAY_COOKIE_NAME } from '@/auth/cookies';
+import { PLEX_HINT_KEY } from '@/lib/viewer/htmlHints';
+import { setCookie } from '@/test/setCookie';
+
 import PlexPanel from './PlexPanel';
 
 vi.mock('../actions', () => ({
@@ -27,14 +31,18 @@ vi.mock('./AppsAccordion', async (importOriginal) => ({
   ),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setCookie(`${USER_DISPLAY_COOKIE_NAME}=; max-age=0`);
+  window.localStorage.clear();
+});
 
-const panel = (connected: boolean) => (
+const panel = (connected: boolean, lastReceivedAt: number | null = null) => (
   <PlexPanel
     account={null}
     connected={connected}
     hasUrl={connected}
-    lastReceivedAt={null}
+    lastReceivedAt={lastReceivedAt}
     onlyAccountId={null}
     paused={false}
     prefix="https://api.tvseri.es/webhooks/plex?token="
@@ -60,4 +68,19 @@ describe('PlexPanel', () => {
     // the connected body rises in from SwapIn's start
     expect(bodyOf(/Disconnect/)?.style.opacity).toBe('0');
   });
+
+  it.each([
+    ['not connected', false, null, 'none'],
+    ['waiting for a first scrobble', true, null, 'wait'],
+    ['receiving', true, 1_700_000_000_000, 'on'],
+  ] as const)(
+    'leaves this browser the shape it drew (%s), for the next hard load’s placeholder',
+    (_case, connected, lastReceivedAt, shape) => {
+      setCookie(`${USER_DISPLAY_COOKIE_NAME}=nina`);
+      render(panel(connected, lastReceivedAt));
+      expect(
+        JSON.parse(window.localStorage.getItem(PLEX_HINT_KEY) ?? '{}'),
+      ).toMatchObject({ s: shape, u: 'nina' });
+    },
+  );
 });

@@ -17,7 +17,8 @@ export const WEEKS = 53;
 const weekStart = (year: number, index: number) =>
   firstMondayOf(year) + index * 7 * DAY_MS;
 
-const day = (ms: number, year: number) => {
+/** "Jan 4", or "Jan 4, 2024" outside `year` */
+export const monthDay = (ms: number, year: number) => {
   const date = new Date(ms);
   return date.getUTCFullYear() === year
     ? formatMonthDay(date)
@@ -40,8 +41,8 @@ export function weekLabel(year: number, index: number): string {
   const from =
     index === 0 ? yearStart : Math.min(to, Math.max(yearStart, monday));
   return from === to
-    ? day(from, year)
-    : `${day(from, year)} – ${day(to, year)}`;
+    ? monthDay(from, year)
+    : `${monthDay(from, year)} – ${monthDay(to, year)}`;
 }
 
 /**
@@ -80,11 +81,8 @@ export function shortDay(ms: number): string {
   return weekdayDayMonth(utcParts(date), date.getUTCDay());
 }
 
-/** "Jan 4", or "Jan 4, 2024" outside `year` */
-export const monthDay = (ms: number, year: number) => day(ms, year);
-
 /** "Jan 4 – Feb 14" */
 export const dayRange = (from: number, to: number, year: number) =>
-  `${day(from, year)} – ${day(to, year)}`;
+  `${monthDay(from, year)} – ${monthDay(to, year)}`;
 
 export const monthName = (month: number) => MONTH_NAMES[month] ?? '';

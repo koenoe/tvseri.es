@@ -144,7 +144,6 @@ function sectionRole(credit: SectionCredit): string {
   return `${jobs.join(', ')}${episodesSuffix(credit.episodes)}`;
 }
 
-/** Busiest first, then by name */
 const byEpisodesThenName = (a: SectionCredit, b: SectionCredit) =>
   b.episodes - a.episodes || a.person.name.localeCompare(b.person.name);
 

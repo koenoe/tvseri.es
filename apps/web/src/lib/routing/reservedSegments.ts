@@ -22,7 +22,6 @@ export const RESERVED_SEGMENTS = [
   'language',
   'network',
   'person',
-  // the privacy page
   'privacy',
   'settings',
   // the auth callback's “Sign-in broke” page

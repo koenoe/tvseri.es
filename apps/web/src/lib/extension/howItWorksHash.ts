@@ -5,9 +5,6 @@
 
 const HASH = '#how-it-works';
 
-/** The deep link, for links from elsewhere (the Connected apps cards) */
-export const HOW_IT_WORKS_HREF = `/extension${HASH}`;
-
 const listeners = new Set<() => void>();
 
 export const readHowItWorks = (): boolean => window.location.hash === HASH;

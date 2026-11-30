@@ -253,7 +253,6 @@ function fakeServer(
 /** One thing the viewer does on the show page */
 type Press =
   | Readonly<{ kind: 'toggle'; ref: Ref }>
-  | Readonly<{ kind: 'markEpisode'; ref: Ref }>
   | Readonly<{
       kind: 'setWhen';
       refs: ReadonlyArray<Ref>;
@@ -283,7 +282,6 @@ const pressIn = (seasons: ReadonlyArray<SeasonInfo>): fc.Arbitrary<Press> => {
   );
   return fc.oneof(
     { arbitrary: fc.record({ kind: fc.constant('toggle'), ref }), weight: 4 },
-    fc.record({ kind: fc.constant('markEpisode'), ref }),
     {
       arbitrary: fc.record({
         choice,
@@ -384,9 +382,6 @@ describe('marking commands against the API (marking-8, -10, -11, -25, -46)', () 
             switch (press.kind) {
               case 'toggle':
                 void commands.toggleEpisode(SERIES, press.ref);
-                break;
-              case 'markEpisode':
-                void commands.markEpisode(SERIES, press.ref);
                 break;
               case 'setWhen':
                 commands.setWhen(SERIES, press.refs, press.choice, 'them');
@@ -747,7 +742,6 @@ describe('a show whose viewer read failed (marking-32)', () => {
   it('refuses every command: no write, no optimistic change, and says why', async () => {
     const press = fc.constantFrom(
       'toggleEpisode',
-      'markEpisode',
       'markNext',
       'toggleScope',
       'markSeen',
@@ -763,7 +757,6 @@ describe('a show whose viewer read failed (marking-32)', () => {
         const commands = t.commands;
         const run: Record<string, () => unknown> = {
           finishedItAll: () => commands.answerFirstTracking(SERIES, 'finished'),
-          markEpisode: () => commands.markEpisode(SERIES, ref),
           markNext: () => commands.markNext(SERIES),
           markSeen: () => commands.markSeen(SERIES, 'Show'),
           markUpTo: () => commands.markUpTo(SERIES, ref, { kind: 'now' }),

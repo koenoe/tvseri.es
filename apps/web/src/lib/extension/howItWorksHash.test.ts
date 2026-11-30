@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  HOW_IT_WORKS_HREF,
   readHowItWorks,
   setHowItWorks,
   subscribeHowItWorks,
@@ -14,8 +13,7 @@ afterEach(() => {
 
 describe('the How it works hash', () => {
   it('is the deep link to the open drawing', () => {
-    expect(HOW_IT_WORKS_HREF).toBe('/extension#how-it-works');
-    window.history.replaceState(null, '', HOW_IT_WORKS_HREF);
+    window.history.replaceState(null, '', '/extension#how-it-works');
     expect(readHowItWorks()).toBe(true);
     window.history.replaceState(null, '', '/extension#install');
     expect(readHowItWorks()).toBe(false);

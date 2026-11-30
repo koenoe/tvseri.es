@@ -4,7 +4,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { useLibraryIds } from './hooks';
+import { useLibrarySelect } from './hooks';
 import MarkingProvider, { useMarkingStoreApi } from './MarkingProvider';
 
 /** The browser already holds the viewer's ids when a late boundary hydrates */
@@ -19,12 +19,11 @@ function PreloadLibrary() {
 }
 
 function Count() {
-  const library = useLibraryIds();
-  return (
-    <span>
-      {library.status === 'ready' ? library.ids.watched.length : 'none'}
-    </span>
+  const watched = useLibrarySelect<number | 'none'>(
+    (ids) => ids.watched.length,
+    'none',
   );
+  return <span>{watched}</span>;
 }
 
 describe('the viewer’s library ids while hydrating', () => {

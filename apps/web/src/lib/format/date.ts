@@ -40,64 +40,6 @@ export function formatMonthYear(value: DateInput): string {
   return `${parts.month} ${parts.year}`;
 }
 
-type WeekdayDateOptions = Readonly<{
-  /**
-   * The IANA zone the day is read in: `'UTC'` for the API's days, the
-   * viewer's zone for a moment; `undefined` is the runtime's own zone.
-   */
-  timeZone: string | undefined;
-  /** The year too: "Tue Nov 17, 2026" instead of "Tue Nov 17" */
-  withYear?: boolean;
-}>;
-
-/** One formatter per zone; the month comes as a number, named by `SHORT_MONTHS` */
-const weekdayFormatters = new Map<string, Intl.DateTimeFormat>();
-
-function weekdayFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
-  const key = timeZone ?? '';
-  let formatter = weekdayFormatters.get(key);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat('en-US', {
-      day: 'numeric',
-      month: 'numeric',
-      timeZone,
-      weekday: 'short',
-      year: 'numeric',
-    });
-    weekdayFormatters.set(key, formatter);
-  }
-  return formatter;
-}
-
-/**
- * "Tue Sep 15" (or "Tue Sep 15, 2026" `withYear`) in the US order, "Tue 15
- * Sep" in the UK one: weekday, short month, day, and "Sep", never en-GB's
- * "Sept". Throws on an invalid date or an unknown zone.
- *
- * @example
- * formatWeekdayDate('2026-09-15', { timeZone: 'UTC' }) // "Tue Sep 15"
- */
-export function formatWeekdayDate(
-  value: DateInput,
-  { timeZone, withYear = false }: WeekdayDateOptions,
-): string {
-  const { day, month, weekday, year } = partsOf(
-    weekdayFormatter(timeZone),
-    toDate(value),
-  );
-  const parts = {
-    day: Number(day),
-    month: Number(month) - 1,
-    year: Number(year),
-  };
-  const index = SHORT_WEEKDAYS.indexOf(
-    weekday as (typeof SHORT_WEEKDAYS)[number],
-  );
-  return withYear
-    ? formats.weekdayDayMonthYear(parts, index)
-    : weekdayDayMonth(parts, index);
-}
-
 /** A calendar day as numbers: `month` is 0-based, like `getMonth()` */
 export type DayParts = Readonly<{ day: number; month: number; year: number }>;
 
@@ -141,10 +83,6 @@ export function dateFormats(order: DateOrder) {
         ? `${WEEKDAY_NAMES[weekday]} ${parts.day} ${MONTH_NAMES[parts.month]}`
         : `${WEEKDAY_NAMES[weekday]} ${MONTH_NAMES[parts.month]} ${parts.day}`,
     weekdayDayMonth,
-    weekdayDayMonthYear: (parts: DayParts, weekday: number): string =>
-      dayFirst
-        ? `${weekdayDayMonth(parts, weekday)} ${parts.year}`
-        : `${weekdayDayMonth(parts, weekday)}, ${parts.year}`,
     weekdayPattern: dayFirst ? 'EEE d MMM' : 'EEE MMM d',
     yearSuffix: (year: number): string => (dayFirst ? ` ${year}` : `, ${year}`),
   };

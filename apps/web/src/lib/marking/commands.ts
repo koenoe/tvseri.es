@@ -794,27 +794,6 @@ export function createMarkingCommands(deps: MarkingDeps) {
       );
     },
 
-    /**
-     * A mark-only eye (Continue watching): marks one episode Just now, like
-     * `toggleEpisode`, but leaves an episode that is already watched alone.
-     */
-    markEpisode(
-      seriesId: number,
-      ref: EpisodeRef,
-      options: Readonly<{ title?: string; where?: 'page' | 'sheet' }> = {},
-    ) {
-      const current = view(seriesId);
-      if (!current || isWatched(current, ref) || !signedIn()) {
-        return SETTLED;
-      }
-      return markOne(
-        seriesId,
-        ref,
-        episodeLabel(ref, options.title),
-        options.where ?? 'page',
-      );
-    },
-
     /** Marks `refs` with one picker answer ("Marked S03E05 Children · Yesterday"). */
     markEpisodes: markWith,
 
@@ -1256,7 +1235,6 @@ export function createMarkingCommands(deps: MarkingDeps) {
 
 /** What a refused command returns: its "nothing happened" value. */
 const REFUSED: Readonly<Record<string, unknown>> = {
-  markEpisode: SETTLED,
   markEpisodes: SETTLED,
   markNext: Promise.resolve(null),
   removeFromInProgress: Promise.resolve(false),

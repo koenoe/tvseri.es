@@ -27,7 +27,7 @@ import {
   type SeriesProgress,
   seriesProgress,
 } from './progress';
-import type { LibraryState, MarkingStore, MarkingStoreApi } from './store';
+import type { MarkingStore, MarkingStoreApi } from './store';
 import type {
   EpisodeState,
   ListStatus,
@@ -205,8 +205,6 @@ const loadLibrary = async (store: MarkingStoreApi) => {
   }
 };
 
-const IDLE_LIBRARY: LibraryState = { status: 'idle' };
-
 /**
  * Loads the viewer's library once per tab, after hydration (or marks it
  * signed out). "Signed in?" is read inside the effect, not subscribed to:
@@ -227,27 +225,6 @@ function useLoadLibrary(store: MarkingStoreApi) {
 }
 
 /**
- * The viewer's library ids: Watched labels, In progress, `+` and the
- * relation pills on cached pages. One call per tab after hydration, shared by
- * every caller; marks and list toggles keep it current. A tile that needs one
- * answer about one show reads `useLibrarySelect` instead, so a mark
- * re-renders only the tiles whose answer changed.
- */
-export function useLibraryIds(): LibraryState {
-  const store = useMarkingStoreApi();
-  // The server (and hydration) always sees `idle`: the ids load in the
-  // browser, and a boundary that hydrates late must not draw them yet, or it
-  // would not match the cached HTML (hydration mismatch).
-  const library = useSyncExternalStore(
-    store.subscribe,
-    () => store.getState().library,
-    () => IDLE_LIBRARY,
-  );
-  useLoadLibrary(store);
-  return library;
-}
-
-/**
  * Loads the viewer's library ids without subscribing to them: for a view
  * whose children read them, so a mark doesn't re-render the whole view.
  */
@@ -259,7 +236,9 @@ export function useLoadLibraryIds(): void {
  * One answer from the viewer's library (a primitive: "is 7 watched?", a
  * relation), re-rendering only when that answer changes. `fallback`
  * until the library is known, signed out, and on the server and during
- * hydration (as `useLibraryIds`).
+ * hydration: the ids load in the browser, and a boundary that hydrates late
+ * must not draw them yet, or it would not match the cached HTML (hydration
+ * mismatch).
  *
  * @example
  * const watched = useLibrarySelect((ids) => librarySets(ids).watched.has(id), false);

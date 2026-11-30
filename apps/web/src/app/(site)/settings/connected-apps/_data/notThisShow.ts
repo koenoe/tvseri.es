@@ -34,7 +34,7 @@ export async function loadNotThisShow(
     );
     return items.map((item, index) => ({
       ...item,
-      show: shows[index] ?? 'this show',
+      show: shows[index] ?? 'this series',
     }));
   } catch {
     return [];

@@ -408,7 +408,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
       });
     };
     return {
-      label: 'Not this show',
+      label: 'Wrong series',
       onClick: () => {
         void remember();
       },

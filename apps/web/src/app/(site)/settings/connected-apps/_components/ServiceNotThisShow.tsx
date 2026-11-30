@@ -63,7 +63,7 @@ export default function ServiceNotThisShow({
           className={`${OPTION_TITLE_CLASS} flex items-center gap-2`}
           id={headingId}
         >
-          Not this show <Badge variant="count">{rows.length}</Badge>
+          Wrong series <Badge variant="count">{rows.length}</Badge>
         </h3>
         <p className={OPTION_LINE_CLASS}>{notThisShowLede(name)}</p>
       </div>

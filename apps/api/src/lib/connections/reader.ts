@@ -54,6 +54,11 @@ export type HistoryEntry = Readonly<{
   /** The service's own id for the entry: the review list remembers it by this */
   key: string;
   /**
+   * Marked watched by hand in the service's app (Apple TV): dated when it was
+   * marked, not watched, so it never moves where the next sync starts
+   */
+  marked?: true;
+  /**
    * Null for a film: counted, never written or kept for review. On an
    * unfinished entry, set only when the service's own progress says where
    * it stopped (null: unknown), and used only to suggest it. Progress that

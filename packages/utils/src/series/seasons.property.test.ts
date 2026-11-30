@@ -14,7 +14,7 @@ const listed = fc.uniqueArray(
 );
 
 describe('seasonsOutlook', () => {
-  it('names a renewal only for a season TMDB lists, after the last one to air', () => {
+  it('names the listed season right after the last one to air, for a returning show only', () => {
     fc.assert(
       fc.property(
         fc.constantFrom(
@@ -25,17 +25,23 @@ describe('seasonsOutlook', () => {
         ),
         listed,
         (status, seasons) => {
-          const { renewedSeason } = seasonsOutlook(status, seasons);
-          const aired = seasons.filter((season) => season.started);
-          if (renewedSeason === null) {
-            return;
-          }
-          expect(status).toBe('Returning Series');
-          expect(seasons.map((season) => season.seasonNumber)).toContain(
-            renewedSeason,
+          const outlook = seasonsOutlook(status, seasons);
+          const aired = seasons
+            .filter((season) => season.started)
+            .map((season) => season.seasonNumber);
+          // The lowest listed season past the last aired one: never a
+          // number TMDB doesn't list, never one that skips a listed season
+          const next = seasons
+            .map((season) => season.seasonNumber)
+            .filter((seasonNumber) => seasonNumber > Math.max(...aired))
+            .sort((a, b) => a - b)[0];
+          expect(outlook.renewedSeason).toBe(
+            status === 'Returning Series' && aired.length > 0
+              ? (next ?? null)
+              : null,
           );
-          expect(renewedSeason).toBeGreaterThan(
-            Math.max(...aired.map((season) => season.seasonNumber)),
+          expect(outlook.airedSeasons).toBe(
+            aired.length > 0 ? aired.length : seasons.length,
           );
         },
       ),

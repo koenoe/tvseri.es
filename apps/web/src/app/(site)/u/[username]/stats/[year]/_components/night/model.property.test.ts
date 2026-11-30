@@ -60,6 +60,33 @@ describe('nightLine', () => {
     );
   });
 
+  it('only counts a run with a gap in it, even one from the first to the last episode', () => {
+    fc.assert(
+      fc.property(
+        seasonRun.filter(({ from, to }) => to - from >= 2),
+        fc.nat(),
+        ({ first, from, size, to }, pick) => {
+          const skipped = from + 1 + (pick % (to - from - 1));
+          const items = Array.from({ length: to - from + 1 }, (_, index) => ({
+            episodeNumber: first + from - 1 + index,
+            seasonNumber: 2,
+            seriesId: 1,
+            slug: 'show',
+            title: 'Show',
+          })).filter((item) => item.episodeNumber !== first + skipped - 1);
+          const seasons = [
+            { episodes: 8, number: 1 },
+            { episodes: size, firstEpisodeNumber: first, number: 2 },
+          ];
+          expect(nightLine(items, seasons)).toBe(
+            `${items.length} episodes of season 2`,
+          );
+        },
+      ),
+      RUNS,
+    );
+  });
+
   it('calls a night with every episode of every season the whole series, numbered on or not', () => {
     fc.assert(
       fc.property(

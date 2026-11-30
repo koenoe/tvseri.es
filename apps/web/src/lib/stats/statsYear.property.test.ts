@@ -16,16 +16,33 @@ const now = fc
 describe('hasStatsPage', () => {
   it('only names years the API takes, 2000 to next year in UTC', () => {
     fc.assert(
-      fc.property(now, fc.integer({ max: 2200, min: 1900 }), (at, year) => {
-        const lastYear = nextUtcYear(at);
-        const page = hasStatsPage(year, lastYear);
-        expect(page).toBe(year >= 2000 && year <= at.getUTCFullYear() + 1);
-        if (page) {
-          expect(year).toBeGreaterThanOrEqual(API_FIRST_YEAR);
-          expect(year).toBeLessThanOrEqual(API_LAST_YEAR);
-        }
-        expect(parseStatsYear(String(year), lastYear)).toBe(page ? year : null);
-      }),
+      fc.property(
+        now.chain((at) =>
+          fc.tuple(
+            fc.constant(at),
+            // Any year, or one beside an edge: 2000, or next year in UTC
+            fc.oneof(
+              fc.integer({ max: 2200, min: 1900 }),
+              fc.integer({ max: 2001, min: 1999 }),
+              fc
+                .integer({ max: 2, min: 0 })
+                .map((step) => at.getUTCFullYear() + step),
+            ),
+          ),
+        ),
+        ([at, year]) => {
+          const lastYear = nextUtcYear(at);
+          const page = hasStatsPage(year, lastYear);
+          expect(page).toBe(year >= 2000 && year <= at.getUTCFullYear() + 1);
+          if (page) {
+            expect(year).toBeGreaterThanOrEqual(API_FIRST_YEAR);
+            expect(year).toBeLessThanOrEqual(API_LAST_YEAR);
+          }
+          expect(parseStatsYear(String(year), lastYear)).toBe(
+            page ? year : null,
+          );
+        },
+      ),
       RUNS,
     );
   });

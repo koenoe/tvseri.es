@@ -8,15 +8,23 @@ const RUNS = { numRuns: 300, seed: 20261130 } as const;
 
 const NOW = Date.UTC(2026, 10, 30);
 
+const monthOf = (time: number) => new Date(time).toISOString().slice(0, 7);
+
 const show = fc.record({
   favourite: fc.boolean(),
   finishedAt: fc.option(fc.integer({ max: NOW, min: 0 }), { nil: undefined }),
   id: fc.integer(),
   seasons: fc.array(
     fc.oneof(
-      fc.integer({ max: 900, min: -6000 }).map((n) => ({
-        airDate: addDaysUtc('2026-11-30', n),
-      })),
+      // A few shared dates too, so shows land in the same month
+      fc
+        .oneof(
+          fc.integer({ max: 900, min: -6000 }),
+          fc.constantFrom(-1095, -730, -400, -365, -30, 0, 200),
+        )
+        .map((n) => ({
+          airDate: addDaysUtc('2026-11-30', n),
+        })),
       fc.constant({ airDate: '' }),
     ),
     { maxLength: 5 },
@@ -44,7 +52,7 @@ const expectedOf = (seasons: ReadonlyArray<Readonly<{ airDate: string }>>) => {
 };
 
 describe('byExpectedReturn', () => {
-  it('keeps every show, estimates before none, due before upcoming', () => {
+  it('keeps every show: due (latest first), upcoming (soonest first), then none (latest finished first), favourites first in a month', () => {
     fc.assert(
       fc.property(
         fc.uniqueArray(show, { maxLength: 12, selector: (item) => item.id }),
@@ -54,15 +62,39 @@ describe('byExpectedReturn', () => {
             [...shows].sort((a, b) => a.id - b.id),
           );
 
-          const thisMonth = new Date(NOW).toISOString().slice(0, 7);
-          const rank = sorted.map((item) => {
+          const thisMonth = monthOf(NOW);
+          const keyed = sorted.map((item) => {
             const expected = expectedOf(item.seasons);
-            if (expected === null) return 2;
-            return new Date(expected).toISOString().slice(0, 7) <= thisMonth
-              ? 0
-              : 1;
+            const month = expected === null ? '' : monthOf(expected);
+            const rank = expected === null ? 2 : month <= thisMonth ? 0 : 1;
+            return { expected, item, month, rank };
           });
-          expect(rank).toEqual([...rank].sort((a, b) => a - b));
+          const ranks = keyed.map(({ rank }) => rank);
+          expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+
+          keyed.slice(1).forEach((b, index) => {
+            const a = keyed[index]!;
+            if (a.rank !== b.rank) return;
+            if (a.rank === 2) {
+              // No estimate: the most recently finished first
+              expect(a.item.finishedAt ?? 0).toBeGreaterThanOrEqual(
+                b.item.finishedAt ?? 0,
+              );
+              return;
+            }
+            // Due: the latest month first; upcoming: the soonest first
+            const later = a.rank === 0 ? a : b;
+            const sooner = a.rank === 0 ? b : a;
+            expect(later.month >= sooner.month).toBe(true);
+            if (a.month !== b.month) return;
+            // Within a month favourites lead, then the same direction
+            expect(Number(a.item.favourite)).toBeGreaterThanOrEqual(
+              Number(b.item.favourite),
+            );
+            if (a.item.favourite === b.item.favourite) {
+              expect(later.expected!).toBeGreaterThanOrEqual(sooner.expected!);
+            }
+          });
         },
       ),
       RUNS,

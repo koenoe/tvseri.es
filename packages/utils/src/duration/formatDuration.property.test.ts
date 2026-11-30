@@ -38,12 +38,14 @@ describe('formatDuration', () => {
     );
   });
 
-  it('says the same span in words', () => {
+  it('says the same span in words, never an empty label, 1 in the singular', () => {
     fc.assert(
       fc.property(minutes, (value) => {
-        expect(readWords(formatDurationWords(value))).toBe(
-          readShort(formatDuration(value)),
-        );
+        const words = formatDurationWords(value);
+        expect(words).toMatch(/^(?:[\d,]+ hours?)?(?: ?[\d,]+ minutes?)?$/);
+        expect(words).not.toBe('');
+        expect(words).not.toMatch(/(?:^|[^\d,])1 (?:hours|minutes)/);
+        expect(readWords(words)).toBe(readShort(formatDuration(value)));
       }),
       RUNS,
     );

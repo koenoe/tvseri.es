@@ -42,4 +42,39 @@ describe('resolveSeasonMinutes', () => {
       RUNS,
     );
   });
+
+  it('fills an unknown runtime with the season’s mean, else the series’ average, else 0', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.oneof(fc.constant(0), fc.integer({ max: 90, min: 1 })), {
+          maxLength: 12,
+        }),
+        fc.integer({ max: 4, min: 0 }),
+        fc.option(fc.integer({ max: 90, min: 0 }), { nil: null }),
+        (known, extra, seriesAverage) => {
+          const count = known.length + extra;
+          const resolved = resolveSeasonMinutes(
+            { 1: known },
+            1,
+            count,
+            seriesAverage,
+          );
+          const listed = known.filter((value) => value > 0);
+          const mean =
+            listed.length > 0
+              ? Math.round(
+                  listed.reduce((sum, value) => sum + value, 0) / listed.length,
+                )
+              : null;
+          const fallback = mean ?? (seriesAverage || 0);
+          expect(resolved).toEqual(
+            Array.from({ length: count }, (_, index) =>
+              (known[index] ?? 0) > 0 ? known[index] : fallback,
+            ),
+          );
+        },
+      ),
+      RUNS,
+    );
+  });
 });

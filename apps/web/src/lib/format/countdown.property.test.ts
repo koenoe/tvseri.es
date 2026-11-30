@@ -6,16 +6,24 @@ import { countdownOf } from './countdown';
 const RUNS = { numRuns: 300, seed: 20261130 } as const;
 
 const UNIT_ORDER = ['today', 'day', 'week', 'month'] as const;
+const UNIT_DAYS = { day: 1, month: 30.44, week: 7 } as const;
 
 describe('countdownOf', () => {
-  it('is today on the day, else a count of one or more', () => {
+  it('is today on the day, else the nearest whole count of its unit, one or more', () => {
     fc.assert(
       fc.property(fc.integer({ max: 2000, min: -400 }), (days) => {
         const { count, unit } = countdownOf(days);
         expect(unit === 'today').toBe(days <= 0);
-        if (unit !== 'today') {
-          expect(count).toBeGreaterThanOrEqual(1);
+        if (unit === 'today') {
+          expect(count).toBe(0);
+          return;
         }
+        expect(count).toBeGreaterThanOrEqual(1);
+        // The nearest whole number of its unit (a month is 30.44 days)
+        const unitDays = UNIT_DAYS[unit];
+        expect(Math.abs(count * unitDays - days)).toBeLessThanOrEqual(
+          unitDays / 2,
+        );
       }),
       RUNS,
     );

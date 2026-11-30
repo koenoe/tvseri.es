@@ -28,7 +28,7 @@ describe('statusLabel', () => {
 });
 
 describe('seriesSeasons', () => {
-  it('renews only a season TMDB lists', () => {
+  it('renews the listed season right after the last one started, and only that', () => {
     fc.assert(
       fc.property(
         fc.uniqueArray(
@@ -45,11 +45,19 @@ describe('seriesSeasons', () => {
             seasons,
             status: 'Returning Series',
           } as Parameters<typeof seriesSeasons>[0]);
-          if (renewedSeason !== null) {
-            expect(seasons.map((season) => season.seasonNumber)).toContain(
-              renewedSeason,
-            );
-          }
+          // A season has started with an aired episode or TMDB's flag
+          const started = seasons
+            .filter(
+              (season) => season.numberOfAiredEpisodes > 0 || season.hasAired,
+            )
+            .map((season) => season.seasonNumber);
+          const next = seasons
+            .map((season) => season.seasonNumber)
+            .filter((seasonNumber) => seasonNumber > Math.max(...started))
+            .sort((a, b) => a - b)[0];
+          expect(renewedSeason).toBe(
+            started.length > 0 ? (next ?? null) : null,
+          );
         },
       ),
       RUNS,

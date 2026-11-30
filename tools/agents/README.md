@@ -35,14 +35,14 @@ pnpm agents:gc                        # drop stale entries and heavy locks; neve
 pnpm agents:heavy -- pnpm --filter @tvseri.es/web build
 pnpm agents:heavy -- pnpm exec playwright test   # prefer agents:e2e for the web suite
 pnpm agents:heavy --status
-pnpm agents:checks            # format-and-lint + check-types + knip, then test + web build
-pnpm agents:checks --quick    # format-and-lint + types and tests of packages changed since the base branch (`main`; `AGENTS_BASE` overrides it)
+pnpm agents:checks            # format-and-lint + check-types + knip at once, then test, then web build
+pnpm agents:checks --quick    # format-and-lint, then types and tests of packages changed since the base branch (`main`; `AGENTS_BASE` overrides it)
 ```
 
 - A machine-wide counting semaphore: `slots` jobs at a time (default 2, `heavy/config.json`; `AGENTS_HEAVY_SLOTS` overrides per call). Waiters queue FIFO and see their position and who holds the slots.
 - A slot is an exclusive lock file with the wrapper's PID, the job's PID, start times and a heartbeat. It is released when the job exits, on Ctrl-C/SIGTERM, and, if the wrapper is killed, by the next waiter once both processes are gone.
 - `--max-wait <minutes>` (default 60) gives up with exit code 75: back off and retry later. Jobs run at nice 10 (`--no-nice` to skip). A heavy job that calls `agents:heavy` again reuses its slot.
-- `agents:checks` holds one slot for the whole run. Steps that don't depend on each other run at once (a phase), each step's output printed as one block when it ends; it stops after the first phase with a failure and prints a summary. Turbo runs at `--concurrency=2` inside it. The web build comes after check-types passed, so it skips Next's own TypeScript pass (`SKIP_BUILD_TYPECHECK=1`, never on Vercel).
+- `agents:checks` holds one slot for the whole run. Lint, check-types and knip run at once, each step's output printed as one block when it ends; it stops at the first failure and prints a summary. Turbo runs at `--concurrency=2` inside it. The web build comes after check-types passed, so it skips Next's own TypeScript pass (`SKIP_BUILD_TYPECHECK=1`, never on Vercel).
 
 Rule: `next build`, Playwright, full `pnpm test`, `pnpm check-types` and `pnpm knip` never run outside `agents:heavy` / `agents:checks`. A single Vitest file in watch-less mode (`pnpm --filter … exec vitest run path`) is fine without a slot.
 

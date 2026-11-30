@@ -9,7 +9,10 @@ type Step = Readonly<{
   name: string;
 }>;
 
-/** Steps that don't depend on each other, run at once; the next phase starts once all pass. */
+/**
+ * Steps that don't depend on each other and are light enough to share the
+ * slot, run at once; the next phase starts once all pass.
+ */
 type Phase = readonly Step[];
 
 /** Turbo stays at two parallel tasks: the slot already accounts for a whole job. */
@@ -33,10 +36,11 @@ const WEB_BUILD: Step = {
 
 export const checkPhases = (quick: boolean): readonly Phase[] => {
   if (quick) {
+    // One step at a time: a lint failure reports before the tests run.
     const affected = { TURBO_SCM_BASE: BASE };
     return [
+      [LINT],
       [
-        LINT,
         {
           argv: [
             'pnpm',
@@ -51,6 +55,8 @@ export const checkPhases = (quick: boolean): readonly Phase[] => {
           env: affected,
           name: 'check-types (affected)',
         },
+      ],
+      [
         {
           argv: [
             'pnpm',
@@ -73,7 +79,10 @@ export const checkPhases = (quick: boolean): readonly Phase[] => {
       { argv: ['pnpm', 'check-types', TURBO_LIMIT], name: 'check-types' },
       { argv: ['pnpm', 'knip'], name: 'knip' },
     ],
-    [{ argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' }, WEB_BUILD],
+    // Test and build stay apart: the build's workers beside two test tasks
+    // would be more than a slot's share of the machine.
+    [{ argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' }],
+    [WEB_BUILD],
   ];
 };
 

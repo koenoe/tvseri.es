@@ -68,7 +68,11 @@ function KeyBody({
       <span className="text-rk-w80 in-aria-checked:text-white in-aria-disabled:text-rk-w40">
         <KeyIcon checked={checked} icon={icon} pending={pending} />
       </span>
-      <span className="text-balance text-caption font-medium">{label}</span>
+      {/* 12/16 like the meta: the caption's 20px line spaces a wrapped label
+          ("Edit watch history") wider than it reads */}
+      <span className="text-balance text-caption leading-4 font-medium">
+        {label}
+      </span>
       {meta ? (
         // 12/16, the meta step
         <span className="text-balance text-caption leading-4 text-rk-meta">

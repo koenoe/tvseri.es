@@ -25,7 +25,7 @@ export const BIG_KEY = cn(
 );
 
 export const SMALL_KEY = cn(
-  'remote-key flex h-22 min-w-0 flex-col items-center justify-start gap-1.5 rounded-8 px-2 pt-4 pb-2.5 text-center',
+  'remote-key flex h-22 min-w-0 flex-col items-center justify-start gap-1 rounded-8 px-2 pt-4 pb-2.5 text-center',
   'group-data-[layout=sheet]/remote:h-26 group-data-[layout=sheet]/remote:pt-5.5 group-data-[layout=sheet]/remote:pb-3',
   SHEET,
   DISABLED_FOCUS,

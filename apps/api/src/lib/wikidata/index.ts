@@ -1,6 +1,6 @@
 import type { PersonFamilyAndAwards } from '@tvseri.es/schemas';
 import { readThroughStale } from '@/lib/db/cache/readThroughStale';
-import { createInstrumentedFetch } from '@/lib/metrics';
+import { createInstrumentedFetch } from '@/lib/metrics/instrumented-fetch';
 import { REFRESH_CLAIM_SECONDS } from '@/lib/person/lifetime';
 import { breakerFor } from '@/lib/upstream/breaker';
 import { budgetFor } from '@/lib/upstream/budget';

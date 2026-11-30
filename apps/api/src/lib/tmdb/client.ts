@@ -5,7 +5,7 @@ import type {
   TmdbResponse,
 } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
-import { createInstrumentedFetch } from '@/lib/metrics';
+import { createInstrumentedFetch } from '@/lib/metrics/instrumented-fetch';
 import { upstreamBaseUrl } from '@/lib/upstream/baseUrl';
 import { breakerFor } from '@/lib/upstream/breaker';
 import { budgetFor } from '@/lib/upstream/budget';
@@ -40,14 +40,6 @@ const $fetch = createInstrumentedFetch(
   { baseURL: upstreamBaseUrl('TMDB', 'https://api.themoviedb.org') },
   { breaker: breakerFor('tmdb'), budget: budgetFor('tmdb'), retries: 1 },
 );
-
-/**
- * An id the mark routes still pass as the text their `{[0-9]+}` matched: it
- * goes into the TMDB path as it is (the URL and the cache keys stay what
- * they were), typed as a number for the path patterns. Gone once those
- * routes pass their validated number.
- */
-export const pathId = (id: number | string): number => id as number;
 
 type TmdbFetchOptions<A extends string> = Readonly<{
   /** Sub-resources in the same call (`append_to_response`), in this order */

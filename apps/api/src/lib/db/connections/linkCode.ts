@@ -141,7 +141,6 @@ export const revokeLinkCode = async (userId: string): Promise<void> => {
 export const consumeLinkCode = async (
   code: string,
   service: ConnectionService,
-  now = Date.now(),
 ): Promise<string | null> => {
   let attributes: Record<string, unknown> | null;
   try {
@@ -150,7 +149,7 @@ export const consumeLinkCode = async (
         ConditionExpression:
           'attribute_exists(pk) AND expiresAt > :now AND service = :service',
         ExpressionAttributeValues: marshall({
-          ':now': now,
+          ':now': Date.now(),
           ':service': service,
         }),
         Key: codeKey(code),

@@ -6,8 +6,7 @@ import { type LinkedConnection, linkedConnections } from '@/lib/db/connections';
 /** SQS's longest delay: a service sees scattered visits, not one burst at 04:00 */
 const SPREAD_SECONDS = 900;
 
-export const nightlyDelay = (random: () => number = Math.random) =>
-  Math.floor(random() * SPREAD_SECONDS);
+const nightlyDelay = () => Math.floor(Math.random() * SPREAD_SECONDS);
 
 /** A few thousand connections fit the function's time at this concurrency */
 const AT_ONCE = 10;

@@ -16,13 +16,10 @@ import type {
 } from 'aws-lambda';
 import * as v from 'valibot';
 
+import { getShow } from '@/lib/catalogue';
 import { eachRecordInTime } from '@/lib/sqs';
-import {
-  fetchTvSeriesBase,
-  fetchTvSeriesEpisode,
-  findByExternalId,
-  searchTvSeries,
-} from '@/lib/tmdb';
+import { findByExternalId, searchTvSeries } from '@/lib/tmdb/discover';
+import { fetchTvSeriesEpisode } from '@/lib/tmdb/seasons';
 import { recordMarks } from '@/lib/watchLog';
 
 type EpisodeWithTvSeriesId = Episode & { tvSeriesId: number };
@@ -107,7 +104,7 @@ const processScrobble = async (record: SQSRecord) => {
       if (externalEpisode) {
         episode = externalEpisode;
         // List fields only: no preferred images / dominant colour needed
-        tvSeries = await fetchTvSeriesBase(externalEpisode.tvSeriesId);
+        tvSeries = await getShow(externalEpisode.tvSeriesId);
         break;
       }
     }

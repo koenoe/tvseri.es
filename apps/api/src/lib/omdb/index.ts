@@ -2,7 +2,7 @@ import type { SeasonRatings } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
 
 import { readThroughStale } from '@/lib/db/cache/readThroughStale';
-import { createInstrumentedFetch } from '@/lib/metrics';
+import { createInstrumentedFetch } from '@/lib/metrics/instrumented-fetch';
 import {
   nextUtcMidnight,
   takeAllowanceOrThrow,

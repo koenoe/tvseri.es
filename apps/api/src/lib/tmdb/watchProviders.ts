@@ -5,7 +5,7 @@ import type {
 } from '@tvseri.es/schemas';
 import { readThroughStale } from '@/lib/db/cache/readThroughStale';
 import { refreshWaitMs } from '@/lib/deadline';
-import { pathId, tmdbFetch } from '@/lib/tmdb/client';
+import { tmdbFetch } from '@/lib/tmdb/client';
 import { toWatchProvider } from '@/lib/watchProviders';
 
 /** A TMDB watch provider (a show's offer or the region's list) as served */
@@ -78,10 +78,10 @@ export async function fetchTvSeriesWatchProviders(
 }
 
 export async function fetchTvSeriesWatchProvider(
-  id: number | string,
+  id: number,
   region = 'US',
 ): Promise<WatchProvider | null> {
-  const watchProviders = await fetchTvSeriesWatchProviders(pathId(id), region);
+  const watchProviders = await fetchTvSeriesWatchProviders(id, region);
   const watchProvider = watchProviders[0] ?? null;
 
   return watchProvider;

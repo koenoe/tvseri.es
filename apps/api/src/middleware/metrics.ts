@@ -3,7 +3,7 @@ import type { ApiMetricRecord } from '@tvseri.es/schemas';
 import type { MiddlewareHandler } from 'hono';
 import { Resource } from 'sst';
 
-import { getMetricsStore, runWithMetrics } from '@/lib/metrics';
+import { getMetricsStore, runWithMetrics } from '@/lib/metrics/context';
 import { sendMessage } from '@/lib/sqs';
 import type { Variables } from './auth';
 

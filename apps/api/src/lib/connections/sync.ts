@@ -331,10 +331,9 @@ const logRunEnd = (
   sync: StoredSync,
   error: ConnectionSyncError | null,
   step: string,
-  now = Date.now(),
 ) => {
   const line = JSON.stringify({
-    durationMs: now - sync.requestedAt,
+    durationMs: Date.now() - sync.requestedAt,
     films: sync.films,
     invalid: sync.invalid,
     msg: `[${reader.label}] run ${error ? 'failed' : 'done'}`,

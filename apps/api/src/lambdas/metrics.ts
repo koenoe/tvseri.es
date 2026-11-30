@@ -74,7 +74,6 @@ export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
         },
       });
     } catch (error) {
-      // JSON parse error - mark as failed
       console.error(
         `[metrics] Failed to parse message ${sqsRecord.messageId}:`,
         error,

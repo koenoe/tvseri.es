@@ -9,8 +9,6 @@ import { subline } from './if-you-liked/copy';
 import LikedPick from './if-you-liked/LikedPick';
 import LikedSource from './if-you-liked/LikedSource';
 
-const LABEL_ID = 'if-you-liked-label';
-
 export const IF_YOU_LIKED_SHOWN = 4;
 
 /** The label's words before the show's title (the placeholder draws them too) */
@@ -50,11 +48,10 @@ export default function IfYouLiked({
   return (
     <MomentFrame name="toy-if-you-liked">
       <div className={PAGE_COLUMN}>
-        <section aria-labelledby={LABEL_ID} className={IF_YOU_LIKED_CARD}>
+        <section aria-label={title} className={IF_YOU_LIKED_CARD}>
           <MomentLabel
             className={IF_YOU_LIKED_LABEL}
             glyph={domeGlyph}
-            id={LABEL_ID}
             title={title}
           />
           <h3 className={IF_YOU_LIKED_SUBLINE}>{subline(items)}</h3>

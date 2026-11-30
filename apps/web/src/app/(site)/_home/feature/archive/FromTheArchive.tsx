@@ -54,8 +54,6 @@ export const ARCHIVE_TEXT =
 export const ARCHIVE_LABEL =
   'absolute top-6 right-4 left-4 z-2 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] md:top-8 md:right-10 md:left-10';
 
-const LABEL_ID = 'archive-label';
-
 /**
  * "From the archive": a 320px banner of an old, top
  * rated show nobody is watching this week; the backdrop under a dark fade
@@ -69,7 +67,7 @@ export default function FromTheArchive({
   const href = showPath(series.id, series.slug);
   return (
     <MomentFrame name="feature">
-      <section aria-labelledby={LABEL_ID} className={PAGE_COLUMN}>
+      <section aria-label={FEATURE_TITLE.archive} className={PAGE_COLUMN}>
         <Link className={ARCHIVE_LINK} href={href}>
           <span aria-hidden="true" className={PICTURE_BLEED}>
             {series.backdropImage ? (
@@ -86,7 +84,6 @@ export default function FromTheArchive({
           <MomentLabel
             className={ARCHIVE_LABEL}
             glyph={clockGlyph}
-            id={LABEL_ID}
             title={FEATURE_TITLE.archive}
           />
           <span className={ARCHIVE_TEXT}>

@@ -96,6 +96,8 @@
   --color-prime: #00a8e1;
   /* Disney+ blue (#0e47ba, 2.4:1 on the dark ground) lifted past 3:1, for its dot and edges */
   --color-disney: #4479e8;
+  /* Disney+'s own blue, under its pill's white text (4.5:1 and more) */
+  --color-disney-deep: #0e47ba;
   /* HBO Max is white on black: white for its dot, edges and drawn mark (well past 4.5:1 on the dark ground) */
   --color-hbomax: #ffffff;
   --color-plex: #e5a00d;

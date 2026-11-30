@@ -33,7 +33,7 @@ export const DISNEY_PLUS: ConnectedService = {
   hairline: 'border-disney/18',
   id: 'disney',
   // White on the lifted blue is under 4.5:1: Disney+'s own darker blue
-  pill: 'bg-[#0e47ba] text-white',
+  pill: 'bg-disney-deep text-white',
   site: SITE,
   surface: `[--card-brand:var(--color-disney)] [--card-ground:#131722] ${BRAND_TINT}`,
 };

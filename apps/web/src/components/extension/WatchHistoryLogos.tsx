@@ -3,7 +3,14 @@ import {
   type ConnectionService,
 } from '@tvseri.es/schemas';
 
-import { APP_TILES } from '@/components/brand/appTiles';
+import type { ComponentType } from 'react';
+
+import AppleTvLogo from '@/components/brand/logos/AppleTvLogo';
+import BbcIplayerLogo from '@/components/brand/logos/BbcIplayerLogo';
+import DisneyPlusLogo from '@/components/brand/logos/DisneyPlusLogo';
+import HboMaxLogo from '@/components/brand/logos/HboMaxLogo';
+import NetflixLogo from '@/components/brand/logos/NetflixLogo';
+import PrimeVideoLogo from '@/components/brand/logos/PrimeVideoLogo';
 
 /**
  * Columns step by a wordmark's width plus the 10px gap the logos always had,
@@ -15,22 +22,65 @@ const ROW = 26;
 const PER_ROW = 3;
 
 /**
- * Each logo's box in the drawing's units, `dy` setting a wordmark on its
+ * Each logo, its box in the drawing's units, `dy` setting a wordmark on its
  * row's middle, and its ink. Every service needs one: a new service doesn't
- * compile until it is sized here.
+ * compile until it is sized here. The logos are imported one by one, not
+ * through `APP_TILES`, which brings Plex's too.
  */
 const GLYPHS: Readonly<
   Record<
     ConnectionService,
-    Readonly<{ dy: number; height: number; ink: string; width: number }>
+    Readonly<{
+      dy: number;
+      height: number;
+      ink: string;
+      Logo: ComponentType<Readonly<{ className: string }>>;
+      width: number;
+    }>
   >
 > = {
-  appletv: { dy: 0, height: 18, ink: 'text-appletv', width: 18 },
-  bbc: { dy: 0, height: 18, ink: 'text-iplayer', width: 18 },
-  disney: { dy: 2.6, height: 12.8, ink: 'text-disney', width: 23.4 },
-  hbomax: { dy: 2, height: 14, ink: 'text-hbomax', width: 19.4 },
-  netflix: { dy: 0, height: 18, ink: 'text-netflix', width: 18 },
-  prime: { dy: 5, height: 8, ink: 'text-prime', width: 23.4 },
+  appletv: {
+    dy: 0,
+    height: 18,
+    ink: 'text-appletv',
+    Logo: AppleTvLogo,
+    width: 18,
+  },
+  bbc: {
+    dy: 0,
+    height: 18,
+    ink: 'text-iplayer',
+    Logo: BbcIplayerLogo,
+    width: 18,
+  },
+  disney: {
+    dy: 2.6,
+    height: 12.8,
+    ink: 'text-disney',
+    Logo: DisneyPlusLogo,
+    width: 23.4,
+  },
+  hbomax: {
+    dy: 2,
+    height: 14,
+    ink: 'text-hbomax',
+    Logo: HboMaxLogo,
+    width: 19.4,
+  },
+  netflix: {
+    dy: 0,
+    height: 18,
+    ink: 'text-netflix',
+    Logo: NetflixLogo,
+    width: 18,
+  },
+  prime: {
+    dy: 5,
+    height: 8,
+    ink: 'text-prime',
+    Logo: PrimeVideoLogo,
+    width: 23.4,
+  },
 };
 
 /**
@@ -43,8 +93,7 @@ export default function WatchHistoryLogos({
   y,
 }: Readonly<{ x: number; y: number }>) {
   return CONNECTION_SERVICES.map((id, index) => {
-    const { Logo } = APP_TILES[id];
-    const { dy, height, ink, width } = GLYPHS[id];
+    const { dy, height, ink, Logo, width } = GLYPHS[id];
     const column = index % PER_ROW;
     const row = Math.floor(index / PER_ROW);
     return (

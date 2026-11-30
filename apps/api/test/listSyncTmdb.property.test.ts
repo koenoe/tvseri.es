@@ -10,7 +10,7 @@ import { resetDedupe } from '@/utils/dedupe';
 import { db } from './db';
 import { onTmdb } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
-import { listItem, seedWatched } from './library';
+import { listItem, seedWatched, tmdbEpisode } from './library';
 import { seedUser, USER_ID } from './seed';
 
 fc.configureGlobal({ seed: 20261130 });
@@ -18,6 +18,8 @@ fc.configureGlobal({ seed: 20261130 });
 const NOW = Date.UTC(2026, 10, 10, 3);
 /** Returning, 5 of 8 aired: a show the user finished before E5 aired */
 const RETURNING = 9920;
+/** Returning, 5 of 8 aired, E6 out in five days */
+const RESUMING = 9921;
 
 const sksOf = (id: number) =>
   db
@@ -35,16 +37,95 @@ beforeEach(() => {
     seasons: [{ airDate: '2026-10-01', aired: 5, episodes: 8 }],
     status: 'Returning Series',
   });
+  fakeShow({
+    extra: { next_episode_to_air: tmdbEpisode(1, 6, '2026-11-15') },
+    id: RESUMING,
+    seasons: [{ airDate: '2026-10-01', aired: 5, episodes: 8 }],
+    status: 'Returning Series',
+  });
 });
 
-describe('the nightly job (lists-7)', () => {
-  it('never plans again a show the finished check just moved, though the list read still shows it Finished', async () => {
+describe('Waiting for (lists-1)', () => {
+  it('adds a Finished show resuming soon only while it is still Finished as read', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom(Date.UTC(2026, 9, 30), Date.UTC(2026, 10, 9)),
+        fc.boolean(),
+        fc.boolean(),
+        async (lastWatch, unmarkMeanwhile, isFullCheck) => {
+          db.reset();
+          vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+          seedUser();
+          seedWatched(
+            USER_ID,
+            RESUMING,
+            Array.from({ length: 5 }, (_, i) => [1, i + 1] as const),
+            new Date(lastWatch).toISOString(),
+          );
+          db.seed('Lists', [
+            {
+              ...listItem(USER_ID, 'WATCHED', RESUMING, lastWatch + 5000),
+              status: 'Returning Series',
+            },
+          ]);
+          // An unmark's stream sync takes the show out of Finished between
+          // the job's read and its write
+          const send = db.send.bind(db);
+          const spy = vi
+            .spyOn(db, 'send')
+            .mockImplementation(async (command) => {
+              if (
+                unmarkMeanwhile &&
+                command.constructor.name === 'TransactWriteItemsCommand' &&
+                JSON.stringify(command.input).includes('RESUMING_SOON')
+              ) {
+                db.table('Lists').delete({
+                  pk: `USER#${USER_ID}`,
+                  sk: `LIST#WATCHED#ITEM#${RESUMING}`,
+                });
+                db.table('Watched').delete({
+                  pk: `USER#${USER_ID}`,
+                  sk: `SERIES#${RESUMING}#S001#E005`,
+                });
+              }
+              return send(command);
+            });
+          try {
+            await validateUserLists({
+              budget: { refund: () => undefined, take: () => true },
+              isFullCheck,
+              userId: USER_ID,
+            });
+          } finally {
+            spy.mockRestore();
+            vi.useRealTimers();
+          }
+          const sks = sksOf(RESUMING);
+          const resumingSoon = sks.includes(
+            `LIST#RESUMING_SOON#ITEM#${RESUMING}`,
+          );
+          expect(resumingSoon).toBe(!unmarkMeanwhile);
+          // Waiting for stays inside Finished
+          if (resumingSoon) {
+            expect(sks).toContain(`LIST#WATCHED#ITEM#${RESUMING}`);
+          }
+        },
+      ),
+      { numRuns: 16 },
+    );
+  });
+});
+
+describe('the nightly job (lists-4, lists-7)', () => {
+  it('reopens a Finished show when an episode aired after its last dated regular watch, whatever a special, an undated mark or the Finished date say, and never plans it again once moved', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.integer({ max: 4, min: 1 }),
         fc.boolean(),
         fc.boolean(),
-        async (watched, staleRead, prefsLately) => {
+        fc.constantFrom('none', 'special', 'undated'),
+        fc.boolean(),
+        async (watched, staleRead, prefsLately, lateMark, finishedLate) => {
           db.reset();
           vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
           seedUser();
@@ -55,7 +136,27 @@ describe('the nightly job (lists-7)', () => {
             Array.from({ length: watched }, (_, i) => [1, i + 1] as const),
             new Date(lastWatch).toISOString(),
           );
-          const finishedAt = lastWatch + 60_000;
+          // A special or an "I don't remember" mark made after E5 aired
+          if (lateMark !== 'none') {
+            db.seed('Watched', [
+              {
+                ...(lateMark === 'undated' && { dateUnknown: true }),
+                episodeNumber: 1,
+                gsi1pk: `USER#${USER_ID}#SERIES#${RETURNING}`,
+                gsi1sk: lateMark === 'special' ? 'S000#E001' : 'S001#E001',
+                pk: `USER#${USER_ID}`,
+                seasonNumber: lateMark === 'special' ? 0 : 1,
+                seriesId: RETURNING,
+                sk: `SERIES#${RETURNING}#${lateMark === 'special' ? 'S000' : 'S001'}#E001`,
+                userId: USER_ID,
+                watchedAt: NOW - 60 * 60 * 1000,
+              },
+            ]);
+          }
+          // Its Finished item may carry a date after E5 aired too
+          const finishedAt = finishedLate
+            ? NOW - 2 * 60 * 60 * 1000
+            : lastWatch + 60_000;
           db.seed('Lists', [
             {
               ...listItem(USER_ID, 'WATCHED', RETURNING, finishedAt),

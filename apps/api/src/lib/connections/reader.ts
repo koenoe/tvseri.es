@@ -13,8 +13,9 @@ import type {
  */
 
 /**
- * Stored when the session has no profiles (iPlayer) or doesn't say which
- * (Prime Video). Stored on connections: never change it.
+ * Stored when the session has no profile to tell apart (Apple TV+), is on
+ * the BBC account holder's own, or doesn't say which (Prime Video). Stored
+ * on connections: never change it.
  */
 export const NO_PROFILE = 'default';
 

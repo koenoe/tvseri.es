@@ -1,5 +1,6 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
+import { APPLE_TV } from '../../_lib/services/appletv';
 import { BBC_IPLAYER } from '../../_lib/services/bbc';
 import { NETFLIX } from '../../_lib/services/netflix';
 import { isSyncing, pollDelay, syncLine, syncResultLine } from './serviceSync';
@@ -130,12 +131,24 @@ describe('syncResultLine', () => {
 
   it('never blames a profile switch on a service whose sync has no profile', () => {
     expect(
-      syncResultLine(BBC_IPLAYER, {
+      syncResultLine(APPLE_TV, {
         ...DONE,
         error: 'profile-changed',
         state: 'failed',
       }),
     ).toBe('The last sync didn’t finish.');
+  });
+
+  it('tells a BBC iPlayer member to switch back to the profile they connected', () => {
+    expect(
+      syncResultLine(BBC_IPLAYER, {
+        ...DONE,
+        error: 'profile-changed',
+        state: 'failed',
+      }),
+    ).toBe(
+      'BBC iPlayer is on a different profile than the one you connected, so the sync stopped rather than mix in someone else’s viewing. Switch back to it on bbc.co.uk/iplayer, or connect again from the profile you want.',
+    );
   });
 });
 

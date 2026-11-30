@@ -523,7 +523,9 @@ const readPages = async (
       );
     }
     if (entries.length === 0 && !more) {
-      return { ...sync, recheckFrom: null };
+      // The end read fine: strikes from refusals on the way don't follow it
+      // into the review re-check
+      return { ...sync, recheckFrom: null, strikes: 0 };
     }
     let result: PageResult | 'stale';
     try {

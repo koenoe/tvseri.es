@@ -176,6 +176,7 @@ type Checkpoint = Readonly<{
   chainId: string;
   page: number;
   runId: string;
+  state: StoredSync['state'];
   strikes: number;
 }>;
 
@@ -351,6 +352,7 @@ const drive = async (
         chainId: sync.chainId,
         page: sync.page,
         runId: sync.runId,
+        state: sync.state,
         strikes: sync.strikes,
       });
       return result;
@@ -566,6 +568,32 @@ beforeEach(() => {
   onTmdb('/search/tv', { results: [] }, { query: { query: 'nowhere' } });
 });
 
+/**
+ * Within a chain the page never goes back nor skips one; a page read clears
+ * the strikes, a refusal adds one
+ */
+const expectCheckpointRules = (checkpoints: ReadonlyArray<Checkpoint>) => {
+  for (let at = 1; at < checkpoints.length; at += 1) {
+    const before = checkpoints[at - 1] as Checkpoint;
+    const now = checkpoints[at] as Checkpoint;
+    if (now.chainId !== before.chainId) {
+      continue;
+    }
+    expect(now.page - before.page).toBeGreaterThanOrEqual(0);
+    expect(now.page - before.page).toBeLessThanOrEqual(1);
+    // A failed run keeps the strikes it had (the next run starts at none):
+    // only a running checkpoint is held to the rule
+    if (now.state !== 'running') {
+      continue;
+    }
+    if (now.page > before.page) {
+      expect(now.strikes).toBe(0);
+    } else if (now.runId === before.runId && now.strikes > 0) {
+      expect(now.strikes).toBe(before.strikes + 1);
+    }
+  }
+};
+
 const sinceArb = fc.option(fc.integer({ max: 20, min: 0 }), { nil: null });
 
 describe('a sync chain (property)', () => {
@@ -598,25 +626,40 @@ describe('a sync chain (property)', () => {
           for (const { expected: delay, got } of laters) {
             expect(got).toBe(delay);
           }
-          // Within a chain the page never goes back nor skips one; a page
-          // clears the strikes, a refusal adds one
-          for (let at = 1; at < checkpoints.length; at += 1) {
-            const before = checkpoints[at - 1] as Checkpoint;
-            const now = checkpoints[at] as Checkpoint;
-            if (now.chainId !== before.chainId) {
-              continue;
-            }
-            expect(now.page - before.page).toBeGreaterThanOrEqual(0);
-            expect(now.page - before.page).toBeLessThanOrEqual(1);
-            if (now.page > before.page) {
-              expect(now.strikes).toBe(0);
-            } else if (now.runId === before.runId && now.strikes > 0) {
-              expect(now.strikes).toBe(before.strikes + 1);
-            }
-          }
+          expectCheckpointRules(checkpoints);
         },
       ),
       { numRuns: 40 },
+    );
+  });
+
+  it('clears the strikes once the end of the history reads, so refusals on the way never reach the review re-check', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        historyArb(false),
+        fc.integer({ max: 2, min: 1 }),
+        async (history, refusals) => {
+          await fresh(false);
+          // A clean run reads every page, then the empty one past them: the
+          // service refuses that last read, then answers as time runs out
+          const last = history.pages.length;
+          const trouble = new Map<number, Trouble>([
+            ...Array.from({ length: refusals }, (_, at): [number, Trouble] => [
+              last + at,
+              { kind: 'refuse' },
+            ]),
+            [last + refusals, { kind: 'out-of-time' }],
+          ]);
+          const { checkpoints, outcome } = await drive(
+            history,
+            trouble,
+            undefined,
+          );
+          expectCheckpointRules(checkpoints);
+          expect(outcome.sync).toEqual(expectedOf(history, null, false).sync);
+        },
+      ),
+      { numRuns: 20 },
     );
   });
 

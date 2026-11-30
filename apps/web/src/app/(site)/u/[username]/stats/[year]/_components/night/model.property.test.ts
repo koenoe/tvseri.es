@@ -1,0 +1,62 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { nightLine } from './model';
+
+const RUNS = { numRuns: 300, seed: 20261130 } as const;
+
+/**
+ * A run of a season in one night: the season's size and first number (33
+ * for Naruto's S2), and the positions (1 = its first episode) watched
+ */
+const seasonRun = fc
+  .record({
+    first: fc.oneof(fc.constant(1), fc.integer({ max: 60, min: 2 })),
+    size: fc.integer({ max: 24, min: 2 }),
+  })
+  .chain(({ first, size }) =>
+    fc
+      .tuple(
+        fc.integer({ max: size, min: 1 }),
+        fc.integer({ max: size, min: 1 }),
+      )
+      .map(([a, b]) => ({
+        first,
+        from: Math.min(a, b),
+        size,
+        to: Math.max(a, b),
+      })),
+  )
+  .filter(({ from, to }) => to > from);
+
+describe('nightLine', () => {
+  it('describes a run by its positions in the season, not its episode numbers', () => {
+    fc.assert(
+      fc.property(seasonRun, ({ first, from, size, to }) => {
+        const items = Array.from({ length: to - from + 1 }, (_, index) => ({
+          episodeNumber: first + from - 1 + index,
+          seasonNumber: 2,
+          seriesId: 1,
+          slug: 'show',
+          title: 'Show',
+        }));
+        // Season 1 is there too, so the night is never the whole show
+        const seasons = [
+          { episodes: first > 1 ? first - 1 : 8, number: 1 },
+          { episodes: size, firstEpisodeNumber: first, number: 2 },
+        ];
+        const count = to - from + 1;
+        const expected =
+          from === 1 && to === size
+            ? 'All of season 2'
+            : to === size && from * 2 > size
+              ? 'The back half of season 2'
+              : from === 1 && to * 2 <= size
+                ? 'The first half of season 2'
+                : `${count} episodes of season 2`;
+        expect(nightLine(items, seasons)).toBe(expected);
+      }),
+      RUNS,
+    );
+  });
+});

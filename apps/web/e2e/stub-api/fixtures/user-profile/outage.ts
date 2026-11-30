@@ -16,15 +16,13 @@ export const OUTAGE_READS = {
   counts: '/user/:id/followers/count',
   follow: '/user/:id/following/:fid',
   history: '/user/:id/watched',
-  // the Library page and its shelf nav, History's month index
+  // a Library shelf's grid
   library: '/user/:id/library/:shelf',
-  librarySummary: '/user/:id/library',
-  list: '/user/:id/list/:list',
   match: '/user/:id/match',
   overview: '/user/:id/overview',
+  // someone else's Circle
   social: '/user/:id/followers',
   stats: '/user/:id/stats/:year/genres',
-  statsYears: '/user/:id/stats/years',
   // the profile read (`/u/out-500-user`): answered in `__outage.ts`
   user: '/user/by-username/:username',
 } as const;
@@ -71,7 +69,7 @@ export const outageFor = (
     return undefined;
   }
   const outage = parse(id);
-  // the id is upper case: compare the read names case-blind (`librarySummary`)
+  // the id is upper case: compare the read names case-blind
   if (outage.read !== read.toLowerCase()) {
     return undefined;
   }

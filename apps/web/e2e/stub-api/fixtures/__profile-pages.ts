@@ -46,8 +46,7 @@ import { type PersonName, personById } from './user-profile/people.ts';
  *
  * Writes (list adds and removes, Hide and Unhide) update this test's
  * Library and then pass on, so the fixture that answered before still
- * answers. `POST /__stub/library-fail` `{ ids }` makes those writes fail
- * (500) for the given show ids, for the bulk "couldn't be removed" state.
+ * answers.
  */
 
 const nameOf = (id: string | undefined): PersonName | null => {
@@ -87,11 +86,6 @@ const ownWrite = (
   }
   return viewerOf(request) === owner ? handle(owner) : undefined;
 };
-
-const failing = new Set<number>();
-
-const failed = (id: number): StubResponse | undefined =>
-  failing.has(id) ? fail(500, 'Internal error') : undefined;
 
 const isShelf = (value: string | undefined): value is LibraryShelf =>
   (LIBRARY_SHELVES as ReadonlyArray<string>).includes(value ?? '');
@@ -208,10 +202,6 @@ export const routes: readonly StubRoute[] = [
       ownWrite(request, (owner) => {
         const list = request.params.list;
         const body = (request.body ?? {}) as Partial<CreateListItem>;
-        const blocked = failed(Number(body.id));
-        if (blocked) {
-          return blocked;
-        }
         if (list === 'favorites' || list === 'watchlist') {
           addToList(owner, list, body);
         }
@@ -225,10 +215,6 @@ export const routes: readonly StubRoute[] = [
       ownWrite(request, (owner) => {
         const list = request.params.list;
         const id = Number(request.params.itemId);
-        const blocked = failed(id);
-        if (blocked) {
-          return blocked;
-        }
         if (
           list === 'favorites' ||
           list === 'watchlist' ||
@@ -278,10 +264,6 @@ export const routes: readonly StubRoute[] = [
         return undefined;
       }
       const id = Number(request.params.id);
-      const blocked = failed(id);
-      if (blocked) {
-        return blocked;
-      }
       const body = request.body as { paused?: 'keep' | 'hide' | null } | null;
       if (body && 'paused' in body && Number.isSafeInteger(id)) {
         setPaused(viewer, id, body.paused ?? null);
@@ -290,23 +272,5 @@ export const routes: readonly StubRoute[] = [
     },
     method: 'PATCH',
     path: '/me/series/:id/prefs',
-  },
-  {
-    handle: (request) => {
-      if (!viewerOf(request)) {
-        return undefined;
-      }
-      const ids = (request.body as { ids?: unknown } | null)?.ids;
-      if (!Array.isArray(ids) || !ids.every(Number.isSafeInteger)) {
-        return fail(400, 'Expected { ids: number[] }');
-      }
-      failing.clear();
-      for (const id of ids as number[]) {
-        failing.add(id);
-      }
-      return ok({ failing: [...failing] });
-    },
-    method: 'POST',
-    path: '/__stub/library-fail',
   },
 ];

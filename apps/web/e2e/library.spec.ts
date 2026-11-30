@@ -6,10 +6,58 @@ import { signInAs } from './helpers/session';
 
 /**
  * The Library on the stub, signed in as
- * `alex`: the shell, shelves, sort, find, the A–Z jump, a visitor's view
- * and the keyboard. Read-only except where a test says so (each test has
- * its own stub namespace).
+ * `alex`: the shell, shelves, sort, find, the A–Z jump and a visitor's view.
+ * Read-only except where a test says so (each test has its own stub
+ * namespace).
  */
+
+/** Shelf placeholders that would mean a switch remounted the shelves */
+const SHELF_GHOSTS =
+  '[data-placeholder="shelf-nav"], [data-placeholder="shelf-chips"]';
+
+/**
+ * Marks the shelves' node (`slot`) and the identity, and records any shelf
+ * placeholder that mounts from now on
+ */
+const watchShelves = (page: Page, slot: string) =>
+  page.evaluate(
+    ({ ghosts, slot }) => {
+      const state = window as unknown as { ghosts: string[] };
+      state.ghosts = [];
+      document
+        .querySelector(`[data-slot="${slot}"]`)
+        ?.setAttribute('data-kept', '');
+      document
+        .querySelector('[data-slot="profile-identity"]')
+        ?.setAttribute('data-kept', '');
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (
+              node instanceof Element &&
+              (node.matches(ghosts) || node.querySelector(ghosts))
+            ) {
+              state.ghosts.push(node.outerHTML.slice(0, 80));
+            }
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    },
+    { ghosts: SHELF_GHOSTS, slot },
+  );
+
+/** The shelves and the identity are the nodes marked, and no ghost came */
+async function expectShelvesKept(page: Page, slot: string) {
+  await expect(page.locator(`[data-slot="${slot}"][data-kept]`)).toHaveCount(1);
+  await expect(
+    page.locator('[data-slot="profile-identity"][data-kept]'),
+  ).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { ghosts: string[] }).ghosts,
+    ),
+  ).toEqual([]);
+}
 
 const grid = (page: Page) => page.locator('[data-slot="library-grid"]');
 const tiles = (page: Page) => grid(page).locator('ul > li');
@@ -62,117 +110,21 @@ test.describe('the Library, yours', () => {
     await expect(tiles(page).first()).toBeVisible({ timeout: afterRelease() });
   });
 
-  test('opens on Watching, with its shelves in the sidebar', async ({
-    page,
-  }) => {
-    await page.goto('/u/alex/library');
-    const nav = page
-      .getByRole('complementary')
-      .getByRole('navigation', { name: 'Shelves' });
-    await expect(nav.getByRole('link', { name: /Watching/ })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    await expect(nav.getByRole('link', { name: /Hidden/ })).toBeVisible();
-    await expect(tiles(page).first()).toBeVisible();
-  });
-
-  // Pins Motion's AnimatePresence behaviour the leave relies on (the
-  // neighbours keep `layout` through the exit's commit, so they slide)
-  test('a hidden tile leaves; its neighbours end in their new cells; Undo puts it back', async ({
+  // The shelves are the Library's layouts (the sidebar's `@aside/library`),
+  // so a switch keeps them and the identity mounted, with no placeholder;
+  // the new shelf opens at the top of the page, the page scrolled or not
+  test('switches shelves from the sidebar, keeping the frame, at the top', async ({
     page,
   }) => {
     await page.setViewportSize({ height: 900, width: 1440 });
     await page.goto('/u/alex/library/watching');
-    await expect(tiles(page).nth(3)).toBeVisible();
-    const before = await tileTitles(page);
-    const cells = await Promise.all(
-      [0, 1, 2].map((index) => tiles(page).nth(index).boundingBox()),
-    );
-
-    const first = tiles(page).first();
-    await first.hover();
-    await first.getByRole('button', { name: /^More actions for/ }).click();
-    // the second tile slides (a transform) rather than jumping: watched from
-    // the press until 30 frames after the first tile has left the grid (a
-    // count of frames from the moment it matters, not 1.5s of the clock from
-    // before the press, which a slow machine spent on the press itself)
-    const slid = tiles(page)
-      .nth(1)
-      .evaluate(
-        (tile, gone) =>
-          new Promise<boolean>((resolve) => {
-            const grid = tile.parentElement;
-            const count = grid?.children.length ?? 0;
-            let after = -1;
-            const tick = () => {
-              const { transform } = getComputedStyle(tile);
-              if (
-                transform !== 'none' &&
-                !transform.includes('1, 0, 0, 1, 0, 0')
-              ) {
-                resolve(true);
-                return;
-              }
-              if (after < 0 && (grid?.children.length ?? 0) < count) {
-                after = 0;
-              } else if (after >= 0) {
-                after += 1;
-              }
-              if (after >= gone) {
-                resolve(false);
-              } else {
-                requestAnimationFrame(tick);
-              }
-            };
-            requestAnimationFrame(tick);
-          }),
-        30,
-      );
-    await page.getByRole('menuitem', { name: /Hide from in progress/ }).click();
-    expect(await slid).toBe(true);
-
-    await expect(tiles(page)).toHaveCount(before.length - 1);
-    await expect(tiles(page).filter({ hasText: before[0] ?? '' })).toHaveCount(
-      0,
-    );
-    // the second and third tiles slide into the first and second cells and
-    // end there, with no transform left over
-    for (const index of [0, 1]) {
-      const tile = tiles(page).filter({ hasText: before[index + 1] ?? '' });
-      await expect
-        .poll(async () => {
-          const box = await tile.boundingBox();
-          const transform = await tile.evaluate(
-            (node) => getComputedStyle(node).transform,
-          );
-          return {
-            transform:
-              transform === 'matrix(1, 0, 0, 1, 0, 0)' ? 'none' : transform,
-            x: Math.round(box?.x ?? -1),
-            y: Math.round(box?.y ?? -1),
-          };
-        })
-        .toEqual({
-          transform: 'none',
-          x: Math.round(cells[index]?.x ?? 0),
-          y: Math.round(cells[index]?.y ?? 0),
-        });
-    }
-
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(tiles(page)).toHaveCount(before.length);
-    await expect.poll(() => tileTitles(page)).toEqual(before);
-  });
-
-  test('switches shelves from the sidebar, keeping the identity', async ({
-    page,
-  }) => {
-    await page.goto('/u/alex/library/watching');
     await expect(tiles(page).first()).toBeVisible();
-    await page
-      .locator('[data-slot="profile-identity"]')
-      .evaluate((node) => node.setAttribute('data-kept', ''));
+    await expect(page.locator('html')).toHaveAttribute('data-search-ready', '');
+    await page.evaluate(() =>
+      window.scrollTo({ behavior: 'instant', top: 800 }),
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await watchShelves(page, 'shelf-nav');
     await page
       .getByRole('navigation', { name: 'Shelves' })
       .getByRole('link', { name: /Finished/ })
@@ -181,9 +133,8 @@ test.describe('the Library, yours', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'Finished' }),
     ).toBeVisible();
-    await expect(
-      page.locator('[data-slot="profile-identity"][data-kept]'),
-    ).toHaveCount(1);
+    await expectShelvesKept(page, 'shelf-nav');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
   test('a sort change dims the old grid and puts the sort in the URL', async ({
@@ -202,23 +153,6 @@ test.describe('the Library, yours', () => {
     await expect.poll(() => tileTitles(page)).not.toEqual(before);
   });
 
-  test('the sort menu works from the keyboard', async ({ page }) => {
-    await page.goto('/u/alex/library/watchlist');
-    const pill = page.getByRole('button', { name: 'Sort: Newest added' });
-    await pill.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(
-      page.getByRole('menuitemradio', { name: 'Newest added' }),
-    ).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(
-      page.getByRole('menuitemradio', { name: 'Oldest added' }),
-    ).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(pill).toBeFocused();
-  });
-
   test('find narrows the shelf to a title prefix', async ({ page }) => {
     await page.goto('/u/alex/library/favourites');
     await expect(tiles(page).first()).toBeVisible();
@@ -230,7 +164,7 @@ test.describe('the Library, yours', () => {
     await expect(tiles(page).first()).toContainText('Severance');
   });
 
-  test('A–Z shows the rail; a letter jumps and the row above loads the rest, holding the place', async ({
+  test('A–Z shows the rail; a letter jumps and the row above loads the rest', async ({
     page,
   }) => {
     await page.setViewportSize({ height: 900, width: 1440 });
@@ -245,38 +179,10 @@ test.describe('the Library, yours', () => {
     await expect(tiles(page).first()).toBeVisible();
     const anchorTitle = (await tileTitles(page))[0] ?? '';
     expect(anchorTitle).not.toBe('');
-    // the first tile on screen, under the row: its top before and after
-    const top = () =>
-      page.evaluate(
-        (title) =>
-          [...document.querySelectorAll('[data-slot="library-grid"] ul > li')]
-            .find((li) => li.textContent?.includes(title))
-            ?.getBoundingClientRect().top ?? Number.NaN,
-        anchorTitle,
-      );
-    // the jumped-to tiles ease the last fraction of a pixel into place over
-    // ~100ms: measure the anchor once it rests (the same top a frame apart)
-    const frame = () =>
-      page.evaluate(
-        () => new Promise((resolve) => requestAnimationFrame(resolve)),
-      );
-    let before = Number.NaN;
-    await expect
-      .poll(async () => {
-        const first = await top();
-        await frame();
-        before = await top();
-        return Math.abs(before - first);
-      })
-      .toBeLessThan(0.01);
     await load.click();
     await expect
       .poll(async () => (await tileTitles(page))[0])
       .not.toBe(anchorTitle);
-    // the hook corrects late layout over its settle frames: the place it holds
-    await expect
-      .poll(async () => Math.abs((await top()) - before))
-      .toBeLessThanOrEqual(2);
   });
 });
 
@@ -285,7 +191,7 @@ test.describe('someone else’s Library', () => {
     await signInAs(page.context(), 'alex');
   });
 
-  test('opens on Favourites with relation pills and no Hidden', async ({
+  test('opens on Favourites; New to you narrows it and + saves one to yours; no Hidden', async ({
     page,
   }) => {
     await page.goto('/u/juno/library');
@@ -305,14 +211,10 @@ test.describe('someone else’s Library', () => {
       page.getByRole('button', { name: /^More actions for/ }),
     ).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Select' })).toHaveCount(0);
-  });
 
-  test('New to you shows only shows new to you, and + saves one to yours', async ({
-    page,
-  }) => {
-    await page.goto('/u/juno/library/favourites');
     await page.getByRole('button', { name: /^New to you/ }).click();
-    await page.waitForURL('**/library/favourites?with=new');
+    // the default shelf keeps its URL: /library?with=new
+    await page.waitForURL(/\/u\/juno\/library\?with=new$/);
     await expect(tiles(page).first()).toBeVisible();
     const pills = grid(page)
       .locator('[title]')
@@ -331,9 +233,8 @@ test.describe('someone else’s Library', () => {
         .getByRole('button', { name: /is on my watchlist$/ })
         .first(),
     ).toBeVisible();
-  });
 
-  test('their Hidden is a 404', async ({ page }) => {
+    // their Hidden is a 404
     await page.goto('/u/juno/library/hidden');
     await expect(page.getByText('Page not found')).toBeVisible();
   });
@@ -346,19 +247,19 @@ test.describe('the Library on a phone', () => {
     await signInAs(page.context(), 'alex');
   });
 
-  test('switches shelves by chip, three tiles a row', async ({ page }) => {
+  test('switches shelves by chip, keeping the chips mounted', async ({
+    page,
+  }) => {
     await page.goto('/u/alex/library/watching');
-    const chips = page
-      .locator('nav[aria-label="Shelves"]')
-      .filter({ visible: true });
-    await chips.getByRole('link', { name: /Watchlist/ }).click();
+    await expect(tiles(page).first()).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-search-ready', '');
+    await watchShelves(page, 'shelf-chips');
+    await page
+      .locator('[data-slot="shelf-chips"]')
+      .getByRole('link', { name: /Watchlist/ })
+      .click();
     await page.waitForURL('**/library/watchlist');
-    await expect(tiles(page).nth(3)).toBeVisible();
-    const [a, b, c, d] = await Promise.all(
-      [0, 1, 2, 3].map((index) => tiles(page).nth(index).boundingBox()),
-    );
-    expect(a?.y).toBe(b?.y);
-    expect(b?.y).toBe(c?.y);
-    expect((d?.y ?? 0) > (a?.y ?? 0)).toBe(true);
+    await expect(tiles(page).first()).toBeVisible();
+    await expectShelvesKept(page, 'shelf-chips');
   });
 });

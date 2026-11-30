@@ -229,7 +229,9 @@ export function calendarCounts(
 export function monthSummary(data: CalendarData, month: string): string {
   const counts = countTickets(monthTickets(data, month));
   if (counts.episodes === 0) {
-    return 'Nothing dated this month';
+    // this month's days that have gone are still on its grid
+    const dated = data.days.some(({ date }) => monthOf(date) === month);
+    return dated ? 'Nothing left this month' : 'Nothing dated this month';
   }
   const current = month === monthOf(data.today);
   return [

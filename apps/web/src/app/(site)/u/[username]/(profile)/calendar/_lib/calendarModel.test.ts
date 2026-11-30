@@ -210,6 +210,16 @@ describe('the calendar in numbers', () => {
     );
   });
 
+  // on Nov 30 the month said "Nothing dated" above a grid of its dates
+  it('says nothing is left, not nothing dated, once this month’s dates have gone', () => {
+    const lateDecember = { ...DATA, today: '2026-12-20' };
+    expect(monthSummary(lateDecember, '2026-12')).toBe(
+      'Nothing left this month',
+    );
+    const january = { ...DATA, today: '2027-01-10' };
+    expect(monthSummary(january, '2027-01')).toBe('Nothing dated this month');
+  });
+
   it('is nothing at all only with no dates and nothing waiting', () => {
     const empty = { ...DATA, days: [], shows: [] };
     expect(calendarCounts(empty, none).nothing).toBe(true);

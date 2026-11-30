@@ -38,14 +38,27 @@ const watched = (episodeNumber: number): WatchedItem => ({
  * What the API answers, read after read: a filtered page can come back
  * short or empty with a cursor (the scan cap), the last one has none
  */
-const apiPagesArb = fc.array(
-  fc.record({
-    items: fc.oneof(fc.constant(0), fc.constant(0), fc.nat({ max: 3 })),
-    newer: fc.option(fc.integer({ max: 2_000_000_000_000, min: 0 }), {
-      nil: undefined,
-    }),
+const apiPageArb = fc.record({
+  items: fc.oneof(fc.constant(0), fc.constant(0), fc.nat({ max: 3 })),
+  newer: fc.option(fc.integer({ max: 2_000_000_000_000, min: 0 }), {
+    nil: undefined,
   }),
-  { maxLength: 30, minLength: 1 },
+});
+const emptyPageArb = fc.record({
+  items: fc.constant(0),
+  newer: fc.option(fc.integer({ max: 2_000_000_000_000, min: 0 }), {
+    nil: undefined,
+  }),
+});
+const apiPagesArb = fc.oneof(
+  fc.array(apiPageArb, { maxLength: 30, minLength: 1 }),
+  // a rare source: a long run of empty pages around the 20-read cap, then anything
+  fc
+    .tuple(
+      fc.array(emptyPageArb, { maxLength: 22, minLength: 18 }),
+      fc.array(apiPageArb, { maxLength: 4 }),
+    )
+    .map(([empty, rest]) => [...empty, ...rest]),
 );
 
 type ApiPages = ReadonlyArray<Readonly<{ items: number; newer?: number }>>;
@@ -89,6 +102,10 @@ describe('history-27: a filtered page holds a watch unless the source is done', 
               );
           expect(reads).toBe(expectedReads);
           expect(page.items).toHaveLength(pages[expectedReads - 1]?.items ?? 0);
+          // the list goes on from the last read's cursor, none after the last page
+          expect(page.nextCursor).toBe(
+            reads < pages.length ? `c${reads}` : null,
+          );
           if (from && page.items.length === 0 && page.nextCursor !== null) {
             expect(reads).toBe(FILTERED_READS);
           }

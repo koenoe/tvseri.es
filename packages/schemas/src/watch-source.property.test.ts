@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CONNECTION_SERVICES, syncTagPrefix } from './connection-service';
 import {
+  ImportIdSchema,
   PLEX_PROVIDER_NAME,
   serviceOfSource,
   WATCH_SOURCES,
@@ -97,11 +98,56 @@ describe('history-22: watchSourceOf is total and conservative', () => {
     );
   });
 
+  const providerArb = fc.oneof(
+    fc.constant(PLEX_PROVIDER_NAME),
+    fc.constantFrom('plex', 'PLEX', 'Plex ', 'Netflix', ''),
+    fc.string(),
+    fc.constant(null),
+    fc.constant(undefined),
+  );
+
   it('any other UUID is a CSV import, whatever the provider', () => {
     fc.assert(
-      fc.property(fc.uuid(), fc.string(), (importId, watchProviderName) => {
+      fc.property(fc.uuid(), providerArb, (importId, watchProviderName) => {
         expect(watchSourceOf({ importId, watchProviderName })).toBe('csv');
       }),
+    );
+  });
+
+  it('an import id that is neither a UUID nor a whole sync tag names nothing, whatever the provider', () => {
+    const malformedArb = fc.oneof(
+      fc.string({ minLength: 1 }),
+      // a sync tag whose id is not a UUID: cut short, or with more after it
+      fc
+        .tuple(serviceArb, fc.uuid(), fc.integer({ max: 35, min: 0 }))
+        .map(
+          ([service, id, cut]) =>
+            `${syncTagPrefix(service)}${id.slice(0, cut)}`,
+        ),
+      fc
+        .tuple(serviceArb, fc.uuid(), fc.string({ minLength: 1 }))
+        .map(([service, id, tail]) => `${syncTagPrefix(service)}${id}${tail}`),
+      fc.uuid().map((id) => `${id}x`),
+    );
+    fc.assert(
+      fc.property(malformedArb, providerArb, (importId, watchProviderName) => {
+        fc.pre(!v.is(ImportIdSchema, importId));
+        expect(watchSourceOf({ importId, watchProviderName })).toBeUndefined();
+      }),
+    );
+  });
+
+  it('with no import id, only Plex as the provider (exactly) names Plex', () => {
+    fc.assert(
+      fc.property(
+        providerArb,
+        fc.constantFrom(null, undefined, ''),
+        (watchProviderName, importId) => {
+          expect(watchSourceOf({ importId, watchProviderName })).toBe(
+            watchProviderName === PLEX_PROVIDER_NAME ? 'plex' : undefined,
+          );
+        },
+      ),
     );
   });
 });

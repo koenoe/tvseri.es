@@ -45,4 +45,33 @@ describe('useActiveMonthTracker: a visit’s month leaves with it', () => {
       }),
     );
   });
+
+  it('a new list in the same visit keeps the month you’re in when it still holds it, else opens at its top', () => {
+    fc.assert(
+      fc.property(
+        monthsArb,
+        fc.nat(),
+        monthsArb,
+        fc.boolean(),
+        (first, scrolled, other, appended) => {
+          // a page appended (older months after the ones shown) or a list replaced
+          const next = appended
+            ? [...new Set([...first, ...other])].sort().reverse()
+            : other;
+          const listRef = { current: null };
+          const visit = renderHook(
+            ({ keys }) => useActiveMonthTracker(listRef, asMonths(keys)),
+            { initialProps: { keys: first } },
+          );
+          const reading = first[scrolled % first.length] ?? null;
+          setActiveMonth(reading);
+          visit.rerender({ keys: next });
+          expect(getActiveMonth()).toBe(
+            reading !== null && next.includes(reading) ? reading : next[0],
+          );
+          visit.unmount();
+        },
+      ),
+    );
+  });
 });

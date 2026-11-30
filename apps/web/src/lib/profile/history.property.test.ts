@@ -18,6 +18,9 @@ import {
 
 fc.configureGlobal({ numRuns: 60, seed: 20261130 });
 
+/** The reads one Newer month takes at most (history.ts: MONTH_READS) */
+const MONTH_READS = 10;
+
 const loadHistoryPage = vi.fn();
 const getYears = vi.fn();
 const getCachedYears = vi.fn();
@@ -127,9 +130,30 @@ describe('history-2, -10, -13: one zone, one open import, fresh years', () => {
         monthKeyArb,
         fromArb,
         zoneArb,
-        async (read, month, from, zone) => {
+        // how many pages of 100 the month takes (it stops at 10 reads)
+        fc.integer({ max: 13, min: 1 }),
+        async (read, month, from, zone, pages) => {
           answerAll(zone);
-          await loadNewerMonth(read, month, from ?? undefined);
+          for (let index = 0; index < pages; index++) {
+            loadHistoryPage.mockResolvedValueOnce({
+              items: [`${index}a`, `${index}b`],
+              nextCursor: index < pages - 1 ? `c${index + 1}` : null,
+            });
+          }
+          const answer = await loadNewerMonth(read, month, from ?? undefined);
+          const reads = Math.min(pages, MONTH_READS);
+          expect(pageReads().map((page) => page.cursor)).toEqual(
+            Array.from({ length: reads }, (_, index) =>
+              index === 0 ? null : `c${index}`,
+            ),
+          );
+          expect(answer.items).toEqual(
+            Array.from({ length: reads }, (_, index) => [
+              `${index}a`,
+              `${index}b`,
+            ]).flat(),
+          );
+          expect(answer.nextCursor).toBeNull();
           for (const page of pageReads()) {
             expect(page.openImport ?? null).toBe(read.openImport ?? null);
             expect(page.from).toBe(from ?? undefined);

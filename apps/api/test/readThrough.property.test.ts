@@ -4,8 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/utils/logWarn', () => ({ logWarn: () => undefined }));
 
 import { readThrough, readThroughMany } from '@/lib/db/cache/readThrough';
-import { readThroughDay } from '@/lib/db/cache/readThroughDay';
+import {
+  DAY_BUILD_TTL,
+  readDayBuild,
+  readThroughDay,
+} from '@/lib/db/cache/readThroughDay';
 import { readThroughStale } from '@/lib/db/cache/readThroughStale';
+import { PARTIAL_TTL } from '@/utils/cacheHeader';
 
 import { db } from './db';
 
@@ -513,6 +518,76 @@ describe('readThroughDay', () => {
           });
           // Kept two more days, for the next day's fallback
           expect(row?.expiresAt).toBe(NOW_S + seconds + 2 * 86_400);
+        },
+      ),
+    );
+  });
+});
+
+describe('readDayBuild', () => {
+  const DAY = '2026-11-14';
+  const key = (day: string) => `build:${day}`;
+
+  it('stores a partial build an hour and a complete one a day; a stand-in is always partial', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.boolean(),
+        fc.boolean(),
+        fc.boolean(),
+        fc.boolean(),
+        async (partial, hasYesterday, othersBuilding, buildFails) => {
+          db.reset();
+          if (hasYesterday) {
+            db.seed('Cache', [
+              {
+                expiresAt: NOW_S + 86_400,
+                pk: `CACHE#${key('2026-11-13')}`,
+                value: JSON.stringify({
+                  freshUntil: NOW - 1,
+                  value: { partial: false, when: 'yesterday' },
+                }),
+              },
+            ]);
+          }
+          if (othersBuilding) {
+            db.seed('Cache', [
+              {
+                expiresAt: NOW_S + 30,
+                pk: `CACHE#claim:build:${key(DAY)}`,
+                value: 'null',
+              },
+            ]);
+          }
+          const result = await settle(
+            readDayBuild({
+              day: DAY,
+              key,
+              load: async () => {
+                if (buildFails) {
+                  throw new Error('TMDB down');
+                }
+                return { partial, when: 'today' };
+              },
+            }),
+          );
+
+          if (!result.ok) {
+            expect(hasYesterday).toBe(false);
+            expect(buildFails).toBe(true);
+            return;
+          }
+          if (result.value.when === 'yesterday') {
+            // Another day's build standing in never passes as complete
+            expect(result.value.partial).toBe(true);
+            return;
+          }
+          expect(result.value.partial).toBe(partial);
+          const row = rows().find(
+            (stored) => stored.pk === `CACHE#${key(DAY)}`,
+          );
+          expect(JSON.parse(String(row?.value)).freshUntil).toBe(
+            NOW + (partial ? PARTIAL_TTL : DAY_BUILD_TTL) * 1000,
+          );
         },
       ),
     );

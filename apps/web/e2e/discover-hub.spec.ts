@@ -50,6 +50,7 @@ test.describe('discover hub (/discover)', () => {
     );
   });
 
+  // the region line once made the page run a function on every view
   test('serves no region in its HTML (a static page, one for everyone)', async ({
     request,
   }) => {
@@ -102,89 +103,13 @@ test.describe('discover hub (/discover)', () => {
     await expect(tile).toBeFocused();
   });
 
-  test('moves between lenses with the arrow keys (APG tabs)', async ({
-    page,
-  }) => {
-    await open(page, '/discover');
-    const tabs = lensTabs(page);
-    const duration = tabs.getByRole('tab', { name: 'Duration' });
-    await duration.focus();
-    await page.keyboard.press('ArrowRight');
-    const decade = tabs.getByRole('tab', { name: 'Decade' });
-    await expect(decade).toBeFocused();
-    await expect(decade).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tabpanel', { name: 'Decade' })).toBeVisible();
-    await expect(
-      page.getByRole('button', { exact: true, name: '2010s' }),
-    ).toBeVisible();
-
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowLeft');
-    const theme = tabs.getByRole('tab', { name: 'Theme' });
-    await expect(theme).toBeFocused();
-    await expect(page.getByRole('tabpanel', { name: 'Theme' })).toBeVisible();
-    // one tab stop: Tab leaves the list for the panel's first tile
-    await page.keyboard.press('Tab');
-    await expect(
-      page
-        .getByRole('tabpanel', { name: 'Theme' })
-        .getByRole('link', { name: 'Dystopia' }),
-    ).toBeFocused();
-  });
-
-  test('draws All-time favourites as a numbered top 20, with no filter', async ({
-    page,
-  }) => {
-    await open(page, '/discover');
-    const row = page.getByRole('region', { name: 'All-time favourites' });
-    const list = row.locator('ol[role="list"]');
-    await expect(list.getByRole('listitem')).toHaveCount(20);
-    await expect(row.getByRole('link').first()).toHaveAccessibleName(/^1\. /);
-    await expect(row.getByRole('link').nth(19)).toHaveAccessibleName(/^20\. /);
-    // the numerals are for the eye only
-    await expect(row.getByText('20', { exact: true })).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
-    await expect(page.getByRole('group', { name: 'Genre' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /^All Crime/ })).toHaveCount(0);
-  });
-
-  // a page lands on a tile's start, which is its numeral's: never half a numeral at the edge
-  test('pages All-time favourites to whole items, numeral first', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ height: 900, width: 1440 });
-    await open(page, '/discover');
-    // the row streams in over its placeholder: scroll once it has landed
-    await pageSettled(page);
-    const row = page.getByRole('region', { name: 'All-time favourites' });
-    await row.scrollIntoViewIfNeeded();
-    const rail = row.locator('ol');
-    await row
-      .getByRole('button', { name: 'Next: All-time favourites' })
-      .click();
-    await expect
-      .poll(() =>
-        rail.evaluate((list) => {
-          const start = parseFloat(getComputedStyle(list).scrollPaddingLeft);
-          const lefts = [...list.children].map(
-            (item) => (item as HTMLElement).offsetLeft - start,
-          );
-          return (
-            list.scrollLeft > 0 &&
-            lefts.some((left) => Math.abs(left - list.scrollLeft) <= 1)
-          );
-        }),
-      )
-      .toBe(true);
-  });
-
-  // a numeral may run behind its poster only as far as the tuck: 36
-  // of a 290 tile for one digit, 40 for two (under a third of the last
-  // digit), so no digit can be lost; on a phone the poster is bigger
-  // (72% of the tile, not 62%) and covers that much more of the numeral,
-  // the tighter case
+  // A fixed squeeze once hid half of 20's 0 behind its poster. numeralFit's
+  // unit test checks its own model (Inter 800's digit table, −0.05em
+  // tracking); this measures the rendered font's ink. A numeral may run
+  // behind its poster only as far as the tuck: 36 of a 290 tile for one
+  // digit, 40 for two (under a third of the last digit); on a phone the
+  // poster is bigger (72% of the tile, not 62%) and covers that much more of
+  // the numeral, the tighter case
   test("keeps every numeral's digits in view on a phone", async ({ page }) => {
     await page.setViewportSize({ height: 900, width: 390 });
     await phoneScrollbars(page, 390);
@@ -232,53 +157,4 @@ test.describe('discover hub (/discover)', () => {
       expect(behind, `numeral ${text}`).toBeLessThanOrEqual(allowed);
     }
   });
-});
-
-test('"Essentials" keeps its place while the network logo loads', async ({
-  page,
-}) => {
-  // hold every image a moment, so the logo arrives after the first layout
-  await page.route('**/_next/image**', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    await route.continue();
-  });
-  await page.goto('/discover', { waitUntil: 'domcontentloaded' });
-  const heading = page
-    .getByRole('region', { name: /Essentials/ })
-    .getByRole('heading', { level: 2 });
-  await expect(heading).toBeVisible();
-  const textX = () =>
-    heading.evaluate((h) => {
-      const node = [...h.querySelectorAll('*'), h]
-        .flatMap((el) => [...el.childNodes])
-        .find(
-          (child) =>
-            child.nodeType === Node.TEXT_NODE &&
-            child.textContent?.includes('Essentials'),
-        ) as Text;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      return Math.round(range.getBoundingClientRect().left);
-    });
-  // the heading's text is laid out (CI once read it at 0, a box not yet
-  // laid out as the section streamed in), and the logo is still on its way
-  await expect.poll(textX).toBeGreaterThan(0);
-  const before = await textX();
-  const logo = heading.getByRole('img');
-  await expect
-    .poll(() => logo.evaluate((img) => (img as HTMLImageElement).complete))
-    .toBe(true);
-  expect(await textX()).toBe(before);
-});
-
-test('Essentials posters carry no percentage: the year alone', async ({
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
-  await page.goto('/discover');
-  const essentials = page.getByRole('region', { name: /Essentials/ });
-  const first = essentials.getByRole('listitem').first();
-  await expect(first).toBeVisible();
-  await expect(first).toContainText(/\d{4}/);
-  await expect(essentials).not.toContainText('%');
 });

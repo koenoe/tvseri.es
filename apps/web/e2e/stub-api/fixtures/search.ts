@@ -8,9 +8,7 @@ import type { StubRoute } from '../types';
  * (match tier, then popularity). The query arrives normalised
  * (`normalizeSearchQuery`), so the keys are lowercase.
  *
- * Special queries for the error and pending states:
- * - `server error` answers 500 (the overlay's error row);
- * - `bryan cranston` answers after 1.2 s (Enter-ahead; the stale state).
+ * `bryan cranston` answers after 1.2 s (Enter-ahead).
  */
 
 const POSTER = 'https://image.tmdb.org/t/p/w300_and_h450_bestv2';
@@ -394,9 +392,6 @@ export const routes: readonly StubRoute[] = [
       const q = query.get('q') ?? '';
       if (!q.trim() || q.length > 100) {
         return { body: { message: 'Invalid query' }, status: 400 };
-      }
-      if (q === 'server error') {
-        return { body: { message: 'Internal Server Error' }, status: 500 };
       }
       const delay = SLOW[q] ?? 0;
       if (delay > 0) {

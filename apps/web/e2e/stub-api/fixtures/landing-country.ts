@@ -6,9 +6,8 @@ import { SHOWS } from './discover/shows';
 
 /**
  * The country landing: `GET /discover/landing/country/:code/facts`.
- * The three states keep fixed numbers (7,240, 4,860 and 1,120 shows)
- * and broadcasters (Denmark has fewer than 3, so its `madeFor` is empty);
- * every other country is counted from the stub catalogue.
+ * Two countries keep fixed numbers (7,240 and 4,860 shows) and
+ * broadcasters; every other country is counted from the stub catalogue.
  */
 
 const made = (slug: string, count: number) => {
@@ -20,7 +19,6 @@ const made = (slug: string, count: number) => {
 };
 
 const SAMPLE_FACTS: Readonly<Record<string, CountryLandingFacts>> = {
-  dk: { count: 1120, madeFor: [], slug: 'dk', type: 'country' },
   gb: {
     count: 7240,
     madeFor: [

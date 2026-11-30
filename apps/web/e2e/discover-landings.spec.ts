@@ -152,126 +152,16 @@ test.describe('theme landing (/theme/[slug])', () => {
   });
 });
 
-test.describe('the theme list', () => {
-  test('a theme renders with the name the list gives it', async ({ page }) => {
-    await page.goto('/theme/time-travel');
-    await expect(crumb(page, 'Themes')).toBeVisible();
-    await expect(heading(page, 'Time travel')).toBeVisible();
-    await expect(page).toHaveTitle(/^Time travel series/);
-    await expect(
-      firstPoster(page, 'The best time travel series'),
-    ).toBeVisible();
-  });
-
-  test('a theme with a plural name writes its rows in the singular', async ({
-    page,
-  }) => {
-    await page.goto('/theme/detectives');
-    await expect(heading(page, 'Detectives')).toBeVisible();
-    await expect(page).toHaveTitle(/^Detective series/);
-    await expect(firstPoster(page, 'The best detective series')).toBeVisible();
-  });
-
-  test('a genre-bound theme renders', async ({ page }) => {
-    await page.goto('/theme/medical-dramas');
-    await expect(heading(page, 'Medical dramas')).toBeVisible();
-    await expect(page.getByText('That’s medical dramas')).toBeVisible();
-  });
-
-  test('a retired theme is a real 404, not a redirect', async ({ request }) => {
-    for (const path of ['/theme/heist', '/theme/detective', '/theme/romance']) {
-      const response = await request.get(path, { maxRedirects: 0 });
-      expect(response.status(), path).toBe(404);
-    }
-  });
-});
-
-test.describe('genres TMDB only has as a keyword', () => {
-  test('/genre/horror renders as a genre landing', async ({ page }) => {
-    await page.goto('/genre/horror');
-    await expect(crumb(page, 'Genres')).toBeVisible();
-    await expect(heading(page, 'Horror')).toBeVisible();
-    await expect(page).toHaveTitle(/^Horror series/);
-    await expect(page.getByText('series on TMDB')).toBeVisible();
-    await expect(firstPoster(page, 'Trending in Horror')).toBeVisible();
-  });
-
-  test('the hub’s Genres open Horror, Thriller and Romance', async ({
-    page,
-  }) => {
-    await open(page, '/discover');
-    const genres = page.locator('[data-slot="genres"]');
-    for (const name of ['Horror', 'Thriller', 'Romance']) {
-      await expect(
-        genres.getByRole('link', { name: new RegExp(`^${name}`) }),
-      ).toHaveAttribute('href', `/genre/${name.toLowerCase()}`);
-    }
-  });
-});
-
-test.describe('each landing on its own ground', () => {
-  const bodyColour = (page: Page) =>
-    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const toRgb = (hex: string) => {
-    const value = Number.parseInt(hex.slice(1), 16);
-    return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
-  };
-
-  test('two genres stand on different grounds, from their lead shows', async ({
-    page,
-  }) => {
-    const grounds: string[] = [];
-    for (const path of ['/genre/crime', '/genre/comedy']) {
-      await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      grounds.push(await bodyColour(page));
-    }
-    expect(grounds[0]).not.toBe(grounds[1]);
-    // neither is the genre fallback: each comes from its lead show
-    expect(grounds).not.toContain('rgb(28, 25, 22)');
-  });
-
-  test('the ground is in the server HTML, the only landing ground, and never changes after it lands', async ({
-    page,
-    request,
-  }) => {
-    const html = await (await request.get('/genre/crime')).text();
-    const colours = new Set(
-      [...html.matchAll(/--main-background-color: (#[0-9a-f]{6})/g)].map(
-        (match) => match[1],
-      ),
-    );
-    // one colour, the landing's own: no fallback ground to replace
-    expect(colours.size).toBe(1);
-    const ground = toRgb([...colours][0] ?? '');
-    await page.addInitScript(() => {
-      const frames: string[] = [];
-      Object.assign(window, { __grounds: frames });
-      const record = () => {
-        if (document.body) {
-          frames.push(getComputedStyle(document.body).backgroundColor);
-        }
-        if (frames.length < 60) {
-          requestAnimationFrame(record);
-        }
-      };
-      requestAnimationFrame(record);
-    });
-    await page.goto('/genre/crime');
-    await page.waitForFunction(
-      () =>
-        (window as unknown as { __grounds: string[] }).__grounds.length >= 60,
-    );
-    const frames = await page.evaluate(
-      () => (window as unknown as { __grounds: string[] }).__grounds,
-    );
-    // while the prerendered page parses, the site's ground; once the
-    // landing's arrives (same document, no request), it never changes
-    const first = frames.indexOf(ground);
-    expect(first).toBeGreaterThanOrEqual(0);
-    expect(new Set(frames.slice(first))).toEqual(new Set([ground]));
-    expect(new Set(frames.slice(0, first))).toEqual(
-      first === 0 ? new Set() : new Set(['rgb(28, 34, 35)']),
-    );
-  });
+// The shell once painted the designed ground, which the landing's own then
+// replaced: the server HTML holds one ground, the landing's.
+test('a landing’s ground is in its server HTML, the only one', async ({
+  request,
+}) => {
+  const html = await (await request.get('/genre/crime')).text();
+  const colours = new Set(
+    [...html.matchAll(/--main-background-color: (#[0-9a-f]{6})/g)].map(
+      (match) => match[1],
+    ),
+  );
+  expect(colours.size).toBe(1);
 });

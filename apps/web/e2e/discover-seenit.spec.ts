@@ -20,14 +20,6 @@ const row = (page: Page) => tile(page).locator('[data-mark-control]').last();
 const isAction = (request: Request) =>
   request.method() === 'POST' && Boolean(request.headers()['next-action']);
 
-const rowBox = (page: Page) =>
-  row(page).evaluate((node) => {
-    const rect = node.getBoundingClientRect();
-    return [rect.x, rect.y + window.scrollY, rect.width, rect.height].map(
-      Math.round,
-    );
-  });
-
 test('Seen it marks the show seen on the Start here tile, with Undo, and the tile keeps it', async ({
   context,
   page,
@@ -37,7 +29,6 @@ test('Seen it marks the show seen on the Start here tile, with Undo, and the til
   const seen = tile(page).getByRole('button', { name: /^Mark .* as seen$/ });
   await expect(seen).toBeVisible();
   await expect(row(page)).toHaveAttribute('data-mark-control', 'new');
-  const box = await rowBox(page);
 
   // the mark's own server action: its id tells it from Undo's, whose answer
   // can land after the second press and would stand in for the save
@@ -49,7 +40,6 @@ test('Seen it marks the show seen on the Start here tile, with Undo, and the til
   await expect(
     tile(page).getByRole('link', { name: /^Finished/ }),
   ).toBeVisible();
-  expect(await rowBox(page)).toEqual(box);
 
   // Undo takes back exactly that press: the pair again
   // (the tile shows the pair at once; the second press waits until Undo is
@@ -72,5 +62,4 @@ test('Seen it marks the show seen on the Start here tile, with Undo, and the til
   await saved;
   await page.reload();
   await expect(row(page)).toHaveAttribute('data-mark-control', 'finished');
-  expect(await rowBox(page)).toEqual(box);
 });

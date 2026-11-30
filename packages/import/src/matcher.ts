@@ -23,7 +23,7 @@ import {
  * re-checks a connection's open review entries once per version, so
  * entries an older matcher couldn't settle get one more try.
  */
-export const MATCHER_VERSION = 2;
+export const MATCHER_VERSION = 3;
 
 const DICE_COEFFICIENT_THRESHOLD = 0.75;
 // Slugs shorter than this (e.g. '' for CJK titles) would "contain" anything
@@ -99,11 +99,18 @@ const cutFit = (
   return starts ? 'prefix' : 'none';
 };
 
+const TV_TAG = /\(tv\)/g;
+
+/** Every "(tv)", also one that dropping another forms ("(t(tv)v)") */
+const withoutTvTags = (title: string): string => {
+  const next = title.replace(TV_TAG, '');
+  return next === title ? title : withoutTvTags(next);
+};
+
+/** Idempotent: callers may pass a title that is already normalised */
 export const normalizeTitle = (title: string) =>
-  title
-    .toLowerCase()
-    // TMDB search doesn't handle "(TV)" or the U.K./U.S. abbreviations well
-    .replace('(tv)', '')
+  // TMDB search doesn't handle "(TV)" or the U.K./U.S. abbreviations well
+  withoutTvTags(title.toLowerCase())
     .replace(/\(u\.k\.\)/g, '(uk)')
     .replace(/\(u\.s\.\)/g, '(us)')
     .trim();

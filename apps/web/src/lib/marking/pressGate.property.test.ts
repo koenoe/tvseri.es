@@ -17,10 +17,19 @@ type Step =
     }>
   | Readonly<{ kind: 'settle'; pick: number }>;
 
+/**
+ * A spot on a small grid, so presses land exactly 12 px apart (the same
+ * spot) and 13 px apart (another one) often, as well as anywhere
+ */
+const coordinate = fc.oneof(
+  { arbitrary: fc.constantFrom(0, 12, 13), weight: 4 },
+  { arbitrary: fc.integer({ max: 60, min: 0 }), weight: 1 },
+);
+
 const info: fc.Arbitrary<PressInfo | null> = fc.option(
   fc.record({
-    clientX: fc.integer({ max: 60, min: 0 }),
-    clientY: fc.integer({ max: 60, min: 0 }),
+    clientX: coordinate,
+    clientY: coordinate,
     detail: fc.integer({ max: 3, min: 0 }),
   }),
   { nil: null },

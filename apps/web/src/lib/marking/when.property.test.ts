@@ -41,6 +41,72 @@ describe('the picker’s dates (marking-35)', () => {
     );
   });
 
+  it('Yesterday is the same local clock time one calendar day earlier', () => {
+    fc.assert(
+      fc.property(now, (at) => {
+        const when = toMarkWhen({ kind: 'yesterday' }, at);
+        const today = new Date(at);
+        const before = new Date(when.kind === 'date' ? when.watchedAt : at);
+        // the day before by the calendar, not 24 hours (DST days run 23 or 25)
+        expect(nextDay(localMidnight(before.getTime())).getTime()).toBe(
+          localMidnight(at).getTime(),
+        );
+        // the same wall clock, unless a clock change skipped that time then
+        const probe = new Date(
+          before.getFullYear(),
+          before.getMonth(),
+          before.getDate(),
+          today.getHours(),
+          today.getMinutes(),
+        );
+        const exists =
+          probe.getHours() === today.getHours() &&
+          probe.getMinutes() === today.getMinutes();
+        if (exists) {
+          expect([
+            before.getHours(),
+            before.getMinutes(),
+            before.getSeconds(),
+            before.getMilliseconds(),
+          ]).toEqual([
+            today.getHours(),
+            today.getMinutes(),
+            today.getSeconds(),
+            today.getMilliseconds(),
+          ]);
+        }
+      }),
+    );
+  });
+
+  it('a picked day is 21:00 local on that day, or now when that is later', () => {
+    fc.assert(
+      fc.property(now, fc.integer({ max: 400, min: -400 }), (at, days) => {
+        const day = new Date(at + days * 86_400_000);
+        const when = toMarkWhen({ day, kind: 'day' }, at);
+        const evening = new Date(when.kind === 'date' ? when.watchedAt : 0);
+        if (when.kind === 'date' && when.watchedAt < at) {
+          expect(localMidnight(evening.getTime()).getTime()).toBe(
+            localMidnight(day.getTime()).getTime(),
+          );
+          expect(evening.getHours()).toBe(21);
+          expect(evening.getMinutes()).toBe(0);
+        } else {
+          // tonight's 21:00 hasn't come yet, or the day is in the future
+          expect(when).toEqual({ kind: 'date', watchedAt: at });
+          expect(
+            new Date(
+              day.getFullYear(),
+              day.getMonth(),
+              day.getDate(),
+              21,
+            ).getTime(),
+          ).toBeGreaterThanOrEqual(at);
+        }
+      }),
+    );
+  });
+
   it('Last weekend is the Saturday of the last weekend that is over, at 21:00 local', () => {
     fc.assert(
       fc.property(now, (at) => {

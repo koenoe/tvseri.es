@@ -1,4 +1,4 @@
-import { episodeCode } from '@tvseri.es/schemas';
+import { episodeCode, parseEpisodeCode } from '@tvseri.es/schemas';
 import { hasAiredAt } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -75,48 +75,69 @@ describe('toPercentage on whole shares (marking-36)', () => {
   });
 });
 
+/** A season's aired episodes from its info alone: first..first+aired-1 */
+const airedOf = (season: SeriesBase['seasons'][number]): EpisodeRef[] =>
+  Array.from({ length: season.airedEpisodeCount }, (_, index) => ({
+    episodeNumber: (season.firstEpisodeNumber ?? 1) + index,
+    seasonNumber: season.seasonNumber,
+  }));
+
 describe('what a mark writes leaves skips skipped (marking-11)', () => {
-  it('open episodes, a season’s open ones and Up to mark only aired episodes with no mark', () => {
-    const scenario = progressBase.chain((view) =>
-      fc.tuple(
+  it('open episodes, a season’s open ones and Up to are exactly the aired episodes with no mark', () => {
+    const scenario = progressBase.chain((view) => {
+      const aired = view.seasons.flatMap(airedOf);
+      const target = fc.record({
+        episodeNumber: fc.integer({ max: 30, min: 0 }),
+        seasonNumber: fc.integer({ max: 4, min: 0 }),
+      });
+      return fc.tuple(
         fc.constant(view),
-        fc.record({
-          episodeNumber: fc.integer({ max: 30, min: 0 }),
-          seasonNumber: fc.integer({ max: 4, min: 0 }),
-        }),
-      ),
-    );
+        aired.length > 0 ? fc.oneof(fc.constantFrom(...aired), target) : target,
+      );
+    });
     fc.assert(
       fc.property(scenario, ([view, target]) => {
-        const aired = new Set(airedRegularEpisodes(view).map(code));
-        for (const ref of openEpisodes(view)) {
-          expect(aired.has(code(ref))).toBe(true);
-          expect(marked(view, ref)).toBe(false);
-        }
+        const open = (refs: ReadonlyArray<EpisodeRef>) =>
+          refs.filter((ref) => !marked(view, ref));
+        const regular = view.seasons
+          .filter((season) => season.seasonNumber > 0)
+          .sort((a, b) => a.seasonNumber - b.seasonNumber)
+          .flatMap(airedOf);
+        expect(openEpisodes(view)).toEqual(open(regular));
         for (const season of view.seasons) {
-          const inSeason = new Set(
-            airedInSeason(view, season.seasonNumber).map(code),
+          expect(openInSeason(view, season.seasonNumber)).toEqual(
+            open(airedOf(season)),
           );
-          for (const ref of openInSeason(view, season.seasonNumber)) {
-            expect(inSeason.has(code(ref))).toBe(true);
-            expect(marked(view, ref)).toBe(false);
-          }
         }
+        const targetSeason = view.seasons.find(
+          (season) => season.seasonNumber === target.seasonNumber,
+        );
+        expect(openBefore(view, target)).toEqual(
+          targetSeason && target.seasonNumber > 0
+            ? open(
+                airedOf(targetSeason).filter(
+                  (ref) => ref.episodeNumber < target.episodeNumber,
+                ),
+              )
+            : [],
+        );
+        // Up to marks every open aired episode up to the target (none when
+        // it isn't an aired episode) and unmarks the watched ones after it
+        // in its season
+        const at = regular.findIndex((ref) => code(ref) === code(target));
         const plan = upToPlan(view, target);
-        for (const ref of plan.mark) {
-          expect(aired.has(code(ref))).toBe(true);
-          expect(marked(view, ref)).toBe(false);
-        }
-        for (const ref of plan.unmark) {
-          expect(view.watched[code(ref)]).toBeDefined();
-          expect(ref.seasonNumber).toBe(target.seasonNumber);
-          expect(ref.episodeNumber).toBeGreaterThan(target.episodeNumber);
-        }
-        for (const ref of openBefore(view, target)) {
-          expect(marked(view, ref)).toBe(false);
-          expect(ref.seasonNumber).toBe(target.seasonNumber);
-          expect(ref.episodeNumber).toBeLessThan(target.episodeNumber);
-        }
+        expect(plan.mark).toEqual(open(regular.slice(0, at + 1)));
+        expect(plan.unmark.map(code)).toEqual(
+          Object.keys(view.watched)
+            .map((each) => parseEpisodeCode(each)!)
+            .filter(
+              (ref) =>
+                ref.seasonNumber === target.seasonNumber &&
+                ref.episodeNumber > target.episodeNumber,
+            )
+            .sort((a, b) => a.episodeNumber - b.episodeNumber)
+            .map(code),
+        );
       }),
     );
   });

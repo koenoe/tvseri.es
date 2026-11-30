@@ -33,16 +33,24 @@ describe('the overview when a Watched read fails (marking-32)', () => {
           });
           seedLibrary(USER_ID, { IN_PROGRESS: ids });
           const send = db.send.bind(db);
-          vi.spyOn(db, 'send').mockImplementation(async (command) => {
-            const input = (command as { input?: { TableName?: string } }).input;
-            if (input?.TableName === 'Watched') {
-              throw new Error('ProvisionedThroughputExceededException');
-            }
-            return send(command);
-          });
-          const response = await request('/me/overview', { as: USER_ID });
-          expect(response.status).toBeGreaterThanOrEqual(500);
-          vi.restoreAllMocks();
+          const spy = vi
+            .spyOn(db, 'send')
+            .mockImplementation(async (command) => {
+              const input = (command as { input?: { TableName?: string } })
+                .input;
+              if (input?.TableName === 'Watched') {
+                throw new Error('ProvisionedThroughputExceededException');
+              }
+              return send(command);
+            });
+          // restored even when the check fails, so a shrink run never wraps
+          // the spy in another one
+          try {
+            const response = await request('/me/overview', { as: USER_ID });
+            expect(response.status).toBeGreaterThanOrEqual(500);
+          } finally {
+            spy.mockRestore();
+          }
         },
       ),
     );

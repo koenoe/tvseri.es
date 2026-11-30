@@ -18,27 +18,37 @@ fc.configureGlobal({ numRuns: 300, seed: 20261130 });
 const itemFor = (
   anchor: EpisodeRef,
   runtimes: ReadonlyArray<number>,
-): UpNextItem => ({
-  code: episodeCode(anchor),
-  episode: anchor.episodeNumber,
-  isLatest: false,
-  lastWatchedAt: null,
-  lastWatchedCode: null,
-  nextSeasonTba: false,
-  nextToAir: null,
-  posterImage: '/p.jpg',
-  runtime: null,
-  season: anchor.seasonNumber,
-  seasonFinale: false,
-  seasonRuntimes: runtimes,
-  seasonTotal: 0,
-  seasonWatched: 0,
-  seriesId: 7,
-  slug: 'show',
-  timeLeftMinutes: null,
-  title: 'Show',
-  toWatch: 0,
-});
+  view?: SeriesBase,
+): UpNextItem => {
+  // the overview sends the anchor season's first number when it isn't 1
+  const first = view?.seasons.find(
+    (season) => season.seasonNumber === anchor.seasonNumber,
+  )?.firstEpisodeNumber;
+  return {
+    ...(first !== undefined && first !== 1
+      ? { firstEpisodeNumber: first }
+      : {}),
+    code: episodeCode(anchor),
+    episode: anchor.episodeNumber,
+    isLatest: false,
+    lastWatchedAt: null,
+    lastWatchedCode: null,
+    nextSeasonTba: false,
+    nextToAir: null,
+    posterImage: '/p.jpg',
+    runtime: null,
+    season: anchor.seasonNumber,
+    seasonFinale: false,
+    seasonRuntimes: runtimes,
+    seasonTotal: 0,
+    seasonWatched: 0,
+    seriesId: 7,
+    slug: 'show',
+    timeLeftMinutes: null,
+    title: 'Show',
+    toWatch: 0,
+  };
+};
 
 const scenario = progressBase.chain((view) => {
   const aired = airedRegularEpisodes(view);
@@ -71,7 +81,7 @@ describe('liveUpNext (marking-34)', () => {
     const now = vi.spyOn(Date, 'now');
     fc.assert(
       fc.property(scenario, ({ anchor, runtimes, view }) => {
-        const item = itemFor(anchor, runtimes);
+        const item = itemFor(anchor, runtimes, view);
         expect(liveUpNext(item, undefined, NOW)).toBe(item);
         const isMarked = markedIn(view);
         const live = liveUpNext(item, view, NOW);
@@ -96,6 +106,8 @@ describe('liveUpNext (marking-34)', () => {
           seasonNumber: next.season,
         }).toEqual(expected);
         expect(isMarked(next.code)).toBe(false);
+        // the newest aired episode is the latest
+        expect(next.isLatest).toBe(codeOf(aired.at(-1)!) === next.code);
         const season = view.seasons.find(
           (s) => s.seasonNumber === next.season,
         )!;

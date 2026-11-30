@@ -236,17 +236,18 @@ describe('the air-day rule (marking-22)', () => {
             seasonNumber: 2,
           };
           const fully = isSeasonFullyAired(season, now);
-          if (episodeCount === 0 || season.airedCount < episodeCount) {
-            expect(fully).toBe(false);
-          }
           const last = (firstEpisodeNumber ?? 1) + episodeCount - 1;
-          if (next?.seasonNumber === 2 && next.episodeNumber > last) {
-            // TMDB's count trails a season still airing
-            expect(fully).toBe(false);
-          }
-          if (next?.seasonNumber === 2 && !hasAiredAt(next.airDate, now)) {
-            expect(fully).toBe(false);
-          }
+          // a date-only air date is midnight UTC: aired from then on
+          const nextAired =
+            next?.airDate != null && Date.parse(next.airDate) <= now;
+          expect(fully).toBe(
+            episodeCount > 0 &&
+              season.airedCount === episodeCount &&
+              // the next episode to air is another season's, or this one's
+              // finale on its day: TMDB's count trails a season still airing
+              (next?.seasonNumber !== 2 ||
+                (nextAired && next.episodeNumber <= last)),
+          );
         },
       ),
     );

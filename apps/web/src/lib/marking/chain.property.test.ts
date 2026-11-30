@@ -144,6 +144,8 @@ const watchedItem = fc.record({
   watchedAt: fc.integer({ max: 2_000_000_000_000, min: 946_684_800_000 }),
 });
 const lists = fc.record({
+  /** skips the API refused (an episode TMDB doesn't list) */
+  refused: fc.array(code, { maxLength: 2 }),
   skipped: fc.array(code, { maxLength: 3 }),
   unmarked: fc.array(ref, { maxLength: 3 }),
   unskipped: fc.array(code, { maxLength: 3 }),
@@ -153,7 +155,6 @@ const at = fc.option(fc.integer({ max: 2_000_000_000_000, min: 1 }), {
   nil: undefined,
 });
 
-/** One call of a multi-request write: what it saved, and whether it failed */
 /**
  * One call of a multi-request write: what it saved, and how it ended. A
  * call that throws (a network drop, a deployment since the tab loaded)
@@ -212,7 +213,11 @@ describe('sequence (marking-6, marking-8)', () => {
           };
           if (failedAt === -1) {
             expect(result).toMatchObject({
-              data: { unmarked: saved.unmarked, watched: saved.watched },
+              data: {
+                refused: answered.flatMap((each) => each.saved.refused),
+                unmarked: saved.unmarked,
+                watched: saved.watched,
+              },
               ok: true,
             });
           } else {

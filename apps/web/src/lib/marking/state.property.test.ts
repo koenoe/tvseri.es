@@ -119,19 +119,49 @@ describe('applyOp (marking-3)', () => {
 
 describe('restoreOps (marking-4)', () => {
   it('puts the codes back exactly as they were and leaves every other code as it is', () => {
-    const scenario = base({ consistent: true }).chain((prior) =>
-      fc.tuple(
+    // the ops work on the prior's own codes (a re-date, an unmark, a skip of
+    // a watched one) as well as others, and Undo touches mostly those
+    const scenario = base({ consistent: true }).chain((prior) => {
+      const known = [
+        ...new Set([...Object.keys(prior.watched), ...prior.skipped]),
+      ] as EpisodeCode[];
+      const code =
+        known.length > 0
+          ? fc.oneof(fc.constantFrom(...known), codeIn(prior.seasons))
+          : codeIn(prior.seasons);
+      const op: fc.Arbitrary<MarkingOp> = fc.oneof(
+        fc
+          .dictionary(code, record, { maxKeys: 3 })
+          .map((records) => ({ kind: 'mark' as const, records })),
+        fc.record({
+          codes: fc.uniqueArray(code, { maxLength: 4 }),
+          kind: fc.constantFrom(
+            'unmark' as const,
+            'skip' as const,
+            'unskip' as const,
+          ),
+        }),
+      );
+      return fc.tuple(
         fc.constant(prior),
-        fc.array(
-          withOp().map(([, op]) => op),
-          { maxLength: 4 },
-        ),
-        fc.uniqueArray(codeIn(prior.seasons), { maxLength: 6 }),
-      ),
-    );
+        fc.array(op, { maxLength: 4 }),
+        fc.uniqueArray(code, { maxLength: 6 }),
+      );
+    });
+    // Undo had a record to put back (a re-dated or unmarked episode)
+    let remarked = 0;
     fc.assert(
       fc.property(scenario, ([prior, ops, codes]) => {
         const current = ops.reduce(applyOp, prior);
+        if (
+          codes.some(
+            (code) =>
+              prior.watched[code] &&
+              current.watched[code] !== prior.watched[code],
+          )
+        ) {
+          remarked += 1;
+        }
         const restored = restoreOps(prior, current, codes).reduce(
           applyOp,
           current,
@@ -154,6 +184,7 @@ describe('restoreOps (marking-4)', () => {
         }
       }),
     );
+    expect(remarked).toBeGreaterThan(20);
   });
 
   it('sends nothing for codes already as they were', () => {
@@ -215,12 +246,17 @@ describe('recordOf (marking-16)', () => {
         fc.option(record, { nil: undefined }),
         (choice, prior) => {
           const next = recordOf(choice, NOW, prior);
-          expect(next.source).toBe(prior?.source);
-          expect(next.runtime).toBe(prior?.runtime ?? 0);
-          expect(next.watchedAt).toBeLessThanOrEqual(NOW);
-          if (choice.kind === 'release' && prior) {
-            expect(next).toBe(prior);
+          if (choice.kind === 'release') {
+            // the server knows the air date: until it answers, what's there
+            expect(next).toEqual(prior ?? { runtime: 0, watchedAt: NOW });
+            return;
           }
+          expect(next).toEqual({
+            runtime: prior?.runtime ?? 0,
+            ...(prior?.source ? { source: prior.source } : {}),
+            ...(choice.kind === 'unknown' ? { dateUnknown: true } : {}),
+            watchedAt: choice.kind === 'date' ? choice.watchedAt : NOW,
+          });
         },
       ),
     );

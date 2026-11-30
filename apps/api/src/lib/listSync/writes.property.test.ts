@@ -1,3 +1,4 @@
+import { lastWatchOf } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -161,24 +162,31 @@ type Watch = Readonly<{
   dateUnknown?: boolean;
 }>;
 
+/** Times far apart, and a few close ones so watches tie */
+const watchedAt = fc.oneof(time, fc.integer({ max: 20, min: 1 }));
+
 const watch = (
   seasons: fc.Arbitrary<number>,
-  undated: fc.Arbitrary<boolean>,
+  undated: fc.Arbitrary<boolean | undefined>,
 ): fc.Arbitrary<Watch> =>
   fc.record({
     dateUnknown: undated,
     episodeNumber: fc.integer({ max: 30, min: 1 }),
     seasonNumber: seasons,
-    watchedAt: time,
+    watchedAt,
   });
 
-const anyWatch = watch(fc.integer({ max: 4, min: 0 }), fc.boolean());
+// `dateUnknown` may be missing as well as false
+const anyWatch = watch(
+  fc.integer({ max: 4, min: 0 }),
+  fc.constantFrom(undefined, false, true),
+);
 const special = watch(fc.constant(0), fc.boolean());
 const undatedRegular = watch(fc.integer({ max: 4, min: 1 }), fc.constant(true));
 const datedRegular = watch(fc.integer({ max: 4, min: 1 }), fc.constant(false));
 
 describe('listPlaceOf (lists-4)', () => {
-  it('is the newest dated regular watch; with only undated ones, the newest of those; null with none', () => {
+  it('is the newest dated regular watch (the one lastWatchOf names); with only undated ones, the newest of those; null with none', () => {
     fc.assert(
       fc.property(fc.array(anyWatch, { maxLength: 12 }), (watched) => {
         const regular = watched.filter((w) => w.seasonNumber > 0);
@@ -192,6 +200,9 @@ describe('listPlaceOf (lists-4)', () => {
               ? newest(dated)
               : newest(regular);
         expect(listPlaceOf(watched)).toBe(expected);
+        if (dated.length > 0) {
+          expect(expected).toBe(lastWatchOf(watched)?.watchedAt);
+        }
       }),
     );
   });

@@ -11,11 +11,12 @@ import {
 
 fc.configureGlobal({ numRuns: 500, seed: 20261130 });
 
-const seriesId = fc.integer({ max: 10_000_000, min: 1 });
+const seriesId = fc.integer({ max: 2_000_000_000, min: 1 });
 // Seasons numbered by year (TMDB does that for daily and annual shows) and
-// soaps past episode 10,000 are real: no schema bounds either
+// soaps past episode 10,000 are real: no schema bounds either, not even
+// episode 1 as a floor
 const season = fc.integer({ max: 2100, min: 0 });
-const episode = fc.integer({ max: 12_000, min: 1 });
+const episode = fc.integer({ max: 12_000, min: 0 });
 
 describe('Watched sort keys (counters-6)', () => {
   it('every episode sort key parses back to its series, season and episode', () => {

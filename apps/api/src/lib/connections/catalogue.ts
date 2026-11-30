@@ -62,10 +62,18 @@ type Build<Work, Entry> = Readonly<{
 export const DAY = 86_400_000;
 
 /**
- * A part's JSON: about 96 KB, well under DynamoDB's 400 KB, and the leftover
- * buffer stored with the progress stays below one part
+ * A part's JSON in UTF-8 bytes (DynamoDB's 400 KB limit counts bytes): well
+ * under, and the leftover buffer stored with the progress stays below one part
  */
-const PART_CHARS = 96 * 1024;
+const PART_BYTES = 96 * 1024;
+/**
+ * The progress item (its buffer and the listing's own work, which Disney+'s
+ * queued pages make large): past this the buffer goes to a part early, so
+ * the item keeps a margin under 400 KB
+ */
+const PROGRESS_BYTES = 256 * 1024;
+
+const bytesOf = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 /** Longer than any head that still points at a part */
 const KEEP_SECONDS = (90 * DAY) / 1000;
 /** An abandoned listing's progress goes */
@@ -82,14 +90,14 @@ const flush = async <Work, Entry>(
 ): Promise<Build<Work, Entry>> => {
   let next = build;
   for (;;) {
-    let chars = 0;
+    let bytes = 0;
     let size = 0;
     for (const entry of next.buffer) {
-      const length = JSON.stringify(entry).length + 1;
-      if (size > 0 && chars + length > PART_CHARS) {
+      const length = bytesOf(entry) + 1;
+      if (size > 0 && bytes + length > PART_BYTES) {
         break;
       }
-      chars += length;
+      bytes += length;
       size += 1;
     }
     const full = size < next.buffer.length;
@@ -212,6 +220,9 @@ export const prepareCatalogue = async <Work, Entry>({
       count: build.count + read.entries.length,
       work: read.work,
     });
+    if (bytesOf(build) > PROGRESS_BYTES) {
+      build = await flush(name, build, true);
+    }
     await setCacheItem(progressKey, build, { ttl: BUILD_SECONDS });
   }
   if (build.work !== null) {

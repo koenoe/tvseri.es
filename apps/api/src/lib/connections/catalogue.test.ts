@@ -85,6 +85,57 @@ describe('prepareCatalogue (shared store)', () => {
     }
   });
 
+  // DynamoDB's 400 KB limit is on the item's UTF-8 bytes, not its characters
+  it('sizes parts by bytes, for titles outside ASCII', async () => {
+    const wide: CatalogueStep<number, Entry> = async (page) => ({
+      entries: Array.from({ length: 1000 }, (_, n) => ({
+        id: `title-${page * 1000 + n}`,
+        pid: `p${page * 1000 + n}`,
+        title: `千と千尋の神隠し、${'ジ'.repeat(200)}`,
+      })),
+      work: page + 1 < 4 ? page + 1 : null,
+    });
+    await prepareFully(wide, { budget: 2 });
+    for (const item of db.dump('Cache')) {
+      expect(Buffer.byteLength(JSON.stringify(item))).toBeLessThan(150_000);
+    }
+  });
+
+  // Disney+'s progress carries every page and series it queued
+  it('keeps the progress item under the limit when the listing’s own work is large', async () => {
+    const pad = 'x'.repeat(250_000);
+    const heavy: CatalogueStep<
+      Readonly<{ n: number; pad: string }>,
+      Entry
+    > = async ({ n }) => ({
+      entries: Array.from({ length: 300 }, (_, at) => entry(n * 300 + at)),
+      work: n + 1 < 6 ? { n: n + 1, pad } : null,
+    });
+    for (let run = 0; run < 20; run++) {
+      let left = 2;
+      const result = await prepareCatalogue({
+        builder: 'profile-a',
+        freshness: FRESHNESS,
+        hasTime: () => left-- > 0,
+        name: 'test:catalogue:GB',
+        now: NOW,
+        restricted: false,
+        start: () => ({ n: 0, pad }),
+        step: heavy,
+      });
+      for (const item of db.dump('Cache')) {
+        expect(Buffer.byteLength(JSON.stringify(item))).toBeLessThan(300_000);
+      }
+      if (!result.ok || 'entries' in result) {
+        expect(result.ok && 'entries' in result && result.entries).toHaveLength(
+          1800,
+        );
+        return;
+      }
+    }
+    throw new Error('never ready');
+  });
+
   it('serves the stored list for a week, then lists it again whole', async () => {
     const first = lister(2, 10);
     await prepareFully(first.step);

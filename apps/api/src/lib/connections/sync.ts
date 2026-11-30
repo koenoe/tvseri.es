@@ -492,16 +492,29 @@ const readPages = async (
   let sync = start;
   let kept = session.secret;
   while (hasTime()) {
-    const read = await session.readPage(sync.page, {
-      from: sync.cursor,
-      hasTime,
-      readPast: readPastOf(sync),
-    });
+    let read: Awaited<ReturnType<HistorySession['readPage']>> | null;
+    try {
+      read = await session.readPage(sync.page, {
+        from: sync.cursor,
+        hasTime,
+        readPast: readPastOf(sync),
+      });
+    } catch (error) {
+      // A reader's own store (the catalogue's cache table) refusing a write.
+      // Its name only: a message may quote what it was given
+      console.error(
+        `[${reader.label}] page ${sync.page} could not be read (${error instanceof Error ? error.name : 'unknown'}) | User: ${userId}`,
+      );
+      read = null;
+    }
     if (session.secret !== kept) {
       if (!(await keepSecret(run, sync, secret, session.secret))) {
         return 'stale';
       }
       kept = session.secret;
+    }
+    if (read === null) {
+      return strike(run, sync, 'failed');
     }
     if (!read.ok) {
       return onReadFailure(

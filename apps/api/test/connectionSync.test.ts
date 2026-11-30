@@ -2414,6 +2414,38 @@ describe('a sync through any reader', () => {
         'done',
       ]);
     });
+
+    // The catalogue's store is the cache table: a write it refuses throws
+    it('tries the page later when the reader throws, keeping a session it renewed first', async () => {
+      await seedConnection();
+      await syncNow();
+      const renewed = JSON.stringify([{ ...JAR[0]!, value: 'renewed' }]);
+      let secret = JSON.stringify(JAR);
+      const reader: ServiceReader = {
+        ...fakeReader([], []),
+        open: async () => ({
+          ok: true,
+          session: {
+            readPage: async () => {
+              secret = renewed;
+              throw new Error('Failed to set cache for key: a catalogue part');
+            },
+            get secret() {
+              return secret;
+            },
+          },
+        }),
+      };
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect(await steps(reader, 1)).toEqual([{ later: 300 }]);
+      const stored = await getConnection(USER_ID, 'netflix');
+      expect(stored?.sync).toMatchObject({ page: 0, strikes: 1 });
+      expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
+        renewed,
+      );
+      // The error's name only: a message may quote what it was given
+      expect(JSON.stringify(logged.mock.calls)).not.toContain('catalogue part');
+    });
   });
 
   describe('a history paged by cursor (Prime Video)', () => {

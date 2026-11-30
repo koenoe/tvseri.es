@@ -22,7 +22,7 @@ import useMarking from './useMarking';
 export function useEpisodeToggle(
   seriesId: number,
   ref: EpisodeRef,
-  options: Readonly<{ title?: string; where?: 'page' | 'sheet' }> = {},
+  options: Readonly<{ title?: string }> = {},
 ): Readonly<{
   /** `undefined` until the show is seeded (draw the not-watched look). */
   state: EpisodeState | undefined;
@@ -33,15 +33,15 @@ export function useEpisodeToggle(
   const marking = useMarking();
   const state = useEpisodeState(seriesId, ref);
   const { episodeNumber, seasonNumber } = ref;
-  const { title, where } = options;
+  const { title } = options;
   const toggle = useCallback(
     () =>
       marking.toggleEpisode(
         seriesId,
         { episodeNumber, seasonNumber },
-        { title, where },
+        { title },
       ),
-    [episodeNumber, marking, seasonNumber, seriesId, title, where],
+    [episodeNumber, marking, seasonNumber, seriesId, title],
   );
   return {
     isWatched: state ? isWatchedState(state) : false,
@@ -57,8 +57,6 @@ export function useEpisodeToggle(
 export function useListToggle(
   seriesId: number,
   list: 'favorites' | 'watchlist',
-  /** the show's title: the change gets a toast with Undo (`toggleList`) */
-  announce?: string,
 ): Readonly<{ isOn: boolean; toggle: () => void }> {
   const marking = useMarking();
   const status = useListStatus(seriesId);
@@ -72,7 +70,7 @@ export function useListToggle(
       : status.isWatchlisted
     : inLibrary;
   const toggle = useCallback(() => {
-    marking.toggleList(seriesId, list, announce);
-  }, [announce, list, marking, seriesId]);
+    marking.toggleList(seriesId, list);
+  }, [list, marking, seriesId]);
   return { isOn, toggle };
 }

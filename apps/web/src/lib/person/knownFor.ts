@@ -71,7 +71,6 @@ const showRank = (
 export function buildKnownFor(
   items: ReadonlyArray<TvSeries | Movie>,
   shows: ReadonlyArray<PersonShow>,
-  size = KNOWN_FOR_SIZE,
 ): ReadonlyArray<KnownForTile> {
   const byId = new Map(shows.map((show) => [show.id, show]));
   const showTile = (
@@ -150,6 +149,6 @@ export function buildKnownFor(
 
   return ranked
     .sort(byReach)
-    .slice(0, size)
+    .slice(0, KNOWN_FOR_SIZE)
     .map((entry) => entry.tile);
 }

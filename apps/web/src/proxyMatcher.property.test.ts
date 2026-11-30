@@ -22,9 +22,9 @@ const withDisplay = { [USER_DISPLAY_COOKIE_NAME]: 'juno' };
  * on an argument named `req`.
  */
 const SESSION_IMPORTS = [
-  /import auth from '@\/auth';/,
+  /import auth\b[^;]*from '@\/auth';/,
   /import \{[^}]*\b(?:getViewer|readRouteSession|missingUser)\b[^}]*\} from '@\/auth\//,
-  /import \{[^}]*\b(?:viewerRoute|ownPagesRoute|adminRoute)\b[^}]*\} from '[./]*handlers';/,
+  /import \{[^}]*\b(?:viewerRoute|ownPagesRoute|adminRoute)\b[^}]*\} from '(?:[./]*|@\/app\/api\/)handlers';/,
 ];
 
 const sourceFiles = (dir: string): ReadonlyArray<string> =>

@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
+import { ISSUER_TTL } from '@tvseri.es/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SESSION_COOKIE_OPTIONS } from './cookies';
@@ -10,38 +8,9 @@ import { resolveSession } from './session';
 
 /**
  * The web's session timings only work inside the issuer's token lifetimes
- * (`ttl` in apps/auth/src/index.ts, which can't be imported: it reads SST
- * resources on load). Each web timing is measured through its module, each
- * issuer lifetime read from its source, for every stage.
+ * (`ISSUER_TTL`, apps/auth's OpenAuth `ttl`). Each web timing is measured
+ * through its module, against every stage's lifetimes.
  */
-
-const ISSUER = readFileSync(
-  path.join(import.meta.dirname, '../../../auth/src/index.ts'),
-  'utf8',
-);
-
-type Ttl = Readonly<{ access: number; refresh: number; reuse: number }>;
-
-/** Each `ttl` branch's `{ access, refresh, reuse }`, products evaluated */
-function issuerTtls(): ReadonlyArray<Ttl> {
-  const block = /const ttl =([\s\S]*?);\n/.exec(ISSUER)?.[1] ?? '';
-  const seconds = (key: string) =>
-    [...block.matchAll(new RegExp(`${key}: ([\\d* ]+),`, 'g'))].map(
-      ([, product = '']) =>
-        product
-          .split('*')
-          .map((factor) => Number(factor.trim()))
-          .reduce((a, b) => a * b, 1),
-    );
-  const access = seconds('access');
-  const refresh = seconds('refresh');
-  const reuse = seconds('reuse');
-  return access.map((value, i) => ({
-    access: value,
-    refresh: refresh[i] ?? Number.NaN,
-    reuse: reuse[i] ?? Number.NaN,
-  }));
-}
 
 const NOW_MS = 1_800_000_000_000;
 
@@ -90,14 +59,7 @@ describe('web session timings against the issuer’s token lifetimes (auth-8)', 
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
 
-  const ttls = issuerTtls();
-
-  it('reads a ttl for every stage', () => {
-    expect(ttls).toHaveLength(2);
-    for (const ttl of ttls) {
-      expect(Object.values(ttl).every(Number.isFinite)).toBe(true);
-    }
-  });
+  const ttls = Object.values(ISSUER_TTL);
 
   it('remembers a refresh verdict for less than the issuer’s reuse window', async () => {
     const remembered = await rememberMs();

@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
 
-import { ACCOUNT_GONE } from './accountGone';
 import { checkUser, isAccountGone } from './me';
 
 const SEED = { seed: 20261130 };
@@ -55,21 +51,6 @@ describe('isAccountGone: properties (auth-25)', () => {
       ),
       { ...SEED, numRuns: 200 },
     );
-  });
-
-  it('matches the code the API sends for a gone account', () => {
-    const middleware = readFileSync(
-      path.join(import.meta.dirname, '../../../api/src/middleware/auth.ts'),
-      'utf8',
-    );
-    const codes = [
-      ...middleware.matchAll(
-        /new HTTPException\(401, \{\s*message: '([^']+)',?\s*\}\)/g,
-      ),
-    ].map(([, code]) => code);
-
-    expect(ACCOUNT_GONE).toBe('AccountGone');
-    expect(codes).toContain(ACCOUNT_GONE);
   });
 });
 

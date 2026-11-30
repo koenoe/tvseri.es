@@ -1,5 +1,6 @@
 'use client';
 
+import { ACCOUNT_GONE } from '@tvseri.es/constants';
 import type { EpisodeRef, LibraryIds, UpNextItem } from '@tvseri.es/schemas';
 import {
   useCallback,
@@ -9,8 +10,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useShallow } from 'zustand/shallow';
-
-import { ACCOUNT_GONE } from '@/auth/accountGone';
 import { readDisplayUsername } from '@/auth/displayUsername';
 import {
   forgetViewer,

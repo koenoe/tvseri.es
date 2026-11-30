@@ -1,4 +1,5 @@
 import { createClient } from '@openauthjs/openauth/client';
+import { ACCOUNT_GONE } from '@tvseri.es/constants';
 import { subjects, type User } from '@tvseri.es/schemas';
 import type { MiddlewareHandler } from 'hono';
 import { every } from 'hono/combine';
@@ -86,9 +87,7 @@ export const auth = (): MiddlewareHandler<{
       // everywhere. Its own code tells the web "this user is gone" apart from
       // a token that couldn't be verified (which may be an auth outage).
       if (!userRecord || userRecord.deletionRequestedAt) {
-        throw new HTTPException(401, {
-          message: 'AccountGone',
-        });
+        throw new HTTPException(401, { message: ACCOUNT_GONE });
       }
 
       // Activity fields are internal: keep them out of `auth.user`, which

@@ -1,0 +1,345 @@
+import type { BecauseYouWatched, MoreGenre } from '@tvseri.es/schemas';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { db } from './db';
+import { failCacheReads } from './failCacheReads';
+import { onMatch } from './fakeHttp';
+import { request } from './request';
+import { seedUser, USER_ID } from './seed';
+import { resetTestState } from './state';
+
+/** A request is ~10-30 ms: few runs, each in a fresh world */
+const RUNS = { numRuns: 25, seed: 20261130 } as const;
+
+const DATE = '2026-11-12';
+const DAY_SECONDS = 86_400;
+
+// ---------------------------------------------------------------------------
+// A generated library and TMDB: each show's recommendations, keywords and
+// network, and what discover answers for them
+// ---------------------------------------------------------------------------
+
+const anId = fc.integer({ max: 30, min: 1 });
+const ids = (maxLength: number) => fc.uniqueArray(anId, { maxLength });
+
+type Library = Readonly<{
+  FAVORITES: ReadonlyArray<number>;
+  IN_PROGRESS: ReadonlyArray<number>;
+  WATCHED: ReadonlyArray<number>;
+  WATCHLIST: ReadonlyArray<number>;
+}>;
+const aLibrary: fc.Arbitrary<Library> = fc.record({
+  FAVORITES: ids(3),
+  IN_PROGRESS: ids(4),
+  WATCHED: ids(5),
+  WATCHLIST: ids(8),
+});
+
+const KNOWN_GENRES = [
+  { id: 18, name: 'Drama' },
+  { id: 35, name: 'Comedy' },
+  { id: 10765, name: 'Sci-Fi & Fantasy' },
+];
+/** 99999: an id the genre list doesn't know */
+const aGenreId = fc.constantFrom(18, 35, 10765, 99999);
+
+/** A TMDB list item: some without a name or poster, some genres unknown */
+const aListItem = fc.record({
+  genre_ids: fc.uniqueArray(aGenreId, { maxLength: 3 }),
+  id: anId,
+  name: fc.oneof(
+    { arbitrary: anId.map((id) => `Show ${id}`), weight: 5 },
+    { arbitrary: fc.constantFrom('', '  '), weight: 1 },
+  ),
+  poster_path: fc.option(fc.constant('/p.jpg'), { freq: 5, nil: undefined }),
+});
+const aList = fc.array(aListItem, { maxLength: 15 });
+
+/**
+ * Words that read badly as a reason ("Rape, like …"), from the fix's
+ * examples: the oracle, independent of the code's own pattern
+ */
+const UNFIT = ['rape', 'Sexual Assault', 'child abuse', 'suicide', 'self-harm'];
+const FIT = ['heist', 'dystopia', 'courtroom', 'time travel'];
+const aKeyword = fc.record({
+  id: fc.integer({ max: 1000, min: 1 }),
+  name: fc.constantFrom(...UNFIT, ...FIT),
+});
+
+type Show = Readonly<{
+  genres: ReadonlyArray<number>;
+  keywords: ReadonlyArray<Readonly<{ id: number; name: string }>>;
+  network: boolean;
+  recommendations: ReadonlyArray<fc.ArbitraryValue<typeof aListItem>>;
+}>;
+const aShow: fc.Arbitrary<Show> = fc.record({
+  genres: fc.uniqueArray(fc.constantFrom(18, 35, 10765), { maxLength: 2 }),
+  keywords: fc.array(aKeyword, { maxLength: 3 }),
+  network: fc.boolean(),
+  recommendations: aList,
+});
+
+type World = Readonly<{
+  byKeyword: ReadonlyArray<fc.ArbitraryValue<typeof aListItem>>;
+  byNetwork: ReadonlyArray<fc.ArbitraryValue<typeof aListItem>>;
+  library: Library;
+  shows: ReadonlyArray<Show>;
+}>;
+const aWorld: fc.Arbitrary<World> = fc.record({
+  byKeyword: aList,
+  byNetwork: aList,
+  library: aLibrary,
+  shows: fc.array(aShow, { maxLength: 30, minLength: 30 }),
+});
+
+const showOf = (world: World, id: number) => world.shows[id - 1]!;
+
+/** A fresh world with this library and TMDB; `genreList` false: TMDB refuses it (a 400, which isn't retried) */
+const setUp = (world: World, { genreList = true } = {}) => {
+  resetTestState();
+  seedUser();
+  db.seed(
+    'Lists',
+    Object.entries(world.library).flatMap(([list, listed]) =>
+      listed.map((id: number) => ({
+        createdAt: 1,
+        gsi2pk: `LIST#${USER_ID}#${list}`,
+        gsi2sk: 1,
+        id,
+        pk: `USER#${USER_ID}`,
+        sk: `LIST#${list}#ITEM#${id}`,
+        title: `Show ${id}`,
+      })),
+    ),
+  );
+  const tmdb = (path: string) => (url: URL) =>
+    url.host === 'api.themoviedb.org' && url.pathname.startsWith(`/3${path}`);
+  onMatch(tmdb('/genre/tv/list'), () =>
+    genreList
+      ? { body: { genres: KNOWN_GENRES }, status: 200 }
+      : { body: {}, status: 400 },
+  );
+  onMatch(tmdb('/discover/tv'), (url) => ({
+    body: {
+      results: url.searchParams.has('with_keywords')
+        ? world.byKeyword
+        : url.searchParams.has('with_networks')
+          ? world.byNetwork
+          : world.byKeyword,
+    },
+    status: 200,
+  }));
+  onMatch(
+    (url) =>
+      url.host === 'api.themoviedb.org' && /^\/3\/tv\/\d+$/.test(url.pathname),
+    (url) => {
+      const id = Number(url.pathname.split('/').at(-1));
+      const show = showOf(world, id);
+      return {
+        body: {
+          genres: KNOWN_GENRES.filter((genre) =>
+            show.genres.includes(genre.id),
+          ),
+          id,
+          keywords: { results: show.keywords },
+          name: `Show ${id}`,
+          networks: show.network
+            ? [{ id: 2552, logo_path: '/l.png', name: 'Apple TV+' }]
+            : [],
+          poster_path: '/s.jpg',
+          recommendations: { results: show.recommendations },
+        },
+        status: 200,
+      };
+    },
+  );
+};
+
+const get = async <T>(path: string) => {
+  const response = await request(path, { as: USER_ID });
+  return { body: (await response.json()) as T, status: response.status };
+};
+
+const libraryIds = (library: Library) =>
+  new Set([
+    ...library.FAVORITES,
+    ...library.IN_PROGRESS,
+    ...library.WATCHED,
+    ...library.WATCHLIST,
+  ]);
+
+const PICK_ROWS = [
+  '/me/home/because-you-watched',
+  '/me/home/if-you-liked',
+] as const;
+
+/** The Cache table's stored life for a key, in seconds from now */
+const storedLife = (key: string) => {
+  const item = db.dump('Cache').find((each) => each.pk === `CACHE#${key}`);
+  return item && Number(item.expiresAt) - Math.floor(Date.now() / 1000);
+};
+
+// ---------------------------------------------------------------------------
+
+describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () => {
+  it('picks shows in none of the viewer’s lists, never the source, no show twice, each one drawable (home-16, home-23)', async () => {
+    await fc.assert(
+      fc.asyncProperty(aWorld, async (world) => {
+        setUp(world);
+        const owned = libraryIds(world.library);
+        for (const path of PICK_ROWS) {
+          const { body, status } = await get<BecauseYouWatched>(
+            `${path}?date=${DATE}`,
+          );
+          expect(status).toBe(200);
+          const picked = body.items.map((item) => item.series.id);
+          expect(picked.filter((id) => owned.has(id))).toEqual([]);
+          expect(picked).not.toContain(body.source?.id);
+          expect(new Set(picked).size).toBe(picked.length);
+          expect(picked.length).toBeLessThanOrEqual(12);
+          if (!body.source) {
+            expect(body.items).toEqual([]);
+          }
+          for (const { reason, series } of body.items) {
+            expect(series.title.trim()).not.toBe('');
+            expect(series.posterImage).toBeTruthy();
+            for (const genre of series.genres) {
+              expect(genre.name).not.toBe('');
+            }
+            if (reason.kind === 'keyword') {
+              expect(UNFIT.map((word) => word.toLowerCase())).not.toContain(
+                reason.label.toLowerCase(),
+              );
+            }
+          }
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it('is date-pure: the same library on the same day picks the same source and shows (home-22)', async () => {
+    await fc.assert(
+      fc.asyncProperty(aWorld, async (world) => {
+        setUp(world);
+        const first = await get<BecauseYouWatched>(
+          `/me/home/because-you-watched?date=${DATE}`,
+        );
+        // another instance: nothing cached, the same reads
+        setUp(world);
+        const again = await get<BecauseYouWatched>(
+          `/me/home/because-you-watched?date=${DATE}`,
+        );
+        expect(again.body).toEqual(first.body);
+        const pool =
+          world.library.FAVORITES.length > 0
+            ? world.library.FAVORITES
+            : world.library.WATCHED;
+        if (pool.length === 0) {
+          expect(first.body).toEqual({ items: [], source: null });
+        } else {
+          expect(pool).toContain(first.body.source?.id);
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it('a failing Cache table is a miss: the same answer, never a 500 (home-26)', async () => {
+    await fc.assert(
+      fc.asyncProperty(aWorld, async (world) => {
+        setUp(world);
+        const expected = await get(`/me/home/because-you-watched?date=${DATE}`);
+        setUp(world);
+        const spy = failCacheReads();
+        try {
+          const answer = await get(`/me/home/because-you-watched?date=${DATE}`);
+          expect(answer).toEqual(expected);
+        } finally {
+          spy.mockRestore();
+        }
+      }),
+      { ...RUNS, numRuns: 15 },
+    );
+  });
+
+  it.fails('candidates built while TMDB’s genre list failed are kept no longer than a day, not the week (home-25)', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        aWorld.filter(
+          (world) =>
+            world.library.FAVORITES.length + world.library.WATCHED.length > 0,
+        ),
+        async (world) => {
+          setUp(world, { genreList: false });
+          const { body } = await get<BecauseYouWatched>(
+            `/me/home/because-you-watched?date=${DATE}`,
+          );
+          fc.pre(!!body.source);
+          const life = storedLife(`home:because:v4:${body.source!.id}`);
+          expect(life === undefined || life <= DAY_SECONDS).toBe(true);
+        },
+      ),
+      { ...RUNS, numRuns: 10 },
+    );
+  });
+});
+
+describe('GET /me/home/more-genre (properties)', () => {
+  it('the watchlist’s commonest genre (the lowest id on a tie), its shows minus the library, share within the sample (home-16, home-22)', async () => {
+    await fc.assert(
+      fc.asyncProperty(aWorld, async (world) => {
+        setUp(world);
+        const { body, status } = await get<MoreGenre>('/me/home/more-genre');
+        expect(status).toBe(200);
+        const sample = [...world.library.WATCHLIST]
+          .sort((a, b) => a - b)
+          .slice(-8);
+        const counts = new Map<number, number>();
+        for (const id of sample) {
+          for (const genre of showOf(world, id).genres) {
+            counts.set(genre, (counts.get(genre) ?? 0) + 1);
+          }
+        }
+        if (counts.size === 0) {
+          expect(body).toEqual({
+            genre: null,
+            items: [],
+            share: { matching: 0, sampled: 0 },
+          });
+          return;
+        }
+        const most = Math.max(...counts.values());
+        const top = Math.min(
+          ...[...counts].filter(([, n]) => n === most).map(([id]) => id),
+        );
+        expect(body.genre?.id).toBe(top);
+        expect(body.share).toEqual({ matching: most, sampled: sample.length });
+        expect(body.share.matching).toBeLessThanOrEqual(body.share.sampled);
+        expect(body.share.sampled).toBeLessThanOrEqual(8);
+        const owned = libraryIds(world.library);
+        expect(body.items.filter((show) => owned.has(show.id))).toEqual([]);
+        expect(body.items.length).toBeLessThanOrEqual(12);
+      }),
+      RUNS,
+    );
+  });
+
+  it('a failing Cache table is a miss: the same answer, never a 500 (home-26)', async () => {
+    await fc.assert(
+      fc.asyncProperty(aWorld, async (world) => {
+        setUp(world);
+        const expected = await get('/me/home/more-genre');
+        setUp(world);
+        const spy = failCacheReads();
+        try {
+          expect(await get('/me/home/more-genre')).toEqual(expected);
+        } finally {
+          spy.mockRestore();
+        }
+      }),
+      { ...RUNS, numRuns: 15 },
+    );
+  });
+});

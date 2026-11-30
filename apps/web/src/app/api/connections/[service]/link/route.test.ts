@@ -97,6 +97,20 @@ describe('POST /api/connections/:service/link', () => {
     });
   });
 
+  // Disney+ keeps its sign-in in the site's storage: the jar comes empty
+  it('forwards a session read from the site’s storage', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
+    const storage = { profileId: 'profile-1', refreshToken: 'eyJrefresh' };
+    await POST(
+      request({ code: '4829', cookies: [], storage }, '203.0.113.7'),
+      NETFLIX,
+    );
+    expect(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body).toMatchObject({
+      cookies: [],
+      storage,
+    });
+  });
+
   it('refuses a malformed body as a bad code without calling the API', async () => {
     const response = await POST(request({ code: 'abcd' }), NETFLIX);
     expect(response.status).toBe(400);

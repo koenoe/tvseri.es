@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { bbcRow } from './bbcRow';
+import { disneyRow } from './disneyRow';
 import { hboRow } from './hboRow';
 import { namesEpisode, netflixRow } from './netflixRow';
 import { splitEntry } from './parseEntry';
@@ -177,6 +178,30 @@ describe('import-8: no nameless episode rows', () => {
       fc.property(video, fc.option(fc.nat()), (each, watchedAt) => {
         const row = hboRow(each, 0, watchedAt);
         if (each.videoType !== 'EPISODE') {
+          expect(row).toBeNull();
+          return;
+        }
+        if (row) {
+          expect(namesEpisode(row)).toBe(true);
+          expect(isTrimmed(row.title)).toBe(true);
+          expect(isTrimmed(row.episode)).toBe(true);
+          expect(row.watchedAt).toBe(watchedAt);
+        }
+      }),
+    );
+  });
+
+  it('a Disney+ row names its series and episode, trimmed; a film is none', () => {
+    const played = fc.record({
+      episode: fc.option(fc.integer({ max: 30, min: 0 })),
+      season: fc.option(fc.integer({ max: 30, min: 0 })),
+      series: fc.option(text),
+      title: text,
+    });
+    fc.assert(
+      fc.property(played, fc.option(fc.nat()), (each, watchedAt) => {
+        const row = disneyRow(each, 0, watchedAt);
+        if (each.series === null) {
           expect(row).toBeNull();
           return;
         }

@@ -17,7 +17,14 @@ describe('sync tags', () => {
   });
 
   it('accepts every connected service’s tag around a uuid', () => {
-    for (const service of ['netflix', 'bbc', 'prime', 'appletv', 'hbomax']) {
+    for (const service of [
+      'netflix',
+      'bbc',
+      'prime',
+      'appletv',
+      'hbomax',
+      'disney',
+    ]) {
       expect(isSyncTag(`${service}-sync:${ID}`), service).toBe(true);
     }
   });
@@ -104,6 +111,33 @@ describe('ConnectionLinkRequestSchema', () => {
     ).toBe(true);
     for (const userAgent of ['Mozilla\r\nx: 1', 'Navigateur é', '']) {
       expect(v.is(ConnectionLinkRequestSchema, { ...link(), userAgent })).toBe(
+        false,
+      );
+    }
+  });
+
+  // Disney+ keeps its sign-in in the site's own storage, not in cookies
+  it('takes a session read from the site’s storage beside an empty jar', () => {
+    const storage = {
+      profileId: 'f0e1d2c3-b4a5-4697-8879-6a5b4c3d2e1f',
+      // A refresh token is an encrypted JWE of about 4.9 KB
+      refreshToken: `eyJ${'a'.repeat(5000)}`,
+    };
+    expect(
+      v.parse(ConnectionLinkRequestSchema, { ...link(), storage }),
+    ).toEqual({ ...link(), storage });
+  });
+
+  it('refuses a storage session that is empty, oversized or would split a header', () => {
+    const good = { profileId: 'p-1', refreshToken: 'eyJabc' };
+    for (const storage of [
+      { ...good, refreshToken: '' },
+      { ...good, profileId: '' },
+      { ...good, refreshToken: 'a'.repeat(16_385) },
+      { ...good, refreshToken: 'eyJ\r\nx: 1' },
+      { ...good, profileId: 'p'.repeat(129) },
+    ]) {
+      expect(v.is(ConnectionLinkRequestSchema, { ...link(), storage })).toBe(
         false,
       );
     }

@@ -101,6 +101,7 @@ app.post(
       address = null,
       code,
       cookies,
+      storage = null,
       userAgent = null,
     } = c.req.valid('json');
     const owner = await ownerOf(address, () => consumeLinkCode(code, service));
@@ -112,7 +113,7 @@ app.post(
     // Past its budget the test read answers as failed, so the 15s function
     // timeout never cuts the answer off
     const read = await Promise.race([
-      asBrowser(userAgent, () => READERS[service].link(cookies)),
+      asBrowser(userAgent, () => READERS[service].link(cookies, storage)),
       sleep(LINK_READ_BUDGET_MS).then(() => readFailure('unavailable')),
     ]);
     if (!read.ok) {

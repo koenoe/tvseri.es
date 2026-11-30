@@ -76,6 +76,17 @@ export const PRIME_VIDEO_WATCH_PROVIDER = {
   name: 'Amazon Prime Video',
 } as const;
 
+/**
+ * Where a Disney+ sync says it was watched: TMDB's provider 337, which TMDB
+ * names "Disney Plus" (the card says Disney+)
+ */
+export const DISNEY_PLUS_WATCH_PROVIDER = {
+  id: 337,
+  logo: '',
+  logoPath: '/97yvRBw1GzX7fXprcF80er19ot.jpg',
+  name: 'Disney Plus',
+} as const;
+
 /** Where an HBO Max sync says it was watched: TMDB's HBO Max provider */
 export const HBO_MAX_WATCH_PROVIDER = {
   id: 1899,

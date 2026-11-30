@@ -1,3 +1,5 @@
+import { DAY_MS } from './utc';
+
 /**
  * Wall-clock time in an IANA time zone, for the days the API counts stats in
  * and the web's History diary and "when" lines. Pure and deterministic for a
@@ -74,13 +76,20 @@ const offsetAt = (ms: number, timeZone: string) => {
 };
 
 /**
- * The instant a local day (`YYYY-MM-DD`) starts in the zone. Two passes: the
- * offset at midnight UTC, then at the first guess, so a day that starts on
- * the other side of a DST change than midnight UTC is still exact.
+ * The instant a local day (`YYYY-MM-DD`) starts in the zone: local midnight
+ * at the offset in force a day before or a day after midnight UTC (one of
+ * them is the offset at the day's start, with at most one clock change
+ * between them), whichever falls in the day first. So a day is exact on
+ * either side of a DST change, where the clocks skip midnight (Santiago:
+ * the day starts at 01:00) and where midnight comes twice (Amman until
+ * 2022: from the first one).
  */
 export function startOfDayIn(dayKey: string, timeZone: string): number {
   const [year = 1970, month = 1, day = 1] = dayKey.split('-').map(Number);
   const midnightUtc = Date.UTC(year, month - 1, day);
-  const guess = midnightUtc - offsetAt(midnightUtc, timeZone);
-  return midnightUtc - offsetAt(guess, timeZone);
+  const guesses = [midnightUtc - DAY_MS, midnightUtc + DAY_MS].map(
+    (at) => midnightUtc - offsetAt(at, timeZone),
+  );
+  const inDay = guesses.filter((at) => dayKeyIn(at, timeZone) === dayKey);
+  return Math.min(...(inDay.length > 0 ? inDay : guesses));
 }

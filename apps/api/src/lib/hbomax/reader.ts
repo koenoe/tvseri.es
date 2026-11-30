@@ -1,14 +1,17 @@
 import { HBO_MAX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { hboRow } from '@tvseri.es/import';
 
+import { candidatesOf, showsPlayed } from '@/lib/connections/candidates';
 import { readFailure } from '@/lib/connections/http';
 import { createPacer, pauseMs } from '@/lib/connections/pace';
 import { noneNamed } from '@/lib/connections/plays';
 import {
+  FULL_SWEEP,
   type HistoryEntry,
   openFailure,
   type ReadFailure,
   type ServiceReader,
+  type SweepPlan,
 } from '@/lib/connections/reader';
 import { type SweepRead, sweptPages } from '@/lib/connections/sweptPages';
 
@@ -21,6 +24,7 @@ import {
   readProfile,
 } from './client';
 import { listPageOf, nameVideos } from './content';
+import { readContinueWatching, type Watching } from './continueWatching';
 import { readMarkers } from './markers';
 import { type Play, playsOf } from './plays';
 
@@ -33,9 +37,11 @@ import { type Play, playsOf } from './plays';
  * (./catalogue.ts) asked about in batches, newest first by each marker's
  * date. Every step opens a fresh session, so page 0 of a step first makes
  * sure the catalogue is listed (a step that lists hands over to a fresh one,
- * `walking`), then sweeps every id once and keeps the plays for the step's
+ * `walking`), then sweeps the ids once and keeps the plays for the step's
  * later pages (../connections/sweptPages.ts); only a page's own plays are
- * named.
+ * named. A full sweep asks about every id; a member's other nights only
+ * about the candidates (../connections/candidates.ts), with Continue
+ * Watching's (./continueWatching.ts).
  */
 
 /** Plays a page: about three naming requests */
@@ -44,11 +50,42 @@ const PAGE_PLAYS = 50;
 /** Catalogue and markers requests: by id, as the app fires them, but spaced */
 const quickPauseMs = () => pauseMs(250, 500);
 
-/** The step's sweep: every played id in the market, or why not yet */
+/** Out of time past the catalogue: the next step sweeps again */
+const STALLED = { ok: true, pending: 'stalled' } as const;
+
+/**
+ * Continue Watching for a night that asks only about candidates; null for a
+ * full sweep, or when the rail can't be read: a changed rail must never
+ * read as nothing new, so every id is asked instead
+ */
+const watchingFor = async (
+  session: HboSession,
+  plan: SweepPlan,
+  pace: () => Promise<void>,
+): Promise<(Watching & Readonly<{ ok: true }>) | null | ReadFailure> => {
+  if (plan.full) {
+    return null;
+  }
+  await pace();
+  const read = await readContinueWatching(session);
+  if (read.ok) {
+    return read;
+  }
+  if (read.reason === 'signed-out' || read.reason === 'unavailable') {
+    return read;
+  }
+  console.error(
+    `[${LABEL}] Continue Watching unread (${read.reason}): asking about every title`,
+  );
+  return null;
+};
+
+/** The step's sweep: every played id the plan asks about, or why not yet */
 const sweep = async (
   session: HboSession,
   profileId: string,
   kids: boolean,
+  plan: SweepPlan,
   hasTime: () => boolean,
   pace: () => Promise<void>,
 ): Promise<SweepRead<Play>> => {
@@ -70,16 +107,45 @@ const sweep = async (
   if ('pending' in catalogue) {
     return { ok: true, pending: 'listed' };
   }
-  const read = await readMarkers(
-    session,
-    [...new Set(catalogue.ids)],
-    pace,
-    hasTime,
-  );
-  if (!read.ok || 'outOfTime' in read) {
-    return read.ok ? { ok: true, pending: 'stalled' } : read;
+  if (!hasTime()) {
+    return STALLED;
   }
-  return { invalid: read.invalid, items: playsOf(read.markers), ok: true };
+  const watching = await watchingFor(session, plan, pace);
+  if (watching?.ok === false) {
+    return watching;
+  }
+  const asked = watching
+    ? [
+        ...candidatesOf(
+          catalogue.videos,
+          ({ show }) => show,
+          plan,
+          watching.shows,
+        ).map(({ id }) => id),
+        ...watching.videos,
+      ]
+    : catalogue.videos.map(({ entry }) => entry.id);
+  const read = await readMarkers(session, [...new Set(asked)], pace, hasTime);
+  if (!read.ok || 'outOfTime' in read) {
+    return read.ok ? STALLED : read;
+  }
+  const showOf = new Map(watching?.showOf);
+  for (const { entry } of catalogue.videos) {
+    if (entry.show) {
+      showOf.set(entry.id, entry.show);
+    }
+  }
+  const items = playsOf(read.markers);
+  return {
+    invalid: read.invalid,
+    items,
+    ok: true,
+    shows: showsPlayed(
+      items,
+      ({ videoId }) => showOf.get(videoId),
+      ({ watchedAt }) => watchedAt,
+    ),
+  };
 };
 
 const entriesOf = async (
@@ -158,7 +224,7 @@ export const hbomaxReader: ServiceReader = {
       total: null,
     };
   },
-  open: async (secret, profileId) => {
+  open: async (secret, profileId, plan = FULL_SWEEP) => {
     const opened = await openHbo(secret);
     if (!opened.ok) {
       return opened;
@@ -189,7 +255,8 @@ export const hbomaxReader: ServiceReader = {
           entriesOf: (plays, firstIndex) =>
             entriesOf(session, plays, firstIndex, pace),
           pageSize: PAGE_PLAYS,
-          sweep: (hasTime) => sweep(session, profileId, kids, hasTime, pace),
+          sweep: (hasTime) =>
+            sweep(session, profileId, kids, plan, hasTime, pace),
         }),
         // A 10-year bearer, but any answer may renew it
         get secret() {

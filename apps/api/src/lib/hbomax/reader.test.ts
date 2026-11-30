@@ -5,6 +5,7 @@ import type {
   PageCursor,
   PageRead,
   ReadFailure,
+  SweepPlan,
 } from '@/lib/connections/reader';
 import { getCacheItem } from '@/lib/db/cache';
 
@@ -201,8 +202,8 @@ const played = (
   });
 };
 
-const opened = async (): Promise<HistorySession> => {
-  const open = await hbomaxReader.open(BEARER, 'profile-koen');
+const opened = async (plan?: SweepPlan): Promise<HistorySession> => {
+  const open = await hbomaxReader.open(BEARER, 'profile-koen', plan);
   if (!open.ok) {
     throw new Error(`not opened: ${open.reason}`);
   }
@@ -215,9 +216,10 @@ type Read = Exclude<PageRead, Readonly<{ walking: unknown }>> | ReadFailure;
 const readPage = async (
   page: number,
   from?: PageCursor | null,
+  plan?: SweepPlan,
 ): Promise<Read> => {
   for (let step = 0; step < 50; step++) {
-    const read = await (await opened()).readPage(page, {
+    const read = await (await opened(plan)).readPage(page, {
       from,
       hasTime: () => true,
     });
@@ -377,7 +379,7 @@ describe('hbomaxReader.readPage', () => {
       throw new Error('never ready');
     };
     expect(await readKids()).toMatchObject({ ok: true });
-    expect(await getCacheItem('hbomax:catalogue:emea-gb')).toBeUndefined();
+    expect(await getCacheItem('hbomax:videos:emea-gb')).toBeUndefined();
     const listings = () =>
       hbo.state.calls.filter(({ pathname }) => pathname === '/content/videos')
         .length;
@@ -418,6 +420,7 @@ describe('hbomaxReader.readPage', () => {
       ],
       invalid: 0,
       more: false,
+      shows: [{ at: T0, id: 'show-hg' }],
     });
     // Page 1 is the end
     expect(await entriesOf(1, nextOf(first))).toEqual({
@@ -651,5 +654,183 @@ describe('hbomaxReader.readPage', () => {
       text: '[{"id":"hg-1","when":"yesterday"}]',
     });
     expect(await entriesOf()).toEqual({ entries: [], invalid: 1, more: false });
+  });
+});
+
+describe('a nightly HBO Max run', () => {
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+  /** When the market was first listed */
+  const LISTED_AT = Date.parse('2026-11-20T04:00:00Z');
+  const LAST_SYNC = LISTED_AT + 6 * DAY;
+  const NIGHT = LAST_SYNC + DAY;
+  const NIGHTLY: SweepPlan = {
+    full: false,
+    newSince: LAST_SYNC - 2 * DAY,
+    shows: ['show-remembered'],
+  };
+
+  /** Ids the markers were asked about since `from` (a count of calls) */
+  const askedSince = (from: number) => {
+    const calls = hbo.state.calls
+      .slice(from)
+      .filter(({ pathname }) => pathname.startsWith('/markers/'));
+    return {
+      calls: calls.length,
+      ids: calls.flatMap((url) =>
+        decodeURIComponent(url.pathname.split('/').at(-1) ?? '').split(','),
+      ),
+    };
+  };
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(LISTED_AT);
+    for (const [id, name] of [
+      ['show-remembered', 'Remembered'],
+      ['show-watching', 'Watching'],
+      ['show-other', 'Other'],
+    ] as const) {
+      hbo.state.shows.set(id, name);
+    }
+    catalogue(400);
+    for (let n = 1; n <= 3; n++) {
+      hbo.state.videos.push(
+        episode(`rem-${n}`, 'show-remembered', 1, n),
+        episode(`watch-${n}`, 'show-watching', 1, n),
+        episode(`other-${n}`, 'show-other', 1, n),
+      );
+    }
+    // The market listed before tonight: every title then is old
+    await entriesOf();
+    vi.setSystemTime(NIGHT);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks only about its shows, Continue Watching’s and new titles, and finds every play there', async () => {
+    const played_ = (id: string, at: number) =>
+      hbo.state.markers.set(id, {
+        created: new Date(at).toISOString(),
+        position: 3300,
+        runtime: 3360,
+      });
+    played_('rem-2', NIGHT - 5 * HOUR);
+    // Started tonight: E1 and E2 played, E3 up next on Continue Watching
+    played_('watch-1', NIGHT - 4 * HOUR);
+    played_('watch-2', NIGHT - 3 * HOUR);
+    hbo.state.continueWatching.push('watch-3');
+    // Came out since the last sync and watched at once
+    hbo.state.videos.push({
+      episodeNumber: null,
+      firstAvailable: NIGHT - 10 * HOUR,
+      id: 'new-film',
+      name: 'New Film',
+      seasonNumber: null,
+      showId: null,
+      videoType: 'MOVIE',
+    });
+    played_('new-film', NIGHT - 2 * HOUR);
+    const from = hbo.state.calls.length;
+
+    const { entries } = await (async () => {
+      const read = await readPage(0, undefined, NIGHTLY);
+      if (!read.ok) {
+        throw new Error(read.reason);
+      }
+      return read.page;
+    })();
+
+    expect(entries.map(({ key }) => key)).toEqual([
+      'urn:hbo:feature:new-film',
+      'urn:hbo:episode:watch-2',
+      'urn:hbo:episode:watch-1',
+      'urn:hbo:episode:rem-2',
+    ]);
+    const asked = askedSince(from);
+    expect(asked.calls).toBe(1);
+    expect([...asked.ids].sort()).toEqual(
+      [
+        'new-film',
+        'rem-1',
+        'rem-2',
+        'rem-3',
+        'watch-1',
+        'watch-2',
+        'watch-3',
+      ].sort(),
+    );
+  });
+
+  it('says which shows it found plays of, for the nights after', async () => {
+    hbo.state.markers.set('watch-1', {
+      created: new Date(NIGHT - 4 * HOUR).toISOString(),
+      position: 3300,
+      runtime: 3360,
+    });
+    hbo.state.continueWatching.push('watch-2');
+    const read = await readPage(0, undefined, NIGHTLY);
+    expect(read.ok && read.page.shows).toEqual([
+      { at: NIGHT - 4 * HOUR, id: 'show-watching' },
+    ]);
+  });
+
+  // The documented lag: started and finished between two nights, on no
+  // rail by the next, so only the weekly full sweep reads it
+  it('leaves a show neither its own nor on Continue Watching to the full sweep', async () => {
+    hbo.state.markers.set('other-3', {
+      created: new Date(NIGHT - HOUR).toISOString(),
+      position: 3300,
+      runtime: 3360,
+    });
+    const nightly = await readPage(0, undefined, NIGHTLY);
+    expect(nightly.ok && nightly.page.entries).toEqual([]);
+    const full = await readPage(0, undefined, { ...NIGHTLY, full: true });
+    expect(full.ok && full.page.entries.map(({ key }) => key)).toEqual([
+      'urn:hbo:episode:other-3',
+    ]);
+  });
+
+  // A changed rail must never read as "nothing new": everything is asked
+  it('asks about every title when Continue Watching can’t be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    hbo.state.failNext.push({
+      match: (url) => url.pathname.startsWith('/cms/collections/'),
+      status: 404,
+      text: '{"errors":[{"code":"not.found"}]}',
+    });
+    hbo.state.markers.set('other-3', {
+      created: new Date(NIGHT - HOUR).toISOString(),
+      position: 3300,
+      runtime: 3360,
+    });
+    const read = await readPage(0, undefined, NIGHTLY);
+    expect(read.ok && read.page.entries.map(({ key }) => key)).toEqual([
+      'urn:hbo:episode:other-3',
+    ]);
+  });
+
+  it('is signed out when Continue Watching refuses the bearer', async () => {
+    hbo.state.failNext.push({
+      match: (url) => url.pathname.startsWith('/cms/collections/'),
+      status: 400,
+      text: '{"errors":[{"code":"invalid.token"}]}',
+    });
+    expect(await readPage(0, undefined, NIGHTLY)).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('never asks Continue Watching on a full sweep', async () => {
+    const from = hbo.state.calls.length;
+    await readPage(0, undefined, { ...NIGHTLY, full: true });
+    expect(
+      hbo.state.calls
+        .slice(from)
+        .some(({ pathname }) => pathname.startsWith('/cms/')),
+    ).toBe(false);
   });
 });

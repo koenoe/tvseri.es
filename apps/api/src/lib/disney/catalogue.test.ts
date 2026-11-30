@@ -132,7 +132,11 @@ afterEach(() => {
 });
 
 const titlesOf = (result: Awaited<ReturnType<typeof prepareFully>>) =>
-  result.ok && 'titles' in result ? result.titles : new Map();
+  new Map(
+    result.ok && 'titles' in result
+      ? [...result.titles].map(([pid, { entry }]) => [pid, entry])
+      : [],
+  );
 
 describe('prepareDisneyCatalogue', () => {
   it('lists the navigation’s pages, the collections two links on, and every series’ episodes', async () => {

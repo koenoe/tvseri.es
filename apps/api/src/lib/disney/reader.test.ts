@@ -4,6 +4,7 @@ import type {
   HistoryEntry,
   PageCursor,
   PageRead,
+  SweepPlan,
 } from '@/lib/connections/reader';
 import { getCacheItem } from '@/lib/db/cache';
 
@@ -218,14 +219,18 @@ const FLOOR = { percent: 3, playhead: 0, secondsRemaining: 0 };
  */
 const readAll = async (
   budget = Number.POSITIVE_INFINITY,
-  { profileId = 'profile-koen', token = REFRESH_TOKEN } = {},
+  {
+    plan,
+    profileId = 'profile-koen',
+    token = REFRESH_TOKEN,
+  }: Readonly<{ plan?: SweepPlan; profileId?: string; token?: string }> = {},
 ) => {
   const entries: HistoryEntry[] = [];
   const pages: PageRead[] = [];
   let page = 0;
   let from: PageCursor | null | undefined;
   for (let step = 0; step < 50; step++) {
-    const opened = await disneyReader.open(token, profileId);
+    const opened = await disneyReader.open(token, profileId, plan);
     if (!opened.ok) {
       return opened;
     }
@@ -690,5 +695,118 @@ describe('disneyReader’s history', () => {
       ok: false,
       reason: 'unavailable',
     });
+  });
+});
+
+describe('a nightly Disney+ run', () => {
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+  const LISTED_AT = Date.parse('2026-11-20T04:00:00Z');
+  /** Past the weekly rebuild: titles listed again keep their first date */
+  const NIGHT = LISTED_AT + 8 * DAY;
+  const NIGHTLY: SweepPlan = {
+    full: false,
+    newSince: NIGHT - 3 * DAY,
+    shows: ['series-remembered'],
+  };
+  const statesAsked = (from: number) =>
+    disney
+      .callsTo('/userState')
+      .slice(from)
+      .flatMap(({ body }) => (body as { pids: string[] }).pids);
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(LISTED_AT);
+    disney.seedNavigation();
+    disney.addSeries('series-filler', 'Filler', [900, 900]);
+    disney.addSeries('series-remembered', 'Remembered', [3]);
+    disney.addSeries('series-watching', 'Watching', [3]);
+    disney.addSeries('series-other', 'Other', [3]);
+    await readAll();
+    vi.setSystemTime(NIGHT);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const pidOfEpisode = (series: string, n: number) =>
+    disney.state.series.get(series)?.seasons[0]?.episodes[n - 1]?.pid ?? '';
+
+  it('asks only about its shows, Continue Watching’s and new titles, and finds every play there', async () => {
+    disney.play(pidOfEpisode('series-remembered', 2), {
+      ...FINISHED,
+      timestamp: iso(NIGHT - 5 * HOUR),
+    });
+    disney.play(pidOfEpisode('series-watching', 1), {
+      ...FINISHED,
+      timestamp: iso(NIGHT - 4 * HOUR),
+    });
+    // E2 up next: a Watch Next pointer, dated with the request's time
+    disney.state.continueWatching.push({
+      durationMs: 1_500_000,
+      episode: { episode: 2, season: 1, title: 'Watching episode 2' },
+      id: pidOfEpisode('series-watching', 2),
+      lastEngagement: NIGHT,
+      percent: 0,
+      seriesId: 'series-watching',
+      title: 'Watching',
+    });
+    // On Disney+ since the last sync, and watched at once
+    disney.addToHome(filmTile('film-new', 'New Film'));
+    disney.play(pidOf('film-new'), {
+      ...FINISHED,
+      timestamp: iso(NIGHT - 2 * HOUR),
+    });
+    const from = disney.callsTo('/userState').length;
+    const read = await readAll(undefined, { plan: NIGHTLY });
+    expect(entriesOf(read).map(({ key }) => key)).toEqual([
+      'film-new',
+      'series-watching-s1e1',
+      'series-remembered-s1e2',
+    ]);
+    expect(disney.callsTo('/userState').length - from).toBe(1);
+    expect(new Set(statesAsked(from))).toEqual(
+      new Set([
+        pidOfEpisode('series-remembered', 1),
+        pidOfEpisode('series-remembered', 2),
+        pidOfEpisode('series-remembered', 3),
+        pidOfEpisode('series-watching', 1),
+        pidOfEpisode('series-watching', 2),
+        pidOfEpisode('series-watching', 3),
+        pidOf('film-new'),
+      ]),
+    );
+  });
+
+  it('says which shows it found plays of, for the nights after', async () => {
+    disney.play(pidOfEpisode('series-remembered', 1), {
+      ...FINISHED,
+      timestamp: iso(NIGHT - 5 * HOUR),
+    });
+    const read = await readAll(undefined, { plan: NIGHTLY });
+    const page = ('pages' in read ? read.pages : []).find(
+      (each) => 'page' in each,
+    );
+    expect(page && 'page' in page && page.page.shows).toEqual([
+      { at: NIGHT - 5 * HOUR, id: 'series-remembered' },
+    ]);
+  });
+
+  // The documented lag: a show finished between nights with no Watch Next
+  // pointer left is read by the weekly full sweep
+  it('leaves a show neither its own nor on Continue Watching to the full sweep', async () => {
+    disney.play(pidOfEpisode('series-other', 3), {
+      ...FINISHED,
+      timestamp: iso(NIGHT - HOUR),
+    });
+    expect(entriesOf(await readAll(undefined, { plan: NIGHTLY }))).toEqual([]);
+    const full = await readAll(undefined, {
+      plan: { ...NIGHTLY, full: true },
+    });
+    expect(entriesOf(full).map(({ key }) => key)).toEqual([
+      'series-other-s1e3',
+    ]);
   });
 });

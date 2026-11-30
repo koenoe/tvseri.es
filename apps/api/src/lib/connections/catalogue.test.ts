@@ -58,6 +58,7 @@ const prepareFully = async (
       builder,
       freshness,
       hasTime: () => left-- > 0,
+      keyOf: ({ id }) => id,
       name: 'test:catalogue:GB',
       now,
       restricted,
@@ -117,6 +118,7 @@ describe('prepareCatalogue (shared store)', () => {
         builder: 'profile-a',
         freshness: FRESHNESS,
         hasTime: () => left-- > 0,
+        keyOf: ({ id }) => id,
         name: 'test:catalogue:GB',
         now: NOW,
         restricted: false,
@@ -147,6 +149,57 @@ describe('prepareCatalogue (shared store)', () => {
     const later = await prepareFully(again.step, { now: NOW + 8 * DAY });
     expect(later.ok && 'entries' in later && later.entries).toHaveLength(20);
     expect(again.asked).toEqual([0, 1]);
+  });
+
+  // A nightly sync asks only about titles new since the member's last one,
+  // so a rebuild must not make every title new again
+  it('dates each title by when it was first listed, kept across a rebuild', async () => {
+    await prepareFully(lister(1, 3).step);
+    const rebuilt = await prepareFully(lister(1, 4).step, {
+      now: NOW + 8 * DAY,
+    });
+    const seen =
+      rebuilt.ok && 'entries' in rebuilt
+        ? Object.fromEntries(
+            rebuilt.entries.map(({ entry, seen }) => [entry.id, seen]),
+          )
+        : null;
+    expect(seen).toEqual({
+      'title-0': 0,
+      'title-1': 0,
+      'title-2': 0,
+      'title-3': NOW + 8 * DAY,
+    });
+  });
+
+  // A first listing finds the market as it is, nothing in it new
+  it('dates a first listing’s titles long ago, and a refresh’s when it lists them', async () => {
+    const freshness = { rebuildAfter: 30 * DAY, refreshAfter: DAY };
+    await prepareFully(lister(1, 2).step, { freshness });
+    const refreshed = await prepareFully(
+      async () => ({ entries: [entry(9)], work: null }),
+      { freshness, now: NOW + 2 * DAY },
+    );
+    expect(
+      refreshed.ok &&
+        'entries' in refreshed &&
+        refreshed.entries.map(({ seen }) => seen),
+    ).toEqual([0, 0, NOW + 2 * DAY]);
+  });
+
+  // Disney+'s parts stored before titles were dated: none of them is new
+  it('reads titles stored before they were dated as listed long ago', async () => {
+    await setCacheItem('test:catalogue:GB:part:old:0', [entry(0), entry(1)]);
+    await setCacheItem('test:catalogue:GB', {
+      builtAt: NOW,
+      count: 2,
+      listedThrough: NOW,
+      parts: ['test:catalogue:GB:part:old:0'],
+    });
+    const read = await prepareFully(lister(1, 2).step);
+    expect(
+      read.ok && 'entries' in read && read.entries.map(({ seen }) => seen),
+    ).toEqual([0, 0]);
   });
 
   // HBO Max's progress from before the store was shared kept `windows`

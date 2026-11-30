@@ -27,6 +27,10 @@ import type { ReadFailure } from './reader';
  * How a service lists is its own `Work`: plain JSON, stored with the
  * progress. A refresh lists only what's new on top of the stored parts
  * (HBO Max, by date); a service that can't tell what's new rebuilds instead.
+ *
+ * Each title keeps when it was first listed, a rebuild carrying the date
+ * over, so a nightly sync can ask only about titles new since a member's
+ * last one (./candidates.ts).
  */
 
 /** One request's worth of listing: what it found, and what's left (null: done) */
@@ -35,6 +39,18 @@ export type CatalogueStep<Work, Entry> = (
 ) => Promise<
   Readonly<{ entries: ReadonlyArray<Entry>; work: Work | null }> | ReadFailure
 >;
+
+/** A title, and when the store first listed it (epoch ms; 0: before titles were dated) */
+export type Listed<Entry> = Readonly<{ entry: Entry; seen: number }>;
+
+/** As stored: a pair keeps the parts small */
+type Stored<Entry> = readonly [Entry, number];
+
+/** Parts stored before titles were dated hold the bare entry: listed long ago */
+const listedOf = <Entry>(stored: Stored<Entry> | Entry): Listed<Entry> =>
+  Array.isArray(stored) && stored.length === 2 && typeof stored[1] === 'number'
+    ? { entry: stored[0] as Entry, seen: stored[1] }
+    : { entry: stored as Entry, seen: 0 };
 
 type Head = Readonly<{
   /** When the whole list was last read */
@@ -49,7 +65,7 @@ type Build<Work, Entry> = Readonly<{
   /** The stored head's parts a refresh adds to */
   base: ReadonlyArray<string>;
   /** Entries listed and not yet in a part: less than a part once stored */
-  buffer: ReadonlyArray<Entry>;
+  buffer: ReadonlyArray<Stored<Entry>>;
   builtAt: number;
   count: number;
   id: string;
@@ -121,31 +137,47 @@ type Freshness = Readonly<{
   rebuildAfter: number;
 }>;
 
+type ReadHead<Entry> = Readonly<{
+  /** The stored head while it's not due a rebuild */
+  head: Head | null;
+  /** Its titles, also when due a rebuild (null: no whole list stored) */
+  listed: ReadonlyArray<Listed<Entry>> | null;
+  /** Neither a refresh nor a rebuild is due */
+  fresh: boolean;
+}>;
+
+const NONE = { fresh: false, head: null, listed: null } as const;
+
 const readHead = async <Entry>(
   name: string,
   now: number,
   { rebuildAfter, refreshAfter }: Freshness,
-): Promise<
-  Readonly<{ entries: ReadonlyArray<Entry> | null; head: Head | null }>
-> => {
+): Promise<ReadHead<Entry>> => {
   const head = (await getCacheItem<Head>(name)) ?? null;
-  if (!head || now - head.builtAt >= rebuildAfter) {
-    return { entries: null, head: null };
+  if (!head) {
+    return NONE;
   }
-  const parts = await getCacheItems<ReadonlyArray<Entry>>(head.parts);
+  const parts = await getCacheItems<ReadonlyArray<Stored<Entry> | Entry>>(
+    head.parts,
+  );
   if (parts.size < new Set(head.parts).size) {
     // A part gone (expired) is a list with holes: list everything again
-    return { entries: null, head: null };
+    return NONE;
   }
-  const entries = head.parts.flatMap((key) => parts.get(key) ?? []);
+  const listed = head.parts.flatMap((key) =>
+    (parts.get(key) ?? []).map((stored) => listedOf<Entry>(stored)),
+  );
+  // Read even when due a rebuild: the rebuild keeps each title's date
+  const rebuild = now - head.builtAt >= rebuildAfter;
   return {
-    entries: now - head.listedThrough < refreshAfter ? entries : null,
-    head,
+    fresh: !rebuild && now - head.listedThrough < refreshAfter,
+    head: rebuild ? null : head,
+    listed,
   };
 };
 
 export type PreparedCatalogue<Entry> =
-  | Readonly<{ entries: ReadonlyArray<Entry>; ok: true }>
+  | Readonly<{ entries: ReadonlyArray<Listed<Entry>>; ok: true }>
   /** Listed some, or out of time: the next step goes on */
   | Readonly<{ ok: true; pending: true }>
   | ReadFailure;
@@ -154,6 +186,7 @@ export const prepareCatalogue = async <Work, Entry>({
   builder,
   freshness,
   hasTime,
+  keyOf,
   name: market,
   now,
   restricted,
@@ -164,6 +197,8 @@ export const prepareCatalogue = async <Work, Entry>({
   builder: string;
   freshness: Freshness;
   hasTime: () => boolean;
+  /** A title's identity across listings: a rebuild keeps its first date by it */
+  keyOf: (entry: Entry) => string;
   /** The cache key of the catalogue's head: the service and its market */
   name: string;
   now: number;
@@ -182,15 +217,24 @@ export const prepareCatalogue = async <Work, Entry>({
       ...freshness,
       refreshAfter: freshness.rebuildAfter,
     });
-    if (shared.entries) {
-      return { entries: shared.entries, ok: true };
+    if (shared.fresh && shared.listed) {
+      return { entries: shared.listed, ok: true };
     }
   }
   const name = restricted ? `${market}:own:${builder}` : market;
-  const { entries, head } = await readHead<Entry>(name, now, freshness);
-  if (entries) {
-    return { entries, ok: true };
+  const { fresh, head, listed } = await readHead<Entry>(name, now, freshness);
+  if (fresh && listed) {
+    return { entries: listed, ok: true };
   }
+  // A refresh lists only titles new by date. A rebuild relists them all, so
+  // each keeps the date it was first listed. A first listing (or one over a
+  // list with holes) has nothing to tell new from: none of it is
+  const firstSeen =
+    !head && listed
+      ? new Map(listed.map(({ entry, seen }) => [keyOf(entry), seen]))
+      : null;
+  const seenOf = (entry: Entry, until: number) =>
+    head ? until : firstSeen ? (firstSeen.get(keyOf(entry)) ?? until) : 0;
   const progressKey = `${name}:build:${builder}`;
   const stored = (await getCacheItem<Build<Work, Entry>>(progressKey)) ?? null;
   // Progress stored before this store was shared has no `work`: list anew
@@ -214,9 +258,15 @@ export const prepareCatalogue = async <Work, Entry>({
     if ('ok' in read) {
       return read;
     }
+    const { until } = build;
     build = await flush(name, {
       ...build,
-      buffer: [...build.buffer, ...read.entries],
+      buffer: [
+        ...build.buffer,
+        ...read.entries.map(
+          (entry): Stored<Entry> => [entry, seenOf(entry, until)],
+        ),
+      ],
       count: build.count + read.entries.length,
       work: read.work,
     });

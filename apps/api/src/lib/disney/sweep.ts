@@ -1,8 +1,13 @@
 import { disneyRow } from '@tvseri.es/import';
 
+import { candidatesOf, showsPlayed } from '@/lib/connections/candidates';
 import { readFailure } from '@/lib/connections/http';
 import { noneNamed } from '@/lib/connections/plays';
-import type { HistoryEntry, ReadFailure } from '@/lib/connections/reader';
+import type {
+  HistoryEntry,
+  ReadFailure,
+  SweepPlan,
+} from '@/lib/connections/reader';
 import type { SweepRead } from '@/lib/connections/sweptPages';
 
 import { prepareDisneyCatalogue, seriesNameOf } from './catalogue';
@@ -17,8 +22,10 @@ import { type DatedState, playsOf } from './plays';
 import type { DisneyTitle } from './titles';
 
 /**
- * One run's read of the whole history: the market's catalogue (listed over
- * earlier steps), every title's state, the feed's partial plays, and the
+ * One run's read of the history: the market's catalogue (listed over
+ * earlier steps), the states of the titles the plan asks about (every one
+ * on a full sweep; otherwise the candidates, ../connections/candidates.ts,
+ * Continue Watching's series among them), the feed's partial plays, and the
  * rules. Each step opens a fresh session, so this runs once per step.
  */
 
@@ -159,11 +166,13 @@ const entriesOf = (
 export const sweep = async ({
   hasTime,
   pace,
+  plan,
   profileId,
   session,
 }: Readonly<{
   hasTime: () => boolean;
   pace: () => Promise<void>;
+  plan: SweepPlan;
   profileId: string;
   session: DisneySession;
 }>): Promise<SweepRead<HistoryEntry>> => {
@@ -188,15 +197,35 @@ export const sweep = async ({
   if (!feed.ok) {
     return feed;
   }
-  const titles = new Map(catalogue.titles);
+  const titles = new Map(
+    [...catalogue.titles].map(([pid, { entry }]) => [pid, entry]),
+  );
   for (const item of feed.items) {
     if (!titles.has(item.pid)) {
       titles.set(item.pid, item.title);
     }
   }
+  // The feed's series whole: it points at the episode up next, not the
+  // ones just finished
+  const watching = new Set(
+    feed.items.flatMap(({ title }) => (title.seriesId ? [title.seriesId] : [])),
+  );
+  const asked = candidatesOf(
+    [...catalogue.titles.values()],
+    ({ seriesId }) => seriesId,
+    plan,
+    watching,
+  ).map(({ pid }) => pid);
   const states = await readStates(
     session,
-    [...catalogue.titles.keys()],
+    [
+      ...new Set([
+        ...asked,
+        ...feed.items
+          .map(({ pid }) => pid)
+          .filter((pid) => catalogue.titles.has(pid)),
+      ]),
+    ],
     pace,
     hasTime,
   );
@@ -238,6 +267,11 @@ export const sweep = async ({
         invalid: states.invalid + feedStates.invalid + feed.invalid,
         items: read.entries,
         ok: true,
+        shows: showsPlayed(
+          named.named,
+          ({ title }) => title.seriesId,
+          ({ state }) => state.watchedAt,
+        ),
       }
     : read;
 };

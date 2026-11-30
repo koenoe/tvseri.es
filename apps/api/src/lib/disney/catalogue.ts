@@ -1,6 +1,7 @@
 import {
   type CatalogueStep,
   DAY,
+  type Listed,
   prepareCatalogue,
 } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
@@ -259,20 +260,24 @@ export const seriesNameOf = async (
  * series page's: only that one names the series for sure.
  */
 const byPid = (
-  entries: ReadonlyArray<DisneyTitle>,
-): ReadonlyMap<string, DisneyTitle> => {
-  const titles = new Map<string, DisneyTitle>();
-  for (const title of entries) {
-    const known = titles.get(title.pid);
-    if (!known || (!known.series && title.series)) {
-      titles.set(title.pid, title);
+  listed: ReadonlyArray<Listed<DisneyTitle>>,
+): ReadonlyMap<string, Listed<DisneyTitle>> => {
+  const titles = new Map<string, Listed<DisneyTitle>>();
+  for (const each of listed) {
+    const known = titles.get(each.entry.pid);
+    if (!known || (!known.entry.series && each.entry.series)) {
+      titles.set(each.entry.pid, each);
     }
   }
   return titles;
 };
 
 type DisneyCatalogue =
-  | Readonly<{ ok: true; titles: ReadonlyMap<string, DisneyTitle> }>
+  | Readonly<{
+      ok: true;
+      /** By pid, each with when it was first listed */
+      titles: ReadonlyMap<string, Listed<DisneyTitle>>;
+    }>
   /** Listed some, or out of time: the next step goes on */
   | Readonly<{ ok: true; pending: true }>
   | ReadFailure;
@@ -296,6 +301,7 @@ export const prepareDisneyCatalogue = async ({
     // Pages can't say what's new since a date: the whole list, weekly
     freshness: { rebuildAfter: WEEK, refreshAfter: WEEK },
     hasTime,
+    keyOf: ({ pid }) => pid,
     name: `disney:catalogue:${session.market}`,
     now,
     restricted: session.kids,

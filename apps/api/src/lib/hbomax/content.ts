@@ -37,8 +37,17 @@ const getContent = async (
     `${session.hosts.content}/content/${path}?${queryOf(params)}`,
   );
 
+/** A video's show, as JSON:API links it (the research saw it on every listed episode) */
+const ShowLinkSchema = v.optional(
+  v.object({
+    show: v.optional(
+      v.object({ data: v.nullish(v.object({ id: v.string() })) }),
+    ),
+  }),
+);
+
 const ListingSchema = v.object({
-  data: v.array(v.object({ id: VideoIdSchema })),
+  data: v.array(v.object({ id: VideoIdSchema, relationships: ShowLinkSchema })),
   meta: v.optional(v.object({ totalPages: v.number() })),
 });
 
@@ -66,9 +75,12 @@ export const listPageOf =
       return readFailure('changed');
     }
     return {
-      ids: data.map(({ id }) => id),
       ok: true,
       totalPages: meta?.totalPages ?? 0,
+      videos: data.map(({ id, relationships }) => {
+        const show = relationships?.show?.data?.id;
+        return show ? { id, show } : { id };
+      }),
     };
   };
 
@@ -90,13 +102,7 @@ const NamingSchema = v.object({
         videoType: v.string(),
       }),
       id: v.string(),
-      relationships: v.optional(
-        v.object({
-          show: v.optional(
-            v.object({ data: v.nullish(v.object({ id: v.string() })) }),
-          ),
-        }),
-      ),
+      relationships: ShowLinkSchema,
     }),
   ),
   included: v.optional(

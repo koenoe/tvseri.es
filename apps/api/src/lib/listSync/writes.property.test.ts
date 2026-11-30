@@ -1,0 +1,204 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import type { ListState } from './state';
+import { type ListWrites, listPlaceOf, listWrites, type Plan } from './writes';
+
+fc.configureGlobal({ numRuns: 300, seed: 20261130 });
+
+const tvSeries = fc.record({
+  id: fc.integer({ max: 1_000_000, min: 1 }),
+  numberOfAiredEpisodes: fc.nat({ max: 100 }),
+  posterPath: fc.constantFrom('/p.jpg', ''),
+  slug: fc.constantFrom('show', 'another-show'),
+  status: fc.constantFrom('Ended', 'Returning Series', 'Canceled'),
+  title: fc.constantFrom('Show', 'Another show'),
+});
+
+const state = fc.constantFrom<ListState>('watched', 'in_progress', 'none');
+const time = fc.integer({ max: 2_000_000_000_000, min: 1 });
+
+const plan: fc.Arbitrary<Plan> = fc.record({
+  lastWatchedAt: fc.option(time, { nil: null }),
+  regularCount: fc.nat({ max: 50 }),
+  state,
+  tvSeries,
+});
+
+type Lists = Readonly<{
+  IN_PROGRESS: boolean;
+  WATCHED: boolean;
+  RESUMING_SOON: boolean;
+  WATCHLIST: boolean;
+  PARKED: boolean;
+}>;
+
+/**
+ * A show's place in each list as the executors leave it: the put, the
+ * removals and the watchlist entry parked or put back (a parked entry
+ * comes back; none parked, nothing comes back)
+ */
+const execute = (lists: Lists, writes: ListWrites): Lists => {
+  const removed = new Set<string>([...writes.remove, ...writes.alsoRemove]);
+  const next = {
+    IN_PROGRESS: lists.IN_PROGRESS && !removed.has('IN_PROGRESS'),
+    PARKED: lists.PARKED,
+    RESUMING_SOON: lists.RESUMING_SOON && !removed.has('RESUMING_SOON'),
+    WATCHED: lists.WATCHED && !removed.has('WATCHED'),
+    WATCHLIST: lists.WATCHLIST,
+  };
+  if (writes.put) {
+    next[writes.put.listId] = true;
+  }
+  if (writes.watchlist === 'park') {
+    next.PARKED = lists.PARKED || lists.WATCHLIST;
+    next.WATCHLIST = false;
+  } else {
+    next.WATCHLIST = lists.WATCHLIST || lists.PARKED;
+    next.PARKED = false;
+  }
+  return next;
+};
+
+/** Any lists a show can be found in: RESUMING_SOON only while Finished */
+const lists: fc.Arbitrary<Lists> = fc
+  .record({
+    IN_PROGRESS: fc.boolean(),
+    PARKED: fc.boolean(),
+    RESUMING_SOON: fc.boolean(),
+    WATCHED: fc.boolean(),
+    WATCHLIST: fc.boolean(),
+  })
+  .map((value) => ({
+    ...value,
+    RESUMING_SOON: value.RESUMING_SOON && value.WATCHED,
+  }));
+
+describe('listWrites (lists-1, lists-2, lists-10)', () => {
+  it('is pure: the same plan always gives the same writes', () => {
+    fc.assert(
+      fc.property(plan, fc.option(time), (input, placedAt) => {
+        expect(listWrites(input, placedAt ?? undefined)).toEqual(
+          listWrites(structuredClone(input), placedAt ?? undefined),
+        );
+      }),
+    );
+  });
+
+  it('puts a show in exactly one of In progress and Finished, or in none; running it twice changes nothing more', () => {
+    fc.assert(
+      fc.property(plan, lists, (input, before) => {
+        const writes = listWrites(input);
+        const once = execute(before, writes);
+        expect(execute(once, writes)).toEqual(once);
+        if (input.state === 'none') {
+          expect(writes.put).toBeUndefined();
+          expect(once.IN_PROGRESS || once.WATCHED).toBe(false);
+        } else {
+          expect(once.IN_PROGRESS).toBe(input.state === 'in_progress');
+          expect(once.WATCHED).toBe(input.state === 'watched');
+        }
+      }),
+    );
+  });
+
+  it('keeps Waiting for (RESUMING_SOON) inside Finished', () => {
+    fc.assert(
+      fc.property(plan, lists, (input, before) => {
+        const after = execute(before, listWrites(input));
+        expect(!after.RESUMING_SOON || after.WATCHED).toBe(true);
+      }),
+    );
+  });
+
+  it('parks the watchlist entry on every placement and puts it back only when nothing regular is watched', () => {
+    fc.assert(
+      fc.property(plan, lists, (input, before) => {
+        const after = execute(before, listWrites(input));
+        expect(after.WATCHLIST).toBe(
+          input.state === 'none' && (before.WATCHLIST || before.PARKED),
+        );
+        expect(listWrites(input).watchlist).toBe(
+          input.state === 'none' ? 'restore' : 'park',
+        );
+      }),
+    );
+  });
+
+  it('places the show at its last watch unless the nightly job surfaces it now', () => {
+    fc.assert(
+      fc.property(
+        plan.filter(
+          ({ state: s, lastWatchedAt }) =>
+            s !== 'none' && lastWatchedAt !== null,
+        ),
+        fc.option(time, { nil: undefined }),
+        (input, placedAt) => {
+          expect(listWrites(input, placedAt).put?.createdAt).toBe(
+            placedAt ?? input.lastWatchedAt,
+          );
+        },
+      ),
+    );
+  });
+});
+
+type Watch = Readonly<{
+  seasonNumber: number;
+  episodeNumber: number;
+  watchedAt: number;
+  dateUnknown?: boolean;
+}>;
+
+const watch = (
+  seasons: fc.Arbitrary<number>,
+  undated: fc.Arbitrary<boolean>,
+): fc.Arbitrary<Watch> =>
+  fc.record({
+    dateUnknown: undated,
+    episodeNumber: fc.integer({ max: 30, min: 1 }),
+    seasonNumber: seasons,
+    watchedAt: time,
+  });
+
+const anyWatch = watch(fc.integer({ max: 4, min: 0 }), fc.boolean());
+const special = watch(fc.constant(0), fc.boolean());
+const undatedRegular = watch(fc.integer({ max: 4, min: 1 }), fc.constant(true));
+const datedRegular = watch(fc.integer({ max: 4, min: 1 }), fc.constant(false));
+
+describe('listPlaceOf (lists-4)', () => {
+  it('is the newest dated regular watch; with only undated ones, the newest of those; null with none', () => {
+    fc.assert(
+      fc.property(fc.array(anyWatch, { maxLength: 12 }), (watched) => {
+        const regular = watched.filter((w) => w.seasonNumber > 0);
+        const dated = regular.filter((w) => !w.dateUnknown);
+        const newest = (ws: ReadonlyArray<Watch>) =>
+          ws.reduce((max, w) => Math.max(max, w.watchedAt), 0);
+        const expected =
+          regular.length === 0
+            ? null
+            : dated.length > 0
+              ? newest(dated)
+              : newest(regular);
+        expect(listPlaceOf(watched)).toBe(expected);
+      }),
+    );
+  });
+
+  it('a special or an "I don\'t remember" mark never moves a show with a dated regular watch', () => {
+    fc.assert(
+      fc.property(
+        fc.array(anyWatch, { maxLength: 8 }),
+        datedRegular,
+        fc.array(fc.oneof(special, undatedRegular), {
+          maxLength: 5,
+          minLength: 1,
+        }),
+        (watched, oneDated, noise) => {
+          const base = [...watched, oneDated];
+          expect(listPlaceOf([...base, ...noise])).toBe(listPlaceOf(base));
+        },
+      ),
+    );
+  });
+});

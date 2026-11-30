@@ -141,6 +141,8 @@ export default function usePaginated<T>({
     setStatus('idle');
     setBeforeStatus('idle');
     generation.current += 1;
+    // its first render re-arms the sentinel: a read skipped now never retries
+    loading.current = { after: false, before: false };
   }
 
   useLayoutEffect(() => {
@@ -166,16 +168,23 @@ export default function usePaginated<T>({
         direction === 'after'
           ? latest.current.nextCursor
           : latest.current.prevCursor;
-      if (!cursor || loading.current[direction]) {
+      const flags = loading.current;
+      if (!cursor || flags[direction]) {
         return;
       }
       const setFor = direction === 'after' ? setStatus : setBeforeStatus;
-      loading.current[direction] = true;
+      flags[direction] = true;
       setFor('loading');
       const started = generation.current;
       try {
         const param = direction === 'after' ? 'cursor' : beforeParam;
         const response = await fetch(pageUrl(endpoint, param, cursor));
+        if (started !== generation.current) {
+          // an answer for a list the server has since replaced, a 401 too:
+          // the new list's own reads say whether the session is gone, and
+          // its status is its own (it may be loading)
+          return;
+        }
         if (response.status === 401) {
           setStatus('unauthorized');
           setBeforeStatus('unauthorized');
@@ -183,8 +192,6 @@ export default function usePaginated<T>({
         }
         const result: unknown = response.ok ? await response.json() : null;
         if (started !== generation.current) {
-          // an answer for a list the server has since replaced
-          setFor('idle');
           return;
         }
         if (!isPage(result)) {
@@ -234,9 +241,11 @@ export default function usePaginated<T>({
           });
         }
       } catch {
-        setFor('error');
+        if (started === generation.current) {
+          setFor('error');
+        }
       } finally {
-        loading.current[direction] = false;
+        flags[direction] = false;
       }
     },
     [beforeParam, endpoint, getId, loaded],

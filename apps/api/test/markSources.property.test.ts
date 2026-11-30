@@ -227,7 +227,7 @@ describe('another member reads someone’s watches (marking-18)', () => {
             const body = (await response.json()) as
               | ReadonlyArray<Record<string, unknown>>
               | { items: ReadonlyArray<Record<string, unknown>> };
-            return Array.isArray(body) ? body : body.items;
+            return 'items' in body ? body.items : body;
           };
           const member = await read(OTHER_USER_ID);
           expect(member).toHaveLength(records.length);

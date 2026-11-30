@@ -299,7 +299,11 @@ describe('History by source (marking-17, marking-42)', () => {
           const rows = historyRows(items, Date.UTC(2025, 0, 1));
           db.seed('Watched', rows);
           const expected = rows
-            .filter((row) => watchSourceOf(row) === from)
+            .filter(
+              (row) =>
+                watchSourceOf(row as Parameters<typeof watchSourceOf>[0]) ===
+                from,
+            )
             .map((row) => row.sk);
           const seen: string[] = [];
           let cursor: string | null = null;

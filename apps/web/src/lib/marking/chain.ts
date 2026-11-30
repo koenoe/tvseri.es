@@ -96,7 +96,7 @@ export async function sequence(calls: ReadonlyArray<Send>): Promise<Result> {
   for (const call of calls) {
     // A call that throws (a network drop) still passes on what the earlier
     // ones saved
-    const result = await settled(call);
+    const result: Result = await settled(call);
     at = latest(at, result.at);
     if (!result.ok) {
       // What the earlier calls saved stays saved: pass it on.

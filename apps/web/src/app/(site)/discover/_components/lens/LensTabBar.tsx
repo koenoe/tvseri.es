@@ -3,28 +3,15 @@
 import { type KeyboardEvent, useCallback } from 'react';
 import { FILL_BEFORE } from '@/components/motion/fillBefore';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
-import {
-  calendarGlyph,
-  globeGlyph,
-  languageGlyph,
-  tagGlyph,
-  variantBuildingGlyph,
-  variantHourglassGlyph,
-} from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import type { Glyph } from '@/components/ui/icon/types';
 
-import { LENS_KEYS, LENS_LABELS, type LensKey } from '../../_data/hubTiles';
+import {
+  LENS_GLYPHS,
+  LENS_KEYS,
+  LENS_LABELS,
+  type LensKey,
+} from '../../_data/hubTiles';
 import { lensPanelId, lensTabId, useLens, useLensStore } from './LensProvider';
-
-const LENS_GLYPH: Readonly<Record<LensKey, Glyph>> = {
-  country: globeGlyph,
-  decade: calendarGlyph,
-  duration: variantHourglassGlyph,
-  language: languageGlyph,
-  network: variantBuildingGlyph,
-  theme: tagGlyph,
-};
 
 // Phones: 34px pills that scroll sideways, white when chosen; the scroller
 // has 6px above and below so the tabs' taller targets aren't clipped.
@@ -61,7 +48,7 @@ function LensTab({ lens }: Readonly<{ lens: LensKey }>) {
       role="tab"
       tabIndex={selected ? 0 : -1}
     >
-      <Icon className="max-md:hidden" glyph={LENS_GLYPH[lens]} size={14} />
+      <Icon className="max-md:hidden" glyph={LENS_GLYPHS[lens]} size={14} />
       {LENS_LABELS[lens]}
     </ChoiceButton>
   );

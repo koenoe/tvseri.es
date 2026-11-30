@@ -21,7 +21,7 @@ import {
   IPLAYER_CHANNEL,
   pageWith,
   played,
-} from './fakeUts';
+} from '../../../test/fakeApple';
 import { appleTvReader } from './reader';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
@@ -782,6 +782,17 @@ describe('past the shelf', () => {
       }),
     );
     expect(past.entries).toEqual([]);
+  });
+
+  it('names the shows it read, so a run of theirs busy is over', async () => {
+    seedOlder();
+    const session = await openSession();
+    const first = await session.readPage(0, { hasTime: () => true });
+    const next = first.ok && 'next' in first ? first.next : undefined;
+    const past = pageOf(
+      await session.readPage(1, { from: next, hasTime: () => true }),
+    );
+    expect(past.answered).toEqual([MANKIND.id]);
   });
 
   it('is changed when a show’s episodes come without their playables', async () => {

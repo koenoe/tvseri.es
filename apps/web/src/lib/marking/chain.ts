@@ -53,6 +53,14 @@ export const watchedOf = (result: Result): ReadonlyArray<ProgressItem> =>
   listOf(result, 'watched');
 
 /**
+ * The episodes a call unmarked. A scope unmark answers with every watched
+ * episode of its scope, also one the view showed unwatched when it was
+ * pressed (a write that failed meanwhile left it on the server).
+ */
+export const unmarkedOf = (result: Result): ReadonlyArray<EpisodeRef> =>
+  listOf(result, 'unmarked');
+
+/**
  * The skips the API refused: requested, but not in the skipped set it
  * answers with (an episode TMDB doesn't list is dropped).
  */
@@ -113,7 +121,7 @@ export async function sequence(calls: ReadonlyArray<Send>): Promise<Result> {
       };
     }
     watched.push(...watchedOf(result));
-    unmarked.push(...listOf<EpisodeRef>(result, 'unmarked'));
+    unmarked.push(...unmarkedOf(result));
     skipped.push(...listOf<string>(result, 'skipped'));
     unskipped.push(...listOf<string>(result, 'unskipped'));
     refused.push(...refusedOf(result));

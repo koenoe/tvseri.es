@@ -863,3 +863,47 @@ describe('Finished it all (marking-10)', () => {
     );
   });
 });
+
+describe('a scope unmark after a write that failed meanwhile (marking-8)', () => {
+  it('takes the scope as the API had it, not as the view drew it at the press', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 5, min: 2 }),
+        fc.option(fc.constant(1), { nil: undefined }),
+        fc.constantFrom<Outcome>('failed', 'throws', 'outdated'),
+        async (aired, seasonNumber, skipEnds) => {
+          const seed = seedOf([
+            { airedEpisodeCount: aired, episodeCount: aired, seasonNumber: 1 },
+          ]);
+          const t = harness(
+            {
+              ...seed,
+              watched: Array.from({ length: aired }, (_, index) => ({
+                episodeNumber: index + 1,
+                seasonNumber: 1,
+                watchedAt: 1000,
+              })),
+            },
+            // the skip's unmark ends badly, the scope unmark saves
+            [skipEnds, 'ok'],
+          );
+          // Skipped on a watched episode: unmark, then skip
+          t.commands.setWhen(
+            SERIES,
+            [{ episodeNumber: 1, seasonNumber: 1 }],
+            { kind: 'skip' },
+            'E1',
+          );
+          // the view drew E1 skipped, the rest watched: the eye unmarks
+          void t.commands.toggleScope(SERIES, seasonNumber);
+          await flush();
+          await flush();
+          expect(t.calls).toEqual(['unmarkEpisodes', 'unmarkScope']);
+          expect(t.server.watched.size).toBe(0);
+          expect(t.store.getState().series[SERIES]!.base.watched).toEqual({});
+        },
+      ),
+      { numRuns: 12 },
+    );
+  });
+});

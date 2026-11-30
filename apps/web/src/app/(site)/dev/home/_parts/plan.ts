@@ -35,10 +35,9 @@ export const planOf = (day: string): DayPlan => ({
 export const plansFrom = (from: string, count: number) =>
   Array.from({ length: count }, (_, index) => planOf(addDaysUtc(from, index)));
 
-/** The first day from `from` on (within `horizon` days) whose plan matches */
+/** The first day from `from` on (within 60 days) whose plan matches */
 export const nextDay = (
   from: string,
   matches: (plan: DayPlan) => boolean,
-  horizon = 60,
 ): string | null =>
-  plansFrom(from, horizon).find((plan) => matches(plan))?.day ?? null;
+  plansFrom(from, 60).find((plan) => matches(plan))?.day ?? null;

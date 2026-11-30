@@ -22,6 +22,8 @@
     "https://*.bbc.co.uk/*",
     "https://primevideo.com/*",
     "https://*.primevideo.com/*",
+    "https://api.hbomax.com/*",
+    "https://*.api.hbomax.com/*",
     "https://www.tvseri.es/*"
   ],
   "icons": {

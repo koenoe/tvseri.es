@@ -9,11 +9,11 @@ import {
   variantFilmStripGlyph,
 } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
 import { MomentFrame } from '../Moment';
 import {

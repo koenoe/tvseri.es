@@ -6,7 +6,7 @@ import { useTransition } from 'react';
 import Button from '@/components/ui/button/Button';
 import { closeGlyph, historyGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
-import { DANGER_BUTTON, MD_BUTTON, SM_BUTTON } from '../../_lib/appButtons';
+import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
 import { PLEX_ERROR_TEXT } from '../_lib/plexCopy';
 import { createPlexUrl, disconnectPlex } from '../actions';
 import ConfirmRow from './ConfirmRow';
@@ -14,7 +14,6 @@ import useConfirm from './useConfirm';
 
 /** New URL and Disconnect, each behind its own confirm row */
 const DANGER_CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
-const DISCONNECT_CLASSES = `${SM_BUTTON} ${DANGER_BUTTON}`;
 
 export default function PlexAccountActions({
   onDisconnected,
@@ -95,11 +94,11 @@ export default function PlexAccountActions({
         {asking === 'revoke' ? (
           <ConfirmRow
             confirm="Disconnect Plex"
-            confirmClassName={DISCONNECT_CLASSES}
             key="revoke"
             onCancel={cancel}
             onConfirm={revoke}
             pending={pending}
+            tone="danger"
           >
             Plex stops marking episodes here. What’s already marked stays.
           </ConfirmRow>

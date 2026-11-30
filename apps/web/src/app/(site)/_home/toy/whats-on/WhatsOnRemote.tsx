@@ -3,10 +3,9 @@
 import { type ReactNode, useCallback, useId, useRef, useState } from 'react';
 import { usePillGlide } from '@/components/motion/usePillGlide';
 import { onAirGlyph } from '@/components/ui/icon/glyphs';
-
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import useWarmSet from '../useWarmSet';
 import ChannelArrows from './ChannelArrows';
 import ChannelList, { type ChannelRow } from './ChannelList';

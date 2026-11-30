@@ -5,10 +5,10 @@ import {
   TextLine,
 } from '@/components/ui/ghost/ghosts';
 import { routeGlyph, shuffleGlyph } from '@/components/ui/icon/glyphs';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import { TOY_TITLE } from '../../moments';
 import { CHAIN, LINK_BOX } from './Chain';
 import {

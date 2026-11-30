@@ -6,7 +6,7 @@ import { useTransition } from 'react';
 import Button from '@/components/ui/button/Button';
 import { closeGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
-import { DANGER_BUTTON, MD_BUTTON, SM_BUTTON } from '../../_lib/appButtons';
+import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
 import { appErrorText } from '../_lib/appState';
 import { disconnectConnection } from '../actions';
 import ConfirmRow from './ConfirmRow';
@@ -14,7 +14,6 @@ import { useConnectedService } from './ServiceContext';
 import useConfirm from './useConfirm';
 
 const DANGER_CLASSES = `${DANGER_BUTTON} ${MD_BUTTON}`;
-const DISCONNECT_CLASSES = `${SM_BUTTON} ${DANGER_BUTTON}`;
 
 /** Disconnect, behind the same confirm row as Plex's. */
 export default function ServiceAccountActions({
@@ -55,11 +54,11 @@ export default function ServiceAccountActions({
         {asking === 'disconnect' ? (
           <ConfirmRow
             confirm={confirm}
-            confirmClassName={DISCONNECT_CLASSES}
             key="disconnect"
             onCancel={cancel}
             onConfirm={disconnect}
             pending={pending}
+            tone="danger"
           >
             {warning}
           </ConfirmRow>

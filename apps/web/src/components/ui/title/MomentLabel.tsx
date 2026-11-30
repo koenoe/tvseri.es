@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import Icon from '@/components/ui/icon/Icon';
-import type { Glyph } from '@/components/ui/icon/types';
+import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
 
 /**
@@ -16,29 +16,34 @@ const MOMENT_LABEL =
  * A moment's heading inside its block: an icon and the moment's name,
  * where each block puts it (inside its card or as its first line) instead of
  * a title above the block.
- * It is the block's only heading, so it is an h2 like the rows' titles.
+ * It is the block's only heading, so it is an h2 like the rows' titles. The
+ * same kicker heads a panel that has a heading of its own above it (the
+ * Connected apps card's Last watched) as a `span`.
  */
 export default function MomentLabel({
+  as: Tag = 'h2',
   children,
   className,
   glyph,
   id,
   title,
 }: Readonly<{
+  /** `span` where the place already has its heading */
+  as?: 'h2' | 'span';
   /** after the words: a placeholder's bar where the name still to come goes */
   children?: ReactNode;
   /** its place in the row it heads */
   className?: string;
-  glyph: Glyph;
+  glyph: Glyph | ToggleGlyph;
   id?: string;
   title: string;
 }>) {
   const classes = cn(MOMENT_LABEL, className);
   return (
-    <h2 className={classes} id={id}>
+    <Tag className={classes} id={id}>
       <Icon className="size-[15px] shrink-0" glyph={glyph} size={16} />
       <span className="truncate">{title}</span>
       {children}
-    </h2>
+    </Tag>
   );
 }

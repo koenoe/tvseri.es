@@ -6,10 +6,17 @@ import { appearFrom } from '@/components/motion/appear';
 import Button from '@/components/ui/button/Button';
 import { focusOnMount } from '@/lib/a11y/focusOnMount';
 
-import { SM_BUTTON } from '../../_lib/appButtons';
+import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 
 /** A short drop in under the button that asked */
 const MOTION = appearFrom({ y: -4 });
+
+/**
+ * A destructive confirm is filled red, as Delete account's is; Cancel takes
+ * its weight so the two read as one pair.
+ */
+const CONFIRM_CLASS = { danger: DANGER_FILLED_BUTTON, neutral: undefined };
+const CANCEL_CLASS = { danger: 'font-semibold', neutral: undefined };
 
 /**
  * The inline confirm under a destructive action. Focus opens on Cancel (the
@@ -17,23 +24,25 @@ const MOTION = appearFrom({ y: -4 });
  * the group is named by its question, so both are announced. Pair it with
  * `useConfirm`, whose `cancel` hands focus back to the trigger, and render
  * it in an `AnimatePresence` (sync mode: the trigger returns in the same
- * commit) so it fades out. Leaving, it can't be pressed twice. Its corners
- * are its 32px pills' plus its padding (16 + 16).
+ * commit) so it fades out. Leaving, it can't be pressed twice. Its 40px
+ * pills match a line or two of text, so the row stays 72px tall and its
+ * corners are the pills' plus its padding (20 + 16).
  */
 export default function ConfirmRow({
   children,
   confirm,
-  confirmClassName = SM_BUTTON,
   onCancel,
   onConfirm,
   pending,
+  tone = 'neutral',
 }: Readonly<{
   children: ReactNode;
   confirm: string;
-  confirmClassName?: string;
   onCancel: () => void;
   onConfirm: () => void;
   pending: boolean;
+  /** `danger` where something is lost: Disconnect */
+  tone?: 'danger' | 'neutral';
 }>) {
   const questionId = useId();
   // Busy: Cancel can't undo a request already sent
@@ -43,7 +52,7 @@ export default function ConfirmRow({
   return (
     <m.div
       aria-labelledby={questionId}
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[32px] bg-white/5 p-4 text-meta text-white/80"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[36px] bg-white/5 p-4 text-meta text-white/80"
       inert={leaving}
       role="group"
       {...MOTION}
@@ -53,7 +62,7 @@ export default function ConfirmRow({
       </p>
       <Button
         aria-disabled={busy}
-        className={SM_BUTTON}
+        className={CANCEL_CLASS[tone]}
         onClick={cancel}
         ref={focusOnMount}
         variant="quiet"
@@ -61,7 +70,7 @@ export default function ConfirmRow({
         Cancel
       </Button>
       <Button
-        className={confirmClassName}
+        className={CONFIRM_CLASS[tone]}
         onClick={onConfirm}
         pending={pending}
         variant="tonal"

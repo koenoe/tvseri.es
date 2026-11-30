@@ -2,12 +2,11 @@ import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { ButtonGhost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
-
 import { MomentFrame } from '../feature/Moment';
 import { PAGE_COLUMN } from '../frame';
-import MomentLabel from '../MomentLabel';
 import { COUNTDOWN_TITLE } from './Countdown';
 import {
   COUNTDOWN_BODY,

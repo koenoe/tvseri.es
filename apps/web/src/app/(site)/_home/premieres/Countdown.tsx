@@ -7,11 +7,10 @@ import {
 } from '@/components/ui/button/buttonStyles';
 import { arrowRightGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
 import TileLink from '@/components/ui/tile/TileLink';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import showPath from '@/lib/routing/showPath';
-
 import { MomentFrame } from '../feature/Moment';
 import { PAGE_COLUMN } from '../frame';
-import MomentLabel from '../MomentLabel';
 import CountdownBody from './CountdownBody';
 import CountdownSwitch, { type CountdownSlide } from './CountdownSwitch';
 import { COUNTDOWN_CARD, COUNTDOWN_LABEL } from './countdownLayout';

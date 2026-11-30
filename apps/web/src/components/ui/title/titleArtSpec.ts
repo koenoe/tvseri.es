@@ -81,9 +81,19 @@ const TILE_FADE =
 const FOOT_SHADE =
   'absolute inset-0 bg-linear-to-t from-art-shade/96 via-art-shade/60 via-45% to-art-shade/0 to-80% md:via-art-shade/72 md:via-42% md:to-78%';
 
-/** From md, the picture's colour from the left too, under a stack that runs up the card */
-const SIDE_SHADE =
-  'absolute inset-0 bg-linear-to-r from-art-shade/96 via-art-shade/70 via-45% to-art-shade/10 to-85% max-md:hidden';
+/** The picture's colour from the left, under a stack that runs up the card */
+const SIDE_FADE =
+  'absolute inset-0 bg-linear-to-r from-art-shade/96 via-art-shade/70 via-45% to-art-shade/10 to-85%';
+
+/** From md only */
+const SIDE_SHADE = `${SIDE_FADE} max-md:hidden`;
+
+/**
+ * Below md the stack's overline sits alone on the picture's top edge: a
+ * band from the top instead, at least 76% down to 48px, so white at 60%
+ * keeps 4.5:1 over a white picture
+ */
+const SIDE_EXTRA = `${SIDE_FADE} max-md:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-art-shade)_88%,transparent)_0px,color-mix(in_srgb,var(--color-art-shade)_76%,transparent)_48px,transparent_45%)]`;
 
 const TILE_FOOT =
   'absolute right-3 bottom-3 left-3 z-2 flex items-end md:right-4 md:bottom-4 md:left-4';
@@ -193,14 +203,15 @@ export function titleArt(kind: TitleArtKind): TitleArtSpec {
  * A layer a place adds over its variant's shade (`TitleArtShade`'s `extra`),
  * where its words reach past the variant's fade; the place says which words:
  * - `side`: the Feature's from-the-left fade, for a stack that runs up the
- *   left of a wide card (Last scrobble's overline)
+ *   left of a wide card, and on a phone a band from the top (Last
+ *   scrobble's overline, top left)
  * - `top`: from the top, for words on the picture's top edge (What's on's
  *   channel and network wordmark)
  * - `stack`: on a phone, a deeper foot and a top, for a stack that fills a
  *   tall card (the Countdown's count, mid-card, and its label)
  */
 export const TITLE_ART_EXTRA = {
-  side: SIDE_SHADE,
+  side: SIDE_EXTRA,
   stack:
     'absolute inset-0 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_97%,transparent)_0%,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_82%,transparent)_50%,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_25%,transparent)_82%),linear-gradient(180deg,color-mix(in_srgb,var(--picture-shade,var(--art-shade))_70%,transparent)_0%,transparent_22%)] md:hidden',
   top: 'absolute inset-0 bg-linear-to-b from-art-shade/70 to-art-shade/0 to-30%',

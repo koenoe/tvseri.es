@@ -42,9 +42,24 @@ export type Catalog = Readonly<{
 
 type Match = 'exact' | 'similar' | 'none';
 
+const LETTER = /[\p{L}\p{N}]/u;
+/** ASCII letters and digits always survive a slug; others may not */
+const keepsLetter = (char: string) =>
+  char.charCodeAt(0) < 128 || !LETTER.test(char) || toSlug(char) !== '';
+
+/**
+ * A title's slug, or '' when the slug drops a letter or digit (CJK, Hangul,
+ * Thai…): "東京2" slugs to "2", the same as "ソウル2". Such a title is compared
+ * as the text itself, as one without a slug is.
+ */
+const slugOf = (title: string) => {
+  const slug = toSlug(title);
+  return slug && [...title].every(keepsLetter) ? slug : '';
+};
+
 export const compareTitles = (a: string, b: string): Match => {
-  const slugA = toSlug(a);
-  const slugB = toSlug(b);
+  const slugA = slugOf(a);
+  const slugB = slugOf(b);
   if (
     slugA ? slugA === slugB : a.trim().toLowerCase() === b.trim().toLowerCase()
   ) {
@@ -69,7 +84,7 @@ export const compareTitles = (a: string, b: string): Match => {
  * for a title that has a slug: "The" alone keeps its article.
  */
 const looseKey = (title: string) =>
-  toSlug(title).replace(/^(?:the|a|an)-(?=.)/, '');
+  slugOf(title).replace(/^(?:the|a|an)-(?=.)/, '');
 
 /** The same title past case, punctuation, quotes, an ellipsis and a leading article */
 const isLooseMatch = (a: string, b: string) => {
@@ -91,9 +106,9 @@ const cutFit = (
   if (cutPrefix(title) !== null && compareTitles(title, text) === 'exact') {
     return 'exact';
   }
-  const slug = toSlug(cut);
+  const slug = slugOf(cut);
   const starts = slug
-    ? toSlug(title).startsWith(slug)
+    ? slugOf(title).startsWith(slug)
     : cut.trim() !== '' &&
       title.trim().toLowerCase().startsWith(cut.trim().toLowerCase());
   return starts ? 'prefix' : 'none';
@@ -121,12 +136,12 @@ const TITLE_KEY_MAX = 200;
 /**
  * One key for every spelling the matcher reads as the same title (its exact
  * match after `normalizeTitle`, as `compareTitles` decides it): a slug, or
- * the trimmed lower-case title where the slug drops every character. Never a
+ * the trimmed lower-case title where the slug drops a letter. Never a
  * `#`, so it can end a stored sort key.
  */
 export const titleKey = (title: string) => {
   const normalized = normalizeTitle(title);
-  return (toSlug(normalized) || normalized.replaceAll('#', ''))
+  return (slugOf(normalized) || normalized.replaceAll('#', ''))
     .trim()
     .slice(0, TITLE_KEY_MAX);
 };

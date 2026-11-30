@@ -350,6 +350,47 @@ const mixedTitle = fc
   .map((parts) => parts.join(''))
   .filter((title) => title.trim() !== '');
 
+/**
+ * The letters and digits of a title, each the way a slug spells it, and as
+ * itself where a slug drops it: what two titles must share to be "exact".
+ */
+const lettersOf = (title: string) =>
+  [...title.toLowerCase()]
+    .filter((char) => /[\p{L}\p{N}]/u.test(char))
+    .map((char) => toSlug(char) || char)
+    .join('');
+
+describe('import-4: an exact title agrees on its letters', () => {
+  it('compareTitles is exact only for titles with the same letters', () => {
+    fc.assert(
+      fc.property(mixedTitle, mixedTitle, (a, b) => {
+        if (compareTitles(a, b) === 'exact') {
+          expect(lettersOf(a)).toBe(lettersOf(b));
+        }
+      }),
+    );
+  });
+
+  it('two non-Latin titles ending in the same number are different titles', () => {
+    expect(compareTitles('東京2', 'ソウル2')).not.toBe('exact');
+    expect(titleKey('東京2')).not.toBe(titleKey('ソウル2'));
+  });
+
+  it('a non-Latin episode title ending in a number matches only itself', async () => {
+    const show: Show = {
+      id: 1,
+      seasons: { 1: ['ソウル2', '大阪3'] },
+      title: SHOW_TITLE,
+    };
+    const { match } = createEpisodeMatcher(catalogOf([show]).catalog);
+    for (const episode of ['東京2', '東京2...', 'The 東京2']) {
+      expect(
+        await match({ episode, season: 'Season 1', title: SHOW_TITLE }),
+      ).toMatchObject({ kind: 'problem' });
+    }
+  });
+});
+
 describe('import-5: titleKey is the matcher’s exact title', () => {
   /** Spellings of a few titles: case, punctuation, the tags normalizeTitle reads */
   const spelling = fc

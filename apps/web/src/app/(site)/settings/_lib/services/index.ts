@@ -1,6 +1,6 @@
 import type { ConnectionService } from '@tvseri.es/schemas';
 
-import type { AppBrand } from '@/components/brand/appTiles';
+import type { AppBrand } from '@/components/brand/appNames';
 
 import type { AppBrandLook } from '../brand';
 import { PLEX_BRAND } from '../plexBrand';

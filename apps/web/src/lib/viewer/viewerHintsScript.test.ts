@@ -197,6 +197,7 @@ describe('the pre-paint script (inlined in every document)', () => {
       'no',
     );
     // the library hint, and the prompt hint's key when signed in
+    expect(getItem).toHaveBeenCalled();
     expect(getItem.mock.calls.length).toBeLessThanOrEqual(2);
     expect(parse).toHaveBeenCalledTimes(1);
     expect(setItem).not.toHaveBeenCalled();

@@ -35,34 +35,56 @@ const factOf = (series: TvSeries, type: FactType): DidYouKnowFact => {
 };
 
 /**
+ * The types in order, each show taking the type least used so far (the
+ * deck order on a tie) that its neighbour before it doesn't have; with
+ * `wrap`, the last one's neighbour is also the first. Backs up a show when
+ * a later one is left without a type, so it finds the first such deal
+ * there is; none (an odd deck with no years to tell can't alternate round
+ * the circle): undefined.
+ */
+function deal(
+  fits: ReadonlyArray<ReadonlyArray<FactType>>,
+  wrap: boolean,
+): ReadonlyArray<FactType> | undefined {
+  const used = new Map<FactType, number>();
+  const types: FactType[] = [];
+  const place = (index: number): boolean => {
+    if (index === fits.length) {
+      return true;
+    }
+    const closes = wrap && index > 0 && index === fits.length - 1;
+    const options = fits[index]!.filter(
+      (type) => type !== types[index - 1] && !(closes && type === types[0]),
+    ).sort((a, b) => (used.get(a) ?? 0) - (used.get(b) ?? 0));
+    for (const type of options) {
+      types.push(type);
+      used.set(type, (used.get(type) ?? 0) + 1);
+      if (place(index + 1)) {
+        return true;
+      }
+      types.pop();
+      used.set(type, (used.get(type) ?? 0) - 1);
+    }
+    return false;
+  };
+  return place(0) ? types : undefined;
+}
+
+/**
  * Did you know's deck: one fact per show, in the shows' order, the types
- * alternating. Each show takes the type least used so far that its
- * neighbours don't have ("Another" wraps, so the last one's neighbour is the
- * first); years only for a show that is over (`isOver`) and ran two years or
- * more. Hours and episodes fit every show, so neighbours always differ from
- * two shows up.
+ * alternating, also round the circle ("Another" wraps, so the last one's
+ * neighbour is the first) whenever it can: an even deck, or one with a
+ * show that can tell years. Each show takes the type least used so far;
+ * years only for a show that is over (`isOver`) and ran two years or more.
+ * Where the circle can't close (three running shows), only the wrap
+ * repeats: hours and episodes fit every show.
  */
 export function factDeck(
   shows: ReadonlyArray<TvSeries>,
 ): ReadonlyArray<DidYouKnowFact> {
-  const used = new Map<FactType, number>();
-  const types: FactType[] = [];
-  shows.forEach((series, index) => {
-    const fits = ORDER.filter(
-      (type) => type !== 'years' || yearsOnAir(series) >= 2,
-    );
-    const taken = new Set([types[index - 1]]);
-    if (index > 0 && index === shows.length - 1) {
-      taken.add(types[0]);
-    }
-    const free = fits.filter((type) => !taken.has(type));
-    const notPrevious = fits.filter((type) => type !== types[index - 1]);
-    const options = [free, notPrevious, fits].find((list) => list.length > 0)!;
-    const type = options.reduce((best, option) =>
-      (used.get(option) ?? 0) < (used.get(best) ?? 0) ? option : best,
-    );
-    types.push(type);
-    used.set(type, (used.get(type) ?? 0) + 1);
-  });
+  const fits = shows.map((series) =>
+    ORDER.filter((type) => type !== 'years' || yearsOnAir(series) >= 2),
+  );
+  const types = deal(fits, true) ?? deal(fits, false) ?? [];
   return shows.map((series, index) => factOf(series, types[index]!));
 }

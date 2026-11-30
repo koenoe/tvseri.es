@@ -53,10 +53,11 @@ describe('factDeck', () => {
       'episodes',
       'years',
     ]);
+    // the second show tells the years instead, so the circle still closes
     expect(types([show(1), show(2), airingOut])).toEqual([
       'hours',
+      'years',
       'episodes',
-      'hours',
     ]);
   });
 
@@ -64,8 +65,8 @@ describe('factDeck', () => {
     const short = show(1, { firstAirDate: '2012-01-01' });
     expect(types([show(1), show(2), short])).toEqual([
       'hours',
+      'years',
       'episodes',
-      'hours',
     ]);
   });
 

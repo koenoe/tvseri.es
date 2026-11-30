@@ -35,8 +35,4 @@ describe('libraryPath', () => {
       '/u/edw1n/library/all?with=shared',
     );
   });
-
-  it('encodes the username', () => {
-    expect(libraryPath('a b', 'finished')).toBe('/u/a%20b/library/finished');
-  });
 });

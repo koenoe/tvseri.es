@@ -1,7 +1,8 @@
 /**
  * Made on first use, not on import: an Intl formatter loads its locale data
- * when built (about 6ms in a browser), and every page that bundles this
- * module would pay it while its scripts evaluate.
+ * when built (about 6 ms in a browser, 15-25 ms in a cold Lambda), which every
+ * page that bundles this module, and every Lambda that never formats a count,
+ * would otherwise pay while its code loads.
  */
 let grouped: Intl.NumberFormat | undefined;
 

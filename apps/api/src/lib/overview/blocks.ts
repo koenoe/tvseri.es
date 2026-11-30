@@ -111,60 +111,61 @@ const isHidden = (state: ShowState) => state.paused === 'hide';
 const byRecent = (a: ShowState, b: ShowState) =>
   (b.lastWatchedAt ?? 0) - (a.lastWatchedAt ?? 0);
 
-export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
-  states
-    .filter((state) => state.nextUp && !isHidden(state))
-    .sort(byRecent)
-    .map((state) => {
-      const next = state.nextUp as EpisodeRef;
-      const toWatch = seasonToWatch(state, next.season);
-      const progress = seasonProgress(state, next.season);
-      const total = progress.seasonTotal;
-      const bounds = seasonBounds(state.facts.seasons, next.season);
-      const upcoming = state.facts.nextEpisodeToAir;
-      const seasonFinale =
-        next.episode === bounds.last && state.airedInFull.has(next.season);
-      // The latest aired regular episode (TMDB's latest can be a special)
-      const latest = state.progress.aired.at(-1);
+/** The shows Up next lists, in its order (the runtimes play no part) */
+export const upNextStates = (states: ReadonlyArray<ShowState>): ShowState[] =>
+  states.filter((state) => state.nextUp && !isHidden(state)).sort(byRecent);
 
-      return {
-        ...identity(state),
-        code: codeOf(next),
-        episode: next.episode,
-        ...(bounds.first === 1 ? {} : { firstEpisodeNumber: bounds.first }),
-        isLatest:
-          latest?.seasonNumber === next.season &&
-          latest.episodeNumber === next.episode,
-        lastWatchedAt: state.lastWatchedAt,
-        lastWatchedCode: state.lastWatched ? codeOf(state.lastWatched) : null,
-        nextSeasonTba: seasonFinale && !upcoming && !isOver(state.facts),
-        nextToAir: upcoming?.airDate
-          ? {
-              airDate: upcoming.airDate,
-              episode: upcoming.episodeNumber,
-              season: upcoming.seasonNumber,
-            }
-          : null,
-        runtime: minutesOfOne(state, next),
-        season: next.season,
-        seasonFinale,
-        seasonRuntimes: resolveSeasonMinutes(
-          state.runtimes,
-          next.season,
-          total,
-          state.facts.episodeRuntime,
-          bounds.first,
-        ),
-        ...progress,
-        // Done: the season's aired episodes, watched or skipped
-        seasonDone:
-          state.progress.seasons.find(
-            (counts) => counts.seasonNumber === next.season,
-          )?.done ?? 0,
-        timeLeftMinutes: minutesOf(state, seasonUnwatched(state, next.season)),
-        toWatch,
-      };
-    });
+export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
+  upNextStates(states).map((state) => {
+    const next = state.nextUp as EpisodeRef;
+    const toWatch = seasonToWatch(state, next.season);
+    const progress = seasonProgress(state, next.season);
+    const total = progress.seasonTotal;
+    const bounds = seasonBounds(state.facts.seasons, next.season);
+    const upcoming = state.facts.nextEpisodeToAir;
+    const seasonFinale =
+      next.episode === bounds.last && state.airedInFull.has(next.season);
+    // The latest aired regular episode (TMDB's latest can be a special)
+    const latest = state.progress.aired.at(-1);
+
+    return {
+      ...identity(state),
+      code: codeOf(next),
+      episode: next.episode,
+      ...(bounds.first === 1 ? {} : { firstEpisodeNumber: bounds.first }),
+      isLatest:
+        latest?.seasonNumber === next.season &&
+        latest.episodeNumber === next.episode,
+      lastWatchedAt: state.lastWatchedAt,
+      lastWatchedCode: state.lastWatched ? codeOf(state.lastWatched) : null,
+      nextSeasonTba: seasonFinale && !upcoming && !isOver(state.facts),
+      nextToAir: upcoming?.airDate
+        ? {
+            airDate: upcoming.airDate,
+            episode: upcoming.episodeNumber,
+            season: upcoming.seasonNumber,
+          }
+        : null,
+      runtime: minutesOfOne(state, next),
+      season: next.season,
+      seasonFinale,
+      seasonRuntimes: resolveSeasonMinutes(
+        state.runtimes,
+        next.season,
+        total,
+        state.facts.episodeRuntime,
+        bounds.first,
+      ),
+      ...progress,
+      // Done: the season's aired episodes, watched or skipped
+      seasonDone:
+        state.progress.seasons.find(
+          (counts) => counts.seasonNumber === next.season,
+        )?.done ?? 0,
+      timeLeftMinutes: minutesOf(state, seasonUnwatched(state, next.season)),
+      toWatch,
+    };
+  });
 
 const isAlmostDone = (done: boolean, toGo: number) =>
   done && toGo >= 1 && toGo <= ALMOST_DONE_MAX;

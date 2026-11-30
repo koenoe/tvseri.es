@@ -48,8 +48,7 @@ export const matchesFind = (title: string, query: string): boolean => {
   );
 };
 
-// Made on first use: building it loads its locale data, which every page
-// that imports this module would pay on load
+// Made on first use, not at import (see formatGrouped in text/count.ts)
 let collator: Intl.Collator | undefined;
 
 /** How sort titles compare: natural numbers ("2 Broke" before "11.22.63"), case and accents ignored */

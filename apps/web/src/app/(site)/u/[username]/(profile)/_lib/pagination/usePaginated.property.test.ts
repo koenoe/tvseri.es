@@ -43,7 +43,7 @@ describe('history-34: a new list starts clean', () => {
         fc.array(stepArb, { maxLength: 5 }),
         fc.option(fc.constantFrom('a2', 'b2'), { nil: null }),
         fc.option(fc.constantFrom('2024-05'), { nil: null }),
-        fc.option(answerArb, { nil: null }),
+        fc.option(fc.oneof(answerArb, fc.constant('offline')), { nil: null }),
         async (steps, nextCursor, prevCursor, lateAnswer) => {
           let id = 100;
           let release: () => void = () => {};
@@ -70,22 +70,26 @@ describe('history-34: a new list starts clean', () => {
                 return reply(401);
               default:
                 // an answer for the old list that lands after the new one
-                return new Promise<Response>((resolve) => {
+                return new Promise<Response>((resolve, reject) => {
                   release = () =>
-                    resolve(
-                      lateAnswer === 'error'
-                        ? new Response(null, { status: 500 })
-                        : lateAnswer === 'unauthorized'
-                          ? new Response(null, { status: 401 })
-                          : new Response(
-                              JSON.stringify({
-                                items:
-                                  lateAnswer === 'empty' ? [] : [{ id: 999 }],
-                                nextCursor: 'old',
-                                prevCursor: 'old',
-                              }),
-                            ),
-                    );
+                    lateAnswer === 'offline'
+                      ? reject(new TypeError('Failed to fetch'))
+                      : resolve(
+                          lateAnswer === 'error'
+                            ? new Response(null, { status: 500 })
+                            : lateAnswer === 'unauthorized'
+                              ? new Response(null, { status: 401 })
+                              : new Response(
+                                  JSON.stringify({
+                                    items:
+                                      lateAnswer === 'empty'
+                                        ? []
+                                        : [{ id: 999 }],
+                                    nextCursor: 'old',
+                                    prevCursor: 'old',
+                                  }),
+                                ),
+                        );
                 });
             }
           });
@@ -121,7 +125,11 @@ describe('history-34: a new list starts clean', () => {
           let late: Promise<void> | null = null;
           answers = [];
           if (lateAnswer && result.current.canLoadMore) {
+            const reads = fetch.mock.calls.length;
             late = result.current.loadMore();
+            // one read at a time each way: a second call while it is in flight reads nothing
+            void result.current.loadMore();
+            expect(fetch.mock.calls.length).toBe(reads + 1);
           }
 
           rerender(fresh);
@@ -132,11 +140,25 @@ describe('history-34: a new list starts clean', () => {
           expect(result.current.canLoadMore).toBe(nextCursor !== null);
           expect(result.current.canLoadBefore).toBe(prevCursor !== null);
           if (late) {
+            // the new list reads on at once, the old read still in flight
+            // (its sentinel fires on the new list's first render; nothing
+            // re-arms it if that read is skipped)
+            answers = ['ok'];
+            const before = fetch.mock.calls.length;
+            await act(() => result.current.loadMore());
+            expect(fetch.mock.calls.length).toBe(
+              before + (nextCursor === null ? 0 : 1),
+            );
             await act(async () => {
               release();
               await late;
             });
-            expect(result.current.items).toBe(fresh.initialItems);
+            expect(result.current.items).toEqual(
+              nextCursor === null
+                ? fresh.initialItems
+                : [...fresh.initialItems, { id }],
+            );
+            expect(result.current.items).not.toContainEqual({ id: 999 });
             expect(result.current.status).toBe('idle');
           }
           unmount();

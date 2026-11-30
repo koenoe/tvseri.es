@@ -10,6 +10,7 @@ export type AppBrand = 'plex' | ConnectionService;
  */
 export const APP_NAMES: Readonly<Record<AppBrand, string>> = {
   bbc: 'BBC iPlayer',
+  hbomax: 'HBO Max',
   netflix: 'Netflix',
   plex: 'Plex',
   prime: 'Prime Video',

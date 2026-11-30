@@ -13,6 +13,7 @@ describe('sourceLabel: what a tag and a Came from row say (HS Final 7.10)', () =
     expect(sourceLabel('netflix-sync')).toBe('Netflix sync');
     expect(sourceLabel('prime-sync')).toBe('Prime Video sync');
     expect(sourceLabel('bbc-sync')).toBe('BBC iPlayer sync');
+    expect(sourceLabel('hbomax-sync')).toBe('HBO Max sync');
     expect(sourceLabel('plex')).toBe('Plex');
     expect(sourceLabel('csv')).toBe('Imported CSV');
     expect(sourceLabel('here')).toBe('Marked here');
@@ -30,6 +31,9 @@ describe('sourceLogo: the 16px logo', () => {
   it('is the service’s TMDB logo for a sync and Plex, none for CSV and here (a glyph)', () => {
     expect(sourceLogo('netflix-sync')).toBe(
       'https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg',
+    );
+    expect(sourceLogo('hbomax-sync')).toBe(
+      'https://image.tmdb.org/t/p/w92/jbe4gVSfRlbPTdESXhEKpornsfu.jpg',
     );
     expect(sourceLogo('plex')).toBe(
       'https://image.tmdb.org/t/p/w92/vLZKlXUNDcZR7ilvfY9Wr9k80FZ.jpg',
@@ -56,6 +60,9 @@ describe('sourceHref: where the owner’s tag goes (HS Final 6)', () => {
     );
     expect(sourceHref('bbc-sync', false)).toBe(
       '/settings/connected-apps?app=bbc',
+    );
+    expect(sourceHref('hbomax-sync', false)).toBe(
+      '/settings/connected-apps?app=hbomax',
     );
     expect(sourceHref('plex', false)).toBe('/settings/connected-apps?app=plex');
   });

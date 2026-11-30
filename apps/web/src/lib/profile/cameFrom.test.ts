@@ -10,6 +10,7 @@ const counts = (
   sources: {
     'bbc-sync': 0,
     csv: 0,
+    'hbomax-sync': 0,
     here: 0,
     'netflix-sync': 0,
     plex: 0,

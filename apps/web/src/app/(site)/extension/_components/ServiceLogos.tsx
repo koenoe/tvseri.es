@@ -10,6 +10,7 @@ const TILE = 'size-10 rounded-[11px] md:size-11 md:rounded-12';
 
 const GLYPH: Readonly<Record<ConnectionService, string>> = {
   bbc: 'size-[23.3px] md:size-[25.7px]',
+  hbomax: 'w-[30px] md:w-[33px]',
   netflix: 'size-[23.3px] md:size-[25.7px]',
   prime: 'w-[30px] md:w-[33px]',
 };

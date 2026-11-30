@@ -13,7 +13,7 @@ beforeEach(() => {
 });
 
 const ownerArb = fc.record({
-  service: fc.constantFrom('netflix', 'prime', 'bbc'),
+  service: fc.constantFrom('netflix', 'prime', 'bbc', 'hbomax'),
   userId: fc.string({ maxLength: 12, minLength: 1 }),
 });
 

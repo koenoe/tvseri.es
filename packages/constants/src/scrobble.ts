@@ -64,3 +64,11 @@ export const PRIME_VIDEO_WATCH_PROVIDER = {
   logoPath: '/pvske1MyAoymrs5bguRfVqYiM9a.jpg',
   name: 'Amazon Prime Video',
 } as const;
+
+/** Where an HBO Max sync says it was watched: TMDB's HBO Max provider */
+export const HBO_MAX_WATCH_PROVIDER = {
+  id: 1899,
+  logo: '',
+  logoPath: '/jbe4gVSfRlbPTdESXhEKpornsfu.jpg',
+  name: 'HBO Max',
+} as const;

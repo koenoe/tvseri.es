@@ -5,6 +5,7 @@ import { getConnection } from '@/lib/db/connections';
 import { consumeLinkCode, mintLinkCode } from '@/lib/db/connections/linkCode';
 
 import { db } from './db';
+import { fakeHbo, hboJar } from './fakeHbo';
 import { fakeKms } from './fakeKms';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
@@ -531,7 +532,7 @@ describe('POST /connections/netflix/link', () => {
   });
 });
 
-describe('linking BBC iPlayer and Prime Video', () => {
+describe('linking BBC iPlayer, Prime Video and HBO Max', () => {
   const jarOn = (domain: string) => [
     { ...NETFLIX_ID, domain, name: 'session' },
   ];
@@ -580,6 +581,12 @@ describe('linking BBC iPlayer and Prime Video', () => {
       service: 'prime',
       total: null,
     },
+    {
+      answer: () => fetchMock.mockImplementation(fakeHbo().fetch),
+      jar: hboJar(),
+      service: 'hbomax',
+      total: null,
+    },
   ] as const;
 
   for (const { answer, jar, service, total } of CASES) {
@@ -611,7 +618,7 @@ describe('linking BBC iPlayer and Prime Video', () => {
 });
 
 describe('every service’s routes', () => {
-  for (const service of ['netflix', 'bbc', 'prime']) {
+  for (const service of ['netflix', 'bbc', 'prime', 'hbomax']) {
     it(`${service}: the card, its review list and Disconnect each reach their own route`, async () => {
       const card = await request(`/me/connections/${service}`, {
         as: USER_ID,

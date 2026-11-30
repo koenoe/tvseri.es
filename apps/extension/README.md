@@ -94,12 +94,6 @@ doesn't, as asking again would count.
 
 Nothing records the agreement: the screen shows on every link.
 
-After a link the site asked for, the popup closes itself 1.5 seconds on
-(`closeSoon.js`), so the member is back on the card as it updates. A
-pointer move, a press, a key or focus moving in the popup first keeps it
-open; so does a failed link (its reason and Continue stay) and a code typed
-in by hand.
-
 ## IDs
 
 The Chrome Web Store item is `gnejijlljabmdidklojkipaflnpameok` (unlisted;

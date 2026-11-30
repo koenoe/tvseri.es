@@ -266,7 +266,7 @@ describe('the nightly reconcile (lists-6, lists-7)', () => {
           expect(counts.refunds).toBe(overtaken ? 1 : 0);
         },
       ),
-      { numRuns: 40 },
+      { numRuns: 80 },
     );
   });
 });

@@ -45,7 +45,7 @@ export default async function WhenWatches({ user, year }: SectionProps) {
   if (!peak) {
     return null;
   }
-  const note = bulkNote(when.bulkExcluded);
+  const note = bulkNote(when.bulkExcluded, when.timeUnknown);
   return (
     <Lane className="max-md:p-4" id="when-title" title={title}>
       <div className="flex flex-col gap-2">

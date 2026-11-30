@@ -26,23 +26,41 @@ const RUNS = { numRuns: 200, seed: SEED } as const;
 const sum = (values: ReadonlyArray<number>) =>
   values.reduce((total, value) => total + value, 0);
 
-/** Items whose `watchedAt` no other item shares: the ones When counts */
+/** Items whose `watchedAt` no other item shares */
 const unbulked = (items: ReadonlyArray<SegmentItem>) =>
   items.filter(
     (item) =>
       items.filter((other) => other.watchedAt === item.watchedAt).length === 1,
   );
 
+/** 00:00:00.000 on the zone's clock: a date with no time of day */
+const atMidnight = (watchedAt: number, zone: string) =>
+  watchedAt % 1000 === 0 &&
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    hourCycle: 'h23',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: zone,
+  }).format(watchedAt) === '00:00:00';
+
+/** The ones When counts: unbulked, with a time of day */
+const timed = (items: ReadonlyArray<SegmentItem>, zone: string) =>
+  unbulked(items).filter((item) => !atMidnight(item.watchedAt, zone));
+
 describe('calculateWhen', () => {
   it('counts every unbulked watch once in the hours, the weekdays and the episodes', () => {
     fc.assert(
       fc.property(segmentItems(), statsZone, (items, zone) => {
         const when = calculateWhen(items, zone);
-        const counted = unbulked(items).length;
+        const counted = timed(items, zone).length;
         expect(when.episodes).toBe(counted);
         expect(sum(when.hours)).toBe(counted);
         expect(sum(when.weekdays)).toBe(counted);
-        expect(when.episodes + when.bulkExcluded).toBe(items.length);
+        expect(when.episodes + when.bulkExcluded + when.timeUnknown).toBe(
+          items.length,
+        );
+        expect(when.bulkExcluded).toBe(items.length - unbulked(items).length);
         const daytime = when.daytime ?? { weekday: 0, weekend: 0 };
         expect(daytime.weekday + daytime.weekend).toBeLessThanOrEqual(counted);
       }),
@@ -56,7 +74,7 @@ describe('calculateWhen', () => {
         const hours = Array<number>(24).fill(0);
         const weekdays = Array<number>(7).fill(0);
         const daytime = { weekday: 0, weekend: 0 };
-        for (const item of unbulked(items)) {
+        for (const item of timed(items, zone)) {
           const { hour, weekday } = zonedParts(item.watchedAt, zone);
           hours[hour]! += 1;
           weekdays[weekday]! += 1;
@@ -78,7 +96,7 @@ describe('calculateWhen', () => {
     fc.assert(
       fc.property(segmentItems(), statsZone, (items, zone) => {
         const nights = new Map<string, number>();
-        for (const item of unbulked(items)) {
+        for (const item of timed(items, zone)) {
           const day = dayKeyIn(item.watchedAt, zone);
           const evening =
             zonedParts(item.watchedAt, zone).hour < 5

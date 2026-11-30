@@ -20,6 +20,7 @@ import {
   buildPosterImageUrl,
   DAY_MS,
   dayKeyIn,
+  startOfDayIn,
   todayUtc,
   zonedParts,
 } from '@tvseri.es/utils';
@@ -216,8 +217,9 @@ const DAY_ENDS_AT_HOUR = 18;
 /**
  * Hour-of-day, weekday and the biggest nights, in the user's zone. Items that
  * share a timestamp with another were marked watched in bulk (Mark season
- * writes one time for all): they say nothing about when anyone watched, so
- * they are left out.
+ * writes one time for all), and items at exactly local midnight carry a date
+ * with no time (date-only imports and syncs; a mark made here has its
+ * milliseconds): neither says when anyone watched, so both are left out.
  */
 export const calculateWhen = (
   items: ReadonlyArray<SegmentItem>,
@@ -230,8 +232,13 @@ export const calculateWhen = (
       (perTimestamp.get(item.watchedAt) ?? 0) + 1,
     );
   }
-  const counted = items
-    .filter((item) => perTimestamp.get(item.watchedAt) === 1)
+  const single = items.filter((item) => perTimestamp.get(item.watchedAt) === 1);
+  const counted = single
+    .filter(
+      (item) =>
+        item.watchedAt !==
+        startOfDayIn(dayKeyIn(item.watchedAt, timeZone), timeZone),
+    )
     .sort((a, b) => a.watchedAt - b.watchedAt);
 
   const hours = Array<number>(24).fill(0);
@@ -260,11 +267,12 @@ export const calculateWhen = (
 
   return {
     biggestNight: ranked[0] ?? null,
-    bulkExcluded: items.length - counted.length,
+    bulkExcluded: items.length - single.length,
     daytime,
     episodes: counted.length,
     hours,
     otherNights: ranked.slice(1, 4),
+    timeUnknown: single.length - counted.length,
     timeZone,
     weekdays,
   };

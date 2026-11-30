@@ -147,6 +147,26 @@ describe('calculateWhen', () => {
     expect(when.weekdays).toEqual([0, 0, 0, 0, 0, 6, 1]);
   });
 
+  // date-only imports and syncs land at local midnight: the hour chart had
+  // 53 episodes at 00:00 against 1 at 01:00
+  it('leaves out marks at exactly local midnight, whose time of day is unknown', () => {
+    const when = calculateWhen(
+      [
+        // 00:00:00.000 in Amsterdam (UTC+1): a date with no time
+        ep('2025-03-09T23:00:00.000Z', 1, { seriesId: 4 }),
+        // a real watch a moment after midnight stays
+        ep('2025-03-10T23:00:01.250Z', 2, { seriesId: 4 }),
+        ep('2025-03-15T19:00:00Z', 1),
+      ],
+      'Europe/Amsterdam',
+    );
+
+    expect(when.episodes).toBe(2);
+    expect(when.timeUnknown).toBe(1);
+    expect(when.bulkExcluded).toBe(0);
+    expect(when.hours[0]).toBe(1);
+  });
+
   it('names the biggest night, counting after-midnight episodes to the evening before', () => {
     const when = calculateWhen(items, 'Europe/Amsterdam');
 

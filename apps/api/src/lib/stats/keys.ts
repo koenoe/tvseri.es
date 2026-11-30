@@ -37,7 +37,8 @@ const KEY_VERSIONS: Partial<Record<StatsCacheKey, string>> = {
   providers: 'v2',
   // A tie (marked in one go) picks the highest episode last
   spotlight: 'v2',
-  when: 'v2',
+  // `timeUnknown`: midnight marks left out
+  when: 'v3',
 };
 
 export const buildStatsCacheKey = (

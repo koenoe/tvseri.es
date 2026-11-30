@@ -106,4 +106,12 @@ describe('bulkNote', () => {
     expect(bulkNote(1)).toBe('Leaves out 1 episode marked watched in bulk.');
     expect(bulkNote(0)).toBeUndefined();
   });
+
+  it('also says how many had no time of day', () => {
+    expect(bulkNote(12, 40)).toBe(
+      'Leaves out 12 episodes marked watched in bulk and 40 with no time of day.',
+    );
+    expect(bulkNote(0, 1)).toBe('Leaves out 1 episode with no time of day.');
+    expect(bulkNote(0, 0)).toBeUndefined();
+  });
 });

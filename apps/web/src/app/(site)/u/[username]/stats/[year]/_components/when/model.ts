@@ -81,8 +81,15 @@ export const barHeightRatio = (value: number, max: number) =>
   max > 0 ? Math.round((value / max) * 10000) / 10000 : 0;
 
 /** "Leaves out 24 episodes marked watched in bulk."; nothing for 0 */
-export function bulkNote(excluded: number): string | undefined {
-  return excluded > 0
-    ? `Leaves out ${plural(excluded, 'episode')} marked watched in bulk.`
-    : undefined;
+export function bulkNote(
+  excluded: number,
+  timeUnknown = 0,
+): string | undefined {
+  const parts = [
+    excluded > 0 ? `${plural(excluded, 'episode')} marked watched in bulk` : '',
+    timeUnknown > 0
+      ? `${excluded > 0 ? timeUnknown : plural(timeUnknown, 'episode')} with no time of day`
+      : '',
+  ].filter(Boolean);
+  return parts.length > 0 ? `Leaves out ${parts.join(' and ')}.` : undefined;
 }

@@ -281,6 +281,7 @@ const when = (raw: YearRaw | undefined): StatsWhenWithDaytime => {
       episodes: 0,
       hours: Array.from({ length: 24 }, () => 0),
       otherNights: [],
+      timeUnknown: 0,
       timeZone: 'Europe/London',
       weekdays: Array.from({ length: 7 }, () => 0),
     };
@@ -293,6 +294,7 @@ const when = (raw: YearRaw | undefined): StatsWhenWithDaytime => {
     episodes: raw.when.episodes,
     hours: raw.when.hours,
     otherNights: others.slice(0, 3).map(night),
+    timeUnknown: 0,
     timeZone: 'Europe/London',
     weekdays: raw.when.weekdays,
   };

@@ -124,6 +124,11 @@ export type StatsWhen = Readonly<{
   /** Episodes left out: marked watched in bulk (same timestamp as another) */
   bulkExcluded: number;
   /**
+   * Episodes left out: marked at exactly local midnight, a date with no time
+   * (CSV imports and syncs that only know the day)
+   */
+  timeUnknown: number;
+  /**
    * Episodes watched in the daytime (06:00 to 18:00 local) on weekdays and on
    * weekends. Optional: absent from answers cached before it was added.
    */

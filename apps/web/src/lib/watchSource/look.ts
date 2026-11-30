@@ -1,6 +1,7 @@
 import {
   APPLE_TV_WATCH_PROVIDER,
   BBC_IPLAYER_WATCH_PROVIDER,
+  HBO_MAX_WATCH_PROVIDER,
   NETFLIX_WATCH_PROVIDER,
   PLEX_WATCH_PROVIDER,
   PRIME_VIDEO_WATCH_PROVIDER,
@@ -24,6 +25,7 @@ import { APP_NAMES } from '@/components/brand/appNames';
 const LOGO_PATHS: Readonly<Record<ConnectionService | 'plex', string>> = {
   appletv: APPLE_TV_WATCH_PROVIDER.logoPath,
   bbc: BBC_IPLAYER_WATCH_PROVIDER.logoPath,
+  hbomax: HBO_MAX_WATCH_PROVIDER.logoPath,
   netflix: NETFLIX_WATCH_PROVIDER.logoPath,
   plex: PLEX_WATCH_PROVIDER.logoPath,
   prime: PRIME_VIDEO_WATCH_PROVIDER.logoPath,

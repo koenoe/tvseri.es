@@ -10,6 +10,7 @@ export const CONNECTION_SERVICES = [
   'prime',
   'bbc',
   'appletv',
+  'hbomax',
 ] as const;
 export type ConnectionService = (typeof CONNECTION_SERVICES)[number];
 

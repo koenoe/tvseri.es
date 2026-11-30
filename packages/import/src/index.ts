@@ -1,5 +1,6 @@
 export { appleTvRow } from './appleTvRow';
 export { bbcRow, isWatched } from './bbcRow';
+export { hboRow } from './hboRow';
 export {
   type ImportItemRow,
   importItemOf,

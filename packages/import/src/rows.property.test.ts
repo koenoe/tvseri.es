@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { bbcRow } from './bbcRow';
+import { hboRow } from './hboRow';
 import { namesEpisode, netflixRow } from './netflixRow';
 import { splitEntry } from './parseEntry';
 
@@ -160,6 +161,31 @@ describe('import-8: no nameless episode rows', () => {
               }
             : null,
         );
+      }),
+    );
+  });
+
+  it('an HBO Max row names its show and episode, trimmed; a film is none', () => {
+    const video = fc.record({
+      episodeNumber: fc.option(fc.integer({ max: 30, min: 0 })),
+      name: text,
+      seasonNumber: fc.option(fc.integer({ max: 30, min: 0 })),
+      showName: fc.option(text),
+      videoType: fc.constantFrom('EPISODE', 'MOVIE', 'CLIP'),
+    });
+    fc.assert(
+      fc.property(video, fc.option(fc.nat()), (each, watchedAt) => {
+        const row = hboRow(each, 0, watchedAt);
+        if (each.videoType !== 'EPISODE') {
+          expect(row).toBeNull();
+          return;
+        }
+        if (row) {
+          expect(namesEpisode(row)).toBe(true);
+          expect(isTrimmed(row.title)).toBe(true);
+          expect(isTrimmed(row.episode)).toBe(true);
+          expect(row.watchedAt).toBe(watchedAt);
+        }
       }),
     );
   });

@@ -23,6 +23,8 @@
     "https://primevideo.com/*",
     "https://*.primevideo.com/*",
     "https://tv.apple.com/*",
+    "https://api.hbomax.com/*",
+    "https://*.api.hbomax.com/*",
     "https://www.tvseri.es/*"
   ],
   "icons": {
@@ -35,5 +37,5 @@
   "manifest_version": 3,
   "name": "tvseri.es",
   "permissions": ["cookies", "storage"],
-  "version": "0.3.2"
+  "version": "0.4.0"
 }

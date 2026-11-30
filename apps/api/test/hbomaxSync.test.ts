@@ -1,0 +1,173 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { encryptSecret } from '@/lib/connections/crypto';
+import type { ConnectionSyncMessage } from '@/lib/connections/request';
+import { runSync } from '@/lib/connections/sync';
+import { getConnection, saveConnection } from '@/lib/db/connections';
+
+import { db, sqsMessages } from './db';
+import { BEARER, type FakeHbo, fakeHbo } from './fakeHbo';
+import { fakeFetch, onTmdb } from './fakeHttp';
+import { fakeKms } from './fakeKms';
+import { fakeShow } from './fixtures/tmdb';
+import { request } from './request';
+import { seedUser, USER_ID } from './seed';
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
+vi.mock('@/lib/connections/pace', () => ({
+  createPacer: () => async () => {},
+  humanPauseMs: () => 0,
+}));
+
+/**
+ * The HBO Max sync through the shared sync loop: the first step lists the
+ * market and hands over, the next reads and writes. An import's shared
+ * timestamp is written as "I don't remember".
+ */
+
+const QUEUE = 'https://sqs.test/connection-sync';
+const LISTED = Date.parse('2025-10-25T23:00:00Z');
+const WATCHED = Date.now() - 2 * 86_400_000;
+const IMPORT = '2022-09-02T22:55:43.734Z';
+
+let hbo: FakeHbo;
+
+const episode = (id: string, number: number) => ({
+  episodeNumber: number,
+  firstAvailable: LISTED,
+  id,
+  name: `Episode ${number}`,
+  seasonNumber: 1,
+  showId: 'show-one',
+  videoType: 'EPISODE' as const,
+});
+
+const queued = () =>
+  sqsMessages
+    .filter((message) => message.queueUrl === QUEUE)
+    .map((message) => message.body as ConnectionSyncMessage);
+
+/** Runs the queued run step by step, as the queue's continuations would */
+const runToEnd = async () => {
+  const message = queued()[0];
+  if (!message) {
+    throw new Error('nothing queued');
+  }
+  const outcomes: unknown[] = [];
+  for (let step = 0; step < 20; step++) {
+    const outcome = await runSync(message, () => true, {
+      pause: async () => {},
+    });
+    outcomes.push(outcome);
+    if (outcome !== 'continue') {
+      return outcomes;
+    }
+  }
+  throw new Error('never ended');
+};
+
+beforeEach(async () => {
+  hbo = fakeHbo();
+  hbo.state.shows.set('show-one', 'Show One');
+  hbo.state.videos.push(episode('ep-1', 1), episode('ep-2', 2));
+  for (let n = 3; n <= 7; n++) {
+    hbo.state.videos.push(episode(`ep-${n}`, n));
+  }
+  hbo.state.markers.set('ep-1', {
+    created: new Date(WATCHED).toISOString(),
+    position: 3300,
+    runtime: 3360,
+  });
+  // Five titles sharing one timestamp to the millisecond: an import
+  for (let n = 2; n <= 6; n++) {
+    hbo.state.markers.set(`ep-${n}`, {
+      created: IMPORT,
+      position: 3300,
+      runtime: 3360,
+    });
+  }
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) =>
+    new URL(String(input)).hostname.endsWith('.hbomax.com')
+      ? hbo.fetch(input, init)
+      : fakeFetch(input, init),
+  );
+  fakeKms();
+  seedUser();
+  fakeShow({
+    id: 1,
+    name: 'Show One',
+    seasons: [{ airDate: '2020-01-01', episodes: 7 }],
+  });
+  onTmdb(
+    '/search/tv',
+    { results: [{ id: 1, name: 'Show One', poster_path: '/1.jpg' }] },
+    { query: { query: 'show one' } },
+  );
+  await saveConnection({
+    createdAt: Date.now(),
+    lastSyncedAt: null,
+    latestEpisodeTitle: null,
+    latestTitle: null,
+    latestWatchedAt: null,
+    profileId: 'profile-koen',
+    profileName: 'Koen',
+    secret: await encryptSecret(USER_ID, 'hbomax', BEARER),
+    service: 'hbomax',
+    status: 'ok',
+    total: null,
+    userAgent: null,
+    userId: USER_ID,
+    via: 'extension',
+  });
+});
+
+describe('the HBO Max sync', () => {
+  it('lists the market in one step, then writes the plays with their dates', async () => {
+    const sync = await request('/me/connections/hbomax/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(sync.status).toBe(202);
+    const outcomes = await runToEnd();
+    expect(outcomes[0]).toBe('continue');
+    expect(outcomes.at(-1)).toBe('done');
+
+    const watched = db.dump('Watched') as Array<
+      Readonly<{
+        dateUnknown?: boolean;
+        episodeNumber: number;
+        source?: string;
+        watchedAt: number;
+      }>
+    >;
+    const byEpisode = new Map(
+      watched.map((item) => [item.episodeNumber, item]),
+    );
+    expect(byEpisode.get(1)).toMatchObject({
+      source: 'hbomax-sync',
+      watchedAt: WATCHED,
+    });
+    expect(byEpisode.get(1)?.dateUnknown).toBeUndefined();
+    // The import's plays: written, without a date
+    for (const number of [2, 3, 4, 5, 6]) {
+      expect(byEpisode.get(number)).toMatchObject({ dateUnknown: true });
+    }
+    expect(byEpisode.has(7)).toBe(false);
+    expect((await getConnection(USER_ID, 'hbomax'))?.sync?.state).toBe('ok');
+  });
+
+  it('stops on another profile than the linked one', async () => {
+    hbo.state.selectedProfileId = 'profile-beth';
+    await request('/me/connections/hbomax/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(await runToEnd()).toEqual(['failed']);
+    expect((await getConnection(USER_ID, 'hbomax'))?.sync).toMatchObject({
+      error: 'profile-changed',
+    });
+  });
+});

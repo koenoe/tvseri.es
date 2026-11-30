@@ -6,6 +6,7 @@ import { getConnection } from '@/lib/db/connections';
 import { consumeLinkCode, mintLinkCode } from '@/lib/db/connections/linkCode';
 
 import { db } from './db';
+import { fakeHbo, hboJar } from './fakeHbo';
 import { fakeKms } from './fakeKms';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
@@ -532,7 +533,7 @@ describe('POST /connections/netflix/link', () => {
   });
 });
 
-describe('linking BBC iPlayer and Prime Video', () => {
+describe('linking BBC iPlayer, Prime Video and HBO Max', () => {
   const jarOn = (domain: string) => [
     { ...NETFLIX_ID, domain, name: 'session' },
   ];
@@ -579,6 +580,12 @@ describe('linking BBC iPlayer and Prime Video', () => {
         ),
       jar: jarOn('.primevideo.com'),
       service: 'prime',
+      total: null,
+    },
+    {
+      answer: () => fetchMock.mockImplementation(fakeHbo().fetch),
+      jar: hboJar(),
+      service: 'hbomax',
       total: null,
     },
   ] as const;

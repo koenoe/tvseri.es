@@ -1,0 +1,316 @@
+/**
+ * HBO Max's bolt API as the research recorded it (30 Nov 2026), in memory:
+ * the cookie-to-bearer swap, the routing bootstrap, `/users/me` with its
+ * session state, the catalogue listing with its 20-row pages and 10,000-row
+ * window, naming by id, and the markers service that reads only the first
+ * 150 ids and answers a wrong market or a signed-out bearer with `[]`.
+ * Tokens and ids are made up.
+ */
+
+export type FakeVideo = Readonly<{
+  episodeNumber: number | null;
+  /** Epoch ms */
+  firstAvailable: number;
+  id: string;
+  name: string;
+  seasonNumber: number | null;
+  showId: string | null;
+  videoType: 'EPISODE' | 'MOVIE' | 'CLIP';
+}>;
+
+export type FakeMarker = Readonly<{
+  /** ISO, as sent */
+  created: string;
+  position: number;
+  runtime: number;
+}>;
+
+const SIGNED_IN_COOKIE = 'signed-in-cookie';
+export const BEARER = 'fake-bearer-signed-in';
+const ANONYMOUS_BEARER = 'fake-bearer-anonymous';
+
+const PAGE_ROWS_CAP = 10_000;
+/** Past this many ids in a path, the markers service reads no further */
+const MARKERS_READ = 150;
+
+export type FakeHbo = ReturnType<typeof fakeHbo>;
+
+export const fakeHbo = () => {
+  const state = {
+    /** Every request, for counting */
+    calls: [] as URL[],
+    /** Answers a request with this status and body instead, once each */
+    failNext: [] as Array<
+      Readonly<{ match: (url: URL) => boolean; status: number; text: string }>
+    >,
+    homeMarket: 'emea',
+    /** Whether naming sends the shows along (`include=show`); unverified */
+    includeShows: true,
+    issued: 0,
+    markers: new Map<string, FakeMarker>(),
+    profiles: [
+      { id: 'profile-koen', name: 'Koen' },
+      { id: 'profile-beth', name: 'Beth' },
+    ],
+    /** The bootstrap's own answer, for a changed or hostile one */
+    routing: null as Record<string, unknown> | null,
+    selectedProfileId: 'profile-koen' as string | null,
+    shows: new Map<string, string>(),
+    /** States the API still takes; a fresh one is issued per `/users/me` */
+    states: new Set<string>(),
+    territory: 'GB',
+    videos: [] as FakeVideo[],
+  };
+
+  const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
+    new Response(JSON.stringify(body), {
+      headers: { 'content-type': 'application/json', ...headers },
+      status,
+    });
+  const error = (status: number, code: string, detail: string) =>
+    json({ errors: [{ code, detail, status: String(status) }] }, status);
+
+  const bearerOf = (headers: Headers) =>
+    headers.get('authorization')?.replace(/^Bearer /, '') ?? null;
+
+  const kindOf = (video: FakeVideo) =>
+    video.videoType === 'MOVIE' ? 'feature' : 'episode';
+
+  const listing = (url: URL) => {
+    const type = url.searchParams.get('filter[videoType]');
+    const gte = Date.parse(
+      url.searchParams.get('filter[firstAvailableDate.gte]') ?? '',
+    );
+    const lt = Date.parse(
+      url.searchParams.get('filter[firstAvailableDate.lt]') ?? '',
+    );
+    const size = Number(url.searchParams.get('page[size]') ?? 10);
+    const page = Number(url.searchParams.get('page[number]') ?? 1);
+    if (size > 20) {
+      return error(400, 'invalid.parameter', 'page size must be > 1 and < 20');
+    }
+    if (page * size > PAGE_ROWS_CAP) {
+      return error(400, 'invalid.parameter', 'page out of range');
+    }
+    const rows = state.videos
+      .filter(
+        (video) =>
+          video.videoType === type &&
+          video.firstAvailable >= gte &&
+          video.firstAvailable < lt,
+      )
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    const totalPages = Math.min(
+      Math.ceil(rows.length / size),
+      PAGE_ROWS_CAP / size,
+    );
+    return json({
+      data: rows
+        .slice((page - 1) * size, page * size)
+        .map(({ id }) => ({ attributes: {}, id, type: 'video' })),
+      meta: { totalPages },
+    });
+  };
+
+  const naming = (url: URL) => {
+    const ids = (url.searchParams.get('filter[id]') ?? '').split(',');
+    const videos = state.videos.filter(({ id }) => ids.includes(id));
+    const showIds = [
+      ...new Set(videos.flatMap(({ showId }) => (showId ? [showId] : []))),
+    ];
+    return json({
+      data: videos.map((video) => ({
+        attributes: {
+          episodeNumber: video.episodeNumber ?? undefined,
+          name: video.name,
+          seasonNumber: video.seasonNumber ?? undefined,
+          videoType: video.videoType,
+        },
+        id: video.id,
+        relationships: video.showId
+          ? { show: { data: { id: video.showId, type: 'show' } } }
+          : {},
+        type: 'video',
+      })),
+      included: state.includeShows
+        ? showIds.map((id) => ({
+            attributes: { name: state.shows.get(id) },
+            id,
+            type: 'show',
+          }))
+        : [],
+    });
+  };
+
+  const shows = (url: URL) =>
+    json({
+      data: (url.searchParams.get('filter[id]') ?? '')
+        .split(',')
+        .flatMap((id) =>
+          state.shows.has(id)
+            ? [{ attributes: { name: state.shows.get(id) }, id, type: 'show' }]
+            : [],
+        ),
+    });
+
+  const markers = (url: URL, signedIn: boolean, market: string) => {
+    const path = decodeURIComponent(
+      url.pathname.replace('/markers/any/markers/v1/markers/', ''),
+    );
+    const ids = path.split(',').slice(0, MARKERS_READ);
+    if (!signedIn || market !== state.homeMarket) {
+      return json([]);
+    }
+    const found = ids.flatMap((id) => {
+      const marker = state.markers.get(id);
+      const video = state.videos.find((each) => each.id === id);
+      return marker && video
+        ? [{ cutId: 'cut', ...marker, id: `urn:hbo:${kindOf(video)}:${id}` }]
+        : [];
+    });
+    if (found.length === 0) {
+      return new Response(null, { status: 204 });
+    }
+    return json(ids.length === 1 ? found[0] : found);
+  };
+
+  const fetch = async (
+    input: string | URL | Request,
+    init: RequestInit = {},
+  ): Promise<Response> => {
+    const url = new URL(String(input));
+    state.calls.push(url);
+    const failure = state.failNext.findIndex(({ match }) => match(url));
+    if (failure !== -1) {
+      const [{ status, text }] = state.failNext.splice(failure, 1) as [
+        (typeof state.failNext)[number],
+      ];
+      return new Response(text, { status });
+    }
+    const headers = new Headers(init.headers);
+    const host = url.hostname;
+
+    if (host === 'default.any-any.prd.api.hbomax.com') {
+      if (url.pathname === '/v2_token') {
+        const signedIn = (headers.get('cookie') ?? '').includes(
+          `st=${SIGNED_IN_COOKIE}`,
+        );
+        return json({
+          data: {
+            attributes: { token: signedIn ? BEARER : ANONYMOUS_BEARER },
+          },
+        });
+      }
+      if (
+        url.pathname === '/session-context/headwaiter/v1/bootstrap' &&
+        init.method === 'POST'
+      ) {
+        if (!bearerOf(headers)) {
+          return error(400, 'invalid.token', 'Token is missing');
+        }
+        return json({
+          routing: state.routing ?? {
+            domain: 'api.hbomax.com',
+            env: 'prd',
+            homeMarket: state.homeMarket,
+            tenant: 'beam',
+          },
+        });
+      }
+    }
+
+    const bearer = bearerOf(headers);
+    if (bearer !== BEARER && bearer !== ANONYMOUS_BEARER) {
+      return error(400, 'invalid.token', 'Token is invalid');
+    }
+    const signedIn = bearer === BEARER;
+    const market = /^(?:default|busy)\.(?:any|beam)-(\w+)\./.exec(host)?.[1];
+
+    if (url.pathname === '/users/me' || url.pathname === '/users/me/profiles') {
+      for (const name of [
+        'x-disco-client',
+        'x-disco-params',
+        'x-device-info',
+      ]) {
+        if (!headers.get(name)) {
+          return error(400, 'invalid.headers', `${name} is missing`);
+        }
+      }
+      const sent = headers.get('x-wbd-session-state');
+      const fresh = sent ? null : `state-${++state.issued}`;
+      if (fresh) {
+        state.states.add(fresh);
+      }
+      const stateHeader: HeadersInit = fresh
+        ? { 'x-wbd-session-state': fresh }
+        : {};
+      if (url.pathname === '/users/me/profiles') {
+        return json(
+          {
+            data: state.profiles.map(({ id, name }) => ({
+              attributes: { profileName: name },
+              id,
+              type: 'profile',
+            })),
+          },
+          200,
+          stateHeader,
+        );
+      }
+      return json(
+        {
+          data: {
+            attributes: {
+              anonymous: !signedIn,
+              currentLocationTerritory: state.territory,
+              ...(signedIn &&
+                state.selectedProfileId && {
+                  selectedProfileId: state.selectedProfileId,
+                }),
+            },
+            id: 'user',
+            type: 'user',
+          },
+        },
+        200,
+        stateHeader,
+      );
+    }
+
+    if (url.pathname === '/content/shows') {
+      return shows(url);
+    }
+    if (url.pathname === '/content/videos') {
+      return url.searchParams.has('filter[id]') ? naming(url) : listing(url);
+    }
+
+    if (url.pathname.startsWith('/markers/any/markers/v1/markers/')) {
+      const sent = headers.get('x-wbd-session-state');
+      if (!sent || !state.states.has(sent)) {
+        return error(
+          400,
+          'invalid.request',
+          'request is missing required request context',
+        );
+      }
+      return markers(url, signedIn, market ?? '');
+    }
+    return error(404, 'not.found', 'Not found');
+  };
+
+  return { fetch, state };
+};
+
+/** A cookie jar as the extension sends it */
+export const hboJar = (value = SIGNED_IN_COOKIE) => [
+  {
+    domain: '.api.hbomax.com',
+    expiresDate: null,
+    httpOnly: true,
+    name: 'st',
+    path: '/',
+    sameSite: null,
+    secure: true,
+    value,
+  },
+];

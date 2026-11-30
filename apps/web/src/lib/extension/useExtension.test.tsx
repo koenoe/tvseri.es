@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { pingExtension } from './extension';
-import { useExtensionPing } from './useExtension';
+import useExtension, { useExtensionPing } from './useExtension';
 
 vi.mock('./extension', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./extension')>();
@@ -79,5 +79,36 @@ describe('useExtensionPing', () => {
     sendMessage.mockImplementation(() => undefined);
     render(<Probe name="netflix" />);
     expect(screen.getByText('netflix: checking')).toBeTruthy();
+  });
+});
+
+describe('useExtension', () => {
+  function Card({ service }: Readonly<{ service: 'hbomax' | 'netflix' }>) {
+    const { check } = useExtension(service, true, 'supported');
+    return <p>{`${service}: ${check}`}</p>;
+  }
+
+  // The store's 0.3.2 predates HBO Max: its card asks for an update rather
+  // than offer a Connect the extension can't answer
+  it('reads an extension without the service as outdated', async () => {
+    sendMessage.mockImplementation((_id, _message, reply) =>
+      queueMicrotask(() =>
+        reply({
+          installed: true,
+          services: ['netflix', 'prime', 'bbc'],
+          version: '0.3.2',
+        }),
+      ),
+    );
+    await act(async () => {
+      render(
+        <>
+          <Card service="hbomax" />
+          <Card service="netflix" />
+        </>,
+      );
+    });
+    expect(screen.getByText('hbomax: outdated')).toBeTruthy();
+    expect(screen.getByText('netflix: present')).toBeTruthy();
   });
 });

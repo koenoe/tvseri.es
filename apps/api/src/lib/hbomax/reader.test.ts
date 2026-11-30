@@ -1,0 +1,439 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type {
+  HistorySession,
+  PageRead,
+  ReadFailure,
+} from '@/lib/connections/reader';
+
+import {
+  BEARER,
+  type FakeHbo,
+  type FakeVideo,
+  fakeHbo,
+  hboJar,
+} from '../../../test/fakeHbo';
+import { hbomaxReader } from './reader';
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
+vi.mock('@/lib/connections/pace', () => ({
+  createPacer: () => async () => {},
+}));
+
+let hbo: FakeHbo;
+
+beforeEach(() => {
+  hbo = fakeHbo();
+  vi.stubGlobal('fetch', hbo.fetch);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('hbomaxReader.link', () => {
+  it('swaps the session cookie for the bearer and stores the open profile', async () => {
+    expect(await hbomaxReader.link(hboJar())).toEqual({
+      latest: null,
+      ok: true,
+      profileId: 'profile-koen',
+      profileName: 'Koen',
+      secret: BEARER,
+      total: null,
+    });
+  });
+
+  it('reads the profile open in the browser, not the first one', async () => {
+    hbo.state.selectedProfileId = 'profile-beth';
+    expect(await hbomaxReader.link(hboJar())).toMatchObject({
+      profileId: 'profile-beth',
+      profileName: 'Beth',
+    });
+  });
+
+  // A signed-out browser still gets a token: an anonymous one, whose markers
+  // answer as no history
+  it('refuses a signed-out browser’s session', async () => {
+    expect(await hbomaxReader.link(hboJar('expired'))).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('refuses a jar without the session cookie', async () => {
+    expect(await hbomaxReader.link([])).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+});
+
+describe('hbomaxReader.open', () => {
+  it('opens the linked profile’s session', async () => {
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+      ok: true,
+      session: { secret: BEARER },
+    });
+  });
+
+  it('is signed out on a bearer the service refuses (400 invalid.token)', async () => {
+    expect(await hbomaxReader.open('revoked', 'profile-koen')).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('stops on another profile rather than read its viewing', async () => {
+    hbo.state.selectedProfileId = 'profile-beth';
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+      ok: false,
+      reason: 'profile-changed',
+    });
+  });
+
+  // The bearer follows the hosts the bootstrap names
+  it('never sends the bearer to a host off HBO Max', async () => {
+    hbo.state.routing = {
+      domain: 'api.hbomax.com.example.net',
+      env: 'prd',
+      homeMarket: 'emea',
+      tenant: 'beam',
+    };
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
+    expect(
+      hbo.state.calls.every(({ hostname }) => hostname.endsWith('.hbomax.com')),
+    ).toBe(true);
+  });
+
+  it('is changed when the bootstrap names no market', async () => {
+    hbo.state.routing = { domain: 'api.hbomax.com', env: 'prd' };
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+      reason: 'changed',
+    });
+  });
+
+  it('is unavailable when the service errors twice', async () => {
+    const users = (url: URL) => url.pathname === '/users/me';
+    hbo.state.failNext.push(
+      { match: users, status: 503, text: '' },
+      { match: users, status: 503, text: '' },
+    );
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+});
+
+const T0 = Date.parse('2026-11-29T21:48:24.059Z');
+const MIN = 60_000;
+const IMPORT = '2022-09-02T22:55:43.734Z';
+const LISTED = Date.parse('2025-10-25T23:00:00Z');
+
+const episode = (
+  id: string,
+  showId: string,
+  season: number,
+  number: number,
+  name = `Episode ${number}`,
+): FakeVideo => ({
+  episodeNumber: number,
+  firstAvailable: LISTED,
+  id,
+  name,
+  seasonNumber: season,
+  showId,
+  videoType: 'EPISODE',
+});
+
+/** A catalogue of `count` unplayed episodes, plus whatever a test adds */
+const catalogue = (count: number) => {
+  hbo.state.shows.set('show-filler', 'Filler');
+  for (let n = 0; n < count; n++) {
+    hbo.state.videos.push(
+      episode(`filler-${String(n).padStart(5, '0')}`, 'show-filler', 1, n),
+    );
+  }
+};
+
+const played = (
+  video: FakeVideo,
+  position: number,
+  runtime: number,
+  created: number | string,
+) => {
+  hbo.state.videos.push(video);
+  hbo.state.markers.set(video.id, {
+    created:
+      typeof created === 'string' ? created : new Date(created).toISOString(),
+    position,
+    runtime,
+  });
+};
+
+const opened = async (): Promise<HistorySession> => {
+  const open = await hbomaxReader.open(BEARER, 'profile-koen');
+  if (!open.ok) {
+    throw new Error(`not opened: ${open.reason}`);
+  }
+  return open.session;
+};
+
+type Read = Exclude<PageRead, Readonly<{ walking: unknown }>> | ReadFailure;
+
+/** Reads a page as the sync does: a fresh session per step until it's ready */
+const readPage = async (page: number): Promise<Read> => {
+  for (let step = 0; step < 50; step++) {
+    const read = await (await opened()).readPage(page, { hasTime: () => true });
+    if (!read.ok || !('walking' in read)) {
+      return read;
+    }
+  }
+  throw new Error('never ready');
+};
+
+const entriesOf = async (page = 0) => {
+  const read = await readPage(page);
+  if (!read.ok) {
+    throw new Error(`read failed: ${read.reason}`);
+  }
+  return read.page;
+};
+
+describe('hbomaxReader.readPage', () => {
+  beforeEach(() => {
+    hbo.state.shows.set('show-succession', 'Succession');
+    hbo.state.shows.set('show-hg', 'Heaven’s Gate: The Cult of Cults');
+  });
+
+  it('lists the market first, then reads in a fresh step', async () => {
+    catalogue(40);
+    played(episode('hg-3', 'show-hg', 1, 3), 3039, 3060, T0);
+    const session = await opened();
+    expect(await session.readPage(0, { hasTime: () => true })).toEqual({
+      ok: true,
+      walking: { page: 0, token: 'catalogue' },
+    });
+    expect(await entriesOf()).toEqual({
+      entries: [
+        {
+          key: 'urn:hbo:episode:hg-3',
+          row: {
+            episode: 3,
+            index: 0,
+            season: 1,
+            title: 'Heaven’s Gate: The Cult of Cults',
+            watchedAt: T0,
+            watchProvider: 'HBO Max',
+          },
+          watchedAt: T0,
+        },
+      ],
+      invalid: 0,
+      more: false,
+    });
+    // Page 1 is the end
+    expect(await entriesOf(1)).toEqual({
+      entries: [],
+      invalid: 0,
+      more: false,
+    });
+  });
+
+  it('merges every batch newest first', async () => {
+    catalogue(450);
+    // Spread across batches, the newest in the last one
+    played(episode('a-1', 'show-succession', 1, 1), 3200, 3300, T0 - 3 * MIN);
+    played(episode('zz-3', 'show-succession', 1, 3), 3200, 3300, T0);
+    played(episode('m-2', 'show-succession', 1, 2), 3200, 3300, T0 - MIN);
+    const { entries } = await entriesOf();
+    expect(entries.map(({ key }) => key)).toEqual([
+      'urn:hbo:episode:zz-3',
+      'urn:hbo:episode:m-2',
+      'urn:hbo:episode:a-1',
+    ]);
+  });
+
+  it('asks the markers about at most 100 ids at a time', async () => {
+    catalogue(420);
+    await entriesOf();
+    const markerCalls = hbo.state.calls.filter(({ pathname }) =>
+      pathname.startsWith('/markers/'),
+    );
+    expect(markerCalls.length).toBeGreaterThanOrEqual(5);
+    for (const url of markerCalls) {
+      const ids = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
+      expect(ids.split(',').length).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('drops previews, keeps unfinished plays for review and films without a row', async () => {
+    catalogue(10);
+    // An autoplayed preview: 2 seconds
+    played(episode('preview', 'show-succession', 2, 7), 2, 3380, T0);
+    // Stopped halfway
+    played(episode('half', 'show-succession', 1, 4), 1600, 3390, T0 - MIN);
+    // In the credits: 170 s before the end, at 94 %
+    played(
+      episode('credits', 'show-succession', 1, 5),
+      2774,
+      2944,
+      T0 - 2 * MIN,
+    );
+    // A film, finished
+    played(
+      {
+        episodeNumber: null,
+        firstAvailable: LISTED,
+        id: 'film',
+        name: 'King Richard',
+        seasonNumber: null,
+        showId: null,
+        videoType: 'MOVIE',
+      },
+      8400,
+      8680,
+      T0 - 3 * MIN,
+    );
+    const { entries } = await entriesOf();
+    expect(entries).toEqual([
+      expect.objectContaining({
+        key: 'urn:hbo:episode:half',
+        unfinished: true,
+        watchedAt: T0 - MIN,
+      }),
+      expect.objectContaining({
+        key: 'urn:hbo:episode:credits',
+        row: expect.objectContaining({ episode: 5 }),
+        watchedAt: T0 - 2 * MIN,
+      }),
+      { key: 'urn:hbo:feature:film', row: null, watchedAt: T0 - 3 * MIN },
+    ]);
+    expect(entries[1]).not.toHaveProperty('unfinished');
+  });
+
+  it('writes an import’s finished plays without a date, and none of its unfinished ones', async () => {
+    catalogue(10);
+    for (let n = 1; n <= 4; n++) {
+      played(episode(`imp-${n}`, 'show-succession', 3, n), 3700, 3772, IMPORT);
+    }
+    played(episode('imp-5', 'show-succession', 3, 5), 349, 3403, IMPORT);
+    const { entries } = await entriesOf();
+    expect(entries).toHaveLength(4);
+    for (const entry of entries) {
+      expect(entry.unfinished).toBeUndefined();
+      expect(entry.row?.watchedAt).toBeNull();
+      // Ordered by the import's date all the same
+      expect(entry.watchedAt).toBe(Date.parse(IMPORT));
+    }
+  });
+
+  it('names the shows by their own lookup when the videos don’t bring them', async () => {
+    hbo.state.includeShows = false;
+    catalogue(10);
+    played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
+    const { entries } = await entriesOf();
+    expect(entries[0]?.row?.title).toBe('Heaven’s Gate: The Cult of Cults');
+  });
+
+  // Skipped quietly, every episode would read as no history
+  it('is changed when no played episode can be named', async () => {
+    hbo.state.includeShows = false;
+    catalogue(10);
+    played(episode('hg-1', 'show-unknown', 1, 1), 2895, 2916, T0);
+    expect(await readPage(0)).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('pages a long history, saying there’s more', async () => {
+    catalogue(10);
+    for (let n = 0; n < 60; n++) {
+      played(
+        episode(`ep-${n}`, 'show-succession', 1, n + 1),
+        3300,
+        3360,
+        T0 - n * MIN,
+      );
+    }
+    const first = await entriesOf(0);
+    expect(first.entries).toHaveLength(50);
+    expect(first.more).toBe(true);
+    const second = await entriesOf(1);
+    expect(second.entries.map(({ key }) => key)).toEqual(
+      Array.from({ length: 10 }, (_, at) => `urn:hbo:episode:ep-${50 + at}`),
+    );
+    expect(second.more).toBe(false);
+  });
+
+  it('reads the market the bootstrap names', async () => {
+    hbo.state.homeMarket = 'amer';
+    catalogue(10);
+    played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
+    expect((await entriesOf()).entries).toHaveLength(1);
+    expect(
+      hbo.state.calls
+        .filter(({ pathname }) => pathname.startsWith('/markers/'))
+        .every(
+          ({ hostname }) => hostname === 'busy.any-amer.prd.api.hbomax.com',
+        ),
+    ).toBe(true);
+  });
+
+  it('renews a session state the markers no longer take, once', async () => {
+    catalogue(250);
+    played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
+    // Stops being taken after the first markers call
+    let markers = 0;
+    const real = hbo.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (String(input).includes('/markers/') && ++markers === 2) {
+        hbo.state.states.clear();
+      }
+      return real(input, init);
+    });
+    expect((await entriesOf()).entries).toHaveLength(1);
+  });
+
+  it('fails the read when a fresh state is refused too', async () => {
+    catalogue(10);
+    await readPage(1);
+    hbo.state.failNext.push(
+      ...[0, 1].map(() => ({
+        match: (url: URL) => url.pathname.startsWith('/markers/'),
+        status: 400,
+        text: '{"errors":[{"detail":"request is missing required request context"}]}',
+      })),
+    );
+    expect(await readPage(0)).toEqual({ ok: false, reason: 'read-failed' });
+  });
+
+  it('is signed out when the bearer is revoked mid-read', async () => {
+    catalogue(10);
+    await readPage(1);
+    hbo.state.failNext.push({
+      match: (url) => url.pathname.startsWith('/markers/'),
+      status: 400,
+      text: '{"errors":[{"code":"invalid.token"}]}',
+    });
+    expect(await readPage(0)).toEqual({ ok: false, reason: 'signed-out' });
+  });
+
+  it('is changed when every marker is out of shape', async () => {
+    catalogue(10);
+    played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
+    await readPage(1);
+    hbo.state.failNext.push({
+      match: (url) => url.pathname.startsWith('/markers/'),
+      status: 200,
+      text: '[{"id":"hg-1","when":"yesterday"}]',
+    });
+    expect(await entriesOf()).toEqual({ entries: [], invalid: 1, more: false });
+  });
+});

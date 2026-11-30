@@ -17,7 +17,7 @@ describe('sync tags', () => {
   });
 
   it('accepts every connected service’s tag around a uuid', () => {
-    for (const service of ['netflix', 'bbc', 'prime', 'appletv']) {
+    for (const service of ['netflix', 'bbc', 'prime', 'appletv', 'hbomax']) {
       expect(isSyncTag(`${service}-sync:${ID}`), service).toBe(true);
     }
   });

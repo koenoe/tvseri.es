@@ -34,7 +34,8 @@ export default function HistoryDayZero({
       </h3>
       <p className="mt-1 text-meta text-white/60">
         Years of episodes in one go, or every episode you finish on Netflix,
-        Prime Video, iPlayer, Apple TV+ or Plex from now on. Either is enough.
+        Prime Video, iPlayer, Apple TV+, HBO Max or Plex from now on. Either is
+        enough.
       </p>
       <div className="mt-4 flex flex-wrap gap-2.5">
         <ButtonLink

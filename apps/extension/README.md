@@ -1,6 +1,6 @@
 # tvseri.es extension (Chrome, MV3)
 
-Connects streaming services (Netflix, Prime Video, BBC iPlayer, Apple TV+) to a
+Connects streaming services (Netflix, Prime Video, BBC iPlayer, Apple TV+, HBO Max) to a
 tvseri.es account. The extension hands the service's browser session to
 tvseri.es once, against a short-lived code the site minted; sync then runs
 on the server. Nothing is sent before the viewer presses Continue on the
@@ -121,6 +121,7 @@ hand (workflow_dispatch) to retry a failed upload.
 | `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
 | `cookies` + `https://primevideo.com/*`, `https://*.primevideo.com/*` | Read the Prime Video session to send it once. No content scripts. |
 | `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
+| `cookies` + `https://api.hbomax.com/*`, `https://*.api.hbomax.com/*` | Read the HBO Max session to send it once. Only HBO Max's sign-in domain, not its website. No content scripts. |
 | `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request and why the last link failed. |
 | `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`). |
 | `http://localhost:3000/*` (dev copy only) | Replaces the line above in `dev-build/`'s manifest. |

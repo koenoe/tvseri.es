@@ -3,10 +3,10 @@ import { expect, type Page, test } from '@playwright/test';
 import { failRead, signInAs } from './helpers/session';
 
 /**
- * One read that fails never takes a page down: the show's list status,
- * Settings' sections and the Stats blocks each render with only the part
- * that read feeds failed. (Home's rows: `home-continue.spec.ts`; the show's
- * progress: `show-viewer-unavailable.spec.ts`; profiles:
+ * One read that fails never takes a page down: Settings' sections and the
+ * Stats blocks each render with only the part that read feeds failed.
+ * (Home's rows: `home-continue.spec.ts`; the show's viewer reads, progress
+ * and list status alike: `show-viewer-unavailable.spec.ts`; profiles:
  * `profile-outage.spec.ts`.)
  */
 
@@ -17,20 +17,6 @@ import { failRead, signInAs } from './helpers/session';
 const expectNoDataDownPage = async (page: Page) => {
   await expect(page.getByText('Something broke')).toHaveCount(0);
 };
-
-test('a failing list status leaves the show on screen', async ({ page }) => {
-  test.setTimeout(90_000);
-  await signInAs(page.context(), 'alex');
-  await failRead('alex', '/me/series/');
-  await page.goto('/136315/the-bear');
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'The Bear' }),
-  ).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('region', { name: 'Episodes' })).toBeVisible({
-    timeout: 30_000,
-  });
-  await expectNoDataDownPage(page);
-});
 
 test('a failing Plex status in Settings fails only its card', async ({
   page,

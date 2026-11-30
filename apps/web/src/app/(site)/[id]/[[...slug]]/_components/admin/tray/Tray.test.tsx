@@ -273,6 +273,31 @@ describe('the admin tray (phone sheet in jsdom)', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
+  it('says a failed save in a toast with Try again on a wide screen', async () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      addEventListener: () => {},
+      matches: true,
+      media,
+      removeEventListener: () => {},
+    }));
+    vi.mocked(savePreferredImages).mockRejectedValue(new Error('500'));
+    const { onClose } = renderTray();
+    fireEvent.click(radio(/^Backdrop 2 of 3/));
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Save for everyone' }),
+      );
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: expect.objectContaining({ label: 'Try again' }),
+        title: TOASTS.error,
+      }),
+    );
+    expect(radio(/^Backdrop 2 of 3/).getAttribute('aria-checked')).toBe('true');
+  });
+
   it('shows the loading state until TMDB answers', () => {
     setImagesLoad(SERVED.id, { status: 'loading' });
     vi.mocked(fetchJson).mockReturnValue(new Promise(() => {}));

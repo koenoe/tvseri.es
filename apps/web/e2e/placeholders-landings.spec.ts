@@ -20,8 +20,12 @@ import { measureParity } from './helpers/shellParity';
 
 const VIEWPORTS = namedViewports('desktop', 'phone');
 
-/** On a phone: one landing (they share the template) */
-const PHONE = new Set(['/genre/drama']);
+/**
+ * On a phone: a genre's hero (the shared landing hero) and a network's logo
+ * hero, which has its own skeleton with phone-only sizes (the logo, the
+ * meta line without the year)
+ */
+const PHONE = new Set(['/genre/drama', '/network/netflix']);
 
 /**
  * `position`: sections whose place and width are compared but not their

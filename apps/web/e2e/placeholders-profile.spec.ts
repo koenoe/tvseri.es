@@ -5,6 +5,7 @@ import {
   VIEWPORTS,
   type ViewportName,
 } from './helpers/placeholders';
+import { signInAs, stubFault } from './helpers/session';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -220,5 +221,89 @@ for (const viewport of SIZES) {
       });
       expectParity(measured, { maxShift: 0.02, names: ['circle-row'] });
     });
+  });
+}
+
+/**
+ * Get started's failure is the profile's centred card over the block's ghost
+ * (each "didn't load" look fits its context), so a failure keeps the
+ * block's size. nina is a new user; her watchlist read fails, which the
+ * block reads for the shows Pick one borrowed, to make it throw
+ * (a failed or broken Get started read only hides the block). The stub offers her no posters to mark as
+ * seen, the ghost draws the common eight, so step 2 differs by exactly the
+ * poster grid and everything else is exact. At 390 (69a75a3fc: on a phone
+ * the ghost's service chips wrapped unlike the real ones and its head
+ * overflowed the column).
+ */
+for (const viewport of ['phone'] as const) {
+  test(`Get started fails into its own ghost at ${VIEWPORTS[viewport].width}px`, async ({
+    browser,
+  }) => {
+    const measure = async (attribute: 'data-placeholder' | 'data-slot') => {
+      const context = await browser.newContext({
+        viewport: VIEWPORTS[viewport],
+      });
+      await signInAs(context, 'nina');
+      const page = await context.newPage();
+      await page.goto('/u/nina');
+      const section = page.locator(`[${attribute}="get-started"]`);
+      // a failed block's ghost only holds the space: hidden under the card
+      if (attribute === 'data-placeholder') {
+        await expect(section).toBeAttached();
+      } else {
+        await expect(section).toBeVisible();
+      }
+      if (attribute === 'data-placeholder') {
+        await expect(
+          page
+            .getByRole('alert')
+            .filter({ hasText: 'Get started didn’t load.' }),
+        ).toBeVisible();
+      }
+      const boxes = await page.evaluate((name) => {
+        const block = document.querySelector(`[${name}="get-started"]`);
+        const top = block?.getBoundingClientRect().top ?? 0;
+        const box = (selector: string) => {
+          const element = document.querySelector(selector);
+          const rect = element?.getBoundingClientRect();
+          return rect ? { height: rect.height, y: rect.top - top } : null;
+        };
+        return {
+          grid: box(`[${name}="get-started-step-2"] .grid`),
+          section: box(`[${name}="get-started"]`),
+          step1: box(`[${name}="get-started-step-1"]`),
+          step2: box(`[${name}="get-started-step-2"]`),
+          step3: box(`[${name}="get-started-step-3"]`),
+        };
+      }, attribute);
+      await context.close();
+      return boxes;
+    };
+    const loaded = await measure('data-slot');
+    await stubFault('nina', { includes: '/list/watchlist', mode: '500' });
+    const ghost = await measure('data-placeholder');
+    const posters = ghost.grid?.height ?? 0;
+    expect(posters).toBeGreaterThan(0);
+    // the heading, the intro and step 1 sit exactly where they will
+    expect(
+      Math.abs((ghost.step1?.y ?? 0) - (loaded.step1?.y ?? 0)),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs((ghost.step1?.height ?? 0) - (loaded.step1?.height ?? 0)),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs((ghost.step3?.height ?? 0) - (loaded.step3?.height ?? 0)),
+    ).toBeLessThanOrEqual(2);
+    // step 2 and the block differ by the eight posters only
+    expect(
+      Math.abs(
+        (ghost.step2?.height ?? 0) - (loaded.step2?.height ?? 0) - posters,
+      ),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(
+        (ghost.section?.height ?? 0) - (loaded.section?.height ?? 0) - posters,
+      ),
+    ).toBeLessThanOrEqual(2);
   });
 }

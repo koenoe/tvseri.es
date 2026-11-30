@@ -12,7 +12,7 @@ import { measureParity } from './helpers/shellParity';
  * one (Bryan Cranston). Career, Shows and the family lines depend on the
  * person, so the sections asserted are the ones whose size is the same for
  * everyone. A visitor reserves nothing for the watched line: it is
- * `SignedInOnly` space (`viewerHintsScript.test.ts`).
+ * `SignedInOnly` space (`SignedInOnly.test.tsx`, `viewerHintsScript.test.ts`).
  */
 
 const VIEWPORTS = namedViewports('desktop', 'phone');

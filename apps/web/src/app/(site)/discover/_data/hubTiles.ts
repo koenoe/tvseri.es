@@ -1,5 +1,15 @@
 import type { DurationBucket } from '@tvseri.es/schemas';
 
+import {
+  calendarGlyph,
+  globeGlyph,
+  languageGlyph,
+  tagGlyph,
+  variantBuildingGlyph,
+  variantHourglassGlyph,
+} from '@/components/ui/icon/glyphs';
+import type { Glyph } from '@/components/ui/icon/types';
+
 /**
  * The hub's hand-picked lens tiles: which countries,
  * languages, networks, themes and decades get a tile, which show dresses
@@ -26,6 +36,15 @@ export const LENS_LABELS: Readonly<Record<LensKey, string>> = {
   language: 'Language',
   network: 'Network',
   theme: 'Theme',
+};
+
+export const LENS_GLYPHS: Readonly<Record<LensKey, Glyph>> = {
+  country: globeGlyph,
+  decade: calendarGlyph,
+  duration: variantHourglassGlyph,
+  language: languageGlyph,
+  network: variantBuildingGlyph,
+  theme: tagGlyph,
 };
 
 /** A hand-picked show's TMDB id and image paths (`/abc.jpg`) */

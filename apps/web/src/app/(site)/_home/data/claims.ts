@@ -72,8 +72,8 @@ export function claimRow<T>(
  * nothing above it. A row whose read fails rejects (its section shows its
  * failed state) and claims nothing.
  */
-export function claimChain(start: Claimed = new Set()) {
-  let claimed: Promise<Claimed> = Promise.resolve(start);
+export function claimChain() {
+  let claimed = Promise.resolve<Claimed>(new Set());
   return {
     row<S, D>(
       source: Promise<S>,

@@ -1,7 +1,7 @@
 import type { Toy as ToyData } from '@tvseri.es/schemas';
 
 import ConnectedBy from './connected-by/ConnectedBy';
-import Versus from './versus/Versus';
+import VersusDeck from './versus/VersusDeck';
 import WhatsOn from './whats-on/WhatsOn';
 import WhereSet from './where-set/WhereSet';
 
@@ -25,6 +25,6 @@ export default function Toy({ toy }: Readonly<{ toy: ToyData }>) {
     case 'connected-by':
       return toy.paths.length > 0 ? <ConnectedBy paths={toy.paths} /> : null;
     case 'versus':
-      return toy.pairs.length > 0 ? <Versus pairs={toy.pairs} /> : null;
+      return toy.pairs.length > 0 ? <VersusDeck pairs={toy.pairs} /> : null;
   }
 }

@@ -5,7 +5,12 @@ import type { HistoryEntry, ReadFailure } from '@/lib/connections/reader';
 
 import { prepareDisneyCatalogue, seriesNameOf } from './catalogue';
 import { type DisneySession, LABEL } from './client';
-import { readContinueWatching, readStates } from './history';
+import {
+  readContinueWatching,
+  readFeedStates,
+  readStates,
+  type States,
+} from './history';
 import { type DatedState, playsOf } from './plays';
 import type { DisneyTitle } from './titles';
 
@@ -84,8 +89,8 @@ const nameSeries = async (
 
 /**
  * The feed's plays the catalogue doesn't already date. Only the feed's are
- * dropped: two catalogue titles may share a name (two films called The
- * Jungle Book), and each has its own pid.
+ * dropped: two catalogue titles may share a name (two films called
+ * The Glass Orchard), and each has its own pid.
  */
 const distinct = (
   plays: ReadonlyArray<Dated>,
@@ -191,25 +196,36 @@ export const sweep = async ({
       titles.set(item.pid, item.title);
     }
   }
-  const states = await readStates(session, [...titles.keys()], pace, hasTime);
+  const states = await readStates(
+    session,
+    [...catalogue.titles.keys()],
+    pace,
+    hasTime,
+  );
   if (!states.ok || 'outOfTime' in states) {
     return states.ok ? PENDING : states;
   }
-  const byState = [...states.dated].flatMap(([pid, state]): Dated[] => {
-    const title = titles.get(pid);
-    return title ? [{ state, title }] : [];
-  });
+  const feedIds = feed.items
+    .map(({ pid }) => pid)
+    .filter((pid) => !catalogue.titles.has(pid));
+  const feedStates = await readFeedStates(session, feedIds, pace, hasTime);
+  if (!feedStates.ok || 'outOfTime' in feedStates) {
+    return feedStates.ok ? PENDING : feedStates;
+  }
+  const datedOf = (dated: States['dated']) =>
+    [...dated].flatMap(([pid, state]): Dated[] => {
+      const title = titles.get(pid);
+      return title ? [{ state, title }] : [];
+    });
   // The feed's own date only for a play no state dates: it runs late
   const fromFeed = feed.items.flatMap(({ pid, state, title }): Dated[] =>
-    state && !states.dated.has(pid) ? [{ state, title }] : [],
+    state && !states.dated.has(pid) && !feedStates.dated.has(pid)
+      ? [{ state, title }]
+      : [],
   );
   const named = await nameSeries(
     session,
-    [
-      ...byState.filter(({ title }) => catalogue.titles.has(title.pid)),
-      ...byState.filter(({ title }) => !catalogue.titles.has(title.pid)),
-      ...fromFeed,
-    ],
+    [...datedOf(states.dated), ...datedOf(feedStates.dated), ...fromFeed],
     pace,
     hasTime,
   );
@@ -217,16 +233,12 @@ export const sweep = async ({
     return named;
   }
   const read = entriesOf(
-    distinct(
-      named.named,
-      ({ title }) =>
-        catalogue.titles.has(title.pid) && states.dated.has(title.pid),
-    ),
+    distinct(named.named, ({ title }) => states.dated.has(title.pid)),
   );
   return read.ok
     ? {
         entries: read.entries,
-        invalid: states.invalid + feed.invalid,
+        invalid: states.invalid + feedStates.invalid + feed.invalid,
         ok: true,
       }
     : read;

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { db } from '../../../test/db';
 import {
   type FakeDisney,
   type FakeTile,
@@ -223,6 +224,40 @@ describe('prepareDisneyCatalogue', () => {
     const titles = titlesOf(await prepareFully());
     expect(titles.has(pidOf('series-a-s1e1'))).toBe(false);
     expect(titles.has(pidOf('series-b-s1e1'))).toBe(true);
+  });
+
+  // One odd page would otherwise hold the market's listing up for every member
+  it('skips a series page in another shape and lists the rest', async () => {
+    for (const status of [200, 403]) {
+      disney.state.failNext.push({
+        match: (url) => url.pathname.endsWith('/page/entity-series-a'),
+        status,
+        text: '{"data":{}}',
+      });
+      const titles = titlesOf(await prepareFully());
+      expect(titles.has(pidOf('series-a-s1e1'))).toBe(false);
+      expect(titles.has(pidOf('series-b-s1e1'))).toBe(true);
+      db.reset();
+    }
+  });
+
+  it('reads odd page after odd page as changed', async () => {
+    for (const id of ['series-c', 'series-d']) {
+      disney.state.series.set(id, {
+        id,
+        name: id,
+        pid: pidOf(id),
+        seasons: [{ episodes: [episode(id, 1, 1)], id: `${id}-1` }],
+      });
+    }
+    disney.state.failNext.push(
+      ...['series-a', 'series-b', 'series-c'].map((id) => ({
+        match: (url: URL) => url.pathname.endsWith(`/page/entity-${id}`),
+        status: 200,
+        text: '{"data":{}}',
+      })),
+    );
+    expect(await prepareFully()).toEqual({ ok: false, reason: 'changed' });
   });
 
   it('stops as signed out on a 401 and goes on from there once linked again', async () => {

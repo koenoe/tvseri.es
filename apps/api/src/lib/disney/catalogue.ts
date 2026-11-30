@@ -3,7 +3,7 @@ import {
   prepareCatalogue,
 } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
-import type { ReadFailure } from '@/lib/connections/reader';
+import { MAX_FAILED_LOOKUPS, type ReadFailure } from '@/lib/connections/reader';
 
 import { type DisneySession, type Explored, exploreGet } from './client';
 import {
@@ -41,8 +41,22 @@ type Task =
 type Work = Readonly<{
   /** Pages and series queued once: a shelf links the same hub many times */
   seen: ReadonlyArray<string>;
+  /** Title pages skipped in a row as odd */
+  strikes?: number;
   tasks: ReadonlyArray<Task>;
 }>;
+
+/**
+ * A title's own page (a hub, a series, a season) that answers oddly is
+ * skipped, so one page can't hold the market's listing up for good. The
+ * navigation and the Series page can't be skipped, and nor can a signed-out
+ * session or an outage: those are tried again.
+ */
+const isTitlesOwn = (task: Task, failure: ReadFailure) =>
+  task.kind !== 'nav' &&
+  !(task.kind === 'page' && task.lists) &&
+  failure.reason !== 'signed-out' &&
+  failure.reason !== 'unavailable';
 
 const WEEK = 7 * 86_400_000;
 
@@ -181,7 +195,7 @@ const stepOf =
     session: DisneySession,
     pace: () => Promise<void>,
   ): CatalogueStep<Work, DisneyTitle> =>
-  async ({ seen, tasks }) => {
+  async ({ seen, strikes = 0, tasks }) => {
     const [task, ...rest] = tasks;
     if (!task) {
       return { entries: [], work: null };
@@ -189,23 +203,35 @@ const stepOf =
     await pace();
     const known = new Set(seen);
     const read = await readTask(session, task, known);
-    if ('ok' in read) {
+    const skipped = 'ok' in read && isTitlesOwn(task, read);
+    if ('ok' in read && !skipped) {
       return read;
     }
-    const { entries, first = [], later = [] } = read;
+    if (skipped && strikes + 1 >= MAX_FAILED_LOOKUPS) {
+      // Odd page after odd page: the pages changed, not one title
+      return readFailure('changed');
+    }
+    const { entries, first = [], later = [] } = 'ok' in read ? SKIP : read;
     for (const each of [...first, ...later]) {
       known.add(seenKey(each));
     }
     const left = [...first, ...rest, ...later];
     return {
       entries,
-      work: left.length > 0 ? { seen: [...known], tasks: left } : null,
+      work:
+        left.length > 0
+          ? {
+              seen: [...known],
+              strikes: skipped ? strikes + 1 : 0,
+              tasks: left,
+            }
+          : null,
     };
   };
 
 /**
  * A series' name from its own page, for an episode the catalogue found on a
- * hub. Null when the page is gone or doesn't say.
+ * hub. Null when the page is gone, odd or doesn't say.
  */
 export const seriesNameOf = async (
   session: DisneySession,
@@ -218,9 +244,13 @@ export const seriesNameOf = async (
   if (read === 'skip') {
     return { name: null, ok: true };
   }
-  return 'ok' in read
-    ? read
-    : { name: pageTitleOf(read.body) ?? null, ok: true };
+  if ('ok' in read) {
+    // Only a session or an outage holds the run up, as in the listing
+    return read.reason === 'signed-out' || read.reason === 'unavailable'
+      ? read
+      : { name: null, ok: true };
+  }
+  return { name: pageTitleOf(read.body) ?? null, ok: true };
 };
 
 /**

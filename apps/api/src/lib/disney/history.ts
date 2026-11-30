@@ -36,7 +36,7 @@ const StateSchema = v.object({
   timestamp: v.optional(v.string()),
 });
 
-type States = Readonly<{
+export type States = Readonly<{
   /** By pid: only titles played */
   dated: ReadonlyMap<string, DatedState>;
   /** States outside the known shape: left out, counted */
@@ -102,14 +102,40 @@ export const readStates = async (
   return { dated, invalid, ok: true };
 };
 
+/**
+ * The feed's ids, asked on their own: whether they're pids was never
+ * measured (the research paired them with states by row), so a refusal
+ * means they aren't, and the feed's own dates stand. Only a signed-out
+ * session or an outage fails the run.
+ */
+export const readFeedStates = async (
+  session: DisneySession,
+  ids: ReadonlyArray<string>,
+  pace: () => Promise<void>,
+  hasTime: () => boolean,
+): Promise<States | Readonly<{ ok: true; outOfTime: true }> | ReadFailure> => {
+  const read = await readStates(session, ids, pace, hasTime);
+  return read.ok ||
+    read.reason === 'signed-out' ||
+    read.reason === 'unavailable'
+    ? read
+    : { dated: new Map(), invalid: 0, ok: true };
+};
+
+/** The pages send numbers as "3" or 3 */
+const NumberSchema = v.union([
+  v.number(),
+  v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),
+]);
+
 const CwItemSchema = v.object({
   browse: v.optional(v.object({ pageId: v.optional(v.string()) })),
-  durationMs: v.optional(v.number()),
+  durationMs: v.optional(NumberSchema),
   episodicMetadata: v.optional(
     v.object({
-      episodeNumber: v.optional(v.number()),
+      episodeNumber: v.optional(NumberSchema),
       episodeTitle: v.optional(v.string()),
-      seasonNumber: v.optional(v.number()),
+      seasonNumber: v.optional(NumberSchema),
     }),
   ),
   id: v.pipe(v.string(), v.minLength(1)),

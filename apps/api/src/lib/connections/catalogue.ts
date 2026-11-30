@@ -166,7 +166,9 @@ export const prepareCatalogue = async <Work, Entry>({
     return { entries, ok: true };
   }
   const progressKey = `${name}:build:${builder}`;
-  let build = (await getCacheItem<Build<Work, Entry>>(progressKey)) ?? null;
+  const stored = (await getCacheItem<Build<Work, Entry>>(progressKey)) ?? null;
+  // Progress stored before this store was shared has no `work`: list anew
+  let build = stored && 'work' in stored ? stored : null;
   if (!build) {
     const until = wholeSecond(now);
     build = {

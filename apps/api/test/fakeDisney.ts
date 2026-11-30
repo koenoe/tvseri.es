@@ -67,7 +67,11 @@ export const fakeDisney = () => {
     country: 'GB' as string | null,
     /** Answers a request with this status and body instead, once each */
     failNext: [] as Array<
-      Readonly<{ match: (url: URL) => boolean; status: number; text: string }>
+      Readonly<{
+        match: (url: URL, body: unknown) => boolean;
+        status: number;
+        text: string;
+      }>
     >,
     issued: 0,
     /** Display text and deeplink of each navigation page, by id */
@@ -370,7 +374,7 @@ export const fakeDisney = () => {
     const body =
       typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     state.calls.push({ body, url });
-    const failure = state.failNext.findIndex(({ match }) => match(url));
+    const failure = state.failNext.findIndex(({ match }) => match(url, body));
     if (failure !== -1) {
       const [fail] = state.failNext.splice(failure, 1);
       return new Response(fail?.text, { status: fail?.status });

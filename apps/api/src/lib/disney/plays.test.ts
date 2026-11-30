@@ -10,7 +10,7 @@ import type { DisneyTitle } from './titles';
  */
 
 const MINUTE = 60_000;
-const AT = Date.parse('2024-05-11T18:00:00Z');
+const AT = Date.parse('2025-03-08T18:00:00Z');
 
 const episodeOf = (
   number: number,

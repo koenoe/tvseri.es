@@ -164,7 +164,7 @@ describe('disneyReader.open', () => {
 });
 
 const MINUTE = 60_000;
-const AT = Date.parse('2024-05-11T18:00:00Z');
+const AT = Date.parse('2025-03-08T18:00:00Z');
 const iso = (at: number) => new Date(at).toISOString().replace('.000', '');
 const FINISHED = { percent: 100, playhead: 0, secondsRemaining: 0 };
 const FLOOR = { percent: 3, playhead: 0, secondsRemaining: 0 };
@@ -224,7 +224,7 @@ describe('disneyReader’s history', () => {
     });
     disney.play(later?.pid ?? '', {
       ...FINISHED,
-      timestamp: '2024-06-01T20:00:00.123Z',
+      timestamp: '2025-04-01T20:00:00.123Z',
     });
     disney.play(pidOf('film-up'), { ...FINISHED, timestamp: iso(AT - MINUTE) });
     expect(entriesOf(await readAll())).toEqual([
@@ -235,10 +235,10 @@ describe('disneyReader’s history', () => {
           index: 0,
           season: 2,
           title: 'The Bear',
-          watchedAt: Date.parse('2024-06-01T20:00:00.123Z'),
+          watchedAt: Date.parse('2025-04-01T20:00:00.123Z'),
           watchProvider: 'Disney+',
         },
-        watchedAt: Date.parse('2024-06-01T20:00:00.123Z'),
+        watchedAt: Date.parse('2025-04-01T20:00:00.123Z'),
       },
       expect.objectContaining({
         key: 'series-bear-s1e2',
@@ -272,37 +272,37 @@ describe('disneyReader’s history', () => {
   // page does, asked once a run
   it('names an episode found without its series from its series page', async () => {
     // Its series page lists no season: only Home shows the episode
-    disney.state.series.set('series-mike', {
-      id: 'series-mike',
-      name: 'Mike',
-      pid: pidOf('series-mike'),
+    disney.state.series.set('series-quill', {
+      id: 'series-quill',
+      name: 'Quill',
+      pid: pidOf('series-quill'),
       seasons: [],
     });
     disney.addToHome({
       episode: 1,
-      id: 'mike-s1e1',
+      id: 'quill-s1e1',
       kind: 'episode',
-      pid: pidOf('mike-s1e1'),
+      pid: pidOf('quill-s1e1'),
       runtime: 1800,
       season: 1,
-      seriesId: 'series-mike',
-      title: 'Thief',
+      seriesId: 'series-quill',
+      title: 'Opening Night',
     });
     disney.addSeries('series-other', 'Other', [1]);
-    disney.play(pidOf('mike-s1e1'), { ...FINISHED, timestamp: iso(AT) });
+    disney.play(pidOf('quill-s1e1'), { ...FINISHED, timestamp: iso(AT) });
     const entries = entriesOf(await readAll());
     expect(entries).toEqual([
       expect.objectContaining({
-        key: 'mike-s1e1',
-        row: expect.objectContaining({ episode: 1, season: 1, title: 'Mike' }),
+        key: 'quill-s1e1',
+        row: expect.objectContaining({ episode: 1, season: 1, title: 'Quill' }),
       }),
     ]);
-    expect(disney.callsTo('/page/entity-series-mike')).toHaveLength(2);
+    expect(disney.callsTo('/page/entity-series-quill')).toHaveLength(2);
   });
 
   it('counts a binge left at the floor, and leaves a lone floor episode for review', async () => {
-    const wrexham = disney.addSeries('series-w', 'Welcome Here', [4]);
-    const episodes = wrexham.seasons[0]?.episodes ?? [];
+    const harbour = disney.addSeries('series-h', 'Harbour Lights', [4]);
+    const episodes = harbour.seasons[0]?.episodes ?? [];
     // Back to back, 25 minutes each
     for (const [at, episode] of episodes.slice(0, 3).entries()) {
       disney.play(episode.pid, {
@@ -319,10 +319,10 @@ describe('disneyReader’s history', () => {
     expect(
       entries.map(({ key, unfinished }) => [key, unfinished ?? false]),
     ).toEqual([
-      ['series-w-s1e4', true],
-      ['series-w-s1e3', false],
-      ['series-w-s1e2', false],
-      ['series-w-s1e1', false],
+      ['series-h-s1e4', true],
+      ['series-h-s1e3', false],
+      ['series-h-s1e2', false],
+      ['series-h-s1e1', false],
     ]);
   });
 
@@ -345,12 +345,12 @@ describe('disneyReader’s history', () => {
       // Not in the catalogue: the feed is its only source
       {
         durationMs: 2_700_000,
-        episode: { episode: 4, season: 1, title: 'Rocket Man' },
-        id: 'cw-rocket',
+        episode: { episode: 4, season: 1, title: 'Low Tide' },
+        id: 'cw-lantern',
         lastEngagement: AT,
         percent: 40,
-        seriesId: 'series-rocket',
-        title: 'Inside the Rocket',
+        seriesId: 'series-lantern',
+        title: 'The Lantern Keepers',
       },
       // "Watch Next Episode": dated with the request's time
       {
@@ -365,11 +365,11 @@ describe('disneyReader’s history', () => {
     const entries = entriesOf(await readAll());
     expect(entries).toEqual([
       {
-        key: 'cw-rocket',
+        key: 'cw-lantern',
         row: expect.objectContaining({
           episode: 4,
           season: 1,
-          title: 'Inside the Rocket',
+          title: 'The Lantern Keepers',
         }),
         unfinished: true,
         watchedAt: AT,
@@ -398,20 +398,88 @@ describe('disneyReader’s history', () => {
     ]);
   });
 
+  // Whether the feed's ids are pids was never measured
+  it('keeps the feed’s own dates when userState refuses its ids', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.state.continueWatching.push({
+      durationMs: 2_700_000,
+      episode: { episode: 2, season: 1, title: 'Low Tide' },
+      id: 'cw-lantern',
+      lastEngagement: AT,
+      percent: 40,
+      title: 'The Lantern Keepers',
+    });
+    disney.state.failNext.push({
+      match: (url, body) =>
+        url.pathname.endsWith('/userState') &&
+        JSON.stringify(body).includes('cw-lantern'),
+      status: 400,
+      text: '{"errors":[{"code":"bad.request"}]}',
+    });
+    expect(entriesOf(await readAll())).toEqual([
+      expect.objectContaining({
+        key: 'cw-lantern',
+        unfinished: true,
+        watchedAt: AT,
+      }),
+    ]);
+  });
+
+  // The explore pages send "3"; the feed may too
+  it('reads the feed’s season and episode numbers sent as text', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.state.failNext.push({
+      match: (url) => url.pathname.endsWith('/partner/continueWatching'),
+      status: 200,
+      text: JSON.stringify({
+        data: {
+          continueWatching: {
+            items: [
+              {
+                durationMs: 2_700_000,
+                episodicMetadata: {
+                  episodeNumber: '2',
+                  episodeTitle: 'Low Tide',
+                  seasonNumber: '1',
+                },
+                id: 'cw-lantern',
+                title: 'The Lantern Keepers',
+                type: 'episode',
+                watchHistory: {
+                  lastEngagementEpochMs: AT,
+                  progressPercentage: 40,
+                },
+              },
+            ],
+          },
+        },
+      }),
+    });
+    expect(entriesOf(await readAll())).toEqual([
+      expect.objectContaining({
+        key: 'cw-lantern',
+        row: expect.objectContaining({ episode: 2, season: 1 }),
+      }),
+    ]);
+  });
+
   it('keeps two films that share a name: each has its own pid', async () => {
     disney.addSeries('series-x', 'X', [1]);
     disney.addToHome(
-      filmTile('film-book-1967', 'The Jungle Book'),
-      filmTile('film-book-2016', 'The Jungle Book'),
+      filmTile('film-orchard-1971', 'The Glass Orchard'),
+      filmTile('film-orchard-2019', 'The Glass Orchard'),
     );
-    disney.play(pidOf('film-book-1967'), { ...FINISHED, timestamp: iso(AT) });
-    disney.play(pidOf('film-book-2016'), {
+    disney.play(pidOf('film-orchard-1971'), {
+      ...FINISHED,
+      timestamp: iso(AT),
+    });
+    disney.play(pidOf('film-orchard-2019'), {
       ...FINISHED,
       timestamp: iso(AT + MINUTE),
     });
     expect(entriesOf(await readAll()).map(({ key }) => key)).toEqual([
-      'film-book-2016',
-      'film-book-1967',
+      'film-orchard-2019',
+      'film-orchard-1971',
     ]);
   });
 

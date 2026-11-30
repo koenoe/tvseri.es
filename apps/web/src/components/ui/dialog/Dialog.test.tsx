@@ -161,6 +161,17 @@ describe('Dialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.documentElement.style.overflow).toBe('');
   });
+
+  // The ⋯ sheet ran past a 360px screen: the grid's implicit `auto` column
+  // took its nowrap label as the panel's minimum width
+  it('lets the screen size its panel, never the content: one minmax(0, 1fr) column', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.classList.contains('grid')).toBe(true);
+    expect(dialog.classList.contains('grid-cols-1')).toBe(true);
+  });
 });
 
 describe('SideSheet', () => {

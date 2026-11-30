@@ -208,6 +208,73 @@ describe('planWall', () => {
     ]);
   });
 
+  // A tall Focus with fewer than two tiles beside it left a hole a tile high
+  describe('Focus beside the open tiles, the watched ones in one group', () => {
+    /** One season of `count`, these watched, Next up the first open one. */
+    const plan = (count: number, watched: ReadonlyArray<number>) => {
+      const marked = markEpisodes(
+        view({
+          seasons: [
+            { airedEpisodeCount: count, episodeCount: count, seasonNumber: 1 },
+          ],
+          watched: Object.fromEntries(
+            watched.map((n) => [
+              `S01E${String(n).padStart(2, '0')}`,
+              record(JUL_2025),
+            ]),
+          ),
+        }),
+        1,
+        season(1, count),
+        { episodeNumber: 1, seasonNumber: 1 },
+      );
+      return planWall(marked, INITIAL_WALL_VIEW);
+    };
+    const watchedGroup = (slots: ReadonlyArray<WallSlot>) => {
+      const at = slots.findIndex((slot) => slot.kind === 'heading');
+      return {
+        headings: slots.filter((slot) => slot.kind === 'heading'),
+        items: slots
+          .slice(at + 1)
+          .reduce(
+            (sum, slot) =>
+              sum +
+              (slot.kind === 'stack'
+                ? slot.items.length
+                : slot.kind === 'compact'
+                  ? 1
+                  : 0),
+            0,
+          ),
+        open: slots
+          .slice(0, at)
+          .filter((slot) => slot.kind === 'unwatched' || slot.kind === 'focus'),
+      };
+    };
+
+    it('stands tall with two open tiles beside it; every other one watched is one group', () => {
+      const wall = plan(10, [2, 4, 6, 8, 10]);
+      expect(wall.focusLayout).toBe('tall');
+      const group = watchedGroup(wall.slots);
+      expect(group.headings).toEqual([
+        expect.objectContaining({ label: '5 watched' }),
+      ]);
+      expect(group.items).toBe(5);
+      expect(group.open).toHaveLength(5);
+    });
+
+    it('spans the row with fewer than two beside it', () => {
+      const wall = plan(4, [3, 4]);
+      expect(wall.focusLayout).toBe('wide');
+      const group = watchedGroup(wall.slots);
+      expect(group.headings).toEqual([
+        expect.objectContaining({ label: '2 watched' }),
+      ]);
+      expect(group.items).toBe(2);
+      expect(group.open).toHaveLength(2);
+    });
+  });
+
   it('folds two seasons of one length alike, with Next up in the season or not', () => {
     const tiles = (count: number, nextSeason: number) => {
       const marked = markEpisodes(

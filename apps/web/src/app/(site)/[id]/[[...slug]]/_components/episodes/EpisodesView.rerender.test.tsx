@@ -2,13 +2,8 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import MarkingProvider from '@/lib/marking/MarkingProvider';
-import type { SeriesBase } from '@/lib/marking/types';
-
-import ShowProvider from '../../_lib/ShowProvider';
-import type { ShowSummary } from '../../_lib/show';
-import EpisodesView from './EpisodesView';
-import { record, season, view } from './testData';
+import { record, view } from './testData';
+import { SEASON_ONE, Wall } from './testWall';
 import { STILL_SIZES } from './tileParts';
 
 /** Every tile draws its still: the stills drawn are the tiles rendered. */
@@ -24,29 +19,9 @@ vi.mock('./Still', async (importOriginal) => {
   };
 });
 
-const SEASON = season(1, 12);
-const show: ShowSummary = {
-  backdrop: '',
-  id: 1,
-  logo: '',
-  nextEpisodeToAir: null,
-  seasons: [
-    {
-      airDate: '2024-06-01',
-      airedEpisodeCount: 12,
-      episodeCount: 12,
-      seasonNumber: 1,
-      title: 'Season 1',
-    },
-  ],
-  slug: 'show',
-  status: 'Ended',
-  title: 'Show',
-};
-
 // E01–E04 watched (one stack), E05 Next up, E06–E12 open
 const before = view({
-  seasons: [{ airedEpisodeCount: 12, episodeCount: 12, seasonNumber: 1 }],
+  seasons: SEASON_ONE,
   watched: {
     S01E01: record(1),
     S01E02: record(2),
@@ -54,22 +29,6 @@ const before = view({
     S01E04: record(4),
   },
 });
-
-function Wall({ marks }: Readonly<{ marks: SeriesBase }>) {
-  return (
-    <MarkingProvider>
-      <ShowProvider show={show}>
-        <EpisodesView
-          personal
-          season={{ episodes: SEASON, seasonNumber: 1 }}
-          seasonNumber={1}
-          seriesId={1}
-          view={marks}
-        />
-      </ShowProvider>
-    </MarkingProvider>
-  );
-}
 
 describe('the wall on a mark', () => {
   it('re-renders the tile marked and the Focus count, nothing else', () => {

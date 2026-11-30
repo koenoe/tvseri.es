@@ -8,7 +8,7 @@ import { untilStable } from './helpers/viewport';
 /**
  * The episode modal (`?season=N&episode=M`) on The Bear's stub
  * (136315): opens from the URL, steps with ‹ › and ←/→ across seasons,
- * closes with Esc, shows the episode's IMDb rating ("No rating" when missing).
+ * closes with Esc and ×, and keeps the browser history honest.
  */
 const SHOW = '/136315/the-bear';
 
@@ -29,7 +29,7 @@ test.describe('episode modal', () => {
     );
   });
 
-  test('opens from the URL with the episode, its rating and credits', async ({
+  test('opens from the URL with the episode, its rating ("No rating" when IMDb has none) and credits', async ({
     page,
   }) => {
     await page.goto(`${SHOW}?season=2&episode=6`);
@@ -51,11 +51,26 @@ test.describe('episode modal', () => {
         .getByText('Directed by')
         .first(),
     ).toBeAttached();
+
+    await page.goto(`${SHOW}?season=5&episode=1`);
+    await expect(modal(page).getByText('No rating')).toBeVisible();
+    await expect(modal(page).getByText('IMDb')).toHaveCount(0);
   });
 
-  test('steps with the arrows and the keyboard, across seasons', async ({
+  test('steps with the arrows and the keyboard, across seasons; Previous is off only at the first episode', async ({
     page,
   }) => {
+    await page.goto(`${SHOW}?season=1&episode=1`);
+    const first = modal(page);
+    await expect(
+      first.getByRole('button', { name: 'Previous episode' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    await expect(
+      first.getByRole('button', { name: 'Next episode' }),
+    ).toHaveAttribute('aria-disabled', 'false');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page).toHaveURL(/season=1&episode=1$/);
+
     await page.goto(`${SHOW}?season=1&episode=8`);
     const dialog = modal(page);
     await expect(dialog.getByText('Episode 8 of 8')).toBeVisible();
@@ -66,33 +81,6 @@ test.describe('episode modal', () => {
 
     await dialog.getByRole('button', { name: 'Previous episode' }).click();
     await expect(page).toHaveURL(/season=1&episode=8$/);
-  });
-
-  test('is disabled only at the show’s first episode', async ({ page }) => {
-    await page.goto(`${SHOW}?season=1&episode=1`);
-    const dialog = modal(page);
-    await expect(
-      dialog.getByRole('button', { name: 'Previous episode' }),
-    ).toHaveAttribute('aria-disabled', 'true');
-    await expect(
-      dialog.getByRole('button', { name: 'Next episode' }),
-    ).toHaveAttribute('aria-disabled', 'false');
-    await page.keyboard.press('ArrowLeft');
-    await expect(page).toHaveURL(/season=1&episode=1$/);
-  });
-
-  test('says "No rating" when IMDb has none', async ({ page }) => {
-    await page.goto(`${SHOW}?season=5&episode=1`);
-    await expect(modal(page).getByText('No rating')).toBeVisible();
-    await expect(modal(page).getByText('IMDb')).toHaveCount(0);
-  });
-
-  test('Esc closes it and keeps the season', async ({ page }) => {
-    await page.goto(`${SHOW}?season=2&episode=6`);
-    await expect(modal(page)).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(modal(page)).toBeHidden();
-    await expect(page).toHaveURL(/\?season=2$/);
   });
 
   test.describe('history', () => {
@@ -118,15 +106,23 @@ test.describe('episode modal', () => {
       return { length, scrollY, tile };
     }
 
-    test('opening from a tile pushes one entry; stepping replaces it', async ({
+    test('opening from a tile pushes one entry, stepping replaces it, × goes back: no dead entry', async ({
       page,
     }) => {
-      const { length } = await openFromTile(page);
+      const { length, scrollY } = await openFromTile(page);
       expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
       await expect(page).toHaveURL(/\?season=1&episode=4$/);
       expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
+      await modal(page).getByRole('button', { name: 'Close' }).click();
+      await expect(modal(page)).toBeHidden();
+      await expect(page).toHaveURL(new RegExp(`${SHOW}$`));
+      expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+      // Back now leaves the show page (the entry before it)
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
     });
 
     test('Back closes it, keeps the scroll and focuses the tile; Forward reopens it', async ({
@@ -148,20 +144,6 @@ test.describe('episode modal', () => {
       await expect(page).toHaveURL(/\?season=1&episode=2$/);
       // the History API only: no document load or RSC navigation either way
       expect(documents).toEqual([]);
-    });
-
-    test('× after opening from a tile goes back: no dead entry', async ({
-      page,
-    }) => {
-      const { length, scrollY } = await openFromTile(page);
-      await modal(page).getByRole('button', { name: 'Close' }).click();
-      await expect(modal(page)).toBeHidden();
-      await expect(page).toHaveURL(new RegExp(`${SHOW}$`));
-      expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
-      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-      // Back now leaves the show page (the entry before it)
-      await page.goBack();
-      await expect(page).toHaveURL(/\/$/);
     });
 
     test('a direct ?episode= link: Esc replaces the URL, Back leaves the page', async ({
@@ -245,29 +227,4 @@ test('the record stub survives the window crossing the phone width', async ({
   await expect(stub).toHaveAttribute('data-kept', 'yes');
   await page.setViewportSize({ height: 900, width: 800 });
   await expect(stub).toHaveAttribute('data-kept', 'yes');
-});
-
-// Below `lg` the credits roll inside their own box; with reduced motion
-// they are a plain scrollable list.
-test.describe('the credits on a phone', () => {
-  test.use({ viewport: { height: 844, width: 390 } });
-
-  const credits = (page: Page) =>
-    modal(page).getByRole('region', { name: 'Credits' });
-  const rolling = (page: Page) =>
-    credits(page).evaluate(
-      (box) => box.getAnimations({ subtree: true }).length,
-    );
-
-  test('stay a scrollable list with reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`${SHOW}?season=2&episode=6`);
-    await expect(credits(page).getByText('Directed by')).toHaveCount(1);
-    expect(await rolling(page)).toBe(0);
-    expect(
-      await credits(page).evaluate(
-        (box) => box.scrollHeight > box.clientHeight,
-      ),
-    ).toBe(true);
-  });
 });

@@ -105,8 +105,9 @@ const historyArb = (withUnfinished: boolean): fc.Arbitrary<History> =>
         daysBack += entry.gap;
         return entryOf({ ...entry, daysBack }, index);
       });
+      // 0: a page with no entries but more after it (iPlayer's unwatched plays)
       return fc
-        .array(fc.integer({ max: 4, min: 1 }), {
+        .array(fc.integer({ max: 4, min: 0 }), {
           maxLength: entries.length,
           minLength: entries.length,
         })
@@ -119,6 +120,9 @@ const historyArb = (withUnfinished: boolean): fc.Arbitrary<History> =>
             }
             pages.push(entries.slice(at, at + size));
             at += size;
+          }
+          if (at < entries.length) {
+            pages.push(entries.slice(at));
           }
           return { entries, pages };
         });
@@ -287,7 +291,11 @@ const drive = async (
             }
             return {
               ok: true,
-              page: { entries: history.pages[page] ?? [], invalid: 0 },
+              page: {
+                entries: history.pages[page] ?? [],
+                invalid: 0,
+                more: page < history.pages.length,
+              },
             };
           },
           get secret() {

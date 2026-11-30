@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { HERO_PROMPT_SLOT } from '../hero/heroLayout';
 import PromptCard from './PromptCard';
 
 const ignore = () => {};
@@ -29,7 +30,25 @@ const lengthOf = (classes: DOMTokenList, prefix: RegExp) => {
   return 0;
 };
 
+/** Classes that move a box sideways on a phone: a margin or a left/right offset without an md+ prefix */
+const PHONE_SIDEWAYS =
+  /^(?:max-md:)?-?(?:m|mx|ml|mr|ms|me|left|right|inset-x)-/;
+
 describe('PromptCard', () => {
+  // On a phone the card sat 4px left of the 24px gutter (e06d7bb3f): its
+  // slot pulled it out with `-mx-1`. Neither moves it sideways there.
+  it('on a phone, sits on the page gutter: neither the card nor its slot moves it sideways', () => {
+    render(<PromptCard answers={ANSWERS} seriesTitle="The Bear" />);
+
+    const card = screen.getByRole('group', {
+      name: 'Where are you in this series?',
+    });
+    const sideways = [...HERO_PROMPT_SLOT.split(' '), ...card.classList].filter(
+      (name) => PHONE_SIDEWAYS.test(name),
+    );
+    expect(sideways).toEqual([]);
+  });
+
   it.each(['Just starting', 'I’m up to…', 'Finished it all', 'Not now'])(
     'on a phone, %s is a 44px touch target around its smaller pill',
     (name) => {

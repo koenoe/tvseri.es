@@ -2,6 +2,7 @@
 // No sign-in leaves the browser until Continue; before that a full code is
 // only checked.
 
+import { closeSoon } from './closeSoon.js';
 import {
   DECLINED_KEY,
   disclosure,
@@ -92,6 +93,9 @@ const setBusy = (on) => {
   submit.textContent = on ? 'Connecting…' : 'Continue';
   input.readOnly = on;
 };
+
+// Calls off a close set after a link (closeSoon)
+let stayOpen = () => {};
 
 // The site's check of the code on screen (`reply` null while it runs).
 // Continue waits for an account, so a code someone else sent never links
@@ -300,6 +304,7 @@ const takeFailure = async (id) => {
 
 // A pending request for the service wins over its linked state
 const open = async (id) => {
+  stayOpen();
   service = id;
   for (const node of logos) {
     paintTile(node.parentElement, node, id);
@@ -325,6 +330,7 @@ const open = async (id) => {
 
 // Repainted, as a link may have just landed
 const showHome = async () => {
+  stayOpen();
   const from = service;
   service = null;
   pending = null;
@@ -421,6 +427,8 @@ const link = async () => {
   if (busy || !isCode(input.value) || !named()) {
     return;
   }
+  // The site asked for this link: its card is waiting to show it land
+  const asked = pending?.code === input.value;
   setBusy(true);
   say('', null);
   const reply = await chrome.runtime
@@ -434,6 +442,10 @@ const link = async () => {
     pending = null;
     showDone(result.profile, true);
     title.focus();
+    // After the focus above, which would call it off
+    if (asked) {
+      stayOpen = closeSoon(window);
+    }
     return;
   }
   // Said here, so not again when the popup next opens

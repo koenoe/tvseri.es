@@ -2,7 +2,15 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 /**
  * The extension's popup (apps/extension/popup.html + popup.js), run as the
@@ -89,6 +97,8 @@ beforeAll(async () => {
     'text/html',
   ).body.innerHTML;
   vi.stubGlobal('chrome', chrome);
+  // A link the site asked for closes the popup 1.5 s on: never jsdom's window
+  vi.spyOn(window, 'close').mockImplementation(() => undefined);
   // "Use another code" clears a result under a Web Lock, which jsdom lacks
   Object.defineProperty(navigator, 'locks', {
     configurable: true,
@@ -414,6 +424,70 @@ describe('while it links', () => {
     expect(cancel()?.hasAttribute('aria-disabled')).toBe(false);
     expect(input()?.readOnly).toBe(false);
     session.data.delete('failed:netflix');
+    await reopen();
+  });
+});
+
+describe('after a link', () => {
+  const close = vi.fn();
+
+  beforeEach(() => {
+    vi.spyOn(window, 'close').mockImplementation(close);
+    close.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.spyOn(window, 'close').mockImplementation(() => undefined);
+  });
+
+  /** The site's request, as the worker hands it over */
+  const request = async (code: string) => {
+    const pending = { at: Date.now(), code, service: 'netflix' };
+    session.data.set('pending', pending);
+    for (const listener of storageListeners) {
+      listener({ pending: { newValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+  };
+
+  /** Continue, then 1.5 s with nothing pressed */
+  const linkAndWait = async (reply: Reply) => {
+    linkReply = reply;
+    vi.useFakeTimers();
+    continueButton()?.click();
+    await vi.advanceTimersByTimeAsync(1500);
+    vi.useRealTimers();
+    session.data.delete('pending');
+    session.data.delete('failed:netflix');
+  };
+
+  it('closes the popup once the site’s request is linked, back to its card', async () => {
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    await request('1357');
+    await linkAndWait({ ok: true, profile: 'Koen' });
+    expect(done()?.hidden).toBe(false);
+    expect(close).toHaveBeenCalledOnce();
+    await reopen();
+  });
+
+  it('stays open when the link fails, its reason and Continue still there', async () => {
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    await request('1358');
+    await linkAndWait({ ok: false, reason: 'signed-out' });
+    expect(note()).toMatch(/isn’t signed in to Netflix/);
+    expect(close).not.toHaveBeenCalled();
+    await reopen();
+  });
+
+  it('stays open after a code typed in by hand', async () => {
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    type('1359');
+    await settle();
+    await linkAndWait({ ok: true, profile: 'Koen' });
+    expect(done()?.hidden).toBe(false);
+    expect(close).not.toHaveBeenCalled();
     await reopen();
   });
 });

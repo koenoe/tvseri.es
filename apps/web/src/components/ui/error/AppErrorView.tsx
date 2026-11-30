@@ -4,8 +4,6 @@ import { useEffect, useState, useTransition } from 'react';
 
 import Header from '@/components/header/Header';
 
-import DataDownView from './DataDownView';
-import { isDataDown } from './dataDown';
 import OfflineView from './OfflineView';
 import RetryButton from './RetryButton';
 import ServerErrorView from './ServerErrorView';
@@ -28,8 +26,8 @@ const digestOf = (error: unknown) =>
 
 /**
  * What an error boundary shows: offline when the browser
- * has no connection (it retries by itself once it's back), data down for a
- * `DataDownError`, else the 500 with the Error ID. Try again is the
+ * has no connection (it retries by itself once it's back), else the 500 with
+ * the Error ID. Try again is the
  * boundary's `retry()`, in a transition, so the button shows it's working
  * and the offline page stays up until the retry settles.
  */
@@ -57,9 +55,6 @@ export default function AppErrorView({ error, retry }: Props) {
 
   if (!online || (wasOffline && retrying)) {
     return <OfflineView header={header} retry={button} />;
-  }
-  if (isDataDown(error)) {
-    return <DataDownView header={header} retry={button} />;
   }
   const errorId = digestOf(error);
   return <ServerErrorView errorId={errorId} header={header} retry={button} />;

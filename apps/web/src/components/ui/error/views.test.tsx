@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 
 import AppErrorView from './AppErrorView';
-import { DataDownError } from './dataDown';
 import ForbiddenView from './ForbiddenView';
 import NotFoundView from './NotFoundView';
 import type { NotFoundShow } from './notFoundShow';
@@ -120,18 +119,6 @@ describe('AppErrorView', () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
-  it('shows data down for a DataDownError', () => {
-    setOnline(true);
-    render(<AppErrorView error={new DataDownError()} retry={vi.fn()} />);
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Our series data is on a break.',
-      }),
-    ).toBeTruthy();
-    expect(screen.queryByText(/Error ID/)).toBeNull();
-  });
-
   it('is off air while offline, and retries once the browser is back', () => {
     setOnline(false);
     const retry = vi.fn();
@@ -161,10 +148,6 @@ describe('the site footer under an error view', () => {
     ['401', () => <UnauthorizedView variant="default" />],
     ['403', () => <ForbiddenView />],
     ['500', () => <AppErrorView error={new Error('boom')} retry={vi.fn()} />],
-    [
-      'data down',
-      () => <AppErrorView error={new DataDownError()} retry={vi.fn()} />,
-    ],
   ])('the %s hides the footer with its own rule', (_, view) => {
     setOnline(true);
     const { container } = render(view());

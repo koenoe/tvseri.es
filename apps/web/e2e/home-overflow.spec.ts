@@ -154,9 +154,9 @@ for (const width of WIDTHS) {
             }
           }
           // the card is the section its label names; the row follows its subline
-          const card = document
-            .getElementById('if-you-liked-label')
-            ?.closest('section');
+          const card = document.querySelector(
+            'section[aria-label^="If you liked"]',
+          );
           const row = card?.querySelector('h3')?.nextElementSibling;
           if (!card || !row) out.push('no If you liked card');
           else
@@ -317,10 +317,10 @@ for (const width of WIDTHS) {
         await expect(heading(page, 'One season in stills')).toBeVisible();
         await arrived(page);
         const problems = await page
-          .locator('#stills-label')
-          .evaluate((label, viewport) => {
+          .locator('section[aria-label="One season in stills"] > div')
+          .first()
+          .evaluate((card, viewport) => {
             const out: string[] = [];
-            const card = label.parentElement;
             if (!card) {
               return ['no card'];
             }

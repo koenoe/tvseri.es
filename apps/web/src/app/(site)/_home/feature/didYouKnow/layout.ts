@@ -26,8 +26,6 @@ export const DECK = cn(
 export const DECK_LABEL =
   'absolute top-6 right-4 left-4 z-3 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] lg:right-10 lg:left-10';
 
-export const DECK_LABEL_ID = 'did-you-know-label';
-
 /**
  * The dots (`PageDots`), the deck's only control: bottom left below lg,
  * under the text, as the Countdown's; bottom right from lg. Placed by

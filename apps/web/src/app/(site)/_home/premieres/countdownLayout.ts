@@ -15,9 +15,6 @@ import cn from '@/lib/cn';
 
 import { PICTURE_CARD } from '../pictureCard';
 
-/** The label inside the card names the section */
-export const COUNTDOWN_LABEL_ID = 'countdown-label';
-
 /** A picture card (`PICTURE_CARD`): the backdrops reach a pixel past it */
 export const COUNTDOWN_CARD = cn(
   PICTURE_CARD,

@@ -13,7 +13,6 @@ import PathSwitcher from './PathSwitcher';
 import { endOf, startOf } from './viewerPaths';
 
 /** One Connected by per page: its label names the section */
-const LABEL_ID = 'connected-by-label';
 
 const titleOf = (path: ConnectedPath) =>
   pathTitle(startOf(path)?.title ?? '', endOf(path)?.title ?? '');
@@ -36,14 +35,16 @@ export default function ConnectedBy({
     <MomentLabel
       className={PATH_LABEL}
       glyph={routeGlyph}
-      id={LABEL_ID}
       title={TOY_TITLE['connected-by']}
     />
   );
   return (
     <MomentFrame name="toy">
       <div className={PAGE_COLUMN}>
-        <section aria-labelledby={LABEL_ID} className={CONNECTED_CARD}>
+        <section
+          aria-label={TOY_TITLE['connected-by']}
+          className={CONNECTED_CARD}
+        >
           <PathSwitcher chains={chains} label={label} titles={titles} />
         </section>
       </div>

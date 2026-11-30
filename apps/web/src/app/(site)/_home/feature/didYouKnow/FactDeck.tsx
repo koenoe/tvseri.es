@@ -10,7 +10,7 @@ import cn from '@/lib/cn';
 
 import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
-import { DECK, DECK_DOTS, DECK_LABEL, DECK_LABEL_ID } from './layout';
+import { DECK, DECK_DOTS, DECK_LABEL } from './layout';
 
 /** The slides are on the page already: nothing to warm before a press */
 const NOTHING_TO_WARM = () => undefined;
@@ -44,11 +44,10 @@ export default function FactDeck({
   };
   const labels = dotLabels(titles);
   return (
-    <section aria-labelledby={DECK_LABEL_ID} className={DECK}>
+    <section aria-label={FEATURE_TITLE['did-you-know']} className={DECK}>
       <MomentLabel
         className={DECK_LABEL}
         glyph={infoGlyph}
-        id={DECK_LABEL_ID}
         title={FEATURE_TITLE['did-you-know']}
       />
       {/* A region that is always there: one that appears with its text is

@@ -30,8 +30,6 @@ import { STILLS_MAX } from './stillsLayout';
 
 type Stills = Extract<Feature, Readonly<{ kind: 'stills' }>>;
 
-const LABEL_ID = 'stills-label';
-
 const FACTS = `${BINGE_HEADLINE_FACTS} ${STILLS_FACTS_LINE}`;
 
 /**
@@ -68,12 +66,11 @@ export default function SeasonInStills({
   }));
   return (
     <MomentFrame name="feature">
-      <section aria-labelledby={LABEL_ID} className={PAGE_COLUMN}>
+      <section aria-label={FEATURE_TITLE.stills} className={PAGE_COLUMN}>
         <div className={STILLS_CARD}>
           <MomentLabel
             className={STILLS_LABEL}
             glyph={variantFilmStripGlyph}
-            id={LABEL_ID}
             title={FEATURE_TITLE.stills}
           />
           <h3 className={STILLS_HEADLINE}>

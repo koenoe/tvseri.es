@@ -59,6 +59,78 @@ const NETFLIX_ID = {
   value: 'session-value',
 };
 
+type TabListener = (id: number, change: Readonly<{ status?: string }>) => void;
+const tabListeners = new Set<TabListener>();
+
+/** Each tab's site storage, as the read in it sees `localStorage` */
+type Site = Readonly<Record<string, unknown>> | 'unreadable';
+const sites = new Map<number, Site>();
+let nextTabId = 100;
+/** What a tab opened for the read holds once it loads; null never loads */
+let openedSite: Site | null = {};
+
+const storageOf = (items: Readonly<Record<string, unknown>>) => {
+  const keys = Object.keys(items);
+  return {
+    getItem: (key: string) =>
+      key in items ? JSON.stringify(items[key]) : null,
+    key: (index: number) => keys[index] ?? null,
+    length: keys.length,
+  };
+};
+
+const tabs = {
+  create: vi.fn(async () => {
+    const id = nextTabId++;
+    const site = openedSite;
+    if (site) {
+      sites.set(id, site);
+      // Loads on its own, after the worker starts listening
+      setTimeout(() => {
+        for (const listener of tabListeners) {
+          listener(id, { status: 'complete' });
+        }
+      }, 0);
+    }
+    return { id };
+  }),
+  get: vi.fn(async (id: number) => ({ id, status: 'loading' })),
+  onUpdated: {
+    addListener: (listener: TabListener) => tabListeners.add(listener),
+    removeListener: (listener: TabListener) => tabListeners.delete(listener),
+  },
+  query: vi.fn(async (): Promise<ReadonlyArray<{ id: number }>> => []),
+  remove: vi.fn(async (id: number) => {
+    sites.delete(id);
+  }),
+};
+
+/** Runs the worker's function as Chrome would, against the tab's storage */
+const scripting = {
+  executeScript: vi.fn(
+    async ({
+      args = [],
+      func,
+      target,
+    }: Readonly<{
+      args?: ReadonlyArray<unknown>;
+      func: (...args: ReadonlyArray<unknown>) => unknown;
+      target: Readonly<{ tabId: number }>;
+    }>) => {
+      const site = sites.get(target.tabId);
+      if (!site || site === 'unreadable') {
+        throw new Error('Cannot access contents of the page');
+      }
+      vi.stubGlobal('localStorage', storageOf(site));
+      try {
+        return [{ result: func(...args) }];
+      } finally {
+        vi.stubGlobal('localStorage', undefined);
+      }
+    },
+  ),
+};
+
 const chrome = {
   action: {
     openPopup: vi.fn(async () => undefined),
@@ -81,7 +153,9 @@ const chrome = {
     },
     onStartup: ignore,
   },
+  scripting,
   storage: { local: area(), onChanged: ignore, session: area() },
+  tabs,
 };
 
 const fetchMock = vi.fn();
@@ -103,6 +177,13 @@ beforeEach(() => {
   fetchMock.mockReset();
   chrome.cookies.getAll.mockReset();
   chrome.cookies.getAll.mockResolvedValue([]);
+  sites.clear();
+  openedSite = {};
+  tabs.create.mockClear();
+  tabs.remove.mockClear();
+  tabs.query.mockReset();
+  tabs.query.mockResolvedValue([]);
+  scripting.executeScript.mockClear();
   for (const storage of [chrome.storage.local, chrome.storage.session]) {
     storage.data.clear();
     storage.get.mockClear();
@@ -125,7 +206,10 @@ const fromSite = (origin: string, message: unknown) => {
 const fromPopup = async (message: unknown) => {
   const sendResponse = vi.fn();
   const async = listeners.internal[0]?.(message, { id: 'self' }, sendResponse);
-  await settle();
+  // A read in a tab takes a few turns (the tab loads, the script runs)
+  for (let turn = 0; turn < 20 && !sendResponse.mock.calls.length; turn++) {
+    await settle();
+  }
   return { async, sendResponse };
 };
 
@@ -317,6 +401,146 @@ describe('a link from the popup’s Continue', () => {
     await fromPopup(LINK);
     expect(linked()).toEqual({ ok: true, profile: 'Koen' });
     expect(chrome.storage.session.data.has('failed:netflix')).toBe(false);
+  });
+});
+
+describe('a Disney+ link, read from the site’s own storage', () => {
+  const LINK = { code: '4829', service: 'disney', type: 'link' };
+  const CLIENT = 'disney-svod-3d9324fc';
+  const base64url = (text: string) => Buffer.from(text).toString('base64url');
+  /** A refresh token as Disney+ issues them: a JWT, its `iat` in seconds */
+  const token = (iat: number) =>
+    `${base64url('{"alg":"none"}')}.${base64url(JSON.stringify({ iat }))}.sig`;
+  const signIn = (client: string, iat: number, profile?: string) => ({
+    [`__bam_sdk_access--${client}_prod`]: {
+      context: { refreshToken: token(iat) },
+    },
+    ...(profile
+      ? {
+          [`__bam_sdk_session_info--${client}_prod`]: {
+            profile: { id: profile },
+          },
+        }
+      : {}),
+  });
+  const sent = () =>
+    JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Readonly<{
+      storage?: unknown;
+    }>;
+
+  // A fresh answer per call: a body reads once
+  beforeEach(() => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ ok: true, profile: 'Koen' }),
+    );
+  });
+
+  it('sends the sign-in under the client id the API refreshes with, not a newer one of another client', async () => {
+    openedSite = {
+      ...signIn('disney-svod-00000000', 2_000, 'someone-else'),
+      ...signIn(CLIENT, 1_000, 'mine'),
+    };
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
+    expect(sent().storage).toEqual({
+      profileId: 'mine',
+      refreshToken: token(1_000),
+    });
+  });
+
+  it('without that client’s keys, sends the newest sign-in with its own profile', async () => {
+    openedSite = {
+      ...signIn('disney-svod-aaaaaaaa', 2_000, 'newer'),
+      ...signIn('disney-svod-bbbbbbbb', 1_000, 'older'),
+    };
+    await fromPopup(LINK);
+    expect(sent().storage).toEqual({
+      profileId: 'newer',
+      refreshToken: token(2_000),
+    });
+  });
+
+  it('asks for a profile when signed in without one picked, sending nothing', async () => {
+    openedSite = signIn(CLIENT, 1_000);
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'no-profile',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('is signed out with no sign-in stored', async () => {
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('says Disney+ didn’t load when its tab can’t be read (it left the site), and closes the tab', async () => {
+    openedSite = 'unreadable';
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'site-not-loaded',
+    });
+    const opened = await tabs.create.mock.results[0]?.value;
+    expect(tabs.remove).toHaveBeenCalledWith(opened.id);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(chrome.storage.session.data.get('failed:disney')).toBe(
+      'site-not-loaded',
+    );
+  });
+
+  it('says Disney+ didn’t load when its tab never finishes loading', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      openedSite = null;
+      const sendResponse = vi.fn();
+      listeners.internal[0]?.(LINK, { id: 'self' }, sendResponse);
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(sendResponse).toHaveBeenCalledWith({
+        ok: false,
+        reason: 'site-not-loaded',
+      });
+      expect(tabs.remove).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reads an open disneyplus.com tab where it is, opening none', async () => {
+    tabs.query.mockResolvedValue([{ id: 7 }]);
+    sites.set(7, signIn(CLIENT, 1_000, 'mine'));
+    await fromPopup(LINK);
+    expect(tabs.create).not.toHaveBeenCalled();
+    expect(sent().storage).toMatchObject({ profileId: 'mine' });
+  });
+
+  it('opens one background tab for a Continue pressed again during the read', async () => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    const first = vi.fn();
+    const second = vi.fn();
+    listeners.internal[0]?.(LINK, { id: 'self' }, first);
+    listeners.internal[0]?.(LINK, { id: 'self' }, second);
+    for (let turn = 0; turn < 20 && !second.mock.calls.length; turn++) {
+      await settle();
+    }
+    expect(tabs.create).toHaveBeenCalledTimes(1);
+    expect(first).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
+    expect(second).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
+  });
+
+  it('closes a tab an earlier read left open before it opens another', async () => {
+    chrome.storage.session.data.set('readTab', 55);
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    await fromPopup(LINK);
+    expect(tabs.remove).toHaveBeenCalledWith(55);
+    expect(tabs.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      tabs.create.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(chrome.storage.session.data.has('readTab')).toBe(false);
   });
 });
 

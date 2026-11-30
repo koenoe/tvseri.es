@@ -8,6 +8,8 @@ import {
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
+import { APP_TILES } from '@/components/brand/appTiles';
+
 import { connectedService } from '.';
 
 /**
@@ -22,10 +24,14 @@ type Services = Readonly<{
       string,
       Readonly<{
         cookieDomain?: string;
+        /** The popup tile's ground: the site's tile's colours */
+        ground: string;
         name: string;
         site: string;
         /** A sign-in kept in the site's own storage, read in its tab */
         storageOrigin?: string;
+        /** The client id whose keys the storage read prefers */
+        storageClientId?: string;
       }>
     >
   >;
@@ -44,6 +50,9 @@ const { SERVICE_IDS, SERVICES } = (await import(
 const { isCode, PENDING_TTL_MS } = (await import(
   extensionFile('consent.js').href
 )) as Consent;
+const { PRODUCTION_ORIGIN } = (await import(
+  extensionFile('origins.js').href
+)) as Readonly<{ PRODUCTION_ORIGIN: string }>;
 const manifest = JSON.parse(
   readFileSync(extensionFile('manifest.json'), 'utf8'),
 ) as Readonly<{
@@ -94,44 +103,67 @@ describe('the extension and the site', () => {
     expect(SERVICES.disney?.cookieDomain).toBeUndefined();
   });
 
-  it.each(COOKIE_SERVICES)(
-    'may read %s’s cookies: its domain, and its subdomains when the session is there',
-    (id) => {
+  // The whole list, compared exactly: a wildcard, another host or
+  // `<all_urls>` slipped in fails here
+  it('asks for exactly the hosts its services and the site need', () => {
+    const cookieHosts = COOKIE_SERVICES.flatMap((id) => {
       const domain = SERVICES[id]?.cookieDomain;
-      expect(domain).toBeTypeOf('string');
-      const own = manifest.host_permissions.filter(
-        (host) =>
-          host === `https://${domain}/*` || host.endsWith(`.${domain}/*`),
-      );
-      expect(own).toEqual(
-        SUBDOMAINS[id as keyof typeof SUBDOMAINS]
-          ? [`https://${domain}/*`, `https://*.${domain}/*`]
-          : [`https://${domain}/*`],
-      );
-    },
-  );
-
-  // Its own origin only: no subdomains, nothing the read doesn't open
-  it.each(STORAGE_SERVICES)(
-    'may run its storage read in %s’s site, on that origin alone',
-    (id) => {
-      const origin = SERVICES[id]?.storageOrigin;
-      expect(origin).toMatch(/^https:\/\/[a-z0-9.-]+$/);
-      const host = new URL(origin ?? '').hostname;
-      expect(
-        manifest.host_permissions.filter((pattern) => pattern.includes(host)),
-      ).toEqual([`${origin}/*`]);
-      expect(host.endsWith(SERVICES[id]?.site ?? '')).toBe(true);
-    },
-  );
+      return SUBDOMAINS[id as keyof typeof SUBDOMAINS]
+        ? [`https://${domain}/*`, `https://*.${domain}/*`]
+        : [`https://${domain}/*`];
+    });
+    const storageHosts = STORAGE_SERVICES.map(
+      (id) => `${SERVICES[id]?.storageOrigin}/*`,
+    );
+    expect([...manifest.host_permissions].sort()).toEqual(
+      [...cookieHosts, ...storageHosts, `${PRODUCTION_ORIGIN}/*`].sort(),
+    );
+  });
 
   // `scripting` draws the store's closest review: only while a service needs it
-  it('asks for scripting exactly when a service is read from its site’s storage', () => {
-    expect(manifest.permissions.includes('scripting')).toBe(
-      STORAGE_SERVICES.length > 0,
-    );
-    expect(manifest.permissions).not.toContain('tabs');
+  it('asks for exactly the permissions its reads need', () => {
+    const expected = [
+      ...(COOKIE_SERVICES.length > 0 ? ['cookies'] : []),
+      ...(STORAGE_SERVICES.length > 0 ? ['scripting'] : []),
+      'storage',
+    ];
+    expect([...manifest.permissions].sort()).toEqual(expected.sort());
   });
+
+  it.each(STORAGE_SERVICES)('runs its storage read on %s’s own site', (id) => {
+    const origin = SERVICES[id]?.storageOrigin;
+    expect(origin).toMatch(/^https:\/\/[a-z0-9.-]+$/);
+    expect(
+      new URL(origin ?? '').hostname.endsWith(SERVICES[id]?.site ?? ''),
+    ).toBe(true);
+  });
+
+  // The API refreshes the token with this client id: the read prefers its keys
+  it('reads Disney+ under the client id the API refreshes with', () => {
+    const client = readFileSync(
+      new URL(
+        '../../../../../../../api/src/lib/disney/client.ts',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    expect(client).toContain(
+      `'x-bamsdk-client-id': '${SERVICES.disney?.storageClientId}'`,
+    );
+  });
+
+  it.each(CONNECTION_SERVICES)(
+    'draws %s’s popup tile on the site’s tile ground',
+    (id) => {
+      const colours = SERVICES[id]?.ground.match(/#[0-9a-f]{6}/gi) ?? [];
+      expect(colours.length).toBeGreaterThan(0);
+      for (const colour of colours) {
+        expect(APP_TILES[id].tile.ground.toLowerCase()).toContain(
+          colour === '#000000' ? 'bg-black' : colour.toLowerCase(),
+        );
+      }
+    },
+  );
 
   it('keeps a site’s request as long as its code lives', () => {
     expect(PENDING_TTL_MS).toBe(LINK_CODE_LIFETIME_MS);

@@ -260,11 +260,13 @@ const retry = () => document.querySelector<HTMLButtonElement>('#retry');
 const done = () => document.querySelector<HTMLElement>('#done');
 
 /** Back to the list with Cancel, then the service again */
-const reopen = async () => {
+const reopen = async (service = 'netflix') => {
   document.querySelector<HTMLButtonElement>('#cancel')?.click();
   await settle();
   await settle();
-  document.querySelector<HTMLButtonElement>('button[value="netflix"]')?.click();
+  document
+    .querySelector<HTMLButtonElement>(`button[value="${service}"]`)
+    ?.click();
   await settle();
   await settle();
 };
@@ -339,6 +341,20 @@ describe('the link’s outcome', () => {
     expect(note()).toBe('');
   });
 
+  // Disney+ is read in its own tab: its failures name Disney+, not tvseri.es
+  it.each([
+    [
+      'site-not-loaded',
+      'Disney+ didn’t load. Open disneyplus.com in this browser, then try again.',
+    ],
+    ['no-profile', 'Pick a profile on Disney+, then try again.'],
+  ])('says why a Disney+ read failed: %s', async (reason, text) => {
+    session.data.set('failed:disney', reason);
+    await reopen('disney');
+    expect(note()).toBe(text);
+    await reopen();
+  });
+
   it('says a failure it showed itself only then', async () => {
     checkReply = async () => ({ ok: true, username: 'jemoeder' });
     type('4321');
@@ -372,6 +388,21 @@ describe('the link’s outcome', () => {
     await settle();
     expect(document.querySelector<HTMLElement>('#service')?.hidden).toBe(false);
     expect(done()?.hidden).toBe(false);
+  });
+});
+
+describe('the consent line', () => {
+  const sentence = () => document.querySelector('#disclosure')?.textContent;
+
+  it('says a Disney+ tab may open in the background, and only for Disney+', async () => {
+    await reopen('disney');
+    expect(sentence()).toBe(
+      'Sends your Disney+ sign-in to tvseri.es once, encrypted, to read your viewing history. Disconnect deletes it. A Disney+ tab may open in the background while it reads.',
+    );
+    await reopen();
+    expect(sentence()).toBe(
+      'Sends your Netflix sign-in to tvseri.es once, encrypted, to read your viewing history. Disconnect deletes it.',
+    );
   });
 });
 

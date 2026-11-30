@@ -32,30 +32,62 @@ const LINK_TIMEOUT_MS = 25_000;
 // link's own wait
 const TAB_LOAD_TIMEOUT_MS = 12_000;
 
+// chrome.storage.session: the tab the worker opened for a read, until it
+// closes it. One left behind (the worker stopped mid-read) is closed before
+// the next read opens another
+const READ_TAB_KEY = 'readTab';
+
 /**
  * Runs in the service's tab, so it must stand alone. Returns the refresh
  * token and the profile it was minted for, nothing else: the access token
- * and the rest of the site's storage stay in the tab.
+ * and the rest of the site's storage stay in the tab. The site keys both by
+ * its client id (`__bam_sdk_access--<client>_<env>`), and an older client's
+ * keys may linger: the API's client wins, else the newest token, and the
+ * profile is always the one stored beside that token.
  */
-function readDisneySignIn() {
-  const stored = (prefix) => {
-    for (let index = 0; index < localStorage.length; index++) {
-      const key = localStorage.key(index);
-      if (key?.startsWith(prefix)) {
-        try {
-          return JSON.parse(localStorage.getItem(key) ?? 'null');
-        } catch {
-          return null;
-        }
+function readDisneySignIn(clientId) {
+  const ACCESS = '__bam_sdk_access--';
+  const SESSION = '__bam_sdk_session_info--';
+  const parsed = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? 'null');
+    } catch {
+      return null;
+    }
+  };
+  // A JWT's issue time, 0 for a token that isn't one
+  const issuedAt = (token) => {
+    try {
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const iat = JSON.parse(atob(payload)).iat;
+      return typeof iat === 'number' ? iat : 0;
+    } catch {
+      return 0;
+    }
+  };
+  const signIns = [];
+  for (let index = 0; index < localStorage.length; index++) {
+    const key = localStorage.key(index);
+    if (key?.startsWith(ACCESS)) {
+      const token = parsed(key)?.context?.refreshToken;
+      if (typeof token === 'string') {
+        signIns.push({ suffix: key.slice(ACCESS.length), token });
       }
     }
-    return null;
-  };
-  const refreshToken = stored('__bam_sdk_access--')?.context?.refreshToken;
-  const profileId = stored('__bam_sdk_session_info--')?.profile?.id;
+  }
+  const own = signIns.filter(({ suffix }) => suffix.startsWith(clientId));
+  const chosen = (own.length > 0 ? own : signIns).reduce(
+    (best, signIn) =>
+      !best || issuedAt(signIn.token) > issuedAt(best.token) ? signIn : best,
+    null,
+  );
+  if (!chosen) {
+    return { profileId: null, refreshToken: null };
+  }
+  const profileId = parsed(`${SESSION}${chosen.suffix}`)?.profile?.id;
   return {
     profileId: typeof profileId === 'string' ? profileId : null,
-    refreshToken: typeof refreshToken === 'string' ? refreshToken : null,
+    refreshToken: chosen.token,
   };
 }
 
@@ -87,56 +119,109 @@ const loaded = (tabId) =>
     })();
   });
 
-const readTab = async (tabId) => {
+/**
+ * Throws when the script can't run: a tab Chrome put to sleep, or one that
+ * left the site (a redirect), which the host permission doesn't cover
+ */
+const readTab = async (tabId, config) => {
   const [frame] = await chrome.scripting.executeScript({
+    args: [config.storageClientId],
     func: readDisneySignIn,
     target: { tabId },
   });
-  return frame?.result ?? null;
+  if (!frame?.result) {
+    throw new Error('The read returned nothing');
+  }
+  return frame.result;
+};
+
+/** A background tab on the site, read once and closed; never two at once */
+const readInNewTab = async (config) => {
+  const { [READ_TAB_KEY]: left } =
+    await chrome.storage.session.get(READ_TAB_KEY);
+  if (left !== undefined) {
+    await chrome.tabs.remove(left).catch(() => {});
+  }
+  const tab = await chrome.tabs.create({
+    active: false,
+    url: `${config.storageOrigin}/`,
+  });
+  await chrome.storage.session.set({ [READ_TAB_KEY]: tab.id });
+  try {
+    await loaded(tab.id);
+    return await readTab(tab.id, config);
+  } finally {
+    await chrome.tabs.remove(tab.id).catch(() => {});
+    await chrome.storage.session.remove(READ_TAB_KEY);
+  }
 };
 
 /**
  * The sign-in a site keeps in its own storage, read in one of its tabs. An
- * open tab is read where it is; without one (or one Chrome has put to
- * sleep), a background tab is opened for the read and closed after.
+ * open tab is read where it is; without one (or one that can't be read), a
+ * background tab is opened for the read and closed after. Throws when the
+ * site didn't load.
  */
-const readSiteStorage = async (origin) => {
-  const [open] = await chrome.tabs.query({ url: `${origin}/*` });
+const readSiteStorage = async (config) => {
+  const [open] = await chrome.tabs.query({ url: `${config.storageOrigin}/*` });
   if (open?.id !== undefined) {
-    const read = await readTab(open.id).catch(() => null);
+    const read = await readTab(open.id, config).catch(() => null);
     if (read) {
       return read;
     }
   }
-  const tab = await chrome.tabs.create({ active: false, url: `${origin}/` });
-  try {
-    await loaded(tab.id);
-    return await readTab(tab.id);
-  } finally {
-    await chrome.tabs.remove(tab.id).catch(() => {});
-  }
+  return readInNewTab(config);
 };
 
-/** What the link posts besides its code: the cookie jar, or the site's stored sign-in */
+// A Continue pressed again (the popup reopened) joins the read under way
+// rather than opening a second tab. Lost with the worker, which is fine: the
+// stored tab id closes what a stopped read left
+const reading = new Map();
+const readSiteStorageOnce = (config) => {
+  const running = reading.get(config.storageOrigin);
+  if (running) {
+    return running;
+  }
+  const read = readSiteStorage(config).finally(() =>
+    reading.delete(config.storageOrigin),
+  );
+  reading.set(config.storageOrigin, read);
+  return read;
+};
+
+/**
+ * What the link posts besides its code (the cookie jar, or the site's
+ * stored sign-in), or why there's nothing to post
+ */
 const sessionOf = async (config) => {
   if (config.storageOrigin) {
-    const signIn = await readSiteStorage(config.storageOrigin);
-    return signIn?.refreshToken && signIn.profileId
-      ? {
-          cookies: [],
-          storage: {
-            profileId: signIn.profileId,
-            refreshToken: signIn.refreshToken,
-          },
-        }
-      : null;
+    const signIn = await readSiteStorageOnce(config).catch(() => null);
+    if (!signIn) {
+      return { reason: 'site-not-loaded' };
+    }
+    if (!signIn.refreshToken) {
+      return { reason: 'signed-out' };
+    }
+    // Signed in, but on the profile picker
+    if (!signIn.profileId) {
+      return { reason: 'no-profile' };
+    }
+    return {
+      session: {
+        cookies: [],
+        storage: {
+          profileId: signIn.profileId,
+          refreshToken: signIn.refreshToken,
+        },
+      },
+    };
   }
   const cookies = await chrome.cookies.getAll({
     domain: config.cookieDomain,
   });
   return cookies.some((cookie) => cookie.name === config.sessionCookie)
-    ? { cookies: cookies.map(cookieForApi) }
-    : null;
+    ? { session: { cookies: cookies.map(cookieForApi) } }
+    : { reason: 'signed-out' };
 };
 
 // The route is public (the extension can't hold the site's API key): the
@@ -146,9 +231,9 @@ async function link({ code, service }) {
   if (!config) {
     return { ok: false, reason: 'unavailable' };
   }
-  const session = await sessionOf(config);
+  const { reason, session } = await sessionOf(config);
   if (!session) {
-    return { ok: false, reason: 'signed-out' };
+    return { ok: false, reason };
   }
   const response = await fetch(`${SITE_ORIGIN}${linkPath(service)}`, {
     body: JSON.stringify({

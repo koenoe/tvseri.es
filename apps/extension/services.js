@@ -31,6 +31,9 @@ export const SERVICES = {
     name: 'Disney+',
     shortName: 'Disney+',
     site: 'disneyplus.com',
+    // The client id the API refreshes with (x-bamsdk-client-id): the site
+    // keys its storage by it, and older clients' keys may linger
+    storageClientId: 'disney-svod-3d9324fc',
     storageOrigin: 'https://www.disneyplus.com',
   },
   // The session cookie lives on the API's own domain, not the site's

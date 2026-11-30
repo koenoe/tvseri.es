@@ -722,6 +722,38 @@ describe('planHome (properties)', () => {
     );
   });
 
+  it('Connected by’s start is claimed: no row below the toy draws it (home-20)', async () => {
+    const connectedDay = dayArb.chain((day) =>
+      pathsFrom(anId).map((paths) => ({
+        ...day,
+        toy: { kind: 'connected-by', paths } as Toy,
+      })),
+    );
+    // More genre offers every show there is
+    const everything: MoreGenre = {
+      genre: { id: 18, name: 'Drama' },
+      items: Array.from({ length: ID_MAX }, (_, index) => show(index + 1)),
+      share: { matching: 2, sampled: 4 },
+    };
+    await fc.assert(
+      fc.asyncProperty(connectedDay, async (day) => {
+        const { rows } = await plan(day, {
+          ...EMPTY_VIEWER,
+          moreGenre: everything,
+        });
+        const slot = await rows.toy;
+        fc.pre(!isUnavailable(slot) && slot?.kind === 'toy');
+        if (isUnavailable(slot) || slot?.kind !== 'toy') {
+          return;
+        }
+        const [start] = toyDraws(slot.toy).anchors;
+        const more = await rows.moreGenre;
+        expect(ownIds(more?.items ?? [])).not.toContain(start);
+      }),
+      RUNS,
+    );
+  });
+
   it('one-show features draw one of their picks with the kind kept; Where-set features a place it draws; the Countdown never more chips than it had (home-21)', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {

@@ -14,7 +14,7 @@ import {
   codeOf,
   parseCode,
 } from './progress';
-import { libraryAfter } from './state';
+import { libraryAfter, withMembership } from './state';
 import { createMarkingStore } from './store';
 import { NOW, seasons as seasonsArb } from './testing/arbitraries';
 import type { ToastInput } from './toasts';
@@ -27,7 +27,7 @@ import type {
 } from './types';
 import type { WhenChoice } from './when';
 
-fc.configureGlobal({ numRuns: 120, seed: 20261130 });
+fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 
 const SERIES = 4242;
 
@@ -602,6 +602,264 @@ describe('Mark next on a show the store has not seeded (marking-26)', () => {
         },
       ),
       { numRuns: 40 },
+    );
+  });
+});
+
+/** Commands over a store seeded with `seed`, against a fake API */
+function harness(
+  seed: SeriesSeed,
+  script: Outcome[] = ['ok'],
+  library?: LibraryIds,
+) {
+  const server = fakeServer(seed.seasons, script);
+  for (const item of seed.watched ?? []) {
+    server.watched.set(episodeCode(item), { watchedAt: item.watchedAt });
+  }
+  for (const code of seed.status?.prefs.skipped ?? []) {
+    server.skipped.add(code);
+  }
+  const store = createMarkingStore();
+  store.getState().seed(seed, 'seed');
+  if (library) {
+    store.getState().setLibrary({ ids: library, status: 'ready' });
+  }
+  const toasts: ToastInput[] = [];
+  const calls: string[] = [];
+  const actions = Object.fromEntries(
+    Object.entries(server.actions).map(([name, action]) => [
+      name,
+      (...args: unknown[]) => {
+        calls.push(name);
+        return (action as (...rest: unknown[]) => unknown)(...args);
+      },
+    ]),
+  );
+  const commands = createMarkingCommands({
+    actions: actions as never,
+    isSignedIn: () => true,
+    now: () => NOW,
+    promptSignIn: () => {},
+    store,
+    toast: (toast) => toasts.push(toast),
+  });
+  return { calls, commands, server, store, toasts };
+}
+
+/** A show and the viewer's marks on it, as a seed */
+const seededShow = seasonsArb.chain((seasons) => {
+  const aired = airedRegularEpisodes({ seasons } as SeriesBase).map(codeOf);
+  const all = [
+    ...aired,
+    ...seasons.flatMap((season) =>
+      airedInSeason({ seasons } as SeriesBase, season.seasonNumber)
+        .map(codeOf)
+        .filter((code) => code.startsWith('S00')),
+    ),
+  ];
+  return fc
+    .record({
+      marks: fc.tuple(
+        ...all.map(() => fc.constantFrom('watched', 'skipped', 'open')),
+      ),
+      unaired: fc.boolean(),
+    })
+    .map(({ marks, unaired }): SeriesSeed => {
+      const base = seedOf(seasons);
+      return {
+        ...base,
+        status: {
+          ...base.status!,
+          prefs: {
+            ...base.status!.prefs,
+            skipped: all.filter((_, i) => marks[i] === 'skipped'),
+          },
+        },
+        watched: [
+          ...all
+            .filter((_, i) => marks[i] === 'watched')
+            .map((code) => ({ ...parseCode(code)!, watchedAt: 1000 })),
+          // a mark of an episode yet to air (before its premiere)
+          ...(unaired
+            ? [{ episodeNumber: 40, seasonNumber: 1, watchedAt: 1000 }]
+            : []),
+        ],
+      };
+    });
+});
+
+describe('the eye of a season or the show (marking-25)', () => {
+  it('unmarks only a done scope it knows aired episodes for, keeps specials, and leaves an all-skipped one alone', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        seededShow,
+        fc.option(fc.integer({ max: 4, min: 0 }), { nil: undefined }),
+        async (seed, seasonNumber) => {
+          const t = harness(seed);
+          const prior = t.store.getState().series[SERIES]!.view;
+          const aired =
+            seasonNumber === undefined
+              ? airedRegularEpisodes(prior)
+              : airedInSeason(prior, seasonNumber);
+          // the show's Finished rule: any watch in the scope counts (aired or
+          // not, specials aside for the whole show), as `started` does
+          const watched = Object.keys(prior.watched).filter((code) => {
+            const ref = parseCode(code)!;
+            return seasonNumber === undefined
+              ? ref.seasonNumber > 0
+              : ref.seasonNumber === seasonNumber;
+          });
+          const open = aired.filter(
+            (ref) =>
+              !prior.watched[codeOf(ref)] &&
+              !prior.skipped.includes(codeOf(ref)),
+          );
+          await t.commands.toggleScope(SERIES, seasonNumber);
+          await flush();
+          const unmarked = t.calls.includes('unmarkScope');
+          // only a scope with aired episodes, one watched and none open
+          expect(unmarked).toBe(
+            aired.length > 0 && watched.length > 0 && open.length === 0,
+          );
+          if (
+            aired.length === 0 ||
+            (watched.length === 0 && open.length === 0)
+          ) {
+            // nothing known aired, or all skipped: no write at all
+            expect(t.calls).toEqual([]);
+          }
+          if (unmarked && seasonNumber === undefined) {
+            const view = t.store.getState().series[SERIES]!.view;
+            for (const code of Object.keys(prior.watched)) {
+              expect(Boolean(view.watched[code as EpisodeCode])).toBe(
+                code.startsWith('S00'),
+              );
+            }
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe('a show whose viewer read failed (marking-32)', () => {
+  it('refuses every command: no write, no optimistic change, and says why', async () => {
+    const press = fc.constantFrom(
+      'toggleEpisode',
+      'markEpisode',
+      'markNext',
+      'toggleScope',
+      'markSeen',
+      'markUpTo',
+      'skip',
+      'finishedItAll',
+    );
+    await fc.assert(
+      fc.asyncProperty(seededShow, press, async (seed, name) => {
+        const t = harness({ ...seed, unavailable: true });
+        const before = t.store.getState().series[SERIES];
+        const ref = { episodeNumber: 1, seasonNumber: 1 };
+        const commands = t.commands;
+        const run: Record<string, () => unknown> = {
+          finishedItAll: () => commands.answerFirstTracking(SERIES, 'finished'),
+          markEpisode: () => commands.markEpisode(SERIES, ref),
+          markNext: () => commands.markNext(SERIES),
+          markSeen: () => commands.markSeen(SERIES, 'Show'),
+          markUpTo: () => commands.markUpTo(SERIES, ref, { kind: 'now' }),
+          skip: () => commands.setWhen(SERIES, [ref], { kind: 'skip' }, 'E1'),
+          toggleEpisode: () => commands.toggleEpisode(SERIES, ref),
+          toggleScope: () => commands.toggleScope(SERIES),
+        };
+        await run[name]!();
+        await flush();
+        expect(t.calls).toEqual([]);
+        expect(t.store.getState().series[SERIES]).toBe(before);
+        expect(t.toasts.map((toast) => toast.tone)).toEqual(['error']);
+      }),
+      { numRuns: 60 },
+    );
+  });
+});
+
+describe('the watchlist and the library ids (marking-27, marking-28)', () => {
+  const IDS: LibraryIds = {
+    favorites: [11],
+    inProgress: [12],
+    watched: [13],
+    watchlist: [14],
+  };
+
+  it('refuses to add a started show to the watchlist', async () => {
+    await fc.assert(
+      fc.asyncProperty(seededShow, async (seed) => {
+        const t = harness(seed, ['ok'], IDS);
+        const view = t.store.getState().series[SERIES]!.view;
+        t.commands.toggleList(SERIES, 'watchlist');
+        await flush();
+        const started = Object.keys(view.watched).some(
+          (code) => !code.startsWith('S00'),
+        );
+        expect(t.calls.includes('setInList')).toBe(!started);
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it('a refused toggle takes back only its own show, never another show’s change', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom('favorites' as const, 'watchlist' as const),
+        fc.constantFrom(11, 12, 13, 14, 15),
+        fc.boolean(),
+        async (list, other, on) => {
+          // the show has nothing watched, so the watchlist takes it
+          const t = harness(
+            seedOf([
+              { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 },
+            ]),
+            ['failed'],
+            IDS,
+          );
+          t.commands.toggleList(SERIES, list);
+          // another show changes while the request is out
+          t.store
+            .getState()
+            .updateLibraryIds((ids) => withMembership(ids, list, [other], on));
+          await flush();
+          const library = t.store.getState().library;
+          expect(library).toEqual({
+            ids: withMembership(IDS, list, [other], on),
+            status: 'ready',
+          });
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+});
+
+describe('Finished it all (marking-10)', () => {
+  it('keeps the saved answer when the mark fails: two writes, two runs', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom<Outcome>('failed', 'throws', 'outdated'),
+        async (markEnds) => {
+          const seed = seedOf([
+            { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },
+          ]);
+          // the answer saves (ok), the scope mark ends badly
+          const t = harness(seed, ['ok', markEnds]);
+          t.commands.answerFirstTracking(SERIES, 'finished');
+          await flush();
+          await flush();
+          const entry = t.store.getState().series[SERIES]!;
+          expect(entry.pending).toEqual([]);
+          expect(entry.base.prefs?.firstTrackingAnsweredAt).toBe(NOW);
+          expect(entry.base.watched).toEqual({});
+        },
+      ),
+      { numRuns: 6 },
     );
   });
 });

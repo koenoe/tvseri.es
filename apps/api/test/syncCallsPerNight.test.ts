@@ -30,8 +30,9 @@ vi.mock('@/lib/connections/pace', () => ({
  * Disney+ call per 1,000.
  *
  * Before: every night asked about the whole market (the full sweep, still
- * the first sync's and the weekly night's). After: a night asks about the
- * member's candidates only.
+ * the first sync's and the weekly night's). After: HBO Max's nights ask about
+ * the member's candidates only; Disney+'s still read everything, a small
+ * constant that leaves no lag.
  */
 
 const HOUR = 3_600_000;
@@ -47,8 +48,14 @@ const nightly = (shows: ReadonlyArray<string>): SweepPlan => ({
   full: false,
   newSince: NIGHT - 3 * DAY,
   shows,
+  titles: [],
 });
-const FULL: SweepPlan = { full: true, newSince: null, shows: [] };
+const FULL: SweepPlan = {
+  full: true,
+  newSince: null,
+  shows: [],
+  titles: [],
+};
 
 /** Opens and reads every page, as one night's run does: its requests */
 const night = async (
@@ -173,7 +180,7 @@ describe('one member’s night, in requests', () => {
     expect(after).toBe(7);
   });
 
-  it('Disney+: 18 before, 4 after', async () => {
+  it('Disney+: 18 every night, a full sweep', async () => {
     const disney = fakeDisney();
     vi.stubGlobal('fetch', disney.fetch);
     disney.seedNavigation();
@@ -230,7 +237,7 @@ describe('one member’s night, in requests', () => {
     );
     // Open (refresh, profile) 2 + Continue Watching 1 + userState 15
     expect(before).toBe(18);
-    // Open 2 + Continue Watching 1 + userState 1
-    expect(after).toBe(4);
+    // Its reader reads everything every night
+    expect(after).toBe(18);
   });
 });

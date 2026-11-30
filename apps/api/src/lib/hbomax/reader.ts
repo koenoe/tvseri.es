@@ -257,6 +257,8 @@ export const hbomaxReader: ServiceReader = {
       total: null,
     };
   },
+  // The whole market is about 200 requests a member a night
+  nightly: 'candidates',
   open: async (secret, profileId, plan = FULL_SWEEP) => {
     const opened = await openHbo(secret);
     if (!opened.ok) {

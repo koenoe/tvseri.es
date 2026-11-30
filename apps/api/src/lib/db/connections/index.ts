@@ -84,8 +84,9 @@ const StoredSyncSchema = v.pipe(
       v.nullable(v.object({ page: v.number(), token: v.string() })),
     ),
     /**
-     * A catalogue sweep (HBO Max, Disney+) asking about every title, not
-     * only the member's candidates (`SweepPlan`); absent for other services
+     * For a reader whose nights ask only about candidates (HBO Max): this
+     * run asks about every title. Decided when the run starts; absent for
+     * other readers
      */
     full: v.optional(v.boolean()),
     /** Stamped by every checkpoint: a run quiet past the stale limit is dead */
@@ -95,6 +96,8 @@ const StoredSyncSchema = v.pipe(
     /** When the member's last full sweep finished. Carried from run to run */
     lastFullSweepAt: v.optional(v.number()),
     newest: v.nullable(v.number()),
+    /** Queued by the nightly cron, not asked for */
+    nightly: v.optional(v.boolean()),
     page: v.number(),
     /** Set once the history is read: the review re-check's cursor (null: from the first) */
     recheckFrom: v.optional(v.nullable(v.string())),

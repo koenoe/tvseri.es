@@ -668,6 +668,7 @@ describe('a nightly HBO Max run', () => {
     full: false,
     newSince: LAST_SYNC - 2 * DAY,
     shows: ['show-remembered'],
+    titles: [],
   };
 
   /** Ids the markers were asked about since `from` (a count of calls) */

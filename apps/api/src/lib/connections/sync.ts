@@ -36,10 +36,11 @@ import {
   openEntriesAfter,
   resolveOpenOf,
 } from '@/lib/db/connections/unresolved';
+import { getWatchingTitles } from '@/lib/db/list';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { seasonForMark } from '@/lib/marking/catalog';
 import { searchTvSeries } from '@/lib/tmdb/discover';
-import { planOf, rememberShows } from './candidates';
+import { decideSweep, planOf, rememberShows } from './candidates';
 import { asBrowser, readFailure } from './http';
 import { humanPauseMs } from './pace';
 import type {
@@ -435,7 +436,13 @@ const open = async (
   const opened = await reader.open(
     secret.plaintext,
     connection.profileId,
-    planOf(sync, connection.lastSyncedAt, Date.now()),
+    planOf(
+      sync,
+      connection.lastSyncedAt,
+      Date.now(),
+      // Only a night of candidates asks about them
+      sync.full === false ? await getWatchingTitles(run.userId) : [],
+    ),
   );
   if (!opened.ok) {
     const kept =
@@ -756,12 +763,20 @@ export const runSync = async (
     userId,
   };
   const { match } = createEpisodeMatcher(deps.catalog);
-  const read =
-    sync.recheckFrom === undefined
-      ? await asBrowser(connection.userAgent, () =>
-          readHistory(run, connection, sync, match, hasTime, deps),
+  const started =
+    run.reader.nightly === 'candidates'
+      ? decideSweep(
+          sync,
+          { syncedThrough: connection.syncedThrough, userId },
+          Date.now(),
         )
       : sync;
+  const read =
+    started.recheckFrom === undefined
+      ? await asBrowser(connection.userAgent, () =>
+          readHistory(run, connection, started, match, hasTime, deps),
+        )
+      : started;
   if (isOutcome(read)) {
     return read;
   }

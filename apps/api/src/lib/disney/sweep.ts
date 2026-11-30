@@ -1,13 +1,8 @@
 import { disneyRow } from '@tvseri.es/import';
 
-import { candidatesOf, showsPlayed } from '@/lib/connections/candidates';
 import { readFailure } from '@/lib/connections/http';
 import { noneNamed } from '@/lib/connections/plays';
-import type {
-  HistoryEntry,
-  ReadFailure,
-  SweepPlan,
-} from '@/lib/connections/reader';
+import type { HistoryEntry, ReadFailure } from '@/lib/connections/reader';
 import type { SweepRead } from '@/lib/connections/sweptPages';
 
 import { prepareDisneyCatalogue, seriesNameOf } from './catalogue';
@@ -22,10 +17,8 @@ import { type DatedState, playsOf } from './plays';
 import type { DisneyTitle } from './titles';
 
 /**
- * One run's read of the history: the market's catalogue (listed over
- * earlier steps), the states of the titles the plan asks about (every one
- * on a full sweep; otherwise the candidates, ../connections/candidates.ts,
- * Continue Watching's series among them), the feed's partial plays, and the
+ * One run's read of the whole history: the market's catalogue (listed over
+ * earlier steps), every title's state, the feed's partial plays, and the
  * rules. Each step opens a fresh session, so this runs once per step.
  */
 
@@ -163,47 +156,14 @@ const entriesOf = (
   return { entries, ok: true };
 };
 
-/**
- * The feed's series, asked about whole: it points at the episode up next,
- * not the ones just finished. Its page id as the series' own id was never
- * measured, so each item is also placed by its pid and its series' name
- */
-const watchingSeries = (
-  items: ReadonlyArray<Readonly<{ pid: string; title: DisneyTitle }>>,
-  titles: ReadonlyMap<string, Readonly<{ entry: DisneyTitle }>>,
-): ReadonlySet<string> => {
-  const named = new Map<string, Set<string>>();
-  for (const { entry } of titles.values()) {
-    if (entry.series && entry.seriesId) {
-      const name = entry.series.toLowerCase();
-      named.set(name, (named.get(name) ?? new Set()).add(entry.seriesId));
-    }
-  }
-  const series = new Set<string>();
-  for (const { pid, title } of items) {
-    for (const id of [
-      title.seriesId,
-      titles.get(pid)?.entry.seriesId,
-      ...(title.series ? (named.get(title.series.toLowerCase()) ?? []) : []),
-    ]) {
-      if (id) {
-        series.add(id);
-      }
-    }
-  }
-  return series;
-};
-
 export const sweep = async ({
   hasTime,
   pace,
-  plan,
   profileId,
   session,
 }: Readonly<{
   hasTime: () => boolean;
   pace: () => Promise<void>;
-  plan: SweepPlan;
   profileId: string;
   session: DisneySession;
 }>): Promise<SweepRead<HistoryEntry>> => {
@@ -228,31 +188,15 @@ export const sweep = async ({
   if (!feed.ok) {
     return feed;
   }
-  const titles = new Map(
-    [...catalogue.titles].map(([pid, { entry }]) => [pid, entry]),
-  );
+  const titles = new Map(catalogue.titles);
   for (const item of feed.items) {
     if (!titles.has(item.pid)) {
       titles.set(item.pid, item.title);
     }
   }
-  const asked = candidatesOf(
-    [...catalogue.titles.values()],
-    ({ seriesId }) => seriesId,
-    plan,
-    watchingSeries(feed.items, catalogue.titles),
-    LABEL,
-  ).map(({ pid }) => pid);
   const states = await readStates(
     session,
-    [
-      ...new Set([
-        ...asked,
-        ...feed.items
-          .map(({ pid }) => pid)
-          .filter((pid) => catalogue.titles.has(pid)),
-      ]),
-    ],
+    [...catalogue.titles.keys()],
     pace,
     hasTime,
   );
@@ -294,11 +238,6 @@ export const sweep = async ({
         invalid: states.invalid + feedStates.invalid + feed.invalid,
         items: read.entries,
         ok: true,
-        shows: showsPlayed(
-          named.named,
-          ({ title }) => title.seriesId,
-          ({ state }) => state.watchedAt,
-        ),
       }
     : read;
 };

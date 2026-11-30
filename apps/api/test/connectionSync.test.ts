@@ -14,8 +14,15 @@ import app from '@/app';
 import { handler } from '@/lambdas/connectionSync';
 import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
 import { cookiesFromSecret, mergeSetCookies } from '@/lib/connections/jar';
-import type { HistoryEntry, ServiceReader } from '@/lib/connections/reader';
-import type { ConnectionSyncMessage } from '@/lib/connections/request';
+import type {
+  HistoryEntry,
+  ServiceReader,
+  SweepPlan,
+} from '@/lib/connections/reader';
+import {
+  type ConnectionSyncMessage,
+  queueSync,
+} from '@/lib/connections/request';
 import { runSync, syncTag } from '@/lib/connections/sync';
 import {
   deleteConnection,
@@ -30,6 +37,7 @@ import { fakeFetch, onTmdb } from './fakeHttp';
 import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { lambdaContext } from './lambdaContext';
+import { seedLibrary } from './library';
 import { API_KEY, request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -48,6 +56,7 @@ vi.mock('@tvseri.es/utils', async (original) => ({
 const QUEUE = 'https://sqs.test/connection-sync';
 const GUID = 'TESTPROFILEGUID0000000000A';
 const DAY = 86_400_000;
+const HOUR = DAY / 24;
 const NOW = Date.now();
 
 const JAR: ReadonlyArray<ConnectionCookie> = [
@@ -2283,6 +2292,87 @@ describe('a sync through any reader', () => {
     expect(list.items).toEqual([
       expect.objectContaining({ key: 'p0abc3', kind: 'series-not-found' }),
     ]);
+  });
+
+  describe('a nightly run’s plan', () => {
+    const MIDDAY = Date.parse('2026-12-02T12:00:00Z');
+
+    /** The plan a nightly run opens `reader` with, after a full sweep this morning */
+    const plannedNightly = async (reader: ServiceReader) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(MIDDAY);
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      await seedConnection({ lastSyncedAt: MIDDAY - 8 * HOUR });
+      const item = db
+        .dump('Connections')
+        .find(({ sk }) => sk === 'SERVICE#netflix');
+      db.seed('Connections', [
+        {
+          ...item,
+          sync: {
+            error: null,
+            films: 0,
+            finishedAt: MIDDAY - 8 * HOUR,
+            full: true,
+            heartbeatAt: MIDDAY - 8 * HOUR,
+            lastFullSweepAt: MIDDAY - 8 * HOUR,
+            newest: null,
+            page: 1,
+            requestedAt: MIDDAY - 9 * HOUR,
+            runId: 'run-last',
+            shows: [{ at: MIDDAY - 2 * DAY, id: 'service-show' }],
+            skipped: 0,
+            state: 'ok',
+            stopBefore: null,
+            strikes: 0,
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          },
+          syncedThrough: MIDDAY - DAY,
+        },
+      ]);
+      seedLibrary(USER_ID, { IN_PROGRESS: [7], WATCHED: [9], WATCHLIST: [5] });
+      const connection = await getConnection(USER_ID, 'netflix', true);
+      await queueSync(USER_ID, 'netflix', connection!, { nightly: true });
+      const plans: SweepPlan[] = [];
+      expect(
+        await runSync(queued().at(-1)!, () => true, {
+          ...noPause,
+          readerOf: () => ({
+            ...reader,
+            open: (secret, profileId, plan) => {
+              plans.push(plan!);
+              return reader.open(secret, profileId, plan);
+            },
+          }),
+        }),
+      ).toBe('done');
+      return plans[0];
+    };
+
+    it('reads everything every night for a reader that doesn’t say otherwise', async () => {
+      expect(await plannedNightly(fakeReader([], []))).toMatchObject({
+        full: true,
+      });
+    });
+
+    // HBO Max: its whole market is about 200 requests a member a night
+    it('asks a candidate reader about the member’s shows, watchlist and shows in progress', async () => {
+      expect(
+        await plannedNightly({
+          ...fakeReader([], []),
+          nightly: 'candidates',
+        }),
+      ).toEqual({
+        full: false,
+        newSince: MIDDAY - 8 * HOUR - 2 * DAY,
+        shows: ['service-show'],
+        titles: ['Show 5', 'Show 7'],
+      });
+    });
   });
 
   it('writes a hand mark, but only a watch moves where the next sync starts', async () => {

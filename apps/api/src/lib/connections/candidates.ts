@@ -1,4 +1,7 @@
+import { createHash } from 'node:crypto';
 import { DAY_MS } from '@tvseri.es/utils';
+
+import type { StoredSync } from '@/lib/db/connections';
 
 import type { Listed } from './catalogue';
 import type { ShowPlayed, SweepPlan } from './reader';
@@ -14,7 +17,8 @@ import type { ShowPlayed, SweepPlan } from './reader';
  * - every title the catalogue first listed since their last sync.
  * What that leaves out is a show not played lately, started and finished
  * (to its last episode) between two nights, so off Continue Watching by the
- * next: the weekly full sweep reads it.
+ * next: the weekly full sweep reads it. Only a reader that says so reads
+ * candidates (`ServiceReader.nightly`); the others read everything nightly.
  */
 
 /**
@@ -27,23 +31,93 @@ const RECENT_MS = 90 * DAY_MS;
 /** Titles first listed this long before the last sync are asked again, as the sync's own overlap */
 const OVERLAP_MS = 2 * DAY_MS;
 
+/** A run's UTC day: the nightly runs once a day, minutes after the cron */
+const nightOf = (at: number) => Math.floor(at / DAY_MS);
+
+/**
+ * The member's own night of the week for the full sweep, so the members'
+ * sweeps spread over the week instead of all landing on one night
+ */
+const sweepNightOf = (userId: string) =>
+  createHash('sha256').update(userId).digest().readUInt32BE(0) % 7;
+
+/**
+ * Once a week on the member's own night. Counted in nights, not
+ * milliseconds: a sweep finishes minutes after the cron, so a week to the
+ * millisecond would slip a night. A week without one (a missed night)
+ * sweeps the next night.
+ */
+const fullSweepDue = (
+  userId: string,
+  lastFullSweepAt: number | undefined,
+  now: number,
+) => {
+  if (lastFullSweepAt === undefined) {
+    return true;
+  }
+  const since = nightOf(now) - nightOf(lastFullSweepAt);
+  return since >= 7 || (since > 0 && nightOf(now) % 7 === sweepNightOf(userId));
+};
+
+/**
+ * Whether a candidate reader's run asks about everything, decided once as
+ * it starts: a run the member asked for (a first sync, an admin's Sync
+ * now), one with no full sweep on record, and the member's weekly night do.
+ * A full sweep reads back to the last one: a show the nights between missed
+ * is older than the last synced watch by then.
+ */
+export const decideSweep = (
+  sync: StoredSync,
+  {
+    syncedThrough,
+    userId,
+  }: Readonly<{ syncedThrough: number | null | undefined; userId: string }>,
+  now: number,
+): StoredSync => {
+  if (sync.full !== undefined) {
+    return sync;
+  }
+  const { lastFullSweepAt, since } = sync;
+  const full =
+    !sync.nightly ||
+    since !== undefined ||
+    syncedThrough == null ||
+    fullSweepDue(userId, lastFullSweepAt, now);
+  return full &&
+    sync.page === 0 &&
+    since === undefined &&
+    syncedThrough != null &&
+    lastFullSweepAt !== undefined
+    ? {
+        ...sync,
+        full,
+        stopBefore: Math.min(syncedThrough, lastFullSweepAt) - OVERLAP_MS,
+      }
+    : { ...sync, full };
+};
+
 type Remembered = Readonly<{
   full?: boolean;
   shows?: ReadonlyArray<ShowPlayed>;
 }>;
 
-/** A run's plan from what the claim decided and the sync remembers */
+/**
+ * A run's plan from what the run decided (`decideSweep`) and the sync
+ * remembers. Undecided (a reader that reads everything nightly) is full
+ */
 export const planOf = (
   sync: Remembered,
   lastSyncedAt: number | null,
   now: number,
+  /** The member's watchlist and In progress (`SweepPlan.titles`) */
+  titles: ReadonlyArray<string> = [],
 ): SweepPlan => ({
-  // A run claimed before plans read everything
   full: sync.full ?? true,
   newSince: lastSyncedAt === null ? null : lastSyncedAt - OVERLAP_MS,
   shows: (sync.shows ?? [])
     .filter(({ at }) => at >= now - RECENT_MS)
     .map(({ id }) => id),
+  titles,
 });
 
 /**

@@ -561,6 +561,26 @@ export const getLibraryIds = async (userId: string): Promise<LibraryIds> => {
   return ids;
 };
 
+/** The user's list items (custom lists too), with `attributes` besides the key */
+const listItemsOf = <Item extends Readonly<{ sk: string }>>(
+  userId: string,
+  attributes: ReadonlyArray<string>,
+) =>
+  queryAll<Item>({
+    ExpressionAttributeNames: Object.fromEntries(
+      ['sk', ...attributes].map((name) => [`#${name}`, name]),
+    ),
+    ExpressionAttributeValues: marshall({
+      ':pk': userPk(userId),
+      ':prefix': LIST_PREFIX,
+    }),
+    KeyConditionExpression: 'pk = :pk AND begins_with(#sk, :prefix)',
+    ProjectionExpression: ['sk', ...attributes]
+      .map((name) => `#${name}`)
+      .join(', '),
+    TableName: Resource.Lists.name,
+  });
+
 /**
  * The user's In progress, Finished and watchlist entries with their
  * `createdAt`: one base-table Query of the user's list items (two
@@ -572,16 +592,10 @@ export const getListPlacements = async (userId: string) => {
     WATCHED: new Map<number, number | undefined>(),
     WATCHLIST: new Map<number, number | undefined>(),
   };
-  const items = await queryAll<Readonly<{ sk: string; createdAt?: number }>>({
-    ExpressionAttributeNames: { '#createdAt': 'createdAt', '#sk': 'sk' },
-    ExpressionAttributeValues: marshall({
-      ':pk': userPk(userId),
-      ':prefix': LIST_PREFIX,
-    }),
-    KeyConditionExpression: 'pk = :pk AND begins_with(#sk, :prefix)',
-    ProjectionExpression: '#sk, #createdAt',
-    TableName: Resource.Lists.name,
-  });
+  const items = await listItemsOf<Readonly<{ sk: string; createdAt?: number }>>(
+    userId,
+    ['createdAt'],
+  );
   for (const item of items) {
     const parsed = parseListItemSk(item.sk);
     const list = parsed?.listId;
@@ -591,6 +605,30 @@ export const getListPlacements = async (userId: string) => {
   }
 
   return placements;
+};
+
+/**
+ * The titles of the shows on the user's watchlist and In progress: one
+ * base-table Query of the user's list items (titles only), for a sync that
+ * asks a streaming service about the shows a member is about to watch
+ */
+export const getWatchingTitles = async (
+  userId: string,
+): Promise<ReadonlyArray<string>> => {
+  const items = await listItemsOf<Readonly<{ sk: string; title?: string }>>(
+    userId,
+    ['title'],
+  );
+  return [
+    ...new Set(
+      items.flatMap(({ sk, title }) => {
+        const list = parseListItemSk(sk)?.listId;
+        return title && (list === 'IN_PROGRESS' || list === 'WATCHLIST')
+          ? [title]
+          : [];
+      }),
+    ),
+  ].sort();
 };
 
 /**

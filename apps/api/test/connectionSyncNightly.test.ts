@@ -64,8 +64,8 @@ describe('the nightly connection sync', () => {
     }
   });
 
-  // A full sweep of the market every night would cost every member the same
-  it('queues HBO Max as a night of candidates, between the weekly full sweeps', async () => {
+  // HBO Max's run then asks only about candidates, between weekly sweeps
+  it('says the cron queued the run, keeping the last full sweep', async () => {
     // Midday: the last run finished the same night
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.parse('2026-12-02T12:00:00Z'));
@@ -102,10 +102,13 @@ describe('the nightly connection sync', () => {
       },
     ]);
     expect(await handler()).toMatchObject({ queued: 1 });
-    expect((await getConnection('USER_A', 'hbomax'))?.sync).toMatchObject({
-      full: false,
+    const sync = (await getConnection('USER_A', 'hbomax'))?.sync;
+    expect(sync).toMatchObject({
       lastFullSweepAt: now - 60_000,
+      nightly: true,
     });
+    // The run decides, by its reader
+    expect(sync?.full).toBeUndefined();
     vi.useRealTimers();
   });
 

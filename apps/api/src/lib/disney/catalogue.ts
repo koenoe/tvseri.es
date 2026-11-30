@@ -261,23 +261,19 @@ export const seriesNameOf = async (
  */
 const byPid = (
   listed: ReadonlyArray<Listed<DisneyTitle>>,
-): ReadonlyMap<string, Listed<DisneyTitle>> => {
-  const titles = new Map<string, Listed<DisneyTitle>>();
-  for (const each of listed) {
-    const known = titles.get(each.entry.pid);
-    if (!known || (!known.entry.series && each.entry.series)) {
-      titles.set(each.entry.pid, each);
+): ReadonlyMap<string, DisneyTitle> => {
+  const titles = new Map<string, DisneyTitle>();
+  for (const { entry } of listed) {
+    const known = titles.get(entry.pid);
+    if (!known || (!known.series && entry.series)) {
+      titles.set(entry.pid, entry);
     }
   }
   return titles;
 };
 
 type DisneyCatalogue =
-  | Readonly<{
-      ok: true;
-      /** By pid, each with when it was first listed */
-      titles: ReadonlyMap<string, Listed<DisneyTitle>>;
-    }>
+  | Readonly<{ ok: true; titles: ReadonlyMap<string, DisneyTitle> }>
   /** Listed some, or out of time: the next step goes on */
   | Readonly<{ ok: true; pending: true }>
   | ReadFailure;

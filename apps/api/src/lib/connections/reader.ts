@@ -114,10 +114,20 @@ export type SweepPlan = Readonly<{
   newSince: number | null;
   /** The service's shows the member played lately: every title of theirs is asked about */
   shows: ReadonlyArray<string>;
+  /**
+   * The member's watchlist and In progress on tvseri.es, by title: a show
+   * the service names so is asked about whole
+   */
+  titles: ReadonlyArray<string>;
 }>;
 
 /** A run with no plan reads everything, as before plans */
-export const FULL_SWEEP: SweepPlan = { full: true, newSince: null, shows: [] };
+export const FULL_SWEEP: SweepPlan = {
+  full: true,
+  newSince: null,
+  shows: [],
+  titles: [],
+};
 
 /**
  * An opaque-cursor history's position (Prime Video). Stored with each
@@ -213,6 +223,13 @@ export type ServiceReader = Readonly<{
     /** Read only by a catalogue sweep (HBO Max, Disney+) */
     plan?: SweepPlan,
   ) => Promise<Readonly<{ ok: true; session: HistorySession }> | OpenFailure>;
+  /**
+   * `candidates`: a nightly run asks only where a play since the last sync
+   * can be, and the whole history once a week (./candidates.ts), for a
+   * service whose whole history costs every member the same each night
+   * (HBO Max's market, about 200 requests). Absent: the history every night
+   */
+  nightly?: 'candidates';
   /** Where the synced episodes (and review picks) say they were watched */
   watchProvider: WatchProvider;
 }>;

@@ -25,7 +25,8 @@
  * Data at build time: the hero and the rows read `use cache`
  * loaders and prerender into the static shell (per slug). Every block that
  * calls the API is its own Server Component in a `<Suspense>` (plus a slot's
- * error boundary) and draws its skeleton when a loader returns `Unavailable`;
+ * error boundary: `LandingRowSlot` for a poster row, `GuardedSection` for any
+ * other section) and draws its skeleton when a loader returns `Unavailable`;
  * `LandingRow` does so itself. Import from here in Server Components only
  * (some parts are `server-only`). The per-kind hero lives in its route
  * folder; facts only through `getLandingFacts`.

@@ -423,6 +423,17 @@ form {
   height: 38px;
 }
 
+/* So is Disney+'s, its file cropped to the wordmark: sized by width, as the
+   site's row sizes it */
+.tile img[src$='disney.svg'] {
+  width: 30px;
+  height: auto;
+}
+
+.tile.big img[src$='disney.svg'] {
+  width: 36px;
+}
+
 .txt {
   display: flex;
   flex: 1;

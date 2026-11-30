@@ -10,9 +10,17 @@ export const PENDING_KEY = 'pending';
 // popup, so the site, asking after it, hears it was declined
 export const DECLINED_KEY = 'declined';
 
-/** What Continue agrees to */
-export const disclosure = (service) =>
-  `Sends your ${SERVICES[service].shortName} sign-in to tvseri.es once, encrypted, to read your viewing history. Disconnect deletes it.`;
+/**
+ * What Continue agrees to. A sign-in kept in the site's storage is read in
+ * one of its tabs, opened in the background when none is open
+ */
+export const disclosure = (service) => {
+  const { shortName, storageOrigin } = SERVICES[service];
+  const sends = `Sends your ${shortName} sign-in to tvseri.es once, encrypted, to read your viewing history. Disconnect deletes it.`;
+  return storageOrigin
+    ? `${sends} A ${shortName} tab may open in the background while it reads.`
+    : sends;
+};
 
 export const isCode = (code) =>
   typeof code === 'string' && /^\d{4}$/.test(code);

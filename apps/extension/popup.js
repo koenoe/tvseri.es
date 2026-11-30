@@ -50,8 +50,12 @@ const message = (reason, { name, site: signIn }) =>
   ({
     'bad-code':
       'That code isn’t valid, or it expired. Get a new one on tvseri.es.',
+    // Signed in to a service read from its site, still on its profile picker
+    'no-profile': `Pick a profile on ${name}, then try again.`,
     'rate-limited': 'Too many tries. Try again later.',
     'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${signIn}, then try again.`,
+    // The service's tab didn't load or left its site: not tvseri.es's fault
+    'site-not-loaded': `${name} didn’t load. Open ${signIn} in this browser, then try again.`,
     'test-read-failed': `${name} didn’t answer the check. Get a new code on tvseri.es and try again in a moment.`,
     unavailable: 'tvseri.es couldn’t be reached. Try again shortly.',
   })[reason];
@@ -101,6 +105,7 @@ const CHEVRON =
 const tile = (id) => {
   const box = document.createElement('span');
   box.className = 'tile';
+  box.style.background = SERVICES[id].ground;
   const logo = document.createElement('img');
   logo.alt = '';
   logo.src = SERVICES[id].logo;
@@ -274,6 +279,7 @@ const open = async (id) => {
   service = id;
   for (const node of logos) {
     node.src = config().logo;
+    node.parentElement.style.background = config().ground;
   }
   home.hidden = true;
   view.hidden = false;

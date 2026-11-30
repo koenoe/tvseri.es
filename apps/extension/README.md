@@ -119,18 +119,18 @@ hand (workflow_dispatch) to retry a failed upload.
 | Permission | Why |
 | --- | --- |
 | `cookies` + `https://netflix.com/*`, `https://*.netflix.com/*` | Read the Netflix session to send it once. No content scripts. |
-| `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
 | `cookies` + `https://primevideo.com/*`, `https://*.primevideo.com/*` | Read the Prime Video session to send it once. No content scripts. |
-| `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
+| `scripting` + `https://www.disneyplus.com/*` | Read the Disney+ sign-in the site keeps in its own storage, once, when you press Continue in the popup. Reads it in an open disneyplus.com tab; when none is open, or the open one can't be read (Chrome put it to sleep), opens disneyplus.com in a background tab and closes it after. Reads only the refresh token and the open profile's id; nothing on the page changes. |
 | `cookies` + `https://api.hbomax.com/*`, `https://*.api.hbomax.com/*` | Read the HBO Max session to send it once. Only HBO Max's sign-in domain, not its website. No content scripts. |
-| `scripting` + `https://www.disneyplus.com/*` | Read the Disney+ sign-in the site keeps in its own storage, once, when you press Connect. Opens disneyplus.com in a background tab only when none is open, and closes it after. Reads only the refresh token and the open profile's id; nothing on the page changes. |
-| `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request and why the last link failed. |
+| `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
+| `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
+| `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request, why the last link failed, and the background tab opened for a Disney+ read, until it closes. |
 | `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`). |
 | `http://localhost:3000/*` (dev copy only) | Replaces the line above in `dev-build/`'s manifest. |
 
 No `tabs` permission, no browsing history, no `<all_urls>`. The only script
 the extension runs in a page is the Disney+ read above, in a disneyplus.com
-tab, on Connect.
+tab, on Continue.
 
 ## Results
 
@@ -141,7 +141,12 @@ never drop each other's change. A failed link never replaces a good one
 apart, in session storage, and the popup says it once, on that service's
 code screen, in case it closed before the reply. The popup has copy for
 `bad-code`, `rate-limited`, `signed-out`, `test-read-failed` and
-`unavailable`; any other reason shows "Couldn't connect. Try again."
+`unavailable`, and for two of its own from the Disney+ read: `no-profile`
+(signed in, no profile picked yet) and `site-not-loaded` (its tab didn't
+load in 12 seconds, or left disneyplus.com). Any other reason shows
+"Couldn't connect. Try again." A Continue pressed again while a link
+runs joins it (the first POST spends the code), and a background tab a
+stopped Disney+ read left open is closed before the next one opens.
 
 ## The toolbar icon
 
@@ -165,7 +170,7 @@ the brand mark. Only the toolbar icon switches between `idle` and
 | `services.js` | The services: names, cookie domains, logos |
 | `popup.html/js/css` | The service list, the consent screen and the results |
 | `fonts/` | Inter (OFL), the site's typeface |
-| `icons/` | Toolbar icons `idle` (grey dot) and `active` (cyan dot), the logo and the service logos (simple-icons, CC0) |
+| `icons/` | Toolbar icons `idle` (grey dot) and `active` (cyan dot), the logo and the service logos (the site's, from `apps/web/src/components/brand/logos`) |
 
 The look follows the sign-in pages (`apps/auth/src/ui/css`). The icons are
 the site's `icon.svg` with the dot recoloured; `logo.svg` is drawn from

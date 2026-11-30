@@ -1,8 +1,10 @@
+import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { extensionCta } from './extensionCta';
 
-const SERVICES = ['netflix', 'bbc', 'prime'] as const;
+/** Every service the site connects (six, Netflix first) */
+const SERVICES = CONNECTION_SERVICES;
 const LATEST = '0.2.0';
 
 const found = (version: string, services: ReadonlyArray<string>) =>
@@ -39,7 +41,11 @@ describe('extensionCta', () => {
 
   it('nudges an update only when it is too old to connect a service', () => {
     expect(
-      extensionCta(found('0.1.0', ['netflix', 'bbc']), SERVICES, LATEST),
+      extensionCta(
+        found('0.1.0', ['netflix', 'prime', 'bbc']),
+        SERVICES,
+        LATEST,
+      ),
     ).toEqual({ kind: 'outdated', latest: LATEST, version: '0.1.0' });
   });
 

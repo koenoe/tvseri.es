@@ -3,10 +3,12 @@
 // keeps the signed-out error honest: the link route test-reads the jar
 // anyway. A service with `storageOrigin` keeps its sign-in in that site's
 // own storage instead of cookies: it's read in one of its tabs. Logos are
-// simple-icons (CC0), but Disney+'s (simple-icons has none): a plain mark.
+// the site's (apps/web/src/components/brand/logos), on the app icon's own
+// ground (`ground`, the site's `APP_TILES`; a test checks).
 export const SERVICES = {
   appletv: {
     cookieDomain: 'tv.apple.com',
+    ground: 'linear-gradient(180deg, #313131, #151515)',
     logo: 'icons/services/appletv.svg',
     name: 'Apple TV+',
     sessionCookie: 'media-user-token',
@@ -15,6 +17,7 @@ export const SERVICES = {
   },
   bbc: {
     cookieDomain: 'bbc.co.uk',
+    ground: '#000000',
     logo: 'icons/services/bbc.svg',
     name: 'BBC iPlayer',
     sessionCookie: 'ckns_id',
@@ -22,15 +25,21 @@ export const SERVICES = {
     site: 'bbc.co.uk/iplayer',
   },
   disney: {
+    ground:
+      'linear-gradient(180deg, #042437, #08485a 50%, #0a8698 85%, #0ca7b7)',
     logo: 'icons/services/disney.svg',
     name: 'Disney+',
     shortName: 'Disney+',
     site: 'disneyplus.com',
+    // The client id the API refreshes with (x-bamsdk-client-id): the site
+    // keys its storage by it, and older clients' keys may linger
+    storageClientId: 'disney-svod-3d9324fc',
     storageOrigin: 'https://www.disneyplus.com',
   },
   // The session cookie lives on the API's own domain, not the site's
   hbomax: {
     cookieDomain: 'api.hbomax.com',
+    ground: '#000000',
     logo: 'icons/services/hbomax.svg',
     name: 'HBO Max',
     sessionCookie: 'st',
@@ -39,6 +48,7 @@ export const SERVICES = {
   },
   netflix: {
     cookieDomain: 'netflix.com',
+    ground: '#141414',
     logo: 'icons/services/netflix.svg',
     name: 'Netflix',
     sessionCookie: 'NetflixId',
@@ -47,6 +57,7 @@ export const SERVICES = {
   },
   prime: {
     cookieDomain: 'primevideo.com',
+    ground: '#0578ff',
     logo: 'icons/services/prime.svg',
     name: 'Prime Video',
     sessionCookie: 'session-token',

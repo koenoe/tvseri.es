@@ -119,12 +119,13 @@ export default function PrivacyPage() {
                 the same way. We keep the newest token Disney+ gives us.
               </li>
               <li>
-                We check they work, encrypt the cookies (AES-256-GCM, with a key
-                held in AWS KMS) and store them in London, with the user agent
-                the sync reads as.
+                We check the sign-in works, encrypt what we keep of it (the
+                cookies, or the token for HBO Max and Disney+) with AES-256-GCM
+                and a key held in AWS KMS, and store it in London, with the user
+                agent the sync reads as.
               </li>
               <li>
-                Only the sync can decrypt them. It reads your watch history on
+                Only the sync can decrypt it. It reads your watch history on
                 that service and marks the episodes you finished. It never
                 plays, changes or buys anything there.
               </li>

@@ -17,8 +17,12 @@ const NETFLIX = on('netflix');
 
 let address = 0;
 /** A fresh address per request, so the limiter only counts where a test means it to */
-const request = (body: unknown = BODY, from = `10.0.0.${++address}`) =>
-  new Request('https://www.tvseri.es/api/connections/netflix/link', {
+const request = (
+  body: unknown = BODY,
+  from = `10.0.0.${++address}`,
+  service = 'netflix',
+) =>
+  new Request(`https://www.tvseri.es/api/connections/${service}/link`, {
     body: JSON.stringify(body),
     headers: { 'x-forwarded-for': from },
     method: 'POST',
@@ -98,12 +102,16 @@ describe('POST /api/connections/:service/link', () => {
   });
 
   // Disney+ keeps its sign-in in the site's storage: the jar comes empty
-  it('forwards a session read from the site’s storage', async () => {
+  it('forwards a session read from the site’s storage to Disney+’s route', async () => {
     vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
     const storage = { profileId: 'profile-1', refreshToken: 'eyJrefresh' };
     await POST(
-      request({ code: '4829', cookies: [], storage }, '203.0.113.7'),
-      NETFLIX,
+      request({ code: '4829', cookies: [], storage }, '203.0.113.7', 'disney'),
+      on('disney'),
+    );
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/connections/:service/link',
+      expect.objectContaining({ params: { service: 'disney' } }),
     );
     expect(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body).toMatchObject({
       cookies: [],

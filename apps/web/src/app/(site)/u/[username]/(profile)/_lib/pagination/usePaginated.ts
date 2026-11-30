@@ -176,6 +176,12 @@ export default function usePaginated<T>({
       try {
         const param = direction === 'after' ? 'cursor' : beforeParam;
         const response = await fetch(pageUrl(endpoint, param, cursor));
+        if (started !== generation.current) {
+          // an answer for a list the server has since replaced, a 401 too:
+          // the new list's own reads say whether the session is gone
+          setFor('idle');
+          return;
+        }
         if (response.status === 401) {
           setStatus('unauthorized');
           setBeforeStatus('unauthorized');
@@ -183,7 +189,6 @@ export default function usePaginated<T>({
         }
         const result: unknown = response.ok ? await response.json() : null;
         if (started !== generation.current) {
-          // an answer for a list the server has since replaced
           setFor('idle');
           return;
         }

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { secretFromCookies } from '@/lib/connections/jar';
 
+import { endsRun, takenBySync } from '../../../test/syncCutoff';
+
 import { primeReader } from './reader';
 
 // Pacing is tested on its own; here it would make every test seconds long
@@ -1028,5 +1030,54 @@ describe('the linked profile', () => {
       ok: false,
       reason: 'signed-out',
     });
+  });
+});
+
+describe('primeReader: a page against the sync’s cut-off', () => {
+  /** Season 1's two episodes, a film, then season 3's episode */
+  const MIXED = historyPage([
+    item('season', 'The Quiet Line - Season 2', 1, T, {
+      children: [
+        item('episode', 'Episode 5: Low Tide', 2, T),
+        item('episode', 'Episode 4: High Water', 3, T - 20 * MIN),
+      ],
+    }),
+    item('movie', 'Untouchable [French Audio]', 4, T - 10 * MIN),
+    item('season', 'Season 3', 5, T - 60 * MIN, {
+      children: [item('episode', 'Episode 1: Arrival', 6, T - 60 * MIN)],
+    }),
+  ]);
+
+  const detailCalls = () => urls().filter((url) => url.includes('/detail/'));
+
+  const readFirst = async (stopBefore: number | null) => {
+    const session = await open();
+    const read = await session.readPage(0, { hasTime: () => true, stopBefore });
+    if (!read.ok || !('page' in read)) {
+      throw new Error('not read');
+    }
+    return read.page;
+  };
+
+  it('reads no season page for a page all before the cut-off, and ends the run on it', async () => {
+    answers.set(PAGE_URL, json(MIXED));
+    const page = await readFirst(T + MIN);
+    expect(detailCalls()).toEqual([]);
+    expect(endsRun(page.entries, T + MIN)).toBe(true);
+    expect(takenBySync(page.entries, T + MIN)).toEqual([]);
+  });
+
+  it('reads the season pages of plays from the cut-off on only: the sync takes the same entries', async () => {
+    answers.set(PAGE_URL, json(MIXED));
+    const stopBefore = T - 30 * MIN;
+    const cut = await readFirst(stopBefore);
+    // Season 1 has a play on each side of the cut-off: read as a whole
+    expect(detailCalls()).toEqual([`${ORIGIN}/detail/0DETAIL1`]);
+    const whole = await readFirst(null);
+    expect(takenBySync(cut.entries, stopBefore)).toEqual(
+      takenBySync(whole.entries, stopBefore),
+    );
+    expect(takenBySync(cut.entries, stopBefore)).toHaveLength(3);
+    expect(endsRun(cut.entries, stopBefore)).toBe(true);
   });
 });

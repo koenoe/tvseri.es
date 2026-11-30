@@ -24,7 +24,12 @@ import {
 } from '@/lib/connections/sweptPages';
 
 import { readBootstrap } from './bootstrap';
-import { appleTvShowsOf, pastEntries, shelfEntries } from './history';
+import {
+  appleTvShowsOf,
+  cutoffEntry,
+  pastEntries,
+  shelfEntries,
+} from './history';
 import {
   checkSignedIn,
   FLAGS_PER_CALL,
@@ -49,8 +54,9 @@ import {
  * call per page dates its items. Older plays are only on each show's own
  * episodes. So the history is read in two parts, one page sequence:
  *
- * 1. The shelf, page by page (a nightly run stops here, usually on its first
- *    page, at the sync's cut-off).
+ * 1. The shelf, page by page. A run with a cut-off stops on the first page
+ *    where any app's play is older than it (usually the first page):
+ *    every page after is older still (./history.ts `cutoffEntry`).
  * 2. Past the shelf's end, every Apple TV+ show on the shelf is read episode
  *    by episode, and its finished plays not on the shelf are handed out in
  *    one list, newest first (the sync stops at the first entry older than
@@ -248,6 +254,8 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
       flags,
       page * SHELF_SLOTS,
     );
+    const shelved = entries.map(({ entry }) => entry);
+    const cutoff = cutoffEntry(read.items, flags, shelved, options.stopBefore);
     const next: Position =
       read.nextToken === null
         ? { part: 'past', token: TOP }
@@ -256,7 +264,7 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
       next: { page: page + 1, token: encode(next) },
       ok: true,
       page: {
-        entries: entries.map(({ entry }) => entry),
+        entries: cutoff ? [...shelved, cutoff] : shelved,
         invalid: read.invalid + undated,
         // A page of other apps' plays has no entries, with more after it
         more: true,

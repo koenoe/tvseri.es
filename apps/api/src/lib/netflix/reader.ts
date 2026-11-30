@@ -5,6 +5,7 @@ import { readFailure } from '@/lib/connections/http';
 import { jarSecret, openJar, secretFromCookies } from '@/lib/connections/jar';
 import {
   type HistoryEntry,
+  isPastCutoff,
   openFailure,
   type ServiceReader,
 } from '@/lib/connections/reader';
@@ -57,43 +58,52 @@ export const netflixReader: ServiceReader = {
     return {
       ok: true,
       session: {
-        readPage: async (page) => {
+        readPage: async (page, options) => {
           const read = await readActivityPage(session, page);
           if (!read.ok) {
             return read;
           }
           const rows = read.page.items.map((item, index) => ({
             item,
+            past: isPastCutoff(item.date, options?.stopBefore),
             row: netflixRow(item, index),
           }));
+          // Positions only from the cut-off on: the run ends at a play before it
           const progress = await readProgress(
             session,
-            rows.map(({ item }) => item.movieID),
+            rows.filter(({ past }) => !past).map(({ item }) => item.movieID),
           );
           if (!progress.ok) {
             return progress;
           }
-          const entries = rows.flatMap(({ item, row }): HistoryEntry[] => {
-            const key = String(item.movieID);
-            const finished = progress.finished.has(item.movieID);
-            if (row.kind !== 'episode') {
-              // A film is counted, never written; an unfinished one is nothing
-              return finished ? [{ key, row: null, watchedAt: item.date }] : [];
-            }
-            if (finished) {
-              return [{ key, row: row.row, watchedAt: item.date }];
-            }
-            // Not to the end: never marked; its row only when Netflix's own
-            // position says it stopped short (a suggestion may come of it)
-            return [
-              {
-                key,
-                row: progress.short.has(item.movieID) ? row.row : null,
-                unfinished: true,
-                watchedAt: item.date,
-              },
-            ];
-          });
+          const entries = rows.flatMap(
+            ({ item, past, row }): HistoryEntry[] => {
+              const key = String(item.movieID);
+              if (past) {
+                return [{ key, row: null, watchedAt: item.date }];
+              }
+              const finished = progress.finished.has(item.movieID);
+              if (row.kind !== 'episode') {
+                // A film is counted, never written; an unfinished one is nothing
+                return finished
+                  ? [{ key, row: null, watchedAt: item.date }]
+                  : [];
+              }
+              if (finished) {
+                return [{ key, row: row.row, watchedAt: item.date }];
+              }
+              // Not to the end: never marked; its row only when Netflix's own
+              // position says it stopped short (a suggestion may come of it)
+              return [
+                {
+                  key,
+                  row: progress.short.has(item.movieID) ? row.row : null,
+                  unfinished: true,
+                  watchedAt: item.date,
+                },
+              ];
+            },
+          );
           const { invalid, items } = read.page;
           // A page of films stopped partway has no entries but isn't the
           // end; one with nothing in the known shape has changed

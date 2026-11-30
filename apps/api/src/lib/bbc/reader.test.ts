@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { secretFromCookies } from '@/lib/connections/jar';
 
+import { endsRun, takenBySync } from '../../../test/syncCutoff';
+
 import { bbcReader } from './reader';
 
 vi.mock('./clientKey', () => ({
@@ -468,5 +470,46 @@ describe('bbcReader.open', () => {
       'm0030x3',
       'm0030x4',
     ]);
+  });
+});
+
+describe('bbcReader: a page against the sync’s cut-off', () => {
+  const STOP = T0 - 2.5 * DAY;
+
+  /** The catalogue calls since the last reset: iPlayer's and /programmes' */
+  const lookups = () =>
+    fetchMock.mock.calls
+      .map(([url]) => String(url))
+      .filter((url) => !url.includes('activity.api'));
+
+  const readFirst = async (stopBefore: number | null) => {
+    const session = await opened();
+    const read = await session.readPage(0, { hasTime: () => true, stopBefore });
+    if (!read.ok || !('page' in read)) {
+      throw new Error('not read');
+    }
+    return read.page;
+  };
+
+  it('looks nothing up for a page all before the cut-off, and ends the run on it', async () => {
+    const page = await readFirst(T0 + DAY);
+    expect(lookups()).toEqual([]);
+    expect(endsRun(page.entries, T0 + DAY)).toBe(true);
+    expect(takenBySync(page.entries, T0 + DAY)).toEqual([]);
+    // Not looked up is not unknown
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('looks up only the plays from the cut-off on: the sync takes the same entries', async () => {
+    const cut = await readFirst(STOP);
+    expect(lookups()).toEqual([
+      'https://ibl.api.bbc.co.uk/ibl/v1/episodes/m0020aaa,m0020bbb,m0020ccc',
+    ]);
+    const whole = await readFirst(null);
+    expect(takenBySync(cut.entries, STOP)).toEqual(
+      takenBySync(whole.entries, STOP),
+    );
+    expect(takenBySync(cut.entries, STOP)).toHaveLength(3);
+    expect(endsRun(cut.entries, STOP)).toBe(true);
   });
 });

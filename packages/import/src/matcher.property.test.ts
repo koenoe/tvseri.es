@@ -282,7 +282,7 @@ describe('import-3: ambiguity is never a match', () => {
   it('two namesakes with the exact episode title are ambiguous, never a match', async () => {
     const scenario = fc.record({
       cell: wordsTitle,
-      namesakes: fc.integer({ max: 4, min: 2 }),
+      namesakes: fc.integer({ max: 7, min: 2 }),
       season: fc.oneof(unreadableSeason, fc.constant('Season 1')),
     });
     await fc.assert(
@@ -302,6 +302,12 @@ describe('import-3: ambiguity is never a match', () => {
           title: SHOW_TITLE,
         });
         expect(result).toMatchObject({ problem: { kind: 'ambiguous' } });
+        // The review list offers at most four of them
+        expect(
+          result.kind === 'problem' && result.problem.kind === 'ambiguous'
+            ? result.problem.candidates.map((c) => c.id)
+            : [],
+        ).toEqual(shows.slice(0, 4).map((s) => s.id));
       }),
     );
   });
@@ -371,6 +377,27 @@ describe('import-4: an exact title agrees on its letters', () => {
     );
   });
 
+  it('a Latin title with letters a slug drops still compares by slug', () => {
+    // ǎ, ḍ, ħ, ŋ: Latin letters slugify drops; the rest of the word names the title
+    const latinTitle = fc
+      .array(
+        fc.oneof(
+          fc.constantFrom('Tǎ', 'Ḍark', 'Ħarbour', 'Saŋ', 'night', 'Stone'),
+          fc.constantFrom(' ', ': ', '!', ' - '),
+        ),
+        { maxLength: 5, minLength: 1 },
+      )
+      .map((parts) => parts.join(''))
+      .filter((title) => toSlug(title) !== '');
+    fc.assert(
+      fc.property(latinTitle, fc.constantFrom('!', '?', ' ', '.'), (t, end) => {
+        const variant = `${t.toUpperCase()}${end}`;
+        expect(compareTitles(t, variant)).toBe('exact');
+        expect(titleKey(variant)).toBe(titleKey(t));
+      }),
+    );
+  });
+
   it('a Latin letter a slug drops still compares by slug', () => {
     expect(compareTitles('Hawaiʻi Five-0', 'Hawaii Five-0')).toBe('exact');
     expect(titleKey('Hawaiʻi Five-0')).toBe(titleKey('Hawaii Five-0'));
@@ -433,6 +460,15 @@ describe('import-5: titleKey is the matcher’s exact title', () => {
         expect(key).not.toContain('#');
         expect(key.length).toBeLessThanOrEqual(200);
       }),
+    );
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom(...WORDS), { maxLength: 60, minLength: 20 }),
+        (words) => {
+          const slug = toSlug(words.join(' '));
+          expect(titleKey(words.join(' '))).toBe(slug.slice(0, 200));
+        },
+      ),
     );
   });
 });
@@ -500,6 +536,42 @@ describe('import-9: a cut text is never read as a number', () => {
         });
         expect(result.kind).toBe('problem');
       }),
+    );
+  });
+});
+
+describe('import-40: the episodes offered are capped', () => {
+  it('a season with no fitting title offers its episodes, at most 60', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ max: 90, min: 1 }), async (count) => {
+        const show: Show = {
+          id: 1,
+          seasons: {
+            1: Array.from({ length: count }, (_, i) => `Pilot ${i + 1}`),
+            2: ['Pilot one'],
+          },
+          title: SHOW_TITLE,
+        };
+        const { match } = createEpisodeMatcher(catalogOf([show]).catalog);
+        const result = await match({
+          episode: 'harbour winter mirror',
+          season: 'Season 1',
+          title: SHOW_TITLE,
+        });
+        expect(result).toMatchObject({
+          problem: { kind: 'episode-not-found' },
+        });
+        const episodes =
+          result.kind === 'problem' &&
+          result.problem.kind === 'episode-not-found'
+            ? result.problem.episodes
+            : [];
+        expect(episodes.map((e) => e.episodeNumber)).toEqual(
+          Array.from({ length: Math.min(count, 60) }, (_, i) => i + 1),
+        );
+        expect(episodes.every((e) => e.seasonNumber === 1)).toBe(true);
+      }),
+      { numRuns: 40 },
     );
   });
 });

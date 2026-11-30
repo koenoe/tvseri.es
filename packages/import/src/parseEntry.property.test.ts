@@ -62,6 +62,48 @@ describe('import-7: numbers round-trip', () => {
     );
   });
 
+  it('an ordinal season or episode reads as its number', () => {
+    const ORDINALS = [
+      'First',
+      'Second',
+      'Third',
+      'Fourth',
+      'Fifth',
+      'Sixth',
+      'Seventh',
+      'Eighth',
+      'Ninth',
+      'Tenth',
+      'Eleventh',
+      'Twelfth',
+      'Thirteenth',
+      'Fourteenth',
+      'Fifteenth',
+      'Sixteenth',
+      'Seventeenth',
+      'Eighteenth',
+      'Nineteenth',
+      'Twentieth',
+    ];
+    const suffix = (n: number) =>
+      n % 100 >= 11 && n % 100 <= 13
+        ? 'th'
+        : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+    fc.assert(
+      fc.property(fc.integer({ max: 999, min: 1 }), (n) => {
+        expect(recogniseSeasonNumber(`${n}${suffix(n)} Season`)).toBe(n);
+        expect(
+          recogniseSeasonNumber(`The Complete ${n}${suffix(n)} Series`),
+        ).toBe(n);
+        expect(parseEpisodeNumber(`${n}${suffix(n)} Episode`)).toBe(n);
+        if (n <= ORDINALS.length) {
+          expect(recogniseSeasonNumber(`${ORDINALS[n - 1]} Season`)).toBe(n);
+          expect(parseEpisodeNumber(`${ORDINALS[n - 1]} Episode`)).toBe(n);
+        }
+      }),
+    );
+  });
+
   it('no episode 0, no negative or fractional numbers', () => {
     fc.assert(
       fc.property(

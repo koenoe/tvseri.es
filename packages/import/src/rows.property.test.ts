@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { bbcRow } from './bbcRow';
 import { namesEpisode, netflixRow } from './netflixRow';
+import { splitEntry } from './parseEntry';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
 
@@ -53,6 +54,40 @@ describe('import-8: no nameless episode rows', () => {
     );
   });
 
+  it('a Netflix series entry is the row it names; anything else is a film', () => {
+    fc.assert(
+      fc.property(netflixEntry, (entry) => {
+        const result = netflixRow(entry, 7);
+        const flagged = entry.series !== undefined && entry.series !== false;
+        if (!flagged && !entry.seriesTitle) {
+          expect(result).toEqual({ kind: 'film' });
+          return;
+        }
+        // A blank show title falls back to splitting the combined title
+        const named = entry.seriesTitle?.trim()
+          ? {
+              episode: entry.episodeTitle || entry.title,
+              season: entry.seasonDescriptor ?? '',
+              title: entry.seriesTitle,
+            }
+          : splitEntry(entry.title);
+        const row = {
+          episode: named.episode.trim(),
+          index: 7,
+          season: named.season.trim(),
+          title: named.title.trim(),
+          watchedAt: entry.date,
+          watchProvider: 'Netflix',
+        };
+        expect(result).toEqual(
+          row.title && row.episode
+            ? { kind: 'episode', row }
+            : { kind: 'film' },
+        );
+      }),
+    );
+  });
+
   it('a Netflix entry with a show but an empty episode title falls back to its title', () => {
     expect(
       netflixRow(
@@ -94,6 +129,37 @@ describe('import-8: no nameless episode rows', () => {
           expect(isTrimmed(row.season)).toBe(true);
           expect(isTrimmed(row.episode)).toBe(true);
         }
+      }),
+    );
+  });
+
+  it('an iPlayer row: its series, its position, else the number or title in the subtitle', () => {
+    const subtitled = fc.record({
+      durationSeconds: fc.constant(null),
+      parentPosition: fc.option(fc.integer({ max: 20, min: 1 })),
+      rest: fc.constantFrom('6. The Line', 'Episode 3', 'The Line', '', ' '),
+      series: fc.option(fc.integer({ max: 9, min: 1 })),
+      title: fc.constantFrom('Line of Duty', ' Line of Duty ', '', ' '),
+    });
+    fc.assert(
+      fc.property(subtitled, ({ rest, series, ...episode }) => {
+        const subtitle = series === null ? rest : `Series ${series}: ${rest}`;
+        const row = bbcRow({ ...episode, subtitle }, 3, 99);
+        const fromText = rest.trim() === 'Episode 3' ? 3 : rest.trim();
+        const cell = episode.parentPosition ?? fromText;
+        const title = episode.title.trim();
+        expect(row).toEqual(
+          title && String(cell) !== ''
+            ? {
+                episode: cell,
+                index: 3,
+                season: series === null ? '' : `Series ${series}`,
+                title,
+                watchedAt: 99,
+                watchProvider: 'BBC iPlayer',
+              }
+            : null,
+        );
       }),
     );
   });

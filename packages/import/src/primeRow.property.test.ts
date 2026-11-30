@@ -144,6 +144,30 @@ describe('import-11: Prime titles and seasons', () => {
     );
   });
 
+  it('primeSeason reads back the show, season and part it was written with', () => {
+    const written = fc.record({
+      label: fc.constantFrom('', ' (4K UHD)', ' [English Subtitled]'),
+      part: fc.option(fc.integer({ max: 9, min: 1 })),
+      season: fc.nat({ max: 120 }),
+      sep: fc.constantFrom(' - ', ', ', ' ', ' – '),
+      show: fc.constantFrom('The Boys', 'Reacher', 'Fallout', 'Gen V'),
+      tag: fc.constantFrom('', ' (TV)', ' [US]', ' [uk]'),
+      upper: fc.boolean(),
+    });
+    fc.assert(
+      fc.property(written, ({ label, part, season, sep, show, tag, upper }) => {
+        const text = `${show}${tag}${sep}Season ${String(season).padStart(2, '0')}${part === null ? '' : ` - Part ${part}`}${label}`;
+        const country = /\[(\w\w)\]/.exec(tag)?.[1];
+        const name = country ? `${show} (${country})` : show;
+        expect(primeSeason(upper ? text.toUpperCase() : text)).toEqual({
+          part: part ?? 1,
+          season,
+          show: upper ? name.toUpperCase() : name,
+        });
+      }),
+    );
+  });
+
   it('primeEpisode never reads episode 0', () => {
     fc.assert(
       fc.property(

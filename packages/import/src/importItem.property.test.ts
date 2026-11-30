@@ -20,6 +20,8 @@ const episode = fc
       ),
       { nil: undefined },
     ),
+    // TMDB's own season of the episode: the item takes the one it was matched in
+    seasonNumber: fc.integer({ max: 20, min: 0 }),
     stillPath: fc.option(fc.constantFrom('', '/still.jpg'), { nil: undefined }),
     title: fc.option(fc.constantFrom('', 'Pilot'), { nil: undefined }),
   })
@@ -40,7 +42,22 @@ const watchedAt = fc.option(
 const checkItem = (
   item: ReturnType<typeof toImportItem>,
   at: number | null,
+  ep: Episode,
+  seasonNumber: number,
 ) => {
+  // The episode and show it names, as matched
+  expect(item.episode).toMatchObject({
+    airDate: ep.airDate ?? '',
+    episodeNumber: ep.episodeNumber,
+    seasonNumber,
+    title: ep.title ?? '',
+  });
+  expect(item.tvSeries).toEqual({
+    id: 1396,
+    posterPath: '/bb.jpg',
+    slug: 'breaking-bad',
+    title: 'Breaking Bad',
+  });
   expect(item.dateUnknown === true).toBe(at === null);
   expect(item.watchedAt).toBe(at ?? NOW);
   expect(item.episode.runtime).toBeGreaterThanOrEqual(0);
@@ -70,7 +87,7 @@ describe('import-12: an import item stays inside the API schema', () => {
             },
             NOW,
           );
-          checkItem(item, at);
+          checkItem(item, at, ep, seasonNumber);
           expect(item.watchProvider).toBe(provider);
         },
       ),
@@ -90,7 +107,7 @@ describe('import-12: an import item stays inside the API schema', () => {
           at,
           NOW,
         );
-        checkItem(item, at);
+        checkItem(item, at, ep, 1);
         expect(item.watchProvider).toBeNull();
       }),
     );

@@ -75,8 +75,11 @@ describe('MATCHER_VERSION pins the matching rules (import-39)', () => {
         ['東京2', 'ソウル2'],
         ['ロマンス', 'ロマンス '],
         ['The Reunion', 'The Reunion Part 1'],
+        // Either side of the similarity threshold (0.75): 0.778 and 0.714
+        ['Mirrorball', 'Mirrorbell'],
+        ['Falconer', 'Falconry'],
       ].map(([a, b]) => compareTitles(a!, b!)),
-    ).toEqual(['exact', 'none', 'exact', 'similar']);
+    ).toEqual(['exact', 'none', 'exact', 'similar', 'similar', 'none']);
     expect(['Dark (TV) (TV)', '東京2', 'ロマンス#'].map(titleKey)).toEqual([
       'dark',
       '東京2',

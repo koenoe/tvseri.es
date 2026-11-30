@@ -21,7 +21,7 @@ export const NOW = Date.UTC(2026, 10, 30, 21);
 export const watchedAt = fc.integer({ max: NOW, min: MIN_WATCHED_AT });
 
 /** An import id as stored: an import's UUID or a sync's tag */
-export const importId = fc.oneof(
+const importId = fc.oneof(
   fc.uuid({ version: 4 }),
   fc
     .tuple(fc.constantFrom(...CONNECTION_SERVICES), fc.uuid({ version: 4 }))

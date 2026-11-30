@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
+import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ImportProblem, ImportRequest } from '@/lib/import/contract';
@@ -606,5 +607,156 @@ describe('useImporter', () => {
     expect(showToast).toHaveBeenCalledWith({
       title: 'Undo is taking longer than usual. It finishes on its own.',
     });
+  });
+});
+
+describe('import-34: no fix write lands on a dead import', () => {
+  type Op =
+    | Readonly<{ kind: 'pick'; key: 'a' | 'b' }>
+    | Readonly<{ kind: 'wait'; ms: number }>
+    | Readonly<{ kind: 'toastUndo'; nth: number }>
+    | Readonly<{ kind: 'end'; how: 'undo' | 'leave' }>;
+
+  // Waits past the grace and toast Undos often: a toast that outlived its pick
+  const op: fc.Arbitrary<Op> = fc.oneof(
+    {
+      arbitrary: fc.record({
+        key: fc.constantFrom('a' as const, 'b' as const),
+        kind: fc.constant('pick' as const),
+      }),
+      weight: 3,
+    },
+    {
+      arbitrary: fc.record({
+        kind: fc.constant('wait' as const),
+        ms: fc.constantFrom(1000, 6000, 6000),
+      }),
+      weight: 3,
+    },
+    {
+      arbitrary: fc.record({
+        kind: fc.constant('toastUndo' as const),
+        nth: fc.nat(5),
+      }),
+      weight: 3,
+    },
+    fc.record({
+      how: fc.constantFrom('undo' as const, 'leave' as const),
+      kind: fc.constant('end' as const),
+    }),
+  );
+
+  const fixCalls = () =>
+    calls.filter((call) =>
+      call.body.rows.some((row) => row.seriesId !== undefined),
+    ).length;
+
+  it('after Undo or leaving no pick is sent; a toast’s Undo only drops its own pick while it waits', async () => {
+    vi.mocked(readLastImport).mockResolvedValue(null);
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(op, { maxLength: 10, minLength: 4 }),
+        async (ops) => {
+          calls = [];
+          vi.mocked(showToast).mockClear();
+          const hook = await importedWithProblems();
+          const rows =
+            hook.result.current.state.step === 'import'
+              ? hook.result.current.state.prepared.rows
+              : [];
+          vi.useFakeTimers();
+          try {
+            /** The toasts' picks: key, and when it was picked */
+            const picks: Array<
+              Readonly<{ key: string; at: number; undo: () => void }>
+            > = [];
+            /** Per key: the pick that is still waiting, if any */
+            const waiting = new Map<string, number>();
+            let now = 0;
+            let ended = false;
+            let fixesAtEnd = 0;
+            const settle = async (ms: number) => {
+              await act(async () => {
+                await vi.advanceTimersByTimeAsync(ms);
+              });
+              now += ms;
+              for (const [key, index] of waiting) {
+                if (now - picks[index]!.at >= 6000) {
+                  waiting.delete(key);
+                }
+              }
+            };
+
+            for (const o of ops) {
+              if (ended) {
+                break;
+              }
+              if (o.kind === 'pick') {
+                // The list offers a row once: a key waiting or sent is not picked again
+                if (waiting.has(o.key) || runOf(hook).fixes[o.key]) {
+                  continue;
+                }
+                act(() =>
+                  hook.result.current.pick({
+                    fix: {
+                      imported: 0,
+                      kind: 'picked',
+                      label: o.key,
+                      rows: 1,
+                      status: 'waiting',
+                    },
+                    key: o.key,
+                    rows: [{ ...rows[o.key === 'a' ? 0 : 1]!, seriesId: 19 }],
+                    toast: o.key,
+                  }),
+                );
+                const toast = vi.mocked(showToast).mock.lastCall?.[0];
+                waiting.set(o.key, picks.length);
+                picks.push({
+                  at: now,
+                  key: o.key,
+                  undo: () => toast?.action?.onClick(),
+                });
+              } else if (o.kind === 'wait') {
+                await settle(o.ms);
+              } else if (o.kind === 'toastUndo') {
+                const index = picks.length > 0 ? o.nth % picks.length : -1;
+                const target = picks[index];
+                if (target) {
+                  const before = runOf(hook).fixes[target.key];
+                  const wasWaiting = waiting.get(target.key) === index;
+                  act(() => target.undo());
+                  if (wasWaiting) {
+                    expect(runOf(hook).fixes[target.key]).toBeUndefined();
+                    waiting.delete(target.key);
+                  } else {
+                    expect(runOf(hook).fixes[target.key]).toBe(before);
+                  }
+                }
+              } else {
+                ended = true;
+                // Picks already on the wire may land; none may start from here
+                fixesAtEnd = fixCalls();
+                if (o.how === 'undo') {
+                  await act(async () => {
+                    await hook.result.current.confirmUndo();
+                  });
+                } else {
+                  act(() => hook.result.current.anotherFile());
+                }
+              }
+            }
+            if (ended) {
+              await settle(20_000);
+              expect(fixCalls()).toBe(fixesAtEnd);
+            }
+          } finally {
+            vi.useRealTimers();
+            hook.unmount();
+          }
+        },
+      ),
+      { numRuns: 20 },
+    );
   });
 });

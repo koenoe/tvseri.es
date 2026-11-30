@@ -318,11 +318,12 @@ describe('Because you watched and the web row it feeds (open, home-18)', () => {
   /**
    * The web row skips what the rows above it draw and "draws further down
    * its own list to keep its count" (ROW_LIMIT 20, `rows.ts`), but the API
-   * cuts its list to 12 first. Counterexample: 25 drawable recommendations
-   * outside the library come back as 12, so with 11 of them in Top Picks the
-   * row draws one, though 13 more were there.
+   * cuts its list to 12 first. Pinned to its counterexample: 25 drawable
+   * recommendations outside the library come back as 12, so with 11 of them
+   * in Top Picks the row draws one, though 13 more were there. Fixed, it
+   * sends at least 20 (then assert that).
    */
-  it.fails('sends the web row enough shows to keep its count when TMDB has them', async () => {
+  it('cuts 25 drawable recommendations to 12, below the web row’s 20', async () => {
     const recommendations = Array.from({ length: 25 }, (_, index) => ({
       genre_ids: [18],
       id: 100 + index,
@@ -343,7 +344,8 @@ describe('Because you watched and the web row it feeds (open, home-18)', () => {
     const { body } = await get<BecauseYouWatched>(
       `/me/home/because-you-watched?date=${DATE}`,
     );
-    expect(body.items.length).toBeGreaterThanOrEqual(20);
+    expect(body.source?.id).toBe(1);
+    expect(body.items).toHaveLength(12);
   });
 });
 

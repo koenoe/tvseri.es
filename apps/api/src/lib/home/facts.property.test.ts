@@ -127,22 +127,46 @@ describe('factDeck (properties)', () => {
 
   /**
    * Open (home-19): the deal is greedy (least used first), so a deck that
-   * could alternate round the circle may not. Counterexample: six shows,
-   * the fourth with years to tell, deal hours, episodes, hours, years,
-   * episodes, hours: last beside first, though hours, episodes, hours,
-   * years, hours, episodes fits.
+   * could alternate round the circle may not. Pinned to its counterexample:
+   * six shows, the fourth with years to tell, deal hours, episodes, hours,
+   * years, episodes, hours: last beside first, though hours, episodes,
+   * hours, years, hours, episodes fits. Fixed, the last fact differs from
+   * the first whenever a circle can alternate (an even deck, or a show with
+   * years to tell): then make this that property.
    */
-  it.fails('the last fact differs from the first whenever a circle can alternate: an even deck, or a show with years to tell', () => {
-    fc.assert(
-      fc.property(fc.array(aShow, { maxLength: 8, minLength: 3 }), (shows) => {
-        const deck = factDeck(shows);
-        const canAlternate =
-          shows.length % 2 === 0 || deck.some((fact) => fact.type === 'years');
-        fc.pre(canAlternate);
-        expect(deck.at(-1)?.type).not.toBe(deck[0]?.type);
-      }),
-      RUNS,
-    );
+  it('an even deck with years to tell still deals the last fact as the first (home-19, greedy deal)', () => {
+    const running = (id: number) =>
+      ({
+        firstAirDate: '2020-01-01',
+        id,
+        lastAirDate: '',
+        numberOfEpisodes: 10,
+        status: 'Returning Series',
+      }) as TvSeries;
+    const ranForYears = {
+      firstAirDate: '2010-01-01',
+      id: 4,
+      lastAirDate: '2015-06-01',
+      numberOfEpisodes: 60,
+      status: 'Ended',
+    } as TvSeries;
+    expect(canTellYears(ranForYears)).toBe(true);
+    const shows = [
+      running(1),
+      running(2),
+      running(3),
+      ranForYears,
+      running(5),
+      running(6),
+    ];
+    expect(factDeck(shows).map((fact) => fact.type)).toEqual([
+      'hours',
+      'episodes',
+      'hours',
+      'years',
+      'episodes',
+      'hours',
+    ]);
   });
 
   it('three shows with no years to tell can’t alternate round the circle: the wrap is best effort (home-19 counterexample)', () => {

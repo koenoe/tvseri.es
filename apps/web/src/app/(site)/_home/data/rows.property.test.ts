@@ -1044,78 +1044,102 @@ describe('planHome (properties)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Open bugs, kept as failing properties: each flips to a pass when fixed
+// Open bugs, pinned to their counterexample: each test asserts today's wrong
+// answer exactly, so it fails once the bug is fixed (then make it the
+// property its comment states) and for no other reason
 // ---------------------------------------------------------------------------
+
+/** A day with nothing on it but what a test adds */
+const EMPTY_DAY: Day = {
+  feature: null,
+  hiddenGems: [],
+  newThisWeek: [],
+  pick: [],
+  premieres: [],
+  spotlight: [],
+  topPicks: [],
+  toy: null,
+};
 
 describe('planHome (open bugs)', () => {
   /**
    * home-8 (a): on an If you liked day the toy isn't on screen, yet its
    * chain row still claims its shows, so More genre skips shows drawn
-   * nowhere. Counterexample: a Versus pair (5, 6), If you liked with 7,
-   * More genre [5, 6] draws nothing.
+   * nowhere. Fixed, More genre draws 5 and 6 (a personal row skips only
+   * what a row on screen draws).
    */
-  it.fails('a personal row skips only what a row on screen draws (home-8a)', async () => {
-    await fc.assert(
-      fc.asyncProperty(dayArb, viewerArb, async (day, viewer) => {
-        const { page } = await plan(day, { ...viewer, library: null });
-        const index = page.findIndex((row) => row.name === 'more genre');
-        fc.pre(
-          index >= 0 ||
-            (!!viewer.moreGenre.genre && viewer.moreGenre.items.length > 0),
-        );
-        const above = claimedAbove(page, index >= 0 ? index : page.length);
-        const free = ownIds(viewer.moreGenre.items).filter(
-          (id) => !above.has(id),
-        );
-        expect(index >= 0 ? page[index]!.ids : []).toEqual(free.slice(0, 20));
-      }),
-      RUNS,
+  it('a hidden toy still claims its shows from More genre (home-8a)', async () => {
+    const { page, rows } = await plan(
+      {
+        ...EMPTY_DAY,
+        toy: {
+          kind: 'versus',
+          pairs: [{ left: versusSide(5), right: versusSide(6) }],
+        },
+      },
+      {
+        ...EMPTY_VIEWER,
+        ifYouLiked: {
+          items: [
+            {
+              reason: { kind: 'recommendation', label: '' },
+              series: show(7),
+            },
+          ],
+          source: {
+            from: 'watched',
+            id: 9,
+            series: show(9),
+            title: 'Show 9',
+          },
+        },
+        moreGenre: {
+          genre: { id: 18, name: 'Drama' },
+          items: [show(5), show(6)],
+          share: { matching: 2, sampled: 4 },
+        },
+      },
     );
+    // on screen: If you liked's show alone (the toy gave it its slot)
+    expect(
+      page
+        .filter((row) => row.ids.length > 0)
+        .map((row) => [row.name, row.ids]),
+    ).toEqual([['if you liked', [7]]]);
+    expect(await rows.moreGenre).toBeNull();
   });
 
   /**
    * home-19: the API deals Did you know so neighbouring facts never share a
    * type (wrapping); the claim pass drops facts drawn above without dealing
-   * again. Counterexample: hours, episodes, hours with the episodes show in
-   * the spotlight leaves hours beside hours.
+   * again. Fixed, the facts left alternate (or the row deals them again).
    */
-  it.fails('Did you know keeps neighbouring facts of different types (home-19)', async () => {
-    const alternating = fc
-      .uniqueArray(anId, { maxLength: 6, minLength: 2 })
-      .map(
-        (ids): Feature => ({
-          facts: ids.map(
-            (id, index): DidYouKnowFact => ({
-              series: show(id),
-              // even decks alternate cleanly, also across the wrap
-              type: index % 2 === 0 ? 'hours' : 'episodes',
-              value: 1,
-            }),
-          ),
-          kind: 'did-you-know',
-        }),
-      )
-      .filter(
-        (feature) =>
-          feature.kind === 'did-you-know' && feature.facts.length % 2 === 0,
-      );
-    await fc.assert(
-      fc.asyncProperty(dayArb, alternating, async (day, deck) => {
-        const { rows } = await plan({ ...day, feature: deck });
-        const feature = await rows.feature;
-        if (
-          isUnavailable(feature) ||
-          feature?.kind !== 'did-you-know' ||
-          feature.facts.length < 2
-        ) {
-          return;
-        }
-        const types = feature.facts.map((fact) => fact.type);
-        types.forEach((type, index) => {
-          expect(type).not.toBe(types[(index + 1) % types.length]);
-        });
-      }),
-      RUNS,
-    );
+  it('Did you know keeps the API’s deal after a claim, so hours sit beside hours (home-19)', async () => {
+    const fact = (
+      id: number,
+      type: DidYouKnowFact['type'],
+    ): DidYouKnowFact => ({
+      series: show(id),
+      type,
+      value: 1,
+    });
+    const { rows } = await plan({
+      ...EMPTY_DAY,
+      feature: {
+        facts: [fact(1, 'hours'), fact(2, 'episodes'), fact(3, 'hours')],
+        kind: 'did-you-know',
+      },
+      // the episodes fact's show is in the spotlight, above the feature
+      spotlight: [show(2)],
+    });
+    const feature = await rows.feature;
+    expect(
+      !isUnavailable(feature) && feature?.kind === 'did-you-know'
+        ? feature.facts.map((each) => [each.series.id, each.type])
+        : feature,
+    ).toEqual([
+      [1, 'hours'],
+      [3, 'hours'],
+    ]);
   });
 });

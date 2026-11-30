@@ -142,36 +142,39 @@ describe('getViewerRows (properties)', () => {
   });
 
   /**
-   * Open (home-13, If you liked days): the toy slot is If you liked's when
-   * it has picks, so it waits for that read, and through the claim chain
-   * for Because you watched's. Counterexample: If you liked never answers,
-   * and the slot never draws.
+   * Open bug (home-13, If you liked days): the toy slot is If you liked's
+   * when it has picks, so it waits for that read, and through the claim
+   * chain for Because you watched's. Pinned to its counterexample: If you
+   * liked never answers, and the slot never draws. Fixed, the slot draws
+   * within the plan's wait whichever personal read never answers (then make
+   * this that property).
    */
-  it.fails('on an If you liked day the toy slot draws within the plan’s wait, whichever personal read never answers', async () => {
-    let day = 0;
-    await fc.assert(
-      fc.asyncProperty(
-        fc.record({ becauseYouWatched: anAnswer, ifYouLiked: anAnswer }),
-        async (reads) => {
-          answers = {
-            continueWatching: 0,
-            library: 0,
-            ownPaths: 0,
-            thisWeek: 0,
-          };
-          likedDay = reads;
-          day++;
-          const rows = await getViewerRows(`2026-12-${day}`);
-          let drawn = false;
-          rows?.toy.then(() => {
-            drawn = true;
-          });
-          await vi.advanceTimersByTimeAsync(PLAN_WAIT_MS + 1);
-          expect(drawn).toBe(true);
-          vi.clearAllTimers();
-        },
-      ),
-      { numRuns: 60, seed: 20261130 },
-    );
+  it('on an If you liked day the toy slot waits for good on an If you liked read that never answers (home-13)', async () => {
+    const drawnWithin = async (
+      day: string,
+      reads: NonNullable<typeof likedDay>,
+    ) => {
+      answers = { continueWatching: 0, library: 0, ownPaths: 0, thisWeek: 0 };
+      likedDay = reads;
+      const rows = await getViewerRows(day);
+      let drawn = false;
+      rows?.toy.then(() => {
+        drawn = true;
+      });
+      await vi.advanceTimersByTimeAsync(PLAN_WAIT_MS + 1);
+      vi.clearAllTimers();
+      return drawn;
+    };
+    // both reads answer: the slot draws (the setup works)
+    expect(
+      await drawnWithin('2026-12-1', { becauseYouWatched: 0, ifYouLiked: 0 }),
+    ).toBe(true);
+    // the bug: If you liked never answers, nor does the slot
+    expect(
+      await drawnWithin('2026-12-2', {
+        becauseYouWatched: 0,
+        ifYouLiked: null,
+      }),
+    ).toBe(false);
   });
 });

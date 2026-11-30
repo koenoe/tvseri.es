@@ -47,7 +47,7 @@ const leftSide = (html: string) => ({
     /aria-hidden="[^"]*"|inert=""/g,
     '',
   ),
-  label: element(html, 'id="countdown-label"'),
+  label: element(html, '<h2'),
 });
 
 describe('Countdown', () => {
@@ -62,10 +62,12 @@ describe('Countdown', () => {
 
   it('heads the card with the moment label, the section’s heading', () => {
     const html = renderToStaticMarkup(<Countdown premieres={three} />);
-    const label = element(html, 'id="countdown-label"');
+    const label = element(html, '<h2');
 
-    expect(label.startsWith('<h2')).toBe(true);
     expect(label).toContain('Next big premiere');
+    // the section takes the label's words as its name (no id: signed in,
+    // Home draws the moment twice)
+    expect(html).toContain('<section aria-label="Next big premiere"');
     // the card wears no glass; only the dots' title tip does
     const dots = element(html, 'aria-label="Next premieres"');
     expect(html.replace(dots, '')).not.toContain('backdrop-blur-');

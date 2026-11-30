@@ -1,6 +1,6 @@
 # tvseri.es extension (Chrome, MV3)
 
-Connects streaming services (Netflix, Prime Video, HBO Max, Apple TV+, BBC iPlayer) to a
+Connects streaming services (Netflix, Prime Video, Disney+, HBO Max, Apple TV+, BBC iPlayer) to a
 tvseri.es account. The extension hands the service's browser session to
 tvseri.es once, against a short-lived code the site minted; sync then runs
 on the server. Nothing is sent before the viewer presses Continue on the
@@ -122,11 +122,14 @@ hand (workflow_dispatch) to retry a failed upload.
 | `cookies` + `https://primevideo.com/*`, `https://*.primevideo.com/*` | Read the Prime Video session to send it once. No content scripts. |
 | `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
 | `cookies` + `https://api.hbomax.com/*`, `https://*.api.hbomax.com/*` | Read the HBO Max session to send it once. Only HBO Max's sign-in domain, not its website. No content scripts. |
+| `scripting` + `https://www.disneyplus.com/*` | Read the Disney+ sign-in the site keeps in its own storage, once, when you press Connect. Opens disneyplus.com in a background tab only when none is open, and closes it after. Reads only the refresh token and the open profile's id; nothing on the page changes. |
 | `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request and why the last link failed. |
 | `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`). |
 | `http://localhost:3000/*` (dev copy only) | Replaces the line above in `dev-build/`'s manifest. |
 
-No tabs, no browsing history, no `<all_urls>`.
+No `tabs` permission, no browsing history, no `<all_urls>`. The only script
+the extension runs in a page is the Disney+ read above, in a disneyplus.com
+tab, on Connect.
 
 ## Results
 
@@ -178,7 +181,12 @@ handlers.
 
 An entry in `SERVICES` (`services.js`), its host permissions in the
 manifest, and a link route on the site. Results are stored per service, so
-each links on its own. `extensionDrift.test.ts` (`apps/web/src/app/(site)/settings/_lib/services`)
+each links on its own. A service whose sign-in isn't in cookies (Disney+)
+gets a `storageOrigin` instead of a cookie domain, and a reader in
+`background.js` that returns only what the server needs from the site's
+storage; the link posts it as `storage`, with an empty jar.
+`extensionDrift.test.ts` (`apps/web/src/app/(site)/settings/_lib/services`)
 checks the extension's copies against the site's: the service ids and their
-order, names and sign-in sites, cookie domains against host permissions,
-the code's shape and its life.
+order, names and sign-in sites, cookie domains (or storage origins) against
+host permissions, `scripting` only while a storage service needs it, the
+code's shape and its life.

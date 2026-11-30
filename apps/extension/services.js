@@ -1,7 +1,9 @@
 // The services, by the id the site's routes use. A new service is an entry
 // here plus its host permissions in the manifest. `sessionCookie` only
 // keeps the signed-out error honest: the link route test-reads the jar
-// anyway. Logos are simple-icons (CC0).
+// anyway. A service with `storageOrigin` keeps its sign-in in that site's
+// own storage instead of cookies: it's read in one of its tabs. Logos are
+// simple-icons (CC0), but Disney+'s (simple-icons has none): a plain mark.
 export const SERVICES = {
   appletv: {
     cookieDomain: 'tv.apple.com',
@@ -18,6 +20,13 @@ export const SERVICES = {
     sessionCookie: 'ckns_id',
     shortName: 'BBC',
     site: 'bbc.co.uk/iplayer',
+  },
+  disney: {
+    logo: 'icons/services/disney.svg',
+    name: 'Disney+',
+    shortName: 'Disney+',
+    site: 'disneyplus.com',
+    storageOrigin: 'https://www.disneyplus.com',
   },
   // The session cookie lives on the API's own domain, not the site's
   hbomax: {
@@ -50,7 +59,14 @@ export const SERVICES = {
  * The order the popup lists them in: the site's (most used first, as
  * Connected apps does). Not the object's keys: those stay sorted
  */
-export const SERVICE_IDS = ['netflix', 'prime', 'hbomax', 'appletv', 'bbc'];
+export const SERVICE_IDS = [
+  'netflix',
+  'prime',
+  'disney',
+  'hbomax',
+  'appletv',
+  'bbc',
+];
 
 /** The site's link route for a service */
 export const linkPath = (service) => `/api/connections/${service}/link`;

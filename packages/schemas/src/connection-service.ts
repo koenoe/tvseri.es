@@ -2,15 +2,17 @@ import * as v from 'valibot';
 
 /**
  * The services a viewer can connect, by the id routes, stored keys and the
- * extension share. Most used first: the order every list shows them in. Kept apart from ./connections.ts so ./watched.ts can read
- * sync tags without an import cycle.
+ * extension share, in the order every list shows them (the owner's call:
+ * the global services first, BBC iPlayer last). Kept apart from
+ * ./connections.ts so ./watched.ts can read sync tags without an import
+ * cycle.
  */
 export const CONNECTION_SERVICES = [
   'netflix',
   'prime',
-  'bbc',
-  'appletv',
   'hbomax',
+  'appletv',
+  'bbc',
 ] as const;
 export type ConnectionService = (typeof CONNECTION_SERVICES)[number];
 

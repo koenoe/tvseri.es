@@ -28,7 +28,7 @@ const SECTIONS = [
   [
     '/settings/connected-apps',
     'nina',
-    ['plex', 'netflix', 'bbc', 'prime', 'appletv', 'hbomax'],
+    ['plex', 'netflix', 'prime', 'hbomax', 'appletv', 'bbc'],
   ],
   ['/settings/import', 'alex', ['import']],
   ['/settings/data', 'alex', ['data-stats', 'data-delete']],

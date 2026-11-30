@@ -105,8 +105,8 @@ export default function PrivacyPage() {
                 and then Continue in its popup.
               </li>
               <li>
-                Then it sends all of that service’s cookies (Netflix, BBC
-                iPlayer, Prime Video, Apple TV+ or HBO Max) and your browser’s
+                Then it sends all of that service’s cookies (Netflix, Prime
+                Video, HBO Max, Apple TV+ or BBC iPlayer) and your browser’s
                 user agent to us once, over HTTPS, with a one-time code. Never
                 your password. For HBO Max we keep the sign-in token those
                 cookies give us, not the cookies.
@@ -174,7 +174,7 @@ export default function PrivacyPage() {
               <li>OMDb, for IMDb ratings. We ask about series, never you.</li>
               <li>Plex, if connected: it sends us your plays.</li>
               <li>
-                Netflix, BBC iPlayer, Prime Video, Apple TV+ and HBO Max, if
+                Netflix, Prime Video, HBO Max, Apple TV+ and BBC iPlayer, if
                 connected: our sync reads your watch history there, signed in as
                 you.
               </li>

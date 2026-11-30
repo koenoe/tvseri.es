@@ -10,7 +10,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { instant2025, SEED, segmentItems, statsZone } from './arbitraries';
-import { localYear } from './days';
+import { localWeekIndex, localYear } from './days';
 import {
   calculateDaily,
   calculateFinished,
@@ -45,6 +45,30 @@ describe('calculateWhen', () => {
         expect(when.episodes + when.bulkExcluded).toBe(items.length);
         const daytime = when.daytime ?? { weekday: 0, weekend: 0 };
         expect(daytime.weekday + daytime.weekend).toBeLessThanOrEqual(counted);
+      }),
+      RUNS,
+    );
+  });
+
+  it('reads the hour, the weekday and daytime (06:00 to 18:00) on the local clock', () => {
+    fc.assert(
+      fc.property(segmentItems(), statsZone, (items, zone) => {
+        const hours = Array<number>(24).fill(0);
+        const weekdays = Array<number>(7).fill(0);
+        const daytime = { weekday: 0, weekend: 0 };
+        for (const item of unbulked(items)) {
+          const { hour, weekday } = zonedParts(item.watchedAt, zone);
+          hours[hour]! += 1;
+          weekdays[weekday]! += 1;
+          if (hour >= 6 && hour < 18) {
+            // Saturday and Sunday (Monday is 0)
+            daytime[weekday >= 5 ? 'weekend' : 'weekday'] += 1;
+          }
+        }
+        const when = calculateWhen(items, zone);
+        expect(when.hours).toEqual(hours);
+        expect(when.weekdays).toEqual(weekdays);
+        expect(when.daytime).toEqual(daytime);
       }),
       RUNS,
     );
@@ -175,6 +199,12 @@ describe('calculateShows', () => {
           expect(show.weeks).toHaveLength(53);
           expect(sum(show.weeks)).toBe(show.episodes);
           expect(show.episodes).toBe(perSeries.get(show.id));
+          // Each episode in the week of its local day
+          const weeks = Array<number>(53).fill(0);
+          for (const item of items.filter((i) => i.seriesId === show.id)) {
+            weeks[localWeekIndex(item.watchedAt, zone, 2025)]! += 1;
+          }
+          expect(show.weeks).toEqual(weeks);
         }
         const firsts = shows.map((show) => show.firstWatchedAt);
         expect(firsts).toEqual([...firsts].sort((a, b) => a - b));

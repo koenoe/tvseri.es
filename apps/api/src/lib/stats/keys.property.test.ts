@@ -58,4 +58,22 @@ describe('getStatsInvalidationKeys', () => {
       { numRuns: 100, seed: SEED },
     );
   });
+
+  it('never reads a key cached before a segment counted in the user’s zone', () => {
+    // These answers gained `timeZone` (and their days moved to the user's
+    // zone): an unversioned key would serve a UTC answer cached before that
+    fc.assert(
+      fc.property(
+        userId,
+        year,
+        fc.constantFrom<StatsCacheKey>('daily', 'when', 'all-time'),
+        (user, of, key) => {
+          expect(buildStatsCacheKey(user, of, key)).not.toBe(
+            `stats:${user}:${of}:${key}`,
+          );
+        },
+      ),
+      { numRuns: 100, seed: SEED },
+    );
+  });
 });

@@ -246,6 +246,28 @@ describe('cached Stats', () => {
     expect(daily.days).toHaveLength(1);
   });
 
+  it('counts the years list again when the cached one names another zone', async () => {
+    // 22:00 on New Year's Eve in New York: 2026 in UTC, 2025 for this user
+    seedUser({ country: 'US' });
+    seedStatsWatched([{ at: '2026-01-01T03:00:00Z', seriesId: 1 }]);
+    db.seed('Cache', [
+      {
+        pk: `CACHE#${buildStatsCacheKey(USER_ID, 0, 'all-time')}`,
+        value: JSON.stringify({
+          firstWatch: [[1, Date.parse('2026-01-01T03:00:00Z')]],
+          timeZone: 'UTC',
+          undated: 0,
+          years: [{ episodes: 1, year: 2026 }],
+        }),
+      },
+    ]);
+    const { timeZone, years } = await json<StatsYears>('years');
+    expect(timeZone).toBe('America/New_York');
+    expect(years.map(({ episodes, year }) => [year, episodes])).toEqual([
+      [2025, 1],
+    ]);
+  });
+
   it('never stores an all-time answer read before a mark cleared it', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     seedUser();

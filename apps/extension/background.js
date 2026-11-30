@@ -84,7 +84,23 @@ function readDisneySignIn(clientId) {
   if (!chosen) {
     return { profileId: null, refreshToken: null };
   }
-  const profileId = parsed(`${SESSION}${chosen.suffix}`)?.profile?.id;
+  // The one stored beside the token; else the client's, else any (as the
+  // site may key its session apart from its token)
+  const profiles = [];
+  for (let index = 0; index < localStorage.length; index++) {
+    const key = localStorage.key(index);
+    if (key?.startsWith(SESSION)) {
+      const id = parsed(key)?.profile?.id;
+      if (typeof id === 'string') {
+        profiles.push({ id, suffix: key.slice(SESSION.length) });
+      }
+    }
+  }
+  const profileId = (
+    profiles.find(({ suffix }) => suffix === chosen.suffix) ??
+    profiles.find(({ suffix }) => suffix.startsWith(clientId)) ??
+    profiles[0]
+  )?.id;
   return {
     profileId: typeof profileId === 'string' ? profileId : null,
     refreshToken: chosen.token,
@@ -276,7 +292,7 @@ const dropPending = async ({ code, service }) => {
  * replaces a good link (the site's connection may be fine): it's kept apart,
  * for a popup that closed before the reply
  */
-const linkAndStore = async (message) => {
+const runLink = async (message) => {
   // Network failure, or an answer that isn't JSON
   const result = await link(message).catch(() => ({
     ok: false,
@@ -294,6 +310,20 @@ const linkAndStore = async (message) => {
     }
   } catch {}
   return result;
+};
+
+// The first POST spends the code: a Continue pressed again (the popup
+// reopened) while it runs joins it rather than posting a spent code
+const linking = new Map();
+const linkAndStore = (message) => {
+  const key = `${message.service}:${message.code}`;
+  const running = linking.get(key);
+  if (running) {
+    return running;
+  }
+  const run = runLink(message).finally(() => linking.delete(key));
+  linking.set(key, run);
+  return run;
 };
 
 // The check answers well within the popup's patience: it only reads

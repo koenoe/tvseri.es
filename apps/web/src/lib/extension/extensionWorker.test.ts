@@ -460,6 +460,22 @@ describe('a Disney+ link, read from the site’s own storage', () => {
     });
   });
 
+  // The key format is read off the site, not documented: a session key
+  // that doesn't share the token's suffix still names the profile
+  it('takes the client’s profile when its key doesn’t share the token’s suffix', async () => {
+    openedSite = {
+      [`__bam_sdk_access--${CLIENT}_prod`]: {
+        context: { refreshToken: token(1_000) },
+      },
+      [`__bam_sdk_session_info--${CLIENT}`]: { profile: { id: 'mine' } },
+    };
+    await fromPopup(LINK);
+    expect(sent().storage).toEqual({
+      profileId: 'mine',
+      refreshToken: token(1_000),
+    });
+  });
+
   it('asks for a profile when signed in without one picked, sending nothing', async () => {
     openedSite = signIn(CLIENT, 1_000);
     const { sendResponse } = await fromPopup(LINK);
@@ -518,7 +534,8 @@ describe('a Disney+ link, read from the site’s own storage', () => {
     expect(sent().storage).toMatchObject({ profileId: 'mine' });
   });
 
-  it('opens one background tab for a Continue pressed again during the read', async () => {
+  // The code is spent by the first POST: a second would read as a bad code
+  it('opens one tab and posts once for a Continue pressed again during the link', async () => {
     openedSite = signIn(CLIENT, 1_000, 'mine');
     const first = vi.fn();
     const second = vi.fn();
@@ -528,6 +545,7 @@ describe('a Disney+ link, read from the site’s own storage', () => {
       await settle();
     }
     expect(tabs.create).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(first).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
     expect(second).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
   });

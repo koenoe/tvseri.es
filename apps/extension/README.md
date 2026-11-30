@@ -143,9 +143,9 @@ code screen, in case it closed before the reply. The popup has copy for
 `unavailable`, and for two of its own from the Disney+ read: `no-profile`
 (signed in, no profile picked yet) and `site-not-loaded` (its tab didn't
 load in 12 seconds, or left disneyplus.com). Any other reason shows
-"Couldn't connect. Try again." Two Continues during one Disney+ read share
-it, and a background tab a stopped read left open is closed before the
-next one opens.
+"Couldn't connect. Try again." A Continue pressed again while a link
+runs joins it (the first POST spends the code), and a background tab a
+stopped Disney+ read left open is closed before the next one opens.
 
 ## The toolbar icon
 

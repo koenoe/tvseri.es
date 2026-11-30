@@ -39,6 +39,23 @@ test('the header and footer of / are in the static shell', async ({
   );
 });
 
+// The display cookie is cosmetic (CLAUDE.md): it must never shape the server's HTML
+test('the server HTML is the same signed in and out', async ({ request }) => {
+  const USERNAME = 'margaux';
+  const signedOut = await (await request.get('/discover')).text();
+  const signedIn = await (
+    await request.get('/discover', {
+      headers: { cookie: `__tvseries_user=${USERNAME}` },
+    })
+  ).text();
+
+  expect(signedIn).not.toContain(USERNAME);
+  const shell = (html: string) =>
+    html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+  expect(shell(signedIn)).toBe(shell(signedOut));
+  expect(shell(signedOut)).not.toBe('');
+});
+
 test('scrolling down hides the header, focus or scrolling up shows the pill, a navigation resets it', async ({
   page,
 }) => {

@@ -67,15 +67,17 @@ const makeTall = (page: Page) =>
 /** Scroll down past 60px (hidden), then up: the pill. */
 const showPill = async (page: Page) => {
   await makeTall(page);
-  // window scrolls (a wheel over a page's own scroll area would move that)
-  for (const [y, mode] of [
-    [20, 'static'],
-    [900, 'hidden'],
-    [700, 'floating'],
-  ] as const) {
-    await page.evaluate((top) => window.scrollTo(0, top), y);
-    await expect(header(page)).toHaveAttribute('data-header-mode', mode);
-  }
+  // window scrolls (a wheel over a page's own scroll area would move that).
+  // The header reads the scroll once a frame: a step further down until it
+  // has seen one past 60px after its baseline
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, window.scrollY + 300));
+    await expect(header(page)).toHaveAttribute('data-header-mode', 'hidden', {
+      timeout: 500,
+    });
+  }).toPass();
+  await page.evaluate(() => window.scrollTo(0, window.scrollY - 200));
+  await expect(header(page)).toHaveAttribute('data-header-mode', 'floating');
 };
 
 type TestBody = (

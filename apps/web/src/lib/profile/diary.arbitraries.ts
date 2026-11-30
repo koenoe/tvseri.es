@@ -16,7 +16,7 @@ import type { DiaryItem } from './views';
  * quarter-hour offsets, a 30-minute DST (Lord Howe), offsets near ±12/14
  * and a day Samoa skipped (30 Dec 2011).
  */
-export const ZONES = [
+const ZONES = [
   'UTC',
   'Europe/London',
   'Europe/Lisbon',
@@ -78,7 +78,7 @@ export const instantArb = fc.integer({
 });
 
 /** Instants a few weeks apart at most, so items share days and months */
-export const watchedAtArb = (base: number, spanDays = 70) =>
+const watchedAtArb = (base: number, spanDays = 70) =>
   fc
     .integer({ max: spanDays * 24 * HOUR, min: 0 })
     .map((offset) => base + offset);

@@ -128,21 +128,23 @@ describe('scope marks and unmarks (marking-11, -12, -16, -25)', () => {
           });
           const scopeSeasons = seasons.filter((_, index) => inScope(index + 1));
           // whole or not at all: one season dated as aired with nothing aired
-          // refuses the whole-show mark before any write
+          // refuses the whole-show mark before any write (a season without
+          // episodes isn't listed: TMDB's empty seasons are left out)
+          const pastDatedUnaired = seasons.some(
+            (season) =>
+              season.aired === 0 && season.pastDate && season.episodes > 0,
+          );
           const refusable =
             seasons[0]!.aired === 0 ||
             (scope === undefined
-              ? seasons.some((season) => season.aired === 0 && season.pastDate)
+              ? pastDatedUnaired
               : scopeSeasons[0]!.aired === 0);
           if (marked.status !== 201) {
             expect(refusable).toBe(true);
             expect(watchedCodes()).toEqual(before);
             return;
           }
-          expect(
-            scope === undefined &&
-              seasons.some((season) => season.aired === 0 && season.pastDate),
-          ).toBe(false);
+          expect(scope === undefined && pastDatedUnaired).toBe(false);
           const after = watchedCodes();
           const kept = new Set(
             (await skippedNow(show)).filter((code) => !before.has(code)),

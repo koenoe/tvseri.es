@@ -84,13 +84,24 @@ beforeEach(() => {
   });
 });
 
+/** Both sides of the 48-hour windows (a dropped batch, prefs changed lately) */
+const hoursAgo = fc.constantFrom(1, 47, 49, 1000);
+
 const slot = fc.record({
-  hoursAgo: fc.constantFrom(1, 100),
+  hoursAgo,
   onWatchlist: fc.boolean(),
   placed: fc.constantFrom<Placed>('none', 'in_progress', 'watched', 'both'),
-  // Prefs: paused (long ago or lately), or changed lately (a skip), or none
-  pref: fc.constantFrom('none', 'paused', 'pausedLately', 'changedLately'),
+  // Prefs: paused, or changed (a skip), or none; changed when
+  pref: fc.constantFrom('none', 'paused', 'changed'),
+  prefHoursAgo: hoursAgo,
   watched: fc.integer({ max: EPISODES, min: 0 }),
+});
+
+/** The show TMDB lists nothing aired for, watched, in a list the job plans */
+const unairedSlot = fc.record({
+  placed: fc.constantFrom<Placed>('in_progress', 'watched', 'both'),
+  prefsLately: fc.boolean(),
+  watched: fc.integer({ max: EPISODES, min: 1 }),
 });
 
 describe('the nightly reconcile (lists-6, lists-7)', () => {
@@ -101,7 +112,8 @@ describe('the nightly reconcile (lists-6, lists-7)', () => {
         fc.option(fc.integer({ max: SHOWS.length - 1, min: 0 }), {
           nil: undefined,
         }),
-        async (slots, contended) => {
+        unairedSlot,
+        async (slots, contended, unaired) => {
           db.reset();
           vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
           seedUser();
@@ -119,8 +131,8 @@ describe('the nightly reconcile (lists-6, lists-7)', () => {
                   pk: `USER#${USER_ID}`,
                   seriesId: id,
                   sk: `PREF#SERIES#${id}`,
-                  updatedAt: s.pref === 'paused' ? 1 : NOW - HOUR,
-                  ...(s.pref !== 'changedLately' && {
+                  updatedAt: NOW - s.prefHoursAgo * HOUR,
+                  ...(s.pref === 'paused' && {
                     paused: 'keep',
                     pausedAt: 1,
                   }),
@@ -128,6 +140,19 @@ describe('the nightly reconcile (lists-6, lists-7)', () => {
               ]);
             }
           }
+          seedWatched(USER_ID, UNAIRED, episodes(1, 1, unaired.watched));
+          seedPlaced(UNAIRED, unaired.placed, 2000);
+          if (unaired.prefsLately) {
+            db.seed('Lists', [
+              {
+                pk: `USER#${USER_ID}`,
+                seriesId: UNAIRED,
+                sk: `PREF#SERIES#${UNAIRED}`,
+                updatedAt: NOW - HOUR,
+              },
+            ]);
+          }
+          const unairedBefore = listsOf(UNAIRED);
           const before = new Map(SHOWS.map((id) => [id, listsOf(id)]));
           const createdBefore = new Map(
             SHOWS.map((id) => [
@@ -193,9 +218,8 @@ describe('the nightly reconcile (lists-6, lists-7)', () => {
                   : 'in_progress';
             const listed = s.placed !== 'none';
             const recent = s.hoursAgo < 48;
-            const paused = s.pref === 'paused' || s.pref === 'pausedLately';
-            const prefsLately =
-              s.pref === 'pausedLately' || s.pref === 'changedLately';
+            const paused = s.pref === 'paused';
+            const prefsLately = s.pref !== 'none' && s.prefHoursAgo < 48;
             if (
               listed &&
               (s.watched === 0 || s.placed === 'both' || prefsLately)
@@ -233,6 +257,13 @@ describe('the nightly reconcile (lists-6, lists-7)', () => {
             }
           }
           expect(counts.takes - counts.refunds).toBe(changed);
+          // A plan that can't place its show changes nothing and claims
+          // nothing: the only refund is the show a mark overtook
+          expect(listsOf(UNAIRED)).toEqual(unairedBefore);
+          const overtaken =
+            contendedId !== undefined &&
+            itemOf('IN_PROGRESS', contendedId)?.createdAt === 999_999;
+          expect(counts.refunds).toBe(overtaken ? 1 : 0);
         },
       ),
       { numRuns: 40 },

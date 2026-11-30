@@ -108,7 +108,8 @@ describe('profile counters', () => {
             delta: fc.integer({ max: 40, min: -40 }),
             key: fc.constantFrom(...keys),
           }),
-          { maxLength: 30 },
+          // size 'max': many deltas landing at once, not only about 10
+          { maxLength: 30, size: 'max' },
         ),
         async (initial, deltas) => {
           db.reset();

@@ -184,6 +184,67 @@ describe('per-show summaries', () => {
     );
   });
 
+  it('summaries-2: a later build from a changed read rewrites exactly the shows that changed, to what it read', async () => {
+    type Change = 'same' | 'runtime' | 'undated' | 'time' | 'drop' | 'empty';
+    const change = fc.constantFrom<Change>(
+      'same',
+      'runtime',
+      'undated',
+      'time',
+      'drop',
+      'empty',
+    );
+    const changed = (
+      items: ReadonlyArray<CalendarInput>,
+      how: Change,
+    ): ReadonlyArray<CalendarInput> => {
+      const [head, ...rest] = items;
+      if (!head || how === 'same') return items;
+      if (how === 'empty') return [];
+      if (how === 'drop') return rest;
+      const edited: CalendarInput =
+        how === 'runtime'
+          ? { ...head, runtime: (head.runtime ?? 0) + 1 }
+          : how === 'undated'
+            ? { ...head, dateUnknown: !head.dateUnknown }
+            : { ...head, watchedAt: head.watchedAt + 1 };
+      return [edited, ...rest];
+    };
+    await fc.assert(
+      fc.asyncProperty(
+        bySeriesArb,
+        fc.array(change, {
+          maxLength: SHOWS.length,
+          minLength: SHOWS.length,
+        }),
+        async (first, changes) => {
+          db.reset();
+          await buildRollups(USER_ID, first, 100);
+          const second = new Map(
+            [...first].flatMap(([id, { items }]) => {
+              const next = changed(items, changes[SHOWS.indexOf(id)]!);
+              // A show with nothing watched left drops out of the read
+              return next.length > 0 ? [[id, { items: next }] as const] : [];
+            }),
+          );
+          const expected = [...first].filter(
+            ([id, { items }]) =>
+              JSON.stringify(normal(items)) !==
+              JSON.stringify(normal(second.get(id)?.items ?? [])),
+          ).length;
+          expect(await buildRollups(USER_ID, second, 200)).toBe(expected);
+          const all = await readAllRollups(USER_ID);
+          for (const id of first.keys()) {
+            expect(
+              normal(all?.get(id) as ReadonlyArray<CalendarInput>),
+            ).toEqual(normal(second.get(id)?.items ?? []));
+          }
+        },
+      ),
+      { numRuns: 80 },
+    );
+  });
+
   it('summaries-3: until the summaries are complete, a show without one is read from its items', async () => {
     await fc.assert(
       fc.asyncProperty(

@@ -19,7 +19,8 @@ describe('createChangeBudget (lists-6)', () => {
       fc.property(
         fc.integer({ max: 12, min: 0 }),
         fc.integer({ max: 6, min: 0 }),
-        fc.array(step, { maxLength: 60 }),
+        // size 'max': fast-check otherwise stops near 10 steps, short of the caps
+        fc.array(step, { maxLength: 60, size: 'max' }),
         (perRun, perUser, steps) => {
           const budget = createChangeBudget({ perRun, perUser });
           // What the caps allow, step by step: claims held per user

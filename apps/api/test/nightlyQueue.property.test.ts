@@ -57,8 +57,10 @@ const fakeSqs = (
   return { attempts, batches };
 };
 
+// size 'max': fast-check otherwise stops arrays near 10 ids, one batch
 const userIds = fc.uniqueArray(fc.stringMatching(/^[A-Z0-9]{6,12}$/), {
   maxLength: 35,
+  size: 'max',
 });
 
 /** Users, some refused once, some of those refused again */
@@ -112,7 +114,11 @@ describe('the nightly cron (nightly-1)', () => {
     });
     await fc.assert(
       fc.asyncProperty(
-        fc.uniqueArray(user, { maxLength: 25, selector: (u) => u.id }),
+        fc.uniqueArray(user, {
+          maxLength: 25,
+          selector: (u) => u.id,
+          size: 'max',
+        }),
         fc.nat(),
         fc.boolean(),
         async (users, refuseSeed, queryFails) => {
@@ -177,7 +183,8 @@ describe('recheckWatchedStatusIfInactive (nightly-3)', () => {
         daysAgo,
         fc.integer({ max: 4, min: 1 }),
         fc.boolean(),
-        async (activeDays, recheckDays, visits, sqsThrows) => {
+        fc.boolean(),
+        async (activeDays, recheckDays, visits, sqsThrows, activeMeanwhile) => {
           db.reset();
           vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
           const iso = (days: number | undefined) =>
@@ -188,7 +195,15 @@ describe('recheckWatchedStatusIfInactive (nightly-3)', () => {
             lastActiveAt: iso(activeDays),
             lastRecheckAt: iso(recheckDays),
           };
-          seedUser({ id: 'RETURNING', ...activity });
+          // A watch since the request read the user: stored, not in `activity`
+          seedUser({
+            id: 'RETURNING',
+            ...activity,
+            ...(activeMeanwhile && {
+              lastActiveAt: new Date(NOW - 1000).toISOString(),
+            }),
+          });
+          const callsBefore = db.calls.length;
           const { batches } = fakeSqs(new Set(), new Set());
           if (sqsThrows) {
             vi.spyOn(SQSClient.prototype, 'send').mockRejectedValue(
@@ -205,13 +220,22 @@ describe('recheckWatchedStatusIfInactive (nightly-3)', () => {
             const old = (days: number | undefined) =>
               days === undefined || days * DAY + 1000 > ACTIVE_USER_WINDOW_MS;
             const due = old(activeDays) && old(recheckDays);
+            const claimable = due && !activeMeanwhile;
             const queued = batches.flatMap((batch) => batch.ids);
-            expect(queued).toEqual(due && !sqsThrows ? ['RETURNING'] : []);
+            expect(queued).toEqual(
+              claimable && !sqsThrows ? ['RETURNING'] : [],
+            );
             const stored = db
               .dump('Users')
               .find((item) => item.pk === userKey('RETURNING'));
-            // Claimed (once) exactly when due, whatever SQS did
-            expect(stored?.lastRecheckAt !== activity.lastRecheckAt).toBe(due);
+            // Claimed (once) exactly when due as stored, whatever SQS did
+            expect(stored?.lastRecheckAt !== activity.lastRecheckAt).toBe(
+              claimable,
+            );
+            // Not due by what the request read: not even a claim is tried
+            if (!due) {
+              expect(db.calls.slice(callsBefore)).toEqual([]);
+            }
           } finally {
             vi.useRealTimers();
           }
@@ -224,15 +248,26 @@ describe('recheckWatchedStatusIfInactive (nightly-3)', () => {
 
 describe('eachRecordInTime (nightly-4)', () => {
   it('handles or reports every record; a record never starts without its reserve; one failure never fails the others', async () => {
+    // The time left: anything, or right at the reserve (exactly the reserve
+    // still starts a record)
     const record = fc.record({
-      remaining: fc.nat({ max: 40_000 }),
+      left: fc.oneof(
+        fc.nat({ max: 40_000 }).map((ms) => () => ms),
+        fc
+          .integer({ max: 1, min: -1 })
+          .map((offset) => (reserve: number) => reserve + offset),
+      ),
       throws: fc.boolean(),
     });
     await fc.assert(
       fc.asyncProperty(
         fc.array(record, { maxLength: 10 }),
         fc.nat({ max: 30_000 }),
-        async (records, reserveMs) => {
+        async (drawn, reserveMs) => {
+          const records = drawn.map(({ left, throws }) => ({
+            remaining: Math.max(0, left(reserveMs)),
+            throws,
+          }));
           // The time left as each record comes up, in order
           let checks = 0;
           const context = {

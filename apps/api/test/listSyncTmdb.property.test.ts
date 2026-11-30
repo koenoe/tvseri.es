@@ -249,6 +249,9 @@ describe('the stream places a show while TMDB is down (lists-11)', () => {
       fc.asyncProperty(
         shape.chain((seasons) =>
           fc.record({
+            // How many of the last season aired: all (Ended), or part of it
+            // (Returning), so aired and listed episodes differ
+            lastAired: fc.integer({ max: seasons.at(-1)!, min: 0 }),
             seasons: fc.constant(seasons),
             watched: fc.subarray(
               seasons.flatMap((count, s) =>
@@ -260,20 +263,25 @@ describe('the stream places a show while TMDB is down (lists-11)', () => {
             ),
           }),
         ),
-        async ({ seasons, watched }) => {
+        async ({ lastAired, seasons, watched }) => {
           db.reset();
           resetBreakers();
           resetDedupe();
           seedUser();
           nextId += 1;
           const id = nextId;
+          const ended = lastAired === seasons.at(-1);
+          const last = seasons.length - 1;
           fakeShow({
             id,
-            seasons: seasons.map((episodes) => ({
-              airDate: '2020-01-01',
+            seasons: seasons.map((episodes, index) => ({
+              // A season none of has aired yet starts in the future
+              airDate:
+                index === last && lastAired === 0 ? '2030-01-01' : '2020-01-01',
               episodes,
+              ...(index === last && { aired: lastAired }),
             })),
-            status: 'Ended',
+            status: ended ? 'Ended' : 'Returning Series',
           });
           await getSeriesFacts([id]);
           onTmdb(`/tv/${id}`, {}, { status: 500 });
@@ -289,13 +297,20 @@ describe('the stream places a show while TMDB is down (lists-11)', () => {
             vi.useRealTimers();
           }
 
-          const total = seasons.reduce((sum, count) => sum + count, 0);
+          const isAired = ([s, e]: readonly [number, number]) =>
+            s <= last || e <= lastAired;
+          const aired = seasons
+            .flatMap((count, s) =>
+              Array.from({ length: count }, (_, e) => [s + 1, e + 1] as const),
+            )
+            .filter(isAired);
+          const done = aired.every(([s, e]) =>
+            watched.some(([ws, we]) => ws === s && we === e),
+          );
           const expected =
-            watched.length === 0
+            watched.length === 0 || aired.length === 0
               ? []
-              : [
-                  `LIST#${watched.length === total ? 'WATCHED' : 'IN_PROGRESS'}#ITEM#${id}`,
-                ];
+              : [`LIST#${done ? 'WATCHED' : 'IN_PROGRESS'}#ITEM#${id}`];
           expect(sksOf(id)).toEqual(expected);
         },
       ),

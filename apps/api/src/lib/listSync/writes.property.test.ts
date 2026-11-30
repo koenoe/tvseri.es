@@ -75,12 +75,23 @@ const lists: fc.Arbitrary<Lists> = fc
   }));
 
 describe('listWrites (lists-1, lists-2, lists-10)', () => {
-  it('is pure: the same plan always gives the same writes', () => {
+  it("puts the show's own list fields, the same on every run", () => {
     fc.assert(
       fc.property(plan, fc.option(time), (input, placedAt) => {
-        expect(listWrites(input, placedAt ?? undefined)).toEqual(
+        const writes = listWrites(input, placedAt ?? undefined);
+        expect(writes).toEqual(
           listWrites(structuredClone(input), placedAt ?? undefined),
         );
+        if (input.state !== 'none') {
+          const { id, posterPath, slug, status, title } = input.tvSeries;
+          expect(writes.put).toMatchObject({
+            id,
+            posterPath,
+            slug,
+            status,
+            title,
+          });
+        }
       }),
     );
   });

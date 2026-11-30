@@ -184,8 +184,11 @@ describe('the watched stream keeps the all-time counters', () => {
             const before = await countersOf(USER_ID);
             if (fail !== 'none') {
               const restore = failNext(fail);
-              await expect(handler(event)).rejects.toThrow();
-              restore();
+              try {
+                await expect(handler(event)).rejects.toThrow();
+              } finally {
+                restore();
+              }
               // counters-9: nothing applied, so the retry applies it once
               expect(await countersOf(USER_ID)).toEqual(before);
             }

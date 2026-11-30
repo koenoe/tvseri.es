@@ -10,7 +10,7 @@ import { dayKeyIn } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { getAllTimeStats } from '@/lib/stats/allTime';
-import { invalidateAllTimeStats, setStatsCacheAsOf } from '@/lib/stats/cache';
+import { invalidateAllTimeStats } from '@/lib/stats/cache';
 import { getWatchedItemsForYear } from '@/lib/stats/data';
 import { buildStatsCacheKey, getStatsInvalidationKeys } from '@/lib/stats/keys';
 import { timeZoneForCountry } from '@/lib/stats/timeZone';
@@ -68,6 +68,28 @@ const history = fc.array(
 );
 
 const country = fc.constantFrom('US', 'NZ', 'GB', 'CL', 'JP');
+
+/** The tables a DynamoDB command touches */
+const tablesOf = (command: unknown) => {
+  const input = (command as { input?: Record<string, unknown> }).input;
+  return [
+    input?.TableName,
+    ...Object.keys((input?.RequestItems as object | undefined) ?? {}),
+  ];
+};
+
+/** Steps into every DynamoDB call; restore the spy it returns */
+const onDbSend = (
+  step: (
+    command: Parameters<typeof db.send>[0],
+    send: typeof db.send,
+  ) => Promise<unknown>,
+) => {
+  const send = db.send.bind(db);
+  return vi
+    .spyOn(db, 'send')
+    .mockImplementation(async (command) => step(command, send));
+};
 
 const fresh = () => {
   db.reset();
@@ -227,51 +249,73 @@ describe('cached Stats', () => {
   it('never stores an all-time answer read before a mark cleared it', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     seedUser();
+    seedStatsWatched([{ at: '2025-06-01T20:00:00Z', seriesId: 1 }]);
     const key = `CACHE#${buildStatsCacheKey(USER_ID, 0, 'all-time')}`;
     const stored = () =>
       db.dump('Cache').find((row) => row.pk === key)?.value ?? null;
 
-    // A read starts, a mark clears the years, then the read finishes
-    const readStartedAt = Date.parse('2025-06-01T20:00:00Z');
-    vi.setSystemTime(readStartedAt + 1000);
-    await invalidateAllTimeStats([USER_ID]);
-    await setStatsCacheAsOf(
-      USER_ID,
-      0,
-      'all-time',
-      { stale: true },
-      readStartedAt,
-    );
+    // A read starts; while it reads the watches, a mark clears the years
+    vi.setSystemTime(Date.parse('2025-06-02T00:00:00Z'));
+    let marked = false;
+    const spy = onDbSend(async (command, send) => {
+      if (!marked && !tablesOf(command).includes('Cache')) {
+        marked = true;
+        vi.setSystemTime(Date.now() + 1000);
+        await invalidateAllTimeStats([USER_ID]);
+        vi.setSystemTime(Date.now() + 1000);
+      }
+      return send(command);
+    });
+    try {
+      await getAllTimeStats(USER_ID, 'UTC');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(marked).toBe(true);
     expect(stored()).toBeNull();
 
     // A read that starts after the mark stores its answer
-    vi.setSystemTime(readStartedAt + 2000);
-    await getAllTimeStats(USER_ID);
+    vi.setSystemTime(Date.now() + 1000);
+    await getAllTimeStats(USER_ID, 'UTC');
     expect(stored()).not.toBeNull();
   });
 
   it('answers when every Cache-table call fails', async () => {
     seedUser({ country: 'US' });
     seedStatsWatched([{ at: '2025-06-01T20:00:00Z', seriesId: 1 }]);
-    const send = db.send.bind(db);
-    vi.spyOn(db, 'send').mockImplementation(async (command) => {
-      const input = (command as { input?: Record<string, unknown> }).input;
-      const tables = [
-        input?.TableName,
-        ...Object.keys((input?.RequestItems as object | undefined) ?? {}),
-      ];
-      if (tables.includes('Cache')) {
+    const spy = onDbSend((command, send) => {
+      if (tablesOf(command).includes('Cache')) {
         throw Object.assign(new Error('throttled'), {
           name: 'ThrottlingException',
         });
       }
       return send(command);
     });
-    for (const path of ['years', '2025/summary', '2025/daily', '2025/when']) {
-      expect((await request(`/user/${USER_ID}/stats/${path}`)).status).toBe(
-        200,
-      );
+    try {
+      for (const path of ['years', '2025/summary', '2025/daily', '2025/when']) {
+        expect((await request(`/user/${USER_ID}/stats/${path}`)).status).toBe(
+          200,
+        );
+      }
+    } finally {
+      spy.mockRestore();
     }
+  });
+
+  it('never caches genres built from a TMDB fan-out that partly failed', async () => {
+    seedUser({ country: 'US' });
+    const ids = Array.from({ length: 12 }, (_, index) => index + 1);
+    seedStatsWatched(
+      ids.map((seriesId) => ({ at: '2025-06-01T20:00:00Z', seriesId })),
+    );
+    for (const id of ids.slice(1)) {
+      fakeShow({ id, seasons: [{ airDate: '2020-01-01', episodes: 10 }] });
+    }
+    // One show of twelve: under any share a tolerant fan-out lets through
+    onTmdb('/tv/1', { status_message: 'down' }, { status: 500 });
+    await request(`/user/${USER_ID}/stats/2025/genres`);
+    const key = `CACHE#${buildStatsCacheKey(USER_ID, 2025, 'genres')}`;
+    expect(db.dump('Cache').some((row) => row.pk === key)).toBe(false);
   });
 });
 

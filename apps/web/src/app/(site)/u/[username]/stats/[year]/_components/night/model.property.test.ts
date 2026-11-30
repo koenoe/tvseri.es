@@ -59,4 +59,42 @@ describe('nightLine', () => {
       RUNS,
     );
   });
+
+  it('calls a night with every episode of every season the whole series, numbered on or not', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ max: 8, min: 1 }), {
+          maxLength: 4,
+          minLength: 1,
+        }),
+        fc.boolean(),
+        fc.boolean(),
+        (sizes, numberedOn, missOne) => {
+          // Numbered on: each season goes on from the one before (S2 = E9…)
+          const seasons = sizes.map((episodes, index) => ({
+            episodes,
+            firstEpisodeNumber: numberedOn
+              ? 1 + sizes.slice(0, index).reduce((sum, size) => sum + size, 0)
+              : 1,
+            number: index + 1,
+          }));
+          const items = seasons
+            .flatMap((season) =>
+              Array.from({ length: season.episodes }, (_, index) => ({
+                episodeNumber: season.firstEpisodeNumber + index,
+                seasonNumber: season.number,
+                seriesId: 1,
+                slug: 'show',
+                title: 'Show',
+              })),
+            )
+            .slice(missOne ? 1 : 0);
+          expect(nightLine(items, seasons) === 'The whole series').toBe(
+            !missOne,
+          );
+        },
+      ),
+      RUNS,
+    );
+  });
 });

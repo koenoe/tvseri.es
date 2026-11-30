@@ -371,6 +371,11 @@ describe('import-4: an exact title agrees on its letters', () => {
     );
   });
 
+  it('a Latin letter a slug drops still compares by slug', () => {
+    expect(compareTitles('Hawaiʻi Five-0', 'Hawaii Five-0')).toBe('exact');
+    expect(titleKey('Hawaiʻi Five-0')).toBe(titleKey('Hawaii Five-0'));
+  });
+
   it('two non-Latin titles ending in the same number are different titles', () => {
     expect(compareTitles('東京2', 'ソウル2')).not.toBe('exact');
     expect(titleKey('東京2')).not.toBe(titleKey('ソウル2'));

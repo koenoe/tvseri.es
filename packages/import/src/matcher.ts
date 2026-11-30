@@ -43,14 +43,22 @@ export type Catalog = Readonly<{
 type Match = 'exact' | 'similar' | 'none';
 
 const LETTER = /[\p{L}\p{N}]/u;
-/** ASCII letters and digits always survive a slug; others may not */
+/**
+ * Latin letters a slug drops ("ǎ", the okina in "Hawaiʻi") leave the rest of
+ * their word, so the slug still names the title
+ */
+const LATIN_OR_COMMON =
+  /[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 const keepsLetter = (char: string) =>
-  char.charCodeAt(0) < 128 || !LETTER.test(char) || toSlug(char) !== '';
+  char.charCodeAt(0) < 128 ||
+  !LETTER.test(char) ||
+  LATIN_OR_COMMON.test(char) ||
+  toSlug(char) !== '';
 
 /**
- * A title's slug, or '' when the slug drops a letter or digit (CJK, Hangul,
- * Thai…): "東京2" slugs to "2", the same as "ソウル2". Such a title is compared
- * as the text itself, as one without a slug is.
+ * A title's slug, or '' when the slug drops a letter of another script (CJK,
+ * Hangul, Thai…): "東京2" slugs to "2", the same as "ソウル2". Such a title is
+ * compared as the text itself, as one without a slug is.
  */
 const slugOf = (title: string) => {
   const slug = toSlug(title);

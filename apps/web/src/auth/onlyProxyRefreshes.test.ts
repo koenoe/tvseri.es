@@ -50,14 +50,13 @@ describe('only the proxy refreshes (auth-9)', () => {
     ({ file, args }) => !(file === 'auth/session.ts' && args.includes(':')),
   );
 
+  // Every call the scan must see, so the mode check below can't pass on an
+  // aliased import (arrayContaining would not count the repeated file)
   it('finds the session readers', () => {
-    expect(calls.map(({ file }) => file).sort()).toEqual(
-      expect.arrayContaining([
-        'auth/requestSession.ts',
-        'auth/requestSession.ts',
-        'proxy.ts',
-      ]),
-    );
+    const count = (file: string) =>
+      calls.filter((call) => call.file === file).length;
+    expect(count('auth/requestSession.ts')).toBe(2);
+    expect(count('proxy.ts')).toBe(1);
   });
 
   it('calls resolveSession in refresh mode in proxy.ts only, and read-only everywhere else', () => {

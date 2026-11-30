@@ -23,6 +23,7 @@ const { undoImport } = await import('./actions');
 const { readLastImport } = await import('./lastImportStatus');
 const { importedCount } = await import('./importState');
 const { useImporter } = await import('./useImporter');
+const { pollUntilUndone } = await import('./undo');
 
 const CSV = [
   'Title,Date',
@@ -55,15 +56,22 @@ const topBoy = (index: number, episode: string): ImportProblem => ({
 
 const line = (value: unknown) => `${JSON.stringify(value)}\n`;
 
-type Call = Readonly<{ url: string; body: ImportRequest }>;
+type Call = Readonly<{
+  url: string;
+  body: ImportRequest;
+  signal: AbortSignal | null | undefined;
+}>;
 
 let calls: Call[];
 /** While set, a fix's write waits for it (an in-flight pick) */
 let holdFixes: Promise<void> | null;
+/** While set, the import's own chunks wait for it */
+let holdImport: Promise<void> | null;
 
 beforeEach(() => {
   calls = [];
   holdFixes = null;
+  holdImport = null;
   vi.mocked(showToast).mockClear();
   vi.mocked(undoImport).mockClear();
   refresh.mockClear();
@@ -71,7 +79,7 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body)) as ImportRequest;
-      calls.push({ body, url });
+      calls.push({ body, signal: init.signal, url });
       if (url.includes('dryRun=1')) {
         return new Response(
           line({
@@ -86,6 +94,9 @@ beforeEach(() => {
       const isFix = body.rows.some((row) => row.seriesId !== undefined);
       if (isFix && holdFixes) {
         await holdFixes;
+      }
+      if (!isFix && holdImport) {
+        await holdImport;
       }
       return new Response(
         isFix
@@ -490,5 +501,110 @@ describe('useImporter', () => {
       tone: 'error',
     });
     expect(hook.result.current.state.step).toBe('upload');
+  });
+
+  // Next keeps the page in <Activity> across a server action's refresh: its
+  // effects are cleaned up, the import must carry on (62467ab77)
+  it('keeps the import running when the hook’s effects are cleaned up', async () => {
+    let release = () => {};
+    holdImport = new Promise((resolve) => {
+      release = resolve;
+    });
+    const hook = renderHook(() => useImporter());
+    act(() => {
+      hook.result.current.onFiles([
+        new File([CSV], 'NetflixViewingHistory.csv', { type: 'text/csv' }),
+      ]);
+    });
+    await waitFor(() => {
+      const { state } = hook.result.current;
+      expect(state.step === 'check' && state.check.status).toBe('done');
+    });
+    act(() => hook.result.current.beginImport());
+    await waitFor(() => expect(calls).toHaveLength(2));
+    hook.unmount();
+    expect(calls[1]?.signal?.aborted).toBe(false);
+    release();
+  });
+
+  it('a pick that lands after the import was left changes nothing, not even the nav (03c1d8657)', async () => {
+    let release = () => {};
+    holdFixes = new Promise((resolve) => {
+      release = resolve;
+    });
+    const hook = await importedWithProblems();
+    vi.useFakeTimers();
+    pickTopBoy(hook);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+    vi.useRealTimers();
+    await waitFor(() => expect(calls).toHaveLength(3));
+    act(() => hook.result.current.anotherFile());
+
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(hook.result.current.state.step).toBe('upload');
+    // Once for the import itself; never for the left import's pick
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts the rows a dry run answered, batch by batch (787f9213d)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            line({
+              alreadyWatched: 0,
+              matched: 1,
+              problems: [topBoy(0, 'Episode 1')],
+              seriesIds: [1],
+              status: 'checked',
+            }) +
+              line({
+                alreadyWatched: 0,
+                matched: 1,
+                problems: [],
+                seriesIds: [2],
+                status: 'checked',
+              }),
+          ),
+      ),
+    );
+    const hook = renderHook(() => useImporter());
+    act(() => {
+      hook.result.current.onFiles([
+        new File([CSV], 'NetflixViewingHistory.csv', { type: 'text/csv' }),
+      ]);
+    });
+    await waitFor(() => {
+      const { state } = hook.result.current;
+      expect(state.step === 'check' && state.check.status).toBe('done');
+    });
+    const { state } = hook.result.current;
+    expect(state.step === 'check' && state.check.checkedRows).toBe(3);
+  });
+
+  it('stops polling an Undo after about three minutes, with a toast (62467ab77)', async () => {
+    vi.mocked(readLastImport).mockClear();
+    vi.mocked(readLastImport).mockResolvedValue({
+      createdAt: 1,
+      importId: 'imp-1',
+      undoRequestedAt: 2,
+      written: 1,
+    });
+    vi.useFakeTimers();
+    const onUndone = vi.fn();
+    const polling = pollUntilUndone('imp-1', onUndone);
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    await polling;
+    expect(readLastImport).toHaveBeenCalledTimes(90);
+    expect(onUndone).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'Undo is taking longer than usual. It finishes on its own.',
+    });
   });
 });

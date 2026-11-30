@@ -1,7 +1,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { IMPORT_MAX_TEXT_LENGTH } from '@/lib/import/contract';
+import {
+  IMPORT_MAX_SERVICE_LENGTH,
+  IMPORT_MAX_TEXT_LENGTH,
+} from '@/lib/import/contract';
 import { readRequestRows } from '@/lib/import/schema';
 import { type ColumnMapping, NETFLIX_MAPPING } from './columns';
 import { filmTitles } from './films';
@@ -22,6 +25,8 @@ const MAPPING: ColumnMapping = {
 };
 
 const TOO_LONG = 'x'.repeat(IMPORT_MAX_TEXT_LENGTH + 1);
+/** The longest cell the route takes: imported, not flagged */
+const AT_LIMIT = 'y'.repeat(IMPORT_MAX_TEXT_LENGTH);
 
 /** Few values, so repeats, films and namesakes come up often */
 const csvRow = fc.record(
@@ -46,9 +51,23 @@ const csvRow = fc.record(
       ' ',
       'Official Trailer',
       TOO_LONG,
+      AT_LIMIT,
     ),
-    season: fc.constantFrom('1', 'Season 1', '', 'Dark', 'dark', TOO_LONG),
-    service: fc.constantFrom('', 'Netflix', 'n'.repeat(101)),
+    season: fc.constantFrom(
+      '1',
+      'Season 1',
+      '',
+      'Dark',
+      'dark',
+      TOO_LONG,
+      AT_LIMIT,
+    ),
+    service: fc.constantFrom(
+      '',
+      'Netflix',
+      'n'.repeat(IMPORT_MAX_SERVICE_LENGTH),
+      'n'.repeat(IMPORT_MAX_SERVICE_LENGTH + 1),
+    ),
     show: fc.constantFrom(
       'Dark',
       'dark ',
@@ -57,6 +76,7 @@ const csvRow = fc.record(
       '',
       ' ',
       TOO_LONG,
+      AT_LIMIT,
     ),
     Type: fc.constantFrom('TV', 'Movie'),
   },
@@ -201,6 +221,38 @@ describe('import-24: a row is a film for four reasons only', () => {
 });
 
 describe('import-25: every prepared row passes the route’s row schema', () => {
+  it('flags exactly the episode rows with a cell over the limit, and keeps a service up to its limit', () => {
+    fc.assert(
+      fc.property(fc.array(csvRow, { maxLength: 30 }), (rows) => {
+        const prepared = prepareRows(rows, MAPPING, { now: NOW });
+        const over = rows.filter(
+          (row) =>
+            !isFilm(row) &&
+            [row.show, row.season, row.episode].some(
+              (cell) => (cell ?? '').length > IMPORT_MAX_TEXT_LENGTH,
+            ),
+        );
+        expect(prepared.tooLong).toHaveLength(over.length);
+      }),
+      { numRuns: 300 },
+    );
+    // A row's service is kept up to the limit, dropped past it
+    fc.assert(
+      fc.property(csvRow, (row) => {
+        const [prepared] = prepareRows([row], MAPPING, { now: NOW }).rows;
+        const service = row.service ?? '';
+        if (prepared) {
+          expect(prepared.watchProvider).toBe(
+            service && service.length <= IMPORT_MAX_SERVICE_LENGTH
+              ? service
+              : undefined,
+          );
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
   it('no row is refused; over-long rows are flagged, not cut', () => {
     fc.assert(
       fc.property(file, ({ mapping, rows }) => {

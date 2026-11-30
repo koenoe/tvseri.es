@@ -293,6 +293,33 @@ describe('useImporter', () => {
     });
   });
 
+  it('an earlier toast’s Undo leaves a newer pick of the same row alone', async () => {
+    const hook = await importedWithProblems();
+    vi.useFakeTimers();
+    try {
+      pickTopBoy(hook);
+      const first = vi.mocked(showToast).mock.lastCall?.[0];
+      act(() => first?.action?.onClick());
+      expect(runOf(hook).fixes['amb:top boy']).toBeUndefined();
+      pickTopBoy(hook);
+      const second = runOf(hook).fixes['amb:top boy'];
+
+      act(() => first?.action?.onClick());
+      expect(runOf(hook).fixes['amb:top boy']).toBe(second);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6000);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    // The newer pick is still sent when its grace ends
+    await waitFor(() =>
+      expect(runOf(hook).fixes['amb:top boy']).toMatchObject({
+        status: 'sent',
+      }),
+    );
+  });
+
   it('counts a pick only once its write has answered', async () => {
     const hook = await importedWithProblems();
     vi.useFakeTimers();

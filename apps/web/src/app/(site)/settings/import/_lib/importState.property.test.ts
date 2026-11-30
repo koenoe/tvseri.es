@@ -289,6 +289,7 @@ describe('import-32: the tally adds up', () => {
 
           // Picks over the problem rows: each settles at most its own rows
           let left = runOf(state)!.committed.problems.length;
+          let fixedIn = 0;
           fixShares.forEach((share, i) => {
             const rows = Math.min(left, (share % 4) + 1);
             if (rows === 0) {
@@ -297,6 +298,7 @@ describe('import-32: the tally adds up', () => {
             left -= rows;
             const key = `fix-${i}`;
             const written = share % (rows + 1);
+            fixedIn += written + Math.floor((rows - written) / 2);
             state = [
               { fix: pick(rows), key, type: 'fix' } as const,
               { key, type: 'fixSending' } as const,
@@ -324,6 +326,12 @@ describe('import-32: the tally adds up', () => {
           expect(liveRate(run)).toBeGreaterThanOrEqual(0);
           expect(liveRate(run)).toBeLessThanOrEqual(1);
           expect(writtenCount(run)).toBeLessThanOrEqual(importedCount(run));
+          // Imported: new and already watched, plus what picks brought in
+          const sum = (pick: (b: (typeof batches)[number]) => number) =>
+            batches.reduce((n, b) => n + pick(b), 0);
+          expect(importedCount(run)).toBe(
+            sum((b) => b.written + b.skipped) + fixedIn,
+          );
         },
       ),
     );

@@ -62,6 +62,16 @@ describe('import-29: planChunks is a deterministic, size-bounded permutation', (
           expect(chunk.length).toBeLessThanOrEqual(size);
         }
         expect(planChunks(rows, size)).toEqual(chunks);
+        // Shows in the order they first appear, each show's rows in file order
+        const firstSeen = (list: ReadonlyArray<ImportRow>) => [
+          ...new Set(list.map(showOf)),
+        ];
+        expect(firstSeen(chunks.flat())).toEqual(firstSeen(rows));
+        for (const show of firstSeen(rows)) {
+          const indices = (list: ReadonlyArray<ImportRow>) =>
+            list.filter((row) => showOf(row) === show).map((row) => row.index);
+          expect(indices(chunks.flat())).toEqual(indices(rows));
+        }
 
         const chunkOf = new Map<string, Set<number>>();
         chunks.forEach((chunk, i) => {

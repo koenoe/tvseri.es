@@ -124,6 +124,74 @@ describe('import-26: an accepted date is in range, at local noon', () => {
   });
 });
 
+describe('import-26: named months and assumed orders', () => {
+  const MONTH_NAMES = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  /** A day the API takes: from 2000 to today */
+  const inRange = day.filter(
+    (d) => d.year >= 2000 && noon(d.year, d.month, d.day) <= NOW,
+  );
+
+  it('a month by name, day first or after, short or long, reads back to its day', () => {
+    fc.assert(
+      fc.property(
+        inRange,
+        fc.boolean(),
+        fc.boolean(),
+        fc.constantFrom<DateOrder>('dmy', 'mdy', 'iso', 'unknown'),
+        (d, dayFirst, short, order) => {
+          const long = MONTH_NAMES[d.month - 1]!;
+          const name = short ? long.slice(0, 3) : long;
+          const text = dayFirst
+            ? `${d.day} ${name} ${d.year}`
+            : `${name} ${d.day}, ${d.year}`;
+          expect(parseDate(text, order, NOW)).toEqual({
+            watchedAt: noon(d.year, d.month, d.day),
+          });
+        },
+      ),
+    );
+  });
+
+  it('without a known order, an ambiguous date is assumed: slashes month first, dots and dashes day first', () => {
+    const ambiguous = inRange.filter(
+      (d) =>
+        d.day <= 12 && d.day !== d.month && noon(d.year, d.day, d.month) <= NOW,
+    );
+    fc.assert(
+      fc.property(
+        ambiguous,
+        fc.constantFrom('/', '.', '-'),
+        fc.constantFrom<DateOrder>('unknown', 'iso'),
+        (d, sep, order) => {
+          const text = `${d.month}${sep}${d.day}${sep}${d.year}`;
+          // "5/3" is May 3rd; "5.3" is the 5th of March
+          const expected =
+            sep === '/'
+              ? noon(d.year, d.month, d.day)
+              : noon(d.year, d.day, d.month);
+          expect(parseDate(text, order, NOW)).toEqual({
+            isAssumed: true,
+            watchedAt: expected,
+          });
+        },
+      ),
+    );
+  });
+});
+
 describe('import-27: the date order is consistent', () => {
   /** A day in the API's range whose numeric form says its own order */
   const telling = day.filter(

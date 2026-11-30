@@ -154,7 +154,16 @@ const at = fc.option(fc.integer({ max: 2_000_000_000_000, min: 1 }), {
 });
 
 /** One call of a multi-request write: what it saved, and whether it failed */
-const call = fc.record({ at, failed: fc.boolean(), saved: lists });
+/**
+ * One call of a multi-request write: what it saved, and how it ended. A
+ * call that throws (a network drop, a deployment since the tab loaded)
+ * saved nothing and says nothing.
+ */
+const call = fc.record({
+  at,
+  end: fc.constantFrom('ok', 'ok', 'failed', 'throws', 'outdated'),
+  saved: lists,
+});
 
 describe('sequence (marking-6, marking-8)', () => {
   it('stops at the first failure and passes on everything saved, with the latest server time', async () => {
@@ -166,28 +175,40 @@ describe('sequence (marking-6, marking-8)', () => {
           const sends: Send[] = calls.map((each, index) => () => {
             sent.push(index);
             const stamp = each.at === undefined ? {} : { at: each.at };
+            if (each.end === 'throws') {
+              return Promise.reject(new Error('Failed to fetch'));
+            }
+            if (each.end === 'outdated') {
+              throw Object.assign(new Error('gone'), {
+                name: 'UnrecognizedActionError',
+              });
+            }
             return Promise.resolve(
-              each.failed
+              each.end === 'failed'
                 ? { error: 'failed', ok: false, partial: each.saved, ...stamp }
                 : { data: each.saved, ok: true, ...stamp },
             );
           });
           const result = await sequence(sends);
 
-          const failedAt = calls.findIndex((each) => each.failed);
+          const failedAt = calls.findIndex((each) => each.end !== 'ok');
           const ran = failedAt === -1 ? calls : calls.slice(0, failedAt + 1);
           expect(sent).toEqual(ran.map((_, index) => index));
-          const times = ran.flatMap((each) =>
+          // a call that threw saved nothing and gave no time
+          const answered = ran.filter(
+            (each) => each.end === 'ok' || each.end === 'failed',
+          );
+          const times = answered.flatMap((each) =>
             each.at === undefined ? [] : [each.at],
           );
           expect(result.at).toBe(
             times.length > 0 ? Math.max(...times) : undefined,
           );
           const saved = {
-            skipped: ran.flatMap((each) => each.saved.skipped),
-            unmarked: ran.flatMap((each) => each.saved.unmarked),
-            unskipped: ran.flatMap((each) => each.saved.unskipped),
-            watched: ran.flatMap((each) => each.saved.watched),
+            skipped: answered.flatMap((each) => each.saved.skipped),
+            unmarked: answered.flatMap((each) => each.saved.unmarked),
+            unskipped: answered.flatMap((each) => each.saved.unskipped),
+            watched: answered.flatMap((each) => each.saved.watched),
           };
           if (failedAt === -1) {
             expect(result).toMatchObject({
@@ -195,7 +216,12 @@ describe('sequence (marking-6, marking-8)', () => {
               ok: true,
             });
           } else {
-            expect(result).toMatchObject({ ok: false, partial: saved });
+            expect(result).toMatchObject({
+              error:
+                calls[failedAt]!.end === 'outdated' ? 'outdated' : 'failed',
+              ok: false,
+              partial: saved,
+            });
           }
         },
       ),

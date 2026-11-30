@@ -81,7 +81,7 @@ const latest = (a: number | undefined, b: number | undefined) =>
   a === undefined ? b : b === undefined ? a : Math.max(a, b);
 
 /**
- * Runs calls in order and stops at the first failure. What every call saved
+ * Runs calls in order and stops at the first failure (a throw is one). What every call saved
  * is passed on together (the corrections; on a failure, `partial`), with
  * the latest server time of them all (`at`): a seed fetched before the
  * write must not undo it.
@@ -94,7 +94,9 @@ export async function sequence(calls: ReadonlyArray<Send>): Promise<Result> {
   const refused: EpisodeCode[] = [];
   let at: number | undefined;
   for (const call of calls) {
-    const result = await call();
+    // A call that throws (a network drop) still passes on what the earlier
+    // ones saved
+    const result = await settled(call);
     at = latest(at, result.at);
     if (!result.ok) {
       // What the earlier calls saved stays saved: pass it on.

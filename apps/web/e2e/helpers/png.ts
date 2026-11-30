@@ -31,7 +31,7 @@ const chunk = (type: string, data: Buffer) => {
 };
 
 /** A transparent PNG of `width` × `height` px: an image with a natural size to lay out */
-function png(width: number, height: number): Buffer {
+export function png(width: number, height: number): Buffer {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);

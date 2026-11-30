@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { findOverflow, formatProblems } from './helpers/overflow';
-import { signInAs } from './helpers/session';
+import { setLibraryHint, signInAs } from './helpers/session';
 import {
   clientSize,
   layoutSettled,
@@ -10,9 +10,10 @@ import {
 } from './helpers/viewport';
 
 /**
- * Home holds its text on a small phone (`helpers/overflow.ts`): no sideways
- * scroll, no text outside its card, no value cut without an ellipsis, no
- * control under something else. Each check is a layout bug Home had.
+ * Home holds its text on a small phone and at 1440 (`helpers/overflow.ts`):
+ * no sideways scroll, no text outside its card, no value cut without an
+ * ellipsis, no control under something else. Each phone check is a layout
+ * bug Home had; 1440 is the page kind's one desktop width.
  *
  * The moments rotate by day, so the page is pinned to days that draw the
  * kinds checked (`/dev/home?day=`, served in this build only: it compiles
@@ -169,6 +170,25 @@ test.describe('home overflow at 360px', () => {
         document.documentElement.clientWidth,
     );
     expect(wider).toBeLessThanOrEqual(0);
+  });
+});
+
+// The desktop layouts: If you liked's row stops scrolling from xl (it ran
+// past the page where that began too early), Did you know's text sits
+// beside its pager from lg
+test.describe('home overflow at 1440px', () => {
+  test.use({ viewport: { height: 900, width: 1440 } });
+
+  test(`${SIGNED_IN_DAY} signed in`, async ({ context, page }) => {
+    await signInAs(context, 'kit');
+    await setLibraryHint(context, 'kit', [136315]);
+    await page.goto(`/dev/home?day=${SIGNED_IN_DAY}`);
+    await expect(page.locator('[data-slot="continue"]')).toBeVisible();
+    await expect(heading(page, 'Did you know')).toBeVisible();
+    await expect(heading(page, /^If you liked /)).toBeVisible();
+    await arrived(page);
+    const problems = await findOverflow(page);
+    expect(problems, formatProblems(problems)).toEqual([]);
   });
 });
 

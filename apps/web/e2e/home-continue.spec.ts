@@ -124,6 +124,21 @@ test.describe('at 1440', () => {
   });
 });
 
+// The row waited forever on a read that never answered. Home's one hang
+// check: `outage-pages.spec.ts` fails reads with a 500
+test('a read that hangs past the timeout ends in the failed row', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await signInAs(context, 'kit');
+  await setLibraryHint(context, 'kit', [136315]);
+  await stubFault('kit', { includes: OVERVIEW, mode: 'hang' });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(placeholder(page)).toBeVisible();
+  await expect(failed(page)).toBeVisible({ timeout: 20_000 });
+});
+
 /**
  * This week for you, under Continue watching: alex's airings of the next
  * seven days from the overview's Coming up (the stub's dates follow the

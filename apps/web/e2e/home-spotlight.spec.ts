@@ -1,13 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { routeImages } from './helpers/png';
+import { png, routeImages } from './helpers/png';
 import { spotlightDot } from './helpers/spotlightDots';
 
 /**
  * Home's spotlight on a production build, signed out: the slide opens its
- * show (the logo or title, the artwork; the dots keep their own job), and
- * the slideshow holds while the reader is elsewhere. The dots, the pause
- * and the logo's held box are unit-tested (`spotlight/Dots.test.tsx`,
+ * show (the logo or title, the artwork; the dots keep their own job), its
+ * logo holds its box, and the slideshow holds while the reader is
+ * elsewhere. The dots, the pause and the logo's ratio for a smaller or
+ * failed file are unit-tested (`spotlight/Dots.test.tsx`,
  * `lib/autoAdvance/useAutoAdvance.test.tsx`, `spotlight/SlideBody.test.tsx`).
  */
 
@@ -47,6 +48,46 @@ test('a slide opens its show from the logo, by click or Enter, and from the artw
   // an empty part of the artwork (right of the text, above the dots)
   await page.mouse.click(1000, 300);
   await expect(page).not.toHaveURL(/\/$/);
+});
+
+// The logo had no box until its file loaded: the lines above it (the text
+// stands on the stage's foot) jumped when it arrived
+test('the logo holds its box until it loads', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Pluribus's logo is 2.5 : 1 in the fixture (`titleTreatmentAspectRatio`),
+  // answered as TMDB's w500 would
+  await page.route(
+    'https://image.tmdb.org/**/ds_pluribus_logo.png',
+    async (route) => {
+      await gate;
+      await route.fulfill({ body: png(500, 200), contentType: 'image/png' });
+    },
+  );
+  // not the load event: it waits for the logo
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const logo = slide(page, 1).getByRole('img', { name: 'Pluribus' });
+  const rank = slide(page, 1).getByText('#1 trending this week');
+  await expect(logo).toBeVisible();
+  const held = await logo.boundingBox();
+  const rankHeld = await rank.boundingBox();
+
+  release();
+  await expect
+    .poll(() =>
+      logo.evaluate(
+        (image: HTMLImageElement) =>
+          image.complete && image.naturalWidth === 500,
+      ),
+    )
+    .toBe(true);
+  const loaded = await logo.boundingBox();
+  // the box it held is the box it loads at, and the rank line above stays
+  expect(held?.width).toBeCloseTo(loaded?.width ?? 0, 0);
+  expect(held?.height).toBeCloseTo(loaded?.height ?? 0, 0);
+  expect(rankHeld?.y).toBeCloseTo((await rank.boundingBox())?.y ?? 0, 0);
 });
 
 /** The current slide ("1 of 10: Pluribus", the dots' value) */

@@ -30,9 +30,10 @@ import { within } from './within';
  */
 /**
  * How long the shared rows wait for the library and Continue watching's
- * shows before they draw without them (unfiltered, nothing claimed): far
- * under the reads' own 10 s timeout, so a slow read never holds the page
- * behind its placeholders
+ * shows before they draw without them (unfiltered, nothing claimed), and
+ * the toy slot for If you liked before it draws the toy: far under the
+ * reads' own 10 s timeout, so a slow read never holds the page behind its
+ * placeholders
  */
 const PLAN_WAIT_MS = 3000;
 
@@ -56,6 +57,7 @@ const viewerRows = cache((accessToken: string, day: string): HomeRows => {
     becauseYouWatched: readBecauseYouWatched(accessToken, day),
     continueWatching: within(continueShowIds(accessToken), PLAN_WAIT_MS, []),
     ifYouLiked: isIfYouLikedDay(day) ? getIfYouLiked(accessToken, day) : null,
+    inTime: (plan, fallback) => within(plan, PLAN_WAIT_MS, fallback),
     library,
     moreGenre: readMoreGenre(accessToken),
     ownPaths,

@@ -79,6 +79,12 @@ export type ViewerSources = Readonly<{
   moreGenre: Promise<MoreGenre>;
   /** Connected by from the viewer's own start; none on other days */
   ownPaths: Promise<ReadonlyArray<ConnectedPath>>;
+  /**
+   * How long the toy slot waits for If you liked's plan, which waits for
+   * its read and Because you watched's (`viewer.ts`: the plan's wait); past
+   * it the slot draws the toy. Without it, as long as the reads take.
+   */
+  inTime?: <T>(plan: Promise<T>, fallback: T) => Promise<T>;
 }>;
 
 /** What the toy slot draws: the toy of the day, or signed in on its days, If you liked X */
@@ -417,15 +423,19 @@ export function planHome(
         ),
       )
     : NONE;
+  const inTime = viewer?.inTime ?? ((plan) => plan);
   const liked = viewer?.ifYouLiked
-    ? unlessEmpty(
-        // its failure gives the slot back to the toy
-        viewer.ifYouLiked.catch(() => null),
-        (data) => !data?.source || data.items.length === 0,
-        chain.row(viewer.ifYouLiked, (data, c) =>
-          picksRow(data, c, IF_YOU_LIKED_SHOWN),
-        ),
-      ).catch(() => null)
+    ? inTime(
+        unlessEmpty(
+          // its failure gives the slot back to the toy
+          viewer.ifYouLiked.catch(() => null),
+          (data) => !data?.source || data.items.length === 0,
+          chain.row(viewer.ifYouLiked, (data, c) =>
+            picksRow(data, c, IF_YOU_LIKED_SHOWN),
+          ),
+        ).catch(() => null),
+        null,
+      )
     : NONE;
   const toy: Read<ToySlotRow | null> = Promise.all([liked, sharedToy]).then(
     ([mine, read]) => {

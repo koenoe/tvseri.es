@@ -44,10 +44,18 @@ const path = (start: number, via: number, end: number) => ({
   ]),
   steps: 2,
 });
-const PICKS = {
-  items: [{ reason: { kind: 'recommendation', label: '' }, series: show(7) }],
-  source: { from: 'watched', id: 500, series: show(500), title: 'Show 500' },
-};
+const picks = (id: number, source: number) => ({
+  items: [{ reason: { kind: 'recommendation', label: '' }, series: show(id) }],
+  source: {
+    from: 'watched',
+    id: source,
+    series: show(source),
+    title: `Show ${source}`,
+  },
+});
+const PICKS = picks(7, 500);
+/** If you liked's own picks, so it holds the slot when it answers in time */
+const LIKED = picks(8, 501);
 /** A Connected by day, so the viewer's own paths are read */
 const TOY = {
   kind: 'connected-by',
@@ -75,7 +83,7 @@ vi.mock('./home', () => ({
 }));
 vi.mock('./personal', () => ({
   continueShowIds: () => when(answers.continueWatching, [9]),
-  getIfYouLiked: () => when(likedDay?.ifYouLiked ?? null, PICKS),
+  getIfYouLiked: () => when(likedDay?.ifYouLiked ?? null, LIKED),
   readAsViewer: <T>(read: (token: string) => Promise<T>) => read('token'),
   readBecauseYouWatched: () => when(likedDay?.becauseYouWatched ?? null, PICKS),
   readMoreGenre: () => never(),
@@ -142,39 +150,46 @@ describe('getViewerRows (properties)', () => {
   });
 
   /**
-   * Open bug (home-13, If you liked days): the toy slot is If you liked's
-   * when it has picks, so it waits for that read, and through the claim
-   * chain for Because you watched's. Pinned to its counterexample: If you
-   * liked never answers, and the slot never draws. Fixed, the slot draws
-   * within the plan's wait whichever personal read never answers (then make
-   * this that property).
+   * home-13 on If you liked days: the toy slot is If you liked's when it has
+   * picks, and those wait for its read and, through the claim chain, for
+   * Because you watched's. Past the plan's wait the slot draws the toy.
    */
-  it('on an If you liked day the toy slot waits for good on an If you liked read that never answers (home-13)', async () => {
-    const drawnWithin = async (
-      day: string,
-      reads: NonNullable<typeof likedDay>,
-    ) => {
-      answers = { continueWatching: 0, library: 0, ownPaths: 0, thisWeek: 0 };
-      likedDay = reads;
-      const rows = await getViewerRows(day);
-      let drawn = false;
-      rows?.toy.then(() => {
-        drawn = true;
-      });
-      await vi.advanceTimersByTimeAsync(PLAN_WAIT_MS + 1);
-      vi.clearAllTimers();
-      return drawn;
-    };
-    // both reads answer: the slot draws (the setup works)
-    expect(
-      await drawnWithin('2026-12-1', { becauseYouWatched: 0, ifYouLiked: 0 }),
-    ).toBe(true);
-    // the bug: If you liked never answers, nor does the slot
-    expect(
-      await drawnWithin('2026-12-2', {
-        becauseYouWatched: 0,
-        ifYouLiked: null,
-      }),
-    ).toBe(false);
+  it('on an If you liked day the toy slot draws within the plan’s wait, whichever personal read never answers (home-13)', async () => {
+    let day = 0;
+    await fc.assert(
+      fc.asyncProperty(
+        fc.record({ becauseYouWatched: anAnswer, ifYouLiked: anAnswer }),
+        async (reads) => {
+          answers = {
+            continueWatching: 0,
+            library: 0,
+            ownPaths: 0,
+            thisWeek: 0,
+          };
+          likedDay = reads;
+          day++;
+          const rows = await getViewerRows(`2026-12-${day}`);
+          let drawn: string | null = null;
+          rows?.toy.then((slot) => {
+            drawn = slot && 'kind' in slot ? slot.kind : 'nothing';
+          });
+          await vi.advanceTimersByTimeAsync(PLAN_WAIT_MS + 1);
+          // both answer in time: If you liked; either one late: the toy
+          const inTime = (after: number | null) =>
+            after !== null && after < PLAN_WAIT_MS;
+          const late = (after: number | null) =>
+            after === null || after > PLAN_WAIT_MS;
+          if (inTime(reads.ifYouLiked) && inTime(reads.becauseYouWatched)) {
+            expect(drawn).toBe('if-you-liked');
+          } else if (late(reads.ifYouLiked) || late(reads.becauseYouWatched)) {
+            expect(drawn).toBe('toy');
+          } else {
+            expect(drawn).not.toBeNull();
+          }
+          vi.clearAllTimers();
+        },
+      ),
+      { numRuns: 60, seed: 20261130 },
+    );
   });
 });

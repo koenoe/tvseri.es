@@ -25,18 +25,21 @@ const partsOf = (formatter: Intl.DateTimeFormat, date: Date) =>
     formatter.formatToParts(date).map((part) => [part.type, part.value]),
   );
 
-const MONTH_YEAR = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  timeZone: 'UTC',
-  year: 'numeric',
-});
+// Made on first use: building an Intl formatter loads its locale data,
+// which every page that imports this module would pay on load
+let monthYear: Intl.DateTimeFormat | undefined;
 
 /**
  * "Mar 2025" ("Sep", never "Sept"), read in UTC:
  * a bare YYYY-MM-DD is a UTC day. Throws on an invalid date.
  */
 export function formatMonthYear(value: DateInput): string {
-  const parts = partsOf(MONTH_YEAR, toDate(value));
+  monthYear ??= new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+    year: 'numeric',
+  });
+  const parts = partsOf(monthYear, toDate(value));
   return `${parts.month} ${parts.year}`;
 }
 

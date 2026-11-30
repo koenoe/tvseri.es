@@ -48,11 +48,12 @@ export const matchesFind = (title: string, query: string): boolean => {
   );
 };
 
-const collator = new Intl.Collator('en', {
-  numeric: true,
-  sensitivity: 'base',
-});
+// Made on first use: building it loads its locale data, which every page
+// that imports this module would pay on load
+let collator: Intl.Collator | undefined;
 
 /** How sort titles compare: natural numbers ("2 Broke" before "11.22.63"), case and accents ignored */
-export const compareTitles = (a: string, b: string): number =>
-  collator.compare(a, b);
+export const compareTitles = (a: string, b: string): number => {
+  collator ??= new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  return collator.compare(a, b);
+};

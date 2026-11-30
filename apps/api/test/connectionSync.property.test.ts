@@ -1,7 +1,7 @@
 import { GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { KMSClient } from '@aws-sdk/client-kms';
 import { unmarshall } from '@aws-sdk/util-dynamodb';
-import type { Catalog } from '@tvseri.es/import';
+import { type Catalog, MATCHER_VERSION } from '@tvseri.es/import';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -446,7 +446,10 @@ const drive = async (
         written: sync.written,
       },
       syncedThrough: connection?.syncedThrough,
-      unfinished: (sync.unfinished ?? []).map(({ key }) => key),
+      unfinished: (sync.unfinished ?? []).map(
+        (play) =>
+          `${play.key}:${play.seasonNumber}:${play.episodeNumber}@${play.watchedAt}`,
+      ),
     },
   };
 };
@@ -655,6 +658,29 @@ describe('a sync chain (property)', () => {
               kind === 'looks-watched',
             );
           }
+          // The waiting list: one reading per play, newest first, at most
+          // 50, nothing already suggested or marked
+          const waiting = troubled.unfinished.map((item) => {
+            const [key, season, rest] = item.split(':');
+            const [episode, at] = (rest ?? '').split('@');
+            return { at: Number(at), episode, key: key as string, season };
+          });
+          expect(new Set(waiting.map(({ key }) => key)).size).toBe(
+            waiting.length,
+          );
+          expect(waiting.map(({ at }) => at)).toEqual(
+            waiting.map(({ at }) => at).sort((a, b) => b - a),
+          );
+          expect(waiting.length).toBeLessThanOrEqual(50);
+          for (const play of waiting) {
+            expect(Number(play.season)).toBeGreaterThan(0);
+            expect(troubled.review).not.toContain(`${play.key}:looks-watched`);
+            expect(
+              troubled.marks.some((mark) =>
+                mark.startsWith(`1:${play.season}:${play.episode}@`),
+              ),
+            ).toBe(false);
+          }
           const counted = troubled.sync as Readonly<Record<string, number>>;
           const finishedInShape = history.entries.filter(
             (entry) => !entry.unfinished,
@@ -830,6 +856,146 @@ describe('Sync now (property)', () => {
         },
       ),
       { numRuns: 60 },
+    );
+  });
+});
+
+describe('the review re-check (property)', () => {
+  type Kept = Readonly<{
+    episode: 'Episode 1' | 'Episode 2' | '';
+    kind: 'series-not-found' | 'ambiguous' | 'looks-watched';
+    own: boolean;
+    title: 'Show One' | 'Nowhere';
+  }>;
+
+  it('writes and closes what today’s matcher settles, never the chain’s own, a suggestion or a remembered wrong match', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(
+          fc.record({
+            episode: fc.constantFrom(
+              'Episode 1' as const,
+              'Episode 2' as const,
+              '' as const,
+            ),
+            kind: fc.constantFrom(
+              'series-not-found' as const,
+              'ambiguous' as const,
+              'looks-watched' as const,
+            ),
+            own: fc.boolean(),
+            title: fc.constantFrom('Show One' as const, 'Nowhere' as const),
+          }),
+          { maxLength: 8 },
+        ),
+        fc.boolean(),
+        async (kept: ReadonlyArray<Kept>, notThisShow) => {
+          db.reset();
+          seedUser({ role: 'admin' });
+          // A failed run of this chain kept some of them
+          await seedConnection({
+            chainId: 'this-chain',
+            error: 'rate-limited',
+            films: 0,
+            finishedAt: NOW - DAY,
+            heartbeatAt: NOW - DAY,
+            invalid: 0,
+            newest: null,
+            notThisShow: 0,
+            page: 0,
+            requestedAt: NOW - DAY,
+            runId: 'failed-run',
+            skipped: 0,
+            state: 'failed',
+            stopBefore: null,
+            strikes: 0,
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          });
+          const [item] = db
+            .dump('Connections')
+            .filter((row) => row.sk === 'SERVICE#netflix');
+          db.seed('Connections', [
+            { ...item, recheckedWith: MATCHER_VERSION - 1 },
+            ...kept.map((entry, at) => ({
+              chainId: entry.own ? 'this-chain' : 'long-ago',
+              createdAt: NOW - DAY,
+              kind: entry.kind,
+              pk: `USER#${USER_ID}`,
+              row: {
+                episode: entry.episode,
+                season: 'Season 1',
+                title: entry.title,
+              },
+              sk: `UNRESOLVED#netflix#r${at}`,
+              watchedAt: NOW - (at + 2) * DAY,
+              ...(entry.kind === 'ambiguous' && { candidates: [] }),
+              ...(entry.kind === 'looks-watched' && {
+                after: { episodeNumber: 3, seasonNumber: 1 },
+                episode: { episodeNumber: 1, seasonNumber: 1, title: 'E1' },
+                series: {
+                  id: 1,
+                  network: null,
+                  posterImage: null,
+                  title: 'Show One',
+                  year: null,
+                },
+              }),
+            })),
+            ...(kept.length > 0
+              ? [
+                  {
+                    open: kept.length,
+                    pk: `USER#${USER_ID}`,
+                    sk: 'UNRESOLVEDCOUNT#netflix',
+                  },
+                ]
+              : []),
+          ]);
+          if (notThisShow) {
+            await rememberNotThisShow(USER_ID, 'netflix', 1, ['Show One'], NOW);
+          }
+          const { outcome } = await drive(
+            { entries: [], pages: [] },
+            new Map(),
+            undefined,
+          );
+
+          const settled = (entry: Kept) =>
+            !entry.own &&
+            entry.kind !== 'looks-watched' &&
+            entry.episode !== '' &&
+            entry.title === 'Show One' &&
+            !notThisShow;
+          const dismissed = (entry: Kept) =>
+            !entry.own &&
+            entry.kind !== 'looks-watched' &&
+            entry.episode === '';
+          expect(outcome.review).toEqual(
+            kept
+              .flatMap((entry, at) =>
+                settled(entry) || dismissed(entry)
+                  ? []
+                  : [`r${at}:${entry.kind}`],
+              )
+              .sort(),
+          );
+          // Each settled entry is written once: a later one of the same
+          // episode is already watched
+          const episodes = new Set(
+            kept.filter(settled).map((entry) => entry.episode.slice(-1)),
+          );
+          expect(
+            outcome.marks
+              .map((mark) => mark.split(':')[2]?.split('@')[0])
+              .sort(),
+          ).toEqual([...episodes].sort());
+          const final = await getConnection(USER_ID, 'netflix', true);
+          expect(final?.recheckedWith).toBe(MATCHER_VERSION);
+        },
+      ),
+      { numRuns: 40 },
     );
   });
 });

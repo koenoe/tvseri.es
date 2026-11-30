@@ -12,7 +12,6 @@
  *
  * Output: one JSON line on stdout (and LOAD_OUT), per path pattern.
  */
-import { appendFileSync } from 'node:fs';
 import { isoWeekOf } from '@tvseri.es/utils';
 import { describe, it, vi } from 'vitest';
 
@@ -26,12 +25,8 @@ import { seedLibrary, seedWatched } from '../../../apps/api/test/library';
 import { seedUser } from '../../../apps/api/test/seed';
 import { createFleet } from './fleet';
 import { type Call, homePage, personPage, showPage } from './mix';
+import { env, percentile, writeReport } from './report';
 import { castOf, installSyntheticUpstream } from './upstream';
-
-const env = (name: string, fallback: number) => {
-  const value = Number(process.env[name]);
-  return Number.isFinite(value) && value > 0 ? value : fallback;
-};
 
 const ROUNDS = env('LOAD_HOT_ROUNDS', 20);
 const SHOWS = 12;
@@ -43,22 +38,17 @@ const WATCHED: ReadonlyArray<readonly [number, number]> = [
   [1, 2],
 ];
 
-const percentile = (values: ReadonlyArray<number>, p: number) => {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  return (
-    sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0
-  );
-};
-
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 const mean = (values: ReadonlyArray<number>) =>
   round2(values.reduce((sum, value) => sum + value, 0) / values.length);
 
-/** Per path pattern (`/series/:id/credits`) */
-const kindOf = (call: Call) =>
-  (call.path.split('?')[0] ?? call.path).replace(/\/\d+/g, '/:id');
+/** Per path pattern (`/series/:id/credits`), with its `view` when it has one */
+const kindOf = (call: Call) => {
+  const [path = call.path, query = ''] = call.path.split('?');
+  const view = new URLSearchParams(query).get('view');
+  return `${path.replace(/\/\d+/g, '/:id')}${view ? `?view=${view}` : ''}`;
+};
 
 const calls = (date: string, week: string): ReadonlyArray<Call> => {
   const shows = Array.from({ length: SHOWS }, (_, index) => index + 1);
@@ -229,11 +219,7 @@ const runHot = async () => {
     scenario: 'hot',
     upstreamPerRequest: mean(all.map((sample) => sample.upstream)),
   };
-  const line = JSON.stringify(report);
-  console.log(line);
-  if (process.env.LOAD_OUT) {
-    appendFileSync(process.env.LOAD_OUT, `${line}\n`);
-  }
+  writeReport(report);
   vi.useRealTimers();
 };
 

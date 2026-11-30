@@ -22,7 +22,6 @@
  * Output: one JSON line per scenario on stdout, and appended to LOAD_OUT
  * when set.
  */
-import { appendFileSync } from 'node:fs';
 import { isoWeekOf, sleep } from '@tvseri.es/utils';
 import { afterAll, describe, it, vi } from 'vitest';
 
@@ -50,12 +49,8 @@ import {
   showPage,
   type Visit,
 } from './mix';
+import { env, percentile, writeReport } from './report';
 import { castOf, installSyntheticUpstream } from './upstream';
-
-const env = (name: string, fallback: number) => {
-  const value = Number(process.env[name]);
-  return Number.isFinite(value) && value > 0 ? value : fallback;
-};
 
 const RATE = env('LOAD_RATE', 20);
 const SECONDS = env('LOAD_SECONDS', 60);
@@ -81,14 +76,6 @@ const NORMAL: UpstreamConditions = {
   latencyMs: LATENCY,
   // TMDB's documented ~40 a second, per IP; its Retry-After is not verified
   rateLimit: { perSecond: TMDB_LIMIT },
-};
-
-const percentile = (values: ReadonlyArray<number>, p: number) => {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  return (
-    sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0
-  );
 };
 
 const userIds = Array.from(
@@ -367,11 +354,7 @@ const runScenario = async (scenario: string) => {
       tmdbPerSecondP95: percentile(perSecond, 0.95),
     },
   };
-  const line = JSON.stringify(report);
-  console.log(line);
-  if (process.env.LOAD_OUT) {
-    appendFileSync(process.env.LOAD_OUT, `${line}\n`);
-  }
+  writeReport(report);
   vi.useRealTimers();
 };
 
@@ -433,15 +416,12 @@ const runStaleReads = async () => {
     scenario: 'stale-reads',
     tmdbCalls: requestedUrls().filter((url) => url.host === TMDB).length,
   };
-  const line = JSON.stringify(report);
-  console.log(line);
-  if (process.env.LOAD_OUT) {
-    appendFileSync(process.env.LOAD_OUT, `${line}\n`);
-  }
+  writeReport(report);
   vi.useRealTimers();
 };
 
-describe('TMDB load rig', () => {
+// Vitest fails a suite with no tests (`LOAD_SCENARIO=hot` alone)
+describe.runIf(SCENARIOS.length > 0)('TMDB load rig', () => {
   afterAll(() => {
     vi.useRealTimers();
   });

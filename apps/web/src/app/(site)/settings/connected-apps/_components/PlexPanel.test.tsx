@@ -37,12 +37,12 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-const panel = (connected: boolean) => (
+const panel = (connected: boolean, lastReceivedAt: number | null = null) => (
   <PlexPanel
     account={null}
     connected={connected}
     hasUrl={connected}
-    lastReceivedAt={null}
+    lastReceivedAt={lastReceivedAt}
     onlyAccountId={null}
     paused={false}
     prefix="https://api.tvseri.es/webhooks/plex?token="
@@ -69,11 +69,18 @@ describe('PlexPanel', () => {
     expect(bodyOf(/Disconnect/)?.style.opacity).toBe('0');
   });
 
-  it('leaves this browser the shape it drew, for the next hard load’s placeholder', () => {
-    setCookie(`${USER_DISPLAY_COOKIE_NAME}=nina`);
-    render(panel(false));
-    expect(
-      JSON.parse(window.localStorage.getItem(PLEX_HINT_KEY) ?? '{}'),
-    ).toMatchObject({ s: 'none', u: 'nina' });
-  });
+  it.each([
+    ['not connected', false, null, 'none'],
+    ['waiting for a first scrobble', true, null, 'wait'],
+    ['receiving', true, 1_700_000_000_000, 'on'],
+  ] as const)(
+    'leaves this browser the shape it drew (%s), for the next hard load’s placeholder',
+    (_case, connected, lastReceivedAt, shape) => {
+      setCookie(`${USER_DISPLAY_COOKIE_NAME}=nina`);
+      render(panel(connected, lastReceivedAt));
+      expect(
+        JSON.parse(window.localStorage.getItem(PLEX_HINT_KEY) ?? '{}'),
+      ).toMatchObject({ s: shape, u: 'nina' });
+    },
+  );
 });

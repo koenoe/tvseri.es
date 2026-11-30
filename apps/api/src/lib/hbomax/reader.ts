@@ -80,6 +80,34 @@ const watchingFor = async (
   return null;
 };
 
+/**
+ * The rail's shows, each video placed by the rail's own link or else the
+ * catalogue's: the research saw the rail's ids, not how it links shows
+ */
+const watchingShows = (
+  watching: Watching,
+  showOf: ReadonlyMap<string, string>,
+  listed: ReadonlySet<string>,
+): ReadonlySet<string> => {
+  const shows = new Set(watching.shows);
+  let unplaced = 0;
+  for (const video of watching.videos) {
+    const show = showOf.get(video);
+    if (show) {
+      shows.add(show);
+    } else if (!listed.has(video)) {
+      unplaced += 1;
+    }
+  }
+  if (unplaced > 0) {
+    // A film on the rail is in no show; a title the catalogue lacks is worth seeing
+    console.warn(
+      `[${LABEL}] ${unplaced} Continue Watching titles in no show the catalogue knows`,
+    );
+  }
+  return shows;
+};
+
 /** The step's sweep: every played id the plan asks about, or why not yet */
 const sweep = async (
   session: HboSession,
@@ -114,13 +142,24 @@ const sweep = async (
   if (watching?.ok === false) {
     return watching;
   }
+  const showOf = new Map(watching?.showOf);
+  for (const { entry } of catalogue.videos) {
+    if (entry.show) {
+      showOf.set(entry.id, entry.show);
+    }
+  }
   const asked = watching
     ? [
         ...candidatesOf(
           catalogue.videos,
           ({ show }) => show,
           plan,
-          watching.shows,
+          watchingShows(
+            watching,
+            showOf,
+            new Set(catalogue.videos.map(({ entry }) => entry.id)),
+          ),
+          LABEL,
         ).map(({ id }) => id),
         ...watching.videos,
       ]
@@ -128,12 +167,6 @@ const sweep = async (
   const read = await readMarkers(session, [...new Set(asked)], pace, hasTime);
   if (!read.ok || 'outOfTime' in read) {
     return read.ok ? STALLED : read;
-  }
-  const showOf = new Map(watching?.showOf);
-  for (const { entry } of catalogue.videos) {
-    if (entry.show) {
-      showOf.set(entry.id, entry.show);
-    }
   }
   const items = playsOf(read.markers);
   return {

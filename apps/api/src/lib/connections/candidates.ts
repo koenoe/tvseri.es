@@ -75,16 +75,22 @@ export const candidatesOf = <Entry>(
   plan: SweepPlan,
   /** The shows on the member's Continue Watching */
   watching: ReadonlySet<string>,
+  /** The reader's, for the log */
+  label: string,
 ): ReadonlyArray<Entry> => {
   const { newSince } = plan;
-  // A list that names no show (a listing's shape changed) can't place a
-  // member's plays: ask about everything rather than miss them
-  if (
-    plan.full ||
-    newSince === null ||
-    !listed.some(({ entry }) => showOf(entry) !== undefined)
-  ) {
-    return listed.map(({ entry }) => entry);
+  const all = () => listed.map(({ entry }) => entry);
+  if (plan.full || newSince === null) {
+    return all();
+  }
+  if (!listed.some(({ entry }) => showOf(entry) !== undefined)) {
+    // A list that names no show (a listing's shape changed) can't place a
+    // member's plays: everything is asked rather than miss them, at every
+    // member's full cost each night, so it must show in the logs
+    console.error(
+      `[${label}] the catalogue names no show: asking about every title`,
+    );
+    return all();
   }
   const shows = new Set([...plan.shows, ...watching]);
   return listed.flatMap(({ entry, seen }) => {

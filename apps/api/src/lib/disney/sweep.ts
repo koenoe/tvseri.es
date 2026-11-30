@@ -163,6 +163,37 @@ const entriesOf = (
   return { entries, ok: true };
 };
 
+/**
+ * The feed's series, asked about whole: it points at the episode up next,
+ * not the ones just finished. Its page id as the series' own id was never
+ * measured, so each item is also placed by its pid and its series' name
+ */
+const watchingSeries = (
+  items: ReadonlyArray<Readonly<{ pid: string; title: DisneyTitle }>>,
+  titles: ReadonlyMap<string, Readonly<{ entry: DisneyTitle }>>,
+): ReadonlySet<string> => {
+  const named = new Map<string, Set<string>>();
+  for (const { entry } of titles.values()) {
+    if (entry.series && entry.seriesId) {
+      const name = entry.series.toLowerCase();
+      named.set(name, (named.get(name) ?? new Set()).add(entry.seriesId));
+    }
+  }
+  const series = new Set<string>();
+  for (const { pid, title } of items) {
+    for (const id of [
+      title.seriesId,
+      titles.get(pid)?.entry.seriesId,
+      ...(title.series ? (named.get(title.series.toLowerCase()) ?? []) : []),
+    ]) {
+      if (id) {
+        series.add(id);
+      }
+    }
+  }
+  return series;
+};
+
 export const sweep = async ({
   hasTime,
   pace,
@@ -205,16 +236,12 @@ export const sweep = async ({
       titles.set(item.pid, item.title);
     }
   }
-  // The feed's series whole: it points at the episode up next, not the
-  // ones just finished
-  const watching = new Set(
-    feed.items.flatMap(({ title }) => (title.seriesId ? [title.seriesId] : [])),
-  );
   const asked = candidatesOf(
     [...catalogue.titles.values()],
     ({ seriesId }) => seriesId,
     plan,
-    watching,
+    watchingSeries(feed.items, catalogue.titles),
+    LABEL,
   ).map(({ pid }) => pid);
   const states = await readStates(
     session,

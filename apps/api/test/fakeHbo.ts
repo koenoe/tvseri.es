@@ -60,6 +60,8 @@ export const fakeHbo = () => {
     calls: [] as URL[],
     /** Video ids on Continue Watching, as the rail orders them */
     continueWatching: [] as string[],
+    /** Whether the rail links each video's show: the research didn't say */
+    continueWatchingShows: true,
     /** Answers a request with this status and body instead, once each */
     failNext: [] as Array<
       Readonly<{ match: (url: URL) => boolean; status: number; text: string }>
@@ -215,9 +217,10 @@ export const fakeHbo = () => {
       const video = state.videos.find((each) => each.id === id);
       return video ? [video] : [];
     });
-    const showIds = [
-      ...new Set(videos.flatMap(({ showId }) => (showId ? [showId] : []))),
-    ];
+    const linked = state.continueWatchingShows;
+    const showIds = linked
+      ? [...new Set(videos.flatMap(({ showId }) => (showId ? [showId] : [])))]
+      : [];
     return json({
       data: {
         attributes: { alias: 'my-stuff-page-rail-continue-watching' },
@@ -248,9 +251,10 @@ export const fakeHbo = () => {
             viewingHistory: { viewed: false },
           },
           id: video.id,
-          relationships: video.showId
-            ? { show: { data: { id: video.showId, type: 'show' } } }
-            : {},
+          relationships:
+            linked && video.showId
+              ? { show: { data: { id: video.showId, type: 'show' } } }
+              : {},
           type: 'video',
         })),
         ...showIds.map((id) => ({

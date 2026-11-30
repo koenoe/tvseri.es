@@ -764,6 +764,40 @@ describe('a nightly HBO Max run', () => {
     );
   });
 
+  // The research saw the rail's video ids, not how it links their shows:
+  // the catalogue's own grouping places them
+  it('asks a rail item’s show whole though the rail doesn’t link it', async () => {
+    hbo.state.continueWatchingShows = false;
+    hbo.state.markers.set('watch-1', {
+      created: new Date(NIGHT - 4 * HOUR).toISOString(),
+      position: 3300,
+      runtime: 3360,
+    });
+    hbo.state.continueWatching.push('watch-2');
+    const read = await readPage(0, undefined, NIGHTLY);
+    expect(read.ok && read.page.entries.map(({ key }) => key)).toEqual([
+      'urn:hbo:episode:watch-1',
+    ]);
+  });
+
+  it('warns when the rail names a title it can place in no show', async () => {
+    hbo.state.continueWatchingShows = false;
+    hbo.state.videos.push({
+      episodeNumber: 1,
+      firstAvailable: LISTED,
+      id: 'unlisted',
+      name: 'Unlisted',
+      seasonNumber: 1,
+      showId: 'show-unlisted',
+      videoType: 'CLIP',
+    });
+    hbo.state.continueWatching.push('unlisted');
+    await readPage(0, undefined, NIGHTLY);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('1 Continue Watching titles in no show'),
+    );
+  });
+
   it('says which shows it found plays of, for the nights after', async () => {
     hbo.state.markers.set('watch-1', {
       created: new Date(NIGHT - 4 * HOUR).toISOString(),

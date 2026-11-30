@@ -780,6 +780,37 @@ describe('a nightly Disney+ run', () => {
     );
   });
 
+  // Whether the feed's page id is the series' own id was never measured:
+  // its pid and its series' name place it too
+  it.each([
+    ['its pid', 'series-watching-unmeasured', 'Unmeasured'],
+    ['its series’ name', 'series-watching-unmeasured', 'Watching'],
+  ])(
+    'places a feed item whose page id names no series by %s',
+    async (_, seriesId, title) => {
+      disney.play(pidOfEpisode('series-watching', 1), {
+        ...FINISHED,
+        timestamp: iso(NIGHT - 4 * HOUR),
+      });
+      disney.state.continueWatching.push({
+        durationMs: 1_500_000,
+        episode: { episode: 2, season: 1, title: 'Watching episode 2' },
+        id:
+          title === 'Watching'
+            ? 'feed-own-id'
+            : pidOfEpisode('series-watching', 2),
+        lastEngagement: NIGHT,
+        percent: 0,
+        seriesId,
+        title,
+      });
+      const read = await readAll(undefined, { plan: NIGHTLY });
+      expect(entriesOf(read).map(({ key }) => key)).toEqual([
+        'series-watching-s1e1',
+      ]);
+    },
+  );
+
   it('says which shows it found plays of, for the nights after', async () => {
     disney.play(pidOfEpisode('series-remembered', 1), {
       ...FINISHED,

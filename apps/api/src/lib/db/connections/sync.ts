@@ -42,7 +42,7 @@ export type SyncScope = Readonly<{ since: number | null }>;
  * catalogue (`SweepPlan`): the claim decides whether a run asks about every
  * title or only the member's candidates
  */
-export const SWEPT_SERVICES: ReadonlySet<ConnectionService> = new Set([
+const SWEPT_SERVICES: ReadonlySet<ConnectionService> = new Set([
   'disney',
   'hbomax',
 ]);

@@ -16,13 +16,6 @@ const moment = fc.integer({
   min: Date.UTC(2000, 0, 1),
 });
 
-/**
- * Whole seconds: Next's lives are whole seconds, and `secondsUntilNextUtcDay`
- * counts from the start of the moment's second, so a page made mid-second may
- * outlive 00:15 by that fraction of a second
- */
-const second = moment.map((ms) => Math.floor(ms / 1000) * 1000);
-
 const nextMidnight = (ms: number) => Math.floor(ms / DAY_MS) * DAY_MS + DAY_MS;
 
 describe('secondsUntilNextUtcDay', () => {
@@ -49,27 +42,31 @@ describe('secondsUntilNextUtcDay', () => {
 });
 
 describe('untilUtcMidnight', () => {
-  it('a page reusing the entry names the new day by 00:15', () => {
+  it('a page reusing the day entry as late as it can still names the new day by 00:15 (home-27)', () => {
     fc.assert(
-      fc.property(second, (made) => {
+      fc.property(moment, (made) => {
         const { revalidate } = untilUtcMidnight(new Date(made));
         // A regeneration as late as the entry's last fresh second keeps the
         // entry's whole revalidate as the page's life
         const pageEnds = made + 2 * revalidate * 1000;
-        expect(pageEnds).toBeLessThanOrEqual(
-          nextMidnight(made) + LATEST_NEW_DAY_SECONDS * 1000,
+        // Next's lives are whole seconds counted from the start of the
+        // moment's second, so a page made mid-second outlives 00:15 by that
+        // fraction; made on a whole second, it ends by 00:15 exactly
+        expect(pageEnds - nextMidnight(made)).toBeLessThan(
+          (LATEST_NEW_DAY_SECONDS + 1) * 1000,
         );
       }),
     );
   });
 
-  it('a page with steady visits regenerates at most 8 times to midnight', () => {
+  it('a page with steady visits regenerates at most 8 times in any 24 hours, wherever they start (home-27)', () => {
+    // Over a day from any start, so it also bounds the run to midnight and
+    // the one past it (at most 7 to midnight)
     fc.assert(
       fc.property(moment, (start) => {
-        const midnight = nextMidnight(start);
         let at = start;
         let regenerations = 0;
-        while (at < midnight) {
+        while (at < start + DAY_MS) {
           regenerations++;
           at += untilUtcMidnight(new Date(at)).revalidate * 1000;
         }
@@ -78,14 +75,16 @@ describe('untilUtcMidnight', () => {
     );
   });
 
-  it('stays in the static shell and is served stale, never expired, past revalidate', () => {
+  it('stays in the static shell (5 minutes or more) and is served stale, never expired, past revalidate (home-27)', () => {
     fc.assert(
-      fc.property(moment, (ms) => {
-        const { expire, revalidate, stale } = untilUtcMidnight(new Date(ms));
-        expect(stale).toBeGreaterThanOrEqual(300);
-        expect(expire).toBeGreaterThanOrEqual(300);
-        expect(expire).toBeGreaterThan(revalidate);
+      fc.property(moment, (made) => {
+        const { expire, revalidate, stale } = untilUtcMidnight(new Date(made));
         expect(revalidate).toBeGreaterThan(0);
+        expect(stale).toBeGreaterThanOrEqual(300);
+        // Independent: in the last 15 minutes of a day revalidate outlives
+        // the 5-minute stale floor
+        expect(expire).toBeGreaterThan(stale);
+        expect(expire).toBeGreaterThan(revalidate);
       }),
     );
   });

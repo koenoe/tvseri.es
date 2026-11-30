@@ -443,7 +443,9 @@ describe('history-13: the month line matches the month index', () => {
           );
           // the month's time comes with the index's count, never with what is loaded
           const time =
-            stats && stats.episodes > 0 ? formatRuntime(stats.minutes) : '';
+            stats && stats.episodes > 0
+              ? (formatRuntime(stats.minutes) ?? '')
+              : '';
           expect(line.split(' · ')[1] ?? '').toBe(time);
         },
       ),

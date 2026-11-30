@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourceFiles } from '@/test/sourceFiles';
 
 /**
  * Only the proxy refreshes a session: OpenAuth rotates refresh tokens, and
@@ -10,17 +12,6 @@ import { describe, expect, it } from 'vitest';
  */
 
 const SRC = path.join(import.meta.dirname, '..');
-
-const sourceFiles = (dir: string): ReadonlyArray<string> =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      return sourceFiles(file);
-    }
-    return /\.tsx?$/.test(entry.name) && !entry.name.includes('.test.')
-      ? [file]
-      : [];
-  });
 
 /** Each `resolveSession(…)` call's arguments, by file (relative to src) */
 function resolveSessionCalls(): ReadonlyArray<

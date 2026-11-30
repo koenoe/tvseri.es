@@ -1,9 +1,11 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import fc from 'fast-check';
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from 'next/experimental/testing/server';
 import { describe, expect, it } from 'vitest';
+
+import { sourceFiles } from '@/test/sourceFiles';
 
 import { SESSION_COOKIE_NAME, USER_DISPLAY_COOKIE_NAME } from './auth/cookies';
 import { isProtectedApiPath } from './auth/proxyDecision';
@@ -26,17 +28,6 @@ const SESSION_IMPORTS = [
   /import \{[^}]*\b(?:getViewer|readRouteSession|missingUser)\b[^}]*\} from '@\/auth\//,
   /import \{[^}]*\b(?:viewerRoute|ownPagesRoute|adminRoute)\b[^}]*\} from '(?:[./]*|@\/app\/api\/)handlers';/,
 ];
-
-const sourceFiles = (dir: string): ReadonlyArray<string> =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      return sourceFiles(file);
-    }
-    return /\.tsx?$/.test(entry.name) && !entry.name.includes('.test.')
-      ? [file]
-      : [];
-  });
 
 /** `app/api/u/[username]/watched/route.ts` → `/api/u/x/watched` */
 const toUrl = (dir: string) =>
@@ -129,6 +120,8 @@ describe('proxy matcher: properties', () => {
 
   describe('pages (auth-13)', () => {
     const word = fc.stringMatching(/^[a-z0-9-]{1,10}$/);
+    // A show or a person by id alone, which the proxy 308s to its name
+    const ID_ALONE = /^\/(?:person\/)?[1-9]\d{0,7}$/;
     // Site pages: not under api, _next or a root file the matcher skips
     const pagePath = fc
       .array(word, { maxLength: 5 })
@@ -154,14 +147,56 @@ describe('proxy matcher: properties', () => {
       );
     });
 
-    it('skips every prefetch of a page', () => {
+    it('skips every prefetch of a page but a show or person by id alone', () => {
       fc.assert(
         fc.property(pagePath, cookies, prefetch, (url, jar, headers) => {
           expect(doesProxyMatch({ config, cookies: jar, headers, url })).toBe(
-            false,
+            ID_ALONE.test(url),
           );
         }),
         { ...SEED, numRuns: 200 },
+      );
+    });
+
+    it('runs on a show or person by id alone for everyone, prefetches too, so it can 308 to the name', () => {
+      const id = fc.integer({ max: 99_999_999, min: 1 }).map(String);
+      const jar = fc.constantFrom({}, withSession, withDisplay);
+      const headers = fc.oneof(fc.constant({}), prefetch);
+      fc.assert(
+        fc.property(
+          fc.constantFrom('', '/person'),
+          id,
+          jar,
+          headers,
+          (base, entity, cookieJar, requestHeaders) => {
+            const url = `${base}/${entity}`;
+            expect(
+              doesProxyMatch({
+                config,
+                cookies: cookieJar,
+                headers: requestHeaders,
+                url,
+              }),
+              url,
+            ).toBe(true);
+          },
+        ),
+        { ...SEED, numRuns: 200 },
+      );
+    });
+
+    it('leaves an id with a leading zero or past eight digits to the page', () => {
+      fc.assert(
+        fc.property(
+          fc.constantFrom('', '/person'),
+          fc.constantFrom('0', '01396', '123456789'),
+          prefetch,
+          (base, entity, headers) => {
+            const url = `${base}/${entity}`;
+            expect(doesProxyMatch({ config, headers, url }), url).toBe(false);
+          },
+        ),
+        { ...SEED, numRuns: 20 },
       );
     });
 

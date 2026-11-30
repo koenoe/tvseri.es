@@ -999,3 +999,83 @@ describe('the review re-check (property)', () => {
     );
   });
 });
+
+describe('the waiting list (property)', () => {
+  it('keeps no specials, one reading per play (the page’s), newest first, at most 50', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 60, min: 0 }),
+        fc.integer({ max: 3, min: 1 }),
+        async (carried, episode) => {
+          db.reset();
+          seedUser({ role: 'admin' });
+          const waiting = (
+            key: string,
+            seriesId: number,
+            seasonNumber: number,
+            episodeNumber: number,
+            daysBack: number,
+          ) => ({
+            episodeNumber,
+            key,
+            row: {
+              episode: `Episode ${episodeNumber}`,
+              season: `Season ${seasonNumber}`,
+              title: 'Elsewhere',
+            },
+            seasonNumber,
+            seriesId,
+            watchedAt: NOW - daysBack * DAY,
+          });
+          await seedConnection({
+            chainId: 'earlier',
+            error: null,
+            films: 0,
+            finishedAt: NOW - DAY,
+            heartbeatAt: NOW - DAY,
+            invalid: 0,
+            newest: null,
+            notThisShow: 0,
+            page: 1,
+            requestedAt: NOW - DAY,
+            runId: 'earlier',
+            skipped: 0,
+            state: 'ok',
+            stopBefore: null,
+            strikes: 0,
+            unfinished: [
+              // Plays of a show no page brings: they only wait
+              ...Array.from({ length: carried }, (_, at) =>
+                waiting(`u${at}`, 99, 1, 1 + (at % 9), 3 + at),
+              ),
+              waiting('special', 99, 0, 1, 2.5),
+              // Read again on this page, as another play
+              waiting('k0', 99, 1, 7, 70),
+            ],
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          });
+          const again = entryOf(
+            { daysBack: 2, kind: `ep${episode}` as Kind, unfinished: true },
+            0,
+          );
+          const { outcome } = await drive(
+            { entries: [again], pages: [[again]] },
+            new Map(),
+            undefined,
+          );
+          const expected = [
+            `k0:1:${episode}@${NOW - 2 * DAY}`,
+            ...Array.from(
+              { length: carried },
+              (_, at) => `u${at}:1:${1 + (at % 9)}@${NOW - (3 + at) * DAY}`,
+            ),
+          ].slice(0, 50);
+          expect(outcome.unfinished).toEqual(expected);
+        },
+      ),
+      { numRuns: 20 },
+    );
+  });
+});

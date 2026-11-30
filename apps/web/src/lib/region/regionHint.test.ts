@@ -60,13 +60,24 @@ describe('the pre-paint script', () => {
     });
     document.documentElement.removeAttribute('data-region');
     localStorage.clear();
-    // the line's page: drawn before the first paint there
+    // the line's page and width: drawn before the first paint there
     window.history.replaceState(null, '', '/discover');
+    viewport(true);
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
   });
+  /** `md` and up (`WIDE`) or a phone, where the line is hidden */
+  const viewport = (wide: boolean) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(width >= 48rem)' ? wide : !wide,
+        media: query,
+      })),
+    );
   const run = () => new Function(viewerHintsScript)();
   const sheetText = () =>
     (document.adoptedStyleSheets as unknown as FakeSheet[]).find((sheet) =>
@@ -118,6 +129,17 @@ describe('the pre-paint script', () => {
       expect(document.documentElement.dataset.region).toBeUndefined();
     },
   );
+
+  it('does none of it on a phone, where the line is hidden', () => {
+    viewport(false);
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    const displayNames = vi.spyOn(Intl, 'DisplayNames');
+    run();
+    ensureRegionHint();
+    expect(displayNames).not.toHaveBeenCalled();
+    expect(sheetText()).toBeUndefined();
+    expect(document.documentElement.dataset.region).toBeUndefined();
+  });
 
   it('is applied by Discover after a client navigation from such a page', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');

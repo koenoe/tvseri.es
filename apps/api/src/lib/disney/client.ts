@@ -66,10 +66,7 @@ const refusalOf = (answer: Answer | null): ReadFailure => {
   if (!answer || answer.status === 401) {
     return readFailure('unavailable');
   }
-  if (answer.status === 403) {
-    console.warn(`[${LABEL}] refused by Disney+'s edge (403)`);
-  }
-  return failureOf(answer, { signedOutOn: [] });
+  return failureOf(answer, { label: LABEL, signedOutOn: [] });
 };
 
 const post = (url: string, headers: Record<string, string>, body: unknown) =>

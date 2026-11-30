@@ -14,6 +14,8 @@ import type { ReadFailure } from '@/lib/connections/reader';
 const ORIGIN = 'https://www.primevideo.com';
 export const SITE = 'primevideo.com';
 
+export const LABEL = 'PRIME VIDEO SYNC';
+
 /** One played title: a season (its episodes in `children`), a film, or a stray episode */
 export type PrimeEntry = Readonly<{
   children: ReadonlyArray<unknown>;
@@ -134,16 +136,11 @@ const redirect = (location: URL): 'follow' | ReadFailure => {
   return own ? 'follow' : readFailure('changed');
 };
 
-/** Amazon's own sign-in answers 401 or 403 */
-const SIGNED_OUT_ON = [401, 403];
-
 const get = (
   url: string,
   jar: CookieJar,
-  {
-    signedOutOn = SIGNED_OUT_ON,
-  }: Readonly<{ signedOutOn?: ReadonlyArray<number> }> = {},
-) => getJson(url, {}, { jar, notJson, redirect, signedOutOn });
+  { signedOutOn }: Readonly<{ signedOutOn?: ReadonlyArray<number> }> = {},
+) => getJson(url, {}, { jar, label: LABEL, notJson, redirect, signedOutOn });
 
 export const readHistoryPage = async (
   jar: CookieJar,
@@ -358,7 +355,7 @@ export const readActiveProfile = async (
   const read = await getText(
     `${ORIGIN}/settings/watch-history`,
     { accept: 'text/html' },
-    { jar, redirect, signedOutOn: SIGNED_OUT_ON },
+    { jar, label: LABEL, redirect },
   );
   if (!read.ok) {
     return read;

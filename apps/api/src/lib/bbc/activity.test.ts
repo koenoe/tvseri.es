@@ -195,7 +195,7 @@ describe('readActivityPage', () => {
   it('maps the service’s refusals to the shared reasons', async () => {
     for (const [status, reason] of [
       [401, 'signed-out'],
-      [403, 'signed-out'],
+      [403, 'read-failed'],
       [429, 'unavailable'],
       [503, 'unavailable'],
       [404, 'read-failed'],
@@ -345,7 +345,7 @@ describe('an expired access token', () => {
     expect(asked).toHaveLength(2);
   });
 
-  it.each([401, 403, 302])(
+  it.each([401, 302])(
     'means signed out when the session answers %s',
     async (status) => {
       serve(() => new Response(null, { status }), [REFUSED]);
@@ -355,6 +355,23 @@ describe('an expired access token', () => {
       });
     },
   );
+
+  it('reads a 403 from the session as an edge, never signed out', async () => {
+    serve(() => new Response(null, { status: 403 }), [REFUSED]);
+    expect(await readActivityPage(jar(), 0)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+
+  it('renews nothing on a 403 from the history: an edge, not the token', async () => {
+    const asked = serve(RENEWED, [() => new Response(null, { status: 403 })]);
+    expect(await readActivityPage(jar(), 0)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+    expect(asked).toHaveLength(1);
+  });
 
   it('tries later when the session service is down: the viewer may still be signed in', async () => {
     serve(() => new Response(null, { status: 503 }), [REFUSED]);

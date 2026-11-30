@@ -25,6 +25,7 @@ import {
   checkSignedIn,
   FLAGS_PER_CALL,
   type Flags,
+  LABEL,
   readFlags,
   readShelf,
   readShowEpisodes,
@@ -61,8 +62,6 @@ import {
  * resumed step carries on after that entry, so a play added meanwhile only
  * shifts the list, never repeats or skips what was handed out.
  */
-
-const LABEL = 'APPLE TV SYNC';
 
 const SITE = 'tv.apple.com';
 

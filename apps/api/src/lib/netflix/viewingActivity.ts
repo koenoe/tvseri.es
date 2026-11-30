@@ -19,8 +19,7 @@ import type { ReadFailure } from '@/lib/connections/reader';
 
 const SITE = 'netflix.com';
 
-/** Netflix's own sign-in answers 401 or 403 */
-const SIGNED_OUT_ON = [401, 403];
+export const LABEL = 'NETFLIX SYNC';
 
 /**
  * Read the way Netflix's own page does: `/browse` gives the build id and
@@ -96,7 +95,7 @@ export const openSession = async (
   const read = await getText(
     BROWSE_URL,
     { accept: 'text/html' },
-    { jar, redirect: browseRedirect, signedOutOn: SIGNED_OUT_ON },
+    { jar, label: LABEL, redirect: browseRedirect },
   );
   if (!read.ok) {
     return read;
@@ -152,7 +151,7 @@ export const readActivityPage = async (
     return readFailure('unavailable');
   }
   if (answer.status < 200 || answer.status >= 300) {
-    return failureOf(answer, { signedOutOn: SIGNED_OUT_ON });
+    return failureOf(answer, { label: LABEL });
   }
   const parsed = v.safeParse(ActivityResponseSchema, parseJson(answer.text));
   if (!parsed.success) {
@@ -260,7 +259,7 @@ export const readProgress = async (
   if (answer.status < 200 || answer.status >= 300) {
     // The history page just read vouched for the session: a refusal here
     // says nothing of it
-    return failureOf(answer, { signedOutOn: [] });
+    return failureOf(answer, { label: LABEL, signedOutOn: [] });
   }
   const parsed = v.safeParse(ProgressResponseSchema, parseJson(answer.text));
   if (!parsed.success) {

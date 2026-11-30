@@ -268,6 +268,16 @@ describe('a refusal', () => {
     });
   });
 
+  it('warns under the reader’s label on a 403, so an edge refusing every member shows', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    answering(status(403));
+    await getText(URL_, {}, { ...OWN, label: 'TEST SYNC' });
+    expect(warn).toHaveBeenCalledWith(
+      '[TEST SYNC] refused by an edge or the app (403)',
+    );
+    warn.mockRestore();
+  });
+
   it('is signed out on a 401 by default', async () => {
     answering(status(401));
     expect(await getText(URL_, {}, OWN)).toEqual({

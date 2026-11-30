@@ -850,7 +850,7 @@ describe('a sync run', () => {
 
   it('marks the connection signed out when Netflix refuses the session', async () => {
     await seedConnection();
-    browseStatus = 403;
+    browseStatus = 401;
     await syncNow();
     expect(await runQueued()).toBe('failed');
     const card = await status();
@@ -1320,7 +1320,7 @@ describe('a sync run against a failing Netflix', () => {
 
   it.each([
     ['/browse refuses the session (401)', () => (browseStatus = 401)],
-    ['a history page refuses it (403)', () => (pageFaults = [403])],
+    ['a history page refuses it (401)', () => (pageFaults = [401])],
   ])('is signed out only on Netflix’s own word: %s', async (_, refuse) => {
     await seedConnection();
     pages = [ONE];
@@ -1329,6 +1329,23 @@ describe('a sync run against a failing Netflix', () => {
     expect(await runQueued()).toBe('failed');
     expect((await status()).status).toBe('signed-out');
   });
+
+  it.each([
+    ['/browse', () => (browseStatus = 403)],
+    ['a history page', () => (pageFaults = [403])],
+  ])(
+    'keeps the member signed in when %s answers 403: an edge',
+    async (_, refuse) => {
+      await seedConnection();
+      pages = [ONE];
+      refuse();
+      await syncNow();
+      expect(await runQueued()).toBe('failed');
+      const card = await status();
+      expect(card.status).toBe('ok');
+      expect(card.sync).toMatchObject({ error: 'failed', state: 'failed' });
+    },
+  );
 });
 
 describe('the run’s end in the logs', () => {
@@ -1416,7 +1433,7 @@ describe('the run’s end in the logs', () => {
 
   it('logs a signed-out session as a warning, at opening', async () => {
     await seedConnection();
-    browseStatus = 403;
+    browseStatus = 401;
     await syncNow();
     expect(await runQueued()).toBe('failed');
     expect(runEnds('warn')).toEqual([

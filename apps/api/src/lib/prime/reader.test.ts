@@ -757,7 +757,9 @@ describe('primeReader: resuming at a later page', () => {
 
 describe('primeReader: refusals', () => {
   const cases: ReadonlyArray<readonly [string, Answer, string]> = [
-    ['403', json({}, 403), 'signed-out'],
+    ['401', json({}, 401), 'signed-out'],
+    // An edge refusing every member, never the session
+    ['403', json({}, 403), 'read-failed'],
     [
       'a redirect to sign in',
       new Response(null, {

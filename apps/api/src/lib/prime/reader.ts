@@ -29,6 +29,7 @@ import {
 import {
   detailId,
   type HistoryAnswer,
+  LABEL,
   type PrimeEntry,
   parseEntry,
   readActiveProfile,
@@ -47,7 +48,6 @@ import {
  * An entry is remembered by its title id (`gti`).
  */
 
-const LABEL = 'PRIME VIDEO SYNC';
 const GTI_PREFIX = 'amzn1.dv.gti.';
 
 /** A key the review list takes: the gti's uuid, else a hash of the gti */

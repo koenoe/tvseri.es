@@ -23,6 +23,7 @@ import {
 
 import {
   type ActivityPlay,
+  LABEL,
   PLAYS_PER_PAGE,
   readActivityPage,
 } from './activity';
@@ -43,8 +44,6 @@ import {
 const LOOKUPS_AT_ONCE = 4;
 
 const LATEST_LOOKUPS = 20;
-
-const LABEL = 'BBC IPLAYER SYNC';
 
 /**
  * iPlayer's own "ended", or the shared rule: the player often stops sending

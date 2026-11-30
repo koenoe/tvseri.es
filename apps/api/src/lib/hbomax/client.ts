@@ -86,7 +86,7 @@ const refusalOf = (answer: Answer): ReadFailure | 'no-context' => {
     console.warn(`[${LABEL}] refused as out of region or a VPN`);
     return readFailure('read-failed');
   }
-  return failureOf(answer, { signedOutOn: [] });
+  return failureOf(answer, { label: LABEL, signedOutOn: [] });
 };
 
 type Got = Readonly<{ body: unknown; ok: true; status: number }>;

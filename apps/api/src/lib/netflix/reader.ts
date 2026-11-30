@@ -10,6 +10,7 @@ import {
 import type { HistoryEntry, ServiceReader } from '@/lib/connections/reader';
 
 import {
+  LABEL,
   netflixTestRead,
   openSession,
   readActivityPage,
@@ -18,7 +19,7 @@ import {
 
 /** Netflix for the sync; an entry is remembered by its `movieID` */
 export const netflixReader: ServiceReader = {
-  label: 'NETFLIX SYNC',
+  label: LABEL,
   link: async (cookies) => {
     const read = await netflixTestRead(cookies);
     if (!read.ok) {

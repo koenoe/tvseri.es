@@ -36,6 +36,8 @@ function extensionFolder(
   writeFileSync(path.join(dir, '.DS_Store'), 'finder');
   mkdirSync(path.join(dir, DEV_FOLDER));
   writeFileSync(path.join(dir, DEV_FOLDER, 'manifest.json'), '{}');
+  mkdirSync(path.join(dir, 'dev-icons'));
+  writeFileSync(path.join(dir, 'dev-icons', 'idle-16.png'), 'pink ring');
   return dir;
 }
 
@@ -117,6 +119,22 @@ describe('writeDevExtension', () => {
     expect(PRODUCTION_ORIGIN).toBe('https://www.tvseri.es');
     expect(allowedOrigin('http://localhost:3000')).toBe(true);
     expect(allowedOrigin('https://www.tvseri.es')).toBe(false);
+  });
+
+  it('wears the pink-ringed toolbar icons, so it never passes for the store’s install', () => {
+    const out = devCopy();
+    for (const variant of ['active', 'idle']) {
+      for (const size of [16, 32, 48, 128]) {
+        const icon = `${variant}-${size}.png`;
+        expect(readFileSync(path.join(out, 'icons', icon))).toEqual(
+          readFileSync(path.join(REAL_EXTENSION, 'dev-icons', icon)),
+        );
+        expect(readFileSync(path.join(out, 'icons', icon))).not.toEqual(
+          readFileSync(path.join(REAL_EXTENSION, 'icons', icon)),
+        );
+      }
+    }
+    expect(existsSync(path.join(out, 'dev-icons'))).toBe(false);
   });
 
   it('carries every other file as is, and starts clean each time', () => {

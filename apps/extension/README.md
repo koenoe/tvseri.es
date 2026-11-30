@@ -17,8 +17,9 @@ last link failed until the popup has said so.
 2. `chrome://extensions` → Developer mode → **Load unpacked** →
    `apps/extension/dev-build`. Not this folder, and not the store's
    install: both talk to www.tvseri.es only. The dev copy is named
-   "tvseri.es (localhost)" and its consent screen says "Sends to
-   localhost:3000".
+   "tvseri.es (localhost)", its toolbar icon has a pink ring
+   (`dev-icons/`, never in the store package) and its consent screen says
+   "Sends to localhost:3000".
 3. On the site: Settings → Connected apps → **Connect Netflix**. The card
    shows a four-digit code, hands it to the extension, and the popup opens
    on the consent screen with the code filled in. Press Continue. Or open

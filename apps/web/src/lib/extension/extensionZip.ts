@@ -21,6 +21,12 @@ export const DEV_FOLDER = 'dev-build';
 export const STORE_FOLDER = 'store-build';
 
 /**
+ * The dev copy's toolbar icons (a pink ring), so it can't be mistaken for the
+ * store's install beside it. Never in a zip: only the dev copy uses them.
+ */
+const DEV_ICONS_FOLDER = 'dev-icons';
+
+/**
  * Sorted, `/`-separated, so the zip is stable. Without dotfiles, the dev copy
  * or the docs (the README is for developers, not the store)
  */
@@ -35,6 +41,7 @@ function filesIn(dir: string): ReadonlyArray<string> {
         .split(path.sep);
       return parts[0] === DEV_FOLDER ||
         parts[0] === STORE_FOLDER ||
+        parts[0] === DEV_ICONS_FOLDER ||
         parts.some((part) => part.startsWith('.')) ||
         entry.name.endsWith('.md')
         ? []
@@ -107,6 +114,12 @@ function devManifest(manifest: Manifest): string {
   return `${JSON.stringify(dev, null, 2)}\n`;
 }
 
+/** A toolbar icon's dev twin (`icons/idle-16.png` → `dev-icons/idle-16.png`) */
+function devIconOf(file: string): string | null {
+  const name = /^icons\/((?:active|idle)-\d+\.png)$/.exec(file)?.[1];
+  return name ? `${DEV_ICONS_FOLDER}/${name}` : null;
+}
+
 /**
  * The unpacked copy a developer loads while `pnpm dev` runs. Written fresh
  * each time, so a file deleted from the source never lingers.
@@ -133,7 +146,7 @@ export function writeDevExtension(dir: string, out: string): void {
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(
       target,
-      rewritten[file] ?? readFileSync(path.join(dir, file)),
+      rewritten[file] ?? readFileSync(path.join(dir, devIconOf(file) ?? file)),
     );
   }
 }

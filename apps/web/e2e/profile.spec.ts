@@ -28,6 +28,12 @@ test.describe('profile signed out', () => {
     await expect(
       page.getByRole('heading', { name: /Sign in to see @juno’s profile/ }),
     ).toBeVisible();
+    // no dead end: someone without stats has no stats page to link to
+    await page.goto('/u/nina');
+    await expect(
+      page.getByText('@nina has no public stats yet.', { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /stats/ })).toHaveCount(0);
   });
 
   // a handle nobody has is the 404, never "sign in to see" them
@@ -98,6 +104,8 @@ test.describe('profile signed in', () => {
     await expect(
       page.locator('[data-slot="profile-identity"][data-kept]'),
     ).toHaveCount(1);
+    // the identity is the same on every page: a sub-page keeps Watches on
+    await expect(sidebar.getByText('Watches on')).toBeVisible();
     // the overview's blocks went with the overview (the tail sits outside the aside)
     await expect(
       page.getByRole('region', { exact: true, name: 'Pick one' }),
@@ -228,9 +236,9 @@ test('Paused: Hide all hides every show at once, with Undo', async ({
 });
 
 /**
- * A handle nobody has, signed in: the 404, not the data-down page
- *, and its tab title doesn't name the user. A real
- * profile keeps its title.
+ * A handle nobody has, signed in: the 404, not the data-down page, and its
+ * tab title doesn't name the user (it once did). A real profile keeps its
+ * title.
  */
 test('an unknown profile is the 404, its title naming nobody', async ({
   page,

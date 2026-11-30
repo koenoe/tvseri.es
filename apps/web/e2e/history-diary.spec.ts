@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
+import { fontsSettled } from './helpers/viewport';
 
 /**
  * History, the diary on a
@@ -289,3 +290,53 @@ test.describe('History on a phone', () => {
     await expect(firstMonth(page)).toHaveAttribute('data-month', '2025-06');
   });
 });
+
+// A day off screen is skipped (`content-visibility`) at an estimated height
+// (`daySize`). The estimate once counted the day's rule and padding too:
+// every skipped day was 29px too tall (25px on a phone, whose runs were 4px
+// short), so the month below moved up as the days at the screen's foot
+// rendered (CLS). Each skipped day is measured, then rendered in place: the
+// two heights match.
+for (const viewport of [
+  { height: 900, width: 1440 },
+  { height: 844, width: 390 },
+] as const) {
+  test(`a skipped day is the height it renders at, at ${viewport.width}px`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await signInAs(context, 'alex');
+    await page.goto('/u/alex/history');
+    await expect(firstMonth(page)).toBeVisible();
+    await fontsSettled(page);
+    // in one pass in the page: the list may add days below at any moment
+    const days = await page
+      .locator('[data-diary-day]')
+      .evaluateAll((elements) => {
+        const skipped = elements.filter(
+          (day) =>
+            day.firstElementChild?.checkVisibility({
+              contentVisibilityAuto: true,
+            }) === false,
+        );
+        const estimated = skipped.map(
+          (day) => day.getBoundingClientRect().height,
+        );
+        for (const day of skipped) {
+          (day as HTMLElement).style.contentVisibility = 'visible';
+        }
+        return skipped.map((day, index) => ({
+          day: day.querySelector('time')?.getAttribute('datetime'),
+          estimated: Math.round(estimated[index] ?? 0),
+          rendered: Math.round(day.getBoundingClientRect().height),
+        }));
+      });
+    expect(days.length).toBeGreaterThan(0);
+    expect(
+      days.filter(
+        ({ estimated, rendered }) => Math.abs(estimated - rendered) > 1,
+      ),
+    ).toEqual([]);
+  });
+}

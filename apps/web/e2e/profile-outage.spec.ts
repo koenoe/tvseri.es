@@ -101,6 +101,33 @@ test.describe('a failing read on a profile', () => {
         page.getByRole('alert').filter({ hasText: 'History didn’t load' }),
       ).toBeVisible({ timeout: 30_000 });
     });
+
+    // with History, the list pages (now the Library's shelves) and Social
+    // (now Circle) got their own Hole in the same fix
+    test(`a Library shelf (${mode}) fails its grid, not the page`, async ({
+      page,
+    }) => {
+      const username = `out-${mode}-library`;
+      await page.goto(`/u/${username}/library/favourites`);
+      await expectPageAlive(page, username);
+      await expect(
+        page.getByRole('alert').filter({ hasText: 'Favourites didn’t load' }),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'Favourites' }),
+      ).toBeVisible();
+    });
+
+    test(`someone else’s Circle (${mode}) fails its own block`, async ({
+      page,
+    }) => {
+      const username = `out-${mode}-social`;
+      await page.goto(`/u/${username}/circle`);
+      await expectPageAlive(page, username);
+      await expect(
+        page.getByRole('alert').filter({ hasText: 'Circle didn’t load' }),
+      ).toBeVisible({ timeout: 30_000 });
+    });
   }
 
   // a profile read that fails or times out never takes the page to

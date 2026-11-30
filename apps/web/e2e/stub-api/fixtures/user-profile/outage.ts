@@ -16,8 +16,12 @@ export const OUTAGE_READS = {
   counts: '/user/:id/followers/count',
   follow: '/user/:id/following/:fid',
   history: '/user/:id/watched',
+  // a Library shelf's grid
+  library: '/user/:id/library/:shelf',
   match: '/user/:id/match',
   overview: '/user/:id/overview',
+  // someone else's Circle
+  social: '/user/:id/followers',
   stats: '/user/:id/stats/:year/genres',
   // the profile read (`/u/out-500-user`): answered in `__outage.ts`
   user: '/user/by-username/:username',

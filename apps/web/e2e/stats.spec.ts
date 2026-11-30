@@ -191,9 +191,11 @@ test.describe('stats', () => {
   }
 
   // Share opens the year's card: the phone's sheet (the desktop's dialog has
-  // an overline the sheet has none of); a year in progress has no Share
+  // an overline the sheet has none of), and the card route draws it (its
+  // query and year rules are unit-tested); a year in progress has no Share
   test('Share opens the year’s card; a year in progress has none', async ({
     page,
+    request,
   }) => {
     await page.setViewportSize({ height: 900, width: 390 });
     await phoneScrollbars(page, 390);
@@ -207,12 +209,38 @@ test.describe('stats', () => {
     });
     await expect(panel).toBeVisible();
     await expect(panel.getByText('Share', { exact: true })).toHaveCount(0);
+    const card = await request.get(`${PAGE}/card?format=story&theme=colour`);
+    expect(card.status()).toBe(200);
+    expect(card.headers()['content-type']).toBe('image/jpeg');
 
     await page.goto(`/u/lena/stats/${THIS_YEAR}`);
     await expect(
       page.getByRole('heading', { level: 1, name: String(THIS_YEAR) }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: /^Share / })).toHaveCount(0);
+  });
+
+  // The user lookup unavailable once left a row failure ("The rest of the
+  // page is fine.") over an empty page: it is the data-down page, with no
+  // sidebar or phone head beside it
+  test('a failed user lookup is the whole data-down page at 390px', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ height: 900, width: 390 });
+    await page.goto(`/u/out-500-user/stats/${LAST_YEAR}`);
+    await expect(page.getByText('Our series data is on a break.')).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByText('The rest of the page is fine.')).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole('complementary')).toBeHidden();
+    await expect(
+      page.locator(
+        '[data-slot="stats-aside"], [data-slot="stats-phone-head"], [data-placeholder="stats-aside"], [data-placeholder="stats-phone-head"]',
+      ),
+    ).toHaveCount(0);
   });
 
   // An unknown user's Stats page is the 404 from its metadata on.

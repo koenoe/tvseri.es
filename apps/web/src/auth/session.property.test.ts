@@ -1,17 +1,12 @@
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { decryptToken, encryptToken, type TokenPayload } from './crypto';
+import { decryptToken, encryptToken } from './crypto';
 import type { RefreshResult } from './refresh';
 import { resolveSession, toTokenPayload } from './session';
+import { tokensArb } from './testing/sessionArbitraries';
 
 const SEED = 20261130;
-
-const tokensArb: fc.Arbitrary<TokenPayload> = fc.record({
-  accessToken: fc.string(),
-  expiresAt: fc.integer({ max: 4_000_000_000, min: 0 }),
-  refreshToken: fc.string(),
-});
 
 const refreshResultArb: fc.Arbitrary<RefreshResult> = fc.oneof(
   tokensArb.map((tokens) => ({ kind: 'refreshed' as const, tokens })),

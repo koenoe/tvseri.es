@@ -18,9 +18,12 @@ import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 import { streamEvent } from './stream';
 import {
   episodeRef,
+  type Fields,
+  type Ref,
   type Row,
   recordOf,
   truthOf,
+  type Watch,
   watchedRow,
   watchFields,
 } from './watchedCounters';
@@ -52,13 +55,13 @@ const seedCounters = async (userId: string) => {
 type Op =
   | Readonly<{
       kind: 'put';
-      ref: fc.RecordValue<typeof episodeRef>;
-      fields: fc.RecordValue<typeof watchFields>;
+      ref: Ref;
+      fields: Fields;
     }>
   | Readonly<{
       kind: 'modify';
       pick: number;
-      fields: fc.RecordValue<typeof watchFields>;
+      fields: Fields;
     }>
   | Readonly<{ kind: 'delete'; pick: number }>;
 
@@ -122,9 +125,7 @@ const partition = (userId: string) => {
     }
     return recordOf(before, after);
   };
-  const seed = (
-    rows: ReadonlyArray<fc.RecordValue<typeof initialRows>[number]>,
-  ) => {
+  const seed = (rows: ReadonlyArray<Watch>) => {
     for (const { fields, ref } of rows) {
       apply({ fields, kind: 'put', ref });
     }

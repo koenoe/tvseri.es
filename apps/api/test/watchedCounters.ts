@@ -36,7 +36,7 @@ export type Row = Readonly<Record<string, unknown>> &
 const SERIES = [9701, 9702, 9703];
 
 /** What says where a watch came from: stored, an older import/sync id, Plex */
-export const sourceFields = fc.record(
+const sourceFields = fc.record(
   {
     importId: fc.oneof(
       fc.uuid(),
@@ -70,17 +70,20 @@ export const watchFields = fc.record({
   watchedAt: fc.integer({ max: 1_800_000_000_000, min: 1_500_000_000_000 }),
 });
 
-type Ref = Readonly<{
+export type Ref = Readonly<{
   seriesId: number;
   seasonNumber: number;
   episodeNumber: number;
 }>;
-type Fields = Readonly<{
+export type Fields = Readonly<{
   dateUnknown: boolean;
   runtime: number | undefined;
   sources: Readonly<Record<string, string>>;
   watchedAt: number;
 }>;
+
+/** A watch to seed: which episode, and its fields */
+export type Watch = Readonly<{ ref: Ref; fields: Fields }>;
 
 const withoutUndefined = <T extends Record<string, unknown>>(value: T) =>
   Object.fromEntries(

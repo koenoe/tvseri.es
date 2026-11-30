@@ -22,6 +22,7 @@ import { USER_ID } from './seed';
 import {
   episodeRef,
   truthOf,
+  type Watch,
   watchedRow,
   watchFields,
 } from './watchedCounters';
@@ -36,7 +37,7 @@ const rows = fc.array(fc.record({ fields: watchFields, ref: episodeRef }), {
 });
 
 /** Seeds a user's Watched partition; returns the counters' true values */
-const seedPartition = (userId: string, input: fc.RecordValue<typeof rows>) => {
+const seedPartition = (userId: string, input: ReadonlyArray<Watch>) => {
   const bySk = new Map(
     input.map(({ fields, ref }) => {
       const row = watchedRow(userId, ref, fields);
@@ -142,7 +143,12 @@ describe('profile counters', () => {
     const meanwhile = fc.option(fc.integer({ max: 3, min: -3 }), {
       nil: undefined,
     });
-    const counter = fc.record({
+    type Counter = Readonly<{
+      actual: number;
+      meanwhile: number | undefined;
+      stored: number | undefined;
+    }>;
+    const counter: fc.Arbitrary<Counter> = fc.record({
       actual: fc.nat({ max: 30 }),
       meanwhile,
       stored,
@@ -158,9 +164,7 @@ describe('profile counters', () => {
         async (count, runtime, sources) => {
           db.reset();
           const keys = counterKeys(USER_ID);
-          const all: ReadonlyArray<
-            readonly [string, fc.RecordValue<typeof counter>]
-          > = [
+          const all: ReadonlyArray<readonly [string, Counter]> = [
             [keys.count, count],
             [keys.runtime, runtime],
             ...BUCKETS.map(

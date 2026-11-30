@@ -16,7 +16,13 @@ import { FakeDynamo } from './fakeDynamo';
  */
 const metrics = new FakeDynamo({
   MetricsRaw: { hashKey: 'pk', rangeKey: 'sk' },
-  MetricsWebVitalsAggregated: { hashKey: 'pk', rangeKey: 'sk' },
+  MetricsWebVitalsAggregated: {
+    globalIndexes: {
+      RouteTimeIndex: { hashKey: 'GSI1PK', rangeKey: 'GSI1SK' },
+    },
+    hashKey: 'pk',
+    rangeKey: 'sk',
+  },
 });
 
 const vital = (p75: number) => ({

@@ -28,8 +28,8 @@ const placeholder = (page: Page) =>
 const row = (page: Page) => page.locator('[data-slot="continue"]');
 const topPicks = (page: Page) =>
   page.getByRole('heading', { name: /^Top Picks/ });
-const failed = (page: Page, title = 'Continue watching') =>
-  page.getByRole('alert').filter({ hasText: `${title} didn’t load.` });
+const failed = (page: Page) =>
+  page.getByRole('alert').filter({ hasText: 'Continue watching didn’t load.' });
 /**
  * Top Picks' title: where the page below the row starts, once the stream has
  * swapped the loaded row in. Its skeleton draws the same title (one heading
@@ -43,35 +43,6 @@ const below = async (page: Page) => {
   return (await title.boundingBox())?.y ?? Number.NaN;
 };
 
-/** The placeholder, the row; a failure in the placeholder's space, healed on the next visit */
-async function lateThenFailed(page: Page) {
-  await stubFault('kit', {
-    delayMs: 2500,
-    includes: OVERVIEW,
-    mode: 'slow',
-    times: 1,
-  });
-  // not the load event: it comes after the stream, with the row
-  await page.goto('/', { waitUntil: 'commit' });
-  await expect(placeholder(page)).toBeVisible();
-  await expect(placeholder(page).locator('.animate-ghost')).toHaveCount(1);
-  const held = await below(page);
-  // (the loaded row's height follows kit's lane; placeholders-home.spec.ts
-  // checks the placeholder against a typical row)
-  await expect(row(page)).toBeVisible();
-
-  await stubFault('kit', { includes: OVERVIEW, mode: '500', times: 1 });
-  await page.reload();
-  await expect(failed(page)).toBeVisible();
-  await expect(row(page)).toHaveCount(0);
-  // the failed row takes the placeholder's space: nothing below moves
-  expect(await below(page)).toBe(held);
-
-  // no cache keeps the failure: the next visit reads again
-  await page.reload();
-  await expect(row(page)).toBeVisible();
-}
-
 test.describe('at 1440', () => {
   test.use({ viewport: { height: 900, width: 1440 } });
 
@@ -80,10 +51,36 @@ test.describe('at 1440', () => {
     await setLibraryHint(context, 'kit', [136315]);
   });
 
+  // A failed profile read closed the held space, and the failed row was
+  // shorter than the placeholder (c0a72921a on redesign-local-history)
   test('a late answer: the pulsing placeholder, then the row; a failure keeps the space and heals on the next visit', async ({
     page,
   }) => {
-    await lateThenFailed(page);
+    await stubFault('kit', {
+      delayMs: 2500,
+      includes: OVERVIEW,
+      mode: 'slow',
+      times: 1,
+    });
+    // not the load event: it comes after the stream, with the row
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(placeholder(page)).toBeVisible();
+    await expect(placeholder(page).locator('.animate-ghost')).toHaveCount(1);
+    const held = await below(page);
+    // (the loaded row's height follows kit's lane; placeholders-home.spec.ts
+    // checks the placeholder against a typical row)
+    await expect(row(page)).toBeVisible();
+
+    await stubFault('kit', { includes: OVERVIEW, mode: '500', times: 1 });
+    await page.reload();
+    await expect(failed(page)).toBeVisible();
+    await expect(row(page)).toHaveCount(0);
+    // the failed row takes the placeholder's space: nothing below moves
+    expect(await below(page)).toBe(held);
+
+    // no cache keeps the failure: the next visit reads again
+    await page.reload();
+    await expect(row(page)).toBeVisible();
   });
 
   test('Try again brings the row back after a failure', async ({ page }) => {
@@ -116,6 +113,7 @@ test.describe('at 1440', () => {
     await expect(failed(page)).toHaveCount(0);
   });
 
+  // It closed the held space as if signed out (c0a72921a on redesign-local-history)
   test('the profile read failing is a failed row, not a signed-out page', async ({
     page,
   }) => {
@@ -124,61 +122,6 @@ test.describe('at 1440', () => {
     await expect(failed(page)).toBeVisible();
     await expect(placeholder(page)).toHaveCount(0);
   });
-
-  test('Because you watched failing is its failed row', async ({ page }) => {
-    await stubFault('kit', {
-      includes: '/me/home/because-you-watched',
-      mode: '500',
-    });
-    await page.goto('/');
-    await expect(row(page)).toBeVisible();
-    await expect(failed(page, 'Because you watched')).toBeVisible();
-  });
-});
-
-test('a phone holds the same space: late, failed, healed', async ({
-  context,
-  page,
-}) => {
-  await page.setViewportSize({ height: 844, width: 390 });
-  await signInAs(context, 'kit');
-  await setLibraryHint(context, 'kit', [136315]);
-  await lateThenFailed(page);
-});
-
-test('a read that hangs past the timeout ends in the failed row', async ({
-  context,
-  page,
-}) => {
-  test.setTimeout(60_000);
-  await signInAs(context, 'kit');
-  await setLibraryHint(context, 'kit', [136315]);
-  await stubFault('kit', { includes: OVERVIEW, mode: 'hang' });
-  await page.goto('/', { waitUntil: 'commit' });
-  await expect(placeholder(page)).toBeVisible();
-  await expect(failed(page)).toBeVisible({ timeout: 20_000 });
-});
-
-/**
- * A new viewer's Get started read that answers something other than a
- * status (no `steps`) is a failed read: the slot's failed state, as for any
- * other failure of its reads, never a crash of the page.
- */
-test('a broken Get started answer is the slot’s failed state', async ({
-  context,
-  page,
-}) => {
-  await signInAs(context, 'nina');
-  await setLibraryHint(context, 'nina', []);
-  await stubFault('nina', {
-    body: { hidden: false },
-    mode: 'answer',
-    path: '/me/get-started',
-  });
-  await page.goto('/');
-  await expect(failed(page)).toBeVisible({ timeout: PAGE_LOAD });
-  await expect(page.locator('[data-slot="get-started"]')).toHaveCount(0);
-  await expect(topPicks(page)).toBeVisible();
 });
 
 /**

@@ -29,7 +29,7 @@ import type { DiaryItem } from './views';
 
 fc.configureGlobal({ numRuns: 150, seed: 20261130 });
 
-const itemsArb = fc.array(diaryItemArb(), { maxLength: 40 });
+const itemsArb = fc.array(diaryItemArb(), { maxLength: 40, size: 'medium' });
 const rowsOf = (months: ReadonlyArray<DiaryMonth>) =>
   months.flatMap((month) => month.days.flatMap((day) => day.rows));
 /** `season:episode:watchedAt` → watchedAt */

@@ -77,11 +77,27 @@ export const instantArb = fc.integer({
   min: Date.UTC(FIRST_YEAR, 0, 1),
 });
 
-/** Instants a few weeks apart at most, so items share days and months */
+/** UTC times of day a grid instant takes: around midnight and midday */
+const GRID = [0, 0.5, 9, 12, 21, 23.5].map((hours) => hours * HOUR);
+
+/**
+ * When an item was watched, within `spanDays` of `base`: mostly on the
+ * first few days and at a few shared times (so rows hold runs, bulk marks
+ * and ties), else anywhere
+ */
 const watchedAtArb = (base: number, spanDays = 70) =>
   fc
-    .integer({ max: spanDays * 24 * HOUR, min: 0 })
-    .map((offset) => base + offset);
+    .record({
+      day: fc.oneof(
+        fc.integer({ max: Math.min(2, spanDays), min: 0 }),
+        fc.integer({ max: spanDays, min: 0 }),
+      ),
+      time: fc.oneof(
+        fc.constantFrom(...GRID),
+        fc.integer({ max: 24 * HOUR - 1, min: 0 }),
+      ),
+    })
+    .map(({ day, time }) => base + day * 24 * HOUR + time);
 
 /** A source as the diary sees it: one of `WATCH_SOURCES`, or none (unknown) */
 const sourceArb = fc.option(fc.constantFrom(...WATCH_SOURCES), {
@@ -154,6 +170,7 @@ export const storedItemsArb = (options?: ItemOptions, maxLength = 40) =>
     maxLength,
     selector: (item) =>
       `${item.seriesId}:${item.seasonNumber}:${item.episodeNumber}`,
+    size: 'medium',
   });
 
 type YearCount = {

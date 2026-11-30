@@ -390,14 +390,21 @@ const dailyCountsOf = (items: ReadonlyArray<DiaryItem>, zone: string) => {
 
 describe('history-17: This week from the page matches the daily counts', () => {
   it('whenever the page can tell, it tells the same', () => {
-    const base = Date.UTC(2025, 2, 20);
+    // a Monday: the generator crowds its first days, so pages end on a Monday
+    const base = Date.UTC(2025, 2, 17);
     fc.assert(
       fc.property(
-        fc.array(diaryItemArb({ base, spanDays: 21 }), { maxLength: 40 }),
-        fc.nat({ max: 40 }),
+        fc
+          .array(diaryItemArb({ base, spanDays: 21 }), {
+            maxLength: 40,
+            size: 'medium',
+          })
+          .chain((history) =>
+            fc.tuple(fc.constant(history), fc.nat({ max: history.length })),
+          ),
         fc.integer({ max: 24 * 24 * HOUR, min: 0 }),
         zoneArb,
-        (history, size, offset, zone) => {
+        ([history, size], offset, zone) => {
           const now = base + offset;
           const newest = [...history].sort((a, b) => b.watchedAt - a.watchedAt);
           const page = newest.slice(0, size);

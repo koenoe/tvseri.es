@@ -20,7 +20,7 @@ export async function open(page: Page, path = '/') {
 }
 
 /** Opens search from the header's button (every layout and browser has it). */
-export async function openFromHeader(page: Page) {
+async function openFromHeader(page: Page) {
   await page
     .getByRole('banner')
     .getByRole('button', { name: 'Search' })

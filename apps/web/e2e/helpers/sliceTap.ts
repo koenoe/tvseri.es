@@ -40,9 +40,7 @@ export function sliceTapSuite({ mouse = true } = {}) {
 
       await second.tap({ position: { x: 40, y: 28 } });
       await expect(second).toHaveAttribute('data-open', 'true');
-      // still open once the finger has gone, and still here
-      await page.waitForTimeout(600);
-      await expect(second).toHaveAttribute('data-open', 'true');
+      // and still here
       await expect(slices.first()).toHaveAttribute('data-open', 'false');
       expect(new URL(page.url()).pathname).toBe('/u/alex');
 

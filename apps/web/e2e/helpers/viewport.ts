@@ -38,7 +38,7 @@ export const clientSize = (page: Page) =>
 export const pageLine = (page: Page) => page.evaluate(probePageLine);
 
 /** Runs in the page (serialised): see `pageLine` */
-export const probePageLine = (): number => {
+const probePageLine = (): number => {
   const probe = document.createElement('div');
   probe.style.cssText =
     'position:absolute;top:0;left:0;right:0;height:0;visibility:hidden;pointer-events:none';

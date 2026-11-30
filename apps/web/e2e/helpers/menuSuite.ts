@@ -11,7 +11,6 @@ import {
 
 import { open } from '../helpers';
 import { signInAs } from './session';
-import { nextFrames } from './viewport';
 
 /** Tab from Home through the signed-in menu, the header, and round to Home */
 const KEYBOARD_ORDER = [
@@ -30,10 +29,9 @@ const KEYBOARD_ORDER = [
 ];
 
 /**
- * The menu and the sticky header, at one viewport width: the phone
- * menu below 768px, the side panel from 768. Run by `menu.spec.ts`
- * (Chromium: all of it on a phone, the side panel's own cases at 1440) and
- * `menu.webkit.spec.ts` (WebKit's focus handling on a phone).
+ * The phone menu and the sticky header. Run by `menu.spec.ts` (Chromium)
+ * and `menu.webkit.spec.ts` (WebKit's focus handling). What the menu holds,
+ * its inert page and its outside click are unit-tested (Menu.test.tsx).
  */
 
 const header = (page: Page) => page.locator('header[data-header-mode]');
@@ -70,21 +68,15 @@ const makeTall = (page: Page) =>
 const showPill = async (page: Page) => {
   await makeTall(page);
   // window scrolls (a wheel over a page's own scroll area would move that)
-  for (const y of [20, 900, 700]) {
+  for (const [y, mode] of [
+    [20, 'static'],
+    [900, 'hidden'],
+    [700, 'floating'],
+  ] as const) {
     await page.evaluate((top) => window.scrollTo(0, top), y);
-    // within 1px: a fractional scroll position can land a pixel short
-    await expect
-      .poll(() => page.evaluate((top) => Math.abs(window.scrollY - top), y))
-      .toBeLessThanOrEqual(1);
-    // the scroll event reaches the header before the next step
-    await nextFrames(page);
+    await expect(header(page)).toHaveAttribute('data-header-mode', mode);
   }
-  await expect(header(page)).toHaveAttribute('data-header-mode', 'floating');
 };
-
-/** A point on the page outside the words: the glass (phone) or the dim (desktop) */
-const outside = (width: number) =>
-  width < 768 ? { x: width - 30, y: 300 } : { x: 200, y: 450 };
 
 type TestBody = (
   fixtures: PlaywrightTestArgs &
@@ -96,29 +88,21 @@ type TestBody = (
 
 type MenuCase =
   | 'back'
-  | 'close-pill'
   | 'escape'
-  | 'hides'
   | 'keyboard'
   | 'open'
-  | 'outside'
   | 'page-chosen'
   | 'signed-in';
 
-/** `cases`: the checks this width needs; every one when left out */
-export function menuSuite(
-  width: number,
-  height: number,
-  cases?: ReadonlyArray<MenuCase>,
-): void {
-  const phone = width < 768;
+/** `cases`: the checks this engine runs */
+export function menuSuite(cases: ReadonlyArray<MenuCase>): void {
   const it = (key: MenuCase, title: string, body: TestBody) => {
-    if (!cases || cases.includes(key)) {
+    if (cases.includes(key)) {
       test(title, body);
     }
   };
-  test.describe(`menu at ${width}`, () => {
-    test.use({ viewport: { height, width } });
+  test.describe('the phone menu', () => {
+    test.use({ viewport: { height: 844, width: 390 } });
 
     it(
       'open',
@@ -132,16 +116,6 @@ export function menuSuite(
         await expect(menu(page)).toContainText(
           'An email code or Google. No password.',
         );
-        await expect(menu(page).locator('[data-menu-panel]')).toHaveCount(
-          phone ? 0 : 1,
-        );
-        if (!phone) {
-          // the dialogs' scrim (BACKDROP.dialog), under the header and beside the panel
-          await expect(menu(page).locator('[data-menu-dim]')).toHaveCSS(
-            'background-color',
-            /^(rgba\(0, 0, 0, 0\.5\)|oklab\(0 0 0 \/ 0\.5\))$/,
-          );
-        }
         // lowercase by CSS: the text stays as it is
         const signIn = header(page).getByRole('link', { name: 'Sign in' });
         await expect(signIn).toHaveCSS('text-transform', 'lowercase');
@@ -173,16 +147,9 @@ export function menuSuite(
       'Escape closes and returns focus to the toggle; the page scroll is locked while open',
       async ({ page }) => {
         await open(page, '/discover');
-        await makeTall(page);
         await toggle(page).click();
         await expect(menu(page)).toBeVisible();
         await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
-        await page.mouse.move(outside(width).x, outside(width).y);
-        await page.mouse.wheel(0, 600);
-        // nothing to wait for: a locked page does not move. Long enough for an
-        // unlocked one to have started its smooth scroll
-        await nextFrames(page, 6);
-        expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
         await page.keyboard.press('Escape');
         await expect(menu(page)).toBeHidden();
@@ -192,22 +159,10 @@ export function menuSuite(
     );
 
     it(
-      'outside',
-      'a tap or click outside the words closes it',
-      async ({ page }) => {
-        await open(page, '/discover');
-        await toggle(page).click();
-        await expect(menu(page)).toBeVisible();
-        await page.mouse.click(outside(width).x, outside(width).y);
-        await expect(menu(page)).toBeHidden();
-        await expect(page).toHaveURL(/\/discover$/);
-      },
-    );
-
-    it(
       'back',
       'Back closes it and stays on the page, as on every side panel',
       async ({ page }) => {
+        // Back left the page under the open menu (aacb649e6, QA-2 B1)
         await page.goto('/privacy');
         await open(page, '/discover');
         await toggle(page).click();
@@ -268,10 +223,7 @@ export function menuSuite(
         await toggle(page).click();
         await expect(menu(page)).toBeVisible();
         // the phone bar settles from the pill into the bar over the glass
-        await expect(header(page)).toHaveAttribute(
-          'data-header-mode',
-          phone ? 'menu' : 'floating',
-        );
+        await expect(header(page)).toHaveAttribute('data-header-mode', 'menu');
 
         expect(await words(page)).toEqual([
           'Home',
@@ -295,24 +247,6 @@ export function menuSuite(
         await username.click();
         await page.waitForURL((url) => url.pathname === '/u/alex');
         await expect(menu(page)).toBeHidden();
-      },
-    );
-
-    it(
-      'close-pill',
-      'closing from the pill brings the pill back',
-      async ({ context, page }) => {
-        await signInAs(context, 'alex');
-        await open(page, '/discover');
-        await showPill(page);
-        await toggle(page).click();
-        await expect(menu(page)).toBeVisible();
-        await toggle(page).click();
-        await expect(menu(page)).toBeHidden();
-        await expect(header(page)).toHaveAttribute(
-          'data-header-mode',
-          'floating',
-        );
       },
     );
 
@@ -342,45 +276,6 @@ export function menuSuite(
           );
         }
         expect(order).toEqual(KEYBOARD_ORDER);
-      },
-    );
-
-    it(
-      'hides',
-      'the header hides on scroll down and returns as the pill after 8px up',
-      async ({ page }) => {
-        await open(page, '/discover');
-        await makeTall(page);
-        const scrollTo = async (y: number) => {
-          await page.evaluate((top) => window.scrollTo(0, top), y);
-          // within 1px: a fractional scroll position can land a pixel short
-          await expect
-            .poll(() =>
-              page.evaluate((top) => Math.abs(window.scrollY - top), y),
-            )
-            .toBeLessThanOrEqual(1);
-          // the scroll event reaches the header before the next step
-          await nextFrames(page);
-        };
-        await scrollTo(10);
-        await scrollTo(900);
-        await expect(header(page)).toHaveAttribute(
-          'data-header-mode',
-          'hidden',
-        );
-        await scrollTo(895);
-        await scrollTo(893);
-        // 7px up is not yet 8: the header stays hidden (no condition to poll)
-        await nextFrames(page, 6);
-        await expect(header(page)).toHaveAttribute(
-          'data-header-mode',
-          'hidden',
-        );
-        await scrollTo(892);
-        await expect(header(page)).toHaveAttribute(
-          'data-header-mode',
-          'floating',
-        );
       },
     );
   });

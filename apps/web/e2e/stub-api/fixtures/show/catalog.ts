@@ -1019,12 +1019,22 @@ const buildShows = (): ReadonlyArray<StubShow> => {
 };
 
 /**
- * The Focus wall's edge cases: one-season shows of 4 and 13 episodes. Viewer
- * states come from marks a test writes in its own copy of the stub.
+ * The Focus wall's edge cases: one-season shows of 4 and 13 episodes, and
+ * one with very long titles and overviews. Viewer states come from marks a
+ * test writes in its own copy of the stub.
  */
 const WALL_LAB_SIZES = [4, 13] as const;
 
 const wallLabId = (size: number): number => 920_000 + size;
+
+/** 8 episodes with very long titles and overviews. */
+const WALL_LONG_TEXT_ID = 920_103;
+
+const LONG_TITLE =
+  'The Night Everyone Finally Sat Down Together and Talked About the Thing Nobody Mentioned Last Winter';
+
+const LONG_OVERVIEW =
+  'An invented, deliberately long overview: the harbour floods on the first night of the festival, the ferry is stuck on the far side with half the town aboard, the café runs out of everything but coffee, and three old friends who have not spoken in eleven years end up sharing one table, one candle and one very long story about the summer the lighthouse went dark and what each of them did that night.';
 
 /** The hero's rating and meta row edge cases. */
 export const HERO_LAB_IDS = {
@@ -1064,14 +1074,24 @@ const labShow = (
   ...extra,
 });
 
-const buildWallLab = (): ReadonlyArray<StubShow> =>
-  WALL_LAB_SIZES.map((size) =>
+const buildWallLab = (): ReadonlyArray<StubShow> => [
+  ...WALL_LAB_SIZES.map((size) =>
     labShow(
       wallLabId(size),
       `Wall ${size}`,
       syntheticEpisodes(wallLabId(size), [size], '2025-03-13'),
     ),
-  );
+  ),
+  labShow(
+    WALL_LONG_TEXT_ID,
+    'Wall Long Text',
+    syntheticEpisodes(WALL_LONG_TEXT_ID, [8], '2025-03-13').map((episode) => ({
+      ...episode,
+      overview: LONG_OVERVIEW,
+      title: `${LONG_TITLE} (Part ${episode.number})`,
+    })),
+  ),
+];
 
 const buildHeroLab = (): ReadonlyArray<StubShow> => {
   const episodes = (id: number) => syntheticEpisodes(id, [6], '2024-09-05');

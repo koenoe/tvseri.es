@@ -38,7 +38,7 @@ test('a show read that never answers ends on the data-down page', async ({
   });
 });
 
-test('sections whose reads fail show their unavailable state, the episode modal its credits', async ({
+test('sections whose reads fail show their unavailable state in their space, the episode modal its credits', async ({
   page,
 }) => {
   await page.goto('/900092/partial-outage');
@@ -50,6 +50,11 @@ test('sections whose reads fail show their unavailable state, the episode modal 
   const wall = page.locator('[data-slot="episodes-unavailable"]').first();
   await expect(wall).toBeVisible();
   await expect(wall.getByText('Season 1 didn’t load.')).toBeVisible();
+  // the dashed slots keep the loading wall's size: they frame the card and
+  // run well past it
+  const card = await wall.getByText('Season 1 didn’t load.').boundingBox();
+  const box = await wall.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThan((card?.height ?? 0) * 2);
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 
   await page.goto('/900092/partial-outage?season=1&episode=1');

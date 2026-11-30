@@ -5,11 +5,12 @@ import { markWatched, signInAs } from './helpers/session';
 import { fontsSettled, phoneScrollbars } from './helpers/viewport';
 
 /**
- * The episode wall in the browser: Show all and Show fewer, and controls
- * that never slide under the pointer (a second click lands on what moved
- * into its spot, or comes while the first press's write is out). The shows
- * are The Bear and the stub's one-season wall lab (`fixtures/show/catalog.ts`).
- * The wall's composition and tile layout are unit-tested (`episodes/wall.ts`,
+ * The episode wall in the browser: Show all and Show fewer, every tile's
+ * bottom padding under long text, and controls that never slide under the
+ * pointer (a second click lands on what moved into its spot, or comes while
+ * the first press's write is out). The shows are The Bear and the stub's
+ * one-season wall lab (`fixtures/show/catalog.ts`). The wall's composition
+ * and tile layout are unit-tested (`episodes/wall.ts`,
  * `episodes/tileLayout.ts`).
  */
 
@@ -67,6 +68,68 @@ test(`Show all shows the whole season at once, no pager (${WIDTH}px)`, async ({
   await fewer.click();
   await expect(visibleTiles).toHaveCount(3);
   await expect(wall.getByRole('button', { name: SHOW_ALL })).toBeFocused();
+});
+
+/**
+ * Bug: from md a tile has a fixed height (364px, two of them beside a tall
+ * Focus), and its still left a two-line overview's text 5px from the bottom
+ * edge. The still gives way, never the padding: every tile keeps its own
+ * bottom padding under its last line, measured against that padding on
+ * long titles and overviews.
+ */
+test('every tile keeps its bottom padding under long titles and overviews (1440px)', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 1000, width: 1440 });
+  await signInAs(context, 'nina');
+  await openWall(page, 920_103, []);
+  // Focus settles in with a short scale: measure the tiles at rest
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((animation) => animation.playState !== 'running'),
+  );
+  const gaps = await page.evaluate(() => {
+    const wall = document.querySelector(
+      '[data-testid="route-show"] [role="group"][aria-label*="what you haven"]',
+    );
+    const tiles = [
+      ...(wall?.querySelectorAll<HTMLElement>(
+        '[data-episode-tile], [data-stack-episodes]',
+      ) ?? []),
+    ].filter((tile) => tile.offsetHeight > 0);
+    return tiles.map((tile) => {
+      const heading = tile.querySelector('h4, b');
+      const body = heading?.parentElement ?? tile;
+      const texts = [...body.querySelectorAll<HTMLElement>('*')].filter(
+        (element) =>
+          !element.closest('[aria-hidden="true"]') &&
+          element.getClientRects().length > 0 &&
+          [...element.childNodes].some(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE &&
+              (node.textContent ?? '').trim() !== '',
+          ),
+      );
+      const last = Math.max(
+        ...texts.map((element) => element.getBoundingClientRect().bottom),
+      );
+      return {
+        code:
+          tile.dataset.episodeTile ?? `stack of ${tile.dataset.stackEpisodes}`,
+        gap: Math.round(tile.getBoundingClientRect().bottom - last),
+        inset: Number.parseFloat(getComputedStyle(body).paddingBottom) || 0,
+      };
+    });
+  });
+  expect(gaps.length).toBeGreaterThan(1);
+  for (const tile of gaps) {
+    expect(
+      tile.gap,
+      `${tile.code}: last line ${tile.gap}px above the bottom (padding ${tile.inset}px)`,
+    ).toBeGreaterThanOrEqual(tile.inset - 1);
+  }
 });
 
 /**

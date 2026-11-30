@@ -39,37 +39,22 @@ function wall() {
     focus: container.querySelector('[data-focus-layout]'),
     stack: container.querySelector('[data-stack-episodes]'),
     tile,
+    watchedGroup: container.querySelector('[data-wall-group="watched"]'),
   };
 }
 
-/** On a phone the row is two columns: the picture spans both rows, the text and the action stack beside it. */
-const actionUnderText = (row: Element | null) =>
-  has(row, 'max-md:grid') &&
-  has(row, 'max-md:grid-cols-[auto_minmax(0,1fr)]') &&
-  has(row?.firstElementChild, 'max-md:row-span-2');
-
 describe('the wall’s tiles', () => {
-  // Beside the fanned stills (or the still) and the Show / Skipped pill the
-  // text had ~50px on a phone ("E01–…" / "4" / "episodes")
-  it('put a stack’s Show and a skipped tile’s pill under the text on a phone; a watched tile keeps its eye at the end', () => {
-    const { stack, tile } = wall();
-    expect(actionUnderText(stack)).toBe(true);
-    expect(actionUnderText(tile('S01E05'))).toBe(true);
-    expect(tile('S01E08')).not.toBeNull();
-    expect(actionUnderText(tile('S01E08'))).toBe(false);
-  });
-
-  // From md a tile has a fixed height: a two-line overview once left its text
-  // 5px from the bottom edge, and a short synopsis a hole under Next up's
-  it('give way with the still, never the text’s padding: the still takes the height the text leaves', () => {
-    const { focus, tile } = wall();
-    for (const [frame, room] of [
-      [tile('S01E07'), 'md:min-h-40'],
-      [focus, 'md:min-h-59'],
-    ] as const) {
-      const [still, body] = [...(frame?.children ?? [])];
-      expect(has(still, 'md:flex-1') && has(still, 'md:min-h-0')).toBe(true);
-      expect(has(body, 'flex-none') && has(body, room)).toBe(true);
+  // Bug: the open part and the watched group were one grid, so a lone
+  // watched tile backfilled the cell beside a 2 x 2 Focus (E3 beside Focus,
+  // E4 under "2 watched"). They are two grids now.
+  it('keep every watched tile in the watched group, apart from Focus and the open tiles', () => {
+    const { focus, stack, tile, watchedGroup } = wall();
+    expect(watchedGroup).not.toBeNull();
+    expect(watchedGroup?.contains(tile('S01E08'))).toBe(true);
+    expect(watchedGroup?.contains(stack)).toBe(true);
+    for (const open of [focus, tile('S01E07'), tile('S01E09')]) {
+      expect(open).not.toBeNull();
+      expect(watchedGroup?.contains(open)).toBe(false);
     }
   });
 

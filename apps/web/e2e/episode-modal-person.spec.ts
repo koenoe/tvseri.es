@@ -39,6 +39,12 @@ test('a face opens the person page, Back brings the modal back', async ({
     name: "Oliver Platt as Uncle Jimmy 'Cicero' Kalinowski",
   });
   await expect(face).toHaveAttribute('href', PERSON);
+  // the panel the modal opened with: if the hidden page closed the modal,
+  // Back would reopen it as a new panel without this mark
+  const panel = modal(page).locator('[data-dialog-scroller]');
+  await panel.evaluate((element) => {
+    element.setAttribute('data-kept', 'yes');
+  });
   await face.click();
   await expect(page).toHaveURL(PERSON);
   await expect(page.getByTestId('route-person')).toBeVisible({
@@ -48,6 +54,7 @@ test('a face opens the person page, Back brings the modal back', async ({
   await page.goBack();
   await expect(page).toHaveURL(/\?season=1&episode=2$/);
   await expect(modal(page)).toBeVisible();
+  await expect(panel).toHaveAttribute('data-kept', 'yes');
   await expect(modal(page).locator('[data-opening]')).toHaveCount(0);
   expect(await modal(page).evaluate((node) => node.matches(':modal'))).toBe(
     true,

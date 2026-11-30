@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { open } from './helpers';
+import { expectHydrated, open } from './helpers';
 import { signInAs } from './helpers/session';
 import {
   episodes,
@@ -90,6 +90,9 @@ test('switches to the viewer’s Next-up season without a fetch', async ({
     }
   });
   await page.goto(BEAR);
+  // asserted once the select has hydrated: the server's season holds, the
+  // client never switches it (it once switched after hydration)
+  await expectHydrated(seasonSelect(page));
   await expect(seasonSelect(page)).toHaveText('Season 3');
   await expect(nextUp(page, /Next up · S03E\d{2}/)).toBeVisible();
   expect(seasonFetches).toEqual([]);
@@ -138,6 +141,7 @@ for (const [query, season] of [
 
 test('?season wins over the viewer’s season', async ({ page }) => {
   await open(page, `${BEAR}?season=1`);
+  await expectHydrated(seasonSelect(page));
   await expect(seasonSelect(page)).toHaveText('Season 1');
   // on the page itself: the streamed copy waiting to be swapped in also
   // holds the line for a moment, outside the page's root and hidden

@@ -16,7 +16,7 @@ import {
   type HistoryEntry,
   type HistoryPage,
   MAX_FAILED_LOOKUPS,
-  NO_PROFILE,
+  openFailure,
   type ReadFailure,
   type ServiceReader,
 } from '@/lib/connections/reader';
@@ -33,11 +33,14 @@ import {
   readEpisodes,
   readProgramme,
 } from './iplayer';
+import { readActiveProfile } from './profile';
 
 /**
  * BBC iPlayer for the sync. A play is dated by its latest event, so a rewatch
  * moves an episode to the top with a later date; the write path keeps the
- * date it stored first. The account has no profiles: a placeholder is stored.
+ * date it stored first. The history is the active BBC profile's (a child's,
+ * or the account holder's, stored as `NO_PROFILE`), so every sync checks the
+ * session is still on the linked one.
  */
 
 /** /programmes lookups at once, for episodes iPlayer no longer has */
@@ -246,20 +249,38 @@ export const bbcReader: ServiceReader = {
     if (!read.ok) {
       return read;
     }
+    // Every sync checks it, so a link that can't read it would never sync
+    const active = await readActiveProfile(jar);
+    if (!active.ok) {
+      return active;
+    }
     return {
       // The overview is a nicety: a catalogue outage doesn't stop the link
       latest: await latestOf(read.plays),
       ok: true,
-      profileId: NO_PROFILE,
-      profileName: null,
+      profileId: active.profile.id,
+      profileName: active.profile.name,
       secret: secretFromCookies(jar.cookies()),
       total: read.end ? 0 : (read.total ?? read.plays.length),
     };
   },
-  open: async (secret) => {
+  open: async (secret, profileId) => {
     const jar = openJar(secret, BBC_SITE);
     if (!jar) {
       return readFailure('read-failed');
+    }
+    // The session reads whichever profile it's on: if that's no longer the
+    // linked one, stop rather than mix someone else's history in
+    const active = await readActiveProfile(jar);
+    if (!active.ok) {
+      return openFailure(active, secret, jarSecret(jar, secret));
+    }
+    if (active.profile.id !== profileId) {
+      return openFailure(
+        readFailure('profile-changed'),
+        secret,
+        jarSecret(jar, secret),
+      );
     }
     return {
       ok: true,

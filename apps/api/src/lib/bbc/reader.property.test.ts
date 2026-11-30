@@ -34,6 +34,12 @@ vi.mock('./activity', async (original) => ({
           total: null,
         },
 }));
+vi.mock('./profile', () => ({
+  readActiveProfile: async () => ({
+    ok: true,
+    profile: { id: 'default', name: null },
+  }),
+}));
 vi.mock('./iplayer', async (original) => ({
   ...(await original<typeof import('./iplayer')>()),
   readEpisodes: async (pids: ReadonlyArray<string>) =>

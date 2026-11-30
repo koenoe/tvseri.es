@@ -31,7 +31,7 @@ const SESSION_URL =
 const ACCESS_TOKEN = 'ckns_atkn';
 
 /** What the BBC's own pages send */
-const BBC_PAGE_HEADERS = {
+export const BBC_PAGE_HEADERS = {
   accept: 'application/json',
   origin: 'https://www.bbc.co.uk',
   referer: 'https://www.bbc.co.uk/',
@@ -203,14 +203,24 @@ const readOnce = async (
   };
 };
 
-export const readActivityPage = async (
+/**
+ * `read`, and once more with a new access token when the BBC refuses the
+ * one in the jar; `renewed` tells that second read the token is fresh
+ */
+export const renewingOnce = async <Read extends Readonly<{ ok: true }>>(
+  jar: CookieJar,
+  read: (renewed: boolean) => Promise<Read | ReadFailure>,
+): Promise<Read | ReadFailure> => {
+  const first = await read(false);
+  if (first.ok !== false || first.reason !== 'signed-out') {
+    return first;
+  }
+  const renewal = await renewAccessToken(jar);
+  return renewal.ok ? read(true) : renewal;
+};
+
+export const readActivityPage = (
   jar: CookieJar,
   page: number,
-): Promise<ActivityPage | ReadFailure> => {
-  const read = await readOnce(jar, page);
-  if (read.ok || read.reason !== 'signed-out') {
-    return read;
-  }
-  const renewed = await renewAccessToken(jar);
-  return renewed.ok ? readOnce(jar, page) : renewed;
-};
+): Promise<ActivityPage | ReadFailure> =>
+  renewingOnce(jar, () => readOnce(jar, page));

@@ -76,6 +76,10 @@ describe('createAuthServerFetch: properties (auth-5)', () => {
           path.endsWith('/token') &&
           !(!noBody && isInvalidGrant(body));
         const call = authFetch(url, { method: 'POST' });
+        // every call gives up on its own (auth-35)
+        expect(vi.mocked(fetch).mock.lastCall?.[1]?.signal).toBeInstanceOf(
+          AbortSignal,
+        );
 
         if (outage || refusedOther) {
           await expect(call).rejects.toThrow(

@@ -13,14 +13,12 @@ import { HEAD_LINK } from '../../../_lib/headLink';
  */
 export default function HeadLink({
   children,
-  className,
   href,
   label,
   motionTypes,
   prefetch,
 }: Readonly<{
   children: ReactNode;
-  className?: string;
   href: string;
   /** a fuller name than the visible text ("Watchlist, 55 series"), starting with it */
   label?: string;
@@ -29,7 +27,7 @@ export default function HeadLink({
   /** `intent`: the page's own content is fetched as the link is about to be followed (`IntentLink`) */
   prefetch?: 'intent';
 }>) {
-  const classes = cn(HEAD_LINK, 'shrink-0', className);
+  const classes = cn(HEAD_LINK, 'shrink-0');
   const content = (
     <>
       {children}

@@ -14,11 +14,9 @@ const RING = {
  * scale)
  */
 export default function TodayFlash({
-  className,
   flash,
   on,
 }: Readonly<{
-  className?: string;
   /** Counts Today's presses; 0 is none, each new one plays it again */
   flash: number;
   on: 'cell' | 'date';
@@ -27,7 +25,5 @@ export default function TodayFlash({
     return null;
   }
   const { from, grow } = RING[on];
-  return (
-    <FlashRing className={className} from={from} grow={grow} key={flash} />
-  );
+  return <FlashRing from={from} grow={grow} key={flash} />;
 }

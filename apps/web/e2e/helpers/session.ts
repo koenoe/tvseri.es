@@ -47,14 +47,21 @@ export async function failRead(
 }
 
 /**
- * Makes every signed-out read whose path contains `includes` answer 503 for
- * the rest of the stub's life (the shared copy: cached public content reads
- * carry no token, so they can't be a test's own). Pick a path no other spec
- * reads, such as one landing slug's routes.
+ * A fault for signed-out reads for the rest of the stub's life (the shared
+ * copy: cached public content reads carry no token, so they can't be a
+ * test's own). Pick a path no other spec reads, such as one landing slug's
+ * routes or a cold person's (`coldPersonId`).
  */
-export async function failSharedRead(includes: string): Promise<void> {
+async function sharedFault(
+  rule: Readonly<{
+    delayMs?: number;
+    includes?: string;
+    mode: '500' | 'slow';
+    path?: string;
+  }>,
+): Promise<void> {
   const response = await fetch(`${stubApiUrl}/__stub/outage`, {
-    body: JSON.stringify({ includes, mode: '500' }),
+    body: JSON.stringify(rule),
     headers: { 'content-type': 'application/json', 'x-api-key': 'stub' },
     method: 'POST',
   });
@@ -62,6 +69,27 @@ export async function failSharedRead(includes: string): Promise<void> {
     throw new Error(`stub answered ${response.status}`);
   }
 }
+
+/** Every signed-out read whose path contains `includes` answers 503 */
+export async function failSharedRead(includes: string): Promise<void> {
+  await sharedFault({ includes, mode: '500' });
+}
+
+/** The signed-out read of exactly `path` answers as usual, `delayMs` late */
+export async function slowSharedRead(
+  path: string,
+  delayMs: number,
+): Promise<void> {
+  await sharedFault({ delayMs, mode: 'slow', path });
+}
+
+/**
+ * A person nothing has cached yet: one of the stub's cold ids (4243000 to
+ * 4243999, `fixtures/person.ts`), picked at random per call so a retry or a
+ * reused stub gets a first visit again
+ */
+export const coldPersonId = (): number =>
+  4243000 + Math.floor(Math.random() * 1000);
 
 /** POSTs to one of the stub's outage routes as `viewer`, in this test's namespace */
 async function postOutage(

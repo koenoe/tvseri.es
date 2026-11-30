@@ -14,7 +14,8 @@ type Params = Promise<{ id: string; slug?: string[] }>;
  * Resolves the URL to a person (`resolveEntityRoute`, as the show page
  * does): the 404 view for a non-numeric, unknown or adult id; the data-down
  * page while the API is unavailable; the canonical URL for a missing or
- * stale slug; else the page. It renders after the static shell has
+ * stale slug (an id alone 308s in the proxy before this renders:
+ * `idAloneRedirect`; this is its fallback); else the page. It renders after the static shell has
  * streamed, so the browser follows the redirect client-side (leading zeros
  * are the config 308 in `lib/routing/redirects.ts`). Person pages take no
  * query, so the redirect needs none.

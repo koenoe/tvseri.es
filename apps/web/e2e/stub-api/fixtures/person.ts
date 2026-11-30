@@ -19,6 +19,9 @@ import { reddick } from './person/reddick.ts';
  *   desktop, 2 below lg)
  * - 17485 Oliver Platt: a guest face of The Bear's S01E02 (the episode
  *   modal links it without a slug)
+ * - 4243000 to 4243999: Lance Reddick under that id (named "Cold Person
+ *   <id>"), a person no build or earlier visit has cached: a spec picks a
+ *   fresh one per attempt to see a first visit
  */
 
 const PEOPLE: ReadonlyMap<string, StubPerson> = new Map(
@@ -28,6 +31,28 @@ const PEOPLE: ReadonlyMap<string, StubPerson> = new Map(
   ]),
 );
 
+/** Ids that answer as a copy of Reddick under their own id */
+const COLD_FIRST = 4243000;
+const COLD_LAST = 4243999;
+
+function personFor(id: string | undefined): StubPerson | undefined {
+  const known = PEOPLE.get(id ?? '');
+  const number = Number(id);
+  if (known || !(number >= COLD_FIRST && number <= COLD_LAST)) {
+    return known;
+  }
+  const name = `Cold Person ${number}`;
+  return {
+    ...reddick,
+    person: {
+      ...reddick.person,
+      id: number,
+      name,
+      slug: `cold-person-${number}`,
+    },
+  };
+}
+
 const NOT_FOUND = { body: { message: 'Not Found' }, status: 404 } as const;
 
 const route = (
@@ -35,7 +60,7 @@ const route = (
   pick: (entry: StubPerson) => unknown,
 ): StubRoute => ({
   handle: ({ params }) => {
-    const entry = PEOPLE.get(params.id ?? '');
+    const entry = personFor(params.id);
     return entry ? { body: pick(entry) } : NOT_FOUND;
   },
   path,
@@ -55,7 +80,7 @@ export const routes: readonly StubRoute[] = [
       if (!request.headers.authorization?.startsWith('Bearer ')) {
         return { body: { message: 'Unauthorized' }, status: 401 };
       }
-      const entry = PEOPLE.get(request.params.id ?? '');
+      const entry = personFor(request.params.id);
       return entry ? { body: entry.watched } : NOT_FOUND;
     },
     path: '/me/person/:id/watched',

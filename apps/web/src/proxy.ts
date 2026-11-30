@@ -15,6 +15,8 @@ import {
   type ProxyDecision,
 } from './auth/proxyDecision';
 import { resolveSession } from './auth/session';
+import { toQuerySuffix } from './lib/routing/canonical';
+import { idAloneRedirect } from './lib/routing/idAloneRedirect';
 
 export const config = {
   matcher: [
@@ -68,6 +70,11 @@ export const config = {
       source:
         '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image(?:-[0-9a-z]+)?)$).*)',
     },
+    // A show or a person by id alone, for everyone, prefetches too: a 308 to
+    // the canonical URL before the page renders (`idAloneRedirect`). The id
+    // is `TMDB_ID_PATTERN` (a literal here, as matchers must be).
+    '/:id([1-9]\\d{0,7})',
+    '/person/:id([1-9]\\d{0,7})',
   ],
 };
 
@@ -102,14 +109,34 @@ function respond(
 }
 
 /**
- * The only place a session is refreshed: before every navigation, server
- * action and session-reading route handler (see `config.matcher`). Route
+ * A show's or a person's id-alone URL first 308s to its canonical one (the canonical
+ * page refreshes the session). Otherwise the only place a session is
+ * refreshed: before every navigation, server action and session-reading
+ * route handler (see `config.matcher`). Route
  * handlers and RSC read the cookie it forwards and never refresh themselves.
  * Concurrent requests with the same expired cookie share one refresh per
  * instance (`auth/refresh.ts`). Only an `invalid_grant`, or `/me` saying the
  * account is gone (`afterUserCheck`), ends the session; an outage never does.
+ *
+ * Two deliberate exceptions to Next's guidance that Proxy is "not intended
+ * for slow data fetching" nor "a full session management solution":
+ * - The session refresh: OpenAuth rotates refresh tokens and only the proxy
+ *   can write the new cookie (RSC can't), so refreshing anywhere else would
+ *   sign people out. It stays optimistic; pages and the API authorise.
+ * - The id-alone lookup (`idAloneRedirect`): one API read, only for `/{id}`
+ *   and `/person/{id}` (no link on the site makes them), capped at 2 s and
+ *   falling back to the page's own in-stream redirect. Done in a page or a
+ *   route handler instead, a name without a slug (whose id alone is its
+ *   canonical URL) and the 404 and outage paths would need their own route.
  */
 export async function proxy(req: NextRequest): Promise<NextResponse> {
+  const canonical = await idAloneRedirect(req.nextUrl.pathname);
+  if (canonical) {
+    // the query travels on as the page's own redirect keeps it (?season,
+    // a bare ?history): the same `toQuerySuffix`
+    const to = `${canonical}${toQuerySuffix(req.nextUrl.searchParams)}`;
+    return NextResponse.redirect(new URL(to, req.url), 308);
+  }
   if (isLocalWithoutSecret()) {
     return isProtectedApiPath(req.nextUrl.pathname)
       ? NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

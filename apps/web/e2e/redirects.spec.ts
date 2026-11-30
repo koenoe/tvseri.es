@@ -62,3 +62,15 @@ test('a junk handle on an old list URL is the static 404', async ({
   const response = await request.get('/u/n!na/watchlist', { maxRedirects: 0 });
   expect(response.status()).toBe(404);
 });
+
+// A show by its id alone 308s to its canonical URL before the page renders,
+// as a person does (`idAloneRedirect`): the same kind of URL, the same path
+test('a show by its id alone 308s to the canonical URL', async ({
+  request,
+}) => {
+  const response = await request.get('/1396', { maxRedirects: 0 });
+  expect(response.status()).toBe(308);
+  expect(response.headers().location).toMatch(
+    /^(?:https?:\/\/[^/]+)?\/1396\/breaking-bad$/,
+  );
+});

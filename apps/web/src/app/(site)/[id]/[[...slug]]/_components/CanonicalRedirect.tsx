@@ -1,6 +1,6 @@
 import { permanentRedirect } from 'next/navigation';
 
-import { toQuerySuffix } from '../_lib/canonical';
+import { toQuerySuffix } from '@/lib/routing/canonical';
 
 /**
  * Redirects to the canonical URL, keeping the query (`?season=2&episode=6`).

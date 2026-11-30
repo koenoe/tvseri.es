@@ -228,6 +228,8 @@ const claim = async (scope?: SyncScope, now = Date.now()) => {
 
 type Drive = Readonly<{
   checkpoints: ReadonlyArray<Checkpoint>;
+  /** Page reads that didn't come with the cursor the page before gave */
+  lostCursors: number;
   latest: string;
   kmsCalls: ReadonlyArray<number>;
   outcome: Outcome;
@@ -253,6 +255,7 @@ const drive = async (
   /** The session as the service last left it */
   let latest = START_SECRET;
   let pendingRetryAfter: number | undefined | null = null;
+  let lostCursors = 0;
   const checkpoints: Checkpoint[] = [];
   const laters: Array<Readonly<{ expected: number; got: number }>> = [];
 
@@ -264,9 +267,14 @@ const drive = async (
       return {
         ok: true,
         session: {
-          readPage: async (page): Promise<PageRead | ReadFailure> => {
+          readPage: async (page, options): Promise<PageRead | ReadFailure> => {
             const at = reads;
             reads += 1;
+            // A cursor service: each page names the next, which the sync
+            // keeps and hands back, across runs too
+            if (page > 0 && options?.from?.token !== `t${page}`) {
+              lostCursors += 1;
+            }
             // The service renews the session on some reads
             if (at % 3 === 1) {
               renewals += 1;
@@ -292,6 +300,7 @@ const drive = async (
               dieAtCheckpoint = true;
             }
             return {
+              next: { page: page + 1, token: `t${page + 1}` },
               ok: true,
               page: {
                 entries: history.pages[page] ?? [],
@@ -434,6 +443,7 @@ const drive = async (
     kmsCalls,
     laters,
     latest,
+    lostCursors,
     outcome: {
       marks,
       review,
@@ -613,8 +623,15 @@ describe('a sync chain (property)', () => {
           await fresh(notThisShow);
           const since = sinceDays === null ? null : NOW - sinceDays * DAY;
           const scope = sinceDays === null ? undefined : { since };
-          const { checkpoints, kmsCalls, laters, latest, outcome } =
-            await drive(history, trouble, scope);
+          const {
+            checkpoints,
+            kmsCalls,
+            laters,
+            latest,
+            lostCursors,
+            outcome,
+          } = await drive(history, trouble, scope);
+          expect(lostCursors).toBe(0);
           const expected = expectedOf(history, since, notThisShow);
           expect(outcome.sync).toEqual(expected.sync);
           expect(outcome.marks).toEqual(expected.marks);
@@ -749,7 +766,7 @@ describe('a sync chain (property)', () => {
           ).toBeLessThanOrEqual(finishedInShape.length);
         },
       ),
-      { numRuns: 12 },
+      { numRuns: 40 },
     );
   });
 });

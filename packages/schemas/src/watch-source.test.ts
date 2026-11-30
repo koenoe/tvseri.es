@@ -11,11 +11,12 @@ import {
 const UUID = '0b9c1f9e-2f4b-4c3a-9a51-3f6f5d0c7e21';
 
 describe('WatchSourceSchema', () => {
-  it('takes the three syncs, Plex, a CSV import and a mark made here', () => {
+  it('takes the four syncs, Plex, a CSV import and a mark made here', () => {
     for (const source of [
       'netflix-sync',
       'prime-sync',
       'bbc-sync',
+      'hbomax-sync',
       'plex',
       'csv',
       'here',
@@ -35,6 +36,7 @@ describe('WatchSourceSchema', () => {
       'netflix-sync',
       'prime-sync',
       'bbc-sync',
+      'hbomax-sync',
       'plex',
       'csv',
       'here',
@@ -46,6 +48,7 @@ describe('serviceOfSource', () => {
   it('names the connected service a sync source came from', () => {
     expect(serviceOfSource('prime-sync')).toBe('prime');
     expect(serviceOfSource('bbc-sync')).toBe('bbc');
+    expect(serviceOfSource('hbomax-sync')).toBe('hbomax');
   });
 
   it('is null for a source that is no sync', () => {

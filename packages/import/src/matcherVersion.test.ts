@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { bbcRow } from './bbcRow';
+import { hboRow } from './hboRow';
 import { compareTitles, MATCHER_VERSION, titleKey } from './matcher';
 import { netflixRow } from './netflixRow';
 import {
@@ -136,5 +137,34 @@ describe('MATCHER_VERSION pins the matching rules (import-39)', () => {
         0,
       ),
     ).toMatchObject({ episode: 3, season: 'Series 3' });
+    expect(
+      [
+        hboRow(
+          {
+            episodeNumber: 2,
+            name: 'Shit Show',
+            seasonNumber: 1,
+            showName: 'Succession',
+            videoType: 'EPISODE',
+          },
+          0,
+          0,
+        ),
+        hboRow(
+          {
+            episodeNumber: null,
+            name: 'Special',
+            seasonNumber: null,
+            showName: 'Succession',
+            videoType: 'EPISODE',
+          },
+          0,
+          0,
+        ),
+      ].map((row) => [row?.season, row?.episode]),
+    ).toEqual([
+      [1, 2],
+      ['', 'Special'],
+    ]);
   });
 });

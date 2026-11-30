@@ -5,7 +5,12 @@ import * as v from 'valibot';
  * extension share. Most used first: the order every list shows them in. Kept apart from ./connections.ts so ./watched.ts can read
  * sync tags without an import cycle.
  */
-export const CONNECTION_SERVICES = ['netflix', 'prime', 'bbc'] as const;
+export const CONNECTION_SERVICES = [
+  'netflix',
+  'prime',
+  'bbc',
+  'hbomax',
+] as const;
 export type ConnectionService = (typeof CONNECTION_SERVICES)[number];
 
 export const ConnectionServiceSchema = v.picklist(CONNECTION_SERVICES);

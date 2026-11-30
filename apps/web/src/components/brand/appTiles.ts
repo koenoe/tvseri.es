@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { APP_NAMES, type AppBrand } from './appNames';
 import AppleTvLogo from './logos/AppleTvLogo';
 import BbcIplayerLogo from './logos/BbcIplayerLogo';
+import DisneyPlusLogo from './logos/DisneyPlusLogo';
 import HboMaxLogo from './logos/HboMaxLogo';
 import NetflixLogo from './logos/NetflixLogo';
 import PlexLogo from './logos/PlexLogo';
@@ -26,6 +27,12 @@ export const APP_TILES: Readonly<Record<AppBrand, AppTileLook>> = {
     Logo: BbcIplayerLogo,
     name: APP_NAMES.bbc,
     tile: { glyph: 'size-7 text-iplayer md:size-9', ground: 'bg-[#141414]' },
+  },
+  // White on Disney+'s own blue (7.9:1)
+  disney: {
+    Logo: DisneyPlusLogo,
+    name: APP_NAMES.disney,
+    tile: { glyph: 'size-7 text-white md:size-9', ground: 'bg-[#0e47ba]' },
   },
   // Wordmarks are wide, so they're sized by width; white on HBO Max's own blue
   hbomax: {

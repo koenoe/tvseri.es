@@ -6,6 +6,7 @@ import type { AppBrandLook } from '../brand';
 import { PLEX_BRAND } from '../plexBrand';
 import { APPLE_TV } from './appletv';
 import { BBC_IPLAYER } from './bbc';
+import { DISNEY_PLUS } from './disney';
 import { HBO_MAX } from './hbomax';
 import { NETFLIX } from './netflix';
 import { PRIME_VIDEO } from './prime';
@@ -17,6 +18,7 @@ const CONNECTED_SERVICES: Readonly<
 > = {
   appletv: APPLE_TV,
   bbc: BBC_IPLAYER,
+  disney: DISNEY_PLUS,
   hbomax: HBO_MAX,
   netflix: NETFLIX,
   prime: PRIME_VIDEO,

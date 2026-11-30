@@ -20,7 +20,13 @@ type Services = Readonly<{
   SERVICES: Readonly<
     Record<
       string,
-      Readonly<{ cookieDomain: string; name: string; site: string }>
+      Readonly<{
+        cookieDomain?: string;
+        name: string;
+        site: string;
+        /** A sign-in kept in the site's own storage, read in its tab */
+        storageOrigin?: string;
+      }>
     >
   >;
 }>;
@@ -40,7 +46,18 @@ const { isCode, PENDING_TTL_MS } = (await import(
 )) as Consent;
 const manifest = JSON.parse(
   readFileSync(extensionFile('manifest.json'), 'utf8'),
-) as Readonly<{ host_permissions: ReadonlyArray<string> }>;
+) as Readonly<{
+  host_permissions: ReadonlyArray<string>;
+  permissions: ReadonlyArray<string>;
+}>;
+
+/** Disney+ keeps its sign-in in the site's storage; the rest in cookies */
+const STORAGE_SERVICES = CONNECTION_SERVICES.filter(
+  (id) => SERVICES[id]?.storageOrigin !== undefined,
+);
+const COOKIE_SERVICES = CONNECTION_SERVICES.filter(
+  (id) => !STORAGE_SERVICES.includes(id),
+);
 
 describe('the extension and the site', () => {
   it('connect the same services, in the same order', () => {
@@ -62,7 +79,9 @@ describe('the extension and the site', () => {
    * more would read cookies it never needs. HBO Max's domain is its sign-in
    * API (api.hbomax.com), not the website.
    */
-  const SUBDOMAINS: Readonly<Record<ConnectionService, boolean>> = {
+  const SUBDOMAINS: Readonly<
+    Record<Exclude<ConnectionService, 'disney'>, boolean>
+  > = {
     appletv: false,
     bbc: true,
     hbomax: true,
@@ -70,21 +89,49 @@ describe('the extension and the site', () => {
     prime: true,
   };
 
-  it.each(CONNECTION_SERVICES)(
+  it('reads Disney+ from its site’s storage, every other service from cookies', () => {
+    expect(STORAGE_SERVICES).toEqual(['disney']);
+    expect(SERVICES.disney?.cookieDomain).toBeUndefined();
+  });
+
+  it.each(COOKIE_SERVICES)(
     'may read %s’s cookies: its domain, and its subdomains when the session is there',
     (id) => {
       const domain = SERVICES[id]?.cookieDomain;
+      expect(domain).toBeTypeOf('string');
       const own = manifest.host_permissions.filter(
         (host) =>
           host === `https://${domain}/*` || host.endsWith(`.${domain}/*`),
       );
       expect(own).toEqual(
-        SUBDOMAINS[id]
+        SUBDOMAINS[id as keyof typeof SUBDOMAINS]
           ? [`https://${domain}/*`, `https://*.${domain}/*`]
           : [`https://${domain}/*`],
       );
     },
   );
+
+  // Its own origin only: no subdomains, nothing the read doesn't open
+  it.each(STORAGE_SERVICES)(
+    'may run its storage read in %s’s site, on that origin alone',
+    (id) => {
+      const origin = SERVICES[id]?.storageOrigin;
+      expect(origin).toMatch(/^https:\/\/[a-z0-9.-]+$/);
+      const host = new URL(origin ?? '').hostname;
+      expect(
+        manifest.host_permissions.filter((pattern) => pattern.includes(host)),
+      ).toEqual([`${origin}/*`]);
+      expect(host.endsWith(SERVICES[id]?.site ?? '')).toBe(true);
+    },
+  );
+
+  // `scripting` draws the store's closest review: only while a service needs it
+  it('asks for scripting exactly when a service is read from its site’s storage', () => {
+    expect(manifest.permissions.includes('scripting')).toBe(
+      STORAGE_SERVICES.length > 0,
+    );
+    expect(manifest.permissions).not.toContain('tabs');
+  });
 
   it('keeps a site’s request as long as its code lives', () => {
     expect(PENDING_TTL_MS).toBe(LINK_CODE_LIFETIME_MS);

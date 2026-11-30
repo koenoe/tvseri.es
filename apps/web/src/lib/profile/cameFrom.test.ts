@@ -11,6 +11,7 @@ const counts = (
     'appletv-sync': 0,
     'bbc-sync': 0,
     csv: 0,
+    'disney-sync': 0,
     'hbomax-sync': 0,
     here: 0,
     'netflix-sync': 0,

@@ -83,13 +83,15 @@ describe('useExtensionPing', () => {
 });
 
 describe('useExtension', () => {
-  function Card({ service }: Readonly<{ service: 'hbomax' | 'netflix' }>) {
+  function Card({
+    service,
+  }: Readonly<{ service: 'disney' | 'hbomax' | 'netflix' }>) {
     const { check } = useExtension(service, true, 'supported');
     return <p>{`${service}: ${check}`}</p>;
   }
 
-  // The store's 0.3.2 predates HBO Max: its card asks for an update rather
-  // than offer a Connect the extension can't answer
+  // The store's 0.3.2 predates HBO Max and Disney+: their cards ask for an
+  // update rather than offer a Connect the extension can't answer
   it('reads an extension without the service as outdated', async () => {
     sendMessage.mockImplementation((_id, _message, reply) =>
       queueMicrotask(() =>
@@ -103,11 +105,13 @@ describe('useExtension', () => {
     await act(async () => {
       render(
         <>
+          <Card service="disney" />
           <Card service="hbomax" />
           <Card service="netflix" />
         </>,
       );
     });
+    expect(screen.getByText('disney: outdated')).toBeTruthy();
     expect(screen.getByText('hbomax: outdated')).toBeTruthy();
     expect(screen.getByText('netflix: present')).toBeTruthy();
   });

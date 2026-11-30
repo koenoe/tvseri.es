@@ -38,18 +38,19 @@ import {
 } from '@/lib/db/connections/unresolved';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { seasonForMark } from '@/lib/marking/catalog';
-import { searchTvSeries } from '@/lib/tmdb/discover';
 import { asBrowser, readFailure } from './http';
 import { humanPauseMs } from './pace';
-import type {
-  HistoryEntry,
-  HistorySession,
-  ReadFailure,
-  ReadFailureReason,
-  ServiceReader,
+import {
+  type HistoryEntry,
+  type HistorySession,
+  isPastCutoff,
+  type ReadFailure,
+  type ReadFailureReason,
+  type ServiceReader,
 } from './reader';
 import { READERS } from './readers';
 import type { ConnectionSyncMessage } from './request';
+import { searchForSync } from './search';
 import { type PagePlay, suggestUnfinished } from './unfinished';
 
 /**
@@ -140,7 +141,7 @@ export const syncTag = (service: ConnectionService, id: string) =>
 const apiCatalog: Catalog = {
   getSeason: seasonForMark,
   getTvSeries: (id) => readShow(id, 'mark'),
-  searchTvSeries: (title) => searchTvSeries(title),
+  searchTvSeries: searchForSync,
 };
 
 export type SyncDeps = Readonly<{
@@ -216,7 +217,7 @@ const syncEntries = async (
   const matched: MatchedTitle[] = [];
 
   for (const entry of entries) {
-    if (sync.stopBefore !== null && entry.watchedAt < sync.stopBefore) {
+    if (isPastCutoff(entry.watchedAt, sync.stopBefore)) {
       reachedEnd = true;
       break;
     }
@@ -509,6 +510,7 @@ const readPages = async (
         from: sync.cursor,
         hasTime,
         readPast: readPastOf(sync),
+        stopBefore: sync.stopBefore,
       });
     } catch (error) {
       // A reader's own store (the catalogue's cache table) refusing a write.

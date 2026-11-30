@@ -22,6 +22,7 @@ import {
   pageWith,
   played,
 } from '../../../test/fakeApple';
+import { readRun } from '../../../test/syncCutoff';
 import { appleTvReader } from './reader';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
@@ -812,5 +813,73 @@ describe('past the shelf', () => {
   it('is the end straight away for an empty history', async () => {
     const session = await openSession();
     expect(keysOf(await readAll(session))).toEqual([]);
+  });
+});
+
+describe('the shelf against the sync’s cut-off', () => {
+  const STOP = T0 - 5 * DAY;
+  const BLUEY = { id: 'umc.cmc.bluey', title: 'Bluey' };
+
+  /** iPlayer plays on the shelf, a day apart from `from` on */
+  const otherApps = (count: number, from: number) =>
+    Array.from({ length: count }, (_, at) =>
+      episodeOf(
+        `bluey-1-${at + 1}`,
+        BLUEY,
+        1,
+        at + 1,
+        played(from - at * DAY, { channelId: IPLAYER_CHANNEL }),
+      ),
+    );
+
+  const shelfReads = () =>
+    apple.requests.filter(({ url }) => url.pathname.includes('/shelves/'))
+      .length;
+
+  it('ends the run on a first page of other apps’ plays all before the cut-off, reading no further', async () => {
+    const others = otherApps(20, STOP - HOUR);
+    addEpisodes(apple, [
+      ...others,
+      episodeOf('ted-4-1', TED, 4, 1, played(STOP - 30 * DAY)),
+    ]);
+    apple.shelf = [...others.map(({ id }) => id), 'ted-4-1'];
+    const run = await readRun(await openSession(), STOP);
+    expect(run).toEqual({ pages: 1, taken: [] });
+    expect(shelfReads()).toBe(1);
+  });
+
+  it('ends the run on the page where any app’s plays pass the cut-off: the sync takes the same entries', async () => {
+    // Today's Apple TV+ play, then other apps' back past the cut-off
+    const others = otherApps(19, T0 - HOUR);
+    addEpisodes(apple, [
+      episodeOf('ted-4-2', TED, 4, 2, played(T0)),
+      ...others,
+      episodeOf('ted-4-1', TED, 4, 1, played(T0 - 30 * DAY)),
+    ]);
+    apple.shelf = ['ted-4-2', ...others.map(({ id }) => id), 'ted-4-1'];
+
+    const cut = await readRun(await openSession(), STOP);
+    expect(shelfReads()).toBe(1);
+    const whole = await readRun(await openSession(), STOP, {
+      tellReader: false,
+    });
+    expect(cut.taken).toEqual(whole.taken);
+    expect(cut.taken.map(({ key }) => key)).toEqual(['ted-4-2']);
+    expect(cut.pages).toBe(1);
+    expect(whole.pages).toBe(2);
+  });
+
+  it('reads a first sync’s shelf to its end, as without a cut-off', async () => {
+    const others = otherApps(19, T0 - HOUR);
+    addEpisodes(apple, [
+      episodeOf('ted-4-2', TED, 4, 2, played(T0)),
+      ...others,
+    ]);
+    apple.shelf = ['ted-4-2', ...others.map(({ id }) => id)];
+    const session = await openSession();
+    const page = pageOf(
+      await session.readPage(0, { hasTime: () => true, stopBefore: null }),
+    );
+    expect(page.entries.map(({ key }) => key)).toEqual(['ted-4-2']);
   });
 });

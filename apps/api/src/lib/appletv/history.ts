@@ -1,6 +1,6 @@
 import { appleTvRow } from '@tvseri.es/import';
 
-import type { HistoryEntry } from '@/lib/connections/reader';
+import { type HistoryEntry, isPastCutoff } from '@/lib/connections/reader';
 
 import type { Flags, PlayEvent, ShelfItem, ShowEpisode } from './uts';
 
@@ -116,6 +116,31 @@ export const shelfEntries = (
     }
   });
   return { entries, undated };
+};
+
+/**
+ * The shelf lists every app's plays by when each was finished, so one of
+ * any app's finished before the sync's cut-off puts every later page past
+ * it too. Unless the page's own entries already pass it, that play is
+ * handed out (without a row, at the page's end) to end the run here
+ * rather than read on through other apps' pages; null when none passes.
+ */
+export const cutoffEntry = (
+  items: ReadonlyArray<ShelfItem>,
+  flags: ReadonlyMap<string, Flags>,
+  entries: ReadonlyArray<HistoryEntry>,
+  stopBefore: number | null | undefined,
+): HistoryEntry | null => {
+  if (entries.some(({ watchedAt }) => isPastCutoff(watchedAt, stopBefore))) {
+    return null;
+  }
+  for (const item of items) {
+    const watchedAt = finishedAt(flags.get(item.id));
+    if (watchedAt !== null && isPastCutoff(watchedAt, stopBefore)) {
+      return { key: item.id, row: null, watchedAt };
+    }
+  }
+  return null;
 };
 
 /**

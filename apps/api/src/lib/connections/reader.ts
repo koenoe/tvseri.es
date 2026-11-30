@@ -112,7 +112,20 @@ export type ReadPageOptions = Readonly<{
    * read past (logged), so one broken title can't hold the sync up for good
    */
   readPast?: ReadonlySet<string>;
+  /**
+   * The sync's cut-off (epoch ms; null or absent: none). The sync ends at
+   * the first entry before it and uses nothing from there on, so a reader
+   * skips its extra reads (progress, a title's page) for those entries,
+   * yet still hands out at least one, without a row, to end the run on
+   */
+  stopBefore?: number | null;
 }>;
+
+/** Before the sync's cut-off: the run ends at the first such entry */
+export const isPastCutoff = (
+  watchedAt: number,
+  stopBefore: number | null | undefined,
+) => stopBefore != null && watchedAt < stopBefore;
 
 /**
  * An open that failed after the service renewed the session on the way

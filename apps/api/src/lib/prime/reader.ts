@@ -18,6 +18,7 @@ import { finishedShare } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
   type HistoryPage,
+  isPastCutoff,
   MAX_FAILED_LOOKUPS,
   NO_PROFILE,
   openFailure,
@@ -143,13 +144,14 @@ const episodesOf = (
  * naming every busy one (asking no more after `MAX_FAILED_LOOKUPS`): read
  * past without its progress, a finished episode would never come round
  * again. Only a season in `readPast` (busy on too many runs) is read past.
- * A page with nothing in the known shape (and nothing merely left out) has
- * changed.
+ * A season whose plays are all before the sync's cut-off isn't read: the
+ * run ends on them. A page with nothing in the known shape (and nothing
+ * merely left out) has changed.
  */
 const flatten = async (
   raw: ReadonlyArray<unknown>,
   seasonOf: SeasonOf,
-  readPast: ReadonlySet<string> = new Set(),
+  { readPast = new Set(), stopBefore }: Omit<ReadPageOptions, 'hasTime'> = {},
 ): Promise<Readonly<{ ok: true; flattened: Flattened }> | ReadFailure> => {
   // Entries outside the known shape, and episodes left out for their season
   let outOfShape = 0;
@@ -180,6 +182,19 @@ const flatten = async (
     const { episodes, invalid: invalidChildren } = episodesOf(entry);
     outOfShape += invalidChildren;
     if (episodes.length === 0) {
+      continue;
+    }
+    if (episodes.every(({ time }) => isPastCutoff(time, stopBefore))) {
+      for (const { gti, time } of episodes) {
+        // Without a row: the run ends on it
+        played.push({
+          episodeText: null,
+          gti,
+          season: null,
+          time,
+          title: entry.text,
+        });
+      }
       continue;
     }
     const resolved = await seasonOf(entry);
@@ -450,7 +465,7 @@ const createHistory = (
       };
     }
     const { nextToken, profileName } = read.answer;
-    const flat = await flatten(read.answer.entries, seasonOf, options.readPast);
+    const flat = await flatten(read.answer.entries, seasonOf, options);
     return flat.ok
       ? {
           ...flat,

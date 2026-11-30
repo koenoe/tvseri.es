@@ -15,9 +15,11 @@ import { reachedCredits } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
   type HistoryPage,
+  isPastCutoff,
   MAX_FAILED_LOOKUPS,
   NO_PROFILE,
   type ReadFailure,
+  type ReadPageOptions,
   type ServiceReader,
 } from '@/lib/connections/reader';
 
@@ -133,22 +135,36 @@ const stoppedShort = (play: ActivityPlay, episode: BbcEpisode) =>
   !watched(play, episode);
 
 type ReadPlay = Readonly<{
-  episode: BbcEpisode;
+  /** Null for a play before the sync's cut-off: not looked up */
+  episode: BbcEpisode | null;
   /** The play's place in the whole history */
   index: number;
   play: ActivityPlay;
   unfinished: boolean;
 }>;
 
-/** Watched plays, and plays stopped short (newest first, as read) */
+/**
+ * Watched plays, and plays stopped short (newest first, as read). A play
+ * before the cut-off is kept as it is, unread: the run ends on it.
+ */
 const readPlays = (
   plays: ReadonlyArray<ActivityPlay>,
   episodes: ReadonlyMap<string, BbcEpisode>,
   firstIndex: number,
+  stopBefore?: number | null,
 ) => {
   const list: ReadPlay[] = [];
   let unknown = 0;
   plays.forEach((play, at) => {
+    if (isPastCutoff(play.watchedAt, stopBefore)) {
+      list.push({
+        episode: null,
+        index: firstIndex + at,
+        play,
+        unfinished: false,
+      });
+      return;
+    }
     const episode = episodes.get(play.pid);
     if (!episode) {
       unknown += play.live && play.offset === null ? 0 : 1;
@@ -165,7 +181,7 @@ const readPlays = (
 const readWatched = async (
   jar: CookieJar,
   page: number,
-  readPast?: ReadonlySet<string>,
+  { readPast, stopBefore }: Omit<ReadPageOptions, 'hasTime'> = {},
 ): Promise<Readonly<{ ok: true; page: HistoryPage }> | ReadFailure> => {
   const read = await readActivityPage(jar, page);
   if (!read.ok) {
@@ -177,7 +193,11 @@ const readWatched = async (
   if (read.plays.length === 0 && read.invalid > 0) {
     return readFailure('changed');
   }
-  const catalogue = await episodesOf(read.plays, readPast);
+  // Looked up only from the cut-off on: the run ends at a play before it
+  const catalogue = await episodesOf(
+    read.plays.filter((play) => !isPastCutoff(play.watchedAt, stopBefore)),
+    readPast,
+  );
   if (!catalogue.ok) {
     return catalogue;
   }
@@ -185,6 +205,7 @@ const readWatched = async (
     read.plays,
     catalogue.episodes,
     page * PLAYS_PER_PAGE,
+    stopBefore,
   );
   if (unknown > 0) {
     console.warn(
@@ -193,6 +214,9 @@ const readWatched = async (
   }
   const entries: HistoryEntry[] = list.flatMap(
     ({ episode, index, play, unfinished }): HistoryEntry[] => {
+      if (!episode) {
+        return [{ key: play.pid, row: null, watchedAt: play.watchedAt }];
+      }
       const row = bbcRow(episode, index, play.watchedAt);
       if (!unfinished) {
         return [{ key: play.pid, row, watchedAt: play.watchedAt }];
@@ -229,7 +253,7 @@ const latestOf = async (
   const [first] = readPlays(newest, catalogue.episodes, 0).list.filter(
     ({ unfinished }) => !unfinished,
   );
-  if (!first) {
+  if (!first?.episode) {
     return null;
   }
   const { episode, play } = first;
@@ -268,7 +292,7 @@ export const bbcReader: ServiceReader = {
       ok: true,
       session: {
         // The sync loop pauses between pages
-        readPage: (page, options) => readWatched(jar, page, options?.readPast),
+        readPage: (page, options) => readWatched(jar, page, options),
         // Whatever the BBC renews on a read is stored after the page
         get secret() {
           return jarSecret(jar, secret);

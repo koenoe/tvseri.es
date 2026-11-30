@@ -2,6 +2,9 @@ import * as v from 'valibot';
 
 import { getJson, readFailure } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
+import { getCacheItems, setCacheItems } from '@/lib/db/cache';
+import { readThrough } from '@/lib/db/cache/readThrough';
+import { logWarn } from '@/utils/logWarn';
 
 export const BBC_SITE = 'bbc.co.uk';
 
@@ -9,8 +12,12 @@ export const BBC_SITE = 'bbc.co.uk';
  * The BBC's public catalogue names a played episode and gives its length, so
  * a play can be judged watched. iPlayer's knows what's on now; /programmes
  * still knows what left. Public: no cookies go there, and no refusal says
- * anything about the viewer's session.
+ * anything about the viewer's session. An episode either names is kept a
+ * day for every member's sync (the same episodes are on many histories);
+ * one neither knows, or a busy answer, isn't kept.
  */
+
+const FRESH_SECONDS = 86_400;
 
 const CATALOGUE_API = 'https://ibl.api.bbc.co.uk/ibl/v1';
 const PROGRAMMES = 'https://www.bbc.co.uk/programmes';
@@ -85,12 +92,14 @@ const getPublic = async (url: string): Promise<PublicAnswer> => {
     : { ...answer, reason: 'unavailable' };
 };
 
+const episodeKey = (pid: string) => `bbc-episode:v1:${pid}`;
+
 /**
  * A PID iPlayer no longer knows, or a refused call, is left out: /programmes
  * may still know it. Busy or down fails the read: iPlayer is down, not one
  * episode unknown.
  */
-export const readEpisodes = async (
+const fetchEpisodes = async (
   pids: ReadonlyArray<string>,
 ): Promise<
   | Readonly<{ ok: true; episodes: ReadonlyMap<string, BbcEpisode> }>
@@ -131,6 +140,50 @@ export const readEpisodes = async (
     }
   }
   return { episodes, ok: true };
+};
+
+/** `fetchEpisodes`, asking iPlayer only for the episodes not kept */
+export const readEpisodes = async (
+  pids: ReadonlyArray<string>,
+): Promise<
+  | Readonly<{ ok: true; episodes: ReadonlyMap<string, BbcEpisode> }>
+  | ReadFailure
+> => {
+  if (pids.length === 0) {
+    return { episodes: new Map(), ok: true };
+  }
+  const kept = await getCacheItems<BbcEpisode>(pids.map(episodeKey)).catch(
+    (error: unknown) => {
+      logWarn(`Cache get failed for ${pids.length} BBC episodes`, error);
+      return new Map<string, BbcEpisode>();
+    },
+  );
+  const episodes = new Map<string, BbcEpisode>();
+  for (const pid of pids) {
+    const episode = kept.get(episodeKey(pid));
+    if (episode) {
+      episodes.set(pid, episode);
+    }
+  }
+  const fetched = await fetchEpisodes(pids.filter((pid) => !episodes.has(pid)));
+  if (!fetched.ok) {
+    return fetched;
+  }
+  if (fetched.episodes.size > 0) {
+    await setCacheItems(
+      [...fetched.episodes.values()].map((episode) => [
+        episodeKey(episode.id),
+        episode,
+      ]),
+      { ttl: FRESH_SECONDS },
+    ).catch((error: unknown) =>
+      logWarn(
+        `Cache set failed for ${fetched.episodes.size} BBC episodes`,
+        error,
+      ),
+    );
+  }
+  return { episodes: new Map([...episodes, ...fetched.episodes]), ok: true };
 };
 
 /** A programme's parent: a series or the brand, each maybe under another */
@@ -178,7 +231,7 @@ const topOf = (parent: Parent): Parent =>
   parent.parent ? topOf(parent.parent.programme) : parent;
 
 /** Named as iPlayer would ("Series 2: 5. Bar Mitzvah" under the brand) */
-export const readProgramme = async (
+const fetchProgramme = async (
   pid: string,
   versionPid: string | null,
 ): Promise<BbcEpisode | 'unknown' | 'unavailable'> => {
@@ -209,3 +262,14 @@ export const readProgramme = async (
     tleoId: brand?.pid ?? null,
   };
 };
+
+/** The duration is the version played's: kept per version */
+export const readProgramme = (
+  pid: string,
+  versionPid: string | null,
+): Promise<BbcEpisode | 'unknown' | 'unavailable'> =>
+  readThrough(
+    `bbc-programme:v1:${pid}:${versionPid ?? ''}`,
+    (answer) => (typeof answer === 'string' ? false : FRESH_SECONDS),
+    () => fetchProgramme(pid, versionPid),
+  );

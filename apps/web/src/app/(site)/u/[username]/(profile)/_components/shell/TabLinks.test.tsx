@@ -125,6 +125,27 @@ describe('TabLinks', () => {
     ]);
   });
 
+  it('draws six tabs on every profile, each a page of its own', () => {
+    render(tabs());
+    const links = screen.getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Overview',
+      'Calendar',
+      'Library',
+      'History',
+      'Circle',
+      'Stats',
+    ]);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/u/koen',
+      '/u/koen/calendar',
+      '/u/koen/library',
+      '/u/koen/history',
+      '/u/koen/circle',
+      '/u/koen/stats/2026',
+    ]);
+  });
+
   it('keeps every tab’s name for assistive tech, the open one marked', () => {
     nav.segment = 'history';
     render(tabs());

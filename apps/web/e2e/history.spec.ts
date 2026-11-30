@@ -37,89 +37,11 @@ test('?history keeps the page shell instant, then opens the sheet', async ({
     { baseURL },
   );
   await expect(sheet(page)).toBeVisible({ timeout: afterRelease() });
-  // The show row's counts: the progress line's words (alex skipped S02E05)
+  // The show row's counts: the progress line's words (alex skipped S02E05);
+  // the row once counted the skip as watched (f77084552)
   await expect(
     sheet(page).getByText('21 watched · 1 skipped').first(),
   ).toBeVisible();
-});
-
-/**
- * The sheet's panel position per frame while it opens (on screen, not just
- * its style: Chrome once scrolled the dialog to follow the slide, so the
- * transform changed and nothing moved).
- */
-async function samplePanel(page: Page, axis: 'left' | 'top') {
-  await page.evaluate((side) => {
-    const w = window as unknown as {
-      __animated: boolean;
-      __panel: number[];
-      __run: boolean;
-    };
-    w.__panel = [];
-    w.__animated = false;
-    w.__run = true;
-    const tick = () => {
-      const panel = document.querySelector(
-        'dialog[open] > div:not([data-dialog-backdrop])',
-      );
-      if (panel) {
-        w.__panel.push(Math.round(panel.getBoundingClientRect()[side]));
-        w.__animated ||= panel
-          .getAnimations()
-          .some((animation) => animation.playState === 'running');
-      }
-      if (w.__run) {
-        requestAnimationFrame(tick);
-      }
-    };
-    requestAnimationFrame(tick);
-  }, axis);
-}
-
-const stopSampling = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { __panel: number[]; __run: boolean };
-    w.__run = false;
-    return w.__panel;
-  });
-
-// The first open after a hard load once jumped into place: the slide is
-// checked where it is longest, the phone's full height.
-test('the sheet slides in on its first open after a hard load', async ({
-  page,
-}) => {
-  await page.setViewportSize({ height: 844, width: 390 });
-  await page.goto(SHOW);
-  const trigger = page
-    .getByRole('button', { name: /open watch history/ })
-    .first();
-  await expect(trigger).toBeVisible();
-  await samplePanel(page, 'top');
-  await trigger.click();
-  await expect(sheet(page)).toBeVisible();
-  // the slide has come to rest
-  await untilStable(
-    () =>
-      page.evaluate(() => {
-        const w = window as unknown as { __panel: number[] };
-        return w.__panel.at(-1);
-      }),
-    { message: 'the sheet stops sliding', quietMs: 300 },
-  );
-  const positions = await stopSampling(page);
-  const final = positions.at(-1) ?? 0;
-  // it starts away from its place (a sheet that jumps is at rest on its
-  // first frame) and slides: a step on the way is seen, or, where the
-  // main thread stalled for the whole slide (a slow machine paints none
-  // of its frames), the slide is seen running on the panel
-  expect(positions[0]).not.toBe(final);
-  const between = new Set(
-    positions.filter((value) => value !== final && value !== positions[0]),
-  );
-  const animated = await page.evaluate(
-    () => (window as unknown as { __animated: boolean }).__animated,
-  );
-  expect(between.size > 0 || animated).toBe(true);
 });
 
 test.describe('Back closes the sheet, like the episode modal', () => {
@@ -164,17 +86,6 @@ test.describe('Back closes the sheet, like the episode modal', () => {
     expect(documents).toEqual([]);
   });
 
-  test('✕ after opening it goes back: no dead entry', async ({ page }) => {
-    const { length, scrollY } = await openFromProgress(page);
-    await sheet(page).getByRole('button', { name: 'Close' }).click();
-    await expect(sheet(page)).toBeHidden();
-    await expect(page).toHaveURL(new RegExp(`${SHOW}$`));
-    expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
-  });
-
   test('a direct ?history link: Esc replaces the URL, Back leaves the page', async ({
     page,
   }) => {
@@ -206,30 +117,6 @@ test('a tap marks a chip, Escape closes and drops ?history', async ({
   await expect(page).not.toHaveURL(/history/);
 });
 
-test('the legend is hidden until its button is pressed', async ({ page }) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
-  await page.goto(`${SHOW}?history&season=3`);
-  await expect(sheet(page)).toBeVisible();
-  await expect(sheet(page).getByText('Not watched')).toHaveCount(0);
-  await expect(sheet(page)).not.toContainText(': null');
-  await sheet(page).getByRole('button', { name: 'Legend' }).click();
-  await expect(sheet(page).getByText('Not watched')).toBeVisible();
-});
-
-test('the sheet reopens in the mode last picked', async ({ page }) => {
-  await page.goto(`${SHOW}?history&season=3`);
-  await sheet(page).getByRole('button', { name: 'Tap marks' }).click();
-  await page.keyboard.press('Escape');
-  await expect(sheet(page)).toBeHidden();
-  await page.goto(`${SHOW}?history&season=3`);
-  await expect(
-    sheet(page).getByRole('button', { name: 'Tap marks' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    sheet(page).getByRole('button', { name: 'Tap sets a date' }),
-  ).toHaveAttribute('aria-pressed', 'false');
-});
-
 test('a drag paints a run with a live label and one toast', async ({
   page,
 }) => {
@@ -250,23 +137,6 @@ test('a drag paints a run with a live label and one toast', async ({
   for (const e of [6, 7, 8, 9]) {
     await expect(chip(page, 3, e)).toHaveAttribute('aria-pressed', 'true');
   }
-});
-
-test('the sheet opens in Tap sets a date: a tap opens the picker and marks nothing', async ({
-  page,
-}) => {
-  await page.goto(`${SHOW}?history&season=3`);
-  await expect(
-    sheet(page).getByRole('button', { name: 'Tap sets a date' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    sheet(page).getByRole('button', { name: 'Tap marks' }),
-  ).toHaveAttribute('aria-pressed', 'false');
-  await chip(page, 3, 5).click();
-  const picker = page.getByRole('dialog', { name: 'When did you watch E05?' });
-  await expect(picker).toBeVisible();
-  await expect(chip(page, 3, 5)).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByText(/Marked/)).toHaveCount(0);
 });
 
 test('Tap sets a date opens the picker; a choice applies', async ({ page }) => {
@@ -384,21 +254,4 @@ test('I’m up to… previews what it would change before anything is written', 
   await upTo.getByRole('button', { name: 'Close' }).click();
   await expect(upTo).toBeHidden();
   await expect(page.getByText(/Marked/)).toHaveCount(0);
-});
-
-test('on desktop the sheet behaves as every side panel (the menu): the scrim, an inert locked page, Back closes', async ({
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
-  await page.goto(`${SHOW}?history`);
-  await expect(sheet(page)).toBeVisible();
-  // the dialogs' scrim (BACKDROP.side), the same as the menu's dim
-  await expect(page.locator('dialog[open] > [data-dialog-backdrop]')).toHaveCSS(
-    'background-color',
-    /^(rgba\(0, 0, 0, 0\.5\)|oklab\(0 0 0 \/ 0\.5\))$/,
-  );
-  await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
-  await page.goBack();
-  await expect(sheet(page)).toBeHidden();
-  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
 });

@@ -175,6 +175,24 @@ describe('SideSheet', () => {
       screen.getByRole('dialog', { name: 'Watch history' }).textContent,
     ).toContain('Season 1');
   });
+
+  // A scrollable dialog let Chrome scroll to the control it focuses on
+  // showModal(), and the scroll followed the slide-in and cancelled it: the
+  // sheet appeared without moving (d445e8b2b)
+  it('clips its overflow, so the browser can’t scroll the slide-in away', () => {
+    render(
+      <SideSheet onOpenChange={ignore} open title="Watch history">
+        <p>Season 1</p>
+      </SideSheet>,
+    );
+    const names = screen
+      .getByRole('dialog', { name: 'Watch history' })
+      .className.split(' ');
+    expect(names).toContain('overflow-clip');
+    expect(
+      names.some((name) => /^overflow-(hidden|auto|scroll)$/.test(name)),
+    ).toBe(false);
+  });
 });
 
 describe('a dialog opened over a sheet', () => {

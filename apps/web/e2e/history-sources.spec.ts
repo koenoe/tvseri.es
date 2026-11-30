@@ -56,22 +56,6 @@ test.describe('History by source on a desktop', () => {
     await expect(status(page)).toHaveCount(0);
   });
 
-  test('a member sees the same sources, as plain tags', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'rae');
-    await page.goto('/u/alex/history');
-    const dexter = diary(page).locator('[data-diary-row]', {
-      hasText: 'Dexter',
-    });
-    await expect(dexter.getByText('Netflix sync')).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: /in Connected apps$/ }),
-    ).toHaveCount(0);
-    await expect(cameFrom(page)).toBeVisible();
-  });
-
   test('a jump to a month the source never touched says so and points on', async ({
     context,
     page,

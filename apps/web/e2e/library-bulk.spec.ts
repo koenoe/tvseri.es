@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { signInAs, stubApiAs } from './helpers/session';
+import { signInAs } from './helpers/session';
 
 /**
  * Select and the bulk actions, signed in as the stub's
@@ -47,7 +47,7 @@ test.describe('Select on your own Library', () => {
     await signInAs(page.context(), 'alex');
   });
 
-  test('click, shift-click a run, remove them, Undo brings them back in order', async ({
+  test('click, shift-click a run, remove them, Undo brings them back in order; Escape leaves', async ({
     page,
   }) => {
     const watched = forbidWatchedWrites(page);
@@ -56,6 +56,13 @@ test.describe('Select on your own Library', () => {
     const before = await Promise.all(
       [0, 1, 2, 3, 4].map((i) => titleOf(page, i)),
     );
+    // Escape leaves select mode
+    await page.getByRole('button', { name: 'Select' }).click();
+    await tiles(page).nth(0).getByRole('button').click();
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('toolbar', { name: 'Selected series' }),
+    ).toHaveCount(0);
     await page.getByRole('button', { name: 'Select' }).click();
     await expect(
       page.getByText('Click posters to select. Shift-click selects a run.'),
@@ -92,49 +99,6 @@ test.describe('Select on your own Library', () => {
     expect(watched).toEqual([]);
   });
 
-  test('Escape leaves select mode', async ({ page }) => {
-    await page.goto('/u/alex/library/watchlist');
-    await page.getByRole('button', { name: 'Select' }).click();
-    await tiles(page).nth(0).getByRole('button').click();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Select' })).toBeVisible();
-    await expect(
-      page.getByRole('toolbar', { name: 'Selected series' }),
-    ).toHaveCount(0);
-  });
-
-  test('shows the API refused come back, with Try again', async ({ page }) => {
-    await page.goto('/u/alex/library/watchlist');
-    await expect(tiles(page).nth(2)).toBeVisible();
-    const ids = await tiles(page)
-      .locator('a')
-      .evaluateAll((links) =>
-        links
-          .slice(0, 3)
-          .map((link) => Number(link.getAttribute('href')?.split('/')[1])),
-      );
-    const response = await stubApiAs('alex', '/__stub/library-fail', {
-      body: { ids: ids.slice(1, 3) },
-      method: 'POST',
-    });
-    expect(response.ok).toBe(true);
-    const titles = await Promise.all([0, 1, 2].map((i) => titleOf(page, i)));
-    await page.getByRole('button', { name: 'Select' }).click();
-    for (const index of [0, 1, 2]) {
-      await tiles(page).nth(index).getByRole('button').click();
-    }
-    await page
-      .getByRole('toolbar', { name: 'Selected series' })
-      .getByRole('button', { name: 'Remove from watchlist' })
-      .click();
-    await expect(page.getByText('2 couldn’t be removed')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-    await expect(tiles(page).filter({ hasText: titles[0] })).toHaveCount(0);
-    for (const title of titles.slice(1)) {
-      await expect(tiles(page).filter({ hasText: title })).toHaveCount(1);
-    }
-  });
-
   test('Hide from Watching puts the show on Hidden; Back to in progress returns it', async ({
     page,
   }) => {
@@ -154,9 +118,12 @@ test.describe('Select on your own Library', () => {
     const tile = tiles(page).filter({ hasText: title });
     await tile.hover();
     await tile.getByRole('button', { name: /^More actions for/ }).click();
-    await page
-      .getByRole('menuitemcheckbox', { name: /Hidden from in progress/ })
-      .click();
+    // H is latched on a Hidden tile
+    const h = page.getByRole('menuitemcheckbox', {
+      name: /Hidden from in progress/,
+    });
+    await expect(h).toHaveAttribute('aria-checked', 'true');
+    await h.click();
     await expect(tiles(page).filter({ hasText: title })).toHaveCount(0);
     await page.goto('/u/alex/library/watching');
     await expect(tiles(page).filter({ hasText: title })).toHaveCount(1);

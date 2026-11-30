@@ -5,12 +5,9 @@ import { signInAs } from './helpers/session';
 /**
  * The ⋯ Remote on every profile surface that has one, signed in as the stub's
  * `alex`: it opens (it once threw inside the strict LazyMotion wrapper and
- * took the block or the page down), and Hide / Keep leave the page as it
- * should be.
+ * took the block or the page down, 1923aaffd), and Hide / Keep leave the
+ * page as it should be.
  */
-
-// A lane and the Favourites slices: the two ways a block mounts its ⋯
-const SURFACES = ['Up next', 'Favourites'] as const;
 
 /** Console errors from Motion's strict mode, or anything that unmounts the page */
 function watchForCrashes(page: Page) {
@@ -44,10 +41,11 @@ test.describe('the ⋯ Remote on the profile', () => {
     await signInAs(page.context(), 'alex');
   });
 
-  for (const name of SURFACES) {
-    test(`opens from ${name}`, async ({ page }) => {
-      const errors = watchForCrashes(page);
-      await page.goto('/u/alex');
+  // A lane and the Favourites slices: the two ways a block mounts its ⋯
+  test('opens from a lane and from the Favourites slices', async ({ page }) => {
+    const errors = watchForCrashes(page);
+    await page.goto('/u/alex');
+    for (const name of ['Up next', 'Favourites']) {
       const block = page.getByRole('region', { name });
       await block.scrollIntoViewIfNeeded();
       // Favourites show the ⋯ on the open slice only
@@ -64,8 +62,8 @@ test.describe('the ⋯ Remote on the profile', () => {
       await expect(
         page.getByRole('menu', { name: /^Actions for/ }),
       ).toHaveCount(0);
-    });
-  }
+    }
+  });
 
   test('opens from a Watching tile (N E H), and Hide takes the tile out', async ({
     page,
@@ -146,29 +144,9 @@ test.describe('the ⋯ Remote on the profile', () => {
     await expectNoCrash(page, errors);
   });
 
-  test('H is latched on a Hidden tile and brings the show back', async ({
-    page,
-  }) => {
-    const errors = watchForCrashes(page);
-    await page.goto('/u/alex/library/hidden');
-    const tiles = libraryTiles(page);
-    await expect(tiles.first()).toBeVisible();
-    const before = await tiles.count();
-    await tiles.first().hover();
-    await tiles
-      .first()
-      .getByRole('button', { name: /^More actions for/ })
-      .click();
-    const h = page.getByRole('menuitemcheckbox', {
-      name: /Hidden from in progress/,
-    });
-    await expect(h).toHaveAttribute('aria-checked', 'true');
-    await h.click();
-    await expect(tiles).toHaveCount(before - 1);
-    await expectNoCrash(page, errors);
-  });
-
-  test('Keep and Hide answer a Paused row, which leaves at once', async ({
+  // A row's Hide wrote the pref alone, with no Undo, and the next row's Hide
+  // slid under the pointer: a double-click hid two series (b07947e7d)
+  test('Keep and Hide answer a Paused row; a double-click hides one, with Undo', async ({
     page,
   }) => {
     const errors = watchForCrashes(page);
@@ -176,35 +154,19 @@ test.describe('the ⋯ Remote on the profile', () => {
     const paused = page.getByRole('region', { name: 'Paused' });
     await paused.scrollIntoViewIfNeeded();
     const keeps = paused.getByRole('button', { name: /^Keep / });
+    const hides = paused.getByRole('button', { name: /^Hide (?!all$)/ });
     await expect(keeps.first()).toBeVisible();
     const before = await keeps.count();
-    expect(before).toBeGreaterThan(1);
+    expect(before).toBeGreaterThan(2);
     await keeps.first().click();
     await expect(keeps).toHaveCount(before - 1);
-    await paused
-      .getByRole('button', { name: /^Hide (?!all$)/ })
-      .first()
-      .click();
-    await expect(keeps).toHaveCount(before - 2);
-    await expectNoCrash(page, errors);
-  });
-
-  test('a double-click on a Paused Hide hides one series, with Undo', async ({
-    page,
-  }) => {
-    await page.goto('/u/alex');
-    const paused = page.getByRole('region', { name: 'Paused' });
-    await paused.scrollIntoViewIfNeeded();
-    const hides = paused.getByRole('button', { name: /^Hide (?!all$)/ });
-    await expect(hides.first()).toBeVisible();
-    const before = await hides.count();
-    expect(before).toBeGreaterThan(1);
     // the next row's Hide slides into the spot: the second click is no press
     await hides.first().dblclick();
-    await expect(hides).toHaveCount(before - 1);
+    await expect(hides).toHaveCount(before - 2);
     const undo = page.getByRole('button', { name: 'Undo' });
     await expect(undo).toBeVisible();
     await undo.click();
-    await expect(hides).toHaveCount(before);
+    await expect(hides).toHaveCount(before - 1);
+    await expectNoCrash(page, errors);
   });
 });

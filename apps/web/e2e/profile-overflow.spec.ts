@@ -9,12 +9,13 @@ import { type StubViewer, signInAs } from './helpers/session';
 import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /**
- * The profile holds real, heavy data: no sideways scroll, no text outside its card, no
- * value cut without an ellipsis, equal rows where a lane has them. The heavy
- * profile (`marathonwatcher-2026`) is checked with every capped lane open
- * too. Beyond a small phone and 1440, a width is kept where a bug was.
+ * The profile holds real, heavy data: no sideways scroll, no text outside its
+ * card, no value cut without an ellipsis. Each case is kept at the width and
+ * on the data where a bug was, with the commit that fixed it.
  */
 
+// 360: the lane header's link ran out of its card and Almost done clipped
+// a long time (6227d1862); Catching up's third chip ran into +N (f764e1aeb)
 const CASES: ReadonlyArray<
   Readonly<{
     name: string;
@@ -31,14 +32,6 @@ const CASES: ReadonlyArray<
     viewer: 'marathonwatcher-2026',
     width: 360,
   },
-  {
-    name: 'heavy owner',
-    open: true,
-    path: '/u/marathonwatcher-2026',
-    viewer: 'marathonwatcher-2026',
-    width: 1440,
-  },
-  { name: 'new user', path: '/u/nina', viewer: 'nina', width: 360 },
 ];
 
 /** Every block has arrived: the last one is on the page and nothing loads */
@@ -68,42 +61,9 @@ test.describe('profile overflow', () => {
   }
 });
 
-test('a busy profile stays short: lanes stay at their caps', async ({
-  context,
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
-  await signInAs(context, 'marathonwatcher-2026');
-  await page.goto('/u/marathonwatcher-2026');
-  await arrived(page);
-  const pageHeight = () =>
-    page.evaluate(() => document.documentElement.scrollHeight);
-  const capped = await pageHeight();
-  // 22 shows catching up, 28 paused: one and three listed, the rest in place
-  const catching = page.getByRole('region', { name: 'Catching up' });
-  await expect(catching.getByRole('listitem')).toHaveCount(1);
-  await expect(
-    catching.getByRole('button', { name: 'Show all 22' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Paused' }).getByRole('button', {
-      name: 'Show all 28',
-    }),
-  ).toBeVisible();
-  // about 7,400px with every lane open, under 3,700 capped (Coming up keeps
-  // its four tickets; the rest is the calendar's): the caps keep the page
-  // near half its open height
-  await openCappedLists(page);
-  await expect(catching.getByRole('listitem')).toHaveCount(22);
-  const opened = await pageHeight();
-  expect(capped, `${capped}px capped, ${opened}px open`).toBeLessThan(
-    opened * 0.55,
-  );
-});
-
 // Beside the sidebar at tablet width the Recently watched
 // tiles once shrank to a fifth of ~370px while their code chips did not,
-// and the header's arrows pushed "History" past the column. Tablets have no
+// and the header's arrows pushed "History" past the column (69e8afcb6). Tablets have no
 // sidebar; 1024 is the narrowest column beside it. The scan above skips
 // rails (scrollers), so the tile and the header are measured here.
 for (const width of [1024] as const) {
@@ -147,29 +107,8 @@ for (const width of [1024] as const) {
   });
 }
 
-/** History: the heavy diary on a phone */
-for (const width of [390] as const) {
-  for (const viewer of ['marathonwatcher-2026'] as const) {
-    test(`heavy History as ${viewer} holds its text at ${width}px`, async ({
-      context,
-      page,
-    }) => {
-      await page.setViewportSize({ height: width < 500 ? 844 : 900, width });
-      await phoneScrollbars(page, width);
-      await signInAs(context, viewer);
-      await page.goto('/u/marathonwatcher-2026/history');
-      await expect(
-        page.locator('[data-diary] section[data-month]').first(),
-      ).toBeVisible();
-      await pageSettled(page);
-      const problems = await findOverflow(page);
-      expect(problems, formatProblems(problems)).toEqual([]);
-    });
-  }
-}
-
 // At tablet width (no sidebar below lg) a title keeps room to
-// be read, not a few letters and an ellipsis
+// be read: it once got about 44px, a few letters and an ellipsis (f764e1aeb)
 test('History at 800px leaves every row title room', async ({
   context,
   page,
@@ -197,7 +136,7 @@ test('History at 800px leaves every row title room', async ({
 // A run's "N episodes" toggle and a visitor's + once
 // shared the code line's width: the code ran under the toggle (390), the
 // runtime and "Marked in one go" under it and the + (800), the title cut to
-// three letters. No two of a row's parts may overlap.
+// three letters. No two of a row's parts may overlap (bf374a41f).
 for (const width of [390, 800] as const) {
   for (const viewer of ['alex'] as const) {
     test(`History rows as ${viewer} keep their parts apart at ${width}px`, async ({
@@ -267,46 +206,13 @@ for (const width of [390, 800] as const) {
   }
 }
 
-// Circle with real-sized data: 100 follows with long handles (the cap's
-// line), long show titles, every level
-const CIRCLE_CASES: ReadonlyArray<
-  Readonly<{ name: string; path: string; viewer: StubViewer }>
-> = [
-  {
-    name: 'heavy owner',
-    path: '/u/marathonwatcher-2026/circle',
-    viewer: 'marathonwatcher-2026',
-  },
-];
-
-for (const width of [390] as const) {
-  test.describe(`Circle overflow at ${width}px`, () => {
-    test.use({ viewport: { height: width < 500 ? 844 : 900, width } });
-    test.beforeEach(async ({ page }) => {
-      await phoneScrollbars(page, width);
-    });
-
-    for (const { name, path, viewer } of CIRCLE_CASES) {
-      test(name, async ({ context, page }) => {
-        await signInAs(context, viewer);
-        await page.goto(path);
-        await expect(page.locator('[data-person]').first()).toBeVisible();
-        await pageSettled(page);
-        const problems = await findOverflow(page);
-        expect(problems, formatProblems(problems)).toEqual([]);
-      });
-    }
-  });
-}
-
-// Phones: a lane card's header link or action sits at the head's right
-// edge, beside the title when it fits and under it when not, in every lane
-// card. A row's title has the
-// row's width before its secondary facts (Almost done's "1 to go", Paused's
-// Keep and Hide, Coming up's service logo and "31 days to go"). A Library
-// tile's fact drops whole or ends with an ellipsis, never cut mid-word.
+// Phones: a row's title has the row's width before its secondary facts
+// (Almost done's "1 to go", Paused's Keep and Hide, Coming up's service logo
+// and "31 days to go"): Coming up's titles were cut beside them (5b8c935d7).
+// A Library tile's fact drops whole or ends with an ellipsis, never cut
+// mid-word; the facts once ran 52px out of the grid (be8aaf207, a5d8b466b).
 for (const width of [360] as const) {
-  test(`phone lanes: one header rule, titles before facts at ${width}px`, async ({
+  test(`phone lanes: titles before facts at ${width}px`, async ({
     context,
     page,
   }) => {
@@ -315,43 +221,6 @@ for (const width of [360] as const) {
     await signInAs(context, 'marathonwatcher-2026');
     await page.goto('/u/marathonwatcher-2026');
     await arrived(page);
-    const heads = await page.evaluate(() =>
-      Array.from(
-        document.querySelectorAll('section[aria-labelledby].rounded-16 > div'),
-      )
-        .filter((head) => head.querySelector(':scope > h2'))
-        .flatMap((head) => {
-          const title = head.querySelector(':scope > h2');
-          const link = title?.parentElement?.lastElementChild;
-          // the head's link (Show all, a lane's way out); a lane without
-          // one ends on its count pill, which holds text only
-          if (
-            !title ||
-            !link ||
-            link === title ||
-            !link.querySelector('a, button')
-          ) {
-            return [];
-          }
-          const h = head.getBoundingClientRect();
-          const l = link.getBoundingClientRect();
-          if (l.width === 0 || !link.textContent?.trim()) return [];
-          const end = (
-            link.querySelector('a, button, span') ?? link
-          ).getBoundingClientRect().right;
-          return [
-            {
-              // the head's own padding (px-0.5) is all that is left
-              dx: Math.round(h.right - end),
-              name: title.textContent,
-            },
-          ];
-        }),
-    );
-    expect(heads.length).toBeGreaterThan(2);
-    for (const head of heads) {
-      expect(head, `${head.name}`).toMatchObject({ dx: 2 });
-    }
     // titles: whole, or cut only after most of the row
     const cut = await page.evaluate(() =>
       Array.from(

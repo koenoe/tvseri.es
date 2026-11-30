@@ -256,29 +256,6 @@ export async function signInAs(
 }
 
 /**
- * Signs in as `viewer` with the display cookie naming `username` instead:
- * the owner's view of a page whose owner is not a stub viewer (the Stats
- * fixtures' `lena`). Only the display cookie decides what the shell holds
- * for its owner; nothing else on the page may depend on it.
- */
-export async function signInShownAs(
-  context: BrowserContext,
-  viewer: StubViewer,
-  username: string,
-): Promise<void> {
-  await signInAs(context, viewer);
-  await context.addCookies([
-    {
-      domain: 'localhost',
-      name: USER_DISPLAY_COOKIE_NAME,
-      path: '/',
-      sameSite: 'Lax',
-      value: username,
-    },
-  ]);
-}
-
-/**
  * Gives a context the library hint a browser keeps once it has seen the
  * viewer's library (`lib/viewer/htmlHints.ts`): the tracked show ids for that
  * account, in place before the first paint. Call it before the first

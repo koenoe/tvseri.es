@@ -2,7 +2,6 @@ import { MIN_POSTERS } from '@tvseri.es/constants';
 import type {
   BecauseYouWatched,
   ConnectedPath,
-  DidYouKnowFact,
   Feature,
   LibraryIds,
   MoreGenre,
@@ -11,6 +10,7 @@ import type {
   Toy,
   TvSeries,
 } from '@tvseri.es/schemas';
+import { factDeck } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -1110,23 +1110,94 @@ describe('planHome (open bugs)', () => {
   });
 
   /**
-   * home-19: the API deals Did you know so neighbouring facts never share a
-   * type (wrapping); the claim pass drops facts drawn above without dealing
-   * again. Fixed, the facts left alternate (or the row deals them again).
+   * home-19: the API deals Did you know so neighbouring facts differ, round
+   * the circle too whenever it can; a claim that drops a fact deals the
+   * shows left again by the same rule (`factDeck`)
    */
-  it('Did you know keeps the API’s deal after a claim, so hours sit beside hours (home-19)', async () => {
-    const fact = (
-      id: number,
-      type: DidYouKnowFact['type'],
-    ): DidYouKnowFact => ({
-      series: show(id),
-      type,
-      value: 1,
-    });
+  it('Did you know’s facts left after the claim alternate as the API deals them: neighbours differ, the wrap too whenever the circle can (home-19)', async () => {
+    const running = (id: number) =>
+      ({
+        ...show(id),
+        firstAirDate: '2020-03-01',
+        lastAirDate: '',
+        numberOfEpisodes: 10,
+        status: 'Returning Series',
+      }) as TvSeries;
+    const ranForYears = (id: number) =>
+      ({
+        ...show(id),
+        firstAirDate: '2008-03-01',
+        lastAirDate: '2014-06-01',
+        nextEpisodeToAir: null,
+        numberOfEpisodes: 60,
+        status: 'Ended',
+      }) as TvSeries;
+    // the oracle's own years rule: ended, and two years or more on air
+    const tellsYears = (series: TvSeries) =>
+      series.status === 'Ended' && series.lastAirDate !== '';
+    const deckArb = fc
+      .uniqueArray(fc.tuple(anId, fc.boolean()), {
+        maxLength: 8,
+        minLength: 2,
+        selector: ([id]) => id,
+      })
+      .map((shows) => {
+        const series = shows.map(([id, years]) =>
+          years ? ranForYears(id) : running(id),
+        );
+        return {
+          feature: { facts: factDeck(series), kind: 'did-you-know' } as const,
+          series,
+        };
+      });
+    await fc.assert(
+      fc.asyncProperty(
+        dayArb,
+        fc.option(viewerArb, { nil: undefined }),
+        deckArb,
+        async (day, viewer, deck) => {
+          const { rows } = await plan(
+            { ...day, feature: deck.feature },
+            viewer,
+          );
+          const feature = await rows.feature;
+          if (isUnavailable(feature) || feature?.kind !== 'did-you-know') {
+            return;
+          }
+          if (feature.facts.length === deck.feature.facts.length) {
+            // nothing drawn above: the API's deck as it came
+            expect(feature).toEqual(deck.feature);
+          }
+          const types = feature.facts.map((fact) => fact.type);
+          types.slice(1).forEach((type, index) => {
+            expect(type).not.toBe(types[index]);
+          });
+          const left = feature.facts.map((fact) => fact.series);
+          if (
+            types.length >= 2 &&
+            (types.length % 2 === 0 || left.some(tellsYears))
+          ) {
+            expect(types.at(-1)).not.toBe(types[0]);
+          }
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('Did you know deals the shows left again: hours, episodes, hours with the episodes show above draws hours, episodes (home-19)', async () => {
+    const running = (id: number) =>
+      ({
+        ...show(id),
+        firstAirDate: '2020-03-01',
+        lastAirDate: '',
+        numberOfEpisodes: 12,
+        status: 'Returning Series',
+      }) as TvSeries;
     const { rows } = await plan({
       ...EMPTY_DAY,
       feature: {
-        facts: [fact(1, 'hours'), fact(2, 'episodes'), fact(3, 'hours')],
+        facts: factDeck([running(1), running(2), running(3)]),
         kind: 'did-you-know',
       },
       // the episodes fact's show is in the spotlight, above the feature
@@ -1135,11 +1206,12 @@ describe('planHome (open bugs)', () => {
     const feature = await rows.feature;
     expect(
       !isUnavailable(feature) && feature?.kind === 'did-you-know'
-        ? feature.facts.map((each) => [each.series.id, each.type])
+        ? feature.facts.map((each) => [each.series.id, each.type, each.value])
         : feature,
     ).toEqual([
-      [1, 'hours'],
-      [3, 'hours'],
+      // 12 episodes of 45 minutes: 9 hours
+      [1, 'hours', 9],
+      [3, 'episodes', 12],
     ]);
   });
 });

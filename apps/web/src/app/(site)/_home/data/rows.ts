@@ -10,7 +10,7 @@ import type {
   Toy,
   TvSeries,
 } from '@tvseri.es/schemas';
-import { leadFirst } from '@tvseri.es/utils';
+import { factDeck, leadFirst } from '@tvseri.es/utils';
 
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { isNewToViewer, librarySets } from '@/lib/marking/librarySets';
@@ -208,9 +208,15 @@ function featureRow(
     }
     case 'did-you-know': {
       const row = claimRow(claimed, feature.facts, { idsOf: seriesId });
+      // a dropped fact can leave two of a kind side by side: the shows left
+      // are dealt again by the API's rule
+      const facts =
+        row.shown.length < feature.facts.length
+          ? factDeck(row.shown.map((fact) => fact.series))
+          : row.shown;
       return {
         claimed: row.claimed,
-        shown: row.shown.length > 0 ? { ...feature, facts: row.shown } : null,
+        shown: facts.length > 0 ? { ...feature, facts } : null,
       };
     }
     case 'countdown': {

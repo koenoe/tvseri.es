@@ -1,5 +1,5 @@
 import type { DidYouKnowFact, TvSeries } from '@tvseri.es/schemas';
-import { isOver } from '@tvseri.es/utils';
+import { isOver } from '../series/status';
 
 type FactType = DidYouKnowFact['type'];
 

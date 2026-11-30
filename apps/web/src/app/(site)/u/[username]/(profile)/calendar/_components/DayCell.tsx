@@ -111,7 +111,8 @@ function DayCell({
   return (
     <div role="gridcell">
       <button
-        aria-current={today ? 'date' : undefined}
+        // a month's spill-over copy of today (December's grid opening on 30 November) isn't today's cell
+        aria-current={today && !outside ? 'date' : undefined}
         aria-expanded={day ? open : undefined}
         aria-haspopup={day ? 'dialog' : undefined}
         aria-label={label}

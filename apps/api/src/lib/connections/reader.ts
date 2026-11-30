@@ -152,7 +152,7 @@ export type ServiceReader = Readonly<{
    */
   link: (
     cookies: ReadonlyArray<ConnectionCookie>,
-    storage: ConnectionStorage | null,
+    storage?: ConnectionStorage,
   ) => Promise<LinkedSession | ReadFailure>;
   open: (
     secret: string,

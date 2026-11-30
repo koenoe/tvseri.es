@@ -6,6 +6,7 @@ import { getConnection } from '@/lib/db/connections';
 import { consumeLinkCode, mintLinkCode } from '@/lib/db/connections/linkCode';
 
 import { db } from './db';
+import { fakeDisney, REFRESH_TOKEN } from './fakeDisney';
 import { fakeHbo, hboJar } from './fakeHbo';
 import { fakeKms } from './fakeKms';
 import { request } from './request';
@@ -533,7 +534,7 @@ describe('POST /connections/netflix/link', () => {
   });
 });
 
-describe('linking BBC iPlayer, Prime Video and HBO Max', () => {
+describe('linking BBC iPlayer, Prime Video, HBO Max and Disney+', () => {
   const jarOn = (domain: string) => [
     { ...NETFLIX_ID, domain, name: 'session' },
   ];
@@ -588,14 +589,22 @@ describe('linking BBC iPlayer, Prime Video and HBO Max', () => {
       service: 'hbomax',
       total: null,
     },
+    // The sign-in from the site's storage, the jar empty
+    {
+      answer: () => fetchMock.mockImplementation(fakeDisney().fetch),
+      jar: [],
+      service: 'disney',
+      storage: { profileId: 'profile-koen', refreshToken: REFRESH_TOKEN },
+      total: null,
+    },
   ] as const;
 
-  for (const { answer, jar, service, total } of CASES) {
+  for (const { answer, jar, service, total, ...rest } of CASES) {
     it(`${service}: test-reads, stores the session for that service, and only its card reads connected`, async () => {
       const { code } = await mintLinkCode(USER_ID, service);
       answer();
       const response = await request(`/connections/${service}/link`, {
-        body: { code, cookies: jar },
+        body: { code, cookies: jar, ...rest },
         method: 'POST',
       });
       expect(response.status).toBe(201);

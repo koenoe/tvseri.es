@@ -101,7 +101,7 @@ app.post(
       address = null,
       code,
       cookies,
-      storage = null,
+      storage,
       userAgent = null,
     } = c.req.valid('json');
     const owner = await ownerOf(address, () => consumeLinkCode(code, service));

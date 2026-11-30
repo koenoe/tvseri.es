@@ -19,6 +19,7 @@ import {
   LandingHero,
   SpotlightSkeleton,
 } from '../../_discover/landing';
+import PerBreakpoint from '../../_discover/landing/PerBreakpoint';
 import type { NetworkLook } from '../_data/look';
 import { getNetworkSince } from '../_data/since';
 import { sinceLine } from '../_data/sinceLine';
@@ -144,14 +145,10 @@ export default function NetworkHero({
         <NetworkMeta network={network} />
       </Suspense>
       <p className="mt-3 max-w-[560px] text-body-sm text-white/80">
-        {network.phoneDescription ? (
-          <>
-            <span className="max-md:hidden">{network.description}</span>
-            <span className="md:hidden">{network.phoneDescription}</span>
-          </>
-        ) : (
-          network.description
-        )}
+        <PerBreakpoint
+          desktop={network.description}
+          phone={network.phoneDescription}
+        />
       </p>
     </LandingHero>
   );

@@ -159,13 +159,14 @@ describe('getViewerRows (properties)', () => {
     await fc.assert(
       fc.asyncProperty(
         fc.record({ becauseYouWatched: anAnswer, ifYouLiked: anAnswer }),
-        async (reads) => {
-          answers = {
-            continueWatching: 0,
-            library: 0,
-            ownPaths: 0,
-            thisWeek: 0,
-          };
+        fc.record({
+          continueWatching: anAnswer,
+          library: anAnswer,
+          ownPaths: anAnswer,
+          thisWeek: anAnswer,
+        }),
+        async (reads, shared) => {
+          answers = shared;
           likedDay = reads;
           day++;
           const rows = await getViewerRows(`2026-12-${day}`);
@@ -174,12 +175,19 @@ describe('getViewerRows (properties)', () => {
             drawn = slot && 'kind' in slot ? slot.kind : 'nothing';
           });
           await vi.advanceTimersByTimeAsync(PLAN_WAIT_MS + 1);
-          // both answer in time: If you liked; either one late: the toy
+          // with the rows above in time, both answering in time: If you
+          // liked; either one late: the toy
           const inTime = (after: number | null) =>
             after !== null && after < PLAN_WAIT_MS;
           const late = (after: number | null) =>
             after === null || after > PLAN_WAIT_MS;
-          if (inTime(reads.ifYouLiked) && inTime(reads.becauseYouWatched)) {
+          const aboveInTime = Object.values(shared).every(inTime);
+          if (!aboveInTime) {
+            expect(drawn).not.toBeNull();
+          } else if (
+            inTime(reads.ifYouLiked) &&
+            inTime(reads.becauseYouWatched)
+          ) {
             expect(drawn).toBe('if-you-liked');
           } else if (late(reads.ifYouLiked) || late(reads.becauseYouWatched)) {
             expect(drawn).toBe('toy');
@@ -189,7 +197,7 @@ describe('getViewerRows (properties)', () => {
           vi.clearAllTimers();
         },
       ),
-      { numRuns: 60, seed: 20261130 },
+      { numRuns: 100, seed: 20261130 },
     );
   });
 });

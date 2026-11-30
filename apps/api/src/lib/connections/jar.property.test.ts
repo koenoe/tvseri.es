@@ -91,28 +91,45 @@ const lineArb = fc
       'max-age-past',
       'expires-future',
       'expires-past',
+      // Both: Max-Age wins, in either order
+      'max-age-zero-expires-future',
+      'expires-future-max-age-zero',
+      'max-age-future-expires-past',
+      'expires-past-max-age-future',
     ),
     flags: fc.subarray(['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/a']),
     name: fc.constantFrom<string>('a', 'b', 'c', 'session'),
     value: tokenArb,
   })
   .map((line) => {
+    const future = `Expires=${new Date(NOW + 86_400_000).toUTCString()}`;
+    const past = `Expires=${new Date(NOW - 86_400_000).toUTCString()}`;
     const expiry = {
-      'expires-future': `Expires=${new Date(NOW + 86_400_000).toUTCString()}`,
-      'expires-past': `Expires=${new Date(NOW - 86_400_000).toUTCString()}`,
-      'max-age-future': 'Max-Age=3600',
-      'max-age-past': 'Max-Age=-1',
-      'max-age-zero': 'Max-Age=0',
-      none: null,
+      'expires-future': [future],
+      'expires-future-max-age-zero': [future, 'Max-Age=0'],
+      'expires-past': [past],
+      'expires-past-max-age-future': [past, 'Max-Age=3600'],
+      'max-age-future': ['Max-Age=3600'],
+      'max-age-future-expires-past': ['Max-Age=3600', past],
+      'max-age-past': ['Max-Age=-1'],
+      'max-age-zero': ['Max-Age=0'],
+      'max-age-zero-expires-future': ['Max-Age=0', future],
+      none: [],
     }[line.expiry];
     const parts = [
       `${line.name}=${line.value}`,
       ...(line.domain ? [`Domain=${line.domain}`] : []),
-      ...(expiry ? [expiry] : []),
+      ...expiry,
       ...line.flags,
     ];
     return {
-      expired: line.expiry.endsWith('past') || line.expiry === 'max-age-zero',
+      expired: [
+        'expires-past',
+        'max-age-past',
+        'max-age-zero',
+        'max-age-zero-expires-future',
+        'expires-future-max-age-zero',
+      ].includes(line.expiry),
       name: line.name,
       text: parts.join('; '),
       value: line.value,
@@ -124,6 +141,11 @@ describe('mergeSetCookies (property)', () => {
     fc.assert(
       fc.property(jarArb, (cookies) => {
         expect(mergeSetCookies(cookies, [], `.${SITE}`, NOW)).toEqual(cookies);
+        // Nothing renewed: the stored secret stays as it was
+        const jar = cookieJar(cookies, SITE);
+        jar.renew([]);
+        expect(jar.renewed()).toBe(false);
+        expect(jar.cookies()).toBe(cookies);
       }),
     );
   });

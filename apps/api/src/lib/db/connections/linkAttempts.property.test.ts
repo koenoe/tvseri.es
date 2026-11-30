@@ -10,7 +10,24 @@ const hextetArb = fc.oneof(
   { arbitrary: fc.constant(0), weight: 2 },
   { arbitrary: fc.integer({ max: 0xffff, min: 0 }), weight: 3 },
 );
-const addressArb = fc.array(hextetArb, { maxLength: 8, minLength: 8 });
+/** Any address, and often an IPv4-mapped one or one a hextet short of it */
+const addressArb = fc.oneof(
+  fc.array(hextetArb, { maxLength: 8, minLength: 8 }),
+  fc
+    .tuple(
+      fc.array(hextetArb, { maxLength: 2, minLength: 2 }),
+      fc.nat({ max: 5 }),
+      fc.constantFrom(0, 0xffff, 0xfffe),
+    )
+    .map(([tail, at, odd]) => {
+      const hextets = [0, 0, 0, 0, 0, 0xffff, ...tail];
+      // One hextet off the mapped prefix: an ordinary IPv6 address
+      if (odd !== 0) {
+        hextets[at] = at === 5 ? odd : 1;
+      }
+      return hextets;
+    }),
+);
 
 /** One way to write the eight hextets: case, leading zeros, a `::`, a dotted tail */
 const writeArb = (hextets: ReadonlyArray<number>) =>
@@ -91,16 +108,33 @@ describe('reserveLinkAttempt (property)', () => {
       fc.asyncProperty(
         fc.integer({ max: 30, min: 1 }),
         fc.nat({ max: 5 }),
-        async (burst, right) => {
+        // Wrong codes from everyone else this hour: the global limit is 100
+        fc.oneof(fc.constant(0), fc.integer({ max: 100, min: 92 })),
+        async (burst, right, elsewhere) => {
           db.reset();
           const now = Date.parse('2026-11-19T12:30:00Z');
+          const window = Math.floor(now / 3_600_000);
+          if (elsewhere > 0) {
+            db.seed('Connections', [
+              { n: elsewhere, pk: `LINKFAIL#ALL#${window}`, sk: 'LINKFAIL' },
+            ]);
+          }
           const attempts = await Promise.all(
             Array.from({ length: burst }, () =>
               reserveLinkAttempt('203.0.113.7', now),
             ),
           );
           const reserved = attempts.filter((attempt) => attempt !== null);
-          expect(reserved).toHaveLength(Math.min(burst, 10));
+          expect(reserved).toHaveLength(Math.min(burst, 10, 100 - elsewhere));
+          // An attempt the global limit refused holds no address slot
+          const counted = (prefix: string) =>
+            Number(
+              db
+                .dump('Connections')
+                .find((item) => String(item.pk).startsWith(prefix))?.n ?? 0,
+            );
+          expect(counted('LINKFAIL#ADDR#')).toBe(reserved.length);
+          expect(counted('LINKFAIL#ALL#')).toBe(elsewhere + reserved.length);
           // Right codes: their slots back, as many again may try
           const given = reserved.slice(0, right);
           await Promise.all(given.map((attempt) => attempt?.release()));
@@ -111,12 +145,14 @@ describe('reserveLinkAttempt (property)', () => {
           );
           const held = reserved.length - given.length;
           expect(again.filter((attempt) => attempt !== null)).toHaveLength(
-            Math.min(right, 10 - held),
+            Math.min(right, 10 - held, 100 - elsewhere - held),
           );
-          const counts = db.dump('Connections').map((item) => Number(item.n));
-          for (const n of counts) {
+          for (const item of db.dump('Connections')) {
+            const n = Number(item.n);
             expect(n).toBeGreaterThanOrEqual(0);
-            expect(n).toBeLessThanOrEqual(10);
+            expect(n).toBeLessThanOrEqual(
+              String(item.pk).startsWith('LINKFAIL#ALL#') ? 100 : 10,
+            );
           }
         },
       ),

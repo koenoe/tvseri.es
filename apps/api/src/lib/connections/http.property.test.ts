@@ -136,7 +136,14 @@ describe('a transient failure (property)', () => {
           expect(read.ok).toBe(false);
           const failure = read as ReadFailure;
           expect(failure.reason).toBe('unavailable');
-          expect(calls.length).toBeLessThanOrEqual(2);
+          // One quick retry, only for a failure that passes in seconds: no
+          // answer, or a proxy's refusal that asks for no longer a wait
+          const [first] = faults;
+          const quick =
+            typeof first === 'string' ||
+            ([502, 503, 504].includes(first?.status ?? 0) &&
+              Number(retryAfter ?? 0) <= 3);
+          expect(calls).toHaveLength(quick ? 2 : 1);
           if (failure.retryAfterSeconds !== undefined) {
             expect(failure.retryAfterSeconds).toBeGreaterThanOrEqual(60);
             expect(failure.retryAfterSeconds).toBeLessThanOrEqual(3600);
@@ -177,11 +184,25 @@ const hostArb = fc.constantFrom(
   'service.example.evil.example',
   'xservice.example',
 );
-const locationArb = fc.record({
-  host: hostArb,
-  https: fc.boolean(),
-  path: fc.constantFrom('/a', '/signin', '/history?x=1'),
-});
+const locationArb = fc.oneof(
+  // Mostly hops the caller allows, so chains past the limit are common
+  {
+    arbitrary: fc.record({
+      host: fc.constantFrom(...OWN_HOSTS),
+      https: fc.constant(true),
+      path: fc.constantFrom('/a', '/signin', '/history?x=1'),
+    }),
+    weight: 4,
+  },
+  {
+    arbitrary: fc.record({
+      host: hostArb,
+      https: fc.boolean(),
+      path: fc.constantFrom('/a', '/signin', '/history?x=1'),
+    }),
+    weight: 1,
+  },
+);
 
 describe('redirects (property)', () => {
   it('are followed only where the caller allows, at most three hops, and mean only what the caller says', async () => {

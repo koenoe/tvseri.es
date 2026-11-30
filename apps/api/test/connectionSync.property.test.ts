@@ -581,8 +581,13 @@ const expectCheckpointRules = (checkpoints: ReadonlyArray<Checkpoint>) => {
     }
     expect(now.page - before.page).toBeGreaterThanOrEqual(0);
     expect(now.page - before.page).toBeLessThanOrEqual(1);
-    // A failed run keeps the strikes it had (the next run starts at none):
-    // only a running checkpoint is held to the rule
+    // Here a run fails only on its third strike in a row, keeping the count
+    // it had (the next run starts at none)
+    if (now.state === 'failed') {
+      expect(now.runId).toBe(before.runId);
+      expect([before.strikes, now.strikes]).toEqual([2, 2]);
+      continue;
+    }
     if (now.state !== 'running') {
       continue;
     }

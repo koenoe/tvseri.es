@@ -91,7 +91,7 @@ export default function ErrorSection() {
       </Specimen>
       <Specimen
         label="Data down"
-        note="Data down (a DataDownError in app/error.tsx)"
+        note="Data down (a show, person or Stats page whose read failed draws it itself)"
       >
         <Frame>
           <DataDownView />

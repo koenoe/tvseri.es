@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/viewer/ownerVisitorRule';
 import { SIGNED_IN_RULE } from '@/components/ui/viewer/reveal';
 import { setCookie } from '@/test/setCookie';
+import { LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION } from './htmlHints';
 import { viewerHintsScript } from './viewerHintsScript';
 
 /** Stand-in for adopted sheets (jsdom has none) */
@@ -39,26 +40,29 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
   setCookie('__tvseries_user=; path=/; max-age=0');
   window.history.replaceState(null, '', '/');
   delete (window as unknown as Record<string, unknown>)[OWNER_VISITOR_SHEET];
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 2,915 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 2,981 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
       compress: true,
       mangle: true,
     });
-    // The one pinned limit: grow it only on purpose. The e2e checks the
-    // script as served (placeholders-show, under 3,000). Per hint
+    // The one pinned limit: grow it only on purpose. Per hint
     // (minified): cookie read 163, Home (and its This week hint, 48)/show prompt/Stats/Plex 1,071, region
-    // about 800 (its line carries the English "the" rule), the signed-in
+    // about 870 (its line carries the English "the" rule; 66 keep it to
+    // Discover on md and up, off every other first paint and off phones,
+    // where the line is hidden), the signed-in
     // rule and owner/visitor about 430, the wrapper (keys, storage, the
     // stylesheet helpers, the header's handle and flat-glass flag) about 430.
-    expect(code.length).toBeLessThanOrEqual(2920);
+    expect(code.length).toBeLessThanOrEqual(2985);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);
@@ -150,5 +154,59 @@ describe('the pre-paint script (inlined in every document)', () => {
     expect(
       (window as unknown as Record<string, unknown>)[OWNER_VISITOR_SHEET],
     ).toBeUndefined();
+  });
+
+  /**
+   * It runs before the first paint on every page, so what it costs is what
+   * it does, not how fast a machine is: with a 5000-show library it reads
+   * its hints, parses one, writes only attributes of `<html>` and reads no
+   * layout.
+   */
+  it('does a bounded amount of work on a show, even with a 5000-show library', () => {
+    signIn('nina');
+    window.history.replaceState(null, '', '/136315/the-bear');
+    window.localStorage.setItem(
+      LIBRARY_HINT_KEY,
+      JSON.stringify({
+        ids: Array.from({ length: 5000 }, (_, index) => index + 136_000),
+        u: 'nina',
+        v: LIBRARY_HINT_VERSION,
+      }),
+    );
+    const getItem = vi.spyOn(Storage.prototype, 'getItem');
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const parse = vi.spyOn(JSON, 'parse');
+    const layoutReads = [
+      vi.spyOn(Element.prototype, 'getBoundingClientRect'),
+      vi.spyOn(Element.prototype, 'getClientRects'),
+      vi.spyOn(window, 'getComputedStyle'),
+    ];
+    const observer = new MutationObserver(() => {});
+    observer.observe(document, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+
+    run();
+
+    const writes = observer
+      .takeRecords()
+      .map((record) => `${record.type}:${(record.target as Element).tagName}`);
+    observer.disconnect();
+    expect(document.documentElement.getAttribute('data-show-prompt')).toBe(
+      'no',
+    );
+    // the library hint, and the prompt hint's key when signed in
+    expect(getItem).toHaveBeenCalled();
+    expect(getItem.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(setItem).not.toHaveBeenCalled();
+    for (const read of layoutReads) {
+      expect(read).not.toHaveBeenCalled();
+    }
+    expect([...new Set(writes)]).toEqual(['attributes:HTML']);
+    document.documentElement.removeAttribute('data-show-prompt');
   });
 });

@@ -84,7 +84,12 @@ const serviceMarks = (
  * `stale`: the run lost its claim.
  */
 export const suggestUnfinished = async (
-  run: Readonly<{ service: ConnectionService; userId: string }>,
+  run: Readonly<{
+    /** The viewer's Not this show, read when the run began */
+    isNotThisShow: (serviceTitle: string, seriesId: number) => boolean;
+    service: ConnectionService;
+    userId: string;
+  }>,
   sync: StoredSync,
   plays: ReadonlyArray<PagePlay>,
   match: Match,
@@ -103,7 +108,10 @@ export const suggestUnfinished = async (
     if (
       play.seasonNumber > 0 &&
       !finishedNow.has(play.key) &&
-      !waiting.has(play.key)
+      !waiting.has(play.key) &&
+      // A play that waited from before the viewer said its title is not
+      // the show: no longer evidence for it, nor to be suggested
+      !run.isNotThisShow(play.row.title, play.seriesId)
     ) {
       waiting.set(play.key, waitingOf(play));
     }

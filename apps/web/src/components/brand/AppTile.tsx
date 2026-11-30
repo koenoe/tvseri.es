@@ -1,6 +1,7 @@
 import cn from '@/lib/cn';
 
-import { APP_TILES, type AppBrand } from './appTiles';
+import type { AppBrand } from './appNames';
+import { APP_TILES } from './appTiles';
 
 /** The tile's box (the placeholder draws the same); the rim edges a dark logo tile on the dark card */
 export const APP_TILE_CLASS =

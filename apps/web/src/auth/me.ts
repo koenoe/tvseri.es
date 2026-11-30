@@ -1,10 +1,8 @@
 import 'server-only';
 
+import { ACCOUNT_GONE } from '@tvseri.es/constants';
 import { type User, UserSchema } from '@tvseri.es/schemas';
-
 import { ApiError, apiFetch } from '@/lib/api/client';
-
-import { ACCOUNT_GONE } from './accountGone';
 
 /**
  * The signed-in user (`GET /me`), validated with the shared `UserSchema`, or

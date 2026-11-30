@@ -9,12 +9,12 @@ import { loadViewerLibrary } from '../../_data/library';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
+import { relationOf } from '../../_lib/relation';
 import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
 import { LinkGhost } from '../blocks/LaneGhost';
 import { introSlice, suggestionSlice } from './favourites/EmptySlices';
 import { favouriteSlice } from './favourites/FavouriteSlice';
-import { relationOf } from './favourites/favouriteFacts';
 import {
   loadFavouriteCount,
   loadFavourites,

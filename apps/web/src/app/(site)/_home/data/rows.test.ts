@@ -452,6 +452,33 @@ describe('planHome, signed in', () => {
     expect(idsOf(listed(await rows.topPicks))[0]).toBe(11);
   });
 
+  it('a library read that failed deals the day’s seven and the day’s Connected by paths, never a failed slot', async () => {
+    const rows = planHome(
+      sharedSources({
+        toy: { kind: 'connected-by', paths: [path(1, 95, 96)] },
+      }),
+      { ...viewerSources(), library: Promise.resolve(null) },
+    );
+    expect(idsOf(listed(await rows.pick))).toEqual(range(31, 37));
+    const toy = await rows.toy;
+    expect(
+      !isUnavailable(toy) && toy?.kind === 'toy' && toyIds(toy.toy),
+    ).toEqual([95, 96]);
+  });
+
+  it('Pick one deals the one show left new to the viewer, and nothing once they have seen every one', async () => {
+    const pick = (watched: ReadonlyArray<number>) =>
+      planHome(
+        sharedSources(),
+        viewerSources({ library: { ...NO_LIBRARY, watched } }),
+      ).pick.then((row) => idsOf(listed(row)));
+
+    await expect(
+      pick(range(30, 40).filter((id) => id !== 35)),
+    ).resolves.toEqual([35]);
+    await expect(pick(range(30, 40))).resolves.toEqual([]);
+  });
+
   it('a row waits only for the reads above it: Top Picks draws while More genre is on its way', async () => {
     const rows = planHome(sharedSources(), {
       ...viewerSources(),

@@ -95,16 +95,12 @@ describe('UpNextItemCard', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('takes the actions and an episode control outside the link', () => {
+  it('takes the actions outside the link', () => {
     const actions = <button type="button">More</button>;
-    const end = <button type="button">Mark</button>;
-    renderCard({ actions, episodeEnd: end });
+    renderCard({ actions });
     // no control nested in the link: each keeps its own press and name
     const link = screen.getByRole('link');
     expect(within(link).queryAllByRole('button')).toHaveLength(0);
-    // the bar lets presses through to the link; the control takes its own
-    const mark = screen.getByRole('button', { name: 'Mark' });
-    expect(mark.closest('.pointer-events-auto')).not.toBeNull();
   });
 
   it('puts the place’s tag above the pill, both at the start of the top row', () => {

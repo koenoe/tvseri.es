@@ -70,11 +70,16 @@ export function claimRow<T>(
  * Rows in page order, each a promise of its own: a row waits only for its
  * own read and the rows above it, so a slow read low on the page holds up
  * nothing above it. A row whose read fails rejects (its section shows its
- * failed state) and claims nothing.
+ * failed state) and claims nothing. `above`: what rows before the chain
+ * claim.
  */
-export function claimChain(start: Claimed = new Set()) {
-  let claimed: Promise<Claimed> = Promise.resolve(start);
+export function claimChain(
+  above: Promise<Claimed> = Promise.resolve(new Set()),
+) {
+  let claimed = above;
   return {
+    /** What the rows so far claim: where a second chain can start */
+    claimed: () => claimed,
     row<S, D>(
       source: Promise<S>,
       step: (source: S, claimed: Claimed) => Claim<D>,

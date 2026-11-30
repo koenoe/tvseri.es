@@ -52,9 +52,14 @@ const repeats = (sections: Awaited<ReturnType<typeof showsBySection>>) => {
   return found;
 };
 
-/** The page has streamed in: no placeholder left on screen */
-const arrived = (page: Page) =>
-  expect
+/**
+ * The page has streamed in: Home is on screen (the preview's own fallback is
+ * a bare block, no placeholder: CI read the page before it) and no
+ * placeholder is left
+ */
+const arrived = async (page: Page) => {
+  await expect(page.getByTestId('route-home')).toBeVisible();
+  await expect
     .poll(() =>
       page.evaluate(
         () =>
@@ -64,7 +69,9 @@ const arrived = (page: Page) =>
       ),
     )
     .toBe(0);
+};
 
+// Home drew the same series in several rows
 test('no show twice on Home, signed out and signed in', async ({
   context,
   page,

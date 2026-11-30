@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
+import { measureRounds } from './readRounds';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -512,6 +513,21 @@ describe('Up next only (Home: ?view=up-next)', () => {
     expect(
       requestedUrls().filter((url) => url.pathname.includes('/season/')),
     ).toEqual([]);
+  });
+
+  it("reads the first tiles' episode titles beside the runtimes, not after them", async () => {
+    setup();
+    await request('/me/overview?view=up-next', { as: USER_ID });
+
+    const { result, rounds } = await measureRounds(() =>
+      request('/me/overview?view=up-next', { as: USER_ID }),
+    );
+
+    expect(result.status).toBe(200);
+    // the user (auth); the list; facts, prefs and summaries; each show
+    // without a summary (none are built here); then runtimes and the
+    // titles' seasons together
+    expect(rounds).toBe(5);
   });
 
   it('reads a 35-show viewer with one query per show and no TMDB call when warm', async () => {

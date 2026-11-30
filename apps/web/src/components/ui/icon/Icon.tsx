@@ -25,8 +25,6 @@ type Common = Omit<
   'children' | 'height' | 'viewBox' | 'width'
 > &
   Readonly<{
-    /** Names the icon for assistive tech. Without it the icon is decorative. */
-    label?: string;
     size: IconSize;
   }>;
 
@@ -35,11 +33,11 @@ type Props =
   | (Common & Readonly<{ active?: boolean; glyph: ToggleGlyph }>)
   | (Common & Readonly<{ active?: undefined; glyph: Glyph | ToggleGlyph }>);
 
-/** The svg attributes every icon shares: size, stroke, and its a11y name */
-export function iconAttributes(size: IconSize, label?: string) {
-  const a11y = label
-    ? ({ 'aria-label': label, role: 'img' } as const)
-    : ({ 'aria-hidden': true } as const);
+// spread last, so the attribute keeps its place in the markup
+const DECORATIVE = { 'aria-hidden': true } as const;
+
+/** The svg attributes every icon shares: size and stroke; decorative */
+export function iconAttributes(size: IconSize) {
   return {
     fill: 'none',
     height: size,
@@ -49,7 +47,7 @@ export function iconAttributes(size: IconSize, label?: string) {
     strokeWidth: STROKE[size],
     viewBox: '0 0 24 24',
     width: size,
-    ...a11y,
+    ...DECORATIVE,
   } as const;
 }
 
@@ -66,9 +64,9 @@ export const drawingOf = (glyph: Glyph | ToggleGlyph, active?: boolean) =>
  * @example
  * <Icon glyph={eyeGlyph} size={16} active={isWatched} />
  */
-export default function Icon({ active, glyph, label, size, ...rest }: Props) {
+export default function Icon({ active, glyph, size, ...rest }: Props) {
   return (
-    <svg {...iconAttributes(size, label)} {...rest}>
+    <svg {...iconAttributes(size)} {...rest}>
       {drawingOf(glyph, active)}
     </svg>
   );

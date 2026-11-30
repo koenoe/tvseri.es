@@ -4,7 +4,12 @@ import { ConnectionServiceSchema } from './connection-service';
 import { NotThisShowSchema } from './connections';
 import { PositiveIdSchema } from './positive-id';
 import { ImportIdSchema, WatchSourceSchema } from './watch-source';
-import { DateUnknownSchema, SyncTagSchema, WatchedAtSchema } from './watched';
+import {
+  DateUnknownSchema,
+  MAX_EPISODE_RUNTIME,
+  SyncTagSchema,
+  WatchedAtSchema,
+} from './watched';
 
 /**
  * Inputs of the web's marking server actions (`apps/web/src/lib/marking`).
@@ -70,7 +75,12 @@ export const RestoreWhenSchema = v.object({
   provider: v.optional(v.pipe(v.string(), v.maxLength(100))),
   /** The record's minutes: an episode TMDB no longer lists is put back with them */
   runtime: v.optional(
-    v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1440)),
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.maxValue(MAX_EPISODE_RUNTIME),
+    ),
   ),
   source: v.optional(WatchSourceSchema),
   watchedAt: WatchedAtSchema,

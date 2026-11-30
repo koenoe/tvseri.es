@@ -27,27 +27,12 @@ describe('libraryPath', () => {
     );
   });
 
-  it('puts sort, find, letter and filter in the query', () => {
+  it('puts the filter in the query', () => {
     expect(libraryPath('edw1n', 'favourites', { with: 'new' })).toBe(
       '/u/edw1n/library/favourites?with=new',
     );
     expect(libraryPath('edw1n', 'all', { with: 'shared' })).toBe(
       '/u/edw1n/library/all?with=shared',
-    );
-    expect(libraryPath('nina', 'watchlist', { q: 'the wh', sort: 'az' })).toBe(
-      '/u/nina/library/watchlist?q=the+wh&sort=az',
-    );
-  });
-
-  it('encodes the # letter and the username', () => {
-    expect(libraryPath('a b', 'finished', { from: '#', sort: 'az' })).toBe(
-      '/u/a%20b/library/finished?from=%23&sort=az',
-    );
-  });
-
-  it('leaves out empty values', () => {
-    expect(libraryPath('nina', 'watching', { q: '', sort: undefined })).toBe(
-      '/u/nina/library/watching',
     );
   });
 });

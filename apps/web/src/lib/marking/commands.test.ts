@@ -573,28 +573,11 @@ describe('mark-only commands (Home’s Seen it, Continue watching)', () => {
     expect(t.actions.unmarkScope).not.toHaveBeenCalled();
   });
 
-  it('markEpisode marks an open episode and leaves a watched one alone', async () => {
-    const t = setup();
-    t.commands.markEpisode(
-      SERIES,
-      { episodeNumber: 5, seasonNumber: 3 },
-      { title: 'Children' },
-    );
-    expect(t.toasts.at(-1)?.title).toBe('Marked S03E05 Children · Just now');
-    t.commands.markEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 });
-    t.commands.markEpisode(SERIES, { episodeNumber: 1, seasonNumber: 3 });
-    await flush();
-    expect(t.actions.unmarkEpisodes).not.toHaveBeenCalled();
-    expect(t.view().watched.S03E05).toBeDefined();
-    expect(t.view().watched.S03E01?.watchedAt).toBe(1000);
-  });
-
-  it('signed out, both ask to sign in and write nothing', async () => {
+  it('signed out, asks to sign in and writes nothing', async () => {
     const t = setup({ signedIn: false });
     t.commands.markSeen(SERIES, 'The Bear');
-    t.commands.markEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 });
     await flush();
-    expect(t.promptSignIn).toHaveBeenCalledTimes(2);
+    expect(t.promptSignIn).toHaveBeenCalledTimes(1);
     expect(t.actions.markScope).not.toHaveBeenCalled();
     expect(t.actions.markEpisodes).not.toHaveBeenCalled();
   });
@@ -1514,11 +1497,6 @@ describe('a press command resolves when its write settled (the press gate)', () 
       'toggleEpisode',
       (t: ReturnType<typeof setup>) =>
         t.commands.toggleEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 }),
-    ],
-    [
-      'markEpisode',
-      (t: ReturnType<typeof setup>) =>
-        t.commands.markEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 }),
     ],
   ])('%s', async (_, press) => {
     const t = setup();

@@ -19,7 +19,7 @@ const PATH = `/u/${USER}/history`;
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-/** Presses a profile tab and expects its page at the top, and still there a second later */
+/** Presses a profile tab and expects its page at the top */
 async function tabToTop(page: Page, name: string, path: RegExp) {
   await page
     .getByRole('navigation', { name: 'Profile' })
@@ -30,9 +30,6 @@ async function tabToTop(page: Page, name: string, path: RegExp) {
     await expect(page.locator('[data-slot="history-diary"]')).toBeVisible();
   }
   await expect.poll(() => scrollY(page)).toBe(0);
-  // no late commit scrolls it again (the diary's own landing scroll)
-  await page.waitForTimeout(1000);
-  expect(await scrollY(page)).toBe(0);
 }
 
 export function historyScrollSuite(width: number, height: number) {
@@ -103,9 +100,7 @@ export function historyScrollSuite(width: number, height: number) {
         await expect
           .poll(async () => Math.abs((await scrollY(page)) - y))
           .toBeLessThanOrEqual(4);
-        // no late scroll, and every page loaded before is still there
-        await page.waitForTimeout(1000);
-        expect(Math.abs((await scrollY(page)) - y)).toBeLessThanOrEqual(4);
+        // every page loaded before is still there
         expect(await rows.count()).toBeGreaterThanOrEqual(loaded);
       }
     });

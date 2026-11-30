@@ -17,7 +17,6 @@ import useTrackWidth from './useTrackWidth';
 
 type Props = Readonly<{
   line: ProgressLine;
-  className?: string;
   /** The plain fill's slide easing */
   slide?: string;
 }>;
@@ -45,12 +44,12 @@ const RUN_LOOK: Readonly<Record<RunState, string | null>> = {
 const RUN = 'absolute inset-y-0';
 
 /** The show in episode order, as runs at the bar's measured width */
-function RunMap({ className, line }: Props) {
+function RunMap({ line }: Props) {
   const [ref, width] = useTrackWidth();
   const drawn = useMemo(() => drawRuns(line.runs, width), [line.runs, width]);
   const tick = line.airing ? pct(line.aired) : undefined;
   return (
-    <Track className={className} look={TRACK_LOOK.line} ref={ref}>
+    <Track look={TRACK_LOOK.line} ref={ref}>
       <i className="absolute inset-0 overflow-hidden rounded-2">
         {drawn.map((run) => {
           const look = RUN_LOOK[run.state];
@@ -75,9 +74,9 @@ function RunMap({ className, line }: Props) {
  * words and label say it all. Watched in order with no skips it is the
  * plain sliding fill it has always been; otherwise a map of the show.
  */
-function ShowProgressTrack({ className, line, slide }: Props) {
+function ShowProgressTrack({ line, slide }: Props) {
   if (!line.plain) {
-    return <RunMap className={className} line={line} />;
+    return <RunMap line={line} />;
   }
   const aired = pct(line.aired);
   const tick = line.airing ? aired : undefined;
@@ -85,7 +84,6 @@ function ShowProgressTrack({ className, line, slide }: Props) {
   return (
     <SlidingProgressTrack
       aired={aired}
-      className={className}
       slide={slide}
       tick={tick}
       watched={watched}

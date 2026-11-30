@@ -5,6 +5,7 @@ export {
   GOOGLE_UNVERIFIED_DESCRIPTION,
   isAuthNotice,
 } from './authNotice';
+export { ACCOUNT_GONE, ISSUER_TTL } from './authSession';
 export { awsHttpOptions } from './awsHttp';
 export {
   CACHE_LIFE,

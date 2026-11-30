@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
+import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ImportProblem, ImportRequest } from '@/lib/import/contract';
@@ -19,10 +20,11 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
 const { showToast } = await import('@/components/ui/toast/showToast');
-const { undoImport } = await import('./actions');
+const { startImport, undoImport } = await import('./actions');
 const { readLastImport } = await import('./lastImportStatus');
 const { importedCount } = await import('./importState');
 const { useImporter } = await import('./useImporter');
+const { pollUntilUndone } = await import('./undo');
 
 const CSV = [
   'Title,Date',
@@ -55,15 +57,22 @@ const topBoy = (index: number, episode: string): ImportProblem => ({
 
 const line = (value: unknown) => `${JSON.stringify(value)}\n`;
 
-type Call = Readonly<{ url: string; body: ImportRequest }>;
+type Call = Readonly<{
+  url: string;
+  body: ImportRequest;
+  signal: AbortSignal | null | undefined;
+}>;
 
 let calls: Call[];
 /** While set, a fix's write waits for it (an in-flight pick) */
 let holdFixes: Promise<void> | null;
+/** While set, the import's own chunks wait for it */
+let holdImport: Promise<void> | null;
 
 beforeEach(() => {
   calls = [];
   holdFixes = null;
+  holdImport = null;
   vi.mocked(showToast).mockClear();
   vi.mocked(undoImport).mockClear();
   refresh.mockClear();
@@ -71,7 +80,7 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body)) as ImportRequest;
-      calls.push({ body, url });
+      calls.push({ body, signal: init.signal, url });
       if (url.includes('dryRun=1')) {
         return new Response(
           line({
@@ -86,6 +95,9 @@ beforeEach(() => {
       const isFix = body.rows.some((row) => row.seriesId !== undefined);
       if (isFix && holdFixes) {
         await holdFixes;
+      }
+      if (!isFix && holdImport) {
+        await holdImport;
       }
       return new Response(
         isFix
@@ -279,6 +291,33 @@ describe('useImporter', () => {
     expect(runOf(hook).fixes['amb:top boy']).toMatchObject({
       status: 'sent',
     });
+  });
+
+  it('an earlier toast’s Undo leaves a newer pick of the same row alone', async () => {
+    const hook = await importedWithProblems();
+    vi.useFakeTimers();
+    try {
+      pickTopBoy(hook);
+      const first = vi.mocked(showToast).mock.lastCall?.[0];
+      act(() => first?.action?.onClick());
+      expect(runOf(hook).fixes['amb:top boy']).toBeUndefined();
+      pickTopBoy(hook);
+      const second = runOf(hook).fixes['amb:top boy'];
+
+      act(() => first?.action?.onClick());
+      expect(runOf(hook).fixes['amb:top boy']).toBe(second);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6000);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    // The newer pick is still sent when its grace ends
+    await waitFor(() =>
+      expect(runOf(hook).fixes['amb:top boy']).toMatchObject({
+        status: 'sent',
+      }),
+    );
   });
 
   it('counts a pick only once its write has answered', async () => {
@@ -478,6 +517,37 @@ describe('useImporter', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
+  it('stops, ready for Continue, when creating the import throws; a throwing Undo keeps the row (787f9213d)', async () => {
+    vi.mocked(startImport).mockRejectedValueOnce(new Error('network'));
+    const hook = renderHook(() => useImporter());
+    act(() => {
+      hook.result.current.onFiles([
+        new File([CSV], 'NetflixViewingHistory.csv', { type: 'text/csv' }),
+      ]);
+    });
+    await waitFor(() => {
+      const { state } = hook.result.current;
+      expect(state.step === 'check' && state.check.status).toBe('done');
+    });
+    act(() => hook.result.current.beginImport());
+    await waitFor(() =>
+      expect(runOf(hook)).toMatchObject({
+        importId: null,
+        phase: 'stopped',
+        stopReason: 'failed',
+      }),
+    );
+
+    vi.mocked(undoImport).mockRejectedValueOnce(new Error('network'));
+    const last = renderHook(() =>
+      useImporter({ createdAt: 1, importId: 'imp-0', written: 5 }),
+    );
+    await act(async () => {
+      await last.result.current.confirmLastUndo();
+    });
+    expect(last.result.current.lastImport.phase).toBe('idle');
+  });
+
   it('turns away a file that isn’t a CSV with a toast', () => {
     const hook = renderHook(() => useImporter());
     act(() =>
@@ -490,5 +560,261 @@ describe('useImporter', () => {
       tone: 'error',
     });
     expect(hook.result.current.state.step).toBe('upload');
+  });
+
+  // Next keeps the page in <Activity> across a server action's refresh: its
+  // effects are cleaned up, the import must carry on (62467ab77)
+  it('keeps the import running when the hook’s effects are cleaned up', async () => {
+    let release = () => {};
+    holdImport = new Promise((resolve) => {
+      release = resolve;
+    });
+    const hook = renderHook(() => useImporter());
+    act(() => {
+      hook.result.current.onFiles([
+        new File([CSV], 'NetflixViewingHistory.csv', { type: 'text/csv' }),
+      ]);
+    });
+    await waitFor(() => {
+      const { state } = hook.result.current;
+      expect(state.step === 'check' && state.check.status).toBe('done');
+    });
+    act(() => hook.result.current.beginImport());
+    await waitFor(() => expect(calls).toHaveLength(2));
+    hook.unmount();
+    expect(calls[1]?.signal?.aborted).toBe(false);
+    release();
+  });
+
+  it('a pick that lands after the import was left changes nothing, not even the nav (03c1d8657)', async () => {
+    let release = () => {};
+    holdFixes = new Promise((resolve) => {
+      release = resolve;
+    });
+    const hook = await importedWithProblems();
+    vi.useFakeTimers();
+    pickTopBoy(hook);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+    vi.useRealTimers();
+    await waitFor(() => expect(calls).toHaveLength(3));
+    act(() => hook.result.current.anotherFile());
+
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(hook.result.current.state.step).toBe('upload');
+    // Once for the import itself; never for the left import's pick
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts the rows a dry run answered, batch by batch (787f9213d)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            line({
+              alreadyWatched: 0,
+              matched: 1,
+              problems: [topBoy(0, 'Episode 1')],
+              seriesIds: [1],
+              status: 'checked',
+            }) +
+              line({
+                alreadyWatched: 0,
+                matched: 1,
+                problems: [],
+                seriesIds: [2],
+                status: 'checked',
+              }),
+          ),
+      ),
+    );
+    const hook = renderHook(() => useImporter());
+    act(() => {
+      hook.result.current.onFiles([
+        new File([CSV], 'NetflixViewingHistory.csv', { type: 'text/csv' }),
+      ]);
+    });
+    await waitFor(() => {
+      const { state } = hook.result.current;
+      expect(state.step === 'check' && state.check.status).toBe('done');
+    });
+    const { state } = hook.result.current;
+    expect(state.step === 'check' && state.check.checkedRows).toBe(3);
+  });
+
+  it('stops polling an Undo after about three minutes, with a toast (62467ab77)', async () => {
+    vi.mocked(readLastImport).mockClear();
+    vi.mocked(readLastImport).mockResolvedValue({
+      createdAt: 1,
+      importId: 'imp-1',
+      undoRequestedAt: 2,
+      written: 1,
+    });
+    vi.useFakeTimers();
+    const onUndone = vi.fn();
+    const polling = pollUntilUndone('imp-1', onUndone);
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    await polling;
+    expect(readLastImport).toHaveBeenCalledTimes(90);
+    expect(onUndone).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'Undo is taking longer than usual. It finishes on its own.',
+    });
+  });
+});
+
+describe('import-34: no fix write lands on a dead import', () => {
+  type Op =
+    | Readonly<{ kind: 'pick'; key: 'a' | 'b' }>
+    | Readonly<{ kind: 'wait'; ms: number }>
+    | Readonly<{ kind: 'toastUndo'; nth: number }>
+    | Readonly<{ kind: 'end'; how: 'undo' | 'leave' }>;
+
+  // Waits past the grace and toast Undos often: a toast that outlived its pick
+  const op: fc.Arbitrary<Op> = fc.oneof(
+    {
+      arbitrary: fc.record({
+        key: fc.constantFrom('a' as const, 'b' as const),
+        kind: fc.constant('pick' as const),
+      }),
+      weight: 3,
+    },
+    {
+      arbitrary: fc.record({
+        kind: fc.constant('wait' as const),
+        ms: fc.constantFrom(1000, 6000, 6000),
+      }),
+      weight: 3,
+    },
+    {
+      arbitrary: fc.record({
+        kind: fc.constant('toastUndo' as const),
+        nth: fc.nat(5),
+      }),
+      weight: 3,
+    },
+    fc.record({
+      how: fc.constantFrom('undo' as const, 'leave' as const),
+      kind: fc.constant('end' as const),
+    }),
+  );
+
+  const fixCalls = () =>
+    calls.filter((call) =>
+      call.body.rows.some((row) => row.seriesId !== undefined),
+    ).length;
+
+  it('after Undo or leaving no pick is sent; a toast’s Undo only drops its own pick while it waits', async () => {
+    vi.mocked(readLastImport).mockResolvedValue(null);
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(op, { maxLength: 10, minLength: 4 }),
+        async (ops) => {
+          calls = [];
+          vi.mocked(showToast).mockClear();
+          const hook = await importedWithProblems();
+          const rows =
+            hook.result.current.state.step === 'import'
+              ? hook.result.current.state.prepared.rows
+              : [];
+          vi.useFakeTimers();
+          try {
+            /** The toasts' picks: key, and when it was picked */
+            const picks: Array<
+              Readonly<{ key: string; at: number; undo: () => void }>
+            > = [];
+            /** Per key: the pick that is still waiting, if any */
+            const waiting = new Map<string, number>();
+            let now = 0;
+            let ended = false;
+            let fixesAtEnd = 0;
+            const settle = async (ms: number) => {
+              await act(async () => {
+                await vi.advanceTimersByTimeAsync(ms);
+              });
+              now += ms;
+              for (const [key, index] of waiting) {
+                if (now - picks[index]!.at >= 6000) {
+                  waiting.delete(key);
+                }
+              }
+            };
+
+            for (const o of ops) {
+              if (ended) {
+                break;
+              }
+              if (o.kind === 'pick') {
+                // The list offers a row once: a key waiting or sent is not picked again
+                if (waiting.has(o.key) || runOf(hook).fixes[o.key]) {
+                  continue;
+                }
+                act(() =>
+                  hook.result.current.pick({
+                    fix: {
+                      imported: 0,
+                      kind: 'picked',
+                      label: o.key,
+                      rows: 1,
+                      status: 'waiting',
+                    },
+                    key: o.key,
+                    rows: [{ ...rows[o.key === 'a' ? 0 : 1]!, seriesId: 19 }],
+                    toast: o.key,
+                  }),
+                );
+                const toast = vi.mocked(showToast).mock.lastCall?.[0];
+                waiting.set(o.key, picks.length);
+                picks.push({
+                  at: now,
+                  key: o.key,
+                  undo: () => toast?.action?.onClick(),
+                });
+              } else if (o.kind === 'wait') {
+                await settle(o.ms);
+              } else if (o.kind === 'toastUndo') {
+                const index = picks.length > 0 ? o.nth % picks.length : -1;
+                const target = picks[index];
+                if (target) {
+                  const before = runOf(hook).fixes[target.key];
+                  const wasWaiting = waiting.get(target.key) === index;
+                  act(() => target.undo());
+                  if (wasWaiting) {
+                    expect(runOf(hook).fixes[target.key]).toBeUndefined();
+                    waiting.delete(target.key);
+                  } else {
+                    expect(runOf(hook).fixes[target.key]).toBe(before);
+                  }
+                }
+              } else {
+                ended = true;
+                // Picks already on the wire may land; none may start from here
+                fixesAtEnd = fixCalls();
+                if (o.how === 'undo') {
+                  await act(async () => {
+                    await hook.result.current.confirmUndo();
+                  });
+                } else {
+                  act(() => hook.result.current.anotherFile());
+                }
+              }
+            }
+            if (ended) {
+              await settle(20_000);
+              expect(fixCalls()).toBe(fixesAtEnd);
+            }
+          } finally {
+            vi.useRealTimers();
+            hook.unmount();
+          }
+        },
+      ),
+      { numRuns: 20, seed: 20261130 },
+    );
   });
 });

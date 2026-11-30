@@ -7,6 +7,7 @@
   "devDependencies": {
     "@tvseri.es/typescript-config": "workspace:*",
     "@types/node": "catalog:",
+    "fast-check": "4.11.0",
     "typescript": "catalog:",
     "vitest": "5.1.2"
   },

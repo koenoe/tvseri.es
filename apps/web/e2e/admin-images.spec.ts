@@ -3,9 +3,9 @@ import { expect, type Page, test } from '@playwright/test';
 import { signInAs } from './helpers/session';
 
 /**
- * The admin image tray on a production build with the stub API:
- * only the admin gets it, a save answers at once and persists for everyone, a
- * failed save keeps the pick and says so.
+ * The admin image tray on a production build with the stub API: only the
+ * admin gets it, and a save answers at once and persists for everyone (a
+ * failed save: `tray/Tray.test.tsx`).
  */
 
 const SHOW = '/136315/the-bear';
@@ -77,7 +77,9 @@ test('a regular viewer never gets the tray or its requests', async ({
   expect(sent.requests).toBe(0);
 });
 
-test('an admin’s page view reads no image choices until the Admin row opens (the check above can fail)', async ({
+// The choices were once read on every series page view by an admin: now
+// only once the Remote's Admin row shows
+test('an admin’s page view reads no image choices until the Remote’s Admin row opens the tray, the only way in', async ({
   context,
   page,
 }) => {
@@ -86,23 +88,6 @@ test('an admin’s page view reads no image choices until the Admin row opens (t
   await page.goto(SHOW);
   await settled(page);
   expect(sent.requests).toBe(0);
-  await page
-    .getByRole('button', { name: /^More actions for The Bear/ })
-    .first()
-    .click();
-  await expect(
-    page.getByRole('menuitem', { name: /Hero images/ }),
-  ).toBeVisible();
-  await expect.poll(() => sent.requests).toBeGreaterThan(0);
-});
-
-test('an admin opens the tray from the Remote’s Admin row, the only way in on the page', async ({
-  context,
-  page,
-}) => {
-  await signInAs(context, 'sam');
-  await page.goto(SHOW);
-  await settled(page);
   await page.locator('main').hover();
   // no hover chip beside the hero's buttons
   await expect(page.getByRole('button', { name: /Hero images/ })).toHaveCount(
@@ -112,7 +97,10 @@ test('an admin opens the tray from the Remote’s Admin row, the only way in on 
     .getByRole('button', { name: /^More actions for The Bear/ })
     .first()
     .click();
-  await page.getByRole('menuitem', { name: /Hero images/ }).click();
+  const row = page.getByRole('menuitem', { name: /Hero images/ });
+  await expect(row).toBeVisible();
+  await expect.poll(() => sent.requests).toBeGreaterThan(0);
+  await row.click();
   await expect(tray(page)).toBeVisible();
 });
 
@@ -140,27 +128,4 @@ test('an admin picks a backdrop and saves it for everyone', async ({
     page.getByRole('radio', { name: /^Backdrop 2 of 24, saved/ }),
   ).toHaveAttribute('aria-checked', 'true');
   await expect(tray(page).getByText('Your pick · saved')).toBeVisible();
-});
-
-test('a failed save keeps the pick and offers Try again', async ({
-  context,
-  page,
-}) => {
-  await signInAs(context, 'sam');
-  await page.goto(`${SHOW}?images`);
-  const third = page.getByRole('radio', { name: /^Backdrop 3 of 24/ });
-  await third.click();
-  await page.route(`**${SHOW}**`, (route) =>
-    route.request().method() === 'POST' &&
-    'next-action' in route.request().headers()
-      ? route.fulfill({ body: '', status: 500 })
-      : route.continue(),
-  );
-  await page.getByRole('button', { name: 'Save for everyone' }).click();
-  await expect(
-    page.getByText('Couldn’t save. Visitors still see the old images.'),
-  ).toBeVisible();
-  await expect(tray(page)).toBeVisible();
-  await expect(third).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });

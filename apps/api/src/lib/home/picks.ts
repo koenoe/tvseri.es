@@ -16,7 +16,6 @@ import { fetchTvSeriesForPicks } from '@/lib/tmdb/series';
 import { withTitleTreatment } from './artwork';
 import { isDrawablePick, withGenreNames } from './pickItems';
 
-const MAX_ITEMS = 12;
 const SHARED_TTL = 7 * 86400;
 const GENRES_TTL = 30 * 86400;
 const GENRE_SAMPLE = 8;
@@ -48,10 +47,13 @@ export const pickReasonKeyword = (
 const fetchCandidates = async (
   sourceId: number,
 ): Promise<Candidates | undefined> => {
+  // Built without TMDB's genre list, the picks lose every genre name: an
+  // answer for this request, not one to keep for the week
+  let genresFailed = false;
   return readThrough<Candidates | undefined>(
     `home:because:v4:${sourceId}`,
     // An unknown show is not stored
-    (candidates) => (candidates ? SHARED_TTL : false),
+    (candidates) => (candidates && !genresFailed ? SHARED_TTL : false),
     async () => {
       const source = await fetchTvSeriesForPicks(sourceId);
       if (!source) {
@@ -75,7 +77,10 @@ const fetchCandidates = async (
               with_networks: network.id,
             })
           : undefined,
-        fetchGenresForTvSeries().catch(() => []),
+        fetchGenresForTvSeries().catch(() => {
+          genresFailed = true;
+          return [];
+        }),
       ]);
       const named = (series: TvSeries) => withGenreNames(series, genres);
 
@@ -151,9 +156,9 @@ export const becauseYouWatched = async (
 
   const owned = inLibrary(ids);
   return {
-    items: candidates.items
-      .filter((item) => !owned.has(item.series.id))
-      .slice(0, MAX_ITEMS),
+    // every candidate, not a row's worth: the web row skips what the rows
+    // above it draw and draws further down this list to keep its count
+    items: candidates.items.filter((item) => !owned.has(item.series.id)),
     source: {
       from,
       id: sourceId,
@@ -224,11 +229,12 @@ export const moreGenre = async (ids: LibraryIds): Promise<MoreGenre> => {
 
   const owned = inLibrary(ids);
   const items: ReadonlyArray<TvSeries> = discovered.items
+    // every drawable show, not a row's worth: the web row skips what the rows
+    // above it draw and reads on down this list to keep its count (home-18)
     .filter(
       (series) =>
         !!series.posterPath && !!series.title.trim() && !owned.has(series.id),
-    )
-    .slice(0, MAX_ITEMS);
+    );
 
   return {
     genre: {

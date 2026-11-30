@@ -7,8 +7,13 @@
   "devDependencies": {
     "@tvseri.es/typescript-config": "workspace:*",
     "@types/node": "catalog:",
+    "fast-check": "4.11.0",
     "typescript": "catalog:",
     "vitest": "5.1.2"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./vitestPools": "./src/vitestPools.ts"
   },
   "main": "./src/index.ts",
   "name": "@tvseri.es/utils",

@@ -5,7 +5,6 @@ import { type ReactElement, useId, useRef, useState } from 'react';
 import FoldPresence from '@/components/motion/FoldPresence';
 import ExpandButton from '@/components/ui/fold/ExpandButton';
 import cn from '@/lib/cn';
-import { useHiddenShows } from '@/lib/marking/hooks';
 import LeavingRows, {
   type LeavingRowsProps,
   ROW_GAPS,
@@ -109,9 +108,8 @@ export default function CappedRows({
   className,
   equalRows,
   gap,
-  ids,
   onSettled,
-  rows: allRows,
+  rows,
   sweeping = false,
 }: Readonly<{
   as?: 'div' | 'ul';
@@ -121,18 +119,12 @@ export default function CappedRows({
   /** These rows are drawn at one height (`data-equal-rows`, checked by the overflow spec) */
   equalRows?: boolean;
   gap: RowGap;
-  /** Each row's show: a show hidden from in progress in this tab leaves */
-  ids?: ReadonlyArray<number>;
   /** The rows that left have all gone */
   onSettled?: () => void;
   rows: ReadonlyArray<ReactElement>;
   /** The rows leaving now go together (Hide all): one after another */
   sweeping?: boolean;
 }>) {
-  const hidden = useHiddenShows();
-  const rows = ids
-    ? allRows.filter((_, index) => hidden[ids[index] ?? 0] !== true)
-    : allRows;
   const [open, setOpen] = useState(false);
   // The rows above the cut while the rest is drawn, by key: a row leaving
   // from there never pulls one up out of the fold (it would leave one list

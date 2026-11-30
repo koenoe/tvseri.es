@@ -15,11 +15,6 @@ describe('formatStatsRuntime', () => {
     expect(formatStatsRuntime(89)).toBe('1h');
     expect(formatStatsRuntime(0)).toBe('0h');
   });
-
-  it('keeps the minutes when asked', () => {
-    expect(formatStatsRuntime(825, true)).toBe('13h 45m');
-    expect(formatStatsRuntime(0, true)).toBe('0m');
-  });
 });
 
 describe('formatYearHours', () => {

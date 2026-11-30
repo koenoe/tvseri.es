@@ -144,16 +144,12 @@ async function rotatingSession(
 }
 
 async function rotatingRefresh(token: string) {
-  const ns = rotation.namespaceOf(token) ?? '';
-  const fault = rotation.stats(ns);
+  const fault = rotation.stats(rotation.namespaceOf(token) ?? '');
   if (fault.failWith) {
     fault.calls += 1;
     return json({ error: 'server_error' }, fault.failWith);
   }
   const outcome = rotation.refresh(token);
-  if (fault.delayMs > 0) {
-    await new Promise((resolve) => setTimeout(resolve, fault.delayMs));
-  }
   if (!outcome.ok) {
     return json(
       {
@@ -304,18 +300,11 @@ await serveOnLoopback(port, async (request, response) => {
       return send(json({ message: 'ns required' }, 400));
     }
     const action = url.pathname.slice('/__rotation'.length);
-    if (request.method === 'POST' && action === '/lapse') {
-      rotation.lapse(ns);
-    } else if (request.method === 'POST' && action === '/spend') {
-      rotation.spend(ns);
-    } else if (request.method === 'POST' && action === '/revoke') {
+    if (request.method === 'POST' && action === '/revoke') {
       rotation.revoke(ns);
     } else if (request.method === 'POST' && action === '/fault') {
       const failWith = url.searchParams.get('failWith');
-      rotation.fault(ns, {
-        delayMs: seconds(url.searchParams.get('delayMs'), 0),
-        failWith: failWith ? Number(failWith) : undefined,
-      });
+      rotation.fault(ns, failWith ? Number(failWith) : undefined);
     } else if (action !== '') {
       return send(json({ message: 'Not found (stub auth)' }, 404));
     }

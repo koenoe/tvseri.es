@@ -32,7 +32,6 @@ export type BulkOptions = Readonly<{
   onUndone?: () => void;
 }>;
 
-/** Undo of each op */
 const INVERSE: Readonly<Record<BulkLibraryOp, BulkLibraryOp>> = {
   'favourites-add': 'favourites-remove',
   'favourites-remove': 'favourites-add',

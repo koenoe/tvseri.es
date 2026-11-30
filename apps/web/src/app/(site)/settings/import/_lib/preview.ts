@@ -8,7 +8,12 @@ import { dayMonthYear, localParts } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';
 import { matchProvider } from '@/lib/import/providers';
 import type { ColumnMapping } from './columns';
-import { type DateOrder, type DateProblem, parseDate } from './parseDate';
+import {
+  type DateOrder,
+  type DateProblem,
+  isEmpty,
+  parseDate,
+} from './parseDate';
 
 export type PreviewField = 'show' | 'season' | 'episode' | 'date' | 'service';
 
@@ -43,9 +48,6 @@ const cell = (
 
 const looksLikeDate = (value: string) =>
   /^\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}$/.test(value.trim());
-
-const isEmpty = (value: unknown) =>
-  value === null || value === undefined || String(value).trim() === '';
 
 const formatDay = (timestamp: number, now: number | undefined) =>
   now === undefined

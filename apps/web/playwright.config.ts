@@ -25,12 +25,6 @@ const authPort = Number(process.env.STUB_AUTH_PORT ?? port + 1100);
 const stubSecret = 'local-stub-only';
 
 /**
- * `@perf` timing checks depend on the machine's load, so they are opt-in
- * (`E2E_PERF=1`) and never in CI.
- */
-const grepInvert = process.env.E2E_PERF ? undefined : /@perf/;
-
-/**
  * `E2E_CLASSIC_SCROLLBARS=1`: Chromium draws a classic 15px scrollbar, as on
  * GitHub's macOS runners, instead of the Mac's overlay one (which takes no
  * room). Playwright hides scrollbars in headless Chromium by default, and
@@ -98,7 +92,6 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   fullyParallel: true,
   ...(slow && { workers: Number(process.env.E2E_SLOW_WORKERS ?? 2) }),
-  ...(grepInvert && { grepInvert }),
   projects: [
     {
       name: 'chromium',
@@ -130,13 +123,10 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   testDir: './e2e',
   timeout: 45_000 * slowFactor,
-  // The trace recorder snapshots the whole DOM before every input action
-  // (~55,000 forced layouts per wheel step on a 1,000-row History): timing
-  // runs (`E2E_PERF=1`) go without it, or they measure Playwright, not the page.
   use: {
     baseURL,
     screenshot: 'only-on-failure',
-    trace: process.env.E2E_PERF ? 'off' : 'retain-on-failure',
+    trace: 'retain-on-failure',
   },
   webServer: [
     {

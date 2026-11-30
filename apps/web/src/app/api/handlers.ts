@@ -1,10 +1,9 @@
 import { TMDB_ID_PATTERN } from '@tvseri.es/constants';
 import 'server-only';
 
+import { ACCOUNT_GONE } from '@tvseri.es/constants';
 import { unstable_rethrow } from 'next/navigation';
 import type { NextRequest } from 'next/server';
-
-import { ACCOUNT_GONE } from '@/auth/accountGone';
 import { isAccountGone } from '@/auth/me';
 import { getViewer, type Viewer } from '@/auth/viewer';
 import { ApiError } from '@/lib/api/client';

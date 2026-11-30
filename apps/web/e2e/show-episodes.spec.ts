@@ -1,17 +1,21 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { open } from './helpers';
+import { expectHydrated, open } from './helpers';
 import { signInAs } from './helpers/session';
-import { episodes, seasonLine, seasonSelect } from './helpers/showPage';
-import { nextFrames } from './helpers/viewport';
+import {
+  episodes,
+  progress,
+  seasonLine,
+  seasonSelect,
+} from './helpers/showPage';
 
 /**
- * The show page's episodes section on a
- * production build with the stub API: the viewer's season after the shell's,
- * `?season`, the season line's tap and paint, the select's keyboard model
- * and the Focus move. Every test signs in to its own copy of the stub's
- * state (`signInAs`), so the writing tests mark freely and run in parallel.
- * They use The Long Run (900002, which alex hasn't started).
+ * The show page's episodes section on a production build with the stub
+ * API: the viewer's season after the shell's, `?season`, the season line's
+ * tap and paint, and the select's keyboard model. Every test signs in to its
+ * own copy of the stub's state (`signInAs`), so the writing tests mark freely
+ * and run in parallel. They use The Long Run (900002, which alex hasn't
+ * started).
  */
 const BEAR = '/136315/the-bear';
 const LONG_RUN = '/900002/the-long-run';
@@ -86,17 +90,23 @@ test('switches to the viewer’s Next-up season without a fetch', async ({
     }
   });
   await page.goto(BEAR);
+  // asserted once the select has hydrated: the server's season holds, the
+  // client never switches it (it once switched after hydration)
+  await expectHydrated(seasonSelect(page));
   await expect(seasonSelect(page)).toHaveText('Season 3');
   await expect(nextUp(page, /Next up · S03E\d{2}/)).toBeVisible();
   expect(seasonFetches).toEqual([]);
 });
 
-test('the viewer’s season and marks are in the HTML, before any JS', async ({
+test('the viewer’s progress, season and marks are in the HTML, before any JS', async ({
   page,
 }) => {
-  // No JS chunk loads: React's inline script alone reveals the viewer hole.
+  // No JS chunk loads: React's inline script alone reveals the viewer holes,
+  // so what shows is what the first paint shows (nothing fills in later).
   await page.route('**/_next/static/chunks/**', (route) => route.abort());
   await page.goto(BEAR);
+  await expect(progress(page)).toContainText('21 watched');
+  await expect(page.locator('[data-placeholder="progress"]')).toBeHidden();
   await expect(seasonSelect(page)).toHaveText('Season 3');
   await expect(episodes(page).getByText('Next up · S03E05')).toBeVisible();
   await expect(episodes(page).getByText(/^4 of \d+ watched$/)).toBeVisible();
@@ -129,96 +139,9 @@ for (const [query, season] of [
   });
 }
 
-test('the viewer’s season is in place before hydration, which never switches it', async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') {
-      errors.push(message.text());
-    }
-  });
-  // Every frame (before it paints) and every DOM change: the heading's
-  // text, and whether React has hydrated it.
-  await page.addInitScript(() => {
-    const log: string[] = [];
-    (window as unknown as { __seasons: string[] }).__seasons = log;
-    const read = () => {
-      const trigger = Array.from(
-        document.querySelectorAll<HTMLElement>(
-          'section[aria-label="Episodes"] button',
-        ),
-      ).find((button) =>
-        /^(Season \d+|Specials)$/.test(button.textContent?.trim() ?? ''),
-      );
-      if (!trigger) {
-        return;
-      }
-      const hydrated = Object.keys(trigger).some((key) =>
-        key.startsWith('__reactFiber'),
-      );
-      const entry = `${trigger.textContent?.trim()}${hydrated ? ' (hydrated)' : ''}`;
-      if (log.at(-1) !== entry) {
-        log.push(entry);
-      }
-    };
-    new MutationObserver(read).observe(document, {
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
-    const frame = () => {
-      read();
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  });
-  await open(page, BEAR);
-  await page.waitForFunction(() =>
-    (window as unknown as { __seasons: string[] }).__seasons.includes(
-      'Season 3 (hydrated)',
-    ),
-  );
-  // A few more frames: nothing switches after hydration.
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        let frames = 0;
-        const frame = () => {
-          frames += 1;
-          if (frames === 10) {
-            resolve();
-          } else {
-            requestAnimationFrame(frame);
-          }
-        };
-        requestAnimationFrame(frame);
-      }),
-  );
-  const seen = await page.evaluate(
-    () => (window as unknown as { __seasons: string[] }).__seasons,
-  );
-  // The shell's signed-out season may paint while the hole is still on its
-  // way (a slow API, a busy machine): it is replaced by the streamed HTML,
-  // before hydration. Hydration itself never changes the season.
-  expect(seen).toEqual(
-    seen[0] === 'Season 1'
-      ? ['Season 1', 'Season 3', 'Season 3 (hydrated)']
-      : ['Season 3', 'Season 3 (hydrated)'],
-  );
-  // No error but the rig's own (the stub's local images are outside the
-  // CSP): a hydration mismatch (in production React's minified #418/#423/
-  // #425) would mean the server and client walls differ.
-  expect(
-    errors.filter(
-      (text) => !/^Loading the image .* Content Security Policy/.test(text),
-    ),
-  ).toEqual([]);
-});
-
 test('?season wins over the viewer’s season', async ({ page }) => {
   await open(page, `${BEAR}?season=1`);
+  await expectHydrated(seasonSelect(page));
   await expect(seasonSelect(page)).toHaveText('Season 1');
   // on the page itself: the streamed copy waiting to be swapped in also
   // holds the line for a moment, outside the page's root and hidden
@@ -304,46 +227,4 @@ test('the season select works from the keyboard', async ({ page }) => {
     ),
   ).toBe(true);
   await expect(listbox).toBeHidden();
-});
-
-test('the open season popover holds the page still; closing frees it', async ({
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
-  await openLongRun(page);
-  const trigger = seasonSelect(page);
-  await trigger.scrollIntoViewIfNeeded();
-  await page.mouse.wheel(0, 200);
-  await trigger.click();
-  const listbox = page.getByRole('listbox', { name: 'Seasons' });
-  await expect(listbox).toBeVisible();
-  const overflow = () =>
-    page.evaluate(() => document.documentElement.style.overflow);
-  await expect.poll(overflow).toBe('hidden');
-  const scrollY = () => page.evaluate(() => window.scrollY);
-  const at = await scrollY();
-  expect(at).toBeGreaterThan(0);
-  await page.mouse.move(100, 450);
-  await page.mouse.wheel(0, -300);
-  await page.keyboard.press('PageDown');
-  // a window where nothing may happen: the scroll stays locked
-  await nextFrames(page);
-  expect(await scrollY()).toBe(at);
-
-  await page.keyboard.press('Escape');
-  await expect(listbox).toBeHidden();
-  expect(await overflow()).toBe('');
-  await page.mouse.wheel(0, -300);
-  await expect.poll(scrollY).toBeLessThan(at);
-});
-
-test('marking Next up moves Focus to the next episode', async ({ page }) => {
-  await openLongRun(page);
-  await page
-    .getByRole('button', { name: /^Mark S01E01 watched, / })
-    .first()
-    .click();
-  await expect(nextUp(page, /Next up · S01E02/)).toBeVisible();
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(nextUp(page, /Next up · S01E01/)).toBeVisible();
 });

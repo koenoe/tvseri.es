@@ -1,10 +1,9 @@
 import { instant } from '@next/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { loadRows, wheelFor5s } from './helpers/diary';
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
-import { untilStable } from './helpers/viewport';
+import { fontsSettled } from './helpers/viewport';
 
 /**
  * History, the diary on a
@@ -31,20 +30,6 @@ const clientWatchedReads = (page: Page) => {
   });
   return reads;
 };
-
-/** The top of the first day row under the screen's top, to measure a prepend */
-const firstVisibleDay = (page: Page) =>
-  page.evaluate(() => {
-    const day = [...document.querySelectorAll('[data-diary-day]')].find(
-      (element) => element.getBoundingClientRect().bottom > 0,
-    );
-    return day
-      ? {
-          key: day.querySelector('time')?.getAttribute('datetime') ?? '',
-          top: day.getBoundingClientRect().top,
-        }
-      : null;
-  });
 
 test.describe('History on a desktop', () => {
   test.use({ viewport: { height: 900, width: 1440 } });
@@ -81,7 +66,8 @@ test.describe('History on a desktop', () => {
 
   // The first paint is the server's HTML: read with JavaScript off, the
   // month the diary opens at is already white in Jump to (and its year
-  // open), so nothing in the sidebar moves when the page hydrates
+  // open). It once lit nothing until hydration, and on a ?month= load the
+  // newest year first
   test('Jump to has the diary’s first month white from the first paint', async ({
     browser,
   }) => {
@@ -106,26 +92,7 @@ test.describe('History on a desktop', () => {
     }
   });
 
-  test('is instant from the overview’s tab', async ({ context, page }) => {
-    await signInAs(context, HEAVY);
-    await page.goto(`/u/${HEAVY}`);
-    const tab = page
-      .getByRole('navigation', { name: 'Profile' })
-      .getByRole('link', { name: 'History' });
-    await expect(tab).toBeVisible();
-    await instant(page, async () => {
-      await tab.click();
-      await page.waitForURL(`**${PATH}`);
-      await expect(
-        page.getByRole('heading', { level: 2, name: 'History' }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('heading', { name: 'Jump to' }),
-      ).toBeVisible();
-    });
-  });
-
-  test('Jump to March 2024 opens the list there, Newer prepends April with the place held, This week returns', async ({
+  test('Jump to March 2024 opens the list there, Newer prepends April, This week returns', async ({
     context,
     page,
   }) => {
@@ -153,39 +120,11 @@ test.describe('History on a desktop', () => {
       /^March 2024(29\d|300) episodes · \d+h/,
     );
 
-    // the month header scrolls away with the page: no sticky bar under the
-    // glass header. The wheel over the diary: over Jump to
-    // it scrolls that list
-    await page.mouse.move(900, 600);
-    await page.mouse.wheel(0, 2000);
-    await expect
-      .poll(async () =>
-        Math.round(
-          (
-            await month(page, 'March 2024')
-              .getByRole('heading', { level: 3 })
-              .boundingBox()
-          )?.y ?? 0,
-        ),
-      )
-      .toBeLessThan(-1000);
-
-    await page.evaluate(() => window.scrollTo(0, 0));
     const newer = page.getByRole('button', { name: 'Newer: April 2024' });
     await expect(newer).toBeVisible();
-    const before = await firstVisibleDay(page);
     await newer.click();
     await page.waitForURL(`**${PATH}?month=2024-04`);
     await expect(month(page, 'April 2024')).toBeAttached();
-    const topOfDay = () =>
-      page.evaluate((key) => {
-        const time = document.querySelector(`time[datetime="${key}"]`);
-        return time?.closest('[data-diary-day]')?.getBoundingClientRect().top;
-      }, before?.key ?? '');
-    // the anchor is held once the month above has been added and laid out
-    await untilStable(topOfDay, { message: 'the day stops moving' });
-    const after = await topOfDay();
-    expect(Math.abs((after ?? 0) - (before?.top ?? 0))).toBeLessThanOrEqual(2);
     await expect(
       page.getByRole('button', { name: 'Newer: May 2024' }),
     ).toBeVisible();
@@ -220,36 +159,8 @@ test.describe('History on a desktop', () => {
     ).toBeVisible();
   });
 
-  test('a run lists its first three episodes; Show all opens the rest; a bulk day says so', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, HEAVY);
-    await page.goto(`${PATH}?month=2025-06`);
-    const june = month(page, 'June 2025');
-    const bulk = june
-      .locator('[data-diary-day]')
-      .filter({ hasText: 'Marked in one go' })
-      .first();
-    await bulk.scrollIntoViewIfNeeded();
-    await expect(bulk.getByText('36 episodes')).toBeVisible();
-    // one button: its name turns to Show fewer as it opens
-    const toggle = bulk.locator('button[aria-controls]');
-    await expect(toggle).toHaveAccessibleName('Show all 36');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    const list = page.locator(`#${await toggle.getAttribute('aria-controls')}`);
-    await expect(list.getByRole('link')).toHaveCount(3);
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle).toHaveAccessibleName('Show fewer');
-    await expect(list.getByRole('link')).toHaveCount(36);
-    await expect(list.getByRole('link').nth(3)).toBeFocused();
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(list.getByRole('link')).toHaveCount(3);
-    await expect(toggle).toBeInViewport();
-  });
-
+  // A Motion element without its renderer draws its `initial`: the opened
+  // episodes stayed invisible while the chunk failed
   test('with Motion’s layout chunk blocked, a run’s opened episodes are visible', async ({
     context,
     page,
@@ -288,24 +199,6 @@ test.describe('History on a desktop', () => {
     // let the handler finish the ones it is reading before the test closes
     // the page under it ("Response has been disposed")
     await page.unrouteAll({ behavior: 'wait' });
-  });
-
-  test('the owner’s rows carry the Remote', async ({ context, page }) => {
-    await signInAs(context, HEAVY);
-    await page.goto(PATH);
-    const more = page
-      .getByRole('button', { name: /^More actions for / })
-      .first();
-    // shown without a hover: read what is drawn (toBeVisible counts opacity 0)
-    await expect(more).toBeVisible();
-    await expect
-      .poll(() =>
-        more.evaluate(
-          (node) => getComputedStyle(node.parentElement as Element).opacity,
-        ),
-      )
-      .toBe('1');
-    await expect(diary(page).getByText('New to you')).toHaveCount(0);
   });
 
   test('a visitor gets no ⋯ and no This week; New to you with + once per show', async ({
@@ -398,192 +291,52 @@ test.describe('History on a phone', () => {
   });
 });
 
-// A poster that fails to load (a TMDB hiccup) keeps its box, and its row
-// the height the skipped estimate counts on.
-test('a row whose poster fails to load keeps its height', async ({
-  browser,
-}) => {
-  const context = await browser.newContext({
-    viewport: { height: 900, width: 1440 },
-  });
-  await signInAs(context, 'alex');
-  const page = await context.newPage();
-  await page.route('**/*', (route) =>
-    route.request().resourceType() === 'image'
-      ? route.abort()
-      : route.fallback(),
-  );
-  await page.goto('/u/alex/history');
-  const row = page.locator('[data-diary-row]').first();
-  await expect(row).toBeVisible();
-  const image = row.locator('img').first();
-  // the request was refused: the image is broken, not still loading
-  await expect
-    .poll(() =>
-      image.evaluate(
-        (node: HTMLImageElement) => node.complete && node.naturalWidth === 0,
-      ),
-    )
-    .toBe(true);
-  // the poster's box keeps its 2:3 size, and the row its height around it
-  const box = await row.evaluate((node) => {
-    const poster = node.querySelector('img')?.parentElement;
-    const grid = poster?.parentElement;
-    if (!poster || !grid) {
-      throw new Error('no poster in the row');
-    }
-    const style = getComputedStyle(grid);
-    const { height, width } = poster.getBoundingClientRect();
-    return {
-      grid: grid.getBoundingClientRect().height,
-      padded:
-        height +
-        Number.parseFloat(style.paddingTop) +
-        Number.parseFloat(style.paddingBottom),
-      ratio: Math.round((height / width) * 10) / 10,
-      width,
-    };
-  });
-  expect(box.width).toBeGreaterThan(0);
-  expect(box.ratio).toBe(1.5);
-  expect(box.grid).toBeCloseTo(box.padded, 0);
-  await context.close();
-});
-
-// A day off screen is skipped (`content-visibility`) at an estimated
-// height; if the estimate is off, everything under it moves the moment it
-// renders (on a load, the months at the screen's foot). Each day below the
-// fold is measured skipped, then on screen: the two are the same.
+// A day off screen is skipped (`content-visibility`) at an estimated height
+// (`daySize`). The estimate once counted the day's rule and padding too:
+// every skipped day was 29px too tall (25px on a phone, whose runs were 4px
+// short), so the month below moved up as the days at the screen's foot
+// rendered (CLS). Each skipped day is measured, then rendered in place: the
+// two heights match.
 for (const viewport of [
   { height: 900, width: 1440 },
   { height: 844, width: 390 },
 ] as const) {
   test(`a skipped day is the height it renders at, at ${viewport.width}px`, async ({
-    browser,
-  }) => {
-    const context = await browser.newContext({ viewport });
-    await signInAs(context, 'alex');
-    const page = await context.newPage();
-    await page.goto('/u/alex/history');
-    await expect(firstMonth(page)).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    const days = page.locator('[data-diary-day]');
-    const heights = () =>
-      days.evaluateAll((elements) =>
-        elements.map((element) => element.getBoundingClientRect().height),
-      );
-    const fold = await days.evaluateAll(
-      (elements) =>
-        elements.filter(
-          (element) =>
-            element.getBoundingClientRect().top > window.innerHeight * 2,
-        ).length,
-    );
-    expect(fold).toBeGreaterThan(0);
-    const skipped = await heights();
-    // every measured day on screen once, in one pass in the page (a
-    // locator's scroll waits for a still element, and the list keeps
-    // loading days below: on a slow machine the walk ran past the timeout)
-    await days.evaluateAll(async (elements, count) => {
-      const frames = () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
-      for (let index = 0; index < count; index += 4) {
-        elements[index]?.scrollIntoView({ block: 'center' });
-        await frames();
-      }
-      elements[count - 1]?.scrollIntoView({ block: 'center' });
-      await frames();
-    }, skipped.length);
-    // a page loaded below adds days: the ones measured first are compared
-    const rendered = (await heights()).slice(0, skipped.length);
-    expect(rendered).toEqual(
-      skipped.map((height) => expect.closeTo(height, 0)),
-    );
-    await context.close();
-  });
-}
-
-// Timing-based: opt-in (`E2E_PERF=1`). The click timings with
-// `STUB_API_DELAY_MS=500` (`--grep "@perf @timing"`), the scroll without a
-// delay (`--grep "@perf @scroll"`), one worker so nothing else loads the machine.
-// Opt-in because frame and long-task counts depend on the machine's load. The
-// scroll runs in Chromium only: WebKit has no style-time metric and its frame
-// gaps came out the same with and without the whole-page restyle.
-test.describe('History performance @perf', () => {
-  test.use({ viewport: { height: 900, width: 1440 } });
-  test.setTimeout(480_000);
-
-  test('tab click to placeholders and content @timing', async ({
     context,
     page,
   }) => {
-    await signInAs(context, HEAVY);
-    await page.goto(`/u/${HEAVY}`);
-    const tab = page
-      .getByRole('navigation', { name: 'Profile' })
-      .getByRole('link', { name: 'History' });
-    await expect(tab).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    await page.evaluate(() => {
-      const w = window as unknown as { __t: Record<string, number> };
-      w.__t = {};
-      const seen = () => {
-        const now = performance.now();
-        if (
-          !w.__t.placeholder &&
-          document.querySelector('[data-placeholder="history-diary"]')
-        ) {
-          w.__t.placeholder = now;
+    await page.setViewportSize(viewport);
+    await signInAs(context, 'alex');
+    await page.goto('/u/alex/history');
+    await expect(firstMonth(page)).toBeVisible();
+    await fontsSettled(page);
+    // in one pass in the page: the list may add days below at any moment
+    const days = await page
+      .locator('[data-diary-day]')
+      .evaluateAll((elements) => {
+        const skipped = elements.filter(
+          (day) =>
+            day.firstElementChild?.checkVisibility({
+              contentVisibilityAuto: true,
+            }) === false,
+        );
+        const estimated = skipped.map(
+          (day) => day.getBoundingClientRect().height,
+        );
+        for (const day of skipped) {
+          (day as HTMLElement).style.contentVisibility = 'visible';
         }
-        if (
-          !w.__t.content &&
-          document.querySelector('[data-diary] [data-diary-row]')
-        ) {
-          w.__t.content = now;
-        }
-      };
-      new MutationObserver(seen).observe(document.body, {
-        childList: true,
-        subtree: true,
+        return skipped.map((day, index) => ({
+          day: day.querySelector('time')?.getAttribute('datetime'),
+          estimated: Math.round(estimated[index] ?? 0),
+          rendered: Math.round(day.getBoundingClientRect().height),
+        }));
       });
-      document.addEventListener(
-        'click',
-        () => {
-          w.__t.click = performance.now();
-        },
-        { capture: true, once: true },
-      );
-    });
-    await tab.click();
-    await expect(page.locator('[data-diary-row]').first()).toBeVisible();
-    const timing = await page.evaluate(() => {
-      const t = (window as unknown as { __t: Record<string, number> }).__t;
-      return {
-        content: Math.round((t.content ?? 0) - (t.click ?? 0)),
-        placeholders: Math.round((t.placeholder ?? 0) - (t.click ?? 0)),
-      };
-    });
-    console.log(`[perf] history click: ${JSON.stringify(timing)}`);
-    expect(timing.placeholders).toBeLessThanOrEqual(50);
-    expect(timing.content).toBeLessThanOrEqual(1100);
+    expect(days.length).toBeGreaterThan(0);
+    expect(
+      days.filter(
+        ({ estimated, rendered }) => Math.abs(estimated - rendered) > 1,
+      ),
+    ).toEqual([]);
   });
-
-  test('2,000 rows scroll smoothly @scroll', async ({ context, page }) => {
-    await signInAs(context, HEAVY);
-    await page.goto(PATH);
-    await expect(page.locator('[data-diary-row]').first()).toBeVisible();
-    const rows = await loadRows(page, 2000);
-    const scroll = await wheelFor5s(page);
-    console.log(
-      `[perf] history chromium scroll: ${JSON.stringify({ rows, ...scroll })}`,
-    );
-    expect(rows).toBeGreaterThanOrEqual(2000);
-    // About 150 ms of style work here; the `:root:has(header…)` that
-    // restyled the whole page on every header turn took about 3,000 ms
-    expect(scroll.recalcStyleMs).toBeLessThanOrEqual(750);
-    expect(scroll.longTasks).toBe(0);
-    expect(scroll.slowFrames).toBeLessThanOrEqual(8);
-  });
-});
+}

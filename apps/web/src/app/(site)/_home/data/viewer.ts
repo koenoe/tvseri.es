@@ -30,9 +30,10 @@ import { within } from './within';
  */
 /**
  * How long the shared rows wait for the library and Continue watching's
- * shows before they draw without them (unfiltered, nothing claimed): far
- * under the reads' own 10 s timeout, so a slow read never holds the page
- * behind its placeholders
+ * shows before they draw without them (unfiltered, nothing claimed), and
+ * the toy slot for If you liked before it draws the toy: far under the
+ * reads' own 10 s timeout, so a slow read never holds the page behind its
+ * placeholders
  */
 const PLAN_WAIT_MS = 3000;
 
@@ -43,13 +44,20 @@ const viewerRows = cache((accessToken: string, day: string): HomeRows => {
     PLAN_WAIT_MS,
     null,
   );
-  const ownPaths = Promise.all([shared.toy, library]).then(([toy, ids]) =>
-    ids && isConnectedBy(toy) ? getOwnPaths(ids, day, sharedStart(toy)) : [],
+  // a cold Connected by search can take the read's whole timeout: the toy
+  // waits for it as long as for the library, then plans the day's paths
+  const ownPaths = within(
+    Promise.all([shared.toy, library]).then(([toy, ids]) =>
+      ids && isConnectedBy(toy) ? getOwnPaths(ids, day, sharedStart(toy)) : [],
+    ),
+    PLAN_WAIT_MS,
+    [],
   );
   return planHome(shared, {
     becauseYouWatched: readBecauseYouWatched(accessToken, day),
     continueWatching: within(continueShowIds(accessToken), PLAN_WAIT_MS, []),
     ifYouLiked: isIfYouLikedDay(day) ? getIfYouLiked(accessToken, day) : null,
+    inTime: (plan, fallback) => within(plan, PLAN_WAIT_MS, fallback),
     library,
     moreGenre: readMoreGenre(accessToken),
     ownPaths,

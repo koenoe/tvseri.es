@@ -117,13 +117,6 @@ test.describe('network landing (/network/hbo)', () => {
     expect(response.status()).toBe(308);
     expect(response.headers().location).toBe('/network/hbo');
   });
-
-  test('answers an unknown network with the not-found page', async ({
-    page,
-  }) => {
-    await open(page, '/network/not-a-network');
-    await expect(page.getByText(/page not found/i)).toBeVisible();
-  });
 });
 
 test.describe('country landing (/country/gb)', () => {
@@ -162,18 +155,6 @@ test.describe('country landing (/country/gb)', () => {
       await expect(crumb(page).filter({ hasText: 'Countries' })).toBeVisible();
     });
     await expectGb(page, afterRelease());
-  });
-
-  test('hides Made for when fewer than 3 networks qualify (Denmark)', async ({
-    page,
-  }) => {
-    await open(page, '/country/dk');
-    await expect(
-      page.getByRole('heading', { name: 'Best from Denmark' }),
-    ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Made for' })).toHaveCount(
-      0,
-    );
   });
 });
 

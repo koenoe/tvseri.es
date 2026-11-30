@@ -138,7 +138,6 @@ export function followNobodyLine(followers: number): string {
     : `${how}; the ${inWords(followers)} people below already follow you.`;
 }
 
-/** The Circle's fixed lines */
 export const CIRCLE_COPY = {
   /** At most 100 rows (`capped`) */
   capped: 'Showing your 100 most recent follows',

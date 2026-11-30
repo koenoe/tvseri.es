@@ -1,16 +1,12 @@
 import Link from 'next/link';
 
-import {
-  calendarGlyph,
-  globeGlyph,
-  languageGlyph,
-  tagGlyph,
-  variantBuildingGlyph,
-  variantHourglassGlyph,
-} from '@/components/ui/icon/glyphs';
-import type { Glyph } from '@/components/ui/icon/types';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { LENS_KEYS, LENS_LABELS, type LensKey } from '../../_data/hubTiles';
+import {
+  LENS_GLYPHS,
+  LENS_KEYS,
+  LENS_LABELS,
+  type LensKey,
+} from '../../_data/hubTiles';
 import { getLensPanels } from '../../_data/lenses';
 import type { LensTileView } from '../../_data/lensModel';
 import { LensGridFailed } from './LensGridSkeleton';
@@ -18,15 +14,6 @@ import LensPanel from './LensPanel';
 import LensTileBody from './LensTileBody';
 import LensTileButton from './LensTileButton';
 import { lensTileStyles } from './tileStyles';
-
-const CALM_GLYPH: Readonly<Record<LensKey, Glyph>> = {
-  country: globeGlyph,
-  decade: calendarGlyph,
-  duration: variantHourglassGlyph,
-  language: languageGlyph,
-  network: variantBuildingGlyph,
-  theme: tagGlyph,
-};
 
 function LensTile({
   first,
@@ -38,7 +25,7 @@ function LensTile({
   const loading = lens === 'duration' ? 'eager' : 'lazy';
   const body = (
     <LensTileBody
-      calmGlyph={CALM_GLYPH[lens]}
+      calmGlyph={LENS_GLYPHS[lens]}
       first={first}
       loading={loading}
       tile={tile}

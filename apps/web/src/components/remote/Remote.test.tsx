@@ -226,6 +226,31 @@ describe('ShowRemote', () => {
     await closed();
   });
 
+  // The desktop ⋯ is a popover with no dim: it holds the page's scroll lock
+  // while it is open, and every way it closes lets go
+  it('locks the page while open; Escape, a click outside and the ⋯ again free it', async () => {
+    const locked = () => document.documentElement.style.overflow === 'hidden';
+    renderShow(fake({}));
+    expect(locked()).toBe(false);
+
+    await userEvent.click(trigger());
+    expect(locked()).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(locked()).toBe(false);
+
+    await userEvent.click(trigger());
+    expect(locked()).toBe(true);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }));
+    await closed();
+    expect(locked()).toBe(false);
+
+    await userEvent.click(trigger());
+    await userEvent.click(trigger());
+    await closed();
+    expect(locked()).toBe(false);
+  });
+
   it('draws the extra section (Admin) after a rule, in the grid and the letters', async () => {
     const select = vi.fn();
     const icon = { outline: <path d="M0 0" /> };

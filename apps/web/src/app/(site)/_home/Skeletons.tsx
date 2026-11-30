@@ -39,7 +39,6 @@ import WhereSetGhost from './toy/where-set/WhereSetGhost';
 
 const GHOST = GHOST_LOOK.loading;
 
-/** The spotlight placeholder's lines and dots, as the slide draws them */
 /** The rank's outline label (`Badge` label): a 24px pill */
 const RANK_BAR = cn('h-6 w-44 rounded-full', GHOST);
 const TITLE_BOX = cn(

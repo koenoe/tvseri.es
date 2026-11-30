@@ -284,29 +284,6 @@ export async function signInAs(
 }
 
 /**
- * Signs in as `viewer` with the display cookie naming `username` instead:
- * the owner's view of a page whose owner is not a stub viewer (the Stats
- * fixtures' `lena`). Only the display cookie decides what the shell holds
- * for its owner; nothing else on the page may depend on it.
- */
-export async function signInShownAs(
-  context: BrowserContext,
-  viewer: StubViewer,
-  username: string,
-): Promise<void> {
-  await signInAs(context, viewer);
-  await context.addCookies([
-    {
-      domain: 'localhost',
-      name: USER_DISPLAY_COOKIE_NAME,
-      path: '/',
-      sameSite: 'Lax',
-      value: username,
-    },
-  ]);
-}
-
-/**
  * Gives a context the library hint a browser keeps once it has seen the
  * viewer's library (`lib/viewer/htmlHints.ts`): the tracked show ids for that
  * account, in place before the first paint. Call it before the first
@@ -343,13 +320,6 @@ export type RotatingSession = Readonly<{
   /** The session cookie value the browser starts with. */
   cookie: string;
   stats: () => Promise<RefreshStats>;
-  /** Moves the family's used refresh tokens past the issuer's reuse window. */
-  lapse: () => Promise<void>;
-  /**
-   * Refreshes the browser's refresh token elsewhere (another server instance,
-   * a dev server since restarted); the browser never gets the new cookie.
-   */
-  spendElsewhere: () => Promise<void>;
   /** Revokes the family's refresh tokens (a definitive rejection). */
   revoke: () => Promise<void>;
   /** Makes `/token` answer `failWith` (e.g. 503), or clears it. */
@@ -378,23 +348,20 @@ const rotationCall = async (
  * Signs a context in with a session whose refresh tokens rotate exactly like
  * the real issuer's (single use, with a reuse window). `accessSeconds` is the
  * lifetime left on the first access token: 0 means already expired, so the
- * next request that may refresh does. `reuseSeconds` is the issuer's reuse
- * window (300 as deployed; 0 = no grace). The cookie is host-only, like the
- * one the server writes, so a refresh replaces it instead of adding a copy.
+ * next request that may refresh does. The issuer's reuse window is 300 s, as
+ * deployed. The cookie is host-only, like the one the server writes, so a
+ * refresh replaces it instead of adding a copy.
  */
 export async function signInRotating(
   context: BrowserContext,
   viewer: StubViewer,
   baseURL: string,
-  {
-    accessSeconds = 0,
-    reuseSeconds = 300,
-  }: Readonly<{ accessSeconds?: number; reuseSeconds?: number }> = {},
+  { accessSeconds = 0 }: Readonly<{ accessSeconds?: number }> = {},
 ): Promise<RotatingSession> {
   const info = test.info();
   const ns = `${runId}-${info.testId}-${info.repeatEachIndex}-${info.retry}`;
   const response = await fetch(
-    `${stubAuthUrl}/__session?user=${viewer}&ns=${ns}&rotate=1&access=${accessSeconds}&reuse=${reuseSeconds}&format=json`,
+    `${stubAuthUrl}/__session?user=${viewer}&ns=${ns}&rotate=1&access=${accessSeconds}&format=json`,
   );
   if (!response.ok) {
     throw new Error(`auth stub answered ${response.status}`);
@@ -422,14 +389,8 @@ export async function signInRotating(
         query: failWith ? `&failWith=${failWith}` : '',
       });
     },
-    lapse: async () => {
-      await rotationCall('/lapse', ns);
-    },
     revoke: async () => {
       await rotationCall('/revoke', ns);
-    },
-    spendElsewhere: async () => {
-      await rotationCall('/spend', ns);
     },
     stats: () => rotationCall('', ns, { method: 'GET' }),
   };

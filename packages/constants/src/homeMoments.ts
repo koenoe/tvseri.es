@@ -7,4 +7,4 @@
  * `use cache` entry a dev server kept. Bump it whenever a day's feature or
  * toy would come out differently for the same date.
  */
-export const HOME_MOMENTS_VERSION = 21;
+export const HOME_MOMENTS_VERSION = 22;

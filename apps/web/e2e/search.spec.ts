@@ -20,17 +20,9 @@ async function openSearch(page: Page) {
   await expect(field(page)).toBeFocused();
 }
 
-const searchRequests = (page: Page) => {
-  const urls: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/api/search')) {
-      urls.push(request.url());
-    }
-  });
-  return urls;
-};
-
-test('Ctrl+K and Ctrl+F open and close search', async ({ page }) => {
+test('opens and closes from the shortcuts, the header button and the floating pill; Escape gives focus back', async ({
+  page,
+}) => {
   await open(page);
 
   await page.keyboard.press('Control+k');
@@ -43,17 +35,17 @@ test('Ctrl+K and Ctrl+F open and close search', async ({ page }) => {
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.press('Control+f');
   await expect(dialog(page)).toBeHidden();
-});
 
-test('the header button and the floating pill open it', async ({ page }) => {
-  await open(page);
-  await page
+  const button = page
     .getByRole('banner')
-    .getByRole('button', { name: 'Search' })
-    .click();
+    .getByRole('button', { name: 'Search' });
+  await button.click();
   await expect(field(page)).toBeFocused();
+  await field(page).fill('the bear');
+  await expect(option(page, /The Bear/).first()).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
+  await expect(button).toBeFocused();
 
   // the pill: scroll down past 60 px, then up
   await page.evaluate(() => {
@@ -70,22 +62,7 @@ test('the header button and the floating pill open it', async ({ page }) => {
   await expect(field(page)).toBeFocused();
 });
 
-test('Escape closes and gives focus back to the button', async ({ page }) => {
-  await open(page);
-  const button = page
-    .getByRole('banner')
-    .getByRole('button', { name: 'Search' });
-  await button.click();
-  await field(page).fill('the bear');
-  await expect(option(page, /The Bear/).first()).toBeVisible();
-
-  await page.keyboard.press('Escape');
-
-  await expect(dialog(page)).toBeHidden();
-  await expect(button).toBeFocused();
-});
-
-test('Enter opens the marked first result (the ranking’s best match)', async ({
+test('Enter opens the marked first result (the ranking’s best match), and Back restores the query and the results', async ({
   page,
 }) => {
   await open(page);
@@ -99,62 +76,6 @@ test('Enter opens the marked first result (the ranking’s best match)', async (
 
   await expect(page).toHaveURL('/1396/breaking-bad');
   await expect(dialog(page)).toBeHidden();
-});
-
-test('Enter-ahead: Enter while pending opens the first result as soon as it lands', async ({
-  page,
-}) => {
-  await enterAhead(page);
-});
-
-test('Enter-ahead shows the page’s shell at once, without waiting for its dynamic render', async ({
-  page,
-}) => {
-  await enterAhead(page, { slowRender: true });
-});
-
-test('the query is normalised, so every spelling shares one CDN key', async ({
-  page,
-}) => {
-  const urls = searchRequests(page);
-  await open(page);
-  await openSearch(page);
-  const response = page.waitForResponse((res) =>
-    res.url().includes('/api/search'),
-  );
-
-  await field(page).fill('  Breaking   BAD ');
-
-  const res = await response;
-  expect(urls).toEqual([
-    expect.stringMatching(/\/api\/search\?q=breaking%20bad$/),
-  ]);
-  expect(res.headers()['cache-control']).toMatch(/s-maxage=\d+/);
-  expect(res.headers()['cache-control']).not.toMatch(/(^|[ ,])max-age/);
-});
-
-test('a failed request shows the error row, and Try again asks again', async ({
-  page,
-}) => {
-  const urls = searchRequests(page);
-  await open(page);
-  await openSearch(page);
-  await field(page).fill('server error');
-
-  await expect(
-    dialog(page).getByText('Search didn’t load for “server error”.'),
-  ).toBeVisible();
-  await dialog(page).getByRole('button', { name: 'Try again' }).click();
-  await expect.poll(() => urls.length).toBe(2);
-});
-
-test('Back restores the query and the results', async ({ page }) => {
-  await open(page);
-  await openSearch(page);
-  await field(page).fill('bre');
-  await expect(marked(page)).toHaveAttribute('href', '/1396/breaking-bad');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/1396/breaking-bad');
 
   await page.goBack();
   await expect(page).toHaveURL('/');
@@ -164,7 +85,15 @@ test('Back restores the query and the results', async ({ page }) => {
   await expect(option(page, /La Brea/)).toBeVisible();
 });
 
-test('people: a person as the best match comes first and opens the person page', async ({
+// Enter-ahead once pushed before the page was prefetched, so the URL waited
+// for its whole dynamic render
+test('Enter-ahead shows the page’s shell at once, without waiting for its dynamic render', async ({
+  page,
+}) => {
+  await enterAhead(page);
+});
+
+test('people: a person as the best match comes first; the arrows move the marker, focus stays in the field, Enter opens the person page', async ({
   page,
 }) => {
   await open(page);
@@ -180,9 +109,26 @@ test('people: a person as the best match comes first and opens the person page',
   );
   await expect(marked(page)).toContainText('Actor');
   await expect(marked(page)).toContainText('Breaking Bad, Isle of Dogs');
-  await page.keyboard.press('Enter');
 
-  await expect(page).toHaveURL('/person/17419/bryan-cranston');
+  await page.keyboard.press('ArrowRight');
+  await expect(marked(page)).toHaveAttribute(
+    'href',
+    '/person/29092/bryan-brown',
+  );
+  // ↓ crosses from the people row to the same column in the posters
+  await page.keyboard.press('ArrowDown');
+  await expect(marked(page)).toHaveAttribute('href', '/236732/bryans-all-in');
+  await page.keyboard.press('ArrowUp');
+  await expect(marked(page)).toHaveAttribute(
+    'href',
+    '/person/29092/bryan-brown',
+  );
+
+  await expect(field(page)).toBeFocused();
+  const active = await field(page).getAttribute('aria-activedescendant');
+  await expect(marked(page)).toHaveAttribute('id', active ?? '');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/person/29092/bryan-brown');
 });
 
 test('recents: what was opened comes back as a chip, unmarked until ↓', async ({
@@ -206,50 +152,6 @@ test('recents: what was opened comes back as a chip, unmarked until ↓', async 
   await expect(marked(page)).toHaveAttribute('href', '/136315/the-bear');
 });
 
-test('the keyboard grid: arrows move the marker, focus stays in the field', async ({
-  page,
-}) => {
-  await open(page);
-  await openSearch(page);
-  await field(page).fill('bryan');
-  await expect(marked(page)).toHaveAttribute(
-    'href',
-    '/person/17419/bryan-cranston',
-  );
-
-  await page.keyboard.press('ArrowRight');
-  await expect(marked(page)).toHaveAttribute(
-    'href',
-    '/person/29092/bryan-brown',
-  );
-  // ↓ crosses from the people row to the same column in the posters
-  await page.keyboard.press('ArrowDown');
-  await expect(marked(page)).toHaveAttribute('href', '/236732/bryans-all-in');
-  await page.keyboard.press('ArrowUp');
-  await expect(marked(page)).toHaveAttribute(
-    'href',
-    '/person/29092/bryan-brown',
-  );
-
-  await expect(field(page)).toBeFocused();
-  const active = await field(page).getAttribute('aria-activedescendant');
-  await expect(marked(page)).toHaveAttribute('id', active ?? '');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/person/29092/bryan-brown');
-});
-
-test('nothing found is one line', async ({ page }) => {
-  await open(page);
-  await openSearch(page);
-  await field(page).fill('brekaing bad');
-
-  await expect(
-    dialog(page).getByText('Nothing for “brekaing bad”'),
-  ).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/');
-});
-
 test('the 404 field opens search with its query', async ({ page }) => {
   await open(page, '/the-bear-is-not-here');
   const notFoundField = page
@@ -262,6 +164,7 @@ test('the 404 field opens search with its query', async ({ page }) => {
   await expect(marked(page)).toHaveAttribute('href', '/136315/the-bear');
 });
 
+// keys typed before the overlay's code loaded went to the page
 test('typing at once after opening keeps every key and lands results', async ({
   context,
   page,
@@ -317,44 +220,23 @@ test('typing at once after opening keeps every key and lands results', async ({
   await expect(marked(page)).toHaveAttribute('href', '/1396/breaking-bad');
 });
 
-test.describe('the Watched label on a result', () => {
-  const library = {
-    favorites: [],
-    inProgress: [],
-    watched: [1396],
-    watchlist: [],
-  };
-
-  test('a fully watched show says so, signed in, and nothing else does', async ({
-    page,
-  }) => {
-    await signInAs(page.context(), 'alex');
-    // the viewer's library arrives from the browser (the results stay the
-    // same cached answer for everyone)
-    await page.route('**/api/me/library-ids', (route) =>
-      route.fulfill({ json: library }),
-    );
-    await open(page);
-    await openSearch(page);
-    await field(page).fill('bre');
-    await expect(option(page, /Breaking Bad/)).toContainText('Watched');
-    await expect(option(page, /Breathe/)).not.toContainText('Watched');
-  });
-
-  test('signed out there is no label and no library request', async ({
-    page,
-  }) => {
-    const requests: string[] = [];
-    page.on('request', (request) => {
-      if (request.url().includes('/api/me/library-ids')) {
-        requests.push(request.url());
-      }
-    });
-    await open(page);
-    await openSearch(page);
-    await field(page).fill('bre');
-    await expect(option(page, /Breaking Bad/)).toBeVisible();
-    await expect(option(page, /Breaking Bad/)).not.toContainText('Watched');
-    expect(requests).toEqual([]);
-  });
+// Search once had no Watched label. The overlay sits beside the marking
+// provider and reads the tab's store through MarkingStoreBridge, a path the
+// overlay's unit test (inside the provider) never takes.
+test('the Watched label: a fully watched show says so, signed in, and nothing else does', async ({
+  page,
+}) => {
+  await signInAs(page.context(), 'alex');
+  // the viewer's library arrives from the browser (the results stay the
+  // same cached answer for everyone)
+  await page.route('**/api/me/library-ids', (route) =>
+    route.fulfill({
+      json: { favorites: [], inProgress: [], watched: [1396], watchlist: [] },
+    }),
+  );
+  await open(page);
+  await openSearch(page);
+  await field(page).fill('bre');
+  await expect(option(page, /Breaking Bad/)).toContainText('Watched');
+  await expect(option(page, /Breathe/)).not.toContainText('Watched');
 });

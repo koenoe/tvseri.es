@@ -53,6 +53,28 @@ describe('Footer', () => {
     expect(link.closest('p')?.textContent).toContain('ratings from OMDb');
   });
 
+  // At 390 "OMDb" ended a line and "(CC BY-NC 4.0)" began the next (93f9594ba)
+  it('keeps OMDb and its licence on one line', () => {
+    render(<Footer />);
+
+    const run = screen
+      .getByRole('link', { name: 'OMDb' })
+      .closest('.whitespace-nowrap');
+    expect(run).not.toBeNull();
+    expect(run?.textContent?.replace(/\s+/g, ' ')).toBe('OMDb (CC BY-NC 4.0)');
+  });
+
+  it('draws the air above the band: 48px on a phone, 64px from md, taking no clicks', () => {
+    const { container } = render(<Footer />);
+
+    const air = container.querySelector('[data-footer-air]');
+    expect(air?.nextElementSibling?.matches('[data-site-footer]')).toBe(true);
+    expect(air?.getAttribute('aria-hidden')).toBe('true');
+    expect(air?.classList).toContain('h-12');
+    expect(air?.classList).toContain('md:h-16');
+    expect(air?.classList).toContain('pointer-events-none');
+  });
+
   it('links the OMDb licence right after its name', () => {
     render(<Footer />);
 

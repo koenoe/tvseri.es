@@ -8,7 +8,6 @@ import { numeralFit } from './rankNumeral';
 
 type Props = Readonly<{
   id: number;
-  loading?: 'eager' | 'lazy';
   overlay?: ReactNode;
   poster: string;
   rank: number;
@@ -57,7 +56,6 @@ const tileWidths = (value: number) =>
  */
 export default function RankedTile({
   id,
-  loading,
   overlay,
   poster,
   rank,
@@ -83,7 +81,6 @@ export default function RankedTile({
         <PosterTile
           alt={posterAlt}
           id={id}
-          loading={loading}
           overlay={overlay}
           poster={poster}
           sizes={ROW_IMAGE_SIZES.ranked}

@@ -81,6 +81,23 @@ describe('DiaryPoster', () => {
     fireEvent.error(poster(container));
     expect(poster(container).getAttribute('src')).toBe(src);
   });
+
+  // the box is the row's, not the image's: a poster that never loads (a
+  // TMDB hiccup) keeps the 2:3 size the skipped day's estimate counts on
+  it('keeps its 2:3 box when the poster fails to load', () => {
+    const { container } = render(<DiaryPoster src={SRC} />);
+    fireEvent.error(poster(container));
+    fireEvent.error(poster(container));
+    const box = poster(container).parentElement?.className.split(' ') ?? [];
+    expect(box).toEqual(
+      expect.arrayContaining([
+        'h-[84px]',
+        'w-14',
+        'max-md:h-[60px]',
+        'max-md:w-10',
+      ]),
+    );
+  });
 });
 
 describe('DiaryGlow', () => {

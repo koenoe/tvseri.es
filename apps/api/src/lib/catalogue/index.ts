@@ -10,5 +10,5 @@ export {
   fetchTrendingTvSeries,
 } from './lists';
 export { fetchNetwork } from './network';
-export { getShow, getShows } from './show';
+export { getShow } from './show';
 export { MARK_COPY, readShow } from './stored';

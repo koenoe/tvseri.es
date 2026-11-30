@@ -62,9 +62,8 @@ export const mapSettled = async <T, R>(
 export const mapSettledPartial = async <T, R>(
   items: ReadonlyArray<T>,
   fn: (item: T) => Promise<R | null | undefined>,
-  concurrency = 8,
 ): Promise<Readonly<{ failed: number; values: R[] }>> => {
-  const limit = createLimiter(concurrency);
+  const limit = createLimiter(8);
   const results = await Promise.allSettled(
     items.map((item) => limit(() => fn(item))),
   );

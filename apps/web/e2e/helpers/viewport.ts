@@ -38,7 +38,7 @@ export const clientSize = (page: Page) =>
 export const pageLine = (page: Page) => page.evaluate(probePageLine);
 
 /** Runs in the page (serialised): see `pageLine` */
-export const probePageLine = (): number => {
+const probePageLine = (): number => {
   const probe = document.createElement('div');
   probe.style.cssText =
     'position:absolute;top:0;left:0;right:0;height:0;visibility:hidden;pointer-events:none';
@@ -76,22 +76,6 @@ export async function phoneScrollbars(
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   });
 }
-
-/**
- * Waits `count` animation frames: what a scroll or input needs to reach its
- * handlers and be painted. The window a check that something did NOT happen
- * waits (a locked scroll stays put), where there is no condition to poll.
- */
-export const nextFrames = (page: Page, count = 2) =>
-  page.evaluate(
-    (frames) =>
-      new Promise<void>((resolve) => {
-        const step = (left: number) =>
-          left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1));
-        step(frames);
-      }),
-    count,
-  );
 
 /**
  * The text has its fonts: a layout first, so the fonts the text needs have

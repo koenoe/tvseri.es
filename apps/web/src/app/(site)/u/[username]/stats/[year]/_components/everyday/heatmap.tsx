@@ -10,8 +10,6 @@ type Props = Readonly<{
   size: number;
   /** Gap between cells in px */
   gap: number;
-  /** Corner radius in px */
-  radius?: number;
   /** The drawing's accessible name */
   label: string;
   /** Styling hook for the page (hover); the drawing itself needs none */
@@ -31,7 +29,6 @@ export function heatmapSvg({
   columns,
   gap,
   label,
-  radius = 3,
   rows,
   size,
 }: Props): ReactElement {
@@ -57,7 +54,7 @@ export function heatmapSvg({
             fill={STEP_FILLS[cell.step]}
             height={size}
             key={cellId}
-            rx={radius}
+            rx={3}
             width={size}
             x={x}
             y={y}

@@ -23,7 +23,7 @@ import {
  * re-checks a connection's open review entries once per version, so
  * entries an older matcher couldn't settle get one more try.
  */
-export const MATCHER_VERSION = 2;
+export const MATCHER_VERSION = 4;
 
 const DICE_COEFFICIENT_THRESHOLD = 0.75;
 // Slugs shorter than this (e.g. '' for CJK titles) would "contain" anything
@@ -42,9 +42,32 @@ export type Catalog = Readonly<{
 
 type Match = 'exact' | 'similar' | 'none';
 
+const LETTER = /[\p{L}\p{N}]/u;
+/**
+ * Latin letters a slug drops ("ǎ", the okina in "Hawaiʻi") leave the rest of
+ * their word, so the slug still names the title
+ */
+const LATIN_OR_COMMON =
+  /[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
+const keepsLetter = (char: string) =>
+  char.charCodeAt(0) < 128 ||
+  !LETTER.test(char) ||
+  LATIN_OR_COMMON.test(char) ||
+  toSlug(char) !== '';
+
+/**
+ * A title's slug, or '' when the slug drops a letter of another script (CJK,
+ * Hangul, Thai…): "東京2" slugs to "2", the same as "ソウル2". Such a title is
+ * compared as the text itself, as one without a slug is.
+ */
+const slugOf = (title: string) => {
+  const slug = toSlug(title);
+  return slug && [...title].every(keepsLetter) ? slug : '';
+};
+
 export const compareTitles = (a: string, b: string): Match => {
-  const slugA = toSlug(a);
-  const slugB = toSlug(b);
+  const slugA = slugOf(a);
+  const slugB = slugOf(b);
   if (
     slugA ? slugA === slugB : a.trim().toLowerCase() === b.trim().toLowerCase()
   ) {
@@ -69,7 +92,7 @@ export const compareTitles = (a: string, b: string): Match => {
  * for a title that has a slug: "The" alone keeps its article.
  */
 const looseKey = (title: string) =>
-  toSlug(title).replace(/^(?:the|a|an)-(?=.)/, '');
+  slugOf(title).replace(/^(?:the|a|an)-(?=.)/, '');
 
 /** The same title past case, punctuation, quotes, an ellipsis and a leading article */
 const isLooseMatch = (a: string, b: string) => {
@@ -91,19 +114,26 @@ const cutFit = (
   if (cutPrefix(title) !== null && compareTitles(title, text) === 'exact') {
     return 'exact';
   }
-  const slug = toSlug(cut);
+  const slug = slugOf(cut);
   const starts = slug
-    ? toSlug(title).startsWith(slug)
+    ? slugOf(title).startsWith(slug)
     : cut.trim() !== '' &&
       title.trim().toLowerCase().startsWith(cut.trim().toLowerCase());
   return starts ? 'prefix' : 'none';
 };
 
+const TV_TAG = /\(tv\)/g;
+
+/** Every "(tv)", also one that dropping another forms ("(t(tv)v)") */
+const withoutTvTags = (title: string): string => {
+  const next = title.replace(TV_TAG, '');
+  return next === title ? title : withoutTvTags(next);
+};
+
+/** Idempotent: callers may pass a title that is already normalised */
 export const normalizeTitle = (title: string) =>
-  title
-    .toLowerCase()
-    // TMDB search doesn't handle "(TV)" or the U.K./U.S. abbreviations well
-    .replace('(tv)', '')
+  // TMDB search doesn't handle "(TV)" or the U.K./U.S. abbreviations well
+  withoutTvTags(title.toLowerCase())
     .replace(/\(u\.k\.\)/g, '(uk)')
     .replace(/\(u\.s\.\)/g, '(us)')
     .trim();
@@ -114,12 +144,12 @@ const TITLE_KEY_MAX = 200;
 /**
  * One key for every spelling the matcher reads as the same title (its exact
  * match after `normalizeTitle`, as `compareTitles` decides it): a slug, or
- * the trimmed lower-case title where the slug drops every character. Never a
+ * the trimmed lower-case title where the slug drops a letter. Never a
  * `#`, so it can end a stored sort key.
  */
 export const titleKey = (title: string) => {
   const normalized = normalizeTitle(title);
-  return (toSlug(normalized) || normalized.replaceAll('#', ''))
+  return (slugOf(normalized) || normalized.replaceAll('#', ''))
     .trim()
     .slice(0, TITLE_KEY_MAX);
 };

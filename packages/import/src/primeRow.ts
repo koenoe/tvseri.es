@@ -1,5 +1,7 @@
 import type { ImportRow } from '@tvseri.es/schemas';
 
+import { parseEpisodeNumber } from './parseEntry';
+
 /**
  * Prime Video's watch history names a season in free text ("Show - Season
  * 2", "Show, Season 2", "SHOW (TV) - SEASON 01", or a bare "Season 3") and
@@ -87,13 +89,13 @@ export const primeRow = (
     return null;
   }
   // A later part of a split season numbers its episodes from 1 again, so
-  // only the name finds the episode in TMDB's whole season; without one, a
-  // cell no number is read from leaves it to the review list
+  // only the name finds the episode in TMDB's whole season; without one, or
+  // with one that reads as a number ("Episode 3", "Chapter Two"), a cell no
+  // number is read from leaves it to the review list
   const part = where.part ?? 1;
+  const name = parseEpisodeNumber(episode.name) === null ? episode.name : '';
   const cell =
-    part === 1
-      ? episode.number
-      : episode.name || `Part ${part} · ${episode.number}`;
+    part === 1 ? episode.number : name || `Part ${part} · ${episode.number}`;
   return {
     episode: cell,
     index,

@@ -7,10 +7,12 @@ import type {
 import {
   buildStillImageUrl,
   episodeNumbersOf,
+  factDeck,
   fallThroughOrder,
   featureKindOfDay,
   FEATURE_KINDS as KINDS,
   rotationIndex,
+  runtimeOf,
   todayUtc,
 } from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
@@ -26,7 +28,6 @@ import { logWarn } from '@/utils/logWarn';
 import { archivePicks } from './archive';
 import { backdropColorsOf, hasArtwork, withBackdropColor } from './artwork';
 import { bingeShowOf, choicesFrom } from './binge';
-import { factDeck, runtimeOf } from './facts';
 import {
   buildFirstKind,
   type MomentOfDay,

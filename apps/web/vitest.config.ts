@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { vitestPools } from '@tvseri.es/utils/vitestPools';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
@@ -20,7 +21,20 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
+    projects: vitestPools(
+      import.meta.dirname,
+      ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
+      [
+        // Next's build utils (the proxy's matcher) resolve themselves
+        // through require.main, which a vm context lacks
+        'src/proxy.test.ts',
+        'src/proxyMatcher.test.ts',
+        'src/proxyMatcher.property.test.ts',
+        // fetch's TimeoutError is a DOMException from Node's realm, which
+        // the client's `instanceof Error` misses in a vm context
+        'src/lib/api/client.test.ts',
+      ],
+    ),
     restoreMocks: true,
     setupFiles: ['./test/setup.ts'],
     // jsdom renders run past 5 s on a machine shared by parallel checks.

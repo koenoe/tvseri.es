@@ -8,14 +8,18 @@ import { plural, upperFirst } from '@tvseri.es/utils';
 
 import { pluralCapped } from '@/lib/format/text';
 
-const PERCENT = new Intl.NumberFormat('en-GB', {
-  maximumFractionDigits: 0,
-  style: 'percent',
-});
+// Made on first use: building it loads its locale data, which every page
+// that imports this module would pay on load
+let percent: Intl.NumberFormat | undefined;
 
 /** A whole percentage, 71 → "71%" */
-export const formatPercent = (value: number): string =>
-  PERCENT.format(value / 100);
+export const formatPercent = (value: number): string => {
+  percent ??= new Intl.NumberFormat('en-GB', {
+    maximumFractionDigits: 0,
+    style: 'percent',
+  });
+  return percent.format(value / 100);
+};
 
 /** "1 series", "146 series", "20,000+ series" (TMDB's count stops at its cap) */
 export const formatShows = (count: number): string =>

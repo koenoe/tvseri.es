@@ -73,7 +73,7 @@ const matchNumericDate = (value: string) => {
   };
 };
 
-const isEmpty = (value: unknown) =>
+export const isEmpty = (value: unknown) =>
   value === null || value === undefined || String(value).trim() === '';
 
 /**

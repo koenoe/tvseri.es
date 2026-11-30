@@ -8,6 +8,7 @@ import { cache } from 'react';
 
 import { getAuthClient } from './client';
 import { SESSION_COOKIE_NAME } from './cookies';
+import isLocalWithoutSecret from './localWithoutSecret';
 import {
   resolveSession,
   type SessionContext,
@@ -37,6 +38,10 @@ export const readRequestSession = cache(async (): Promise<SessionState> => {
  * the proxy's.
  */
 export function readRouteSession(req: NextRequest): Promise<SessionState> {
+  // No secret to read it with: signed out (`localWithoutSecret.ts`)
+  if (isLocalWithoutSecret()) {
+    return Promise.resolve({ status: 'none' });
+  }
   return resolveSession(req.cookies.get(SESSION_COOKIE_NAME)?.value, {
     context: 'RouteHandler',
     mode: 'read-only',

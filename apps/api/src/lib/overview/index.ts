@@ -16,7 +16,11 @@ import {
   watchProviderOf,
 } from '@/lib/followed';
 import { readShowItems } from '@/lib/rollups';
-import { releaseOf, seasonEpisodes } from '@/lib/seasonEpisodes';
+import {
+  releaseOf,
+  type SeasonEpisode,
+  seasonEpisodes,
+} from '@/lib/seasonEpisodes';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { getSeriesRuntimes } from '@/lib/seriesRuntimes';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
@@ -35,6 +39,7 @@ import {
   isStale,
   needsNextAirDate,
   returnsSoon,
+  upNextStates,
   waitingForLater,
 } from './blocks';
 
@@ -43,23 +48,43 @@ import {
 const MAX_TITLES = 3;
 const MAX_TICKETS = 10;
 
-/** Episode titles and air dates for the first few Up next tiles */
-const withEpisodeTitles = async (items: ReadonlyArray<UpNextItem>) => {
-  const head = await Promise.all(
-    items.slice(0, MAX_TITLES).map(async (item) => {
-      const episodes = (
-        await orLeaveOut('Overview: season', () =>
-          seasonEpisodes(item.seriesId, [item.season]),
-        )
-      )?.get(item.season);
-      const episode = episodes?.find(
-        (candidate) => candidate.episodeNumber === item.episode,
-      );
-      return episode
-        ? { ...item, airDate: episode.airDate, episodeTitle: episode.title }
-        : item;
-    }),
+/**
+ * The seasons of the first few Up next tiles (their episode titles and air
+ * dates), by show. Which shows those are doesn't depend on the runtimes, so
+ * the reads start beside them.
+ */
+const readTitleSeasons = async (
+  states: ReadonlyArray<ShowState>,
+): Promise<ReadonlyMap<number, ReadonlyArray<SeasonEpisode> | undefined>> =>
+  new Map(
+    await Promise.all(
+      upNextStates(states)
+        .slice(0, MAX_TITLES)
+        .map(async (state) => {
+          const { season } = state.nextUp;
+          const episodes = (
+            await orLeaveOut('Overview: season', () =>
+              seasonEpisodes(state.facts.id, [season]),
+            )
+          )?.get(season);
+          return [state.facts.id, episodes] as const;
+        }),
+    ),
   );
+
+/** Episode titles and air dates for the first few Up next tiles */
+const withEpisodeTitles = (
+  items: ReadonlyArray<UpNextItem>,
+  seasons: ReadonlyMap<number, ReadonlyArray<SeasonEpisode> | undefined>,
+) => {
+  const head = items.slice(0, MAX_TITLES).map((item) => {
+    const episode = seasons
+      .get(item.seriesId)
+      ?.find((candidate) => candidate.episodeNumber === item.episode);
+    return episode
+      ? { ...item, airDate: episode.airDate, episodeTitle: episode.title }
+      : item;
+  });
   return [...head, ...items.slice(MAX_TITLES)];
 };
 
@@ -278,6 +303,7 @@ export const getOverview = async (
         ]
       : [];
   });
+  const titleSeasons = readTitleSeasons(analyzed);
   // Time left sums each episode's own runtime (cached, shared): only the
   // shows with an aired episode left need them
   const runtimes = await getSeriesRuntimes(
@@ -299,7 +325,7 @@ export const getOverview = async (
       comingUp: [],
       outNow: [],
       paused: [],
-      upNext: await withEpisodeTitles(buildUpNext(states)),
+      upNext: withEpisodeTitles(buildUpNext(states), await titleSeasons),
     };
   }
 
@@ -350,7 +376,9 @@ export const getOverview = async (
   );
 
   const [upNext, tickets, paused] = await Promise.all([
-    withEpisodeTitles(buildUpNext(states)),
+    titleSeasons.then((seasons) =>
+      withEpisodeTitles(buildUpNext(states), seasons),
+    ),
     withTicketDetails(comingUp, country),
     readPaused(userId, states, inProgress.slice(MAX_IN_PROGRESS), now),
   ]);

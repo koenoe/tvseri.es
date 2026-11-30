@@ -1,7 +1,6 @@
 import { instant } from '@next/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { TILE_PREFETCH } from '../src/components/ui/tile/tilePrefetch';
 import { afterRelease } from './helpers/instantRelease';
 
 /**
@@ -167,41 +166,5 @@ test.describe('show page (/{id}/{slug})', () => {
     await expect(
       page.getByRole('button', { name: 'More actions for The Bear' }).first(),
     ).toBeVisible({ timeout: afterRelease() });
-  });
-
-  test('a poster prefetches on hover, so its click is served from the prefetch', async ({
-    page,
-  }) => {
-    // The intent policy only (TILE_PREFETCH): in the viewport the poster's
-    // page is prefetched before any hover, which the test above covers.
-    test.skip(TILE_PREFETCH !== 'intent', 'tiles prefetch in the viewport');
-    // Poster tiles don't prefetch in the viewport (TileLink): hovering one
-    // fetches the show's App Shell (awaited below), so the click commits it
-    // from the router cache. (From another show the shell is already cached
-    // from the page itself, so this starts on a landing.) instant() admits a
-    // navigation's static stage too, so it guards the shell, not the
-    // prefetch: that is the awaited response.
-    await page.goto('/genre/crime');
-    const poster = page.locator('a[href="/100002/the-sopranos"]').first();
-    await poster.scrollIntoViewIfNeeded();
-    await expect(poster).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    const prefetched = page.waitForResponse(
-      (response) =>
-        response.request().headers()['next-router-prefetch'] === '1' &&
-        new URL(response.url()).pathname === '/100002/the-sopranos',
-    );
-    await poster.hover();
-    await prefetched;
-    await page.waitForLoadState('networkidle');
-    await instant(page, async () => {
-      await poster.click();
-      await page.waitForURL((url) => url.pathname === '/100002/the-sopranos');
-      await expect(page.getByRole('banner')).toBeVisible();
-      await expect(page.getByTestId('show-skeleton')).toBeVisible();
-    });
-    await expect(page.getByTestId('route-show')).toBeVisible({
-      timeout: afterRelease(),
-    });
   });
 });

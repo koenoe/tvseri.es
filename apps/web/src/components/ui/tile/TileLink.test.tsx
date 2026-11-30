@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PrefetchProvider from '@/lib/navigation/PrefetchProvider';
@@ -18,20 +17,7 @@ vi.mock('@/components/background/preloadImage', () => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ prefetch }) }));
 // Next's Link without the router: the anchor, and its prefetch policy as data
-vi.mock('next/link', () => ({
-  default: ({
-    children,
-    prefetch: policy,
-    ...rest
-  }: Readonly<{
-    children?: ReactNode;
-    prefetch?: unknown;
-  }>) => (
-    <a data-prefetch={String(policy)} {...rest}>
-      {children}
-    </a>
-  ),
-}));
+vi.mock('next/link', () => import('@/test/policyLink'));
 
 // the router's prefetch reaches tiles through the root layout's provider
 const wrapper = PrefetchProvider;

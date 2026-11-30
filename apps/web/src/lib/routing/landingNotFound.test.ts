@@ -3,6 +3,7 @@ import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 import { describe, expect, it } from 'vitest';
 
 import { LANDING_NOT_FOUND_REWRITES } from './landingNotFound';
+import { REDIRECTS } from './redirects';
 
 /**
  * Whether Next rewrites a URL to the static 404, with its own matcher and
@@ -53,6 +54,23 @@ describe('LANDING_NOT_FOUND_REWRITES', () => {
   ])('serves the static 404 for %s', (url) => {
     expect(isStatic404(url)).toBe(true);
   });
+
+  // dropped (heist), renamed (detective → detectives) or now a genre
+  // (romance): gone, not moved
+  it.each(['/theme/heist', '/theme/detective', '/theme/romance'])(
+    'serves the static 404 for the retired theme %s, never a redirect',
+    (url) => {
+      expect(isStatic404(url)).toBe(true);
+      const redirected = REDIRECTS.some(
+        (rule) =>
+          getPathMatch(rule.source, {
+            removeUnnamedParams: true,
+            strict: true,
+          })(url) !== false,
+      );
+      expect(redirected).toBe(false);
+    },
+  );
 
   // `/network/49` is rewritten too, but its redirect to `/network/hbo` runs
   // first (redirects come before rewrites)

@@ -41,7 +41,6 @@ const topSeries = (episodes: ProviderEntry['episodes']) =>
 
 export const aggregateGenres = (
   seriesList: ReadonlyArray<StatsSeriesMeta | null | undefined>,
-  limit = 10,
 ): StatsGenreItem[] => {
   const genreCounts = new Map<string, number>();
 
@@ -56,7 +55,7 @@ export const aggregateGenres = (
   return [...genreCounts.entries()]
     .map(([genre, count]) => ({ count, genre }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
+    .slice(0, 10);
 };
 
 const getPredefinedColor = (name: string): string | undefined =>
@@ -67,7 +66,6 @@ const getPredefinedColor = (name: string): string | undefined =>
 /** Providers by how many series were watched on them, each with its top series */
 export const aggregateProviders = async (
   items: ReadonlyArray<ProviderItem>,
-  limit = 10,
 ): Promise<StatsProviderItem[]> => {
   const providerMap = new Map<string, ProviderEntry>();
   for (const item of items) {
@@ -113,7 +111,7 @@ export const aggregateProviders = async (
     };
   });
 
-  return stats.sort((a, b) => b.count - a.count).slice(0, limit);
+  return stats.sort((a, b) => b.count - a.count).slice(0, 10);
 };
 
 export const aggregateCountries = (

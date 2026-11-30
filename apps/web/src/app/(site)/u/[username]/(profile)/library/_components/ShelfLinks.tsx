@@ -11,6 +11,7 @@ import RollingCount from '@/components/motion/RollingCount';
 import { usePillGlide } from '@/components/motion/usePillGlide';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import useHydratedKey from '@/lib/navigation/useHydratedKey';
 import { libraryPath } from '@/lib/routing/profilePath';
 import { useShelfCounts } from '../../_lib/shelfCounts';
 import { SHELVES } from '../_lib/shelves';
@@ -59,25 +60,28 @@ export function ShelfNav({ counts, defaultShelf, owner, username }: Props) {
   const active = useActiveShelf(defaultShelf);
   const nav = useRef<HTMLElement>(null);
   const onPick = usePillGlide(nav, active);
+  const hydrated = useHydratedKey();
   return (
     <nav aria-label="Shelves" className="flex flex-col gap-0.5" ref={nav}>
       <ShelvesHeading />
-      {shelvesFor(owner, live, active).map((shelf) => {
-        const isActive = shelf === active;
-        const count = live?.[shelf] ?? null;
-        return (
-          <Fragment key={shelf}>
-            {shelf === 'all' ? <NavRule /> : null}
-            <ShelfRow
-              active={isActive}
-              count={count}
-              onPick={onPick}
-              shelf={shelf}
-              username={username}
-            />
-          </Fragment>
-        );
-      })}
+      <Fragment key={hydrated}>
+        {shelvesFor(owner, live, active).map((shelf) => {
+          const isActive = shelf === active;
+          const count = live?.[shelf] ?? null;
+          return (
+            <Fragment key={shelf}>
+              {shelf === 'all' ? <NavRule /> : null}
+              <ShelfRow
+                active={isActive}
+                count={count}
+                onPick={onPick}
+                shelf={shelf}
+                username={username}
+              />
+            </Fragment>
+          );
+        })}
+      </Fragment>
     </nav>
   );
 }
@@ -158,53 +162,56 @@ export function ShelfChips({ counts, defaultShelf, owner, username }: Props) {
   const active = useActiveShelf(defaultShelf);
   const rail = useRef<HTMLElement>(null);
   const onPress = useLinkGlide(() => rail.current, active);
+  const hydrated = useHydratedKey();
   return (
     <nav
       aria-label="Shelves"
       className="-mx-gutter -my-1.5 flex gap-2 overflow-x-auto px-gutter py-1.5 [scrollbar-width:none]"
       ref={rail}
     >
-      {shelvesFor(owner, live, active).map((shelf) => {
-        const count = live?.[shelf] ?? null;
-        const on = shelf === active;
-        const chipCountClass = cn(
-          'tabular-nums transition-colors duration-150 ease-out',
-          on ? 'text-[rgb(23_23_23/0.6)]' : 'text-white/60',
-        );
-        const label = (
-          <>
-            {SHELVES[shelf].chip}
-            <span className={chipCountClass}>
-              {count === null ? null : <RollingCount value={count} />}
-            </span>
-          </>
-        );
-        if (count === 0 && !on) {
-          return (
-            <span className={EMPTY_CHIP} key={shelf}>
-              {label}
-            </span>
+      <Fragment key={hydrated}>
+        {shelvesFor(owner, live, active).map((shelf) => {
+          const count = live?.[shelf] ?? null;
+          const on = shelf === active;
+          const chipCountClass = cn(
+            'tabular-nums transition-colors duration-150 ease-out',
+            on ? 'text-[rgb(23_23_23/0.6)]' : 'text-white/60',
           );
-        }
-        const href = libraryPath(username, shelf);
-        const chipClass = cn(
-          SHELF_CHIP,
-          FILL_BEFORE,
-          'bg-white/6',
-          on ? 'text-[#171717] before:bg-white' : 'text-white/80',
-        );
-        return (
-          <Link
-            aria-current={on ? 'page' : undefined}
-            className={chipClass}
-            href={href}
-            key={shelf}
-            onClick={onPress}
-          >
-            {label}
-          </Link>
-        );
-      })}
+          const label = (
+            <>
+              {SHELVES[shelf].chip}
+              <span className={chipCountClass}>
+                {count === null ? null : <RollingCount value={count} />}
+              </span>
+            </>
+          );
+          if (count === 0 && !on) {
+            return (
+              <span className={EMPTY_CHIP} key={shelf}>
+                {label}
+              </span>
+            );
+          }
+          const href = libraryPath(username, shelf);
+          const chipClass = cn(
+            SHELF_CHIP,
+            FILL_BEFORE,
+            'bg-white/6',
+            on ? 'text-[#171717] before:bg-white' : 'text-white/80',
+          );
+          return (
+            <Link
+              aria-current={on ? 'page' : undefined}
+              className={chipClass}
+              href={href}
+              key={shelf}
+              onClick={onPress}
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </Fragment>
     </nav>
   );
 }

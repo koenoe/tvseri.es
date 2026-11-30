@@ -115,12 +115,10 @@ const FORMATTERS = {
  * The date pickers' shared grid: marking an episode, a sync's first day.
  */
 export default function DayCalendar({
-  label = 'Or pick a day',
   now,
   onPick,
   selected,
 }: Readonly<{
-  label?: string;
   now: number;
   selected: Date | null;
   onPick: (day: Date) => void;
@@ -145,7 +143,7 @@ export default function DayCalendar({
   const selectedDay = selected ?? undefined;
   return (
     <div className={FRAME}>
-      <span className={DIALOG_LABEL}>{label}</span>
+      <span className={DIALOG_LABEL}>Or pick a day</span>
       <ShownContext value={shown}>
         <DayPicker
           classNames={CLASS_NAMES}

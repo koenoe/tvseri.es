@@ -27,14 +27,11 @@ const tabsListVariants = cva(
   'group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col max-lg:flex-row! max-lg:items-stretch! max-lg:justify-start!',
   {
     defaultVariants: {
-      variant: 'default',
+      variant: 'card',
     },
     variants: {
       variant: {
         card: 'gap-0 bg-transparent rounded-xl border overflow-hidden min-w-56 max-lg:w-full max-lg:overflow-x-auto max-lg:scrollbar-hide max-lg:rounded-xl max-lg:min-w-0',
-        default:
-          'rounded-4xl p-0.75 group-data-horizontal/tabs:h-9 group-data-vertical/tabs:rounded-2xl bg-muted',
-        line: 'gap-1 bg-transparent rounded-none',
       },
     },
   },
@@ -43,7 +40,7 @@ const tabsListVariants = cva(
 type TabsListProps = ComponentProps<typeof TabsPrimitive.List> &
   VariantProps<typeof tabsListVariants>;
 
-function TabsList({ className, variant = 'default', ...props }: TabsListProps) {
+function TabsList({ className, variant = 'card', ...props }: TabsListProps) {
   const classes = cn(tabsListVariants({ variant }), className);
   return (
     <TabsPrimitive.List
@@ -61,9 +58,6 @@ function TabsTrigger({
 }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   const classes = cn(
     "cursor-pointer gap-1.5 rounded-xl border border-transparent px-2 py-1 text-sm font-medium group-data-vertical/tabs:px-2.5 group-data-vertical/tabs:py-1.5 [&_svg:not([class*='size-'])]:size-4 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring text-foreground/60 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center whitespace-nowrap transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-    // Line variant - uses after for indicator
-    'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent',
-    'group-data-[variant=line]/tabs-list:after:bg-foreground group-data-[variant=line]/tabs-list:after:absolute group-data-[variant=line]/tabs-list:after:opacity-0 group-data-[variant=line]/tabs-list:after:transition-opacity group-data-[orientation=horizontal]/tabs:group-data-[variant=line]/tabs-list:after:inset-x-0 group-data-[orientation=horizontal]/tabs:group-data-[variant=line]/tabs-list:after:-bottom-1.25 group-data-[orientation=horizontal]/tabs:group-data-[variant=line]/tabs-list:after:h-0.5 group-data-[orientation=vertical]/tabs:group-data-[variant=line]/tabs-list:after:inset-y-0 group-data-[orientation=vertical]/tabs:group-data-[variant=line]/tabs-list:after:-right-1 group-data-[orientation=vertical]/tabs:group-data-[variant=line]/tabs-list:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',
     // Card variant - desktop (vertical) - left indicator using before
     'group-data-[variant=card]/tabs-list:rounded-none group-data-[variant=card]/tabs-list:border-0 group-data-[variant=card]/tabs-list:border-b group-data-[variant=card]/tabs-list:border-border group-data-[variant=card]/tabs-list:last:border-b-0 group-data-[variant=card]/tabs-list:px-5 group-data-[variant=card]/tabs-list:py-5 group-data-[variant=card]/tabs-list:h-auto group-data-[variant=card]/tabs-list:justify-start group-data-[variant=card]/tabs-list:text-left group-data-[variant=card]/tabs-list:flex-col group-data-[variant=card]/tabs-list:items-start',
     'group-data-[variant=card]/tabs-list:before:absolute group-data-[variant=card]/tabs-list:before:left-0 group-data-[variant=card]/tabs-list:before:top-0 group-data-[variant=card]/tabs-list:before:bottom-0 group-data-[variant=card]/tabs-list:before:w-0.5 group-data-[variant=card]/tabs-list:before:bg-transparent group-data-[variant=card]/tabs-list:before:transition-colors group-data-[variant=card]/tabs-list:data-active:before:bg-primary',

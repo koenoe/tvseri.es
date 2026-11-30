@@ -1,6 +1,5 @@
 import type { SeriesFacts, WhereToStartPick } from '@tvseri.es/schemas';
-
-import { isEnded } from './buckets';
+import { isOver } from '@tvseri.es/utils';
 
 const NIGHT_MAX_MINUTES = 300;
 const WEEKEND_MAX_MINUTES = 600;
@@ -23,7 +22,7 @@ const slotsOf = (
   pool: ReadonlyArray<SeriesFacts>,
   country: boolean,
 ): ReadonlyArray<Slot> => {
-  const ended = pool.filter(isEnded);
+  const ended = pool.filter(isOver);
   return [
     country
       ? { by: 'voteCount', candidates: pool, kind: 'favourite' }

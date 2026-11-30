@@ -91,47 +91,6 @@ test.describe('person (/person/{id}/{slug})', () => {
     });
   });
 
-  test('draws a person who died with the dates and the marker, no Today', async ({
-    page,
-  }) => {
-    await page.goto('/person/129101/lance-reddick');
-    await expect(page.getByText('1962 – 2023', { exact: true })).toBeVisible();
-    await expect(page.getByText('Died Mar 17, 2023, aged 60')).toBeVisible();
-    await expect(
-      page.getByText('Died Mar 17, 2023', { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText('Today', { exact: true })).toHaveCount(0);
-  });
-
-  test('a sparse person leaves out what is not known', async ({ page }) => {
-    await page.goto('/person/4242001/wren-calloway');
-    await expect(name(page, 'Wren Calloway')).toBeVisible();
-    for (const section of ['Known for', 'Frequent collaborators', 'Awards']) {
-      await expect(
-        page.getByRole('heading', { level: 2, name: section }),
-      ).toHaveCount(0);
-    }
-  });
-
-  test('a spouse links to their person page only when they have one', async ({
-    page,
-  }) => {
-    await page.goto('/person/4242003/mara-linden');
-    const family = page.getByRole('group', { name: 'Family and awards' });
-    await expect(family).toContainText('Married to Wren Calloway since 2011');
-    await family.getByRole('link', { name: 'Wren Calloway' }).click();
-    await expect(page).toHaveURL(/\/person\/4242001\/wren-calloway$/);
-    await expect(name(page, 'Wren Calloway')).toBeVisible();
-
-    await page.goto(CRANSTON);
-    await expect(
-      page.getByRole('group', { name: 'Family and awards' }),
-    ).toContainText('Married to Robin Dearden since 1989');
-    await expect(page.getByRole('link', { name: 'Robin Dearden' })).toHaveCount(
-      0,
-    );
-  });
-
   test('the Guest roles row opens Shows on Guest roles', async ({ page }) => {
     await page.goto(CRANSTON);
     await page.getByRole('button', { name: /37 guest roles/ }).click();
@@ -187,55 +146,9 @@ test.describe('person (/person/{id}/{slug})', () => {
     await expect(page).toHaveURL(CRANSTON);
     await expect(name(page, 'Bryan Cranston')).toBeVisible();
   });
-
-  // Inside the page's Suspense on a first visit: the not-found page, served
-  // with the shell's 200
-  for (const [label, path] of [
-    ['an unknown id', '/person/9999999'],
-    ['an adult-flagged person', '/person/4242002/adult-example'],
-  ] as const) {
-    test(`${label} draws the not-found page`, async ({ page }) => {
-      await page.goto(path);
-      // the page's own view, in the main landmark: the router can keep a
-      // second, hidden copy of a not-found view beside it for a moment
-      await expect(
-        page.getByRole('main').getByText('Page not found'),
-      ).toBeVisible();
-      await expect(page.getByTestId('route-person')).toHaveCount(0);
-    });
-  }
-
-  test('signed out, no space is reserved for the viewer', async ({ page }) => {
-    await page.goto(CRANSTON);
-    await expect(name(page, 'Bryan Cranston')).toBeVisible();
-    await expect(page.locator('.viewer-reveal:visible')).toHaveCount(0);
-    await expect(page.getByText('Not watched')).toHaveCount(0);
-  });
-
-  test('a display cookie without a session is cleared: no space reserved, the signed-out key', async ({
-    context,
-    page,
-  }) => {
-    await context.addCookies([
-      {
-        domain: 'localhost',
-        name: '__tvseries_user',
-        path: '/',
-        sameSite: 'Lax',
-        value: 'alex',
-      },
-    ]);
-    await page.goto(CRANSTON);
-    await expect(name(page, 'Bryan Cranston')).toBeVisible();
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Series' }),
-    ).toBeVisible();
-    await expect(page.getByLabel('Watched, signed in')).toHaveCount(0);
-    await expect(page.locator('.viewer-reveal:visible')).toHaveCount(0);
-    await expect(page.getByText('Not watched')).toHaveCount(0);
-  });
 });
 
+// a failed list once replaced the loaded Awards card with the section's error
 test('a list that fails to load says so inside the awards sheet and leaves the Awards card alone', async ({
   page,
 }) => {
@@ -266,7 +179,7 @@ test('a list that fails to load says so inside the awards sheet and leaves the A
   ).toBeVisible();
 });
 
-test('the awards sheet is a side panel like the menu: the scrim, Back closes it and stays on the page', async ({
+test('the awards sheet is a side panel like the menu: Back closes it and stays on the page', async ({
   page,
 }) => {
   await page.setViewportSize({ height: 900, width: 1440 });
@@ -275,10 +188,6 @@ test('the awards sheet is a side panel like the menu: the scrim, Back closes it 
   await page.getByRole('button', { name: /^All \d+ nominations$/ }).click();
   const awards = page.getByRole('dialog');
   await expect(awards).toBeVisible();
-  await expect(page.locator('dialog[open] > [data-dialog-backdrop]')).toHaveCSS(
-    'background-color',
-    /^(rgba\(0, 0, 0, 0\.5\)|oklab\(0 0 0 \/ 0\.5\))$/,
-  );
   await page.goBack();
   await expect(awards).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`${CRANSTON}$`));

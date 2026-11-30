@@ -5,12 +5,13 @@ import * as v from 'valibot';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
 import { WIDE } from '@/lib/media/breakpoints';
-import { matchesNow, subscribeMediaQuery } from '@/lib/media/useMediaQuery';
+import { subscribeMediaQuery } from '@/lib/media/useMediaQuery';
 import {
   REGION_HINT_KEY,
   REGION_HINT_MAX_AGE_MS,
   REGION_HINT_VERSION,
   readRegionHint,
+  regionLineShows,
 } from './regionHint';
 import { regionUrl } from './regionUrl';
 
@@ -95,15 +96,11 @@ async function load(user: string | null, cache?: RequestCache): Promise<void> {
   }
 }
 
-/** Where the Discover line shows (`md:`); phones never ask. No `matchMedia`: ask */
-const isWide = () =>
-  typeof window.matchMedia !== 'function' || matchesNow(WIDE);
-
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   const request = () => {
     const user = currentUser();
-    if (isWide() && !known(user)) {
+    if (regionLineShows() && !known(user)) {
       void load(user);
     }
   };

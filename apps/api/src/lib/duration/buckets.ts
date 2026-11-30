@@ -15,9 +15,6 @@ import {
 
 const HOUR = 60;
 
-/** No more episodes are coming (`isOver`) */
-export const isEnded = (facts: SeriesFacts) => isOver(facts);
-
 type Bucket = Readonly<{
   /** Where the candidates come from (TMDB discover) */
   query: TmdbDiscoverTvSeriesQuery;
@@ -38,7 +35,7 @@ const SCRIPTED = '2|4';
 
 export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
   'complete-stories': {
-    includes: isEnded,
+    includes: isOver,
     query: {
       sort_by: 'popularity.desc',
       'vote_count.gte': 100,
@@ -73,7 +70,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
     includes: (facts) => {
       const minutes = total(facts);
       return (
-        isEnded(facts) &&
+        isOver(facts) &&
         minutes !== null &&
         minutes > 6 * HOUR &&
         minutes <= 10 * HOUR
@@ -87,7 +84,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
   },
   'under-6-hours': {
     includes: (facts) =>
-      isEnded(facts) && total(facts) !== null && total(facts)! <= 6 * HOUR,
+      isOver(facts) && total(facts) !== null && total(facts)! <= 6 * HOUR,
     query: {
       sort_by: 'popularity.desc',
       'vote_count.gte': 20,

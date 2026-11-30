@@ -1,4 +1,5 @@
 import { GoogleOidcProvider } from '@openauthjs/openauth/provider/google';
+import { ISSUER_TTL } from '@tvseri.es/constants';
 import { handle } from 'hono/aws-lambda';
 import { Resource } from 'sst';
 
@@ -27,17 +28,7 @@ const readEdgeKey = () => {
 };
 
 const ttl =
-  Resource.App.stage !== 'production'
-    ? {
-        access: 60 * 10, // 10 minutes
-        refresh: 60 * 60 * 24 * 1, // 1 day
-        reuse: 60 * 5, // 5 minutes - window for concurrent refresh requests
-      }
-    : {
-        access: 60 * 60 * 24, // 1 day
-        refresh: 60 * 60 * 24 * 365, // 1 year
-        reuse: 60 * 5, // 5 minutes - window for concurrent refresh requests
-      };
+  ISSUER_TTL[Resource.App.stage === 'production' ? 'production' : 'other'];
 
 const findOrCreateUser = async (
   input: Readonly<{ email: string; name?: string; country: string | null }>,

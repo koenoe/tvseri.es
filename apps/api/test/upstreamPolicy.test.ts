@@ -7,7 +7,7 @@ import {
 } from '@/constants';
 import { setCacheItem } from '@/lib/db/cache';
 import { runWithDeadline } from '@/lib/deadline';
-import { createInstrumentedFetch } from '@/lib/metrics';
+import { createInstrumentedFetch } from '@/lib/metrics/instrumented-fetch';
 import { UpstreamUnavailableError } from '@/lib/upstream/errors';
 import { timeToSettle } from './fakeClock';
 import {

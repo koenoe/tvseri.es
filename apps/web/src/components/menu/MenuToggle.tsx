@@ -20,7 +20,6 @@ const BOTTOM = {
   open: 'M 6 18 L 18 6',
 } as const;
 
-// the toggle morphs in 240ms
 const TRANSITION = { duration: 0.24, times: [0, 0.5, 1] };
 
 const topVariants: Variants = {

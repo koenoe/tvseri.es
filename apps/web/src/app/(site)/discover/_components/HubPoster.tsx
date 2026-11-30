@@ -15,15 +15,11 @@ const FACT_GLYPH = { network: variantBuildingGlyph } as const;
  * title and a caption line (the year, and the network where a row names it). Phones draw the
  * poster alone.
  */
-export default function HubPoster({
-  loading,
-  show,
-}: Readonly<{ loading?: 'eager' | 'lazy'; show: HubShow }>) {
+export default function HubPoster({ show }: Readonly<{ show: HubShow }>) {
   const overlay = <WatchedOverlay id={show.id} />;
   return (
     <PosterTile
       id={show.id}
-      loading={loading}
       overlay={overlay}
       poster={show.poster}
       slug={show.slug}

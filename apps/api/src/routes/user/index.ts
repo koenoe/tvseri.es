@@ -54,7 +54,7 @@ import {
   getAllTimeWatchedCount,
   getAllTimeWatchedRuntime,
 } from '@/lib/profileCounters';
-import { fetchTvSeriesWatchProvider } from '@/lib/tmdb';
+import { fetchTvSeriesWatchProvider } from '@/lib/tmdb/watchProviders';
 import { eraseMarks, recordMarks, recordScopeMark } from '@/lib/watchLog';
 import { requireAuth } from '@/middleware/auth';
 import { cacheHeader } from '@/utils/cacheHeader';
@@ -93,7 +93,7 @@ app.route('/', calendar);
 
 const parseWatchProviderFromBody = async (
   body: CreateWatchedItem,
-  tvSeriesId: number | string,
+  tvSeriesId: number,
 ) => {
   if (body.watchProvider !== null) {
     return body.watchProvider;

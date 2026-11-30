@@ -52,6 +52,11 @@ for (const viewport of VIEWPORTS) {
       });
     });
 
+    // the new viewer's Get started and the day's moments once, at 1440
+    if (viewport.name !== 'desktop') {
+      return;
+    }
+
     test('Get started, a new viewer (empty library hint)', async ({
       baseURL,
       context,
@@ -72,11 +77,6 @@ for (const viewport of VIEWPORTS) {
       console.log(parityTable(parity, `home get started ${viewport.name}`));
       expectParity(parity, { names: ['get-started'] });
     });
-
-    // the day's moments once, at 1440: each kind's placeholder is checked inside
-    if (viewport.name !== 'desktop') {
-      return;
-    }
 
     test("Today's feature: the placeholder has the loaded card's boxes", async ({
       page,

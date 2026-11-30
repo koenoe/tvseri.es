@@ -45,7 +45,6 @@ type Props = Readonly<{
   className?: string;
   /** `null`: no icon (the last one animates away) */
   glyph: Glyph | ToggleGlyph | null;
-  label?: string;
   size: IconSize;
 }>;
 
@@ -68,19 +67,13 @@ type Props = Readonly<{
  *
  * Any other small state mark (a step's number → its check): `MarkSwap`.
  */
-export default function IconSwap({
-  active,
-  className,
-  glyph,
-  label,
-  size,
-}: Props) {
+export default function IconSwap({ active, className, glyph, size }: Props) {
   const key = glyph ? keyOf(glyph, active) : null;
   return (
     <AnimatePresence initial={false} mode="wait">
       {glyph ? (
         <m.svg
-          {...iconAttributes(size, label)}
+          {...iconAttributes(size)}
           animate={SHOWN}
           className={className}
           exit={EXIT}

@@ -219,9 +219,6 @@ async function toyOfDay(
   const standIn =
     !isUnavailable(result) && !!result && isStandIn(result, query.date);
   cacheLifeFor(standIn ? 'unavailable' : 'medium', result);
-  if (isUnavailable(result)) {
-    return result;
-  }
   return result;
 }
 

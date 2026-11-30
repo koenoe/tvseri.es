@@ -214,7 +214,6 @@ export const WebVitalsBatchSchema = v.pipe(
   v.maxLength(50, 'Batch size too large. Maximum 50 items per request.'),
 );
 
-/** Status code category breakdown */
 export const StatusCodeBreakdownSchema = v.object({
   /** 4xx client errors */
   clientError: v.number(),
@@ -255,7 +254,6 @@ const ApiTopEndpointSchema = v.object({
   /** Histogram for accurate multi-day percentile aggregation */
   histogram: HistogramSchema,
   ...PercentileFields,
-  /** Number of requests */
   requestCount: v.number(),
 });
 
@@ -429,33 +427,22 @@ const MetricsDaysSchema = v.optional(
   '7',
 );
 
-/**
- * Query parameters for metrics summary endpoint.
- */
 export const MetricsSummaryQuerySchema = v.object({
   /** Country filter (ISO code) */
   country: v.optional(v.string()),
-  /** Number of days to query, clamped to 1-30 */
   days: MetricsDaysSchema,
   /** Device filter (mobile, tablet, desktop) */
   device: v.optional(v.string()),
 });
 
-/**
- * Query parameters for metrics routes list endpoint.
- */
 export const MetricsRoutesQuerySchema = v.object({
   /** Country filter (ISO code) */
   country: v.optional(v.string()),
-  /** Number of days to query, clamped to 1-30 */
   days: MetricsDaysSchema,
   /** Device filter (mobile, tablet, desktop) */
   device: v.optional(v.string()),
-  /** Limit results */
   limit: v.optional(v.pipe(v.string(), v.transform(Number))),
-  /** Sort by field */
   sortBy: v.optional(v.picklist(['pageviews', 'score', 'LCP', 'INP', 'CLS'])),
-  /** Sort direction */
   sortDir: v.optional(v.picklist(['asc', 'desc'])),
 });
 
@@ -469,35 +456,21 @@ const MetricsKeyParamSchema = v.pipe(
   v.maxLength(256),
 );
 
-/**
- * Query parameters for metrics countries list endpoint.
- */
 export const MetricsCountriesQuerySchema = v.object({
-  /** Number of days to query, clamped to 1-30 */
   days: MetricsDaysSchema,
   /** Device filter (mobile, tablet, desktop) */
   device: v.optional(v.string()),
-  /** Limit results */
   limit: v.optional(v.pipe(v.string(), v.transform(Number))),
-  /** Sort by field */
   sortBy: v.optional(v.picklist(['pageviews', 'score', 'LCP', 'INP', 'CLS'])),
-  /** Sort direction */
   sortDir: v.optional(v.picklist(['asc', 'desc'])),
 });
 
-/**
- * Query parameters for API metrics summary endpoint.
- */
 export const ApiMetricsSummaryQuerySchema = v.object({
-  /** Number of days to query, clamped to 1-30 */
   days: MetricsDaysSchema,
   /** Platform filter (ios, android, web) */
   platform: v.optional(v.string()),
 });
 
-/**
- * Path parameters for single endpoint.
- */
 export const ApiMetricsEndpointParamSchema = v.object({
   /** URL-encoded endpoint (e.g., GET%20/tv/[id]) */
   endpoint: MetricsKeyParamSchema,
@@ -508,23 +481,16 @@ export const ApiMetricsDependencyParamSchema = v.object({
   source: MetricsKeyParamSchema,
 });
 
-/**
- * Query parameters for API metrics endpoints list.
- */
 export const ApiMetricsEndpointsQuerySchema = v.object({
   /** Country filter (ISO code) */
   country: v.optional(v.string()),
-  /** Number of days to query, clamped to 1-30 */
   days: MetricsDaysSchema,
-  /** Limit results */
   limit: v.optional(v.pipe(v.string(), v.transform(Number))),
   /** Platform filter (ios, android, web) */
   platform: v.optional(v.string()),
-  /** Sort by field */
   sortBy: v.optional(
     v.picklist(['requests', 'errorRate', 'p75', 'p99', 'apdex']),
   ),
-  /** Sort direction */
   sortDir: v.optional(v.picklist(['asc', 'desc'])),
 });
 
@@ -553,9 +519,6 @@ export type MetricRecord = v.InferOutput<typeof MetricRecordSchema>;
 export type ApiMetricAggregate = v.InferOutput<typeof ApiMetricAggregateSchema>;
 export type WebVitalAggregate = v.InferOutput<typeof WebVitalAggregateSchema>;
 
-/**
- * Reusable web vitals metrics object (all 5 metrics + pageviews/score)
- */
 const WebVitalsMetricsObject = {
   CLS: WebVitalMetricStatsSchema,
   FCP: WebVitalMetricStatsSchema,
@@ -589,9 +552,6 @@ export const MetricsSummaryResponseSchema = v.object({
   startDate: v.string(),
 });
 
-/**
- * Route metrics item
- */
 export const RouteMetricsSchema = v.object({
   ...WebVitalsMetricsObject,
   route: v.string(),
@@ -607,9 +567,6 @@ export const MetricsRoutesResponseSchema = v.object({
   total: v.number(),
 });
 
-/**
- * Country metrics item
- */
 export const CountryMetricsSchema = v.object({
   ...WebVitalsMetricsObject,
   country: v.string(),
@@ -625,9 +582,6 @@ export const MetricsCountriesResponseSchema = v.object({
   total: v.number(),
 });
 
-/**
- * Reusable API metrics object for aggregated data
- */
 const ApiMetricsObject = {
   apdex: ApdexSchema,
   errorRate: v.number(),
@@ -663,10 +617,7 @@ export const ApiMetricsSummaryResponseSchema = v.object({
   startDate: v.string(),
 });
 
-/**
- * Daily series item for endpoint sparklines.
- * Contains key metrics per day for trend visualization.
- */
+/** Daily series item for endpoint sparklines */
 const EndpointDailySeriesItemSchema = v.object({
   date: v.string(),
   errorRate: v.number(),
@@ -677,9 +628,6 @@ const EndpointDailySeriesItemSchema = v.object({
   requestCount: v.number(),
 });
 
-/**
- * Endpoint metrics item
- */
 export const EndpointMetricsSchema = v.object({
   ...ApiMetricsObject,
   dependencies: v.optional(v.record(v.string(), DependencyStatsSchema)),

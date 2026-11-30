@@ -31,11 +31,9 @@ const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
  */
 export function BackdropImage({
   backdrop,
-  loading,
   sizes,
 }: Readonly<{
   backdrop: string | null | undefined;
-  loading?: 'eager' | 'lazy';
   sizes: string;
 }>) {
   return (
@@ -45,7 +43,6 @@ export function BackdropImage({
           alt=""
           className={TILE_BACKDROP}
           fill
-          loading={loading}
           sizes={sizes}
           src={backdrop}
         />
@@ -61,12 +58,8 @@ type Props = Readonly<{
   /** under the tile: usually the meta line */
   children?: ReactNode;
   id: number | string;
-  /** replaces the link's name (otherwise the logo's alt or the written title) */
-  label?: string;
-  loading?: 'eager' | 'lazy';
   /** TMDB title treatment; without one the title is written instead */
   logo?: string | null;
-  sizes?: string;
   slug?: string | null;
   title: string;
 }>;
@@ -81,20 +74,17 @@ export default function BackdropTile({
   backdrop,
   children,
   id,
-  label,
-  loading,
   logo,
-  sizes = ROW_IMAGE_SIZES.backdrop,
   slug,
   title,
 }: Props) {
   const href = showPath(id, slug);
   return (
     <div className="flex flex-col gap-2 md:gap-3">
-      <TileLink aria-label={label} className={LINK} data-hairline href={href}>
-        <BackdropImage backdrop={backdrop} loading={loading} sizes={sizes} />
+      <TileLink className={LINK} data-hairline href={href}>
+        <BackdropImage backdrop={backdrop} sizes={ROW_IMAGE_SIZES.backdrop} />
         <TitleArtFoot variant="tile">
-          <TitleArt loading={loading} src={logo} title={title} variant="tile" />
+          <TitleArt src={logo} title={title} variant="tile" />
         </TitleArtFoot>
       </TileLink>
       {children}

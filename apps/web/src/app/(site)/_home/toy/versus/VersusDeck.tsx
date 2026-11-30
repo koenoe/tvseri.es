@@ -37,6 +37,8 @@ const stateOf = (side: Side, chosen: Side | null): PosterState =>
  *
  * A signed-in viewer is sent only the pairs with neither series in their
  * lists (the page's plan, `rows.ts`), so nothing is taken away here.
+ * One client island for the card and its interaction: the deck is a few
+ * small pairs, so all of it is sent.
  */
 export default function VersusDeck({
   pairs,

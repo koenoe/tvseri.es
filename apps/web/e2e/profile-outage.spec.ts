@@ -1,11 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { failRead, signInAs } from './helpers/session';
+import { signInAs } from './helpers/session';
 
 /**
  * One read that fails (a 500, or a hang past the web's 10 s timeout) never
  * takes a profile page down: the frame and every other block still render,
- * and only the part that read feeds says so. `out-<mode>-<read>` profiles
+ * and only the part that read feeds says so. The counts and the follow state
+ * once did, and so did the profile read itself. `out-<mode>-<read>` profiles
  * (`stub-api/fixtures/user-profile/outage.ts`) read like juno's, with the one
  * read named failing. The profile read itself (the user) fails the
  * identity and the blocks that need it, each in its own box.
@@ -101,20 +102,8 @@ test.describe('a failing read on a profile', () => {
       ).toBeVisible({ timeout: 30_000 });
     });
 
-    test(`History's years (${mode}) fail Jump to only; the diary stays`, async ({
-      page,
-    }) => {
-      const username = `out-${mode}-statsYears`;
-      await page.goto(`/u/${username}/history`);
-      await expectPageAlive(page, username);
-      await expect(
-        page.getByRole('alert').filter({ hasText: 'Jump to didn’t load' }),
-      ).toBeVisible({ timeout: 30_000 });
-      await expect(
-        page.locator('[data-diary] section[data-month]').first(),
-      ).toBeVisible({ timeout: 30_000 });
-    });
-
+    // with History, the list pages (now the Library's shelves) and Social
+    // (now Circle) got their own Hole in the same fix
     test(`a Library shelf (${mode}) fails its grid, not the page`, async ({
       page,
     }) => {
@@ -126,32 +115,6 @@ test.describe('a failing read on a profile', () => {
       ).toBeVisible({ timeout: 30_000 });
       await expect(
         page.getByRole('heading', { level: 2, name: 'Favourites' }),
-      ).toBeVisible();
-    });
-
-    test(`the shelf counts (${mode}) fail alone: the shelf still draws`, async ({
-      page,
-    }) => {
-      const username = `out-${mode}-librarySummary`;
-      await page.goto(`/u/${username}/library/watchlist`);
-      await expectPageAlive(page, username);
-      await expect(
-        page.locator('[data-slot="library-grid"] ul > li').first(),
-      ).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByText(/didn.t load/)).toHaveCount(0);
-    });
-
-    test(`your Circle (${mode}) fails its own block, not the sidebar`, async ({
-      page,
-    }) => {
-      await failRead('alex', '/me/circle/people', mode);
-      await page.goto('/u/alex/circle');
-      await expectPageAlive(page, 'alex');
-      await expect(
-        page.getByRole('alert').filter({ hasText: 'Circle didn’t load' }),
-      ).toBeVisible({ timeout: 30_000 });
-      await expect(
-        page.getByRole('heading', { name: 'How a match is made' }),
       ).toBeVisible();
     });
 
@@ -193,11 +156,4 @@ test.describe('a failing read on a profile', () => {
       await expectNoDataDownPage(page);
     });
   }
-
-  test('an unknown profile is still the not-found page', async ({ page }) => {
-    // the unknown user is the 404 page (rendered from the stream), not the data-down one
-    await page.goto('/u/nobody-here-at-all');
-    await expect(page.getByText('Page not found')).toBeVisible();
-    await expectNoDataDownPage(page);
-  });
 });

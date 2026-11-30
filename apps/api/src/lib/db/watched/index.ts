@@ -28,7 +28,7 @@ import { batchWrite } from '../batch';
 import client from '../client';
 import { countQuery } from '../count';
 import { decodeCursor, encodeCursor } from '../cursor';
-import { type QueryInput, queryPages } from '../query';
+import { type QueryInput, queryAll, queryPages } from '../query';
 import {
   EPISODE_SK,
   episodeIndexSk,
@@ -523,7 +523,9 @@ export const getWatchedBySeries = async (
 };
 
 /**
- * The watched episodes of one season (first 1000), as stored minus the keys.
+ * The watched episodes of one season, as stored minus the keys: every page,
+ * so a scope mark never rewrites, and a scope unmark never leaves, an
+ * episode past the first page of a long daily season.
  */
 export const getWatchedForSeason = async <
   K extends keyof WatchedItem = keyof WatchedItem,
@@ -534,7 +536,7 @@ export const getWatchedForSeason = async <
       seasonNumber: number;
     }>,
 ) => {
-  const command = new QueryCommand({
+  const items = await queryAll<Pick<WatchedItem, K>>({
     ...(input.attributes && projection(input.attributes)),
     ExpressionAttributeValues: marshall({
       ':pk': seriesIndexPk(input.userId, input.tvSeriesId),
@@ -545,14 +547,7 @@ export const getWatchedForSeason = async <
     Limit: 1000,
     TableName: Resource.Watched.name,
   });
-
-  const result = await client.send(command);
-
-  return (
-    result.Items?.map((item) =>
-      toWatchedItemResponse(unmarshall(item) as Pick<WatchedItem, K>),
-    ) ?? []
-  );
+  return items.map(toWatchedItemResponse);
 };
 
 // A user's dated items are on gsi2 under `USER#<userId>#WATCHED`, sorted by

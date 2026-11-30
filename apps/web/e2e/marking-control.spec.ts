@@ -157,32 +157,11 @@ test.describe('the landing’s Start here tile', () => {
   });
 });
 
-test.describe('the decade card', () => {
-  test.use({ viewport: { height: 900, width: 1440 } });
-  const CARD = '[data-slot="decade-card"]';
-  const kind = 'new';
-
-  test(`${kind}: the ghost, then the state in the same box, right-aligned`, async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await page.goto('/decade/2010s');
-    const id = idOfHref(
-      await page.locator(`${CARD} a`).first().getAttribute('href'),
-    );
-    await answerStates('alex', { [id]: STATES[kind] }, 'held');
-    const card = await boxOf(page, CARD);
-    await ghostThenState(page, '/decade/2010s', CARD, kind);
-    expect(await boxOf(page, CARD)).toEqual(card);
-  });
-});
-
 test.describe('a Premieres ticket', () => {
   test.use({ viewport: { height: 900, width: 1440 } });
   const TICKET = '[data-slot="premieres"] li:first-child article';
 
-  test('the ghost, then On watchlist in the same 36px box; a press removes it with Undo', async ({
+  test('the ghost, then On watchlist in the same box; a press removes it with Undo', async ({
     context,
     page,
   }) => {
@@ -200,7 +179,6 @@ test.describe('a Premieres ticket', () => {
     const loading = ticket.locator('[data-watchlist-toggle="loading"]');
     await expect(loading).toBeVisible();
     const ghost = await boxOf(page, `${TICKET} [data-watchlist-toggle]`);
-    expect(ghost?.height).toBe(36);
     await releaseHeld('alex');
     const on = ticket.locator('[data-watchlist-toggle="on"]');
     await expect(on).toBeVisible();

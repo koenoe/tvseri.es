@@ -66,6 +66,32 @@ describe('LargeDialog on a phone', () => {
   });
 });
 
+describe('LargeDialog opening', () => {
+  // A placeholder taller than the content that lands (the faces' two rows,
+  // an episode with one) turned the scroller scrollable and back: a scroll
+  // bar flashed while the panel grew in
+  it('keeps its scroller unscrollable while the panel opens', () => {
+    MotionGlobalConfig.skipAnimations = false;
+    try {
+      const ignore = () => undefined;
+      render(
+        <LargeDialog onOpenChange={ignore} open title="S01E02 Pilot">
+          <p>Credits</p>
+        </LargeDialog>,
+      );
+      const scroller = screen
+        .getByRole('dialog', { name: 'S01E02 Pilot' })
+        .querySelector('[data-dialog-scroller]');
+      expect(scroller?.closest('[data-opening]')).not.toBeNull();
+      expect(
+        scroller?.classList.contains('in-data-opening:overflow-y-hidden'),
+      ).toBe(true);
+    } finally {
+      MotionGlobalConfig.skipAnimations = true;
+    }
+  });
+});
+
 describe('LargeDialog focus', () => {
   it('returns to the opener, or to restoreFocus when the opener was replaced', async () => {
     const user = userEvent.setup();

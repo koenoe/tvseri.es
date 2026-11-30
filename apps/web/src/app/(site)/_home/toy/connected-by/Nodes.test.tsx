@@ -2,11 +2,16 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import PrefetchProvider from '@/lib/navigation/PrefetchProvider';
+import { expectPersonLinksOnIntent } from '@/test/policyLink';
+
 import { PersonNode } from './Nodes';
 
+const { prefetch } = vi.hoisted(() => ({ prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ prefetch: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ prefetch, push: vi.fn() }),
 }));
+vi.mock('next/link', () => import('@/test/policyLink'));
 
 /** The longest kind of name a path brings: three parts and two roles */
 const PERSON = {
@@ -36,5 +41,11 @@ describe('PersonNode', () => {
     );
     const small = container.querySelector('small');
     expect(small?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('prefetches the person on intent only (PERSON_PREFETCH, a cost guard)', () => {
+    prefetch.mockClear();
+    render(<PersonNode person={PERSON} />, { wrapper: PrefetchProvider });
+    expectPersonLinksOnIntent(prefetch);
   });
 });

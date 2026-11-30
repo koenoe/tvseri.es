@@ -7,20 +7,20 @@ import cn from '@/lib/cn';
 
 import { HEAD_LINK } from '../../../_lib/headLink';
 
+const CLASSES = cn(HEAD_LINK, 'shrink-0');
+
 /**
  * The link at the end of a block header: "All in progress ›" in a lane,
  * "42 ›" / "Stats ›" by a section rule. Both draw the chevron at 13px.
  */
 export default function HeadLink({
   children,
-  className,
   href,
   label,
   motionTypes,
   prefetch,
 }: Readonly<{
   children: ReactNode;
-  className?: string;
   href: string;
   /** a fuller name than the visible text ("Watchlist, 55 series"), starting with it */
   label?: string;
@@ -29,7 +29,6 @@ export default function HeadLink({
   /** `intent`: the page's own content is fetched as the link is about to be followed (`IntentLink`) */
   prefetch?: 'intent';
 }>) {
-  const classes = cn(HEAD_LINK, 'shrink-0', className);
   const content = (
     <>
       {children}
@@ -39,14 +38,14 @@ export default function HeadLink({
   return prefetch === 'intent' ? (
     <IntentLink
       aria-label={label}
-      className={classes}
+      className={CLASSES}
       href={href}
       motionTypes={motionTypes}
     >
       {content}
     </IntentLink>
   ) : (
-    <Link aria-label={label} className={classes} href={href}>
+    <Link aria-label={label} className={CLASSES} href={href}>
       {content}
     </Link>
   );

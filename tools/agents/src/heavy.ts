@@ -21,7 +21,9 @@ import { liveness, toArgv } from './serve.ts';
 export type HeavyRecord = Readonly<{
   acquiredAt?: string;
   branch: string;
-  /** The heavy command itself, once started (the lock stays valid while it runs, even if the wrapper dies). */
+  /** The heavy commands running (the lock stays valid while any runs, even if the wrapper dies). */
+  children?: readonly ProcIdentity[];
+  /** The one child an older wrapper records (other worktrees may run one) */
   child?: ProcIdentity;
   command: string;
   heartbeatAt: string;
@@ -59,7 +61,9 @@ export const readConfig = (
 
 const isRecordLive = (record: HeavyRecord, live: Liveness): boolean =>
   live.isSame(record) ||
-  (record.child !== undefined && live.isSame(record.child));
+  [...(record.children ?? []), ...(record.child ? [record.child] : [])].some(
+    (child) => live.isSame(child),
+  );
 
 type Loaded = Readonly<{ path: string; record: HeavyRecord }>;
 
@@ -218,17 +222,14 @@ const EXIT_WAIT_TIMEOUT = 75;
 export const withHeavySlot = async (
   ctx: Context,
   options: Readonly<{ label: string; maxWaitMinutes?: number }>,
-  run: (
-    slotEnv: NodeJS.ProcessEnv,
-    onChild: (child: ProcIdentity) => void,
-  ) => Promise<number>,
+  run: (slotEnv: NodeJS.ProcessEnv, onChild: OnChild) => Promise<number>,
 ): Promise<number> => {
   const dir = ensureDir(heavyDir(ctx.shared));
   const inherited = process.env.AGENTS_HEAVY_SLOT;
   if (inherited) {
     const holder = readJson<HeavyRecord>(inherited);
     if (holder && isRecordLive(holder, liveness())) {
-      return run({}, () => {});
+      return run({}, () => () => {});
     }
   }
   const config = readConfig(dir);
@@ -255,13 +256,16 @@ export const withHeavySlot = async (
     slot = undefined;
   };
   process.on('exit', cleanup);
-  let child: ProcIdentity | undefined;
+  // Running children only: `agents:checks` runs a phase's steps at once.
+  const children = new Set<ProcIdentity>();
   const onSignal = (signal: NodeJS.Signals) => {
-    if (child) {
-      try {
-        process.kill(child.pid, signal);
-      } catch {
-        // Already gone.
+    if (children.size > 0) {
+      for (const child of children) {
+        try {
+          process.kill(child.pid, signal);
+        } catch {
+          // Already gone.
+        }
       }
       return;
     }
@@ -314,14 +318,24 @@ export const withHeavySlot = async (
     writeJsonAtomic(acquired, lock);
   }, 15_000);
   try {
-    return await run({ AGENTS_HEAVY_SLOT: acquired }, (identity) => {
-      child = identity;
-      lock = { ...lock, child: identity };
+    // The lock lists every running child, so it outlives a killed wrapper
+    // while any of them runs
+    const recordChildren = () => {
+      if (readJson<HeavyRecord>(acquired)?.id !== record.id) return;
+      lock = { ...lock, children: [...children] };
       writeJsonAtomic(acquired, lock);
+    };
+    return await run({ AGENTS_HEAVY_SLOT: acquired }, (identity) => {
+      children.add(identity);
+      recordChildren();
+      return () => {
+        children.delete(identity);
+        recordChildren();
+      };
     });
   } finally {
     clearInterval(heartbeat);
-    child = undefined;
+    children.clear();
     cleanup();
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
       process.off(signal, onSignal);
@@ -329,13 +343,21 @@ export const withHeavySlot = async (
   }
 };
 
-/** Runs one command to completion with inherited stdio; resolves its exit code. */
+/** Records a started child for signal forwarding; the returned function forgets it once it exits. */
+export type OnChild = (child: ProcIdentity) => () => void;
+
+/**
+ * Runs one command to completion; resolves its exit code. Stdio is inherited,
+ * unless `output` is given: then stdout and stderr go to it, so steps that
+ * run at once don't interleave their lines.
+ */
 export const runCommand = (
   argv: readonly string[],
   cwd: string,
   env: NodeJS.ProcessEnv,
   nice: boolean,
-  onChild: (child: ProcIdentity) => void,
+  onChild: OnChild,
+  output?: (chunk: Buffer) => void,
 ): Promise<number> =>
   new Promise((resolve) => {
     const [command, ...args] = toArgv(argv);
@@ -346,8 +368,13 @@ export const runCommand = (
     const child = spawn(command, args, {
       cwd,
       env: { ...process.env, ...env },
-      stdio: 'inherit',
+      stdio: output ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     });
+    if (output) {
+      child.stdout?.on('data', output);
+      child.stderr?.on('data', output);
+    }
+    let release = () => {};
     if (child.pid !== undefined) {
       if (nice) {
         try {
@@ -357,13 +384,19 @@ export const runCommand = (
           // Not fatal.
         }
       }
-      onChild({ lstart: procInfo(child.pid)?.lstart ?? '', pid: child.pid });
+      release = onChild({
+        lstart: procInfo(child.pid)?.lstart ?? '',
+        pid: child.pid,
+      });
     }
     child.on('error', (error) => {
+      release();
       say(`could not start ${command}: ${error.message}`);
       resolve(127);
     });
-    child.on('exit', (code, signal) => {
+    // `close`, not `exit`: piped output is fully read by then.
+    child.on('close', (code, signal) => {
+      release();
       resolve(code ?? 128 + (signal ? (constants.signals[signal] ?? 1) : 1));
     });
   });

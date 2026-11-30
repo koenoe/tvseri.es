@@ -65,6 +65,17 @@ describe('CreditsRoll', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it('below lg with reduced motion, its box scrolls by hand', () => {
+    media(REDUCED_MOTION);
+    stubAnimate();
+    render(<CreditsRoll blocks={BLOCKS} />);
+    expect(
+      screen
+        .getByRole('region', { name: 'Credits' })
+        .classList.contains('max-lg:overflow-y-auto'),
+    ).toBe(true);
+  });
+
   it('from lg with reduced motion, never rolls and its box scrolls by hand', () => {
     media(WIDE_LG, REDUCED_MOTION);
     const animate = stubAnimate();

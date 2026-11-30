@@ -3,12 +3,9 @@ import { LambdaClient } from '@aws-sdk/client-lambda';
 import { SQSClient } from '@aws-sdk/client-sqs';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { resetBreakers } from '@/lib/upstream/breaker';
-import { overrideBudget, resetBudgets } from '@/lib/upstream/budget';
-import { resetDedupe } from '@/utils/dedupe';
-
-import { db, sqsMessages } from './db';
-import { fakeFetch, resetHttp } from './fakeHttp';
+import { sqsMessages } from './db';
+import { fakeFetch } from './fakeHttp';
+import { resetTestState } from './state';
 
 vi.mock('@/lib/db/client', async () => ({
   default: (await import('./db')).db,
@@ -52,15 +49,7 @@ vi.spyOn(SQSClient.prototype, 'send').mockImplementation((async (
 vi.stubGlobal('fetch', fakeFetch);
 
 beforeEach(() => {
-  // Every test starts with closed breakers and an idle budget without a
-  // rate cap (tests run TMDB fan-outs in real time; budget.test.ts and the
-  // load rig check the cap)
-  resetBreakers();
-  resetBudgets();
-  resetDedupe();
-  overrideBudget({ perSecond: Number.POSITIVE_INFINITY });
-  db.reset();
-  resetHttp();
+  resetTestState();
   // The image Lambda (colours, logo checks) is not there in tests: a call
   // fails, as an unreachable Lambda does; a test that needs an answer mocks it
   vi.spyOn(LambdaClient.prototype, 'send').mockRejectedValue(
@@ -70,7 +59,6 @@ beforeEach(() => {
   vi.spyOn(CloudFrontClient.prototype, 'send').mockResolvedValue({
     Invalidation: { Id: 'test' },
   } as never);
-  sqsMessages.length = 0;
 });
 
 afterEach(() => {

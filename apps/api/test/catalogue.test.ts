@@ -1,7 +1,8 @@
 import { LambdaClient } from '@aws-sdk/client-lambda';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getShow, getShows } from '@/lib/catalogue';
+import { getShow } from '@/lib/catalogue';
+import { getShows } from '@/lib/catalogue/show';
 import { preferredImagesPk } from '@/lib/db/preferredImages/keys';
 
 import { db } from './db';

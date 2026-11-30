@@ -41,8 +41,12 @@ export const seriesSkRange = (
   to: `${seriesSkPrefix(seriesId)}S999#E999`,
 });
 
-/** `SERIES#<id>#S<season>#…`: the series and its season of a watched sort key */
-export const EPISODE_SK = /^SERIES#(\d+)#S(\d{3})#E(\d{3,4})/;
+/**
+ * `SERIES#<id>#S<season>#E<episode>`: the series, season and episode of a
+ * watched sort key. Both pad to three digits or more (seasons numbered by
+ * year, soaps past episode 9999), so neither is capped here.
+ */
+export const EPISODE_SK = /^SERIES#(\d+)#S(\d{3,})#E(\d{3,})/;
 
 /** gsi1's partition key: one user's episodes of one show */
 export const seriesIndexPk = (userId: string, seriesId: number | string) =>

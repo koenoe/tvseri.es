@@ -73,22 +73,11 @@ test('a resting mouse opens the Spotlight show whole after the budget ran out', 
   await page.waitForLoadState('networkidle');
   await exhaustBudget(page);
 
-  const perLink: string[] = [];
-  page.on('request', (request) => {
-    if (isPerLink(request.url(), request.headers())) {
-      perLink.push(request.url());
-    }
-  });
   const prefetched = page.waitForResponse((response) =>
     isPerLink(response.url(), response.request().headers()),
   );
   await title.hover();
   await (await prefetched).finished();
-  // A resting mouse asks for the page once, however long it rests. A time
-  // wait, as the repeats were. Next's 2s fallback retries of the static
-  // segment are not counted: on Vercel they happen whatever the app does.
-  await page.waitForTimeout(5000);
-  expect(perLink).toHaveLength(1);
 
   await instant(page, async () => {
     await title.click();

@@ -51,7 +51,7 @@ app.use(timeout(14_000));
 
 // Reads only retry an external call while the retry can still answer the web
 // in time (READ_RETRY_DEADLINE); writes keep their retries.
-app.use(retryDeadline());
+app.use(retryDeadline);
 
 app.route('/admin', admin);
 app.route('/collection', collection);

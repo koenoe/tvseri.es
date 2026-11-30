@@ -662,3 +662,78 @@ describe('a sync chain (property)', () => {
     );
   });
 });
+
+describe('a play waiting from before Not this show (property)', () => {
+  /** A title the viewer said is not Show One, after its play began waiting */
+  const REJECTED = 'Show One Remastered';
+
+  it('is never suggested once its title is remembered as not the show', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.uniqueArray(
+          fc.record({
+            daysBack: fc.integer({ max: 9, min: 5 }),
+            episode: fc.integer({ max: 2, min: 1 }),
+            rejected: fc.boolean(),
+          }),
+          { maxLength: 3, minLength: 1, selector: ({ episode }) => episode },
+        ),
+        async (waiting) => {
+          db.reset();
+          seedUser({ role: 'admin' });
+          const before: StoredSync = {
+            chainId: 'earlier',
+            error: null,
+            films: 0,
+            finishedAt: NOW - 4 * DAY,
+            heartbeatAt: NOW - 4 * DAY,
+            invalid: 0,
+            newest: null,
+            notThisShow: 0,
+            page: 1,
+            requestedAt: NOW - 4 * DAY,
+            runId: 'earlier',
+            skipped: 0,
+            state: 'ok',
+            stopBefore: null,
+            strikes: 0,
+            unfinished: waiting.map((play) => ({
+              episodeNumber: play.episode,
+              key: `w${play.episode}`,
+              row: {
+                episode: `Episode ${play.episode}`,
+                season: 'Season 1',
+                title: play.rejected ? REJECTED : 'Show One',
+              },
+              seasonNumber: 1,
+              seriesId: 1,
+              watchedAt: NOW - play.daysBack * DAY,
+            })),
+            unresolved: 0,
+            unresolvedOverflow: 0,
+            written: 0,
+          };
+          await seedConnection(before);
+          await rememberNotThisShow(USER_ID, 'netflix', 1, [REJECTED], NOW);
+          // A later episode, finished, under the title the viewer kept
+          const later = entryOf(
+            { daysBack: 1, kind: 'ep3', unfinished: false },
+            0,
+          );
+          const { outcome } = await drive(
+            { entries: [later], pages: [[later]] },
+            new Map(),
+            undefined,
+          );
+          expect(outcome.review).toEqual(
+            waiting
+              .filter((play) => !play.rejected)
+              .map((play) => `w${play.episode}:looks-watched`)
+              .sort(),
+          );
+        },
+      ),
+      { numRuns: 15 },
+    );
+  });
+});

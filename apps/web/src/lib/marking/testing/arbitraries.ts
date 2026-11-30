@@ -1,0 +1,133 @@
+import {
+  CONNECTION_SERVICES,
+  episodeCode,
+  MIN_WATCHED_AT,
+  syncTagPrefix,
+  WATCH_SOURCES,
+} from '@tvseri.es/schemas';
+import fc from 'fast-check';
+
+import type {
+  EpisodeCode,
+  SeasonInfo,
+  SeriesBase,
+  SeriesSeed,
+  WatchRecord,
+} from '../types';
+
+/** A fixed "now" for generated dates (30 Nov 2026, 21:00 UTC) */
+export const NOW = Date.UTC(2026, 10, 30, 21);
+
+export const watchedAt = fc.integer({ max: NOW, min: MIN_WATCHED_AT });
+
+/** An import id as stored: an import's UUID or a sync's tag */
+export const importId = fc.oneof(
+  fc.uuid({ version: 4 }),
+  fc
+    .tuple(fc.constantFrom(...CONNECTION_SERVICES), fc.uuid({ version: 4 }))
+    .map(([service, id]) => `${syncTagPrefix(service)}${id}`),
+);
+
+/**
+ * A watched item as the API answers a seed or a write with it: any number
+ * the keys hold, and a runtime as TMDB gives it (a scope mark stores it
+ * unbounded)
+ */
+export const storedItem: fc.Arbitrary<
+  NonNullable<SeriesSeed['watched']>[number]
+> = fc.record(
+  {
+    dateUnknown: fc.constant(true as const),
+    episodeNumber: fc.integer({ max: 9999, min: 0 }),
+    importId,
+    runtime: fc.integer({ max: 3000, min: 0 }),
+    seasonNumber: fc.integer({ max: 999, min: 0 }),
+    source: fc.constantFrom(...WATCH_SOURCES),
+    watchedAt,
+    watchProviderName: fc.oneof(
+      fc.constant(null),
+      fc.constantFrom('Plex', 'Netflix', 'Disney Plus', 'BBC iPlayer'),
+    ),
+  },
+  { requiredKeys: ['episodeNumber', 'seasonNumber', 'watchedAt'] },
+);
+
+/** A small show: up to four seasons (specials maybe), some numbered on */
+export const seasons: fc.Arbitrary<ReadonlyArray<SeasonInfo>> = fc
+  .uniqueArray(fc.integer({ max: 4, min: 0 }), { maxLength: 4, minLength: 1 })
+  .chain((numbers) =>
+    fc.tuple(
+      ...numbers.map((seasonNumber) =>
+        fc
+          .record({
+            airedEpisodeCount: fc.integer({ max: 6, min: 0 }),
+            extra: fc.integer({ max: 2, min: 0 }),
+            firstEpisodeNumber: fc.option(fc.integer({ max: 20, min: 1 }), {
+              nil: undefined,
+            }),
+          })
+          .map(
+            ({ airedEpisodeCount, extra, firstEpisodeNumber }): SeasonInfo => ({
+              airedEpisodeCount,
+              episodeCount: airedEpisodeCount + extra,
+              seasonNumber,
+              ...(firstEpisodeNumber === undefined
+                ? {}
+                : { firstEpisodeNumber }),
+            }),
+          ),
+      ),
+    ),
+  );
+
+/** Codes in and around a show's seasons: aired, unaired, made-up, specials */
+export const codeIn = (list: ReadonlyArray<SeasonInfo>) =>
+  fc
+    .record({
+      episodeNumber: fc.integer({ max: 28, min: 0 }),
+      seasonNumber: fc.oneof(
+        fc.constantFrom(...list.map((season) => season.seasonNumber)),
+        fc.integer({ max: 5, min: 0 }),
+      ),
+    })
+    .map((ref) => episodeCode(ref) as EpisodeCode);
+
+export const record: fc.Arbitrary<WatchRecord> = fc.record(
+  {
+    dateUnknown: fc.constant(true as const),
+    runtime: fc.integer({ max: 90, min: 0 }),
+    source: fc.constantFrom(...WATCH_SOURCES),
+    watchedAt,
+  },
+  { requiredKeys: ['runtime', 'watchedAt'] },
+);
+
+/**
+ * A show's base as the store holds it. `consistent`: no code is both
+ * watched and skipped (marking-46), as every base the API seeds is
+ */
+export const base = (
+  options: Readonly<{ consistent?: boolean }> = {},
+): fc.Arbitrary<SeriesBase> =>
+  seasons.chain((list) =>
+    fc
+      .record({
+        favourite: fc.boolean(),
+        skipped: fc.uniqueArray(codeIn(list), { maxLength: 6 }),
+        watched: fc.dictionary(codeIn(list), record, { maxKeys: 10 }),
+        watchlisted: fc.boolean(),
+      })
+      .map(({ favourite, skipped, watched, watchlisted }): SeriesBase => {
+        const kept = options.consistent
+          ? skipped.filter((code) => !watched[code])
+          : skipped;
+        return {
+          prefs: null,
+          seasons: list,
+          seriesId: 7,
+          skipped: [...kept].sort(),
+          status: { isFavorited: favourite, isWatchlisted: watchlisted },
+          watched: watched as Record<EpisodeCode, WatchRecord>,
+        };
+      }),
+  );

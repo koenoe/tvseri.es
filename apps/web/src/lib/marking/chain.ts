@@ -1,5 +1,6 @@
 import {
   type EpisodeRef,
+  MAX_EPISODE_RUNTIME,
   MAX_EPISODES_PER_MARK_ACTION,
   type RestoreWhen,
 } from '@tvseri.es/schemas';
@@ -137,7 +138,11 @@ export const markCalls = (
 const restoreOf = (record: WatchRecord): RestoreWhen => ({
   kind: 'restore',
   watchedAt: record.watchedAt,
-  ...(record.runtime > 0 ? { runtime: record.runtime } : {}),
+  // A scope mark stores TMDB's runtime unbounded; the restore takes at most
+  // what a batch write stores, or one long record refuses the whole Undo
+  ...(record.runtime > 0
+    ? { runtime: Math.min(record.runtime, MAX_EPISODE_RUNTIME) }
+    : {}),
   ...(record.dateUnknown ? { dateUnknown: true } : {}),
   ...(record.provider ? { provider: record.provider } : {}),
   ...(record.source ? { source: record.source } : {}),

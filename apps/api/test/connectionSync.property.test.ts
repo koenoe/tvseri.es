@@ -638,33 +638,41 @@ describe('a sync chain (property)', () => {
     );
   });
 
-  it('clears the strikes once the end of the history reads, so refusals on the way never reach the review re-check', async () => {
+  it('fails a run on its third refusal in a row, and clears the strikes on any page that reads, the empty end included', async () => {
     await fc.assert(
       fc.asyncProperty(
         historyArb(false),
-        fc.integer({ max: 2, min: 1 }),
-        async (history, refusals) => {
+        fc.nat(),
+        fc.integer({ max: 3, min: 1 }),
+        fc.boolean(),
+        async (history, at, refusals, endsOutOfTime) => {
           await fresh(false);
-          // A clean run reads every page, then the empty one past them: the
-          // service refuses that last read, then answers as time runs out
-          const last = history.pages.length;
-          const trouble = new Map<number, Trouble>([
-            ...Array.from({ length: refusals }, (_, at): [number, Trouble] => [
-              last + at,
+          // A clean run reads every page, then the empty one past them (the
+          // end, often): the service refuses one of those reads some times
+          // in a row, then answers, perhaps as time runs out
+          const read = at % (history.pages.length + 1);
+          const trouble = new Map<number, Trouble>(
+            Array.from({ length: refusals }, (_, n): [number, Trouble] => [
+              read + n,
               { kind: 'refuse' },
             ]),
-            [last + refusals, { kind: 'out-of-time' }],
-          ]);
+          );
+          if (endsOutOfTime) {
+            trouble.set(read + refusals, { kind: 'out-of-time' });
+          }
           const { checkpoints, outcome } = await drive(
             history,
             trouble,
             undefined,
           );
           expectCheckpointRules(checkpoints);
+          expect(
+            checkpoints.filter(({ state }) => state === 'failed'),
+          ).toHaveLength(refusals === 3 ? 1 : 0);
           expect(outcome.sync).toEqual(expectedOf(history, null, false).sync);
         },
       ),
-      { numRuns: 20 },
+      { numRuns: 30 },
     );
   });
 
@@ -1054,7 +1062,9 @@ describe('the waiting list (property)', () => {
       fc.asyncProperty(
         fc.integer({ max: 60, min: 0 }),
         fc.integer({ max: 3, min: 1 }),
-        async (carried, episode) => {
+        fc.boolean(),
+        fc.nat(),
+        async (carried, episode, finished, turn) => {
           db.reset();
           seedUser({ role: 'admin' });
           const waiting = (
@@ -1092,10 +1102,12 @@ describe('the waiting list (property)', () => {
             stopBefore: null,
             strikes: 0,
             unfinished: [
-              // Plays of a show no page brings: they only wait
-              ...Array.from({ length: carried }, (_, at) =>
-                waiting(`u${at}`, 99, 1, 1 + (at % 9), 3 + at),
-              ),
+              // Plays of a show no page brings: they only wait, stored in
+              // any order
+              ...Array.from({ length: carried }, (_, at) => {
+                const n = (at + turn) % carried;
+                return waiting(`u${n}`, 99, 1, 1 + (n % 9), 3 + n);
+              }),
               waiting('special', 99, 0, 1, 2.5),
               // Read again on this page, as another play
               waiting('k0', 99, 1, 7, 70),
@@ -1104,8 +1116,13 @@ describe('the waiting list (property)', () => {
             unresolvedOverflow: 0,
             written: 0,
           });
+          // Read again on this page: still unfinished, or finished at last
           const again = entryOf(
-            { daysBack: 2, kind: `ep${episode}` as Kind, unfinished: true },
+            {
+              daysBack: 2,
+              kind: `ep${episode}` as Kind,
+              unfinished: !finished,
+            },
             0,
           );
           const { outcome } = await drive(
@@ -1114,7 +1131,7 @@ describe('the waiting list (property)', () => {
             undefined,
           );
           const expected = [
-            `k0:1:${episode}@${NOW - 2 * DAY}`,
+            ...(finished ? [] : [`k0:1:${episode}@${NOW - 2 * DAY}`]),
             ...Array.from(
               { length: carried },
               (_, at) => `u${at}:1:${1 + (at % 9)}@${NOW - (3 + at) * DAY}`,

@@ -6,6 +6,7 @@ import { bbcRow } from './bbcRow';
 import { disneyRow } from './disneyRow';
 import { hboRow } from './hboRow';
 import { namesEpisode, netflixRow } from './netflixRow';
+import { paramountRow } from './paramountRow';
 import { splitEntry } from './parseEntry';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
@@ -187,6 +188,32 @@ describe('import-8: no nameless episode rows', () => {
           expect(isTrimmed(row.episode)).toBe(true);
           expect(row.watchedAt).toBe(watchedAt);
         }
+      }),
+    );
+  });
+
+  it('a Paramount+ row names its show and episode, trimmed, numbers read only from digits', () => {
+    const numbered = fc.oneof(
+      fc.integer({ max: 300, min: 0 }).map(String),
+      fc.constantFrom('', 'Special', ' 4 '),
+    );
+    const episode = fc.record({
+      episodeNumber: numbered,
+      seasonNumber: numbered,
+      showTitle: text,
+      title: text,
+    });
+    fc.assert(
+      fc.property(episode, fc.nat(), (each, watchedAt) => {
+        const row = paramountRow(each, 0, watchedAt);
+        if (!row) {
+          return;
+        }
+        expect(namesEpisode(row)).toBe(true);
+        expect(isTrimmed(row.title)).toBe(true);
+        expect(isTrimmed(row.episode)).toBe(true);
+        expect(row.season === '' || Number.isInteger(row.season)).toBe(true);
+        expect(row.watchedAt).toBe(watchedAt);
       }),
     );
   });

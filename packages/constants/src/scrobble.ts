@@ -87,6 +87,17 @@ export const DISNEY_PLUS_WATCH_PROVIDER = {
   name: 'Disney Plus',
 } as const;
 
+/**
+ * Where a Paramount+ sync says it was watched: TMDB's provider 531, which
+ * TMDB names "Paramount Plus" (the card says Paramount+)
+ */
+export const PARAMOUNT_PLUS_WATCH_PROVIDER = {
+  id: 531,
+  logo: '',
+  logoPath: '/h5DcR0J2EESLitnhR8xLG1QymTE.jpg',
+  name: 'Paramount Plus',
+} as const;
+
 /** Where an HBO Max sync says it was watched: TMDB's HBO Max provider */
 export const HBO_MAX_WATCH_PROVIDER = {
   id: 1899,

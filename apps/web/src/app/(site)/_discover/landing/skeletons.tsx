@@ -182,11 +182,10 @@ function SpotlightGhost() {
  */
 const START_POSTER_GHOST = cn('block aspect-2/3 rounded-8', GHOST_FILL);
 
-function StartCardGhost({ className }: Readonly<{ className?: string }>) {
+function StartCardGhost() {
   const cardClass = cn(
     'grid h-37 grid-cols-[72px_minmax(0,1fr)] items-start gap-4 overflow-hidden rounded-16 p-4 md:h-48 md:grid-cols-[96px_minmax(0,1fr)] md:gap-6 md:p-6',
     GHOST_LOOK.loading,
-    className,
   );
   return (
     <span aria-hidden className={cardClass}>

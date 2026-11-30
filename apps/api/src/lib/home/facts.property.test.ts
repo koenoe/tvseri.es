@@ -43,6 +43,41 @@ const aShow: fc.Arbitrary<TvSeries> = fc
 const isOver = (series: TvSeries) =>
   ENDED.includes(series.status) && !series.nextEpisodeToAir;
 
+/** The oracle's own years rule: over, and two calendar years or more on air */
+const canTellYears = (series: TvSeries) =>
+  isOver(series) &&
+  !!series.lastAirDate &&
+  Number(series.lastAirDate.slice(0, 4)) -
+    Number(series.firstAirDate.slice(0, 4)) >=
+    2;
+
+/** An ended show that ran for years: about one in nine of `aShow` alone */
+const aLongEndedShow: fc.Arbitrary<TvSeries> = fc
+  .record({
+    firstYear: fc.integer({ max: 2020, min: 1990 }),
+    id: fc.nat(),
+    numberOfEpisodes: fc.integer({ max: 500, min: 1 }),
+    ran: fc.integer({ max: 12, min: 2 }),
+    status: fc.constantFrom('Ended', 'Canceled'),
+  })
+  .map(
+    ({ firstYear, id, numberOfEpisodes, ran, status }) =>
+      ({
+        firstAirDate: `${firstYear}-03-01`,
+        id,
+        lastAirDate: `${firstYear + ran}-06-01`,
+        lastEpisodeToAir: null,
+        nextEpisodeToAir: null,
+        numberOfEpisodes,
+        status,
+      }) as unknown as TvSeries,
+  );
+/** Decks where about half the shows have years to tell */
+const aMixedDeck = fc.array(fc.oneof(aShow, aLongEndedShow), {
+  maxLength: 8,
+  minLength: 2,
+});
+
 describe('factDeck (properties)', () => {
   it('one fact per show, in the shows’ order (home-19)', () => {
     fc.assert(
@@ -55,7 +90,7 @@ describe('factDeck (properties)', () => {
 
   it('a years fact only for a show with nothing left to air, two years or more (home-29)', () => {
     fc.assert(
-      fc.property(fc.array(aShow, { maxLength: 8 }), (shows) => {
+      fc.property(aMixedDeck, (shows) => {
         for (const fact of factDeck(shows)) {
           if (fact.type === 'years') {
             expect(isOver(fact.series)).toBe(true);
@@ -74,6 +109,29 @@ describe('factDeck (properties)', () => {
         types.slice(1).forEach((type, index) => {
           expect(type).not.toBe(types[index]);
         });
+      }),
+      RUNS,
+    );
+  });
+
+  it('neighbours differ also with years in the deck, and the last fact differs from the first whenever a type fits it that neither neighbour has (home-19)', () => {
+    const TYPES = ['hours', 'episodes', 'years'] as const;
+    fc.assert(
+      fc.property(aMixedDeck, (shows) => {
+        const types = factDeck(shows).map((fact) => fact.type);
+        types.slice(1).forEach((type, index) => {
+          expect(type).not.toBe(types[index]);
+        });
+        const last = shows.at(-1)!;
+        const neighbours = [types.at(-2), types[0]];
+        const room = TYPES.some(
+          (type) =>
+            (type !== 'years' || canTellYears(last)) &&
+            !neighbours.includes(type),
+        );
+        if (room) {
+          expect(types.at(-1)).not.toBe(types[0]);
+        }
       }),
       RUNS,
     );

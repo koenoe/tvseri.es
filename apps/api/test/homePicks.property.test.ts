@@ -33,7 +33,8 @@ const aLibrary: fc.Arbitrary<Library> = fc.record({
   FAVORITES: ids(3),
   IN_PROGRESS: ids(4),
   WATCHED: ids(5),
-  WATCHLIST: ids(8),
+  // past More genre's sample of eight, which then has to choose
+  WATCHLIST: fc.uniqueArray(anId, { maxLength: 14, size: 'max' }),
 });
 
 const KNOWN_GENRES = [
@@ -61,7 +62,9 @@ const aListItem: fc.Arbitrary<ListItem> = fc.record({
   ),
   poster_path: fc.option(fc.constant('/p.jpg'), { freq: 5, nil: undefined }),
 });
-const aList = fc.array(aListItem, { maxLength: 15 });
+// `size: 'max'`: fast-check otherwise stops near ten items, under the
+// twelve a row sends (MAX_ITEMS)
+const aList = fc.array(aListItem, { maxLength: 20, size: 'max' });
 
 /**
  * Words that read badly as a reason ("Rape, like …"), from the fix's

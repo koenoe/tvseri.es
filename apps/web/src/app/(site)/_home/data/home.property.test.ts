@@ -75,8 +75,8 @@ const aPremiere = (day: string) =>
     );
 
 /** Each day read answers for the day, stands in with the day before, or fails */
-const anAnswer = fc.constantFrom('day', 'stand-in', 'fails');
 type Answer = 'day' | 'stand-in' | 'fails';
+const ANSWERS: ReadonlyArray<Answer> = ['day', 'stand-in', 'fails'];
 
 const answered = <T>(answer: Answer, day: string, value: T) =>
   answer === 'fails'
@@ -159,14 +159,17 @@ describe('Home’s shared loaders (properties)', () => {
   });
 
   it('keeps another day’s stand-in or a failed read only for the outage life (home-25, home-27)', async () => {
-    const answers = fc.record({
-      feature: anAnswer,
-      newThisWeek: anAnswer,
-      premieres: anAnswer,
-      toy: anAnswer,
-    });
+    // every one of the 81 ways the four day reads can answer: a lone
+    // degraded read is 1 in 81 and a random sample misses most of them
+    const combos = ANSWERS.flatMap((feature) =>
+      ANSWERS.flatMap((newThisWeek) =>
+        ANSWERS.flatMap((premieres) =>
+          ANSWERS.map((toy) => ({ feature, newThisWeek, premieres, toy })),
+        ),
+      ),
+    );
     await fc.assert(
-      fc.asyncProperty(aDay, answers, async (day, each) => {
+      fc.asyncProperty(aDay, fc.constantFrom(...combos), async (day, each) => {
         setUp(day, each);
         await getFeature(day);
         expect(cacheLife).toHaveBeenLastCalledWith(
@@ -182,7 +185,7 @@ describe('Home’s shared loaders (properties)', () => {
           degraded ? 'unavailable' : 'short',
         );
       }),
-      RUNS,
+      { ...RUNS, examples: combos.map((each) => ['2026-11-30', each]) },
     );
   });
 

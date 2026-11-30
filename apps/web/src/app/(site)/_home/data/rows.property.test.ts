@@ -177,9 +177,9 @@ const pathOf = (start: number, via: number, end: number): ConnectedPath => ({
   steps: 2,
 });
 /** Paths from one start, as the API answers them */
-const pathsFrom = (start: fc.Arbitrary<number>) =>
+const pathsFrom = (start: fc.Arbitrary<number>, step = anId) =>
   fc
-    .tuple(start, fc.array(fc.tuple(anId, anId), { maxLength: 6 }))
+    .tuple(start, fc.array(fc.tuple(step, step), { maxLength: 6 }))
     .map(([from, rest]) => rest.map(([via, end]) => pathOf(from, via, end)));
 
 const toyArb: fc.Arbitrary<Toy | null> = fc.oneof(
@@ -538,6 +538,29 @@ describe('planHome (properties)', () => {
     );
   });
 
+  it('a failed shared read draws its failed state, whoever is looking; the toy’s unless If you liked holds the slot', async () => {
+    await fc.assert(
+      fc.asyncProperty(pageArb, async ([day, viewer]) => {
+        const { rows } = await plan(day, viewer);
+        for (const key of Object.keys(day) as Array<keyof Day>) {
+          const row = await rows[key];
+          // If you liked holds the slot only with picks left to draw
+          const liked =
+            key === 'toy' &&
+            !isUnavailable(row) &&
+            !!row &&
+            'kind' in row &&
+            row.kind === 'if-you-liked';
+          expect({ key, unavailable: isUnavailable(row) }).toEqual({
+            key,
+            unavailable: !liked && isUnavailable(day[key]),
+          });
+        }
+      }),
+      RUNS,
+    );
+  });
+
   it('the spotlight is the loader’s list, whoever is looking (home-11)', async () => {
     await fc.assert(
       fc.asyncProperty(pageArb, async ([day, viewer]) => {
@@ -652,15 +675,170 @@ describe('planHome (properties)', () => {
     );
   });
 
+  it('with a library, each shared shows row is its list minus what is drawn above and what that row rules out, to its count (home-6, home-12)', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        dayArb,
+        viewerArb,
+        libraryArb,
+        async (day, viewer, library) => {
+          const { page } = await plan(day, { ...viewer, library });
+          const has = (list: ReadonlyArray<number>) => (id: number) =>
+            list.includes(id);
+          // Top Picks and Hidden gems: not finished, not on the watchlist;
+          // Pick one: not started or finished (a watchlist show stays)
+          const finishedOrListed = (id: number) =>
+            has(library.watched)(id) || has(library.watchlist)(id);
+          const startedOrFinished = (id: number) =>
+            has(library.watched)(id) || has(library.inProgress)(id);
+          const rows = [
+            ['top picks', day.topPicks, 20, finishedOrListed],
+            ['pick', day.pick, 7, startedOrFinished],
+            ['hidden gems', day.hiddenGems, 20, finishedOrListed],
+          ] as const;
+          for (const [name, raw, limit, rulesOut] of rows) {
+            const index = page.findIndex((row) => row.name === name);
+            const above = claimedAbove(page, index);
+            const free = ownIds(listed(raw)).filter(
+              (id) => !above.has(id) && !rulesOut(id),
+            );
+            expect({ name, row: page[index]!.ids }).toEqual({
+              name,
+              row: free.slice(0, limit),
+            });
+          }
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('with nothing above it, each row draws the first of its own list up to its count (home-2, home-6, home-21)', async () => {
+    // every row from its own ids, so no claim meets another row's: only
+    // each row's count and minimum decide; lengths reach past every count
+    const range = (from: number, length: number) =>
+      Array.from({ length }, (_, index) => from + index);
+    const length = (max: number) => fc.integer({ max, min: 0 });
+    const sparse = fc.record({
+      byw: length(25),
+      hiddenGems: length(25),
+      liked: fc.option(length(8), { nil: null }),
+      more: length(25),
+      paths: length(6),
+      pick: length(12),
+      premieres: length(25),
+      spotlight: length(15),
+      topPicks: length(25),
+    });
+    const picksFrom = (source: number, count: number): BecauseYouWatched => ({
+      items: range(source + 1, count).map((id) => ({
+        reason: { kind: 'recommendation' as const, label: '' },
+        series: show(id),
+      })),
+      source: {
+        from: 'watched' as const,
+        id: source,
+        series: show(source),
+        title: `Show ${source}`,
+      },
+    });
+    await fc.assert(
+      fc.asyncProperty(sparse, async (n) => {
+        const day: Day = {
+          feature: null,
+          hiddenGems: range(400, n.hiddenGems).map(show),
+          newThisWeek: [],
+          pick: range(300, n.pick).map(show),
+          premieres: range(500, n.premieres).map((id) => premiereOf(id, false)),
+          spotlight: range(100, n.spotlight).map(show),
+          topPicks: range(200, n.topPicks).map(show),
+          toy: {
+            kind: 'connected-by',
+            paths: range(0, n.paths).map((i) => pathOf(600, 700 + i, 800 + i)),
+          },
+        };
+        const rows = planHome(
+          sharedOf(day),
+          viewerOf({
+            ...EMPTY_VIEWER,
+            becauseYouWatched: picksFrom(1100, n.byw),
+            ifYouLiked: n.liked === null ? null : picksFrom(900, n.liked),
+            moreGenre: {
+              genre: { id: 18, name: 'Drama' },
+              items: range(1300, n.more).map(show),
+              share: { matching: 2, sampled: 4 },
+            },
+          }),
+        );
+        const head = <T>(list: ReadonlyArray<T>, count: number) =>
+          list.slice(0, count);
+        expect(ownIds(listed(await rows.spotlight))).toEqual(
+          head(range(100, n.spotlight), 10),
+        );
+        expect(ownIds(listed(await rows.topPicks))).toEqual(
+          head(range(200, n.topPicks), 20),
+        );
+        expect(ownIds(listed(await rows.pick))).toEqual(
+          head(range(300, n.pick), 7),
+        );
+        expect(ownIds(listed(await rows.hiddenGems))).toEqual(
+          head(range(400, n.hiddenGems), 20),
+        );
+        expect(seriesIds(listed(await rows.premieres))).toEqual(
+          n.premieres >= MIN_POSTERS ? head(range(500, n.premieres), 20) : [],
+        );
+        const byw = await rows.becauseYouWatched;
+        expect(byw && seriesIds(byw.items)).toEqual(
+          n.byw > 0 ? head(range(1101, n.byw), 20) : null,
+        );
+        const more = await rows.moreGenre;
+        expect(more && ownIds(more.items)).toEqual(
+          n.more > 0 ? head(range(1300, n.more), 20) : null,
+        );
+        // the toy slot: If you liked's four when it has picks, else the toy
+        const slot = await rows.toy;
+        if (isUnavailable(slot)) {
+          throw new Error('an answered toy never plans as unavailable');
+        }
+        if (n.liked) {
+          expect(slot?.kind).toBe('if-you-liked');
+          if (slot?.kind === 'if-you-liked') {
+            expect(seriesIds(slot.data.items)).toEqual(
+              head(range(901, n.liked), 4),
+            );
+          }
+        } else if (n.paths === 0) {
+          expect(slot).toBeNull();
+        } else {
+          expect(slot?.kind === 'toy' && slot.toy).toEqual({
+            kind: 'connected-by',
+            paths: day.toy && 'paths' in day.toy ? head(day.toy.paths, 3) : [],
+          });
+        }
+      }),
+      RUNS,
+    );
+  });
+
   it('Connected by: one start, its anchor; the viewer’s own start first; every end new to the viewer (home-20)', async () => {
+    // the shows on the way and the ends reach past the rows above's ids,
+    // so the toy mostly has a path left to draw (about one run in five
+    // with the page's own ids)
+    const wideId = fc.integer({ max: ID_MAX + 15, min: 1 });
     const connectedDay = dayArb.chain((day) =>
-      pathsFrom(anId).map((paths) => ({
+      pathsFrom(anId, wideId).map((paths) => ({
         ...day,
         toy: { kind: 'connected-by', paths } as Toy,
       })),
     );
+    const withOwnPaths = fc
+      .tuple(
+        viewerArb,
+        fc.oneof(fc.constant([]), pathsFrom(fc.constant(ID_MAX + 16), wideId)),
+      )
+      .map(([viewer, ownPaths]): Viewer => ({ ...viewer, ownPaths }));
     await fc.assert(
-      fc.asyncProperty(connectedDay, viewerArb, async (day, viewer) => {
+      fc.asyncProperty(connectedDay, withOwnPaths, async (day, viewer) => {
         const { rows } = await plan(day, viewer);
         const slot = await rows.toy;
         if (
@@ -718,7 +896,7 @@ describe('planHome (properties)', () => {
           ).toEqual([]);
         }
       }),
-      RUNS,
+      { ...RUNS, numRuns: 300 },
     );
   });
 

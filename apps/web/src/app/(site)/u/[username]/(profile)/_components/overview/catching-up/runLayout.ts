@@ -18,5 +18,4 @@ export const CHIP = `${HIT_Y[7]} relative inline-flex h-[30px] min-w-[46px] shri
 /** The run: chips line, then the "Next up" caption */
 export const RUN_CLASS = '@container/run flex min-w-0 flex-col gap-3';
 
-/** The chips line */
 export const RUN_LINE_CLASS = 'flex min-w-0 items-center gap-2';

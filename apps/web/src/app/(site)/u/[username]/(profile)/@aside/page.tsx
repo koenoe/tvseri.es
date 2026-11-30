@@ -2,8 +2,8 @@ import Hole from '../_components/blocks/Hole';
 import PageKindMarker from '../_components/shell/PageKindMarker';
 import SidebarBlocksSkeleton, {
   SIDEBAR_BLOCKS_CLASS,
-  SidebarRule,
 } from '../_components/shell/SidebarBlocksSkeleton';
+import SidebarRule from '../_components/shell/SidebarRule';
 import { SidebarHead } from '../_components/sidebar/SidebarBlocks';
 import { getProfile, type ProfileParams } from '../_data/profile';
 

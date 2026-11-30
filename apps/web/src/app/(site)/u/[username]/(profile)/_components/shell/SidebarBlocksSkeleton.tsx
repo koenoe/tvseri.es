@@ -2,9 +2,6 @@ import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import { MatchCardSkeleton } from '../visitor/MatchCard';
 import SidebarRule from './SidebarRule';
 
-/** The rule between the identity and the overview's blocks (`SidebarRule`) */
-export { SidebarRule };
-
 /**
  * The overview's sidebar under the identity, a column 40px apart, after the
  * rule. Below lg it has no box and no rules: someone else's match card

@@ -11,7 +11,7 @@ import {
 import profilePath from '@/lib/routing/profilePath';
 import BlockError from '../../_components/blocks/BlockError';
 import PageKindMarker from '../../_components/shell/PageKindMarker';
-import { SidebarRule } from '../../_components/shell/SidebarBlocksSkeleton';
+import SidebarRule from '../../_components/shell/SidebarRule';
 import { getProfile, type ProfileParams, withToken } from '../../_data/profile';
 import CameFromFold from '../../history/_components/CameFromFold';
 import CameFromGhost from '../../history/_components/CameFromGhost';

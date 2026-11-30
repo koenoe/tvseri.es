@@ -9,27 +9,20 @@ const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 
 /**
  * "2w 6d 20h" (the total runtime tile, the sentence, the card): weeks, days
- * and hours, rounded to the hour. With `showMinutes`, "13h 45m".
+ * and hours, rounded to the hour.
  */
-export function formatStatsRuntime(
-  minutes: number,
-  showMinutes = false,
-): string {
-  const total = showMinutes
-    ? Math.round(minutes)
-    : Math.round(minutes / 60) * 60;
+export function formatStatsRuntime(minutes: number): string {
+  const total = Math.round(minutes / 60) * 60;
   const weeks = Math.floor(total / MINUTES_PER_WEEK);
   const days = Math.floor((total % MINUTES_PER_WEEK) / MINUTES_PER_DAY);
   const hours = Math.floor((total % MINUTES_PER_DAY) / 60);
-  const mins = total % 60;
   const parts = [
     weeks > 0 ? `${weeks}w` : '',
     days > 0 ? `${days}d` : '',
     hours > 0 ? `${hours}h` : '',
-    showMinutes && mins > 0 ? `${mins}m` : '',
   ].filter(Boolean);
   if (parts.length === 0) {
-    return showMinutes ? '0m' : '0h';
+    return '0h';
   }
   return parts.join(' ');
 }

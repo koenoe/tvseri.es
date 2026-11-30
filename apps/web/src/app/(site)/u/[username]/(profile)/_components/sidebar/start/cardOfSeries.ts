@@ -16,7 +16,6 @@ export function cardOfSeries(
     | 'status'
     | 'title'
   >,
-  out = false,
 ): StartCard {
   const { airedSeasons, renewedSeason } = seriesSeasons(series);
   return {
@@ -25,7 +24,7 @@ export function cardOfSeries(
     provider: series.network?.logo
       ? { logo: series.network.logo, name: series.network.name }
       : null,
-    seasons: seasonsLabel(airedSeasons, out),
+    seasons: seasonsLabel(airedSeasons, false),
     slug: series.slug,
     status: statusLabel({ renewedSeason, status: series.status }),
     title: series.title,

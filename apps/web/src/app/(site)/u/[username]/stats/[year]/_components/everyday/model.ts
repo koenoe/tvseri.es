@@ -2,7 +2,6 @@ import { DAY_MS, plural } from '@tvseri.es/utils';
 import { dayRangeText } from '@/lib/format/date';
 import { dateMs, dayRange, monthName, shortDay } from '@/lib/stats/weeks';
 
-/** The five fills */
 export const STEP_FILLS = [
   'rgba(255,255,255,0.045)',
   'rgba(255,255,255,0.14)',

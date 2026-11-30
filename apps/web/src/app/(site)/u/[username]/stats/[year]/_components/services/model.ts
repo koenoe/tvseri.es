@@ -73,7 +73,6 @@ const SERIES_LINE_PX = 230;
 export function seriesLine(
   series: ProviderInput['series'],
   count: number,
-  maxWidth: number = SERIES_LINE_PX,
 ): string | null {
   if (!series || series.length === 0) {
     return null;
@@ -81,7 +80,7 @@ export function seriesLine(
   return fitNames(
     series.map((item) => item.title),
     (shown) => withMore(shown, count),
-    { maxWidth },
+    { maxWidth: SERIES_LINE_PX },
   );
 }
 

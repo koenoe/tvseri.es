@@ -16,7 +16,6 @@ export type ShelfEmptyCopy = Readonly<{
   sub?: string;
 }>;
 
-/** Your own empty shelves */
 export const OWNER_EMPTY: Readonly<Record<LibraryShelf, ShelfEmptyCopy>> = {
   all: {
     glyph: showGlyph,

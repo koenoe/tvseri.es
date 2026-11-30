@@ -56,7 +56,6 @@ export default function QuarterScroller({
   label: string;
   /** The quarter it opens on (0 to 3) */
   opening: number;
-  /** The overview's lines */
   overview: ReadonlyArray<TimelineRow>;
   year: number;
 }>) {

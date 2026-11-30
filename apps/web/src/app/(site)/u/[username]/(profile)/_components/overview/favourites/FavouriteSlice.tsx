@@ -3,7 +3,8 @@ import {
   showSlice,
 } from '@/components/ui/accordion/showSlice';
 import showPath from '@/lib/routing/showPath';
-import { favouriteFacts, type Relation } from './favouriteFacts';
+import type { Relation } from '../../../_lib/relation';
+import { favouriteFacts } from './favouriteFacts';
 import type { Tile } from './loadFavourites';
 import RelationPill from './RelationPill';
 

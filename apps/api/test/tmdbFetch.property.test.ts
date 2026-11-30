@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tmdbFetch } from '@/lib/tmdb/client';
 import { UpstreamUnavailableError } from '@/lib/upstream/errors';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
-import { dedupe } from '@/utils/dedupe';
+import { dedupe, resetDedupe } from '@/utils/dedupe';
 
 fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 
@@ -154,6 +154,34 @@ describe('dedupe', () => {
           expect([...runs.values()]).toEqual([...distinct].map(() => 2));
         },
       ),
+    );
+  });
+});
+
+describe('resetDedupe', () => {
+  it('forgets a call left hanging, so the next one runs again', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.constantFrom('a', 'b', 'c'), async (key) => {
+        let runs = 0;
+        // A call that never settles (a test that left TMDB hanging)
+        dedupe(key, () => {
+          runs++;
+          return new Promise<never>(() => undefined);
+        });
+        resetDedupe();
+        // Joining the hanging call would never settle: fail fast instead
+        const next = await Promise.race([
+          dedupe(key, async () => {
+            runs++;
+            return 'fresh';
+          }),
+          new Promise((resolve) => setTimeout(() => resolve('joined'), 20)),
+        ]);
+        expect(next).toBe('fresh');
+        expect(runs).toBe(2);
+        resetDedupe();
+      }),
+      { numRuns: 10 },
     );
   });
 });

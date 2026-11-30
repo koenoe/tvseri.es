@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import fc from 'fast-check';
-import { cacheTag } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
@@ -31,7 +31,7 @@ const TRENDING = Array.from({ length: 3 }, (_, index) => ({
 }));
 
 describe("the 404's reads", () => {
-  it('set no tag an invalidation names, whatever the API answers', async () => {
+  it('set no tag an invalidation names, and keep an outage only for its life', async () => {
     expect(invalidated).toEqual(
       expect.arrayContaining(['home', 'duration', 'series', 'stats']),
     );
@@ -40,6 +40,7 @@ describe("the 404's reads", () => {
         fc.constantFrom('shows', 'empty', 'outage' as const),
         async (answer) => {
           vi.mocked(cacheTag).mockClear();
+          vi.mocked(cacheLife).mockClear();
           apiFetch.mockReset();
           apiFetch.mockImplementation(async () => {
             if (answer === 'outage') {
@@ -57,6 +58,10 @@ describe("the 404's reads", () => {
               ),
             ),
           ).toEqual([]);
+          // An outage's empty row is kept only for the outage life
+          expect(vi.mocked(cacheLife).mock.calls).toEqual([
+            [answer === 'outage' ? 'unavailable' : 'short'],
+          ]);
         },
       ),
     );

@@ -290,7 +290,8 @@ describe('readThroughStale', () => {
         freshness,
         fc.option(fc.boolean(), { nil: undefined }),
         fc.integer({ max: 86_400 * 30, min: 600 }),
-        async (before, loaded, fresh, otherRefreshing, keepSeconds) => {
+        failing,
+        async (before, loaded, fresh, otherRefreshing, keepSeconds, fails) => {
           db.reset();
           if (before.age !== 'none') {
             db.seed('Cache', [
@@ -321,16 +322,22 @@ describe('readThroughStale', () => {
             }
             return value;
           });
+          const seeded = rows();
+          const undo = failCache(fails);
           const result = await settle(
             readThroughStale('stale', fresh.fn, keepSeconds, loads, {
               singleFlightSeconds:
                 otherRefreshing === undefined ? undefined : 30,
             }),
           );
+          undo();
 
+          // A failed Cache read is no copy (best effort, never an error)
+          const seen = fails.reads ? 'none' : before.age;
           if (
-            before.age === 'fresh' ||
-            (before.age === 'old' && otherRefreshing === true)
+            seen === 'fresh' ||
+            // An unwritable claim refreshes anyway (best effort)
+            (seen === 'old' && otherRefreshing === true && !fails.writes)
           ) {
             expect(result).toEqual({ ok: true, value: before.value });
             expect(loads).not.toHaveBeenCalled();
@@ -340,7 +347,7 @@ describe('readThroughStale', () => {
           const row = rows()[0];
           if (loaded.fails) {
             expect(result).toEqual(
-              before.age === 'none'
+              seen === 'none'
                 ? { ok: false }
                 : { ok: true, value: before.value },
             );
@@ -348,6 +355,10 @@ describe('readThroughStale', () => {
           }
           expect(result).toEqual({ ok: true, value });
           const seconds = fresh.fn(value);
+          if (fails.writes) {
+            expect(rows()).toEqual(seeded);
+            return;
+          }
           if (seconds === false) {
             expect(row === undefined).toBe(before.age === 'none');
             if (row) {
@@ -422,7 +433,15 @@ describe('readThroughDay', () => {
         fc.option(fc.integer({ max: 86_400, min: 60 }), {
           nil: false as const,
         }),
-        async (todayBuild, hasYesterday, claimState, buildFails, seconds) => {
+        failing,
+        async (
+          todayBuild,
+          hasYesterday,
+          claimState,
+          buildFails,
+          seconds,
+          fails,
+        ) => {
           db.reset();
           const build = (value: string, freshUntil: number) => ({
             expiresAt: NOW_S + 86_400,
@@ -453,10 +472,14 @@ describe('readThroughDay', () => {
               const item = (
                 command as { input?: { Item?: { pk?: { S?: string } } } }
               ).input?.Item;
+              const name = command.constructor.name;
+              const isClaim = item?.pk?.S?.startsWith('CACHE#claim:');
               if (
-                claimState === 'unwritable' &&
-                command.constructor.name === 'PutItemCommand' &&
-                item?.pk?.S?.startsWith('CACHE#claim:')
+                (claimState === 'unwritable' &&
+                  name === 'PutItemCommand' &&
+                  isClaim) ||
+                (fails.reads && name === 'GetItemCommand') ||
+                (fails.writes && name === 'PutItemCommand' && !isClaim)
               ) {
                 throw new Error('throttled');
               }
@@ -473,14 +496,16 @@ describe('readThroughDay', () => {
           );
           spy.mockRestore();
 
+          // A failed Cache read is no build (best effort, never an error)
+          const seenToday = fails.reads ? 'none' : todayBuild;
           const instead =
-            todayBuild !== 'none'
+            seenToday !== 'none'
               ? { fallback: false, value: 'older' }
-              : hasYesterday
+              : hasYesterday && !fails.reads
                 ? { fallback: true, value: 'yesterday' }
                 : undefined;
 
-          if (todayBuild === 'fresh') {
+          if (seenToday === 'fresh') {
             expect(result).toEqual({
               ok: true,
               value: { fallback: false, value: 'older' },
@@ -514,6 +539,13 @@ describe('readThroughDay', () => {
           const row = rows().find(
             (stored) => stored.pk === `CACHE#${key(DAY)}`,
           );
+          if (fails.writes) {
+            // Not stored, never an error
+            expect(JSON.parse(String(row?.value ?? '{}')).value).not.toBe(
+              'built',
+            );
+            return;
+          }
           expect(JSON.parse(String(row?.value))).toEqual({
             freshUntil: NOW + seconds * 1000,
             value: 'built',

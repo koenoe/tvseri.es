@@ -218,19 +218,48 @@ describe('the circuit breaker', () => {
     );
   });
 
-  it('a 429 from a call made before the open, landing while a probe is out, keeps it open', async () => {
-    db.reset();
-    const breaker = createBreaker('prop-late-429');
-    // A call made while closed, still out
-    const early = (await tryEnter(breaker.enter)).ticket as Ticket;
-    await openWith429(breaker);
-    const { probe } = await openFor(breaker);
-    // The early call's 429 lands while the probe is out, then the probe answers
-    await early.report({ kind: 'rate-limited' });
-    await probe.report({ kind: 'ok' });
-    // The 429's open still holds (through the shared state this instance wrote)
-    expect((await tryEnter(breaker.enter)).error?.message).toContain(
-      'circuit open',
+  it('a 429 from a call made before the open, landing while a probe is out, keeps it open, shared write or not', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.boolean(),
+        fc.integer({ max: 9000, min: 0 }),
+        async (tableWritable, laterMs) => {
+          db.reset();
+          const send = db.send.bind(db);
+          // An unwritable table: the shared open item can't be written
+          const spy = vi
+            .spyOn(db, 'send')
+            .mockImplementation(async (command) => {
+              if (
+                !tableWritable &&
+                command.constructor.name === 'PutItemCommand'
+              ) {
+                throw new Error('throttled');
+              }
+              return send(command);
+            });
+          try {
+            const breaker = createBreaker('prop-late-429');
+            // A call made while closed, still out
+            const early = (await tryEnter(breaker.enter)).ticket as Ticket;
+            await openWith429(breaker);
+            const { probe } = await openFor(breaker);
+            // Its 429 lands while the probe is out; then the probe answers
+            await early.report({ kind: 'rate-limited' });
+            await probe.report({ kind: 'ok' });
+            await vi.advanceTimersByTimeAsync(laterMs);
+            // The 429's open (20 s: the second in a row) still holds: the
+            // instance keeps the open it meant to share whether or not the
+            // write landed, so the probe's close is not observable
+            const next = await tryEnter(breaker.enter);
+            expect(next.error?.message).toContain('circuit open');
+            expect(await breaker.isOpen()).toBe(true);
+          } finally {
+            spy.mockRestore();
+          }
+        },
+      ),
+      { numRuns: 30 },
     );
   });
 });

@@ -73,6 +73,12 @@ export type SyncOutcome =
 
 /** Service refusals (429/5xx) in a row before the run fails */
 const MAX_STRIKES = 3;
+/**
+ * Steps in a row that start a whole-history read over and run out of time
+ * again: past this, each is a strike, so a service too slow for one step
+ * fails the run rather than loop
+ */
+const MAX_STALLS = 3;
 /** Unless the service sends `Retry-After` */
 const RETRY_DELAY_SECONDS = 300;
 /** SQS's longest delay: a longer `Retry-After` gets this, and a strike if still busy */
@@ -427,8 +433,12 @@ const open = async (
   }
   const opened = await reader.open(secret.plaintext, connection.profileId);
   if (!opened.ok) {
+    const kept =
+      opened.secret === undefined ||
+      opened.secret === secret.plaintext ||
+      (await keepSecret(run, sync, secret, opened.secret));
     secret.close();
-    return onReadFailure(run, sync, opened, 'open');
+    return kept ? onReadFailure(run, sync, opened, 'open') : 'stale';
   }
   const { session } = opened;
   if (
@@ -453,6 +463,13 @@ const keepSecret = (
   secret: string,
 ): Promise<boolean> =>
   saveRenewedSecret(userId, service, sync.runId, stored.reseal(secret));
+
+const errorNames = (error: unknown): string =>
+  error instanceof Error
+    ? [error.name, error.cause instanceof Error ? error.cause.name : null]
+        .filter(Boolean)
+        .join(' from ')
+    : 'unknown';
 
 const readHistory = async (
   run: Run,
@@ -486,16 +503,30 @@ const readPages = async (
   let sync = start;
   let kept = session.secret;
   while (hasTime()) {
-    const read = await session.readPage(sync.page, {
-      from: sync.cursor,
-      hasTime,
-      readPast: readPastOf(sync),
-    });
+    let read: Awaited<ReturnType<HistorySession['readPage']>> | null;
+    try {
+      read = await session.readPage(sync.page, {
+        from: sync.cursor,
+        hasTime,
+        readPast: readPastOf(sync),
+      });
+    } catch (error) {
+      // A reader's own store (the catalogue's cache table) refusing a write.
+      // Names only, the cause's too (a throttle or an item too large): a
+      // message may quote what it was given
+      console.error(
+        `[${reader.label}] page ${sync.page} could not be read (${errorNames(error)}) | User: ${userId}`,
+      );
+      read = null;
+    }
     if (session.secret !== kept) {
       if (!(await keepSecret(run, sync, secret, session.secret))) {
         return 'stale';
       }
       kept = session.secret;
+    }
+    if (read === null) {
+      return strike(run, sync, 'failed');
     }
     if (!read.ok) {
       return onReadFailure(
@@ -505,13 +536,18 @@ const readPages = async (
       );
     }
     if ('walking' in read) {
+      const stalls = read.stalled ? (sync.stalls ?? 0) + 1 : undefined;
+      const walked = { ...sync, cursor: read.walking, stalls };
+      if (stalls !== undefined && stalls >= MAX_STALLS) {
+        return onReadFailure(run, walked, readFailure('unavailable'));
+      }
       // Out of time on the way to the page: the next step walks on from here
-      return (await checkpointSync(userId, service, {
-        ...sync,
-        cursor: read.walking,
-      }))
+      return (await checkpointSync(userId, service, walked))
         ? 'continue'
         : 'stale';
+    }
+    if (sync.stalls !== undefined) {
+      sync = { ...sync, stalls: undefined };
     }
     const { answered, entries, invalid, more = false } = read.page;
     sync = withAnswered(sync, answered);

@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { HistoryEntry, PageRead } from '@/lib/connections/reader';
+import type {
+  HistoryEntry,
+  PageCursor,
+  PageRead,
+} from '@/lib/connections/reader';
+import { getCacheItem } from '@/lib/db/cache';
 
 import {
   DISNEY_CLIENT_KEY_SEEN,
@@ -119,6 +124,41 @@ describe('disneyReader.link', () => {
     });
   });
 
+  // A rotated client key or a retired app version answers every member
+  // alike: only the refresh token's own refusal is signed out
+  it.each([
+    [
+      'the app’s key refused',
+      401,
+      {
+        errors: [{ extensions: { code: 'token.service.unauthorized.client' } }],
+      },
+    ],
+    ['a bare 401', 401, {}],
+    [
+      'an app version retired',
+      400,
+      {
+        errors: [
+          {
+            extensions: { code: 'app.version.expired' },
+            message: 'Invalid application version',
+          },
+        ],
+      },
+    ],
+  ])('reads %s as a failed read, not signed out', async (_, status, body) => {
+    disney.state.failNext.push({
+      match: (url) => url.pathname.includes('device/graphql'),
+      status,
+      text: JSON.stringify(body),
+    });
+    expect(await disneyReader.link([], storage())).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+
   // A WAF or a block on AWS's addresses says nothing about the session
   it('reads a 403 as a failed read, not a signed-out session', async () => {
     disney.state.failNext.push({
@@ -154,11 +194,14 @@ describe('disneyReader.open', () => {
     });
   });
 
+  // The refresh minted a new token before the profile was read: the sync
+  // keeps it all the same
   it('refuses a session that now reads another profile', async () => {
     disney.state.refreshTokens.set('kids-token', 'profile-kids');
     expect(await disneyReader.open('kids-token', 'profile-koen')).toEqual({
       ok: false,
       reason: 'profile-changed',
+      secret: 'fake-refresh-1',
     });
   });
 });
@@ -173,18 +216,23 @@ const FLOOR = { percent: 3, playhead: 0, secondsRemaining: 0 };
  * Every page of a run, the way the sync loop reads them: a step that only
  * listed the catalogue hands over (`walking`), and the next step opens anew
  */
-const readAll = async (budget = Number.POSITIVE_INFINITY) => {
+const readAll = async (
+  budget = Number.POSITIVE_INFINITY,
+  { profileId = 'profile-koen', token = REFRESH_TOKEN } = {},
+) => {
   const entries: HistoryEntry[] = [];
   const pages: PageRead[] = [];
   let page = 0;
+  let from: PageCursor | null | undefined;
   for (let step = 0; step < 50; step++) {
-    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    const opened = await disneyReader.open(token, profileId);
     if (!opened.ok) {
       return opened;
     }
     let left = budget;
     for (;;) {
       const read = await opened.session.readPage(page, {
+        from,
         hasTime: () => left-- > 0,
       });
       if (!read.ok) {
@@ -192,12 +240,14 @@ const readAll = async (budget = Number.POSITIVE_INFINITY) => {
       }
       pages.push(read);
       if ('walking' in read) {
+        from = read.walking;
         break;
       }
       entries.push(...read.page.entries);
       if (!read.page.more) {
         return { entries, pages };
       }
+      from = read.next;
       page += 1;
     }
   }
@@ -210,6 +260,22 @@ const entriesOf = (read: Awaited<ReturnType<typeof readAll>>) =>
 describe('disneyReader’s history', () => {
   beforeEach(() => {
     disney.seedNavigation();
+  });
+
+  // A kids profile's pages list fewer titles: stored for the market, they
+  // would shrink every member's history
+  it('never stores the market’s catalogue from a kids profile', async () => {
+    disney.addSeries('series-bear', 'The Bear', [2]);
+    disney.state.refreshTokens.set('kids-token', 'profile-kids');
+    const kids = { profileId: 'profile-kids', token: 'kids-token' };
+    expect(await readAll(undefined, kids)).toMatchObject({ entries: [] });
+    expect(await getCacheItem('disney:catalogue:GB')).toBeUndefined();
+    const listed = disney.callsTo('/globalNav').length;
+    await readAll();
+    expect(disney.callsTo('/globalNav').length).toBe(listed + 1);
+    // The market's list, once there, serves the kids profile too
+    await readAll(undefined, kids);
+    expect(disney.callsTo('/globalNav').length).toBe(listed + 1);
   });
 
   it('reads finished episodes and films from the whole catalogue, newest first', async () => {
@@ -527,12 +593,65 @@ describe('disneyReader’s history', () => {
     expect(pages).toEqual([50, 50, 20]);
   });
 
+  // Each step reads every state anew: a page by position would shift
+  it('reads on after the last play handed out, though one went between steps', async () => {
+    const big = disney.addSeries('series-big', 'Big', [60]);
+    const episodes = big.seasons[0]?.episodes ?? [];
+    for (const [at, episode] of episodes.entries()) {
+      disney.play(episode.pid, {
+        ...FINISHED,
+        timestamp: iso(AT + at * 1440 * MINUTE),
+      });
+    }
+    const first = await readAll();
+    const [page0] =
+      'pages' in first ? first.pages.filter((read) => 'page' in read) : [];
+    const next = page0 && 'next' in page0 ? page0.next : undefined;
+    // Newest first: e60 down to e11 on the first page; e59 goes
+    disney.state.states.delete(episodes[58]?.pid ?? '');
+    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    const second = opened.ok
+      ? await opened.session.readPage(1, { from: next, hasTime: () => true })
+      : opened;
+    expect(
+      second.ok && 'page' in second
+        ? second.page.entries.map(({ key }) => key)
+        : second,
+    ).toEqual(
+      Array.from({ length: 10 }, (_, at) => `series-big-s1e${10 - at}`),
+    );
+  });
+
+  // Every state is asked again in the next step: the sync counts such
+  // steps, so a service too slow for one can't loop
+  it('says a step out of time past the catalogue kept nothing, and where the run was', async () => {
+    const big = disney.addSeries('series-big', 'Big', [60]);
+    for (const [at, episode] of (big.seasons[0]?.episodes ?? []).entries()) {
+      disney.play(episode.pid, {
+        ...FINISHED,
+        timestamp: iso(AT + at * 1440 * MINUTE),
+      });
+    }
+    const first = await readAll();
+    const [page0] =
+      'pages' in first ? first.pages.filter((read) => 'page' in read) : [];
+    const next = page0 && 'next' in page0 ? page0.next : undefined;
+    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    expect(
+      opened.ok &&
+        (await opened.session.readPage(1, {
+          from: next,
+          hasTime: () => false,
+        })),
+    ).toEqual({ ok: true, stalled: true, walking: next });
+  });
+
   it('hands over to a fresh step while the catalogue is listed', async () => {
     disney.addSeries('series-x', 'X', [1]);
     const read = await readAll(3);
     expect('pages' in read && read.pages[0]).toEqual({
       ok: true,
-      walking: { page: 0, token: 'catalogue' },
+      walking: { page: 0, token: 'top' },
     });
   });
 
@@ -546,14 +665,16 @@ describe('disneyReader’s history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
-  it('is signed out when a read is refused with a 401', async () => {
+  // Only the refresh's refusal is Disney's word on the session: the next
+  // open's refresh tells
+  it('is unavailable, not signed out, when a read is refused with a 401', async () => {
     disney.addSeries('series-x', 'X', [2]);
     disney.state.failNext.push({
       match: (url) => url.pathname.endsWith('/userState'),
       status: 401,
       text: '{"errors":[{"code":"access-token.invalid"}]}',
     });
-    expect(await readAll()).toEqual({ ok: false, reason: 'signed-out' });
+    expect(await readAll()).toEqual({ ok: false, reason: 'unavailable' });
   });
 
   it('is unavailable when the states service is down', async () => {

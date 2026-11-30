@@ -92,6 +92,11 @@ const StoredSyncSchema = v.pipe(
     /** Set once the history is read: the review re-check's cursor (null: from the first) */
     recheckFrom: v.optional(v.nullable(v.string())),
     runId: v.string(),
+    /**
+     * Steps in a row that ran out of time with nothing kept (a history
+     * built whole each step): too many is the service too slow to read
+     */
+    stalls: v.optional(v.number()),
     /** Entries watched before this are not read (null: the whole history) */
     stopBefore: v.nullable(v.number()),
     /** Refusals in a row (429/5xx); the third fails the run */

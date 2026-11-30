@@ -134,11 +134,16 @@ const redirect = (location: URL): 'follow' | ReadFailure => {
   return own ? 'follow' : readFailure('changed');
 };
 
+/** Amazon's own sign-in answers 401 or 403 */
+const SIGNED_OUT_ON = [401, 403];
+
 const get = (
   url: string,
   jar: CookieJar,
-  options: Readonly<{ authStatus?: boolean }> = {},
-) => getJson(url, {}, { ...options, jar, notJson, redirect });
+  {
+    signedOutOn = SIGNED_OUT_ON,
+  }: Readonly<{ signedOutOn?: ReadonlyArray<number> }> = {},
+) => getJson(url, {}, { jar, notJson, redirect, signedOutOn });
 
 export const readHistoryPage = async (
   jar: CookieJar,
@@ -330,7 +335,7 @@ export const readSeasonDetail = async (
   id: string,
 ): Promise<Readonly<{ ok: true; detail: SeasonDetail }> | ReadFailure> => {
   const read = await get(`${ORIGIN}/detail/${encodeURIComponent(id)}`, jar, {
-    authStatus: false,
+    signedOutOn: [],
   });
   return read.ok ? { detail: seasonDetailOf(read.body), ok: true } : read;
 };
@@ -353,7 +358,7 @@ export const readActiveProfile = async (
   const read = await getText(
     `${ORIGIN}/settings/watch-history`,
     { accept: 'text/html' },
-    { jar, redirect },
+    { jar, redirect, signedOutOn: SIGNED_OUT_ON },
   );
   if (!read.ok) {
     return read;

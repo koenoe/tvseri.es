@@ -11,6 +11,13 @@ import type { Marker } from './plays';
  * one id with an object, several with an array, none played with 204, and
  * silently ignores every id past the 150th, still answering 200. 100 a call
  * keeps clear of that.
+ *
+ * No answer here tells a member with no plays from a read that can't see
+ * them: another market's host and an anonymous bearer both answer 204 or
+ * `[]` for ids played elsewhere (verified), and there is no list call to
+ * compare with. So the guards sit where those come from: the host is built
+ * from the bootstrap's routing, never hard-coded, and `/users/me` refuses an
+ * anonymous bearer before any markers are asked.
  */
 const IDS_PER_CALL = 100;
 

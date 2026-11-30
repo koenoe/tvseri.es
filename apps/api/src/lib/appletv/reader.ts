@@ -5,18 +5,22 @@ import { chunk } from '@tvseri.es/utils';
 import { readFailure } from '@/lib/connections/http';
 import { isOn } from '@/lib/connections/jar';
 import { createPacer } from '@/lib/connections/pace';
+import { newestFirst } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
   NO_PROFILE,
+  type OpenFailure,
+  openFailure,
   type PageCursor,
   type PageRead,
   type ReadFailure,
   type ReadPageOptions,
   type ServiceReader,
 } from '@/lib/connections/reader';
+import { afterOf, afterToken, sliceAfter } from '@/lib/connections/sweptPages';
 
 import { readBootstrap } from './bootstrap';
-import { appleTvShowsOf, byNewest, pastEntries, shelfEntries } from './history';
+import { appleTvShowsOf, pastEntries, shelfEntries } from './history';
 import {
   checkSignedIn,
   FLAGS_PER_CALL,
@@ -75,14 +79,12 @@ type Position =
       part: 'past';
     }>;
 
-const PAST_AFTER = /^past:(\d+):(.+)$/;
-
 const encode = (position: Position): string => {
   if (position.part === 'shelf') {
     return `shelf:${position.token ?? ''}`;
   }
   const { after } = position;
-  return after ? `past:${after.watchedAt}:${after.key}` : 'past';
+  return after ? `past:${afterToken(after)}` : 'past';
 };
 
 /** A token this reader didn't write starts over at the shelf's top: re-reading is harmless */
@@ -93,18 +95,15 @@ const decode = (token: string): Position => {
   if (token === 'past') {
     return { after: null, part: 'past' };
   }
-  const after = PAST_AFTER.exec(token);
-  return after?.[1] && after[2]
-    ? {
-        after: { key: after[2], watchedAt: Number(after[1]) },
-        part: 'past',
-      }
-    : { part: 'shelf', token: null };
+  const after = token.startsWith('past:')
+    ? afterOf(token.slice('past:'.length))
+    : null;
+  return after ? { after, part: 'past' } : { part: 'shelf', token: null };
 };
 
 const opened = async (
   token: string,
-): Promise<Readonly<{ ok: true; uts: Uts }> | ReadFailure> => {
+): Promise<Readonly<{ ok: true; uts: Uts }> | OpenFailure> => {
   const bootstrap = await readBootstrap();
   if (!bootstrap.ok) {
     return bootstrap;
@@ -113,7 +112,9 @@ const opened = async (
   // An anonymous shelf looks like an empty history: only Apple's word on
   // the token tells them apart
   const signedIn = await checkSignedIn(uts);
-  return signedIn.ok ? { ok: true, uts } : signedIn;
+  return signedIn.ok
+    ? { ok: true, uts }
+    : openFailure(signedIn, token, uts.token);
 };
 
 type Past = Readonly<{
@@ -210,7 +211,7 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
         return { ...read, busy: [showId] };
       }
     }
-    past = { answered, entries: entries.sort(byNewest) };
+    past = { answered, entries: entries.sort(newestFirst) };
     return past;
   };
 
@@ -264,21 +265,22 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
   ): Promise<PageRead | ReadFailure> => {
     const built = await buildPast(hasTime, readPast);
     if (built === 'out-of-time') {
+      // Built again from the shelf's top in the next step
       return {
         ok: true,
+        stalled: true,
         walking: { page, token: encode({ after, part: 'past' }) },
       };
     }
     if ('ok' in built) {
       return built;
     }
-    const from = after
-      ? built.entries.findIndex((entry) => byNewest(entry, after) > 0)
-      : 0;
-    const start = from === -1 ? built.entries.length : from;
-    const entries = built.entries.slice(start, start + PAST_PAGE);
+    const { items: entries, more } = sliceAfter(
+      built.entries,
+      after,
+      PAST_PAGE,
+    );
     const last = entries.at(-1);
-    const more = start + PAST_PAGE < built.entries.length;
     const next: PageCursor | null =
       more && last
         ? {

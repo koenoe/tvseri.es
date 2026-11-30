@@ -10,7 +10,11 @@ import {
   readFailure,
 } from '@/lib/connections/http';
 import { jarHeader, renewedCookie } from '@/lib/connections/jar';
-import type { ReadFailure } from '@/lib/connections/reader';
+import {
+  type OpenFailure,
+  openFailure,
+  type ReadFailure,
+} from '@/lib/connections/reader';
 
 /**
  * HBO Max's bolt API, read the way its web app does. The browser's session
@@ -65,9 +69,13 @@ export type HboMe = Readonly<{
   territory: string | null;
 }>;
 
-/** What the service's answers say, besides a plain refusal */
+/**
+ * What the service's answers say, besides a plain refusal. Its only word on
+ * the session is a 400 `invalid.token` (verified: never a 401 or 403), so
+ * any other refusal is an edge or the app, the same for every member.
+ */
 const refusalOf = (answer: Answer): ReadFailure | 'no-context' => {
-  if (answer.text.includes('invalid.token')) {
+  if (answer.status === 400 && answer.text.includes('invalid.token')) {
     return readFailure('signed-out');
   }
   if (answer.text.includes('missing required request context')) {
@@ -78,7 +86,7 @@ const refusalOf = (answer: Answer): ReadFailure | 'no-context' => {
     console.warn(`[${LABEL}] refused as out of region or a VPN`);
     return readFailure('read-failed');
   }
-  return failureOf(answer);
+  return failureOf(answer, { signedOutOn: [] });
 };
 
 type Got = Readonly<{ body: unknown; ok: true; status: number }>;
@@ -278,7 +286,7 @@ const TERRITORY = /^[A-Za-z]{2}$/;
 export const openHbo = async (
   stored: string,
 ): Promise<
-  Readonly<{ me: HboMe; ok: true; session: HboSession }> | ReadFailure
+  Readonly<{ me: HboMe; ok: true; session: HboSession }> | OpenFailure
 > => {
   const deviceId = randomUUID();
   // No session to renew yet: the bootstrap's renewal is carried into it
@@ -298,11 +306,11 @@ export const openHbo = async (
     ),
   );
   if (!boot.ok) {
-    return boot;
+    return openFailure(boot, stored, bearer);
   }
   const routed = v.safeParse(RoutingSchema, boot.body);
   if (!routed.success) {
-    return readFailure('changed');
+    return openFailure(readFailure('changed'), stored, bearer);
   }
   const { domain, env, homeMarket, tenant } = routed.output.routing;
   const hosts: HboHosts = {
@@ -319,7 +327,7 @@ export const openHbo = async (
   };
   const read = await readMe(session);
   if (!read.ok) {
-    return read;
+    return openFailure(read, stored, session.bearer);
   }
   const { territory } = read.me;
   return {
@@ -358,17 +366,26 @@ export const getHbo = async (
 const ProfilesSchema = v.object({
   data: v.array(
     v.object({
-      attributes: v.object({ profileName: v.optional(v.string()) }),
+      attributes: v.object({
+        ageRestricted: v.optional(v.boolean()),
+        profileName: v.optional(v.string()),
+      }),
       id: v.string(),
     }),
   ),
 });
 
-/** The profile's name for the card; null when it can't be read (a nicety) */
-export const readProfileName = async (
+type HboProfile = Readonly<{
+  /** A kids profile: its listing holds fewer titles than the market's */
+  ageRestricted: boolean;
+  name: string | null;
+}>;
+
+/** The profile as the profiles list has it; null when it can't be read */
+export const readProfile = async (
   session: HboSession,
   profileId: string,
-): Promise<string | null> => {
+): Promise<HboProfile | null> => {
   const read = await getHbo(
     session,
     `${session.hosts.users}/users/me/profiles`,
@@ -377,8 +394,13 @@ export const readProfileName = async (
     return null;
   }
   const parsed = v.safeParse(ProfilesSchema, read.body);
-  return parsed.success
-    ? (parsed.output.data.find(({ id }) => id === profileId)?.attributes
-        .profileName ?? null)
+  const profile = parsed.success
+    ? parsed.output.data.find(({ id }) => id === profileId)
+    : undefined;
+  return profile
+    ? {
+        ageRestricted: profile.attributes.ageRestricted === true,
+        name: profile.attributes.profileName ?? null,
+      }
     : null;
 };

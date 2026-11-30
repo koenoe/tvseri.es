@@ -65,6 +65,7 @@ const prepareFully = async (
     const result = await prepareCatalogue({
       builder: 'profile-a',
       hasTime: () => left-- > 0,
+      kids: false,
       listPage,
       market,
       now: options.now ?? NOW,
@@ -98,6 +99,7 @@ describe('prepareCatalogue', () => {
     const again = await prepareCatalogue({
       builder: 'profile-b',
       hasTime: always,
+      kids: false,
       listPage,
       market: 'emea-gb',
       now: NOW + DAY / 2,
@@ -111,6 +113,7 @@ describe('prepareCatalogue', () => {
     const first = await prepareCatalogue({
       builder: 'profile-a',
       hasTime: always,
+      kids: false,
       listPage,
       market: 'emea-gb',
       now: NOW,
@@ -176,6 +179,7 @@ describe('prepareCatalogue', () => {
     const failed = await prepareCatalogue({
       builder: 'profile-a',
       hasTime: always,
+      kids: false,
       listPage: flaky,
       market: 'emea-gb',
       now: NOW,

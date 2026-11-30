@@ -2273,6 +2273,32 @@ describe('a sync through any reader', () => {
     );
   });
 
+  // HBO Max's bootstrap or Disney+'s refresh renews before the profile check
+  it('stores a session the service renewed on an open that then failed', async () => {
+    await seedConnection();
+    const renewed = JSON.stringify([{ ...JAR[0]!, value: 'renewed' }]);
+    const reader: ServiceReader = {
+      ...fakeReader([], []),
+      open: async () => ({
+        ok: false,
+        reason: 'profile-changed',
+        secret: renewed,
+      }),
+    };
+    await syncNow();
+    expect(
+      await runSync(queued()[0]!, () => true, {
+        ...noPause,
+        readerOf: () => reader,
+      }),
+    ).toBe('failed');
+    const stored = await getConnection(USER_ID, 'netflix');
+    expect(stored?.sync).toMatchObject({ error: 'profile-changed' });
+    expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
+      renewed,
+    );
+  });
+
   it('stores a session the service renewed while reading a page (Prime Video renews on every read)', async () => {
     await seedConnection();
     let secret = JSON.stringify(JAR);
@@ -2348,6 +2374,110 @@ describe('a sync through any reader', () => {
     expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
       secret,
     );
+  });
+
+  // HBO Max and Disney+ sweep the whole history in each step: answers too
+  // slow for one step would start it over for ever
+  describe('a history built whole in each step', () => {
+    const walker = (walks: ReadonlyArray<'listed' | 'stalled'>) => {
+      let step = 0;
+      return {
+        ...fakeReader([], []),
+        open: async () => ({
+          ok: true as const,
+          session: {
+            readPage: async () => {
+              const walk = walks[step++];
+              return walk
+                ? {
+                    ok: true as const,
+                    ...(walk === 'stalled' && { stalled: true as const }),
+                    walking: { page: 0, token: 'top' },
+                  }
+                : { ok: true as const, page: { entries: [], invalid: 0 } };
+            },
+            secret: JSON.stringify(JAR),
+          },
+        }),
+      } satisfies ServiceReader;
+    };
+
+    const steps = async (reader: ServiceReader, count: number) => {
+      const outcomes: unknown[] = [];
+      for (let n = 0; n < count; n++) {
+        outcomes.push(
+          await runSync(queued()[0]!, () => true, {
+            ...noPause,
+            readerOf: () => reader,
+          }),
+        );
+      }
+      return outcomes;
+    };
+
+    it('tries later after steps in a row that got nowhere, and fails once the strikes run out', async () => {
+      await seedConnection();
+      await syncNow();
+      expect(await steps(walker(Array(9).fill('stalled')), 5)).toEqual([
+        'continue',
+        'continue',
+        { later: 300 },
+        { later: 300 },
+        'failed',
+      ]);
+      expect((await status()).sync).toMatchObject({
+        error: 'rate-limited',
+        state: 'failed',
+      });
+    });
+
+    it('never counts a step that got further, nor one before it', async () => {
+      await seedConnection();
+      await syncNow();
+      const walks = ['stalled', 'stalled', 'listed'] as const;
+      expect(await steps(walker([...walks, ...walks, ...walks]), 10)).toEqual([
+        ...Array(9).fill('continue'),
+        'done',
+      ]);
+    });
+
+    // The catalogue's store is the cache table: a write it refuses throws
+    it('tries the page later when the reader throws, keeping a session it renewed first', async () => {
+      await seedConnection();
+      await syncNow();
+      const renewed = JSON.stringify([{ ...JAR[0]!, value: 'renewed' }]);
+      let secret = JSON.stringify(JAR);
+      const reader: ServiceReader = {
+        ...fakeReader([], []),
+        open: async () => ({
+          ok: true,
+          session: {
+            readPage: async () => {
+              secret = renewed;
+              throw new Error('Failed to set cache for key: a catalogue part', {
+                cause: Object.assign(new Error('Item size has exceeded'), {
+                  name: 'ValidationException',
+                }),
+              });
+            },
+            get secret() {
+              return secret;
+            },
+          },
+        }),
+      };
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect(await steps(reader, 1)).toEqual([{ later: 300 }]);
+      const stored = await getConnection(USER_ID, 'netflix');
+      expect(stored?.sync).toMatchObject({ page: 0, strikes: 1 });
+      expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
+        renewed,
+      );
+      // Names only, its cause's too: a message may quote what it was given
+      const lines = JSON.stringify(logged.mock.calls);
+      expect(lines).toContain('ValidationException');
+      expect(lines).not.toContain('catalogue part');
+    });
   });
 
   describe('a history paged by cursor (Prime Video)', () => {

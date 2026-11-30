@@ -45,6 +45,8 @@ export type FakeSlot = string | null;
 export type FakeApple = {
   /** Paths answering 503 (`settings`, `shelf`, `flags`, `episodes`, `page`) */
   down: Set<string>;
+  /** Paths answering this status instead, as an edge in front of them would */
+  refused: Map<string, number>;
   episodes: Map<string, FakeEpisode>;
   films: Map<string, FakeFilm>;
   /** Overrides for an answer's body, by route */
@@ -69,6 +71,7 @@ export const fakeApple = (): FakeApple => ({
   episodes: new Map(),
   films: new Map(),
   page: null,
+  refused: new Map(),
   renewals: new Map(),
   requests: [],
   shelf: [],
@@ -281,6 +284,10 @@ export const fakeFetch =
     }
     if (apple.down.has(route)) {
       return new Response(null, { status: 503 });
+    }
+    const refused = apple.refused.get(route);
+    if (refused) {
+      return new Response('<html>Forbidden</html>', { status: refused });
     }
     if (route === 'page') {
       return new Response(apple.page ?? pageWith(PAGE_DATA), {

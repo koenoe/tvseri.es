@@ -1,6 +1,8 @@
 import {
   type CatalogueStep,
+  DAY,
   prepareCatalogue as prepareStored,
+  wholeSecond,
 } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
@@ -43,8 +45,7 @@ type Pending = CatalogueWindow &
     pages?: number;
   }>;
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+const HOUR = DAY / 24;
 
 const TYPES = ['EPISODE', 'MOVIE'] as const;
 /** Before the earliest first-available date anyone has seen */
@@ -61,8 +62,6 @@ const FRESHNESS = {
   /** New titles show up for the nightly sync */
   refreshAfter: 20 * HOUR,
 };
-
-const wholeSecond = (at: number) => Math.floor(at / 1000) * 1000;
 
 const windowsBetween = (gte: number, lt: number): Pending[] =>
   TYPES.map((type) => ({ gte, lt, type }));
@@ -115,6 +114,7 @@ export type PreparedCatalogue =
 export const prepareCatalogue = async ({
   builder,
   hasTime,
+  kids,
   listPage,
   market,
   now,
@@ -122,6 +122,8 @@ export const prepareCatalogue = async ({
   /** Whose listing this is: each builder keeps its own progress */
   builder: string;
   hasTime: () => boolean;
+  /** A kids profile lists fewer titles than the market's */
+  kids: boolean;
   listPage: ListPage;
   market: string;
   now: number;
@@ -132,6 +134,7 @@ export const prepareCatalogue = async ({
     hasTime,
     name: `hbomax:catalogue:${market}`,
     now,
+    restricted: kids,
     start: (from, until) => windowsBetween(from ?? FLOOR, until),
     step: readNext(listPage),
   });

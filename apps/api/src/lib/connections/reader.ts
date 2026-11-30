@@ -25,8 +25,9 @@ export const NO_PROFILE = 'default';
 export const MAX_FAILED_LOOKUPS = 3;
 
 /**
- * - `signed-out`: only the service's own word on the session (its 401/403,
- *   its sign-in page), never a timeout or a title's page; linking again fixes it
+ * - `signed-out`: only the service's own word on the session (its sign-in
+ *   page, its refusal of the token), never a timeout, a title's page, an
+ *   edge's 403 or a refused app key; linking again fixes it
  * - `unavailable`: busy or down, twice; the sync tries later
  * - `changed`: an answer not in the service's own shape
  * - `read-failed`: any other refusal
@@ -112,6 +113,21 @@ export type ReadPageOptions = Readonly<{
   readPast?: ReadonlySet<string>;
 }>;
 
+/**
+ * An open that failed after the service renewed the session on the way
+ * (HBO Max's bootstrap, Disney+'s refresh): the renewal, for the sync to
+ * store all the same
+ */
+export type OpenFailure = ReadFailure & Readonly<{ secret?: string }>;
+
+/** `failure`, carrying `renewed` when the open renewed the stored session */
+export const openFailure = (
+  failure: ReadFailure,
+  stored: string,
+  renewed: string,
+): OpenFailure =>
+  renewed === stored ? failure : { ...failure, secret: renewed };
+
 export type PageRead =
   | Readonly<{
       ok: true;
@@ -120,7 +136,16 @@ export type PageRead =
       next?: PageCursor | null;
     }>
   /** Out of time walking to the page: how far it got, for the next step */
-  | Readonly<{ ok: true; walking: PageCursor }>;
+  | Readonly<{
+      ok: true;
+      /**
+       * Nothing kept for the next step, which starts the walk over (a
+       * history built whole each step): one that never gets there is a
+       * service too slow to read
+       */
+      stalled?: true;
+      walking: PageCursor;
+    }>;
 
 export type HistorySession = Readonly<{
   /** Page `page` (from 0), newest first; an empty page is the end unless it says `more` */
@@ -157,7 +182,7 @@ export type ServiceReader = Readonly<{
   open: (
     secret: string,
     profileId: string,
-  ) => Promise<Readonly<{ ok: true; session: HistorySession }> | ReadFailure>;
+  ) => Promise<Readonly<{ ok: true; session: HistorySession }> | OpenFailure>;
   /** Where the synced episodes (and review picks) say they were watched */
   watchProvider: WatchProvider;
 }>;

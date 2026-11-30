@@ -5,7 +5,8 @@
  * the focused season filled, seasons), `userState` v1.3 (1,000 pids a call,
  * dates only for titles played) and the partner Continue Watching feed.
  * Titles, tokens and ids are made up. The refused refresh's shape was never
- * recorded: a GraphQL error is the assumption.
+ * recorded: a GraphQL error with the code public clients read
+ * (`token.service.invalid.grant`) is the assumption.
  */
 
 export type FakeTile = Readonly<{
@@ -85,8 +86,16 @@ export const fakeDisney = () => {
       }>
     >(),
     profiles: [
-      { id: 'profile-koen', name: 'Koen' },
-      { id: 'profile-kids', name: 'Kids' },
+      {
+        attributes: { kidsModeEnabled: false },
+        id: 'profile-koen',
+        name: 'Koen',
+      },
+      {
+        attributes: { kidsModeEnabled: true },
+        id: 'profile-kids',
+        name: 'Kids',
+      },
     ],
     /** Refresh tokens still good, and the profile each was minted for */
     refreshTokens: new Map<string, string>([[REFRESH_TOKEN, 'profile-koen']]),
@@ -319,7 +328,8 @@ export const fakeDisney = () => {
         data: null,
         errors: [
           {
-            extensions: { code: 'invalid_grant' },
+            // Disney's code for a refused refresh token, as public clients read it
+            extensions: { code: 'token.service.invalid.grant' },
             message: 'Refresh token is invalid',
           },
         ],
@@ -342,7 +352,12 @@ export const fakeDisney = () => {
             session: {
               inSupportedLocation: true,
               location: { countryCode: state.country },
-              profile: { id: now },
+              profile: {
+                id: now,
+                kidsModeEnabled:
+                  state.profiles.find(({ id }) => id === now)?.attributes
+                    .kidsModeEnabled ?? false,
+              },
             },
           }),
         },

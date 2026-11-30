@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { PageCursor } from '@/lib/connections/reader';
+
 import { db } from '../../../test/db';
 import { fakeDisney, REFRESH_TOKEN } from '../../../test/fakeDisney';
 import { disneyReader } from './reader';
@@ -22,23 +24,29 @@ afterEach(() => {
 const readKeys = async () => {
   const keys: string[] = [];
   let page = 0;
+  let from: PageCursor | null | undefined;
   for (let step = 0; step < 20; step++) {
     const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
     if (!opened.ok) {
       throw new Error(opened.reason);
     }
     for (;;) {
-      const read = await opened.session.readPage(page);
+      const read = await opened.session.readPage(page, {
+        from,
+        hasTime: () => true,
+      });
       if (!read.ok) {
         throw new Error(read.reason);
       }
       if ('walking' in read) {
+        from = read.walking;
         break;
       }
       keys.push(...read.page.entries.map(({ key }) => key));
       if (!read.page.more) {
         return keys;
       }
+      from = read.next;
       page += 1;
     }
   }

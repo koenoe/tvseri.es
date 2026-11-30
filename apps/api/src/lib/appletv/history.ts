@@ -118,12 +118,6 @@ export const shelfEntries = (
   return { entries, undated };
 };
 
-type Dated = Pick<HistoryEntry, 'key' | 'watchedAt'>;
-
-/** Newest first; the key breaks a tie, so the order is the same every run */
-export const byNewest = (a: Dated, b: Dated) =>
-  b.watchedAt - a.watchedAt || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-
 /**
  * A show's finished Apple TV+ episodes off the shelf (`onShelf` holds the
  * shelf's ids: those came from it already). A reopened one has no

@@ -39,29 +39,37 @@ const REFRESH_QUERY =
   'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}';
 const ME_QUERY = 'query me { me { account { activeProfile { id name } } } }';
 
-/** What an unreadable session's refresh says: never a timeout or an outage */
-const REFUSED = /grant|unauthori[sz]ed|expired|revoked|invalid/i;
+/**
+ * A refresh token Disney+ won't take (`token.service.invalid.grant`, as
+ * public clients read it; never recorded here). Only this code: a refused
+ * app key (`token.service.unauthorized.client`) or a retired app version
+ * answers every member alike, and isn't theirs to fix by linking again.
+ */
+const REFUSED = /invalid[._]grant/;
 
 export type DisneySession = Readonly<{
   accessToken: string;
+  /** A kids profile, whose pages list fewer titles than the market's */
+  kids: boolean;
   /** The catalogue's key: the country the session reads from */
   market: string;
 }>;
 
 /**
- * Only a 401 means signed out. A 403 is Disney's edge refusing the address
- * (AWS's may read as a data centre or a VPN), not the session: telling every
- * member to reconnect wouldn't help.
+ * Never signed out: only the refresh's refusal is Disney's word on the
+ * session. A 403 is Disney's edge refusing the address (AWS's may read as a
+ * data centre or a VPN): telling every member to reconnect wouldn't help. A
+ * 401 refuses the access token this step minted: the next open's refresh
+ * says whether the session is gone.
  */
 const refusalOf = (answer: Answer | null): ReadFailure => {
-  if (!answer) {
+  if (!answer || answer.status === 401) {
     return readFailure('unavailable');
   }
   if (answer.status === 403) {
     console.warn(`[${LABEL}] refused by Disney+'s edge (403)`);
-    return readFailure('read-failed');
   }
-  return failureOf(answer);
+  return failureOf(answer, { signedOutOn: [] });
 };
 
 const post = (url: string, headers: Record<string, string>, body: unknown) =>
@@ -85,6 +93,10 @@ const RefreshedSchema = v.object({
           location: v.optional(
             v.object({ countryCode: v.optional(v.string()) }),
           ),
+          // As the site's own session info has it; unverified on this answer
+          profile: v.optional(
+            v.object({ kidsModeEnabled: v.optional(v.boolean()) }),
+          ),
         }),
       ),
       token: v.object({
@@ -99,9 +111,7 @@ const ErrorsSchema = v.object({
   errors: v.array(
     v.object({
       code: v.optional(v.string()),
-      description: v.optional(v.string()),
       extensions: v.optional(v.object({ code: v.optional(v.string()) })),
-      message: v.optional(v.string()),
     }),
   ),
 });
@@ -111,11 +121,9 @@ const saysRefused = (body: unknown) => {
   const parsed = v.safeParse(ErrorsSchema, body);
   return (
     parsed.success &&
-    parsed.output.errors.some((error) =>
-      REFUSED.test(
-        [error.code, error.description, error.extensions?.code, error.message]
-          .filter(Boolean)
-          .join(' '),
+    parsed.output.errors.some(({ code, extensions }) =>
+      [code, extensions?.code].some(
+        (each) => each !== undefined && REFUSED.test(each),
       ),
     )
   );
@@ -148,11 +156,12 @@ export const refresh = async (
     return refusalOf(answer);
   }
   const body = parseJson(answer.text);
-  if (answer.status === 401 || saysRefused(body)) {
+  if (saysRefused(body)) {
     return readFailure('signed-out');
   }
   if (answer.status !== 200) {
-    return refusalOf(answer);
+    // The call carries the app's key, not the member's: its 401 is the key
+    return readFailure('read-failed');
   }
   const parsed = v.safeParse(RefreshedSchema, body);
   if (!parsed.success) {
@@ -164,6 +173,8 @@ export const refresh = async (
     refreshToken: token.refreshToken,
     session: {
       accessToken: token.accessToken,
+      // Unsaid is a grown-up's: the guard then does nothing, never breaks a read
+      kids: session?.profile?.kidsModeEnabled === true,
       market: marketOf(session?.location?.countryCode),
     },
   };

@@ -154,19 +154,18 @@ describe('a transient failure (property)', () => {
     );
   });
 
-  it('a 401 or 403 on a page that says nothing of the session is never signed out', () => {
+  it('is signed out only on a status the service names as its word on the session', () => {
     fc.assert(
       fc.property(
         fc.integer({ max: 599, min: 400 }),
-        fc.boolean(),
-        (status, authStatus) => {
+        fc.option(fc.subarray([401, 403]), { nil: undefined }),
+        (status, signedOutOn) => {
           const failure = failureOf(
             { headers: new Headers(), status },
-            { authStatus },
+            { signedOutOn },
           );
           if (failure.reason === 'signed-out') {
-            expect(authStatus).toBe(true);
-            expect([401, 403]).toContain(status);
+            expect(signedOutOn ?? [401]).toContain(status);
           }
           if (status === 429 || status >= 500) {
             expect(failure.reason).toBe('unavailable');

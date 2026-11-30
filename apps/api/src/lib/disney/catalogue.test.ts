@@ -120,7 +120,7 @@ const prepareFully = async (budget = Number.POSITIVE_INFINITY) => {
 beforeEach(async () => {
   disney = fakeDisney();
   disney.state.sessions.set('access', 'profile-koen');
-  session = { accessToken: 'access', market: 'GB' };
+  session = { accessToken: 'access', kids: false, market: 'GB' };
   vi.stubGlobal('fetch', disney.fetch);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   seed();
@@ -260,19 +260,21 @@ describe('prepareDisneyCatalogue', () => {
     expect(await prepareFully()).toEqual({ ok: false, reason: 'changed' });
   });
 
-  it('stops as signed out on a 401 and goes on from there once linked again', async () => {
+  // The access token was minted this step: the next open's refresh says
+  // whether the session is gone
+  it('stops as unavailable on a 401 and goes on from there in a later step', async () => {
     disney.state.failNext.push({
       match: (url) => url.pathname.endsWith('/page/entity-series-b'),
       status: 401,
       text: '{"errors":[{"code":"access-token.invalid"}]}',
     });
-    expect(await prepareFully()).toEqual({ ok: false, reason: 'signed-out' });
+    expect(await prepareFully()).toEqual({ ok: false, reason: 'unavailable' });
     expect(titlesOf(await prepareFully()).size).toBe(8);
   });
 
   it('keeps markets apart', async () => {
     await prepareFully();
-    session = { accessToken: 'access', market: 'NL' };
+    session = { accessToken: 'access', kids: false, market: 'NL' };
     disney.state.series.delete('series-a');
     expect(titlesOf(await prepareFully()).size).toBe(5);
   });

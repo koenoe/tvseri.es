@@ -2,14 +2,15 @@ import { DISNEY_PLUS_WATCH_PROVIDER } from '@tvseri.es/constants';
 
 import { readFailure } from '@/lib/connections/http';
 import { createPacer } from '@/lib/connections/pace';
-import type {
-  PageRead,
-  ReadFailure,
-  ServiceReader,
+import {
+  type HistoryEntry,
+  openFailure,
+  type ServiceReader,
 } from '@/lib/connections/reader';
+import { sweptPages } from '@/lib/connections/sweptPages';
 
 import { LABEL, readProfile, refresh } from './client';
-import { type Swept, sweep } from './sweep';
+import { sweep } from './sweep';
 
 /**
  * Disney+ for the sync. The session lives in the site's storage, not in
@@ -19,8 +20,8 @@ import { type Swept, sweep } from './sweep';
  * There is no list of plays: the history is the market's catalogue asked
  * about (./sweep.ts), newest first. Page 0 of a step first makes sure the
  * catalogue is listed (a step that lists hands over to a fresh one,
- * `walking`), then reads every title's state once; pages are fixed slices of
- * that, as HBO Max's are.
+ * `walking`), then reads every title's state once, paged as HBO Max's are
+ * (../connections/sweptPages.ts).
  */
 
 /** Entries a page: the sync writes and checkpoints a page at a time */
@@ -30,7 +31,6 @@ const PAGE_ENTRIES = 50;
 const aboutASecond = (random: () => number = Math.random) =>
   800 + Math.floor(random() * 400);
 
-const always = () => true;
 export const disneyReader: ServiceReader = {
   label: LABEL,
   link: async (_cookies, storage) => {
@@ -66,47 +66,28 @@ export const disneyReader: ServiceReader = {
     }
     const profile = await readProfile(refreshed.session);
     if (!profile.ok) {
-      return profile;
+      return openFailure(profile, secret, refreshed.refreshToken);
     }
     // Tokens are minted per profile: another one's plays would be synced as
     // this member's
     if (profile.id !== profileId) {
-      return readFailure('profile-changed');
+      return openFailure(
+        readFailure('profile-changed'),
+        secret,
+        refreshed.refreshToken,
+      );
     }
     const { session } = refreshed;
     const pace = createPacer(undefined, undefined, aboutASecond);
-    let swept: Swept | null = null;
     return {
       ok: true,
       session: {
-        readPage: async (
-          page,
-          { hasTime = always } = { hasTime: always },
-        ): Promise<PageRead | ReadFailure> => {
-          if (!swept) {
-            const read = await sweep({ hasTime, pace, profileId, session });
-            if (!read.ok) {
-              return read;
-            }
-            if ('pending' in read) {
-              return { ok: true, walking: { page, token: 'catalogue' } };
-            }
-            swept = read;
-          }
-          const entries = swept.entries.slice(
-            page * PAGE_ENTRIES,
-            (page + 1) * PAGE_ENTRIES,
-          );
-          return {
-            ok: true,
-            page: {
-              entries,
-              // States out of shape are counted once, on the first page
-              invalid: page === 0 ? swept.invalid : 0,
-              more: (page + 1) * PAGE_ENTRIES < swept.entries.length,
-            },
-          };
-        },
+        readPage: sweptPages<HistoryEntry>({
+          // The sweep's entries are the page's: nothing left to name
+          entriesOf: async (entries) => ({ entries, ok: true }),
+          pageSize: PAGE_ENTRIES,
+          sweep: (hasTime) => sweep({ hasTime, pace, profileId, session }),
+        }),
         // Each open mints a new one; the sync stores it
         secret: refreshed.refreshToken,
       },

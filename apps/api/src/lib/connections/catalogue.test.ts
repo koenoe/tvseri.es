@@ -37,17 +37,30 @@ const lister = (pages: number, size: number) => {
 
 const prepareFully = async (
   step: CatalogueStep<number, Entry>,
-  options: Readonly<{ budget?: number; now?: number }> = {},
+  options: Readonly<{
+    budget?: number;
+    builder?: string;
+    freshness?: typeof FRESHNESS;
+    now?: number;
+    restricted?: boolean;
+  }> = {},
 ) => {
-  const { budget = Number.POSITIVE_INFINITY, now = NOW } = options;
+  const {
+    budget = Number.POSITIVE_INFINITY,
+    builder = 'profile-a',
+    freshness = FRESHNESS,
+    now = NOW,
+    restricted = false,
+  } = options;
   for (let run = 0; run < 100; run++) {
     let left = budget;
     const result = await prepareCatalogue({
-      builder: 'profile-a',
-      freshness: FRESHNESS,
+      builder,
+      freshness,
       hasTime: () => left-- > 0,
       name: 'test:catalogue:GB',
       now,
+      restricted,
       start: () => 0,
       step,
     });
@@ -70,6 +83,57 @@ describe('prepareCatalogue (shared store)', () => {
     for (const item of db.dump('Cache')) {
       expect(JSON.stringify(item).length).toBeLessThan(150_000);
     }
+  });
+
+  // DynamoDB's 400 KB limit is on the item's UTF-8 bytes, not its characters
+  it('sizes parts by bytes, for titles outside ASCII', async () => {
+    const wide: CatalogueStep<number, Entry> = async (page) => ({
+      entries: Array.from({ length: 1000 }, (_, n) => ({
+        id: `title-${page * 1000 + n}`,
+        pid: `p${page * 1000 + n}`,
+        title: `千と千尋の神隠し、${'ジ'.repeat(200)}`,
+      })),
+      work: page + 1 < 4 ? page + 1 : null,
+    });
+    await prepareFully(wide, { budget: 2 });
+    for (const item of db.dump('Cache')) {
+      expect(Buffer.byteLength(JSON.stringify(item))).toBeLessThan(150_000);
+    }
+  });
+
+  // Disney+'s progress carries every page and series it queued
+  it('keeps the progress item under the limit when the listing’s own work is large', async () => {
+    const pad = 'x'.repeat(250_000);
+    const heavy: CatalogueStep<
+      Readonly<{ n: number; pad: string }>,
+      Entry
+    > = async ({ n }) => ({
+      entries: Array.from({ length: 300 }, (_, at) => entry(n * 300 + at)),
+      work: n + 1 < 6 ? { n: n + 1, pad } : null,
+    });
+    for (let run = 0; run < 20; run++) {
+      let left = 2;
+      const result = await prepareCatalogue({
+        builder: 'profile-a',
+        freshness: FRESHNESS,
+        hasTime: () => left-- > 0,
+        name: 'test:catalogue:GB',
+        now: NOW,
+        restricted: false,
+        start: () => ({ n: 0, pad }),
+        step: heavy,
+      });
+      for (const item of db.dump('Cache')) {
+        expect(Buffer.byteLength(JSON.stringify(item))).toBeLessThan(300_000);
+      }
+      if (!result.ok || 'entries' in result) {
+        expect(result.ok && 'entries' in result && result.entries).toHaveLength(
+          1800,
+        );
+        return;
+      }
+    }
+    throw new Error('never ready');
   });
 
   it('serves the stored list for a week, then lists it again whole', async () => {
@@ -115,5 +179,33 @@ describe('prepareCatalogue (shared store)', () => {
     const result = await prepareFully(step);
     expect(result.ok && 'entries' in result && result.entries).toHaveLength(20);
     expect(asked).toEqual([0, 1, 2, 3]);
+  });
+
+  // A kids profile lists fewer titles: stored for the market, it would
+  // shrink every member's history
+  describe('for a kids profile', () => {
+    const KIDS = { builder: 'profile-kids', restricted: true };
+
+    it('builds its own list, never the market’s', async () => {
+      const small = await prepareFully(lister(2, 5).step, KIDS);
+      expect(small.ok && 'entries' in small && small.entries).toHaveLength(10);
+      const member = lister(2, 10);
+      const full = await prepareFully(member.step);
+      expect(full.ok && 'entries' in full && full.entries).toHaveLength(20);
+      expect(member.asked).toEqual([0, 1]);
+    });
+
+    it('reads the market’s list when there is one, even one due a refresh', async () => {
+      const freshness = { rebuildAfter: 7 * DAY, refreshAfter: DAY };
+      await prepareFully(lister(2, 10).step, { freshness });
+      const kids = lister(2, 5);
+      const read = await prepareFully(kids.step, {
+        ...KIDS,
+        freshness,
+        now: NOW + 2 * DAY,
+      });
+      expect(read.ok && 'entries' in read && read.entries).toHaveLength(20);
+      expect(kids.asked).toEqual([]);
+    });
   });
 });

@@ -34,28 +34,22 @@ export async function openFromHeader(page: Page) {
 }
 
 /**
- * Enter-ahead: Enter while “bryan cranston” is pending (the stub
- * answers after 1.2 s) opens its first result as soon as it lands.
- * `slowRender`: a busy server, where the person page's full (dynamic) render
- * is still out while its cached route and shell (the prefetch) answer at
- * once; the URL must change before that render lands.
+ * Enter-ahead: Enter while “bryan cranston” is pending (the stub answers
+ * after 1.2 s) opens its first result as soon as it lands, on a busy server:
+ * the person page's full (dynamic) render is held while its cached route and
+ * shell (the prefetch) answer at once, and the URL must change before that
+ * render lands.
  */
-export async function enterAhead(
-  page: Page,
-  { slowRender = false }: Readonly<{ slowRender?: boolean }> = {},
-) {
-  // `slowRender`: the page's dynamic render is held until the shell has been
-  // seen (not 8s of the clock against a 4s budget, which a slow machine
-  // could miss either way)
+export async function enterAhead(page: Page) {
+  // the render is held until the URL has changed (not a clock against a
+  // budget, which a slow machine could miss either way)
   const held: Array<() => void> = [];
-  if (slowRender) {
-    await page.route('**/person/17419/bryan-cranston?_rsc=*', async (route) => {
-      if (!route.request().headers()['next-router-prefetch']) {
-        await new Promise<void>((resolve) => held.push(resolve));
-      }
-      await route.continue().catch(() => undefined);
-    });
-  }
+  await page.route('**/person/17419/bryan-cranston?_rsc=*', async (route) => {
+    if (!route.request().headers()['next-router-prefetch']) {
+      await new Promise<void>((resolve) => held.push(resolve));
+    }
+    await route.continue().catch(() => undefined);
+  });
   await open(page);
   await openFromHeader(page);
   await field(page).fill('bryan cranston');

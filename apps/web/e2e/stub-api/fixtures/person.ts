@@ -1,6 +1,5 @@
 import type { StubRoute } from '../types.ts';
 import type { StubPerson } from './person/build.ts';
-import { calloway } from './person/calloway.ts';
 import { cranston } from './person/cranston.ts';
 import { linden } from './person/linden.ts';
 import { platt } from './person/platt.ts';
@@ -16,8 +15,6 @@ import { reddick } from './person/reddick.ts';
  *
  * - 17419 Bryan Cranston: living, upcoming work, 46 "Self" credits
  * - 129101 Lance Reddick: deceased, work released after his death
- * - 4242001 Wren Calloway: sparse, two guest roles and nothing else
- * - 4242002: an adult-flagged person (the page 404s)
  * - 4242003 Mara Linden: the family block at its usual count (3 lines on
  *   desktop, 2 below lg)
  * - 17485 Oliver Platt: a guest face of The Bear's S01E02 (the episode
@@ -25,7 +22,7 @@ import { reddick } from './person/reddick.ts';
  */
 
 const PEOPLE: ReadonlyMap<string, StubPerson> = new Map(
-  [cranston, reddick, calloway, linden, platt].map((entry) => [
+  [cranston, reddick, linden, platt].map((entry) => [
     String(entry.person.id),
     entry,
   ]),
@@ -44,28 +41,8 @@ const route = (
   path,
 });
 
-/** An adult-flagged person: the page must 404 */
-const ADULT_ID = '4242002';
-
 export const routes: readonly StubRoute[] = [
-  {
-    handle: ({ params }) => {
-      if (params.id === ADULT_ID) {
-        return {
-          body: {
-            ...calloway.person,
-            id: Number(ADULT_ID),
-            isAdult: true,
-            name: 'Adult Example',
-            slug: 'adult-example',
-          },
-        };
-      }
-      const entry = PEOPLE.get(params.id ?? '');
-      return entry ? { body: entry.person } : NOT_FOUND;
-    },
-    path: '/person/:id',
-  },
+  route('/person/:id', (entry) => entry.person),
   route('/person/:id/known-for', (entry) => entry.knownFor),
   route('/person/:id/external-ids', (entry) => entry.links),
   route('/person/:id/shows', (entry) => entry.shows),

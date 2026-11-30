@@ -73,10 +73,3 @@ export function suggestionFacts(
     runtimeFact(facts),
   ]);
 }
-
-// The relation pill's rule lives with the Library's (`_lib/relation.ts`)
-export {
-  RELATION_LABEL,
-  type Relation,
-  relationOf,
-} from '../../../_lib/relation';

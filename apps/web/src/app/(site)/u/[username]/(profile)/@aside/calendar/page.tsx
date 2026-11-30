@@ -6,7 +6,7 @@ import profilePath from '@/lib/routing/profilePath';
 
 import BlockError from '../../_components/blocks/BlockError';
 import PageKindMarker from '../../_components/shell/PageKindMarker';
-import { SidebarRule } from '../../_components/shell/SidebarBlocksSkeleton';
+import SidebarRule from '../../_components/shell/SidebarRule';
 import { getProfile, type ProfileParams } from '../../_data/profile';
 import { MONTH_ROW } from '../../calendar/_components/calendarStyles';
 import MonthsNav from '../../calendar/_components/MonthsNav';

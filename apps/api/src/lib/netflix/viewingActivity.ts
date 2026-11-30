@@ -30,11 +30,6 @@ export type NetflixSession = Readonly<{
   build: string;
   guid: string;
   jar: CookieJar;
-  /**
-   * The page's first `guid`: what links made before the reader took
-   * `userGuid` (30 Nov 2026) stored as their profile
-   */
-  linkedBefore: string | null;
 }>;
 
 export type ActivityPage = Readonly<{
@@ -109,10 +104,9 @@ export const openSession = async (
   const build = firstMatch(/BUILD_IDENTIFIER"\s*:\s*"([^"]+)"/, html);
   // The profile on screen is `userGuid`; `guid` comes first on a shared
   // account's page and can be the account's, so every member read as it
-  const firstGuid = firstMatch(/"guid"\s*:\s*"([A-Z0-9]{8,})"/, html);
   const guid =
     firstMatch(/"userGuid"\s*:\s*"([A-Z0-9]{8,})"/, html) ??
-    firstGuid ??
+    firstMatch(/"guid"\s*:\s*"([A-Z0-9]{8,})"/, html) ??
     firstMatch(/"profileGuid"\s*:\s*"([A-Z0-9]{8,})"/, html);
   // Netflix expiring its own session cookie is its word that it's gone
   if (!jar.cookies().some((cookie) => cookie.name === 'NetflixId')) {
@@ -121,10 +115,7 @@ export const openSession = async (
   if (!build || !guid) {
     return readFailure('changed');
   }
-  return {
-    ok: true,
-    session: { build, guid, jar, linkedBefore: firstGuid },
-  };
+  return { ok: true, session: { build, guid, jar } };
 };
 
 export const readActivityPage = async (

@@ -130,11 +130,9 @@ export const openHowItWorksProps = {
   ...OPENER,
 } as const;
 
-export function HowItWorksButton({
-  variant = 'outline',
-}: Readonly<{ variant?: 'outline' | 'tonal' }>) {
+export function HowItWorksButton() {
   return (
-    <Button icon={infoGlyph} variant={variant} {...openHowItWorksProps}>
+    <Button icon={infoGlyph} variant="outline" {...openHowItWorksProps}>
       How it works
     </Button>
   );

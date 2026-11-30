@@ -1,8 +1,9 @@
+import { AUTH_EDGE_KEY_HEADER as EDGE_KEY_HEADER } from '@tvseri.es/constants';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ORIGIN } from './testing/browser';
-import { createTestApp } from './testing/testApp';
+import { browser, ORIGIN } from './testing/browser';
+import { authorizeUrl, createTestApp, TEST_EDGE_KEY } from './testing/testApp';
 
 const SEED = { seed: 20261130 };
 
@@ -37,6 +38,103 @@ describe('issuer origin: properties (auth-27)', () => {
         }
       }),
       { ...SEED, numRuns: 50 },
+    );
+  });
+});
+
+/** A code request from its own browser, through the edge from one address */
+async function requestCode(
+  test: ReturnType<typeof createTestApp>,
+  fields: Readonly<{ email: string; verify_email: string }>,
+) {
+  const b = browser(test.app);
+  await b.get(authorizeUrl(ORIGIN));
+  const res = await b.post(
+    '/code/authorize',
+    { action: 'request', ...fields },
+    {
+      'cloudfront-viewer-address': '198.51.100.10:46532',
+      [EDGE_KEY_HEADER]: TEST_EDGE_KEY,
+    },
+  );
+  return res.text();
+}
+
+describe('code send caps: properties (auth-31, auth-33)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const DAY = 24 * 60 * 60 * 1000;
+
+  // Posts that send nothing: a filled honeypot, or not an address
+  const junkArb = fc.oneof(
+    fc.emailAddress().map((email) => ({ email, verify_email: email })),
+    fc
+      .oneof(
+        fc.constantFrom('not-an-address', 'ana@example', '@example.com', ''),
+        fc.string().filter((s) => !s.includes('@')),
+      )
+      .map((email) => ({ email, verify_email: '' })),
+  );
+
+  it('posts that send nothing never take a slot of the network’s hourly cap', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(junkArb, { maxLength: 11, minLength: 10 }),
+        async (junk) => {
+          vi.useFakeTimers({
+            now: Math.floor(Date.now() / DAY) * DAY + DAY / 2,
+            toFake: ['Date'],
+          });
+          const test = createTestApp();
+          for (const fields of junk) {
+            await requestCode(test, fields);
+          }
+          expect(test.mail).toHaveLength(0);
+          const html = await requestCode(test, {
+            email: 'ana@example.com',
+            verify_email: '',
+          });
+          expect(html).toContain('Check your email');
+          expect(test.mail).toHaveLength(1);
+        },
+      ),
+      { ...SEED, numRuns: 4 },
+    );
+  });
+
+  it('a failed code email never puts the address in the log', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.emailAddress().filter((email) => email.length < 60),
+        async (email) => {
+          const logged: unknown[] = [];
+          for (const level of ['error', 'log', 'warn', 'info'] as const) {
+            vi.spyOn(console, level).mockImplementation((...args) => {
+              logged.push(...args);
+            });
+          }
+          const test = createTestApp({ failFor: () => true });
+          await requestCode(test, { email, verify_email: '' });
+
+          const text = logged
+            .map((arg) =>
+              arg instanceof Error
+                ? `${arg.name} ${arg.message} ${arg.stack}`
+                : typeof arg === 'string'
+                  ? arg
+                  : JSON.stringify(arg),
+            )
+            .join(' ')
+            .toLowerCase();
+          expect(logged.length).toBeGreaterThan(0);
+          expect(text).not.toContain(email.trim().toLowerCase());
+          vi.restoreAllMocks();
+        },
+      ),
+      { ...SEED, numRuns: 8 },
     );
   });
 });

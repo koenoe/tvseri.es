@@ -44,8 +44,15 @@ const KNOWN_GENRES = [
 /** 99999: an id the genre list doesn't know */
 const aGenreId = fc.constantFrom(18, 35, 10765, 99999);
 
+type ListItem = Readonly<{
+  genre_ids: ReadonlyArray<number>;
+  id: number;
+  name: string;
+  poster_path: string | undefined;
+}>;
+
 /** A TMDB list item: some without a name or poster, some genres unknown */
-const aListItem = fc.record({
+const aListItem: fc.Arbitrary<ListItem> = fc.record({
   genre_ids: fc.uniqueArray(aGenreId, { maxLength: 3 }),
   id: anId,
   name: fc.oneof(
@@ -71,7 +78,7 @@ type Show = Readonly<{
   genres: ReadonlyArray<number>;
   keywords: ReadonlyArray<Readonly<{ id: number; name: string }>>;
   network: boolean;
-  recommendations: ReadonlyArray<fc.ArbitraryValue<typeof aListItem>>;
+  recommendations: ReadonlyArray<ListItem>;
 }>;
 const aShow: fc.Arbitrary<Show> = fc.record({
   genres: fc.uniqueArray(fc.constantFrom(18, 35, 10765), { maxLength: 2 }),
@@ -81,8 +88,8 @@ const aShow: fc.Arbitrary<Show> = fc.record({
 });
 
 type World = Readonly<{
-  byKeyword: ReadonlyArray<fc.ArbitraryValue<typeof aListItem>>;
-  byNetwork: ReadonlyArray<fc.ArbitraryValue<typeof aListItem>>;
+  byKeyword: ReadonlyArray<ListItem>;
+  byNetwork: ReadonlyArray<ListItem>;
   library: Library;
   shows: ReadonlyArray<Show>;
 }>;

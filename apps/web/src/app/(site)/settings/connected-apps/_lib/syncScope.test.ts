@@ -76,4 +76,13 @@ describe('the words', () => {
       'Your whole history, in one go.',
     );
   });
+
+  it('says what Everything reads for a service whose history is not one list', () => {
+    const line =
+      'Apple lists only your recent plays, so older ones are read show by show.';
+    expect(sinceLine({ kind: 'everything' }, null, null, line)).toBe(line);
+    expect(
+      sinceLine({ kind: 'since', since: day(2026, 7, 19) }, null, null, line),
+    ).toBe('From August 19, 2026 to today.');
+  });
 });

@@ -2239,6 +2239,40 @@ describe('a sync through any reader', () => {
     ]);
   });
 
+  it('writes a hand mark, but only a watch moves where the next sync starts', async () => {
+    await seedConnection();
+    const reader = fakeReader(
+      [
+        [
+          // Marked today in the service's app: dated by the mark
+          {
+            key: 'mark1',
+            marked: true,
+            row: row('Show One', 'Episode 1', NOW - DAY),
+            watchedAt: NOW - DAY,
+          },
+          {
+            key: 'watch1',
+            row: row('Show One', 'Episode 3', NOW - 5 * DAY),
+            watchedAt: NOW - 5 * DAY,
+          },
+        ],
+      ],
+      [],
+    );
+    await syncNow();
+    expect(
+      await runSync(queued()[0]!, () => true, {
+        ...noPause,
+        readerOf: () => reader,
+      }),
+    ).toBe('done');
+    expect(watched()).toHaveLength(2);
+    expect((await getConnection(USER_ID, 'netflix'))?.syncedThrough).toBe(
+      NOW - 5 * DAY,
+    );
+  });
+
   it('stores a session the service renewed while reading a page (Prime Video renews on every read)', async () => {
     await seedConnection();
     let secret = JSON.stringify(JAR);

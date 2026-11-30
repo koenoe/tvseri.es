@@ -79,13 +79,20 @@ const formatCount = (value: number) => {
   return count.format(value);
 };
 
-/** The How far back row's line: what the choice reads */
+/**
+ * The How far back row's line: what the choice reads. `everything`: the
+ * service's own words for Everything, when its history isn't one list
+ */
 export const sinceLine = (
   scope: SyncScopeChoice,
   resumeFrom: number | null,
   total: number | null,
+  everything?: string,
 ) => {
   if (scope.kind === 'everything') {
+    if (everything) {
+      return everything;
+    }
     return total === null
       ? 'Your whole history, in one go.'
       : `All ${formatCount(total)} episodes in its history, in one go.`;

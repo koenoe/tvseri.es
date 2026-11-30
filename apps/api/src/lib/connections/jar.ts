@@ -7,7 +7,7 @@ import * as v from 'valibot';
 /** A stored session is the browser's cookie jar for the service, sealed as JSON (./crypto) */
 
 /** Whether the cookie belongs to `site` (`bbc.co.uk`) or one of its subdomains */
-const isOn = (cookie: ConnectionCookie, site: string) => {
+export const isOn = (cookie: ConnectionCookie, site: string) => {
   const domain = cookie.domain.toLowerCase().replace(/^\./, '');
   return domain === site || domain.endsWith(`.${site}`);
 };

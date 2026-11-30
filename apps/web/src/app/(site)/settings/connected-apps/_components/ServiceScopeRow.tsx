@@ -20,6 +20,7 @@ import {
 } from '../_lib/syncScope';
 import { SEGMENT_CLASS, SEGMENTED_CLASS } from './layout';
 import OptionRow from './OptionRow';
+import { useConnectedService } from './ServiceContext';
 
 // The month grid (react-day-picker) loads on the first open, not with Settings
 const loadSinceDialog = () => import('./SinceDialog');
@@ -94,6 +95,7 @@ export default function ServiceScopeRow({
   total: number | null;
 }>) {
   const now = useLoadedNow();
+  const { copy } = useConnectedService();
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<PickerPlacement | null>(null);
   const since =
@@ -134,7 +136,7 @@ export default function ServiceScopeRow({
         From August 19, 2026 to today.
       </span>
     ) : (
-      sinceLine(shown, resumeFrom, total)
+      sinceLine(shown, resumeFrom, total, copy.everything)
     );
   const dayLabel =
     since === null ? (

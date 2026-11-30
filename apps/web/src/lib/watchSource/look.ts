@@ -1,4 +1,5 @@
 import {
+  APPLE_TV_WATCH_PROVIDER,
   BBC_IPLAYER_WATCH_PROVIDER,
   NETFLIX_WATCH_PROVIDER,
   PLEX_WATCH_PROVIDER,
@@ -21,6 +22,7 @@ import { APP_NAMES } from '@/components/brand/appNames';
 
 /** The logo each source's writes carry as their provider (TMDB's square logos) */
 const LOGO_PATHS: Readonly<Record<ConnectionService | 'plex', string>> = {
+  appletv: APPLE_TV_WATCH_PROVIDER.logoPath,
   bbc: BBC_IPLAYER_WATCH_PROVIDER.logoPath,
   netflix: NETFLIX_WATCH_PROVIDER.logoPath,
   plex: PLEX_WATCH_PROVIDER.logoPath,

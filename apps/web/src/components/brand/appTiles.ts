@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import { APP_NAMES, type AppBrand } from './appNames';
+import AppleTvLogo from './logos/AppleTvLogo';
 import BbcIplayerLogo from './logos/BbcIplayerLogo';
 import NetflixLogo from './logos/NetflixLogo';
 import PlexLogo from './logos/PlexLogo';
@@ -15,6 +16,11 @@ export type AppTileLook = Readonly<{
 }>;
 
 export const APP_TILES: Readonly<Record<AppBrand, AppTileLook>> = {
+  appletv: {
+    Logo: AppleTvLogo,
+    name: APP_NAMES.appletv,
+    tile: { glyph: 'size-7 text-appletv md:size-9', ground: 'bg-black' },
+  },
   bbc: {
     Logo: BbcIplayerLogo,
     name: APP_NAMES.bbc,

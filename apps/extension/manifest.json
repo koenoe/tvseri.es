@@ -22,6 +22,7 @@
     "https://*.bbc.co.uk/*",
     "https://primevideo.com/*",
     "https://*.primevideo.com/*",
+    "https://tv.apple.com/*",
     "https://www.tvseri.es/*"
   ],
   "icons": {

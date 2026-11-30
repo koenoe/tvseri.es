@@ -214,7 +214,9 @@ const syncEntries = async (
       reachedEnd = true;
       break;
     }
-    newest = Math.max(newest ?? 0, entry.watchedAt);
+    if (!entry.marked) {
+      newest = Math.max(newest ?? 0, entry.watchedAt);
+    }
     const { row } = entry;
     if (!row) {
       films += entry.unfinished ? 0 : 1;

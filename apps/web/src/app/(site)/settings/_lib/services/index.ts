@@ -4,6 +4,7 @@ import type { AppBrand } from '@/components/brand/appNames';
 
 import type { AppBrandLook } from '../brand';
 import { PLEX_BRAND } from '../plexBrand';
+import { APPLE_TV } from './appletv';
 import { BBC_IPLAYER } from './bbc';
 import { NETFLIX } from './netflix';
 import { PRIME_VIDEO } from './prime';
@@ -13,6 +14,7 @@ import type { ConnectedService } from './types';
 const CONNECTED_SERVICES: Readonly<
   Record<ConnectionService, ConnectedService>
 > = {
+  appletv: APPLE_TV,
   bbc: BBC_IPLAYER,
   netflix: NETFLIX,
   prime: PRIME_VIDEO,

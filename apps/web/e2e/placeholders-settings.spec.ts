@@ -25,7 +25,11 @@ const SIZES = [
 const SECTIONS = [
   ['/settings/profile', 'alex', ['settings-profile']],
   ['/settings/streaming-services', 'alex', ['services']],
-  ['/settings/connected-apps', 'nina', ['plex', 'netflix', 'bbc', 'prime']],
+  [
+    '/settings/connected-apps',
+    'nina',
+    ['plex', 'netflix', 'bbc', 'prime', 'appletv'],
+  ],
   ['/settings/import', 'alex', ['import']],
   ['/settings/data', 'alex', ['data-stats', 'data-delete']],
 ] as const;

@@ -49,6 +49,17 @@ export const NETFLIX_WATCH_PROVIDER = {
   name: 'Netflix',
 } as const;
 
+/**
+ * Where an Apple TV+ sync says it was watched: TMDB's provider 350, which
+ * TMDB names "Apple TV" since Apple's rename (the card still says Apple TV+)
+ */
+export const APPLE_TV_WATCH_PROVIDER = {
+  id: 350,
+  logo: '',
+  logoPath: '/mcbz1LgtErU9p4UdbZ0rG6RTWHX.jpg',
+  name: 'Apple TV',
+} as const;
+
 /** Where a BBC iPlayer sync says it was watched: TMDB's BBC iPlayer provider */
 export const BBC_IPLAYER_WATCH_PROVIDER = {
   id: 38,

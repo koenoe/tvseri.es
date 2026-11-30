@@ -1,3 +1,4 @@
+import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
@@ -611,7 +612,7 @@ describe('linking BBC iPlayer and Prime Video', () => {
 });
 
 describe('every service’s routes', () => {
-  for (const service of ['netflix', 'bbc', 'prime']) {
+  for (const service of CONNECTION_SERVICES) {
     it(`${service}: the card, its review list and Disconnect each reach their own route`, async () => {
       const card = await request(`/me/connections/${service}`, {
         as: USER_ID,

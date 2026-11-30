@@ -8,6 +8,7 @@ const counts = (
   unknown = 0,
 ): WatchSourceCounts => ({
   sources: {
+    'appletv-sync': 0,
     'bbc-sync': 0,
     csv: 0,
     here: 0,

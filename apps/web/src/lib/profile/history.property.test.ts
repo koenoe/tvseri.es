@@ -1,0 +1,276 @@
+import { WATCH_SOURCES } from '@tvseri.es/schemas';
+import fc from 'fast-check';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { jumpRange, monthRange } from './diary';
+import { monthKeyArb, zoneArb } from './diary.arbitraries';
+import {
+  loadCameFrom,
+  loadHistoryStart,
+  loadJumpWeek,
+  loadNewerMonth,
+} from './history';
+
+/**
+ * History's loaders over any zone, month, source, viewer and failure
+ * (History invariants history-2, -10, -13, -19, -20 and -31).
+ */
+
+fc.configureGlobal({ numRuns: 60, seed: 20261130 });
+
+const loadHistoryPage = vi.fn();
+const getYears = vi.fn();
+const getCachedYears = vi.fn();
+const getDaily = vi.fn();
+const getStatsTimeZone = vi.fn();
+const getSources = vi.fn();
+
+vi.mock('@/lib/profile/pages', () => ({
+  loadHistoryPage: (...args: unknown[]) => loadHistoryPage(...args),
+}));
+vi.mock('@/lib/stats/timeZone', () => ({
+  getStatsTimeZone: (...args: unknown[]) => getStatsTimeZone(...args),
+}));
+vi.mock('@/lib/stats/loaders', () => ({
+  getDaily: (...args: unknown[]) => getDaily(...args),
+}));
+vi.mock('@/lib/stats/getYears', () => ({
+  getYears: (...args: unknown[]) => getCachedYears(...args),
+}));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/client')>()),
+  apiFetch: (path: string, options: unknown) =>
+    path === '/user/:id/stats/years'
+      ? getYears(options)
+      : path === '/user/:id/watched/sources'
+        ? getSources(options)
+        : Promise.reject(new Error(`unexpected ${path}`)),
+}));
+
+const NOW = Date.parse('2026-11-12T09:00:00Z');
+const PAGE = { items: [], nextCursor: null };
+const yearsAnswer = (episodes: number) => ({
+  undated: 0,
+  years: [
+    {
+      episodes,
+      months: Array.from({ length: 12 }, (_, month) => ({
+        episodes: month === 2 ? episodes : 0,
+        minutes: 0,
+      })),
+      year: 2024,
+    },
+  ],
+});
+
+const readArb = fc.record({
+  accessToken: fc.constant('token'),
+  openImport: fc.option(fc.uuid(), { nil: undefined }),
+  userId: fc.constant('u1'),
+});
+const fromArb = fc.option(fc.constantFrom(...WATCH_SOURCES), { nil: null });
+const monthArb = fc.option(monthKeyArb, { nil: null });
+
+/** Every mock answers; the zone is `zone` */
+const answerAll = (zone: string) => {
+  loadHistoryPage.mockReset().mockResolvedValue(PAGE);
+  getYears.mockReset().mockResolvedValue(yearsAnswer(4));
+  getCachedYears.mockReset().mockResolvedValue(yearsAnswer(3));
+  getDaily.mockReset().mockResolvedValue({ days: [] });
+  getStatsTimeZone.mockReset().mockResolvedValue(zone);
+  getSources.mockReset();
+};
+
+type PageRead = Readonly<{
+  cursor?: string | null;
+  endDate?: string;
+  from?: string;
+  openImport?: string | null;
+  startDate?: string;
+}>;
+const pageReads = () =>
+  loadHistoryPage.mock.calls.map(([read]) => read as PageRead);
+
+describe('history-2, -10, -13: one zone, one open import, fresh years', () => {
+  it('loadHistoryStart bounds a jump in the zone it hands the diary, passes the open import on every read, and gives the per-request years', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        readArb,
+        monthArb,
+        fc.boolean(),
+        fromArb,
+        zoneArb,
+        async (read, month, owner, from, zone) => {
+          answerAll(zone);
+          const start = await loadHistoryStart(read, month, owner, NOW, from);
+          expect(start.timeZone).toBe(zone);
+          expect(start.years).toEqual(yearsAnswer(4));
+          for (const page of pageReads()) {
+            expect(page.openImport ?? null).toBe(read.openImport ?? null);
+            if (page.startDate !== undefined) {
+              expect(month).not.toBeNull();
+              expect({
+                endDate: page.endDate,
+                startDate: page.startDate,
+              }).toEqual(jumpRange(month as string, zone));
+            }
+          }
+        },
+      ),
+    );
+  });
+
+  it('loadNewerMonth reads the whole month in the same zone, with the same open import and source', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        readArb,
+        monthKeyArb,
+        fromArb,
+        zoneArb,
+        async (read, month, from, zone) => {
+          answerAll(zone);
+          await loadNewerMonth(read, month, from ?? undefined);
+          for (const page of pageReads()) {
+            expect(page.openImport ?? null).toBe(read.openImport ?? null);
+            expect(page.from).toBe(from ?? undefined);
+            expect({
+              endDate: page.endDate,
+              startDate: page.startDate,
+            }).toEqual(monthRange(month, zone));
+          }
+        },
+      ),
+    );
+  });
+});
+
+describe('history-19: every early read is handled', () => {
+  const unhandled: unknown[] = [];
+  const collect = (reason: unknown) => unhandled.push(reason);
+  beforeAll(() => {
+    process.on('unhandledRejection', collect);
+  });
+  afterAll(() => {
+    process.off('unhandledRejection', collect);
+  });
+
+  const outcomeArb = fc.boolean();
+
+  it('whatever fails, no rejection is left unobserved', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        readArb,
+        monthArb,
+        fc.boolean(),
+        fromArb,
+        fc.record({
+          page: outcomeArb,
+          years: outcomeArb,
+          zone: outcomeArb,
+        }),
+        fc.boolean(),
+        async (read, month, owner, from, fails, jumpWeek) => {
+          answerAll('Europe/London');
+          if (fails.zone) {
+            getStatsTimeZone.mockRejectedValue(new Error('zone'));
+          }
+          if (fails.years) {
+            getYears.mockRejectedValue(new Error('years'));
+          }
+          if (fails.page) {
+            loadHistoryPage.mockRejectedValue(new Error('page'));
+          }
+          unhandled.length = 0;
+          await (jumpWeek
+            ? loadJumpWeek(read, NOW)
+            : loadHistoryStart(read, month, owner, NOW, from)
+          ).catch(() => undefined);
+          // Node reports an unobserved rejection after the microtasks drain
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          expect(unhandled).toEqual([]);
+        },
+      ),
+      { numRuns: 80 },
+    );
+  });
+});
+
+describe('history-20: a read that is started gets used', () => {
+  it('counterexample: Newer’s month reads ask the API for nearest watches it drops', async () => {
+    answerAll('UTC');
+    loadHistoryPage.mockResolvedValue({ ...PAGE, newer: Date.UTC(2024, 5) });
+    const page = await loadNewerMonth(
+      { accessToken: 'token', userId: 'u1' },
+      '2024-03',
+      'plex',
+    );
+    // the read is a filtered range's first page: the API scans for `newer`
+    // and `older` (history-26)
+    expect(pageReads()[0]).toMatchObject({
+      cursor: null,
+      endDate: monthRange('2024-03').endDate,
+      from: 'plex',
+      startDate: monthRange('2024-03').startDate,
+    });
+    expect(page).not.toHaveProperty('newer');
+  });
+});
+
+describe('history-31: the ?from= state', () => {
+  const countsArb = fc.record({
+    sources: fc.record(
+      Object.fromEntries(
+        WATCH_SOURCES.map((source) => [
+          source,
+          fc.oneof(fc.constant(0), fc.nat({ max: 50 })),
+        ]),
+      ) as Record<(typeof WATCH_SOURCES)[number], fc.Arbitrary<number>>,
+    ),
+    unknown: fc.nat({ max: 50 }),
+  });
+  const answerArb = fc.oneof(
+    countsArb,
+    fc.constant(null),
+    fc.constant({ unavailable: true as const }),
+  );
+
+  it('keeps the source only while the counts were read, with that source’s count', async () => {
+    await fc.assert(
+      fc.asyncProperty(answerArb, fromArb, async (answer, asked) => {
+        getSources.mockReset();
+        if ('unavailable' in (answer ?? {})) {
+          const { ApiError } = await import('@/lib/api/client');
+          getSources.mockRejectedValue(new ApiError(503));
+        } else {
+          getSources.mockResolvedValue(answer);
+        }
+        const shown = await loadCameFrom(
+          { accessToken: 'token', userId: 'u1' },
+          asked,
+        );
+        const read = answer !== null && !('unavailable' in answer);
+        expect(shown.from).toBe(read ? asked : null);
+        expect(shown.total).toBe(
+          read && asked
+            ? (answer as { sources: Record<string, number> }).sources[asked]
+            : null,
+        );
+      }),
+    );
+  });
+
+  it('counterexample: the source stays with no list to clear it from (fewer than two sources)', async () => {
+    getSources.mockReset().mockResolvedValue({
+      sources: Object.fromEntries(
+        WATCH_SOURCES.map((source) => [source, source === 'plex' ? 4 : 0]),
+      ),
+      unknown: 0,
+    });
+    const shown = await loadCameFrom(
+      { accessToken: 'token', userId: 'u1' },
+      'plex',
+    );
+    expect(shown.list).toBeNull();
+    expect(shown.from).toBe('plex');
+  });
+});

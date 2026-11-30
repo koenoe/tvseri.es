@@ -213,7 +213,8 @@ test.describe('someone else’s Library', () => {
     await expect(page.getByRole('button', { name: 'Select' })).toHaveCount(0);
 
     await page.getByRole('button', { name: /^New to you/ }).click();
-    await page.waitForURL('**/library/favourites?with=new');
+    // the default shelf keeps its URL: /library?with=new
+    await page.waitForURL(/\/u\/juno\/library\?with=new$/);
     await expect(tiles(page).first()).toBeVisible();
     const pills = grid(page)
       .locator('[title]')

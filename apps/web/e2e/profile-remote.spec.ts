@@ -44,8 +44,8 @@ test.describe('the ⋯ Remote on the profile', () => {
   // A lane and the Favourites slices: the two ways a block mounts its ⋯
   test('opens from a lane and from the Favourites slices', async ({ page }) => {
     const errors = watchForCrashes(page);
-    await page.goto('/u/alex');
     for (const name of ['Up next', 'Favourites']) {
+      await page.goto('/u/alex');
       const block = page.getByRole('region', { name });
       await block.scrollIntoViewIfNeeded();
       // Favourites show the ⋯ on the open slice only

@@ -153,3 +153,79 @@ export const prepareCatalogue = async ({
     ? { ok: true, videos: prepared.entries }
     : prepared;
 };
+
+/** A show of the market, by its name on HBO Max */
+export type CatalogueShow = Readonly<{ id: string; name: string }>;
+
+/** Shows a request names: the most `/content/shows` takes in one page */
+const SHOWS_A_REQUEST = 20;
+
+export type NameShows = (
+  ids: ReadonlyArray<string>,
+) => Promise<
+  Readonly<{ names: ReadonlyMap<string, string>; ok: true }> | ReadFailure
+>;
+
+export type PreparedShows =
+  | Readonly<{ ok: true; shows: ReadonlyArray<CatalogueShow> }>
+  /** Named some, or out of time: the next step goes on */
+  | Readonly<{ ok: true; pending: true }>
+  | ReadFailure;
+
+/**
+ * The market's shows by name, for a night that asks about the shows on a
+ * member's watchlist and In progress: HBO Max carries no TMDB or IMDb id,
+ * so only a name can place them. The shows the video list names, named 20 a
+ * request and shared like it; a refresh names the shows of the videos
+ * listed since.
+ */
+export const prepareShowNames = async ({
+  builder,
+  hasTime,
+  kids,
+  market,
+  nameShows,
+  now,
+  videos,
+}: Readonly<{
+  builder: string;
+  hasTime: () => boolean;
+  kids: boolean;
+  market: string;
+  nameShows: NameShows;
+  now: number;
+  /** The market's video list (`prepareCatalogue`) */
+  videos: ReadonlyArray<Listed<CatalogueVideo>>;
+}>): Promise<PreparedShows> => {
+  const prepared = await prepareStored<ReadonlyArray<string>, CatalogueShow>({
+    builder,
+    freshness: FRESHNESS,
+    hasTime,
+    keyOf: ({ id }) => id,
+    name: `hbomax:shows:${market}`,
+    now,
+    restricted: kids,
+    start: (from) => [
+      ...new Set(
+        videos.flatMap(({ entry, seen }) =>
+          entry.show && (from === null || seen >= from) ? [entry.show] : [],
+        ),
+      ),
+    ],
+    step: async (ids) => {
+      const batch = ids.slice(0, SHOWS_A_REQUEST);
+      const rest = ids.slice(SHOWS_A_REQUEST);
+      const read = batch.length > 0 ? await nameShows(batch) : null;
+      if (read && !read.ok) {
+        return read;
+      }
+      return {
+        entries: [...(read?.names ?? [])].map(([id, name]) => ({ id, name })),
+        work: rest.length > 0 ? rest : null,
+      };
+    },
+  });
+  return prepared.ok && 'entries' in prepared
+    ? { ok: true, shows: prepared.entries.map(({ entry }) => entry) }
+    : prepared;
+};

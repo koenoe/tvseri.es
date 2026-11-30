@@ -44,12 +44,25 @@ const NEW = 150;
 const MEMBER_SHOWS = ['a', 'b', 'c'] as const;
 const EPISODES = 10;
 
-const nightly = (shows: ReadonlyArray<string>): SweepPlan => ({
+const nightly = (
+  shows: ReadonlyArray<string>,
+  titles: ReadonlyArray<string> = [],
+): SweepPlan => ({
   full: false,
   newSince: NIGHT - 3 * DAY,
   shows,
-  titles: [],
+  titles,
 });
+/** On the member's tvseri.es watchlist or In progress: two of five on HBO Max */
+const WATCHLIST = [
+  'Show D',
+  'Show E',
+  'Elsewhere 1',
+  'Elsewhere 2',
+  'Elsewhere 3',
+];
+/** The market's shows: the research counted episodes, not shows */
+const FILLER_SHOWS = 1500;
 const FULL: SweepPlan = {
   full: true,
   newSince: null,
@@ -115,19 +128,21 @@ describe('one member’s night, in requests', () => {
     const hbo = fakeHbo();
     vi.stubGlobal('fetch', hbo.fetch);
     const span = 10 * 365 * DAY;
-    hbo.state.shows.set('show-filler', 'Filler');
-    for (let n = 0; n < 19_870; n++) {
+    for (let n = 0; n < FILLER_SHOWS; n++) {
+      hbo.state.shows.set(`show-filler-${n}`, `Filler ${n}`);
+    }
+    for (let n = 0; n < 19_850; n++) {
       hbo.state.videos.push({
         episodeNumber: n,
         firstAvailable: LISTED_AT - span + Math.floor((n * span) / 19_870),
         id: `filler-${n}`,
         name: `Filler ${n}`,
         seasonNumber: 1,
-        showId: 'show-filler',
+        showId: `show-filler-${n % FILLER_SHOWS}`,
         videoType: n % 23 === 0 ? 'MOVIE' : 'EPISODE',
       });
     }
-    for (const show of MEMBER_SHOWS) {
+    for (const show of [...MEMBER_SHOWS, 'd', 'e']) {
       hbo.state.shows.set(`show-${show}`, `Show ${show.toUpperCase()}`);
       for (let n = 1; n <= EPISODES; n++) {
         hbo.state.videos.push({
@@ -139,7 +154,7 @@ describe('one member’s night, in requests', () => {
           showId: `show-${show}`,
           videoType: 'EPISODE',
         });
-        if (n <= 4) {
+        if (n <= 4 && show !== 'd' && show !== 'e') {
           hbo.state.markers.set(`${show}-${n}`, {
             created: new Date(NIGHT - n * DAY).toISOString(),
             position: 3300,
@@ -165,18 +180,29 @@ describe('one member’s night, in requests', () => {
     }
     vi.setSystemTime(NIGHT);
     await night(hbomaxReader, BEARER, FULL, calls, true);
+    const plan = nightly(
+      MEMBER_SHOWS.map((show) => `show-${show}`),
+      WATCHLIST,
+    );
+    // The market's shows named, shared: 20 a request, once a month
+    const naming = await night(hbomaxReader, BEARER, plan, calls, true);
+    expect(naming).toBeGreaterThan(FILLER_SHOWS / 20);
 
     const before = await night(hbomaxReader, BEARER, FULL, calls);
-    const after = await night(
-      hbomaxReader,
-      BEARER,
-      nightly(MEMBER_SHOWS.map((show) => `show-${show}`)),
-      calls,
-    );
+    const from = calls();
+    const after = await night(hbomaxReader, BEARER, plan, calls);
+    const asked = hbo.state.calls
+      .slice(from)
+      .filter(({ pathname }) => pathname.startsWith('/markers/'))
+      .flatMap((url) =>
+        decodeURIComponent(url.pathname.split('/').at(-1) ?? '').split(','),
+      );
+    expect(asked).toHaveLength(200);
+    expect(asked).toEqual(expect.arrayContaining(['d-1', 'e-10', 'new-0']));
     // Open (bootstrap, /users/me, profile) 3 + markers 201 + naming 1
     expect(before).toBe(205);
-    // Open 3 + Continue Watching 1 + markers 2 (30 of its shows' titles,
-    // 150 new) + naming 1
+    // Open 3 + Continue Watching 1 + markers 2 (its 3 shows' 30 titles, the
+    // watchlist's 2 shows' 20, 150 new) + naming 1
     expect(after).toBe(7);
   });
 

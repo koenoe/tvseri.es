@@ -130,10 +130,11 @@ const ShowsSchema = v.object({
 const NAMED_AT_ONCE = 20;
 
 /**
- * Show names the videos didn't bring along: `include=show` is the research's
- * word, not seen answering; `/content/shows` by id is
+ * Shows' names by id: for the videos that didn't bring them along
+ * (`include=show` is the research's word, not seen answering;
+ * `/content/shows` by id is), and for the market's show list
  */
-const nameShows = async (
+export const nameShows = async (
   session: HboSession,
   ids: ReadonlyArray<string>,
   pace: () => Promise<void>,

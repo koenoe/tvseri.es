@@ -812,6 +812,38 @@ describe('a nightly HBO Max run', () => {
     ]);
   });
 
+  // Our own data, matched by name: HBO Max carries no TMDB or IMDb id
+  it('asks about a show on the member’s watchlist or In progress whole, by its name', async () => {
+    for (let n = 1; n <= 3; n++) {
+      hbo.state.markers.set(`other-${n}`, {
+        created: new Date(NIGHT - (4 - n) * HOUR).toISOString(),
+        position: 3300,
+        runtime: 3360,
+      });
+    }
+    const read = await readPage(0, undefined, {
+      ...NIGHTLY,
+      titles: ['OTHER', 'Not on HBO Max'],
+    });
+    expect(read.ok && read.page.entries.map(({ key }) => key)).toEqual([
+      'urn:hbo:episode:other-3',
+      'urn:hbo:episode:other-2',
+      'urn:hbo:episode:other-1',
+    ]);
+  });
+
+  it('names the market’s shows once, for every member', async () => {
+    const shows = () =>
+      hbo.state.calls.filter(({ pathname }) => pathname === '/content/shows')
+        .length;
+    const plan = { ...NIGHTLY, titles: ['Other'] };
+    await readPage(0, undefined, plan);
+    const named = shows();
+    expect(named).toBeGreaterThan(0);
+    await readPage(0, undefined, plan);
+    expect(shows()).toBe(named);
+  });
+
   // The documented lag: started and finished between two nights, on no
   // rail by the next, so only the weekly full sweep reads it
   it('leaves a show neither its own nor on Continue Watching to the full sweep', async () => {

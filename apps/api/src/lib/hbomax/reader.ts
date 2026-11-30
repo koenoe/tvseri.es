@@ -1,7 +1,8 @@
 import { HBO_MAX_WATCH_PROVIDER } from '@tvseri.es/constants';
-import { hboRow } from '@tvseri.es/import';
+import { hboRow, titleKey } from '@tvseri.es/import';
 
 import { candidatesOf, showsPlayed } from '@/lib/connections/candidates';
+import type { Listed } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
 import { createPacer, pauseMs } from '@/lib/connections/pace';
 import { noneNamed } from '@/lib/connections/plays';
@@ -15,7 +16,11 @@ import {
 } from '@/lib/connections/reader';
 import { type SweepRead, sweptPages } from '@/lib/connections/sweptPages';
 
-import { prepareCatalogue } from './catalogue';
+import {
+  type CatalogueVideo,
+  prepareCatalogue,
+  prepareShowNames,
+} from './catalogue';
 import {
   type HboSession,
   LABEL,
@@ -23,7 +28,7 @@ import {
   openHbo,
   readProfile,
 } from './client';
-import { listPageOf, nameVideos } from './content';
+import { listPageOf, nameShows, nameVideos } from './content';
 import { readContinueWatching, type Watching } from './continueWatching';
 import { readMarkers } from './markers';
 import { type Play, playsOf } from './plays';
@@ -108,6 +113,52 @@ const watchingShows = (
   return shows;
 };
 
+/**
+ * The shows on the member's watchlist and In progress that HBO Max names
+ * the same, from the market's show list; null while it's being named
+ */
+const ownShowsFor = async (
+  session: HboSession,
+  profileId: string,
+  kids: boolean,
+  plan: SweepPlan,
+  videos: ReadonlyArray<Listed<CatalogueVideo>>,
+  hasTime: () => boolean,
+  pace: () => Promise<void>,
+): Promise<ReadonlySet<string> | null | ReadFailure> => {
+  const wanted = new Set(plan.titles.map(titleKey).filter(Boolean));
+  if (plan.full || wanted.size === 0) {
+    return new Set();
+  }
+  const named = await prepareShowNames({
+    builder: profileId,
+    hasTime,
+    kids,
+    market: session.market,
+    nameShows: (ids) => nameShows(session, ids, pace),
+    now: Date.now(),
+    videos,
+  });
+  if (!named.ok) {
+    if (named.reason === 'signed-out' || named.reason === 'unavailable') {
+      return named;
+    }
+    // Only the watchlist's shows go: the rest of the night still holds
+    console.error(
+      `[${LABEL}] the market's shows unnamed (${named.reason}): no watchlist shows tonight`,
+    );
+    return new Set();
+  }
+  if ('pending' in named) {
+    return null;
+  }
+  return new Set(
+    named.shows.flatMap(({ id, name }) =>
+      wanted.has(titleKey(name)) ? [id] : [],
+    ),
+  );
+};
+
 /** The step's sweep: every played id the plan asks about, or why not yet */
 const sweep = async (
   session: HboSession,
@@ -135,6 +186,21 @@ const sweep = async (
   if ('pending' in catalogue) {
     return { ok: true, pending: 'listed' };
   }
+  const own = await ownShowsFor(
+    session,
+    profileId,
+    kids,
+    plan,
+    catalogue.videos,
+    hasTime,
+    pace,
+  );
+  if (own === null) {
+    return { ok: true, pending: 'listed' };
+  }
+  if ('ok' in own) {
+    return own;
+  }
   if (!hasTime()) {
     return STALLED;
   }
@@ -154,11 +220,14 @@ const sweep = async (
           catalogue.videos,
           ({ show }) => show,
           plan,
-          watchingShows(
-            watching,
-            showOf,
-            new Set(catalogue.videos.map(({ entry }) => entry.id)),
-          ),
+          new Set([
+            ...own,
+            ...watchingShows(
+              watching,
+              showOf,
+              new Set(catalogue.videos.map(({ entry }) => entry.id)),
+            ),
+          ]),
           LABEL,
         ).map(({ id }) => id),
         ...watching.videos,

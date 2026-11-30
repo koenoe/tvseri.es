@@ -8,14 +8,16 @@ import type { ShowPlayed, SweepPlan } from './reader';
 
 /**
  * Which catalogue titles a night asks about, for a service with no list of
- * plays (HBO Max, Disney+). Asking about the whole market costs the same for
- * every member, so on most nights a member's run asks only where a play
- * since their last sync can be:
+ * plays whose whole market costs every member the same each night (HBO
+ * Max). On most nights a member's run asks only where a play since their
+ * last sync can be:
  * - every title of a show on their Continue Watching (it holds the episode
  *   up next, not the ones just finished);
  * - every title of a show they played lately (`SweepPlan.shows`);
+ * - every title of a show on their tvseri.es watchlist or In progress that
+ *   the service names the same (`SweepPlan.titles`);
  * - every title the catalogue first listed since their last sync.
- * What that leaves out is a show not played lately, started and finished
+ * What that leaves out is a show none of those name, started and finished
  * (to its last episode) between two nights, so off Continue Watching by the
  * next: the weekly full sweep reads it. Only a reader that says so reads
  * candidates (`ServiceReader.nightly`); the others read everything nightly.
@@ -147,7 +149,7 @@ export const candidatesOf = <Entry>(
   listed: ReadonlyArray<Listed<Entry>>,
   showOf: ShowOf<Entry>,
   plan: SweepPlan,
-  /** The shows on the member's Continue Watching */
+  /** Shows asked about besides the plan's: Continue Watching's, the watchlist's */
   watching: ReadonlySet<string>,
   /** The reader's, for the log */
   label: string,

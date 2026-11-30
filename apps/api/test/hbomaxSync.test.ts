@@ -13,6 +13,7 @@ import { BEARER, type FakeHbo, fakeHbo } from './fakeHbo';
 import { fakeFetch, onTmdb } from './fakeHttp';
 import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
+import { listItem } from './library';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -255,6 +256,23 @@ describe('the HBO Max nights', () => {
         ({ episodeNumber, seriesId }) => seriesId === 1 && episodeNumber === 7,
       ),
     ).toBe(true);
+  });
+
+  // A show on the member's tvseri.es watchlist: asked about every night
+  it('writes a show from the watchlist binged in one day the next night', async () => {
+    db.seed('Lists', [
+      { ...listItem(USER_ID, 'WATCHLIST', 2), title: 'Show Two' },
+    ]);
+    for (let n = 1; n <= 3; n++) {
+      hbo.state.markers.set(`two-${n}`, {
+        created: new Date(night0 + 18 * HOUR + n * HOUR).toISOString(),
+        position: 3300,
+        runtime: 3360,
+      });
+    }
+    const sync = await nightly(1);
+    expect(sync?.full).toBe(false);
+    expect(writtenOfShowTwo()).toBe(3);
   });
 
   // The documented lag: a show started and finished between two nights is

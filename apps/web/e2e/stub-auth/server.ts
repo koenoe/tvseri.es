@@ -144,6 +144,11 @@ async function rotatingSession(
 }
 
 async function rotatingRefresh(token: string) {
+  const fault = rotation.stats(rotation.namespaceOf(token) ?? '');
+  if (fault.failWith) {
+    fault.calls += 1;
+    return json({ error: 'server_error' }, fault.failWith);
+  }
   const outcome = rotation.refresh(token);
   if (!outcome.ok) {
     return json(
@@ -297,6 +302,9 @@ await serveOnLoopback(port, async (request, response) => {
     const action = url.pathname.slice('/__rotation'.length);
     if (request.method === 'POST' && action === '/revoke') {
       rotation.revoke(ns);
+    } else if (request.method === 'POST' && action === '/fault') {
+      const failWith = url.searchParams.get('failWith');
+      rotation.fault(ns, failWith ? Number(failWith) : undefined);
     } else if (action !== '') {
       return send(json({ message: 'Not found (stub auth)' }, 404));
     }

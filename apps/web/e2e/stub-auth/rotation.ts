@@ -12,7 +12,8 @@
  * - A revoked or unknown token is `400 invalid_grant` too.
  *
  * Counters per namespace let a test assert how many refresh calls reached
- * the issuer. Test-only; never used by the real service.
+ * the issuer, and a fault makes the issuer answer a 5xx (an auth outage).
+ * Test-only; never used by the real service.
  */
 
 type Entry = {
@@ -49,6 +50,8 @@ export type Stats = {
   rejected: number;
   /** Calls answered with tokens (first use or within the reuse window). */
   issued: number;
+  /** Answer every call with this status instead (e.g. 503). */
+  failWith?: number;
 };
 
 const PREFIX = 'stub-rot.';
@@ -80,6 +83,16 @@ export function createRotation(now: () => number = Date.now) {
   }
 
   return {
+    /** Makes `/token` answer `failWith` for this family, or clears it. */
+    fault(ns: string, failWith?: number): void {
+      statsOf(ns).failWith = failWith;
+    },
+
+    /** The namespace a rotating token belongs to (for faults and counters). */
+    namespaceOf(token: string): string | undefined {
+      return token.slice(PREFIX.length).split('.')[0];
+    },
+
     owns(token: string | null): boolean {
       return token?.startsWith(PREFIX) ?? false;
     },

@@ -317,12 +317,22 @@ export type RotatingSession = Readonly<{
   stats: () => Promise<RefreshStats>;
   /** Revokes the family's refresh tokens (a definitive rejection). */
   revoke: () => Promise<void>;
+  /** Makes `/token` answer `failWith` (e.g. 503), or clears it. */
+  fault: (failWith?: number) => Promise<void>;
 }>;
 
-const rotationCall = async (path: string, ns: string, method = 'POST') => {
-  const response = await fetch(`${stubAuthUrl}/__rotation${path}?ns=${ns}`, {
-    method,
-  });
+const rotationCall = async (
+  path: string,
+  ns: string,
+  {
+    method = 'POST',
+    query = '',
+  }: Readonly<{ method?: string; query?: string }> = {},
+) => {
+  const response = await fetch(
+    `${stubAuthUrl}/__rotation${path}?ns=${ns}${query}`,
+    { method },
+  );
   if (!response.ok) {
     throw new Error(`auth stub answered ${response.status}`);
   }
@@ -369,9 +379,14 @@ export async function signInRotating(
   ]);
   return {
     cookie: value,
+    fault: async (failWith) => {
+      await rotationCall('/fault', ns, {
+        query: failWith ? `&failWith=${failWith}` : '',
+      });
+    },
     revoke: async () => {
       await rotationCall('/revoke', ns);
     },
-    stats: () => rotationCall('', ns, 'GET'),
+    stats: () => rotationCall('', ns, { method: 'GET' }),
   };
 }

@@ -105,6 +105,28 @@ test.describe('session refresh', () => {
     await expectSignedInSettings(page);
   });
 
+  // The OpenAuth client reads every non-2xx token answer as a refused
+  // refresh token, which once signed the viewer out on an auth outage: only
+  // an invalid_grant may end a session (`auth/client.ts`)
+  test('an auth server error keeps the session for the next request', async ({
+    baseURL,
+    context,
+    page,
+  }) => {
+    const session = await signInRotating(context, 'alex', baseURL ?? '');
+    await session.fault(503);
+
+    await page.goto('/settings');
+
+    expect((await sessionCookie(context))?.value).toBe(session.cookie);
+    expect(await displayCookie(context)).toBeDefined();
+
+    await session.fault();
+    await page.goto('/settings');
+    await expectSignedInSettings(page);
+    expect((await session.stats()).issued).toBe(1);
+  });
+
   test('a session that ends mid-use: a mark asks to sign in and keeps the place', async ({
     baseURL,
     context,

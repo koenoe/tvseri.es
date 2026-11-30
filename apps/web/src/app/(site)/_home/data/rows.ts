@@ -27,7 +27,8 @@ import { type Claim, type Claimed, claimChain, claimRow } from './claims';
  * week → Premieres → the toy; then the viewer's own rows, in page order:
  * Because you watched, If you liked X (in the toy's slot on its days),
  * More {genre}. They give way to every shared row, wherever they sit, so
- * a shared row waits only for the library and Continue watching.
+ * a shared row waits only for the library and Continue watching; a toy If
+ * you liked hides claims nothing.
  *
  * Signed out it runs over the shared reads (the cached plan, `home.ts`).
  * Signed in it runs again per request with the viewer's rows in their
@@ -315,6 +316,44 @@ function toyRow(
 
 const NONE: Promise<null> = Promise.resolve(null);
 
+type PersonalRows = Readonly<{
+  becauseYouWatched: Promise<BecauseYouWatched | null>;
+  ifYouLiked: Promise<BecauseYouWatched | null>;
+  moreGenre: Promise<MoreGenre | null>;
+}>;
+
+/**
+ * The viewer's own rows in page order below what `above` claims: Because
+ * you watched, If you liked X (in the toy's slot, on its days), More genre
+ */
+function personalRows(
+  viewer: ViewerSources,
+  above: Promise<Claimed>,
+  ifYouLiked: Promise<BecauseYouWatched | null> | null,
+): PersonalRows {
+  const chain = claimChain(above);
+  return {
+    becauseYouWatched: chain.row(viewer.becauseYouWatched, (data, c) =>
+      picksRow(data, c, ROW_LIMIT),
+    ),
+    ifYouLiked: ifYouLiked
+      ? chain.row(ifYouLiked, (data, c) =>
+          picksRow(data, c, IF_YOU_LIKED_SHOWN),
+        )
+      : NONE,
+    moreGenre: chain.row(
+      viewer.moreGenre,
+      (data, c): Claim<MoreGenre | null> => {
+        const row = claimRow(c, data.items, { idsOf: ownId, limit: ROW_LIMIT });
+        return {
+          claimed: row.claimed,
+          shown: row.shown.length > 0 ? { ...data, items: row.shown } : null,
+        };
+      },
+    ),
+  };
+}
+
 /**
  * A personal row whose own read has nothing to draw is null at once: it
  * never waits for the rows above it, so its placeholder goes as soon as it
@@ -398,6 +437,8 @@ export function planHome(
       }),
     ),
   );
+  // the viewer's rows are also planned from here (`planPersonal`)
+  const aboveToy = chain.claimed();
   const sharedToy = chain.row(
     withRules(
       Promise.all([shared.toy, viewer?.ownPaths.catch(() => []) ?? []]),
@@ -412,66 +453,79 @@ export function planHome(
             : { claimed: c, shown: null },
       ),
   );
-  // the viewer's own rows give way to every shared row, below them too, so
-  // no shared row ever waits for a personal read
-  const becauseYouWatched = viewer
-    ? unlessEmpty(
-        viewer.becauseYouWatched,
-        (data) => !data.source || data.items.length === 0,
-        chain.row(viewer.becauseYouWatched, (data, c) =>
-          picksRow(data, c, ROW_LIMIT),
-        ),
-      )
-    : NONE;
-  const inTime = viewer?.inTime ?? ((plan) => plan);
-  const liked = viewer?.ifYouLiked
-    ? inTime(
-        unlessEmpty(
-          // its failure gives the slot back to the toy
-          viewer.ifYouLiked.catch(() => null),
-          (data) => !data?.source || data.items.length === 0,
-          chain.row(viewer.ifYouLiked, (data, c) =>
-            picksRow(data, c, IF_YOU_LIKED_SHOWN),
-          ),
-        ).catch(() => null),
-        null,
-      )
-    : NONE;
-  const toy: Read<ToySlotRow | null> = Promise.all([liked, sharedToy]).then(
-    ([mine, read]) => {
-      if (mine) {
-        return { data: mine, kind: 'if-you-liked' };
-      }
-      return isUnavailable(read) || !read ? read : { kind: 'toy', toy: read };
-    },
-  );
-  const moreGenre = viewer
-    ? unlessEmpty(
-        viewer.moreGenre,
-        (data) => !data.genre || data.items.length === 0,
-        chain.row(viewer.moreGenre, (data, c): Claim<MoreGenre | null> => {
-          const row = claimRow(c, data.items, {
-            idsOf: ownId,
-            limit: ROW_LIMIT,
-          });
-          return {
-            claimed: row.claimed,
-            shown: row.shown.length > 0 ? { ...data, items: row.shown } : null,
-          };
-        }),
-      )
-    : NONE;
+  const personal = viewer
+    ? planPersonal(viewer, aboveToy, chain.claimed())
+    : { becauseYouWatched: NONE, ifYouLiked: NONE, moreGenre: NONE };
 
   return {
-    becauseYouWatched,
+    becauseYouWatched: personal.becauseYouWatched,
     feature,
     hiddenGems,
-    moreGenre,
+    moreGenre: personal.moreGenre,
     newThisWeek,
     pick,
     premieres,
     spotlight,
     topPicks,
-    toy,
+    toy: Promise.all([personal.ifYouLiked, sharedToy]).then(
+      ([mine, read]): ToySlotRow | null | Unavailable => {
+        if (mine) {
+          return { data: mine, kind: 'if-you-liked' };
+        }
+        return isUnavailable(read) || !read ? read : { kind: 'toy', toy: read };
+      },
+    ),
+  };
+}
+
+/**
+ * The viewer's own rows. They give way to every shared row, below them
+ * too, so no shared row ever waits for a personal read. On an If you liked
+ * day the toy is on screen only when If you liked has nothing left to draw
+ * without it, and a toy drawn nowhere claims nothing: the rows are planned
+ * from above the toy and from below it, and follow the slot.
+ */
+function planPersonal(
+  viewer: ViewerSources,
+  aboveToy: Promise<Claimed>,
+  belowToy: Promise<Claimed>,
+): PersonalRows {
+  const withToy = personalRows(viewer, belowToy, null);
+  const withoutToy =
+    viewer.ifYouLiked && personalRows(viewer, aboveToy, viewer.ifYouLiked);
+  const inTime = viewer.inTime ?? ((plan) => plan);
+  // what the slot draws for If you liked: null gives it to the toy
+  const liked =
+    viewer.ifYouLiked && withoutToy
+      ? inTime(
+          unlessEmpty(
+            // its failure gives the slot back to the toy
+            viewer.ifYouLiked.catch(() => null),
+            (data) => !data?.source || data.items.length === 0,
+            withoutToy.ifYouLiked,
+          ).catch(() => null),
+          null,
+        )
+      : NONE;
+  const followSlot = <T>(row: (rows: PersonalRows) => Promise<T>) => {
+    const planned = liked.then((mine) =>
+      row(mine && withoutToy ? withoutToy : withToy),
+    );
+    // a row nobody draws (its own read had nothing) must not fail the request
+    planned.catch(() => undefined);
+    return planned;
+  };
+  return {
+    becauseYouWatched: unlessEmpty(
+      viewer.becauseYouWatched,
+      (data) => !data.source || data.items.length === 0,
+      followSlot((rows) => rows.becauseYouWatched),
+    ),
+    ifYouLiked: liked,
+    moreGenre: unlessEmpty(
+      viewer.moreGenre,
+      (data) => !data.genre || data.items.length === 0,
+      followSlot((rows) => rows.moreGenre),
+    ),
   };
 }

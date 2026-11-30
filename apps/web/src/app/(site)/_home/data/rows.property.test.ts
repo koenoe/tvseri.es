@@ -1044,9 +1044,8 @@ describe('planHome (properties)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Open bugs, pinned to their counterexample: each test asserts today's wrong
-// answer exactly, so it fails once the bug is fixed (then make it the
-// property its comment states) and for no other reason
+// What a claim changes: the rows below a toy If you liked hides, and Did you
+// know's deal
 // ---------------------------------------------------------------------------
 
 /** A day with nothing on it but what a test adds */
@@ -1061,15 +1060,71 @@ const EMPTY_DAY: Day = {
   toy: null,
 };
 
-describe('planHome (open bugs)', () => {
+describe('planHome (what a claim changes)', () => {
   /**
-   * home-8 (a): on an If you liked day the toy isn't on screen, yet its
-   * chain row still claims its shows, so More genre skips shows drawn
-   * nowhere. Fixed, More genre draws 5 and 6 (a personal row skips only
-   * what a row on screen draws).
+   * home-8 (a): on an If you liked day the toy draws nowhere, so it claims
+   * nothing; If you liked holds the slot whenever it has picks left after
+   * the shared rows and Because you watched as they draw without the toy
    */
-  it('a hidden toy still claims its shows from More genre (home-8a)', async () => {
-    const { page, rows } = await plan(
+  it('a personal row skips only what a row on screen draws; If you liked holds the slot whenever it has picks left (home-8a)', async () => {
+    const PERSONAL = ['because you watched', 'if you liked', 'more genre'];
+    const free = (ids: ReadonlyArray<number>, above: ReadonlySet<number>) =>
+      ids.filter((id) => !above.has(id));
+    const picksLeft = (
+      data: BecauseYouWatched | null,
+      above: ReadonlySet<number>,
+      limit: number,
+    ) =>
+      data?.source ? free(seriesIds(data.items), above).slice(0, limit) : [];
+    await fc.assert(
+      fc.asyncProperty(dayArb, viewerArb, async (day, viewer) => {
+        const { page } = await plan(day, viewer);
+        const shared = page.filter(
+          (row) => row.name !== 'toy' && !PERSONAL.includes(row.name),
+        );
+        const sharedClaims = claimedAbove(shared, shared.length);
+        const byw = picksLeft(viewer.becauseYouWatched, sharedClaims, 20);
+        const likedAbove = new Set([
+          ...sharedClaims,
+          ...byw,
+          ...(byw.length > 0 ? [viewer.becauseYouWatched.source!.id] : []),
+        ]);
+        const liked = picksLeft(viewer.ifYouLiked, likedAbove, 4);
+        const named = (name: string) =>
+          page.findIndex((row) => row.name === name);
+        expect(page[named('if you liked')]?.ids ?? []).toEqual(liked);
+        if (liked.length > 0) {
+          expect(named('toy')).toBe(-1);
+        }
+        // Because you watched and More genre against the rows on screen above
+        const at = (name: string, below: ReadonlyArray<string>) => {
+          const index = named(name);
+          if (index >= 0) {
+            return index;
+          }
+          const next = page.findIndex((row) => below.includes(row.name));
+          return next >= 0 ? next : page.length;
+        };
+        const bywAt = at('because you watched', ['if you liked', 'more genre']);
+        expect(page[named('because you watched')]?.ids ?? []).toEqual(
+          picksLeft(viewer.becauseYouWatched, claimedAbove(page, bywAt), 20),
+        );
+        const moreAt = at('more genre', []);
+        expect(page[named('more genre')]?.ids ?? []).toEqual(
+          viewer.moreGenre.genre
+            ? free(
+                ownIds(viewer.moreGenre.items),
+                claimedAbove(page, moreAt),
+              ).slice(0, 20)
+            : [],
+        );
+      }),
+      RUNS,
+    );
+  });
+
+  it('a toy If you liked hides claims nothing: More genre draws the Versus pair’s shows (home-8a)', async () => {
+    const { page } = await plan(
       {
         ...EMPTY_DAY,
         toy: {
@@ -1100,13 +1155,14 @@ describe('planHome (open bugs)', () => {
         },
       },
     );
-    // on screen: If you liked's show alone (the toy gave it its slot)
     expect(
       page
         .filter((row) => row.ids.length > 0)
         .map((row) => [row.name, row.ids]),
-    ).toEqual([['if you liked', [7]]]);
-    expect(await rows.moreGenre).toBeNull();
+    ).toEqual([
+      ['if you liked', [7]],
+      ['more genre', [5, 6]],
+    ]);
   });
 
   /**

@@ -117,7 +117,7 @@ describe('a year in Stats, from any history', () => {
           });
         }
       }),
-      { numRuns: 12, seed: SEED },
+      { numRuns: 50, seed: SEED },
     );
   });
 
@@ -160,7 +160,7 @@ describe('a year in Stats, from any history', () => {
           }
         }
       }),
-      { numRuns: 6, seed: SEED },
+      { numRuns: 20, seed: SEED },
     );
   });
 });

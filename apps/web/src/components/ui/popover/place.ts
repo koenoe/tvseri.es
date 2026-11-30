@@ -49,7 +49,6 @@ export function fitVertically({
   gap: number;
   /** The panel's height as drawn, uncapped */
   natural: number;
-  /** The viewport's height */
   viewport: number;
 }>): VerticalFit {
   const below = Math.floor(viewport - anchorBottom - gap - MARGIN);

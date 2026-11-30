@@ -5,7 +5,6 @@ import { fetchRawMetrics, RAW_SHARD_COUNT } from '@/lib/metrics/rawShards';
 import { metricsDynamo } from '@/routes/metrics/reads';
 import {
   aggregateBreakdown,
-  queryRouteTimeSeries,
   sortBreakdown,
 } from '@/routes/metrics/web-vitals/queries';
 
@@ -17,13 +16,7 @@ import { FakeDynamo } from './fakeDynamo';
  */
 const metrics = new FakeDynamo({
   MetricsRaw: { hashKey: 'pk', rangeKey: 'sk' },
-  MetricsWebVitalsAggregated: {
-    globalIndexes: {
-      RouteTimeIndex: { hashKey: 'GSI1PK', rangeKey: 'GSI1SK' },
-    },
-    hashKey: 'pk',
-    rangeKey: 'sk',
-  },
+  MetricsWebVitalsAggregated: { hashKey: 'pk', rangeKey: 'sk' },
 });
 
 const vital = (p75: number) => ({
@@ -77,33 +70,6 @@ describe('metrics reads', () => {
 
     expect(items).toHaveLength(RAW_SHARD_COUNT);
     expect(metrics.calls).toHaveLength(RAW_SHARD_COUNT);
-  });
-
-  it('reads a route’s days between two dates on its time index', async () => {
-    metrics.seed('MetricsWebVitalsAggregated', [
-      {
-        ...aggregate('2026-11-12', 'R#/a', {}),
-        GSI1PK: 'R#/a',
-        GSI1SK: '2026-11-12',
-      },
-      {
-        ...aggregate('2026-11-13', 'R#/a', {}),
-        GSI1PK: 'R#/a',
-        GSI1SK: '2026-11-13',
-      },
-      {
-        ...aggregate('2026-11-01', 'R#/a', {}),
-        GSI1PK: 'R#/a',
-        GSI1SK: '2026-11-01',
-      },
-    ]);
-
-    const items = await queryRouteTimeSeries('/a', '2026-11-10', '2026-11-14');
-
-    expect(items.map((item) => item.date).sort()).toEqual([
-      '2026-11-12',
-      '2026-11-13',
-    ]);
   });
 
   it('aggregates each breakdown across the days and sorts by a vital', async () => {

@@ -12,7 +12,6 @@ import { batchGet } from '@/lib/db/batch';
 import {
   metricsDynamo,
   queryByPkAndPrefix as queryItemsByPrefix,
-  queryTimeSeries,
 } from '../reads';
 
 /**
@@ -62,24 +61,6 @@ export const getExact = async (
 
   return items.map((item) => unmarshall(item) as WebVitalAggregate);
 };
-
-/**
- * Query route time-series using GSI1 (RouteTimeIndex).
- * Returns daily aggregates for a specific route over a date range.
- */
-export const queryRouteTimeSeries = (
-  route: string,
-  startDate: string,
-  endDate: string,
-) =>
-  queryTimeSeries<WebVitalAggregate>({
-    endDate,
-    gsi: 'GSI1',
-    index: 'RouteTimeIndex',
-    pk: `R#${route}`,
-    startDate,
-    table: Resource.MetricsWebVitalsAggregated.name,
-  });
 
 /**
  * Aggregate multiple daily summaries into a single summary.

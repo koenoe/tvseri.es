@@ -1,29 +1,41 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
-import CreatedBy from '@/app/(site)/[id]/[[...slug]]/_components/cast/CreatedBy';
-import CreditBlocks from '@/app/(site)/[id]/[[...slug]]/_components/episode-modal/CreditBlocks';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
 import Face, { type FaceLook } from '@/components/ui/faces/Face';
 import PrefetchProvider from '@/lib/navigation/PrefetchProvider';
+import { expectPersonLinksOnIntent } from '@/test/policyLink';
+import { sourceFiles } from '@/test/sourceFiles';
+
+import { PERSON_PREFETCH } from './tilePrefetch';
 
 const { prefetch } = vi.hoisted(() => ({ prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ prefetch }) }));
-// Next's Link without the router: the anchor, and its prefetch policy as data
-vi.mock('next/link', () => ({
-  default: ({
-    children,
-    prefetch: policy,
-    ...rest
-  }: Readonly<{ children?: ReactNode; prefetch?: unknown }>) => (
-    <a data-prefetch={String(policy)} {...rest}>
-      {children}
-    </a>
-  ),
-}));
+vi.mock('next/link', () => import('@/test/policyLink'));
 
-const wrapper = PrefetchProvider;
+/**
+ * A person page is the costliest to generate, and a show's cast or an
+ * episode's credits put dozens of names in view at once: every person link
+ * prefetches on intent only (`PERSON_PREFETCH`), never as it scrolls into
+ * view. A cost guard: the viewport default there would multiply the
+ * functions and API reads a show page costs. The places render their own
+ * check where they can (`personLinks.test.tsx`, `Nodes.test.tsx`).
+ */
+
+const SRC = path.join(import.meta.dirname, '../../..');
+
+/** Every place that links to a person page with a `TileLink` */
+const PERSON_LINK_PLACES = [
+  'app/(site)/[id]/[[...slug]]/_components/cast/CreatedBy.tsx',
+  'app/(site)/[id]/[[...slug]]/_components/episode-modal/CreditBlocks.tsx',
+  'app/(site)/_home/toy/connected-by/Nodes.tsx',
+  'app/(site)/discover/_components/GoDeeperCard.tsx',
+  'app/(site)/person/[id]/[[...slug]]/_components/Collaborators.tsx',
+  'components/ui/faces/Face.tsx',
+];
 
 const LOOK: FaceLook = {
   caption: '',
@@ -35,46 +47,10 @@ const LOOK: FaceLook = {
   sizes: '48px',
 };
 
-const person = (id: number, name: string) => ({
-  character: 'Sydney',
-  id,
-  image: '',
-  job: '',
-  name,
-  numberOfEpisodes: 1,
-  slug: name.toLowerCase().replaceAll(' ', '-'),
-});
-
-/**
- * A person page is the costliest to generate, and a show's cast or an
- * episode's credits put dozens of names in view at once: every person link
- * prefetches on intent only (`PERSON_PREFETCH`), never as it scrolls into
- * view. A cost guard: the viewport default here would multiply the
- * functions and API reads a show page costs.
- */
 describe('person links prefetch on intent only', () => {
-  beforeEach(() => {
-    prefetch.mockClear();
+  it('is the policy', () => {
+    expect(PERSON_PREFETCH).toBe('intent');
   });
-
-  const expectIntentOnly = () => {
-    const links = screen
-      .getAllByRole('link')
-      .filter((link) => link.getAttribute('href')?.startsWith('/person/'));
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      // `false`: Next never prefetches it in the viewport
-      expect(link.dataset.prefetch, link.getAttribute('href') ?? '').toBe(
-        'false',
-      );
-    }
-    expect(prefetch).not.toHaveBeenCalled();
-    const [first] = links;
-    if (first) {
-      fireEvent.mouseEnter(first);
-    }
-    expect(prefetch).toHaveBeenCalledWith(first?.getAttribute('href'));
-  };
 
   it('a cast face', () => {
     render(
@@ -87,36 +63,31 @@ describe('person links prefetch on intent only', () => {
         name="Ayo Edebiri"
         role="Sydney"
       />,
-      { wrapper },
+      { wrapper: PrefetchProvider },
     );
-    expectIntentOnly();
+    expectPersonLinksOnIntent(prefetch);
   });
 
-  it('a show’s creators', () => {
-    render(<CreatedBy creators={[person(2, 'Christopher Storer')]} />, {
-      wrapper,
-    });
-    expectIntentOnly();
-  });
-
-  it('an episode’s credits roll, names and pairs', () => {
-    render(
-      <CreditBlocks
-        blocks={[
-          {
-            kind: 'names',
-            people: [person(3, 'Joanna Calo')],
-            role: 'Directed by',
-          },
-          {
-            kind: 'pairs',
-            people: [person(4, 'Jeremy Allen White')],
-            role: 'Starring',
-          },
-        ]}
-      />,
-      { wrapper },
-    );
-    expectIntentOnly();
+  it('every place that links to a person passes PERSON_PREFETCH, and a new one must join the list', () => {
+    const sources = sourceFiles(SRC).map((file) => ({
+      file: path.relative(SRC, file),
+      text: readFileSync(file, 'utf8'),
+    }));
+    // biome flags an unused import, so importing it is passing it
+    const passing = sources
+      .filter(({ text }) =>
+        /import \{[^}]*\bPERSON_PREFETCH\b[^}]*\} from '@\/components\/ui\/tile\/tilePrefetch'/.test(
+          text,
+        ),
+      )
+      .map(({ file }) => file);
+    expect(passing.sort()).toEqual([...PERSON_LINK_PLACES].sort());
+    // a TileLink beside a person path is a person link
+    const linking = sources
+      .filter(
+        ({ text }) => /<TileLink\b/.test(text) && /\bpersonPath\(/.test(text),
+      )
+      .map(({ file }) => file);
+    expect(PERSON_LINK_PLACES).toEqual(expect.arrayContaining(linking));
   });
 });

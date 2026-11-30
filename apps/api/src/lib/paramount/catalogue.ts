@@ -59,10 +59,7 @@ const PageSchema = v.object({
 });
 
 /** `/shows/{slug}/` or `/movies/video/{id}/` (a region's path may lead) */
-const titleOf = (
-  listing: Listing,
-  href: string,
-): ParamountTitle | null => {
+const titleOf = (listing: Listing, href: string): ParamountTitle | null => {
   const parts = href.split('/').filter(Boolean);
   if (listing === 'shows') {
     const slug = parts[parts.indexOf('shows') + 1];

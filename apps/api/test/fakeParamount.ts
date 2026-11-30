@@ -80,6 +80,8 @@ export const fakeParamount = () => {
     renewProfile: null as string | null,
     session: SESSION_VALUE,
     shows: [] as FakeShow[],
+    /** Episodes with records the show's list leaves out (a clip, a withdrawn one) */
+    unlisted: new Set<string>(),
   };
 
   const recordsOf = (userId: number) => {
@@ -251,6 +253,7 @@ export const fakeParamount = () => {
       return json({
         result: {
           data: show.episodes
+            .filter(({ id }) => !state.unlisted.has(id))
             .slice(page * size, (page + 1) * size)
             .map(({ episode, id, runtime, season, title }) => ({
               content_id: id,
@@ -261,7 +264,8 @@ export const fakeParamount = () => {
               season_number: season,
               series_title: show.title,
             })),
-          total: show.episodes.length,
+          total: show.episodes.filter(({ id }) => !state.unlisted.has(id))
+            .length,
         },
         success: true,
       });

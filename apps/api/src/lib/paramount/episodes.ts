@@ -3,10 +3,10 @@ import * as v from 'valibot';
 import { DAY } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
 import type { CookieJar } from '@/lib/connections/jar';
-import type { ReadFailure } from '@/lib/connections/reader';
+import { MAX_FAILED_LOOKUPS, type ReadFailure } from '@/lib/connections/reader';
 import { getCacheItems, setCacheItem } from '@/lib/db/cache';
 
-import { getList } from './client';
+import { getList, LABEL } from './client';
 
 /**
  * A show's episodes as its page lists them: numbers, titles and runtimes by
@@ -38,7 +38,7 @@ type Stored = Readonly<{
 
 /** 50 a page, as the site asks */
 const PAGE = 50;
-/** Past any show's length (2,000 episodes): a list that never ends is a changed one */
+/** Past any show's length (2,000 episodes) */
 const MAX_PAGES = 40;
 const KEEP_SECONDS = (30 * DAY) / 1000;
 /** A list read this recently isn't read again for a missing episode (a clip, a withdrawn one) */
@@ -103,24 +103,34 @@ const readList = async (
     }
     const { data, total } = list.output.result;
     if (data.length < PAGE || (page + 1) * PAGE >= total) {
-      return { episodes, ok: true };
+      // Episodes said, none in the known shape: the list changed
+      return total > 0 && Object.keys(episodes).length === 0
+        ? readFailure('changed')
+        : { episodes, ok: true };
     }
   }
-  return readFailure('changed');
+  // Past any show's length: the first 2,000 name what they can
+  console.warn(
+    `[${LABEL}] ${slug}'s episode list read to its first ${MAX_PAGES} pages`,
+  );
+  return { episodes, ok: true };
 };
 
 export type Named = Readonly<{
   /** By content id */
   episodes: ReadonlyMap<string, Episode>;
-  /** Shows whose list couldn't be read now (busy, or gone), by slug */
+  /** Shows whose list couldn't be read now (busy, gone or odd), by slug */
   failed: ReadonlyMap<string, ReadFailure>;
+  /** Played ids their show's list (read) doesn't hold: a clip, a withdrawn episode */
+  unlisted: number;
   ok: true;
 }>;
 
 /**
  * The episodes `wanted` names, by show slug: stored lists first, a list
- * read again when it lacks one of them. A signed-out session or a changed
- * list fails the whole; a show busy or gone is the caller's to weigh.
+ * read again when it lacks one of them. A signed-out session fails the
+ * whole, as do odd lists in a row (the lists changed, not one show); a show
+ * busy, gone or odd on its own is the caller's to weigh.
  */
 export const nameEpisodes = async ({
   jar,
@@ -142,6 +152,8 @@ export const nameEpisodes = async ({
   );
   const episodes = new Map<string, Episode>();
   const failed = new Map<string, ReadFailure>();
+  let unlisted = 0;
+  let odd = 0;
   for (const slug of slugs) {
     const known = stored.get(keyOf(market, slug));
     const ids = wanted.get(slug) ?? [];
@@ -150,12 +162,14 @@ export const nameEpisodes = async ({
     if (lacks && (!known || now - known.readAt >= REREAD_AFTER)) {
       const read = await readList(jar, slug, pace);
       if (!read.ok) {
-        if (read.reason === 'signed-out' || read.reason === 'changed') {
+        odd = read.reason === 'changed' ? odd + 1 : 0;
+        if (read.reason === 'signed-out' || odd >= MAX_FAILED_LOOKUPS) {
           return read;
         }
         failed.set(slug, read);
         continue;
       }
+      odd = 0;
       list = read.episodes;
       await setCacheItem<Stored>(
         keyOf(market, slug),
@@ -167,8 +181,10 @@ export const nameEpisodes = async ({
       const episode = list[id];
       if (episode) {
         episodes.set(id, episode);
+      } else {
+        unlisted += 1;
       }
     }
   }
-  return { episodes, failed, ok: true };
+  return { episodes, failed, ok: true, unlisted };
 };

@@ -350,6 +350,58 @@ describe('a Paramount+ history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
+  it('leaves out a played video its show’s episode list doesn’t hold, and reads on', async () => {
+    seedHistory();
+    paramount.state.unlisted.add('tulsa-king-e3');
+    const read = await readAll({ stopBefore: NOW - 1.5 * DAY });
+    expect(read.ok && read.entries.map(({ key }) => key)).toEqual([
+      'tulsa-king-e2',
+      'tulsa-king-e1',
+      'film-b',
+    ]);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('not in their show’s episode list'),
+    );
+  });
+
+  it('leaves out a show whose episode list answers oddly, and fails as changed when three do', async () => {
+    seedHistory();
+    paramount.addShow('third', 'Third', 2);
+    paramount.play('lioness-e1', 2700, NOW - 5 * DAY);
+    paramount.play('third-e1', 2700, NOW - 6 * DAY);
+    const odd = (slug: string) => ({
+      match: ({ pathname }: URL) => pathname.startsWith(`/shows/${slug}/`),
+      status: 200,
+      text: JSON.stringify({ result: { data: [{}], total: 4 }, success: true }),
+    });
+    paramount.state.failNext.push(odd('tulsa-king'));
+    const read = await readAll();
+    expect(read.ok && read.entries.map(({ key }) => key)).toEqual([
+      'film-b',
+      'lioness-e1',
+      'third-e1',
+    ]);
+    vi.setSystemTime(NOW + 7 * 3_600_000);
+    paramount.state.failNext.push(
+      odd('tulsa-king'),
+      odd('lioness'),
+      odd('third'),
+    );
+    // New episodes the stored lists lack: each list is read again
+    for (const slug of ['lioness', 'third']) {
+      const show = paramount.state.shows.find((each) => each.slug === slug);
+      show?.episodes.push({
+        episode: '20',
+        id: `${slug}-e20`,
+        runtime: 2700,
+        season: '1',
+        title: 'New',
+      });
+      paramount.play(`${slug}-e20`, 2700, NOW + 3_600_000);
+    }
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
   it('reads a bot check on the date query as busy', async () => {
     seedHistory();
     await readAll();

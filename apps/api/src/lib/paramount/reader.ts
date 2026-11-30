@@ -29,8 +29,13 @@ import { entriesOf, type Play, type Run, sweep } from './history';
  * ../connections/sweptPages.ts; only a page's own episodes are named.
  */
 
-/** Plays a page: the sync writes and checkpoints a page at a time */
-const PAGE_PLAYS = 50;
+/**
+ * Plays a page: the sync writes and checkpoints a page at a time. A page may
+ * name each of its plays through a show's episode list not read before (a
+ * first sync's), after page 0's sweep of about 20 requests: 20 keeps that
+ * well inside a step's last two minutes (`safetyMs`), timeouts included.
+ */
+const PAGE_PLAYS = 20;
 
 /** As the research read it, a few a second */
 const quickPauseMs = () => pauseMs(300, 300);

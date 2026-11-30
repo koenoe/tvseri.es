@@ -169,22 +169,24 @@ export const entriesOf = async (
     if (named.failed.has(slug)) {
       return [];
     }
-    episodes += 1;
     const episode = named.episodes.get(key);
-    const row =
-      episode &&
-      paramountRow(
-        {
-          episodeNumber: episode.episode,
-          seasonNumber: episode.season,
-          showTitle: episode.showTitle,
-          title: episode.title,
-        },
-        firstIndex + at,
-        watchedAt,
-      );
+    if (!episode) {
+      // Not in its show's list: a clip or a withdrawn episode, counted below
+      return [];
+    }
+    episodes += 1;
+    const row = paramountRow(
+      {
+        episodeNumber: episode.episode,
+        seasonNumber: episode.season,
+        showTitle: episode.showTitle,
+        title: episode.title,
+      },
+      firstIndex + at,
+      watchedAt,
+    );
     // Without a runtime, finished can't be told: never read as unfinished
-    if (!episode || !row || episode.runtime <= 0) {
+    if (!row || episode.runtime <= 0) {
       nameless += 1;
       return [];
     }
@@ -194,6 +196,11 @@ export const entriesOf = async (
   });
   if (noneNamed(episodes, nameless)) {
     return readFailure('changed');
+  }
+  if (named.unlisted > 0) {
+    console.warn(
+      `[${LABEL}] ${named.unlisted} plays left out: not in their show’s episode list`,
+    );
   }
   if (nameless > 0) {
     console.warn(

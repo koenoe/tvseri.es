@@ -137,6 +137,9 @@ export function createRefresher(
         return result;
       }),
     };
+    // A stale entry's key would keep its old place: re-insert it, so `prune`
+    // drops the oldest entries, never this newest one.
+    entries.delete(key);
     entries.set(key, entry);
     return entry.result;
   };

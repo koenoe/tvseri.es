@@ -13,7 +13,12 @@
     },
     "@tvseri.es/web#test": {
       "dependsOn": ["transit"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/extension/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/extension/**",
+        "$TURBO_ROOT$/apps/auth/src/index.ts",
+        "$TURBO_ROOT$/apps/api/src/middleware/auth.ts"
+      ],
       "outputs": []
     },
     "//#check-types:infra": {

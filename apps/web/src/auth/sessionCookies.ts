@@ -13,6 +13,7 @@ import {
   USER_DISPLAY_COOKIE_OPTIONS,
 } from './cookies';
 import { decryptToken, encryptToken } from './crypto';
+import isLocalWithoutSecret from './localWithoutSecret';
 import { toTokenPayload } from './session';
 
 /**
@@ -68,6 +69,10 @@ async function revokeRefreshToken(refreshToken: string): Promise<void> {
  * or depends on it).
  */
 export async function deleteSession(): Promise<void> {
+  // Signed out already, and the localhost cookies are `sst dev`'s
+  if (isLocalWithoutSecret()) {
+    return;
+  }
   const cookieStore = await cookies();
   const cookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   cookieStore.delete(SESSION_COOKIE_NAME);

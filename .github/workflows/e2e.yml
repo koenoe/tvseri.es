@@ -20,11 +20,13 @@ jobs:
       fail-fast: false
 
   # The required status check: the ruleset names `checks`, and a job inside
-  # gate.yml reports as `gate / checks`. Runs when the gate failed too: a
-  # skipped required check would count as passed
+  # gate.yml reports as `gate / checks`. Runs when the gate failed or was
+  # cancelled too: a skipped required check counts as passed, and a cancelled
+  # re-run of a red gate would otherwise leave the e2e contexts green from
+  # the first attempt and this one skipped
   checks:
     needs: gate
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

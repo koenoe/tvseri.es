@@ -7,6 +7,7 @@ import { fakeCookieStore, lastWrite } from '@/auth/testing/fakeCookieStore';
 
 import { GET as callback } from './callback/route';
 import { GET as login } from './login/route';
+import { POST as logout } from './logout/route';
 
 vi.mock('next/headers', async () => {
   const { fakeCookieStore } = await import('@/auth/testing/fakeCookieStore');
@@ -21,6 +22,12 @@ vi.mock('@/auth/client', () => ({ getAuthClient: () => authClient }));
 
 const me = vi.hoisted(() => ({ checkUser: vi.fn() }));
 vi.mock('@/auth/me', () => me);
+
+// deleteSession revokes the refresh token after the response
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: vi.fn(),
+}));
 
 const SEED = { seed: 20261130 };
 const LOGIN_COOKIE = '__tvseries_login';
@@ -181,6 +188,49 @@ describe('sign-in routes: properties (auth-23)', () => {
         },
       ),
       { ...SEED, numRuns: 100 },
+    );
+  });
+
+  // localhost cookies are shared across ports: a secret-less dev server next
+  // to `sst dev` must not fail on, or delete, the session `sst dev` set
+  it('sign in and log out on a local server without the secret touch no session cookie (auth-17, auth-18)', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom('development', 'test'),
+        fc.constantFrom(undefined, ''),
+        fc.option(fc.stringMatching(/^[A-Za-z0-9_.-]{1,40}$/), {
+          nil: undefined,
+        }),
+        async (nodeEnv, secret, session) => {
+          vi.stubEnv('NODE_ENV', nodeEnv);
+          vi.stubEnv('SECRET_KEY', secret);
+          const cookies = {
+            ...(session ? { __tvseries_session: session } : {}),
+            __tvseries_user: 'juno',
+          };
+          const cookie = Object.entries(cookies)
+            .map(([name, value]) => `${name}=${value}`)
+            .join('; ');
+
+          fakeCookieStore.reset(cookies);
+          await login(
+            new NextRequest('http://localhost:3100/api/auth/login', {
+              headers: { cookie },
+            }),
+          );
+          const out = await logout(
+            new NextRequest('http://localhost:3100/api/auth/logout', {
+              headers: { cookie, 'sec-fetch-site': 'same-origin' },
+              method: 'POST',
+            }),
+          );
+
+          expect(out.status).toBe(303);
+          expect(lastWrite('__tvseries_session')).toBeUndefined();
+          expect(lastWrite('__tvseries_user')).toBeUndefined();
+        },
+      ),
+      { ...SEED, numRuns: 30 },
     );
   });
 });

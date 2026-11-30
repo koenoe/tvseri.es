@@ -7,30 +7,18 @@ import { toggleVariants } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
 
 const ToggleGroupContext = React.createContext<
-  VariantProps<typeof toggleVariants> & {
-    spacing?: number;
-    orientation?: 'horizontal' | 'vertical';
-  }
->({
-  orientation: 'horizontal',
-  size: 'default',
-  spacing: 0,
-  variant: 'default',
-});
+  Pick<VariantProps<typeof toggleVariants>, 'variant'>
+>({});
+
+const GAP_STYLE = { '--gap': 0 } as React.CSSProperties;
 
 function ToggleGroup({
   className,
   variant,
-  size,
-  spacing = 0,
-  orientation = 'horizontal',
   children,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
-  VariantProps<typeof toggleVariants> & {
-    spacing?: number;
-    orientation?: 'horizontal' | 'vertical';
-  }) {
+  Pick<VariantProps<typeof toggleVariants>, 'variant'>) {
   const classes = cn(
     'data-[spacing=0]:data-[variant=outline]:rounded-4xl group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
     className,
@@ -38,17 +26,14 @@ function ToggleGroup({
   return (
     <ToggleGroupPrimitive.Root
       className={classes}
-      data-orientation={orientation}
-      data-size={size}
+      data-orientation="horizontal"
       data-slot="toggle-group"
-      data-spacing={spacing}
+      data-spacing={0}
       data-variant={variant}
-      style={{ '--gap': spacing } as React.CSSProperties}
+      style={GAP_STYLE}
       {...props}
     >
-      <ToggleGroupContext.Provider
-        value={{ orientation, size, spacing, variant }}
-      >
+      <ToggleGroupContext.Provider value={{ variant }}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive.Root>
@@ -68,7 +53,7 @@ function ToggleGroupItem({
   const classes = cn(
     'data-[state=on]:bg-muted group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-3 group-data-[spacing=0]/toggle-group:shadow-none group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-4xl group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-xl group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-4xl group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-xl shrink-0 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t',
     toggleVariants({
-      size: context.size || size,
+      size,
       variant: context.variant || variant,
     }),
     className,
@@ -76,9 +61,9 @@ function ToggleGroupItem({
   return (
     <ToggleGroupPrimitive.Item
       className={classes}
-      data-size={context.size || size}
+      data-size={size}
       data-slot="toggle-group-item"
-      data-spacing={context.spacing}
+      data-spacing={0}
       data-variant={context.variant || variant}
       {...props}
     >

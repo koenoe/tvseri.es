@@ -58,9 +58,6 @@ export type MetricsRoutesParams = Readonly<{
   country?: string;
   days?: number;
   device?: string;
-  limit?: number;
-  sortBy?: 'CLS' | 'INP' | 'LCP' | 'pageviews' | 'score';
-  sortDir?: 'asc' | 'desc';
 }>;
 
 export function fetchMetricsRoutes(
@@ -72,9 +69,6 @@ export function fetchMetricsRoutes(
       ['days', params.days],
       ['device', params.device],
       ['country', params.country],
-      ['sortBy', params.sortBy],
-      ['sortDir', params.sortDir],
-      ['limit', params.limit],
     ],
     'metrics routes',
   );
@@ -83,9 +77,6 @@ export function fetchMetricsRoutes(
 export type MetricsCountriesParams = Readonly<{
   days?: number;
   device?: string;
-  limit?: number;
-  sortBy?: 'CLS' | 'INP' | 'LCP' | 'pageviews' | 'score';
-  sortDir?: 'asc' | 'desc';
 }>;
 
 export function fetchMetricsCountries(
@@ -96,9 +87,6 @@ export function fetchMetricsCountries(
     [
       ['days', params.days],
       ['device', params.device],
-      ['sortBy', params.sortBy],
-      ['sortDir', params.sortDir],
-      ['limit', params.limit],
     ],
     'metrics countries',
   );
@@ -106,7 +94,6 @@ export function fetchMetricsCountries(
 
 export type ApiMetricsSummaryParams = Readonly<{
   days?: number;
-  platform?: string;
 }>;
 
 export function fetchApiMetricsSummary(
@@ -114,21 +101,13 @@ export function fetchApiMetricsSummary(
 ): Promise<ApiMetricsSummaryResponse> {
   return getMetrics<ApiMetricsSummaryResponse>(
     '/metrics/api',
-    [
-      ['days', params.days],
-      ['platform', params.platform],
-    ],
+    [['days', params.days]],
     'API metrics summary',
   );
 }
 
 export type ApiMetricsEndpointsParams = Readonly<{
-  country?: string;
   days?: number;
-  limit?: number;
-  platform?: string;
-  sortBy?: 'apdex' | 'errorRate' | 'p75' | 'p99' | 'requests';
-  sortDir?: 'asc' | 'desc';
 }>;
 
 export function fetchApiMetricsEndpoints(
@@ -136,14 +115,7 @@ export function fetchApiMetricsEndpoints(
 ): Promise<ApiMetricsEndpointsResponse> {
   return getMetrics<ApiMetricsEndpointsResponse>(
     '/metrics/api/endpoints',
-    [
-      ['days', params.days],
-      ['platform', params.platform],
-      ['country', params.country],
-      ['sortBy', params.sortBy],
-      ['sortDir', params.sortDir],
-      ['limit', params.limit],
-    ],
+    [['days', params.days]],
     'API metrics endpoints',
   );
 }
@@ -181,7 +153,6 @@ export function fetchApiMetricsEndpointDetail(
 
 export type ApiMetricsDependencyDetailParams = Readonly<{
   days?: number;
-  platform?: string;
   source: string;
 }>;
 
@@ -232,10 +203,7 @@ export function fetchApiMetricsDependencyDetail(
   const encodedSource = encodeURIComponent(params.source);
   return getMetrics<ApiMetricsDependencyDetailResponse>(
     `/metrics/api/dependencies/${encodedSource}`,
-    [
-      ['days', params.days],
-      ['platform', params.platform],
-    ],
+    [['days', params.days]],
     'API metrics dependency detail',
   );
 }

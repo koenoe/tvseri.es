@@ -73,6 +73,19 @@ describe('toSafeReturnTo: properties (auth-22)', () => {
     );
   });
 
+  // What the browser goes to: no tab, newline, backslash or dot segment it
+  // would rewrite (an invalid escape such as `%` passes through unchanged)
+  it('returns a path already in the URL parser’s normal form', () => {
+    fc.assert(
+      fc.property(valueArb, (value) => {
+        const safe = toSafeReturnTo(value);
+        const url = new URL(safe, 'http://localhost');
+        expect(`${url.pathname}${url.search}${url.hash}`).toBe(safe);
+      }),
+      { numRuns: 500, seed: SEED.seed },
+    );
+  });
+
   it('is idempotent', () => {
     fc.assert(
       fc.property(valueArb, (value) => {

@@ -93,12 +93,21 @@ describe('code send caps: properties (auth-31, auth-33)', () => {
             await requestCode(test, fields);
           }
           expect(test.mail).toHaveLength(0);
-          const html = await requestCode(test, {
-            email: 'ana@example.com',
+          // All 10 of the hour's slots are still free, and the cap still holds
+          for (let i = 0; i < 10; i++) {
+            const html = await requestCode(test, {
+              email: `ana${i}@example.com`,
+              verify_email: '',
+            });
+            expect(html).toContain('Check your email');
+          }
+          expect(test.mail).toHaveLength(10);
+          const refused = await requestCode(test, {
+            email: 'one-more@example.com',
             verify_email: '',
           });
-          expect(html).toContain('Check your email');
-          expect(test.mail).toHaveLength(1);
+          expect(refused).toContain('Email codes are paused for now.');
+          expect(test.mail).toHaveLength(10);
         },
       ),
       { ...SEED, numRuns: 4 },

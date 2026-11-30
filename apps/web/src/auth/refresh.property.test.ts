@@ -87,7 +87,11 @@ describe('createRefresher: single flight per refresh token', () => {
       fc.asyncProperty(
         tokenArb,
         fc.constantFrom('refreshed', 'rejected'),
-        fc.integer({ max: 120_000, min: 0 }),
+        // The edges, which a uniform draw over 120 s would never hit
+        fc.oneof(
+          fc.constantFrom(0, 29_999, 30_000, 30_001),
+          fc.integer({ max: 120_000, min: 0 }),
+        ),
         async (token, verdict, laterMs) => {
           const clock = { ms: NOW_MS };
           const refresh = vi.fn((t: string) => answerFor(verdict, t));
@@ -198,6 +202,40 @@ describe('createRefresher: single flight per refresh token', () => {
         },
       ),
       { ...SEED, numRuns: 20 },
+    );
+  });
+
+  // The bound on memory: a full map keeps the newest maxEntries verdicts
+  it('keeps exactly the newest maxEntries verdicts', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 8, min: 2 }),
+        fc.integer({ max: 10, min: 1 }),
+        async (maxEntries, extra) => {
+          const refresh = vi.fn((t: string) => answerFor('refreshed', t));
+          const refresher = createRefresher(
+            { now: () => NOW_MS, refresh },
+            { maxEntries },
+          );
+          const tokens = Array.from(
+            { length: maxEntries + extra },
+            (_, i) => `t${i}`,
+          );
+          for (const token of tokens) {
+            await refresher(token);
+          }
+          refresh.mockClear();
+
+          // A remembered verdict is a lookup, which changes nothing
+          for (const token of tokens.slice(-maxEntries).reverse()) {
+            await refresher(token);
+          }
+          expect(refresh).not.toHaveBeenCalled();
+          await refresher(tokens.at(-maxEntries - 1) ?? '');
+          expect(refresh).toHaveBeenCalledTimes(1);
+        },
+      ),
+      { ...SEED, numRuns: 40 },
     );
   });
 });

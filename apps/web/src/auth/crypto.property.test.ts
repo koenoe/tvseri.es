@@ -177,6 +177,41 @@ describe('session cookie crypto: properties', () => {
         { numRuns: 60, seed: SEED },
       );
     });
+
+    it('returns null for its own kind of cookie that does not hold a token payload (auth-2)', async () => {
+      const isPayload = (value: unknown) =>
+        typeof value === 'object' &&
+        value !== null &&
+        typeof Reflect.get(value, 'accessToken') === 'string' &&
+        typeof Reflect.get(value, 'expiresAt') === 'number' &&
+        typeof Reflect.get(value, 'refreshToken') === 'string';
+      // A payload with one field missing or of the wrong type, or any JSON
+      const plaintextArb = fc
+        .oneof(
+          fc
+            .tuple(
+              payloadArb,
+              fc.constantFrom('accessToken', 'expiresAt', 'refreshToken'),
+              fc.oneof(fc.constant(undefined), fc.jsonValue()),
+            )
+            .map(([payload, field, value]) => ({ ...payload, [field]: value })),
+          fc.jsonValue(),
+        )
+        .filter((value) => !isPayload(value));
+
+      await fc.assert(
+        fc.asyncProperty(plaintextArb, async (plaintext) => {
+          const cookie = await new CompactEncrypt(
+            new TextEncoder().encode(JSON.stringify(plaintext)),
+          )
+            .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+            .encrypt(key);
+
+          await expect(decryptToken(cookie)).resolves.toBeNull();
+        }),
+        { numRuns: 100, seed: SEED },
+      );
+    });
   });
 
   it('throws without SECRET_KEY instead of reading the cookie as invalid (auth-3)', async () => {

@@ -34,7 +34,7 @@ describe('the auth pages’ site links: properties (auth-36)', () => {
         fc.constantFrom('true', 'false', '1', '', undefined),
         async (domain, stageName, sstDev) => {
           stage.name = stageName;
-          const { ISSUER_ORIGIN, SITE_URL } = await load({
+          const { CLIENT_ORIGINS, ISSUER_ORIGIN, SITE_URL } = await load({
             BASE_DOMAIN: domain,
             SST_DEV: sstDev,
           });
@@ -45,6 +45,14 @@ describe('the auth pages’ site links: properties (auth-36)', () => {
               : `https://www.${domain}`,
           );
           expect(ISSUER_ORIGIN).toBe(`https://auth.${domain}`);
+          // The pages' form targets: local servers only off production
+          expect(CLIENT_ORIGINS).toEqual([
+            `https://dashboard.${domain}`,
+            `https://www.${domain}`,
+            ...(stageName === 'production'
+              ? []
+              : ['http://localhost:*', 'http://127.0.0.1:*']),
+          ]);
         },
       ),
       { ...SEED, numRuns: 30 },

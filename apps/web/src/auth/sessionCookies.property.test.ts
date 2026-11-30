@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { after } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SESSION_COOKIE_OPTIONS } from './cookies';
 import { decryptToken, encryptToken } from './crypto';
 import { createSession, deleteSession } from './sessionCookies';
 import { fakeCookieStore, lastWrite } from './testing/fakeCookieStore';
@@ -48,6 +49,8 @@ describe('session and display cookies: properties (auth-17)', () => {
             accessToken: access,
             refreshToken: refresh,
           });
+          // httpOnly, secure in production, a year: never a bare cookie
+          expect(lastWrite(SESSION)?.options).toEqual(SESSION_COOKIE_OPTIONS);
           expect(lastWrite(DISPLAY)?.value).toBe('');
           expect(fakeCookieStore.get(DISPLAY)).toBeUndefined();
         },
@@ -85,6 +88,26 @@ describe('session and display cookies: properties (auth-17)', () => {
         expect(vi.mocked(after).mock.calls.length).toBe(
           session.readable ? 1 : 0,
         );
+
+        // (auth-35) after the response: this session's refresh token, to the
+        // auth server's /revoke, on a timeout
+        const revoke = vi.mocked(after).mock.calls[0]?.[0];
+        if ('tokens' in session && typeof revoke === 'function') {
+          vi.stubEnv('AUTH_URL', 'https://auth.tvseri.es');
+          const fetchMock = vi.fn(async () => new Response(null));
+          vi.stubGlobal('fetch', fetchMock);
+          await revoke();
+          expect(fetchMock).toHaveBeenCalledOnce();
+          const [url, init] = fetchMock.mock.calls[0] as unknown as [
+            string,
+            RequestInit,
+          ];
+          expect(url).toBe('https://auth.tvseri.es/revoke');
+          expect(String(init.body)).toBe(
+            String(new URLSearchParams({ token: session.tokens.refreshToken })),
+          );
+          expect(init.signal).toBeInstanceOf(AbortSignal);
+        }
       }),
       { ...SEED, numRuns: 100 },
     );

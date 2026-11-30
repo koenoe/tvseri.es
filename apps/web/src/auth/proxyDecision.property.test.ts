@@ -138,6 +138,17 @@ const segmentArb = fc.oneof(
 const pathArb = fc.oneof(
   fc.array(segmentArb, { maxLength: 5 }).map((s) => `/${s.join('/')}`),
   fc.array(segmentArb, { maxLength: 4 }).map((s) => `/api/${s.join('/')}`),
+  // The edges a random draw rarely builds: an empty or missing user segment
+  fc.constantFrom(
+    '/api/u',
+    '/api/u/',
+    '/api/u//watched',
+    '/api/u/x',
+    '/api/me',
+    '/api/me/',
+    '/api/admin',
+    '/api/adminx',
+  ),
 );
 
 describe('isProtectedApiPath: properties (auth-11)', () => {

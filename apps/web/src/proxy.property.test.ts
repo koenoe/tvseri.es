@@ -109,6 +109,27 @@ describe('proxy: properties', () => {
           const asked = boundaries.checkUser.mock.calls.length > 0;
           const gone = asked && check.kind === 'gone';
 
+          // The one reader that may refresh (auth-9)
+          expect(boundaries.resolveSession).toHaveBeenCalledWith(
+            state.status === 'none' ? undefined : 'x',
+            { context: 'Proxy', mode: 'refresh' },
+          );
+
+          // (auth-14) a user API without a usable session never runs: 401
+          // when signed out, 503 (never cached, retried) when stale
+          const isProtected = /^\/api\/(?:u|me|admin)\//.test(path);
+          const signedOut =
+            state.status === 'none' || state.status === 'invalid' || gone;
+          if (isProtected && signedOut) {
+            expect(res.status).toBe(401);
+          } else if (isProtected && state.status === 'stale') {
+            expect(res.status).toBe(503);
+            expect(res.headers.get('cache-control')).toBe('private, no-store');
+            expect(res.headers.get('retry-after')).toBe('5');
+          } else {
+            expect(res.status).toBe(200);
+          }
+
           // /me is asked only to renew the display cookie
           const renews =
             state.status === 'refreshed' ||

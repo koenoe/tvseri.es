@@ -2,12 +2,14 @@ import fc from 'fast-check';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { encryptToken } from '@/auth/crypto';
 import { toSafeReturnTo } from '@/auth/returnTo';
 import { fakeCookieStore, lastWrite } from '@/auth/testing/fakeCookieStore';
 
 import { GET as callback } from './callback/route';
 import { GET as login } from './login/route';
 import { POST as logout } from './logout/route';
+import { signInErrorPath } from './redirect';
 
 vi.mock('next/headers', async () => {
   const { fakeCookieStore } = await import('@/auth/testing/fakeCookieStore');
@@ -154,13 +156,19 @@ describe('sign-in routes: properties (auth-23)', () => {
     );
   });
 
-  it('lands on the stored return path, made safe, also after a Google cancel', async () => {
+  it('lands on the stored return path, made safe, also after a Google cancel or a failure', async () => {
     vi.stubEnv('SITE_URL', 'https://www.tvseri.es');
     await fc.assert(
       fc.asyncProperty(
         returnToArb,
-        fc.boolean(),
-        async (returnTo, cancelled) => {
+        fc.constantFrom('signed-in', 'cancelled', 'failed', 'refused'),
+        async (returnTo, outcome) => {
+          const cancelled = outcome === 'cancelled';
+          if (outcome === 'refused') {
+            authClient.exchange.mockResolvedValueOnce({
+              err: new Error('invalid_grant'),
+            });
+          }
           fakeCookieStore.reset({
             [LOGIN_COOKIE]: JSON.stringify({
               returnTo,
@@ -170,9 +178,12 @@ describe('sign-in routes: properties (auth-23)', () => {
           });
           const safe = toSafeReturnTo(returnTo);
           // OpenAuth's error redirect carries no state
-          const query = cancelled
-            ? '?error=access_denied'
-            : '?code=code-1&state=state-1';
+          const query = {
+            cancelled: '?error=access_denied',
+            failed: '?error=server_error',
+            refused: '?code=code-1&state=state-1',
+            'signed-in': '?code=code-1&state=state-1',
+          }[outcome];
           const res = await callback(
             new NextRequest(`https://www.tvseri.es/api/auth/callback${query}`),
           );
@@ -182,12 +193,96 @@ describe('sign-in routes: properties (auth-23)', () => {
               lastWrite(LOGIN_COOKIE)?.value ?? '{}',
             );
             expect(restarted.returnTo).toBe(safe);
-          } else {
+          } else if (outcome === 'signed-in') {
             expect(res.headers.get('location')).toBe(safe);
+          } else {
+            // The error page offers to try again, back to the same path
+            expect(res.headers.get('location')).toBe(signInErrorPath(safe));
           }
         },
       ),
       { ...SEED, numRuns: 100 },
+    );
+  });
+
+  it('sends a signed-in visitor straight back, and ends a gone account’s session before signing in again', async () => {
+    vi.stubEnv('SITE_URL', 'https://www.tvseri.es');
+    const session = await encryptToken({
+      accessToken: 'access-1',
+      expiresAt: Math.floor(Date.now() / 1000) + 3600,
+      refreshToken: 'refresh-1',
+    });
+    await fc.assert(
+      fc.asyncProperty(
+        returnToArb,
+        fc.constantFrom('user', 'gone', 'unknown'),
+        async (returnTo, kind) => {
+          authClient.authorize.mockClear();
+          me.checkUser.mockResolvedValue(
+            kind === 'user' ? { kind, user: { username: 'juno' } } : { kind },
+          );
+          const cookies = {
+            __tvseries_session: session,
+            __tvseries_user: 'juno',
+          };
+          fakeCookieStore.reset(cookies);
+
+          const res = await login(
+            new NextRequest(
+              `https://www.tvseri.es/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`,
+              {
+                headers: {
+                  cookie: `__tvseries_session=${session}; __tvseries_user=juno`,
+                },
+              },
+            ),
+          );
+
+          expect(me.checkUser).toHaveBeenLastCalledWith('access-1');
+          if (kind === 'user') {
+            expect(res.status).toBe(303);
+            expect(res.headers.get('location')).toBe(toSafeReturnTo(returnTo));
+            expect(authClient.authorize).not.toHaveBeenCalled();
+          } else {
+            expect(res.status).toBe(302);
+            expect(authClient.authorize).toHaveBeenCalledOnce();
+          }
+          // Only a gone account loses its session; an outage keeps it
+          const ended = kind === 'gone' ? '' : undefined;
+          expect(lastWrite('__tvseries_session')?.value).toBe(ended);
+          expect(lastWrite('__tvseries_user')?.value).toBe(ended);
+        },
+      ),
+      { ...SEED, numRuns: 60 },
+    );
+  });
+
+  it('logs out to the form’s return path, made safe, and ends the session', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.option(returnToArb, { nil: undefined }),
+        async (returnTo) => {
+          fakeCookieStore.reset({ __tvseries_user: 'juno' });
+          const form = new FormData();
+          if (returnTo !== undefined) {
+            form.set('returnTo', returnTo);
+          }
+
+          const res = await logout(
+            new NextRequest('https://www.tvseri.es/api/auth/logout', {
+              body: form,
+              headers: { 'sec-fetch-site': 'same-origin' },
+              method: 'POST',
+            }),
+          );
+
+          expect(res.status).toBe(303);
+          expect(res.headers.get('location')).toBe(toSafeReturnTo(returnTo));
+          expect(lastWrite('__tvseries_session')?.value).toBe('');
+          expect(lastWrite('__tvseries_user')?.value).toBe('');
+        },
+      ),
+      { ...SEED, numRuns: 60 },
     );
   });
 

@@ -219,3 +219,24 @@ test('typing at once after opening keeps every key and lands results', async ({
   await expect(field(page)).toHaveValue('bre');
   await expect(marked(page)).toHaveAttribute('href', '/1396/breaking-bad');
 });
+
+// Search once had no Watched label. The overlay sits beside the marking
+// provider and reads the tab's store through MarkingStoreBridge, a path the
+// overlay's unit test (inside the provider) never takes.
+test('the Watched label: a fully watched show says so, signed in, and nothing else does', async ({
+  page,
+}) => {
+  await signInAs(page.context(), 'alex');
+  // the viewer's library arrives from the browser (the results stay the
+  // same cached answer for everyone)
+  await page.route('**/api/me/library-ids', (route) =>
+    route.fulfill({
+      json: { favorites: [], inProgress: [], watched: [1396], watchlist: [] },
+    }),
+  );
+  await open(page);
+  await openSearch(page);
+  await field(page).fill('bre');
+  await expect(option(page, /Breaking Bad/)).toContainText('Watched');
+  await expect(option(page, /Breathe/)).not.toContainText('Watched');
+});

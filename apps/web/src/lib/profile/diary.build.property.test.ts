@@ -1,5 +1,5 @@
 import type { StatsYears } from '@tvseri.es/schemas';
-import { dayKeyIn } from '@tvseri.es/utils';
+import { dayKeyIn, formatRuntime } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -405,7 +405,8 @@ describe('history-13: the month line matches the month index', () => {
       episodes: fc.nat({ max: 400 }),
       months: fc.array(
         fc.record({
-          episodes: fc.nat({ max: 120 }),
+          // 0: a month with only specials (they never count in stats)
+          episodes: fc.oneof(fc.constant(0), fc.nat({ max: 120 })),
           minutes: fc.nat({ max: 9000 }),
         }),
         { maxLength: 12, minLength: 12 },
@@ -421,9 +422,14 @@ describe('history-13: the month line matches the month index', () => {
         monthKeyArb,
         fc.option(yearsArb, { nil: undefined }),
         fc.nat({ max: 300 }),
-        (key, years, loaded) => {
+        fc.boolean(),
+        (key, someYears, loaded, holdsKey) => {
           const year = Number(key.slice(0, 4));
           const month = Number(key.slice(5, 7)) - 1;
+          // often the index has the month's year
+          const [head, ...rest] = someYears ?? [];
+          const years =
+            holdsKey && head ? [{ ...head, year }, ...rest] : someYears;
           const stats = years?.find((row) => row.year === year)?.months?.[
             month
           ];
@@ -435,6 +441,10 @@ describe('history-13: the month line matches the month index', () => {
           expect(line.split(' · ')[0]).toBe(
             `${count.toLocaleString('en-GB')} episode${count === 1 ? '' : 's'}`,
           );
+          // the month's time comes with the index's count, never with what is loaded
+          const time =
+            stats && stats.episodes > 0 ? formatRuntime(stats.minutes) : '';
+          expect(line.split(' · ')[1] ?? '').toBe(time);
         },
       ),
     );

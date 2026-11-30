@@ -21,10 +21,14 @@ import {
 } from './diary';
 import {
   diaryItemArb,
+  EDGE_ZONES,
+  FIRST_YEAR,
   HOUR,
   instantArb,
+  LAST_YEAR,
   monthKeyArb,
   nearMonthStartArb,
+  SKIPPED_MIDNIGHT_MONTHS,
   storedItemsArb,
   yearsOf,
   zoneArb,
@@ -46,6 +50,9 @@ const nextKey = (key: MonthKey): MonthKey => {
 };
 
 describe('history-1: every instant falls in its own month’s range', () => {
+  const skipped = (zone: string, key: MonthKey) =>
+    SKIPPED_MIDNIGHT_MONTHS.has(`${zone} ${key}`);
+
   it('the local month of an instant holds it, DST and odd offsets included', () => {
     fc.assert(
       fc.property(
@@ -53,6 +60,8 @@ describe('history-1: every instant falls in its own month’s range', () => {
         zoneArb,
         (at, zone) => {
           const key = dayKeyIn(at, zone).slice(0, 7);
+          // the hour before a month whose midnight is skipped (known, below)
+          fc.pre(!skipped(zone, nextKey(key)));
           const { endDate, startDate } = monthRange(key, zone);
           expect(Date.parse(startDate)).toBeLessThanOrEqual(at);
           expect(Date.parse(endDate)).toBeGreaterThanOrEqual(at);
@@ -62,19 +71,37 @@ describe('history-1: every instant falls in its own month’s range', () => {
     );
   });
 
-  it('consecutive months tile: no gap, no overlap', () => {
-    fc.assert(
-      fc.property(monthKeyArb, zoneArb, (key, zone) => {
-        const month = monthRange(key, zone);
-        const next = monthRange(nextKey(key), zone);
-        expect(Date.parse(month.endDate) + 1).toBe(Date.parse(next.startDate));
-        // the range starts on the 1st, local midnight or the day's first moment
-        expect(dayKeyIn(Date.parse(month.startDate), zone)).toBe(`${key}-01`);
-        expect(dayKeyIn(Date.parse(month.startDate) - 1, zone)).not.toBe(
-          `${key}-01`,
-        );
-      }),
-      { numRuns: 500 },
+  it('every month in every edge zone tiles and starts on its 1st, except where midnight is skipped', () => {
+    const misses: string[] = [];
+    for (const zone of EDGE_ZONES) {
+      for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
+        for (let month = 1; month <= 12; month++) {
+          const key: MonthKey = `${year}-${String(month).padStart(2, '0')}`;
+          const range = monthRange(key, zone);
+          const next = monthRange(nextKey(key), zone);
+          expect(Date.parse(range.endDate) + 1).toBe(
+            Date.parse(next.startDate),
+          );
+          // the range starts on the 1st, local midnight or the day's first moment
+          const start = Date.parse(range.startDate);
+          if (
+            dayKeyIn(start, zone) !== `${key}-01` ||
+            dayKeyIn(start - 1, zone) === `${key}-01`
+          ) {
+            misses.push(`${zone} ${key}`);
+          }
+        }
+      }
+    }
+    expect(misses.sort()).toEqual([...SKIPPED_MIDNIGHT_MONTHS].sort());
+  });
+
+  it('where midnight is skipped, the month starts the hour before (the known limit)', () => {
+    const { startDate } = monthRange('2000-10', 'America/Asuncion');
+    // 23:00 on 30 September (UTC−4); 1 October starts at 01:00 (UTC−3)
+    expect(startDate).toBe('2000-10-01T03:00:00.000Z');
+    expect(dayKeyIn(Date.parse(startDate), 'America/Asuncion')).toBe(
+      '2000-09-30',
     );
   });
 });
@@ -144,6 +171,21 @@ describe('history-4: ?month= parses to itself or nothing', () => {
     fc.constant(undefined),
   );
 
+  it('takes every month from January 2000 on, and none before it', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ max: 2100, min: 1990 }),
+        fc.integer({ max: 12, min: 1 }),
+        (year, month) => {
+          const key = `${year}-${String(month).padStart(2, '0')}`;
+          expect(parseMonthKey(key)).toBe(year >= 2000 ? key : null);
+        },
+      ),
+    );
+    expect(parseMonthKey('2000-01')).toBe('2000-01');
+    expect(parseMonthKey('1999-12')).toBeNull();
+  });
+
   it('returns null or the value itself, and is idempotent', () => {
     fc.assert(
       fc.property(value, (input) => {
@@ -173,7 +215,11 @@ describe('history-4: ?month= parses to itself or nothing', () => {
   });
 });
 
-/** Years as /stats/years sends them (calendar.ts): newest first, a year's total its months' */
+/**
+ * Years as /stats/years sends them (calendar.ts): newest first, a year's
+ * total its months'. Now and then a year whose months are all 0 (a month
+ * entry left at 0) or one without months (an answer cached before them).
+ */
 const yearsArb = fc
   .uniqueArray(fc.integer({ max: 2025, min: 2000 }), { maxLength: 5 })
   .chain((years) =>
@@ -192,16 +238,23 @@ const yearsArb = fc
               }),
               { maxLength: 12, minLength: 12 },
             ),
+            shape: fc.constantFrom('full', 'full', 'full', 'zero', 'old'),
             year: fc.constant(year),
           }),
         ),
     ),
   )
   .map((years) =>
-    years.map((year) => ({
-      ...year,
-      episodes: year.months.reduce((sum, month) => sum + month.episodes, 0),
-    })),
+    years.map(({ months, shape, year }) => {
+      const kept =
+        shape === 'zero'
+          ? months.map((month) => ({ ...month, episodes: 0 }))
+          : months;
+      const episodes = kept.reduce((sum, month) => sum + month.episodes, 0);
+      return shape === 'old'
+        ? { episodes: Math.max(episodes, 1), year }
+        : { episodes, months: kept, year };
+    }),
   );
 
 /** Every month key with regular episodes in the years */
@@ -240,12 +293,28 @@ describe('history-14: the month index', () => {
         yearsArb,
         fc.option(monthKeyArb, { nil: null }),
         (years, from) => {
-          const candidates = keysWithEpisodes(years)
-            .filter((key) => from === null || key <= from)
-            .sort();
-          expect(openingMonth(monthIndex(years), from)).toBe(
-            candidates.at(-1) ?? null,
-          );
+          // newest year first: the first year at or before the jump with a
+          // month up to it answers; one without its months can't tell (null)
+          let expected: string | null = null;
+          for (const year of years) {
+            if (
+              year.episodes === 0 ||
+              (from !== null && year.year > Number(from.slice(0, 4)))
+            ) {
+              continue;
+            }
+            if (!year.months) {
+              break;
+            }
+            const candidates = keysWithEpisodes([year])
+              .filter((key) => from === null || key <= from)
+              .sort();
+            expected = candidates.at(-1) ?? null;
+            if (expected) {
+              break;
+            }
+          }
+          expect(openingMonth(monthIndex(years), from)).toBe(expected);
         },
       ),
     );
@@ -329,7 +398,8 @@ describe('history-16: Newer', () => {
         const index = monthIndex(years);
         const reached: MonthKey[] = [];
         let at = newerMonth(start, index);
-        while (at) {
+        // bounded: a Newer that names its own month would loop for ever
+        while (at && reached.length <= 12 * 26) {
           reached.push(at.key);
           at = newerMonth(at.key, index);
         }

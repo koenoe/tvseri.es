@@ -44,9 +44,28 @@ const ZONES = [
 
 export const zoneArb = fc.constantFrom(...ZONES);
 
+/** Every edge zone, for checks that walk them all */
+export const EDGE_ZONES: ReadonlyArray<string> = ZONES;
+
+/**
+ * The months from 2000 to 2025 whose 1st has no local midnight in an edge
+ * zone (the clocks went forward at 00:00). `startOfDayIn` answers an hour
+ * early there, kept as it was (packages/utils zoned.test.ts): the month
+ * starts at 23:00 on the last day of the one before, and that hour falls
+ * in neither month's local days. Found by walking every zone and month.
+ */
+export const SKIPPED_MIDNIGHT_MONTHS: ReadonlySet<string> = new Set([
+  'America/Asuncion 2000-10',
+  'America/Asuncion 2002-09',
+  'America/Asuncion 2017-10',
+  'America/Asuncion 2023-10',
+  'America/Havana 2001-04',
+  'America/Havana 2012-04',
+]);
+
 /** Past dates only, so a tzdata update can't change an answer */
-const FIRST_YEAR = 2000;
-const LAST_YEAR = 2025;
+export const FIRST_YEAR = 2000;
+export const LAST_YEAR = 2025;
 
 export const monthKeyArb: fc.Arbitrary<MonthKey> = fc
   .record({

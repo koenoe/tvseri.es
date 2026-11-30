@@ -47,6 +47,17 @@ afterAll(() => {
 
 const BASE = '/u/alex/history';
 
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+/** ?month= as people type or keep it: before 2000, out of range, unpadded */
+const malformedMonthArb = fc.constantFrom(
+  '1999-12',
+  '2024-13',
+  '2024-00',
+  '2024-3',
+  'march',
+  '',
+);
+
 /** /stats/years, newest year first, every year with its months */
 const yearsArb = fc
   .uniqueArray(fc.integer({ max: 2025, min: 2018 }), {
@@ -78,7 +89,7 @@ describe('JumpTo: the first paint', () => {
     fc.assert(
       fc.property(
         yearsArb,
-        fc.option(monthKeyArb, { nil: null }),
+        fc.option(fc.oneof(monthKeyArb, malformedMonthArb), { nil: null }),
         (years, month) => {
           const index = monthIndex(years);
           url.pathname = BASE;
@@ -86,7 +97,11 @@ describe('JumpTo: the first paint', () => {
           const view = render(
             <JumpTo basePath={BASE} index={index} week={null} />,
           );
-          const opening = openingMonth(index, month);
+          // a malformed ?month= opens at the newest, as the diary does
+          const opening = openingMonth(
+            index,
+            month && MONTH_KEY.test(month) && month >= '2000' ? month : null,
+          );
           const current = document
             .querySelector('[aria-current="true"]')
             ?.getAttribute('href');

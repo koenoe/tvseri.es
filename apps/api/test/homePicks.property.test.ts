@@ -217,6 +217,8 @@ describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () =
           expect(picked.filter((id) => owned.has(id))).toEqual([]);
           expect(picked).not.toContain(body.source?.id);
           expect(new Set(picked).size).toBe(picked.length);
+          // every candidate, bounded where they are built: a TMDB page per lane
+          expect(picked.length).toBeLessThanOrEqual(60);
           if (!body.source) {
             expect(body.items).toEqual([]);
           }

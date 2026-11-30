@@ -25,9 +25,25 @@ export type FakeMarker = Readonly<{
   runtime: number;
 }>;
 
+/** A token shaped as HBO Max's bearers are: a JWT, unsigned here */
+export const fakeJwt = (claims: Readonly<Record<string, unknown>>) =>
+  [{ alg: 'RS256', typ: 'JWT' }, claims]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
+    .concat('fake-signature')
+    .join('.');
+
 const SIGNED_IN_COOKIE = 'signed-in-cookie';
-export const BEARER = 'fake-bearer-signed-in';
-const ANONYMOUS_BEARER = 'fake-bearer-anonymous';
+export const MEMBER = 'USERID:bolt:fake-member';
+export const BEARER = fakeJwt({
+  anonymous: false,
+  jti: 'fake-1',
+  sub: MEMBER,
+});
+const ANONYMOUS_BEARER = fakeJwt({
+  anonymous: true,
+  jti: 'fake-anonymous',
+  sub: 'USERID:bolt:fake-anonymous',
+});
 
 const PAGE_ROWS_CAP = 10_000;
 /** Past this many ids in a path, the markers service reads no further */

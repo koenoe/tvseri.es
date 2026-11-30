@@ -19,7 +19,8 @@ import type { ReadFailure } from '@/lib/connections/reader';
  * bootstrap, never hard-coded: a wrong market answers the markers with an
  * empty list. Each read carries `x-wbd-session-state`, which `/users/me`
  * issues; it lives as long as the session object, never stored. A session
- * cookie (`st`) on any answer after the swap renews the bearer.
+ * cookie (`st`) on any answer after the swap renews the bearer when it is
+ * the same member's, signed in.
  */
 
 export const LABEL = 'HBO MAX SYNC';
@@ -99,9 +100,39 @@ const gotOf = (answer: Answer | null): Got | ReadFailure | 'no-context' => {
     : { body, ok: true, status: answer.status };
 };
 
-/** The bearer an answer's `Set-Cookie` renews, or the one it was */
-const renewedBearer = (lines: ReadonlyArray<string>, bearer: string) =>
-  renewedCookie(lines, SESSION_COOKIE) ?? bearer;
+const ClaimsSchema = v.object({
+  anonymous: v.boolean(),
+  sub: v.pipe(v.string(), v.minLength(1)),
+});
+
+/** A bearer's claims, decoded only: the service checks the signature */
+const claimsOf = (token: string) => {
+  const [, payload, ...rest] = token.split('.');
+  if (!payload || rest.length !== 1) {
+    return null;
+  }
+  const parsed = v.safeParse(
+    ClaimsSchema,
+    parseJson(Buffer.from(payload, 'base64url').toString('utf8')),
+  );
+  return parsed.success ? parsed.output : null;
+};
+
+/**
+ * The bearer an answer's `Set-Cookie` renews, or the one it was. Only the
+ * same member's signed-in token is taken: an anonymous one (an edge or a
+ * cookieless mint sets those too) would read every history as empty.
+ */
+const renewedBearer = (lines: ReadonlyArray<string>, bearer: string) => {
+  const renewed = renewedCookie(lines, SESSION_COOKIE);
+  if (!renewed || renewed === bearer) {
+    return bearer;
+  }
+  const next = claimsOf(renewed);
+  return next?.anonymous === false && next.sub === claimsOf(bearer)?.sub
+    ? renewed
+    : bearer;
+};
 
 const sendTo = async (
   url: string,

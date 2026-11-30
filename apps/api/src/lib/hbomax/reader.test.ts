@@ -11,7 +11,9 @@ import {
   type FakeHbo,
   type FakeVideo,
   fakeHbo,
+  fakeJwt,
   hboJar,
+  MEMBER,
 } from '../../../test/fakeHbo';
 import { hbomaxReader } from './reader';
 
@@ -209,8 +211,10 @@ const entriesOf = async (page = 0) => {
 };
 
 describe('a bearer HBO Max renews on a read', () => {
-  const RENEWED = 'fake-bearer-renewed';
-  const renewedLine = `st=${RENEWED}; Path=/; Domain=.api.hbomax.com; Secure; HttpOnly`;
+  const RENEWED = fakeJwt({ anonymous: false, jti: 'fake-2', sub: MEMBER });
+  const stLine = (value: string) =>
+    `st=${value}; Path=/; Domain=.api.hbomax.com; Secure; HttpOnly`;
+  const renewedLine = stLine(RENEWED);
   const BOOTSTRAP = '/session-context/headwaiter/v1/bootstrap';
 
   beforeEach(() => {
@@ -270,6 +274,42 @@ describe('a bearer HBO Max renews on a read', () => {
     const session = await opened();
     await session.readPage(0, { hasTime: () => true });
     expect(session.secret).toBe(BEARER);
+  });
+
+  // An `st` from an edge or a cookieless mint would turn every later read
+  // into no history or signed out: only the same member's is taken
+  it.each([
+    [
+      'an anonymous token',
+      fakeJwt({ anonymous: true, jti: 'fake-3', sub: MEMBER }),
+    ],
+    [
+      'another member’s token',
+      fakeJwt({ anonymous: false, jti: 'fake-4', sub: 'USERID:bolt:other' }),
+    ],
+    ['a token that is no JWT', 'not-a-jwt'],
+    [
+      'a JWT whose payload is no JSON',
+      `${BEARER.split('.')[0]}.bm90IGpzb24.fake-signature`,
+    ],
+  ])('is not taken from %s', async (_, value) => {
+    const session = await opened();
+    hbo.state.renewals.set('/content/videos', { line: stLine(value) });
+    expect(await session.readPage(0, { hasTime: () => true })).toEqual({
+      ok: true,
+      walking: { page: 0, token: 'catalogue' },
+    });
+    expect(session.secret).toBe(BEARER);
+  });
+
+  it('is not taken from the bootstrap when anonymous', async () => {
+    hbo.state.renewals.set(BOOTSTRAP, {
+      line: stLine(fakeJwt({ anonymous: true, sub: MEMBER })),
+    });
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+      ok: true,
+      session: { secret: BEARER },
+    });
   });
 });
 

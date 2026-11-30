@@ -66,7 +66,7 @@ test.describe('History on a desktop', () => {
   // The first paint is the server's HTML: read with JavaScript off, the
   // month the diary opens at is already white in Jump to (and its year
   // open). It once lit nothing until hydration, and on a ?month= load the
-  // newest year first (688302163)
+  // newest year first
   test('Jump to has the diary’s first month white from the first paint', async ({
     browser,
   }) => {
@@ -159,7 +159,7 @@ test.describe('History on a desktop', () => {
   });
 
   // A Motion element without its renderer draws its `initial`: the opened
-  // episodes stayed invisible while the chunk failed (57409a1e0)
+  // episodes stayed invisible while the chunk failed
   test('with Motion’s layout chunk blocked, a run’s opened episodes are visible', async ({
     context,
     page,

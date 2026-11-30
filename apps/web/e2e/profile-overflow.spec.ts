@@ -11,11 +11,11 @@ import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
 /**
  * The profile holds real, heavy data: no sideways scroll, no text outside its
  * card, no value cut without an ellipsis. Each case is kept at the width and
- * on the data where a bug was, with the commit that fixed it.
+ * on the data where a bug was, the bug named beside it.
  */
 
 // 360: the lane header's link ran out of its card and Almost done clipped
-// a long time (6227d1862); Catching up's third chip ran into +N (f764e1aeb)
+// a long time; Catching up's third chip ran into +N
 const CASES: ReadonlyArray<
   Readonly<{
     name: string;
@@ -63,7 +63,7 @@ test.describe('profile overflow', () => {
 
 // Beside the sidebar at tablet width the Recently watched
 // tiles once shrank to a fifth of ~370px while their code chips did not,
-// and the header's arrows pushed "History" past the column (69e8afcb6). Tablets have no
+// and the header's arrows pushed "History" past the column. Tablets have no
 // sidebar; 1024 is the narrowest column beside it. The scan above skips
 // rails (scrollers), so the tile and the header are measured here.
 for (const width of [1024] as const) {
@@ -108,7 +108,7 @@ for (const width of [1024] as const) {
 }
 
 // At tablet width (no sidebar below lg) a title keeps room to
-// be read: it once got about 44px, a few letters and an ellipsis (f764e1aeb)
+// be read: it once got about 44px, a few letters and an ellipsis
 test('History at 800px leaves every row title room', async ({
   context,
   page,
@@ -136,7 +136,7 @@ test('History at 800px leaves every row title room', async ({
 // A run's "N episodes" toggle and a visitor's + once
 // shared the code line's width: the code ran under the toggle (390), the
 // runtime and "Marked in one go" under it and the + (800), the title cut to
-// three letters. No two of a row's parts may overlap (bf374a41f).
+// three letters. No two of a row's parts may overlap.
 for (const width of [390, 800] as const) {
   for (const viewer of ['alex'] as const) {
     test(`History rows as ${viewer} keep their parts apart at ${width}px`, async ({
@@ -208,9 +208,9 @@ for (const width of [390, 800] as const) {
 
 // Phones: a row's title has the row's width before its secondary facts
 // (Almost done's "1 to go", Paused's Keep and Hide, Coming up's service logo
-// and "31 days to go"): Coming up's titles were cut beside them (5b8c935d7).
+// and "31 days to go"): Coming up's titles were cut beside them.
 // A Library tile's fact drops whole or ends with an ellipsis, never cut
-// mid-word; the facts once ran 52px out of the grid (be8aaf207, a5d8b466b).
+// mid-word; the facts once ran 52px out of the grid.
 for (const width of [360] as const) {
   test(`phone lanes: titles before facts at ${width}px`, async ({
     context,

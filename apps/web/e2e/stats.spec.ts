@@ -215,7 +215,7 @@ test.describe('stats', () => {
     await expect(page.getByRole('button', { name: /^Share / })).toHaveCount(0);
   });
 
-  // An unknown user's Stats page is the 404 from its metadata on (#999).
+  // An unknown user's Stats page is the 404 from its metadata on.
   // The year renders in the page's Suspense child (a cached shell per URL),
   // so the not-found UI streams in after the shell; Next marks it noindex.
   test('shows the noindex 404 for a well-formed unknown user or year', async ({
@@ -343,8 +343,8 @@ test.describe('stats', () => {
 });
 
 // The tiles' "vs." lines ran across the dividers on a phone and the First
-// and last cards cut their episode title to two letters (b98b01ec5,
-// 78fd7636e). A "vs." line drops whole where the tile can't hold it.
+// and last cards cut their episode title to two letters. A "vs." line
+// drops whole where the tile can't hold it.
 for (const width of [360] as const) {
   test(`tiles and First and last keep their text at ${width}px`, async ({
     page,

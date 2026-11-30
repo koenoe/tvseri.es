@@ -6,7 +6,7 @@ import { signInAs } from './helpers/session';
  * Safari's half of History: "Newer" prepends a month without moving the day
  * you're reading (no CSS scroll anchoring in WebKit: the diary holds it
  * itself). A month loaded above was skipped off screen, and WebKit lost
- * the reader's place (765e91ce8).
+ * the reader's place.
  */
 
 const PATH = '/u/marathonwatcher-2026/history';

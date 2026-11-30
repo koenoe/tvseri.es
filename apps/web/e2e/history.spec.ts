@@ -38,7 +38,7 @@ test('?history keeps the page shell instant, then opens the sheet', async ({
   );
   await expect(sheet(page)).toBeVisible({ timeout: afterRelease() });
   // The show row's counts: the progress line's words (alex skipped S02E05);
-  // the row once counted the skip as watched (f77084552)
+  // the row once counted the skip as watched
   await expect(
     sheet(page).getByText('21 watched · 1 skipped').first(),
   ).toBeVisible();

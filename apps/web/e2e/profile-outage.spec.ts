@@ -6,7 +6,7 @@ import { signInAs } from './helpers/session';
  * One read that fails (a 500, or a hang past the web's 10 s timeout) never
  * takes a profile page down: the frame and every other block still render,
  * and only the part that read feeds says so. The counts and the follow state
- * once did (4885d712b), and so did the profile read itself (be1b93b88). `out-<mode>-<read>` profiles
+ * once did, and so did the profile read itself. `out-<mode>-<read>` profiles
  * (`stub-api/fixtures/user-profile/outage.ts`) read like juno's, with the one
  * read named failing. The profile read itself (the user) fails the
  * identity and the blocks that need it, each in its own box.

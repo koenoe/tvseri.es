@@ -30,7 +30,7 @@ test.describe('profile signed out', () => {
     ).toBeVisible();
   });
 
-  // a handle nobody has is the 404, never "sign in to see" them (fdbfb359d)
+  // a handle nobody has is the 404, never "sign in to see" them
   test('an unknown handle is the 404, not a sign-in prompt', async ({
     page,
   }) => {
@@ -104,7 +104,7 @@ test.describe('profile signed in', () => {
     ).toHaveCount(0);
   });
 
-  // NavigationTracker (#999): Next only scrolls a new leaf into view, so a
+  // NavigationTracker: Next only scrolls a new leaf into view, so a
   // tab under the identity landed mid-page
   test.describe('on a phone', () => {
     test.use({ viewport: { height: 844, width: 390 } });
@@ -147,7 +147,7 @@ test.describe('profile signed in', () => {
 /**
  * Real data is heavier than the tidy fixtures: sam has a 26-episode run in
  * Catching up with a long title, and a single watched episode. Nothing may
- * make a phone's page scroll sideways (ded81458a).
+ * make a phone's page scroll sideways.
  */
 test('profile with real-data shapes never scrolls sideways at 390px', async ({
   page,
@@ -206,8 +206,8 @@ test('day 0 has all six tabs; Stats opens on an empty year', async ({
 
 /**
  * Paused's Hide all with more shows than one answer took (28 here; it once
- * sent nothing past 20 and showed the error toast, fixed in #999 by moving
- * Hide all onto the bulk hide): every row leaves, the toast says so with
+ * sent nothing past 20 and showed the error toast, until Hide all became
+ * the bulk hide): every row leaves, the toast says so with
  * Undo, and Undo brings them back.
  */
 test('Paused: Hide all hides every show at once, with Undo', async ({
@@ -229,7 +229,7 @@ test('Paused: Hide all hides every show at once, with Undo', async ({
 
 /**
  * A handle nobody has, signed in: the 404, not the data-down page
- * (4885d712b), and its tab title doesn't name the user (917b963d6). A real
+ *, and its tab title doesn't name the user. A real
  * profile keeps its title.
  */
 test('an unknown profile is the 404, its title naming nobody', async ({

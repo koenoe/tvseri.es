@@ -5,7 +5,7 @@ import { signInAs } from './helpers/session';
 /**
  * The ⋯ Remote on every profile surface that has one, signed in as the stub's
  * `alex`: it opens (it once threw inside the strict LazyMotion wrapper and
- * took the block or the page down, 1923aaffd), and Hide / Keep leave the
+ * took the block or the page down), and Hide / Keep leave the
  * page as it should be.
  */
 
@@ -145,7 +145,7 @@ test.describe('the ⋯ Remote on the profile', () => {
   });
 
   // A row's Hide wrote the pref alone, with no Undo, and the next row's Hide
-  // slid under the pointer: a double-click hid two series (b07947e7d)
+  // slid under the pointer: a double-click hid two series
   test('Keep and Hide answer a Paused row; a double-click hides one, with Undo', async ({
     page,
   }) => {

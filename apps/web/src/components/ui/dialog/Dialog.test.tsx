@@ -178,7 +178,7 @@ describe('SideSheet', () => {
 
   // A scrollable dialog let Chrome scroll to the control it focuses on
   // showModal(), and the scroll followed the slide-in and cancelled it: the
-  // sheet appeared without moving (d445e8b2b)
+  // sheet appeared without moving
   it('clips its overflow, so the browser can’t scroll the slide-in away', () => {
     render(
       <SideSheet onOpenChange={ignore} open title="Watch history">

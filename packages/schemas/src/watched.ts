@@ -21,10 +21,10 @@ export const TvSeriesForWatchedSchema = v.object({
 
 export type TvSeriesForWatched = v.InferOutput<typeof TvSeriesForWatchedSchema>;
 
-// Only the fields watched operations use
 /** An episode's longest runtime a watched record takes, in minutes */
 export const MAX_EPISODE_RUNTIME = 1440;
 
+// Only the fields watched operations use
 export const EpisodeForWatchedSchema = v.object({
   airDate: boundedString(40),
   episodeNumber: count(9999),

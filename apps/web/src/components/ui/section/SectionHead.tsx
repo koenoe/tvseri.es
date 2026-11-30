@@ -66,11 +66,10 @@ export default function SectionHead({
   size?: 'main' | 'side';
   title: ReactNode;
 }>) {
-  const rowClass = cn(layout.row);
   const titleClass =
     size === 'side' ? 'whitespace-nowrap text-title-3' : layout.title;
   return (
-    <div className={rowClass}>
+    <div className={layout.row}>
       {leading}
       <h2 className={titleClass} id={id}>
         {title}

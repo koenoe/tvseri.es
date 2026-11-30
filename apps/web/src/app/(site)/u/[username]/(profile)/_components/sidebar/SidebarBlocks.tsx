@@ -1,6 +1,5 @@
 import type { Profile } from '../../_data/profile';
 import Hole from '../blocks/Hole';
-import { NOT_ON_PHONE, ONLY_ON_PHONE } from '../shell/overviewLayout';
 import {
   MATCH_BOX_CLASS,
   MATCH_RULE_CLASS,
@@ -37,33 +36,22 @@ export function SidebarHead({ profile }: Readonly<{ profile: Profile }>) {
 
 /**
  * The sidebar's last blocks (`@tail`), after the page in the DOM
- * (`overviewLayout.ts`). Owner: Pick one, which is their
- * watchlist and links to it (not on a phone: Home has its own pick, so a
- * phone keeps the Watchlist row instead), the year so far. Visitor:
- * Watchlist, their year. Each block streams in its own hole.
+ * (`overviewLayout.ts`). Owner: Pick one, which is their watchlist and
+ * links to it, on every screen (the owner's call: one picker everywhere),
+ * then the year so far. Visitor: the Watchlist row, their year. Each block
+ * streams in its own hole.
  */
 export function SidebarTail({ profile }: Readonly<{ profile: Profile }>) {
-  const watchlist = (
-    <Hole fallback={<WatchlistBlockSkeleton />} title="Watchlist">
-      <WatchlistBlock profile={profile} />
-    </Hole>
-  );
   return (
     <>
       {profile.viewer === 'owner' ? (
-        <>
-          <div className={ONLY_ON_PHONE}>{watchlist}</div>
-          <div className={NOT_ON_PHONE}>
-            <Hole
-              fallback={<StartSomethingNewSkeleton />}
-              title={PICK_ONE_TITLE}
-            >
-              <StartSomethingNew profile={profile} />
-            </Hole>
-          </div>
-        </>
+        <Hole fallback={<StartSomethingNewSkeleton />} title={PICK_ONE_TITLE}>
+          <StartSomethingNew profile={profile} />
+        </Hole>
       ) : (
-        watchlist
+        <Hole fallback={<WatchlistBlockSkeleton />} title="Watchlist">
+          <WatchlistBlock profile={profile} />
+        </Hole>
       )}
       <Hole fallback={<YearSoFarSkeleton />} title="This year so far">
         <YearSoFar profile={profile} />

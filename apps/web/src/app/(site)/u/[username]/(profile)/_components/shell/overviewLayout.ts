@@ -30,12 +30,3 @@ export const OVERVIEW_SIDEBAR =
 /** On the main column: beside the sidebar and its tail */
 export const OVERVIEW_MAIN =
   'max-md:profile-overview:gap-8 lg:profile-overview:row-span-2';
-
-/** Not on a phone: Home has its own pick */
-export const NOT_ON_PHONE = 'max-md:hidden';
-
-/**
- * The owner's Watchlist row, on a phone only: wider, Pick one
- * stands in for it (their watchlist, its header links to the shelf)
- */
-export const ONLY_ON_PHONE = 'md:hidden';

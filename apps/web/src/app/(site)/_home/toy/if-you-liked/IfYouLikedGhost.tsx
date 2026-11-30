@@ -1,10 +1,10 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { domeGlyph } from '@/components/ui/icon/glyphs';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import {
   Arrow,
   IF_YOU_LIKED_CARD,

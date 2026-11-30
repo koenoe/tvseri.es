@@ -5,10 +5,10 @@ import type { ReactNode } from 'react';
 import CrossFade from '@/components/motion/CrossFade';
 import CodeBadge from '@/components/ui/button/CodeBadge';
 import { clockGlyph, eyeGlyph } from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import TitleArt, { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 
@@ -33,6 +33,8 @@ const BACKDROP_LAYER = 'relative';
 /** The title and the meta row: the column's flex share, then its layout */
 const WORDS_FRAME = 'min-w-0 max-md:w-full';
 const WORDS_CLASS = 'flex min-w-0 flex-col items-start gap-3';
+/** The overline is Home's kicker (`MomentLabel`), pinned top left */
+const OVERLINE_PLACE = 'mb-auto self-start';
 
 /**
  * The panel on the Card variant's insets (20, 16 on a phone), as padding:
@@ -42,10 +44,10 @@ const PANEL =
   'image-rim relative flex min-h-55 items-end overflow-hidden rounded-16 p-5 max-md:min-h-80 max-md:p-4';
 
 /**
- * The Last scrobble panel, the Card variant (`TitleArt`): the show's
- * backdrop, its title treatment, the episode and when, and `week` bottom
- * right (under the meta row on a phone), all bottom left. It doesn't say
- * "marked": only marked plays are listed.
+ * The Last scrobble panel, the Card variant (`TitleArt`) over the show's
+ * backdrop: the overline top left; the title treatment, the episode and when
+ * bottom left; `week` bottom right (under the meta row on a phone). It
+ * doesn't say "marked": only marked plays are listed.
  */
 export default function LastScrobble({
   episode,
@@ -94,13 +96,16 @@ export default function LastScrobble({
             left, over a bright still */}
         <TitleArtShade extra="side" variant="card" />
       </div>
-      {/* on a phone the words sit at the foot, the overline top left */}
-      <div className="relative z-1 flex w-full items-end gap-5 max-md:flex-col max-md:items-start max-md:gap-4 max-md:self-stretch">
-        <div className="flex min-w-0 flex-1 flex-col gap-3 max-md:w-full max-md:justify-end">
-          <span className="inline-flex items-center gap-2 text-overline uppercase text-white max-md:mb-auto max-md:self-start">
-            <Icon active glyph={eyeGlyph} size={13} />
-            {heading}
-          </span>
+      {/* the words sit at the foot, the overline top left on the panel's
+          padding: the column spans the panel's height */}
+      <div className="relative z-1 flex w-full items-end gap-5 self-stretch max-md:flex-col max-md:items-start max-md:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col justify-end gap-3 self-stretch max-md:w-full">
+          <MomentLabel
+            as="span"
+            className={OVERLINE_PLACE}
+            glyph={eyeGlyph}
+            title={heading}
+          />
           <CrossFade className={WORDS_CLASS} frame={WORDS_FRAME} swapKey={play}>
             <TitleArt src={show.logo} title={show.title} variant="card" />
             <MetaRow className="text-white/80 max-md:flex-col max-md:items-start max-md:gap-1">

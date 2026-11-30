@@ -7,10 +7,9 @@ import { useId, useMemo, useState } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
 import { variantHourglassGlyph } from '@/components/ui/icon/glyphs';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import showPath from '@/lib/routing/showPath';
 import { useLocalDay } from '@/lib/viewer/useLocalDay';
-
-import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
 
 import BingeChoices from './BingeChoices';

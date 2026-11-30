@@ -1,10 +1,9 @@
 import type { ConnectedPath } from '@tvseri.es/schemas';
 
 import { routeGlyph } from '@/components/ui/icon/glyphs';
-
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import { TOY_TITLE } from '../../moments';
 import Chain from './Chain';
 import { pathTitle } from './copy';

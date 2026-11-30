@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useCallback } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 import ConfirmRow from './ConfirmRow';
 import useConfirm from './useConfirm';
 
@@ -51,6 +52,28 @@ describe('ConfirmRow', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Drop' }),
     );
+  });
+
+  it('marks a destructive confirm as Delete account does, Cancel at its height and weight', () => {
+    render(
+      <ConfirmRow
+        confirm="Disconnect Netflix"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+        pending={false}
+        tone="danger"
+      >
+        Your Netflix history stops syncing here.
+      </ConfirmRow>,
+    );
+    const confirm = screen.getByRole('button', { name: 'Disconnect Netflix' });
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    for (const token of DANGER_FILLED_BUTTON.split(' ')) {
+      expect(confirm.classList).toContain(token);
+    }
+    expect(confirm.classList).toContain('h-10');
+    expect(cancel.classList).toContain('h-10');
+    expect(cancel.classList).toContain('font-semibold');
   });
 
   it('keeps Cancel inert while the confirm is pending', () => {

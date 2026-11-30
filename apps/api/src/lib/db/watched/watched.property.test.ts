@@ -384,6 +384,114 @@ describe('History by source (marking-17, marking-42)', () => {
   });
 });
 
+const DAY = 86_400_000;
+
+/** History rows after `skip` others, so their keys don't collide (dated a few seconds on from `base`) */
+const rowsAfter = (
+  skip: number,
+  items: ReadonlyArray<Readonly<Record<string, unknown>>>,
+  base: number,
+) =>
+  historyRows(
+    [...Array.from({ length: skip }, () => ({})), ...items],
+    base,
+  ).slice(skip);
+
+const fromProvider = (count: number) =>
+  Array.from({ length: count }, () => ({ watchProviderName: 'Apple TV+' }));
+const byHand = (count: number) =>
+  Array.from({ length: count }, () => ({ watchProviderName: null }));
+
+describe("a service's recent marks (marking-47)", () => {
+  it('recent reaches back past a quiet week, past pages of other marks', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 400, min: 100 }),
+        fc.integer({ max: 12, min: 1 }),
+        async (hand, synced) => {
+          db.reset();
+          const now = Date.now();
+          db.seed('Watched', [
+            ...rowsAfter(0, fromProvider(synced), now - 90 * DAY),
+            ...rowsAfter(synced, byHand(hand), now - 20 * DAY),
+          ]);
+          const { recent, week } = await getMarksByProvider({
+            providerName: 'Apple TV+',
+            userId: USER,
+          });
+          expect(recent).toHaveLength(Math.min(synced, 5));
+          expect(recent.every((mark) => mark.watchedAt < now - 80 * DAY)).toBe(
+            true,
+          );
+          expect(week).toEqual([]);
+        },
+      ),
+      { numRuns: 15 },
+    );
+  });
+
+  it('week holds only the last 8 days while recent fills from older marks', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 4, min: 0 }),
+        fc.integer({ max: 300, min: 100 }),
+        async (thisWeek, hand) => {
+          db.reset();
+          const now = Date.now();
+          db.seed('Watched', [
+            ...rowsAfter(0, fromProvider(10), now - 90 * DAY),
+            ...rowsAfter(10, byHand(hand), now - 20 * DAY),
+            ...rowsAfter(10 + hand, fromProvider(thisWeek), now - 2 * DAY),
+          ]);
+          const { recent, week } = await getMarksByProvider({
+            providerName: 'Apple TV+',
+            userId: USER,
+          });
+          expect(week).toHaveLength(thisWeek);
+          expect(week.every((mark) => mark.watchedAt > now - 3 * DAY)).toBe(
+            true,
+          );
+          expect(recent).toHaveLength(5);
+          expect(recent.slice(0, thisWeek)).toEqual(week);
+          expect(
+            recent
+              .slice(thisWeek)
+              .every((mark) => mark.watchedAt < now - 80 * DAY),
+          ).toBe(true);
+        },
+      ),
+      { numRuns: 10 },
+    );
+  });
+
+  it('reads at most 2,000 marks (20 pages) looking for them', async () => {
+    db.reset();
+    const now = Date.now();
+    db.seed('Watched', [
+      ...rowsAfter(0, fromProvider(3), now - 90 * DAY),
+      ...rowsAfter(3, byHand(2100), now - 20 * DAY),
+    ]);
+    const send = db.send.bind(db);
+    let queries = 0;
+    const spy = vi.spyOn(db, 'send').mockImplementation((command) => {
+      if (command instanceof QueryCommand) {
+        queries += 1;
+      }
+      return send(command);
+    });
+    try {
+      const { recent } = await getMarksByProvider({
+        providerName: 'Apple TV+',
+        userId: USER,
+      });
+      expect(recent).toEqual([]);
+      expect(queries).toBe(20);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe('getWatchedCount (marking-41)', () => {
   it('counts regular episodes only, on every page', async () => {
     await fc.assert(

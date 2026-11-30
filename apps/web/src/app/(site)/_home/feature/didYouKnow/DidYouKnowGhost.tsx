@@ -2,9 +2,9 @@ import PageDotsGhost from '@/components/ui/dots/PageDotsGhost';
 import { ButtonGhost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { arrowRightGlyph, infoGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
 import { MomentFrame } from '../Moment';
 import {

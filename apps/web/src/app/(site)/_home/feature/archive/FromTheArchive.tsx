@@ -8,10 +8,10 @@ import {
   PICTURE_ZOOM,
   PICTURE_ZOOM_GROUP,
 } from '@/components/ui/tile/tileHover';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import showPath from '@/lib/routing/showPath';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
 import { PICTURE_BLEED, PICTURE_CARD } from '../../pictureCard';
 import { MomentFrame } from '../Moment';

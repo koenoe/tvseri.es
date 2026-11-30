@@ -1,13 +1,13 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { onAirGlyph } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { ACTION_PAIR } from '../../actionPair';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import { TOY_TITLE } from '../../moments';
 import {
   CAPTION_CHANNEL,

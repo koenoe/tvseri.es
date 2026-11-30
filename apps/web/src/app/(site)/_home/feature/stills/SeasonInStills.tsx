@@ -6,9 +6,9 @@ import {
   arrowRightGlyph,
   variantFilmStripGlyph,
 } from '@/components/ui/icon/glyphs';
+import MomentLabel from '@/components/ui/title/MomentLabel';
 import showPath from '@/lib/routing/showPath';
 import { PAGE_COLUMN } from '../../frame';
-import MomentLabel from '../../MomentLabel';
 import { FEATURE_TITLE } from '../../moments';
 import { BINGE_HEADLINE_FACTS, BINGE_HEADLINE_LINK } from '../binge/layout';
 import { MomentFrame } from '../Moment';

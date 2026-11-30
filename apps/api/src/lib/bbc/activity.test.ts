@@ -345,6 +345,21 @@ describe('an expired access token', () => {
     expect(asked).toHaveLength(2);
   });
 
+  // A 403 may be an edge refusing a token that is still valid; the session
+  // service then has nothing to renew. Only its explicit refusal (401, or a
+  // redirect to sign-in) signs out
+  it('reads a 403 the session gives no new token for as an edge, never signed out', async () => {
+    const asked = serve(
+      () => new Response('{}'),
+      [() => new Response(null, { status: 403 })],
+    );
+    expect(await readActivityPage(jar(), 0)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+    expect(asked).toHaveLength(2);
+  });
+
   it.each([401, 302])(
     'means signed out when the session answers %s',
     async (status) => {

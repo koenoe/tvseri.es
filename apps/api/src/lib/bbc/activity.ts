@@ -131,10 +131,13 @@ const accessToken = (jar: CookieJar) =>
 /**
  * A new access token into the jar. A refusal, a redirect (to sign-in) or an
  * answer without a token means the BBC sign-in itself is gone; the session
- * service being down doesn't.
+ * service being down doesn't. After a 403 (`refusedWith`), which may be an
+ * edge refusing a token that is still valid, an answer without a new token
+ * is no word on the sign-in: the read failed, and the next run tries again.
  */
 const renewAccessToken = async (
   jar: CookieJar,
+  refusedWith: number,
 ): Promise<Readonly<{ ok: true }> | ReadFailure> => {
   const before = accessToken(jar);
   const answer = await ask(
@@ -150,8 +153,11 @@ const renewAccessToken = async (
   }
   if (answer.status >= 200 && answer.status < 400) {
     const after = accessToken(jar);
-    return answer.status < 300 && after !== undefined && after !== before
-      ? { ok: true }
+    if (answer.status < 300 && after !== undefined && after !== before) {
+      return { ok: true };
+    }
+    return answer.status < 300 && refusedWith === 403
+      ? readFailure('read-failed')
       : readFailure('signed-out');
   }
   return failureOf(answer, { label: LABEL });
@@ -228,7 +234,7 @@ export const readActivityPage = async (
   if (!('refused' in read)) {
     return read;
   }
-  const renewed = await renewAccessToken(jar);
+  const renewed = await renewAccessToken(jar, read.refused.status);
   if (!renewed.ok) {
     return renewed;
   }

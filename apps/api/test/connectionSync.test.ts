@@ -850,7 +850,7 @@ describe('a sync run', () => {
 
   it('marks the connection signed out when Netflix refuses the session', async () => {
     await seedConnection();
-    browseStatus = 403;
+    browseStatus = 401;
     await syncNow();
     expect(await runQueued()).toBe('failed');
     const card = await status();
@@ -1320,7 +1320,7 @@ describe('a sync run against a failing Netflix', () => {
 
   it.each([
     ['/browse refuses the session (401)', () => (browseStatus = 401)],
-    ['a history page refuses it (403)', () => (pageFaults = [403])],
+    ['a history page refuses it (401)', () => (pageFaults = [401])],
   ])('is signed out only on Netflix’s own word: %s', async (_, refuse) => {
     await seedConnection();
     pages = [ONE];
@@ -1329,6 +1329,23 @@ describe('a sync run against a failing Netflix', () => {
     expect(await runQueued()).toBe('failed');
     expect((await status()).status).toBe('signed-out');
   });
+
+  it.each([
+    ['/browse', () => (browseStatus = 403)],
+    ['a history page', () => (pageFaults = [403])],
+  ])(
+    'keeps the member signed in when %s answers 403: an edge',
+    async (_, refuse) => {
+      await seedConnection();
+      pages = [ONE];
+      refuse();
+      await syncNow();
+      expect(await runQueued()).toBe('failed');
+      const card = await status();
+      expect(card.status).toBe('ok');
+      expect(card.sync).toMatchObject({ error: 'failed', state: 'failed' });
+    },
+  );
 });
 
 describe('the run’s end in the logs', () => {
@@ -1416,7 +1433,7 @@ describe('the run’s end in the logs', () => {
 
   it('logs a signed-out session as a warning, at opening', async () => {
     await seedConnection();
-    browseStatus = 403;
+    browseStatus = 401;
     await syncNow();
     expect(await runQueued()).toBe('failed');
     expect(runEnds('warn')).toEqual([
@@ -1519,7 +1536,7 @@ describe('a played-but-unfinished episode', () => {
     });
   });
 
-  it('asks Netflix for the page’s positions once, for its episodes only', async () => {
+  it('asks Netflix for the page’s positions once, its films’ too', async () => {
     await seedConnection();
     pages = [
       [
@@ -1530,6 +1547,35 @@ describe('a played-but-unfinished episode', () => {
     await syncNow();
     await runQueued();
     expect(progressCalls).toBe(1);
+  });
+
+  it('counts a film only when played to the end, by the same rule', async () => {
+    await seedConnection();
+    pages = [
+      [
+        film(103, 'Finished Film', NOW - DAY),
+        film(102, 'Half a Film', NOW - 2 * DAY),
+        film(104, 'Unmeasured Film', NOW - 3 * DAY),
+        episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - 4 * DAY),
+      ],
+    ];
+    unfinished = new Set([102]);
+    unmeasured = new Set([104]);
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+    expect((await status()).sync).toMatchObject({ films: 1, written: 1 });
+  });
+
+  it('reads on past a page of films stopped partway: not the end', async () => {
+    await seedConnection();
+    pages = [
+      [film(102, 'Half a Film', NOW - DAY)],
+      [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - 2 * DAY)],
+    ];
+    unfinished = new Set([102]);
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+    expect(watched().map((mark) => mark.episodeNumber)).toEqual([1]);
   });
 });
 

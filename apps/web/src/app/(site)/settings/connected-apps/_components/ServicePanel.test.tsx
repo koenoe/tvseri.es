@@ -231,7 +231,8 @@ describe('ServicePanel', () => {
     }
   });
 
-  // iPlayer has no profiles: its reader stores none, so the card shows no row
+  // iPlayer's reader stores no profile (its child profiles are deliberately
+  // not handled), so the card shows no row
   it('shows no profile row for BBC iPlayer', async () => {
     await show(
       <ServicePanel

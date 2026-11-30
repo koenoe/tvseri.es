@@ -14,12 +14,12 @@ import {
   readFailure,
 } from '@/lib/connections/http';
 import { type CookieJar, cookieJar } from '@/lib/connections/jar';
+import { reachedCredits } from '@/lib/connections/plays';
 import type { ReadFailure } from '@/lib/connections/reader';
 
-const SITE = 'netflix.com';
+export const SITE = 'netflix.com';
 
-/** Netflix's own sign-in answers 401 or 403 */
-const SIGNED_OUT_ON = [401, 403];
+export const LABEL = 'NETFLIX SYNC';
 
 /**
  * Read the way Netflix's own page does: `/browse` gives the build id and
@@ -84,18 +84,23 @@ const browseRedirect = (location: URL): 'follow' | ReadFailure => {
   return isSignInPath(location) ? readFailure('signed-out') : 'follow';
 };
 
-/** Redirects followed by hand so a cookie renewed on the way isn't lost */
+const hasSession = (jar: CookieJar) =>
+  jar.cookies().some((cookie) => cookie.name === 'NetflixId');
+
+/**
+ * Redirects followed by hand so a cookie renewed on the way isn't lost; it
+ * stays in `jar` when the open fails too
+ */
 export const openSession = async (
-  stored: ReadonlyArray<ConnectionCookie>,
+  jar: CookieJar,
 ): Promise<Readonly<{ ok: true; session: NetflixSession }> | ReadFailure> => {
-  if (!stored.some((cookie) => cookie.name === 'NetflixId')) {
+  if (!hasSession(jar)) {
     return readFailure('signed-out');
   }
-  const jar = cookieJar(stored, SITE);
   const read = await getText(
     BROWSE_URL,
     { accept: 'text/html' },
-    { jar, redirect: browseRedirect, signedOutOn: SIGNED_OUT_ON },
+    { jar, label: LABEL, redirect: browseRedirect },
   );
   if (!read.ok) {
     return read;
@@ -109,7 +114,7 @@ export const openSession = async (
     firstMatch(/"guid"\s*:\s*"([A-Z0-9]{8,})"/, html) ??
     firstMatch(/"profileGuid"\s*:\s*"([A-Z0-9]{8,})"/, html);
   // Netflix expiring its own session cookie is its word that it's gone
-  if (!jar.cookies().some((cookie) => cookie.name === 'NetflixId')) {
+  if (!hasSession(jar)) {
     return readFailure('signed-out');
   }
   if (!build || !guid) {
@@ -151,7 +156,7 @@ export const readActivityPage = async (
     return readFailure('unavailable');
   }
   if (answer.status < 200 || answer.status >= 300) {
-    return failureOf(answer, { signedOutOn: SIGNED_OUT_ON });
+    return failureOf(answer, { label: LABEL });
   }
   const parsed = v.safeParse(ActivityResponseSchema, parseJson(answer.text));
   if (!parsed.success) {
@@ -187,11 +192,9 @@ const ProgressResponseSchema = v.object({
   jsonGraph: v.object({ videos: v.record(v.string(), v.unknown()) }),
 });
 
-/** Netflix's own share of a title that counts as seen when it has no credits mark */
-const FINISHED_SHARE = 0.9;
-
 /**
- * `finished`: the position reached the credits, or 90% of the runtime.
+ * `finished`: the position reached Netflix's own credits mark, or the
+ * shared rule's.
  * `short`: a position before that. Null: no position or runtime, so
  * nothing can be known.
  */
@@ -207,7 +210,7 @@ export const progressOf = (video: unknown): 'finished' | 'short' | null => {
     return null;
   }
   return (credits !== null && credits > 0 && bookmark >= credits) ||
-    bookmark / runtime >= FINISHED_SHARE
+    reachedCredits({ position: bookmark, runtime })
     ? 'finished'
     : 'short';
 };
@@ -261,7 +264,7 @@ export const readProgress = async (
   if (answer.status < 200 || answer.status >= 300) {
     // The history page just read vouched for the session: a refusal here
     // says nothing of it
-    return failureOf(answer, { signedOutOn: [] });
+    return failureOf(answer, { label: LABEL, signedOutOn: [] });
   }
   const parsed = v.safeParse(ProgressResponseSchema, parseJson(answer.text));
   if (!parsed.success) {
@@ -306,7 +309,7 @@ export type NetflixRead =
 export const netflixTestRead = async (
   stored: ReadonlyArray<ConnectionCookie>,
 ): Promise<NetflixRead> => {
-  const opened = await openSession(stored);
+  const opened = await openSession(cookieJar(stored, SITE));
   if (!opened.ok) {
     return opened;
   }

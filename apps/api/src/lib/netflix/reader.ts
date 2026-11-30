@@ -2,23 +2,25 @@ import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { netflixRow } from '@tvseri.es/import';
 
 import { readFailure } from '@/lib/connections/http';
+import { jarSecret, openJar, secretFromCookies } from '@/lib/connections/jar';
 import {
-  cookiesFromSecret,
-  jarSecret,
-  secretFromCookies,
-} from '@/lib/connections/jar';
-import type { HistoryEntry, ServiceReader } from '@/lib/connections/reader';
+  type HistoryEntry,
+  openFailure,
+  type ServiceReader,
+} from '@/lib/connections/reader';
 
 import {
+  LABEL,
   netflixTestRead,
   openSession,
   readActivityPage,
   readProgress,
+  SITE,
 } from './viewingActivity';
 
 /** Netflix for the sync; an entry is remembered by its `movieID` */
 export const netflixReader: ServiceReader = {
-  label: 'NETFLIX SYNC',
+  label: LABEL,
   link: async (cookies) => {
     const read = await netflixTestRead(cookies);
     if (!read.ok) {
@@ -34,19 +36,23 @@ export const netflixReader: ServiceReader = {
     };
   },
   open: async (secret, profileId) => {
-    const cookies = cookiesFromSecret(secret);
-    if (!cookies) {
+    const jar = openJar(secret, SITE);
+    if (!jar) {
       return readFailure('read-failed');
     }
-    const opened = await openSession(cookies);
+    const opened = await openSession(jar);
     if (!opened.ok) {
-      return opened;
+      return openFailure(opened, secret, jarSecret(jar, secret));
     }
     const { session } = opened;
-    // Positions are the session's profile's: read on another profile, every
-    // episode would be read past unmarked and never come round again
+    // The history is the session's profile's: read on another one, its
+    // plays would be written as this member's
     if (session.guid !== profileId) {
-      return readFailure('profile-changed');
+      return openFailure(
+        readFailure('profile-changed'),
+        secret,
+        jarSecret(jar, secret),
+      );
     }
     return {
       ok: true,
@@ -62,31 +68,37 @@ export const netflixReader: ServiceReader = {
           }));
           const progress = await readProgress(
             session,
-            rows.flatMap(({ item, row }) =>
-              row.kind === 'episode' ? [item.movieID] : [],
-            ),
+            rows.map(({ item }) => item.movieID),
           );
           if (!progress.ok) {
             return progress;
           }
-          const entries = rows.map(({ item, row }): HistoryEntry => {
+          const entries = rows.flatMap(({ item, row }): HistoryEntry[] => {
             const key = String(item.movieID);
+            const finished = progress.finished.has(item.movieID);
             if (row.kind !== 'episode') {
-              return { key, row: null, watchedAt: item.date };
+              // A film is counted, never written; an unfinished one is nothing
+              return finished ? [{ key, row: null, watchedAt: item.date }] : [];
             }
-            if (progress.finished.has(item.movieID)) {
-              return { key, row: row.row, watchedAt: item.date };
+            if (finished) {
+              return [{ key, row: row.row, watchedAt: item.date }];
             }
             // Not to the end: never marked; its row only when Netflix's own
             // position says it stopped short (a suggestion may come of it)
-            return {
-              key,
-              row: progress.short.has(item.movieID) ? row.row : null,
-              unfinished: true,
-              watchedAt: item.date,
-            };
+            return [
+              {
+                key,
+                row: progress.short.has(item.movieID) ? row.row : null,
+                unfinished: true,
+                watchedAt: item.date,
+              },
+            ];
           });
-          return { ok: true, page: { entries, invalid: read.page.invalid } };
+          const { invalid, items } = read.page;
+          // A page of films stopped partway has no entries but isn't the
+          // end; one with nothing in the known shape has changed
+          const more = items.length > 0;
+          return { ok: true, page: { entries, invalid, more } };
         },
         // Netflix may renew cookies on any page
         get secret() {

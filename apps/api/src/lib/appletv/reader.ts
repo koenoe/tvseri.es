@@ -11,13 +11,17 @@ import {
   NO_PROFILE,
   type OpenFailure,
   openFailure,
-  type PageCursor,
   type PageRead,
   type ReadFailure,
   type ReadPageOptions,
   type ServiceReader,
 } from '@/lib/connections/reader';
-import { afterOf, afterToken, sliceAfter } from '@/lib/connections/sweptPages';
+import {
+  afterOf,
+  type SweepRead,
+  sweptPages,
+  TOP,
+} from '@/lib/connections/sweptPages';
 
 import { readBootstrap } from './bootstrap';
 import { appleTvShowsOf, pastEntries, shelfEntries } from './history';
@@ -25,6 +29,7 @@ import {
   checkSignedIn,
   FLAGS_PER_CALL,
   type Flags,
+  LABEL,
   readFlags,
   readShelf,
   readShowEpisodes,
@@ -56,13 +61,12 @@ import {
  *    none has been seen for Apple TV+.
  *
  * The page cursor names the part: `shelf:<Apple's token>`, then `past`, then
- * `past:<date>:<key>` of the last entry handed out. Part 2's list is built
- * again in each step of the sync (the shelf and the shows read anew), and a
- * resumed step carries on after that entry, so a play added meanwhile only
- * shifts the list, never repeats or skips what was handed out.
+ * `past:<date>:<key>` of the last entry handed out. Part 2 is paged as HBO
+ * Max's sweep is (../connections/sweptPages.ts): its list is built again in
+ * each step of the sync (the shelf and the shows read anew), and a resumed
+ * step carries on after that entry, so a play added meanwhile only shifts
+ * the list, never repeats or skips what was handed out.
  */
-
-const LABEL = 'APPLE TV SYNC';
 
 const SITE = 'tv.apple.com';
 
@@ -72,19 +76,17 @@ const SHELF_SLOTS = 20;
 /** Entries per page past the shelf */
 const PAST_PAGE = 100;
 
-type Position =
-  | Readonly<{ part: 'shelf'; token: string | null }>
-  | Readonly<{
-      after: Readonly<{ key: string; watchedAt: number }> | null;
-      part: 'past';
-    }>;
+/** Part 2's `token` is its swept pages' own (`TOP` before the first) */
+type Position = Readonly<{
+  part: 'shelf' | 'past';
+  token: string | null;
+}>;
 
-const encode = (position: Position): string => {
-  if (position.part === 'shelf') {
-    return `shelf:${position.token ?? ''}`;
+const encode = ({ part, token }: Position): string => {
+  if (part === 'shelf') {
+    return `shelf:${token ?? ''}`;
   }
-  const { after } = position;
-  return after ? `past:${afterToken(after)}` : 'past';
+  return token === null || token === TOP ? 'past' : `past:${token}`;
 };
 
 /** A token this reader didn't write starts over at the shelf's top: re-reading is harmless */
@@ -93,12 +95,12 @@ const decode = (token: string): Position => {
     return { part: 'shelf', token: token.slice('shelf:'.length) || null };
   }
   if (token === 'past') {
-    return { after: null, part: 'past' };
+    return { part: 'past', token: TOP };
   }
-  const after = token.startsWith('past:')
-    ? afterOf(token.slice('past:'.length))
-    : null;
-  return after ? { after, part: 'past' } : { part: 'shelf', token: null };
+  const swept = token.startsWith('past:') ? token.slice('past:'.length) : '';
+  return afterOf(swept)
+    ? { part: 'past', token: swept }
+    : { part: 'shelf', token: null };
 };
 
 const opened = async (
@@ -117,16 +119,10 @@ const opened = async (
     : openFailure(signedIn, token, uts.token);
 };
 
-type Past = Readonly<{
-  answered: ReadonlyArray<string>;
-  entries: ReadonlyArray<HistoryEntry>;
-}>;
-
 /** One run's reads: the shelf and flags are kept, as part 2 walks the shelf again */
 const historyOf = (uts: Uts, pace: () => Promise<void>) => {
   const shelf = new Map<string, ShelfPage>();
   const flags = new Map<string, Flags>();
-  let past: Past | null = null;
 
   const shelfPage = async (
     token: string | null,
@@ -161,18 +157,17 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
   };
 
   /** Part 2's whole list: the shelf walked to its end, then its Apple TV+ shows */
-  const buildPast = async (
+  const sweepPast = async (
     hasTime: () => boolean,
     readPast: ReadonlySet<string>,
-  ): Promise<Past | 'out-of-time' | ReadFailure> => {
-    if (past) {
-      return past;
-    }
+  ): Promise<SweepRead<HistoryEntry>> => {
+    // Built again from the shelf's top in the next step
+    const stalled = { ok: true, pending: 'stalled' } as const;
     const items: ShelfItem[] = [];
     let token: string | null = null;
     do {
       if (!shelf.has(token ?? '') && !hasTime()) {
-        return 'out-of-time';
+        return stalled;
       }
       const page = await shelfPage(token);
       if (!page.ok) {
@@ -182,7 +177,7 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
       token = page.items ? page.nextToken : null;
     } while (token !== null);
     if (!hasTime()) {
-      return 'out-of-time';
+      return stalled;
     }
     const dated = await flagsOf(items);
     if (!dated.ok) {
@@ -193,7 +188,7 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
     const answered: string[] = [];
     for (const showId of appleTvShowsOf(items, flags)) {
       if (!hasTime()) {
-        return 'out-of-time';
+        return stalled;
       }
       await pace();
       const read = await readShowEpisodes(uts, showId, pace);
@@ -211,9 +206,20 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
         return { ...read, busy: [showId] };
       }
     }
-    past = { answered, entries: entries.sort(newestFirst) };
-    return past;
+    return {
+      answered,
+      invalid: 0,
+      items: entries.sort(newestFirst),
+      ok: true,
+    };
   };
+
+  const pastPages = sweptPages<HistoryEntry>({
+    // The list's entries are the page's: nothing left to name
+    entriesOf: async (entries) => ({ entries, ok: true }),
+    pageSize: PAST_PAGE,
+    sweep: sweepPast,
+  });
 
   const readShelfPart = async (
     page: number,
@@ -226,7 +232,7 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
     }
     if (!read.items) {
       // The shelf's end: on to the shows, in this same page
-      return readPastPart(page, null, options);
+      return readPastPart(page, TOP, options);
     }
     const dated = await flagsOf(read.items);
     if (!dated.ok) {
@@ -244,7 +250,7 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
     );
     const next: Position =
       read.nextToken === null
-        ? { after: null, part: 'past' }
+        ? { part: 'past', token: TOP }
         : { part: 'shelf', token: read.nextToken };
     return {
       next: { page: page + 1, token: encode(next) },
@@ -258,46 +264,34 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
     };
   };
 
+  /** Part 2's swept pages, their cursors in this reader's tokens */
   const readPastPart = async (
     page: number,
-    after: Readonly<{ key: string; watchedAt: number }> | null,
-    { hasTime, readPast = new Set() }: ReadPageOptions,
+    token: string | null,
+    options: ReadPageOptions,
   ): Promise<PageRead | ReadFailure> => {
-    const built = await buildPast(hasTime, readPast);
-    if (built === 'out-of-time') {
-      // Built again from the shelf's top in the next step
+    const read = await pastPages(page, {
+      ...options,
+      from: { page, token: token ?? TOP },
+    });
+    if (!read.ok) {
+      return read;
+    }
+    if ('walking' in read) {
       return {
-        ok: true,
-        stalled: true,
-        walking: { page, token: encode({ after, part: 'past' }) },
+        ...read,
+        walking: {
+          page: read.walking.page,
+          token: encode({ part: 'past', token: read.walking.token }),
+        },
       };
     }
-    if ('ok' in built) {
-      return built;
-    }
-    const { items: entries, more } = sliceAfter(
-      built.entries,
-      after,
-      PAST_PAGE,
-    );
-    const last = entries.at(-1);
-    const next: PageCursor | null =
-      more && last
-        ? {
-            page: page + 1,
-            token: encode({
-              after: { key: last.key, watchedAt: last.watchedAt },
-              part: 'past',
-            }),
-          }
-        : null;
+    const { next } = read;
     return {
-      next,
-      ok: true,
-      page: {
-        ...(built.answered.length > 0 && { answered: built.answered }),
-        entries,
-        invalid: 0,
+      ...read,
+      next: next && {
+        page: next.page,
+        token: encode({ part: 'past', token: next.token }),
       },
     };
   };
@@ -318,7 +312,7 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
         : ({ part: 'shelf', token: null } as const);
       return position.part === 'shelf'
         ? readShelfPart(page, position.token, options)
-        : readPastPart(page, position.after, options);
+        : readPastPart(page, position.token, options);
     },
     shelfPage,
   };

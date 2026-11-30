@@ -63,11 +63,13 @@ type RefusalOptions = Readonly<{
   /**
    * The statuses that are this service's own word on the session (default:
    * 401). A 403 is an edge (a WAF, a geo block) or the app refusing, which
-   * answers every member alike, so only a service whose own sign-in answers
-   * 403 names it. Empty for a page that says nothing of the session (a
-   * public page, a title withheld): `read-failed` then.
+   * answers every member alike: no reader names it. Empty for a page that
+   * says nothing of the session (a public page, a title withheld):
+   * `read-failed` then.
    */
   signedOutOn?: ReadonlyArray<number>;
+  /** The reader's log label: a 403 is logged under it, as it may be refusing every member */
+  label?: string;
 }>;
 
 const SESSION_REFUSALS: ReadonlyArray<number> = [401];
@@ -75,10 +77,13 @@ const SESSION_REFUSALS: ReadonlyArray<number> = [401];
 /** Only the service's own word means signed out; 429 and 5xx are `unavailable` */
 export const failureOf = (
   { headers, status }: Pick<Answer, 'headers' | 'status'>,
-  { signedOutOn = SESSION_REFUSALS }: RefusalOptions = {},
+  { label, signedOutOn = SESSION_REFUSALS }: RefusalOptions = {},
 ): ReadFailure => {
   if (signedOutOn.includes(status)) {
     return readFailure('signed-out');
+  }
+  if (status === 403 && label) {
+    console.warn(`[${label}] refused by an edge or the app (403)`);
   }
   if (status === 429 || status >= 500) {
     const after = retryAfterSeconds(headers);

@@ -18,8 +18,7 @@ type Keyed = Readonly<{ key: string; watchedAt: number }>;
 const AFTER = /^(\d+):(.+)$/;
 
 /** A cursor's token: `<date>:<key>` of the last play handed out */
-export const afterToken = ({ key, watchedAt }: Keyed): string =>
-  `${watchedAt}:${key}`;
+const afterToken = ({ key, watchedAt }: Keyed): string => `${watchedAt}:${key}`;
 
 /** Null for a token that names no play: read from the top */
 export const afterOf = (token: string): Keyed | null => {
@@ -30,7 +29,7 @@ export const afterOf = (token: string): Keyed | null => {
 };
 
 /** The `size` plays after `after` in a newest-first list (from the top when null) */
-export const sliceAfter = <T extends Keyed>(
+const sliceAfter = <T extends Keyed>(
   list: ReadonlyArray<T>,
   after: Keyed | null,
   size: number,
@@ -47,6 +46,8 @@ export const sliceAfter = <T extends Keyed>(
 };
 
 type Swept<Item> = Readonly<{
+  /** Titles whose lookups answered in the sweep (`HistoryPage.answered`) */
+  answered?: ReadonlyArray<string>;
   /** Answers out of shape: counted once, on the run's first page */
   invalid: number;
   /** Newest first (`newestFirst`) */
@@ -64,7 +65,7 @@ export type SweepRead<Item> =
   | ReadFailure;
 
 /** Where a walk that hasn't started reads from: the top */
-const TOP = 'top';
+export const TOP = 'top';
 
 const always = () => true;
 
@@ -81,16 +82,27 @@ export const sweptPages = <Item extends Keyed>({
     Readonly<{ entries: ReadonlyArray<HistoryEntry>; ok: true }> | ReadFailure
   >;
   pageSize: number;
-  /** Once per step: every page of the step reads the same list */
-  sweep: (hasTime: () => boolean) => Promise<SweepRead<Item>>;
+  /**
+   * Once per step: every page of the step reads the same list. `readPast`:
+   * titles busy on too many runs, left out when busy again
+   */
+  sweep: (
+    hasTime: () => boolean,
+    readPast: ReadonlySet<string>,
+  ) => Promise<SweepRead<Item>>;
 }>): HistorySession['readPage'] => {
   let swept: Swept<Item> | null = null;
-  return async (page, { from, hasTime = always } = { hasTime: always }) => {
+  return async (
+    page,
+    { from, hasTime = always, readPast = new Set<string>() } = {
+      hasTime: always,
+    },
+  ) => {
     if (from === null && page > 0) {
       return { next: null, ok: true, page: { entries: [], invalid: 0 } };
     }
     if (!swept) {
-      const read = await sweep(hasTime);
+      const read = await sweep(hasTime, readPast);
       if (!read.ok) {
         return read;
       }
@@ -109,12 +121,21 @@ export const sweptPages = <Item extends Keyed>({
     const next: PageCursor | null =
       more && last ? { page: page + 1, token: afterToken(last) } : null;
     const invalid = page === 0 ? swept.invalid : 0;
+    const answered = swept.answered?.length ? { answered: swept.answered } : {};
     if (items.length === 0) {
-      return { next, ok: true, page: { entries: [], invalid, more } };
+      return {
+        next,
+        ok: true,
+        page: { ...answered, entries: [], invalid, more },
+      };
     }
     const read = await entriesOf(items, start);
     return read.ok
-      ? { next, ok: true, page: { entries: read.entries, invalid, more } }
+      ? {
+          next,
+          ok: true,
+          page: { ...answered, entries: read.entries, invalid, more },
+        }
       : read;
   };
 };

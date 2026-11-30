@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bbcRow, isWatched } from './bbcRow';
+import { bbcRow } from './bbcRow';
 
 const episode = (over: Partial<Parameters<typeof bbcRow>[0]> = {}) => ({
   durationSeconds: 3540,
@@ -8,18 +8,6 @@ const episode = (over: Partial<Parameters<typeof bbcRow>[0]> = {}) => ({
   subtitle: 'Series 4: 6. The Line',
   title: 'Blue Lights',
   ...over,
-});
-
-describe('isWatched', () => {
-  it('counts an ended play, or one within the last tenth of the episode', () => {
-    expect(isWatched({ action: 'ended', offset: 10 }, 3600)).toBe(true);
-    expect(isWatched({ action: 'heartbeat', offset: 3402 }, 3446)).toBe(true);
-    expect(isWatched({ action: 'paused', offset: 1800 }, 3600)).toBe(false);
-  });
-
-  it('does not count a play whose length is unknown unless it ended', () => {
-    expect(isWatched({ action: 'heartbeat', offset: 3000 }, null)).toBe(false);
-  });
 });
 
 describe('bbcRow', () => {

@@ -2,7 +2,7 @@ import { HBO_MAX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { hboRow } from '@tvseri.es/import';
 
 import { readFailure } from '@/lib/connections/http';
-import { createPacer } from '@/lib/connections/pace';
+import { createPacer, pauseMs } from '@/lib/connections/pace';
 import { noneNamed } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
@@ -42,8 +42,7 @@ import { type Play, playsOf } from './plays';
 const PAGE_PLAYS = 50;
 
 /** Catalogue and markers requests: by id, as the app fires them, but spaced */
-const quickPauseMs = (random: () => number = Math.random) =>
-  250 + Math.floor(random() * 500);
+const quickPauseMs = () => pauseMs(250, 500);
 
 /** The step's sweep: every played id in the market, or why not yet */
 const sweep = async (

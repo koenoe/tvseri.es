@@ -6,6 +6,8 @@ import type { ReadFailure } from '@/lib/connections/reader';
 
 import type { Bootstrap } from './bootstrap';
 
+export const LABEL = 'APPLE TV SYNC';
+
 /**
  * Apple's TV API (UTS), read straight from its host as the web app's own
  * route table names it: no cookies, only the public developer token and the
@@ -64,6 +66,7 @@ const call = (
       referer: 'https://tv.apple.com/',
     },
     {
+      label: LABEL,
       // Not checked as the member's own, unlike HBO Max's: the token is no
       // JWT, and only answers to the member's own requests set it
       onSetCookie: (lines) => {

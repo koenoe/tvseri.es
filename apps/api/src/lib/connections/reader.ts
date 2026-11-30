@@ -13,8 +13,9 @@ import type {
  */
 
 /**
- * Stored when the session has no profiles (iPlayer) or doesn't say which
- * (Prime Video). Stored on connections: never change it.
+ * Stored for a session with no profile to keep (iPlayer reads whichever
+ * child's or the adult's is active; Apple TV+ has none) or that doesn't
+ * say which (Prime Video). Stored on connections: never change it.
  */
 export const NO_PROFILE = 'default';
 
@@ -115,7 +116,8 @@ export type ReadPageOptions = Readonly<{
 
 /**
  * An open that failed after the service renewed the session on the way
- * (HBO Max's bootstrap, Disney+'s refresh): the renewal, for the sync to
+ * (HBO Max's bootstrap, Disney+'s refresh, a cookie Netflix or Amazon
+ * rotated): the renewal, for the sync to
  * store all the same
  */
 export type OpenFailure = ReadFailure & Readonly<{ secret?: string }>;

@@ -15,7 +15,7 @@ import {
   fakeApple,
   fakeFetch,
   IPLAYER_CHANNEL,
-} from './fakeUts';
+} from '../../../test/fakeApple';
 import { appleTvReader } from './reader';
 
 /**

@@ -20,8 +20,7 @@ import { clientKey, dropClientKey } from './clientKey';
  * long-lived sign-in (`ckns_id`). A refused page does the same, once.
  */
 
-/** The BBC's own session refusal answers 401 or 403 */
-const SIGNED_OUT_ON = [401, 403];
+export const LABEL = 'BBC IPLAYER SYNC';
 
 const PLAYS_URL = 'https://activity.api.bbc.co.uk/my/plays';
 
@@ -141,7 +140,7 @@ const renewAccessToken = async (
       ? { ok: true }
       : readFailure('signed-out');
   }
-  return failureOf(answer, { signedOutOn: SIGNED_OUT_ON });
+  return failureOf(answer, { label: LABEL });
 };
 
 const readOnce = async (
@@ -182,7 +181,7 @@ const readOnce = async (
     return readFailure('unavailable');
   }
   if (status < 200 || status >= 300) {
-    return failureOf(answer, { signedOutOn: SIGNED_OUT_ON });
+    return failureOf(answer, { label: LABEL });
   }
   const parsed = v.safeParse(PageSchema, parseJson(text));
   if (!parsed.success) {

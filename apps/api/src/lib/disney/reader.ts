@@ -1,7 +1,7 @@
 import { DISNEY_PLUS_WATCH_PROVIDER } from '@tvseri.es/constants';
 
 import { readFailure } from '@/lib/connections/http';
-import { createPacer } from '@/lib/connections/pace';
+import { createPacer, pauseMs } from '@/lib/connections/pace';
 import {
   type HistoryEntry,
   openFailure,
@@ -27,9 +27,8 @@ import { sweep } from './sweep';
 /** Entries a page: the sync writes and checkpoints a page at a time */
 const PAGE_ENTRIES = 50;
 
-/** About one request a second, never the same beat twice */
-const aboutASecond = (random: () => number = Math.random) =>
-  800 + Math.floor(random() * 400);
+/** About one request a second */
+const aboutASecond = () => pauseMs(800, 400);
 
 export const disneyReader: ServiceReader = {
   label: LABEL,

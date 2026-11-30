@@ -1,5 +1,5 @@
 import { BBC_IPLAYER_WATCH_PROVIDER } from '@tvseri.es/constants';
-import { bbcRow, isWatched } from '@tvseri.es/import';
+import { bbcRow } from '@tvseri.es/import';
 import type { ConnectionLatest } from '@tvseri.es/schemas';
 import { chunk } from '@tvseri.es/utils';
 
@@ -11,7 +11,7 @@ import {
   openJar,
   secretFromCookies,
 } from '@/lib/connections/jar';
-import { createPacer } from '@/lib/connections/pace';
+import { reachedCredits } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
   type HistoryPage,
@@ -23,6 +23,7 @@ import {
 
 import {
   type ActivityPlay,
+  LABEL,
   PLAYS_PER_PAGE,
   readActivityPage,
 } from './activity';
@@ -36,7 +37,10 @@ import {
 /**
  * BBC iPlayer for the sync. A play is dated by its latest event, so a rewatch
  * moves an episode to the top with a later date; the write path keeps the
- * date it stored first. The account has no profiles: a placeholder is stored.
+ * date it stored first. The BBC's only profiles are children's (under 13),
+ * under the adult account, and the history read is whichever profile is
+ * active. That is deliberately not handled (the owner's call, 30 Nov 2026):
+ * a placeholder is stored, and no sync checks the profile.
  */
 
 /** /programmes lookups at once, for episodes iPlayer no longer has */
@@ -44,20 +48,18 @@ const LOOKUPS_AT_ONCE = 4;
 
 const LATEST_LOOKUPS = 20;
 
-const LABEL = 'BBC IPLAYER SYNC';
-
-/** A live stream's `ended` only means the stream stopped: it counts by a position past the credits */
+/**
+ * iPlayer's own "ended", or the shared rule: the player often stops sending
+ * "ended" (a heartbeat at 99 % is its last word). A live stream's `ended`
+ * only means the stream stopped: it counts by its position alone.
+ */
 const watched = (play: ActivityPlay, episode: BbcEpisode) =>
-  play.live
-    ? play.offset !== null &&
-      isWatched(
-        { action: 'live', offset: play.offset },
-        episode.durationSeconds,
-      )
-    : isWatched(
-        { action: play.action, offset: play.offset ?? 0 },
-        episode.durationSeconds,
-      );
+  (!play.live && play.action === 'ended') ||
+  (play.offset !== null &&
+    reachedCredits({
+      position: play.offset,
+      runtime: episode.durationSeconds ?? 0,
+    }));
 
 /**
  * iPlayer's catalogue busy or down fails the page, and so does /programmes
@@ -262,15 +264,11 @@ export const bbcReader: ServiceReader = {
     if (!jar) {
       return readFailure('read-failed');
     }
-    // A resumed run's pages never go back to back
-    const pace = createPacer();
     return {
       ok: true,
       session: {
-        readPage: async (page, options) => {
-          await pace();
-          return readWatched(jar, page, options?.readPast);
-        },
+        // The sync loop pauses between pages
+        readPage: (page, options) => readWatched(jar, page, options?.readPast),
         // Whatever the BBC renews on a read is stored after the page
         get secret() {
           return jarSecret(jar, secret);

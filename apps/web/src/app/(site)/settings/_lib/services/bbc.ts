@@ -13,8 +13,9 @@ export const BBC_IPLAYER: ConnectedService = {
     reconnect:
       'BBC iPlayer signed this browser out, so your viewing has stopped syncing. Sign in on bbc.co.uk/iplayer, then connect again.',
     signedOutStatus: 'BBC iPlayer signed you out · reconnect',
-    // The sync reads the signed-in account's own viewing, whichever
-    // profile is active, so there is no profile to pick first
+    // The BBC's only profiles are children's (under 13), under the adult
+    // account; the sync reads whichever is active. Deliberately not asked
+    // for or checked (the owner's call, 30 Nov 2026)
     steps: [
       'Add the tvseri.es extension to Chrome on a computer where you’re signed in to BBC iPlayer.',
       'Press Connect and confirm in the extension.',

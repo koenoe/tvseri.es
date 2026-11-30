@@ -1,7 +1,9 @@
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { openSession } from './viewingActivity';
+import { cookieJar } from '@/lib/connections/jar';
+
+import { openSession, SITE } from './viewingActivity';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
   ...(await original<typeof import('@tvseri.es/utils')>()),
@@ -71,7 +73,7 @@ describe('opening a Netflix session (property)', () => {
                 );
           },
         );
-        const opened = await openSession(JAR);
+        const opened = await openSession(cookieJar(JAR, SITE));
         for (const { cookie, url } of sent) {
           if (cookie) {
             expect(isNetflix(url)).toBe(true);

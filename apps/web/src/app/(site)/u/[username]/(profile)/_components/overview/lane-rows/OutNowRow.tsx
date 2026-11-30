@@ -42,7 +42,6 @@ export const OUT_NOW_ROW: LaneRowLayout = {
 
 export const OUT_NOW_ROW_GHOST: LaneRowGhostLayout = { row: OUT_NOW_ROW.row };
 
-/** The row's two controls */
 export const OUT_NOW_CONTROLS = 'flex shrink-0 gap-2';
 
 /**

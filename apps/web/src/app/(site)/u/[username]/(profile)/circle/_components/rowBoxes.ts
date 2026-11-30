@@ -45,7 +45,6 @@ export const LINE = {
   watching: 'mt-1.5 h-5',
 } as const;
 
-/** The rows' list */
 export const LIST = 'm-0 flex list-none flex-col gap-3 p-0';
 
 /** The page under the tabs: the header, then the lists 24px down; a phone has no header, so the lists start 8px under the tabs */

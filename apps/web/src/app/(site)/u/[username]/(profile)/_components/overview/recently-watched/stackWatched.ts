@@ -2,7 +2,6 @@ import { episodeCode, type WatchedItem } from '@tvseri.es/schemas';
 
 import { episodeRun } from '@/lib/marking/copy';
 
-/** One episode inside a stack */
 export type StackEpisode = Readonly<{
   /** `S02E03` */
   code: string;

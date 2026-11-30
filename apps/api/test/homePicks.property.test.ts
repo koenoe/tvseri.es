@@ -264,7 +264,7 @@ describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () =
     );
   });
 
-  it.fails('candidates built while TMDB’s genre list failed are kept no longer than a day, not the week (home-25)', async () => {
+  it('candidates built while TMDB’s genre list failed are kept no longer than a day, not the week (home-25)', async () => {
     await fc.assert(
       fc.asyncProperty(
         aWorld.filter(

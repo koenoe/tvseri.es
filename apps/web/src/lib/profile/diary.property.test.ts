@@ -28,7 +28,6 @@ import {
   LAST_YEAR,
   monthKeyArb,
   nearMonthStartArb,
-  SKIPPED_MIDNIGHT_MONTHS,
   storedItemsArb,
   yearsOf,
   zoneArb,
@@ -50,9 +49,6 @@ const nextKey = (key: MonthKey): MonthKey => {
 };
 
 describe('history-1: every instant falls in its own month’s range', () => {
-  const skipped = (zone: string, key: MonthKey) =>
-    SKIPPED_MIDNIGHT_MONTHS.has(`${zone} ${key}`);
-
   it('the local month of an instant holds it, DST and odd offsets included', () => {
     fc.assert(
       fc.property(
@@ -61,7 +57,6 @@ describe('history-1: every instant falls in its own month’s range', () => {
         (at, zone) => {
           const key = dayKeyIn(at, zone).slice(0, 7);
           // the hour before a month whose midnight is skipped (known, below)
-          fc.pre(!skipped(zone, nextKey(key)));
           const { endDate, startDate } = monthRange(key, zone);
           expect(Date.parse(startDate)).toBeLessThanOrEqual(at);
           expect(Date.parse(endDate)).toBeGreaterThanOrEqual(at);
@@ -71,7 +66,7 @@ describe('history-1: every instant falls in its own month’s range', () => {
     );
   });
 
-  it('every month in every edge zone tiles and starts on its 1st, except where midnight is skipped', () => {
+  it('every month in every edge zone tiles and starts on its 1st, midnight skipped or not', () => {
     const misses: string[] = [];
     for (const zone of EDGE_ZONES) {
       for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
@@ -93,15 +88,16 @@ describe('history-1: every instant falls in its own month’s range', () => {
         }
       }
     }
-    expect(misses.sort()).toEqual([...SKIPPED_MIDNIGHT_MONTHS].sort());
+    // startOfDayIn is exact where the clocks change at midnight (b64a977c8)
+    expect(misses).toEqual([]);
   });
 
-  it('where midnight is skipped, the month starts the hour before (the known limit)', () => {
+  it('where midnight is skipped, the month starts at the 1st’s first moment', () => {
     const { startDate } = monthRange('2000-10', 'America/Asuncion');
-    // 23:00 on 30 September (UTC−4); 1 October starts at 01:00 (UTC−3)
-    expect(startDate).toBe('2000-10-01T03:00:00.000Z');
+    // 1 October 2000 has no 00:00 there: the day starts at 01:00 (UTC−3)
+    expect(startDate).toBe('2000-10-01T04:00:00.000Z');
     expect(dayKeyIn(Date.parse(startDate), 'America/Asuncion')).toBe(
-      '2000-09-30',
+      '2000-10-01',
     );
   });
 });

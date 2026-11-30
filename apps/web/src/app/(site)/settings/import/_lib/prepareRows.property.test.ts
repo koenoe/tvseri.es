@@ -173,9 +173,12 @@ describe('import-23: one row per episode, with the latest date', () => {
           expect(new Set(keys).size).toBe(keys.length);
 
           prepared.rows.forEach((row, i) => {
+            // Films are skipped before repeats are merged: their dates never count
             const dates = rows
               .filter(
-                (raw) => keyOf(raw.show, raw.season, raw.episode) === keys[i],
+                (raw) =>
+                  !isFilm(raw) &&
+                  keyOf(raw.show, raw.season, raw.episode) === keys[i],
               )
               .map((raw) => parseDate(raw.date, prepared.dateOrder, NOW))
               .filter((date) => !('error' in date));

@@ -22,13 +22,16 @@ const IDS = [
   '00000000-0000-4000-8000-000000000002',
 ];
 
+/** Epoch ms, as the API stamps them (never 0) */
+const stamp = fc.integer({ max: 2_000_000_000_000, min: 1 });
+
 const lastImport: fc.Arbitrary<LastImport> = fc.record(
   {
-    createdAt: fc.nat(),
+    createdAt: stamp,
     importId: fc.constantFrom(...IDS),
     skipped: fc.nat(5),
-    undoneAt: fc.nat(),
-    undoRequestedAt: fc.nat(),
+    undoneAt: stamp,
+    undoRequestedAt: stamp,
     written: fc.nat(5),
   },
   { requiredKeys: ['createdAt', 'importId', 'written'] },

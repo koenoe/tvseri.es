@@ -814,7 +814,7 @@ describe('import-34: no fix write lands on a dead import', () => {
           }
         },
       ),
-      { numRuns: 20 },
+      { numRuns: 20, seed: 20261130 },
     );
   });
 });

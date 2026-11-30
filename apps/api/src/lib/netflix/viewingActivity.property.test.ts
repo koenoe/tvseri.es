@@ -90,6 +90,11 @@ describe('opening a Netflix session (property)', () => {
           (firstLogin === -1 || firstOff <= firstLogin)
         ) {
           expect(opened).toEqual({ ok: false, reason: 'changed' });
+        } else if (firstLogin !== -1 && firstLogin <= 2) {
+          // Netflix's own sign-in page is its word that the session is gone
+          expect(opened).toEqual({ ok: false, reason: 'signed-out' });
+        } else if (hops.length <= 3) {
+          expect(opened.ok).toBe(true);
         }
       }),
     );

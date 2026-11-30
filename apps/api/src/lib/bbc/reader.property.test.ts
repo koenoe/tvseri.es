@@ -69,17 +69,23 @@ const episodeOf = (pid: string, n: number): BbcEpisode => ({
 /** Where a play's episode is known: iPlayer, /programmes, nowhere, or busy */
 type Known = 'catalogue' | 'programmes' | 'unknown' | 'busy';
 
-const playArb = fc.record({
-  finished: fc.boolean(),
-  known: fc.constantFrom<Known>(
-    'catalogue',
-    'catalogue',
-    'programmes',
-    'unknown',
-    'busy',
-  ),
-  readPast: fc.boolean(),
-});
+const playOf = (...known: ReadonlyArray<Known>) =>
+  fc.record({
+    finished: fc.boolean(),
+    known: fc.constantFrom<Known>(...known),
+    readPast: fc.boolean(),
+  });
+
+/** Pages of every mix, and long busy ones that pass the lookups' cap */
+const playsArb = fc.oneof(
+  fc.array(playOf('catalogue', 'catalogue', 'programmes', 'unknown', 'busy'), {
+    maxLength: 8,
+  }),
+  fc.array(playOf('catalogue', 'unknown', 'busy', 'busy'), {
+    maxLength: 14,
+    minLength: 6,
+  }),
+);
 
 describe('an iPlayer page (property)', () => {
   it('fails while anything that could answer later is busy, and otherwise leaves out only plays no catalogue knows', async () => {
@@ -89,7 +95,7 @@ describe('an iPlayer page (property)', () => {
     }
     await fc.assert(
       fc.asyncProperty(
-        fc.array(playArb, { maxLength: 8 }),
+        playsArb,
         fc.nat({ max: 2 }),
         fc.constantFrom('ok' as const, 'ok' as const, 'unavailable' as const),
         async (plays, invalid, catalogue) => {
@@ -124,11 +130,30 @@ describe('an iPlayer page (property)', () => {
             hasTime: () => true,
             readPast,
           });
+          const pidAt = (at: number) => `m00${String(at).padStart(5, '0')}`;
           const busy = plays.flatMap((play, at) =>
-            play.known === 'busy' && !play.readPast
-              ? [`m00${String(at).padStart(5, '0')}`]
-              : [],
+            play.known === 'busy' && !play.readPast ? [pidAt(at)] : [],
           );
+          // /programmes is asked four at a time for what iPlayer doesn't
+          // know, and no more once three are busy: the busy ones asked are
+          // named, and only what answered counts as answered
+          const named: string[] = [];
+          const answered: string[] = [];
+          const missing = plays.flatMap((play, at) =>
+            play.known === 'catalogue' ? [] : [{ at, play }],
+          );
+          for (let from = 0; from < missing.length; from += 4) {
+            for (const { at, play } of missing.slice(from, from + 4)) {
+              if (play.known !== 'busy') {
+                answered.push(pidAt(at));
+              } else if (!play.readPast) {
+                named.push(pidAt(at));
+              }
+            }
+            if (named.length >= 3) {
+              break;
+            }
+          }
           if (plays.length === 0 && invalid > 0) {
             expect(read).toEqual({ ok: false, reason: 'changed' });
             return;
@@ -141,11 +166,7 @@ describe('an iPlayer page (property)', () => {
             expect(read.ok).toBe(false);
             const failure = read as ReadFailure;
             expect(failure.reason).toBe('unavailable');
-            // Named, up to the three it stops asking after
-            expect(failure.busy?.length).toBe(Math.min(busy.length, 3));
-            for (const pid of failure.busy ?? []) {
-              expect(busy).toContain(pid);
-            }
+            expect(failure.busy).toEqual(named);
             return;
           }
           expect(read.ok && 'page' in read).toBe(true);
@@ -158,6 +179,9 @@ describe('an iPlayer page (property)', () => {
               : [],
           );
           expect(read.page.entries.map(({ key }) => key)).toEqual(kept);
+          // What /programmes answered (an episode, or that it knows none):
+          // such a title is busy no more
+          expect(read.page.answered ?? []).toEqual(answered);
           for (const entry of read.page.entries) {
             const at = Number(entry.key.slice(3));
             expect(entry.unfinished === true).toBe(!plays[at]?.finished);

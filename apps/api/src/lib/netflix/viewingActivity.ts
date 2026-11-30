@@ -99,7 +99,10 @@ export const openSession = async (
   }
   const html = read.text;
   const build = firstMatch(/BUILD_IDENTIFIER"\s*:\s*"([^"]+)"/, html);
+  // The profile on screen is `userGuid`; `guid` comes first on a shared
+  // account's page and can be the account's, so every member read as it
   const guid =
+    firstMatch(/"userGuid"\s*:\s*"([A-Z0-9]{8,})"/, html) ??
     firstMatch(/"guid"\s*:\s*"([A-Z0-9]{8,})"/, html) ??
     firstMatch(/"profileGuid"\s*:\s*"([A-Z0-9]{8,})"/, html);
   // Netflix expiring its own session cookie is its word that it's gone

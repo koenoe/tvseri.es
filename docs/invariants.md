@@ -88,8 +88,8 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-5 | within a row, drops only a candidate whose every show it already drew | `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
 | home-6 | leaves out before counting and fills to its limit from further down (home-6, the count rule of home-18) | `apps/web/src/app/(site)/_home/data/claims.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-7 | claimChain (properties, home-7): settles each row from its own read and the rows above, in any order the reads answer; a failed row claims nothing and fails nothing below | `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
-| home-8 | home-8 (a): on an If you liked day the toy isn't on screen, yet its | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
-| home-8a | a personal row skips only what a row on screen draws (open bug, pinned: a hidden toy still claims its shows) | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
+| home-8 | a row skips only what a row on screen draws: the shared rows above the toy | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
+| home-8a | a personal row skips only what a row on screen draws; a toy If you liked hides claims nothing | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-9 | Continue watching (properties, home-9): claims exactly the shows it draws, the first eight of Up next, and counts every one | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |
 | home-10 | signed in with nothing personal, every shared row is the signed-out row | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-11 | the spotlight is trending’s first ten with a backdrop, the same on the planned page | `apps/web/src/app/(site)/_home/data/home.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
@@ -99,8 +99,8 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-15 | thisWeekOf (properties, home-15): draws the soonest eight of the week: day by day from today, each day in the read’s order, one show on two days as two | `apps/web/src/app/(site)/_home/data/thisWeek.property.test.ts` |
 | home-16 | The API's picks: a source and shows like it, never the source itself */ | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-17 | a personal row with nothing of its own is null at once, never waiting for the rows above | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
-| home-18 | Because you watched and the web row it feeds (open, home-18): cuts 25 drawable recommendations to 12, below the web row’s 20 | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
-| home-19 | one fact per show, in the shows’ order | `apps/api/src/lib/home/facts.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
+| home-18 | sends the web row enough shows to keep its count when TMDB has them | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
+| home-19 | one fact per show, in the shows’ order | `packages/utils/src/home/facts.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-20 | Connected by: one start, its anchor; the viewer’s own start first; every end new to the viewer | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-21 | one-show features draw one of their picks with the kind kept; Where-set features a place it draws; the Countdown never more chips than it had | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-22 | is date-pure: the same library on the same day picks the same source and shows | `apps/api/test/homePicks.property.test.ts` |
@@ -110,7 +110,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-26 | a failing Cache table is a miss: the same answer, never a 500 | `apps/api/test/homePicks.property.test.ts` |
 | home-27 | a page reusing the day entry as late as it can still names the new day by 00:15 | `apps/web/src/app/(site)/_home/data/home.property.test.ts`, `apps/web/src/lib/cache/untilUtcMidnight.property.test.ts` |
 | home-28 | readAsViewer (properties, home-28): reads from the token beside GET /me: null signed out, the read signed in, a failure when a verified session has no profile | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |
-| home-29 | a years fact only for a show with nothing left to air, two years or more | `apps/api/src/lib/home/facts.property.test.ts` |
+| home-29 | a years fact only for a show with nothing left to air, two years or more | `packages/utils/src/home/facts.property.test.ts` |
 | home-30 | a season counts by its real episode numbers: the stills ask only for episodes the season has, its first ones in order | `apps/api/src/lib/home/episodeNumbers.property.test.ts` |
 | home-31 | draws only premieres with their image, counted from the page’s day, none aired | `apps/web/src/app/(site)/_home/data/home.property.test.ts` |
 | home-32 | getGetStarted (properties, home-32): draws a status as it came, or nothing once it is done | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |

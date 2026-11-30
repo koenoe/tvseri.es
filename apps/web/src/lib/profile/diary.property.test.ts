@@ -173,7 +173,7 @@ describe('history-4: ?month= parses to itself or nothing', () => {
   });
 });
 
-/** Years as /stats/years sends them: newest first, specials only in the year's total */
+/** Years as /stats/years sends them (calendar.ts): newest first, a year's total its months' */
 const yearsArb = fc
   .uniqueArray(fc.integer({ max: 2025, min: 2000 }), { maxLength: 5 })
   .chain((years) =>
@@ -182,7 +182,6 @@ const yearsArb = fc
         .sort((a, b) => b - a)
         .map((year) =>
           fc.record({
-            episodes: fc.integer({ max: 50, min: 0 }),
             months: fc.array(
               fc.record({
                 episodes: fc.oneof(
@@ -201,10 +200,7 @@ const yearsArb = fc
   .map((years) =>
     years.map((year) => ({
       ...year,
-      // a year counts every dated episode: at least its months' regular ones
-      episodes:
-        year.episodes +
-        year.months.reduce((sum, month) => sum + month.episodes, 0),
+      episodes: year.months.reduce((sum, month) => sum + month.episodes, 0),
     })),
   );
 
@@ -241,14 +237,7 @@ describe('history-14: the month index', () => {
   it('openingMonth is the newest month with episodes up to the jump', () => {
     fc.assert(
       fc.property(
-        yearsArb.filter((years) =>
-          // a year with only specials has no months to open at: see history-15
-          years.every(
-            (year) =>
-              year.episodes === 0 ||
-              year.months.some((month) => month.episodes > 0),
-          ),
-        ),
+        yearsArb,
         fc.option(monthKeyArb, { nil: null }),
         (years, from) => {
           const candidates = keysWithEpisodes(years)
@@ -317,28 +306,6 @@ describe('history-15: the opening month is the diary’s first month', () => {
     const diary = buildDiary(firstPage(items, null, 'UTC'), years, 'UTC');
     expect(diary[0]?.key).toBe('2024-05');
     expect(openingMonth(monthIndex(years), null)).toBe('2024-03');
-  });
-
-  it('counterexample: a newer year with only specials leaves Jump to without an opening month', () => {
-    const special: DiaryItem = {
-      episodeNumber: 1,
-      episodeTitle: '',
-      runtime: 30,
-      seasonNumber: 0,
-      seriesId: 1,
-      slug: 'show-1',
-      title: 'Show 1',
-      watchedAt: Date.UTC(2025, 0, 10),
-    };
-    const items = [
-      special,
-      { ...special, seasonNumber: 1, watchedAt: Date.UTC(2024, 2, 10) },
-    ];
-    const years = yearsOf(items, 'UTC');
-    expect(
-      buildDiary(firstPage(items, null, 'UTC'), years, 'UTC')[0]?.key,
-    ).toBe('2025-01');
-    expect(openingMonth(monthIndex(years), null)).toBeNull();
   });
 });
 

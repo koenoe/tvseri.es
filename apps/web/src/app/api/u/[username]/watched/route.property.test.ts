@@ -119,7 +119,8 @@ describe('history-33: a cursor goes on under its own range and source', () => {
             accessToken: 'token',
             cursor: cursor ?? null,
             limit: 100,
-            openImport: read.openImport,
+            // history-10: the owner's open import on every later page, null for anyone else
+            openImport: owner ? IMPORT : null,
             userId: 'u1',
             ...(month ? jumpRange(month, zone) : {}),
             ...(from ? { from } : {}),

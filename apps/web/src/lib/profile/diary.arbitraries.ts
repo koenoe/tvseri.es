@@ -179,13 +179,16 @@ type YearCount = {
 };
 
 /**
- * `/stats/years` as its contract states it (stats-segments.ts): per local
- * year every dated episode, specials included; per month regular episodes
- * only; newest year first
+ * `/stats/years` as the API folds it (apps/api/src/lib/stats/calendar.ts):
+ * dated regular episodes only, specials never, per local month; a year's
+ * total is its months'; newest year first
  */
 export const yearsOf = (items: ReadonlyArray<DiaryItem>, timeZone: string) => {
   const byYear = new Map<number, YearCount>();
   for (const item of items) {
+    if (item.seasonNumber === 0) {
+      continue;
+    }
     const day = dayKeyIn(item.watchedAt, timeZone);
     const year = Number(day.slice(0, 4));
     let count = byYear.get(year);
@@ -196,15 +199,13 @@ export const yearsOf = (items: ReadonlyArray<DiaryItem>, timeZone: string) => {
       };
       byYear.set(year, count);
     }
+    const stats = count.months[Number(day.slice(5, 7)) - 1] as {
+      episodes: number;
+      minutes: number;
+    };
     count.episodes += 1;
-    if (item.seasonNumber > 0) {
-      const stats = count.months[Number(day.slice(5, 7)) - 1] as {
-        episodes: number;
-        minutes: number;
-      };
-      stats.episodes += 1;
-      stats.minutes += item.runtime;
-    }
+    stats.episodes += 1;
+    stats.minutes += item.runtime;
   }
   return [...byYear]
     .sort(([a], [b]) => b - a)

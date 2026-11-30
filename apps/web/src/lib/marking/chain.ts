@@ -232,10 +232,19 @@ const OUTDATED = { error: 'outdated', ok: false } as const;
  */
 export const settled = <R extends Result>(
   send: () => Promise<R>,
-): Promise<R | typeof THREW | typeof OUTDATED> =>
-  send().catch((error: unknown) =>
+): Promise<R | typeof THREW | typeof OUTDATED> => {
+  let sent: Promise<R>;
+  // A send that throws before its first await counts too: a sync throw would
+  // otherwise reject the show's chain and every later send would never run
+  try {
+    sent = send();
+  } catch (error) {
+    sent = Promise.reject(error);
+  }
+  return sent.catch((error: unknown) =>
     unstable_isUnrecognizedActionError(error) ? OUTDATED : THREW,
   );
+};
 
 /**
  * One chain per show: a run's requests never interleave with another run's

@@ -68,6 +68,12 @@ export default function Toaster() {
     if (runtime) {
       return;
     }
+    // a load that finished between the render and this effect told no one
+    const loaded = getToastRuntime();
+    if (loaded) {
+      setRuntime(loaded);
+      return;
+    }
     const stop = onToastRuntime(setRuntime);
     const cancel = whenIdle(preloadToastRuntime, IDLE_PRELOAD);
     return () => {

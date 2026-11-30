@@ -22,7 +22,6 @@ export default function UpNextItemCard({
   actions,
   art,
   backdropClassName,
-  episodeEnd,
   facts,
   href,
   item,
@@ -38,8 +37,6 @@ export default function UpNextItemCard({
   art: UpNextArt | null;
   /** A tone on the backdrop (`UpNextCard`) */
   backdropClassName?: string;
-  /** A control at the end of the bar's episode line */
-  episodeEnd?: ReactNode;
   facts: ReactNode;
   href: string;
   item: UpNextItem;
@@ -57,7 +54,7 @@ export default function UpNextItemCard({
   const episodeTitle = item.episodeTitle ?? item.title;
   const label = itemLabel(item);
   const bar = (
-    <UpNextBar code={item.code} end={episodeEnd} title={episodeTitle}>
+    <UpNextBar code={item.code} title={episodeTitle}>
       <UpNextProgress item={item} slide={slide} />
     </UpNextBar>
   );

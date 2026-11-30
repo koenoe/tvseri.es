@@ -61,11 +61,8 @@ export const UP_NEXT_ACTIONS =
 export const UP_NEXT_BAR =
   'flex flex-col gap-3 self-stretch rounded-12 p-3.5 md:flex-row md:items-center md:gap-10 md:p-6 md:*:last:min-w-max';
 
-/** The bar's episode line: the code, the title, a control at its end */
+/** The bar's episode line: the code, the title */
 export const UP_NEXT_EPISODE = 'flex min-w-0 items-center gap-2.5 md:gap-3';
-
-/** A control at the end of the episode line, above the card's link */
-export const UP_NEXT_EPISODE_END = 'pointer-events-auto ml-auto';
 
 /** The progress line and its caption: the caption wraps under a narrow line */
 export const UP_NEXT_PROGRESS =

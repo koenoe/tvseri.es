@@ -131,3 +131,71 @@ export const base = (
         };
       }),
   );
+
+/** Every aired episode of a season list, specials too, in order */
+const airedCodes = (list: ReadonlyArray<SeasonInfo>) =>
+  list.flatMap((season) =>
+    Array.from({ length: season.airedEpisodeCount }, (_, index) =>
+      episodeCode({
+        episodeNumber: (season.firstEpisodeNumber ?? 1) + index,
+        seasonNumber: season.seasonNumber,
+      }),
+    ),
+  ) as EpisodeCode[];
+
+/**
+ * A base whose aired episodes are each watched, skipped or open, so done,
+ * finished-through-skips and complete shows come up often, plus a few
+ * records off the aired episodes (unaired, made-up, below a numbered-on
+ * season's first). No code is both watched and skipped.
+ */
+export const progressBase: fc.Arbitrary<SeriesBase> = seasons.chain((list) => {
+  const aired = airedCodes(list);
+  return fc
+    .record({
+      extra: fc.dictionary(codeIn(list), record, { maxKeys: 2 }),
+      favourite: fc.boolean(),
+      marks: fc.tuple(
+        ...aired.map(() =>
+          fc.oneof(
+            { arbitrary: fc.constant('watched' as const), weight: 3 },
+            { arbitrary: fc.constant('skipped' as const), weight: 1 },
+            { arbitrary: fc.constant('open' as const), weight: 1 },
+          ),
+        ),
+      ),
+      records: fc.array(record, {
+        maxLength: aired.length,
+        minLength: aired.length,
+      }),
+      watchlisted: fc.boolean(),
+    })
+    .map(({ extra, favourite, marks, records, watchlisted }): SeriesBase => {
+      const watched: Record<EpisodeCode, WatchRecord> = {};
+      const skipped: EpisodeCode[] = [];
+      aired.forEach((code, index) => {
+        if (marks[index] === 'watched') {
+          watched[code] = records[index]!;
+        } else if (marks[index] === 'skipped') {
+          skipped.push(code);
+        }
+      });
+      const open = new Set(aired.filter((_, index) => marks[index] === 'open'));
+      for (const [code, each] of Object.entries(extra)) {
+        if (
+          !skipped.includes(code as EpisodeCode) &&
+          !open.has(code as EpisodeCode)
+        ) {
+          watched[code as EpisodeCode] = each;
+        }
+      }
+      return {
+        prefs: null,
+        seasons: list,
+        seriesId: 7,
+        skipped: skipped.sort(),
+        status: { isFavorited: favourite, isWatchlisted: watchlisted },
+        watched,
+      };
+    });
+});

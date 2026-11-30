@@ -211,7 +211,7 @@ const yearsArb = fc
 /** Every month key with regular episodes in the years */
 const keysWithEpisodes = (years: StatsYears['years']) =>
   years.flatMap((year) =>
-    year.months.flatMap((month, index) =>
+    (year.months ?? []).flatMap((month, index) =>
       month.episodes > 0
         ? [`${year.year}-${String(index + 1).padStart(2, '0')}`]
         : [],

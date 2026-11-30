@@ -93,9 +93,7 @@ const historyArb = (maxLength: number, size: fc.SizeForArbitrary = 'max') =>
       ),
     );
 
-type Stored = ReturnType<typeof record>;
-
-const seed = (records: ReadonlyArray<Stored>) => {
+const seed = (records: ReadonlyArray<Readonly<Record<string, unknown>>>) => {
   db.reset();
   seedUser();
   seedUser({ id: OTHER_USER_ID });

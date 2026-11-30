@@ -1536,7 +1536,7 @@ describe('a played-but-unfinished episode', () => {
     });
   });
 
-  it('asks Netflix for the page’s positions once, for its episodes only', async () => {
+  it('asks Netflix for the page’s positions once, its films’ too', async () => {
     await seedConnection();
     pages = [
       [
@@ -1547,6 +1547,35 @@ describe('a played-but-unfinished episode', () => {
     await syncNow();
     await runQueued();
     expect(progressCalls).toBe(1);
+  });
+
+  it('counts a film only when played to the end, by the same rule', async () => {
+    await seedConnection();
+    pages = [
+      [
+        film(103, 'Finished Film', NOW - DAY),
+        film(102, 'Half a Film', NOW - 2 * DAY),
+        film(104, 'Unmeasured Film', NOW - 3 * DAY),
+        episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - 4 * DAY),
+      ],
+    ];
+    unfinished = new Set([102]);
+    unmeasured = new Set([104]);
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+    expect((await status()).sync).toMatchObject({ films: 1, written: 1 });
+  });
+
+  it('reads on past a page of films stopped partway: not the end', async () => {
+    await seedConnection();
+    pages = [
+      [film(102, 'Half a Film', NOW - DAY)],
+      [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - 2 * DAY)],
+    ];
+    unfinished = new Set([102]);
+    await syncNow();
+    expect(await runQueued()).toBe('done');
+    expect(watched().map((mark) => mark.episodeNumber)).toEqual([1]);
   });
 });
 

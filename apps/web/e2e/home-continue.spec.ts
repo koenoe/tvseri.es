@@ -51,8 +51,8 @@ test.describe('at 1440', () => {
     await setLibraryHint(context, 'kit', [136315]);
   });
 
-  // A failed profile read closed the held space, and the failed row was
-  // shorter than the placeholder (c0a72921a on redesign-local-history)
+  // a failed profile read closed the held space, and the failed row was
+  // shorter than its placeholder
   test('a late answer: the pulsing placeholder, then the row; a failure keeps the space and heals on the next visit', async ({
     page,
   }) => {
@@ -113,7 +113,7 @@ test.describe('at 1440', () => {
     await expect(failed(page)).toHaveCount(0);
   });
 
-  // It closed the held space as if signed out (c0a72921a on redesign-local-history)
+  // it closed the held space, as if signed out
   test('the profile read failing is a failed row, not a signed-out page', async ({
     page,
   }) => {

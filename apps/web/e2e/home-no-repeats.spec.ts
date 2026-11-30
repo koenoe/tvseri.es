@@ -65,7 +65,7 @@ const arrived = (page: Page) =>
     )
     .toBe(0);
 
-// Home drew the same series in several rows (88d9961b9)
+// Home drew the same series in several rows
 test('no show twice on Home, signed out and signed in', async ({
   context,
   page,

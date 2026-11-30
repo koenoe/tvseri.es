@@ -12,8 +12,7 @@ import {
 /**
  * Home holds its text on a small phone (`helpers/overflow.ts`): no sideways
  * scroll, no text outside its card, no value cut without an ellipsis, no
- * control under something else. Each check is a layout bug Home had, named
- * with its fix (on redesign-local-history).
+ * control under something else. Each check is a layout bug Home had.
  *
  * The moments rotate by day, so the page is pinned to days that draw the
  * kinds checked (`/dev/home?day=`, served in this build only: it compiles
@@ -56,7 +55,6 @@ test.describe('home overflow at 360px', () => {
   });
 
   // a picked place's hidden label widened the page past a phone's screen
-  // (c6e680027)
   test(`${SIGNED_OUT_DAY.day} signed out`, async ({ page }) => {
     await page.goto(`/dev/home?day=${SIGNED_OUT_DAY.day}`);
     await expect(heading(page, SIGNED_OUT_DAY.feature)).toBeVisible();
@@ -68,7 +66,7 @@ test.describe('home overflow at 360px', () => {
 
   // the heavy viewer (`marathonwatcher-2026`): long titles, a 1,048-episode
   // season in the tile, a 26-episode season in the lane row (the
-  // tile and the row once set the page 429px wide on a phone: fa22560ba)
+  // tile and the row once set the page 429px wide on a phone)
   test('heavy viewer signed in', async ({ context, page }) => {
     await signInAs(context, 'marathonwatcher-2026');
     await page.goto(`/dev/home?day=${SIGNED_IN_DAY}`);
@@ -81,7 +79,7 @@ test.describe('home overflow at 360px', () => {
   // Posters stay inside their card on a phone: the picker's fan is
   // clipped by its card (its outer posters run under the card's edges by
   // design) and If you liked's row stays in the card's padding (it was
-  // cut by the card's rounded edge: e72a741c1)
+  // cut by the card's rounded edge)
   test('posters stay inside their cards', async ({ context, page }) => {
     await signInAs(context, 'alex');
     await page.goto('/dev/home?day=2026-11-10');
@@ -144,7 +142,6 @@ test.describe('home overflow at 360px', () => {
 
   // At 360 the 328px premiere ticket filled the column and the
   // next one no longer peeked: it reads as a rail at every phone width
-  // (e06d7bb3f)
   test('the next premiere ticket peeks', async ({ context, page }) => {
     await signInAs(context, 'alex');
     await page.goto('/');
@@ -161,7 +158,7 @@ test.describe('home overflow at 360px', () => {
 
   // the preview page itself, where every block and its placeholder sit
   // one under the other (the Binge and Where are they set? placeholders'
-  // buttons once didn't shrink, 56px past a 360 screen: d1f9ac01f)
+  // buttons once didn't shrink, 56px past a 360 screen)
   test('/dev/home itself', async ({ page }) => {
     await page.goto('/dev/home');
     await expect(page.locator('#toy-ghost-versus')).toBeAttached();
@@ -176,7 +173,7 @@ test.describe('home overflow at 360px', () => {
 });
 
 // Did you know's text ran under its pager at 800 with the longest real
-// titles (337c7803b)
+// titles
 test.describe('home overflow at 800px', () => {
   test.use({ viewport: { height: 900, width: 800 } });
 

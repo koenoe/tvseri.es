@@ -131,8 +131,8 @@ const expectRuns = (page: Page, before: string | null | undefined) =>
     })
     .not.toBe(before);
 
-// The slideshow kept changing the page colour while the owner read below
-// it (7ebe49b61 on redesign-local-history)
+// The slideshow kept changing the page colour while the reader was below
+// it or in search
 test('it holds while the reader is elsewhere, scrolled away or under search; back, it runs', async ({
   page,
 }) => {

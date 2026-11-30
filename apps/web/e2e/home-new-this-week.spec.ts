@@ -27,7 +27,6 @@ test('a tile opens the show', async ({ page }) => {
 
 // Signed in, Home holds each shared row twice (the shared copy hidden): with
 // one id for both, the arrows measured the hidden copy and never showed
-// (a24f1a433)
 test('signed in, every id on Home is unique and the shared rows get their arrows', async ({
   context,
   page,

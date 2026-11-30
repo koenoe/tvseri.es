@@ -6,9 +6,9 @@ import { setLibraryHint, signInAs, stubFault } from './helpers/session';
 /**
  * On an If you liked X day a viewer with an empty library gets the toy, not
  * that card: the pre-paint `data-home="new"` hint must hold the toy's
- * placeholder, or the slot changed height when it streamed in (43px at 1440
- * for Where are they set?: 9863eaf58 on redesign-local-history). The day is
- * pinned through `/dev/home?day=` (served in the e2e build only).
+ * placeholder: it held If you liked's, and the slot changed height when it
+ * streamed in (43px at 1440 for Where are they set?). The day is pinned
+ * through `/dev/home?day=` (served in the e2e build only).
  */
 
 /** Tue 10 Nov 2026: If you liked X signed in, Where are they set? signed out */

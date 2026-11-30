@@ -25,7 +25,7 @@ export type FakeMarker = Readonly<{
   runtime: number;
 }>;
 
-export const SIGNED_IN_COOKIE = 'signed-in-cookie';
+const SIGNED_IN_COOKIE = 'signed-in-cookie';
 export const BEARER = 'fake-bearer-signed-in';
 const ANONYMOUS_BEARER = 'fake-bearer-anonymous';
 

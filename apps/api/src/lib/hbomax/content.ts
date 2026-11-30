@@ -19,7 +19,7 @@ const isoOf = (at: number) => new Date(at).toISOString().replace('.000Z', 'Z');
  * Ids go into paths and queries as they are (the web app sends brackets and
  * commas unencoded), so anything else is a changed listing
  */
-export const VideoIdSchema = v.pipe(v.string(), v.regex(/^[\w-]{1,64}$/));
+const VideoIdSchema = v.pipe(v.string(), v.regex(/^[\w-]{1,64}$/));
 
 /** The query as the web app writes it, values known to be URL-safe */
 const queryOf = (params: Readonly<Record<string, string>>) =>

@@ -76,7 +76,7 @@ function AppSidebarComponent(props: React.ComponentProps<typeof Sidebar>) {
   });
 
   return (
-    <Sidebar collapsible="offcanvas" variant="inset" {...props}>
+    <Sidebar {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

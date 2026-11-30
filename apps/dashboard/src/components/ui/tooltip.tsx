@@ -5,29 +5,11 @@ import type * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-function TooltipProvider({
-  delayDuration = 0,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+function Tooltip(props: React.ComponentProps<typeof TooltipPrimitive.Root>) {
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
-      {...props}
-    />
-  );
-}
-
-function Tooltip({
-  delayDuration,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root> & {
-  delayDuration?: number;
-}) {
-  return (
-    <TooltipProvider delayDuration={delayDuration}>
+    <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={0}>
       <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-    </TooltipProvider>
+    </TooltipPrimitive.Provider>
   );
 }
 

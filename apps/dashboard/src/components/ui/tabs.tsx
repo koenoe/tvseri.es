@@ -27,14 +27,11 @@ const tabsListVariants = cva(
   'group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col max-lg:flex-row! max-lg:items-stretch! max-lg:justify-start!',
   {
     defaultVariants: {
-      variant: 'default',
+      variant: 'card',
     },
     variants: {
       variant: {
         card: 'gap-0 bg-transparent rounded-xl border overflow-hidden min-w-56 max-lg:w-full max-lg:overflow-x-auto max-lg:scrollbar-hide max-lg:rounded-xl max-lg:min-w-0',
-        default:
-          'rounded-4xl p-0.75 group-data-horizontal/tabs:h-9 group-data-vertical/tabs:rounded-2xl bg-muted',
-        line: 'gap-1 bg-transparent rounded-none',
       },
     },
   },
@@ -43,7 +40,7 @@ const tabsListVariants = cva(
 type TabsListProps = ComponentProps<typeof TabsPrimitive.List> &
   VariantProps<typeof tabsListVariants>;
 
-function TabsList({ className, variant = 'default', ...props }: TabsListProps) {
+function TabsList({ className, variant = 'card', ...props }: TabsListProps) {
   const classes = cn(tabsListVariants({ variant }), className);
   return (
     <TabsPrimitive.List

@@ -86,7 +86,6 @@ export function pressMark(
 /** The key of a control that follows the show's Next up (pill, lane, row) */
 export const nextKey = (seriesId: number) => `${seriesId}:next`;
 
-/** The key of one episode's controls */
 export const episodeKey = (seriesId: number, code: string) =>
   `${seriesId}:${code}`;
 

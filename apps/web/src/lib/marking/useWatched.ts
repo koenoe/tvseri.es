@@ -11,12 +11,10 @@ import { librarySets } from './librarySets';
  * lines whose answer changed, not every tile on the page. `false` / 0 while loading, on the server and signed out.
  */
 
-/** Whether the viewer has watched the show */
 export function useIsWatched(id: number): boolean {
   return useLibrarySelect((ids) => librarySets(ids).watched.has(id), false);
 }
 
-/** How many of `ids` the viewer has watched */
 export function useWatchedCount(ids: ReadonlyArray<number>): number {
   return useLibrarySelect((library) => {
     const { watched } = librarySets(library);

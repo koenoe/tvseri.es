@@ -102,8 +102,21 @@ const aWorld: fc.Arbitrary<World> = fc.record({
 
 const showOf = (world: World, id: number) => world.shows[id - 1]!;
 
-/** A fresh world with this library and TMDB; `genreList` false: TMDB refuses it (a 400, which isn't retried) */
-const setUp = (world: World, { genreList = true } = {}) => {
+/**
+ * A fresh world with this library and TMDB. `genreList` false: TMDB refuses
+ * the genre list (a 400, which isn't retried). `shows`: TMDB knows every
+ * show, none (404) or refuses them (400).
+ */
+const setUp = (
+  world: World,
+  {
+    genreList = true,
+    shows = 'known',
+  }: Readonly<{
+    genreList?: boolean;
+    shows?: 'known' | 'unknown' | 'fails';
+  }> = {},
+) => {
   resetTestState();
   seedUser();
   db.seed(
@@ -141,6 +154,9 @@ const setUp = (world: World, { genreList = true } = {}) => {
     (url) =>
       url.host === 'api.themoviedb.org' && /^\/3\/tv\/\d+$/.test(url.pathname),
     (url) => {
+      if (shows !== 'known') {
+        return { body: {}, status: shows === 'unknown' ? 404 : 400 };
+      }
       const id = Number(url.pathname.split('/').at(-1));
       const show = showOf(world, id);
       return {
@@ -289,6 +305,77 @@ describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () =
         },
       ),
       { ...RUNS, numRuns: 10 },
+    );
+  });
+});
+
+describe('the picks’ shared candidates in the Cache table (properties, home-26)', () => {
+  const PICKS_KEY = 'CACHE#home:because:';
+
+  it('a show TMDB doesn’t know is never stored', async () => {
+    await fc.assert(
+      fc.asyncProperty(aWorld, async (world) => {
+        setUp(world, { shows: 'unknown' });
+        const { body } = await get<BecauseYouWatched>(
+          `/me/home/because-you-watched?date=${DATE}`,
+        );
+        expect(body).toEqual({ items: [], source: null });
+        expect(
+          db
+            .dump('Cache')
+            .filter((item) => String(item.pk).startsWith(PICKS_KEY)),
+        ).toEqual([]);
+      }),
+      { ...RUNS, numRuns: 10 },
+    );
+  });
+
+  it('when TMDB fails, an expired copy still in the table is served', async () => {
+    const aStored = fc.record({
+      favourite: anId,
+      library: aLibrary,
+      picked: ids(15),
+    });
+    await fc.assert(
+      fc.asyncProperty(
+        aWorld,
+        aStored,
+        async (world, { favourite, library, picked }) => {
+          const only = { ...library, FAVORITES: [favourite] };
+          setUp({ ...world, library: only }, { shows: 'fails' });
+          const items = picked
+            .filter((id) => id !== favourite)
+            .map((id) => ({
+              reason: { kind: 'recommendation', label: '' },
+              series: { genres: [], id, posterImage: 'p', title: `Show ${id}` },
+            }));
+          db.seed('Cache', [
+            {
+              createdAt: '2026-11-01T00:00:00.000Z',
+              expiresAt: Math.floor(Date.now() / 1000) - 60,
+              pk: `${PICKS_KEY}v4:${favourite}`,
+              value: JSON.stringify({
+                items,
+                series: { id: favourite, title: `Show ${favourite}` },
+                title: `Show ${favourite}`,
+              }),
+            },
+          ]);
+          const { body, status } = await get<BecauseYouWatched>(
+            `/me/home/because-you-watched?date=${DATE}`,
+          );
+          expect(status).toBe(200);
+          expect(body.source?.id).toBe(favourite);
+          const owned = libraryIds(only);
+          expect(body.items.map((item) => item.series.id)).toEqual(
+            items
+              .map((item) => item.series.id)
+              .filter((id) => !owned.has(id))
+              .slice(0, 12),
+          );
+        },
+      ),
+      { ...RUNS, numRuns: 15 },
     );
   });
 });

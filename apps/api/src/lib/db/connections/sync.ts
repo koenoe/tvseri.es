@@ -5,6 +5,7 @@ import type {
   ConnectionService,
   ConnectionSyncError,
 } from '@tvseri.es/schemas';
+import { DAY_MS } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { writeIf } from '../conditional';
@@ -27,7 +28,6 @@ export const isSyncStalled = (
   (sync.state === 'queued' || sync.state === 'running') &&
   sync.heartbeatAt < now - SYNC_STALE_MS;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Later syncs read back past the last synced watch date by this much */
 const OVERLAP_MS = 2 * DAY_MS;
 

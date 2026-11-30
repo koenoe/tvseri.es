@@ -127,12 +127,11 @@ export type AwardCard = Readonly<{
 /** One card per family, most wins first, four at most. */
 export function awardCards(
   awards: PersonAwards | null,
-  limit = 4,
 ): ReadonlyArray<AwardCard> {
   if (!awards) {
     return [];
   }
-  const cards = ranked(awards.groups, LANE).slice(0, limit);
+  const cards = ranked(awards.groups, LANE).slice(0, 4);
   const single = cards.length === 1;
   return cards.map((group) => {
     const won = group.wins > 0;

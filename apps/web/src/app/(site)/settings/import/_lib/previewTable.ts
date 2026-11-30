@@ -62,10 +62,9 @@ export function previewRows(
   dateOrder: DateOrder,
   providers: ReadonlyArray<Provider>,
   posters: Readonly<Record<string, string>>,
-  now: number = Date.now(),
 ): ReadonlyArray<PreviewRow> {
   const names = providers.map((provider) => provider.name);
-  const options = { now, providers: names };
+  const options = { now: Date.now(), providers: names };
   return rows.slice(0, PREVIEW_ROWS).map((raw, index) => {
     const cell = (field: FieldKey) =>
       previewCell(raw, mapping, field, dateOrder, options);
@@ -92,11 +91,11 @@ export function dateExampleOf(
   rows: ReadonlyArray<Record<string, unknown>>,
   mapping: ColumnMapping,
   dateOrder: DateOrder,
-  now: number = Date.now(),
 ): Readonly<{ raw: string; read: string }> | null {
   if (!mapping.date) {
     return null;
   }
+  const now = Date.now();
   for (const raw of rows.slice(0, 200)) {
     const cell = previewCell(raw, mapping, 'date', dateOrder, { now });
     if (!cell.bad && !cell.noDate) {

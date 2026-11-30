@@ -5,7 +5,7 @@ import type {
   TmdbResponse,
 } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
-import { createInstrumentedFetch } from '@/lib/metrics';
+import { createInstrumentedFetch } from '@/lib/metrics/instrumented-fetch';
 import { upstreamBaseUrl } from '@/lib/upstream/baseUrl';
 import { breakerFor } from '@/lib/upstream/breaker';
 import { budgetFor } from '@/lib/upstream/budget';

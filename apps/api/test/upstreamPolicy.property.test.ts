@@ -7,7 +7,7 @@ import {
   UPSTREAM_RETRY_DELAY,
 } from '@/constants';
 import { runWithDeadline } from '@/lib/deadline';
-import { createInstrumentedFetch } from '@/lib/metrics';
+import { createInstrumentedFetch } from '@/lib/metrics/instrumented-fetch';
 import type { Breaker, Verdict } from '@/lib/upstream/breaker';
 import type { Budget } from '@/lib/upstream/budget';
 import { UpstreamUnavailableError } from '@/lib/upstream/errors';

@@ -2,7 +2,7 @@ import type { BetterFetchOption } from '@better-fetch/fetch';
 import { Resource } from 'sst';
 import { getCacheEntry, setCacheItem } from '@/lib/db/cache';
 import { claim } from '@/lib/db/cache/singleFlight';
-import { createInstrumentedFetch } from '@/lib/metrics';
+import { createInstrumentedFetch } from '@/lib/metrics/instrumented-fetch';
 import { takeAllowanceOrThrow } from '@/lib/upstream/allowance';
 import { upstreamBaseUrl } from '@/lib/upstream/baseUrl';
 import { breakerFor } from '@/lib/upstream/breaker';

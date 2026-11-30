@@ -27,6 +27,16 @@ const queryOf = (params: Readonly<Record<string, string>>) =>
     .map(([key, value]) => `${key}=${value}`)
     .join('&');
 
+const getContent = async (
+  session: HboSession,
+  path: string,
+  params: Readonly<Record<string, string>>,
+): Promise<Readonly<{ body: unknown; ok: true }> | ReadFailure> =>
+  getHbo(
+    session,
+    `${session.hosts.content}/content/${path}?${queryOf(params)}`,
+  );
+
 const ListingSchema = v.object({
   data: v.array(v.object({ id: VideoIdSchema })),
   meta: v.optional(v.object({ totalPages: v.number() })),
@@ -36,17 +46,13 @@ const ListingSchema = v.object({
 export const listPageOf =
   (session: HboSession): ListPage =>
   async (window, page) => {
-    const query = queryOf({
+    const read = await getContent(session, 'videos', {
       'filter[firstAvailableDate.gte]': isoOf(window.gte),
       'filter[firstAvailableDate.lt]': isoOf(window.lt),
       'filter[videoType]': window.type,
       'page[number]': String(page),
       'page[size]': String(PAGE_SIZE),
     });
-    const read = await getHbo(
-      session,
-      `${session.hosts.content}/content/videos?${query}`,
-    );
     if (!read.ok) {
       return read;
     }
@@ -105,8 +111,53 @@ const NamingSchema = v.object({
   ),
 });
 
-/** Videos named a request: the most `filter[id]` takes in one page */
+const ShowsSchema = v.object({
+  data: v.array(
+    v.object({
+      attributes: v.object({ name: v.optional(v.string()) }),
+      id: v.string(),
+    }),
+  ),
+});
+
+/** Ids a request: the most `filter[id]` takes in one page */
 const NAMED_AT_ONCE = 20;
+
+/**
+ * Show names the videos didn't bring along: `include=show` is the research's
+ * word, not seen answering; `/content/shows` by id is
+ */
+const nameShows = async (
+  session: HboSession,
+  ids: ReadonlyArray<string>,
+  pace: () => Promise<void>,
+): Promise<
+  Readonly<{ names: Map<string, string>; ok: true }> | ReadFailure
+> => {
+  const names = new Map<string, string>();
+  for (const batch of chunk([...ids], NAMED_AT_ONCE)) {
+    await pace();
+    const read = await getContent(session, 'shows', {
+      'filter[id]': batch.join(','),
+      'page[size]': String(NAMED_AT_ONCE),
+    });
+    if (!read.ok) {
+      return read;
+    }
+    const parsed = v.safeParse(ShowsSchema, read.body);
+    if (!parsed.success) {
+      return readFailure('changed');
+    }
+    for (const { attributes, id } of parsed.output.data) {
+      if (attributes.name) {
+        names.set(id, attributes.name);
+      }
+    }
+  }
+  return { names, ok: true };
+};
+
+type Video = v.InferOutput<typeof NamingSchema>['data'][number];
 
 /** Played videos by id, each with its show's name; an id the catalogue lost is absent */
 export const nameVideos = async (
@@ -116,18 +167,15 @@ export const nameVideos = async (
 ): Promise<
   Readonly<{ ok: true; videos: ReadonlyMap<string, NamedVideo> }> | ReadFailure
 > => {
-  const videos = new Map<string, NamedVideo>();
+  const found: Video[] = [];
+  const shows = new Map<string, string>();
   for (const batch of chunk([...ids], NAMED_AT_ONCE)) {
     await pace();
-    const query = queryOf({
+    const read = await getContent(session, 'videos', {
       'filter[id]': batch.join(','),
       include: 'show',
       'page[size]': String(NAMED_AT_ONCE),
     });
-    const read = await getHbo(
-      session,
-      `${session.hosts.content}/content/videos?${query}`,
-    );
     if (!read.ok) {
       return read;
     }
@@ -135,18 +183,38 @@ export const nameVideos = async (
     if (!parsed.success) {
       return readFailure('changed');
     }
-    const shows = new Map(
-      parsed.output.included
-        .filter(({ type }) => type === 'show')
-        .map(({ attributes, id }) => [id, attributes?.name ?? null]),
-    );
-    for (const { attributes, id, relationships } of parsed.output.data) {
-      const showId = relationships?.show?.data?.id;
-      videos.set(id, {
-        ...attributes,
-        showName: showId ? (shows.get(showId) ?? null) : null,
-      });
+    found.push(...parsed.output.data);
+    for (const { attributes, id, type } of parsed.output.included) {
+      if (type === 'show' && attributes?.name) {
+        shows.set(id, attributes.name);
+      }
     }
+  }
+  const showOf = (video: Video) => video.relationships?.show?.data?.id ?? null;
+  const unnamed = [
+    ...new Set(
+      found.flatMap((video) => {
+        const show = showOf(video);
+        return show && !shows.has(show) ? [show] : [];
+      }),
+    ),
+  ];
+  if (unnamed.length > 0) {
+    const looked = await nameShows(session, unnamed, pace);
+    if (!looked.ok) {
+      return looked;
+    }
+    for (const [id, name] of looked.names) {
+      shows.set(id, name);
+    }
+  }
+  const videos = new Map<string, NamedVideo>();
+  for (const video of found) {
+    const show = showOf(video);
+    videos.set(video.id, {
+      ...video.attributes,
+      showName: show ? (shows.get(show) ?? null) : null,
+    });
   }
   return { ok: true, videos };
 };

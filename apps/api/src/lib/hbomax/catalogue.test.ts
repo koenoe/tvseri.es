@@ -132,6 +132,23 @@ describe('prepareCatalogue', () => {
     }
   });
 
+  // A relaunch makes a whole library available at one instant: no date
+  // split helps, so the window is read whole, a step at a time
+  it('reads titles sharing one timestamp across steps', async () => {
+    const launch = Date.parse('2025-10-25T23:00:00Z');
+    const videos = videosOf(4000, launch, 0);
+    const { listPage } = lister(videos);
+    const { result, steps } = await prepareFully(listPage, { budget: 40 });
+    expect(steps).toBeGreaterThan(5);
+    expect(result.ok && 'ids' in result && new Set(result.ids).size).toBe(4000);
+  });
+
+  it('refuses to lose rows past 10,000 sharing one timestamp', async () => {
+    const videos = videosOf(10_500, Date.parse('2025-10-25T23:00:00Z'), 0);
+    const { result } = await prepareFully(lister(videos).listPage);
+    expect(result).toEqual({ ok: false, reason: 'changed' });
+  });
+
   it('resumes where the last step ran out of time', async () => {
     const videos = videosOf(6000, Date.parse('2025-01-01'), 300 * DAY);
     const { listPage, calls } = lister(videos);

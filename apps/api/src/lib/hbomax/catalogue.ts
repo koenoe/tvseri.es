@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { chunk } from '@tvseri.es/utils';
 
 import { readFailure } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
@@ -20,8 +19,8 @@ import {
  * The listing pages by first-available date, 20 rows a page and no row past
  * the 10,000th, so a window with too many pages is split in two until each
  * is small. It takes about 1,000 requests, more than one sync step has time
- * for: each step lists windows while it has time and stores its progress,
- * then asks for a fresh step (`pending`). The sweep that follows needs a
+ * for: each step lists pages while it has time, storing its progress after
+ * each, then asks for a fresh step (`pending`). The sweep that follows needs a
  * whole step of its own, so a step that listed anything never sweeps. Two
  * members listing at once each list on their own progress (keyed by the
  * builder) and the later list wins, so neither waits on a lock.
@@ -55,15 +54,26 @@ type Head = Readonly<{
   parts: ReadonlyArray<string>;
 }>;
 
+/** A window still to list, and how far it got */
+type Pending = CatalogueWindow &
+  Readonly<{
+    /** The next page to read (from 1) */
+    next?: number;
+    /** Its pages, from its first */
+    pages?: number;
+  }>;
+
 type Build = Readonly<{
   /** The stored head's parts a refresh adds to */
   base: ReadonlyArray<string>;
+  /** Ids listed and not yet in a part: fewer than `PART_IDS` once stored */
+  buffer: ReadonlyArray<string>;
   builtAt: number;
   count: number;
   id: string;
   parts: ReadonlyArray<string>;
   until: number;
-  windows: ReadonlyArray<CatalogueWindow>;
+  windows: ReadonlyArray<Pending>;
 }>;
 
 const HOUR = 3_600_000;
@@ -72,7 +82,7 @@ const DAY = 24 * HOUR;
 const TYPES = ['EPISODE', 'MOVIE'] as const;
 /** Before the earliest first-available date anyone has seen */
 const FLOOR = Date.UTC(1900, 0, 1);
-/** A window holding more pages is split: a few minutes' reading at most */
+/** A window holding more pages is split */
 const WINDOW_PAGES = 100;
 /** The listing shows no row past 10,000: 500 pages of 20 */
 const LAST_PAGE = 500;
@@ -105,6 +115,7 @@ const startBuild = (head: Head | null, now: number): Build => {
   const refresh = head !== null && now - head.builtAt < REBUILD_AFTER;
   return {
     base: refresh ? head.parts : [],
+    buffer: [],
     builtAt: refresh ? head.builtAt : until,
     count: refresh ? head.count : 0,
     id: randomUUID(),
@@ -122,53 +133,61 @@ const halves = (window: CatalogueWindow): CatalogueWindow[] => {
   ];
 };
 
-type WindowRead =
-  | Readonly<{ ids: ReadonlyArray<string>; ok: true }>
-  | Readonly<{ ok: true; split: ReadonlyArray<CatalogueWindow> }>
-  | ReadFailure;
-
-const readWindow = async (
-  window: CatalogueWindow,
+/**
+ * The top window's next page: its ids buffered, or, on a first page with too
+ * many pages, the window split in two
+ */
+const readNext = async (
+  build: Build,
   listPage: ListPage,
-): Promise<WindowRead> => {
-  const first = await listPage(window, 1);
-  if (!first.ok) {
-    return first;
+): Promise<Build | ReadFailure> => {
+  const { gte, lt, next = 1, pages, type } = build.windows.at(-1) as Pending;
+  const window = { gte, lt, type };
+  const rest = build.windows.slice(0, -1);
+  const read = await listPage(window, next);
+  if (!read.ok) {
+    return read;
   }
-  const { totalPages } = first;
-  if (totalPages > WINDOW_PAGES) {
-    if (window.lt - window.gte > MIN_SPAN) {
-      return { ok: true, split: halves(window) };
+  if (next === 1 && read.totalPages > WINDOW_PAGES) {
+    if (lt - gte > MIN_SPAN) {
+      return { ...build, windows: [...rest, ...halves(window)] };
     }
     // Over 10,000 titles first available within one minute: rows would be lost
-    if (totalPages >= LAST_PAGE) {
+    if (read.totalPages >= LAST_PAGE) {
       return readFailure('changed');
     }
   }
-  const ids = [...first.ids];
-  for (let page = 2; page <= totalPages; page++) {
-    const read = await listPage(window, page);
-    if (!read.ok) {
-      return read;
-    }
-    ids.push(...read.ids);
-  }
-  return { ids, ok: true };
+  const total = pages ?? read.totalPages;
+  return {
+    ...build,
+    buffer: [...build.buffer, ...read.ids],
+    count: build.count + read.ids.length,
+    windows:
+      next >= total
+        ? rest
+        : [...rest, { ...window, next: next + 1, pages: total }],
+  };
 };
 
-/** Each window's ids as their own parts, then the progress that points at them */
-const keepWindow = async (
+/** Full parts out of the buffer (all of it at the end), each its own item */
+const flush = async (
   market: string,
   build: Build,
-  ids: ReadonlyArray<string>,
+  all = false,
 ): Promise<Build> => {
   let next = build;
-  for (const part of chunk([...ids], PART_IDS)) {
+  while (next.buffer.length >= PART_IDS || (all && next.buffer.length > 0)) {
     const key = partKey(market, next);
-    await setCacheItem(key, part, { ttl: KEEP_SECONDS });
-    next = { ...next, parts: [...next.parts, key] };
+    await setCacheItem(key, next.buffer.slice(0, PART_IDS), {
+      ttl: KEEP_SECONDS,
+    });
+    next = {
+      ...next,
+      buffer: next.buffer.slice(PART_IDS),
+      parts: [...next.parts, key],
+    };
   }
-  return { ...next, count: next.count + ids.length };
+  return next;
 };
 
 const readHead = async (
@@ -219,17 +238,13 @@ export const prepareCatalogue = async ({
   }
   const progressKey = buildKey(market, builder);
   let build = (await getCacheItem<Build>(progressKey)) ?? startBuild(head, now);
+  // Stored after every page: a step cut short reads no page twice
   while (build.windows.length > 0 && hasTime()) {
-    const window = build.windows.at(-1) as CatalogueWindow;
-    const rest = build.windows.slice(0, -1);
-    const read = await readWindow(window, listPage);
-    if (!read.ok) {
+    const read = await readNext(build, listPage);
+    if ('ok' in read) {
       return read;
     }
-    build =
-      'split' in read
-        ? { ...build, windows: [...rest, ...read.split] }
-        : { ...(await keepWindow(market, build, read.ids)), windows: rest };
+    build = await flush(market, read);
     await setCacheItem(progressKey, build, { ttl: BUILD_SECONDS });
   }
   if (build.windows.length > 0) {
@@ -240,6 +255,7 @@ export const prepareCatalogue = async ({
     await deleteExistingCacheItems([progressKey]);
     return readFailure('changed');
   }
+  build = await flush(market, build, true);
   // A list read later wins over one read earlier, whoever stores last
   await setCacheItemAsOf<Head>(
     headKey(market),

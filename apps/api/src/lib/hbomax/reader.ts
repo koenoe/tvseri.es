@@ -101,8 +101,14 @@ const entriesOf = async (
     return named;
   }
   let unknown = 0;
+  let nameless = 0;
+  let episodes = 0;
   const entries = plays.flatMap((play, at): HistoryEntry[] => {
     const video = named.videos.get(play.videoId);
+    episodes += video?.videoType === 'EPISODE' ? 1 : 0;
+    if (video?.videoType === 'EPISODE' && !video.showName) {
+      nameless += 1;
+    }
     if (!video || (video.videoType === 'EPISODE' && !video.showName)) {
       unknown += 1;
       return [];
@@ -119,6 +125,11 @@ const entriesOf = async (
     // An unfinished film is nothing to count or suggest
     return row ? [{ key, row, unfinished: true, watchedAt }] : [];
   });
+  // Not one show named: the naming changed, and skipping them all would
+  // read as no history
+  if (episodes > 0 && nameless === episodes) {
+    return readFailure('changed');
+  }
   if (unknown > 0) {
     console.warn(
       `[${LABEL}] ${unknown} plays left out: the catalogue can’t name them`,

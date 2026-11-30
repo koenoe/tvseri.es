@@ -336,6 +336,22 @@ describe('hbomaxReader.readPage', () => {
     }
   });
 
+  it('names the shows by their own lookup when the videos don’t bring them', async () => {
+    hbo.state.includeShows = false;
+    catalogue(10);
+    played(episode('hg-1', 'show-hg', 1, 1), 2895, 2916, T0);
+    const { entries } = await entriesOf();
+    expect(entries[0]?.row?.title).toBe('Heaven’s Gate: The Cult of Cults');
+  });
+
+  // Skipped quietly, every episode would read as no history
+  it('is changed when no played episode can be named', async () => {
+    hbo.state.includeShows = false;
+    catalogue(10);
+    played(episode('hg-1', 'show-unknown', 1, 1), 2895, 2916, T0);
+    expect(await readPage(0)).toEqual({ ok: false, reason: 'changed' });
+  });
+
   it('pages a long history, saying there’s more', async () => {
     catalogue(10);
     for (let n = 0; n < 60; n++) {

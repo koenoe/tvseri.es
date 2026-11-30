@@ -44,6 +44,8 @@ export const fakeHbo = () => {
       Readonly<{ match: (url: URL) => boolean; status: number; text: string }>
     >,
     homeMarket: 'emea',
+    /** Whether naming sends the shows along (`include=show`); unverified */
+    includeShows: true,
     issued: 0,
     markers: new Map<string, FakeMarker>(),
     profiles: [
@@ -130,13 +132,26 @@ export const fakeHbo = () => {
           : {},
         type: 'video',
       })),
-      included: showIds.map((id) => ({
-        attributes: { name: state.shows.get(id) },
-        id,
-        type: 'show',
-      })),
+      included: state.includeShows
+        ? showIds.map((id) => ({
+            attributes: { name: state.shows.get(id) },
+            id,
+            type: 'show',
+          }))
+        : [],
     });
   };
+
+  const shows = (url: URL) =>
+    json({
+      data: (url.searchParams.get('filter[id]') ?? '')
+        .split(',')
+        .flatMap((id) =>
+          state.shows.has(id)
+            ? [{ attributes: { name: state.shows.get(id) }, id, type: 'show' }]
+            : [],
+        ),
+    });
 
   const markers = (url: URL, signedIn: boolean, market: string) => {
     const path = decodeURIComponent(
@@ -262,6 +277,9 @@ export const fakeHbo = () => {
       );
     }
 
+    if (url.pathname === '/content/shows') {
+      return shows(url);
+    }
     if (url.pathname === '/content/videos') {
       return url.searchParams.has('filter[id]') ? naming(url) : listing(url);
     }

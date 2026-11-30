@@ -19,16 +19,16 @@ function Pill({
   );
 }
 
-/** Your history elsewhere: a file import, or Plex */
+/** Your history elsewhere: a connected app (Netflix, Prime Video, iPlayer, Plex), or a file */
 export default function HistoryLinks() {
   return (
     <div className={PILL_ROW}>
-      <Pill glyph={importGlyph} href="/settings/import" label="Import a file" />
       <Pill
         glyph={linkGlyph}
         href="/settings/connected-apps"
-        label="Connect Plex"
+        label="Connect an app"
       />
+      <Pill glyph={importGlyph} href="/settings/import" label="Import a file" />
     </div>
   );
 }

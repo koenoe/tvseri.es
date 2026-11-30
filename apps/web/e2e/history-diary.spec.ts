@@ -261,8 +261,8 @@ test.describe('History on a desktop', () => {
       page.getByRole('link', { name: 'Import a file' }),
     ).toHaveAttribute('href', '/settings/import');
     await expect(
-      page.getByRole('link', { name: 'Connect Plex' }),
-    ).toBeVisible();
+      page.getByRole('link', { name: 'Connect an app' }),
+    ).toHaveAttribute('href', '/settings/connected-apps');
   });
 });
 

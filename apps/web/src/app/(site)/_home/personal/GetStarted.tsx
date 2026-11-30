@@ -25,7 +25,7 @@ export const STEP_COPY = {
     title: 'Series you’ve seen',
   },
   history: {
-    body: 'Import a CSV, or connect Plex to track by itself.',
+    body: 'Connect Netflix, Prime Video, iPlayer or Plex, or import a CSV.',
     number: 3,
     title: 'Your history',
   },
@@ -55,7 +55,7 @@ const steps = (
   {
     ...STEP_COPY.history,
     done: status.steps.history,
-    href: '/settings/import',
+    href: '/settings/connected-apps',
   },
 ];
 

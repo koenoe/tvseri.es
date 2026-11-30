@@ -33,8 +33,8 @@ export default function HistoryDayZero({
         Bring your history in
       </h3>
       <p className="mt-1 text-meta text-white/60">
-        Years of episodes in one go, or every episode you finish from now on.
-        Either is enough.
+        Years of episodes in one go, or every episode you finish on Netflix,
+        Prime Video, iPlayer or Plex from now on. Either is enough.
       </p>
       <div className="mt-4 flex flex-wrap gap-2.5">
         <ButtonLink
@@ -45,7 +45,7 @@ export default function HistoryDayZero({
           Import a file
         </ButtonLink>
         <ButtonLink href="/settings/connected-apps" icon={arrowRightGlyph}>
-          Connect Plex
+          Connect an app
         </ButtonLink>
       </div>
       <p className="mt-4 text-meta text-white/60">

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { saveConnection } from '@/lib/db/connections';
+
 import { db } from './db';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
@@ -73,6 +75,30 @@ describe('Get started', () => {
     seedUser({
       createdAt: new Date(NOW - DAY).toISOString(),
       lastImport: { createdAt: NOW - DAY, importId: 'x', written: 10 },
+    });
+    expect(await status()).toMatchObject({ steps: { history: true } });
+  });
+
+  // a member who connected Netflix (or Prime Video, BBC iPlayer) had their
+  // history step left open: only Plex and an import counted
+  it('counts a connected streaming service as history', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    seedUser({ createdAt: new Date(NOW - DAY).toISOString() });
+    await saveConnection({
+      createdAt: NOW - DAY,
+      lastSyncedAt: null,
+      latestEpisodeTitle: null,
+      latestTitle: null,
+      latestWatchedAt: null,
+      profileId: 'PROFILE',
+      profileName: null,
+      secret: 'sealed',
+      service: 'prime',
+      status: 'ok',
+      total: null,
+      userAgent: null,
+      userId: USER_ID,
+      via: 'extension',
     });
     expect(await status()).toMatchObject({ steps: { history: true } });
   });

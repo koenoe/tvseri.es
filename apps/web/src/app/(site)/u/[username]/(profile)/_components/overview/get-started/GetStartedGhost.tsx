@@ -61,12 +61,12 @@ const LINK_PILL = cn(HISTORY_PILL, FLAT);
 const links = (
   <span className={PILL_ROW}>
     <span className={LINK_PILL}>
-      <Icon glyph={importGlyph} size={15} />
-      Import a file
+      <Icon glyph={linkGlyph} size={15} />
+      Connect an app
     </span>
     <span className={LINK_PILL}>
-      <Icon glyph={linkGlyph} size={15} />
-      Connect Plex
+      <Icon glyph={importGlyph} size={15} />
+      Import a file
     </span>
   </span>
 );

@@ -47,7 +47,7 @@ export const STEPS = [
     title: 'Already seen',
   },
   {
-    line: 'Years of episodes in one go, or every episode you finish on Plex.',
+    line: 'Every episode you finish on Netflix, Prime Video, iPlayer or Plex, or years of episodes in one go.',
     title: 'Your history elsewhere',
   },
 ] as const;

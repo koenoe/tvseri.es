@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useCallback } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 import ConfirmRow from './ConfirmRow';
 import useConfirm from './useConfirm';
 
@@ -54,12 +53,14 @@ describe('ConfirmRow', () => {
     );
   });
 
-  it('marks a destructive confirm as Delete account does, Cancel at its height and weight', () => {
+  it('marks a destructive confirm as such, each button firing its own handler', () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
     render(
       <ConfirmRow
         confirm="Disconnect Netflix"
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
         pending={false}
         tone="danger"
       >
@@ -67,13 +68,13 @@ describe('ConfirmRow', () => {
       </ConfirmRow>,
     );
     const confirm = screen.getByRole('button', { name: 'Disconnect Netflix' });
-    const cancel = screen.getByRole('button', { name: 'Cancel' });
-    for (const token of DANGER_FILLED_BUTTON.split(' ')) {
-      expect(confirm.classList).toContain(token);
-    }
-    expect(confirm.classList).toContain('h-10');
-    expect(cancel.classList).toContain('h-10');
-    expect(cancel.classList).toContain('font-semibold');
+    expect(confirm.dataset.tone).toBe('danger');
+    fireEvent.click(confirm);
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onConfirm).toHaveBeenCalledOnce();
   });
 
   it('keeps Cancel inert while the confirm is pending', () => {

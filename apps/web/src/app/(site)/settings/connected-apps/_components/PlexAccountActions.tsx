@@ -86,6 +86,7 @@ export default function PlexAccountActions({
             onCancel={cancel}
             onConfirm={regen}
             pending={pending}
+            tone="danger"
           >
             Your current URL stops working straight away. You’ll paste the new
             one into Plex.

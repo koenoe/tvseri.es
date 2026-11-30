@@ -61,6 +61,7 @@ export default function SkipAllButton({
         onCancel={cancel}
         onConfirm={skipAll}
         pending={pending}
+        tone="danger"
       >
         Skip every entry in {groupName}, the ones not shown yet too? They won’t
         come back.

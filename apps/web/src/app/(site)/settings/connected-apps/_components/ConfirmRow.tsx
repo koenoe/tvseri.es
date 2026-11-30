@@ -8,6 +8,8 @@ import { focusOnMount } from '@/lib/a11y/focusOnMount';
 
 import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 
+type Tone = 'danger' | 'neutral';
+
 /** A short drop in under the button that asked */
 const MOTION = appearFrom({ y: -4 });
 
@@ -15,8 +17,14 @@ const MOTION = appearFrom({ y: -4 });
  * A destructive confirm is filled red, as Delete account's is; Cancel takes
  * its weight so the two read as one pair.
  */
-const CONFIRM_CLASS = { danger: DANGER_FILLED_BUTTON, neutral: undefined };
-const CANCEL_CLASS = { danger: 'font-semibold', neutral: undefined };
+const CONFIRM_CLASS: Readonly<Record<Tone, string | undefined>> = {
+  danger: DANGER_FILLED_BUTTON,
+  neutral: undefined,
+};
+const CANCEL_CLASS: Readonly<Record<Tone, string | undefined>> = {
+  danger: 'font-semibold',
+  neutral: undefined,
+};
 
 /**
  * The inline confirm under a destructive action. Focus opens on Cancel (the
@@ -41,8 +49,8 @@ export default function ConfirmRow({
   onCancel: () => void;
   onConfirm: () => void;
   pending: boolean;
-  /** `danger` where something is lost: Disconnect */
-  tone?: 'danger' | 'neutral';
+  /** `danger` where something can't be undone: Disconnect, a new URL, Skip all */
+  tone?: Tone;
 }>) {
   const questionId = useId();
   // Busy: Cancel can't undo a request already sent
@@ -71,6 +79,7 @@ export default function ConfirmRow({
       </Button>
       <Button
         className={CONFIRM_CLASS[tone]}
+        data-tone={tone}
         onClick={onConfirm}
         pending={pending}
         variant="tonal"

@@ -230,6 +230,10 @@ describe('ServiceReview', () => {
         'Skip every entry in Not found, the ones not shown yet too? They won’t come back.',
       ),
     ).toBeTruthy();
+    // Skipped entries never come back: a destructive confirm
+    expect(screen.getByRole('button', { name: 'Skip all' }).dataset.tone).toBe(
+      'danger',
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Skip all' }));
     });

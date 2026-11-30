@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { openSession } from './viewingActivity';
+import { cookieJar } from '@/lib/connections/jar';
+
+import { openSession, SITE } from './viewingActivity';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -36,7 +38,7 @@ describe('openSession', () => {
     browse(
       '<script>netflix.reactContext = {"models":{"userInfo":{"data":{"accountOwnerName":"Koen","guid":"OWNERGUID000000001","name":"Beth","userGuid":"BETHGUID0000000002"}},"serverDefs":{"data":{"BUILD_IDENTIFIER":"v1"}}}};</script>',
     );
-    const opened = await openSession(JAR);
+    const opened = await openSession(cookieJar(JAR, SITE));
     expect(opened.ok && opened.session.guid).toBe('BETHGUID0000000002');
   });
 
@@ -44,7 +46,7 @@ describe('openSession', () => {
     browse(
       '<script>netflix = {"BUILD_IDENTIFIER":"v1","guid":"PROFILEGUID00000001"};</script>',
     );
-    const opened = await openSession(JAR);
+    const opened = await openSession(cookieJar(JAR, SITE));
     expect(opened.ok && opened.session.guid).toBe('PROFILEGUID00000001');
   });
 });

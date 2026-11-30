@@ -2,12 +2,12 @@ import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { netflixRow } from '@tvseri.es/import';
 
 import { readFailure } from '@/lib/connections/http';
+import { jarSecret, openJar, secretFromCookies } from '@/lib/connections/jar';
 import {
-  cookiesFromSecret,
-  jarSecret,
-  secretFromCookies,
-} from '@/lib/connections/jar';
-import type { HistoryEntry, ServiceReader } from '@/lib/connections/reader';
+  type HistoryEntry,
+  openFailure,
+  type ServiceReader,
+} from '@/lib/connections/reader';
 
 import {
   LABEL,
@@ -15,6 +15,7 @@ import {
   openSession,
   readActivityPage,
   readProgress,
+  SITE,
 } from './viewingActivity';
 
 /** Netflix for the sync; an entry is remembered by its `movieID` */
@@ -35,19 +36,23 @@ export const netflixReader: ServiceReader = {
     };
   },
   open: async (secret, profileId) => {
-    const cookies = cookiesFromSecret(secret);
-    if (!cookies) {
+    const jar = openJar(secret, SITE);
+    if (!jar) {
       return readFailure('read-failed');
     }
-    const opened = await openSession(cookies);
+    const opened = await openSession(jar);
     if (!opened.ok) {
-      return opened;
+      return openFailure(opened, secret, jarSecret(jar, secret));
     }
     const { session } = opened;
-    // Positions are the session's profile's: read on another profile, every
-    // episode would be read past unmarked and never come round again
+    // The history is the session's profile's: read on another one, its
+    // plays would be written as this member's
     if (session.guid !== profileId) {
-      return readFailure('profile-changed');
+      return openFailure(
+        readFailure('profile-changed'),
+        secret,
+        jarSecret(jar, secret),
+      );
     }
     return {
       ok: true,

@@ -20,6 +20,7 @@ import {
   type HistoryPage,
   MAX_FAILED_LOOKUPS,
   NO_PROFILE,
+  openFailure,
   type PageCursor,
   type ReadFailure,
   type ReadPageOptions,
@@ -502,10 +503,14 @@ export const primeReader: ServiceReader = {
     if (profileId !== NO_PROFILE) {
       const active = await history.activeProfile();
       if (!active.ok) {
-        return active;
+        return openFailure(active, secret, jarSecret(jar, secret));
       }
       if (active.profile && active.profile.id !== profileId) {
-        return readFailure('profile-changed');
+        return openFailure(
+          readFailure('profile-changed'),
+          secret,
+          jarSecret(jar, secret),
+        );
       }
     }
     return {

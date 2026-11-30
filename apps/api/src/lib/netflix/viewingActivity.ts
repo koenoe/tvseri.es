@@ -17,7 +17,7 @@ import { type CookieJar, cookieJar } from '@/lib/connections/jar';
 import { reachedCredits } from '@/lib/connections/plays';
 import type { ReadFailure } from '@/lib/connections/reader';
 
-const SITE = 'netflix.com';
+export const SITE = 'netflix.com';
 
 export const LABEL = 'NETFLIX SYNC';
 
@@ -84,14 +84,19 @@ const browseRedirect = (location: URL): 'follow' | ReadFailure => {
   return isSignInPath(location) ? readFailure('signed-out') : 'follow';
 };
 
-/** Redirects followed by hand so a cookie renewed on the way isn't lost */
+const hasSession = (jar: CookieJar) =>
+  jar.cookies().some((cookie) => cookie.name === 'NetflixId');
+
+/**
+ * Redirects followed by hand so a cookie renewed on the way isn't lost; it
+ * stays in `jar` when the open fails too
+ */
 export const openSession = async (
-  stored: ReadonlyArray<ConnectionCookie>,
+  jar: CookieJar,
 ): Promise<Readonly<{ ok: true; session: NetflixSession }> | ReadFailure> => {
-  if (!stored.some((cookie) => cookie.name === 'NetflixId')) {
+  if (!hasSession(jar)) {
     return readFailure('signed-out');
   }
-  const jar = cookieJar(stored, SITE);
   const read = await getText(
     BROWSE_URL,
     { accept: 'text/html' },
@@ -109,7 +114,7 @@ export const openSession = async (
     firstMatch(/"guid"\s*:\s*"([A-Z0-9]{8,})"/, html) ??
     firstMatch(/"profileGuid"\s*:\s*"([A-Z0-9]{8,})"/, html);
   // Netflix expiring its own session cookie is its word that it's gone
-  if (!jar.cookies().some((cookie) => cookie.name === 'NetflixId')) {
+  if (!hasSession(jar)) {
     return readFailure('signed-out');
   }
   if (!build || !guid) {
@@ -304,7 +309,7 @@ export type NetflixRead =
 export const netflixTestRead = async (
   stored: ReadonlyArray<ConnectionCookie>,
 ): Promise<NetflixRead> => {
-  const opened = await openSession(stored);
+  const opened = await openSession(cookieJar(stored, SITE));
   if (!opened.ok) {
     return opened;
   }

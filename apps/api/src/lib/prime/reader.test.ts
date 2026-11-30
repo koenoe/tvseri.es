@@ -985,6 +985,37 @@ describe('the linked profile', () => {
     });
   });
 
+  it('keeps what Amazon renewed on the way to a failed open', async () => {
+    answers.set(
+      PROFILE_PAGE,
+      () =>
+        new Response('<html></html><form name="signIn"></form>', {
+          headers: {
+            'content-type': 'text/html',
+            'set-cookie': 'at-main-av=renewed; Domain=.primevideo.com; Path=/',
+          },
+        }),
+    );
+    const opened = await primeReader.open(secretFromCookies(JAR), 'amzn1.p2');
+    expect(opened).toMatchObject({ ok: false, reason: 'signed-out' });
+    expect('secret' in opened && opened.secret).toContain('renewed');
+  });
+
+  it('keeps what Amazon renewed when the profile changed', async () => {
+    answers.set(PROFILE_PAGE, () => {
+      const page = profilePage('amzn1.p3', 'Kids');
+      const headers = new Headers(page.headers);
+      headers.append(
+        'set-cookie',
+        'at-main-av=renewed; Domain=.primevideo.com; Path=/',
+      );
+      return new Response(page.body, { headers });
+    });
+    const opened = await primeReader.open(secretFromCookies(JAR), 'amzn1.p2');
+    expect(opened).toMatchObject({ ok: false, reason: 'profile-changed' });
+    expect('secret' in opened && opened.secret).toContain('renewed');
+  });
+
   it('lets a sync on the linked profile read on', async () => {
     answers.set(PROFILE_PAGE, profilePage('amzn1.p2', 'Koen'));
     const opened = await primeReader.open(secretFromCookies(JAR), 'amzn1.p2');

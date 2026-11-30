@@ -84,7 +84,13 @@ export const disneyReader: ServiceReader = {
           { hasTime = always } = { hasTime: always },
         ): Promise<PageRead | ReadFailure> => {
           if (!swept) {
-            const read = await sweep({ hasTime, pace, profileId, session });
+            const read = await sweep({
+              hasTime,
+              kids: profile.kids,
+              pace,
+              profileId,
+              session,
+            });
             if (!read.ok) {
               return read;
             }

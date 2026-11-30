@@ -145,8 +145,9 @@ export const prepareCatalogue = async <Work, Entry>({
   builder,
   freshness,
   hasTime,
-  name,
+  name: market,
   now,
+  restricted,
   start,
   step,
 }: Readonly<{
@@ -157,10 +158,26 @@ export const prepareCatalogue = async <Work, Entry>({
   /** The cache key of the catalogue's head: the service and its market */
   name: string;
   now: number;
+  /**
+   * A kids profile, which lists fewer titles: it reads the market's list
+   * while there is one (due a refresh or not) and otherwise builds its own,
+   * so it never shrinks every member's
+   */
+  restricted: boolean;
   /** A listing's first work: from `listedThrough` for a refresh, null for all */
   start: (from: number | null, until: number) => Work;
   step: CatalogueStep<Work, Entry>;
 }>): Promise<PreparedCatalogue<Entry>> => {
+  if (restricted) {
+    const shared = await readHead<Entry>(market, now, {
+      ...freshness,
+      refreshAfter: freshness.rebuildAfter,
+    });
+    if (shared.entries) {
+      return { entries: shared.entries, ok: true };
+    }
+  }
+  const name = restricted ? `${market}:own:${builder}` : market;
   const { entries, head } = await readHead<Entry>(name, now, freshness);
   if (entries) {
     return { entries, ok: true };

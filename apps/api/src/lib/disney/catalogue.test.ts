@@ -106,6 +106,7 @@ const prepareFully = async (budget = Number.POSITIVE_INFINITY) => {
     const result = await prepareDisneyCatalogue({
       builder: 'profile-koen',
       hasTime: () => left-- > 0,
+      kids: false,
       now: NOW,
       pace: noPause,
       session,
@@ -200,6 +201,7 @@ describe('prepareDisneyCatalogue', () => {
     const again = await prepareDisneyCatalogue({
       builder: 'profile-beth',
       hasTime: () => true,
+      kids: false,
       now: NOW + 86_400_000,
       pace: noPause,
       session,

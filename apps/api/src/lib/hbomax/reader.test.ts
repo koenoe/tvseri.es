@@ -5,6 +5,7 @@ import type {
   PageRead,
   ReadFailure,
 } from '@/lib/connections/reader';
+import { getCacheItem } from '@/lib/db/cache';
 
 import {
   BEARER,
@@ -335,6 +336,40 @@ describe('hbomaxReader.readPage', () => {
   beforeEach(() => {
     hbo.state.shows.set('show-succession', 'Succession');
     hbo.state.shows.set('show-hg', 'Heaven’s Gate: The Cult of Cults');
+  });
+
+  // A kids profile lists fewer titles: stored for the market, they would
+  // shrink every member's history
+  it('never stores the market’s catalogue from a kids profile', async () => {
+    catalogue(40);
+    hbo.state.selectedProfileId = 'profile-kids';
+    const readKids = async () => {
+      for (let step = 0; step < 50; step++) {
+        const open = await hbomaxReader.open(BEARER, 'profile-kids');
+        if (!open.ok) {
+          throw new Error(`not opened: ${open.reason}`);
+        }
+        const read = await open.session.readPage(0, { hasTime: () => true });
+        if (!read.ok || !('walking' in read)) {
+          return read;
+        }
+      }
+      throw new Error('never ready');
+    };
+    expect(await readKids()).toMatchObject({ ok: true });
+    expect(await getCacheItem('hbomax:catalogue:emea-gb')).toBeUndefined();
+    const listings = () =>
+      hbo.state.calls.filter(({ pathname }) => pathname === '/content/videos')
+        .length;
+    hbo.state.selectedProfileId = 'profile-koen';
+    const before = listings();
+    await entriesOf();
+    expect(listings()).toBeGreaterThan(before);
+    // The market's list, once there, serves the kids profile too
+    hbo.state.selectedProfileId = 'profile-kids';
+    const listed = listings();
+    await readKids();
+    expect(listings()).toBe(listed);
   });
 
   it('lists the market first, then reads in a fresh step', async () => {

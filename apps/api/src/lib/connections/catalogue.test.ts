@@ -37,17 +37,30 @@ const lister = (pages: number, size: number) => {
 
 const prepareFully = async (
   step: CatalogueStep<number, Entry>,
-  options: Readonly<{ budget?: number; now?: number }> = {},
+  options: Readonly<{
+    budget?: number;
+    builder?: string;
+    freshness?: typeof FRESHNESS;
+    now?: number;
+    restricted?: boolean;
+  }> = {},
 ) => {
-  const { budget = Number.POSITIVE_INFINITY, now = NOW } = options;
+  const {
+    budget = Number.POSITIVE_INFINITY,
+    builder = 'profile-a',
+    freshness = FRESHNESS,
+    now = NOW,
+    restricted = false,
+  } = options;
   for (let run = 0; run < 100; run++) {
     let left = budget;
     const result = await prepareCatalogue({
-      builder: 'profile-a',
-      freshness: FRESHNESS,
+      builder,
+      freshness,
       hasTime: () => left-- > 0,
       name: 'test:catalogue:GB',
       now,
+      restricted,
       start: () => 0,
       step,
     });
@@ -115,5 +128,33 @@ describe('prepareCatalogue (shared store)', () => {
     const result = await prepareFully(step);
     expect(result.ok && 'entries' in result && result.entries).toHaveLength(20);
     expect(asked).toEqual([0, 1, 2, 3]);
+  });
+
+  // A kids profile lists fewer titles: stored for the market, it would
+  // shrink every member's history
+  describe('for a kids profile', () => {
+    const KIDS = { builder: 'profile-kids', restricted: true };
+
+    it('builds its own list, never the market’s', async () => {
+      const small = await prepareFully(lister(2, 5).step, KIDS);
+      expect(small.ok && 'entries' in small && small.entries).toHaveLength(10);
+      const member = lister(2, 10);
+      const full = await prepareFully(member.step);
+      expect(full.ok && 'entries' in full && full.entries).toHaveLength(20);
+      expect(member.asked).toEqual([0, 1]);
+    });
+
+    it('reads the market’s list when there is one, even one due a refresh', async () => {
+      const freshness = { rebuildAfter: 7 * DAY, refreshAfter: DAY };
+      await prepareFully(lister(2, 10).step, { freshness });
+      const kids = lister(2, 5);
+      const read = await prepareFully(kids.step, {
+        ...KIDS,
+        freshness,
+        now: NOW + 2 * DAY,
+      });
+      expect(read.ok && 'entries' in read && read.entries).toHaveLength(20);
+      expect(kids.asked).toEqual([]);
+    });
   });
 });

@@ -16,7 +16,7 @@ import {
   LABEL,
   mintBearer,
   openHbo,
-  readProfileName,
+  readProfile,
 } from './client';
 import { listPageOf, nameVideos } from './content';
 import { readMarkers } from './markers';
@@ -55,6 +55,7 @@ type Swept = Readonly<{
 const sweep = async (
   session: HboSession,
   profileId: string,
+  kids: boolean,
   hasTime: () => boolean,
   pace: () => Promise<void>,
 ): Promise<Swept | Readonly<{ ok: true; pending: true }> | ReadFailure> => {
@@ -62,6 +63,7 @@ const sweep = async (
   const catalogue = await prepareCatalogue({
     builder: profileId,
     hasTime,
+    kids,
     listPage: async (window, page) => {
       await pace();
       return listPage(window, page);
@@ -156,7 +158,7 @@ export const hbomaxReader: ServiceReader = {
       latest: null,
       ok: true,
       profileId,
-      profileName: await readProfileName(session, profileId),
+      profileName: (await readProfile(session, profileId))?.name ?? null,
       // As the link's reads left it: any answer may renew it
       secret: session.bearer,
       total: null,
@@ -173,6 +175,9 @@ export const hbomaxReader: ServiceReader = {
       return readFailure('profile-changed');
     }
     const { session } = opened;
+    // Unread, it's taken as a kids one: that costs only its own listing
+    // when the market has none, never a shrunken list for every member
+    const kids = (await readProfile(session, profileId))?.ageRestricted ?? true;
     const pace = createPacer(undefined, undefined, quickPauseMs);
     let swept: Swept | null = null;
     return {
@@ -183,7 +188,7 @@ export const hbomaxReader: ServiceReader = {
           { hasTime = always } = { hasTime: always },
         ): Promise<PageRead | ReadFailure> => {
           if (!swept) {
-            const read = await sweep(session, profileId, hasTime, pace);
+            const read = await sweep(session, profileId, kids, hasTime, pace);
             if (!read.ok) {
               return read;
             }

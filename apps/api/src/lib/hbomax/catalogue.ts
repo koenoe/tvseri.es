@@ -115,6 +115,7 @@ export type PreparedCatalogue =
 export const prepareCatalogue = async ({
   builder,
   hasTime,
+  kids,
   listPage,
   market,
   now,
@@ -122,6 +123,8 @@ export const prepareCatalogue = async ({
   /** Whose listing this is: each builder keeps its own progress */
   builder: string;
   hasTime: () => boolean;
+  /** A kids profile lists fewer titles than the market's */
+  kids: boolean;
   listPage: ListPage;
   market: string;
   now: number;
@@ -132,6 +135,7 @@ export const prepareCatalogue = async ({
     hasTime,
     name: `hbomax:catalogue:${market}`,
     now,
+    restricted: kids,
     start: (from, until) => windowsBetween(from ?? FLOOR, until),
     step: readNext(listPage),
   });

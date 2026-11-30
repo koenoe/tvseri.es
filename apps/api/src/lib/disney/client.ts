@@ -37,7 +37,8 @@ const APP_HEADERS = {
 
 const REFRESH_QUERY =
   'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}';
-const ME_QUERY = 'query me { me { account { activeProfile { id name } } } }';
+const ME_QUERY =
+  'query me { me { account { activeProfile { id name attributes { kidsModeEnabled } } } } }';
 
 /**
  * A refresh token Disney+ won't take (`token.service.invalid.grant`, as
@@ -181,6 +182,9 @@ const MeSchema = v.object({
     me: v.object({
       account: v.object({
         activeProfile: v.object({
+          attributes: v.nullish(
+            v.object({ kidsModeEnabled: v.nullish(v.boolean()) }),
+          ),
           id: v.pipe(v.string(), v.minLength(1)),
           name: v.nullish(v.string()),
         }),
@@ -193,7 +197,8 @@ const MeSchema = v.object({
 export const readProfile = async (
   session: DisneySession,
 ): Promise<
-  Readonly<{ id: string; name: string | null; ok: true }> | ReadFailure
+  | Readonly<{ id: string; kids: boolean; name: string | null; ok: true }>
+  | ReadFailure
 > => {
   const answer = await post(`${API}/v1/public/graphql`, bearer(session), {
     query: ME_QUERY,
@@ -205,8 +210,14 @@ export const readProfile = async (
   if (!parsed.success) {
     return readFailure('changed');
   }
-  const { id, name } = parsed.output.data.me.account.activeProfile;
-  return { id, name: name?.trim() || null, ok: true };
+  const { attributes, id, name } = parsed.output.data.me.account.activeProfile;
+  return {
+    id,
+    // Unsaid is a grown-up's: one wrongly kept apart costs only its own listing
+    kids: attributes?.kidsModeEnabled === true,
+    name: name?.trim() || null,
+    ok: true,
+  };
 };
 
 export type Explored =

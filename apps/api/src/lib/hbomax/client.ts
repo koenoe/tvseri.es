@@ -362,17 +362,26 @@ export const getHbo = async (
 const ProfilesSchema = v.object({
   data: v.array(
     v.object({
-      attributes: v.object({ profileName: v.optional(v.string()) }),
+      attributes: v.object({
+        ageRestricted: v.optional(v.boolean()),
+        profileName: v.optional(v.string()),
+      }),
       id: v.string(),
     }),
   ),
 });
 
-/** The profile's name for the card; null when it can't be read (a nicety) */
-export const readProfileName = async (
+export type HboProfile = Readonly<{
+  /** A kids profile: its listing holds fewer titles than the market's */
+  ageRestricted: boolean;
+  name: string | null;
+}>;
+
+/** The profile as the profiles list has it; null when it can't be read */
+export const readProfile = async (
   session: HboSession,
   profileId: string,
-): Promise<string | null> => {
+): Promise<HboProfile | null> => {
   const read = await getHbo(
     session,
     `${session.hosts.users}/users/me/profiles`,
@@ -381,8 +390,13 @@ export const readProfileName = async (
     return null;
   }
   const parsed = v.safeParse(ProfilesSchema, read.body);
-  return parsed.success
-    ? (parsed.output.data.find(({ id }) => id === profileId)?.attributes
-        .profileName ?? null)
+  const profile = parsed.success
+    ? parsed.output.data.find(({ id }) => id === profileId)
+    : undefined;
+  return profile
+    ? {
+        ageRestricted: profile.attributes.ageRestricted === true,
+        name: profile.attributes.profileName ?? null,
+      }
     : null;
 };

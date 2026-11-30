@@ -67,8 +67,9 @@ export const fakeHbo = () => {
     issued: 0,
     markers: new Map<string, FakeMarker>(),
     profiles: [
-      { id: 'profile-koen', name: 'Koen' },
-      { id: 'profile-beth', name: 'Beth' },
+      { ageRestricted: false, id: 'profile-koen', name: 'Koen' },
+      { ageRestricted: false, id: 'profile-beth', name: 'Beth' },
+      { ageRestricted: true, id: 'profile-kids', name: 'Kids' },
     ],
     /**
      * A `Set-Cookie` line the next answer on a path carries, once; with
@@ -265,8 +266,8 @@ export const fakeHbo = () => {
       if (url.pathname === '/users/me/profiles') {
         return json(
           {
-            data: state.profiles.map(({ id, name }) => ({
-              attributes: { profileName: name },
+            data: state.profiles.map(({ ageRestricted, id, name }) => ({
+              attributes: { ageRestricted, profileName: name },
               id,
               type: 'profile',
             })),

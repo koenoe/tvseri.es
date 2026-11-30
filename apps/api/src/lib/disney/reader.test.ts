@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HistoryEntry, PageRead } from '@/lib/connections/reader';
+import { getCacheItem } from '@/lib/db/cache';
 
 import {
   DISNEY_CLIENT_KEY_SEEN,
@@ -208,12 +209,15 @@ const FLOOR = { percent: 3, playhead: 0, secondsRemaining: 0 };
  * Every page of a run, the way the sync loop reads them: a step that only
  * listed the catalogue hands over (`walking`), and the next step opens anew
  */
-const readAll = async (budget = Number.POSITIVE_INFINITY) => {
+const readAll = async (
+  budget = Number.POSITIVE_INFINITY,
+  { profileId = 'profile-koen', token = REFRESH_TOKEN } = {},
+) => {
   const entries: HistoryEntry[] = [];
   const pages: PageRead[] = [];
   let page = 0;
   for (let step = 0; step < 50; step++) {
-    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    const opened = await disneyReader.open(token, profileId);
     if (!opened.ok) {
       return opened;
     }
@@ -245,6 +249,22 @@ const entriesOf = (read: Awaited<ReturnType<typeof readAll>>) =>
 describe('disneyReader’s history', () => {
   beforeEach(() => {
     disney.seedNavigation();
+  });
+
+  // A kids profile's pages list fewer titles: stored for the market, they
+  // would shrink every member's history
+  it('never stores the market’s catalogue from a kids profile', async () => {
+    disney.addSeries('series-bear', 'The Bear', [2]);
+    disney.state.refreshTokens.set('kids-token', 'profile-kids');
+    const kids = { profileId: 'profile-kids', token: 'kids-token' };
+    expect(await readAll(undefined, kids)).toMatchObject({ entries: [] });
+    expect(await getCacheItem('disney:catalogue:GB')).toBeUndefined();
+    const listed = disney.callsTo('/globalNav').length;
+    await readAll();
+    expect(disney.callsTo('/globalNav').length).toBe(listed + 1);
+    // The market's list, once there, serves the kids profile too
+    await readAll(undefined, kids);
+    expect(disney.callsTo('/globalNav').length).toBe(listed + 1);
   });
 
   it('reads finished episodes and films from the whole catalogue, newest first', async () => {

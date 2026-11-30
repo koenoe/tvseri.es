@@ -86,8 +86,16 @@ export const fakeDisney = () => {
       }>
     >(),
     profiles: [
-      { id: 'profile-koen', name: 'Koen' },
-      { id: 'profile-kids', name: 'Kids' },
+      {
+        attributes: { kidsModeEnabled: false },
+        id: 'profile-koen',
+        name: 'Koen',
+      },
+      {
+        attributes: { kidsModeEnabled: true },
+        id: 'profile-kids',
+        name: 'Kids',
+      },
     ],
     /** Refresh tokens still good, and the profile each was minted for */
     refreshTokens: new Map<string, string>([[REFRESH_TOKEN, 'profile-koen']]),

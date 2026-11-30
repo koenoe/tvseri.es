@@ -18,71 +18,16 @@ concurrency:
 permissions: {}
 
 jobs:
-  # The gate, in parallel jobs: format, lint, unused code, types and the
-  # small packages' tests here; the web's and the API's tests, nearly all of
-  # the time, split across `unit`. The deploy job runs only when all pass.
-  # Main's turbo cache is main's own: a PR can't write to it.
-  checks:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  # Format, lint, unused code, types and every unit test, in parallel jobs
+  # (gate.yml, the same gate a PR passes). The deploy job runs only when all
+  # pass. Main's turbo cache is main's own: a PR can't write to it.
+  gate:
+    uses: ./.github/workflows/gate.yml
     permissions:
       contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Shared with e2e.yml's checks job (see there)
-      - name: Turbo cache
-        uses: ./.github/actions/turbo-cache
-        with:
-          scope: checks
-
-      - name: Setup
-        uses: ./.github/actions/setup
-
-      - name: Format and lint
-        run: pnpm format-and-lint
-
-      - name: Check for unused code
-        run: pnpm knip
-
-      - name: Check types
-        run: pnpm check-types
-
-      - name: Test (all but the web and the API)
-        run: pnpm turbo run test --filter='!@tvseri.es/web' --filter='!@tvseri.es/api'
-
-  # Vitest's file sharding, per package. Only the two big ones: a package with
-  # fewer test files than shards fails the run
-  unit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: true
-      matrix:
-        shard: [1, 2, 3]
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Turbo cache
-        uses: ./.github/actions/turbo-cache
-        with:
-          scope: unit-${{ matrix.shard }}of3
-
-      # With install scripts: the API's tests read `.sst/platform`
-      - name: Setup
-        uses: ./.github/actions/setup
-
-      - name: Test the web and the API (shard ${{ matrix.shard }} of 3)
-        run: pnpm turbo run test --filter=@tvseri.es/web --filter=@tvseri.es/api -- --shard=${{ matrix.shard }}/3
 
   deploy:
-    needs: [checks, unit]
+    needs: [gate]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

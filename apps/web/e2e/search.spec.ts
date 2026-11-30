@@ -86,7 +86,7 @@ test('Enter opens the marked first result (the ranking’s best match), and Back
 });
 
 // Enter-ahead once pushed before the page was prefetched, so the URL waited
-// for its whole dynamic render (eaf6be806)
+// for its whole dynamic render
 test('Enter-ahead shows the page’s shell at once, without waiting for its dynamic render', async ({
   page,
 }) => {
@@ -164,7 +164,7 @@ test('the 404 field opens search with its query', async ({ page }) => {
   await expect(marked(page)).toHaveAttribute('href', '/136315/the-bear');
 });
 
-// keys typed before the overlay's code loaded went to the page (2022e4214)
+// keys typed before the overlay's code loaded went to the page
 test('typing at once after opening keeps every key and lands results', async ({
   context,
   page,

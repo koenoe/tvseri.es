@@ -8,15 +8,14 @@ import { pageSettled, phoneScrollbars } from './helpers/viewport';
  * Discover holds its text (`helpers/overflow.ts`): no sideways scroll, no
  * text outside its card, no value cut without an ellipsis. Checked where it
  * broke: the hub was 850px wide in an 800px window, and the Drama landing's
- * "Where to start" facts sat outside their cards (fixed in 9aff760bd).
+ * "Where to start" facts sat outside their cards.
  *
  * The landings whose hero draws chips are also checked failed (their reads
  * answer 503): a check found the hero's chip ghosts 824px wide, the page
- * scrolling sideways at 800 and 390 (QA-2 B5, fixed in 3659cd6ec). The
- * failed hero is the loading placeholder's own layout
- * (`LandingHeroDetailsSkeleton`, only the fill differs);
- * `placeholders-landings` holds the loading shells to their content's size.
- * Decade and language heroes draw no chips.
+ * scrolling sideways at 800 and 390. The failed hero is the loading
+ * placeholder's own layout (`LandingHeroDetailsSkeleton`, only the fill
+ * differs); `placeholders-landings` holds the loading shells to their
+ * content's size. Decade and language heroes draw no chips.
  */
 
 const WIDTHS = [390, 800, 1440] as const;

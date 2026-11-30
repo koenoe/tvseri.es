@@ -20,7 +20,7 @@ const SHOW: TileShow = {
 
 describe('withYear (Essentials)', () => {
   // the product's rating is the star and a score out of ten, only where a
-  // row is about the score (d1112fb91)
+  // row is about the score
   it('captions a poster with its year alone: no score, no network', () => {
     expect(withYear(SHOW)).toEqual({
       fact: '',

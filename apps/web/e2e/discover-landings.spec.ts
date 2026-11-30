@@ -153,7 +153,7 @@ test.describe('theme landing (/theme/[slug])', () => {
 });
 
 // The shell once painted the designed ground, which the landing's own then
-// replaced (0c8f822e5): the server HTML holds one ground, the landing's.
+// replaced: the server HTML holds one ground, the landing's.
 test('a landing’s ground is in its server HTML, the only one', async ({
   request,
 }) => {

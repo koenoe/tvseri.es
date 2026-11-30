@@ -49,7 +49,7 @@ test.describe('discover hub (/discover)', () => {
     );
   });
 
-  // the region line once made the page run a function on every view (19d6ba367)
+  // the region line once made the page run a function on every view
   test('serves no region in its HTML (a static page, one for everyone)', async ({
     request,
   }) => {

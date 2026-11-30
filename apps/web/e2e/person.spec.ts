@@ -119,8 +119,7 @@ test.describe('person (/person/{id}/{slug})', () => {
   });
 });
 
-// a failed list once replaced the loaded Awards card with the section's
-// error (QA-2 B2, fixed in b0c693303)
+// a failed list once replaced the loaded Awards card with the section's error
 test('a list that fails to load says so inside the awards sheet and leaves the Awards card alone', async ({
   page,
 }) => {

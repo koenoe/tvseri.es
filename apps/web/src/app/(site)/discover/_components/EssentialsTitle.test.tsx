@@ -36,7 +36,7 @@ const draw = (logo: string, ratio: number) =>
 
 describe('EssentialsTitle', () => {
   // the logo's box was 4:1 until the file loaded, so "Essentials" moved
-  // sideways (fixed in 655e3698b)
+  // sideways
   it("sizes the logo's box from the file's ratio before it loads", () => {
     draw('https://image.tmdb.org/t/p/w500/hbo.png', 2.5);
     const logo = screen.getByAltText('HBO');

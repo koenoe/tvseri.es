@@ -16,9 +16,15 @@ const store = vi.hoisted(() => {
       return value === undefined ? undefined : { name, value };
     }),
     jar,
-    set: vi.fn((name: string, value: string) => {
-      jar.set(name, value);
-    }),
+    set: vi.fn(
+      (
+        name: string,
+        value: string,
+        _options?: Readonly<Record<string, unknown>>,
+      ) => {
+        jar.set(name, value);
+      },
+    ),
   };
 });
 vi.mock('next/headers', () => ({ cookies: async () => store }));
@@ -47,7 +53,9 @@ const loginStateArb = fc.record(
 );
 
 /** The login cookie as the browser sends it back: ours, garbage or none */
-const cookieArb = fc.oneof(
+const cookieArb: fc.Arbitrary<
+  Readonly<{ login: Readonly<Record<string, unknown>>; value?: string }>
+> = fc.oneof(
   loginStateArb.map((login) => ({ login, value: JSON.stringify(login) })),
   fc.string().map((value) => ({ login: {}, value })),
   fc.constant({ login: {}, value: undefined }),

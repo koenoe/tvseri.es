@@ -41,8 +41,12 @@ describe('proxy matcher', () => {
     ['/sitemap.xml', SESSION, {}, false],
     ['/favicon.ico', SESSION, {}, false],
     ['/icon.svg', SESSION, {}, false],
-    // A person by id alone, for everyone (prefetches too: the 308 to the
-    // canonical URL), never a person's canonical page itself
+    // A show or a person by id alone, for everyone (prefetches too: the 308
+    // to the canonical URL), never their canonical pages themselves
+    ['/1396', {}, {}, true],
+    ['/1396', {}, PREFETCH, true],
+    ['/1396/breaking-bad', {}, {}, false],
+    ['/123456789', {}, {}, false],
     ['/person/17419', {}, {}, true],
     ['/person/17419', {}, PREFETCH, true],
     ['/person/17419/bryan-cranston', {}, {}, false],
@@ -144,7 +148,7 @@ describe('proxy', () => {
     });
 
     const res = await proxy(
-      request('/1396', {
+      request('/1396/breaking-bad', {
         [SESSION_COOKIE_NAME]: await sessionCookie(30),
         ...DISPLAY,
       }),
@@ -197,7 +201,7 @@ describe('proxy', () => {
     );
 
     const res = await proxy(
-      request('/1396', {
+      request('/1396/breaking-bad', {
         [SESSION_COOKIE_NAME]: await sessionCookie(30),
         ...DISPLAY,
       }),
@@ -285,10 +289,84 @@ describe('proxy on a person by id alone', () => {
 
   it('asks the API only for a person by id alone', async () => {
     await proxy(request('/person/17419/bryan-cranston', SESSION));
-    await proxy(request('/1396', SESSION));
+    await proxy(request('/1396/breaking-bad', SESSION));
 
     expect(fetch).not.toHaveBeenCalledWith(
       expect.stringContaining('/person/'),
+      expect.anything(),
+    );
+  });
+});
+
+describe('proxy on a show by id alone', () => {
+  /** The API's `GET /series/:id`, or a status it answers with */
+  let series: Record<string, unknown> | number;
+
+  beforeEach(() => {
+    vi.stubEnv('SECRET_KEY', 'test-secret');
+    vi.stubEnv('API_URL', 'https://api.test');
+    vi.stubEnv('API_KEY', 'key');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    series = {
+      id: 1396,
+      isAdult: false,
+      slug: 'breaking-bad',
+      title: 'Breaking Bad',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (!url.startsWith('https://api.test/series/1396')) {
+          return Response.json({ message: 'Not Found' }, { status: 404 });
+        }
+        return typeof series === 'number'
+          ? Response.json({ message: 'Down' }, { status: series })
+          : Response.json(series);
+      }),
+    );
+  });
+
+  it('308s to the canonical URL before the page renders, as a person does', async () => {
+    const res = await proxy(request('/1396', {}));
+
+    expect(res.status).toBe(308);
+    expect(res.headers.get('location')).toBe(
+      'https://www.tvseri.es/1396/breaking-bad',
+    );
+  });
+
+  it('keeps the query (?history, ?season) on the way', async () => {
+    const res = await proxy(request('/1396?history&season=2', {}));
+
+    expect(res.headers.get('location')).toBe(
+      'https://www.tvseri.es/1396/breaking-bad?history&season=2',
+    );
+  });
+
+  it.each([
+    ['an unknown show (the page draws the 404)', 404],
+    ['the API down (the page says so, or redirects itself later)', 503],
+  ])('leaves %s to the page', async (_label, status) => {
+    series = status;
+    const res = await proxy(request('/1396', {}));
+
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('leaves an adult-flagged show to the page (its 404)', async () => {
+    series = { id: 1396, isAdult: true, slug: 'x', title: 'X' };
+    const res = await proxy(request('/1396', {}));
+
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('asks the API only for a show by id alone', async () => {
+    await proxy(request('/1396/breaking-bad', SESSION));
+
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('/series/'),
       expect.anything(),
     );
   });

@@ -38,3 +38,29 @@ export function canonicalPath(
       : urlSlug.length === 0);
   return isCanonical ? null : toPath(id, entity.slug);
 }
+
+type SearchParams = Readonly<Record<string, string | string[] | undefined>>;
+
+/**
+ * The request's query as a `?…` suffix ('' when empty), so a canonical
+ * redirect keeps `?season=2&episode=6` and a bare `?history` (not
+ * `?history=`). Takes the page's `searchParams` or the proxy's URL's.
+ */
+export function toQuerySuffix(
+  searchParams: SearchParams | URLSearchParams,
+): string {
+  const query = new URLSearchParams();
+  const entries =
+    searchParams instanceof URLSearchParams
+      ? [...searchParams]
+      : Object.entries(searchParams);
+  for (const [key, value] of entries) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined) {
+        query.append(key, item);
+      }
+    }
+  }
+  const search = query.toString().replace(/=(&|$)/g, '$1');
+  return search ? `?${search}` : '';
+}

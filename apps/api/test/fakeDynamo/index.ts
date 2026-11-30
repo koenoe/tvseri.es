@@ -5,6 +5,8 @@ import {
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 
+import { copy } from './copy';
+
 import {
   applyProjection,
   applyUpdate,
@@ -77,7 +79,7 @@ class FakeTable {
   }
 
   put(item: Item) {
-    this.items.set(this.id(item), structuredClone(item));
+    this.items.set(this.id(item), copy(item));
   }
 
   delete(key: Item) {
@@ -135,9 +137,7 @@ export class FakeDynamo {
 
   /** All items of a table (plain objects), for test assertions */
   dump(tableName: string): Item[] {
-    return [...this.table(tableName).items.values()].map((item) =>
-      structuredClone(item),
-    );
+    return [...this.table(tableName).items.values()].map((item) => copy(item));
   }
 
   async send(command: Command): Promise<unknown> {

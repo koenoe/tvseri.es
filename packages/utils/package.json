@@ -11,6 +11,10 @@
     "typescript": "catalog:",
     "vitest": "5.1.2"
   },
+  "exports": {
+    ".": "./src/index.ts",
+    "./vitestPools": "./src/vitestPools.ts"
+  },
   "main": "./src/index.ts",
   "name": "@tvseri.es/utils",
   "private": true,

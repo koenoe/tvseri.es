@@ -4,6 +4,7 @@
  * Items are plain (unmarshalled) objects.
  */
 
+import { copy } from './copy';
 import { RESERVED_WORDS } from './reserved';
 
 export type Item = Record<string, unknown>;
@@ -476,7 +477,7 @@ export const applyUpdate = (
   names: Names,
   values: Values,
 ): Item => {
-  const item = structuredClone(original);
+  const item = copy(original);
   const parser = new Parser(tokenize(expression), names, values);
   const clauses = new Set(['SET', 'REMOVE', 'ADD', 'DELETE']);
   const isClauseStart = () =>

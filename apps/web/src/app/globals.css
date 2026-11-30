@@ -94,6 +94,8 @@
   --color-netflix: #e50914;
   --color-iplayer: #ff4c98;
   --color-prime: #00a8e1;
+  /* Disney+ blue (#0e47ba, 2.4:1 on the dark ground) lifted past 3:1, for its dot and edges */
+  --color-disney: #4479e8;
   /* HBO Max blue (#002be7) lifted to 3:1 on the dark ground, for its dot and edges */
   --color-hbomax: #4d6bff;
   --color-plex: #e5a00d;

@@ -112,6 +112,13 @@ export default function PrivacyPage() {
                 cookies give us, not the cookies.
               </li>
               <li>
+                Disney+ keeps its sign-in in disneyplus.com’s own storage, not
+                in cookies. The extension reads just that sign-in token and
+                which profile is open, in a disneyplus.com tab (opened in the
+                background and closed again if none is open), and sends those
+                the same way. We keep the newest token Disney+ gives us.
+              </li>
+              <li>
                 We check they work, encrypt the cookies (AES-256-GCM, with a key
                 held in AWS KMS) and store them in London, with the user agent
                 the sync reads as.
@@ -123,7 +130,8 @@ export default function PrivacyPage() {
               </li>
               <li>
                 The extension keeps only the last result per service in this
-                browser. It doesn’t read your browsing.
+                browser. It doesn’t read your browsing, and runs nothing on a
+                page but the Disney+ read above.
               </li>
             </ul>
             <p>
@@ -174,9 +182,9 @@ export default function PrivacyPage() {
               <li>OMDb, for IMDb ratings. We ask about series, never you.</li>
               <li>Plex, if connected: it sends us your plays.</li>
               <li>
-                Netflix, Prime Video, HBO Max, Apple TV+ and BBC iPlayer, if
-                connected: our sync reads your watch history there, signed in as
-                you.
+                Netflix, Prime Video, Disney+, HBO Max, Apple TV+ and BBC
+                iPlayer, if connected: our sync reads your watch history there,
+                signed in as you.
               </li>
             </ul>
           </PrivacySection>

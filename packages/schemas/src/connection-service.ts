@@ -10,6 +10,7 @@ import * as v from 'valibot';
 export const CONNECTION_SERVICES = [
   'netflix',
   'prime',
+  'disney',
   'hbomax',
   'appletv',
   'bbc',

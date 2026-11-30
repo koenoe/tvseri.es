@@ -62,6 +62,27 @@ const fitsHeader = (cookie: Readonly<{ name: string; value: string }>) =>
 
 const LinkCodeValueSchema = v.pipe(v.string(), v.regex(/^\d{4}$/));
 
+/** Printable ASCII, no spaces: what a header carries as is */
+const HeaderTokenSchema = (max: number) =>
+  v.pipe(
+    v.string(),
+    v.minLength(1),
+    v.maxLength(max),
+    v.regex(/^[\x21-\x7E]+$/),
+  );
+
+/**
+ * A session a service keeps in its site's own storage, not in cookies
+ * (Disney+): read once by the extension in the site's tab. The server
+ * renews it, so only the refresh token and the profile it was minted for.
+ */
+export const ConnectionStorageSchema = v.object({
+  profileId: HeaderTokenSchema(128),
+  // An encrypted JWE, about 4.9 KB: room to grow, still bounded
+  refreshToken: HeaderTokenSchema(16_384),
+});
+export type ConnectionStorage = v.InferOutput<typeof ConnectionStorageSchema>;
+
 /** The body the extension posts to the public link route. */
 export const ConnectionLinkRequestSchema = v.object({
   code: LinkCodeValueSchema,
@@ -74,6 +95,8 @@ export const ConnectionLinkRequestSchema = v.object({
       'The cookie jar is too large',
     ),
   ),
+  /** A service whose session isn't in cookies sends it here, its jar empty */
+  storage: v.optional(ConnectionStorageSchema),
   /**
    * The sync reads as this browser, which a service may have tied the session
    * to. Older extensions don't send it.

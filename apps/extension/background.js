@@ -28,6 +28,117 @@ const cookieForApi = (cookie) => ({
 // worker, so the link stops waiting in between
 const LINK_TIMEOUT_MS = 25_000;
 
+// A background tab opened only to read the site's storage: well within the
+// link's own wait
+const TAB_LOAD_TIMEOUT_MS = 12_000;
+
+/**
+ * Runs in the service's tab, so it must stand alone. Returns the refresh
+ * token and the profile it was minted for, nothing else: the access token
+ * and the rest of the site's storage stay in the tab.
+ */
+function readDisneySignIn() {
+  const stored = (prefix) => {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(prefix)) {
+        try {
+          return JSON.parse(localStorage.getItem(key) ?? 'null');
+        } catch {
+          return null;
+        }
+      }
+    }
+    return null;
+  };
+  const refreshToken = stored('__bam_sdk_access--')?.context?.refreshToken;
+  const profileId = stored('__bam_sdk_session_info--')?.profile?.id;
+  return {
+    profileId: typeof profileId === 'string' ? profileId : null,
+    refreshToken: typeof refreshToken === 'string' ? refreshToken : null,
+  };
+}
+
+/** Resolves once the tab has loaded; the status needs no `tabs` permission */
+const loaded = (tabId) =>
+  new Promise((resolve, reject) => {
+    const done = () => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(listener);
+    };
+    const listener = (id, change) => {
+      if (id === tabId && change.status === 'complete') {
+        done();
+        resolve();
+      }
+    };
+    const timer = setTimeout(() => {
+      done();
+      reject(new Error('The tab did not load'));
+    }, TAB_LOAD_TIMEOUT_MS);
+    chrome.tabs.onUpdated.addListener(listener);
+    // It may have loaded before the listener was added
+    (async () => {
+      const tab = await chrome.tabs.get(tabId).catch(() => null);
+      if (tab?.status === 'complete') {
+        done();
+        resolve();
+      }
+    })();
+  });
+
+const readTab = async (tabId) => {
+  const [frame] = await chrome.scripting.executeScript({
+    func: readDisneySignIn,
+    target: { tabId },
+  });
+  return frame?.result ?? null;
+};
+
+/**
+ * The sign-in a site keeps in its own storage, read in one of its tabs. An
+ * open tab is read where it is; without one (or one Chrome has put to
+ * sleep), a background tab is opened for the read and closed after.
+ */
+const readSiteStorage = async (origin) => {
+  const [open] = await chrome.tabs.query({ url: `${origin}/*` });
+  if (open?.id !== undefined) {
+    const read = await readTab(open.id).catch(() => null);
+    if (read) {
+      return read;
+    }
+  }
+  const tab = await chrome.tabs.create({ active: false, url: `${origin}/` });
+  try {
+    await loaded(tab.id);
+    return await readTab(tab.id);
+  } finally {
+    await chrome.tabs.remove(tab.id).catch(() => {});
+  }
+};
+
+/** What the link posts besides its code: the cookie jar, or the site's stored sign-in */
+const sessionOf = async (config) => {
+  if (config.storageOrigin) {
+    const signIn = await readSiteStorage(config.storageOrigin);
+    return signIn?.refreshToken && signIn.profileId
+      ? {
+          cookies: [],
+          storage: {
+            profileId: signIn.profileId,
+            refreshToken: signIn.refreshToken,
+          },
+        }
+      : null;
+  }
+  const cookies = await chrome.cookies.getAll({
+    domain: config.cookieDomain,
+  });
+  return cookies.some((cookie) => cookie.name === config.sessionCookie)
+    ? { cookies: cookies.map(cookieForApi) }
+    : null;
+};
+
 // The route is public (the extension can't hold the site's API key): the
 // code is the proof
 async function link({ code, service }) {
@@ -35,16 +146,14 @@ async function link({ code, service }) {
   if (!config) {
     return { ok: false, reason: 'unavailable' };
   }
-  const cookies = await chrome.cookies.getAll({
-    domain: config.cookieDomain,
-  });
-  if (!cookies.some((cookie) => cookie.name === config.sessionCookie)) {
+  const session = await sessionOf(config);
+  if (!session) {
     return { ok: false, reason: 'signed-out' };
   }
   const response = await fetch(`${SITE_ORIGIN}${linkPath(service)}`, {
     body: JSON.stringify({
       code,
-      cookies: cookies.map(cookieForApi),
+      ...session,
       // The session belongs to this browser: tvseri.es reads as it
       userAgent: navigator.userAgent,
     }),

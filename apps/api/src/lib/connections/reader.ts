@@ -1,6 +1,7 @@
 import type {
   ConnectionCookie,
   ConnectionLatest,
+  ConnectionStorage,
   ImportRow,
   WatchProvider,
 } from '@tvseri.es/schemas';
@@ -144,9 +145,14 @@ export type LinkedSession = Readonly<{
 
 export type ServiceReader = Readonly<{
   label: string;
-  /** Proves the browser's session works before anything is stored */
+  /**
+   * Proves the browser's session works before anything is stored. `storage`
+   * only for a service that keeps its session in the site's storage
+   * (Disney+); the others read their jar.
+   */
   link: (
     cookies: ReadonlyArray<ConnectionCookie>,
+    storage?: ConnectionStorage,
   ) => Promise<LinkedSession | ReadFailure>;
   open: (
     secret: string,

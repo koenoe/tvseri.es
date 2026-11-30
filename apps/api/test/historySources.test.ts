@@ -292,6 +292,7 @@ describe('counts per source (GET /user/:id/watched/sources)', () => {
       'bbc-sync': 1,
       csv: 2,
       // Every source, none included
+      'disney-sync': 0,
       'hbomax-sync': 0,
       here: 1,
       'netflix-sync': 2,

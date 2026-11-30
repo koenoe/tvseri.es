@@ -4,6 +4,8 @@
  * date (the write path keeps the date it stored first).
  */
 
+import { newestFirst, reachedCredits } from '@/lib/connections/plays';
+
 export type Marker = Readonly<{
   /** Epoch ms of the last report */
   created: number;
@@ -30,26 +32,10 @@ export type Play = Readonly<{
 const MIN_PLAYED_SECONDS = 60;
 
 /**
- * The credits: HBO's own `completed` stays false even at 97 %, and Big
- * Little Lies stops 150–190 s before the end at 91–94 %
- */
-const CREDITS_SECONDS = 300;
-const FINISHED_SHARE = 0.95;
-
-/**
  * As many titles sharing one timestamp to the millisecond is a bulk import
  * into the markers store (16 on 2 Sep 2022 in the research), not a viewing
  */
 const IMPORT_TITLES = 5;
-
-const isFinished = ({ position, runtime }: Marker) =>
-  runtime > 0 &&
-  (runtime - position <= CREDITS_SECONDS ||
-    position / runtime >= FINISHED_SHARE);
-
-/** Newest first; the ties by key, so a page holds the same plays each read */
-const newestFirst = (a: Play, b: Play) =>
-  b.watchedAt - a.watchedAt || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
 
 /**
  * Plays worth reading, newest first. An import's plays count only when
@@ -66,7 +52,7 @@ export const playsOf = (markers: ReadonlyArray<Marker>): Play[] => {
       if (marker.position < MIN_PLAYED_SECONDS) {
         return [];
       }
-      const finished = isFinished(marker);
+      const finished = reachedCredits(marker);
       const dateKnown = (shared.get(marker.created) ?? 0) < IMPORT_TITLES;
       if (!dateKnown && !finished) {
         return [];

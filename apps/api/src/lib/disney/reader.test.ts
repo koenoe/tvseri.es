@@ -1,0 +1,573 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { HistoryEntry, PageRead } from '@/lib/connections/reader';
+
+import {
+  DISNEY_CLIENT_KEY_SEEN,
+  type FakeDisney,
+  fakeDisney,
+  filmTile,
+  pidOf,
+  REFRESH_TOKEN,
+} from '../../../test/fakeDisney';
+import { disneyReader } from './reader';
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
+vi.mock('@/lib/connections/pace', () => ({
+  createPacer: () => async () => {},
+}));
+
+let disney: FakeDisney;
+
+const storage = (
+  over: Partial<{ profileId: string; refreshToken: string }> = {},
+) => ({
+  profileId: 'profile-koen',
+  refreshToken: REFRESH_TOKEN,
+  ...over,
+});
+
+beforeEach(() => {
+  disney = fakeDisney();
+  vi.stubGlobal('fetch', disney.fetch);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('disneyReader.link', () => {
+  it('refreshes once, names the open profile and keeps the newest refresh token', async () => {
+    expect(await disneyReader.link([], storage())).toEqual({
+      latest: null,
+      ok: true,
+      profileId: 'profile-koen',
+      profileName: 'Koen',
+      secret: 'fake-refresh-1',
+      total: null,
+    });
+    expect(disney.callsTo('/graph/v1/device/graphql')).toHaveLength(1);
+  });
+
+  it('sends the refresh as the web app does: the public key and the operation', async () => {
+    await disneyReader.link([], storage());
+    const [refresh] = disney.callsTo('/graph/v1/device/graphql');
+    expect(refresh?.body).toEqual({
+      query:
+        'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}',
+      variables: { input: { refreshToken: REFRESH_TOKEN } },
+    });
+    // The fake answers only with the browser client's key
+    expect(DISNEY_CLIENT_KEY_SEEN).toContain('.');
+  });
+
+  it('refuses a refresh token Disney+ won’t take as signed out', async () => {
+    expect(
+      await disneyReader.link([], storage({ refreshToken: 'revoked' })),
+    ).toEqual({ ok: false, reason: 'signed-out' });
+  });
+
+  it('is signed out without a session from the site’s storage', async () => {
+    expect(await disneyReader.link([])).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  // The storage changed between the extension's two reads (a profile switch)
+  it('refuses a token that reads another profile than the browser said', async () => {
+    disney.state.refreshTokens.set(REFRESH_TOKEN, 'profile-kids');
+    expect(await disneyReader.link([], storage())).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+
+  it('is unavailable when Disney+ is down', async () => {
+    disney.state.failNext.push(
+      {
+        match: (url) => url.pathname.includes('graphql'),
+        status: 503,
+        text: '',
+      },
+      {
+        match: (url) => url.pathname.includes('graphql'),
+        status: 503,
+        text: '',
+      },
+    );
+    expect(await disneyReader.link([], storage())).toMatchObject({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+
+  it('reads a refresh answer in another shape as changed', async () => {
+    disney.state.failNext.push({
+      match: (url) => url.pathname.includes('device/graphql'),
+      status: 200,
+      text: JSON.stringify({ data: { refreshToken: null } }),
+    });
+    expect(await disneyReader.link([], storage())).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
+  });
+
+  // A WAF or a block on AWS's addresses says nothing about the session
+  it('reads a 403 as a failed read, not a signed-out session', async () => {
+    disney.state.failNext.push({
+      match: (url) => url.pathname.includes('device/graphql'),
+      status: 403,
+      text: '<html>Forbidden</html>',
+    });
+    expect(await disneyReader.link([], storage())).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+});
+
+describe('disneyReader.open', () => {
+  it('refreshes and hands the newest refresh token to the sync to store', async () => {
+    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    expect(opened.ok && opened.session.secret).toBe('fake-refresh-1');
+  });
+
+  // Verified: the old token keeps working, so the browser and the server
+  // never sign each other out
+  it('still opens with a token the browser has refreshed past', async () => {
+    await disneyReader.link([], storage());
+    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    expect(opened.ok).toBe(true);
+  });
+
+  it('is signed out when the refresh is refused', async () => {
+    expect(await disneyReader.open('revoked', 'profile-koen')).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('refuses a session that now reads another profile', async () => {
+    disney.state.refreshTokens.set('kids-token', 'profile-kids');
+    expect(await disneyReader.open('kids-token', 'profile-koen')).toEqual({
+      ok: false,
+      reason: 'profile-changed',
+    });
+  });
+});
+
+const MINUTE = 60_000;
+const AT = Date.parse('2025-03-08T18:00:00Z');
+const iso = (at: number) => new Date(at).toISOString().replace('.000', '');
+const FINISHED = { percent: 100, playhead: 0, secondsRemaining: 0 };
+const FLOOR = { percent: 3, playhead: 0, secondsRemaining: 0 };
+
+/**
+ * Every page of a run, the way the sync loop reads them: a step that only
+ * listed the catalogue hands over (`walking`), and the next step opens anew
+ */
+const readAll = async (budget = Number.POSITIVE_INFINITY) => {
+  const entries: HistoryEntry[] = [];
+  const pages: PageRead[] = [];
+  let page = 0;
+  for (let step = 0; step < 50; step++) {
+    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    if (!opened.ok) {
+      return opened;
+    }
+    let left = budget;
+    for (;;) {
+      const read = await opened.session.readPage(page, {
+        hasTime: () => left-- > 0,
+      });
+      if (!read.ok) {
+        return read;
+      }
+      pages.push(read);
+      if ('walking' in read) {
+        break;
+      }
+      entries.push(...read.page.entries);
+      if (!read.page.more) {
+        return { entries, pages };
+      }
+      page += 1;
+    }
+  }
+  throw new Error('never read to the end');
+};
+
+const entriesOf = (read: Awaited<ReturnType<typeof readAll>>) =>
+  'entries' in read ? read.entries : [];
+
+describe('disneyReader’s history', () => {
+  beforeEach(() => {
+    disney.seedNavigation();
+  });
+
+  it('reads finished episodes and films from the whole catalogue, newest first', async () => {
+    const bear = disney.addSeries('series-bear', 'The Bear', [3, 2]);
+    disney.addToHome(filmTile('film-up', 'Up'));
+    const [first, second] = bear.seasons[0]?.episodes ?? [];
+    const later = bear.seasons[1]?.episodes[0];
+    disney.play(first?.pid ?? '', { ...FINISHED, timestamp: iso(AT) });
+    disney.play(second?.pid ?? '', {
+      ...FINISHED,
+      timestamp: iso(AT + 30 * MINUTE),
+    });
+    disney.play(later?.pid ?? '', {
+      ...FINISHED,
+      timestamp: '2025-04-01T20:00:00.123Z',
+    });
+    disney.play(pidOf('film-up'), { ...FINISHED, timestamp: iso(AT - MINUTE) });
+    expect(entriesOf(await readAll())).toEqual([
+      {
+        key: 'series-bear-s2e1',
+        row: {
+          episode: 1,
+          index: 0,
+          season: 2,
+          title: 'The Bear',
+          watchedAt: Date.parse('2025-04-01T20:00:00.123Z'),
+          watchProvider: 'Disney+',
+        },
+        watchedAt: Date.parse('2025-04-01T20:00:00.123Z'),
+      },
+      expect.objectContaining({
+        key: 'series-bear-s1e2',
+        row: expect.objectContaining({ episode: 2, season: 1 }),
+      }),
+      expect.objectContaining({ key: 'series-bear-s1e1' }),
+      // A film is counted, never written
+      { key: 'film-up', row: null, watchedAt: AT - MINUTE },
+    ]);
+  });
+
+  it('asks about 1,000 titles a call', async () => {
+    disney.addSeries('series-long', 'Long Runner', [900, 900, 700]);
+    const episode =
+      disney.state.series.get('series-long')?.seasons[2]?.episodes[699];
+    disney.play(episode?.pid ?? '', { ...FINISHED, timestamp: iso(AT) });
+    const read = await readAll();
+    expect(entriesOf(read).map(({ key }) => key)).toEqual([
+      'series-long-s3e700',
+    ]);
+    const calls = disney.callsTo('/userState');
+    expect(calls).toHaveLength(3);
+    for (const { body } of calls) {
+      expect((body as { pids: string[] }).pids.length).toBeLessThanOrEqual(
+        1000,
+      );
+    }
+  });
+
+  // On Home an episode's tile doesn't say its series for sure: its series
+  // page does, asked once a run
+  it('names an episode found without its series from its series page', async () => {
+    // Its series page lists no season: only Home shows the episode
+    disney.state.series.set('series-quill', {
+      id: 'series-quill',
+      name: 'Quill',
+      pid: pidOf('series-quill'),
+      seasons: [],
+    });
+    disney.addToHome({
+      episode: 1,
+      id: 'quill-s1e1',
+      kind: 'episode',
+      pid: pidOf('quill-s1e1'),
+      runtime: 1800,
+      season: 1,
+      seriesId: 'series-quill',
+      title: 'Opening Night',
+    });
+    disney.addSeries('series-other', 'Other', [1]);
+    disney.play(pidOf('quill-s1e1'), { ...FINISHED, timestamp: iso(AT) });
+    const entries = entriesOf(await readAll());
+    expect(entries).toEqual([
+      expect.objectContaining({
+        key: 'quill-s1e1',
+        row: expect.objectContaining({ episode: 1, season: 1, title: 'Quill' }),
+      }),
+    ]);
+    expect(disney.callsTo('/page/entity-series-quill')).toHaveLength(2);
+  });
+
+  it('counts a binge left at the floor, and leaves a lone floor episode for review', async () => {
+    const harbour = disney.addSeries('series-h', 'Harbour Lights', [4]);
+    const episodes = harbour.seasons[0]?.episodes ?? [];
+    // Back to back, 25 minutes each
+    for (const [at, episode] of episodes.slice(0, 3).entries()) {
+      disney.play(episode.pid, {
+        ...FLOOR,
+        timestamp: iso(AT + at * 25 * MINUTE),
+      });
+    }
+    // Days later, alone
+    disney.play(episodes[3]?.pid ?? '', {
+      ...FLOOR,
+      timestamp: iso(AT + 5 * 1440 * MINUTE),
+    });
+    const entries = entriesOf(await readAll());
+    expect(
+      entries.map(({ key, unfinished }) => [key, unfinished ?? false]),
+    ).toEqual([
+      ['series-h-s1e4', true],
+      ['series-h-s1e3', false],
+      ['series-h-s1e2', false],
+      ['series-h-s1e1', false],
+    ]);
+  });
+
+  it('leaves an unfinished film out: nothing to count or suggest', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.addToHome(filmTile('film-half', 'Half Watched'));
+    disney.play(pidOf('film-half'), {
+      percent: 40,
+      playhead: 2400,
+      secondsRemaining: 3600,
+      timestamp: iso(AT),
+    });
+    expect(entriesOf(await readAll())).toEqual([]);
+  });
+
+  it('adds partial plays from Continue Watching, once, and no Watch Next pointer', async () => {
+    disney.addSeries('series-x', 'X', [2]);
+    const now = Date.now();
+    disney.state.continueWatching.push(
+      // Not in the catalogue: the feed is its only source
+      {
+        durationMs: 2_700_000,
+        episode: { episode: 4, season: 1, title: 'Low Tide' },
+        id: 'cw-lantern',
+        lastEngagement: AT,
+        percent: 40,
+        seriesId: 'series-lantern',
+        title: 'The Lantern Keepers',
+      },
+      // "Watch Next Episode": dated with the request's time
+      {
+        durationMs: 1_500_000,
+        episode: { episode: 2, season: 1, title: 'Next' },
+        id: 'cw-next',
+        lastEngagement: now,
+        percent: 0,
+        title: 'X',
+      },
+    );
+    const entries = entriesOf(await readAll());
+    expect(entries).toEqual([
+      {
+        key: 'cw-lantern',
+        row: expect.objectContaining({
+          episode: 4,
+          season: 1,
+          title: 'The Lantern Keepers',
+        }),
+        unfinished: true,
+        watchedAt: AT,
+      },
+    ]);
+  });
+
+  it('prefers the dated state to the feed’s date for one play', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.state.continueWatching.push({
+      durationMs: 2_700_000,
+      episode: { episode: 1, season: 1, title: 'X episode 1' },
+      id: 'cw-x1',
+      lastEngagement: AT + 2 * MINUTE,
+      percent: 50,
+      title: 'X',
+    });
+    disney.play('cw-x1', {
+      percent: 50,
+      playhead: 1350,
+      secondsRemaining: 1350,
+      timestamp: iso(AT),
+    });
+    expect(entriesOf(await readAll())).toEqual([
+      expect.objectContaining({ key: 'cw-x1', watchedAt: AT }),
+    ]);
+  });
+
+  // Whether the feed's ids are pids was never measured
+  it('keeps the feed’s own dates when userState refuses its ids', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.state.continueWatching.push({
+      durationMs: 2_700_000,
+      episode: { episode: 2, season: 1, title: 'Low Tide' },
+      id: 'cw-lantern',
+      lastEngagement: AT,
+      percent: 40,
+      title: 'The Lantern Keepers',
+    });
+    disney.state.failNext.push({
+      match: (url, body) =>
+        url.pathname.endsWith('/userState') &&
+        JSON.stringify(body).includes('cw-lantern'),
+      status: 400,
+      text: '{"errors":[{"code":"bad.request"}]}',
+    });
+    expect(entriesOf(await readAll())).toEqual([
+      expect.objectContaining({
+        key: 'cw-lantern',
+        unfinished: true,
+        watchedAt: AT,
+      }),
+    ]);
+  });
+
+  // The explore pages send "3"; the feed may too
+  it('reads the feed’s season and episode numbers sent as text', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.state.failNext.push({
+      match: (url) => url.pathname.endsWith('/partner/continueWatching'),
+      status: 200,
+      text: JSON.stringify({
+        data: {
+          continueWatching: {
+            items: [
+              {
+                durationMs: 2_700_000,
+                episodicMetadata: {
+                  episodeNumber: '2',
+                  episodeTitle: 'Low Tide',
+                  seasonNumber: '1',
+                },
+                id: 'cw-lantern',
+                title: 'The Lantern Keepers',
+                type: 'episode',
+                watchHistory: {
+                  lastEngagementEpochMs: AT,
+                  progressPercentage: 40,
+                },
+              },
+            ],
+          },
+        },
+      }),
+    });
+    expect(entriesOf(await readAll())).toEqual([
+      expect.objectContaining({
+        key: 'cw-lantern',
+        row: expect.objectContaining({ episode: 2, season: 1 }),
+      }),
+    ]);
+  });
+
+  it('keeps two films that share a name: each has its own pid', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.addToHome(
+      filmTile('film-orchard-1971', 'The Glass Orchard'),
+      filmTile('film-orchard-2019', 'The Glass Orchard'),
+    );
+    disney.play(pidOf('film-orchard-1971'), {
+      ...FINISHED,
+      timestamp: iso(AT),
+    });
+    disney.play(pidOf('film-orchard-2019'), {
+      ...FINISHED,
+      timestamp: iso(AT + MINUTE),
+    });
+    expect(entriesOf(await readAll()).map(({ key }) => key)).toEqual([
+      'film-orchard-2019',
+      'film-orchard-1971',
+    ]);
+  });
+
+  // The feed's date runs about two minutes off the state's for one play
+  it('counts an episode once when the feed and the catalogue both have it', async () => {
+    const x = disney.addSeries('series-x', 'X', [1]);
+    disney.play(x.seasons[0]?.episodes[0]?.pid ?? '', {
+      percent: 50,
+      playhead: 750,
+      secondsRemaining: 750,
+      timestamp: iso(AT),
+    });
+    disney.state.continueWatching.push({
+      durationMs: 1_500_000,
+      episode: { episode: 1, season: 1, title: 'X episode 1' },
+      id: 'cw-other-id',
+      lastEngagement: AT + 2 * MINUTE,
+      percent: 50,
+      title: 'X',
+    });
+    expect(entriesOf(await readAll())).toEqual([
+      expect.objectContaining({ key: 'series-x-s1e1', watchedAt: AT }),
+    ]);
+  });
+
+  it('pages 50 plays at a time, newest first across pages', async () => {
+    const big = disney.addSeries('series-big', 'Big', [120]);
+    for (const [at, episode] of (big.seasons[0]?.episodes ?? []).entries()) {
+      disney.play(episode.pid, {
+        ...FINISHED,
+        timestamp: iso(AT + at * 1440 * MINUTE),
+      });
+    }
+    const read = await readAll();
+    const entries = entriesOf(read);
+    expect(entries).toHaveLength(120);
+    expect(entries[0]?.key).toBe('series-big-s1e120');
+    expect(entries[119]?.key).toBe('series-big-s1e1');
+    const pages =
+      'pages' in read
+        ? read.pages.flatMap((page) =>
+            'page' in page ? [page.page.entries.length] : [],
+          )
+        : [];
+    expect(pages).toEqual([50, 50, 20]);
+  });
+
+  it('hands over to a fresh step while the catalogue is listed', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    const read = await readAll(3);
+    expect('pages' in read && read.pages[0]).toEqual({
+      ok: true,
+      walking: { page: 0, token: 'catalogue' },
+    });
+  });
+
+  it('reads no states for any title as changed, never as nothing watched', async () => {
+    disney.addSeries('series-x', 'X', [2]);
+    disney.state.failNext.push({
+      match: (url) => url.pathname.endsWith('/userState'),
+      status: 200,
+      text: JSON.stringify({ data: { entityStates: {} } }),
+    });
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('is signed out when a read is refused with a 401', async () => {
+    disney.addSeries('series-x', 'X', [2]);
+    disney.state.failNext.push({
+      match: (url) => url.pathname.endsWith('/userState'),
+      status: 401,
+      text: '{"errors":[{"code":"access-token.invalid"}]}',
+    });
+    expect(await readAll()).toEqual({ ok: false, reason: 'signed-out' });
+  });
+
+  it('is unavailable when the states service is down', async () => {
+    disney.addSeries('series-x', 'X', [2]);
+    for (let n = 0; n < 2; n++) {
+      disney.state.failNext.push({
+        match: (url) => url.pathname.endsWith('/userState'),
+        status: 503,
+        text: '',
+      });
+    }
+    expect(await readAll()).toMatchObject({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+});

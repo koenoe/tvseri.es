@@ -82,11 +82,23 @@ const nameSeries = async (
   return { named, ok: true };
 };
 
-/** One play per title: the catalogue's dated state first, the feed's last */
-const distinct = (plays: ReadonlyArray<Dated>): Dated[] => {
-  const seen = new Set<string>();
-  return plays.filter(({ title }) => {
-    const what = whatOf(title);
+/**
+ * The feed's plays the catalogue doesn't already date. Only the feed's are
+ * dropped: two catalogue titles may share a name (two films called The
+ * Jungle Book), and each has its own pid.
+ */
+const distinct = (
+  plays: ReadonlyArray<Dated>,
+  isCatalogue: (play: Dated) => boolean,
+): Dated[] => {
+  const seen = new Set(
+    plays.filter(isCatalogue).map(({ title }) => whatOf(title)),
+  );
+  return plays.filter((play) => {
+    if (isCatalogue(play)) {
+      return true;
+    }
+    const what = whatOf(play.title);
     if (seen.has(what)) {
       return false;
     }
@@ -204,7 +216,13 @@ export const sweep = async ({
   if (!named.ok || 'pending' in named) {
     return named;
   }
-  const read = entriesOf(distinct(named.named));
+  const read = entriesOf(
+    distinct(
+      named.named,
+      ({ title }) =>
+        catalogue.titles.has(title.pid) && states.dated.has(title.pid),
+    ),
+  );
   return read.ok
     ? {
         entries: read.entries,

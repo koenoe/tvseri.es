@@ -398,6 +398,23 @@ describe('disneyReader’s history', () => {
     ]);
   });
 
+  it('keeps two films that share a name: each has its own pid', async () => {
+    disney.addSeries('series-x', 'X', [1]);
+    disney.addToHome(
+      filmTile('film-book-1967', 'The Jungle Book'),
+      filmTile('film-book-2016', 'The Jungle Book'),
+    );
+    disney.play(pidOf('film-book-1967'), { ...FINISHED, timestamp: iso(AT) });
+    disney.play(pidOf('film-book-2016'), {
+      ...FINISHED,
+      timestamp: iso(AT + MINUTE),
+    });
+    expect(entriesOf(await readAll()).map(({ key }) => key)).toEqual([
+      'film-book-2016',
+      'film-book-1967',
+    ]);
+  });
+
   // The feed's date runs about two minutes off the state's for one play
   it('counts an episode once when the feed and the catalogue both have it', async () => {
     const x = disney.addSeries('series-x', 'X', [1]);

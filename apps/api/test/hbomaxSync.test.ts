@@ -285,6 +285,20 @@ describe('the HBO Max nights', () => {
     }
     expect(full).toBeGreaterThan(0);
     expect(writtenOfShowTwo()).toBe(3);
+    // Read again on every night since, and on the full one: written once
+    const episodes = (
+      db.dump('Watched') as Array<
+        Readonly<{
+          episodeNumber: number;
+          seasonNumber: number;
+          seriesId: number;
+        }>
+      >
+    ).map(
+      ({ episodeNumber, seasonNumber, seriesId }) =>
+        `${seriesId}:${seasonNumber}:${episodeNumber}`,
+    );
+    expect(new Set(episodes).size).toBe(episodes.length);
     expect(
       (await getConnection(USER_ID, 'hbomax'))?.sync?.shows,
     ).toContainEqual({ at: night0 + 21 * HOUR, id: 'show-two' });

@@ -8,7 +8,7 @@ import type {
 import { disneyReader } from '@/lib/disney/reader';
 import { hbomaxReader } from '@/lib/hbomax/reader';
 
-import { fakeDisney } from './fakeDisney';
+import { fakeDisney, filmTile } from './fakeDisney';
 import { BEARER, fakeHbo } from './fakeHbo';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
@@ -23,8 +23,11 @@ vi.mock('@/lib/connections/pace', () => ({
  * What one member's night costs each service, in requests, for a typical
  * member: three shows watched lately, two of them on Continue Watching,
  * a dozen plays. Markets the size the research measured (HBO Max about
- * 19,900 episodes and films, Disney+ about 15,000 titles), listed the night
- * before: the listing is the market's, shared, not the member's.
+ * 19,900 episodes and films, Disney+ about 15,000 titles), with the titles
+ * new since the member's last sync (`NEW`, a guess at three days' worth),
+ * listed before the member's run: the listing is the market's, shared, not
+ * the member's. New titles cost one more HBO Max call per 100, one more
+ * Disney+ call per 1,000.
  *
  * Before: every night asked about the whole market (the full sweep, still
  * the first sync's and the weekly night's). After: a night asks about the
@@ -34,7 +37,9 @@ vi.mock('@/lib/connections/pace', () => ({
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const LISTED_AT = Date.parse('2026-11-20T04:00:00Z');
-const NIGHT = LISTED_AT + 12 * HOUR;
+/** Past Disney+'s weekly rebuild and HBO Max's refresh: both list what's new */
+const NIGHT = LISTED_AT + 8 * DAY;
+const NEW = 150;
 const MEMBER_SHOWS = ['a', 'b', 'c'] as const;
 const EPISODES = 10;
 
@@ -99,7 +104,7 @@ afterEach(() => {
 });
 
 describe('one member’s night, in requests', () => {
-  it('HBO Max: 203 before, 6 after', async () => {
+  it('HBO Max: 205 before, 7 after', async () => {
     const hbo = fakeHbo();
     vi.stubGlobal('fetch', hbo.fetch);
     const span = 10 * 365 * DAY;
@@ -140,7 +145,19 @@ describe('one member’s night, in requests', () => {
     const calls = () => hbo.state.calls.length;
     // The market's listing, shared: before any member's night
     await night(hbomaxReader, BEARER, FULL, calls, true);
+    for (let n = 0; n < NEW; n++) {
+      hbo.state.videos.push({
+        episodeNumber: null,
+        firstAvailable: NIGHT - 3 * DAY + n * 60_000,
+        id: `new-${n}`,
+        name: `New ${n}`,
+        seasonNumber: null,
+        showId: null,
+        videoType: 'MOVIE',
+      });
+    }
     vi.setSystemTime(NIGHT);
+    await night(hbomaxReader, BEARER, FULL, calls, true);
 
     const before = await night(hbomaxReader, BEARER, FULL, calls);
     const after = await night(
@@ -149,10 +166,11 @@ describe('one member’s night, in requests', () => {
       nightly(MEMBER_SHOWS.map((show) => `show-${show}`)),
       calls,
     );
-    // Open (bootstrap, /users/me, profile) 3 + markers 199 + naming 1
-    expect(before).toBe(203);
-    // Open 3 + Continue Watching 1 + markers 1 + naming 1
-    expect(after).toBe(6);
+    // Open (bootstrap, /users/me, profile) 3 + markers 201 + naming 1
+    expect(before).toBe(205);
+    // Open 3 + Continue Watching 1 + markers 2 (30 of its shows' titles,
+    // 150 new) + naming 1
+    expect(after).toBe(7);
   });
 
   it('Disney+: 18 before, 4 after', async () => {
@@ -195,7 +213,13 @@ describe('one member’s night, in requests', () => {
     const calls = () => disney.state.calls.length;
     const token = () => [...disney.state.refreshTokens.keys()].at(-1) ?? '';
     await night(disneyReader, token(), FULL, calls, true);
+    disney.addToHome(
+      ...Array.from({ length: NEW }, (_, n) =>
+        filmTile(`film-new-${n}`, `New ${n}`),
+      ),
+    );
     vi.setSystemTime(NIGHT);
+    await night(disneyReader, token(), FULL, calls, true);
 
     const before = await night(disneyReader, token(), FULL, calls);
     const after = await night(

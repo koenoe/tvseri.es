@@ -18,8 +18,7 @@ type Keyed = Readonly<{ key: string; watchedAt: number }>;
 const AFTER = /^(\d+):(.+)$/;
 
 /** A cursor's token: `<date>:<key>` of the last play handed out */
-export const afterToken = ({ key, watchedAt }: Keyed): string =>
-  `${watchedAt}:${key}`;
+const afterToken = ({ key, watchedAt }: Keyed): string => `${watchedAt}:${key}`;
 
 /** Null for a token that names no play: read from the top */
 export const afterOf = (token: string): Keyed | null => {
@@ -30,7 +29,7 @@ export const afterOf = (token: string): Keyed | null => {
 };
 
 /** The `size` plays after `after` in a newest-first list (from the top when null) */
-export const sliceAfter = <T extends Keyed>(
+const sliceAfter = <T extends Keyed>(
   list: ReadonlyArray<T>,
   after: Keyed | null,
   size: number,

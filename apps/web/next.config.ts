@@ -167,6 +167,12 @@ const nextConfig = {
     '@tvseri.es/schemas',
     '@tvseri.es/utils',
   ],
+  // `agents:checks` builds after its check-types step passed, on the same
+  // tsconfig: it skips the build's second TypeScript pass. Never on Vercel.
+  typescript: {
+    ignoreBuildErrors:
+      process.env.SKIP_BUILD_TYPECHECK === '1' && !process.env.VERCEL,
+  },
 } satisfies NextConfig;
 
 export default nextConfig;

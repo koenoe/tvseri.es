@@ -2,6 +2,7 @@
   "compilerOptions": {
     "module": "ESNext", // or "NodeNext"
     "moduleResolution": "Bundler", // or "NodeNext"
+    "noEmit": true,
     "noUncheckedIndexedAccess": true
   },
   "exclude": ["node_modules"],

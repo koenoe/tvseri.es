@@ -1,7 +1,7 @@
 import { BASE } from './base.ts';
 import type { Context } from './context.ts';
 import { duration } from './format.ts';
-import { runCommand, withHeavySlot } from './heavy.ts';
+import { type OnChild, runCommand, withHeavySlot } from './heavy.ts';
 
 type Step = Readonly<{
   argv: readonly string[];
@@ -9,14 +9,34 @@ type Step = Readonly<{
   name: string;
 }>;
 
+/** Steps that don't depend on each other, run at once; the next phase starts once all pass. */
+type Phase = readonly Step[];
+
 /** Turbo stays at two parallel tasks: the slot already accounts for a whole job. */
 const TURBO_LIMIT = '--concurrency=2';
 
-const checkSteps = (quick: boolean): readonly Step[] => {
-  const affected = { TURBO_SCM_BASE: BASE };
-  return quick
-    ? [
-        { argv: ['pnpm', 'format-and-lint'], name: 'format-and-lint' },
+const LINT: Step = {
+  argv: ['pnpm', 'format-and-lint'],
+  name: 'format-and-lint',
+};
+
+/**
+ * The web build runs after check-types passed, so its own TypeScript pass
+ * (the same tsconfig, about a third of a warm build) is skipped
+ * (`SKIP_BUILD_TYPECHECK`, next.config.ts).
+ */
+const WEB_BUILD: Step = {
+  argv: ['pnpm', '--filter', '@tvseri.es/web', 'build'],
+  env: { SKIP_BUILD_TYPECHECK: '1' },
+  name: 'web build',
+};
+
+export const checkPhases = (quick: boolean): readonly Phase[] => {
+  if (quick) {
+    const affected = { TURBO_SCM_BASE: BASE };
+    return [
+      [
+        LINT,
         {
           argv: [
             'pnpm',
@@ -44,41 +64,78 @@ const checkSteps = (quick: boolean): readonly Step[] => {
           env: affected,
           name: 'test (affected)',
         },
-      ]
-    : [
-        { argv: ['pnpm', 'format-and-lint'], name: 'format-and-lint' },
-        { argv: ['pnpm', 'check-types', TURBO_LIMIT], name: 'check-types' },
-        { argv: ['pnpm', 'knip'], name: 'knip' },
-        { argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' },
-        {
-          argv: ['pnpm', '--filter', '@tvseri.es/web', 'build'],
-          name: 'web build',
-        },
-      ];
+      ],
+    ];
+  }
+  return [
+    [
+      LINT,
+      { argv: ['pnpm', 'check-types', TURBO_LIMIT], name: 'check-types' },
+      { argv: ['pnpm', 'knip'], name: 'knip' },
+    ],
+    [{ argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' }, WEB_BUILD],
+  ];
 };
 
-/** The pre-commit sequence in one heavy slot; stops at the first failure. */
+type StepResult = Readonly<{ code: number; line: string }>;
+
+const runStep = async (
+  ctx: Context,
+  step: Step,
+  slotEnv: NodeJS.ProcessEnv,
+  onChild: OnChild,
+  alone: boolean,
+): Promise<StepResult> => {
+  const started = Date.now();
+  const header = `\n[checks] ${step.name}: ${step.argv.join(' ')}\n`;
+  // A step running beside others keeps its output until it ends, so each
+  // step's log reads as one block.
+  const chunks: Buffer[] = [];
+  if (alone) process.stderr.write(header);
+  const code = await runCommand(
+    step.argv,
+    ctx.worktree,
+    { ...slotEnv, ...step.env },
+    true,
+    onChild,
+    alone ? undefined : (chunk) => chunks.push(chunk),
+  );
+  if (!alone) process.stderr.write(`${header}${Buffer.concat(chunks)}`);
+  const took = duration((Date.now() - started) / 1000);
+  return {
+    code,
+    line: `${code === 0 ? 'ok  ' : 'FAIL'} ${step.name} (${took})`,
+  };
+};
+
+/** The pre-commit checks in one heavy slot; stops after the first phase with a failure. */
 export const checks = async (ctx: Context, argv: readonly string[]) => {
   const quick = argv.includes('--quick');
-  const steps = checkSteps(quick);
-  const label = `agents:checks${quick ? ' --quick' : ''} (${steps.map((s) => s.name).join(', ')})`;
+  const phases = checkPhases(quick);
+  const label = `agents:checks${quick ? ' --quick' : ''} (${phases.map((phase) => phase.map((s) => s.name).join(' + ')).join(', then ')})`;
   const results: string[] = [];
   const code = await withHeavySlot(ctx, { label }, async (slotEnv, onChild) => {
-    for (const step of steps) {
-      const started = Date.now();
-      process.stderr.write(`\n[checks] ${step.name}: ${step.argv.join(' ')}\n`);
-      const exit = await runCommand(
-        step.argv,
-        ctx.worktree,
-        { ...slotEnv, ...step.env },
-        true,
-        onChild,
+    const started = Date.now();
+    const finish = (exit: number) => {
+      results.push(`all (${duration((Date.now() - started) / 1000)})`);
+      return exit;
+    };
+    for (const phase of phases) {
+      if (phase.length > 1) {
+        process.stderr.write(
+          `\n[checks] at once: ${phase.map((s) => s.name).join(', ')}\n`,
+        );
+      }
+      const outcomes = await Promise.all(
+        phase.map((step) =>
+          runStep(ctx, step, slotEnv, onChild, phase.length === 1),
+        ),
       );
-      const took = duration((Date.now() - started) / 1000);
-      results.push(`${exit === 0 ? 'ok  ' : 'FAIL'} ${step.name} (${took})`);
-      if (exit !== 0) return exit;
+      results.push(...outcomes.map((o) => o.line));
+      const failed = outcomes.find((o) => o.code !== 0);
+      if (failed) return finish(failed.code);
     }
-    return 0;
+    return finish(0);
   });
   process.stderr.write(
     `\n[checks] ${quick ? 'quick ' : ''}summary for ${ctx.worktreeName}:\n${results.map((r) => `  ${r}`).join('\n')}\n`,

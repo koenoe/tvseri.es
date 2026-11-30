@@ -17,7 +17,7 @@
   },
   "private": true,
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc",
     "extract-tmdb-types": "openapi-typescript --path-params-as-types && biome format --write tmdb-v3.d.ts tmdb-v4.d.ts",
     "test": "vitest run"
   },

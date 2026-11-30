@@ -24,6 +24,7 @@
     "@tvseri.es/typescript-config": "workspace:*",
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "catalog:",
+    "fast-check": "4.11.0",
     "sharp": "^0.35.5",
     "typescript": "catalog:",
     "vitest": "5.1.2"

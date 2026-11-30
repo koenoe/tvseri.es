@@ -5,6 +5,7 @@
   "devDependencies": {
     "@tvseri.es/typescript-config": "workspace:*",
     "@typescript/native": "catalog:",
+    "fast-check": "4.11.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vitest": "5.1.2"

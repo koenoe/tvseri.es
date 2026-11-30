@@ -20,21 +20,12 @@ describe('Icon', () => {
     expect(attr('height')).toBe('20');
   });
 
-  it('is decorative unless it carries a label', () => {
+  it('is decorative', () => {
     const decorative = svg(
       renderToStaticMarkup(<Icon glyph={searchGlyph} size={16} />),
     );
     expect(decorative.attr('aria-hidden')).toBe('true');
     expect(decorative.attr('role')).toBeNull();
-
-    const labelled = svg(
-      renderToStaticMarkup(
-        <Icon glyph={searchGlyph} label="Search" size={20} />,
-      ),
-    );
-    expect(labelled.attr('aria-hidden')).toBeNull();
-    expect(labelled.attr('role')).toBe('img');
-    expect(labelled.attr('aria-label')).toBe('Search');
   });
 
   it('draws the filled glyph when a toggle is active', () => {

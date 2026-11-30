@@ -44,8 +44,10 @@ export const netflixReader: ServiceReader = {
     }
     const { session } = opened;
     // Positions are the session's profile's: read on another profile, every
-    // episode would be read past unmarked and never come round again
-    if (session.guid !== profileId) {
+    // episode would be read past unmarked and never come round again. A link
+    // stored under the page's first guid (before 30 Nov 2026) is the same
+    // link, read on the profile on screen as it always was
+    if (session.guid !== profileId && session.linkedBefore !== profileId) {
       return readFailure('profile-changed');
     }
     return {

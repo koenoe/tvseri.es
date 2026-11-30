@@ -28,8 +28,10 @@ const getDaily = vi.fn();
 const getStatsTimeZone = vi.fn();
 const getSources = vi.fn();
 
+// an async wrapper: Vitest observes the promises a mock returns (settledResults),
+// which would hide a rejection nobody else handles (history-19)
 vi.mock('@/lib/profile/pages', () => ({
-  loadHistoryPage: (...args: unknown[]) => loadHistoryPage(...args),
+  loadHistoryPage: async (...args: unknown[]) => loadHistoryPage(...args),
 }));
 vi.mock('@/lib/stats/timeZone', () => ({
   getStatsTimeZone: (...args: unknown[]) => getStatsTimeZone(...args),

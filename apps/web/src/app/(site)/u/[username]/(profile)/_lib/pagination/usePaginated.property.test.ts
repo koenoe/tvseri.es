@@ -47,6 +47,7 @@ describe('history-34: a new list starts clean', () => {
         async (steps, nextCursor, prevCursor, lateAnswer) => {
           let id = 100;
           let release: () => void = () => {};
+          let releaseNew: () => void = () => {};
           // one answer per fetch: a load with no cursor fetches nothing
           let answers: string[] = [];
           const fetch = vi.fn(() => {
@@ -68,6 +69,19 @@ describe('history-34: a new list starts clean', () => {
                 return reply(500);
               case 'unauthorized':
                 return reply(401);
+              case 'held':
+                // the new list's own read, answered when the test says
+                return new Promise<Response>((resolve) => {
+                  releaseNew = () =>
+                    resolve(
+                      new Response(
+                        JSON.stringify({
+                          items: [{ id: ++id }],
+                          nextCursor: `c${id}`,
+                        }),
+                      ),
+                    );
+                });
               default:
                 // an answer for the old list that lands after the new one
                 return new Promise<Response>((resolve, reject) => {
@@ -143,15 +157,27 @@ describe('history-34: a new list starts clean', () => {
             // the new list reads on at once, the old read still in flight
             // (its sentinel fires on the new list's first render; nothing
             // re-arms it if that read is skipped)
-            answers = ['ok'];
+            answers = ['held'];
             const before = fetch.mock.calls.length;
-            await act(() => result.current.loadMore());
+            let own: Promise<void> = Promise.resolve();
+            await act(async () => {
+              own = result.current.loadMore();
+            });
             expect(fetch.mock.calls.length).toBe(
               before + (nextCursor === null ? 0 : 1),
             );
+            const reading = nextCursor === null ? 'idle' : 'loading';
+            expect(result.current.status).toBe(reading);
+            // the old list's answer lands first: the new list's status is its own
             await act(async () => {
               release();
               await late;
+            });
+            expect(result.current.status).toBe(reading);
+            expect(result.current.items).toBe(fresh.initialItems);
+            await act(async () => {
+              releaseNew();
+              await own;
             });
             expect(result.current.items).toEqual(
               nextCursor === null

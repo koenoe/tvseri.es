@@ -3,6 +3,10 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { USER_DISPLAY_COOKIE_NAME } from '@/auth/cookies';
+import { PLEX_HINT_KEY } from '@/lib/viewer/htmlHints';
+import { setCookie } from '@/test/setCookie';
+
 import PlexPanel from './PlexPanel';
 
 vi.mock('../actions', () => ({
@@ -27,7 +31,11 @@ vi.mock('./AppsAccordion', async (importOriginal) => ({
   ),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setCookie(`${USER_DISPLAY_COOKIE_NAME}=; max-age=0`);
+  window.localStorage.clear();
+});
 
 const panel = (connected: boolean) => (
   <PlexPanel
@@ -59,5 +67,13 @@ describe('PlexPanel', () => {
     rerender(panel(true));
     // the connected body rises in from SwapIn's start
     expect(bodyOf(/Disconnect/)?.style.opacity).toBe('0');
+  });
+
+  it('leaves this browser the shape it drew, for the next hard load’s placeholder', () => {
+    setCookie(`${USER_DISPLAY_COOKIE_NAME}=nina`);
+    render(panel(false));
+    expect(
+      JSON.parse(window.localStorage.getItem(PLEX_HINT_KEY) ?? '{}'),
+    ).toMatchObject({ s: 'none', u: 'nina' });
   });
 });

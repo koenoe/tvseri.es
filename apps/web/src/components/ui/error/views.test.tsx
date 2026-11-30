@@ -171,4 +171,18 @@ describe('the error pages’ column', () => {
     expect(main.className).toContain('px-gutter');
     expect(main.className).not.toMatch(/\bmd:px-28\b/);
   });
+
+  // Five 58px posters need 322px: at 360 the row ran 14px into the gutter
+  it('narrows the 404’s posters to the column instead of running into the gutter', () => {
+    renderPage(<NotFoundView shows={SHOWS} still={lost} />);
+    const start = screen.getByRole('region', {
+      name: 'Or start something new',
+    });
+    expect(start.parentElement?.className).toContain('max-w-full');
+    const posters = start.querySelectorAll('li');
+    expect(posters).toHaveLength(5);
+    for (const poster of posters) {
+      expect(poster.className).toContain('min-w-0');
+    }
+  });
 });

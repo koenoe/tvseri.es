@@ -11,9 +11,8 @@
  *   expired").
  * - A revoked or unknown token is `400 invalid_grant` too.
  *
- * Time is the stub's own: `lapse(ns)` moves one session family past its reuse
- * window without waiting. Counters per namespace let a test assert how many
- * refresh calls reached the issuer. Test-only; never used by the real service.
+ * Counters per namespace let a test assert how many refresh calls reached
+ * the issuer. Test-only; never used by the real service.
  */
 
 type Entry = {
@@ -50,10 +49,6 @@ export type Stats = {
   rejected: number;
   /** Calls answered with tokens (first use or within the reuse window). */
   issued: number;
-  /** Delay (ms) after the rotation is stored and before the answer. */
-  delayMs: number;
-  /** Answer every call with this status instead (e.g. 503). */
-  failWith?: number;
 };
 
 const PREFIX = 'stub-rot.';
@@ -62,7 +57,6 @@ const REFRESH_SECONDS = 24 * 60 * 60;
 
 export function createRotation(now: () => number = Date.now) {
   const families = new Map<string, Family>();
-  const firstTokens = new Map<string, string>();
   const entries = new Map<string, Entry>();
   const stats = new Map<string, Stats>();
 
@@ -79,36 +73,13 @@ export function createRotation(now: () => number = Date.now) {
   function statsOf(ns: string): Stats {
     let item = stats.get(ns);
     if (!item) {
-      item = { calls: 0, delayMs: 0, issued: 0, rejected: 0 };
+      item = { calls: 0, issued: 0, rejected: 0 };
       stats.set(ns, item);
     }
     return item;
   }
 
   return {
-    fault(
-      ns: string,
-      fault: Readonly<{ delayMs?: number; failWith?: number }>,
-    ) {
-      const counter = statsOf(ns);
-      counter.delayMs = fault.delayMs ?? 0;
-      counter.failWith = fault.failWith;
-    },
-
-    /** Moves the family's used tokens past their reuse window. */
-    lapse(ns: string): void {
-      for (const [key, entry] of entries) {
-        if (key.startsWith(`${ns}.`) && entry.timeUsed !== undefined) {
-          entries.delete(key);
-        }
-      }
-    },
-
-    /** The namespace a rotating token belongs to (for faults and counters). */
-    namespaceOf(token: string): string | undefined {
-      return token.slice(PREFIX.length).split('.')[0];
-    },
-
     owns(token: string | null): boolean {
       return token?.startsWith(PREFIX) ?? false;
     },
@@ -158,22 +129,12 @@ export function createRotation(now: () => number = Date.now) {
       }
     },
 
-    /**
-     * Refreshes the family's first token as some other client would (another
-     * server instance, a dev server since restarted): the rotation happens,
-     * and its answer never reaches the browser.
-     */
-    spend(ns: string): RefreshOutcome {
-      const token = firstTokens.get(ns);
-      return token ? this.refresh(token) : { ok: false };
-    },
     /** Starts a session family and returns its first refresh token. */
     start(family: Family): string {
       families.set(family.ns, family);
-      stats.set(family.ns, { calls: 0, delayMs: 0, issued: 0, rejected: 0 });
+      stats.set(family.ns, { calls: 0, issued: 0, rejected: 0 });
       const id = newId();
       store(family.ns, id, REFRESH_SECONDS);
-      firstTokens.set(family.ns, tokenFor(family.ns, id));
       return tokenFor(family.ns, id);
     },
 

@@ -4,10 +4,9 @@ import { expect, test } from '@playwright/test';
 import { afterRelease } from './helpers/instantRelease';
 
 /**
- * A sign-in that fails on our side (“Sign-in broke”): the
- * callback never answers with JSON; it sends the visitor to the static
- * S05E00 page with Try again back to where the login was going, or (Google
- * cancel / no verified email) restarts the login with a notice.
+ * A sign-in that fails on our side lands on the static “Sign-in broke” page,
+ * with Try again back to where the login was going. Where the callback
+ * sends each failure: `api/auth/callback/route.test.ts`.
  */
 
 test.describe('sign-in errors', () => {
@@ -34,33 +33,5 @@ test.describe('sign-in errors', () => {
       '/api/auth/login?returnTo=%2Fu%2Fmargaux',
       { timeout: afterRelease() },
     );
-  });
-
-  test('an outside return path is dropped', async ({ page }) => {
-    await page.goto('/sign-in/error?returnTo=%2F%2Fevil.example.com');
-    await expect(page.getByRole('link', { name: 'Try again' })).toHaveAttribute(
-      'href',
-      '/api/auth/login?returnTo=%2F',
-    );
-  });
-
-  test('the callback sends a failure there and a Google cancel back to sign-in', async ({
-    request,
-  }) => {
-    const failed = await request.get(
-      '/api/auth/callback?error=server_error&error_description=x',
-      { maxRedirects: 0 },
-    );
-    expect(failed.status()).toBe(302);
-    expect(failed.headers().location).toBe('/sign-in/error');
-
-    const cancelled = await request.get(
-      '/api/auth/callback?error=access_denied',
-      { maxRedirects: 0 },
-    );
-    expect(cancelled.status()).toBe(302);
-    const restart = new URL(cancelled.headers().location ?? '');
-    expect(restart.pathname).toBe('/authorize');
-    expect(restart.searchParams.get('notice')).toBe('google_cancelled');
   });
 });

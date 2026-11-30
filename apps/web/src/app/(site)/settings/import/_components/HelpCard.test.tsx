@@ -44,4 +44,16 @@ describe('HelpCard', () => {
         .getAttribute('aria-selected'),
     ).toBe('true');
   });
+
+  // At 360 the “Prime / Video” tab broke onto two lines and hung out of the control
+  it('spans the card on a phone and keeps every label on one line', () => {
+    render(<Harness />);
+    expect(
+      screen.getByRole('tablist', { name: 'Where to get your file' }).className,
+    ).toContain('max-md:self-stretch');
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab.className).toContain('whitespace-nowrap');
+      expect(tab.className).toContain('max-md:flex-auto');
+    }
+  });
 });

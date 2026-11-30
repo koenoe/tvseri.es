@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PLEX_HINT_KEY, PLEX_HINT_VERSION } from '@/lib/viewer/htmlHints';
 
 import { persistPlexHint, toPlexHint } from './plexHint';
 
-afterEach(() => window.localStorage.clear());
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+});
 
 describe('plex hint', () => {
   it('is versioned and for one account', () => {
@@ -29,5 +32,12 @@ describe('plex hint', () => {
     ).toMatchObject({
       s: 'paused',
     });
+  });
+
+  it('leaves the card working where storage is blocked (private mode)', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(() => persistPlexHint('kit', 'on')).not.toThrow();
   });
 });

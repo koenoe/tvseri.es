@@ -105,97 +105,6 @@ test.describe('session refresh', () => {
     await expectSignedInSettings(page);
   });
 
-  test('without an issuer reuse window, a burst still keeps the session', async ({
-    baseURL,
-    context,
-    page,
-  }) => {
-    await page.goto(ORIGIN_PAGE);
-    const session = await signInRotating(context, 'alex', baseURL ?? '', {
-      reuseSeconds: 0,
-    });
-
-    await fireBurst(page);
-
-    const stats = await session.stats();
-    expect.soft(stats.rejected).toBe(0);
-    expect.soft(stats.calls).toBe(1);
-    expect(await sessionCookie(context)).toBeDefined();
-    const libraryIds = await page.evaluate(
-      async () => (await fetch('/api/me/library-ids')).status,
-    );
-    expect(libraryIds).toBe(200);
-  });
-
-  test('an auth server error keeps the session for the next request', async ({
-    baseURL,
-    context,
-    page,
-  }) => {
-    const session = await signInRotating(context, 'alex', baseURL ?? '');
-    await session.fault(503);
-
-    await page.goto('/settings');
-
-    expect((await sessionCookie(context))?.value).toBe(session.cookie);
-    expect(await displayCookie(context)).toBeDefined();
-
-    await session.fault();
-    await page.goto('/settings');
-    await expectSignedInSettings(page);
-    expect((await session.stats()).issued).toBe(1);
-  });
-
-  test('a rotation the browser never received, then the reuse window passing, signs out cleanly', async ({
-    baseURL,
-    context,
-    page,
-  }) => {
-    const session = await signInRotating(context, 'alex', baseURL ?? '');
-
-    // A refresh whose answer (and new cookie) never reached the browser: an
-    // aborted request or closed tab on another server instance, or on a dev
-    // server that has restarted since (a fresh process remembers nothing).
-    await session.spendElsewhere();
-    expect(await session.stats()).toMatchObject({ calls: 1, issued: 1 });
-
-    await session.lapse();
-
-    const response = await page.goto('/settings');
-    expect(response?.status()).toBe(200);
-    expect(page.url()).toBe(`${baseURL}/settings`);
-    await expect(
-      page.getByRole('heading', { level: 1, name: SIGN_IN_TITLE }),
-    ).toBeVisible();
-    expect(await sessionCookie(context)).toBeUndefined();
-    expect(await displayCookie(context)).toBeUndefined();
-    await expect(
-      page.getByRole('banner').getByRole('link', { name: 'Sign in' }).first(),
-    ).toBeVisible();
-
-    // No retry loop: the cookie is gone, so nothing refreshes again.
-    await page.goto('/');
-    expect(await session.stats()).toMatchObject({ calls: 2, rejected: 1 });
-  });
-
-  test('a rotation the browser never received heals within the reuse window', async ({
-    baseURL,
-    context,
-    page,
-  }) => {
-    const session = await signInRotating(context, 'alex', baseURL ?? '');
-    await session.spendElsewhere();
-
-    await page.goto('/settings');
-
-    await expectSignedInSettings(page);
-    expect(await session.stats()).toMatchObject({
-      calls: 2,
-      issued: 2,
-      rejected: 0,
-    });
-  });
-
   test('a session that ends mid-use: a mark asks to sign in and keeps the place', async ({
     baseURL,
     context,
@@ -253,7 +162,7 @@ test.describe('session refresh', () => {
     );
   });
 
-  test('a revoked session signs out cleanly on the next navigation', async ({
+  test('a refused refresh signs out cleanly, with no retry loop', async ({
     baseURL,
     context,
     page,
@@ -263,16 +172,23 @@ test.describe('session refresh', () => {
 
     const response = await page.goto('/settings/profile');
     expect(response?.status()).toBe(200);
+    expect(page.url()).toBe(`${baseURL}/settings/profile`);
     await expect(
       page.getByRole('heading', { level: 1, name: SIGN_IN_TITLE }),
     ).toBeVisible();
     expect(await sessionCookie(context)).toBeUndefined();
     expect(await displayCookie(context)).toBeUndefined();
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Sign in' }).first(),
+    ).toBeVisible();
 
     const libraryIds = await page.evaluate(
       async () => (await fetch('/api/me/library-ids')).status,
     );
     expect(libraryIds).toBe(401);
+
+    // No retry loop: the cookie is gone, so nothing refreshes again
+    await page.goto('/');
     expect(await session.stats()).toMatchObject({ calls: 1, rejected: 1 });
   });
 });

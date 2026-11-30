@@ -270,6 +270,7 @@ describe('the admin tray (phone sheet in jsdom)', () => {
     );
     expect(radio(/^Backdrop 2 of 3/).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText('Unsaved')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   it('shows the loading state until TMDB answers', () => {

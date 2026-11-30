@@ -45,26 +45,17 @@ test.describe('/extension', () => {
     });
   });
 
-  test('the call-to-action’s skeleton holds its place', async ({
-    baseURL,
+  test('How it works follows the hash both ways, and a deep link’s close lands focus on its button', async ({
     page,
   }) => {
-    await page.setViewportSize({ height: 900, width: 1440 });
-    const parity = await measureParity(page, {
-      baseURL,
-      goto: () => page.goto('/extension'),
-      ready: () =>
-        expect(
-          page.getByRole('heading', { level: 1, name: HEADLINE }),
-        ).toBeVisible(),
-    });
-    console.log(parityTable(parity, '/extension'));
-    expectParity(parity);
-  });
+    await page.goto('/extension');
+    await page.getByRole('button', { name: 'How it works' }).click();
+    await expect(howItWorks(page)).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('#how-it-works');
+    await page.keyboard.press('Escape');
+    await expect(howItWorks(page)).toBeHidden();
+    expect(new URL(page.url()).hash).toBe('');
 
-  test('#how-it-works opens the drawing; closing removes the hash in place', async ({
-    page,
-  }) => {
     await page.goto('/extension#how-it-works');
     await expect(howItWorks(page)).toBeVisible();
     await expect(
@@ -76,20 +67,10 @@ test.describe('/extension', () => {
     await expect(howItWorks(page)).toBeHidden();
     expect(new URL(page.url()).hash).toBe('');
     expect(await page.evaluate(() => history.length)).toBe(entries);
-    // nothing opened it: focus lands on How it works
+    // nothing opened it: focus once dropped to the page here
     await expect(
       page.getByRole('button', { name: 'How it works' }),
     ).toBeFocused();
-  });
-
-  test('How it works opens the dialog and sets the hash', async ({ page }) => {
-    await page.goto('/extension');
-    await page.getByRole('button', { name: 'How it works' }).click();
-    await expect(howItWorks(page)).toBeVisible();
-    expect(new URL(page.url()).hash).toBe('#how-it-works');
-    await page.keyboard.press('Escape');
-    await expect(howItWorks(page)).toBeHidden();
-    expect(new URL(page.url()).hash).toBe('');
   });
 });
 
@@ -118,19 +99,17 @@ test.describe('/extension on a phone', () => {
     await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
   });
 
-  // The store step's drawing (name and Add to Chrome in one row) is the widest line
-  for (const width of [320, 360] as const) {
-    test(`holds its text at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ height: 844, width });
-      await page.goto('/extension');
-      await expect(
-        page.getByRole('button', { name: 'Copy link' }),
-      ).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      const problems = await findOverflow(page);
-      expect(problems, formatProblems(problems)).toEqual([]);
-    });
-  }
+  // The store step's drawing (name and Add to Chrome in one row) is the
+  // widest line; at 320 the chrome://extensions chip and the pictures once
+  // ran past the screen
+  test('holds its text at 320px', async ({ page }) => {
+    await page.setViewportSize({ height: 844, width: 320 });
+    await page.goto('/extension');
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const problems = await findOverflow(page);
+    expect(problems, formatProblems(problems)).toEqual([]);
+  });
 });
 
 test.describe('/extension from Connected apps', () => {

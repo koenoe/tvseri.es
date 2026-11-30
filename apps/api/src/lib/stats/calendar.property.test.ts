@@ -59,7 +59,10 @@ describe('the all-time segment', () => {
 
         for (const year of stats.years) {
           expect(
-            (year.months ?? []).reduce((total, month) => total + month.episodes, 0),
+            (year.months ?? []).reduce(
+              (total, month) => total + month.episodes,
+              0,
+            ),
           ).toBe(year.episodes);
         }
         expect(

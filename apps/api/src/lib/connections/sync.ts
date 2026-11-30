@@ -38,7 +38,6 @@ import {
 } from '@/lib/db/connections/unresolved';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { seasonForMark } from '@/lib/marking/catalog';
-import { searchTvSeries } from '@/lib/tmdb/discover';
 import { asBrowser, readFailure } from './http';
 import { humanPauseMs } from './pace';
 import {
@@ -51,6 +50,7 @@ import {
 } from './reader';
 import { READERS } from './readers';
 import type { ConnectionSyncMessage } from './request';
+import { searchForSync } from './search';
 import { type PagePlay, suggestUnfinished } from './unfinished';
 
 /**
@@ -141,7 +141,7 @@ export const syncTag = (service: ConnectionService, id: string) =>
 const apiCatalog: Catalog = {
   getSeason: seasonForMark,
   getTvSeries: (id) => readShow(id, 'mark'),
-  searchTvSeries: (title) => searchTvSeries(title),
+  searchTvSeries: searchForSync,
 };
 
 export type SyncDeps = Readonly<{

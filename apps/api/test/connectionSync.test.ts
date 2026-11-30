@@ -24,6 +24,7 @@ import {
 } from '@/lib/db/connections';
 import { MAX_OPEN } from '@/lib/db/connections/unresolved';
 import { writeWatchedBatch } from '@/lib/imports/write';
+import { MIN_OPEN_MS } from '@/lib/upstream/breaker';
 
 import { db, sqsMessages } from './db';
 import { fakeFetch, onTmdb } from './fakeHttp';
@@ -1049,6 +1050,10 @@ describe('a sync run', () => {
     ]);
 
     onTmdb('/search/tv', { results: [] }, { query: { query: 'broken' } });
+    // The failed runs' 500s opened TMDB's breaker (their other search came
+    // from the cache, so most of its calls failed): the run resumes once it
+    // has closed
+    vi.useFakeTimers({ now: Date.now() + MIN_OPEN_MS, toFake: ['Date'] });
     pages = [
       [
         episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY),

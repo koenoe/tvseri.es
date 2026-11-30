@@ -172,3 +172,82 @@ describe('readProgramme', () => {
     expect(await readProgramme('p0ep', null)).toBe('unknown');
   });
 });
+
+describe('the catalogues’ answers, shared by every member’s sync', () => {
+  const catalogue = (ids: ReadonlyArray<string>) => ({
+    episodes: ids.map((id) => ({
+      id,
+      parent_position: 1,
+      subtitle: 'Series 1: 1. Arrival',
+      title: 'Harbour Lights',
+      tleo_id: 'b0show',
+      versions: [{ duration: { value: 'PT59M' } }],
+    })),
+  });
+  /** iPlayer's catalogue knows `known`; asked PIDs per call */
+  const iplayer = (known: ReadonlyArray<string>) => {
+    const asked: string[][] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const ids = url.split('/episodes/')[1]?.split(',') ?? [];
+        asked.push(ids);
+        return Response.json(catalogue(ids.filter((id) => known.includes(id))));
+      }),
+    );
+    return asked;
+  };
+
+  it('asks iPlayer only for episodes no member’s sync asked about today', async () => {
+    const asked = iplayer(['p1', 'p2', 'p3']);
+    await readEpisodes(['p1', 'p2']);
+    const read = await readEpisodes(['p1', 'p2', 'p3']);
+    expect(asked).toEqual([['p1', 'p2'], ['p3']]);
+    expect(read.ok && [...read.episodes.keys()].sort()).toEqual([
+      'p1',
+      'p2',
+      'p3',
+    ]);
+    expect(await readEpisodes(['p2'])).toEqual({
+      episodes: new Map([['p2', expect.objectContaining({ id: 'p2' })]]),
+      ok: true,
+    });
+    expect(asked).toHaveLength(2);
+  });
+
+  it('keeps nothing for an episode iPlayer doesn’t know: it asks again', async () => {
+    const asked = iplayer([]);
+    await readEpisodes(['p9']);
+    await readEpisodes(['p9']);
+    expect(asked).toEqual([['p9'], ['p9']]);
+  });
+
+  it('asks /programmes once a day for an episode, per version played', async () => {
+    const fetchMock = respond(200, {
+      programme: {
+        position: 5,
+        title: 'Bar Mitzvah',
+        type: 'episode',
+        versions: [{ canonical: 1, duration: 1620, pid: 'p0orig' }],
+      },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const first = await readProgramme('p0ep', 'p0orig');
+    expect(await readProgramme('p0ep', 'p0orig')).toEqual(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await readProgramme('p0ep', null);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps no answer that isn’t an episode: unknown or busy, it asks again', async () => {
+    const notFound = respond(404);
+    vi.stubGlobal('fetch', notFound);
+    await readProgramme('p0ep', null);
+    await readProgramme('p0ep', null);
+    expect(notFound).toHaveBeenCalledTimes(2);
+    const busy = respond(503);
+    vi.stubGlobal('fetch', busy);
+    expect(await readProgramme('p0ep', null)).toBe('unavailable');
+    expect(await readProgramme('p0ep', null)).toBe('unavailable');
+  });
+});

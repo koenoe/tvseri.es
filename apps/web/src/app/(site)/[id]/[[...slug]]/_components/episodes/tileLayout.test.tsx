@@ -55,6 +55,7 @@ describe('the wall’s tiles', () => {
     const { stack, tile } = wall();
     expect(actionUnderText(stack)).toBe(true);
     expect(actionUnderText(tile('S01E05'))).toBe(true);
+    expect(tile('S01E08')).not.toBeNull();
     expect(actionUnderText(tile('S01E08'))).toBe(false);
   });
 

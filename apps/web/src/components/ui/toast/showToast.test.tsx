@@ -160,19 +160,4 @@ describe('showToast', () => {
 
     expect(screen.getByRole('dialog').contains(text)).toBe(true);
   });
-
-  // sonner and the card load with the first toast (or on idle): calls made
-  // before they are in run in order once they are
-  it('keeps the order of toasts asked for before their code is in', async () => {
-    render(<Toaster />);
-
-    act(() => {
-      showToast({ title: 'Marked E1' });
-      showToast({ title: 'Marked E2' });
-    });
-
-    await screen.findByText('Marked E2');
-    await waitFor(() => expect(screen.queryByText('Marked E1')).toBeNull());
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-  });
 });

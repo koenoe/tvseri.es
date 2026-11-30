@@ -316,7 +316,6 @@ export const aggregateSummaries = (
 const aggregateDependencyTopOperations = (
   items: ApiMetricAggregate[],
   source: string,
-  limit = 25,
 ): DependencyOperationStats[] => {
   const allOps = items.flatMap(
     (item) => item.dependencies?.[source]?.topOperations ?? [],
@@ -387,7 +386,7 @@ const aggregateDependencyTopOperations = (
     });
   }
 
-  return aggregatedOps.sort((a, b) => b.count - a.count).slice(0, limit);
+  return aggregatedOps.sort((a, b) => b.count - a.count).slice(0, 25);
 };
 
 export type DependencyOperationWithSeries = DependencyOperationStats & {
@@ -397,7 +396,6 @@ export type DependencyOperationWithSeries = DependencyOperationStats & {
 export const aggregateDependencyOperationsWithSeries = (
   items: ApiMetricAggregate[],
   source: string,
-  limit = 25,
 ): DependencyOperationWithSeries[] => {
   const byOperation = new Map<
     string,
@@ -479,7 +477,7 @@ export const aggregateDependencyOperationsWithSeries = (
     });
   }
 
-  return result.sort((a, b) => b.count - a.count).slice(0, limit);
+  return result.sort((a, b) => b.count - a.count).slice(0, 25);
 };
 
 type ApiSort = 'requests' | 'errorRate' | 'p75' | 'p99' | 'apdex';

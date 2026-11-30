@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { viewerHintsScript } from '@/lib/viewer/viewerHintsScript';
 import {
+  ensureRegionHint,
   REGION_HINT_KEY,
   REGION_HINT_MAX_AGE_MS,
   REGION_HINT_VERSION,
@@ -64,7 +65,6 @@ describe('the pre-paint script', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.useRealTimers();
     window.history.replaceState(null, '', '/');
   });
   const run = () => new Function(viewerHintsScript)();
@@ -106,22 +106,39 @@ describe('the pre-paint script', () => {
   });
 
   it.each([['/'], ['/136315/the-bear'], ['/discover/x']])(
-    'leaves it for after the first paint on %s, where no line shows',
+    'does none of it on %s, where no line shows',
     (path) => {
-      vi.useFakeTimers();
       vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
       window.history.replaceState(null, '', path);
+      // Intl.DisplayNames is the costly part (its data loads on first use)
       const displayNames = vi.spyOn(Intl, 'DisplayNames');
       run();
-      // Intl.DisplayNames is the costly part (its data loads on first use)
       expect(displayNames).not.toHaveBeenCalled();
       expect(sheetText()).toBeUndefined();
-      vi.runAllTimers();
-      // ready for a client navigation to Discover
-      expect(document.documentElement.dataset.region).toBe('guess');
-      expect(sheetText()).toBe(
-        ':root{--region-line:"Streaming in the United Kingdom"}',
-      );
+      expect(document.documentElement.dataset.region).toBeUndefined();
     },
   );
+
+  it('is applied by Discover after a client navigation from such a page', () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    window.history.replaceState(null, '', '/');
+    run();
+    ensureRegionHint();
+    expect(document.documentElement.dataset.region).toBe('guess');
+    expect(sheetText()).toBe(
+      ':root{--region-line:"Streaming in the United Kingdom"}',
+    );
+  });
+
+  it('is left alone when the document already has it', () => {
+    run();
+    const displayNames = vi.spyOn(Intl, 'DisplayNames');
+    ensureRegionHint();
+    expect(displayNames).not.toHaveBeenCalled();
+    expect(
+      (document.adoptedStyleSheets as unknown as FakeSheet[]).filter((sheet) =>
+        sheet.text.includes('--region-line'),
+      ),
+    ).toHaveLength(1);
+  });
 });

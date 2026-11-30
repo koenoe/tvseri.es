@@ -1,4 +1,6 @@
-import type { regionLine } from './regionLine';
+import { readDisplayUsername } from '@/auth/displayUsername';
+
+import { regionLine } from './regionLine';
 
 /**
  * The viewer's region on this browser, so Discover's "Streaming in …" line
@@ -85,24 +87,39 @@ export function applyRegionHint(
 }
 
 /**
- * When `applyRegionHint` runs: before the first paint on Discover's hub, the
- * only page that draws the line; elsewhere once the browser is idle, ready
- * for a client navigation there. The line's country name comes from
- * `Intl.DisplayNames`, whose data loads on first use: about 7ms on a fast
- * desktop, several times that on a phone, in front of every first paint.
- * Self-contained (the pre-paint script embeds its source).
+ * The hint for a document that opened on another page: its pre-paint script
+ * skips the line (only Discover draws it), so Discover's placeholder, on a
+ * client navigation there, applies it before its first paint (a layout
+ * effect) when no earlier one did. The pre-paint script's adopt helper and
+ * arguments, from the browser.
  */
-export function scheduleRegionHint(
-  pathname: string,
-  apply: () => void,
-  win: Pick<Window, 'setTimeout'> &
-    Partial<Pick<Window, 'requestIdleCallback'>>,
-): void {
-  if (pathname === '/discover') {
-    apply();
-  } else {
-    // unbound: both are the window's own (a global object's operations
-    // take it as `this` when called bare)
-    (win.requestIdleCallback ?? win.setTimeout)(apply);
+export function ensureRegionHint(): void {
+  const root = document.documentElement;
+  if (root.hasAttribute('data-region')) {
+    return;
   }
+  let storage: Storage | null = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    // blocked storage: the browser language's guess
+  }
+  const adopt = (declarations: string) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`:root{${declarations}}`);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  };
+  applyRegionHint(
+    root,
+    adopt,
+    storage,
+    readDisplayUsername(document.cookie),
+    Date.now(),
+    navigator.language || '',
+    REGION_HINT_KEY,
+    REGION_HINT_VERSION,
+    REGION_HINT_MAX_AGE_MS,
+    readRegionHint,
+    regionLine,
+  );
 }

@@ -3,7 +3,7 @@ import { expect, type Page, type Route, test } from '@playwright/test';
 
 import { open } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
-import { signInAs } from './helpers/session';
+import { coldPersonId, signInAs, slowSharedRead } from './helpers/session';
 
 /**
  * The person page against the stub API
@@ -151,6 +151,35 @@ test.describe('person (/person/{id}/{slug})', () => {
     });
     expect(response.status()).toBe(308);
     expect(response.headers().location).toBe('/person/17419/bryan-cranston');
+  });
+
+  test('an id alone 308s to the canonical URL before the page renders', async ({
+    request,
+  }) => {
+    const response = await request.get('/person/17419', { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toMatch(
+      /^(?:https?:\/\/[^/]+)?\/person\/17419\/bryan-cranston$/,
+    );
+  });
+
+  // Production: opened by its id alone, a person whose Wikidata answer was
+  // slow redirected in the stream, and Awards stayed a skeleton for good
+  test('a person opened by id alone while Wikidata is slow ends on their awards, never an endless skeleton', async ({
+    page,
+  }) => {
+    const id = coldPersonId();
+    // Wikidata's 8 s wait in the API, answered just inside it
+    await slowSharedRead(`/person/${id}/family-and-awards`, 8000);
+    await page.goto(`/person/${id}`);
+    await expect(page).toHaveURL(`/person/${id}/cold-person-${id}`);
+    // The awards, or (on a machine slow enough to pass the web's 10 s) the
+    // section's "didn't load" card: either way the section settles
+    const settled = page
+      .locator('[data-slot="person-awards"]:visible')
+      .filter({ hasText: 'Emmy' })
+      .or(page.getByText('Awards didn’t load.'));
+    await expect(settled).toBeVisible({ timeout: 15_000 });
   });
 
   test('a stale slug ends on the canonical URL', async ({ page }) => {

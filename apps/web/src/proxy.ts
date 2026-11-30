@@ -15,6 +15,7 @@ import {
   type ProxyDecision,
 } from './auth/proxyDecision';
 import { resolveSession } from './auth/session';
+import { personIdRedirect } from './lib/routing/personIdRedirect';
 
 export const config = {
   matcher: [
@@ -68,6 +69,10 @@ export const config = {
       source:
         '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt|u/[^/]+/stats/[^/]+/(?:card|opengraph-image(?:-[0-9a-z]+)?)$).*)',
     },
+    // A person by id alone, for everyone, prefetches too: a 308 to the
+    // canonical URL before the page renders (`personIdRedirect`). The id is
+    // `TMDB_ID_PATTERN` (a literal here, as matchers must be).
+    '/person/:id([1-9]\\d{0,7})',
   ],
 };
 
@@ -102,14 +107,20 @@ function respond(
 }
 
 /**
- * The only place a session is refreshed: before every navigation, server
- * action and session-reading route handler (see `config.matcher`). Route
+ * A person's id-alone URL first 308s to its canonical one (the canonical
+ * page refreshes the session). Otherwise the only place a session is
+ * refreshed: before every navigation, server action and session-reading
+ * route handler (see `config.matcher`). Route
  * handlers and RSC read the cookie it forwards and never refresh themselves.
  * Concurrent requests with the same expired cookie share one refresh per
  * instance (`auth/refresh.ts`). Only an `invalid_grant`, or `/me` saying the
  * account is gone (`afterUserCheck`), ends the session; an outage never does.
  */
 export async function proxy(req: NextRequest): Promise<NextResponse> {
+  const canonical = await personIdRedirect(req.nextUrl.pathname);
+  if (canonical) {
+    return NextResponse.redirect(new URL(canonical, req.url), 308);
+  }
   if (isLocalWithoutSecret()) {
     return isProtectedApiPath(req.nextUrl.pathname)
       ? NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

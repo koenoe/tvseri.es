@@ -41,6 +41,12 @@ describe('proxy matcher', () => {
     ['/sitemap.xml', SESSION, {}, false],
     ['/favicon.ico', SESSION, {}, false],
     ['/icon.svg', SESSION, {}, false],
+    // A person by id alone, for everyone (prefetches too: the 308 to the
+    // canonical URL), never a person's canonical page itself
+    ['/person/17419', {}, {}, true],
+    ['/person/17419', {}, PREFETCH, true],
+    ['/person/17419/bryan-cranston', {}, {}, false],
+    ['/person/123456789', {}, {}, false],
   ] as const)(
     '%s with cookies %j and headers %j: %s',
     (url, cookies, headers, expected) => {
@@ -199,6 +205,92 @@ describe('proxy', () => {
 
     expect(res.cookies.get(SESSION_COOKIE_NAME)?.value).not.toBe('');
     expect(res.cookies.get(USER_DISPLAY_COOKIE_NAME)?.value).toBe('margaux');
+  });
+});
+
+describe('proxy on a person by id alone', () => {
+  /** The API's `GET /person/:id`, or a status it answers with */
+  let person: Record<string, unknown> | number;
+
+  beforeEach(() => {
+    vi.stubEnv('SECRET_KEY', 'test-secret');
+    vi.stubEnv('API_URL', 'https://api.test');
+    vi.stubEnv('API_KEY', 'key');
+    // apiFetch logs a failed call; Next's console patch needs a request scope
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    person = {
+      id: 17419,
+      isAdult: false,
+      name: 'Bryan Cranston',
+      slug: 'bryan-cranston',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (!url.startsWith('https://api.test/person/17419')) {
+          return Response.json({ message: 'Not Found' }, { status: 404 });
+        }
+        return typeof person === 'number'
+          ? Response.json({ message: 'Down' }, { status: person })
+          : Response.json(person);
+      }),
+    );
+  });
+
+  it('308s to the canonical URL before the page renders', async () => {
+    const res = await proxy(request('/person/17419', {}));
+
+    expect(res.status).toBe(308);
+    expect(res.headers.get('location')).toBe(
+      'https://www.tvseri.es/person/17419/bryan-cranston',
+    );
+  });
+
+  it('308s a signed-in visitor too; the canonical page refreshes the session', async () => {
+    const res = await proxy(
+      request('/person/17419', {
+        [SESSION_COOKIE_NAME]: await sessionCookie(30),
+      }),
+    );
+
+    expect(res.status).toBe(308);
+    expect(authClient.refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an unknown person (the page draws the 404)', 404],
+    ['the API down (the page says so, or redirects itself later)', 503],
+  ])('leaves %s to the page', async (_label, status) => {
+    person = status;
+    const res = await proxy(request('/person/17419', {}));
+
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('leaves an adult-flagged person to the page (its 404)', async () => {
+    person = { id: 17419, isAdult: true, name: 'X', slug: 'x' };
+    const res = await proxy(request('/person/17419', {}));
+
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('leaves a name without a slug (金城武) on its id alone: that is its canonical URL', async () => {
+    person = { id: 17419, isAdult: false, name: '金城武', slug: '' };
+    const res = await proxy(request('/person/17419', {}));
+
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('asks the API only for a person by id alone', async () => {
+    await proxy(request('/person/17419/bryan-cranston', SESSION));
+    await proxy(request('/1396', SESSION));
+
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('/person/'),
+      expect.anything(),
+    );
   });
 });
 

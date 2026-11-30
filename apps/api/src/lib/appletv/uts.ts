@@ -46,6 +46,8 @@ const call = (
   path: string,
   query: Readonly<Record<string, string>> = {},
   params: 'default' | 'withoutUtsk' = 'default',
+  /** Only the settings' 401 is Apple's word on the token */
+  signedOutOn: ReadonlyArray<number> = [],
 ) => {
   const { bootstrap, token } = uts;
   const search = new URLSearchParams({
@@ -62,10 +64,13 @@ const call = (
       referer: 'https://tv.apple.com/',
     },
     {
+      // Not checked as the member's own, unlike HBO Max's: the token is no
+      // JWT, and only answers to the member's own requests set it
       onSetCookie: (lines) => {
         uts.token = renewedCookie(lines, TOKEN_COOKIE) ?? uts.token;
       },
       redirect: noRedirect,
+      signedOutOn,
     },
   );
 };
@@ -74,7 +79,7 @@ const call = (
 export const checkSignedIn = async (
   uts: Uts,
 ): Promise<Readonly<{ ok: true }> | ReadFailure> => {
-  const read = await call(uts, '/user/settings', {}, 'withoutUtsk');
+  const read = await call(uts, '/user/settings', {}, 'withoutUtsk', [401]);
   return read.ok ? { ok: true } : read;
 };
 

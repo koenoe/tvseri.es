@@ -205,6 +205,27 @@ describe('open', () => {
     });
   });
 
+  // The page is the same for everyone: its refusal is a block on us
+  it.each([401, 403])(
+    'is a failed read, not signed out, when the public page answers %s',
+    async (status) => {
+      apple.refused.set('page', status);
+      expect(await appleTvReader.open(FAKE_MEMBER_TOKEN, 'default')).toEqual({
+        ok: false,
+        reason: 'read-failed',
+      });
+    },
+  );
+
+  // Only the settings' 401 is Apple's word on the token
+  it('is a failed read, not signed out, when Apple’s edge refuses the settings (403)', async () => {
+    apple.refused.set('settings', 403);
+    expect(await appleTvReader.open(FAKE_MEMBER_TOKEN, 'default')).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+
   it('is changed when the page no longer carries its bootstrap', async () => {
     apple.page = pageWith({ data: [] });
     expect(await appleTvReader.open(FAKE_MEMBER_TOKEN, 'default')).toEqual({
@@ -280,6 +301,19 @@ describe('a token Apple renews on a read', () => {
 });
 
 describe('the shelf', () => {
+  // The settings vouched for the token when the run opened
+  it.each([401, 403])(
+    'is a failed read, not signed out, when the shelf answers %s',
+    async (status) => {
+      const session = await openSession();
+      apple.refused.set('shelf', status);
+      expect(await session.readPage(0, { hasTime: () => true })).toEqual({
+        ok: false,
+        reason: 'read-failed',
+      });
+    },
+  );
+
   it('keeps Apple TV+ plays only, dated by their flags, films counted without a row', async () => {
     addEpisodes(apple, [
       episodeOf(

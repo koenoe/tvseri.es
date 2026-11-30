@@ -119,6 +119,41 @@ describe('disneyReader.link', () => {
     });
   });
 
+  // A rotated client key or a retired app version answers every member
+  // alike: only the refresh token's own refusal is signed out
+  it.each([
+    [
+      'the app’s key refused',
+      401,
+      {
+        errors: [{ extensions: { code: 'token.service.unauthorized.client' } }],
+      },
+    ],
+    ['a bare 401', 401, {}],
+    [
+      'an app version retired',
+      400,
+      {
+        errors: [
+          {
+            extensions: { code: 'app.version.expired' },
+            message: 'Invalid application version',
+          },
+        ],
+      },
+    ],
+  ])('reads %s as a failed read, not signed out', async (_, status, body) => {
+    disney.state.failNext.push({
+      match: (url) => url.pathname.includes('device/graphql'),
+      status,
+      text: JSON.stringify(body),
+    });
+    expect(await disneyReader.link([], storage())).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+
   // A WAF or a block on AWS's addresses says nothing about the session
   it('reads a 403 as a failed read, not a signed-out session', async () => {
     disney.state.failNext.push({
@@ -546,14 +581,16 @@ describe('disneyReader’s history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
-  it('is signed out when a read is refused with a 401', async () => {
+  // Only the refresh's refusal is Disney's word on the session: the next
+  // open's refresh tells
+  it('is unavailable, not signed out, when a read is refused with a 401', async () => {
     disney.addSeries('series-x', 'X', [2]);
     disney.state.failNext.push({
       match: (url) => url.pathname.endsWith('/userState'),
       status: 401,
       text: '{"errors":[{"code":"access-token.invalid"}]}',
     });
-    expect(await readAll()).toEqual({ ok: false, reason: 'signed-out' });
+    expect(await readAll()).toEqual({ ok: false, reason: 'unavailable' });
   });
 
   it('is unavailable when the states service is down', async () => {

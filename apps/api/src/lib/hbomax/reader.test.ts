@@ -122,6 +122,24 @@ describe('hbomaxReader.open', () => {
     });
   });
 
+  // HBO Max's word on the bearer is its 400 `invalid.token`, never a 401 or
+  // 403: those are an edge or the app refusing every member alike
+  it.each([
+    [401, '{"errors":[{"code":"unauthorized"}]}'],
+    [403, '<html>Forbidden</html>'],
+    [403, '{"errors":[{"code":"invalid.token"}]}'],
+  ])('is a failed read, not signed out, on a %s', async (status, text) => {
+    hbo.state.failNext.push({
+      match: (url: URL) => url.pathname === '/users/me',
+      status,
+      text,
+    });
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+
   it('is unavailable when the service errors twice', async () => {
     const users = (url: URL) => url.pathname === '/users/me';
     hbo.state.failNext.push(

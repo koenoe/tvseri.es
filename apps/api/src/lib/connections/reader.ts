@@ -25,8 +25,9 @@ export const NO_PROFILE = 'default';
 export const MAX_FAILED_LOOKUPS = 3;
 
 /**
- * - `signed-out`: only the service's own word on the session (its 401/403,
- *   its sign-in page), never a timeout or a title's page; linking again fixes it
+ * - `signed-out`: only the service's own word on the session (its sign-in
+ *   page, its refusal of the token), never a timeout, a title's page, an
+ *   edge's 403 or a refused app key; linking again fixes it
  * - `unavailable`: busy or down, twice; the sync tries later
  * - `changed`: an answer not in the service's own shape
  * - `read-failed`: any other refusal

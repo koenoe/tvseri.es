@@ -260,13 +260,15 @@ describe('prepareDisneyCatalogue', () => {
     expect(await prepareFully()).toEqual({ ok: false, reason: 'changed' });
   });
 
-  it('stops as signed out on a 401 and goes on from there once linked again', async () => {
+  // The access token was minted this step: the next open's refresh says
+  // whether the session is gone
+  it('stops as unavailable on a 401 and goes on from there in a later step', async () => {
     disney.state.failNext.push({
       match: (url) => url.pathname.endsWith('/page/entity-series-b'),
       status: 401,
       text: '{"errors":[{"code":"access-token.invalid"}]}',
     });
-    expect(await prepareFully()).toEqual({ ok: false, reason: 'signed-out' });
+    expect(await prepareFully()).toEqual({ ok: false, reason: 'unavailable' });
     expect(titlesOf(await prepareFully()).size).toBe(8);
   });
 

@@ -72,6 +72,8 @@ const getPublic = async (url: string): Promise<PublicAnswer> => {
     {
       notJson: () => readFailure('unavailable'),
       redirect: () => readFailure('read-failed'),
+      // Both read as a block on us below, never the viewer's session
+      signedOutOn: [401, 403],
     },
   );
   if (answer.ok) {

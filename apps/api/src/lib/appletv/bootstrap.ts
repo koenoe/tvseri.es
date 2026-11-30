@@ -81,11 +81,12 @@ const appleOnly = (location: URL) =>
 export const readBootstrap = async (): Promise<
   (Bootstrap & Readonly<{ ok: true }>) | ReadFailure
 > => {
-  // No session goes with it: the page is the same for everyone
+  // No session goes with it: the page is the same for everyone, so its
+  // refusal is a block on us, never a member signed out
   const page = await getText(
     PAGE_URL,
     { accept: 'text/html' },
-    { redirect: appleOnly },
+    { redirect: appleOnly, signedOutOn: [] },
   );
   if (!page.ok) {
     return page;

@@ -257,3 +257,34 @@ describe('a jar a header can’t carry', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('a refusal', () => {
+  // A WAF, a geo block or a refused app key answers 403 to every member
+  it('is a failed read on a 403, never signed out', async () => {
+    answering(status(403));
+    expect(await getText(URL_, {}, OWN)).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+
+  it('is signed out on a 401 by default', async () => {
+    answering(status(401));
+    expect(await getText(URL_, {}, OWN)).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('is signed out only on the statuses the service names as its word on the session', async () => {
+    answering(status(403));
+    expect(
+      await getText(URL_, {}, { ...OWN, signedOutOn: [401, 403] }),
+    ).toEqual({ ok: false, reason: 'signed-out' });
+    answering(status(401));
+    expect(await getText(URL_, {}, { ...OWN, signedOutOn: [] })).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+});

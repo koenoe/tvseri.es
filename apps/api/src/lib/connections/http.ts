@@ -61,19 +61,24 @@ export type Answer = Readonly<{
 
 type RefusalOptions = Readonly<{
   /**
-   * False for a page whose 401 or 403 says nothing about the session (a
-   * title withheld for its own reasons): `read-failed` then.
+   * The statuses that are this service's own word on the session (default:
+   * 401). A 403 is an edge (a WAF, a geo block) or the app refusing, which
+   * answers every member alike, so only a service whose own sign-in answers
+   * 403 names it. Empty for a page that says nothing of the session (a
+   * public page, a title withheld): `read-failed` then.
    */
-  authStatus?: boolean;
+  signedOutOn?: ReadonlyArray<number>;
 }>;
 
-/** Only the service's own 401 or 403 means signed out; 429 and 5xx are `unavailable` */
+const SESSION_REFUSALS: ReadonlyArray<number> = [401];
+
+/** Only the service's own word means signed out; 429 and 5xx are `unavailable` */
 export const failureOf = (
   { headers, status }: Pick<Answer, 'headers' | 'status'>,
-  { authStatus = true }: RefusalOptions = {},
+  { signedOutOn = SESSION_REFUSALS }: RefusalOptions = {},
 ): ReadFailure => {
-  if (status === 401 || status === 403) {
-    return readFailure(authStatus ? 'signed-out' : 'read-failed');
+  if (signedOutOn.includes(status)) {
+    return readFailure('signed-out');
   }
   if (status === 429 || status >= 500) {
     const after = retryAfterSeconds(headers);

@@ -65,9 +65,13 @@ export type HboMe = Readonly<{
   territory: string | null;
 }>;
 
-/** What the service's answers say, besides a plain refusal */
+/**
+ * What the service's answers say, besides a plain refusal. Its only word on
+ * the session is a 400 `invalid.token` (verified: never a 401 or 403), so
+ * any other refusal is an edge or the app, the same for every member.
+ */
 const refusalOf = (answer: Answer): ReadFailure | 'no-context' => {
-  if (answer.text.includes('invalid.token')) {
+  if (answer.status === 400 && answer.text.includes('invalid.token')) {
     return readFailure('signed-out');
   }
   if (answer.text.includes('missing required request context')) {
@@ -78,7 +82,7 @@ const refusalOf = (answer: Answer): ReadFailure | 'no-context' => {
     console.warn(`[${LABEL}] refused as out of region or a VPN`);
     return readFailure('read-failed');
   }
-  return failureOf(answer);
+  return failureOf(answer, { signedOutOn: [] });
 };
 
 type Got = Readonly<{ body: unknown; ok: true; status: number }>;

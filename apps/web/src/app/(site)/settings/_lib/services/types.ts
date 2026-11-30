@@ -19,7 +19,7 @@ export type ConnectedService = AppBrandLook &
        * the service keeps whole (Apple TV+)
        */
       everything?: string;
-      /** Null for a service whose reader stores no profile (Apple TV+) */
+      /** Null for a service whose reader stores no profile (BBC iPlayer, Apple TV+) */
       profileTitle: string | null;
       /** Above the connected body once the service signed the session out */
       reconnect: string;

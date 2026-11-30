@@ -554,12 +554,6 @@ describe('linking BBC iPlayer, Prime Video, HBO Max and Disney+', () => {
               'const i={test:"FakeTest12345",live:"FakeKey123abc"};l({apiKey:i[p],activityType:r})',
             );
           }
-          if (url === 'https://session.bbc.co.uk/session/profiles') {
-            return Response.json({
-              profileAdmin: { displayName: 'Alex' },
-              profiles: [],
-            });
-          }
           return url.includes('activity.api.bbc.co.uk')
             ? Response.json({
                 items: [

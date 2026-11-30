@@ -218,11 +218,10 @@ describe('ServicePanel', () => {
     expect(screen.getByRole('status').textContent).toBe('No sync has run yet.');
   });
 
-  it('names the profile and its history for Netflix, Prime Video and BBC iPlayer', async () => {
+  it('names the profile and its history for Netflix and Prime Video', async () => {
     for (const [service, title] of [
       ['netflix', 'Netflix profile'],
       ['prime', 'Prime Video profile'],
-      ['bbc', 'BBC profile'],
     ] as const) {
       const { unmount } = await show(
         <ServicePanel browser={browser} service={service} status={CONNECTED} />,
@@ -232,16 +231,17 @@ describe('ServicePanel', () => {
     }
   });
 
-  // Apple TV+ reads the member's own Apple ID: its reader stores no profile
-  it('shows no profile row for Apple TV+', async () => {
+  // iPlayer's reader stores no profile (its child profiles are deliberately
+  // not handled), so the card shows no row
+  it('shows no profile row for BBC iPlayer', async () => {
     await show(
       <ServicePanel
         browser={browser}
-        service="appletv"
+        service="bbc"
         status={{ ...CONNECTED, profileName: null }}
       />,
     );
-    expect(screen.queryByText(/profile$/)).toBeNull();
+    expect(screen.queryByText('BBC iPlayer profile')).toBeNull();
     expect(screen.queryByText(/episodes in its history/)).toBeNull();
     expect(screen.getByText('Dark')).toBeTruthy();
   });

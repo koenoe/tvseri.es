@@ -68,24 +68,6 @@ const SECOND_PAGE = [play('m0020hhh', 'paused', 10, T0 - 30 * DAY)];
 
 let history: ReadonlyArray<ReadonlyArray<unknown>> = [];
 
-/** The BBC profile the session is on: absent for the account holder */
-let activeProfileId: string | undefined;
-/** `/session/profiles`'s answer instead, when set */
-let profilesAnswer: (() => Response) | null = null;
-
-/** As the BBC's session service answers it; names made up */
-const profiles = () =>
-  Response.json({
-    ...(activeProfileId && { activeProfileId }),
-    permissions: { create: true, switch: true },
-    profileAdmin: {
-      displayName: 'Alex',
-      email: 'someone@example.invalid',
-      username: 'made-up-username',
-    },
-    profiles: [{ displayName: 'Sam', id: 'child-1' }],
-  });
-
 const episode = (
   id: string,
   title: string,
@@ -133,17 +115,6 @@ const PROGRAMMES: Record<string, unknown> = {
 
 const fetchMock = vi.fn(async (url: string): Promise<Response> => {
   const at = new URL(url);
-  if (at.hostname === 'session.bbc.co.uk') {
-    if (at.pathname === '/session/profiles') {
-      return (profilesAnswer ?? profiles)();
-    }
-    // The renewal: a fresh access token
-    return new Response('{}', {
-      headers: {
-        'set-cookie': 'ckns_atkn=fresh-value; Domain=.bbc.co.uk; Path=/',
-      },
-    });
-  }
   if (at.hostname === 'activity.api.bbc.co.uk') {
     const page = Number(at.searchParams.get('startIndex')) / 100;
     const items = history[page];
@@ -168,8 +139,6 @@ const fetchMock = vi.fn(async (url: string): Promise<Response> => {
 
 beforeEach(() => {
   history = [FIRST_PAGE, SECOND_PAGE];
-  activeProfileId = undefined;
-  profilesAnswer = null;
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -206,9 +175,8 @@ describe('bbcReader.link', () => {
         watchedAt: T0,
       },
       ok: true,
-      // The account holder keeps the placeholder links before profiles stored
       profileId: 'default',
-      profileName: 'Alex',
+      profileName: null,
       secret: secretFromCookies(JAR),
       // The service's own count of every play
       total: 8,
@@ -217,23 +185,6 @@ describe('bbcReader.link', () => {
       url.includes('activity.api'),
     );
     expect(activity).toHaveLength(1);
-  });
-
-  it('links the profile the session is on', async () => {
-    activeProfileId = 'child-1';
-    expect(await bbcReader.link(JAR)).toMatchObject({
-      ok: true,
-      profileId: 'child-1',
-      profileName: 'Sam',
-    });
-  });
-
-  it('doesn’t link when it can’t say which profile the session is on', async () => {
-    profilesAnswer = () => new Response(null, { status: 404 });
-    expect(await bbcReader.link(JAR)).toEqual({
-      ok: false,
-      reason: 'read-failed',
-    });
   });
 
   it('links an account that has played nothing yet', async () => {
@@ -246,12 +197,9 @@ describe('bbcReader.link', () => {
   });
 
   it('passes the BBC’s refusal on', async () => {
-    fetchMock
-      .mockImplementationOnce(
-        async () => new Response('{"key":"tokenNotSupplied"}', { status: 401 }),
-      )
-      // The renewal, refused too
-      .mockImplementationOnce(async () => new Response(null, { status: 401 }));
+    fetchMock.mockImplementationOnce(
+      async () => new Response('{"key":"tokenNotSupplied"}', { status: 401 }),
+    );
     expect(await bbcReader.link(JAR)).toEqual({
       ok: false,
       reason: 'signed-out',
@@ -259,14 +207,11 @@ describe('bbcReader.link', () => {
   });
 
   it('links without an overview when the catalogue is down', async () => {
-    fetchMock.mockImplementation(async (url: string) => {
-      if (url.endsWith('/session/profiles')) {
-        return profiles();
-      }
-      return url.includes('activity.api')
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('activity.api')
         ? Response.json({ items: FIRST_PAGE, total: 7 })
-        : new Response(null, { status: 503 });
-    });
+        : new Response(null, { status: 503 }),
+    );
     expect(await bbcReader.link(JAR)).toMatchObject({
       latest: null,
       ok: true,
@@ -281,35 +226,6 @@ describe('bbcReader.open', () => {
       ok: false,
       reason: 'read-failed',
     });
-  });
-
-  it('reads the profile once a run, and reads on on the linked one', async () => {
-    activeProfileId = 'child-1';
-    const session = await bbcReader.open(secretFromCookies(JAR), 'child-1');
-    if (!session.ok) {
-      throw new Error('not opened');
-    }
-    await session.session.readPage(0);
-    await session.session.readPage(1);
-    const asked = fetchMock.mock.calls.filter(([url]) =>
-      url.endsWith('/session/profiles'),
-    );
-    expect(asked).toHaveLength(1);
-  });
-
-  it('stops on another profile than the linked one', async () => {
-    activeProfileId = 'child-1';
-    expect(await bbcReader.open(secretFromCookies(JAR), 'default')).toEqual({
-      ok: false,
-      reason: 'profile-changed',
-    });
-  });
-
-  it('keeps the token renewed on the way to a failed open', async () => {
-    profilesAnswer = () => new Response(null, { status: 401 });
-    const opened = await bbcReader.open(secretFromCookies(JAR), 'default');
-    expect(opened).toMatchObject({ ok: false, reason: 'read-failed' });
-    expect('secret' in opened && opened.secret).toContain('fresh-value');
   });
 
   it('keeps the stored secret as it was', async () => {
@@ -415,14 +331,11 @@ describe('bbcReader.open', () => {
 
   it('tries the page later when iPlayer’s catalogue is down', async () => {
     const session = await opened();
-    fetchMock.mockImplementation(async (url: string) => {
-      if (url.endsWith('/session/profiles')) {
-        return profiles();
-      }
-      return url.includes('activity.api')
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('activity.api')
         ? Response.json({ items: FIRST_PAGE, total: 7 })
-        : new Response(null, { status: 503 });
-    });
+        : new Response(null, { status: 503 }),
+    );
     expect(await session.readPage(0)).toEqual({
       ok: false,
       reason: 'unavailable',

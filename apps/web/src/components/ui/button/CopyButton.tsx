@@ -8,7 +8,7 @@ import IconSwap from '@/components/ui/icon/IconSwap';
 import { showToast } from '@/components/ui/toast/showToast';
 
 import Button from './Button';
-import { BUTTON_ICON_SIZE, type ButtonSize } from './buttonStyles';
+import { BUTTON_ICON_SIZE } from './buttonStyles';
 
 /** How long the check stays after a copy */
 export const COPIED_HOLD_MS = 1500;
@@ -40,7 +40,6 @@ export default function CopyButton({
   copied,
   disabled,
   failed = 'Couldn’t copy. Select it and copy it.',
-  size,
   text,
 }: Readonly<{
   children: ReactNode;
@@ -50,7 +49,6 @@ export default function CopyButton({
   disabled?: boolean;
   /** The toast when the clipboard refuses */
   failed?: string;
-  size?: ButtonSize;
   /**
    * What to copy: this page's address when left out; a function for text
    * fetched on the press (null: nothing to copy, and it said why itself)
@@ -79,7 +77,7 @@ export default function CopyButton({
 
   const glyph = done ? checkGlyph : copyGlyph;
   const tint = done ? 'text-cyan' : undefined;
-  const iconSize = BUTTON_ICON_SIZE[size ?? 'md'];
+  const iconSize = BUTTON_ICON_SIZE.md;
   const labelHidden = done || undefined;
   const copiedHidden = !done || undefined;
   return (
@@ -87,7 +85,6 @@ export default function CopyButton({
       className={className}
       disabled={disabled}
       onClick={copy}
-      size={size}
       variant="tonal"
     >
       <IconSwap className={tint} glyph={glyph} size={iconSize} />

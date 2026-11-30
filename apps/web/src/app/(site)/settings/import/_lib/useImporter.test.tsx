@@ -20,7 +20,7 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
 const { showToast } = await import('@/components/ui/toast/showToast');
-const { undoImport } = await import('./actions');
+const { startImport, undoImport } = await import('./actions');
 const { readLastImport } = await import('./lastImportStatus');
 const { importedCount } = await import('./importState');
 const { useImporter } = await import('./useImporter');
@@ -488,6 +488,37 @@ describe('useImporter', () => {
     });
     expect(runOf(hook).phase).toBe('undone');
     expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops, ready for Continue, when creating the import throws; a throwing Undo keeps the row (787f9213d)', async () => {
+    vi.mocked(startImport).mockRejectedValueOnce(new Error('network'));
+    const hook = renderHook(() => useImporter());
+    act(() => {
+      hook.result.current.onFiles([
+        new File([CSV], 'NetflixViewingHistory.csv', { type: 'text/csv' }),
+      ]);
+    });
+    await waitFor(() => {
+      const { state } = hook.result.current;
+      expect(state.step === 'check' && state.check.status).toBe('done');
+    });
+    act(() => hook.result.current.beginImport());
+    await waitFor(() =>
+      expect(runOf(hook)).toMatchObject({
+        importId: null,
+        phase: 'stopped',
+        stopReason: 'failed',
+      }),
+    );
+
+    vi.mocked(undoImport).mockRejectedValueOnce(new Error('network'));
+    const last = renderHook(() =>
+      useImporter({ createdAt: 1, importId: 'imp-0', written: 5 }),
+    );
+    await act(async () => {
+      await last.result.current.confirmLastUndo();
+    });
+    expect(last.result.current.lastImport.phase).toBe('idle');
   });
 
   it('turns away a file that isn’t a CSV with a toast', () => {

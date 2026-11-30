@@ -1,5 +1,5 @@
 import { BBC_IPLAYER_WATCH_PROVIDER } from '@tvseri.es/constants';
-import { bbcRow, isWatched } from '@tvseri.es/import';
+import { bbcRow } from '@tvseri.es/import';
 import type { ConnectionLatest } from '@tvseri.es/schemas';
 import { chunk } from '@tvseri.es/utils';
 
@@ -11,6 +11,7 @@ import {
   openJar,
   secretFromCookies,
 } from '@/lib/connections/jar';
+import { reachedCredits } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
   type HistoryPage,
@@ -45,18 +46,18 @@ const LATEST_LOOKUPS = 20;
 
 const LABEL = 'BBC IPLAYER SYNC';
 
-/** A live stream's `ended` only means the stream stopped: it counts by a position past the credits */
+/**
+ * iPlayer's own "ended", or the shared rule: the player often stops sending
+ * "ended" (a heartbeat at 99 % is its last word). A live stream's `ended`
+ * only means the stream stopped: it counts by its position alone.
+ */
 const watched = (play: ActivityPlay, episode: BbcEpisode) =>
-  play.live
-    ? play.offset !== null &&
-      isWatched(
-        { action: 'live', offset: play.offset },
-        episode.durationSeconds,
-      )
-    : isWatched(
-        { action: play.action, offset: play.offset ?? 0 },
-        episode.durationSeconds,
-      );
+  (!play.live && play.action === 'ended') ||
+  (play.offset !== null &&
+    reachedCredits({
+      position: play.offset,
+      runtime: episode.durationSeconds ?? 0,
+    }));
 
 /**
  * iPlayer's catalogue busy or down fails the page, and so does /programmes

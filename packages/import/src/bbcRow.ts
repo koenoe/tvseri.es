@@ -6,9 +6,6 @@ import { parseEpisodeNumber } from './parseEntry';
 /** The watch provider name a synced iPlayer row carries */
 const BBC_IPLAYER = 'BBC iPlayer';
 
-/** A play as iPlayer reports it: how it last ended and where, in seconds */
-type BbcPlay = Readonly<{ action: string; offset: number }>;
-
 /** What iPlayer's catalogue says about the played episode */
 type BbcEpisode = Readonly<{
   durationSeconds: number | null;
@@ -18,21 +15,6 @@ type BbcEpisode = Readonly<{
   subtitle: string;
   title: string;
 }>;
-
-/**
- * Within the last tenth of an episode counts as watched: the credits. The
- * player often stops sending "ended" (a heartbeat at 99 % is the last word).
- */
-const WATCHED_SHARE = 0.9;
-
-export const isWatched = (
-  play: BbcPlay,
-  durationSeconds: number | null,
-): boolean =>
-  play.action === 'ended' ||
-  (durationSeconds !== null &&
-    durationSeconds > 0 &&
-    play.offset / durationSeconds >= WATCHED_SHARE);
 
 /** "Series 4: 6. The Line" → the series part and the rest */
 const SUBTITLE = /^(Series \d+)\s*:\s*(.*)$/i;

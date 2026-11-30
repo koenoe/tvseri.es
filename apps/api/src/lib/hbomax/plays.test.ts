@@ -34,19 +34,12 @@ describe('playsOf', () => {
     expect(playsOf([marker(3, 60, 3000, T0)])).toHaveLength(1);
   });
 
-  it('counts a play within 300 seconds of the end as finished: the credits', () => {
+  it('counts a play in the credits as finished, by the shared rule', () => {
     // Big Little Lies stops 150–190 s before the end at 91–94 %
     const [play] = playsOf([marker(1, 2774, 2944, T0)]);
     expect(play).toMatchObject({ finished: true });
     const [short] = playsOf([marker(2, 2600, 2944, T0)]);
     expect(short).toMatchObject({ finished: false });
-  });
-
-  it('counts a play at 95 % or more as finished, even far from the end', () => {
-    const [long] = playsOf([marker(1, 7420, 7809, T0)]);
-    expect(long).toMatchObject({ finished: true });
-    const [under] = playsOf([marker(2, 7400, 7809, T0)]);
-    expect(under).toMatchObject({ finished: false });
   });
 
   it('can’t call a play without a runtime finished', () => {

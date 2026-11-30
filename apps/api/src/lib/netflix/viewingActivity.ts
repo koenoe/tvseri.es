@@ -14,6 +14,7 @@ import {
   readFailure,
 } from '@/lib/connections/http';
 import { type CookieJar, cookieJar } from '@/lib/connections/jar';
+import { reachedCredits } from '@/lib/connections/plays';
 import type { ReadFailure } from '@/lib/connections/reader';
 
 const SITE = 'netflix.com';
@@ -187,11 +188,9 @@ const ProgressResponseSchema = v.object({
   jsonGraph: v.object({ videos: v.record(v.string(), v.unknown()) }),
 });
 
-/** Netflix's own share of a title that counts as seen when it has no credits mark */
-const FINISHED_SHARE = 0.9;
-
 /**
- * `finished`: the position reached the credits, or 90% of the runtime.
+ * `finished`: the position reached Netflix's own credits mark, or the
+ * shared rule's.
  * `short`: a position before that. Null: no position or runtime, so
  * nothing can be known.
  */
@@ -207,7 +206,7 @@ export const progressOf = (video: unknown): 'finished' | 'short' | null => {
     return null;
   }
   return (credits !== null && credits > 0 && bookmark >= credits) ||
-    bookmark / runtime >= FINISHED_SHARE
+    reachedCredits({ position: bookmark, runtime })
     ? 'finished'
     : 'short';
 };

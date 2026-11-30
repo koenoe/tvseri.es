@@ -14,6 +14,7 @@ import {
   secretFromCookies,
 } from '@/lib/connections/jar';
 import { createPacer } from '@/lib/connections/pace';
+import { finishedShare } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
   type HistoryPage,
@@ -100,9 +101,6 @@ type SeasonOf = (entry: PrimeEntry) => Promise<
   | ReadFailure
 >;
 
-/** Prime Video's own bar: an episode counts once it's 90% played */
-const FINISHED = 0.9;
-
 /** Without its progress an episode can't be known finished: it isn't marked */
 const unfinishedOf = (
   progress: ReadonlyMap<string, number> | null,
@@ -110,7 +108,7 @@ const unfinishedOf = (
   sure: boolean,
 ): Played['unfinished'] => {
   const played = progress?.get(gti);
-  if (played !== undefined && played >= FINISHED) {
+  if (played !== undefined && finishedShare(played)) {
     return undefined;
   }
   return played === undefined || !sure ? 'unknown' : 'short';

@@ -1,4 +1,6 @@
 import { fileURLToPath } from 'node:url';
+
+import { vitestPools } from '@tvseri.es/utils/vitestPools';
 import { defineConfig } from 'vitest/config';
 
 // Linked SST resources for tests (sst reads SST_RESOURCES_JSON). Table names
@@ -40,7 +42,10 @@ export default defineConfig({
   },
   test: {
     env: { SST_RESOURCES_JSON: JSON.stringify(resources) },
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    projects: vitestPools(import.meta.dirname, [
+      'src/**/*.test.ts',
+      'test/**/*.test.ts',
+    ]),
     setupFiles: ['./test/setup.ts'],
     // A test's first import loads the app's module graph (AWS SDK, Hono,
     // Valibot) and some walk all of src: about a second alone, past 5 s on a

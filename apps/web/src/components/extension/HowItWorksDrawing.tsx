@@ -1,5 +1,8 @@
 import { useId } from 'react';
+import AppleTvLogo from '@/components/brand/logos/AppleTvLogo';
 import BbcIplayerLogo from '@/components/brand/logos/BbcIplayerLogo';
+import DisneyPlusLogo from '@/components/brand/logos/DisneyPlusLogo';
+import HboMaxLogo from '@/components/brand/logos/HboMaxLogo';
 import NetflixLogo from '@/components/brand/logos/NetflixLogo';
 import PrimeVideoLogo from '@/components/brand/logos/PrimeVideoLogo';
 
@@ -11,6 +14,48 @@ import { ACROSS, DOWN } from './drawingLayout';
 /** The drawing's name for assistive tech */
 const LABEL =
   'How a sign-in moves: your browser and the tvseri.es extension send it once over HTTPS with a one-time code to the tvseri.es API, which checks it works and encrypts it with a key held in AWS KMS (envelope encryption, AES-256-GCM, tied to your account and the service), storing it in a database in London. Only the sync job can decrypt it; right after you connect, then every night, it reads your watch history on the service and marks episodes watched in your tvseri.es history.';
+
+/**
+ * Columns step by a wordmark's width plus the 10px gap the logos always had,
+ * so each column's left edge lines up with the text above; rows by the
+ * 18px logos plus 8px. A wordmark sits on its row's middle.
+ */
+const COLUMN = 33.4;
+const ROW = 26;
+
+/**
+ * The services in the order every list shows them, two rows of three: six
+ * don't fit one line in either box. Both layouts draw the same block.
+ */
+function ServiceLogos({ x, y }: Readonly<{ x: number; y: number }>) {
+  const second = x + COLUMN;
+  const third = x + 2 * COLUMN;
+  const below = y + ROW;
+  const primeY = y + 5;
+  const hboY = below + 5.8;
+  return (
+    <>
+      <svg height="18" width="18" x={x} y={y}>
+        <NetflixLogo className="text-netflix" />
+      </svg>
+      <svg height="8.0" width="23.4" x={second} y={primeY}>
+        <PrimeVideoLogo className="text-prime" />
+      </svg>
+      <svg height="18" width="18" x={third} y={y}>
+        <DisneyPlusLogo className="text-disney" />
+      </svg>
+      <svg height="6.4" width="23.4" x={x} y={hboY}>
+        <HboMaxLogo className="text-hbomax" />
+      </svg>
+      <svg height="18" width="18" x={second} y={below}>
+        <AppleTvLogo className="text-appletv" />
+      </svg>
+      <svg height="18" width="18" x={third} y={below}>
+        <BbcIplayerLogo className="text-iplayer" />
+      </svg>
+    </>
+  );
+}
 
 /** Each layout's svg: its width rule, its height from the viewBox */
 const ACROSS_DRAWING = cn(ACROSS, 'h-auto', styles.build);
@@ -490,31 +535,24 @@ export default function HowItWorksDrawing({
           </text>
         </g>
         <g className={cn(styles.node, styles.s5)}>
+          {/* Two rows of logos: grown upward, into the zone's empty top */}
           <rect
             fill="#222a2b"
-            height="88"
+            height="114"
             rx="12"
             stroke="rgba(255,255,255,.2)"
             strokeWidth="1"
             width="116"
             x="884"
-            y="306"
+            y="280"
           />
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="898" y="331">
+          <text fill="#fff" fontSize="12.5" fontWeight="600" x="898" y="305">
             Watch history
           </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="898" y="349">
+          <text fill="rgba(255,255,255,.62)" fontSize="11" x="898" y="323">
             on the service
           </text>
-          <svg height="18" width="18" x="898" y="360.0">
-            <NetflixLogo className="text-netflix" />
-          </svg>
-          <svg height="18" width="18" x="926.0" y="360.0">
-            <BbcIplayerLogo className="text-iplayer" />
-          </svg>
-          <svg height="8.0" width="23.4" x="954.0" y="365.0">
-            <PrimeVideoLogo className="text-prime" />
-          </svg>
+          <ServiceLogos x={898} y={334} />
         </g>
         <g className={cn(styles.fade, styles.s1)}>
           <rect
@@ -712,7 +750,7 @@ export default function HowItWorksDrawing({
         className={DOWN_DRAWING}
         data-late={lateMark}
         role="img"
-        viewBox="0 0 358 900"
+        viewBox="0 0 358 926"
       >
         <defs>
           <marker
@@ -866,7 +904,7 @@ export default function HowItWorksDrawing({
         </text>
         <rect
           fill="rgba(255,255,255,.025)"
-          height="158"
+          height="184"
           rx="16"
           stroke="rgba(255,255,255,.16)"
           strokeDasharray="5 5"
@@ -1140,9 +1178,10 @@ export default function HowItWorksDrawing({
           </text>
         </g>
         <g className={cn(styles.node, styles.s5)}>
+          {/* Two rows of logos: the zone and the drawing grow with it */}
           <rect
             fill="#222a2b"
-            height="88"
+            height="114"
             rx="12"
             stroke="rgba(255,255,255,.2)"
             strokeWidth="1"
@@ -1156,15 +1195,7 @@ export default function HowItWorksDrawing({
           <text fill="rgba(255,255,255,.62)" fontSize="11" x="197" y="819">
             on the service
           </text>
-          <svg height="18" width="18" x="197" y="830.0">
-            <NetflixLogo className="text-netflix" />
-          </svg>
-          <svg height="18" width="18" x="225.0" y="830.0">
-            <BbcIplayerLogo className="text-iplayer" />
-          </svg>
-          <svg height="8.0" width="23.4" x="253.0" y="835.0">
-            <PrimeVideoLogo className="text-prime" />
-          </svg>
+          <ServiceLogos x={197} y={830} />
         </g>
         <g className={cn(styles.fade, styles.s1)}>
           <rect

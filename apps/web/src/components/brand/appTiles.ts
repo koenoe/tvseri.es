@@ -14,46 +14,51 @@ export type AppTileLook = Readonly<{
   Logo: ComponentType<Readonly<{ className: string }>>;
   /** The app's name, as every card, tag and list says it */
   name: string;
-  tile: Readonly<{ glyph: string; ground: string }>;
+  tile: Readonly<{
+    ground: string;
+    /** The logo's colour; none for a logo drawn in its own */
+    ink?: string;
+    /** A wordmark is wide, so it's sized by width (`AppTile` sizes both) */
+    shape: 'mark' | 'wordmark';
+  }>;
 }>;
 
 export const APP_TILES: Readonly<Record<AppBrand, AppTileLook>> = {
   appletv: {
     Logo: AppleTvLogo,
     name: APP_NAMES.appletv,
-    tile: { glyph: 'size-7 text-appletv md:size-9', ground: 'bg-black' },
+    tile: { ground: 'bg-black', ink: 'text-appletv', shape: 'mark' },
   },
   bbc: {
     Logo: BbcIplayerLogo,
     name: APP_NAMES.bbc,
-    tile: { glyph: 'size-7 text-iplayer md:size-9', ground: 'bg-[#141414]' },
+    tile: { ground: 'bg-[#141414]', ink: 'text-iplayer', shape: 'mark' },
   },
   // White on Disney+'s own blue (7.9:1)
   disney: {
     Logo: DisneyPlusLogo,
     name: APP_NAMES.disney,
-    tile: { glyph: 'size-7 text-white md:size-9', ground: 'bg-[#0e47ba]' },
+    tile: { ground: 'bg-[#0e47ba]', ink: 'text-white', shape: 'mark' },
   },
-  // Wordmarks are wide, so they're sized by width; white on HBO Max's own blue
+  // White on HBO Max's own blue
   hbomax: {
     Logo: HboMaxLogo,
     name: APP_NAMES.hbomax,
-    tile: { glyph: 'h-auto w-9 text-white md:w-11', ground: 'bg-[#002be7]' },
+    tile: { ground: 'bg-[#002be7]', ink: 'text-white', shape: 'wordmark' },
   },
   netflix: {
     Logo: NetflixLogo,
     name: APP_NAMES.netflix,
-    tile: { glyph: 'size-7 text-netflix md:size-9', ground: 'bg-[#141414]' },
+    tile: { ground: 'bg-[#141414]', ink: 'text-netflix', shape: 'mark' },
   },
-  // Wordmarks are wide, so they're sized by width
   plex: {
     Logo: PlexLogo,
     name: APP_NAMES.plex,
-    tile: { glyph: 'h-auto w-9 md:w-11', ground: 'bg-[#282a2d]' },
+    tile: { ground: 'bg-[#282a2d]', shape: 'wordmark' },
   },
   prime: {
     Logo: PrimeVideoLogo,
     name: APP_NAMES.prime,
-    tile: { glyph: 'h-auto w-9 text-prime md:w-11', ground: 'bg-[#0f171e]' },
+    tile: { ground: 'bg-[#0f171e]', ink: 'text-prime', shape: 'wordmark' },
   },
 };

@@ -453,7 +453,18 @@ describe('GET /me/home/more-genre (properties)', () => {
         expect(body.share.sampled).toBeLessThanOrEqual(8);
         const owned = libraryIds(world.library);
         expect(body.items.filter((show) => owned.has(show.id))).toEqual([]);
-        expect(body.items.length).toBeLessThanOrEqual(12);
+        // every drawable show of the genre outside the library, no cut: the
+        // web row (ROW_LIMIT 20) skips what rows above it draw and reads on
+        // down this list to keep its count (home-18, as Because you watched)
+        const drawable = world.byKeyword
+          .filter(
+            (show) =>
+              !!show.poster_path && !!show.name.trim() && !owned.has(show.id),
+          )
+          .map((show) => show.id);
+        expect(new Set(body.items.map((show) => show.id))).toEqual(
+          new Set(drawable),
+        );
       }),
       RUNS,
     );

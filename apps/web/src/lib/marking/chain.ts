@@ -1,5 +1,6 @@
 import {
   type EpisodeRef,
+  MAX_EPISODE_RUNTIME,
   MAX_EPISODES_PER_MARK_ACTION,
   type RestoreWhen,
 } from '@tvseri.es/schemas';
@@ -52,6 +53,14 @@ export const watchedOf = (result: Result): ReadonlyArray<ProgressItem> =>
   listOf(result, 'watched');
 
 /**
+ * The episodes a call unmarked. A scope unmark answers with every watched
+ * episode of its scope, also one the view showed unwatched when it was
+ * pressed (a write that failed meanwhile left it on the server).
+ */
+export const unmarkedOf = (result: Result): ReadonlyArray<EpisodeRef> =>
+  listOf(result, 'unmarked');
+
+/**
  * The skips the API refused: requested, but not in the skipped set it
  * answers with (an episode TMDB doesn't list is dropped).
  */
@@ -80,7 +89,7 @@ const latest = (a: number | undefined, b: number | undefined) =>
   a === undefined ? b : b === undefined ? a : Math.max(a, b);
 
 /**
- * Runs calls in order and stops at the first failure. What every call saved
+ * Runs calls in order and stops at the first failure (a throw is one). What every call saved
  * is passed on together (the corrections; on a failure, `partial`), with
  * the latest server time of them all (`at`): a seed fetched before the
  * write must not undo it.
@@ -93,7 +102,9 @@ export async function sequence(calls: ReadonlyArray<Send>): Promise<Result> {
   const refused: EpisodeCode[] = [];
   let at: number | undefined;
   for (const call of calls) {
-    const result = await call();
+    // A call that throws (a network drop) still passes on what the earlier
+    // ones saved
+    const result: Result = await settled(call);
     at = latest(at, result.at);
     if (!result.ok) {
       // What the earlier calls saved stays saved: pass it on.
@@ -110,7 +121,7 @@ export async function sequence(calls: ReadonlyArray<Send>): Promise<Result> {
       };
     }
     watched.push(...watchedOf(result));
-    unmarked.push(...listOf<EpisodeRef>(result, 'unmarked'));
+    unmarked.push(...unmarkedOf(result));
     skipped.push(...listOf<string>(result, 'skipped'));
     unskipped.push(...listOf<string>(result, 'unskipped'));
     refused.push(...refusedOf(result));
@@ -137,7 +148,11 @@ export const markCalls = (
 const restoreOf = (record: WatchRecord): RestoreWhen => ({
   kind: 'restore',
   watchedAt: record.watchedAt,
-  ...(record.runtime > 0 ? { runtime: record.runtime } : {}),
+  // A scope mark stores TMDB's runtime unbounded; the restore takes at most
+  // what a batch write stores, or one long record refuses the whole Undo
+  ...(record.runtime > 0
+    ? { runtime: Math.min(record.runtime, MAX_EPISODE_RUNTIME) }
+    : {}),
   ...(record.dateUnknown ? { dateUnknown: true } : {}),
   ...(record.provider ? { provider: record.provider } : {}),
   ...(record.source ? { source: record.source } : {}),
@@ -232,10 +247,19 @@ const OUTDATED = { error: 'outdated', ok: false } as const;
  */
 export const settled = <R extends Result>(
   send: () => Promise<R>,
-): Promise<R | typeof THREW | typeof OUTDATED> =>
-  send().catch((error: unknown) =>
+): Promise<R | typeof THREW | typeof OUTDATED> => {
+  let sent: Promise<R>;
+  // A send that throws before its first await counts too: a sync throw would
+  // otherwise reject the show's chain and every later send would never run
+  try {
+    sent = send();
+  } catch (error) {
+    sent = Promise.reject(error);
+  }
+  return sent.catch((error: unknown) =>
     unstable_isUnrecognizedActionError(error) ? OUTDATED : THREW,
   );
+};
 
 /**
  * One chain per show: a run's requests never interleave with another run's

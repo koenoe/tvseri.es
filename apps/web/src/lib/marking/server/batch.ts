@@ -8,7 +8,11 @@ import type {
   TvSeries,
   WatchProvider,
 } from '@tvseri.es/schemas';
-import { MIN_WATCHED_AT, WATCHED_BATCH_MAX } from '@tvseri.es/schemas';
+import {
+  MAX_EPISODE_RUNTIME,
+  MIN_WATCHED_AT,
+  WATCHED_BATCH_MAX,
+} from '@tvseri.es/schemas';
 import { chunk as chunkBy } from '@tvseri.es/utils';
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -140,7 +144,10 @@ export function toBatchItems(
         episode: {
           airDate: episode.airDate ?? '',
           episodeNumber: episode.episodeNumber,
-          runtime: Math.min(Math.max(episode.runtime ?? 0, 0), 1440),
+          runtime: Math.min(
+            Math.max(episode.runtime ?? 0, 0),
+            MAX_EPISODE_RUNTIME,
+          ),
           seasonNumber: episode.seasonNumber,
           stillPath: episode.stillPath || null,
           title: episode.title ?? '',

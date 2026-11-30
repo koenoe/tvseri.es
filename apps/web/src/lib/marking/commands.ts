@@ -18,6 +18,7 @@ import {
   savedOps,
   sequence,
   settled,
+  unmarkedOf,
   watchedOf,
 } from './chain';
 import {
@@ -258,7 +259,11 @@ export function createMarkingCommands(deps: MarkingDeps) {
       const watched = watchedOf(result);
       // A skip the API refused (an episode TMDB doesn't list) comes off again
       const refused = refusedOf(result);
+      const unmarked = unmarkedOf(result);
       const corrections: MarkingOp[] = [
+        ...(unmarked.length > 0
+          ? [{ codes: unmarked.map(codeOf), kind: 'unmark' } as const]
+          : []),
         ...(watched.length > 0
           ? [{ kind: 'mark', records: recordsFrom(watched) } as const]
           : []),
@@ -851,16 +856,23 @@ export function createMarkingCommands(deps: MarkingDeps) {
             when: 'Just now',
           }),
         });
-        // Next up is a regular episode: started, so its watchlist entry is parked
+        // The seeded view holds the mark: its lists by the API's rule, so
+        // a Next up that was the last one lands in Finished. Without it,
+        // Next up is a regular episode: started, so its watchlist entry is
+        // parked
+        const seeded = view(seriesId);
+        const episode = result.data.episode;
         store
           .getState()
           .updateLibraryIds((ids) =>
-            withMembership(
-              withMembership(ids, 'inProgress', [seriesId], true),
-              'watchlist',
-              [seriesId],
-              false,
-            ),
+            seeded?.status && isWatched(seeded, episode)
+              ? libraryAfter(ids, seriesId, seeded)
+              : withMembership(
+                  withMembership(ids, 'inProgress', [seriesId], true),
+                  'watchlist',
+                  [seriesId],
+                  false,
+                ),
           );
       }
       return result.data.episode;
@@ -1175,13 +1187,14 @@ export function createMarkingCommands(deps: MarkingDeps) {
               ? airedRegularEpisodes(prior)
               : airedInSeason(prior, seasonNumber);
           // The whole show keeps its specials (the API's rule)
-          const watched =
+          const watchedIn = (series: SeriesBase) =>
             seasonNumber === undefined
-              ? Object.keys(prior.watched).flatMap((code) => {
+              ? Object.keys(series.watched).flatMap((code) => {
                   const ref = parseCode(code);
                   return ref && ref.seasonNumber > 0 ? [ref] : [];
                 })
-              : watchedInSeason(prior, seasonNumber);
+              : watchedInSeason(series, seasonNumber);
+          const watched = watchedIn(prior);
           if (aired.length === 0) {
             return null;
           }
@@ -1202,7 +1215,17 @@ export function createMarkingCommands(deps: MarkingDeps) {
               run(
                 seriesId,
                 [{ codes: watched.map(codeOf), kind: 'unmark' }],
-                () => actions.unmarkScope({ seasonNumber, seriesId }),
+                () =>
+                  actions
+                    .unmarkScope({ seasonNumber, seriesId })
+                    .then((result) => {
+                      // The API unmarked the scope as it has it: the base
+                      // (server truth) now, not the view at the press
+                      const base = store.getState().series[seriesId]?.base;
+                      return result.ok && base
+                        ? { ...result, data: { unmarked: watchedIn(base) } }
+                        : result;
+                    }),
               ),
             toast: unmarkToast(
               seriesId,

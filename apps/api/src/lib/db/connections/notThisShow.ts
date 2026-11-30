@@ -175,7 +175,10 @@ export const listNotThisShow = async (
 
 /**
  * Whether a match of a service title to a show is one the viewer said is
- * not that show: the service's remembered titles, read once (one Query)
+ * not that show: the service's remembered titles, read once (one Query).
+ * Each is keyed again from the service's own title, so one remembered under
+ * an older `titleKey` rule still holds (its stored key stays what Forget
+ * names).
  */
 export const notThisShowOf = async (
   userId: string,
@@ -183,7 +186,7 @@ export const notThisShowOf = async (
 ): Promise<(serviceTitle: string, seriesId: number) => boolean> => {
   const remembered = new Set(
     (await listNotThisShow(userId, service)).map(
-      ({ seriesId, title }) => `${title}#${seriesId}`,
+      ({ seriesId, serviceTitle }) => `${titleKey(serviceTitle)}#${seriesId}`,
     ),
   );
   return (serviceTitle, seriesId) =>

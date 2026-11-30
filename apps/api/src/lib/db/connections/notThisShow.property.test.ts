@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { db } from '../../../../test/db';
 import { deleteConnection } from './index';
+import { connectionsPk, notMatchPrefix } from './keys';
 import {
   forgetNotThisShow,
   keepMatchedTitles,
@@ -102,5 +103,39 @@ describe('Not this show (property)', () => {
         },
       ),
     );
+  });
+
+  it('still skips a title remembered under an older matcher rule, until forgotten', async () => {
+    // Before MATCHER_VERSION 4 a title's key was its slug: "東京2" keyed as
+    // "2", "Dark (TV) (TV)" as "dark-tv"
+    const stored = [
+      { oldKey: '2', serviceTitle: '東京2' },
+      { oldKey: 'to-the-top', serviceTitle: 'ハイキュー!! TO THE TOP' },
+      { oldKey: 'dark-tv', serviceTitle: 'Dark (TV) (TV)' },
+    ];
+    for (const { oldKey, serviceTitle } of stored) {
+      expect(titleKey(serviceTitle)).not.toBe(oldKey);
+      db.reset();
+      db.seed('Connections', [
+        {
+          at: NOW,
+          pk: connectionsPk(USER),
+          seriesId: 7,
+          serviceTitle,
+          sk: `${notMatchPrefix('netflix')}${oldKey}#7`,
+          title: oldKey,
+        },
+      ]);
+      const isNotThisShow = await notThisShowOf(USER, 'netflix');
+      expect(isNotThisShow(serviceTitle, 7), serviceTitle).toBe(true);
+      expect(isNotThisShow(serviceTitle, 8), serviceTitle).toBe(false);
+      // The old key alone names another title now ("2" is not "東京2")
+      expect(isNotThisShow(oldKey, 7), oldKey).toBe(false);
+      await forgetNotThisShow(USER, 'netflix', 7, oldKey);
+      expect(
+        (await notThisShowOf(USER, 'netflix'))(serviceTitle, 7),
+        serviceTitle,
+      ).toBe(false);
+    }
   });
 });

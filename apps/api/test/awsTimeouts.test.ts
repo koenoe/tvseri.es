@@ -30,8 +30,12 @@ const clients = sourceFiles(SRC).flatMap((file) =>
 
 /** The SDK's default attempts (a timeout is retried as transient) */
 const SDK_ATTEMPTS = 3;
-/** The API's request timeout (app.ts) */
-const API_REQUEST_TIMEOUT_MS = 14_000;
+/** The API's request timeout, as app.ts sets it */
+const API_REQUEST_TIMEOUT_MS = Number(
+  /app\.use\(timeout\(([\d_]+)\)\)/
+    .exec(readFileSync(path.join(SRC, 'app.ts'), 'utf8'))?.[1]
+    ?.replaceAll('_', ''),
+);
 
 describe('AWS SDK calls are bounded', () => {
   it('every client the API builds times out its requests', () => {
@@ -44,6 +48,13 @@ describe('AWS SDK calls are bounded', () => {
   });
 
   it("a hung Cache-table call fails inside the API's request timeout", () => {
+    expect(API_REQUEST_TIMEOUT_MS).toBeGreaterThan(0);
+    // The Cache-table client takes the default timeouts checked below
+    expect(
+      clients.find(
+        (client) => client.file === path.join('lib', 'db', 'client.ts'),
+      )?.args,
+    ).toMatch(/requestHandler: awsHttpOptions\(\)/);
     const options = awsHttpOptions();
     expect(options.throwOnRequestTimeout).toBe(true);
     // Connecting is inside requestTimeout; every attempt can time out

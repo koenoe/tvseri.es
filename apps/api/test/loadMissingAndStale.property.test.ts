@@ -105,13 +105,17 @@ describe('loadMissingAndStale', () => {
               (a, b) => a - b,
             ),
           );
-          // Waits for the missing, and for a refresh only what is left of the wait
+          // Waits for the missing, and for a refresh only what is left of the
+          // wait (a timer waits at least 1 ms, in Node as here)
           expect((settledAt ?? 0) - started - spent).toBeLessThanOrEqual(
-            Math.max(lastMissing, waitLeft),
+            Math.max(lastMissing, waitLeft, 1),
           );
-          // Both batches stored (a stale batch only when none of it failed)
-          expect(stored).toContainEqual(missingValues);
-          if (!staleFails) {
+          // Both batches stored (a stale batch only when none of it failed);
+          // an empty batch has nothing to store
+          if (missingValues.length > 0) {
+            expect(stored).toContainEqual(missingValues);
+          }
+          if (!staleFails && staleValues.length > 0) {
             expect(stored).toContainEqual(staleValues);
           }
         },

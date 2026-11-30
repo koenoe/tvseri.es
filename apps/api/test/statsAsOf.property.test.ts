@@ -151,6 +151,13 @@ describe('the years list under reads and marks', () => {
         }
 
         const stored = await getCacheItem(KEY);
+        // ...and keeps something once a read started after the last mark:
+        // that read stores what it built, or found it stored already
+        const lastMark = events.map((event) => event.kind).lastIndexOf('mark');
+        const readAfterLastMark = events.some(
+          (event, index) => event.kind === 'start' && index > lastMark,
+        );
+        expect(stored != null).toBe(readAfterLastMark);
         tick();
         await invalidateAllTimeStats(['u1']);
         tick();

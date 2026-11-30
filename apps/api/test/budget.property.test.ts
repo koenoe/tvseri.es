@@ -113,9 +113,10 @@ describe('the per-instance budget', () => {
                 (error: unknown) => {
                   waiting.delete(caller);
                   check(() => {
-                    // Only a call past its start deadline is turned away
+                    // Only a call past its start deadline is turned away, and
+                    // at that deadline: it never waits on a slot past it
                     expect(error).toBeInstanceOf(UpstreamUnavailableError);
-                    expect(Date.now()).toBeGreaterThanOrEqual(deadline);
+                    expect(Date.now()).toBe(deadline);
                   });
                   settled++;
                 },
@@ -134,6 +135,40 @@ describe('the per-instance budget', () => {
           expect(Date.now() - t0).toBe(120_000);
         },
       ),
+    );
+  });
+
+  it('starts a waiting call as soon as the rate allows it', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 15, min: 1 }),
+        fc.integer({ max: 40, min: 1 }),
+        async (perSecond, callers) => {
+          // Concurrency is never the limit here: each call gives its slot back at once
+          const budget = createBudget('tmdb', () => ({
+            concurrency: callers,
+            perSecond,
+          }));
+          const t0 = Date.now();
+          const startedAt: number[] = [];
+          for (let index = 0; index < callers; index++) {
+            void budget.acquire().then((release) => {
+              startedAt.push(Date.now() - t0);
+              release();
+            });
+          }
+          await vi.advanceTimersByTimeAsync(60_000);
+          budget.reset();
+          // Waves of perSecond, each a second after the one before
+          expect(startedAt).toEqual(
+            Array.from(
+              { length: callers },
+              (_, index) => Math.floor(index / perSecond) * 1000,
+            ),
+          );
+        },
+      ),
+      { numRuns: 60 },
     );
   });
 });

@@ -108,6 +108,44 @@ describe('cacheControlHeader', () => {
   });
 });
 
+describe('isSharedCacheControl / isPrivateCacheControl', () => {
+  /** Any header a route or the error middleware may hold, in any case */
+  const header = fc
+    .shuffledSubarray([
+      'public',
+      'private',
+      'no-store',
+      'max-age=60',
+      's-maxage=60',
+      'stale-while-revalidate=60',
+      'immutable',
+    ])
+    .chain((parts) =>
+      fc
+        .boolean()
+        .map((upper) =>
+          upper ? parts.join(', ').toUpperCase() : parts.join(', '),
+        ),
+    );
+
+  it('a CDN may store it when it says public or s-maxage; private only otherwise', () => {
+    fc.assert(
+      fc.property(header, (value) => {
+        const has = (name: string) =>
+          value.toLowerCase().split(', ').includes(name) ||
+          value.toLowerCase().includes(`${name}=`);
+        const shared = has('public') || has('s-maxage');
+        expect(isSharedCacheControl(value)).toBe(shared);
+        expect(isPrivateCacheControl(value)).toBe(
+          !shared && (has('private') || has('no-store')),
+        );
+      }),
+    );
+    expect(isSharedCacheControl(null)).toBe(false);
+    expect(isPrivateCacheControl(undefined)).toBe(false);
+  });
+});
+
 describe('coupled lifetimes', () => {
   it('a stand-in and a failed read are replaced in one window', () => {
     expect(CACHE_LIFE.standIn.sMaxAge).toBe(CACHE_LIFE.unavailable.sMaxAge);

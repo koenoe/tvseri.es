@@ -9,6 +9,7 @@ import {
   MIN_OPEN_MS,
   SHARED_REFRESH_MS,
   type Ticket,
+  type Verdict,
 } from '@/lib/upstream/breaker';
 import { UpstreamUnavailableError } from '@/lib/upstream/errors';
 
@@ -60,6 +61,14 @@ beforeEach(() => {
 
 describe('the circuit breaker', () => {
   it('half-open lets exactly one probe through; a skipped probe frees the slot', async () => {
+    /** How a call made before the open ends, once the breaker is open */
+    const lateVerdict = fc.constantFrom<Verdict>(
+      { kind: 'failed' },
+      { kind: 'rate-limited' },
+      { kind: 'rate-limited', retryAfterMs: 120_000 },
+      { kind: 'skipped' },
+      { kind: 'ok' },
+    );
     await fc.assert(
       fc.asyncProperty(
         fc.integer({ max: 8, min: 1 }),
@@ -67,13 +76,39 @@ describe('the circuit breaker', () => {
           maxLength: 4,
           minLength: 1,
         }),
-        async (callers, probeOutcomes) => {
+        fc.array(fc.tuple(lateVerdict, fc.boolean()), { maxLength: 4 }),
+        async (callers, probeOutcomes, early) => {
           db.reset();
           const breaker = createBreaker('prop-half-open');
+          // Calls made while closed, still out when it opens
+          const out = await Promise.all(
+            early.map(async ([verdict, whileProbing]) => ({
+              ticket: (await tryEnter(breaker.enter)).ticket as Ticket,
+              verdict,
+              whileProbing,
+            })),
+          );
           await openWith429(breaker);
+          // Their verdicts land while it is open: none moves the open period
+          for (const call of out.filter((one) => !one.whileProbing)) {
+            await call.ticket.report(call.verdict);
+          }
+          const first = await openFor(breaker);
+          expect(first.ms).toBe(MIN_OPEN_MS);
+          let { probe } = first;
 
-          for (const outcome of probeOutcomes) {
-            const { probe } = await openFor(breaker);
+          for (const [index, outcome] of probeOutcomes.entries()) {
+            if (index > 0) {
+              ({ probe } = await openFor(breaker));
+            }
+            // A pre-open call that ends now (even skipped) frees no probe slot
+            if (index === 0) {
+              for (const call of out.filter((one) => one.whileProbing)) {
+                if (call.verdict.kind === 'skipped') {
+                  await call.ticket.report(call.verdict);
+                }
+              }
+            }
             // Everyone else fails fast while the probe is out
             const others = await Promise.all(
               Array.from({ length: callers }, () => tryEnter(breaker.enter)),
@@ -147,9 +182,17 @@ describe('the circuit breaker', () => {
       fc.array(
         fc.record({
           failed: fc.integer({ max: 99, min: 0 }).map((roll) => roll < percent),
+          // Quarter seconds, so a call often lands exactly a window after
+          // an earlier one (the window is half-open: it has left)
           gapMs: fc.oneof(
-            { arbitrary: fc.integer({ max: 1500, min: 0 }), weight: 4 },
-            { arbitrary: fc.integer({ max: 12_000, min: 3000 }), weight: 1 },
+            {
+              arbitrary: fc.integer({ max: 6, min: 0 }).map((n) => n * 250),
+              weight: 4,
+            },
+            {
+              arbitrary: fc.integer({ max: 48, min: 12 }).map((n) => n * 250),
+              weight: 1,
+            },
           ),
         }),
         { maxLength: 40, minLength: 10, size: 'max' },
@@ -187,20 +230,31 @@ describe('the circuit breaker', () => {
   it('a shared open only ever grows, on this instance and the next', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.array(fc.integer({ max: 600_000, min: 1000 }), {
-          maxLength: 6,
-          minLength: 1,
-        }),
+        // Mostly a few seconds, so an earlier open often lapses mid-run
+        fc.array(
+          fc.oneof(
+            { arbitrary: fc.integer({ max: 12_000, min: 1000 }), weight: 3 },
+            { arbitrary: fc.integer({ max: 600_000, min: 1000 }), weight: 1 },
+          ),
+          { maxLength: 6, minLength: 1 },
+        ),
         async (periods) => {
           db.reset();
           const opener = createBreaker('prop-shared');
           const follower = createBreaker('prop-shared');
           let longest = 0;
+          let firstUntil: number | undefined;
           for (const ms of periods) {
             const until = Date.now() + ms;
             longest = Math.max(longest, until);
+            firstUntil ??= until;
             await opener.openUntil(until, 'test');
             await vi.advanceTimersByTimeAsync(SHARED_REFRESH_MS);
+            // The first open is written (nothing was live): another instance
+            // that never failed itself sees it, to the second it was stored
+            if (Date.now() < firstUntil - 1000) {
+              expect(await follower.isOpen()).toBe(true);
+            }
             const own = await tryEnter(opener.enter);
             // A later, shorter open never shortens it
             expect(own.ticket === undefined).toBe(Date.now() < longest);

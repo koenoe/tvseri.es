@@ -1,15 +1,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import {
-  MAX_DAY_LATENESS_SECONDS,
-  secondsUntilNextUtcDay,
-  untilUtcMidnight,
-} from './untilUtcMidnight';
+import { secondsUntilNextUtcDay, untilUtcMidnight } from './untilUtcMidnight';
 
 fc.configureGlobal({ numRuns: 500, seed: 20261130 });
 
 const DAY_MS = 86_400_000;
+
+/** The promise: a page names the new day by 00:15 UTC */
+const LATEST_NEW_DAY_SECONDS = 15 * 60;
 
 /** Any moment between 2000 and 2100, to the millisecond */
 const moment = fc.integer({
@@ -58,7 +57,7 @@ describe('untilUtcMidnight', () => {
         // entry's whole revalidate as the page's life
         const pageEnds = made + 2 * revalidate * 1000;
         expect(pageEnds).toBeLessThanOrEqual(
-          nextMidnight(made) + MAX_DAY_LATENESS_SECONDS * 1000,
+          nextMidnight(made) + LATEST_NEW_DAY_SECONDS * 1000,
         );
       }),
     );

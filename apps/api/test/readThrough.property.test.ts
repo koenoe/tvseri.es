@@ -161,9 +161,16 @@ describe('readThrough', () => {
 });
 
 describe('readThroughMany', () => {
-  const ids = fc.array(fc.integer({ max: 6, min: 1 }), { maxLength: 10 });
+  // Enough keys that a failure can be a tenth of the misses or less (the
+  // share `tolerate` lets through), with a load that fails now and then
+  const KEYS = 24;
+  const ids = fc.array(fc.integer({ max: KEYS, min: 1 }), { maxLength: 40 });
   const perId = <T>(arbitrary: fc.Arbitrary<T>) =>
-    fc.array(arbitrary, { maxLength: 6, minLength: 6 });
+    fc.array(arbitrary, { maxLength: KEYS, minLength: KEYS });
+  const sometimesFails: fc.Arbitrary<Load> = fc.record({
+    fails: fc.integer({ max: 9, min: 0 }).map((roll) => roll === 0),
+    value: fc.option(fc.nat(99), { nil: null }),
+  });
   const ttlByValue = fc.constantFrom<
     Readonly<{
       name: string;
@@ -183,7 +190,7 @@ describe('readThroughMany', () => {
       fc.asyncProperty(
         ids,
         perId(stored),
-        perId(load),
+        perId(sometimesFails),
         ttlByValue,
         fc.constantFrom('reject', 'tolerate' as const),
         failing,
@@ -199,7 +206,7 @@ describe('readThroughMany', () => {
           };
           const seed = () => {
             db.reset();
-            for (let id = 1; id <= 6; id++) {
+            for (let id = 1; id <= KEYS; id++) {
               seedPlain(key(id), before[id - 1] ?? { state: 'none', value: 0 });
             }
           };
@@ -250,12 +257,20 @@ describe('readThroughMany', () => {
             commands.filter((name) => name === 'BatchGetItemCommand').length,
           ).toBeLessThanOrEqual(1);
 
-          // Loaded at most once per distinct key, and only where readThrough loads
-          expect(manyCalls).toEqual(singleCalls);
-
+          // `tolerate` drops up to a tenth of the loads (the misses), no more
           const rejects =
             singleFailed > 0 &&
-            (failures === 'reject' || singleFailed > distinct.length * 0.1);
+            (failures === 'reject' || singleFailed > singleCalls.size * 0.1);
+
+          // Loaded at most once per distinct key, and only where readThrough
+          // loads (a rejection may come before the queued loads have started)
+          for (const [id, count] of manyCalls) {
+            expect(count).toBe(1);
+            expect(singleCalls.has(id)).toBe(true);
+          }
+          if (!rejects) {
+            expect(manyCalls).toEqual(singleCalls);
+          }
           if (rejects) {
             expect(many.ok).toBe(false);
             expect(rows()).toEqual(seededRows);
@@ -386,6 +401,8 @@ describe('readThroughStale', () => {
         fc.integer({ max: 500, min: 0 }),
         fc.integer({ max: 500, min: 1 }),
         async (loadMs, waitMs) => {
+          // A load ending on the wait's last tick could go either way
+          fc.pre(loadMs !== waitMs);
           db.reset();
           vi.setSystemTime(NOW);
           db.seed('Cache', [

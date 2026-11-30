@@ -46,28 +46,55 @@ describe('the admin image refresh', () => {
     'updateTag',
   );
 
+  /**
+   * The API answers that carry a show's picked backdrop or title treatment
+   * (the show with its images, the trending collection, Duration's rows)
+   */
+  const carriesPicks = (apiPath: string) =>
+    apiPath === '/series/:id' ||
+    apiPath === '/collection/trending' ||
+    apiPath === '/duration' ||
+    apiPath.startsWith('/duration/:') ||
+    apiPath === '/duration/weekend';
+
+  /** The API paths a file's code asks for (generic type arguments and all) */
+  const apiPaths = (source: string) =>
+    [
+      ...source.matchAll(/\bapiFetch\s*(?:<[\s\S]*?>)?\(\s*['"`]([^'"`]+)/g),
+    ].map((match) => match[1] ?? '');
+
   it('expires every cached read that keeps a picked image', () => {
-    expect(purged).toEqual(expect.arrayContaining(['/duration', '/series/']));
-    let checked = 0;
+    expect(purged).toEqual(
+      expect.arrayContaining(['/duration', '/series/', '/collection/trending']),
+    );
+    const checked: string[] = [];
     const stale = sourceFiles(SRC).flatMap((file) => {
       const source = codeOf(file);
+      const paths = apiPaths(source);
       const readsPicks =
         /['"]use cache['"]/.test(source) &&
-        /backdrop|titleTreatment/i.test(source) &&
-        [...source.matchAll(/apiFetch(?:<[^>]*>)?\(\s*['"`]([^'"`]+)/g)].some(
-          (match) =>
-            purged.some((prefix) => (match[1] ?? '').startsWith(prefix)),
-        );
+        (paths.some(carriesPicks) ||
+          (/backdrop|titleTreatment/i.test(source) &&
+            paths.some((apiPath) =>
+              purged.some((prefix) => apiPath.startsWith(prefix)),
+            )));
       if (!readsPicks) {
         return [];
       }
-      checked++;
+      checked.push(path.relative(SRC, file));
       const set = tagBuilders(source, 'cacheTag');
       return [...set].some((name) => refreshed.has(name))
         ? []
         : [path.relative(SRC, file)];
     });
-    expect(checked).toBeGreaterThan(0);
+    // The show, the trending collection and Duration are all in the scan
+    expect(checked).toEqual(
+      expect.arrayContaining([
+        'lib/series/loaders.ts',
+        'lib/series/trending.ts',
+        'app/(site)/_discover/data/duration.ts',
+      ]),
+    );
     expect(stale).toEqual([]);
   });
 });

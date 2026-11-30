@@ -49,7 +49,8 @@ describe("the 404's reads", () => {
             return answer === 'shows' ? TRENDING : [];
           });
           await loadTrending();
-          // The 404 is baked into every page: such a tag would expire them all
+          // The 404 is baked into every page: a tag an invalidation names
+          // would expire them all, so it sets none at all
           const set = vi.mocked(cacheTag).mock.calls.flat().map(String);
           expect(
             set.filter((tag) =>
@@ -58,6 +59,7 @@ describe("the 404's reads", () => {
               ),
             ),
           ).toEqual([]);
+          expect(set).toEqual([]);
           // An outage's empty row is kept only for the outage life
           expect(vi.mocked(cacheLife).mock.calls).toEqual([
             [answer === 'outage' ? 'unavailable' : 'short'],

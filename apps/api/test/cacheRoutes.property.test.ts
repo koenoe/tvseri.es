@@ -6,12 +6,19 @@ vi.mock('@/utils/logWarn', () => ({ logWarn: () => undefined }));
 
 import * as v from 'valibot';
 import { fetchTrending } from '@/lib/mdblist';
+import { resetBreakers } from '@/lib/upstream/breaker';
 import { errorCacheControl } from '@/middleware/cacheControl';
 import { cacheHeader, PRIVATE_NO_STORE } from '@/utils/cacheHeader';
 import { NumericIdSchema, YearParamSchema } from '@/utils/params';
 
 import { db } from './db';
-import { onGet, onTmdb, requestedUrls, resetHttp } from './fakeHttp';
+import {
+  onGet,
+  onTmdb,
+  requestedUrls,
+  resetHttp,
+  resetRequests,
+} from './fakeHttp';
 import { request } from './request';
 
 fc.configureGlobal({ numRuns: 100, seed: 20261130 });
@@ -20,7 +27,8 @@ describe('cache keys from request input', () => {
   /** A path segment: digits of any length, a year, or anything */
   const segment = fc.oneof(
     fc.integer({ max: 9999, min: 0 }).map((n) => String(n).padStart(4, '0')),
-    fc.integer({ max: 2100, min: 1990 }).map(String),
+    fc.integer({ max: 2110, min: 1990 }).map(String),
+    fc.constantFrom('1999', '2000', '2100', '2101'),
     fc.stringMatching(/^[0-9]{1,6}$/),
     fc.string({ maxLength: 6 }).map(encodeURIComponent),
   );
@@ -69,7 +77,10 @@ describe('cache keys from request input', () => {
     fc.assert(
       fc.property(
         fc.string({ maxLength: 6 }),
-        fc.integer({ max: 9999, min: 0 }),
+        fc.oneof(
+          fc.integer({ max: 9999, min: 0 }),
+          fc.constantFrom(1999, 2000, 2100, 2101),
+        ),
         (text, year) => {
           for (const candidate of [
             text,
@@ -101,6 +112,8 @@ describe('error responses', () => {
     PRIVATE_NO_STORE,
     'no-store',
     'max-age=60',
+    // Shared by s-maxage alone, without `public`
+    's-maxage=60',
   );
   const status = fc.oneof(
     fc.constantFrom(
@@ -169,8 +182,12 @@ describe('error responses', () => {
 describe('our MDBList lists', () => {
   const TRENDING = 'https://api.mdblist.com/lists/koenoe/trending/items';
 
-  /** What MDBList answers on one refresh, half a day after the last */
+  /**
+   * What MDBList answers on one refresh, half a day after the last; or a read
+   * an hour on, which the stored copy answers without asking
+   */
   const answer = fc.oneof(
+    fc.constant({ kind: 'soon' as const }),
     fc.record({
       ids: fc.uniqueArray(fc.integer({ max: 99, min: 1 }), {
         maxLength: 5,
@@ -192,9 +209,25 @@ describe('our MDBList lists', () => {
         async (answers) => {
           db.reset();
           resetHttp();
+          // Each run starts at the same moment: the breaker must not remember
+          // the last run's 503s (its window would count them as recent)
+          resetBreakers();
           vi.setSystemTime(Date.UTC(2026, 11, 2, 8));
           let stored: ReadonlyArray<number> | undefined;
+          // Whether the last refresh stored (a 503 serves the copy, unrenewed)
+          let renewed = false;
           for (const next of answers) {
+            if (next.kind === 'soon') {
+              vi.setSystemTime(Date.now() + 3_600_000);
+              if (stored !== undefined && renewed) {
+                resetRequests();
+                const read = await fetchTrending();
+                // A copy under half a day old costs no MDBList call
+                expect(requestedUrls()).toEqual([]);
+                expect(read).toEqual(stored);
+              }
+              continue;
+            }
             // Half a day on: the stored copy is due a refresh
             vi.setSystemTime(Date.now() + 13 * 3_600_000);
             if (next.kind === 'list') {
@@ -212,6 +245,7 @@ describe('our MDBList lists', () => {
               () => ({ failed: true }),
             );
 
+            renewed = next.kind !== '503';
             const fresh = next.kind === 'list' ? next.ids : undefined;
             if (fresh) {
               stored = fresh;

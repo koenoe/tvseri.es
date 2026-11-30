@@ -54,7 +54,25 @@ describe('the upstream call policy', () => {
       fc.asyncProperty(
         fc.tuple(attempt, attempt),
         fc.constantFrom(0, 1 as const),
-        fc.option(fc.integer({ max: 9000, min: 0 }), { nil: undefined }),
+        fc.option(
+          fc.oneof(
+            fc.integer({ max: 9000, min: 0 }),
+            // Where a retry just fits, or just doesn't: after an answer, and
+            // after a timed-out first attempt
+            fc.constantFrom(
+              MIN_RETRY_BUDGET + UPSTREAM_RETRY_DELAY - 1,
+              MIN_RETRY_BUDGET + UPSTREAM_RETRY_DELAY,
+              UPSTREAM_ATTEMPT_TIMEOUT +
+                MIN_RETRY_BUDGET +
+                UPSTREAM_RETRY_DELAY -
+                1,
+              UPSTREAM_ATTEMPT_TIMEOUT +
+                MIN_RETRY_BUDGET +
+                UPSTREAM_RETRY_DELAY,
+            ),
+          ),
+          { nil: undefined },
+        ),
         async (steps, retries, deadlineMs) => {
           const started = Date.now();
           let attemptIndex = 0;

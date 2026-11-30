@@ -9,21 +9,37 @@ import { dedupe, resetDedupe } from '@/utils/dedupe';
 fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 
 /** One TMDB read: a show, maybe a query (its keys in one order), maybe appends */
-type Read = Readonly<{
+type ShowRead = Readonly<{
+  kind: 'show';
   id: number;
   language: 'en' | 'fr' | undefined;
   page: 1 | 2 | undefined;
   append: ReadonlyArray<'credits' | 'videos'> | undefined;
 }>;
 
-const read: fc.Arbitrary<Read> = fc.record({
-  append: fc.option(fc.subarray(['credits', 'videos'] as const), {
-    nil: undefined,
+/** A read with its query string built already (`search`), as Discover asks */
+type SearchRead = Readonly<{ kind: 'search'; genre: 18 | 35 | 80 }>;
+
+type Read = ShowRead | SearchRead;
+
+const read: fc.Arbitrary<Read> = fc.oneof(
+  {
+    arbitrary: fc.record({
+      append: fc.option(fc.subarray(['credits', 'videos'] as const), {
+        nil: undefined,
+      }),
+      id: fc.integer({ max: 3, min: 1 }),
+      kind: fc.constant('show' as const),
+      language: fc.constantFrom('en', 'fr', undefined),
+      page: fc.constantFrom(1, 2, undefined),
+    }),
+    weight: 3,
+  },
+  fc.record({
+    genre: fc.constantFrom(18, 35, 80 as const),
+    kind: fc.constant('search' as const),
   }),
-  id: fc.integer({ max: 3, min: 1 }),
-  language: fc.constantFrom('en', 'fr', undefined),
-  page: fc.constantFrom(1, 2, undefined),
-});
+);
 
 /** What TMDB was asked, the API key aside, as one comparable string */
 const asked = (url: URL) => {
@@ -34,7 +50,11 @@ const asked = (url: URL) => {
 };
 
 /** The request a read means */
-const meant = ({ append, id, language, page }: Read) => {
+const meant = (one: Read) => {
+  if (one.kind === 'search') {
+    return `/3/discover/tv?with_genres=${one.genre}`;
+  }
+  const { append, id, language, page } = one;
   const params = new URLSearchParams();
   if (append) params.set('append_to_response', append.join(','));
   if (language) params.set('language', language);
@@ -58,11 +78,13 @@ beforeEach(() => {
   });
 });
 
-const tmdbRead = ({ append, id, language, page }: Read) =>
-  tmdbFetch(`/3/tv/${id}`, {
-    append: append as never,
-    query: { language, page },
-  }) as Promise<Readonly<{ asked: string }> | undefined>;
+const tmdbRead = (one: Read) =>
+  (one.kind === 'search'
+    ? tmdbFetch('/3/discover/tv', { search: `?with_genres=${one.genre}` })
+    : tmdbFetch(`/3/tv/${one.id}`, {
+        append: one.append as never,
+        query: { language: one.language, page: one.page },
+      })) as Promise<Readonly<{ asked: string }> | undefined>;
 
 describe('tmdbFetch', () => {
   it('every caller gets the answer to its own request; equal requests share one call', async () => {

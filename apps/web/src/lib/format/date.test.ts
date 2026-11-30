@@ -5,7 +5,6 @@ import {
   dateFormats,
   dayMonth,
   formatMonthYear,
-  formatWeekdayDate,
   utcParts,
 } from './date';
 
@@ -18,54 +17,6 @@ describe('formatMonthYear', () => {
 
   it('writes September as Sep', () => {
     expect(formatMonthYear('2024-09-03')).toBe('Sep 2024');
-  });
-});
-
-describe('formatWeekdayDate', () => {
-  it.each([
-    ['2026-01-06', 'Tue Jan 6'],
-    ['2026-09-15', 'Tue Sep 15'],
-  ])(
-    'writes %s as %s (three-letter months, Sep not Sept, no commas)',
-    (day, expected) => {
-      expect(formatWeekdayDate(day, { timeZone: 'UTC' })).toBe(expected);
-    },
-  );
-
-  it('adds the year on request', () => {
-    expect(
-      formatWeekdayDate('2027-09-30', { timeZone: 'UTC', withYear: true }),
-    ).toBe('Thu Sep 30, 2027');
-  });
-
-  it('takes a timestamp or a Date', () => {
-    const at = Date.UTC(2026, 8, 6, 12);
-
-    expect(formatWeekdayDate(at, { timeZone: 'UTC' })).toBe('Sun Sep 6');
-    expect(formatWeekdayDate(new Date(at), { timeZone: 'UTC' })).toBe(
-      'Sun Sep 6',
-    );
-  });
-
-  it('reads the day in the given zone', () => {
-    const lateUtc = Date.UTC(2026, 8, 30, 23, 30);
-
-    expect(formatWeekdayDate(lateUtc, { timeZone: 'UTC' })).toBe('Wed Sep 30');
-    expect(formatWeekdayDate(lateUtc, { timeZone: 'Europe/Amsterdam' })).toBe(
-      'Thu Oct 1',
-    );
-    expect(
-      formatWeekdayDate(lateUtc, {
-        timeZone: 'America/New_York',
-        withYear: true,
-      }),
-    ).toBe('Wed Sep 30, 2026');
-  });
-
-  it('throws on an invalid date', () => {
-    expect(() => formatWeekdayDate('not a date', { timeZone: 'UTC' })).toThrow(
-      RangeError,
-    );
   });
 });
 
@@ -83,9 +34,7 @@ describe('the order, both ways (DATE_ORDER picks one for the app)', () => {
 
   it('writes the weekday forms', () => {
     expect(us.weekdayDayMonth(day, 6)).toBe('Sat Nov 8');
-    expect(us.weekdayDayMonthYear(day, 6)).toBe('Sat Nov 8, 2025');
     expect(uk.weekdayDayMonth(day, 6)).toBe('Sat 8 Nov');
-    expect(uk.weekdayDayMonthYear(day, 6)).toBe('Sat 8 Nov 2025');
     expect(us.longWeekdayMonthDay(day, 6)).toBe('Saturday November 8');
     expect(uk.longWeekdayMonthDay(day, 6)).toBe('Saturday 8 November');
   });

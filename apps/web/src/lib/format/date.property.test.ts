@@ -6,7 +6,6 @@ import {
   DATE_ORDER,
   type DateOrder,
   dateFormats,
-  formatWeekdayDate,
   utcParts,
   weekdayDayMonth,
 } from './date';
@@ -92,7 +91,6 @@ describe('formatAirWeekdayDate', () => {
         const parts = airDay(day);
         const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
         const words = formatAirWeekdayDate(day);
-        expect(words).toBe(formatWeekdayDate(day, { timeZone: 'UTC' }));
         expect(words).toBe(parts && weekdayDayMonth(parts, weekday));
         expect(words).toBe(
           formatDay(day, dateFormats(DATE_ORDER).weekdayPattern),

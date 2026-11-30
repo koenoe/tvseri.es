@@ -146,12 +146,15 @@ const runUndoQueue = async (remainingMs?: number) => {
   throw new Error('Undo never finished');
 };
 
+const codeOf = (row: Readonly<Record<string, unknown>>) =>
+  `S${String(row.seasonNumber).padStart(2, '0')}E${String(row.episodeNumber).padStart(2, '0')}`;
+
 const watchedItems = () =>
   db
     .dump('Watched')
     .filter((row) => String(row.sk).startsWith(WATCHED_SK_PREFIX))
     .map((row) => ({
-      code: `S${String(row.seasonNumber).padStart(2, '0')}E${String(row.episodeNumber).padStart(2, '0')}`,
+      code: codeOf(row),
       importId: row.importId as string | undefined,
       watchedAt: Number(row.watchedAt),
     }));
@@ -168,6 +171,8 @@ describe('import-16, -18, -19, -20: Undo puts the history back', () => {
       batches: fc.integer({ max: 2, min: 1 }),
       imported: codes,
       preWatched: codes,
+      /** The user marks an episode by hand between Undo's scan and its delete */
+      race: fc.boolean(),
       reMarked: codes,
       shortRuns: fc.boolean(),
       skippedBefore: codes,
@@ -197,7 +202,39 @@ describe('import-16, -18, -19, -20: Undo puts the history back', () => {
 
         expect((await requestUndo(importId)).status).toBe(202);
         db.calls.length = 0;
-        await runUndoQueue(s.shortRuns ? 1_000 : undefined);
+        let raced: string | null = null;
+        /** Where the hand mark's own calls start in db.calls */
+        let racedAt = Number.POSITIVE_INFINITY;
+        const send = db.send.bind(db);
+        const spy = vi.spyOn(db, 'send').mockImplementation((async (
+          command: never,
+        ) => {
+          const c = command as {
+            input: { TableName?: string; Key?: { sk?: { S?: string } } };
+          };
+          if (
+            s.race &&
+            raced === null &&
+            c instanceof DeleteItemCommand &&
+            c.input.TableName === 'Watched'
+          ) {
+            const row = db
+              .dump('Watched')
+              .find((item) => item.sk === c.input.Key?.sk?.S);
+            if (row) {
+              raced = codeOf(row);
+              racedAt = db.calls.length;
+              await markByHand([raced], MAY_2024 + 2);
+            }
+          }
+          return send(command);
+        }) as never);
+        try {
+          await runUndoQueue(s.shortRuns ? 1_000 : undefined);
+        } finally {
+          spy.mockRestore();
+        }
+        const byHand = raced ? [...s.reMarked, raced] : s.reMarked;
 
         // import-19: the skips are back before the first delete
         const calls = db.calls;
@@ -206,8 +243,10 @@ describe('import-16, -18, -19, -20: Undo puts the history back', () => {
             c instanceof DeleteItemCommand && c.input.TableName === 'Watched',
         );
         const firstRestore = calls.findIndex(
-          (c) =>
-            c instanceof UpdateItemCommand && c.input.TableName === 'Lists',
+          (c, index) =>
+            index < racedAt &&
+            c instanceof UpdateItemCommand &&
+            c.input.TableName === 'Lists',
         );
         if (firstDelete >= 0 && firstRestore >= 0) {
           expect(firstRestore).toBeLessThan(firstDelete);
@@ -217,13 +256,13 @@ describe('import-16, -18, -19, -20: Undo puts the history back', () => {
         const items = watchedItems();
         expect(items.filter((row) => row.importId === importId)).toEqual([]);
         const expectedWatched = [
-          ...new Set([...s.preWatched, ...s.reMarked]),
+          ...new Set([...s.preWatched, ...byHand]),
         ].sort();
         expect(items.map((row) => row.code).sort()).toEqual(expectedWatched);
 
         // import-18, -20: skips the import cleared are back, unless re-marked by hand
         expect((await skipped()).sort()).toEqual(
-          s.skippedBefore.filter((code) => !s.reMarked.includes(code)).sort(),
+          s.skippedBefore.filter((code) => !byHand.includes(code)).sort(),
         );
         expect((await lastImport())?.undoneAt).toEqual(expect.any(Number));
       }),
@@ -313,6 +352,7 @@ describe('import-14, -15, -17: claim, count and Undo guard', () => {
               }
               return send(command);
             }) as never);
+            const before = new Set(watchedItems().map((row) => row.code));
             const response = await sendBatch(importId, s.codes);
             spy.mockRestore();
             if (order.includes('write')) {
@@ -327,6 +367,11 @@ describe('import-14, -15, -17: claim, count and Undo guard', () => {
                 written: number;
               };
               reported += written + k;
+              // New episodes are written; ones already watched are skipped
+              expect({ skipped: k, written }).toEqual({
+                skipped: s.codes.filter((code) => before.has(code)).length,
+                written: s.codes.filter((code) => !before.has(code)).length,
+              });
             }
           }
           // import-15: the import counts exactly what its answered batches reported
@@ -334,6 +379,12 @@ describe('import-14, -15, -17: claim, count and Undo guard', () => {
           expect((last?.written ?? 0) + (last?.skipped ?? 0)).toBe(reported);
         }
       }),
+      {
+        // An import starts again once the last one's Undo has finished
+        examples: [
+          [[{ kind: 'undo' }, { kind: 'runUndo' }, { kind: 'start' }]],
+        ],
+      },
     );
   });
 });

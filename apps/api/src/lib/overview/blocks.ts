@@ -111,13 +111,21 @@ const isHidden = (state: ShowState) => state.paused === 'hide';
 const byRecent = (a: ShowState, b: ShowState) =>
   (b.lastWatchedAt ?? 0) - (a.lastWatchedAt ?? 0);
 
+/** A show with an episode to watch next */
+type UpNextState = ShowState & Readonly<{ nextUp: EpisodeRef }>;
+
 /** The shows Up next lists, in its order (the runtimes play no part) */
-export const upNextStates = (states: ReadonlyArray<ShowState>): ShowState[] =>
-  states.filter((state) => state.nextUp && !isHidden(state)).sort(byRecent);
+export const upNextStates = (states: ReadonlyArray<ShowState>): UpNextState[] =>
+  states
+    .filter(
+      (state): state is UpNextState =>
+        state.nextUp !== null && !isHidden(state),
+    )
+    .sort(byRecent);
 
 export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
   upNextStates(states).map((state) => {
-    const next = state.nextUp as EpisodeRef;
+    const next = state.nextUp;
     const toWatch = seasonToWatch(state, next.season);
     const progress = seasonProgress(state, next.season);
     const total = progress.seasonTotal;

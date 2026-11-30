@@ -27,7 +27,7 @@ import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { readWaitingFor } from '@/lib/waitingFor';
 import { orLeaveOut } from '@/utils/orLeaveOut';
 
-import { analyzeShow, type EpisodeRef, type ShowState } from './analyze';
+import { analyzeShow, type ShowState } from './analyze';
 import {
   buildAlmostDone,
   buildCatchingUp,
@@ -61,7 +61,7 @@ const readTitleSeasons = async (
       upNextStates(states)
         .slice(0, MAX_TITLES)
         .map(async (state) => {
-          const { season } = state.nextUp as EpisodeRef;
+          const { season } = state.nextUp;
           const episodes = (
             await orLeaveOut('Overview: season', () =>
               seasonEpisodes(state.facts.id, [season]),

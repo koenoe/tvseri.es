@@ -8,7 +8,7 @@ export const mergeHistogramBins = (histograms: number[][]): number[] => {
   if (histograms.length === 0) return [];
 
   const maxLength = Math.max(...histograms.map((h) => h.length));
-  const merged = new Array(maxLength).fill(0) as number[];
+  const merged = new Array<number>(maxLength).fill(0);
 
   for (const histogram of histograms) {
     for (let i = 0; i < histogram.length; i++) {
@@ -33,7 +33,7 @@ export const countIntoBins = (
   values: readonly number[],
   edges: readonly number[],
 ): number[] => {
-  const bins = new Array(edges.length - 1).fill(0) as number[];
+  const bins = new Array<number>(edges.length - 1).fill(0);
   for (const value of values) {
     const index = findBinIndex(value, edges);
     bins[index] = (bins[index] ?? 0) + 1;

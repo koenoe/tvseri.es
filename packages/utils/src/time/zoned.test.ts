@@ -78,13 +78,18 @@ describe('startOfDayIn', () => {
     );
   });
 
-  it('lands an hour early where midnight itself is skipped (kept as it was)', () => {
+  it('starts a day whose midnight is skipped at the change, 01:00 local', () => {
     // Chile moves its clocks forward at midnight on 6 September 2026: the
-    // day starts at 01:00 local (04:00 UTC); the two passes answer 03:00 UTC,
-    // 23:00 the evening before. Only a month starting on such a day would
-    // be affected (the diary asks for month starts)
+    // day starts at 01:00 local (04:00 UTC), not 23:00 the evening before
     expect(startOfDayIn('2026-09-06', 'America/Santiago')).toBe(
-      at('2026-09-06T03:00:00Z'),
+      at('2026-09-06T04:00:00Z'),
+    );
+  });
+
+  it('starts a day whose midnight comes twice at the first one', () => {
+    // Amman put its clocks back from 01:00 to 00:00 on 29 September 2000
+    expect(startOfDayIn('2000-09-29', 'Asia/Amman')).toBe(
+      at('2000-09-28T21:00:00Z'),
     );
   });
 });

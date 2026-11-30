@@ -1,0 +1,664 @@
+import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
+import { KMSClient } from '@aws-sdk/client-kms';
+import { unmarshall } from '@aws-sdk/util-dynamodb';
+import type { Catalog } from '@tvseri.es/import';
+import fc from 'fast-check';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { readShow } from '@/lib/catalogue';
+import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
+import type {
+  HistoryEntry,
+  PageRead,
+  ReadFailure,
+  ServiceReader,
+} from '@/lib/connections/reader';
+import { runSync, type SyncOutcome } from '@/lib/connections/sync';
+import {
+  getConnection,
+  type StoredSync,
+  saveConnection,
+} from '@/lib/db/connections';
+import { rememberNotThisShow } from '@/lib/db/connections/notThisShow';
+import { claimSync, type SyncScope } from '@/lib/db/connections/sync';
+import { listUnresolved } from '@/lib/db/connections/unresolved';
+import { seasonForMark } from '@/lib/marking/catalog';
+import { searchTvSeries } from '@/lib/tmdb/discover';
+
+import { db } from './db';
+import { onTmdb } from './fakeHttp';
+import { fakeKms } from './fakeKms';
+import { fakeShow } from './fixtures/tmdb';
+import { seedUser, USER_ID } from './seed';
+
+/**
+ * The sync loop over generated histories and generated trouble: refusals,
+ * steps out of time, catalogue failures and a run that dies between a page's
+ * writes and its checkpoint. Whatever the trouble, the chain ends where one
+ * clean run ends, and counts each entry once.
+ */
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
+
+fc.configureGlobal({ seed: 20261130 });
+
+const DAY = 86_400_000;
+const NOW = Date.now();
+const STALE_MS = 20 * 60_000;
+const PROFILE = 'PROFILE';
+const START_SECRET = 'session-0';
+
+type Kind = 'ep1' | 'ep2' | 'ep3' | 'nowhere' | 'film';
+
+type Planned = Readonly<{
+  kind: Kind;
+  /** Days back from now: entries come newest first */
+  daysBack: number;
+  unfinished: boolean;
+}>;
+
+/** One history entry as the fake service lists it */
+const entryOf = (planned: Planned, index: number): HistoryEntry => {
+  const key = `k${index}`;
+  const watchedAt = NOW - planned.daysBack * DAY;
+  const unfinished = planned.unfinished ? { unfinished: true as const } : {};
+  if (planned.kind === 'film') {
+    return { key, row: null, watchedAt, ...unfinished };
+  }
+  const nowhere = planned.kind === 'nowhere';
+  return {
+    key,
+    row: {
+      episode: nowhere ? 'Pilot' : `Episode ${planned.kind.slice(2)}`,
+      index: 0,
+      season: 'Season 1',
+      title: nowhere ? 'Nowhere' : 'Show One',
+      watchedAt,
+    },
+    watchedAt,
+    ...unfinished,
+  };
+};
+
+type History = Readonly<{
+  entries: ReadonlyArray<HistoryEntry>;
+  /** Entries per page, in order */
+  pages: ReadonlyArray<ReadonlyArray<HistoryEntry>>;
+}>;
+
+const historyArb = (withUnfinished: boolean): fc.Arbitrary<History> =>
+  fc
+    .array(
+      fc.record({
+        gap: fc.integer({ max: 3, min: 1 }),
+        kind: fc.constantFrom<Kind>('ep1', 'ep2', 'ep3', 'nowhere', 'film'),
+        unfinished: withUnfinished ? fc.boolean() : fc.constant(false),
+      }),
+      { maxLength: 10 },
+    )
+    .chain((raw) => {
+      let daysBack = 0;
+      const entries = raw.map((entry, index) => {
+        daysBack += entry.gap;
+        return entryOf({ ...entry, daysBack }, index);
+      });
+      return fc
+        .array(fc.integer({ max: 4, min: 1 }), {
+          maxLength: entries.length,
+          minLength: entries.length,
+        })
+        .map((sizes) => {
+          const pages: HistoryEntry[][] = [];
+          let at = 0;
+          for (const size of sizes) {
+            if (at >= entries.length) {
+              break;
+            }
+            pages.push(entries.slice(at, at + size));
+            at += size;
+          }
+          return { entries, pages };
+        });
+    });
+
+/** What goes wrong on the n-th page read of the whole chain */
+type Trouble =
+  | Readonly<{ kind: 'refuse'; retryAfter?: number }>
+  | Readonly<{ kind: 'out-of-time' }>
+  /** The catalogue fails on this page, after `after` lookups that answer */
+  | Readonly<{ kind: 'catalogue'; after: number }>
+  | Readonly<{ kind: 'die' }>;
+
+const troubleArb: fc.Arbitrary<ReadonlyMap<number, Trouble>> = fc
+  .array(
+    fc.tuple(
+      fc.integer({ max: 7, min: 0 }),
+      fc.oneof(
+        fc.record(
+          {
+            kind: fc.constant('refuse' as const),
+            retryAfter: fc.integer({ max: 3600, min: 60 }),
+          },
+          { requiredKeys: ['kind'] },
+        ),
+        fc.constant({ kind: 'out-of-time' as const }),
+        fc.record({
+          after: fc.nat({ max: 3 }),
+          kind: fc.constant('catalogue' as const),
+        }),
+        fc.constant({ kind: 'die' as const }),
+        fc.constant({ kind: 'die' as const }),
+      ),
+    ),
+    { maxLength: 6 },
+  )
+  .map((list) => new Map(list));
+
+/** What a chain left: compared between a troubled run and a clean one */
+type Outcome = Readonly<{
+  marks: ReadonlyArray<string>;
+  review: ReadonlyArray<string>;
+  secret: string;
+  sync: Readonly<Record<string, unknown>>;
+  syncedThrough: number | null | undefined;
+  unfinished: ReadonlyArray<string>;
+}>;
+
+type Checkpoint = Readonly<{
+  chainId: string;
+  page: number;
+  runId: string;
+  strikes: number;
+}>;
+
+const realCatalog: Catalog = {
+  getSeason: seasonForMark,
+  getTvSeries: (id) => readShow(id, 'mark'),
+  searchTvSeries: (title) => searchTvSeries(title),
+};
+
+const seedConnection = async (sync?: StoredSync) => {
+  await saveConnection({
+    createdAt: NOW - 100 * DAY,
+    lastSyncedAt: null,
+    latestEpisodeTitle: null,
+    latestTitle: null,
+    latestWatchedAt: null,
+    profileId: PROFILE,
+    profileName: null,
+    secret: await encryptSecret(USER_ID, 'netflix', START_SECRET),
+    service: 'netflix',
+    status: 'ok',
+    total: null,
+    userAgent: null,
+    userId: USER_ID,
+    via: 'extension',
+  });
+  if (sync) {
+    const [item] = db
+      .dump('Connections')
+      .filter((row) => row.sk === 'SERVICE#netflix');
+    db.seed('Connections', [{ ...item, sync }]);
+  }
+};
+
+const claim = async (scope?: SyncScope, now = Date.now()) => {
+  const connection = await getConnection(USER_ID, 'netflix', true);
+  const claimed = await claimSync(
+    USER_ID,
+    'netflix',
+    connection ?? {},
+    scope,
+    now,
+  );
+  if (!claimed) {
+    throw new Error('the claim was refused');
+  }
+  return { runId: claimed.runId, service: 'netflix' as const, userId: USER_ID };
+};
+
+type Drive = Readonly<{
+  checkpoints: ReadonlyArray<Checkpoint>;
+  latest: string;
+  kmsCalls: ReadonlyArray<number>;
+  outcome: Outcome;
+  laters: ReadonlyArray<Readonly<{ expected: number; got: number }>>;
+}>;
+
+/**
+ * Runs a chain to its end as SQS and the viewer would: a `later` or
+ * `continue` sends the same message again, a failed run gets Sync now, and
+ * a run that died is claimed again once quiet past the stale limit.
+ */
+const drive = async (
+  history: History,
+  trouble: ReadonlyMap<number, Trouble>,
+  scope: SyncScope | undefined,
+): Promise<Drive> => {
+  let reads = 0;
+  let outOfTime = false;
+  /** Lookups that still answer before the catalogue fails (null: it works) */
+  let catalogueFailsIn: number | null = null;
+  let dieAtCheckpoint = false;
+  let renewals = 0;
+  /** The session as the service last left it */
+  let latest = START_SECRET;
+  let pendingRetryAfter: number | undefined | null = null;
+  const checkpoints: Checkpoint[] = [];
+  const laters: Array<Readonly<{ expected: number; got: number }>> = [];
+
+  const reader: ServiceReader = {
+    label: 'PROPERTY',
+    link: async () => ({ ok: false, reason: 'read-failed' }),
+    open: async (secret) => {
+      let current = secret;
+      return {
+        ok: true,
+        session: {
+          readPage: async (page): Promise<PageRead | ReadFailure> => {
+            const at = reads;
+            reads += 1;
+            // The service renews the session on some reads
+            if (at % 3 === 1) {
+              renewals += 1;
+              current = `session-${renewals}`;
+              latest = current;
+            }
+            const happens = trouble.get(at);
+            if (happens?.kind === 'refuse') {
+              pendingRetryAfter = happens.retryAfter;
+              return {
+                ok: false,
+                reason: 'unavailable',
+                ...(happens.retryAfter !== undefined && {
+                  retryAfterSeconds: happens.retryAfter,
+                }),
+              };
+            }
+            if (happens?.kind === 'out-of-time') {
+              outOfTime = true;
+            } else if (happens?.kind === 'catalogue') {
+              catalogueFailsIn = happens.after;
+            } else if (happens?.kind === 'die') {
+              dieAtCheckpoint = true;
+            }
+            return {
+              ok: true,
+              page: { entries: history.pages[page] ?? [], invalid: 0 },
+            };
+          },
+          get secret() {
+            return current;
+          },
+        },
+      };
+    },
+    watchProvider: { id: 99, logo: '', logoPath: '/x.jpg', name: 'Fake' },
+  };
+
+  const lookup = () => {
+    if (catalogueFailsIn === 0) {
+      catalogueFailsIn = null;
+      throw new Error('TMDB is down');
+    }
+    if (catalogueFailsIn !== null) {
+      catalogueFailsIn -= 1;
+    }
+  };
+  const catalog: Catalog = {
+    getSeason: (...args) => {
+      lookup();
+      return realCatalog.getSeason(...args);
+    },
+    getTvSeries: (id) => {
+      lookup();
+      return realCatalog.getTvSeries(id);
+    },
+    searchTvSeries: (title) => {
+      lookup();
+      return realCatalog.searchTvSeries(title);
+    },
+  };
+
+  const send = db.send.bind(db);
+  const spy = vi.spyOn(db, 'send').mockImplementation(async (command) => {
+    if (
+      command instanceof UpdateItemCommand &&
+      command.input.UpdateExpression === 'SET sync = :sync' &&
+      command.input.ExpressionAttributeValues?.[':sync']
+    ) {
+      const sync = unmarshall(command.input.ExpressionAttributeValues)[
+        ':sync'
+      ] as StoredSync;
+      if (sync.state === 'running' && dieAtCheckpoint) {
+        dieAtCheckpoint = false;
+        throw new Error('the Lambda died');
+      }
+      const result = await send(command);
+      checkpoints.push({
+        chainId: sync.chainId,
+        page: sync.page,
+        runId: sync.runId,
+        strikes: sync.strikes,
+      });
+      return result;
+    }
+    return send(command);
+  });
+  const kms = vi.mocked(KMSClient.prototype.send);
+  const kmsCalls: number[] = [];
+
+  try {
+    let message = await claim(scope);
+    let done = false;
+    let skew = 0;
+    for (let step = 0; step < 80 && !done; step += 1) {
+      outOfTime = false;
+      pendingRetryAfter = null;
+      const kmsBefore = kms.mock.calls.length;
+      let outcome: SyncOutcome | 'continue';
+      try {
+        outcome = await runSync(message, () => !outOfTime, {
+          catalog,
+          pause: async () => {},
+          readerOf: () => reader,
+        });
+      } catch {
+        // Died mid-step: quiet past the limit, the next Sync now carries on
+        kmsCalls.push(kms.mock.calls.length - kmsBefore);
+        // (each death later than the claim before it, which may be ahead of now)
+        skew += STALE_MS + 60_000;
+        message = await claim(undefined, Date.now() + skew);
+        continue;
+      }
+      kmsCalls.push(kms.mock.calls.length - kmsBefore);
+      if (outcome === 'done') {
+        done = true;
+      } else if (outcome === 'failed') {
+        message = await claim();
+      } else if (outcome === 'stale') {
+        throw new Error('a run lost its claim with nobody else claiming');
+      } else if (outcome !== 'continue') {
+        if (pendingRetryAfter !== null) {
+          laters.push({
+            expected: Math.min(pendingRetryAfter ?? 300, 900),
+            got: outcome.later,
+          });
+        }
+      }
+    }
+    if (!done) {
+      throw new Error('the chain never finished');
+    }
+  } finally {
+    spy.mockRestore();
+  }
+
+  const connection = await getConnection(USER_ID, 'netflix', true);
+  const sync = connection?.sync as StoredSync;
+  const watched = db.dump('Watched') as Array<
+    Readonly<{
+      episodeNumber?: number;
+      importId?: string;
+      seasonNumber?: number;
+      seriesId?: number;
+      watchedAt?: number;
+    }>
+  >;
+  const marks = watched
+    .filter((item) => item.episodeNumber !== undefined)
+    .map(
+      (item) =>
+        `${item.seriesId}:${item.seasonNumber}:${item.episodeNumber}@${item.watchedAt}|${String(item.importId).startsWith('netflix-sync:')}`,
+    )
+    .sort();
+  const review = (await listUnresolved(USER_ID, 'netflix', null)).items
+    .map((item) => `${item.key}:${item.kind}`)
+    .sort();
+  return {
+    checkpoints,
+    kmsCalls,
+    laters,
+    latest,
+    outcome: {
+      marks,
+      review,
+      secret: await decryptSecret(USER_ID, 'netflix', connection?.secret ?? ''),
+      sync: {
+        films: sync.films,
+        notThisShow: sync.notThisShow,
+        skipped: sync.skipped,
+        state: sync.state,
+        unresolved: sync.unresolved,
+        unresolvedOverflow: sync.unresolvedOverflow,
+        written: sync.written,
+      },
+      syncedThrough: connection?.syncedThrough,
+      unfinished: (sync.unfinished ?? []).map(({ key }) => key),
+    },
+  };
+};
+
+const fresh = async (notThisShow: boolean) => {
+  db.reset();
+  seedUser({ role: 'admin' });
+  await seedConnection();
+  if (notThisShow) {
+    await rememberNotThisShow(USER_ID, 'netflix', 1, ['Show One'], NOW);
+  }
+};
+
+/** The entries a run reads: up to the first one older than the cut-off */
+const inScope = (history: History, since: number | null) => {
+  const out: HistoryEntry[] = [];
+  for (const entry of history.entries) {
+    if (since !== null && entry.watchedAt < since) {
+      break;
+    }
+    out.push(entry);
+  }
+  return out;
+};
+
+/**
+ * The counts of one clean read of finished entries, worked out by hand: an
+ * episode's first play writes it, a play on a later page is already watched
+ * (skipped), and a second play on the same page counts nowhere
+ */
+const expectedOf = (
+  history: History,
+  since: number | null,
+  notThisShow: boolean,
+) => {
+  const scope = new Set(inScope(history, since));
+  const marked = new Map<string, number>();
+  let films = 0;
+  let unresolved = 0;
+  let rejected = 0;
+  let written = 0;
+  let skipped = 0;
+  for (const page of history.pages) {
+    const onPage = new Set<string>();
+    for (const entry of page.filter((entry) => scope.has(entry))) {
+      if (!entry.row) {
+        films += 1;
+      } else if (entry.row.title === 'Nowhere') {
+        unresolved += 1;
+      } else if (notThisShow) {
+        rejected += 1;
+      } else {
+        const episode = entry.row.episode.slice('Episode '.length);
+        // A page's batch takes an episode once: a second play of it on the
+        // same page counts nowhere (reported: it is skipped on a later page)
+        if (onPage.has(episode)) {
+          continue;
+        }
+        onPage.add(episode);
+        if (marked.has(episode)) {
+          skipped += 1;
+        } else {
+          written += 1;
+          marked.set(episode, entry.watchedAt);
+        }
+      }
+    }
+  }
+  const newest = Math.max(0, ...[...scope].map(({ watchedAt }) => watchedAt));
+  return {
+    marks: [...marked]
+      .map(([episode, at]) => `1:1:${episode}@${at}|true`)
+      .sort(),
+    // Every page read, the one holding the cut-off too
+    pages: (() => {
+      const cut = history.pages.findIndex((page) =>
+        page.some((entry) => !scope.has(entry)),
+      );
+      return cut === -1 ? history.pages.length : cut + 1;
+    })(),
+    review: [...scope]
+      .filter((entry) => entry.row?.title === 'Nowhere')
+      .map(({ key }) => `${key}:series-not-found`)
+      .sort(),
+    sync: {
+      films,
+      notThisShow: rejected,
+      skipped,
+      state: 'ok',
+      unresolved,
+      unresolvedOverflow: 0,
+      written,
+    },
+    syncedThrough: Math.max(newest, since ?? 0) || null,
+  };
+};
+
+beforeEach(() => {
+  // Every failed page and finished run logs a line: thousands here
+  for (const level of ['error', 'log', 'warn'] as const) {
+    vi.spyOn(console, level).mockImplementation(() => {});
+  }
+  fakeKms();
+  fakeShow({
+    id: 1,
+    name: 'Show One',
+    seasons: [{ airDate: '2020-01-01', episodes: 3 }],
+  });
+  onTmdb(
+    '/search/tv',
+    { results: [{ id: 1, name: 'Show One', poster_path: '/1.jpg' }] },
+    { query: { query: 'show one' } },
+  );
+  onTmdb('/search/tv', { results: [] }, { query: { query: 'nowhere' } });
+});
+
+const sinceArb = fc.option(fc.integer({ max: 20, min: 0 }), { nil: null });
+
+describe('a sync chain (property)', () => {
+  it('counts each finished entry once and ends where the history says, whatever goes wrong on the way', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        historyArb(false),
+        troubleArb,
+        sinceArb,
+        fc.boolean(),
+        async (history, trouble, sinceDays, notThisShow) => {
+          await fresh(notThisShow);
+          const since = sinceDays === null ? null : NOW - sinceDays * DAY;
+          const scope = sinceDays === null ? undefined : { since };
+          const { checkpoints, kmsCalls, laters, latest, outcome } =
+            await drive(history, trouble, scope);
+          const expected = expectedOf(history, since, notThisShow);
+          expect(outcome.sync).toEqual(expected.sync);
+          expect(outcome.marks).toEqual(expected.marks);
+          expect(outcome.review).toEqual(expected.review);
+          expect(outcome.syncedThrough).toBe(expected.syncedThrough);
+          // The session the service renewed last is the one stored
+          expect(outcome.secret).toBe(latest);
+          const final = await getConnection(USER_ID, 'netflix', true);
+          expect(final?.sync?.page).toBe(expected.pages);
+          // One KMS call a step, however often the session was renewed
+          for (const calls of kmsCalls) {
+            expect(calls).toBeLessThanOrEqual(1);
+          }
+          for (const { expected: delay, got } of laters) {
+            expect(got).toBe(delay);
+          }
+          // Within a chain the page never goes back nor skips one; a page
+          // clears the strikes, a refusal adds one
+          for (let at = 1; at < checkpoints.length; at += 1) {
+            const before = checkpoints[at - 1] as Checkpoint;
+            const now = checkpoints[at] as Checkpoint;
+            if (now.chainId !== before.chainId) {
+              continue;
+            }
+            expect(now.page - before.page).toBeGreaterThanOrEqual(0);
+            expect(now.page - before.page).toBeLessThanOrEqual(1);
+            if (now.page > before.page) {
+              expect(now.strikes).toBe(0);
+            } else if (now.runId === before.runId && now.strikes > 0) {
+              expect(now.strikes).toBe(before.strikes + 1);
+            }
+          }
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it('ends a troubled chain exactly where one clean run ends, unfinished plays included', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        historyArb(true),
+        troubleArb,
+        fc.boolean(),
+        async (history, trouble, notThisShow) => {
+          await fresh(notThisShow);
+          const clean = (await drive(history, new Map(), undefined)).outcome;
+          await fresh(notThisShow);
+          const troubled = (await drive(history, trouble, undefined)).outcome;
+          expect({ ...troubled, secret: null }).toEqual({
+            ...clean,
+            secret: null,
+          });
+
+          // Nothing only played partway is marked, counted or kept as a
+          // match problem; at most it is suggested
+          const finished = new Set(
+            history.entries
+              .filter((entry) => !entry.unfinished && entry.row)
+              .map((entry) => `${entry.row?.episode}@${entry.watchedAt}`),
+          );
+          for (const mark of troubled.marks) {
+            const [, , episode, at] = mark.split(/[:@|]/);
+            expect(finished.has(`Episode ${episode}@${at}`)).toBe(true);
+          }
+          const unfinished = new Set(
+            history.entries
+              .filter((entry) => entry.unfinished)
+              .map(({ key }) => key),
+          );
+          for (const item of troubled.review) {
+            const [key, kind] = item.split(':');
+            expect(unfinished.has(key as string)).toBe(
+              kind === 'looks-watched',
+            );
+          }
+          const counted = troubled.sync as Readonly<Record<string, number>>;
+          const finishedInShape = history.entries.filter(
+            (entry) => !entry.unfinished,
+          );
+          expect(
+            (counted.films ?? 0) +
+              (counted.notThisShow ?? 0) +
+              (counted.written ?? 0) +
+              (counted.skipped ?? 0),
+          ).toBeLessThanOrEqual(finishedInShape.length);
+        },
+      ),
+      { numRuns: 12 },
+    );
+  });
+});

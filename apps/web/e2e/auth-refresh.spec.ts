@@ -106,8 +106,9 @@ test.describe('session refresh', () => {
   });
 
   // The OpenAuth client reads every non-2xx token answer as a refused
-  // refresh token, which once signed the viewer out on an auth outage: only
-  // an invalid_grant may end a session (`auth/client.ts`)
+  // refresh token: only the fetch rule in `auth/client.ts` keeps an auth
+  // outage from signing the viewer out (only an invalid_grant may end a
+  // session)
   test('an auth server error keeps the session for the next request', async ({
     baseURL,
     context,

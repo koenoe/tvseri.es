@@ -13,9 +13,10 @@ import type { ReadFailure } from './reader';
 
 /**
  * A service's whole catalogue, for a service with no list of plays (HBO Max,
- * Disney+): only a progress per title, so the history is every title asked
- * about. Thousands of entries, so it's kept in parts in the cache table,
- * shared by every member of the market (catalogue data isn't personal).
+ * Disney+, Paramount+): only a progress per title, so the history is every
+ * title asked about. Thousands of entries, so it's kept in parts in the cache
+ * table, shared by every member of the market (catalogue data isn't
+ * personal).
  *
  * Listing takes hundreds to a thousand requests, more than one sync step has
  * time for: each step lists while it has time, storing its progress after

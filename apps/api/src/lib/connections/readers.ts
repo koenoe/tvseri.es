@@ -5,6 +5,7 @@ import { bbcReader } from '@/lib/bbc/reader';
 import { disneyReader } from '@/lib/disney/reader';
 import { hbomaxReader } from '@/lib/hbomax/reader';
 import { netflixReader } from '@/lib/netflix/reader';
+import { paramountReader } from '@/lib/paramount/reader';
 import { primeReader } from '@/lib/prime/reader';
 
 import type { ServiceReader } from './reader';
@@ -16,5 +17,6 @@ export const READERS: Readonly<Record<ConnectionService, ServiceReader>> = {
   disney: disneyReader,
   hbomax: hbomaxReader,
   netflix: netflixReader,
+  paramount: paramountReader,
   prime: primeReader,
 };

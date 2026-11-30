@@ -9,6 +9,7 @@ import { db } from './db';
 import { fakeDisney, REFRESH_TOKEN } from './fakeDisney';
 import { fakeHbo, hboJar } from './fakeHbo';
 import { fakeKms } from './fakeKms';
+import { fakeParamount, paramountJar } from './fakeParamount';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -534,7 +535,7 @@ describe('POST /connections/netflix/link', () => {
   });
 });
 
-describe('linking BBC iPlayer, Prime Video, HBO Max and Disney+', () => {
+describe('linking BBC iPlayer, Prime Video, HBO Max, Disney+ and Paramount+', () => {
   const jarOn = (domain: string) => [
     { ...NETFLIX_ID, domain, name: 'session' },
   ];
@@ -595,6 +596,12 @@ describe('linking BBC iPlayer, Prime Video, HBO Max and Disney+', () => {
       jar: [],
       service: 'disney',
       storage: { profileId: 'profile-koen', refreshToken: REFRESH_TOKEN },
+      total: null,
+    },
+    {
+      answer: () => fetchMock.mockImplementation(fakeParamount().fetch),
+      jar: paramountJar(),
+      service: 'paramount',
       total: null,
     },
   ] as const;

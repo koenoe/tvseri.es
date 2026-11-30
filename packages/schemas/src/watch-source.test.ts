@@ -17,6 +17,7 @@ describe('WatchSourceSchema', () => {
       'prime-sync',
       'disney-sync',
       'hbomax-sync',
+      'paramount-sync',
       'appletv-sync',
       'bbc-sync',
       'plex',
@@ -39,6 +40,7 @@ describe('WatchSourceSchema', () => {
       'prime-sync',
       'disney-sync',
       'hbomax-sync',
+      'paramount-sync',
       'appletv-sync',
       'bbc-sync',
       'plex',
@@ -54,6 +56,7 @@ describe('serviceOfSource', () => {
     expect(serviceOfSource('bbc-sync')).toBe('bbc');
     expect(serviceOfSource('hbomax-sync')).toBe('hbomax');
     expect(serviceOfSource('disney-sync')).toBe('disney');
+    expect(serviceOfSource('paramount-sync')).toBe('paramount');
   });
 
   it('is null for a source that is no sync', () => {

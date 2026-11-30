@@ -24,6 +24,7 @@ describe('sync tags', () => {
       'appletv',
       'hbomax',
       'disney',
+      'paramount',
     ]) {
       expect(isSyncTag(`${service}-sync:${ID}`), service).toBe(true);
     }

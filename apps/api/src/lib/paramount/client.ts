@@ -1,0 +1,219 @@
+import * as v from 'valibot';
+
+import {
+  type Answer,
+  ask,
+  failureOf,
+  getJson,
+  parseJson,
+  readFailure,
+} from '@/lib/connections/http';
+import type { CookieJar } from '@/lib/connections/jar';
+import type { ReadFailure } from '@/lib/connections/reader';
+
+/**
+ * Paramount+'s website, read as its pages do, with the session cookies of
+ * www.paramountplus.com (host-only): no token. The older pages' lists answer
+ * XHRs; app-shell's GraphQL serves the show records and the Chromecast
+ * receiver's the play dates.
+ *
+ * The site runs bot protection (PerimeterX, Akamai). Its block is an edge's
+ * word, the same for every member and gone later: busy, never signed out.
+ */
+
+export const LABEL = 'PARAMOUNT+ SYNC';
+
+export const SITE = 'paramountplus.com';
+const ORIGIN = 'https://www.paramountplus.com';
+
+/** The older pages' lists answer calls that carry these */
+const LIST_HEADERS = {
+  accept: 'application/json, text/plain, */*',
+  referer: `${ORIGIN}/home/`,
+  'x-requested-with': 'XMLHttpRequest',
+};
+
+export type GraphApp = 'app-shell' | 'chromecast-receiver';
+
+/** Each app's own `request-source`; the receiver's is a Cast device's */
+const SOURCE_OF: Readonly<Record<GraphApp, string>> = {
+  'app-shell': 'web',
+  'chromecast-receiver': 'chromecast-receiver',
+};
+
+/**
+ * PerimeterX's block (its XHR JSON, its captcha page) or Akamai's denial:
+ * PerimeterX may challenge reads from a server's address
+ */
+const isBotCheck = (text: string) =>
+  /"blockScript"|px-captcha|_pxAppId|captcha\.px-cdn|Reference #\d|Access Denied/.test(
+    text,
+  );
+
+const botCheck = (): ReadFailure => {
+  console.warn(`[${LABEL}] refused by a bot check: tried again later`);
+  return readFailure('unavailable');
+};
+
+/** A body that isn't the JSON asked for: a bot check, or a changed page */
+const notJson = (text: string): ReadFailure =>
+  isBotCheck(text) ? botCheck() : readFailure('changed');
+
+/**
+ * A refusal. Only the profile answer says whether the session is signed in
+ * (`signedOutOn` there); a list or a query refused says nothing of it
+ */
+const refusalOf = (
+  answer: Answer,
+  signedOutOn: ReadonlyArray<number> = [],
+): ReadFailure =>
+  isBotCheck(answer.text)
+    ? botCheck()
+    : failureOf(answer, { label: LABEL, signedOutOn });
+
+const isSignInPath = (url: URL) => /\/account\/sign/i.test(url.pathname);
+
+/**
+ * Never followed: a list read after the profile answered fine is never sent
+ * to sign in, and a redirect elsewhere (a region's path) is a changed page
+ */
+const listRedirect =
+  (signedOutOnSignIn: boolean) =>
+  (location: URL): ReadFailure =>
+    signedOutOnSignIn && isSignInPath(location)
+      ? readFailure('signed-out')
+      : readFailure('changed');
+
+/** A list (JSON over XHR) on the site, with the session */
+export const getList = (
+  jar: CookieJar,
+  path: string,
+  /** Only the profile answer speaks for the session */
+  isProfile = false,
+): Promise<Readonly<{ body: unknown; ok: true }> | ReadFailure> =>
+  getJson(`${ORIGIN}${path}`, LIST_HEADERS, {
+    jar,
+    notJson,
+    redirect: listRedirect(isProfile),
+    refused: (answer) => refusalOf(answer, isProfile ? [401] : []),
+  });
+
+/**
+ * A GraphQL query to one of the site's apps. Any `errors` or an answer
+ * without `data` is `changed`: the receiver is a TV app's, which can change
+ * without notice, and half an answer must never read as no history.
+ */
+export const postGraph = async (
+  jar: CookieJar,
+  app: GraphApp,
+  body: Readonly<{
+    operationName: string;
+    query: string;
+    variables: Readonly<Record<string, string>>;
+  }>,
+): Promise<
+  Readonly<{ data: Readonly<Record<string, unknown>>; ok: true }> | ReadFailure
+> => {
+  // A read, though a POST: asking again (`ask`) changes nothing
+  const answer = await ask(
+    `${ORIGIN}/api/tn/${app}/graphql/`,
+    {
+      body: JSON.stringify(body),
+      headers: {
+        accept: 'application/json',
+        'apollo-require-preflight': 'true',
+        'content-type': 'application/json',
+        origin: ORIGIN,
+        referer: `${ORIGIN}/home/`,
+        'request-source': SOURCE_OF[app],
+      },
+      method: 'POST',
+      // Never followed: the jar goes to the site's own endpoint only
+      redirect: 'manual',
+    },
+    { jar },
+  );
+  if (!answer) {
+    return readFailure('unavailable');
+  }
+  if (answer.status < 200 || answer.status >= 300) {
+    return refusalOf(answer);
+  }
+  const parsed = parseJson(answer.text);
+  if (parsed === undefined) {
+    return notJson(answer.text);
+  }
+  const graph = v.safeParse(GraphAnswerSchema, parsed);
+  if (!graph.success || (graph.output.errors?.length ?? 0) > 0) {
+    console.error(`[${LABEL}] ${app} answered with errors or no data`);
+    return readFailure('changed');
+  }
+  return { data: graph.output.data, ok: true };
+};
+
+const GraphAnswerSchema = v.object({
+  data: v.record(v.string(), v.unknown()),
+  errors: v.optional(v.nullable(v.array(v.unknown()))),
+});
+
+const ProfileSchema = v.object({
+  locale: v.optional(v.string()),
+  name: v.optional(v.string()),
+  profileType: v.optional(v.string()),
+  userId: v.pipe(v.number(), v.integer()),
+});
+
+const UserSchema = v.object({
+  activeProfile: v.optional(v.nullable(v.unknown())),
+  profiles: v.optional(v.array(v.unknown())),
+  success: v.literal(true),
+});
+
+export type ParamountProfile = Readonly<{
+  /** Not an adult's (or unread): may list fewer titles than the market */
+  kids: boolean;
+  locale: string | null;
+  name: string | null;
+  /** `activeProfile.userId`: whose records the show query answers for */
+  userId: string;
+}>;
+
+/**
+ * The active profile. Signed out, the answer is a success with no profiles
+ * and no active one (verified anonymously); anything else without an
+ * active profile is a changed answer.
+ */
+export const readProfile = async (
+  jar: CookieJar,
+): Promise<(ParamountProfile & Readonly<{ ok: true }>) | ReadFailure> => {
+  const read = await getList(jar, '/user-profile/xhr/user/?fetch=false', true);
+  if (!read.ok) {
+    return read;
+  }
+  const user = v.safeParse(UserSchema, read.body);
+  if (!user.success) {
+    return readFailure('changed');
+  }
+  const { activeProfile, profiles = [] } = user.output;
+  if (activeProfile == null) {
+    return profiles.length === 0
+      ? readFailure('signed-out')
+      : readFailure('changed');
+  }
+  const profile = v.safeParse(ProfileSchema, activeProfile);
+  if (!profile.success) {
+    return readFailure('changed');
+  }
+  const { locale, name, profileType, userId } = profile.output;
+  if (!profileType) {
+    // Every member unread would list the market on their own: worth seeing
+    console.warn(`[${LABEL}] profile type unread: not listing for the market`);
+  }
+  return {
+    kids: profileType !== 'ADULT',
+    locale: locale ?? null,
+    name: name ?? null,
+    ok: true,
+    userId: String(userId),
+  };
+};

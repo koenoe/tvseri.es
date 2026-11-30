@@ -4,12 +4,13 @@ import type {
   HistorySession,
   PageCursor,
   ReadFailure,
+  ReadPageOptions,
   ShowPlayed,
 } from './reader';
 
 /**
- * Pages of a history built whole in each sync step (HBO Max's and Disney+'s
- * sweeps, Apple TV+'s plays past its shelf). The list is built again in the
+ * Pages of a history built whole in each sync step (HBO Max's, Disney+'s and
+ * Paramount+'s sweeps, Apple TV+'s plays past its shelf). The list is built again in the
  * next step, so a page starts after the last play handed out, not at a
  * position: a play gone or added meanwhile shifts nothing else.
  */
@@ -77,12 +78,23 @@ export const sweptPages = <Item extends Keyed>({
   pageSize,
   sweep,
 }: Readonly<{
-  /** A page's entries; `firstIndex` is its first play's place in the list */
+  /**
+   * A page's entries; `firstIndex` is its first play's place in the list.
+   * The page's cut-off and titles to read past, for a reader that names its
+   * plays page by page (a play before the cut-off needs no name)
+   */
   entriesOf: (
     items: ReadonlyArray<Item>,
     firstIndex: number,
+    options: Pick<ReadPageOptions, 'readPast' | 'stopBefore'>,
   ) => Promise<
-    Readonly<{ entries: ReadonlyArray<HistoryEntry>; ok: true }> | ReadFailure
+    | Readonly<{
+        /** Titles whose lookups for the page answered (`HistoryPage.answered`) */
+        answered?: ReadonlyArray<string>;
+        entries: ReadonlyArray<HistoryEntry>;
+        ok: true;
+      }>
+    | ReadFailure
   >;
   pageSize: number;
   /**
@@ -97,7 +109,7 @@ export const sweptPages = <Item extends Keyed>({
   let swept: Swept<Item> | null = null;
   return async (
     page,
-    { from, hasTime = always, readPast = new Set<string>() } = {
+    { from, hasTime = always, readPast = new Set<string>(), stopBefore } = {
       hasTime: always,
     },
   ) => {
@@ -136,13 +148,21 @@ export const sweptPages = <Item extends Keyed>({
         page: { ...sweptAlong, entries: [], invalid, more },
       };
     }
-    const read = await entriesOf(items, start);
-    return read.ok
-      ? {
-          next,
-          ok: true,
-          page: { ...sweptAlong, entries: read.entries, invalid, more },
-        }
-      : read;
+    const read = await entriesOf(items, start, { readPast, stopBefore });
+    if (!read.ok) {
+      return read;
+    }
+    const answered = [...(swept.answered ?? []), ...(read.answered ?? [])];
+    return {
+      next,
+      ok: true,
+      page: {
+        ...sweptAlong,
+        ...(answered.length > 0 && { answered }),
+        entries: read.entries,
+        invalid,
+        more,
+      },
+    };
   };
 };

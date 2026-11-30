@@ -1,0 +1,174 @@
+import * as v from 'valibot';
+
+import { DAY } from '@/lib/connections/catalogue';
+import { readFailure } from '@/lib/connections/http';
+import type { CookieJar } from '@/lib/connections/jar';
+import type { ReadFailure } from '@/lib/connections/reader';
+import { getCacheItems, setCacheItem } from '@/lib/db/cache';
+
+import { getList } from './client';
+
+/**
+ * A show's episodes as its page lists them: numbers, titles and runtimes by
+ * content id. The records name only a content id and a position, so this
+ * names a played episode and gives the runtime the finished rule needs.
+ * Not personal (the same list answers signed out), so it's shared per
+ * market and show in the cache table, read the first time a member has a
+ * play of the show, and read again when a play names an episode it lacks
+ * (a new one). Only what the row needs is kept, never the viewer's own
+ * progress the list also carries.
+ */
+
+export type Episode = Readonly<{
+  /** '' when the list gives none */
+  episode: string;
+  /** Seconds; 0 when the list gives none */
+  runtime: number;
+  season: string;
+  showTitle: string;
+  title: string;
+}>;
+
+type Stored = Readonly<{
+  /** By content id */
+  episodes: Readonly<Record<string, Episode>>;
+  /** When it was read (epoch ms) */
+  readAt: number;
+}>;
+
+/** 50 a page, as the site asks */
+const PAGE = 50;
+/** Past any show's length (2,000 episodes): a list that never ends is a changed one */
+const MAX_PAGES = 40;
+const KEEP_SECONDS = (30 * DAY) / 1000;
+/** A list read this recently isn't read again for a missing episode (a clip, a withdrawn one) */
+const REREAD_AFTER = DAY / 4;
+
+const ListSchema = v.object({
+  result: v.object({
+    data: v.array(v.unknown()),
+    total: v.pipe(v.number(), v.integer()),
+  }),
+  success: v.literal(true),
+});
+
+const text = v.optional(v.nullable(v.string()), '');
+
+const EpisodeSchema = v.object({
+  content_id: v.pipe(v.string(), v.minLength(1)),
+  duration_raw: v.optional(v.nullable(v.number()), 0),
+  episode_number: text,
+  episode_title: text,
+  label: text,
+  season_number: text,
+  series_title: text,
+});
+
+const keyOf = (market: string, slug: string) =>
+  `paramount:episodes:${market}:${slug}`;
+
+const readList = async (
+  jar: CookieJar,
+  slug: string,
+  pace: () => Promise<void>,
+): Promise<
+  Readonly<{ episodes: Record<string, Episode>; ok: true }> | ReadFailure
+> => {
+  const episodes: Record<string, Episode> = {};
+  for (let page = 0; page < MAX_PAGES; page++) {
+    await pace();
+    const read = await getList(
+      jar,
+      `/shows/${slug}/xhr/episodes/page/${page}/size/${PAGE}/xs/0/season/0/`,
+    );
+    if (!read.ok) {
+      return read;
+    }
+    const list = v.safeParse(ListSchema, read.body);
+    if (!list.success) {
+      return readFailure('changed');
+    }
+    for (const item of list.output.result.data) {
+      const parsed = v.safeParse(EpisodeSchema, item);
+      if (parsed.success) {
+        const each = parsed.output;
+        episodes[each.content_id] = {
+          episode: String(each.episode_number),
+          runtime: each.duration_raw ?? 0,
+          season: String(each.season_number),
+          showTitle: each.series_title ?? '',
+          title: each.episode_title || each.label || '',
+        };
+      }
+    }
+    const { data, total } = list.output.result;
+    if (data.length < PAGE || (page + 1) * PAGE >= total) {
+      return { episodes, ok: true };
+    }
+  }
+  return readFailure('changed');
+};
+
+export type Named = Readonly<{
+  /** By content id */
+  episodes: ReadonlyMap<string, Episode>;
+  /** Shows whose list couldn't be read now (busy, or gone), by slug */
+  failed: ReadonlyMap<string, ReadFailure>;
+  ok: true;
+}>;
+
+/**
+ * The episodes `wanted` names, by show slug: stored lists first, a list
+ * read again when it lacks one of them. A signed-out session or a changed
+ * list fails the whole; a show busy or gone is the caller's to weigh.
+ */
+export const nameEpisodes = async ({
+  jar,
+  market,
+  now,
+  pace,
+  wanted,
+}: Readonly<{
+  jar: CookieJar;
+  market: string;
+  now: number;
+  pace: () => Promise<void>;
+  /** Content ids by show slug */
+  wanted: ReadonlyMap<string, ReadonlyArray<string>>;
+}>): Promise<Named | ReadFailure> => {
+  const slugs = [...wanted.keys()];
+  const stored = await getCacheItems<Stored>(
+    slugs.map((slug) => keyOf(market, slug)),
+  );
+  const episodes = new Map<string, Episode>();
+  const failed = new Map<string, ReadFailure>();
+  for (const slug of slugs) {
+    const known = stored.get(keyOf(market, slug));
+    const ids = wanted.get(slug) ?? [];
+    const lacks = !known || ids.some((id) => !known.episodes[id]);
+    let list = known?.episodes ?? {};
+    if (lacks && (!known || now - known.readAt >= REREAD_AFTER)) {
+      const read = await readList(jar, slug, pace);
+      if (!read.ok) {
+        if (read.reason === 'signed-out' || read.reason === 'changed') {
+          return read;
+        }
+        failed.set(slug, read);
+        continue;
+      }
+      list = read.episodes;
+      await setCacheItem<Stored>(
+        keyOf(market, slug),
+        { episodes: list, readAt: now },
+        { ttl: KEEP_SECONDS },
+      );
+    }
+    for (const id of ids) {
+      const episode = list[id];
+      if (episode) {
+        episodes.set(id, episode);
+      }
+    }
+  }
+  return { episodes, failed, ok: true };
+};

@@ -296,6 +296,7 @@ describe('counts per source (GET /user/:id/watched/sources)', () => {
       'hbomax-sync': 0,
       here: 1,
       'netflix-sync': 2,
+      'paramount-sync': 0,
       plex: 2,
       'prime-sync': 1,
     },

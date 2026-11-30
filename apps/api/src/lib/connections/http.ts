@@ -213,6 +213,11 @@ type GetOptions = RefusalOptions &
   Readonly<{
     /** Only the caller knows which redirect is its service's sign-in page */
     redirect: (location: URL) => 'follow' | ReadFailure;
+    /**
+     * A refusal's reading where the body says more than the status (a bot
+     * check's page); `failureOf` otherwise
+     */
+    refused?: (answer: Answer) => ReadFailure;
   }>;
 
 type GetJsonOptions = GetOptions &
@@ -253,7 +258,7 @@ export const getText = async (
       : readFailure('read-failed');
   }
   if (answer.status < 200 || answer.status >= 300) {
-    return failureOf(answer, options);
+    return options.refused?.(answer) ?? failureOf(answer, options);
   }
   return { ok: true, text: answer.text };
 };

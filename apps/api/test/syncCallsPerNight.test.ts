@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
+import { secretFromCookies } from '@/lib/connections/jar';
 import type {
   PageCursor,
   ServiceReader,
@@ -7,9 +7,11 @@ import type {
 } from '@/lib/connections/reader';
 import { disneyReader } from '@/lib/disney/reader';
 import { hbomaxReader } from '@/lib/hbomax/reader';
+import { paramountReader } from '@/lib/paramount/reader';
 
 import { fakeDisney, filmTile } from './fakeDisney';
 import { BEARER, fakeHbo } from './fakeHbo';
+import { fakeParamount, MEMBER_ID, paramountJar } from './fakeParamount';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
   ...(await original<typeof import('@tvseri.es/utils')>()),
@@ -78,12 +80,13 @@ const night = async (
   calls: () => number,
   /** The market's listing, read over steps: the night before */
   listing = false,
+  profileId = 'profile-koen',
 ) => {
   const from = calls();
   let page = 0;
   let cursor: PageCursor | null | undefined;
   steps: for (let step = 0; step < 20; step++) {
-    const opened = await reader.open(secret, 'profile-koen', plan);
+    const opened = await reader.open(secret, profileId, plan);
     if (!opened.ok) {
       throw new Error(opened.reason);
     }
@@ -265,5 +268,98 @@ describe('one member’s night, in requests', () => {
     expect(before).toBe(18);
     // Its reader reads everything every night
     expect(after).toBe(18);
+  });
+
+  /**
+   * Paramount+'s market as measured (UK, 30 Nov 2026): 504 shows, 625 films.
+   * A night is the profile, every show's records 50 a request, and one date
+   * query per 100 started episodes and films: no lag, nothing to candidate.
+   * The episode lists that name the plays are shared and kept, read again
+   * only for a new episode.
+   */
+  it('Paramount+: 19 every night, a full read; the first sync 50', async () => {
+    const paramount = fakeParamount();
+    vi.stubGlobal('fetch', paramount.fetch);
+    for (let n = 0; n < 501; n++) {
+      paramount.addShow(`filler-${n}`, `Filler ${n}`, 12);
+    }
+    for (let n = 0; n < 625; n++) {
+      paramount.state.films.push(`film-${n}`);
+    }
+    for (const show of MEMBER_SHOWS) {
+      paramount.addShow(`show-${show}`, `Show ${show}`, EPISODES);
+      for (let n = 1; n <= 4; n++) {
+        paramount.play(`show-${show}-e${n}`, 2700, NIGHT - n * DAY);
+      }
+    }
+    // Two films watched
+    paramount.play('film-3', 5400, NIGHT - 5 * DAY);
+    paramount.play('film-9', 5400, NIGHT - 6 * DAY);
+    const calls = () => paramount.state.calls.length;
+    const secret = secretFromCookies(paramountJar());
+    const profile = String(MEMBER_ID);
+    const first = await night(
+      paramountReader,
+      secret,
+      FULL,
+      calls,
+      true,
+      profile,
+    );
+    vi.setSystemTime(NIGHT);
+    // The market listed again for the day, shared: before any member's night
+    await night(paramountReader, secret, FULL, calls, true, profile);
+    const tonight = await night(
+      paramountReader,
+      secret,
+      FULL,
+      calls,
+      false,
+      profile,
+    );
+    const plan = nightly(MEMBER_SHOWS.map((show) => `show-${show}`));
+    const withPlan = await night(
+      paramountReader,
+      secret,
+      plan,
+      calls,
+      false,
+      profile,
+    );
+    // Profile 1 + shows 11 (504 by 50) + dates 7 (12 episodes and 625 films by 100)
+    expect(tonight).toBe(19);
+    expect(withPlan).toBe(19);
+    // A step that lists hands over: profile 1 + listing 27 (shows 1 + 11,
+    // films 1 + 14), then the night's 19 + the 3 played shows' episode lists
+    expect(first).toBe(50);
+
+    // A heavy member: 1,000 episodes started across 501 shows. Their first
+    // read names them through each show's episode list (shared, kept);
+    // a night after costs 10 dates calls more than a typical member's
+    for (let n = 0; n < 1000; n++) {
+      paramount.play(
+        `filler-${n % 501}-e${1 + Math.floor(n / 501)}`,
+        2700,
+        NIGHT - 40 * DAY,
+      );
+    }
+    const heavyFirst = await night(
+      paramountReader,
+      secret,
+      FULL,
+      calls,
+      false,
+      profile,
+    );
+    expect(heavyFirst).toBe(29 + 501);
+    const heavy = await night(
+      paramountReader,
+      secret,
+      FULL,
+      calls,
+      false,
+      profile,
+    );
+    expect(heavy).toBe(29);
   });
 });

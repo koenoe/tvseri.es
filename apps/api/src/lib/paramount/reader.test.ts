@@ -1,0 +1,390 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { secretFromCookies } from '@/lib/connections/jar';
+import type {
+  HistoryEntry,
+  HistorySession,
+  PageCursor,
+  PageRead,
+  ReadFailure,
+} from '@/lib/connections/reader';
+
+import {
+  type FakeParamount,
+  fakeParamount,
+  MEMBER_ID,
+  PX_BLOCK,
+  paramountJar,
+} from '../../../test/fakeParamount';
+import { paramountReader } from './reader';
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
+vi.mock('@/lib/connections/pace', async (original) => ({
+  ...(await original<typeof import('@/lib/connections/pace')>()),
+  createPacer: () => async () => {},
+}));
+
+const DAY = 86_400_000;
+const NOW = Date.parse('2026-11-30T22:00:00Z');
+const SECRET = secretFromCookies(paramountJar());
+const PROFILE = String(MEMBER_ID);
+
+let paramount: FakeParamount;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  paramount = fakeParamount();
+  vi.stubGlobal('fetch', paramount.fetch);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('paramountReader.link', () => {
+  it('stores the jar and the active profile’s user id', async () => {
+    expect(await paramountReader.link(paramountJar())).toEqual({
+      latest: null,
+      ok: true,
+      profileId: PROFILE,
+      profileName: 'Koen',
+      secret: SECRET,
+      total: null,
+    });
+  });
+
+  // Verified anonymously: 200, `success`, no profiles, no active profile
+  it('takes a profile answer without profiles as signed out', async () => {
+    expect(await paramountReader.link(paramountJar('expired'))).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('reads an answer with profiles but no active one as changed', async () => {
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname === '/user-profile/xhr/user/',
+      status: 200,
+      text: JSON.stringify({ profiles: [{ userId: 1 }], success: true }),
+    });
+    expect(await paramountReader.link(paramountJar())).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
+  });
+
+  it('reads a bot check as busy, never as signed out', async () => {
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname === '/user-profile/xhr/user/',
+      status: 403,
+      text: PX_BLOCK,
+    });
+    expect(await paramountReader.link(paramountJar())).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('bot check'),
+    );
+  });
+
+  it('reads a bot check page served as a 200 as busy too', async () => {
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname === '/user-profile/xhr/user/',
+      status: 200,
+      text: '<html><div id="px-captcha"></div></html>',
+    });
+    expect(await paramountReader.link(paramountJar())).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+
+  it('reads any other 403 as a failed read, never as signed out', async () => {
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname === '/user-profile/xhr/user/',
+      status: 403,
+      text: 'Forbidden',
+    });
+    expect(await paramountReader.link(paramountJar())).toEqual({
+      ok: false,
+      reason: 'read-failed',
+    });
+  });
+});
+
+type ReadAll =
+  | Readonly<{ entries: HistoryEntry[]; invalid: number; ok: true }>
+  | ReadFailure;
+
+/** Every page of a run, over as many steps as it takes, as the sync reads them */
+const readAll = async (
+  options: Readonly<{
+    profileId?: string;
+    readPast?: ReadonlySet<string>;
+    secret?: string;
+    stopBefore?: number | null;
+  }> = {},
+): Promise<ReadAll> => {
+  const {
+    profileId = PROFILE,
+    readPast,
+    secret = SECRET,
+    stopBefore,
+  } = options;
+  const entries: HistoryEntry[] = [];
+  let invalid = 0;
+  let page = 0;
+  let cursor: PageCursor | null | undefined;
+  steps: for (let step = 0; step < 10; step++) {
+    const opened = await paramountReader.open(secret, profileId);
+    if (!opened.ok) {
+      return opened;
+    }
+    const session: HistorySession = opened.session;
+    for (;;) {
+      const read: PageRead | ReadFailure = await session.readPage(page, {
+        from: cursor,
+        hasTime: () => true,
+        readPast,
+        stopBefore,
+      });
+      if (!read.ok) {
+        return read;
+      }
+      if ('walking' in read) {
+        continue steps;
+      }
+      entries.push(...read.page.entries);
+      invalid += read.page.invalid;
+      if (!read.page.more || !read.next) {
+        return { entries, invalid, ok: true };
+      }
+      cursor = read.next;
+      page += 1;
+    }
+  }
+  throw new Error('never read to the end');
+};
+
+const callsTo = (pattern: RegExp, from = 0) =>
+  paramount.state.calls
+    .slice(from)
+    .filter(({ pathname }) => pattern.test(pathname)).length;
+
+/** Tulsa King: two episodes finished, one stopped halfway, one never played */
+const seedHistory = () => {
+  paramount.addShow('tulsa-king', 'Tulsa King', 4);
+  paramount.addShow('lioness', 'Lioness', 8);
+  paramount.state.films.push('film-a', 'film-b');
+  paramount.play('tulsa-king-e1', 2700, NOW - 3 * DAY);
+  paramount.play('tulsa-king-e2', 2440, NOW - 2 * DAY);
+  paramount.play('tulsa-king-e3', 1350, NOW - DAY);
+  paramount.play('film-b', 5000, NOW - 4 * DAY);
+};
+
+describe('paramountReader.open', () => {
+  it('refuses a session that now reads another profile, keeping a renewal', async () => {
+    paramount.state.renewProfile = 'renewed-session';
+    paramount.state.profile.userId = MEMBER_ID + 1;
+    const opened = await paramountReader.open(SECRET, PROFILE);
+    expect(opened).toMatchObject({ ok: false, reason: 'profile-changed' });
+    expect(!opened.ok && opened.secret).toContain('renewed-session');
+  });
+
+  it('reads a signed-out session as signed out', async () => {
+    expect(
+      await paramountReader.open(
+        secretFromCookies(paramountJar('expired')),
+        PROFILE,
+      ),
+    ).toEqual({ ok: false, reason: 'signed-out' });
+  });
+
+  it('keeps a session cookie an answer renews', async () => {
+    paramount.state.renewProfile = 'renewed-session';
+    const opened = await paramountReader.open(SECRET, PROFILE);
+    expect(opened.ok && opened.session.secret).toContain('renewed-session');
+  });
+});
+
+describe('a Paramount+ history', () => {
+  it('lists every started episode, dated, newest first, by the shared finished rule', async () => {
+    seedHistory();
+    const read = await readAll();
+    expect(read).toEqual({
+      entries: [
+        {
+          key: 'tulsa-king-e3',
+          row: {
+            episode: 3,
+            index: 0,
+            season: 1,
+            title: 'Tulsa King',
+            watchedAt: NOW - DAY,
+            watchProvider: 'Paramount Plus',
+          },
+          unfinished: true,
+          watchedAt: NOW - DAY,
+        },
+        {
+          // 2440 of 2700 s: past 90 %, the credits
+          key: 'tulsa-king-e2',
+          row: expect.objectContaining({ episode: 2, season: 1 }),
+          watchedAt: NOW - 2 * DAY,
+        },
+        {
+          key: 'tulsa-king-e1',
+          row: expect.objectContaining({ episode: 1, index: 2 }),
+          watchedAt: NOW - 3 * DAY,
+        },
+        // A film is counted, never written
+        { key: 'film-b', row: null, watchedAt: NOW - 4 * DAY },
+      ],
+      invalid: 0,
+      ok: true,
+    });
+  });
+
+  it('lists the market once a day for every member, and reads each show’s episodes once', async () => {
+    seedHistory();
+    await readAll();
+    const from = paramount.state.calls.length;
+    await readAll();
+    expect(callsTo(/^\/carousels\//, from)).toBe(0);
+    expect(callsTo(/\/xhr\/episodes\//, from)).toBe(0);
+  });
+
+  it('reads a show’s episodes again for an episode its stored list lacks', async () => {
+    seedHistory();
+    await readAll();
+    vi.setSystemTime(NOW + 7 * 3_600_000);
+    paramount.state.shows[0]?.episodes.push({
+      episode: '5',
+      id: 'tulsa-king-e5',
+      runtime: 2700,
+      season: '1',
+      title: 'Tulsa King 5',
+    });
+    paramount.play('tulsa-king-e5', 2700, NOW + 6 * 3_600_000);
+    const from = paramount.state.calls.length;
+    const read = await readAll();
+    expect(read.ok && read.entries[0]).toMatchObject({
+      key: 'tulsa-king-e5',
+      row: expect.objectContaining({ episode: 5 }),
+    });
+    expect(callsTo(/\/xhr\/episodes\//, from)).toBe(1);
+  });
+
+  it('names nothing before the cut-off, yet hands out a play to end on', async () => {
+    seedHistory();
+    const read = await readAll({ stopBefore: NOW - 1.5 * DAY });
+    expect(read.ok && read.entries.map(({ key, row }) => [key, !!row])).toEqual(
+      [
+        ['tulsa-king-e3', true],
+        ['tulsa-king-e2', false],
+        ['tulsa-king-e1', false],
+        ['film-b', false],
+      ],
+    );
+  });
+
+  it('leaves out a started episode the service doesn’t date, counted', async () => {
+    seedHistory();
+    paramount.play('tulsa-king-e4', 600, 0);
+    const read = await readAll();
+    expect(read).toMatchObject({ invalid: 1, ok: true });
+    expect(read.ok && read.entries).toHaveLength(4);
+  });
+
+  it('reads every started episode undated as a changed date query, never as no history', async () => {
+    paramount.addShow('tulsa-king', 'Tulsa King', 2);
+    paramount.state.films.push('film-a');
+    paramount.play('tulsa-king-e1', 2700, 0);
+    paramount.play('tulsa-king-e2', 2700, 0);
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('fails as changed when the date query answers with errors', async () => {
+    seedHistory();
+    paramount.state.graphErrors.receiver = true;
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('fails as changed when the date query leaves a field out or answers null', async () => {
+    seedHistory();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.includes('chromecast-receiver'),
+      status: 200,
+      text: JSON.stringify({
+        data: { i0: { hasWatched: null, timestamp: null } },
+      }),
+    });
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('fails as changed when the show query answers with errors', async () => {
+    seedHistory();
+    paramount.state.graphErrors.shows = true;
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('fails as changed when a listing ends short of its total', async () => {
+    seedHistory();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.includes('/configItems/'),
+      status: 200,
+      text: JSON.stringify({
+        result: { data: [{ href: '/shows/tulsa-king/' }], total: 504 },
+        success: true,
+      }),
+    });
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('reads a bot check on the date query as busy', async () => {
+    seedHistory();
+    await readAll();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.includes('chromecast-receiver'),
+      status: 403,
+      text: PX_BLOCK,
+    });
+    expect(await readAll()).toEqual({ ok: false, reason: 'unavailable' });
+  });
+
+  it('holds the page for a show whose episodes are busy, then reads past it', async () => {
+    seedHistory();
+    const busy = {
+      match: ({ pathname }: URL) => pathname.startsWith('/shows/tulsa-king/'),
+      status: 503,
+      text: '',
+    };
+    paramount.state.failNext.push(busy, busy);
+    expect(await readAll()).toEqual({
+      busy: ['tulsa-king'],
+      ok: false,
+      reason: 'unavailable',
+    });
+    paramount.state.failNext.push(busy, busy);
+    const read = await readAll({ readPast: new Set(['tulsa-king']) });
+    expect(read.ok && read.entries.map(({ key }) => key)).toEqual(['film-b']);
+  });
+
+  it('lets a kids profile read the market’s listing, never build it', async () => {
+    seedHistory();
+    await readAll();
+    paramount.state.profile.profileType = 'KIDS';
+    const from = paramount.state.calls.length;
+    await readAll();
+    expect(callsTo(/^\/carousels\//, from)).toBe(0);
+  });
+});

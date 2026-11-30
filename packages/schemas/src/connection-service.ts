@@ -12,6 +12,7 @@ export const CONNECTION_SERVICES = [
   'prime',
   'disney',
   'hbomax',
+  'paramount',
   'appletv',
   'bbc',
 ] as const;

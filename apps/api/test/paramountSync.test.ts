@@ -1,0 +1,187 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { encryptSecret } from '@/lib/connections/crypto';
+import { secretFromCookies } from '@/lib/connections/jar';
+import {
+  type ConnectionSyncMessage,
+  queueSync,
+} from '@/lib/connections/request';
+import { runSync } from '@/lib/connections/sync';
+import { getConnection, saveConnection } from '@/lib/db/connections';
+
+import { db, sqsMessages } from './db';
+import { fakeFetch, onTmdb } from './fakeHttp';
+import { fakeKms } from './fakeKms';
+import {
+  type FakeParamount,
+  fakeParamount,
+  MEMBER_ID,
+  paramountJar,
+} from './fakeParamount';
+import { fakeShow } from './fixtures/tmdb';
+import { request } from './request';
+import { seedUser, USER_ID } from './seed';
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
+vi.mock('@/lib/connections/pace', async (original) => ({
+  ...(await original<typeof import('@/lib/connections/pace')>()),
+  createPacer: () => async () => {},
+  humanPauseMs: () => 0,
+}));
+
+/**
+ * The Paramount+ sync through the shared sync loop: the first step lists the
+ * market and hands over, the next reads the records and writes the
+ * finished episodes with their dates. Its nights read everything again.
+ */
+
+const QUEUE = 'https://sqs.test/connection-sync';
+const DAY = 86_400_000;
+const WATCHED = Date.now() - 2 * DAY;
+
+let paramount: FakeParamount;
+
+const queued = () =>
+  sqsMessages
+    .filter((message) => message.queueUrl === QUEUE)
+    .map((message) => message.body as ConnectionSyncMessage);
+
+/** Runs the queued run step by step, as the queue's continuations would */
+const runToEnd = async () => {
+  const message = queued().at(-1);
+  if (!message) {
+    throw new Error('nothing queued');
+  }
+  const outcomes: unknown[] = [];
+  for (let step = 0; step < 20; step++) {
+    const outcome = await runSync(message, () => true, {
+      pause: async () => {},
+    });
+    outcomes.push(outcome);
+    if (outcome !== 'continue') {
+      return outcomes;
+    }
+  }
+  throw new Error('never ended');
+};
+
+const written = () =>
+  new Map(
+    (
+      db.dump('Watched') as Array<
+        Readonly<{ episodeNumber: number; source?: string; watchedAt: number }>
+      >
+    ).map((item) => [item.episodeNumber, item]),
+  );
+
+beforeEach(async () => {
+  paramount = fakeParamount();
+  paramount.addShow('show-one', 'Show One', 7);
+  paramount.addShow('elsewhere', 'Elsewhere', 3);
+  paramount.state.films.push('film-one');
+  paramount.play('show-one-e1', 2700, WATCHED);
+  paramount.play('show-one-e2', 2650, WATCHED + 60_000);
+  // Stopped a third of the way: never written
+  paramount.play('show-one-e3', 900, WATCHED + 120_000);
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) =>
+    new URL(String(input)).hostname === 'www.paramountplus.com'
+      ? paramount.fetch(input, init)
+      : fakeFetch(input, init),
+  );
+  fakeKms();
+  seedUser();
+  fakeShow({
+    id: 1,
+    name: 'Show One',
+    seasons: [{ airDate: '2020-01-01', episodes: 7 }],
+  });
+  onTmdb(
+    '/search/tv',
+    { results: [{ id: 1, name: 'Show One', poster_path: '/1.jpg' }] },
+    { query: { query: 'show one' } },
+  );
+  await saveConnection({
+    createdAt: Date.now(),
+    lastSyncedAt: null,
+    latestEpisodeTitle: null,
+    latestTitle: null,
+    latestWatchedAt: null,
+    profileId: String(MEMBER_ID),
+    profileName: 'Koen',
+    secret: await encryptSecret(
+      USER_ID,
+      'paramount',
+      secretFromCookies(paramountJar()),
+    ),
+    service: 'paramount',
+    status: 'ok',
+    total: null,
+    userAgent: null,
+    userId: USER_ID,
+    via: 'extension',
+  });
+});
+
+describe('the Paramount+ sync', () => {
+  it('lists the market in one step, then writes the finished episodes with their dates', async () => {
+    const sync = await request('/me/connections/paramount/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(sync.status).toBe(202);
+    const outcomes = await runToEnd();
+    expect(outcomes[0]).toBe('continue');
+    expect(outcomes.at(-1)).toBe('done');
+    const byEpisode = written();
+    expect(byEpisode.get(1)).toMatchObject({
+      source: 'paramount-sync',
+      watchedAt: WATCHED,
+    });
+    expect(byEpisode.get(2)).toMatchObject({ watchedAt: WATCHED + 60_000 });
+    expect(byEpisode.has(3)).toBe(false);
+    expect((await getConnection(USER_ID, 'paramount'))?.sync?.state).toBe('ok');
+  });
+
+  it('stops on another profile than the linked one', async () => {
+    paramount.state.profile.userId = MEMBER_ID + 1;
+    await request('/me/connections/paramount/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(await runToEnd()).toEqual(['failed']);
+    expect((await getConnection(USER_ID, 'paramount'))?.sync).toMatchObject({
+      error: 'profile-changed',
+    });
+  });
+
+  it('stops as signed out only on the service’s own word', async () => {
+    paramount.state.session = 'signed-out-elsewhere';
+    await request('/me/connections/paramount/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(await runToEnd()).toEqual(['failed']);
+    expect((await getConnection(USER_ID, 'paramount'))?.sync).toMatchObject({
+      error: 'signed-out',
+    });
+  });
+
+  it('reads everything again each night: an episode started and finished between nights is written', async () => {
+    await request('/me/connections/paramount/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    await runToEnd();
+    paramount.play('show-one-e5', 2700, Date.now() - 60_000);
+    const connection = await getConnection(USER_ID, 'paramount', true);
+    if (!connection) {
+      throw new Error('no connection');
+    }
+    await queueSync(USER_ID, 'paramount', connection, { nightly: true });
+    expect((await runToEnd()).at(-1)).toBe('done');
+    expect(written().get(5)).toMatchObject({ source: 'paramount-sync' });
+  });
+});

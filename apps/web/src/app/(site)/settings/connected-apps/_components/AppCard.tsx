@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { TINT_FADE } from '@/components/motion/swap';
 import cn from '@/lib/cn';
+import { AVAILABLE_SURFACE, CONNECTED_SURFACE } from '../../_lib/brand';
 import { type AppBrand, brandOf } from '../../_lib/services';
 import type { AppSurface } from '../_lib/appState';
 
@@ -23,7 +24,7 @@ const LAYER = 'pointer-events-none absolute inset-0 -z-10 rounded-[inherit]';
  * card's arrival too, after its header; it is opaque, so the brand edge
  * below shows again only as it drains.
  */
-const TINT = cn(LAYER, TINT_FADE, 'starting:opacity-0');
+const TINT = cn(LAYER, TINT_FADE, 'starting:opacity-0', CONNECTED_SURFACE);
 
 /**
  * One app's card. Colour means live: a connected card is a brand-tinted
@@ -40,18 +41,17 @@ export default function AppCard({
   children: ReactNode;
   surface: AppSurface;
 }>) {
-  const look = brandOf(brand);
+  // The surfaces read the brand's variables from the card
+  const card = cn(CARD, brandOf(brand).surface);
   const ground = cn(
     LAYER,
-    surface === 'unavailable' ? UNAVAILABLE : ['bg-white/3.5', look.available],
+    surface === 'unavailable'
+      ? UNAVAILABLE
+      : ['bg-white/3.5', AVAILABLE_SURFACE],
   );
-  const tint = cn(
-    TINT,
-    look.connected,
-    surface === 'connected' ? 'opacity-100' : 'opacity-0',
-  );
+  const tint = cn(TINT, surface === 'connected' ? 'opacity-100' : 'opacity-0');
   return (
-    <div className={CARD}>
+    <div className={card}>
       <span aria-hidden="true" className={ground} />
       <span aria-hidden="true" className={tint} />
       {children}

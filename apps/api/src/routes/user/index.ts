@@ -93,7 +93,7 @@ app.route('/', calendar);
 
 const parseWatchProviderFromBody = async (
   body: CreateWatchedItem,
-  tvSeriesId: number | string,
+  tvSeriesId: number,
 ) => {
   if (body.watchProvider !== null) {
     return body.watchProvider;

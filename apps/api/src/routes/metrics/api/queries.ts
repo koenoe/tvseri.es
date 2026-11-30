@@ -93,11 +93,6 @@ export const queryEndpointTimeSeries = (
   });
 
 /**
- * Aggregate multiple daily summaries into a single summary.
- * Uses histogram merging for accurate percentile calculation when histograms
- * are available, falling back to weighted averages for legacy data.
- */
-/**
  * A stored day's error rate as a percentage, the unit of every rate the
  * routes send: the aggregate item keeps it as a fraction.
  */

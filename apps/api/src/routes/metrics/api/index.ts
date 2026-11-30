@@ -109,7 +109,6 @@ app.get(
       }),
     );
 
-    // Group by endpoint and aggregate across days
     const endpointMap = new Map<string, ApiMetricAggregate[]>();
     for (const item of allEndpointItems) {
       const endpoint = item.sk.replace('E#', '');

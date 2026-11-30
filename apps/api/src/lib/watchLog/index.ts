@@ -12,6 +12,7 @@ import {
 } from '@tvseri.es/schemas';
 import { hasAiredAt } from '@tvseri.es/utils';
 
+import { readShow } from '@/lib/catalogue';
 import {
   afterWatching,
   clearSkipped,
@@ -29,7 +30,7 @@ import {
 } from '@/lib/db/watched';
 import { episodeSk } from '@/lib/db/watched/keys';
 import { syncListsForMark } from '@/lib/listSync';
-import { seasonForMark, seriesForMark } from '@/lib/marking/catalog';
+import { seasonForMark } from '@/lib/marking/catalog';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { createLimiter } from '@/utils/limit';
 
@@ -281,7 +282,7 @@ export const eraseMarks = async (
 
 // The show, when TMDB has it and it has started airing
 const fetchAiredSeries = async (id: number) => {
-  const tvSeries = await seriesForMark(id);
+  const tvSeries = await readShow(id, 'mark');
   return tvSeries?.firstAirDate && tvSeries.hasAired ? tvSeries : undefined;
 };
 

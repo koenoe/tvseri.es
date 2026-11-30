@@ -24,13 +24,12 @@ const LINT: Step = {
 };
 
 /**
- * The web build runs after check-types passed, so its own TypeScript pass
- * (the same tsconfig, about a third of a warm build) is skipped
- * (`SKIP_BUILD_TYPECHECK`, next.config.ts).
+ * The build keeps its own TypeScript pass: turbo's cached check-types misses
+ * files outside the web package that its program reads (the root
+ * sst-env.d.ts, the extension's manifest.json), and the build catches those.
  */
 const WEB_BUILD: Step = {
   argv: ['pnpm', '--filter', '@tvseri.es/web', 'build'],
-  env: { SKIP_BUILD_TYPECHECK: '1' },
   name: 'web build',
 };
 

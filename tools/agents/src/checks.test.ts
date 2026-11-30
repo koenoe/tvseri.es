@@ -15,14 +15,14 @@ describe('checkPhases', () => {
     );
   });
 
-  it('builds the web only after check-types passed, since the build skips its own TypeScript pass', () => {
+  it('builds the web last, with its own TypeScript pass', () => {
     const build = checkPhases(false)
       .flat()
       .find((s) => s.name === 'web build');
-    expect(build?.env?.SKIP_BUILD_TYPECHECK).toBe('1');
-    expect(phaseOf(false, 'web build')).toBeGreaterThan(
-      phaseOf(false, 'check-types'),
-    );
+    // Cached check-types misses files outside the web package; the build's
+    // own pass catches them.
+    expect(build?.env).toBeUndefined();
+    expect(phaseOf(false, 'web build')).toBeGreaterThan(phaseOf(false, 'test'));
   });
 
   it('keeps --quick to lint, affected types and affected tests, without the build', () => {

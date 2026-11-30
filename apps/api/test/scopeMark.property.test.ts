@@ -248,3 +248,40 @@ describe('a season past a thousand watched episodes (marking-12)', () => {
     );
   });
 });
+
+describe('a whole-show mark past the cap (marking-13)', () => {
+  it('is refused before anything is read or written', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 1010, min: 995 }),
+        fc.integer({ max: 3, min: 0 }),
+        async (aired, watchedBefore) => {
+          db.reset();
+          seedUser();
+          nextShow += 1;
+          const show = nextShow;
+          fakeShow({
+            id: show,
+            seasons: [{ airDate: '2000-01-01', episodes: aired }],
+          });
+          db.seed(
+            'Watched',
+            Array.from({ length: watchedBefore }, (_, index) =>
+              storedWatch(show, 1, index + 1),
+            ),
+          );
+          const before = watchedCodes();
+          const response = await request(
+            `/user/${USER_ID}/watched/series/${show}`,
+            { as: USER_ID, body: { watchProvider: null }, method: 'POST' },
+          );
+          expect(response.status).toBe(aired > 1000 ? 413 : 201);
+          if (aired > 1000) {
+            expect(watchedCodes()).toEqual(before);
+          }
+        },
+      ),
+      { numRuns: 4 },
+    );
+  });
+});

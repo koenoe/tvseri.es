@@ -1,5 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const nav = vi.hoisted(() => ({ segment: null as string | null }));
@@ -162,5 +170,21 @@ describe('TabLinks', () => {
     nav.segment = 'history';
     rerender(tabs());
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  // a click elsewhere hydrates its own island first and can navigate before
+  // the tabs hydrate: they then hydrate on Calendar over Overview's HTML, and
+  // React keeps the server's attributes (CI: Overview stayed marked)
+  it('marks the open tab when it hydrates after a navigation away from the page the server drew', async () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tabs());
+    document.body.append(container);
+    nav.segment = 'calendar';
+    await act(async () => {
+      hydrateRoot(container, tabs(), { onRecoverableError: () => undefined });
+    });
+    const marked = [...container.querySelectorAll('a[aria-current="page"]')];
+    expect(marked.map((link) => link.textContent)).toEqual(['Calendar']);
+    container.remove();
   });
 });

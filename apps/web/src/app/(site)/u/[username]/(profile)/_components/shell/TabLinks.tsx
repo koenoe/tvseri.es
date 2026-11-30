@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
-import { type MouseEvent, useRef } from 'react';
+import { Fragment, type MouseEvent, useRef } from 'react';
 
 import { useLinkGlide } from '@/components/motion/fillGlide';
 import type { GlideBox } from '@/components/motion/glide';
@@ -10,6 +10,7 @@ import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import { PHONE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
+import useHydratedKey from '@/lib/navigation/useHydratedKey';
 import profilePath from '@/lib/routing/profilePath';
 
 import { iconBoxes, slideIcons } from './tabSlide';
@@ -36,6 +37,7 @@ export default function TabLinks({
   // The overview is the layout's own page (null, or `__PAGE__` in some versions)
   const segment = !selected || selected.startsWith('__') ? '' : selected;
   const phone = useMediaQuery(PHONE);
+  const hydrated = useHydratedKey();
   // finds the row the tabs sit in
   const marker = useRef<HTMLSpanElement>(null);
   const row = () => marker.current?.parentElement;
@@ -54,7 +56,7 @@ export default function TabLinks({
     onGlidePress(event);
   };
   return (
-    <>
+    <Fragment key={hydrated}>
       {PROFILE_TABS.map((tab) => {
         const active = tab.segment === segment;
         const parts = tabParts(active);
@@ -85,6 +87,6 @@ export default function TabLinks({
         );
       })}
       <span hidden ref={marker} />
-    </>
+    </Fragment>
   );
 }

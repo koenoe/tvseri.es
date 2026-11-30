@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { LibraryCounts } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ShelfChips } from './ShelfLinks';
@@ -99,5 +101,24 @@ describe('the phone’s shelf chips', () => {
     route.pathname = '/u/koen/library/finished';
     rerender(chips());
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  // a tap elsewhere can navigate before the chips hydrate: they then hydrate
+  // on the new shelf over the old one's HTML, and React keeps its attributes
+  it('mark the open shelf when they hydrate after a navigation to another', async () => {
+    route.pathname = '/u/koen/library/watching';
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(chips());
+    document.body.append(container);
+    route.pathname = '/u/koen/library/finished';
+    await act(async () => {
+      hydrateRoot(container, chips(), { onRecoverableError: () => undefined });
+    });
+    const marked = [...container.querySelectorAll('a[aria-current="page"]')];
+    expect(marked.map((link) => link.getAttribute('href'))).toEqual([
+      '/u/koen/library/finished',
+    ]);
+    container.remove();
+    route.pathname = '/u/koen/library/watching';
   });
 });

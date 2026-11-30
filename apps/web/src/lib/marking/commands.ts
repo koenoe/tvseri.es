@@ -851,16 +851,23 @@ export function createMarkingCommands(deps: MarkingDeps) {
             when: 'Just now',
           }),
         });
-        // Next up is a regular episode: started, so its watchlist entry is parked
+        // The seeded view holds the mark: its lists by the API's rule, so
+        // a Next up that was the last one lands in Finished. Without it,
+        // Next up is a regular episode: started, so its watchlist entry is
+        // parked
+        const seeded = view(seriesId);
+        const episode = result.data.episode;
         store
           .getState()
           .updateLibraryIds((ids) =>
-            withMembership(
-              withMembership(ids, 'inProgress', [seriesId], true),
-              'watchlist',
-              [seriesId],
-              false,
-            ),
+            seeded?.status && isWatched(seeded, episode)
+              ? libraryAfter(ids, seriesId, seeded)
+              : withMembership(
+                  withMembership(ids, 'inProgress', [seriesId], true),
+                  'watchlist',
+                  [seriesId],
+                  false,
+                ),
           );
       }
       return result.data.episode;

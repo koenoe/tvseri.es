@@ -240,7 +240,43 @@ describe('the nightly reconcile (lists-6, lists-7)', () => {
   });
 });
 
-describe('resyncShow (lists-8, lists-9)', () => {
+describe('resyncShow (lists-8, lists-9, lists-10)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+
+  it('parks the watchlist entry while the show is watched, and puts it back at its original place once nothing regular is', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: EPISODES, min: 1 }),
+        fc.integer({ max: 1_700_000_000_000, min: 1 }),
+        async (watched, addedAt) => {
+          db.reset();
+          seedUser();
+          const id = SHOWS[1]!;
+          db.seed('Lists', [listItem(USER_ID, 'WATCHLIST', id, addedAt)]);
+          seedWatched(USER_ID, id, episodes(1, 1, watched));
+          await resyncShow({ seriesId: id, userId: USER_ID });
+          expect(listsOf(id)).toMatchObject({ parked: true, watchlist: false });
+
+          // Every watch unmarked (or an Undo of the import that wrote them)
+          for (const row of db.dump('Watched')) {
+            db.table('Watched').delete({ pk: row.pk, sk: row.sk });
+          }
+          await resyncShow({ seriesId: id, userId: USER_ID });
+          expect(listsOf(id)).toEqual({
+            inProgress: false,
+            parked: false,
+            watched: false,
+            watchlist: true,
+          });
+          expect(itemOf('WATCHLIST', id)?.createdAt).toBe(addedAt);
+        },
+      ),
+      { numRuns: 30 },
+    );
+  });
+
   it('writes the summary and places the show independently: one failing never skips the other, and the failure is thrown after both', async () => {
     await fc.assert(
       fc.asyncProperty(

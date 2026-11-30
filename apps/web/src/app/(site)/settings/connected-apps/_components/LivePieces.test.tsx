@@ -9,6 +9,7 @@ vi.mock('@/lib/viewer/useLocalDay', () => ({
 }));
 
 import LastScrobble from './LastScrobble';
+import LiveActivity from './LiveActivity';
 import RecentList from './RecentList';
 import { ScrobbleWeek, WeekMarks } from './ScrobbleWeek';
 import WeekBars from './WeekBars';
@@ -71,6 +72,30 @@ describe('the live card’s pieces', () => {
     const row = list.querySelector('li')?.className ?? '';
     expect(row).toContain('border-netflix/18');
     expect(row).not.toContain('border-plex');
+  });
+
+  it('keeps the hero, a flat week and the latest marks when the week is quiet', () => {
+    // A first sync of plays from months ago: recent, but nothing this week
+    const old = { ...MARK, watchedAt: Date.UTC(2025, 6, 2, 21) };
+    render(
+      <LiveActivity
+        app="appletv"
+        heading="Last watched"
+        recent={[old]}
+        show={SHOW}
+        week={[]}
+      />,
+    );
+    expect(screen.getByText('Last watched')).toBeTruthy();
+    const days = screen
+      .getByRole('group', { name: 'Your week on Apple TV+' })
+      .querySelectorAll('button');
+    expect(days).toHaveLength(7);
+    for (const day of days) {
+      expect(day.disabled).toBe(true);
+    }
+    const list = screen.getByRole('list', { name: 'Latest Apple TV+ marks' });
+    expect(list.querySelectorAll('li')).toHaveLength(1);
   });
 
   it('keeps the recent list’s Plex hairline', () => {

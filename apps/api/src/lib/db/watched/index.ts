@@ -964,10 +964,11 @@ const toRecent = ({
  * one Query on gsi2 (a user's dated marks by time) with the provider as a
  * filter. The filter applies after a
  * page's `Limit`, so the Query keeps paging (100 marks a page, any source)
- * until a page ends before `since` (most users: one page), 200 media server
- * marks are in, or 2,000 marks were read: only a week with more hand marks
- * than that loses its oldest days. No lower key bound, so `recent` still
- * reaches back past a quiet week.
+ * until a page ends before `since` with 5 marks in (most users: one page),
+ * 200 media server marks are in, or 2,000 marks were read: only a week with
+ * more hand marks than that loses its oldest days. Past the week it reads on
+ * until `recent` is full, so a service whose plays are all older (a first
+ * sync of last year's) still shows its latest.
  */
 export const getMarksByProvider = async ({
   importIdPrefix,
@@ -1018,8 +1019,10 @@ export const getMarksByProvider = async ({
     }
     scanned += page.ScannedCount ?? 0;
     const reached = Number(page.LastEvaluatedKey?.gsi2sk?.N ?? 0);
+    // Past the week, read on only for `recent`
+    const weekRead = reached < since;
     if (
-      reached < since ||
+      (weekRead && marks.length >= RECENT_LIMIT) ||
       scanned >= SCROBBLE_SCAN_CAP ||
       marks.length >= SCROBBLE_WEEK_CAP
     ) {

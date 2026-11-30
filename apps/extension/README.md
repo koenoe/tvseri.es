@@ -164,7 +164,7 @@ the brand mark. Only the toolbar icon switches between `idle` and
 | `services.js` | The services: names, cookie domains, logos |
 | `popup.html/js/css` | The service list, the consent screen and the results |
 | `fonts/` | Inter (OFL), the site's typeface |
-| `icons/` | Toolbar icons `idle` (grey dot) and `active` (cyan dot), the logo and the service logos (simple-icons, CC0) |
+| `icons/` | Toolbar icons `idle` (grey dot) and `active` (cyan dot), the logo and the service logos (the site's, from `apps/web/src/components/brand/logos`) |
 
 The look follows the sign-in pages (`apps/auth/src/ui/css`). The icons are
 the site's `icon.svg` with the dot recoloured; `logo.svg` is drawn from

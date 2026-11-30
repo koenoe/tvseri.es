@@ -23,42 +23,61 @@ export type AppTileLook = Readonly<{
   }>;
 }>;
 
+/**
+ * Each app's square app icon, redrawn as a tile: its mark on the icon's own
+ * ground, both read from the icon the service serves (its apple-touch-icon
+ * or web manifest icon, sampled), so the tile reads as the app on a phone.
+ */
 export const APP_TILES: Readonly<Record<AppBrand, AppTileLook>> = {
+  // tv.apple.com's icon: the mark on a grey that darkens downwards
   appletv: {
     Logo: AppleTvLogo,
     name: APP_NAMES.appletv,
-    tile: { ground: 'bg-black', ink: 'text-appletv', shape: 'mark' },
+    tile: {
+      ground: 'bg-[linear-gradient(180deg,#313131,#151515)]',
+      ink: 'text-appletv',
+      shape: 'mark',
+    },
   },
+  // iPlayer's icon: the pink mark on black
   bbc: {
     Logo: BbcIplayerLogo,
     name: APP_NAMES.bbc,
-    tile: { ground: 'bg-[#141414]', ink: 'text-iplayer', shape: 'mark' },
+    tile: { ground: 'bg-black', ink: 'text-iplayer', shape: 'mark' },
   },
-  // White on Disney+'s own blue (7.9:1)
+  // disneyplus.com's icon: the white wordmark on a navy-to-teal sky
   disney: {
     Logo: DisneyPlusLogo,
     name: APP_NAMES.disney,
-    tile: { ground: 'bg-[#0e47ba]', ink: 'text-white', shape: 'mark' },
+    tile: {
+      ground:
+        'bg-[linear-gradient(180deg,#042437,#08485a_50%,#0a8698_85%,#0ca7b7)]',
+      ink: 'text-white',
+      shape: 'wordmark',
+    },
   },
-  // White on HBO Max's own blue
+  // White on black, as HBO Max draws itself since the 2025 rename
   hbomax: {
     Logo: HboMaxLogo,
     name: APP_NAMES.hbomax,
-    tile: { ground: 'bg-[#002be7]', ink: 'text-white', shape: 'wordmark' },
+    tile: { ground: 'bg-black', ink: 'text-white', shape: 'mark' },
   },
+  // The red N on the near-black netflix.com sits on
   netflix: {
     Logo: NetflixLogo,
     name: APP_NAMES.netflix,
     tile: { ground: 'bg-[#141414]', ink: 'text-netflix', shape: 'mark' },
   },
+  // Plex's gold chevron on black (plex.tv's theme colour)
   plex: {
     Logo: PlexLogo,
     name: APP_NAMES.plex,
-    tile: { ground: 'bg-[#282a2d]', shape: 'wordmark' },
+    tile: { ground: 'bg-black', shape: 'mark' },
   },
+  // primevideo.com's icon: the white wordmark on Prime blue
   prime: {
     Logo: PrimeVideoLogo,
     name: APP_NAMES.prime,
-    tile: { ground: 'bg-[#0f171e]', ink: 'text-prime', shape: 'wordmark' },
+    tile: { ground: 'bg-[#0578ff]', ink: 'text-white', shape: 'wordmark' },
   },
 };

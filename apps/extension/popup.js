@@ -101,6 +101,7 @@ const CHEVRON =
 const tile = (id) => {
   const box = document.createElement('span');
   box.className = 'tile';
+  box.style.background = SERVICES[id].ground;
   const logo = document.createElement('img');
   logo.alt = '';
   logo.src = SERVICES[id].logo;
@@ -274,6 +275,7 @@ const open = async (id) => {
   service = id;
   for (const node of logos) {
     node.src = config().logo;
+    node.parentElement.style.background = config().ground;
   }
   home.hidden = true;
   view.hidden = false;

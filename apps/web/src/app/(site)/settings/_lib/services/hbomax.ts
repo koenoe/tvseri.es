@@ -5,8 +5,9 @@ export const HBO_MAX: ConnectedService = {
   ...APP_TILES.hbomax,
   available:
     'shadow-[inset_0_2px_0_var(--color-hbomax),inset_0_0_0_1px_rgb(255_255_255/0.07)]',
+  // White, near Apple TV+'s silver: its lighter tint, not the coloured brands'
   connected:
-    'bg-[#14161f] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-hbomax)_20%,transparent)_0%,color-mix(in_srgb,var(--color-hbomax)_12%,transparent)_28%,color-mix(in_srgb,var(--color-hbomax)_10%,transparent)_100%)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-hbomax)_30%,transparent)]',
+    'bg-[#18181a] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-hbomax)_10%,transparent)_0%,color-mix(in_srgb,var(--color-hbomax)_6%,transparent)_28%,color-mix(in_srgb,var(--color-hbomax)_5%,transparent)_100%)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-hbomax)_20%,transparent)]',
   copy: {
     activityHeading: 'Last watched',
     profileTitle: 'HBO Max profile',
@@ -39,7 +40,6 @@ export const HBO_MAX: ConnectedService = {
   facts: ['Chrome extension'],
   hairline: 'border-hbomax/18',
   id: 'hbomax',
-  // White on the lifted blue is under 4.5:1: HBO Max's own darker blue
-  pill: 'bg-[#002be7] text-white',
+  pill: 'bg-hbomax text-black',
   site: 'hbomax.com',
 };

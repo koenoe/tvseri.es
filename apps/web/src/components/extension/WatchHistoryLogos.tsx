@@ -27,8 +27,8 @@ const GLYPHS: Readonly<
 > = {
   appletv: { dy: 0, height: 18, ink: 'text-appletv', width: 18 },
   bbc: { dy: 0, height: 18, ink: 'text-iplayer', width: 18 },
-  disney: { dy: 0, height: 18, ink: 'text-disney', width: 18 },
-  hbomax: { dy: 5.8, height: 6.4, ink: 'text-hbomax', width: 23.4 },
+  disney: { dy: 2.6, height: 12.8, ink: 'text-disney', width: 23.4 },
+  hbomax: { dy: 2, height: 14, ink: 'text-hbomax', width: 19.4 },
   netflix: { dy: 0, height: 18, ink: 'text-netflix', width: 18 },
   prime: { dy: 5, height: 8, ink: 'text-prime', width: 23.4 },
 };

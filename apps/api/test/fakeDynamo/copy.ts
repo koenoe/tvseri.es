@@ -10,8 +10,9 @@ export const copy = <T>(value: T): T => {
   if (Array.isArray(value)) {
     return value.map(copy) as T;
   }
+  // Not `.slice()`: on a Buffer that is a view of the same memory
   if (value instanceof Uint8Array) {
-    return value.slice() as T;
+    return new Uint8Array(value) as T;
   }
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(

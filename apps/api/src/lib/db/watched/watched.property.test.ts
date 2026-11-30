@@ -1,4 +1,4 @@
-import { BatchWriteItemCommand } from '@aws-sdk/client-dynamodb';
+import { BatchWriteItemCommand, QueryCommand } from '@aws-sdk/client-dynamodb';
 import {
   CONNECTION_SERVICES,
   syncTagPrefix,
@@ -213,29 +213,52 @@ describe('batchWrite (marking-14)', () => {
                   back > 0 ? { Watched: requests.slice(-back) } : {},
               };
             });
-          const requests = Array.from({ length: count }, (_, i) => ({
-            PutRequest: {
-              Item: {
-                pk: { S: watchedPk(USER) },
-                sk: { S: episodeSk(42, 1, i + 1) },
+          try {
+            const requests = Array.from({ length: count }, (_, i) => ({
+              PutRequest: {
+                Item: {
+                  pk: { S: watchedPk(USER) },
+                  sk: { S: episodeSk(42, 1, i + 1) },
+                },
               },
-            },
-          }));
-          const outcome = await batchWrite('Watched', requests, NO_WAIT).then(
-            () => 'ok',
-            () => 'threw',
-          );
-          // a batch still retrying when another one threw finishes first
-          await new Promise((resolve) => setTimeout(resolve, 5));
-          spy.mockRestore();
-          // a batch gives up only with requests left after every attempt
-          const gaveUp =
-            unprocessedPerAttempt
+            }));
+            const outcome = await batchWrite('Watched', requests, NO_WAIT).then(
+              () => 'ok',
+              () => 'threw',
+            );
+            // a batch still retrying when another one threw finishes first:
+            // each batch sends until a send comes back whole, or gives up
+            const tries = unprocessedPerAttempt
               .slice(0, NO_WAIT.maxAttempts)
-              .filter((back) => back > 0).length === NO_WAIT.maxAttempts;
-          expect(outcome).toBe(gaveUp ? 'threw' : 'ok');
-          if (outcome === 'ok') {
-            expect(db.dump('Watched')).toHaveLength(count);
+              .indexOf(0);
+            const perBatch =
+              tries === -1
+                ? Math.min(
+                    NO_WAIT.maxAttempts,
+                    unprocessedPerAttempt.length + 1,
+                  )
+                : tries + 1;
+            const sends = Math.ceil(count / 25) * perBatch;
+            for (
+              let turn = 0;
+              turn < 1000 && spy.mock.calls.length < sends;
+              turn += 1
+            ) {
+              await new Promise((resolve) => setTimeout(resolve, 0));
+            }
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(spy.mock.calls.length).toBe(sends);
+            // a batch gives up only with requests left after every attempt
+            const gaveUp =
+              unprocessedPerAttempt
+                .slice(0, NO_WAIT.maxAttempts)
+                .filter((back) => back > 0).length === NO_WAIT.maxAttempts;
+            expect(outcome).toBe(gaveUp ? 'threw' : 'ok');
+            if (outcome === 'ok') {
+              expect(db.dump('Watched')).toHaveLength(count);
+            }
+          } finally {
+            spy.mockRestore();
           }
         },
       ),
@@ -362,13 +385,14 @@ describe('History by source (marking-17, marking-42)', () => {
 });
 
 describe('getWatchedCount (marking-41)', () => {
-  it('counts regular episodes only, every dated or undated one', async () => {
+  it('counts regular episodes only, on every page', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.array(fc.record({ season: fc.integer({ max: 3, min: 0 }) }), {
           maxLength: 30,
         }),
-        async (marks) => {
+        fc.integer({ max: 7, min: 1 }),
+        async (marks, pageSize) => {
           db.reset();
           db.seed(
             'Watched',
@@ -382,9 +406,23 @@ describe('getWatchedCount (marking-41)', () => {
               watchedAt: 1,
             })),
           );
-          expect(await getWatchedCount({ userId: USER })).toBe(
-            marks.filter((mark) => mark.season > 0).length,
-          );
+          // a COUNT page holds at most 1 MB: read a few items a page
+          const send = db.send.bind(db);
+          const spy = vi.spyOn(db, 'send').mockImplementation((command) => {
+            if (command instanceof QueryCommand) {
+              return send(
+                new QueryCommand({ ...command.input, Limit: pageSize }),
+              );
+            }
+            return send(command);
+          });
+          try {
+            expect(await getWatchedCount({ userId: USER })).toBe(
+              marks.filter((mark) => mark.season > 0).length,
+            );
+          } finally {
+            spy.mockRestore();
+          }
         },
       ),
       { numRuns: 60 },

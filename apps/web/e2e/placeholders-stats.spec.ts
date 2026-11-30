@@ -55,33 +55,10 @@ test('stats desktop: every block is the size of its content', async ({
   expectParity(parity, { names: ['stats', 'stats-aside', ...BLOCKS] });
 });
 
-test('stats phone: the header, Shows, First and last, Finished, When, Night, Genres', async ({
-  baseURL,
-  page,
-}) => {
-  await page.setViewportSize({ height: 844, width: 390 });
-  const parity = await run(page, baseURL, 'stats phone');
-  expectParity(parity, {
-    // Every day and Popular unwatched change size with the data
-    ignoreShift: true,
-    names: [
-      'stats-phone-head',
-      'stats-header',
-      'stats-shows',
-      'stats-first-last',
-      'stats-finished',
-      'stats-when',
-      'stats-night',
-      'stats-genres',
-    ],
-    sizeOnly: true,
-  });
-});
-
 // Today in the rig is the real clock: the current year is a current year.
 const THIS_YEAR = new Date().getUTCFullYear();
 
-test('stats phone, a finished year: the header with its Share and the tiles are exact', async ({
+test('stats phone, a finished year: the header with its Share and the tiles are exact, the rest the size of its content', async ({
   baseURL,
   page,
 }) => {
@@ -94,6 +71,18 @@ test('stats phone, a finished year: the header with its Share and the tiles are 
   );
   expectParity(parity, {
     names: ['stats-phone-head', 'stats-header', 'stats-tiles', 'stats-shows'],
+  });
+  expectParity(parity, {
+    // Every day and Popular unwatched change size with the data
+    ignoreShift: true,
+    names: [
+      'stats-first-last',
+      'stats-finished',
+      'stats-when',
+      'stats-night',
+      'stats-genres',
+    ],
+    sizeOnly: true,
   });
 });
 

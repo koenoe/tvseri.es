@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { PANEL_GLASS } from '@/components/ui/glass/glass';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+
+import PromptCard, { PromptGhost } from './PromptCard';
+
+const answers = {
+  onFinished: vi.fn(),
+  onNotNow: vi.fn(),
+  onStarting: vi.fn(),
+  onUpTo: vi.fn(),
+};
+
+const root = (element: ReactElement) => {
+  const card = render(element).container.firstElementChild;
+  if (!card) {
+    throw new Error('nothing rendered');
+  }
+  return card;
+};
+
+/**
+ * The prompt's placeholder is flat ghosts in the card's own layout, never a
+ * copy of the card (47827d23a): no words, no controls and no glass, so it
+ * can't pass for the real card; its box is held to the card's on the page by
+ * `placeholders-show.spec.ts`.
+ */
+describe('PromptGhost', () => {
+  it('has no words and no controls, and is hidden from assistive tech', () => {
+    const ghost = root(<PromptGhost />);
+    expect(ghost.getAttribute('aria-hidden')).toBe('true');
+    expect((ghost.textContent ?? '').replace(/​/g, '').trim()).toBe('');
+    expect(ghost.querySelectorAll('button, a, [tabindex]')).toHaveLength(0);
+  });
+
+  it('has the card’s parts in the card’s order: the question, three answers, Not now', () => {
+    const card = root(<PromptCard answers={answers} seriesTitle="The Bear" />);
+    const ghost = root(<PromptGhost />);
+    expect(ghost.children).toHaveLength(card.children.length);
+    expect(ghost.children[1]?.children).toHaveLength(3);
+    expect(card.children[1]?.children).toHaveLength(3);
+    for (const pill of [
+      ...(ghost.children[1]?.children ?? []),
+      ghost.children[2],
+    ]) {
+      expect(pill?.className).toContain(GHOST_FILL);
+    }
+  });
+
+  it('draws no glass; the card does', () => {
+    const card = root(<PromptCard answers={answers} seriesTitle="The Bear" />);
+    const ghost = root(<PromptGhost />);
+    for (const glass of PANEL_GLASS.split(' ')) {
+      expect(card.classList.contains(glass)).toBe(true);
+      expect(ghost.classList.contains(glass)).toBe(false);
+    }
+  });
+});

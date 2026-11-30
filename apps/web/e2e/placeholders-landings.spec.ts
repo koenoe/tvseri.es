@@ -10,7 +10,8 @@ import { measureParity } from './helpers/shellParity';
  * The sample slugs prerender, so each landing is loaded with a slug nobody
  * has visited: its shell is the whole page's placeholder, every section in
  * order at its real size, and the content that replaces it must land in the same boxes with
- * nothing shifting.
+ * nothing shifting (3fe25a666: each landing type's shell left out sections
+ * and the footer jumped).
  *
  * `landing-hero` is the hero (genre, theme, network), `landing-rows` the
  * sections below it as a whole (so the page keeps its length and the footer
@@ -19,7 +20,11 @@ import { measureParity } from './helpers/shellParity';
 
 const VIEWPORTS = namedViewports('desktop', 'phone');
 
-/** On a phone: a genre's hero and a network's logo hero */
+/**
+ * On a phone: a genre's hero (the shared landing hero) and a network's logo
+ * hero, which has its own skeleton with phone-only sizes (the logo, the
+ * meta line without the year)
+ */
 const PHONE = new Set(['/genre/drama', '/network/netflix']);
 
 /**

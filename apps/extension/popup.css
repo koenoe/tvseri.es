@@ -412,26 +412,24 @@ form {
   height: 26px;
 }
 
-/* Prime Video's mark is a wide wordmark: it needs the tile's width */
-.tile img[src$='prime.svg'] {
-  width: 32px;
-  height: 32px;
-}
-
-.tile.big img[src$='prime.svg'] {
-  width: 38px;
-  height: 38px;
-}
-
-/* So is Disney+'s, its file cropped to the wordmark: sized by width, as the
-   site's row sizes it */
-.tile img[src$='disney.svg'] {
+/* A wordmark is wide: sized by its width, as the site's row sizes it */
+.tile img.wordmark {
   width: 30px;
   height: auto;
 }
 
-.tile.big img[src$='disney.svg'] {
+.tile.big img.wordmark {
   width: 36px;
+}
+
+/* Prime Video's wordmark fills its square file edge to edge (Disney+'s is
+   cropped to it): the popup draws it 2px wider than the site does */
+.tile[data-service='prime'] img.wordmark {
+  width: 32px;
+}
+
+.tile.big[data-service='prime'] img.wordmark {
+  width: 38px;
 }
 
 .txt {

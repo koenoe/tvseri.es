@@ -4,7 +4,8 @@
 // anyway. A service with `storageOrigin` keeps its sign-in in that site's
 // own storage instead of cookies: it's read in one of its tabs. Logos are
 // the site's (apps/web/src/components/brand/logos), on the app icon's own
-// ground (`ground`, the site's `APP_TILES`; a test checks).
+// ground (`ground`, the site's `APP_TILES`), sized by their `shape` as the
+// site's tiles are (a wordmark by its width; a test checks both).
 export const SERVICES = {
   appletv: {
     cookieDomain: 'tv.apple.com',
@@ -12,6 +13,7 @@ export const SERVICES = {
     logo: 'icons/services/appletv.svg',
     name: 'Apple TV+',
     sessionCookie: 'media-user-token',
+    shape: 'mark',
     shortName: 'Apple TV+',
     site: 'tv.apple.com',
   },
@@ -21,6 +23,7 @@ export const SERVICES = {
     logo: 'icons/services/bbc.svg',
     name: 'BBC iPlayer',
     sessionCookie: 'ckns_id',
+    shape: 'mark',
     shortName: 'BBC',
     site: 'bbc.co.uk/iplayer',
   },
@@ -29,6 +32,7 @@ export const SERVICES = {
       'linear-gradient(180deg, #042437, #08485a 50%, #0a8698 85%, #0ca7b7)',
     logo: 'icons/services/disney.svg',
     name: 'Disney+',
+    shape: 'wordmark',
     shortName: 'Disney+',
     site: 'disneyplus.com',
     // The client id the API refreshes with (x-bamsdk-client-id): the site
@@ -43,6 +47,7 @@ export const SERVICES = {
     logo: 'icons/services/hbomax.svg',
     name: 'HBO Max',
     sessionCookie: 'st',
+    shape: 'mark',
     shortName: 'HBO Max',
     site: 'hbomax.com',
   },
@@ -52,6 +57,7 @@ export const SERVICES = {
     logo: 'icons/services/netflix.svg',
     name: 'Netflix',
     sessionCookie: 'NetflixId',
+    shape: 'mark',
     shortName: 'Netflix',
     site: 'netflix.com',
   },
@@ -61,6 +67,7 @@ export const SERVICES = {
     logo: 'icons/services/prime.svg',
     name: 'Prime Video',
     sessionCookie: 'session-token',
+    shape: 'wordmark',
     shortName: 'Prime Video',
     site: 'primevideo.com',
   },

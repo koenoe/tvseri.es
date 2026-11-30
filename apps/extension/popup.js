@@ -102,14 +102,21 @@ const readPending = async () => {
 const CHEVRON =
   '<svg aria-hidden="true" class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
 
+/** A logo sized by its shape (popup.css), on its tile */
+const paintTile = (box, logo, id) => {
+  box.dataset.service = id;
+  box.style.background = SERVICES[id].ground;
+  logo.className = SERVICES[id].shape;
+  logo.src = SERVICES[id].logo;
+};
+
 const tile = (id) => {
   const box = document.createElement('span');
   box.className = 'tile';
-  box.style.background = SERVICES[id].ground;
   const logo = document.createElement('img');
   logo.alt = '';
-  logo.src = SERVICES[id].logo;
   box.append(logo);
+  paintTile(box, logo, id);
   return box;
 };
 
@@ -278,8 +285,7 @@ const takeFailure = async (id) => {
 const open = async (id) => {
   service = id;
   for (const node of logos) {
-    node.src = config().logo;
-    node.parentElement.style.background = config().ground;
+    paintTile(node.parentElement, node, id);
   }
   home.hidden = true;
   view.hidden = false;

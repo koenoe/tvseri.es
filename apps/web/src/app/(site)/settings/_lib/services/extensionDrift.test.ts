@@ -27,6 +27,8 @@ type Services = Readonly<{
         /** The popup tile's ground: the site's tile's colours */
         ground: string;
         name: string;
+        /** How the popup sizes the logo: a wordmark by its width */
+        shape: 'mark' | 'wordmark';
         site: string;
         /** A sign-in kept in the site's own storage, read in its tab */
         storageOrigin?: string;
@@ -162,6 +164,13 @@ describe('the extension and the site', () => {
           colour === '#000000' ? 'bg-black' : colour.toLowerCase(),
         );
       }
+    },
+  );
+
+  it.each(CONNECTION_SERVICES)(
+    'sizes %s’s popup logo as the site’s tile does',
+    (id) => {
+      expect(SERVICES[id]?.shape).toBe(APP_TILES[id].tile.shape);
     },
   );
 

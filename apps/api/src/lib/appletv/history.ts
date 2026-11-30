@@ -77,8 +77,8 @@ const reopenedAt = (
 };
 
 /**
- * One shelf page's Apple TV+ entries, newest first. `undated`: watched items
- * whose flags carry no play to date them, left out.
+ * One shelf page's Apple TV+ entries, newest first. `undated`: items without
+ * flags, or watched with no play to date them, left out.
  */
 export const shelfEntries = (
   items: ReadonlyArray<ShelfItem>,
@@ -90,7 +90,11 @@ export const shelfEntries = (
   let undated = 0;
   items.forEach((item, at) => {
     const own = flags.get(item.id);
-    if (!own?.isWatched) {
+    if (!own) {
+      undated += 1;
+      return;
+    }
+    if (!own.isWatched) {
       return;
     }
     const event = own.lastPlayEvent;

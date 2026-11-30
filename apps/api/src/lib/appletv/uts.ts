@@ -71,7 +71,8 @@ export const PlayEventSchema = v.object({
   bundleId: v.optional(v.string()),
   channelId: v.optional(v.string()),
   isDone: v.boolean(),
-  occurredAt: v.number(),
+  // Epoch ms; a whole number, as the page cursor carries it
+  occurredAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
 });
 export type PlayEvent = Readonly<v.InferOutput<typeof PlayEventSchema>>;
 
@@ -152,7 +153,10 @@ export const readShelf = async (
 };
 
 const FlagsSchema = v.object({
-  isWatched: v.optional(v.boolean(), false),
+  // The bulk route's body isn't recorded beyond its key: the single route's
+  // `isWatched` must be there, so another shape reads as changed, not as
+  // nothing watched
+  isWatched: v.boolean(),
   lastPlayEvent: v.optional(v.nullable(PlayEventSchema), null),
 });
 export type Flags = Readonly<v.InferOutput<typeof FlagsSchema>>;

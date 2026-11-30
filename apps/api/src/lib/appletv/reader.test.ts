@@ -251,7 +251,7 @@ describe('the shelf', () => {
           season: 4,
           title: 'Ted Lasso',
           watchedAt: T0 - HOUR,
-          watchProvider: 'Apple TV+',
+          watchProvider: 'Apple TV',
         },
         watchedAt: T0 - HOUR,
       },
@@ -446,6 +446,45 @@ describe('the shelf', () => {
       ok: false,
       reason: 'changed',
     });
+  });
+
+  it('is changed when none of a page’s flags are in the known shape, rather than read as nothing watched', async () => {
+    addEpisodes(apple, [episodeOf('ted-4-10', TED, 4, 10, played(T0))]);
+    apple.shelf = ['ted-4-10'];
+    apple.bodies.set('flags', {
+      data: {
+        contentsPersonalizedFlags: {
+          'ted-4-10': { info: { isWatched: true, lastPlayEvent: played(T0) } },
+        },
+      },
+    });
+    const session = await openSession();
+    expect(await session.readPage(0, { hasTime: () => true })).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
+  });
+
+  it('counts an item Apple gives no flags for as left out', async () => {
+    addEpisodes(apple, [episodeOf('ted-4-10', TED, 4, 10, played(T0))]);
+    apple.films.set('film-1', {
+      id: 'film-1',
+      isWatched: true,
+      playEvent: played(T0 - HOUR),
+      title: 'Wolfs',
+    });
+    apple.shelf = ['ted-4-10', 'film-1'];
+    apple.bodies.set('flags', {
+      data: {
+        contentsPersonalizedFlags: {
+          'ted-4-10': { isWatched: true, lastPlayEvent: played(T0) },
+        },
+      },
+    });
+    const session = await openSession();
+    const page = pageOf(await session.readPage(0, { hasTime: () => true }));
+    expect(page.entries.map(({ key }) => key)).toEqual(['ted-4-10']);
+    expect(page.invalid).toBe(1);
   });
 
   it('is unavailable while the flags are down', async () => {

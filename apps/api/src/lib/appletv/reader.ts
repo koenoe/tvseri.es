@@ -231,6 +231,11 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
     if (!dated.ok) {
       return dated;
     }
+    if (read.items.length > 0 && read.items.every(({ id }) => !flags.has(id))) {
+      // Every item on the shelf has flags: none at all is Apple's answer
+      // changing shape, which would otherwise read as nothing watched
+      return readFailure('changed');
+    }
     const { entries, undated } = shelfEntries(
       read.items,
       flags,

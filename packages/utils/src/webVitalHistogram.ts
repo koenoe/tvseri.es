@@ -1,10 +1,6 @@
 /** Web Vitals histograms, fixed edges per metric so bins merge by summing */
 
-import {
-  findBinIndexForEdges,
-  mergeHistogramBins,
-  percentileFromBins,
-} from './histogram';
+import { countIntoBins, percentileFromBins } from './histogram';
 
 export type WebVitalMetricName = 'CLS' | 'FCP' | 'INP' | 'LCP' | 'TTFB';
 
@@ -39,29 +35,15 @@ const fromHistogramUnits = (
   return value * 1000;
 };
 
-const findBinIndex = (value: number, edges: readonly number[]): number =>
-  findBinIndexForEdges(value, edges);
-
 /** Bins for raw web-vitals values (ms for the timings) */
 export const buildHistogramBins = (
   values: number[],
   metric: WebVitalMetricName,
-): number[] => {
-  const edges = HISTOGRAM_EDGES[metric];
-  const bins = new Array(edges.length - 1).fill(0) as number[];
-
-  for (const value of values) {
-    const normalized = toHistogramUnits(value, metric);
-    const index = findBinIndex(normalized, edges);
-    const currentValue = bins[index] ?? 0;
-    bins[index] = currentValue + 1;
-  }
-
-  return bins;
-};
-
-/** @deprecated Use `mergeHistogramBins` */
-export const mergeHistograms = mergeHistogramBins;
+): number[] =>
+  countIntoBins(
+    values.map((value) => toHistogramUnits(value, metric)),
+    HISTOGRAM_EDGES[metric],
+  );
 
 /** A percentile (0–100) of a metric's bins, in raw units (ms for timings) */
 export const percentileFromHistogram = (

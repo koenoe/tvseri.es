@@ -106,10 +106,7 @@ function ViewAllModalComponent({
   if (!isNarrowViewport) {
     return (
       <Dialog onOpenChange={handleOpenChange} open={open}>
-        <DialogContent
-          className="h-[70vh] max-w-xl overflow-hidden flex flex-col gap-0 p-0 bg-card"
-          hideCloseButton
-        >
+        <DialogContent className="h-[70vh] max-w-xl overflow-hidden flex flex-col gap-0 p-0 bg-card">
           <DialogHeader className="border-b px-4 py-3">
             <DialogTitle className="flex items-center gap-6 leading-none">
               {heading}

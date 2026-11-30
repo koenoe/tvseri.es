@@ -16,10 +16,10 @@ export const PERCENTILES: ReadonlyArray<{
 export const BLUE_500 = 'rgb(59, 130, 246)';
 
 export const CHART_CONFIG: ChartConfig = {
-  p75: { color: BLUE_500, label: 'P75' },
-  p90: { color: BLUE_500, label: 'P90' },
-  p95: { color: BLUE_500, label: 'P95' },
-  p99: { color: BLUE_500, label: 'P99' },
+  p75: { color: BLUE_500 },
+  p90: { color: BLUE_500 },
+  p95: { color: BLUE_500 },
+  p99: { color: BLUE_500 },
 };
 
 /** A day on the chart; the percentiles are missing on days without data. */

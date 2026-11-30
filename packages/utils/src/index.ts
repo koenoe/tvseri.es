@@ -117,6 +117,5 @@ export {
 } from './usersTable';
 export {
   buildHistogramBins,
-  mergeHistograms,
   percentileFromHistogram,
 } from './webVitalHistogram';

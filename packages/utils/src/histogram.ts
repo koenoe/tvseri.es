@@ -21,14 +21,24 @@ export const mergeHistogramBins = (histograms: number[][]): number[] => {
 };
 
 /** The bin a value falls in; anything past the last edge is in the last bin */
-export const findBinIndexForEdges = (
-  value: number,
-  edges: readonly number[],
-): number => {
+const findBinIndex = (value: number, edges: readonly number[]): number => {
   for (let i = 0; i < edges.length - 1; i++) {
     if (value < (edges[i + 1] ?? Infinity)) return i;
   }
   return edges.length - 2;
+};
+
+/** How many of `values` fall in each bin of `edges` */
+export const countIntoBins = (
+  values: readonly number[],
+  edges: readonly number[],
+): number[] => {
+  const bins = new Array(edges.length - 1).fill(0) as number[];
+  for (const value of values) {
+    const index = findBinIndex(value, edges);
+    bins[index] = (bins[index] ?? 0) + 1;
+  }
+  return bins;
 };
 
 /**

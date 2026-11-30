@@ -41,7 +41,7 @@ export type SyncScope = Readonly<{ since: number | null }>;
  * After an unfinished run, carries on from its checkpoint, so a history that
  * keeps failing at some depth still gets further each time.
  */
-const nextSync = (
+export const nextSync = (
   now: number,
   syncedThrough: number | null | undefined,
   previous: StoredSync | undefined,
@@ -62,6 +62,7 @@ const nextSync = (
         films: previous.films,
         invalid: previous.invalid,
         newest: previous.newest,
+        notThisShow: previous.notThisShow,
         page: previous.page,
         since: previous.since,
         skipped: previous.skipped,

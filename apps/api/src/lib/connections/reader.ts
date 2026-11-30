@@ -121,7 +121,16 @@ export type PageRead =
       next?: PageCursor | null;
     }>
   /** Out of time walking to the page: how far it got, for the next step */
-  | Readonly<{ ok: true; walking: PageCursor }>;
+  | Readonly<{
+      ok: true;
+      /**
+       * Nothing kept for the next step, which starts the walk over (a
+       * history built whole each step): one that never gets there is a
+       * service too slow to read
+       */
+      stalled?: true;
+      walking: PageCursor;
+    }>;
 
 export type HistorySession = Readonly<{
   /** Page `page` (from 0), newest first; an empty page is the end unless it says `more` */

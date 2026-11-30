@@ -59,7 +59,7 @@ type Build<Work, Entry> = Readonly<{
   work: Work | null;
 }>;
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
 /**
  * A part's JSON: about 96 KB, well under DynamoDB's 400 KB, and the leftover
@@ -71,7 +71,8 @@ const KEEP_SECONDS = (90 * DAY) / 1000;
 /** An abandoned listing's progress goes */
 const BUILD_SECONDS = (2 * DAY) / 1000;
 
-const wholeSecond = (at: number) => Math.floor(at / 1000) * 1000;
+/** A listing's dates: HBO Max's windows are asked to the second */
+export const wholeSecond = (at: number) => Math.floor(at / 1000) * 1000;
 
 /** Full parts out of the buffer (all of it at the end), each its own item */
 const flush = async <Work, Entry>(

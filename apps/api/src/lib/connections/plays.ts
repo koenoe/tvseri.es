@@ -31,3 +31,10 @@ export const newestFirst = (
   b: Readonly<{ key: string; watchedAt: number }>,
 ): number =>
   b.watchedAt - a.watchedAt || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+
+/**
+ * Not one played episode named: the service's naming changed, and leaving
+ * them all out would read as no history
+ */
+export const noneNamed = (episodes: number, nameless: number): boolean =>
+  episodes > 0 && nameless === episodes;

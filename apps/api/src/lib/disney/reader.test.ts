@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { HistoryEntry, PageRead } from '@/lib/connections/reader';
+import type {
+  HistoryEntry,
+  PageCursor,
+  PageRead,
+} from '@/lib/connections/reader';
 import { getCacheItem } from '@/lib/db/cache';
 
 import {
@@ -216,6 +220,7 @@ const readAll = async (
   const entries: HistoryEntry[] = [];
   const pages: PageRead[] = [];
   let page = 0;
+  let from: PageCursor | null | undefined;
   for (let step = 0; step < 50; step++) {
     const opened = await disneyReader.open(token, profileId);
     if (!opened.ok) {
@@ -224,6 +229,7 @@ const readAll = async (
     let left = budget;
     for (;;) {
       const read = await opened.session.readPage(page, {
+        from,
         hasTime: () => left-- > 0,
       });
       if (!read.ok) {
@@ -231,12 +237,14 @@ const readAll = async (
       }
       pages.push(read);
       if ('walking' in read) {
+        from = read.walking;
         break;
       }
       entries.push(...read.page.entries);
       if (!read.page.more) {
         return { entries, pages };
       }
+      from = read.next;
       page += 1;
     }
   }
@@ -582,12 +590,41 @@ describe('disneyReader’s history', () => {
     expect(pages).toEqual([50, 50, 20]);
   });
 
+  // Each step reads every state anew: a page by position would shift
+  it('reads on after the last play handed out, though one went between steps', async () => {
+    const big = disney.addSeries('series-big', 'Big', [60]);
+    const episodes = big.seasons[0]?.episodes ?? [];
+    for (const [at, episode] of episodes.entries()) {
+      disney.play(episode.pid, {
+        ...FINISHED,
+        timestamp: iso(AT + at * 1440 * MINUTE),
+      });
+    }
+    const first = await readAll();
+    const [page0] =
+      'pages' in first ? first.pages.filter((read) => 'page' in read) : [];
+    const next = page0 && 'next' in page0 ? page0.next : undefined;
+    // Newest first: e60 down to e11 on the first page; e59 goes
+    disney.state.states.delete(episodes[58]?.pid ?? '');
+    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    const second = opened.ok
+      ? await opened.session.readPage(1, { from: next, hasTime: () => true })
+      : opened;
+    expect(
+      second.ok && 'page' in second
+        ? second.page.entries.map(({ key }) => key)
+        : second,
+    ).toEqual(
+      Array.from({ length: 10 }, (_, at) => `series-big-s1e${10 - at}`),
+    );
+  });
+
   it('hands over to a fresh step while the catalogue is listed', async () => {
     disney.addSeries('series-x', 'X', [1]);
     const read = await readAll(3);
     expect('pages' in read && read.pages[0]).toEqual({
       ok: true,
-      walking: { page: 0, token: 'catalogue' },
+      walking: { page: 0, token: 'top' },
     });
   });
 

@@ -3,12 +3,13 @@ import { hboRow } from '@tvseri.es/import';
 
 import { readFailure } from '@/lib/connections/http';
 import { createPacer } from '@/lib/connections/pace';
+import { noneNamed } from '@/lib/connections/plays';
 import type {
   HistoryEntry,
-  PageRead,
   ReadFailure,
   ServiceReader,
 } from '@/lib/connections/reader';
+import { type SweepRead, sweptPages } from '@/lib/connections/sweptPages';
 
 import { prepareCatalogue } from './catalogue';
 import {
@@ -32,8 +33,8 @@ import { type Play, playsOf } from './plays';
  * date. Every step opens a fresh session, so page 0 of a step first makes
  * sure the catalogue is listed (a step that lists hands over to a fresh one,
  * `walking`), then sweeps every id once and keeps the plays for the step's
- * later pages. Pages are fixed slices of that list; only a page's own plays
- * are named.
+ * later pages (../connections/sweptPages.ts); only a page's own plays are
+ * named.
  */
 
 /** Plays a page: about three naming requests */
@@ -43,14 +44,6 @@ const PAGE_PLAYS = 50;
 const quickPauseMs = (random: () => number = Math.random) =>
   250 + Math.floor(random() * 500);
 
-const always = () => true;
-
-type Swept = Readonly<{
-  invalid: number;
-  ok: true;
-  plays: ReadonlyArray<Play>;
-}>;
-
 /** The step's sweep: every played id in the market, or why not yet */
 const sweep = async (
   session: HboSession,
@@ -58,7 +51,7 @@ const sweep = async (
   kids: boolean,
   hasTime: () => boolean,
   pace: () => Promise<void>,
-): Promise<Swept | Readonly<{ ok: true; pending: true }> | ReadFailure> => {
+): Promise<SweepRead<Play>> => {
   const listPage = listPageOf(session);
   const catalogue = await prepareCatalogue({
     builder: profileId,
@@ -71,8 +64,11 @@ const sweep = async (
     market: session.market,
     now: Date.now(),
   });
-  if (!catalogue.ok || 'pending' in catalogue) {
+  if (!catalogue.ok) {
     return catalogue;
+  }
+  if ('pending' in catalogue) {
+    return { ok: true, pending: 'listed' };
   }
   const read = await readMarkers(
     session,
@@ -81,9 +77,9 @@ const sweep = async (
     hasTime,
   );
   if (!read.ok || 'outOfTime' in read) {
-    return read.ok ? { ok: true, pending: true } : read;
+    return read.ok ? { ok: true, pending: 'stalled' } : read;
   }
-  return { invalid: read.invalid, ok: true, plays: playsOf(read.markers) };
+  return { invalid: read.invalid, items: playsOf(read.markers), ok: true };
 };
 
 const entriesOf = async (
@@ -127,9 +123,7 @@ const entriesOf = async (
     // An unfinished film is nothing to count or suggest
     return row ? [{ key, row, unfinished: true, watchedAt }] : [];
   });
-  // Not one show named: the naming changed, and skipping them all would
-  // read as no history
-  if (episodes > 0 && nameless === episodes) {
+  if (noneNamed(episodes, nameless)) {
     return readFailure('changed');
   }
   if (unknown > 0) {
@@ -179,39 +173,15 @@ export const hbomaxReader: ServiceReader = {
     // when the market has none, never a shrunken list for every member
     const kids = (await readProfile(session, profileId))?.ageRestricted ?? true;
     const pace = createPacer(undefined, undefined, quickPauseMs);
-    let swept: Swept | null = null;
     return {
       ok: true,
       session: {
-        readPage: async (
-          page,
-          { hasTime = always } = { hasTime: always },
-        ): Promise<PageRead | ReadFailure> => {
-          if (!swept) {
-            const read = await sweep(session, profileId, kids, hasTime, pace);
-            if (!read.ok) {
-              return read;
-            }
-            if ('pending' in read) {
-              return { ok: true, walking: { page, token: 'catalogue' } };
-            }
-            swept = read;
-          }
-          const plays = swept.plays.slice(
-            page * PAGE_PLAYS,
-            (page + 1) * PAGE_PLAYS,
-          );
-          const more = (page + 1) * PAGE_PLAYS < swept.plays.length;
-          // Markers out of shape are counted once, on the first page
-          const invalid = page === 0 ? swept.invalid : 0;
-          if (plays.length === 0) {
-            return { ok: true, page: { entries: [], invalid, more } };
-          }
-          const read = await entriesOf(session, plays, page * PAGE_PLAYS, pace);
-          return read.ok
-            ? { ok: true, page: { entries: read.entries, invalid, more } }
-            : read;
-        },
+        readPage: sweptPages<Play>({
+          entriesOf: (plays, firstIndex) =>
+            entriesOf(session, plays, firstIndex, pace),
+          pageSize: PAGE_PLAYS,
+          sweep: (hasTime) => sweep(session, profileId, kids, hasTime, pace),
+        }),
         // A 10-year bearer, but any answer may renew it
         get secret() {
           return session.bearer;

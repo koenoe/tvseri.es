@@ -1,5 +1,6 @@
 import {
   type CatalogueStep,
+  DAY,
   prepareCatalogue,
 } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
@@ -58,7 +59,7 @@ const isTitlesOwn = (task: Task, failure: ReadFailure) =>
   failure.reason !== 'signed-out' &&
   failure.reason !== 'unavailable';
 
-const WEEK = 7 * 86_400_000;
+const WEEK = 7 * DAY;
 
 /** How far from the navigation to follow the collections pages link to */
 const LINK_DEPTH = 2;

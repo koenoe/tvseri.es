@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   HistorySession,
+  PageCursor,
   PageRead,
   ReadFailure,
 } from '@/lib/connections/reader';
@@ -211,9 +212,15 @@ const opened = async (): Promise<HistorySession> => {
 type Read = Exclude<PageRead, Readonly<{ walking: unknown }>> | ReadFailure;
 
 /** Reads a page as the sync does: a fresh session per step until it's ready */
-const readPage = async (page: number): Promise<Read> => {
+const readPage = async (
+  page: number,
+  from?: PageCursor | null,
+): Promise<Read> => {
   for (let step = 0; step < 50; step++) {
-    const read = await (await opened()).readPage(page, { hasTime: () => true });
+    const read = await (await opened()).readPage(page, {
+      from,
+      hasTime: () => true,
+    });
     if (!read.ok || !('walking' in read)) {
       return read;
     }
@@ -221,13 +228,16 @@ const readPage = async (page: number): Promise<Read> => {
   throw new Error('never ready');
 };
 
-const entriesOf = async (page = 0) => {
-  const read = await readPage(page);
+const entriesOf = async (page = 0, from?: PageCursor | null) => {
+  const read = await readPage(page, from);
   if (!read.ok) {
     throw new Error(`read failed: ${read.reason}`);
   }
   return read.page;
 };
+
+/** Where the sync reads on from after `read` */
+const nextOf = (read: Read) => (read.ok ? read.next : undefined);
 
 describe('a bearer HBO Max renews on a read', () => {
   const RENEWED = fakeJwt({ anonymous: false, jti: 'fake-2', sub: MEMBER });
@@ -249,7 +259,7 @@ describe('a bearer HBO Max renews on a read', () => {
     // The listing's later pages only answer the renewed bearer
     expect(await session.readPage(0, { hasTime: () => true })).toEqual({
       ok: true,
-      walking: { page: 0, token: 'catalogue' },
+      walking: { page: 0, token: 'top' },
     });
     expect(session.secret).toBe(RENEWED);
   });
@@ -284,7 +294,7 @@ describe('a bearer HBO Max renews on a read', () => {
     hbo.state.renewals.set('/content/videos', { line });
     expect(await session.readPage(0, { hasTime: () => true })).toEqual({
       ok: true,
-      walking: { page: 0, token: 'catalogue' },
+      walking: { page: 0, token: 'top' },
     });
     expect(session.secret).toBe(BEARER);
   });
@@ -316,7 +326,7 @@ describe('a bearer HBO Max renews on a read', () => {
     hbo.state.renewals.set('/content/videos', { line: stLine(value) });
     expect(await session.readPage(0, { hasTime: () => true })).toEqual({
       ok: true,
-      walking: { page: 0, token: 'catalogue' },
+      walking: { page: 0, token: 'top' },
     });
     expect(session.secret).toBe(BEARER);
   });
@@ -378,9 +388,10 @@ describe('hbomaxReader.readPage', () => {
     const session = await opened();
     expect(await session.readPage(0, { hasTime: () => true })).toEqual({
       ok: true,
-      walking: { page: 0, token: 'catalogue' },
+      walking: { page: 0, token: 'top' },
     });
-    expect(await entriesOf()).toEqual({
+    const first = await readPage(0);
+    expect(first.ok && first.page).toEqual({
       entries: [
         {
           key: 'urn:hbo:episode:hg-3',
@@ -399,10 +410,9 @@ describe('hbomaxReader.readPage', () => {
       more: false,
     });
     // Page 1 is the end
-    expect(await entriesOf(1)).toEqual({
+    expect(await entriesOf(1, nextOf(first))).toEqual({
       entries: [],
       invalid: 0,
-      more: false,
     });
   });
 
@@ -520,14 +530,33 @@ describe('hbomaxReader.readPage', () => {
         T0 - n * MIN,
       );
     }
-    const first = await entriesOf(0);
-    expect(first.entries).toHaveLength(50);
-    expect(first.more).toBe(true);
-    const second = await entriesOf(1);
+    const first = await readPage(0);
+    expect(first.ok && first.page.entries).toHaveLength(50);
+    expect(first.ok && first.page.more).toBe(true);
+    const second = await entriesOf(1, nextOf(first));
     expect(second.entries.map(({ key }) => key)).toEqual(
       Array.from({ length: 10 }, (_, at) => `urn:hbo:episode:ep-${50 + at}`),
     );
     expect(second.more).toBe(false);
+  });
+
+  // Each step sweeps the markers anew: a page by position would shift
+  it('reads on after the last play handed out, though one went between steps', async () => {
+    catalogue(10);
+    for (let n = 0; n < 60; n++) {
+      played(
+        episode(`ep-${n}`, 'show-succession', 1, n + 1),
+        3300,
+        3360,
+        T0 - n * MIN,
+      );
+    }
+    const first = await readPage(0);
+    hbo.state.markers.delete('ep-3');
+    const second = await entriesOf(1, nextOf(first));
+    expect(second.entries.map(({ key }) => key)).toEqual(
+      Array.from({ length: 10 }, (_, at) => `urn:hbo:episode:ep-${50 + at}`),
+    );
   });
 
   it('reads the market the bootstrap names', async () => {

@@ -757,7 +757,8 @@ describe('past the shelf', () => {
       from: next,
       hasTime: () => false,
     });
-    expect(read).toEqual({ ok: true, walking: next });
+    // The next step builds the list again from the shelf's top
+    expect(read).toEqual({ ok: true, stalled: true, walking: next });
   });
 
   it('fails the page naming a show whose episodes are busy, and reads past it once it stays busy', async () => {

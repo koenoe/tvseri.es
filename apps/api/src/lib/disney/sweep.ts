@@ -1,7 +1,9 @@
 import { disneyRow } from '@tvseri.es/import';
 
 import { readFailure } from '@/lib/connections/http';
+import { noneNamed } from '@/lib/connections/plays';
 import type { HistoryEntry, ReadFailure } from '@/lib/connections/reader';
+import type { SweepRead } from '@/lib/connections/sweptPages';
 
 import { prepareDisneyCatalogue, seriesNameOf } from './catalogue';
 import { type DisneySession, LABEL } from './client';
@@ -22,13 +24,8 @@ import type { DisneyTitle } from './titles';
 
 type Dated = Readonly<{ state: DatedState; title: DisneyTitle }>;
 
-export type Swept = Readonly<{
-  entries: ReadonlyArray<HistoryEntry>;
-  invalid: number;
-  ok: true;
-}>;
-
-const PENDING = { ok: true, pending: true } as const;
+/** Out of time past the catalogue: the next step reads every state again */
+const STALLED = { ok: true, pending: 'stalled' } as const;
 
 /** What a play is of, across ids: the feed and the pages key one episode apart */
 const whatOf = ({ episode, key, season, series, title }: DisneyTitle) => {
@@ -52,7 +49,7 @@ const nameSeries = async (
   hasTime: () => boolean,
 ): Promise<
   | Readonly<{ named: ReadonlyArray<Dated>; ok: true }>
-  | Readonly<{ ok: true; pending: true }>
+  | typeof STALLED
   | ReadFailure
 > => {
   const missing = [
@@ -67,7 +64,7 @@ const nameSeries = async (
   const names = new Map<string, string>();
   for (const seriesId of missing) {
     if (!hasTime()) {
-      return PENDING;
+      return STALLED;
     }
     await pace();
     const read = await seriesNameOf(session, seriesId);
@@ -148,9 +145,7 @@ const entriesOf = (
         : [{ key, row, unfinished: true, watchedAt }];
     },
   );
-  // Not one series named: the pages changed, and skipping them all would
-  // read as no history
-  if (episodes > 0 && nameless === episodes) {
+  if (noneNamed(episodes, nameless)) {
     return readFailure('changed');
   }
   if (nameless > 0) {
@@ -173,7 +168,7 @@ export const sweep = async ({
   pace: () => Promise<void>;
   profileId: string;
   session: DisneySession;
-}>): Promise<Swept | Readonly<{ ok: true; pending: true }> | ReadFailure> => {
+}>): Promise<SweepRead<HistoryEntry>> => {
   const catalogue = await prepareDisneyCatalogue({
     builder: profileId,
     hasTime,
@@ -182,11 +177,14 @@ export const sweep = async ({
     pace,
     session,
   });
-  if (!catalogue.ok || 'pending' in catalogue) {
+  if (!catalogue.ok) {
     return catalogue;
   }
+  if ('pending' in catalogue) {
+    return { ok: true, pending: 'listed' };
+  }
   if (!hasTime()) {
-    return PENDING;
+    return STALLED;
   }
   await pace();
   const feed = await readContinueWatching(session);
@@ -206,14 +204,14 @@ export const sweep = async ({
     hasTime,
   );
   if (!states.ok || 'outOfTime' in states) {
-    return states.ok ? PENDING : states;
+    return states.ok ? STALLED : states;
   }
   const feedIds = feed.items
     .map(({ pid }) => pid)
     .filter((pid) => !catalogue.titles.has(pid));
   const feedStates = await readFeedStates(session, feedIds, pace, hasTime);
   if (!feedStates.ok || 'outOfTime' in feedStates) {
-    return feedStates.ok ? PENDING : feedStates;
+    return feedStates.ok ? STALLED : feedStates;
   }
   const datedOf = (dated: States['dated']) =>
     [...dated].flatMap(([pid, state]): Dated[] => {
@@ -240,8 +238,8 @@ export const sweep = async ({
   );
   return read.ok
     ? {
-        entries: read.entries,
         invalid: states.invalid + feedStates.invalid + feed.invalid,
+        items: read.entries,
         ok: true,
       }
     : read;

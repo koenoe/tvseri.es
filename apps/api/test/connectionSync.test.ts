@@ -2350,6 +2350,72 @@ describe('a sync through any reader', () => {
     );
   });
 
+  // HBO Max and Disney+ sweep the whole history in each step: answers too
+  // slow for one step would start it over for ever
+  describe('a history built whole in each step', () => {
+    const walker = (walks: ReadonlyArray<'listed' | 'stalled'>) => {
+      let step = 0;
+      return {
+        ...fakeReader([], []),
+        open: async () => ({
+          ok: true as const,
+          session: {
+            readPage: async () => {
+              const walk = walks[step++];
+              return walk
+                ? {
+                    ok: true as const,
+                    ...(walk === 'stalled' && { stalled: true as const }),
+                    walking: { page: 0, token: 'top' },
+                  }
+                : { ok: true as const, page: { entries: [], invalid: 0 } };
+            },
+            secret: JSON.stringify(JAR),
+          },
+        }),
+      } satisfies ServiceReader;
+    };
+
+    const steps = async (reader: ServiceReader, count: number) => {
+      const outcomes: unknown[] = [];
+      for (let n = 0; n < count; n++) {
+        outcomes.push(
+          await runSync(queued()[0]!, () => true, {
+            ...noPause,
+            readerOf: () => reader,
+          }),
+        );
+      }
+      return outcomes;
+    };
+
+    it('tries later after steps in a row that got nowhere, and fails once the strikes run out', async () => {
+      await seedConnection();
+      await syncNow();
+      expect(await steps(walker(Array(9).fill('stalled')), 5)).toEqual([
+        'continue',
+        'continue',
+        { later: 300 },
+        { later: 300 },
+        'failed',
+      ]);
+      expect((await status()).sync).toMatchObject({
+        error: 'rate-limited',
+        state: 'failed',
+      });
+    });
+
+    it('never counts a step that got further, nor one before it', async () => {
+      await seedConnection();
+      await syncNow();
+      const walks = ['stalled', 'stalled', 'listed'] as const;
+      expect(await steps(walker([...walks, ...walks, ...walks]), 10)).toEqual([
+        ...Array(9).fill('continue'),
+        'done',
+      ]);
+    });
+  });
+
   describe('a history paged by cursor (Prime Video)', () => {
     const entry = (n: number): HistoryEntry => ({
       key: `p0c${n}`,

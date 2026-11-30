@@ -371,7 +371,7 @@ const ProfilesSchema = v.object({
   ),
 });
 
-export type HboProfile = Readonly<{
+type HboProfile = Readonly<{
   /** A kids profile: its listing holds fewer titles than the market's */
   ageRestricted: boolean;
   name: string | null;

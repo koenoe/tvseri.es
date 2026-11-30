@@ -73,6 +73,12 @@ export type SyncOutcome =
 
 /** Service refusals (429/5xx) in a row before the run fails */
 const MAX_STRIKES = 3;
+/**
+ * Steps in a row that start a whole-history read over and run out of time
+ * again: past this, each is a strike, so a service too slow for one step
+ * fails the run rather than loop
+ */
+const MAX_STALLS = 3;
 /** Unless the service sends `Retry-After` */
 const RETRY_DELAY_SECONDS = 300;
 /** SQS's longest delay: a longer `Retry-After` gets this, and a strike if still busy */
@@ -505,13 +511,18 @@ const readPages = async (
       );
     }
     if ('walking' in read) {
+      const stalls = read.stalled ? (sync.stalls ?? 0) + 1 : undefined;
+      const walked = { ...sync, cursor: read.walking, stalls };
+      if (stalls !== undefined && stalls >= MAX_STALLS) {
+        return onReadFailure(run, walked, readFailure('unavailable'));
+      }
       // Out of time on the way to the page: the next step walks on from here
-      return (await checkpointSync(userId, service, {
-        ...sync,
-        cursor: read.walking,
-      }))
+      return (await checkpointSync(userId, service, walked))
         ? 'continue'
         : 'stale';
+    }
+    if (sync.stalls !== undefined) {
+      sync = { ...sync, stalls: undefined };
     }
     const { answered, entries, invalid, more = false } = read.page;
     sync = withAnswered(sync, answered);

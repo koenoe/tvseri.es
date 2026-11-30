@@ -58,7 +58,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<'span'>) {
 function BreadcrumbSeparator({
   className,
   ...props
-}: React.ComponentProps<'li'>) {
+}: Omit<React.ComponentProps<'li'>, 'children'>) {
   const classes = cn('[&>svg]:size-3.5', className);
   return (
     <li

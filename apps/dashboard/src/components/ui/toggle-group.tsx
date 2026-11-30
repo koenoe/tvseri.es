@@ -10,8 +10,6 @@ const ToggleGroupContext = React.createContext<
   Pick<VariantProps<typeof toggleVariants>, 'variant'>
 >({});
 
-const GAP_STYLE = { '--gap': 0 } as React.CSSProperties;
-
 function ToggleGroup({
   className,
   variant,
@@ -20,7 +18,7 @@ function ToggleGroup({
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
   Pick<VariantProps<typeof toggleVariants>, 'variant'>) {
   const classes = cn(
-    'data-[spacing=0]:data-[variant=outline]:rounded-4xl group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
+    'data-[spacing=0]:data-[variant=outline]:rounded-4xl group/toggle-group flex w-fit flex-row items-center gap-0',
     className,
   );
   return (
@@ -30,7 +28,6 @@ function ToggleGroup({
       data-slot="toggle-group"
       data-spacing={0}
       data-variant={variant}
-      style={GAP_STYLE}
       {...props}
     >
       <ToggleGroupContext.Provider value={{ variant }}>
@@ -51,7 +48,7 @@ function ToggleGroupItem({
   const context = React.useContext(ToggleGroupContext);
 
   const classes = cn(
-    'data-[state=on]:bg-muted group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-3 group-data-[spacing=0]/toggle-group:shadow-none group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-4xl group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-xl group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-4xl group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-xl shrink-0 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t',
+    'data-[state=on]:bg-muted group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-3 group-data-[spacing=0]/toggle-group:shadow-none group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-4xl group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-4xl shrink-0 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l',
     toggleVariants({
       size,
       variant: context.variant || variant,

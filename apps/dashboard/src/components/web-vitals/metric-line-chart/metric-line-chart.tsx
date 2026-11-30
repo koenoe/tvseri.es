@@ -21,12 +21,7 @@ import {
 } from '@/lib/web-vitals';
 import { CustomCursor, renderEndLabel, renderYAxisTick } from './chart-marks';
 import { ChartToolbar } from './chart-toolbar';
-import {
-  BLUE_500,
-  CHART_CONFIG,
-  PERCENTILES,
-  type PercentileKey,
-} from './constants';
+import { BLUE_500, PERCENTILES, type PercentileKey } from './constants';
 import { CustomTooltip } from './custom-tooltip';
 import { useChartScale } from './use-chart-scale';
 
@@ -94,10 +89,7 @@ function MetricLineChartComponent({
         onPercentilesChange={onPercentilesChange}
       />
       <div className="-mx-4 h-[300px] w-[calc(100%+2rem)] lg:mx-0 lg:w-full">
-        <ChartContainer
-          className="!aspect-auto h-full w-full"
-          config={CHART_CONFIG}
-        >
+        <ChartContainer className="!aspect-auto h-full w-full">
           <LineChart accessibilityLayer data={chartData} margin={CHART_MARGIN}>
             <CartesianGrid
               horizontal={false}

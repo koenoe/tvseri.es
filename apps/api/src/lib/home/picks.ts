@@ -48,10 +48,13 @@ export const pickReasonKeyword = (
 const fetchCandidates = async (
   sourceId: number,
 ): Promise<Candidates | undefined> => {
+  // Built without TMDB's genre list, the picks lose every genre name: an
+  // answer for this request, not one to keep for the week
+  let genresFailed = false;
   return readThrough<Candidates | undefined>(
     `home:because:v4:${sourceId}`,
     // An unknown show is not stored
-    (candidates) => (candidates ? SHARED_TTL : false),
+    (candidates) => (candidates && !genresFailed ? SHARED_TTL : false),
     async () => {
       const source = await fetchTvSeriesForPicks(sourceId);
       if (!source) {
@@ -75,7 +78,10 @@ const fetchCandidates = async (
               with_networks: network.id,
             })
           : undefined,
-        fetchGenresForTvSeries().catch(() => []),
+        fetchGenresForTvSeries().catch(() => {
+          genresFailed = true;
+          return [];
+        }),
       ]);
       const named = (series: TvSeries) => withGenreNames(series, genres);
 

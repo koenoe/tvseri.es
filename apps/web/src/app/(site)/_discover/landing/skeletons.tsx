@@ -215,7 +215,6 @@ export function SpotlightSkeleton({
   if (look === 'loading') {
     return <SpotlightGhost />;
   }
-  // The failed look: the dashed tile under the "didn't load" card
   return (
     <div className="relative [--row-end:0px] [--row-start:0px]">
       {tile}

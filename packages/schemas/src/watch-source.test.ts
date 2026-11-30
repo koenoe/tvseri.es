@@ -15,9 +15,9 @@ describe('WatchSourceSchema', () => {
     for (const source of [
       'netflix-sync',
       'prime-sync',
-      'bbc-sync',
-      'appletv-sync',
       'hbomax-sync',
+      'appletv-sync',
+      'bbc-sync',
       'plex',
       'csv',
       'here',
@@ -36,9 +36,9 @@ describe('WatchSourceSchema', () => {
     expect(WATCH_SOURCES).toEqual([
       'netflix-sync',
       'prime-sync',
-      'bbc-sync',
-      'appletv-sync',
       'hbomax-sync',
+      'appletv-sync',
+      'bbc-sync',
       'plex',
       'csv',
       'here',

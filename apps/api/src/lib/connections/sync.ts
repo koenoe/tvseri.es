@@ -36,8 +36,10 @@ import {
   openEntriesAfter,
   resolveOpenOf,
 } from '@/lib/db/connections/unresolved';
+import { getWatchingTitles } from '@/lib/db/list';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { seasonForMark } from '@/lib/marking/catalog';
+import { decideSweep, planOf, rememberShows } from './candidates';
 import { asBrowser, readFailure } from './http';
 import { humanPauseMs } from './pace';
 import {
@@ -432,7 +434,17 @@ const open = async (
     );
     return fail(run, sync, 'failed', 'open');
   }
-  const opened = await reader.open(secret.plaintext, connection.profileId);
+  const opened = await reader.open(
+    secret.plaintext,
+    connection.profileId,
+    planOf(
+      sync,
+      connection.lastSyncedAt,
+      Date.now(),
+      // Only a night of candidates asks about them
+      sync.full === false ? await getWatchingTitles(run.userId) : [],
+    ),
+  );
   if (!opened.ok) {
     const kept =
       opened.secret === undefined ||
@@ -551,8 +563,11 @@ const readPages = async (
     if (sync.stalls !== undefined) {
       sync = { ...sync, stalls: undefined };
     }
-    const { answered, entries, invalid, more = false } = read.page;
+    const { answered, entries, invalid, more = false, shows } = read.page;
     sync = withAnswered(sync, answered);
+    if (shows) {
+      sync = { ...sync, shows: rememberShows(sync.shows, shows, Date.now()) };
+    }
     if (entries.length === 0 && invalid > 0 && !more) {
       return onReadFailure(run, sync, readFailure('changed'));
     }
@@ -750,12 +765,20 @@ export const runSync = async (
     userId,
   };
   const { match } = createEpisodeMatcher(deps.catalog);
-  const read =
-    sync.recheckFrom === undefined
-      ? await asBrowser(connection.userAgent, () =>
-          readHistory(run, connection, sync, match, hasTime, deps),
+  const started =
+    run.reader.nightly === 'candidates'
+      ? decideSweep(
+          sync,
+          { syncedThrough: connection.syncedThrough, userId },
+          Date.now(),
         )
       : sync;
+  const read =
+    started.recheckFrom === undefined
+      ? await asBrowser(connection.userAgent, () =>
+          readHistory(run, connection, started, match, hasTime, deps),
+        )
+      : started;
   if (isOutcome(read)) {
     return read;
   }

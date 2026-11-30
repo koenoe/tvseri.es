@@ -20,7 +20,7 @@ export const HBO_MAX: ConnectedService = {
       'Add the tvseri.es extension to Chrome on a computer where you’re signed in to HBO Max.',
       'On hbomax.com, switch to the profile whose history you want here.',
       'Press Connect and confirm in the extension.',
-      'The first sync takes a few minutes longer while it looks through HBO Max. After that, your watched episodes sync each night and show up here.',
+      'The first sync takes a few minutes longer while it looks through HBO Max. After that, new episodes sync each night and show up here. A show you start and finish in one go can take up to a week to appear.',
     ],
     syncFailed: {
       ...COPY.syncFailed,

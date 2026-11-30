@@ -4,6 +4,7 @@ import type {
   HistorySession,
   PageCursor,
   ReadFailure,
+  ShowPlayed,
 } from './reader';
 
 /**
@@ -53,6 +54,8 @@ type Swept<Item> = Readonly<{
   /** Newest first (`newestFirst`) */
   items: ReadonlyArray<Item>;
   ok: true;
+  /** The sweep's shows with plays (`HistoryPage.shows`) */
+  shows?: ReadonlyArray<ShowPlayed>;
 }>;
 
 export type SweepRead<Item> =
@@ -121,12 +124,16 @@ export const sweptPages = <Item extends Keyed>({
     const next: PageCursor | null =
       more && last ? { page: page + 1, token: afterToken(last) } : null;
     const invalid = page === 0 ? swept.invalid : 0;
-    const answered = swept.answered?.length ? { answered: swept.answered } : {};
+    // The whole sweep's, on every page
+    const sweptAlong = {
+      ...(swept.answered?.length && { answered: swept.answered }),
+      ...(swept.shows?.length && { shows: swept.shows }),
+    };
     if (items.length === 0) {
       return {
         next,
         ok: true,
-        page: { ...answered, entries: [], invalid, more },
+        page: { ...sweptAlong, entries: [], invalid, more },
       };
     }
     const read = await entriesOf(items, start);
@@ -134,7 +141,7 @@ export const sweptPages = <Item extends Keyed>({
       ? {
           next,
           ok: true,
-          page: { ...answered, entries: read.entries, invalid, more },
+          page: { ...sweptAlong, entries: read.entries, invalid, more },
         }
       : read;
   };

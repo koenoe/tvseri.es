@@ -46,6 +46,8 @@ export const nextSync = (
   syncedThrough: number | null | undefined,
   previous: StoredSync | undefined,
   scope: SyncScope | undefined,
+  /** Queued by the nightly cron, not asked for */
+  nightly = false,
 ): StoredSync => {
   const fresh = {
     ...freshSync(now, syncedThrough, scope),
@@ -53,6 +55,12 @@ export const nextSync = (
     ...(previous?.unfinished && { unfinished: previous.unfinished }),
     // Counted across runs, in a row
     ...(previous?.busy && { busy: previous.busy }),
+    // A candidate night's memory (../../connections/candidates.ts)
+    ...(previous?.lastFullSweepAt !== undefined && {
+      lastFullSweepAt: previous.lastFullSweepAt,
+    }),
+    ...(previous?.shows && { shows: previous.shows }),
+    ...(nightly && { nightly }),
   };
   return previous && previous.state !== 'ok'
     ? {
@@ -60,6 +68,8 @@ export const nextSync = (
         chainId: previous.chainId,
         cursor: previous.cursor,
         films: previous.films,
+        // A resumed run stays the kind it began as: its cut-off is that kind's
+        ...(previous.full !== undefined && { full: previous.full }),
         invalid: previous.invalid,
         newest: previous.newest,
         notThisShow: previous.notThisShow,
@@ -128,9 +138,11 @@ export const claimSync = async (
   /** Only for a first sync the viewer asked for */
   scope?: SyncScope,
   now = Date.now(),
+  /** Queued by the nightly cron, not asked for */
+  nightly = false,
 ): Promise<ClaimResult> => {
   const seen = connection.sync;
-  const sync = nextSync(now, connection.syncedThrough, seen, scope);
+  const sync = nextSync(now, connection.syncedThrough, seen, scope, nightly);
   const claimed = await writeIf(
     new UpdateItemCommand({
       ConditionExpression: `attribute_exists(pk) AND (attribute_not_exists(sync) OR NOT (sync.#state IN (:queued, :running)) OR sync.heartbeatAt < :stale) AND ${
@@ -249,7 +261,14 @@ export const finishSync = (
       ':matcher': recheckedWith,
       ':now': now,
       ':ok': 'ok',
-      ':sync': { ...sync, finishedAt: now, heartbeatAt: now, state: 'ok' },
+      ':sync': {
+        ...sync,
+        finishedAt: now,
+        heartbeatAt: now,
+        // The nights after ask only about candidates until the next one
+        ...(sync.full && { lastFullSweepAt: now }),
+        state: 'ok',
+      },
       // A first sync from a chosen day that found nothing newer still
       // reached that day: the next run must not read the whole history
       ':through':

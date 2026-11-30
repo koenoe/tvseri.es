@@ -2,8 +2,9 @@
  * HBO Max's bolt API as the research recorded it (30 Nov 2026), in memory:
  * the cookie-to-bearer swap, the routing bootstrap, `/users/me` with its
  * session state, the catalogue listing with its 20-row pages and 10,000-row
- * window, naming by id, and the markers service that reads only the first
- * 150 ids and answers a wrong market or a signed-out bearer with `[]`.
+ * window, naming by id, the markers service that reads only the first
+ * 150 ids and answers a wrong market or a signed-out bearer with `[]`, and
+ * My Stuff's Continue Watching collection, fetched by its alias.
  * Tokens and ids are made up.
  */
 
@@ -57,6 +58,10 @@ export const fakeHbo = () => {
     bearer: BEARER,
     /** Every request, for counting */
     calls: [] as URL[],
+    /** Video ids on Continue Watching, as the rail orders them */
+    continueWatching: [] as string[],
+    /** Whether the rail links each video's show: the research didn't say */
+    continueWatchingShows: true,
     /** Answers a request with this status and body instead, once each */
     failNext: [] as Array<
       Readonly<{ match: (url: URL) => boolean; status: number; text: string }>
@@ -131,7 +136,14 @@ export const fakeHbo = () => {
     return json({
       data: rows
         .slice((page - 1) * size, page * size)
-        .map(({ id }) => ({ attributes: {}, id, type: 'video' })),
+        .map(({ id, showId }) => ({
+          attributes: {},
+          id,
+          relationships: showId
+            ? { show: { data: { id: showId, type: 'show' } } }
+            : {},
+          type: 'video',
+        })),
       meta: { totalPages },
     });
   };
@@ -185,9 +197,10 @@ export const fakeHbo = () => {
     if (!signedIn || market !== state.homeMarket) {
       return json([]);
     }
+    const byId = new Map(state.videos.map((video) => [video.id, video]));
     const found = ids.flatMap((id) => {
       const marker = state.markers.get(id);
-      const video = state.videos.find((each) => each.id === id);
+      const video = byId.get(id);
       return marker && video
         ? [{ cutId: 'cut', ...marker, id: `urn:hbo:${kindOf(video)}:${id}` }]
         : [];
@@ -196,6 +209,61 @@ export const fakeHbo = () => {
       return new Response(null, { status: 204 });
     }
     return json(ids.length === 1 ? found[0] : found);
+  };
+
+  /** JSON:API, as the research recorded it: items in `included`, joined by id */
+  const continueWatching = () => {
+    const videos = state.continueWatching.flatMap((id) => {
+      const video = state.videos.find((each) => each.id === id);
+      return video ? [video] : [];
+    });
+    const linked = state.continueWatchingShows;
+    const showIds = linked
+      ? [...new Set(videos.flatMap(({ showId }) => (showId ? [showId] : [])))]
+      : [];
+    return json({
+      data: {
+        attributes: { alias: 'my-stuff-page-rail-continue-watching' },
+        id: 'collection-cw',
+        meta: { itemsCurrentPage: 1, itemsPageSize: 100, itemsTotalPages: 1 },
+        relationships: {
+          items: {
+            data: videos.map(({ id }) => ({
+              id: `item-${id}`,
+              type: 'collectionItem',
+            })),
+          },
+        },
+        type: 'collection',
+      },
+      included: [
+        ...videos.map(({ id }) => ({
+          id: `item-${id}`,
+          links: { delete: `/cms/collections/collection-cw/items/item-${id}` },
+          meta: { analytics: { contentId: id } },
+          relationships: { video: { data: { id, type: 'video' } } },
+          type: 'collectionItem',
+        })),
+        ...videos.map((video) => ({
+          attributes: {
+            name: video.name,
+            videoType: video.videoType,
+            viewingHistory: { viewed: false },
+          },
+          id: video.id,
+          relationships:
+            linked && video.showId
+              ? { show: { data: { id: video.showId, type: 'show' } } }
+              : {},
+          type: 'video',
+        })),
+        ...showIds.map((id) => ({
+          attributes: { name: state.shows.get(id) },
+          id,
+          type: 'show',
+        })),
+      ],
+    });
   };
 
   const answerOf = async (url: URL, init: RequestInit): Promise<Response> => {
@@ -298,6 +366,11 @@ export const fakeHbo = () => {
 
     if (url.pathname === '/content/shows') {
       return shows(url);
+    }
+    if (
+      url.pathname === '/cms/collections/my-stuff-page-rail-continue-watching'
+    ) {
+      return continueWatching();
     }
     if (url.pathname === '/content/videos') {
       return url.searchParams.has('filter[id]') ? naming(url) : listing(url);

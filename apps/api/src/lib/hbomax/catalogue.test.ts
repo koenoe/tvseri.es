@@ -12,7 +12,12 @@ import {
  * The listing as HBO Max answers it: 20 rows a page, and no row past the
  * 10,000th (`totalPages` stops at 500), so a window too large loses rows.
  */
-type Video = Readonly<{ at: number; id: string; type: 'EPISODE' | 'MOVIE' }>;
+type Video = Readonly<{
+  at: number;
+  id: string;
+  show?: string;
+  type: 'EPISODE' | 'MOVIE';
+}>;
 
 const ROWS = 20;
 const MAX_PAGES = 500;
@@ -31,9 +36,11 @@ const lister = (videos: ReadonlyArray<Video>) => {
       )
       .slice(0, MAX_PAGES * ROWS);
     return {
-      ids: rows.slice((page - 1) * ROWS, page * ROWS).map(({ id }) => id),
       ok: true,
       totalPages: Math.ceil(rows.length / ROWS),
+      videos: rows
+        .slice((page - 1) * ROWS, page * ROWS)
+        .map(({ id, show }) => ({ id, ...(show && { show }) })),
     };
   };
   return { calls, listPage };
@@ -54,6 +61,14 @@ const videosOf = (
 
 const always = () => true;
 
+type Prepared = Awaited<ReturnType<typeof prepareCatalogue>>;
+
+/** The listed ids (none while the list isn't ready) */
+const idsOf = (result: Prepared): string[] =>
+  result.ok && 'videos' in result
+    ? result.videos.map(({ entry }) => entry.id)
+    : [];
+
 /** Runs steps until the list is ready, each step allowed `steps` window reads */
 const prepareFully = async (
   listPage: ListPage,
@@ -70,7 +85,7 @@ const prepareFully = async (
       market,
       now: options.now ?? NOW,
     });
-    if (!result.ok || 'ids' in result) {
+    if (!result.ok || 'videos' in result) {
       return { result, steps: step + 1 };
     }
   }
@@ -80,7 +95,7 @@ const prepareFully = async (
 const cacheItems = () =>
   db
     .dump('Cache')
-    .filter(({ pk }) => String(pk).startsWith('CACHE#hbomax:catalogue:'));
+    .filter(({ pk }) => String(pk).startsWith('CACHE#hbomax:videos:'));
 
 describe('prepareCatalogue', () => {
   it('lists every episode and film, then serves the stored list', async () => {
@@ -90,7 +105,7 @@ describe('prepareCatalogue', () => {
     ];
     const { listPage, calls } = lister(videos);
     const { result } = await prepareFully(listPage);
-    expect(result.ok && 'ids' in result && [...result.ids].sort()).toEqual(
+    expect([...idsOf(result)].sort()).toEqual(
       videos.map(({ id }) => id).sort(),
     );
 
@@ -104,8 +119,39 @@ describe('prepareCatalogue', () => {
       market: 'emea-gb',
       now: NOW + DAY / 2,
     });
-    expect(again.ok && 'ids' in again && again.ids).toHaveLength(510);
+    expect(idsOf(again)).toHaveLength(510);
     expect(calls).toHaveLength(listed);
+  });
+
+  // A nightly sync asks about every episode of the shows a member watches
+  it('keeps the show each episode belongs to', async () => {
+    const videos: Video[] = [
+      {
+        at: Date.parse('2025-01-01'),
+        id: 'ep-1',
+        show: 'show-a',
+        type: 'EPISODE',
+      },
+      {
+        at: Date.parse('2025-01-02'),
+        id: 'ep-2',
+        show: 'show-b',
+        type: 'EPISODE',
+      },
+      { at: Date.parse('2025-01-03'), id: 'film', type: 'MOVIE' },
+    ];
+    const { result } = await prepareFully(lister(videos).listPage);
+    expect(
+      result.ok &&
+        'videos' in result &&
+        [...result.videos.map(({ entry }) => entry)].sort((a, b) =>
+          a.id < b.id ? -1 : 1,
+        ),
+    ).toEqual([
+      { id: 'ep-1', show: 'show-a' },
+      { id: 'ep-2', show: 'show-b' },
+      { id: 'film' },
+    ]);
   });
 
   it('asks a fresh step to read once it has listed: the sweep needs a whole step', async () => {
@@ -126,9 +172,7 @@ describe('prepareCatalogue', () => {
     const videos = videosOf(12_000, Date.parse('2026-01-01'), 30 * DAY);
     const { listPage } = lister(videos);
     const { result } = await prepareFully(listPage);
-    expect(result.ok && 'ids' in result && new Set(result.ids).size).toBe(
-      12_000,
-    );
+    expect(new Set(idsOf(result)).size).toBe(12_000);
     // No stored item near DynamoDB's 400 KB
     for (const item of cacheItems()) {
       expect(JSON.stringify(item).length).toBeLessThan(150_000);
@@ -143,7 +187,7 @@ describe('prepareCatalogue', () => {
     const { listPage } = lister(videos);
     const { result, steps } = await prepareFully(listPage, { budget: 40 });
     expect(steps).toBeGreaterThan(5);
-    expect(result.ok && 'ids' in result && new Set(result.ids).size).toBe(4000);
+    expect(new Set(idsOf(result)).size).toBe(4000);
   });
 
   it('refuses to lose rows past 10,000 sharing one timestamp', async () => {
@@ -157,7 +201,7 @@ describe('prepareCatalogue', () => {
     const { listPage, calls } = lister(videos);
     const { result, steps } = await prepareFully(listPage, { budget: 2 });
     expect(steps).toBeGreaterThan(3);
-    expect(result.ok && 'ids' in result && new Set(result.ids).size).toBe(6000);
+    expect(new Set(idsOf(result)).size).toBe(6000);
     // No page is read twice: each step goes on from the stored progress
     const reads = new Set(
       calls.map(
@@ -186,7 +230,7 @@ describe('prepareCatalogue', () => {
     });
     expect(failed).toEqual({ ok: false, reason: 'unavailable' });
     const { result } = await prepareFully(listPage);
-    expect(result.ok && 'ids' in result && result.ids).toHaveLength(300);
+    expect(idsOf(result)).toHaveLength(300);
   });
 
   it('refreshes only what came out since the last listing', async () => {
@@ -197,7 +241,7 @@ describe('prepareCatalogue', () => {
     const added = videosOf(25, NOW + DAY / 4, DAY / 4, 'EPISODE', 'new');
     const later = lister([...old, ...added]);
     const { result } = await prepareFully(later.listPage, { now: NOW + DAY });
-    expect(result.ok && 'ids' in result && result.ids).toHaveLength(225);
+    expect(idsOf(result)).toHaveLength(225);
     // Only windows from the last listing on were asked
     for (const { window } of later.calls) {
       expect(window.gte).toBeGreaterThanOrEqual(NOW);
@@ -222,7 +266,7 @@ describe('prepareCatalogue', () => {
     const { result } = await prepareFully(lister(videos).listPage, {
       now: NOW + DAY / 2,
     });
-    expect(result.ok && 'ids' in result && result.ids).toHaveLength(50);
+    expect(idsOf(result)).toHaveLength(50);
   });
 
   // A market that lists nothing is a wrong host or a changed API, never an
@@ -238,7 +282,7 @@ describe('prepareCatalogue', () => {
       lister(videosOf(7, NOW - DAY, DAY / 2, 'EPISODE', 'nl')).listPage,
       { market: 'emea-nl' },
     );
-    expect(result.ok && 'ids' in result && result.ids).toHaveLength(7);
+    expect(idsOf(result)).toHaveLength(7);
   });
 
   it('lists every id whatever the dates and step budgets (property)', async () => {
@@ -268,9 +312,9 @@ describe('prepareCatalogue', () => {
           const { result } = await prepareFully(lister(videos).listPage, {
             budget,
           });
-          expect(
-            result.ok && 'ids' in result && [...result.ids].sort(),
-          ).toEqual(videos.map(({ id }) => id).sort());
+          expect([...idsOf(result)].sort()).toEqual(
+            videos.map(({ id }) => id).sort(),
+          );
         },
       ),
       { numRuns: 40, seed: 20261130 },

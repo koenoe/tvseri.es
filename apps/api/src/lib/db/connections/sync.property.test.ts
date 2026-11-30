@@ -186,6 +186,33 @@ describe('nextSync (property)', () => {
   });
 });
 
+describe('nextSync for a candidate reader (HBO Max)', () => {
+  it('says the cron queued it, and carries the last sweep, the member’s shows and a resumed run’s kind', () => {
+    fc.assert(
+      fc.property(
+        syncArb,
+        fc.option(fc.boolean(), { nil: undefined }),
+        fc.boolean(),
+        fc.array(fc.record({ at: timeArb, id: fc.uuid() }), { maxLength: 3 }),
+        (previous, full, nightly, shows) => {
+          const carried = {
+            ...previous,
+            full,
+            lastFullSweepAt: NOW - DAY,
+            shows,
+          };
+          const next = nextSync(NOW, NOW - DAY, carried, undefined, nightly);
+          expect(next.nightly).toBe(nightly || undefined);
+          expect(next.lastFullSweepAt).toBe(NOW - DAY);
+          expect(next.shows).toEqual(shows);
+          // Decided when a run starts; a resumed one keeps its kind
+          expect(next.full).toBe(previous.state === 'ok' ? undefined : full);
+        },
+      ),
+    );
+  });
+});
+
 const connectionItem = (sync?: StoredSync) => ({
   createdAt: NOW - 100 * DAY,
   lastSyncedAt: null,
@@ -337,6 +364,24 @@ describe('writes on behalf of a run (property)', () => {
             ),
           ).toBe(true);
           expect(await stored()).toEqual(previous);
+        },
+      ),
+    );
+  });
+
+  it('a finished full sweep is stamped; any other run keeps the last stamp', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        syncArb,
+        fc.option(fc.boolean(), { nil: undefined }),
+        async (current, full) => {
+          db.reset();
+          const run = { ...current, full, lastFullSweepAt: NOW - 3 * DAY };
+          db.seed('Connections', [connectionItem(run)]);
+          await finishSync(USER, 'netflix', run, null, undefined, NOW);
+          expect((await stored())?.lastFullSweepAt).toBe(
+            full ? NOW : NOW - 3 * DAY,
+          );
         },
       ),
     );

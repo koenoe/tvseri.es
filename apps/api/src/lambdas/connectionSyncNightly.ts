@@ -28,7 +28,7 @@ export const handler = async () => {
         connection.userId,
         connection.service,
         connection,
-        { delaySeconds: nightlyDelay() },
+        { delaySeconds: nightlyDelay(), nightly: true },
       );
       counts[result === 'queued' ? 'queued' : 'busy'] += 1;
     } catch (error) {

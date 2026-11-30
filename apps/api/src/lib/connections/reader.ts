@@ -79,6 +79,9 @@ export type HistoryEntry = Readonly<{
   watchedAt: number;
 }>;
 
+/** A show of the service's own, and its latest play (epoch ms) */
+export type ShowPlayed = Readonly<{ at: number; id: string }>;
+
 export type HistoryPage = Readonly<{
   /** Titles whose lookups answered on the page: a busy run of theirs is over */
   answered?: ReadonlyArray<string>;
@@ -91,7 +94,40 @@ export type HistoryPage = Readonly<{
    * after it. Unset, an empty page is the end.
    */
   more?: boolean;
+  /**
+   * A catalogue sweep's shows with plays, the whole sweep's on every page:
+   * the sync remembers them for the nights after (`SweepPlan.shows`)
+   */
+  shows?: ReadonlyArray<ShowPlayed>;
 }>;
+
+/**
+ * What a run asks of a service with no list of plays (HBO Max, Disney+),
+ * read title by title from the market's catalogue. Every title on a first
+ * sync, a Sync now and a member's weekly night; on the other nights only
+ * the titles a play could have landed on, so a member's night costs in
+ * proportion to their own viewing (./candidates.ts).
+ */
+export type SweepPlan = Readonly<{
+  full: boolean;
+  /** Titles first listed at or after this are asked about (null: every title) */
+  newSince: number | null;
+  /** The service's shows the member played lately: every title of theirs is asked about */
+  shows: ReadonlyArray<string>;
+  /**
+   * The member's watchlist and In progress on tvseri.es, by title: a show
+   * the service names so is asked about whole
+   */
+  titles: ReadonlyArray<string>;
+}>;
+
+/** A run with no plan reads everything, as before plans */
+export const FULL_SWEEP: SweepPlan = {
+  full: true,
+  newSince: null,
+  shows: [],
+  titles: [],
+};
 
 /**
  * An opaque-cursor history's position (Prime Video). Stored with each
@@ -197,7 +233,16 @@ export type ServiceReader = Readonly<{
   open: (
     secret: string,
     profileId: string,
+    /** Read only by a catalogue sweep (HBO Max, Disney+) */
+    plan?: SweepPlan,
   ) => Promise<Readonly<{ ok: true; session: HistorySession }> | OpenFailure>;
+  /**
+   * `candidates`: a nightly run asks only where a play since the last sync
+   * can be, and the whole history once a week (./candidates.ts), for a
+   * service whose whole history costs every member the same each night
+   * (HBO Max's market, about 200 requests). Absent: the history every night
+   */
+  nightly?: 'candidates';
   /** Where the synced episodes (and review picks) say they were watched */
   watchProvider: WatchProvider;
 }>;

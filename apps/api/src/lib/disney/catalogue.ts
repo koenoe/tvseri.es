@@ -1,6 +1,7 @@
 import {
   type CatalogueStep,
   DAY,
+  type Listed,
   prepareCatalogue,
 } from '@/lib/connections/catalogue';
 import { readFailure } from '@/lib/connections/http';
@@ -259,13 +260,13 @@ export const seriesNameOf = async (
  * series page's: only that one names the series for sure.
  */
 const byPid = (
-  entries: ReadonlyArray<DisneyTitle>,
+  listed: ReadonlyArray<Listed<DisneyTitle>>,
 ): ReadonlyMap<string, DisneyTitle> => {
   const titles = new Map<string, DisneyTitle>();
-  for (const title of entries) {
-    const known = titles.get(title.pid);
-    if (!known || (!known.series && title.series)) {
-      titles.set(title.pid, title);
+  for (const { entry } of listed) {
+    const known = titles.get(entry.pid);
+    if (!known || (!known.series && entry.series)) {
+      titles.set(entry.pid, entry);
     }
   }
   return titles;
@@ -296,6 +297,7 @@ export const prepareDisneyCatalogue = async ({
     // Pages can't say what's new since a date: the whole list, weekly
     freshness: { rebuildAfter: WEEK, refreshAfter: WEEK },
     hasTime,
+    keyOf: ({ pid }) => pid,
     name: `disney:catalogue:${session.market}`,
     now,
     restricted: session.kids,

@@ -1,6 +1,7 @@
 import {
   type CatalogueStep,
   DAY,
+  type Listed,
   prepareCatalogue as prepareStored,
   wholeSecond,
 } from '@/lib/connections/catalogue';
@@ -10,7 +11,8 @@ import type { ReadFailure } from '@/lib/connections/reader';
 /**
  * Every episode and film id in an HBO Max market, the list the markers are
  * asked about: about 20,000 ids, kept in the shared catalogue store
- * (../connections/catalogue.ts).
+ * (../connections/catalogue.ts). An episode keeps its show, so a nightly
+ * sync can ask about a member's shows whole (../connections/candidates.ts).
  *
  * The listing pages by first-available date, 20 rows a page and no row past
  * the 10,000th, so a window with too many pages is split in two until each
@@ -27,12 +29,19 @@ export type CatalogueWindow = Readonly<{
   type: 'EPISODE' | 'MOVIE';
 }>;
 
+/** An episode or film as listed; an episode names its show */
+export type CatalogueVideo = Readonly<{ id: string; show?: string }>;
+
 export type ListPage = (
   window: CatalogueWindow,
   /** From 1 */
   page: number,
 ) => Promise<
-  | Readonly<{ ids: ReadonlyArray<string>; ok: true; totalPages: number }>
+  | Readonly<{
+      ok: true;
+      totalPages: number;
+      videos: ReadonlyArray<CatalogueVideo>;
+    }>
   | ReadFailure
 >;
 
@@ -79,7 +88,7 @@ const halves = (window: CatalogueWindow): CatalogueWindow[] => {
  * pages, the window split in two
  */
 const readNext =
-  (listPage: ListPage): CatalogueStep<ReadonlyArray<Pending>, string> =>
+  (listPage: ListPage): CatalogueStep<ReadonlyArray<Pending>, CatalogueVideo> =>
   async (windows) => {
     const { gte, lt, next = 1, pages, type } = windows.at(-1) as Pending;
     const window = { gte, lt, type };
@@ -102,11 +111,11 @@ const readNext =
       next >= total
         ? rest
         : [...rest, { ...window, next: next + 1, pages: total }];
-    return { entries: read.ids, work: left.length > 0 ? left : null };
+    return { entries: read.videos, work: left.length > 0 ? left : null };
   };
 
 export type PreparedCatalogue =
-  | Readonly<{ ids: ReadonlyArray<string>; ok: true }>
+  | Readonly<{ ok: true; videos: ReadonlyArray<Listed<CatalogueVideo>> }>
   /** Listed some, or out of time: the next step goes on */
   | Readonly<{ ok: true; pending: true }>
   | ReadFailure;
@@ -128,17 +137,95 @@ export const prepareCatalogue = async ({
   market: string;
   now: number;
 }>): Promise<PreparedCatalogue> => {
-  const prepared = await prepareStored<ReadonlyArray<Pending>, string>({
+  const prepared = await prepareStored<ReadonlyArray<Pending>, CatalogueVideo>({
     builder,
     freshness: FRESHNESS,
     hasTime,
-    name: `hbomax:catalogue:${market}`,
+    keyOf: ({ id }) => id,
+    // Not `hbomax:catalogue:`, whose bare ids name no show: those expire
+    name: `hbomax:videos:${market}`,
     now,
     restricted: kids,
     start: (from, until) => windowsBetween(from ?? FLOOR, until),
     step: readNext(listPage),
   });
   return prepared.ok && 'entries' in prepared
-    ? { ids: prepared.entries, ok: true }
+    ? { ok: true, videos: prepared.entries }
+    : prepared;
+};
+
+/** A show of the market, by its name on HBO Max */
+export type CatalogueShow = Readonly<{ id: string; name: string }>;
+
+/** Shows a request names: the most `/content/shows` takes in one page */
+const SHOWS_A_REQUEST = 20;
+
+export type NameShows = (
+  ids: ReadonlyArray<string>,
+) => Promise<
+  Readonly<{ names: ReadonlyMap<string, string>; ok: true }> | ReadFailure
+>;
+
+export type PreparedShows =
+  | Readonly<{ ok: true; shows: ReadonlyArray<CatalogueShow> }>
+  /** Named some, or out of time: the next step goes on */
+  | Readonly<{ ok: true; pending: true }>
+  | ReadFailure;
+
+/**
+ * The market's shows by name, for a night that asks about the shows on a
+ * member's watchlist and In progress: HBO Max carries no TMDB or IMDb id,
+ * so only a name can place them. The shows the video list names, named 20 a
+ * request and shared like it; a refresh names the shows of the videos
+ * listed since.
+ */
+export const prepareShowNames = async ({
+  builder,
+  hasTime,
+  kids,
+  market,
+  nameShows,
+  now,
+  videos,
+}: Readonly<{
+  builder: string;
+  hasTime: () => boolean;
+  kids: boolean;
+  market: string;
+  nameShows: NameShows;
+  now: number;
+  /** The market's video list (`prepareCatalogue`) */
+  videos: ReadonlyArray<Listed<CatalogueVideo>>;
+}>): Promise<PreparedShows> => {
+  const prepared = await prepareStored<ReadonlyArray<string>, CatalogueShow>({
+    builder,
+    freshness: FRESHNESS,
+    hasTime,
+    keyOf: ({ id }) => id,
+    name: `hbomax:shows:${market}`,
+    now,
+    restricted: kids,
+    start: (from) => [
+      ...new Set(
+        videos.flatMap(({ entry, seen }) =>
+          entry.show && (from === null || seen >= from) ? [entry.show] : [],
+        ),
+      ),
+    ],
+    step: async (ids) => {
+      const batch = ids.slice(0, SHOWS_A_REQUEST);
+      const rest = ids.slice(SHOWS_A_REQUEST);
+      const read = batch.length > 0 ? await nameShows(batch) : null;
+      if (read && !read.ok) {
+        return read;
+      }
+      return {
+        entries: [...(read?.names ?? [])].map(([id, name]) => ({ id, name })),
+        work: rest.length > 0 ? rest : null,
+      };
+    },
+  });
+  return prepared.ok && 'entries' in prepared
+    ? { ok: true, shows: prepared.entries.map(({ entry }) => entry) }
     : prepared;
 };

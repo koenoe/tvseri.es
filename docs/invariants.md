@@ -1,28 +1,29 @@
 # Invariants
 
-The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the first test that cites it; Where lists every test file that checks it. An open bug's test pins today's wrong answer and says so in its comment. Families: auth (sessions and the proxy), counters, history (the diary), home, import (CSV import, the matcher and the service sync), lists, marking, nightly (the crons), summaries. A new invariant takes the next free number of its family and a row here.
+The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, stated by the test that cites it most narrowly; Where lists every test file that checks it. Ids only ever checked together share a row. An open bug’s test pins today’s wrong answer and says so in its comment. Families: async (the nightly validation cron), auth (sessions and the proxy), counters, history (the diary), home, import (CSV import, the matcher and the service sync), lists, marking, nightly (the crons), summaries. A new invariant takes the next free number of its family and a row here.
 
 | Id | Rule | Where |
 | --- | --- | --- |
+| async-10 | nightly cron: fails the invocation when it cannot queue the users, so Lambda counts an error | `apps/api/test/validateWatchedStatus.test.ts` |
 | auth-1 | round-trips every token payload | `apps/web/src/auth/crypto.property.test.ts` |
 | auth-2 | returns null, never throws, for any string that is not one of its cookies | `apps/web/src/auth/crypto.property.test.ts` |
-| auth-3 | returns null for a cookie made with another secret | `apps/web/src/auth/crypto.property.test.ts` |
-| auth-4 | follows the clock and the mode: only refresh mode near expiry asks the auth server | `apps/web/src/auth/session.property.test.ts` |
-| auth-5 | follows the clock and the mode: only refresh mode near expiry asks the auth server | `apps/web/src/auth/refresh.property.test.ts`, `apps/web/src/auth/session.property.test.ts`, `packages/utils/src/authServerFetch.property.test.ts` |
-| auth-6 | writes the session and display cookies the way the session’s state and /me say | `apps/web/src/auth/session.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
+| auth-3 | throws without SECRET_KEY instead of reading the cookie as invalid | `apps/web/src/auth/crypto.property.test.ts` |
+| auth-4 | is none without a cookie | `apps/web/src/auth/session.property.test.ts` |
+| auth-5 | is invalid for a cookie it cannot read, in any mode, and never refreshes it | `apps/web/src/auth/refresh.property.test.ts`, `apps/web/src/auth/session.property.test.ts`, `packages/utils/src/authServerFetch.property.test.ts` |
+| auth-6 | The cookie the proxy writes holds exactly the new tokens | `apps/web/src/auth/session.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
 | auth-8 | web session timings against the issuer’s token lifetimes: remembers a refresh verdict for less than the issuer’s reuse window | `apps/web/src/auth/issuerTtl.test.ts` |
-| auth-9 | only the proxy refreshes: finds the session readers | `apps/web/src/auth/onlyProxyRefreshes.test.ts`, `apps/web/src/proxy.property.test.ts` |
+| auth-9 | other `resolveSession` call is read-only. | `apps/web/src/auth/onlyProxyRefreshes.test.ts`, `apps/web/src/proxy.property.test.ts` |
 | auth-10 | runs before every route that imports a session reader, or sits below a helper that does | `apps/web/src/proxyMatcher.property.test.ts` |
 | auth-11 | runs on every protected API path without cookies, so it can answer 401 | `apps/web/src/auth/proxyDecision.property.test.ts`, `apps/web/src/proxyMatcher.property.test.ts` |
 | auth-12 | writes the cookie names in the matcher exactly as the constants | `apps/web/src/proxyMatcher.property.test.ts` |
 | auth-13 | pages: runs on every navigation that carries a session or display cookie | `apps/web/src/proxyMatcher.property.test.ts` |
-| auth-14 | decide: holds every rule of the decision table for every state and request | `apps/web/src/auth/proxyDecision.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
-| auth-15 | writes the session and display cookies the way the session’s state and /me say | `apps/web/src/auth/proxyDecision.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
+| auth-14 | a user API without a usable session never runs: 401 | `apps/web/src/auth/proxyDecision.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
+| auth-15 | it is only ever written with a name, from /me or kept; | `apps/web/src/auth/proxyDecision.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
 | auth-16 | readCookieUser: reads back any username Next wrote, wherever the cookie sits | `apps/web/src/auth/displayUsername.property.test.ts` |
-| auth-17 | sign in and log out on a local server without the secret touch no session cookie | `apps/web/src/app/api/auth/signInRoutes.property.test.ts`, `apps/web/src/auth/sessionCookies.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
-| auth-18 | sign in and log out on a local server without the secret touch no session cookie | `apps/web/src/app/api/auth/signInRoutes.property.test.ts`, `apps/web/src/auth/localWithoutSecret.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
+| auth-17 | the display cookie goes whenever the session does | `apps/web/src/app/api/auth/signInRoutes.property.test.ts`, `apps/web/src/auth/sessionCookies.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
+| auth-18 | touches no cookie and reads no session on a local server without the secret | `apps/web/src/app/api/auth/signInRoutes.property.test.ts`, `apps/web/src/auth/localWithoutSecret.property.test.ts`, `apps/web/src/proxy.property.test.ts` |
 | auth-19 | session readers outside the proxy: auth() has a user only for a usable, verified session that /me knows, and writes no cookie | `apps/web/src/auth/sessionReaders.property.test.ts` |
-| auth-21 | createRefresher: outcomes: is rejected only for InvalidRefreshTokenError; every other answer is unavailable | `apps/web/src/auth/refresh.property.test.ts`, `apps/web/src/auth/session.property.test.ts` |
+| auth-21 | toTokenPayload: dates the cookie from the issuer’s expiresIn, never a constant | `apps/web/src/auth/refresh.property.test.ts`, `apps/web/src/auth/session.property.test.ts` |
 | auth-22 | toSafeReturnTo: always returns a same-origin path that is never protocol-relative | `apps/web/src/auth/returnTo.property.test.ts` |
 | auth-23 | sends the website back to the callback path the web app serves | `apps/auth/src/lib/allowClient.property.test.ts`, `apps/web/src/app/api/auth/signInRoutes.property.test.ts`, `apps/web/src/auth/login.property.test.ts` |
 | auth-24 | isFirstSignIn: is no without a start time or a readable createdAt | `apps/web/src/auth/firstSignIn.property.test.ts` |
@@ -31,27 +32,23 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | auth-27 | issuer origin: names itself from its configured origin, whatever forwarded headers say | `apps/auth/src/app.property.test.ts`, `apps/auth/src/lib/sendLimits.property.test.ts` |
 | auth-28 | sendSourceFor: maps every spelling of an IPv6 address to its /64, written out | `apps/auth/src/lib/sendLimits.property.test.ts` |
 | auth-29 | createRefreshProperties: only ever changes the role, and only for a found user whose role changed; it never throws | `apps/auth/src/lib/refresh.property.test.ts` |
-| auth-31 | code send caps: posts that send nothing never take a slot of the network’s hourly cap | `apps/auth/src/app.property.test.ts` |
-| auth-33 | code send caps: posts that send nothing never take a slot of the network’s hourly cap | `apps/auth/src/app.property.test.ts` |
+| auth-31, auth-33 | code send caps: posts that send nothing never take a slot of the network’s hourly cap | `apps/auth/src/app.property.test.ts` |
 | auth-34 | createUser: generates the public handle from chance alone, never from the email or the name | `apps/auth/src/lib/db/user.property.test.ts` |
 | auth-35 | A hung SES call must not wait out the Lambda's own timeout | `apps/auth/src/lib/emailTimeout.test.ts`, `apps/web/src/auth/sessionCookies.property.test.ts`, `packages/utils/src/authServerFetch.property.test.ts` |
 | auth-36 | the auth pages’ site links: point at the local Next server under sst dev, otherwise at www on the stage’s domain | `apps/auth/src/lib/clients.property.test.ts` |
-| counters-1 | seeded from a consistent read, then any puts, re-marks and deletes in any batches, retried after a failure, end at the true values | `apps/api/test/watchedCounters.property.test.ts` |
-| counters-2 | seeded from a consistent read, then any puts, re-marks and deletes in any batches, retried after a failure, end at the true values | `apps/api/test/watchedCounters.property.test.ts` |
-| counters-3 | seeded from a consistent read, then any puts, re-marks and deletes in any batches, retried after a failure, end at the true values | `apps/api/test/watchedCounters.property.test.ts` |
-| counters-4 | seeded from a consistent read, then any puts, re-marks and deletes in any batches, retried after a failure, end at the true values | `apps/api/test/watchedCounters.property.test.ts` |
-| counters-5 | the seed reads, the heal read and the source counts agree on one population | `apps/api/test/profileCounters.property.test.ts` |
+| counters-1 | a batch moves the sources by what it moves the count | `apps/api/test/watchedCounters.property.test.ts` |
+| counters-2, counters-3 | specials never move a counter, a MODIFY never moves the count or runtime (even one that changes it), and the sources move by where the record came from | `apps/api/test/watchedCounters.property.test.ts` |
+| counters-4 | and so does the heal's read of the partition | `apps/api/test/watchedCounters.property.test.ts` |
+| counters-5, counters-7 | the seed reads, the heal read and the source counts agree on one population | `apps/api/test/profileCounters.property.test.ts` |
 | counters-6 | Watched sort keys: every episode sort key parses back to its series, season and episode | `apps/api/src/lib/db/watched/keys.property.test.ts` |
-| counters-7 | the seed reads, the heal read and the source counts agree on one population | `apps/api/test/profileCounters.property.test.ts` |
-| counters-8 | watchSourceOf: is total and deterministic, and answers a source from WATCH_SOURCES or undefined | `packages/schemas/src/watch-source.property.test.ts` |
-| counters-9 | seeded from a consistent read, then any puts, re-marks and deletes in any batches, retried after a failure, end at the true values | `apps/api/test/watchedCounters.property.test.ts` |
-| counters-10 | deltas, however many land at once, add up exactly (no clamping) and never create a counter | `apps/api/test/profileCounters.property.test.ts` |
-| counters-11 | deltas, however many land at once, add up exactly (no clamping) and never create a counter | `apps/api/test/profileCounters.property.test.ts` |
+| counters-8 | WATCH_SOURCES: has no duplicates and holds no `none` (the counters add it as a bucket) | `packages/schemas/src/watch-source.property.test.ts` |
+| counters-9 | nothing applied, so the retry applies it once | `apps/api/test/watchedCounters.property.test.ts` |
+| counters-10, counters-11 | deltas, however many land at once, add up exactly (no clamping) and never create a counter | `apps/api/test/profileCounters.property.test.ts` |
 | counters-12 | the heal replaces only a counter still as read, leaves missing ones, and a second run writes nothing | `apps/api/test/profileCounters.property.test.ts` |
 | counters-13 | the read path never answers a negative or partial value | `apps/api/test/profileCounters.property.test.ts` |
 | counters-14 | writes nothing back for a user who is gone or being deleted | `apps/api/test/watchedCounters.property.test.ts` |
 | counters-15 | every counter key a user gets is in profileCounterCacheKeys (what delete account clears) | `apps/api/test/profileCounters.property.test.ts` |
-| history-1 | every instant falls in its own month’s range: the local month of an instant holds it, DST and odd offsets included | `apps/web/src/lib/profile/diary.property.test.ts` |
+| history-1 | Properties of the History diary (invariants history-1 to -9 and -11 to | `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-2 | one zone per view: a jump’s items group into months up to the jumped one; a month’s read into exactly it | `apps/web/src/app/api/u/[username]/watched/route.property.test.ts`, `apps/web/src/lib/profile/diary.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts` |
 | history-3 | a jump reads from the API’s lowest watchedAt: starts at MIN_WATCHED_AT, so the API never looks for `older` on a jump | `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-4 | ?month= parses to itself or nothing: takes every month from January 2000 on, and none before it | `apps/web/src/lib/profile/diary.property.test.ts` |
@@ -60,31 +57,30 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | history-7 | order is canonical: months, days, rows and episodes in their order | `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-8 | a row’s aggregates match its episodes: runtime, season, title, bulk and range | `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-9 | head and line tags are exclusive: a head tag for one source from elsewhere, line tags for a mixed run, nothing otherwise | `apps/web/src/lib/profile/diary.property.test.ts` |
-| history-10 | one zone, one open import, fresh years: loadHistoryStart bounds a jump in the zone it hands the diary, passes the open import on every read, and gives the per-request years | `apps/web/src/app/api/u/[username]/watched/route.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts`, `apps/web/src/lib/profile/views.property.test.ts` |
-| history-11 | createDiary is buildDiary, and keeps what did not change: any sequence of pages, zones and years gives the from-scratch diary | `apps/web/src/lib/profile/diary.property.test.ts` |
-| history-12 | createDiary is buildDiary, and keeps what did not change: any sequence of pages, zones and years gives the from-scratch diary | `apps/web/src/lib/profile/diary.property.test.ts` |
+| history-10 | the owner's open import on every later page, null for anyone else | `apps/web/src/app/api/u/[username]/watched/route.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts`, `apps/web/src/lib/profile/views.property.test.ts` |
+| history-11, history-12 | createDiary is buildDiary, and keeps what did not change: any sequence of pages, zones and years gives the from-scratch diary | `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-13 | the month line matches the month index: the index’s count when it has one, else what is loaded | `apps/web/src/lib/profile/diary.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts` |
 | history-14 | the month index: keeps years and months with episodes, newest month first, years in input order | `apps/web/src/lib/profile/diary.property.test.ts` |
-| history-15 | the opening month is the diary’s first month: matches for regular episodes, after a jump or from the newest | `apps/web/src/app/(site)/u/[username]/(profile)/history/_components/JumpTo.property.test.tsx`, `apps/web/src/lib/profile/diary.property.test.ts` |
+| history-15 | History invariant history-15 at Jump to (past bug 688302163): from the | `apps/web/src/app/(site)/u/[username]/(profile)/history/_components/JumpTo.property.test.tsx`, `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-16 | Newer: names the smallest newer month in the index, else null | `apps/web/src/lib/profile/diary.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts` |
 | history-17 | This week from the page matches the daily counts: whenever the page can tell, it tells the same | `apps/web/src/lib/profile/diary.property.test.ts` |
 | history-18 | the week is Monday to Sunday in the owner’s zone: counts a day exactly when it is in the local Monday–Sunday | `apps/web/src/lib/profile/diary.property.test.ts` |
-| history-19 | every early read is handled: whatever fails, no rejection is left unobserved | `apps/web/src/lib/profile/history.property.test.ts` |
+| history-19 | which would hide a rejection nobody else handles | `apps/web/src/lib/profile/history.property.test.ts` |
 | history-20 | a read that is started gets used: loadHistoryStart reads the newest page only for the first page (no month, no source) or the owner’s This week | `apps/web/src/lib/profile/history.property.test.ts` |
-| history-21 | filtered pages: follow the cursor to exactly the unfiltered read’s items from the source, once each, in order | `apps/api/test/historySources.property.test.ts` |
+| history-21 | the filter keeps a record exactly when watchSourceOf names the source | `apps/api/test/historySources.property.test.ts` |
 | history-22 | watchSourceOf: is total and deterministic, and answers a source from WATCH_SOURCES or undefined | `packages/schemas/src/watch-source.property.test.ts` |
 | history-23 | a member’s view gives the owner’s source: for every record a validated write can store | `apps/api/test/historySources.property.test.ts` |
 | history-24 | members never see import ids: any member read holds only the member fields and a source | `apps/api/test/historySources.property.test.ts` |
 | history-25 | filtered pages: follow the cursor to exactly the unfiltered read’s items from the source, once each, in order | `apps/api/test/historySources.property.test.ts` |
-| history-26 | the nearest watch from a source: is the oldest after, or the newest before, among the source’s watches | `apps/api/test/historySources.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts`, `apps/web/src/lib/profile/pages.property.test.ts` |
+| history-26 | and `older` | `apps/api/test/historySources.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts`, `apps/web/src/lib/profile/pages.property.test.ts` |
 | history-27 | a filtered page holds a watch unless the source is done: reads on through empty pages until a watch, the end, or 20 reads | `apps/web/src/lib/profile/pages.property.test.ts` |
 | history-28 | Came from’s counts add up: is null exactly when fewer than two sources have episodes | `apps/web/src/lib/profile/cameFrom.property.test.ts` |
 | history-29 | the stream keeps every source counter at the stored items’ count | `apps/api/test/historySourceCounts.property.test.ts` |
-| history-30 | every History query parameter is bounded: a request with any value out of bounds is a 400; within bounds, at most min(limit, 100) items | `apps/api/test/historySources.property.test.ts`, `apps/web/src/app/api/u/[username]/watched/route.property.test.ts`, `apps/web/src/lib/profile/cameFrom.property.test.ts`, `packages/schemas/src/watch-source.property.test.ts` |
+| history-30 | a malformed month, within or source is a 400: refuses before reading anything | `apps/api/test/historySources.property.test.ts`, `apps/web/src/app/api/u/[username]/watched/route.property.test.ts`, `apps/web/src/lib/profile/cameFrom.property.test.ts`, `packages/schemas/src/watch-source.property.test.ts` |
 | history-31 | the filtered diary and its total: counterexample: the total counts an undated regular episode, the rows a dated special | `apps/api/test/historySources.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts` |
 | history-32 | every History query parameter is bounded: a request with any value out of bounds is a 400; within bounds, at most min(limit, 100) items | `apps/api/test/historySources.property.test.ts` |
 | history-33 | a cursor goes on under its own range and source: reads the jump’s range in the owner’s zone with the same source and cursor; `within` wins over `month` | `apps/web/src/app/api/u/[username]/watched/route.property.test.ts` |
-| history-34 | a new list starts clean: after any run of loads, the new seed is the list: idle both ways, its own cursors, no late answers | `apps/web/src/app/(site)/u/[username]/(profile)/_lib/pagination/usePaginated.property.test.ts` |
+| history-34 | History invariant history-34: new server data (a new ?from=/?month=, a | `apps/web/src/app/(site)/u/[username]/(profile)/_lib/pagination/usePaginated.property.test.ts` |
 | home-1 | no row draws a show a row above it draws or starts from | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-2 | draws an order-kept part of its own list, never more than its limit | `apps/web/src/app/(site)/_home/data/claims.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-3 | draws nothing or at least its minimum; under it, hands the same claims on | `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
@@ -92,7 +88,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-5 | within a row, drops only a candidate whose every show it already drew | `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
 | home-6 | leaves out before counting and fills to its limit from further down (home-6, the count rule of home-18) | `apps/web/src/app/(site)/_home/data/claims.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-7 | claimChain (properties, home-7): settles each row from its own read and the rows above, in any order the reads answer; a failed row claims nothing and fails nothing below | `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
-| home-8 | a shared shows row keeps its count from further down its own list, past what is drawn above and what the viewer’s library rules out for it (home-6, home-8 for the rows above the toy, home-12) | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
+| home-8 | home-8 (a): on an If you liked day the toy isn't on screen, yet its | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-8a | a personal row skips only what a row on screen draws (open bug, pinned: a hidden toy still claims its shows) | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-9 | Continue watching (properties, home-9): claims exactly the shows it draws, the first eight of Up next, and counts every one | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |
 | home-10 | signed in with nothing personal, every shared row is the signed-out row | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
@@ -101,18 +97,18 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | home-13 | every shared row draws within the plan’s wait, whichever viewer reads never answer | `apps/web/src/app/(site)/_home/data/viewer.property.test.ts` |
 | home-14 | within (properties, home-14): never rejects: the read when it answers in time, else the fallback | `apps/web/src/app/(site)/_home/data/within.property.test.ts` |
 | home-15 | thisWeekOf (properties, home-15): draws the soonest eight of the week: day by day from today, each day in the read’s order, one show on two days as two | `apps/web/src/app/(site)/_home/data/thisWeek.property.test.ts` |
-| home-16 | picks shows in none of the viewer’s lists, never the source, no show twice, each one drawable | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
+| home-16 | The API's picks: a source and shows like it, never the source itself */ | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-17 | a personal row with nothing of its own is null at once, never waiting for the rows above | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
-| home-18 | leaves out before counting and fills to its limit from further down (home-6, the count rule of home-18) | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
+| home-18 | Because you watched and the web row it feeds (open, home-18): cuts 25 drawable recommendations to 12, below the web row’s 20 | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |
 | home-19 | one fact per show, in the shows’ order | `apps/api/src/lib/home/facts.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-20 | Connected by: one start, its anchor; the viewer’s own start first; every end new to the viewer | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
-| home-21 | with nothing above it, each row draws the first of its own list up to its count | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
+| home-21 | one-show features draw one of their picks with the kind kept; Where-set features a place it draws; the Countdown never more chips than it had | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-22 | is date-pure: the same library on the same day picks the same source and shows | `apps/api/test/homePicks.property.test.ts` |
-| home-23 | picks shows in none of the viewer’s lists, never the source, no show twice, each one drawable | `apps/api/src/lib/home/pickItems.property.test.ts`, `apps/api/test/homePicks.property.test.ts` |
+| home-23 | withGenreNames (properties, home-23): every genre left is named, in the order it came, from the ids it had | `apps/api/src/lib/home/pickItems.property.test.ts`, `apps/api/test/homePicks.property.test.ts` |
 | home-24 | asks every day read with the page’s day, and the moments with their version | `apps/web/src/app/(site)/_home/data/home.property.test.ts` |
 | home-25 | candidates built while TMDB’s genre list failed are kept no longer than a day, not the week | `apps/api/test/homePicks.property.test.ts`, `apps/web/src/app/(site)/_home/data/home.property.test.ts` |
 | home-26 | a failing Cache table is a miss: the same answer, never a 500 | `apps/api/test/homePicks.property.test.ts` |
-| home-27 | a moment asks once with its version, for any day in the API’s window, and keeps a stand-in or an outage only for the outage life | `apps/web/src/app/(site)/_home/data/home.property.test.ts`, `apps/web/src/lib/cache/untilUtcMidnight.property.test.ts` |
+| home-27 | a page reusing the day entry as late as it can still names the new day by 00:15 | `apps/web/src/app/(site)/_home/data/home.property.test.ts`, `apps/web/src/lib/cache/untilUtcMidnight.property.test.ts` |
 | home-28 | readAsViewer (properties, home-28): reads from the token beside GET /me: null signed out, the read signed in, a failure when a verified session has no profile | `apps/web/src/app/(site)/_home/data/personal.property.test.ts` |
 | home-29 | a years fact only for a show with nothing left to air, two years or more | `apps/api/src/lib/home/facts.property.test.ts` |
 | home-30 | a season counts by its real episode numbers: the stills ask only for episodes the season has, its first ones in order | `apps/api/src/lib/home/episodeNumbers.property.test.ts` |
@@ -131,13 +127,12 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | import-11 | Prime titles and seasons: primeTitle is idempotent and leaves no version label, a country tag the matcher’s way | `packages/import/src/primeRow.property.test.ts` |
 | import-12 | an import item stays inside the API schema: toImportItem: unknown date exactly when there is none, runtime in a day, no empty still | `packages/import/src/importItem.property.test.ts` |
 | import-13 | planBatch partitions a batch: each episode once, the first wins; "already written" only for its own id on the same date | `apps/api/test/imports.property.test.ts` |
-| import-14 | claim, count and Undo guard: writes only after the claim, counts only what landed, and no import starts while an Undo runs | `apps/api/test/imports.property.test.ts` |
-| import-15 | claim, count and Undo guard: writes only after the claim, counts only what landed, and no import starts while an Undo runs | `apps/api/test/imports.property.test.ts`, `apps/web/src/app/(site)/settings/import/_lib/lastImport.property.test.ts` |
-| import-16 | Undo puts the history back: no item keeps the import id; the skips it cleared come back where only it watched | `apps/api/test/imports.property.test.ts` |
+| import-14 | every watched write follows the claim in the same request | `apps/api/test/imports.property.test.ts` |
+| import-15 | the import counts exactly what its answered batches reported | `apps/api/test/imports.property.test.ts`, `apps/web/src/app/(site)/settings/import/_lib/lastImport.property.test.ts` |
+| import-16 | nothing keeps the id | `apps/api/test/imports.property.test.ts` |
 | import-17 | claim, count and Undo guard: writes only after the claim, counts only what landed, and no import starts while an Undo runs | `apps/api/test/imports.property.test.ts` |
-| import-18 | Undo puts the history back: no item keeps the import id; the skips it cleared come back where only it watched | `apps/api/test/imports.property.test.ts` |
-| import-19 | Undo puts the history back: no item keeps the import id; the skips it cleared come back where only it watched | `apps/api/test/imports.property.test.ts` |
-| import-20 | Undo puts the history back: no item keeps the import id; the skips it cleared come back where only it watched | `apps/api/test/imports.property.test.ts` |
+| import-18, import-20 | skips the import cleared are back, unless re-marked by hand | `apps/api/test/imports.property.test.ts` |
+| import-19 | the skips are back before the first delete | `apps/api/test/imports.property.test.ts` |
 | import-21 | a batch sent again after a failure counts as one send: written and skipped equal a single successful send | `apps/api/test/imports.property.test.ts` |
 | import-22 | prepareRows conserves rows: every row is a film, too long, a repeat, a row or a date problem | `apps/web/src/app/(site)/settings/import/_lib/prepareRows.property.test.ts` |
 | import-23 | one row per episode, with the latest date: keeps the latest valid date of each repeat, undated only when none is dated | `apps/web/src/app/(site)/settings/import/_lib/prepareRows.property.test.ts` |
@@ -156,15 +151,14 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | import-38 | undoable means really undoable: undoableImport offers an import that wrote episodes and whose Undo never started | `apps/web/src/app/(site)/settings/import/_lib/lastImport.property.test.ts` |
 | import-39 | MATCHER_VERSION pins the matching rules: is the version this table was written for | `packages/import/src/matcherVersion.test.ts` |
 | import-40 | the episodes offered are capped: a season with no fitting title offers its episodes, at most 60 | `packages/import/src/matcher.property.test.ts` |
-| lists-1 | listWrites: puts the show's own list fields, the same on every run | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
+| lists-1 | Waiting for: adds a Finished show resuming soon only while it is still Finished as read | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
 | lists-2 | listWrites: puts the show's own list fields, the same on every run | `apps/api/src/lib/listSync/writes.property.test.ts` |
 | lists-3 | decideListState: is Finished exactly when a regular episode is watched and no aired one is open; rows outside the aired episodes never close one | `apps/api/src/lib/listSync/state.property.test.ts`, `apps/api/src/lib/seriesFacts/aired.property.test.ts` |
 | lists-4 | listPlaceOf: is the newest dated regular watch (the one lastWatchOf names); with only undated ones, the newest of those; null with none | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
-| lists-6 | createChangeBudget: under any takes and refunds, grants a change only below both caps, and a refund never goes below zero | `apps/api/src/lib/listSync/budget.property.test.ts`, `apps/api/test/listSync.property.test.ts` |
+| lists-6 | a mark's stream sync re-puts the show between the job's read and its write | `apps/api/src/lib/listSync/budget.property.test.ts`, `apps/api/test/listSync.property.test.ts` |
 | lists-7 | the nightly reconcile: heals what the stream missed, never undoes a hand removal, claims the cap only for a real change, and never overwrites a mark made meanwhile | `apps/api/test/listSync.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
-| lists-8 | resyncShow: parks the watchlist entry while the show is watched, and puts it back at its original place once nothing regular is | `apps/api/test/listSync.property.test.ts` |
-| lists-9 | resyncShow: parks the watchlist entry while the show is watched, and puts it back at its original place once nothing regular is | `apps/api/test/listSync.property.test.ts` |
-| lists-10 | listWrites: puts the show's own list fields, the same on every run | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSync.property.test.ts` |
+| lists-8, lists-9 | resyncShow: writes the summary and places the show independently (one failing never skips the other), and never takes a watched show TMDB lists nothing aired for out of its lists | `apps/api/test/listSync.property.test.ts` |
+| lists-10 | the watchlist entry is parked while the show is watched, and put back at its place only once nothing regular is | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSync.property.test.ts` |
 | lists-11 | the stream places a show while TMDB is down: places it from its stored facts by the same aired rule | `apps/api/test/listSyncTmdb.property.test.ts` |
 | marking-1 | episode codes: round-trip: parse(code(ref)) is ref | `packages/schemas/src/episode-code.property.test.ts` |
 | marking-2 | the Watched key formats: an episode sort key parses back to its show, season and episode | `apps/api/src/lib/db/watched/watched.property.test.ts` |
@@ -172,27 +166,26 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | marking-4 | restoreOps: puts the codes back exactly as they were and leaves every other code as it is | `apps/web/src/lib/marking/state.property.test.ts` |
 | marking-5 | applyPending: is the ops folded in order, with a started show drawn off the watchlist | `apps/web/src/lib/marking/state.property.test.ts`, `apps/web/src/lib/marking/store.property.test.ts` |
 | marking-6 | sequence: stops at the first failure and passes on everything saved, with the latest server time | `apps/web/src/lib/marking/chain.property.test.ts`, `apps/web/src/lib/marking/store.property.test.ts` |
-| marking-8 | sequence: stops at the first failure and passes on everything saved, with the latest server time | `apps/web/src/lib/marking/chain.property.test.ts`, `apps/web/src/lib/marking/commands.property.test.ts` |
+| marking-8 | a scope unmark after a write that failed meanwhile: takes the scope as the API had it, not as the view drew it at the press | `apps/web/src/lib/marking/chain.property.test.ts`, `apps/web/src/lib/marking/commands.property.test.ts` |
 | marking-9 | createChains: runs one show's sends one at a time in enqueue order, whatever each one does | `apps/web/src/lib/marking/chain.property.test.ts` |
 | marking-10 | settled: turns a throw, sync or async, into a failed result and an unknown action into outdated | `apps/web/src/lib/marking/chain.property.test.ts`, `apps/web/src/lib/marking/commands.property.test.ts` |
-| marking-11 | scope marks and unmarks (marking-11, -12, -16, -25): write only the open aired episodes as here, keep every earlier watch, and unmark the scope | `apps/api/test/scopeMark.property.test.ts`, `apps/web/src/lib/marking/commands.property.test.ts`, `apps/web/src/lib/marking/progress.property.test.ts` |
-| marking-12 | scope marks and unmarks (marking-11, -12, -16, -25): write only the open aired episodes as here, keep every earlier watch, and unmark the scope | `apps/api/test/scopeMark.property.test.ts` |
+| marking-11 | what a mark writes leaves skips skipped: open episodes, a season’s open ones and Up to are exactly the aired episodes with no mark | `apps/api/test/scopeMark.property.test.ts`, `apps/web/src/lib/marking/commands.property.test.ts`, `apps/web/src/lib/marking/progress.property.test.ts` |
+| marking-12 | a season past a thousand watched episodes: a scope mark keeps every earlier watch and a scope unmark removes them all | `apps/api/test/scopeMark.property.test.ts` |
 | marking-13 | a whole-show mark past the cap: is refused before anything is read or written | `apps/api/test/scopeMark.property.test.ts` |
-| marking-14 | putWatchedItems: writes one item per episode, the first of each, and gsi2 keys only for a dated one | `apps/api/src/lib/db/watched/watched.property.test.ts` |
+| marking-14 | batchWrite: retries unprocessed requests until all are applied, or throws: never drops one | `apps/api/src/lib/db/watched/watched.property.test.ts` |
 | marking-15 | putWatchedItems: writes one item per episode, the first of each, and gsi2 keys only for a dated one | `apps/api/src/lib/db/watched/watched.property.test.ts` |
 | marking-16 | the source each writer stores: a viewer mark: new is here, a new date keeps the record’s own | `apps/api/test/markSources.property.test.ts`, `apps/api/test/scopeMark.property.test.ts`, `apps/web/src/lib/marking/state.property.test.ts` |
-| marking-17 | History by source: a source's pages hold exactly the items watchSourceOf gives it, none twice, none skipped | `apps/api/src/lib/db/watched/watched.property.test.ts` |
+| marking-17, marking-42 | History by source: a source's pages hold exactly the items watchSourceOf gives it, none twice, none skipped | `apps/api/src/lib/db/watched/watched.property.test.ts` |
 | marking-18 | another member reads someone’s watches: sees the member fields and where each came from, never an import id | `apps/api/test/markSources.property.test.ts` |
-| marking-19 | Undo of an unmark: sends every record it holds as a valid mark request of restores only | `apps/web/src/lib/marking/restore.property.test.ts` |
-| marking-20 | Undo of an unmark: sends every record it holds as a valid mark request of restores only | `apps/web/src/lib/marking/restore.property.test.ts` |
+| marking-19, marking-20 | Undo of an unmark: sends every record it holds as a valid mark request of restores only | `apps/web/src/lib/marking/restore.property.test.ts` |
 | marking-21 | toBatchItems: turns any valid mark request into batch items the API takes | `apps/web/src/lib/marking/restore.property.test.ts` |
 | marking-22 | hasEpisodeAired: is aired by the season’s count or from the start of its UTC air day | `apps/web/src/lib/marking/progress.property.test.ts`, `packages/utils/src/series/progress.property.test.ts` |
-| marking-23 | the show page’s counts: left, to watch and per-season counts agree, and a record off the aired episodes never counts | `apps/web/src/lib/marking/progress.property.test.ts`, `packages/utils/src/series/progress.property.test.ts` |
+| marking-23 | a season’s episode numbers: run from its first number for its aired count | `apps/web/src/lib/marking/progress.property.test.ts`, `packages/utils/src/series/progress.property.test.ts` |
 | marking-24 | the show page’s counts: left, to watch and per-season counts agree, and a record off the aired episodes never counts | `apps/web/src/lib/marking/progress.property.test.ts`, `packages/utils/src/series/progress.property.test.ts` |
-| marking-25 | scope marks and unmarks (marking-11, -12, -16, -25): write only the open aired episodes as here, keep every earlier watch, and unmark the scope | `apps/api/test/scopeMark.property.test.ts`, `apps/web/src/lib/marking/commands.property.test.ts` |
+| marking-25 | the eye of a season or the show: unmarks only a done scope it knows aired episodes for, keeps specials, and leaves an all-skipped one alone | `apps/api/test/scopeMark.property.test.ts`, `apps/web/src/lib/marking/commands.property.test.ts` |
 | marking-26 | Mark next on a show the store has not seeded: places the show as its seeded view says, Finished when that mark was the last | `apps/web/src/lib/marking/commands.property.test.ts`, `apps/web/src/lib/marking/state.property.test.ts` |
 | marking-27 | the watchlist and the library ids: refuses to add a started show to the watchlist | `apps/web/src/lib/marking/commands.property.test.ts`, `apps/web/src/lib/marking/state.property.test.ts` |
-| marking-28 | the watchlist and the library ids: refuses to add a started show to the watchlist | `apps/web/src/lib/marking/commands.property.test.ts`, `apps/web/src/lib/marking/store.property.test.ts` |
+| marking-28 | the library ids: apply a change made during the load on top of the loaded ids, in order, and drop it on a failed load | `apps/web/src/lib/marking/commands.property.test.ts`, `apps/web/src/lib/marking/store.property.test.ts` |
 | marking-29 | the marking store (marking-5, -6, -29): follows its model: views, versions, seeds, settles, failures and the saved count | `apps/web/src/lib/marking/store.property.test.ts` |
 | marking-30 | the merge run: joins next-door marks of one show and season within 2 minutes, with one Undo to before the first | `apps/web/src/lib/marking/toasts.property.test.ts` |
 | marking-31 | pressMark: one press per write: no multi-click, one per key, none at a pending press’s spot, re-armed when it settles | `apps/web/src/lib/marking/pressGate.property.test.ts` |
@@ -204,7 +197,6 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | marking-37 | the library hint: holds every show with history: finished, in progress or started at all | `apps/web/src/lib/marking/libraryHint.property.test.ts` |
 | marking-38 | a bulk add: writes only the shows not on the list, so rollback and Undo put the list back exactly | `apps/web/src/lib/marking/bulk.property.test.ts` |
 | marking-41 | getWatchedCount: counts regular episodes only, on every page | `apps/api/src/lib/db/watched/watched.property.test.ts` |
-| marking-42 | History by source: a source's pages hold exactly the items watchSourceOf gives it, none twice, none skipped | `apps/api/src/lib/db/watched/watched.property.test.ts` |
 | marking-43 | hydration: draws every show as its first seed in render did, and tells subscribers only after the render | `apps/web/src/lib/marking/store.property.test.ts` |
 | marking-45 | yourService: is the first of your services, in your order, that streams the show, never a channel, else none | `apps/web/src/lib/watchProviders/yourService.property.test.ts` |
 | marking-46 | marking commands against the API (marking-8, -10, -11, -25, -46): ends every run, and the store holds exactly what the server saved | `apps/web/src/lib/marking/commands.property.test.ts` |
@@ -213,7 +205,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | nightly-3 | recheckWatchedStatusIfInactive: queues a returning user at most once per window, only when both dates are older, and never throws | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-4 | eachRecordInTime: handles or reports every record; a record never starts without its reserve; one failure never fails the others | `apps/api/test/nightlyQueue.property.test.ts` |
 | summaries-1 | a summary is the newest read's, whatever order the writes land in; an emptied show keeps a tombstone an older write loses to | `apps/api/test/rollups.property.test.ts` |
-| summaries-2 | a build stores what it read, a second build with the same read writes nothing, and only a user with a show gets the completion row | `apps/api/test/rollups.property.test.ts` |
-| summaries-3 | a build stores what it read, a second build with the same read writes nothing, and only a user with a show gets the completion row | `apps/api/test/rollups.property.test.ts` |
+| summaries-2 | a later build from a changed read rewrites exactly the shows that changed, to what it read | `apps/api/test/rollups.property.test.ts` |
+| summaries-3 | until the summaries are complete, a show without one is read from its items | `apps/api/test/rollups.property.test.ts` |
 | summaries-4 | started shows come from any summary holding a regular episode, complete or not | `apps/api/test/rollups.property.test.ts` |
 | summaries-5 | the years cache: stores a value read from asOf only when no clear at or after asOf came first | `apps/api/test/rollups.property.test.ts` |

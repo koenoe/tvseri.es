@@ -12,35 +12,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Format, lint, unused code, types and the unit tests (Vitest, every package)
+  # Format, lint, unused code, types and every package's unit tests: the
+  # deploy's own gate (gate.yml), so a PR reruns only what changed since main
+  gate:
+    uses: ./.github/workflows/gate.yml
+    with:
+      fail-fast: false
+
+  # The required status check: the ruleset names `checks`, and a job inside
+  # gate.yml reports as `gate / checks`. Runs when the gate failed or was
+  # cancelled too: a skipped required check counts as passed, and a cancelled
+  # re-run of a red gate would otherwise leave the e2e contexts green from
+  # the first attempt and this one skipped
   checks:
+    needs: gate
+    if: ${{ always() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Shared with deploy.yml's checks job: its types and the small
-      # packages' tests are the same tasks, so a PR starts from main's
-      - name: Turbo cache
-        uses: ./.github/actions/turbo-cache
-        with:
-          scope: checks
-
-      - name: Setup
-        uses: ./.github/actions/setup
-
-      - name: Format and lint
-        run: pnpm format-and-lint
-
-      - name: Check for unused code
-        run: pnpm knip
-
-      - name: Check types
-        run: pnpm check-types
-
-      - name: Test
-        run: pnpm test
+      - name: The gate passed
+        env:
+          RESULT: ${{ needs.gate.result }}
+        run: test "$RESULT" = success
 
   # The web's Playwright suite against its stub API and auth server: no
   # secrets, no AWS
@@ -75,6 +69,20 @@ jobs:
       - name: Install browsers
         run: pnpm --filter @tvseri.es/web exec playwright install --only-shell chromium webkit
 
+      # Turbopack's build cache from this PR's last run, so the build compiles
+      # only what changed: on a fresh checkout and install, as here, a build
+      # from an older commit's cache took a third less CPU (66 s against 46 s
+      # on a laptop). Only the compiler's cache: `.next/cache/fetch-cache`
+      # would hand this build the last run's stub data. Main runs no e2e, so
+      # a PR's first run builds cold
+      - name: Restore the web's build cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ runner.os }}-next-turbopack-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-next-turbopack-
+
       # Classic scrollbars, drawn: the runner has classic ones, and with
       # Playwright's --hide-scrollbars the page reserves their 15px gutter
       # while clientWidth reads the whole window, a state no browser has
@@ -90,12 +98,24 @@ jobs:
       # them into equal time from the per-test durations the log lists (the
       # median over recent runs: one runner can be twice as slow as another),
       # with shard 4's share smaller by the auth suite it also runs (about
-      # 50 s); `playwright test --list --shard=N/4` shows a cut.
+      # 50 s) and shard 1's by the cache it saves (about 10 s). The weights
+      # are the shards' test counts; the admin tests, the chromium project's
+      # teardown, run on every shard on top. `playwright test --list
+      # --shard=N/4` shows a cut.
       - name: E2E (shard ${{ matrix.shard }} of 4)
         env:
           E2E_CLASSIC_SCROLLBARS: '1'
-          PWTEST_SHARD_WEIGHTS: '215:156:174:109'
+          PWTEST_SHARD_WEIGHTS: '117:93:81:57'
         run: pnpm --filter @tvseri.es/web e2e --shard=${{ matrix.shard }}/4 --workers=2
+
+      # One shard saves it (about 180 MB; all four build the same): four
+      # copies a push would push main's caches out of the repo's 10 GB
+      - name: Save the web's build cache
+        if: ${{ matrix.shard == 1 && !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ runner.os }}-next-turbopack-${{ github.sha }}
 
       # The sign-in pages on their own harness (stand-ins for SES and Google,
       # no secrets), on the lightest shard. Runs even when the web's shard

@@ -1,0 +1,79 @@
+name: Gate
+
+# Format, lint, unused code, types and every package's unit tests: the gate a
+# PR (e2e.yml) and a production deploy (deploy.yml) both pass. One definition,
+# so both run the same turbo tasks with the same arguments, and a PR restores
+# main's turbo cache for every one of them (GitHub lets a PR read its base
+# branch's caches, never the other way round).
+
+on:
+  workflow_call:
+    inputs:
+      fail-fast:
+        description: >-
+          Stop the other unit shards when one fails: the deploy wants its
+          answer soon; a PR wants every failure in one push
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything but the web's and the API's tests, which are nearly all of the
+  # test time and are split across `unit`
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: checks
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Format and lint
+        run: pnpm format-and-lint
+
+      - name: Check for unused code
+        run: pnpm knip
+
+      - name: Check types
+        run: pnpm check-types
+
+      - name: Test (all but the web and the API)
+        run: pnpm turbo run test --filter='!@tvseri.es/web' --filter='!@tvseri.es/api'
+
+  # Vitest's file sharding, per package. Only the two big ones: a package with
+  # fewer test files than shards fails the run. Five: the web's tests
+  # took 45-85 s a shard on three, behind 25 s of checkout and install that
+  # every shard pays, and Linux runners are free for a public repo
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: ${{ inputs.fail-fast }}
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: unit-${{ matrix.shard }}of5
+
+      # With install scripts: the API's tests read `.sst/platform`
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Test the web and the API (shard ${{ matrix.shard }} of 5)
+        run: pnpm turbo run test --filter=@tvseri.es/web --filter=@tvseri.es/api -- --shard=${{ matrix.shard }}/5

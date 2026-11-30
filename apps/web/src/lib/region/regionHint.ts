@@ -83,3 +83,26 @@ export function applyRegionHint(
     // no stylesheet support or storage: the slot keeps its default width
   }
 }
+
+/**
+ * When `applyRegionHint` runs: before the first paint on Discover's hub, the
+ * only page that draws the line; elsewhere once the browser is idle, ready
+ * for a client navigation there. The line's country name comes from
+ * `Intl.DisplayNames`, whose data loads on first use: about 7ms on a fast
+ * desktop, several times that on a phone, in front of every first paint.
+ * Self-contained (the pre-paint script embeds its source).
+ */
+export function scheduleRegionHint(
+  pathname: string,
+  apply: () => void,
+  win: Pick<Window, 'setTimeout'> &
+    Partial<Pick<Window, 'requestIdleCallback'>>,
+): void {
+  if (pathname === '/discover') {
+    apply();
+  } else {
+    // unbound: both are the window's own (a global object's operations
+    // take it as `this` when called bare)
+    (win.requestIdleCallback ?? win.setTimeout)(apply);
+  }
+}

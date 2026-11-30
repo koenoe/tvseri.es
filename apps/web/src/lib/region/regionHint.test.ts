@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { viewerHintsScript } from '@/lib/viewer/viewerHintsScript';
 import {
   REGION_HINT_KEY,
@@ -59,6 +59,13 @@ describe('the pre-paint script', () => {
     });
     document.documentElement.removeAttribute('data-region');
     localStorage.clear();
+    // the line's page: drawn before the first paint there
+    window.history.replaceState(null, '', '/discover');
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    window.history.replaceState(null, '', '/');
   });
   const run = () => new Function(viewerHintsScript)();
   const sheetText = () =>
@@ -97,4 +104,24 @@ describe('the pre-paint script', () => {
     expect(document.documentElement.dataset.region).toBe('guess');
     expect(sheetText()).toBe(':root{--region-line:"Streaming in Germany"}');
   });
+
+  it.each([['/'], ['/136315/the-bear'], ['/discover/x']])(
+    'leaves it for after the first paint on %s, where no line shows',
+    (path) => {
+      vi.useFakeTimers();
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+      window.history.replaceState(null, '', path);
+      const displayNames = vi.spyOn(Intl, 'DisplayNames');
+      run();
+      // Intl.DisplayNames is the costly part (its data loads on first use)
+      expect(displayNames).not.toHaveBeenCalled();
+      expect(sheetText()).toBeUndefined();
+      vi.runAllTimers();
+      // ready for a client navigation to Discover
+      expect(document.documentElement.dataset.region).toBe('guess');
+      expect(sheetText()).toBe(
+        ':root{--region-line:"Streaming in the United Kingdom"}',
+      );
+    },
+  );
 });

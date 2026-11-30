@@ -188,9 +188,14 @@ describe('history-26: the nearest watch from a source', () => {
         historyArb(80),
         fc.constantFrom(...WATCH_SOURCES),
         fc.integer({ max: 121, min: -1 }),
-        async (records, from, day) => {
+        fc.option(fc.nat(), { nil: undefined }),
+        async (records, from, day, onWatch) => {
           seed(records);
-          const at = BASE + day * DAY + 12 * 3_600_000;
+          // midday, or exactly a stored watch (the range's own edge: never "after" itself)
+          const at =
+            onWatch !== undefined && records.length > 0
+              ? (records[onWatch % records.length]?.watchedAt ?? BASE)
+              : BASE + day * DAY + 12 * 3_600_000;
           const times = records
             .filter((item) => watchSourceOf(item) === from)
             .map((item) => item.watchedAt);
@@ -202,6 +207,56 @@ describe('history-26: the nearest watch from a source', () => {
           expect(
             await nearestWatchFrom({ before: at, from, userId: USER_ID }),
           ).toBe(before.length ? Math.max(...before) : null);
+        },
+      ),
+    );
+  });
+});
+
+describe('history-26: a filtered range’s first page names the nearest watches outside it', () => {
+  it('newer: the source’s oldest watch after the range; older: its newest before; neither on a later page', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        historyArb(60),
+        fc.constantFrom(...WATCH_SOURCES),
+        rangeArb,
+        fc.boolean(),
+        async (records, from, range, later) => {
+          seed(records);
+          const query = new URLSearchParams({ from, limit: '5' });
+          if (range) {
+            query.set('start_date', iso(range.startDate));
+            query.set('end_date', iso(range.endDate));
+          }
+          const first = (await (
+            await request(`/user/${USER_ID}/watched?${query}`, { as: USER_ID })
+          ).json()) as {
+            newer?: number | null;
+            nextCursor: string | null;
+            older?: number | null;
+          };
+          if (!range) {
+            expect(first).not.toHaveProperty('newer');
+            expect(first).not.toHaveProperty('older');
+            return;
+          }
+          const times = records
+            .filter((item) => watchSourceOf(item) === from)
+            .map((item) => item.watchedAt);
+          const after = times.filter((at) => at > range.endDate.getTime());
+          const before = times.filter((at) => at < range.startDate.getTime());
+          expect(first.newer).toBe(after.length ? Math.min(...after) : null);
+          expect(first.older).toBe(before.length ? Math.max(...before) : null);
+          if (later && first.nextCursor) {
+            query.set('cursor', first.nextCursor);
+            const next = await (
+              await request(`/user/${USER_ID}/watched?${query}`, {
+                as: USER_ID,
+              })
+            ).json();
+            expect(next).not.toHaveProperty('newer');
+            expect(next).not.toHaveProperty('older');
+          }
         },
       ),
     );
@@ -406,7 +461,9 @@ describe('history-30, -32: every History query parameter is bounded', () => {
         const max = Number.isNaN(parsed)
           ? 20
           : Math.min(Math.max(parsed, 1), 100);
-        expect(items.length).toBeLessThanOrEqual(max);
+        // all 120 are marked here, from 2024-01-01 on: a page is full unless another source is asked for
+        const from = present.find((each) => each.name === 'from')?.value;
+        expect(items.length).toBe(from && from !== 'here' ? 0 : max);
       }),
       { numRuns: 120 },
     );

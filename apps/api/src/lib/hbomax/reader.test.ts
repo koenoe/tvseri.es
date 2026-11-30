@@ -550,6 +550,25 @@ describe('hbomaxReader.readPage', () => {
     expect(second.more).toBe(false);
   });
 
+  // The markers are asked again from the first in the next step: the sync
+  // counts such steps, so a service too slow for one can't loop
+  it('says a step out of time on the markers kept nothing, and where the run was', async () => {
+    catalogue(10);
+    for (let n = 0; n < 60; n++) {
+      played(
+        episode(`ep-${n}`, 'show-succession', 1, n + 1),
+        3300,
+        3360,
+        T0 - n * MIN,
+      );
+    }
+    const next = nextOf(await readPage(0));
+    const session = await opened();
+    expect(
+      await session.readPage(1, { from: next, hasTime: () => false }),
+    ).toEqual({ ok: true, stalled: true, walking: next });
+  });
+
   // Each step sweeps the markers anew: a page by position would shift
   it('reads on after the last play handed out, though one went between steps', async () => {
     catalogue(10);

@@ -176,7 +176,12 @@ export const hbomaxReader: ServiceReader = {
     const { session } = opened;
     // Unread, it's taken as a kids one: that costs only its own listing
     // when the market has none, never a shrunken list for every member
-    const kids = (await readProfile(session, profileId))?.ageRestricted ?? true;
+    const profile = await readProfile(session, profileId);
+    if (!profile) {
+      // Every member unread would list on their own: worth seeing
+      console.warn(`[${LABEL}] profile unread: not listing for the market`);
+    }
+    const kids = profile?.ageRestricted ?? true;
     const pace = createPacer(undefined, undefined, quickPauseMs);
     return {
       ok: true,

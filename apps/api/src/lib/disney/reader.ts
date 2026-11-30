@@ -86,8 +86,7 @@ export const disneyReader: ServiceReader = {
           // The sweep's entries are the page's: nothing left to name
           entriesOf: async (entries) => ({ entries, ok: true }),
           pageSize: PAGE_ENTRIES,
-          sweep: (hasTime) =>
-            sweep({ hasTime, kids: profile.kids, pace, profileId, session }),
+          sweep: (hasTime) => sweep({ hasTime, pace, profileId, session }),
         }),
         // Each open mints a new one; the sync stores it
         secret: refreshed.refreshToken,

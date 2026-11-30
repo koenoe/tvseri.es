@@ -106,7 +106,6 @@ const prepareFully = async (budget = Number.POSITIVE_INFINITY) => {
     const result = await prepareDisneyCatalogue({
       builder: 'profile-koen',
       hasTime: () => left-- > 0,
-      kids: false,
       now: NOW,
       pace: noPause,
       session,
@@ -121,7 +120,7 @@ const prepareFully = async (budget = Number.POSITIVE_INFINITY) => {
 beforeEach(async () => {
   disney = fakeDisney();
   disney.state.sessions.set('access', 'profile-koen');
-  session = { accessToken: 'access', market: 'GB' };
+  session = { accessToken: 'access', kids: false, market: 'GB' };
   vi.stubGlobal('fetch', disney.fetch);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   seed();
@@ -201,7 +200,6 @@ describe('prepareDisneyCatalogue', () => {
     const again = await prepareDisneyCatalogue({
       builder: 'profile-beth',
       hasTime: () => true,
-      kids: false,
       now: NOW + 86_400_000,
       pace: noPause,
       session,
@@ -276,7 +274,7 @@ describe('prepareDisneyCatalogue', () => {
 
   it('keeps markets apart', async () => {
     await prepareFully();
-    session = { accessToken: 'access', market: 'NL' };
+    session = { accessToken: 'access', kids: false, market: 'NL' };
     disney.state.series.delete('series-a');
     expect(titlesOf(await prepareFully()).size).toBe(5);
   });

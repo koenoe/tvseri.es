@@ -158,13 +158,11 @@ const entriesOf = (
 
 export const sweep = async ({
   hasTime,
-  kids,
   pace,
   profileId,
   session,
 }: Readonly<{
   hasTime: () => boolean;
-  kids: boolean;
   pace: () => Promise<void>;
   profileId: string;
   session: DisneySession;
@@ -172,7 +170,6 @@ export const sweep = async ({
   const catalogue = await prepareDisneyCatalogue({
     builder: profileId,
     hasTime,
-    kids,
     now: Date.now(),
     pace,
     session,

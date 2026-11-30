@@ -37,8 +37,7 @@ const APP_HEADERS = {
 
 const REFRESH_QUERY =
   'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}';
-const ME_QUERY =
-  'query me { me { account { activeProfile { id name attributes { kidsModeEnabled } } } } }';
+const ME_QUERY = 'query me { me { account { activeProfile { id name } } } }';
 
 /**
  * A refresh token Disney+ won't take (`token.service.invalid.grant`, as
@@ -46,10 +45,12 @@ const ME_QUERY =
  * app key (`token.service.unauthorized.client`) or a retired app version
  * answers every member alike, and isn't theirs to fix by linking again.
  */
-const REFUSED = /(?:^|\.)invalid[._]grant$/;
+const REFUSED = /invalid[._]grant/;
 
 export type DisneySession = Readonly<{
   accessToken: string;
+  /** A kids profile, whose pages list fewer titles than the market's */
+  kids: boolean;
   /** The catalogue's key: the country the session reads from */
   market: string;
 }>;
@@ -91,6 +92,10 @@ const RefreshedSchema = v.object({
         v.object({
           location: v.optional(
             v.object({ countryCode: v.optional(v.string()) }),
+          ),
+          // As the site's own session info has it; unverified on this answer
+          profile: v.optional(
+            v.object({ kidsModeEnabled: v.optional(v.boolean()) }),
           ),
         }),
       ),
@@ -168,6 +173,8 @@ export const refresh = async (
     refreshToken: token.refreshToken,
     session: {
       accessToken: token.accessToken,
+      // Unsaid is a grown-up's: the guard then does nothing, never breaks a read
+      kids: session?.profile?.kidsModeEnabled === true,
       market: marketOf(session?.location?.countryCode),
     },
   };
@@ -182,9 +189,6 @@ const MeSchema = v.object({
     me: v.object({
       account: v.object({
         activeProfile: v.object({
-          attributes: v.nullish(
-            v.object({ kidsModeEnabled: v.nullish(v.boolean()) }),
-          ),
           id: v.pipe(v.string(), v.minLength(1)),
           name: v.nullish(v.string()),
         }),
@@ -197,8 +201,7 @@ const MeSchema = v.object({
 export const readProfile = async (
   session: DisneySession,
 ): Promise<
-  | Readonly<{ id: string; kids: boolean; name: string | null; ok: true }>
-  | ReadFailure
+  Readonly<{ id: string; name: string | null; ok: true }> | ReadFailure
 > => {
   const answer = await post(`${API}/v1/public/graphql`, bearer(session), {
     query: ME_QUERY,
@@ -210,14 +213,8 @@ export const readProfile = async (
   if (!parsed.success) {
     return readFailure('changed');
   }
-  const { attributes, id, name } = parsed.output.data.me.account.activeProfile;
-  return {
-    id,
-    // Unsaid is a grown-up's: one wrongly kept apart costs only its own listing
-    kids: attributes?.kidsModeEnabled === true,
-    name: name?.trim() || null,
-    ok: true,
-  };
+  const { id, name } = parsed.output.data.me.account.activeProfile;
+  return { id, name: name?.trim() || null, ok: true };
 };
 
 export type Explored =

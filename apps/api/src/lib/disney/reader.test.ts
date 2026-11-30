@@ -622,6 +622,30 @@ describe('disneyReader’s history', () => {
     );
   });
 
+  // Every state is asked again in the next step: the sync counts such
+  // steps, so a service too slow for one can't loop
+  it('says a step out of time past the catalogue kept nothing, and where the run was', async () => {
+    const big = disney.addSeries('series-big', 'Big', [60]);
+    for (const [at, episode] of (big.seasons[0]?.episodes ?? []).entries()) {
+      disney.play(episode.pid, {
+        ...FINISHED,
+        timestamp: iso(AT + at * 1440 * MINUTE),
+      });
+    }
+    const first = await readAll();
+    const [page0] =
+      'pages' in first ? first.pages.filter((read) => 'page' in read) : [];
+    const next = page0 && 'next' in page0 ? page0.next : undefined;
+    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    expect(
+      opened.ok &&
+        (await opened.session.readPage(1, {
+          from: next,
+          hasTime: () => false,
+        })),
+    ).toEqual({ ok: true, stalled: true, walking: next });
+  });
+
   it('hands over to a fresh step while the catalogue is listed', async () => {
     disney.addSeries('series-x', 'X', [1]);
     const read = await readAll(3);

@@ -306,7 +306,7 @@ export const openHbo = async (
     ),
   );
   if (!boot.ok) {
-    return boot;
+    return openFailure(boot, stored, bearer);
   }
   const routed = v.safeParse(RoutingSchema, boot.body);
   if (!routed.success) {

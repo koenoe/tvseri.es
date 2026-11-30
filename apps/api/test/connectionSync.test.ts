@@ -2454,7 +2454,11 @@ describe('a sync through any reader', () => {
           session: {
             readPage: async () => {
               secret = renewed;
-              throw new Error('Failed to set cache for key: a catalogue part');
+              throw new Error('Failed to set cache for key: a catalogue part', {
+                cause: Object.assign(new Error('Item size has exceeded'), {
+                  name: 'ValidationException',
+                }),
+              });
             },
             get secret() {
               return secret;
@@ -2469,8 +2473,10 @@ describe('a sync through any reader', () => {
       expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
         renewed,
       );
-      // The error's name only: a message may quote what it was given
-      expect(JSON.stringify(logged.mock.calls)).not.toContain('catalogue part');
+      // Names only, its cause's too: a message may quote what it was given
+      const lines = JSON.stringify(logged.mock.calls);
+      expect(lines).toContain('ValidationException');
+      expect(lines).not.toContain('catalogue part');
     });
   });
 

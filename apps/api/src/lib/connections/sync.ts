@@ -464,6 +464,13 @@ const keepSecret = (
 ): Promise<boolean> =>
   saveRenewedSecret(userId, service, sync.runId, stored.reseal(secret));
 
+const errorNames = (error: unknown): string =>
+  error instanceof Error
+    ? [error.name, error.cause instanceof Error ? error.cause.name : null]
+        .filter(Boolean)
+        .join(' from ')
+    : 'unknown';
+
 const readHistory = async (
   run: Run,
   connection: Connection,
@@ -505,9 +512,10 @@ const readPages = async (
       });
     } catch (error) {
       // A reader's own store (the catalogue's cache table) refusing a write.
-      // Its name only: a message may quote what it was given
+      // Names only, the cause's too (a throttle or an item too large): a
+      // message may quote what it was given
       console.error(
-        `[${reader.label}] page ${sync.page} could not be read (${error instanceof Error ? error.name : 'unknown'}) | User: ${userId}`,
+        `[${reader.label}] page ${sync.page} could not be read (${errorNames(error)}) | User: ${userId}`,
       );
       read = null;
     }

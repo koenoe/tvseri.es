@@ -280,7 +280,6 @@ type DisneyCatalogue =
 export const prepareDisneyCatalogue = async ({
   builder,
   hasTime,
-  kids,
   now,
   pace,
   session,
@@ -288,8 +287,6 @@ export const prepareDisneyCatalogue = async ({
   /** Whose listing this is: each builder keeps its own progress */
   builder: string;
   hasTime: () => boolean;
-  /** A kids profile's pages list fewer titles than the market's */
-  kids: boolean;
   now: number;
   pace: () => Promise<void>;
   session: DisneySession;
@@ -301,7 +298,7 @@ export const prepareDisneyCatalogue = async ({
     hasTime,
     name: `disney:catalogue:${session.market}`,
     now,
-    restricted: kids,
+    restricted: session.kids,
     start: () => ({ seen: [], tasks: [{ kind: 'nav' }] }),
     step: stepOf(session, pace),
   });

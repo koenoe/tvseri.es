@@ -352,7 +352,12 @@ export const fakeDisney = () => {
             session: {
               inSupportedLocation: true,
               location: { countryCode: state.country },
-              profile: { id: now },
+              profile: {
+                id: now,
+                kidsModeEnabled:
+                  state.profiles.find(({ id }) => id === now)?.attributes
+                    .kidsModeEnabled ?? false,
+              },
             },
           }),
         },

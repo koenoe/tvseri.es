@@ -8,9 +8,7 @@ const THEME_PREFIXES = ['.dark', ''] as const;
 // Recharts 3 measures on mount; this size avoids the zero-size warning before it does
 const INITIAL_DIMENSION = { height: 200, width: 320 } as const;
 
-export type ChartConfig = {
-  [k in string]: { label?: React.ReactNode; color?: string };
-};
+export type ChartConfig = Readonly<Record<string, { color?: string }>>;
 
 function ChartContainer({
   className,

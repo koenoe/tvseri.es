@@ -1,6 +1,7 @@
 import type {
   StatsDaily,
   StatsShows,
+  StatsSpotlight,
   StatsSummary,
   StatsWeeklyItem,
   StatsYears,
@@ -16,6 +17,8 @@ import { timeZoneForCountry } from '@/lib/stats/timeZone';
 import { resetDedupe } from '@/utils/dedupe';
 
 import { db } from './db';
+import { onTmdb } from './fakeHttp';
+import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 import { type StatsWatch, seedStatsWatched } from './statsWatched';
@@ -268,6 +271,31 @@ describe('cached Stats', () => {
       expect((await request(`/user/${USER_ID}/stats/${path}`)).status).toBe(
         200,
       );
+    }
+  });
+});
+
+describe('the spotlight', () => {
+  it('gives the year’s first and last watch their show’s artwork', async () => {
+    seedUser({ country: 'US' });
+    seedStatsWatched([
+      { at: '2025-06-01T20:00:00Z', seriesId: 1 },
+      { at: '2025-06-02T20:00:00Z', episode: 2, seriesId: 1 },
+    ]);
+    fakeShow({
+      extra: { backdrop_path: '/backdrop-1.jpg' },
+      id: 1,
+      seasons: [{ airDate: '2020-01-01', episodes: 10 }],
+    });
+    // The title art is only on TMDB's images call, made for artwork
+    onTmdb('/tv/1/images', {
+      backdrops: [],
+      logos: [{ file_path: '/logo-1.png', iso_639_1: 'en', vote_average: 5 }],
+      posters: [],
+    });
+    const spotlight = await json<StatsSpotlight>('2025/spotlight');
+    for (const end of [spotlight.first, spotlight.last]) {
+      expect(end?.tvSeries.titleTreatmentImage).toContain('/logo-1.png');
     }
   });
 });

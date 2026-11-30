@@ -6,7 +6,6 @@ import { fillLoginHref, loginHref } from '@/auth/loginHref';
 import ButtonContent from '@/components/ui/button/ButtonContent';
 import {
   BUTTON_ICON_SIZE,
-  type ButtonSize,
   buttonStyles,
 } from '@/components/ui/button/buttonStyles';
 import { userGlyph } from '@/components/ui/icon/glyphs';
@@ -21,13 +20,10 @@ import { userGlyph } from '@/components/ui/icon/glyphs';
  * @example
  * <LoginButton />
  */
-export default function LoginButton({
-  className,
-  size = 'md',
-}: Readonly<{ className?: string; size?: ButtonSize }>) {
+export default function LoginButton() {
   const pathname = usePathname();
   const href = loginHref(pathname);
-  const classes = buttonStyles({ className, size, variant: 'primary' });
+  const classes = buttonStyles({ size: 'md', variant: 'primary' });
   return (
     <a
       className={classes}
@@ -36,7 +32,7 @@ export default function LoginButton({
       onFocus={fillLoginHref}
       onPointerEnter={fillLoginHref}
     >
-      <ButtonContent icon={userGlyph} iconSize={BUTTON_ICON_SIZE[size]}>
+      <ButtonContent icon={userGlyph} iconSize={BUTTON_ICON_SIZE.md}>
         Sign in
       </ButtonContent>
     </a>

@@ -14,7 +14,6 @@ import {
   UP_NEXT_BODY,
   UP_NEXT_BOX,
   UP_NEXT_EPISODE,
-  UP_NEXT_EPISODE_END,
   UP_NEXT_FACTS,
   UP_NEXT_PROGRESS,
   UP_NEXT_START,
@@ -39,12 +38,9 @@ const PILL = cn(GHOST_FILL, 'h-7 w-52 max-w-full rounded-full md:h-8');
  */
 export default function UpNextCardGhost({
   actions,
-  episodeEnd,
 }: Readonly<{
   /** The controls' ghosts, top right (`ghostCircle`) */
   actions?: ReactNode;
-  /** A control's ghost at the end of the bar's episode line */
-  episodeEnd?: ReactNode;
 }>) {
   return (
     <div className={BOX} data-placeholder="up-next-card">
@@ -57,9 +53,6 @@ export default function UpNextCardGhost({
           <span className={UP_NEXT_EPISODE}>
             <Badge className="shrink-0" variant="code" />
             <TextLine className="text-title-3" width="w-32 md:w-40" />
-            {episodeEnd ? (
-              <span className={UP_NEXT_EPISODE_END}>{episodeEnd}</span>
-            ) : null}
           </span>
           <span className={UP_NEXT_PROGRESS}>
             <span className={PROGRESS_TRACK} />

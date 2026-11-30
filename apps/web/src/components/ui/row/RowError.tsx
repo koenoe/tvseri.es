@@ -44,8 +44,6 @@ type Props = Omit<RowHeading, 'count'> &
      * placeholder held, and the card centres in it
      */
     reserve?: string;
-    /** the row's switch, beside the title on desktop, so the failed row keeps it */
-    switcher?: ReactNode;
     tiles?: RowTiles;
   }> &
   State;
@@ -76,7 +74,6 @@ export default function RowError({
   onRetry,
   reserve,
   state,
-  switcher,
   tiles = 'poster',
   ...heading
 }: Props) {
@@ -98,7 +95,7 @@ export default function RowError({
       tiles={tiles}
       titleId={titleId}
     >
-      <RowHeader {...heading} switcher={switcher} titleId={titleId} />
+      <RowHeader {...heading} titleId={titleId} />
       {/*
         the slots start where the row's cards do (its look's rail offset, as
         Row and RowSkeleton), so a row that fails after its skeleton was on

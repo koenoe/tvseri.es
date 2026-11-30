@@ -96,7 +96,6 @@ describe('LaneRow', () => {
   it('without a title line the title stands alone, with no segments or count', () => {
     const { container } = render(
       <LaneRow
-        as="li"
         code="S04E02"
         end={eye}
         footnote={<p>Full season</p>}

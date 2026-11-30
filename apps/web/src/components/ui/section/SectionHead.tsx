@@ -43,7 +43,6 @@ const MAIN: SectionHeadLayout = {
  * row, then an optional end slot (a link, a count, a control). `size="side"` is the sidebars' title-3.
  */
 export default function SectionHead({
-  className,
   count,
   id,
   layout = MAIN,
@@ -52,7 +51,6 @@ export default function SectionHead({
   size = 'main',
   title,
 }: Readonly<{
-  className?: string;
   /**
    * the count right after the title ("Series 67"): a number is drawn as the
    * pill, a node as given
@@ -68,7 +66,7 @@ export default function SectionHead({
   size?: 'main' | 'side';
   title: ReactNode;
 }>) {
-  const rowClass = cn(layout.row, className);
+  const rowClass = cn(layout.row);
   const titleClass =
     size === 'side' ? 'whitespace-nowrap text-title-3' : layout.title;
   return (

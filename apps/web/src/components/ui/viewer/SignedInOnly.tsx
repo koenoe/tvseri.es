@@ -7,14 +7,6 @@ import { useIsSignedIn } from '@/lib/marking/hooks';
 
 import { VIEWER_REVEAL_CLASS } from './reveal';
 
-type Display = 'block' | 'flex' | 'inline-flex';
-
-const DISPLAY: Readonly<Record<Display, string>> = {
-  block: 'block',
-  flex: 'flex',
-  'inline-flex': 'inline-flex',
-};
-
 /**
  * Space or marks that exist only for a signed-in viewer, with no shift either
  * way. The cached shell can't know the viewer: on a hard load the root
@@ -27,12 +19,10 @@ const DISPLAY: Readonly<Record<Display, string>> = {
 export default function SignedInOnly({
   children,
   className,
-  display = 'block',
   placeholder,
 }: Readonly<{
   children?: ReactNode;
   className?: string;
-  display?: Display;
   /** `data-placeholder` for the placeholder-parity e2e checks. */
   placeholder?: string;
 }>) {
@@ -41,7 +31,7 @@ export default function SignedInOnly({
     return null;
   }
   if (signedIn) {
-    const shown = cn(DISPLAY[display], className);
+    const shown = cn('block', className);
     return (
       <span className={shown} data-placeholder={placeholder}>
         {children}
@@ -49,7 +39,7 @@ export default function SignedInOnly({
     );
   }
   const style = {
-    '--viewer-display': display,
+    '--viewer-display': 'block',
     display: 'none',
   } as CSSProperties;
   const revealed = cn(className, VIEWER_REVEAL_CLASS);

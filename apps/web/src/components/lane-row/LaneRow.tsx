@@ -9,8 +9,6 @@ import cn from '@/lib/cn';
 import type { LaneRowLayout } from './laneRowLayout';
 
 type Props = Readonly<{
-  /** `li` in a list of rows */
-  as?: 'div' | 'li';
   className?: string;
   /** The place's look (`laneRowLayout.ts`) */
   layout: LaneRowLayout;
@@ -45,7 +43,6 @@ type Props = Readonly<{
  *   layout={ALMOST_DONE_ROW} poster={art} progress={progress} title="Black Doves" />
  */
 export default function LaneRow({
-  as: Row = 'div',
   className,
   code,
   count,
@@ -68,7 +65,7 @@ export default function LaneRow({
     <b className={layout.title}>{title}</b>
   );
   return (
-    <Row className={row}>
+    <div className={row}>
       {href ? (
         <TileLink
           aria-label={title}
@@ -103,6 +100,6 @@ export default function LaneRow({
         {footnote}
       </Text>
       {end}
-    </Row>
+    </div>
   );
 }

@@ -22,7 +22,6 @@ const BACKGROUND_IMAGE_SIZES = '100vw';
  */
 export function getBackgroundImageProps(
   src: string,
-  sizes = BACKGROUND_IMAGE_SIZES,
   /**
    * How the caller's `<img>` loads. Not part of the result: in `next dev`,
    * `getImageProps` remembers it for its LCP check, which otherwise flags an
@@ -30,7 +29,13 @@ export function getBackgroundImageProps(
    */
   loading: 'eager' | 'lazy' = 'eager',
 ) {
-  const { props } = getImageProps({ alt: '', fill: true, loading, sizes, src });
+  const { props } = getImageProps({
+    alt: '',
+    fill: true,
+    loading,
+    sizes: BACKGROUND_IMAGE_SIZES,
+    src,
+  });
 
   return { sizes: props.sizes, src: props.src, srcSet: props.srcSet };
 }
@@ -39,20 +44,14 @@ export default function BackgroundImage({
   src,
   className,
   priority = false,
-  sizes,
   ...rest
 }: Readonly<
-  Omit<ComponentProps<'img'>, 'src'> & {
+  Omit<ComponentProps<'img'>, 'sizes' | 'src'> & {
     src: string;
     priority?: boolean;
-    sizes?: string;
   }
 >) {
-  const image = getBackgroundImageProps(
-    src,
-    sizes,
-    priority ? 'eager' : 'lazy',
-  );
+  const image = getBackgroundImageProps(src, priority ? 'eager' : 'lazy');
   const fetchPriority = priority ? 'high' : 'auto';
   const classes = cn(
     'relative h-full w-full select-none object-cover object-top',

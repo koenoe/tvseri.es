@@ -119,7 +119,9 @@ describe('readThrough', () => {
             return loaded.value;
           });
           const undo = failCache(fails);
-          const result = await settle(readThrough('k', seconds, loads));
+          // `false` (not stored) is a function's answer, never a constant
+          const ttlOf = seconds === false ? () => false as const : seconds;
+          const result = await settle(readThrough('k', ttlOf, loads));
           undo();
 
           const seen = fails.reads ? 'none' : before.state;

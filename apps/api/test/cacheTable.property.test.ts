@@ -222,9 +222,9 @@ describe('the asOf guard', () => {
           );
         }
         // No value from a read that started before the last invalidation
-        const lastInvalidation = ops.findLastIndex(
-          (step) => step.kind === 'invalidate',
-        );
+        const lastInvalidation = ops
+          .map((step) => step.kind)
+          .lastIndexOf('invalidate');
         const after = ops.slice(lastInvalidation + 1);
         const invalidatedAt = ops[lastInvalidation]?.asOf ?? 0;
         const value = await getCacheItem('k');

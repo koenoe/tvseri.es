@@ -55,6 +55,9 @@ describe('the cacheLife profiles the web uses', () => {
     fc.assert(
       fc.property(fc.constantFrom(...usedProfiles), (profile) => {
         const life = lifeOf(profile);
+        if (!life) {
+          throw new Error(`next.config.ts has no ${profile} profile`);
+        }
         const { maxAge, sMaxAge } = CACHE_LIFE[profile];
         expect(life.stale).toBe(maxAge);
         expect(life.revalidate).toBe(sMaxAge);

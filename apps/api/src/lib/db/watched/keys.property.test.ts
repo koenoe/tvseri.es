@@ -28,8 +28,16 @@ describe('Watched sort keys (counters-6)', () => {
   });
 
   it("a season's gsi1 prefix matches only that season's episodes", () => {
+    // Two seasons drawn alone rarely share digits: half the pairs are a
+    // season and one that starts with its digits (100 and 1000-1009)
+    const seasonPair = fc.oneof(
+      fc.tuple(season, season),
+      fc
+        .tuple(fc.integer({ max: 210, min: 0 }), fc.integer({ max: 9, min: 0 }))
+        .map(([s, digit]) => [s, s * 10 + digit] as const),
+    );
     fc.assert(
-      fc.property(season, season, episode, (s, other, e) => {
+      fc.property(seasonPair, episode, ([s, other], e) => {
         expect(episodeIndexSk(other, e).startsWith(seasonIndexPrefix(s))).toBe(
           s === other,
         );

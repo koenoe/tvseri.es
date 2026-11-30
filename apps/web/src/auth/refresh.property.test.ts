@@ -12,7 +12,6 @@ type Answer = Awaited<ReturnType<RefresherDeps['refresh']>>;
 const SEED = { seed: 20261130 };
 const NOW_MS = 1_800_000_000_000;
 
-
 const issued = (token: string, expiresIn = 3600): Answer => ({
   err: false,
   tokens: {
@@ -164,6 +163,41 @@ describe('createRefresher: single flight per refresh token', () => {
         },
       ),
       { ...SEED, numRuns: 100 },
+    );
+  });
+
+  // A full map drops its oldest entries. A token asked again after its
+  // verdict went stale is the newest entry, so it must not be the one dropped.
+  it('drops the oldest entry from a full map, not one just asked again', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 6, min: 3 }),
+        fc.constantFrom('refreshed', 'rejected'),
+        async (maxEntries, verdict) => {
+          const clock = { ms: NOW_MS };
+          const refresh = vi.fn((t: string) => answerFor(verdict, t));
+          const refresher = createRefresher(
+            { now: () => clock.ms, refresh },
+            { maxEntries },
+          );
+          await refresher('t0');
+          clock.ms += 31_000;
+          // Fresh verdicts for other tokens, while t0's goes stale
+          for (let i = 1; i <= maxEntries - 2; i++) {
+            await refresher(`t${i}`);
+          }
+          // t0 again: asked anew, now the newest entry
+          await refresher('t0');
+          // Fill the map, then one more token makes it drop the oldest
+          await refresher('fill');
+          await refresher('one-more');
+          refresh.mockClear();
+
+          await refresher('t0');
+          expect(refresh).not.toHaveBeenCalled();
+        },
+      ),
+      { ...SEED, numRuns: 20 },
     );
   });
 });

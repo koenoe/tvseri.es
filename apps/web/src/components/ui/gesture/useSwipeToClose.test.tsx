@@ -7,15 +7,20 @@ import useSwipeToClose, { type SwipeRelease } from './useSwipeToClose';
 
 function Layer({
   onMove,
+  onPress,
   onRelease,
 }: Readonly<{
   onMove: (dy: number) => void;
   onRelease: (release: SwipeRelease | null) => void;
+  onPress?: () => void;
 }>) {
   const handlers = useSwipeToClose({ onMove, onRelease });
   return (
     <div data-testid="layer" {...handlers}>
       sheet
+      <button onClick={onPress} type="button">
+        Watched next episode
+      </button>
     </div>
   );
 }
@@ -27,9 +32,10 @@ const SECOND = finger(2, false);
 
 function draw() {
   const onMove = vi.fn();
+  const onPress = vi.fn();
   const onRelease = vi.fn();
-  render(<Layer onMove={onMove} onRelease={onRelease} />);
-  return { layer: screen.getByTestId('layer'), onMove, onRelease };
+  render(<Layer onMove={onMove} onPress={onPress} onRelease={onRelease} />);
+  return { layer: screen.getByTestId('layer'), onMove, onPress, onRelease };
 }
 
 describe('useSwipeToClose', () => {
@@ -65,5 +71,22 @@ describe('useSwipeToClose', () => {
     fireEvent.pointerMove(layer, { ...FIRST, clientX: 50, clientY: 150 });
     expect(onMove).toHaveBeenLastCalledWith(50);
     expect(onRelease).not.toHaveBeenCalled();
+  });
+
+  // A short swipe that settles the sheet back still ends in the click the
+  // browser sends on the finger's lift: it must not press the key under it
+  it('a swipe that starts on a button swallows its click; the next tap presses it', () => {
+    const { onPress } = draw();
+    const key = screen.getByRole('button', { name: 'Watched next episode' });
+    fireEvent.pointerDown(key, { ...FIRST, clientX: 50, clientY: 100 });
+    fireEvent.pointerMove(key, { ...FIRST, clientX: 50, clientY: 130 });
+    fireEvent.pointerUp(key, { ...FIRST, clientX: 50, clientY: 130 });
+    fireEvent.click(key);
+    expect(onPress).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(key, { ...FIRST, clientX: 50, clientY: 100 });
+    fireEvent.pointerUp(key, { ...FIRST, clientX: 50, clientY: 100 });
+    fireEvent.click(key);
+    expect(onPress).toHaveBeenCalledOnce();
   });
 });

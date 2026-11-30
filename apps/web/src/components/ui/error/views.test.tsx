@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
 
 import AppErrorView from './AppErrorView';
+import DataDownView from './DataDownView';
 import ForbiddenView from './ForbiddenView';
 import NotFoundView from './NotFoundView';
 import type { NotFoundShow } from './notFoundShow';
@@ -148,6 +149,7 @@ describe('the site footer under an error view', () => {
     ['401', () => <UnauthorizedView variant="default" />],
     ['403', () => <ForbiddenView />],
     ['500', () => <AppErrorView error={new Error('boom')} retry={vi.fn()} />],
+    ['data down', () => <DataDownView />],
   ])('the %s hides the footer with its own rule', (_, view) => {
     setOnline(true);
     const { container } = render(view());

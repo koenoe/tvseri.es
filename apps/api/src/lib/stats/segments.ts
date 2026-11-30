@@ -16,6 +16,7 @@ import type {
   WatchedItem,
 } from '@tvseri.es/schemas';
 import {
+  addDaysUtc,
   buildPosterImageUrl,
   DAY_MS,
   dayKeyIn,
@@ -244,10 +245,9 @@ export const calculateWhen = (
     if (local.hour >= DAY_STARTS_AT_HOUR && local.hour < DAY_ENDS_AT_HOUR) {
       daytime[local.weekday >= 5 ? 'weekend' : 'weekday'] += 1;
     }
-    const evening = dayKeyIn(
-      item.watchedAt - NIGHT_ENDS_AT_HOUR * 60 * 60 * 1000,
-      timeZone,
-    );
+    // By the local clock: on a DST day five hours back is not 05:00
+    const day = dayKeyIn(item.watchedAt, timeZone);
+    const evening = local.hour < NIGHT_ENDS_AT_HOUR ? addDaysUtc(day, -1) : day;
     nights.set(evening, [...(nights.get(evening) ?? []), item]);
   }
 

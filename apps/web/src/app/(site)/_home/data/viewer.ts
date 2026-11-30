@@ -43,8 +43,14 @@ const viewerRows = cache((accessToken: string, day: string): HomeRows => {
     PLAN_WAIT_MS,
     null,
   );
-  const ownPaths = Promise.all([shared.toy, library]).then(([toy, ids]) =>
-    ids && isConnectedBy(toy) ? getOwnPaths(ids, day, sharedStart(toy)) : [],
+  // a cold Connected by search can take the read's whole timeout: the toy
+  // waits for it as long as for the library, then plans the day's paths
+  const ownPaths = within(
+    Promise.all([shared.toy, library]).then(([toy, ids]) =>
+      ids && isConnectedBy(toy) ? getOwnPaths(ids, day, sharedStart(toy)) : [],
+    ),
+    PLAN_WAIT_MS,
+    [],
   );
   return planHome(shared, {
     becauseYouWatched: readBecauseYouWatched(accessToken, day),

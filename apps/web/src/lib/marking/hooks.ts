@@ -236,7 +236,9 @@ export function useLoadLibraryIds(): void {
  * One answer from the viewer's library (a primitive: "is 7 watched?", a
  * relation), re-rendering only when that answer changes. `fallback`
  * until the library is known, signed out, and on the server and during
- * hydration.
+ * hydration: the ids load in the browser, and a boundary that hydrates late
+ * must not draw them yet, or it would not match the cached HTML (hydration
+ * mismatch).
  *
  * @example
  * const watched = useLibrarySelect((ids) => librarySets(ids).watched.has(id), false);

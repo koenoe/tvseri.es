@@ -1,7 +1,13 @@
 import { UnresolvedKeySchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import { ask, failureOf, parseJson, readFailure } from '@/lib/connections/http';
+import {
+  type Answer,
+  ask,
+  failureOf,
+  parseJson,
+  readFailure,
+} from '@/lib/connections/http';
 import type { CookieJar } from '@/lib/connections/jar';
 import type { ReadFailure } from '@/lib/connections/reader';
 
@@ -111,6 +117,14 @@ const END: ActivityPage = {
   total: null,
 };
 
+/**
+ * An expired access token may be answered 401 or 403, so both renew it. Only
+ * a refusal of the new one says anything: 401 signed out, 403 an edge.
+ */
+const TOKEN_REFUSED: ReadonlySet<number> = new Set([401, 403]);
+
+type Refused = Readonly<{ ok: false; refused: Answer }>;
+
 const accessToken = (jar: CookieJar) =>
   jar.cookies().find((cookie) => cookie.name === ACCESS_TOKEN)?.value;
 
@@ -146,7 +160,7 @@ const renewAccessToken = async (
 const readOnce = async (
   jar: CookieJar,
   page: number,
-): Promise<ActivityPage | ReadFailure> => {
+): Promise<ActivityPage | ReadFailure | Refused> => {
   const key = await clientKey();
   if (!key) {
     return readFailure('unavailable');
@@ -180,6 +194,9 @@ const readOnce = async (
     dropClientKey();
     return readFailure('unavailable');
   }
+  if (TOKEN_REFUSED.has(status)) {
+    return { ok: false, refused: answer };
+  }
   if (status < 200 || status >= 300) {
     return failureOf(answer, { label: LABEL });
   }
@@ -208,9 +225,15 @@ export const readActivityPage = async (
   page: number,
 ): Promise<ActivityPage | ReadFailure> => {
   const read = await readOnce(jar, page);
-  if (read.ok || read.reason !== 'signed-out') {
+  if (!('refused' in read)) {
     return read;
   }
   const renewed = await renewAccessToken(jar);
-  return renewed.ok ? readOnce(jar, page) : renewed;
+  if (!renewed.ok) {
+    return renewed;
+  }
+  const again = await readOnce(jar, page);
+  return 'refused' in again
+    ? failureOf(again.refused, { label: LABEL })
+    : again;
 };

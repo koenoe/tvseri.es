@@ -364,13 +364,27 @@ describe('an expired access token', () => {
     });
   });
 
-  it('renews nothing on a 403 from the history: an edge, not the token', async () => {
-    const asked = serve(RENEWED, [() => new Response(null, { status: 403 })]);
+  it.each([401, 403])(
+    'is renewed when the history answers %s, and the page read again',
+    async (status) => {
+      const asked = serve(RENEWED, [() => new Response(null, { status })]);
+      expect(await readActivityPage(jar(), 0)).toMatchObject({ ok: true });
+      expect(asked.map((url) => new URL(url).host)).toEqual([
+        'activity.api.bbc.co.uk',
+        'session.bbc.co.uk',
+        'activity.api.bbc.co.uk',
+      ]);
+    },
+  );
+
+  it('reads a 403 with the new token as an edge, never signed out', async () => {
+    const FORBIDDEN = () => new Response(null, { status: 403 });
+    const asked = serve(RENEWED, [FORBIDDEN, FORBIDDEN]);
     expect(await readActivityPage(jar(), 0)).toEqual({
       ok: false,
       reason: 'read-failed',
     });
-    expect(asked).toHaveLength(1);
+    expect(asked.filter((url) => url.startsWith(SESSION))).toHaveLength(1);
   });
 
   it('tries later when the session service is down: the viewer may still be signed in', async () => {

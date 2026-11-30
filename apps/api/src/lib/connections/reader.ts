@@ -113,6 +113,21 @@ export type ReadPageOptions = Readonly<{
   readPast?: ReadonlySet<string>;
 }>;
 
+/**
+ * An open that failed after the service renewed the session on the way
+ * (HBO Max's bootstrap, Disney+'s refresh): the renewal, for the sync to
+ * store all the same
+ */
+export type OpenFailure = ReadFailure & Readonly<{ secret?: string }>;
+
+/** `failure`, carrying `renewed` when the open renewed the stored session */
+export const openFailure = (
+  failure: ReadFailure,
+  stored: string,
+  renewed: string,
+): OpenFailure =>
+  renewed === stored ? failure : { ...failure, secret: renewed };
+
 export type PageRead =
   | Readonly<{
       ok: true;
@@ -167,7 +182,7 @@ export type ServiceReader = Readonly<{
   open: (
     secret: string,
     profileId: string,
-  ) => Promise<Readonly<{ ok: true; session: HistorySession }> | ReadFailure>;
+  ) => Promise<Readonly<{ ok: true; session: HistorySession }> | OpenFailure>;
   /** Where the synced episodes (and review picks) say they were watched */
   watchProvider: WatchProvider;
 }>;

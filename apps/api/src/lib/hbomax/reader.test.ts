@@ -264,6 +264,16 @@ describe('a bearer HBO Max renews on a read', () => {
     expect(session.secret).toBe(RENEWED);
   });
 
+  it('comes back with an open that fails after it, so the sync keeps it', async () => {
+    hbo.state.renewals.set(BOOTSTRAP, { bearer: RENEWED, line: renewedLine });
+    hbo.state.selectedProfileId = 'profile-beth';
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+      ok: false,
+      reason: 'profile-changed',
+      secret: RENEWED,
+    });
+  });
+
   it('is taken from the bootstrap, before the session is routed', async () => {
     hbo.state.renewals.set(BOOTSTRAP, { bearer: RENEWED, line: renewedLine });
     expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({

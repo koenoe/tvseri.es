@@ -4,10 +4,11 @@ import { hboRow } from '@tvseri.es/import';
 import { readFailure } from '@/lib/connections/http';
 import { createPacer } from '@/lib/connections/pace';
 import { noneNamed } from '@/lib/connections/plays';
-import type {
-  HistoryEntry,
-  ReadFailure,
-  ServiceReader,
+import {
+  type HistoryEntry,
+  openFailure,
+  type ReadFailure,
+  type ServiceReader,
 } from '@/lib/connections/reader';
 import { type SweepRead, sweptPages } from '@/lib/connections/sweptPages';
 
@@ -166,7 +167,11 @@ export const hbomaxReader: ServiceReader = {
     // The token reads whichever profile is selected now: on another, its
     // plays would be synced as this member's
     if (opened.me.profileId !== profileId) {
-      return readFailure('profile-changed');
+      return openFailure(
+        readFailure('profile-changed'),
+        secret,
+        opened.session.bearer,
+      );
     }
     const { session } = opened;
     // Unread, it's taken as a kids one: that costs only its own listing

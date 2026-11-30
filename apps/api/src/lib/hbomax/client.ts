@@ -10,7 +10,11 @@ import {
   readFailure,
 } from '@/lib/connections/http';
 import { jarHeader, renewedCookie } from '@/lib/connections/jar';
-import type { ReadFailure } from '@/lib/connections/reader';
+import {
+  type OpenFailure,
+  openFailure,
+  type ReadFailure,
+} from '@/lib/connections/reader';
 
 /**
  * HBO Max's bolt API, read the way its web app does. The browser's session
@@ -282,7 +286,7 @@ const TERRITORY = /^[A-Za-z]{2}$/;
 export const openHbo = async (
   stored: string,
 ): Promise<
-  Readonly<{ me: HboMe; ok: true; session: HboSession }> | ReadFailure
+  Readonly<{ me: HboMe; ok: true; session: HboSession }> | OpenFailure
 > => {
   const deviceId = randomUUID();
   // No session to renew yet: the bootstrap's renewal is carried into it
@@ -306,7 +310,7 @@ export const openHbo = async (
   }
   const routed = v.safeParse(RoutingSchema, boot.body);
   if (!routed.success) {
-    return readFailure('changed');
+    return openFailure(readFailure('changed'), stored, bearer);
   }
   const { domain, env, homeMarket, tenant } = routed.output.routing;
   const hosts: HboHosts = {
@@ -323,7 +327,7 @@ export const openHbo = async (
   };
   const read = await readMe(session);
   if (!read.ok) {
-    return read;
+    return openFailure(read, stored, session.bearer);
   }
   const { territory } = read.me;
   return {

@@ -2,7 +2,11 @@ import { DISNEY_PLUS_WATCH_PROVIDER } from '@tvseri.es/constants';
 
 import { readFailure } from '@/lib/connections/http';
 import { createPacer } from '@/lib/connections/pace';
-import type { HistoryEntry, ServiceReader } from '@/lib/connections/reader';
+import {
+  type HistoryEntry,
+  openFailure,
+  type ServiceReader,
+} from '@/lib/connections/reader';
 import { sweptPages } from '@/lib/connections/sweptPages';
 
 import { LABEL, readProfile, refresh } from './client';
@@ -62,12 +66,16 @@ export const disneyReader: ServiceReader = {
     }
     const profile = await readProfile(refreshed.session);
     if (!profile.ok) {
-      return profile;
+      return openFailure(profile, secret, refreshed.refreshToken);
     }
     // Tokens are minted per profile: another one's plays would be synced as
     // this member's
     if (profile.id !== profileId) {
-      return readFailure('profile-changed');
+      return openFailure(
+        readFailure('profile-changed'),
+        secret,
+        refreshed.refreshToken,
+      );
     }
     const { session } = refreshed;
     const pace = createPacer(undefined, undefined, aboutASecond);

@@ -9,6 +9,8 @@ import { newestFirst } from '@/lib/connections/plays';
 import {
   type HistoryEntry,
   NO_PROFILE,
+  type OpenFailure,
+  openFailure,
   type PageCursor,
   type PageRead,
   type ReadFailure,
@@ -101,7 +103,7 @@ const decode = (token: string): Position => {
 
 const opened = async (
   token: string,
-): Promise<Readonly<{ ok: true; uts: Uts }> | ReadFailure> => {
+): Promise<Readonly<{ ok: true; uts: Uts }> | OpenFailure> => {
   const bootstrap = await readBootstrap();
   if (!bootstrap.ok) {
     return bootstrap;
@@ -110,7 +112,9 @@ const opened = async (
   // An anonymous shelf looks like an empty history: only Apple's word on
   // the token tells them apart
   const signedIn = await checkSignedIn(uts);
-  return signedIn.ok ? { ok: true, uts } : signedIn;
+  return signedIn.ok
+    ? { ok: true, uts }
+    : openFailure(signedIn, token, uts.token);
 };
 
 type Past = Readonly<{

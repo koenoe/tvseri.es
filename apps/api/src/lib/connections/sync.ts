@@ -433,8 +433,12 @@ const open = async (
   }
   const opened = await reader.open(secret.plaintext, connection.profileId);
   if (!opened.ok) {
+    const kept =
+      opened.secret === undefined ||
+      opened.secret === secret.plaintext ||
+      (await keepSecret(run, sync, secret, opened.secret));
     secret.close();
-    return onReadFailure(run, sync, opened, 'open');
+    return kept ? onReadFailure(run, sync, opened, 'open') : 'stale';
   }
   const { session } = opened;
   if (

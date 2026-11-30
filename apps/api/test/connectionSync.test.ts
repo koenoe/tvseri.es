@@ -2273,6 +2273,32 @@ describe('a sync through any reader', () => {
     );
   });
 
+  // HBO Max's bootstrap or Disney+'s refresh renews before the profile check
+  it('stores a session the service renewed on an open that then failed', async () => {
+    await seedConnection();
+    const renewed = JSON.stringify([{ ...JAR[0]!, value: 'renewed' }]);
+    const reader: ServiceReader = {
+      ...fakeReader([], []),
+      open: async () => ({
+        ok: false,
+        reason: 'profile-changed',
+        secret: renewed,
+      }),
+    };
+    await syncNow();
+    expect(
+      await runSync(queued()[0]!, () => true, {
+        ...noPause,
+        readerOf: () => reader,
+      }),
+    ).toBe('failed');
+    const stored = await getConnection(USER_ID, 'netflix');
+    expect(stored?.sync).toMatchObject({ error: 'profile-changed' });
+    expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
+      renewed,
+    );
+  });
+
   it('stores a session the service renewed while reading a page (Prime Video renews on every read)', async () => {
     await seedConnection();
     let secret = JSON.stringify(JAR);

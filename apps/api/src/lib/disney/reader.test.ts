@@ -194,11 +194,14 @@ describe('disneyReader.open', () => {
     });
   });
 
+  // The refresh minted a new token before the profile was read: the sync
+  // keeps it all the same
   it('refuses a session that now reads another profile', async () => {
     disney.state.refreshTokens.set('kids-token', 'profile-kids');
     expect(await disneyReader.open('kids-token', 'profile-koen')).toEqual({
       ok: false,
       reason: 'profile-changed',
+      secret: 'fake-refresh-1',
     });
   });
 });

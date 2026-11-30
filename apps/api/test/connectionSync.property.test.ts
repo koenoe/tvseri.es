@@ -502,7 +502,7 @@ const expectedOf = (
       } else if (notThisShow) {
         rejected += 1;
       } else {
-        const episode = entry.row.episode.slice('Episode '.length);
+        const episode = String(entry.row.episode).slice('Episode '.length);
         // A page's batch takes an episode once: a second play of it on the
         // same page counts nowhere (reported: it is skipped on a later page)
         if (onPage.has(episode)) {

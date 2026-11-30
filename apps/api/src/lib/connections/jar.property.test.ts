@@ -93,7 +93,7 @@ const lineArb = fc
       'expires-past',
     ),
     flags: fc.subarray(['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/a']),
-    name: fc.constantFrom('a', 'b', 'c', 'session'),
+    name: fc.constantFrom<string>('a', 'b', 'c', 'session'),
     value: tokenArb,
   })
   .map((line) => {

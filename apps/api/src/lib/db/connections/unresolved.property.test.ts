@@ -25,7 +25,7 @@ fc.configureGlobal({ seed: 20261130 });
 const USER = 'user-1';
 const NOW = Date.parse('2026-11-19T12:00:00Z');
 
-const connectionItem = (runId: string) => ({
+const connectionItem = (runId: string, chainId = runId) => ({
   createdAt: NOW,
   lastSyncedAt: null,
   latestEpisodeTitle: null,
@@ -39,7 +39,7 @@ const connectionItem = (runId: string) => ({
   sk: 'SERVICE#netflix',
   status: 'ok',
   sync: {
-    chainId: runId,
+    chainId,
     error: null,
     films: 0,
     finishedAt: null,
@@ -76,7 +76,13 @@ const problemOf = (kind: Kind) =>
           after: { episodeNumber: 2, seasonNumber: 1 },
           episode: { episodeNumber: 1, seasonNumber: 1, title: 'E1' },
           kind,
-          series: { id: 1, posterPath: null, title: 'Show', year: null },
+          series: {
+            id: 1,
+            network: null,
+            posterImage: null,
+            title: 'Show',
+            year: null,
+          },
         };
 
 type Step =
@@ -299,37 +305,23 @@ describe('the review list (property)', () => {
                   // Nothing of the group stays open
                   for (const id of openIds()) {
                     const kind = openBy.get(id)?.kind ?? 'series-not-found';
-                    expect(kinds === null || !kinds.includes(kind)).toBe(true);
+                    expect(kinds == null || !kinds.includes(kind)).toBe(true);
                   }
                 }
               } else if (step.op === 'disconnect') {
                 await deleteConnection(USER, 'netflix');
                 connected = false;
               } else if (step.op === 'relink') {
-                db.seed('Connections', [connectionItem(`run-${run}`)]);
-                const [item] = items().filter(
-                  (row) => row.sk === 'SERVICE#netflix',
-                );
                 db.seed('Connections', [
-                  {
-                    ...item,
-                    sync: { ...item?.sync, chainId: `chain-${chain}` },
-                  },
+                  connectionItem(`run-${run}`, `chain-${chain}`),
                 ]);
                 connected = true;
               } else {
                 run += 1;
                 chain = step.sameChain ? chain : run;
                 if (connected) {
-                  db.seed('Connections', [connectionItem(`run-${run}`)]);
-                  const [item] = items().filter(
-                    (row) => row.sk === 'SERVICE#netflix',
-                  );
                   db.seed('Connections', [
-                    {
-                      ...item,
-                      sync: { ...item?.sync, chainId: `chain-${chain}` },
-                    },
+                    connectionItem(`run-${run}`, `chain-${chain}`),
                   ]);
                 }
               }

@@ -85,6 +85,16 @@ describe('heavy semaphore', () => {
     expect(pruneStale(dir, fakeLiveness([]))).toHaveLength(1);
   });
 
+  it('keeps a lock an older wrapper wrote while its one child runs', () => {
+    const child = { lstart: 'child', pid: 77 };
+    writeJsonAtomic(join(dir, 'slots', 'slot-0.json'), {
+      ...record(1, 1),
+      child,
+    });
+    expect(pruneStale(dir, fakeLiveness([child]))).toHaveLength(0);
+    expect(pruneStale(dir, fakeLiveness([]))).toHaveLength(1);
+  });
+
   it('drops tickets of waiters that are gone', () => {
     const ghost = record(5, 5);
     const ticket = enqueue(dir, ghost);

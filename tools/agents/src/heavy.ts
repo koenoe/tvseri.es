@@ -23,6 +23,8 @@ export type HeavyRecord = Readonly<{
   branch: string;
   /** The heavy commands running (the lock stays valid while any runs, even if the wrapper dies). */
   children?: readonly ProcIdentity[];
+  /** The one child an older wrapper records (other worktrees may run one) */
+  child?: ProcIdentity;
   command: string;
   heartbeatAt: string;
   id: string;
@@ -59,7 +61,9 @@ export const readConfig = (
 
 const isRecordLive = (record: HeavyRecord, live: Liveness): boolean =>
   live.isSame(record) ||
-  (record.children ?? []).some((child) => live.isSame(child));
+  [...(record.children ?? []), ...(record.child ? [record.child] : [])].some(
+    (child) => live.isSame(child),
+  );
 
 type Loaded = Readonly<{ path: string; record: HeavyRecord }>;
 

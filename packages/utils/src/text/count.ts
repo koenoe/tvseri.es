@@ -1,7 +1,12 @@
-const GROUPED = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+// Made on first use: the first Intl object loads ICU data (~15-25 ms), which
+// a Lambda that never formats a count shouldn't pay at init
+let grouped: Intl.NumberFormat | undefined;
 
 /** 10927 → "10,927" */
-export const formatGrouped = (value: number): string => GROUPED.format(value);
+export const formatGrouped = (value: number): string => {
+  grouped ??= new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+  return grouped.format(value);
+};
 
 /**
  * The noun alone, for a count drawn on its own (a rolling number):

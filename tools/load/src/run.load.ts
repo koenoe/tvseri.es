@@ -16,6 +16,8 @@
  *   and CloudFront's `short` copies are inside their stale window.
  * - `outage`: the clock jumps to 35 minutes after the next UTC midnight and
  *   every upstream call answers 429 (`Retry-After: 30`) for the whole run.
+ * - `hot` (hot.load.ts): one warm instance, per request kind: DynamoDB
+ *   commands and round trips, upstream calls.
  *
  * Output: one JSON line per scenario on stdout, and appended to LOAD_OUT
  * when set.
@@ -62,9 +64,10 @@ const PREFILL_SHOWS = env('LOAD_PREFILL_SHOWS', 300);
 const INSTANCES = env('LOAD_INSTANCES', 10);
 const TMDB_LIMIT = env('LOAD_TMDB_LIMIT', 40);
 const USERS = 40;
-const SCENARIOS = (process.env.LOAD_SCENARIO ?? 'warm,expiry,outage').split(
-  ',',
-);
+// `hot` is hot.load.ts's
+const SCENARIOS = (process.env.LOAD_SCENARIO ?? 'warm,expiry,outage')
+  .split(',')
+  .filter((scenario) => scenario !== 'hot');
 
 const TMDB = 'api.themoviedb.org';
 const DAY_MS = 86_400_000;

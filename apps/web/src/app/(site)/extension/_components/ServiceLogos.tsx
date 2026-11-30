@@ -9,6 +9,7 @@ import AppTile from '@/components/brand/AppTile';
 const TILE = 'size-10 rounded-[11px] md:size-11 md:rounded-12';
 
 const GLYPH: Readonly<Record<ConnectionService, string>> = {
+  appletv: 'size-[23.3px] md:size-[25.7px]',
   bbc: 'size-[23.3px] md:size-[25.7px]',
   netflix: 'size-[23.3px] md:size-[25.7px]',
   prime: 'w-[30px] md:w-[33px]',

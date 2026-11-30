@@ -14,6 +14,11 @@ export type ConnectedService = AppBrandLook &
     copy: Readonly<{
       /** The live card's spotlight overline */
       activityHeading: string;
+      /**
+       * How far back's line for Everything, when the history isn't one list
+       * the service keeps whole (Apple TV+)
+       */
+      everything?: string;
       /** Null for a service whose reader stores no profile (BBC iPlayer) */
       profileTitle: string | null;
       /** Above the connected body once the service signed the session out */

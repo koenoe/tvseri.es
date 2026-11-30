@@ -288,6 +288,7 @@ describe('counts per source (GET /user/:id/watched/sources)', () => {
   };
   const CASE_COUNTS = {
     sources: {
+      'appletv-sync': 0,
       'bbc-sync': 1,
       csv: 2,
       here: 1,

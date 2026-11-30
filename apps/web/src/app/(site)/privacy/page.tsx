@@ -106,8 +106,9 @@ export default function PrivacyPage() {
               </li>
               <li>
                 Then it sends all of that service’s cookies (Netflix, BBC
-                iPlayer or Prime Video) and your browser’s user agent to us
-                once, over HTTPS, with a one-time code. Never your password.
+                iPlayer, Prime Video or Apple TV+) and your browser’s user agent
+                to us once, over HTTPS, with a one-time code. Never your
+                password.
               </li>
               <li>
                 We check they work, encrypt the cookies (AES-256-GCM, with a key
@@ -172,8 +173,8 @@ export default function PrivacyPage() {
               <li>OMDb, for IMDb ratings. We ask about series, never you.</li>
               <li>Plex, if connected: it sends us your plays.</li>
               <li>
-                Netflix, BBC iPlayer and Prime Video, if connected: our sync
-                reads your watch history there, signed in as you.
+                Netflix, BBC iPlayer, Prime Video and Apple TV+, if connected:
+                our sync reads your watch history there, signed in as you.
               </li>
             </ul>
           </PrivacySection>

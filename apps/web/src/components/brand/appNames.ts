@@ -9,6 +9,7 @@ export type AppBrand = 'plex' | ConnectionService;
  * every page, and the logos' SVG paths would ride along into each page's JS.
  */
 export const APP_NAMES: Readonly<Record<AppBrand, string>> = {
+  appletv: 'Apple TV+',
   bbc: 'BBC iPlayer',
   netflix: 'Netflix',
   plex: 'Plex',

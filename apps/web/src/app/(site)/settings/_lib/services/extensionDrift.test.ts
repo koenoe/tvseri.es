@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import {
   CONNECTION_SERVICES,
   ConnectionLinkCheckRequestSchema,
+  type ConnectionService,
   LINK_CODE_LIFETIME_MS,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
@@ -55,12 +56,31 @@ describe('the extension and the site', () => {
     expect(SERVICES[id]?.site).toBe(card.site);
   });
 
+  /**
+   * Whether a service's session sits on subdomains too, so the extension
+   * asks for them as well. Apple TV's is on tv.apple.com alone: asking for
+   * more would read cookies it never needs.
+   */
+  const SUBDOMAINS: Readonly<Record<ConnectionService, boolean>> = {
+    appletv: false,
+    bbc: true,
+    netflix: true,
+    prime: true,
+  };
+
   it.each(CONNECTION_SERVICES)(
-    'may read %s’s cookies: its domain and every subdomain',
+    'may read %s’s cookies: its domain, and its subdomains when the session is there',
     (id) => {
       const domain = SERVICES[id]?.cookieDomain;
-      expect(manifest.host_permissions).toContain(`https://${domain}/*`);
-      expect(manifest.host_permissions).toContain(`https://*.${domain}/*`);
+      const own = manifest.host_permissions.filter(
+        (host) =>
+          host === `https://${domain}/*` || host.endsWith(`.${domain}/*`),
+      );
+      expect(own).toEqual(
+        SUBDOMAINS[id]
+          ? [`https://${domain}/*`, `https://*.${domain}/*`]
+          : [`https://${domain}/*`],
+      );
     },
   );
 

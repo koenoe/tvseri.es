@@ -3,6 +3,14 @@
 // keeps the signed-out error honest: the link route test-reads the jar
 // anyway. Logos are simple-icons (CC0).
 export const SERVICES = {
+  appletv: {
+    cookieDomain: 'tv.apple.com',
+    logo: 'icons/services/appletv.svg',
+    name: 'Apple TV+',
+    sessionCookie: 'media-user-token',
+    shortName: 'Apple TV+',
+    site: 'tv.apple.com',
+  },
   bbc: {
     cookieDomain: 'bbc.co.uk',
     logo: 'icons/services/bbc.svg',
@@ -33,7 +41,7 @@ export const SERVICES = {
  * The order the popup lists them in: the site's (most used first, as
  * Connected apps does). Not the object's keys: those stay sorted
  */
-export const SERVICE_IDS = ['netflix', 'prime', 'bbc'];
+export const SERVICE_IDS = ['netflix', 'prime', 'bbc', 'appletv'];
 
 /** The site's link route for a service */
 export const linkPath = (service) => `/api/connections/${service}/link`;

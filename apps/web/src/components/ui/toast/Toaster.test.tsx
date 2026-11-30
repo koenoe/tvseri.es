@@ -2,7 +2,15 @@
 import { act, render } from '@testing-library/react';
 import { MotionGlobalConfig } from 'motion/react';
 import { toast } from 'sonner';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { showToast } from './showToast';
 import Toaster from './Toaster';
@@ -46,5 +54,21 @@ describe('Toaster', () => {
     expect(list.style.getPropertyValue('--offset-right')).toContain(
       'var(--scroll-lock-gap, 0px)',
     );
+  });
+});
+
+describe('the toast code', () => {
+  // sonner and the card are no part of any page's first load
+  it('stays out until a toast or idle asks for it', async () => {
+    vi.resetModules();
+    let loaded = false;
+    vi.doMock('sonner', async (original) => {
+      loaded = true;
+      return original();
+    });
+    await import('./Toaster');
+    await import('./showToast');
+    expect(loaded).toBe(false);
+    vi.doUnmock('sonner');
   });
 });

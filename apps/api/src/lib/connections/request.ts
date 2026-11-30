@@ -38,12 +38,21 @@ export const queueSync = async (
   options: Readonly<{
     /** How long the run waits in the queue first (the nightly spreads them) */
     delaySeconds?: number;
+    /** Queued by the nightly cron: a catalogue sweep may ask only about candidates */
+    nightly?: boolean;
     /** A first sync's "How far back" */
     scope?: SyncScope;
   }> = {},
 ): Promise<'busy' | 'queued'> => {
-  const { delaySeconds, scope } = options;
-  const sync = await claimSync(userId, service, connection, scope);
+  const { delaySeconds, nightly, scope } = options;
+  const sync = await claimSync(
+    userId,
+    service,
+    connection,
+    scope,
+    undefined,
+    nightly,
+  );
   if (!sync) {
     return 'busy';
   }

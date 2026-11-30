@@ -39,6 +39,7 @@ import {
 import { writeWatchedBatch } from '@/lib/imports/write';
 import { seasonForMark } from '@/lib/marking/catalog';
 import { searchTvSeries } from '@/lib/tmdb/discover';
+import { planOf, rememberShows } from './candidates';
 import { asBrowser, readFailure } from './http';
 import { humanPauseMs } from './pace';
 import type {
@@ -431,7 +432,11 @@ const open = async (
     );
     return fail(run, sync, 'failed', 'open');
   }
-  const opened = await reader.open(secret.plaintext, connection.profileId);
+  const opened = await reader.open(
+    secret.plaintext,
+    connection.profileId,
+    planOf(sync, connection.lastSyncedAt, Date.now()),
+  );
   if (!opened.ok) {
     const kept =
       opened.secret === undefined ||
@@ -549,8 +554,11 @@ const readPages = async (
     if (sync.stalls !== undefined) {
       sync = { ...sync, stalls: undefined };
     }
-    const { answered, entries, invalid, more = false } = read.page;
+    const { answered, entries, invalid, more = false, shows } = read.page;
     sync = withAnswered(sync, answered);
+    if (shows) {
+      sync = { ...sync, shows: rememberShows(sync.shows, shows, Date.now()) };
+    }
     if (entries.length === 0 && invalid > 0 && !more) {
       return onReadFailure(run, sync, readFailure('changed'));
     }

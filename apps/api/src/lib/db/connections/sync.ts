@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
 import type {
@@ -38,6 +38,47 @@ const key = (userId: string, service: ConnectionService) =>
 export type SyncScope = Readonly<{ since: number | null }>;
 
 /**
+ * Services with no list of plays, read title by title from the market's
+ * catalogue (`SweepPlan`): the claim decides whether a run asks about every
+ * title or only the member's candidates
+ */
+export const SWEPT_SERVICES: ReadonlySet<ConnectionService> = new Set([
+  'disney',
+  'hbomax',
+]);
+
+/** Whose run, and whether the nightly cron queued it */
+export type SweepClaim = Readonly<{ nightly: boolean; userId: string }>;
+
+/** A run's UTC day: the nightly runs once a day, minutes after the cron */
+const nightOf = (at: number) => Math.floor(at / DAY_MS);
+
+/**
+ * The member's own night of the week for the full sweep, so the members'
+ * sweeps spread over the week instead of all landing on one night
+ */
+const sweepNightOf = (userId: string) =>
+  createHash('sha256').update(userId).digest().readUInt32BE(0) % 7;
+
+/**
+ * Once a week on the member's own night, which reads what the candidates
+ * can miss (./candidates.ts). Counted in nights, not milliseconds: a sweep
+ * finishes minutes after the cron, so a week to the millisecond would slip
+ * a night. A week without one (a missed night) sweeps the next night.
+ */
+const fullSweepDue = (
+  userId: string,
+  lastFullSweepAt: number | undefined,
+  now: number,
+) => {
+  if (lastFullSweepAt === undefined) {
+    return true;
+  }
+  const since = nightOf(now) - nightOf(lastFullSweepAt);
+  return since >= 7 || (since > 0 && nightOf(now) % 7 === sweepNightOf(userId));
+};
+
+/**
  * After an unfinished run, carries on from its checkpoint, so a history that
  * keeps failing at some depth still gets further each time.
  */
@@ -46,30 +87,54 @@ export const nextSync = (
   syncedThrough: number | null | undefined,
   previous: StoredSync | undefined,
   scope: SyncScope | undefined,
+  /** Only for a service in `SWEPT_SERVICES` */
+  sweep?: SweepClaim,
 ): StoredSync => {
+  const lastFullSweepAt = previous?.lastFullSweepAt;
+  // A run the member asked for (a first sync, an admin's Sync now) reads
+  // everything, as does one with no sweep on record
+  const full = sweep
+    ? !sweep.nightly ||
+      scope !== undefined ||
+      syncedThrough == null ||
+      fullSweepDue(sweep.userId, lastFullSweepAt, now)
+    : undefined;
   const fresh = {
     ...freshSync(now, syncedThrough, scope),
     // Waiting for the play after them, whichever run reads it
     ...(previous?.unfinished && { unfinished: previous.unfinished }),
     // Counted across runs, in a row
     ...(previous?.busy && { busy: previous.busy }),
+    ...(lastFullSweepAt !== undefined && { lastFullSweepAt }),
+    ...(previous?.shows && { shows: previous.shows }),
+    ...(full !== undefined && { full }),
   };
-  return previous && previous.state !== 'ok'
+  if (previous && previous.state !== 'ok') {
+    return {
+      ...fresh,
+      chainId: previous.chainId,
+      cursor: previous.cursor,
+      films: previous.films,
+      // A resumed run is still the kind it began as: its cut-off is that kind's
+      ...(full !== undefined && { full: previous.full ?? true }),
+      invalid: previous.invalid,
+      newest: previous.newest,
+      notThisShow: previous.notThisShow,
+      page: previous.page,
+      since: previous.since,
+      skipped: previous.skipped,
+      stopBefore: previous.stopBefore,
+      unresolved: previous.unresolved,
+      unresolvedOverflow: previous.unresolvedOverflow,
+      written: previous.written,
+    };
+  }
+  // A show missed by the candidate nights is older than the last synced
+  // watch by the weekly sweep: that reads back to the sweep before it
+  return full && !scope && syncedThrough != null && lastFullSweepAt
     ? {
         ...fresh,
-        chainId: previous.chainId,
-        cursor: previous.cursor,
-        films: previous.films,
-        invalid: previous.invalid,
-        newest: previous.newest,
-        notThisShow: previous.notThisShow,
-        page: previous.page,
-        since: previous.since,
-        skipped: previous.skipped,
-        stopBefore: previous.stopBefore,
-        unresolved: previous.unresolved,
-        unresolvedOverflow: previous.unresolvedOverflow,
-        written: previous.written,
+        stopBefore: Math.min(syncedThrough, lastFullSweepAt) - OVERLAP_MS,
       }
     : fresh;
 };
@@ -128,9 +193,17 @@ export const claimSync = async (
   /** Only for a first sync the viewer asked for */
   scope?: SyncScope,
   now = Date.now(),
+  /** Queued by the nightly cron, not asked for */
+  nightly = false,
 ): Promise<ClaimResult> => {
   const seen = connection.sync;
-  const sync = nextSync(now, connection.syncedThrough, seen, scope);
+  const sync = nextSync(
+    now,
+    connection.syncedThrough,
+    seen,
+    scope,
+    SWEPT_SERVICES.has(service) ? { nightly, userId } : undefined,
+  );
   const claimed = await writeIf(
     new UpdateItemCommand({
       ConditionExpression: `attribute_exists(pk) AND (attribute_not_exists(sync) OR NOT (sync.#state IN (:queued, :running)) OR sync.heartbeatAt < :stale) AND ${
@@ -249,7 +322,14 @@ export const finishSync = (
       ':matcher': recheckedWith,
       ':now': now,
       ':ok': 'ok',
-      ':sync': { ...sync, finishedAt: now, heartbeatAt: now, state: 'ok' },
+      ':sync': {
+        ...sync,
+        finishedAt: now,
+        heartbeatAt: now,
+        // The nights after ask only about candidates until the next one
+        ...(sync.full && { lastFullSweepAt: now }),
+        state: 'ok',
+      },
       // A first sync from a chosen day that found nothing newer still
       // reached that day: the next run must not read the whole history
       ':through':

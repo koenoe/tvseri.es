@@ -16,6 +16,7 @@ const link = (
   userId: string,
   status: 'ok' | 'signed-out' = 'ok',
   lastSyncedAt: number | null = 1,
+  service: 'hbomax' | 'netflix' = 'netflix',
 ) =>
   saveConnection({
     createdAt: 1,
@@ -26,7 +27,7 @@ const link = (
     profileId: 'profile',
     profileName: null,
     secret: 'v1.sealed',
-    service: 'netflix',
+    service,
     status,
     total: null,
     userAgent: null,
@@ -61,6 +62,51 @@ describe('the nightly connection sync', () => {
       expect(message.delaySeconds).toBeGreaterThanOrEqual(0);
       expect(message.delaySeconds).toBeLessThan(900);
     }
+  });
+
+  // A full sweep of the market every night would cost every member the same
+  it('queues HBO Max as a night of candidates, between the weekly full sweeps', async () => {
+    // Midday: the last run finished the same night
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.parse('2026-12-02T12:00:00Z'));
+    await link('USER_A', 'ok', Date.now() - 86_400_000, 'hbomax');
+    const connection = await getConnection('USER_A', 'hbomax');
+    if (!connection) {
+      throw new Error('not linked');
+    }
+    // Last night's run swept everything and finished
+    const now = Date.now();
+    db.seed('Connections', [
+      {
+        ...db.dump('Connections').find(({ sk }) => sk === 'SERVICE#hbomax'),
+        sync: {
+          error: null,
+          films: 0,
+          finishedAt: now - 60_000,
+          full: true,
+          heartbeatAt: now - 60_000,
+          lastFullSweepAt: now - 60_000,
+          newest: null,
+          page: 1,
+          requestedAt: now - 600_000,
+          runId: 'run-last',
+          skipped: 0,
+          state: 'ok',
+          stopBefore: null,
+          strikes: 0,
+          unresolved: 0,
+          unresolvedOverflow: 0,
+          written: 0,
+        },
+        syncedThrough: now - 86_400_000,
+      },
+    ]);
+    expect(await handler()).toMatchObject({ queued: 1 });
+    expect((await getConnection('USER_A', 'hbomax'))?.sync).toMatchObject({
+      full: false,
+      lastFullSweepAt: now - 60_000,
+    });
+    vi.useRealTimers();
   });
 
   it('never starts a first sync: the viewer chooses when, and how far back', async () => {

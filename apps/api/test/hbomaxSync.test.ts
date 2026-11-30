@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { encryptSecret } from '@/lib/connections/crypto';
-import type { ConnectionSyncMessage } from '@/lib/connections/request';
+import {
+  type ConnectionSyncMessage,
+  queueSync,
+} from '@/lib/connections/request';
 import { runSync } from '@/lib/connections/sync';
 import { getConnection, saveConnection } from '@/lib/db/connections';
 
@@ -52,7 +55,7 @@ const queued = () =>
 
 /** Runs the queued run step by step, as the queue's continuations would */
 const runToEnd = async () => {
-  const message = queued()[0];
+  const message = queued().at(-1);
   if (!message) {
     throw new Error('nothing queued');
   }
@@ -169,5 +172,121 @@ describe('the HBO Max sync', () => {
     expect((await getConnection(USER_ID, 'hbomax'))?.sync).toMatchObject({
       error: 'profile-changed',
     });
+  });
+});
+
+describe('the HBO Max nights', () => {
+  const DAY = 86_400_000;
+  const HOUR = DAY / 24;
+  let night0: number;
+
+  const twoEpisode = (n: number) => ({
+    ...episode(`two-${n}`, n),
+    showId: 'show-two',
+  });
+
+  /** The nightly cron's run for the member, `nights` after the first sync */
+  const nightly = async (nights: number) => {
+    vi.setSystemTime(night0 + nights * DAY);
+    const connection = await getConnection(USER_ID, 'hbomax', true);
+    if (!connection) {
+      throw new Error('not linked');
+    }
+    await queueSync(USER_ID, 'hbomax', connection, { nightly: true });
+    expect((await runToEnd()).at(-1)).toBe('done');
+    return (await getConnection(USER_ID, 'hbomax'))?.sync;
+  };
+
+  const writtenOfShowTwo = () =>
+    (db.dump('Watched') as Array<Readonly<{ seriesId: number }>>).filter(
+      ({ seriesId }) => seriesId === 2,
+    ).length;
+
+  beforeEach(async () => {
+    night0 = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(night0);
+    hbo.state.shows.set('show-two', 'Show Two');
+    for (let n = 1; n <= 3; n++) {
+      hbo.state.videos.push(twoEpisode(n));
+    }
+    fakeShow({
+      id: 2,
+      name: 'Show Two',
+      seasons: [{ airDate: '2021-01-01', episodes: 3 }],
+    });
+    onTmdb(
+      '/search/tv',
+      { results: [{ id: 2, name: 'Show Two', poster_path: '/2.jpg' }] },
+      { query: { query: 'show two' } },
+    );
+    await request('/me/connections/hbomax/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect((await runToEnd()).at(-1)).toBe('done');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('remembers the shows the first sync found plays of', async () => {
+    expect((await getConnection(USER_ID, 'hbomax'))?.sync).toMatchObject({
+      full: true,
+      lastFullSweepAt: night0,
+      shows: [{ at: WATCHED, id: 'show-one' }],
+    });
+  });
+
+  it('asks a night about its own shows only, and writes what they played', async () => {
+    hbo.state.markers.set('ep-7', {
+      created: new Date(night0 + 20 * HOUR).toISOString(),
+      position: 3300,
+      runtime: 3360,
+    });
+    const sync = await nightly(1);
+    expect(sync?.full).toBe(false);
+    const written = db.dump('Watched') as Array<
+      Readonly<{ episodeNumber: number; seriesId: number }>
+    >;
+    expect(
+      written.some(
+        ({ episodeNumber, seriesId }) => seriesId === 1 && episodeNumber === 7,
+      ),
+    ).toBe(true);
+  });
+
+  // The documented lag: a show started and finished between two nights is
+  // on no rail by the next, so the member's weekly night writes it, though
+  // the nights between moved the last synced watch past it
+  it('writes a show finished in one night on the weekly full sweep', async () => {
+    for (let n = 1; n <= 3; n++) {
+      hbo.state.markers.set(`two-${n}`, {
+        created: new Date(night0 + 18 * HOUR + n * HOUR).toISOString(),
+        position: 3300,
+        runtime: 3360,
+      });
+    }
+    let full = -1;
+    for (let night = 1; night <= 8; night++) {
+      // Something newer each night moves the last synced watch on
+      hbo.state.markers.set('ep-7', {
+        created: new Date(night0 + night * DAY - HOUR).toISOString(),
+        position: 3300,
+        runtime: 3360,
+      });
+      const sync = await nightly(night);
+      if (sync?.full) {
+        full = night;
+        break;
+      }
+      expect(writtenOfShowTwo()).toBe(0);
+    }
+    expect(full).toBeGreaterThan(0);
+    expect(writtenOfShowTwo()).toBe(3);
+    expect(
+      (await getConnection(USER_ID, 'hbomax'))?.sync?.shows,
+    ).toContainEqual({ at: night0 + 21 * HOUR, id: 'show-two' });
   });
 });

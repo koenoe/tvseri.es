@@ -186,6 +186,170 @@ describe('nextSync (property)', () => {
   });
 });
 
+describe('nextSync for a catalogue sweep (HBO Max, Disney+)', () => {
+  const MINUTE = 60_000;
+  /** The nightly cron's hour */
+  const NIGHT = Date.parse('2026-12-01T04:00:00Z');
+
+  /**
+   * `count` nights of nightly runs that each finish 20 minutes in, a full
+   * one stamping its sweep as finishSync does; which nights were full
+   */
+  const nights = (userId: string, count: number, skip = new Set<number>()) => {
+    let previous: StoredSync | undefined;
+    const full: number[] = [];
+    for (let night = 0; night < count; night++) {
+      const now = NIGHT + night * DAY;
+      const next = nextSync(now, now - DAY, previous, undefined, {
+        nightly: true,
+        userId,
+      });
+      if (skip.has(night)) {
+        // The night's run failed: nothing finished
+        previous = { ...next, state: 'failed' };
+        continue;
+      }
+      if (next.full) {
+        full.push(night);
+      }
+      previous = {
+        ...next,
+        state: 'ok',
+        ...(next.full && { lastFullSweepAt: now + 20 * MINUTE }),
+      };
+    }
+    return full;
+  };
+
+  it('sweeps everything on the first night, then once a week on the member’s own night', () => {
+    fc.assert(
+      fc.property(fc.uuid(), (userId) => {
+        const full = nights(userId, 29);
+        expect(full[0]).toBe(0);
+        const weekly = full.slice(1);
+        expect(weekly).toHaveLength(4);
+        expect(weekly[0]).toBeLessThanOrEqual(7);
+        for (let at = 1; at < weekly.length; at++) {
+          expect((weekly[at] as number) - (weekly[at - 1] as number)).toBe(7);
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Every member on one night would be today's cost, once a week
+  it('spreads members’ weekly nights over the week', () => {
+    const weekday = (userId: string) => {
+      const [, first] = nights(userId, 9);
+      return first === undefined ? null : first % 7;
+    };
+    const days = new Map<number | null, number>();
+    for (let n = 0; n < 700; n++) {
+      const day = weekday(`user-${n}`);
+      days.set(day, (days.get(day) ?? 0) + 1);
+    }
+    expect(days.has(null)).toBe(false);
+    expect(days.size).toBe(7);
+    for (const count of days.values()) {
+      expect(count).toBeGreaterThan(60);
+    }
+  });
+
+  it('catches up the night after a missed weekly sweep', () => {
+    const userId = 'user-catch-up';
+    const [, first] = nights(userId, 9);
+    const missed = (first as number) + 7;
+    const full = nights(userId, missed + 3, new Set([missed]));
+    expect(full).toContain(missed + 1);
+  });
+
+  it('reads everything on a run the member asked for, the first, and one with no sweep on record', () => {
+    fc.assert(
+      fc.property(fc.uuid(), syncArb, (userId, previous) => {
+        const done = {
+          ...previous,
+          lastFullSweepAt: NIGHT - MINUTE,
+          state: 'ok' as const,
+        };
+        const sweep = { nightly: true, userId };
+        expect(
+          nextSync(NIGHT, NIGHT - DAY, done, undefined, {
+            ...sweep,
+            nightly: false,
+          }).full,
+        ).toBe(true);
+        expect(nextSync(NIGHT, null, done, undefined, sweep).full).toBe(true);
+        expect(
+          nextSync(NIGHT, NIGHT - DAY, done, { since: null }, sweep).full,
+        ).toBe(true);
+        const unstamped = { ...done, lastFullSweepAt: undefined };
+        expect(
+          nextSync(NIGHT, NIGHT - DAY, unstamped, undefined, sweep).full,
+        ).toBe(true);
+      }),
+    );
+  });
+
+  // A show binged and missed a week ago is older than the nights since let
+  // the sync read back
+  it('reads a full sweep back to the last one, a candidate night to the last synced watch', () => {
+    const userId = 'user-reads-back';
+    const [, first] = nights(userId, 9);
+    const weekly = NIGHT + ((first as number) + 7) * DAY;
+    const lastSweep = weekly - 7 * DAY + 20 * MINUTE;
+    const done: StoredSync = {
+      ...nextSync(weekly - DAY, null, undefined, undefined),
+      lastFullSweepAt: lastSweep,
+      state: 'ok',
+    };
+    const sweep = { nightly: true, userId };
+    const full = nextSync(weekly, weekly - DAY, done, undefined, sweep);
+    expect(full.full).toBe(true);
+    expect(full.stopBefore).toBe(lastSweep - 2 * DAY);
+    const swept = { ...done, lastFullSweepAt: weekly + 20 * MINUTE };
+    const nightly = nextSync(weekly + DAY, weekly, swept, undefined, sweep);
+    expect(nightly.full).toBe(false);
+    expect(nightly.stopBefore).toBe(weekly - 2 * DAY);
+  });
+
+  it('carries the last sweep and the member’s shows, and a resumed run keeps its kind', () => {
+    fc.assert(
+      fc.property(
+        syncArb,
+        fc.boolean(),
+        fc.array(fc.record({ at: timeArb, id: fc.uuid() }), { maxLength: 3 }),
+        (previous, full, shows) => {
+          const carried = {
+            ...previous,
+            full,
+            lastFullSweepAt: NIGHT - MINUTE,
+            shows,
+          };
+          const next = nextSync(NIGHT, NIGHT - DAY, carried, undefined, {
+            nightly: true,
+            userId: 'user-1',
+          });
+          expect(next.lastFullSweepAt).toBe(NIGHT - MINUTE);
+          expect(next.shows).toEqual(shows);
+          if (previous.state !== 'ok') {
+            expect(next.full).toBe(full);
+          }
+        },
+      ),
+    );
+  });
+
+  it('leaves a service with a list of plays as it was', () => {
+    fc.assert(
+      fc.property(syncArb, (previous) => {
+        expect(
+          nextSync(NIGHT, NIGHT - DAY, previous, undefined).full,
+        ).toBeUndefined();
+      }),
+    );
+  });
+});
+
 const connectionItem = (sync?: StoredSync) => ({
   createdAt: NOW - 100 * DAY,
   lastSyncedAt: null,
@@ -337,6 +501,24 @@ describe('writes on behalf of a run (property)', () => {
             ),
           ).toBe(true);
           expect(await stored()).toEqual(previous);
+        },
+      ),
+    );
+  });
+
+  it('a finished full sweep is stamped; any other run keeps the last stamp', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        syncArb,
+        fc.option(fc.boolean(), { nil: undefined }),
+        async (current, full) => {
+          db.reset();
+          const run = { ...current, full, lastFullSweepAt: NOW - 3 * DAY };
+          db.seed('Connections', [connectionItem(run)]);
+          await finishSync(USER, 'netflix', run, null, undefined, NOW);
+          expect((await stored())?.lastFullSweepAt).toBe(
+            full ? NOW : NOW - 3 * DAY,
+          );
         },
       ),
     );

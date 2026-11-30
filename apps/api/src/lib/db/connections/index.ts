@@ -83,15 +83,28 @@ const StoredSyncSchema = v.pipe(
     cursor: v.optional(
       v.nullable(v.object({ page: v.number(), token: v.string() })),
     ),
+    /**
+     * A catalogue sweep (HBO Max, Disney+) asking about every title, not
+     * only the member's candidates (`SweepPlan`); absent for other services
+     */
+    full: v.optional(v.boolean()),
     /** Stamped by every checkpoint: a run quiet past the stale limit is dead */
     heartbeatAt: v.number(),
     /** Counted for the logs, not shown */
     invalid: v.optional(v.number(), 0),
+    /** When the member's last full sweep finished. Carried from run to run */
+    lastFullSweepAt: v.optional(v.number()),
     newest: v.nullable(v.number()),
     page: v.number(),
     /** Set once the history is read: the review re-check's cursor (null: from the first) */
     recheckFrom: v.optional(v.nullable(v.string())),
     runId: v.string(),
+    /**
+     * A catalogue sweep's shows (the service's own ids) the member played
+     * lately, each with its latest play: asked about whole on the nights
+     * between full sweeps. Carried from run to run
+     */
+    shows: v.optional(v.array(v.object({ at: v.number(), id: v.string() }))),
     /**
      * Steps in a row that ran out of time with nothing kept (a history
      * built whole each step): too many is the service too slow to read

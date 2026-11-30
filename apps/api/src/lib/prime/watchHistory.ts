@@ -136,11 +136,15 @@ const redirect = (location: URL): 'follow' | ReadFailure => {
   return own ? 'follow' : readFailure('changed');
 };
 
+/** The history's own refusals by default; a title's page passes its own */
 const get = (
   url: string,
   jar: CookieJar,
-  { signedOutOn }: Readonly<{ signedOutOn?: ReadonlyArray<number> }> = {},
-) => getJson(url, {}, { jar, label: LABEL, notJson, redirect, signedOutOn });
+  refusals: Readonly<{
+    label?: string;
+    signedOutOn?: ReadonlyArray<number>;
+  }> = { label: LABEL },
+) => getJson(url, {}, { jar, notJson, redirect, ...refusals });
 
 export const readHistoryPage = async (
   jar: CookieJar,
@@ -331,6 +335,7 @@ export const readSeasonDetail = async (
   jar: CookieJar,
   id: string,
 ): Promise<Readonly<{ ok: true; detail: SeasonDetail }> | ReadFailure> => {
+  // Unlabelled: a title withheld for its region is no edge refusing everyone
   const read = await get(`${ORIGIN}/detail/${encodeURIComponent(id)}`, jar, {
     signedOutOn: [],
   });

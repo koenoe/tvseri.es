@@ -57,8 +57,6 @@ const CHIP_WIDTHS = [
 ] as const;
 
 type DetailsSkeletonProps = Readonly<{
-  /** with the chips line (`LandingChips`) */
-  chips?: boolean;
   /** the chips have an overline heading on desktop ("Often tagged with") */
   chipsHeading?: boolean;
   /** how many facts the hero has (Genre: 4) */
@@ -76,7 +74,6 @@ type DetailsSkeletonProps = Readonly<{
  * `Unavailable`.
  */
 export function LandingHeroDetailsSkeleton({
-  chips = true,
   chipsHeading = false,
   facts = 0,
   line,
@@ -123,13 +120,7 @@ export function LandingHeroDetailsSkeleton({
         </span>
       ) : null}
       {chipsHeading ? <span aria-hidden className={chipsHeadingBar} /> : null}
-      {chips ? (
-        <ChipCloudGhost
-          className={chipsClass}
-          look={look}
-          widths={CHIP_WIDTHS}
-        />
-      ) : null}
+      <ChipCloudGhost className={chipsClass} look={look} widths={CHIP_WIDTHS} />
     </>
   );
 }

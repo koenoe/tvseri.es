@@ -196,6 +196,27 @@ describe('history-19: every early read is handled', () => {
 });
 
 describe('history-20: a read that is started gets used', () => {
+  /** The newest page: no range, no source (the diary's first page or This week's) */
+  const isNewestPage = (page: PageRead) =>
+    page.startDate === undefined && page.from === undefined;
+
+  it('loadHistoryStart reads the newest page only for the first page (no month, no source) or the owner’s This week', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        readArb,
+        monthArb,
+        fc.boolean(),
+        fromArb,
+        async (read, month, owner, from) => {
+          answerAll('UTC');
+          await loadHistoryStart(read, month, owner, NOW, from);
+          const usesNewest = (!month && !from) || owner;
+          expect(pageReads().some(isNewestPage)).toBe(usesNewest);
+        },
+      ),
+    );
+  });
+
   it('counterexample: Newer’s month reads ask the API for nearest watches it drops', async () => {
     answerAll('UTC');
     loadHistoryPage.mockResolvedValue({ ...PAGE, newer: Date.UTC(2024, 5) });

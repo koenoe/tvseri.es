@@ -203,9 +203,10 @@ export async function loadHistoryStart(
   // awaited below; observed now, so a failed zone read leaves no unhandled
   // rejection behind
   years.catch(() => undefined);
-  if (!month || owner) {
+  if ((!month && !from) || owner) {
     // the newest page needs no zone (the diary's first page, or This week's
-    // source): it starts beside the zone read, and the call below shares it
+    // source): it starts beside the zone read, and the call below shares it.
+    // A filtered first page reads its own, so a visitor's never needs it
     startNewestPage(read);
   }
   const timeZone = await loadHistoryTimeZone(read.userId);

@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/viewer/ownerVisitorRule';
 import { SIGNED_IN_RULE } from '@/components/ui/viewer/reveal';
 import { setCookie } from '@/test/setCookie';
+import { LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION } from './htmlHints';
 import { viewerHintsScript } from './viewerHintsScript';
 
 /** Stand-in for adopted sheets (jsdom has none) */
@@ -39,6 +40,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
   setCookie('__tvseries_user=; path=/; max-age=0');
   window.history.replaceState(null, '', '/');
   delete (window as unknown as Record<string, unknown>)[OWNER_VISITOR_SHEET];
@@ -52,8 +55,7 @@ describe('the pre-paint script (inlined in every document)', () => {
       compress: true,
       mangle: true,
     });
-    // The one pinned limit: grow it only on purpose. The e2e checks the
-    // script as served (placeholders-show, under 3,000). Per hint
+    // The one pinned limit: grow it only on purpose. Per hint
     // (minified): cookie read 163, Home (and its This week hint, 48)/show prompt/Stats/Plex 1,071, region
     // about 800 (its line carries the English "the" rule), the signed-in
     // rule and owner/visitor about 430, the wrapper (keys, storage, the
@@ -150,5 +152,58 @@ describe('the pre-paint script (inlined in every document)', () => {
     expect(
       (window as unknown as Record<string, unknown>)[OWNER_VISITOR_SHEET],
     ).toBeUndefined();
+  });
+
+  /**
+   * It runs before the first paint on every page, so what it costs is what
+   * it does, not how fast a machine is: with a 5000-show library it reads
+   * its hints, parses one, writes only attributes of `<html>` and reads no
+   * layout.
+   */
+  it('does a bounded amount of work on a show, even with a 5000-show library', () => {
+    signIn('nina');
+    window.history.replaceState(null, '', '/136315/the-bear');
+    window.localStorage.setItem(
+      LIBRARY_HINT_KEY,
+      JSON.stringify({
+        ids: Array.from({ length: 5000 }, (_, index) => index + 136_000),
+        u: 'nina',
+        v: LIBRARY_HINT_VERSION,
+      }),
+    );
+    const getItem = vi.spyOn(Storage.prototype, 'getItem');
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const parse = vi.spyOn(JSON, 'parse');
+    const layoutReads = [
+      vi.spyOn(Element.prototype, 'getBoundingClientRect'),
+      vi.spyOn(Element.prototype, 'getClientRects'),
+      vi.spyOn(window, 'getComputedStyle'),
+    ];
+    const observer = new MutationObserver(() => {});
+    observer.observe(document, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+
+    run();
+
+    const writes = observer
+      .takeRecords()
+      .map((record) => `${record.type}:${(record.target as Element).tagName}`);
+    observer.disconnect();
+    expect(document.documentElement.getAttribute('data-show-prompt')).toBe(
+      'no',
+    );
+    // the library hint, and the prompt hint's key when signed in
+    expect(getItem.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(setItem).not.toHaveBeenCalled();
+    for (const read of layoutReads) {
+      expect(read).not.toHaveBeenCalled();
+    }
+    expect([...new Set(writes)]).toEqual(['attributes:HTML']);
+    document.documentElement.removeAttribute('data-show-prompt');
   });
 });

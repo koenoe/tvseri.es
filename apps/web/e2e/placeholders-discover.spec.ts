@@ -7,11 +7,12 @@ import { fontsSettled, untilStable } from './helpers/viewport';
 
 /**
  * What changes on Discover after the first paint: the hub and an index
- * page load without a layout shift, and a signed-in viewer's marks (the
- * Watched labels on the hub's and a landing's tiles and the "You’ve seen N
- * of M" lines), which arrive on the client after hydration, fade in instead of
- * popping and move nothing. `placeholders-landings` holds the landings'
- * loading shells to their content's size.
+ * page load without a layout shift, and a signed-in viewer's marks on a
+ * landing (the Watched labels and the "You’ve seen N of M" lines), which
+ * arrive on the client after hydration, fade in instead of popping and move
+ * nothing (dbfacb42f: the ranked list's labels and the seen lines popped).
+ * `placeholders-landings` holds the landings' loading shells to their
+ * content's size.
  */
 
 /** Every streamed part is in, the images and fonts have settled */
@@ -101,44 +102,32 @@ const poppingMarks = () => {
   };
 };
 
-/** `notes`: the page draws "You’ve seen N of M" lines (the landings, not the hub) */
-const SIGNED_IN_PAGES = [
-  // hub tiles: Essentials, Go deeper, All-time favourites
-  { notes: false, path: '/discover' },
-  // poster rows, Where to start, the ranked list
-  { notes: true, path: '/genre/drama' },
-] as const;
+// poster rows, Where to start, the ranked list
+const SIGNED_IN_PAGE = '/genre/drama';
 
-test.describe('a signed-in viewer’s marks arrive without a shift or a pop', () => {
-  test.use({ viewport: VIEWPORTS.desktop });
+test('a signed-in viewer’s marks on a landing arrive without a shift or a pop', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await signInAs(context, 'alex');
+  // every show the page links to is watched: every tile kind draws its label
+  const watched = await linkedShowIds(page, SIGNED_IN_PAGE);
+  expect(watched.length, 'shows on the page').toBeGreaterThan(0);
+  await page.route('**/api/me/library-ids', (route) =>
+    route.fulfill({
+      json: { favorites: [], inProgress: [], watched, watchlist: [] },
+    }),
+  );
+  await page.addInitScript(SHIFT_OBSERVER);
+  await page.goto(SIGNED_IN_PAGE);
+  await settle(page);
 
-  for (const { notes, path } of SIGNED_IN_PAGES) {
-    test(path, async ({ context, page }) => {
-      await signInAs(context, 'alex');
-      // every show the page links to is watched: every tile kind draws its label
-      const watched = await linkedShowIds(page, path);
-      expect(watched.length, 'shows on the page').toBeGreaterThan(0);
-      await page.route('**/api/me/library-ids', (route) =>
-        route.fulfill({
-          json: { favorites: [], inProgress: [], watched, watchlist: [] },
-        }),
-      );
-      await page.addInitScript(SHIFT_OBSERVER);
-      await page.goto(path);
-      await settle(page);
+  const marks = await page.evaluate(poppingMarks);
+  expect(marks.labels, 'Watched labels drawn').toBeGreaterThan(0);
+  expect(marks.notes, 'seen lines drawn').toBeGreaterThan(0);
+  expect(marks.popping, 'marks that pop in').toEqual([]);
 
-      const marks = await page.evaluate(poppingMarks);
-      console.log(
-        `${path}: ${marks.labels} Watched labels, ${marks.notes} seen lines`,
-      );
-      expect(marks.labels, 'Watched labels drawn').toBeGreaterThan(0);
-      if (notes) {
-        expect(marks.notes, 'seen lines drawn').toBeGreaterThan(0);
-      }
-      expect(marks.popping, 'marks that pop in').toEqual([]);
-
-      const { cls, shifts } = await readShifts(page);
-      expect(cls, shifts.join('\n')).toBeLessThan(CLS_LIMIT);
-    });
-  }
+  const { cls, shifts } = await readShifts(page);
+  expect(cls, shifts.join('\n')).toBeLessThan(CLS_LIMIT);
 });

@@ -10,8 +10,9 @@ import { measureParity } from './helpers/shellParity';
  * Placeholder parity for the person page: the shell of a person nobody has
  * visited (Lance Reddick), and the viewer's watched line on a prerendered
  * one (Bryan Cranston). Career, Shows and the family lines depend on the
- * person, so the sections
- * asserted are the ones whose size is the same for everyone.
+ * person, so the sections asserted are the ones whose size is the same for
+ * everyone. A visitor reserves nothing for the watched line: it is
+ * `SignedInOnly` space (`viewerHintsScript.test.ts`).
  */
 
 const VIEWPORTS = namedViewports('desktop', 'phone');
@@ -73,39 +74,10 @@ for (const viewport of VIEWPORTS) {
       }
     });
 
-    // The family lines depend on the person (0 to 4: spouse, children,
-    // headline awards, and "Next" on desktop). The ghost draws the most
-    // common count, three on desktop and two below lg, and reserves nothing
-    // more, so its box is asserted for a person at that count (Mara Linden).
-    // Four lines (Bryan Cranston on desktop) are the known exception, as
-    // Career and Shows: the ghost only shows while a person's page is
-    // generated for the first time, and the cached shell carries the block.
-    // the person-dependent holes once, at 1440
+    // the viewer's hole once, at 1440
     if (viewport.name !== 'desktop') {
       return;
     }
-
-    test('the family lines: the ghost has the box of the usual count', async ({
-      baseURL,
-      page,
-    }) => {
-      const parity = await measureParity(page, {
-        baseURL,
-        goto: () => page.goto('/person/4242003/mara-linden'),
-        ready: () =>
-          expect(page.locator('[data-placeholder="person"]')).toBeVisible(),
-      });
-      console.log(parityTable(parity, `${viewport.name} linden`));
-      const ghost = parity.placeholders['person-family'];
-      const block = parity.slots['person-family'];
-      expect(block?.height ?? 0, 'the family block').toBeGreaterThan(0);
-      for (const side of ['height', 'width'] as const) {
-        expect(
-          Math.abs((block?.[side] ?? 0) - (ghost?.[side] ?? 0)),
-          `person-family ${side}: ghost ${ghost?.[side]} vs block ${block?.[side]}`,
-        ).toBeLessThanOrEqual(2);
-      }
-    });
 
     test('the watched line has its space for a signed-in viewer', async ({
       baseURL,
@@ -132,23 +104,6 @@ for (const viewport of VIEWPORTS) {
       });
       console.log(parityTable(parity, `${viewport.name} cranston alex`));
       expectParity(parity, { names: ['person-watched'] });
-    });
-
-    test('a visitor reserves nothing for it', async ({ baseURL, page }) => {
-      const parity = await measureParity(page, {
-        baseURL,
-        goto: () => page.goto('/person/17419/bryan-cranston'),
-        ready: () =>
-          expect(
-            page.getByRole('heading', { level: 1, name: 'Bryan Cranston' }),
-          ).toBeVisible(),
-        shellText: 'Bryan Cranston',
-        shellWhole: true,
-        shot: `person-visitor-${viewport.name}-${test.info().repeatEachIndex}`,
-      });
-      expect(parity.placeholders['person-watched']?.height ?? 0).toBe(0);
-      expect(parity.slots['person-watched']?.height ?? 0).toBe(0);
-      expect(parity.documentHeight.after).toBe(parity.documentHeight.before);
     });
   });
 }

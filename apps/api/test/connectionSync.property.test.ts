@@ -1,4 +1,4 @@
-import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
+import { GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { KMSClient } from '@aws-sdk/client-kms';
 import { unmarshall } from '@aws-sdk/util-dynamodb';
 import type { Catalog } from '@tvseri.es/import';
@@ -29,6 +29,7 @@ import { db } from './db';
 import { onTmdb } from './fakeHttp';
 import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
+import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
 /**
@@ -742,6 +743,93 @@ describe('a play waiting from before Not this show (property)', () => {
         },
       ),
       { numRuns: 15 },
+    );
+  });
+});
+
+describe('Sync now (property)', () => {
+  type Before = 'none' | 'ok' | 'failed' | 'live' | 'quiet';
+
+  const syncOf = (before: Before): StoredSync | undefined =>
+    before === 'none'
+      ? undefined
+      : {
+          chainId: 'earlier',
+          error: before === 'failed' ? 'rate-limited' : null,
+          films: 0,
+          finishedAt: null,
+          heartbeatAt: before === 'quiet' ? NOW - 2 * STALE_MS : Date.now(),
+          invalid: 0,
+          newest: null,
+          notThisShow: 0,
+          page: 2,
+          requestedAt: NOW - DAY,
+          runId: 'earlier',
+          since: NOW - 30 * DAY,
+          skipped: 0,
+          state: before === 'live' || before === 'quiet' ? 'running' : before,
+          stopBefore: NOW - 30 * DAY,
+          strikes: 0,
+          unresolved: 0,
+          unresolvedOverflow: 0,
+          written: 0,
+        };
+
+  it('reads the connection strongly, refuses only a live run, and takes How far back only for a first sync', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom<Before>('none', 'ok', 'failed', 'live', 'quiet'),
+        fc.boolean(),
+        fc.option(fc.option(fc.integer({ max: 60, min: 1 }), { nil: null }), {
+          nil: undefined,
+        }),
+        async (before, synced, sinceDays) => {
+          db.reset();
+          seedUser({ role: 'admin' });
+          await seedConnection(syncOf(before));
+          if (synced) {
+            const [item] = db
+              .dump('Connections')
+              .filter((row) => row.sk === 'SERVICE#netflix');
+            db.seed('Connections', [{ ...item, lastSyncedAt: NOW - DAY }]);
+          }
+          const since =
+            sinceDays === undefined
+              ? undefined
+              : sinceDays === null
+                ? null
+                : NOW - sinceDays * DAY;
+          db.calls.length = 0;
+          const response = await request('/me/connections/netflix/sync', {
+            as: USER_ID,
+            method: 'POST',
+            ...(since !== undefined && { body: { since } }),
+          });
+          for (const read of db.calls.filter(
+            (command) =>
+              command instanceof GetItemCommand &&
+              command.input.TableName === 'Connections',
+          )) {
+            expect((read as GetItemCommand).input.ConsistentRead).toBe(true);
+          }
+          expect(response.status).toBe(before === 'live' ? 409 : 202);
+          const stored = (await getConnection(USER_ID, 'netflix', true))?.sync;
+          if (before === 'live') {
+            expect(stored?.runId).toBe('earlier');
+            return;
+          }
+          const first = !synced && before === 'none';
+          const carried = before === 'failed' || before === 'quiet';
+          expect(stored?.since).toBe(
+            carried
+              ? NOW - 30 * DAY
+              : first && since !== undefined
+                ? since
+                : undefined,
+          );
+        },
+      ),
+      { numRuns: 60 },
     );
   });
 });

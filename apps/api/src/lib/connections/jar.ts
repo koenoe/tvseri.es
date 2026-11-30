@@ -115,6 +115,26 @@ export const mergeSetCookies = (
   return [...jar.values()];
 };
 
+/**
+ * The last live value `Set-Cookie` gives the cookie `name`, for a session
+ * kept as that one value. A deletion (expired, or empty) is never taken: it
+ * is the service signing out, which the readers learn from its refusals.
+ */
+export const renewedCookie = (
+  lines: ReadonlyArray<string>,
+  name: string,
+  now = Date.now(),
+): string | null => {
+  let renewed: string | null = null;
+  for (const line of lines) {
+    const cookie = parseSetCookie(line, '', now);
+    if (cookie?.name === name && !cookie.expired && cookie.value) {
+      renewed = cookie.value;
+    }
+  }
+  return renewed;
+};
+
 /** A session's jar during a read: each answer's `Set-Cookie` lines renew it for the next request */
 export type CookieJar = Readonly<{
   cookies: () => ReadonlyArray<ConnectionCookie>;

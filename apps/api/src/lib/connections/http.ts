@@ -126,6 +126,19 @@ const headersOf = (init: AskInit, jar: CookieJar | undefined): Headers => {
   return headers;
 };
 
+type AskOptions = Readonly<{
+  /**
+   * Sent as the `cookie` header and renewed from every answer; without one,
+   * `headers` carry the cookies as given
+   */
+  jar?: CookieJar;
+  /**
+   * Every answer's `Set-Cookie` lines, for a reader whose session travels
+   * as a header rather than a jar, so a renewal on a read is still kept
+   */
+  onSetCookie?: (lines: ReadonlyArray<string>) => void;
+}>;
+
 /**
  * One try; null on any network failure (the timeout covers the body too).
  * Nothing is logged or thrown: a header's error would carry the session.
@@ -133,7 +146,7 @@ const headersOf = (init: AskInit, jar: CookieJar | undefined): Headers => {
 const askOnce = async (
   url: string,
   init: AskInit,
-  jar: CookieJar | undefined,
+  { jar, onSetCookie }: AskOptions,
 ): Promise<Answer | null> => {
   try {
     const response = await fetch(url, {
@@ -141,7 +154,9 @@ const askOnce = async (
       headers: headersOf(init, jar),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    jar?.renew(response.headers.getSetCookie());
+    const lines = response.headers.getSetCookie();
+    jar?.renew(lines);
+    onSetCookie?.(lines);
     const text = await response.text();
     return { headers: response.headers, status: response.status, text };
   } catch {
@@ -157,9 +172,9 @@ const askOnce = async (
 export const ask = async (
   url: string,
   init: AskInit,
-  jar?: CookieJar,
+  options: AskOptions = {},
 ): Promise<Answer | null> => {
-  const first = await askOnce(url, init, jar);
+  const first = await askOnce(url, init, options);
   if (
     first &&
     (!TRANSIENT.has(first.status) ||
@@ -169,7 +184,7 @@ export const ask = async (
     return first;
   }
   await sleep(retryPauseMs());
-  return (await askOnce(url, init, jar)) ?? first;
+  return (await askOnce(url, init, options)) ?? first;
 };
 
 export const parseJson = (text: string): unknown => {
@@ -184,11 +199,10 @@ export const parseJson = (text: string): unknown => {
 const MAX_REDIRECTS = 3;
 
 type GetOptions = RefusalOptions &
+  AskOptions &
   Readonly<{
     /** Only the caller knows which redirect is its service's sign-in page */
     redirect: (location: URL) => 'follow' | ReadFailure;
-    /** Without one, `headers` carry the cookies as given */
-    jar?: CookieJar;
   }>;
 
 type GetJsonOptions = GetOptions &
@@ -204,8 +218,12 @@ export const getText = async (
   options: GetOptions,
   hops = 0,
 ): Promise<Readonly<{ ok: true; text: string }> | ReadFailure> => {
-  const { jar, redirect } = options;
-  const answer = await ask(url, { headers, redirect: 'manual' }, jar);
+  const { jar, onSetCookie, redirect } = options;
+  const answer = await ask(
+    url,
+    { headers, redirect: 'manual' },
+    { jar, onSetCookie },
+  );
   if (!answer) {
     return readFailure('unavailable');
   }

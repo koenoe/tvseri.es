@@ -169,6 +169,34 @@ describe('a transient failure', () => {
     );
     expect(cookies).toEqual([['a=1; Path=/'], []]);
   });
+
+  // A reader whose session is a header, not a jar, still hears it renewed
+  it('hands both answers’ Set-Cookie lines to onSetCookie, sending no cookie', async () => {
+    const lines: string[][] = [];
+    const fetchMock = answering(
+      () =>
+        new Response('', {
+          headers: { 'set-cookie': 'token=renewed; Path=/' },
+          status: 502,
+        }),
+      ok,
+    );
+    await getText(
+      URL_,
+      {},
+      {
+        ...OWN,
+        onSetCookie: (each) => {
+          lines.push([...each]);
+        },
+      },
+    );
+    expect(lines).toEqual([['token=renewed; Path=/'], []]);
+    const sent = fetchMock.mock.calls.map((call: ReadonlyArray<unknown>) =>
+      new Headers((call[1] as RequestInit).headers).has('cookie'),
+    );
+    expect(sent).toEqual([false, false]);
+  });
 });
 
 describe('Retry-After', () => {

@@ -127,7 +127,7 @@ const renewAccessToken = async (
       headers: { ...BBC_PAGE_HEADERS, 'content-type': 'application/json' },
       redirect: 'manual',
     },
-    jar,
+    { jar },
   );
   if (!answer) {
     return readFailure('unavailable');
@@ -161,7 +161,7 @@ const readOnce = async (
       headers: { ...BBC_PAGE_HEADERS, 'x-api-key': key },
       redirect: 'manual',
     },
-    jar,
+    { jar },
   );
   if (!answer) {
     return readFailure('unavailable');

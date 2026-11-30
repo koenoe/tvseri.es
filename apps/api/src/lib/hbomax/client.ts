@@ -9,7 +9,7 @@ import {
   parseJson,
   readFailure,
 } from '@/lib/connections/http';
-import { jarHeader } from '@/lib/connections/jar';
+import { jarHeader, renewedCookie } from '@/lib/connections/jar';
 import type { ReadFailure } from '@/lib/connections/reader';
 
 /**
@@ -18,12 +18,14 @@ import type { ReadFailure } from '@/lib/connections/reader';
  * that needs no cookies. Every host but the first comes from the routing
  * bootstrap, never hard-coded: a wrong market answers the markers with an
  * empty list. Each read carries `x-wbd-session-state`, which `/users/me`
- * issues; it lives as long as the session object, never stored.
+ * issues; it lives as long as the session object, never stored. A session
+ * cookie (`st`) on any answer after the swap renews the bearer.
  */
 
 export const LABEL = 'HBO MAX SYNC';
 
 const SITE = 'hbomax.com';
+const SESSION_COOKIE = 'st';
 const DEFAULT_HOST = 'https://default.any-any.prd.api.hbomax.com';
 
 /** Only the shape matters (research): these are the web app's own */
@@ -46,7 +48,8 @@ export type HboHosts = Readonly<{
 }>;
 
 export type HboSession = {
-  readonly bearer: string;
+  /** Renewed when an answer sets a new session cookie */
+  bearer: string;
   readonly deviceId: string;
   readonly hosts: HboHosts;
   /** The catalogue's key: the home market, and the country the API reads from */
@@ -96,17 +99,26 @@ const gotOf = (answer: Answer | null): Got | ReadFailure | 'no-context' => {
     : { body, ok: true, status: answer.status };
 };
 
+/** The bearer an answer's `Set-Cookie` renews, or the one it was */
+const renewedBearer = (lines: ReadonlyArray<string>, bearer: string) =>
+  renewedCookie(lines, SESSION_COOKIE) ?? bearer;
+
 const sendTo = async (
   url: string,
   headers: Readonly<Record<string, string>>,
   method: 'GET' | 'POST' = 'GET',
+  onSetCookie?: (lines: ReadonlyArray<string>) => void,
 ): Promise<Got | ReadFailure | 'no-context'> =>
   gotOf(
-    await ask(url, {
-      headers: { accept: 'application/json', ...headers },
-      method,
-      redirect: 'manual',
-    }),
+    await ask(
+      url,
+      {
+        headers: { accept: 'application/json', ...headers },
+        method,
+        redirect: 'manual',
+      },
+      { onSetCookie },
+    ),
   );
 
 const settled = <T extends object>(read: T | 'no-context'): T | ReadFailure =>
@@ -120,7 +132,7 @@ const TokenSchema = v.object({
 export const mintBearer = async (
   cookies: ReadonlyArray<ConnectionCookie>,
 ): Promise<Readonly<{ bearer: string; ok: true }> | ReadFailure> => {
-  if (!cookies.some(({ name }) => name === 'st')) {
+  if (!cookies.some(({ name }) => name === SESSION_COOKIE)) {
     return readFailure('signed-out');
   }
   const read = settled(
@@ -165,15 +177,23 @@ const stateOf = async (
   session: HboSession,
   url: string,
 ): Promise<Got | ReadFailure | 'no-context'> => {
-  const answer = await ask(url, {
-    headers: {
-      accept: 'application/json',
-      authorization: `Bearer ${session.bearer}`,
-      ...clientHeaders(session.deviceId),
-      ...(session.state && { [STATE_HEADER]: session.state }),
+  const answer = await ask(
+    url,
+    {
+      headers: {
+        accept: 'application/json',
+        authorization: `Bearer ${session.bearer}`,
+        ...clientHeaders(session.deviceId),
+        ...(session.state && { [STATE_HEADER]: session.state }),
+      },
+      redirect: 'manual',
     },
-    redirect: 'manual',
-  });
+    {
+      onSetCookie: (lines) => {
+        session.bearer = renewedBearer(lines, session.bearer);
+      },
+    },
+  );
   // Adopt any state an answer brings: the app echoes the latest
   const state = answer?.headers.get(STATE_HEADER);
   if (state) {
@@ -225,11 +245,13 @@ const TERRITORY = /^[A-Za-z]{2}$/;
  * fresh session state from `/users/me`
  */
 export const openHbo = async (
-  bearer: string,
+  stored: string,
 ): Promise<
   Readonly<{ me: HboMe; ok: true; session: HboSession }> | ReadFailure
 > => {
   const deviceId = randomUUID();
+  // No session to renew yet: the bootstrap's renewal is carried into it
+  let bearer = stored;
   const boot = settled(
     await sendTo(
       `${DEFAULT_HOST}/session-context/headwaiter/v1/bootstrap`,
@@ -239,6 +261,9 @@ export const openHbo = async (
         'content-type': 'application/json',
       },
       'POST',
+      (lines) => {
+        bearer = renewedBearer(lines, bearer);
+      },
     ),
   );
   if (!boot.ok) {

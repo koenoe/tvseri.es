@@ -26,6 +26,7 @@ import {
   readShowEpisodes,
   type ShelfItem,
   type ShelfPage,
+  TOKEN_COOKIE,
   type Uts,
 } from './uts';
 
@@ -60,7 +61,6 @@ import {
 const LABEL = 'APPLE TV SYNC';
 
 const SITE = 'tv.apple.com';
-const TOKEN_COOKIE = 'media-user-token';
 
 /** Shelf slots per page: Apple's, fixed */
 const SHELF_SLOTS = 20;
@@ -109,7 +109,7 @@ const opened = async (
   if (!bootstrap.ok) {
     return bootstrap;
   }
-  const uts = { bootstrap, token };
+  const uts: Uts = { bootstrap, token };
   // An anonymous shelf looks like an empty history: only Apple's word on
   // the token tells them apart
   const signedIn = await checkSignedIn(uts);
@@ -360,14 +360,16 @@ export const appleTvReader: ServiceReader = {
     if (!open.ok) {
       return open;
     }
+    // The overview is a nicety: a shelf that can't be read doesn't stop the link
+    const latest = await latestOf(open.uts);
     return {
-      // The overview is a nicety: a shelf that can't be read doesn't stop the link
-      latest: await latestOf(open.uts),
+      latest,
       ok: true,
       profileId: NO_PROFILE,
       profileName: null,
-      // Only the token: nothing else in the jar is needed, so nothing else is kept
-      secret: token,
+      // Only the token, as the link's reads left it: nothing else in the jar
+      // is needed, so nothing else is kept
+      secret: open.uts.token,
       total: null,
     };
   },
@@ -386,8 +388,10 @@ export const appleTvReader: ServiceReader = {
       session: {
         readPage: (page, options) =>
           history.readPage(page, options ?? { hasTime: () => true }),
-        // Apple renews nothing on a read
-        secret,
+        // Any answer may renew the token
+        get secret() {
+          return open.uts.token;
+        },
       },
     };
   },

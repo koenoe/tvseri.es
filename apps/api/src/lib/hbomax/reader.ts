@@ -24,8 +24,8 @@ import { type Play, playsOf } from './plays';
 
 /**
  * HBO Max for the sync. The browser's cookie becomes the account's bearer at
- * link; the bearer is the stored secret. The profile is the one selected
- * server-side when linked: the token holds none.
+ * link; the bearer, as the reads leave it, is the stored secret. The
+ * profile is the one selected server-side when linked: the token holds none.
  *
  * There is no list of plays: the history is the market's catalogue
  * (./catalogue.ts) asked about in batches, newest first by each marker's
@@ -157,7 +157,8 @@ export const hbomaxReader: ServiceReader = {
       ok: true,
       profileId,
       profileName: await readProfileName(session, profileId),
-      secret: minted.bearer,
+      // As the link's reads left it: any answer may renew it
+      secret: session.bearer,
       total: null,
     };
   },
@@ -206,8 +207,10 @@ export const hbomaxReader: ServiceReader = {
             ? { ok: true, page: { entries: read.entries, invalid, more } }
             : read;
         },
-        // A 10-year bearer: nothing to renew
-        secret,
+        // A 10-year bearer, but any answer may renew it
+        get secret() {
+          return session.bearer;
+        },
       },
     };
   },

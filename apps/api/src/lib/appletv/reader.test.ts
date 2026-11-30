@@ -221,6 +221,64 @@ describe('open', () => {
   });
 });
 
+describe('a token Apple renews on a read', () => {
+  const RENEWED = 'renewed-member-token';
+  const renewedLine = `media-user-token=${RENEWED}; Path=/; Domain=.apple.com; Secure; HttpOnly`;
+
+  beforeEach(() => {
+    addEpisodes(apple, [episodeOf('ted-4-10', TED, 4, 10, played(T0))]);
+    apple.shelf = ['ted-4-10'];
+  });
+
+  it('becomes the secret and signs the next call', async () => {
+    const session = await openSession();
+    apple.renewals.set('shelf', { line: renewedLine, token: RENEWED });
+    // The flags call after the shelf only answers the renewed token
+    const page = pageOf(
+      await session.readPage(0, { from: null, hasTime: () => true }),
+    );
+    expect(keysOf([page])).toHaveLength(1);
+    expect(session.secret).toBe(RENEWED);
+    expect(apple.requests.at(-1)?.headers.get('media-user-token')).toBe(
+      RENEWED,
+    );
+    expect(apple.requests.at(-1)?.headers.has('cookie')).toBe(false);
+  });
+
+  it('is stored by the link that saw it', async () => {
+    apple.renewals.set('settings', { line: renewedLine, token: RENEWED });
+    expect(await appleTvReader.link(jar())).toMatchObject({
+      latest: { title: 'Ted Lasso' },
+      ok: true,
+      secret: RENEWED,
+    });
+  });
+
+  // A deleted session is Apple signing the member out: the settings check says so
+  it.each([
+    ['Max-Age=0', 'media-user-token=; Max-Age=0; Path=/'],
+    [
+      'an Expires in the past',
+      `media-user-token=${RENEWED}; Expires=Thu, 01 Jan 1970 00:00:00 GMT`,
+    ],
+    ['an empty value', 'media-user-token=; Path=/'],
+  ])('is not taken from a deletion: %s', async (_, line) => {
+    const session = await openSession();
+    apple.renewals.set('shelf', { line });
+    pageOf(await session.readPage(0, { from: null, hasTime: () => true }));
+    expect(session.secret).toBe(FAKE_MEMBER_TOKEN);
+    expect(apple.requests.at(-1)?.headers.get('media-user-token')).toBe(
+      FAKE_MEMBER_TOKEN,
+    );
+  });
+
+  it('leaves the secret as it was when no answer sets one', async () => {
+    const session = await openSession();
+    pageOf(await session.readPage(0, { from: null, hasTime: () => true }));
+    expect(session.secret).toBe(FAKE_MEMBER_TOKEN);
+  });
+});
+
 describe('the shelf', () => {
   it('keeps Apple TV+ plays only, dated by their flags, films counted without a row', async () => {
     addEpisodes(apple, [

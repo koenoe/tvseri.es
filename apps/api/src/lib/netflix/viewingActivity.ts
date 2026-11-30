@@ -142,7 +142,7 @@ export const readActivityPage = async (
       // Never followed: the jar goes to Netflix's own endpoint only
       redirect: 'manual',
     },
-    session.jar,
+    { jar: session.jar },
   );
   if (!answer) {
     return readFailure('unavailable');
@@ -250,7 +250,7 @@ export const readProgress = async (
       // Never followed: the jar goes to Netflix's own endpoint only
       redirect: 'manual',
     },
-    session.jar,
+    { jar: session.jar },
   );
   if (!answer) {
     return readFailure('unavailable');

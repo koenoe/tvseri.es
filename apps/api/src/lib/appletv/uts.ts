@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 
 import { getJson, readFailure } from '@/lib/connections/http';
+import { renewedCookie } from '@/lib/connections/jar';
 import type { ReadFailure } from '@/lib/connections/reader';
 
 import type { Bootstrap } from './bootstrap';
@@ -11,10 +12,14 @@ import type { Bootstrap } from './bootstrap';
  * member's `media-user-token` as headers. Signed out (a bad or missing
  * token), the shelf and a show's episodes answer 200 as if nothing was ever
  * watched; only the settings (401) and the flags (400) refuse. So a run
- * checks the settings before it trusts any history.
+ * checks the settings before it trusts any history. A `media-user-token`
+ * cookie on any answer renews the token for the calls after it, still sent
+ * as the header.
  */
 
 const UTS = 'https://uts-api.itunes.apple.com/uts/v3';
+
+export const TOKEN_COOKIE = 'media-user-token';
 
 /** The Recently Watched row of the apps' Watch Now: finished plays, newest first */
 const PLAY_HISTORY = 'uts.col.PlayHistory';
@@ -27,21 +32,22 @@ const EPISODES_PER_CALL = 100;
 /** 1,000 episodes: no show Apple TV+ carries comes near */
 const MAX_EPISODE_CALLS = 10;
 
-export type Uts = Readonly<{
-  bootstrap: Bootstrap;
-  /** The member's `media-user-token` */
+export type Uts = {
+  readonly bootstrap: Bootstrap;
+  /** The member's `media-user-token`: renewed when an answer sets a new one */
   token: string;
-}>;
+};
 
 /** A redirect is never part of these routes */
 const noRedirect = () => readFailure('changed');
 
 const call = (
-  { bootstrap, token }: Uts,
+  uts: Uts,
   path: string,
   query: Readonly<Record<string, string>> = {},
   params: 'default' | 'withoutUtsk' = 'default',
 ) => {
+  const { bootstrap, token } = uts;
   const search = new URLSearchParams({
     ...bootstrap.params[params],
     ...query,
@@ -55,7 +61,12 @@ const call = (
       origin: 'https://tv.apple.com',
       referer: 'https://tv.apple.com/',
     },
-    { redirect: noRedirect },
+    {
+      onSetCookie: (lines) => {
+        uts.token = renewedCookie(lines, TOKEN_COOKIE) ?? uts.token;
+      },
+      redirect: noRedirect,
+    },
   );
 };
 

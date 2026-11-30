@@ -51,6 +51,11 @@ export type FakeApple = {
   bodies: Map<string, unknown>;
   /** The page's script, when not the usual one */
   page: string | null;
+  /**
+   * A `Set-Cookie` line a route's next answer carries, once; with `token`,
+   * Apple takes only that token from then on
+   */
+  renewals: Map<string, Readonly<{ line: string; token?: string }>>;
   /** Every request's URL and headers, in order */
   requests: Array<Readonly<{ headers: Headers; url: URL }>>;
   /** The shelf's slots, newest first; 20 to a page */
@@ -64,6 +69,7 @@ export const fakeApple = (): FakeApple => ({
   episodes: new Map(),
   films: new Map(),
   page: null,
+  renewals: new Map(),
   requests: [],
   shelf: [],
   token: FAKE_MEMBER_TOKEN,
@@ -228,6 +234,40 @@ const routeOf = (url: URL): string | null => {
   return /^\/uts\/v3\/shows\/[^/]+\/episodes$/.test(path) ? 'episodes' : null;
 };
 
+/** A UTS route's own answer, signed in or not */
+const utsAnswer = (
+  apple: FakeApple,
+  route: string,
+  url: URL,
+  headers: Headers,
+): Response => {
+  const params =
+    route === 'settings'
+      ? url.searchParams.get('utsk') === null
+      : url.searchParams.get('utsk') === FAKE_UTSK;
+  if (!params) {
+    return new Response(null, { status: 400 });
+  }
+  const signedIn =
+    headers.get('authorization') === `Bearer ${FAKE_DEVELOPER_TOKEN}` &&
+    headers.get('media-user-token') === apple.token;
+  if (route === 'settings') {
+    return signedIn
+      ? Response.json({ data: { activeUser: true } })
+      : new Response(null, { status: 401 });
+  }
+  if (route === 'flags') {
+    return signedIn
+      ? Response.json(flagsAnswer(apple, url))
+      : new Response(null, { status: 400 });
+  }
+  if (route === 'shelf') {
+    return Response.json(shelfAnswer(apple, url, signedIn));
+  }
+  const showId = url.pathname.split('/')[4] ?? '';
+  return Response.json(episodesAnswer(apple, showId, url, signedIn));
+};
+
 /** `fetch` for `vi.stubGlobal` */
 export const fakeFetch =
   (apple: FakeApple) =>
@@ -254,31 +294,21 @@ export const fakeFetch =
     if (url.hostname !== 'uts-api.itunes.apple.com') {
       return new Response(null, { status: 404 });
     }
-    const params =
-      route === 'settings'
-        ? url.searchParams.get('utsk') === null
-        : url.searchParams.get('utsk') === FAKE_UTSK;
-    if (!params) {
-      return new Response(null, { status: 400 });
+    const answer = utsAnswer(apple, route, url, headers);
+    const renewal = apple.renewals.get(route);
+    if (!renewal) {
+      return answer;
     }
-    const signedIn =
-      headers.get('authorization') === `Bearer ${FAKE_DEVELOPER_TOKEN}` &&
-      headers.get('media-user-token') === apple.token;
-    if (route === 'settings') {
-      return signedIn
-        ? Response.json({ data: { activeUser: true } })
-        : new Response(null, { status: 401 });
+    apple.renewals.delete(route);
+    if (renewal.token) {
+      apple.token = renewal.token;
     }
-    if (route === 'flags') {
-      return signedIn
-        ? Response.json(flagsAnswer(apple, url))
-        : new Response(null, { status: 400 });
-    }
-    if (route === 'shelf') {
-      return Response.json(shelfAnswer(apple, url, signedIn));
-    }
-    const showId = url.pathname.split('/')[4] ?? '';
-    return Response.json(episodesAnswer(apple, showId, url, signedIn));
+    const renewed = new Headers(answer.headers);
+    renewed.append('set-cookie', renewal.line);
+    return new Response(answer.body, {
+      headers: renewed,
+      status: answer.status,
+    });
   };
 
 /** Builders for a test's history */

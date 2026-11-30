@@ -208,6 +208,71 @@ const entriesOf = async (page = 0) => {
   return read.page;
 };
 
+describe('a bearer HBO Max renews on a read', () => {
+  const RENEWED = 'fake-bearer-renewed';
+  const renewedLine = `st=${RENEWED}; Path=/; Domain=.api.hbomax.com; Secure; HttpOnly`;
+  const BOOTSTRAP = '/session-context/headwaiter/v1/bootstrap';
+
+  beforeEach(() => {
+    catalogue(40);
+  });
+
+  it('becomes the secret and signs the next call', async () => {
+    const session = await opened();
+    hbo.state.renewals.set('/content/videos', {
+      bearer: RENEWED,
+      line: renewedLine,
+    });
+    // The listing's later pages only answer the renewed bearer
+    expect(await session.readPage(0, { hasTime: () => true })).toEqual({
+      ok: true,
+      walking: { page: 0, token: 'catalogue' },
+    });
+    expect(session.secret).toBe(RENEWED);
+  });
+
+  it('is taken from the bootstrap, before the session is routed', async () => {
+    hbo.state.renewals.set(BOOTSTRAP, { bearer: RENEWED, line: renewedLine });
+    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+      ok: true,
+      session: { secret: RENEWED },
+    });
+  });
+
+  it('is stored by the link that saw it', async () => {
+    hbo.state.renewals.set('/users/me', { bearer: RENEWED, line: renewedLine });
+    expect(await hbomaxReader.link(hboJar())).toMatchObject({
+      ok: true,
+      profileName: 'Koen',
+      secret: RENEWED,
+    });
+  });
+
+  // A deleted session is HBO Max signing out: `invalid.token` says so
+  it.each([
+    ['Max-Age=0', 'st=; Max-Age=0; Path=/'],
+    [
+      'an Expires in the past',
+      `st=${RENEWED}; Expires=Thu, 01 Jan 1970 00:00:00 GMT`,
+    ],
+    ['an empty value', 'st=; Path=/'],
+  ])('is not taken from a deletion: %s', async (_, line) => {
+    const session = await opened();
+    hbo.state.renewals.set('/content/videos', { line });
+    expect(await session.readPage(0, { hasTime: () => true })).toEqual({
+      ok: true,
+      walking: { page: 0, token: 'catalogue' },
+    });
+    expect(session.secret).toBe(BEARER);
+  });
+
+  it('leaves the secret as it was when no answer sets one', async () => {
+    const session = await opened();
+    await session.readPage(0, { hasTime: () => true });
+    expect(session.secret).toBe(BEARER);
+  });
+});
+
 describe('hbomaxReader.readPage', () => {
   beforeEach(() => {
     hbo.state.shows.set('show-succession', 'Succession');

@@ -37,6 +37,8 @@ export type FakeHbo = ReturnType<typeof fakeHbo>;
 
 export const fakeHbo = () => {
   const state = {
+    /** The signed-in bearer the API takes now */
+    bearer: BEARER,
     /** Every request, for counting */
     calls: [] as URL[],
     /** Answers a request with this status and body instead, once each */
@@ -52,6 +54,11 @@ export const fakeHbo = () => {
       { id: 'profile-koen', name: 'Koen' },
       { id: 'profile-beth', name: 'Beth' },
     ],
+    /**
+     * A `Set-Cookie` line the next answer on a path carries, once; with
+     * `bearer`, the API takes only that bearer from then on
+     */
+    renewals: new Map<string, Readonly<{ bearer?: string; line: string }>>(),
     /** The bootstrap's own answer, for a changed or hostile one */
     routing: null as Record<string, unknown> | null,
     selectedProfileId: 'profile-koen' as string | null,
@@ -174,12 +181,7 @@ export const fakeHbo = () => {
     return json(ids.length === 1 ? found[0] : found);
   };
 
-  const fetch = async (
-    input: string | URL | Request,
-    init: RequestInit = {},
-  ): Promise<Response> => {
-    const url = new URL(String(input));
-    state.calls.push(url);
+  const answerOf = async (url: URL, init: RequestInit): Promise<Response> => {
     const failure = state.failNext.findIndex(({ match }) => match(url));
     if (failure !== -1) {
       const [{ status, text }] = state.failNext.splice(failure, 1) as [
@@ -197,7 +199,7 @@ export const fakeHbo = () => {
         );
         return json({
           data: {
-            attributes: { token: signedIn ? BEARER : ANONYMOUS_BEARER },
+            attributes: { token: signedIn ? state.bearer : ANONYMOUS_BEARER },
           },
         });
       }
@@ -220,10 +222,10 @@ export const fakeHbo = () => {
     }
 
     const bearer = bearerOf(headers);
-    if (bearer !== BEARER && bearer !== ANONYMOUS_BEARER) {
+    if (bearer !== state.bearer && bearer !== ANONYMOUS_BEARER) {
       return error(400, 'invalid.token', 'Token is invalid');
     }
-    const signedIn = bearer === BEARER;
+    const signedIn = bearer === state.bearer;
     const market = /^(?:default|busy)\.(?:any|beam)-(\w+)\./.exec(host)?.[1];
 
     if (url.pathname === '/users/me' || url.pathname === '/users/me/profiles') {
@@ -296,6 +298,26 @@ export const fakeHbo = () => {
       return markers(url, signedIn, market ?? '');
     }
     return error(404, 'not.found', 'Not found');
+  };
+
+  const fetch = async (
+    input: string | URL | Request,
+    init: RequestInit = {},
+  ): Promise<Response> => {
+    const url = new URL(String(input));
+    state.calls.push(url);
+    const answer = await answerOf(url, init);
+    const renewal = state.renewals.get(url.pathname);
+    if (!renewal) {
+      return answer;
+    }
+    state.renewals.delete(url.pathname);
+    if (renewal.bearer) {
+      state.bearer = renewal.bearer;
+    }
+    const headers = new Headers(answer.headers);
+    headers.append('set-cookie', renewal.line);
+    return new Response(answer.body, { headers, status: answer.status });
   };
 
   return { fetch, state };

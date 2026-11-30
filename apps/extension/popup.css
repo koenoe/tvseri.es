@@ -274,6 +274,20 @@ form {
   opacity: 0.72;
 }
 
+/* Cancel while a link is sent: it can't call back what's already gone */
+.btn[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.btn[aria-disabled='true']:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.btn[aria-disabled='true']:active {
+  transform: none;
+}
+
 #done .btn {
   margin-top: 24px;
 }
@@ -478,6 +492,7 @@ form {
 }
 
 .back {
+  position: relative;
   display: inline-flex;
   gap: 4px;
   align-items: center;
@@ -493,6 +508,13 @@ form {
   border: 0;
   border-radius: 999px;
   transition: background-color 0.15s;
+}
+
+/* A 40px hit area round the 28px pill */
+.back::before {
+  position: absolute;
+  inset: -6px 0;
+  content: '';
 }
 
 .back:hover {

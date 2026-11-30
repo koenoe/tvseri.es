@@ -391,6 +391,33 @@ describe('the link’s outcome', () => {
   });
 });
 
+describe('while it links', () => {
+  it('holds Cancel and the code, marked so, until the answer', async () => {
+    const cancel = () => document.querySelector<HTMLButtonElement>('#cancel');
+    // The test before ends on the done screen
+    await reopen();
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    type('1360');
+    await settle();
+    let answer: (reply: Reply) => void = () => undefined;
+    linkReply = new Promise((resolve) => {
+      answer = resolve;
+    });
+    continueButton()?.click();
+    await settle();
+    expect(continueButton()?.getAttribute('aria-busy')).toBe('true');
+    expect(cancel()?.getAttribute('aria-disabled')).toBe('true');
+    expect(input()?.readOnly).toBe(true);
+    answer({ ok: false, reason: 'signed-out' });
+    await settle();
+    await settle();
+    expect(cancel()?.hasAttribute('aria-disabled')).toBe(false);
+    expect(input()?.readOnly).toBe(false);
+    session.data.delete('failed:netflix');
+    await reopen();
+  });
+});
+
 describe('the consent line', () => {
   const sentence = () => document.querySelector('#disclosure')?.textContent;
 

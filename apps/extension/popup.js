@@ -76,6 +76,23 @@ let pending = null;
 
 let busy = false;
 
+// While a link is sent: Continue says so, Cancel and the code hold still
+const setBusy = (on) => {
+  busy = on;
+  for (const [button, state] of [
+    [submit, 'aria-busy'],
+    [cancel, 'aria-disabled'],
+  ]) {
+    if (on) {
+      button.setAttribute(state, 'true');
+    } else {
+      button.removeAttribute(state);
+    }
+  }
+  submit.textContent = on ? 'Connecting…' : 'Continue';
+  input.readOnly = on;
+};
+
 // The site's check of the code on screen (`reply` null while it runs).
 // Continue waits for an account, so a code someone else sent never links
 // unseen
@@ -404,16 +421,12 @@ const link = async () => {
   if (busy || !isCode(input.value) || !named()) {
     return;
   }
-  busy = true;
-  submit.setAttribute('aria-busy', 'true');
-  submit.textContent = 'Connecting…';
+  setBusy(true);
   say('', null);
   const reply = await chrome.runtime
     .sendMessage({ code: input.value, service, type: 'link' })
     .catch(() => null);
-  busy = false;
-  submit.removeAttribute('aria-busy');
-  submit.textContent = 'Continue';
+  setBusy(false);
   const result = reply || { ok: false, reason: 'no-reply' };
   if (result.ok) {
     // The worker dropped the site's request; unset at once, so its removal

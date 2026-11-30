@@ -87,7 +87,7 @@ const MAX_BUSY_RUNS = 3;
 const MAX_BUSY_TITLES = 20;
 
 /** Busy on as many earlier runs: this run's own retries still ask */
-const readPastOf = (sync: StoredSync): ReadonlySet<string> =>
+export const readPastOf = (sync: StoredSync): ReadonlySet<string> =>
   new Set(
     (sync.busy ?? [])
       .filter(
@@ -97,7 +97,7 @@ const readPastOf = (sync: StoredSync): ReadonlySet<string> =>
   );
 
 /** Counts each title once a run: a retry within the run is the same run */
-const withBusy = (
+export const withBusy = (
   sync: StoredSync,
   keys: ReadonlyArray<string>,
 ): StoredSync => {
@@ -114,7 +114,7 @@ const withBusy = (
   return { ...sync, busy: busy.slice(0, MAX_BUSY_TITLES) };
 };
 
-const withAnswered = (
+export const withAnswered = (
   sync: StoredSync,
   keys: ReadonlyArray<string> = [],
 ): StoredSync =>

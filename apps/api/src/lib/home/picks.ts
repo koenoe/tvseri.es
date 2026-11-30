@@ -16,7 +16,8 @@ import { fetchTvSeriesForPicks } from '@/lib/tmdb/series';
 import { withTitleTreatment } from './artwork';
 import { isDrawablePick, withGenreNames } from './pickItems';
 
-const MAX_ITEMS = 12;
+/** More {genre} sends a dozen of the genre's shows */
+const MORE_GENRE_ITEMS = 12;
 const SHARED_TTL = 7 * 86400;
 const GENRES_TTL = 30 * 86400;
 const GENRE_SAMPLE = 8;
@@ -157,9 +158,9 @@ export const becauseYouWatched = async (
 
   const owned = inLibrary(ids);
   return {
-    items: candidates.items
-      .filter((item) => !owned.has(item.series.id))
-      .slice(0, MAX_ITEMS),
+    // every candidate, not a row's worth: the web row skips what the rows
+    // above it draw and draws further down this list to keep its count
+    items: candidates.items.filter((item) => !owned.has(item.series.id)),
     source: {
       from,
       id: sourceId,
@@ -234,7 +235,7 @@ export const moreGenre = async (ids: LibraryIds): Promise<MoreGenre> => {
       (series) =>
         !!series.posterPath && !!series.title.trim() && !owned.has(series.id),
     )
-    .slice(0, MAX_ITEMS);
+    .slice(0, MORE_GENRE_ITEMS);
 
   return {
     genre: {

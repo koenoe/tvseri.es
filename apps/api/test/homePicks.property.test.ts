@@ -63,7 +63,7 @@ const aListItem: fc.Arbitrary<ListItem> = fc.record({
   poster_path: fc.option(fc.constant('/p.jpg'), { freq: 5, nil: undefined }),
 });
 // `size: 'max'`: fast-check otherwise stops near ten items, under the
-// twelve a row sends (MAX_ITEMS)
+// twelve More genre sends
 const aList = fc.array(aListItem, { maxLength: 20, size: 'max' });
 
 /**
@@ -217,7 +217,6 @@ describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () =
           expect(picked.filter((id) => owned.has(id))).toEqual([]);
           expect(picked).not.toContain(body.source?.id);
           expect(new Set(picked).size).toBe(picked.length);
-          expect(picked.length).toBeLessThanOrEqual(12);
           if (!body.source) {
             expect(body.items).toEqual([]);
           }
@@ -314,16 +313,15 @@ describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () =
   });
 });
 
-describe('Because you watched and the web row it feeds (open, home-18)', () => {
+describe('Because you watched and the web row it feeds (home-18)', () => {
   /**
    * The web row skips what the rows above it draw and "draws further down
-   * its own list to keep its count" (ROW_LIMIT 20, `rows.ts`), but the API
-   * cuts its list to 12 first. Pinned to its counterexample: 25 drawable
-   * recommendations outside the library come back as 12, so with 11 of them
-   * in Top Picks the row draws one, though 13 more were there. Fixed, it
-   * sends at least 20 (then assert that).
+   * its own list to keep its count" (ROW_LIMIT 20, `rows.ts`), so the API
+   * sends every drawable candidate outside the library, not a cut: of 25
+   * recommendations the twenty it reads (a TMDB page) come back, where a
+   * cut to 12 left the row one show with 11 of them in Top Picks
    */
-  it('cuts 25 drawable recommendations to 12, below the web row’s 20', async () => {
+  it('sends the web row enough shows to keep its count when TMDB has them', async () => {
     const recommendations = Array.from({ length: 25 }, (_, index) => ({
       genre_ids: [18],
       id: 100 + index,
@@ -345,7 +343,9 @@ describe('Because you watched and the web row it feeds (open, home-18)', () => {
       `/me/home/because-you-watched?date=${DATE}`,
     );
     expect(body.source?.id).toBe(1);
-    expect(body.items).toHaveLength(12);
+    expect(body.items.map((item) => item.series.id)).toEqual(
+      recommendations.slice(0, 20).map((item) => item.id),
+    );
   });
 });
 
@@ -408,10 +408,7 @@ describe('the picks’ shared candidates in the Cache table (properties, home-26
           expect(body.source?.id).toBe(favourite);
           const owned = libraryIds(only);
           expect(body.items.map((item) => item.series.id)).toEqual(
-            items
-              .map((item) => item.series.id)
-              .filter((id) => !owned.has(id))
-              .slice(0, 12),
+            items.map((item) => item.series.id).filter((id) => !owned.has(id)),
           );
         },
       ),

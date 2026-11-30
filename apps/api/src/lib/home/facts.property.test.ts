@@ -102,18 +102,6 @@ describe('factDeck (properties)', () => {
     );
   });
 
-  it('neighbouring facts never share a type (home-19)', () => {
-    fc.assert(
-      fc.property(fc.array(aShow, { maxLength: 8, minLength: 2 }), (shows) => {
-        const types = factDeck(shows).map((fact) => fact.type);
-        types.slice(1).forEach((type, index) => {
-          expect(type).not.toBe(types[index]);
-        });
-      }),
-      RUNS,
-    );
-  });
-
   it('neighbours differ also with years in the deck, and the last fact differs from the first whenever a type fits it that neither neighbour has (home-19)', () => {
     const TYPES = ['hours', 'episodes', 'years'] as const;
     fc.assert(
@@ -132,19 +120,6 @@ describe('factDeck (properties)', () => {
         if (room) {
           expect(types.at(-1)).not.toBe(types[0]);
         }
-      }),
-      RUNS,
-    );
-  });
-
-  it('an even deck with no years to tell alternates round the circle (home-19)', () => {
-    fc.assert(
-      fc.property(fc.array(aShow, { maxLength: 8, minLength: 2 }), (shows) => {
-        const deck = factDeck(shows);
-        fc.pre(
-          shows.length % 2 === 0 && deck.every((fact) => fact.type !== 'years'),
-        );
-        expect(deck.at(-1)?.type).not.toBe(deck[0]?.type);
       }),
       RUNS,
     );

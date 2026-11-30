@@ -646,43 +646,20 @@ describe('planHome (properties)', () => {
     );
   });
 
-  it('a shared row with room keeps its count from further down its own list (home-6, home-8 for the rows above the toy)', async () => {
+  it('a shared shows row keeps its count from further down its own list, past what is drawn above and what the viewer’s library rules out for it (home-6, home-8 for the rows above the toy, home-12)', async () => {
     await fc.assert(
       fc.asyncProperty(
         dayArb,
         fc.option(viewerArb, { nil: undefined }),
         async (day, viewer) => {
-          // no library: a row skips only what is drawn above it
-          const signedIn = viewer && { ...viewer, library: null };
-          const { page } = await plan(day, signedIn);
-          const rows = [
-            ['top picks', day.topPicks, 20],
-            ['pick', day.pick, 7],
-            ['hidden gems', day.hiddenGems, 20],
-          ] as const;
-          for (const [name, raw, limit] of rows) {
-            const index = page.findIndex((row) => row.name === name);
-            const above = claimedAbove(page, index);
-            const free = ownIds(listed(raw)).filter((id) => !above.has(id));
-            expect({ name, row: page[index]!.ids }).toEqual({
-              name,
-              row: free.slice(0, limit),
-            });
-          }
-        },
-      ),
-      RUNS,
-    );
-  });
-
-  it('with a library, each shared shows row is its list minus what is drawn above and what that row rules out, to its count (home-6, home-12)', async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        dayArb,
-        viewerArb,
-        libraryArb,
-        async (day, viewer, library) => {
-          const { page } = await plan(day, { ...viewer, library });
+          const { page } = await plan(day, viewer);
+          // signed out or an unreadable library: only the rows above count
+          const library = viewer?.library ?? {
+            favorites: [],
+            inProgress: [],
+            watched: [],
+            watchlist: [],
+          };
           const has = (list: ReadonlyArray<number>) => (id: number) =>
             list.includes(id);
           // Top Picks and Hidden gems: not finished, not on the watchlist;

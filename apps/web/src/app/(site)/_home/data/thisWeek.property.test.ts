@@ -32,29 +32,6 @@ const anAiring: fc.Arbitrary<ComingUpItem> = fc
 const comingUp = fc.array(anAiring, { maxLength: 30, size: 'max' });
 
 describe('thisWeekOf (properties, home-15)', () => {
-  it('draws at most eight of the read, today to six days on, soonest first, keeping the API order within a day', () => {
-    fc.assert(
-      fc.property(comingUp, (read) => {
-        const week = thisWeekOf(read);
-        expect(week.length).toBeLessThanOrEqual(8);
-        // the same objects, in the read's order within a day
-        let previous = { at: -1, daysToGo: -1 };
-        for (const item of week) {
-          const at = read.indexOf(item);
-          expect(at).toBeGreaterThanOrEqual(0);
-          expect(item.daysToGo).toBeGreaterThanOrEqual(0);
-          expect(item.daysToGo).toBeLessThan(7);
-          expect(item.daysToGo).toBeGreaterThanOrEqual(previous.daysToGo);
-          if (item.daysToGo === previous.daysToGo) {
-            expect(at).toBeGreaterThan(previous.at);
-          }
-          previous = { at, daysToGo: item.daysToGo };
-        }
-      }),
-      RUNS,
-    );
-  });
-
   it('draws the soonest eight of the week: day by day from today, each day in the read’s order, one show on two days as two', () => {
     fc.assert(
       fc.property(comingUp, (read) => {
@@ -67,26 +44,6 @@ describe('thisWeekOf (properties, home-15)', () => {
         week.forEach((item, index) => {
           expect(item).toBe(expected[index]);
         });
-      }),
-      RUNS,
-    );
-  });
-
-  it('a week of more than eight airings draws eight, none later than one it left out', () => {
-    fc.assert(
-      fc.property(comingUp, (read) => {
-        const inWeek = read.filter(
-          (item) => item.daysToGo >= 0 && item.daysToGo < 7,
-        );
-        fc.pre(inWeek.length > 8);
-        const week = thisWeekOf(read);
-        expect(week).toHaveLength(8);
-        const latest = Math.max(...week.map((item) => item.daysToGo));
-        for (const item of inWeek) {
-          if (!week.includes(item)) {
-            expect(item.daysToGo).toBeGreaterThanOrEqual(latest);
-          }
-        }
       }),
       RUNS,
     );

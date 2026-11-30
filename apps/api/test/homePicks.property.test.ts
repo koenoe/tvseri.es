@@ -200,12 +200,6 @@ const PICK_ROWS = [
   '/me/home/if-you-liked',
 ] as const;
 
-/** The Cache table's stored life for a key, in seconds from now */
-const storedLife = (key: string) => {
-  const item = db.dump('Cache').find((each) => each.pk === `CACHE#${key}`);
-  return item && Number(item.expiresAt) - Math.floor(Date.now() / 1000);
-};
-
 // ---------------------------------------------------------------------------
 
 describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () => {
@@ -303,8 +297,16 @@ describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () =
             `/me/home/because-you-watched?date=${DATE}`,
           );
           fc.pre(!!body.source);
-          const life = storedLife(`home:because:v4:${body.source!.id}`);
-          expect(life === undefined || life <= DAY_SECONDS).toBe(true);
+          // every candidates entry, whatever its key's version
+          for (const item of db
+            .dump('Cache')
+            .filter((each) =>
+              String(each.pk).startsWith('CACHE#home:because:'),
+            )) {
+            expect(
+              Number(item.expiresAt) - Math.floor(Date.now() / 1000),
+            ).toBeLessThanOrEqual(DAY_SECONDS);
+          }
         },
       ),
       { ...RUNS, numRuns: 10 },

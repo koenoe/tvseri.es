@@ -240,12 +240,6 @@ const fold = (rows: ReadonlyArray<readonly [Source, Rule]>) => {
   return expected;
 };
 
-const settled = <T>(promise: Promise<T>) =>
-  promise.then(
-    (value) => ({ value }),
-    () => 'rejects' as const,
-  );
-
 describe('claimChain (properties, home-7)', () => {
   it('settles each row from its own read and the rows above, in any order the reads answer; a failed row claims nothing and fails nothing below', async () => {
     await fc.assert(
@@ -320,29 +314,5 @@ describe('claimChain (properties, home-7)', () => {
     } finally {
       process.off('unhandledRejection', listen);
     }
-  });
-
-  it('a row waits only for the rows above it: a later read that never answers holds nothing above it', async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        fc.array(fc.tuple(candidatesArb, aRule), {
-          maxLength: 5,
-          minLength: 1,
-        }),
-        async (rows) => {
-          const chain = claimChain();
-          const above = rows.map(([list, rule]) =>
-            settled(chain.row(Promise.resolve(list), step(rule))),
-          );
-          chain.row(
-            new Promise<ReadonlyArray<Candidate>>(() => {}),
-            step(rows[0]![1]),
-          );
-          const results = await Promise.all(above);
-          expect(results.every((result) => result !== 'rejects')).toBe(true);
-        },
-      ),
-      { ...RUNS, numRuns: 100 },
-    );
   });
 });

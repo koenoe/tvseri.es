@@ -7,7 +7,7 @@ type IdleOptions = Readonly<{
 
 /**
  * A chunk preloaded after the page loads: at most 4 s in, 1.5 s where idle
- * callbacks are missing (search, the toast, the admin tray)
+ * callbacks are missing (search, the admin tray)
  */
 export const IDLE_PRELOAD = { fallbackDelay: 1500, timeout: 4000 } as const;
 

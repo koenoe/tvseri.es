@@ -1,15 +1,9 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Toaster as Sonner } from 'sonner';
 
-import whenIdle, { IDLE_PRELOAD } from '@/lib/lazy/whenIdle';
-
-import {
-  getToastRuntime,
-  onToastRuntime,
-  preloadToastRuntime,
-} from './loadToastRuntime';
 import { getToastHost } from './toastHost';
 
 /**
@@ -55,38 +49,17 @@ const STYLE = { '--width': '720px', fontFamily: 'inherit' } as CSSProperties;
  */
 export default function Toaster() {
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const [runtime, setRuntime] = useState(getToastRuntime);
   // Created after mount (never on the server); a ref callback, not an effect.
   const mount = useCallback((node: HTMLSpanElement | null) => {
     if (node) {
       setHost(getToastHost());
     }
   }, []);
-  // Sonner's code isn't in the page's first load: it comes on idle, or
-  // with the first toast (sonner keeps a toast made before it mounts)
-  useEffect(() => {
-    if (runtime) {
-      return;
-    }
-    // a load that finished between the render and this effect told no one
-    const loaded = getToastRuntime();
-    if (loaded) {
-      setRuntime(loaded);
-      return;
-    }
-    const stop = onToastRuntime(setRuntime);
-    const cancel = whenIdle(preloadToastRuntime, IDLE_PRELOAD);
-    return () => {
-      stop();
-      cancel();
-    };
-  }, [runtime]);
 
-  const Sonner = runtime?.Toaster;
   return (
     <>
       <span hidden ref={mount} />
-      {host && Sonner
+      {host
         ? createPortal(
             <Sonner
               mobileOffset={MOBILE_OFFSET}

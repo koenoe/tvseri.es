@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 
 import { checkGlyph, warningGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
-import { withToastRuntime } from './loadToastRuntime';
-import type { ToastAction } from './ToastCard';
+import ToastCard, { type ToastAction } from './ToastCard';
 import { setToastShowing } from './toastShowing';
 
 export type ToastOptions = Readonly<{
@@ -68,8 +68,7 @@ export function showToast({
   created += 1;
   const toastId = id ?? `toast-${created}`;
   if (current !== undefined && current !== toastId) {
-    const replaced = current;
-    withToastRuntime(({ toast }) => toast.dismiss(replaced));
+    toast.dismiss(current);
   }
   current = toastId;
   setToastShowing(true);
@@ -78,32 +77,26 @@ export function showToast({
   const toneGlyph = tone === 'error' ? warningGlyph : checkGlyph;
   const disc = icon ?? <Icon glyph={toneGlyph} size={16} />;
 
-  // the card and sonner load with the first toast unless idle brought them
-  withToastRuntime(
-    ({ ToastCard, toast }) =>
-      toast.custom(
-        (sonnerId) => (
-          <ToastCard
-            action={action}
-            duration={duration}
-            icon={disc}
-            secondaryAction={secondaryAction}
-            title={title}
-            toastId={sonnerId}
-            tone={tone}
-            version={shownVersion}
-          />
-        ),
-        {
-          // ToastCard runs the timer (sonner's doesn't pause on focus).
-          duration: Number.POSITIVE_INFINITY,
-          id: toastId,
-          onAutoClose: forget(toastId),
-          onDismiss: forget(toastId),
-        },
-      ),
-    // no toast after all: nothing waits for it to close
-    forget(toastId),
+  toast.custom(
+    (sonnerId) => (
+      <ToastCard
+        action={action}
+        duration={duration}
+        icon={disc}
+        secondaryAction={secondaryAction}
+        title={title}
+        toastId={sonnerId}
+        tone={tone}
+        version={shownVersion}
+      />
+    ),
+    {
+      // ToastCard runs the timer (sonner's doesn't pause on focus).
+      duration: Number.POSITIVE_INFINITY,
+      id: toastId,
+      onAutoClose: forget(toastId),
+      onDismiss: forget(toastId),
+    },
   );
   return toastId;
 }

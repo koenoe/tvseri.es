@@ -10,12 +10,12 @@ import {
 } from './helpers/showPage';
 
 /**
- * Specials (season 0) on the show page:
- * the select lists them last, their wall shows like any season's, and they
- * can be marked (tap and drag on the season line), while progress, Next up
- * and time left keep counting regular episodes only. Lantern Bay (900006):
- * two seasons (14 episodes) and three specials, the third not out yet;
- * alex has seen the two aired specials and nothing else.
+ * Specials (season 0) on the show page: the select lists them last, their
+ * wall shows like any season's, and they can be marked on the season line,
+ * while progress keeps counting regular episodes only (the counting rules
+ * are unit-tested: `progress.test.ts`, `progressLine.test.ts`). Lantern Bay
+ * (900006): two seasons (14 episodes) and three specials, the third not out
+ * yet; nina has seen none of it.
  */
 const LANTERN_BAY = '/900006/lantern-bay';
 
@@ -43,43 +43,17 @@ async function openSpecials(page: Page) {
   await expect(seasonSelect(page)).toHaveText('Specials');
 }
 
-test(`a visitor finds the specials last in the select and sees their wall at 390`, async ({
+test('a viewer finds the specials last, sees their wall and marks them with a drag; progress stays put', async ({
+  context,
   page,
 }) => {
-  await page.setViewportSize({ height: 900, width: 390 });
+  await signInAs(context, 'nina');
   await openSpecials(page);
   // the season line has a segment per special, the wall leads with E01
   await expect(seasonLine(page).locator('button')).toHaveCount(3);
   await expect(
     episodes(page).getByRole('heading', { name: /Christmas at the Harbour/ }),
   ).toBeVisible();
-});
-
-test('specials watched leave progress at 0 and Next up on S01E01', async ({
-  context,
-  page,
-}) => {
-  await signInAs(context, 'alex');
-  await open(page, LANTERN_BAY);
-  await expect(progress(page)).toContainText('0 of 14');
-  await expect(
-    page
-      .getByTestId('route-show')
-      .getByText(/Next up · S01E01/)
-      .first(),
-  ).toBeVisible();
-  await seasonSelect(page).click();
-  await expect(page.getByRole('option', { name: /^Specials/ })).toContainText(
-    'E03',
-  );
-});
-
-test('a drag on the specials line marks them, and progress stays put', async ({
-  context,
-  page,
-}) => {
-  await signInAs(context, 'nina');
-  await openSpecials(page);
   await seasonLine(page).scrollIntoViewIfNeeded();
   const centres = await seasonLine(page)
     .locator('button')

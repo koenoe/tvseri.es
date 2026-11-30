@@ -106,6 +106,20 @@ describe('SeasonSelect (listbox pattern)', () => {
     expect(activeOption(trigger)).toBe(options[1]);
   });
 
+  it('holds the page still while the popover is open, and lets go when it closes', async () => {
+    const { trigger, user } = setup();
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    await screen.findByRole('listbox');
+    expect(
+      document.querySelector('[data-slot="season-popover"]'),
+    ).not.toBeNull();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
   it('closes when Tab moves focus out', async () => {
     const { trigger, user } = setup();
     trigger.focus();

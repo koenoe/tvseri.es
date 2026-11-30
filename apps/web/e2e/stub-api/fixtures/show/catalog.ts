@@ -31,8 +31,6 @@ export const SHOW_IDS = {
   bear: 136315,
   huge: 900003,
   long: 900002,
-  /** No cast and no creators: the show page keeps no space for them. */
-  noCast: 900007,
   /** Two seasons and three specials (season 0), the last not out yet. */
   specials: 900006,
   /** A typical show for the placeholder checks: real-length text everywhere. */
@@ -888,18 +886,6 @@ const buildTypical = (): StubShow => {
   };
 };
 
-/** The typical show without a cast list or creators. */
-const buildNoCast = (): StubShow => ({
-  ...buildTypical(),
-  cast: [],
-  creators: [],
-  id: SHOW_IDS.noCast,
-  imdbId: 'tt9000007',
-  originalTitle: 'Quiet Street',
-  slug: 'quiet-street',
-  title: 'Quiet Street',
-});
-
 /** Six episodes from Sun 15 Nov 2026 (after "today"), none with a still. */
 const buildUnreleased = (): StubShow => {
   const episodes = syntheticEpisodes(
@@ -1033,23 +1019,22 @@ const buildShows = (): ReadonlyArray<StubShow> => {
 };
 
 /**
- * The Focus wall's edge cases: one-season shows from 1 to 60 episodes, an
- * airing season with episodes still to come, a season without stills and one
- * with very long titles and overviews. Viewer states come from marks a test
- * writes in its own copy of the stub.
+ * The Focus wall's edge cases: one-season shows of 4 and 13 episodes, and
+ * one with very long titles and overviews. Viewer states come from marks a
+ * test writes in its own copy of the stub.
  */
-export const WALL_LAB_SIZES = [1, 2, 3, 4, 5, 6, 8, 10, 13, 24, 60] as const;
+const WALL_LAB_SIZES = [4, 13] as const;
 
-export const wallLabId = (size: number): number => 920_000 + size;
+const wallLabId = (size: number): number => 920_000 + size;
 
-export const WALL_LAB_IDS = {
-  /** 8 episodes weekly, E1–E5 out, E6 on 19 Nov. */
-  airing: 920_101,
-  /** 8 episodes with very long titles and overviews. */
-  longText: 920_103,
-  /** 6 episodes, no stills and no backdrop; E2 has no synopsis, E3 a one-line one. */
-  noStills: 920_102,
-} as const;
+/** 8 episodes with very long titles and overviews. */
+const WALL_LONG_TEXT_ID = 920_103;
+
+const LONG_TITLE =
+  'The Night Everyone Finally Sat Down Together and Talked About the Thing Nobody Mentioned Last Winter';
+
+const LONG_OVERVIEW =
+  'An invented, deliberately long overview: the harbour floods on the first night of the festival, the ferry is stuck on the far side with half the town aboard, the café runs out of everything but coffee, and three old friends who have not spoken in eleven years end up sharing one table, one candle and one very long story about the summer the lighthouse went dark and what each of them did that night.';
 
 /** The hero's rating and meta row edge cases. */
 export const HERO_LAB_IDS = {
@@ -1064,12 +1049,6 @@ export const HERO_LAB_IDS = {
   /** No IMDb rating at all. */
   unrated: 920_204,
 } as const;
-
-const LONG_TITLE =
-  'The Night Everyone Finally Sat Down Together and Talked About the Thing Nobody Mentioned Last Winter';
-
-const LONG_OVERVIEW =
-  'An invented, deliberately long overview: the harbour floods on the first night of the festival, the ferry is stuck on the far side with half the town aboard, the café runs out of everything but coffee, and three old friends who have not spoken in eleven years end up sharing one table, one candle and one very long story about the summer the lighthouse went dark and what each of them did that night.';
 
 const labShow = (
   id: number,
@@ -1095,49 +1074,24 @@ const labShow = (
   ...extra,
 });
 
-const buildWallLab = (): ReadonlyArray<StubShow> => {
-  const sized = WALL_LAB_SIZES.map((size) =>
+const buildWallLab = (): ReadonlyArray<StubShow> => [
+  ...WALL_LAB_SIZES.map((size) =>
     labShow(
       wallLabId(size),
       `Wall ${size}`,
       syntheticEpisodes(wallLabId(size), [size], '2025-03-13'),
     ),
-  );
-  const airingStart = addDays(TODAY, -4 * 7);
-  const airing = labShow(
-    WALL_LAB_IDS.airing,
-    'Wall Airing',
-    syntheticEpisodes(WALL_LAB_IDS.airing, [8], airingStart),
-    { status: 'Returning Series' },
-  );
-  const noStills = labShow(
-    WALL_LAB_IDS.noStills,
-    'Wall No Stills',
-    syntheticEpisodes(WALL_LAB_IDS.noStills, [6], '2025-03-13').map(
-      (episode) => ({
-        ...episode,
-        // E2 without a synopsis either (the tile's shortest body), E3 with
-        // a one-line one
-        ...(episode.number === 2 && { overview: '' }),
-        ...(episode.number === 3 && { overview: 'A short one.' }),
-        still: '',
-      }),
-    ),
-    { backdrop: '' },
-  );
-  const longText = labShow(
-    WALL_LAB_IDS.longText,
+  ),
+  labShow(
+    WALL_LONG_TEXT_ID,
     'Wall Long Text',
-    syntheticEpisodes(WALL_LAB_IDS.longText, [8], '2025-03-13').map(
-      (episode) => ({
-        ...episode,
-        overview: LONG_OVERVIEW,
-        title: `${LONG_TITLE} (Part ${episode.number})`,
-      }),
-    ),
-  );
-  return [...sized, airing, noStills, longText];
-};
+    syntheticEpisodes(WALL_LONG_TEXT_ID, [8], '2025-03-13').map((episode) => ({
+      ...episode,
+      overview: LONG_OVERVIEW,
+      title: `${LONG_TITLE} (Part ${episode.number})`,
+    })),
+  ),
+];
 
 const buildHeroLab = (): ReadonlyArray<StubShow> => {
   const episodes = (id: number) => syntheticEpisodes(id, [6], '2024-09-05');
@@ -1197,7 +1151,6 @@ const SHOWS = [
   buildTypical(),
   buildUnreleased(),
   buildSpecials(),
-  buildNoCast(),
   ...buildWallLab(),
   ...buildHeroLab(),
 ];

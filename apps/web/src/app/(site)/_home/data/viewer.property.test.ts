@@ -15,6 +15,14 @@ type Reads = Readonly<{
   thisWeek: number | null;
 }>;
 let answers: Reads;
+/**
+ * An If you liked day: its read and Because you watched's (above it in the
+ * claim chain), each answering after some milliseconds or never
+ */
+let likedDay: Readonly<{
+  becauseYouWatched: number | null;
+  ifYouLiked: number | null;
+}> | null = null;
 const never = <T>() => new Promise<T>(() => {});
 const when = <T>(after: number | null, value: T): Promise<T> =>
   after === null
@@ -36,6 +44,10 @@ const path = (start: number, via: number, end: number) => ({
   ]),
   steps: 2,
 });
+const PICKS = {
+  items: [{ reason: { kind: 'recommendation', label: '' }, series: show(7) }],
+  source: { from: 'watched', id: 500, series: show(500), title: 'Show 500' },
+};
 /** A Connected by day, so the viewer's own paths are read */
 const TOY = {
   kind: 'connected-by',
@@ -63,16 +75,16 @@ vi.mock('./home', () => ({
 }));
 vi.mock('./personal', () => ({
   continueShowIds: () => when(answers.continueWatching, [9]),
-  getIfYouLiked: () => never(),
+  getIfYouLiked: () => when(likedDay?.ifYouLiked ?? null, PICKS),
   readAsViewer: <T>(read: (token: string) => Promise<T>) => read('token'),
-  readBecauseYouWatched: () => never(),
+  readBecauseYouWatched: () => when(likedDay?.becauseYouWatched ?? null, PICKS),
   readMoreGenre: () => never(),
   readThisWeek: () => when(answers.thisWeek, []),
 }));
 vi.mock('@tvseri.es/utils', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tvseri.es/utils')>()),
   // the toy's own day: If you liked X holding the slot is its own read
-  isIfYouLikedDay: () => false,
+  isIfYouLikedDay: () => likedDay !== null,
 }));
 
 const { getViewerRows } = await import('./viewer');
@@ -97,6 +109,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  likedDay = null;
 });
 
 describe('getViewerRows (properties)', () => {
@@ -125,6 +138,40 @@ describe('getViewerRows (properties)', () => {
         },
       ),
       { numRuns: 100, seed: 20261130 },
+    );
+  });
+
+  /**
+   * Open (home-13, If you liked days): the toy slot is If you liked's when
+   * it has picks, so it waits for that read, and through the claim chain
+   * for Because you watched's. Counterexample: If you liked never answers,
+   * and the slot never draws.
+   */
+  it.fails('on an If you liked day the toy slot draws within the plan’s wait, whichever personal read never answers', async () => {
+    let day = 0;
+    await fc.assert(
+      fc.asyncProperty(
+        fc.record({ becauseYouWatched: anAnswer, ifYouLiked: anAnswer }),
+        async (reads) => {
+          answers = {
+            continueWatching: 0,
+            library: 0,
+            ownPaths: 0,
+            thisWeek: 0,
+          };
+          likedDay = reads;
+          day++;
+          const rows = await getViewerRows(`2026-12-${day}`);
+          let drawn = false;
+          rows?.toy.then(() => {
+            drawn = true;
+          });
+          await vi.advanceTimersByTimeAsync(PLAN_WAIT_MS + 1);
+          expect(drawn).toBe(true);
+          vi.clearAllTimers();
+        },
+      ),
+      { numRuns: 60, seed: 20261130 },
     );
   });
 });

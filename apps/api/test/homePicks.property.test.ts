@@ -309,6 +309,39 @@ describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () =
   });
 });
 
+describe('Because you watched and the web row it feeds (open, home-18)', () => {
+  /**
+   * The web row skips what the rows above it draw and "draws further down
+   * its own list to keep its count" (ROW_LIMIT 20, `rows.ts`), but the API
+   * cuts its list to 12 first. Counterexample: 25 drawable recommendations
+   * outside the library come back as 12, so with 11 of them in Top Picks the
+   * row draws one, though 13 more were there.
+   */
+  it.fails('sends the web row enough shows to keep its count when TMDB has them', async () => {
+    const recommendations = Array.from({ length: 25 }, (_, index) => ({
+      genre_ids: [18],
+      id: 100 + index,
+      name: `Show ${100 + index}`,
+      poster_path: '/p.jpg',
+    }));
+    setUp({
+      byKeyword: [],
+      byNetwork: [],
+      library: { FAVORITES: [1], IN_PROGRESS: [], WATCHED: [], WATCHLIST: [] },
+      shows: Array.from({ length: 30 }, () => ({
+        genres: [18],
+        keywords: [],
+        network: false,
+        recommendations,
+      })),
+    });
+    const { body } = await get<BecauseYouWatched>(
+      `/me/home/because-you-watched?date=${DATE}`,
+    );
+    expect(body.items.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
 describe('the picks’ shared candidates in the Cache table (properties, home-26)', () => {
   const PICKS_KEY = 'CACHE#home:because:';
 

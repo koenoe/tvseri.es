@@ -295,3 +295,36 @@ describe('history-31: the ?from= state', () => {
     expect(shown.from).toBe('plex');
   });
 });
+
+describe('history-16: Newer under ?from=', () => {
+  it('counterexample: names a month with nothing from the source, whose empty answer ends Newer', async () => {
+    answerAll('UTC');
+    getYears.mockResolvedValue({
+      undated: 0,
+      years: [
+        {
+          episodes: 3,
+          months: Array.from({ length: 12 }, (_, month) => ({
+            episodes: month >= 3 && month <= 5 ? 1 : 0,
+            minutes: 0,
+          })),
+          year: 2024,
+        },
+      ],
+    });
+    // Newer named April (the index counts every source), but April holds no
+    // Plex watch (the page double answers empty)
+    const page = await loadNewerMonth(
+      { accessToken: 'token', userId: 'u1' },
+      '2024-04',
+      'plex',
+    );
+    // usePaginated stops paging up on an empty page above (`prevCursor`
+    // null), so May and June, which may hold Plex watches, are never offered
+    expect(page).toEqual({
+      items: [],
+      nextCursor: null,
+      prevCursor: '2024-05',
+    });
+  });
+});

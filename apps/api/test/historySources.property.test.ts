@@ -77,7 +77,7 @@ const record = (n: number, at: number, fields: Fields) => ({
 });
 
 /** A history: episodes 1…n, days apart, some on the same instant (ties) */
-const historyArb = (maxLength: number, size: fc.SizeForArbitrary = "max") =>
+const historyArb = (maxLength: number, size: fc.SizeForArbitrary = 'max') =>
   fc
     .array(
       fc.record({
@@ -412,5 +412,38 @@ describe('history-30, -32: every History query parameter is bounded', () => {
       }),
       { numRuns: 120 },
     );
+  });
+});
+
+describe('history-31: the filtered diary and its total', () => {
+  it('counterexample: the total counts an undated regular episode, the rows a dated special', async () => {
+    const {
+      gsi2pk: _,
+      gsi2sk: __,
+      ...undated
+    } = {
+      ...record(1, BASE, { source: 'plex' }),
+      dateUnknown: true,
+    };
+    seed([
+      undated,
+      {
+        ...record(2, BASE + DAY, { source: 'plex' }),
+        gsi1sk: 'S000#E002',
+        seasonNumber: 0,
+        sk: `SERIES#${SHOW}#S000#E002`,
+      },
+    ]);
+    const counts = (await (
+      await request(`/user/${USER_ID}/watched/sources`, { as: USER_ID })
+    ).json()) as { sources: Record<WatchSource, number> };
+    const page = (await (
+      await request(`/user/${USER_ID}/watched?from=plex&limit=100`, {
+        as: USER_ID,
+      })
+    ).json()) as { items: ReadonlyArray<Row> };
+    // "1 episode" over a diary whose one row is the special, not that episode
+    expect(counts.sources.plex).toBe(1);
+    expect(page.items.map((item) => item.seasonNumber)).toEqual([0]);
   });
 });

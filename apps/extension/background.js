@@ -8,6 +8,7 @@ import {
   livePending,
   OUTCOMES_KEY,
   PENDING_KEY,
+  PENDING_TTL_MS,
   recordOutcome,
   requestState,
   updateOutcomes,
@@ -443,6 +444,9 @@ const answerSite = (message, sender, sendResponse) => {
         PENDING_KEY,
         OUTCOMES_KEY,
       ]);
+      // The site asks every second while its code lives: a request found
+      // past that goes, badge and all
+      await dropStalePending();
       sendResponse(
         requestState({
           code: message.code,
@@ -507,35 +511,81 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) =>
 
 // The toolbar dot is this browser's own record of a link, not live status:
 // the extension has no tvseri.es session to ask, so a disconnect on the
-// site doesn't unlight it
+// site doesn't unlight it. A site request waiting for Continue badges it
 const ICON_SIZES = [16, 32, 48, 128];
 const iconSet = (variant) =>
   Object.fromEntries(
     ICON_SIZES.map((size) => [size, `icons/${variant}-${size}.png`]),
   );
+// The site's cyan, with black text at full contrast
+const BADGE_COLOUR = '#00ffff';
+const BADGE_TEXT_COLOUR = '#000000';
 
-const paintIcon = async () => {
-  const stored = await chrome.storage.local.get(RESULTS_KEY);
-  const linked = Object.entries(stored[RESULTS_KEY]?.[SITE_ORIGIN] ?? {})
+// Without alarms, a request running out while the worker sleeps is found by
+// the next thing that wakes it: the site's question, the popup, this timer
+let badgeExpiry = null;
+
+const paintNow = async () => {
+  const [{ [RESULTS_KEY]: results }, { [PENDING_KEY]: stored }] =
+    await Promise.all([
+      chrome.storage.local.get(RESULTS_KEY),
+      chrome.storage.session.get(PENDING_KEY),
+    ]);
+  const pending = livePending(stored);
+  const linked = Object.entries(results?.[SITE_ORIGIN] ?? {})
     .filter(([service, result]) => SERVICES[service] && result?.ok === true)
     .map(([service]) => SERVICES[service].name);
   const connected = linked.length > 0;
   await chrome.action.setIcon({ path: iconSet(connected ? 'active' : 'idle') });
+  await chrome.action.setBadgeText({ text: pending ? '1' : '' });
+  if (pending) {
+    await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOUR });
+    // Chrome 110+
+    await chrome.action.setBadgeTextColor?.({ color: BADGE_TEXT_COLOUR });
+  }
   await chrome.action.setTitle({
-    title: connected ? `tvseri.es · ${linked.join(', ')} linked` : 'tvseri.es',
+    title: pending
+      ? `tvseri.es · Confirm ${SERVICES[pending.service].name}`
+      : connected
+        ? `tvseri.es · ${linked.join(', ')} linked`
+        : 'tvseri.es',
   });
+  clearTimeout(badgeExpiry);
+  badgeExpiry = pending
+    ? setTimeout(dropStalePending, pending.at + PENDING_TTL_MS - Date.now())
+    : null;
 };
 
-chrome.runtime.onInstalled.addListener(paintIcon);
+// One paint at a time, each from its own read: a link changes the results
+// and the request at once, and the later read must paint last
+let painting = Promise.resolve();
+const paintAction = () => {
+  painting = painting.then(paintNow).catch(() => {});
+  return painting;
+};
+
+/** A request past its code's life goes, and its badge with it */
+async function dropStalePending() {
+  const { [PENDING_KEY]: stored } =
+    await chrome.storage.session.get(PENDING_KEY);
+  if (stored && !livePending(stored)) {
+    await chrome.storage.session.remove(PENDING_KEY);
+  }
+}
+
+chrome.runtime.onInstalled.addListener(paintAction);
 // 0.3.1 and before kept a consent record that nothing read
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === 'update') {
     await chrome.storage.local.remove('consent');
   }
 });
-chrome.runtime.onStartup.addListener(paintIcon);
+chrome.runtime.onStartup.addListener(paintAction);
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && RESULTS_KEY in changes) {
-    paintIcon();
+  if (
+    (area === 'local' && RESULTS_KEY in changes) ||
+    (area === 'session' && PENDING_KEY in changes)
+  ) {
+    paintAction();
   }
 });

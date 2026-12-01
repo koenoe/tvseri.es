@@ -183,11 +183,29 @@ const scripting = {
   ),
 };
 
+type StorageListener = (
+  changes: Readonly<Record<string, Readonly<{ newValue?: unknown }>>>,
+  area: string,
+) => void;
+const storageListeners: Array<StorageListener> = [];
+/** Chrome telling the worker a stored key changed */
+const changed = async (area: string, key: string) => {
+  for (const listener of storageListeners) {
+    listener({ [key]: {} }, area);
+  }
+  for (let turn = 0; turn < 5; turn++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+};
+
 const chrome = {
   action: {
     openPopup: vi.fn(async () => undefined),
+    setBadgeBackgroundColor: vi.fn(async () => undefined),
+    setBadgeText: vi.fn(async (_details: unknown) => undefined),
+    setBadgeTextColor: vi.fn(async () => undefined),
     setIcon: vi.fn(async () => undefined),
-    setTitle: vi.fn(async () => undefined),
+    setTitle: vi.fn(async (_details: unknown) => undefined),
   },
   cookies: { getAll: vi.fn(async (): Promise<unknown[]> => []) },
   runtime: {
@@ -210,7 +228,14 @@ const chrome = {
     onStartup: ignore,
   },
   scripting,
-  storage: { local: area(), onChanged: ignore, session: area() },
+  storage: {
+    local: area(),
+    onChanged: {
+      addListener: (listener: StorageListener) =>
+        storageListeners.push(listener),
+    },
+    session: area(),
+  },
   tabs,
 };
 
@@ -808,6 +833,52 @@ describe('the site asking after its request', () => {
     await handOver('4829');
     expect(chrome.storage.session.data.get('pending')).toEqual(first);
     expect(chrome.action.openPopup).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the toolbar button', () => {
+  const badge = () => chrome.action.setBadgeText.mock.lastCall?.[0];
+  const title = () => chrome.action.setTitle.mock.lastCall?.[0];
+
+  it('badges itself while a site request waits, naming it', async () => {
+    chrome.storage.session.data.set('pending', {
+      at: Date.now(),
+      code: '4829',
+      service: 'hbomax',
+    });
+    await changed('session', 'pending');
+    expect(badge()).toEqual({ text: '1' });
+    expect(title()).toEqual({ title: 'tvseri.es · Confirm HBO Max' });
+    expect(chrome.action.setBadgeBackgroundColor).toHaveBeenLastCalledWith({
+      color: '#00ffff',
+    });
+  });
+
+  it('drops the badge with the request, saying what is linked again', async () => {
+    chrome.storage.local.data.set('results', {
+      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Koen' } },
+    });
+    await changed('session', 'pending');
+    expect(badge()).toEqual({ text: '' });
+    expect(title()).toEqual({ title: 'tvseri.es · Netflix linked' });
+    expect(chrome.action.setIcon).toHaveBeenLastCalledWith({
+      path: expect.objectContaining({ 16: 'icons/active-16.png' }),
+    });
+  });
+
+  // No alarms: the site's next question is what finds it stale
+  it('drops a request past its code’s life when the site asks after it', async () => {
+    chrome.storage.session.data.set('pending', {
+      at: Date.now() - 5 * 60_000,
+      code: '4829',
+      service: 'netflix',
+    });
+    fromSite('https://www.tvseri.es', { code: '4829', type: 'request-state' });
+    await settle();
+    await settle();
+    expect(chrome.storage.session.data.has('pending')).toBe(false);
+    await changed('session', 'pending');
+    expect(badge()).toEqual({ text: '' });
   });
 });
 

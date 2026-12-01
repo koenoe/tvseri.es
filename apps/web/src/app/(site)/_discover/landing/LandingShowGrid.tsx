@@ -1,8 +1,11 @@
 import type { Glyph } from '@/components/ui/icon/types';
 import RowFrame from '@/components/ui/row/RowFrame';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import RowHeader from '@/components/ui/row/RowHeader';
-
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
+import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
+import cn from '@/lib/cn';
 
 import ShowGridList from './ShowGridList';
 import { type GridShow, SHOW_GRID } from './showGrid';
@@ -80,7 +83,17 @@ export default function LandingShowGrid({
 /** Two rows of ghost tiles (poster, title, meta line) in the grid's own cells */
 const GHOSTS = Array.from({ length: 12 }, (_, i) => i);
 
-const BAR = 'block h-3 rounded-6 bg-white/5';
+const POSTER_GHOST = cn('block aspect-2/3 rounded-10', GHOST_FILL);
+/** The meta line's bar: a runtime ("4h 48m") is short */
+const RUNTIME_BAR = cn('h-3 w-1/4 rounded-6', GHOST_FILL);
+const ghostTile = (
+  <span className={POSTER_TILE}>
+    <span className={POSTER_GHOST} />
+    <CaptionGhost fill={GHOST_FILL}>
+      <span className={RUNTIME_BAR} />
+    </CaptionGhost>
+  </span>
+);
 
 export function LandingShowGridSkeleton({
   id,
@@ -122,17 +135,7 @@ export function LandingShowGridSkeleton({
         <ul aria-hidden className={grid}>
           {GHOSTS.map((i) => (
             <li className={GRID_CELL} key={i}>
-              <span className="flex flex-col gap-2.5">
-                <span className="block aspect-2/3 rounded-10 bg-white/5" />
-                <span className="flex flex-col gap-1">
-                  <span className="flex h-5 items-center">
-                    <span className={`${BAR} w-4/5`} />
-                  </span>
-                  <span className="flex h-5 items-center">
-                    <span className={`${BAR} w-1/4`} />
-                  </span>
-                </span>
-              </span>
+              {ghostTile}
             </li>
           ))}
         </ul>

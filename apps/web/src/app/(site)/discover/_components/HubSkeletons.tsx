@@ -1,18 +1,19 @@
 import { GHOST_FILL, GhostLine } from '@/components/ui/row/RowGhosts';
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
+import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import cn from '@/lib/cn';
 
 import { GO_DEEPER_CARD } from './GoDeeperCard';
 
 const POSTER_GHOST = cn('block aspect-2/3 rounded-(--tile-radius)', GHOST_FILL);
 
-/** A Go deeper card's poster and the lines under it (desktop) */
+/** A Go deeper card's poster and, from xl, its caption (`PosterCaption`'s lines) */
 function CardPosterGhost() {
   return (
-    <span className="flex flex-col gap-2 xl:gap-3">
+    <span className={POSTER_TILE}>
       <span className={POSTER_GHOST} />
-      <span className="flex flex-col gap-2 max-xl:hidden">
-        <GhostLine className="h-6" inPulse look="loading" width="w-3/4" />
-        <GhostLine className="h-5" inPulse look="loading" width="w-1/2" />
+      <span className="max-xl:hidden">
+        <CaptionGhost fill={GHOST_FILL} />
       </span>
     </span>
   );

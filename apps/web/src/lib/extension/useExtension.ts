@@ -7,6 +7,7 @@ import type { BrowserSupport } from './browserSupport';
 import {
   type ExtensionCheck,
   type ExtensionFound,
+  handles,
   pingExtension,
   readRuntime,
 } from './extension';
@@ -34,7 +35,8 @@ const sameAnswer = (found: ExtensionFound | null) =>
   snapshot.state === 'answered' &&
   snapshot.found?.id === found?.id &&
   snapshot.found?.version === found?.version &&
-  snapshot.found?.services.join() === found?.services.join();
+  snapshot.found?.services.join() === found?.services.join() &&
+  snapshot.found?.syncs.join() === found?.syncs.join();
 
 const ask = () => {
   const asked = round;
@@ -101,7 +103,13 @@ export type Extension = Readonly<{
   id: string | null;
 }>;
 
-/** Whether the extension can link `service`; `needed`: not linked, or signed out */
+/**
+ * Whether the extension can link `service`; `needed`: not linked, signed
+ * out, or a manual-sync service (each Sync now goes through it). A
+ * manual-sync service also needs an extension that renews it in its own tab
+ * (0.5.4 on): an older one lists it but would hand over what the server
+ * can't use.
+ */
 export default function useExtension(
   service: ConnectionService,
   needed: boolean,
@@ -115,7 +123,7 @@ export default function useExtension(
   if (!found) {
     return { check: 'missing', id: null };
   }
-  return found.services.includes(service)
+  return handles(found, service)
     ? { check: 'present', id: found.id }
     : { check: 'outdated', id: null };
 }

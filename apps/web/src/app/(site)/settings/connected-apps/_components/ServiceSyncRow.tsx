@@ -21,6 +21,7 @@ import {
 } from '../_lib/serviceSync';
 import { defaultSince, type SyncScopeChoice } from '../_lib/syncScope';
 import { syncConnection } from '../actions';
+import { useManualSync } from './ManualSyncContext';
 import FlashTarget from './motion/NeedsYouFlash';
 import OptionRow from './OptionRow';
 import { useReviewCount } from './reviewCount';
@@ -30,7 +31,9 @@ import useSyncRefresh from './useSyncRefresh';
 
 /**
  * Queues a run now: the first sync, or an admin's (canSyncNow). `scope`
- * (the first sync's How far back) becomes the request's `since`.
+ * (the first sync's How far back) becomes the request's `since`. A
+ * manual-sync service's goes through the extension, which renews the
+ * sign-in first; while this browser is checked for it, the button waits.
  */
 function SyncNow({
   scope,
@@ -40,29 +43,33 @@ function SyncNow({
   syncing: boolean;
 }>) {
   const { id, name } = useConnectedService();
+  const manual = useManualSync();
   const [pending, startTransition] = useTransition();
-  const sync = useCallback(
-    () =>
-      startTransition(async () => {
-        const chosen = scope?.();
-        const body =
-          chosen === undefined
-            ? undefined
-            : { since: chosen.kind === 'since' ? chosen.since : null };
-        const result = await syncConnection(id, body);
-        if (!result.ok) {
-          showToast({ title: appErrorText(name)[result.error], tone: 'error' });
-        }
-      }),
-    [id, name, scope],
-  );
+  const sync = useCallback(() => {
+    const chosen = scope?.();
+    const since =
+      chosen === undefined || chosen.kind !== 'since' ? null : chosen.since;
+    if (manual) {
+      manual.sync(since);
+      return;
+    }
+    startTransition(async () => {
+      const body = chosen === undefined ? undefined : { since };
+      const result = await syncConnection(id, body);
+      if (!result.ok) {
+        showToast({ title: appErrorText(name)[result.error], tone: 'error' });
+      }
+    });
+  }, [id, manual, name, scope]);
   // A running sync shows as the button's pending ring: one press is enough
-  const busy = pending || syncing;
+  const busy = pending || syncing || manual?.pending === true;
+  const checking = manual?.extension === 'checking';
   return (
     <Button
+      aria-disabled={checking || undefined}
       className={MD_BUTTON}
       icon={refreshGlyph}
-      onClick={sync}
+      onClick={checking ? undefined : sync}
       pending={busy}
       variant="tonal"
     >
@@ -134,7 +141,15 @@ export default function ServiceSyncRow({
   total?: number | null;
 }>) {
   const service = useConnectedService();
+  const manual = useManualSync();
   const syncing = isSyncing(sync);
+  // A manual-sync service's Sync now needs the extension: without it the
+  // body leads with what's missing instead (ServiceConnectedBody)
+  const offered =
+    syncNow &&
+    (manual === null ||
+      manual.extension === 'present' ||
+      manual.extension === 'checking');
   // Only a first sync not yet started asks how far back
   const asks = syncNow && lastSyncedAt === null && sync === null;
   const [scope, setScope] = useState<SyncScopeChoice | null>(null);
@@ -188,7 +203,7 @@ export default function ServiceSyncRow({
         ) : null}
       </AnimatePresence>
       <OptionRow control="beside" description={description} title="Sync">
-        {syncNow ? (
+        {offered ? (
           // A first sync still to start is why the card opened on its own:
           // its one flash goes round Sync now
           <FlashTarget>

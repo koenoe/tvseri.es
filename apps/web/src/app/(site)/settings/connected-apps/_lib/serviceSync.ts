@@ -20,12 +20,13 @@ export const isSyncing = (sync: Sync): boolean =>
 
 /**
  * The last run stopped before it finished (failed, or stalled): the card's
- * Sync stopped pill and its status line read this one check
+ * Sync stopped pill and its status line read this one check. A manual-sync
+ * service's token running out isn't one: the next Sync now carries on
  */
 export const syncStopped = (sync: Sync): boolean =>
   sync !== null &&
   !isSyncing(sync) &&
-  (sync.stalled || sync.state === 'failed');
+  (sync.stalled || (sync.state === 'failed' && sync.error !== 'expired'));
 
 /**
  * The wait before the next status poll, `elapsed` ms after the sync was

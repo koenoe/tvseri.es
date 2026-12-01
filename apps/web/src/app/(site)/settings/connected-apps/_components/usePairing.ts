@@ -12,8 +12,9 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { showToast } from '@/components/ui/toast/showToast';
 import {
   cancelLinkCode,
+  type LinkFailure,
   linkFailureText,
-  type RequestState,
+  type RequestAnswer,
   readRequestState,
   readRuntime,
   sendLinkCode,
@@ -44,11 +45,17 @@ const TICK_MS = 1000;
 const LAST_LOOK_MS = 15_000;
 const LINK_CODE_URL = '/api/connections/link-code';
 
-/** A code for this service only: it links nothing else */
-const mintCode = (service: ConnectionService) =>
+/**
+ * A code for this service only: it links nothing else. `sync`: a
+ * manual-sync service's Sync now, whose link runs the sync from `since`
+ */
+const mintCode = (
+  service: ConnectionService,
+  sync: Readonly<{ since: number | null }> | undefined,
+) =>
   readAs(
     fetch(LINK_CODE_URL, {
-      body: JSON.stringify({ service }),
+      body: JSON.stringify({ service, ...(sync && { sync }) }),
       method: 'POST',
     }),
     LinkCodeSchema,
@@ -78,6 +85,26 @@ const isLanded = (
 ): status is ConnectionStatus =>
   status?.connected === true && status.status === 'ok';
 
+/**
+ * A Sync now's link landed: its run is another than the one on screen when
+ * it was pressed (`after`), read off the server's own clock
+ */
+const isSynced = (status: ConnectionStatus | null, after: number | null) =>
+  isLanded(status) && status.sync !== null && status.sync.requestedAt !== after;
+
+/** Why the extension couldn't link, as the popup says it; null when unsaid */
+const failureText = (
+  service: ConnectionService,
+  reason: string | null,
+): string | null => {
+  const text: Readonly<Record<string, string>> = linkFailureText(
+    connectedService(service),
+  );
+  return reason !== null && Object.hasOwn(text, reason)
+    ? (text[reason as LinkFailure] ?? null)
+    : null;
+};
+
 const countdownOf = (remaining: number): string => {
   const minutes = Math.floor(remaining / 60_000);
   const seconds = Math.floor((remaining % 60_000) / 1000);
@@ -94,6 +121,12 @@ export type Countdown = Readonly<{ left: number; text: string }>;
  * extension's answer only adds why it failed (`notice`).
  * `linked` bridges until the server's status shows the link (`landed`),
  * then is let go, so a later sign-out the server reports is drawn as one.
+ *
+ * A manual-sync service's Sync now (`syncNow`) is the same hand-over, its
+ * code minted to run the sync: the extension may run it without asking
+ * (`syncing`, no code on the card), and it lands when the server shows a
+ * new run. Should the extension ask for Continue, or the sync fail, the
+ * code shows as a Connect's does.
  */
 export default function usePairing(
   service: ConnectionService,
@@ -110,6 +143,11 @@ export default function usePairing(
   const [notice, setNotice] = useState<string | null>(null);
   // The extension has the code and waits for the viewer in its popup
   const [confirming, setConfirming] = useState(false);
+  // A Sync now the extension runs without asking: no code to show
+  const [quiet, setQuiet] = useState(false);
+  // A Sync now's: the run on screen when it was pressed (null: none).
+  // Undefined for a Connect
+  const syncAfter = useRef<number | null | undefined>(undefined);
   const [now, setNow] = useState(() => Date.now());
   // When the code on screen was minted: its life runs from here
   const [mintedAt, setMintedAt] = useState(0);
@@ -137,12 +175,16 @@ export default function usePairing(
     setCode(null);
     setNotice(null);
     setConfirming(false);
+    setQuiet(false);
   }, []);
 
   const checkLink = useCallback(async () => {
     lastRead.current = Date.now();
     const found = await readStatus(service);
-    if (isLanded(found) && !landing.current) {
+    const after = syncAfter.current;
+    const connecting = after === undefined;
+    const done = connecting ? isLanded(found) : isSynced(found, after);
+    if (done && found && !landing.current) {
       landing.current = true;
       // The poll lands it: focus moves only if the pairing held it (its
       // controls leave now) or it was already lost
@@ -151,13 +193,18 @@ export default function usePairing(
         !active ||
         active === document.body ||
         active.closest('[data-pairing]') !== null;
-      setLinked(toCardStatus(found));
+      // A Sync now's link is the one on screen: the refresh shows its run
+      if (connecting) {
+        setLinked(toCardStatus(found));
+      }
       drop();
       router.refresh();
       if (lost) {
         focusToggle(service);
       }
-      showToast({ title: `${connectedService(service).name} connected` });
+      if (connecting) {
+        showToast({ title: `${connectedService(service).name} connected` });
+      }
     }
   }, [drop, router, service]);
 
@@ -174,16 +221,26 @@ export default function usePairing(
     const runtime = readRuntime();
     const held = handedOver.current;
     // No extension to ask any more reads as one that can't say
-    let state: RequestState | null = null;
+    let answer: RequestAnswer | null = null;
     if (extensionId && runtime && held) {
       asking.current = true;
       try {
-        state = await readRequestState(runtime, extensionId, held);
+        answer = await readRequestState(runtime, extensionId, held);
       } finally {
         asking.current = false;
       }
       if (handedOver.current !== held) {
         return;
+      }
+    }
+    const state = answer?.state ?? null;
+    // The last link with it failed (0.5.3 on): why, in the popup's words. A
+    // Sync now that ran without asking now waits for Continue: the code shows
+    if (answer?.phase === 'failed') {
+      setQuiet(false);
+      const why = failureText(service, answer.reason);
+      if (why) {
+        setNotice(why);
       }
     }
     const wasWaiting = waiting.current;
@@ -209,7 +266,7 @@ export default function usePairing(
     if (wasWaiting || Date.now() - lastRead.current >= POLL_MS) {
       checkLink();
     }
-  }, [checkLink, drop, extensionId]);
+  }, [checkLink, drop, extensionId, service]);
 
   // Timers are a subscription to the clock, the API and the tab's
   // visibility: an effect is the way. A tab shown again checks at once
@@ -271,11 +328,26 @@ export default function usePairing(
   const handOver = async (minted: string) => {
     const runtime = readRuntime();
     if (!extensionId || !runtime) {
+      setQuiet(false);
       return;
     }
     handedOver.current = minted;
-    const reply = await sendLinkCode(runtime, extensionId, minted, service);
-    if (handedOver.current !== minted || !reply) {
+    const type = syncAfter.current === undefined ? 'link' : 'sync';
+    const reply = await sendLinkCode(
+      runtime,
+      extensionId,
+      minted,
+      service,
+      type,
+    );
+    if (handedOver.current !== minted) {
+      return;
+    }
+    // A sync goes without asking only once the extension says so
+    if (!reply || reply.ok || reply.reason !== 'syncing') {
+      setQuiet(false);
+    }
+    if (!reply) {
       return;
     }
     if (reply.ok) {
@@ -283,17 +355,21 @@ export default function usePairing(
       checkLink();
       return;
     }
-    if (reply.reason === 'pending-consent') {
+    if (reply.reason === 'pending-consent' || reply.reason === 'syncing') {
       setConfirming(true);
       return;
     }
     setNotice(linkFailureText(connectedService(service))[reply.reason]);
   };
 
-  const connect = () =>
+  /** A new code, handed to the extension: Connect's, or (`sync`) Sync now's */
+  const begin = (
+    sync?: Readonly<{ after: number | null; since: number | null }>,
+  ) =>
     startMinting(async () => {
       landing.current = false;
-      const minted = await mintCode(service);
+      syncAfter.current = sync?.after;
+      const minted = await mintCode(service, sync && { since: sync.since });
       if (!minted) {
         showToast({ title: 'Couldn’t get a code. Try again.', tone: 'error' });
         return;
@@ -304,11 +380,23 @@ export default function usePairing(
       setMintedAt(at);
       setNotice(null);
       setConfirming(false);
+      // A sync may run without asking: no code on the card until the
+      // extension says it asks
+      setQuiet(sync !== undefined);
       setCode(minted);
       // Not awaited: the extension may take seconds, and the code is on
       // screen meanwhile
       handOver(minted.code);
     });
+
+  const connect = () => begin();
+
+  /**
+   * A manual-sync service's Sync now. `since`: the first sync's How far
+   * back; `after`: the run on screen now, so the next one is known
+   */
+  const syncNow = (since: number | null, after: number | null) =>
+    begin({ after, since });
 
   const cancel = () => {
     // The extension drops what it holds, so its popup doesn't ask later
@@ -344,9 +432,11 @@ export default function usePairing(
         text: countdownOf(Math.max(0, code.expiresAt - now)),
       }
     : { left: 0, text: '' };
+  // While the extension syncs without asking, no code shows
+  const shown = quiet ? null : (code?.code ?? null);
   return {
     cancel,
-    code: code?.code ?? null,
+    code: shown,
     // An expired code has nothing left to confirm: the card offers a new one
     confirming: confirming && !expired,
     connect,
@@ -357,5 +447,8 @@ export default function usePairing(
     minting,
     notice,
     reopen,
+    // A Sync now on its way through the extension, no code on the card
+    syncing: quiet && live,
+    syncNow,
   };
 }

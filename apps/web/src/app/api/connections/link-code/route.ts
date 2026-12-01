@@ -9,7 +9,10 @@ import { apiFetch } from '@/lib/api/client';
 
 import { ownPagesRoute, privateJson } from '../../handlers';
 
-/** Mints the card's link code; the API sets its lifetime and binding */
+/**
+ * Mints the card's link code; the API sets its lifetime and binding. A
+ * manual-sync service's Sync now mints one whose link runs the sync
+ */
 export const POST = ownPagesRoute(async (viewer, req) => {
   const body: unknown = await req.json().catch(() => null);
   if (!v.is(LinkCodeRequestSchema, body)) {
@@ -17,7 +20,11 @@ export const POST = ownPagesRoute(async (viewer, req) => {
   }
   const code = await apiFetch('/me/connections/link-code', {
     accessToken: viewer.accessToken,
-    body: { service: body.service },
+    // Only the schema's fields: a Sync now's code also asks for its sync
+    body: {
+      service: body.service,
+      ...(body.sync && { sync: { since: body.sync.since } }),
+    },
     method: 'POST',
     schema: LinkCodeSchema,
   });

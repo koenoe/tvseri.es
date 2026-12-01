@@ -86,3 +86,21 @@ describe('plexCardPill', () => {
     expect(plexCardPill('none')).toBeNull();
   });
 });
+
+// A manual-sync service's token ran out mid-run: the next Sync now carries
+// on, nothing went wrong
+describe('serviceCardPill for a run whose token ran out', () => {
+  it('says Connected, not Sync stopped', () => {
+    const expired: Sync = {
+      ...DONE,
+      error: 'expired',
+      finishedAt: 2,
+      state: 'failed',
+    };
+    expect(serviceCardPill('on', expired)).toEqual({
+      tone: 'connected',
+      word: 'Connected',
+    });
+    expect(serviceCardPill('wait', expired)).toBeNull();
+  });
+});

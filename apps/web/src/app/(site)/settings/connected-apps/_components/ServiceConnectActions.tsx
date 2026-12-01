@@ -6,7 +6,11 @@ import AddToChrome from '@/components/extension/AddToChrome';
 import Button from '@/components/ui/button/Button';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { ButtonFace } from '@/components/ui/ghost/ghosts';
-import { plugGlyph, updateGlyph } from '@/components/ui/icon/glyphs';
+import {
+  plugGlyph,
+  refreshGlyph,
+  updateGlyph,
+} from '@/components/ui/icon/glyphs';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 
 import { PRIMARY_BUTTON } from '../../_lib/appButtons';
@@ -16,11 +20,34 @@ import { useConnectedService } from './ServiceContext';
 const ROW = 'flex flex-wrap items-center gap-2';
 
 /**
+ * What the extension is needed for: a Connect, or a manual-sync service's
+ * Sync now (Disney+), which goes through it each time
+ */
+type Verb = 'connect' | 'sync';
+
+const GLYPH = { connect: plugGlyph, sync: refreshGlyph } as const;
+
+/** Why the action waits, while the extension can't take it */
+const reasonsFor = (verb: Verb, name: string, unavailable: string) =>
+  verb === 'connect'
+    ? {
+        missing: 'Add the extension to Chrome first, then connect here.',
+        outdated: `This version of the extension can’t connect ${name} yet. Update it first.`,
+        unsupported: unavailable,
+      }
+    : {
+        missing: 'Add the extension to Chrome first, then sync here.',
+        outdated: `This version of the extension can’t sync ${name} yet. Update it first.`,
+        unsupported: 'Sync it from Chrome on a computer.',
+      };
+
+/**
  * Connect, once the extension is installed. Without it (or with one too old
  * for this service), Add to Chrome leads and Connect waits, disabled, with
  * the reason. While the browser is checked, only Connect's box, so nothing
  * jumps. `children` close the row. On a card that opened because the
- * service signed it out, the primary action gets its one flash.
+ * service signed it out, the primary action gets its one flash. `verb`
+ * `sync`: the same for a manual-sync service's Sync now.
  */
 export default function ServiceConnectActions({
   children,
@@ -28,21 +55,25 @@ export default function ServiceConnectActions({
   label,
   onConnect,
   pending,
+  verb = 'connect',
 }: Readonly<{
   children?: ReactNode;
   extension: ExtensionCheck;
-  /** "Connect Netflix" (the service by name), "Connect again" */
+  /** "Connect Netflix" (the service by name), "Connect again", "Sync now" */
   label: string;
   onConnect: () => void;
   pending: boolean;
+  verb?: Verb;
 }>) {
   const { copy, name } = useConnectedService();
   const reasonId = useId();
+  const reasons = reasonsFor(verb, name, copy.unavailable);
+  const glyph = GLYPH[verb];
   if (extension === 'unsupported') {
     return (
       <>
         <p className="text-meta text-pretty text-white/80">
-          {copy.unavailable}
+          {reasons.unsupported}
         </p>
         {children ? <div className={ROW}>{children}</div> : null}
       </>
@@ -54,7 +85,7 @@ export default function ServiceConnectActions({
         <span aria-hidden="true" className="contents">
           <ButtonFace
             className={PRIMARY_BUTTON}
-            icon={plugGlyph}
+            icon={glyph}
             size="md"
             variant="primary"
           >
@@ -71,7 +102,7 @@ export default function ServiceConnectActions({
         <FlashTarget>
           <Button
             className={PRIMARY_BUTTON}
-            icon={plugGlyph}
+            icon={glyph}
             onClick={onConnect}
             pending={pending}
             variant="primary"
@@ -83,10 +114,7 @@ export default function ServiceConnectActions({
       </div>
     );
   }
-  const reason =
-    extension === 'outdated'
-      ? `This version of the extension can’t connect ${name} yet. Update it first.`
-      : 'Add the extension to Chrome first, then connect here.';
+  const reason = extension === 'outdated' ? reasons.outdated : reasons.missing;
   return (
     <div className="flex flex-col gap-3">
       <div className={ROW}>
@@ -107,7 +135,7 @@ export default function ServiceConnectActions({
         <Button
           aria-describedby={reasonId}
           disabled
-          icon={plugGlyph}
+          icon={glyph}
           variant="tonal"
         >
           {label}

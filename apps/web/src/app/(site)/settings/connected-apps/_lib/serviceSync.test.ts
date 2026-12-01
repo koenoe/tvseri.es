@@ -1,8 +1,15 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 import { BBC_IPLAYER } from '../../_lib/services/bbc';
+import { DISNEY_PLUS } from '../../_lib/services/disney';
 import { NETFLIX } from '../../_lib/services/netflix';
-import { isSyncing, pollDelay, syncLine, syncResultLine } from './serviceSync';
+import {
+  isSyncing,
+  pollDelay,
+  syncLine,
+  syncResultLine,
+  syncStopped,
+} from './serviceSync';
 
 type Sync = NonNullable<ConnectionStatus['sync']>;
 
@@ -199,5 +206,23 @@ describe('syncLine', () => {
       counts: [],
       lead: NETFLIX.copy.syncRunning,
     });
+  });
+});
+
+// Disney+'s token lasts hours: a run past it waits for the next Sync now
+describe('a run whose token ran out', () => {
+  const expired: Sync = { ...DONE, error: 'expired', state: 'failed' };
+
+  it('is no stopped sync', () => {
+    expect(syncStopped(expired)).toBe(false);
+    expect(syncStopped({ ...DONE, error: 'changed', state: 'failed' })).toBe(
+      true,
+    );
+  });
+
+  it('asks for Sync now, carrying on where it stopped', () => {
+    expect(syncResultLine(DISNEY_PLUS, expired)).toBe(
+      'Disney+’s sign-in ran out before this sync finished. Press Sync now to sync again: it picks up where it stopped.',
+    );
   });
 });

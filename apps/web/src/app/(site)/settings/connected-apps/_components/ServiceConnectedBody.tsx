@@ -9,8 +9,10 @@ import cn from '@/lib/cn';
 import LocalMoment from '../../_components/LocalMoment';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { BODY_STACK_CLASS, OPTIONS_CLASS } from './layout';
+import { useManualSync } from './ManualSyncContext';
 import OptionRow from './OptionRow';
 import ServiceAccountActions from './ServiceAccountActions';
+import ServiceConnectActions from './ServiceConnectActions';
 import { useConnectedService } from './ServiceContext';
 import ServiceSyncRow from './ServiceSyncRow';
 
@@ -41,6 +43,35 @@ const profileLine = ({
   ]
     .filter(Boolean)
     .join(' · ');
+
+/**
+ * A manual-sync service's Sync now goes through the extension: where this
+ * browser can't take it (no extension, one too old, a browser it can't run
+ * in), what's needed leads the body, as Connect's does, and the sync row
+ * has no button
+ */
+function ManualSyncNeeds() {
+  const manual = useManualSync();
+  if (
+    !manual ||
+    manual.extension === 'present' ||
+    manual.extension === 'checking'
+  ) {
+    return null;
+  }
+  return (
+    <ServiceConnectActions
+      extension={manual.extension}
+      label="Sync now"
+      onConnect={noop}
+      pending={false}
+      verb="sync"
+    />
+  );
+}
+
+/** The disabled Sync now beside the reason: nothing to do on a press */
+const noop = () => undefined;
 
 /**
  * The connected body: once synced, the live activity (as Plex's); before
@@ -84,6 +115,7 @@ export default function ServiceConnectedBody({
   const leadKey = live ? 'live' : 'latest';
   return (
     <>
+      <ManualSyncNeeds />
       {lead ? (
         <SwapIn className={BODY_STACK_CLASS} swapKey={leadKey}>
           {lead}

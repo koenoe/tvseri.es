@@ -1,4 +1,4 @@
-import type { ConnectionStatus } from '@tvseri.es/schemas';
+import { type ConnectionStatus, isManualSync } from '@tvseri.es/schemas';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 import type { ConnectedService } from '../../_lib/services/types';
 import type { AppState } from './appState';
@@ -59,7 +59,8 @@ export const serviceLook = (state: ServiceState): AppState => LOOK[state];
 /**
  * The status line under the service's name; `on` ends with the last sync's
  * moment. `checking` has no words: the line is a placeholder until the
- * browser is known.
+ * browser is known. A manual-sync service syncs only at Sync now, so its
+ * line says when it last synced, never that it's syncing.
  */
 export function serviceStatusText(
   service: ConnectedService,
@@ -81,12 +82,21 @@ export function serviceStatusText(
     case 'signed-out':
       return service.copy.signedOutStatus;
     case 'wait':
-      return stopped
-        ? 'Sync stopped · never synced in full'
-        : named('Waiting for the first sync');
+      if (stopped) {
+        return 'Sync stopped · never synced in full';
+      }
+      return named(
+        isManualSync(service.id)
+          ? 'Never synced'
+          : 'Waiting for the first sync',
+      );
     case 'on':
-      return stopped
-        ? 'Sync stopped · last full sync '
-        : `${named('Syncing')} · last sync `;
+      if (stopped) {
+        return 'Sync stopped · last full sync ';
+      }
+      if (isManualSync(service.id)) {
+        return profile ? `${profile} · last synced ` : 'Last synced ';
+      }
+      return `${named('Syncing')} · last sync `;
   }
 }

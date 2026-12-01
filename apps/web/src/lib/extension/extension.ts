@@ -1,6 +1,7 @@
 import {
   ConnectionLinkReplySchema,
   type ConnectionService,
+  isManualSync,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
@@ -91,14 +92,28 @@ function ask(
 const PingReplySchema = v.object({
   installed: v.literal(true),
   services: v.array(v.string()),
+  /** The manual-sync services it renews and syncs at Sync now (0.5.4 on) */
+  syncs: v.optional(v.array(v.string()), []),
   version: v.string(),
 });
 
 export type ExtensionFound = Readonly<{
   id: string;
   services: ReadonlyArray<string>;
+  syncs: ReadonlyArray<string>;
   version: string;
 }>;
+
+/**
+ * Whether the installed build can take `service`: connect it, or for a
+ * manual-sync service (0.5.4 on) renew and sync it at Sync now, as an older
+ * build lists it but would hand over what the server can't use
+ */
+export const handles = (
+  found: ExtensionFound,
+  service: ConnectionService,
+): boolean =>
+  (isManualSync(service) ? found.syncs : found.services).includes(service);
 
 /** The installed extension (the first id that answers), or null. */
 export async function pingExtension(
@@ -113,21 +128,26 @@ export async function pingExtension(
       await ask(runtime, id, { type: 'ping' }, PING_TIMEOUT_MS),
     );
     if (parsed.success) {
-      const { services, version } = parsed.output;
-      return { id, services, version };
+      const { services, syncs, version } = parsed.output;
+      return { id, services, syncs, version };
     }
   }
   return null;
 }
 
 /**
- * `pending-consent`, or the link's own reply: the API's, or the extension's
- * own reasons it had no session to send (`no-profile`: signed in, but on
- * the profile picker; `site-not-loaded`: the service's site didn't load).
- * Not part of the API's contract, so kept here.
+ * `pending-consent` (the popup asks for Continue), `syncing` (a Sync now
+ * the extension runs at once, for the account it linked before), or the
+ * link's own reply: the API's, or the extension's own reasons it had no
+ * session to send (`no-profile`: signed in, but on the profile picker;
+ * `site-not-loaded`: the service's site didn't load). Not part of the API's
+ * contract, so kept here.
  */
 const ExtensionLinkReplySchema = v.union([
-  v.object({ ok: v.literal(false), reason: v.literal('pending-consent') }),
+  v.object({
+    ok: v.literal(false),
+    reason: v.picklist(['pending-consent', 'syncing']),
+  }),
   v.object({
     ok: v.literal(false),
     reason: v.picklist(['no-profile', 'site-not-loaded']),
@@ -136,21 +156,20 @@ const ExtensionLinkReplySchema = v.union([
 ]);
 type ExtensionLinkReply = v.InferOutput<typeof ExtensionLinkReplySchema>;
 
-/** Null on no answer, which isn't a failure: the card's poll sees the link land */
+/**
+ * Null on no answer, which isn't a failure: the card's poll sees the link
+ * land. `sync`: a manual-sync service's Sync now, whose link runs the sync
+ */
 export async function sendLinkCode(
   runtime: ChromeRuntime,
   extensionId: string,
   code: string,
   service: ConnectionService,
+  type: 'link' | 'sync' = 'link',
 ): Promise<ExtensionLinkReply | null> {
   const parsed = v.safeParse(
     ExtensionLinkReplySchema,
-    await ask(
-      runtime,
-      extensionId,
-      { code, service, type: 'link' },
-      LINK_TIMEOUT_MS,
-    ),
+    await ask(runtime, extensionId, { code, service, type }, LINK_TIMEOUT_MS),
   );
   return parsed.success ? parsed.output : null;
 }
@@ -165,19 +184,23 @@ export async function cancelLinkCode(
 }
 
 const RequestStateSchema = v.object({
+  /** Where it stands (0.5.3 on; null before): `sending`, `failed`, … */
+  phase: v.optional(v.nullable(v.string()), null),
+  /** Why the last link with it failed (`phase: 'failed'`) */
+  reason: v.optional(v.nullable(v.string()), null),
   state: v.picklist(['declined', 'gone', 'waiting']),
 });
-export type RequestState = v.InferOutput<typeof RequestStateSchema>['state'];
+export type RequestAnswer = v.InferOutput<typeof RequestStateSchema>;
 
 /**
- * `gone`: linked, expired or replaced. Null when an older build doesn't know
- * the question.
+ * `state` is `gone` once linked, expired or replaced. Null when an older
+ * build doesn't know the question.
  */
 export async function readRequestState(
   runtime: ChromeRuntime,
   extensionId: string,
   code: string,
-): Promise<RequestState | null> {
+): Promise<RequestAnswer | null> {
   const parsed = v.safeParse(
     RequestStateSchema,
     await ask(
@@ -187,12 +210,12 @@ export async function readRequestState(
       PING_TIMEOUT_MS,
     ),
   );
-  return parsed.success ? parsed.output.state : null;
+  return parsed.success ? parsed.output : null;
 }
 
-type LinkFailure = Exclude<
+export type LinkFailure = Exclude<
   Extract<ExtensionLinkReply, { ok: false }>['reason'],
-  'pending-consent'
+  'pending-consent' | 'syncing'
 >;
 
 /** Kept word for word with `apps/extension/popup.js` (a test checks) */
@@ -205,6 +228,7 @@ export const linkFailureText = ({
   'bad-code':
     'That code isn’t valid, or it expired. Get a new one on tvseri.es.',
   'no-profile': `Pick a profile on ${name}, then try again.`,
+  'profile-changed': `${name} is on another profile than the one you connected. Switch back to it on ${site}, then try again.`,
   'rate-limited': 'Too many tries. Try again later.',
   'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${site}, then try again.`,
   'site-not-loaded': `${name} didn’t load. Open ${site} in this browser, then try again.`,

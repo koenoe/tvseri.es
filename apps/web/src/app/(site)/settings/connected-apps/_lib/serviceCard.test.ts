@@ -1,4 +1,4 @@
-import type { ConnectionStatus } from '@tvseri.es/schemas';
+import type { ConnectionService, ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { serviceCardPlan } from './serviceCard';
@@ -44,8 +44,12 @@ const NOT_CONNECTED: ConnectionStatus = {
   week: [],
 };
 
-const plan = (status: ConnectionStatus, role = 'user', userAgent = CHROME) =>
-  serviceCardPlan(status, role, { userAgent });
+const plan = (
+  status: ConnectionStatus,
+  role = 'user',
+  userAgent = CHROME,
+  service: ConnectionService = 'netflix',
+) => serviceCardPlan(service, status, role, { userAgent });
 
 describe('serviceCardPlan', () => {
   it('spotlights the newest synced episode, not the link’s newest entry', () => {
@@ -96,6 +100,12 @@ describe('serviceCardPlan', () => {
     expect(plan(SYNCED).syncNow).toBe(false);
     expect(plan(SYNCED, 'admin').syncNow).toBe(true);
     expect(plan(NOT_CONNECTED, 'admin').syncNow).toBe(false);
+  });
+
+  // No nightly run: Sync now is how a manual-sync service syncs at all
+  it('always offers Sync now on a linked manual-sync service', () => {
+    expect(plan(SYNCED, 'user', CHROME, 'disney').syncNow).toBe(true);
+    expect(plan(NOT_CONNECTED, 'user', CHROME, 'disney').syncNow).toBe(false);
   });
 
   it('decides on the server whether this browser can connect', () => {

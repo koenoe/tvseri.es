@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DELETE } from './route';
+import { DELETE, POST } from './route';
 
 const getViewer = vi.fn();
 const apiFetch = vi.fn();
@@ -43,5 +43,39 @@ describe('DELETE /api/connections/link-code', () => {
       expect((await cancel(body)).status, JSON.stringify(body)).toBe(400);
     }
     expect(apiFetch).not.toHaveBeenCalled();
+  });
+});
+
+const mint = (body: unknown) =>
+  POST(
+    new NextRequest('http://localhost/api/connections/link-code', {
+      body: JSON.stringify(body),
+      method: 'POST',
+    }),
+    { params: Promise.resolve({}) },
+  );
+
+describe('POST /api/connections/link-code', () => {
+  beforeEach(() => {
+    apiFetch.mockResolvedValue({ code: '4829', expiresAt: 1 });
+  });
+
+  it('mints a code for the service', async () => {
+    expect((await mint({ service: 'netflix' })).status).toBe(200);
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/me/connections/link-code',
+      expect.objectContaining({ body: { service: 'netflix' } }),
+    );
+  });
+
+  // A manual-sync service's Sync now: the code's link runs the sync
+  it('passes on the sync a Sync now’s code asks for', async () => {
+    await mint({ service: 'disney', sync: { since: null } });
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/me/connections/link-code',
+      expect.objectContaining({
+        body: { service: 'disney', sync: { since: null } },
+      }),
+    );
   });
 });

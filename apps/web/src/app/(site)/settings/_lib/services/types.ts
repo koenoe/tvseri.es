@@ -27,13 +27,19 @@ export type ConnectedService = AppBrandLook &
       signedOutStatus: string;
       /** The setup steps, while not connected or pairing */
       steps: ReadonlyArray<string>;
-      /** Without `profile-changed`, that error falls back to the generic line */
+      /**
+       * Without `profile-changed`, that error falls back to the generic
+       * line; `expired` is a manual-sync service's alone
+       */
       syncFailed: Readonly<
         Record<
-          Exclude<ConnectionSyncError, 'failed' | 'profile-changed'>,
+          Exclude<
+            ConnectionSyncError,
+            'expired' | 'failed' | 'profile-changed'
+          >,
           string
         > &
-          Partial<Record<'profile-changed', string>>
+          Partial<Record<'expired' | 'profile-changed', string>>
       >;
       /** The sync row while a run reads */
       syncRunning: string;

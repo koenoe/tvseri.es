@@ -39,7 +39,12 @@ export default async function ServiceCard({
   if (!loaded) {
     throw new Error(`${service} status unavailable`);
   }
-  const plan = serviceCardPlan(loaded, role, browserFactsFrom(request));
+  const plan = serviceCardPlan(
+    service,
+    loaded,
+    role,
+    browserFactsFrom(request),
+  );
   const { review: reviewPlan, spotlight } = plan;
   const [show, page, notThisShowItems] = await Promise.all([
     spotlight ? loadLastShow(spotlight.seriesId, spotlight.title) : null,

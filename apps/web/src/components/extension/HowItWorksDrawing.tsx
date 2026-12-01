@@ -8,7 +8,7 @@ import WatchHistoryLogos from './WatchHistoryLogos';
 
 /** The drawing's name for assistive tech */
 const LABEL =
-  'How a sign-in moves: your browser and the tvseri.es extension send it once over HTTPS with a one-time code to the tvseri.es API, which checks it works and encrypts it with a key held in AWS KMS (envelope encryption, AES-256-GCM, tied to your account and the service), storing it in a database in London. Only the sync job can decrypt it; right after you connect, then every night, it reads your watch history on the service and marks episodes watched in your tvseri.es history.';
+  'How a sign-in moves: your browser and the tvseri.es extension send it over HTTPS with a one-time code to the tvseri.es API (once on Connect; for Disney+, a sign-in that lasts a few hours at each Sync now), which checks it works and encrypts it with a key held in AWS KMS (envelope encryption, AES-256-GCM, tied to your account and the service), storing it in a database in London. Only the sync job can decrypt it; after you connect, then every night (Disney+: each time you press Sync now), it reads your watch history on the service and marks episodes watched in your tvseri.es history.';
 
 /** Each layout's svg: its width rule, its height from the viewBox */
 const ACROSS_DRAWING = cn(ACROSS, 'h-auto', styles.build);
@@ -321,7 +321,7 @@ export default function HowItWorksDrawing({
             + extension
           </text>
           <text fill="rgba(255,255,255,.62)" fontSize="11" x="30" y="215">
-            once, on Connect
+            on Connect
           </text>
         </g>
         <g className={cn(styles.node, styles.s1)}>
@@ -449,7 +449,7 @@ export default function HowItWorksDrawing({
             Sync job
           </text>
           <text fill="rgba(255,255,255,.62)" fontSize="11" x="650" y="359">
-            runs nightly
+            nightly or Sync now
           </text>
           <text fill="rgba(255,255,255,.62)" fontSize="11" x="650" y="375">
             only it can decrypt
@@ -604,7 +604,7 @@ export default function HowItWorksDrawing({
             x="714"
             y="280.0"
           >
-            then nightly
+            then again
           </text>
         </g>
         <g className={cn(styles.fade, styles.s4)}>
@@ -964,7 +964,7 @@ export default function HowItWorksDrawing({
             Your browser
           </text>
           <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="79">
-            + extension, once
+            + extension
           </text>
         </g>
         <g className={cn(styles.node, styles.s1)}>
@@ -1095,7 +1095,7 @@ export default function HowItWorksDrawing({
             Sync job
           </text>
           <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="517">
-            runs nightly
+            nightly or Sync now
           </text>
           <text fill="rgba(255,255,255,.62)" fontSize="11" x="110" y="533">
             only it can decrypt
@@ -1247,7 +1247,7 @@ export default function HowItWorksDrawing({
             x="60"
             y="462.0"
           >
-            then nightly
+            then again
           </text>
         </g>
         <g className={cn(styles.fade, styles.s4)}>

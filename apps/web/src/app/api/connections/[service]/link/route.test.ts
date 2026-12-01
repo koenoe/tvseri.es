@@ -104,7 +104,14 @@ describe('POST /api/connections/:service/link', () => {
   // Disney+ keeps its sign-in in the site's storage: the jar comes empty
   it('forwards a session read from the site’s storage to Disney+’s route', async () => {
     vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
-    const storage = { profileId: 'profile-1', refreshToken: 'eyJrefresh' };
+    // What the extension's renewal in a disneyplus.com tab hands over
+    const storage = {
+      accessToken: 'eyJaccess',
+      country: 'GB',
+      expiresAt: 1_764_590_400_000,
+      kids: false,
+      profileId: 'profile-1',
+    };
     await POST(
       request({ code: '4829', cookies: [], storage }, '203.0.113.7', 'disney'),
       on('disney'),

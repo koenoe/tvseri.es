@@ -102,7 +102,7 @@ export default function PrivacyPage() {
                 <Link href="/settings/connected-apps">
                   Settings › Connected apps
                 </Link>{' '}
-                and then Continue in its popup.
+                and then Continue in its popup, or Sync now on Disney+ there.
               </li>
               <li>
                 Then it sends all of that service’s cookies (Netflix, Prime
@@ -113,10 +113,14 @@ export default function PrivacyPage() {
               </li>
               <li>
                 Disney+ keeps its sign-in in disneyplus.com’s own storage, not
-                in cookies. The extension reads just that sign-in token and
-                which profile is open, in a disneyplus.com tab (opened in the
-                background and closed again if none is open), and sends those
-                the same way. We keep the newest token Disney+ gives us.
+                in cookies, and won’t renew it for our servers. So each time you
+                press Sync now on Disney+, the extension renews it in a
+                disneyplus.com tab (opened in the background and closed again if
+                none is open), as the site itself does, and sends us the same
+                way only the sign-in token that gives, which lasts a few hours,
+                and which profile is open. Your own sign-in stays in your
+                browser. It asks you to press Continue first unless this browser
+                connected Disney+ to the same tvseri.es account before.
               </li>
               <li>
                 We check the sign-in works, encrypt what we keep of it (the
@@ -131,8 +135,9 @@ export default function PrivacyPage() {
               </li>
               <li>
                 The extension keeps only the last result per service in this
-                browser. It doesn’t read your browsing, and runs nothing on a
-                page but the Disney+ read above.
+                browser, and the tvseri.es account it went to. It doesn’t read
+                your browsing, and runs nothing on a page but the Disney+
+                renewal above.
               </li>
             </ul>
             <p>

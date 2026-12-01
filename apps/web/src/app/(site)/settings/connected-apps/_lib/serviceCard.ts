@@ -1,4 +1,5 @@
 import {
+  type ConnectionService,
   type ConnectionStatus,
   canSyncNow,
   type RecentScrobble,
@@ -47,7 +48,10 @@ export type ServiceCardPlan = Readonly<{
   /** The live card's spotlight: the newest episode the sync wrote */
   spotlight: RecentScrobble | null;
   status: ServiceCardStatus;
-  /** Whether Sync now shows (canSyncNow: the first sync, or an admin) */
+  /**
+   * Whether Sync now shows (canSyncNow: the first sync, an admin's, or any
+   * of a manual-sync service's)
+   */
   syncNow: boolean;
 }>;
 
@@ -70,6 +74,7 @@ export const toCardStatus = (status: ConnectionStatus): ServiceCardStatus => ({
  * newest entry (which may be a film).
  */
 export function serviceCardPlan(
+  service: ConnectionService,
   status: ConnectionStatus,
   role: string | undefined,
   facts: BrowserFacts,
@@ -87,6 +92,6 @@ export function serviceCardPlan(
     review,
     spotlight: live ? (status.recent[0] ?? null) : null,
     status: toCardStatus(status),
-    syncNow: status.connected && canSyncNow(role, status.lastSyncedAt),
+    syncNow: status.connected && canSyncNow(role, status.lastSyncedAt, service),
   };
 }

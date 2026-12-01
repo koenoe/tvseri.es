@@ -1,5 +1,6 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
+import { DISNEY_PLUS } from '../../_lib/services/disney';
 import { NETFLIX } from '../../_lib/services/netflix';
 import { isLive } from './appState';
 import {
@@ -101,6 +102,28 @@ describe('serviceStatusText', () => {
     // the key words first: a phone's one line cuts the end
     expect(serviceStatusText(NETFLIX, 'signed-out', 'Koen')).toBe(
       'Signed out · reconnect',
+    );
+  });
+});
+
+// A manual-sync service syncs at Sync now, never by itself each night
+describe('serviceStatusText for a manual-sync service', () => {
+  it('says when it last synced, not that it syncs', () => {
+    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Koen')).toBe(
+      'Koen · last synced ',
+    );
+    expect(serviceStatusText(DISNEY_PLUS, 'on', null)).toBe('Last synced ');
+  });
+
+  it('says it never synced before its first sync', () => {
+    expect(serviceStatusText(DISNEY_PLUS, 'wait', 'Koen')).toBe(
+      'Never synced · Koen',
+    );
+  });
+
+  it('says a stopped sync as any service does', () => {
+    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Koen', true)).toBe(
+      'Sync stopped · last full sync ',
     );
   });
 });

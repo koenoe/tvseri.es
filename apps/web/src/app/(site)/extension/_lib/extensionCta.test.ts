@@ -7,9 +7,13 @@ import { extensionCta } from './extensionCta';
 const SERVICES = CONNECTION_SERVICES;
 const LATEST = '0.2.0';
 
-const found = (version: string, services: ReadonlyArray<string>) =>
+const found = (
+  version: string,
+  services: ReadonlyArray<string>,
+  syncs: ReadonlyArray<string> = ['disney'],
+) =>
   ({
-    found: { id: 'midg', services, version },
+    found: { id: 'midg', services, syncs, version },
     state: 'answered',
   }) as const;
 
@@ -61,5 +65,12 @@ describe('extensionCta', () => {
     expect(
       extensionCta(found('0.1.0', ['netflix', 'prime', 'bbc']), SERVICES, null),
     ).toEqual({ kind: 'installed', version: '0.1.0' });
+  });
+
+  // Disney+ syncs by hand from 0.5.4: an older build lists it but can't
+  it('nudges an update when it can’t sync a manual-sync service by hand', () => {
+    expect(
+      extensionCta(found('0.1.0', SERVICES, []), SERVICES, LATEST),
+    ).toEqual({ kind: 'outdated', latest: LATEST, version: '0.1.0' });
   });
 });

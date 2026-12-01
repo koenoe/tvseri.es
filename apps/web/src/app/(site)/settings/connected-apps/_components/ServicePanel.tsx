@@ -1,7 +1,7 @@
 'use client';
 
-import type { ConnectionService } from '@tvseri.es/schemas';
-import type { ReactNode } from 'react';
+import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
+import { type ReactNode, useMemo } from 'react';
 import AppTile from '@/components/brand/AppTile';
 import FlashRing from '@/components/motion/FlashRing';
 import SwapIn from '@/components/motion/SwapIn';
@@ -12,12 +12,15 @@ import { appSurface } from '../_lib/appState';
 import { serviceCardPill } from '../_lib/cardPill';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
-import { syncStopped } from '../_lib/serviceSync';
+import { isSyncing, syncStopped } from '../_lib/serviceSync';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';
-import { StatePill } from './AppPill';
+import AppPill, { StatePill } from './AppPill';
 import { AppBody, AppToggle } from './AppsAccordion';
+import HeaderSyncNow from './HeaderSyncNow';
 import { BODY_STACK_CLASS } from './layout';
+import { type ManualSync, ManualSyncContext } from './ManualSyncContext';
+import { MANUAL_SYNC_PILL } from './manualSyncPill';
 import ServiceBody from './ServiceBody';
 import { ServiceProvider } from './ServiceContext';
 import ServicePairingBody from './ServicePairingBody';
@@ -35,7 +38,9 @@ const FIRST_SYNC_RING = 'rounded-[20px] motion-reduce:hidden';
 /**
  * A streaming service card's client half. Colour means data is flowing, so
  * a fresh link stays neutral until the first sync. This owns the pairing,
- * whose polled link stands in until the server's status shows it.
+ * whose polled link stands in until the server's status shows it. A
+ * manual-sync service (Disney+) says so, and its Sync now, on the closed
+ * card too, goes through the extension (`ManualSyncContext`).
  */
 export default function ServicePanel({
   activity = null,
@@ -60,9 +65,15 @@ export default function ServicePanel({
   status: ServiceCardStatus;
 }>) {
   const service = connectedService(id);
+  const manual = isManualSync(id);
   const signedOut = loaded.connected && loaded.status === 'signed-out';
   const landed = loaded.connected && loaded.status === 'ok';
-  const extension = useExtension(id, !loaded.connected || signedOut, browser);
+  // Every Sync now of a manual-sync service goes through the extension
+  const extension = useExtension(
+    id,
+    !loaded.connected || signedOut || manual,
+    browser,
+  );
   const pairing = usePairing(id, extension.id, landed);
   // The poll's link bridges the moment of linking (a relink after a
   // sign-out included) until the server's status shows it
@@ -86,9 +97,30 @@ export default function ServicePanel({
   // problem); how it connects (the extension) is said once, in the group's
   // heading
   const pill = serviceCardPill(state, status?.sync ?? null);
-  const pills = <StatePill brand={id} pill={pill} />;
+  const sync = status?.sync ?? null;
+  // The closed card's main action, once linked: the first sync's waits for
+  // How far back in the open card
+  const headerSync =
+    manual && landed ? (
+      <HeaderSyncNow
+        app={id}
+        first={status?.lastSyncedAt === null && sync === null}
+        syncing={isSyncing(sync)}
+      />
+    ) : null;
+  const pills = (
+    <>
+      <StatePill brand={id} pill={pill} />
+      {manual ? (
+        <AppPill brand={id} variant="available">
+          {MANUAL_SYNC_PILL}
+        </AppPill>
+      ) : null}
+      {headerSync}
+    </>
+  );
   // The line and the pill read the same check
-  const stopped = syncStopped(status?.sync ?? null);
+  const stopped = syncStopped(sync);
   const statusLine = (
     <ServiceStatusLine
       lastSyncedAt={status?.lastSyncedAt ?? null}
@@ -133,29 +165,57 @@ export default function ServicePanel({
     stage = 'linked';
   }
 
+  const { minting, syncing, syncNow: syncThrough } = pairing;
+  const requestedAt = sync?.requestedAt ?? null;
+  const manualSync = useMemo<ManualSync | null>(
+    () =>
+      manual && landed
+        ? {
+            extension: extension.check,
+            pending: syncing || minting,
+            sync: (since) => syncThrough(since, requestedAt),
+          }
+        : null,
+    [
+      extension.check,
+      landed,
+      manual,
+      minting,
+      requestedAt,
+      syncThrough,
+      syncing,
+    ],
+  );
+
   return (
     <ServiceProvider service={id}>
-      {/* The ring sits beside the card: the card clips what passes its edge */}
-      <div className="relative">
-        <AppCard brand={id} surface={surface}>
-          <AppHeader
-            name={service.name}
-            pills={pills}
-            status={statusLine}
-            tile={tile}
-          >
-            <AppToggle app={id} name={service.name} />
-          </AppHeader>
-          <AppBody app={id}>
-            <SwapIn className={BODY_STACK_CLASS} swapKey={stage}>
-              {body}
-            </SwapIn>
-          </AppBody>
-        </AppCard>
-        {firstSync === 0 ? null : (
-          <FlashRing className={FIRST_SYNC_RING} grow={1.02} key={firstSync} />
-        )}
-      </div>
+      <ManualSyncContext value={manualSync}>
+        {/* The ring sits beside the card: the card clips what passes its edge */}
+        <div className="relative">
+          <AppCard brand={id} surface={surface}>
+            <AppHeader
+              name={service.name}
+              pills={pills}
+              status={statusLine}
+              tile={tile}
+            >
+              <AppToggle app={id} name={service.name} />
+            </AppHeader>
+            <AppBody app={id}>
+              <SwapIn className={BODY_STACK_CLASS} swapKey={stage}>
+                {body}
+              </SwapIn>
+            </AppBody>
+          </AppCard>
+          {firstSync === 0 ? null : (
+            <FlashRing
+              className={FIRST_SYNC_RING}
+              grow={1.02}
+              key={firstSync}
+            />
+          )}
+        </div>
+      </ManualSyncContext>
     </ServiceProvider>
   );
 }

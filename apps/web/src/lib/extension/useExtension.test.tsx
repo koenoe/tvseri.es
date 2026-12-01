@@ -141,4 +141,45 @@ describe('useExtension', () => {
     expect(screen.getByText('paramount: outdated')).toBeTruthy();
     expect(screen.getByText('hbomax: present')).toBeTruthy();
   });
+
+  // Disney+ syncs only at Sync now, renewed in its tab from 0.5.4 on: an
+  // older install lists it but can only hand over what the server can't use
+  it('reads an extension that can’t sync a manual-sync service by hand as outdated for it', async () => {
+    sendMessage.mockImplementation((_id, _message, reply) =>
+      queueMicrotask(() =>
+        reply({
+          installed: true,
+          services: ['netflix', 'disney'],
+          version: '0.5.3',
+        }),
+      ),
+    );
+    await act(async () => {
+      render(
+        <>
+          <Card service="disney" />
+          <Card service="netflix" />
+        </>,
+      );
+    });
+    expect(screen.getByText('disney: outdated')).toBeTruthy();
+    expect(screen.getByText('netflix: present')).toBeTruthy();
+  });
+
+  it('reads an extension that syncs Disney+ by hand as present for it', async () => {
+    sendMessage.mockImplementation((_id, _message, reply) =>
+      queueMicrotask(() =>
+        reply({
+          installed: true,
+          services: ['netflix', 'disney'],
+          syncs: ['disney'],
+          version: '0.5.4',
+        }),
+      ),
+    );
+    await act(async () => {
+      render(<Card service="disney" />);
+    });
+    expect(screen.getByText('disney: present')).toBeTruthy();
+  });
 });

@@ -8,6 +8,7 @@ import {
   EXTENSION_IDS,
   linkFailureText,
   pingExtension,
+  readRequestState,
   sendLinkCode,
 } from './extension';
 
@@ -49,8 +50,20 @@ describe('pingExtension', () => {
     expect(await pingExtension(runtime)).toEqual({
       id: ID,
       services: ['netflix'],
+      syncs: [],
       version: '0.3.0',
     });
+  });
+
+  // From 0.5.4: the manual-sync services it can renew and sync at Sync now
+  it('finds the services it can sync by hand', async () => {
+    const runtime = runtimeOf(() => ({
+      installed: true,
+      services: ['netflix', 'disney'],
+      syncs: ['disney'],
+      version: '0.5.4',
+    }));
+    expect(await pingExtension(runtime)).toMatchObject({ syncs: ['disney'] });
   });
 
   it('asks the store’s id first, so its install wins over a hand-loaded one', async () => {
@@ -63,6 +76,7 @@ describe('pingExtension', () => {
     expect(await pingExtension(runtime)).toEqual({
       id: STORE_ID,
       services: ['netflix'],
+      syncs: [],
       version: STORE_ID,
     });
   });
@@ -77,6 +91,7 @@ describe('pingExtension', () => {
     expect(await pingExtension(runtime)).toEqual({
       id: DEV_ID,
       services: ['netflix'],
+      syncs: [],
       version: '0.3.1',
     });
   });
@@ -143,6 +158,26 @@ describe('sendLinkCode', () => {
     });
   });
 
+  // A manual-sync service's Sync now: the extension may run it at once
+  it('hands a Sync now’s code over as a sync, and passes on that it runs', async () => {
+    const sendMessage = vi.fn((_id: string, _message: unknown, reply) =>
+      reply({ ok: false, reason: 'syncing' }),
+    );
+    const reply = await sendLinkCode(
+      { sendMessage },
+      ID,
+      '4829',
+      'disney',
+      'sync',
+    );
+    expect(sendMessage).toHaveBeenCalledWith(
+      ID,
+      { code: '4829', service: 'disney', type: 'sync' },
+      expect.any(Function),
+    );
+    expect(reply).toEqual({ ok: false, reason: 'syncing' });
+  });
+
   it('answers null on a timeout: the poll decides, not this', async () => {
     vi.useFakeTimers();
     const reply = sendLinkCode(
@@ -170,6 +205,7 @@ describe('linkFailureText', () => {
     }
     for (const reason of [
       'no-profile',
+      'profile-changed',
       'signed-out',
       'site-not-loaded',
       'test-read-failed',
@@ -195,5 +231,40 @@ describe('linkFailureText', () => {
     expect(linkFailureText(NETFLIX)['signed-out']).toBe(
       'This browser isn’t signed in to Netflix. Sign in on netflix.com, then try again.',
     );
+  });
+});
+
+describe('readRequestState', () => {
+  // From 0.5.3 `phase` says where it stands, and why a link failed
+  it('reads the phase and why it failed', async () => {
+    const runtime = runtimeOf(() => ({
+      phase: 'failed',
+      reason: 'signed-out',
+      state: 'waiting',
+    }));
+    expect(await readRequestState(runtime, ID, '4829')).toEqual({
+      phase: 'failed',
+      reason: 'signed-out',
+      state: 'waiting',
+    });
+  });
+
+  it('reads an older build’s state alone', async () => {
+    const runtime = runtimeOf(() => ({ state: 'gone' }));
+    expect(await readRequestState(runtime, ID, '4829')).toEqual({
+      phase: null,
+      reason: null,
+      state: 'gone',
+    });
+  });
+
+  it('is null when nothing answers the question', async () => {
+    expect(
+      await readRequestState(
+        runtimeOf(() => ({ hello: 1 })),
+        ID,
+        '4829',
+      ),
+    ).toBeNull();
   });
 });

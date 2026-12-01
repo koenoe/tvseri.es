@@ -337,6 +337,44 @@ describe('a Paramount+ history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
+  // A page instead of the list's JSON (a region's or a VPN notice): the log
+  // names the step and the page's title, never its body
+  it('says which list answered with a page instead of JSON, and its title', async () => {
+    seedHistory();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.includes('/loadmore/'),
+      status: 200,
+      text: '<html><head><title>Paramount+ is not available in your region</title></head><body>Hello Koen</body></html>',
+    });
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+    const lines = vi
+      .mocked(console.error)
+      .mock.calls.map((call) => call.join(' '));
+    expect(lines).toContain(
+      '[PARAMOUNT+ SYNC] /carousels/collections/…/loadmore answered a page, not JSON (200): Paramount+ is not available in your region',
+    );
+    expect(lines.join(' ')).not.toContain('Koen');
+  });
+
+  it('says why the market’s listing was read as changed', async () => {
+    seedHistory();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.includes('/configItems/'),
+      status: 200,
+      text: JSON.stringify({
+        result: { data: [{ href: '/shows/tulsa-king/' }], total: 504 },
+        success: true,
+      }),
+    });
+    await readAll();
+    const lines = vi
+      .mocked(console.error)
+      .mock.calls.map((call) => call.join(' '));
+    expect(lines).toContain(
+      '[PARAMOUNT+ SYNC] the shows listing ended at 1 of 504',
+    );
+  });
+
   it('fails as changed when a listing ends short of its total', async () => {
     seedHistory();
     paramount.state.failNext.push({

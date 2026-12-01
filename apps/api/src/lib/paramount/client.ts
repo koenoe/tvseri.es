@@ -65,6 +65,33 @@ const botCheck = (): ReadFailure => {
 const notJson = (text: string): ReadFailure =>
   isBotCheck(text) ? botCheck() : readFailure('changed');
 
+const TITLE = /<title[^>]*>([^<]{0,120})<\/title>/i;
+
+/** Where a list lives, without its ids or tokens */
+const listName = (path: string) =>
+  path
+    .split('/xhr/')[0]
+    ?.replace(/\/collections\/(?!configItems)[^/]+\//, '/collections/…/')
+    .replace(/\/configItems\/.*/, '/configItems')
+    .replace(/\/$/, '') ?? path;
+
+/**
+ * A list that answered a page instead of its JSON (a region's or a VPN
+ * notice) says which list and the page's title, never its body
+ */
+const notJsonAt =
+  (path: string) =>
+  (text: string): ReadFailure => {
+    if (isBotCheck(text)) {
+      return botCheck();
+    }
+    const title = TITLE.exec(text)?.[1]?.trim() || 'no title';
+    console.error(
+      `[${LABEL}] ${listName(path)} answered a page, not JSON (200): ${title}`,
+    );
+    return readFailure('changed');
+  };
+
 /**
  * A refusal. Only the profile answer says whether the session is signed in
  * (`signedOutOn` there); a list or a query refused says nothing of it
@@ -99,7 +126,7 @@ export const getList = (
 ): Promise<Readonly<{ body: unknown; ok: true }> | ReadFailure> =>
   getJson(`${ORIGIN}${path}`, LIST_HEADERS, {
     jar,
-    notJson,
+    notJson: notJsonAt(path),
     redirect: listRedirect(isProfile),
     refused: (answer) => refusalOf(answer, isProfile ? [401] : []),
   });

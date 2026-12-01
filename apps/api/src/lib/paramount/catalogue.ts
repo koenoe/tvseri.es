@@ -9,7 +9,7 @@ import { readFailure } from '@/lib/connections/http';
 import type { CookieJar } from '@/lib/connections/jar';
 import type { ReadFailure } from '@/lib/connections/reader';
 
-import { getList } from './client';
+import { getList, LABEL } from './client';
 
 /**
  * Every show and film of a Paramount+ market, the list the records are asked
@@ -90,9 +90,13 @@ const stepOf =
         return read;
       }
       const parsed = v.safeParse(LoadmoreSchema, read.body);
-      return parsed.success
-        ? { entries: [], work: { ...work, token: parsed.output[0].token } }
-        : readFailure('changed');
+      if (!parsed.success) {
+        console.error(
+          `[${LABEL}] the ${listing} listing's start answered out of shape`,
+        );
+        return readFailure('changed');
+      }
+      return { entries: [], work: { ...work, token: parsed.output[0].token } };
     }
     const read = await getList(
       jar,
@@ -103,11 +107,17 @@ const stepOf =
     }
     const parsed = v.safeParse(PageSchema, read.body);
     if (!parsed.success) {
+      console.error(
+        `[${LABEL}] a ${listing} listing page answered out of shape`,
+      );
       return readFailure('changed');
     }
     const { data } = parsed.output.result;
     const entries = data.map(({ href }) => titleOf(listing, href));
     if (entries.some((entry) => entry === null)) {
+      console.error(
+        `[${LABEL}] a ${listing} listing page held a link of another shape`,
+      );
       return readFailure('changed');
     }
     const whole = total ?? parsed.output.result.total;
@@ -120,6 +130,9 @@ const stepOf =
     }
     // Short of its total, the market would read as fewer titles than it has
     if (now !== whole || whole === 0) {
+      console.error(
+        `[${LABEL}] the ${listing} listing ended at ${now} of ${whole}`,
+      );
       return readFailure('changed');
     }
     return {

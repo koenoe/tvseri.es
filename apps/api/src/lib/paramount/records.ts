@@ -97,10 +97,14 @@ export const readStarted = async ({
     for (const [at, slug] of batch.entries()) {
       // A missing alias is half an answer: never read as no records
       if (!(`s${at}` in read.data)) {
+        console.error(
+          `[${LABEL}] the show query left a show out of its answer`,
+        );
         return readFailure('changed');
       }
       const parsed = v.safeParse(ShowHomeSchema, read.data[`s${at}`]);
       if (!parsed.success) {
+        console.error(`[${LABEL}] the show query answered a show out of shape`);
         return readFailure('changed');
       }
       const show = parsed.output?.show;

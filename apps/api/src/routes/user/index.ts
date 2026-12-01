@@ -20,6 +20,7 @@ import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
 
+import { forgetCircleSnapshot } from '@/lib/circleSnapshot';
 import {
   type FollowStatuses,
   type FollowUser,
@@ -621,6 +622,7 @@ app.post('/:id/follow', user(), requireAuth(), async (c) => {
     targetUserId: user.id,
     userId: userFromSession.id,
   });
+  await forgetCircleSnapshot(userFromSession.id);
 
   return c.json({ message: 'OK' });
 });
@@ -639,6 +641,7 @@ app.delete('/:id/unfollow', user(), requireAuth(), async (c) => {
     targetUserId: user.id,
     userId: userFromSession.id,
   });
+  await forgetCircleSnapshot(userFromSession.id);
 
   return c.json({ message: 'OK' });
 });

@@ -14,6 +14,7 @@ import { getCalendar } from '@/lib/calendar';
 import { invalidatePaths } from '@/lib/cdn';
 import { getCircle } from '@/lib/circle';
 import { getCirclePeople } from '@/lib/circlePeople';
+import { readCircleSnapshot } from '@/lib/circleSnapshot';
 import { getLibraryIds } from '@/lib/db/list';
 import { readPromptDoneIds } from '@/lib/db/prefs';
 import {
@@ -121,6 +122,14 @@ app.get('/circle/people', async (c) => {
   const { user } = c.get('auth');
   const people = await getCirclePeople(user);
   return c.json(people);
+});
+
+// Every show the people you follow have (the show page's pre-paint hint
+// for Your circle), from the viewer's circle snapshot
+app.get('/circle-ids', async (c) => {
+  const { user } = c.get('auth');
+  const { ids } = await readCircleSnapshot(user.id);
+  return c.json({ ids });
 });
 
 // The Get started card's steps; stamps getStartedDoneAt once all done

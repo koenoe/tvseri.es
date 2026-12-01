@@ -3,29 +3,13 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
+import { personId as id, seedFollow } from './follows';
 import { seedLibrary } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
 const ME = USER_ID;
-const id = (name: string) => `01JUSER${name.toUpperCase().padEnd(19, 'X')}`;
-
-/** A follow item as `follow()` writes it, at a given moment */
-const seedFollow = (from: string, to: string, at: number) =>
-  db.seed('Follow', [
-    {
-      createdAt: at,
-      followerId: from,
-      followingId: to,
-      gsi1pk: `USER#${to}#FOLLOWERS`,
-      gsi1sk: `${at}#${from}`,
-      gsi2pk: `USER#${from}#FOLLOWING`,
-      gsi2sk: `${at}#${to}`,
-      pk: `FOLLOW#${from}#${to}`,
-      sk: `FOLLOW#${from}#${to}`,
-    },
-  ]);
 
 const person = (name: string, extra: Record<string, unknown> = {}) =>
   seedUser({ id: id(name), username: name, ...extra });

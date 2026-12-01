@@ -3,6 +3,7 @@ import type {
   LibraryIds,
   LibraryOn,
   LibraryShelf,
+  SeriesCircleState,
   WatchingNow,
 } from '@tvseri.es/schemas';
 
@@ -29,7 +30,7 @@ export type LibraryEntry = Readonly<{
 
 type Owner = Readonly<{ owner: boolean }>;
 
-const isWatching = (entry: LibraryEntry) =>
+const isWatching = (entry: Pick<LibraryEntry, 'activeAt' | 'hiddenAt'>) =>
   entry.activeAt !== null && entry.hiddenAt === null;
 
 /** Whether the show sits on the shelf. Hidden is the owner's only; Watching leaves hidden shows out for everyone */
@@ -93,6 +94,30 @@ export const shelvesOf = (
   watching: isWatching(entry),
   watchlist: entry.watchlistAt !== null,
 });
+
+/**
+ * What a followed person does with a show, as the show page's Your circle
+ * names it: their strongest shelf (Favourites, Watching, Finished,
+ * Watchlist), null on none. Watching leaves a hidden show out, as the
+ * profile does for everyone but its owner.
+ */
+export const circleStateOf = (
+  entry: Pick<
+    LibraryEntry,
+    'activeAt' | 'favouriteAt' | 'finishedAt' | 'hiddenAt' | 'watchlistAt'
+  >,
+): SeriesCircleState | null => {
+  if (entry.favouriteAt !== null) {
+    return 'loves';
+  }
+  if (isWatching(entry)) {
+    return 'watching';
+  }
+  if (entry.finishedAt !== null) {
+    return 'finished';
+  }
+  return entry.watchlistAt !== null ? 'wants' : null;
+};
 
 /** Every shelf's count; `hidden` is null for a visitor. All counts each show once */
 export const shelfCounts = (

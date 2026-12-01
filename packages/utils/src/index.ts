@@ -41,6 +41,7 @@ export {
   percentileFromLatencyHistogram,
 } from './latencyHistogram';
 export {
+  circleStateOf,
   type LibraryEntry,
   shelfCounts,
   shelfDate,

@@ -55,6 +55,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /me': 'write',
   'GET /me/calendar': 'catalogue',
   'GET /me/circle': 'catalogue',
+  // Reads the circle snapshot (other people's libraries on a miss)
+  'GET /me/circle-ids': 'catalogue',
   'GET /me/circle/people': 'catalogue',
   [`GET /me/connections/${SERVICE}`]: 'write',
   [`GET /me/connections/${SERVICE}/not-this-show`]: 'write',

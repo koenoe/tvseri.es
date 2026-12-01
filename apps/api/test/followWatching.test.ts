@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
+import { hiddenPref as hidden, personId as id, seedFollow } from './follows';
 import { listItem } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
@@ -10,29 +11,6 @@ import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 
 const OWNER = USER_ID;
 const VIEWER = OTHER_USER_ID;
-const id = (name: string) => `01JUSER${name.toUpperCase().padEnd(19, 'X')}`;
-
-const seedFollow = (from: string, to: string, at: number) =>
-  db.seed('Follow', [
-    {
-      createdAt: at,
-      followerId: from,
-      followingId: to,
-      gsi1pk: `USER#${to}#FOLLOWERS`,
-      gsi1sk: `${at}#${from}`,
-      gsi2pk: `USER#${from}#FOLLOWING`,
-      gsi2sk: `${at}#${to}`,
-      pk: `FOLLOW#${from}#${to}`,
-      sk: `FOLLOW#${from}#${to}`,
-    },
-  ]);
-
-const hidden = (userId: string, seriesId: number) => ({
-  paused: 'hide',
-  pausedAt: 1,
-  pk: `USER#${userId}`,
-  sk: `PREF#SERIES#${seriesId}`,
-});
 
 /** The owner follows watcher (in progress), hider (latest hidden), idle (nothing) and all-hidden (5 hidden) */
 const setup = () => {

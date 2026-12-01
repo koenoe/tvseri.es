@@ -83,6 +83,22 @@ export const computeTaste = (a: LibraryIds, b: LibraryIds): Taste => {
   };
 };
 
+type Ranked = Readonly<{
+  level: TasteLevel | null;
+  score: number;
+  username: string;
+}>;
+
+/**
+ * Closest taste match first: by score, then username; "No level yet"
+ * (under 5 shared) after every level. The Circle page's order and Your
+ * circle's on the show page.
+ */
+export const byClosestMatch = (a: Ranked, b: Ranked): number =>
+  Number(a.level === null) - Number(b.level === null) ||
+  b.score - a.score ||
+  a.username.localeCompare(b.username);
+
 type NewToViewerPick = Readonly<{
   id: number;
   reason: NonNullable<TasteShow['reason']>;

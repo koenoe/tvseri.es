@@ -8,7 +8,7 @@ import { type LibraryEntry, toLibraryIds, watchingNow } from '@tvseri.es/utils';
 
 import { type FollowUser, getFollowers, getFollowing } from '@/lib/db/follow';
 import { readLibrary } from '@/lib/library';
-import { computeTaste } from '@/lib/tasteMatch';
+import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
 import { createLimiter } from '@/utils/limit';
 
 /**
@@ -121,11 +121,11 @@ export const getCirclePeople = async (
     followers: rows.filter((row) => !row.following).map(withoutScore),
     following: rows
       .filter((row) => row.following)
-      .sort(
-        (a, b) =>
-          Number(a.match.level === null) - Number(b.match.level === null) ||
-          b.score - a.score ||
-          a.username.localeCompare(b.username),
+      .sort((a, b) =>
+        byClosestMatch(
+          { ...a, level: a.match.level },
+          { ...b, level: b.match.level },
+        ),
       )
       .map(withoutScore),
     followingCount: Math.max(

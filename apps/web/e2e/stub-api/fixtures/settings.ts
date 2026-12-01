@@ -180,9 +180,16 @@ export const ACCOUNT_ROUTES: readonly StubRoute[] = [
       if (!isRecord(body) || !Array.isArray(body.watchProviders)) {
         return fail(400, 'Invalid body');
       }
+      // As the API does: it builds each logo itself (clients send the path)
+      const known = [...providersFor('GB'), ...providersFor('DE')];
       state.user = {
         ...state.user,
-        watchProviders: body.watchProviders as User['watchProviders'],
+        watchProviders: (
+          body.watchProviders as NonNullable<User['watchProviders']>
+        ).map((provider) => ({
+          ...provider,
+          logo: known.find((p) => p.id === provider.id)?.logo ?? '',
+        })),
       };
       return ok(meOf(state));
     }),

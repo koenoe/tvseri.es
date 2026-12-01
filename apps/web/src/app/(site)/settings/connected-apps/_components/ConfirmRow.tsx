@@ -63,7 +63,8 @@ export default function ConfirmRow({
   const cancel = pending ? undefined : onCancel;
   const busy = pending || undefined;
   const leaving = !useIsPresent();
-  const cancelClass = cn(CANCEL_CLASS[tone], choice && 'ml-auto');
+  // On their own line, the pills sit right; a phone wraps them as before
+  const cancelClass = cn(CANCEL_CLASS[tone], choice && 'md:ml-auto');
   return (
     <m.div
       aria-labelledby={questionId}

@@ -60,7 +60,7 @@ export default function ConfirmRow({
   return (
     <m.div
       aria-labelledby={questionId}
-      className="flex flex-wrap items-center gap-3 rounded-[36px] bg-white/5 py-3.5 pr-3.5 pl-5 text-meta text-white/80"
+      className="flex flex-wrap items-center gap-3 rounded-[34px] bg-white/5 py-3.5 pr-3.5 pl-5 text-meta text-white/80"
       inert={leaving}
       role="group"
       {...MOTION}

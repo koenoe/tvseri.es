@@ -5,7 +5,7 @@ import type { HandoffNote } from '../_lib/handoff';
 /**
  * What the extension is doing with the code, under it: continue in its
  * popup, it closed, the link on its way, or why it failed. Its corners are
- * the icon chip's plus the padding (10 + 16). Said aloud by the pairing's
+ * the icon chip's plus the padding (10 + 18). Said aloud by the pairing's
  * own status line, so it is drawn only.
  */
 export default function HandoffBlock({
@@ -14,7 +14,7 @@ export default function HandoffBlock({
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-[36px_minmax(0,1fr)] gap-x-3.5 gap-y-1 rounded-[26px] bg-black/20 px-5 py-4.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
+      className="grid grid-cols-[36px_minmax(0,1fr)] gap-x-3.5 gap-y-1 rounded-[28px] bg-black/20 px-5 py-4.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
     >
       <span className="row-span-2 flex size-9 items-center justify-center rounded-10 bg-white/8">
         <Icon glyph={note.pending ? pendingGlyph : extensionGlyph} size={18} />

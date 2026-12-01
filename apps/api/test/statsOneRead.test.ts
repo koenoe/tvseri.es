@@ -91,6 +91,29 @@ describe('a Stats page with nothing cached', () => {
     ).toBe(false);
   });
 
+  // A section missing again later (a mark cleared it) mustn't wait out a
+  // claim whose fill is long done
+  it('lets go of the year once the fill is done', async () => {
+    seed();
+    await get('weekly');
+    expect(
+      db.dump('Cache').some((item) => String(item.pk).includes('stats-fill')),
+    ).toBe(false);
+    db.table('Cache').delete({
+      pk: `CACHE#stats:${USER_ID}:2025:genres`,
+    });
+    db.calls.length = 0;
+    await get('genres');
+    // The fill again, no look for another Lambda's
+    expect(yearReads()).toBe(1);
+    // The route's one look at its section and the fill's write: no waiting
+    expect(
+      db.calls.filter((command) =>
+        JSON.stringify(command.input).includes(':2025:genres'),
+      ),
+    ).toHaveLength(2);
+  });
+
   it('answers the same sections as when each is computed alone', async () => {
     seed();
     const together = Object.fromEntries(

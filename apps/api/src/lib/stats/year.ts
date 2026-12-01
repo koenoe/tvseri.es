@@ -16,7 +16,7 @@ import type {
 } from '@tvseri.es/schemas';
 import { buildPosterImageUrl, sleep } from '@tvseri.es/utils';
 
-import { claim } from '@/lib/db/cache/singleFlight';
+import { claim, release } from '@/lib/db/cache/singleFlight';
 import { getAllListItems } from '@/lib/db/list';
 import { logWarn } from '@/utils/logWarn';
 
@@ -254,7 +254,14 @@ const yearSection = async (
     () => true,
   );
   if (mine) {
-    return fillYear(user, year, section);
+    try {
+      return await fillYear(user, year, section);
+    } finally {
+      // Every section is stored (or failed): a later miss fills again at once
+      await release(fillKey(user, year)).catch((error: unknown) =>
+        logWarn('Stats fill claim release failed', error),
+      );
+    }
   }
   return (
     (await waitForSection(user, year, section)) ??

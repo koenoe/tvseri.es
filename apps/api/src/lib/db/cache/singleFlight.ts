@@ -1,5 +1,6 @@
 import {
   ConditionalCheckFailedException,
+  DeleteItemCommand,
   PutItemCommand,
 } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
@@ -18,10 +19,11 @@ import { getCacheEntry } from './index';
  *   passed: DynamoDB's TTL sweep lags, so the condition checks the time, not
  *   only existence). Losers get `false` without a write of their own beyond
  *   the failed condition (which DynamoDB still bills as one write).
- * - A claim is never released: it lapses after `seconds`. Whoever won and
- *   finished has stored its result, so a lingering claim costs nothing; a
- *   winner that failed or timed out leaves the claim to lapse, which is the
- *   backoff everyone else needs anyway.
+ * - A claim lapses after `seconds`. Whoever won and finished has stored its
+ *   result, so a lingering claim mostly costs nothing; a winner that failed
+ *   or timed out leaves the claim to lapse, which is the backoff everyone
+ *   else needs anyway. `release` ends one early, for a claim others wait on
+ *   (a stats year's fill), so a later miss doesn't wait out a finished one.
  * - `readClaim(key)` returns a live claim's value (e.g. the circuit breaker's
  *   `openUntil`), else undefined: one eventually consistent GetItem.
  *
@@ -74,4 +76,14 @@ export const claim = async (
 export const readClaim = async <T>(key: string): Promise<T | undefined> => {
   const entry = await getCacheEntry<T>(claimKey(key));
   return entry && !entry.expired ? (entry.value ?? undefined) : undefined;
+};
+
+/** Ends a claim this caller won, once its work is done */
+export const release = async (key: string): Promise<void> => {
+  await client.send(
+    new DeleteItemCommand({
+      Key: marshall({ pk: `CACHE#${claimKey(key)}` }),
+      TableName: Resource.Cache.name,
+    }),
+  );
 };

@@ -13,7 +13,7 @@ import {
   userKey,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-import { circleSnapshotKey } from '@/lib/circleSnapshot';
+import { circleSnapshotKey } from '@/lib/circleSnapshotKey';
 import { batchWrite } from '@/lib/db/batch';
 import { deleteExistingCacheItems } from '@/lib/db/cache';
 import client from '@/lib/db/client';

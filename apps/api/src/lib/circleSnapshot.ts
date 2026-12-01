@@ -5,7 +5,7 @@ import {
   type LibraryEntry,
   toLibraryIds,
 } from '@tvseri.es/utils';
-
+import { circleSnapshotKey } from '@/lib/circleSnapshotKey';
 import {
   getCacheEntry,
   invalidateCacheItemsAsOf,
@@ -54,10 +54,6 @@ const LIBRARY_CONCURRENCY = 10;
  * store what it read.
  */
 const INDEX_LAG_MS = 2000;
-
-/** The viewer's snapshot in the Cache table (account deletion removes it too) */
-export const circleSnapshotKey = (userId: string) =>
-  `circle-snapshot:${userId}`;
 
 const EMPTY: CircleSnapshot = { ids: [], people: [] };
 

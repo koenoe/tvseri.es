@@ -5,6 +5,7 @@ import StreamedSlot from '@/components/ui/StreamedSlot';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
 import { connectedService } from '../_lib/services';
+import AppGroup from './_components/AppGroup';
 import { AppsAccordion } from './_components/AppsAccordion';
 import ExtensionStatus from './_components/ExtensionStatus';
 import ExtensionStatusSkeleton from './_components/ExtensionStatusSkeleton';
@@ -22,7 +23,15 @@ const services = CONNECTION_SERVICES.map((service) => ({
   skeleton: <ServiceSkeleton service={service} />,
 }));
 
-const extensionSkeleton = <ExtensionStatusSkeleton />;
+/** How streaming services connect: the extension's own line, streamed in */
+const extensionLine = (
+  <StreamedSlot fallback={<ExtensionStatusSkeleton />} name="extension">
+    <ExtensionStatus />
+  </StreamedSlot>
+);
+
+/** How Plex connects: always the same */
+const PLEX_NOTE = 'Built in · Needs Plex Pass';
 
 export const metadata: Metadata = { title: 'Connected apps' };
 
@@ -33,8 +42,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * Connected apps: the extension's status, then each streaming service's
- * extension link (most used first) and Plex's webhook, each streamed in;
+ * Connected apps, grouped by how they connect: the streaming services
+ * (through the extension, its status line in their heading; most used
+ * first) and the media server (Plex's webhook), each card streamed in;
  * How it works opens over the page. `?app=netflix` opens that card (a
  * History tag's link), as a card that needs the viewer opens on its own.
  */
@@ -50,26 +60,29 @@ export default function Page({ searchParams }: Props) {
         lede="Your streaming services and media server mark episodes watched here."
         title="Connected apps"
       />
-      <StreamedSlot fallback={extensionSkeleton} name="extension">
-        <ExtensionStatus />
-      </StreamedSlot>
       <AppsAccordion needsYou={needsYou}>
-        {services.map(({ name, service, skeleton }) => (
-          <SectionErrorBoundary
-            key={service}
-            placeholder={skeleton}
-            what={name}
-          >
-            <StreamedSlot fallback={skeleton} name={service}>
-              <ServiceCard service={service} />
-            </StreamedSlot>
-          </SectionErrorBoundary>
-        ))}
-        <SectionErrorBoundary placeholder={plexSkeleton} what="Plex">
-          <StreamedSlot fallback={plexSkeleton} name="plex">
-            <PlexCard />
-          </StreamedSlot>
-        </SectionErrorBoundary>
+        <div className="flex flex-col gap-8">
+          <AppGroup note={extensionLine} title="Streaming services">
+            {services.map(({ name, service, skeleton }) => (
+              <SectionErrorBoundary
+                key={service}
+                placeholder={skeleton}
+                what={name}
+              >
+                <StreamedSlot fallback={skeleton} name={service}>
+                  <ServiceCard service={service} />
+                </StreamedSlot>
+              </SectionErrorBoundary>
+            ))}
+          </AppGroup>
+          <AppGroup note={PLEX_NOTE} title="Media server">
+            <SectionErrorBoundary placeholder={plexSkeleton} what="Plex">
+              <StreamedSlot fallback={plexSkeleton} name="plex">
+                <PlexCard />
+              </StreamedSlot>
+            </SectionErrorBoundary>
+          </AppGroup>
+        </div>
       </AppsAccordion>
       {/* A card's How it works opens the drawing here, never leaving Settings */}
       <HowItWorksDialog />

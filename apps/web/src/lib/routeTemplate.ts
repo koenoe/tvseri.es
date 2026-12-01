@@ -120,14 +120,21 @@ const ROUTES = ROUTE_TEMPLATES.map((template) => ({
 })).sort((a, b) => compareRoutes(a.segments, b.segments));
 
 /**
+ * The label of a pathname no page matches (a 404, a scanner's probe). Fixed,
+ * never the path: the label is stored with every metric, and a path can hold
+ * a username (`/u/margaux/typo`).
+ */
+export const OTHER_ROUTE = '(other)';
+
+/**
  * The route template a pathname renders (`/1396/severance` →
  * `/[id]/[[...slug]]`), so metrics group by page type. A pathname no page
- * matches (a 404) is returned as is.
+ * matches (a 404) is `OTHER_ROUTE`.
  */
 export function toRouteTemplate(pathname: string): string {
   const parts = split(pathname);
   return (
     ROUTES.find(({ segments }) => matches(segments, parts))?.template ??
-    pathname
+    OTHER_ROUTE
   );
 }

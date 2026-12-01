@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ROUTE_TEMPLATES, toRouteTemplate } from './routeTemplate';
+import { OTHER_ROUTE, ROUTE_TEMPLATES, toRouteTemplate } from './routeTemplate';
 
 const APP_DIR = path.resolve(import.meta.dirname, '../app');
 
@@ -58,10 +58,14 @@ describe('toRouteTemplate', () => {
     expect(toRouteTemplate('/settings/profile')).toBe('/settings/profile');
   });
 
-  it.each(['/u', '/u/margaux/unknown', '/settings/nope/deeper'])(
-    'keeps the pathname of a page that does not exist: %s',
-    (pathname) => {
-      expect(toRouteTemplate(pathname)).toBe(pathname);
-    },
-  );
+  it.each([
+    '/u',
+    '/u/margaux/unknown',
+    '/settings/nope/deeper',
+    '/wp-login.php',
+  ])('labels a page that does not exist as one fixed label: %s', (pathname) => {
+    // The label is stored with every metric: a raw path would hold usernames
+    expect(toRouteTemplate(pathname)).toBe(OTHER_ROUTE);
+    expect(OTHER_ROUTE).toBe('(other)');
+  });
 });

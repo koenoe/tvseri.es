@@ -13,9 +13,9 @@ import {
   plexLook,
 } from '../../_lib/appState';
 import { plexCardPill } from '../../_lib/cardPill';
+import { plexSteps } from '../../_lib/plexCopy';
 import { plexStateFrom } from '../../_lib/plexState';
 import type { PlexPanelStatus } from '../_lib/plexCard';
-import { plexSteps } from '../_lib/plexCopy';
 import { persistPlexHint } from '../_lib/plexHint';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';

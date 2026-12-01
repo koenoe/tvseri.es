@@ -7,7 +7,7 @@ import Button from '@/components/ui/button/Button';
 import { closeGlyph, historyGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
 import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
-import { PLEX_ERROR_TEXT } from '../_lib/plexCopy';
+import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
 import { createPlexUrl, disconnectPlex } from '../actions';
 import ConfirmRow from './ConfirmRow';
 import useConfirm from './useConfirm';

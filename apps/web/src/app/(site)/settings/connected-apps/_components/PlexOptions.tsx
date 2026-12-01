@@ -5,7 +5,7 @@ import type { ScrobbleAccount } from '@tvseri.es/schemas';
 import { Segmented, SegmentedItem } from '@/components/ui/button/Segmented';
 import cn from '@/lib/cn';
 
-import { whoChoiceOf, whoLine } from '../_lib/plexCopy';
+import { whoChoiceOf, whoLine } from '../../_lib/plexCopy';
 import {
   OPTIONS_CLASS,
   PAUSE_LINE,

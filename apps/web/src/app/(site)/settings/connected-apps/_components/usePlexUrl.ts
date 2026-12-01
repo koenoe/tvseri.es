@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
 
-import { PLEX_ERROR_TEXT } from '../_lib/plexCopy';
+import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
 import { revealPlexUrl } from '../actions';
 
 /**

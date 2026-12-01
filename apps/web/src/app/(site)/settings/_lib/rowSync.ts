@@ -3,9 +3,8 @@ import {
   isManualSync,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
-
-import { STATUS_TEXT } from '../connected-apps/_lib/plexCopy';
 import type { ServiceStatuses } from './connectedAppsLine';
+import { STATUS_TEXT } from './plexCopy';
 import { type PlexState, plexStateOf } from './plexState';
 import { serviceStateFrom } from './serviceState';
 import { syncStopped } from './serviceSync';

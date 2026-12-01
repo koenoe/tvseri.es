@@ -42,12 +42,36 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu, shard: 1, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
-          - { os: ubuntu, shard: 2, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
-          - { os: ubuntu, shard: 3, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
-          - { os: ubuntu, shard: 4, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
-          - { os: macos, shard: 1, of: 2, weights: '39:26', projects: '--project=chromium-macos --project=webkit' }
-          - { os: macos, shard: 2, of: 2, weights: '39:26', projects: '--project=chromium-macos --project=webkit' }
+          - os: ubuntu
+            shard: 1
+            of: 4
+            weights: '74:66:65:85'
+            projects: '--project=chromium'
+          - os: ubuntu
+            shard: 2
+            of: 4
+            weights: '74:66:65:85'
+            projects: '--project=chromium'
+          - os: ubuntu
+            shard: 3
+            of: 4
+            weights: '74:66:65:85'
+            projects: '--project=chromium'
+          - os: ubuntu
+            shard: 4
+            of: 4
+            weights: '74:66:65:85'
+            projects: '--project=chromium'
+          - os: macos
+            shard: 1
+            of: 2
+            weights: '39:26'
+            projects: '--project=chromium-macos --project=webkit'
+          - os: macos
+            shard: 2
+            of: 2
+            weights: '39:26'
+            projects: '--project=chromium-macos --project=webkit'
 
     steps:
       - name: Checkout

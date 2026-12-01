@@ -2,7 +2,9 @@
 // here plus its host permissions in the manifest. `sessionCookie` only
 // keeps the signed-out error honest: the link route test-reads the jar
 // anyway. A service with `storageOrigin` keeps its sign-in in that site's
-// own storage instead of cookies: it's read in one of its tabs. Logos are
+// own storage instead of cookies: it's renewed in one of its tabs, and
+// syncs only when the member presses Sync now on tvseri.es (the site's
+// MANUAL_SYNC_SERVICES; a test checks they agree). Logos are
 // the site's (apps/web/src/components/brand/logos), on the app icon's own
 // ground (`ground`, the site's `APP_TILES`), sized by their `shape` as the
 // site's tiles are (a wordmark by its width; a test checks both).
@@ -32,11 +34,29 @@ export const SERVICES = {
       'linear-gradient(180deg, #042437, #08485a 50%, #0a8698 85%, #0ca7b7)',
     logo: 'icons/services/disney.svg',
     name: 'Disney+',
+    // Disney's token service refuses tvseri.es's servers, so the sign-in is
+    // renewed here, in a disneyplus.com tab, as the web app renews it: its
+    // public client key (it names the app, not the viewer: no secret) and
+    // the headers its page sends. Only the access token it gets leaves
+    renewal: {
+      clientKey:
+        'ZGlzbmV5JmJyb3dzZXImMS4wLjA.Cu56AgSfBTDag5NiRA81oLHkDZfu5L3CKadnefEAY84',
+      headers: {
+        'x-application-version': 'b911b2b2',
+        'x-bamsdk-client-id': 'disney-svod-3d9324fc',
+        'x-bamsdk-platform': 'javascript/macosx/chrome',
+        'x-bamsdk-platform-id': 'browser',
+        'x-bamsdk-version': 'b911b2b2-disneyplus-nsx',
+        'x-disney-identity-client-id': 'DTCI-DISNEYPLUS.WEB',
+        'x-dss-edge-accept': 'vnd.dss.edge+json; version=2',
+      },
+      url: 'https://disney.api.edge.bamgrid.com/graph/v1/device/graphql',
+    },
     shape: 'wordmark',
     shortName: 'Disney+',
     site: 'disneyplus.com',
-    // The client id the API refreshes with (x-bamsdk-client-id): the site
-    // keys its storage by it, and older clients' keys may linger
+    // The client id it renews with (x-bamsdk-client-id): the site keys its
+    // storage by it, and older clients' keys may linger
     storageClientId: 'disney-svod-3d9324fc',
     storageOrigin: 'https://www.disneyplus.com',
   },

@@ -175,7 +175,8 @@ const scripting = {
       }
       vi.stubGlobal('localStorage', storageOf(site));
       try {
-        return [{ result: func(...args) }];
+        // Chrome waits for an async function's answer
+        return [{ result: await func(...args) }];
       } finally {
         vi.stubGlobal('localStorage', undefined);
       }
@@ -485,13 +486,14 @@ describe('a link from the popup’s Continue', () => {
   });
 });
 
-describe('a Disney+ link, read from the site’s own storage', () => {
+describe('a Disney+ link, renewed in the site’s own tab', () => {
   const LINK = { code: '4829', service: 'disney', type: 'link' };
   const CLIENT = 'disney-svod-3d9324fc';
+  const RENEWAL = 'https://disney.api.edge.bamgrid.com/graph/v1/device/graphql';
   const base64url = (text: string) => Buffer.from(text).toString('base64url');
-  /** A refresh token as Disney+ issues them: a JWT, its `iat` in seconds */
-  const token = (iat: number) =>
-    `${base64url('{"alg":"none"}')}.${base64url(JSON.stringify({ iat }))}.sig`;
+  /** A token as Disney+ issues them: a JWT, its `iat` in seconds */
+  const token = (iat: number, more: Readonly<Record<string, unknown>> = {}) =>
+    `${base64url('{"alg":"none"}')}.${base64url(JSON.stringify({ iat, ...more }))}.sig`;
   const signIn = (client: string, iat: number, profile?: string) => ({
     [`__bam_sdk_access--${client}_prod`]: {
       context: { refreshToken: token(iat) },
@@ -504,41 +506,121 @@ describe('a Disney+ link, read from the site’s own storage', () => {
         }
       : {}),
   });
+  /** The renewal's answer, as the research recorded it (30 Nov 2026) */
+  const renewed = (
+    over: Partial<{ expiresIn: number | null; kids: boolean }> = {},
+  ) => ({
+    data: { refreshToken: { activeSession: { sessionId: 'session-1' } } },
+    extensions: {
+      sdk: {
+        session: {
+          location: { countryCode: 'GB' },
+          profile: { id: 'mine', kidsModeEnabled: over.kids ?? false },
+        },
+        token: {
+          accessToken: 'access-new',
+          expiresIn: over.expiresIn === undefined ? 14_400 : over.expiresIn,
+          refreshToken: 'refresh-new',
+        },
+      },
+    },
+  });
+  let renewal: () => Response;
+  const callTo = (url: string) =>
+    fetchMock.mock.calls.find(([called]) => called === url);
   const sent = () =>
-    JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Readonly<{
-      storage?: unknown;
+    JSON.parse(
+      String(
+        callTo('https://www.tvseri.es/api/connections/disney/link')?.[1]?.body,
+      ),
+    ) as Readonly<{ storage?: Readonly<Record<string, unknown>> }>;
+  const renewedWith = () =>
+    JSON.parse(String(callTo(RENEWAL)?.[1]?.body)) as Readonly<{
+      variables: Readonly<{ input: Readonly<{ refreshToken: string }> }>;
     }>;
 
   // A fresh answer per call: a body reads once
   beforeEach(() => {
-    fetchMock.mockImplementation(async () =>
-      Response.json({ ok: true, profile: 'Koen' }),
+    renewal = () => Response.json(renewed());
+    fetchMock.mockImplementation(async (url: string) =>
+      url === RENEWAL
+        ? renewal()
+        : Response.json({ ok: true, profile: 'Koen' }),
     );
   });
 
-  it('sends the sign-in under the client id the API refreshes with, not a newer one of another client', async () => {
+  it('renews the sign-in in the tab and sends only the access token, its expiry and the profile', async () => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    const before = Date.now();
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
+    const { storage } = sent();
+    expect(storage).toEqual({
+      accessToken: 'access-new',
+      country: 'GB',
+      expiresAt: expect.any(Number),
+      kids: false,
+      profileId: 'mine',
+    });
+    expect(Number(storage?.expiresAt)).toBeGreaterThanOrEqual(
+      before + 14_400_000,
+    );
+    // The refresh token, old or new, never leaves the tab
+    const body = JSON.stringify(sent());
+    expect(body).not.toContain(token(1_000));
+    expect(body).not.toContain('refresh-new');
+  });
+
+  it('renews as the web app does: its public key, the operation and its client', async () => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    await fromPopup(LINK);
+    const headers = new Headers(callTo(RENEWAL)?.[1]?.headers);
+    expect(headers.get('authorization')).toMatch(/^ZGlzbmV5JmJyb3dzZXIm/);
+    expect(headers.get('x-disney-identity-operation')).toBe('refreshToken');
+    expect(headers.get('x-bamsdk-client-id')).toBe(CLIENT);
+    expect(headers.get('x-disney-identity-client-id')).toBe(
+      'DTCI-DISNEYPLUS.WEB',
+    );
+    expect(renewedWith().variables.input.refreshToken).toBe(token(1_000));
+  });
+
+  it('says what the renewal said of a kids profile', async () => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    renewal = () => Response.json(renewed({ kids: true }));
+    await fromPopup(LINK);
+    expect(sent().storage).toMatchObject({ kids: true });
+  });
+
+  it('takes the expiry from the token itself when the renewal doesn’t say', async () => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    renewal = () => {
+      const answer = renewed({ expiresIn: null });
+      answer.extensions.sdk.token.accessToken = token(1, { exp });
+      return Response.json(answer);
+    };
+    await fromPopup(LINK);
+    expect(sent().storage).toMatchObject({ expiresAt: exp * 1000 });
+  });
+
+  it('renews the sign-in under its own client, not a newer one of another client', async () => {
     openedSite = {
       ...signIn('disney-svod-00000000', 2_000, 'someone-else'),
       ...signIn(CLIENT, 1_000, 'mine'),
     };
-    const { sendResponse } = await fromPopup(LINK);
-    expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
-    expect(sent().storage).toEqual({
-      profileId: 'mine',
-      refreshToken: token(1_000),
-    });
+    await fromPopup(LINK);
+    expect(renewedWith().variables.input.refreshToken).toBe(token(1_000));
+    expect(sent().storage).toMatchObject({ profileId: 'mine' });
   });
 
-  it('without that client’s keys, sends the newest sign-in with its own profile', async () => {
+  it('without that client’s keys, renews the newest sign-in with its own profile', async () => {
     openedSite = {
       ...signIn('disney-svod-aaaaaaaa', 2_000, 'newer'),
       ...signIn('disney-svod-bbbbbbbb', 1_000, 'older'),
     };
     await fromPopup(LINK);
-    expect(sent().storage).toEqual({
-      profileId: 'newer',
-      refreshToken: token(2_000),
-    });
+    expect(renewedWith().variables.input.refreshToken).toBe(token(2_000));
+    expect(sent().storage).toMatchObject({ profileId: 'newer' });
   });
 
   // The key format is read off the site, not documented: a session key
@@ -551,10 +633,7 @@ describe('a Disney+ link, read from the site’s own storage', () => {
       [`__bam_sdk_session_info--${CLIENT}`]: { profile: { id: 'mine' } },
     };
     await fromPopup(LINK);
-    expect(sent().storage).toEqual({
-      profileId: 'mine',
-      refreshToken: token(1_000),
-    });
+    expect(sent().storage).toMatchObject({ profileId: 'mine' });
   });
 
   it('asks for a profile when signed in without one picked, sending nothing', async () => {
@@ -573,6 +652,47 @@ describe('a Disney+ link, read from the site’s own storage', () => {
       ok: false,
       reason: 'signed-out',
     });
+  });
+
+  it('is signed out when Disney+ refuses the refresh token, sending nothing to tvseri.es', async () => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    renewal = () =>
+      Response.json({
+        data: null,
+        errors: [{ extensions: { code: 'token.service.invalid.grant' } }],
+      });
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'signed-out',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // A refused app key or version answers every member alike
+  it.each([
+    [
+      'the app’s key refused',
+      () =>
+        Response.json(
+          {
+            errors: [
+              { extensions: { code: 'token.service.unauthorized.client' } },
+            ],
+          },
+          { status: 401 },
+        ),
+    ],
+    ['no answer to read', () => new Response('<html>', { status: 502 })],
+  ])('says Disney+ didn’t answer for %s', async (_, answer) => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    renewal = answer;
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'test-read-failed',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('says Disney+ didn’t load when its tab can’t be read (it left the site), and closes the tab', async () => {
@@ -607,7 +727,7 @@ describe('a Disney+ link, read from the site’s own storage', () => {
     }
   });
 
-  it('reads an open disneyplus.com tab where it is, opening none', async () => {
+  it('renews in an open disneyplus.com tab where it is, opening none', async () => {
     tabs.query.mockResolvedValue([{ id: 7 }]);
     sites.set(7, signIn(CLIENT, 1_000, 'mine'));
     await fromPopup(LINK);
@@ -626,7 +746,9 @@ describe('a Disney+ link, read from the site’s own storage', () => {
       await settle();
     }
     expect(tabs.create).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url !== RENEWAL),
+    ).toHaveLength(1);
     expect(first).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
     expect(second).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
   });
@@ -640,6 +762,181 @@ describe('a Disney+ link, read from the site’s own storage', () => {
       tabs.create.mock.invocationCallOrder[0] ?? 0,
     );
     expect(chrome.storage.session.data.has('readTab')).toBe(false);
+  });
+});
+
+describe('Sync now from the site', () => {
+  const SYNC = { code: '4829', service: 'netflix', type: 'sync' };
+  const LINKED = { ok: true, profile: 'Koen', username: 'jemoeder' };
+  const linkedAs = (result: Readonly<Record<string, unknown>> = LINKED) =>
+    chrome.storage.local.data.set('results', {
+      'https://www.tvseri.es': { netflix: result },
+    });
+  const answers = (username = 'jemoeder') =>
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('/link/check')
+        ? Response.json({ ok: true, username })
+        : Response.json({ ok: true, profile: 'Koen' }),
+    );
+  const posted = () =>
+    fetchMock.mock.calls.filter(([url]) =>
+      String(url).endsWith('/connections/netflix/link'),
+    );
+  const sync = async () => {
+    const reply = fromSite('https://www.tvseri.es', SYNC);
+    for (let turn = 0; turn < 20; turn++) {
+      await settle();
+    }
+    return reply;
+  };
+
+  beforeEach(() => {
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    chrome.action.openPopup.mockClear();
+  });
+
+  it('syncs at once for the account this browser linked it to, the popup showing it', async () => {
+    linkedAs();
+    answers();
+    const { async, sendResponse } = await sync();
+    expect(async).toBe(true);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'syncing',
+    });
+    expect(chrome.action.openPopup).toHaveBeenCalled();
+    expect(posted()).toHaveLength(1);
+    // Done: the request goes, the site hears it linked
+    expect(chrome.storage.session.data.has('pending')).toBe(false);
+    expect(chrome.storage.session.data.get('outcomes')).toMatchObject({
+      4829: { phase: 'linked' },
+    });
+  });
+
+  it('checks the code without spending it, then links once', async () => {
+    linkedAs();
+    answers();
+    await sync();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'https://www.tvseri.es/api/connections/netflix/link/check',
+      'https://www.tvseri.es/api/connections/netflix/link',
+    ]);
+  });
+
+  // A code someone else minted would hand this browser's session to them
+  it('asks for Continue when the code links to another account', async () => {
+    linkedAs();
+    answers('someone-else');
+    const { sendResponse } = await sync();
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'pending-consent',
+    });
+    expect(posted()).toHaveLength(0);
+    expect(chrome.storage.session.data.get('pending')).toMatchObject({
+      code: '4829',
+      service: 'netflix',
+      sync: true,
+    });
+    expect(chrome.storage.session.data.get('pending')).not.toHaveProperty(
+      'quiet',
+    );
+  });
+
+  // Linked before 0.5.4 kept no account: Continue once, then never again
+  it.each([
+    ['never linked here', undefined],
+    ['linked by an older version', { ok: true, profile: 'Koen' }],
+  ])('asks for Continue when %s, checking nothing', async (_, result) => {
+    if (result) {
+      linkedAs(result);
+    }
+    answers();
+    const { sendResponse } = await sync();
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'pending-consent',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the account a Continue linked to, for the next Sync now', async () => {
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    await fromPopup({
+      code: '4829',
+      service: 'netflix',
+      type: 'link',
+      username: 'jemoeder',
+    });
+    expect(
+      (
+        chrome.storage.local.data.get('results') as Readonly<
+          Record<string, Readonly<Record<string, unknown>>>
+        >
+      )['https://www.tvseri.es']?.netflix,
+    ).toEqual(LINKED);
+  });
+
+  it('asks for Continue after all when the sync fails, saying why', async () => {
+    linkedAs();
+    chrome.cookies.getAll.mockResolvedValue([]);
+    answers();
+    await sync();
+    expect(chrome.storage.session.data.get('pending')).toMatchObject({
+      code: '4829',
+      sync: true,
+    });
+    expect(chrome.storage.session.data.get('pending')).not.toHaveProperty(
+      'quiet',
+    );
+    expect(chrome.storage.session.data.get('failed:netflix')).toBe(
+      'signed-out',
+    );
+    expect(chrome.storage.session.data.get('outcomes')).toMatchObject({
+      4829: { phase: 'failed', reason: 'signed-out' },
+    });
+  });
+
+  it('says it is sending while it runs, and badges nothing', async () => {
+    linkedAs();
+    let answer: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith('/link/check')
+        ? Promise.resolve(Response.json({ ok: true, username: 'jemoeder' }))
+        : new Promise((resolve) => {
+            answer = resolve;
+          }),
+    );
+    chrome.action.setBadgeText.mockClear();
+    chrome.action.setTitle.mockClear();
+    await sync();
+    await changed('session', 'pending');
+    const { sendResponse } = fromSite('https://www.tvseri.es', {
+      code: '4829',
+      type: 'request-state',
+    });
+    for (let turn = 0; turn < 5 && !sendResponse.mock.calls.length; turn++) {
+      await settle();
+    }
+    expect(sendResponse).toHaveBeenCalledWith({
+      phase: 'sending',
+      state: 'waiting',
+    });
+    expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+    expect(chrome.action.setTitle).toHaveBeenLastCalledWith({
+      title: 'tvseri.es · Syncing Netflix',
+    });
+    answer(Response.json({ ok: true, profile: 'Koen' }));
+    await settle();
+  });
+
+  it('never syncs for another site', async () => {
+    linkedAs();
+    answers();
+    const { sendResponse } = fromSite('https://evil.example', SYNC);
+    await settle();
+    expect(sendResponse).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -811,15 +1108,15 @@ describe('the site asking after its request', () => {
     expect(await stateOf('4829')).toEqual(answer);
   });
 
-  // 0.5.3 ships before the site that reads `phase`: today's site must read
-  // every answer as it did
+  // The site reads every answer: its state as 0.5.2's, its phase
   it.each(PHASES)(
     'answers %s in words today’s site reads',
     async (_phase, reach, answer) => {
       await reach();
-      expect(await readRequestState(todaysSite, 'self', '4829')).toBe(
-        answer.state,
-      );
+      expect(await readRequestState(todaysSite, 'self', '4829')).toEqual({
+        reason: null,
+        ...answer,
+      });
     },
   );
 

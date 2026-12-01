@@ -1,6 +1,7 @@
 // The service worker: hands a streaming service's browser session to
-// tvseri.es once, against a code the site minted, and only after Continue
-// on the popup's consent screen. Sync then runs on the server.
+// tvseri.es, against a code the site minted, only after Continue on the
+// popup's consent screen, or for a Sync now for the account this browser
+// linked the service to before. Sync then runs on the server.
 
 import {
   isCode,
@@ -48,16 +49,22 @@ const TAB_LOAD_TIMEOUT_MS = 12_000;
 const READ_TAB_KEY = 'readTab';
 
 /**
- * Runs in the service's tab, so it must stand alone. Returns the refresh
- * token and the profile it was minted for, nothing else: the access token
- * and the rest of the site's storage stay in the tab. The site keys both by
- * its client id (`__bam_sdk_access--<client>_<env>`), and an older client's
- * keys may linger: the API's client wins, else the newest token, and the
- * profile is always the one stored beside that token.
+ * Runs in the service's tab, so it must stand alone. Renews the site's
+ * sign-in as its web app does and returns only the access token that gives
+ * (a few hours' worth), its expiry, what the renewal says of the session
+ * and the profile it was minted for: the refresh token and the rest of the
+ * site's storage stay in the tab. The site keys its storage by its client
+ * id (`__bam_sdk_access--<client>_<env>`), and an older client's keys may
+ * linger: the renewal's client wins, else the newest token, and the profile
+ * is always the one stored beside that token. `reason` says why there's no
+ * token: `signed-out` (none stored, or Disney refused it), `no-profile`
+ * (still on the profile picker) or `test-read-failed` (no answer to read).
  */
-function readDisneySignIn(clientId) {
+async function renewDisneySignIn(clientId, renewal) {
   const ACCESS = '__bam_sdk_access--';
   const SESSION = '__bam_sdk_session_info--';
+  // As Disney+ makes them live (`expiresIn`); used only when it says nothing
+  const FALLBACK_LIFE_MS = 3 * 60 * 60_000;
   const parsed = (key) => {
     try {
       return JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -65,15 +72,18 @@ function readDisneySignIn(clientId) {
       return null;
     }
   };
-  // A JWT's issue time, 0 for a token that isn't one
-  const issuedAt = (token) => {
+  // A JWT's payload, null for a token that isn't one
+  const payloadOf = (token) => {
     try {
-      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const iat = JSON.parse(atob(payload)).iat;
-      return typeof iat === 'number' ? iat : 0;
+      const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(part));
     } catch {
-      return 0;
+      return null;
     }
+  };
+  const issuedAt = (token) => {
+    const iat = payloadOf(token)?.iat;
+    return typeof iat === 'number' ? iat : 0;
   };
   const signIns = [];
   for (let index = 0; index < localStorage.length; index++) {
@@ -92,7 +102,7 @@ function readDisneySignIn(clientId) {
     null,
   );
   if (!chosen) {
-    return { profileId: null, refreshToken: null };
+    return { reason: 'signed-out' };
   }
   // The one stored beside the token; else the client's, else any (as the
   // site may key its session apart from its token)
@@ -111,9 +121,64 @@ function readDisneySignIn(clientId) {
     profiles.find(({ suffix }) => suffix.startsWith(clientId)) ??
     profiles[0]
   )?.id;
+  if (typeof profileId !== 'string') {
+    return { reason: 'no-profile' };
+  }
+  let answer = null;
+  try {
+    const response = await fetch(renewal.url, {
+      body: JSON.stringify({
+        query:
+          'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}',
+        variables: { input: { refreshToken: chosen.token } },
+      }),
+      headers: {
+        accept: 'application/json',
+        // The app's key, not a bearer: Disney's own scheme for this call
+        authorization: renewal.clientKey,
+        'content-type': 'application/json',
+        'x-disney-identity-operation': 'refreshToken',
+        ...renewal.headers,
+      },
+      method: 'POST',
+    });
+    answer = await response.json();
+  } catch {
+    return { reason: 'test-read-failed' };
+  }
+  // Only Disney's refusal of the refresh token is signed out, never a
+  // refused app key or version, which no sign-in would fix
+  const codes = (Array.isArray(answer?.errors) ? answer.errors : []).flatMap(
+    (error) => [error?.code, error?.extensions?.code],
+  );
+  if (codes.some((code) => /invalid[._]grant/.test(String(code)))) {
+    return { reason: 'signed-out' };
+  }
+  const sdk = answer?.extensions?.sdk;
+  const accessToken = sdk?.token?.accessToken;
+  if (typeof accessToken !== 'string' || accessToken === '') {
+    return { reason: 'test-read-failed' };
+  }
+  const expiresIn = sdk.token.expiresIn;
+  const exp = payloadOf(accessToken)?.exp;
+  let expiresAt = Date.now() + FALLBACK_LIFE_MS;
+  if (typeof expiresIn === 'number' && expiresIn > 0) {
+    expiresAt = Date.now() + expiresIn * 1000;
+  } else if (typeof exp === 'number') {
+    expiresAt = exp * 1000;
+  }
+  const country = sdk.session?.location?.countryCode;
   return {
-    profileId: typeof profileId === 'string' ? profileId : null,
-    refreshToken: chosen.token,
+    access: {
+      accessToken,
+      country:
+        typeof country === 'string' && /^[A-Z]{2}$/.test(country)
+          ? country
+          : null,
+      expiresAt: Math.floor(expiresAt),
+      kids: sdk.session?.profile?.kidsModeEnabled === true,
+      profileId,
+    },
   };
 }
 
@@ -151,8 +216,8 @@ const loaded = (tabId) =>
  */
 const readTab = async (tabId, config) => {
   const [frame] = await chrome.scripting.executeScript({
-    args: [config.storageClientId],
-    func: readDisneySignIn,
+    args: [config.storageClientId, config.renewal],
+    func: renewDisneySignIn,
     target: { tabId },
   });
   if (!frame?.result) {
@@ -183,10 +248,10 @@ const readInNewTab = async (config) => {
 };
 
 /**
- * The sign-in a site keeps in its own storage, read in one of its tabs. An
- * open tab is read where it is; without one (or one that can't be read), a
- * background tab is opened for the read and closed after. Throws when the
- * site didn't load.
+ * The sign-in a site keeps in its own storage, renewed in one of its tabs.
+ * An open tab is used where it is; without one (or one that can't be read),
+ * a background tab is opened for it and closed after. Throws when the site
+ * didn't load.
  */
 const readSiteStorage = async (config) => {
   const [open] = await chrome.tabs.query({ url: `${config.storageOrigin}/*` });
@@ -221,26 +286,13 @@ const readSiteStorageOnce = (config) => {
  */
 const sessionOf = async (config) => {
   if (config.storageOrigin) {
-    const signIn = await readSiteStorageOnce(config).catch(() => null);
-    if (!signIn) {
+    const renewed = await readSiteStorageOnce(config).catch(() => null);
+    if (!renewed) {
       return { reason: 'site-not-loaded' };
     }
-    if (!signIn.refreshToken) {
-      return { reason: 'signed-out' };
-    }
-    // Signed in, but on the profile picker
-    if (!signIn.profileId) {
-      return { reason: 'no-profile' };
-    }
-    return {
-      session: {
-        cookies: [],
-        storage: {
-          profileId: signIn.profileId,
-          refreshToken: signIn.refreshToken,
-        },
-      },
-    };
+    return renewed.access
+      ? { session: { cookies: [], storage: renewed.access } }
+      : { reason: renewed.reason };
   }
   const cookies = await chrome.cookies.getAll({
     domain: config.cookieDomain,
@@ -287,18 +339,34 @@ const storeLinked = (service, result) =>
     [SITE_ORIGIN]: { ...results[SITE_ORIGIN], [service]: result },
   }));
 
+/** The site's request with this code, if it's still the one held */
+const heldRequest = async ({ code, service }) => {
+  const { [PENDING_KEY]: stored } =
+    await chrome.storage.session.get(PENDING_KEY);
+  const pending = livePending(stored);
+  return pending?.code === code && pending.service === service ? pending : null;
+};
+
+/** A Sync now going without Continue (`quiet`) asks for it after all */
+const askConsent = async (message) => {
+  const held = await heldRequest(message);
+  if (held?.quiet) {
+    const { quiet: _, username: __, ...request } = held;
+    await chrome.storage.session.set({ [PENDING_KEY]: request });
+  }
+};
+
 // The popup closes on blur, maybe before the reply: the worker drops the
 // site's request itself, unless a newer one took its place
-const dropPending = async ({ code, service }) => {
-  const { [PENDING_KEY]: pending } =
-    await chrome.storage.session.get(PENDING_KEY);
-  if (pending?.code === code && pending.service === service) {
+const dropPending = async (message) => {
+  if (await heldRequest(message)) {
     await chrome.storage.session.remove(PENDING_KEY);
   }
 };
 
 /**
- * The one link flow, only ever from the popup's Continue. A failure never
+ * The one link flow: the popup's Continue, or a Sync now for the account
+ * this browser linked the service to before (`sync`). A failure never
  * replaces a good link (the site's connection may be fine): it's kept apart,
  * for a popup that closed before the reply
  */
@@ -310,7 +378,14 @@ const runLink = async (message) => {
   }));
   try {
     if (result.ok) {
-      await storeLinked(message.service, result);
+      // The account it went to, so a later Sync now for the same one can
+      // go without Continue (`sync`)
+      await storeLinked(message.service, {
+        ...result,
+        ...(typeof message.username === 'string' && {
+          username: message.username,
+        }),
+      });
       await chrome.storage.session.remove(failedKey(message.service));
       // Before the request goes, so the site never hears it as gone
       await recordOutcome(message.code, { phase: 'linked' });
@@ -323,6 +398,9 @@ const runLink = async (message) => {
         phase: 'failed',
         reason: result.reason,
       });
+      // A Sync now that went without Continue now waits for it, so the
+      // viewer can fix what failed and try again from the popup
+      await askConsent(message);
     }
   } catch {}
   return result;
@@ -420,6 +498,8 @@ const answerSite = (message, sender, sendResponse) => {
     sendResponse({
       installed: true,
       services: SERVICE_IDS,
+      // Those it renews in their own tab and syncs at Sync now (0.5.4 on)
+      syncs: SERVICE_IDS.filter((id) => SERVICES[id].storageOrigin),
       version: chrome.runtime.getManifest().version,
     });
     return false;
@@ -466,45 +546,81 @@ const answerSite = (message, sender, sendResponse) => {
     return true; // the reply is async
   }
   if (
-    message?.type === 'link' &&
+    (message?.type === 'link' || message?.type === 'sync') &&
     isCode(message.code) &&
     Object.hasOwn(SERVICES, message.service)
   ) {
     (async () => {
-      const { [PENDING_KEY]: stored } =
-        await chrome.storage.session.get(PENDING_KEY);
-      const held = livePending(stored);
+      const request = { code: message.code, service: message.service };
       // The same request sent again ("Open it again") only reopens the
       // popup: its time is the code's, which doesn't restart either
-      if (held?.code !== message.code || held.service !== message.service) {
-        // A new request is no longer what an earlier one with its digits
-        // was; the one it takes the place of hears so
-        await updateOutcomes(({ [message.code]: _, ...rest }) =>
-          held
-            ? { ...rest, [held.code]: { at: Date.now(), phase: 'replaced' } }
-            : rest,
-        );
-        await chrome.storage.session.set({
-          [PENDING_KEY]: {
-            at: Date.now(),
-            code: message.code,
-            service: message.service,
-          },
-        });
+      let pending = await heldRequest(request);
+      if (!pending) {
+        // A Sync now for the account this browser linked the service to
+        // goes without Continue: the press on the site was the viewer's say
+        const same =
+          message.type === 'sync' ? await sameAccount(request) : null;
+        pending = {
+          at: Date.now(),
+          ...request,
+          ...(message.type === 'sync' && { sync: true }),
+          ...(same && { quiet: true, username: same.username }),
+        };
+        await holdRequest(pending);
       }
-      sendResponse({ ok: false, reason: 'pending-consent' });
+      sendResponse({
+        ok: false,
+        reason: pending.quiet ? 'syncing' : 'pending-consent',
+      });
       try {
         // Chrome 127+, here without a user gesture. If it fails (no focused
         // window, an older Chrome), the popup shows the request when next
-        // opened
+        // opened; a sync runs all the same
         await chrome.action.openPopup(
           sender.tab ? { windowId: sender.tab.windowId } : undefined,
         );
       } catch {}
+      if (pending.quiet) {
+        // Joins the one under way for a request sent again
+        await linkAndStore({ ...request, username: pending.username });
+      }
     })();
     return true; // the reply is async
   }
   return false;
+};
+
+/**
+ * Holds a new site request for the popup. A request with the same digits
+ * before it is no longer what this one is, and the one it takes the place
+ * of hears so
+ */
+const holdRequest = async (request) => {
+  const { [PENDING_KEY]: stored } =
+    await chrome.storage.session.get(PENDING_KEY);
+  const held = livePending(stored);
+  await updateOutcomes(({ [request.code]: _, ...rest }) =>
+    held
+      ? { ...rest, [held.code]: { at: Date.now(), phase: 'replaced' } }
+      : rest,
+  );
+  await chrome.storage.session.set({ [PENDING_KEY]: request });
+};
+
+/**
+ * The account a Sync now's code links to, when it's the one this browser
+ * linked the service to (kept from 0.5.4 on): the code is checked, never
+ * spent. Null otherwise, and Continue decides
+ */
+const sameAccount = async ({ code, service }) => {
+  const { [RESULTS_KEY]: results } =
+    await chrome.storage.local.get(RESULTS_KEY);
+  const linked = results?.[SITE_ORIGIN]?.[service];
+  if (!linked?.ok || typeof linked.username !== 'string') {
+    return null;
+  }
+  const checked = await check({ code, service });
+  return checked.ok && checked.username === linked.username ? checked : null;
 };
 
 chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) =>
@@ -515,7 +631,8 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) =>
 
 // The toolbar dot is this browser's own record of a link, not live status:
 // the extension has no tvseri.es session to ask, so a disconnect on the
-// site doesn't unlight it. A site request waiting for Continue badges it
+// site doesn't unlight it. A site request waiting for Continue badges it;
+// a Sync now going without Continue only says so in the title
 const ICON_SIZES = [16, 32, 48, 128];
 const iconSet = (variant) =>
   Object.fromEntries(
@@ -540,20 +657,25 @@ const paintNow = async () => {
     .filter(([service, result]) => SERVICES[service] && result?.ok === true)
     .map(([service]) => SERVICES[service].name);
   const connected = linked.length > 0;
+  // A sync going without Continue waits for nothing from the viewer
+  const waits = pending && !pending.quiet;
   await chrome.action.setIcon({ path: iconSet(connected ? 'active' : 'idle') });
-  await chrome.action.setBadgeText({ text: pending ? '1' : '' });
-  if (pending) {
+  await chrome.action.setBadgeText({ text: waits ? '1' : '' });
+  if (waits) {
     await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOUR });
     // Chrome 110+
     await chrome.action.setBadgeTextColor?.({ color: BADGE_TEXT_COLOUR });
   }
-  await chrome.action.setTitle({
-    title: pending
-      ? `tvseri.es · Confirm ${SERVICES[pending.service].name}`
-      : connected
-        ? `tvseri.es · ${linked.join(', ')} linked`
-        : 'tvseri.es',
-  });
+  const name = pending ? SERVICES[pending.service].name : null;
+  let title = connected
+    ? `tvseri.es · ${linked.join(', ')} linked`
+    : 'tvseri.es';
+  if (pending) {
+    title = pending.quiet
+      ? `tvseri.es · Syncing ${name}`
+      : `tvseri.es · Confirm ${name}`;
+  }
+  await chrome.action.setTitle({ title });
   clearTimeout(badgeExpiry);
   badgeExpiry = pending
     ? setTimeout(dropStalePending, pending.at + PENDING_TTL_MS - Date.now())

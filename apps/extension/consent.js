@@ -12,16 +12,30 @@ export const PENDING_KEY = 'pending';
 export const OUTCOMES_KEY = 'outcomes';
 
 /**
- * What Continue agrees to. A sign-in kept in the site's storage is read in
- * one of its tabs, opened in the background when none is open
+ * What Continue agrees to, for a link or (`sync`) a Sync now that asks
+ * first. A sign-in kept in the site's storage is renewed in one of its tabs,
+ * opened in the background when none is open, and only syncs when the
+ * viewer presses Sync now on tvseri.es: tvseri.es's servers can't renew it
  */
-export const disclosure = (service) => {
+export const disclosure = (service, sync = false) => {
   const { shortName, storageOrigin } = SERVICES[service];
   // What Continue sends, said before it (Chrome's user data policy)
-  const sends = `Connects ${shortName} to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your ${shortName} session once, encrypted; disconnecting deletes it.`;
-  return storageOrigin
-    ? `${sends} A ${shortName} tab may open briefly in the background.`
-    : sends;
+  if (!storageOrigin) {
+    return `Connects ${shortName} to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your ${shortName} session once, encrypted; disconnecting deletes it.`;
+  }
+  const what = sync
+    ? `Syncs ${shortName} to tvseri.es now.`
+    : `Connects ${shortName} to tvseri.es. It syncs only when you press Sync now there.`;
+  return `${what} Continue renews your ${shortName} sign-in in one of its tabs and sends tvseri.es a sign-in that lasts a few hours, encrypted; yours stays in this browser. A ${shortName} tab may open briefly in the background.`;
+};
+
+/**
+ * A Sync now the worker runs without Continue (for the account this
+ * browser linked the service to), as the popup shows it going
+ */
+export const syncing = (service) => {
+  const { shortName } = SERVICES[service];
+  return `Syncing ${shortName} to tvseri.es… Your ${shortName} sign-in is renewed in one of its tabs, and tvseri.es gets one that lasts a few hours, encrypted; yours stays in this browser.`;
 };
 
 export const isCode = (code) =>

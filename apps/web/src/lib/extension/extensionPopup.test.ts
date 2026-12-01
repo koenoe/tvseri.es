@@ -446,10 +446,12 @@ describe('the link’s outcome', () => {
       continueButton()?.click();
       await settle();
       await settle();
+      // With the account it links to, kept for the next Sync now
       expect(sendMessage).toHaveBeenCalledWith({
         code: '2460',
         service: 'netflix',
         type: 'link',
+        username: 'jemoeder',
       });
       expect(done()?.hidden).toBe(false);
       session.data.delete('failed:netflix');
@@ -740,12 +742,128 @@ describe('the consent line', () => {
   it('says what Continue sends, and that a Disney+ tab may open, only for Disney+', async () => {
     await reopen('disney');
     expect(sentence()).toBe(
-      'Connects Disney+ to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your Disney+ session once, encrypted; disconnecting deletes it. A Disney+ tab may open briefly in the background.',
+      'Connects Disney+ to tvseri.es. It syncs only when you press Sync now there. Continue renews your Disney+ sign-in in one of its tabs and sends tvseri.es a sign-in that lasts a few hours, encrypted; yours stays in this browser. A Disney+ tab may open briefly in the background.',
     );
     await reopen();
     expect(sentence()).toBe(
       'Connects Netflix to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your Netflix session once, encrypted; disconnecting deletes it.',
     );
+  });
+});
+
+describe('a Sync now from the site', () => {
+  const title = () => document.querySelector('#service-title')?.textContent;
+  const sentence = () => document.querySelector('#disclosure')?.textContent;
+
+  const arrive = async (request: Readonly<Record<string, unknown>>) => {
+    const pending = {
+      at: Date.now(),
+      code: '5151',
+      service: 'disney',
+      ...request,
+    };
+    session.data.set('pending', pending);
+    for (const listener of storageListeners) {
+      listener({ pending: { newValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+    return pending;
+  };
+  const leave = async (pending: unknown) => {
+    session.data.delete('pending');
+    for (const listener of storageListeners) {
+      listener({ pending: { oldValue: pending } }, 'session');
+    }
+    await settle();
+  };
+
+  it('asks to sync, not to connect, when it needs Continue', async () => {
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    const pending = await arrive({ sync: true });
+    expect(title()).toBe('Sync Disney+?');
+    expect(sentence()).toBe(
+      'Syncs Disney+ to tvseri.es now. Continue renews your Disney+ sign-in in one of its tabs and sends tvseri.es a sign-in that lasts a few hours, encrypted; yours stays in this browser. A Disney+ tab may open briefly in the background.',
+    );
+    await leave(pending);
+    close.mockClear();
+  });
+
+  // The worker runs it without Continue: the popup joins it and shows it
+  it('shows a sync the worker runs without Continue, and that it’s syncing once linked', async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    sendMessage.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const pending = await arrive({
+      quiet: true,
+      sync: true,
+      username: 'jemoeder',
+    });
+    expect(sentence()).toBe(
+      'Syncing Disney+ to tvseri.es… Your Disney+ sign-in is renewed in one of its tabs, and tvseri.es gets one that lasts a few hours, encrypted; yours stays in this browser.',
+    );
+    expect(line()?.textContent).toBe('Links to jemoeder on tvseri.es');
+    expect(continueButton()?.textContent).toBe('Syncing…');
+    // Joined, never checked again: the worker checked the account
+    expect(sendMessage).toHaveBeenCalledWith({
+      code: '5151',
+      service: 'disney',
+      type: 'link',
+      username: 'jemoeder',
+    });
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'check' }),
+    );
+    // The worker drops the request it linked, then answers
+    await leave(pending);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      answer({ ok: true, profile: 'Koen' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(title()).toBe('Disney+ is syncing');
+      expect(done()?.textContent).toContain(
+        'Koen’s history is syncing to tvseri.es. Follow it on its card there.',
+      );
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      close.mockClear();
+    }
+  });
+
+  it('asks for Continue, saying why, when a sync without it fails', async () => {
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    sendMessage.mockImplementationOnce(async () => {
+      // The worker asks for Continue after all, then answers
+      session.data.set('pending', {
+        at: Date.now(),
+        code: '5252',
+        service: 'disney',
+        sync: true,
+      });
+      session.data.set('failed:disney', 'signed-out');
+      return { ok: false, reason: 'signed-out' };
+    });
+    await arrive({
+      code: '5252',
+      quiet: true,
+      sync: true,
+      username: 'jemoeder',
+    });
+    await settle();
+    expect(title()).toBe('Sync Disney+?');
+    expect(note()).toBe(
+      'This browser isn’t signed in to Disney+. Sign in on disneyplus.com, then try again.',
+    );
+    expect(continueButton()?.textContent).toBe('Continue');
+    expect(continueButton()?.disabled).toBe(false);
+    await leave(session.data.get('pending'));
+    close.mockClear();
   });
 });
 

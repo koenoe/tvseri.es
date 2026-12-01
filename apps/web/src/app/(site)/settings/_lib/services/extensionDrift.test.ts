@@ -4,6 +4,7 @@ import {
   ConnectionLinkCheckRequestSchema,
   type ConnectionService,
   LINK_CODE_LIFETIME_MS,
+  MANUAL_SYNC_SERVICES,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
@@ -34,6 +35,12 @@ type Services = Readonly<{
         storageOrigin?: string;
         /** The client id whose keys the storage read prefers */
         storageClientId?: string;
+        /** How a sign-in kept in the site's storage is renewed in its tab */
+        renewal?: Readonly<{
+          clientKey: string;
+          headers: Readonly<Record<string, string>>;
+          url: string;
+        }>;
       }>
     >
   >;
@@ -155,8 +162,14 @@ describe('the extension and the site', () => {
     ).toBe(true);
   });
 
-  // The API refreshes the token with this client id: the read prefers its keys
-  it('reads Disney+ under the client id the API refreshes with', () => {
+  // The server can't renew those: each syncs at the member's Sync now
+  it('syncs by hand exactly the services it renews in their own tab', () => {
+    expect([...STORAGE_SERVICES]).toEqual([...MANUAL_SYNC_SERVICES]);
+  });
+
+  // The token it hands over is the client the API reads as: its storage
+  // read prefers that client's keys, and it renews as the API's reads ask
+  it('renews Disney+ as the client the API reads with', () => {
     const client = readFileSync(
       new URL(
         '../../../../../../../api/src/lib/disney/client.ts',
@@ -164,8 +177,16 @@ describe('the extension and the site', () => {
       ),
       'utf8',
     );
-    expect(client).toContain(
-      `'x-bamsdk-client-id': '${SERVICES.disney?.storageClientId}'`,
+    const renewal = SERVICES.disney?.renewal;
+    expect(renewal?.headers['x-bamsdk-client-id']).toBe(
+      SERVICES.disney?.storageClientId,
+    );
+    for (const [name, value] of Object.entries(renewal?.headers ?? {})) {
+      expect(client).toContain(`'${name}': '${value}'`);
+    }
+    // Disney's own host, over https: the tab's fetch goes nowhere else
+    expect(new URL(renewal?.url ?? '').origin).toBe(
+      'https://disney.api.edge.bamgrid.com',
     );
   });
 

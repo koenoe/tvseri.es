@@ -5,9 +5,18 @@ tvseri.es account. The extension hands the service's browser session to
 tvseri.es once, against a short-lived code the site minted; sync then runs
 on the server. Nothing is sent before the viewer presses Continue on the
 service's consent screen in the popup, except the code itself (see
-Consent). The extension never syncs by itself; it keeps only each
-service's last good link, for the popup and the toolbar icon, and why the
-last link failed until the popup has said so.
+Consent), or for a Sync now (see Sync now). The extension never syncs by
+itself; it keeps only each service's last good link (and the tvseri.es
+account it went to), for the popup, the toolbar icon and Sync now, and why
+the last link failed until the popup has said so.
+
+Disney+ is a manual-sync service (`MANUAL_SYNC_SERVICES` in
+`packages/schemas`): Disney's token service refuses every data-centre
+address, so tvseri.es's servers can't renew its sign-in. The extension
+renews it in a disneyplus.com tab and hands over only the access token that
+gives, which lasts about four hours; the server syncs with it straight
+away. There is no nightly Disney+ sync: the member presses Sync now on its
+card each time.
 
 ## Load it (development)
 
@@ -47,8 +56,9 @@ from any other site, gets no reply.
 
 | Message | Reply |
 | --- | --- |
-| `{ type: 'ping' }` | `{ installed: true, services, version }`: the service ids this version can connect (Disney+ and Paramount+ from 0.5.0), so the site offers only those and asks an older build to update |
+| `{ type: 'ping' }` | `{ installed: true, services, syncs, version }`: the service ids this version can connect (Disney+ and Paramount+ from 0.5.0), so the site offers only those and asks an older build to update; `syncs` (from 0.5.4) the manual-sync ones it renews in their own tab, without which the site asks for an update before Connect or Sync now |
 | `{ type: 'link', service, code }` | `{ ok: false, reason: 'pending-consent' }`, at once. The same code and service again (the card's "Open it again") only reopens the popup: the request keeps its time |
+| `{ type: 'sync', service, code }` (from 0.5.4) | A manual-sync service's Sync now, its code minted to run the sync. `{ ok: false, reason: 'syncing' }` when it goes without Continue (below), else `pending-consent` as a `link`, the popup titled "Sync Disney+?". Sent only from the card's Sync now press |
 | `{ type: 'cancel', code, expired? }` | `{ ok: true }`: drops the waiting request with that code (the card's Cancel). `expired: true` (from 0.5.3) says the card's code ran out: the request is kept as `gone`, and an open popup goes back to its list saying the code expired instead of closing |
 | `{ type: 'request-state', code }` | `{ state, phase, reason? }`, below |
 
@@ -59,7 +69,7 @@ from any other site, gets no reply.
 | --- | --- | --- |
 | `waiting` | Held; the popup isn't showing it (not opened, or closed without a choice) | `waiting` |
 | `open` | The popup is showing it | `waiting` |
-| `sending` | Continue pressed, the link running | `waiting` while held |
+| `sending` | Continue pressed (or a Sync now going without it), the link running | `waiting` while held |
 | `failed` | The last link with it was refused; `reason` says why, an open string as the API's reasons pass through (`signed-out`, `no-profile`, `site-not-loaded`, `test-read-failed`, `rate-limited`, `bad-code`, `unavailable`, …). After `bad-code` the code is spent or expired and needs a new one; after the others it is still good and Continue can go again. While a link has failed, `open` doesn't show: the popup may or may not still be open | `waiting` while held, else `gone` |
 | `linked` | Linked | `gone` |
 | `declined` | Cancel in the popup | `declined` |
@@ -83,7 +93,7 @@ four-digit code and a known service, get a reply:
 | Message | Reply |
 | --- | --- |
 | `{ type: 'check', code, service }` | `{ ok: true, username }` or `{ ok: false, reason }` (`bad-code`, `rate-limited`, `unavailable`). POSTs only the code to `/api/connections/<service>/link/check` |
-| `{ type: 'link', code, service }` | `{ ok: true, profile }` or `{ ok: false, reason }` |
+| `{ type: 'link', code, service, username? }` | `{ ok: true, profile }` or `{ ok: false, reason }`. `username`: the tvseri.es account the check named, kept with the result for the next Sync now; a sync running without Continue is joined, not sent twice |
 | Port `popup` (`chrome.runtime.connect`), posting `{ showing: code \| null }` | The site request the popup shows (`open`); the port closing is the popup closing |
 
 A `link` from the site sends nothing. The worker keeps it as the pending
@@ -145,6 +155,35 @@ doesn't, as asking again would count.
 
 Nothing records the agreement: the screen shows on every link.
 
+## Sync now
+
+A manual-sync service (Disney+) syncs only when the member presses Sync
+now on its card. Each press mints a code whose link also runs the sync
+(with the first sync's How far back), and hands it over as `sync`. That's
+the lightest flow still safe, chosen over a consent screen on every press:
+
+- **The press is the gesture.** The site sends `sync` only from the Sync
+  now button, and only the build's one site may message the extension
+  (`externally_connectable` and the worker's `sender.origin` check).
+- **The account is checked every time, never skipped.** The worker asks
+  the site whose account the code links to (`/link/check`, which never
+  spends it) and goes on without Continue only when that's the account
+  this browser linked the service to, as Continue's check named it then.
+  Anything else (another account, a link from before 0.5.4, which kept no
+  account, or none from this browser) gets the consent screen, titled
+  "Sync Disney+?", with the code to compare.
+- **It shows what's happening.** The popup opens (when Chrome lets it) on
+  "Syncing Disney+ to tvseri.es…" with the account it links to, then
+  "Disney+ is syncing" and closes as after a link; the toolbar's title
+  says "Syncing Disney+" meanwhile, with no badge, as nothing waits for the
+  viewer. The card on the site shows the run.
+- **It never switches profiles.** The API refuses a Sync now whose token
+  reads another Disney+ profile than the connected one (`profile-changed`):
+  that's Disconnect and Connect.
+- **A failure asks for Continue.** The request then waits on the consent
+  screen with why it failed, as a link's would, so the member can fix it
+  (sign in, pick the profile) and press Continue.
+
 ## IDs
 
 The Chrome Web Store item is `gnejijlljabmdidklojkipaflnpameok` (unlisted;
@@ -171,18 +210,18 @@ hand (workflow_dispatch) to retry a failed upload.
 | --- | --- |
 | `cookies` + `https://netflix.com/*`, `https://*.netflix.com/*` | Read the Netflix session to send it once. No content scripts. |
 | `cookies` + `https://primevideo.com/*`, `https://*.primevideo.com/*` | Read the Prime Video session to send it once. No content scripts. |
-| `scripting` + `https://www.disneyplus.com/*` | Read the Disney+ sign-in the site keeps in its own storage, once, when you press Continue in the popup. Reads it in an open disneyplus.com tab; when none is open, or the open one can't be read (Chrome put it to sleep), opens disneyplus.com in a background tab and closes it after. Reads only the refresh token and the open profile's id; nothing on the page changes. |
+| `scripting` + `https://www.disneyplus.com/*` | Renew the Disney+ sign-in the site keeps in its own storage, when you press Continue in the popup or Sync now on tvseri.es (see Sync now). Runs in an open disneyplus.com tab; when none is open, or the open one can't be read (Chrome put it to sleep), opens disneyplus.com in a background tab and closes it after. In the tab it reads the stored refresh token and the open profile's id, asks Disney's own token service for a new access token as the site does (the page's fetch, so no other host permission), and returns only that access token, its expiry, the session's country, whether the profile is a kids one and the profile's id. The refresh token never leaves the tab, and nothing on the page changes. |
 | `cookies` + `https://api.hbomax.com/*`, `https://*.api.hbomax.com/*` | Read the HBO Max session to send it once. Only HBO Max's sign-in domain, not its website. No content scripts. |
 | `cookies` + `https://www.paramountplus.com/*`, `http://www.paramountplus.com/*` | Read the Paramount+ session to send it once. Only www, where its sign-in cookies live (host-only), not the rest of paramountplus.com. The http grant too: its session cookie isn't Secure, and Chrome gives an extension a cookie only with the permission for the cookie's own scheme. No content scripts, and nothing is ever sent over http. |
 | `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
 | `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
-| `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request, how recent requests ended (by code, for five minutes), why the last link failed, and the background tab opened for a Disney+ read, until it closes. |
+| `storage` | Each service's last good link (with the tvseri.es account it went to, for Sync now) and the service left open; in session storage, the site's waiting request, how recent requests ended (by code, for five minutes), why the last link failed, and the background tab opened for a Disney+ renewal, until it closes. |
 | `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`). |
 | `http://localhost:3000/*` (dev copy only) | Replaces the line above in `dev-build/`'s manifest. |
 
-No `tabs` permission, no browsing history, no `<all_urls>`. The only script
-the extension runs in a page is the Disney+ read above, in a disneyplus.com
-tab, on Continue.
+No `tabs` permission, no browsing history, no `<all_urls>`, and 0.5.4 asks
+for nothing new. The only script the extension runs in a page is the Disney+
+renewal above, in a disneyplus.com tab, on Continue or a Sync now.
 
 ## Results
 
@@ -193,12 +232,14 @@ never drop each other's change. A failed link never replaces a good one
 apart, in session storage, and the popup says it once, on that service's
 code screen, in case it closed before the reply. The popup has copy for
 `bad-code`, `rate-limited`, `signed-out`, `test-read-failed` and
-`unavailable`, and for two of its own from the Disney+ read: `no-profile`
-(signed in, no profile picked yet) and `site-not-loaded` (its tab didn't
-load in 12 seconds, or left disneyplus.com). Any other reason shows
-"Couldn't connect. Try again." A Continue pressed again while a link
-runs joins it (the first POST spends the code), and a background tab a
-stopped Disney+ read left open is closed before the next one opens.
+`unavailable`, `profile-changed` (a Sync now on another profile), and for
+two of its own from the Disney+ renewal: `no-profile` (signed in, no
+profile picked yet) and `site-not-loaded` (its tab didn't load in 12
+seconds, or left disneyplus.com). Disney refusing the refresh token is
+`signed-out`; any other failed renewal is `test-read-failed`. Any other
+reason shows "Couldn't connect. Try again." A Continue pressed again while
+a link runs joins it (the first POST spends the code), and a background tab
+a stopped Disney+ renewal left open is closed before the next one opens.
 
 ## The toolbar icon
 
@@ -206,7 +247,8 @@ The icon lights up when this browser has linked a service, read from the
 stored results. While a site request waits for Continue it also carries a
 "1" badge in the site's cyan and the title "tvseri.es · Confirm
 <service>"; both go with the request (linked, declined, cancelled,
-replaced or expired). The extension has no alarms, so a request that runs
+replaced or expired). A Sync now running without Continue has no badge,
+only the title "tvseri.es · Syncing <service>". The extension has no alarms, so a request that runs
 out while the worker sleeps loses its badge when something next wakes it:
 the site asking after it, the popup, or the worker's own timer. It isn't live status: the extension has no tvseri.es
 session to ask, so disconnecting on the site doesn't unlight it. "Use
@@ -245,11 +287,13 @@ handlers.
 An entry in `SERVICES` (`services.js`), its host permissions in the
 manifest, and a link route on the site. Results are stored per service, so
 each links on its own. A service whose sign-in isn't in cookies (Disney+)
-gets a `storageOrigin` instead of a cookie domain, and a reader in
-`background.js` that returns only what the server needs from the site's
-storage; the link posts it as `storage`, with an empty jar.
+gets a `storageOrigin` instead of a cookie domain, and a function in
+`background.js` that renews it in the site's tab and returns only what the
+server needs; the link posts it as `storage`, with an empty jar. Such a
+service is a manual-sync one (`MANUAL_SYNC_SERVICES`, a test checks).
 `extensionDrift.test.ts` (`apps/web/src/app/(site)/settings/_lib/services`)
 checks the extension's copies against the site's: the service ids and their
 order, names and sign-in sites, cookie domains (or storage origins) against
 host permissions, `scripting` only while a storage service needs it, the
-code's shape and its life.
+storage services against the manual-sync ones, the Disney+ renewal's client
+against the API's, the code's shape and its life.

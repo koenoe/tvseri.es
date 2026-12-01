@@ -1,6 +1,7 @@
 // The popup: the services and their state, and each one's consent screen.
-// No sign-in leaves the browser until Continue; before that a full code is
-// only checked.
+// No sign-in leaves the browser until Continue (before that a full code is
+// only checked), but for a Sync now the worker runs without it: the popup
+// then shows it syncing.
 
 import {
   disclosure,
@@ -11,6 +12,7 @@ import {
   PENDING_KEY,
   PENDING_TTL_MS,
   recordOutcome,
+  syncing,
 } from './consent.js';
 import {
   failedKey,
@@ -57,6 +59,8 @@ const message = (reason, { name, site: signIn }) =>
       'That code isn’t valid, or it expired. Get a new one on tvseri.es.',
     // Signed in to a service read from its site, still on its profile picker
     'no-profile': `Pick a profile on ${name}, then try again.`,
+    // A Sync now never switches profiles
+    'profile-changed': `${name} is on another profile than the one you connected. Switch back to it on ${signIn}, then try again.`,
     'rate-limited': 'Too many tries. Try again later.',
     'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${signIn}, then try again.`,
     // The service's tab didn't load or left its site: not tvseri.es's fault
@@ -163,7 +167,11 @@ const setBusy = (on) => {
       button.removeAttribute(state);
     }
   }
-  submit.textContent = on ? 'Connecting…' : 'Continue';
+  let label = 'Continue';
+  if (on) {
+    label = pending?.sync ? 'Syncing…' : 'Connecting…';
+  }
+  submit.textContent = label;
   input.readOnly = on;
 };
 
@@ -322,9 +330,29 @@ const checkIfFull = () => {
   showVerdict();
 };
 
-// Right after a link (`fresh`) nothing has synced yet: the first sync is the
-// viewer's, from its card (How far back, then Sync now); nightly runs follow
-const showDone = (profile, fresh) => {
+/**
+ * What the done screen says under its title. Right after a link (`fresh`)
+ * nothing has synced yet: the first sync is the viewer's, from its card (How
+ * far back, then Sync now); nightly runs follow, but for a service renewed in
+ * its own tab, which syncs only at Sync now. A Sync now's link (`synced`)
+ * has its sync running on tvseri.es
+ */
+const doneText = (whose, fresh, synced) => {
+  const manual = Boolean(config().storageOrigin);
+  if (synced) {
+    return `${whose} is syncing to tvseri.es. Follow it on its card there.`;
+  }
+  if (fresh) {
+    return manual
+      ? 'Now pick how far back on its card on tvseri.es and press Sync now. It syncs each time you press it there.'
+      : 'Now pick how far back on its card on tvseri.es and run the first sync. After that it syncs every night.';
+  }
+  return manual
+    ? `${whose} syncs to tvseri.es each time you press Sync now on its card there, in Settings → Connected apps.`
+    : `${whose} syncs to tvseri.es every night once its first sync has run. Check it or disconnect it in Settings → Connected apps on tvseri.es.`;
+};
+
+const showDone = (profile, fresh, synced = false) => {
   show(null);
   showScreen(view);
   pair.hidden = true;
@@ -332,11 +360,11 @@ const showDone = (profile, fresh) => {
   back.hidden = false;
   again.hidden = false;
   retry.hidden = true;
-  title.textContent = `${config().name} is linked`;
+  title.textContent = synced
+    ? `${config().name} is syncing`
+    : `${config().name} is linked`;
   const whose = profile ? `${profile}’s history` : 'Your history';
-  doneBody.textContent = fresh
-    ? 'Now pick how far back on its card on tvseri.es and run the first sync. After that it syncs every night.'
-    : `${whose} syncs to tvseri.es every night once its first sync has run. Check it or disconnect it in Settings → Connected apps on tvseri.es.`;
+  doneBody.textContent = doneText(whose, fresh, synced);
   say('', null);
 };
 
@@ -347,8 +375,10 @@ const showPair = () => {
   done.hidden = true;
   pair.hidden = false;
   back.hidden = true;
-  title.textContent = `Connect ${config().name}?`;
-  sentence.textContent = disclosure(service);
+  title.textContent = pending?.sync
+    ? `Sync ${config().name}?`
+    : `Connect ${config().name}?`;
+  sentence.textContent = disclosure(service, pending?.sync === true);
   // The dev copy says where it sends, so it's never mistaken for the real
   // one. Emptied, not only hidden: the code field's description reads it
   const elsewhere = SITE_ORIGIN !== PRODUCTION_ORIGIN;
@@ -364,6 +394,16 @@ const showPair = () => {
     title.focus();
   } else {
     input.focus();
+  }
+  if (pending?.quiet) {
+    // The worker checked the code against the account it linked before
+    sentence.textContent = syncing(service);
+    verdict = {
+      key: codeKey(),
+      reply: { ok: true, username: pending.username },
+    };
+    showVerdict();
+    return;
   }
   verdict = null;
   checkIfFull();
@@ -426,6 +466,10 @@ const open = async (id) => {
   showPair();
   if (failure) {
     say(message(failure, config()) ?? GENERIC_MESSAGE, 'warn');
+  }
+  // A Sync now the worker runs without Continue: shown as it goes
+  if (pending?.quiet) {
+    await send(pending.username);
   }
 };
 
@@ -562,17 +606,18 @@ again.addEventListener('click', async () => {
   showPair();
 });
 
-// A failed link keeps the site's request, so the viewer can sign in to the
-// service and try again
-const link = async () => {
-  if (busy || !isCode(input.value) || !named()) {
-    return;
-  }
+/**
+ * Sends the code on screen: Continue's link, or a Sync now the worker runs
+ * without it (`quiet`), which this joins. A failed link keeps the site's
+ * request, so the viewer can sign in to the service and try again; a quiet
+ * one then asks for Continue
+ */
+const send = async (username) => {
   setBusy(true);
   say('', null);
   const request = pending?.code === input.value ? pending : null;
   const reply = await chrome.runtime
-    .sendMessage({ code: input.value, service, type: 'link' })
+    .sendMessage({ code: input.value, service, type: 'link', username })
     .catch(() => null);
   setBusy(false);
   const result = reply || { ok: false, reason: 'no-reply' };
@@ -580,7 +625,7 @@ const link = async () => {
     // The worker dropped the site's request; unset at once, so its removal
     // landing now can't send the popup home
     pending = null;
-    showDone(result.profile, true);
+    showDone(result.profile, !request?.sync, request?.sync === true);
     title.focus();
     if (request) {
       // Now, as Chrome may close the popup first, on a click elsewhere
@@ -593,13 +638,20 @@ const link = async () => {
   await takeFailure(service);
   // The site let go of the request while it was sent: the failure is moot,
   // and the list says why it shows
-  if (request && (await readPending())?.code !== request.code) {
+  const held = request ? await readPending() : null;
+  if (request && held?.code !== request.code) {
     await showHome(
       (await leftAsExpired(request))
         ? { text: EXPIRED_MESSAGE, tone: 'warn' }
         : { fleeting: true, text: CANCELLED_MESSAGE },
     );
     return;
+  }
+  // A Sync now that went without Continue now asks for it (the worker
+  // said so in the request): the consent screen, then why it failed
+  if (request?.quiet) {
+    pending = held;
+    showPair();
   }
   // The code died after its check (spent, expired, revoked)
   if (result.reason === 'bad-code') {
@@ -610,6 +662,13 @@ const link = async () => {
   otp.classList.add('bad');
   input.setAttribute('aria-invalid', 'true');
   say(message(result.reason, config()) ?? GENERIC_MESSAGE, 'warn');
+};
+
+const link = () => {
+  if (busy || !isCode(input.value) || !named()) {
+    return;
+  }
+  send(verdict.reply.username);
 };
 
 form.addEventListener('submit', (event) => {

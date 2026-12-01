@@ -126,7 +126,10 @@ export default async function DurationLanding({
           {entry.name}
         </LandingTitle>
         <MetaRow className="mt-2">
-          <MetaItem icon={clockGlyph}>{entry.range}</MetaItem>
+          {/* One season's range is its name: said once */}
+          {entry.range === entry.name ? null : (
+            <MetaItem icon={clockGlyph}>{entry.range}</MetaItem>
+          )}
           <Suspense fallback={<LandingShowCountSkeleton />}>
             <DurationCount bucket={bucket} />
           </Suspense>

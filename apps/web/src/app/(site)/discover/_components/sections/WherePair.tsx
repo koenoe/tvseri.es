@@ -6,7 +6,6 @@ import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import RowLink from '@/components/ui/row/RowLink';
-import cn from '@/lib/cn';
 
 import {
   LENS_GLYPHS,
@@ -92,14 +91,10 @@ export function WhereRow({ tile }: Readonly<{ tile: LensTileView }>) {
 function WhereRowGhost() {
   return (
     <span className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)] items-center gap-2.5 border-t border-white/7 py-2">
-      <TileGhost
-        className="size-10 rounded-8 md:rounded-8"
-        look="loading"
-        size="compact"
-      />
+      <TileGhost className="size-10 rounded-8" look="loading" size="compact" />
       <span className="flex flex-col">
-        <GhostLine className="h-4.5" inPulse look="loading" width="w-3/4" />
-        <GhostLine className="h-4" inPulse look="loading" width="w-1/2" />
+        <GhostLine className="h-4.5" look="loading" width="w-3/4" />
+        <GhostLine className="h-4" look="loading" width="w-1/2" />
       </span>
     </span>
   );
@@ -183,7 +178,7 @@ export function WhereSkeleton({
 }>) {
   const halves = { country: ghostHalf(country), language: ghostHalf(language) };
   return (
-    <div aria-busy className={cn('relative')} data-placeholder="where">
+    <div aria-busy data-placeholder="where">
       <WherePair halves={halves} />
     </div>
   );

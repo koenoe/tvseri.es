@@ -57,11 +57,13 @@ test.describe('genre landing (/genre/[slug])', () => {
   test('is instant on a client navigation from the hub’s Genres', async ({
     page,
   }) => {
-    // instant() blocks the network: the link's prefetch must have landed
-    // before the tap, or there is no shell to commit.
+    // instant() blocks the network: the genre landings' shell must have
+    // been prefetched before the tap, or there is none to commit. Every genre
+    // shares it, so the first genre tile in view fetches it (the hub's
+    // masonry has fifteen in view at once)
     const prefetched = page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === '/genre/crime' &&
+        new URL(response.url()).pathname.startsWith('/genre/') &&
         'next-router-prefetch' in response.request().headers(),
     );
     await open(page, '/discover');
@@ -156,7 +158,10 @@ test.describe('theme landing (/theme/[slug])', () => {
 async function expectOneSeason(page: Page, timeout?: number) {
   await expect(crumb(page, 'Duration')).toBeVisible({ timeout });
   await expect(heading(page, 'One season')).toBeVisible({ timeout });
-  await expect(page.getByText('3,980 series')).toBeVisible({ timeout });
+  // the hub stays mounted, hidden (Activity): its door says the same
+  await expect(
+    page.getByText('3,980 series').filter({ visible: true }),
+  ).toBeVisible({ timeout });
   await expect(firstPoster(page, 'Most watched now')).toBeVisible({ timeout });
 }
 

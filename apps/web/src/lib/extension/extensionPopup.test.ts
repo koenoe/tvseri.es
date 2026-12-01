@@ -299,6 +299,13 @@ describe('the consent screen’s account line', () => {
 });
 
 const retry = () => document.querySelector<HTMLButtonElement>('#retry');
+const bar = () => document.querySelector<HTMLElement>('#closing');
+const isShown = (selector: string) =>
+  document.querySelector<HTMLElement>(selector)?.hidden === false;
+const homeNote = () => document.querySelector('#home-status')?.textContent;
+/** Which screen shows: the list or a service */
+const screen = () =>
+  document.querySelector<HTMLElement>('#home')?.hidden ? 'service' : 'home';
 const done = () => document.querySelector<HTMLElement>('#done');
 
 /** Back to the list with Cancel, then the service again */
@@ -482,6 +489,11 @@ describe('the link’s outcome', () => {
       );
       expect(done()?.hidden).toBe(false);
       expect(close).not.toHaveBeenCalled();
+      expect(note()).toBe('Closing in a moment');
+      expect(bar()?.hidden).toBe(false);
+      // Only the result while it goes, as the board draws it
+      expect(isShown('#again')).toBe(false);
+      expect(isShown('#back')).toBe(false);
       // Chrome may close it first, on a click elsewhere
       expect(local.data.has('service')).toBe(false);
       await vi.advanceTimersByTimeAsync(2000);
@@ -500,6 +512,12 @@ describe('the link’s outcome', () => {
         await vi.advanceTimersByTimeAsync(5000);
         expect(close).not.toHaveBeenCalled();
         expect(done()?.hidden).toBe(false);
+        // It no longer closes, so nothing says it will, and the screen's
+        // own ways on come back
+        expect(note()).toBe('');
+        expect(bar()?.hidden).toBe(true);
+        expect(isShown('#again')).toBe(true);
+        expect(isShown('#back')).toBe(true);
       } finally {
         vi.useRealTimers();
       }
@@ -625,14 +643,36 @@ describe('the site’s Cancel', () => {
     answer({ ok: false, reason: 'signed-out' });
     await settle();
     await settle();
+    await settle();
+    // The failure is moot with the request gone: the list says why it shows
+    expect(screen()).toBe('home');
+    expect(homeNote()).toBe('Cancelled on tvseri.es.');
     session.data.delete('failed:netflix');
+    await reopen();
+  });
+
+  // The card's code ran out: the viewer did nothing, so the popup says why
+  // the request went rather than vanishing under them
+  it('goes back to the list saying so when the site’s code ran out', async () => {
+    const pending = await handOver('1472');
+    session.data.set('outcomes', {
+      '1472': { at: Date.now(), phase: 'gone' },
+    });
+    withdraw(pending);
+    await settle();
+    await settle();
+    expect(close).not.toHaveBeenCalled();
+    expect(screen()).toBe('home');
+    expect(homeNote()).toBe('That code expired. Get a new one on tvseri.es.');
+    session.data.delete('outcomes');
+    await reopen();
   });
 });
 
 describe('a site request’s code running out', () => {
   // Without a site to cancel it (its tab closed), the popup would hold a
   // dead code that Continue can only fail with
-  it('drops the request and closes the popup when the code expires', async () => {
+  it('drops the request and goes back to the list, saying so, when the code expires', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const pending = {
@@ -653,7 +693,13 @@ describe('a site request’s code running out', () => {
       for (const listener of storageListeners) {
         listener({ pending: { oldValue: pending } }, 'session');
       }
-      expect(close).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(close).not.toHaveBeenCalled();
+      expect(screen()).toBe('home');
+      expect(homeNote()).toBe('That code expired. Get a new one on tvseri.es.');
+      expect(document.querySelector('#home-status')?.className).toContain(
+        'warn',
+      );
     } finally {
       vi.useRealTimers();
     }

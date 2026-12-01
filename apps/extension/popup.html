@@ -11,6 +11,8 @@
     </header>
     <main class="main">
       <section id="home">
+        <!-- Why the popup came back to the list (a code that ran out) -->
+        <p aria-atomic="true" aria-live="polite" class="note top" id="home-status"></p>
         <!-- The logo and the services: the list names itself -->
         <ul aria-label="Streaming services" class="list" id="services"></ul>
       </section>
@@ -66,6 +68,8 @@
         <button class="btn" hidden id="retry" type="button">Check again</button>
       </section>
     </main>
+    <!-- The two seconds before the popup closes itself after a link -->
+    <span aria-hidden="true" class="closing" hidden id="closing"></span>
     <script src="popup.js" type="module"></script>
   </body>
 </html>

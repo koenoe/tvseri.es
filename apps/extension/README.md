@@ -49,7 +49,7 @@ from any other site, gets no reply.
 | --- | --- |
 | `{ type: 'ping' }` | `{ installed: true, services, version }`: the service ids this version can connect (Disney+ and Paramount+ from 0.5.0), so the site offers only those and asks an older build to update |
 | `{ type: 'link', service, code }` | `{ ok: false, reason: 'pending-consent' }`, at once. The same code and service again (the card's "Open it again") only reopens the popup: the request keeps its time |
-| `{ type: 'cancel', code }` | `{ ok: true }`: drops the waiting request with that code (the card's Cancel, or its code running out) |
+| `{ type: 'cancel', code, expired? }` | `{ ok: true }`: drops the waiting request with that code (the card's Cancel). `expired: true` (from 0.5.3) says the card's code ran out: the request is kept as `gone`, and an open popup goes back to its list saying the code expired instead of closing |
 | `{ type: 'request-state', code }` | `{ state, phase, reason? }`, below |
 
 `request-state` answers where the request with that code stands. `phase`
@@ -97,13 +97,27 @@ waits and the popup shows it first when next opened; the toolbar button
 carries a badge meanwhile. A link drops it.
 
 Nothing between the card and the popup needs closing by hand. Cancel in
-the popup declines the request and closes it. The site's Cancel (or its
-code running out) closes a popup showing that request, unless it is
-mid-link; the popup also drops and closes on a request whose code runs
-out while it shows. A site request that links shows "<service> is linked"
-for two seconds, then the popup closes and next opens on the list; a touch
-or a key keeps it open, and a code typed by hand keeps the done screen. On
-a request's screen "All services" is hidden: Cancel is the way back.
+the popup declines the request and closes it. The site's Cancel closes a
+popup showing that request, unless it is mid-link; if that link then
+fails, the popup goes back to the list with "Cancelled on tvseri.es." for
+two seconds. A request whose code runs out while it shows (the card's
+`cancel` with `expired`, or the popup's own clock) goes back to the list
+with "That code expired. Get a new one on tvseri.es.": the viewer did
+nothing, so the popup says why rather than vanishing. A site request that
+links shows "<service> is linked" with only "Closing in a moment" under
+it and a 2px cyan bar filling for two seconds, then the popup closes and
+next opens on the list; a touch or a key keeps it open (the note and bar
+go, All services and Use another code come back), and a code typed by
+hand keeps the done screen. On a request's screen "All services" is
+hidden: Cancel is the way back.
+
+Screens swap as the site's cards do: the new one rises 6px and fades in
+over 200ms on the site's ease-out curve, as a CSS transition (a swap cut
+short turns back smoothly), not while the popup opens. Reduced motion
+keeps the fade without the rise; the closing bar still fills, as it shows
+time, not motion. The list's note is a little tighter than the service
+screen's, so two lines of it over the seven rows stay inside Chrome's
+600px popup.
 
 The reply comes at once because the worker may be stopped while the popup
 waits, and the site gives up after 20 seconds. The card shows "Confirm in

@@ -5,7 +5,9 @@
 import {
   disclosure,
   isCode,
+  liveOutcomes,
   livePending,
+  OUTCOMES_KEY,
   PENDING_KEY,
   PENDING_TTL_MS,
   recordOutcome,
@@ -29,6 +31,8 @@ const slots = [...otp.querySelectorAll('.sl')];
 const submit = document.querySelector('#submit');
 const cancel = document.querySelector('#cancel');
 const status = document.querySelector('#status');
+const homeStatus = document.querySelector('#home-status');
+const bar = document.querySelector('#closing');
 const retry = document.querySelector('#retry');
 const home = document.querySelector('#home');
 const list = document.querySelector('#services');
@@ -61,12 +65,30 @@ const message = (reason, { name, site: signIn }) =>
     unavailable: 'tvseri.es couldn’t be reached. Try again shortly.',
   })[reason];
 const GENERIC_MESSAGE = 'Couldn’t connect. Try again.';
+const EXPIRED_MESSAGE = 'That code expired. Get a new one on tvseri.es.';
+const CANCELLED_MESSAGE = 'Cancelled on tvseri.es.';
 
-// The live region stays in the DOM and only its text changes, so screen
+// The live regions stay in the DOM and only their text changes, so screen
 // readers announce it
-const say = (text, tone) => {
-  status.textContent = text;
-  status.className = tone ? `note ${tone}` : 'note';
+const sayIn = (region, base) => (text, tone) => {
+  region.textContent = text;
+  region.className = tone ? `${base} ${tone}` : base;
+};
+const say = sayIn(status, 'note');
+const sayHome = sayIn(homeStatus, 'note top');
+
+// A note on the list that only explains a moment goes after two seconds
+const FLEETING_MS = 2000;
+let fleeting = null;
+
+// A screen (the list or a service) swaps in: it rises 6px and fades in
+// (popup.css), as the site's cards swap, even when it swaps over itself
+const showScreen = (screen) => {
+  home.hidden = true;
+  view.hidden = true;
+  // Laid out hidden first, so the screen starts its rise again
+  screen.getBoundingClientRect();
+  screen.hidden = false;
 };
 
 // The service open in the popup, null on the list
@@ -99,12 +121,30 @@ const show = (code) => {
 let busy = false;
 
 // After a site request links, the popup closes itself once "linked" has been
-// seen, and reopens on the list; a touch or a key keeps it open
+// seen, and reopens on the list; a note and a bar filling for the two
+// seconds say so, with only the result on screen. A touch or a key keeps it
+// open: both go, and the screen's ways on (All services, Use another code)
+// come back, in time for the Tab that kept it
 const CLOSE_AFTER_LINK_MS = 2000;
+bar.style.setProperty('--closing', `${CLOSE_AFTER_LINK_MS}ms`);
 let closing = null;
+const closeSoon = () => {
+  back.hidden = true;
+  again.hidden = true;
+  say('Closing in a moment', 'ok tick');
+  bar.hidden = false;
+  closing = setTimeout(() => window.close(), CLOSE_AFTER_LINK_MS);
+};
 const keepOpen = () => {
+  if (closing === null) {
+    return;
+  }
   clearTimeout(closing);
   closing = null;
+  back.hidden = false;
+  again.hidden = false;
+  bar.hidden = true;
+  say('', null);
 };
 for (const type of ['keydown', 'pointerdown']) {
   document.addEventListener(type, keepOpen);
@@ -286,9 +326,11 @@ const checkIfFull = () => {
 // viewer's, from its card (How far back, then Sync now); nightly runs follow
 const showDone = (profile, fresh) => {
   show(null);
+  showScreen(view);
   pair.hidden = true;
   done.hidden = false;
   back.hidden = false;
+  again.hidden = false;
   retry.hidden = true;
   title.textContent = `${config().name} is linked`;
   const whose = profile ? `${profile}’s history` : 'Your history';
@@ -301,6 +343,7 @@ const showDone = (profile, fresh) => {
 // A code from the site arrives filled in with focus on the title, so the
 // sentence is read first and no stray Enter agrees
 const showPair = () => {
+  showScreen(view);
   done.hidden = true;
   pair.hidden = false;
   back.hidden = true;
@@ -336,10 +379,9 @@ const takeFailure = async (id) => {
   return reason;
 };
 
-// A pending request for the service wins over its linked state
-// A site request whose code runs out while it shows: dropped and closed
-// like one the site cancelled, as Continue could only fail on it now. A link
-// under way is left to answer
+// A site request whose code runs out while it shows is dropped, as Continue
+// could only fail on it now, and the list says so: the viewer did nothing,
+// so the popup doesn't vanish under them. A link under way is left to answer
 let expiring = null;
 const expireAt = (request) => {
   clearTimeout(expiring);
@@ -355,21 +397,20 @@ const expireAt = (request) => {
           if (stored?.code === request.code) {
             await chrome.storage.session.remove(PENDING_KEY);
           }
-          window.close();
+          await showHome({ text: EXPIRED_MESSAGE, tone: 'warn' });
         },
         request.at + PENDING_TTL_MS - Date.now(),
       )
     : null;
 };
 
+// A pending request for the service wins over its linked state
 const open = async (id) => {
   keepOpen();
   service = id;
   for (const node of logos) {
     paintTile(node.parentElement, node, id);
   }
-  home.hidden = true;
-  view.hidden = false;
   say('', null);
   await chrome.storage.local.set({ [SERVICE_KEY]: id });
   const request = await readPending();
@@ -388,22 +429,44 @@ const open = async (id) => {
   }
 };
 
-// Repainted, as a link may have just landed
-const showHome = async () => {
+// Repainted, as a link may have just landed. `note` says why the popup came
+// back here; a fleeting one goes after two seconds
+const showHome = async (note) => {
   const from = service;
   service = null;
   pending = null;
   verdict = null;
   show(null);
-  view.hidden = true;
-  home.hidden = false;
+  clearTimeout(fleeting);
+  sayHome(note?.text ?? '', note?.tone);
+  if (note?.fleeting) {
+    fleeting = setTimeout(() => sayHome('', null), FLEETING_MS);
+  }
   await chrome.storage.local.remove(SERVICE_KEY);
   await paintList();
+  showScreen(home);
   list.querySelector(`button[value='${from}']`)?.focus();
 };
 
-const init = async () => {
-  connect();
+/**
+ * Why a site request left while the popup showed it: its code ran out (the
+ * card says so with its cancel, or the time has passed), else the site's
+ * Cancel
+ */
+const leftAsExpired = async (request) => {
+  const { [OUTCOMES_KEY]: outcomes } =
+    await chrome.storage.session.get(OUTCOMES_KEY);
+  return (
+    liveOutcomes(outcomes)[request.code]?.phase === 'gone' ||
+    Date.now() - request.at >= PENDING_TTL_MS
+  );
+};
+
+// Screens swap in from here on, not as the popup opens (popup.css)
+const settled = () =>
+  requestAnimationFrame(() => document.body.classList.add('ready'));
+
+const start = async () => {
   // Else the service left open last, so a code typed after a trip to the
   // site lands where it was
   const request = await readPending();
@@ -419,11 +482,18 @@ const init = async () => {
   await showHome();
 };
 
+const init = async () => {
+  connect();
+  await start();
+  settled();
+};
+
 // A request from the site while the popup is already open takes the screen.
 // One the site cancelled was the popup's reason to be open: it closes with
-// it, unless it's sending it (half a link can't be taken back). The popup's
-// own removals unset `pending` first, so they never land here
-chrome.storage.onChanged.addListener((changes, area) => {
+// it, unless it's sending it (half a link can't be taken back). One whose
+// code ran out goes back to the list, saying so. The popup's own removals
+// unset `pending` first, so they never land here
+chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'session' || !(PENDING_KEY in changes) || busy) {
     return;
   }
@@ -433,7 +503,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
     return;
   }
   if (pending && changes[PENDING_KEY].oldValue?.code === pending.code) {
+    const left = pending;
     pending = null;
+    if (await leftAsExpired(left)) {
+      await showHome({ text: EXPIRED_MESSAGE, tone: 'warn' });
+      return;
+    }
     window.close();
   }
 });
@@ -495,7 +570,7 @@ const link = async () => {
   }
   setBusy(true);
   say('', null);
-  const fromSite = pending?.code === input.value;
+  const request = pending?.code === input.value ? pending : null;
   const reply = await chrome.runtime
     .sendMessage({ code: input.value, service, type: 'link' })
     .catch(() => null);
@@ -507,15 +582,25 @@ const link = async () => {
     pending = null;
     showDone(result.profile, true);
     title.focus();
-    if (fromSite) {
+    if (request) {
       // Now, as Chrome may close the popup first, on a click elsewhere
       await chrome.storage.local.remove(SERVICE_KEY);
-      closing = setTimeout(() => window.close(), CLOSE_AFTER_LINK_MS);
+      closeSoon();
     }
     return;
   }
   // Said here, so not again when the popup next opens
   await takeFailure(service);
+  // The site let go of the request while it was sent: the failure is moot,
+  // and the list says why it shows
+  if (request && (await readPending())?.code !== request.code) {
+    await showHome(
+      (await leftAsExpired(request))
+        ? { text: EXPIRED_MESSAGE, tone: 'warn' }
+        : { fleeting: true, text: CANCELLED_MESSAGE },
+    );
+    return;
+  }
   // The code died after its check (spent, expired, revoked)
   if (result.reason === 'bad-code') {
     verdict = { key: codeKey(), reply: result };

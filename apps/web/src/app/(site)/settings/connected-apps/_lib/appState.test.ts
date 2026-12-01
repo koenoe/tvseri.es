@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { appSurface, isLive, plexLook, STATE_DOT, statePill } from './appState';
+import { isLive, plexLook, STATE_DOT } from './appState';
 
 describe('app states', () => {
   it('keeps Plex’s five as they were', () => {
@@ -11,14 +11,13 @@ describe('app states', () => {
       paused: 'paused',
       wait: 'wait',
     });
-    expect(statePill('on')).toBe('Connected');
-    expect(statePill('paused')).toBe('Connected');
-    expect(statePill('wait')).toBe('Available');
+    expect(isLive('on')).toBe(true);
+    expect(isLive('paused')).toBe(true);
+    expect(isLive('wait')).toBe(false);
   });
 
-  it('adds unavailable: a dash, its own pill, never live', () => {
+  it('adds unavailable: a dash, never live', () => {
     expect(STATE_DOT.unavailable).toBe('dash');
-    expect(statePill('unavailable')).toBe('Unavailable');
     expect(isLive('unavailable')).toBe(false);
   });
 });
@@ -27,12 +26,11 @@ describe('plexLook', () => {
   it('draws a pause before the first scrobble as waiting: nothing has arrived', () => {
     const look = plexLook('paused', false);
     expect(look).toBe('wait');
-    expect(appSurface(look)).toBe('available');
-    expect(statePill(look)).toBe('Available');
+    expect(isLive(look)).toBe(false);
   });
 
-  it('keeps a pause after data tinted, and every other state as it is', () => {
-    expect(appSurface(plexLook('paused', true))).toBe('connected');
+  it('keeps a pause after data live (tinted), and every other state as it is', () => {
+    expect(isLive(plexLook('paused', true))).toBe(true);
     expect(plexLook('on', true)).toBe('on');
     expect(plexLook('wait', false)).toBe('wait');
     expect(plexLook('broken', false)).toBe('broken');

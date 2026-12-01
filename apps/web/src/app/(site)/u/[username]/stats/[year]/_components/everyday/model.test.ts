@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   busiestDayText,
   busiestWeekText,
+  cellLabel,
+  dayCounts,
   intensityStep,
   monthGrids,
   streakText,
@@ -25,8 +27,31 @@ describe('intensityStep', () => {
   });
 });
 
+describe('dayCounts', () => {
+  it('counts each day of the year from 1 January, nothing where no episode', () => {
+    const counts = dayCounts(2025, days);
+    expect(counts).toHaveLength(365);
+    expect(counts.slice(0, 8)).toEqual([0, 0, 0, 4, 4, 2, 1, 0]);
+    expect(counts[360]).toBe(6);
+    expect(dayCounts(2024, [])).toHaveLength(366);
+  });
+
+  it('leaves out days outside the year', () => {
+    const counts = dayCounts(2025, [
+      { date: '2024-12-31', episodes: 3 },
+      { date: '2026-01-01', episodes: 3 },
+    ]);
+    expect(counts.every((count) => count === 0)).toBe(true);
+  });
+});
+
 describe('yearGrid', () => {
-  const grid = yearGrid(2025, days);
+  const counts = dayCounts(2025, days);
+  const grid = yearGrid(2025, counts);
+  const label = (index: number) => {
+    const cell = grid.cells[index];
+    return cell && cellLabel(2025, cell.day, counts[cell.day] ?? 0);
+  };
 
   it('runs 53 columns from the Monday before 1 January', () => {
     expect(grid.columns).toBe(53);
@@ -36,10 +61,10 @@ describe('yearGrid', () => {
   });
 
   it('places days by weekday and week and labels them', () => {
-    expect(grid.cells[0]?.label).toBe('Wed Jan 1 · nothing');
+    expect(label(0)).toBe('Wed Jan 1 · nothing');
     expect(grid.cells[3]).toMatchObject({ col: 0, row: 5, step: 3 });
-    expect(grid.cells[3]?.label).toBe('Sat Jan 4 · 4 episodes');
-    expect(grid.cells[6]?.label).toBe('Tue Jan 7 · 1 episode');
+    expect(label(3)).toBe('Sat Jan 4 · 4 episodes');
+    expect(label(6)).toBe('Tue Jan 7 · 1 episode');
     expect(grid.cells[360]).toMatchObject({ col: 51, row: 5, step: 4 });
   });
 
@@ -54,7 +79,7 @@ describe('yearGrid', () => {
   });
 
   it('starts a year that begins on a Monday in the first column', () => {
-    const leap = yearGrid(2024, []);
+    const leap = yearGrid(2024, dayCounts(2024, []));
     expect(leap.columns).toBe(53);
     expect(leap.cells).toHaveLength(366);
     expect(leap.cells[0]).toMatchObject({ col: 0, row: 0 });
@@ -62,7 +87,7 @@ describe('yearGrid', () => {
 });
 
 describe('monthGrids', () => {
-  const months = monthGrids(2025, days);
+  const months = monthGrids(2025, dayCounts(2025, days));
 
   it('has twelve months, with blanks before the 1st only', () => {
     expect(months).toHaveLength(12);
@@ -77,6 +102,11 @@ describe('monthGrids', () => {
   it('keeps each day’s step', () => {
     expect(months[0]?.cells[3]).toMatchObject({ col: 5, row: 0, step: 3 });
     expect(months[11]?.cells[26]?.step).toBe(4);
+  });
+
+  it('names each square by its day of the year', () => {
+    expect(months[0]?.cells[0]?.day).toBe(0);
+    expect(months[11]?.cells[26]?.day).toBe(360);
   });
 });
 

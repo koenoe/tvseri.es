@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import { bingeGlyph, eyeGlyph, moonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
@@ -9,20 +7,15 @@ import { getDaily, isUnavailable } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import Lane, { LaneGhost } from '../ui/Lane';
-import { heatmapSvg } from './heatmap';
+import DayHeatmaps from './heatmap';
 import {
   busiestDayText,
   busiestWeekText,
-  type HeatGrid,
-  monthGrids,
+  dayCounts,
   STEP_FILLS,
   streakText,
-  yearGrid,
 } from './model';
-
-const HOVER =
-  'shrink-0 [&_rect]:transition-[fill] [&_rect]:duration-120 hoverable:[&_rect:hover]:fill-white';
-const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'] as const;
+import YearFrame, { GAP, PITCH } from './YearFrame';
 
 /**
  * "Every day": the active-days
@@ -43,7 +36,7 @@ export default async function EveryDay({ user, year }: SectionProps) {
   if (daily.activeDays === 0) {
     return null;
   }
-  const grid = yearGrid(year, daily.days);
+  const counts = dayCounts(year, daily.days);
   const streak = streakText(daily.longestStreak, year);
   const busiestDay = busiestDayText(daily.busiestDay);
   const busiestWeek = busiestWeekText(daily.busiestWeek);
@@ -55,8 +48,7 @@ export default async function EveryDay({ user, year }: SectionProps) {
       id="every-day-title"
       title="Every day"
     >
-      <YearHeatmap grid={grid} username={user.username} year={year} />
-      <PhoneMonths days={daily.days} year={year} />
+      <DayHeatmaps counts={counts} username={user.username} year={year} />
       {/* one line: where the column is narrower than the three facts
           (596px beside the sidebar at 1024), the last drop whole */}
       <MetaRow className="max-md:hidden" fit="drop">
@@ -96,10 +88,6 @@ function Legend() {
 /** The legend to the right of the name and the count */
 const LEGEND = <Legend />;
 
-/** A day's square and the gap after it on the desktop heatmap */
-const CELL = 11;
-const GAP = 3;
-const PITCH = CELL + GAP;
 /** The drawing's height: seven days, Monday to Sunday */
 const DRAWING_HEIGHT = 7 * PITCH - GAP;
 /**
@@ -107,121 +95,6 @@ const DRAWING_HEIGHT = 7 * PITCH - GAP;
  * 2040 next): the skeleton's drawing, which can't know the year
  */
 const USUAL_WEEKS = 53;
-
-/**
- * The desktop heatmap's frame, shared by the block and its skeleton: a row
- * that scrolls sideways where the column is narrower than the year (a
- * classic scrollbar then takes its room under both), the month row over the
- * week columns, the weekday column beside the drawing.
- */
-function YearFrame({
-  columns,
-  drawing,
-  months,
-  weekdays,
-}: Readonly<{
-  columns: number;
-  drawing: ReactNode;
-  months: ReactNode;
-  weekdays: ReactNode;
-}>) {
-  const monthsStyle = { width: columns * PITCH };
-  return (
-    <div className="flex flex-col gap-2 overflow-x-auto overflow-y-hidden max-md:hidden [&_svg]:block">
-      <div className="flex w-max gap-2.5">
-        <span className="w-7 shrink-0" />
-        <div
-          className="relative h-[18px] text-caption text-white/60"
-          style={monthsStyle}
-        >
-          {months}
-        </div>
-      </div>
-      <div className="flex w-max gap-2.5">
-        <div className="grid w-7 shrink-0 grid-rows-[repeat(7,11px)] gap-[3px] text-caption leading-5 text-white/60">
-          {weekdays}
-        </div>
-        {drawing}
-      </div>
-    </div>
-  );
-}
-
-const WEEKDAYS = WEEKDAY_LABELS.map((name, index) => (
-  <span className="self-center" key={index}>
-    {name}
-  </span>
-));
-
-/** The year as 53 week columns with weekday and month labels (desktop) */
-function YearHeatmap({
-  grid,
-  username,
-  year,
-}: Readonly<{ grid: HeatGrid; username: string; year: number }>) {
-  const label = `Episodes per day in ${year} for ${username}`;
-  const drawing = heatmapSvg({
-    cells: grid.cells,
-    className: HOVER,
-    columns: grid.columns,
-    gap: GAP,
-    label,
-    rows: 7,
-    size: CELL,
-  });
-  const months = grid.months.map((month) => (
-    <MonthLabel column={month.column} key={month.label} label={month.label} />
-  ));
-  return (
-    <YearFrame
-      columns={grid.columns}
-      drawing={drawing}
-      months={months}
-      weekdays={WEEKDAYS}
-    />
-  );
-}
-
-/** A month name over the week column its 1st falls in (14px per column) */
-function MonthLabel({
-  column,
-  label,
-}: Readonly<{ column: number; label: string }>) {
-  const style = { left: column * PITCH };
-  return (
-    <span className="absolute top-0" style={style}>
-      {label}
-    </span>
-  );
-}
-
-/** Twelve small months, three across */
-function PhoneMonths({
-  days,
-  year,
-}: Readonly<{
-  days: ReadonlyArray<Readonly<{ date: string; episodes: number }>>;
-  year: number;
-}>) {
-  return (
-    <div className="grid grid-cols-3 gap-x-3.5 gap-y-4 md:hidden">
-      {monthGrids(year, days).map((month) => (
-        <div className="flex min-w-0 flex-col gap-1.5" key={month.label}>
-          <span className="text-caption text-white/60">{month.label}</span>
-          {heatmapSvg({
-            cells: month.cells,
-            className: HOVER,
-            columns: 7,
-            gap: 2,
-            label: `${month.label} ${year}`,
-            rows: month.rows,
-            size: 13,
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /** The skeleton's drawing: the year's squares as one block */
 const drawingGhostStyle = {

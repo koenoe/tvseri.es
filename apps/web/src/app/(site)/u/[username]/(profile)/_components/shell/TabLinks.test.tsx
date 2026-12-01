@@ -10,6 +10,8 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { loadedAt } from '@/lib/navigation/testing/loadedAt';
+
 const nav = vi.hoisted(() => ({ segment: null as string | null }));
 vi.mock('next/navigation', () => ({
   useSelectedLayoutSegment: () => nav.segment,
@@ -179,6 +181,7 @@ describe('TabLinks', () => {
     const container = document.createElement('div');
     container.innerHTML = renderToString(tabs());
     document.body.append(container);
+    loadedAt('/u/koen', '/u/koen/calendar');
     nav.segment = 'calendar';
     await act(async () => {
       hydrateRoot(container, tabs(), { onRecoverableError: () => undefined });

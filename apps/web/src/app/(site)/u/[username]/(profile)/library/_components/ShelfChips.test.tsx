@@ -7,6 +7,8 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { loadedAt } from '@/lib/navigation/testing/loadedAt';
+
 import { ShelfChips } from './ShelfLinks';
 
 const route = { pathname: '/u/koen/library/watching' };
@@ -110,6 +112,7 @@ describe('the phone’s shelf chips', () => {
     const container = document.createElement('div');
     container.innerHTML = renderToString(chips());
     document.body.append(container);
+    loadedAt('/u/koen/library/watching', '/u/koen/library/finished');
     route.pathname = '/u/koen/library/finished';
     await act(async () => {
       hydrateRoot(container, chips(), { onRecoverableError: () => undefined });

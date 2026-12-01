@@ -68,7 +68,7 @@ beforeEach(() => {
   );
   onTmdb(
     '/discover/tv',
-    { results: [show(2), show(3), show(4), show(5)] },
+    { results: [show(2), show(3), show(4), show(5), show(6)] },
     { query: { 'air_date.gte': '2026-11-12' } },
   );
   onTmdb(
@@ -106,6 +106,12 @@ beforeEach(() => {
     next_episode_to_air: episode(2, 1, '2027-03-01'),
     seasons: [season(2, 8)],
   });
+  // 6: a special (season 0) in 3 days: not a premiere either
+  onTmdb('/tv/6', {
+    ...show(6),
+    next_episode_to_air: episode(0, 4, '2026-11-15'),
+    seasons: [season(0, 4), season(1, 8)],
+  });
   // 1: new series tonight, the whole season at once
   onTmdb('/tv/1', {
     ...show(1, { first_air_date: '2026-11-12', popularity: 400 }),
@@ -122,7 +128,7 @@ beforeEach(() => {
 });
 
 describe('GET /premieres', () => {
-  it('lists new series, season premieres and finales in date order', async () => {
+  it('lists new series and season premieres in date order, never a finale, a special or a mid-season episode', async () => {
     const { body, cacheControl } = await fetchPremieres();
 
     expect(
@@ -136,7 +142,6 @@ describe('GET /premieres', () => {
     ).toEqual([
       [1, 'new-series', '2026-11-12', 0, 'full-season'],
       [2, 'season-premiere', '2026-11-17', 5, 'weekly'],
-      [4, 'season-finale', '2026-11-21', 9, null],
       [9, 'new-series', '2026-12-20', 38, null],
     ]);
     expect(body.items[1]?.seasonNumber).toBe(4);
@@ -145,7 +150,7 @@ describe('GET /premieres', () => {
     expect(cacheControl).toContain('s-maxage=50400');
   });
 
-  it('reads premieres and finales by the real numbers where TMDB numbers on across seasons', async () => {
+  it('reads a premiere by the real numbers where TMDB numbers on across seasons', async () => {
     // Naruto Shippuden-like: S1 = E1…E8, S2 = E9…E16, S3 = E17…E24
     onTmdb('/tv/3', {
       ...show(3),
@@ -165,9 +170,34 @@ describe('GET /premieres', () => {
       body.items
         .filter((i) => i.series.id === 3 || i.series.id === 4)
         .map((i) => [i.series.id, i.kind]),
-    ).toEqual([
-      [3, 'season-premiere'],
-      [4, 'season-finale'],
+    ).toEqual([[3, 'season-premiere']]);
+  });
+
+  it('keeps a premiere weeks away when many shows end their season sooner', async () => {
+    const finales = Array.from({ length: 25 }, (_, i) => 100 + i);
+    onTmdb(
+      '/discover/tv',
+      { results: [...finales.map((id) => show(id)), show(2)] },
+      { query: { 'air_date.gte': '2026-11-12' } },
+    );
+    for (const id of finales) {
+      onTmdb(`/tv/${id}`, {
+        ...show(id),
+        next_episode_to_air: episode(1, 8, '2026-11-13'),
+        seasons: [season(1, 8)],
+      });
+    }
+    onTmdb('/tv/2', {
+      ...show(2, { vote_count: 9000 }),
+      next_episode_to_air: episode(4, 1, '2026-12-28'),
+      seasons: [season(4, 8)],
+    });
+
+    const { body } = await fetchPremieres();
+    expect(body.items.map((i) => [i.series.id, i.kind])).toEqual([
+      [1, 'new-series'],
+      [9, 'new-series'],
+      [2, 'season-premiere'],
     ]);
   });
 
@@ -177,7 +207,6 @@ describe('GET /premieres', () => {
     expect(body.items.map((i) => [i.series.id, i.isBig])).toEqual([
       [1, true],
       [2, true],
-      [4, false],
       [9, false],
     ]);
     expect(body.countdown.items.map((i) => i.series.id)).toEqual([1, 2]);
@@ -203,11 +232,11 @@ describe('GET /premieres', () => {
     expect(body.countdown.isDue).toBe(false);
   });
 
-  it('is computed once a day and cached as premieres:v4:<date>', async () => {
+  it('is computed once a day and cached as premieres:v5:<date>', async () => {
     await fetchPremieres();
 
     expect(db.dump('Cache').map((item) => item.pk)).toContain(
-      'CACHE#premieres:v4:2026-11-12',
+      'CACHE#premieres:v5:2026-11-12',
     );
 
     onTmdb(
@@ -220,7 +249,7 @@ describe('GET /premieres', () => {
       { results: [] },
       { query: { 'air_date.gte': '2026-11-12' } },
     );
-    expect((await fetchPremieres()).body.items).toHaveLength(4);
+    expect((await fetchPremieres()).body.items).toHaveLength(3);
   });
 
   it('serves a partial list when a details lookup fails, and keeps it for an hour', async () => {
@@ -230,11 +259,11 @@ describe('GET /premieres', () => {
     const body = (await response.json()) as Premieres;
 
     expect(response.status).toBe(200);
-    expect(body.items.map((i) => i.series.id)).toEqual([1, 4, 9]);
+    expect(body.items.map((i) => i.series.id)).toEqual([1, 9]);
     expect(response.headers.get('cache-control')).toBe(
       'public, max-age=300, s-maxage=3600',
     );
-    expect(Math.round(freshHoursLeft('premieres:v4'))).toBe(1);
+    expect(Math.round(freshHoursLeft('premieres:v5'))).toBe(1);
   });
 
   it('takes the logo from a plain images call', async () => {

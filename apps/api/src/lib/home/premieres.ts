@@ -26,10 +26,9 @@ const COUNTDOWN_DAYS = 3;
  */
 const BIG_PREMIERE = Object.freeze({ popularity: 150, voteCount: 3000 });
 
-const isBig = (kind: PremiereKind, series: TvSeries) =>
-  (kind === 'new-series' || kind === 'season-premiere') &&
-  (series.popularity >= BIG_PREMIERE.popularity ||
-    series.voteCount >= BIG_PREMIERE.voteCount);
+const isBig = (series: TvSeries) =>
+  series.popularity >= BIG_PREMIERE.popularity ||
+  series.voteCount >= BIG_PREMIERE.voteCount;
 
 /** Every episode on one day is a binge drop; spread over days is weekly */
 const releasePattern = async (
@@ -71,7 +70,7 @@ export const withArtwork = (
 
 type Draft = Readonly<{
   date: string;
-  kind: PremiereKind;
+  kind: Extract<PremiereKind, 'new-series' | 'season-premiere'>;
   seasonNumber: number;
   series: TvSeries;
 }>;
@@ -89,20 +88,21 @@ const compute = async (
   });
   let failed = discovered.failed;
 
-  // Returning shows: the next episode says whether it is a season premiere,
-  // a finale or a special
+  // Returning shows: only a next episode that opens a season. A finale or a
+  // special isn't a premiere, and an airing show's next episode is days
+  // away, so finales would fill the rail before any premiere weeks off
   const returning = discovered.airing.slice(0, MAX_DETAILS);
   const details = await mapSettledPartial(returning, async (item) => {
     const series = await getShow(item.id);
     const next = series?.nextEpisodeToAir;
-    if (!series || !next?.airDate) {
+    if (!series || !next?.airDate || next.seasonNumber === 0) {
       return undefined;
     }
     const date = next.airDate.slice(0, 10);
     if (date < today || date > end) {
       return undefined;
     }
-    const seasonKind = episodeKindOf(
+    const kind = episodeKindOf(
       next,
       (series.seasons ?? []).map((season) => ({
         episodeCount: season.numberOfEpisodes ?? 0,
@@ -110,13 +110,7 @@ const compute = async (
         seasonNumber: season.seasonNumber,
       })),
     );
-    const kind: PremiereKind | undefined =
-      next.seasonNumber === 0
-        ? 'special'
-        : seasonKind === 'episode'
-          ? undefined
-          : seasonKind;
-    return kind
+    return kind === 'season-premiere'
       ? ({ date, kind, seasonNumber: next.seasonNumber, series } as Draft)
       : undefined;
   });
@@ -130,14 +124,12 @@ const compute = async (
   const enriched = await mapSettledPartial(drafts, async (draft) => {
     const [series, release] = await Promise.all([
       withTitleTreatment(draft.series),
-      draft.kind === 'new-series' || draft.kind === 'season-premiere'
-        ? releasePattern(draft.series.id, draft.seasonNumber).catch(() => null)
-        : null,
+      releasePattern(draft.series.id, draft.seasonNumber).catch(() => null),
     ]);
     return {
       date: draft.date,
       daysAway: daysBetweenUtc(today, draft.date),
-      isBig: isBig(draft.kind, series),
+      isBig: isBig(series),
       kind: draft.kind,
       release,
       seasonNumber: draft.seasonNumber,
@@ -182,7 +174,7 @@ export const fetchPremieresWithStatus = (today = todayUtc()): Promise<Cached> =>
   // it can't be (served as partial: short-cached)
   readDayBuild<Cached>({
     day: today,
-    key: (day) => `premieres:v4:${day}`,
+    key: (day) => `premieres:v5:${day}`,
     load: async () => {
       const { failed, premieres } = await compute(today);
       return { partial: failed > 0, premieres };

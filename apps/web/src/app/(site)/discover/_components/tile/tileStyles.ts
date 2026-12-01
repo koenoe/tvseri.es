@@ -23,8 +23,8 @@ export const hubTileStyles = ({ calm }: Readonly<{ calm: boolean }>) =>
 
 /**
  * Where a tile's name and line sit (`HubTileBody`, its ghost): the shared
- * tile inset scale per size, the name and its line 6px apart on every size
- * from md (4 on a phone)
+ * tile inset scale per size, the name and its line 6px apart at every
+ * size and width
  */
 export const tileCaption = (size: HubTileSize) =>
-  cn('absolute flex flex-col gap-1 md:gap-1.5', TILE_INSET[size].caption);
+  cn('absolute flex flex-col gap-1.5', TILE_INSET[size].caption);

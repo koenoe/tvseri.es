@@ -1,4 +1,5 @@
 import type { ClampFit } from '@/components/ui/fold/ClampedText';
+import cn from '@/lib/cn';
 
 /**
  * The hero's grid cells, shared by the hero and the page's loading shell so
@@ -37,7 +38,10 @@ const HERO_TITLE_SPACE = 'mt-4 md:mt-6';
 export const HERO_TITLE_GROUP =
   'col-start-1 row-start-1 self-end md:w-[973px] md:max-w-full';
 
-/** 28px tall at every width: the age rating box streaming in never grows it */
+/**
+ * 28px tall at every width (phones add the genres' 20px line, 4px under it,
+ * `HeroMeta`): the age rating box streaming in never grows it
+ */
 export const HERO_META_ROW = `${HERO_TITLE_SPACE} mb-4 flex min-h-7 items-center md:mb-3 md:group-data-docked/hero:mb-px`;
 
 /** On the 24px gutter on phones too */
@@ -75,3 +79,19 @@ export const HERO_ACTIONS_ROW =
  * characters at 390 and 380 at 1440, so a little under that
  */
 export const HERO_DESCRIPTION_FIT: ClampFit = { base: 120, md: 340 };
+
+/**
+ * The synopsis' cell with room for the Read more the server guesses
+ * (`ClampedText` paints it by length before it can measure the clamp): three
+ * lines and its 28px row (8px gap, 20px line), 94px on phones and 112px
+ * from md. A synopsis past the guess that turns out to fit keeps the row
+ * blank instead of lifting everything below it 28px once hydrated.
+ */
+export function heroDescriptionClass(text: string): string {
+  const { base, md = base } = HERO_DESCRIPTION_FIT;
+  return cn(
+    HERO_DESCRIPTION,
+    text.length > base && 'max-md:min-h-[94px]',
+    text.length > md && 'md:min-h-[112px]',
+  );
+}

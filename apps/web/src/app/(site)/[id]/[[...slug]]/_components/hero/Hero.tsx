@@ -15,7 +15,6 @@ import HeroMeta from './HeroMeta';
 import HeroTitle from './HeroTitle';
 import {
   HERO_ACTIONS_ROW,
-  HERO_DESCRIPTION,
   HERO_DESCRIPTION_FIT,
   HERO_DESCRIPTION_TEXT,
   HERO_META_ROW,
@@ -23,6 +22,7 @@ import {
   HERO_RATING_CELL,
   HERO_SPACER,
   HERO_TITLE_GROUP,
+  heroDescriptionClass,
 } from './heroLayout';
 import ImdbRating, { ImdbRatingSkeleton } from './ImdbRating';
 import PhoneBackdrop from './PhoneBackdrop';
@@ -45,6 +45,7 @@ type Props = Readonly<{ series: TvSeries }>;
 export default function Hero({ series }: Props) {
   const imdbId = series.externalIds?.imdbId ?? null;
   const circleInCard = <YourCircleSlot seriesId={series.id} variant="card" />;
+  const description = heroDescriptionClass(series.description ?? '');
   return (
     <HeroGrid seriesId={series.id}>
       <PhoneBackdrop />
@@ -80,7 +81,7 @@ export default function Hero({ series }: Props) {
       </div>
       {series.description ? (
         <ReadMoreText
-          className={HERO_DESCRIPTION}
+          className={description}
           fit={HERO_DESCRIPTION_FIT}
           subtitle={series.title}
           text={series.description}

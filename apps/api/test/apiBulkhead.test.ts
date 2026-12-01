@@ -76,6 +76,8 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /me/person/:id/watched': 'catalogue',
   // Reads series facts (TMDB on a cold miss), like the overview
   'GET /me/series-states': 'catalogue',
+  // Other people's lists (Your circle), not the viewer's own state
+  'GET /me/series/:id/circle': 'catalogue',
   'GET /me/series/:id/prefs': 'write',
   'GET /me/series/:id/status': 'write',
   'GET /metrics/api': 'catalogue',

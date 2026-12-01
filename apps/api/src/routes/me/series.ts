@@ -6,6 +6,7 @@ import { getSeriesStatus } from '@/lib/db/list';
 import { getSeriesPrefs, updateSeriesPrefs } from '@/lib/db/prefs';
 import { syncListsForSkips } from '@/lib/listSync';
 import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
+import { getSeriesCircle } from '@/lib/seriesCircle';
 import type { SignedInVariables } from '@/middleware/auth';
 import { IdParamSchema } from '@/utils/params';
 
@@ -18,6 +19,15 @@ app.get('/:id/status', vValidator('param', IdParamSchema), async (c) => {
   const { user } = c.get('auth');
   const { id } = c.req.valid('param');
   return c.json(await getSeriesStatus({ id, userId: user.id }));
+});
+
+// Your circle on the show page: the people you follow who have it and what
+// they do with it (separate from /status: other people's lists, so not on
+// the write function)
+app.get('/:id/circle', vValidator('param', IdParamSchema), async (c) => {
+  const { user } = c.get('auth');
+  const { id } = c.req.valid('param');
+  return c.json(await getSeriesCircle(user.id, id));
 });
 
 app.get('/:id/prefs', vValidator('param', IdParamSchema), async (c) => {

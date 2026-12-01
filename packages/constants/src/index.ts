@@ -12,6 +12,7 @@ export {
   type CacheLifeProfile,
   cacheControlHeader,
 } from './cacheLife';
+export { CIRCLE_SNAPSHOT_TTL } from './circle';
 export { DASHBOARD_READ } from './dashboardRead';
 export {
   DURATION_TILES_VERSION,

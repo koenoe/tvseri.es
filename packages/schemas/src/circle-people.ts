@@ -1,6 +1,7 @@
 /**
  * The profile Circle: `GET /me/circle/people` (the owner's view) and
  * `?include=watching` on `GET /user/:id/followers|following` (a visitor's).
+ * The show page's Your circle: `GET /me/series/:id/circle` and `GET /me/circle-ids`.
  */
 
 import * as v from 'valibot';
@@ -80,3 +81,50 @@ export type CirclePeople = v.InferOutput<typeof CirclePeopleSchema>;
 
 /** `?include=watching` on the follow lists: each item gains `watching` */
 export const FollowIncludeSchema = v.picklist(['watching']);
+
+/**
+ * What someone you follow does with one show, strongest first: one state
+ * per person, their strongest. Watching leaves a show they hid out, as
+ * the profile's Watching does. Stopped joins when its shelf exists.
+ */
+export const SERIES_CIRCLE_STATES = [
+  'loves',
+  'watching',
+  'finished',
+  'wants',
+] as const;
+
+export type SeriesCircleState = (typeof SERIES_CIRCLE_STATES)[number];
+
+export const SeriesCirclePersonSchema = v.object({
+  id: v.string(),
+  /** null: "No level yet" (fewer than 5 shared) */
+  level: v.nullable(v.picklist(TASTE_LEVELS)),
+  sharedCount: v.number(),
+  state: v.picklist(SERIES_CIRCLE_STATES),
+  username: v.string(),
+});
+
+export type SeriesCirclePerson = v.InferOutput<typeof SeriesCirclePersonSchema>;
+
+/**
+ * `GET /me/series/:id/circle`: the people you follow who have the show,
+ * closest taste match first (at most 20). Empty for no one, or a viewer
+ * who follows no one.
+ */
+export const SeriesCircleSchema = v.object({
+  people: v.array(SeriesCirclePersonSchema),
+});
+
+export type SeriesCircle = v.InferOutput<typeof SeriesCircleSchema>;
+
+/**
+ * `GET /me/circle-ids`: every show the people you follow have in a state
+ * the show page names (at most 5,000), for the pre-paint hint. Empty for a
+ * viewer who follows no one.
+ */
+export const CircleIdsSchema = v.object({
+  ids: v.array(v.number()),
+});
+
+export type CircleIds = v.InferOutput<typeof CircleIdsSchema>;

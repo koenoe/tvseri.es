@@ -146,9 +146,14 @@ const flush = async <Work, Entry>(
       return { build, sizes };
     }
     const key = `${name}:part:${build.id}:${build.parts.length}`;
-    await setCacheItem(key, build.buffer.slice(0, size), {
-      ttl: KEEP_SECONDS,
-    });
+    // A part left out is a list with holes: the step fails instead
+    if (
+      !(await setCacheItem(key, build.buffer.slice(0, size), {
+        ttl: KEEP_SECONDS,
+      }))
+    ) {
+      throw new Error(`Catalogue part too large to store: ${key}`);
+    }
     build = {
       ...build,
       buffer: build.buffer.slice(size),
@@ -288,7 +293,14 @@ export const prepareCatalogue = async <Work, Entry>({
   let unstored = false;
   const store = async () => {
     if (unstored) {
-      await setCacheItem(progressKey, listing.build, { ttl: BUILD_SECONDS });
+      // Unstored, the next step would list the same requests again
+      if (
+        !(await setCacheItem(progressKey, listing.build, {
+          ttl: BUILD_SECONDS,
+        }))
+      ) {
+        throw new Error(`Catalogue progress too large to store: ${name}`);
+      }
       storedAt = Date.now();
       unstored = false;
     }

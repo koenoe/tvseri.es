@@ -173,6 +173,32 @@ describe('prepareCatalogue (shared store)', () => {
     expect(asked).toEqual([...Array(10).keys()]);
   });
 
+  // A progress too large to store would list the same requests every step
+  it('fails the step when its progress is too large to store', async () => {
+    const pad = 'x'.repeat(390_000);
+    const huge: CatalogueStep<
+      Readonly<{ n: number; pad: string }>,
+      Entry
+    > = async ({ n }) => ({
+      entries: [entry(n)],
+      work: n + 1 < 5 ? { n: n + 1, pad } : null,
+    });
+    let left = 2;
+    await expect(
+      prepareCatalogue({
+        builder: 'profile-a',
+        freshness: FRESHNESS,
+        hasTime: () => left-- > 0,
+        keyOf: ({ id }) => id,
+        name: 'test:catalogue:GB',
+        now: NOW,
+        restricted: false,
+        start: () => ({ n: 0, pad: '' }),
+        step: huge,
+      }),
+    ).rejects.toThrow(/progress/);
+  });
+
   it('serves the stored list for a week, then lists it again whole', async () => {
     const first = lister(2, 10);
     await prepareFully(first.step);

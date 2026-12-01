@@ -75,15 +75,18 @@ const isOversized = (key: string, item: Readonly<{ value: string | null }>) => {
   return false;
 };
 
-/** Stores `value` under `key`; a value too large for one item is skipped (logged) */
+/**
+ * Stores `value` under `key`; a value too large for one item is skipped
+ * (logged). Returns whether it was stored.
+ */
 export const setCacheItem = async <T>(
   key: string,
   value: T,
   options: CacheOptions = {},
-): Promise<void> => {
+): Promise<boolean> => {
   const item = buildCacheItem(key, value, options);
   if (isOversized(key, item)) {
-    return;
+    return false;
   }
   const command = new PutItemCommand({
     Item: marshall(item),
@@ -92,6 +95,7 @@ export const setCacheItem = async <T>(
 
   try {
     await client.send(command);
+    return true;
   } catch (error) {
     throw new Error(`Failed to set cache for key: ${key}`, { cause: error });
   }

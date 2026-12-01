@@ -10,15 +10,17 @@ import DurationRow, {
 
 /**
  * Duration's doors, from the API's five lists (`getDurationHubTiles`): each
- * opens its landing. The first section under the title: the doors a phone
- * shows first load eagerly.
+ * opens its landing. The first section under the title, so every door loads
+ * eagerly: from lg all five are on the first screen (the long haul's
+ * backdrop is desktop's LCP), and a phone fetches the cut-off ones at once
+ * anyway (they are within the browser's lazy-load distance).
  */
 export default async function DurationTiles() {
   const tiles = await getDurationHubTiles();
   if (isUnavailable(tiles)) {
     return <DurationFailed />;
   }
-  const cells = tiles.map((tile, index) => ({
+  const cells = tiles.map((tile) => ({
     bucket: tile.bucket,
     tile: (
       <HubTile
@@ -26,9 +28,7 @@ export default async function DurationTiles() {
         className={DURATION_TILE_HEIGHT}
         // the doors are phone-tall until lg: so is their fan
         deck="fromLg"
-        // a phone shows two doors on its first screen; the rest load as
-        // they come into view
-        loading={index < 2 ? 'eager' : 'lazy'}
+        loading="eager"
         size="compact"
         tile={tile}
       />

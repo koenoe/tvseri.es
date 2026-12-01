@@ -25,6 +25,8 @@ type Props = Readonly<{
 
 /** The grid under its header: the frame is a poster row's, so it sits on the page's edges */
 const BODY = 'pt-6 pr-(--row-end) pb-6 pl-(--row-start)';
+/** With no header of its own the grid starts at the section's top */
+const BODY_HEADLESS = 'pr-(--row-end) pb-6 pl-(--row-start)';
 
 /**
  * A landing's all-shows grid: every show of a list as poster, title and meta-line tiles with
@@ -64,7 +66,7 @@ export default function LandingShowGrid({
           titleId={titleId}
         />
       )}
-      <div className={BODY}>
+      <div className={titleHidden ? BODY_HEADLESS : BODY}>
         <ShowGridList
           nextCursor={nextCursor}
           readPage={readPage}
@@ -116,7 +118,7 @@ export function LandingShowGridSkeleton({
           titleId={titleId}
         />
       )}
-      <div className={BODY}>
+      <div className={titleHidden ? BODY_HEADLESS : BODY}>
         <ul aria-hidden className={grid}>
           {GHOSTS.map((i) => (
             <li className={GRID_CELL} key={i}>

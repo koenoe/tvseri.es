@@ -8,6 +8,15 @@ export const DURATION_BUCKETS = [
 
 export type DurationBucket = (typeof DURATION_BUCKETS)[number];
 
+/**
+ * The lengths whose count TMDB gives exactly (its miniseries and ended-show
+ * totals); the others are estimates from a sample, never printed as a number
+ */
+export const EXACT_COUNT_BUCKETS: ReadonlySet<DurationBucket> = new Set([
+  'under-6-hours',
+  'complete-stories',
+]);
+
 /** A show as the Duration lens draws it: title, episodes, year, length */
 export type DurationShow = Readonly<{
   backdropImage: string;

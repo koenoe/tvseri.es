@@ -1,5 +1,9 @@
 import { hasEnoughPosters } from '@tvseri.es/constants';
-import { DURATION_BUCKETS, type DurationBucket } from '@tvseri.es/schemas';
+import {
+  DURATION_BUCKETS,
+  type DurationBucket,
+  EXACT_COUNT_BUCKETS,
+} from '@tvseri.es/schemas';
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 
@@ -144,21 +148,28 @@ export default async function DurationLanding({
     notFound();
   }
   const bucket = slug as DurationBucket;
+  const hasRange = entry.range !== entry.name;
+  const hasCount = EXACT_COUNT_BUCKETS.has(bucket);
   return (
     <LandingPage ground={GROUND}>
       <HeroFrame>
         <LandingTitle id={TITLE_ID} name={entry.name}>
           {entry.name}
         </LandingTitle>
-        <MetaRow className="mt-2">
-          {/* One season's range is its name: said once */}
-          {entry.range === entry.name ? null : (
-            <MetaItem icon={clockGlyph}>{entry.range}</MetaItem>
-          )}
-          <Suspense fallback={<LandingShowCountSkeleton />}>
-            <DurationCount bucket={bucket} />
-          </Suspense>
-        </MetaRow>
+        {/* One season's range is its name, and its count an estimate: then
+            the meta line would be empty, so it takes no room at all */}
+        {hasRange || hasCount ? (
+          <MetaRow className="mt-2">
+            {hasRange ? (
+              <MetaItem icon={clockGlyph}>{entry.range}</MetaItem>
+            ) : null}
+            {hasCount ? (
+              <Suspense fallback={<LandingShowCountSkeleton />}>
+                <DurationCount bucket={bucket} />
+              </Suspense>
+            ) : null}
+          </MetaRow>
+        ) : null}
         <LandingLine>{entry.about}</LandingLine>
       </HeroFrame>
       <LandingSections>

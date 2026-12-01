@@ -161,6 +161,8 @@ export const fetchDurationTiles = (): Promise<Reported<DurationTiles>> =>
       const list = await fetchDurationList(bucket);
       partial ||= list.partial;
       const topUp = own.filter(hasArt).length < PREVIEW ? list.value : [];
+      // Only these two have a TMDB total (`EXACT_COUNT_BUCKETS`, which the
+      // web reads to know whether a landing prints a count)
       const exact =
         bucket === 'under-6-hours'
           ? miniseries.totalNumberOfItems

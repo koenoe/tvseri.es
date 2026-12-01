@@ -1,4 +1,4 @@
-import type { SeriesFacts } from '@tvseri.es/schemas';
+import { EXACT_COUNT_BUCKETS, type SeriesFacts } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -94,6 +94,16 @@ describe('fetchDurationTiles', () => {
     expect(tile?.exact).toBe(true);
     // most watched first (the query's order), though 2 is the better liked
     expect(tile?.preview.map((show) => show.id)).toEqual([1, 2]);
+  });
+
+  // The web prints a landing's count only for these: they must stay the exact ones
+  it('counts exactly the lengths EXACT_COUNT_BUCKETS names', async () => {
+    const {
+      value: { tiles },
+    } = await fetchDurationTiles();
+    for (const tile of tiles) {
+      expect(tile.exact).toBe(EXACT_COUNT_BUCKETS.has(tile.bucket));
+    }
   });
 });
 

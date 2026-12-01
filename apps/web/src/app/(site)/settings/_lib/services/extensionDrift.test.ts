@@ -41,6 +41,8 @@ type Services = Readonly<{
 type Consent = Readonly<{
   isCode: (code: unknown) => boolean;
   PENDING_TTL_MS: number;
+  /** What `request-state` may answer as `phase` */
+  REQUEST_PHASES: ReadonlyArray<string>;
 }>;
 
 const extensionFile = (file: string) =>
@@ -49,7 +51,7 @@ const extensionFile = (file: string) =>
 const { SERVICE_IDS, SERVICES } = (await import(
   extensionFile('services.js').href
 )) as Services;
-const { isCode, PENDING_TTL_MS } = (await import(
+const { isCode, PENDING_TTL_MS, REQUEST_PHASES } = (await import(
   extensionFile('consent.js').href
 )) as Consent;
 const { PRODUCTION_ORIGIN } = (await import(
@@ -186,6 +188,15 @@ describe('the extension and the site', () => {
       expect(SERVICES[id]?.shape).toBe(APP_TILES[id].tile.shape);
     },
   );
+
+  // The site's engineer reads the contract there: every phase has its row
+  it('documents every request-state phase in its README', () => {
+    const readme = readFileSync(extensionFile('README.md'), 'utf8');
+    const rows = [...readme.matchAll(/^\| `([a-z-]+)` \|/gm)].map(
+      ([, phase]) => phase,
+    );
+    expect(rows).toEqual(expect.arrayContaining([...REQUEST_PHASES]));
+  });
 
   it('keeps a site’s request as long as its code lives', () => {
     expect(PENDING_TTL_MS).toBe(LINK_CODE_LIFETIME_MS);

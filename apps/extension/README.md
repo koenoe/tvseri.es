@@ -48,9 +48,34 @@ from any other site, gets no reply.
 | Message | Reply |
 | --- | --- |
 | `{ type: 'ping' }` | `{ installed: true, services, version }`: the service ids this version can connect (Disney+ and Paramount+ from 0.5.0), so the site offers only those and asks an older build to update |
-| `{ type: 'link', service, code }` | `{ ok: false, reason: 'pending-consent' }`, at once |
-| `{ type: 'cancel', code }` | `{ ok: true }`: drops the waiting request with that code (the card's Cancel) |
-| `{ type: 'request-state', code }` | `{ state }`: `waiting`, `declined` (Cancel in the popup) or `gone` (linked, expired or replaced) |
+| `{ type: 'link', service, code }` | `{ ok: false, reason: 'pending-consent' }`, at once. The same code and service again (the card's "Open it again") only reopens the popup: the request keeps its time |
+| `{ type: 'cancel', code }` | `{ ok: true }`: drops the waiting request with that code (the card's Cancel, or its code running out) |
+| `{ type: 'request-state', code }` | `{ state, phase, reason? }`, below |
+
+`request-state` answers where the request with that code stands. `phase`
+(from 0.5.3; `REQUEST_PHASES` and `requestState` in `consent.js`):
+
+| `phase` | Means | `state` |
+| --- | --- | --- |
+| `waiting` | Held; the popup isn't showing it (not opened, or closed without a choice) | `waiting` |
+| `open` | The popup is showing it | `waiting` |
+| `sending` | Continue pressed, the link running | `waiting` while held |
+| `failed` | The last link with it was refused; `reason` says why, an open string as the API's reasons pass through (`signed-out`, `no-profile`, `site-not-loaded`, `test-read-failed`, `rate-limited`, `bad-code`, `unavailable`, …). After `bad-code` the code is spent or expired and needs a new one; after the others it is still good and Continue can go again. While a link has failed, `open` doesn't show: the popup may or may not still be open | `waiting` while held, else `gone` |
+| `linked` | Linked | `gone` |
+| `declined` | Cancel in the popup | `declined` |
+| `replaced` | A newer request (another code) took its place | `gone` |
+| `gone` | Expired, or never heard of | `gone` |
+
+`state` is the answer of 0.5.2 and before, unchanged, for a site that
+reads only it: `waiting` while the extension holds the code, `declined`,
+else `gone`. Each outcome is kept by its code for a code's life (five
+minutes) in `chrome.storage.session`; older, it reads as `gone`, and a new
+request clears its own code's record, so a later code with the same digits
+never reads as declined. `waiting` and `open` come from the popup's port
+(below): when Chrome stops the worker the port closes and the popup
+connects again, so the answer may read `waiting` for a moment.
+`apps/web/src/lib/extension/extensionWorker.test.ts` reaches every phase
+and reads each answer as today's site does (`readRequestState`).
 
 The popup talks to the worker; only the extension's own pages, with a
 four-digit code and a known service, get a reply:
@@ -59,6 +84,7 @@ four-digit code and a known service, get a reply:
 | --- | --- |
 | `{ type: 'check', code, service }` | `{ ok: true, username }` or `{ ok: false, reason }` (`bad-code`, `rate-limited`, `unavailable`). POSTs only the code to `/api/connections/<service>/link/check` |
 | `{ type: 'link', code, service }` | `{ ok: true, profile }` or `{ ok: false, reason }` |
+| Port `popup` (`chrome.runtime.connect`), posting `{ showing: code \| null }` | The site request the popup shows (`open`); the port closing is the popup closing |
 
 A `link` from the site sends nothing. The worker keeps it as the pending
 request in `chrome.storage.session` (never on disk) and calls
@@ -67,12 +93,23 @@ since 127. Chrome opens it only in the active window, and refuses while
 that window isn't focused or another popup is open. A newer request
 replaces an older one, and one older than five minutes (the code's life,
 `LINK_CODE_LIFETIME_MS`) is dropped. If the popup can't open, the request
-waits and the popup shows it first when next opened. A link drops it.
+waits and the popup shows it first when next opened; the toolbar button
+carries a badge meanwhile. A link drops it.
+
+Nothing between the card and the popup needs closing by hand. Cancel in
+the popup declines the request and closes it. The site's Cancel (or its
+code running out) closes a popup showing that request, unless it is
+mid-link; the popup also drops and closes on a request whose code runs
+out while it shows. A site request that links shows "<service> is linked"
+for two seconds, then the popup closes and next opens on the list; a touch
+or a key keeps it open, and a code typed by hand keeps the done screen. On
+a request's screen "All services" is hidden: Cancel is the way back.
 
 The reply comes at once because the worker may be stopped while the popup
 waits, and the site gives up after 20 seconds. The card shows "Confirm in
-the extension" and polls its connection status for the outcome; why a
-link failed shows in the popup only. Builds from before the consent screen
+the extension", asks `request-state` while its code lives and polls its
+connection status for the outcome; from 0.5.3 `phase` tells it why a link
+failed too. Builds from before the consent screen
 replied with the link's own result; the site still accepts that.
 
 ## Consent
@@ -125,7 +162,7 @@ hand (workflow_dispatch) to retry a failed upload.
 | `cookies` + `https://www.paramountplus.com/*`, `http://www.paramountplus.com/*` | Read the Paramount+ session to send it once. Only www, where its sign-in cookies live (host-only), not the rest of paramountplus.com. The http grant too: its session cookie isn't Secure, and Chrome gives an extension a cookie only with the permission for the cookie's own scheme. No content scripts, and nothing is ever sent over http. |
 | `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
 | `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
-| `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request, why the last link failed, and the background tab opened for a Disney+ read, until it closes. |
+| `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request, how recent requests ended (by code, for five minutes), why the last link failed, and the background tab opened for a Disney+ read, until it closes. |
 | `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`). |
 | `http://localhost:3000/*` (dev copy only) | Replaces the line above in `dev-build/`'s manifest. |
 
@@ -152,7 +189,12 @@ stopped Disney+ read left open is closed before the next one opens.
 ## The toolbar icon
 
 The icon lights up when this browser has linked a service, read from the
-stored results. It isn't live status: the extension has no tvseri.es
+stored results. While a site request waits for Continue it also carries a
+"1" badge in the site's cyan and the title "tvseri.es · Confirm
+<service>"; both go with the request (linked, declined, cancelled,
+replaced or expired). The extension has no alarms, so a request that runs
+out while the worker sleeps loses its badge when something next wakes it:
+the site asking after it, the popup, or the worker's own timer. It isn't live status: the extension has no tvseri.es
 session to ask, so disconnecting on the site doesn't unlight it. "Use
 another code" in the popup clears it.
 
@@ -166,7 +208,7 @@ the brand mark. Only the toolbar icon switches between `idle` and
 | --- | --- |
 | `manifest.json` | MV3, the permissions above |
 | `background.js` | The service worker: pending requests, the link POST, the toolbar icon |
-| `consent.js` | The consent sentence, the code's shape and the pending request's life |
+| `consent.js` | The consent sentence, the code's shape, the pending request's life and the `request-state` contract |
 | `origins.js` | The build's one site and the stored results, shared by the popup and the worker |
 | `services.js` | The services: names, cookie domains, logos |
 | `popup.html/js/css` | The service list, the consent screen and the results |

@@ -28,6 +28,18 @@ export type ConnectionSyncMessage = Readonly<
 >;
 
 /**
+ * "How far back" is the first sync's alone, never a resumed run's: the
+ * scope a Sync now asks for, while no sync has run or been asked for
+ */
+export const scopeOf = (
+  connection: Pick<Connection, 'lastSyncedAt' | 'sync'>,
+  asked: SyncScope | null,
+): SyncScope | undefined =>
+  asked && connection.lastSyncedAt === null && !connection.sync
+    ? asked
+    : undefined;
+
+/**
  * Claims a run and queues it; `busy` while one is queued or running (unless
  * it went quiet), or when the stored run moved on since the snapshot.
  */

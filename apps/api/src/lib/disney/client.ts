@@ -9,14 +9,11 @@ import {
 } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
 
-import { DISNEY_CLIENT_KEY } from './clientKey';
-
 /**
- * Disney+'s API, read the way its web app does. The stored secret is a
- * refresh token: every open swaps it for a four-hour access token and a new
- * refresh token. The old one keeps working (verified 30 Nov 2026), so the
- * browser and the server never sign each other out; the newest is kept
- * anyway, so the stored one is never the oldest alive.
+ * Disney+'s API, read the way its web app does, with an access token the
+ * member's browser minted: Disney's token service refuses every data-centre
+ * address (verified 1 Dec 2026, AWS and Azure alike), so the server never
+ * refreshes. Its reads (`/explore`, `/v1/public/graphql`) answer AWS.
  */
 
 export const LABEL = 'DISNEY+ SYNC';
@@ -26,9 +23,8 @@ const API = 'https://disney.api.edge.bamgrid.com';
 /**
  * The web app's own, as its page sends them: the platform is
  * `javascript/<os>/<browser>`, and the sign-in client it names
- * (`identityClientId` in the page's SDK settings) is the one its refresh
- * tokens belong to. Without it the refresh is `token.service.unauthorized.client`
- * (seen 1 Dec 2026).
+ * (`identityClientId` in the page's SDK settings) is the one its tokens
+ * belong to. The extension renews with the same (apps/extension/services.js; a test checks).
  */
 const APP_HEADERS = {
   origin: 'https://www.disneyplus.com',
@@ -42,17 +38,7 @@ const APP_HEADERS = {
   'x-dss-edge-accept': 'vnd.dss.edge+json; version=2',
 };
 
-const REFRESH_QUERY =
-  'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}';
 const ME_QUERY = 'query me { me { account { activeProfile { id name } } } }';
-
-/**
- * A refresh token Disney+ won't take (`token.service.invalid.grant`, as
- * public clients read it; never recorded here). Only this code: a refused
- * app key (`token.service.unauthorized.client`) or a retired app version
- * answers every member alike, and isn't theirs to fix by linking again.
- */
-const REFUSED = /invalid[._]grant/;
 
 export type DisneySession = Readonly<{
   accessToken: string;
@@ -63,18 +49,31 @@ export type DisneySession = Readonly<{
 }>;
 
 /**
- * Never signed out: only the refresh's refusal is Disney's word on the
- * session. A 403 is Disney's edge refusing the address (AWS's may read as a
- * data centre or a VPN): telling every member to reconnect wouldn't help. A
- * 401 refuses the access token this step minted: the next open's refresh
- * says whether the session is gone.
+ * Never signed out: the server can't tell a refused token from one that ran
+ * out, and either way only the member's next Sync now mints another. A 401
+ * is the token refused (`expired`, which the link reads as signed out); a
+ * 403 is Disney's edge refusing the address (AWS's may read as a data
+ * centre or a VPN), which no Sync now would fix.
  */
 const refusalOf = (answer: Answer | null): ReadFailure => {
-  if (!answer || answer.status === 401) {
+  if (!answer) {
     return readFailure('unavailable');
+  }
+  if (answer.status === 401) {
+    return readFailure('expired');
   }
   return failureOf(answer, { label: LABEL, signedOutOn: [] });
 };
+
+/**
+ * A refusal that fails the run rather than one title: the token (run out
+ * or refused) or an outage. Any other answer from a title's own page skips
+ * that title, so one page can't hold the run up for good
+ */
+export const holdsUpTheRun = (failure: ReadFailure): boolean =>
+  failure.reason === 'expired' ||
+  failure.reason === 'signed-out' ||
+  failure.reason === 'unavailable';
 
 const post = (url: string, headers: Record<string, string>, body: unknown) =>
   ask(url, {
@@ -89,107 +88,9 @@ const post = (url: string, headers: Record<string, string>, body: unknown) =>
     redirect: 'manual',
   });
 
-// Disney says "nothing" as null as often as by leaving a field out
-const RefreshedSchema = v.object({
-  extensions: v.object({
-    sdk: v.object({
-      session: v.nullish(
-        v.object({
-          location: v.nullish(v.object({ countryCode: v.nullish(v.string()) })),
-          // As the site's own session info has it; unverified on this answer
-          profile: v.nullish(
-            v.object({ kidsModeEnabled: v.nullish(v.boolean()) }),
-          ),
-        }),
-      ),
-      token: v.object({
-        accessToken: v.pipe(v.string(), v.minLength(1)),
-        refreshToken: v.pipe(v.string(), v.minLength(1)),
-      }),
-    }),
-  }),
-});
-
-const ErrorsSchema = v.object({
-  errors: v.array(
-    v.object({
-      code: v.optional(v.string()),
-      extensions: v.optional(v.object({ code: v.optional(v.string()) })),
-    }),
-  ),
-});
-
-/** An answer's GraphQL error codes; never their messages, which may quote the token */
-const errorCodes = (body: unknown): ReadonlyArray<string> => {
-  const parsed = v.safeParse(ErrorsSchema, body);
-  return parsed.success
-    ? parsed.output.errors.flatMap(({ code, extensions }) =>
-        [code, extensions?.code].filter((each) => each !== undefined),
-      )
-    : [];
-};
-
-/** Whether an answer's GraphQL errors say the refresh token was refused */
-const saysRefused = (body: unknown) =>
-  errorCodes(body).some((code) => REFUSED.test(code));
-
 /** A market key: an ISO country, or one shared catch-all when none is said */
-const marketOf = (country: string | null | undefined) =>
+export const marketOf = (country: string | null | undefined) =>
   country && /^[A-Z]{2}$/.test(country) ? country : 'any';
-
-type Refreshed = Readonly<{
-  ok: true;
-  /** The newest refresh token: the one to store */
-  refreshToken: string;
-  session: DisneySession;
-}>;
-
-export const refresh = async (
-  refreshToken: string,
-): Promise<Refreshed | ReadFailure> => {
-  const answer = await post(
-    `${API}/graph/v1/device/graphql`,
-    {
-      // The app's key, not a bearer: Disney's own scheme for this call
-      authorization: DISNEY_CLIENT_KEY,
-      'x-disney-identity-operation': 'refreshToken',
-    },
-    { query: REFRESH_QUERY, variables: { input: { refreshToken } } },
-  );
-  if (!answer || answer.status === 403 || answer.status >= 429) {
-    return refusalOf(answer);
-  }
-  const body = parseJson(answer.text);
-  if (saysRefused(body)) {
-    return readFailure('signed-out');
-  }
-  if (answer.status !== 200) {
-    // The call carries the app's key, not the member's: its 401 is the key
-    return readFailure('read-failed');
-  }
-  const parsed = v.safeParse(RefreshedSchema, body);
-  if (!parsed.success) {
-    const codes = errorCodes(body);
-    const at = v.getDotPath(parsed.issues[0]) ?? 'the top';
-    console.error(
-      codes.length > 0
-        ? `[${LABEL}] the refresh answered with errors: ${codes.join(', ')}`
-        : `[${LABEL}] the refresh answered in another shape at ${at}`,
-    );
-    return readFailure('changed');
-  }
-  const { session, token } = parsed.output.extensions.sdk;
-  return {
-    ok: true,
-    refreshToken: token.refreshToken,
-    session: {
-      accessToken: token.accessToken,
-      // Unsaid is a grown-up's: the guard then does nothing, never breaks a read
-      kids: session?.profile?.kidsModeEnabled === true,
-      market: marketOf(session?.location?.countryCode),
-    },
-  };
-};
 
 const bearer = (session: DisneySession) => ({
   authorization: `Bearer ${session.accessToken}`,

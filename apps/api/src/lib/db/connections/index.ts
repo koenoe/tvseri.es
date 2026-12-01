@@ -4,6 +4,7 @@ import {
   GetItemCommand,
   PutItemCommand,
   ScanCommand,
+  UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
@@ -17,6 +18,7 @@ import { Resource } from 'sst';
 import * as v from 'valibot';
 
 import client from '../client';
+import { writeIf } from '../conditional';
 import { connectionKey, connectionsPk, resumeSk } from './keys';
 
 /**
@@ -221,6 +223,36 @@ export const saveConnection = async (
     );
   }
 };
+
+/**
+ * A manual-sync service's Sync now: only the session changes, so the syncs
+ * carry on where they got to and a run under way keeps its claim (it reads
+ * the new session at its next step). False when there's no connection to
+ * the same profile: that's a fresh link (`saveConnection`).
+ */
+export const renewConnection = (
+  connection: Pick<
+    Connection,
+    'profileId' | 'profileName' | 'secret' | 'service' | 'userAgent' | 'userId'
+  >,
+): Promise<boolean> =>
+  writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'attribute_exists(pk) AND profileId = :profileId',
+      ExpressionAttributeNames: { '#status': 'status' },
+      ExpressionAttributeValues: marshall({
+        ':ok': 'ok',
+        ':profileId': connection.profileId,
+        ':profileName': connection.profileName,
+        ':secret': connection.secret,
+        ':userAgent': connection.userAgent,
+      }),
+      Key: marshall(connectionKey(connection.userId, connection.service)),
+      TableName: table(),
+      UpdateExpression:
+        'SET secret = :secret, profileName = :profileName, userAgent = :userAgent, #status = :ok',
+    }),
+  );
 
 export const getConnection = async (
   userId: string,

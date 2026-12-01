@@ -324,6 +324,8 @@ const ERROR_OF: Readonly<
   Record<Exclude<ReadFailureReason, 'unavailable'>, ConnectionSyncError>
 > = {
   changed: 'changed',
+  // Not a fault: the card asks for the next Sync now, no alarm goes off
+  expired: 'expired',
   'profile-changed': 'profile-changed',
   'read-failed': 'failed',
   'signed-out': 'signed-out',

@@ -8,6 +8,7 @@ import {
   ConnectionSyncRequestSchema,
   ConnectionSyncRunSchema,
   canSyncNow,
+  isManualSync,
   LinkCodeCancelRequestSchema,
   LinkCodeRequestSchema,
   NotThisShowForgetQuerySchema,
@@ -21,7 +22,7 @@ import * as v from 'valibot';
 
 import { readShow } from '@/lib/catalogue';
 import { READERS } from '@/lib/connections/readers';
-import { queueSync } from '@/lib/connections/request';
+import { queueSync, scopeOf } from '@/lib/connections/request';
 import { syncTag } from '@/lib/connections/sync';
 import { deleteConnection, getConnection } from '@/lib/db/connections';
 import { mintLinkCode, revokeLinkCode } from '@/lib/db/connections/linkCode';
@@ -47,10 +48,15 @@ import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 
+// `sync`: a manual-sync service's Sync now, whose link runs the sync. Any
+// other service syncs on the server, so its code only links
 app.post('/link-code', vValidator('json', LinkCodeRequestSchema), async (c) => {
   const { user } = c.get('auth');
-  const { service } = c.req.valid('json');
-  return c.json(await mintLinkCode(user.id, service), 201);
+  const { service, sync } = c.req.valid('json');
+  if (sync && !isManualSync(service)) {
+    return c.json({ message: 'Only a manual-sync service syncs on link' }, 400);
+  }
+  return c.json(await mintLinkCode(user.id, service, Date.now(), sync), 201);
 });
 
 // Only the code the card holds: minting for another card replaced it
@@ -140,7 +146,10 @@ const SyncNowBodySchema = v.union([
 ]);
 
 // Syncs run nightly; a viewer may sync now only until the first has
-// finished (to see the connection work), admins any time
+// finished (to see the connection work), admins any time. A manual-sync
+// service has no nightly run: its Sync now goes through the extension's
+// link, which renews the session first, and this route only reads with the
+// session stored
 app.post(
   `${SERVICE}/sync`,
   serviceParam,
@@ -158,17 +167,13 @@ app.post(
         404,
       );
     }
-    if (!canSyncNow(user.role, connection.lastSyncedAt)) {
+    if (!canSyncNow(user.role, connection.lastSyncedAt, service)) {
       return c.json({ message: 'Syncs run every night' }, 403);
     }
     if (request && request.since !== null && request.since > Date.now()) {
       return c.json({ message: 'Invalid sync request' }, 400);
     }
-    // "How far back" is the first sync's alone: never a resumed run's
-    const scope =
-      request && connection.lastSyncedAt === null && !connection.sync
-        ? request
-        : undefined;
+    const scope = scopeOf(connection, request);
     if ((await queueSync(user.id, service, connection, { scope })) === 'busy') {
       return c.json({ message: 'A sync is already running' }, 409);
     }

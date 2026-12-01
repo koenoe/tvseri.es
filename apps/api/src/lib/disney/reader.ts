@@ -2,20 +2,20 @@ import { DISNEY_PLUS_WATCH_PROVIDER } from '@tvseri.es/constants';
 
 import { readFailure } from '@/lib/connections/http';
 import { createPacer, pauseMs } from '@/lib/connections/pace';
-import {
-  type HistoryEntry,
-  openFailure,
-  type ServiceReader,
-} from '@/lib/connections/reader';
+import type { HistoryEntry, ServiceReader } from '@/lib/connections/reader';
 import { sweptPages } from '@/lib/connections/sweptPages';
 
-import { LABEL, readProfile, refresh } from './client';
+import { type DisneySession, LABEL, marketOf, readProfile } from './client';
+import { type DisneyAccess, fromSecret, toSecret } from './secret';
 import { sweep } from './sweep';
 
 /**
- * Disney+ for the sync. The session lives in the site's storage, not in
- * cookies: the extension hands over its refresh token and the profile it was
- * minted for, and the newest refresh token is the stored secret.
+ * Disney+ for the sync, a manual-sync service (MANUAL_SYNC_SERVICES): the
+ * server can't renew its session, as Disney's token service refuses data
+ * centres. At Sync now the extension renews the sign-in in a disneyplus.com
+ * tab and hands over the access token it got (a few hours' worth); that
+ * token, with its expiry, is the stored secret, and every open reads with
+ * it until it runs out.
  *
  * There is no list of plays: the history is the market's catalogue asked
  * about (./sweep.ts), newest first. Page 0 of a step first makes sure the
@@ -30,19 +30,35 @@ const PAGE_ENTRIES = 50;
 /** About one request a second */
 const aboutASecond = () => pauseMs(800, 400);
 
+/** As long as Disney+ makes a token live (`expiresIn`, 14,400 seconds) */
+const TOKEN_LIFE_MS = 4 * 60 * 60_000;
+
+/** A token with less left than this reads as run out: a step would outlive it */
+const LEAST_LEFT_MS = 5 * 60_000;
+
+const usable = (expiresAt: number, now = Date.now()) =>
+  expiresAt - now >= LEAST_LEFT_MS;
+
+const sessionOf = ({ accessToken, country, kids }: DisneyAccess) =>
+  ({ accessToken, kids, market: marketOf(country) }) satisfies DisneySession;
+
 export const disneyReader: ServiceReader = {
   label: LABEL,
   link: async (_cookies, storage) => {
-    if (!storage) {
+    if (!storage || !usable(storage.expiresAt)) {
       return readFailure('signed-out');
     }
-    const refreshed = await refresh(storage.refreshToken);
-    if (!refreshed.ok) {
-      return refreshed;
-    }
-    const profile = await readProfile(refreshed.session);
+    const access: DisneyAccess = {
+      accessToken: storage.accessToken,
+      country: storage.country,
+      // The browser's word, never past a token's own life
+      expiresAt: Math.min(storage.expiresAt, Date.now() + TOKEN_LIFE_MS),
+      kids: storage.kids,
+    };
+    const profile = await readProfile(sessionOf(access));
     if (!profile.ok) {
-      return profile;
+      // A token refused on the spot is Disney's word on the session
+      return profile.reason === 'expired' ? readFailure('signed-out') : profile;
     }
     // The site's storage changed between the extension's reads: link again
     if (profile.id !== storage.profileId) {
@@ -54,29 +70,26 @@ export const disneyReader: ServiceReader = {
       ok: true,
       profileId: profile.id,
       profileName: profile.name,
-      secret: refreshed.refreshToken,
+      secret: toSecret(access),
       total: null,
     };
   },
   open: async (secret, profileId) => {
-    const refreshed = await refresh(secret);
-    if (!refreshed.ok) {
-      return refreshed;
+    // A refresh token stored before manual sync reads as run out too
+    const access = fromSecret(secret);
+    if (!access || !usable(access.expiresAt)) {
+      return readFailure('expired');
     }
-    const profile = await readProfile(refreshed.session);
+    const session = sessionOf(access);
+    const profile = await readProfile(session);
     if (!profile.ok) {
-      return openFailure(profile, secret, refreshed.refreshToken);
+      return profile;
     }
     // Tokens are minted per profile: another one's plays would be synced as
     // this member's
     if (profile.id !== profileId) {
-      return openFailure(
-        readFailure('profile-changed'),
-        secret,
-        refreshed.refreshToken,
-      );
+      return readFailure('profile-changed');
     }
-    const { session } = refreshed;
     const pace = createPacer(undefined, undefined, aboutASecond);
     return {
       ok: true,
@@ -87,8 +100,7 @@ export const disneyReader: ServiceReader = {
           pageSize: PAGE_ENTRIES,
           sweep: (hasTime) => sweep({ hasTime, pace, profileId, session }),
         }),
-        // Each open mints a new one; the sync stores it
-        secret: refreshed.refreshToken,
+        secret,
       },
     };
   },

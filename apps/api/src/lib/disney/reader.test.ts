@@ -8,14 +8,14 @@ import type {
 import { getCacheItem } from '@/lib/db/cache';
 
 import {
-  DISNEY_CLIENT_KEY_SEEN,
+  ACCESS_TOKEN,
   type FakeDisney,
   fakeDisney,
   filmTile,
   pidOf,
-  REFRESH_TOKEN,
 } from '../../../test/fakeDisney';
 import { disneyReader } from './reader';
+import { type DisneyAccess, toSecret } from './secret';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
   ...(await original<typeof import('@tvseri.es/utils')>()),
@@ -27,13 +27,35 @@ vi.mock('@/lib/connections/pace', () => ({
 
 let disney: FakeDisney;
 
+const HOUR = 3_600_000;
+
+/** What the extension sends: a token its tab minted a moment ago */
 const storage = (
-  over: Partial<{ profileId: string; refreshToken: string }> = {},
+  over: Partial<{
+    accessToken: string;
+    country: string | null;
+    expiresAt: number;
+    kids: boolean;
+    profileId: string;
+  }> = {},
 ) => ({
+  accessToken: ACCESS_TOKEN,
+  country: 'GB',
+  expiresAt: Date.now() + 4 * HOUR,
+  kids: false,
   profileId: 'profile-koen',
-  refreshToken: REFRESH_TOKEN,
   ...over,
 });
+
+/** The stored secret: the token, good for a few more hours */
+const secretOf = (over: Partial<DisneyAccess> = {}) =>
+  toSecret({
+    accessToken: ACCESS_TOKEN,
+    country: 'GB',
+    expiresAt: Date.now() + 3 * HOUR,
+    kids: false,
+    ...over,
+  });
 
 beforeEach(() => {
   disney = fakeDisney();
@@ -47,34 +69,32 @@ afterEach(() => {
 });
 
 describe('disneyReader.link', () => {
-  it('refreshes once, names the open profile and keeps the newest refresh token', async () => {
-    expect(await disneyReader.link([], storage())).toEqual({
+  it('names the open profile and keeps the browser’s token with its expiry', async () => {
+    const expiresAt = Date.now() + 4 * HOUR - 1000;
+    expect(await disneyReader.link([], storage({ expiresAt }))).toEqual({
       latest: null,
       ok: true,
       profileId: 'profile-koen',
       profileName: 'Koen',
-      secret: 'fake-refresh-1',
+      secret: toSecret({
+        accessToken: ACCESS_TOKEN,
+        country: 'GB',
+        expiresAt,
+        kids: false,
+      }),
       total: null,
     });
-    expect(disney.callsTo('/graph/v1/device/graphql')).toHaveLength(1);
+    // The server never refreshes: Disney's token service refuses AWS
+    expect(disney.callsTo('/graph/v1/device/graphql')).toHaveLength(0);
   });
 
-  it('sends the refresh as the web app does: the public key and the operation', async () => {
-    await disneyReader.link([], storage());
-    const [refresh] = disney.callsTo('/graph/v1/device/graphql');
-    expect(refresh?.body).toEqual({
-      query:
-        'mutation refreshToken($input:RefreshTokenInput!){refreshToken(refreshToken:$input){activeSession{sessionId}}}',
-      variables: { input: { refreshToken: REFRESH_TOKEN } },
-    });
-    // The fake answers only with the browser client's key
-    expect(DISNEY_CLIENT_KEY_SEEN).toContain('.');
-  });
-
-  it('refuses a refresh token Disney+ won’t take as signed out', async () => {
-    expect(
-      await disneyReader.link([], storage({ refreshToken: 'revoked' })),
-    ).toEqual({ ok: false, reason: 'signed-out' });
+  it('keeps no expiry further off than a token lives', async () => {
+    const linked = await disneyReader.link(
+      [],
+      storage({ expiresAt: Date.now() + 48 * HOUR }),
+    );
+    const stored = linked.ok ? JSON.parse(linked.secret) : null;
+    expect(stored?.expiresAt).toBeLessThanOrEqual(Date.now() + 4 * HOUR);
   });
 
   it('is signed out without a session from the site’s storage', async () => {
@@ -84,9 +104,25 @@ describe('disneyReader.link', () => {
     });
   });
 
+  it('refuses a token that has run out, or nearly, as signed out, asking Disney+ nothing', async () => {
+    for (const expiresAt of [Date.now() - 1000, Date.now() + 60_000]) {
+      expect(await disneyReader.link([], storage({ expiresAt }))).toEqual({
+        ok: false,
+        reason: 'signed-out',
+      });
+    }
+    expect(disney.state.calls).toHaveLength(0);
+  });
+
+  it('refuses a token Disney+ won’t take as signed out', async () => {
+    expect(
+      await disneyReader.link([], storage({ accessToken: 'revoked' })),
+    ).toEqual({ ok: false, reason: 'signed-out' });
+  });
+
   // The storage changed between the extension's two reads (a profile switch)
   it('refuses a token that reads another profile than the browser said', async () => {
-    disney.state.refreshTokens.set(REFRESH_TOKEN, 'profile-kids');
+    disney.state.sessions.set(ACCESS_TOKEN, 'profile-kids');
     expect(await disneyReader.link([], storage())).toEqual({
       ok: false,
       reason: 'read-failed',
@@ -94,144 +130,23 @@ describe('disneyReader.link', () => {
   });
 
   it('is unavailable when Disney+ is down', async () => {
-    disney.state.failNext.push(
-      {
+    for (let n = 0; n < 2; n++) {
+      disney.state.failNext.push({
         match: (url) => url.pathname.includes('graphql'),
         status: 503,
         text: '',
-      },
-      {
-        match: (url) => url.pathname.includes('graphql'),
-        status: 503,
-        text: '',
-      },
-    );
+      });
+    }
     expect(await disneyReader.link([], storage())).toMatchObject({
       ok: false,
       reason: 'unavailable',
     });
   });
 
-  it('reads a refresh answer in another shape as changed', async () => {
-    disney.state.failNext.push({
-      match: (url) => url.pathname.includes('device/graphql'),
-      status: 200,
-      text: JSON.stringify({ data: { refreshToken: null } }),
-    });
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await disneyReader.link([], storage())).toEqual({
-      ok: false,
-      reason: 'changed',
-    });
-    // Where it differs, never what it holds
-    expect(error).toHaveBeenCalledWith(
-      '[DISNEY+ SYNC] the refresh answered in another shape at extensions',
-    );
-  });
-
-  // Disney's answers carry null where a field has nothing to say (its own
-  // `"session":null` on a refused refresh): a null is no changed shape
-  it.each([
-    ['no session', null],
-    ['no location or profile', { location: null, profile: null }],
-    [
-      'no country or kids flag',
-      { location: { countryCode: null }, profile: { kidsModeEnabled: null } },
-    ],
-  ])('links a refresh answer with %s said as null', async (_, session) => {
-    disney.state.sessions.set('access-with-nulls', 'profile-koen');
-    disney.state.failNext.push({
-      match: (url) => url.pathname.includes('device/graphql'),
-      status: 200,
-      text: JSON.stringify({
-        data: { refreshToken: { activeSession: { sessionId: 'session-1' } } },
-        extensions: {
-          sdk: {
-            grant: null,
-            session,
-            token: {
-              accessToken: 'access-with-nulls',
-              refreshToken: 'refresh-with-nulls',
-            },
-          },
-        },
-      }),
-    });
-    expect(await disneyReader.link([], storage())).toMatchObject({
-      ok: true,
-      profileId: 'profile-koen',
-      secret: 'refresh-with-nulls',
-    });
-  });
-
-  // Its codes say why (a location, the app's key); its messages may quote
-  // the token, so only the codes are logged
-  it('logs the codes of a refresh answered with errors and no token, never their messages', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    disney.state.failNext.push({
-      match: (url) => url.pathname.includes('device/graphql'),
-      status: 200,
-      text: JSON.stringify({
-        data: null,
-        errors: [
-          {
-            extensions: { code: 'location.not-allowed' },
-            message: `Refused ${REFRESH_TOKEN}`,
-          },
-          { code: 'second.code', message: 'more' },
-        ],
-        extensions: { sdk: { session: null, token: null } },
-      }),
-    });
-    expect(await disneyReader.link([], storage())).toEqual({
-      ok: false,
-      reason: 'changed',
-    });
-    expect(error).toHaveBeenCalledWith(
-      '[DISNEY+ SYNC] the refresh answered with errors: location.not-allowed, second.code',
-    );
-    expect(error.mock.calls.join(' ')).not.toContain(REFRESH_TOKEN);
-  });
-
-  // A rotated client key or a retired app version answers every member
-  // alike: only the refresh token's own refusal is signed out
-  it.each([
-    [
-      'the app’s key refused',
-      401,
-      {
-        errors: [{ extensions: { code: 'token.service.unauthorized.client' } }],
-      },
-    ],
-    ['a bare 401', 401, {}],
-    [
-      'an app version retired',
-      400,
-      {
-        errors: [
-          {
-            extensions: { code: 'app.version.expired' },
-            message: 'Invalid application version',
-          },
-        ],
-      },
-    ],
-  ])('reads %s as a failed read, not signed out', async (_, status, body) => {
-    disney.state.failNext.push({
-      match: (url) => url.pathname.includes('device/graphql'),
-      status,
-      text: JSON.stringify(body),
-    });
-    expect(await disneyReader.link([], storage())).toEqual({
-      ok: false,
-      reason: 'read-failed',
-    });
-  });
-
   // A WAF or a block on AWS's addresses says nothing about the session
   it('reads a 403 as a failed read, not a signed-out session', async () => {
     disney.state.failNext.push({
-      match: (url) => url.pathname.includes('device/graphql'),
+      match: (url) => url.pathname.includes('graphql'),
       status: 403,
       text: '<html>Forbidden</html>',
     });
@@ -243,34 +158,43 @@ describe('disneyReader.link', () => {
 });
 
 describe('disneyReader.open', () => {
-  it('refreshes and hands the newest refresh token to the sync to store', async () => {
-    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
-    expect(opened.ok && opened.session.secret).toBe('fake-refresh-1');
+  it('opens with the stored token, keeping it as the secret', async () => {
+    const secret = secretOf();
+    const opened = await disneyReader.open(secret, 'profile-koen');
+    expect(opened.ok && opened.session.secret).toBe(secret);
   });
 
-  // Verified: the old token keeps working, so the browser and the server
-  // never sign each other out
-  it('still opens with a token the browser has refreshed past', async () => {
-    await disneyReader.link([], storage());
-    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
-    expect(opened.ok).toBe(true);
+  // Only the member's browser can mint another: Sync now
+  it('reads a token that has run out, or nearly, as expired, asking Disney+ nothing', async () => {
+    for (const expiresAt of [Date.now() - 1000, Date.now() + 60_000]) {
+      expect(
+        await disneyReader.open(secretOf({ expiresAt }), 'profile-koen'),
+      ).toEqual({ ok: false, reason: 'expired' });
+    }
+    expect(disney.state.calls).toHaveLength(0);
   });
 
-  it('is signed out when the refresh is refused', async () => {
-    expect(await disneyReader.open('revoked', 'profile-koen')).toEqual({
-      ok: false,
-      reason: 'signed-out',
-    });
+  // Stored before manual sync: a refresh token the server can't use
+  it('reads a secret from before manual sync as expired, not as a change', async () => {
+    expect(await disneyReader.open('eyJrefresh.token', 'profile-koen')).toEqual(
+      { ok: false, reason: 'expired' },
+    );
   });
 
-  // The refresh minted a new token before the profile was read: the sync
-  // keeps it all the same
+  it('reads a token Disney+ refuses as expired', async () => {
+    expect(
+      await disneyReader.open(
+        secretOf({ accessToken: 'revoked' }),
+        'profile-koen',
+      ),
+    ).toEqual({ ok: false, reason: 'expired' });
+  });
+
   it('refuses a session that now reads another profile', async () => {
-    disney.state.refreshTokens.set('kids-token', 'profile-kids');
-    expect(await disneyReader.open('kids-token', 'profile-koen')).toEqual({
+    disney.state.sessions.set(ACCESS_TOKEN, 'profile-kids');
+    expect(await disneyReader.open(secretOf(), 'profile-koen')).toEqual({
       ok: false,
       reason: 'profile-changed',
-      secret: 'fake-refresh-1',
     });
   });
 });
@@ -287,14 +211,14 @@ const FLOOR = { percent: 3, playhead: 0, secondsRemaining: 0 };
  */
 const readAll = async (
   budget = Number.POSITIVE_INFINITY,
-  { profileId = 'profile-koen', token = REFRESH_TOKEN } = {},
+  { profileId = 'profile-koen', secret = secretOf() } = {},
 ) => {
   const entries: HistoryEntry[] = [];
   const pages: PageRead[] = [];
   let page = 0;
   let from: PageCursor | null | undefined;
   for (let step = 0; step < 50; step++) {
-    const opened = await disneyReader.open(token, profileId);
+    const opened = await disneyReader.open(secret, profileId);
     if (!opened.ok) {
       return opened;
     }
@@ -335,8 +259,11 @@ describe('disneyReader’s history', () => {
   // would shrink every member's history
   it('never stores the market’s catalogue from a kids profile', async () => {
     disney.addSeries('series-bear', 'The Bear', [2]);
-    disney.state.refreshTokens.set('kids-token', 'profile-kids');
-    const kids = { profileId: 'profile-kids', token: 'kids-token' };
+    disney.state.sessions.set('kids-token', 'profile-kids');
+    const kids = {
+      profileId: 'profile-kids',
+      secret: secretOf({ accessToken: 'kids-token', kids: true }),
+    };
     expect(await readAll(undefined, kids)).toMatchObject({ entries: [] });
     expect(await getCacheItem('disney:catalogue:GB')).toBeUndefined();
     const listed = disney.callsTo('/globalNav').length;
@@ -678,7 +605,7 @@ describe('disneyReader’s history', () => {
     const next = page0 && 'next' in page0 ? page0.next : undefined;
     // Newest first: e60 down to e11 on the first page; e59 goes
     disney.state.states.delete(episodes[58]?.pid ?? '');
-    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    const opened = await disneyReader.open(secretOf(), 'profile-koen');
     const second = opened.ok
       ? await opened.session.readPage(1, { from: next, hasTime: () => true })
       : opened;
@@ -705,7 +632,7 @@ describe('disneyReader’s history', () => {
     const [page0] =
       'pages' in first ? first.pages.filter((read) => 'page' in read) : [];
     const next = page0 && 'next' in page0 ? page0.next : undefined;
-    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    const opened = await disneyReader.open(secretOf(), 'profile-koen');
     expect(
       opened.ok &&
         (await opened.session.readPage(1, {
@@ -734,16 +661,16 @@ describe('disneyReader’s history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
-  // Only the refresh's refusal is Disney's word on the session: the next
-  // open's refresh tells
-  it('is unavailable, not signed out, when a read is refused with a 401', async () => {
+  // The token ran out (or was revoked) mid-run: only the member's next Sync
+  // now mints another, and the run carries on from its checkpoint then
+  it('is expired, not signed out, when a read is refused with a 401', async () => {
     disney.addSeries('series-x', 'X', [2]);
     disney.state.failNext.push({
       match: (url) => url.pathname.endsWith('/userState'),
       status: 401,
       text: '{"errors":[{"code":"access-token.invalid"}]}',
     });
-    expect(await readAll()).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await readAll()).toEqual({ ok: false, reason: 'expired' });
   });
 
   it('is unavailable when the states service is down', async () => {

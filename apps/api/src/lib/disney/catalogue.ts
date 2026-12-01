@@ -7,7 +7,12 @@ import {
 import { readFailure } from '@/lib/connections/http';
 import { MAX_FAILED_LOOKUPS, type ReadFailure } from '@/lib/connections/reader';
 
-import { type DisneySession, type Explored, exploreGet } from './client';
+import {
+  type DisneySession,
+  type Explored,
+  exploreGet,
+  holdsUpTheRun,
+} from './client';
 import {
   type DisneyTitle,
   emptySeasonsOn,
@@ -51,14 +56,13 @@ type Work = Readonly<{
 /**
  * A title's own page (a hub, a series, a season) that answers oddly is
  * skipped, so one page can't hold the market's listing up for good. The
- * navigation and the Series page can't be skipped, and nor can a signed-out
- * session or an outage: those are tried again.
+ * navigation and the Series page can't be skipped, and nor can a token that
+ * ran out or an outage: those are tried again.
  */
 const isTitlesOwn = (task: Task, failure: ReadFailure) =>
   task.kind !== 'nav' &&
   !(task.kind === 'page' && task.lists) &&
-  failure.reason !== 'signed-out' &&
-  failure.reason !== 'unavailable';
+  !holdsUpTheRun(failure);
 
 const WEEK = 7 * DAY;
 
@@ -247,10 +251,8 @@ export const seriesNameOf = async (
     return { name: null, ok: true };
   }
   if ('ok' in read) {
-    // Only a session or an outage holds the run up, as in the listing
-    return read.reason === 'signed-out' || read.reason === 'unavailable'
-      ? read
-      : { name: null, ok: true };
+    // Only the token or an outage holds the run up, as in the listing
+    return holdsUpTheRun(read) ? read : { name: null, ok: true };
   }
   return { name: pageTitleOf(read.body) ?? null, ok: true };
 };

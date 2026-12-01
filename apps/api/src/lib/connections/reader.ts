@@ -35,6 +35,11 @@ export const MAX_FAILED_LOOKUPS = 3;
  */
 export type ReadFailureReason =
   | 'changed'
+  /**
+   * A manual-sync service's handed-over token ran out (or was refused): not
+   * signed out, as only the member's next Sync now renews it
+   */
+  | 'expired'
   /** The session now reads another profile than the linked one */
   | 'profile-changed'
   | 'read-failed'
@@ -165,9 +170,8 @@ export const isPastCutoff = (
 
 /**
  * An open that failed after the service renewed the session on the way
- * (HBO Max's bootstrap, Disney+'s refresh, a cookie Netflix or Amazon
- * rotated): the renewal, for the sync to
- * store all the same
+ * (HBO Max's bootstrap, a cookie Netflix or Amazon rotated): the renewal,
+ * for the sync to store all the same
  */
 export type OpenFailure = ReadFailure & Readonly<{ secret?: string }>;
 

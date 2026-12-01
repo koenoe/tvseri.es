@@ -3,7 +3,12 @@ import * as v from 'valibot';
 import { readFailure } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
 
-import { type DisneySession, exploreGet, explorePost } from './client';
+import {
+  type DisneySession,
+  exploreGet,
+  explorePost,
+  holdsUpTheRun,
+} from './client';
 import type { DatedState } from './plays';
 import { type DisneyTitle, keyOf } from './titles';
 
@@ -105,8 +110,8 @@ export const readStates = async (
 /**
  * The feed's ids, asked on their own: whether they're pids was never
  * measured (the research paired them with states by row), so a refusal
- * means they aren't, and the feed's own dates stand. Only a signed-out
- * session or an outage fails the run.
+ * means they aren't, and the feed's own dates stand. Only the token or an
+ * outage fails the run.
  */
 export const readFeedStates = async (
   session: DisneySession,
@@ -115,9 +120,7 @@ export const readFeedStates = async (
   hasTime: () => boolean,
 ): Promise<States | Readonly<{ ok: true; outOfTime: true }> | ReadFailure> => {
   const read = await readStates(session, ids, pace, hasTime);
-  return read.ok ||
-    read.reason === 'signed-out' ||
-    read.reason === 'unavailable'
+  return read.ok || holdsUpTheRun(read)
     ? read
     : { dated: new Map(), invalid: 0, ok: true };
 };

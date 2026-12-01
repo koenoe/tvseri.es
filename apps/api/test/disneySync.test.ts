@@ -4,9 +4,11 @@ import { decryptSecret, encryptSecret } from '@/lib/connections/crypto';
 import type { ConnectionSyncMessage } from '@/lib/connections/request';
 import { runSync } from '@/lib/connections/sync';
 import { getConnection, saveConnection } from '@/lib/db/connections';
+import { mintLinkCode } from '@/lib/db/connections/linkCode';
+import { type DisneyAccess, toSecret } from '@/lib/disney/secret';
 
 import { db, sqsMessages } from './db';
-import { type FakeDisney, fakeDisney, REFRESH_TOKEN } from './fakeDisney';
+import { ACCESS_TOKEN, type FakeDisney, fakeDisney } from './fakeDisney';
 import { fakeFetch, onTmdb } from './fakeHttp';
 import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
@@ -15,7 +17,10 @@ import { seedUser, USER_ID } from './seed';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
   ...(await original<typeof import('@tvseri.es/utils')>()),
-  sleep: async () => {},
+  // The service's pauses pass at once; the link's 11-second budget never
+  // runs out
+  sleep: (ms: number) =>
+    ms >= 10_000 ? new Promise<void>(() => {}) : Promise.resolve(),
 }));
 vi.mock('@/lib/connections/pace', () => ({
   createPacer: () => async () => {},
@@ -24,8 +29,10 @@ vi.mock('@/lib/connections/pace', () => ({
 
 /**
  * The Disney+ sync through the shared sync loop: the first step lists the
- * market's catalogue and hands over, the next reads and writes. Every step
- * refreshes, and the loop stores the newest refresh token each time.
+ * market's catalogue and hands over, the next reads and writes, every step
+ * with the access token the member's browser handed over (the server can't
+ * refresh one). Sync now goes through the extension: its link renews the
+ * token and queues the run.
  */
 
 const QUEUE = 'https://sqs.test/connection-sync';
@@ -59,6 +66,57 @@ const runToEnd = async () => {
 };
 
 const iso = (at: number) => new Date(at).toISOString();
+
+const HOUR = 3_600_000;
+
+const access = (over: Partial<DisneyAccess> = {}): DisneyAccess => ({
+  accessToken: ACCESS_TOKEN,
+  country: 'GB',
+  expiresAt: Date.now() + 3 * HOUR,
+  kids: false,
+  ...over,
+});
+
+/** The stored connection's token, as the sync loop would open it */
+const storedAccess = async () =>
+  JSON.parse(
+    await decryptSecret(
+      USER_ID,
+      'disney',
+      (await getConnection(USER_ID, 'disney'))?.secret ?? '',
+    ),
+  ) as DisneyAccess;
+
+const linked = async () => {
+  const connection = await getConnection(USER_ID, 'disney');
+  if (!connection) {
+    throw new Error('not linked');
+  }
+  return connection;
+};
+
+/** The extension's link at Sync now: the code the card minted, a fresh token */
+const linkAtSyncNow = async (
+  storage: Readonly<Record<string, unknown>>,
+  since: number | null = null,
+) => {
+  const { code } = await mintLinkCode(USER_ID, 'disney', Date.now(), {
+    since,
+  });
+  return request('/connections/disney/link', {
+    body: { code, cookies: [], storage },
+    method: 'POST',
+  });
+};
+
+const browserToken = (over: Readonly<Record<string, unknown>> = {}) => ({
+  accessToken: 'fake-access-fresh',
+  country: 'GB',
+  expiresAt: Date.now() + 4 * HOUR,
+  kids: false,
+  profileId: 'profile-koen',
+  ...over,
+});
 
 beforeEach(async () => {
   disney = fakeDisney();
@@ -116,7 +174,7 @@ beforeEach(async () => {
     latestWatchedAt: null,
     profileId: 'profile-koen',
     profileName: 'Koen',
-    secret: await encryptSecret(USER_ID, 'disney', REFRESH_TOKEN),
+    secret: await encryptSecret(USER_ID, 'disney', toSecret(access())),
     service: 'disney',
     status: 'ok',
     total: null,
@@ -153,28 +211,131 @@ describe('the Disney+ sync', () => {
     expect((await getConnection(USER_ID, 'disney'))?.sync?.state).toBe('ok');
   });
 
-  it('stores the newest refresh token after every step', async () => {
+  it('reads with the browser’s token at every step, never refreshing', async () => {
     await request('/me/connections/disney/sync', {
       as: USER_ID,
       method: 'POST',
     });
     await runToEnd();
-    const connection = await getConnection(USER_ID, 'disney');
-    expect(disney.state.issued).toBeGreaterThan(1);
-    expect(
-      await decryptSecret(USER_ID, 'disney', connection?.secret ?? ''),
-    ).toBe(`fake-refresh-${disney.state.issued}`);
+    expect(disney.callsTo('/graph/v1/device/graphql')).toHaveLength(0);
+    expect((await storedAccess()).accessToken).toBe(ACCESS_TOKEN);
   });
 
-  it('stops as signed out when Disney+ refuses the refresh token', async () => {
-    disney.state.refreshTokens.clear();
+  // Not a fault, not signed out and no alarm: the card asks for Sync now
+  it('stops as expired when the token has run out, the connection still fine', async () => {
+    const error = vi.spyOn(console, 'error');
+    await saveConnection({
+      ...(await linked()),
+      secret: await encryptSecret(
+        USER_ID,
+        'disney',
+        toSecret(access({ expiresAt: Date.now() - 1000 })),
+      ),
+    });
     await request('/me/connections/disney/sync', {
       as: USER_ID,
       method: 'POST',
     });
     expect(await runToEnd()).toEqual(['failed']);
+    const connection = await getConnection(USER_ID, 'disney');
+    expect(connection?.sync).toMatchObject({ error: 'expired' });
+    expect(connection?.status).toBe('ok');
+    expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe('Sync now through the extension', () => {
+  it('renews the stored token and queues the run at once', async () => {
+    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    const response = await linkAtSyncNow(browserToken());
+    expect(response.status).toBe(201);
+    expect(queued()).toHaveLength(1);
+    expect((await storedAccess()).accessToken).toBe('fake-access-fresh');
+    expect((await getConnection(USER_ID, 'disney'))?.sync?.state).toBe(
+      'queued',
+    );
+    expect((await runToEnd()).at(-1)).toBe('done');
+    expect((await getConnection(USER_ID, 'disney'))?.lastSyncedAt).not.toBe(
+      null,
+    );
+  });
+
+  // The first sync's How far back rides on the code the card minted
+  it('runs the first sync from the day the member chose', async () => {
+    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    const since = Date.now() - 86_400_000;
+    await linkAtSyncNow(browserToken(), since);
     expect((await getConnection(USER_ID, 'disney'))?.sync).toMatchObject({
-      error: 'signed-out',
+      since,
     });
+  });
+
+  // A Sync now carries on the run before it: its checkpoint, its plays
+  // waiting on a later one, and when it last finished
+  it('keeps where the syncs got to, unlike a fresh link', async () => {
+    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    await runToEnd();
+    const before = await getConnection(USER_ID, 'disney');
+    await linkAtSyncNow(browserToken());
+    const after = await getConnection(USER_ID, 'disney');
+    expect(after?.lastSyncedAt).toBe(before?.lastSyncedAt);
+    expect(after?.syncedThrough).toBe(before?.syncedThrough);
+    expect(after?.sync?.state).toBe('queued');
+    expect(after?.sync?.runId).not.toBe(before?.sync?.runId);
+  });
+
+  // The run under way reads the renewed token at its next step
+  it('renews the token and leaves a run already under way to finish', async () => {
+    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    const running = (await getConnection(USER_ID, 'disney'))?.sync?.runId;
+    expect((await linkAtSyncNow(browserToken())).status).toBe(201);
+    expect(queued()).toHaveLength(1);
+    expect((await getConnection(USER_ID, 'disney'))?.sync?.runId).toBe(running);
+    expect((await storedAccess()).accessToken).toBe('fake-access-fresh');
+  });
+
+  // A sync never switches profiles: Disconnect and connect for another
+  it('refuses a token for another profile, leaving the connection and the code', async () => {
+    disney.state.sessions.set('fake-access-fresh', 'profile-kids');
+    const response = await linkAtSyncNow(
+      browserToken({ profileId: 'profile-kids' }),
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      ok: false,
+      reason: 'profile-changed',
+    });
+    expect(queued()).toHaveLength(0);
+    expect((await storedAccess()).accessToken).toBe(ACCESS_TOKEN);
+  });
+
+  it('refuses a token that has nearly run out as signed out', async () => {
+    const response = await linkAtSyncNow(
+      browserToken({ expiresAt: Date.now() + 60_000 }),
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+  });
+
+  it('a Connect’s link queues nothing: the first sync waits for How far back', async () => {
+    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    const { code } = await mintLinkCode(USER_ID, 'disney');
+    const response = await request('/connections/disney/link', {
+      body: { code, cookies: [], storage: browserToken() },
+      method: 'POST',
+    });
+    expect(response.status).toBe(201);
+    expect(queued()).toHaveLength(0);
   });
 });

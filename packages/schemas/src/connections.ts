@@ -73,13 +73,20 @@ const HeaderTokenSchema = (max: number) =>
 
 /**
  * A session a service keeps in its site's own storage, not in cookies
- * (Disney+): read once by the extension in the site's tab. The server
- * renews it, so only the refresh token and the profile it was minted for.
+ * (Disney+). The server can't renew it (Disney's token service refuses data
+ * centres), so the extension renews it in the site's tab and sends only the
+ * access token it got (a few hours' worth), its expiry (epoch ms) and what
+ * the renewal said of the session: its country (the catalogue's market;
+ * null: unsaid) and whether the profile is a kids one. The refresh token
+ * never leaves the browser.
  */
 export const ConnectionStorageSchema = v.object({
+  // A signed JWT, about 2 KB: room to grow, still bounded
+  accessToken: HeaderTokenSchema(16_384),
+  country: v.nullable(v.pipe(v.string(), v.regex(/^[A-Z]{2}$/))),
+  expiresAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  kids: v.boolean(),
   profileId: HeaderTokenSchema(128),
-  // An encrypted JWE, about 4.9 KB: room to grow, still bounded
-  refreshToken: HeaderTokenSchema(16_384),
 });
 export type ConnectionStorage = v.InferOutput<typeof ConnectionStorageSchema>;
 
@@ -112,9 +119,23 @@ export const ConnectionLinkRequestSchema = v.object({
   ),
 });
 
-/** `POST /me/connections/link-code`: a code links only this service */
+/**
+ * Sync now's body. `since` counts only for a connection's first sync: the
+ * chosen day's start (epoch ms), or null for the whole history. No body:
+ * the run reads as it would by itself.
+ */
+export const ConnectionSyncRequestSchema = v.object({
+  since: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+});
+
+/**
+ * `POST /me/connections/link-code`: a code links only this service. `sync`
+ * (a manual service's Sync now): the link it makes also runs the sync, with
+ * Sync now's body (`since` counts only for the first sync).
+ */
 export const LinkCodeRequestSchema = v.object({
   service: ConnectionServiceSchema,
+  sync: v.optional(ConnectionSyncRequestSchema),
 });
 
 /**
@@ -141,7 +162,8 @@ export type LinkCode = v.InferOutput<typeof LinkCodeSchema>;
 /**
  * The link route's answer. `bad-code` covers unknown, expired, used and
  * other-service codes; the web's forward adds its own `rate-limited` and
- * `unavailable`.
+ * `unavailable`. `profile-changed`: a Sync now's link read another profile
+ * than the connected one (a sync never switches profiles).
  */
 export const ConnectionLinkReplySchema = v.union([
   v.object({ ok: v.literal(true), profile: v.nullable(v.string()) }),
@@ -149,6 +171,7 @@ export const ConnectionLinkReplySchema = v.union([
     ok: v.literal(false),
     reason: v.picklist([
       'bad-code',
+      'profile-changed',
       'rate-limited',
       'signed-out',
       'test-read-failed',
@@ -225,6 +248,11 @@ export const CONNECTION_SYNC_ERRORS = [
   'changed',
   'rate-limited',
   'failed',
+  /**
+   * A manual-sync service's access token ran out before the run finished:
+   * not a fault, and not signed out. The next Sync now carries on from it
+   */
+  'expired',
 ] as const;
 export type ConnectionSyncError = (typeof CONNECTION_SYNC_ERRORS)[number];
 
@@ -302,15 +330,6 @@ export const ConnectionStatusSchema = v.object({
   week: v.array(RecentScrobbleSchema),
 });
 export type ConnectionStatus = v.InferOutput<typeof ConnectionStatusSchema>;
-
-/**
- * Sync now's body. `since` counts only for a connection's first sync: the
- * chosen day's start (epoch ms), or null for the whole history. No body:
- * the run reads as it would by itself.
- */
-export const ConnectionSyncRequestSchema = v.object({
-  since: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
-});
 
 const ImportCellSchema = v.union([v.string(), v.number()]);
 

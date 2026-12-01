@@ -6,7 +6,7 @@ import { getConnection } from '@/lib/db/connections';
 import { consumeLinkCode, mintLinkCode } from '@/lib/db/connections/linkCode';
 
 import { db } from './db';
-import { fakeDisney, REFRESH_TOKEN } from './fakeDisney';
+import { ACCESS_TOKEN, fakeDisney } from './fakeDisney';
 import { fakeHbo, hboJar } from './fakeHbo';
 import { fakeKms } from './fakeKms';
 import { fakeParamount, paramountJar } from './fakeParamount';
@@ -102,6 +102,23 @@ describe('POST /me/connections/link-code', () => {
     expect(response.status).toBe(401);
   });
 
+  // Only a manual-sync service's Sync now links and syncs in one go
+  it('mints a code that also runs the sync for a manual-sync service only', async () => {
+    const sync = { since: null };
+    const disney = await request('/me/connections/link-code', {
+      as: USER_ID,
+      body: { service: 'disney', sync },
+      method: 'POST',
+    });
+    expect(disney.status).toBe(201);
+    const netflix = await request('/me/connections/link-code', {
+      as: USER_ID,
+      body: { service: 'netflix', sync },
+      method: 'POST',
+    });
+    expect(netflix.status).toBe(400);
+  });
+
   it('needs the service the code is for', async () => {
     for (const body of [undefined, {}, { service: 'hulu' }]) {
       const response = await request('/me/connections/link-code', {
@@ -127,7 +144,9 @@ describe('a code is bound to its service', () => {
       reason: 'bad-code',
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    await expect(consumeLinkCode(code, 'bbc', USER_ID)).resolves.toBe(USER_ID);
+    await expect(consumeLinkCode(code, 'bbc', USER_ID)).resolves.toMatchObject({
+      userId: USER_ID,
+    });
   });
 });
 
@@ -173,9 +192,11 @@ describe('failed link attempts', () => {
     }
     expect((await guess(code, '192.0.2.44')).status).toBe(429);
     expect((await guess(code)).status).toBe(429);
-    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
-      USER_ID,
-    );
+    await expect(
+      consumeLinkCode(code, 'netflix', USER_ID),
+    ).resolves.toMatchObject({
+      userId: USER_ID,
+    });
   });
 
   it('holds the limit under a parallel burst: no more than 10 codes tried', async () => {
@@ -276,9 +297,11 @@ describe('POST /connections/:service/link/check', () => {
     expect((await check(code, '203.0.113.7')).status).toBe(200);
     expect(failureCounters().map((item) => item.n)).toEqual([0, 0]);
     expect(fetchMock).not.toHaveBeenCalled();
-    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
-      USER_ID,
-    );
+    await expect(
+      consumeLinkCode(code, 'netflix', USER_ID),
+    ).resolves.toMatchObject({
+      userId: USER_ID,
+    });
   });
 
   it('counts a wrong code as a failed link attempt', async () => {
@@ -324,9 +347,11 @@ describe('POST /connections/:service/link/check', () => {
       method: 'POST',
     });
     expect(link.status).toBe(429);
-    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
-      USER_ID,
-    );
+    await expect(
+      consumeLinkCode(code, 'netflix', USER_ID),
+    ).resolves.toMatchObject({
+      userId: USER_ID,
+    });
   });
 
   it('refuses a code minted for another service, as a bad code', async () => {
@@ -607,7 +632,11 @@ describe('POST /connections/netflix/link', () => {
     });
     expect(response.status).toBe(404);
     expect(encrypted).toEqual([]);
-    await expect(consumeLinkCode(code, 'netflix', OTHER)).resolves.toBe(OTHER);
+    await expect(
+      consumeLinkCode(code, 'netflix', OTHER),
+    ).resolves.toMatchObject({
+      userId: OTHER,
+    });
   });
 
   it('refuses a read Netflix does not answer in the page’s own shape', async () => {
@@ -707,7 +736,13 @@ describe('linking BBC iPlayer, Prime Video, HBO Max, Disney+ and Paramount+', ()
       answer: () => fetchMock.mockImplementation(fakeDisney().fetch),
       jar: [],
       service: 'disney',
-      storage: { profileId: 'profile-koen', refreshToken: REFRESH_TOKEN },
+      storage: {
+        accessToken: ACCESS_TOKEN,
+        country: 'GB',
+        expiresAt: Date.now() + 3_600_000,
+        kids: false,
+        profileId: 'profile-koen',
+      },
       total: null,
     },
     {
@@ -905,7 +940,7 @@ describe('one live link code per viewer', () => {
     ).resolves.toBeNull();
     await expect(
       consumeLinkCode(second.code, 'netflix', USER_ID),
-    ).resolves.toBe(USER_ID);
+    ).resolves.toMatchObject({ userId: USER_ID });
     // A used code takes its pointer with it
     expect(db.dump('Connections').some((item) => item.sk === 'LINKCODE')).toBe(
       false,
@@ -946,9 +981,11 @@ describe('DELETE /me/connections/link-code', () => {
     const first = await mintLinkCode(USER_ID, 'netflix');
     const second = await mintLinkCode(USER_ID, 'bbc');
     expect((await cancel({ code: first.code })).status).toBe(204);
-    await expect(consumeLinkCode(second.code, 'bbc', USER_ID)).resolves.toBe(
-      USER_ID,
-    );
+    await expect(
+      consumeLinkCode(second.code, 'bbc', USER_ID),
+    ).resolves.toMatchObject({
+      userId: USER_ID,
+    });
   });
 
   it('never revokes another viewer’s code', async () => {
@@ -958,7 +995,9 @@ describe('DELETE /me/connections/link-code', () => {
     );
     expect((await cancel({ code })).status).toBe(204);
     const other = '01OTHERUSER0000000000000000';
-    await expect(consumeLinkCode(code, 'netflix', other)).resolves.toBe(other);
+    await expect(
+      consumeLinkCode(code, 'netflix', other),
+    ).resolves.toMatchObject({ userId: other });
   });
 
   it('is a no-op without a live code', async () => {
@@ -994,9 +1033,11 @@ describe('the link request', () => {
     });
     expect(tooLong.status).toBe(400);
     // Refused before the code was looked at: it still works
-    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
-      USER_ID,
-    );
+    await expect(
+      consumeLinkCode(code, 'netflix', USER_ID),
+    ).resolves.toMatchObject({
+      userId: USER_ID,
+    });
   });
 
   it('says signed-out when the viewing activity answers 401', async () => {

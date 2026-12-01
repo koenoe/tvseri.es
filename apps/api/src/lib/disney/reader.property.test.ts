@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageCursor } from '@/lib/connections/reader';
 
 import { db } from '../../../test/db';
-import { fakeDisney, REFRESH_TOKEN } from '../../../test/fakeDisney';
+import { ACCESS_TOKEN, fakeDisney } from '../../../test/fakeDisney';
 import { disneyReader } from './reader';
+import { toSecret } from './secret';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
   ...(await original<typeof import('@tvseri.es/utils')>()),
@@ -26,7 +27,15 @@ const readKeys = async () => {
   let page = 0;
   let from: PageCursor | null | undefined;
   for (let step = 0; step < 20; step++) {
-    const opened = await disneyReader.open(REFRESH_TOKEN, 'profile-koen');
+    const opened = await disneyReader.open(
+      toSecret({
+        accessToken: ACCESS_TOKEN,
+        country: 'GB',
+        expiresAt: Date.now() + 3_600_000,
+        kids: false,
+      }),
+      'profile-koen',
+    );
     if (!opened.ok) {
       throw new Error(opened.reason);
     }

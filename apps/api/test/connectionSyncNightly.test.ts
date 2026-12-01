@@ -16,7 +16,7 @@ const link = (
   userId: string,
   status: 'ok' | 'signed-out' = 'ok',
   lastSyncedAt: number | null = 1,
-  service: 'hbomax' | 'netflix' = 'netflix',
+  service: 'disney' | 'hbomax' | 'netflix' = 'netflix',
 ) =>
   saveConnection({
     createdAt: 1,
@@ -52,6 +52,7 @@ describe('the nightly connection sync', () => {
     expect(await handler()).toEqual({
       busy: 0,
       failed: 0,
+      manual: 0,
       queued: 2,
       signedOut: 1,
       waiting: 0,
@@ -62,6 +63,14 @@ describe('the nightly connection sync', () => {
       expect(message.delaySeconds).toBeGreaterThanOrEqual(0);
       expect(message.delaySeconds).toBeLessThan(900);
     }
+  });
+
+  // Its token lasts hours: only the member's Sync now hands over another
+  it('skips a manual-sync service, synced only when the member presses Sync now', async () => {
+    await link('USER_A', 'ok', 1, 'disney');
+    await link('USER_B');
+    expect(await handler()).toMatchObject({ manual: 1, queued: 1 });
+    expect(queued()).toEqual(['USER_B']);
   });
 
   // HBO Max's run then asks only about candidates, between weekly sweeps

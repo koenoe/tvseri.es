@@ -5,6 +5,7 @@ import { syncTagPrefix } from './connection-service';
 import {
   ConnectionCookieSchema,
   ConnectionLinkRequestSchema,
+  LinkCodeRequestSchema,
   UnresolvedKeySchema,
 } from './connections';
 import { isSyncTag } from './watch-source';
@@ -117,26 +118,55 @@ describe('ConnectionLinkRequestSchema', () => {
     }
   });
 
-  // Disney+ keeps its sign-in in the site's own storage, not in cookies
+  // Disney+ keeps its sign-in in the site's own storage, not in cookies.
+  // The extension renews it in the site's tab and sends only the access
+  // token it got, with what the renewal said about the session
   it('takes a session read from the site’s storage beside an empty jar', () => {
     const storage = {
+      accessToken: `eyJ${'a'.repeat(3000)}`,
+      country: 'GB',
+      expiresAt: 1_764_590_400_000,
+      kids: false,
       profileId: 'f0e1d2c3-b4a5-4697-8879-6a5b4c3d2e1f',
-      // A refresh token is an encrypted JWE of about 4.9 KB
-      refreshToken: `eyJ${'a'.repeat(5000)}`,
     };
     expect(
       v.parse(ConnectionLinkRequestSchema, { ...link(), storage }),
     ).toEqual({ ...link(), storage });
   });
 
-  it('refuses a storage session that is empty, oversized or would split a header', () => {
-    const good = { profileId: 'p-1', refreshToken: 'eyJabc' };
+  it('takes a storage session whose renewal named no country', () => {
+    const storage = {
+      accessToken: 'eyJabc',
+      country: null,
+      expiresAt: 1,
+      kids: false,
+      profileId: 'p-1',
+    };
+    expect(v.is(ConnectionLinkRequestSchema, { ...link(), storage })).toBe(
+      true,
+    );
+  });
+
+  it('refuses a storage session that is empty, oversized, odd or would split a header', () => {
+    const good = {
+      accessToken: 'eyJabc',
+      country: 'GB',
+      expiresAt: 1,
+      kids: false,
+      profileId: 'p-1',
+    };
     for (const storage of [
-      { ...good, refreshToken: '' },
+      { ...good, accessToken: '' },
       { ...good, profileId: '' },
-      { ...good, refreshToken: 'a'.repeat(16_385) },
-      { ...good, refreshToken: 'eyJ\r\nx: 1' },
+      { ...good, accessToken: 'a'.repeat(16_385) },
+      { ...good, accessToken: 'eyJ\r\nx: 1' },
       { ...good, profileId: 'p'.repeat(129) },
+      { ...good, country: 'gb' },
+      { ...good, country: 'GBR' },
+      { ...good, expiresAt: 1.5 },
+      { ...good, expiresAt: -1 },
+      // What 0.5.3 and before sent: a refresh token the server can't use
+      { profileId: 'p-1', refreshToken: 'eyJabc' },
     ]) {
       expect(v.is(ConnectionLinkRequestSchema, { ...link(), storage })).toBe(
         false,
@@ -146,5 +176,26 @@ describe('ConnectionLinkRequestSchema', () => {
 
   it('leaves a stored jar’s cookies as they are (a service may renew one oddly)', () => {
     expect(v.is(ConnectionCookieSchema, cookie('odd', 'a b,c'))).toBe(true);
+  });
+});
+
+describe('LinkCodeRequestSchema', () => {
+  it('mints a code for a service', () => {
+    expect(v.is(LinkCodeRequestSchema, { service: 'netflix' })).toBe(true);
+  });
+
+  // A manual service's Sync now: the link that code makes runs the sync,
+  // from the first sync's How far back
+  it('mints a code that also asks for a sync, from a day or from the start', () => {
+    for (const sync of [{ since: 1_764_547_200_000 }, { since: null }]) {
+      expect(v.is(LinkCodeRequestSchema, { service: 'disney', sync })).toBe(
+        true,
+      );
+    }
+    for (const sync of [{ since: -1 }, { since: 1.5 }, {}, true]) {
+      expect(v.is(LinkCodeRequestSchema, { service: 'disney', sync })).toBe(
+        false,
+      );
+    }
   });
 });

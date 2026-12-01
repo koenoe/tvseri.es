@@ -1,12 +1,11 @@
 /**
- * Disney+'s API as the research recorded it (30 Nov 2026), in memory: the
- * refresh mutation (a new refresh token each time, the old one still good),
+ * Disney+'s API as the research recorded it (30 Nov 2026), in memory, as
+ * the server reads it with an access token the member's browser minted:
  * GraphQL `me`, the explore pages (`globalNav`, pages, series pages with only
  * the focused season filled, seasons), `userState` v1.3 (1,000 pids a call,
- * dates only for titles played) and the partner Continue Watching feed.
- * Titles, tokens and ids are made up. The refused refresh's shape was never
- * recorded: a GraphQL error with the code public clients read
- * (`token.service.invalid.grant`) is the assumption.
+ * dates only for titles played) and the partner Continue Watching feed. The
+ * server never refreshes (Disney's token service refuses data centres), so a
+ * call to the refresh fails the test. Titles, tokens and ids are made up.
  */
 
 export type FakeTile = Readonly<{
@@ -53,9 +52,8 @@ export type FakeCwItem = Readonly<{
 }>;
 
 const API = 'https://disney.api.edge.bamgrid.com';
-export const DISNEY_CLIENT_KEY_SEEN =
-  'ZGlzbmV5JmJyb3dzZXImMS4wLjA.Cu56AgSfBTDag5NiRA81oLHkDZfu5L3CKadnefEAY84';
-export const REFRESH_TOKEN = 'fake-refresh-0';
+/** An access token good for the adult profile, as the browser hands it over */
+export const ACCESS_TOKEN = 'fake-access-0';
 const STATES_PER_CALL = 1000;
 
 export type FakeDisney = ReturnType<typeof fakeDisney>;
@@ -64,8 +62,6 @@ export const fakeDisney = () => {
   const state = {
     calls: [] as Array<Readonly<{ body: unknown; url: URL }>>,
     continueWatching: [] as FakeCwItem[],
-    /** The session's country; null leaves `extensions.sdk.session` out */
-    country: 'GB' as string | null,
     /** Answers a request with this status and body instead, once each */
     failNext: [] as Array<
       Readonly<{
@@ -74,7 +70,6 @@ export const fakeDisney = () => {
         text: string;
       }>
     >,
-    issued: 0,
     /** Display text and deeplink of each navigation page, by id */
     nav: [] as Array<Readonly<{ id: string; name: string }>>,
     /** Hub and collection pages: their tiles and the pages they link to */
@@ -97,11 +92,9 @@ export const fakeDisney = () => {
         name: 'Kids',
       },
     ],
-    /** Refresh tokens still good, and the profile each was minted for */
-    refreshTokens: new Map<string, string>([[REFRESH_TOKEN, 'profile-koen']]),
     series: new Map<string, FakeSeries>(),
-    /** Access tokens, by the profile they read */
-    sessions: new Map<string, string>(),
+    /** Access tokens still good, by the profile they read */
+    sessions: new Map<string, string>([[ACCESS_TOKEN, 'profile-koen']]),
     states: new Map<string, FakeState>(),
   };
 
@@ -312,74 +305,6 @@ export const fakeDisney = () => {
       },
     });
 
-  const refresh = (body: unknown, headers: Headers) => {
-    if (
-      headers.get('authorization') !== DISNEY_CLIENT_KEY_SEEN ||
-      headers.get('x-disney-identity-operation') !== 'refreshToken'
-    ) {
-      return json({ errors: [{ code: 'unauthorized' }] }, 401);
-    }
-    // As production answered (1 Dec 2026) a refresh without the sign-in
-    // client the web app names: a 200, no token
-    if (
-      headers.get('x-disney-identity-client-id') !== 'DTCI-DISNEYPLUS.WEB' ||
-      !/^javascript\/[a-z]+\/[a-z]+$/.test(
-        headers.get('x-bamsdk-platform') ?? '',
-      ) ||
-      headers.get('x-bamsdk-platform') === 'javascript/macosx/desktop'
-    ) {
-      return json({
-        data: null,
-        errors: [{ extensions: { code: 'token.service.unauthorized.client' } }],
-        extensions: { sdk: { session: null, token: null } },
-      });
-    }
-    const given = (
-      body as { variables?: { input?: { refreshToken?: string } } }
-    )?.variables?.input?.refreshToken;
-    const profileId = given ? state.refreshTokens.get(given) : undefined;
-    if (!profileId) {
-      return json({
-        data: null,
-        errors: [
-          {
-            // Disney's code for a refused refresh token, as public clients read it
-            extensions: { code: 'token.service.invalid.grant' },
-            message: 'Refresh token is invalid',
-          },
-        ],
-      });
-    }
-    state.issued += 1;
-    // Tokens are profile-bound: a switch in the browser mints a new pair
-    const now = profileId;
-    const accessToken = `fake-access-${state.issued}`;
-    const refreshToken = `fake-refresh-${state.issued}`;
-    state.sessions.set(accessToken, now);
-    // The old token keeps working: each copy mints its own
-    state.refreshTokens.set(refreshToken, now);
-    return json({
-      data: { refreshToken: { activeSession: { sessionId: 'session-1' } } },
-      extensions: {
-        sdk: {
-          token: { accessToken, expiresIn: 14_400, refreshToken },
-          ...(state.country && {
-            session: {
-              inSupportedLocation: true,
-              location: { countryCode: state.country },
-              profile: {
-                id: now,
-                kidsModeEnabled:
-                  state.profiles.find(({ id }) => id === now)?.attributes
-                    .kidsModeEnabled ?? false,
-              },
-            },
-          }),
-        },
-      },
-    });
-  };
-
   const me = (headers: Headers) => {
     const profileId = state.sessions.get(
       headers.get('authorization')?.replace(/^Bearer /, '') ?? '',
@@ -413,7 +338,7 @@ export const fakeDisney = () => {
       throw new Error(`unexpected host ${url.origin}`);
     }
     if (url.pathname === '/graph/v1/device/graphql') {
-      return refresh(body, headers);
+      throw new Error('the server never refreshes a Disney+ session');
     }
     if (url.pathname === '/v1/public/graphql') {
       return me(headers);

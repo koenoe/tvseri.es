@@ -18,12 +18,15 @@ import * as v from 'valibot';
 import client from '../client';
 import { isConditionFailure, writeIf } from '../conditional';
 import { connectionsPk } from './keys';
+import type { SyncScope } from './sync';
 
 /**
  * Link codes: minted on the service's card, handed back by the extension with
  * the session. Five minutes, bound to viewer and service, one live per
  * viewer. Single use for linking, but spent only once the session's test
  * read passed: a failed read (signed out, say) leaves it for another try.
+ * A manual-sync service's Sync now mints one that carries the sync it asks
+ * for (`sync`): the link it makes runs it.
  */
 
 const table = () => Resource.Connections.name;
@@ -36,8 +39,18 @@ const pointerKeyPlain = (userId: string) => ({
 });
 const pointerKey = (userId: string) => marshall(pointerKeyPlain(userId));
 
-const CodeItemSchema = v.object({ expiresAt: v.number(), userId: v.string() });
+const CodeItemSchema = v.object({
+  expiresAt: v.number(),
+  sync: v.optional(v.object({ since: v.nullable(v.number()) })),
+  userId: v.string(),
+});
 const PointerItemSchema = v.object({ code: v.string() });
+
+/** Whose a live code is, and the sync it asks for (a Sync now's; else null) */
+export type LinkCodeOwner = Readonly<{
+  sync: SyncScope | null;
+  userId: string;
+}>;
 
 /** Small on purpose (typed by hand), hence single use and rate-limited (./linkAttempts.ts) */
 const generateCode = () =>
@@ -62,6 +75,7 @@ const claimCode = async (
   service: ConnectionService,
   now: number,
   expiresAt: number,
+  sync: SyncScope | undefined,
 ) => {
   for (let attempt = 1; ; attempt += 1) {
     const code = generateCode();
@@ -74,6 +88,7 @@ const claimCode = async (
             expiresAt,
             ...codeKeyPlain(code),
             service,
+            ...(sync && { sync }),
             ttl: Math.floor(expiresAt / 1000),
             userId,
           }),
@@ -94,9 +109,11 @@ export const mintLinkCode = async (
   userId: string,
   service: ConnectionService,
   now = Date.now(),
+  /** A manual-sync service's Sync now: the sync its link runs */
+  sync?: SyncScope,
 ): Promise<LinkCode> => {
   const expiresAt = now + LINK_CODE_LIFETIME_MS;
-  const code = await claimCode(userId, service, now, expiresAt);
+  const code = await claimCode(userId, service, now, expiresAt, sync);
   const { Attributes } = await client.send(
     new PutItemCommand({
       Item: marshall({
@@ -168,7 +185,7 @@ export const consumeLinkCode = async (
   code: string,
   service: ConnectionService,
   userId: string,
-): Promise<string | null> => {
+): Promise<LinkCodeOwner | null> => {
   let attributes: Record<string, unknown> | null;
   try {
     const { Attributes } = await client.send(
@@ -192,7 +209,8 @@ export const consumeLinkCode = async (
     }
     throw error;
   }
-  if (!v.is(CodeItemSchema, attributes)) {
+  const spent = v.safeParse(CodeItemSchema, attributes);
+  if (!spent.success) {
     return null;
   }
   // The pointer goes too, unless a newer code already replaced it
@@ -203,7 +221,7 @@ export const consumeLinkCode = async (
       TableName: table(),
     }),
   );
-  return userId;
+  return { sync: spent.output.sync ?? null, userId };
 };
 
 const LiveCodeItemSchema = v.object({
@@ -219,7 +237,7 @@ export const peekLinkCode = async (
   code: string,
   service: ConnectionService,
   now = Date.now(),
-): Promise<string | null> => {
+): Promise<LinkCodeOwner | null> => {
   const { Item } = await client.send(
     new GetItemCommand({
       ConsistentRead: true,
@@ -231,6 +249,6 @@ export const peekLinkCode = async (
   return item.success &&
     item.output.expiresAt > now &&
     item.output.service === service
-    ? item.output.userId
+    ? { sync: item.output.sync ?? null, userId: item.output.userId }
     : null;
 };

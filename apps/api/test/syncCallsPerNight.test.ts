@@ -6,10 +6,11 @@ import type {
   SweepPlan,
 } from '@/lib/connections/reader';
 import { disneyReader } from '@/lib/disney/reader';
+import { toSecret } from '@/lib/disney/secret';
 import { hbomaxReader } from '@/lib/hbomax/reader';
 import { paramountReader } from '@/lib/paramount/reader';
 
-import { fakeDisney, filmTile } from './fakeDisney';
+import { ACCESS_TOKEN, fakeDisney, filmTile } from './fakeDisney';
 import { BEARER, fakeHbo } from './fakeHbo';
 import { fakeParamount, MEMBER_ID, paramountJar } from './fakeParamount';
 
@@ -209,7 +210,9 @@ describe('one member’s night, in requests', () => {
     expect(after).toBe(7);
   });
 
-  it('Disney+: 18 every night, a full sweep', async () => {
+  // A manual-sync service: no night of its own, the same sweep at every
+  // Sync now, read with the token the member's browser handed over
+  it('Disney+: 17 a Sync now, a full sweep', async () => {
     const disney = fakeDisney();
     vi.stubGlobal('fetch', disney.fetch);
     disney.seedNavigation();
@@ -247,7 +250,13 @@ describe('one member’s night, in requests', () => {
       });
     }
     const calls = () => disney.state.calls.length;
-    const token = () => [...disney.state.refreshTokens.keys()].at(-1) ?? '';
+    const token = () =>
+      toSecret({
+        accessToken: ACCESS_TOKEN,
+        country: 'GB',
+        expiresAt: Date.now() + 3_600_000,
+        kids: false,
+      });
     await night(disneyReader, token(), FULL, calls, true);
     disney.addToHome(
       ...Array.from({ length: NEW }, (_, n) =>
@@ -264,10 +273,10 @@ describe('one member’s night, in requests', () => {
       nightly(MEMBER_SHOWS.map((show) => `series-${show}`)),
       calls,
     );
-    // Open (refresh, profile) 2 + Continue Watching 1 + userState 15
-    expect(before).toBe(18);
-    // Its reader reads everything every night
-    expect(after).toBe(18);
+    // Open (profile) 1 + Continue Watching 1 + userState 15
+    expect(before).toBe(17);
+    // Its reader reads everything every time
+    expect(after).toBe(17);
   });
 
   /**

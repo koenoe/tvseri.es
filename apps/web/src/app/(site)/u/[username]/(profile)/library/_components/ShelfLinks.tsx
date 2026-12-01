@@ -197,7 +197,7 @@ export function ShelfChips({ counts, defaultShelf, owner, username }: Props) {
             SHELF_CHIP,
             FILL_BEFORE,
             'bg-white/6',
-            on ? 'text-[#171717] before:bg-white' : 'text-white/80',
+            on ? 'text-ink before:bg-white' : 'text-white/80',
           );
           return (
             <Link

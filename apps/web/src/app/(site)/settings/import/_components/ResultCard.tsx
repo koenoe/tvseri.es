@@ -42,7 +42,7 @@ const STEP = {
 } as const;
 
 const CARD_CLASS =
-  'relative flex flex-col gap-8 overflow-hidden rounded-[24px] bg-white/3 px-12 pt-12 pb-8 shadow-[inset_0_0_0_1px_rgb(var(--rc)/0.2)] max-md:gap-6 max-md:px-6 max-md:pb-6';
+  'relative flex flex-col gap-8 overflow-hidden rounded-24 bg-white/3 px-12 pt-12 pb-8 shadow-[inset_0_0_0_1px_rgb(var(--rc)/0.2)] max-md:gap-6 max-md:px-6 max-md:pb-6';
 
 /** The outcome in words and an icon, never colour alone */
 const OUTCOME_PILL =

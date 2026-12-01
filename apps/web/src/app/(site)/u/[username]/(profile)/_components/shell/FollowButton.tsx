@@ -105,7 +105,7 @@ export default function FollowButton({
     // states share their padding
     following
       ? 'text-white shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)] hover:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.5)]'
-      : 'bg-white text-[#171717] hover:bg-white/88',
+      : 'bg-white text-ink hover:bg-white/88',
     circle && (following ? CIRCLE.following : CIRCLE.follow),
   );
   const busy = pending || undefined;

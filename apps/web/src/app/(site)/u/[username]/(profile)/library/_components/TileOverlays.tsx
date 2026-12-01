@@ -72,7 +72,7 @@ export function CheckCircle({ picked }: Readonly<{ picked: boolean }>) {
   const circleClass = cn(
     'absolute top-2 left-2 z-3 flex size-[26px] items-center justify-center rounded-full',
     picked
-      ? 'bg-white text-[#171717]'
+      ? 'bg-white text-ink'
       : 'bg-[rgb(15_20_20/0.45)] text-transparent shadow-[inset_0_0_0_2px_rgb(255_255_255/0.75)]',
   );
   return (

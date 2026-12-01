@@ -34,7 +34,7 @@ import useSyncAgainAt from './useSyncAgainAt';
  * corners, grown 2% (8% of a card this wide would reach the next one).
  * None with reduced motion, as `FlashTarget`'s
  */
-const FIRST_SYNC_RING = 'rounded-[20px] motion-reduce:hidden';
+const FIRST_SYNC_RING = 'rounded-20 motion-reduce:hidden';
 
 /**
  * A streaming service card's client half. Colour means data is flowing, so

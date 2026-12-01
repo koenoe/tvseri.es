@@ -14,7 +14,7 @@ import { DecadeCardActions, DecadeCardText } from './DecadeCard';
 // The phone sheet: #24262c, 24px top corners, 12 16 40, the grab handle
 // (it swipes down to close; the dim and Escape close it too)
 const PANEL =
-  'flex w-full flex-col items-start self-end rounded-t-[24px] bg-[#24262c] px-gutter pt-3 pb-10 shadow-[0_-12px_40px_rgb(0_0_0/0.5)]';
+  'flex w-full flex-col items-start self-end rounded-t-24 bg-[#24262c] px-gutter pt-3 pb-10 shadow-[0_-12px_40px_rgb(0_0_0/0.5)]';
 
 type Props = Readonly<{
   onOpenChange: (open: boolean) => void;

@@ -9,7 +9,21 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   override: {
     theme: {
-      radius: ['2', '4', '6', '8', '10', '12', '14', '16', '18', 'full'],
+      radius: [
+        '2',
+        '4',
+        '6',
+        '8',
+        '10',
+        '12',
+        '14',
+        '16',
+        '18',
+        '20',
+        '24',
+        '26',
+        'full',
+      ],
       text: [
         'display',
         'title-1',

@@ -12,7 +12,7 @@ import CameFromList from './CameFromList';
 import { JUMP_PILL } from './JumpSheet';
 
 /** Picked, the pill turns white (the line above the diary names the source) */
-const PICKED = 'bg-white text-[#171717]';
+const PICKED = 'bg-white text-ink';
 
 /**
  * The phone's Came from (HS Final 4): a second pill beside Jump in each

@@ -32,7 +32,7 @@ const dot = (open: string): StepCircleLayout => ({
 
 const DOT: Readonly<Record<State, StepCircleLayout>> = {
   done: dot(''),
-  on: dot('bg-white text-[#171717]'),
+  on: dot('bg-white text-ink'),
   todo: dot('shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.2)]'),
 };
 

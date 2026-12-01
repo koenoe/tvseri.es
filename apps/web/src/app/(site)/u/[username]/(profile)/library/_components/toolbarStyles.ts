@@ -12,7 +12,7 @@ export const SELECT_PILL = 'data-select-pill';
 
 /** Select ↔ Done: Done is the white pill */
 export const PILL_ON =
-  'bg-white text-[#171717] shadow-none hover:bg-white/90 [&_svg]:text-[#171717]';
+  'bg-white text-ink shadow-none hover:bg-white/90 [&_svg]:text-ink';
 
 /**
  * The find field: 240px, the search glyph inside; 36px, 44 to the pointer

@@ -30,7 +30,7 @@ import useShareCard, { type ShareState } from './useShareCard';
  * viewports, clamped to the viewport.
  */
 const PANEL =
-  'grid w-[1008px] max-w-[calc(100vw-32px)] max-h-[calc(100dvh-32px)] grid-cols-[620px_minmax(0,1fr)] self-center justify-self-center [@media(min-height:788px)]:mt-[132px] [@media(min-height:788px)]:self-start overflow-y-auto overflow-x-hidden rounded-[20px] bg-ground shadow-[0_40px_80px_-20px_rgb(0_0_0/0.8),inset_0_0_0_1px_rgb(255_255_255/0.08)]';
+  'grid w-[1008px] max-w-[calc(100vw-32px)] max-h-[calc(100dvh-32px)] grid-cols-[620px_minmax(0,1fr)] self-center justify-self-center [@media(min-height:788px)]:mt-[132px] [@media(min-height:788px)]:self-start overflow-y-auto overflow-x-hidden rounded-20 bg-ground shadow-[0_40px_80px_-20px_rgb(0_0_0/0.8),inset_0_0_0_1px_rgb(255_255_255/0.08)]';
 
 /** The stage's preview: the square at 540, the story 304 × 540 */
 const PREVIEW = {

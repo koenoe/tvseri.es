@@ -138,7 +138,7 @@ function FilterChip({
         ? 'bg-[#b9ec95] text-[#152010]'
         : 'bg-[rgb(143_220_90/0.14)] text-[#b9ec95] shadow-[inset_0_0_0_1px_rgb(143_220_90/0.22)]'
       : on
-        ? 'bg-white text-[#171717]'
+        ? 'bg-white text-ink'
         : 'bg-white/6 text-white/80',
   );
   const countClass = fresh

@@ -17,7 +17,7 @@ import { placeDay } from './placeDay';
  * up from under the cell, down from above it (`data-side`, set as it is placed).
  */
 const PANEL =
-  'flex w-[448px] flex-col gap-3 rounded-[26px] bg-ground-deep p-3.5 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_30px_60px_-20px_rgb(0_0_0/0.9)] outline-none before:absolute before:left-[calc(var(--arrow)-7px)] before:size-3.5 before:rotate-45 before:bg-ground-deep data-[side=above]:before:-bottom-[7px] data-[side=above]:before:shadow-[1px_1px_0_0_rgb(255_255_255/0.1)] data-[side=below]:before:-top-[7px] data-[side=below]:before:shadow-[-1px_-1px_0_0_rgb(255_255_255/0.1)]';
+  'flex w-[448px] flex-col gap-3 rounded-26 bg-ground-deep p-3.5 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_30px_60px_-20px_rgb(0_0_0/0.9)] outline-none before:absolute before:left-[calc(var(--arrow)-7px)] before:size-3.5 before:rotate-45 before:bg-ground-deep data-[side=above]:before:-bottom-[7px] data-[side=above]:before:shadow-[1px_1px_0_0_rgb(255_255_255/0.1)] data-[side=below]:before:-top-[7px] data-[side=below]:before:shadow-[-1px_-1px_0_0_rgb(255_255_255/0.1)]';
 
 /** Above five tickets the list scrolls in itself (room for the notches); shorter when the window is */
 const TICKETS =

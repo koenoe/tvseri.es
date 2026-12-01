@@ -65,7 +65,7 @@ export default function DayOverlay({
         {day ? (
           <m.div
             animate={SCRIM_IN}
-            className="absolute inset-0 z-5 rounded-[20px] bg-[rgb(10_13_14/0.45)]"
+            className="absolute inset-0 z-5 rounded-20 bg-[rgb(10_13_14/0.45)]"
             exit={SCRIM_OUT}
             initial={HIDDEN}
             key="scrim"

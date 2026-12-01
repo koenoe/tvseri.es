@@ -19,7 +19,7 @@ import type { ShareCard } from './shareCard';
 import useShareCard, { prefetchShareCard } from './useShareCard';
 
 const PANEL =
-  'flex max-h-[calc(100dvh-24px)] w-full flex-col gap-4 self-end overflow-y-auto overscroll-contain rounded-t-[24px] bg-ground px-gutter pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_-20px_50px_-10px_rgb(0_0_0/0.7),inset_0_1px_0_rgb(255_255_255/0.08)]';
+  'flex max-h-[calc(100dvh-24px)] w-full flex-col gap-4 self-end overflow-y-auto overscroll-contain rounded-t-24 bg-ground px-gutter pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_-20px_50px_-10px_rgb(0_0_0/0.7),inset_0_1px_0_rgb(255_255_255/0.08)]';
 
 /** The stage's preview: the story 225 × 400, the square 326 */
 const PREVIEW = {

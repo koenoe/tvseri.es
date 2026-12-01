@@ -37,7 +37,7 @@ function JumpMonthLink({
   const linkClasses = cn(
     'relative text-meta text-white/80 transition-colors hover:bg-white/6 max-lg:text-body',
     JUMP_MONTH,
-    on && 'font-semibold text-[#171717] hover:bg-transparent',
+    on && 'font-semibold text-ink hover:bg-transparent',
   );
   const countClasses = cn(
     'relative ml-auto tabular-nums max-lg:text-body-sm',

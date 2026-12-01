@@ -16,7 +16,7 @@ export const trayButton = cva(
       },
       tone: {
         solid:
-          'bg-white text-[#171717] hover:bg-white/88 aria-disabled:opacity-40 aria-disabled:hover:bg-white aria-busy:bg-white/70',
+          'bg-white text-ink hover:bg-white/88 aria-disabled:opacity-40 aria-disabled:hover:bg-white aria-busy:bg-white/70',
         tonal: 'bg-white/10 text-white hover:bg-white/16',
       },
     },
@@ -60,7 +60,7 @@ export const RING_STROKE = 'stroke-[2.5]';
 
 /** On the white Save button */
 export const RING_TRACK_DARK = 'stroke-black/15';
-export const RING_INK_DARK = 'stroke-[#171717]';
+export const RING_INK_DARK = 'stroke-ink';
 
 /** On the tray's dark ground */
 export const RING_TRACK_LIGHT = 'stroke-white/16';

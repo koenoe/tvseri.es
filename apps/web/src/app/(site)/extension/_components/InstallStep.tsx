@@ -13,11 +13,11 @@ export default function InstallStep({
   title: string;
 }>) {
   return (
-    <li className="flex min-w-0 flex-col gap-3.5 rounded-[20px] bg-white/3.5 px-4 pt-4 pb-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]">
+    <li className="flex min-w-0 flex-col gap-3.5 rounded-20 bg-white/3.5 px-4 pt-4 pb-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]">
       <h3 className="flex items-center gap-3 text-title-3">
         <span
           aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white font-bold text-[#171717] text-[15px] leading-5"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white font-bold text-ink text-[15px] leading-5"
         >
           {number}
         </span>

@@ -10,7 +10,7 @@ export default function Marks({
   return (
     <>
       {isPicked ? (
-        <span className="absolute top-[5px] right-[5px] flex size-5 items-center justify-center rounded-full bg-white text-[#171717]">
+        <span className="absolute top-[5px] right-[5px] flex size-5 items-center justify-center rounded-full bg-white text-ink">
           <Icon glyph={checkGlyph} size={13} />
         </span>
       ) : null}

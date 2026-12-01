@@ -14,6 +14,6 @@ export const pillStyles = (selected = false) =>
     HIT_Y[5],
     'inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-medium text-body-sm transition-[color,scale] duration-150 ease-out active:scale-96',
     selected
-      ? 'text-[#171717] before:bg-white'
+      ? 'text-ink before:bg-white'
       : 'text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]',
   );

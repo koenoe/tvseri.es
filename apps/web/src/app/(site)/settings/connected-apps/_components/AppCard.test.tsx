@@ -26,7 +26,7 @@ describe('the shared app card pieces', () => {
     );
     // The card sets Plex's colours; both surfaces read them
     expect(available.card).toBe(
-      'flex flex-col overflow-hidden rounded-[20px] relative isolate [--card-brand:var(--color-plex)] [--card-ground:#1f2425] [--card-tint-top:24%] [--card-tint-mid:14%] [--card-tint-end:12%] [--card-tint-edge:35%]',
+      'flex flex-col overflow-hidden rounded-20 relative isolate [--card-brand:var(--color-plex)] [--card-ground:#1f2425] [--card-tint-top:24%] [--card-tint-mid:14%] [--card-tint-end:12%] [--card-tint-edge:35%]',
     );
     expect(available.ground).toContain(
       'bg-white/3.5 shadow-[inset_0_2px_0_var(--card-brand),inset_0_0_0_1px_rgb(255_255_255/0.07)]',

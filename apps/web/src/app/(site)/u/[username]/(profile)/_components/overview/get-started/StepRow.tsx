@@ -15,7 +15,7 @@ import {
 const CIRCLE: StepCircleLayout = {
   base: `${STEP_CIRCLE} flex items-center justify-center border-2 text-body-sm font-medium tabular-nums transition-colors`,
   check: 16,
-  done: 'border-white bg-white text-[#171717]',
+  done: 'border-white bg-white text-ink',
   todo: 'border-white/20 text-white',
 };
 

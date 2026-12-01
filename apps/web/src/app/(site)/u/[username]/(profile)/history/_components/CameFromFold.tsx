@@ -27,7 +27,7 @@ import { CAME_FROM_HEADING, CAME_FROM_ROW } from './cameFromStyles';
 import JumpHeadingText from './JumpHeadingText';
 
 /** Shut and filtered, the row is white like a picked month */
-const ROW_PICKED = 'bg-white text-[#171717]';
+const ROW_PICKED = 'bg-white text-ink';
 const ROW_PLAIN = 'bg-white/5 text-white';
 
 /** The row's × (Show everything): 28px, 4px from the row's end */

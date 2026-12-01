@@ -20,7 +20,7 @@ const EYE_MARK =
   'absolute right-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-full border-2 border-white/20 bg-[rgb(15_20_20/0.5)] backdrop-blur-[6px]';
 
 const SEEN_DISC =
-  'flex size-7 items-center justify-center rounded-full bg-white text-[#171717]';
+  'flex size-7 items-center justify-center rounded-full bg-white text-ink';
 
 /**
  * Already seen: popular posters to mark as seen. One way only: a tap marks

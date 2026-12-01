@@ -13,7 +13,7 @@ import { type AppBrand, brandOf } from '../../_lib/services';
 const UNAVAILABLE = 'bg-white/2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05)]';
 
 /** The card's box (the placeholder draws the same) */
-export const APP_CARD_CLASS = 'flex flex-col overflow-hidden rounded-[20px]';
+export const APP_CARD_CLASS = 'flex flex-col overflow-hidden rounded-20';
 
 /** The surfaces sit behind the card's content, on its own stacking context */
 const CARD = cn(APP_CARD_CLASS, 'relative isolate');

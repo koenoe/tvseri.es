@@ -65,7 +65,7 @@ const pill = cva(
           'border-2 border-white/25 text-white hover:border-white/50 disabled:opacity-30 aria-disabled:opacity-30',
         /** solid white */
         primary: [
-          'border-2 border-white bg-white text-[#171717] hover:bg-white/88',
+          'border-2 border-white bg-white text-ink hover:bg-white/88',
           'disabled:border-transparent disabled:bg-white/20 disabled:text-white/60',
           'aria-disabled:border-transparent aria-disabled:bg-white/20 aria-disabled:text-white/60',
         ],

@@ -23,7 +23,7 @@ const BAR =
 
 /** The shelf's action: its icon's side 2px closer than the text's */
 const WHITE =
-  'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-white pr-[18px] pl-4 text-[14px] leading-5 font-semibold whitespace-nowrap text-[#171717] transition-[background-color,scale] duration-150 ease-out hover:bg-white/90 active:scale-96 max-md:pr-3.5 max-md:pl-3 max-md:text-[13px]';
+  'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full bg-white pr-[18px] pl-4 text-[14px] leading-5 font-semibold whitespace-nowrap text-ink transition-[background-color,scale] duration-150 ease-out hover:bg-white/90 active:scale-96 max-md:pr-3.5 max-md:pl-3 max-md:text-[13px]';
 
 const GHOST =
   'inline-flex h-9 cursor-pointer items-center justify-center rounded-full px-3.5 text-meta font-semibold whitespace-nowrap text-white shadow-[inset_0_0_0_2px_rgb(255_255_255/0.2)] transition-[box-shadow,scale] duration-150 ease-out hover:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.4)] active:scale-96';

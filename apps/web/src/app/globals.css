@@ -110,6 +110,8 @@
   --color-current: currentColor;
   --color-white: #fff;
   --color-black: #000;
+  /* near-black: labels and marks on white (pills, buttons, a switch's knob), and Pick's card ground */
+  --color-ink: #171717;
   /* page ground (home, error pages, the default page colour) */
   --color-ground: #1c2223;
   /* a step below the ground: chips, tiles and panels set into it */

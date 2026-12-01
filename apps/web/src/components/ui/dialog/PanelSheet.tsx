@@ -24,7 +24,7 @@ const PHONE_HEIGHT: Readonly<Record<PhoneHeight, string>> = {
 
 const PANEL = {
   phone:
-    'max-md:w-full max-md:self-end max-md:rounded-t-[24px] max-md:px-gutter max-md:pt-2.5 max-md:shadow-[0_-20px_40px_rgb(0_0_0/0.4)]',
+    'max-md:w-full max-md:self-end max-md:rounded-t-24 max-md:px-gutter max-md:pt-2.5 max-md:shadow-[0_-20px_40px_rgb(0_0_0/0.4)]',
   // 480px: "The Lord of the Rings: The Rings of Power · 311 people" needs
   // 443 with the padding and the ✕
   side: 'md:h-dvh md:w-120 md:max-w-full md:self-stretch md:justify-self-end md:border-white/8 md:border-l',

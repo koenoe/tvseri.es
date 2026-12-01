@@ -9,7 +9,7 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 
 /** The importer's solid white action: no edge, 24px either side */
 export const SOLID_BUTTON =
-  'border-0 px-6 font-medium text-[#171717] has-[>svg:first-child]:pl-6';
+  'border-0 px-6 font-medium text-ink has-[>svg:first-child]:pl-6';
 
 /** The segmented control's track and items (30px, 40px to the pointer) */
 export const SEGMENTED = 'flex gap-0.5 rounded-10 bg-black/28 p-0.75';

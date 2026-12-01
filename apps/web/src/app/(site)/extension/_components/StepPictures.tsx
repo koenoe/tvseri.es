@@ -169,7 +169,7 @@ export function ConnectPicture() {
           <b className="whitespace-nowrap font-semibold text-[13px] text-white leading-4.5">
             Your service
           </b>
-          <span className="mt-2.5 inline-flex h-7.5 items-center gap-1.5 rounded-full bg-white px-4 font-semibold text-[#171717] text-[12px] leading-7.5 shadow-[0_0_0_2px_rgb(0_255_255/0.55)]">
+          <span className="mt-2.5 inline-flex h-7.5 items-center gap-1.5 rounded-full bg-white px-4 font-semibold text-ink text-[12px] leading-7.5 shadow-[0_0_0_2px_rgb(0_255_255/0.55)]">
             <Drawn size={13} stroke={2}>
               <path d="M9 7V2M15 7V2M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5" />
             </Drawn>

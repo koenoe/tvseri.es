@@ -10,7 +10,7 @@ export const CALENDAR_PAGE = 'flex flex-col gap-6';
 
 /** The month's lane panel: 24px in, 20px corners (14/12 and 16 on a phone) */
 export const MONTH_PANEL =
-  'flex flex-col gap-4.5 rounded-[20px] bg-black/22 p-6 max-md:gap-3 max-md:rounded-16 max-md:px-3 max-md:py-3.5';
+  'flex flex-col gap-4.5 rounded-20 bg-black/22 p-6 max-md:gap-3 max-md:rounded-16 max-md:px-3 max-md:py-3.5';
 
 /** Seven columns, 6px apart; on a phone no gaps at all */
 export const WEEK = 'grid grid-cols-7 gap-1.5 max-md:gap-0';
@@ -83,7 +83,7 @@ export const TODAY_RING = FLASH_RING;
 
 /** No date yet's panel, as the month's */
 export const NO_DATE_PANEL =
-  'flex flex-col gap-3.5 rounded-[20px] bg-black/22 px-6 pt-5 pb-4 max-md:px-3.5 max-md:pt-4 max-md:pb-2.5';
+  'flex flex-col gap-3.5 rounded-20 bg-black/22 px-6 pt-5 pb-4 max-md:px-3.5 max-md:pt-4 max-md:pb-2.5';
 
 /** Its tiles: three columns, one on a phone */
 export const NO_DATE_TILES = 'grid grid-cols-3 gap-2.5 max-md:grid-cols-1';

@@ -32,7 +32,7 @@ export const DECK_BOX =
 
 /** One card of the fan (180 × 270), placed by its pose */
 export const DECK_CARD =
-  'absolute top-1/2 left-1/2 -mt-[135px] -ml-[90px] block h-[270px] w-[180px] overflow-hidden rounded-12 bg-[#171717]';
+  'absolute top-1/2 left-1/2 -mt-[135px] -ml-[90px] block h-[270px] w-[180px] overflow-hidden rounded-12 bg-ink';
 
 export const DECK_CARD_FRONT =
   'shadow-[0_0_0_2px_#fff,0_24px_48px_-16px_rgb(0_0_0/0.8)]';

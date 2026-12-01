@@ -23,7 +23,7 @@ import { useDiaryJump } from '../_lib/useDiaryJump';
 const ROW =
   'relative flex h-[34px] items-center gap-2.5 rounded-8 px-3 text-meta text-white/80 transition-colors hover:bg-white/6 max-lg:h-11 max-lg:text-body';
 /** The picked row: white, as Jump to's month */
-const ROW_ON = 'font-semibold text-[#171717] hover:bg-transparent';
+const ROW_ON = 'font-semibold text-ink hover:bg-transparent';
 
 function Row({
   count,

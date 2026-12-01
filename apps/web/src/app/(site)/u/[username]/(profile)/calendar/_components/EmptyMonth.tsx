@@ -12,7 +12,7 @@ const BANNER =
   'relative flex items-center gap-3 rounded-12 bg-white/5 px-3.5 py-3 text-meta leading-5 text-white/75 max-md:px-3 max-md:py-2.5 max-md:text-caption';
 
 /** Round enough for the link's 10px corners 12px in (10px on a phone) */
-const BANNER_WITH_LINK = 'rounded-[22px] max-md:rounded-[20px]';
+const BANNER_WITH_LINK = 'rounded-[22px] max-md:rounded-20';
 
 /** 32px tall, 44 to the pointer (above and below, inside the banner's padding) */
 const LINK = cn(

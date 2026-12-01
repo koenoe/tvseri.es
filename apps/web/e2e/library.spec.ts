@@ -107,8 +107,9 @@ test.describe('the Library, yours', () => {
         await expect(
           page.getByRole('heading', { level: 2, name: 'Watching' }),
         ).toBeVisible();
+        // both variants are in the shell; yours shows
         await expect(
-          page.locator('[data-placeholder="library-grid"] li'),
+          page.locator('[data-placeholder="library-grid"] li:visible'),
         ).toHaveCount(24);
         await expect(tiles(page)).toHaveCount(0);
       },

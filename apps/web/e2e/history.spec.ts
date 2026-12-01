@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { afterRelease } from './helpers/instantRelease';
 import { recordNavigationFetches } from './helpers/navigationFetches';
-import { signInAs } from './helpers/session';
+import { setLibraryHint, signInAs } from './helpers/session';
 import { untilStable } from './helpers/viewport';
 
 /**
@@ -229,7 +229,9 @@ test('I’m up to… previews what it would change before anything is written', 
   page,
 }) => {
   // a new account: the first-tracking prompt's "I'm up to…" opens the dialog
+  // (her empty library known here, so the prompt shows)
   await signInAs(context, 'nina');
+  await setLibraryHint(context, 'nina', []);
   await page.goto(SHOW);
   await page.getByRole('button', { name: 'I’m up to…' }).click();
   const upTo = page.getByRole('dialog', {

@@ -25,8 +25,10 @@ export function shouldAskFirstTracking(
  * What the prompt (static shell content, shown to everyone) does once the
  * page knows the viewer: `unknown` keeps the shell's choice (shown, unless
  * this browser's pre-paint hint hid it: signed out, still hydrating, or the
- * viewer's marks not in yet), `ask` shows it even over a stale hint, `hide`
- * takes it away (answered, tracked, or the viewer's marks didn't load).
+ * viewer's marks not in yet), `ask` shows it even over a stale hint (not
+ * over an unknown library: `data-show-prompt="unknown"` keeps it hidden for
+ * the page view, so it never pushes the page down), `hide` takes it away
+ * (answered, tracked, or the viewer's marks didn't load).
  */
 export function promptDecision(
   view:

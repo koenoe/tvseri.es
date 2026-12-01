@@ -1,4 +1,4 @@
-import { USER_DISPLAY_COOKIE_NAME } from '@/auth/cookies';
+import { USER_DISPLAY_COOKIE_NAME, WELCOME_COOKIE_NAME } from '@/auth/cookies';
 import { readCookieUser } from '@/auth/displayUsername';
 import {
   applyOwnerVisitor,
@@ -41,7 +41,8 @@ const json = JSON.stringify;
  *   (`components/ui/viewer/reveal`), and on a profile the owner's or a
  *   visitor's placeholders (`applyOwnerVisitor`);
  * - `applyHtmlHints`: Home, Stats and Plex placeholders, and the show page's
- *   first-tracking prompt (`data-show-prompt`);
+ *   first-tracking prompt (`data-show-prompt`; the welcome cookie says a
+ *   new account, whose library is empty);
  * - `applyRegionHint`: Discover's "Streaming in …" line, on Discover only:
  *   its country name comes from `Intl.DisplayNames`, whose data loads on
  *   first use (6.6ms on a fast desktop, more on a phone, in front of the
@@ -63,4 +64,4 @@ const json = JSON.stringify;
  * first, in their own `try`, so a failing hint can't leave signed-in space
  * hidden. The size is pinned in `viewerHintsScript.test.ts`.
  */
-export const viewerHintsScript = `(function(){var d=document,r=d.documentElement,n=navigator,l=location,s=null,u=(${readCookieUser})(d.cookie,${json(USER_DISPLAY_COOKIE_NAME)}),b=function(c){var t=new CSSStyleSheet;t.replaceSync(c);d.adoptedStyleSheets=[...d.adoptedStyleSheets,t];return t},a=function(c){b(":root{"+c+"}")};try{u&&b(${json(SIGNED_IN_RULE)});(${applyOwnerVisitor})(l.pathname,u,b,${json(VISITOR_RULE)},${json(OWNER_VISITOR_SHEET)},window)}catch(e){}try{s=localStorage}catch(e){}(${applyHtmlHints})(r,l.pathname,u,s,new Date().getUTCFullYear(),${json(LIBRARY_HINT_KEY)},${LIBRARY_HINT_VERSION},${json(PLEX_HINT_KEY)},${PLEX_HINT_VERSION},${json(PROMPT_HINT_KEY)},${PROMPT_HINT_VERSION},${json(WEEK_HINT_KEY)},${WEEK_HINT_VERSION});l.pathname==="/discover"&&(${applyRegionHint})(r,a,s,u,Date.now(),n.language||"",${json(REGION_HINT_KEY)},${REGION_HINT_VERSION},${REGION_HINT_MAX_AGE_MS},${readRegionHint},${regionLine});n.hardwareConcurrency<=4&&!/^Apple/.test(n.vendor)&&r.setAttribute("data-flat-glass","");try{u&&a("--viewer-handle:"+JSON.stringify(u))}catch(e){}})();`;
+export const viewerHintsScript = `(function(){var d=document,r=d.documentElement,n=navigator,l=location,s=null,k=${readCookieUser},u=k(d.cookie,${json(USER_DISPLAY_COOKIE_NAME)}),b=function(c){var t=new CSSStyleSheet;t.replaceSync(c);d.adoptedStyleSheets=[...d.adoptedStyleSheets,t];return t},a=function(c){b(":root{"+c+"}")};try{u&&b(${json(SIGNED_IN_RULE)});(${applyOwnerVisitor})(l.pathname,u,b,${json(VISITOR_RULE)},${json(OWNER_VISITOR_SHEET)},window)}catch(e){}try{s=localStorage}catch(e){}(${applyHtmlHints})(r,l.pathname,u,s,new Date().getUTCFullYear(),${json(LIBRARY_HINT_KEY)},${LIBRARY_HINT_VERSION},${json(PLEX_HINT_KEY)},${PLEX_HINT_VERSION},${json(PROMPT_HINT_KEY)},${PROMPT_HINT_VERSION},${json(WEEK_HINT_KEY)},${WEEK_HINT_VERSION},!!k(d.cookie,${json(WELCOME_COOKIE_NAME)}));l.pathname==="/discover"&&(${applyRegionHint})(r,a,s,u,Date.now(),n.language||"",${json(REGION_HINT_KEY)},${REGION_HINT_VERSION},${REGION_HINT_MAX_AGE_MS},${readRegionHint},${regionLine});n.hardwareConcurrency<=4&&!/^Apple/.test(n.vendor)&&r.setAttribute("data-flat-glass","");try{u&&a("--viewer-handle:"+JSON.stringify(u))}catch(e){}})();`;

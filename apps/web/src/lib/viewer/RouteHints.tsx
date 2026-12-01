@@ -3,7 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useLayoutEffect } from 'react';
 
-import { readDisplayUsername } from '@/auth/displayUsername';
+import { WELCOME_COOKIE_NAME } from '@/auth/cookies';
+import { readCookieUser, readDisplayUsername } from '@/auth/displayUsername';
 
 import {
   applyHtmlHints,
@@ -47,6 +48,7 @@ export default function RouteHints() {
       PROMPT_HINT_VERSION,
       WEEK_HINT_KEY,
       WEEK_HINT_VERSION,
+      readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
     );
   }, [pathname]);
   return null;

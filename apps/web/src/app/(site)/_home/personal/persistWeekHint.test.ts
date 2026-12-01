@@ -27,6 +27,7 @@ const homeWeek = () => {
     1,
     WEEK_HINT_KEY,
     1,
+    false,
   );
   return root.getAttribute('data-home-week');
 };

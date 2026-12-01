@@ -21,7 +21,8 @@ type Props = Readonly<{ seriesId: number; title: string }>;
  * real content in the static shell for everyone: no blank
  * reserve, no skeleton. The pre-paint hint hides it for a viewer who tracks
  * the show or answered it on this browser, and for a visitor who dismissed
- * it here. Signed in, any answer or mark hides it for good; signed out an
+ * it here; for a signed-in viewer whose library this browser doesn't know
+ * yet it stays hidden for the page view (`lib/viewer/htmlHints`). Signed in, any answer or mark hides it for good; signed out an
  * answer asks to sign in (as Watchlist does) and Not now dismisses it on
  * this browser for this series. Leaving because of the viewer, it folds
  * shut (`PromptFold`) and is removed; the page load's own decision removes

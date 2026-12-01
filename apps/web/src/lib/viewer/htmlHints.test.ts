@@ -25,6 +25,8 @@ function run(
     prompt?: string | null;
     /** Home's This week for you hint (`WEEK_HINT_KEY`) */
     week?: string | null;
+    /** The auth callback's welcome cookie: this sign-in created the account */
+    newAccount?: boolean;
     throws?: boolean;
     year?: number;
   }> = {},
@@ -68,9 +70,13 @@ function run(
     PROMPT_HINT_VERSION,
     WEEK_HINT_KEY,
     WEEK_HINT_VERSION,
+    options.newAccount ?? false,
   );
   return { attributes: Object.fromEntries(attributes), removed };
 }
+
+/** Signed in, nothing known of the library here: hidden for this page view */
+const UNKNOWN = { 'data-show-prompt': 'unknown' };
 
 const hint = (over: Record<string, unknown> = {}) =>
   JSON.stringify({
@@ -101,7 +107,7 @@ describe('show library hint (the first-tracking prompt)', () => {
     ).toEqual({ 'data-show-prompt': 'no' });
     expect(
       run('/900004', { cookie: `${COOKIE}=rae`, prompt: answered }).attributes,
-    ).toEqual({});
+    ).toEqual(UNKNOWN);
   });
 
   it('hides it for a visitor who dismissed it here, and keeps that hint', () => {
@@ -114,21 +120,43 @@ describe('show library hint (the first-tracking prompt)', () => {
     expect(result.attributes).toEqual({ 'data-show-prompt': 'no' });
     expect(result.removed).not.toContain(PROMPT_HINT_KEY);
     // a visitor's dismissals are not a signed-in viewer's answers
-    expect(run('/900004', { prompt: dismissed }).attributes).toEqual({});
+    expect(run('/900004', { prompt: dismissed }).attributes).toEqual(UNKNOWN);
     expect(run('/7', { cookie: '', prompt: dismissed }).attributes).toEqual({});
   });
 
   it('is keyed by the viewer: another account never reuses it', () => {
     expect(
       run('/136315', { cookie: `${COOKIE}=rae`, stored: hint() }).attributes,
-    ).toEqual({});
+    ).toEqual(UNKNOWN);
   });
 
-  it('ignores another version, bad JSON and a missing hint', () => {
-    expect(run('/7', { stored: hint({ v: 99 }) }).attributes).toEqual({});
+  it('ignores another version and a missing hint (the library is unknown), and bad JSON', () => {
+    expect(run('/7', { stored: hint({ v: 99 }) }).attributes).toEqual(UNKNOWN);
+    // a corrupt hint: the prompt as before, and the next library load
+    // writes a good one
     expect(run('/7', { stored: '{nope' }).attributes).toEqual({});
     expect(run('/7', { stored: hint({ ids: 'x' }) }).attributes).toEqual({});
-    expect(run('/7', { stored: null }).attributes).toEqual({});
+    expect(run('/7', { stored: null }).attributes).toEqual(UNKNOWN);
+  });
+
+  it('signed in without a library hint: unknown, unless an answer here says no', () => {
+    const answered = JSON.stringify({
+      ids: [900004],
+      u: 'kit',
+      v: PROMPT_HINT_VERSION,
+    });
+    expect(run('/900004', { prompt: answered }).attributes).toEqual({
+      'data-show-prompt': 'no',
+    });
+    expect(run('/7', { prompt: answered }).attributes).toEqual(UNKNOWN);
+  });
+
+  it('a new account (the welcome cookie) has an empty library: the prompt is for it', () => {
+    expect(run('/7', { newAccount: true }).attributes).toEqual({});
+  });
+
+  it('an empty library hint is known: the prompt is for every show', () => {
+    expect(run('/7', { stored: hint({ ids: [] }) }).attributes).toEqual({});
   });
 
   it('sets nothing off a show route', () => {
@@ -146,7 +174,7 @@ describe('show library hint (the first-tracking prompt)', () => {
     ]);
   });
 
-  it('survives storage that throws', () => {
+  it('survives storage that throws, and keeps the prompt (no hint can ever be written)', () => {
     expect(run('/136315', { throws: true }).attributes).toEqual({});
   });
 });

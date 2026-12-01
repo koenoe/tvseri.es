@@ -14,6 +14,14 @@
  *   library hint or they answered it here; signed out, they dismissed it
  *   here (`PROMPT_HINT_KEY`). The prompt is hidden by CSS before the first
  *   paint, so nothing moves when the viewer's marks arrive.
+ *   `data-show-prompt="unknown"`: signed in, and this browser has no library
+ *   hint for the viewer yet (their first page here, a cleared or evicted
+ *   storage). Shown, the prompt would close on a tracked show; hidden and
+ *   opened by their marks, it would push the page down on another: either
+ *   way the page jumps. So it stays hidden for this page view, whatever the
+ *   marks say; the page writes the hint, and the next visit knows. A new
+ *   account (`newAccount`, the callback's welcome cookie) has an empty
+ *   library, so the prompt is for every show.
  * - `data-stats-year="finished|current|future"` on a stats route, from the
  *   year in the path against the current year: a finished year has a Share row.
  * - `data-home-week="none"` on Home, for a signed-in viewer whose This week
@@ -68,6 +76,8 @@ export function applyHtmlHints(
   promptVersion: number,
   weekKey: string,
   weekVersion: number,
+  /** this sign-in created the account (the welcome cookie): nothing tracked */
+  newAccount: boolean,
 ): void {
   try {
     for (const name of [
@@ -137,6 +147,9 @@ export function applyHtmlHints(
       listed(read(promptKey, promptVersion, user))
     ) {
       noPrompt();
+    } else if (!newAccount && !library) {
+      // read without a throw, so a hint would be kept here: the page writes it
+      root.setAttribute('data-show-prompt', 'unknown');
     }
   } catch {
     // no storage, no hint: the page draws without it

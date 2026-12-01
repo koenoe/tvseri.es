@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 2,941 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 3,030 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -56,12 +56,14 @@ describe('the pre-paint script (inlined in every document)', () => {
       mangle: true,
     });
     // The one pinned limit: grow it only on purpose. Per hint
-    // (minified): cookie read 163, Home (and its This week hint, 48)/show prompt/Stats/Plex 1,071, region
+    // (minified): cookie read 163, Home (and its This week hint, 48)/show
+    // prompt (85 of it: the unknown library, the welcome cookie's new
+    // account)/Stats/Plex 1,156, region
     // about 830 (its line carries the English "the" rule; 26 keep it to
     // Discover, off every other first paint), the signed-in
     // rule and owner/visitor about 430, the wrapper (keys, storage, the
     // stylesheet helpers, the header's handle and flat-glass flag) about 430.
-    expect(code.length).toBeLessThanOrEqual(2945);
+    expect(code.length).toBeLessThanOrEqual(3030);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);
@@ -207,5 +209,26 @@ describe('the pre-paint script (inlined in every document)', () => {
     }
     expect([...new Set(writes)]).toEqual(['attributes:HTML']);
     document.documentElement.removeAttribute('data-show-prompt');
+  });
+});
+
+describe('the show prompt without a library hint', () => {
+  afterEach(() => {
+    setCookie('__tvseries_welcome=; path=/; max-age=0');
+    document.documentElement.removeAttribute('data-show-prompt');
+  });
+
+  it('hides it for this page view, but not for a new account (the welcome cookie)', () => {
+    signIn('kit');
+    window.history.replaceState(null, '', '/136315/the-bear');
+    run();
+    expect(document.documentElement.getAttribute('data-show-prompt')).toBe(
+      'unknown',
+    );
+    setCookie('__tvseries_welcome=1; path=/');
+    run();
+    expect(document.documentElement.hasAttribute('data-show-prompt')).toBe(
+      false,
+    );
   });
 });

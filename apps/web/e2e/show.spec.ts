@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { signInAs } from './helpers/session';
+import { setLibraryHint, signInAs } from './helpers/session';
 import { phoneScrollbars } from './helpers/viewport';
 
 /**
@@ -198,6 +198,9 @@ test.describe('viewer', () => {
     page,
   }) => {
     await signInAs(context, 'nina');
+    // her (empty) library is known on this browser: without it the prompt
+    // stays hidden for the page view (`data-show-prompt="unknown"`)
+    await setLibraryHint(context, 'nina', []);
     await page.goto('/136315/the-bear');
     const prompt = page
       .getByRole('group', { name: 'Where are you in this series?' })
@@ -315,6 +318,7 @@ test.describe('the prompt animates away', () => {
     page,
   }) => {
     await signInAs(context, 'nina');
+    await setLibraryHint(context, 'nina', []);
     await page.goto('/136315/the-bear');
     const frame = page.locator('[data-prompt]');
     // live once her marks are in (the shell's prompt hydrated and asks)

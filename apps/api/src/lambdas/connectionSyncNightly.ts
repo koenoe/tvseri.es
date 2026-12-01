@@ -3,6 +3,7 @@ import { createLimiter } from '@tvseri.es/utils';
 
 import { queueSync } from '@/lib/connections/request';
 import {
+  dropExpiredSession,
   holdsLegacySecret,
   type LinkedConnection,
   linkedConnections,
@@ -24,13 +25,16 @@ const AT_ONCE = 10;
  * service is never queued: its token lasts hours, and only the member's
  * Sync now hands over another. A refresh token one sealed before manual
  * sync is deleted on the way, unopened (`scrubbed`): idempotent, so the
- * first night after the release clears every one. A run already queued
+ * first night after the release clears every one. So is a handed-over token
+ * that has run out (`expired`): one a Connect left with no sync after it,
+ * or a run that stalled. A run already queued
  * is busy, not an error. A failed scan throws so EventBridge retries the night; the claims
  * make a second queue harmless.
  */
 export const handler = async () => {
   const counts = {
     busy: 0,
+    expired: 0,
     failed: 0,
     manual: 0,
     queued: 0,
@@ -66,6 +70,12 @@ export const handler = async () => {
           (await scrubLegacySecret(connection.userId, connection.service))
         ) {
           counts.scrubbed += 1;
+        } else if (
+          connection.secretExpiresAt !== undefined &&
+          connection.secretExpiresAt < Date.now() &&
+          (await dropExpiredSession(connection.userId, connection.service))
+        ) {
+          counts.expired += 1;
         }
         continue;
       }

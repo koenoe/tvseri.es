@@ -370,6 +370,27 @@ const LinkedSchema = v.object({
 
 export type LinkedConnection = Readonly<v.InferOutput<typeof LinkedSchema>>;
 
+/**
+ * Deletes a manual-sync service's handed-over token once it has run out:
+ * one a Connect left with no sync after it, or a run that stalled. A run
+ * still holding it would fail on it anyway. Idempotent: only while it's
+ * still that one, and run out
+ */
+export const dropExpiredSession = (
+  userId: string,
+  service: ConnectionService,
+  now = Date.now(),
+): Promise<boolean> =>
+  writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'secretExpiresAt < :now',
+      ExpressionAttributeValues: marshall({ ':now': now }),
+      Key: marshall(connectionKey(userId, service)),
+      TableName: table(),
+      UpdateExpression: 'REMOVE secret, secretExpiresAt',
+    }),
+  );
+
 /** A linked connection still holding a refresh token sealed before manual sync */
 export const holdsLegacySecret = (connection: LinkedConnection): boolean =>
   isLegacySecret(connection);

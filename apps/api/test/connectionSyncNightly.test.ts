@@ -55,6 +55,7 @@ describe('the nightly connection sync', () => {
 
     expect(await handler()).toEqual({
       busy: 0,
+      expired: 0,
       failed: 0,
       manual: 0,
       queued: 2,
@@ -95,6 +96,29 @@ describe('the nightly connection sync', () => {
         ?.secret;
     expect(secretOf('USER_A')).toBe('v1.sealed');
     expect(secretOf('USER_B')).toBeUndefined();
+  });
+
+  // A Connect with no sync after it, or a run that stalled, leaves a token
+  // no run will read: gone once it has run out
+  it('deletes a manual-sync service’s token once it has run out', async () => {
+    for (const [userId, expiresAt] of [
+      ['USER_A', Date.now() - 1000],
+      ['USER_B', Date.now() + 3_600_000],
+    ] as const) {
+      await link(userId, 'ok', 1, 'disney');
+      await saveConnection({
+        ...((await getConnection(userId, 'disney')) ?? fail()),
+        secret: 'v1.sealed',
+        secretExpiresAt: expiresAt,
+      });
+    }
+    expect(await handler()).toMatchObject({ expired: 1, manual: 2 });
+    const items = db.dump('Connections') as Array<Record<string, unknown>>;
+    const itemOf = (userId: string) =>
+      items.find((item) => item.userId === userId && item.service === 'disney');
+    expect(itemOf('USER_A')).not.toHaveProperty('secret');
+    expect(itemOf('USER_A')).not.toHaveProperty('secretExpiresAt');
+    expect(itemOf('USER_B')?.secret).toBe('v1.sealed');
   });
 
   // HBO Max's run then asks only about candidates, between weekly sweeps

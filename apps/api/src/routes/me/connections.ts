@@ -110,6 +110,8 @@ app.delete(
 
 const SERVICE = `/${SERVICE_PARAM}`;
 
+const NO_MARKS = { recent: [], week: [] } as const;
+
 const NOT_CONNECTED: ConnectionStatus = {
   connected: false,
   lastSyncedAt: null,
@@ -133,12 +135,22 @@ app.get(SERVICE, serviceParam, async (c) => {
   if (!connection) {
     return c.json(NOT_CONNECTED);
   }
+  // Every play a sync wrote is no newer than the newest it read (kept as
+  // `syncedThrough`, and the run's `newest` while it goes): the card reads
+  // from there down, and reads nothing while no sync has read a play
+  const through = Math.max(
+    connection.syncedThrough ?? 0,
+    connection.sync?.newest ?? 0,
+  );
   const [marks, unresolvedCount] = await Promise.all([
-    getMarksByProvider({
-      importIdPrefix: syncTagPrefix(service),
-      providerName: READERS[service].watchProvider.name,
-      userId: user.id,
-    }),
+    through > 0
+      ? getMarksByProvider({
+          importIdPrefix: syncTagPrefix(service),
+          providerName: READERS[service].watchProvider.name,
+          through,
+          userId: user.id,
+        })
+      : NO_MARKS,
     countUnresolved(user.id, service),
   ]);
   return c.json({

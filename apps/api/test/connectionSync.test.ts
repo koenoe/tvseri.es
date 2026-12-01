@@ -39,6 +39,7 @@ import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { lambdaContext } from './lambdaContext';
 import { seedLibrary } from './library';
+import { measureReads } from './readUnits';
 import { API_KEY, request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -804,6 +805,58 @@ describe('a sync run', () => {
     );
     expect(watched()).toHaveLength(1);
     expect((await status()).recent).toEqual([]);
+  });
+
+  // The card is read every few seconds while a link or a sync is under way:
+  // a scan of thousands of other marks per read was 1 Dec's 100k gsi2 reads
+  describe('the card’s plays', () => {
+    /** `count` hand marks of show 9, one a minute up to `newest` */
+    const seedHandMarks = (count: number, newest: number) =>
+      db.seed(
+        'Watched',
+        Array.from({ length: count }, (_, index) => {
+          const at = newest - index * 60_000;
+          const sk = `SERIES#9#S001#E${String(index + 1).padStart(4, '0')}`;
+          return {
+            episodeNumber: index + 1,
+            gsi2pk: `USER#${USER_ID}#WATCHED`,
+            gsi2sk: at,
+            pk: `USER#${USER_ID}`,
+            seasonNumber: 1,
+            seriesId: 9,
+            sk,
+            source: 'here',
+            title: 'Elsewhere',
+            userId: USER_ID,
+            watchedAt: at,
+          };
+        }),
+      );
+
+    it('reads no history while the connection has synced nothing', async () => {
+      await seedConnection();
+      seedHandMarks(3000, NOW);
+      const { report, result } = await measureReads(status);
+      expect(result.recent).toEqual([]);
+      expect(result.week).toEqual([]);
+      expect(report.rru.Watched ?? 0).toBe(0);
+    });
+
+    it('reads from the newest synced play down, past newer marks from elsewhere', async () => {
+      await seedConnection();
+      pages = [
+        [episode(101, 'Show One', 'Season 1', 'Episode 2', NOW - 30 * DAY)],
+      ];
+      await syncNow();
+      expect(await runQueued()).toBe('done');
+      seedHandMarks(3000, NOW);
+      const { report, result } = await measureReads(status);
+      expect(result.recent).toEqual([
+        expect.objectContaining({ episodeNumber: 2, seriesId: 1 }),
+      ]);
+      expect(result.week).toEqual([]);
+      expect(report.rru.Watched).toBeLessThan(5);
+    });
   });
 
   it('keeps the date of an episode already marked on another date', async () => {

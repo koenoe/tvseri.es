@@ -968,16 +968,21 @@ const toRecent = ({
  * 200 media server marks are in, or 2,000 marks were read: only a week with
  * more hand marks than that loses its oldest days. Past the week it reads on
  * until `recent` is full, so a service whose plays are all older (a first
- * sync of last year's) still shows its latest.
+ * sync of last year's) still shows its latest. `through` starts the read at
+ * that time instead of the newest mark: a sync's newest play, so the marks
+ * made since from elsewhere are never read.
  */
 export const getMarksByProvider = async ({
   importIdPrefix,
   providerName,
+  through,
   userId,
 }: Readonly<{
   /** Only marks whose import id starts with this (a sync's tag) */
   importIdPrefix?: string;
   providerName: string;
+  /** No mark of the provider is newer than this (epoch ms) */
+  through?: number;
   userId: string;
 }>): Promise<
   Readonly<{
@@ -1003,12 +1008,16 @@ export const getMarksByProvider = async ({
       ':pk': historyIndexPk(userId),
       ':provider': providerName,
       ...(importIdPrefix && { ':importIdPrefix': importIdPrefix }),
+      ...(through !== undefined && { ':through': through }),
     }),
     FilterExpression: importIdPrefix
       ? '#p = :provider AND begins_with(#i, :importIdPrefix)'
       : '#p = :provider',
     IndexName: 'gsi2',
-    KeyConditionExpression: 'gsi2pk = :pk',
+    KeyConditionExpression:
+      through === undefined
+        ? 'gsi2pk = :pk'
+        : 'gsi2pk = :pk AND gsi2sk <= :through',
     Limit: SCROBBLE_PAGE,
     ProjectionExpression: '#sid, #t, #s, #e, #et, #w',
     ScanIndexForward: false,

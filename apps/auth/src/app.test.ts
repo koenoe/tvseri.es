@@ -520,6 +520,47 @@ describe('limits beyond one code', () => {
       ).toContain('Check your email');
     });
 
+    it('sends at most 30 codes a day from one network, whatever the hour', async () => {
+      // From midnight, so three hours of ten sends stay in one UTC day
+      vi.useFakeTimers({
+        now: Math.floor(Date.now() / DAY) * DAY,
+        toFake: ['Date'],
+      });
+      const test = createTestApp();
+      const HOUR = 60 * 60 * 1000;
+      for (let hour = 0; hour < 3; hour++) {
+        for (let i = 0; i < 10; i++) {
+          const html = await (
+            await visitor(test, `2001:db8:85a3:${hour}${i}::1:443`)
+          ).request(`user${hour}-${i}@example.com`);
+          expect(html, `hour ${hour}, send ${i + 1}`).toContain(
+            'Check your email',
+          );
+        }
+        vi.setSystemTime(Date.now() + HOUR);
+      }
+      // A new hour, but the network's day is spent
+      expect(
+        await (await visitor(test, '2001:db8:85a3::9:443')).request(
+          'new@example.com',
+        ),
+      ).toContain('Email codes are paused for now.');
+      expect(test.mail).toHaveLength(30);
+      // Another network still sends
+      expect(
+        await (await visitor(test, '198.51.100.10:443')).request(
+          'new@example.com',
+        ),
+      ).toContain('Check your email');
+      // And the network sends again the next day
+      vi.setSystemTime(Date.now() + DAY);
+      expect(
+        await (await visitor(test, '2001:db8:85a3::9:443')).request(
+          'later@example.com',
+        ),
+      ).toContain('Check your email');
+    });
+
     it('says so on the code page when a resend is refused', async () => {
       vi.useFakeTimers({ now: midday(), toFake: ['Date'] });
       const test = createTestApp();

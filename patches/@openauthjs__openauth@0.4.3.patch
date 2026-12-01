@@ -138,10 +138,10 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa
      url.searchParams.set("error_description", oauth.description);
      return c.redirect(url.toString());
 diff --git a/dist/esm/provider/code.js b/dist/esm/provider/code.js
-index 7cee307550b3d50b49bd3054b517da0d9bd037f8..c299caf514cb00a853528747514cb972f0e2ed92 100644
+index 7cee307550b3d50b49bd3054b517da0d9bd037f8..4969c22a2ed306d3e4dc81ff9e1936edee1092ae 100644
 --- a/dist/esm/provider/code.js
 +++ b/dist/esm/provider/code.js
-@@ -1,13 +1,56 @@
+@@ -1,13 +1,59 @@
  // src/provider/code.ts
 +// tvseri.es patch: every sent code is an item in the issuer storage,
 +// ["oauth:otp", claim, nonce] = { code, issuedAt } plus an attempt counter;
@@ -160,8 +160,10 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..c299caf514cb00a853528747514cb972
 +// - tries per claim per UTC day (MAX_DAILY_TRIES): 5 tries per code and 5
 +//   codes per 15 minutes alone would allow thousands of guesses a day; at
 +//   the cap the claim gets no code and no try until the next day;
-+// - sends per source per hour (MAX_SOURCE_SENDS), the source being what
-+//   `config.source(req)` names (the app: the viewer's IP address);
++// - sends per source per hour (MAX_SOURCE_SENDS) and per UTC day
++//   (MAX_SOURCE_DAILY_SENDS), the source being what `config.source(req)`
++//   names (the app: the viewer's network); the day cap keeps any one
++//   network to a small share of `config.dailySends`;
 +// - sends per UTC day in all (`config.dailySends`), so nobody can have us
 +//   mail any number of addresses.
 +import { Storage } from "../storage/storage.js";
@@ -174,6 +176,7 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..c299caf514cb00a853528747514cb972
 +var MAX_DAILY_TRIES = 20;
 +var SOURCE_WINDOW = 60 * 60;
 +var MAX_SOURCE_SENDS = 10;
++var MAX_SOURCE_DAILY_SENDS = 30;
 +// The current fixed window of `seconds`, for a counter's key
 +function windowOf(seconds) {
 +  return String(Math.floor(Date.now() / (seconds * 1e3)));
@@ -198,7 +201,7 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..c299caf514cb00a853528747514cb972
        async function transition(c, next, fd, err) {
          await ctx.set(c, "provider", 60 * 60 * 24, next);
          const resp = ctx.forward(c, await config.request(c.req.raw, next, fd, err));
-@@ -27,25 +70,83 @@ function CodeProvider(config) {
+@@ -27,25 +73,85 @@ function CodeProvider(config) {
          if (action === "request" || action === "resend") {
            const claims = Object.fromEntries(fd);
            delete claims.action;
@@ -225,6 +228,8 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..c299caf514cb00a853528747514cb972
 +          // can't overshoot; a send that then fails still counts.
 +          const source = config.source?.(c.req.raw);
 +          if (source && await Storage.count(storage, ["oauth:otp-source", source, windowOf(SOURCE_WINDOW)], MAX_SOURCE_SENDS, SOURCE_WINDOW) === undefined)
++            return transition(c, fallback, fd, { type: "send_limited" });
++          if (source && await Storage.count(storage, ["oauth:otp-source-day", source, windowOf(DAY)], MAX_SOURCE_DAILY_SENDS, DAY) === undefined)
 +            return transition(c, fallback, fd, { type: "send_limited" });
 +          if (config.dailySends !== undefined && await Storage.count(storage, ["oauth:otp-day", windowOf(DAY)], config.dailySends, DAY) === undefined)
 +            return transition(c, fallback, fd, { type: "send_limited" });
@@ -531,10 +536,10 @@ index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..78db474a43f96d0c5eec94457fdf52b4
       * @internal
       */
 diff --git a/dist/types/provider/code.d.ts b/dist/types/provider/code.d.ts
-index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..4365ee5e6eb69dba589ae08fdb456a0dbdea23e2 100644
+index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..7fc7e94ac0afac4646c3d8d917159df1d47a4289 100644
 --- a/dist/types/provider/code.d.ts
 +++ b/dist/types/provider/code.d.ts
-@@ -6,6 +6,25 @@ export interface CodeProviderConfig<Claims extends Record<string, string> = Reco
+@@ -6,6 +6,26 @@ export interface CodeProviderConfig<Claims extends Record<string, string> = Reco
       * @default 6
       */
      length?: number;
@@ -549,7 +554,8 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..4365ee5e6eb69dba589ae08fdb456a0d
 +    checkClaims?: (claims: Claims) => Promise<CodeProviderError | undefined>;
 +    /**
 +     * tvseri.es patch: who is asking for a code (an IP address, say); each
-+     * source gets 10 sends an hour. Without one only `dailySends` applies.
++     * source gets 10 sends an hour and 30 a day. Without one only
++     * `dailySends` applies.
 +     */
 +    source?: (req: Request) => string | undefined;
 +    /**
@@ -560,7 +566,7 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..4365ee5e6eb69dba589ae08fdb456a0d
      /**
       * The request handler to generate the UI for the code flow.
       *
-@@ -46,7 +65,8 @@ export type CodeProviderState = {
+@@ -46,7 +66,8 @@ export type CodeProviderState = {
  } | {
      type: "code";
      resend?: boolean;
@@ -570,7 +576,7 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..4365ee5e6eb69dba589ae08fdb456a0d
      claims: Record<string, string>;
  };
  /**
-@@ -56,6 +76,11 @@ export type CodeProviderState = {
+@@ -56,6 +77,11 @@ export type CodeProviderState = {
   * | ----- | ----------- |
   * | `invalid_code` | The code is invalid. |
   * | `invalid_claim` | The _claim_, email or phone number, is invalid. |
@@ -582,7 +588,7 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..4365ee5e6eb69dba589ae08fdb456a0d
   */
  export type CodeProviderError = {
      type: "invalid_code";
-@@ -63,6 +88,16 @@ export type CodeProviderError = {
+@@ -63,6 +89,16 @@ export type CodeProviderError = {
      type: "invalid_claim";
      key: string;
      value: string;
@@ -615,3 +621,4 @@ index 6dfc5e2de18093fa6e8bfd5147034f6ff3df3784..a67a15494f397ce076c8c7a3cfe2476b
 +    function count(adapter: StorageAdapter, key: string[], max: number, ttl: number, step?: number): Promise<number | undefined>;
  }
  //# sourceMappingURL=storage.d.ts.map
+\ No newline at end of file

@@ -139,10 +139,11 @@ describe('ServicesEditor', () => {
             syncFacts={Promise.resolve({
               bbc: { linked: true, tone: 'syncing', words: 'Syncing' },
               disney: {
+                after: ' · manual sync',
                 at: Date.UTC(2026, 10, 28, 12),
                 linked: true,
                 tone: 'quiet',
-                words: 'Manual sync · last synced ',
+                words: 'Synced ',
               },
               hbomax: { linked: false },
               netflix: {
@@ -184,7 +185,8 @@ describe('ServicesEditor', () => {
     it('says a manual-sync service syncs by hand, and when it last did', async () => {
       extensionCheck = 'present';
       await show();
-      expect(screen.getByText(/^Manual sync · last synced/)).toBeDefined();
+      // the moment fills in after hydration, inside the same line
+      expect(document.body.textContent).toMatch(/Synced \S[^·]* · manual sync/);
       expect(
         screen.getByRole('link', { name: 'Manage Disney+ in Connected apps' }),
       ).toBeDefined();

@@ -98,14 +98,15 @@ describe('rowSyncFacts: each service’s line in Your services, from the cards�
 });
 
 describe('a manual-sync service (Disney+)', () => {
-  it('says it syncs by hand and when it last did, never Syncing, in the quiet tone', () => {
+  it('says when it last synced first, then that it syncs by hand, never Syncing, in the quiet tone', () => {
     expect(
       rowSyncFacts({ disney: status({ lastSyncedAt: 5 }) }).disney,
     ).toEqual({
+      after: ' · manual sync',
       at: 5,
       linked: true,
       tone: 'quiet',
-      words: 'Manual sync · last synced ',
+      words: 'Synced ',
     });
   });
 
@@ -116,7 +117,7 @@ describe('a manual-sync service (Disney+)', () => {
     ).toEqual({
       linked: true,
       tone: 'quiet',
-      words: 'Manual sync · never synced',
+      words: 'Never synced · manual sync',
     });
   });
 
@@ -132,6 +133,27 @@ describe('a manual-sync service (Disney+)', () => {
 });
 
 describe('rowSyncLine: a linked service Where to watch can’t show in the region', () => {
+  it('says so after a manual sync’s date and words', () => {
+    expect(
+      rowSyncLine(
+        {
+          after: ' · manual sync',
+          at: 5,
+          linked: true,
+          tone: 'quiet',
+          words: 'Synced ',
+        },
+        false,
+        'the Netherlands',
+      ),
+    ).toEqual({
+      at: 5,
+      tail: ' · manual sync · not on Where to watch in the Netherlands',
+      tone: 'quiet',
+      words: 'Synced ',
+    });
+  });
+
   const syncing = { linked: true, tone: 'syncing', words: 'Syncing' } as const;
 
   it('says so after its state, in the quiet tone', () => {

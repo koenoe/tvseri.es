@@ -21,6 +21,8 @@ export type RowSyncTone = 'problem' | 'quiet' | 'syncing' | 'waiting';
 export type RowSyncFact =
   | Readonly<{ linked: false }>
   | Readonly<{
+      /** Words after the moment */
+      after?: string;
       at?: number;
       linked: true;
       tone: RowSyncTone;
@@ -54,13 +56,15 @@ const linkedFact = (
   // A manual-sync service syncs only at Sync now: never Syncing, and an old
   // date is normal, not a problem
   if (isManualSync(service)) {
+    // The date first: on a phone's one line it's the part that matters
     return status.lastSyncedAt === null
-      ? { linked: true, tone: 'quiet', words: 'Manual sync · never synced' }
+      ? { linked: true, tone: 'quiet', words: 'Never synced · manual sync' }
       : {
+          after: ' · manual sync',
           at: status.lastSyncedAt,
           linked: true,
           tone: 'quiet',
-          words: 'Manual sync · last synced ',
+          words: 'Synced ',
         };
   }
   if (state === 'wait') {
@@ -105,14 +109,14 @@ export function rowSyncLine(
   inRegion: boolean,
   place: string,
 ): Readonly<{ at?: number; tail: string; tone: RowSyncTone; words: string }> {
-  const { at, tone, words } = fact;
+  const { after = '', at, tone, words } = fact;
   const kept = at === undefined ? { tone, words } : { at, tone, words };
   if (inRegion || tone === 'problem') {
-    return { ...kept, tail: '' };
+    return { ...kept, tail: after };
   }
   return {
     ...kept,
-    tail: ` · not on Where to watch in ${place}`,
+    tail: `${after} · not on Where to watch in ${place}`,
     tone: 'quiet',
   };
 }

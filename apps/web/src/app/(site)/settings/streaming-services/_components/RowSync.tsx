@@ -151,7 +151,7 @@ function ManualLine({
   const { check } = useExtension(service, true, browser);
   const shown =
     check === 'outdated' && line.tone !== 'problem'
-      ? { tail: line.tail, tone: line.tone, words: 'Update the extension' }
+      ? { tail: '', tone: line.tone, words: 'Update the extension' }
       : line;
   return <LineWords line={shown} service={service} />;
 }

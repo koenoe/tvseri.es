@@ -97,25 +97,27 @@ export default function GoDeeperCard({
   const total = `All ${formatCappedCount(card.total)}`;
   const button = `${card.to.name} · ${count}`;
   const kicker = `No. ${card.from.rank} this week`;
-  const posters = card.items.slice(0, 3).map((show) => (
-    <PosterTile
-      id={show.id}
-      key={show.id}
-      overlay={<WatchedOverlay id={show.id} />}
-      poster={show.poster}
-      sizes={POSTER_SIZES}
-      slug={show.slug}
-      title={show.title}
-    >
-      <div className="max-xl:hidden">
-        <PosterCaption title={show.title}>
-          <CaptionFacts
-            facts={[{ glyph: calendarGlyph, text: String(show.year ?? '') }]}
-          />
-        </PosterCaption>
-      </div>
-    </PosterTile>
-  ));
+  const posters = card.items.slice(0, 3).map((show) => {
+    const overlay = <WatchedOverlay id={show.id} />;
+    const facts = [{ glyph: calendarGlyph, text: String(show.year ?? '') }];
+    return (
+      <PosterTile
+        id={show.id}
+        key={show.id}
+        overlay={overlay}
+        poster={show.poster}
+        sizes={POSTER_SIZES}
+        slug={show.slug}
+        title={show.title}
+      >
+        <div className="max-xl:hidden">
+          <PosterCaption title={show.title}>
+            <CaptionFacts facts={facts} />
+          </PosterCaption>
+        </div>
+      </PosterTile>
+    );
+  });
   return (
     <article aria-label={label} className={GO_DEEPER_CARD}>
       {/* phones and tablets: from → to, side by side */}

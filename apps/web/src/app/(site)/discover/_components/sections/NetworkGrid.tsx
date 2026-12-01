@@ -16,21 +16,36 @@ const LOGO_HEIGHT_2X = 34;
 const STRIP_CARD =
   'flex h-20 flex-col items-center justify-center gap-2 rounded-12 bg-white/4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]';
 
+/** The logo, 17px tall, its width from its own ratio before it loads */
+function StripWordmark({
+  name,
+  wordmark,
+}: Readonly<{
+  name: string;
+  wordmark: NonNullable<HubTileView['wordmark']>;
+}>) {
+  const width = Math.round(LOGO_HEIGHT_2X * wordmark.ratio);
+  const sizes = `${Math.round((LOGO_HEIGHT_2X / 2) * wordmark.ratio)}px`;
+  return (
+    <NetworkWordmark
+      alt={name}
+      className="h-4.25 w-auto max-w-18"
+      height={LOGO_HEIGHT_2X}
+      silhouette={wordmark.silhouette}
+      sizes={sizes}
+      src={wordmark.src}
+      width={width}
+    />
+  );
+}
+
 /** A phone's network: its logo (or name) and count, no art, like a streaming-service picker */
 export function NetworkLogo({ tile }: Readonly<{ tile: HubTileView }>) {
   const { wordmark } = tile;
   return (
     <Link className={STRIP_CARD} href={tile.href}>
       {wordmark ? (
-        <NetworkWordmark
-          alt={tile.name}
-          className="h-4.25 w-auto max-w-18"
-          height={LOGO_HEIGHT_2X}
-          silhouette={wordmark.silhouette}
-          sizes={`${Math.round((LOGO_HEIGHT_2X / 2) * wordmark.ratio)}px`}
-          src={wordmark.src}
-          width={Math.round(LOGO_HEIGHT_2X * wordmark.ratio)}
-        />
+        <StripWordmark name={tile.name} wordmark={wordmark} />
       ) : (
         <span className="text-meta font-semibold">{tile.name}</span>
       )}

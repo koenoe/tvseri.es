@@ -44,17 +44,18 @@ export default function BecauseYouWatchedRow({
     >
       {data.items.map(({ reason, series }) => {
         const line = reasonLine(reason, source.title);
-        const glyph = REASON_GLYPH[reason.kind];
+        const facts = [{ glyph: REASON_GLYPH[reason.kind], text: line }];
+        const overlay = <WatchedOverlay id={series.id} />;
         return (
           <PosterTile
             id={series.id}
             key={series.id}
-            overlay={<WatchedOverlay id={series.id} />}
+            overlay={overlay}
             poster={series.posterImage}
             slug={series.slug}
             title={series.title}
           >
-            <CaptionFacts facts={[{ glyph, text: line }]} />
+            <CaptionFacts facts={facts} />
           </PosterTile>
         );
       })}

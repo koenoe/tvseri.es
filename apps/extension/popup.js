@@ -74,6 +74,27 @@ const config = () => SERVICES[service];
 
 let pending = null;
 
+// The worker hears over this port which site request the popup shows, so
+// the site can say whether the popup is open on it; the port closing is the
+// popup closing
+let port = null;
+let shown = null;
+const RECONNECT_MS = 250;
+const connect = () => {
+  port = chrome.runtime.connect({ name: 'popup' });
+  port.postMessage({ showing: shown });
+  // The worker stops when idle, closing the port: a new one starts it
+  // again. Posting to the closed one would throw meanwhile
+  port.onDisconnect.addListener(() => {
+    port = null;
+    setTimeout(connect, RECONNECT_MS);
+  });
+};
+const show = (code) => {
+  shown = code;
+  port?.postMessage({ showing: code });
+};
+
 let busy = false;
 
 // While a link is sent: Continue says so, Cancel and the code hold still
@@ -251,6 +272,7 @@ const checkIfFull = () => {
 // Right after a link (`fresh`) nothing has synced yet: the first sync is the
 // viewer's, from its card (How far back, then Sync now); nightly runs follow
 const showDone = (profile, fresh) => {
+  show(null);
   pair.hidden = true;
   done.hidden = false;
   back.hidden = false;
@@ -281,6 +303,7 @@ const showPair = () => {
   otp.classList.remove('bad');
   input.removeAttribute('aria-invalid');
   input.value = pending?.code ?? '';
+  show(pending?.code ?? null);
   if (pending) {
     title.focus();
   } else {
@@ -331,6 +354,7 @@ const showHome = async () => {
   service = null;
   pending = null;
   verdict = null;
+  show(null);
   view.hidden = true;
   home.hidden = false;
   await chrome.storage.local.remove(SERVICE_KEY);
@@ -339,6 +363,7 @@ const showHome = async () => {
 };
 
 const init = async () => {
+  connect();
   // Else the service left open last, so a code typed after a trip to the
   // site lands where it was
   const request = await readPending();

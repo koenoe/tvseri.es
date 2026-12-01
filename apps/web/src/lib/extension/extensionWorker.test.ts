@@ -57,6 +57,48 @@ const area = () => {
 const ignore = { addListener: () => undefined };
 
 type InstalledListener = (details: Readonly<{ reason: string }>) => unknown;
+
+/** A port the popup holds to the worker, as Chrome hands it over */
+type Port = Readonly<{
+  disconnect: () => void;
+  name: string;
+  onDisconnect: Readonly<{ addListener: (listener: () => void) => void }>;
+  onMessage: Readonly<{
+    addListener: (listener: (message: unknown) => void) => void;
+  }>;
+  post: (message: unknown) => void;
+  sender: Readonly<{ id: string }>;
+}>;
+const connectListeners: Array<(port: Port) => void> = [];
+/** Every port a test opened, closed after it */
+const ports: Array<Port> = [];
+
+/** The popup opening: a port to the worker, from `sender` */
+const connectPopup = (sender = 'self', name = 'popup'): Port => {
+  const onMessage: Array<(message: unknown) => void> = [];
+  const onDisconnect: Array<() => void> = [];
+  const port: Port = {
+    disconnect: () => {
+      for (const listener of onDisconnect) {
+        listener();
+      }
+    },
+    name,
+    onDisconnect: { addListener: (listener) => onDisconnect.push(listener) },
+    onMessage: { addListener: (listener) => onMessage.push(listener) },
+    post: (message) => {
+      for (const listener of onMessage) {
+        listener(message);
+      }
+    },
+    sender: { id: sender },
+  };
+  for (const listener of connectListeners) {
+    listener(port);
+  }
+  ports.push(port);
+  return port;
+};
 const installedListeners: Array<InstalledListener> = [];
 
 const NETFLIX_ID = {
@@ -151,6 +193,10 @@ const chrome = {
   runtime: {
     getManifest: () => ({ version: '0.1.0' }),
     id: 'self',
+    onConnect: {
+      addListener: (listener: (port: Port) => void) =>
+        connectListeners.push(listener),
+    },
     onInstalled: {
       addListener: (listener: InstalledListener) =>
         installedListeners.push(listener),
@@ -620,6 +666,9 @@ describe('the site asking after its request', () => {
   afterEach(async () => {
     finishLink?.();
     finishLink = null;
+    for (const port of ports.splice(0)) {
+      port.disconnect();
+    }
     for (let turn = 0; turn < 5; turn++) {
       await settle();
     }
@@ -696,6 +745,14 @@ describe('the site asking after its request', () => {
       },
       { phase: 'replaced', state: 'gone' },
     ],
+    [
+      'open',
+      async () => {
+        await handOver('4829');
+        connectPopup().post({ showing: '4829' });
+      },
+      { phase: 'open', state: 'waiting' },
+    ],
     ['gone', async () => undefined, { phase: 'gone', state: 'gone' }],
   ];
 
@@ -721,8 +778,24 @@ describe('the site asking after its request', () => {
       new URL('../../../../extension/consent.js', import.meta.url).href
     )) as Readonly<{ REQUEST_PHASES: ReadonlyArray<string> }>;
     expect([...REQUEST_PHASES].sort()).toEqual(
-      [...PHASES.map(([phase]) => phase), 'open'].sort(),
+      PHASES.map(([phase]) => phase).sort(),
     );
+  });
+
+  // The site can offer "Open it again" only once it knows the popup is gone
+  it('waits again once the popup closes without a choice', async () => {
+    await handOver('4829');
+    const popup = connectPopup();
+    popup.post({ showing: '4829' });
+    popup.disconnect();
+    expect(await stateOf('4829')).toMatchObject({ phase: 'waiting' });
+  });
+
+  it('hears only its own popup about what it shows', async () => {
+    await handOver('4829');
+    connectPopup('someone-else').post({ showing: '4829' });
+    connectPopup('self', 'other').post({ showing: '4829' });
+    expect(await stateOf('4829')).toMatchObject({ phase: 'waiting' });
   });
 
   // "Open it again" on the site sends the same code: the request keeps its

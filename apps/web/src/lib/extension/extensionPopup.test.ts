@@ -73,8 +73,44 @@ type StorageListener = (
 ) => void;
 const storageListeners: Array<StorageListener> = [];
 
+/** The popup's ports to the worker, newest last */
+const ports: Array<{
+  disconnect: () => void;
+  name: string;
+  posted: Array<unknown>;
+}> = [];
+const connect = vi.fn(({ name }: Readonly<{ name: string }>) => {
+  const onDisconnect: Array<() => void> = [];
+  let open = true;
+  const port = {
+    // The worker's end going away (it stopped), as the popup hears it
+    disconnect: () => {
+      open = false;
+      for (const listener of onDisconnect) {
+        listener();
+      }
+    },
+    name,
+    onDisconnect: {
+      addListener: (listener: () => void) => onDisconnect.push(listener),
+    },
+    posted: [] as Array<unknown>,
+    postMessage: (message: unknown) => {
+      // As Chrome does on a port whose other end is gone
+      if (!open) {
+        throw new Error('Attempting to use a disconnected port object');
+      }
+      port.posted.push(message);
+    },
+  };
+  ports.push(port);
+  return port;
+});
+/** What the popup last told the worker it shows */
+const shown = () => ports.at(-1)?.posted.at(-1);
+
 const chrome = {
-  runtime: { sendMessage },
+  runtime: { connect, sendMessage },
   storage: {
     local,
     onChanged: {
@@ -248,6 +284,7 @@ describe('the consent screen’s account line', () => {
     await settle();
     await settle();
     expect(input()?.value).toBe('7777');
+    expect(shown()).toEqual({ showing: '7777' });
     expect(sendMessage).toHaveBeenCalledWith({
       code: '7777',
       service: 'netflix',
@@ -429,6 +466,7 @@ describe('Cancel', () => {
     await settle();
     expect(close).not.toHaveBeenCalled();
     expect(document.querySelector<HTMLElement>('#service')?.hidden).toBe(true);
+    expect(shown()).toEqual({ showing: null });
     document
       .querySelector<HTMLButtonElement>('button[value="netflix"]')
       ?.click();
@@ -477,6 +515,41 @@ describe('the consent line', () => {
     expect(sentence()).toBe(
       'Connects Netflix to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your Netflix session once, encrypted; disconnecting deletes it.',
     );
+  });
+});
+
+describe('the port to the worker', () => {
+  it('is the popup’s, opened as it opens', () => {
+    expect(ports[0]?.name).toBe('popup');
+  });
+
+  // The worker stops when idle, which closes the port: it would no longer
+  // know the popup is open
+  it('connects again when the worker stops, saying what it shows', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      const before = ports.length;
+      ports.at(-1)?.disconnect();
+      // A request landing before the new port opens still takes the screen
+      const pending = { at: Date.now(), code: '1620', service: 'netflix' };
+      session.data.set('pending', pending);
+      for (const listener of storageListeners) {
+        listener({ pending: { newValue: pending } }, 'session');
+      }
+      await vi.advanceTimersByTimeAsync(0);
+      expect(input()?.value).toBe('1620');
+      expect(sendMessage).toHaveBeenCalledWith({
+        code: '1620',
+        service: 'netflix',
+        type: 'check',
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(ports.length).toBe(before + 1);
+      expect(shown()).toEqual({ showing: '1620' });
+      session.data.delete('pending');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

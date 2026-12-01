@@ -394,6 +394,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true; // the reply is async
 });
 
+// Each open popup's port and the site request it shows (null: none). A
+// port closing is the popup closing, chosen or not; the worker stopping
+// closes it too, and the popup connects again
+const showing = new Map();
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'popup' || port.sender?.id !== chrome.runtime.id) {
+    return;
+  }
+  showing.set(port, null);
+  port.onMessage.addListener((message) => {
+    showing.set(port, isCode(message?.showing) ? message.showing : null);
+  });
+  port.onDisconnect.addListener(() => showing.delete(port));
+});
+
 // The site's messages (`externally_connectable`). A code from the site never
 // links by itself: it waits as a pending request for Continue in the popup.
 // The site hears `pending-consent` at once and polls its own status, as a
@@ -431,7 +446,7 @@ const answerSite = (message, sender, sendResponse) => {
       sendResponse(
         requestState({
           code: message.code,
-          open: false,
+          open: [...showing.values()].includes(message.code),
           outcome: liveOutcomes(stored[OUTCOMES_KEY])[message.code],
           pending: livePending(stored[PENDING_KEY]),
           sending: [...linking.keys()].some((key) =>

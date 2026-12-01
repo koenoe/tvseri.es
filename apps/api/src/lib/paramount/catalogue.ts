@@ -45,7 +45,7 @@ const COLLECTION_OF: Readonly<Record<Listing, string>> = {
 const PAGE = 48;
 
 /** Slugs and content ids go into paths and queries: anything else is a changed listing */
-export const SLUG = /^[a-z0-9][a-z0-9-]{0,127}$/i;
+export const SLUG = /^[a-z0-9][a-z0-9_-]{0,127}$/i;
 export const CONTENT_ID = /^[\w-]{1,64}$/;
 
 const LoadmoreSchema = v.tuple([v.object({ token: v.string() })]);

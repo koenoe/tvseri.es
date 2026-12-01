@@ -375,6 +375,32 @@ describe('a Paramount+ history', () => {
     );
   });
 
+  // Older shows keep underscores in their slugs (blue_bloods, star_trek_voyager)
+  it('reads a listing whose show slugs carry underscores', async () => {
+    seedHistory();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.includes('/configItems/'),
+      status: 200,
+      text: JSON.stringify({
+        result: {
+          data: [
+            { href: '/shows/blue_bloods/' },
+            { href: '/shows/tulsa-king/' },
+          ],
+          total: 2,
+        },
+        success: true,
+      }),
+    });
+    const read = await readAll();
+    expect(read).not.toEqual({ ok: false, reason: 'changed' });
+    expect(
+      vi.mocked(console.error).mock.calls.map((call) => call.join(' ')),
+    ).not.toContain(
+      '[PARAMOUNT+ SYNC] a shows listing page held a link of another shape',
+    );
+  });
+
   it('fails as changed when a listing ends short of its total', async () => {
     seedHistory();
     paramount.state.failNext.push({

@@ -739,7 +739,6 @@ describe('linking BBC iPlayer, Prime Video, HBO Max, Disney+ and Paramount+', ()
       storage: {
         accessToken: ACCESS_TOKEN,
         country: 'GB',
-        expiresAt: Date.now() + 3_600_000,
         kids: false,
         profileId: 'profile-koen',
       },
@@ -1091,6 +1090,32 @@ describe('the link request', () => {
       title: 'Roma',
       watchedAt: 1762000000000,
     });
+  });
+});
+
+// A malformed link may still carry a session: its 400 says nothing back,
+// and nothing of it is logged
+describe('a link the validator refuses', () => {
+  it('echoes and logs nothing of the body', async () => {
+    const logs = (['log', 'warn', 'error'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => {}),
+    );
+    const { code } = await mintLinkCode(USER_ID, 'disney');
+    const secret = 'eyJsecret-access-token';
+    for (const body of [
+      { code, cookies: [], storage: { accessToken: secret } },
+      { code: 'abcd', cookies: [{ ...NETFLIX_ID, value: secret }] },
+    ]) {
+      const response = await request('/connections/disney/link', {
+        body,
+        method: 'POST',
+      });
+      expect(response.status).toBe(400);
+      expect(await response.text()).not.toContain(secret);
+    }
+    for (const log of logs) {
+      expect(JSON.stringify(log.mock.calls)).not.toContain(secret);
+    }
   });
 });
 

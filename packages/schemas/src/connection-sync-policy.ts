@@ -25,3 +25,21 @@ export const canSyncNow = (
   service: ConnectionService,
 ): boolean =>
   isManualSync(service) || role === 'admin' || lastSyncedAt === null;
+
+/**
+ * Between two of a manual-sync service's Sync nows: each costs the member's
+ * browser a renewal and the service a whole sweep of its catalogue
+ */
+const MANUAL_SYNC_COOLDOWN_MS = 10 * 60_000;
+
+/**
+ * When a manual-sync service may sync again: ten minutes after its last
+ * full sync; null when it may now. A run under way is the claim's to refuse
+ */
+export const manualSyncAgainAt = (
+  lastSyncedAt: number | null,
+  now = Date.now(),
+): number | null =>
+  lastSyncedAt !== null && now - lastSyncedAt < MANUAL_SYNC_COOLDOWN_MS
+    ? lastSyncedAt + MANUAL_SYNC_COOLDOWN_MS
+    : null;

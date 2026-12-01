@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
-import type {
-  ConnectionService,
-  ConnectionSyncError,
+import {
+  type ConnectionService,
+  type ConnectionSyncError,
+  isManualSync,
 } from '@tvseri.es/schemas';
 import { DAY_MS } from '@tvseri.es/utils';
 import { Resource } from 'sst';
@@ -171,6 +172,13 @@ export const claimSync = async (
   return claimed ? sync : null;
 };
 
+/**
+ * A manual-sync service's session goes when its run ends, done or not:
+ * nothing no run needs is kept, and the next Sync now hands over another
+ */
+const dropSession = (service: ConnectionService) =>
+  isManualSync(service) ? ' REMOVE secret, secretExpiresAt' : '';
+
 /** The connection is still there, and `:runId` still holds its claim */
 const HOLDS_CLAIM = 'attribute_exists(pk) AND sync.runId = :runId';
 
@@ -256,7 +264,7 @@ export const finishSync = (
     sync.runId,
     `SET sync = :sync, lastSyncedAt = :now, syncedThrough = :through, #status = :ok${
       recheckedWith === undefined ? '' : ', recheckedWith = :matcher'
-    }`,
+    }${dropSession(service)}`,
     {
       ':matcher': recheckedWith,
       ':now': now,
@@ -290,9 +298,11 @@ export const failSync = (
     userId,
     service,
     sync.runId,
-    error === 'signed-out'
-      ? 'SET sync = :sync, #status = :signedOut'
-      : 'SET sync = :sync',
+    `${
+      error === 'signed-out'
+        ? 'SET sync = :sync, #status = :signedOut'
+        : 'SET sync = :sync'
+    }${dropSession(service)}`,
     {
       ':signedOut': error === 'signed-out' ? 'signed-out' : undefined,
       ':sync': {

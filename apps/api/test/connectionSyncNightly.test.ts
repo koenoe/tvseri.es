@@ -12,6 +12,10 @@ import { db, sqsMessages } from './db';
 
 const QUEUE = 'https://sqs.test/connection-sync';
 
+const fail = (): never => {
+  throw new Error('not linked');
+};
+
 const link = (
   userId: string,
   status: 'ok' | 'signed-out' = 'ok',
@@ -54,6 +58,7 @@ describe('the nightly connection sync', () => {
       failed: 0,
       manual: 0,
       queued: 2,
+      scrubbed: 0,
       signedOut: 1,
       waiting: 0,
     });
@@ -71,6 +76,25 @@ describe('the nightly connection sync', () => {
     await link('USER_B');
     expect(await handler()).toMatchObject({ manual: 1, queued: 1 });
     expect(queued()).toEqual(['USER_B']);
+  });
+
+  // Sealed before manual sync, a refresh token the server can't use: the
+  // night's scan deletes it, unopened, whether or not the member visits
+  it('deletes a manual-sync service’s sign-in from before manual sync', async () => {
+    await link('USER_A', 'ok', 1, 'disney');
+    await saveConnection({
+      ...((await getConnection('USER_A', 'disney')) ?? fail()),
+      secret: 'v1.sealed',
+      secretExpiresAt: Date.now() + 3_600_000,
+    });
+    await link('USER_B', 'ok', 1, 'disney');
+    expect(await handler()).toMatchObject({ manual: 2, scrubbed: 1 });
+    const items = db.dump('Connections') as Array<Record<string, unknown>>;
+    const secretOf = (userId: string) =>
+      items.find((item) => item.userId === userId && item.service === 'disney')
+        ?.secret;
+    expect(secretOf('USER_A')).toBe('v1.sealed');
+    expect(secretOf('USER_B')).toBeUndefined();
   });
 
   // HBO Max's run then asks only about candidates, between weekly sweeps

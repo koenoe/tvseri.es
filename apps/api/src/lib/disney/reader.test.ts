@@ -29,23 +29,34 @@ let disney: FakeDisney;
 
 const HOUR = 3_600_000;
 
+const base64url = (text: string) => Buffer.from(text).toString('base64url');
+
+/** An access token as Disney+ mints them: a JWT, its `exp` in seconds */
+const jwt = (expiresAt: number) =>
+  `${base64url('{"alg":"ES512"}')}.${base64url(JSON.stringify({ exp: Math.floor(expiresAt / 1000) }))}.sig`;
+
 /** What the extension sends: a token its tab minted a moment ago */
 const storage = (
   over: Partial<{
     accessToken: string;
     country: string | null;
-    expiresAt: number;
     kids: boolean;
     profileId: string;
   }> = {},
 ) => ({
   accessToken: ACCESS_TOKEN,
   country: 'GB',
-  expiresAt: Date.now() + 4 * HOUR,
   kids: false,
   profileId: 'profile-koen',
   ...over,
 });
+
+/** A JWT Disney+ takes, good until `expiresAt` */
+const tokenUntil = (expiresAt: number) => {
+  const token = jwt(expiresAt);
+  disney.state.sessions.set(token, 'profile-koen');
+  return token;
+};
 
 /** The stored secret: the token, good for a few more hours */
 const secretOf = (over: Partial<DisneyAccess> = {}) =>
@@ -69,19 +80,17 @@ afterEach(() => {
 });
 
 describe('disneyReader.link', () => {
-  it('names the open profile and keeps the browser’s token with its expiry', async () => {
-    const expiresAt = Date.now() + 4 * HOUR - 1000;
-    expect(await disneyReader.link([], storage({ expiresAt }))).toEqual({
+  // Its own deadline, read off the token: never the browser's clock
+  it('names the open profile and keeps the browser’s token with the expiry it carries', async () => {
+    const expiresAt = Math.floor((Date.now() + 3 * HOUR) / 1000) * 1000;
+    const accessToken = tokenUntil(expiresAt);
+    expect(await disneyReader.link([], storage({ accessToken }))).toEqual({
+      expiresAt,
       latest: null,
       ok: true,
       profileId: 'profile-koen',
       profileName: 'Koen',
-      secret: toSecret({
-        accessToken: ACCESS_TOKEN,
-        country: 'GB',
-        expiresAt,
-        kids: false,
-      }),
+      secret: toSecret({ accessToken, country: 'GB', expiresAt, kids: false }),
       total: null,
     });
     // The server never refreshes: Disney's token service refuses AWS
@@ -89,12 +98,20 @@ describe('disneyReader.link', () => {
   });
 
   it('keeps no expiry further off than a token lives', async () => {
-    const linked = await disneyReader.link(
-      [],
-      storage({ expiresAt: Date.now() + 48 * HOUR }),
+    const accessToken = tokenUntil(Date.now() + 48 * HOUR);
+    const linked = await disneyReader.link([], storage({ accessToken }));
+    expect(linked.ok && linked.expiresAt).toBeLessThanOrEqual(
+      Date.now() + 4 * HOUR,
     );
-    const stored = linked.ok ? JSON.parse(linked.secret) : null;
-    expect(stored?.expiresAt).toBeLessThanOrEqual(Date.now() + 4 * HOUR);
+  });
+
+  // As long as Disney+ makes one live (`expiresIn`, 14,400 seconds)
+  it('gives a token that carries no expiry four hours', async () => {
+    const before = Date.now();
+    const linked = await disneyReader.link([], storage());
+    expect(linked.ok && linked.expiresAt).toBeGreaterThanOrEqual(
+      before + 4 * HOUR,
+    );
   });
 
   it('is signed out without a session from the site’s storage', async () => {
@@ -106,10 +123,9 @@ describe('disneyReader.link', () => {
 
   it('refuses a token that has run out, or nearly, as signed out, asking Disney+ nothing', async () => {
     for (const expiresAt of [Date.now() - 1000, Date.now() + 60_000]) {
-      expect(await disneyReader.link([], storage({ expiresAt }))).toEqual({
-        ok: false,
-        reason: 'signed-out',
-      });
+      expect(
+        await disneyReader.link([], storage({ accessToken: jwt(expiresAt) })),
+      ).toEqual({ ok: false, reason: 'signed-out' });
     }
     expect(disney.state.calls).toHaveLength(0);
   });

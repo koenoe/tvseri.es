@@ -2,7 +2,12 @@ import { isManualSync } from '@tvseri.es/schemas';
 import { createLimiter } from '@tvseri.es/utils';
 
 import { queueSync } from '@/lib/connections/request';
-import { type LinkedConnection, linkedConnections } from '@/lib/db/connections';
+import {
+  holdsLegacySecret,
+  type LinkedConnection,
+  linkedConnections,
+  scrubLegacySecret,
+} from '@/lib/db/connections';
 
 /** SQS's longest delay: a service sees scattered visits, not one burst at 04:00 */
 const SPREAD_SECONDS = 900;
@@ -17,7 +22,9 @@ const AT_ONCE = 10;
  * (only linking again fixes it), and so is one whose first sync the viewer
  * hasn't started: they choose when, and how far back. A manual-sync
  * service is never queued: its token lasts hours, and only the member's
- * Sync now hands over another. A run already queued
+ * Sync now hands over another. A refresh token one sealed before manual
+ * sync is deleted on the way, unopened (`scrubbed`): idempotent, so the
+ * first night after the release clears every one. A run already queued
  * is busy, not an error. A failed scan throws so EventBridge retries the night; the claims
  * make a second queue harmless.
  */
@@ -27,6 +34,7 @@ export const handler = async () => {
     failed: 0,
     manual: 0,
     queued: 0,
+    scrubbed: 0,
     signedOut: 0,
     waiting: 0,
   };
@@ -53,6 +61,12 @@ export const handler = async () => {
     for await (const connection of linkedConnections()) {
       if (isManualSync(connection.service)) {
         counts.manual += 1;
+        if (
+          holdsLegacySecret(connection) &&
+          (await scrubLegacySecret(connection.userId, connection.service))
+        ) {
+          counts.scrubbed += 1;
+        }
         continue;
       }
       if (connection.status === 'signed-out') {

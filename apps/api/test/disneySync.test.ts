@@ -112,7 +112,6 @@ const linkAtSyncNow = async (
 const browserToken = (over: Readonly<Record<string, unknown>> = {}) => ({
   accessToken: 'fake-access-fresh',
   country: 'GB',
-  expiresAt: Date.now() + 4 * HOUR,
   kids: false,
   profileId: 'profile-koen',
   ...over,
@@ -175,6 +174,7 @@ beforeEach(async () => {
     profileId: 'profile-koen',
     profileName: 'Koen',
     secret: await encryptSecret(USER_ID, 'disney', toSecret(access())),
+    secretExpiresAt: access().expiresAt,
     service: 'disney',
     status: 'ok',
     total: null,
@@ -218,7 +218,21 @@ describe('the Disney+ sync', () => {
     });
     await runToEnd();
     expect(disney.callsTo('/graph/v1/device/graphql')).toHaveLength(0);
-    expect((await storedAccess()).accessToken).toBe(ACCESS_TOKEN);
+    expect(disney.callsTo('/v1/public/graphql').length).toBeGreaterThan(0);
+  });
+
+  // Nothing kept that no run needs: the next Sync now hands over another
+  it('drops the token once the run is done, the connection kept', async () => {
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    await runToEnd();
+    const connection = await linked();
+    expect(connection.secret).toBeUndefined();
+    expect(connection.secretExpiresAt).toBeUndefined();
+    expect(connection.status).toBe('ok');
+    expect(connection.lastSyncedAt).not.toBeNull();
   });
 
   // Not a fault, not signed out and no alarm: the card asks for Sync now
@@ -231,6 +245,7 @@ describe('the Disney+ sync', () => {
         'disney',
         toSecret(access({ expiresAt: Date.now() - 1000 })),
       ),
+      secretExpiresAt: Date.now() - 1000,
     });
     await request('/me/connections/disney/sync', {
       as: USER_ID,
@@ -240,7 +255,52 @@ describe('the Disney+ sync', () => {
     const connection = await getConnection(USER_ID, 'disney');
     expect(connection?.sync).toMatchObject({ error: 'expired' });
     expect(connection?.status).toBe('ok');
+    expect(connection?.secret).toBeUndefined();
     expect(error).not.toHaveBeenCalled();
+  });
+
+  // The run before it dropped its token: only a Sync now's link brings one
+  it('stops as expired with no token stored, asking Disney+ nothing', async () => {
+    const { secret: _, secretExpiresAt: __, ...rest } = await linked();
+    await saveConnection({ ...rest, lastSyncedAt: 1 });
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(await runToEnd()).toEqual(['failed']);
+    expect(disney.state.calls).toHaveLength(0);
+    expect((await linked()).sync).toMatchObject({ error: 'expired' });
+  });
+});
+
+/**
+ * A Disney+ connection from before manual sync holds a sealed refresh token
+ * the server can't use. Told apart unopened (no `secretExpiresAt` beside it)
+ * and deleted on its next read, or by the night's scan
+ */
+describe('a sign-in from before manual sync', () => {
+  const legacy = async () => {
+    const { secretExpiresAt: _, ...rest } = await linked();
+    await saveConnection({
+      ...rest,
+      lastSyncedAt: 1,
+      secret: await encryptSecret(USER_ID, 'disney', 'eyJrefresh.token'),
+    });
+  };
+
+  it('is deleted on its next read, the connection kept for the next Sync now', async () => {
+    await legacy();
+    const connection = await linked();
+    expect(connection.secret).toBeUndefined();
+    expect(connection.status).toBe('ok');
+    const [item] = db
+      .dump('Connections')
+      .filter((each) => each.sk === 'SERVICE#disney');
+    expect(item).not.toHaveProperty('secret');
+  });
+
+  it('leaves a token with its expiry beside it', async () => {
+    expect((await linked()).secret).toBeDefined();
   });
 });
 
@@ -318,14 +378,46 @@ describe('Sync now through the extension', () => {
   });
 
   it('refuses a token that has nearly run out as signed out', async () => {
-    const response = await linkAtSyncNow(
-      browserToken({ expiresAt: Date.now() + 60_000 }),
-    );
+    const exp = Math.floor((Date.now() + 60_000) / 1000);
+    const token = `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.sig`;
+    disney.state.sessions.set(token, 'profile-koen');
+    const response = await linkAtSyncNow(browserToken({ accessToken: token }));
     expect(response.status).toBe(422);
     expect(await response.json()).toEqual({
       ok: false,
       reason: 'signed-out',
     });
+  });
+
+  // Stored beside the sealed token, so a legacy one is told apart unopened
+  it('keeps when the token runs out beside it', async () => {
+    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    await linkAtSyncNow(browserToken());
+    expect((await linked()).secretExpiresAt).toBeGreaterThan(Date.now());
+  });
+
+  // The extension's renewal failed: the server hears why, nothing else
+  it('logs a renewal that failed in the browser, leaving the code', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { code } = await mintLinkCode(USER_ID, 'disney', Date.now(), {
+      since: null,
+    });
+    const response = await request('/connections/disney/link', {
+      body: { code, cookies: [], failed: 'signed-out' },
+      method: 'POST',
+    });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      ok: false,
+      reason: 'signed-out',
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[LINK] disney: renewal failed in the browser (signed-out)',
+    );
+    expect(queued()).toHaveLength(0);
+    expect(
+      db.dump('Connections').some((item) => item.pk === `CODE#${code}`),
+    ).toBe(true);
   });
 
   it('a Connect’s link queues nothing: the first sync waits for How far back', async () => {
@@ -337,5 +429,65 @@ describe('Sync now through the extension', () => {
     });
     expect(response.status).toBe(201);
     expect(queued()).toHaveLength(0);
+  });
+});
+
+// A Sync now costs the browser a renewal and Disney+ a whole sweep
+describe('Sync now’s cooldown', () => {
+  const mintForSync = () =>
+    request('/me/connections/link-code', {
+      as: USER_ID,
+      body: { service: 'disney', sync: { since: null } },
+      method: 'POST',
+    });
+
+  it('mints no Sync now’s code for ten minutes after a full sync, saying when', async () => {
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    await runToEnd();
+    const syncedAt = (await linked()).lastSyncedAt ?? 0;
+    const response = await mintForSync();
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({
+      retryAt: syncedAt + 600_000,
+    });
+  });
+
+  it('mints none while a sync runs', async () => {
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect((await mintForSync()).status).toBe(409);
+  });
+
+  it('mints one once the ten minutes are up', async () => {
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    await runToEnd();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(Date.now() + 600_000);
+      expect((await mintForSync()).status).toBe(201);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('queues no run from the sync route either, within the ten minutes', async () => {
+    await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    await runToEnd();
+    const response = await request('/me/connections/disney/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect(response.status).toBe(429);
   });
 });

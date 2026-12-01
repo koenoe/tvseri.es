@@ -426,6 +426,10 @@ const open = async (
   connection: Connection,
 ): Promise<Opened | SyncOutcome> => {
   const { reader, service, userId } = run;
+  // A manual-sync service between Sync nows: its last run let the session go
+  if (connection.secret === undefined) {
+    return onReadFailure(run, sync, readFailure('expired'), 'open');
+  }
   let secret: OpenedSecret;
   try {
     secret = await openSecret(userId, service, connection.secret);

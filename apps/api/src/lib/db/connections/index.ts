@@ -13,6 +13,7 @@ import {
   ConnectionServiceSchema,
   ConnectionSyncRunSchema,
   ConnectionUnresolvedSchema,
+  isManualSync,
 } from '@tvseri.es/schemas';
 import { Resource } from 'sst';
 import * as v from 'valibot';
@@ -139,8 +140,17 @@ const ConnectionSchema = v.object({
   profileName: v.nullable(v.string()),
   /** The `MATCHER_VERSION` open review entries were last re-checked with */
   recheckedWith: v.optional(v.number()),
-  /** Envelope-encrypted (lib/connections/crypto). Never logged. */
-  secret: v.string(),
+  /**
+   * Envelope-encrypted (lib/connections/crypto). Never logged. A
+   * manual-sync service has one only from a Sync now until its run ends
+   */
+  secret: v.optional(v.string()),
+  /**
+   * When a manual-sync service's handed-over token runs out (epoch ms),
+   * beside it: a secret without one is a refresh token sealed before manual
+   * sync, deleted unopened (`scrubLegacySecret`)
+   */
+  secretExpiresAt: v.optional(v.number()),
   service: ConnectionServiceSchema,
   /** `signed-out`: the service refused the session; linking again fixes it */
   status: v.picklist(CONNECTION_STATUSES),
@@ -231,9 +241,11 @@ export const saveConnection = async (
  * the same profile: that's a fresh link (`saveConnection`).
  */
 export const renewConnection = (
-  connection: Pick<
-    Connection,
-    'profileId' | 'profileName' | 'secret' | 'service' | 'userAgent' | 'userId'
+  connection: Readonly<
+    Pick<
+      Connection,
+      'profileId' | 'profileName' | 'service' | 'userAgent' | 'userId'
+    > & { secret: string; secretExpiresAt: number }
   >,
 ): Promise<boolean> =>
   writeIf(
@@ -241,6 +253,7 @@ export const renewConnection = (
       ConditionExpression: 'attribute_exists(pk) AND profileId = :profileId',
       ExpressionAttributeNames: { '#status': 'status' },
       ExpressionAttributeValues: marshall({
+        ':expiresAt': connection.secretExpiresAt,
         ':ok': 'ok',
         ':profileId': connection.profileId,
         ':profileName': connection.profileName,
@@ -250,7 +263,39 @@ export const renewConnection = (
       Key: marshall(connectionKey(connection.userId, connection.service)),
       TableName: table(),
       UpdateExpression:
-        'SET secret = :secret, profileName = :profileName, userAgent = :userAgent, #status = :ok',
+        'SET secret = :secret, secretExpiresAt = :expiresAt, profileName = :profileName, userAgent = :userAgent, #status = :ok',
+    }),
+  );
+
+/** A manual-sync service's secret sealed before manual sync: a refresh token */
+const isLegacySecret = (
+  connection: Readonly<{
+    secret?: string;
+    secretExpiresAt?: number;
+    service: ConnectionService;
+  }>,
+) =>
+  isManualSync(connection.service) &&
+  connection.secret !== undefined &&
+  connection.secretExpiresAt === undefined;
+
+/**
+ * Deletes a refresh token sealed before manual sync, unopened: the server
+ * can't use it, and the privacy page says none is kept. The connection
+ * stays, waiting for its next Sync now. Idempotent: only while it's still
+ * one (no expiry beside it). False when there was none
+ */
+export const scrubLegacySecret = (
+  userId: string,
+  service: ConnectionService,
+): Promise<boolean> =>
+  writeIf(
+    new UpdateItemCommand({
+      ConditionExpression:
+        'attribute_exists(secret) AND attribute_not_exists(secretExpiresAt)',
+      Key: marshall(connectionKey(userId, service)),
+      TableName: table(),
+      UpdateExpression: 'REMOVE secret',
     }),
   );
 
@@ -268,7 +313,15 @@ export const getConnection = async (
     }),
   );
   // v.object drops the keys (pk, sk) and anything the worker adds later
-  return found.Item ? v.parse(ConnectionSchema, unmarshall(found.Item)) : null;
+  const connection = found.Item
+    ? v.parse(ConnectionSchema, unmarshall(found.Item))
+    : null;
+  if (connection && isLegacySecret(connection)) {
+    await scrubLegacySecret(userId, service);
+    const { secret: _, ...scrubbed } = connection;
+    return scrubbed;
+  }
+  return connection;
 };
 
 /**
@@ -305,6 +358,9 @@ export const deleteConnection = async (
 
 const LinkedSchema = v.object({
   lastSyncedAt: v.optional(v.nullable(v.number()), null),
+  /** Sealed, never opened here: only whether a legacy one is left */
+  secret: v.optional(v.string()),
+  secretExpiresAt: v.optional(v.number()),
   service: ConnectionServiceSchema,
   status: v.picklist(CONNECTION_STATUSES),
   sync: v.optional(StoredSyncSchema),
@@ -313,6 +369,10 @@ const LinkedSchema = v.object({
 });
 
 export type LinkedConnection = Readonly<v.InferOutput<typeof LinkedSchema>>;
+
+/** A linked connection still holding a refresh token sealed before manual sync */
+export const holdsLegacySecret = (connection: LinkedConnection): boolean =>
+  isLegacySecret(connection);
 
 /**
  * A scan, once a night: an index for one reader would cost more than it
@@ -333,7 +393,7 @@ export async function* linkedConnections(): AsyncGenerator<LinkedConnection> {
         // What the claim needs too, so it reads no connection again (a scan
         // pays for whole items whatever it projects)
         ProjectionExpression:
-          'userId, service, #status, sync, syncedThrough, lastSyncedAt',
+          'userId, service, #status, sync, syncedThrough, lastSyncedAt, secret, secretExpiresAt',
         TableName: table(),
       }),
     );

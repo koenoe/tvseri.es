@@ -4,6 +4,7 @@ import {
   canSyncNow,
   isManualSync,
   MANUAL_SYNC_SERVICES,
+  manualSyncAgainAt,
 } from './connection-sync-policy';
 
 describe('canSyncNow', () => {
@@ -27,5 +28,21 @@ describe('manual sync', () => {
     expect(isManualSync('disney')).toBe(true);
     expect(isManualSync('netflix')).toBe(false);
     expect(isManualSync('hbomax')).toBe(false);
+  });
+});
+
+// Each Sync now costs the member's browser a renewal and the service a full
+// sweep: one every ten minutes is plenty
+describe('manualSyncAgainAt', () => {
+  const SYNCED = 1_764_590_400_000;
+
+  it('waits ten minutes after the last full sync', () => {
+    expect(manualSyncAgainAt(SYNCED, SYNCED + 60_000)).toBe(SYNCED + 600_000);
+    expect(manualSyncAgainAt(SYNCED, SYNCED + 599_999)).toBe(SYNCED + 600_000);
+  });
+
+  it('lets it sync after that, or before any sync', () => {
+    expect(manualSyncAgainAt(SYNCED, SYNCED + 600_000)).toBeNull();
+    expect(manualSyncAgainAt(null, SYNCED)).toBeNull();
   });
 });

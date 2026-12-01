@@ -213,6 +213,11 @@ export type HistorySession = Readonly<{
 }>;
 
 export type LinkedSession = Readonly<{
+  /**
+   * When a session handed over for a while runs out (epoch ms): a
+   * manual-sync service's, stored beside it
+   */
+  expiresAt?: number;
   ok: true;
   /** The newest entry, for the card's overview before the first sync */
   latest: ConnectionLatest | null;

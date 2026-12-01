@@ -2435,7 +2435,7 @@ describe('a sync through any reader', () => {
     ).toBe('failed');
     const stored = await getConnection(USER_ID, 'netflix');
     expect(stored?.sync).toMatchObject({ error: 'profile-changed' });
-    expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
+    expect(await decryptSecret(USER_ID, 'netflix', stored?.secret ?? '')).toBe(
       renewed,
     );
   });
@@ -2467,7 +2467,7 @@ describe('a sync through any reader', () => {
       }),
     ).toBe('done');
     const stored = await getConnection(USER_ID, 'netflix');
-    expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
+    expect(await decryptSecret(USER_ID, 'netflix', stored?.secret ?? '')).toBe(
       secret,
     );
   });
@@ -2512,7 +2512,7 @@ describe('a sync through any reader', () => {
     // One unwrap of the stored key; every renewal is sealed with it
     expect(calls).toEqual(['DecryptCommand']);
     const stored = await getConnection(USER_ID, 'netflix');
-    expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
+    expect(await decryptSecret(USER_ID, 'netflix', stored?.secret ?? '')).toBe(
       secret,
     );
   });
@@ -2611,9 +2611,9 @@ describe('a sync through any reader', () => {
       expect(await steps(reader, 1)).toEqual([{ later: 300 }]);
       const stored = await getConnection(USER_ID, 'netflix');
       expect(stored?.sync).toMatchObject({ page: 0, strikes: 1 });
-      expect(await decryptSecret(USER_ID, 'netflix', stored!.secret)).toBe(
-        renewed,
-      );
+      expect(
+        await decryptSecret(USER_ID, 'netflix', stored?.secret ?? ''),
+      ).toBe(renewed);
       // Names only, its cause's too: a message may quote what it was given
       const lines = JSON.stringify(logged.mock.calls);
       expect(lines).toContain('ValidationException');

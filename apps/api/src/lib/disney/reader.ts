@@ -39,22 +39,42 @@ const LEAST_LEFT_MS = 5 * 60_000;
 const usable = (expiresAt: number, now = Date.now()) =>
   expiresAt - now >= LEAST_LEFT_MS;
 
+/**
+ * When the token runs out: its own `exp` (a JWT's, in seconds; unverified,
+ * as it's only our own deadline), else a token's whole life from now, and
+ * never further off than that. Never the browser's clock
+ */
+const expiryOf = (accessToken: string, now = Date.now()): number => {
+  const latest = now + TOKEN_LIFE_MS;
+  try {
+    const part = accessToken.split('.')[1] ?? '';
+    const exp: unknown = JSON.parse(
+      Buffer.from(part, 'base64url').toString('utf8'),
+    ).exp;
+    return typeof exp === 'number' ? Math.min(exp * 1000, latest) : latest;
+  } catch {
+    return latest;
+  }
+};
+
 const sessionOf = ({ accessToken, country, kids }: DisneyAccess) =>
   ({ accessToken, kids, market: marketOf(country) }) satisfies DisneySession;
 
 export const disneyReader: ServiceReader = {
   label: LABEL,
   link: async (_cookies, storage) => {
-    if (!storage || !usable(storage.expiresAt)) {
+    if (!storage) {
       return readFailure('signed-out');
     }
     const access: DisneyAccess = {
       accessToken: storage.accessToken,
       country: storage.country,
-      // The browser's word, never past a token's own life
-      expiresAt: Math.min(storage.expiresAt, Date.now() + TOKEN_LIFE_MS),
+      expiresAt: expiryOf(storage.accessToken),
       kids: storage.kids,
     };
+    if (!usable(access.expiresAt)) {
+      return readFailure('signed-out');
+    }
     const profile = await readProfile(sessionOf(access));
     if (!profile.ok) {
       // A token refused on the spot is Disney's word on the session
@@ -65,6 +85,7 @@ export const disneyReader: ServiceReader = {
       return readFailure('read-failed');
     }
     return {
+      expiresAt: access.expiresAt,
       // Reading any play needs the market's catalogue: the first sync's job
       latest: null,
       ok: true,

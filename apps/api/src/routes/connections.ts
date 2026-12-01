@@ -48,6 +48,16 @@ const forwarded = <T extends v.ObjectEntries>(entries: T) =>
 const LinkForwardSchema = forwarded(ConnectionLinkRequestSchema.entries);
 const CheckForwardSchema = forwarded(ConnectionLinkCheckRequestSchema.entries);
 
+/**
+ * A body the schema refuses may still carry a session: its 400 says only
+ * that, never the validator's issues (which quote the input), and nothing
+ * of it is logged
+ */
+const refuseQuietly: Parameters<typeof vValidator>[2] = (result, c) =>
+  result.success
+    ? undefined
+    : c.json({ ok: false, reason: 'bad-code' } as const, 400);
+
 type CodeOwner =
   | Readonly<{ ok: true; owner: LinkCodeOwner }>
   | Readonly<{ ok: false; reason: 'bad-code' | 'rate-limited' }>;
@@ -84,7 +94,7 @@ const refuseCode = (
 app.post(
   `/${SERVICE_PARAM}/link/check`,
   serviceParam,
-  vValidator('json', CheckForwardSchema),
+  vValidator('json', CheckForwardSchema, refuseQuietly),
   async (c) => {
     const { service } = c.req.valid('param');
     const { address = null, code } = c.req.valid('json');
@@ -104,13 +114,14 @@ app.post(
 app.post(
   `/${SERVICE_PARAM}/link`,
   serviceParam,
-  vValidator('json', LinkForwardSchema),
+  vValidator('json', LinkForwardSchema, refuseQuietly),
   async (c) => {
     const { service } = c.req.valid('param');
     const {
       address = null,
       code,
       cookies,
+      failed,
       storage,
       userAgent = null,
     } = c.req.valid('json');
@@ -118,6 +129,20 @@ app.post(
     const owner = await ownerOf(address, () => peekLinkCode(code, service));
     if (!owner.ok) {
       return refuseCode(c, owner.reason);
+    }
+    // The browser had no session to send (a renewal in the service's tab
+    // failed): said here so the server sees it, the code left for a retry
+    if (failed) {
+      console.warn(
+        `[LINK] ${service}: renewal failed in the browser (${failed})`,
+      );
+      return c.json(
+        {
+          ok: false,
+          reason: failed === 'signed-out' ? 'signed-out' : 'test-read-failed',
+        } as const,
+        422,
+      );
     }
     const { userId } = owner.owner;
     // A manual-sync service's Sync now: this link runs the sync too
@@ -159,13 +184,21 @@ app.post(
       profileId: read.profileId,
       profileName: read.profileName,
       secret,
+      // Beside a session handed over for a while: when it runs out
+      ...(read.expiresAt !== undefined && { secretExpiresAt: read.expiresAt }),
       service,
       userAgent,
       userId,
     };
     // A Sync now renews the session alone, so the syncs carry on where they
     // got to; anything else is a fresh link
-    const renewed = existing !== null && (await renewConnection(linked));
+    const renewed =
+      existing !== null &&
+      linked.secretExpiresAt !== undefined &&
+      (await renewConnection({
+        ...linked,
+        secretExpiresAt: linked.secretExpiresAt,
+      }));
     if (!renewed) {
       await saveConnection({
         ...linked,

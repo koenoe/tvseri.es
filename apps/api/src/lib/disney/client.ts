@@ -67,13 +67,12 @@ const refusalOf = (answer: Answer | null): ReadFailure => {
 
 /**
  * A refusal that fails the run rather than one title: the token (run out
- * or refused) or an outage. Any other answer from a title's own page skips
- * that title, so one page can't hold the run up for good
+ * or refused; Disney+'s reads never sign out) or an outage. Any other
+ * answer from a title's own page skips that title, so one page can't hold
+ * the run up for good
  */
 export const holdsUpTheRun = (failure: ReadFailure): boolean =>
-  failure.reason === 'expired' ||
-  failure.reason === 'signed-out' ||
-  failure.reason === 'unavailable';
+  failure.reason === 'expired' || failure.reason === 'unavailable';
 
 const post = (url: string, headers: Record<string, string>, body: unknown) =>
   ask(url, {

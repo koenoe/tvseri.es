@@ -11,6 +11,7 @@ import {
   isManualSync,
   LinkCodeCancelRequestSchema,
   LinkCodeRequestSchema,
+  manualSyncAgainAt,
   NotThisShowForgetQuerySchema,
   type NotThisShowList,
   NotThisShowRequestSchema,
@@ -48,6 +49,36 @@ import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 
+/**
+ * A manual-sync service's Sync now waits ten minutes after its last full
+ * sync (429, with when it may); a run under way is a 409. Null: it may
+ */
+const manualSyncRefusal = (
+  connection: Readonly<{
+    lastSyncedAt: number | null;
+    sync?: Parameters<typeof isSyncStalled>[0];
+  }>,
+) => {
+  const { sync } = connection;
+  if (
+    sync &&
+    (sync.state === 'queued' || sync.state === 'running') &&
+    !isSyncStalled(sync)
+  ) {
+    return {
+      body: { message: 'A sync is already running' },
+      status: 409,
+    } as const;
+  }
+  const retryAt = manualSyncAgainAt(connection.lastSyncedAt);
+  return retryAt === null
+    ? null
+    : ({
+        body: { message: 'Synced a moment ago', retryAt },
+        status: 429,
+      } as const);
+};
+
 // `sync`: a manual-sync service's Sync now, whose link runs the sync. Any
 // other service syncs on the server, so its code only links
 app.post('/link-code', vValidator('json', LinkCodeRequestSchema), async (c) => {
@@ -55,6 +86,11 @@ app.post('/link-code', vValidator('json', LinkCodeRequestSchema), async (c) => {
   const { service, sync } = c.req.valid('json');
   if (sync && !isManualSync(service)) {
     return c.json({ message: 'Only a manual-sync service syncs on link' }, 400);
+  }
+  const connection = sync ? await getConnection(user.id, service) : null;
+  const refusal = connection ? manualSyncRefusal(connection) : null;
+  if (refusal) {
+    return c.json(refusal.body, refusal.status);
   }
   return c.json(await mintLinkCode(user.id, service, Date.now(), sync), 201);
 });
@@ -170,8 +206,11 @@ app.post(
     if (!canSyncNow(user.role, connection.lastSyncedAt, service)) {
       return c.json({ message: 'Syncs run every night' }, 403);
     }
-    if (request && request.since !== null && request.since > Date.now()) {
-      return c.json({ message: 'Invalid sync request' }, 400);
+    const refusal = isManualSync(service)
+      ? manualSyncRefusal(connection)
+      : null;
+    if (refusal) {
+      return c.json(refusal.body, refusal.status);
     }
     const scope = scopeOf(connection, request);
     if ((await queueSync(user.id, service, connection, { scope })) === 'busy') {

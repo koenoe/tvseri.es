@@ -74,9 +74,10 @@ const HeaderTokenSchema = (max: number) =>
 /**
  * A session a service keeps in its site's own storage, not in cookies
  * (Disney+). The server can't renew it (Disney's token service refuses data
- * centres), so the extension renews it in the site's tab and sends only the
- * access token it got (a few hours' worth), its expiry (epoch ms) and what
- * the renewal said of the session: its country (the catalogue's market;
+ * centres), so the extension renews it in the site's tab (or takes the
+ * site's own while it has long enough left) and sends only that access
+ * token (a few hours' worth; the server reads its expiry off the token) and
+ * what the site said of the session: its country (the catalogue's market;
  * null: unsaid) and whether the profile is a kids one. The refresh token
  * never leaves the browser.
  */
@@ -84,10 +85,21 @@ export const ConnectionStorageSchema = v.object({
   // A signed JWT, about 2 KB: room to grow, still bounded
   accessToken: HeaderTokenSchema(16_384),
   country: v.nullable(v.pipe(v.string(), v.regex(/^[A-Z]{2}$/))),
-  expiresAt: v.pipe(v.number(), v.integer(), v.minValue(0)),
   kids: v.boolean(),
   profileId: HeaderTokenSchema(128),
 });
+
+/**
+ * Why the extension had no session to send for a service kept in its
+ * site's storage: posted in its place (no session, no secret), so the
+ * server sees renewals that fail in the browser
+ */
+const BROWSER_LINK_FAILURES = [
+  'no-profile',
+  'signed-out',
+  'site-not-loaded',
+  'test-read-failed',
+] as const;
 export type ConnectionStorage = v.InferOutput<typeof ConnectionStorageSchema>;
 
 /** The body the extension posts to the public link route. */
@@ -102,6 +114,8 @@ export const ConnectionLinkRequestSchema = v.object({
       'The cookie jar is too large',
     ),
   ),
+  /** Why the browser had no session for the storage, sent in its place */
+  failed: v.optional(v.picklist(BROWSER_LINK_FAILURES)),
   /** A service whose session isn't in cookies sends it here, its jar empty */
   storage: v.optional(ConnectionStorageSchema),
   /**
@@ -125,7 +139,15 @@ export const ConnectionLinkRequestSchema = v.object({
  * the run reads as it would by itself.
  */
 export const ConnectionSyncRequestSchema = v.object({
-  since: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+  since: v.nullable(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      // A day that has started, never one to come
+      v.check((since) => since <= Date.now(), 'How far back is in the future'),
+    ),
+  ),
 });
 
 /**

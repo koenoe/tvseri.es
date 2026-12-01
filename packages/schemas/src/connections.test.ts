@@ -120,12 +120,12 @@ describe('ConnectionLinkRequestSchema', () => {
 
   // Disney+ keeps its sign-in in the site's own storage, not in cookies.
   // The extension renews it in the site's tab and sends only the access
-  // token it got, with what the renewal said about the session
+  // token it got, with what the renewal said about the session. Its expiry
+  // is the token's own: the server reads it, never the browser's clock
   it('takes a session read from the site’s storage beside an empty jar', () => {
     const storage = {
       accessToken: `eyJ${'a'.repeat(3000)}`,
       country: 'GB',
-      expiresAt: 1_764_590_400_000,
       kids: false,
       profileId: 'f0e1d2c3-b4a5-4697-8879-6a5b4c3d2e1f',
     };
@@ -138,7 +138,6 @@ describe('ConnectionLinkRequestSchema', () => {
     const storage = {
       accessToken: 'eyJabc',
       country: null,
-      expiresAt: 1,
       kids: false,
       profileId: 'p-1',
     };
@@ -151,7 +150,6 @@ describe('ConnectionLinkRequestSchema', () => {
     const good = {
       accessToken: 'eyJabc',
       country: 'GB',
-      expiresAt: 1,
       kids: false,
       profileId: 'p-1',
     };
@@ -163,8 +161,6 @@ describe('ConnectionLinkRequestSchema', () => {
       { ...good, profileId: 'p'.repeat(129) },
       { ...good, country: 'gb' },
       { ...good, country: 'GBR' },
-      { ...good, expiresAt: 1.5 },
-      { ...good, expiresAt: -1 },
       // What 0.5.3 and before sent: a refresh token the server can't use
       { profileId: 'p-1', refreshToken: 'eyJabc' },
     ]) {
@@ -174,12 +170,39 @@ describe('ConnectionLinkRequestSchema', () => {
     }
   });
 
+  // The extension's renewal failed: it says why, sending no session
+  it('takes why the browser had no session to send, and nothing else as one', () => {
+    for (const failed of [
+      'no-profile',
+      'signed-out',
+      'site-not-loaded',
+      'test-read-failed',
+    ]) {
+      expect(v.is(ConnectionLinkRequestSchema, { ...link(), failed })).toBe(
+        true,
+      );
+    }
+    expect(
+      v.is(ConnectionLinkRequestSchema, { ...link(), failed: 'Bearer eyJ…' }),
+    ).toBe(false);
+  });
+
   it('leaves a stored jar’s cookies as they are (a service may renew one oddly)', () => {
     expect(v.is(ConnectionCookieSchema, cookie('odd', 'a b,c'))).toBe(true);
   });
 });
 
 describe('LinkCodeRequestSchema', () => {
+  // How far back is a day that has started: never one to come
+  it('refuses a sync from a day in the future', () => {
+    expect(
+      v.is(LinkCodeRequestSchema, {
+        service: 'disney',
+        sync: { since: Date.now() + 86_400_000 },
+      }),
+    ).toBe(false);
+  });
+
   it('mints a code for a service', () => {
     expect(v.is(LinkCodeRequestSchema, { service: 'netflix' })).toBe(true);
   });

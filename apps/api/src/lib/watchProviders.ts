@@ -8,7 +8,7 @@ import {
 import {
   buildLogoImageUrl,
   CONNECTION_PROVIDERS,
-  sameService,
+  connectionServiceOf,
 } from '@tvseri.es/utils';
 import * as v from 'valibot';
 
@@ -45,18 +45,48 @@ export const readWatchProviders = (
     .slice(0, MAX_WATCH_PROVIDERS);
 };
 
+const serviceIn = (
+  list: ReadonlyArray<WatchProvider>,
+  service: ConnectionService,
+): number => list.findIndex((p) => connectionServiceOf(p) === service);
+
 /**
  * `list` with every linked service in it: if it syncs, it's one of the
- * member's services. One that's missing joins at the end, as a link adds it,
- * within the list's cap.
+ * member's services. One that's missing goes back to its place in `stored`
+ * (a save from a page that dropped it), else to the end, as a link adds it.
+ * Past the cap the last services that don't sync make room.
  */
 export const withLinkedServices = (
   list: ReadonlyArray<WatchProvider>,
   linked: ReadonlyArray<ConnectionService>,
+  stored: ReadonlyArray<WatchProvider> = [],
 ): WatchProvider[] => {
+  const kept = [...list];
   const missing = linked
-    .map((service) => CONNECTION_PROVIDERS[service])
-    .filter((provider) => !list.some((p) => sameService(p, provider)))
-    .map((provider) => toWatchProvider(provider));
-  return [...list, ...missing].slice(0, MAX_WATCH_PROVIDERS);
+    .filter((service) => serviceIn(list, service) === -1)
+    .map((service) => ({ at: serviceIn(stored, service), service }))
+    // stored ones by their place, so each lands where it was
+    .sort(
+      (a, b) =>
+        (a.at === -1 ? Number.POSITIVE_INFINITY : a.at) -
+        (b.at === -1 ? Number.POSITIVE_INFINITY : b.at),
+    );
+  for (const { at, service } of missing) {
+    const provider =
+      at === -1 ? toWatchProvider(CONNECTION_PROVIDERS[service]) : stored[at];
+    if (provider) {
+      kept.splice(at === -1 ? kept.length : at, 0, provider);
+    }
+  }
+  for (
+    let index = kept.length - 1;
+    index >= 0 && kept.length > MAX_WATCH_PROVIDERS;
+    index--
+  ) {
+    const service = connectionServiceOf(kept[index] ?? { id: 0, name: '' });
+    if (!service || !linked.includes(service)) {
+      kept.splice(index, 1);
+    }
+  }
+  return kept;
 };

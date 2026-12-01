@@ -61,11 +61,21 @@ describe('updateCountry', () => {
 });
 
 describe('updateWatchProviders', () => {
-  it('saves the whole list with the session token', async () => {
+  it('saves the whole list with the session token, answering with the list the API kept', async () => {
+    // the API kept a connected service the list left out
+    const prime = { ...netflix, id: 9, name: 'Amazon Prime Video' };
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      createdAt: '2025-01-01T00:00:00.000Z',
+      id: 'u-rae',
+      role: 'user',
+      username: 'rae',
+      version: 1,
+      watchProviders: [prime, netflix],
+    });
     expect(
       await updateWatchProviders({ watchProviders: [netflix] }),
     ).toMatchObject({
-      data: undefined,
+      data: [prime, netflix],
       ok: true,
     });
     expect(apiFetch).toHaveBeenCalledWith('/me/watch-providers', {
@@ -75,6 +85,7 @@ describe('updateWatchProviders', () => {
         watchProviders: [{ id: 8, logoPath: '/netflix.jpg', name: 'Netflix' }],
       },
       method: 'PUT',
+      schema: expect.anything(),
     });
   });
 

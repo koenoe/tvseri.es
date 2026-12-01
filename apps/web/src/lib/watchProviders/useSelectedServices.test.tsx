@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import type { WatchProvider } from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +17,10 @@ import { useSelectedServices } from './useSelectedServices';
  * fails after a later one succeeded must not hide what the server has.
  */
 
-type Answer = Readonly<{ ok: boolean }>;
+type Answer = Readonly<{
+  data?: ReadonlyArray<WatchProvider>;
+  ok: boolean;
+}>;
 const pending: Array<(answer: Answer) => void> = [];
 const sent: Array<ReadonlyArray<string>> = [];
 
@@ -39,7 +48,16 @@ beforeEach(() => {
   sent.length = 0;
   toast.mockClear();
 });
-afterEach(cleanup);
+// React entangles every async transition: a save a test left unanswered
+// would hold back the next test's commits
+afterEach(async () => {
+  await act(async () => {
+    for (const answer of pending) {
+      answer({ ok: false });
+    }
+  });
+  cleanup();
+});
 
 describe('useSelectedServices', () => {
   it('a save that fails after a later one succeeded keeps what the server has', async () => {
@@ -99,5 +117,25 @@ describe('useSelectedServices', () => {
     const { result } = renderHook(() => useSelectedServices([A, B]));
     act(() => result.current.reorder([A.id, B.id]));
     expect(sent).toEqual([]);
+  });
+
+  it('a removal the API refused (a connected service) puts it back where it was and says why', async () => {
+    let toggle: (provider: WatchProvider) => void = () => undefined;
+    function Probe() {
+      const services = useSelectedServices([A, B], { undo: false });
+      toggle = services.toggle;
+      return <p>{names(services.selected).join(', ')}</p>;
+    }
+    render(<Probe />);
+    act(() => toggle(A));
+    expect(screen.getByRole('paragraph').textContent).toBe('Prime Video');
+
+    await act(async () => pending[0]?.({ data: [A, B], ok: true }));
+
+    expect(await screen.findByText('Netflix, Prime Video')).toBeDefined();
+    expect(toast).toHaveBeenLastCalledWith({
+      title:
+        'Netflix syncs, so it stays. Disconnect it in Connected apps to remove it.',
+    });
   });
 });

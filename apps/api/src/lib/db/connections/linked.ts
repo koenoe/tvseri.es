@@ -17,8 +17,11 @@ const LinkedItemSchema = v.object({ service: ConnectionServiceSchema });
  */
 export const linkedServices = async (
   userId: string,
+  /** A save right after a link must see it */
+  consistent = false,
 ): Promise<ReadonlyArray<ConnectionService>> => {
   const items = await queryAll({
+    ConsistentRead: consistent,
     ExpressionAttributeNames: { '#service': 'service' },
     ExpressionAttributeValues: marshall({
       ':pk': connectionsPk(userId),

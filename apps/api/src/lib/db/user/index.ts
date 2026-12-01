@@ -15,6 +15,7 @@ import {
   type WatchProviderInput,
 } from '@tvseri.es/schemas';
 import {
+  connectionServiceOf,
   DAY_MS,
   handleClaimKey,
   sameService,
@@ -51,9 +52,10 @@ export const ACTIVE_PK = 'ACTIVE';
 export const ACTIVE_INDEX = 'active';
 
 // The user id is the table's hash key: a GetItem, not a Query
-const getUserItem = async (userId: string) => {
+const getUserItem = async (userId: string, consistent = false) => {
   const result = await client.send(
     new GetItemCommand({
+      ConsistentRead: consistent,
       Key: marshall({ pk: userKey(userId) }),
       TableName: Resource.Users.name,
     }),
@@ -75,12 +77,12 @@ const queryUsernameItem = async (username: string) => {
 
 export const findUser = async (
   input:
-    | { userId: string; username?: never }
-    | { userId?: never; username: string },
+    | { userId: string; username?: never; consistent?: boolean }
+    | { userId?: never; username: string; consistent?: never },
 ): Promise<UserRecord | null> => {
   const item =
     input.userId !== undefined
-      ? await getUserItem(input.userId)
+      ? await getUserItem(input.userId, input.consistent)
       : await queryUsernameItem(input.username);
 
   if (!item) {
@@ -283,10 +285,16 @@ export const addWatchProvider = async (
 ): Promise<boolean> => {
   const user = await findUser({ userId });
   const current = user?.watchProviders ?? [];
+  // A connectable service under any of its names (Netflix's plan with ads)
+  const service = connectionServiceOf(provider);
   if (
     !user ||
     current.length >= MAX_WATCH_PROVIDERS ||
-    current.some((service) => sameService(service, provider))
+    current.some((listed) =>
+      service
+        ? connectionServiceOf(listed) === service
+        : sameService(listed, provider),
+    )
   ) {
     return false;
   }

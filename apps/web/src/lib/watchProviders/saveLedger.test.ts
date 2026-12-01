@@ -73,4 +73,15 @@ describe('createSaveLedger: the shown list follows the server', () => {
     expect(names(ledger.settle(first.seq, false))).toEqual(['Apple TV']);
     expect(names(ledger.wanted)).toEqual(['Apple TV']);
   });
+
+  it('shows what the server answered it kept, when that differs from what was sent', () => {
+    // a connected service the save left out stays in the list
+    const ledger = createSaveLedger<ReadonlyArray<WatchProvider>>([A, B]);
+    const { seq } = ledger.want(() => [B]);
+    expect(names(ledger.settle(seq, true, [A, B]))).toEqual([
+      'Netflix',
+      'Prime Video',
+    ]);
+    expect(names(ledger.wanted)).toEqual(['Netflix', 'Prime Video']);
+  });
 });

@@ -30,6 +30,15 @@ describe('connectionServiceOf: which connectable service a TMDB provider is', ()
     );
   });
 
+  it('knows Netflix’s plan with ads as Netflix: the same account syncs', () => {
+    expect(
+      connectionServiceOf({ id: 1796, name: 'Netflix Standard with Ads' }),
+    ).toBe('netflix');
+    expect(
+      connectionServiceOf({ id: 9999, name: 'Netflix basic with Ads' }),
+    ).toBe('netflix');
+  });
+
   it('is null for a service that can’t sync', () => {
     expect(connectionServiceOf({ id: 103, name: 'Channel 4' })).toBeNull();
   });

@@ -185,12 +185,11 @@ app.put(
     const { user } = c.get('auth');
     const body = c.req.valid('json');
 
-    // A connected service is never removed by a save (the page doesn't offer
-    // it; a page open since a link elsewhere doesn't know it): only
-    // Disconnect takes it out
+    // A connected service is never removed by a save: only Disconnect takes
+    // it out. The answer is the list saved, which the page then shows
     const updatedUser = await updateUser(user, {
       watchProviders: await keptOnSave(
-        user.id,
+        user,
         body.watchProviders.map(toWatchProvider),
       ),
     });

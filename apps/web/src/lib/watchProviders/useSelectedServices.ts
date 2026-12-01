@@ -7,6 +7,7 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { SAVE_FAILED } from '@/lib/actions/saveFailed';
 import { updateWatchProviders } from './actions';
 import { createSaveLedger } from './saveLedger';
+import { serviceName } from './serviceName';
 import {
   servicesReducer,
   type ToggleAction,
@@ -20,7 +21,11 @@ const inverse = (action: ToggleAction): ToggleAction => ({
 });
 
 const titleOf = ({ provider, type }: ToggleAction) =>
-  `${type === 'add' ? 'Added' : 'Removed'} ${provider.name}`;
+  `${type === 'add' ? 'Added' : 'Removed'} ${serviceName(provider)}`;
+
+/** A removal the API kept back: the service is connected */
+const keptTitle = (provider: WatchProvider) =>
+  `${serviceName(provider)} syncs, so it stays. Disconnect it in Connected apps to remove it.`;
 
 /**
  * The viewer's services with one-tap saving: the tile changes in the same
@@ -31,7 +36,9 @@ const titleOf = ({ provider, type }: ToggleAction) =>
  * shows what the server has. `undo: false` leaves out the "Added Netflix"
  * toast (Get started, where the chip itself says it); a failed save always
  * says so. A reorder (a drag or the Move menu) saves the same way without a
- * toast: the tile is where it was dropped, and dragging back undoes it.
+ * toast: the tile is where it was dropped, and dragging back undoes it. The
+ * list settles on what the API kept: a connected service is never removed
+ * by a save, so a removal it refused comes back, saying why.
  */
 export function useSelectedServices(
   initial: ReadonlyArray<WatchProvider>,
@@ -51,13 +58,20 @@ export function useSelectedServices(
         applyOptimistic(action);
         // A thrown action (offline, a server error) is a failed save too:
         // the ledger must still settle it
-        const ok = await updateWatchProviders({ watchProviders: [...list] })
-          .then((result) => result.ok)
-          .catch(() => false);
+        const result = await updateWatchProviders({
+          watchProviders: [...list],
+        }).catch(() => null);
+        const ok = result?.ok === true;
+        const kept = result?.ok ? result.data : undefined;
         if (!ok) {
           showToast({ title: SAVE_FAILED, tone: 'error' });
+        } else if (
+          action.type === 'remove' &&
+          kept?.some((p) => p.id === action.provider.id)
+        ) {
+          showToast({ title: keptTitle(action.provider) });
         }
-        setCommitted(ledger.settle(seq, ok));
+        setCommitted(ledger.settle(seq, ok, kept));
       });
       if (toastFor && undo) {
         showToast({

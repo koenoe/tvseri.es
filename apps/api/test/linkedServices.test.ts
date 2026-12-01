@@ -78,6 +78,23 @@ describe('a connected service the member once removed', () => {
     expect(await me()).toEqual(['Channel 4']);
   });
 
+  it('fits in a full list: the last service that doesn’t sync makes room', async () => {
+    const full = Array.from({ length: 60 }, (_, index) => ({
+      id: 1000 + index,
+      logo: '',
+      logoPath: '',
+      name: `Service ${index + 1}`,
+    }));
+    seedUser({ linkedServicesKeptAt: undefined, watchProviders: full });
+    seedConnection('netflix');
+
+    const names = await me();
+    expect(names).toHaveLength(60);
+    expect(names?.at(-1)).toBe('Netflix');
+    expect(names?.at(-2)).toBe('Service 59');
+    expect(stored()?.at(-1)).toBe('Netflix');
+  });
+
   it('leaves a list that already has it as it is', async () => {
     seedUser({
       linkedServicesKeptAt: undefined,
@@ -98,13 +115,32 @@ describe('PUT /me/watch-providers with a connected service', () => {
     expect(stored()).toEqual(['Channel 4', 'Netflix']);
   });
 
-  it('never removes it: a list without it keeps it, at the end', async () => {
-    seedUser({ watchProviders: [NETFLIX, CHANNEL_4] });
+  it('never removes it: a list without it keeps it where it was, and says so', async () => {
+    seedUser({ watchProviders: [CHANNEL_4, NETFLIX] });
     seedConnection('netflix');
 
     const response = await save([CHANNEL_4, ITVX]);
     expect(response.status).toBe(200);
-    expect(stored()).toEqual(['Channel 4', 'ITVX', 'Netflix']);
+    expect(stored()).toEqual(['Channel 4', 'Netflix', 'ITVX']);
+    // what was saved, so the page shows that rather than what it sent
+    const body = (await response.json()) as {
+      watchProviders: Array<{ name: string }>;
+    };
+    expect(body.watchProviders.map((p) => p.name)).toEqual([
+      'Channel 4',
+      'Netflix',
+      'ITVX',
+    ]);
+  });
+
+  it('adds one the page didn’t know yet (linked in another tab) at the end', async () => {
+    seedUser({ watchProviders: [CHANNEL_4] });
+    seedConnection('netflix');
+    // linked after this page read the list: the link put it at the end
+    await request('/me', { as: USER_ID });
+
+    await save([ITVX, CHANNEL_4]);
+    expect(stored()).toEqual(['ITVX', 'Channel 4', 'Netflix']);
   });
 
   it('removes a service that isn’t connected', async () => {

@@ -37,10 +37,22 @@ export const CONNECTION_PROVIDERS: Readonly<
 export const sameService = (a: Named, b: Named): boolean =>
   a.id === b.id || a.name.toLowerCase() === b.name.toLowerCase();
 
+/**
+ * TMDB lists Netflix's plan with ads apart (1796, "Netflix Standard with
+ * Ads", "basic" before): the same account, so the same sync
+ */
+const NETFLIX_WITH_ADS = /^netflix (?:basic|standard) with ads$/i;
+
 /** The connectable service a provider is, or null (one that can't sync) */
 export const connectionServiceOf = (
   provider: Named,
-): ConnectionService | null =>
-  CONNECTION_SERVICES.find((service) =>
-    sameService(CONNECTION_PROVIDERS[service], provider),
-  ) ?? null;
+): ConnectionService | null => {
+  if (provider.id === 1796 || NETFLIX_WITH_ADS.test(provider.name.trim())) {
+    return 'netflix';
+  }
+  return (
+    CONNECTION_SERVICES.find((service) =>
+      sameService(CONNECTION_PROVIDERS[service], provider),
+    ) ?? null
+  );
+};

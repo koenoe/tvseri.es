@@ -4,6 +4,9 @@ import {
   CountryCodeSchema,
   type UpdateWatchProvidersForUser,
   UpdateWatchProvidersForUserSchema,
+  type User,
+  UserSchema,
+  type WatchProvider,
 } from '@tvseri.es/schemas';
 import { refresh, revalidatePath } from 'next/cache';
 import * as v from 'valibot';
@@ -40,10 +43,14 @@ export async function updateCountry(country: string): Promise<ActionResult> {
   return okResult(undefined);
 }
 
-/** `PUT /me/watch-providers`: the viewer's whole list of services. */
+/**
+ * `PUT /me/watch-providers`: the viewer's whole list of services. Answers
+ * with the list the API kept, which keeps a connected service the list left
+ * out.
+ */
 export async function updateWatchProviders(
   input: UpdateWatchProvidersForUser,
-): Promise<ActionResult> {
+): Promise<ActionResult<ReadonlyArray<WatchProvider>>> {
   const parsed = v.safeParse(UpdateWatchProvidersForUserSchema, input);
   if (!parsed.success) {
     return actionError('invalid');
@@ -52,11 +59,13 @@ export async function updateWatchProviders(
   if (!viewer) {
     return actionError('unauthenticated');
   }
+  let saved: User;
   try {
-    await apiFetch('/me/watch-providers', {
+    saved = await apiFetch('/me/watch-providers', {
       accessToken: viewer.accessToken,
       body: parsed.output,
       method: 'PUT',
+      schema: UserSchema,
     });
   } catch (error) {
     return apiFailure('settings', error);
@@ -65,5 +74,5 @@ export async function updateWatchProviders(
   // own state, so the profile must not re-render on every tap. Settings is
   // the path re-rendered at once.
   revalidatePath('/settings', 'layout');
-  return okResult(undefined);
+  return okResult(saved.watchProviders ?? []);
 }

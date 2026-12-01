@@ -8,13 +8,13 @@ import type {
   User,
   WatchProvider,
 } from '@tvseri.es/schemas';
-import { CONNECTION_PROVIDERS, sameService, userKey } from '@tvseri.es/utils';
+import { connectionServiceOf, userKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { withLinkedServices } from '@/lib/watchProviders';
 import client from '../client';
 import { linkedServices } from '../connections/linked';
-import { type UserRecord, updateUser } from '.';
+import { findUser, type UserRecord, updateUser } from '.';
 
 /**
  * A connected service is always one of the member's services, but before
@@ -22,8 +22,9 @@ import { type UserRecord, updateUser } from '.';
  * without the mark, their connected services that are missing join the end
  * of their list, and the mark is set, in one write: every write since keeps
  * them there (a link adds it, a save keeps it, only Disconnect takes it out),
- * so this is a query once per member, never per request. A failure leaves
- * the member as read, and the next request tries again.
+ * so this is a query once per member, never per request. A full list makes
+ * room (`withLinkedServices`), so none is left out under the mark. A failure
+ * leaves the member as read, and the next request tries again.
  */
 export const keepLinkedServices = async (
   record: UserRecord,
@@ -34,24 +35,23 @@ export const keepLinkedServices = async (
   try {
     const current = record.watchProviders ?? [];
     const kept = withLinkedServices(current, await linkedServices(record.id));
-    const added = kept.slice(current.length);
+    const changed =
+      kept.length !== current.length ||
+      kept.some((provider, index) => provider !== current[index]);
     const now = new Date().toISOString();
     await client.send(
       new UpdateItemCommand({
         ConditionExpression:
           'attribute_exists(pk) AND attribute_not_exists(linkedServicesKeptAt)',
         ExpressionAttributeValues: marshall({
-          ':added': added,
-          ':none': [],
           ':now': now,
+          ...(changed && { ':list': kept }),
         }),
         Key: marshall({ pk: userKey(record.id) }),
         TableName: Resource.Users.name,
-        UpdateExpression: `SET ${
-          added.length > 0
-            ? 'watchProviders = list_append(if_not_exists(watchProviders, :none), :added), '
-            : ''
-        }linkedServicesKeptAt = :now`,
+        UpdateExpression: changed
+          ? 'SET watchProviders = :list, linkedServicesKeptAt = :now'
+          : 'SET linkedServicesKeptAt = :now',
       }),
     );
     return { ...record, linkedServicesKeptAt: now, watchProviders: kept };
@@ -64,31 +64,44 @@ export const keepLinkedServices = async (
   }
 };
 
-/** What a save of the whole list stores: the list, with every connected service kept */
+/**
+ * What a save of the whole list stores: the list, with every connected
+ * service kept, in its stored place when the page left it out (the page
+ * never offers removing one; a page open since a link elsewhere doesn't know
+ * it). Read consistently: a save right after a link must see it.
+ */
 export const keptOnSave = async (
-  userId: string,
+  user: User,
   list: ReadonlyArray<WatchProvider>,
 ): Promise<WatchProvider[]> =>
-  withLinkedServices(list, await linkedServices(userId));
+  withLinkedServices(
+    list,
+    await linkedServices(user.id, true),
+    user.watchProviders ?? [],
+  );
 
 /**
  * Disconnect's "Also remove … from Your services": the service leaves the
- * list. Its place (0-based) for Undo, or null when it wasn't listed. Like a
- * save from Settings, the latest write wins.
+ * list, read afresh so a reorder saved a moment ago isn't undone. Its place
+ * (0-based) for Undo, or null when it wasn't listed. Like a save from
+ * Settings, the latest write wins.
  */
 export const removeLinkedService = async (
   user: User,
   service: ConnectionService,
 ): Promise<number | null> => {
-  const list = user.watchProviders ?? [];
-  const at = list.findIndex((provider) =>
-    sameService(provider, CONNECTION_PROVIDERS[service]),
+  const fresh = (await findUser({ consistent: true, userId: user.id })) ?? user;
+  const list = fresh.watchProviders ?? [];
+  const at = list.findIndex(
+    (provider) => connectionServiceOf(provider) === service,
   );
   if (at === -1) {
     return null;
   }
-  await updateUser(user, {
-    watchProviders: list.filter((_, index) => index !== at),
+  await updateUser(fresh, {
+    watchProviders: list.filter(
+      (provider) => connectionServiceOf(provider) !== service,
+    ),
   });
   return at;
 };

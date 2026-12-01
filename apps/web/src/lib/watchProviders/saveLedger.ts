@@ -1,6 +1,7 @@
 /**
  * A value saved whole (`PUT`) across overlapping saves: a save that
- * succeeded means the server holds exactly what it sent, so the shown value
+ * succeeded means the server holds what it sent (or what it answered it
+ * kept), so the shown value
  * is the latest successful save's (an older answer landing late never rolls
  * it back). `wanted` has every change whose save hasn't answered, so quick
  * changes each build on the one before; once nothing is in flight it is the
@@ -16,11 +17,14 @@ export function createSaveLedger<T>(initial: T) {
   const inFlight = new Map<number, Readonly<{ value: T }>>();
 
   return {
-    /** A save answered: the value the server now has, to show */
-    settle(number: number, ok: boolean): T {
+    /**
+     * A save answered: the value the server now has, to show. `kept`: what
+     * the server answered it stored, when it may differ from what was sent
+     */
+    settle(number: number, ok: boolean, kept?: T): T {
       const sent = inFlight.get(number);
       if (ok && sent && number > savedSeq) {
-        saved = sent.value;
+        saved = kept ?? sent.value;
         savedSeq = number;
       }
       inFlight.delete(number);

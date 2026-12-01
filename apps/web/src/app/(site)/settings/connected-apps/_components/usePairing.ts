@@ -21,6 +21,7 @@ import {
   readRuntime,
   sendLinkCode,
 } from '@/lib/extension/extension';
+import { formatClock } from '@/lib/format/clock';
 import { pad2 } from '@/lib/format/pad2';
 import { connectedService } from '../../_lib/services';
 import { codeLifeLeft } from '../_lib/codeLife';
@@ -80,14 +81,6 @@ const mintCode = async (
   }
   return response ? readAs(Promise.resolve(response), LinkCodeSchema) : null;
 };
-
-/** "14:32", in the viewer's own time */
-const clockOf = (at: number) =>
-  new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    hourCycle: 'h23',
-    minute: '2-digit',
-  }).format(new Date(at));
 
 /** Where focus goes when the pairing's own controls leave */
 const focusToggle = (service: ConnectionService) =>
@@ -406,7 +399,7 @@ export default function usePairing(
       }
       if (minted && 'retryAt' in minted) {
         showToast({
-          title: `${connectedService(service).name} synced a moment ago. Sync again at ${clockOf(minted.retryAt)}.`,
+          title: `${connectedService(service).name} synced a moment ago. Sync again at ${formatClock(minted.retryAt)}.`,
         });
         return;
       }

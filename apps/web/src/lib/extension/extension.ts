@@ -208,6 +208,6 @@ export const linkFailureText = ({
   'rate-limited': 'Too many tries. Try again later.',
   'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${site}, then try again.`,
   'site-not-loaded': `${name} didn’t load. Open ${site} in this browser, then try again.`,
-  'test-read-failed': `${name} didn’t answer the check. Get a new code on tvseri.es and try again in a moment.`,
+  'test-read-failed': `${name} didn’t answer the check. Try again in a moment.`,
   unavailable: 'tvseri.es couldn’t be reached. Try again shortly.',
 });

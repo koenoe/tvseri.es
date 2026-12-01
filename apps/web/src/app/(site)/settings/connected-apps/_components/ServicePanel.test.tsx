@@ -647,6 +647,25 @@ describe('the pairing’s poll', () => {
     expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
   });
 
+  // A code typed into another browser's extension links without this one
+  // ever letting go: the server still hears it, only slower
+  it('still reads the server every 15 seconds while the extension waits', async () => {
+    let linked = false;
+    serve(() => (linked ? CONNECTED : NOT_CONNECTED));
+    await pair(() => 'waiting');
+    // 15 s from the extension's first "waiting", a second in
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(16_100);
+    });
+    expect(statusPolls()).toBe(1);
+    linked = true;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(statusPolls()).toBe(2);
+    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+  });
+
   it('reads the server every 3 seconds when the extension can’t say (an older build)', async () => {
     serve();
     await pair(() => undefined);

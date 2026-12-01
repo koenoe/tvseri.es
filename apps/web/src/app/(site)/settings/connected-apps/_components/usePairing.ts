@@ -34,6 +34,11 @@ const POLL_MS = 3000;
  * waits (it lets go of the request only once the link is saved)
  */
 const ASK_MS = 1000;
+/**
+ * While the extension waits, the server is still read now and then: a code
+ * typed into another browser's extension links without this one letting go
+ */
+const WAITING_READ_MS = 15_000;
 const TICK_MS = 1000;
 /** How long after a code's expiry the card looks for its link once more */
 const LAST_LOOK_MS = 15_000;
@@ -117,6 +122,8 @@ export default function usePairing(
   // When the server was last read, and whether the extension last said it
   // was waiting: its letting go is read at once
   const lastRead = useRef(0);
+  // When the extension started waiting: the slow server read counts from here
+  const waitedFrom = useRef(0);
   const waiting = useRef(false);
   // One question to the extension at a time (an answer can take 1.5s)
   const asking = useRef(false);
@@ -182,6 +189,14 @@ export default function usePairing(
     const wasWaiting = waiting.current;
     waiting.current = state === 'waiting';
     if (state === 'waiting') {
+      if (!wasWaiting) {
+        waitedFrom.current = Date.now();
+      } else if (
+        Date.now() - Math.max(lastRead.current, waitedFrom.current) >=
+        WAITING_READ_MS
+      ) {
+        checkLink();
+      }
       return;
     }
     if (state === 'declined' && held) {

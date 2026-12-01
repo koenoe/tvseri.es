@@ -312,8 +312,8 @@ const runLink = async (message) => {
   return result;
 };
 
-// The first POST spends the code: a Continue pressed again (the popup
-// reopened) while it runs joins it rather than posting a spent code
+// A successful POST spends the code: a Continue pressed again (the popup
+// reopened) while one runs joins it rather than posting the code twice
 const linking = new Map();
 const linkAndStore = (message) => {
   const key = `${message.service}:${message.code}`;

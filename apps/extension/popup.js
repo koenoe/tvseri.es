@@ -56,7 +56,7 @@ const message = (reason, { name, site: signIn }) =>
     'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${signIn}, then try again.`,
     // The service's tab didn't load or left its site: not tvseri.es's fault
     'site-not-loaded': `${name} didn’t load. Open ${signIn} in this browser, then try again.`,
-    'test-read-failed': `${name} didn’t answer the check. Get a new code on tvseri.es and try again in a moment.`,
+    'test-read-failed': `${name} didn’t answer the check. Try again in a moment.`,
     unavailable: 'tvseri.es couldn’t be reached. Try again shortly.',
   })[reason];
 const GENERIC_MESSAGE = 'Couldn’t connect. Try again.';

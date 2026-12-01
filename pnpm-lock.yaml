@@ -228,9 +228,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
-      vercel:
-        specifier: 66.5.0
-        version: 66.5.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)(supports-color@10.2.2)
 
   apps/api:
     dependencies:
@@ -782,6 +779,12 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@edge-runtime/vm@3.2.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.1))
+
+  tools/deploy:
+    devDependencies:
+      vercel:
+        specifier: 66.5.0
+        version: 66.5.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)(supports-color@10.2.2)
 
   tools/load:
     devDependencies:

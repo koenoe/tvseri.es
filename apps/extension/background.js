@@ -195,15 +195,17 @@ async function renewDisneySignIn(clientId, renewal) {
   if (typeof accessToken !== 'string' || accessToken === '') {
     return { reason: 'test-read-failed' };
   }
-  const country = sdk.session?.location?.countryCode;
-  return {
-    access: {
-      accessToken,
-      country: isCountry(country) ? country : null,
-      kids: sdk.session?.profile?.kidsModeEnabled === true,
-      profileId,
-    },
-  };
+  // A renewal that leaves out the country or the kids flag falls back to the
+  // stored session's; with neither known, a guessed `kids: false` would pass
+  // a kids profile's catalogue for the market's, so it's a failed read
+  const renewedCountry = sdk.session?.location?.countryCode;
+  const renewedKids = sdk.session?.profile?.kidsModeEnabled;
+  const country = isCountry(renewedCountry) ? renewedCountry : storedCountry;
+  const kids = typeof renewedKids === 'boolean' ? renewedKids : storedKids;
+  if (!isCountry(country) || typeof kids !== 'boolean') {
+    return { reason: 'test-read-failed' };
+  }
+  return { access: { accessToken, country, kids, profileId } };
 }
 
 /** Resolves once the tab has loaded; the status needs no `tabs` permission */

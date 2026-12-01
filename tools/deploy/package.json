@@ -1,0 +1,9 @@
+{
+  "description": "The Vercel CLI infra/web.ts deploys with. Its own package, so the e2e jobs' filtered installs (which always take the root's devDependencies) don't download its tree; only the deploy's full install does.",
+  "devDependencies": {
+    "vercel": "66.5.0"
+  },
+  "name": "@tvseri.es/deploy",
+  "private": true,
+  "version": "0.0.0"
+}

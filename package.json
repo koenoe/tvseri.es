@@ -9,8 +9,7 @@
     "knip": "^6.49.0",
     "lint-staged": "^17.6.3",
     "turbo": "^2.11.13",
-    "typescript": "catalog:",
-    "vercel": "66.5.0"
+    "typescript": "catalog:"
   },
   "engines": {
     "node": "24.x"

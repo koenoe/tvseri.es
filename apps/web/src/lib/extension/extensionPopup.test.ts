@@ -144,6 +144,9 @@ beforeEach(() => {
   vi.stubGlobal('chrome', chrome);
   sendMessage.mockClear();
   close.mockClear();
+  // The popup remembers whether the last input was a key: start each test
+  // from a touch
+  document.dispatchEvent(new Event('pointerdown'));
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -498,8 +501,40 @@ describe('the link’s outcome', () => {
       expect(isShown('#back')).toBe(false);
       // Chrome may close it first, on a click elsewhere
       expect(local.data.has('service')).toBe(false);
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(19_000);
+      expect(close).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1000);
       expect(close).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // WCAG 2.2.1: a keyboard user is never timed out of the result
+  it('never closes after a Continue made with the keyboard', async () => {
+    local.data.set('service', 'netflix');
+    const pending = { at: Date.now(), code: '2469', service: 'netflix' };
+    session.data.set('pending', pending);
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    for (const listener of storageListeners) {
+      listener({ pending: { newValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      linkReply = { ok: true, profile: 'Koen' };
+      document.dispatchEvent(new Event('keydown'));
+      continueButton()?.click();
+      await vi.advanceTimersByTimeAsync(0);
+      session.data.delete('pending');
+      for (const listener of storageListeners) {
+        listener({ pending: { oldValue: pending } }, 'session');
+      }
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(close).not.toHaveBeenCalled();
+      expect(done()?.hidden).toBe(false);
+      expect(isShown('#again')).toBe(true);
     } finally {
       vi.useRealTimers();
     }
@@ -829,7 +864,7 @@ describe('a Sync now from the site', () => {
       expect(done()?.textContent).toContain(
         'Koen’s history is syncing to tvseri.es. Follow it on its card there.',
       );
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(20_000);
       expect(close).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();

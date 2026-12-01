@@ -586,6 +586,36 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     expect(sent().storage).toMatchObject({ kids: true });
   });
 
+  // A guessed `kids: false` would pass a kids profile's catalogue for the
+  // market's: the stored session answers what the renewal leaves out
+  it('takes the stored session’s kids flag and country when the renewal omits them', async () => {
+    openedSite = {
+      ...withStoredToken(60, {
+        location: { countryCode: 'NL' },
+        profile: { id: 'mine', kidsModeEnabled: true },
+      }),
+    };
+    renewal = () =>
+      Response.json({
+        extensions: { sdk: { token: { accessToken: 'access-new' } } },
+      });
+    await fromPopup(LINK);
+    expect(sent().storage).toMatchObject({ country: 'NL', kids: true });
+  });
+
+  it('says Disney+ didn’t answer when the renewal omits them and the session never said', async () => {
+    openedSite = signIn(CLIENT, 1_000, 'mine');
+    renewal = () =>
+      Response.json({
+        extensions: { sdk: { token: { accessToken: 'access-new' } } },
+      });
+    const { sendResponse } = await fromPopup(LINK);
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: false,
+      reason: 'test-read-failed',
+    });
+  });
+
   /** Signed in, the site's own access token beside its refresh token */
   const withStoredToken = (
     secondsLeft: number,
@@ -826,7 +856,10 @@ describe('Sync now from the site', () => {
   const RENEWED = {
     extensions: {
       sdk: {
-        session: { location: { countryCode: 'GB' } },
+        session: {
+          location: { countryCode: 'GB' },
+          profile: { kidsModeEnabled: false },
+        },
         token: { accessToken: 'access-new', expiresIn: 14_400 },
       },
     },

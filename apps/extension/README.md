@@ -117,8 +117,9 @@ two seconds. A request whose code runs out while it shows (the card's
 with "That code expired. Get a new one on tvseri.es.": the viewer did
 nothing, so the popup says why rather than vanishing. A site request that
 links shows "<service> is linked" with only "Closing in a moment" under
-it and a 2px cyan bar filling for two seconds, then the popup closes and
-next opens on the list; a touch or a key keeps it open (the note and bar
+it and a 2px cyan bar filling for twenty seconds (WCAG 2.2.1), then the popup closes and
+next opens on the list; a Continue made with the keyboard never closes it;
+a touch or a key keeps it open (the note and bar
 go, All services and Use another code come back), and a code typed by
 hand keeps the done screen. On a request's screen "All services" is
 hidden: Cancel is the way back.

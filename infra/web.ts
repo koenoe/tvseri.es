@@ -23,13 +23,15 @@ const customDomain = isProduction ? 'www.tvseri.es' : `www.${domain}`;
 const siteUrl = `https://${customDomain}`;
 const projectName = isProduction ? 'tvseries' : `tvseries-${$app.stage}`;
 
-// The root's own `vercel` devDependency, so the deploy runs only code the
-// lockfile resolved (`npx` fetched the CLI's dependencies fresh each time,
+// The `vercel` devDependency of tools/deploy, so the deploy runs only code
+// the lockfile resolved (`npx` fetched the CLI's dependencies fresh each time,
 // with the deploy's credentials in the environment). Pinned exactly in
-// package.json: an unpinned CLI takes whatever was released that day, and
-// 66.6.0 deployed a preview whose functions ran without the project's
-// environment variables. Raise it on purpose, after a preview deploy works.
-const VERCEL_CLI = 'pnpm exec vercel';
+// tools/deploy/package.json: an unpinned CLI takes whatever was released that
+// day, and 66.6.0 deployed a preview whose functions ran without the
+// project's environment variables. Raise it on purpose, after a preview
+// deploy works. By its bin path, not `pnpm --filter … exec`, which would run
+// it from the package's folder, not the repo root the project is deployed from.
+const VERCEL_CLI = `"${path.join(process.cwd(), 'tools/deploy/node_modules/.bin/vercel')}"`;
 
 /** One id per deploy (the commit, made unique by the time), for `NEXT_DEPLOYMENT_ID` */
 const deploymentId = () =>

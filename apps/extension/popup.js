@@ -125,14 +125,20 @@ const show = (code) => {
 let busy = false;
 
 // After a site request links, the popup closes itself once "linked" has been
-// seen, and reopens on the list; a note and a bar filling for the two
+// seen, and reopens on the list; a note and a bar filling for the twenty
 // seconds say so, with only the result on screen. A touch or a key keeps it
 // open: both go, and the screen's ways on (All services, Use another code)
-// come back, in time for the Tab that kept it
-const CLOSE_AFTER_LINK_MS = 2000;
+// come back. Twenty seconds, not two, as a time limit under WCAG 2.2.1 must
+// leave time to read the result; a Continue made with the keyboard never
+// closes it, as a keyboard or screen reader user can't be told to be quick
+const CLOSE_AFTER_LINK_MS = 20_000;
+let keyboardLast = false;
 bar.style.setProperty('--closing', `${CLOSE_AFTER_LINK_MS}ms`);
 let closing = null;
 const closeSoon = () => {
+  if (keyboardLast) {
+    return;
+  }
   back.hidden = true;
   again.hidden = true;
   say('Closing in a moment', 'ok tick');
@@ -151,7 +157,10 @@ const keepOpen = () => {
   say('', null);
 };
 for (const type of ['keydown', 'pointerdown']) {
-  document.addEventListener(type, keepOpen);
+  document.addEventListener(type, () => {
+    keyboardLast = type === 'keydown';
+    keepOpen();
+  });
 }
 
 // While a link is sent: Continue says so, Cancel and the code hold still

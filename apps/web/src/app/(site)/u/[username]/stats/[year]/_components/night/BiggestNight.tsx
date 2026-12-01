@@ -3,6 +3,7 @@ import { formatDuration, plural } from '@tvseri.es/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import Badge from '@/components/ui/button/Badge';
 import { Ghost, TextLine } from '@/components/ui/ghost/ghosts';
 import {
   bingeGlyph,
@@ -176,9 +177,7 @@ function NightCard({
         />
         <span className="flex w-full min-w-0 flex-col gap-2">
           <span className="flex items-center gap-2.5">
-            <span className="inline-flex h-6 min-w-14 shrink-0 items-center justify-center rounded-6 bg-white/10 px-1.5 font-medium text-caption tabular-nums">
-              {code}
-            </span>
+            <Badge variant="code">{code}</Badge>
             <span className="min-w-0 truncate font-semibold text-body">
               {line}
             </span>

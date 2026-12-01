@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import CodeBadge from '@/components/ui/button/CodeBadge';
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import {
   calendarGlyph,
@@ -72,9 +73,7 @@ function SpotlightArticle({
           <TitleArt src={card.logo} title={card.title} variant="card" />
           <span className="flex w-full min-w-0 flex-col gap-2">
             <span className="flex min-w-0 items-center gap-3 whitespace-nowrap">
-              <span className="inline-flex h-6 min-w-[54px] shrink-0 items-center justify-center rounded-6 bg-white/10 px-1.5 font-medium text-caption tabular-nums">
-                {card.code}
-              </span>
+              <CodeBadge code={card.code} size="card" />
               <span className="truncate font-semibold text-body">
                 {card.episodeTitle}
               </span>

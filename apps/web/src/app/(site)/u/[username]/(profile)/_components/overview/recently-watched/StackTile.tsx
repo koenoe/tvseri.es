@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import Badge from '@/components/ui/button/Badge';
 import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import PosterLink from '@/components/ui/tile/PosterLink';
 
@@ -56,9 +57,7 @@ export default function StackTile({ tile }: Readonly<{ tile: TileData }>) {
   const footer = (
     // One line, nowrap; the day ends with an ellipsis
     <span className="mt-2.5 flex min-w-0 items-center justify-between gap-1.5">
-      <span className="inline-flex h-6 min-w-14 shrink-0 items-center justify-center rounded-6 bg-white/10 px-1.5 text-caption font-medium tabular-nums text-white">
-        {tile.range}
-      </span>
+      <Badge variant="code">{tile.range}</Badge>
       <span
         className="min-w-0 truncate text-caption text-white/60"
         title={tile.rangeWhen}

@@ -1,3 +1,4 @@
+import CodeBadge from '@/components/ui/button/CodeBadge';
 import Icon from '@/components/ui/icon/Icon';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
@@ -47,11 +48,7 @@ export default function CaptionFacts({
   const shown = facts.filter((fact) => fact.text !== '');
   return (
     <span className={classes}>
-      {code ? (
-        <span className="inline-flex h-5 shrink-0 items-center rounded-6 bg-white/10 px-[5px] text-[11px] font-semibold text-white tabular-nums">
-          {code}
-        </span>
-      ) : null}
+      {code ? <CodeBadge code={code} size="tile" /> : null}
       {shown.map((fact, index) => {
         const place = code && index === 0 ? FACT_AT_END : FACT;
         return (

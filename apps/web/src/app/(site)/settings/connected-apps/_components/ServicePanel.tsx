@@ -119,6 +119,7 @@ export default function ServicePanel({
       notice={pairing.notice}
       onCancel={pairing.cancel}
       onRenew={pairing.connect}
+      onReopen={pairing.reopen}
     />
   ) : (
     <ServiceBody

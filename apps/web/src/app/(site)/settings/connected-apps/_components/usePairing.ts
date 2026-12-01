@@ -250,6 +250,16 @@ export default function usePairing(
     focusToggle(service);
   };
 
+  /**
+   * The popup closed before the viewer decided: the same code again, and
+   * the extension opens its popup again
+   */
+  const reopen = () => {
+    if (code) {
+      handOver(code.code);
+    }
+  };
+
   /** After Disconnect: the link the poll saw is gone. */
   const forget = () => setLinked(null);
 
@@ -271,5 +281,6 @@ export default function usePairing(
     linked,
     minting,
     notice,
+    reopen,
   };
 }

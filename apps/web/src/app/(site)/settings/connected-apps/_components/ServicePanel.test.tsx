@@ -739,6 +739,61 @@ describe('ServicePanel and the extension', () => {
     expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
   });
 
+  // The popup closed (a click away) before the viewer decided: the same
+  // code goes to the extension again, which opens its popup again
+  it('opens the extension again with the same code, only while confirming', async () => {
+    vi.useFakeTimers();
+    serve(undefined, 5000);
+    withExtension({ ok: false, reason: 'pending-consent' });
+    await show(
+      <ServicePanel
+        browser={browser}
+        service="netflix"
+        status={NOT_CONNECTED}
+      />,
+    );
+    await connect();
+    const open = screen.getByRole('button', { name: 'Open the extension' });
+    await act(async () => {
+      fireEvent.click(open);
+    });
+    const links = sendMessage.mock.calls.filter(
+      ([, message]) => message.type === 'link',
+    );
+    expect(links.map(([, message]) => message)).toEqual([
+      { code: '4829', service: 'netflix', type: 'link' },
+      { code: '4829', service: 'netflix', type: 'link' },
+    ]);
+    expect(screen.getByText('Confirm in the extension')).toBeTruthy();
+
+    // Expired while it had focus: focus stays on the button in its place
+    open.focus();
+    await act(async () => {
+      vi.advanceTimersByTime(6000);
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Open the extension' }),
+    ).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Get a new code' }),
+    );
+  });
+
+  it('offers no Open the extension before the extension has the code', async () => {
+    serve();
+    await show(
+      <ServicePanel
+        browser={browser}
+        service="netflix"
+        status={NOT_CONNECTED}
+      />,
+    );
+    await connect();
+    expect(
+      screen.queryByRole('button', { name: 'Open the extension' }),
+    ).toBeNull();
+  });
+
   it('hears when the viewer cancels in the extension: back to Connect, the code revoked, and says so', async () => {
     vi.useFakeTimers();
     serve(() => NOT_CONNECTED);

@@ -191,7 +191,8 @@ test('Your circle in the Seen-before card: its row has its space (desktop)', asy
       ).toBeVisible(),
   });
   console.log(parityTable(parity, 'desktop harbour alex circle card'));
-  expect(parity.slots['circle-card']?.height ?? 0).toBeGreaterThan(40);
+  // the hairline and the row (its 12px above sit outside the box)
+  expect(parity.slots['circle-card']?.height ?? 0).toBe(37);
   expectParity(parity, {
     names: ['progress', 'actions', 'circle-card'],
     zeroShift: true,

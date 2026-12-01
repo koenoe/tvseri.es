@@ -74,4 +74,20 @@ describe('PanelSheet', () => {
     // the side panel stays the full height from md
     expect(classes).toContain('md:h-dvh');
   });
+
+  it('a divider under the header at both widths, edge to edge on a phone', () => {
+    render(
+      <PanelSheet onOpenChange={ignore} open phoneHeight="tall" title="Cast">
+        body
+      </PanelSheet>,
+    );
+    const header = panelOf('Cast').querySelector('header');
+    const classes = header?.classList;
+    expect(classes).toContain('border-b');
+    expect(classes).toContain('border-white/8');
+    expect(classes).not.toContain('md:border-b');
+    // the phone sheet's gutter is the panel's padding: the line spans it
+    expect(classes).toContain('max-md:-mx-gutter');
+    expect(classes).toContain('max-md:px-gutter');
+  });
 });

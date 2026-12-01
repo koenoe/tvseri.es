@@ -17,9 +17,6 @@ const HALF_LABELS: Readonly<Record<Half, string>> = {
   language: 'Language',
 };
 
-/** The phone's "All" row is shorter than the tile's name: "All 61" */
-const shortAll = (name: string) => name.replace(/ countries$/, '');
-
 /** Desktop: the half's lead tile 230 tall across its three columns, then three at 160 */
 export const WHERE_LEAD = 'col-span-3 h-57.5';
 export const WHERE_REST = 'h-40';
@@ -145,7 +142,7 @@ export default function WherePair({
                 style={allRow}
               >
                 <Icon glyph={arrowRightGlyph} size={14} />
-                {shortAll(all.name)}
+                {all.name}
               </Link>
             </div>
           );

@@ -106,7 +106,7 @@ describe('hub data when the API fails', () => {
     ]);
   });
 
-  it('names the countries’ “All” page by how many the /country index lists, and keeps it plain without the list', async () => {
+  it('names the “All” pages plainly, country and language alike', async () => {
     apiFetch.mockImplementation((path: string) => {
       if (path === '/discover/countries') {
         return Promise.resolve([
@@ -119,16 +119,17 @@ describe('hub data when the API fails', () => {
       }
       return Promise.reject(new ApiError(503));
     });
-    const { country } = await getWhereHubTiles();
+    const { country, language } = await getWhereHubTiles();
     expect(country.at(-1)).toMatchObject({
       href: '/country',
-      name: 'All 2 countries',
+      name: 'All countries',
     });
-
-    apiFetch.mockReset();
-    apiFetch.mockRejectedValue(new ApiError(503));
-    const failed = await getWhereHubTiles();
-    expect(failed.country.at(-1)).toMatchObject({ name: 'All countries' });
+    expect(language.at(-1)).toMatchObject({ name: 'All languages' });
+    // the /country list isn't read for a count any more
+    expect(apiFetch).not.toHaveBeenCalledWith(
+      '/discover/countries',
+      expect.anything(),
+    );
   });
 
   it('counts Before 1990 as the decades before it, added up', async () => {

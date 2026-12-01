@@ -228,7 +228,6 @@ export const COUNTRY_TILES: ReadonlyArray<LinkTileEntry> = [
     dress: { kind: 'calm' },
     href: '/country',
     line: 'By where a series is made',
-    // "All 61 countries" once the /country index's list is known (`getWhereHubTiles`)
     name: 'All countries',
   },
 ];

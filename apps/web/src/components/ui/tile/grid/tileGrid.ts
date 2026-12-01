@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
+
 /**
  * What every poster grid with a title and a meta line under each poster
  * shares (the Library's shelves, a Discover landing's all-shows list): the
@@ -16,14 +18,10 @@ export const GRID_CELL =
 export const GRID_TILE = 'group/lt relative flex min-w-0 flex-col';
 
 /** The tile's link: poster, then title and meta line 10px under it */
-export const GRID_TILE_LINK =
-  'flex min-w-0 flex-col gap-2.5 rounded-10 focus-visible:outline-offset-4';
+export const GRID_TILE_LINK = `flex min-w-0 flex-col ${CAPTION_STACK_GAP} rounded-10 focus-visible:outline-offset-4`;
 
 /** The first ten posters load at once */
 export const EAGER = 10;
 
-/** A tile's poster: 10px corners, the deeper shadow */
-export const POSTER_VARS = {
-  '--tile-radius': '10px',
-  '--tile-shadow': '0 10px 24px -8px rgb(0 0 0 / 0.7)',
-} as CSSProperties;
+/** A tile's poster: 10px corners (the deep shadow is `TILE_SHADOW_DEEP`) */
+export const POSTER_VARS = { '--tile-radius': '10px' } as CSSProperties;

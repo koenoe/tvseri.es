@@ -17,6 +17,8 @@
  * tile (384 + 24, 3 + 27% at 1440).
  */
 
+import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
+
 export type RowTiles = 'backdrop' | 'card' | 'poster' | 'ranked';
 
 /**
@@ -114,12 +116,8 @@ export const HUB_HEAD = 'md:[--row-head-h:44px] md:[--row-head-gap:14px]';
 // the hub's header line, the track's 6px below the cards; white chevrons
 const HUB_LINE = `${THICK_ARROWS} [--row-arrow-ink:#fff] ${HUB_HEAD} md:pb-1.5`;
 
-/** The Discover hub's poster shadow, for hub posters outside a row too */
-export const HUB_TILE_SHADOW =
-  '[--tile-shadow:0_10px_24px_-8px_rgb(0_0_0/0.7)]';
-
 // the hub's posters: r10 and the deep shadow at every width, 132px on phones
-const HUB_POSTERS = `${HUB_TILE_SHADOW} [--tile-radius:10px] @max-[639px]:[--row-tile:132px]`;
+const HUB_POSTERS = `${TILE_SHADOW_DEEP} [--tile-radius:10px] @max-[639px]:[--row-tile:132px]`;
 
 export const ROW_LOOKS: Readonly<Record<RowLook, string>> = {
   /** Home: the arrows' chevron at stroke 2 */
@@ -134,7 +132,7 @@ export const ROW_LOOKS: Readonly<Record<RowLook, string>> = {
    * (`ranked`); a phone's tile 157 wide (a 113px poster), about 2.3 across
    * with the next cut at the edge (Discover's board)
    */
-  hubRanked: `${HUB_LINE} md:[--row-rail-pt:28px] ${HUB_TILE_SHADOW} @max-[639px]:[--row-tile:157px]`,
+  hubRanked: `${HUB_LINE} md:[--row-rail-pt:28px] ${TILE_SHADOW_DEEP} @max-[639px]:[--row-tile:157px]`,
   /** the landings: 14px header icons, a 2px focus offset, no poster shadow on phones */
   landing: `${THICK_ARROWS} [--row-meta-icon:14px] [--tile-focus-offset:2px] max-md:[--tile-shadow:none]`,
 };

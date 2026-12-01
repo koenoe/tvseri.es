@@ -15,13 +15,15 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-import { HUB_TILE_SHADOW } from '@/components/ui/row/rowLayout';
+import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
+import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import TileLink from '@/components/ui/tile/TileLink';
 import {
   PERSON_PREFETCH,
   TILE_PREFETCH,
 } from '@/components/ui/tile/tilePrefetch';
+import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
 import { pluralCapped } from '@/lib/format/text';
@@ -46,7 +48,7 @@ const POSTER_SIZES = '(min-width: 768px) 170px, 30vw';
 
 const POSTER_GRID = cn(
   'grid grid-cols-3 gap-2.5 [--tile-radius:8px] xl:grid-cols-4 xl:gap-5 xl:[--tile-radius:10px]',
-  HUB_TILE_SHADOW,
+  TILE_SHADOW_DEEP,
 );
 
 /** The phone's button: `ButtonLink` at `sm`, drawn on a `TileLink` */
@@ -92,15 +94,12 @@ export default function GoDeeperCard({
       slug={show.slug}
       title={show.title}
     >
-      <div className="flex min-w-0 flex-col gap-2 max-xl:hidden">
-        <span className="truncate text-body-sm font-semibold">
-          {show.title}
-        </span>
-        <MetaRow className="gap-3 text-caption">
-          <MetaItem icon={calendarGlyph} iconSize={12}>
-            {show.year ?? ''}
-          </MetaItem>
-        </MetaRow>
+      <div className="max-xl:hidden">
+        <PosterCaption title={show.title}>
+          <CaptionFacts
+            facts={[{ glyph: calendarGlyph, text: String(show.year ?? '') }]}
+          />
+        </PosterCaption>
       </div>
     </PosterTile>
   ));

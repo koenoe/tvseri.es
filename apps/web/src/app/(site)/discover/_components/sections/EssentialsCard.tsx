@@ -9,8 +9,9 @@ import {
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { RowErrorCard } from '@/components/ui/row/RowError';
-import { GHOST_LOOK, GhostLine } from '@/components/ui/row/RowGhosts';
+import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import RowLink from '@/components/ui/row/RowLink';
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { pluralCapped } from '@/lib/format/text';
@@ -91,10 +92,7 @@ export function EssentialsSkeleton() {
         {ESSENTIALS_POSTERS.map((slot) => (
           <li className={POSTER_TILE} key={slot}>
             <span className={POSTER_GHOST} />
-            <span className="flex flex-col md:gap-2">
-              <GhostLine className="h-5 md:h-6" look="loading" width="w-3/4" />
-              <GhostLine className="h-5" look="loading" width="w-1/2" />
-            </span>
+            <CaptionGhost fill={GHOST_LOOK.loading} />
           </li>
         ))}
       </EssentialsFrame>

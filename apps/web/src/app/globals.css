@@ -113,6 +113,8 @@
      pure white, as a tinted one picks up the picture and reads as dirt */
   --color-rim: oklch(1 0 0 / 0.1);
   --shadow-image-rim: inset 0 0 0 1px var(--color-rim);
+  /* the deep poster shadow of every grid and hub poster (`TILE_SHADOW_DEEP`) */
+  --shadow-tile-deep: 0 10px 24px -8px rgb(0 0 0 / 0.7);
   --text-display: var(--t-display-size);
   --text-display--line-height: var(--t-display-lh);
   --text-display--font-weight: 800;
@@ -135,6 +137,10 @@
   --text-meta: 13px;
   --text-meta--line-height: var(--meta-row-height);
   --text-meta--font-weight: 400;
+  /* a poster caption's title from md (13/20 semibold below it: `text-meta`) */
+  --text-tile-title: 14px;
+  --text-tile-title--line-height: 20px;
+  --text-tile-title--font-weight: 600;
   --text-caption: 12px;
   --text-caption--line-height: 20px;
   --text-caption--font-weight: 400;

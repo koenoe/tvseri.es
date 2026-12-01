@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { HUB_TILE_SHADOW } from '@/components/ui/row/rowLayout';
+import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 import cn from '@/lib/cn';
 
 /** Seven across on desktop (the eighth waits for a phone's row) */
@@ -14,7 +14,7 @@ export const ESSENTIALS_POSTERS = [0, 1, 2, 3, 4, 5, 6];
  * their focus ring.
  */
 const POSTERS = cn(
-  HUB_TILE_SHADOW,
+  TILE_SHADOW_DEEP,
   '[--tile-radius:10px]',
   'flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain scrollbar-none -mx-1.5 -my-1.5 -mr-4 scroll-pl-1.5 px-1.5 py-1.5 pr-4 *:w-28 *:shrink-0 *:snap-start',
   'md:m-0 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:p-0 md:*:w-auto md:[&>li:nth-child(n+8)]:hidden',

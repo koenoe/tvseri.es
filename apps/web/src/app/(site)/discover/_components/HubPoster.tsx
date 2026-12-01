@@ -1,6 +1,6 @@
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
-import MetaItem from '@/components/ui/meta/MetaItem';
-import MetaRow from '@/components/ui/meta/MetaRow';
+import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
+import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import type { HubShow } from '../_data/hubShow';
@@ -14,6 +14,7 @@ const SIZES = '(min-width: 768px) 160px, 112px';
  */
 export default function HubPoster({ show }: Readonly<{ show: HubShow }>) {
   const overlay = <WatchedOverlay id={show.id} />;
+  const facts = [{ glyph: calendarGlyph, text: String(show.year ?? '') }];
   return (
     <PosterTile
       id={show.id}
@@ -23,16 +24,9 @@ export default function HubPoster({ show }: Readonly<{ show: HubShow }>) {
       slug={show.slug}
       title={show.title}
     >
-      <div className="flex min-w-0 flex-col md:gap-2">
-        <span className="truncate text-meta font-semibold text-white md:text-body-sm">
-          {show.title}
-        </span>
-        <MetaRow className="gap-3 text-caption">
-          <MetaItem icon={calendarGlyph} iconSize={12}>
-            {show.year ?? ''}
-          </MetaItem>
-        </MetaRow>
-      </div>
+      <PosterCaption title={show.title}>
+        <CaptionFacts facts={facts} />
+      </PosterCaption>
     </PosterTile>
   );
 }

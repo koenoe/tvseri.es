@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ROW_IMAGE_SIZES } from '@/components/ui/row/rowLayout';
 import showPath from '@/lib/routing/showPath';
 
+import { CAPTION_STACK_GAP } from './caption/captionStyles';
 import PosterLink, { type PosterLinkLook } from './PosterLink';
 import { TILE_HOVER } from './tileHover';
 
@@ -29,14 +30,14 @@ type Props = Readonly<{
   title: string;
 }>;
 
-/** The poster over its line (12px apart on desktop, 8 on phones); placeholders use it too */
-export const POSTER_TILE = 'group/ptile flex flex-col gap-2 md:gap-3';
+/** The poster over its caption (`CAPTION_STACK_GAP`); placeholders use it too */
+export const POSTER_TILE = `group/ptile flex flex-col ${CAPTION_STACK_GAP}`;
 
 const LINK = `block rounded-[var(--tile-radius,12px)] focus-visible:outline-offset-[var(--tile-focus-offset,4px)] ${TILE_HOVER}`;
 
 /**
- * A show's poster linking to its page, with an optional line below (12px
- * below on desktop, 8 on phones). The one tile hover (`tileHover`): it grows
+ * A show's poster linking to its page, with an optional caption below
+ * (`PosterCaption`, 10px under it). The one tile hover (`tileHover`): it grows
  * 4% (a press shrinks it on touch); keyboard focus draws a 2px ring 4px out
  * (`--tile-focus-offset`). Width comes from the parent (a Row's `li`, a grid
  * cell).

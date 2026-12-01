@@ -1,5 +1,8 @@
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
 import { domeGlyph } from '@/components/ui/icon/glyphs';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
+import { CAPTION_META_TYPE } from '@/components/ui/tile/caption/captionStyles';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
@@ -54,7 +57,7 @@ export default function IfYouLikedGhost() {
           <div className={IF_YOU_LIKED_ROW}>
             <div className={LIKED_SOURCE}>
               <Ghost className={SOURCE_POSTER} />
-              <TextLine className="text-meta" width="w-24" />
+              <CaptionGhost fill={GHOST_FILL} title={false} />
             </div>
             <Arrow />
             <div className={IF_YOU_LIKED_PICKS}>
@@ -63,8 +66,8 @@ export default function IfYouLikedGhost() {
                   <div className={POSTER_TILE}>
                     <Ghost className={POSTER} />
                     <span className={REASON}>
-                      <TextLine className="text-meta" width="w-full" />
-                      <TextLine className="text-meta" width="w-1/2" />
+                      <TextLine className={CAPTION_META_TYPE} width="w-full" />
+                      <TextLine className={CAPTION_META_TYPE} width="w-1/2" />
                     </span>
                   </div>
                 </div>

@@ -6,9 +6,8 @@ import {
   variantBurstGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph } from '@/components/ui/icon/types';
-import MetaItem from '@/components/ui/meta/MetaItem';
-import MetaRow from '@/components/ui/meta/MetaRow';
 import Row from '@/components/ui/row/Row';
+import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
 import PosterTile from '@/components/ui/tile/PosterTile';
 
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
@@ -55,11 +54,7 @@ export default function BecauseYouWatchedRow({
             slug={series.slug}
             title={series.title}
           >
-            <MetaRow>
-              <MetaItem icon={glyph} shrink>
-                {line}
-              </MetaItem>
-            </MetaRow>
+            <CaptionFacts facts={[{ glyph, text: line }]} />
           </PosterTile>
         );
       })}

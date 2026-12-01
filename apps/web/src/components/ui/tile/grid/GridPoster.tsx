@@ -1,8 +1,15 @@
 import type { ReactNode } from 'react';
 
 import PosterArt from '@/components/ui/tile/PosterArt';
+import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
+import cn from '@/lib/cn';
 
 import { POSTER_VARS } from './tileGrid';
+
+const LIFT = cn(
+  'relative block transition-transform duration-160 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/lt:-translate-y-0.5',
+  TILE_SHADOW_DEEP,
+);
 
 /**
  * A grid tile's poster with what sits on it (`children`: a progress line,
@@ -27,10 +34,7 @@ export default function GridPoster({
   title: string;
 }>) {
   return (
-    <span
-      className="relative block transition-transform duration-160 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/lt:-translate-y-0.5"
-      style={POSTER_VARS}
-    >
+    <span className={LIFT} style={POSTER_VARS}>
       <PosterArt
         loading={eager ? 'eager' : 'lazy'}
         overlay={overlay}

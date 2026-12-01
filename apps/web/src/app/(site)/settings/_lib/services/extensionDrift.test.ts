@@ -33,6 +33,8 @@ type Services = Readonly<{
         site: string;
         /** A sign-in kept in the site's own storage, read in its tab */
         storageOrigin?: string;
+        /** Synced only at the member's Sync now (MANUAL_SYNC_SERVICES) */
+        manualSync?: true;
         /** The client id whose keys the storage read prefers */
         storageClientId?: string;
         /** How a sign-in kept in the site's storage is renewed in its tab */
@@ -162,9 +164,19 @@ describe('the extension and the site', () => {
     ).toBe(true);
   });
 
-  // The server can't renew those: each syncs at the member's Sync now
-  it('syncs by hand exactly the services it renews in their own tab', () => {
-    expect([...STORAGE_SERVICES]).toEqual([...MANUAL_SYNC_SERVICES]);
+  // The site's one list, copied: each syncs at the member's Sync now
+  it('syncs by hand exactly the site’s manual-sync services', () => {
+    expect(
+      CONNECTION_SERVICES.filter((id) => SERVICES[id]?.manualSync === true),
+    ).toEqual([...MANUAL_SYNC_SERVICES]);
+  });
+
+  // A Sync now hands over a fresh session without Continue: only one the
+  // extension renews in the service's own tab
+  it('renews every manual-sync service in its own tab', () => {
+    for (const id of MANUAL_SYNC_SERVICES) {
+      expect(STORAGE_SERVICES).toContain(id);
+    }
   });
 
   // The token it hands over is the client the API reads as: its storage

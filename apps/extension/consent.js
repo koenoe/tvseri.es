@@ -18,14 +18,14 @@ export const OUTCOMES_KEY = 'outcomes';
  * viewer presses Sync now on tvseri.es: tvseri.es's servers can't renew it
  */
 export const disclosure = (service, sync = false) => {
-  const { shortName, storageOrigin } = SERVICES[service];
+  const { manualSync, shortName } = SERVICES[service];
   // What Continue sends, said before it (Chrome's user data policy)
-  if (!storageOrigin) {
+  if (!manualSync) {
     return `Connects ${shortName} to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your ${shortName} session once, encrypted; disconnecting deletes it.`;
   }
   const what = sync
     ? `Syncs ${shortName} to tvseri.es now.`
-    : `Connects ${shortName} to tvseri.es. It syncs only when you press Sync now there.`;
+    : `Connects ${shortName} to tvseri.es. It syncs only when you press Sync now there, and later syncs from this browser don’t ask again.`;
   return `${what} Continue renews your ${shortName} sign-in in one of its tabs and sends tvseri.es a sign-in that lasts a few hours, encrypted; yours stays in this browser. A ${shortName} tab may open briefly in the background.`;
 };
 

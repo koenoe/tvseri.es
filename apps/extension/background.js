@@ -51,9 +51,12 @@ const READ_TAB_KEY = 'readTab';
 /**
  * Runs in the service's tab, so it must stand alone. Renews the site's
  * sign-in as its web app does and returns only the access token that gives
- * (a few hours' worth), its expiry, what the renewal says of the session
- * and the profile it was minted for: the refresh token and the rest of the
- * site's storage stay in the tab. The site keys its storage by its client
+ * (a few hours' worth; the server reads its expiry off it), what the
+ * renewal says of the session and the profile it was minted for: the
+ * refresh token and the rest of the site's storage stay in the tab. While
+ * the site's own access token has half an hour left, and its session says
+ * the country and whether the profile is a kids one, that is handed over
+ * instead, renewing nothing. The site keys its storage by its client
  * id (`__bam_sdk_access--<client>_<env>`), and an older client's keys may
  * linger: the renewal's client wins, else the newest token, and the profile
  * is always the one stored beside that token. `reason` says why there's no
@@ -63,8 +66,8 @@ const READ_TAB_KEY = 'readTab';
 async function renewDisneySignIn(clientId, renewal) {
   const ACCESS = '__bam_sdk_access--';
   const SESSION = '__bam_sdk_session_info--';
-  // As Disney+ makes them live (`expiresIn`); used only when it says nothing
-  const FALLBACK_LIFE_MS = 3 * 60 * 60_000;
+  // Long enough for a sync: a token with less left is renewed
+  const STORED_LEAST_LEFT_MS = 30 * 60_000;
   const parsed = (key) => {
     try {
       return JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -89,9 +92,17 @@ async function renewDisneySignIn(clientId, renewal) {
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
     if (key?.startsWith(ACCESS)) {
-      const token = parsed(key)?.context?.refreshToken;
+      const context = parsed(key)?.context;
+      const token = context?.refreshToken;
       if (typeof token === 'string') {
-        signIns.push({ suffix: key.slice(ACCESS.length), token });
+        // The site's own access token beside it; the field's name is read
+        // off the SDK's habits, unconfirmed: without one, it renews
+        const access = context.token ?? context.accessToken;
+        signIns.push({
+          access: typeof access === 'string' ? access : null,
+          suffix: key.slice(ACCESS.length),
+          token,
+        });
       }
     }
   }
@@ -110,19 +121,42 @@ async function renewDisneySignIn(clientId, renewal) {
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
     if (key?.startsWith(SESSION)) {
-      const id = parsed(key)?.profile?.id;
+      const info = parsed(key);
+      const id = info?.profile?.id;
       if (typeof id === 'string') {
-        profiles.push({ id, suffix: key.slice(SESSION.length) });
+        profiles.push({ id, info, suffix: key.slice(SESSION.length) });
       }
     }
   }
-  const profileId = (
+  const profile =
     profiles.find(({ suffix }) => suffix === chosen.suffix) ??
     profiles.find(({ suffix }) => suffix.startsWith(clientId)) ??
-    profiles[0]
-  )?.id;
+    profiles[0];
+  const profileId = profile?.id;
   if (typeof profileId !== 'string') {
     return { reason: 'no-profile' };
+  }
+  const isCountry = (value) =>
+    typeof value === 'string' && /^[A-Z]{2}$/.test(value);
+  // The site's own token: only with the session's country and kids flag,
+  // so a kids profile's catalogue never passes for the market's
+  const storedCountry = profile.info?.location?.countryCode;
+  const storedKids = profile.info?.profile?.kidsModeEnabled;
+  const storedExp = chosen.access ? payloadOf(chosen.access)?.exp : undefined;
+  if (
+    typeof storedExp === 'number' &&
+    storedExp * 1000 - Date.now() >= STORED_LEAST_LEFT_MS &&
+    isCountry(storedCountry) &&
+    typeof storedKids === 'boolean'
+  ) {
+    return {
+      access: {
+        accessToken: chosen.access,
+        country: storedCountry,
+        kids: storedKids,
+        profileId,
+      },
+    };
   }
   let answer = null;
   try {
@@ -161,23 +195,11 @@ async function renewDisneySignIn(clientId, renewal) {
   if (typeof accessToken !== 'string' || accessToken === '') {
     return { reason: 'test-read-failed' };
   }
-  const expiresIn = sdk.token.expiresIn;
-  const exp = payloadOf(accessToken)?.exp;
-  let expiresAt = Date.now() + FALLBACK_LIFE_MS;
-  if (typeof expiresIn === 'number' && expiresIn > 0) {
-    expiresAt = Date.now() + expiresIn * 1000;
-  } else if (typeof exp === 'number') {
-    expiresAt = exp * 1000;
-  }
   const country = sdk.session?.location?.countryCode;
   return {
     access: {
       accessToken,
-      country:
-        typeof country === 'string' && /^[A-Z]{2}$/.test(country)
-          ? country
-          : null,
-      expiresAt: Math.floor(expiresAt),
+      country: isCountry(country) ? country : null,
       kids: sdk.session?.profile?.kidsModeEnabled === true,
       profileId,
     },
@@ -313,6 +335,16 @@ async function link({ code, service }) {
   }
   const { reason, session } = await sessionOf(config);
   if (!session) {
+    // A sign-in renewed in the site's tab fails out of the server's sight:
+    // it hears why (no session, nothing else), the code left unspent
+    if (config.storageOrigin) {
+      await fetch(`${SITE_ORIGIN}${linkPath(service)}`, {
+        body: JSON.stringify({ code, cookies: [], failed: reason }),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+      }).catch(() => undefined);
+    }
     return { ok: false, reason };
   }
   const response = await fetch(`${SITE_ORIGIN}${linkPath(service)}`, {
@@ -500,8 +532,8 @@ const answerSite = (message, sender, sendResponse) => {
     sendResponse({
       installed: true,
       services: SERVICE_IDS,
-      // Those it renews in their own tab and syncs at Sync now (0.5.4 on)
-      syncs: SERVICE_IDS.filter((id) => SERVICES[id].storageOrigin),
+      // Those it syncs at the member's Sync now (0.5.4 on)
+      syncs: SERVICE_IDS.filter((id) => SERVICES[id].manualSync),
       version: chrome.runtime.getManifest().version,
     });
     return false;
@@ -547,11 +579,11 @@ const answerSite = (message, sender, sendResponse) => {
     })();
     return true; // the reply is async
   }
-  // `sync`: only a service renewed in its own tab (the site's manual-sync
-  // ones); every other one syncs on the server, its session sent at Continue
+  // `sync`: only a manual-sync service; every other one syncs on the
+  // server, its session sent at Continue
   if (
     (message?.type === 'link' ||
-      (message?.type === 'sync' && SERVICES[message.service]?.storageOrigin)) &&
+      (message?.type === 'sync' && SERVICES[message.service]?.manualSync)) &&
     isCode(message.code) &&
     Object.hasOwn(SERVICES, message.service)
   ) {

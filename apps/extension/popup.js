@@ -338,7 +338,7 @@ const checkIfFull = () => {
  * has its sync running on tvseri.es
  */
 const doneText = (whose, fresh, synced) => {
-  const manual = Boolean(config().storageOrigin);
+  const manual = config().manualSync === true;
   if (synced) {
     return `${whose} is syncing to tvseri.es. Follow it on its card there.`;
   }

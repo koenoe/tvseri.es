@@ -14,8 +14,10 @@ Disney+ is a manual-sync service (`MANUAL_SYNC_SERVICES` in
 `packages/schemas`): Disney's token service refuses every data-centre
 address, so tvseri.es's servers can't renew its sign-in. The extension
 renews it in a disneyplus.com tab and hands over only the access token that
-gives, which lasts about four hours; the server syncs with it straight
-away. There is no nightly Disney+ sync: the member presses Sync now on its
+gives, which lasts about four hours (the server reads its expiry off the
+token; the site's own is handed over instead while it has half an hour
+left); the server syncs with it straight away and lets it go when the run
+ends. There is no nightly Disney+ sync: the member presses Sync now on its
 card each time.
 
 ## Load it (development)
@@ -183,6 +185,8 @@ the lightest flow still safe, chosen over a consent screen on every press:
 - **A failure asks for Continue.** The request then waits on the consent
   screen with why it failed, as a link's would, so the member can fix it
   (sign in, pick the profile) and press Continue.
+- **One every ten minutes.** The API mints no Sync now's code within ten
+  minutes of the last full sync, nor while one runs; the card says when.
 
 ## IDs
 
@@ -210,7 +214,7 @@ hand (workflow_dispatch) to retry a failed upload.
 | --- | --- |
 | `cookies` + `https://netflix.com/*`, `https://*.netflix.com/*` | Read the Netflix session to send it once. No content scripts. |
 | `cookies` + `https://primevideo.com/*`, `https://*.primevideo.com/*` | Read the Prime Video session to send it once. No content scripts. |
-| `scripting` + `https://www.disneyplus.com/*` | Renew the Disney+ sign-in the site keeps in its own storage, when you press Continue in the popup or Sync now on tvseri.es (see Sync now). Runs in an open disneyplus.com tab; when none is open, or the open one can't be read (Chrome put it to sleep), opens disneyplus.com in a background tab and closes it after. In the tab it reads the stored refresh token and the open profile's id, asks Disney's own token service for a new access token as the site does (the page's fetch, so no other host permission), and returns only that access token, its expiry, the session's country, whether the profile is a kids one and the profile's id. The refresh token never leaves the tab, and nothing on the page changes. |
+| `scripting` + `https://www.disneyplus.com/*` | Renew the Disney+ sign-in the site keeps in its own storage, when you press Continue in the popup or Sync now on tvseri.es (see Sync now). Runs in an open disneyplus.com tab; when none is open, or the open one can't be read (Chrome put it to sleep), opens disneyplus.com in a background tab and closes it after. In the tab it reads the stored refresh token and the open profile's id, asks Disney's own token service for a new access token as the site does (the page's fetch, so no other host permission; given up after 10 seconds), and returns only that access token, the session's country, whether the profile is a kids one and the profile's id. While the site's own access token has half an hour left and its session says the country and the kids flag, that one is returned instead and nothing is renewed. The refresh token never leaves the tab, and nothing on the page changes. When it fails, only why (`signed-out`, `no-profile`, `site-not-loaded`, `test-read-failed`) is posted with the code, so tvseri.es sees it. |
 | `cookies` + `https://api.hbomax.com/*`, `https://*.api.hbomax.com/*` | Read the HBO Max session to send it once. Only HBO Max's sign-in domain, not its website. No content scripts. |
 | `cookies` + `https://www.paramountplus.com/*`, `http://www.paramountplus.com/*` | Read the Paramount+ session to send it once. Only www, where its sign-in cookies live (host-only), not the rest of paramountplus.com. The http grant too: its session cookie isn't Secure, and Chrome gives an extension a cookie only with the permission for the cookie's own scheme. No content scripts, and nothing is ever sent over http. |
 | `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
@@ -289,8 +293,9 @@ manifest, and a link route on the site. Results are stored per service, so
 each links on its own. A service whose sign-in isn't in cookies (Disney+)
 gets a `storageOrigin` instead of a cookie domain, and a function in
 `background.js` that renews it in the site's tab and returns only what the
-server needs; the link posts it as `storage`, with an empty jar. Such a
-service is a manual-sync one (`MANUAL_SYNC_SERVICES`, a test checks).
+server needs; the link posts it as `storage`, with an empty jar. A
+manual-sync one (`MANUAL_SYNC_SERVICES` on the site) is marked
+`manualSync: true`, a test checks; it must be a storage one.
 `extensionDrift.test.ts` (`apps/web/src/app/(site)/settings/_lib/services`)
 checks the extension's copies against the site's: the service ids and their
 order, names and sign-in sites, cookie domains (or storage origins) against

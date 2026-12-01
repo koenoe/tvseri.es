@@ -549,22 +549,17 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     );
   });
 
-  it('renews the sign-in in the tab and sends only the access token, its expiry and the profile', async () => {
+  // Its expiry is the token's own: the server reads it, not this clock
+  it('renews the sign-in in the tab and sends only the access token and what it says of the session', async () => {
     openedSite = signIn(CLIENT, 1_000, 'mine');
-    const before = Date.now();
     const { sendResponse } = await fromPopup(LINK);
     expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
-    const { storage } = sent();
-    expect(storage).toEqual({
+    expect(sent().storage).toEqual({
       accessToken: 'access-new',
       country: 'GB',
-      expiresAt: expect.any(Number),
       kids: false,
       profileId: 'mine',
     });
-    expect(Number(storage?.expiresAt)).toBeGreaterThanOrEqual(
-      before + 14_400_000,
-    );
     // The refresh token, old or new, never leaves the tab
     const body = JSON.stringify(sent());
     expect(body).not.toContain(token(1_000));
@@ -591,16 +586,50 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     expect(sent().storage).toMatchObject({ kids: true });
   });
 
-  it('takes the expiry from the token itself when the renewal doesn’t say', async () => {
-    openedSite = signIn(CLIENT, 1_000, 'mine');
-    const exp = Math.floor(Date.now() / 1000) + 3600;
-    renewal = () => {
-      const answer = renewed({ expiresIn: null });
-      answer.extensions.sdk.token.accessToken = token(1, { exp });
-      return Response.json(answer);
-    };
+  /** Signed in, the site's own access token beside its refresh token */
+  const withStoredToken = (
+    secondsLeft: number,
+    session: Readonly<Record<string, unknown>> = {
+      location: { countryCode: 'NL' },
+      profile: { id: 'mine', kidsModeEnabled: false },
+    },
+  ) => ({
+    [`__bam_sdk_access--${CLIENT}_prod`]: {
+      context: {
+        refreshToken: token(1_000),
+        token: token(1, { exp: Math.floor(Date.now() / 1000) + secondsLeft }),
+      },
+    },
+    [`__bam_sdk_session_info--${CLIENT}_prod`]: session,
+  });
+
+  // No renewal needed: the site's own has long enough left for a sync
+  it('hands over the site’s own token while it has half an hour left, renewing nothing', async () => {
+    openedSite = withStoredToken(2 * 3600);
     await fromPopup(LINK);
-    expect(sent().storage).toMatchObject({ expiresAt: exp * 1000 });
+    expect(callTo(RENEWAL)).toBeUndefined();
+    expect(sent().storage).toEqual({
+      accessToken: token(1, {
+        exp: Math.floor(Date.now() / 1000) + 2 * 3600,
+      }),
+      country: 'NL',
+      kids: false,
+      profileId: 'mine',
+    });
+  });
+
+  it('renews a stored token with less than half an hour left', async () => {
+    openedSite = withStoredToken(20 * 60);
+    await fromPopup(LINK);
+    expect(callTo(RENEWAL)).toBeDefined();
+    expect(sent().storage).toMatchObject({ accessToken: 'access-new' });
+  });
+
+  // Without both, a kids profile's catalogue could pass for the market's
+  it('renews when the site’s session doesn’t say its country and kids flag', async () => {
+    openedSite = withStoredToken(2 * 3600, { profile: { id: 'mine' } });
+    await fromPopup(LINK);
+    expect(callTo(RENEWAL)).toBeDefined();
   });
 
   it('renews the sign-in under its own client, not a newer one of another client', async () => {
@@ -636,14 +665,14 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     expect(sent().storage).toMatchObject({ profileId: 'mine' });
   });
 
-  it('asks for a profile when signed in without one picked, sending nothing', async () => {
+  it('asks for a profile when signed in without one picked, sending only why', async () => {
     openedSite = signIn(CLIENT, 1_000);
     const { sendResponse } = await fromPopup(LINK);
     expect(sendResponse).toHaveBeenCalledWith({
       ok: false,
       reason: 'no-profile',
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(sent()).toEqual({ code: '4829', cookies: [], failed: 'no-profile' });
   });
 
   it('is signed out with no sign-in stored', async () => {
@@ -654,7 +683,8 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     });
   });
 
-  it('is signed out when Disney+ refuses the refresh token, sending nothing to tvseri.es', async () => {
+  // The server hears a renewal that failed in the browser: why, no session
+  it('is signed out when Disney+ refuses the refresh token, telling tvseri.es only that', async () => {
     openedSite = signIn(CLIENT, 1_000, 'mine');
     renewal = () =>
       Response.json({
@@ -666,7 +696,8 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
       ok: false,
       reason: 'signed-out',
     });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sent()).toEqual({ code: '4829', cookies: [], failed: 'signed-out' });
+    expect(JSON.stringify(sent())).not.toContain(token(1_000));
   });
 
   // A refused app key or version answers every member alike
@@ -699,7 +730,11 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
       ok: false,
       reason: 'test-read-failed',
     });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sent()).toEqual({
+      code: '4829',
+      cookies: [],
+      failed: 'test-read-failed',
+    });
   });
 
   it('says Disney+ didn’t load when its tab can’t be read (it left the site), and closes the tab', async () => {
@@ -711,7 +746,11 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     });
     const opened = await tabs.create.mock.results[0]?.value;
     expect(tabs.remove).toHaveBeenCalledWith(opened.id);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(sent()).toEqual({
+      code: '4829',
+      cookies: [],
+      failed: 'site-not-loaded',
+    });
     expect(chrome.storage.session.data.get('failed:disney')).toBe(
       'site-not-loaded',
     );

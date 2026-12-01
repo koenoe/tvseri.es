@@ -2,9 +2,9 @@
 // here plus its host permissions in the manifest. `sessionCookie` only
 // keeps the signed-out error honest: the link route test-reads the jar
 // anyway. A service with `storageOrigin` keeps its sign-in in that site's
-// own storage instead of cookies: it's renewed in one of its tabs, and
-// syncs only when the member presses Sync now on tvseri.es (the site's
-// MANUAL_SYNC_SERVICES; a test checks they agree). Logos are
+// own storage instead of cookies: it's renewed in one of its tabs. A
+// `manualSync` one syncs only when the member presses Sync now on tvseri.es,
+// its session handed over each time. Logos are
 // the site's (apps/web/src/components/brand/logos), on the app icon's own
 // ground (`ground`, the site's `APP_TILES`), sized by their `shape` as the
 // site's tiles are (a wordmark by its width; a test checks both).
@@ -33,6 +33,9 @@ export const SERVICES = {
     ground:
       'linear-gradient(180deg, #042437, #08485a 50%, #0a8698 85%, #0ca7b7)',
     logo: 'icons/services/disney.svg',
+    // Synced only when the member presses Sync now on tvseri.es (the site's
+    // MANUAL_SYNC_SERVICES; a test checks): its server can't renew it
+    manualSync: true,
     name: 'Disney+',
     // Disney's token service refuses tvseri.es's servers, so the sign-in is
     // renewed here, in a disneyplus.com tab, as the web app renews it: its

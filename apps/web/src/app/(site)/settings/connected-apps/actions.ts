@@ -1,11 +1,16 @@
 'use server';
 
 import {
+  type ConnectionDisconnected,
+  ConnectionDisconnectedSchema,
   ConnectionServiceSchema,
   ConnectionSyncRequestSchema,
   UpdateWebhookSettingsSchema,
+  UserSchema,
+  type WatchProvider,
 } from '@tvseri.es/schemas';
-import { refresh } from 'next/cache';
+import { CONNECTION_PROVIDERS, connectionServiceOf } from '@tvseri.es/utils';
+import { refresh, revalidatePath } from 'next/cache';
 import * as v from 'valibot';
 
 import { getViewer } from '@/auth/viewer';
@@ -13,6 +18,7 @@ import { apiFailure } from '@/lib/actions/apiFailure';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import getBaseUrl from '@/lib/getBaseUrl';
+import { updateWatchProviders } from '@/lib/watchProviders/actions';
 
 import { webhookUrl } from './_lib/webhookUrl';
 
@@ -23,6 +29,9 @@ import { webhookUrl } from './_lib/webhookUrl';
  */
 
 const PROVIDER = { type: 'plex' } as const;
+
+/** A place in the member's list (0-based) */
+const PlaceSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 /** A 400 is a setting the API refuses */
 const STATUSES = { 400: 'invalid' } as const;
@@ -160,24 +169,84 @@ export async function syncConnection(
 /** Disconnect a service: the stored session goes; synced episodes stay. */
 export async function disconnectConnection(
   input: unknown,
-): Promise<ActionResult> {
+  /** "Also remove … from Your services": it leaves the member's list too */
+  alsoRemove: unknown = false,
+): Promise<ActionResult<ConnectionDisconnected>> {
   const service = v.safeParse(ConnectionServiceSchema, input);
-  if (!service.success) {
+  if (!service.success || typeof alsoRemove !== 'boolean') {
     return actionError('invalid');
   }
   const viewer = await getViewer();
   if (!viewer) {
     return actionError('unauthenticated');
   }
+  const request = {
+    accessToken: viewer.accessToken,
+    method: 'DELETE',
+    params: { service: service.output },
+  } as const;
+  let removedAt: number | null = null;
   try {
-    await apiFetch('/me/connections/:service', {
-      accessToken: viewer.accessToken,
-      method: 'DELETE',
-      params: { service: service.output },
-    });
+    if (alsoRemove) {
+      ({ removedAt } = await apiFetch('/me/connections/:service', {
+        ...request,
+        query: { remove: 'services' },
+        schema: ConnectionDisconnectedSchema,
+      }));
+    } else {
+      await apiFetch('/me/connections/:service', request);
+    }
   } catch (error) {
     return apiFailure(service.output, error, STATUSES);
   }
-  refresh();
-  return okResult(undefined);
+  if (alsoRemove) {
+    // The list changed too: every settings page that shows it re-renders,
+    // as a save of Your services does
+    revalidatePath('/settings', 'layout');
+  } else {
+    refresh();
+  }
+  return okResult({ removedAt });
+}
+
+/**
+ * Undo of "Also remove … from Your services": the service back in the
+ * member's list at the place it left (or the end, if the list got shorter
+ * since), never twice
+ */
+export async function keepInServices(
+  input: unknown,
+  at: unknown,
+): Promise<ActionResult> {
+  const service = v.safeParse(ConnectionServiceSchema, input);
+  const place = v.safeParse(PlaceSchema, at);
+  if (!service.success || !place.success) {
+    return actionError('invalid');
+  }
+  const viewer = await getViewer();
+  if (!viewer) {
+    return actionError('unauthenticated');
+  }
+  let list: ReadonlyArray<WatchProvider>;
+  try {
+    ({ watchProviders: list = [] } = await apiFetch('/me', {
+      accessToken: viewer.accessToken,
+      schema: UserSchema,
+    }));
+  } catch (error) {
+    return apiFailure('settings', error);
+  }
+  if (
+    list.some((provider) => connectionServiceOf(provider) === service.output)
+  ) {
+    return okResult(undefined);
+  }
+  const back = [...list];
+  back.splice(
+    Math.min(place.output, back.length),
+    0,
+    CONNECTION_PROVIDERS[service.output] as WatchProvider,
+  );
+  const saved = await updateWatchProviders({ watchProviders: back });
+  return saved.ok ? okResult(undefined) : saved;
 }

@@ -3,6 +3,8 @@ import {
   type ConnectionService,
   type ConnectionStatus,
 } from '@tvseri.es/schemas';
+import { connectionServiceOf } from '@tvseri.es/utils';
+
 import { serviceCardPill } from './cardPill';
 import { serviceStateFrom } from './serviceState';
 
@@ -11,26 +13,47 @@ type Facts = Pick<
   'connected' | 'lastSyncedAt' | 'status' | 'sync'
 >;
 
+/** The first rank under "More you can connect": services the member doesn't have */
+const MORE = 3;
+
 /**
  * Problems first (a warning pill: signed out, a sync that stopped), then
- * linked apps (live, or waiting for the first sync), then the rest; within
- * each, the page's fixed order. Only from the server's statuses: a linked
- * state never asks the extension, and an unlinked one is ranked without it,
- * so nothing reorders once the browser is checked.
+ * linked apps (live, or waiting for the first sync), then the ones in the
+ * member's services, then the rest. Only from the server's statuses: a
+ * linked state never asks the extension, and an unlinked one is ranked
+ * without it, so nothing reorders once the browser is checked.
  */
-const rankOf = (status: Facts | null | undefined): number => {
+const rankOf = (status: Facts | null | undefined, yours: boolean): number => {
   if (!status?.connected) {
-    return 2;
+    return yours ? 2 : MORE;
   }
   const state = serviceStateFrom(status, false, 'present');
   return serviceCardPill(state, status.sync)?.tone === 'warning' ? 0 : 1;
 };
 
+/**
+ * The cards' order: by rank, and within one in the member's order (Your
+ * services), then the page's fixed order. `more`: where "More you can
+ * connect" starts, the length when nothing is under it.
+ */
 export function serviceOrder(
   statuses: Readonly<Partial<Record<ConnectionService, Facts | null>>>,
-): ReadonlyArray<ConnectionService> {
-  // A stable sort keeps the fixed order within a rank
-  return [...CONNECTION_SERVICES].sort(
-    (a, b) => rankOf(statuses[a]) - rankOf(statuses[b]),
-  );
+  /** The member's services (Your services), in their order */
+  list: ReadonlyArray<Readonly<{ id: number; name: string }>>,
+): Readonly<{ more: number; order: ReadonlyArray<ConnectionService> }> {
+  const yours = list.flatMap((provider) => connectionServiceOf(provider) ?? []);
+  const place = (service: ConnectionService) => {
+    const at = yours.indexOf(service);
+    return at === -1 ? yours.length + CONNECTION_SERVICES.indexOf(service) : at;
+  };
+  const ranked = CONNECTION_SERVICES.map((service) => ({
+    place: place(service),
+    rank: rankOf(statuses[service], yours.includes(service)),
+    service,
+  })).sort((a, b) => a.rank - b.rank || a.place - b.place);
+  const more = ranked.findIndex(({ rank }) => rank === MORE);
+  return {
+    more: more === -1 ? ranked.length : more,
+    order: ranked.map(({ service }) => service),
+  };
 }

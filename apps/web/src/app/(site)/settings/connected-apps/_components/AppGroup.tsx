@@ -11,9 +11,16 @@ import { APP_CARDS_CLASS } from './layout';
  */
 export default function AppGroup({
   children,
+  hint = null,
   note,
   title,
-}: Readonly<{ children: ReactNode; note: ReactNode; title: string }>) {
+}: Readonly<{
+  children: ReactNode;
+  /** Under the heading: how the cards are ordered */
+  hint?: ReactNode;
+  note: ReactNode;
+  title: string;
+}>) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
@@ -28,6 +35,7 @@ export default function AppGroup({
           {note}
         </div>
       </div>
+      {hint}
       <div className={APP_CARDS_CLASS}>{children}</div>
     </section>
   );

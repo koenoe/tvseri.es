@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
+import { listOrderGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import StreamedSlot from '@/components/ui/StreamedSlot';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
@@ -28,6 +31,22 @@ const extensionLine = (
 
 /** What Plex needs: always the same */
 const PLEX_NOTE = <PlexNote />;
+
+/** Why Netflix is first and HBO Max last: the cards' order, said once */
+const ORDER_HINT = (
+  <p className="-mt-1.5 flex items-center gap-2 text-meta text-white/60">
+    <Icon className="shrink-0" glyph={listOrderGlyph} size={14} />
+    <span>
+      Problems first, then in the order of your{' '}
+      <Link
+        className="font-medium text-cyan hover:underline"
+        href="/settings/streaming-services"
+      >
+        Streaming services
+      </Link>
+    </span>
+  </p>
+);
 
 export const metadata: Metadata = { title: 'Connected apps' };
 
@@ -58,7 +77,11 @@ export default function Page({ searchParams }: Props) {
       />
       <AppsAccordion needsYou={needsYou}>
         <div className="flex flex-col gap-8">
-          <AppGroup note={extensionLine} title="Streaming services">
+          <AppGroup
+            hint={ORDER_HINT}
+            note={extensionLine}
+            title="Streaming services"
+          >
             {/* One hole for the group: its order (problems first) is the
                 statuses', read once; each card still streams on its own */}
             <SectionErrorBoundary

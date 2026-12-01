@@ -5,6 +5,7 @@ import { type ReactNode, useId } from 'react';
 import { appearFrom } from '@/components/motion/appear';
 import Button from '@/components/ui/button/Button';
 import { focusOnMount } from '@/lib/a11y/focusOnMount';
+import cn from '@/lib/cn';
 
 import { DANGER_FILLED_BUTTON } from '../../_lib/appButtons';
 
@@ -34,10 +35,13 @@ const CANCEL_CLASS: Readonly<Record<Tone, string | undefined>> = {
  * it in an `AnimatePresence` (sync mode: the trigger returns in the same
  * commit) so it fades out. Leaving, it can't be pressed twice. Its 40px
  * pills match a line or two of text, so the row stays 72px tall and its
- * corners are the pills' plus its padding (20 + 16).
+ * corners are the pills' plus its padding (20 + 16). `choice` (Disconnect's
+ * "Also remove … from Your services") takes a line of its own under the
+ * question, the pills then on theirs, on the right.
  */
 export default function ConfirmRow({
   children,
+  choice = null,
   confirm,
   onCancel,
   onConfirm,
@@ -45,6 +49,8 @@ export default function ConfirmRow({
   tone = 'neutral',
 }: Readonly<{
   children: ReactNode;
+  /** An option that goes with the confirm, under the question */
+  choice?: ReactNode;
   confirm: string;
   onCancel: () => void;
   onConfirm: () => void;
@@ -57,6 +63,7 @@ export default function ConfirmRow({
   const cancel = pending ? undefined : onCancel;
   const busy = pending || undefined;
   const leaving = !useIsPresent();
+  const cancelClass = cn(CANCEL_CLASS[tone], choice && 'ml-auto');
   return (
     <m.div
       aria-labelledby={questionId}
@@ -68,9 +75,10 @@ export default function ConfirmRow({
       <p className="min-w-55 flex-1" id={questionId}>
         {children}
       </p>
+      {choice ? <div className="w-full px-1">{choice}</div> : null}
       <Button
         aria-disabled={busy}
-        className={CANCEL_CLASS[tone]}
+        className={cancelClass}
         onClick={cancel}
         ref={focusOnMount}
         variant="quiet"

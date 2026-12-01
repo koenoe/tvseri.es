@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
+import type { JSX } from 'react';
 import { describe, expect, it } from 'vitest';
 import StableOrder from './StableOrder';
 
@@ -34,5 +35,32 @@ describe('StableOrder', () => {
       />,
     );
     expect(shown()).toEqual(['bbc', 'prime, synced', 'netflix']);
+  });
+
+  // "More you can connect": drawn where it was first, and only between cards
+  const divider = (at: number, ids: ReadonlyArray<string>) => {
+    const list: Array<{ between?: true; id: string; node: JSX.Element }> =
+      items(ids);
+    list.splice(at, 0, {
+      between: true,
+      id: 'more',
+      node: <p key="more">more</p>,
+    });
+    return list;
+  };
+
+  it('holds a divider where it first was, though the next order puts it elsewhere', () => {
+    const { rerender } = render(
+      <StableOrder items={divider(1, ['bbc', 'hbomax'])} />,
+    );
+    expect(shown()).toEqual(['bbc', 'more', 'hbomax']);
+    // a Disconnect with "also remove": bbc is now one to connect
+    rerender(<StableOrder items={divider(0, ['bbc', 'hbomax'])} />);
+    expect(shown()).toEqual(['bbc', 'more', 'hbomax']);
+  });
+
+  it('leaves out a divider with nothing on one side of it', () => {
+    render(<StableOrder items={divider(0, ['bbc', 'hbomax'])} />);
+    expect(shown()).toEqual(['bbc', 'hbomax']);
   });
 });

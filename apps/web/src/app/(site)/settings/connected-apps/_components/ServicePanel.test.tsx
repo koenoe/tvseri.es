@@ -289,7 +289,10 @@ describe('ServicePanel', () => {
   });
 
   it('disconnects behind a confirm, then shows the refreshed status', async () => {
-    disconnectConnection.mockResolvedValue({ data: undefined, ok: true });
+    disconnectConnection.mockResolvedValue({
+      data: { removedAt: null },
+      ok: true,
+    });
     const { rerender } = await show(
       <ServicePanel browser={browser} service="netflix" status={CONNECTED} />,
     );

@@ -1,4 +1,5 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
+import { CONNECTION_PROVIDERS } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 import { serviceOrder } from './serviceOrder';
 
@@ -39,32 +40,38 @@ const NOT_LINKED = {
   sync: null,
 } as const;
 
-describe('serviceOrder: the streaming services, problems first', () => {
+describe('serviceOrder: the streaming services, problems first, then in the member’s order', () => {
   it('keeps the page’s fixed order when nothing sets them apart', () => {
-    expect(serviceOrder({})).toEqual([
-      'netflix',
-      'prime',
-      'disney',
-      'hbomax',
-      'paramount',
-      'appletv',
-      'bbc',
-    ]);
+    expect(serviceOrder({}, [])).toEqual({
+      more: 0,
+      order: [
+        'netflix',
+        'prime',
+        'disney',
+        'hbomax',
+        'paramount',
+        'appletv',
+        'bbc',
+      ],
+    });
   });
 
   it('puts what needs the member first, then linked apps, then the rest, each in the fixed order', () => {
     expect(
-      serviceOrder({
-        appletv: status({
-          sync: { ...RUN, error: 'changed', state: 'failed' },
-        }),
-        bbc: LIVE,
-        disney: NOT_LINKED,
-        hbomax: status({ lastSyncedAt: null, sync: null }),
-        netflix: NOT_LINKED,
-        paramount: status({ status: 'signed-out' }),
-        prime: LIVE,
-      }),
+      serviceOrder(
+        {
+          appletv: status({
+            sync: { ...RUN, error: 'changed', state: 'failed' },
+          }),
+          bbc: LIVE,
+          disney: NOT_LINKED,
+          hbomax: status({ lastSyncedAt: null, sync: null }),
+          netflix: NOT_LINKED,
+          paramount: status({ status: 'signed-out' }),
+          prime: LIVE,
+        },
+        [],
+      ).order,
     ).toEqual([
       // problems: signed out, a sync that stopped
       'paramount',
@@ -79,7 +86,43 @@ describe('serviceOrder: the streaming services, problems first', () => {
     ]);
   });
 
+  it('orders each rank as Your services does, then the ones the member doesn’t have under More you can connect', () => {
+    // rae: Netflix 1st (signed out), BBC iPlayer, Prime Video, Disney+,
+    // Apple TV+ (stopped), Paramount+ (waiting); no HBO Max
+    expect(
+      serviceOrder(
+        {
+          appletv: status({
+            sync: { ...RUN, error: 'changed', state: 'failed' },
+          }),
+          bbc: LIVE,
+          disney: NOT_LINKED,
+          hbomax: NOT_LINKED,
+          netflix: status({ status: 'signed-out' }),
+          paramount: status({ lastSyncedAt: null, sync: null }),
+          prime: LIVE,
+        },
+        (
+          ['netflix', 'bbc', 'prime', 'disney', 'appletv', 'paramount'] as const
+        ).map((service) => CONNECTION_PROVIDERS[service]),
+      ),
+    ).toEqual({
+      more: 6,
+      order: [
+        'netflix',
+        'appletv',
+        'bbc',
+        'prime',
+        'paramount',
+        'disney',
+        'hbomax',
+      ],
+    });
+  });
+
   it('places a status the API didn’t answer with the not linked, as its card fails in place', () => {
-    expect(serviceOrder({ netflix: null, prime: LIVE })[0]).toBe('prime');
+    expect(serviceOrder({ netflix: null, prime: LIVE }, []).order[0]).toBe(
+      'prime',
+    );
   });
 });

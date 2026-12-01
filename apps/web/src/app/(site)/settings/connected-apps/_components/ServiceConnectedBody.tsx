@@ -137,7 +137,10 @@ export default function ServiceConnectedBody({
       </div>
       {notThisShow}
       {review}
-      <ServiceAccountActions onDisconnected={onDisconnected} />
+      <ServiceAccountActions
+        onDisconnected={onDisconnected}
+        signedOut={reconnecting}
+      />
     </>
   );
 }

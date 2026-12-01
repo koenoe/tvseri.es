@@ -5,10 +5,12 @@ import { ApiError } from '@/lib/api/client';
 const getViewer = vi.fn();
 const apiFetch = vi.fn();
 const refresh = vi.fn();
+const revalidatePath = vi.fn();
 
 vi.mock('@/auth/viewer', () => ({ getViewer: () => getViewer() }));
 vi.mock('next/cache', () => ({
   refresh: () => refresh(),
+  revalidatePath: (...args: unknown[]) => revalidatePath(...args),
 }));
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
@@ -19,6 +21,7 @@ import {
   createPlexUrl,
   disconnectConnection,
   disconnectPlex,
+  keepInServices,
   revealPlexUrl,
   syncConnection,
   updatePlex,
@@ -30,6 +33,7 @@ beforeEach(() => {
   getViewer.mockReset();
   apiFetch.mockReset();
   refresh.mockReset();
+  revalidatePath.mockReset();
   getViewer.mockResolvedValue(VIEWER);
   apiFetch.mockResolvedValue({ message: 'OK' });
 });
@@ -176,6 +180,22 @@ describe('disconnectConnection', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('with "Also remove", takes it out of Your services and re-renders Settings, saying where it was', async () => {
+    apiFetch.mockResolvedValue({ removedAt: 2 });
+    expect(await disconnectConnection('netflix', true)).toMatchObject({
+      data: { removedAt: 2 },
+      ok: true,
+    });
+    expect(apiFetch).toHaveBeenCalledWith('/me/connections/:service', {
+      accessToken: 'session-token',
+      method: 'DELETE',
+      params: { service: 'netflix' },
+      query: { remove: 'services' },
+      schema: expect.anything(),
+    });
+    expect(revalidatePath).toHaveBeenCalledWith('/settings', 'layout');
+  });
+
   it('keeps the card as it is when the API refuses', async () => {
     apiFetch.mockRejectedValue(new ApiError(500));
     expect(await disconnectConnection('netflix')).toMatchObject({
@@ -244,5 +264,62 @@ describe('syncConnection', () => {
       ok: false,
     });
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('keepInServices: Undo of "Also remove"', () => {
+  const user = (names: ReadonlyArray<[number, string]>) => ({
+    createdAt: '2025-01-01T00:00:00.000Z',
+    id: 'U1',
+    role: 'user',
+    username: 'rae',
+    version: 1,
+    watchProviders: names.map(([id, name]) => ({
+      id,
+      logo: '',
+      logoPath: '',
+      name,
+    })),
+  });
+  const saved = () =>
+    (
+      apiFetch.mock.calls.find(([path]) => path === '/me/watch-providers')?.[1]
+        ?.body as { watchProviders: Array<{ name: string }> } | undefined
+    )?.watchProviders.map((provider) => provider.name);
+
+  it('puts the service back in its place', async () => {
+    apiFetch.mockResolvedValueOnce(
+      user([
+        [103, 'Channel 4'],
+        [41, 'ITVX'],
+      ]),
+    );
+    apiFetch.mockResolvedValueOnce(user([]));
+    expect((await keepInServices('netflix', 1)).ok).toBe(true);
+    expect(saved()).toEqual(['Channel 4', 'Netflix', 'ITVX']);
+  });
+
+  it('puts it at the end when the list got shorter, and never twice', async () => {
+    apiFetch.mockResolvedValueOnce(user([[103, 'Channel 4']]));
+    apiFetch.mockResolvedValueOnce(user([]));
+    await keepInServices('netflix', 5);
+    expect(saved()).toEqual(['Channel 4', 'Netflix']);
+
+    apiFetch.mockReset();
+    apiFetch.mockResolvedValueOnce(user([[8, 'Netflix']]));
+    expect((await keepInServices('netflix', 0)).ok).toBe(true);
+    expect(saved()).toBeUndefined();
+  });
+
+  it('refuses a service it can’t connect, or a place that isn’t one', async () => {
+    expect(await keepInServices('hulu', 0)).toEqual({
+      error: 'invalid',
+      ok: false,
+    });
+    expect(await keepInServices('netflix', -1)).toEqual({
+      error: 'invalid',
+      ok: false,
+    });
+    expect(apiFetch).not.toHaveBeenCalled();
   });
 });

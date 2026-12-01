@@ -20,6 +20,7 @@ const PERSON = 'inline-flex items-center gap-[7px] whitespace-nowrap';
 /** Shown from md only: a phone names one person */
 const DESKTOP_ONLY = 'max-md:hidden';
 
+// contrast-exempt: the dot between two names is aria-hidden decoration
 const DOT = `text-white/40 ${DESKTOP_ONLY}`;
 
 /**

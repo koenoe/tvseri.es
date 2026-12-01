@@ -20,9 +20,10 @@ const SHUT_GHOST = cn(
 );
 
 /**
- * The tab bar before the profile resolves: the same box and the same tabs,
- * the first one open (which tab is open isn't known here; the bar's box is
- * the same either way)
+ * The tab bar in the prerendered shell, which can't know the username the
+ * links need (or, signed out, until the 401): the same box and the same
+ * tabs, the first one open (which tab is open isn't known here; the bar's
+ * box is the same either way)
  */
 export default function TabsSkeleton() {
   return (

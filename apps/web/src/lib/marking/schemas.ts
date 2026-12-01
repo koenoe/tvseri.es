@@ -55,7 +55,12 @@ const StatusSchema = v.object({
   prefs: v.object({
     firstTrackingAnsweredAt: v.nullable(v.number()),
     neverAskBefore: v.boolean(),
-    skipped: v.array(EpisodeCodeSchema),
+    // A code that is no episode marks nothing: dropped, not the whole show
+    skipped: v.pipe(
+      v.array(v.unknown()),
+      v.filterItems((code) => v.is(EpisodeCodeSchema, code)),
+      v.array(EpisodeCodeSchema),
+    ),
   } satisfies Entries<SeedStatus['prefs']>),
 } satisfies Entries<SeedStatus>);
 

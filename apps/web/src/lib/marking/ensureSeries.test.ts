@@ -102,4 +102,22 @@ describe('ensureSeries', () => {
       S01E01: { runtime: 30, watchedAt: 5 },
     });
   });
+
+  it('drops a skipped code that is no episode, and keeps the rest of the show', async () => {
+    const status = SEED.status!;
+    vi.stubGlobal(
+      'fetch',
+      answer(200, {
+        ...SEED,
+        status: {
+          ...status,
+          prefs: { ...status.prefs, skipped: ['S01E02', 'later'] },
+        },
+      }),
+    );
+    const store = createMarkingStore();
+
+    await expect(ensureSeries(store, SERIES)).resolves.toBe(true);
+    expect(store.getState().series[SERIES]?.base.skipped).toEqual(['S01E02']);
+  });
 });

@@ -51,7 +51,13 @@ function Placeholder() {
  */
 export default function RegionLine() {
   const region = useRegion();
-  if (!region) {
+  if (region === false) {
+    // No line rather than a wrong one. Only reachable from the invisible
+    // slot (a stored hint is known at once and asks nothing), so the row
+    // closes up once instead of keeping a blank gap before "Updated"
+    return null;
+  }
+  if (region === null) {
     return <Placeholder />;
   }
   return (

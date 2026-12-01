@@ -70,15 +70,3 @@ const noSubscribe = () => () => {};
 export function matchesNow(query: string): boolean {
   return queryFor(query).getSnapshot();
 }
-
-/**
- * Follows a query outside a component render (another store's subscribe):
- * the same shared `MediaQueryList` and single `change` listener as the hook.
- * Returns the unsubscribe.
- */
-export function subscribeMediaQuery(
-  query: string,
-  onChange: () => void,
-): () => void {
-  return queryFor(query).subscribe(onChange);
-}

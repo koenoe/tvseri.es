@@ -6,7 +6,6 @@ import {
   VISITOR_RULE,
 } from '@/components/ui/viewer/ownerVisitorRule';
 import { SIGNED_IN_RULE } from '@/components/ui/viewer/reveal';
-import { WIDE } from '@/lib/media/breakpoints';
 import {
   applyRegionHint,
   REGION_HINT_KEY,
@@ -43,11 +42,12 @@ const json = JSON.stringify;
  *   visitor's placeholders (`applyOwnerVisitor`);
  * - `applyHtmlHints`: Home, Stats and Plex placeholders, and the show page's
  *   first-tracking prompt (`data-show-prompt`);
- * - `applyRegionHint`: Discover's "Streaming in …" line, on Discover only
- *   and only where it shows (`WIDE`, as `regionLineShows`): its country
- *   name comes from `Intl.DisplayNames`, whose data loads on first use
- *   (6.6ms on a fast desktop, more on a phone, in front of the first
- *   paint); a client navigation there applies it (`ensureRegionHint`);
+ * - `applyRegionHint`: Discover's "Streaming in …" line, on Discover only:
+ *   its country name comes from `Intl.DisplayNames`, whose data loads on
+ *   first use (6.6ms on a fast desktop, more on a phone, in front of the
+ *   first paint); every width pays it, as the line shows on every width
+ *   and "Updated" after it must not move; a client navigation there
+ *   applies it (`ensureRegionHint`);
  * - `--viewer-handle`: the header's username slot draws the name before
  *   hydration. `JSON.stringify` gives a CSS string a value can't
  *   leave (quotes and backslashes escaped, no raw newline);
@@ -63,4 +63,4 @@ const json = JSON.stringify;
  * first, in their own `try`, so a failing hint can't leave signed-in space
  * hidden. The size is pinned in `viewerHintsScript.test.ts`.
  */
-export const viewerHintsScript = `(function(){var d=document,r=d.documentElement,n=navigator,l=location,s=null,u=(${readCookieUser})(d.cookie,${json(USER_DISPLAY_COOKIE_NAME)}),b=function(c){var t=new CSSStyleSheet;t.replaceSync(c);d.adoptedStyleSheets=[...d.adoptedStyleSheets,t];return t},a=function(c){b(":root{"+c+"}")};try{u&&b(${json(SIGNED_IN_RULE)});(${applyOwnerVisitor})(l.pathname,u,b,${json(VISITOR_RULE)},${json(OWNER_VISITOR_SHEET)},window)}catch(e){}try{s=localStorage}catch(e){}(${applyHtmlHints})(r,l.pathname,u,s,new Date().getUTCFullYear(),${json(LIBRARY_HINT_KEY)},${LIBRARY_HINT_VERSION},${json(PLEX_HINT_KEY)},${PLEX_HINT_VERSION},${json(PROMPT_HINT_KEY)},${PROMPT_HINT_VERSION},${json(WEEK_HINT_KEY)},${WEEK_HINT_VERSION});l.pathname==="/discover"&&matchMedia(${json(WIDE)}).matches&&(${applyRegionHint})(r,a,s,u,Date.now(),n.language||"",${json(REGION_HINT_KEY)},${REGION_HINT_VERSION},${REGION_HINT_MAX_AGE_MS},${readRegionHint},${regionLine});n.hardwareConcurrency<=4&&!/^Apple/.test(n.vendor)&&r.setAttribute("data-flat-glass","");try{u&&a("--viewer-handle:"+JSON.stringify(u))}catch(e){}})();`;
+export const viewerHintsScript = `(function(){var d=document,r=d.documentElement,n=navigator,l=location,s=null,u=(${readCookieUser})(d.cookie,${json(USER_DISPLAY_COOKIE_NAME)}),b=function(c){var t=new CSSStyleSheet;t.replaceSync(c);d.adoptedStyleSheets=[...d.adoptedStyleSheets,t];return t},a=function(c){b(":root{"+c+"}")};try{u&&b(${json(SIGNED_IN_RULE)});(${applyOwnerVisitor})(l.pathname,u,b,${json(VISITOR_RULE)},${json(OWNER_VISITOR_SHEET)},window)}catch(e){}try{s=localStorage}catch(e){}(${applyHtmlHints})(r,l.pathname,u,s,new Date().getUTCFullYear(),${json(LIBRARY_HINT_KEY)},${LIBRARY_HINT_VERSION},${json(PLEX_HINT_KEY)},${PLEX_HINT_VERSION},${json(PROMPT_HINT_KEY)},${PROMPT_HINT_VERSION},${json(WEEK_HINT_KEY)},${WEEK_HINT_VERSION});l.pathname==="/discover"&&(${applyRegionHint})(r,a,s,u,Date.now(),n.language||"",${json(REGION_HINT_KEY)},${REGION_HINT_VERSION},${REGION_HINT_MAX_AGE_MS},${readRegionHint},${regionLine});n.hardwareConcurrency<=4&&!/^Apple/.test(n.vendor)&&r.setAttribute("data-flat-glass","");try{u&&a("--viewer-handle:"+JSON.stringify(u))}catch(e){}})();`;

@@ -4,14 +4,11 @@ import { useSyncExternalStore } from 'react';
 import * as v from 'valibot';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
-import { WIDE } from '@/lib/media/breakpoints';
-import { subscribeMediaQuery } from '@/lib/media/useMediaQuery';
 import {
   REGION_HINT_KEY,
   REGION_HINT_MAX_AGE_MS,
   REGION_HINT_VERSION,
   readRegionHint,
-  regionLineShows,
 } from './regionHint';
 import { regionUrl } from './regionUrl';
 
@@ -21,8 +18,16 @@ const RegionSchema = v.object({ region: v.pipe(v.string(), v.length(2)) });
 const regions = new Map<string | null, string>();
 /** Viewers whose stored hint was already read (fresh or not) */
 const checked = new Set<string | null>();
+/** Viewers whose last ask got no region (offline, a bot challenge's page) */
+const failed = new Set<string | null>();
 const inFlight = new Set<string | null>();
 const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
 
 function storage(): Storage | null {
   try {
@@ -57,6 +62,7 @@ function known(user: string | null): string | null {
 
 function store(user: string | null, region: string) {
   regions.set(user, region);
+  failed.delete(user);
   try {
     storage()?.setItem(
       REGION_HINT_KEY,
@@ -70,8 +76,27 @@ function store(user: string | null, region: string) {
   } catch {
     // full or blocked storage: the next document asks again
   }
-  for (const listener of listeners) {
-    listener();
+  notify();
+}
+
+/** The region `/api/region` answers, null for anything but a valid one */
+async function ask(
+  user: string | null,
+  cache?: RequestCache,
+): Promise<string | null> {
+  try {
+    const response = await fetch(regionUrl(user), {
+      cache,
+      credentials: 'same-origin',
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const parsed = v.safeParse(RegionSchema, await response.json());
+    return parsed.success ? parsed.output.region : null;
+  } catch {
+    // offline, or a page that isn't JSON (Vercel's bot challenge)
+    return null;
   }
 }
 
@@ -80,50 +105,44 @@ async function load(user: string | null, cache?: RequestCache): Promise<void> {
     return;
   }
   inFlight.add(user);
-  try {
-    const response = await fetch(regionUrl(user), {
-      cache,
-      credentials: 'same-origin',
-    });
-    const parsed = v.safeParse(RegionSchema, await response.json());
-    if (response.ok && parsed.success) {
-      store(user, parsed.output.region);
-    }
-  } catch {
-    // No line rather than a wrong one; the next mount asks again.
-  } finally {
-    inFlight.delete(user);
+  const region = await ask(user, cache);
+  inFlight.delete(user);
+  if (region) {
+    store(user, region);
+  } else if (!regions.has(user)) {
+    // No line rather than a wrong one, and no placeholder pulsing for good;
+    // a region already drawn stays (a failed refresh from Settings)
+    failed.add(user);
+    notify();
   }
 }
 
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
-  const request = () => {
-    const user = currentUser();
-    if (regionLineShows() && !known(user)) {
-      void load(user);
-    }
-  };
-  request();
-  // the app's shared listener for the query, not one per reader
-  const unfollow = subscribeMediaQuery(WIDE, request);
+  const user = currentUser();
+  if (!known(user)) {
+    void load(user);
+  }
   return () => {
     listeners.delete(onChange);
-    unfollow();
   };
 }
 
-const getSnapshot = () => known(currentUser());
+function getSnapshot(): string | false | null {
+  const user = currentUser();
+  return known(user) ?? (failed.has(user) ? false : null);
+}
 const getServerSnapshot = () => null;
 
 /**
  * The viewer's region code, `null` until it is known (always on the server
- * and during hydration, so the cached page is the same for everyone). The
+ * and during hydration, so the cached page is the same for everyone),
+ * `false` when `/api/region` gave none (each new mount asks again). The
  * answer is kept on this browser for a day (`lib/region/regionHint`): the
  * pre-paint script draws it before React does, and `/api/region` is asked
- * at most once a day, only on wide screens (where the line shows).
+ * at most once a day.
  */
-export function useRegion(): string | null {
+export function useRegion(): string | false | null {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 

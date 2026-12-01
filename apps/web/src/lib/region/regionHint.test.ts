@@ -60,7 +60,7 @@ describe('the pre-paint script', () => {
     });
     document.documentElement.removeAttribute('data-region');
     localStorage.clear();
-    // the line's page and width: drawn before the first paint there
+    // the line's page: drawn before the first paint there
     window.history.replaceState(null, '', '/discover');
     viewport(true);
   });
@@ -69,7 +69,7 @@ describe('the pre-paint script', () => {
     vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
   });
-  /** `md` and up (`WIDE`) or a phone, where the line is hidden */
+  /** `md` and up (`WIDE`) or a phone: the line shows on both */
   const viewport = (wide: boolean) =>
     vi.stubGlobal(
       'matchMedia',
@@ -130,15 +130,29 @@ describe('the pre-paint script', () => {
     },
   );
 
-  it('does none of it on a phone, where the line is hidden', () => {
+  it('draws on a phone too, where the line shows as on desktop', () => {
+    viewport(false);
+    localStorage.setItem(
+      REGION_HINT_KEY,
+      JSON.stringify({ r: 'NL', t: Date.now(), u: '', v: 1 }),
+    );
+    run();
+    expect(document.documentElement.dataset.region).toBe('stored');
+    expect(sheetText()).toBe(
+      ':root{--region-line:"Streaming in the Netherlands"}',
+    );
+  });
+
+  it('is applied on a phone after a client navigation too', () => {
     viewport(false);
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
-    const displayNames = vi.spyOn(Intl, 'DisplayNames');
+    window.history.replaceState(null, '', '/');
     run();
     ensureRegionHint();
-    expect(displayNames).not.toHaveBeenCalled();
-    expect(sheetText()).toBeUndefined();
-    expect(document.documentElement.dataset.region).toBeUndefined();
+    expect(document.documentElement.dataset.region).toBe('guess');
+    expect(sheetText()).toBe(
+      ':root{--region-line:"Streaming in the United Kingdom"}',
+    );
   });
 
   it('is applied by Discover after a client navigation from such a page', () => {

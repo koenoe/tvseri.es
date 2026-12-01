@@ -1,5 +1,4 @@
 import { readDisplayUsername } from '@/auth/displayUsername';
-import { WIDE } from '@/lib/media/breakpoints';
 
 import { regionLine } from './regionLine';
 
@@ -88,23 +87,15 @@ export function applyRegionHint(
 }
 
 /**
- * Where the Discover line shows (`md:`; `max-md:hidden` below): phones
- * neither ask for the region nor draw its hint. No `matchMedia`: it shows.
- * The pre-paint script tests the same query inline.
- */
-export const regionLineShows = (): boolean =>
-  typeof window.matchMedia !== 'function' || window.matchMedia(WIDE).matches;
-
-/**
  * The hint for a document that opened on another page: its pre-paint script
  * skips the line (only Discover draws it), so Discover's placeholder, on a
  * client navigation there, applies it before its first paint (a layout
  * effect) when no earlier one did. The pre-paint script's adopt helper and
- * arguments, from the browser. Not on a phone, where the line is hidden.
+ * arguments, from the browser.
  */
 export function ensureRegionHint(): void {
   const root = document.documentElement;
-  if (root.hasAttribute('data-region') || !regionLineShows()) {
+  if (root.hasAttribute('data-region')) {
     return;
   }
   let storage: Storage | null = null;

@@ -135,10 +135,10 @@ export default function HubTileBody({
           ) : null}
           {look.kind === 'calm' ? (
             <Icon
-              className="absolute top-5.5 left-5.5 text-white/60 max-md:hidden"
+              className="absolute top-5 left-5 text-white/60 max-md:hidden"
               glyph={calmGlyph}
-              size={22}
-              // 22px at stroke 2
+              size={24}
+              // 24px at stroke 2 draws a whole 2px line; 22px at 2 drew 1.83px, blurred
               strokeWidth={2}
             />
           ) : null}

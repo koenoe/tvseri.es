@@ -17,14 +17,18 @@ import {
   packMasonry,
 } from '../../_data/masonry';
 
-/** A genre tile: name at the top, the count at the bottom; 80 tall on a phone, 112 from lg */
+/** A genre tile: name at the top (up to two lines), the count at the bottom; 80 tall on a phone, 112 from md */
 const TILE =
-  'flex h-20 flex-col justify-between rounded-12 bg-white/4 px-3 py-2.5 md:rounded-14 lg:h-28 lg:px-4.5 lg:py-4';
+  'flex h-20 flex-col justify-between rounded-12 bg-white/4 px-3 py-2.5 md:h-28 md:rounded-14 md:px-4.5 md:py-4';
 const LINK = cn(TILE, 'transition-colors duration-200 hover:bg-white/9');
 const NAME =
-  'line-clamp-2 text-[15px] leading-5 font-semibold lg:line-clamp-1 lg:text-body';
+  'line-clamp-2 text-[15px] leading-5 font-semibold md:text-body md:leading-6';
 
-/** One packing's rows: each tile's width its weight in a flush row, never under its label */
+/**
+ * One packing's rows: each tile's width its weight in a flush row, never
+ * under its label; where the screen is narrower than the packing, the row
+ * wraps a tile onto a line of its own rather than squeeze it (reflow)
+ */
 function Rows({
   className,
   render,
@@ -38,7 +42,7 @@ function Rows({
     <div className={className} role="list">
       {rows.map((row) => (
         <div
-          className="flex gap-2.5 lg:gap-3"
+          className="flex flex-wrap gap-2.5 md:gap-3"
           key={row[0]?.key}
           role="presentation"
         >
@@ -63,7 +67,7 @@ function Rows({
 /**
  * Genre's masonry: a tile per `GENRE_TILES`, its width from √(series) on one
  * scale, packed into rows flush on both edges (`packMasonry`): three rows
- * from lg, rows of two or three below it. Without counts every genre weighs
+ * from md, rows of two or three on a phone. Without counts every genre weighs
  * the same and the count's place stays (`placeholder` while they load).
  */
 export default function GenreMasonry({
@@ -96,7 +100,7 @@ export default function GenreMasonry({
       <Link className={LINK} href={href}>
         <b className={NAME}>{item.label}</b>
         {placeholder ?? (
-          <MetaRow className="gap-3 text-caption max-lg:[&_svg]:hidden">
+          <MetaRow className="gap-3 text-caption max-md:[&_svg]:hidden">
             <MetaItem icon={seasonGlyph} iconSize={12}>
               {item.meta}
             </MetaItem>
@@ -108,12 +112,12 @@ export default function GenreMasonry({
   return (
     <>
       <Rows
-        className="flex flex-col gap-3 max-lg:hidden"
+        className="flex flex-col gap-3 max-md:hidden"
         render={render}
         rows={desktop}
       />
       <Rows
-        className="flex flex-col gap-2.5 lg:hidden"
+        className="flex flex-col gap-2.5 md:hidden"
         render={render}
         rows={phone}
       />

@@ -39,7 +39,13 @@ export type MasonryOptions = Readonly<{
   wrap: boolean;
 }>;
 
-/** The board's two packings: three rows across 1216 on desktop, rows of two or three across a phone’s 326 (390 less the 32px gutters) */
+/**
+ * The board's two packings: three rows across 1216 from md, seven rows (of
+ * two or three) across a phone's 326 (390 less the 32px gutters). The row
+ * counts are fixed, so the skeleton (no counts yet) is as tall as the loaded
+ * rows. Narrower than packed, a row wraps a tile that would go under its
+ * label onto a line of its own (`flex-wrap` and the tile's `min`).
+ */
 export const GENRE_MASONRY = {
   desktop: {
     fontSize: 16,
@@ -53,7 +59,7 @@ export const GENRE_MASONRY = {
     fontSize: 15,
     gap: 10,
     padding: 12,
-    rows: [4, 5, 6, 7],
+    rows: [7],
     width: 326,
     wrap: true,
   },

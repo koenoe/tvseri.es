@@ -6,7 +6,7 @@ import { ApiError, apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 
 import { getLandingCounts, landingCountsKey } from './counts';
-import { getDurationPage, getFinishThisWeekend } from './duration';
+import { getDurationPage } from './duration';
 import { getGoDeeper } from './goDeeper';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
@@ -100,7 +100,7 @@ describe('hub loaders', () => {
     });
   });
 
-  it('reads a Duration page and the weekend row as tile shows', async () => {
+  it('reads a Duration page as tile shows', async () => {
     fetchMock.mockResolvedValueOnce({
       bucket: 'under-6-hours',
       items: [durationShow],
@@ -128,9 +128,6 @@ describe('hub loaders', () => {
       ],
       nextPage: 2,
     });
-
-    fetchMock.mockResolvedValueOnce({ items: [durationShow] });
-    expect(await getFinishThisWeekend()).toMatchObject([{ minutes: 331 }]);
   });
 
   it('asks for landing counts once per canonical slug list', async () => {
@@ -154,7 +151,6 @@ describe('hub loaders', () => {
     for (const read of [
       () => getGoDeeper(),
       () => getDurationPage('under-6-hours'),
-      () => getFinishThisWeekend(),
       () => getLandingCounts('country', 'gb'),
     ]) {
       vi.mocked(cacheLife).mockClear();
@@ -163,9 +159,9 @@ describe('hub loaders', () => {
     }
 
     fetchMock.mockReset();
-    fetchMock.mockResolvedValueOnce({ items: [] });
+    fetchMock.mockResolvedValueOnce({ items: [], nextPage: null });
     vi.mocked(cacheLife).mockClear();
-    await getFinishThisWeekend();
+    await getDurationPage('one-season');
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['medium']]);
   });
 });

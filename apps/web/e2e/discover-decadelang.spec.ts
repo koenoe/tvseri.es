@@ -19,8 +19,6 @@ const crumb = (page: Page, kind: string) =>
   page.getByTestId('landing-crumb').filter({ hasText: kind, visible: true });
 const heading = (page: Page, name: string) =>
   page.getByRole('heading', { exact: true, level: 1, name });
-const lensTabs = (page: Page) =>
-  page.getByRole('tablist', { name: 'Look at TV by' });
 
 test.describe('decade landing (/decade/2010s)', () => {
   test('is instant on an initial page load', async ({ page, baseURL }) => {
@@ -56,9 +54,8 @@ test.describe('decade landing (/decade/2010s)', () => {
 
   test('is instant on a client navigation from the hub', async ({ page }) => {
     await open(page, '/discover');
-    await lensTabs(page).getByRole('tab', { name: 'Decade' }).click();
-    await page.getByRole('button', { exact: true, name: '2010s' }).click();
-    const link = page.locator('a[href="/decade/2010s"]').first();
+    const link = page.locator('#decade a[href="/decade/2010s"]');
+    await link.scrollIntoViewIfNeeded();
     await expect(link).toBeVisible();
     await instant(page, async () => {
       await link.click();
@@ -107,8 +104,10 @@ test.describe('language landing (/language/ja)', () => {
 
   test('is instant on a client navigation from the hub', async ({ page }) => {
     await open(page, '/discover');
-    await lensTabs(page).getByRole('tab', { name: 'Language' }).click();
-    const link = page.locator('a[href="/language/ja"]').first();
+    const link = page
+      .locator('#country-and-language a[href="/language/ja"]')
+      .filter({ visible: true });
+    await link.scrollIntoViewIfNeeded();
     await expect(link).toBeVisible();
     await instant(page, async () => {
       await link.click();

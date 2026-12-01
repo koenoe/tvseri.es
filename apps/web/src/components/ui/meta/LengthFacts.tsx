@@ -20,8 +20,7 @@ export type ShowLength = Readonly<{
 
 /**
  * The caption under a show's backdrop tile: episodes, first year and the
- * total length, the length brightest (Discover's Finish it this weekend,
- * Home's More {genre}). One line; a fact that doesn't fit drops whole.
+ * total length, the length brightest (Home's More {genre}). One line; a fact that doesn't fit drops whole.
  */
 export default function LengthFacts({
   className,

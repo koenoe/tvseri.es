@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
+import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 
 /** The logo is 20px tall (17 on a phone): its file at 2× */
 const LOGO_HEIGHT_2X = 40;
@@ -53,6 +54,21 @@ export default function EssentialsTitle({
           name
         )}
       </Link>
+      Essentials
+    </span>
+  );
+}
+
+const LOGO_GHOST = `inline-block h-4.25 w-17 rounded-4 md:h-5 md:w-20 ${GHOST_LOOK.loading}`;
+
+/**
+ * The title while Essentials loads: the logo's place (its 20px line, 17 on
+ * a phone, at a typical width) on the words' baseline, then "Essentials"
+ */
+export function EssentialsTitleGhost() {
+  return (
+    <span className="inline-flex items-baseline gap-2.5 md:gap-3">
+      <span aria-hidden className={LOGO_GHOST} />
       Essentials
     </span>
   );

@@ -15,8 +15,7 @@ function UpdatedGhost() {
 }
 
 /**
- * Discover, one line about the lenses, and the region meta. Phones get
- * the shorter line and no meta.
+ * Discover, one line about the page, and the region meta.
  * The region line is the viewer's (a client piece); from the second visit
  * on the pre-paint hint draws it at first paint, so "Updated" never moves.
  */
@@ -29,14 +28,11 @@ export default function HubTitle() {
       <h1 className="font-display text-display" id="discover-title">
         Discover
       </h1>
-      <p className="max-w-140 text-body-sm text-white/80 md:hidden">
-        Browse TV by length, decade, country, language, network and themes.
+      <p className="max-w-130 text-body-sm text-white/80 md:text-body">
+        Six ways into every series, and our all-time favourites. Every tile
+        opens its own page.
       </p>
-      <p className="max-w-140 text-body text-white/80 max-md:hidden">
-        Browse TV by how long it is, when it was made, where it’s from, its
-        language, its network and its themes.
-      </p>
-      <MetaRow className="min-h-6 text-body-sm max-md:hidden">
+      <MetaRow className="min-h-6 flex-wrap gap-y-1.5 text-meta md:text-body-sm">
         <RegionLine />
         <Suspense fallback={<UpdatedGhost />}>
           <UpdatedLine />

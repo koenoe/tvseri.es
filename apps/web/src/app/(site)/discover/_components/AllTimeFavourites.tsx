@@ -1,3 +1,4 @@
+import { ruleGlyph } from '@/components/ui/icon/glyphs';
 import GuardedSection from '@/components/ui/row/GuardedSection';
 import Row from '@/components/ui/row/Row';
 import RowError from '@/components/ui/row/RowError';
@@ -9,6 +10,12 @@ import { getAllTimeFavourites } from '../_data/rows';
 
 const ID = 'all-time-favourites';
 const TITLE = 'All-time favourites';
+/** what the row is, under its title */
+const HEADING = {
+  description: 'Our curated list, in order',
+  descriptionGlyph: ruleGlyph,
+  title: TITLE,
+} as const;
 
 async function RankedRow() {
   const shows = await getAllTimeFavourites();
@@ -19,7 +26,7 @@ async function RankedRow() {
         look="hubRanked"
         state="unavailable"
         tiles="ranked"
-        title={TITLE}
+        {...HEADING}
       />
     );
   }
@@ -28,7 +35,7 @@ async function RankedRow() {
     return null;
   }
   return (
-    <Row id={ID} look="hubRanked" name={ID} tiles="ranked" title={TITLE}>
+    <Row id={ID} look="hubRanked" name={ID} tiles="ranked" {...HEADING}>
       {shows.map((show) => (
         <RankedTile
           id={show.id}
@@ -46,8 +53,8 @@ async function RankedRow() {
 
 /**
  * The site's curated MDBList list as the page's one numbered row (a numbered top
- * 10, at 20 here): outlined numerals behind the posters, no filter and no
- * caption. Below the fold, so every poster loads lazily.
+ * 10, at 20 here): outlined numerals behind the posters, no filter, and a
+ * line saying what it is. Below the fold, so every poster loads lazily.
  */
 export default function AllTimeFavourites() {
   const skeleton = (
@@ -56,7 +63,7 @@ export default function AllTimeFavourites() {
       look="hubRanked"
       name={ID}
       tiles="ranked"
-      title={TITLE}
+      {...HEADING}
     />
   );
   return (
@@ -65,7 +72,7 @@ export default function AllTimeFavourites() {
       id={ID}
       look="hubRanked"
       tiles="ranked"
-      title={TITLE}
+      {...HEADING}
     >
       <RankedRow />
     </GuardedSection>

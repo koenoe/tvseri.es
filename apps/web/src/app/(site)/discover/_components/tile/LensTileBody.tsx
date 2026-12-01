@@ -10,7 +10,8 @@ import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import cn from '@/lib/cn';
 
 import type { LensTileView } from '../../_data/lensModel';
-import LensDeck from './LensDeck';
+import LensDeck, { type DeckSize } from './LensDeck';
+import { type LensTileSize, tileCaption } from './tileStyles';
 
 /** The fade from the foot, under the name */
 const FADE =
@@ -18,39 +19,60 @@ const FADE =
 
 const LINE_GLYPH = { clock: clockGlyph, layers: seasonGlyph } as const;
 
-const SIZES = {
-  big: '(min-width: 768px) 592px, calc(100vw - 32px)',
-  small: '(min-width: 768px) 296px, calc(50vw - 21px)',
-} as const;
+const SIZES: Readonly<Record<LensTileSize, string>> = {
+  big: '(min-width: 768px) 592px, calc(100vw - 64px)',
+  // Duration's long haul is the widest (344 at 1216); a phone's widest is 224
+  compact: '(min-width: 768px) 344px, 224px',
+  small: '(min-width: 768px) 296px, calc(50vw - 37px)',
+};
+
+const NAME: Readonly<Record<LensTileSize, string>> = {
+  big: 'text-title-2 md:text-title-1',
+  compact: 'line-clamp-2 text-body md:text-title-3',
+  small: 'line-clamp-2 text-body md:text-title-2',
+};
+
+/**
+ * The wordmark a little taller than the name's capitals (`1.3cap`: at cap
+ * height a stacked logo was too small to read): 30px on the big tile, 23 on
+ * the others; a compact tile's name is smaller, so its wordmark keeps 23
+ */
+const WORDMARK: Readonly<Record<LensTileSize, string>> = {
+  big: 'h-[1.3cap]',
+  compact: 'h-[1.3cap] md:h-5.75',
+  small: 'h-[1.3cap]',
+};
 
 /** The wordmark's tallest box (the big tile's, 30px) at 2× */
 const WORDMARK_HEIGHT_2X = 60;
 
 /**
- * A network's wordmark in the name's place: white, a little taller than the
- * name's capitals (`1.3cap` of the name's own size, on every breakpoint: at
- * cap height a stacked logo was too small to read), its bottom
- * on the name's baseline, as wide as its ratio allows within the tile
+ * A network's wordmark in the name's place: white, its bottom on the name's
+ * baseline, as wide as its ratio allows within the tile
  */
 function TileWordmark({
-  first,
   loading,
   name,
+  size,
   wordmark,
 }: Readonly<{
-  first: boolean;
   loading: 'eager' | 'lazy';
   name: string;
+  size: LensTileSize;
   wordmark: NonNullable<LensTileView['wordmark']>;
 }>) {
   const height = WORDMARK_HEIGHT_2X;
   const width = Math.round(height * wordmark.ratio);
   // the box at 1×: 30px tall on the big tile, 23 on the others (desktop)
-  const sizes = `${Math.round((first ? 30 : 23) * wordmark.ratio)}px`;
+  const sizes = `${Math.round((size === 'big' ? 30 : 23) * wordmark.ratio)}px`;
+  const className = cn(
+    'inline-block w-auto max-w-full align-baseline [--chip-pad:2px]',
+    WORDMARK[size],
+  );
   return (
     <NetworkWordmark
       alt={name}
-      className="inline-block h-[1.3cap] w-auto max-w-full align-baseline [--chip-pad:2px]"
+      className={className}
       height={height}
       loading={loading}
       silhouette={wordmark.silhouette}
@@ -62,36 +84,31 @@ function TileWordmark({
 }
 
 /**
- * What a lens tile shows: its backdrop dimmed under a
- * dark fade, a fanned deck of three posters, or a calm icon; the name and
- * one meta line at the bottom (a network's white wordmark in the name's
- * place where it has one); a 1px ring that turns 2px white on hover and
- * on the open tile. Hover lifts the dimming and grows the picture 2%
- * (opacity and transform only).
+ * What a lens tile shows: its backdrop dimmed under a dark fade, a fanned
+ * deck of three posters, or a calm icon; the name and one meta line at the
+ * bottom (a network's white wordmark in the name's place where it has one);
+ * a 1px ring that turns 2px white on hover. Hover lifts the dimming and
+ * grows the picture 2% (opacity and transform only).
  */
 export default function LensTileBody({
   calmGlyph,
-  first,
+  deck = 'regular',
   loading,
+  size,
   tile,
 }: Readonly<{
   calmGlyph: Glyph;
-  first: boolean;
+  /** Network's shorter tiles take the shorter fan */
+  deck?: DeckSize;
   loading: 'eager' | 'lazy';
+  size: LensTileSize;
   tile: LensTileView;
 }>) {
   const { look } = tile;
-  const sizes = first ? SIZES.big : SIZES.small;
   const position =
     look.kind === 'backdrop' ? { objectPosition: look.position } : undefined;
-  const nameClass = cn(
-    'text-body font-semibold md:text-title-2',
-    first && 'text-title-2 md:text-title-1',
-  );
-  const captionClass = cn(
-    'absolute right-3 bottom-2.5 left-3 flex flex-col gap-1 md:right-5.5 md:bottom-5 md:left-5.5 md:gap-2.5',
-    first && 'md:bottom-7.5 md:left-8 md:gap-3.5',
-  );
+  const nameClass = cn('font-semibold', NAME[size]);
+  const captionClass = tileCaption(size);
   return (
     <>
       {look.kind === 'backdrop' && look.image ? (
@@ -103,7 +120,7 @@ export default function LensTileBody({
             className="object-cover saturate-80 transition-[scale,filter] duration-[600ms,200ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover/tile:scale-102 group-hover/tile:saturate-95"
             fill
             loading={loading}
-            sizes={sizes}
+            sizes={SIZES[size]}
             src={look.image}
             style={position}
           />
@@ -114,7 +131,7 @@ export default function LensTileBody({
       ) : (
         <>
           {look.kind === 'deck' ? (
-            <LensDeck first={first} loading={loading} posters={look.posters} />
+            <LensDeck loading={loading} posters={look.posters} size={deck} />
           ) : null}
           {look.kind === 'calm' ? (
             <Icon
@@ -132,9 +149,9 @@ export default function LensTileBody({
         <span className={nameClass}>
           {tile.wordmark ? (
             <TileWordmark
-              first={first}
               loading={loading}
               name={tile.name}
+              size={size}
               wordmark={tile.wordmark}
             />
           ) : (
@@ -149,7 +166,7 @@ export default function LensTileBody({
       </span>
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-image-rim group-hover/tile:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.5)] group-aria-expanded/tile:shadow-[inset_0_0_0_2px_#fff]"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-image-rim group-hover/tile:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.5)]"
         data-hairline
       />
     </>

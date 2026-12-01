@@ -3,7 +3,6 @@ import {
   type DurationBucket,
   type DurationShow,
   type DurationTiles,
-  type FinishThisWeekend,
   type GoDeeper,
   type Network,
   type TvSeries,
@@ -14,7 +13,7 @@ import { byKey, imageUrl, networkId, SHOWS } from './discover/shows';
 
 /**
  * The Discover hub's routes: today's Essentials and Go deeper, the Duration
- * tiles and their rows, Finish it this weekend, the Essentials network, and the
+ * tiles and their lists (each tile's landing), the Essentials network, and the
  * hand-picked tile shows under their real TMDB ids. Shows and numbers are fixed
  * so the page is stable.
  */
@@ -221,25 +220,6 @@ export const routes: ReadonlyArray<StubRoute> = [
       return { body };
     },
     path: '/duration',
-  },
-  {
-    handle: () => {
-      // Devs is in a Go deeper card above and Chernobyl is the Under 6 hours
-      // tile's backdrop: the hub leaves both out (never repeat), and
-      // four are left, as the API's eight leave on a real day
-      const body: FinishThisWeekend = {
-        items: [
-          durationShow('chernobyl', 331),
-          durationShow('devs', 345),
-          durationShow('babyreindeer', 242),
-          durationShow('fleabag', 316),
-          durationShow('eric', 320),
-          durationShow('adolescence', 240),
-        ],
-      };
-      return { body };
-    },
-    path: '/duration/weekend',
   },
   {
     handle: ({ params, query }) => {

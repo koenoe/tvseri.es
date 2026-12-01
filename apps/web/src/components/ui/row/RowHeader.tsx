@@ -9,6 +9,13 @@ export type RowHeading = Readonly<{
   /** a number after the title, e.g. the watchlist's 42 */
   count?: number;
   /**
+   * a line under the title at every width ("Our curated list, in order"):
+   * what the section holds, where a subtitle beside it would not fit
+   */
+  description?: ReactNode;
+  /** the 13px line icon before the description */
+  descriptionGlyph?: Glyph;
+  /**
    * one plain line after the title, e.g. "Loved by the few who found them";
    * desktop only: phones have no room for it
    */
@@ -45,6 +52,8 @@ export default function RowHeader({
   actions,
   children,
   count,
+  description,
+  descriptionGlyph,
   note,
   subtitle,
   subtitleGlyph,
@@ -53,15 +62,34 @@ export default function RowHeader({
   titleContent,
   titleId,
 }: Props) {
+  const heading = (
+    <h2
+      className="min-w-0 truncate text-title-2 text-white"
+      id={titleId}
+      title={titleContent ? undefined : title}
+    >
+      {titleContent ?? title}
+    </h2>
+  );
   return (
     <div className="flex min-h-[var(--row-head-h,auto)] items-baseline gap-2.5 pr-(--row-end) pl-(--row-start) md:gap-[var(--row-head-gap,20px)]">
-      <h2
-        className="min-w-0 truncate text-title-2 text-white"
-        id={titleId}
-        title={titleContent ? undefined : title}
-      >
-        {titleContent ?? title}
-      </h2>
+      {description ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          {heading}
+          <p className="flex items-start gap-1.5 text-caption text-pretty text-white/60 md:items-center md:text-meta">
+            {descriptionGlyph ? (
+              <Icon
+                className="mt-1 size-[var(--row-meta-icon,13px)] shrink-0 md:mt-0"
+                glyph={descriptionGlyph}
+                size={13}
+              />
+            ) : null}
+            {description}
+          </p>
+        </div>
+      ) : (
+        heading
+      )}
       {switcher ? (
         // 8 more after the title's gap
         <div className="ml-2 shrink-0 self-center max-md:hidden">

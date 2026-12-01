@@ -6,7 +6,6 @@ import type {
   DurationPage,
   DurationShow,
   DurationTiles,
-  FinishThisWeekend,
 } from '@tvseri.es/schemas';
 import { cacheTag } from 'next/cache';
 
@@ -19,7 +18,7 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 
-/** A show as the Duration lens and Finish it this weekend draw it */
+/** A show as the Duration tiles and their landings draw it */
 export type DurationTileShow = Readonly<{
   id: number;
   slug: string;
@@ -112,21 +111,4 @@ export async function getDurationPage(
     items: response.items.map(toDurationTileShow),
     nextPage: response.nextPage,
   };
-}
-
-/** Finish it this weekend (`GET /duration/weekend`), `medium` */
-export async function getFinishThisWeekend(): Promise<
-  ReadonlyArray<DurationTileShow> | Unavailable
-> {
-  'use cache';
-  cacheTag(tags.duration);
-
-  const response = await tryApi(() =>
-    apiFetch<FinishThisWeekend>('/duration/weekend'),
-  );
-  cacheLifeFor('medium', response);
-  if (isUnavailable(response)) {
-    return response;
-  }
-  return response.items.map(toDurationTileShow);
 }

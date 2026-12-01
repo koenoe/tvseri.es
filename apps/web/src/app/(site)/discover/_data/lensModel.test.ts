@@ -13,8 +13,6 @@ import {
   buildDurationTiles,
   buildLinkTiles,
   countKey,
-  durationDressIds,
-  lineGlyphOf,
   wordmarkNetwork,
 } from './lensModel';
 
@@ -28,12 +26,12 @@ describe('buildLinkTiles', () => {
   const tiles = buildLinkTiles(COUNTRY_TILES, counts);
 
   it('links every tile to its landing, in its fixed order', () => {
-    expect(tiles.map((tile) => [tile.name, tile.action])).toEqual([
-      ['United Kingdom', { href: '/country/gb', kind: 'link' }],
-      ['Germany', { href: '/country/de', kind: 'link' }],
-      ['Spain', { href: '/country/es', kind: 'link' }],
-      ['Denmark and Sweden', { href: '/country/dk', kind: 'link' }],
-      ['All 60 countries', { href: '/country', kind: 'link' }],
+    expect(tiles.map((tile) => [tile.name, tile.href])).toEqual([
+      ['United Kingdom', '/country/gb'],
+      ['Germany', '/country/de'],
+      ['Spain', '/country/es'],
+      ['Denmark and Sweden', '/country/dk'],
+      ['All 60 countries', '/country'],
     ]);
   });
 
@@ -116,15 +114,34 @@ describe('buildLinkTiles', () => {
   });
 });
 
+describe('the hand-picked art', () => {
+  it('draws no backdrop or poster twice: every section is on the page at once', () => {
+    const tiles = [
+      ...[COUNTRY_TILES, LANGUAGE_TILES, NETWORK_TILES, THEME_TILES].flatMap(
+        (entries) => buildLinkTiles(entries, new Map()),
+      ),
+      ...buildDecadeTiles(DECADE_TILES, undefined),
+    ];
+    const images = tiles.flatMap((tile) =>
+      tile.look.kind === 'backdrop'
+        ? [tile.look.image]
+        : tile.look.kind === 'deck'
+          ? tile.look.posters
+          : [],
+    );
+    expect(new Set(images).size).toBe(images.length);
+  });
+});
+
 describe('buildDecadeTiles', () => {
-  it('opens decades in place and counts Before 1990', () => {
+  it('links each decade to its landing, Before 1990 to every decade, and counts Before 1990', () => {
     const tiles = buildDecadeTiles(DECADE_TILES, 2310);
-    expect(tiles.map((tile) => tile.action)).toEqual([
-      { kind: 'open', row: 'decade-2020s' },
-      { kind: 'open', row: 'decade-2010s' },
-      { kind: 'open', row: 'decade-2000s' },
-      { kind: 'open', row: 'decade-1990s' },
-      { kind: 'open', row: 'decade-before-1990' },
+    expect(tiles.map((tile) => [tile.name, tile.href])).toEqual([
+      ['2020s', '/decade/2020s'],
+      ['2010s', '/decade/2010s'],
+      ['2000s', '/decade/2000s'],
+      ['1990s', '/decade/1990s'],
+      ['Before 1990', '/decade'],
     ]);
     expect(tiles[1]?.line).toBe('Peak TV');
     expect(tiles[4]?.line).toBe('2,310 series');
@@ -132,7 +149,7 @@ describe('buildDecadeTiles', () => {
 });
 
 describe('buildDurationTiles', () => {
-  it('puts the API tiles in their fixed order, dressed, Under 6 hours counted as miniseries', () => {
+  it('puts the API tiles in their fixed order, dressed, each linked to its landing and counted (Under 6 hours as miniseries)', () => {
     const preview = [
       { backdrop: null, id: 1, poster: 'a' },
       { backdrop: 'b-bd', id: 2, poster: 'b' },
@@ -146,14 +163,18 @@ describe('buildDurationTiles', () => {
       DURATION_TILES,
     );
     expect(tiles[0]).toMatchObject({
-      action: { kind: 'open', row: 'duration-under-6-hours' },
+      bucket: 'under-6-hours',
+      href: '/duration/under-6-hours',
       line: '1,104 miniseries',
       lineGlyph: 'layers',
       look: { image: 'b-bd', kind: 'backdrop' },
       name: 'Under 6 hours',
     });
+    // the range is the ruler's; the tile says how many, One weekend by its clock
     expect(tiles[1]).toMatchObject({
-      line: '6 to 10 hours',
+      bucket: 'one-weekend',
+      href: '/duration/one-weekend',
+      line: '2,410 series',
       lineGlyph: 'clock',
       look: { kind: 'deck', posters: ['a', 'b', 'c'] },
       name: 'One weekend',
@@ -207,7 +228,6 @@ describe('buildDurationTiles: a deck needs three posters', () => {
       DURATION_TILES,
     );
     expect(tile?.look).toEqual({ kind: 'deck', posters: ['a', 'c', 'd'] });
-    expect(durationDressIds(preview, 'deck')).toEqual([1, 3, 4]);
   });
 
   it('draws the calm tile, not a deck of one or two', () => {
@@ -220,29 +240,10 @@ describe('buildDurationTiles: a deck needs three posters', () => {
       DURATION_TILES,
     );
     expect(tile?.look).toEqual({ kind: 'calm' });
-    expect(durationDressIds(preview, 'deck')).toEqual([]);
-  });
-});
-
-describe('durationDressIds', () => {
-  it('names the shows a Duration tile draws, so its row can leave them out', () => {
-    const preview = [
-      { backdrop: null, id: 1, poster: 'a' },
-      { backdrop: 'b-bd', id: 2, poster: 'b' },
-      { backdrop: 'c-bd', id: 3, poster: 'c' },
-      { backdrop: null, id: 4, poster: 'd' },
-    ];
-    expect(durationDressIds(preview, 'backdrop')).toEqual([2]);
-    expect(durationDressIds(preview, 'deck')).toEqual([1, 2, 3]);
   });
 });
 
 describe('helpers', () => {
-  it('reads a length line as time, anything else as a count', () => {
-    expect(lineGlyphOf('6 to 10 hours')).toBe('clock');
-    expect(lineGlyphOf('5+ seasons')).toBe('layers');
-  });
-
   it('keys counts by landing or by query', () => {
     expect(countKey({ slug: 'gb', type: 'country' })).toBe('country:gb');
     expect(countKey({ query: 'with_origin_country=DK|SE' })).toBe(

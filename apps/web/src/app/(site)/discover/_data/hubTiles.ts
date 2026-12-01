@@ -87,6 +87,11 @@ export type LinkTileEntry = Readonly<{
  * for decoration. A path TMDB later replaces still serves the old image.
  */
 const SHOW = {
+  babylonBerlin: {
+    backdrop: '/7hezSIqkDjhP7MNGFN9vRkyWgO9.jpg',
+    id: 66980,
+    poster: '/hr18RHPMQSA0zbCzAZN2asIOqy5.jpg',
+  },
   blackMirror: {
     backdrop: '/dg3OindVAGZBjlT3xYKqIAdukPL.jpg',
     id: 42009,
@@ -106,6 +111,11 @@ const SHOW = {
     backdrop: '/qVBExiGdG8uiPK9BcWD0881u8uh.jpg',
     id: 64464,
     poster: '/1fH41ccMKvgDTbbcCxWWH6fznah.jpg',
+  },
+  elite: {
+    backdrop: '/1qOA3kMtQO8bjnW8M2smjA8tp10.jpg',
+    id: 76669,
+    poster: '/3NTAbAiao4JLzFQw6YxP1YZppM8.jpg',
   },
   fleabag: {
     backdrop: '/hXdQ4MWsEOX6qg6VydKrLb3YJ4g.jpg',
@@ -157,6 +167,11 @@ const SHOW = {
     id: 225171,
     poster: '/z7Nga7Q9IGFWs5OEduY2gGFxnX3.jpg',
   },
+  severance: {
+    backdrop: '/ixgFmf1X59PUZam2qbAfskx2gQr.jpg',
+    id: 95396,
+    poster: '/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg',
+  },
   sherlock: {
     backdrop: '/8rvLEmdI4gLrMO1rLqbNdnNcPFE.jpg',
     id: 19885,
@@ -166,6 +181,11 @@ const SHOW = {
     backdrop: '/lNpkvX2s8LGB0mjGODMT4o6Up7j.jpg',
     id: 1398,
     poster: '/rTc7ZXdroqjkKivFPvCPX0Ru7uw.jpg',
+  },
+  strangerThings: {
+    backdrop: '/8zbAoryWbtH0DKdev8abFAjdufy.jpg',
+    id: 66732,
+    poster: '/uOOtwVbSr4QDjAGIifLDwpb2Pdl.jpg',
   },
   theBridge: {
     backdrop: '/7nX2uLLaVnFUR6azLDXQsjQBQvI.jpg',
@@ -181,6 +201,11 @@ const SHOW = {
     backdrop: '/yUDJ1r0UQdhb904povev5apjTVh.jpg',
     id: 67683,
     poster: '/aUVeyeyTrQrSFuUkqLCT8FtV7pp.jpg',
+  },
+  trueDetective: {
+    backdrop: '/v8YFr8BbU9qsO8PYIulzTeM6Qk.jpg',
+    id: 46648,
+    poster: '/cuV2O5ZyDLHSOWzg3nLVljp1ubw.jpg',
   },
   twelveMonkeys: {
     backdrop: '/oReDAVfMTBi1J543aKg7LpeecPv.jpg',
@@ -237,11 +262,7 @@ export const LANGUAGE_TILES: ReadonlyArray<LinkTileEntry> = [
   },
   {
     count: { slug: 'es', type: 'language' },
-    dress: {
-      kind: 'backdrop',
-      position: 'center 30%',
-      show: SHOW.moneyHeist,
-    },
+    dress: { kind: 'backdrop', position: 'center 30%', show: SHOW.elite },
     href: '/language/es',
     name: 'Spanish',
   },
@@ -257,7 +278,11 @@ export const LANGUAGE_TILES: ReadonlyArray<LinkTileEntry> = [
   },
   {
     count: { slug: 'de', type: 'language' },
-    dress: { kind: 'backdrop', show: SHOW.dark },
+    dress: {
+      kind: 'backdrop',
+      position: 'center 30%',
+      show: SHOW.babylonBerlin,
+    },
     href: '/language/de',
     name: 'German',
   },
@@ -272,7 +297,7 @@ export const LANGUAGE_TILES: ReadonlyArray<LinkTileEntry> = [
 export const NETWORK_TILES: ReadonlyArray<LinkTileEntry> = [
   {
     count: { slug: 'apple-tv', type: 'network' },
-    dress: { kind: 'backdrop', position: 'center 25%', show: SHOW.pluribus },
+    dress: { kind: 'backdrop', position: 'center 30%', show: SHOW.severance },
     href: '/network/apple-tv',
     name: 'Apple TV',
   },
@@ -284,7 +309,11 @@ export const NETWORK_TILES: ReadonlyArray<LinkTileEntry> = [
   },
   {
     count: { slug: 'netflix', type: 'network' },
-    dress: { kind: 'backdrop', position: 'center 30%', show: SHOW.narcos },
+    dress: {
+      kind: 'backdrop',
+      position: 'center 30%',
+      show: SHOW.strangerThings,
+    },
     href: '/network/netflix',
     name: 'Netflix',
   },
@@ -327,13 +356,17 @@ export const THEME_TILES: ReadonlyArray<LinkTileEntry> = [
   },
   {
     count: { slug: 'detectives', type: 'theme' },
-    dress: { kind: 'backdrop', position: 'center 25%', show: SHOW.sherlock },
+    dress: {
+      kind: 'backdrop',
+      position: 'center 30%',
+      show: SHOW.trueDetective,
+    },
     href: '/theme/detectives',
     name: 'Detectives',
   },
   {
     count: { slug: 'set-in-the-1980s', type: 'theme' },
-    dress: { kind: 'backdrop', show: SHOW.chernobyl },
+    dress: { kind: 'backdrop', position: 'center 40%', show: SHOW.chernobyl },
     href: '/theme/set-in-the-1980s',
     name: 'Set in the 1980s',
   },
@@ -347,23 +380,17 @@ export const THEME_TILES: ReadonlyArray<LinkTileEntry> = [
 
 export type DecadeTileEntry = Readonly<{
   name: string;
-  /** the decade's landing slug; none for "Before 1990" */
+  /** the decade's landing slug; none for "Before 1990", which opens every decade (`/decade`) */
   slug: string | null;
   dress: TileDress;
   /** without one the tile shows its count */
   line?: string;
-  /** the discover filter of its in-place row */
-  filter: Readonly<Record<string, string>>;
 }>;
 
-/** Decades open in place; their row's title links to the decade's landing */
+/** The Decade section's tiles, newest first; each opens its landing */
 export const DECADE_TILES: ReadonlyArray<DecadeTileEntry> = [
   {
     dress: { kind: 'backdrop', position: 'center 25%', show: SHOW.pluribus },
-    filter: {
-      'first_air_date.gte': '2020-01-01',
-      'first_air_date.lte': '2029-12-31',
-    },
     line: 'This decade',
     name: '2020s',
     slug: '2020s',
@@ -374,37 +401,24 @@ export const DECADE_TILES: ReadonlyArray<DecadeTileEntry> = [
       position: 'center 25%',
       show: SHOW.peakyBlinders,
     },
-    filter: {
-      'first_air_date.gte': '2010-01-01',
-      'first_air_date.lte': '2019-12-31',
-    },
     line: 'Peak TV',
     name: '2010s',
     slug: '2010s',
   },
   {
     dress: { kind: 'backdrop', position: 'center 30%', show: SHOW.theWire },
-    filter: {
-      'first_air_date.gte': '2000-01-01',
-      'first_air_date.lte': '2009-12-31',
-    },
     line: 'The HBO decade',
     name: '2000s',
     slug: '2000s',
   },
   {
     dress: { kind: 'backdrop', position: 'center 30%', show: SHOW.sopranos },
-    filter: {
-      'first_air_date.gte': '1990-01-01',
-      'first_air_date.lte': '1999-12-31',
-    },
     line: 'Where it started',
     name: '1990s',
     slug: '1990s',
   },
   {
     dress: { kind: 'calm' },
-    filter: { 'first_air_date.lte': '1989-12-31' },
     name: 'Before 1990',
     slug: null,
   },
@@ -422,8 +436,14 @@ export const DECADES_BEFORE_1990 = [
 export type DurationTileEntry = Readonly<{
   name: string;
   dress: 'backdrop' | 'deck';
-  /** without one the tile shows its count as "1,104 miniseries" */
-  line?: string;
+  /** the count's noun: "1,104 miniseries", "2,410 series" */
+  noun: 'miniseries' | 'series';
+  /** its stretch of the ruler above the tiles, said once there */
+  range: string;
+  /** the count line's icon: One weekend keeps its clock */
+  glyph?: 'clock';
+  /** its landing's one plain line */
+  about: string;
   position?: string;
 }>;
 
@@ -431,27 +451,43 @@ export const DURATION_TILES: Readonly<
   Record<DurationBucket, DurationTileEntry>
 > = {
   'complete-stories': {
+    about:
+      'Series that have ended, so you can watch them from start to finish.',
     dress: 'deck',
-    line: 'Ended series',
     name: 'Complete stories',
+    noun: 'series',
+    range: 'Ended, any length',
   },
   'long-haul': {
+    about: 'Five seasons or more.',
     dress: 'backdrop',
-    line: '5+ seasons',
     name: 'The long haul',
+    noun: 'series',
     position: 'center 25%',
+    range: '5+ seasons',
   },
   'one-season': {
+    about: 'One season of about ten episodes.',
     dress: 'deck',
-    line: 'About 10 episodes',
     name: 'One season',
+    noun: 'series',
+    range: 'One season',
   },
   'one-weekend': {
+    about: 'Six to ten hours in all: a weekend’s worth.',
     dress: 'deck',
-    line: '6 to 10 hours',
+    glyph: 'clock',
     name: 'One weekend',
+    noun: 'series',
+    range: '6–10 h',
   },
-  'under-6-hours': { dress: 'backdrop', name: 'Under 6 hours' },
+  'under-6-hours': {
+    about: 'Miniseries under six hours in all.',
+    dress: 'backdrop',
+    name: 'Under 6 hours',
+    noun: 'miniseries',
+    range: 'Under 6 h',
+  },
 };
 
 /** The Genres block, in a fixed order, then the genres TMDB only has as a keyword */
@@ -472,15 +508,3 @@ export const GENRE_TILES = [
   { name: 'Thriller', slug: 'thriller' },
   { name: 'Romance', slug: 'romance' },
 ] as const;
-
-/** The decade rows: best rated with a vote floor (0.3k) */
-export const TOP_RATED_FILTER = {
-  sort_by: 'vote_average.desc',
-  'vote_count.gte': '300',
-} as const;
-
-/**
- * Shows per hub row. Every row is in
- * the page already (tabs and tiles swap on the client), so each is kept short.
- */
-export const ROW_LENGTH = 12;

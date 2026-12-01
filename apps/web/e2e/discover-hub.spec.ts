@@ -6,31 +6,44 @@ import { afterRelease } from './helpers/instantRelease';
 import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /**
- * The Discover hub (`/discover`): its prerendered shell (title, lens tabs,
- * the default lens's tiles, Essentials and every other shared row) commits
- * under `instant()`. The page is fully static: the region line is a client
- * piece (`/api/region`), never in the server's HTML.
+ * The Discover hub (`/discover`): its prerendered shell (the title, every
+ * section's name and its tiles, the favourites, Go deeper, today's
+ * Essentials in Network, the genres) commits under `instant()`. The page is
+ * fully static: the region line is a client piece (`/api/region`), never in
+ * the server's HTML.
  */
 
 const title = (page: Page) =>
   page.getByRole('heading', { level: 1, name: 'Discover' });
-const lensTabs = (page: Page) =>
-  page.getByRole('tablist', { name: 'Look at TV by' });
 const regionLine = (page: Page) => page.getByText(/^Streaming in /);
+const section = (page: Page, name: string) =>
+  page.getByRole('region', { exact: true, name });
 
-/** The hero and the first rows, from the API, in the shell */
+/** The hero and every section, from the API, in the shell */
 async function expectShell(page: Page) {
   await expect(title(page)).toBeVisible();
-  await expect(lensTabs(page)).toBeVisible();
-  // Duration, the default lens: its first tile
+  // Duration, the first section: its doors
   await expect(
-    page.getByRole('button', { exact: true, name: 'Complete stories' }),
+    section(page, 'Duration').getByRole('link', {
+      exact: true,
+      name: 'Complete stories',
+    }),
   ).toBeVisible();
-  const essentials = page.getByRole('region', { name: /Essentials/ });
-  await expect(essentials.getByRole('listitem').first()).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Go deeper' }).first(),
-  ).toBeVisible();
+  ).toBeAttached();
+  // today's Essentials opens Network, its posters prerendered too
+  await expect(
+    section(page, 'Network').getByRole('heading', { name: /Essentials/ }),
+  ).toBeAttached();
+  await expect(
+    section(page, 'Network').getByRole('listitem').first(),
+  ).toBeAttached();
+  await expect(
+    section(page, 'Genre')
+      .getByRole('link', { name: /^Drama/ })
+      .first(),
+  ).toBeAttached();
 }
 
 test.describe('discover hub (/discover)', () => {
@@ -72,35 +85,67 @@ test.describe('discover hub (/discover)', () => {
     });
   });
 
-  test('switches lenses and opens a tile in place', async ({ page }) => {
+  // nothing opens in place: every tile, row and poster is a link
+  test('every door opens its own page', async ({ page }) => {
     await open(page, '/discover');
-    const tabs = lensTabs(page);
-    await expect(tabs.getByRole('tab', { name: 'Duration' })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    const doors = [
+      ['Duration', 'Under 6 hours', '/duration/under-6-hours'],
+      ['Decade', '2010s', '/decade/2010s'],
+      ['Decade', 'Before 1990', '/decade'],
+      ['Country and language', 'United Kingdom', '/country/gb'],
+      ['Country and language', 'Japanese', '/language/ja'],
+      ['Network', 'HBO', '/network/hbo'],
+      ['Network', 'All networks', '/network'],
+      ['Theme', 'Dystopia', '/theme/dystopia'],
+    ] as const;
+    for (const [name, door, href] of doors) {
+      await expect(
+        section(page, name)
+          .getByRole('link', { exact: true, name: door })
+          .filter({ visible: true }),
+        `${name}: ${door}`,
+      ).toHaveAttribute('href', href);
+    }
+    await section(page, 'Duration')
+      .getByRole('link', { exact: true, name: 'Under 6 hours' })
+      .click();
+    await page.waitForURL((url) => url.pathname === '/duration/under-6-hours');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Under 6 hours' }),
+    ).toBeVisible();
+  });
+
+  test('a phone gets each section in its own shape', async ({ page }) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    await open(page, '/discover');
+    // Duration swipes, the next door cut at the screen's edge
+    const duration = section(page, 'Duration').getByRole('list');
+    const sideways = await duration.evaluate(
+      (list) => list.scrollWidth > list.clientWidth,
     );
-
-    await tabs.getByRole('tab', { name: 'Country' }).click();
+    expect(sideways, 'Duration scrolls sideways').toBe(true);
+    // Decade opens at now: 2020s in view, Before 1990 off to the left
+    const decade = section(page, 'Decade');
+    await decade
+      .getByRole('heading', { name: 'Decade' })
+      .scrollIntoViewIfNeeded();
     await expect(
-      page.getByRole('link', { name: 'United Kingdom' }),
-    ).toHaveAttribute('href', '/country/gb');
+      decade.getByRole('link', { exact: true, name: '2020s' }),
+    ).toBeInViewport();
     await expect(
-      page.getByRole('button', { name: 'Under 6 hours' }),
-    ).toHaveCount(
-      1, // only the weekend row's button; the Duration tiles are hidden
-    );
-
-    await tabs.getByRole('tab', { name: 'Decade' }).click();
-    const tile = page.getByRole('button', { exact: true, name: '2010s' });
-    await tile.click();
-    await expect(tile).toHaveAttribute('aria-expanded', 'true');
+      decade.getByRole('link', { exact: true, name: 'Before 1990' }),
+    ).not.toBeInViewport();
+    // Country and language as two lists, Network as a strip of logos
     await expect(
-      page.getByRole('heading', { name: '2010s' }).getByRole('link'),
-    ).toHaveAttribute('href', '/decade/2010s');
-
-    await page.getByRole('button', { name: 'Close 2010s' }).click();
-    await expect(tile).toHaveAttribute('aria-expanded', 'false');
-    await expect(tile).toBeFocused();
+      section(page, 'Country and language')
+        .getByRole('link', { name: 'All 60 countries' })
+        .filter({ visible: true }),
+    ).toHaveAttribute('href', '/country');
+    await expect(
+      section(page, 'Network')
+        .getByRole('link', { exact: true, name: 'HBO' })
+        .filter({ visible: true }),
+    ).toHaveAttribute('href', '/network/hbo');
   });
 
   // A fixed squeeze once hid half of 20's 0 behind its poster. numeralFit's

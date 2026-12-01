@@ -54,8 +54,7 @@ describe('the admin image refresh', () => {
     apiPath === '/series/:id' ||
     apiPath === '/collection/trending' ||
     apiPath === '/duration' ||
-    apiPath.startsWith('/duration/:') ||
-    apiPath === '/duration/weekend';
+    apiPath.startsWith('/duration/:');
 
   /** The API paths a file's code asks for (generic type arguments and all) */
   const apiPaths = (source: string) =>

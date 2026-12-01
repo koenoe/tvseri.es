@@ -456,6 +456,21 @@ export const routeGlyph: Glyph = {
   ),
 };
 
+/** A line picked by a rule ("Our curated list, in order"): three lines, shortening */
+export const ruleGlyph: Glyph = {
+  outline: <path d="M4 6h16M4 12h10M4 18h6" />,
+};
+
+/** A measure (Genre's widths follow the number of series) */
+export const rulerGlyph: Glyph = {
+  outline: (
+    <>
+      <rect height="8" rx="1.5" width="19" x="2.5" y="8" />
+      <path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4" />
+    </>
+  ),
+};
+
 export const searchGlyph: Glyph = {
   outline: (
     <>

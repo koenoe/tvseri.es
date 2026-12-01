@@ -10,6 +10,9 @@ import type { RowLook, RowTiles } from './rowLayout';
 type Props = Readonly<{
   /** the lines under each tile, where the loaded tile has them (`RowGhosts`) */
   caption?: GhostCaption;
+  /** the line under the title, static copy (`RowHeader`) */
+  description?: ReactNode;
+  descriptionGlyph?: Glyph;
   /** the same id as the Row it stands in for */
   id: string;
   look?: RowLook;
@@ -43,6 +46,8 @@ type Props = Readonly<{
  */
 export default function RowSkeleton({
   caption,
+  description,
+  descriptionGlyph,
   id,
   look,
   name,
@@ -67,6 +72,8 @@ export default function RowSkeleton({
       titleId={titleId}
     >
       <RowHeader
+        description={description}
+        descriptionGlyph={descriptionGlyph}
         subtitle={subtitle}
         subtitleGlyph={subtitleGlyph}
         switcher={switcher}

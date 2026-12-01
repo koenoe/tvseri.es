@@ -10,19 +10,33 @@ const BACK = [
   '',
 ] as const;
 
+/**
+ * One fan, two sizes (owner, 1 Dec): 88 × 132 on desktop's tall tiles,
+ * 72 × 108 on Network's tiles, 60px shorter, so it stays clear of the
+ * wordmark; 64 × 96 on every phone tile
+ */
+const DECK = {
+  regular: 'md:top-4 md:h-33 md:w-22',
+  short: 'md:top-3 md:h-27 md:w-18',
+} as const;
+
+const SIZES = { regular: '88px', short: '72px' } as const;
+
+export type DeckSize = keyof typeof DECK;
+
 /** Three posters fanned at the top of a lens tile (decorative) */
 export default function LensDeck({
-  first,
   loading,
   posters,
+  size,
 }: Readonly<{
-  first: boolean;
   loading: 'eager' | 'lazy';
   posters: ReadonlyArray<string | null>;
+  size: DeckSize;
 }>) {
   const deckClass = cn(
-    'absolute top-3 left-1/2 h-21 w-14 -translate-x-1/2 md:top-5.5 md:h-34.5 md:w-23',
-    first && 'top-4.5 h-31.5 w-21 md:top-17.5 md:h-56.25 md:w-37.5',
+    'absolute top-3 left-1/2 h-24 w-16 -translate-x-1/2',
+    DECK[size],
   );
   return (
     <span aria-hidden className={deckClass}>
@@ -39,7 +53,7 @@ export default function LensDeck({
                 className="object-cover"
                 fill
                 loading={loading}
-                sizes={first ? '150px' : '92px'}
+                sizes={SIZES[size]}
                 src={poster}
               />
             ) : null}

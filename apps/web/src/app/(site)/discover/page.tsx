@@ -1,52 +1,85 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
+import type { ReactNode } from 'react';
+
+import PerBreakpoint from '@/app/(site)/_discover/landing/PerBreakpoint';
 import Page from '@/components/background/Page';
+import { rulerGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import GuardedSection from '@/components/ui/row/GuardedSection';
-import RowHeader from '@/components/ui/row/RowHeader';
+import RowLink from '@/components/ui/row/RowLink';
 import RowSkeleton from '@/components/ui/row/RowSkeleton';
 import AllTimeFavourites from './_components/AllTimeFavourites';
-import Essentials, {
-  ESSENTIALS_ID,
-  EssentialsTitleGhost,
-} from './_components/Essentials';
-import Genres from './_components/Genres';
-import GoDeeper, { GO_DEEPER_ID } from './_components/GoDeeper';
-import { GenresSkeleton, GoDeeperCardGhost } from './_components/HubSkeletons';
+import GoDeeper, {
+  GO_DEEPER_HEADING,
+  GO_DEEPER_ID,
+} from './_components/GoDeeper';
+import HubSection from './_components/HubSection';
+import { GoDeeperCardGhost } from './_components/HubSkeletons';
 import HubTitle from './_components/HubTitle';
-import { HUB_SECTION_HEAD } from './_components/hubSectionHead';
-import Lenses from './_components/lens/Lenses';
-import { LensProvider } from './_components/lens/LensProvider';
-import Weekend, {
-  WEEKEND_ID,
-  WEEKEND_TITLE,
-  WeekendSkeleton,
-} from './_components/Weekend';
+import { DecadeSkeleton } from './_components/sections/DecadeGrid';
+import DecadeTiles from './_components/sections/DecadeTiles';
+import { DurationSkeleton } from './_components/sections/DurationRow';
+import DurationTiles from './_components/sections/DurationTiles';
+import EssentialsCard, {
+  EssentialsSkeleton,
+} from './_components/sections/EssentialsCard';
+import { GenreSkeleton } from './_components/sections/GenreMasonry';
+import GenreTiles from './_components/sections/GenreTiles';
+import { NetworkSkeleton } from './_components/sections/NetworkGrid';
+import NetworkTiles from './_components/sections/NetworkTiles';
+import ThemeTiles, { ThemeSkeleton } from './_components/sections/ThemeTiles';
+import { WhereSkeleton } from './_components/sections/WherePair';
+import WhereTiles from './_components/sections/WhereTiles';
+import { COUNTRY_TILES, LANGUAGE_TILES } from './_data/hubTiles';
 
 export const metadata: Metadata = {
   description:
-    'Browse TV by how long it is, when it was made, where it’s from, its language, its network and its themes.',
+    'Browse TV by how long it is, when it was made, where it’s from, its language, its network, its themes and its genre.',
   title: 'Discover',
 };
 
+/** A section that isn't a row: its skeleton while it streams, and under the failed card */
+function Streamed({
+  children,
+  id,
+  skeleton,
+  title,
+}: Readonly<{
+  children: ReactNode;
+  id: string;
+  skeleton: ReactNode;
+  title: string;
+}>) {
+  return (
+    <GuardedSection
+      fallback={skeleton}
+      id={id}
+      inset="flush"
+      placeholder={skeleton}
+      title={title}
+    >
+      {children}
+    </GuardedSection>
+  );
+}
+
+const GENRE_NOTE = (
+  <span className="flex items-center gap-1.5 text-meta text-white/60 max-md:hidden">
+    <Icon glyph={rulerGlyph} size={13} />
+    Width follows the number of series (√), one scale for all fifteen
+  </span>
+);
+
 /**
- * The Discover hub: the same page for
- * every visitor, cached whole. The viewer's parts load on the client: the
+ * The Discover hub: one page, each way in laid out like what it offers
+ * (a ruler of lengths, a timeline, a pair, a strip of networks, genres
+ * sized by what is in them), the same page for every visitor, cached whole.
+ * Every tile opens its own page. The viewer's parts load on the client: the
  * region line (`/api/region`) and the Watched labels. Each section streams
- * on its own and fails on its own.
+ * on its own and fails on its own; the names and lines above them are in
+ * the shell.
  */
 export default function DiscoverPage() {
-  // Finish it this weekend isn't a tile row: it streams in with, and fails over, its own placeholder
-  const weekend = <WeekendSkeleton />;
-  const essentials = (
-    <RowSkeleton
-      caption="hub"
-      id={ESSENTIALS_ID}
-      look="hubPoster"
-      name={ESSENTIALS_ID}
-      title="Essentials"
-      titleContent={<EssentialsTitleGhost />}
-    />
-  );
   const goDeeper = (
     <RowSkeleton
       id={GO_DEEPER_ID}
@@ -54,62 +87,126 @@ export default function DiscoverPage() {
       name={GO_DEEPER_ID}
       tileGhost={<GoDeeperCardGhost />}
       tiles="card"
-      title="Go deeper"
+      {...GO_DEEPER_HEADING}
     />
+  );
+  const where = (
+    <WhereSkeleton country={COUNTRY_TILES} language={LANGUAGE_TILES} />
   );
   return (
     <Page>
-      <LensProvider>
-        <div
-          className="flex flex-col gap-12 pt-2.5 md:gap-16 md:pt-9"
-          data-testid="route-discover"
+      <div
+        className="flex flex-col gap-12 pt-2.5 md:gap-16 md:pt-9"
+        data-testid="route-discover"
+      >
+        <HubTitle />
+        <HubSection
+          description={
+            <PerBreakpoint
+              desktop="Four lengths on one ruler, shortest first; a wider tile is a longer watch. Ended series sit apart."
+              phone="Shortest first; a wider tile is a longer watch."
+            />
+          }
+          id="duration"
+          title="Duration"
         >
-          <div className="flex flex-col gap-12 md:gap-10">
-            <HubTitle />
-            <Lenses />
-          </div>
-          <GuardedSection
-            caption="hub"
-            fallback={essentials}
-            id={ESSENTIALS_ID}
-            look="hubPoster"
+          <Streamed
+            id="duration-tiles"
+            skeleton={<DurationSkeleton />}
+            title="Duration"
+          >
+            <DurationTiles />
+          </Streamed>
+        </HubSection>
+        <AllTimeFavourites />
+        <GuardedSection
+          fallback={goDeeper}
+          id={GO_DEEPER_ID}
+          look="hub"
+          tiles="card"
+          {...GO_DEEPER_HEADING}
+        >
+          <GoDeeper />
+        </GuardedSection>
+        <HubSection
+          description={
+            <PerBreakpoint
+              desktop="By the decade a series first aired, oldest on the left. Before 1990 opens every older decade."
+              phone="By the decade a series first aired. Opens at now; swipe back in time."
+            />
+          }
+          id="decade"
+          title="Decade"
+        >
+          <Streamed
+            id="decade-tiles"
+            skeleton={<DecadeSkeleton />}
+            title="Decade"
+          >
+            <DecadeTiles />
+          </Streamed>
+        </HubSection>
+        <HubSection
+          description="Where a series was made, and the language it was made in."
+          id="country-and-language"
+          title="Country and language"
+        >
+          <Streamed
+            id="country-and-language-tiles"
+            skeleton={where}
+            title="Country and language"
+          >
+            <WhereTiles />
+          </Streamed>
+        </HubSection>
+        <HubSection
+          actions={
+            <RowLink className="md:hidden" href="/network" label="All" />
+          }
+          description="The channel or service that first showed it."
+          id="network"
+          title="Network"
+        >
+          {/* today's Essentials fails on its own: the network tiles stay */}
+          <Streamed
+            id="essentials"
+            skeleton={<EssentialsSkeleton />}
             title="Essentials"
           >
-            <Essentials />
-          </GuardedSection>
-          <GuardedSection
-            fallback={goDeeper}
-            id={GO_DEEPER_ID}
-            look="hub"
-            title="Go deeper"
+            <EssentialsCard />
+          </Streamed>
+          <Streamed
+            id="network-tiles"
+            skeleton={<NetworkSkeleton />}
+            title="Network"
           >
-            <GoDeeper />
-          </GuardedSection>
-          {/* Phones go from Go deeper to All-time favourites */}
-          <div className="max-md:hidden">
-            <GuardedSection
-              fallback={weekend}
-              id={WEEKEND_ID}
-              placeholder={weekend}
-              title={WEEKEND_TITLE}
-            >
-              <Weekend />
-            </GuardedSection>
-          </div>
-          <AllTimeFavourites />
-          <section
-            aria-labelledby="genres-title"
-            className="mx-auto flex w-full max-w-page flex-col gap-6 px-gutter"
-          >
-            <div className={HUB_SECTION_HEAD}>
-              <RowHeader title="Genres" titleId="genres-title" />
-            </div>
-            <Suspense fallback={<GenresSkeleton />}>
-              <Genres />
-            </Suspense>
-          </section>
-        </div>
-      </LensProvider>
+            <NetworkTiles />
+          </Streamed>
+        </HubSection>
+        <HubSection
+          description="Themes from TMDB’s keywords, five we keep coming back to."
+          id="theme"
+          title="Theme"
+        >
+          <Streamed id="theme-tiles" skeleton={<ThemeSkeleton />} title="Theme">
+            <ThemeTiles />
+          </Streamed>
+        </HubSection>
+        <HubSection
+          actions={GENRE_NOTE}
+          description={
+            <span className="md:hidden">
+              The wider the tile, the more series.
+            </span>
+          }
+          id="genre"
+          title="Genre"
+        >
+          <Streamed id="genre-tiles" skeleton={<GenreSkeleton />} title="Genre">
+            <GenreTiles />
+          </Streamed>
+        </HubSection>
+      </div>
     </Page>
   );
 }

@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { hasEnoughPosters, networkBySlug } from '@tvseri.es/constants';
-import { DURATION_BUCKETS } from '@tvseri.es/schemas';
+import { networkBySlug } from '@tvseri.es/constants';
 import {
   getLandingCounts,
   landingCountsKey,
@@ -10,18 +9,12 @@ import {
   discoverQueryString,
   getDiscoverShows,
 } from '@/app/(site)/_discover/data/discover';
-import {
-  getDurationPage,
-  getDurationTiles,
-} from '@/app/(site)/_discover/data/duration';
+import { getDurationTiles } from '@/app/(site)/_discover/data/duration';
 import {
   DEFAULT_LOGO_RATIO,
   getNetworkDetails,
 } from '@/app/(site)/_discover/data/network';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
-import { pluralCapped } from '@/lib/format/text';
-import landingPath from '@/lib/routing/landingPath';
-import { type HubShow, withNetwork } from './hubShow';
 import {
   COUNTRY_TILES,
   type CountSource,
@@ -29,41 +22,24 @@ import {
   DECADES_BEFORE_1990,
   DURATION_TILES,
   LANGUAGE_TILES,
-  type LensKey,
   type LinkTileEntry,
   NETWORK_TILES,
-  ROW_LENGTH,
   THEME_TILES,
-  TOP_RATED_FILTER,
 } from './hubTiles';
 import {
   buildDecadeTiles,
   buildDurationTiles,
   buildLinkTiles,
   countKey,
-  decadeRowKey,
-  durationDressIds,
-  durationRowKey,
+  type DurationLensTile,
   type LensTileView,
   type TileWordmark,
   wordmarkNetwork,
 } from './lensModel';
 
-/** A lens's tiles, or `Unavailable` when its tiles come from a read that failed (Duration) */
-export type LensPanels = Readonly<
-  Record<LensKey, ReadonlyArray<LensTileView> | Unavailable>
->;
-
-const LINK_LENSES = {
-  country: COUNTRY_TILES,
-  language: LANGUAGE_TILES,
-  network: NETWORK_TILES,
-  theme: THEME_TILES,
-} as const satisfies Partial<Record<LensKey, ReadonlyArray<LinkTileEntry>>>;
-
 /**
  * A missing count leaves that line out; the tile stays. Nothing here is
- * cached: the grid renders with the page, and an unavailable read is an
+ * cached: the sections render with the page, and an unavailable read is an
  * `unavailable` entry, so the page regenerates without it on a visit 30 s on.
  */
 const orNull = <T>(value: T | Unavailable): T | null =>
@@ -146,123 +122,54 @@ async function before1990Count() {
     : undefined;
 }
 
+/** Counts for these entries, keyed by `countKey` */
+const countsOf = (entries: ReadonlyArray<LinkTileEntry>) =>
+  loadCounts(entries.flatMap((entry) => (entry.count ? [entry.count] : [])));
+
 /**
- * Every lens's five tiles, so a tab switch swaps them on the client with no
- * request. The hand-picked tiles' art is stored (`hubTiles.ts`), so the grid
- * reads only the Duration tiles, the counts (each cached by its own loader,
- * `medium`) and the network tiles' wordmarks (`long`); the hub renders it
- * into its static shell. Duration is `Unavailable` without its tiles; the
- * other lenses only lose their counts (and Network its wordmarks).
+ * Each section's tiles, read on their own so each section streams and fails
+ * on its own. The hand-picked tiles' art is stored (`hubTiles.ts`), so these
+ * read only the counts (each cached by its own loader, `medium`), the
+ * Duration tiles and the network tiles' wordmarks (`long`); the hub renders
+ * them into its static shell. Only Duration can be `Unavailable` (its tiles
+ * are the API's); the others lose just their counts (and Network its
+ * wordmarks).
  */
-export async function getLensPanels(): Promise<LensPanels> {
-  const linkEntries = Object.values(LINK_LENSES).flat();
-  const [durationTiles, counts, before1990, wordmarks] = await Promise.all([
-    getDurationTiles(),
-    loadCounts(
-      linkEntries.flatMap((entry) => (entry.count ? [entry.count] : [])),
-    ),
-    before1990Count(),
-    loadWordmarks(LINK_LENSES.network),
-  ]);
+export async function getDurationLens(): Promise<
+  ReadonlyArray<DurationLensTile> | Unavailable
+> {
+  const tiles = await getDurationTiles();
+  return isUnavailable(tiles)
+    ? tiles
+    : buildDurationTiles(tiles, DURATION_TILES);
+}
+
+export async function getDecadeLens(): Promise<ReadonlyArray<LensTileView>> {
+  return buildDecadeTiles(DECADE_TILES, await before1990Count());
+}
+
+/** Country and language, a pair */
+export async function getWhereLens(): Promise<
+  Readonly<{
+    country: ReadonlyArray<LensTileView>;
+    language: ReadonlyArray<LensTileView>;
+  }>
+> {
+  const counts = await countsOf([...COUNTRY_TILES, ...LANGUAGE_TILES]);
   return {
-    country: buildLinkTiles(LINK_LENSES.country, counts),
-    decade: buildDecadeTiles(DECADE_TILES, before1990),
-    duration: isUnavailable(durationTiles)
-      ? durationTiles
-      : buildDurationTiles(durationTiles, DURATION_TILES),
-    language: buildLinkTiles(LINK_LENSES.language, counts),
-    network: buildLinkTiles(LINK_LENSES.network, counts, wordmarks),
-    theme: buildLinkTiles(LINK_LENSES.theme, counts),
+    country: buildLinkTiles(COUNTRY_TILES, counts),
+    language: buildLinkTiles(LANGUAGE_TILES, counts),
   };
 }
 
-/** A tile's row, opened in place under the grid */
-export type LensRowView = Readonly<{
-  key: string;
-  title: string;
-  /** the tile's own meta line, beside the title */
-  line: string;
-  /** the decade's landing; the title links to it */
-  href: string | null;
-  items: ReadonlyArray<HubShow>;
-}>;
-
-/** The rows Duration and Decade tiles open, keyed like `LensTileView.action.row` */
-export const LENS_ROWS: ReadonlyArray<
-  Readonly<{ key: string; title: string }>
-> = [
-  ...DURATION_BUCKETS.map((bucket) => ({
-    key: durationRowKey(bucket),
-    title: DURATION_TILES[bucket].name,
-  })),
-  ...DECADE_TILES.map((entry) => ({
-    key: decadeRowKey(entry),
-    title: entry.name,
-  })),
-];
-
-/** One in-place row's shows: a Duration tile's first page, or a decade's best rated */
-export async function getLensRow(
-  key: string,
-): Promise<LensRowView | null | Unavailable> {
-  const bucket = DURATION_BUCKETS.find((item) => durationRowKey(item) === key);
-  if (bucket) {
-    const entry = DURATION_TILES[bucket];
-    const [tiles, page] = await Promise.all([
-      getDurationTiles(),
-      getDurationPage(bucket),
-    ]);
-    if (isUnavailable(page)) {
-      return page;
-    }
-    const tile = orNull(tiles)?.find((item) => item.bucket === bucket);
-    const count = tile?.count;
-    // the tile right above already shows these (Chernobyl dresses
-    // Under 6 hours, so its row starts with the next show)
-    const drawn = new Set(
-      tile ? durationDressIds(tile.preview, entry.dress) : [],
-    );
-    // the dress's shows stay in when leaving them out would leave too few;
-    // a list under three shows opens empty ("No series here yet"), never as
-    // a row of one
-    const rest = page.items.filter((show) => !drawn.has(show.id));
-    const items = hasEnoughPosters(rest.length) ? rest : page.items;
-    return {
-      href: null,
-      items: hasEnoughPosters(items.length)
-        ? items.slice(0, ROW_LENGTH).map(withNetwork)
-        : [],
-      key,
-      line:
-        entry.line ??
-        (count === undefined
-          ? ''
-          : pluralCapped(count, 'miniseries', 'miniseries')),
-      title: entry.name,
-    };
-  }
-  const decade = DECADE_TILES.find((entry) => decadeRowKey(entry) === key);
-  if (!decade) {
-    return null;
-  }
-  const [shows, before1990] = await Promise.all([
-    getDiscoverShows(
-      discoverQueryString({ ...decade.filter, ...TOP_RATED_FILTER }),
-    ),
-    decade.line ? undefined : before1990Count(),
+export async function getNetworkLens(): Promise<ReadonlyArray<LensTileView>> {
+  const [counts, wordmarks] = await Promise.all([
+    countsOf(NETWORK_TILES),
+    loadWordmarks(NETWORK_TILES),
   ]);
-  if (isUnavailable(shows)) {
-    return shows;
-  }
-  return {
-    href: decade.slug ? landingPath('decade', decade.slug) : null,
-    items: shows.items.slice(0, ROW_LENGTH).map(withNetwork),
-    key,
-    line:
-      decade.line ??
-      (before1990 === undefined
-        ? ''
-        : pluralCapped(before1990, 'series', 'series')),
-    title: decade.name,
-  };
+  return buildLinkTiles(NETWORK_TILES, counts, wordmarks);
+}
+
+export async function getThemeLens(): Promise<ReadonlyArray<LensTileView>> {
+  return buildLinkTiles(THEME_TILES, await countsOf(THEME_TILES));
 }

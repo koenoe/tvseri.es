@@ -23,8 +23,6 @@ describe('withYear (Essentials)', () => {
   // row is about the score
   it('captions a poster with its year alone: no score, no network', () => {
     expect(withYear(SHOW)).toEqual({
-      fact: '',
-      factGlyph: null,
       id: 1396,
       poster: '/poster.jpg',
       slug: 'breaking-bad',

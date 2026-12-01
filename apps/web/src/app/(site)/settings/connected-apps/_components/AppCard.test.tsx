@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import AppTile from '@/components/brand/AppTile';
+import AppStatus from '../../_components/AppStatus';
 import AppCard from './AppCard';
 import AppPill from './AppPill';
-import AppStatus from './AppStatus';
 
 const classOf = (ui: ReactElement) =>
   (render(ui).container.firstElementChild as HTMLElement).className;

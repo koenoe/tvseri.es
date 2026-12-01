@@ -15,7 +15,7 @@ import StableOrder from './StableOrder';
  * over it plus the cards' gap give the group's own air)
  */
 const MORE = (
-  <p className="mt-2 flex items-center gap-3 text-overline text-white/50 uppercase after:h-px after:flex-1 after:bg-white/8">
+  <p className="mt-2 flex items-center gap-3 text-overline text-white/60 uppercase after:h-px after:flex-1 after:bg-white/8">
     More you can connect
   </p>
 );

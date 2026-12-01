@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { TINT_FADE } from '@/components/motion/swap';
 import cn from '@/lib/cn';
+import type { AppSurface } from '../../_lib/appState';
 import { AVAILABLE_SURFACE, CONNECTED_SURFACE } from '../../_lib/brand';
 import { type AppBrand, brandOf } from '../../_lib/services';
-import type { AppSurface } from '../_lib/appState';
 
 /**
  * Unavailable: this browser can't connect the app. A dimmer ground and a

@@ -7,9 +7,13 @@ import { readDisplayUsername } from '@/auth/displayUsername';
 import AppTile from '@/components/brand/AppTile';
 import FoldPresence from '@/components/motion/FoldPresence';
 import SwapIn from '@/components/motion/SwapIn';
+import {
+  appSurface,
+  isLive as isLiveState,
+  plexLook,
+} from '../../_lib/appState';
+import { plexCardPill } from '../../_lib/cardPill';
 import { plexStateFrom } from '../../_lib/plexState';
-import { appSurface, isLive as isLiveState, plexLook } from '../_lib/appState';
-import { plexCardPill } from '../_lib/cardPill';
 import type { PlexPanelStatus } from '../_lib/plexCard';
 import { plexSteps } from '../_lib/plexCopy';
 import { persistPlexHint } from '../_lib/plexHint';

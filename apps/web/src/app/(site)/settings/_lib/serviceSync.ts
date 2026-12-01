@@ -1,7 +1,7 @@
 import type { ConnectionStatus, ConnectionSyncError } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
 
-import type { ConnectedService } from '../../_lib/services/types';
+import type { ConnectedService } from './services/types';
 
 /**
  * A service card's sync row: what the last (or running) sync did, in one

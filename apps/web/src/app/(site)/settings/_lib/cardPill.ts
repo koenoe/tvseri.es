@@ -1,6 +1,6 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
-import type { PlexState } from '../../_lib/plexState';
 import { isLive } from './appState';
+import type { PlexState } from './plexState';
 import type { ServiceState } from './serviceState';
 import { syncStopped } from './serviceSync';
 

@@ -1,12 +1,12 @@
 import CrossFade from '@/components/motion/CrossFade';
+import AppStatus from '../../_components/AppStatus';
 import LocalMoment from '../../_components/LocalMoment';
-import { STATE_DOT } from '../_lib/appState';
+import { STATE_DOT } from '../../_lib/appState';
 import {
   type ServiceState,
   serviceLook,
   serviceStatusText,
-} from '../_lib/serviceState';
-import AppStatus from './AppStatus';
+} from '../../_lib/serviceState';
 import { useConnectedService } from './ServiceContext';
 import { STATUS_GHOST } from './StatusGhost';
 

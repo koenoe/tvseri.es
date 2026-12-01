@@ -1,8 +1,8 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-import { BBC_IPLAYER } from '../../_lib/services/bbc';
-import { DISNEY_PLUS } from '../../_lib/services/disney';
-import { NETFLIX } from '../../_lib/services/netflix';
+import { BBC_IPLAYER } from './services/bbc';
+import { DISNEY_PLUS } from './services/disney';
+import { NETFLIX } from './services/netflix';
 import {
   isSyncing,
   pollDelay,

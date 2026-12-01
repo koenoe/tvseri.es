@@ -1,6 +1,6 @@
 import type { ConnectionService } from '@tvseri.es/schemas';
 
-import { pollDelay, syncFingerprint } from '../_lib/serviceSync';
+import { pollDelay, syncFingerprint } from '../../_lib/serviceSync';
 import { readStatus } from './readStatus';
 
 /**

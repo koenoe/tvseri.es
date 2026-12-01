@@ -9,7 +9,7 @@ import { useMemo, useOptimistic, useState, useTransition } from 'react';
 import { showToast } from '@/components/ui/toast/showToast';
 import type { ActionError } from '@/lib/actions/result';
 
-import { appErrorText } from '../_lib/appState';
+import { appErrorText } from '../../_lib/appState';
 import {
   entriesOf,
   type ReviewItem,

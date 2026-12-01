@@ -12,13 +12,13 @@ import { showToast } from '@/components/ui/toast/showToast';
 
 import LocalMoment from '../../_components/LocalMoment';
 import { MD_BUTTON } from '../../_lib/appButtons';
-import { appErrorText } from '../_lib/appState';
+import { appErrorText } from '../../_lib/appState';
 import {
   isSyncing,
   type SyncLine,
   syncLine,
   syncResultLine,
-} from '../_lib/serviceSync';
+} from '../../_lib/serviceSync';
 import { defaultSince, type SyncScopeChoice } from '../_lib/syncScope';
 import { syncConnection } from '../actions';
 import { useManualSync } from './ManualSyncContext';

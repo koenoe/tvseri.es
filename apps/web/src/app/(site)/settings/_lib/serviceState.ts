@@ -1,7 +1,7 @@
 import { type ConnectionStatus, isManualSync } from '@tvseri.es/schemas';
 import type { ExtensionCheck } from '@/lib/extension/extension';
-import type { ConnectedService } from '../../_lib/services/types';
 import type { AppState } from './appState';
+import type { ConnectedService } from './services/types';
 
 /**
  * Plex's states plus `pairing` (a link code waits for the extension),

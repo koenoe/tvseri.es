@@ -28,14 +28,14 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import AppStatus from '../../_components/AppStatus';
 import { SM_BUTTON } from '../../_lib/appButtons';
+import type { StatusDot } from '../../_lib/appState';
 import {
   type RowSyncFacts,
   type RowSyncTone,
   rowSyncLine,
 } from '../../_lib/rowSync';
-import AppStatus from '../../connected-apps/_components/AppStatus';
-import type { StatusDot } from '../../connected-apps/_lib/appState';
 
 type RowSync = Readonly<{
   /** The connectable services' lines, streamed after the list */

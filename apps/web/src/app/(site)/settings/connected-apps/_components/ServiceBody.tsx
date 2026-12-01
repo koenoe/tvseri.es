@@ -2,9 +2,9 @@
 
 import type { ReactNode } from 'react';
 import type { ExtensionCheck } from '@/lib/extension/extension';
-import { isLive } from '../_lib/appState';
+import { isLive } from '../../_lib/appState';
+import { type ServiceState, serviceLook } from '../../_lib/serviceState';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
-import { type ServiceState, serviceLook } from '../_lib/serviceState';
 import ServiceConnectedBody from './ServiceConnectedBody';
 import ServiceIdleBody from './ServiceIdleBody';
 import ServiceReconnect from './ServiceReconnect';

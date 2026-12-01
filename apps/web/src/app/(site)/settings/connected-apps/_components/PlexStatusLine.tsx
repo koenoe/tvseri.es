@@ -1,9 +1,9 @@
 import CrossFade from '@/components/motion/CrossFade';
+import AppStatus from '../../_components/AppStatus';
 import LocalMoment from '../../_components/LocalMoment';
+import { STATE_DOT } from '../../_lib/appState';
 import type { PlexState } from '../../_lib/plexState';
-import { STATE_DOT } from '../_lib/appState';
 import { STATUS_TEXT } from '../_lib/plexCopy';
-import AppStatus from './AppStatus';
 
 /**
  * "Receiving · last scrobble today at 21:14" and its three siblings; a new

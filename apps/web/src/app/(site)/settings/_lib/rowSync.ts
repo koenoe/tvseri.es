@@ -1,8 +1,8 @@
 import type { ConnectionService } from '@tvseri.es/schemas';
 
-import { serviceCardPill } from '../connected-apps/_lib/cardPill';
-import { serviceStateFrom } from '../connected-apps/_lib/serviceState';
+import { serviceCardPill } from './cardPill';
 import type { ServiceStatuses } from './connectedAppsLine';
+import { serviceStateFrom } from './serviceState';
 
 /**
  * How a sync line reads: `problem` in the warning red (the cards' warning

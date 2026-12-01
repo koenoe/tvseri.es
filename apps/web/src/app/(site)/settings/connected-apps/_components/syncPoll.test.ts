@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { syncFingerprint } from '../_lib/serviceSync';
+import { syncFingerprint } from '../../_lib/serviceSync';
 import { readStatus } from './readStatus';
 import { watchSync } from './syncPoll';
 

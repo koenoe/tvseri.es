@@ -9,8 +9,8 @@ import {
   type BrowserSupport,
   browserSupport,
 } from '@/lib/extension/browserSupport';
-import { isLive } from './appState';
-import { serviceLook, serviceStateFrom } from './serviceState';
+import { isLive } from '../../_lib/appState';
+import { serviceLook, serviceStateFrom } from '../../_lib/serviceState';
 
 /**
  * What a service card's client panel draws: the status's scalars only.

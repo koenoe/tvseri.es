@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
-import { type AppBrand, brandOf } from '../../_lib/services';
 import type { StatusDot } from '../_lib/appState';
-import PopDot from './motion/PopDot';
+import { type AppBrand, brandOf } from '../_lib/services';
+import PopDot from './PopDot';
 
 const DOT: Readonly<Record<Exclude<StatusDot, 'receiving'>, string>> = {
   // a short bar, centred in the dot's box: can't connect here

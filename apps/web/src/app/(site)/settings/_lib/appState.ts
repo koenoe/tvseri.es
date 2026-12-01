@@ -1,7 +1,7 @@
 import type { ActionError } from '@/lib/actions/result';
 import { OUTDATED_MESSAGE } from '@/lib/actions/saveFailed';
 
-import type { PlexState } from '../../_lib/plexState';
+import type { PlexState } from './plexState';
 
 /**
  * Every app card's states: Plex's five (not connected, waiting for the

@@ -8,7 +8,7 @@ import Checkbox from '@/components/ui/field/Checkbox';
 import { closeGlyph } from '@/components/ui/icon/glyphs';
 import { showToast } from '@/components/ui/toast/showToast';
 import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
-import { appErrorText } from '../_lib/appState';
+import { appErrorText } from '../../_lib/appState';
 import { disconnectConnection, keepInServices } from '../actions';
 import ConfirmRow from './ConfirmRow';
 import { useConnectedService } from './ServiceContext';

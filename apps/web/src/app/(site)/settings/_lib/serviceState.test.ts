@@ -1,7 +1,7 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-import { DISNEY_PLUS } from '../../_lib/services/disney';
-import { NETFLIX } from '../../_lib/services/netflix';
+import { DISNEY_PLUS } from './services/disney';
+import { NETFLIX } from './services/netflix';
 import { isLive } from './appState';
 import {
   serviceLook,

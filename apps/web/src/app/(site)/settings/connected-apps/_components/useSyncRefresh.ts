@@ -4,7 +4,7 @@ import type { ConnectionService, ConnectionStatus } from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { isSyncing, syncFingerprint } from '../_lib/serviceSync';
+import { isSyncing, syncFingerprint } from '../../_lib/serviceSync';
 import { watchSync } from './syncPoll';
 
 /**

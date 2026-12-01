@@ -3,9 +3,8 @@ import {
   type ConnectionService,
   type ConnectionStatus,
 } from '@tvseri.es/schemas';
-
+import { serviceStateFrom } from '../../_lib/serviceState';
 import type { AppBrand } from '../../_lib/services';
-import { serviceStateFrom } from './serviceState';
 
 type Facts = Pick<ConnectionStatus, 'connected' | 'lastSyncedAt' | 'status'>;
 

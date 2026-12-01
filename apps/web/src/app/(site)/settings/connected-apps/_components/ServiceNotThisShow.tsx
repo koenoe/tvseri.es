@@ -11,8 +11,8 @@ import { forgetNotThisShow } from '@/lib/marking/notThisShowActions';
 
 import LocalMoment from '../../_components/LocalMoment';
 import { SMALL_BUTTON } from '../../_components/problems/styles';
+import { appErrorText } from '../../_lib/appState';
 import type { NotThisShowRow } from '../_data/notThisShow';
-import { appErrorText } from '../_lib/appState';
 import { notThisShowLede, notThisShowLine } from '../_lib/notThisShow';
 import { OPTION_LINE_CLASS, OPTION_TITLE_CLASS } from './layout';
 import { useConnectedService } from './ServiceContext';

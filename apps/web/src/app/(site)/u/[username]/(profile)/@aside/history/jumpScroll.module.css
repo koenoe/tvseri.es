@@ -1,0 +1,35 @@
+/*
+ * Jump to's box fades at its foot while more of the list is below it, so a
+ * cut-off list reads as one that scrolls; the fade lifts over the last 40px
+ * of scroll, so the list's end shows whole. The fade's height follows the
+ * box's own scroll (a scroll-driven animation): a list that fits has no
+ * scroll range and never fades. A browser without scroll-driven animations
+ * draws the box as before, unfaded.
+ */
+@property --jump-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes lift {
+  from {
+    --jump-fade: 40px;
+  }
+  to {
+    --jump-fade: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--jump-fade)),
+      transparent
+    );
+    animation: lift linear both;
+    animation-timeline: scroll(self);
+    animation-range: calc(100% - 40px) 100%;
+  }
+}

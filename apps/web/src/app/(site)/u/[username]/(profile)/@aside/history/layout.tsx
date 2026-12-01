@@ -1,6 +1,7 @@
 import { type ReactNode, Suspense } from 'react';
 
 import { isUnavailable } from '@/lib/cache/unavailable';
+import cn from '@/lib/cn';
 import { monthIndex } from '@/lib/profile/diary';
 import {
   loadCameFrom,
@@ -18,6 +19,7 @@ import CameFromGhost from '../../history/_components/CameFromGhost';
 import JumpHeading from '../../history/_components/JumpHeading';
 import JumpTo from '../../history/_components/JumpTo';
 import JumpToSkeleton from '../../history/_components/JumpToSkeleton';
+import styles from './jumpScroll.module.css';
 
 type Props = Readonly<{ params: ProfileParams }>;
 
@@ -29,8 +31,11 @@ type Props = Readonly<{ params: ProfileParams }>;
  * the years land. Came from sits at its top (HS Final 3), so the sticky
  * sidebar never grows taller than the window.
  */
-const JUMP_SCROLL =
-  'max-h-[calc(100dvh-30rem+36px)] min-h-[276px] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]';
+const JUMP_SCROLL = cn(
+  'max-h-[calc(100dvh-30rem+36px)] min-h-[276px] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]',
+  // faded at its foot while more is below, so nothing looks missing
+  styles.scroll,
+);
 
 /**
  * History's sidebar under the identity: a rule, then Jump to.

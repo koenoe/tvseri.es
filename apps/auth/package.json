@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1179.0",
-    "@aws-sdk/client-sesv2": "^3.1179.0",
+    "@aws-sdk/client-dynamodb": "^3.1181.0",
+    "@aws-sdk/client-sesv2": "^3.1181.0",
     "@aws-sdk/util-dynamodb": "^3.996.9",
     "@openauthjs/openauth": "0.4.3",
     "@tvseri.es/constants": "workspace:*",

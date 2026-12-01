@@ -392,8 +392,10 @@ const init = async () => {
   await showHome();
 };
 
-// A request from the site while the popup is already open takes the screen;
-// one the site cancelled leaves it
+// A request from the site while the popup is already open takes the screen.
+// One the site cancelled was the popup's reason to be open: it closes with
+// it, unless it's sending it (half a link can't be taken back). The popup's
+// own removals unset `pending` first, so they never land here
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'session' || !(PENDING_KEY in changes) || busy) {
     return;
@@ -405,7 +407,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
   if (pending && changes[PENDING_KEY].oldValue?.code === pending.code) {
     pending = null;
-    showHome();
+    window.close();
   }
 });
 
@@ -428,9 +430,10 @@ cancel.addEventListener('click', async () => {
     return;
   }
   if (pending) {
-    await recordOutcome(pending.code, { phase: 'declined' });
-    await chrome.storage.session.remove(PENDING_KEY);
+    const { code } = pending;
     pending = null;
+    await recordOutcome(code, { phase: 'declined' });
+    await chrome.storage.session.remove(PENDING_KEY);
     window.close();
     return;
   }

@@ -504,6 +504,10 @@ describe('Cancel', () => {
       '1357': { phase: 'declined' },
     });
     expect(session.data.has('pending')).toBe(false);
+    // Chrome tells the popup of its own removal too
+    for (const listener of storageListeners) {
+      listener({ pending: { oldValue: pending } }, 'session');
+    }
     expect(close).toHaveBeenCalledOnce();
   });
 
@@ -524,6 +528,51 @@ describe('Cancel', () => {
       ?.click();
     await settle();
     await settle();
+  });
+});
+
+describe('the site’s Cancel', () => {
+  const handOver = async (code: string) => {
+    const pending = { at: Date.now(), code, service: 'netflix' };
+    session.data.set('pending', pending);
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    for (const listener of storageListeners) {
+      listener({ pending: { newValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+    return pending;
+  };
+  const withdraw = (pending: unknown) => {
+    session.data.delete('pending');
+    for (const listener of storageListeners) {
+      listener({ pending: { oldValue: pending } }, 'session');
+    }
+  };
+
+  // The request the popup opened for is gone: so is its reason to be open
+  it('closes the popup showing that request', async () => {
+    withdraw(await handOver('1470'));
+    await settle();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  // Half a link can't be taken back: its answer still shows
+  it('leaves a popup that is sending it', async () => {
+    const pending = await handOver('1471');
+    let answer: (reply: Reply) => void = () => undefined;
+    linkReply = new Promise((resolve) => {
+      answer = resolve;
+    });
+    continueButton()?.click();
+    await settle();
+    withdraw(pending);
+    await settle();
+    expect(close).not.toHaveBeenCalled();
+    answer({ ok: false, reason: 'signed-out' });
+    await settle();
+    await settle();
+    session.data.delete('failed:netflix');
   });
 });
 

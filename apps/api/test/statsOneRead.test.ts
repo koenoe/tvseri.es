@@ -17,8 +17,8 @@ vi.mock('@tvseri.es/utils', async (original) => ({
 /**
  * A Stats page with nothing cached asks for its ten year sections and the
  * summary at once, each its own Lambda: the first to claim the year reads it
- * once and stores every section; the others wait for theirs. Before, each
- * read the whole year itself.
+ * once and stores every filled section; the others wait for theirs. Before,
+ * each read the whole year itself.
  */
 
 const SEGMENTS = [
@@ -62,7 +62,7 @@ const seed = () => {
 };
 
 describe('a Stats page with nothing cached', () => {
-  it('reads the year once for every section and the summary', async () => {
+  it('reads the year once for the filled sections', async () => {
     seed();
     db.calls.length = 0;
     const first = await get('weekly');
@@ -70,9 +70,25 @@ describe('a Stats page with nothing cached', () => {
       await get(segment);
     }
     await get('summary');
-    // This year once; the summary's last year (2024) on its own
-    expect(yearReads()).toBe(2);
+    // The fill once; `daily` and the summary's this year and last on their own
+    expect(yearReads()).toBe(4);
     expect(first).toHaveLength(53);
+  });
+
+  // History's This week reads `daily` alone, the years list each year's
+  // summary: neither computes a whole year
+  it('computes daily and the summary alone', async () => {
+    seed();
+    await get('daily');
+    await get('summary');
+    const stored = db
+      .dump('Cache')
+      .map((item) => String(item.pk))
+      .filter((pk) => pk.startsWith('CACHE#stats:'));
+    expect(stored).toHaveLength(3);
+    expect(
+      db.dump('Cache').some((item) => String(item.pk).includes('stats-fill')),
+    ).toBe(false);
   });
 
   it('answers the same sections as when each is computed alone', async () => {

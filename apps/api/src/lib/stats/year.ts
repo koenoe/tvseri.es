@@ -2,9 +2,11 @@
  * The stats segments derived from one year's watched items. A Stats page asks
  * for them all at once, each its own Lambda: on a miss, the first to claim
  * the year (singleFlight.ts) reads it once and computes and stores every
- * segment and the year's metrics; the others wait for theirs to be stored,
- * and compute it alone only when it isn't by then. Each reading the year
- * itself read it a dozen times over.
+ * filled segment; the others wait for theirs to be stored, and compute it
+ * alone only when it isn't by then. Each reading the year itself read it
+ * ten times over. `daily` and the summary's metrics are read on their own
+ * too (History's This week, the years list), so they never claim or wait: a
+ * lone read of them must not compute a whole year.
  */
 
 import type {
@@ -146,10 +148,10 @@ type User = Readonly<{ timeZone: string; userId: string }>;
 /** Long enough to fill a year; then another Lambda may try */
 const FILL_CLAIM_SECONDS = 30;
 /**
- * A waiting Lambda looks for its section after each of these pauses (about
- * 6 s in all), then computes it alone
+ * A waiting Lambda looks for its section after each of these pauses (3.5 s
+ * in all), then computes it alone: well inside the web's 10 s fetch timeout
  */
-const WAIT_MS = [100, 150, 250, 400, 600, 800, 1000, 1200, 1500] as const;
+const WAIT_MS = [100, 150, 250, 350, 500, 650, 750, 750] as const;
 
 const fillKey = ({ timeZone, userId }: User, year: number) =>
   `stats-fill:v1:${userId}:${year}:${timeZone}`;
@@ -191,17 +193,20 @@ const storeSection = async (user: User, year: number, section: YearSection) => {
   return result;
 };
 
-const SECTIONS = [
-  ...(Object.keys(SEGMENTS) as YearSegment[]),
-  'metrics',
-] as const satisfies ReadonlyArray<YearSection>;
+/** Read alone elsewhere: computed alone on a miss, never part of a fill */
+const ALONE = new Set<YearSection>(['daily', 'metrics']);
+
+/** The sections a fill computes and stores */
+const SECTIONS = (Object.keys(SEGMENTS) as YearSegment[]).filter(
+  (segment) => !ALONE.has(segment),
+);
 
 /**
  * Every section of the year from one read (the Lambda's in-flight read is
  * shared), each stored as soon as it is computed, so a waiting Lambda gets
  * its own early. Answers `section`; the others' failures are only logged.
  */
-const fillYear = async (user: User, year: number, section: YearSection) => {
+const fillYear = async (user: User, year: number, section: YearSegment) => {
   const filled = SECTIONS.map((each) => storeSection(user, year, each));
   const settled = await Promise.allSettled(filled);
   settled.forEach((outcome, index) => {
@@ -216,7 +221,7 @@ const fillYear = async (user: User, year: number, section: YearSection) => {
 const waitForSection = async (
   user: User,
   year: number,
-  section: YearSection,
+  section: YearSegment,
 ) => {
   for (const ms of WAIT_MS) {
     await sleep(ms);
@@ -240,8 +245,11 @@ const waitForSection = async (
 const yearSection = async (
   user: User,
   year: number,
-  section: YearSection,
+  section: YearSegment,
 ): Promise<unknown> => {
+  if (ALONE.has(section)) {
+    return storeSection(user, year, section);
+  }
   const mine = await claim(fillKey(user, year), FILL_CLAIM_SECONDS).catch(
     () => true,
   );
@@ -292,21 +300,9 @@ const toMetrics = ({
   totalRuntime,
 });
 
-/**
- * A year's metrics on a miss: this year's through the year's fill (its
- * sections are asked for beside the summary), last year's alone, as nobody
- * may be looking at that year's sections
- */
-const computeMetrics = async (
-  user: User,
-  year: number,
-  fill: boolean,
-): Promise<StatsMetrics> =>
-  toMetrics(
-    (await (fill
-      ? yearSection(user, year, 'metrics')
-      : storeSection(user, year, 'metrics'))) as CachedMetrics,
-  );
+/** A year's metrics on a miss, computed alone (see the top of this file) */
+const computeMetrics = async (user: User, year: number) =>
+  toMetrics((await storeSection(user, year, 'metrics')) as CachedMetrics);
 
 /**
  * StatsMetrics for this year and last year (the summary), each from its own
@@ -330,10 +326,10 @@ export const getSummaryMetrics = async (
   const [current, previous] = await Promise.all([
     isUsableMetrics(cachedCurrent, timeZone)
       ? toMetrics(cachedCurrent)
-      : computeMetrics(user, year, true),
+      : computeMetrics(user, year),
     isUsableMetrics(cachedPrevious, timeZone)
       ? toMetrics(cachedPrevious)
-      : computeMetrics(user, year - 1, false),
+      : computeMetrics(user, year - 1),
   ]);
 
   return { current, previous };

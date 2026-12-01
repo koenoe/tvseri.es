@@ -18,6 +18,9 @@ export default $config({
         vercel: {
           apiToken: process.env.VERCEL_API_TOKEN,
           team: process.env.VERCEL_TEAM_ID,
+          // Held on purpose: a newer provider once marked preview deployments
+          // as production. Raise it only with a PR-stage preview deploy that's
+          // checked to stay a preview (like VERCEL_CLI in infra/web.ts).
           version: '4.6.1',
         },
       },

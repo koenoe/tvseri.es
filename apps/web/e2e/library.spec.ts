@@ -94,6 +94,29 @@ test.describe('the Library, yours', () => {
     await expect(tiles(page).first()).toBeVisible({ timeout: afterRelease() });
   });
 
+  // `/library` resolves its shelf in the stream; the shell draws yours
+  // (Watching) before the first paint
+  test('the Library is instant on a hard load: your default shelf’s header and ghosts', async ({
+    baseURL,
+    page,
+  }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto('/u/alex/library');
+        await expect(
+          page.getByRole('heading', { level: 2, name: 'Watching' }),
+        ).toBeVisible();
+        await expect(
+          page.locator('[data-placeholder="library-grid"] li'),
+        ).toHaveCount(24);
+        await expect(tiles(page)).toHaveCount(0);
+      },
+      { baseURL },
+    );
+    await expect(tiles(page).first()).toBeVisible({ timeout: afterRelease() });
+  });
+
   test('the Library tab is instant from the overview', async ({ page }) => {
     await page.goto('/u/alex');
     await expect(page.getByRole('heading', { name: 'Up next' })).toBeVisible();
@@ -125,14 +148,17 @@ test.describe('the Library, yours', () => {
     );
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await watchShelves(page, 'shelf-nav');
-    await page
-      .getByRole('navigation', { name: 'Shelves' })
-      .getByRole('link', { name: /Finished/ })
-      .click();
-    await page.waitForURL('**/u/alex/library/finished');
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Finished' }),
-    ).toBeVisible();
+    // the shelf's header is its page's shell
+    await instant(page, async () => {
+      await page
+        .getByRole('navigation', { name: 'Shelves' })
+        .getByRole('link', { name: /Finished/ })
+        .click();
+      await page.waitForURL('**/u/alex/library/finished');
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'Finished' }),
+      ).toBeVisible();
+    });
     await expectShelvesKept(page, 'shelf-nav');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });

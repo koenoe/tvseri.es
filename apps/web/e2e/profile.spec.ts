@@ -143,6 +143,28 @@ test.describe('profile signed in', () => {
     });
   });
 
+  // A click without intent gets the Stats route's App Shell: the year's
+  // skeleton commits at once, the year streams in
+  test('the Stats tab is instant', async ({ page }) => {
+    await page.goto('/u/alex');
+    const stats = page
+      .getByRole('navigation', { name: 'Profile' })
+      .getByRole('link', { name: 'Stats' });
+    await expect(stats).toBeVisible();
+    await instant(page, async () => {
+      await stats.click();
+      await page.waitForURL(/\/u\/alex\/stats\/\d{4}$/);
+      await expect(page.getByTestId('route-stats')).toBeAttached();
+      await expect(
+        page.locator('[data-placeholder="stats-header"]'),
+      ).toBeVisible();
+      await expect(page.locator('[data-slot="stats-header"]')).toHaveCount(0);
+    });
+    await expect(page.locator('[data-slot="stats-header"]')).toBeVisible({
+      timeout: afterRelease(),
+    });
+  });
+
   test("someone else's profile is read as a match", async ({ page }) => {
     await page.goto('/u/juno');
     await expect(
@@ -150,6 +172,44 @@ test.describe('profile signed in', () => {
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
   });
+});
+
+// The shell can't know the viewer: the display cookie picks the visitor's
+// placeholders before the first paint, and the tabs, named from the URL,
+// stream in with the session's check, before the profile read
+test('someone else’s profile is instant on an initial load', async ({
+  baseURL,
+  page,
+}) => {
+  await signInAs(page.context(), 'nina');
+  await instant(
+    page,
+    async () => {
+      await page.goto('/u/alex');
+      await expect(
+        page.locator('[data-placeholder="profile-identity"]'),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('navigation', { name: 'Profile' }),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-placeholder="your-match"]'),
+      ).toBeVisible();
+      // the lock holds the stream: the card itself is not in the shell
+      await expect(
+        page.getByRole('region', { name: 'Your match with alex' }),
+      ).toHaveCount(0);
+    },
+    { baseURL },
+  );
+  await expect(
+    page.getByRole('region', { name: 'Your match with alex' }),
+  ).toBeVisible({ timeout: afterRelease() });
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Profile' })
+      .getByRole('link', { name: 'History' }),
+  ).toHaveAttribute('href', '/u/alex/history');
 });
 
 /**

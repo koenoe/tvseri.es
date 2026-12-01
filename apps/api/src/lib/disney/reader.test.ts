@@ -164,6 +164,35 @@ describe('disneyReader.link', () => {
     });
   });
 
+  // Its codes say why (a location, the app's key); its messages may quote
+  // the token, so only the codes are logged
+  it('logs the codes of a refresh answered with errors and no token, never their messages', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    disney.state.failNext.push({
+      match: (url) => url.pathname.includes('device/graphql'),
+      status: 200,
+      text: JSON.stringify({
+        data: null,
+        errors: [
+          {
+            extensions: { code: 'location.not-allowed' },
+            message: `Refused ${REFRESH_TOKEN}`,
+          },
+          { code: 'second.code', message: 'more' },
+        ],
+        extensions: { sdk: { session: null, token: null } },
+      }),
+    });
+    expect(await disneyReader.link([], storage())).toEqual({
+      ok: false,
+      reason: 'changed',
+    });
+    expect(error).toHaveBeenCalledWith(
+      '[DISNEY+ SYNC] the refresh answered with errors: location.not-allowed, second.code',
+    );
+    expect(error.mock.calls.join(' ')).not.toContain(REFRESH_TOKEN);
+  });
+
   // A rotated client key or a retired app version answers every member
   // alike: only the refresh token's own refusal is signed out
   it.each([

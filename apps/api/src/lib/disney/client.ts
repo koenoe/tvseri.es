@@ -112,18 +112,19 @@ const ErrorsSchema = v.object({
   ),
 });
 
-/** Whether an answer's GraphQL errors say the refresh token was refused */
-const saysRefused = (body: unknown) => {
+/** An answer's GraphQL error codes; never their messages, which may quote the token */
+const errorCodes = (body: unknown): ReadonlyArray<string> => {
   const parsed = v.safeParse(ErrorsSchema, body);
-  return (
-    parsed.success &&
-    parsed.output.errors.some(({ code, extensions }) =>
-      [code, extensions?.code].some(
-        (each) => each !== undefined && REFUSED.test(each),
-      ),
-    )
-  );
+  return parsed.success
+    ? parsed.output.errors.flatMap(({ code, extensions }) =>
+        [code, extensions?.code].filter((each) => each !== undefined),
+      )
+    : [];
 };
+
+/** Whether an answer's GraphQL errors say the refresh token was refused */
+const saysRefused = (body: unknown) =>
+  errorCodes(body).some((code) => REFUSED.test(code));
 
 /** A market key: an ISO country, or one shared catch-all when none is said */
 const marketOf = (country: string | null | undefined) =>
@@ -161,8 +162,13 @@ export const refresh = async (
   }
   const parsed = v.safeParse(RefreshedSchema, body);
   if (!parsed.success) {
+    const codes = errorCodes(body);
     const at = v.getDotPath(parsed.issues[0]) ?? 'the top';
-    console.error(`[${LABEL}] the refresh answered in another shape at ${at}`);
+    console.error(
+      codes.length > 0
+        ? `[${LABEL}] the refresh answered with errors: ${codes.join(', ')}`
+        : `[${LABEL}] the refresh answered in another shape at ${at}`,
+    );
     return readFailure('changed');
   }
   const { session, token } = parsed.output.extensions.sdk;

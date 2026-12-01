@@ -35,13 +35,16 @@ const POSTERS = cn(
   'md:m-0 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:p-0 md:*:w-auto md:[&>li:nth-child(n+8)]:hidden',
 );
 
+const KICKER = cn('inline-flex items-center gap-1.5', CARD_KICKER);
+
+/** A phone's "All 99 FX series" row (the link, and its ghost): 44px tall, gone from md */
+export const ESSENTIALS_ALL_ROW = 'flex min-h-11 items-center gap-2 md:hidden';
+
 /**
  * The Essentials card's frame (`EssentialsCard`, its skeleton and failed
  * state): the kicker, the title, the "All" pill on desktop, the posters,
  * and a phone's "All" row under them
  */
-const KICKER = cn('inline-flex items-center gap-1.5', CARD_KICKER);
-
 export default function EssentialsFrame({
   all,
   children,

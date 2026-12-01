@@ -67,7 +67,6 @@ export function NetworkSkeleton() {
     <TileGhost
       className={NETWORK_TILE_HEIGHT}
       key={entry.href}
-      look="loading"
       size="compact"
     />
   ));

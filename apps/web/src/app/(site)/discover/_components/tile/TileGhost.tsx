@@ -10,37 +10,34 @@ const NAME_GHOST: Readonly<Record<HubTileSize, string>> = {
 };
 
 /**
- * A hub tile while it loads (or failed: dashed): its box at the size its
- * place gives it (`className`), and while loading its name and line as bars
- * where `HubTileBody` puts them
+ * A hub tile while it loads: its box at the size its place gives it
+ * (`className`), its name and line as bars where `HubTileBody` puts them. A
+ * failed section settles it under its card (`SectionError`).
  */
 export default function TileGhost({
   className,
-  look,
   size,
 }: Readonly<{
   className?: string;
-  look: 'failed' | 'loading';
   size: HubTileSize;
 }>) {
   const slotClass = cn(
     'relative block rounded-12 md:rounded-14',
-    GHOST_LOOK[look],
+    GHOST_LOOK.loading,
     className,
   );
+  const captionClass = tileCaption(size);
   return (
     <span aria-hidden className={slotClass}>
-      {look === 'loading' ? (
-        <span className={tileCaption(size)}>
-          <GhostLine
-            className={NAME_GHOST[size]}
-            inPulse
-            look="loading"
-            width={size === 'big' ? 'w-1/2' : 'w-3/4'}
-          />
-          <GhostLine className="h-5" inPulse look="loading" width="w-1/3" />
-        </span>
-      ) : null}
+      <span className={captionClass}>
+        <GhostLine
+          className={NAME_GHOST[size]}
+          inPulse
+          look="loading"
+          width={size === 'big' ? 'w-1/2' : 'w-3/4'}
+        />
+        <GhostLine className="h-5" inPulse look="loading" width="w-1/3" />
+      </span>
     </span>
   );
 }

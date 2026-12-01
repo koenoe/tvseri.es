@@ -146,7 +146,6 @@ const ghostCells = DECADE_TILES.map((entry) => ({
   tile: (
     <TileGhost
       className={DECADE_TILE_HEIGHT}
-      look="loading"
       size={decadeTileSize(entry.name)}
     />
   ),

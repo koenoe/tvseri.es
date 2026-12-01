@@ -8,7 +8,7 @@ import {
   clockGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { RowErrorCard } from '@/components/ui/row/RowError';
+import { SectionError } from '@/components/ui/row/RowError';
 import cn from '@/lib/cn';
 import TileGhost from '../tile/TileGhost';
 import Ruler from './Ruler';
@@ -116,31 +116,32 @@ export default function DurationRow({
   );
 }
 
-const ghostCells = (look: 'failed' | 'loading') =>
-  DURATION_BUCKETS.map((bucket) => ({
-    bucket,
-    tile: (
-      <TileGhost className={DURATION_TILE_HEIGHT} look={look} size="compact" />
-    ),
-  }));
+const GHOST_CELLS = DURATION_BUCKETS.map((bucket) => ({
+  bucket,
+  tile: <TileGhost className={DURATION_TILE_HEIGHT} size="compact" />,
+}));
+const ghostRow = <DurationRow cells={GHOST_CELLS} />;
 
 /** Duration while its tiles load: the ruler as it will be, a ghost per door */
 export function DurationSkeleton() {
   return (
     <div aria-busy data-placeholder="duration">
-      <DurationRow cells={ghostCells('loading')} />
+      {ghostRow}
     </div>
   );
 }
 
-/** Duration without its tiles (the API's): dashed doors under the failed card */
+/**
+ * Duration without its tiles (the API's): its placeholder, settled, under
+ * the failed card (as a thrown read fails in `GuardedSection`)
+ */
 export function DurationFailed() {
   return (
-    <div className="relative">
-      <div aria-hidden inert>
-        <DurationRow cells={ghostCells('failed')} />
-      </div>
-      <RowErrorCard state="unavailable" title="Duration" />
-    </div>
+    <SectionError
+      inset="flush"
+      placeholder={ghostRow}
+      state="unavailable"
+      title="Duration"
+    />
   );
 }

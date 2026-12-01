@@ -8,19 +8,23 @@ import {
 } from '@/app/(site)/_discover/data/network';
 import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import { RowErrorCard } from '@/components/ui/row/RowError';
+import { SectionError } from '@/components/ui/row/RowError';
 import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import RowLink from '@/components/ui/row/RowLink';
 import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import cn from '@/lib/cn';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
 
 import { withYear } from '../../_data/hubShow';
 import EssentialsTitle, { EssentialsTitleGhost } from '../EssentialsTitle';
 import HubPoster from '../HubPoster';
-import EssentialsFrame, { ESSENTIALS_POSTERS } from './EssentialsFrame';
+import EssentialsFrame, {
+  ESSENTIALS_ALL_ROW,
+  ESSENTIALS_POSTERS,
+} from './EssentialsFrame';
 
 /**
  * Today's network Essentials, opening the Network section: the network's
@@ -28,6 +32,8 @@ import EssentialsFrame, { ESSENTIALS_POSTERS } from './EssentialsFrame';
  * series"). The network changes each day (API). Desktop: seven posters
  * across; a phone: a row of posters, the next cut at the card's edge.
  */
+const ALL_LINK = cn(ESSENTIALS_ALL_ROW, 'text-meta font-medium text-white/80');
+
 export default async function EssentialsCard() {
   const goDeeper = await getGoDeeper();
   if (isUnavailable(goDeeper)) {
@@ -59,20 +65,14 @@ export default async function EssentialsCard() {
     />
   );
   const all = (
-    <Link
-      className="flex min-h-11 items-center gap-2 text-meta font-medium text-white/80 md:hidden"
-      href={href}
-    >
+    <Link className={ALL_LINK} href={href}>
       <Icon glyph={arrowRightGlyph} size={14} />
       {`All ${phoneTotal}`}
     </Link>
   );
+  const pill = <RowLink href={href} label={`All ${total}`} />;
   return (
-    <EssentialsFrame
-      all={all}
-      pill={<RowLink href={href} label={`All ${total}`} />}
-      title={title}
-    >
+    <EssentialsFrame all={all} pill={pill} title={title}>
       {essentials.items.map((show) => (
         <li key={show.id}>
           <HubPoster show={withYear(show)} />
@@ -83,39 +83,54 @@ export default async function EssentialsCard() {
 }
 
 const POSTER_GHOST = `block aspect-2/3 rounded-10 ${GHOST_LOOK.loading}`;
+/** The "All 99 FX series" line's bar */
+const ALL_BAR = cn('h-3 w-36 rounded-6', GHOST_LOOK.loading);
+const titleGhost = <EssentialsTitleGhost />;
+const allGhost = (
+  <span className={ESSENTIALS_ALL_ROW}>
+    <span className={ALL_BAR} />
+  </span>
+);
 
-/** Essentials while it loads: the card, its title's logo ghost, a ghost per poster and its two lines */
+/**
+ * The card's placeholder, as the loaded card lays out: the title's logo
+ * ghost, a ghost per poster with its two lines, and a phone's "All" row
+ */
+function EssentialsGhost() {
+  return (
+    <EssentialsFrame all={allGhost} title={titleGhost}>
+      {ESSENTIALS_POSTERS.map((slot) => (
+        <li className={POSTER_TILE} key={slot}>
+          <span className={POSTER_GHOST} />
+          <CaptionGhost fill={GHOST_LOOK.loading} />
+        </li>
+      ))}
+    </EssentialsFrame>
+  );
+}
+
+const essentialsGhost = <EssentialsGhost />;
+
+/** Essentials while it loads */
 export function EssentialsSkeleton() {
   return (
     <div aria-busy data-placeholder="essentials">
-      <EssentialsFrame title={<EssentialsTitleGhost />}>
-        {ESSENTIALS_POSTERS.map((slot) => (
-          <li className={POSTER_TILE} key={slot}>
-            <span className={POSTER_GHOST} />
-            <CaptionGhost fill={GHOST_LOOK.loading} />
-          </li>
-        ))}
-      </EssentialsFrame>
+      {essentialsGhost}
     </div>
   );
 }
 
-const FAILED_POSTER = `block aspect-2/3 rounded-10 ${GHOST_LOOK.failed}`;
-
-/** Essentials unavailable: the card's frame with the failed card over it; the network tiles below stay */
+/**
+ * Essentials unavailable: its placeholder, settled, under the failed card
+ * (as a thrown read fails in `GuardedSection`); the network tiles below stay
+ */
 function EssentialsFailed() {
   return (
-    <div className="relative">
-      <div aria-hidden inert>
-        <EssentialsFrame title="Essentials">
-          {ESSENTIALS_POSTERS.map((slot) => (
-            <li key={slot}>
-              <span className={FAILED_POSTER} />
-            </li>
-          ))}
-        </EssentialsFrame>
-      </div>
-      <RowErrorCard state="unavailable" title="Essentials" />
-    </div>
+    <SectionError
+      inset="flush"
+      placeholder={essentialsGhost}
+      state="unavailable"
+      title="Essentials"
+    />
   );
 }

@@ -18,7 +18,6 @@ export function ThemeSkeleton() {
         <TileGhost
           className={cellOf(index)}
           key={entry.href}
-          look="loading"
           size={index === 0 ? 'big' : 'small'}
         />
       ))}

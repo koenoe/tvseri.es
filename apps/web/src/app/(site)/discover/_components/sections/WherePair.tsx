@@ -85,7 +85,7 @@ export function WhereRow({ tile }: Readonly<{ tile: HubTileView }>) {
 function WhereRowGhost() {
   return (
     <span className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)] items-center gap-2.5 border-t border-white/7 py-2">
-      <TileGhost className="size-10 rounded-8" look="loading" size="compact" />
+      <TileGhost className="size-10 rounded-8" size="compact" />
       <span className="flex flex-col">
         <GhostLine className="h-4.5" look="loading" width="w-3/4" />
         <GhostLine className="h-4" look="loading" width="w-1/2" />
@@ -175,7 +175,6 @@ const ghostHalf = (entries: ReadonlyArray<LinkTileEntry>): WhereHalf => {
         <TileGhost
           className={index === 0 ? WHERE_LEAD : WHERE_REST}
           key={entry.href}
-          look="loading"
           size={index === 0 ? 'big' : 'compact'}
         />
       )),

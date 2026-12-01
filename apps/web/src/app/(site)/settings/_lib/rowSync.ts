@@ -1,6 +1,12 @@
-import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
+import {
+  type ConnectionService,
+  isManualSync,
+  type WebhookStatus,
+} from '@tvseri.es/schemas';
 
+import { STATUS_TEXT } from '../connected-apps/_lib/plexCopy';
 import type { ServiceStatuses } from './connectedAppsLine';
+import { type PlexState, plexStateOf } from './plexState';
 import { serviceStateFrom } from './serviceState';
 import { syncStopped } from './serviceSync';
 import { connectedService } from './services';
@@ -8,9 +14,22 @@ import { connectedService } from './services';
 /**
  * How a sync line reads: `problem` in the warning red (the cards' warning
  * pills), `syncing` with the brand dot, `waiting` with the dashed ring,
- * `quiet` with the plain ring (it syncs, but there's nothing to see here)
+ * `paused` with the stop square, `quiet` with the plain ring (it syncs, but
+ * there's nothing to see here)
  */
-export type RowSyncTone = 'problem' | 'quiet' | 'syncing' | 'waiting';
+export type RowSyncTone =
+  | 'paused'
+  | 'problem'
+  | 'quiet'
+  | 'syncing'
+  | 'waiting';
+
+/**
+ * What a row can link to in Connected apps: a service that can sync, or the
+ * media server (TMDB's Plex row). Plex stays removable: the server sending
+ * scrobbles doesn't mean the member uses Plex's own catalogue.
+ */
+export type RowSyncKey = ConnectionService | 'plex';
 
 /**
  * A connectable service's line in Your services, read on the server from the
@@ -29,9 +48,7 @@ export type RowSyncFact =
       words: string;
     }>;
 
-export type RowSyncFacts = Readonly<
-  Partial<Record<ConnectionService, RowSyncFact>>
->;
+export type RowSyncFacts = Readonly<Partial<Record<RowSyncKey, RowSyncFact>>>;
 
 /**
  * The key words first, in the cards' own phone wording, so a phone's one
@@ -78,13 +95,42 @@ const linkedFact = (
   };
 };
 
+const PLEX_TONE: Readonly<Record<Exclude<PlexState, 'none'>, RowSyncTone>> = {
+  broken: 'problem',
+  on: 'syncing',
+  paused: 'paused',
+  wait: 'waiting',
+};
+
+/** The Plex card's state in the card's own words ("Receiving · last scrobble today") */
+const plexFact = (status: WebhookStatus): RowSyncFact => {
+  const state = plexStateOf(status);
+  if (state === 'none') {
+    return { linked: false };
+  }
+  const fact = {
+    linked: true,
+    tone: PLEX_TONE[state],
+    words: STATUS_TEXT[state],
+  } as const;
+  return state === 'on' && status.connected && status.lastReceivedAt !== null
+    ? { ...fact, at: status.lastReceivedAt }
+    : fact;
+};
+
 /**
- * Each connectable service's line, from the same statuses the cards read. A
- * status that didn't load is left out: the row then says nothing rather
- * than guess.
+ * Each connectable service's line, from the same statuses the cards read,
+ * and Plex's from its card's. A status that didn't load is left out: the row
+ * then says nothing rather than guess.
  */
-export function rowSyncFacts(statuses: ServiceStatuses): RowSyncFacts {
-  const facts: Partial<Record<ConnectionService, RowSyncFact>> = {};
+export function rowSyncFacts(
+  statuses: ServiceStatuses,
+  plex: WebhookStatus | null = null,
+): RowSyncFacts {
+  const facts: Partial<Record<RowSyncKey, RowSyncFact>> = {};
+  if (plex) {
+    facts.plex = plexFact(plex);
+  }
   for (const [service, status] of Object.entries(statuses) as Array<
     [ConnectionService, ServiceStatuses[ConnectionService]]
   >) {

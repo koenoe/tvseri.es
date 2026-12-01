@@ -1,4 +1,4 @@
-import type { ConnectionStatus } from '@tvseri.es/schemas';
+import type { ConnectionStatus, WebhookStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { rowSyncFacts, rowSyncLine } from './rowSync';
@@ -183,5 +183,53 @@ describe('rowSyncLine: a linked service Where to watch can’t show in the regio
       tone: 'problem',
       words: 'Sync stopped',
     });
+  });
+});
+
+describe('Plex’s line in Your services: the media server card’s state, in its own words', () => {
+  const plex = (facts: Partial<WebhookStatus>): WebhookStatus =>
+    ({
+      connected: true,
+      lastAccount: null,
+      lastReceivedAt: 7,
+      onlyAccount: null,
+      paused: false,
+      recent: [],
+      urlWorks: true,
+      ...facts,
+    }) as WebhookStatus;
+
+  it('says Receiving with the last scrobble’s moment', () => {
+    expect(rowSyncFacts({}, plex({})).plex).toEqual({
+      at: 7,
+      linked: true,
+      tone: 'syncing',
+      words: 'Receiving · last scrobble ',
+    });
+  });
+
+  it('says waiting, paused and a broken URL as the card does', () => {
+    expect(rowSyncFacts({}, plex({ lastReceivedAt: null })).plex).toEqual({
+      linked: true,
+      tone: 'waiting',
+      words: 'Waiting for the first scrobble',
+    });
+    expect(rowSyncFacts({}, plex({ paused: true })).plex).toEqual({
+      linked: true,
+      tone: 'paused',
+      words: 'Paused · Plex plays aren’t marked',
+    });
+    expect(rowSyncFacts({}, plex({ urlWorks: false })).plex).toEqual({
+      linked: true,
+      tone: 'problem',
+      words: 'This URL isn’t working · create a new URL',
+    });
+  });
+
+  it('says it can be connected when it isn’t, and says nothing when the status didn’t load', () => {
+    expect(
+      rowSyncFacts({}, { connected: false } as WebhookStatus).plex,
+    ).toEqual({ linked: false });
+    expect(rowSyncFacts({}, null).plex).toBeUndefined();
   });
 });

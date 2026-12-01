@@ -16,6 +16,7 @@ import { seedUser, USER_ID } from './seed';
 
 const NETFLIX = { id: 8, logo: '', logoPath: '/n.jpg', name: 'Netflix' };
 const CHANNEL_4 = { id: 103, logo: '', logoPath: '/c4.jpg', name: 'Channel 4' };
+const PLEX = { id: 538, logo: '', logoPath: '/plex.jpg', name: 'Plex' };
 const ITVX = { id: 41, logo: '', logoPath: '/itvx.jpg', name: 'ITVX' };
 
 /** A stored connection, as a link leaves it (only what the reads look at) */
@@ -166,6 +167,18 @@ describe('PUT /me/watch-providers with a connected service', () => {
     seedUser({ watchProviders: [NETFLIX, CHANNEL_4] });
 
     await save([CHANNEL_4]);
+    expect(stored()).toEqual(['Channel 4']);
+  });
+});
+
+describe('Plex in the member’s services', () => {
+  // TMDB's Plex is Plex's free catalogue, apart from the member's media
+  // server: the scrobble webhook never pins it
+  it('is no connectable service: a save without it removes it', async () => {
+    seedUser({ watchProviders: [PLEX, CHANNEL_4] });
+
+    const response = await save([CHANNEL_4]);
+    expect(response.status).toBe(200);
     expect(stored()).toEqual(['Channel 4']);
   });
 });

@@ -1,7 +1,6 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { connectionServiceOf } from '@tvseri.es/utils';
 import { useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Reorder } from 'motion/react-m';
@@ -20,7 +19,7 @@ import cn from '@/lib/cn';
 import { isTmdbImage } from '@/lib/media/isTmdbImage';
 import { serviceName } from '@/lib/watchProviders/serviceName';
 import MoveMenu from './MoveMenu';
-import { RowAction, RowSyncLine } from './RowSync';
+import { RowAction, RowSyncLine, rowSyncKeyOf } from './RowSync';
 import { SHELF_ROW_CLASS } from './shelfLook';
 
 /** Critically damped: the rows slide into place without overshooting */
@@ -71,7 +70,8 @@ type Props = Readonly<{
  * One of your services in the ranked list (Motion's `Reorder.Item`):
  * ⋮⋮ handle, place, logo, name, × to remove. A service that can sync says
  * where it stands under its name, and once connected it can't be removed
- * here: ↗ goes to its card (`RowSync`). A mouse or pen drags the
+ * here: ↗ goes to its card (`RowSync`; TMDB's Plex row links to the Plex
+ * card and stays removable). A mouse or pen drags the
  * whole row; touch drags by the handle only, so a swipe over the row still
  * scrolls the page. Focused, Space picks the row
  * up, the arrow keys move it, Space drops it, Escape puts it back.
@@ -135,7 +135,7 @@ function ServiceRow({
   );
 
   const name = serviceName(provider);
-  const service = connectionServiceOf(provider);
+  const service = rowSyncKeyOf(provider);
   const label = `${name}, ${index + 1} of ${count}`;
   const unoptimized = !isTmdbImage(provider.logo);
   return (

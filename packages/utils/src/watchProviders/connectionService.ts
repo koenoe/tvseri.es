@@ -73,3 +73,17 @@ export const connectionServiceOf = (
     ) ?? null
   );
 };
+
+/**
+ * TMDB's Plex (538): Plex's free catalogue, not the member's media server.
+ * The server's scrobbles don't mean the member watches there, so it is no
+ * `ConnectionService` (never pinned): a row only links to the Plex card.
+ */
+const PLEX_PROVIDER: Named = { id: 538, name: 'Plex' };
+
+/** Plex under TMDB's other names for it */
+const PLEX_CHANNEL = 'plex channel';
+
+export const isPlexProvider = (provider: Named): boolean =>
+  sameService(PLEX_PROVIDER, provider) ||
+  provider.name.trim().toLowerCase() === PLEX_CHANNEL;

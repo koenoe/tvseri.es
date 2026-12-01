@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONNECTION_PROVIDERS,
   connectionServiceOf,
+  isPlexProvider,
   sameService,
 } from './connectionService';
 
@@ -56,6 +57,21 @@ describe('connectionServiceOf: which connectable service a TMDB provider is', ()
     expect(Object.keys(CONNECTION_PROVIDERS).sort()).toEqual(
       [...CONNECTION_SERVICES].sort(),
     );
+  });
+});
+
+describe('isPlexProvider: Plex’s free catalogue, apart from the media server', () => {
+  it('knows TMDB’s Plex by id or by name', () => {
+    expect(isPlexProvider({ id: 538, name: 'Plex' })).toBe(true);
+    expect(isPlexProvider({ id: 1, name: 'plex' })).toBe(true);
+    expect(isPlexProvider({ id: 2077, name: 'Plex Channel' })).toBe(true);
+  });
+
+  it('is no other service, and no connectable service is Plex', () => {
+    expect(isPlexProvider({ id: 8, name: 'Netflix' })).toBe(false);
+    expect(isPlexProvider({ id: 9, name: 'Plexamp' })).toBe(false);
+    // never pinned: the scrobble webhook doesn’t mean its catalogue is used
+    expect(connectionServiceOf({ id: 538, name: 'Plex' })).toBeNull();
   });
 });
 

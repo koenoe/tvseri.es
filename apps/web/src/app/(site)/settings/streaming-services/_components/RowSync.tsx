@@ -8,6 +8,7 @@ import {
 import {
   connectionServiceOf,
   countryInSentence,
+  isPlexProvider,
   regionName,
 } from '@tvseri.es/utils';
 import Link from 'next/link';
@@ -40,9 +41,19 @@ import { SM_BUTTON } from '../../_lib/appButtons';
 import type { StatusDot } from '../../_lib/appState';
 import {
   type RowSyncFacts,
+  type RowSyncKey,
   type RowSyncTone,
   rowSyncLine,
 } from '../../_lib/rowSync';
+
+/** What a row links to in Connected apps: its service, or the media server for TMDB's Plex */
+export const rowSyncKeyOf = (provider: WatchProvider): RowSyncKey | null => {
+  const service = connectionServiceOf(provider);
+  if (service) {
+    return service;
+  }
+  return isPlexProvider(provider) ? 'plex' : null;
+};
 
 type RowSync = Readonly<{
   /** Whether this browser can run the extension (from the request) */
@@ -50,7 +61,7 @@ type RowSync = Readonly<{
   /** The connectable services' lines, streamed after the list */
   facts: Promise<RowSyncFacts>;
   /** Whether Where to watch can show the service in the region */
-  inRegion: (service: ConnectionService) => boolean;
+  inRegion: (service: RowSyncKey) => boolean;
   /** The region as a sentence names it: "the Netherlands" */
   place: string;
 }>;
@@ -88,7 +99,8 @@ export function RowSyncProvider({
     return {
       browser,
       facts,
-      inRegion: (service) => listed.has(service),
+      // Plex's row is the member's own pick: it needs no region to show it
+      inRegion: (service) => service === 'plex' || listed.has(service),
       place: countryInSentence(regionName(region)),
     };
   }, [browser, facts, providers, region]);
@@ -96,6 +108,7 @@ export function RowSyncProvider({
 }
 
 const DOT: Readonly<Record<RowSyncTone, StatusDot>> = {
+  paused: 'paused',
   problem: 'none',
   quiet: 'none',
   syncing: 'receiving',
@@ -115,7 +128,7 @@ function LineWords({
   service,
 }: Readonly<{
   line: ReturnType<typeof rowSyncLine>;
-  service: ConnectionService;
+  service: RowSyncKey;
 }>) {
   const { at, tail, tone, words } = line;
   return (
@@ -156,14 +169,14 @@ function ManualLine({
   return <LineWords line={shown} service={service} />;
 }
 
-function Line({ service }: Readonly<{ service: ConnectionService }>) {
+function Line({ service }: Readonly<{ service: RowSyncKey }>) {
   const { facts, inRegion, place } = useRowSync();
   const fact = use(facts)[service];
   if (!fact?.linked) {
     return null;
   }
   const line = rowSyncLine(fact, inRegion(service), place);
-  return isManualSync(service) ? (
+  return service !== 'plex' && isManualSync(service) ? (
     <ManualLine line={line} service={service} />
   ) : (
     <LineWords line={line} service={service} />
@@ -174,9 +187,7 @@ function Line({ service }: Readonly<{ service: ConnectionService }>) {
  * A connected service's state under its name ("Syncing · Koen", "Signed
  * out · reconnect"), streamed into the row once the list has painted
  */
-export function RowSyncLine({
-  service,
-}: Readonly<{ service: ConnectionService }>) {
+export function RowSyncLine({ service }: Readonly<{ service: RowSyncKey }>) {
   return (
     <Suspense fallback={LINE_GHOST}>
       <Line service={service} />
@@ -207,7 +218,7 @@ const ACTION_GHOST = (
   <span aria-hidden="true" className="size-9 shrink-0 max-md:size-11" />
 );
 
-const appHref = (service: ConnectionService) =>
+const appHref = (service: RowSyncKey) =>
   `/settings/connected-apps?app=${service}`;
 
 type ActionProps = Readonly<{
@@ -235,13 +246,13 @@ function SyncAction({
   name,
   onRemove,
   service,
-}: ActionProps & Readonly<{ service: ConnectionService }>) {
+}: ActionProps & Readonly<{ service: RowSyncKey }>) {
   const fact = use(useRowSync().facts)[service];
   const href = appHref(service);
   if (fact?.linked) {
     // Connected: it stays while it syncs; its card is where that changes
     const label = `Manage ${name} in Connected apps`;
-    return (
+    const manage = (
       <Link
         aria-label={label}
         className={MANAGE_CLASS}
@@ -251,6 +262,16 @@ function SyncAction({
       >
         <Icon glyph={externalGlyph} size={16} />
       </Link>
+    );
+    // Plex's row is its free catalogue, not the media server: ↗ to the
+    // card, and × stays
+    return service === 'plex' ? (
+      <>
+        {manage}
+        <RemoveButton name={name} onRemove={onRemove} />
+      </>
+    ) : (
+      manage
     );
   }
   // Not linked (or its status didn't load): removable, as any service
@@ -276,14 +297,14 @@ function SyncAction({
 /**
  * A row's action: × for a service that can't sync; for one that can, ×
  * with Connect to sync, or ↗ to its card once connected (it can't be
- * removed here). Held as a blank until the statuses arrive, so no × shows
+ * removed here; Plex's can, beside its ↗). Held as a blank until the statuses arrive, so no × shows
  * that would turn out not to be there.
  */
 export function RowAction({
   name,
   onRemove,
   service,
-}: ActionProps & Readonly<{ service: ConnectionService | null }>) {
+}: ActionProps & Readonly<{ service: RowSyncKey | null }>) {
   if (!service) {
     return <RemoveButton name={name} onRemove={onRemove} />;
   }

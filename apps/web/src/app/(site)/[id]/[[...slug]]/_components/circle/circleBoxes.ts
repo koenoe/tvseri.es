@@ -22,8 +22,12 @@ export const CIRCLE_BOXES: Readonly<Record<CircleVariant, Boxes>> = {
   card: {
     /** On the question's left edge, 24px */
     row: 'flex h-6 min-w-0 items-center gap-2.5 whitespace-nowrap text-meta text-white/70 md:pr-2',
-    /** The hairline (12 + 1 + 12) and the row (24), shown only with the hint */
-    slot: 'hidden h-[49px] circle-card:block',
+    /**
+     * The hairline (12 + 1 + 12) and the row (24), shown only with the
+     * hint. Its own formatting context (`flow-root`), so the hairline's
+     * margin stays inside the box whether the row is in or not.
+     */
+    slot: 'hidden h-[49px] circle-card:flow-root',
   },
   line: {
     /** 13/20 like a MetaRow, one line, as tall as the chip (30px; 44 on a phone, the tap target) */

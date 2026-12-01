@@ -13,6 +13,7 @@ type Load = Readonly<{
   route?: string;
   ttfb?: number;
   userAgent?: string | null;
+  webdriver?: boolean;
 }>;
 
 /** One page load's TTFB row, as the raw table holds it */
@@ -22,6 +23,7 @@ const load = ({
   route = '/',
   ttfb = 30,
   userAgent = MEMBER_UA,
+  webdriver,
 }: Load): WebVitalRecord => ({
   client: { platform: 'web', userAgent, version: null },
   country: 'GB',
@@ -36,6 +38,7 @@ const load = ({
   timestamp: `${DAY}T10:00:00.000Z`,
   type: 'web-vital',
   value: ttfb,
+  ...(webdriver === undefined ? {} : { webdriver }),
 });
 
 const row = (rows: ReturnType<typeof aggregateWebVitals>, sk: string) =>
@@ -54,6 +57,21 @@ describe('aggregateWebVitals', () => {
 
     // One member load, scaled by the 25% sample
     expect(row(rows, 'SUMMARY')).toMatchObject({ pageviews: 4 });
+    expect(row(rows, 'R#/')?.TTFB.p75).toBe(30);
+  });
+
+  it('leaves out a load by a browser that says it is driven, whatever its user agent', () => {
+    const rows = aggregateWebVitals(
+      [
+        load({ id: 'member', webdriver: false }),
+        load({ id: 'older client' }),
+        load({ id: 'driven', ttfb: 4000, webdriver: true }),
+      ],
+      DAY,
+    );
+
+    // Two member loads, scaled by the 25% sample
+    expect(row(rows, 'SUMMARY')).toMatchObject({ pageviews: 8 });
     expect(row(rows, 'R#/')?.TTFB.p75).toBe(30);
   });
 

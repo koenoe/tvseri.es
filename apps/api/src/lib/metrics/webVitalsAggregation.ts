@@ -24,7 +24,7 @@ const AGGREGATE_TTL_DAYS = 30;
 
 /**
  * User agents that say they're automated: headless browsers, crawlers and lab
- * tools. Their loads say nothing about members, and their TTFB (proxies far
+ * tools (a browser that sets `navigator.webdriver` is left out too). Their loads say nothing about members, and their TTFB (proxies far
  * from the edge) skews the field numbers. A bot with a plain Chrome user
  * agent still gets through: the raw table keeps the user agent for that.
  */
@@ -70,7 +70,9 @@ const lastReports = (records: WebVitalRecord[]) => {
   return [...byId.values()];
 };
 
+/** By its user agent, or by the browser saying it is driven (`navigator.webdriver`) */
 const isFromBot = (record: WebVitalRecord) =>
+  record.webdriver === true ||
   BOT_USER_AGENT.test(record.client.userAgent ?? '');
 
 /**

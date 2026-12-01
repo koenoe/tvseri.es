@@ -5,6 +5,7 @@ import type { WebVitalRecord } from '@tvseri.es/schemas';
 import { useEffect } from 'react';
 import type { Metric } from 'web-vitals';
 
+import { navigationSignals } from '@/lib/navigationTiming';
 import { toRouteTemplate } from '@/lib/routeTemplate';
 
 const METRICS_ENDPOINT = '/api/metrics/web-vitals';
@@ -38,6 +39,22 @@ function metricPath(metric: Metric): string {
   }
   if (!metric.navigationURL) return location.pathname;
   return new URL(metric.navigationURL, location.href).pathname;
+}
+
+/**
+ * How the document arrived, for a load's TTFB only: a soft navigation or a
+ * restore has no document load of its own, and the entry is the first one's.
+ */
+function deliverySignals(metric: Metric) {
+  if (
+    metric.name !== 'TTFB' ||
+    metric.navigationType === 'soft-navigation' ||
+    metric.navigationType === 'back-forward-cache'
+  ) {
+    return {};
+  }
+  const [entry] = performance.getEntriesByType('navigation');
+  return navigationSignals(entry as PerformanceNavigationTiming | undefined);
 }
 
 /** Send metrics using fetch with keepalive (preferred) or sendBeacon fallback. */
@@ -99,6 +116,9 @@ function queueMetric(metric: Metric): void {
     timestamp: new Date().toISOString(),
     type: 'web-vital',
     value: metric.value,
+    // Automation says so about itself; the user agent alone lets it through
+    webdriver: navigator.webdriver === true,
+    ...deliverySignals(metric),
   });
 
   if (metricsQueue.length >= MAX_BATCH) {

@@ -70,10 +70,19 @@ const start = async () => {
   await vi.waitFor(() => expect(reporters.calls).toHaveLength(5));
 };
 
+/** jsdom has no navigation entries */
+const navigationEntries = (entries: PerformanceNavigationTiming[]) => {
+  Object.defineProperty(performance, 'getEntriesByType', {
+    configurable: true,
+    value: () => entries,
+  });
+};
+
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   reporters.calls.length = 0;
+  navigationEntries([]);
   vi.spyOn(Math, 'random').mockReturnValue(0);
   fetchMock = vi.fn(() => Promise.resolve(new Response(null)));
   vi.stubGlobal('fetch', fetchMock);
@@ -178,5 +187,58 @@ describe('WebVitals', () => {
         route: '/discover',
       }),
     ]);
+  });
+
+  it('flags a browser that is driven, on every record', async () => {
+    window.history.replaceState(null, '', '/');
+    vi.stubGlobal('navigator', { userAgent: 'Test', webdriver: true });
+    await start();
+
+    act(() => {
+      report(metric('LCP', 'https://www.tvseri.es/'));
+      report(metric('CLS', 'https://www.tvseri.es/'));
+      hide();
+    });
+
+    expect(sent(fetchMock).map((record) => record.webdriver)).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it('sends how the page was delivered with its TTFB, not with other metrics or soft navigations', async () => {
+    window.history.replaceState(null, '', '/');
+    navigationEntries([
+      {
+        activationStart: 0,
+        connectEnd: 40,
+        connectStart: 20,
+        deliveryType: '',
+        domainLookupEnd: 20,
+        domainLookupStart: 5,
+        fetchStart: 2,
+        nextHopProtocol: 'h2',
+        requestStart: 41,
+        responseStart: 160,
+      } as unknown as PerformanceNavigationTiming,
+    ]);
+    await start();
+
+    act(() => {
+      report(metric('TTFB', 'https://www.tvseri.es/'));
+      report(metric('LCP', 'https://www.tvseri.es/'));
+      report(metric('TTFB', 'https://www.tvseri.es/', 'soft-navigation'));
+      hide();
+    });
+
+    const [ttfb, lcp, soft] = sent(fetchMock);
+    expect(ttfb).toMatchObject({
+      nextHopProtocol: 'h2',
+      ttfbBreakdown: { dns: 15, request: 119 },
+    });
+    expect(lcp).not.toHaveProperty('ttfbBreakdown');
+    expect(lcp).not.toHaveProperty('nextHopProtocol');
+    expect(soft).not.toHaveProperty('ttfbBreakdown');
+    expect(soft).not.toHaveProperty('nextHopProtocol');
   });
 });

@@ -102,6 +102,44 @@ describe('POST /metrics/web-vitals', () => {
     expect(webVitals()).toHaveLength(0);
   });
 
+  it('queues the signals that separate bots from members, and a TTFB breakdown', async () => {
+    const extra = {
+      deliveryType: 'cache',
+      nextHopProtocol: 'h3',
+      ttfbBreakdown: {
+        cache: 1,
+        connection: 20,
+        dns: 5,
+        request: 120,
+        waiting: 3,
+      },
+      webdriver: true,
+    };
+    const res = await request('/metrics/web-vitals', {
+      body: [{ ...record('navigate'), ...extra }],
+      method: 'POST',
+    });
+
+    expect(res.status).toBe(204);
+    expect(webVitals().map((message) => message.body)).toEqual([
+      expect.objectContaining(extra),
+    ]);
+  });
+
+  it.each([
+    ['a protocol', { nextHopProtocol: 'p'.repeat(17) }],
+    ['a delivery type', { deliveryType: 'd'.repeat(33) }],
+    ['a webdriver flag', { webdriver: 'yes' }],
+    ['a breakdown', { ttfbBreakdown: { dns: 'slow' } }],
+  ])('refuses %s that is not one', async (_, field) => {
+    const res = await request('/metrics/web-vitals', {
+      body: [{ ...record('navigate'), ...field }],
+      method: 'POST',
+    });
+
+    expect(res.status).toBe(400);
+  });
+
   it('refuses a navigation type it does not know', async () => {
     const res = await request('/metrics/web-vitals', {
       body: [{ ...record('navigate'), navigationType: 'teleport' }],

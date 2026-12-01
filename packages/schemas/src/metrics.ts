@@ -183,6 +183,8 @@ export const NavigationTypeSchema = v.picklist([
 export const WebVitalRecordSchema = v.object({
   client: MetricClientSchema,
   country: v.string(),
+  /** How the browser got the document (`cache`, `navigational-prefetch`): Chromium only, on a load's TTFB */
+  deliveryType: v.optional(boundedString(32)),
   /** Delta between current value and last-reported value (useful for CLS) */
   delta: v.number(),
   device: MetricDeviceSchema,
@@ -190,14 +192,28 @@ export const WebVitalRecordSchema = v.object({
   id: boundedString(64),
   name: WebVitalNameSchema,
   navigationType: NavigationTypeSchema,
+  /** The protocol the document came over (`h3`), on a load's TTFB */
+  nextHopProtocol: v.optional(boundedString(16)),
   path: boundedString(2048),
   rating: WebVitalRatingSchema,
   /** The path's route template (`/[id]/[[...slug]]`) */
   route: boundedString(256),
   /** The browser's; the API replaces it with the time the record arrived */
   timestamp: boundedString(64),
+  /** A load's time to first byte in ms, by phase, on its TTFB */
+  ttfbBreakdown: v.optional(
+    v.object({
+      cache: v.number(),
+      connection: v.number(),
+      dns: v.number(),
+      request: v.number(),
+      waiting: v.number(),
+    }),
+  ),
   type: v.literal('web-vital'),
   value: v.number(),
+  /** `navigator.webdriver`: the browser says it is driven by automation */
+  webdriver: v.optional(v.boolean()),
 });
 
 export const MetricRecordSchema = v.variant('type', [

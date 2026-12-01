@@ -1,10 +1,12 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
+import { connectionServiceOf } from '@tvseri.es/utils';
+import Link from 'next/link';
 import { useState } from 'react';
 
 import RollingCount from '@/components/motion/RollingCount';
-import { arrowDownGlyph } from '@/components/ui/icon/glyphs';
+import { arrowDownGlyph, linkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import ServicesList from './ServicesList';
 import { SHELF_CARD_CLASS, SHELF_HEAD_CLASS } from './shelfLook';
@@ -59,9 +61,35 @@ export default function ServicesShelf({
           </span>
         </p>
       )}
+      {selected.some((provider) => connectionServiceOf(provider)) ? (
+        <SyncedNote />
+      ) : null}
       <p aria-live="polite" className="sr-only">
         {status}
       </p>
     </section>
+  );
+}
+
+/**
+ * Why a connected service has no ×: said before anyone looks for one. Shown
+ * with any service that can sync, as the rows' states stream in after.
+ */
+function SyncedNote() {
+  return (
+    <p className="flex items-start gap-2 text-meta text-white/60">
+      <Icon className="mt-[3px] shrink-0" glyph={linkGlyph} size={14} />
+      <span>
+        Connected services stay in your list while they sync. To remove one,
+        disconnect it in{' '}
+        <Link
+          className="font-medium text-cyan hover:underline"
+          href="/settings/connected-apps"
+        >
+          Connected apps
+        </Link>
+        .
+      </span>
+    </p>
   );
 }

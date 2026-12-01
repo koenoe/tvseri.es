@@ -3,16 +3,22 @@ import { headers } from 'next/headers';
 import { getRegionFromHeaders, resolveRegionFromHeaders } from '@/lib/geo';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
+import { loadConnectionStatuses } from '../../_data/connections';
 import { getSettingsSession } from '../../_data/session';
+import { rowSyncFacts } from '../../_lib/rowSync';
 import ServicesEditor from './ServicesEditor';
 
 /**
  * The streamed part of Streaming services: the saved country (else where the
  * visitor is) picks the region, and the region picks the services listed. The
- * viewer's own selection comes from the session, never from the cache.
+ * viewer's own selection comes from the session, never from the cache; where
+ * each service that can sync stands streams in after it.
  */
 export default async function StreamingServicesSection() {
-  const { user } = await getSettingsSession();
+  const { accessToken, user } = await getSettingsSession();
+  // Not awaited: the rows' sync lines stream in after the list. The same
+  // statuses the settings frame reads, shared per request
+  const syncFacts = loadConnectionStatuses(accessToken).then(rowSyncFacts);
   const headerStore = await headers();
   const detected = getRegionFromHeaders(headerStore, null);
   const region = resolveRegionFromHeaders(user, headerStore);
@@ -26,6 +32,7 @@ export default async function StreamingServicesSection() {
       initialRegion={region}
       initialSelected={initialSelected}
       providers={providers}
+      syncFacts={syncFacts}
     />
   );
 }

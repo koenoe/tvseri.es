@@ -1,0 +1,245 @@
+'use client';
+
+import type { ConnectionService, WatchProvider } from '@tvseri.es/schemas';
+import {
+  connectionServiceOf,
+  countryInSentence,
+  regionName,
+} from '@tvseri.es/utils';
+import Link from 'next/link';
+import {
+  createContext,
+  type MouseEvent,
+  type ReactNode,
+  Suspense,
+  use,
+  useMemo,
+} from 'react';
+
+import CrossFade from '@/components/motion/CrossFade';
+import { SWAP_ARRIVE } from '@/components/motion/swap';
+import ButtonLink from '@/components/ui/button/ButtonLink';
+import { HIT_Y } from '@/components/ui/button/hitArea';
+import {
+  closeGlyph,
+  externalGlyph,
+  plugGlyph,
+} from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import cn from '@/lib/cn';
+import { SM_BUTTON } from '../../_lib/appButtons';
+import {
+  type RowSyncFacts,
+  type RowSyncTone,
+  rowSyncLine,
+} from '../../_lib/rowSync';
+import AppStatus from '../../connected-apps/_components/AppStatus';
+import type { StatusDot } from '../../connected-apps/_lib/appState';
+
+type RowSync = Readonly<{
+  /** The connectable services' lines, streamed after the list */
+  facts: Promise<RowSyncFacts>;
+  /** Whether Where to watch can show the service in the region */
+  inRegion: (service: ConnectionService) => boolean;
+  /** The region as a sentence names it: "the Netherlands" */
+  place: string;
+}>;
+
+const RowSyncContext = createContext<RowSync | null>(null);
+
+const useRowSync = (): RowSync => {
+  const value = use(RowSyncContext);
+  if (!value) {
+    throw new Error('Wrap Your services in <RowSyncProvider>');
+  }
+  return value;
+};
+
+/**
+ * What every row of a service that can sync reads: its line and action, from
+ * the statuses Connected apps reads, against the region's services
+ */
+export function RowSyncProvider({
+  children,
+  facts,
+  providers,
+  region,
+}: Readonly<{
+  children: ReactNode;
+  facts: Promise<RowSyncFacts>;
+  /** The region's services */
+  providers: ReadonlyArray<WatchProvider>;
+  region: string;
+}>) {
+  const value = useMemo<RowSync>(() => {
+    const listed = new Set(providers.map(connectionServiceOf));
+    return {
+      facts,
+      inRegion: (service) => listed.has(service),
+      place: countryInSentence(regionName(region)),
+    };
+  }, [facts, providers, region]);
+  return <RowSyncContext value={value}>{children}</RowSyncContext>;
+}
+
+const DOT: Readonly<Record<RowSyncTone, StatusDot>> = {
+  problem: 'none',
+  quiet: 'none',
+  syncing: 'receiving',
+  waiting: 'wait',
+};
+
+/** The line's box while the statuses stream: the line's own height, a bar in it */
+const LINE_GHOST = (
+  <span aria-hidden="true" className="flex h-5 animate-ghost items-center">
+    <span className={cn('h-2.5 w-24 rounded-4', GHOST_FILL)} />
+  </span>
+);
+
+function Line({ service }: Readonly<{ service: ConnectionService }>) {
+  const { facts, inRegion, place } = useRowSync();
+  const fact = use(facts)[service];
+  if (!fact?.linked) {
+    return null;
+  }
+  const { tone, words } = rowSyncLine(fact, inRegion(service), place);
+  return (
+    <span className={SWAP_ARRIVE}>
+      <CrossFade swapKey={words}>
+        <AppStatus
+          brand={service}
+          dot={DOT[tone]}
+          oneLine
+          tone={tone === 'problem' ? 'danger' : 'quiet'}
+        >
+          {words}
+        </AppStatus>
+      </CrossFade>
+    </span>
+  );
+}
+
+/**
+ * A connected service's state under its name ("Syncing · Koen", "Needs you ·
+ * signed out"), streamed into the row once the list has painted
+ */
+export function RowSyncLine({
+  service,
+}: Readonly<{ service: ConnectionService }>) {
+  return (
+    <Suspense fallback={LINE_GHOST}>
+      <Line service={service} />
+    </Suspense>
+  );
+}
+
+/** The row's icon controls (×, ↗): 36px squares, 44px on phones */
+const ICON_ACTION =
+  'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-10 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white max-md:size-11';
+const REMOVE_CLASS = cn(
+  ICON_ACTION,
+  'text-white/60 hover:bg-white/8 hover:text-white',
+);
+/** ↗ is a way somewhere, not a removal: filled, as the board's open control */
+const MANAGE_CLASS = cn(ICON_ACTION, 'bg-white/8 text-white hover:bg-white/16');
+/**
+ * The cards' small pill (Open), reaching 44px tall in the row; on a phone the
+ * plug alone, a 44px circle beside ×, so the name keeps its room
+ */
+const CONNECT_CLASS = cn(
+  SM_BUTTON,
+  HIT_Y[6],
+  'max-md:size-11 max-md:justify-center max-md:px-0! max-md:after:hidden',
+);
+/** The space the row's action takes while it streams */
+const ACTION_GHOST = (
+  <span aria-hidden="true" className="size-9 shrink-0 max-md:size-11" />
+);
+
+const appHref = (service: ConnectionService) =>
+  `/settings/connected-apps?app=${service}`;
+
+type ActionProps = Readonly<{
+  name: string;
+  onRemove: (event: MouseEvent<HTMLElement>) => void;
+}>;
+
+function RemoveButton({ name, onRemove }: ActionProps) {
+  const label = `Remove ${name}`;
+  return (
+    <button
+      aria-label={label}
+      className={REMOVE_CLASS}
+      data-row-action=""
+      onClick={onRemove}
+      title={label}
+      type="button"
+    >
+      <Icon glyph={closeGlyph} size={16} />
+    </button>
+  );
+}
+
+function SyncAction({
+  name,
+  onRemove,
+  service,
+}: ActionProps & Readonly<{ service: ConnectionService }>) {
+  const fact = use(useRowSync().facts)[service];
+  const href = appHref(service);
+  if (fact?.linked) {
+    // Connected: it stays while it syncs; its card is where that changes
+    const label = `Manage ${name} in Connected apps`;
+    return (
+      <Link
+        aria-label={label}
+        className={MANAGE_CLASS}
+        data-row-action=""
+        href={href}
+        title={label}
+      >
+        <Icon glyph={externalGlyph} size={16} />
+      </Link>
+    );
+  }
+  // Not linked (or its status didn't load): removable, as any service
+  const connect = fact ? (
+    <ButtonLink
+      aria-label={`Connect ${name} to sync`}
+      className={CONNECT_CLASS}
+      href={href}
+      icon={plugGlyph}
+      variant="tonal"
+    >
+      <span className="truncate max-md:sr-only">Connect to sync</span>
+    </ButtonLink>
+  ) : null;
+  return (
+    <>
+      {connect}
+      <RemoveButton name={name} onRemove={onRemove} />
+    </>
+  );
+}
+
+/**
+ * A row's action: × for a service that can't sync; for one that can, ×
+ * with Connect to sync, or ↗ to its card once connected (it can't be
+ * removed here). Held as a blank until the statuses arrive, so no × shows
+ * that would turn out not to be there.
+ */
+export function RowAction({
+  name,
+  onRemove,
+  service,
+}: ActionProps & Readonly<{ service: ConnectionService | null }>) {
+  if (!service) {
+    return <RemoveButton name={name} onRemove={onRemove} />;
+  }
+  return (
+    <Suspense fallback={ACTION_GHOST}>
+      <SyncAction name={name} onRemove={onRemove} service={service} />
+    </Suspense>
+  );
+}

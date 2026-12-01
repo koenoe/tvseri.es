@@ -7,6 +7,7 @@ import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
 import { isTmdbImage } from '@/lib/media/isTmdbImage';
+import { serviceName } from '@/lib/watchProviders/serviceName';
 
 /** A service in "Popular in …": tap to add; the "+" shows on hover or keyboard focus */
 export const TILE_LOOK = {
@@ -31,7 +32,8 @@ type Props = Readonly<{
  */
 function ServiceTile({ onToggle, provider }: Props) {
   const look = TILE_LOOK;
-  const label = `Add ${provider.name}`;
+  const name = serviceName(provider);
+  const label = `Add ${name}`;
   const classes = cn(
     'group relative flex min-w-0 cursor-pointer flex-col items-center rounded-16 text-center transition-[background-color,color,scale] duration-150 ease-out active:scale-96',
     look.tile,
@@ -63,7 +65,7 @@ function ServiceTile({ onToggle, provider }: Props) {
         unoptimized={unoptimized}
         width={look.image}
       />
-      <span className={labelClasses}>{provider.name}</span>
+      <span className={labelClasses}>{name}</span>
       <span aria-hidden="true" className={badgeClasses}>
         <Icon className="size-3" glyph={plusGlyph} size={13} />
       </span>

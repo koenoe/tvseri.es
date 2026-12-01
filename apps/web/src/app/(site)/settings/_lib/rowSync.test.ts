@@ -1,0 +1,128 @@
+import type { ConnectionStatus } from '@tvseri.es/schemas';
+import { describe, expect, it } from 'vitest';
+
+import { rowSyncFacts, rowSyncLine } from './rowSync';
+
+type Sync = NonNullable<ConnectionStatus['sync']>;
+
+const RUN: Sync = {
+  error: null,
+  films: 0,
+  finishedAt: 2,
+  notThisShow: 0,
+  requestedAt: 1,
+  skipped: 0,
+  stalled: false,
+  state: 'ok',
+  unresolved: 0,
+  unresolvedOverflow: 0,
+  written: 0,
+};
+
+const status = (facts: Partial<ConnectionStatus>): ConnectionStatus => ({
+  connected: true,
+  lastSyncedAt: 1,
+  latest: null,
+  profileName: null,
+  recent: [],
+  resumeFrom: null,
+  status: 'ok',
+  sync: RUN,
+  total: null,
+  unresolvedCount: 0,
+  week: [],
+  ...facts,
+});
+
+describe('rowSyncFacts: each service’s line in Your services, from the cards’ statuses', () => {
+  it('says the problem in the pill’s words, signed out first', () => {
+    const facts = rowSyncFacts({
+      appletv: status({ sync: { ...RUN, error: 'changed', state: 'failed' } }),
+      netflix: status({ status: 'signed-out' }),
+      prime: status({
+        sync: { ...RUN, error: 'profile-changed', state: 'failed' },
+      }),
+    });
+    expect(facts.netflix).toEqual({
+      linked: true,
+      tone: 'problem',
+      words: 'Needs you · signed out',
+    });
+    expect(facts.appletv).toEqual({
+      linked: true,
+      tone: 'problem',
+      words: 'Sync stopped',
+    });
+    expect(facts.prime).toEqual({
+      linked: true,
+      tone: 'problem',
+      words: 'Needs you · other profile',
+    });
+  });
+
+  it('says Syncing with the profile as the card names it, and the first sync still to come', () => {
+    const facts = rowSyncFacts({
+      bbc: status({}),
+      paramount: status({
+        lastSyncedAt: null,
+        profileName: 'Koen',
+        sync: null,
+      }),
+      prime: status({ profileName: 'Koen' }),
+    });
+    expect(facts.bbc).toEqual({
+      linked: true,
+      tone: 'syncing',
+      words: 'Syncing',
+    });
+    expect(facts.prime).toEqual({
+      linked: true,
+      tone: 'syncing',
+      words: 'Syncing · Koen',
+    });
+    expect(facts.paramount).toEqual({
+      linked: true,
+      tone: 'waiting',
+      words: 'First sync to start',
+    });
+  });
+
+  it('says a service that isn’t linked can be, and leaves out one whose status didn’t load', () => {
+    const facts = rowSyncFacts({
+      disney: status({ connected: false, status: null, sync: null }),
+      hbomax: null,
+    });
+    expect(facts.disney).toEqual({ linked: false });
+    expect(facts.hbomax).toBeUndefined();
+  });
+});
+
+describe('rowSyncLine: a linked service Where to watch can’t show in the region', () => {
+  const syncing = { linked: true, tone: 'syncing', words: 'Syncing' } as const;
+
+  it('says so after its state, in the quiet tone', () => {
+    expect(rowSyncLine(syncing, false, 'the Netherlands')).toEqual({
+      tone: 'quiet',
+      words: 'Syncing · not on Where to watch in the Netherlands',
+    });
+  });
+
+  it('leaves a service the region lists as it is', () => {
+    expect(rowSyncLine(syncing, true, 'the Netherlands')).toEqual({
+      tone: 'syncing',
+      words: 'Syncing',
+    });
+  });
+
+  it('keeps a problem in its own words: that’s what to act on', () => {
+    const problem = {
+      linked: true,
+      tone: 'problem',
+      words: 'Sync stopped',
+    } as const;
+    expect(rowSyncLine(problem, false, 'the Netherlands')).toEqual({
+      tone: 'problem',
+      words: 'Sync stopped',
+    });
+  });
+});

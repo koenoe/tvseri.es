@@ -7,6 +7,7 @@ import { gripGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { MENU_ITEM, MENU_PANEL, useMenu } from '@/components/ui/menu/useMenu';
 import cn from '@/lib/cn';
+import { serviceName } from '@/lib/watchProviders/serviceName';
 import { type Move, movesFor } from '../_lib/moves';
 
 const ITEMS = '[role="menuitem"]';
@@ -57,7 +58,8 @@ export default function MoveMenu({
     [close, onMove, provider],
   );
 
-  const label = `Move ${provider.name}, ${index + 1} of ${count}`;
+  const name = serviceName(provider);
+  const label = `Move ${name}, ${index + 1} of ${count}`;
   const moves = movesFor(index, count);
   return (
     <>
@@ -78,7 +80,7 @@ export default function MoveMenu({
       </button>
       {open ? (
         <div
-          aria-label={`Move ${provider.name}`}
+          aria-label={`Move ${name}`}
           className={PANEL}
           id={menuId}
           onKeyDown={onMenuKey}

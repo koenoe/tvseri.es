@@ -16,7 +16,7 @@ export default function PlexStatusLine({
   const receiving = state === 'on';
   return (
     <CrossFade swapKey={state}>
-      <AppStatus dot={STATE_DOT[state]} strong={receiving}>
+      <AppStatus dot={STATE_DOT[state]} tone={receiving ? 'strong' : 'quiet'}>
         {STATUS_TEXT[state]}
         {receiving && lastReceivedAt !== null ? (
           <LocalMoment at={lastReceivedAt} style="at" />

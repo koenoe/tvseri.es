@@ -16,6 +16,20 @@ const all = Array.from({ length: 13 }, (_, i) =>
 const mine = all.slice(0, 2);
 
 describe('restOf', () => {
+  it('leaves out a service the member has under another region’s id', () => {
+    // Prime Video is 9 in one region and 119 in another
+    const rest = restOf({
+      providers: [
+        provider(119, 'Amazon Prime Video'),
+        provider(103, 'Channel 4'),
+      ],
+      query: '',
+      selected: [provider(9, 'Amazon Prime Video')],
+      showAll: false,
+    });
+    expect(rest.tiles.map((p) => p.name)).toEqual(['Channel 4']);
+  });
+
   it('follows the app’s fold rule: three more fold on a phone only', () => {
     const rest = restOf({
       providers: all.slice(0, 12),

@@ -16,6 +16,7 @@ import FoldPresence from '@/components/motion/FoldPresence';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
+import type { RowSyncFacts } from '../../_lib/rowSync';
 import { popularLabel, restOf } from '../_lib/popular';
 import { hasMismatch, regionLine } from '../_lib/region';
 import { useRegion } from '../_lib/useRegion';
@@ -23,6 +24,7 @@ import ComboboxSkeleton from './ComboboxSkeleton';
 import MismatchLine from './MismatchLine';
 import PopularCard from './PopularCard';
 import RegionCard from './RegionCard';
+import { RowSyncProvider } from './RowSync';
 import ServicesShelf from './ServicesShelf';
 
 // The list loads the first time it opens (or when the pointer reaches
@@ -49,6 +51,7 @@ export default function ServicesEditor({
   initialRegion,
   initialSelected,
   providers,
+  syncFacts,
 }: Readonly<{
   /** The visitor's country from the geo header; null when there is none. */
   detected: string | null;
@@ -56,6 +59,8 @@ export default function ServicesEditor({
   initialSelected: ReadonlyArray<WatchProvider>;
   /** The region's services, in TMDB order. */
   providers: ReadonlyArray<WatchProvider>;
+  /** Each service that can sync: where it stands, streamed after the list */
+  syncFacts: Promise<RowSyncFacts>;
 }>) {
   const { choose, region } = useRegion(initialRegion);
   const { reorder, selected, toggle } = useSelectedServices(initialSelected);
@@ -150,12 +155,14 @@ export default function ServicesEditor({
           </FoldPresence>
         ) : null}
       </AnimatePresence>
-      <ServicesShelf
-        onReorder={reorder}
-        onToggle={toggle}
-        popularTitle={popularTitle}
-        selected={selected}
-      />
+      <RowSyncProvider facts={syncFacts} providers={providers} region={region}>
+        <ServicesShelf
+          onReorder={reorder}
+          onToggle={toggle}
+          popularTitle={popularTitle}
+          selected={selected}
+        />
+      </RowSyncProvider>
       <PopularCard
         label={popular}
         onQuery={onQuery}

@@ -16,6 +16,7 @@ import {
 import MaxMotion from '@/components/motion/MaxMotion';
 import { gripGlyph, keyboardGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { serviceName } from '@/lib/watchProviders/serviceName';
 import { movedOrder } from '@/lib/watchProviders/servicesReducer';
 import { announce } from '../_lib/announce';
 import ServiceRow from './ServiceRow';
@@ -80,7 +81,7 @@ export default function ServicesList({
       const grabbed = held.current?.provider;
       if (grabbed) {
         const at = list.findIndex((p) => p.id === grabbed.id);
-        onAnnounce(announce.step(grabbed.name, at, list.length));
+        onAnnounce(announce.step(serviceName(grabbed), at, list.length));
       }
     },
     [onAnnounce, onReorder, selected],
@@ -100,7 +101,7 @@ export default function ServicesList({
         dragging.current = null;
         onReorder(idsOf(latest.current));
         onAnnounce(
-          announce.moved(provider.name, from, placeOf(provider), count),
+          announce.moved(serviceName(provider), from, placeOf(provider), count),
         );
       });
     },
@@ -121,7 +122,7 @@ export default function ServicesList({
         if (mine && held.current) {
           onAnnounce(
             announce.moved(
-              provider.name,
+              serviceName(provider),
               held.current.from,
               placeOf(provider),
               count,
@@ -131,12 +132,12 @@ export default function ServicesList({
         } else {
           const from = placeOf(provider);
           hold({ from, provider });
-          onAnnounce(announce.pickedUp(provider.name, from, count));
+          onAnnounce(announce.pickedUp(serviceName(provider), from, count));
         }
       } else if (event.key === 'Escape' && mine && held.current) {
         const { from } = held.current;
         hold(null);
-        onAnnounce(announce.moved(provider.name, from, from, count));
+        onAnnounce(announce.moved(serviceName(provider), from, from, count));
       }
     },
     [count, hold, onAnnounce, placeOf],
@@ -160,20 +161,20 @@ export default function ServicesList({
     (provider: WatchProvider, to: number) => {
       const from = placeOf(provider);
       onReorder(movedOrder(latest.current, from, to));
-      onAnnounce(announce.moved(provider.name, from, to, count));
+      onAnnounce(announce.moved(serviceName(provider), from, to, count));
     },
     [count, onAnnounce, onReorder, placeOf],
   );
-  // Focus moves on to the next row's ×, or back to the title
+  // Focus moves on to the next row's action (× or ↗), or back to the title
   const onRemove = useCallback(
     (provider: WatchProvider, event: MouseEvent<HTMLElement>) => {
       const row = event.currentTarget.closest('li');
       const next = (
         row?.nextElementSibling ?? row?.previousElementSibling
-      )?.querySelector<HTMLElement>('[data-remove]');
+      )?.querySelector<HTMLElement>('[data-row-action]');
       (next ?? document.getElementById(headingId))?.focus();
       onToggle(provider);
-      onAnnounce(announce.removed(provider.name, count - 1));
+      onAnnounce(announce.removed(serviceName(provider), count - 1));
     },
     [count, headingId, onAnnounce, onToggle],
   );
@@ -230,7 +231,7 @@ function HintLine({
         <Icon className="mt-0.5 shrink-0" glyph={keyboardGlyph} size={14} />
         <span>
           <b className="font-semibold text-white">
-            {keyboard.provider.name} picked up.
+            {serviceName(keyboard.provider)} picked up.
           </b>{' '}
           Arrow keys move it, Space drops it, Escape puts it back.
         </span>

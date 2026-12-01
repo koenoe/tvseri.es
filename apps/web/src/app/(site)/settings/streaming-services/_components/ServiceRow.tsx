@@ -1,6 +1,7 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
+import { connectionServiceOf } from '@tvseri.es/utils';
 import { useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Reorder } from 'motion/react-m';
@@ -15,11 +16,11 @@ import {
   useRef,
 } from 'react';
 
-import { closeGlyph } from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 import { isTmdbImage } from '@/lib/media/isTmdbImage';
+import { serviceName } from '@/lib/watchProviders/serviceName';
 import MoveMenu from './MoveMenu';
+import { RowAction, RowSyncLine } from './RowSync';
 import { SHELF_ROW_CLASS } from './shelfLook';
 
 /** Critically damped: the rows slide into place without overshooting */
@@ -68,7 +69,9 @@ type Props = Readonly<{
 
 /**
  * One of your services in the ranked list (Motion's `Reorder.Item`):
- * ⋮⋮ handle, place, logo, name, × to remove. A mouse or pen drags the
+ * ⋮⋮ handle, place, logo, name, × to remove. A service that can sync says
+ * where it stands under its name, and once connected it can't be removed
+ * here: ↗ goes to its card (`RowSync`). A mouse or pen drags the
  * whole row; touch drags by the handle only, so a swipe over the row still
  * scrolls the page. Focused, Space picks the row
  * up, the arrow keys move it, Space drops it, Escape puts it back.
@@ -95,12 +98,13 @@ function ServiceRow({
     [controls],
   );
   // A mouse or pen drags the whole row; touch only the handle, so a swipe
-  // over the list still scrolls. The handle and × handle their own presses.
+  // over the list still scrolls. The handle and the row's actions (×, ↗,
+  // Connect to sync) handle their own presses.
   const grabRow = useCallback(
     (event: PointerEvent<HTMLElement>) => {
       if (
         event.pointerType !== 'touch' &&
-        !(event.target instanceof Element && event.target.closest('button'))
+        !(event.target instanceof Element && event.target.closest('a, button'))
       ) {
         grab(event);
       }
@@ -130,8 +134,9 @@ function ServiceRow({
     [onRemove, provider],
   );
 
-  const label = `${provider.name}, ${index + 1} of ${count}`;
-  const removeLabel = `Remove ${provider.name}`;
+  const name = serviceName(provider);
+  const service = connectionServiceOf(provider);
+  const label = `${name}, ${index + 1} of ${count}`;
   const unoptimized = !isTmdbImage(provider.logo);
   return (
     <Reorder.Item
@@ -182,19 +187,11 @@ function ServiceRow({
       />
       <span className="flex min-w-0 flex-1 flex-col pl-0.5 leading-[18px]">
         <b className="truncate text-body-sm leading-[18px] font-medium">
-          {provider.name}
+          {name}
         </b>
+        {service ? <RowSyncLine service={service} /> : null}
       </span>
-      <button
-        aria-label={removeLabel}
-        className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-10 text-white/60 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white max-md:size-11"
-        data-remove=""
-        onClick={remove}
-        title={removeLabel}
-        type="button"
-      >
-        <Icon glyph={closeGlyph} size={16} />
-      </button>
+      <RowAction name={name} onRemove={remove} service={service} />
     </Reorder.Item>
   );
 }

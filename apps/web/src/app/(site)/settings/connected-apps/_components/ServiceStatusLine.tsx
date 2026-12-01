@@ -37,7 +37,11 @@ export default function ServiceStatusLine({
     state === 'checking' ? (
       STATUS_GHOST
     ) : (
-      <AppStatus brand={service.id} dot={dot} strong={syncing}>
+      <AppStatus
+        brand={service.id}
+        dot={dot}
+        tone={syncing ? 'strong' : 'quiet'}
+      >
         {serviceStatusText(service, state, profile, stopped)}
         {live && lastSyncedAt !== null ? (
           <LocalMoment at={lastSyncedAt} style="at" />

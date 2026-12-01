@@ -28,6 +28,8 @@ function run(
     /** The auth callback's welcome cookie: this sign-in created the account */
     newAccount?: boolean;
     throws?: boolean;
+    /** `localStorage` itself threw (the script's `s=null`) */
+    noStorage?: boolean;
     year?: number;
   }> = {},
 ) {
@@ -38,24 +40,26 @@ function run(
       void attributes.set(name, value),
   };
   const removed: string[] = [];
-  const storage = options.throws
-    ? {
-        getItem: () => {
-          throw new Error('blocked');
-        },
-        removeItem: () => {
-          throw new Error('blocked');
-        },
-      }
-    : {
-        getItem: (key: string) =>
-          (key === PROMPT_HINT_KEY
-            ? options.prompt
-            : key === WEEK_HINT_KEY
-              ? options.week
-              : options.stored) ?? null,
-        removeItem: (key: string) => void removed.push(key),
-      };
+  const storage = options.noStorage
+    ? null
+    : options.throws
+      ? {
+          getItem: () => {
+            throw new Error('blocked');
+          },
+          removeItem: () => {
+            throw new Error('blocked');
+          },
+        }
+      : {
+          getItem: (key: string) =>
+            (key === PROMPT_HINT_KEY
+              ? options.prompt
+              : key === WEEK_HINT_KEY
+                ? options.week
+                : options.stored) ?? null,
+          removeItem: (key: string) => void removed.push(key),
+        };
   applyHtmlHints(
     root,
     path,
@@ -176,6 +180,7 @@ describe('show library hint (the first-tracking prompt)', () => {
 
   it('survives storage that throws, and keeps the prompt (no hint can ever be written)', () => {
     expect(run('/136315', { throws: true }).attributes).toEqual({});
+    expect(run('/136315', { noStorage: true }).attributes).toEqual({});
   });
 });
 

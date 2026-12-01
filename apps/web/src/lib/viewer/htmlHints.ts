@@ -147,8 +147,9 @@ export function applyHtmlHints(
       listed(read(promptKey, promptVersion, user))
     ) {
       noPrompt();
-    } else if (!newAccount && !library) {
-      // read without a throw, so a hint would be kept here: the page writes it
+    } else if (storage && !newAccount && !library) {
+      // storage that reads would keep a hint: the page writes it (without
+      // storage none ever comes, and the prompt stays)
       root.setAttribute('data-show-prompt', 'unknown');
     }
   } catch {

@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 3,030 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 3,034 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -57,13 +57,13 @@ describe('the pre-paint script (inlined in every document)', () => {
     });
     // The one pinned limit: grow it only on purpose. Per hint
     // (minified): cookie read 163, Home (and its This week hint, 48)/show
-    // prompt (85 of it: the unknown library, the welcome cookie's new
-    // account)/Stats/Plex 1,156, region
+    // prompt (89 of it: the unknown library, the welcome cookie's new
+    // account)/Stats/Plex 1,160, region
     // about 830 (its line carries the English "the" rule; 26 keep it to
     // Discover, off every other first paint), the signed-in
     // rule and owner/visitor about 430, the wrapper (keys, storage, the
     // stylesheet helpers, the header's handle and flat-glass flag) about 430.
-    expect(code.length).toBeLessThanOrEqual(3030);
+    expect(code.length).toBeLessThanOrEqual(3034);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

@@ -263,17 +263,13 @@ export const watchedPage = (
     items: ordered.slice(offset, next),
     nextCursor: next < ordered.length ? String(next) : null,
   };
-  if (!fromParam || cursor || !bounded) {
+  // As the API: only an empty first page of a filtered range looks outside it
+  if (!fromParam || cursor || !bounded || page.items.length > 0) {
     return page;
   }
   // newest first: the oldest after the range is the last one above it
   const after = sourced.filter((item) => item.watchedAt > end);
-  const before = sourced.find((item) => item.watchedAt < start);
-  return {
-    ...page,
-    newer: after.at(-1)?.watchedAt ?? null,
-    older: before?.watchedAt ?? null,
-  };
+  return { ...page, newer: after.at(-1)?.watchedAt ?? null };
 };
 
 // /stats/years and /stats/:year/daily

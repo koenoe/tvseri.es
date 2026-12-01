@@ -17,8 +17,8 @@ vi.mock('@/lib/api/client', () => ({
   apiFetch: (...args: unknown[]) => apiFetch(...args),
 }));
 
-/** The 20 reads a filtered page may take (pages.ts: FILTERED_READS) */
-const FILTERED_READS = 20;
+/** The 50 reads a filtered page may take (pages.ts: FILTERED_READS) */
+const FILTERED_READS = 50;
 
 const watched = (episodeNumber: number): WatchedItem => ({
   episodeNumber,
@@ -52,10 +52,10 @@ const emptyPageArb = fc.record({
 });
 const apiPagesArb = fc.oneof(
   fc.array(apiPageArb, { maxLength: 30, minLength: 1 }),
-  // a rare source: a long run of empty pages around the 20-read cap, then anything
+  // a rare source: a long run of empty pages around the 50-read cap, then anything
   fc
     .tuple(
-      fc.array(emptyPageArb, { maxLength: 22, minLength: 18 }),
+      fc.array(emptyPageArb, { maxLength: 52, minLength: 48 }),
       fc.array(apiPageArb, { maxLength: 4 }),
     )
     .map(([empty, rest]) => [...empty, ...rest]),
@@ -77,7 +77,7 @@ const serve = (pages: ApiPages) => {
 };
 
 describe('history-27: a filtered page holds a watch unless the source is done', () => {
-  it('reads on through empty pages until a watch, the end, or 20 reads', async () => {
+  it('reads on through empty pages until a watch, the end, or 50 reads', async () => {
     await fc.assert(
       fc.asyncProperty(
         apiPagesArb,

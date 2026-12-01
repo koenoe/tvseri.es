@@ -35,11 +35,11 @@ export type HistoryDiaryPage = Page<DiaryItem> &
 
 /**
  * A filtered read takes at most this many pages to find a watch: the API
- * reads a few thousand items a page for a source, so a rare one can answer
- * empty pages with a cursor, and the list's next read only fires as you
- * scroll, never for a page that added nothing
+ * reads up to 2,000 items a page for a source (100,000 in all), so a rare
+ * one can answer empty pages with a cursor, and the list's next read only
+ * fires as you scroll, never for a page that added nothing
  */
-const FILTERED_READS = 20;
+const FILTERED_READS = 50;
 
 /**
  * History, newest first. With `startDate` and `endDate` (ISO, both or

@@ -113,7 +113,6 @@ describe('loadHistoryPage: History’s pages, by source too', () => {
         items: [],
         newer,
         nextCursor: 'c1',
-        older: null,
       })
       .mockResolvedValueOnce({ items: [], nextCursor: null });
     const page = await loadHistoryPage({

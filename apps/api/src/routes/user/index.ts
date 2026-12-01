@@ -10,7 +10,6 @@ import {
   type HistoryPage,
   isImportOpen,
   isSyncTag,
-  MIN_WATCHED_AT,
   type User,
   type WatchedItem,
   type WatchSourceCounts,
@@ -399,28 +398,27 @@ app.get(
       ...result,
       items: forViewer(result.items, c.get('auth').user.id === user.id),
     };
-    // A filtered range's first page names the nearest watches from the
-    // source outside it, so a month it never touched can point to some
-    if (!query.from || query.cursor || !startDate || !endDate) {
+    // A filtered range's first page that holds nothing from the source names
+    // its nearest newer watch, so a month it never touched can point to it
+    // (the diary reads on to the older ones itself)
+    if (
+      !query.from ||
+      query.cursor ||
+      !startDate ||
+      !endDate ||
+      page.items.length > 0
+    ) {
       return c.json(page);
     }
-    const [newer, older] = await Promise.all([
+    const newer =
       endDate.getTime() < Date.now()
-        ? nearestWatchFrom({
+        ? await nearestWatchFrom({
             after: endDate.getTime(),
             from: query.from,
             userId: user.id,
           })
-        : null,
-      startDate.getTime() > MIN_WATCHED_AT
-        ? nearestWatchFrom({
-            before: startDate.getTime(),
-            from: query.from,
-            userId: user.id,
-          })
-        : null,
-    ]);
-    return c.json({ ...page, newer, older } satisfies HistoryPage);
+        : null;
+    return c.json({ ...page, newer } satisfies HistoryPage);
   },
 );
 

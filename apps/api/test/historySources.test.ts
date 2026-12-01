@@ -3,6 +3,7 @@ import { PLEX_PROVIDER_NAME, WATCH_SOURCES } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
+import { measureReads } from './readUnits';
 import { request } from './request';
 import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 import { withStream } from './stream';
@@ -232,29 +233,30 @@ describe('Came from filters the diary (?from=)', () => {
   });
 });
 
-// HS States 5: a month the source never touched says where its episodes are
+// HS States 5: a month the source never touched says where its next newer
+// episodes are (the diary reads on to the older ones itself)
 describe('a filtered month with nothing from the source', () => {
-  it('names the nearest watch from it on either side', async () => {
+  it('names the nearest newer watch from it', async () => {
     seedCases();
 
     const page = await history(`from=plex&${month(3)}`);
 
     expect(page.items).toEqual([]);
-    expect(page.older).toBe(at(2));
     expect(page.newer).toBe(at(6));
+    expect(page).not.toHaveProperty('older');
   });
 
-  it('is null on a side with nothing from the source', async () => {
+  it('is null with nothing newer from the source', async () => {
     seedCases();
 
     const page = await history(`from=prime-sync&${month(7)}`);
 
     expect(page.items).toEqual([]);
-    expect(page.older).toBe(at(4));
     expect(page.newer).toBeNull();
   });
 
-  it('names the next newer one on a jump that lands before the month', async () => {
+  // The diary opens on the month the page holds: no look outside it
+  it('names nothing when the range holds a watch from the source', async () => {
     seedCases();
 
     // A jump: everything up to the end of March
@@ -263,8 +265,7 @@ describe('a filtered month with nothing from the source', () => {
     );
 
     expect(page.items.map((item) => item.episodeNumber)).toEqual([2]);
-    expect(page.newer).toBe(at(6));
-    expect(page.older).toBeNull();
+    expect(page).not.toHaveProperty('newer');
   });
 
   it('only on the first page of a filtered range', async () => {
@@ -275,7 +276,29 @@ describe('a filtered month with nothing from the source', () => {
 
     expect(unfiltered).not.toHaveProperty('newer');
     expect(unranged).not.toHaveProperty('newer');
-    expect(unranged).not.toHaveProperty('older');
+  });
+
+  // A rare source on a long history: each page reads a bounded slice and
+  // hands back a cursor, rather than thousands of items three times over
+  it('reads at most 2,000 items for a page, and one look for the newer', async () => {
+    seedUser();
+    db.seed(
+      'Watched',
+      Array.from({ length: 5000 }, (_, index) =>
+        record(index + 1, at(3, 1) + index * 60_000, { source: 'here' }),
+      ),
+    );
+
+    const { report, result } = await measureReads(() =>
+      history(`from=plex&limit=100&${month(3)}`),
+    );
+
+    expect(result.items).toEqual([]);
+    expect(result.nextCursor).not.toBeNull();
+    expect(result.newer).toBeNull();
+    // 2,000 items for the page (a first read of 100, then 250 a read), one
+    // read for the newer look (nothing after March)
+    expect(report.commands.QueryCommand).toBe(10);
   });
 });
 

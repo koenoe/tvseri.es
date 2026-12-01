@@ -98,19 +98,17 @@ export type WatchedItem = Readonly<v.InferOutput<typeof WatchedItemSchema>>;
  * only the owner's carry `importId`.
  *
  * With `?from=<WatchSource>` only that source's watches: a page holds up to
- * `limit` of them, read from at most a few thousand items, so a short or
- * even empty page with a `nextCursor` is normal (read on). The first page
- * (no cursor) of a filtered range (`start_date` and `end_date`) also says
- * where the source's nearest watches outside it are, for a month it never
- * touched (HS States 5).
+ * `limit` of them, read from at most 2,000 items, so a short or even empty
+ * page with a `nextCursor` is normal (read on). An empty first page (no
+ * cursor) of a filtered range (`start_date` and `end_date`) also says where
+ * the source's nearest newer watch outside it is, for a month it never
+ * touched (HS States 5); the diary reads on to the older ones itself.
  */
 export type HistoryPage = Readonly<{
   items: ReadonlyArray<WatchedItem>;
   nextCursor: string | null;
   /** `watchedAt` of the oldest watch from the source after `end_date`; null: none */
   newer?: number | null;
-  /** `watchedAt` of the newest watch from the source before `start_date`; null: none */
-  older?: number | null;
 }>;
 
 /**

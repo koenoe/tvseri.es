@@ -156,7 +156,7 @@ describe('history-21, -25: filtered pages', () => {
   });
 
   it('read on past the scan cap: an empty page with a cursor, then the rest', async () => {
-    const rare = 5300;
+    const rare = 2300;
     seed(
       Array.from({ length: rare }, (_, index) =>
         record(index + 1, BASE + index * 60_000, {
@@ -182,7 +182,7 @@ describe('history-21, -25: filtered pages', () => {
 });
 
 describe('history-26: the nearest watch from a source', () => {
-  it('is the oldest after, or the newest before, among the source’s watches', async () => {
+  it('is the oldest after, among the source’s watches', async () => {
     await fc.assert(
       fc.asyncProperty(
         historyArb(80),
@@ -200,21 +200,17 @@ describe('history-26: the nearest watch from a source', () => {
             .filter((item) => watchSourceOf(item) === from)
             .map((item) => item.watchedAt);
           const after = times.filter((time) => time > at);
-          const before = times.filter((time) => time < at);
           expect(
             await nearestWatchFrom({ after: at, from, userId: USER_ID }),
           ).toBe(after.length ? Math.min(...after) : null);
-          expect(
-            await nearestWatchFrom({ before: at, from, userId: USER_ID }),
-          ).toBe(before.length ? Math.max(...before) : null);
         },
       ),
     );
   });
 });
 
-describe('history-26: a filtered range’s first page names the nearest watches outside it', () => {
-  it('newer: the source’s oldest watch after the range; older: its newest before; neither on a later page', async () => {
+describe('history-26: a filtered range’s empty first page names the nearest newer watch outside it', () => {
+  it('newer: the source’s oldest watch after the range, only on an empty first page; never older', async () => {
     await fc.assert(
       fc.asyncProperty(
         historyArb(60),
@@ -231,22 +227,20 @@ describe('history-26: a filtered range’s first page names the nearest watches 
           const first = (await (
             await request(`/user/${USER_ID}/watched?${query}`, { as: USER_ID })
           ).json()) as {
+            items: ReadonlyArray<unknown>;
             newer?: number | null;
             nextCursor: string | null;
-            older?: number | null;
           };
-          if (!range) {
+          expect(first).not.toHaveProperty('older');
+          if (!range || first.items.length > 0) {
             expect(first).not.toHaveProperty('newer');
-            expect(first).not.toHaveProperty('older');
-            return;
+          } else {
+            const after = records
+              .filter((item) => watchSourceOf(item) === from)
+              .map((item) => item.watchedAt)
+              .filter((at) => at > range.endDate.getTime());
+            expect(first.newer).toBe(after.length ? Math.min(...after) : null);
           }
-          const times = records
-            .filter((item) => watchSourceOf(item) === from)
-            .map((item) => item.watchedAt);
-          const after = times.filter((at) => at > range.endDate.getTime());
-          const before = times.filter((at) => at < range.startDate.getTime());
-          expect(first.newer).toBe(after.length ? Math.min(...after) : null);
-          expect(first.older).toBe(before.length ? Math.max(...before) : null);
           if (later && first.nextCursor) {
             query.set('cursor', first.nextCursor);
             const next = await (

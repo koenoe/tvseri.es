@@ -657,14 +657,18 @@ const sourceFilter = (source: WatchSource) => {
   }
 };
 
-/** Items a source-filtered read evaluates per Query: a page of any source */
+/**
+ * Items a source-filtered read evaluates per Query after its first, which
+ * asks only for the page's room (a source that is most of the history fills
+ * it without reading past it)
+ */
 const SOURCE_READ_PAGE = 250;
 /**
  * At most this many items (any source) are read for one filtered page or
  * one nearest-watch look: a rare source on a long history returns a short
- * page, even an empty one, with a cursor to read on from
+ * page, even an empty one, with a cursor to read on from (the web reads on)
  */
-const SOURCE_SCAN_CAP = 5000;
+const SOURCE_SCAN_CAP = 2000;
 
 /** The gsi2 key of a stored item: where a read that stops after it carries on */
 const historyKeyOf = (item: Readonly<Record<string, AttributeValue>>) =>
@@ -729,7 +733,11 @@ export const getWatchedFrom = async (
   let scanned = 0;
   while (true) {
     const page = await client.send(
-      new QueryCommand({ ...query, ExclusiveStartKey: start }),
+      new QueryCommand({
+        ...query,
+        ExclusiveStartKey: start,
+        Limit: scanned === 0 ? Math.min(limit, SOURCE_READ_PAGE) : query.Limit,
+      }),
     );
     scanned += page.ScannedCount ?? 0;
     const matched = page.Items ?? [];
@@ -752,29 +760,24 @@ export const getWatchedFrom = async (
 };
 
 /**
- * When the nearest watch from a source outside a range was: the oldest after
- * `after`, or the newest before `before` (epoch ms), from one filtered read
- * that stops at the first; null when there is none, or none within
- * SOURCE_SCAN_CAP items
+ * When the source's oldest watch after `after` (epoch ms) was, from one
+ * filtered read that stops at the first; null when there is none, or none
+ * within SOURCE_SCAN_CAP items
  */
 export const nearestWatchFrom = async (
-  input: Readonly<{ userId: string; from: WatchSource }> &
-    (Readonly<{ after: number }> | Readonly<{ before: number }>),
+  input: Readonly<{ after: number; from: WatchSource; userId: string }>,
 ): Promise<number | null> => {
-  const newer = 'after' in input;
   let scanned = 0;
   for await (const page of queryPages(
     sourceQuery({
-      ascending: newer,
+      ascending: true,
       from: input.from,
       key: {
         ExpressionAttributeValues: marshall({
-          ':at': newer ? input.after : input.before,
+          ':at': input.after,
           ':pk': historyIndexPk(input.userId),
         }),
-        KeyConditionExpression: newer
-          ? 'gsi2pk = :pk AND gsi2sk > :at'
-          : 'gsi2pk = :pk AND gsi2sk < :at',
+        KeyConditionExpression: 'gsi2pk = :pk AND gsi2sk > :at',
       },
     }),
   )) {

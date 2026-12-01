@@ -32,11 +32,20 @@ import {
 import { NeedsYouFlashContext } from './motion/NeedsYouFlash';
 
 type Accordion = Readonly<{
+  /**
+   * A row's next step opened it and asked for its body's action to be
+   * pointed at (`n` tells one ask from the next); null once a toggle is
+   * pressed
+   */
+  asked: Readonly<{ app: AppBrand; n: number }> | null;
   /** The viewer's own pick; null until they press a toggle */
   chosen: AppBrand | '' | null;
   /** The card that opens on its own (the server's pick) */
   needsYou: Promise<AppBrand | ''>;
+  /** A toggle's press: opens `app` ('' shuts all), calling off any ask */
   choose: (app: AppBrand | '') => void;
+  /** A next step's press: opens `app`, pointing at its action with `flash` */
+  reveal: (app: AppBrand, flash: boolean) => void;
 }>;
 
 const AccordionContext = createContext<Accordion | null>(null);
@@ -44,37 +53,54 @@ const AccordionContext = createContext<Accordion | null>(null);
 const useAccordion = (): Accordion => {
   const value = use(AccordionContext);
   if (!value) {
-    throw new Error('Wrap the app cards in <AppsAccordion>');
+    throw new Error('Wrap the app rows in <AppsAccordion>');
   }
   return value;
 };
 
-/** The open card: the viewer's pick, else the one that needs them */
+/** The open row: the viewer's pick, else the one that needs them */
 const useOpen = (): Readonly<{
+  asked: Accordion['asked'];
   choose: Accordion['choose'];
   /** Nobody has pressed a toggle: the server's pick still holds */
   untouched: boolean;
   open: AppBrand | '';
+  reveal: Accordion['reveal'];
 }> => {
-  const { choose, chosen, needsYou } = useAccordion();
-  // Read inside each card's own boundary, which streams after the
+  const { asked, choose, chosen, needsYou, reveal } = useAccordion();
+  // Read inside each row's own boundary, which streams after the
   // statuses this waits on are read anyway
-  return { choose, open: chosen ?? use(needsYou), untouched: chosen === null };
+  return {
+    asked,
+    choose,
+    open: chosen ?? use(needsYou),
+    reveal,
+    untouched: chosen === null,
+  };
 };
 
 /**
- * Which app card is open: one at a time, and at first only a card that
- * needs the viewer (`appNeedingYou`). The cards themselves stay
+ * Which app row is open: one at a time, and at first only a row that
+ * needs the viewer (`appNeedingYou`). The rows themselves stay
  * server-rendered children; only this state and the toggles are client.
  */
 export function AppsAccordion({
   children,
   needsYou,
 }: Readonly<{ children: ReactNode; needsYou: Promise<AppBrand | ''> }>) {
-  const [chosen, choose] = useState<AppBrand | '' | null>(null);
+  const [chosen, setChosen] = useState<AppBrand | '' | null>(null);
+  const [asked, setAsked] = useState<Accordion['asked']>(null);
+  const choose = useCallback((app: AppBrand | '') => {
+    setChosen(app);
+    setAsked(null);
+  }, []);
+  const reveal = useCallback((app: AppBrand, flash: boolean) => {
+    setChosen(app);
+    setAsked((now) => (flash ? { app, n: (now?.n ?? 0) + 1 } : null));
+  }, []);
   const value = useMemo<Accordion>(
-    () => ({ choose, chosen, needsYou }),
-    [chosen, needsYou],
+    () => ({ asked, choose, chosen, needsYou, reveal }),
+    [asked, choose, chosen, needsYou, reveal],
   );
   return <AccordionContext value={value}>{children}</AccordionContext>;
 }
@@ -86,6 +112,26 @@ export const appToggleId = (app: AppBrand) => `${app}-toggle`;
 
 /** The longer fold (opening): the pressed header is held for its length */
 const FOLD_MS = FOLD_OPEN_TIMING.height.duration * 1000;
+
+/**
+ * A row's open state and its next step's way in (`RowTrailView`): `reveal`
+ * opens the row, holding the pressed row in place as the toggle does, and
+ * with `flash` rings the body's matching action once the fold has ended.
+ */
+export function useAppRow(app: AppBrand): Readonly<{
+  open: boolean;
+  reveal: (pressed: Element, flash: boolean) => void;
+}> {
+  const { open, reveal } = useOpen();
+  const revealHere = useCallback(
+    (pressed: Element, flash: boolean) => {
+      holdInPlace(pressed, FOLD_MS);
+      reveal(app, flash);
+    },
+    [app, reveal],
+  );
+  return { open: open === app, reveal: revealHere };
+}
 
 /**
  * "Open" while closed, "Hide" while open, cross-fading in one width; the
@@ -130,34 +176,42 @@ const BODY_SHUT = {
 } as const;
 
 /**
- * The card's body, kept mounted: it folds open and shut as the calendar's No
+ * The row's body, kept mounted: it folds open and shut as the calendar's No
  * date yet does (`components/motion/fold`), and a shut one is inert. Every
- * card arrives shut, as its header-only placeholder, so nothing below jumps;
- * the one that needs the viewer then plays its fold open and, once it has
- * ended, flashes round its primary action (`FlashTarget`). A press on any
- * toggle first calls that off.
+ * row arrives shut, as its placeholder, so nothing below jumps; the one
+ * that needs the viewer then plays its fold open and, once it has ended,
+ * flashes round its primary action (`FlashTarget`), as a row opened by its
+ * next step does. A press on any toggle first calls that off.
  */
 export function AppBody({
   app,
   children,
 }: Readonly<{ app: AppBrand; children: ReactNode }>) {
-  const { open, untouched } = useOpen();
+  const { asked, open, untouched } = useOpen();
   const reduced = useReducedMotion();
   const opened = open === app;
   // Opened by the server's pick, not a press: its fold is the arrival
   const [arrivedOpen] = useState(opened && untouched);
+  // A next step's ask for this row: each new one may ring again
+  const ask = asked?.app === app ? asked.n : 0;
   const [flash, setFlash] = useState<'due' | 'done' | 'none'>('none');
+  const [flashFor, setFlashFor] = useState(ask);
+  if (flashFor !== ask) {
+    setFlashFor(ask);
+    setFlash('none');
+  }
+  const pointing = (arrivedOpen && untouched) || ask > 0;
   const shutTiming = reduced ? FOLD_SNAP : FOLD_SHUT_TIMING;
   const openTiming = reduced ? FOLD_SNAP : FOLD_OPEN_TIMING;
   const transition = opened ? openTiming : shutTiming;
   const settled = useCallback(() => {
-    if (arrivedOpen && opened && untouched) {
+    if (opened && pointing) {
       setFlash((now) => (now === 'none' ? 'due' : now));
     }
-  }, [arrivedOpen, opened, untouched]);
+  }, [opened, pointing]);
   const flashValue = useMemo(
-    () => ({ due: flash === 'due' && untouched, end: () => setFlash('done') }),
-    [flash, untouched],
+    () => ({ due: flash === 'due' && pointing, end: () => setFlash('done') }),
+    [flash, pointing],
   );
   return (
     <m.div

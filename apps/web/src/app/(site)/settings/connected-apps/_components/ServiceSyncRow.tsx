@@ -14,6 +14,7 @@ import LocalMoment from '../../_components/LocalMoment';
 import { MD_BUTTON } from '../../_lib/appButtons';
 import { appErrorText } from '../_lib/appState';
 import {
+  asksHowFarBack,
   isSyncing,
   type SyncLine,
   syncLine,
@@ -135,8 +136,7 @@ export default function ServiceSyncRow({
 }>) {
   const service = useConnectedService();
   const syncing = isSyncing(sync);
-  // Only a first sync not yet started asks how far back
-  const asks = syncNow && lastSyncedAt === null && sync === null;
+  const asks = asksHowFarBack(syncNow, lastSyncedAt === null, sync);
   const [scope, setScope] = useState<SyncScopeChoice | null>(null);
   const chosenScope = useCallback(
     (): SyncScopeChoice =>

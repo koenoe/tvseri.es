@@ -57,6 +57,21 @@ describe('plexCardPlan', () => {
     expect(plexCardPlan({ ...CONNECTED, recent: [] }).spotlight).toBeNull();
   });
 
+  it('hands the row this week’s scrobbles as moments only', () => {
+    const earlier = {
+      ...LATEST,
+      episodeNumber: 1,
+      watchedAt: 1_761_000_000_000,
+    };
+    expect(
+      plexCardPlan({ ...CONNECTED, week: [LATEST, earlier] }).panel.weekMarks,
+    ).toEqual([1_762_000_000_000, 1_761_000_000_000]);
+    // an API a build behind has no week: no bars, so no count
+    expect(
+      plexCardPlan({ ...CONNECTED, week: undefined }).panel.weekMarks,
+    ).toEqual([]);
+  });
+
   it('draws a card that isn’t connected with nothing to show', () => {
     expect(plexCardPlan({ connected: false })).toEqual({
       panel: {
@@ -67,6 +82,7 @@ describe('plexCardPlan', () => {
         onlyAccountId: null,
         paused: false,
         urlWorks: true,
+        weekMarks: [],
       },
       spotlight: null,
     });

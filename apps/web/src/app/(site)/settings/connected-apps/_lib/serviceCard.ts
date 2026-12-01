@@ -9,6 +9,7 @@ import {
   browserSupport,
 } from '@/lib/extension/browserSupport';
 import { isLive } from './appState';
+import { scrobbleMarks } from './scrobbleMarks';
 import { serviceLook, serviceStateFrom } from './serviceState';
 
 /**
@@ -49,7 +50,20 @@ export type ServiceCardPlan = Readonly<{
   status: ServiceCardStatus;
   /** Whether Sync now shows (canSyncNow: the first sync, or an admin) */
   syncNow: boolean;
+  /**
+   * When each of the live link's last 8 days of marks was watched, for the
+   * row's "N this week" (counted as the bars count, in the viewer's zone):
+   * moments only, never the marks themselves
+   */
+  weekMarks: ReadonlyArray<number>;
 }>;
+
+/** The marks the week's bars count (`scrobbleMarks`), as moments */
+export const watchedMoments = (
+  recent: ReadonlyArray<RecentScrobble>,
+  week: ReadonlyArray<RecentScrobble>,
+): ReadonlyArray<number> =>
+  scrobbleMarks(recent, week).map(({ watchedAt }) => watchedAt);
 
 /** Key by key, so nothing else in the status is serialised to the client */
 export const toCardStatus = (status: ConnectionStatus): ServiceCardStatus => ({
@@ -88,5 +102,6 @@ export function serviceCardPlan(
     spotlight: live ? (status.recent[0] ?? null) : null,
     status: toCardStatus(status),
     syncNow: status.connected && canSyncNow(role, status.lastSyncedAt),
+    weekMarks: live ? watchedMoments(status.recent, status.week) : [],
   };
 }

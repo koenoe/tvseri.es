@@ -19,6 +19,16 @@ export const isSyncing = (sync: Sync): boolean =>
   (sync?.state === 'queued' || sync?.state === 'running') && !sync.stalled;
 
 /**
+ * Only a first sync not yet asked for asks How far back: Sync now is then
+ * the link's next step. `firstSync`: no sync has run to the end.
+ */
+export const asksHowFarBack = (
+  syncNow: boolean,
+  firstSync: boolean,
+  sync: Sync,
+): boolean => syncNow && firstSync && sync === null;
+
+/**
  * The wait before the next status poll, `elapsed` ms after the sync was
  * asked for: most end within a minute, so often then, every 30s after.
  */

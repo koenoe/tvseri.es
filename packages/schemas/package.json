@@ -10,6 +10,10 @@
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vitest": "5.1.2"
   },
+  "exports": {
+    ".": "./src/index.ts",
+    "./duration": "./src/duration.ts"
+  },
   "main": "./src/index.ts",
   "name": "@tvseri.es/schemas",
   "peerDependencies": {

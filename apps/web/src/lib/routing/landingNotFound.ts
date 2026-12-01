@@ -1,7 +1,7 @@
 import { LANDING_SLUGS, LANDING_TYPES } from '@tvseri.es/constants';
-// the one file, not the barrel: `next.config.ts` loads this in plain Node,
-// and the barrel pulls in modules it can't load there
-import { DURATION_BUCKETS } from '@tvseri.es/schemas/src/duration';
+// the lengths' own entry, not the barrel: `next.config.ts` loads this in
+// plain Node, and the barrel pulls in modules it can't load there
+import { DURATION_BUCKETS } from '@tvseri.es/schemas/duration';
 
 /** Escapes a slug for a path-to-regexp pattern (slugs are `[a-z0-9-]` today) */
 const escapeSlug = (slug: string) =>

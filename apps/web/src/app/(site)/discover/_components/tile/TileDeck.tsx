@@ -26,8 +26,8 @@ const SIZES = { fromLg: '88px', regular: '88px', short: '72px' } as const;
 
 export type DeckSize = keyof typeof DECK;
 
-/** Three posters fanned at the top of a lens tile (decorative) */
-export default function LensDeck({
+/** Three posters fanned at the top of a hub tile (decorative) */
+export default function TileDeck({
   loading,
   posters,
   size,

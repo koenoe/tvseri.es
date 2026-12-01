@@ -18,28 +18,28 @@ beforeEach(() => {
   vi.mocked(cacheLife).mockClear();
 });
 const {
-  getDecadeLens,
-  getDurationLens,
-  getNetworkLens,
-  getThemeLens,
-  getWhereLens,
-} = await import('./lenses');
+  getDecadeHubTiles,
+  getDurationHubTiles,
+  getNetworkHubTiles,
+  getThemeHubTiles,
+  getWhereHubTiles,
+} = await import('./loaders');
 const { getAllTimeFavourites } = await import('./rows');
 
 describe('hub data when the API fails', () => {
   it('gives Duration and All-time favourites Unavailable', async () => {
     apiFetch.mockRejectedValue(new ApiError(503));
-    await expect(getDurationLens()).resolves.toEqual(UNAVAILABLE);
+    await expect(getDurationHubTiles()).resolves.toEqual(UNAVAILABLE);
     await expect(getAllTimeFavourites()).resolves.toEqual(UNAVAILABLE);
   });
 
   it('keeps every other section: their art is stored, only counts are read', async () => {
     apiFetch.mockRejectedValue(new ApiError(503));
     const [decade, where, network, theme] = await Promise.all([
-      getDecadeLens(),
-      getWhereLens(),
-      getNetworkLens(),
-      getThemeLens(),
+      getDecadeHubTiles(),
+      getWhereHubTiles(),
+      getNetworkHubTiles(),
+      getThemeHubTiles(),
     ]);
     for (const tiles of [
       decade,
@@ -88,7 +88,7 @@ describe('hub data when the API fails', () => {
     const fetchLogo = vi
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('offline'));
-    const network = await getNetworkLens();
+    const network = await getNetworkHubTiles();
     fetchLogo.mockRestore();
     expect(network.map((tile) => [tile.name, tile.wordmark])).toEqual([
       ['Apple TV', undefined],
@@ -119,7 +119,7 @@ describe('hub data when the API fails', () => {
       }
       return Promise.reject(new ApiError(503));
     });
-    const { country } = await getWhereLens();
+    const { country } = await getWhereHubTiles();
     expect(country.at(-1)).toMatchObject({
       href: '/country',
       name: 'All 2 countries',
@@ -127,7 +127,7 @@ describe('hub data when the API fails', () => {
 
     apiFetch.mockReset();
     apiFetch.mockRejectedValue(new ApiError(503));
-    const failed = await getWhereLens();
+    const failed = await getWhereHubTiles();
     expect(failed.country.at(-1)).toMatchObject({ name: 'All countries' });
   });
 
@@ -145,7 +145,7 @@ describe('hub data when the API fails', () => {
           })
         : Promise.reject(new ApiError(503)),
     );
-    const decade = await getDecadeLens();
+    const decade = await getDecadeHubTiles();
     expect(decade[4]).toMatchObject({
       line: '2,330 series',
       name: 'Before 1990',

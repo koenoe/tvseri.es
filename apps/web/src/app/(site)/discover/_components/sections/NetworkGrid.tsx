@@ -3,9 +3,8 @@ import type { ReactNode } from 'react';
 
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
-
+import type { HubTileView } from '../../_data/hubTileModel';
 import { NETWORK_TILES } from '../../_data/hubTiles';
-import type { LensTileView } from '../../_data/lensModel';
 import TileGhost from '../tile/TileGhost';
 
 /** A network tile's height on desktop: 60 shorter than Duration's */
@@ -18,7 +17,7 @@ const STRIP_CARD =
   'flex h-20 flex-col items-center justify-center gap-2 rounded-12 bg-white/4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]';
 
 /** A phone's network: its logo (or name) and count, no art, like a streaming-service picker */
-export function NetworkLogo({ tile }: Readonly<{ tile: LensTileView }>) {
+export function NetworkLogo({ tile }: Readonly<{ tile: HubTileView }>) {
   const { wordmark } = tile;
   return (
     <Link className={STRIP_CARD} href={tile.href}>

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-
+import {
+  buildDecadeTiles,
+  buildDurationTiles,
+  buildLinkTiles,
+  countKey,
+  wordmarkNetwork,
+} from './hubTileModel';
 import {
   COUNTRY_TILES,
   DECADE_TILES,
@@ -7,13 +13,6 @@ import {
   NETWORK_TILES,
   THEME_TILES,
 } from './hubTiles';
-import {
-  buildDecadeTiles,
-  buildDurationTiles,
-  buildLinkTiles,
-  countKey,
-  wordmarkNetwork,
-} from './lensModel';
 
 const TMDB = 'https://image.tmdb.org/t/p';
 

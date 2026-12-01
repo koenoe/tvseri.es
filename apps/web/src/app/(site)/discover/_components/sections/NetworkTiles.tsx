@@ -1,13 +1,13 @@
 import { SECTION_GLYPHS } from '../../_data/hubTiles';
-import { getNetworkLens } from '../../_data/lenses';
-import LensTile from '../tile/LensTile';
+import { getNetworkHubTiles } from '../../_data/loaders';
+import HubTile from '../tile/HubTile';
 import NetworkGrid, { NETWORK_TILE_HEIGHT, NetworkLogo } from './NetworkGrid';
 
-/** The network tiles (counts and wordmarks from the API, `getNetworkLens`) */
+/** The network tiles (counts and wordmarks from the API, `getNetworkHubTiles`) */
 export default async function NetworkTiles() {
-  const tiles = await getNetworkLens();
+  const tiles = await getNetworkHubTiles();
   const desktop = tiles.map((tile) => (
-    <LensTile
+    <HubTile
       calmGlyph={SECTION_GLYPHS.network}
       className={NETWORK_TILE_HEIGHT}
       deck="short"

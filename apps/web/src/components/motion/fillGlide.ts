@@ -97,8 +97,7 @@ export function glideFill(
 const pressedIn = new WeakMap<Element, HTMLElement>();
 
 /**
- * For an item that follows its own state (a `SegmentedItem`, a Discover
- * lens tab): its fill glides from the item pressed before in the same
+ * For an item that follows its own state (a `SegmentedItem`): its fill glides from the item pressed before in the same
  * group (not on mount); a press mid-glide glides on from where the fill is
  * drawn. The item is the ref's element; the group is its parent
  */

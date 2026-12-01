@@ -126,7 +126,7 @@ export const ROW_LOOKS: Readonly<Record<RowLook, string>> = {
   home: THICK_ARROWS,
   /** a hub section: 24 + the track's 4px from the header to the cards */
   hub: `${HUB_LINE} md:[--row-rail-pt:28px]`,
-  /** a lens tile's row opened in place: 16 + 4 */
+  /** a hub tile's row opened in place: 16 + 4 */
   hubOpen: `${HUB_LINE} md:[--row-rail-pt:20px] ${HUB_POSTERS}`,
   hubPoster: `${HUB_LINE} md:[--row-rail-pt:28px] ${HUB_POSTERS}`,
   /**

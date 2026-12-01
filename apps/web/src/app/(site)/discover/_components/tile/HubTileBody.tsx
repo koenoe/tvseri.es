@@ -9,9 +9,9 @@ import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import cn from '@/lib/cn';
 
-import type { LensTileView } from '../../_data/lensModel';
-import LensDeck, { type DeckSize } from './LensDeck';
-import { type LensTileSize, tileCaption } from './tileStyles';
+import type { HubTileView } from '../../_data/hubTileModel';
+import TileDeck, { type DeckSize } from './TileDeck';
+import { type HubTileSize, tileCaption } from './tileStyles';
 
 /** The fade from the foot, under the name */
 const FADE =
@@ -19,14 +19,14 @@ const FADE =
 
 const LINE_GLYPH = { clock: clockGlyph, layers: seasonGlyph } as const;
 
-const SIZES: Readonly<Record<LensTileSize, string>> = {
+const SIZES: Readonly<Record<HubTileSize, string>> = {
   big: '(min-width: 768px) 592px, calc(100vw - 64px)',
   // Duration's long haul is the widest (344 at 1216); a phone's widest is 224
   compact: '(min-width: 768px) 344px, 224px',
   small: '(min-width: 768px) 296px, calc(50vw - 37px)',
 };
 
-const NAME: Readonly<Record<LensTileSize, string>> = {
+const NAME: Readonly<Record<HubTileSize, string>> = {
   big: 'text-title-2 md:text-title-1',
   compact: 'line-clamp-2 text-body md:text-title-3',
   small: 'line-clamp-2 text-body md:text-title-2',
@@ -37,7 +37,7 @@ const NAME: Readonly<Record<LensTileSize, string>> = {
  * height a stacked logo was too small to read): 30px on the big tile, 23 on
  * the others; a compact tile's name is smaller, so its wordmark keeps 23
  */
-const WORDMARK: Readonly<Record<LensTileSize, string>> = {
+const WORDMARK: Readonly<Record<HubTileSize, string>> = {
   big: 'h-[1.3cap]',
   compact: 'h-[1.3cap] md:h-5.75',
   small: 'h-[1.3cap]',
@@ -58,8 +58,8 @@ function TileWordmark({
 }: Readonly<{
   loading: 'eager' | 'lazy';
   name: string;
-  size: LensTileSize;
-  wordmark: NonNullable<LensTileView['wordmark']>;
+  size: HubTileSize;
+  wordmark: NonNullable<HubTileView['wordmark']>;
 }>) {
   const height = WORDMARK_HEIGHT_2X;
   const width = Math.round(height * wordmark.ratio);
@@ -84,13 +84,13 @@ function TileWordmark({
 }
 
 /**
- * What a lens tile shows: its backdrop dimmed under a dark fade, a fanned
+ * What a hub tile shows: its backdrop dimmed under a dark fade, a fanned
  * deck of three posters, or a calm icon; the name and one meta line at the
  * bottom (a network's white wordmark in the name's place where it has one);
  * a 1px ring that turns 2px white on hover. Hover lifts the dimming and
  * grows the picture 2% (opacity and transform only).
  */
-export default function LensTileBody({
+export default function HubTileBody({
   calmGlyph,
   deck = 'regular',
   loading,
@@ -101,8 +101,8 @@ export default function LensTileBody({
   /** Network's shorter tiles take the shorter fan */
   deck?: DeckSize;
   loading: 'eager' | 'lazy';
-  size: LensTileSize;
-  tile: LensTileView;
+  size: HubTileSize;
+  tile: HubTileView;
 }>) {
   const { look } = tile;
   const position =
@@ -131,7 +131,7 @@ export default function LensTileBody({
       ) : (
         <>
           {look.kind === 'deck' ? (
-            <LensDeck loading={loading} posters={look.posters} size={deck} />
+            <TileDeck loading={loading} posters={look.posters} size={deck} />
           ) : null}
           {look.kind === 'calm' ? (
             <Icon

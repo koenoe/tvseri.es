@@ -24,8 +24,8 @@ export type TileWordmark = Readonly<{
   silhouette: boolean;
 }>;
 
-/** What a lens tile draws: name, one meta line, its dress, and the page it opens */
-export type LensTileView = Readonly<{
+/** What a hub tile draws: name, one meta line, its dress, and the page it opens */
+export type HubTileView = Readonly<{
   /** the page it opens; also its key */
   href: string;
   name: string;
@@ -41,7 +41,7 @@ export type LensTileView = Readonly<{
 }>;
 
 /** A Duration tile: its bucket places it on the ruler (`DURATION_TILES[bucket].range`) */
-export type DurationLensTile = LensTileView &
+export type DurationHubTile = HubTileView &
   Readonly<{ bucket: DurationBucket }>;
 
 export type Art = Readonly<{
@@ -54,7 +54,7 @@ export const countKey = (source: CountSource): string =>
   'query' in source ? `query:${source.query}` : `${source.type}:${source.slug}`;
 
 /** A hand-picked dress: its stored TMDB paths, at the API's default sizes */
-const lookOf = (dress: TileDress): LensTileView['look'] => {
+const lookOf = (dress: TileDress): HubTileView['look'] => {
   switch (dress.kind) {
     case 'backdrop':
       return {
@@ -89,7 +89,7 @@ export const buildLinkTiles = (
   entries: ReadonlyArray<LinkTileEntry>,
   counts: ReadonlyMap<string, number>,
   wordmarks: ReadonlyMap<string, TileWordmark> = new Map(),
-): ReadonlyArray<LensTileView> =>
+): ReadonlyArray<HubTileView> =>
   entries.map((entry) => {
     const line =
       entry.line ??
@@ -109,7 +109,7 @@ export const buildLinkTiles = (
 export const buildDecadeTiles = (
   entries: ReadonlyArray<DecadeTileEntry>,
   before1990: number | undefined,
-): ReadonlyArray<LensTileView> =>
+): ReadonlyArray<HubTileView> =>
   entries.map((entry) => ({
     href: entry.slug ? landingPath('decade', entry.slug) : '/decade',
     line: entry.line ?? countLine(before1990),
@@ -154,7 +154,7 @@ const bucketOrder = (tile: DurationTileInput) =>
 export const buildDurationTiles = (
   tiles: ReadonlyArray<DurationTileInput>,
   entries: Readonly<Record<DurationBucket, DurationTileEntry>> = DURATION_TILES,
-): ReadonlyArray<DurationLensTile> =>
+): ReadonlyArray<DurationHubTile> =>
   [...tiles]
     // a tile whose list is under three shows is not offered: its landing
     // would hold one or two (the others take its place)
@@ -166,7 +166,7 @@ export const buildDurationTiles = (
       const posters = deckShows(tile.preview).map((show) => show.poster);
       // A tile whose preview has no art (or a deck under three posters)
       // draws the calm icon, never a blank box or a lopsided fan
-      const look: LensTileView['look'] =
+      const look: HubTileView['look'] =
         entry.dress === 'backdrop'
           ? backdrop
             ? {

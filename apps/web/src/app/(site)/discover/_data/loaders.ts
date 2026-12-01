@@ -18,6 +18,16 @@ import {
 import { getIndexChips } from '@/app/(site)/_discover/lists/lists';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import {
+  buildDecadeTiles,
+  buildDurationTiles,
+  buildLinkTiles,
+  countKey,
+  type DurationHubTile,
+  type HubTileView,
+  type TileWordmark,
+  wordmarkNetwork,
+} from './hubTileModel';
+import {
   COUNTRY_TILES,
   type CountSource,
   DECADE_TILES,
@@ -27,16 +37,6 @@ import {
   NETWORK_TILES,
   THEME_TILES,
 } from './hubTiles';
-import {
-  buildDecadeTiles,
-  buildDurationTiles,
-  buildLinkTiles,
-  countKey,
-  type DurationLensTile,
-  type LensTileView,
-  type TileWordmark,
-  wordmarkNetwork,
-} from './lensModel';
 
 /**
  * A missing count leaves that line out; the tile stays. Nothing here is
@@ -136,22 +136,22 @@ const countsOf = (entries: ReadonlyArray<LinkTileEntry>) =>
  * are the API's); the others lose just their counts (and Network its
  * wordmarks).
  */
-export async function getDurationLens(): Promise<
-  ReadonlyArray<DurationLensTile> | Unavailable
+export async function getDurationHubTiles(): Promise<
+  ReadonlyArray<DurationHubTile> | Unavailable
 > {
   const tiles = await getDurationTiles();
   return isUnavailable(tiles) ? tiles : buildDurationTiles(tiles);
 }
 
-export async function getDecadeLens(): Promise<ReadonlyArray<LensTileView>> {
+export async function getDecadeHubTiles(): Promise<ReadonlyArray<HubTileView>> {
   return buildDecadeTiles(DECADE_TILES, await before1990Count());
 }
 
 /** Country and language, a pair */
-export async function getWhereLens(): Promise<
+export async function getWhereHubTiles(): Promise<
   Readonly<{
-    country: ReadonlyArray<LensTileView>;
-    language: ReadonlyArray<LensTileView>;
+    country: ReadonlyArray<HubTileView>;
+    language: ReadonlyArray<HubTileView>;
   }>
 > {
   const [counts, countries] = await Promise.all([
@@ -172,7 +172,9 @@ export async function getWhereLens(): Promise<
   };
 }
 
-export async function getNetworkLens(): Promise<ReadonlyArray<LensTileView>> {
+export async function getNetworkHubTiles(): Promise<
+  ReadonlyArray<HubTileView>
+> {
   const [counts, wordmarks] = await Promise.all([
     countsOf(NETWORK_TILES),
     loadWordmarks(NETWORK_TILES),
@@ -180,6 +182,6 @@ export async function getNetworkLens(): Promise<ReadonlyArray<LensTileView>> {
   return buildLinkTiles(NETWORK_TILES, counts, wordmarks);
 }
 
-export async function getThemeLens(): Promise<ReadonlyArray<LensTileView>> {
+export async function getThemeHubTiles(): Promise<ReadonlyArray<HubTileView>> {
   return buildLinkTiles(THEME_TILES, await countsOf(THEME_TILES));
 }

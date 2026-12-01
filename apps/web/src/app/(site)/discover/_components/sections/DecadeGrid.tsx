@@ -6,7 +6,7 @@ import cn from '@/lib/cn';
 
 import { DECADE_TILES } from '../../_data/hubTiles';
 import TileGhost from '../tile/TileGhost';
-import type { LensTileSize } from '../tile/tileStyles';
+import type { HubTileSize } from '../tile/tileStyles';
 import Ruler from './Ruler';
 import { SNAP_ROW, SNAP_ROW_LEFT } from './snapRow';
 
@@ -60,7 +60,7 @@ const PLACES: Readonly<Record<string, Place>> = {
 const NEWEST = '2020s';
 
 /** The lead decade (2020s) is the big tile; the others small */
-export const decadeTileSize = (name: string): LensTileSize =>
+export const decadeTileSize = (name: string): HubTileSize =>
   name === NEWEST ? 'big' : 'small';
 
 /** A door's height: 150 on a phone; on desktop its grid cell's */

@@ -18,7 +18,7 @@ const WINDOW_MS = CACHE_LIFE.unavailable.sMaxAge * 1000;
 const PAGES = [
   // the hero's "N shows on TMDB" (`getLandingCount`)
   { marker: 'series on TMDB', url: '/genre/crime' },
-  // Duration, the default lens: the "Under 6 hours" tile's count from
+  // Duration, the default tab: the "Under 6 hours" tile's count from
   // `getDurationTiles` (the stub's 1104; tile names are static)
   { marker: '1,104 miniseries', url: '/discover' },
 ] as const;

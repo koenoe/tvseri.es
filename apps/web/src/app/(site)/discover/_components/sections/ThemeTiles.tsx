@@ -1,6 +1,6 @@
 import { SECTION_GLYPHS, THEME_TILES } from '../../_data/hubTiles';
-import { getThemeLens } from '../../_data/lenses';
-import LensTile from '../tile/LensTile';
+import { getThemeHubTiles } from '../../_data/loaders';
+import HubTile from '../tile/HubTile';
 import TileGhost from '../tile/TileGhost';
 import { THEME_GRID } from '../tile/tileStyles';
 
@@ -28,11 +28,11 @@ export function ThemeSkeleton() {
 
 /** Themes from TMDB's keywords: the big tile and four (a phone: one across, then two by two) */
 export default async function ThemeTiles() {
-  const tiles = await getThemeLens();
+  const tiles = await getThemeHubTiles();
   return (
     <div className={THEME_GRID}>
       {tiles.map((tile, index) => (
-        <LensTile
+        <HubTile
           calmGlyph={SECTION_GLYPHS.theme}
           className={cellOf(index)}
           key={tile.href}

@@ -6,9 +6,8 @@ import { arrowRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import RowLink from '@/components/ui/row/RowLink';
-
+import type { HubTileView } from '../../_data/hubTileModel';
 import { type LinkTileEntry, SECTION_GLYPHS } from '../../_data/hubTiles';
-import type { LensTileView } from '../../_data/lensModel';
 import TileGhost from '../tile/TileGhost';
 
 type Half = 'country' | 'language';
@@ -49,7 +48,7 @@ function HalfHead({
 }
 
 /** A phone row: the tile's art as a thumbnail, its name and count */
-export function WhereRow({ tile }: Readonly<{ tile: LensTileView }>) {
+export function WhereRow({ tile }: Readonly<{ tile: HubTileView }>) {
   const image = tile.look.kind === 'backdrop' ? tile.look.image : null;
   const position =
     tile.look.kind === 'backdrop'

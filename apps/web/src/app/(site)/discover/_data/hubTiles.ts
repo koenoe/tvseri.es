@@ -9,7 +9,7 @@ import {
 import type { Glyph } from '@/components/ui/icon/types';
 
 /**
- * The hub's hand-picked lens tiles: which countries,
+ * The hub's hand-picked tiles: which countries,
  * languages, networks, themes and decades get a tile, which show dresses
  * each one (TMDB id and image paths, stored here) and the hand-written
  * lines. Counts come from the API. Edit the lists here; nothing else
@@ -228,7 +228,7 @@ export const COUNTRY_TILES: ReadonlyArray<LinkTileEntry> = [
     dress: { kind: 'calm' },
     href: '/country',
     line: 'By where a series is made',
-    // "All 61 countries" once the /country index's list is known (`getWhereLens`)
+    // "All 61 countries" once the /country index's list is known (`getWhereHubTiles`)
     name: 'All countries',
   },
 ];

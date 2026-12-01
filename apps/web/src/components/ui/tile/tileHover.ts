@@ -9,7 +9,7 @@
  * `Row`'s rail keeps its padding for that (24px above and below, the gutters
  * at the ends).
  *
- * The lens tiles and the cast avatars keep their own hovers: gestures with a
+ * The hub tiles and the cast avatars keep their own hovers: gestures with a
  * reveal, not a tile.
  */
 

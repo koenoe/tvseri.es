@@ -62,7 +62,7 @@ function Face({
         {card.provider ? (
           // the network's wordmark is wide: drawn white a little taller than
           // the title's capitals and standing on its baseline (as on
-          // Discover's lens tiles), never squeezed into a square
+          // Discover's tiles), never squeezed into a square
           <NetworkWordmark
             alt={card.provider.name}
             className="h-[1.3cap] w-auto max-w-16 shrink-0"

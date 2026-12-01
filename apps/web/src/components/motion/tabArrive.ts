@@ -1,5 +1,5 @@
 /**
- * A tab's tiles arriving in place of another tab's (Discover's lens grids,
+ * A tab's tiles arriving in place of another tab's (Discover's tile grids,
  * a landing row's switch): each fades up (opacity and an 8px rise, 240ms)
  * as it is inserted, only under a `data-fade` ancestor, which the caller
  * sets once the viewer switches: never on the first paint, where it would

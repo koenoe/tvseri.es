@@ -64,3 +64,47 @@ export const recordOutcome = (code, outcome) =>
     ...outcomes,
     [code]: { at: Date.now(), ...outcome },
   }));
+
+/**
+ * Where a site request stands, as `request-state` says it (`phase`):
+ * `waiting` (held, the popup not showing it), `open` (the popup shows it),
+ * `sending` (Continue pressed, the link running), `failed` (the last link
+ * was refused, `reason` says why; a request still held can be tried
+ * again), `linked`, `declined` (Cancel or All services in the popup),
+ * `replaced` (a newer request took its place) and `gone` (expired, or never
+ * heard of). The site's contract: apps/web reads these
+ */
+export const REQUEST_PHASES = [
+  'waiting',
+  'open',
+  'sending',
+  'failed',
+  'linked',
+  'declined',
+  'replaced',
+  'gone',
+];
+
+/**
+ * The answer to `request-state`. `state` is the three-way answer of 0.5.2
+ * and before (`waiting` while held, `declined`, else `gone`), kept as it was
+ * for the site that reads only it
+ */
+export const requestState = ({ code, open, outcome, pending, sending }) => {
+  const held = pending?.code === code;
+  const state = held
+    ? 'waiting'
+    : outcome?.phase === 'declined'
+      ? 'declined'
+      : 'gone';
+  if (sending) {
+    return { phase: 'sending', state };
+  }
+  if (outcome?.phase === 'failed') {
+    return { phase: 'failed', reason: outcome.reason, state };
+  }
+  if (outcome?.phase === 'linked' || !held) {
+    return { phase: outcome?.phase ?? 'gone', state };
+  }
+  return { phase: open ? 'open' : 'waiting', state };
+};

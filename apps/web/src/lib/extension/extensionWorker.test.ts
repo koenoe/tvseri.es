@@ -1,4 +1,14 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+import { type ChromeRuntime, readRequestState } from './extension';
 
 /**
  * The extension's service worker (apps/extension/background.js), run as
@@ -603,6 +613,128 @@ describe('the site asking after its request', () => {
     });
     await handOver('1357');
     expect(await stateOf('1357')).toMatchObject({ state: 'waiting' });
+  });
+
+  /** Ends a link a test left running, so the next test starts clean */
+  let finishLink: (() => void) | null = null;
+  afterEach(async () => {
+    finishLink?.();
+    finishLink = null;
+    for (let turn = 0; turn < 5; turn++) {
+      await settle();
+    }
+  });
+
+  /** The site of today (0.5.2's contract) reads only `state` */
+  const todaysSite: ChromeRuntime = {
+    sendMessage: (_id, message, reply) => {
+      listeners.external[0]?.(
+        message,
+        { origin: 'https://www.tvseri.es' },
+        reply,
+      );
+    },
+  };
+
+  const LINK = { code: '4829', service: 'netflix', type: 'link' };
+
+  /** Each phase, reached as the viewer reaches it */
+  const PHASES: ReadonlyArray<
+    readonly [string, () => Promise<void>, Readonly<Record<string, unknown>>]
+  > = [
+    ['waiting', () => handOver('4829'), { phase: 'waiting', state: 'waiting' }],
+    [
+      'sending',
+      async () => {
+        await handOver('4829');
+        chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+        fetchMock.mockReturnValue(
+          new Promise((resolve) => {
+            finishLink = () =>
+              resolve(Response.json({ ok: false, reason: 'unavailable' }));
+          }),
+        );
+        listeners.internal[0]?.(LINK, { id: 'self' }, () => undefined);
+        await settle();
+      },
+      { phase: 'sending', state: 'waiting' },
+    ],
+    [
+      'linked',
+      async () => {
+        await handOver('4829');
+        chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+        fetchMock.mockResolvedValue(
+          Response.json({ ok: true, profile: 'Koen' }),
+        );
+        await fromPopup(LINK);
+      },
+      { phase: 'linked', state: 'gone' },
+    ],
+    [
+      'failed',
+      async () => {
+        await handOver('4829');
+        await fromPopup(LINK);
+      },
+      { phase: 'failed', reason: 'signed-out', state: 'waiting' },
+    ],
+    [
+      'declined',
+      async () => {
+        chrome.storage.session.data.set('outcomes', {
+          '4829': { at: Date.now(), phase: 'declined' },
+        });
+      },
+      { phase: 'declined', state: 'declined' },
+    ],
+    [
+      'replaced',
+      async () => {
+        await handOver('4829');
+        await handOver('7302', 'hbomax');
+      },
+      { phase: 'replaced', state: 'gone' },
+    ],
+    ['gone', async () => undefined, { phase: 'gone', state: 'gone' }],
+  ];
+
+  it.each(PHASES)('answers %s', async (_phase, reach, answer) => {
+    await reach();
+    expect(await stateOf('4829')).toEqual(answer);
+  });
+
+  // 0.5.3 ships before the site that reads `phase`: today's site must read
+  // every answer as it did
+  it.each(PHASES)(
+    'answers %s in words today’s site reads',
+    async (_phase, reach, answer) => {
+      await reach();
+      expect(await readRequestState(todaysSite, 'self', '4829')).toBe(
+        answer.state,
+      );
+    },
+  );
+
+  it('says every phase it has', async () => {
+    const { REQUEST_PHASES } = (await import(
+      new URL('../../../../extension/consent.js', import.meta.url).href
+    )) as Readonly<{ REQUEST_PHASES: ReadonlyArray<string> }>;
+    expect([...REQUEST_PHASES].sort()).toEqual(
+      [...PHASES.map(([phase]) => phase), 'open'].sort(),
+    );
+  });
+
+  // "Open it again" on the site sends the same code: the request keeps its
+  // place and its time, as the code's life doesn't restart either
+  it('keeps a request handed over again as it was', async () => {
+    chrome.action.openPopup.mockClear();
+    await handOver('4829');
+    const first = chrome.storage.session.data.get('pending');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await handOver('4829');
+    expect(chrome.storage.session.data.get('pending')).toEqual(first);
+    expect(chrome.action.openPopup).toHaveBeenCalledTimes(2);
   });
 });
 

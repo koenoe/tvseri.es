@@ -8,6 +8,8 @@ import {
   livePending,
   OUTCOMES_KEY,
   PENDING_KEY,
+  recordOutcome,
+  requestState,
   updateOutcomes,
 } from './consent.js';
 import {
@@ -309,10 +311,16 @@ const runLink = async (message) => {
     if (result.ok) {
       await storeLinked(message.service, result);
       await chrome.storage.session.remove(failedKey(message.service));
+      // Before the request goes, so the site never hears it as gone
+      await recordOutcome(message.code, { phase: 'linked' });
       await dropPending(message);
     } else {
       await chrome.storage.session.set({
         [failedKey(message.service)]: result.reason,
+      });
+      await recordOutcome(message.code, {
+        phase: 'failed',
+        reason: result.reason,
       });
     }
   } catch {}
@@ -413,23 +421,24 @@ const answerSite = (message, sender, sendResponse) => {
     })();
     return true; // the reply is async
   }
-  // `gone` covers linked, expired and replaced: the card's own status poll
-  // tells them apart
+  // `{ state, phase, reason? }` (`requestState` in consent.js)
   if (message?.type === 'request-state' && isCode(message.code)) {
     (async () => {
       const stored = await chrome.storage.session.get([
         PENDING_KEY,
         OUTCOMES_KEY,
       ]);
-      const pending = livePending(stored[PENDING_KEY]);
-      const outcome = liveOutcomes(stored[OUTCOMES_KEY])[message.code];
-      const state =
-        pending?.code === message.code
-          ? 'waiting'
-          : outcome?.phase === 'declined'
-            ? 'declined'
-            : 'gone';
-      sendResponse({ state });
+      sendResponse(
+        requestState({
+          code: message.code,
+          open: false,
+          outcome: liveOutcomes(stored[OUTCOMES_KEY])[message.code],
+          pending: livePending(stored[PENDING_KEY]),
+          sending: [...linking.keys()].some((key) =>
+            key.endsWith(`:${message.code}`),
+          ),
+        }),
+      );
     })();
     return true; // the reply is async
   }
@@ -439,16 +448,27 @@ const answerSite = (message, sender, sendResponse) => {
     Object.hasOwn(SERVICES, message.service)
   ) {
     (async () => {
-      // A new request is no longer what an earlier one with its digits was
-      await updateOutcomes(({ [message.code]: _, ...rest }) => rest);
-      // A newer request replaces any older one
-      await chrome.storage.session.set({
-        [PENDING_KEY]: {
-          at: Date.now(),
-          code: message.code,
-          service: message.service,
-        },
-      });
+      const { [PENDING_KEY]: stored } =
+        await chrome.storage.session.get(PENDING_KEY);
+      const held = livePending(stored);
+      // The same request sent again ("Open it again") only reopens the
+      // popup: its time is the code's, which doesn't restart either
+      if (held?.code !== message.code || held.service !== message.service) {
+        // A new request is no longer what an earlier one with its digits
+        // was; the one it takes the place of hears so
+        await updateOutcomes(({ [message.code]: _, ...rest }) =>
+          held
+            ? { ...rest, [held.code]: { at: Date.now(), phase: 'replaced' } }
+            : rest,
+        );
+        await chrome.storage.session.set({
+          [PENDING_KEY]: {
+            at: Date.now(),
+            code: message.code,
+            service: message.service,
+          },
+        });
+      }
       sendResponse({ ok: false, reason: 'pending-consent' });
       try {
         // Chrome 127+, here without a user gesture. If it fails (no focused

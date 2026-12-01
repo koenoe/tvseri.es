@@ -410,6 +410,45 @@ describe('the link’s outcome', () => {
     expect(note()).toBe('');
   });
 
+  // Both fail before the code is spent: the same code links once fixed
+  it.each([
+    [
+      'signed-out',
+      'This browser isn’t signed in to Netflix. Sign in on netflix.com, then try again.',
+    ],
+    [
+      'test-read-failed',
+      'Netflix didn’t answer the check. Try again in a moment.',
+    ],
+  ])(
+    'lets Continue go again on the same code after %s',
+    async (reason, text) => {
+      await reopen();
+      checkReply = async () => ({ ok: true, username: 'jemoeder' });
+      type('2460');
+      await settle();
+      linkReply = { ok: false, reason };
+      continueButton()?.click();
+      await settle();
+      await settle();
+      expect(note()).toBe(text);
+      expect(input()?.value).toBe('2460');
+      expect(continueButton()?.disabled).toBe(false);
+      linkReply = { ok: true, profile: 'Koen' };
+      sendMessage.mockClear();
+      continueButton()?.click();
+      await settle();
+      await settle();
+      expect(sendMessage).toHaveBeenCalledWith({
+        code: '2460',
+        service: 'netflix',
+        type: 'link',
+      });
+      expect(done()?.hidden).toBe(false);
+      session.data.delete('failed:netflix');
+    },
+  );
+
   /** A site request, linked with Continue; the clock is fake from Continue */
   const linkSiteRequest = async (code: string) => {
     const pending = { at: Date.now(), code, service: 'netflix' };

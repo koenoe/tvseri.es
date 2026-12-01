@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
+import {
+  DeleteItemCommand,
+  type TransactWriteItem,
+  TransactWriteItemsCommand,
+  UpdateItemCommand,
+} from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
 import {
   type ConnectionService,
@@ -9,14 +14,18 @@ import {
 import { DAY_MS } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
-import { writeIf } from '../conditional';
+import { transactIf, writeIf } from '../conditional';
 import type { StoredSync } from './index';
-import { connectionKey } from './keys';
+import { connectionKey, syncKey } from './keys';
 
 /**
- * Sync runs live on the connection item. Every write after the claim is
- * conditional on `sync.runId`: otherwise a stale run's update would bring a
- * disconnected item back.
+ * A sync run lives on its own item beside the connection (`SYNC#{service}`),
+ * so the checkpoint after every history page writes a small item, not the
+ * connection with its sealed session. The connection keeps the run's id
+ * (`syncRunId`), so the run's session writes check their claim on it alone.
+ * Every write after the claim is conditional on the run's id: a stale run's
+ * update never lands, and Disconnect deletes both items, so it can't bring
+ * one back. Writes to both (the claim, a run's end) are one transaction.
  */
 
 /** A run whose last checkpoint is older than this is dead: a new one may start */
@@ -34,6 +43,9 @@ const OVERLAP_MS = 2 * DAY_MS;
 
 const key = (userId: string, service: ConnectionService) =>
   marshall(connectionKey(userId, service));
+
+const runKey = (userId: string, service: ConnectionService) =>
+  marshall(syncKey(userId, service));
 
 /** The first sync's "How far back": a day's start, or null for everything */
 export type SyncScope = Readonly<{ since: number | null }>;
@@ -144,32 +156,48 @@ export const claimSync = async (
 ): Promise<ClaimResult> => {
   const seen = connection.sync;
   const sync = nextSync(now, connection.syncedThrough, seen, scope, nightly);
-  const claimed = await writeIf(
-    new UpdateItemCommand({
-      ConditionExpression: `attribute_exists(pk) AND (attribute_not_exists(sync) OR NOT (sync.#state IN (:queued, :running)) OR sync.heartbeatAt < :stale) AND ${
-        seen
-          ? 'sync.runId = :seenRun AND sync.heartbeatAt = :seenBeat'
-          : 'attribute_not_exists(sync)'
-      }`,
-      ExpressionAttributeNames: { '#state': 'state' },
-      ExpressionAttributeValues: marshall(
+  const refused = await transactIf(
+    new TransactWriteItemsCommand({
+      TransactItems: [
         {
-          ':queued': 'queued',
-          ':running': 'running',
-          ':seenBeat': seen?.heartbeatAt,
-          ':seenRun': seen?.runId,
-          ':stale': now - SYNC_STALE_MS,
-          ':sync': sync,
+          Put: {
+            ConditionExpression: seen
+              ? '(NOT (sync.#state IN (:queued, :running)) OR sync.heartbeatAt < :stale) AND sync.runId = :seenRun AND sync.heartbeatAt = :seenBeat'
+              : 'attribute_not_exists(pk)',
+            ...(seen && {
+              ExpressionAttributeNames: { '#state': 'state' },
+              ExpressionAttributeValues: marshall({
+                ':queued': 'queued',
+                ':running': 'running',
+                ':seenBeat': seen.heartbeatAt,
+                ':seenRun': seen.runId,
+                ':stale': now - SYNC_STALE_MS,
+              }),
+            }),
+            // Without a cursor (numbered pages): none sent
+            Item: marshall(
+              { ...syncKey(userId, service), service, sync, userId },
+              { removeUndefinedValues: true },
+            ),
+            TableName: Resource.Connections.name,
+          },
         },
-        // Without a run seen, or a cursor (numbered pages): none sent
-        { removeUndefinedValues: true },
-      ),
-      Key: key(userId, service),
-      TableName: Resource.Connections.name,
-      UpdateExpression: 'SET sync = :sync',
+        {
+          Update: {
+            // Still linked, with no run left on the item from before runs
+            // had their own (reading it moves it)
+            ConditionExpression:
+              'attribute_exists(pk) AND attribute_not_exists(sync)',
+            ExpressionAttributeValues: marshall({ ':runId': sync.runId }),
+            Key: key(userId, service),
+            TableName: Resource.Connections.name,
+            UpdateExpression: 'SET syncRunId = :runId',
+          },
+        },
+      ],
     }),
   );
-  return claimed ? sync : null;
+  return refused === null ? sync : null;
 };
 
 /**
@@ -179,8 +207,10 @@ export const claimSync = async (
 const dropSession = (service: ConnectionService) =>
   isManualSync(service) ? ' REMOVE secret, secretExpiresAt' : '';
 
-/** The connection is still there, and `:runId` still holds its claim */
+/** The run's item is still there, and `:runId` still holds its claim */
 const HOLDS_CLAIM = 'attribute_exists(pk) AND sync.runId = :runId';
+/** The connection is still there, and its run is `:runId` */
+const LINKED_TO_RUN = 'attribute_exists(pk) AND syncRunId = :runId';
 
 /** So a Disconnect's sweep can't miss a review-entry write that lands after it began */
 export const claimCheck = (
@@ -191,32 +221,84 @@ export const claimCheck = (
   ConditionCheck: {
     ConditionExpression: HOLDS_CLAIM,
     ExpressionAttributeValues: marshall({ ':runId': runId }),
-    Key: key(userId, service),
+    Key: runKey(userId, service),
     TableName: Resource.Connections.name,
   },
 });
 
+const update = (
+  itemKey: ReturnType<typeof key>,
+  condition: string,
+  runId: string,
+  expression: string,
+  values: Readonly<Record<string, unknown>>,
+  names?: Readonly<Record<string, string>>,
+) => ({
+  ConditionExpression: condition,
+  ExpressionAttributeNames: names,
+  ExpressionAttributeValues: marshall(
+    { ':runId': runId, ...values },
+    { removeUndefinedValues: true },
+  ),
+  Key: itemKey,
+  TableName: Resource.Connections.name,
+  UpdateExpression: expression,
+});
+
+/** Writes the run's own item, if `runId` still holds it */
 const forRun = (
   userId: string,
   service: ConnectionService,
   runId: string,
   expression: string,
   values: Readonly<Record<string, unknown>>,
-  names?: Readonly<Record<string, string>>,
 ) =>
   writeIf(
-    new UpdateItemCommand({
-      ConditionExpression: HOLDS_CLAIM,
-      ExpressionAttributeNames: names,
-      ExpressionAttributeValues: marshall(
-        { ':runId': runId, ...values },
-        { removeUndefinedValues: true },
-      ),
-      Key: key(userId, service),
-      TableName: Resource.Connections.name,
-      UpdateExpression: expression,
-    }),
+    new UpdateItemCommand(
+      update(runKey(userId, service), HOLDS_CLAIM, runId, expression, values),
+    ),
   );
+
+/**
+ * Sets the run and changes the connection in one transaction (a run's end),
+ * if `runId` still holds both
+ */
+const forRunAndConnection = async (
+  userId: string,
+  service: ConnectionService,
+  runId: string,
+  sync: StoredSync,
+  connection: Readonly<{
+    expression: string;
+    values: Readonly<Record<string, unknown>>;
+    names?: Readonly<Record<string, string>>;
+  }>,
+) =>
+  (await transactIf(
+    new TransactWriteItemsCommand({
+      TransactItems: [
+        {
+          Update: update(
+            runKey(userId, service),
+            HOLDS_CLAIM,
+            runId,
+            'SET sync = :sync',
+            { ':sync': sync },
+          ),
+        },
+        {
+          Update: update(
+            key(userId, service),
+            LINKED_TO_RUN,
+            runId,
+            connection.expression,
+            connection.values,
+            connection.names,
+          ),
+        } satisfies TransactWriteItem,
+      ],
+    }),
+  )) === null;
 
 /**
  * Undoes a claim whose run never got queued: the run before it (or none)
@@ -230,7 +312,14 @@ export const releaseClaim = (
 ) =>
   previous
     ? forRun(userId, service, runId, 'SET sync = :sync', { ':sync': previous })
-    : forRun(userId, service, runId, 'REMOVE sync', {});
+    : writeIf(
+        new DeleteItemCommand({
+          ConditionExpression: HOLDS_CLAIM,
+          ExpressionAttributeValues: marshall({ ':runId': runId }),
+          Key: runKey(userId, service),
+          TableName: Resource.Connections.name,
+        }),
+      );
 
 export const checkpointSync = (
   userId: string,
@@ -242,13 +331,26 @@ export const checkpointSync = (
     ':sync': { ...sync, heartbeatAt: now, state: 'running' },
   });
 
+/** On the connection alone: its run id says whether `runId` holds the claim */
 export const saveRenewedSecret = (
   userId: string,
   service: ConnectionService,
   runId: string,
   secret: string,
 ) =>
-  forRun(userId, service, runId, 'SET secret = :secret', { ':secret': secret });
+  writeIf(
+    new UpdateItemCommand(
+      update(
+        key(userId, service),
+        LINKED_TO_RUN,
+        runId,
+        'SET secret = :secret',
+        {
+          ':secret': secret,
+        },
+      ),
+    ),
+  );
 
 export const finishSync = (
   userId: string,
@@ -258,32 +360,34 @@ export const finishSync = (
   recheckedWith?: number,
   now = Date.now(),
 ) =>
-  forRun(
+  forRunAndConnection(
     userId,
     service,
     sync.runId,
-    `SET sync = :sync, lastSyncedAt = :now, syncedThrough = :through, #status = :ok${
-      recheckedWith === undefined ? '' : ', recheckedWith = :matcher'
-    }${dropSession(service)}`,
     {
-      ':matcher': recheckedWith,
-      ':now': now,
-      ':ok': 'ok',
-      ':sync': {
-        ...sync,
-        finishedAt: now,
-        heartbeatAt: now,
-        // The nights after ask only about candidates until the next one
-        ...(sync.full && { lastFullSweepAt: now }),
-        state: 'ok',
-      },
-      // A first sync from a chosen day that found nothing newer still
-      // reached that day: the next run must not read the whole history
-      ':through':
-        Math.max(sync.newest ?? 0, previousThrough ?? 0, sync.since ?? 0) ||
-        null,
+      ...sync,
+      finishedAt: now,
+      heartbeatAt: now,
+      // The nights after ask only about candidates until the next one
+      ...(sync.full && { lastFullSweepAt: now }),
+      state: 'ok',
     },
-    { '#status': 'status' },
+    {
+      expression: `SET lastSyncedAt = :now, syncedThrough = :through, #status = :ok${
+        recheckedWith === undefined ? '' : ', recheckedWith = :matcher'
+      }${dropSession(service)}`,
+      names: { '#status': 'status' },
+      values: {
+        ':matcher': recheckedWith,
+        ':now': now,
+        ':ok': 'ok',
+        // A first sync from a chosen day that found nothing newer still
+        // reached that day: the next run must not read the whole history
+        ':through':
+          Math.max(sync.newest ?? 0, previousThrough ?? 0, sync.since ?? 0) ||
+          null,
+      },
+    },
   );
 
 /** The checkpoint stays, so the next run carries on from it, counters included */
@@ -293,25 +397,26 @@ export const failSync = (
   sync: StoredSync,
   error: ConnectionSyncError,
   now = Date.now(),
-) =>
-  forRun(
-    userId,
-    service,
-    sync.runId,
-    `${
-      error === 'signed-out'
-        ? 'SET sync = :sync, #status = :signedOut'
-        : 'SET sync = :sync'
-    }${dropSession(service)}`,
-    {
-      ':signedOut': error === 'signed-out' ? 'signed-out' : undefined,
-      ':sync': {
-        ...sync,
-        error,
-        finishedAt: now,
-        heartbeatAt: now,
-        state: 'failed',
-      },
-    },
-    error === 'signed-out' ? { '#status': 'status' } : undefined,
-  );
+) => {
+  const failed: StoredSync = {
+    ...sync,
+    error,
+    finishedAt: now,
+    heartbeatAt: now,
+    state: 'failed',
+  };
+  const signedOut = error === 'signed-out';
+  // Only the run, unless the connection changes too
+  if (!signedOut && !isManualSync(service)) {
+    return forRun(userId, service, sync.runId, 'SET sync = :sync', {
+      ':sync': failed,
+    });
+  }
+  return forRunAndConnection(userId, service, sync.runId, failed, {
+    expression: signedOut
+      ? `SET #status = :signedOut${dropSession(service)}`
+      : dropSession(service).trim(),
+    names: signedOut ? { '#status': 'status' } : undefined,
+    values: signedOut ? { ':signedOut': 'signed-out' } : {},
+  });
+};

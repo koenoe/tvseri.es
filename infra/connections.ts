@@ -23,10 +23,13 @@ export const connections = new sst.aws.Dynamo('Connections', {
     // status: 'string', createdAt: 'number', via: 'string',
     // latestTitle, latestEpisodeTitle, latestWatchedAt, total,
     // lastSyncedAt: 'number' (null until the first sync).
-    // The sync worker's: sync (the last run: state, runId, chainId, checkpoint,
-    // counts; sync.cursor, a cursor-paged history's next page {page, token}),
-    // syncedThrough: 'number', recheckedWith: 'number' (the matcher version
-    // the open review entries were last re-checked with).
+    // The sync worker's: syncRunId (the run that may write the session and
+    // finish), syncedThrough: 'number', recheckedWith: 'number' (the matcher
+    // version the open review entries were last re-checked with).
+    // Sync run items: USER#{userId} / SYNC#{service}: userId, service, sync
+    // (the last run: state, runId, chainId, checkpoint, counts; sync.cursor,
+    // a cursor-paged history's next page {page, token}). A run stored before
+    // it had its own item is `sync` on the connection item, moved when read.
     // Review entries: USER#{userId} / UNRESOLVED#{service}#{id}; resolved
     // or dismissed ones move to USER#{userId} / CLOSED#{service}#{id}; the
     // open count: USER#{userId} / UNRESOLVEDCOUNT#{service}.

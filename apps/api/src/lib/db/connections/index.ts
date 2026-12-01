@@ -4,6 +4,7 @@ import {
   GetItemCommand,
   PutItemCommand,
   ScanCommand,
+  TransactWriteItemsCommand,
   UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
@@ -18,9 +19,10 @@ import {
 import { Resource } from 'sst';
 import * as v from 'valibot';
 
+import { batchGet } from '../batch';
 import client from '../client';
-import { writeIf } from '../conditional';
-import { connectionKey, connectionsPk, resumeSk } from './keys';
+import { transactIf, writeIf } from '../conditional';
+import { connectionKey, connectionsPk, resumeSk, syncKey } from './keys';
 
 /**
  * A viewer's linked streaming services and their link codes, kept apart from
@@ -28,7 +30,11 @@ import { connectionKey, connectionsPk, resumeSk } from './keys';
  * worker reads and checkpoints, account deletion clears it.
  *
  * Items (as infra/connections.ts declares them; keys in ./keys.ts):
- * - Connection:        pk `USER#{userId}`, sk `SERVICE#{service}`
+ * - Connection:        pk `USER#{userId}`, sk `SERVICE#{service}`, with
+ *   `syncRunId`: the run that may write its session and finish it
+ * - Sync run:          pk `USER#{userId}`, sk `SYNC#{service}` (./sync.ts):
+ *   the last run, checkpointed per history page; a run stored before it had
+ *   its own item is on the connection item (`sync`), moved here when read
  * - Link code:         pk `CODE#{code}`,   sk `CODE`, with `ttl` (epoch s)
  * - Live code pointer: pk `USER#{userId}`, sk `LINKCODE`, with `ttl`: one
  *   live code per viewer, so one viewer can't use up the 10,000 codes
@@ -191,6 +197,14 @@ const getResume = async (
   return parsed?.success ? parsed.output : null;
 };
 
+const deleteSyncRun = (userId: string, service: ConnectionService) =>
+  client.send(
+    new DeleteItemCommand({
+      Key: marshall(syncKey(userId, service)),
+      TableName: table(),
+    }),
+  );
+
 /**
  * Linking the same profile again keeps the sync position, so the next sync
  * doesn't re-read the whole history; after a Disconnect too, from its resume
@@ -204,6 +218,8 @@ export const saveConnection = async (
   const existing = await getConnection(userId, service);
   const previous = existing ?? (await getResume(userId, service));
   const sameProfile = previous?.profileId === connection.profileId;
+  // The run goes first: one still going can't write to the new link
+  await deleteSyncRun(userId, service);
   await client.send(
     new PutItemCommand({
       Item: marshall(
@@ -299,24 +315,104 @@ export const scrubLegacySecret = (
     }),
   );
 
+const SyncItemSchema = v.object({ sync: StoredSyncSchema });
+
+/** The run a sync item holds, if it is one */
+const syncOf = (item: Record<string, AttributeValue> | undefined) => {
+  const parsed = item ? v.safeParse(SyncItemSchema, unmarshall(item)) : null;
+  return parsed?.success ? parsed.output.sync : undefined;
+};
+
+/**
+ * Moves a run stored on the connection item (before runs had their own) to
+ * its own item, once: only while it is still that run there and no own item
+ * exists. False when either moved on (the caller's later conditional writes
+ * then refuse, as for any run that lost its claim)
+ */
+const moveLegacySync = async (
+  userId: string,
+  service: ConnectionService,
+  sync: StoredSync,
+): Promise<boolean> =>
+  (await transactIf(
+    new TransactWriteItemsCommand({
+      TransactItems: [
+        {
+          Put: {
+            ConditionExpression: 'attribute_not_exists(pk)',
+            Item: marshall(
+              { ...syncKey(userId, service), service, sync, userId },
+              { removeUndefinedValues: true },
+            ),
+            TableName: table(),
+          },
+        },
+        {
+          Update: {
+            ConditionExpression:
+              'sync.runId = :runId AND sync.heartbeatAt = :beat',
+            ExpressionAttributeValues: marshall({
+              ':beat': sync.heartbeatAt,
+              ':runId': sync.runId,
+            }),
+            Key: marshall(connectionKey(userId, service)),
+            TableName: table(),
+            UpdateExpression: 'REMOVE sync SET syncRunId = :runId',
+          },
+        },
+      ],
+    }),
+  )) === null;
+
+/**
+ * The run of a connection: its own item's, else one still on the connection
+ * item, moved to its own item now (once)
+ */
+const runOf = async (
+  userId: string,
+  service: ConnectionService,
+  own: StoredSync | undefined,
+  legacy: StoredSync | undefined,
+) => {
+  if (own || !legacy) {
+    return own;
+  }
+  await moveLegacySync(userId, service, legacy);
+  return legacy;
+};
+
 export const getConnection = async (
   userId: string,
   service: ConnectionService,
   /** A claim pins the run it read; a run reads the claim it was queued with */
   consistent = false,
 ): Promise<Connection | null> => {
-  const found = await client.send(
-    new GetItemCommand({
-      ConsistentRead: consistent,
-      Key: marshall(connectionKey(userId, service)),
-      TableName: table(),
-    }),
+  const connectionSk = connectionKey(userId, service).sk;
+  const items = await batchGet(
+    table(),
+    [
+      marshall(connectionKey(userId, service)),
+      marshall(syncKey(userId, service)),
+    ],
+    { ConsistentRead: consistent },
   );
+  const item = items.find((found) => found.sk?.S === connectionSk);
+  if (!item) {
+    return null;
+  }
   // v.object drops the keys (pk, sk) and anything the worker adds later
-  const connection = found.Item
-    ? v.parse(ConnectionSchema, unmarshall(found.Item))
-    : null;
-  if (connection && isLegacySecret(connection)) {
+  const { sync: legacy, ...stored } = v.parse(
+    ConnectionSchema,
+    unmarshall(item),
+  );
+  const sync = await runOf(
+    userId,
+    service,
+    syncOf(items.find((found) => found !== item)),
+    legacy,
+  );
+  const connection: Connection = { ...stored, ...(sync && { sync }) };
+  if (isLegacySecret(connection)) {
     await scrubLegacySecret(userId, service);
     const { secret: _, ...scrubbed } = connection;
     return scrubbed;
@@ -333,6 +429,8 @@ export const deleteConnection = async (
   userId: string,
   service: ConnectionService,
 ): Promise<void> => {
+  // The run first: a run going on can't write after the connection went
+  await deleteSyncRun(userId, service);
   const { Attributes } = await client.send(
     new DeleteItemCommand({
       Key: marshall(connectionKey(userId, service)),
@@ -363,6 +461,7 @@ const LinkedSchema = v.object({
   secretExpiresAt: v.optional(v.number()),
   service: ConnectionServiceSchema,
   status: v.picklist(CONNECTION_STATUSES),
+  /** Joined from the run's own item (`linkedConnections`) */
   sync: v.optional(StoredSyncSchema),
   syncedThrough: v.optional(v.nullable(v.number())),
   userId: v.string(),
@@ -399,8 +498,14 @@ export const holdsLegacySecret = (connection: LinkedConnection): boolean =>
  * A scan, once a night: an index for one reader would cost more than it
  * saves. Known growth cost: it also reads every closed marker, which are kept
  * until the account goes so a later sync never adds a closed entry again.
+ * Each connection comes with its run (`SYNC#` items, joined here; one still
+ * on the connection item is moved to its own).
  */
 export async function* linkedConnections(): AsyncGenerator<LinkedConnection> {
+  const connections: Array<Record<string, unknown>> = [];
+  const runs = new Map<string, StoredSync>();
+  const runKey = (userId: unknown, service: unknown) =>
+    `${String(userId)}#${String(service)}`;
   let start: Record<string, AttributeValue> | undefined;
   do {
     // A command per page, as queryPages does (paginateScan needs the SDK's
@@ -409,27 +514,48 @@ export async function* linkedConnections(): AsyncGenerator<LinkedConnection> {
       new ScanCommand({
         ExclusiveStartKey: start,
         ExpressionAttributeNames: { '#status': 'status' },
-        ExpressionAttributeValues: marshall({ ':service': 'SERVICE#' }),
-        FilterExpression: 'begins_with(sk, :service)',
+        ExpressionAttributeValues: marshall({
+          ':service': 'SERVICE#',
+          ':sync': 'SYNC#',
+        }),
+        FilterExpression: 'begins_with(sk, :service) OR begins_with(sk, :sync)',
         // What the claim needs too, so it reads no connection again (a scan
         // pays for whole items whatever it projects)
         ProjectionExpression:
-          'userId, service, #status, sync, syncedThrough, lastSyncedAt, secret, secretExpiresAt',
+          'sk, userId, service, #status, sync, syncedThrough, lastSyncedAt, secret, secretExpiresAt',
         TableName: table(),
       }),
     );
     for (const item of page.Items ?? []) {
-      const raw = unmarshall(item);
-      const parsed = v.safeParse(LinkedSchema, raw);
-      if (parsed.success) {
-        yield parsed.output;
+      if (item.sk?.S?.startsWith('SYNC#')) {
+        const sync = syncOf(item);
+        const raw = unmarshall(item);
+        if (sync) {
+          runs.set(runKey(raw.userId, raw.service), sync);
+        }
       } else {
-        // A connection the nightly can't claim: say whose (never its data)
-        console.error(
-          `[CONNECTIONS] unreadable connection skipped | User: ${String(raw.userId)} | Service: ${String(raw.service)}`,
-        );
+        connections.push(unmarshall(item));
       }
     }
     start = page.LastEvaluatedKey;
   } while (start);
+  for (const { sync: legacy, ...raw } of connections) {
+    const parsed = v.safeParse(LinkedSchema, raw);
+    if (!parsed.success) {
+      // A connection the nightly can't claim: say whose (never its data)
+      console.error(
+        `[CONNECTIONS] unreadable connection skipped | User: ${String(raw.userId)} | Service: ${String(raw.service)}`,
+      );
+      continue;
+    }
+    const { service, userId } = parsed.output;
+    const old = legacy ? v.safeParse(StoredSyncSchema, legacy) : null;
+    const sync = await runOf(
+      userId,
+      service,
+      runs.get(runKey(userId, service)),
+      old?.success ? old.output : undefined,
+    );
+    yield { ...parsed.output, ...(sync && { sync }) };
+  }
 }

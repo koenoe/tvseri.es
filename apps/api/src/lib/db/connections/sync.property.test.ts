@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { db } from '../../../../test/db';
-import { getConnection, type StoredSync } from './index';
+import { getConnection, type StoredSync, saveConnection } from './index';
 import {
   checkpointSync,
   claimSync,
@@ -233,6 +233,23 @@ const connectionItem = (sync?: StoredSync) => ({
   ...(sync && { sync }),
 });
 
+/** A linked connection and its run (on its own item, its id on the connection) */
+const seedLinked = (sync?: StoredSync) =>
+  db.seed('Connections', [
+    { ...connectionItem(), ...(sync && { syncRunId: sync.runId }) },
+    ...(sync
+      ? [
+          {
+            pk: `USER#${USER}`,
+            service: 'netflix',
+            sk: 'SYNC#netflix',
+            sync,
+            userId: USER,
+          },
+        ]
+      : []),
+  ]);
+
 const stored = async () => (await getConnection(USER, 'netflix', true))?.sync;
 
 describe('claimSync (property)', () => {
@@ -243,7 +260,7 @@ describe('claimSync (property)', () => {
         fc.constantFrom('same', 'none', 'other-run', 'other-beat'),
         async (current, sees) => {
           db.reset();
-          db.seed('Connections', [connectionItem(current)]);
+          seedLinked(current);
           const seen =
             sees === 'none' || !current
               ? undefined
@@ -284,7 +301,7 @@ describe('claimSync (property)', () => {
           // Right at the stale limit, a millisecond either way
           const current = { ...base, heartbeatAt: NOW - STALE_MS + offset };
           db.reset();
-          db.seed('Connections', [connectionItem(current)]);
+          seedLinked(current);
           const claim = await claimSync(
             USER,
             'netflix',
@@ -322,13 +339,18 @@ describe('writes on behalf of a run (property)', () => {
       fc.asyncProperty(
         syncArb,
         fc.constantFrom(...Object.keys(WRITES)),
-        fc.constantFrom('holds', 'lost', 'disconnected'),
+        fc.constantFrom('holds', 'lost', 'disconnected', 'relinked'),
         async (current, write, situation) => {
           db.reset();
           if (situation !== 'disconnected') {
-            db.seed('Connections', [connectionItem(current)]);
+            seedLinked(current);
           }
-          const runId = situation === 'holds' ? current.runId : 'a-newer-run';
+          if (situation === 'relinked') {
+            // The same profile linked again mid-run: the run lost its claim
+            const { pk: _, sk: __, ...link } = connectionItem();
+            await saveConnection(link as Parameters<typeof saveConnection>[0]);
+          }
+          const runId = situation === 'lost' ? 'a-newer-run' : current.runId;
           const before = db.dump('Connections');
           const landed = await (WRITES[write] as Write)(current, runId);
           expect(landed).toBe(situation === 'holds');
@@ -346,7 +368,7 @@ describe('writes on behalf of a run (property)', () => {
         fc.option(syncArb, { nil: undefined }),
         async (previous) => {
           db.reset();
-          db.seed('Connections', [connectionItem(previous)]);
+          seedLinked(previous);
           const claim = await claimSync(
             USER,
             'netflix',
@@ -377,7 +399,7 @@ describe('writes on behalf of a run (property)', () => {
         async (current, full) => {
           db.reset();
           const run = { ...current, full, lastFullSweepAt: NOW - 3 * DAY };
-          db.seed('Connections', [connectionItem(run)]);
+          seedLinked(run);
           await finishSync(USER, 'netflix', run, null, undefined, NOW);
           expect((await stored())?.lastFullSweepAt).toBe(
             full ? NOW : NOW - 3 * DAY,
@@ -394,7 +416,7 @@ describe('writes on behalf of a run (property)', () => {
         fc.option(timeArb, { nil: null }),
         async (current, previousThrough) => {
           db.reset();
-          db.seed('Connections', [connectionItem(current)]);
+          seedLinked(current);
           await finishSync(
             USER,
             'netflix',

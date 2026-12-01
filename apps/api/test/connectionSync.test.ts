@@ -1,5 +1,5 @@
 import {
-  GetItemCommand,
+  BatchGetItemCommand,
   TransactWriteItemsCommand,
 } from '@aws-sdk/client-dynamodb';
 import { KMSClient } from '@aws-sdk/client-kms';
@@ -42,6 +42,7 @@ import { seedLibrary } from './library';
 import { measureReads } from './readUnits';
 import { API_KEY, request } from './request';
 import { seedUser, USER_ID } from './seed';
+import { measureWrites } from './writeUnits';
 
 // The shared quick retry's pause (lib/connections/http) would make a
 // transient failure's test seconds long
@@ -276,6 +277,18 @@ const seedConnection = async (extra: Record<string, unknown> = {}) => {
   });
 };
 
+/** Stores `sync` as the connection's run, on its own item */
+const seedRun = (sync: Readonly<Record<string, unknown>>) =>
+  db.seed('Connections', [
+    {
+      pk: `USER#${USER_ID}`,
+      service: 'netflix',
+      sk: 'SYNC#netflix',
+      sync,
+      userId: USER_ID,
+    },
+  ]);
+
 const syncNow = () =>
   request('/me/connections/netflix/sync', {
     as: USER_ID,
@@ -459,20 +472,13 @@ describe('POST /me/connections/netflix/sync', () => {
     await seedConnection();
     await syncNow();
     const quiet = (await getConnection(USER_ID, 'netflix'))?.sync;
-    db.seed('Connections', [
-      {
-        ...(db
-          .dump('Connections')
-          .find((item) => item.sk === 'SERVICE#netflix') ?? {}),
-        sync: {
-          ...quiet,
-          heartbeatAt: NOW - 21 * 60_000,
-          page: 3,
-          state: 'running',
-          written: 4,
-        },
-      },
-    ]);
+    seedRun({
+      ...quiet,
+      heartbeatAt: NOW - 21 * 60_000,
+      page: 3,
+      state: 'running',
+      written: 4,
+    });
     expect((await syncNow()).status).toBe(202);
     expect(queued()).toHaveLength(2);
     const next = (await getConnection(USER_ID, 'netflix'))?.sync;
@@ -490,14 +496,7 @@ describe('POST /me/connections/netflix/sync', () => {
     await syncNow();
     const quiet = (await getConnection(USER_ID, 'netflix'))?.sync;
     const stalled = { ...quiet, heartbeatAt: NOW - 21 * 60_000, page: 3 };
-    db.seed('Connections', [
-      {
-        ...(db
-          .dump('Connections')
-          .find((item) => item.sk === 'SERVICE#netflix') ?? {}),
-        sync: stalled,
-      },
-    ]);
+    seedRun(stalled);
     failNextSyncQueueSend();
     expect((await syncNow()).status).toBe(500);
     // As before the attempt: the checkpoint it would carry on from included
@@ -524,21 +523,13 @@ describe('POST /me/connections/netflix/sync', () => {
       stalled: false,
       state: 'queued',
     });
-    const item = db
-      .dump('Connections')
-      .find((row) => row.sk === 'SERVICE#netflix');
     const queuedRun = (await getConnection(USER_ID, 'netflix'))?.sync;
     const quietFor = (minutes: number) =>
-      db.seed('Connections', [
-        {
-          ...item,
-          sync: {
-            ...queuedRun,
-            heartbeatAt: NOW - minutes * 60_000,
-            state: 'running',
-          },
-        },
-      ]);
+      seedRun({
+        ...queuedRun,
+        heartbeatAt: NOW - minutes * 60_000,
+        state: 'running',
+      });
     quietFor(10);
     expect((await status()).sync).toMatchObject({ stalled: false });
     quietFor(30);
@@ -859,6 +850,59 @@ describe('a sync run', () => {
     });
   });
 
+  // A browser's whole cookie jar is sealed into the connection item (a real
+  // one is tens of cookies): a write per history page must not pay for it
+  it('writes a history page’s progress without rewriting the sealed session', async () => {
+    const cookie = (n: number): ConnectionCookie => ({
+      domain: '.netflix.com',
+      expiresDate: null,
+      httpOnly: false,
+      name: `cookie${n}`,
+      path: '/',
+      sameSite: 'lax',
+      secure: true,
+      value: 'v'.repeat(200),
+    });
+    await seedConnection({
+      secret: await encryptSecret(
+        USER_ID,
+        'netflix',
+        JSON.stringify([
+          ...JAR,
+          ...Array.from({ length: 30 }, (_, n) => cookie(n)),
+        ]),
+      ),
+    });
+    const sealed = String(
+      db.dump('Connections').find((item) => item.sk === 'SERVICE#netflix')
+        ?.secret,
+    );
+    expect(sealed.length).toBeGreaterThan(8000);
+    pages = Array.from({ length: 12 }, (_, page) => [
+      episode(
+        200 + page,
+        'Show One',
+        'Season 1',
+        'Episode 2',
+        NOW - (page + 1) * DAY,
+      ),
+      episode(
+        300 + page,
+        'Nowhere',
+        'Season 1',
+        'Pilot',
+        NOW - (page + 1) * DAY - 1,
+      ),
+    ]);
+    const { report } = await measureWrites(async () => {
+      await syncNow();
+      expect(await runQueued()).toBe('done');
+    });
+    // 616 with the run on the connection item: each page's checkpoint and
+    // review entry paid for the ~10 KB sealed session
+    expect(report.wru.Connections).toBeLessThan(250);
+  });
+
   it('keeps the date of an episode already marked on another date', async () => {
     const importId = '00000000-0000-4000-8000-000000000001';
     await writeWatchedBatch(USER_ID, importId, [
@@ -998,6 +1042,63 @@ describe('a sync run', () => {
     });
     expect(await runQueued()).toBe('done');
     expect((await status()).sync).toMatchObject({ state: 'ok', written: 2 });
+  });
+
+  // Before the run had its own item it lived on the connection item: a run
+  // stored there is read from there once, and carries on from its own item
+  describe('a run stored on the connection item', () => {
+    /** Puts the stored run where the code before its own item kept it */
+    const toConnectionItem = () => {
+      const items = db.dump('Connections');
+      const own = items.find((item) => item.sk === 'SYNC#netflix');
+      const connection = items.find((item) => item.sk === 'SERVICE#netflix');
+      expect(own?.sync).toBeDefined();
+      db.table('Connections').delete({ pk: own?.pk, sk: own?.sk });
+      const { syncRunId: _, ...rest } = connection ?? {};
+      db.table('Connections').put({ ...rest, sync: own?.sync });
+    };
+    const where = () =>
+      db
+        .dump('Connections')
+        .filter((item) => item.sync !== undefined)
+        .map((item) => item.sk);
+
+    it('carries on a failed run from its checkpoint, and moves it once', async () => {
+      await seedConnection();
+      pages = [
+        [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
+        [{ nothing: 'here' }],
+      ];
+      await syncNow();
+      expect(await runQueued()).toBe('failed');
+      sqsMessages.length = 0;
+      toConnectionItem();
+      expect(where()).toEqual(['SERVICE#netflix']);
+
+      pages = [
+        [{ nothing: 'here' }],
+        [episode(102, 'Show One', 'Season 1', 'Episode 2', NOW - 2 * DAY)],
+      ];
+      await syncNow();
+      expect((await getConnection(USER_ID, 'netflix'))?.sync).toMatchObject({
+        page: 1,
+        state: 'queued',
+        written: 1,
+      });
+      expect(where()).toEqual(['SYNC#netflix']);
+      expect(await runQueued()).toBe('done');
+      expect((await status()).sync).toMatchObject({ state: 'ok', written: 2 });
+    });
+
+    it('carries on a run queued before the move', async () => {
+      await seedConnection();
+      pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
+      await syncNow();
+      toConnectionItem();
+      expect(await runQueued()).toBe('done');
+      expect(watched()).toHaveLength(1);
+      expect(where()).toEqual(['SYNC#netflix']);
+    });
   });
 
   it('pauses on a busy Netflix, and fails on the third refusal in a row', async () => {
@@ -1167,12 +1268,17 @@ describe('a sync run', () => {
     expect(await runQueued()).toBe('done');
     const connectionReads = db.calls.filter(
       (command) =>
-        command instanceof GetItemCommand &&
-        command.input.TableName === 'Connections',
+        command instanceof BatchGetItemCommand &&
+        command.input.RequestItems?.Connections?.Keys?.some(
+          (key) => key.sk?.S === 'SERVICE#netflix',
+        ),
     );
     expect(connectionReads.length).toBeGreaterThan(0);
     for (const read of connectionReads) {
-      expect((read as GetItemCommand).input.ConsistentRead).toBe(true);
+      expect(
+        (read as BatchGetItemCommand).input.RequestItems?.Connections
+          ?.ConsistentRead,
+      ).toBe(true);
     }
   });
 
@@ -2778,7 +2884,7 @@ describe('a sync through any reader', () => {
         ...noPause,
         readerOf: () => reader,
       });
-      const key = { pk: `USER#${USER_ID}`, sk: 'SERVICE#netflix' };
+      const key = { pk: `USER#${USER_ID}`, sk: 'SYNC#netflix' };
       const item = db.table('Connections').get(key)!;
       db.table('Connections').put({
         ...item,

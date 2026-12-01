@@ -25,7 +25,8 @@ fc.configureGlobal({ seed: 20261130 });
 const USER = 'user-1';
 const NOW = Date.parse('2026-11-19T12:00:00Z');
 
-const connectionItem = (runId: string, chainId = runId) => ({
+/** A linked connection whose run is `runId` (its own item: `runItem`) */
+const connectionItem = (runId: string) => ({
   createdAt: NOW,
   lastSyncedAt: null,
   latestEpisodeTitle: null,
@@ -38,6 +39,18 @@ const connectionItem = (runId: string, chainId = runId) => ({
   service: 'netflix',
   sk: 'SERVICE#netflix',
   status: 'ok',
+  syncRunId: runId,
+  total: null,
+  userAgent: null,
+  userId: USER,
+  via: 'extension',
+});
+
+/** The connection's run, on its own item */
+const runItem = (runId: string, chainId = runId) => ({
+  pk: `USER#${USER}`,
+  service: 'netflix',
+  sk: 'SYNC#netflix',
   sync: {
     chainId,
     error: null,
@@ -58,10 +71,7 @@ const connectionItem = (runId: string, chainId = runId) => ({
     unresolvedOverflow: 0,
     written: 0,
   },
-  total: null,
-  userAgent: null,
   userId: USER,
-  via: 'extension',
 });
 
 const KINDS = ['ambiguous', 'series-not-found', 'looks-watched'] as const;
@@ -204,7 +214,7 @@ describe('the review list (property)', () => {
           let run = 0;
           let chain = 0;
           let connected = true;
-          db.seed('Connections', [connectionItem('run-0')]);
+          db.seed('Connections', [connectionItem('run-0'), runItem('run-0')]);
           seedFilled(filled);
           const everClosed = new Set<string>();
           /** Which chain added each open entry, and its kind */
@@ -313,7 +323,8 @@ describe('the review list (property)', () => {
                 connected = false;
               } else if (step.op === 'relink') {
                 db.seed('Connections', [
-                  connectionItem(`run-${run}`, `chain-${chain}`),
+                  connectionItem(`run-${run}`),
+                  runItem(`run-${run}`, `chain-${chain}`),
                 ]);
                 connected = true;
               } else {
@@ -321,7 +332,8 @@ describe('the review list (property)', () => {
                 chain = step.sameChain ? chain : run;
                 if (connected) {
                   db.seed('Connections', [
-                    connectionItem(`run-${run}`, `chain-${chain}`),
+                    connectionItem(`run-${run}`),
+                    runItem(`run-${run}`, `chain-${chain}`),
                   ]);
                 }
               }

@@ -197,6 +197,33 @@ describe('the nightly connection sync', () => {
     expect(queued()).toEqual(['USER_A']);
   });
 
+  // Before the run had its own item it lived on the connection item
+  it('claims a connection whose last run is stored on the connection item', async () => {
+    await link('USER_A');
+    const claimed = await claimSync(
+      'USER_A',
+      'netflix',
+      (await getConnection('USER_A', 'netflix')) ?? fail(),
+    );
+    const items = db.dump('Connections');
+    const own = items.find((item) => item.sk === 'SYNC#netflix');
+    const connection = items.find((item) => item.sk === 'SERVICE#netflix');
+    db.table('Connections').delete({ pk: own?.pk, sk: own?.sk });
+    db.table('Connections').put({
+      ...connection,
+      sync: { ...claimed, finishedAt: 2, state: 'ok' },
+    });
+    sqsMessages.length = 0;
+    await handler();
+    expect(queued()).toEqual(['USER_A']);
+    expect(
+      db
+        .dump('Connections')
+        .filter((item) => item.sync !== undefined)
+        .map((item) => item.sk),
+    ).toEqual(['SYNC#netflix']);
+  });
+
   it('claims from the scan, without reading each connection again', async () => {
     await link('USER_A');
     await link('USER_B');

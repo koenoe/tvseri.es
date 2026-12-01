@@ -33,7 +33,7 @@ const valueBytes = (value: AttributeValue): number => {
   return 0;
 };
 
-const itemBytes = (item: Raw): number =>
+export const itemBytes = (item: Raw): number =>
   Object.entries(item).reduce(
     (sum, [name, value]) => sum + Buffer.byteLength(name) + valueBytes(value),
     0,

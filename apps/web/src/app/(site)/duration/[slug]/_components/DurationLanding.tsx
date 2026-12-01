@@ -1,3 +1,4 @@
+import { hasEnoughPosters } from '@tvseri.es/constants';
 import { DURATION_BUCKETS, type DurationBucket } from '@tvseri.es/schemas';
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
@@ -5,7 +6,8 @@ import { type ReactNode, Suspense } from 'react';
 import { clockGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-import RowSkeleton from '@/components/ui/row/RowSkeleton';
+import GuardedSection from '@/components/ui/row/GuardedSection';
+import RowError from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { pluralCapped } from '@/lib/format/text';
 
@@ -19,17 +21,17 @@ import {
   LandingEndCard,
   LandingLine,
   LandingPage,
-  LandingRow,
-  LandingRowSlot,
   LandingSections,
   LandingShell,
   LandingShowCountSkeleton,
+  LandingShowGrid,
+  LandingShowGridSkeleton,
   LandingTitle,
   PlainHeadingSkeleton,
   PlainHeroFrame,
-  type RowLoader,
-  toRowShow,
 } from '../../../_discover/landing';
+import { toGridShow } from './gridShow';
+import { loadMoreDuration } from './loadMoreDuration';
 
 const TITLE_ID = 'duration-title';
 const LIST_ID = 'duration-list';
@@ -56,7 +58,7 @@ function HeroFrame({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 const listSkeleton = (
-  <RowSkeleton id={LIST_ID} look="landing" title={LIST_TITLE} />
+  <LandingShowGridSkeleton id={LIST_ID} title={LIST_TITLE} />
 );
 
 /** The page before the slug is known: no colour of its own, the frame and every section's place */
@@ -98,15 +100,39 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   );
 }
 
-/** The list's shows: the tile's daily list, as many as it holds (up to 20) */
-const listLoader =
-  (bucket: DurationBucket): RowLoader =>
-  async () => {
-    const page = await getDurationPage(bucket);
-    return isUnavailable(page)
-      ? page
-      : { kind: 'shows', shows: page.items.map(toRowShow) };
-  };
+/**
+ * Every show of the length, most watched first: the first page here, the
+ * rest as the reader scrolls (`loadMoreDuration`). Under `MIN_POSTERS` the list
+ * steps aside, like a poster row does.
+ */
+async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
+  const page = await getDurationPage(bucket);
+  if (isUnavailable(page)) {
+    return (
+      <RowError
+        id={LIST_ID}
+        state="unavailable"
+        subtitle={LIST_SUBTITLE}
+        title={LIST_TITLE}
+      />
+    );
+  }
+  if (!hasEnoughPosters(page.items.length)) {
+    return null;
+  }
+  const readPage = loadMoreDuration.bind(null, bucket);
+  const nextCursor = page.nextPage === null ? null : String(page.nextPage);
+  return (
+    <LandingShowGrid
+      id={LIST_ID}
+      nextCursor={nextCursor}
+      readPage={readPage}
+      shows={page.items.map(toGridShow)}
+      subtitle={LIST_SUBTITLE}
+      title={LIST_TITLE}
+    />
+  );
+}
 
 /** "Under 6 hours" → "That’s under 6 hours"; "The long haul" → "That’s the long haul" */
 const endTitle = (name: string) =>
@@ -114,7 +140,7 @@ const endTitle = (name: string) =>
 
 /**
  * `/duration/{length}`: the length's name, its range and count, one plain
- * line, then its list of series as a poster row, and the end card.
+ * line, then every series that fits as a poster grid, and the end card.
  */
 export default async function DurationLanding({
   params,
@@ -125,7 +151,6 @@ export default async function DurationLanding({
     notFound();
   }
   const bucket = slug as DurationBucket;
-  const loaders = [listLoader(bucket)];
   return (
     <LandingPage ground={GROUND}>
       <HeroFrame>
@@ -144,15 +169,9 @@ export default async function DurationLanding({
         <LandingLine>{entry.about}</LandingLine>
       </HeroFrame>
       <LandingSections>
-        <LandingRowSlot id={LIST_ID} title={LIST_TITLE}>
-          <LandingRow
-            id={LIST_ID}
-            index={0}
-            loaders={loaders}
-            subtitle={LIST_SUBTITLE}
-            title={LIST_TITLE}
-          />
-        </LandingRowSlot>
+        <GuardedSection fallback={listSkeleton} id={LIST_ID} title={LIST_TITLE}>
+          <DurationShows bucket={bucket} />
+        </GuardedSection>
         <LandingEndCard
           line="Try another length next."
           title={endTitle(entry.name)}

@@ -61,6 +61,10 @@ export {
   default as LandingShowCount,
   LandingShowCountSkeleton,
 } from './LandingShowCount';
+export {
+  default as LandingShowGrid,
+  LandingShowGridSkeleton,
+} from './LandingShowGrid';
 export { default as LandingStart } from './LandingStart';
 export type { RowLoader } from './planRow';
 export { default as RankedList, type RankedShow } from './RankedList';

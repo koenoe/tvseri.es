@@ -75,11 +75,11 @@ export const APP_TILES: Readonly<Record<AppBrand, AppTileLook>> = {
     name: APP_NAMES.paramount,
     tile: { ground: 'bg-[#0064ff]', ink: 'text-white', shape: 'mark' },
   },
-  // Plex's gold chevron on black (plex.tv's theme colour)
+  // Plex's gold chevron on the near-black of its app icon
   plex: {
     Logo: PlexLogo,
     name: APP_NAMES.plex,
-    tile: { ground: 'bg-black', shape: 'mark' },
+    tile: { ground: 'bg-[#141414]', shape: 'mark' },
   },
   // primevideo.com's icon: the white wordmark on Prime blue
   prime: {

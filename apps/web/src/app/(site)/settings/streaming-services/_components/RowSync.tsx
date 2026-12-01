@@ -291,7 +291,7 @@ function SyncAction({
   }
   // Not linked (or its status didn't load): removable, as any service
   // Its name starts with the pill's words, so speech input can say them
-  // (WCAG 2.5.3); the service follows for a screen reader's links list
+  // (WCAG 2.5.3); the service follows for a screen reader's list of links
   const connect = fact ? (
     <ButtonLink
       className={CONNECT_CLASS}
@@ -300,7 +300,7 @@ function SyncAction({
       variant="tonal"
     >
       <span className="truncate max-md:sr-only">
-        Connect to sync<span className="sr-only">, {name}</span>
+        Connect to sync <span className="sr-only">for {name}</span>
       </span>
     </ButtonLink>
   ) : null;

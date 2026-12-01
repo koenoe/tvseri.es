@@ -124,7 +124,8 @@ for (const width of [1440, 390]) {
           ? { body: linked(), delayMs: 4000, mode: 'answer', path: NETFLIX }
           : { delayMs: 4000, mode: 'slow', path: NETFLIX },
       );
-      await page.goto('/settings/streaming-services');
+      // not waiting for the load: the statuses stream in before it
+      await page.goto('/settings/streaming-services', { waitUntil: 'commit' });
       const row = page.getByRole('listitem', { name: /^Netflix, 1 of/ });
       const name = row.locator('b');
       await expect(name).toBeVisible();
@@ -139,7 +140,7 @@ for (const width of [1440, 390]) {
       await expect(
         world === 'linked'
           ? row.getByRole('link', { name: /^Manage Netflix/ })
-          : row.getByRole('link', { name: 'Connect to sync, Netflix' }),
+          : row.getByRole('link', { name: 'Connect to sync for Netflix' }),
       ).toBeVisible();
       expect(await box(name)).toEqual(ghostName);
       const column = await name.evaluate(

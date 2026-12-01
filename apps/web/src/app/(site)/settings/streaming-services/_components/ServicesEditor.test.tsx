@@ -200,7 +200,7 @@ describe('ServicesEditor', () => {
       await show();
       // the name starts with the words on the pill (WCAG 2.5.3)
       const connect = screen.getByRole('link', {
-        name: 'Connect to sync, HBO Max',
+        name: 'Connect to sync for HBO Max',
       });
       expect(connect.getAttribute('href')).toBe(
         '/settings/connected-apps?app=hbomax',

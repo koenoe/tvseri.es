@@ -23,6 +23,41 @@ const SAMPLE_RATE_MULTIPLIER = sampleMultiplier(WEB_VITALS_SAMPLE_RATE);
 const AGGREGATE_TTL_DAYS = 30;
 
 /**
+ * User agents that say they're automated: headless browsers, crawlers and lab
+ * tools. Their loads say nothing about members, and their TTFB (proxies far
+ * from the edge) skews the field numbers. A bot with a plain Chrome user
+ * agent still gets through: the raw table keeps the user agent for that.
+ */
+const BOT_USER_AGENT =
+  /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|phantomjs|puppeteer|playwright|selenium|webdriver|facebookexternalhit|bingpreview|google-inspectiontool/i;
+
+const isSoftNavigation = (record: WebVitalRecord) =>
+  record.navigationType === 'soft-navigation';
+
+/** A soft navigation's route row is the route's, marked */
+const routeLabel = (record: WebVitalRecord) =>
+  isSoftNavigation(record) ? `${record.route} (soft)` : record.route;
+
+const deviceOf = (record: WebVitalRecord) => record.device.type;
+
+const groupBy = (
+  records: WebVitalRecord[],
+  keyOf: (record: WebVitalRecord) => string,
+) => {
+  const groups = new Map<string, WebVitalRecord[]>();
+  for (const record of records) {
+    const key = keyOf(record);
+    const group = groups.get(key);
+    if (group) group.push(record);
+    else groups.set(key, [record]);
+  }
+  return groups;
+};
+
+const isFromBot = (record: WebVitalRecord) =>
+  BOT_USER_AGENT.test(record.client.userAgent ?? '');
+
+/**
  * A day's Web Vitals as MetricsWebVitalsAggregated rows: filters in pk, the
  * dimension in sk.
  *
@@ -34,14 +69,16 @@ const AGGREGATE_TTL_DAYS = 30;
  *
  * sk patterns:
  *   "SUMMARY"        → Totals for this filter combo
- *   "R#<route>"      → Route metrics
+ *   "R#<route>"      → Route metrics; "R#<route> (soft)" for its soft
+ *                      navigations, which no other row counts
  *   "C#<country>"    → Country metrics (when pk has no country filter)
  *   "D#<device>"     → Device metrics (when pk has no device filter)
  */
-const aggregateWebVitals = (
-  records: WebVitalRecord[],
+export const aggregateWebVitals = (
+  rawRecords: WebVitalRecord[],
   date: string,
 ): WebVitalAggregate[] => {
+  const records = rawRecords.filter((record) => !isFromBot(record));
   if (records.length === 0) return [];
 
   const expiresAt =
@@ -135,163 +172,83 @@ const aggregateWebVitals = (
     };
   };
 
-  const byRoute = new Map<string, WebVitalRecord[]>();
-  const byCountry = new Map<string, WebVitalRecord[]>();
-  const byDevice = new Map<string, WebVitalRecord[]>();
+  const topItems = (groups: Map<string, WebVitalRecord[]>) =>
+    [...groups]
+      .map(([value, recs]): WebVitalTopItem => {
+        const { pageviews, score } = createAggregate(recs, '', '');
+        return { pageviews, score, value };
+      })
+      .sort((a, b) => b.pageviews - a.pageviews)
+      .slice(0, 25);
 
-  const byDeviceCountry = new Map<string, WebVitalRecord[]>();
-  const byDeviceRoute = new Map<string, WebVitalRecord[]>();
-  const byCountryRoute = new Map<string, WebVitalRecord[]>();
+  /**
+   * One filter combination's rows. The totals and the country and device
+   * breakdowns count page loads only; soft navigations get route rows of
+   * their own, so their TTFB of 0 and extra views don't flatter the loads.
+   */
+  const rowsFor = (
+    recs: WebVitalRecord[],
+    pk: string,
+    breakdowns: Readonly<{ countries?: boolean; devices?: boolean }>,
+  ): WebVitalAggregate[] => {
+    // Only the unfiltered rows are indexed and carry the top lists
+    const unfiltered = pk === date;
+    const loads = recs.filter((rec) => !isSoftNavigation(rec));
+    const rows: WebVitalAggregate[] = [];
 
-  const byDeviceCountryRoute = new Map<string, WebVitalRecord[]>();
+    if (loads.length > 0) {
+      const tops = unfiltered
+        ? {
+            topCountries: topItems(groupBy(loads, (rec) => rec.country)),
+            topRoutes: topItems(groupBy(loads, (rec) => rec.route)),
+          }
+        : undefined;
+      rows.push(createAggregate(loads, pk, 'SUMMARY', undefined, tops));
+    }
 
-  for (const rec of records) {
-    const route = rec.route;
-    const country = rec.country;
-    const device = rec.device.type;
+    for (const [route, routeRecs] of groupBy(recs, routeLabel)) {
+      const sk = `R#${route}`;
+      const gsi = unfiltered ? { GSI1PK: sk, GSI1SK: date } : undefined;
+      rows.push(createAggregate(routeRecs, pk, sk, gsi));
+    }
 
-    (byRoute.get(route) ?? byRoute.set(route, []).get(route))?.push(rec);
-    (byCountry.get(country) ?? byCountry.set(country, []).get(country))?.push(
-      rec,
-    );
-    (byDevice.get(device) ?? byDevice.set(device, []).get(device))?.push(rec);
+    if (breakdowns.countries) {
+      for (const [country, countryRecs] of groupBy(
+        loads,
+        (rec) => rec.country,
+      )) {
+        const sk = `C#${country}`;
+        const gsi = unfiltered ? { GSI2PK: sk, GSI2SK: date } : undefined;
+        rows.push(createAggregate(countryRecs, pk, sk, gsi));
+      }
+    }
 
-    const dcKey = `${device}#${country}`;
-    (
-      byDeviceCountry.get(dcKey) ?? byDeviceCountry.set(dcKey, []).get(dcKey)
-    )?.push(rec);
+    if (breakdowns.devices) {
+      for (const [device, deviceRecs] of groupBy(loads, deviceOf)) {
+        const sk = `D#${device}`;
+        const gsi = unfiltered ? { GSI3PK: sk, GSI3SK: date } : undefined;
+        rows.push(createAggregate(deviceRecs, pk, sk, gsi));
+      }
+    }
 
-    const drKey = `${device}#${route}`;
-    (byDeviceRoute.get(drKey) ?? byDeviceRoute.set(drKey, []).get(drKey))?.push(
-      rec,
-    );
+    return rows;
+  };
 
-    const crKey = `${country}#${route}`;
-    (
-      byCountryRoute.get(crKey) ?? byCountryRoute.set(crKey, []).get(crKey)
-    )?.push(rec);
+  const aggregates = rowsFor(records, date, { countries: true, devices: true });
 
-    const dcrKey = `${device}#${country}#${route}`;
-    (
-      byDeviceCountryRoute.get(dcrKey) ??
-      byDeviceCountryRoute.set(dcrKey, []).get(dcrKey)
-    )?.push(rec);
-  }
-
-  const aggregates: WebVitalAggregate[] = [];
-
-  const topRoutes: WebVitalTopItem[] = [];
-  for (const [route, recs] of byRoute) {
-    const agg = createAggregate(recs, '', '');
-    topRoutes.push({
-      pageviews: agg.pageviews,
-      score: agg.score,
-      value: route,
-    });
-  }
-  topRoutes.sort((a, b) => b.pageviews - a.pageviews);
-
-  const topCountries: WebVitalTopItem[] = [];
-  for (const [country, recs] of byCountry) {
-    const agg = createAggregate(recs, '', '');
-    topCountries.push({
-      pageviews: agg.pageviews,
-      score: agg.score,
-      value: country,
-    });
-  }
-  topCountries.sort((a, b) => b.pageviews - a.pageviews);
-
-  aggregates.push(
-    createAggregate(records, date, 'SUMMARY', undefined, {
-      topCountries: topCountries.slice(0, 25),
-      topRoutes: topRoutes.slice(0, 25),
-    }),
-  );
-
-  for (const [route, recs] of byRoute) {
+  for (const [device, deviceRecs] of groupBy(records, deviceOf)) {
     aggregates.push(
-      createAggregate(recs, date, `R#${route}`, {
-        GSI1PK: `R#${route}`,
-        GSI1SK: date,
-      }),
+      ...rowsFor(deviceRecs, `${date}#D#${device}`, { countries: true }),
     );
+    for (const [country, recs] of groupBy(deviceRecs, (rec) => rec.country)) {
+      aggregates.push(...rowsFor(recs, `${date}#D#${device}#C#${country}`, {}));
+    }
   }
 
-  for (const [country, recs] of byCountry) {
+  for (const [country, countryRecs] of groupBy(records, (rec) => rec.country)) {
     aggregates.push(
-      createAggregate(recs, date, `C#${country}`, {
-        GSI2PK: `C#${country}`,
-        GSI2SK: date,
-      }),
+      ...rowsFor(countryRecs, `${date}#C#${country}`, { devices: true }),
     );
-  }
-
-  for (const [device, recs] of byDevice) {
-    aggregates.push(
-      createAggregate(recs, date, `D#${device}`, {
-        GSI3PK: `D#${device}`,
-        GSI3SK: date,
-      }),
-    );
-  }
-
-  for (const [device, deviceRecs] of byDevice) {
-    const pk = `${date}#D#${device}`;
-
-    aggregates.push(createAggregate(deviceRecs, pk, 'SUMMARY'));
-
-    for (const [drKey, recs] of byDeviceRoute) {
-      const [keyDevice, keyRoute] = drKey.split('#') as [string, string];
-      if (keyDevice === device) {
-        aggregates.push(createAggregate(recs, pk, `R#${keyRoute}`));
-      }
-    }
-
-    for (const [dcKey, recs] of byDeviceCountry) {
-      const [keyDevice, keyCountry] = dcKey.split('#') as [string, string];
-      if (keyDevice === device) {
-        aggregates.push(createAggregate(recs, pk, `C#${keyCountry}`));
-      }
-    }
-  }
-
-  for (const [country, countryRecs] of byCountry) {
-    const pk = `${date}#C#${country}`;
-
-    aggregates.push(createAggregate(countryRecs, pk, 'SUMMARY'));
-
-    for (const [crKey, recs] of byCountryRoute) {
-      const [keyCountry, keyRoute] = crKey.split('#') as [string, string];
-      if (keyCountry === country) {
-        aggregates.push(createAggregate(recs, pk, `R#${keyRoute}`));
-      }
-    }
-
-    for (const [dcKey, recs] of byDeviceCountry) {
-      const [keyDevice, keyCountry] = dcKey.split('#') as [string, string];
-      if (keyCountry === country) {
-        aggregates.push(createAggregate(recs, pk, `D#${keyDevice}`));
-      }
-    }
-  }
-
-  for (const [dcKey, dcRecs] of byDeviceCountry) {
-    const [device, country] = dcKey.split('#') as [string, string];
-    const pk = `${date}#D#${device}#C#${country}`;
-
-    aggregates.push(createAggregate(dcRecs, pk, 'SUMMARY'));
-
-    for (const [dcrKey, recs] of byDeviceCountryRoute) {
-      const [keyDevice, keyCountry, keyRoute] = dcrKey.split('#') as [
-        string,
-        string,
-        string,
-      ];
-      if (keyDevice === device && keyCountry === country) {
-        aggregates.push(createAggregate(recs, pk, `R#${keyRoute}`));
-      }
-    }
   }
 
   return aggregates;

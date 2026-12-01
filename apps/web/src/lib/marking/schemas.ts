@@ -11,6 +11,10 @@ import type { SeriesSeed } from './types';
  * The browser's checks of the site's own marking routes. Typed against the
  * shapes the rest of the code uses, every key listed (`satisfies`): a field
  * the type gains fails to compile here rather than vanishing from the answer.
+ * The parts `@tvseri.es/schemas` has a schema for (episode codes, watch
+ * sources) come from there; it has only types for these answers, and
+ * `SeriesSeed` is the web's own shape. Tolerant where the API may be newer
+ * than this page: an unknown `source`, a skipped code that is no episode.
  */
 
 type Entries<T> = Readonly<Record<keyof T, v.GenericSchema>>;

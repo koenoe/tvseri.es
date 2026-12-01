@@ -135,13 +135,15 @@ app.get(SERVICE, serviceParam, async (c) => {
   if (!connection) {
     return c.json(NOT_CONNECTED);
   }
-  // Every play a sync wrote is no newer than the newest it read (kept as
-  // `syncedThrough`, and the run's `newest` while it goes): the card reads
-  // from there down, and reads nothing while no sync has read a play. A
-  // review entry left from before a relink to another profile, settled
-  // later, can be newer: the card leaves that play out (History has it)
+  // Every play a sync wrote is no newer than the newest play its runs read,
+  // hand marks included (`latestPlay`, kept across a relink and a
+  // Disconnect; `syncedThrough` and the run's `newest` for runs from before
+  // it): the card reads from there down, and reads nothing while no sync
+  // has read a play
   const through = Math.max(
+    connection.latestPlay ?? 0,
     connection.syncedThrough ?? 0,
+    connection.sync?.latestPlay ?? 0,
     connection.sync?.newest ?? 0,
   );
   const [marks, unresolvedCount] = await Promise.all([

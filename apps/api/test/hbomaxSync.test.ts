@@ -129,13 +129,15 @@ beforeEach(async () => {
 });
 
 /**
- * The card reads the plays on the dated index from `max(syncedThrough,
- * sync.newest)` down (routes/me/connections.ts): none may be newer
+ * The card reads the plays on the dated index from the newest play the
+ * runs read down (routes/me/connections.ts): none may be newer
  */
 const expectDatedMarksWithinThrough = async () => {
   const connection = await getConnection(USER_ID, 'hbomax', true);
   const through = Math.max(
+    connection?.latestPlay ?? 0,
     connection?.syncedThrough ?? 0,
+    connection?.sync?.latestPlay ?? 0,
     connection?.sync?.newest ?? 0,
   );
   const dated = db

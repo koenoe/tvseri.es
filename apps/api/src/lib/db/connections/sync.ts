@@ -72,6 +72,10 @@ export const nextSync = (
     ...(previous?.lastFullSweepAt !== undefined && {
       lastFullSweepAt: previous.lastFullSweepAt,
     }),
+    // Where the card starts reading: never lower than a run before read
+    ...(previous?.latestPlay !== undefined && {
+      latestPlay: previous.latestPlay,
+    }),
     ...(previous?.shows && { shows: previous.shows }),
     ...(nightly && { nightly }),
   };
@@ -145,6 +149,7 @@ export const claimSync = async (
   userId: string,
   service: ConnectionService,
   connection: Readonly<{
+    latestPlay?: number;
     sync?: StoredSync;
     syncedThrough?: number | null;
   }>,
@@ -155,7 +160,10 @@ export const claimSync = async (
   nightly = false,
 ): Promise<ClaimResult> => {
   const seen = connection.sync;
-  const sync = nextSync(now, connection.syncedThrough, seen, scope, nightly);
+  const next = nextSync(now, connection.syncedThrough, seen, scope, nightly);
+  // A relink kept the plays synced before on the connection (any profile)
+  const latestPlay = Math.max(next.latestPlay ?? 0, connection.latestPlay ?? 0);
+  const sync = latestPlay > 0 ? { ...next, latestPlay } : next;
   const refused = await transactIf(
     new TransactWriteItemsCommand({
       TransactItems: [
@@ -374,9 +382,10 @@ export const finishSync = (
     {
       expression: `SET lastSyncedAt = :now, syncedThrough = :through, #status = :ok${
         recheckedWith === undefined ? '' : ', recheckedWith = :matcher'
-      }${dropSession(service)}`,
+      }${sync.latestPlay === undefined ? '' : ', latestPlay = :latestPlay'}${dropSession(service)}`,
       names: { '#status': 'status' },
       values: {
+        ':latestPlay': sync.latestPlay,
         ':matcher': recheckedWith,
         ':now': now,
         ':ok': 'ok',

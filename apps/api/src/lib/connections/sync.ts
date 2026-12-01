@@ -212,7 +212,14 @@ const syncEntries = async (
   match: Match,
   now: number,
 ): Promise<PageResult | 'stale'> => {
-  let { films, newest, notThisShow, unresolved, unresolvedOverflow } = sync;
+  let {
+    films,
+    latestPlay,
+    newest,
+    notThisShow,
+    unresolved,
+    unresolvedOverflow,
+  } = sync;
   let reachedEnd = false;
   const toWrite: ImportBatch[number][] = [];
   const plays: PagePlay[] = [];
@@ -226,6 +233,8 @@ const syncEntries = async (
     if (!entry.marked) {
       newest = Math.max(newest ?? 0, entry.watchedAt);
     }
+    // A hand mark too: the card reads its plays from here down
+    latestPlay = Math.max(latestPlay ?? 0, entry.watchedAt);
     const { row } = entry;
     if (!row) {
       films += entry.unfinished ? 0 : 1;
@@ -312,6 +321,7 @@ const syncEntries = async (
       ...counts,
       ...suggested,
       films,
+      ...(latestPlay !== undefined && { latestPlay }),
       newest,
       notThisShow,
       page: sync.page + 1,

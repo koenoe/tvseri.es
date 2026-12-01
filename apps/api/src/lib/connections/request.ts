@@ -46,7 +46,7 @@ export const scopeOf = (
 export const queueSync = async (
   userId: string,
   service: ConnectionService,
-  connection: Pick<Connection, 'sync' | 'syncedThrough'>,
+  connection: Pick<Connection, 'latestPlay' | 'sync' | 'syncedThrough'>,
   options: Readonly<{
     /** How long the run waits in the queue first (the nightly spreads them) */
     delaySeconds?: number;

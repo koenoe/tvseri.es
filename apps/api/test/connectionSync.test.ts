@@ -903,6 +903,33 @@ describe('a sync run', () => {
     expect(report.wru.Connections).toBeLessThan(250);
   });
 
+  // As before the card read from a sync's newest play: a relink, to another
+  // profile too, or a Disconnect and link again, keeps the plays on the card
+  it.each([
+    ['another profile', 'ANOTHERPROFILEGUID00000000B', false],
+    ['the same profile after a Disconnect', GUID, true],
+  ] as const)(
+    'keeps the plays on the card after a relink to %s',
+    async (_, profileId, disconnect) => {
+      await seedConnection();
+      pages = [
+        [episode(101, 'Show One', 'Season 1', 'Episode 2', NOW - 30 * DAY)],
+      ];
+      await syncNow();
+      expect(await runQueued()).toBe('done');
+      if (disconnect) {
+        await request('/me/connections/netflix', {
+          as: USER_ID,
+          method: 'DELETE',
+        });
+      }
+      await seedConnection({ profileId });
+      expect((await status()).recent).toEqual([
+        expect.objectContaining({ episodeNumber: 2, seriesId: 1 }),
+      ]);
+    },
+  );
+
   it('keeps the date of an episode already marked on another date', async () => {
     const importId = '00000000-0000-4000-8000-000000000001';
     await writeWatchedBatch(USER_ID, importId, [

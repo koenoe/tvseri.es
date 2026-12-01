@@ -104,6 +104,12 @@ const StoredSyncSchema = v.pipe(
     invalid: v.optional(v.number(), 0),
     /** When the member's last full sweep finished. Carried from run to run */
     lastFullSweepAt: v.optional(v.number()),
+    /**
+     * The newest play the connection's runs read, hand marks included
+     * (dated when marked, so newer than `newest`): where the card starts
+     * reading its plays. Carried from run to run
+     */
+    latestPlay: v.optional(v.number()),
     newest: v.nullable(v.number()),
     /** Queued by the nightly cron, not asked for */
     nightly: v.optional(v.boolean()),
@@ -140,6 +146,12 @@ const ConnectionSchema = v.object({
   createdAt: v.number(),
   lastSyncedAt: v.nullable(v.number()),
   latestEpisodeTitle: v.nullable(v.string()),
+  /**
+   * The newest play any run of this service read, kept by each finished run
+   * and across a relink or Disconnect (whatever the profile): the card's
+   * plays are no newer
+   */
+  latestPlay: v.optional(v.number()),
   latestTitle: v.nullable(v.string()),
   latestWatchedAt: v.nullable(v.number()),
   profileId: v.string(),
@@ -175,6 +187,7 @@ type NewConnection = Omit<Connection, 'sync' | 'syncedThrough'>;
 
 /** What Disconnect leaves: no session, nothing the card shows */
 const ResumeSchema = v.object({
+  latestPlay: v.optional(v.number()),
   profileId: v.string(),
   recheckedWith: v.optional(v.number()),
   syncedThrough: v.optional(v.nullable(v.number())),
@@ -197,13 +210,44 @@ const getResume = async (
   return parsed?.success ? parsed.output : null;
 };
 
-const deleteSyncRun = (userId: string, service: ConnectionService) =>
-  client.send(
-    new DeleteItemCommand({
-      Key: marshall(syncKey(userId, service)),
-      TableName: table(),
-    }),
+/** Deletes the run's own item; the run it held, if any */
+const deleteSyncRun = async (userId: string, service: ConnectionService) =>
+  syncOf(
+    (
+      await client.send(
+        new DeleteItemCommand({
+          Key: marshall(syncKey(userId, service)),
+          ReturnValues: 'ALL_OLD',
+          TableName: table(),
+        }),
+      )
+    ).Attributes,
   );
+
+/**
+ * Where the card's plays end, from everything a connection (or what
+ * Disconnect kept of it) knows: its runs' newest plays and how far they read
+ */
+const latestPlayOf = (
+  ...known: ReadonlyArray<
+    | Readonly<{
+        latestPlay?: number;
+        syncedThrough?: number | null;
+        sync?: Readonly<{ latestPlay?: number; newest: number | null }>;
+      }>
+    | null
+    | undefined
+  >
+): number | undefined =>
+  Math.max(
+    0,
+    ...known.flatMap((each) => [
+      each?.latestPlay ?? 0,
+      each?.syncedThrough ?? 0,
+      each?.sync?.latestPlay ?? 0,
+      each?.sync?.newest ?? 0,
+    ]),
+  ) || undefined;
 
 /**
  * Linking the same profile again keeps the sync position, so the next sync
@@ -230,6 +274,8 @@ export const saveConnection = async (
           }),
           ...(existing &&
             sameProfile && { lastSyncedAt: existing.lastSyncedAt }),
+          // The plays already synced stay on the card, whatever the profile
+          latestPlay: latestPlayOf(previous),
           // The review list outlives a relink and a Disconnect, and so does
           // its re-check
           recheckedWith: previous?.recheckedWith ?? connection.recheckedWith,
@@ -462,7 +508,7 @@ export const deleteConnection = async (
   service: ConnectionService,
 ): Promise<void> => {
   // The run first: a run going on can't write after the connection went
-  await deleteSyncRun(userId, service);
+  const run = await deleteSyncRun(userId, service);
   const { Attributes } = await client.send(
     new DeleteItemCommand({
       Key: marshall(connectionKey(userId, service)),
@@ -470,8 +516,15 @@ export const deleteConnection = async (
       TableName: table(),
     }),
   );
-  const resume = Attributes
-    ? v.safeParse(ResumeSchema, unmarshall(Attributes))
+  const old = Attributes ? unmarshall(Attributes) : null;
+  const resume = old
+    ? v.safeParse(ResumeSchema, {
+        ...old,
+        latestPlay: latestPlayOf(
+          old as Parameters<typeof latestPlayOf>[0],
+          run && { sync: run },
+        ),
+      })
     : null;
   if (resume?.success) {
     await client.send(
@@ -488,6 +541,7 @@ export const deleteConnection = async (
 
 const LinkedSchema = v.object({
   lastSyncedAt: v.optional(v.nullable(v.number()), null),
+  latestPlay: v.optional(v.number()),
   /** Sealed, never opened here: only whether a legacy one is left */
   secret: v.optional(v.string()),
   secretExpiresAt: v.optional(v.number()),
@@ -554,7 +608,7 @@ export async function* linkedConnections(): AsyncGenerator<LinkedConnection> {
         // What the claim needs too, so it reads no connection again (a scan
         // pays for whole items whatever it projects)
         ProjectionExpression:
-          'sk, userId, service, #status, sync, syncedThrough, lastSyncedAt, secret, secretExpiresAt',
+          'sk, userId, service, #status, sync, syncedThrough, latestPlay, lastSyncedAt, secret, secretExpiresAt',
         TableName: table(),
       }),
     );

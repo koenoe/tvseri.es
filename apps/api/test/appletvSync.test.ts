@@ -151,6 +151,42 @@ describe('the Apple TV+ sync', () => {
     expect((await getConnection(USER_ID, 'appletv'))?.sync?.state).toBe('ok');
   });
 
+  // A hand mark on Apple TV is dated when it was marked, newer than any play
+  // the run read: the card still starts reading above it
+  it('shows a play marked by hand on the card, after a sync of marks only', async () => {
+    const marked = Date.now() - 60 * 60_000;
+    apple.episodes.clear();
+    addEpisodes(apple, [
+      episodeOf(
+        'one-1-3',
+        SHOW,
+        1,
+        3,
+        played(marked, { bundleId: 'uwl-cache-builder' }),
+      ),
+    ]);
+    apple.shelf = ['one-1-3'];
+    await request('/me/connections/appletv/sync', {
+      as: USER_ID,
+      body: { since: null },
+      method: 'POST',
+    });
+    expect((await runToEnd()).at(-1)).toBe('done');
+    expect(db.dump('Watched')).toEqual([
+      expect.objectContaining({ episodeNumber: 3, watchedAt: marked }),
+    ]);
+    const card = (await (
+      await request('/me/connections/appletv', { as: USER_ID })
+    ).json()) as {
+      recent: ReadonlyArray<unknown>;
+      week: ReadonlyArray<unknown>;
+    };
+    expect(card.recent).toEqual([
+      expect.objectContaining({ episodeNumber: 3, watchedAt: marked }),
+    ]);
+    expect(card.week).toHaveLength(1);
+  });
+
   it('is signed out when Apple refuses the token', async () => {
     apple.token = 'another-token';
     await syncNow();

@@ -1,5 +1,5 @@
 name: Setup
-description: pnpm, Node.js (from .node-version, with the pnpm store cached by lockfile) and the workspace's dependencies
+description: pnpm, Node.js (from .node-version, with the pnpm store cached by lockfile unless filtered) and the workspace's dependencies
 
 inputs:
   ignore-scripts:
@@ -8,6 +8,15 @@ inputs:
       seconds). Only for jobs that neither run SST nor read `.sst/platform`
       (the API's unit tests and check-types:infra do).
     default: 'false'
+  filter:
+    description: >-
+      pnpm `--filter` selectors, space-separated (`@tvseri.es/web...`): install
+      only those packages and what they depend on (the root's own always
+      comes too). Straight from the registry, without the store cache: on a
+      macOS runner the whole workspace's cached store (520 MB) took 33-41 s
+      to unpack, a filtered store of its own 27 s, and the filtered install
+      from the registry 16-22 s in all.
+    default: ''
 
 runs:
   using: composite
@@ -21,15 +30,21 @@ runs:
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: '.node-version'
-        cache: 'pnpm'
+        cache: ${{ inputs.filter == '' && 'pnpm' || '' }}
+        package-manager-cache: ${{ inputs.filter == '' }}
 
     - name: Install dependencies
       shell: bash
       env:
         IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
+        FILTER: ${{ inputs.filter }}
       run: |
+        set -f
+        args=(--frozen-lockfile)
         if [ "$IGNORE_SCRIPTS" = 'true' ]; then
-          pnpm install --frozen-lockfile --ignore-scripts
-        else
-          pnpm install --frozen-lockfile
+          args+=(--ignore-scripts)
         fi
+        for selector in $FILTER; do
+          args+=(--filter "$selector")
+        done
+        pnpm install "${args[@]}"

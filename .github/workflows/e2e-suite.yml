@@ -34,12 +34,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # No install scripts: the web and the auth harness need neither SST's
-      # providers nor anything else a script builds
+      # Only the web, the sign-in pages and what they depend on, without
+      # install scripts: they need neither SST's providers nor anything else
+      # a script builds
       - name: Setup
         uses: ./.github/actions/setup
         with:
           ignore-scripts: 'true'
+          filter: '@tvseri.es/web... @tvseri.es/auth...'
 
       - name: Install browsers
         run: pnpm --filter @tvseri.es/web exec playwright install --only-shell chromium webkit

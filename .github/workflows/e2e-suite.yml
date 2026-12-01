@@ -61,10 +61,11 @@ jobs:
           ignore-scripts: 'true'
           filter: '@tvseri.es/web...'
 
-      # Linux: Chromium alone, with the system libraries it needs (the macOS
-      # runners have them)
+      # Linux: Chromium alone, without `--with-deps`: the runner image ships
+      # Google Chrome, so its libraries are there, and apt took up to 3.5
+      # minutes from a slow mirror for nothing
       - name: Install browsers
-        run: pnpm --filter @tvseri.es/web exec playwright install --only-shell ${{ matrix.os == 'macos' && 'chromium webkit' || '--with-deps chromium' }}
+        run: pnpm --filter @tvseri.es/web exec playwright install --only-shell ${{ matrix.os == 'macos' && 'chromium webkit' || 'chromium' }}
 
       # Classic scrollbars, drawn: the runners have classic ones, and with
       # Playwright's --hide-scrollbars the page reserves their 15px gutter

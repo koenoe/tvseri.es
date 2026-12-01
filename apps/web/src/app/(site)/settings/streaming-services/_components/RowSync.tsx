@@ -1,6 +1,10 @@
 'use client';
 
-import type { ConnectionService, WatchProvider } from '@tvseri.es/schemas';
+import {
+  type ConnectionService,
+  isManualSync,
+  type WatchProvider,
+} from '@tvseri.es/schemas';
 import {
   connectionServiceOf,
   countryInSentence,
@@ -28,7 +32,10 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
+import type { BrowserSupport } from '@/lib/extension/browserSupport';
+import useExtension from '@/lib/extension/useExtension';
 import AppStatus from '../../_components/AppStatus';
+import LocalMoment from '../../_components/LocalMoment';
 import { SM_BUTTON } from '../../_lib/appButtons';
 import type { StatusDot } from '../../_lib/appState';
 import {
@@ -38,6 +45,8 @@ import {
 } from '../../_lib/rowSync';
 
 type RowSync = Readonly<{
+  /** Whether this browser can run the extension (from the request) */
+  browser: BrowserSupport;
   /** The connectable services' lines, streamed after the list */
   facts: Promise<RowSyncFacts>;
   /** Whether Where to watch can show the service in the region */
@@ -61,11 +70,13 @@ const useRowSync = (): RowSync => {
  * the statuses Connected apps reads, against the region's services
  */
 export function RowSyncProvider({
+  browser,
   children,
   facts,
   providers,
   region,
 }: Readonly<{
+  browser: BrowserSupport;
   children: ReactNode;
   facts: Promise<RowSyncFacts>;
   /** The region's services */
@@ -75,11 +86,12 @@ export function RowSyncProvider({
   const value = useMemo<RowSync>(() => {
     const listed = new Set(providers.map(connectionServiceOf));
     return {
+      browser,
       facts,
       inRegion: (service) => listed.has(service),
       place: countryInSentence(regionName(region)),
     };
-  }, [facts, providers, region]);
+  }, [browser, facts, providers, region]);
   return <RowSyncContext value={value}>{children}</RowSyncContext>;
 }
 
@@ -97,16 +109,18 @@ const LINE_GHOST = (
   </span>
 );
 
-function Line({ service }: Readonly<{ service: ConnectionService }>) {
-  const { facts, inRegion, place } = useRowSync();
-  const fact = use(facts)[service];
-  if (!fact?.linked) {
-    return null;
-  }
-  const { tone, words } = rowSyncLine(fact, inRegion(service), place);
+/** "Manual sync · last synced Oct 2 · not on Where to watch in …" */
+function LineWords({
+  line,
+  service,
+}: Readonly<{
+  line: ReturnType<typeof rowSyncLine>;
+  service: ConnectionService;
+}>) {
+  const { at, tail, tone, words } = line;
   return (
     <span className={SWAP_ARRIVE}>
-      <CrossFade swapKey={words}>
+      <CrossFade swapKey={`${words}${tail}`}>
         <AppStatus
           brand={service}
           dot={DOT[tone]}
@@ -114,6 +128,8 @@ function Line({ service }: Readonly<{ service: ConnectionService }>) {
           tone={tone === 'problem' ? 'danger' : 'quiet'}
         >
           {words}
+          {at === undefined ? null : <LocalMoment at={at} style="day" />}
+          {tail}
         </AppStatus>
       </CrossFade>
     </span>
@@ -121,8 +137,42 @@ function Line({ service }: Readonly<{ service: ConnectionService }>) {
 }
 
 /**
- * A connected service's state under its name ("Syncing · Koen", "Needs you ·
- * signed out"), streamed into the row once the list has painted
+ * A manual-sync service syncs through the extension: while this browser's
+ * extension is too old for that, the row says so, as the open card does
+ */
+function ManualLine({
+  line,
+  service,
+}: Readonly<{
+  line: ReturnType<typeof rowSyncLine>;
+  service: ConnectionService;
+}>) {
+  const { browser } = useRowSync();
+  const { check } = useExtension(service, true, browser);
+  const shown =
+    check === 'outdated' && line.tone !== 'problem'
+      ? { tail: line.tail, tone: line.tone, words: 'Update the extension' }
+      : line;
+  return <LineWords line={shown} service={service} />;
+}
+
+function Line({ service }: Readonly<{ service: ConnectionService }>) {
+  const { facts, inRegion, place } = useRowSync();
+  const fact = use(facts)[service];
+  if (!fact?.linked) {
+    return null;
+  }
+  const line = rowSyncLine(fact, inRegion(service), place);
+  return isManualSync(service) ? (
+    <ManualLine line={line} service={service} />
+  ) : (
+    <LineWords line={line} service={service} />
+  );
+}
+
+/**
+ * A connected service's state under its name ("Syncing · Koen", "Signed
+ * out · reconnect"), streamed into the row once the list has painted
  */
 export function RowSyncLine({
   service,

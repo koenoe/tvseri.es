@@ -1,8 +1,5 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-import { BBC_IPLAYER } from './services/bbc';
-import { DISNEY_PLUS } from './services/disney';
-import { NETFLIX } from './services/netflix';
 import {
   isSyncing,
   pollDelay,
@@ -10,6 +7,9 @@ import {
   syncResultLine,
   syncStopped,
 } from './serviceSync';
+import { BBC_IPLAYER } from './services/bbc';
+import { DISNEY_PLUS } from './services/disney';
+import { NETFLIX } from './services/netflix';
 
 type Sync = NonNullable<ConnectionStatus['sync']>;
 

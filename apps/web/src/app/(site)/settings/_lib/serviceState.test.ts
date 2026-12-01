@@ -1,13 +1,13 @@
 import type { ConnectionStatus } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-import { DISNEY_PLUS } from './services/disney';
-import { NETFLIX } from './services/netflix';
 import { isLive } from './appState';
 import {
   serviceLook,
   serviceStateFrom,
   serviceStatusText,
 } from './serviceState';
+import { DISNEY_PLUS } from './services/disney';
+import { NETFLIX } from './services/netflix';
 
 const LINKED: ConnectionStatus = {
   connected: true,

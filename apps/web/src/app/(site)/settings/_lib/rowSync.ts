@@ -1,8 +1,9 @@
-import type { ConnectionService } from '@tvseri.es/schemas';
+import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
 
-import { serviceCardPill } from './cardPill';
 import type { ServiceStatuses } from './connectedAppsLine';
 import { serviceStateFrom } from './serviceState';
+import { syncStopped } from './serviceSync';
+import { connectedService } from './services';
 
 /**
  * How a sync line reads: `problem` in the warning red (the cards' warning
@@ -14,46 +15,57 @@ export type RowSyncTone = 'problem' | 'quiet' | 'syncing' | 'waiting';
 /**
  * A connectable service's line in Your services, read on the server from the
  * statuses Connected apps' cards read (small, so it crosses to the client
- * whole): linked, with its words, or not linked yet
+ * whole): linked, with its words (`at`: a moment the browser adds after
+ * them, in its own zone), or not linked yet
  */
 export type RowSyncFact =
   | Readonly<{ linked: false }>
-  | Readonly<{ linked: true; tone: RowSyncTone; words: string }>;
+  | Readonly<{
+      at?: number;
+      linked: true;
+      tone: RowSyncTone;
+      words: string;
+    }>;
 
 export type RowSyncFacts = Readonly<
   Partial<Record<ConnectionService, RowSyncFact>>
 >;
 
-/** Why a card says Needs you, after the pill's words */
-const NEEDS_YOU_WHY = {
-  'profile-changed': 'other profile',
-  'signed-out': 'signed out',
-} as const;
-
+/**
+ * The key words first, in the cards' own phone wording, so a phone's one
+ * line keeps them: a sign-out as the card's status line says it, a run that
+ * stopped as its pill does (the card says why when opened)
+ */
 const linkedFact = (
+  service: ConnectionService,
   status: NonNullable<ServiceStatuses[ConnectionService]>,
 ): RowSyncFact => {
   const state = serviceStateFrom(status, false, 'present');
-  const pill = serviceCardPill(state, status.sync);
-  if (pill?.tone === 'warning') {
-    const why =
-      state === 'signed-out'
-        ? NEEDS_YOU_WHY['signed-out']
-        : pill.word === 'Needs you'
-          ? NEEDS_YOU_WHY['profile-changed']
-          : null;
+  if (state === 'signed-out') {
     return {
       linked: true,
       tone: 'problem',
-      words: why ? `${pill.word} · ${why}` : pill.word,
+      words: connectedService(service).copy.signedOutStatus,
     };
+  }
+  if (syncStopped(status.sync)) {
+    return { linked: true, tone: 'problem', words: 'Sync stopped' };
+  }
+  // A manual-sync service syncs only at Sync now: never Syncing, and an old
+  // date is normal, not a problem
+  if (isManualSync(service)) {
+    return status.lastSyncedAt === null
+      ? { linked: true, tone: 'quiet', words: 'Manual sync · never synced' }
+      : {
+          at: status.lastSyncedAt,
+          linked: true,
+          tone: 'quiet',
+          words: 'Manual sync · last synced ',
+        };
   }
   if (state === 'wait') {
     return { linked: true, tone: 'waiting', words: 'First sync to start' };
   }
-  // Seam for feat/manual-sync: a manual-sync service (`isManualSync`) never
-  // says Syncing, as nothing runs at night. Its line is "Manual · last synced
-  // <date>" in the quiet tone, never red (an old date is normal)
   const { profileName } = status;
   return {
     linked: true,
@@ -74,7 +86,7 @@ export function rowSyncFacts(statuses: ServiceStatuses): RowSyncFacts {
   >) {
     if (status) {
       facts[service] = status.connected
-        ? linkedFact(status)
+        ? linkedFact(service, status)
         : { linked: false };
     }
   }
@@ -84,19 +96,23 @@ export function rowSyncFacts(statuses: ServiceStatuses): RowSyncFacts {
 /**
  * A linked service's line where it stands: one Where to watch can't show in
  * the region (BBC iPlayer in the Netherlands) still syncs, and says why it
- * shows nothing; a problem keeps its own words, as that's what to act on.
- * `place`: the country as a sentence says it ("the Netherlands").
+ * shows nothing after its state (`tail`, after the moment); a problem keeps
+ * its own words, as that's what to act on. `place`: the country as a
+ * sentence says it ("the Netherlands").
  */
 export function rowSyncLine(
   fact: Extract<RowSyncFact, Readonly<{ linked: true }>>,
   inRegion: boolean,
   place: string,
-): Readonly<{ tone: RowSyncTone; words: string }> {
-  if (inRegion || fact.tone === 'problem') {
-    return { tone: fact.tone, words: fact.words };
+): Readonly<{ at?: number; tail: string; tone: RowSyncTone; words: string }> {
+  const { at, tone, words } = fact;
+  const kept = at === undefined ? { tone, words } : { at, tone, words };
+  if (inRegion || tone === 'problem') {
+    return { ...kept, tail: '' };
   }
   return {
+    ...kept,
+    tail: ` · not on Where to watch in ${place}`,
     tone: 'quiet',
-    words: `${fact.words} · not on Where to watch in ${place}`,
   };
 }

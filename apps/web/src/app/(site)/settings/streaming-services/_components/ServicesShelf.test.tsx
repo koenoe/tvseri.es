@@ -25,7 +25,12 @@ const renderShelf = (selected: ReadonlyArray<WatchProvider>) => {
   const onReorder = vi.fn();
   const onToggle = vi.fn();
   render(
-    <RowSyncProvider facts={NO_FACTS} providers={[]} region="GB">
+    <RowSyncProvider
+      browser="unsupported"
+      facts={NO_FACTS}
+      providers={[]}
+      region="GB"
+    >
       <ServicesShelf
         onReorder={onReorder}
         onToggle={onToggle}

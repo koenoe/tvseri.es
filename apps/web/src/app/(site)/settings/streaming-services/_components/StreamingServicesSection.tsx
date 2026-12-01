@@ -1,5 +1,9 @@
 import { headers } from 'next/headers';
 
+import {
+  browserFactsFrom,
+  browserSupport,
+} from '@/lib/extension/browserSupport';
 import { getRegionFromHeaders, resolveRegionFromHeaders } from '@/lib/geo';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { streamingServices } from '@/lib/watchProviders/streamingServices';
@@ -28,6 +32,7 @@ export default async function StreamingServicesSection() {
 
   return (
     <ServicesEditor
+      browser={browserSupport(browserFactsFrom(headerStore))}
       detected={detected}
       initialRegion={region}
       initialSelected={initialSelected}

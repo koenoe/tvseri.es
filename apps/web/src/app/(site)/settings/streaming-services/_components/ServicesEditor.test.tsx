@@ -15,6 +15,12 @@ const PROVIDERS = Array.from({ length: 12 }, (_, i) => ({
 
 const NO_FACTS = Promise.resolve({});
 
+/** What this browser's extension can do: tests set it per case */
+let extensionCheck = 'present';
+vi.mock('@/lib/extension/useExtension', () => ({
+  default: () => ({ check: extensionCheck, id: null }),
+}));
+
 vi.mock('@/lib/watchProviders/actions', () => ({
   updateCountry: vi.fn(async () => ({ ok: true })),
   updateWatchProviders: vi.fn(async () => ({ ok: true })),
@@ -27,6 +33,7 @@ vi.mock('@/components/ui/toast/showToast', () => ({ showToast: vi.fn() }));
 function setup(detected: string | null = 'NL') {
   render(
     <ServicesEditor
+      browser="supported"
       detected={detected}
       initialRegion="GB"
       initialSelected={[]}
@@ -79,6 +86,7 @@ describe('ServicesEditor', () => {
   it('Show all opens every popular service, and Show fewer folds them again', async () => {
     render(
       <ServicesEditor
+        browser="supported"
         detected={null}
         initialRegion="GB"
         initialSelected={[]}
@@ -114,6 +122,7 @@ describe('ServicesEditor', () => {
     const DISNEY = tmdb(337, 'Disney Plus');
     const CHANNEL_4 = tmdb(103, 'Channel 4');
     const BBC = tmdb(38, 'BBC iPlayer');
+    const HBO = tmdb(1899, 'HBO Max');
 
     const show = async (
       region = 'GB',
@@ -122,17 +131,24 @@ describe('ServicesEditor', () => {
       await act(async () => {
         render(
           <ServicesEditor
+            browser="supported"
             detected={null}
             initialRegion={region}
-            initialSelected={[NETFLIX, PRIME, DISNEY, CHANNEL_4, BBC]}
+            initialSelected={[NETFLIX, PRIME, DISNEY, CHANNEL_4, BBC, HBO]}
             providers={providers}
             syncFacts={Promise.resolve({
               bbc: { linked: true, tone: 'syncing', words: 'Syncing' },
-              disney: { linked: false },
+              disney: {
+                at: Date.UTC(2026, 10, 28, 12),
+                linked: true,
+                tone: 'quiet',
+                words: 'Manual sync · last synced ',
+              },
+              hbomax: { linked: false },
               netflix: {
                 linked: true,
                 tone: 'problem',
-                words: 'Needs you · signed out',
+                words: 'Signed out · reconnect',
               },
               prime: { linked: true, tone: 'syncing', words: 'Syncing · Koen' },
             } as const)}
@@ -144,7 +160,7 @@ describe('ServicesEditor', () => {
 
     it('a connected row says where it stands and leads to its card, with no ×', async () => {
       await show();
-      expect(screen.getByText('Needs you · signed out')).toBeDefined();
+      expect(screen.getByText('Signed out · reconnect')).toBeDefined();
       expect(
         screen
           .getByRole('link', { name: 'Manage Netflix in Connected apps' })
@@ -165,16 +181,32 @@ describe('ServicesEditor', () => {
       expect(screen.queryByText('Amazon Prime Video')).toBeNull();
     });
 
+    it('says a manual-sync service syncs by hand, and when it last did', async () => {
+      extensionCheck = 'present';
+      await show();
+      expect(screen.getByText(/^Manual sync · last synced/)).toBeDefined();
+      expect(
+        screen.getByRole('link', { name: 'Manage Disney+ in Connected apps' }),
+      ).toBeDefined();
+    });
+
     it('offers to connect one that isn’t, which can still be removed', async () => {
       await show();
       expect(
         screen
-          .getByRole('link', { name: 'Connect Disney+ to sync' })
+          .getByRole('link', { name: 'Connect HBO Max to sync' })
           .getAttribute('href'),
-      ).toBe('/settings/connected-apps?app=disney');
+      ).toBe('/settings/connected-apps?app=hbomax');
       expect(
-        screen.getByRole('button', { name: 'Remove Disney+' }),
+        screen.getByRole('button', { name: 'Remove HBO Max' }),
       ).toBeDefined();
+    });
+
+    it('asks for a newer extension where this one can’t sync it by hand', async () => {
+      extensionCheck = 'outdated';
+      await show();
+      expect(screen.getByText('Update the extension')).toBeDefined();
+      extensionCheck = 'present';
     });
 
     it('leaves a service that can’t sync as it was: × and no line', async () => {

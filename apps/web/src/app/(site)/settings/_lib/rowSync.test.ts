@@ -35,7 +35,7 @@ const status = (facts: Partial<ConnectionStatus>): ConnectionStatus => ({
 });
 
 describe('rowSyncFacts: each service’s line in Your services, from the cards’ statuses', () => {
-  it('says the problem in the pill’s words, signed out first', () => {
+  it('says a problem with its key words first, as a phone’s one line keeps them', () => {
     const facts = rowSyncFacts({
       appletv: status({ sync: { ...RUN, error: 'changed', state: 'failed' } }),
       netflix: status({ status: 'signed-out' }),
@@ -46,7 +46,7 @@ describe('rowSyncFacts: each service’s line in Your services, from the cards�
     expect(facts.netflix).toEqual({
       linked: true,
       tone: 'problem',
-      words: 'Needs you · signed out',
+      words: 'Signed out · reconnect',
     });
     expect(facts.appletv).toEqual({
       linked: true,
@@ -56,7 +56,7 @@ describe('rowSyncFacts: each service’s line in Your services, from the cards�
     expect(facts.prime).toEqual({
       linked: true,
       tone: 'problem',
-      words: 'Needs you · other profile',
+      words: 'Sync stopped',
     });
   });
 
@@ -97,18 +97,54 @@ describe('rowSyncFacts: each service’s line in Your services, from the cards�
   });
 });
 
+describe('a manual-sync service (Disney+)', () => {
+  it('says it syncs by hand and when it last did, never Syncing, in the quiet tone', () => {
+    expect(
+      rowSyncFacts({ disney: status({ lastSyncedAt: 5 }) }).disney,
+    ).toEqual({
+      at: 5,
+      linked: true,
+      tone: 'quiet',
+      words: 'Manual sync · last synced ',
+    });
+  });
+
+  it('says it never synced, once linked', () => {
+    expect(
+      rowSyncFacts({ disney: status({ lastSyncedAt: null, sync: null }) })
+        .disney,
+    ).toEqual({
+      linked: true,
+      tone: 'quiet',
+      words: 'Manual sync · never synced',
+    });
+  });
+
+  it('still says a problem first', () => {
+    expect(
+      rowSyncFacts({ disney: status({ status: 'signed-out' }) }).disney,
+    ).toEqual({
+      linked: true,
+      tone: 'problem',
+      words: 'Signed out · reconnect',
+    });
+  });
+});
+
 describe('rowSyncLine: a linked service Where to watch can’t show in the region', () => {
   const syncing = { linked: true, tone: 'syncing', words: 'Syncing' } as const;
 
   it('says so after its state, in the quiet tone', () => {
     expect(rowSyncLine(syncing, false, 'the Netherlands')).toEqual({
+      tail: ' · not on Where to watch in the Netherlands',
       tone: 'quiet',
-      words: 'Syncing · not on Where to watch in the Netherlands',
+      words: 'Syncing',
     });
   });
 
   it('leaves a service the region lists as it is', () => {
     expect(rowSyncLine(syncing, true, 'the Netherlands')).toEqual({
+      tail: '',
       tone: 'syncing',
       words: 'Syncing',
     });
@@ -121,6 +157,7 @@ describe('rowSyncLine: a linked service Where to watch can’t show in the regio
       words: 'Sync stopped',
     } as const;
     expect(rowSyncLine(problem, false, 'the Netherlands')).toEqual({
+      tail: '',
       tone: 'problem',
       words: 'Sync stopped',
     });

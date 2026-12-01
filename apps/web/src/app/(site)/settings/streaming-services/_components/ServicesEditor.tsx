@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
+import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import { createLoader } from '@/lib/lazy/createLoader';
 import { useLoader } from '@/lib/lazy/useLoader';
 import { useSelectedServices } from '@/lib/watchProviders/useSelectedServices';
@@ -47,12 +48,15 @@ const UNDER_CARD_GAP = 'pt-2';
  * …" title and the tiles move together. Everything saves at once with a toast.
  */
 export default function ServicesEditor({
+  browser,
   detected,
   initialRegion,
   initialSelected,
   providers,
   syncFacts,
 }: Readonly<{
+  /** Whether this browser can run the extension (a manual-sync row asks it) */
+  browser: BrowserSupport;
   /** The visitor's country from the geo header; null when there is none. */
   detected: string | null;
   initialRegion: string;
@@ -155,7 +159,12 @@ export default function ServicesEditor({
           </FoldPresence>
         ) : null}
       </AnimatePresence>
-      <RowSyncProvider facts={syncFacts} providers={providers} region={region}>
+      <RowSyncProvider
+        browser={browser}
+        facts={syncFacts}
+        providers={providers}
+        region={region}
+      >
         <ServicesShelf
           onReorder={reorder}
           onToggle={toggle}

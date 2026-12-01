@@ -1270,4 +1270,36 @@ describe('planHome (what a claim changes)', () => {
       [3, 'episodes', 12],
     ]);
   });
+
+  it('Did you know dealt again keeps each show’s mean runtime: a long finale never comes back as its hours', async () => {
+    const running = (id: number) =>
+      ({
+        ...show(id),
+        firstAirDate: '2020-03-01',
+        lastAirDate: '',
+        // a 93-minute finale; the episodes' mean is 60
+        lastEpisodeToAir: { runtime: 93 },
+        numberOfEpisodes: 12,
+        status: 'Returning Series',
+      }) as TvSeries;
+    const series = [running(1), running(2), running(3)];
+    const { rows } = await plan({
+      ...EMPTY_DAY,
+      feature: {
+        facts: factDeck(series, () => 60),
+        kind: 'did-you-know',
+      },
+      spotlight: [show(2)],
+    });
+    const feature = await rows.feature;
+    expect(
+      !isUnavailable(feature) && feature?.kind === 'did-you-know'
+        ? feature.facts.map((each) => [each.series.id, each.type, each.value])
+        : feature,
+    ).toEqual([
+      // 12 episodes of 60 minutes: 12 hours, not 19
+      [1, 'hours', 12],
+      [3, 'episodes', 12],
+    ]);
+  });
 });

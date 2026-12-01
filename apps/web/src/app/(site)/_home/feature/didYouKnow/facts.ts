@@ -74,8 +74,13 @@ function nightsSpan(nights: number): string {
 const seasonsOf = (fact: DidYouKnowFact) =>
   `${inWords(fact.series.numberOfSeasons)} ${noun(fact.series.numberOfSeasons, 'season')}`;
 
-/** Minutes per episode: the last episode's, else from the total */
+/**
+ * Minutes per episode: the one the hours were timed by (the episodes'
+ * mean); a deck cached before it carries none, and its hours were timed by
+ * the last episode
+ */
 const runtimeOf = (fact: DidYouKnowFact) =>
+  fact.episodeRuntime ||
   fact.series.lastEpisodeToAir?.runtime ||
   Math.round((fact.value * 60) / Math.max(1, fact.series.numberOfEpisodes));
 

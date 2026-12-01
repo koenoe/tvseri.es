@@ -2,6 +2,7 @@ import { MIN_POSTERS } from '@tvseri.es/constants';
 import type {
   BecauseYouWatched,
   ConnectedPath,
+  DidYouKnowFact,
   Feature,
   LibraryIds,
   MoreGenre,
@@ -137,6 +138,20 @@ function rulesFor(ids: LibraryIds | null): Rules {
 const seriesId = (item: Readonly<{ series: TvSeries }>) => [item.series.id];
 const ownId = (item: Readonly<{ id: number }>) => [item.id];
 
+/**
+ * Did you know's facts dealt again by the API's rule (`factDeck`), each show
+ * keeping the minutes it was timed by
+ */
+const dealAgain = (facts: ReadonlyArray<DidYouKnowFact>) => {
+  const runtimes = new Map(
+    facts.map((fact) => [fact.series.id, fact.episodeRuntime]),
+  );
+  return factDeck(
+    facts.map((fact) => fact.series),
+    (id) => runtimes.get(id),
+  );
+};
+
 /** An unavailable read draws its failed state and claims nothing */
 const unless = <T, D>(
   read: T | Unavailable,
@@ -219,7 +234,7 @@ function featureRow(
       // are dealt again by the API's rule
       const facts =
         row.shown.length < feature.facts.length
-          ? factDeck(row.shown.map((fact) => fact.series))
+          ? dealAgain(row.shown)
           : row.shown;
       return {
         claimed: row.claimed,

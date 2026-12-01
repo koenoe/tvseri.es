@@ -249,6 +249,41 @@ describe('GET /home/feature', () => {
     expect(binge).toMatchObject({ episodeRuntime: 62, totalMinutes: 992 });
   });
 
+  it("Did you know times a show by its episodes' own runtimes, not the last one's", async () => {
+    // A 94-minute series finale; every other episode runs 60
+    const sixties = (season: number) => ({
+      episodes: Array.from({ length: 8 }, (_, i) => ({
+        episode_number: i + 1,
+        runtime: season === 2 && i === 7 ? 94 : 60,
+      })),
+    });
+    for (const id of [1, 2, 3, 4, 5]) {
+      const base = details(id);
+      onTmdb(`/tv/${id}`, {
+        ...base,
+        last_episode_to_air: { ...base.last_episode_to_air, runtime: 94 },
+        'season/1': sixties(1),
+        'season/2': sixties(2),
+      });
+    }
+    day('2026-11-12');
+    const response = await request(
+      '/home/feature?date=2026-11-12&kind=did-you-know',
+    );
+    const { feature } = (await response.json()) as FeatureOfTheDay;
+    const facts = feature.kind === 'did-you-know' ? feature.facts : [];
+
+    expect(facts.length).toBeGreaterThan(0);
+    for (const fact of facts) {
+      // (15 × 60 + 94) / 16 = 62
+      expect(fact.episodeRuntime).toBe(62);
+      if (fact.type === 'hours') {
+        // 16 × 62 minutes: 17 hours, not the finale's 16 × 94 (25)
+        expect(fact.value).toBe(17);
+      }
+    }
+  });
+
   it('cached per day and medium at the CDN', async () => {
     const { cacheControl } = await feature('2026-11-12');
 

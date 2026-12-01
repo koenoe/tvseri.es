@@ -67,6 +67,24 @@ describe('deckCopy: the phrasings', () => {
     expect(deckCopy([BREAKING_BAD])[0]!.unit).toBe('hours');
   });
 
+  it('hours: the minutes are the episodes’ mean, as the hours are, not the last episode’s', () => {
+    const wire: DidYouKnowFact = {
+      ...fact('hours', 60, {
+        id: 1438,
+        lastEpisodeToAir: { runtime: 93 } as Episode,
+        numberOfEpisodes: 60,
+        numberOfSeasons: 5,
+        title: 'The Wire',
+      }),
+      episodeRuntime: 60,
+    };
+    const minutes = allTexts(wire).filter((text) => text.includes('minutes'));
+    expect(minutes.sort()).toEqual([
+      'At about 60 minutes an episode, The Wire takes 60 hours from the first episode to the last.',
+      'The Wire is 60 episodes of about 60 minutes. Watch it back to back and it is three days of your life.',
+    ]);
+  });
+
   it('hours: under a day the span would repeat the hours, so that one is out', () => {
     const fleabag = fact('hours', 20, {
       numberOfEpisodes: 40,

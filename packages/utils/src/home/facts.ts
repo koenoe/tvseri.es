@@ -19,17 +19,22 @@ const yearsOnAir = (series: TvSeries) =>
       new Date(series.firstAirDate).getUTCFullYear()
     : 0;
 
-const factOf = (series: TvSeries, type: FactType): DidYouKnowFact => {
+const factOf = (
+  series: TvSeries,
+  type: FactType,
+  episodeRuntime: number,
+): DidYouKnowFact => {
   switch (type) {
     case 'years':
-      return { series, type, value: yearsOnAir(series) };
+      return { episodeRuntime, series, type, value: yearsOnAir(series) };
     case 'episodes':
-      return { series, type, value: series.numberOfEpisodes };
+      return { episodeRuntime, series, type, value: series.numberOfEpisodes };
     case 'hours':
       return {
+        episodeRuntime,
         series,
         type,
-        value: Math.round((series.numberOfEpisodes * runtimeOf(series)) / 60),
+        value: Math.round((series.numberOfEpisodes * episodeRuntime) / 60),
       };
   }
 };
@@ -78,13 +83,21 @@ function deal(
  * years only for a show that is over (`isOver`) and ran two years or more.
  * Where the circle can't close (three running shows), only the wrap
  * repeats: hours and episodes fit every show.
+ *
+ * `meanRuntime`: a show's mean episode runtime by its id (the series
+ * facts'), which every fact carries; a show without one is timed by its
+ * last episode, often a long finale (The Wire's 93 minutes made its 60
+ * hours 94).
  */
 export function factDeck(
   shows: ReadonlyArray<TvSeries>,
+  meanRuntime: (id: number) => number | null | undefined = () => null,
 ): ReadonlyArray<DidYouKnowFact> {
   const fits = shows.map((series) =>
     ORDER.filter((type) => type !== 'years' || yearsOnAir(series) >= 2),
   );
   const types = deal(fits, true) ?? deal(fits, false) ?? [];
-  return shows.map((series, index) => factOf(series, types[index]!));
+  return shows.map((series, index) =>
+    factOf(series, types[index]!, meanRuntime(series.id) || runtimeOf(series)),
+  );
 }

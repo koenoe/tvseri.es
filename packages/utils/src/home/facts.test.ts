@@ -100,6 +100,25 @@ describe('factDeck', () => {
     ]);
   });
 
+  it('times a show by its episodes’ mean runtime when it is known, not its last episode’s', () => {
+    // The Wire: 60 episodes of about 60 minutes, and a 93-minute finale
+    const wire = show(1, {
+      lastEpisodeToAir: { runtime: 93 },
+      numberOfEpisodes: 60,
+    } as Partial<TvSeries>);
+    const [fact] = factDeck([wire], () => 60);
+    expect(fact).toMatchObject({
+      episodeRuntime: 60,
+      type: 'hours',
+      value: 60,
+    });
+  });
+
+  it('without a known mean, the last episode’s runtime stands in', () => {
+    const [fact] = factDeck([show(1)]);
+    expect(fact).toMatchObject({ episodeRuntime: 47, value: 49 });
+  });
+
   it('one show, or none', () => {
     expect(types([show(1)])).toEqual(['hours']);
     expect(factDeck([])).toEqual([]);

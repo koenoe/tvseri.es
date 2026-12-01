@@ -157,15 +157,18 @@ const didYouKnow = async (
 ): Promise<Feature | undefined> => {
   const pool = await fetchTopPool();
   const picks = choicesFrom(pool, rotationIndex(date, pool.length, 'facts'));
-  // The backdrops' colours (the cards' shades) beside the details
-  const [colors, details] = await Promise.all([
+  // The backdrops' colours (the cards' shades) and the facts' mean runtimes
+  // (as Binge's: the last episode alone is often a long finale) beside the
+  // details
+  const [colors, details, { facts, failed }] = await Promise.all([
     backdropColorsOf(picks),
     mapSettledPartial(picks, async (pick) => {
       const series = await getShow(pick.id);
       return series ? { pick, series } : undefined;
     }),
+    getSeriesFactsReport(picks.map((pick) => pick.id)),
   ]);
-  report(details.failed);
+  report(details.failed + failed.size);
   const detailed = details.values.map(({ pick, series }) =>
     withBackdropColor(
       { ...series, backdropImage: pick.backdropImage },
@@ -177,7 +180,7 @@ const didYouKnow = async (
     return undefined;
   }
   return {
-    facts: factDeck(detailed),
+    facts: factDeck(detailed, (id) => facts.get(id)?.episodeRuntime),
     kind: 'did-you-know',
   };
 };

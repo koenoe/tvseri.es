@@ -295,4 +295,28 @@ describe('usePaginated, with its own read', () => {
     await act(() => result.current.loadMore());
     expect(result.current.items.map((item) => item.id)).toEqual([1, 2]);
   });
+
+  it('never pages up: a read is for the pages after the first', async () => {
+    const readPage = vi.fn(() =>
+      Promise.resolve({
+        items: [{ id: 0 }],
+        nextCursor: null,
+        prevCursor: null,
+      }),
+    );
+    const { result } = renderHook(() =>
+      // @ts-expect-error a list read through `readPage` has nothing above
+      usePaginated<Item>({
+        getId,
+        initialCursor: '2',
+        initialItems: FIRST,
+        initialPrevCursor: 'p0',
+        readPage,
+      }),
+    );
+    expect(result.current.canLoadBefore).toBe(false);
+    await act(() => result.current.loadBefore());
+    expect(readPage).not.toHaveBeenCalled();
+    expect(result.current.items.map((item) => item.id)).toEqual([1]);
+  });
 });

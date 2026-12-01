@@ -63,10 +63,42 @@ function pageUrl(endpoint: string, param: string, cursor: string) {
 
 type Direction = 'after' | 'before';
 
+type Shared<T> = Readonly<{
+  getId?: (item: T) => string | number;
+  initialCursor: Page<T>['nextCursor'];
+  initialItems: Page<T>['items'];
+  restoreKey?: string;
+}>;
+
+/** Pages fetched from an endpoint: below the first, and above it too */
+type FromEndpoint = Readonly<{
+  /** The query parameter that asks for the page above (`before`) */
+  beforeParam?: string;
+  endpoint: string;
+  /** The first page's `prevCursor`: null when it is the top of the list */
+  initialPrevCursor?: string | null;
+  readPage?: never;
+}>;
+
 /**
- * Cursor pagination for the profile's lists: an endpoint that speaks
- * `Page<T>` (`?cursor=` in, `{ items, nextCursor }` out), and optionally
- * pages above the first one (`?before=<prevCursor>` in,
+ * Pages read by the caller (a server action, for a list the browser cannot
+ * ask the API for): a `Page<T>`, or anything else for a failure. Only the
+ * pages after the first: nothing is ever read above it.
+ */
+type FromRead = Readonly<{
+  beforeParam?: never;
+  endpoint?: never;
+  initialPrevCursor?: never;
+  readPage: (cursor: string) => Promise<unknown>;
+}>;
+
+export type PaginatedOptions<T> = Shared<T> & (FromEndpoint | FromRead);
+
+/**
+ * Cursor pagination for an infinite list: the profile's lists from an
+ * `endpoint` that speaks `Page<T>` (`?cursor=` in, `{ items, nextCursor }`
+ * out), or a landing's grid through its own `readPage`. An endpoint can also
+ * give pages above the first one (`?before=<prevCursor>` in,
  * `{ items, prevCursor }` out, in list order): the Library after an A–Z
  * jump, History after a month jump.
  *
@@ -80,33 +112,20 @@ type Direction = 'after' | 'before';
  * - `loadBefore`'s `onPrepend` runs just before the items above are added:
  *   `useScrollAnchor`'s capture, so the list doesn't move under the reader.
  */
-export default function usePaginated<T>({
-  beforeParam = 'before',
-  endpoint = '',
-  getId,
-  initialCursor,
-  initialItems,
-  initialPrevCursor = null,
-  readPage,
-  restoreKey,
-}: Readonly<{
-  /** The query parameter that asks for the page above (`before`) */
-  beforeParam?: string;
-  /** where the pages are fetched from; not needed with `readPage` */
-  endpoint?: string;
-  getId?: (item: T) => string | number;
-  initialCursor: Page<T>['nextCursor'];
-  initialItems: Page<T>['items'];
-  /** The first page's `prevCursor`: null when it is the top of the list */
-  initialPrevCursor?: string | null;
-  /**
-   * Reads a page itself instead of fetching `endpoint` (a server action,
-   * for a list the browser cannot ask the API for): a `Page<T>`, or
-   * anything else for a failure. Only pages after the first.
-   */
-  readPage?: (cursor: string) => Promise<unknown>;
-  restoreKey?: string;
-}>) {
+export default function usePaginated<T>(options: PaginatedOptions<T>) {
+  const {
+    beforeParam = 'before',
+    endpoint = '',
+    getId,
+    initialCursor,
+    initialItems,
+    readPage,
+    restoreKey,
+  } = options;
+  // a read has nothing above the first page, whatever it was handed
+  const initialPrevCursor = readPage
+    ? null
+    : (options.initialPrevCursor ?? null);
   const storageKey = useRef<string | null>(null);
   const loading = useRef<Record<Direction, boolean>>({
     after: false,

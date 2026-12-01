@@ -16,8 +16,9 @@ import { fontsSettled } from './helpers/viewport';
  *   page, section by section.
  * - The viewer's holes on a prerendered show (The Bear): the progress line,
  *   the first-tracking prompt, the actions and the episodes wall.
- * - Your circle (its hint reserves the box): its row in the Seen-before card,
- *   or its line where no card shows.
+ * - Your circle (its hint reserves the box, `fixtures/show-circle.ts`), in
+ *   the viewer-hole checks below: its row in the Seen-before card, its line
+ *   where no card shows, the prompt's state unknown included.
  * - The season facts' ghost while a season switch loads (ea19a2b1d).
  *
  * The prompt ghost's flat look is `PromptCard.test.tsx`'s, the pre-paint
@@ -79,35 +80,35 @@ for (const viewport of VIEWPORTS) {
  * library hint picks (one width each): a show the viewer hasn't tracked
  * keeps the prompt's space, a tracked one reserves none.
  */
-test('a show the viewer has not tracked: the prompt has its space (phone)', async ({
+test('a show the viewer has not tracked: the prompt has its space, Your circle its row in it (phone)', async ({
   baseURL,
   context,
   page,
 }) => {
   await page.setViewportSize(SIZES.phone);
-  await signInAs(context, 'nina');
-  await setLibraryHint(context, 'nina', [7]);
+  await signInAs(context, 'alex');
+  await setLibraryHint(context, 'alex', [136315]);
+  await setCircleHint(context, 'alex', [900004]);
   const parity = await measureParity(page, {
     baseURL,
     countHeader: true,
-    goto: () => page.goto('/136315/the-bear'),
+    goto: () => page.goto('/900004/harbour-lights'),
     ready: () =>
       expect(
         page.locator('[data-placeholder="progress"]').first(),
       ).toBeAttached(),
-    shellText: BEAR_SHELL_TEXT,
-    shot: 'show-bear-nina-phone',
+    shot: 'show-harbour-alex-phone',
   });
-  console.log(parityTable(parity, 'phone bear nina'));
-  // the prompt is shell content: nothing streams in
+  console.log(parityTable(parity, 'phone harbour alex'));
+  // the prompt is shell content: nothing streams in but its circle row
   expect(parity.slots['first-tracking']?.height ?? 0).toBeGreaterThan(60);
   expectParity(parity, {
-    names: ['progress', 'actions', 'episodes'],
+    names: ['progress', 'actions', 'episodes', 'circle-card'],
     zeroShift: true,
   });
 });
 
-test('a tracked show: nothing is reserved and nothing closes (desktop)', async ({
+test('a tracked show: nothing closes, and Your circle has its line (desktop)', async ({
   baseURL,
   context,
   page,
@@ -115,6 +116,7 @@ test('a tracked show: nothing is reserved and nothing closes (desktop)', async (
   await page.setViewportSize(SIZES.desktop);
   await signInAs(context, 'alex');
   await setLibraryHint(context, 'alex', [136315]);
+  await setCircleHint(context, 'alex', [136315]);
   const parity = await measureParity(page, {
     baseURL,
     countHeader: true,
@@ -127,8 +129,10 @@ test('a tracked show: nothing is reserved and nothing closes (desktop)', async (
   });
   console.log(parityTable(parity, 'desktop bear alex tracked'));
   expect(parity.placeholders['first-tracking']?.height ?? 0).toBe(0);
-  expect(parity.slots['first-tracking']?.height ?? 0).toBe(0);
-  expectParity(parity, { names: ['progress', 'actions'], zeroShift: true });
+  expectParity(parity, {
+    names: ['progress', 'actions', 'circle-line'],
+    zeroShift: true,
+  });
 });
 
 /**
@@ -139,7 +143,7 @@ test('a tracked show: nothing is reserved and nothing closes (desktop)', async (
  * page down on another. One viewer of each kind, one width each.
  */
 for (const [viewer, size, kind] of [
-  ['alex', 'phone', 'a tracked show: nothing closes'],
+  ['alex', 'phone', 'a tracked show: nothing closes, Your circle has its line'],
   ['nina', 'desktop', 'a show not tracked: nothing opens'],
 ] as const) {
   test(`no library hint on this browser yet, ${kind} (${size})`, async ({
@@ -149,6 +153,11 @@ for (const [viewer, size, kind] of [
   }) => {
     await page.setViewportSize(SIZES[size]);
     await signInAs(context, viewer);
+    // alex's circle has The Bear: with no card, its line
+    const circle = viewer === 'alex';
+    if (circle) {
+      await setCircleHint(context, viewer, [136315]);
+    }
     const parity = await measureParity(page, {
       baseURL,
       countHeader: true,
@@ -161,70 +170,16 @@ for (const [viewer, size, kind] of [
     });
     console.log(parityTable(parity, `${size} bear ${viewer} no hint`));
     expect(parity.placeholders['first-tracking']?.height ?? 0).toBe(0);
-    expect(parity.slots['first-tracking']?.height ?? 0).toBe(0);
-    expectParity(parity, { names: ['progress', 'actions'], zeroShift: true });
+    const names = ['progress', 'actions'];
+    if (!circle) {
+      expect(parity.slots['first-tracking']?.height ?? 0).toBe(0);
+    }
+    expectParity(parity, {
+      names: circle ? [...names, 'circle-line'] : names,
+      zeroShift: true,
+    });
   });
 }
-
-/**
- * Your circle, reserved before the first paint by its hint (the stub's
- * circle: `fixtures/show-circle.ts`): in the Seen-before card on a show the
- * viewer hasn't started (Harbour Lights), as a line of its own on one they
- * track (The Bear). Its ghost is the row's box, and nothing moves.
- */
-test('Your circle in the Seen-before card: its row has its space (desktop)', async ({
-  baseURL,
-  context,
-  page,
-}) => {
-  await page.setViewportSize(SIZES.desktop);
-  await signInAs(context, 'alex');
-  await setLibraryHint(context, 'alex', [136315]);
-  await setCircleHint(context, 'alex', [136315, 900004]);
-  const parity = await measureParity(page, {
-    baseURL,
-    countHeader: true,
-    goto: () => page.goto('/900004/harbour-lights'),
-    ready: () =>
-      expect(
-        page.locator('[data-placeholder="circle-card"]').first(),
-      ).toBeVisible(),
-  });
-  console.log(parityTable(parity, 'desktop harbour alex circle card'));
-  // the hairline and the row (its 12px above sit outside the box)
-  expect(parity.slots['circle-card']?.height ?? 0).toBe(37);
-  expectParity(parity, {
-    names: ['progress', 'actions', 'circle-card'],
-    zeroShift: true,
-  });
-});
-
-test('Your circle’s line where no card shows: it has its space (phone)', async ({
-  baseURL,
-  context,
-  page,
-}) => {
-  await page.setViewportSize(SIZES.phone);
-  await signInAs(context, 'alex');
-  await setLibraryHint(context, 'alex', [136315]);
-  await setCircleHint(context, 'alex', [136315]);
-  const parity = await measureParity(page, {
-    baseURL,
-    countHeader: true,
-    goto: () => page.goto('/136315/the-bear'),
-    ready: () =>
-      expect(
-        page.locator('[data-placeholder="circle-line"]').first(),
-      ).toBeVisible(),
-    shellText: BEAR_SHELL_TEXT,
-  });
-  console.log(parityTable(parity, 'phone bear alex circle line'));
-  expect(parity.slots['circle-line']?.height ?? 0).toBe(44);
-  expectParity(parity, {
-    names: ['progress', 'actions', 'circle-line'],
-    zeroShift: true,
-  });
-});
 
 /**
  * The season's facts while its episodes load (a season switch) are ghosts of

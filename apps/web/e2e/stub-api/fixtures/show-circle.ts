@@ -13,7 +13,9 @@
  * circle"; juno alone on a phone, "+3"). Nobody follows the show rig's other
  * viewers, so theirs is empty. On Harbour Lights (900004), which alex
  * hasn't started, juno loves it and oskar finished it: both named on
- * desktop, no opener there; "+1 in your circle" on a phone.
+ * desktop, no opener there; "+1 in your circle" on a phone. The heavy
+ * profile (`marathonwatcher-2026`) has the 20 most a circle holds on The
+ * Bear, each with a 33-character username: the long-name case.
  */
 import type {
   CircleIds,
@@ -42,6 +44,27 @@ const STATES: Readonly<
 /** As the API: the 20 closest matches */
 const CIRCLE_PEOPLE = 20;
 
+/** The heavy profile's circle on The Bear: every state, round and round */
+const HEAVY = 'marathonwatcher-2026';
+const HEAVY_STATES: ReadonlyArray<SeriesCircleState> = [
+  'loves',
+  'watching',
+  'finished',
+  'wants',
+];
+
+const stateOf = (
+  viewer: PersonName,
+  seriesId: number,
+  username: string,
+  index: number,
+): SeriesCircleState | undefined =>
+  viewer === HEAVY
+    ? seriesId === 136315
+      ? HEAVY_STATES[index % HEAVY_STATES.length]
+      : undefined
+    : STATES[seriesId]?.[username as PersonName];
+
 const viewerOf = (request: StubRequest): PersonName | null => {
   const id = viewerIdOf(request.headers);
   const person = id ? personById(id) : undefined;
@@ -61,9 +84,9 @@ export const routes: readonly StubRoute[] = [
       if (!viewer) {
         return ok({ people: [] } satisfies SeriesCircle);
       }
-      const states = STATES[Number(request.params.id)] ?? {};
-      const people = followed(viewer).flatMap((row) => {
-        const state = states[row.username as PersonName];
+      const seriesId = Number(request.params.id);
+      const people = followed(viewer).flatMap((row, index) => {
+        const state = stateOf(viewer, seriesId, row.username, index);
         return state
           ? [
               {
@@ -89,12 +112,12 @@ export const routes: readonly StubRoute[] = [
       if (!viewer) {
         return ok({ ids: [] } satisfies CircleIds);
       }
-      const names = new Set(followed(viewer).map((row) => row.username));
-      const ids = Object.entries(STATES)
-        .filter(([, states]) =>
-          Object.keys(states).some((name) => names.has(name)),
-        )
-        .map(([id]) => Number(id));
+      const people = followed(viewer);
+      const ids = [
+        ...new Set([136315, ...Object.keys(STATES).map(Number)]),
+      ].filter((id) =>
+        people.some((row, index) => stateOf(viewer, id, row.username, index)),
+      );
       return ok({ ids } satisfies CircleIds);
     },
     path: '/me/circle-ids',

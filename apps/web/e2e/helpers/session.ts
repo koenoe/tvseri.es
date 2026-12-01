@@ -4,6 +4,12 @@ import {
   SESSION_COOKIE_NAME,
   USER_DISPLAY_COOKIE_NAME,
 } from '../../src/auth/cookies';
+import {
+  CIRCLE_HINT_KEY,
+  CIRCLE_HINT_VERSION,
+  LIBRARY_HINT_KEY,
+  LIBRARY_HINT_VERSION,
+} from '../../src/lib/viewer/htmlHints';
 
 /** The stub API's viewers (`e2e/stub-api/fixtures/show/store.ts`). */
 export type StubViewer =
@@ -303,8 +309,8 @@ export async function setLibraryHint(
       }
     },
     [
-      'tvseries:library-hint',
-      JSON.stringify({ ids, u: viewer, v: 1 }),
+      LIBRARY_HINT_KEY,
+      JSON.stringify({ ids, u: viewer, v: LIBRARY_HINT_VERSION }),
     ] as const,
   );
 }
@@ -328,8 +334,8 @@ export async function setCircleHint(
       }
     },
     [
-      'tvseries:circle-hint',
-      JSON.stringify({ ids, t: Date.now(), u: viewer, v: 1 }),
+      CIRCLE_HINT_KEY,
+      JSON.stringify({ ids, t: Date.now(), u: viewer, v: CIRCLE_HINT_VERSION }),
     ] as const,
   );
 }

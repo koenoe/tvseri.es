@@ -82,17 +82,16 @@ const post = (url: string, headers: Record<string, string>, body: unknown) =>
     redirect: 'manual',
   });
 
+// Disney says "nothing" as null as often as by leaving a field out
 const RefreshedSchema = v.object({
   extensions: v.object({
     sdk: v.object({
-      session: v.optional(
+      session: v.nullish(
         v.object({
-          location: v.optional(
-            v.object({ countryCode: v.optional(v.string()) }),
-          ),
+          location: v.nullish(v.object({ countryCode: v.nullish(v.string()) })),
           // As the site's own session info has it; unverified on this answer
-          profile: v.optional(
-            v.object({ kidsModeEnabled: v.optional(v.boolean()) }),
+          profile: v.nullish(
+            v.object({ kidsModeEnabled: v.nullish(v.boolean()) }),
           ),
         }),
       ),
@@ -127,7 +126,7 @@ const saysRefused = (body: unknown) => {
 };
 
 /** A market key: an ISO country, or one shared catch-all when none is said */
-const marketOf = (country: string | undefined) =>
+const marketOf = (country: string | null | undefined) =>
   country && /^[A-Z]{2}$/.test(country) ? country : 'any';
 
 type Refreshed = Readonly<{
@@ -162,6 +161,8 @@ export const refresh = async (
   }
   const parsed = v.safeParse(RefreshedSchema, body);
   if (!parsed.success) {
+    const at = v.getDotPath(parsed.issues[0]) ?? 'the top';
+    console.error(`[${LABEL}] the refresh answered in another shape at ${at}`);
     return readFailure('changed');
   }
   const { session, token } = parsed.output.extensions.sdk;

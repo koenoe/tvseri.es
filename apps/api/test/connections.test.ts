@@ -533,6 +533,23 @@ describe('POST /connections/netflix/link', () => {
       db.dump('Connections').some((item) => item.pk === `USER#${USER_ID}`),
     ).toBe(false);
   });
+
+  // The member only sees "didn't answer the check": the log says which way
+  it('logs why a test read failed: the service and the reason, nothing of the session', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    fetchMock.mockImplementation(
+      async () => new Response('nope', { status: 200 }),
+    );
+
+    await request('/connections/netflix/link', {
+      body: { code, cookies: [NETFLIX_ID] },
+      method: 'POST',
+    });
+    const lines = warn.mock.calls.map((call) => call.join(' '));
+    expect(lines).toContain('[LINK] netflix: the test read failed (changed)');
+    expect(lines.join(' ')).not.toContain(NETFLIX_ID.value);
+  });
 });
 
 describe('linking BBC iPlayer, Prime Video, HBO Max, Disney+ and Paramount+', () => {

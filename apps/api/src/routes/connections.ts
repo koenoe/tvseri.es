@@ -117,6 +117,8 @@ app.post(
       sleep(LINK_READ_BUDGET_MS).then(() => readFailure('unavailable')),
     ]);
     if (!read.ok) {
+      // The member only sees "didn't answer the check": this says which way
+      console.warn(`[LINK] ${service}: the test read failed (${read.reason})`);
       return c.json(
         {
           ok: false,

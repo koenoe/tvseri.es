@@ -118,9 +118,49 @@ describe('disneyReader.link', () => {
       status: 200,
       text: JSON.stringify({ data: { refreshToken: null } }),
     });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await disneyReader.link([], storage())).toEqual({
       ok: false,
       reason: 'changed',
+    });
+    // Where it differs, never what it holds
+    expect(error).toHaveBeenCalledWith(
+      '[DISNEY+ SYNC] the refresh answered in another shape at extensions',
+    );
+  });
+
+  // Disney's answers carry null where a field has nothing to say (its own
+  // `"session":null` on a refused refresh): a null is no changed shape
+  it.each([
+    ['no session', null],
+    ['no location or profile', { location: null, profile: null }],
+    [
+      'no country or kids flag',
+      { location: { countryCode: null }, profile: { kidsModeEnabled: null } },
+    ],
+  ])('links a refresh answer with %s said as null', async (_, session) => {
+    disney.state.sessions.set('access-with-nulls', 'profile-koen');
+    disney.state.failNext.push({
+      match: (url) => url.pathname.includes('device/graphql'),
+      status: 200,
+      text: JSON.stringify({
+        data: { refreshToken: { activeSession: { sessionId: 'session-1' } } },
+        extensions: {
+          sdk: {
+            grant: null,
+            session,
+            token: {
+              accessToken: 'access-with-nulls',
+              refreshToken: 'refresh-with-nulls',
+            },
+          },
+        },
+      }),
+    });
+    expect(await disneyReader.link([], storage())).toMatchObject({
+      ok: true,
+      profileId: 'profile-koen',
+      secret: 'refresh-with-nulls',
     });
   });
 

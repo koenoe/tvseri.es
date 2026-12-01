@@ -4,15 +4,8 @@
  * zone are arguments) so it is tested without a browser.
  */
 
+import { formatClock } from '@/lib/format/clock';
 import { formatWhen } from '@/lib/format/when';
-
-const timeOf = (at: number, timeZone: string | undefined): string =>
-  new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    hourCycle: 'h23',
-    minute: '2-digit',
-    timeZone,
-  }).format(new Date(at));
 
 export type MomentStyle = 'time-first' | 'day-first' | 'at' | 'day';
 
@@ -29,7 +22,7 @@ export function formatMoment(
   style: MomentStyle,
   timeZone?: string,
 ): string {
-  const time = timeOf(at, timeZone);
+  const time = formatClock(at, timeZone);
   const zone = timeZone ?? 'local';
   const label = formatWhen(at, now, { capital: style === 'day-first', zone });
   if (style === 'day') {

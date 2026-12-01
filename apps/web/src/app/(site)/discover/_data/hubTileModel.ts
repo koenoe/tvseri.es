@@ -49,9 +49,9 @@ export type Art = Readonly<{
   poster: string | null;
 }>;
 
-/** The key a count is stored under: `country:gb`, `query:with_origin_country=DK|SE` */
+/** The key a count is stored under: `country:gb` */
 export const countKey = (source: CountSource): string =>
-  'query' in source ? `query:${source.query}` : `${source.type}:${source.slug}`;
+  `${source.type}:${source.slug}`;
 
 /** A hand-picked dress: its stored TMDB paths, at the API's default sizes */
 const lookOf = (dress: TileDress): HubTileView['look'] => {

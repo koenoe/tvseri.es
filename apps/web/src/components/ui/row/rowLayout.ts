@@ -129,8 +129,12 @@ export const ROW_LOOKS: Readonly<Record<RowLook, string>> = {
   /** a lens tile's row opened in place: 16 + 4 */
   hubOpen: `${HUB_LINE} md:[--row-rail-pt:20px] ${HUB_POSTERS}`,
   hubPoster: `${HUB_LINE} md:[--row-rail-pt:28px] ${HUB_POSTERS}`,
-  /** the hub's numbered row: its posters' shadow, the tile sizes its own (`ranked`) */
-  hubRanked: `${HUB_LINE} md:[--row-rail-pt:28px] ${HUB_TILE_SHADOW}`,
+  /**
+   * the hub's numbered row: its posters' shadow, the tile sizes its own
+   * (`ranked`); a phone's tile 157 wide (a 113px poster), about 2.3 across
+   * with the next cut at the edge (Discover's board)
+   */
+  hubRanked: `${HUB_LINE} md:[--row-rail-pt:28px] ${HUB_TILE_SHADOW} @max-[639px]:[--row-tile:157px]`,
   /** the landings: 14px header icons, a 2px focus offset, no poster shadow on phones */
   landing: `${THICK_ARROWS} [--row-meta-icon:14px] [--tile-focus-offset:2px] max-md:[--tile-shadow:none]`,
 };

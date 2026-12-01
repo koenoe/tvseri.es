@@ -58,7 +58,7 @@ export const getSeriesCircle = async (
 ): Promise<SeriesCircle> => {
   // never built or refreshed here: the hint's read does both; without one
   // (a first visit, a follow) this view has no circle
-  const snapshot = await peekCircleSnapshot(viewerId).catch(() => null);
+  const snapshot = await peekCircleSnapshot(viewerId);
   if (!snapshot) {
     return { unavailable: true };
   }

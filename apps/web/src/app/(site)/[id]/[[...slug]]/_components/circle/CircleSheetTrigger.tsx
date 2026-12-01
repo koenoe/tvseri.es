@@ -1,12 +1,10 @@
 'use client';
 
 import type { SeriesCirclePerson } from '@tvseri.es/schemas';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 
-import useBackCloses from '@/components/ui/dialog/useBackCloses';
+import useLazySheet from '@/components/ui/dialog/useLazySheet';
 import { createLoader } from '@/lib/lazy/createLoader';
-import { useLoader } from '@/lib/lazy/useLoader';
-import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 
 import { useShow } from '../../_lib/ShowProvider';
 
@@ -30,39 +28,26 @@ export default function CircleSheetTrigger({
   className: string;
   people: ReadonlyArray<SeriesCirclePerson>;
 }>) {
-  const show = useShow();
-  const [open, setOpen] = useState(false);
-  const opened = useOpenedOnce(open);
-  const [CircleSheet, loadSheet] = useLoader(sheet, open);
-  // Back closes it, as every side panel
-  const dismiss = useBackCloses(open, () => setOpen(false));
-  const handleOpenChange = (next: boolean) => {
-    if (!next) {
-      dismiss();
-    }
-  };
-  const press = () => {
-    loadSheet();
-    setOpen(true);
-  };
+  const series = useShow();
+  const { onOpenChange, open, Sheet: CircleSheet, show } = useLazySheet(sheet);
   return (
     <>
       <button
         aria-haspopup="dialog"
         className={className}
-        onClick={press}
+        onClick={show}
         onFocus={sheet.preload}
         onPointerEnter={sheet.preload}
         type="button"
       >
         {children}
       </button>
-      {opened && CircleSheet ? (
+      {CircleSheet ? (
         <CircleSheet
-          onOpenChange={handleOpenChange}
+          onOpenChange={onOpenChange}
           open={open}
           people={people}
-          title={show.title}
+          title={series.title}
         />
       ) : null}
     </>

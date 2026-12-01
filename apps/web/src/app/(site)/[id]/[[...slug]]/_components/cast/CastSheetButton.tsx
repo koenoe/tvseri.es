@@ -1,11 +1,9 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 
-import useBackCloses from '@/components/ui/dialog/useBackCloses';
+import useLazySheet from '@/components/ui/dialog/useLazySheet';
 import { createLoader } from '@/lib/lazy/createLoader';
-import { useLoader } from '@/lib/lazy/useLoader';
-import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 import { requestJson } from '@/lib/series/useCachedJson';
 import { useShow } from '../../_lib/ShowProvider';
 import { castAndCrewUrl } from './castSheetData';
@@ -36,25 +34,15 @@ export default function CastSheetButton({
   /** everyone the sheet lists, for its header */
   total: number;
 }>) {
-  const show = useShow();
-  const [open, setOpen] = useState(false);
-  const opened = useOpenedOnce(open);
-  const [CastSheet, loadSheet] = useLoader(sheet, open);
-  // Back closes it, as every side panel
-  const dismiss = useBackCloses(open, () => setOpen(false));
-  const handleOpenChange = (next: boolean) => {
-    if (!next) {
-      dismiss();
-    }
-  };
+  const series = useShow();
+  const { onOpenChange, open, Sheet: CastSheet, show } = useLazySheet(sheet);
   const preload = () => {
     sheet.preload();
-    requestJson(castAndCrewUrl(show.id));
+    requestJson(castAndCrewUrl(series.id));
   };
   const press = () => {
-    requestJson(castAndCrewUrl(show.id));
-    loadSheet();
-    setOpen(true);
+    requestJson(castAndCrewUrl(series.id));
+    show();
   };
   return (
     <>
@@ -69,11 +57,11 @@ export default function CastSheetButton({
       >
         {children}
       </button>
-      {opened && CastSheet ? (
+      {CastSheet ? (
         <CastSheet
-          onOpenChange={handleOpenChange}
+          onOpenChange={onOpenChange}
           open={open}
-          title={show.title}
+          title={series.title}
           total={total}
         />
       ) : null}

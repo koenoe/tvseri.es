@@ -8,10 +8,7 @@ import {
 } from '@tvseri.es/utils';
 import { circleSnapshotKey } from '@/lib/circleSnapshotKey';
 import { deleteExistingCacheItems } from '@/lib/db/cache';
-import {
-  readStoredEntry,
-  readThroughStale,
-} from '@/lib/db/cache/readThroughStale';
+import { readStored, readThroughStale } from '@/lib/db/cache/readThroughStale';
 import { getFollowing } from '@/lib/db/follow';
 import { readLibrary } from '@/lib/library';
 import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
@@ -134,8 +131,7 @@ const refresh = (viewerId: string) =>
 export const peekCircleSnapshot = async (
   viewerId: string,
 ): Promise<CircleSnapshot | null> =>
-  (await readStoredEntry<CircleSnapshot>(circleSnapshotKey(viewerId)))?.value ??
-  null;
+  (await readStored<CircleSnapshot>(circleSnapshotKey(viewerId))) ?? null;
 
 /** Builds in flight on this instance, one per viewer */
 const building = new Map<string, Promise<CircleSnapshot>>();

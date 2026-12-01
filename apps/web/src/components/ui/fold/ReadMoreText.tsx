@@ -1,11 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
-import useBackCloses from '@/components/ui/dialog/useBackCloses';
+import useLazySheet from '@/components/ui/dialog/useLazySheet';
 import { createLoader } from '@/lib/lazy/createLoader';
-import { useLoader } from '@/lib/lazy/useLoader';
-import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 
 import ClampedText, { type ClampFit, type ReadMore } from './ClampedText';
 
@@ -40,21 +38,12 @@ export default function ReadMoreText({
   /** The sheet's heading: what the text is ("Synopsis", "Biography") */
   title: string;
 }>) {
-  const [open, setOpen] = useState(false);
-  const opened = useOpenedOnce(open);
-  const [Sheet, loadSheet] = useLoader(sheet, open);
+  const { onOpenChange, open, Sheet, show } = useLazySheet(sheet);
   const opener = useRef<HTMLElement | null>(null);
-  const dismiss = useBackCloses(open, () => setOpen(false));
-  const handleOpenChange = (next: boolean) => {
-    if (!next) {
-      dismiss();
-    }
-  };
   const readMore: ReadMore = {
     open: (button) => {
       opener.current = button;
-      loadSheet();
-      setOpen(true);
+      show();
     },
     preload: sheet.preload,
   };
@@ -68,9 +57,9 @@ export default function ReadMoreText({
         text={text}
         textClassName={textClassName}
       />
-      {opened && Sheet ? (
+      {Sheet ? (
         <Sheet
-          onOpenChange={handleOpenChange}
+          onOpenChange={onOpenChange}
           open={open}
           restoreFocus={restoreFocus}
           subtitle={subtitle}

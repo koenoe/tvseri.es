@@ -43,12 +43,29 @@ export const sameService = (a: Named, b: Named): boolean =>
  */
 const NETFLIX_WITH_ADS = /^netflix (?:basic|standard) with ads$/i;
 
+/**
+ * The names the services call themselves, which TMDB uses in some regions
+ * ("Paramount+", "Disney+"): exact names only, never a channel inside
+ * another service ("Paramount+ Amazon Channel")
+ */
+const OWN_NAMES: Readonly<Record<string, ConnectionService>> = {
+  'apple tv+': 'appletv',
+  'disney+': 'disney',
+  'paramount+': 'paramount',
+  'prime video': 'prime',
+};
+
 /** The connectable service a provider is, or null (one that can't sync) */
 export const connectionServiceOf = (
   provider: Named,
 ): ConnectionService | null => {
-  if (provider.id === 1796 || NETFLIX_WITH_ADS.test(provider.name.trim())) {
+  const name = provider.name.trim();
+  if (provider.id === 1796 || NETFLIX_WITH_ADS.test(name)) {
     return 'netflix';
+  }
+  const own = OWN_NAMES[name.toLowerCase()];
+  if (own) {
+    return own;
   }
   return (
     CONNECTION_SERVICES.find((service) =>

@@ -39,6 +39,15 @@ describe('connectionServiceOf: which connectable service a TMDB provider is', ()
     ).toBe('netflix');
   });
 
+  it('knows each by its app’s own name too', () => {
+    expect(connectionServiceOf({ id: 582, name: 'Paramount+' })).toBe(
+      'paramount',
+    );
+    expect(connectionServiceOf({ id: 1, name: 'Disney+' })).toBe('disney');
+    expect(connectionServiceOf({ id: 1, name: 'Apple TV+' })).toBe('appletv');
+    expect(connectionServiceOf({ id: 1, name: 'Prime Video' })).toBe('prime');
+  });
+
   it('is null for a service that can’t sync', () => {
     expect(connectionServiceOf({ id: 103, name: 'Channel 4' })).toBeNull();
   });

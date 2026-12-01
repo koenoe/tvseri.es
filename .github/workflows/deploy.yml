@@ -17,10 +17,12 @@ on:
         type: boolean
         default: false
 
-# One queue for every production deploy, whatever ref started it. Runs start
-# in push order, so an older commit can never deploy over a newer one.
+# One queue for every production deploy, whatever ref or event started it.
+# Runs start in push order, so an older commit can never deploy over a newer
+# one. The literal is what the old `${{ github.workflow }}-${{ github.ref }}`
+# made on main: a run queued under it still holds the new ones back.
 concurrency:
-  group: deploy-production
+  group: Deploy Production-refs/heads/main
   # Never cancel a running production deploy: it would leave SST state locked.
   cancel-in-progress: false
 

@@ -44,7 +44,7 @@ export function usePublishReviewCount(
 }
 
 /** The list's live count; undefined while no list is on the page */
-export function useReviewCount(service: ConnectionService): number | undefined {
+function useReviewCount(service: ConnectionService): number | undefined {
   return useSyncExternalStore(
     subscribe,
     () => counts.get(service),

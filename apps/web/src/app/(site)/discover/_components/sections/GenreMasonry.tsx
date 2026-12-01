@@ -5,6 +5,7 @@ import { seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
+import { TILE_INSET } from '@/components/ui/tile/tileInset';
 import cn from '@/lib/cn';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
@@ -18,8 +19,10 @@ import {
 } from '../../_data/masonry';
 
 /** A genre tile: name at the top (up to two lines), the count at the bottom; 80 tall on a phone, 112 from md */
-const TILE =
-  'flex h-20 flex-col justify-between rounded-12 bg-white/4 px-3 py-2.5 md:h-28 md:rounded-14 md:px-4.5 md:py-4';
+const TILE = cn(
+  'flex h-20 flex-col justify-between rounded-12 bg-white/4 md:h-28 md:rounded-14',
+  TILE_INSET.compact.pad,
+);
 const LINK = cn(TILE, 'transition-colors duration-200 hover:bg-white/9');
 const NAME =
   'line-clamp-2 text-[15px] leading-5 font-semibold md:text-body md:leading-6';

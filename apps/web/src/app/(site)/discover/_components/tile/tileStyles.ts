@@ -1,3 +1,4 @@
+import { TILE_INSET, type TileInsetSize } from '@/components/ui/tile/tileInset';
 import cn from '@/lib/cn';
 
 /**
@@ -7,7 +8,7 @@ import cn from '@/lib/cn';
  * language rows). Phones draw every tile in one small look, the lead tile's
  * name a step up.
  */
-export type HubTileSize = 'big' | 'compact' | 'small';
+export type HubTileSize = TileInsetSize;
 
 /** Theme's grid: phones the first tile full width then two by two; desktop the big tile and four (592 · 296 · 296 × 252 · 252) */
 export const THEME_GRID =
@@ -20,12 +21,10 @@ export const hubTileStyles = ({ calm }: Readonly<{ calm: boolean }>) =>
     calm && 'bg-white/4',
   );
 
-/** Where a tile's name and line sit, per size (`HubTileBody`, its ghost): phones one look for every size */
-const CAPTION: Readonly<Record<HubTileSize, string>> = {
-  big: 'md:right-8 md:bottom-7.5 md:left-8 md:gap-3.5',
-  compact: 'md:right-4 md:bottom-3.5 md:left-4 md:gap-1.5',
-  small: 'md:right-5.5 md:bottom-5 md:left-5.5 md:gap-2.5',
-};
-
+/**
+ * Where a tile's name and line sit (`HubTileBody`, its ghost): the shared
+ * tile inset scale per size, the name and its line 6px apart on every size
+ * from md (4 on a phone)
+ */
 export const tileCaption = (size: HubTileSize) =>
-  cn('absolute right-3 bottom-2.5 left-3 flex flex-col gap-1', CAPTION[size]);
+  cn('absolute flex flex-col gap-1 md:gap-1.5', TILE_INSET[size].caption);

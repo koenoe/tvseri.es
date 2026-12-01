@@ -10,6 +10,7 @@ import BbcIplayerLogo from '@/components/brand/logos/BbcIplayerLogo';
 import DisneyPlusLogo from '@/components/brand/logos/DisneyPlusLogo';
 import HboMaxLogo from '@/components/brand/logos/HboMaxLogo';
 import NetflixLogo from '@/components/brand/logos/NetflixLogo';
+import ParamountPlusLogo from '@/components/brand/logos/ParamountPlusLogo';
 import PrimeVideoLogo from '@/components/brand/logos/PrimeVideoLogo';
 
 /**
@@ -74,6 +75,13 @@ const GLYPHS: Readonly<
     Logo: NetflixLogo,
     width: 18,
   },
+  paramount: {
+    dy: 1,
+    height: 15.9,
+    ink: 'text-paramount',
+    Logo: ParamountPlusLogo,
+    width: 19.4,
+  },
   prime: {
     dy: 5,
     height: 8,
@@ -85,8 +93,9 @@ const GLYPHS: Readonly<
 
 /**
  * The How it works drawing's service node: every connectable service in
- * the order every list shows them, rows of three (six don't fit one line in
- * either box). Both layouts draw the same block from its top-left corner.
+ * the order every list shows them, rows of three (more don't fit one line
+ * in the across box). Both layouts draw the same block from its top-left
+ * corner; a new row grows both nodes (`HowItWorksDrawing`).
  */
 export default function WatchHistoryLogos({
   x,

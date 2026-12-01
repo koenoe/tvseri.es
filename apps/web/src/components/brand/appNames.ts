@@ -14,6 +14,7 @@ export const APP_NAMES: Readonly<Record<AppBrand, string>> = {
   disney: 'Disney+',
   hbomax: 'HBO Max',
   netflix: 'Netflix',
+  paramount: 'Paramount+',
   plex: 'Plex',
   prime: 'Prime Video',
 };

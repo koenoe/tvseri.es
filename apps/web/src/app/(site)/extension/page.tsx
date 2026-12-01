@@ -12,7 +12,7 @@ import ServiceLogos from './_components/ServiceLogos';
 
 export const metadata: Metadata = {
   description:
-    'Sync your streaming history from Netflix, Prime Video, Disney+, HBO Max, Apple TV+ and BBC iPlayer. Connect once, choose how far back, and it updates every night.',
+    'Sync your streaming history from Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+ and BBC iPlayer. Connect once, choose how far back, and it updates every night.',
   title: { absolute: 'Chrome Extension · tvseri.es' },
 };
 
@@ -33,9 +33,9 @@ export default function ExtensionPage() {
             Sync your streaming history
           </h1>
           <p className="max-w-140 text-body-sm text-white/80 md:text-body">
-            From Netflix, Prime Video, Disney+, HBO Max, Apple TV+ and BBC
-            iPlayer. Connect once, choose how far back, and it updates every
-            night.
+            From Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+
+            and BBC iPlayer. Connect once, choose how far back, and it updates
+            every night.
           </p>
           <ServiceLogos />
           <div className="mt-3">

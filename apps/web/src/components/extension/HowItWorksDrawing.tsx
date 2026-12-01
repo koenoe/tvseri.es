@@ -488,24 +488,24 @@ export default function HowItWorksDrawing({
           </text>
         </g>
         <g className={cn(styles.node, styles.s5)}>
-          {/* Two rows of logos: grown upward, into the zone's empty top */}
+          {/* Three rows of logos: grown upward, into the zone's empty top */}
           <rect
             fill="#222a2b"
-            height="114"
+            height="140"
             rx="12"
             stroke="rgba(255,255,255,.2)"
             strokeWidth="1"
             width="116"
             x="884"
-            y="280"
+            y="254"
           />
-          <text fill="#fff" fontSize="12.5" fontWeight="600" x="898" y="305">
+          <text fill="#fff" fontSize="12.5" fontWeight="600" x="898" y="279">
             Watch history
           </text>
-          <text fill="rgba(255,255,255,.62)" fontSize="11" x="898" y="323">
+          <text fill="rgba(255,255,255,.62)" fontSize="11" x="898" y="297">
             on the service
           </text>
-          <WatchHistoryLogos x={898} y={334} />
+          <WatchHistoryLogos x={898} y={308} />
         </g>
         <g className={cn(styles.fade, styles.s1)}>
           <rect
@@ -703,7 +703,7 @@ export default function HowItWorksDrawing({
         className={DOWN_DRAWING}
         data-late={lateMark}
         role="img"
-        viewBox="0 0 358 926"
+        viewBox="0 0 358 952"
       >
         <defs>
           <marker
@@ -857,7 +857,7 @@ export default function HowItWorksDrawing({
         </text>
         <rect
           fill="rgba(255,255,255,.025)"
-          height="184"
+          height="210"
           rx="16"
           stroke="rgba(255,255,255,.16)"
           strokeDasharray="5 5"
@@ -1131,10 +1131,10 @@ export default function HowItWorksDrawing({
           </text>
         </g>
         <g className={cn(styles.node, styles.s5)}>
-          {/* Two rows of logos: the zone and the drawing grow with it */}
+          {/* Three rows of logos: the zone and the drawing grow with it */}
           <rect
             fill="#222a2b"
-            height="114"
+            height="140"
             rx="12"
             stroke="rgba(255,255,255,.2)"
             strokeWidth="1"

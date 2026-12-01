@@ -6,6 +6,7 @@ import BbcIplayerLogo from './logos/BbcIplayerLogo';
 import DisneyPlusLogo from './logos/DisneyPlusLogo';
 import HboMaxLogo from './logos/HboMaxLogo';
 import NetflixLogo from './logos/NetflixLogo';
+import ParamountPlusLogo from './logos/ParamountPlusLogo';
 import PlexLogo from './logos/PlexLogo';
 import PrimeVideoLogo from './logos/PrimeVideoLogo';
 
@@ -67,6 +68,12 @@ export const APP_TILES: Readonly<Record<AppBrand, AppTileLook>> = {
     Logo: NetflixLogo,
     name: APP_NAMES.netflix,
     tile: { ground: 'bg-[#141414]', ink: 'text-netflix', shape: 'mark' },
+  },
+  // paramountplus.com's icon: the white mark on Paramount+ blue
+  paramount: {
+    Logo: ParamountPlusLogo,
+    name: APP_NAMES.paramount,
+    tile: { ground: 'bg-[#0064ff]', ink: 'text-white', shape: 'mark' },
   },
   // Plex's gold chevron on black (plex.tv's theme colour)
   plex: {

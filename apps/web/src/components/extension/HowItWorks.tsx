@@ -31,7 +31,7 @@ const drawing = createLoader(() =>
 );
 
 const ACROSS_SPACE = cn(ACROSS, 'aspect-[1020/420]');
-const DOWN_SPACE = cn(DOWN, 'aspect-[358/926]');
+const DOWN_SPACE = cn(DOWN, 'aspect-[358/952]');
 
 /** Holds each layout's shape until the drawing's chunk is in */
 function DrawingSpace() {

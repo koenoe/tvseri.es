@@ -15,6 +15,7 @@ const counts = (
     'hbomax-sync': 0,
     here: 0,
     'netflix-sync': 0,
+    'paramount-sync': 0,
     plex: 0,
     'prime-sync': 0,
     ...sources,

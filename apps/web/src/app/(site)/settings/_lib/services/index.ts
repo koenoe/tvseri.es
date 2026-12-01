@@ -9,6 +9,7 @@ import { BBC_IPLAYER } from './bbc';
 import { DISNEY_PLUS } from './disney';
 import { HBO_MAX } from './hbomax';
 import { NETFLIX } from './netflix';
+import { PARAMOUNT_PLUS } from './paramount';
 import { PRIME_VIDEO } from './prime';
 import type { ConnectedService } from './types';
 
@@ -21,6 +22,7 @@ const CONNECTED_SERVICES: Readonly<
   disney: DISNEY_PLUS,
   hbomax: HBO_MAX,
   netflix: NETFLIX,
+  paramount: PARAMOUNT_PLUS,
   prime: PRIME_VIDEO,
 };
 

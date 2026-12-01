@@ -25,7 +25,7 @@ export const STEP_COPY = {
     title: 'Series you’ve seen',
   },
   history: {
-    body: 'Connect Netflix, Prime Video, Disney+, HBO Max, Apple TV+, iPlayer or Plex, or import a CSV.',
+    body: 'Connect Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer or Plex, or import a CSV.',
     number: 3,
     title: 'Your history',
   },

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { extensionCta } from './extensionCta';
 
-/** Every service the site connects (six, Netflix first) */
+/** Every service the site connects (Netflix first) */
 const SERVICES = CONNECTION_SERVICES;
 const LATEST = '0.2.0';
 

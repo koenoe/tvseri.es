@@ -66,6 +66,22 @@ export const WEEK_HINT_VERSION = 1;
 export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
 export const CIRCLE_HINT_VERSION = 1;
 
+/** A hint's storage key and its version */
+type HintKey = readonly [key: string, version: number];
+
+/** Every hint the pre-paint script reads, by name */
+export type HintKeys = Readonly<
+  Record<'circle' | 'library' | 'plex' | 'prompt' | 'week', HintKey>
+>;
+
+export const HINT_KEYS: HintKeys = {
+  circle: [CIRCLE_HINT_KEY, CIRCLE_HINT_VERSION],
+  library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
+  plex: [PLEX_HINT_KEY, PLEX_HINT_VERSION],
+  prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
+  week: [WEEK_HINT_KEY, WEEK_HINT_VERSION],
+};
+
 /**
  * Sets (or clears) the hints for a path. Self-contained on purpose: the root
  * pre-paint script (`viewerHintsScript`) is this function's source
@@ -80,18 +96,10 @@ export function applyHtmlHints(
   user: string | null,
   storage: Pick<Storage, 'getItem' | 'removeItem'> | null,
   year: number,
-  key: string,
-  version: number,
-  plexKey: string,
-  plexVersion: number,
-  promptKey: string,
-  promptVersion: number,
-  weekKey: string,
-  weekVersion: number,
+  /** `HINT_KEYS` (passed in: the function is embedded on its own) */
+  keys: HintKeys,
   /** this sign-in created the account (the welcome cookie): nothing tracked */
   newAccount: boolean,
-  circleKey: string,
-  circleVersion: number,
 ): void {
   try {
     for (const name of [
@@ -113,7 +121,7 @@ export function applyHtmlHints(
       );
     }
     // a stored hint of this version for this viewer ('' signed out), or null
-    const read = (name: string, v: number, owner: string) => {
+    const read = ([name, v]: HintKey, owner: string) => {
       const raw = storage?.getItem(name);
       const hint = raw ? JSON.parse(raw) : null;
       return hint && hint.v === v && hint.u === owner ? hint : null;
@@ -127,17 +135,16 @@ export function applyHtmlHints(
     const noPrompt = () => root.setAttribute('data-show-prompt', 'no');
     if (!user) {
       // Signed out: nothing of the last viewer stays on this browser
-      storage?.removeItem(key);
-      storage?.removeItem(plexKey);
-      storage?.removeItem(weekKey);
-      storage?.removeItem(circleKey);
-      if (show && listed(read(promptKey, promptVersion, ''))) {
+      for (const [name] of [keys.library, keys.plex, keys.week, keys.circle]) {
+        storage?.removeItem(name);
+      }
+      if (show && listed(read(keys.prompt, ''))) {
         noPrompt();
       }
       return;
     }
     if (/^\/settings\/connected-apps\/?$/.test(path)) {
-      const plex = read(plexKey, plexVersion, user);
+      const plex = read(keys.plex, user);
       if (plex && ['none', 'wait', 'on', 'paused'].indexOf(plex.s) > -1) {
         root.setAttribute('data-plex', plex.s);
       }
@@ -148,19 +155,19 @@ export function applyHtmlHints(
       return;
     }
     // Home without storage or a hint: a member, as when there is none yet
-    const library = read(key, version, user);
+    const library = read(keys.library, user);
     if (home) {
       // a signed-in viewer whose library is known to be empty is new
       root.setAttribute(
         'data-home',
         Array.isArray(library?.ids) && !library.ids.length ? 'new' : 'member',
       );
-      if (read(weekKey, weekVersion, user)?.e) {
+      if (read(keys.week, user)?.e) {
         root.setAttribute('data-home-week', 'none');
       }
       return;
     }
-    if (listed(library) || listed(read(promptKey, promptVersion, user))) {
+    if (listed(library) || listed(read(keys.prompt, user))) {
       noPrompt();
     } else if (storage && !newAccount && !library) {
       // storage that reads would keep a hint: the page writes it (without
@@ -168,7 +175,7 @@ export function applyHtmlHints(
       root.setAttribute('data-show-prompt', 'unknown');
     }
     // last: a broken circle hint costs only its own line
-    if (listed(read(circleKey, circleVersion, user))) {
+    if (listed(read(keys.circle, user))) {
       root.setAttribute('data-show-circle', 'yes');
     }
   } catch {

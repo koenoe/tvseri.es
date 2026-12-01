@@ -2,7 +2,11 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { applyHtmlHints, WEEK_HINT_KEY } from '@/lib/viewer/htmlHints';
+import {
+  applyHtmlHints,
+  HINT_KEYS,
+  WEEK_HINT_KEY,
+} from '@/lib/viewer/htmlHints';
 
 import { persistWeekHint } from './persistWeekHint';
 
@@ -13,24 +17,7 @@ afterEach(() => {
 /** What the pre-paint script makes of the stored hint, for `kit` on Home */
 const homeWeek = () => {
   const root = document.createElement('html');
-  applyHtmlHints(
-    root,
-    '/',
-    'kit',
-    window.localStorage,
-    2026,
-    'library',
-    1,
-    'plex',
-    1,
-    'prompt',
-    1,
-    WEEK_HINT_KEY,
-    1,
-    false,
-    'circle',
-    1,
-  );
+  applyHtmlHints(root, '/', 'kit', window.localStorage, 2026, HINT_KEYS, false);
   return root.getAttribute('data-home-week');
 };
 

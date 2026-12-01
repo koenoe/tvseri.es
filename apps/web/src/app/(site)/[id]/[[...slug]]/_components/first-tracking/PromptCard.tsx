@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { PANEL_GLASS } from '@/components/ui/glass/glass';
 import { GHOST_FILL, GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import { CircleCardGhost } from '../circle/CircleGhosts';
-import { CARD_SLOT } from '../circle/circleBoxes';
+import CircleGhost from '../circle/CircleGhost';
+import { CIRCLE_BOXES } from '../circle/circleBoxes';
 
 /**
  * Phones: a 44px touch target around the smaller pill (34px answers,
@@ -179,8 +179,8 @@ export function PromptGhost() {
         </span>
         <span className={GHOST_NOT_NOW_CLASS} />
       </div>
-      <div className={CARD_SLOT}>
-        <CircleCardGhost />
+      <div className={CIRCLE_BOXES.card.slot}>
+        <CircleGhost variant="card" />
       </div>
     </div>
   );

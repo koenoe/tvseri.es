@@ -8,11 +8,16 @@ import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
 
 import { PERSON } from './circleBoxes';
-import { STATE_COPY } from './circleRules';
+import { CIRCLE_STATE_LOOK } from './circleRules';
 
-/** The name: white, underlined on hover; a 24px target on its 20px line */
+/**
+ * The name: white, underlined on hover; a 24px target on its 20px line. It
+ * gives way first when the line runs short (a long username ends in an
+ * ellipsis, the whole of it in its tooltip and its link's name); its text is
+ * the part that clips, so the target's reach isn't clipped with it.
+ */
 const NAME = cn(
-  'relative rounded-4 font-semibold text-white underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-150 ease-out hover:decoration-white/70 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white',
+  'relative flex min-w-0 rounded-4 font-semibold text-white underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-150 ease-out hover:decoration-white/70 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white',
   HIT_Y[2],
 );
 
@@ -20,7 +25,7 @@ const NAME = cn(
 const DESKTOP_ONLY = 'max-md:hidden';
 
 // contrast-exempt: the dot between two names is aria-hidden decoration
-const DOT = `text-white/40 ${DESKTOP_ONLY}`;
+const DOT = `shrink-0 text-white/40 ${DESKTOP_ONLY}`;
 
 /**
  * The named people of Your circle's line: each one's taste meter, name
@@ -45,11 +50,13 @@ export default function CircleNames({
         ) : null}
         <span className={personClass}>
           <LevelMeter level={person.level} size="chip" />
-          <Link className={NAME} href={href}>
-            {person.username}
+          <Link className={NAME} href={href} title={person.username}>
+            <span className="truncate">{person.username}</span>
           </Link>
           <span className="sr-only">{level}</span>
-          <span>{STATE_COPY[person.state].line}</span>
+          <span className="shrink-0">
+            {CIRCLE_STATE_LOOK[person.state].line}
+          </span>
         </span>
       </span>
     );

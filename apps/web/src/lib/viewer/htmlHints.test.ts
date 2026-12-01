@@ -6,6 +6,7 @@ import {
   applyHtmlHints,
   CIRCLE_HINT_KEY,
   CIRCLE_HINT_VERSION,
+  HINT_KEYS,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
   PLEX_HINT_KEY,
@@ -72,17 +73,8 @@ function run(
     readDisplayUsername(options.cookie ?? `${COOKIE}=kit`),
     storage,
     options.year ?? 2026,
-    LIBRARY_HINT_KEY,
-    LIBRARY_HINT_VERSION,
-    PLEX_HINT_KEY,
-    PLEX_HINT_VERSION,
-    PROMPT_HINT_KEY,
-    PROMPT_HINT_VERSION,
-    WEEK_HINT_KEY,
-    WEEK_HINT_VERSION,
+    HINT_KEYS,
     options.newAccount ?? false,
-    CIRCLE_HINT_KEY,
-    CIRCLE_HINT_VERSION,
   );
   return { attributes: Object.fromEntries(attributes), removed };
 }

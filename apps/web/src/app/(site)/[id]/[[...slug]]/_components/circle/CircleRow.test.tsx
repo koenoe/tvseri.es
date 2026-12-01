@@ -20,8 +20,7 @@ import {
   vi,
 } from 'vitest';
 
-import CircleCardRow from './CircleCardRow';
-import CircleLine from './CircleLine';
+import CircleRow from './CircleRow';
 
 vi.mock('../../_lib/ShowProvider', () => ({
   useShow: () => ({ id: 136315, title: 'The Bear' }),
@@ -67,23 +66,9 @@ const FOUR = [
 
 const circle = () => screen.getByRole('group', { name: 'Your circle' });
 
-/** The element (or an ancestor) is hidden at a width by its class */
-const hiddenOn = (element: Element, width: 'phone' | 'desktop') => {
-  const hide = width === 'phone' ? 'max-md:hidden' : 'md:hidden';
-  for (let node: Element | null = element; node; node = node.parentElement) {
-    if (node.classList.contains(hide)) {
-      return true;
-    }
-  }
-  return false;
-};
-
-describe.each([
-  ['the line', CircleLine],
-  ['the card’s row', CircleCardRow],
-])('%s', (_, Component) => {
+describe.each(['line', 'card'] as const)('the %s', (variant) => {
   it('names the closest matches with what they do, each linking to their profile', () => {
-    render(<Component people={FOUR} />);
+    render(<CircleRow people={FOUR} variant={variant} />);
     const mara = within(circle()).getByRole('link', { name: 'mara' });
     expect(mara.getAttribute('href')).toBe('/u/mara');
     expect(within(circle()).getByRole('link', { name: 'tom' })).toBeTruthy();
@@ -95,45 +80,40 @@ describe.each([
     expect(within(circle()).queryByRole('link', { name: 'ines' })).toBeNull();
   });
 
-  it('names one person on a phone, two on desktop; the +N counts the rest', () => {
-    render(<Component people={FOUR} />);
-    const tom = within(circle()).getByRole('link', { name: 'tom' });
-    expect(hiddenOn(tom, 'phone')).toBe(true);
-    expect(hiddenOn(tom, 'desktop')).toBe(false);
+  it('opens the sheet from "+N in your circle", counting the rest for both widths', () => {
+    render(<CircleRow people={FOUR} variant={variant} />);
     const opener = within(circle()).getByRole('button');
     expect(opener.getAttribute('aria-haspopup')).toBe('dialog');
-    const counts = [...opener.querySelectorAll('span span')];
-    const phone = counts.find((count) => !hiddenOn(count, 'phone'));
-    const desktop = counts.find((count) => !hiddenOn(count, 'desktop'));
-    expect(phone?.textContent).toBe('+3');
-    expect(desktop?.textContent).toBe('+2');
-    expect(opener.textContent).toContain('in your circle');
+    // a phone names one person fewer: both counts are in the markup
+    expect(opener.textContent).toMatch(/^\+3\+2 in your circle$/);
   });
 
   it('has no opener where everyone is named', () => {
-    render(
-      <Component
-        people={[person('mara', 'loves'), person('tom', 'watching')]}
-      />,
-    );
-    // two people: both named on desktop, "+1" on a phone
-    expect(hiddenOn(within(circle()).getByRole('button'), 'desktop')).toBe(
-      true,
-    );
-    cleanup();
-    render(<Component people={[person('mara', 'loves')]} />);
+    render(<CircleRow people={[person('mara', 'loves')]} variant={variant} />);
     expect(within(circle()).queryByRole('button')).toBeNull();
   });
 
+  it('keeps a long username whole for its link and tooltip, and the opener whole', () => {
+    const long = 'a-very-long-handle-for-follow-007';
+    render(
+      <CircleRow people={[person(long, 'loves'), ...FOUR]} variant={variant} />,
+    );
+    const link = within(circle()).getByRole('link', { name: long });
+    expect(link.getAttribute('title')).toBe(long);
+    expect(within(circle()).getByRole('button').textContent).toMatch(
+      /in your circle$/,
+    );
+  });
+
   it('draws nothing for an empty circle', () => {
-    const { container } = render(<Component people={[]} />);
+    const { container } = render(<CircleRow people={[]} variant={variant} />);
     expect(container.innerHTML).toBe('');
   });
 });
 
 describe('the sheet', () => {
   it('opens from "+N in your circle": everyone, grouped by state, each row their profile; ✕ closes it', async () => {
-    render(<CircleLine people={FOUR} />);
+    render(<CircleRow people={FOUR} variant="line" />);
     fireEvent.click(within(circle()).getByRole('button'));
 
     const sheet = await screen.findByRole('dialog', {

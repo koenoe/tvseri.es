@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { LEVELS, levelLine } from '@/lib/circle/levels';
 
 import LevelMeter from './LevelMeter';
-import { LINE } from './rowBoxes';
+import { LINE, ROW_LINE } from './rowBoxes';
 
-const LEVEL_LINE = `flex min-w-0 items-center gap-2 text-meta whitespace-nowrap text-white/60 ${LINE.level}`;
+const LEVEL_LINE = `${ROW_LINE} text-white/60 ${LINE.level}`;
 
 /**
  * A person row's level line: the meter, "Super match" in the level's

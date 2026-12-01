@@ -3,7 +3,6 @@ import {
   type LibraryIds,
   type LibraryOn,
   type LibraryShelf,
-  SERIES_CIRCLE_STATE_ORDER,
   SERIES_CIRCLE_STATES,
   type SeriesCircleState,
   type WatchingNow,
@@ -106,8 +105,7 @@ export const shelvesOf = (
 export const circleStateOf = (
   on: Pick<LibraryOn, 'favourite' | 'finished' | 'watching' | 'watchlist'>,
 ): SeriesCircleState | null =>
-  SERIES_CIRCLE_STATE_ORDER.find((state) => on[SERIES_CIRCLE_STATES[state]]) ??
-  null;
+  SERIES_CIRCLE_STATES.find(({ shelf }) => on[shelf])?.state ?? null;
 
 /** Every shelf's count; `hidden` is null for a visitor. All counts each show once */
 export const shelfCounts = (

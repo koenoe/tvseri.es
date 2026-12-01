@@ -1,4 +1,4 @@
-import type { CircleLine } from './circleRules';
+import type { CircleNaming } from './circleRules';
 
 /**
  * "+3 in your circle": the count of everyone the line doesn't name, which
@@ -7,7 +7,7 @@ import type { CircleLine } from './circleRules';
  */
 export default function RestCount({
   rest,
-}: Readonly<{ rest: CircleLine['rest'] }>) {
+}: Readonly<{ rest: CircleNaming['rest'] }>) {
   return (
     <span>
       <span className="md:hidden">+{rest.phone}</span>
@@ -17,5 +17,5 @@ export default function RestCount({
 }
 
 /** The opener's own visibility: none where everyone is named */
-export const openerWidths = (rest: CircleLine['rest']): string | null =>
+export const openerWidths = (rest: CircleNaming['rest']): string | null =>
   rest.phone === 0 ? null : rest.desktop === 0 ? 'md:hidden' : '';

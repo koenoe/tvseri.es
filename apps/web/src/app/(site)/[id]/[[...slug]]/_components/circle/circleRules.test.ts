@@ -1,7 +1,7 @@
 import type { SeriesCirclePerson } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { circleGroups, circleLine } from './circleRules';
+import { circleGroups, nameCircle } from './circleRules';
 
 const person = (
   username: string,
@@ -17,9 +17,9 @@ const person = (
 const names = (people: ReadonlyArray<SeriesCirclePerson>) =>
   people.map(({ username }) => username);
 
-describe('circleLine', () => {
+describe('nameCircle', () => {
   it('names the two closest matches on desktop and one on a phone; +N is everyone else', () => {
-    const line = circleLine([
+    const line = nameCircle([
       person('mara', 'loves'),
       person('tom', 'watching'),
       person('ines', 'finished'),
@@ -30,7 +30,7 @@ describe('circleLine', () => {
   });
 
   it('keeps the taste order across states: a closer match who finished it comes first', () => {
-    const line = circleLine([
+    const line = nameCircle([
       person('ines', 'finished'),
       person('mara', 'loves'),
     ]);
@@ -38,14 +38,14 @@ describe('circleLine', () => {
   });
 
   it('never names someone who only wants to watch it while anyone has a stronger state', () => {
-    const line = circleLine([person('olu', 'wants'), person('mara', 'loves')]);
+    const line = nameCircle([person('olu', 'wants'), person('mara', 'loves')]);
     expect(names(line.named)).toEqual(['mara']);
     // olu counts in the +N, at both widths
     expect(line.rest).toEqual({ desktop: 1, phone: 1 });
   });
 
   it('names the plans when nobody has a stronger state', () => {
-    const line = circleLine([
+    const line = nameCircle([
       person('olu', 'wants'),
       person('eve', 'wants'),
       person('ben', 'wants'),
@@ -56,9 +56,9 @@ describe('circleLine', () => {
 
   it('has no opener where everyone is named: two people show both on desktop, +1 on a phone', () => {
     expect(
-      circleLine([person('mara', 'loves'), person('tom', 'watching')]).rest,
+      nameCircle([person('mara', 'loves'), person('tom', 'watching')]).rest,
     ).toEqual({ desktop: 0, phone: 1 });
-    expect(circleLine([person('mara', 'loves')]).rest).toEqual({
+    expect(nameCircle([person('mara', 'loves')]).rest).toEqual({
       desktop: 0,
       phone: 0,
     });

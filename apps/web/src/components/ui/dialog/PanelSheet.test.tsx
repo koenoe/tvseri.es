@@ -75,19 +75,18 @@ describe('PanelSheet', () => {
     expect(classes).toContain('md:h-dvh');
   });
 
-  it('a divider under the header at both widths, edge to edge on a phone', () => {
+  it('keeps its header fixed: the body scrolls on its own, under it', () => {
     render(
       <PanelSheet onOpenChange={ignore} open phoneHeight="tall" title="Cast">
         body
       </PanelSheet>,
     );
-    const header = panelOf('Cast').querySelector('header');
-    const classes = header?.classList;
-    expect(classes).toContain('border-b');
-    expect(classes).toContain('border-white/8');
-    expect(classes).not.toContain('md:border-b');
-    // the phone sheet's gutter is the panel's padding: the line spans it
-    expect(classes).toContain('max-md:-mx-gutter');
-    expect(classes).toContain('max-md:px-gutter');
+    const panel = panelOf('Cast');
+    const header = panel.querySelector('header');
+    const body = screen.getByText('body');
+    expect(header?.contains(body)).toBe(false);
+    expect(header?.compareDocumentPosition(body)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 });

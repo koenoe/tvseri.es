@@ -87,21 +87,22 @@ export const FollowIncludeSchema = v.picklist(['watching']);
  * What someone you follow does with one show, strongest first, each read
  * off one of their shelves (`LibraryOn`): one state per person, their
  * strongest. Watching leaves a show they hid out, as the profile's Watching
- * does. Stopped joins when its shelf exists. The order is the keys' order.
+ * does. Stopped joins when its shelf exists.
  */
-export const SERIES_CIRCLE_STATES = {
-  finished: 'finished',
-  loves: 'favourite',
-  wants: 'watchlist',
-  watching: 'watching',
-} as const satisfies Readonly<Record<string, keyof LibraryOn>>;
+export const SERIES_CIRCLE_STATES = [
+  { shelf: 'favourite', state: 'loves' },
+  { shelf: 'watching', state: 'watching' },
+  { shelf: 'finished', state: 'finished' },
+  { shelf: 'watchlist', state: 'wants' },
+] as const satisfies ReadonlyArray<
+  Readonly<{ shelf: keyof LibraryOn; state: string }>
+>;
 
-export type SeriesCircleState = keyof typeof SERIES_CIRCLE_STATES;
+export type SeriesCircleState = (typeof SERIES_CIRCLE_STATES)[number]['state'];
 
 /** The states in their order, strongest first */
-export const SERIES_CIRCLE_STATE_ORDER = Object.keys(
-  SERIES_CIRCLE_STATES,
-) as ReadonlyArray<SeriesCircleState>;
+export const SERIES_CIRCLE_STATE_ORDER: ReadonlyArray<SeriesCircleState> =
+  SERIES_CIRCLE_STATES.map(({ state }) => state);
 
 export const SeriesCirclePersonSchema = v.object({
   id: v.string(),

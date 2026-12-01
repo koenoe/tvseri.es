@@ -38,6 +38,10 @@ export const LEAD = 'size-12 shrink-0 rounded-full md:size-14';
 export const TAG =
   'inline-flex h-[22px] shrink-0 items-center rounded-6 bg-white/10 px-2 text-[11px] leading-5 font-semibold whitespace-nowrap text-white/85';
 
+/** A row's line under the name (the level, the last line): 13/20, one line, an icon or meter 8px from its words */
+export const ROW_LINE =
+  'flex min-w-0 items-center gap-2 text-meta whitespace-nowrap';
+
 /** The three text lines' boxes: name 24px, then 4px + 20px, then 6px + 20px */
 export const LINE = {
   level: 'mt-1 h-5',

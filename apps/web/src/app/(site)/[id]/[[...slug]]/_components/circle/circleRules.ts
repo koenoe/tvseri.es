@@ -1,8 +1,16 @@
 import {
-  SERIES_CIRCLE_STATES,
+  SERIES_CIRCLE_STATE_ORDER,
   type SeriesCirclePerson,
   type SeriesCircleState,
 } from '@tvseri.es/schemas';
+
+import {
+  checkGlyph,
+  heartGlyph,
+  plusGlyph,
+  progressGlyph,
+} from '@/components/ui/icon/glyphs';
+import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 
 /**
  * Your circle's rules, pure: who the line names and how many the opener
@@ -20,7 +28,7 @@ type Rest = Readonly<{
   phone: number;
 }>;
 
-export type CircleLine = Readonly<{
+export type CircleNaming = Readonly<{
   /** Two at most, closest match first; a phone shows the first */
   named: ReadonlyArray<SeriesCirclePerson>;
   rest: Rest;
@@ -31,9 +39,9 @@ export type CircleLine = Readonly<{
  * someone who only wants to watch it is named only when nobody has a
  * stronger state. Everyone else, every state, is the "+N".
  */
-export function circleLine(
+export function nameCircle(
   people: ReadonlyArray<SeriesCirclePerson>,
-): CircleLine {
+): CircleNaming {
   const taste = people.filter(({ state }) => state !== 'wants');
   const named = (taste.length > 0 ? taste : people).slice(0, NAMED);
   return {
@@ -45,15 +53,35 @@ export function circleLine(
   };
 }
 
-/** How a state reads: on the line after a name, and as the sheet's label */
-export const STATE_COPY: Readonly<
-  Record<SeriesCircleState, Readonly<{ line: string; label: string }>>
-> = {
-  finished: { label: 'Finished', line: 'finished it' },
-  loves: { label: 'Loves it', line: 'loves it' },
-  wants: { label: 'Wants to watch', line: 'wants to watch it' },
-  watching: { label: 'Watching', line: 'is watching it' },
-};
+type StateLook = Readonly<{
+  /** The sheet's group and its rows' last line: "Loves it" */
+  label: string;
+  /** After a name on the line: "loves it" */
+  line: string;
+  /** The rows' 13px icon */
+  glyph: Glyph | ToggleGlyph;
+  /** The icon's colour, when not the line's */
+  tone?: string;
+}>;
+
+/** How each state reads and looks (their order and shelves: `SERIES_CIRCLE_STATES`) */
+export const CIRCLE_STATE_LOOK: Readonly<Record<SeriesCircleState, StateLook>> =
+  {
+    finished: { glyph: checkGlyph, label: 'Finished', line: 'finished it' },
+    loves: { glyph: heartGlyph, label: 'Loves it', line: 'loves it' },
+    wants: {
+      glyph: plusGlyph,
+      label: 'Wants to watch',
+      line: 'wants to watch it',
+    },
+    // cyan, as the Circle's Watching line
+    watching: {
+      glyph: progressGlyph,
+      label: 'Watching',
+      line: 'is watching it',
+      tone: 'text-cyan',
+    },
+  };
 
 export type CircleGroup = Readonly<{
   label: string;
@@ -65,10 +93,10 @@ export type CircleGroup = Readonly<{
 export function circleGroups(
   people: ReadonlyArray<SeriesCirclePerson>,
 ): ReadonlyArray<CircleGroup> {
-  return SERIES_CIRCLE_STATES.flatMap((state) => {
+  return SERIES_CIRCLE_STATE_ORDER.flatMap((state) => {
     const inState = people.filter((person) => person.state === state);
     return inState.length > 0
-      ? [{ label: STATE_COPY[state].label, people: inState, state }]
+      ? [{ label: CIRCLE_STATE_LOOK[state].label, people: inState, state }]
       : [];
   });
 }

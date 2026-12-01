@@ -70,6 +70,8 @@ describe('PromptGhost', () => {
     );
     expect(card.children[1]?.getAttribute('data-testid')).toBe('circle');
     const ghost = root(<PromptGhost />);
-    expect(ghost.children[1]?.className).toContain('circle-card:block');
+    expect(
+      ghost.children[1]?.querySelector('[data-placeholder="circle-card"]'),
+    ).not.toBeNull();
   });
 });

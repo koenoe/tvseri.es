@@ -6,19 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { WELCOME_COOKIE_NAME } from '@/auth/cookies';
 import { readCookieUser, readDisplayUsername } from '@/auth/displayUsername';
 
-import {
-  applyHtmlHints,
-  CIRCLE_HINT_KEY,
-  CIRCLE_HINT_VERSION,
-  LIBRARY_HINT_KEY,
-  LIBRARY_HINT_VERSION,
-  PLEX_HINT_KEY,
-  PLEX_HINT_VERSION,
-  PROMPT_HINT_KEY,
-  PROMPT_HINT_VERSION,
-  WEEK_HINT_KEY,
-  WEEK_HINT_VERSION,
-} from './htmlHints';
+import { applyHtmlHints, HINT_KEYS } from './htmlHints';
 
 function storage(): Storage | null {
   try {
@@ -50,17 +38,8 @@ export default function RouteHints() {
       readDisplayUsername(document.cookie),
       storage(),
       new Date().getUTCFullYear(),
-      LIBRARY_HINT_KEY,
-      LIBRARY_HINT_VERSION,
-      PLEX_HINT_KEY,
-      PLEX_HINT_VERSION,
-      PROMPT_HINT_KEY,
-      PROMPT_HINT_VERSION,
-      WEEK_HINT_KEY,
-      WEEK_HINT_VERSION,
+      HINT_KEYS,
       readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
-      CIRCLE_HINT_KEY,
-      CIRCLE_HINT_VERSION,
     );
   }, [pathname]);
   return null;

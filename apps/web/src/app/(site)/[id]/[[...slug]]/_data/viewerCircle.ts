@@ -10,8 +10,8 @@ import { apiFetch } from '@/lib/api/client';
 /**
  * Your circle on this show: the people the viewer follows who have it,
  * closest taste match first (`GET /me/series/:id/circle`). Null for a
- * visitor, with no call at all; a failed read is an empty circle (the
- * reserved line stays blank for the load). Private (reads the session):
+ * visitor, with no call at all. A failed read is `unavailable`, never an
+ * empty circle: the page shows nothing for it and leaves the hint alone. Private (reads the session):
  * inside a Suspense hole only. Deduped per request, so the card's row and
  * the line share one read.
  */
@@ -30,7 +30,7 @@ export const getViewerCircle = cache(
       // A prerender that ends while this waits is not a failure.
       unstable_rethrow(error);
       console.error('[show] circle read failed', error);
-      return { people: [] };
+      return { unavailable: true };
     }
   },
 );

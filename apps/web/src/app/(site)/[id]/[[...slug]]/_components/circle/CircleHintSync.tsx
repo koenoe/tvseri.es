@@ -1,6 +1,8 @@
 'use client';
 
+import { CircleIdsSchema } from '@tvseri.es/schemas';
 import { useEffect } from 'react';
+import * as v from 'valibot';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
 import { browserStorage, syncCircleHint } from '@/lib/circle/circleHint';
@@ -11,15 +13,7 @@ async function fetchCircleIds(): Promise<ReadonlyArray<number>> {
   if (!response.ok) {
     throw new Error(`circle ids ${response.status}`);
   }
-  const body: unknown = await response.json();
-  const ids =
-    typeof body === 'object' && body !== null && 'ids' in body
-      ? body.ids
-      : null;
-  if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'number')) {
-    throw new Error('circle ids: unexpected answer');
-  }
-  return ids;
+  return v.parse(CircleIdsSchema, await response.json()).ids;
 }
 
 /**

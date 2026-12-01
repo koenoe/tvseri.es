@@ -73,13 +73,17 @@ for (const place of ['card', 'line'] as const) {
 
       const opener = circle.getByRole('button');
       await expect(opener).toHaveAccessibleName(/^\+\d+ in your circle$/);
+      // its words inside it, and it inside the row (its hit area's reach
+      // is outside its box on purpose, so not its scroll width)
       const openerWhole = await opener.evaluate((button) => {
-        const row = button.closest('[role="group"]');
+        const words = button.firstElementChild?.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        const row = button.closest('[role="group"]')?.getBoundingClientRect();
         return (
-          button.scrollWidth <= button.clientWidth &&
-          row !== null &&
-          button.getBoundingClientRect().right <=
-            row.getBoundingClientRect().right + 0.5
+          words !== undefined &&
+          row !== undefined &&
+          words.right <= box.right + 0.5 &&
+          box.right <= row.right + 0.5
         );
       });
       expect(openerWhole).toBe(true);

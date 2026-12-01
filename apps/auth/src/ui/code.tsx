@@ -70,7 +70,8 @@ const checkClaims = (
 export function CodeUI(options: CodeUIOptions): CodeProviderOptions {
   const hasGoogle = Object.hasOwn(options.providers, 'google');
   // Email refused (a failed send, this address's 5 codes in 15 minutes or
-  // 20 wrong codes today, the network's or the day's send cap): say so
+  // its tries today, from this network or in all, the network's or the
+  // day's send cap): say so
   // plainly and lead with Google, which works now. The Google button,
   // already first, takes the focus. The send caps say nothing about the
   // address, so they never tell whether it has an account.

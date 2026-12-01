@@ -394,26 +394,45 @@ describe('limits beyond one code', () => {
     code === '000000' ? '111111' : '000000';
 
   describe('wrong codes per address in a day', () => {
-    it('stops email sign-in for the address on the 20th wrong code, until the next day', async () => {
+    const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+    /** Asks for a code for `email` and posts `count` wrong ones to it */
+    const wrongTries = async (
+      test: ReturnType<typeof createTestApp>,
+      v: Awaited<ReturnType<typeof visitor>>,
+      email: string,
+      count: number,
+    ) => {
+      await v.request(email);
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        html = await v.verify(wrongFor(test.lastCode(email)));
+      }
+      return html;
+    };
+
+    it('stops email sign-in for the address from one network on its 10th wrong code, not from the owner’s', async () => {
       vi.useFakeTimers({ now: midday(), toFake: ['Date'] });
       const test = createTestApp();
-      const ana = await visitor(test);
-      const tries = async (count: number) => {
-        let html = '';
-        for (let i = 0; i < count; i++) {
-          html = await ana.verify(wrongFor(test.lastCode('ana@example.com')));
-        }
-        return html;
-      };
+      const stranger = '198.51.100.66:443';
 
-      // Four codes, 19 wrong tries: still the ordinary messages
-      for (const count of [5, 5, 5, 4]) {
-        await ana.request('ana@example.com');
-        const html = await tries(count);
+      // Two codes, nine wrong tries: still the ordinary messages
+      for (const count of [5, 4]) {
+        const html = await wrongTries(
+          test,
+          await visitor(test, stranger),
+          'ana@example.com',
+          count,
+        );
         expect(html).not.toContain('Too many tries.');
       }
-      // The 20th wrong try says so at once, and offers Google instead
-      const locked = await tries(1);
+      // The 10th wrong try says so at once, and offers Google instead
+      const locked = await wrongTries(
+        test,
+        await visitor(test, stranger),
+        'ana@example.com',
+        1,
+      );
       expect(locked).toContain('Too many tries.');
       expect(locked).toContain(
         'Try again tomorrow, or continue with Google to sign in now.',
@@ -423,43 +442,83 @@ describe('limits beyond one code', () => {
       );
       expect(locked).not.toContain('Send a new code');
 
-      // No new code for the address today, from any browser
+      // No new code for the address from that network today
       const sent = test.mail.length;
-      const again = await (await visitor(test)).request('ana@example.com');
-      expect(again).toContain('Too many tries.');
+      expect(
+        await (await visitor(test, '198.51.100.66:1')).request(
+          'ana@example.com',
+        ),
+      ).toContain('Too many tries.');
       expect(test.mail).toHaveLength(sent);
 
-      // Another address is unaffected
-      expect(await (await visitor(test)).request('ben@example.com')).toContain(
+      // The owner, on their own network, still signs in the same day
+      const owner = await visitor(test, '203.0.113.7:443');
+      expect(await owner.request('ana@example.com')).toContain(
         'Check your email',
       );
+      expect(
+        await owner.verify(test.lastCode('ana@example.com') ?? ''),
+      ).not.toContain('Too many tries.');
+      expect(test.users.has('ana@example.com')).toBe(true);
 
-      // The next day the address can sign in again
+      // The next day the stranger's network may try again
       vi.setSystemTime(Date.now() + DAY);
-      const tomorrow = await visitor(test);
-      await tomorrow.request('ana@example.com');
-      const res = await tomorrow.verify(test.lastCode('ana@example.com') ?? '');
-      expect(res).not.toContain('Too many tries.');
+      expect(
+        await (await visitor(test, stranger)).request('ana@example.com'),
+      ).toContain('Check your email');
     });
 
-    it('counts tries for the address, not the browser or the code', async () => {
+    it('stops the address on every network at 30 wrong codes in a day, even for the right code', async () => {
       vi.useFakeTimers({ now: midday(), toFake: ['Date'] });
       const test = createTestApp();
-      // 19 wrong tries spread over two browsers
-      for (const count of [5, 5, 5, 4]) {
-        const v = await visitor(test);
-        await v.request('Ana@Example.com');
-        for (let i = 0; i < count; i++) {
-          await v.verify(wrongFor(test.lastCode('Ana@Example.com')));
+      // 29 wrong tries from three networks (each stops at its own 10th), in
+      // other browsers, as other spellings of the address
+      for (const [network, counts] of [
+        ['198.51.100.1:443', [5, 5]],
+        ['2001:db8:1::1:443', [5, 5]],
+        ['198.51.100.3:443', [5, 4]],
+      ] as const) {
+        for (const count of counts) {
+          vi.setSystemTime(Date.now() + FIFTEEN_MINUTES);
+          await wrongTries(
+            test,
+            await visitor(test, network),
+            'ana@example.com',
+            count,
+          );
         }
       }
-      // The 20th, from a third browser, stops the address
-      const last = await visitor(test);
-      await last.request('ana@example.com');
-      await last.verify(wrongFor(test.lastCode('ana@example.com')));
-      expect(await (await visitor(test)).request('ana@example.com')).toContain(
-        'Too many tries.',
+      // Not stopped yet: the owner still gets a code
+      const owner = await visitor(test, '203.0.113.7:443');
+      expect(await owner.request('Ana@Example.com')).toContain(
+        'Check your email',
       );
+      const ownersCode = test.lastCode('Ana@Example.com') ?? '';
+
+      // The 30th, from a fourth network, stops the address everywhere
+      expect(
+        await wrongTries(
+          test,
+          await visitor(test, '192.0.2.1:443'),
+          'ana@example.com',
+          1,
+        ),
+      ).toContain('Too many tries.');
+      expect(
+        await (await visitor(test, '192.0.2.200:443')).request(
+          'ana@example.com',
+        ),
+      ).toContain('Too many tries.');
+      // ...where not even the right code works
+      expect(await owner.verify(ownersCode)).toContain('Too many tries.');
+      expect(test.users.has('ana@example.com')).toBe(false);
+
+      vi.setSystemTime(Date.now() + DAY);
+      expect(
+        await (await visitor(test, '192.0.2.200:443')).request(
+          'ana@example.com',
+        ),
+      ).toContain('Check your email');
     });
   });
 

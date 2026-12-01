@@ -263,7 +263,7 @@ test.describe('start page errors', () => {
     ).toBeFocused();
   });
 
-  test('stops email sign-in for the address after 20 wrong codes in a day', async ({
+  test('stops email sign-in for the address from this network after 10 wrong codes in a day', async ({
     page,
   }) => {
     const email = address('ivo');
@@ -271,15 +271,15 @@ test.describe('start page errors', () => {
     const origin = new URL(page.url()).origin;
     const post = (form: Record<string, string>) =>
       page.request.post('/code/authorize', { form, headers: { origin } });
-    // 19 wrong tries over four codes, posted directly
-    for (const tries of [5, 5, 5, 4]) {
+    // 9 wrong tries over two codes, posted directly
+    for (const tries of [5, 4]) {
       await post({ action: 'request', email, verify_email: '' });
       const wrong = wrongOf(await codeFor(page.request, email));
       for (let i = 0; i < tries; i++) {
         await post({ action: 'verify', code: wrong });
       }
     }
-    // The 20th in the page itself: its script swaps in the start page
+    // The 10th in the page itself: its script swaps in the start page
     const code = await requestCode(page, email);
     await page.getByLabel('6-digit code').pressSequentially(wrongOf(code));
     await expect(page.getByRole('status')).toHaveText(

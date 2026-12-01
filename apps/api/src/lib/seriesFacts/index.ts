@@ -73,23 +73,26 @@ const average = (values: ReadonlyArray<number>) =>
  * The series' length by the rule every "time left" uses (`minutesFor`): each
  * episode's own runtime, else its season's mean, else the series' average.
  * Never one runtime times the count: a show's last episode is often a long
- * finale (The Wire's 93 minutes made its 60 hours 94).
+ * finale (The Wire's 93 minutes made its 60 hours 94). Null for a show
+ * with no episodes yet: it has no length, not one of 0.
  */
 const totalOf = (
   seasons: SeriesFacts['seasons'],
   runtimes: SeriesRuntimes,
   seriesAverage: number | null,
 ) =>
-  minutesFor(
-    seasons.flatMap((season) =>
-      Array.from({ length: season.episodeCount }, (_, index) => ({
-        episode: (season.firstEpisodeNumber ?? 1) + index,
-        season: season.seasonNumber,
-      })),
-    ),
-    runtimes,
-    seriesAverage,
-  );
+  seasons.length === 0
+    ? null
+    : minutesFor(
+        seasons.flatMap((season) =>
+          Array.from({ length: season.episodeCount }, (_, index) => ({
+            episode: (season.firstEpisodeNumber ?? 1) + index,
+            season: season.seasonNumber,
+          })),
+        ),
+        runtimes,
+        seriesAverage,
+      );
 
 const toSeriesFacts = (
   series: TmdbTvSeries,

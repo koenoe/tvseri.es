@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { getSeriesFacts, getSeriesFactsReport } from '@/lib/seriesFacts';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
@@ -166,6 +166,78 @@ describe('series facts', () => {
       ].join(','),
       'season/20,season/21',
     ]);
+  });
+
+  it('appends the stored seasons on a refresh, so a show numbered by year takes one call', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 1), toFake: ['Date'] });
+    const yearSeason = {
+      episodes: [1, 2].map((number) => ({
+        episode_number: number,
+        runtime: 25,
+      })),
+    };
+    onTmdb('/tv/77', {
+      id: 77,
+      name: 'Yearly',
+      'season/2024': yearSeason,
+      'season/2025': yearSeason,
+      seasons: [2024, 2025].map((year) => ({
+        air_date: `${year}-01-01`,
+        episode_count: 2,
+        season_number: year,
+      })),
+    });
+    const appends = () =>
+      requestedUrls().map((url) => url.searchParams.get('append_to_response'));
+
+    resetRequests();
+    expect((await getSeriesFactsReport([77])).facts.get(77)?.totalRuntime).toBe(
+      100,
+    );
+    // First read: seasons 1…19 blind, then the ones the answer lists
+    expect(appends()).toHaveLength(2);
+    expect(appends()[1]).toBe('season/2024,season/2025');
+
+    vi.setSystemTime(Date.UTC(2026, 10, 3));
+    resetRequests();
+    expect((await getSeriesFactsReport([77])).facts.get(77)?.totalRuntime).toBe(
+      100,
+    );
+    expect(appends()).toEqual(['external_ids,season/2024,season/2025']);
+    vi.useRealTimers();
+  });
+
+  it('reads a show TMDB refuses the blind seasons for with the plain details call', async () => {
+    fakeShow({
+      id: 5,
+      seasons: [{ airDate: '2019-05-06', episodes: 3, runtime: 40 }],
+    });
+    onTmdb(
+      '/tv/5',
+      { status_code: 34 },
+      {
+        query: {
+          append_to_response: [
+            'external_ids',
+            ...Array.from({ length: 19 }, (_, i) => `season/${i + 1}`),
+          ].join(','),
+        },
+        status: 404,
+      },
+    );
+
+    expect((await getSeriesFacts([5])).get(5)?.totalRuntime).toBe(120);
+  });
+
+  it('has no total for a show with no episodes yet', async () => {
+    fakeShow({
+      extra: { episode_run_time: [45] },
+      id: 6,
+      seasons: [],
+      status: 'Planned',
+    });
+
+    expect((await getSeriesFacts([6])).get(6)?.totalRuntime).toBeNull();
   });
 
   it('fails the read when the seasons past 19 cannot be read, rather than store a guess', async () => {

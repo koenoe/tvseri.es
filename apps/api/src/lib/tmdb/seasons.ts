@@ -209,22 +209,25 @@ export async function fetchTvSeriesWithRuntimes(
     0,
     APPEND_LIMIT - 1,
   );
-  const series = await tmdbFetch(`/3/tv/${id}`, {
+  const withSeasons = await tmdbFetch(`/3/tv/${id}`, {
     append: [
       'external_ids',
       ...appended.map((number) => `season/${number}` as const),
     ],
   });
+  // Should TMDB ever refuse a call for a season the show lacks, the plain
+  // details still tell an unknown show from a known one
+  const series = withSeasons ?? (await fetchRawTvSeries(id));
   if (!series) {
     return undefined;
   }
   const listed = (series.seasons ?? [])
     .map((season) => season.season_number)
     .filter((number) => number > 0);
-  const covered = new Set(appended);
+  const covered = new Set(withSeasons ? appended : []);
   const rest = listed.filter((number) => !covered.has(number));
   const runtimes: SeriesRuntimes = {
-    ...runtimesFrom(series, appended),
+    ...runtimesFrom(withSeasons, appended),
     ...(rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : {}),
   };
   return { runtimes, series };

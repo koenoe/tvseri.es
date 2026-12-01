@@ -33,3 +33,12 @@ export const SHADOW = {
   sheet:
     'shadow-[-40px_0_80px_-20px_rgb(0_0_0/0.7),inset_1px_0_0_rgb(255_255_255/0.06)]',
 } as const;
+
+/**
+ * A sheet list's section name (cast & crew's Cast, Your circle's Loves
+ * it): an overline that stays at the top of the sheet's scroll until the
+ * next one covers it, on the sheet's own ground. Its own compositing layer
+ * (transform-gpu): Safari paints the rows' image layers over a sticky
+ * element without one, whatever its z-index. Each list adds its spacing.
+ */
+export const SHEET_SECTION_TITLE = `sticky top-0 z-10 transform-gpu text-overline text-white/80 uppercase ${SURFACE.sheet}`;

@@ -1,7 +1,7 @@
 import type { SeriesCirclePerson } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { circleGroups, circleLine } from './circleLine';
+import { circleGroups, circleLine } from './circleRules';
 
 const person = (
   username: string,

@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import { startTransition, useCallback, useId, useState } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
-import { SURFACE } from '@/components/ui/dialog/dialogStyles';
+import { SHEET_SECTION_TITLE } from '@/components/ui/dialog/dialogStyles';
 import Face, { type FaceLook } from '@/components/ui/faces/Face';
 import ExpandButton, {
   type ExpandLayout,
@@ -48,16 +48,9 @@ const ROW_BOX =
   'my-1 flex items-center gap-3 rounded-12 px-3 py-2 md:gap-4 md:py-2.5';
 
 /** A section's name, on the sheet's text edge */
-const SECTION_TITLE = cn(
-  'pt-4 pb-1 text-overline text-white/80 uppercase',
-  // The heading stays at the top of the sheet's scroll until the next one
-  // covers it, on the sheet's own ground and as wide as the rows'
-  // hover fill (-mx-3), so nothing shows round its edges. Its own compositing
-  // layer (transform-gpu): Safari paints the rows' image layers over a sticky
-  // element without one, whatever its z-index
-  'sticky top-0 z-10 -mx-3 transform-gpu px-3',
-  SURFACE.sheet,
-);
+// As wide as the rows' hover fill (-mx-3), so nothing shows round its
+// edges while it is stuck
+const SECTION_TITLE = cn(SHEET_SECTION_TITLE, '-mx-3 px-3 pt-4 pb-1');
 
 const CIRCLE = 'size-11 shrink-0 rounded-full md:size-14';
 

@@ -1,9 +1,8 @@
 import type { CircleRow } from '@tvseri.es/schemas';
-import LevelMeter from '@/components/circle/LevelMeter';
+import LevelLine from '@/components/circle/LevelLine';
 import PersonRow from '@/components/circle/PersonRow';
-import { LINE, TAG } from '@/components/circle/rowBoxes';
+import { TAG } from '@/components/circle/rowBoxes';
 import SharedCount from '@/components/circle/SharedCount';
-import { LEVELS, levelLine } from '@/lib/circle/levels';
 import FollowButton from '../../_components/shell/FollowButton';
 import { proofLine } from '../../_lib/circleCopy';
 import WatchingLine from './WatchingLine';
@@ -17,8 +16,6 @@ const NO_TAGS = [] as const;
 const TAG_BESIDE_NAME = `${TAG} max-md:hidden`;
 const TAG_BY_BUTTON = `${TAG} ml-auto md:hidden`;
 
-const LEVEL_LINE = `flex min-w-0 items-center gap-2 text-meta whitespace-nowrap text-white/60 ${LINE.level}`;
-
 /**
  * A row on your own Circle: the name with the shared count and "Follows
  * you" on a mutual (at the end of the button's row on a phone), the level
@@ -31,16 +28,12 @@ export default function OwnerPersonRow({
   row,
 }: Readonly<{ first?: boolean; row: CircleRow }>) {
   const { level, sharedCount } = row.match;
-  const levelClass = level ? LEVELS[level].text : 'text-white/80';
-  const levelWord = `shrink-0 font-semibold ${levelClass}`;
   // in the "Follows you" section the heading says it
   const mutual = row.followsYou && row.following;
   const line = (
-    <div className={LEVEL_LINE}>
-      <LevelMeter level={level} size="row" />
-      <b className={levelWord}>{levelLine(level)}</b>
+    <LevelLine level={level}>
       <span className="min-w-0 truncate">{proofLine(row.match)}</span>
-    </div>
+    </LevelLine>
   );
   const fact = (
     <>

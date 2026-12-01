@@ -8,6 +8,7 @@ import type {
   PageRead,
   ReadFailure,
 } from '@/lib/connections/reader';
+import { setCacheItem } from '@/lib/db/cache';
 import { db } from '../../../test/db';
 import {
   type FakeParamount,
@@ -412,6 +413,51 @@ describe('a Paramount+ history', () => {
       }),
     });
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  // Stored before the show's title moved to the list's top: read again, never named ''
+  it('names the plays of a stored episode list in another shape', async () => {
+    seedHistory();
+    paramount.play('lioness-e1', 2700, NOW - 2.5 * DAY);
+    await readAll();
+    await setCacheItem('paramount:episodes:en-gb:tulsa-king', {
+      episodes: Object.fromEntries(
+        ['1', '2', '3', '4'].map((episode) => [
+          `tulsa-king-e${episode}`,
+          {
+            episode,
+            runtime: 2700,
+            season: '1',
+            showTitle: 'Tulsa King',
+            title: `Tulsa King ${episode}`,
+          },
+        ]),
+      ),
+      readAt: NOW,
+    });
+    const read = await readAll();
+    expect(
+      read.ok && read.entries.map(({ key, row }) => [key, row?.title ?? null]),
+    ).toEqual([
+      ['tulsa-king-e3', 'Tulsa King'],
+      ['tulsa-king-e2', 'Tulsa King'],
+      ['lioness-e1', 'Lioness'],
+      ['tulsa-king-e1', 'Tulsa King'],
+      ['film-b', null],
+    ]);
+  });
+
+  // A play named by nothing is never dropped: the slug names it, to match or review
+  it('names a show whose episode list gives no title by its slug', async () => {
+    seedHistory();
+    paramount.addShow('blue_bloods', '', 2);
+    paramount.play('blue_bloods-e1', 2700, NOW - 0.5 * DAY);
+    const read = await readAll();
+    expect(read.ok && read.entries[0]).toEqual({
+      key: 'blue_bloods-e1',
+      row: expect.objectContaining({ episode: 1, title: 'Blue Bloods' }),
+      watchedAt: NOW - 0.5 * DAY,
+    });
   });
 
   it('leaves out a played video its show’s episode list doesn’t hold, and reads on', async () => {

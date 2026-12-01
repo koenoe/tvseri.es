@@ -31,14 +31,27 @@ export type Episode = Readonly<{
 
 type StoredEpisode = Omit<Episode, 'showTitle'>;
 
-/** The show's title once, not per episode: a long show's list stays one small item */
-type Stored = Readonly<{
+/**
+ * The show's title once, not per episode: a long show's list stays one small
+ * item. Checked on read: a stored list in any other shape is read again.
+ */
+const StoredSchema = v.object({
   /** By content id */
-  episodes: Readonly<Record<string, StoredEpisode>>;
+  episodes: v.record(
+    v.string(),
+    v.object({
+      episode: v.string(),
+      runtime: v.number(),
+      season: v.string(),
+      title: v.string(),
+    }),
+  ),
   /** When it was read (epoch ms) */
-  readAt: number;
-  showTitle: string;
-}>;
+  readAt: v.number(),
+  showTitle: v.string(),
+});
+
+type Stored = v.InferOutput<typeof StoredSchema>;
 
 /** 50 a page, as the site asks */
 const PAGE = 50;
@@ -70,6 +83,17 @@ const EpisodeSchema = v.object({
 
 const keyOf = (market: string, slug: string) =>
   `paramount:episodes:${market}:${slug}`;
+
+/**
+ * A show its list gives no title is named by its slug's words
+ * (`blue_bloods`, Blue Bloods): matched or kept for review, never dropped.
+ */
+const titleOfSlug = (slug: string) =>
+  slug
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(' ');
 
 const readList = async (
   jar: CookieJar,
@@ -160,7 +184,7 @@ export const nameEpisodes = async ({
   wanted: ReadonlyMap<string, ReadonlyArray<string>>;
 }>): Promise<Named | ReadFailure> => {
   const slugs = [...wanted.keys()];
-  const stored = await getCacheItems<Stored>(
+  const stored = await getCacheItems<unknown>(
     slugs.map((slug) => keyOf(market, slug)),
   );
   const episodes = new Map<string, Episode>();
@@ -168,7 +192,8 @@ export const nameEpisodes = async ({
   let unlisted = 0;
   let odd = 0;
   for (const slug of slugs) {
-    const known = stored.get(keyOf(market, slug));
+    const parsed = v.safeParse(StoredSchema, stored.get(keyOf(market, slug)));
+    const known = parsed.success ? parsed.output : undefined;
     const ids = wanted.get(slug) ?? [];
     const lacks = !known || ids.some((id) => !known.episodes[id]);
     let list = known?.episodes ?? {};
@@ -208,7 +233,10 @@ export const nameEpisodes = async ({
     for (const id of ids) {
       const episode = list[id];
       if (episode) {
-        episodes.set(id, { ...episode, showTitle });
+        episodes.set(id, {
+          ...episode,
+          showTitle: showTitle || titleOfSlug(slug),
+        });
       } else {
         unlisted += 1;
       }

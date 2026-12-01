@@ -12,7 +12,8 @@ export default function ServiceSkeleton({
   service,
 }: Readonly<{ service: ConnectionService }>) {
   const { name } = connectedService(service);
-  const pills = ['Available'];
+  // No pill: a card that turns out connected draws one in the same row
+  const pills: ReadonlyArray<string> = [];
   return (
     <div aria-hidden="true" inert>
       <div className={APP_CARD_GHOST_CLASS}>

@@ -13,7 +13,6 @@ import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';
-import { PILL_GHOST } from './AppHeaderGhost';
 import AppPill from './AppPill';
 import { AppBody, AppToggle } from './AppsAccordion';
 import { BODY_STACK_CLASS } from './layout';
@@ -81,19 +80,14 @@ export default function ServicePanel({
   const surface = appSurface(look);
   const unavailable = surface === 'unavailable';
 
-  // Until the ping answers, the state pill's box only: never a wrong word
-  const statePillNode =
-    state === 'checking' ? (
-      <span aria-hidden="true" className={PILL_GHOST}>
-        {statePill(look)}
-      </span>
-    ) : (
-      <AppPill brand={id} variant={surface}>
-        {statePill(look)}
-      </AppPill>
-    );
-  // How it connects (the extension) is said once, in the group's heading
-  const pills = statePillNode;
+  // Only where it adds to the status line (Connected, Unavailable); how it
+  // connects (the extension) is said once, in the group's heading
+  const pillWord = statePill(look);
+  const pills = pillWord ? (
+    <AppPill brand={id} variant={surface}>
+      {pillWord}
+    </AppPill>
+  ) : null;
   const statusLine = (
     <ServiceStatusLine
       lastSyncedAt={status?.lastSyncedAt ?? null}

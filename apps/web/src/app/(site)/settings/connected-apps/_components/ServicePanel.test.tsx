@@ -215,8 +215,9 @@ describe('ServicePanel', () => {
     expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
     expect(screen.getByText('Waiting for the extension')).toBeTruthy();
     expect(screen.getByText(/^Valid for/)).toBeTruthy();
-    // Pairing is not live: no red panel, the pill still says Available
-    expect(screen.getByText('Available')).toBeTruthy();
+    // Pairing is not live: no red panel, no pill (the status line says it)
+    expect(screen.queryByText('Available')).toBeNull();
+    expect(screen.queryByText('Connected')).toBeNull();
   });
 
   it('says so when no code comes back', async () => {
@@ -242,7 +243,7 @@ describe('ServicePanel', () => {
       <ServicePanel browser={browser} service="netflix" status={CONNECTED} />,
     );
     expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
-    expect(screen.getByText('Available')).toBeTruthy();
+    expect(screen.queryByText('Available')).toBeNull();
     expect(screen.getByText('Dark')).toBeTruthy();
     expect(
       screen.getByText('Koen · 2,542 episodes in its history'),
@@ -729,7 +730,7 @@ describe('the pairing’s poll', () => {
 });
 
 describe('ServicePanel and the extension', () => {
-  it('draws ghosts, not “Not connected” or “Available”, until the extension answers', () => {
+  it('draws ghosts, not “Not connected”, until the extension answers', () => {
     render(
       <ServicePanel
         browser={browser}
@@ -741,10 +742,8 @@ describe('ServicePanel and the extension', () => {
     expect(
       screen.queryByRole('button', { name: 'Connect Netflix' }),
     ).toBeNull();
-    // The state pill is its box only, hidden from screen readers
-    expect(
-      screen.getByText('Available').closest('[aria-hidden="true"]'),
-    ).toBeTruthy();
+    // no pill either: one comes only with Connected or Unavailable
+    expect(screen.queryByText('Available')).toBeNull();
   });
 
   it('is unavailable from the first paint where the extension can’t run', () => {

@@ -11,12 +11,12 @@ const SHOWN = {
   wait: 'hidden [html[data-plex=wait]_&]:block',
 } as const;
 
-/** The closed Plex card's header: the state pill, Open */
+/** The closed Plex card's header: its state pill where it has one, Open */
 function HeaderGhost({
-  state,
+  pill,
   status,
-}: Readonly<{ state: string; status?: ReactNode }>) {
-  const pills = [state];
+}: Readonly<{ pill?: string; status?: ReactNode }>) {
+  const pills = pill ? [pill] : [];
   return (
     <div className={APP_CARD_GHOST_CLASS}>
       <AppHeaderGhost name="Plex" pills={pills} status={status} />
@@ -37,13 +37,13 @@ export default function PlexSkeleton() {
   return (
     <div aria-hidden="true" inert>
       <div className={SHOWN.none}>
-        <HeaderGhost state="Available" status={NONE_STATUS} />
+        <HeaderGhost status={NONE_STATUS} />
       </div>
       <div className={SHOWN.wait}>
-        <HeaderGhost state="Available" status={WAIT_STATUS} />
+        <HeaderGhost status={WAIT_STATUS} />
       </div>
       <div className={SHOWN.on}>
-        <HeaderGhost state="Connected" />
+        <HeaderGhost pill="Connected" />
       </div>
     </div>
   );

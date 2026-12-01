@@ -18,7 +18,7 @@ export const APP_CARD_GHOST_CLASS = cn(
 );
 
 /** A pill as its label's box, words hidden */
-export const PILL_GHOST = cn(APP_PILL_CLASS, FLAT);
+const PILL_GHOST = cn(APP_PILL_CLASS, FLAT);
 
 /**
  * An app card's header while its status loads, on `AppHeader`'s grid.

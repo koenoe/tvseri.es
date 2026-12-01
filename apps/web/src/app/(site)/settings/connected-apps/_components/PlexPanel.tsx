@@ -88,12 +88,14 @@ export default function PlexPanel({
     persistPlexHint(readDisplayUsername(document.cookie), look);
   }, [look]);
 
-  // How it connects (built in, Plex Pass) is said once, in the group's heading
-  const pills = (
+  // Only while live (Connected); how it connects (built in, Plex Pass) is
+  // said once, in the group's heading
+  const pillWord = statePill(look);
+  const pills = pillWord ? (
     <AppPill brand="plex" variant={surface}>
-      {statePill(look)}
+      {pillWord}
     </AppPill>
-  );
+  ) : null;
   const status = (
     <PlexStatusLine lastReceivedAt={lastReceivedAt} state={state} />
   );

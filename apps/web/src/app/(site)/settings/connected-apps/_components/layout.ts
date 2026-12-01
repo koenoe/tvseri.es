@@ -5,7 +5,7 @@
 
 /** The card's Open / Hide toggle (`AppToggle`) */
 export const APP_TOGGLE_CLASS =
-  'h-8 gap-1.5 px-3 max-xl:col-start-3 max-xl:row-start-1 max-md:row-start-2 max-md:self-start [&>svg]:size-[13px]';
+  'h-8 gap-1.5 px-3 max-md:col-start-3 max-md:row-start-2 max-md:self-start [&>svg]:size-[13px]';
 
 /**
  * The live toggle's reach: its press covers the whole header row

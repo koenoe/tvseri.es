@@ -3,16 +3,18 @@ import { SWAP_ARRIVE } from '@/components/motion/swap';
 import cn from '@/lib/cn';
 
 const ROW =
-  'relative grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 xl:flex xl:gap-4';
+  'relative grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-6 md:flex md:gap-4';
 
 /** The live header rises into the ghost's box as its card streams in */
 const ARRIVING = cn(ROW, SWAP_ARRIVE);
 
 /**
  * The card's header row: tile, name and status, the state pill, toggle.
- * Below `xl` the pill gets its own row, so a long status line is never
- * squeezed into a word-wide column beside it. On a phone the toggle joins the pills' row too, so the
- * name and status get the card's full width.
+ * The pill comes and goes with the state (only Connected and Unavailable
+ * have one), so it never takes a row of its own: from `md` it sits in the
+ * header's row, and on a phone in the toggle's row (there anyway), with the
+ * name and status the card's full width above. A card streaming in with a
+ * pill is as tall as its placeholder without one.
  *
  * The row is the toggle's to press (`APP_TOGGLE_REACH_CLASS`): anything
  * interactive added here needs its own `relative` to sit above that.
@@ -44,7 +46,7 @@ export default function AppHeader({
         <b className="text-title-3">{name}</b>
         {status}
       </span>
-      <span className="flex flex-wrap gap-1.5 max-xl:col-span-full max-xl:row-start-2 max-md:col-span-2 xl:ml-auto">
+      <span className="flex flex-wrap gap-1.5 max-md:col-span-2 max-md:row-start-2 md:ml-auto">
         {pills}
       </span>
       {children}

@@ -113,6 +113,8 @@ const seedEverything = () => {
     { pk: `CACHE#profile:${USER_ID}:watched-runtime:v3`, value: 50 },
     { pk: `CACHE#stats:${USER_ID}:2025:metrics`, value: '{}' },
     { pk: `CACHE#stats:${USER_ID}:2025:weekly`, value: '{}' },
+    // Your circle: the people they follow, with usernames
+    { pk: `CACHE#circle-snapshot:${USER_ID}`, value: '{}' },
     { pk: `CACHE#profile:${OTHER_USER_ID}:watched-runtime:v2`, value: 30 },
   ]);
   db.seed('WebhookTokens', [

@@ -55,7 +55,9 @@ const LIBRARY_CONCURRENCY = 10;
  */
 const INDEX_LAG_MS = 2000;
 
-const snapshotKey = (userId: string) => `circle-snapshot:${userId}`;
+/** The viewer's snapshot in the Cache table (account deletion removes it too) */
+export const circleSnapshotKey = (userId: string) =>
+  `circle-snapshot:${userId}`;
 
 const EMPTY: CircleSnapshot = { ids: [], people: [] };
 
@@ -125,7 +127,7 @@ const buildSnapshot = async (viewerId: string): Promise<CircleSnapshot> => {
 export const readCircleSnapshot = async (
   viewerId: string,
 ): Promise<CircleSnapshot> => {
-  const key = snapshotKey(viewerId);
+  const key = circleSnapshotKey(viewerId);
   let stale: CircleSnapshot | null = null;
   try {
     const entry = await getCacheEntry<CircleSnapshot>(key);
@@ -168,7 +170,7 @@ export const readCircleSnapshot = async (
 export const forgetCircleSnapshot = async (viewerId: string): Promise<void> => {
   try {
     await invalidateCacheItemsAsOf(
-      [snapshotKey(viewerId)],
+      [circleSnapshotKey(viewerId)],
       Date.now() + INDEX_LAG_MS,
       { ttl: CIRCLE_SNAPSHOT_TTL },
     );

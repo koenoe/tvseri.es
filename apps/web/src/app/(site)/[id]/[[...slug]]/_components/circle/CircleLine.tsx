@@ -12,7 +12,7 @@ import RestCount, { openerWidths } from './RestCount';
 
 /** 13/20 like a MetaRow, one line; 30px for the chip, 44 on a phone */
 const LINE =
-  'flex min-h-7.5 items-center gap-2.5 whitespace-nowrap text-[13px] leading-5 text-white/80 max-md:min-h-11';
+  'flex min-h-7.5 items-center gap-2.5 whitespace-nowrap text-meta text-white/80 max-md:min-h-11';
 
 /**
  * Your circle under the progress bar (once "Seen it before?" is answered

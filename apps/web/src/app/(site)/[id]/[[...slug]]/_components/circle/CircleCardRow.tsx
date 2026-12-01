@@ -12,7 +12,7 @@ import RestCount, { openerWidths } from './RestCount';
 
 /** On the question row's 20px left edge, at meta size; the names in white */
 const ROW =
-  'flex min-h-6 items-center gap-2.5 whitespace-nowrap text-[13px] leading-5 text-white/70 md:pr-2';
+  'flex min-h-6 items-center gap-2.5 whitespace-nowrap text-meta text-white/70 md:pr-2';
 
 /**
  * Your circle inside "Seen The Bear before?", under its hairline: the

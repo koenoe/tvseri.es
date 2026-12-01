@@ -13,7 +13,7 @@ import {
   userKey,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-
+import { circleSnapshotKey } from '@/lib/circleSnapshot';
 import { batchWrite } from '@/lib/db/batch';
 import { deleteExistingCacheItems } from '@/lib/db/cache';
 import client from '@/lib/db/client';
@@ -258,7 +258,7 @@ const deleteFollows = async (userId: string, hasTime: () => boolean) => {
   return 'done';
 };
 
-/** Every Cache key that holds this user's data (counters and stats) */
+/** Every Cache key that holds this user's data (counters, stats, Your circle) */
 const userCacheKeys = (userId: string, now: Date) => {
   const years = Array.from(
     { length: now.getUTCFullYear() + 2 - FIRST_YEAR },
@@ -268,6 +268,7 @@ const userCacheKeys = (userId: string, now: Date) => {
     ...new Set([
       ...profileCounterCacheKeys(userId),
       ...years.flatMap((year) => getStatsInvalidationKeys(userId, year)),
+      circleSnapshotKey(userId),
     ]),
   ];
 };

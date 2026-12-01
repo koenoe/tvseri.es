@@ -89,4 +89,21 @@ describe('aggregateWebVitals', () => {
     ).toBeDefined();
     expect(row(rows, 'D#desktop')).toMatchObject({ pageviews: 4 });
   });
+
+  it('counts a metric reported again (each time the page is hidden) once, by its last value', async () => {
+    const cls = (value: number, time: string): WebVitalRecord => ({
+      ...load({ id: 'v6-cls' }),
+      delta: value,
+      name: 'CLS',
+      timestamp: `${DAY}T${time}.000Z`,
+      value,
+    });
+
+    const rows = aggregateWebVitals(
+      [cls(0.2, '10:05:00'), cls(0, '10:00:00'), cls(0, '10:00:00')],
+      DAY,
+    );
+
+    expect(row(rows, 'R#/')?.CLS).toMatchObject({ count: 4, p75: 0.2 });
+  });
 });

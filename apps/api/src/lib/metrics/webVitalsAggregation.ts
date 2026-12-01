@@ -54,6 +54,22 @@ const groupBy = (
   return groups;
 };
 
+/**
+ * CLS and INP are reported again, under the same id, each time the page is
+ * hidden; the API stamps each report with its arrival time, so each is its
+ * own raw row. Keep the last, the metric's final value.
+ */
+const lastReports = (records: WebVitalRecord[]) => {
+  const byId = new Map<string, WebVitalRecord>();
+  for (const record of records) {
+    const kept = byId.get(record.id);
+    if (!kept || record.timestamp >= kept.timestamp) {
+      byId.set(record.id, record);
+    }
+  }
+  return [...byId.values()];
+};
+
 const isFromBot = (record: WebVitalRecord) =>
   BOT_USER_AGENT.test(record.client.userAgent ?? '');
 
@@ -78,7 +94,9 @@ export const aggregateWebVitals = (
   rawRecords: WebVitalRecord[],
   date: string,
 ): WebVitalAggregate[] => {
-  const records = rawRecords.filter((record) => !isFromBot(record));
+  const records = lastReports(rawRecords).filter(
+    (record) => !isFromBot(record),
+  );
   if (records.length === 0) return [];
 
   const expiresAt =

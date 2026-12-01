@@ -53,7 +53,13 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-beforeAll(() => {
+beforeAll(async () => {
+  // The Remotes' real code, transformed once up front (past the gates): a
+  // cold transform on a busy CI runner outlasted waitFor's second
+  await Promise.all([
+    vi.importActual('./ShowRemote'),
+    vi.importActual('./TileRemote'),
+  ]);
   MotionGlobalConfig.skipAnimations = true;
   HTMLElement.prototype.showPopover = function showPopover() {
     this.removeAttribute('popover');

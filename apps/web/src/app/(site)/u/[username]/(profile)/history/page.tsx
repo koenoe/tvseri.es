@@ -1,3 +1,4 @@
+import type { WatchSource } from '@tvseri.es/schemas';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PULSE } from '@/components/ui/ghost/ghosts';
@@ -17,6 +18,7 @@ import EpisodesCount from '../_components/shell/EpisodesCount';
 import SubpageHeader, {
   SUBPAGE_TITLE_ID,
 } from '../_components/subpage/SubpageHeader';
+import { loadViewerLibrary } from '../_data/library';
 import {
   getProfile,
   getProfileOrNull,
@@ -28,6 +30,7 @@ import Diary from './_components/Diary';
 import DiaryEnd from './_components/DiaryEnd';
 import DiarySkeleton from './_components/DiarySkeleton';
 import HistoryDayZero from './_components/HistoryDayZero';
+import { newAtOpen } from './_lib/newAtOpen';
 
 type SearchParams = Promise<
   Readonly<Record<string, string | string[] | undefined>>
@@ -138,19 +141,30 @@ async function History({ params, searchParams }: Props) {
   const month = parseMonthKey(firstValue(search.month));
   const asked = parseFrom(search.from);
   // the owner's tags link to their last import while it can be undone
+  // (their account, already read by `getProfile`)
   const openImport = await loadOpenImport(owner);
   const read = { ...withToken(profile), openImport, userId: profile.user.id };
+  // a visitor's + and "New to you" come with the first page, not after
+  // hydration (`useRowRenderer`)
+  const library = owner ? null : loadViewerLibrary(profile);
   // Came from's counts; a source is read only while they are known (an API
-  // from before sources has none, and no list to clear it from)
+  // from before sources has none, and no list to clear it from). The asked
+  // source's diary starts beside them; without counts it reads everything.
   const sources = loadCameFrom(read, asked);
-  const from = asked ? (await sources).from : null;
+  const startAt = (from: WatchSource | null) =>
+    loadHistoryStart(read, month, owner, Date.now(), from);
+  const started = startAt(asked);
+  // observed now: without counts it is dropped, never awaited
+  started.catch(() => undefined);
+  const [cameFrom, ids] = await Promise.all([sources, library]);
+  const from = cameFrom.from;
   // The diary, the years and This week in the owner's zone (the zone read
   // apart from the years, so the diary doesn't wait on them)
-  const [{ first, timeZone, week, years }, cameFrom] = await Promise.all([
-    loadHistoryStart(read, month, owner, Date.now(), from),
-    sources,
-  ]);
+  const { first, timeZone, week, years } = await (from === asked
+    ? started
+    : startAt(from));
   const stats = isUnavailable(years) ? null : years;
+  const opened = ids ? newAtOpen(first.items, ids) : null;
   const undated = stats?.undated ?? 0;
   if (first.items.length === 0 && !month && !from) {
     return (
@@ -169,6 +183,7 @@ async function History({ params, searchParams }: Props) {
         first={first}
         from={from}
         month={month}
+        newAtOpen={opened}
         owner={owner}
         timeZone={timeZone}
         total={cameFrom.total}

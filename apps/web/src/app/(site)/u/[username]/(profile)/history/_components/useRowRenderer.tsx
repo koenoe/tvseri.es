@@ -8,6 +8,7 @@ import { isNewToViewer } from '@/lib/marking/librarySets';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import type { DiaryMonth, DiaryRow as Row } from '@/lib/profile/diary';
 import WatchlistAdd from '../../_components/blocks/WatchlistAdd';
+import type { NewAtOpen } from '../_lib/newAtOpen';
 import DiaryRow from './DiaryRow';
 import { RowNewTag } from './RowActions';
 import RowRemote from './RowRemote';
@@ -38,6 +39,9 @@ VisitorRow.displayName = 'VisitorRow';
 
 type NewRows = ReadonlyMap<string, ReadonlySet<string>>;
 
+/** New to the viewer: the server's answer for its shows, the library's for the rest */
+type IsNew = (seriesId: number) => boolean;
+
 const NONE: NewRows = new Map();
 
 const READY = () => true;
@@ -52,15 +56,15 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  */
 function createNewRows() {
   let before: NewRows = NONE;
-  return (months: ReadonlyArray<DiaryMonth>, ids: LibraryIds): NewRows => {
-    before = newRowsByMonth(months, ids, before);
+  return (months: ReadonlyArray<DiaryMonth>, isNew: IsNew): NewRows => {
+    before = newRowsByMonth(months, isNew, before);
     return before;
   };
 }
 
 function newRowsByMonth(
   months: ReadonlyArray<DiaryMonth>,
-  ids: LibraryIds,
+  isNew: IsNew,
   before: NewRows,
 ): NewRows {
   const result = new Map<string, ReadonlySet<string>>();
@@ -71,7 +75,7 @@ function newRowsByMonth(
       for (const row of day.rows) {
         if (!seen.has(row.seriesId)) {
           seen.add(row.seriesId);
-          if (isNewToViewer(ids, row.seriesId)) {
+          if (isNew(row.seriesId)) {
             keys.add(row.key);
           }
         }
@@ -83,16 +87,33 @@ function newRowsByMonth(
   return result;
 }
 
+function isNewOf(
+  newAtOpen: NewAtOpen | null,
+  ids: LibraryIds | null,
+): IsNew | null {
+  if (!newAtOpen) {
+    return ids ? (seriesId) => isNewToViewer(ids, seriesId) : null;
+  }
+  const shown = new Set(newAtOpen.shown);
+  const fresh = new Set(newAtOpen.fresh);
+  return (seriesId) =>
+    shown.has(seriesId)
+      ? fresh.has(seriesId)
+      : ids !== null && isNewToViewer(ids, seriesId);
+}
+
 /**
  * Each row's extras: the owner's ⋯ (the Remote), or for a visitor "New to
  * you" and + on the first (newest) row of each show new to them (as the
  * page opened: + then shows a check while the show is on their watchlist).
- * `renderRow` changes only with `owner`: months a page did not
- * touch skip their render.
+ * The first page's answer comes from the server (`newAtOpen`), later
+ * pages' from the library once it is known. `renderRow` changes only with
+ * `owner`: months a page did not touch skip their render.
  */
 export default function useRowRenderer(
   owner: boolean,
   months: ReadonlyArray<DiaryMonth>,
+  newAtOpen: NewAtOpen | null = null,
 ) {
   // Only the moment the library is known re-renders the diary (the ids are
   // read once, then kept): a mark or a + later changes nothing here
@@ -108,9 +129,13 @@ export default function useRowRenderer(
     }
   }
   const [newRowsOf] = useState(createNewRows);
+  const isNew = useMemo(
+    () => (owner ? null : isNewOf(newAtOpen, ids)),
+    [ids, newAtOpen, owner],
+  );
   const newRows = useMemo(
-    () => (ids ? newRowsOf(months, ids) : NONE),
-    [ids, months, newRowsOf],
+    () => (isNew ? newRowsOf(months, isNew) : NONE),
+    [isNew, months, newRowsOf],
   );
 
   const renderRow = useCallback(

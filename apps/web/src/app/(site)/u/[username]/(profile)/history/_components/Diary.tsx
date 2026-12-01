@@ -12,6 +12,7 @@ import profilePath from '@/lib/routing/profilePath';
 import LoadAbove from '../../_components/blocks/LoadAbove';
 import { isJumping, setJumping, useJumping } from '../_lib/activeMonth';
 import { filterZero } from '../_lib/filterZero';
+import type { NewAtOpen } from '../_lib/newAtOpen';
 import useActiveMonthTracker from '../_lib/useActiveMonthTracker';
 import useDiary from '../_lib/useDiary';
 import { scrollToDiaryTop } from '../_lib/useDiaryJump';
@@ -38,6 +39,7 @@ export default function Diary({
   first,
   from,
   month,
+  newAtOpen,
   owner,
   timeZone,
   total,
@@ -52,6 +54,8 @@ export default function Diary({
   /** `?from=`: only that source's watches */
   from: WatchSource | null;
   month: MonthKey | null;
+  /** A visitor's: the first page's shows new to them, read on the server */
+  newAtOpen: NewAtOpen | null;
   owner: boolean;
   /** The owner's zone: the days and months are local days in it */
   timeZone: string;
@@ -110,7 +114,7 @@ export default function Diary({
     [from, hasCameFrom, openSheet, openSources],
   );
 
-  const { newRows, renderRow } = useRowRenderer(owner, months);
+  const { newRows, renderRow } = useRowRenderer(owner, months, newAtOpen);
   const basePath = profilePath(username, 'history');
   const classes = cn(
     'transition-opacity duration-[120ms]',

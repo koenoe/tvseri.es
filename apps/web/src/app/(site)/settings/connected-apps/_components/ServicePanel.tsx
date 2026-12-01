@@ -92,16 +92,8 @@ export default function ServicePanel({
         {statePill(look)}
       </AppPill>
     );
-  const pills = (
-    <>
-      {statePillNode}
-      {service.facts.map((fact) => (
-        <AppPill brand={id} key={fact}>
-          {fact}
-        </AppPill>
-      ))}
-    </>
-  );
+  // How it connects (the extension) is said once, in the group's heading
+  const pills = statePillNode;
   const statusLine = (
     <ServiceStatusLine
       lastSyncedAt={status?.lastSyncedAt ?? null}

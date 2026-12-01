@@ -7,7 +7,6 @@ import { readDisplayUsername } from '@/auth/displayUsername';
 import AppTile from '@/components/brand/AppTile';
 import FoldPresence from '@/components/motion/FoldPresence';
 import SwapIn from '@/components/motion/SwapIn';
-import { PLEX_BRAND } from '../../_lib/plexBrand';
 import { plexStateFrom } from '../../_lib/plexState';
 import {
   appSurface,
@@ -89,17 +88,11 @@ export default function PlexPanel({
     persistPlexHint(readDisplayUsername(document.cookie), look);
   }, [look]);
 
+  // How it connects (built in, Plex Pass) is said once, in the group's heading
   const pills = (
-    <>
-      <AppPill brand="plex" variant={surface}>
-        {statePill(look)}
-      </AppPill>
-      {PLEX_BRAND.facts.map((fact) => (
-        <AppPill brand="plex" key={fact}>
-          {fact}
-        </AppPill>
-      ))}
-    </>
+    <AppPill brand="plex" variant={surface}>
+      {statePill(look)}
+    </AppPill>
   );
   const status = (
     <PlexStatusLine lastReceivedAt={lastReceivedAt} state={state} />

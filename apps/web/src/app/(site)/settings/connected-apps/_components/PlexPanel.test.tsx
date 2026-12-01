@@ -56,6 +56,13 @@ const bodyOf = (text: RegExp) =>
   screen.getAllByText(text)[0]?.closest<HTMLElement>('[style]') ?? null;
 
 describe('PlexPanel', () => {
+  it('leaves how Plex connects to the group’s heading, keeping its state pill', () => {
+    render(panel(true, 1));
+    expect(screen.queryByText('Built in')).toBeNull();
+    expect(screen.queryByText('Needs Plex Pass')).toBeNull();
+    expect(screen.getByText('Connected')).toBeTruthy();
+  });
+
   it('draws its first body at once', () => {
     render(panel(false));
     const setup = screen.getByRole('button', { name: /Create/ });

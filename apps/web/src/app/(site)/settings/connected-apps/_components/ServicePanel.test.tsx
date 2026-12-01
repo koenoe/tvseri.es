@@ -192,6 +192,8 @@ describe('ServicePanel', () => {
       />,
     );
     expect(screen.getByText('Not connected')).toBeTruthy();
+    // How it connects is said once, in the group's heading
+    expect(screen.queryByText('Chrome extension')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -9,10 +9,9 @@ const ROW =
 const ARRIVING = cn(ROW, SWAP_ARRIVE);
 
 /**
- * The card's header row: tile, name and status, pills, toggle. Below `xl`
- * the pills get their own row: one row needs ~700px (Plex's three pills),
- * more than a card has there, and squeezed the status line becomes a
- * word-wide column. On a phone the toggle joins the pills' row too, so the
+ * The card's header row: tile, name and status, the state pill, toggle.
+ * Below `xl` the pill gets its own row, so a long status line is never
+ * squeezed into a word-wide column beside it. On a phone the toggle joins the pills' row too, so the
  * name and status get the card's full width.
  *
  * The row is the toggle's to press (`APP_TOGGLE_REACH_CLASS`): anything

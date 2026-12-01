@@ -15,30 +15,22 @@ export const APP_PILL_CLASS =
 const CHANGES = 'transition-[background-color,color,box-shadow] duration-200';
 const WORDS = 'transition-opacity duration-200 ease-out starting:opacity-0';
 
-/** A plain fact */
-const QUIET = 'text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)]';
+const VARIANT: Readonly<Record<Exclude<AppSurface, 'connected'>, string>> = {
+  available: 'bg-white/10 text-white',
+  // grey, its words still legible
+  unavailable:
+    'bg-white/6 text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
+};
 
-const VARIANT: Readonly<Record<Exclude<AppPillVariant, 'connected'>, string>> =
-  {
-    available: 'bg-white/10 text-white',
-    quiet: QUIET,
-    // grey, its words still legible
-    unavailable:
-      'bg-white/6 text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
-  };
-
-/** The state pill in its card's surface, or `quiet` for a plain fact */
-export type AppPillVariant = AppSurface | 'quiet';
-
-/** A card header pill: the state pill, or a `quiet` fact (Built in, Needs Plex Pass) */
+/** A card's state pill, in its card's surface */
 export default function AppPill({
   brand,
   children,
-  variant = 'quiet',
+  variant,
 }: Readonly<{
   brand: AppBrand;
   children: ReactNode;
-  variant?: AppPillVariant;
+  variant: AppSurface;
 }>) {
   const classes = cn(
     APP_PILL_CLASS,

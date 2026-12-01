@@ -26,7 +26,6 @@ export const APPLE_TV: ConnectedService = {
     syncRunning: 'Syncing your Apple TV+ viewing now…',
   },
   dot: 'rounded-full bg-appletv',
-  facts: ['Chrome extension'],
   hairline: 'border-appletv/18',
   id: 'appletv',
   pill: 'bg-appletv text-black',

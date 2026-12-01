@@ -11,8 +11,8 @@ import AppHeaderGhost, { APP_CARD_GHOST_CLASS } from './AppHeaderGhost';
 export default function ServiceSkeleton({
   service,
 }: Readonly<{ service: ConnectionService }>) {
-  const { facts, name } = connectedService(service);
-  const pills = ['Available', ...facts];
+  const { name } = connectedService(service);
+  const pills = ['Available'];
   return (
     <div aria-hidden="true" inert>
       <div className={APP_CARD_GHOST_CLASS}>

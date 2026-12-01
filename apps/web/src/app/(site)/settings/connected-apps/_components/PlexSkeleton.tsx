@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { PLEX_BRAND } from '../../_lib/plexBrand';
 import AppHeaderGhost, { APP_CARD_GHOST_CLASS } from './AppHeaderGhost';
 import PlexStatusLine from './PlexStatusLine';
 
@@ -12,12 +11,12 @@ const SHOWN = {
   wait: 'hidden [html[data-plex=wait]_&]:block',
 } as const;
 
-/** The closed Plex card's header: the three pills, Open */
+/** The closed Plex card's header: the state pill, Open */
 function HeaderGhost({
   state,
   status,
 }: Readonly<{ state: string; status?: ReactNode }>) {
-  const pills = [state, ...PLEX_BRAND.facts];
+  const pills = [state];
   return (
     <div className={APP_CARD_GHOST_CLASS}>
       <AppHeaderGhost name="Plex" pills={pills} status={status} />

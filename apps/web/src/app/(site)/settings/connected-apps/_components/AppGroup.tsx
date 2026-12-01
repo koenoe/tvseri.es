@@ -27,8 +27,8 @@ export default function AppGroup({
           {note}
         </div>
       </div>
-      {/* The cards, spaced as the page spaced them */}
-      <div className="flex flex-col gap-6">{children}</div>
+      {/* The cards, a little closer than the page once spaced them (16, was 24) */}
+      <div className="flex flex-col gap-4">{children}</div>
     </section>
   );
 }

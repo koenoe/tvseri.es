@@ -26,8 +26,6 @@ export type AppBrandLook = AppTileLook &
   Readonly<{
     /** A receiving status dot */
     dot: string;
-    /** The fact pills after the state pill; the skeleton draws the same */
-    facts: ReadonlyArray<string>;
     /** The hairline under rows on the connected panel */
     hairline: string;
     /** A connected state pill, filled with the brand's colour */

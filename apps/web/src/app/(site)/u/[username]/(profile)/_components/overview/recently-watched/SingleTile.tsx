@@ -1,3 +1,4 @@
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import PosterLink from '@/components/ui/tile/PosterLink';
 import NewToYouTag from '../../blocks/NewToYouTag';
 
@@ -10,6 +11,8 @@ import {
   type TileData,
   TileLabel,
 } from './tiles';
+
+const STACK = `flex flex-col ${CAPTION_STACK_GAP}`;
 
 /** One episode on its own: the poster, its code and day, a link to the show */
 export default function SingleTile({ tile }: Readonly<{ tile: TileData }>) {
@@ -24,7 +27,7 @@ export default function SingleTile({ tile }: Readonly<{ tile: TileData }>) {
           variant="art"
         />
       ) : null}
-      <div className="flex flex-col gap-2.5">
+      <div className={STACK}>
         <PosterLink
           href={tile.href}
           label={label}

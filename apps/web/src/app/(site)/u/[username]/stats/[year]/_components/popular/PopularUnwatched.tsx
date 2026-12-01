@@ -1,5 +1,10 @@
-import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
+import { Ghost, PULSE } from '@/components/ui/ghost/ghosts';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import SectionHead from '@/components/ui/section/SectionHead';
+import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
+import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import PosterLink, {
   type PosterLinkLook,
 } from '@/components/ui/tile/PosterLink';
@@ -14,6 +19,9 @@ import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
 import AddToWatchlist from './AddToWatchlist';
 import { POPULAR_SLOTS, popularMeta, unwatchedPopular } from './model';
+
+const TILE = `relative flex min-w-0 flex-col ${CAPTION_STACK_GAP} [--tile-radius:10px]`;
+const GHOST_TILE = `flex flex-col ${CAPTION_STACK_GAP}`;
 
 const SIZES = '(min-width: 768px) 170px, 30vw';
 
@@ -55,10 +63,7 @@ export default async function PopularUnwatched({ user, year }: SectionProps) {
         {items.map((series) => {
           const href = showPath(series.id, series.slug);
           return (
-            <div
-              className="relative flex min-w-0 flex-col gap-2.5 [--tile-radius:10px]"
-              key={series.id}
-            >
+            <div className={TILE} key={series.id}>
               <PosterLink
                 href={href}
                 label={series.title}
@@ -68,17 +73,9 @@ export default async function PopularUnwatched({ user, year }: SectionProps) {
                 title={series.title}
               />
               <AddToWatchlist seriesId={series.id} title={series.title} />
-              <span className="flex min-w-0 flex-col gap-2">
-                <span
-                  className="truncate font-semibold text-body-sm"
-                  title={series.title}
-                >
-                  {series.title}
-                </span>
-                <span className="text-[13px] text-white/60 leading-5 md:truncate">
-                  {popularMeta(series)}
-                </span>
-              </span>
+              <PosterCaption title={series.title} tooltip={series.title}>
+                <CaptionFacts facts={[{ text: popularMeta(series) }]} />
+              </PosterCaption>
             </div>
           );
         })}
@@ -95,12 +92,9 @@ export function PopularUnwatchedSkeleton() {
       <SectionHead id="stats-popular-skeleton" title="Popular unwatched" />
       <div className="grid grid-cols-3 gap-3 md:grid-cols-5 md:gap-4">
         {slots.map((slot) => (
-          <div className="flex flex-col gap-2.5" key={slot}>
+          <div className={GHOST_TILE} key={slot}>
             <Ghost className="aspect-2/3 rounded-10" />
-            <span className="flex h-[52px] flex-col">
-              <TextLine className="text-body-sm" width="w-3/4" />
-              <TextLine className="text-caption" width="w-1/2" />
-            </span>
+            <CaptionGhost fill={GHOST_FILL} />
           </div>
         ))}
       </div>

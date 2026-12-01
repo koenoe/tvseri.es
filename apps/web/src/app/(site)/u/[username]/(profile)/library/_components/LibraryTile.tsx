@@ -3,6 +3,7 @@
 import { memo, useCallback } from 'react';
 import { useStore } from 'zustand';
 
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import TileText from '@/components/ui/tile/grid/TileText';
 import { GRID_TILE, GRID_TILE_LINK } from '@/components/ui/tile/grid/tileGrid';
 import TileLink from '@/components/ui/tile/TileLink';
@@ -59,11 +60,15 @@ function LibraryTile({ eager, sizes, tile: served }: Props) {
       'block rounded-10 transition-[scale,box-shadow] duration-160 ease-out',
       picked ? 'scale-96 shadow-[0_0_0_2px_#fff]' : '[&_img]:brightness-[.82]',
     );
+    const button = cn(
+      'group/lt flex w-full min-w-0 cursor-pointer flex-col text-left',
+      CAPTION_STACK_GAP,
+    );
     return (
       <button
         aria-label={label}
         aria-pressed={picked}
-        className="group/lt flex w-full min-w-0 cursor-pointer flex-col gap-2.5 text-left"
+        className={button}
         data-slot="library-tile"
         onClick={toggle}
         type="button"

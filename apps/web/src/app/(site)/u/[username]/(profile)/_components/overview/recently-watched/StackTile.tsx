@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import PosterLink from '@/components/ui/tile/PosterLink';
 
 import NewToYouTag from '../../blocks/NewToYouTag';
@@ -15,6 +16,7 @@ import {
   TileLabel,
 } from './tiles';
 
+const STACK = `flex min-w-0 flex-col ${CAPTION_STACK_GAP}`;
 const SPREAD =
   'group-data-[open=true]/pile:gap-x-4 group-data-[open=true]/pile:gap-y-6';
 
@@ -33,7 +35,7 @@ export default function StackTile({ tile }: Readonly<{ tile: TileData }>) {
     return {
       key: episode.code,
       node: (
-        <span className="flex min-w-0 flex-col gap-2.5">
+        <span className={STACK}>
           <PosterLink
             href={tile.href}
             label={label}

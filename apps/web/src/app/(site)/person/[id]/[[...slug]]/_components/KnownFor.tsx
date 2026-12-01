@@ -1,10 +1,12 @@
 import Image from 'next/image';
-import { TextLine } from '@/components/ui/ghost/ghosts';
 import { variantGridFilmGlyph } from '@/components/ui/icon/glyphs';
-import Icon from '@/components/ui/icon/Icon';
 import { SectionError } from '@/components/ui/row/RowError';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import SectionHead from '@/components/ui/section/SectionHead';
+import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
+import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import TileLink from '@/components/ui/tile/TileLink';
 import { TILE_HOVER } from '@/components/ui/tile/tileHover';
 import { isUnavailable } from '@/lib/cache/unavailable';
@@ -15,20 +17,24 @@ import { PERSON_SECTION, PERSON_SNAP_ROW } from './layout';
 
 /** Desktop: five across; phones: a snap row of 128px posters */
 const ROW = cn(PERSON_SNAP_ROW, 'lg:grid-cols-5 lg:gap-5');
-const TILE =
-  'group flex w-32 shrink-0 snap-start flex-col gap-2 lg:w-auto lg:min-w-0 lg:gap-2.5';
+const TILE = `group flex w-32 shrink-0 snap-start flex-col ${CAPTION_STACK_GAP} lg:w-auto lg:min-w-0`;
 const POSTER =
-  'image-rim relative block h-48 overflow-hidden rounded-10 bg-white/5 lg:aspect-2/3 lg:h-auto lg:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]';
+  'image-rim relative block h-48 overflow-hidden rounded-10 bg-white/5 lg:aspect-2/3 lg:h-auto lg:shadow-tile-deep';
 /** The placeholder: the row pulses once, the posters are flat (no shadow) */
 const GHOST_ROW = cn(ROW, 'animate-ghost');
 const POSTER_GHOST = cn(POSTER, GHOST_FILL, 'lg:shadow-none');
-const LINE = 'flex items-center gap-1.5 truncate text-meta text-white/60';
 
 function TileBody({ tile }: Readonly<{ tile: KnownForTile }>) {
   const film = !tile.href;
   const image = cn('object-cover', film && 'saturate-[.75] brightness-[.85]');
   // a show is a link: the one tile hover (`tileHover`); a film is not
   const poster = cn(POSTER, !film && TILE_HOVER);
+  // a film says so with its glyph; a line with nothing to say takes no row
+  const glyph = film ? variantGridFilmGlyph : null;
+  const lines = [
+    { glyph, text: tile.line1 },
+    { glyph: null, text: tile.line2 },
+  ].filter((line) => line.text !== '');
   return (
     <>
       <span className={poster}>
@@ -42,20 +48,11 @@ function TileBody({ tile }: Readonly<{ tile: KnownForTile }>) {
           />
         ) : null}
       </span>
-      <span className="flex min-w-0 flex-col gap-0.5 lg:gap-0.75">
-        <b className="truncate text-body-sm font-semibold">{tile.title}</b>
-        <span className={LINE}>
-          {film ? (
-            <Icon
-              className="hidden shrink-0 lg:block"
-              glyph={variantGridFilmGlyph}
-              size={12}
-            />
-          ) : null}
-          <span className="truncate">{tile.line1}</span>
-        </span>
-        <span className={LINE}>{tile.line2}</span>
-      </span>
+      <PosterCaption title={tile.title}>
+        {lines.map((line) => (
+          <CaptionFacts facts={[line]} key={line.text} />
+        ))}
+      </PosterCaption>
     </>
   );
 }
@@ -124,11 +121,7 @@ export function KnownForSkeleton() {
         {[0, 1, 2, 3, 4].map((key) => (
           <div className={TILE} key={key}>
             <span className={POSTER_GHOST} />
-            <span className="flex h-[68px] flex-col gap-0.5 lg:h-[67px] lg:gap-0.75">
-              <TextLine className="text-body-sm" width="w-3/4" />
-              <TextLine className="text-meta" width="w-1/2" />
-              <TextLine className="text-meta" width="w-2/5" />
-            </span>
+            <CaptionGhost fill={GHOST_FILL} lines={2} />
           </div>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import MetaRow from '@/components/ui/meta/MetaRow';
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import cn from '@/lib/cn';
 import { MAX_SHOWS, type SearchLayout } from '@/lib/search/sections';
 
@@ -20,8 +21,6 @@ const BAR_META = `${BAR} h-2`;
 
 /** Each bar's width, as its line's typical text */
 const OVERLINE_BAR = `${BAR_META} w-11`;
-const SHOW_TITLE_BAR = `${BAR_TEXT} w-[70%]`;
-const SHOW_YEAR_BAR = `${BAR_META} w-13`;
 const NAME_LINE = `${LINE} w-[64%]`;
 const NAME_BAR = `${BAR_TEXT} w-full`;
 const ROLE_BAR = `${BAR_META} w-14`;
@@ -40,17 +39,10 @@ function Overline({ first }: Readonly<{ first: boolean }>) {
 
 function ShowGhost() {
   const poster = cn(SHOW.poster, FILL);
-  const title = cn(SHOW.title, LINE);
-  const year = cn(SHOW.year, 'h-[1lh]');
   return (
     <div className={SHOW.tile} data-ghost="show">
       <span className={poster} />
-      <span className={title}>
-        <span className={SHOW_TITLE_BAR} />
-      </span>
-      <MetaRow className={year}>
-        <span className={SHOW_YEAR_BAR} />
-      </MetaRow>
+      <CaptionGhost fill={FILL} />
     </div>
   );
 }

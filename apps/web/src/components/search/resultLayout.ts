@@ -1,3 +1,4 @@
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import cn from '@/lib/cn';
 
 /**
@@ -22,13 +23,10 @@ export const GRID = {
 export const overlineClasses = (first: boolean) =>
   cn('mb-3 text-overline', !first && 'mt-8');
 
+/** A show: 10px corners, and the shared caption (`PosterCaption`) under it */
 export const SHOW = {
-  poster: 'relative block aspect-2/3 rounded-8',
-  tile: 'relative flex min-w-0 flex-col',
-  /** The title line, 12 below the poster (14/24) */
-  title: 'mt-3 text-body-sm',
-  /** The year line, 4 below (a meta row, 20) */
-  year: 'mt-1',
+  poster: 'relative block aspect-2/3 rounded-10',
+  tile: `relative flex min-w-0 flex-col ${CAPTION_STACK_GAP}`,
 } as const;
 
 export const PERSON = {

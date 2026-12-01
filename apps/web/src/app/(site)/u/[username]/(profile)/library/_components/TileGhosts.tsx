@@ -1,6 +1,8 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
 
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
 import cn from '@/lib/cn';
 
@@ -17,7 +19,7 @@ const HOURS_GHOST = cn('h-3 w-[16%] rounded-6', FILL);
 const STATUS_GHOST = cn('h-3 w-[34%] rounded-6', FILL);
 const DATE_GHOST = cn('h-3 w-[58%] rounded-6', FILL);
 const PROGRESS_GHOST = cn('absolute inset-x-2 bottom-2 h-1 rounded-2', FILL);
-const TITLE_GHOST = cn('h-3 w-4/5 rounded-6', FILL);
+const GHOST_TILE = `flex flex-col ${CAPTION_STACK_GAP}`;
 
 /** A 13px icon's ghost in a meta line */
 function IconGhost() {
@@ -58,27 +60,22 @@ function MetaGhost({ shelf }: Readonly<{ shelf: LibraryShelf }>) {
 
 /**
  * One ghost tile: the poster's box with the shelf's furniture (Watching's
- * 4px progress line; a favourite's heart is per tile, so no ghost), the 20px
- * title row and the 20px meta row, in the real tile's gaps.
+ * 4px progress line; a favourite's heart is per tile, so no ghost) and the
+ * caption's ghost, in the real tile's gaps.
  */
 function GhostTile({ shelf }: Readonly<{ shelf: LibraryShelf }>) {
   return (
     <span
       aria-hidden="true"
-      className="flex flex-col gap-2.5"
+      className={GHOST_TILE}
       data-placeholder="library-tile"
     >
       <span className={POSTER}>
         {shelf === 'watching' ? <span className={PROGRESS_GHOST} /> : null}
       </span>
-      <span className="flex flex-col gap-1">
-        <span className="flex h-5 items-center">
-          <span className={TITLE_GHOST} />
-        </span>
-        <span className="flex h-5 items-center gap-2 overflow-hidden md:gap-3">
-          <MetaGhost shelf={shelf} />
-        </span>
-      </span>
+      <CaptionGhost fill={FILL}>
+        <MetaGhost shelf={shelf} />
+      </CaptionGhost>
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
-import MetaItem from '@/components/ui/meta/MetaItem';
-import MetaRow from '@/components/ui/meta/MetaRow';
+import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
+import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
 
@@ -15,13 +15,12 @@ const POSTER_SIZES = '(min-width: 768px) 144px, 33vw';
 /** A show: the clean poster, its title and year (the poster grid). */
 export default function ShowOption({ cell, marked, onChoose }: OptionProps) {
   const classes = cn('group', SHOW.tile, OPTION_PRESS);
+  const facts = [{ glyph: calendarGlyph, text: cell.year ?? '' }];
   const posterClasses = cn(
     SHOW.poster,
     'bg-black/5 transition-shadow duration-120',
     marked ? MARKED_RING : HOVER_RING,
   );
-  const titleClasses = cn(SHOW.title, 'truncate font-semibold text-rk-text');
-  const yearClasses = cn(SHOW.year, 'text-rk-w64');
 
   return (
     <OptionLink
@@ -33,7 +32,7 @@ export default function ShowOption({ cell, marked, onChoose }: OptionProps) {
       <span className={posterClasses}>
         <Image
           alt=""
-          className="image-outline rounded-8 object-cover"
+          className="image-outline rounded-10 object-cover"
           fill
           loading="eager"
           sizes={POSTER_SIZES}
@@ -43,17 +42,14 @@ export default function ShowOption({ cell, marked, onChoose }: OptionProps) {
         <span className="absolute top-1.5 left-1.5 z-2">
           {cell.kind === 'show' ? <WatchedOverlay id={cell.id} /> : null}
         </span>
-        {/* 4px in from the poster's 8px corner: the chip's 4 is concentric */}
+        {/* 6px in from the poster's 10px corner: the chip's 4 is concentric */}
         {marked ? (
-          <EnterChip className="absolute top-1 right-1" overImage />
+          <EnterChip className="absolute top-1.5 right-1.5" overImage />
         ) : null}
       </span>
-      <span className={titleClasses} title={cell.name}>
-        {cell.name}
-      </span>
-      <MetaRow className={yearClasses} numbers="tabular">
-        <MetaItem icon={calendarGlyph}>{cell.year}</MetaItem>
-      </MetaRow>
+      <PosterCaption title={cell.name} tone="sheet" tooltip={cell.name}>
+        <CaptionFacts facts={facts} tone="sheet" />
+      </PosterCaption>
     </OptionLink>
   );
 }

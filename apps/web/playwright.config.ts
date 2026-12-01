@@ -26,10 +26,10 @@ const stubSecret = 'local-stub-only';
 
 /**
  * `E2E_CLASSIC_SCROLLBARS=1`: Chromium draws a classic 15px scrollbar, as on
- * GitHub's macOS runners, instead of the Mac's overlay one (which takes no
- * room). Playwright hides scrollbars in headless Chromium by default, and
- * macOS overlays them: both are switched off. A launch option, so it reaches
- * every context, `browser.newContext()` ones included.
+ * GitHub's macOS and Linux runners, instead of the Mac's overlay one (which
+ * takes no room). Playwright hides scrollbars in headless Chromium by
+ * default, and macOS overlays them: both are switched off. A launch option,
+ * so it reaches every context, `browser.newContext()` ones included.
  */
 const classicLaunch = process.env.E2E_CLASSIC_SCROLLBARS
   ? {
@@ -87,6 +87,17 @@ const chromium = {
   launchOptions: { ...classicLaunch, ...slowLaunch },
 };
 
+/**
+ * Placeholder parity: fixed-size skeletons held against text as macOS lays
+ * it out (Inter's wraps, the fallback font's metrics), to 2px. Linux sets
+ * text differently (a 404 headline on 2 lines, not 3; a page 18px taller),
+ * so these run on the macOS runners and the rest of Chromium on Linux
+ * (e2e-suite.yml). A new spec that measures a placeholder against its
+ * content belongs here.
+ */
+const MACOS_TEXT =
+  /(placeholders-[a-z-]+|extension|header-shift|home-shift)\.spec\.ts$/;
+
 export default defineConfig({
   expect: { timeout: 10_000 * slowFactor },
   forbidOnly: Boolean(process.env.CI),
@@ -99,7 +110,15 @@ export default defineConfig({
       // has finished, pass or fail. As a dependency it would be skipped
       // ("did not run") whenever a single chromium test failed.
       teardown: 'admin',
-      testIgnore: /admin-images\.spec\.ts|\.webkit\.spec\.ts/,
+      testIgnore: [/admin-images\.spec\.ts|\.webkit\.spec\.ts/, MACOS_TEXT],
+      use: chromium,
+    },
+    // The same browser, the specs that need macOS's text (`MACOS_TEXT`).
+    // `admin` follows them too: they are shell tests
+    {
+      name: 'chromium-macos',
+      teardown: 'admin',
+      testMatch: MACOS_TEXT,
       use: chromium,
     },
     // Safari does not focus a button on click: the checks that need it

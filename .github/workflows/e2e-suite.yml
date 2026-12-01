@@ -12,24 +12,42 @@ permissions:
 
 jobs:
   # The web's Playwright suite against its stub API and auth server: no
-  # secrets, no AWS
+  # secrets, no AWS. Chromium on four Linux shards, and on two macOS ones
+  # the specs Linux can't judge: `chromium-macos` (placeholder parity, held
+  # against macOS's text: MACOS_TEXT in playwright.config.ts) and `webkit`.
+  # One job, so both run the same steps; the Linux shards keep the names the
+  # main ruleset requires (`e2e / e2e (1)`…`(4)`), and the macOS ones report
+  # as `e2e / macos (N)`, which e2e.yml's `checks` stands for.
+  #
+  # Each shard builds the web itself, cold (never a cached `.next`: a stale
+  # build once passed broken code). Two macOS shards, not more: an account
+  # runs 5 macOS jobs at once, and a second PR's would queue behind them.
+  # Linux shards are free and not capped.
   e2e:
-    # macOS: the layout specs measure rendered text to the pixel, and Linux
-    # Chromium's font rendering differs from the Macs they were written on
-    runs-on: macos-latest
+    name: ${{ matrix.os == 'macos' && format('macos ({0})', matrix.shard) || format('e2e ({0})', matrix.shard) }}
+    runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 30
 
-    # Four shards on two workers each, plus the job's own install, browsers
-    # and build (about 2 minutes). Not more: an account runs 5 macOS jobs at
-    # once, and a second PR's shards would queue behind them. Each shard
-    # builds the web itself, cold (never a cached `.next`: a stale build once
-    # passed broken code): a shared build would be a job the shards wait for,
-    # longer than the build it saves them (about a minute)
+    # Playwright splits the tests, in file order, into equal counts, but the
+    # files are not equally slow. `weights` sets each shard's share of the
+    # tests (Playwright's own, undocumented `PWTEST_SHARD_WEIGHTS`). Recut
+    # them into equal time from the log: each test's wall time is the gap
+    # between its finish and the one before it (two workers), averaged over
+    # recent runs on that OS, failures left out, counted from `Running N
+    # tests` (Playwright's own total also holds the build). The weights are
+    # the shards' test counts; the admin tests, the teardown of both
+    # chromium projects, run on every shard on top. `playwright test --list
+    # --project=<…> --shard=N/<of>` shows a cut.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-
-    timeout-minutes: 45
+        include:
+          - { os: ubuntu, shard: 1, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
+          - { os: ubuntu, shard: 2, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
+          - { os: ubuntu, shard: 3, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
+          - { os: ubuntu, shard: 4, of: 4, weights: '74:66:65:85', projects: '--project=chromium' }
+          - { os: macos, shard: 1, of: 2, weights: '39:26', projects: '--project=chromium-macos --project=webkit' }
+          - { os: macos, shard: 2, of: 2, weights: '39:26', projects: '--project=chromium-macos --project=webkit' }
 
     steps:
       - name: Checkout
@@ -43,10 +61,12 @@ jobs:
           ignore-scripts: 'true'
           filter: '@tvseri.es/web...'
 
+      # Linux: Chromium alone, with the system libraries it needs (the macOS
+      # runners have them)
       - name: Install browsers
-        run: pnpm --filter @tvseri.es/web exec playwright install --only-shell chromium webkit
+        run: pnpm --filter @tvseri.es/web exec playwright install --only-shell ${{ matrix.os == 'macos' && 'chromium webkit' || '--with-deps chromium' }}
 
-      # Classic scrollbars, drawn: the runner has classic ones, and with
+      # Classic scrollbars, drawn: the runners have classic ones, and with
       # Playwright's --hide-scrollbars the page reserves their 15px gutter
       # while clientWidth reads the whole window, a state no browser has
       # (`E2E_CLASSIC_SCROLLBARS`, playwright.config.ts)
@@ -54,23 +74,11 @@ jobs:
       # Two workers, set: the runners differ in cores, and Playwright's default
       # (half of them) gave some shards 1 worker and others 2, 7.5 against 2.5
       # minutes for the same share of tests
-      #
-      # Playwright splits the tests, in file order, into equal counts, but the
-      # files are not equally slow. The weights set each shard's share of the
-      # tests (Playwright's own, undocumented `PWTEST_SHARD_WEIGHTS`). Recut
-      # them into equal time from the log: each test's wall time is the gap
-      # between its finish and the one before it (two workers), averaged over
-      # recent runs, failures left out (one runner can be twice as slow as
-      # another), counted from `Running N tests` (Playwright's own total also
-      # holds the build).
-      # The weights are the shards' test counts; the admin tests, the
-      # chromium project's teardown, run on every shard on top.
-      # `playwright test --list --shard=N/4` shows a cut.
-      - name: E2E (shard ${{ matrix.shard }} of 4)
+      - name: E2E (${{ matrix.os }}, shard ${{ matrix.shard }} of ${{ matrix.of }})
         env:
           E2E_CLASSIC_SCROLLBARS: '1'
-          PWTEST_SHARD_WEIGHTS: '105:85:87:78'
-        run: pnpm --filter @tvseri.es/web e2e --shard=${{ matrix.shard }}/4 --workers=2
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
+        run: pnpm --filter @tvseri.es/web e2e ${{ matrix.projects }} --shard=${{ matrix.shard }}/${{ matrix.of }} --workers=2
 
       # What a failure looked like: traces (retain-on-failure) and screenshots
       # (`pnpm exec playwright show-trace <zip>`)
@@ -78,7 +86,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-results-shard-${{ matrix.shard }}
+          name: e2e-results-${{ matrix.os }}-${{ matrix.shard }}
           path: apps/web/test-results/
           retention-days: 5
           if-no-files-found: ignore
@@ -86,8 +94,8 @@ jobs:
   # The sign-in pages on their own harness (stand-ins for SES and Google, no
   # secrets). Linux, beside the shards: its checks are layout by CSS values
   # (a 32px gutter, a 16px field), not by measured text, so they don't need
-  # macOS's fonts, and Linux runners are free and plenty. Not a name the
-  # ruleset requires: e2e.yml's `checks` fails when this does
+  # macOS's text. Not a name the ruleset requires: e2e.yml's `checks` fails
+  # when this does
   auth:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -103,7 +111,8 @@ jobs:
           filter: '@tvseri.es/auth...'
 
       # With the system libraries WebKit needs on Linux (the macOS runners
-      # have them): about 2 minutes of apt, still inside the shards' time
+      # have them): about 2 minutes of apt, still inside the macOS shards'
+      # time
       - name: Install browsers
         run: pnpm --filter @tvseri.es/auth exec playwright install --with-deps --only-shell chromium webkit
 

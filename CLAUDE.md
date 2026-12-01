@@ -105,7 +105,7 @@ Every watched write stores where it came from (`source`, `WatchSource` in `packa
 
 `.github/workflows/`:
 
-- `e2e.yml` ("e2e"): format-and-lint, knip, check-types and unit tests on PRs (`gate.yml`); the web's Playwright suite (stub API, four macOS shards, cold builds) and the auth pages' suite (Linux) on PRs (`e2e-suite.yml`). The ruleset's `checks` also fails when the auth suite does.
+- `e2e.yml` ("e2e"): format-and-lint, knip, check-types and unit tests on PRs (`gate.yml`); the web's Playwright suite (stub API, cold builds: Chromium on four Linux shards; the placeholder-parity specs and WebKit on two macOS shards) and the auth pages' suite (Linux) on PRs (`e2e-suite.yml`). The ruleset's `checks` also fails when a macOS shard or the auth suite does.
 - `deploy.yml`: production on push to `main`, waiting for the same gate and the same Playwright suite; one deploy at a time, never cancelled once running. Hotfix: cancel the push's run while it's still in e2e, then run the workflow by hand on `main` with `skip-e2e`.
 - `deploy-pr.yml` / `cleanup-pr.yml`: preview stage per PR.
 
@@ -115,7 +115,7 @@ Domains: `www.tvseri.es` (Vercel, primary); `tvseri.es` redirects to www via Clo
 
 Vitest, test-first (the `tdd` skill): each package's `vitest.config.ts`, run by `pnpm test` (turbo). Tests sit next to the code as `*.test.ts(x)` (`apps/api` keeps its route tests in `test/`, with an in-memory DynamoDB double); Node by default, `// @vitest-environment jsdom` for a test that renders React. Async Server Components are not unit-tested.
 
-`apps/web/e2e` holds Playwright specs that run on `next build && next start` with Next's testing API (`EXPOSE_TESTING_API=1`) against a stub API and auth server (`e2e/stub-api`, `e2e/stub-auth`): one `instant()` test per route and entry point, placeholder parity, plus redirects as real no-follow requests. Never run `instant()` on `next dev`.
+`apps/web/e2e` holds Playwright specs that run on `next build && next start` with Next's testing API (`EXPOSE_TESTING_API=1`) against a stub API and auth server (`e2e/stub-api`, `e2e/stub-auth`): one `instant()` test per route and entry point, placeholder parity, plus redirects as real no-follow requests. Never run `instant()` on `next dev`. CI runs Chromium on Linux, except the specs listed in `MACOS_TEXT` (`playwright.config.ts`: placeholders held against macOS's text), which run on macOS with WebKit.
 
 Several agents share one machine through `pnpm agents:*` (`tools/agents/README.md`): `agents:serve`/`agents:stop` for servers on their own ports (`--stub` wires the stub API), `agents:e2e [-- e2e/<spec>.ts]` and `agents:heavy` queue builds and Playwright, `agents:checks` runs lint, types, knip, tests and the web build in one slot.
 

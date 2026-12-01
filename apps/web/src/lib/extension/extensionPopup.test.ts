@@ -511,6 +511,20 @@ describe('Cancel', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  // All services would leave the request waiting with the card waiting on
+  // it: on a request's screen, Cancel is the one way back
+  it('is the only way off a site request’s screen', async () => {
+    const pending = { at: Date.now(), code: '1358', service: 'netflix' };
+    session.data.set('pending', pending);
+    for (const listener of storageListeners) {
+      listener({ pending: { newValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+    expect(document.querySelector<HTMLElement>('#back')?.hidden).toBe(true);
+    session.data.delete('pending');
+  });
+
   it('only goes back to the list when the viewer opened the service themselves', async () => {
     document
       .querySelector<HTMLButtonElement>('button[value="netflix"]')

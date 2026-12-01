@@ -2,6 +2,7 @@ import { hasEnoughPosters } from '@tvseri.es/constants';
 import { DURATION_BUCKETS, type DurationBucket } from '@tvseri.es/schemas';
 import { buildBackdropImageUrl, buildPosterImageUrl } from '@tvseri.es/utils';
 import { pluralCapped } from '@/lib/format/text';
+import landingPath from '@/lib/routing/landingPath';
 import type {
   CountSource,
   DecadeTileEntry,
@@ -20,34 +21,30 @@ export type TileWordmark = Readonly<{
   silhouette: boolean;
 }>;
 
-/** What a lens tile draws: name, one meta line, its dress, and what it does */
+/** What a lens tile draws: name, one meta line, its dress, and the page it opens */
 export type LensTileView = Readonly<{
-  key: string;
+  /** the page it opens; also its key */
+  href: string;
   name: string;
   /** a network tile's wordmark, drawn white in the name's place (the name stays its label) */
   wordmark?: TileWordmark;
   line: string;
-  /** "6 to 10 hours" is a length (clock); every other line is a count of shows (layers) */
+  /** a count of shows (layers); One weekend keeps its clock */
   lineGlyph: 'clock' | 'layers';
   look:
     | Readonly<{ kind: 'backdrop'; image: string | null; position: string }>
     | Readonly<{ kind: 'deck'; posters: ReadonlyArray<string | null> }>
     | Readonly<{ kind: 'calm' }>;
-  /** a link to a landing, or opens its row in place (`open`: the row's key) */
-  action:
-    | Readonly<{ kind: 'link'; href: string }>
-    | Readonly<{ kind: 'open'; row: string }>;
 }>;
+
+/** A Duration tile: its bucket places it on the ruler (`DURATION_TILES[bucket].range`) */
+export type DurationLensTile = LensTileView &
+  Readonly<{ bucket: DurationBucket }>;
 
 export type Art = Readonly<{
   backdrop: string | null;
   poster: string | null;
 }>;
-
-const LENGTH_LINE = /^\d+ to \d+ hours$/;
-
-export const lineGlyphOf = (line: string): LensTileView['lineGlyph'] =>
-  LENGTH_LINE.test(line) ? 'clock' : 'layers';
 
 /** The key a count is stored under: `country:gb`, `query:with_origin_country=DK|SE` */
 export const countKey = (source: CountSource): string =>
@@ -96,38 +93,30 @@ export const buildLinkTiles = (
       (entry.count ? countLine(counts.get(countKey(entry.count))) : '');
     const wordmark = wordmarks.get(entry.href);
     return {
-      action: { href: entry.href, kind: 'link' },
-      key: entry.href,
+      href: entry.href,
       line,
-      lineGlyph: lineGlyphOf(line),
+      lineGlyph: 'layers',
       look: lookOf(entry.dress),
       name: entry.name,
       ...(wordmark ? { wordmark } : {}),
     };
   });
 
-/** Decades open their row in place; "Before 1990" shows its count */
+/** A decade opens its landing, "Before 1990" every decade (`/decade`) and shows its count */
 export const buildDecadeTiles = (
   entries: ReadonlyArray<DecadeTileEntry>,
   before1990: number | undefined,
 ): ReadonlyArray<LensTileView> =>
-  entries.map((entry) => {
-    const line = entry.line ?? countLine(before1990);
-    return {
-      action: { kind: 'open', row: decadeRowKey(entry) },
-      key: decadeRowKey(entry),
-      line,
-      lineGlyph: lineGlyphOf(line),
-      look: lookOf(entry.dress),
-      name: entry.name,
-    };
-  });
+  entries.map((entry) => ({
+    href: entry.slug ? landingPath('decade', entry.slug) : '/decade',
+    line: entry.line ?? countLine(before1990),
+    lineGlyph: 'layers',
+    look: lookOf(entry.dress),
+    name: entry.name,
+  }));
 
-export const decadeRowKey = (entry: DecadeTileEntry): string =>
-  `decade-${entry.slug ?? 'before-1990'}`;
-
-export const durationRowKey = (bucket: DurationBucket): string =>
-  `duration-${bucket}`;
+/** A Duration tile's landing */
+const durationPath = (bucket: DurationBucket): string => `/duration/${bucket}`;
 
 type PreviewShow = Art & Readonly<{ id: number }>;
 
@@ -148,41 +137,26 @@ const deckShows = (preview: ReadonlyArray<PreviewShow>) => {
   return hasEnoughPosters(withPosters.length) ? withPosters : [];
 };
 
-/** The preview shows a Duration tile draws: its backdrop's show, or the deck's three */
-export const durationDressIds = (
-  preview: ReadonlyArray<PreviewShow>,
-  dress: DurationTileEntry['dress'],
-): ReadonlyArray<number> =>
-  (dress === 'backdrop'
-    ? preview.filter((show) => show.backdrop).slice(0, 1)
-    : deckShows(preview)
-  ).map((show) => show.id);
-
 const bucketOrder = (tile: DurationTileInput) =>
   DURATION_BUCKETS.indexOf(tile.bucket);
 
 /**
  * Duration: the API's tiles in a fixed order, dressed with their own
- * preview shows, without the ones whose list is too short to open
+ * preview shows, without the ones whose list is too short to open; each
+ * line is its count (the range is the ruler's)
  */
-/** The show a Duration tile draws as its backdrop: its preview's first with one */
-export const backdropShowOf = <T extends Readonly<{ backdrop: string | null }>>(
-  preview: ReadonlyArray<T>,
-): T | undefined => preview.find((show) => show.backdrop);
-
 export const buildDurationTiles = (
   tiles: ReadonlyArray<DurationTileInput>,
   entries: Readonly<Record<DurationBucket, DurationTileEntry>>,
-): ReadonlyArray<LensTileView> =>
+): ReadonlyArray<DurationLensTile> =>
   [...tiles]
-    // a tile whose list is under three shows is not offered: it would open
-    // a row of one (the others take its place in the grid)
+    // a tile whose list is under three shows is not offered: its landing
+    // would hold one or two (the others take its place)
     .filter((tile) => hasEnoughPosters(tile.listed))
     .sort((a, b) => bucketOrder(a) - bucketOrder(b))
     .map((tile) => {
       const entry = entries[tile.bucket];
-      const line = entry.line ?? countLine(tile.count, 'miniseries');
-      const backdrop = backdropShowOf(tile.preview)?.backdrop;
+      const backdrop = tile.preview.find((show) => show.backdrop)?.backdrop;
       const posters = deckShows(tile.preview).map((show) => show.poster);
       // A tile whose preview has no art (or a deck under three posters)
       // draws the calm icon, never a blank box or a lopsided fan
@@ -199,10 +173,10 @@ export const buildDurationTiles = (
             ? { kind: 'deck', posters }
             : { kind: 'calm' };
       return {
-        action: { kind: 'open', row: durationRowKey(tile.bucket) },
-        key: durationRowKey(tile.bucket),
-        line,
-        lineGlyph: lineGlyphOf(line),
+        bucket: tile.bucket,
+        href: durationPath(tile.bucket),
+        line: countLine(tile.count, entry.noun),
+        lineGlyph: entry.glyph ?? 'layers',
         look,
         name: entry.name,
       };

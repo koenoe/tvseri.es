@@ -23,10 +23,11 @@ export const disclosure = (service, sync = false) => {
   if (!manualSync) {
     return `Connects ${shortName} to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your ${shortName} session once, encrypted; disconnecting deletes it.`;
   }
+  // Short enough that a failure's note under it still fits the popup
   const what = sync
     ? `Syncs ${shortName} to tvseri.es now.`
-    : `Connects ${shortName} to tvseri.es. It syncs only when you press Sync now there, and later syncs from this browser don’t ask again.`;
-  return `${what} Continue renews your ${shortName} sign-in in one of its tabs and sends tvseri.es a sign-in that lasts a few hours, encrypted; yours stays in this browser. A ${shortName} tab may open briefly in the background.`;
+    : `Connects ${shortName} to tvseri.es, synced when you press Sync now there; this browser won’t ask again.`;
+  return `${what} Continue renews your sign-in in a ${shortName} tab (maybe one opened in the background) and sends tvseri.es one lasting a few hours, encrypted; yours stays here.`;
 };
 
 /**

@@ -742,7 +742,7 @@ describe('the consent line', () => {
   it('says what Continue sends, and that a Disney+ tab may open, only for Disney+', async () => {
     await reopen('disney');
     expect(sentence()).toBe(
-      'Connects Disney+ to tvseri.es. It syncs only when you press Sync now there, and later syncs from this browser don’t ask again. Continue renews your Disney+ sign-in in one of its tabs and sends tvseri.es a sign-in that lasts a few hours, encrypted; yours stays in this browser. A Disney+ tab may open briefly in the background.',
+      'Connects Disney+ to tvseri.es, synced when you press Sync now there; this browser won’t ask again. Continue renews your sign-in in a Disney+ tab (maybe one opened in the background) and sends tvseri.es one lasting a few hours, encrypted; yours stays here.',
     );
     await reopen();
     expect(sentence()).toBe(
@@ -783,7 +783,7 @@ describe('a Sync now from the site', () => {
     const pending = await arrive({ sync: true });
     expect(title()).toBe('Sync Disney+?');
     expect(sentence()).toBe(
-      'Syncs Disney+ to tvseri.es now. Continue renews your Disney+ sign-in in one of its tabs and sends tvseri.es a sign-in that lasts a few hours, encrypted; yours stays in this browser. A Disney+ tab may open briefly in the background.',
+      'Syncs Disney+ to tvseri.es now. Continue renews your sign-in in a Disney+ tab (maybe one opened in the background) and sends tvseri.es one lasting a few hours, encrypted; yours stays here.',
     );
     await leave(pending);
     close.mockClear();

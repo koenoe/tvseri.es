@@ -7,6 +7,7 @@ import {
   isCode,
   livePending,
   PENDING_KEY,
+  PENDING_TTL_MS,
   recordOutcome,
 } from './consent.js';
 import {
@@ -336,6 +337,31 @@ const takeFailure = async (id) => {
 };
 
 // A pending request for the service wins over its linked state
+// A site request whose code runs out while it shows: dropped and closed
+// like one the site cancelled, as Continue could only fail on it now. A link
+// under way is left to answer
+let expiring = null;
+const expireAt = (request) => {
+  clearTimeout(expiring);
+  expiring = request
+    ? setTimeout(
+        async () => {
+          if (busy || pending?.code !== request.code) {
+            return;
+          }
+          pending = null;
+          const { [PENDING_KEY]: stored } =
+            await chrome.storage.session.get(PENDING_KEY);
+          if (stored?.code === request.code) {
+            await chrome.storage.session.remove(PENDING_KEY);
+          }
+          window.close();
+        },
+        request.at + PENDING_TTL_MS - Date.now(),
+      )
+    : null;
+};
+
 const open = async (id) => {
   keepOpen();
   service = id;
@@ -348,6 +374,7 @@ const open = async (id) => {
   await chrome.storage.local.set({ [SERVICE_KEY]: id });
   const request = await readPending();
   pending = request?.service === id ? request : null;
+  expireAt(pending);
   const result = (await readResults())[id];
   const failure = await takeFailure(id);
   if (!pending && result?.ok) {

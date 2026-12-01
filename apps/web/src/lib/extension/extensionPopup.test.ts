@@ -629,6 +629,37 @@ describe('the site’s Cancel', () => {
   });
 });
 
+describe('a site request’s code running out', () => {
+  // Without a site to cancel it (its tab closed), the popup would hold a
+  // dead code that Continue can only fail with
+  it('drops the request and closes the popup when the code expires', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = {
+        at: Date.now() - 5 * 60_000 + 1000,
+        code: '1590',
+        service: 'netflix',
+      };
+      session.data.set('pending', pending);
+      checkReply = async () => ({ ok: true, username: 'jemoeder' });
+      for (const listener of storageListeners) {
+        listener({ pending: { newValue: pending } }, 'session');
+      }
+      await vi.advanceTimersByTimeAsync(0);
+      expect(input()?.value).toBe('1590');
+      expect(close).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(session.data.has('pending')).toBe(false);
+      for (const listener of storageListeners) {
+        listener({ pending: { oldValue: pending } }, 'session');
+      }
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('while it links', () => {
   it('holds Cancel and the code, marked so, until the answer', async () => {
     const cancel = () => document.querySelector<HTMLButtonElement>('#cancel');

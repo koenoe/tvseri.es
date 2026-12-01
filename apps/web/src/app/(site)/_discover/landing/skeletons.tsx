@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { ChipCloudGhost } from '@/components/ui/button/ChipCloud';
+import { CARD_PAD, CARD_RADIUS } from '@/components/ui/card/cardStyles';
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { RowErrorCard } from '@/components/ui/row/RowError';
 import {
@@ -184,7 +185,9 @@ const START_POSTER_GHOST = cn('block aspect-2/3 rounded-8', GHOST_FILL);
 
 function StartCardGhost() {
   const cardClass = cn(
-    'grid h-37 grid-cols-[72px_minmax(0,1fr)] items-start gap-4 overflow-hidden rounded-16 p-4 md:h-48 md:grid-cols-[96px_minmax(0,1fr)] md:gap-6 md:p-6',
+    'grid h-39 grid-cols-[72px_minmax(0,1fr)] items-start gap-4 overflow-hidden md:h-48 md:grid-cols-[96px_minmax(0,1fr)] md:gap-6',
+    CARD_RADIUS,
+    CARD_PAD,
     GHOST_LOOK.loading,
   );
   return (
@@ -387,7 +390,7 @@ export function WhereToStartSkeleton({
   look?: PlaceholderLook;
   title?: string;
 }>) {
-  const card = cn('block h-37 rounded-16 md:h-48', GHOST_LOOK[look]);
+  const card = cn('block h-39 md:h-48', CARD_RADIUS, GHOST_LOOK[look]);
   const failedTitle = look === 'failed' ? 'Where to start' : undefined;
   const sectionTitle = title ?? failedTitle;
   return (

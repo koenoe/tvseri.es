@@ -7,8 +7,12 @@
  * Home's, the profile's and the calendar's panels are not cards in this
  * sense and keep their own looks.
  */
-export const CARD_SURFACE =
-  'rounded-16 bg-white/4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]';
+
+/** The card's corner, on its own for a skeleton that draws its own fill */
+export const CARD_RADIUS = 'rounded-16';
+
+/** The surface: radius, fill and ring */
+export const CARD_SURFACE = `${CARD_RADIUS} bg-white/4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]`;
 
 /** Inside a card: 20px on a phone, 24px from md */
 export const CARD_PAD = 'p-5 md:p-6';

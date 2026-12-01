@@ -828,7 +828,7 @@ describe('ServicePanel and the extension', () => {
     ).toBeNull();
   });
 
-  it('leads with Add to Chrome while the extension is missing, Connect disabled with the reason', async () => {
+  it('offers Add to Chrome while the extension is missing, the reason under it, no Connect that can’t work', async () => {
     vi.stubGlobal('chrome', undefined);
     await show(
       <ServicePanel
@@ -839,10 +839,9 @@ describe('ServicePanel and the extension', () => {
     );
     const add = screen.getByRole('link', { name: /^Add to Chrome/ });
     expect(add.getAttribute('href')).toBe(EXTENSION_STORE_URL);
-    const connectButton = screen.getByRole('button', {
-      name: 'Connect Netflix',
-    }) as HTMLButtonElement;
-    expect(connectButton.disabled).toBe(true);
+    expect(
+      screen.queryByRole('button', { name: 'Connect Netflix' }),
+    ).toBeNull();
     expect(
       screen.getByText('Add the extension to Chrome first, then connect here.'),
     ).toBeTruthy();
@@ -868,12 +867,8 @@ describe('ServicePanel and the extension', () => {
       screen.getByRole('link', { name: 'Update the extension' }),
     ).toBeTruthy();
     expect(
-      (
-        screen.getByRole('button', {
-          name: 'Connect Netflix',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+      screen.queryByRole('button', { name: 'Connect Netflix' }),
+    ).toBeNull();
   });
 
   it('opens How it works over the page until the service is connected', async () => {

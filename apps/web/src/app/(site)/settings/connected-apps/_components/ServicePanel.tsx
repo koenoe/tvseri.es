@@ -12,6 +12,7 @@ import { isLive } from '../_lib/appState';
 import { endedLine } from '../_lib/handoff';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
+import { runOf } from '../_lib/serviceSync';
 import AppRow from './AppRow';
 import { AppBody, AppToggle } from './AppsAccordion';
 import AppTint from './AppTint';
@@ -86,10 +87,12 @@ export default function ServicePanel({
   );
   const live = isLive(look);
   const unavailable = look === 'unavailable';
+  const run = runOf(status?.sync ?? null);
   const statusLine = (
     <ServiceStatusLine
       lastSyncedAt={status?.lastSyncedAt ?? null}
       profile={status?.profileName ?? null}
+      run={run}
       state={state}
     />
   );

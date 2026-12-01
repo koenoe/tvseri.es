@@ -80,6 +80,25 @@ describe('serviceStatusText', () => {
     expect(serviceStatusText(NETFLIX, 'on', null)).toBe('Syncing · last sync ');
   });
 
+  // The row's right side says what the last run is doing: the status line
+  // never contradicts it
+  it('agrees with the run on the right: a first sync under way, a last sync that didn’t finish', () => {
+    expect(serviceStatusText(NETFLIX, 'wait', 'Koen', 'queued')).toBe(
+      'First sync queued · Koen',
+    );
+    expect(serviceStatusText(NETFLIX, 'wait', 'Koen', 'running')).toBe(
+      'First sync running · Koen',
+    );
+    // the link still syncs each night: when it last ran to the end
+    expect(serviceStatusText(NETFLIX, 'on', 'Koen', 'failed')).toBe(
+      'Synced · Koen · last full sync ',
+    );
+    // a nightly run while it is live: still syncing
+    expect(serviceStatusText(NETFLIX, 'on', 'Koen', 'running')).toBe(
+      'Syncing · Koen · last sync ',
+    );
+  });
+
   it('says why it can’t connect, or that it must reconnect', () => {
     expect(serviceStatusText(NETFLIX, 'unavailable', null)).toBe(
       'Not available in this browser',

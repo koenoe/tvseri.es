@@ -2,7 +2,7 @@ import type { ConnectionStatus } from '@tvseri.es/schemas';
 
 import type { PlexState } from '../../_lib/plexState';
 import type { ServiceState } from './serviceState';
-import { asksHowFarBack, isSyncing } from './serviceSync';
+import { asksHowFarBack, runOf } from './serviceSync';
 
 /** The next step a row offers before it is opened */
 export type TrailAction = 'connect-again' | 'new-url' | 'sync-now';
@@ -66,12 +66,14 @@ export function serviceTrail({
   if (asksHowFarBack(syncNow, state === 'wait', sync)) {
     return open ? NONE : { action: 'sync-now', kind: 'action' };
   }
-  if (sync && isSyncing(sync)) {
-    return sync.state === 'queued'
-      ? { kind: 'queued' }
-      : { kind: 'running', written: sync.written };
+  const run = runOf(sync);
+  if (run === 'queued') {
+    return { kind: 'queued' };
   }
-  if (sync && (sync.stalled || sync.state === 'failed')) {
+  if (run === 'running') {
+    return { kind: 'running', written: sync?.written ?? 0 };
+  }
+  if (run === 'failed') {
     return { kind: 'warn', review };
   }
   return state === 'on' ? factsOf(week, review) : factsOf(null, review);

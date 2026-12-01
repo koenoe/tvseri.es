@@ -2,6 +2,7 @@ import type { ConnectionStatus } from '@tvseri.es/schemas';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 import type { ConnectedService } from '../../_lib/services/types';
 import type { AppState } from './appState';
+import type { RunState } from './serviceSync';
 
 /**
  * Plex's states plus `pairing` (a link code waits for the extension),
@@ -59,12 +60,15 @@ export const serviceLook = (state: ServiceState): AppState => LOOK[state];
 /**
  * The status line under the service's name; `on` ends with the last sync's
  * moment. `checking` has no words: the line is a placeholder until the
- * browser is known.
+ * browser is known. It agrees with the run the row's right side shows
+ * (`run`): a first sync under way says so, and a live link whose last run
+ * didn't finish says when it last synced in full, not that all is well.
  */
 export function serviceStatusText(
   service: ConnectedService,
   state: ServiceState,
   profile: string | null,
+  run: RunState = null,
 ): string {
   const named = (text: string) => (profile ? `${text} · ${profile}` : text);
   switch (state) {
@@ -79,8 +83,13 @@ export function serviceStatusText(
     case 'signed-out':
       return service.copy.signedOutStatus;
     case 'wait':
+      if (run === 'queued' || run === 'running') {
+        return named(`First sync ${run}`);
+      }
       return named('Waiting for the first sync');
     case 'on':
-      return `${named('Syncing')} · last sync `;
+      return run === 'failed'
+        ? `${named('Synced')} · last full sync `
+        : `${named('Syncing')} · last sync `;
   }
 }

@@ -5,5 +5,6 @@ export { countsInStats } from './regular';
 export {
   computeYearSegment,
   getSummaryMetrics,
+  isInZone,
   type YearSegment,
 } from './year';

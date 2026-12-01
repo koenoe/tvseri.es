@@ -7,6 +7,7 @@ import {
   getStatsCache,
   getSummaryMetrics,
   getYearSpotlight,
+  isInZone,
   type YearSegment,
 } from '@/lib/stats';
 import { timeZoneForCountry } from '@/lib/stats/timeZone';
@@ -60,15 +61,9 @@ app.get('/:id/stats/:year/spotlight', user(), yearMiddleware(), async (c) => {
   return statsJson(c, await getYearSpotlight(userId, c.get('year'), timeZone));
 });
 
-const isInZone = (value: unknown, timeZone: string) =>
-  typeof value !== 'object' ||
-  value === null ||
-  !('timeZone' in value) ||
-  value.timeZone === timeZone;
-
 /**
- * A segment derived from the year's watched items. On a miss it computes and
- * caches only itself (see computeYearSegment).
+ * A segment derived from the year's watched items. On a miss the year's
+ * first fills every segment from one read (see computeYearSegment).
  */
 const yearSegment =
   (segment: YearSegment) => async (c: Context<{ Variables: Variables }>) => {

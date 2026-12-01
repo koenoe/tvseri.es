@@ -1,8 +1,10 @@
 /**
- * The stats segments derived from one year's watched items. On a miss each
- * segment computes and caches only its own result: the segments are requested
- * concurrently (separate Lambdas), so filling the others here would multiply
- * the work and the writes.
+ * The stats segments derived from one year's watched items. A Stats page asks
+ * for them all at once, each its own Lambda: on a miss, the first to claim
+ * the year (singleFlight.ts) reads it once and computes and stores every
+ * segment and the year's metrics; the others wait for theirs to be stored,
+ * and compute it alone only when it isn't by then. Each reading the year
+ * itself read it a dozen times over.
  */
 
 import type {
@@ -10,9 +12,11 @@ import type {
   StatsWatchedSeriesItem,
   StatsWeeklyItem,
 } from '@tvseri.es/schemas';
-import { buildPosterImageUrl } from '@tvseri.es/utils';
+import { buildPosterImageUrl, sleep } from '@tvseri.es/utils';
 
+import { claim } from '@/lib/db/cache/singleFlight';
 import { getAllListItems } from '@/lib/db/list';
+import { logWarn } from '@/utils/logWarn';
 
 import {
   aggregateCountries,
@@ -20,7 +24,7 @@ import {
   aggregateProviders,
 } from './aggregations';
 import { getAllTimeStats } from './allTime';
-import { getStatsCaches, setStatsCache } from './cache';
+import { getStatsCache, getStatsCaches, setStatsCache } from './cache';
 import { calculateMetrics, getUniqueSeriesIds } from './calculations';
 import { getWatchedItemsForYear, type StatsWatchedItem } from './data';
 import { localWeekIndex, localYear } from './days';
@@ -134,26 +138,128 @@ const SEGMENTS = {
 
 export type YearSegment = keyof typeof SEGMENTS;
 
+/** A year's section as cached: a segment, or the year's metrics */
+type YearSection = YearSegment | 'metrics';
+
+type User = Readonly<{ timeZone: string; userId: string }>;
+
+/** Long enough to fill a year; then another Lambda may try */
+const FILL_CLAIM_SECONDS = 30;
 /**
- * Computes one segment from the year's watched items and caches it
- * (best-effort). `timeZone`: the user's (`timeZoneForCountry`), which the
- * route already knows from the user it read.
+ * A waiting Lambda looks for its section after each of these pauses (about
+ * 6 s in all), then computes it alone
  */
-export const computeYearSegment = async (
-  { timeZone, userId }: Readonly<{ timeZone: string; userId: string }>,
+const WAIT_MS = [100, 150, 250, 400, 600, 800, 1000, 1200, 1500] as const;
+
+const fillKey = ({ timeZone, userId }: User, year: number) =>
+  `stats-fill:v1:${userId}:${year}:${timeZone}`;
+
+/**
+ * A section as cached for the zone: one that names its zone (`daily`,
+ * `when`, `metrics`) counts only when it is the user's
+ */
+export const isInZone = (value: unknown, timeZone: string) =>
+  typeof value !== 'object' ||
+  value === null ||
+  !('timeZone' in value) ||
+  value.timeZone === timeZone;
+
+const computeSection = async (
+  { timeZone, userId }: User,
   year: number,
-  segment: YearSegment,
+  section: YearSection,
 ) => {
-  const result = await SEGMENTS[segment]({
+  if (section === 'metrics') {
+    const items = await getWatchedItemsForYear(userId, year, timeZone);
+    return {
+      ...calculateMetrics(items, year, timeZone),
+      timeZone,
+    } satisfies CachedMetrics;
+  }
+  return SEGMENTS[section]({
     load: () => getWatchedItemsForYear(userId, year, timeZone),
     timeZone,
     userId,
     year,
   });
+};
 
-  await setStatsCache(userId, year, segment, result);
+/** Computes a section and caches it (best-effort) */
+const storeSection = async (user: User, year: number, section: YearSection) => {
+  const result = await computeSection(user, year, section);
+  await setStatsCache(user.userId, year, section, result);
   return result;
 };
+
+const SECTIONS = [
+  ...(Object.keys(SEGMENTS) as YearSegment[]),
+  'metrics',
+] as const satisfies ReadonlyArray<YearSection>;
+
+/**
+ * Every section of the year from one read (the Lambda's in-flight read is
+ * shared), each stored as soon as it is computed, so a waiting Lambda gets
+ * its own early. Answers `section`; the others' failures are only logged.
+ */
+const fillYear = async (user: User, year: number, section: YearSection) => {
+  const filled = SECTIONS.map((each) => storeSection(user, year, each));
+  const settled = await Promise.allSettled(filled);
+  settled.forEach((outcome, index) => {
+    if (outcome.status === 'rejected' && SECTIONS[index] !== section) {
+      logWarn(`Stats ${SECTIONS[index]} failed while filling`, outcome.reason);
+    }
+  });
+  return filled[SECTIONS.indexOf(section)];
+};
+
+/** The section another Lambda is storing, or undefined once the wait is over */
+const waitForSection = async (
+  user: User,
+  year: number,
+  section: YearSection,
+) => {
+  for (const ms of WAIT_MS) {
+    await sleep(ms);
+    const cached = await getStatsCache(user.userId, year, section);
+    if (
+      cached !== undefined &&
+      cached !== null &&
+      isInZone(cached, user.timeZone)
+    ) {
+      return cached;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * A section on a cache miss, `timeZone` the user's (`timeZoneForCountry`,
+ * which the route knows from the user it read): the year's first miss fills
+ * every section, later ones wait for it (see the top of this file).
+ */
+const yearSection = async (
+  user: User,
+  year: number,
+  section: YearSection,
+): Promise<unknown> => {
+  const mine = await claim(fillKey(user, year), FILL_CLAIM_SECONDS).catch(
+    () => true,
+  );
+  if (mine) {
+    return fillYear(user, year, section);
+  }
+  return (
+    (await waitForSection(user, year, section)) ??
+    storeSection(user, year, section)
+  );
+};
+
+/** One segment on a cache miss (see `yearSection`) */
+export const computeYearSegment = (
+  user: User,
+  year: number,
+  segment: YearSegment,
+) => yearSection(user, year, segment);
 
 /** StatsMetrics as cached: with the zone its days were counted in */
 type CachedMetrics = StatsMetrics & Readonly<{ timeZone?: string }>;
@@ -186,20 +292,21 @@ const toMetrics = ({
   totalRuntime,
 });
 
+/**
+ * A year's metrics on a miss: this year's through the year's fill (its
+ * sections are asked for beside the summary), last year's alone, as nobody
+ * may be looking at that year's sections
+ */
 const computeMetrics = async (
-  userId: string,
+  user: User,
   year: number,
-  timeZone: string,
-) => {
-  const items = await getWatchedItemsForYear(userId, year, timeZone);
-  const metrics = calculateMetrics(items, year, timeZone);
-
-  await setStatsCache<CachedMetrics>(userId, year, 'metrics', {
-    ...metrics,
-    timeZone,
-  });
-  return metrics;
-};
+  fill: boolean,
+): Promise<StatsMetrics> =>
+  toMetrics(
+    (await (fill
+      ? yearSection(user, year, 'metrics')
+      : storeSection(user, year, 'metrics'))) as CachedMetrics,
+  );
 
 /**
  * StatsMetrics for this year and last year (the summary), each from its own
@@ -219,13 +326,14 @@ export const getSummaryMetrics = async (
     userId,
   );
 
+  const user = { timeZone, userId };
   const [current, previous] = await Promise.all([
     isUsableMetrics(cachedCurrent, timeZone)
       ? toMetrics(cachedCurrent)
-      : computeMetrics(userId, year, timeZone),
+      : computeMetrics(user, year, true),
     isUsableMetrics(cachedPrevious, timeZone)
       ? toMetrics(cachedPrevious)
-      : computeMetrics(userId, year - 1, timeZone),
+      : computeMetrics(user, year - 1, false),
   ]);
 
   return { current, previous };

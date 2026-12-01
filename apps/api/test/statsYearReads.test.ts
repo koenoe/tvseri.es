@@ -1,10 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { claim } from '@/lib/db/cache/singleFlight';
 
 import { db } from './db';
 import { episodes, seedLibrary, seedWatched } from './library';
 import { measureRounds } from './readRounds';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
 
 const YEAR = new Date().getUTCFullYear();
 
@@ -16,8 +23,12 @@ const userReads = () =>
       /Get|Query/.test(command.constructor.name),
   ).length;
 
-/** One segment computed on a cache miss: its user reads and its rounds */
+/**
+ * One segment computed alone on a cache miss (another Lambda holds the
+ * year's fill and never stores it): its user reads and its rounds
+ */
 const segment = async (name: string) => {
+  await claim(`stats-fill:v1:${USER_ID}:${YEAR}:America/New_York`, 30);
   db.calls.length = 0;
   const { result, rounds } = await measureRounds(() =>
     request(`/user/${USER_ID}/stats/${YEAR}/${name}`),

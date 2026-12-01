@@ -1,0 +1,119 @@
+import { QueryCommand } from '@aws-sdk/client-dynamodb';
+import { describe, expect, it, vi } from 'vitest';
+
+import { claim } from '@/lib/db/cache/singleFlight';
+import { setStatsCache } from '@/lib/stats/cache';
+
+import { db } from './db';
+import { request } from './request';
+import { seedUser, USER_ID } from './seed';
+import { seedStatsWatched } from './statsWatched';
+
+vi.mock('@tvseri.es/utils', async (original) => ({
+  ...(await original<typeof import('@tvseri.es/utils')>()),
+  sleep: async () => {},
+}));
+
+/**
+ * A Stats page with nothing cached asks for its ten year sections and the
+ * summary at once, each its own Lambda: the first to claim the year reads it
+ * once and stores every section; the others wait for theirs. Before, each
+ * read the whole year itself.
+ */
+
+const SEGMENTS = [
+  'weekly',
+  'genres',
+  'providers',
+  'countries',
+  'watched-series',
+  'shows',
+  'finished',
+  'daily',
+  'when',
+  'new-or-back',
+] as const;
+
+/** Reads of a year of the user's dated watches (Watched's gsi2) */
+const yearReads = () =>
+  db.calls.filter(
+    (command) =>
+      command instanceof QueryCommand &&
+      command.input.TableName === 'Watched' &&
+      command.input.IndexName === 'gsi2',
+  ).length;
+
+/** Another Lambda filling the year (the user's zone: no country, London) */
+const FILL_KEY = `stats-fill:v1:${USER_ID}:2025:Europe/London`;
+
+const get = async (path: string) => {
+  const response = await request(`/user/${USER_ID}/stats/2025/${path}`);
+  expect(response.status).toBe(200);
+  return response.json();
+};
+
+const seed = () => {
+  seedUser();
+  seedStatsWatched([
+    { at: '2025-01-06T20:00:00Z', episode: 1, seriesId: 1 },
+    { at: '2025-03-13T20:00:00Z', episode: 2, seriesId: 1 },
+    { at: '2025-06-02T20:00:00Z', seriesId: 2 },
+  ]);
+};
+
+describe('a Stats page with nothing cached', () => {
+  it('reads the year once for every section and the summary', async () => {
+    seed();
+    db.calls.length = 0;
+    const first = await get('weekly');
+    for (const segment of SEGMENTS.slice(1)) {
+      await get(segment);
+    }
+    await get('summary');
+    // This year once; the summary's last year (2024) on its own
+    expect(yearReads()).toBe(2);
+    expect(first).toHaveLength(53);
+  });
+
+  it('answers the same sections as when each is computed alone', async () => {
+    seed();
+    const together = Object.fromEntries(
+      await Promise.all(
+        SEGMENTS.map(async (segment) => [segment, await get(segment)]),
+      ),
+    );
+    for (const segment of SEGMENTS) {
+      db.reset();
+      seed();
+      // Another Lambda holds the year and never stores: computed alone
+      await claim(FILL_KEY, 30);
+      expect({ segment, value: await get(segment) }).toEqual({
+        segment,
+        value: together[segment],
+      });
+    }
+  });
+
+  it('waits for the Lambda filling the year instead of reading it again', async () => {
+    seed();
+    await claim(FILL_KEY, 30);
+    const filled = Array.from({ length: 53 }, (_, index) => ({
+      episodes: index,
+      runtimeHours: 0,
+      totalRuntime: 0,
+      week: index + 1,
+    }));
+    let polls = 0;
+    const send = db.send.bind(db);
+    vi.spyOn(db, 'send').mockImplementation(async (command) => {
+      // The filler stores the section after the waiter's second look
+      if (command.constructor.name === 'GetItemCommand' && ++polls === 3) {
+        await setStatsCache(USER_ID, 2025, 'weekly', filled);
+      }
+      return send(command);
+    });
+    db.calls.length = 0;
+    expect(await get('weekly')).toEqual(filled);
+    expect(yearReads()).toBe(0);
+  });
+});

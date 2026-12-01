@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+'use client';
 
 import { type CountryCount, countryAlpha, dotPaths, MAP_SIZE } from './model';
 
@@ -8,11 +8,12 @@ const VIEW_BOX = `0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`;
 
 /**
  * The dotted world map with the year's countries lit by how many series came
- * from each: pure, data in, `<svg>` out. Each country path
- * carries a `<title>` ("United Kingdom: 13 shows"), its code as
- * `data-country` and `hoverClassName`.
+ * from each. Each country path carries a `<title>` ("United Kingdom: 13
+ * series"), its code as `data-country` and `hoverClassName`. Drawn here from
+ * the countries: drawn on the server, its dots (some 40 KB of path) were written
+ * twice, as HTML and again in the page's payload.
  */
-export function worldMapSvg({
+export default function WorldMap({
   countries,
   hoverClassName,
   label,
@@ -20,7 +21,7 @@ export function worldMapSvg({
   countries: ReadonlyArray<CountryCount>;
   hoverClassName?: string;
   label: string;
-}>): ReactElement {
+}>) {
   const mapped = countries.filter(
     (country): country is CountryCount & { code: string } => !!country.code,
   );

@@ -7,7 +7,7 @@ import Lane, { LaneGhost } from '../ui/Lane';
 import { ROW_LIFT } from '../ui/rowLift';
 import CountryHighlight from './CountryHighlight';
 import { MAP_SIZE, rankCountries } from './model';
-import { worldMapSvg } from './worldMapSvg';
+import WorldMap from './WorldMap';
 
 /**
  * The map and its country list (shared with the placeholder). The map's
@@ -22,6 +22,9 @@ const MAP_ROW =
 const LIST_BOX = 'w-44 justify-self-center';
 
 const LISTED = 6;
+
+const COUNTRY_HOVER =
+  'transition-[stroke] duration-150 hover:stroke-white data-active:stroke-white';
 
 const LIST_CLASS = cn('flex flex-col', LIST_BOX);
 
@@ -62,12 +65,7 @@ export default async function WhereFrom({ user, year }: SectionProps) {
   if (ranked.length === 0) {
     return null;
   }
-  const map = worldMapSvg({
-    countries: ranked,
-    hoverClassName:
-      'transition-[stroke] duration-150 hover:stroke-white data-active:stroke-white',
-    label: `Countries the ${year} series come from`,
-  });
+  const mapLabel = `Countries the ${year} series come from`;
   const listed = ranked.slice(0, LISTED);
   const more = ranked.length - listed.length;
   return (
@@ -77,7 +75,13 @@ export default async function WhereFrom({ user, year }: SectionProps) {
       title="Where the series are from"
     >
       <CountryHighlight className={MAP_ROW}>
-        <div>{map}</div>
+        <div>
+          <WorldMap
+            countries={ranked}
+            hoverClassName={COUNTRY_HOVER}
+            label={mapLabel}
+          />
+        </div>
         <div className={LIST_CLASS}>
           <ul className="flex flex-col">
             {listed.map((country) => {

@@ -55,4 +55,11 @@ describe('extensionCta', () => {
       version: LATEST,
     });
   });
+
+  // The Store's version unread: no update is named that may not be out
+  it('never nudges while the Store’s version is unknown', () => {
+    expect(
+      extensionCta(found('0.1.0', ['netflix', 'prime', 'bbc']), SERVICES, null),
+    ).toEqual({ kind: 'installed', version: '0.1.0' });
+  });
 });

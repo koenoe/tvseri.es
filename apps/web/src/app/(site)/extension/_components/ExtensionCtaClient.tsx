@@ -94,8 +94,8 @@ export default function ExtensionCtaClient({
   latest,
 }: Readonly<{
   browser: BrowserSupport;
-  /** The extension’s current version */
-  latest: string;
+  /** The version the Store serves; null when unread */
+  latest: string | null;
 }>) {
   const ping = useExtensionPing(true, browser);
   const cta = extensionCta(ping, CONNECTION_SERVICES, latest);

@@ -6,7 +6,7 @@ import {
   browserFactsFrom,
   browserSupport,
 } from '@/lib/extension/browserSupport';
-import { EXTENSION_VERSION } from '@/lib/extension/release';
+import { getPublishedVersion } from '@/lib/extension/release';
 
 import ExtensionCtaClient from './ExtensionCtaClient';
 
@@ -15,6 +15,10 @@ import ExtensionCtaClient from './ExtensionCtaClient';
  * phone paints Copy link at once.
  */
 export default async function ExtensionCta() {
-  const browser = browserSupport(browserFactsFrom(await headers()));
-  return <ExtensionCtaClient browser={browser} latest={EXTENSION_VERSION} />;
+  const [facts, latest] = await Promise.all([
+    headers().then(browserFactsFrom),
+    getPublishedVersion(),
+  ]);
+  const browser = browserSupport(facts);
+  return <ExtensionCtaClient browser={browser} latest={latest} />;
 }

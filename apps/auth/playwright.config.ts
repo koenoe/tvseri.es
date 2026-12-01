@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// A port from tools/agents' range for everything else (3190–3199)
-const port = Number(process.env.AUTH_E2E_PORT ?? 3193);
+// Outside every range tools/agents hands out (3110–3199 and their stub
+// ports): 3193, inside it, is also given to other agents' servers, so a
+// run could share it with one and poll that server for the harness's mail.
+const port = Number(process.env.AUTH_E2E_PORT ?? 3101);
 
 /**
  * The sign-in pages end to end, on the local harness (e2e/harness): the real

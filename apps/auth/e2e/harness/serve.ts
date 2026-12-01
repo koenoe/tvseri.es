@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const port = Number(process.env.AUTH_E2E_PORT ?? 3193);
+const port = Number(process.env.AUTH_E2E_PORT ?? 3101);
 const origin = `http://localhost:${port}`;
 const outfile = path.join(root, 'node_modules/.cache/auth-e2e/site.mjs');
 

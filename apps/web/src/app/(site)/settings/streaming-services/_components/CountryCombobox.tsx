@@ -15,6 +15,7 @@ import { checkGlyph, searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { focusOnMountInPlace } from '@/lib/a11y/focusOnMount';
 import cn from '@/lib/cn';
+import { keepInView } from '@/lib/dom/keepInView';
 import { moveSelection } from '@/lib/grid/moveSelection';
 
 import InputShell, { INPUT_CLASS } from '../../_components/InputShell';
@@ -30,9 +31,16 @@ const SEARCH_PLACEHOLDER = `Search ${COUNTRIES.length} countries`;
 
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
-/** Scrolls the keyboard-active option into view as it changes. */
+/**
+ * Keeps the keyboard-active option in the list's view as it changes, by
+ * scrolling the list only: `scrollIntoView` moved the page too whenever the
+ * list ran past the window's edge.
+ */
 const reveal = (node: HTMLElement | null) => {
-  node?.scrollIntoView?.({ block: 'nearest' });
+  const list = node?.closest<HTMLElement>('[role="listbox"]');
+  if (node && list) {
+    keepInView(list, node);
+  }
 };
 
 type Props = Readonly<{

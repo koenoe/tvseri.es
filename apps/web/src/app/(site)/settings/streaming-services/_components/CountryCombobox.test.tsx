@@ -74,18 +74,35 @@ describe('CountryCombobox', () => {
     expect(activeName(input)).toBe(first);
   });
 
-  it('scrolls nothing as it opens (it unfolds from 0 tall), only as the arrows move', async () => {
+  it('scrolls nothing as it opens (it unfolds from 0 tall), then only the list as the arrows move, never the page', async () => {
+    // jsdom draws nothing: a 264px list of 40px rows, following its scroll
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        const list = this.closest('[role="listbox"]');
+        if (this === list) {
+          return new DOMRect(0, 0, 300, 264);
+        }
+        const row = list ? [...list.children].indexOf(this) : 0;
+        return new DOMRect(0, row * 40 - (list?.scrollTop ?? 0), 300, 40);
+      },
+    );
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     try {
       const { user } = setup();
-      expect(scrollIntoView).not.toHaveBeenCalled();
+      const list = screen.getByRole('listbox');
+      Object.defineProperty(list, 'clientHeight', { value: 264 });
 
-      await user.keyboard('{ArrowDown}');
-      expect(scrollIntoView).toHaveBeenCalled();
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(list.scrollTop).toBe(0);
+      await user.keyboard('{ArrowDown}'.repeat(6));
+      // row 8 (320–360) at the list's bottom edge
+      expect(list.scrollTop).toBe(96);
+      expect(scrollIntoView).not.toHaveBeenCalled();
     } finally {
       // jsdom has none: leave it as it was
       Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+      vi.restoreAllMocks();
     }
   });
 

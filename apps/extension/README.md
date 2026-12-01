@@ -1,6 +1,6 @@
 # tvseri.es extension (Chrome, MV3)
 
-Connects streaming services (Netflix, Prime Video, Disney+, HBO Max, Apple TV+, BBC iPlayer) to a
+Connects streaming services (Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, BBC iPlayer) to a
 tvseri.es account. The extension hands the service's browser session to
 tvseri.es once, against a short-lived code the site minted; sync then runs
 on the server. Nothing is sent before the viewer presses Continue on the
@@ -47,7 +47,7 @@ from any other site, gets no reply.
 
 | Message | Reply |
 | --- | --- |
-| `{ type: 'ping' }` | `{ installed: true, services, version }`: the service ids this version can connect, so the site offers only those |
+| `{ type: 'ping' }` | `{ installed: true, services, version }`: the service ids this version can connect (Disney+ and Paramount+ from 0.5.0), so the site offers only those and asks an older build to update |
 | `{ type: 'link', service, code }` | `{ ok: false, reason: 'pending-consent' }`, at once |
 | `{ type: 'cancel', code }` | `{ ok: true }`: drops the waiting request with that code (the card's Cancel) |
 | `{ type: 'request-state', code }` | `{ state }`: `waiting`, `declined` (Cancel in the popup) or `gone` (linked, expired or replaced) |
@@ -122,6 +122,7 @@ hand (workflow_dispatch) to retry a failed upload.
 | `cookies` + `https://primevideo.com/*`, `https://*.primevideo.com/*` | Read the Prime Video session to send it once. No content scripts. |
 | `scripting` + `https://www.disneyplus.com/*` | Read the Disney+ sign-in the site keeps in its own storage, once, when you press Continue in the popup. Reads it in an open disneyplus.com tab; when none is open, or the open one can't be read (Chrome put it to sleep), opens disneyplus.com in a background tab and closes it after. Reads only the refresh token and the open profile's id; nothing on the page changes. |
 | `cookies` + `https://api.hbomax.com/*`, `https://*.api.hbomax.com/*` | Read the HBO Max session to send it once. Only HBO Max's sign-in domain, not its website. No content scripts. |
+| `cookies` + `https://www.paramountplus.com/*` | Read the Paramount+ session to send it once. Only www, where its sign-in cookies live (host-only), not the rest of paramountplus.com. No content scripts. |
 | `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
 | `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
 | `storage` | Each service's last good link and the service left open; in session storage, the site's waiting request, why the last link failed, and the background tab opened for a Disney+ read, until it closes. |

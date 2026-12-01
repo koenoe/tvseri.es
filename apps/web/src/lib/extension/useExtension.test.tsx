@@ -85,7 +85,7 @@ describe('useExtensionPing', () => {
 describe('useExtension', () => {
   function Card({
     service,
-  }: Readonly<{ service: 'disney' | 'hbomax' | 'netflix' }>) {
+  }: Readonly<{ service: 'disney' | 'hbomax' | 'netflix' | 'paramount' }>) {
     const { check } = useExtension(service, true, 'supported');
     return <p>{`${service}: ${check}`}</p>;
   }
@@ -114,5 +114,31 @@ describe('useExtension', () => {
     expect(screen.getByText('disney: outdated')).toBeTruthy();
     expect(screen.getByText('hbomax: outdated')).toBeTruthy();
     expect(screen.getByText('netflix: present')).toBeTruthy();
+  });
+
+  // 0.4.0 predates Disney+ and Paramount+ (both arrive in 0.5.0): their
+  // cards ask a 0.4.0 install for an update, the rest connect
+  it('reads a 0.4.0 extension as outdated for Disney+ and Paramount+', async () => {
+    sendMessage.mockImplementation((_id, _message, reply) =>
+      queueMicrotask(() =>
+        reply({
+          installed: true,
+          services: ['netflix', 'prime', 'bbc', 'appletv', 'hbomax'],
+          version: '0.4.0',
+        }),
+      ),
+    );
+    await act(async () => {
+      render(
+        <>
+          <Card service="disney" />
+          <Card service="paramount" />
+          <Card service="hbomax" />
+        </>,
+      );
+    });
+    expect(screen.getByText('disney: outdated')).toBeTruthy();
+    expect(screen.getByText('paramount: outdated')).toBeTruthy();
+    expect(screen.getByText('hbomax: present')).toBeTruthy();
   });
 });

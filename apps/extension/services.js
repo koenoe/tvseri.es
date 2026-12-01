@@ -61,6 +61,17 @@ export const SERVICES = {
     shortName: 'Netflix',
     site: 'netflix.com',
   },
+  // Its session cookies are host-only on www
+  paramount: {
+    cookieDomain: 'www.paramountplus.com',
+    ground: '#0064ff',
+    logo: 'icons/services/paramount.svg',
+    name: 'Paramount+',
+    sessionCookie: 'CBS_COM',
+    shape: 'mark',
+    shortName: 'Paramount+',
+    site: 'paramountplus.com',
+  },
   prime: {
     cookieDomain: 'primevideo.com',
     ground: '#0578ff',
@@ -82,6 +93,7 @@ export const SERVICE_IDS = [
   'prime',
   'disney',
   'hbomax',
+  'paramount',
   'appletv',
   'bbc',
 ];

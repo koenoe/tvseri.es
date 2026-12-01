@@ -88,7 +88,8 @@ describe('the extension and the site', () => {
    * Whether a service's session sits on subdomains too, so the extension
    * asks for them as well. Apple TV's is on tv.apple.com alone: asking for
    * more would read cookies it never needs. HBO Max's domain is its sign-in
-   * API (api.hbomax.com), not the website.
+   * API (api.hbomax.com), not the website. Paramount+'s sign-in cookies are
+   * host-only on www.paramountplus.com.
    */
   const SUBDOMAINS: Readonly<
     Record<Exclude<ConnectionService, 'disney'>, boolean>
@@ -97,6 +98,7 @@ describe('the extension and the site', () => {
     bbc: true,
     hbomax: true,
     netflix: true,
+    paramount: false,
     prime: true,
   };
 

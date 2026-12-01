@@ -15,6 +15,11 @@ vi.mock('../first-tracking/FirstTrackingPrompt', () => ({
   default: () => <div data-testid="prompt" />,
 }));
 vi.mock('../progress/ProgressHole', () => ({ default: () => null }));
+// Suspense holes that read the session
+vi.mock('../circle/CircleSlots', () => ({
+  CircleCardSlot: () => null,
+  CircleLineSlot: () => null,
+}));
 vi.mock('../where-to-watch/RatingAndProvider', () => ({
   default: () => null,
   RatingAndProviderSkeleton: () => null,

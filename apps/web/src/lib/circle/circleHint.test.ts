@@ -8,6 +8,7 @@ import {
   forgetCircleHint,
   readCircleHint,
   refreshCircleHint,
+  syncCircleHint,
 } from './circleHint';
 
 const NOW = Date.parse('2026-12-01T12:00:00Z');
@@ -149,5 +150,36 @@ describe('forgetCircleHint', () => {
     forgetCircleHint(storage);
     expect(readCircleHint(storage, 'koen')).toBeNull();
     expect(() => forgetCircleHint(blocked)).not.toThrow();
+  });
+});
+
+describe('syncCircleHint (after the show page’s own read)', () => {
+  it('fetches a stale hint first, then puts this show right in it', async () => {
+    const storage = stored(hint({ t: NOW - TTL_MS }));
+    const fetchIds = vi.fn().mockResolvedValue([5]);
+    await syncCircleHint({
+      fetchIds,
+      has: true,
+      now: NOW,
+      seriesId: 7,
+      storage,
+      username: 'koen',
+    });
+    expect(readCircleHint(storage, 'koen')).toEqual({ ids: [5, 7], t: NOW });
+  });
+
+  it('a fresh hint is only corrected', async () => {
+    const storage = stored(hint());
+    const fetchIds = vi.fn();
+    await syncCircleHint({
+      fetchIds,
+      has: false,
+      now: NOW,
+      seriesId: 1,
+      storage,
+      username: 'koen',
+    });
+    expect(fetchIds).not.toHaveBeenCalled();
+    expect(readCircleHint(storage, 'koen')?.ids).toEqual([2]);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, type ReactNode, useCallback, useMemo, useState } from 'react';
 
 import { useIsSignedIn, useSeriesAnswer } from '@/lib/marking/hooks';
 import promptSignIn from '@/lib/marking/promptSignIn';
@@ -14,7 +14,12 @@ import PromptFold from './PromptFold';
 import { rememberPromptAnswer } from './promptHint';
 import { promptDecision } from './shouldAsk';
 
-type Props = Readonly<{ seriesId: number; title: string }>;
+type Props = Readonly<{
+  /** Your circle's slot, under the card's question (`CircleCardSlot`) */
+  circle?: ReactNode;
+  seriesId: number;
+  title: string;
+}>;
 
 /**
  * "Seen The Bear before?" under the progress line,
@@ -28,7 +33,7 @@ type Props = Readonly<{ seriesId: number; title: string }>;
  * shut (`PromptFold`) and is removed; the page load's own decision removes
  * it at once (`useLeaveFolds`). Not rendered before the premiere (the hero decides).
  */
-function FirstTrackingPrompt({ seriesId, title }: Props) {
+function FirstTrackingPrompt({ circle, seriesId, title }: Props) {
   const signedIn = useIsSignedIn();
   // the decision only (a string), so a mark re-renders the prompt when it flips
   const decide = useCallback(
@@ -85,7 +90,7 @@ function FirstTrackingPrompt({ seriesId, title }: Props) {
   const asking = decision === 'ask';
   return (
     <PromptFold asking={asking} folds={folds} gone={leaving} onGone={markGone}>
-      <PromptCard answers={answers} seriesTitle={title} />
+      <PromptCard answers={answers} circle={circle} seriesTitle={title} />
     </PromptFold>
   );
 }

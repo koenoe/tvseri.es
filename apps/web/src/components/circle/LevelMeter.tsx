@@ -1,4 +1,5 @@
 import type { TasteLevel } from '@tvseri.es/schemas';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { LEVELS, levelStep } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
 
@@ -57,6 +58,23 @@ export default function LevelMeter({
         return (
           <i className={step} data-lit={on ? '' : undefined} key={height} />
         );
+      })}
+    </span>
+  );
+}
+
+/**
+ * The meter's placeholder: its six steps at their sizes in the ghost fill,
+ * so a ghost line is the real line's shape
+ */
+export function MeterGhost({ size }: Readonly<{ size: keyof typeof LOOKS }>) {
+  const look: MeterLook = LOOKS[size];
+  const box = cn('inline-flex shrink-0 items-end', look.box);
+  return (
+    <span aria-hidden="true" className={box}>
+      {look.heights.map((height) => {
+        const step = cn('block', look.step, height, GHOST_FILL);
+        return <i className={step} key={height} />;
       })}
     </span>
   );

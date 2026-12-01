@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import ReadMoreText from '@/components/ui/fold/ReadMoreText';
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
 import ActionsHole from '../actions/ActionsHole';
+import { CircleCardSlot, CircleLineSlot } from '../circle/CircleSlots';
 import FirstTrackingPrompt from '../first-tracking/FirstTrackingPrompt';
 import ProgressFallback from '../progress/ProgressFallback';
 import ProgressHole from '../progress/ProgressHole';
@@ -32,7 +33,8 @@ type Props = Readonly<{ series: TvSeries }>;
  * The hero: title treatment,
  * facts, the age rating and provider logo, the progress line, the
  * first-tracking prompt (static shell content, hidden by a pre-paint hint
- * where it isn't for the viewer), the
+ * where it isn't for the viewer) with Your circle in it or, where it
+ * doesn't show, as a line of its own (reserved by its own hint), the
  * description and the rating with the actions, in that order at every
  * width. Each viewer hole renders once; a grid places it. The title group
  * sits bottom-aligned on a fixed-height spacer (`HERO_SPACER`), so the page
@@ -42,6 +44,7 @@ type Props = Readonly<{ series: TvSeries }>;
  */
 export default function Hero({ series }: Props) {
   const imdbId = series.externalIds?.imdbId ?? null;
+  const circleInCard = <CircleCardSlot seriesId={series.id} />;
   return (
     <HeroGrid seriesId={series.id}>
       <PhoneBackdrop />
@@ -64,9 +67,15 @@ export default function Hero({ series }: Props) {
         </Suspense>
       </div>
       <div className={HERO_PROMPT_SLOT} data-slot="first-tracking">
+        {/* Your circle: in the card while it shows, else this line */}
+        <CircleLineSlot seriesId={series.id} />
         {/* Shell content for everyone; nobody has seen a show before it airs */}
         {series.hasAired ? (
-          <FirstTrackingPrompt seriesId={series.id} title={series.title} />
+          <FirstTrackingPrompt
+            circle={circleInCard}
+            seriesId={series.id}
+            title={series.title}
+          />
         ) : null}
       </div>
       {series.description ? (

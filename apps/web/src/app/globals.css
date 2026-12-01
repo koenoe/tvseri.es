@@ -47,6 +47,29 @@
 }
 
 /*
+ * Your circle on the show page, from the pre-paint hint (`data-show-circle`,
+ * `lib/viewer/htmlHints`): the hint decides the box for the whole load.
+ * `circle-card`: its row inside the Seen-before card (shown only while the
+ * card is). `circle-line`: its line at the top of the prompt's slot, where
+ * no card shows: the prompt hidden for this page view (`unknown`), hidden
+ * by its hint and not asked back by the viewer's marks (`data-ask`), or no
+ * card at all (before the premiere, or once it has folded away). The
+ * `:has()` reads the slot only, which holds the card and the line alone.
+ */
+@custom-variant circle-card (html[data-show-circle=yes] &);
+@custom-variant circle-line {
+  html[data-show-circle=yes][data-show-prompt=unknown] & {
+    @slot;
+  }
+  html[data-show-circle=yes][data-show-prompt=no] :is([data-slot=first-tracking], [data-placeholder=first-tracking]):not(:has([data-prompt][data-ask])) & {
+    @slot;
+  }
+  html[data-show-circle=yes] :is([data-slot=first-tracking], [data-placeholder=first-tracking]):not(:has([data-prompt], [data-prompt-ghost])) & {
+    @slot;
+  }
+}
+
+/*
  * The site header's look (`HeaderFrame`'s mode, mirrored on <html> by
  * `RootHeaderMode`): absent before hydration, as the static bar is then.
  */

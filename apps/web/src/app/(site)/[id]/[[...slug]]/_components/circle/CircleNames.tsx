@@ -7,6 +7,7 @@ import { levelLine } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
 
+import { PERSON } from './circleBoxes';
 import { STATE_COPY } from './circleRules';
 
 /** The name: white, underlined on hover; a 24px target on its 20px line */
@@ -14,8 +15,6 @@ const NAME = cn(
   'relative rounded-4 font-semibold text-white underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-150 ease-out hover:decoration-white/70 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white',
   HIT_Y[2],
 );
-
-const PERSON = 'inline-flex items-center gap-[7px] whitespace-nowrap';
 
 /** Shown from md only: a phone names one person */
 const DESKTOP_ONLY = 'max-md:hidden';

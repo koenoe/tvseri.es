@@ -38,14 +38,17 @@ describe('PromptGhost', () => {
   });
 
   it('has the card’s parts in the card’s order: the question, three answers, Not now', () => {
-    const card = root(<PromptCard answers={answers} seriesTitle="The Bear" />);
-    const ghost = root(<PromptGhost />);
-    expect(ghost.children).toHaveLength(card.children.length);
-    expect(ghost.children[1]?.children).toHaveLength(3);
-    expect(card.children[1]?.children).toHaveLength(3);
+    // the question's row first; the ghost also holds Your circle's row
+    // (shown with its hint), the card gets it from the page
+    const card = root(<PromptCard answers={answers} seriesTitle="The Bear" />)
+      .children[0];
+    const ghost = root(<PromptGhost />).children[0];
+    expect(ghost?.children).toHaveLength(card?.children.length ?? -1);
+    expect(ghost?.children[1]?.children).toHaveLength(3);
+    expect(card?.children[1]?.children).toHaveLength(3);
     for (const pill of [
-      ...(ghost.children[1]?.children ?? []),
-      ghost.children[2],
+      ...(ghost?.children[1]?.children ?? []),
+      ghost?.children[2],
     ]) {
       expect(pill?.className).toContain(GHOST_FILL);
     }
@@ -58,5 +61,15 @@ describe('PromptGhost', () => {
       expect(card.classList.contains(glass)).toBe(true);
       expect(ghost.classList.contains(glass)).toBe(false);
     }
+  });
+
+  it('holds Your circle under the question, in the card and its ghost', () => {
+    const circle = <div data-testid="circle" />;
+    const card = root(
+      <PromptCard answers={answers} circle={circle} seriesTitle="The Bear" />,
+    );
+    expect(card.children[1]?.getAttribute('data-testid')).toBe('circle');
+    const ghost = root(<PromptGhost />);
+    expect(ghost.children[1]?.className).toContain('circle-card:block');
   });
 });

@@ -4,15 +4,11 @@ import { chevronRightGlyph, usersGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { HEAD_LINK } from '@/components/ui/link/headLink';
 import cn from '@/lib/cn';
-
 import CircleNames from './CircleNames';
 import CircleSheetTrigger from './CircleSheetTrigger';
+import { CARD_ROW } from './circleBoxes';
 import { circleLine } from './circleRules';
 import RestCount, { openerWidths } from './RestCount';
-
-/** On the question row's 20px left edge, at meta size; the names in white */
-const ROW =
-  'flex min-h-6 items-center gap-2.5 whitespace-nowrap text-meta text-white/70 md:pr-2';
 
 /**
  * Your circle inside "Seen The Bear before?", under its hairline: the
@@ -30,7 +26,7 @@ export default function CircleCardRow({
   const widths = openerWidths(rest);
   const link = cn(HEAD_LINK, 'ml-auto cursor-pointer', widths);
   return (
-    <div aria-label="Your circle" className={ROW} role="group">
+    <div aria-label="Your circle" className={CARD_ROW} role="group">
       <Icon className="shrink-0 text-white/60" glyph={usersGlyph} size={13} />
       <CircleNames named={named} />
       {widths === null ? null : (

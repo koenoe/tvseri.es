@@ -4,15 +4,11 @@ import { chipStyles } from '@/components/ui/button/buttonStyles';
 import { usersGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
-
 import CircleNames from './CircleNames';
 import CircleSheetTrigger from './CircleSheetTrigger';
+import { LINE_ROW } from './circleBoxes';
 import { circleLine } from './circleRules';
 import RestCount, { openerWidths } from './RestCount';
-
-/** 13/20 like a MetaRow, one line; 30px for the chip, 44 on a phone */
-const LINE =
-  'flex min-h-7.5 items-center gap-2.5 whitespace-nowrap text-meta text-white/80 max-md:min-h-11';
 
 /**
  * Your circle under the progress bar (once "Seen it before?" is answered
@@ -30,7 +26,7 @@ export default function CircleLine({
   const widths = openerWidths(rest);
   const chip = cn(chipStyles({ variant: 'outline' }), 'ml-0.5', widths);
   return (
-    <div aria-label="Your circle" className={LINE} role="group">
+    <div aria-label="Your circle" className={LINE_ROW} role="group">
       <Icon className="shrink-0 text-white/60" glyph={usersGlyph} size={13} />
       <CircleNames named={named} />
       {widths === null ? null : (

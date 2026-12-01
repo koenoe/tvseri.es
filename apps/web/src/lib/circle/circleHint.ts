@@ -129,3 +129,23 @@ export function forgetCircleHint(storage: Storage | null): void {
     // no storage: no hint
   }
 }
+
+/**
+ * What the show page does once its own read is in: refresh a stale hint,
+ * then make this show right in it (`has`: the viewer's circle has it).
+ */
+export async function syncCircleHint({
+  has,
+  seriesId,
+  ...refresh
+}: Readonly<{
+  fetchIds: () => Promise<ReadonlyArray<number>>;
+  has: boolean;
+  now: number;
+  seriesId: number;
+  storage: Storage | null;
+  username: string;
+}>): Promise<void> {
+  await refreshCircleHint(refresh);
+  correctCircleHint(refresh.storage, refresh.username, seriesId, has);
+}

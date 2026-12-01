@@ -18,8 +18,8 @@ const SEED: SeriesSeed = {
   watched: [],
 };
 
-const answer = (status: number) =>
-  vi.fn(async () => new Response(JSON.stringify(SEED), { status }));
+const answer = (status: number, body: unknown = SEED) =>
+  vi.fn(async () => new Response(JSON.stringify(body), { status }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -76,5 +76,30 @@ describe('ensureSeries', () => {
     await expect(ensureSeries(store, SERIES)).resolves.toBe(false);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(store.getState().series[SERIES]).toBeUndefined();
+  });
+
+  it('is false for an answer that is no seed (a newer or broken route), and seeds nothing', async () => {
+    vi.stubGlobal('fetch', answer(200, { seasons: 'none', seriesId: SERIES }));
+    const store = createMarkingStore();
+
+    await expect(ensureSeries(store, SERIES)).resolves.toBe(false);
+    expect(store.getState().series[SERIES]).toBeUndefined();
+  });
+
+  it('takes a watched episode from a source this page doesn’t know yet, without its source', async () => {
+    const record = { episodeNumber: 1, runtime: 30, seasonNumber: 1 };
+    vi.stubGlobal(
+      'fetch',
+      answer(200, {
+        ...SEED,
+        watched: [{ ...record, source: 'a-new-sync', watchedAt: 5 }],
+      }),
+    );
+    const store = createMarkingStore();
+
+    await expect(ensureSeries(store, SERIES)).resolves.toBe(true);
+    expect(store.getState().series[SERIES]?.base.watched).toEqual({
+      S01E01: { runtime: 30, watchedAt: 5 },
+    });
   });
 });

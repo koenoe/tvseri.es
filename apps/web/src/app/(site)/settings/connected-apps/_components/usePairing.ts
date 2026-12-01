@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import * as v from 'valibot';
 
 import { showToast } from '@/components/ui/toast/showToast';
+import { readAs } from '@/lib/api/readAs';
 import {
   cancelLinkCode,
   type LinkFailure,
@@ -26,7 +27,7 @@ import { codeLifeLeft } from '../_lib/codeLife';
 import { type ServiceCardStatus, toCardStatus } from '../_lib/serviceCard';
 import { appToggleId } from './AppsAccordion';
 import { announceCodeMinted, onCodeMinted } from './codeMinted';
-import { readAs, readStatus } from './readStatus';
+import { readStatus } from './readStatus';
 
 /** How often the card asks the server whether the link has landed */
 const POLL_MS = 3000;

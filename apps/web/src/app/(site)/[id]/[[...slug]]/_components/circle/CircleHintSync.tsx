@@ -2,19 +2,20 @@
 
 import { CircleIdsSchema } from '@tvseri.es/schemas';
 import { useEffect } from 'react';
-import * as v from 'valibot';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
+import { readAs } from '@/lib/api/readAs';
 import { browserStorage } from '@/lib/browserStorage';
 import { syncCircleHint } from '@/lib/circle/circleHint';
 
 /** The circle's show ids (`/api/me/circle-ids`); anything else fails the refresh */
 async function fetchCircleIds(): Promise<ReadonlyArray<number>> {
-  const response = await fetch('/api/me/circle-ids');
-  if (!response.ok) {
-    throw new Error(`circle ids ${response.status}`);
+  const circle = await readAs(fetch('/api/me/circle-ids'), CircleIdsSchema);
+  if (!circle) {
+    // the stored hint stays (`refreshCircleHint`)
+    throw new Error('circle ids unavailable');
   }
-  return v.parse(CircleIdsSchema, await response.json()).ids;
+  return circle.ids;
 }
 
 /**

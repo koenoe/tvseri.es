@@ -1,0 +1,70 @@
+import {
+  EpisodeCodeSchema,
+  type LibraryIds,
+  WatchSourceSchema,
+} from '@tvseri.es/schemas';
+import * as v from 'valibot';
+
+import type { SeriesSeed } from './types';
+
+/**
+ * The browser's checks of the site's own marking routes. Typed against the
+ * shapes the rest of the code uses, every key listed (`satisfies`): a field
+ * the type gains fails to compile here rather than vanishing from the answer.
+ */
+
+type Entries<T> = Readonly<Record<keyof T, v.GenericSchema>>;
+
+const IdsSchema = v.array(v.number());
+
+/** `GET /api/me/library-ids` */
+export const LibraryIdsSchema: v.GenericSchema<unknown, LibraryIds> = v.object({
+  favorites: IdsSchema,
+  inProgress: IdsSchema,
+  started: v.optional(IdsSchema),
+  watched: IdsSchema,
+  watchlist: IdsSchema,
+} satisfies Entries<LibraryIds>);
+
+type SeedRecord = NonNullable<SeriesSeed['watched']>[number];
+type SeedStatus = NonNullable<SeriesSeed['status']>;
+
+const SeasonSchema = v.object({
+  airedEpisodeCount: v.number(),
+  episodeCount: v.number(),
+  firstEpisodeNumber: v.optional(v.number()),
+  seasonNumber: v.number(),
+} satisfies Entries<SeriesSeed['seasons'][number]>);
+
+const RecordSchema = v.object({
+  dateUnknown: v.optional(v.literal(true)),
+  episodeNumber: v.number(),
+  importId: v.optional(v.string()),
+  runtime: v.optional(v.number()),
+  seasonNumber: v.number(),
+  // A source this page doesn't know yet (the API ships first) is left out,
+  // as `watchSourceOf` would: the record itself still counts
+  source: v.fallback(v.optional(WatchSourceSchema), undefined),
+  watchedAt: v.number(),
+  watchProviderName: v.optional(v.nullable(v.string())),
+} satisfies Entries<SeedRecord>);
+
+const StatusSchema = v.object({
+  isFavorited: v.boolean(),
+  isWatchlisted: v.boolean(),
+  prefs: v.object({
+    firstTrackingAnsweredAt: v.nullable(v.number()),
+    neverAskBefore: v.boolean(),
+    skipped: v.array(EpisodeCodeSchema),
+  } satisfies Entries<SeedStatus['prefs']>),
+} satisfies Entries<SeedStatus>);
+
+/** `GET /api/me/series/:id` */
+export const SeriesSeedSchema: v.GenericSchema<unknown, SeriesSeed> = v.object({
+  fetchedAt: v.optional(v.number()),
+  seasons: v.array(SeasonSchema),
+  seriesId: v.number(),
+  status: v.optional(v.nullable(StatusSchema)),
+  unavailable: v.optional(v.literal(true)),
+  watched: v.optional(v.array(RecordSchema)),
+} satisfies Entries<SeriesSeed>);

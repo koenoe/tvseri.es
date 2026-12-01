@@ -16,6 +16,7 @@ import {
   readSignedIn,
   subscribeToSignedIn,
 } from '@/components/menu/displayCookie';
+import { readAs } from '@/lib/api/readAs';
 import { ensureSeries } from './ensureSeries';
 import { isNewToViewer } from './librarySets';
 import { useMarkingStore, useMarkingStoreApi } from './MarkingProvider';
@@ -26,6 +27,7 @@ import {
   type SeriesProgress,
   seriesProgress,
 } from './progress';
+import { LibraryIdsSchema } from './schemas';
 import type { MarkingStore, MarkingStoreApi } from './store';
 import type {
   EpisodeState,
@@ -192,13 +194,12 @@ const loadLibrary = async (store: MarkingStoreApi) => {
       store.getState().setLibrary({ status: 'signed-out' });
       return;
     }
-    if (!response.ok) {
+    // a failed answer, or one that is no library: as a failed read
+    const ids = await readAs(Promise.resolve(response), LibraryIdsSchema);
+    if (!ids) {
       throw new Error(`library-ids ${response.status}`);
     }
-    store.getState().setLibrary({
-      ids: (await response.json()) as LibraryIds,
-      status: 'ready',
-    });
+    store.getState().setLibrary({ ids, status: 'ready' });
   } catch {
     store.getState().setLibrary({ status: 'error' });
   }

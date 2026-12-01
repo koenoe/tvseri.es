@@ -1,5 +1,7 @@
+import { readAs } from '@/lib/api/readAs';
+
+import { SeriesSeedSchema } from './schemas';
 import type { MarkingStoreApi } from './store';
-import type { SeriesSeed } from './types';
 
 const pendingSeeds = new WeakMap<
   MarkingStoreApi,
@@ -11,7 +13,8 @@ const pendingSeeds = new WeakMap<
  * `GET /api/me/series/:id` per show at a time, shared by every caller in
  * the tab, so a hover warm-up and a Remote opening on the same show never
  * both fetch it. Resolves true once the store has the show, false when it
- * couldn't be read (signed out, a failed read). Callers check sign-in.
+ * couldn't be read (signed out, a failed read, an answer that is no seed).
+ * Callers check sign-in.
  * `force` reads it again although the store has it: a seed the server
  * marked unavailable.
  */
@@ -30,14 +33,14 @@ export function ensureSeries(
   if (existing) {
     return existing;
   }
-  const request = fetch(`/api/me/series/${seriesId}`, {
-    credentials: 'same-origin',
-  })
-    .then(async (response) => {
-      if (!response.ok) {
+  const request = readAs(
+    fetch(`/api/me/series/${seriesId}`, { credentials: 'same-origin' }),
+    SeriesSeedSchema,
+  )
+    .then((seed) => {
+      if (!seed) {
         return false;
       }
-      const seed = (await response.json()) as SeriesSeed;
       store.getState().seed(seed, JSON.stringify(seed));
       return true;
     })

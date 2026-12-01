@@ -2,7 +2,9 @@
 
 import type { SpotlightLine, SpotlightLines } from '@tvseri.es/schemas';
 import { useCallback, useSyncExternalStore } from 'react';
+import * as v from 'valibot';
 
+import { readAs } from '@/lib/api/readAs';
 import { useIsSignedIn } from '@/lib/marking/hooks';
 
 /** The sentence for a signed-in spotlight line */
@@ -19,6 +21,29 @@ export function spotlightLineText(line: SpotlightLine): string {
   }
 }
 
+/**
+ * `/api/me/spotlight-lines`. A line of a kind this page doesn't know yet
+ * (the API ships first) is none: that show keeps its hook line.
+ */
+export const SpotlightLinesSchema: v.GenericSchema<unknown, SpotlightLines> =
+  v.object({
+    lines: v.record(
+      v.string(),
+      v.fallback(
+        v.nullable(
+          v.variant('kind', [
+            v.object({
+              kind: v.picklist(['favorite', 'finished', 'up-to-date']),
+              title: v.string(),
+            }),
+            v.object({ genre: v.string(), kind: v.literal('top-rated') }),
+          ]),
+        ),
+        null,
+      ),
+    ),
+  });
+
 type Lines = SpotlightLines['lines'];
 
 const EMPTY: Lines = {};
@@ -32,15 +57,15 @@ function load() {
     return;
   }
   requested = true;
-  fetch('/api/me/spotlight-lines', { credentials: 'same-origin' })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((body: SpotlightLines | null) => {
-      lines = body?.lines ?? EMPTY;
-      for (const listener of listeners) {
-        listener();
-      }
-    })
-    .catch(() => undefined);
+  void readAs(
+    fetch('/api/me/spotlight-lines', { credentials: 'same-origin' }),
+    SpotlightLinesSchema,
+  ).then((body) => {
+    lines = body?.lines ?? EMPTY;
+    for (const listener of listeners) {
+      listener();
+    }
+  });
 }
 
 /**

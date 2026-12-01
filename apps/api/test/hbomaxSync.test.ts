@@ -128,6 +128,27 @@ beforeEach(async () => {
   });
 });
 
+/**
+ * The card reads the plays on the dated index from `max(syncedThrough,
+ * sync.newest)` down (routes/me/connections.ts): none may be newer
+ */
+const expectDatedMarksWithinThrough = async () => {
+  const connection = await getConnection(USER_ID, 'hbomax', true);
+  const through = Math.max(
+    connection?.syncedThrough ?? 0,
+    connection?.sync?.newest ?? 0,
+  );
+  const dated = db
+    .dump('Watched')
+    .filter(
+      (item) => item.gsi2sk !== undefined && item.source === 'hbomax-sync',
+    );
+  expect(dated.length).toBeGreaterThan(0);
+  for (const item of dated) {
+    expect(Number(item.watchedAt)).toBeLessThanOrEqual(through);
+  }
+};
+
 describe('the HBO Max sync', () => {
   it('lists the market in one step, then writes the plays with their dates', async () => {
     const sync = await request('/me/connections/hbomax/sync', {
@@ -161,6 +182,7 @@ describe('the HBO Max sync', () => {
     }
     expect(byEpisode.has(7)).toBe(false);
     expect((await getConnection(USER_ID, 'hbomax'))?.sync?.state).toBe('ok');
+    await expectDatedMarksWithinThrough();
   });
 
   it('stops on another profile than the linked one', async () => {
@@ -256,6 +278,7 @@ describe('the HBO Max nights', () => {
         ({ episodeNumber, seriesId }) => seriesId === 1 && episodeNumber === 7,
       ),
     ).toBe(true);
+    await expectDatedMarksWithinThrough();
   });
 
   // A show on the member's tvseri.es watchlist: asked about every night

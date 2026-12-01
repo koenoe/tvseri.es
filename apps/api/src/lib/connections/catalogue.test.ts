@@ -139,8 +139,9 @@ describe('prepareCatalogue (shared store)', () => {
     throw new Error('never ready');
   });
 
-  // The progress carries a part's worth of entries and the listing's work:
-  // stored after every request, it was most of the Cache table's writes
+  // The progress carries up to a part's worth of entries and the listing's
+  // work: stored after every request, a listing of hundreds of requests
+  // rewrote it hundreds of times (the likely cause of 1 Dec's 08:00 spike)
   it('stores its progress once a step, not once a request', async () => {
     const progressWrites = () =>
       db.calls.filter(

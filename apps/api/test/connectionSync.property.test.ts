@@ -609,6 +609,25 @@ const expectCheckpointRules = (checkpoints: ReadonlyArray<Checkpoint>) => {
   }
 };
 
+/**
+ * The card reads a service's plays from `max(syncedThrough, sync.newest)`
+ * down (routes/me/connections.ts): no play a sync chain wrote may be newer.
+ * (A review entry left from before a relink to another profile can be
+ * settled into a newer one: the card leaves that out, History has it.)
+ */
+const expectMarksWithinThrough = async () => {
+  const connection = await getConnection(USER_ID, 'netflix', true);
+  const through = Math.max(
+    connection?.syncedThrough ?? 0,
+    connection?.sync?.newest ?? 0,
+  );
+  for (const mark of db.dump('Watched')) {
+    if (String(mark.importId ?? '').startsWith('netflix-sync:')) {
+      expect(Number(mark.watchedAt)).toBeLessThanOrEqual(through);
+    }
+  }
+};
+
 const sinceArb = fc.option(fc.integer({ max: 20, min: 0 }), { nil: null });
 
 describe('a sync chain (property)', () => {
@@ -641,6 +660,7 @@ describe('a sync chain (property)', () => {
           expect(outcome.secret).toBe(latest);
           const final = await getConnection(USER_ID, 'netflix', true);
           expect(final?.sync?.page).toBe(expected.pages);
+          await expectMarksWithinThrough();
           // One KMS call a step, however often the session was renewed
           for (const calls of kmsCalls) {
             expect(calls).toBeLessThanOrEqual(1);
@@ -687,6 +707,7 @@ describe('a sync chain (property)', () => {
             checkpoints.filter(({ state }) => state === 'failed'),
           ).toHaveLength(refusals === 3 ? 1 : 0);
           expect(outcome.sync).toEqual(expectedOf(history, null, false).sync);
+          await expectMarksWithinThrough();
         },
       ),
       { numRuns: 30 },

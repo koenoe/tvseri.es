@@ -21,12 +21,12 @@ import { cardTitles, type Script, type TitleCard } from '../_data/language';
 /** The other title, in its place under the title */
 const OTHER_LINE = 'mt-1 block truncate text-meta text-white/60 md:mt-2';
 
-/** The Watched label's corner (it arrives after the first paint: fades in) */
 /** The card's own padding and height; its radius is the card's 16 on a phone too */
 const WALL_CARD = cn(
   'relative flex h-full min-h-33 flex-col overflow-hidden px-4 pt-5 pb-3.5 transition-colors duration-200 hover:bg-white/8 md:min-h-48 md:px-6 md:pt-7 md:pb-5',
   CARD_SURFACE,
 );
+/** The Watched label's corner (it arrives after the first paint: fades in) */
 const LABEL_CORNER = cn('absolute top-4 right-4', LATE_FADE);
 
 type Props = Readonly<{

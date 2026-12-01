@@ -19,17 +19,17 @@ type Props = Readonly<{
   titleGhost?: boolean;
 }>;
 
-/**
- * The end of a bounded landing: a title, one line
- * and only "Back to Discover" (no search button). A row
- * on desktop, stacked on a phone.
- */
+/** A row on desktop, stacked on a phone */
 const CARD = cn(
   'flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between md:gap-8',
   CARD_SURFACE,
   CARD_PAD,
 );
 
+/**
+ * The end of a bounded landing: a title, one line and only "Back to
+ * Discover" (no search button)
+ */
 export default function LandingEndCard({
   line,
   phoneTitle,

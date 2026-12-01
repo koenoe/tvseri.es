@@ -73,16 +73,16 @@ export function DecadeCardActions({ show, states }: Actions) {
   );
 }
 
-/**
- * Under the treemap on desktop: the card for the selected tile. The card
- * stays; a newly picked show's words cross-fade in its place (`CrossFade`)
- */
 const CARD = cn(
   'mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 max-md:hidden',
   CARD_SURFACE,
   CARD_PAD,
 );
 
+/**
+ * Under the treemap on desktop: the card for the selected tile. The card
+ * stays; a newly picked show's words cross-fade in its place (`CrossFade`)
+ */
 export default function DecadeCard({
   show,
   states,

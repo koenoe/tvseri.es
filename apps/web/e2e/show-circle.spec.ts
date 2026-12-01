@@ -59,7 +59,8 @@ for (const size of ['phone', 'desktop'] as const) {
     const circle = page.getByRole('group', { name: 'Your circle' });
     const opener = circle.getByRole('button', { name: /in your circle$/ });
     await expect(opener).toBeVisible();
-    await expect(opener).toHaveText(/^\+\d+ in your circle$/);
+    // both widths' counts are in its markup, one shown
+    await expect(opener).toHaveText(/\+\d+ in your circle$/);
     const fits = await opener.evaluate((button) => {
       const row = button.closest('[role="group"]');
       return (

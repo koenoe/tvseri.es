@@ -62,8 +62,11 @@ export type CareerUpcomingView = Readonly<{
   /** "No date yet" or the year */
   date: string;
   bar: Bar;
-  /** The caption stays on, left of the marker (% from the right) */
-  captionRight: number;
+  /**
+   * The caption stays on: left of the marker, or (a first show, where the
+   * marker sits near the track's start) after the bar
+   */
+  caption: CaptionPlace;
   /** Read after the name: ": role, when, date" */
   details: string;
 }>;
@@ -304,11 +307,23 @@ export function buildCareer(
       ? `Premieres ${formatMonthDay(item.date ?? '')}`
       : 'In development';
     const date = dated && year ? String(year) : 'No date yet';
+    const bar = { end: x(start + 1), start: x(start) };
+    const parts = [item.role, when, date].filter(Boolean);
+    const captionWidth =
+      parts.join('').length * CHAR.desktop +
+      parts.length * 17 +
+      (parts.length - 1) * 12 +
+      16;
+    const beforeMarker = x(markerYear - 0.16);
+    const caption: CaptionPlace =
+      (beforeMarker / 100) * TRACK.desktop - 4 - captionWidth >= 0
+        ? { right: 100 - beforeMarker, side: 'before' }
+        : besideBar(bar, captionWidth, TRACK.desktop);
     return {
-      bar: { end: x(start + 1), start: x(start) },
-      captionRight: 100 - x(markerYear - 0.16),
+      bar,
+      caption,
       date,
-      details: `: ${[item.role, when, date].filter(Boolean).join(', ')}`,
+      details: `: ${parts.join(', ')}`,
       href: showPath(item.id, item.slug),
       id: item.id,
       name: item.name,

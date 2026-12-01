@@ -205,7 +205,12 @@ function Rows({
         );
       })}
       {view.upcoming.map((row) => {
-        const style = { right: `calc(${row.captionRight}% + 4px)` };
+        // Before Today it keeps its 4px from the line; elsewhere it sits as
+        // a series row's caption does
+        const style =
+          row.caption.side === 'before'
+            ? { right: `calc(${row.caption.right}% + 4px)` }
+            : captionStyle(row.caption);
         const barAt = barStyle(row.bar.start, row.bar.end, 1);
         return (
           <TileLink
@@ -228,7 +233,9 @@ function Rows({
                 className={UPCOMING_CAPTION}
                 style={style}
               >
-                <CaptionItem icon={filmGlyph}>{row.role}</CaptionItem>
+                {row.role ? (
+                  <CaptionItem icon={filmGlyph}>{row.role}</CaptionItem>
+                ) : null}
                 <CaptionItem icon={clockGlyph}>{row.when}</CaptionItem>
                 <CaptionItem icon={calendarGlyph}>{row.date}</CaptionItem>
               </span>

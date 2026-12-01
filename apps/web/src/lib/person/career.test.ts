@@ -145,6 +145,36 @@ describe('buildCareer', () => {
     expect(died?.upcoming).toEqual([]);
   });
 
+  it('puts a first-show-only caption after the bar, where Today leaves no room before it', () => {
+    const only = buildCareer(
+      {
+        guest: { count: 0, ticks: [] },
+        rows: [],
+        upcoming: [
+          {
+            date: '2027-01-08',
+            episodeCount: 0,
+            id: 5,
+            name: 'Kaleb Off the Farm',
+            role: '',
+            slug: 'kaleb-off-the-farm',
+            state: 'dated',
+          },
+        ],
+      },
+      { today: 2026.92 },
+    );
+    const [upcoming] = only?.upcoming ?? [];
+    expect(upcoming?.caption).toEqual({
+      left: upcoming?.bar.end,
+      side: 'after',
+    });
+  });
+
+  it('keeps announced work’s caption before Today when it fits there', () => {
+    expect(view?.upcoming[0]?.caption.side).toBe('before');
+  });
+
   it('has no chart without rows or guest roles', () => {
     expect(
       buildCareer(

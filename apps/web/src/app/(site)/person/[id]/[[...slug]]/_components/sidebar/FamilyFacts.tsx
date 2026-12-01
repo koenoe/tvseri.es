@@ -28,7 +28,8 @@ async function nextLine(id: number, died: boolean) {
   }
   const when =
     next.upcoming?.state === 'dated' && next.upcoming.date
-      ? `premieres ${formatMonthDay(next.upcoming.date)}`
+      ? // No break inside "premieres Jan 8": a lone "8" on its own line
+        `premieres\u00a0${formatMonthDay(next.upcoming.date).replace(' ', '\u00a0')}`
       : 'in development';
   return `Next: ${next.name}, ${when}`;
 }

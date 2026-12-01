@@ -34,7 +34,8 @@ export default function AppHeader({
   arrive?: boolean;
   /** The toggle */
   children: ReactNode;
-  name: string;
+  /** The app's name; a ghost line where it isn't known yet */
+  name: ReactNode;
   pills: ReactNode;
   status: ReactNode;
   tile: ReactNode;

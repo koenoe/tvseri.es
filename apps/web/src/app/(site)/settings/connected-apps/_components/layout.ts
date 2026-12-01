@@ -1,3 +1,6 @@
+/** A group's cards, 16px apart (`AppGroup`, `ServicesSkeleton`) */
+export const APP_CARDS_CLASS = 'flex flex-col gap-4';
+
 /**
  * The Plex card's layout classes, shared by its client parts and the
  * placeholder (`PlexSkeleton`), which can't read values from a client module.

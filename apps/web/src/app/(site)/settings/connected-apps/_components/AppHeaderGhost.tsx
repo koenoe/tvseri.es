@@ -30,7 +30,8 @@ export default function AppHeaderGhost({
   pills,
   status = STATUS_GHOST,
 }: Readonly<{
-  name: string;
+  /** The app's name, or a ghost line where the card's place isn't known */
+  name: ReactNode;
   pills: ReadonlyArray<string>;
   status?: ReactNode;
 }>) {

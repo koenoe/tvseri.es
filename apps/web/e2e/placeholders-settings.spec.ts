@@ -8,7 +8,8 @@ import { measureNoScriptParity } from './helpers/placeholders';
  * Placeholder parity for every Settings section (see helpers/placeholders.ts).
  * The Plex card is checked as not connected, the state its placeholder
  * reserves (a connected card is taller and only grows that section); the
- * service cards start closed, so their placeholders are the header alone.
+ * service cards start closed, so their placeholders are the header alone,
+ * one unnamed per service while their order loads.
  */
 
 /**
@@ -28,16 +29,9 @@ const SECTIONS = [
   [
     '/settings/connected-apps',
     'nina',
-    [
-      'plex',
-      'netflix',
-      'prime',
-      'disney',
-      'hbomax',
-      'paramount',
-      'appletv',
-      'bbc',
-    ],
+    // the streaming services are one hole (their order is the statuses'),
+    // each card a hole of its own inside it
+    ['plex', 'services'],
   ],
   ['/settings/import', 'alex', ['import']],
   ['/settings/data', 'alex', ['data-stats', 'data-delete']],

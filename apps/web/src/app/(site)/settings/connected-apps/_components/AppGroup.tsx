@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from 'react';
 import Dot from '@/components/ui/lane/Dot';
+import { APP_CARDS_CLASS } from './layout';
 
 /**
  * One kind of connection (Streaming services, Media server): a heading in
@@ -27,8 +28,7 @@ export default function AppGroup({
           {note}
         </div>
       </div>
-      {/* The cards, a little closer than the page once spaced them (16, was 24) */}
-      <div className="flex flex-col gap-4">{children}</div>
+      <div className={APP_CARDS_CLASS}>{children}</div>
     </section>
   );
 }

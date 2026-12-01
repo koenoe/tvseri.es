@@ -1,27 +1,22 @@
-import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
 import type { Metadata } from 'next';
 import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import StreamedSlot from '@/components/ui/StreamedSlot';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
-import { connectedService } from '../_lib/services';
 import AppGroup from './_components/AppGroup';
 import { AppsAccordion } from './_components/AppsAccordion';
 import ExtensionStatus from './_components/ExtensionStatus';
 import ExtensionStatusSkeleton from './_components/ExtensionStatusSkeleton';
+import { APP_CARDS_CLASS } from './_components/layout';
 import PlexCard from './_components/PlexCard';
 import PlexSkeleton from './_components/PlexSkeleton';
-import ServiceCard from './_components/ServiceCard';
-import ServiceSkeleton from './_components/ServiceSkeleton';
+import ServiceCards from './_components/ServiceCards';
+import ServicesSkeleton from './_components/ServicesSkeleton';
 import { loadOpenApp } from './_data/appNeedingYou';
 
 /** Each card's skeleton: its hole's fallback and its failure's space */
 const plexSkeleton = <PlexSkeleton />;
-const services = CONNECTION_SERVICES.map((service) => ({
-  name: connectedService(service).name,
-  service,
-  skeleton: <ServiceSkeleton service={service} />,
-}));
+const servicesSkeleton = <ServicesSkeleton />;
 
 /** How streaming services connect: the extension's own line, streamed in */
 const extensionLine = (
@@ -63,17 +58,20 @@ export default function Page({ searchParams }: Props) {
       <AppsAccordion needsYou={needsYou}>
         <div className="flex flex-col gap-8">
           <AppGroup note={extensionLine} title="Streaming services">
-            {services.map(({ name, service, skeleton }) => (
-              <SectionErrorBoundary
-                key={service}
-                placeholder={skeleton}
-                what={name}
+            {/* One hole for the group: its order (problems first) is the
+                statuses', read once; each card still streams on its own */}
+            <SectionErrorBoundary
+              placeholder={servicesSkeleton}
+              what="Your streaming services"
+            >
+              <StreamedSlot
+                className={APP_CARDS_CLASS}
+                fallback={servicesSkeleton}
+                name="services"
               >
-                <StreamedSlot fallback={skeleton} name={service}>
-                  <ServiceCard service={service} />
-                </StreamedSlot>
-              </SectionErrorBoundary>
-            ))}
+                <ServiceCards />
+              </StreamedSlot>
+            </SectionErrorBoundary>
           </AppGroup>
           <AppGroup note={PLEX_NOTE} title="Media server">
             <SectionErrorBoundary placeholder={plexSkeleton} what="Plex">

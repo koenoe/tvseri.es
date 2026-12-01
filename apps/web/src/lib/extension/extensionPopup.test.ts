@@ -411,7 +411,9 @@ describe('Cancel', () => {
     document.querySelector<HTMLButtonElement>('#cancel')?.click();
     await settle();
     await settle();
-    expect(session.data.get('declined')).toMatchObject({ code: '1357' });
+    expect(session.data.get('outcomes')).toMatchObject({
+      '1357': { phase: 'declined' },
+    });
     expect(session.data.has('pending')).toBe(false);
     expect(close).toHaveBeenCalledOnce();
   });

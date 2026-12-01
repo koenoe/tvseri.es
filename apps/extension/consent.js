@@ -6,9 +6,10 @@ import { SERVICES } from './services.js';
 // chrome.storage.session: the site's request waiting for the popup. It holds
 // a live code, so never on disk
 export const PENDING_KEY = 'pending';
-// chrome.storage.session: the code of a request the viewer cancelled in the
-// popup, so the site, asking after it, hears it was declined
-export const DECLINED_KEY = 'declined';
+// chrome.storage.session: how each recent site request ended, by its code,
+// so the site asking after it hears so. Older than a code's life, a record is
+// about some other code with the same digits, so it reads as gone
+export const OUTCOMES_KEY = 'outcomes';
 
 /**
  * What Continue agrees to. A sign-in kept in the site's storage is read in
@@ -35,3 +36,31 @@ export const livePending = (pending, now = Date.now()) =>
   now - pending.at < PENDING_TTL_MS
     ? pending
     : null;
+
+/** The outcomes still within a code's life */
+export const liveOutcomes = (outcomes, now = Date.now()) =>
+  Object.fromEntries(
+    Object.entries(outcomes ?? {}).filter(
+      ([, outcome]) => now - outcome.at < PENDING_TTL_MS,
+    ),
+  );
+
+/**
+ * Under a lock the popup and the worker share, so two records landing at
+ * once never drop each other; the stale ones go on every write
+ */
+export const updateOutcomes = (change) =>
+  navigator.locks.request(OUTCOMES_KEY, async () => {
+    const { [OUTCOMES_KEY]: stored } =
+      await chrome.storage.session.get(OUTCOMES_KEY);
+    await chrome.storage.session.set({
+      [OUTCOMES_KEY]: change(liveOutcomes(stored)),
+    });
+  });
+
+/** Records how the request with `code` ended (`declined`, …) */
+export const recordOutcome = (code, outcome) =>
+  updateOutcomes((outcomes) => ({
+    ...outcomes,
+    [code]: { at: Date.now(), ...outcome },
+  }));

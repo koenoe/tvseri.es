@@ -562,6 +562,50 @@ describe('a Disney+ link, read from the site’s own storage', () => {
   });
 });
 
+describe('the site asking after its request', () => {
+  const FIVE_MINUTES = 5 * 60_000;
+
+  const stateOf = async (code: string) => {
+    const { sendResponse } = fromSite('https://www.tvseri.es', {
+      code,
+      type: 'request-state',
+    });
+    for (let turn = 0; turn < 5 && !sendResponse.mock.calls.length; turn++) {
+      await settle();
+    }
+    return sendResponse.mock.calls[0]?.[0];
+  };
+
+  const handOver = async (code: string, service = 'netflix') => {
+    fromSite('https://www.tvseri.es', { code, service, type: 'link' });
+    await settle();
+    await settle();
+  };
+
+  it('hears a request the popup declined as declined', async () => {
+    chrome.storage.session.data.set('outcomes', {
+      '1357': { at: Date.now(), phase: 'declined' },
+    });
+    expect(await stateOf('1357')).toMatchObject({ state: 'declined' });
+  });
+
+  // A code lives five minutes: a record older than that is about another code
+  it('forgets a decline older than a code’s life', async () => {
+    chrome.storage.session.data.set('outcomes', {
+      '1357': { at: Date.now() - FIVE_MINUTES, phase: 'declined' },
+    });
+    expect(await stateOf('1357')).toMatchObject({ state: 'gone' });
+  });
+
+  it('waits on a new request that repeats a declined code’s digits', async () => {
+    chrome.storage.session.data.set('outcomes', {
+      '1357': { at: Date.now(), phase: 'declined' },
+    });
+    await handOver('1357');
+    expect(await stateOf('1357')).toMatchObject({ state: 'waiting' });
+  });
+});
+
 describe('an update', () => {
   it('drops the consent record 0.3.1 and before kept', async () => {
     chrome.storage.local.data.set('consent', {

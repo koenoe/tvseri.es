@@ -3,11 +3,11 @@
 // only checked.
 
 import {
-  DECLINED_KEY,
   disclosure,
   isCode,
   livePending,
   PENDING_KEY,
+  recordOutcome,
 } from './consent.js';
 import {
   failedKey,
@@ -390,9 +390,7 @@ cancel.addEventListener('click', async () => {
     return;
   }
   if (pending) {
-    await chrome.storage.session.set({
-      [DECLINED_KEY]: { at: Date.now(), code: pending.code },
-    });
+    await recordOutcome(pending.code, { phase: 'declined' });
     await chrome.storage.session.remove(PENDING_KEY);
     pending = null;
     window.close();

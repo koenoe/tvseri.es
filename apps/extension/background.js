@@ -2,7 +2,14 @@
 // tvseri.es once, against a code the site minted, and only after Continue
 // on the popup's consent screen. Sync then runs on the server.
 
-import { DECLINED_KEY, isCode, livePending, PENDING_KEY } from './consent.js';
+import {
+  isCode,
+  liveOutcomes,
+  livePending,
+  OUTCOMES_KEY,
+  PENDING_KEY,
+  updateOutcomes,
+} from './consent.js';
 import {
   allowedOrigin,
   failedKey,
@@ -412,13 +419,14 @@ const answerSite = (message, sender, sendResponse) => {
     (async () => {
       const stored = await chrome.storage.session.get([
         PENDING_KEY,
-        DECLINED_KEY,
+        OUTCOMES_KEY,
       ]);
       const pending = livePending(stored[PENDING_KEY]);
+      const outcome = liveOutcomes(stored[OUTCOMES_KEY])[message.code];
       const state =
         pending?.code === message.code
           ? 'waiting'
-          : stored[DECLINED_KEY]?.code === message.code
+          : outcome?.phase === 'declined'
             ? 'declined'
             : 'gone';
       sendResponse({ state });
@@ -431,6 +439,8 @@ const answerSite = (message, sender, sendResponse) => {
     Object.hasOwn(SERVICES, message.service)
   ) {
     (async () => {
+      // A new request is no longer what an earlier one with its digits was
+      await updateOutcomes(({ [message.code]: _, ...rest }) => rest);
       // A newer request replaces any older one
       await chrome.storage.session.set({
         [PENDING_KEY]: {

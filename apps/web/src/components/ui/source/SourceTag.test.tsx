@@ -33,11 +33,14 @@ describe('SourceTag: the outline badge naming where a watch came from', () => {
     ).toBeTruthy();
   });
 
-  it('is the label badge, its logo 3px in', () => {
+  it('is the label badge in caption type, its 14px logo 4px in', () => {
     render(<SourceTag source="plex" />);
     const tag = screen.getByText('Plex').parentElement as HTMLElement;
     expect(tag.className).toContain('border-white/20');
-    expect(tag.className).toContain('pl-[3px]');
+    expect(tag.className).toContain('pl-1');
+    expect(tag.className).toContain('text-caption');
+    expect(tag.className).not.toContain('text-meta');
+    expect(tag.querySelector('img')?.getAttribute('width')).toBe('14');
   });
 });
 

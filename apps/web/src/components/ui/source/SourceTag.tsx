@@ -24,18 +24,36 @@ const LOGO: ServiceIconLayout = {
   size: 16,
 };
 
-/** CSV and here have no logo: their glyph, in the logo's 16px box */
-const GLYPH = 'flex size-4 shrink-0 items-center justify-center';
+/**
+ * The tag's own 14px logo: 4px clear of the 24px badge's rim all round,
+ * where the 16px one touched it
+ */
+const TAG_LOGO: ServiceIconLayout = {
+  className: 'size-3.5 shrink-0 rounded-full',
+  size: 14,
+};
 
-/** The logo or glyph alone, decorative: the words or a name come with it */
-export function SourceLogo({ source }: Readonly<{ source: WatchSource }>) {
+/** CSV and here have no logo: their glyph, in the logo's box */
+const GLYPH = 'flex size-4 shrink-0 items-center justify-center';
+const TAG_GLYPH = 'flex size-3.5 shrink-0 items-center justify-center';
+
+/**
+ * The logo or glyph alone, decorative: the words or a name come with it.
+ * `small`: the tag's 14px one
+ */
+export function SourceLogo({
+  small = false,
+  source,
+}: Readonly<{ small?: boolean; source: WatchSource }>) {
   const logo = sourceLogo(source);
   if (logo) {
-    return <ServiceIcon alt="" layout={LOGO} loading="lazy" logo={logo} />;
+    const layout = small ? TAG_LOGO : LOGO;
+    return <ServiceIcon alt="" layout={layout} loading="lazy" logo={logo} />;
   }
+  const glyph = source === 'here' ? eyeGlyph : importGlyph;
   return (
-    <span className={GLYPH}>
-      <Icon glyph={source === 'here' ? eyeGlyph : importGlyph} size={14} />
+    <span className={small ? TAG_GLYPH : GLYPH}>
+      <Icon glyph={glyph} size={small ? 12 : 14} />
     </span>
   );
 }
@@ -46,9 +64,13 @@ const linkName = (source: WatchSource) =>
     ? `${sourceLabel(source)}: open your last import`
     : `${sourceLabel(source)}: open ${sourceName(source)} in Connected apps`;
 
-/** Its glyph a step brighter than its words (white/70 on white/60) */
+/**
+ * Its glyph a step brighter than its words (white/70 on white/60). The
+ * caption size, not the label's 13px: beside the row's runtime it reads as
+ * a note on it; the logo 4px in, the words 10px from the end
+ */
 const TAG = badgeStyles({
-  className: 'pl-[3px] [&>span:first-child]:text-white/70',
+  className: 'pl-1 text-caption [&>span:first-child]:text-white/70',
   variant: 'label',
 });
 
@@ -73,7 +95,7 @@ export default function SourceTag({
 }>) {
   const content = (
     <>
-      <SourceLogo source={source} />
+      <SourceLogo small source={source} />
       <span>{sourceLabel(source)}</span>
     </>
   );

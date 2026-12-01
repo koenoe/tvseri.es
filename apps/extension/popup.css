@@ -365,36 +365,67 @@ form {
   }
 }
 
+/* One grouped surface, a hairline between rows: Chrome caps a popup at
+   600px tall, and seven services as separate 60px cards made the home view
+   684px, so it scrolled. As 52px rows it is 580px. */
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   padding: 0;
-  margin: 24px 0 0;
+  margin: 20px 0 0;
   list-style: none;
+  background: rgb(255 255 255 / 0.04);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
+.list li {
+  position: relative;
+}
+
+/* From the text's edge, as a grouped list draws it */
+.list li + li::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 58px;
+  height: 1px;
+  content: '';
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* The tile 6px in: the group's corner is the tile's 10px plus 6 */
 .row {
   display: flex;
   gap: 12px;
   align-items: center;
   width: 100%;
-  padding: 10px 12px 10px 10px;
+  padding: 6px 12px 6px 6px;
   text-align: left;
   cursor: pointer;
-  background: rgb(255 255 255 / 0.04);
+  background: none;
   border: 0;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  transition: background-color 0.15s, transform 0.1s;
+  border-radius: 0;
+  transition: background-color 0.15s;
+}
+
+.list li:first-child .row {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+
+.list li:last-child .row {
+  border-bottom-right-radius: 16px;
+  border-bottom-left-radius: 16px;
 }
 
 .row:hover {
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.04);
 }
 
-.row:active {
-  transform: scale(0.99);
+/* Inside the group: a ring outside the row would cross its neighbours */
+.row:focus-visible {
+  outline-offset: -2px;
 }
 
 /* A service's logo on its dark tile, as on the site's Connected apps */

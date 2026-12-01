@@ -319,6 +319,21 @@ export const fakeDisney = () => {
     ) {
       return json({ errors: [{ code: 'unauthorized' }] }, 401);
     }
+    // As production answered (1 Dec 2026) a refresh without the sign-in
+    // client the web app names: a 200, no token
+    if (
+      headers.get('x-disney-identity-client-id') !== 'DTCI-DISNEYPLUS.WEB' ||
+      !/^javascript\/[a-z]+\/[a-z]+$/.test(
+        headers.get('x-bamsdk-platform') ?? '',
+      ) ||
+      headers.get('x-bamsdk-platform') === 'javascript/macosx/desktop'
+    ) {
+      return json({
+        data: null,
+        errors: [{ extensions: { code: 'token.service.unauthorized.client' } }],
+        extensions: { sdk: { session: null, token: null } },
+      });
+    }
     const given = (
       body as { variables?: { input?: { refreshToken?: string } } }
     )?.variables?.input?.refreshToken;

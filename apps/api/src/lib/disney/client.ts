@@ -23,15 +23,22 @@ export const LABEL = 'DISNEY+ SYNC';
 
 const API = 'https://disney.api.edge.bamgrid.com';
 
-/** The web app's own, from its SDK config; only their shape matters */
+/**
+ * The web app's own, as its page sends them: the platform is
+ * `javascript/<os>/<browser>`, and the sign-in client it names
+ * (`identityClientId` in the page's SDK settings) is the one its refresh
+ * tokens belong to. Without it the refresh is `token.service.unauthorized.client`
+ * (seen 1 Dec 2026).
+ */
 const APP_HEADERS = {
   origin: 'https://www.disneyplus.com',
   referer: 'https://www.disneyplus.com/',
   'x-application-version': 'b911b2b2',
   'x-bamsdk-client-id': 'disney-svod-3d9324fc',
-  'x-bamsdk-platform': 'javascript/macosx/desktop',
+  'x-bamsdk-platform': 'javascript/macosx/chrome',
   'x-bamsdk-platform-id': 'browser',
   'x-bamsdk-version': 'b911b2b2-disneyplus-nsx',
+  'x-disney-identity-client-id': 'DTCI-DISNEYPLUS.WEB',
   'x-dss-edge-accept': 'vnd.dss.edge+json; version=2',
 };
 

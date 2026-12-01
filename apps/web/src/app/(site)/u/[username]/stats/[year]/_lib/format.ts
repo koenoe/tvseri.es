@@ -4,15 +4,17 @@
  * unlike `formatDuration`.
  */
 
+import { wholeHours } from '../../../_lib/watchTime';
+
 const MINUTES_PER_DAY = 24 * 60;
 const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 
 /**
  * "2w 6d 20h" (the total runtime tile, the sentence, the card): weeks, days
- * and hours, rounded to the hour.
+ * and hours, rounded to the hour as the profile's are (`wholeHours`).
  */
 export function formatStatsRuntime(minutes: number): string {
-  const total = Math.round(minutes / 60) * 60;
+  const total = wholeHours(minutes) * 60;
   const weeks = Math.floor(total / MINUTES_PER_WEEK);
   const days = Math.floor((total % MINUTES_PER_WEEK) / MINUTES_PER_DAY);
   const hours = Math.floor((total % MINUTES_PER_DAY) / 60);

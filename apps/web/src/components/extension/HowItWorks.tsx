@@ -122,7 +122,7 @@ export function HowItWorksDialog() {
 }
 
 /** Marked, so a deep link's close lands focus on an opener */
-export const openHowItWorksProps = {
+const openHowItWorksProps = {
   'aria-haspopup': 'dialog',
   onClick: openHowItWorks,
   onFocus: drawing.preload,

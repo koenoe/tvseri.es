@@ -10,11 +10,12 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 export const SM_BUTTON = `relative h-8 gap-1.5 px-3 has-[>svg:first-child]:pl-3 [&>svg]:size-[13px] ${HIT_Y[4]}`;
 
 /**
- * A card's main call to action (Connect, Create my Plex URL): 24px on the
- * text side, 22px on the icon's (its box has air in it).
+ * A row's main call to action (Connect, Create my Plex URL): 24px on the
+ * text side, 22px on the icon's (its box has air in it), its icon the 14px
+ * of the buttons beside it.
  */
 export const PRIMARY_BUTTON =
-  'px-6 font-semibold has-[>svg:first-child]:pl-5.5';
+  'px-6 font-semibold has-[>svg:first-child]:pl-5.5 [&>svg]:size-3.5';
 
 /** The 40px buttons: 16px sides, 14px icons on the settings pages. */
 export const MD_BUTTON = 'has-[>svg:first-child]:pl-4 [&>svg]:size-3.5';

@@ -75,11 +75,18 @@ const sameHeld = (a: Held | null, b: Held) =>
   a?.kind === b.kind &&
   (a.kind !== 'failed' || b.kind !== 'failed' || a.reason === b.reason);
 
-/** The extension drops what it holds, so its popup doesn't ask later */
-const tellCancelled = (extensionId: string | null, code: string | null) => {
+/**
+ * The extension drops what it holds, so its popup doesn't ask later;
+ * `expired`, so the popup says why
+ */
+const tellCancelled = (
+  extensionId: string | null,
+  code: string | null,
+  expired = false,
+) => {
   const runtime = readRuntime();
   if (code && extensionId && runtime) {
-    cancelLinkCode(runtime, extensionId, code);
+    cancelLinkCode(runtime, extensionId, code, expired);
   }
 };
 
@@ -305,7 +312,7 @@ export default function usePairing(
   // fail on Continue. Nothing to revoke: the code is gone
   useEffect(() => {
     if (expired) {
-      tellCancelled(extensionId, handedOver.current);
+      tellCancelled(extensionId, handedOver.current, true);
     }
   }, [expired, extensionId]);
 

@@ -1394,9 +1394,10 @@ describe('the row and the extension, one flow', () => {
       await vi.advanceTimersByTimeAsync(6000);
     });
     expect(screen.getByRole('button', { name: 'Get a new code' })).toBeTruthy();
+    // marked expired: the popup says why rather than just closing
     expect(sendMessage).toHaveBeenCalledWith(
       'gnejijlljabmdidklojkipaflnpameok',
-      { code: '4829', type: 'cancel' },
+      { code: '4829', expired: true, type: 'cancel' },
       expect.any(Function),
     );
   });

@@ -155,13 +155,21 @@ export async function sendLinkCode(
   return parsed.success ? parsed.output : null;
 }
 
-/** The site's Cancel, passed on: the extension drops the request it holds */
+/**
+ * The site's Cancel, passed on: the extension drops the request it holds
+ * (its popup closes). `expired`: the code ran out instead, so the popup
+ * (0.5.3 on) goes back to its list and says so; older builds ignore it.
+ */
 export async function cancelLinkCode(
   runtime: ChromeRuntime,
   extensionId: string,
   code: string,
+  expired = false,
 ): Promise<void> {
-  await ask(runtime, extensionId, { code, type: 'cancel' }, PING_TIMEOUT_MS);
+  const message = expired
+    ? { code, expired: true, type: 'cancel' }
+    : { code, type: 'cancel' };
+  await ask(runtime, extensionId, message, PING_TIMEOUT_MS);
 }
 
 /** Every reason a link can fail: the API's, and the extension's own */

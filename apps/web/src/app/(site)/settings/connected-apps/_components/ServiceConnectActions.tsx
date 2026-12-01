@@ -9,7 +9,7 @@ import { ButtonFace } from '@/components/ui/ghost/ghosts';
 import { plugGlyph, updateGlyph } from '@/components/ui/icon/glyphs';
 import type { ExtensionCheck } from '@/lib/extension/extension';
 
-import { PRIMARY_BUTTON } from '../../_lib/appButtons';
+import { MD_BUTTON, PRIMARY_BUTTON } from '../../_lib/appButtons';
 import FlashTarget from './motion/NeedsYouFlash';
 import { useConnectedService } from './ServiceContext';
 
@@ -106,6 +106,7 @@ export default function ServiceConnectActions({
         </FlashTarget>
         <Button
           aria-describedby={reasonId}
+          className={MD_BUTTON}
           disabled
           icon={plugGlyph}
           variant="tonal"

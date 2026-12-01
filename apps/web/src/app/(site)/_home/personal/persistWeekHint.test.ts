@@ -17,7 +17,15 @@ afterEach(() => {
 /** What the pre-paint script makes of the stored hint, for `kit` on Home */
 const homeWeek = () => {
   const root = document.createElement('html');
-  applyHtmlHints(root, '/', 'kit', window.localStorage, 2026, HINT_KEYS, false);
+  applyHtmlHints({
+    keys: HINT_KEYS,
+    newAccount: false,
+    path: '/',
+    root,
+    storage: window.localStorage,
+    user: 'kit',
+    year: 2026,
+  });
   return root.getAttribute('data-home-week');
 };
 

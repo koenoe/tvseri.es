@@ -182,4 +182,19 @@ describe('syncCircleHint (after the show page’s own read)', () => {
     expect(fetchIds).not.toHaveBeenCalled();
     expect(readCircleHint(storage, 'koen')?.ids).toEqual([2]);
   });
+
+  it('an unavailable read (no snapshot yet, a failure): fetches even a fresh hint, corrects nothing', async () => {
+    const storage = stored(hint());
+    const fetchIds = vi.fn().mockResolvedValue([5]);
+    await syncCircleHint({
+      fetchIds,
+      has: null,
+      now: NOW,
+      seriesId: 1,
+      storage,
+      username: 'koen',
+    });
+    expect(fetchIds).toHaveBeenCalledOnce();
+    expect(readCircleHint(storage, 'koen')).toEqual({ ids: [5], t: NOW });
+  });
 });

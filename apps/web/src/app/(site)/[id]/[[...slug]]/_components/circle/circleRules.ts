@@ -18,8 +18,18 @@ import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
  * (the API's order), and that order is kept everywhere.
  */
 
-/** Names on desktop; a phone names the first only */
-const NAMED = 2;
+/** How many the line names: a phone one person fewer */
+const NAMED = { desktop: 2, phone: 1 } as const;
+
+/**
+ * Shown at one width only, for what a phone's one name fewer changes: the
+ * second name, and each width's own "+N" (the one source of that rule for
+ * the line, its ghost and the opener)
+ */
+export const WIDTH_ONLY = {
+  desktop: 'max-md:hidden',
+  phone: 'md:hidden',
+} as const;
 
 type Rest = Readonly<{
   /** "+N in your circle" on desktop, 0: no opener there */
@@ -43,12 +53,12 @@ export function nameCircle(
   people: ReadonlyArray<SeriesCirclePerson>,
 ): CircleNaming {
   const taste = people.filter(({ state }) => state !== 'wants');
-  const named = (taste.length > 0 ? taste : people).slice(0, NAMED);
+  const named = (taste.length > 0 ? taste : people).slice(0, NAMED.desktop);
   return {
     named,
     rest: {
       desktop: people.length - named.length,
-      phone: people.length - Math.min(1, named.length),
+      phone: people.length - Math.min(NAMED.phone, named.length),
     },
   };
 }

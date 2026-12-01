@@ -8,7 +8,7 @@ import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
 
 import { PERSON } from './circleBoxes';
-import { CIRCLE_STATE_LOOK } from './circleRules';
+import { CIRCLE_STATE_LOOK, WIDTH_ONLY } from './circleRules';
 
 /**
  * The name: white, underlined on hover; a 24px target on its 20px line. It
@@ -21,11 +21,8 @@ const NAME = cn(
   HIT_Y[2],
 );
 
-/** Shown from md only: a phone names one person */
-const DESKTOP_ONLY = 'max-md:hidden';
-
 // contrast-exempt: the dot between two names is aria-hidden decoration
-const DOT = `shrink-0 text-white/40 ${DESKTOP_ONLY}`;
+const DOT = `shrink-0 text-white/40 ${WIDTH_ONLY.desktop}`;
 
 /**
  * The named people of Your circle's line: each one's taste meter, name
@@ -38,7 +35,7 @@ export default function CircleNames({
 }: Readonly<{ named: ReadonlyArray<SeriesCirclePerson> }>) {
   return named.map((person, index) => {
     const second = index > 0;
-    const personClass = cn(PERSON, second && DESKTOP_ONLY);
+    const personClass = cn(PERSON, second && WIDTH_ONLY.desktop);
     const href = profilePath(person.username);
     const level = `, ${levelLine(person.level)}, `;
     return (

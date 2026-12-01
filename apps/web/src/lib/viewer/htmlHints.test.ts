@@ -67,15 +67,15 @@ function run(
                   : options.stored) ?? null,
           removeItem: (key: string) => void removed.push(key),
         };
-  applyHtmlHints(
-    root,
+  applyHtmlHints({
+    keys: HINT_KEYS,
+    newAccount: options.newAccount ?? false,
     path,
-    readDisplayUsername(options.cookie ?? `${COOKIE}=kit`),
+    root,
     storage,
-    options.year ?? 2026,
-    HINT_KEYS,
-    options.newAccount ?? false,
-  );
+    user: readDisplayUsername(options.cookie ?? `${COOKIE}=kit`),
+    year: options.year ?? 2026,
+  });
   return { attributes: Object.fromEntries(attributes), removed };
 }
 

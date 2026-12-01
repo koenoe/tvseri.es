@@ -89,18 +89,26 @@ export const HINT_KEYS: HintKeys = {
  * must not use anything from outside it. Small on purpose: every HTML
  * document carries it. Every storage access can throw.
  */
-export function applyHtmlHints(
-  root: Pick<HTMLElement, 'removeAttribute' | 'setAttribute'>,
-  path: string,
-  /** the display cookie's username (`readCookieUser`), null signed out */
-  user: string | null,
-  storage: Pick<Storage, 'getItem' | 'removeItem'> | null,
-  year: number,
+export function applyHtmlHints({
+  keys,
+  newAccount,
+  path,
+  root,
+  storage,
+  user,
+  year,
+}: Readonly<{
   /** `HINT_KEYS` (passed in: the function is embedded on its own) */
-  keys: HintKeys,
+  keys: HintKeys;
   /** this sign-in created the account (the welcome cookie): nothing tracked */
-  newAccount: boolean,
-): void {
+  newAccount: boolean;
+  path: string;
+  root: Pick<HTMLElement, 'removeAttribute' | 'setAttribute'>;
+  storage: Pick<Storage, 'getItem' | 'removeItem'> | null;
+  /** the display cookie's username (`readCookieUser`), null signed out */
+  user: string | null;
+  year: number;
+}>): void {
   try {
     for (const name of [
       'home',

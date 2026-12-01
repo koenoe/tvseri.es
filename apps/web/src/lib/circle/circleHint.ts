@@ -76,17 +76,20 @@ export function readCircleHint(
  */
 export async function refreshCircleHint({
   fetchIds,
+  force = false,
   now,
   storage,
   username,
 }: Readonly<{
   fetchIds: () => Promise<ReadonlyArray<number>>;
+  /** Fetch even a young hint */
+  force?: boolean;
   now: number;
   storage: Storage | null;
   username: string;
 }>): Promise<void> {
   const stored = readCircleHint(storage, username);
-  if (!storage || (stored && now - stored.t < MAX_AGE_MS)) {
+  if (!storage || (!force && stored && now - stored.t < MAX_AGE_MS)) {
     return;
   }
   try {
@@ -133,6 +136,9 @@ export function forgetCircleHint(storage: Storage | null): void {
 /**
  * What the show page does once its own read is in: refresh a stale hint,
  * then make this show right in it (`has`: the viewer's circle has it).
+ * `null`: the read was unavailable (no snapshot yet, which this fetch
+ * builds, or a failure): the hint is fetched whatever its age and nothing
+ * is corrected on a read that said nothing.
  */
 export async function syncCircleHint({
   has,
@@ -140,12 +146,14 @@ export async function syncCircleHint({
   ...refresh
 }: Readonly<{
   fetchIds: () => Promise<ReadonlyArray<number>>;
-  has: boolean;
+  has: boolean | null;
   now: number;
   seriesId: number;
   storage: Storage | null;
   username: string;
 }>): Promise<void> {
-  await refreshCircleHint(refresh);
-  correctCircleHint(refresh.storage, refresh.username, seriesId, has);
+  await refreshCircleHint({ ...refresh, force: has === null });
+  if (has !== null) {
+    correctCircleHint(refresh.storage, refresh.username, seriesId, has);
+  }
 }

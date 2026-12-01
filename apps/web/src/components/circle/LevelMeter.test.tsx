@@ -34,4 +34,9 @@ describe('LevelMeter', () => {
     const { container } = render(<LevelMeter level="high" size="chip" />);
     expect(meter(container).box.getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('its ghost lights none of the six steps', () => {
+    const { container } = render(<LevelMeter level="ghost" size="chip" />);
+    expect(meter(container)).toMatchObject({ lit: 0, steps: 6 });
+  });
 });

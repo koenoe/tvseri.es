@@ -4,8 +4,8 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
-import CircleGhost from '../circle/CircleGhost';
 import { CIRCLE_BOXES } from '../circle/circleBoxes';
+import YourCircleGhost from '../circle/YourCircleGhost';
 import {
   PROMPT_CELL,
   PROMPT_FRAME,
@@ -90,7 +90,7 @@ export default function HeroSkeleton() {
       </div>
       <div className={HERO_PROMPT_SLOT} data-placeholder="first-tracking">
         <div className={CIRCLE_BOXES.line.slot}>
-          <CircleGhost variant="line" />
+          <YourCircleGhost variant="line" />
         </div>
         {/* The prompt's box (most shows ask it) as flat ghosts; Your
             circle's line takes its place where the card won't show */}

@@ -15,7 +15,7 @@ import { rememberPromptAnswer } from './promptHint';
 import { promptDecision } from './shouldAsk';
 
 type Props = Readonly<{
-  /** Your circle's slot, under the card's question (`CircleCardSlot`) */
+  /** Your circle's slot, under the card's question (`YourCircleSlot`) */
   circle?: ReactNode;
   seriesId: number;
   title: string;

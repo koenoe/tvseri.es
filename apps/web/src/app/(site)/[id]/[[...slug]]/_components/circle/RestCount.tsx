@@ -1,4 +1,4 @@
-import type { CircleNaming } from './circleRules';
+import { type CircleNaming, WIDTH_ONLY } from './circleRules';
 
 /**
  * "+3 in your circle": the count of everyone the line doesn't name, which
@@ -10,12 +10,12 @@ export default function RestCount({
 }: Readonly<{ rest: CircleNaming['rest'] }>) {
   return (
     <span>
-      <span className="md:hidden">+{rest.phone}</span>
-      <span className="max-md:hidden">+{rest.desktop}</span> in your circle
+      <span className={WIDTH_ONLY.phone}>+{rest.phone}</span>
+      <span className={WIDTH_ONLY.desktop}>+{rest.desktop}</span> in your circle
     </span>
   );
 }
 
 /** The opener's own visibility: none where everyone is named */
 export const openerWidths = (rest: CircleNaming['rest']): string | null =>
-  rest.phone === 0 ? null : rest.desktop === 0 ? 'md:hidden' : '';
+  rest.phone === 0 ? null : rest.desktop === 0 ? WIDTH_ONLY.phone : '';

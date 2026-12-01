@@ -1,4 +1,4 @@
-import { MeterGhost } from '@/components/circle/LevelMeter';
+import LevelMeter from '@/components/circle/LevelMeter';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
@@ -9,6 +9,7 @@ import {
   HAIRLINE,
   PERSON,
 } from './circleBoxes';
+import { WIDTH_ONLY } from './circleRules';
 
 const ICON = cn('size-[13px] shrink-0 rounded-[3px]', GHOST_FILL);
 const bar = (width: string) =>
@@ -17,7 +18,7 @@ const NAME_ONE = bar('w-[30px]');
 const STATE_ONE = bar('w-[50px]');
 const NAME_TWO = bar('w-6');
 const STATE_TWO = bar('w-[72px]');
-const SECOND = cn(PERSON, 'max-md:hidden');
+const SECOND = cn(PERSON, WIDTH_ONLY.desktop);
 
 /** "+N in your circle ›" at the card row's end; the outline chip on the line */
 const OPENER: Readonly<Record<CircleVariant, string>> = {
@@ -36,27 +37,28 @@ const ROW: Readonly<Record<CircleVariant, string>> = {
  * people, the second on desktop only, and the opener); in the card under
  * its hairline.
  */
-export default function CircleGhost({
+export default function YourCircleGhost({
   variant,
 }: Readonly<{ variant: CircleVariant }>) {
   const row = (
     <div className={ROW[variant]}>
       <span className={ICON} />
       <span className={PERSON}>
-        <MeterGhost size="chip" />
+        <LevelMeter level="ghost" size="chip" />
         <span className={NAME_ONE} />
         <span className={STATE_ONE} />
       </span>
       <span className={SECOND}>
-        <MeterGhost size="chip" />
+        <LevelMeter level="ghost" size="chip" />
         <span className={NAME_TWO} />
         <span className={STATE_TWO} />
       </span>
       <span className={OPENER[variant]} />
     </div>
   );
+  const name = `circle-${variant}`;
   return (
-    <div aria-hidden="true" data-placeholder={`circle-${variant}`}>
+    <div aria-hidden="true" data-placeholder={name}>
       {variant === 'card' ? <div className={HAIRLINE} /> : null}
       {row}
     </div>

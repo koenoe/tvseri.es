@@ -25,7 +25,11 @@ async function fetchCircleIds(): Promise<ReadonlyArray<number>> {
 export default function CircleHintSync({
   has,
   seriesId,
-}: Readonly<{ has: boolean; seriesId: number }>) {
+}: Readonly<{
+  /** The page's read: the circle has the show, or null when it said nothing */
+  has: boolean | null;
+  seriesId: number;
+}>) {
   useEffect(() => {
     const username = readDisplayUsername(document.cookie);
     if (!username) {

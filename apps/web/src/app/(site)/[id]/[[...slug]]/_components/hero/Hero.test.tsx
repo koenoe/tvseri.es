@@ -16,7 +16,7 @@ vi.mock('../first-tracking/FirstTrackingPrompt', () => ({
 }));
 vi.mock('../progress/ProgressHole', () => ({ default: () => null }));
 // Suspense holes that read the session
-vi.mock('../circle/CircleSlot', () => ({ default: () => null }));
+vi.mock('../circle/YourCircleSlot', () => ({ default: () => null }));
 vi.mock('../where-to-watch/RatingAndProvider', () => ({
   default: () => null,
   RatingAndProviderSkeleton: () => null,

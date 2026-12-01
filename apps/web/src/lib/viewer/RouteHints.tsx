@@ -32,15 +32,15 @@ export default function RouteHints() {
       return;
     }
     drawn.current = pathname;
-    applyHtmlHints(
-      document.documentElement,
-      pathname,
-      readDisplayUsername(document.cookie),
-      storage(),
-      new Date().getUTCFullYear(),
-      HINT_KEYS,
-      readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
-    );
+    applyHtmlHints({
+      keys: HINT_KEYS,
+      newAccount: readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
+      path: pathname,
+      root: document.documentElement,
+      storage: storage(),
+      user: readDisplayUsername(document.cookie),
+      year: new Date().getUTCFullYear(),
+    });
   }, [pathname]);
   return null;
 }

@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import ReadMoreText from '@/components/ui/fold/ReadMoreText';
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
 import ActionsHole from '../actions/ActionsHole';
-import CircleSlot from '../circle/CircleSlot';
+import YourCircleSlot from '../circle/YourCircleSlot';
 import FirstTrackingPrompt from '../first-tracking/FirstTrackingPrompt';
 import ProgressFallback from '../progress/ProgressFallback';
 import ProgressHole from '../progress/ProgressHole';
@@ -44,7 +44,7 @@ type Props = Readonly<{ series: TvSeries }>;
  */
 export default function Hero({ series }: Props) {
   const imdbId = series.externalIds?.imdbId ?? null;
-  const circleInCard = <CircleSlot seriesId={series.id} variant="card" />;
+  const circleInCard = <YourCircleSlot seriesId={series.id} variant="card" />;
   return (
     <HeroGrid seriesId={series.id}>
       <PhoneBackdrop />
@@ -68,7 +68,7 @@ export default function Hero({ series }: Props) {
       </div>
       <div className={HERO_PROMPT_SLOT} data-slot="first-tracking">
         {/* Your circle: in the card while it shows, else this line */}
-        <CircleSlot seriesId={series.id} variant="line" />
+        <YourCircleSlot seriesId={series.id} variant="line" />
         {/* Shell content for everyone; nobody has seen a show before it airs */}
         {series.hasAired ? (
           <FirstTrackingPrompt

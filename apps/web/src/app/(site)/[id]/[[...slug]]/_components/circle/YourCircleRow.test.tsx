@@ -20,7 +20,7 @@ import {
   vi,
 } from 'vitest';
 
-import CircleRow from './CircleRow';
+import YourCircleRow from './YourCircleRow';
 
 vi.mock('../../_lib/ShowProvider', () => ({
   useShow: () => ({ id: 136315, title: 'The Bear' }),
@@ -68,7 +68,7 @@ const circle = () => screen.getByRole('group', { name: 'Your circle' });
 
 describe.each(['line', 'card'] as const)('the %s', (variant) => {
   it('names the closest matches with what they do, each linking to their profile', () => {
-    render(<CircleRow people={FOUR} variant={variant} />);
+    render(<YourCircleRow people={FOUR} variant={variant} />);
     const mara = within(circle()).getByRole('link', { name: 'mara' });
     expect(mara.getAttribute('href')).toBe('/u/mara');
     expect(within(circle()).getByRole('link', { name: 'tom' })).toBeTruthy();
@@ -81,7 +81,7 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
   });
 
   it('opens the sheet from "+N in your circle", counting the rest for both widths', () => {
-    render(<CircleRow people={FOUR} variant={variant} />);
+    render(<YourCircleRow people={FOUR} variant={variant} />);
     const opener = within(circle()).getByRole('button');
     expect(opener.getAttribute('aria-haspopup')).toBe('dialog');
     // a phone names one person fewer: both counts are in the markup
@@ -89,14 +89,19 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
   });
 
   it('has no opener where everyone is named', () => {
-    render(<CircleRow people={[person('mara', 'loves')]} variant={variant} />);
+    render(
+      <YourCircleRow people={[person('mara', 'loves')]} variant={variant} />,
+    );
     expect(within(circle()).queryByRole('button')).toBeNull();
   });
 
   it('keeps a long username whole for its link and tooltip, and the opener whole', () => {
     const long = 'a-very-long-handle-for-follow-007';
     render(
-      <CircleRow people={[person(long, 'loves'), ...FOUR]} variant={variant} />,
+      <YourCircleRow
+        people={[person(long, 'loves'), ...FOUR]}
+        variant={variant}
+      />,
     );
     const link = within(circle()).getByRole('link', { name: long });
     expect(link.getAttribute('title')).toBe(long);
@@ -106,14 +111,16 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
   });
 
   it('draws nothing for an empty circle', () => {
-    const { container } = render(<CircleRow people={[]} variant={variant} />);
+    const { container } = render(
+      <YourCircleRow people={[]} variant={variant} />,
+    );
     expect(container.innerHTML).toBe('');
   });
 });
 
 describe('the sheet', () => {
   it('opens from "+N in your circle": everyone, grouped by state, each row their profile; ✕ closes it', async () => {
-    render(<CircleRow people={FOUR} variant="line" />);
+    render(<YourCircleRow people={FOUR} variant="line" />);
     fireEvent.click(within(circle()).getByRole('button'));
 
     const sheet = await screen.findByRole('dialog', {

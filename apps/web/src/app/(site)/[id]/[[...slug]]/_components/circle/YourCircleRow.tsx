@@ -28,7 +28,7 @@ const OPENER: Readonly<Record<CircleVariant, string>> = {
  * line of its own under the progress bar (`line`). Nothing for an empty
  * circle.
  */
-export default function CircleRow({
+export default function YourCircleRow({
   people,
   variant,
 }: Readonly<{

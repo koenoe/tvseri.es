@@ -99,6 +99,13 @@ jobs:
   auth:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Playwright's image: WebKit's system libraries come with it. Installed
+    # by apt on the runner they took 40 s to 4 minutes (139 MB from a mirror
+    # at 0.7 MB/s). Its tag follows @playwright/test's version; the install
+    # step below still fetches the browsers if the two drift apart
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
 
     steps:
       - name: Checkout
@@ -110,11 +117,8 @@ jobs:
           ignore-scripts: 'true'
           filter: '@tvseri.es/auth...'
 
-      # With the system libraries WebKit needs on Linux (the macOS runners
-      # have them): about 2 minutes of apt, still inside the macOS shards'
-      # time
       - name: Install browsers
-        run: pnpm --filter @tvseri.es/auth exec playwright install --with-deps --only-shell chromium webkit
+        run: pnpm --filter @tvseri.es/auth exec playwright install --only-shell chromium webkit
 
       - name: Auth e2e
         run: pnpm --filter @tvseri.es/auth e2e

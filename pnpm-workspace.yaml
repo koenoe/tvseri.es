@@ -19,3 +19,11 @@ catalog:
 
 patchedDependencies:
   '@openauthjs/openauth@0.4.3': patches/@openauthjs__openauth@0.4.3.patch
+
+# A day before a new release can be installed: most npm takeovers are found
+# and pulled within hours. pnpm's built-in default is the same day but
+# lenient (a too-new version is let in and noted in minimumReleaseAgeExclude);
+# set here, it's strict, so an add or update that needs one stops instead.
+# No trustPolicy: the Vercel CLI's own packages (@vercel/*) fail
+# `no-downgrade`, so it would only hold with them excluded.
+minimumReleaseAge: 1440

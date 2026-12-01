@@ -11,16 +11,18 @@ import {
 import { NETFLIX } from '../../_lib/services/netflix';
 import ServicePanel from './ServicePanel';
 
-const { disconnectConnection, refresh, showToast } = vi.hoisted(() => ({
+const { disconnectConnection, refresh, row, showToast } = vi.hoisted(() => ({
   disconnectConnection: vi.fn(),
   refresh: vi.fn(),
+  /** The row's accordion state: open unless a test shuts it */
+  row: { open: true, reveal: vi.fn() },
   showToast: vi.fn(),
 }));
 vi.mock('../actions', () => ({ disconnectConnection }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
-/** The accordion the card needs: bodies always shown, toggles inert. */
+/** The accordion the row needs: bodies always shown (open), toggles inert. */
 vi.mock('./AppsAccordion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./AppsAccordion')>()),
   AppBody: ({ children }: Readonly<{ children: ReactNode }>) => (
@@ -31,6 +33,7 @@ vi.mock('./AppsAccordion', async (importOriginal) => ({
       Hide Netflix
     </button>
   ),
+  useAppRow: () => ({ open: row.open, reveal: row.reveal }),
 }));
 
 const NOT_CONNECTED: ConnectionStatus = {
@@ -166,7 +169,13 @@ const statusPolls = () =>
   fetchMock.mock.calls.filter(([url]) => url === '/api/connections/netflix')
     .length;
 
+/** The open row's tint layer (Netflix's colours) */
+const tint = (container: HTMLElement) =>
+  container.querySelector('[class*="--card-brand"]') as HTMLElement;
+
 beforeEach(() => {
+  row.open = true;
+  row.reveal.mockReset();
   fetchMock.mockReset();
   refresh.mockReset();
   sendMessage.mockReset();
@@ -197,7 +206,7 @@ describe('ServicePanel', () => {
 
   it('starts the pairing in the card on Connect', async () => {
     serve();
-    await show(
+    const { container } = await show(
       <ServicePanel
         browser={browser}
         service="netflix"
@@ -213,8 +222,8 @@ describe('ServicePanel', () => {
     expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
     expect(screen.getByText('Waiting for the extension')).toBeTruthy();
     expect(screen.getByText(/^Valid for/)).toBeTruthy();
-    // Pairing is not live: no red panel, the pill still says Available
-    expect(screen.getByText('Available')).toBeTruthy();
+    // Pairing is not live: no red panel
+    expect(tint(container).className).toContain('opacity-0');
   });
 
   it('says so when no code comes back', async () => {
@@ -236,11 +245,11 @@ describe('ServicePanel', () => {
   });
 
   it('waits for the first sync on a fresh link, neutral like Plex', async () => {
-    await show(
+    const { container } = await show(
       <ServicePanel browser={browser} service="netflix" status={CONNECTED} />,
     );
     expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
-    expect(screen.getByText('Available')).toBeTruthy();
+    expect(tint(container).className).toContain('opacity-0');
     expect(screen.getByText('Dark')).toBeTruthy();
     expect(
       screen.getByText('Koen · 2,542 episodes in its history'),
@@ -278,11 +287,12 @@ describe('ServicePanel', () => {
 
   it('turns live once a sync has run', async () => {
     const synced = { ...CONNECTED, lastSyncedAt: 1_763_100_000_000 };
-    await show(
+    const { container } = await show(
       <ServicePanel browser={browser} service="netflix" status={synced} />,
     );
     expect(screen.getByText(/^Syncing · Koen · last sync/)).toBeTruthy();
-    expect(screen.getByText('Connected')).toBeTruthy();
+    // open and live: the row takes Netflix's colour
+    expect(tint(container).className).toContain('opacity-100');
   });
 
   it('disconnects behind a confirm, then shows the refreshed status', async () => {
@@ -727,7 +737,7 @@ describe('the pairing’s poll', () => {
 });
 
 describe('ServicePanel and the extension', () => {
-  it('draws ghosts, not “Not connected” or “Available”, until the extension answers', () => {
+  it('draws ghosts, not “Not connected”, until the extension answers', () => {
     render(
       <ServicePanel
         browser={browser}
@@ -739,10 +749,6 @@ describe('ServicePanel and the extension', () => {
     expect(
       screen.queryByRole('button', { name: 'Connect Netflix' }),
     ).toBeNull();
-    // The state pill is its box only, hidden from screen readers
-    expect(
-      screen.getByText('Available').closest('[aria-hidden="true"]'),
-    ).toBeTruthy();
   });
 
   it('is unavailable from the first paint where the extension can’t run', () => {
@@ -757,7 +763,6 @@ describe('ServicePanel and the extension', () => {
     );
     expect(sendMessage).not.toHaveBeenCalled();
     expect(screen.getByText('Not available in this browser')).toBeTruthy();
-    expect(screen.getByText('Unavailable')).toBeTruthy();
     expect(
       screen.getByText(
         'Netflix connects through the tvseri.es extension for Chrome on a computer.',
@@ -1139,6 +1144,44 @@ describe('ServicePanel and the extension', () => {
     expect(screen.getByText('Netflix signed you out · reconnect')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect again' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy();
+  });
+
+  it('offers Connect again on the shut row, which opens it and goes straight to the code', async () => {
+    serve(() => SIGNED_OUT);
+    row.open = false;
+    await show(
+      <ServicePanel browser={browser} service="netflix" status={SIGNED_OUT} />,
+    );
+    const step = screen.getByRole('button', { name: 'Connect again: Netflix' });
+    await act(async () => {
+      fireEvent.click(step);
+    });
+    // opened without pointing anywhere: the code takes the body
+    expect(row.reveal).toHaveBeenCalledWith(step, false);
+    expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
+  });
+
+  it('points at Add to Chrome instead when the extension is missing', async () => {
+    sendMessage.mockImplementation(() => undefined);
+    vi.stubGlobal('chrome', undefined);
+    row.open = false;
+    await show(
+      <ServicePanel browser={browser} service="netflix" status={SIGNED_OUT} />,
+    );
+    const step = screen.getByRole('button', { name: 'Connect again: Netflix' });
+    fireEvent.click(step);
+    expect(row.reveal).toHaveBeenCalledWith(step, true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves the next step to the body once the row is open', async () => {
+    await show(
+      <ServicePanel browser={browser} service="netflix" status={SIGNED_OUT} />,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Connect again: Netflix' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Connect again' })).toBeTruthy();
   });
 
   it('shows a later sign-out once the server has caught up with a relink', async () => {

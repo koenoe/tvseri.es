@@ -8,15 +8,14 @@ import SwapIn from '@/components/motion/SwapIn';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import useExtension from '@/lib/extension/useExtension';
 import { connectedService } from '../../_lib/services';
-import { appSurface, statePill } from '../_lib/appState';
+import { isLive } from '../_lib/appState';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
-import AppCard from './AppCard';
-import AppHeader from './AppHeader';
-import { PILL_GHOST } from './AppHeaderGhost';
-import AppPill from './AppPill';
+import AppRow from './AppRow';
 import { AppBody, AppToggle } from './AppsAccordion';
+import AppTint from './AppTint';
 import { BODY_STACK_CLASS } from './layout';
+import { ServiceRowTrail } from './RowTrails';
 import ServiceBody from './ServiceBody';
 import { ServiceProvider } from './ServiceContext';
 import ServicePairingBody from './ServicePairingBody';
@@ -25,16 +24,19 @@ import useFirstSyncLanded from './useFirstSyncLanded';
 import usePairing from './usePairing';
 
 /**
- * The first sync's ring round the card: outside its clipped box, in its
- * corners, grown 2% (8% of a card this wide would reach the next one).
+ * The first sync's ring round the row and its body: 2px inside the list
+ * that clips it, grown 2% (8% of a row this wide would reach the next).
  * None with reduced motion, as `FlashTarget`'s
  */
-const FIRST_SYNC_RING = 'rounded-[20px] motion-reduce:hidden';
+const FIRST_SYNC_RING = 'inset-0.5 rounded-18 motion-reduce:hidden';
+
+const NO_MARKS: ReadonlyArray<number> = [];
 
 /**
- * A streaming service card's client half. Colour means data is flowing, so
- * a fresh link stays neutral until the first sync. This owns the pairing,
- * whose polled link stands in until the server's status shows it.
+ * A streaming service's row and body, the client half. Colour means data
+ * is flowing, so a fresh link stays neutral until the first sync. This owns
+ * the pairing, whose polled link stands in until the server's status shows
+ * it.
  */
 export default function ServicePanel({
   activity = null,
@@ -44,6 +46,7 @@ export default function ServicePanel({
   review = null,
   service: id,
   status: loaded,
+  weekMarks = NO_MARKS,
 }: Readonly<{
   /** The live card's spotlight, week and list (server-rendered), once synced */
   activity?: ReactNode;
@@ -57,6 +60,8 @@ export default function ServicePanel({
   review?: ReactNode;
   service: ConnectionService;
   status: ServiceCardStatus;
+  /** When this week's marks were watched (`serviceCardPlan`) */
+  weekMarks?: ReadonlyArray<number>;
 }>) {
   const service = connectedService(id);
   const signedOut = loaded.connected && loaded.status === 'signed-out';
@@ -72,36 +77,14 @@ export default function ServicePanel({
     extension.check,
   );
   const look = serviceLook(state);
-  // The whole history just landed: the card rings once as the live
+  // The whole history just landed: the row rings once as the live
   // activity rises in (the status dot pops with its new line)
   const firstSync = useFirstSyncLanded(
     status?.lastSyncedAt ?? null,
     status?.connected === true,
   );
-  const surface = appSurface(look);
-  const unavailable = surface === 'unavailable';
-
-  // Until the ping answers, the state pill's box only: never a wrong word
-  const statePillNode =
-    state === 'checking' ? (
-      <span aria-hidden="true" className={PILL_GHOST}>
-        {statePill(look)}
-      </span>
-    ) : (
-      <AppPill brand={id} variant={surface}>
-        {statePill(look)}
-      </AppPill>
-    );
-  const pills = (
-    <>
-      {statePillNode}
-      {service.facts.map((fact) => (
-        <AppPill brand={id} key={fact}>
-          {fact}
-        </AppPill>
-      ))}
-    </>
-  );
+  const live = isLive(look);
+  const unavailable = look === 'unavailable';
   const statusLine = (
     <ServiceStatusLine
       lastSyncedAt={status?.lastSyncedAt ?? null}
@@ -136,6 +119,17 @@ export default function ServicePanel({
     />
   );
   const tile = <AppTile app={id} muted={unavailable} />;
+  const trail = (
+    <ServiceRowTrail
+      extension={extension.check}
+      onConnect={pairing.connect}
+      state={state}
+      sync={status?.sync ?? null}
+      syncNow={syncNow}
+      toReview={status?.unresolvedCount}
+      weekMarks={weekMarks}
+    />
+  );
   // Connect, the code, the link: each replaces the last in place (Disconnect
   // swaps back to Connect, the card staying open)
   let stage = 'idle';
@@ -147,27 +141,19 @@ export default function ServicePanel({
 
   return (
     <ServiceProvider service={id}>
-      {/* The ring sits beside the card: the card clips what passes its edge */}
-      <div className="relative">
-        <AppCard brand={id} surface={surface}>
-          <AppHeader
-            name={service.name}
-            pills={pills}
-            status={statusLine}
-            tile={tile}
-          >
-            <AppToggle app={id} name={service.name} />
-          </AppHeader>
-          <AppBody app={id}>
-            <SwapIn className={BODY_STACK_CLASS} swapKey={stage}>
-              {body}
-            </SwapIn>
-          </AppBody>
-        </AppCard>
-        {firstSync === 0 ? null : (
-          <FlashRing className={FIRST_SYNC_RING} grow={1.02} key={firstSync} />
-        )}
-      </div>
+      {/* Behind and round the row and its body, in the list's item */}
+      <AppTint app={id} live={live} />
+      {firstSync === 0 ? null : (
+        <FlashRing className={FIRST_SYNC_RING} grow={1.02} key={firstSync} />
+      )}
+      <AppRow name={service.name} status={statusLine} tile={tile} trail={trail}>
+        <AppToggle app={id} name={service.name} />
+      </AppRow>
+      <AppBody app={id}>
+        <SwapIn className={BODY_STACK_CLASS} swapKey={stage}>
+          {body}
+        </SwapIn>
+      </AppBody>
     </ServiceProvider>
   );
 }

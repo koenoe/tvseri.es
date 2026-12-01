@@ -26,10 +26,8 @@ export const APPLE_TV: ConnectedService = {
     syncRunning: 'Syncing your Apple TV+ viewing now…',
   },
   dot: 'rounded-full bg-appletv',
-  facts: ['Chrome extension'],
   hairline: 'border-appletv/18',
   id: 'appletv',
-  pill: 'bg-appletv text-black',
   site: 'tv.apple.com',
   // Apple's silver is near white: a lighter tint than the coloured brands'
   surface: `[--card-brand:var(--color-appletv)] [--card-ground:#18181a] ${PALE_TINT}`,

@@ -4,6 +4,15 @@
 
 import type { Glyph, ToggleGlyph } from './types';
 
+export const alertGlyph: Glyph = {
+  outline: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v4M12 16h.01" />
+    </>
+  ),
+};
+
 export const arrowDownGlyph: Glyph = {
   outline: <path d="M12 5v14M19 12l-7 7-7-7" />,
 };

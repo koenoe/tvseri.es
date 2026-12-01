@@ -30,11 +30,9 @@ export const PRIME_VIDEO: ConnectedService = {
     syncRunning: 'Syncing your Prime Video history now…',
   },
   dot: 'rounded-full bg-prime',
-  facts: ['Chrome extension'],
   hairline: 'border-prime/18',
   id: 'prime',
   // White on Prime blue is under 4.5:1: dark text, as Plex's gold pill
-  pill: 'bg-prime text-[#00141c]',
   site: SITE,
   surface: `[--card-brand:var(--color-prime)] [--card-ground:#141d22] ${BRAND_TINT}`,
 };

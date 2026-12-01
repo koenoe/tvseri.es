@@ -13,7 +13,7 @@ import { PRIMARY_BUTTON } from '../../_lib/appButtons';
 import FlashTarget from './motion/NeedsYouFlash';
 import { useConnectedService } from './ServiceContext';
 
-const ROW = 'flex flex-wrap items-center gap-2';
+const ROW = 'flex flex-wrap items-center gap-3';
 
 /**
  * Connect, once the extension is installed. Without it (or with one too old

@@ -19,8 +19,8 @@ import SetupSteps from './SetupSteps';
 import type { Countdown } from './usePairing';
 
 /**
- * The code (and why it couldn't link) stands 24px clear of the steps: the
- * body's 16px gap and 8px more; the confirm block keeps the gap alone
+ * The code (and why it couldn't link) stands 28px clear of the steps: the
+ * body's 20px gap and 8px more; the confirm block keeps the gap alone
  */
 const CODE_GROUP = 'flex flex-col gap-4';
 const CODE_GROUP_BEFORE_STEPS = `${CODE_GROUP} mb-2`;
@@ -134,7 +134,7 @@ export default function ServicePairingBody({
       {/* Focus arrives on Cancel from a press (Connect, Get a new code):
           Enter held there mustn't press it too */}
       <div
-        className="flex flex-wrap items-center gap-2"
+        className="flex flex-wrap items-center gap-3"
         data-pairing=""
         onKeyDownCapture={ignoreKeyRepeat}
       >

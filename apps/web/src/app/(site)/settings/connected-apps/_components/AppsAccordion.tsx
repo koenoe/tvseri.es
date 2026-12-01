@@ -117,6 +117,8 @@ const FOLD_MS = FOLD_OPEN_TIMING.height.duration * 1000;
  * A row's open state and its next step's way in (`RowTrailView`): `reveal`
  * opens the row, holding the pressed row in place as the toggle does, and
  * with `flash` rings the body's matching action once the fold has ended.
+ * The pressed step leaves with the row open: focus it held goes to the
+ * row's toggle, the way into the body.
  */
 export function useAppRow(app: AppBrand): Readonly<{
   open: boolean;
@@ -127,6 +129,9 @@ export function useAppRow(app: AppBrand): Readonly<{
     (pressed: Element, flash: boolean) => {
       holdInPlace(pressed, FOLD_MS);
       reveal(app, flash);
+      if (pressed.contains(document.activeElement)) {
+        document.getElementById(appToggleId(app))?.focus();
+      }
     },
     [app, reveal],
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ConnectionService } from '@tvseri.es/schemas';
+import type { ConnectionService, ConnectionStatus } from '@tvseri.es/schemas';
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 
 /**
@@ -50,4 +50,24 @@ export function useReviewCount(service: ConnectionService): number | undefined {
     () => counts.get(service),
     () => undefined,
   );
+}
+
+/**
+ * What waits for review: the list as it stands (fixes before the server
+ * has them), else the server's count plus what the last sync couldn't
+ * keep; never what the run left, which goes stale. Undefined when neither
+ * is known.
+ */
+export function useLiveReviewCount(
+  service: ConnectionService,
+  toReview: number | undefined,
+  sync: ConnectionStatus['sync'],
+): number | undefined {
+  const live = useReviewCount(service);
+  if (live !== undefined) {
+    return live;
+  }
+  return toReview === undefined
+    ? undefined
+    : toReview + (sync?.unresolvedOverflow ?? 0);
 }

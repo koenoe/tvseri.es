@@ -1,7 +1,4 @@
-import type { ReactNode } from 'react';
-
-import { PLEX_BRAND } from '../../_lib/plexBrand';
-import AppHeaderGhost, { APP_CARD_GHOST_CLASS } from './AppHeaderGhost';
+import AppRowGhost from './AppRowGhost';
 import PlexStatusLine from './PlexStatusLine';
 
 /** Which shape shows: `data-plex` on <html> (pre-paint, `lib/viewer/htmlHints.ts`). */
@@ -12,40 +9,28 @@ const SHOWN = {
   wait: 'hidden [html[data-plex=wait]_&]:block',
 } as const;
 
-/** The closed Plex card's header: the three pills, Open */
-function HeaderGhost({
-  state,
-  status,
-}: Readonly<{ state: string; status?: ReactNode }>) {
-  const pills = [state, ...PLEX_BRAND.facts];
-  return (
-    <div className={APP_CARD_GHOST_CLASS}>
-      <AppHeaderGhost name="Plex" pills={pills} status={status} />
-    </div>
-  );
-}
-
 const NONE_STATUS = <PlexStatusLine lastReceivedAt={null} state="none" />;
 const WAIT_STATUS = <PlexStatusLine lastReceivedAt={null} state="wait" />;
 
 /**
- * The Plex card while its status loads: its header only, since it starts
- * closed (it opens on a press). The words are the state this browser last
- * saw (`data-plex` on <html>, picked by CSS before the first paint); not
- * connected without a hint. Inert.
+ * The Plex row while its status loads: shut (it opens on a press). Its
+ * status is the words this browser last saw where they are fixed (`data-plex`
+ * on <html>, picked by CSS before the first paint): Not connected without a
+ * hint, Waiting for the first scrobble; a line while receiving, whose time
+ * is the state that's loading.
  */
 export default function PlexSkeleton() {
   return (
-    <div aria-hidden="true" inert>
+    <>
       <div className={SHOWN.none}>
-        <HeaderGhost state="Available" status={NONE_STATUS} />
+        <AppRowGhost name="Plex" status={NONE_STATUS} />
       </div>
       <div className={SHOWN.wait}>
-        <HeaderGhost state="Available" status={WAIT_STATUS} />
+        <AppRowGhost name="Plex" status={WAIT_STATUS} />
       </div>
       <div className={SHOWN.on}>
-        <HeaderGhost state="Connected" />
+        <AppRowGhost name="Plex" />
       </div>
-    </div>
+    </>
   );
 }

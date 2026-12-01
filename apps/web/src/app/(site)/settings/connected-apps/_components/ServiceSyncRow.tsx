@@ -22,9 +22,10 @@ import {
 } from '../_lib/serviceSync';
 import { defaultSince, type SyncScopeChoice } from '../_lib/syncScope';
 import { syncConnection } from '../actions';
+import { PART_FOLD_BELOW, PART_GAP_BELOW } from './layout';
 import FlashTarget from './motion/NeedsYouFlash';
 import OptionRow from './OptionRow';
-import { useReviewCount } from './reviewCount';
+import { useLiveReviewCount } from './reviewCount';
 import { useConnectedService } from './ServiceContext';
 import ServiceScopeRow from './ServiceScopeRow';
 import useSyncRefresh from './useSyncRefresh';
@@ -97,14 +98,6 @@ function SyncLineText({ line }: Readonly<{ line: SyncLine }>) {
 }
 
 /**
- * The scope row folds out with its own gap: it draws the gap under it
- * (`pb-4`) and takes the parent's back (`-mb-4`), so nothing jumps when it
- * has gone.
- */
-const SCOPE_FOLD = '-mb-4';
-const SCOPE_GAP = 'pb-4';
-
-/**
  * The card's Sync row: when the last sync ran, what it did (or why it
  * failed, or that one is running, with its counts so far) and Sync now when
  * allowed. While a sync runs the card refreshes itself and its counts roll.
@@ -144,14 +137,7 @@ export default function ServiceSyncRow({
     [resumeFrom, scope],
   );
   useSyncRefresh(service.id, sync);
-  // The list below as it stands (fixes before the server has them), else
-  // the server's count; never what the run left, which goes stale
-  const live = useReviewCount(service.id);
-  const reviewCount =
-    live ??
-    (toReview === undefined
-      ? undefined
-      : toReview + (sync?.unresolvedOverflow ?? 0));
+  const reviewCount = useLiveReviewCount(service.id, toReview, sync);
   const line = syncLine(service, sync, reconnecting, reviewCount);
   const spoken = syncing
     ? (line.lead ?? '')
@@ -175,8 +161,8 @@ export default function ServiceSyncRow({
     <>
       <AnimatePresence initial={false}>
         {asks ? (
-          <FoldPresence className={SCOPE_FOLD} key="scope">
-            <div className={SCOPE_GAP}>
+          <FoldPresence className={PART_FOLD_BELOW} key="scope">
+            <div className={PART_GAP_BELOW}>
               <ServiceScopeRow
                 resumeFrom={resumeFrom}
                 scope={scope}

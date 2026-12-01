@@ -1,34 +1,94 @@
 /**
- * The Plex card's layout classes, shared by its client parts and the
- * placeholder (`PlexSkeleton`), which can't read values from a client module.
+ * Connected apps' layout classes, shared by the rows' client parts and their
+ * placeholders (server-rendered, which can't read values from a client
+ * module). The spacing is the boards' (Connected apps · motion, "Spacing").
  */
 
-/** The card's Open / Hide toggle (`AppToggle`) */
-export const APP_TOGGLE_CLASS =
-  'h-8 gap-1.5 px-3 max-xl:col-start-3 max-xl:row-start-1 max-md:row-start-2 max-md:self-start [&>svg]:size-[13px]';
+/** One kind of connection: its heading, then its list, 16px apart */
+export const APP_GROUP_CLASS = 'flex flex-col gap-4';
+
+/** A group's heading line: the title, and on its right how these connect */
+export const APP_GROUP_HEAD_CLASS =
+  'flex items-end justify-between gap-4 max-md:flex-col max-md:items-start max-md:gap-1';
+export const APP_GROUP_TITLE_CLASS = 'text-title-3';
+export const APP_GROUP_NOTE_CLASS = 'text-meta text-white/60';
 
 /**
- * The live toggle's reach: its press covers the whole header row
- * (`AppHeader` is its containing block), still one button for a keyboard
- * or a screen reader. Never on the placeholder's toggle face. No press
- * scale (`none`, not 1: any scale makes the button the reach's containing
- * block, shrinking it under the pointer mid-press, so the release misses).
+ * The inset list: one rounded box per group, its rows edge to edge with
+ * 1px dividers (as the extension's popup list). It clips the open row's
+ * tint to its corners.
+ */
+export const APP_LIST_CLASS =
+  'flex flex-col overflow-hidden rounded-20 bg-white/3.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]';
+
+/**
+ * One app in the list: its row and its body, the tint and the first
+ * sync's ring behind and round them. Every row after the first draws the
+ * divider above it.
+ */
+export const APP_ITEM_CLASS =
+  'relative isolate flex flex-col not-first:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]';
+
+/**
+ * The row: tile, name and status, the right side, the toggle. 84px at
+ * least (72 on a phone), so a status that loads into it moves nothing.
+ */
+export const APP_ROW_CLASS =
+  'relative flex min-h-21 items-center gap-5 px-6 py-4.5 max-md:min-h-18 max-md:gap-3.5 max-md:p-4';
+
+/** The name over its status line, taking the row's spare width */
+export const APP_ROW_TEXT_CLASS = 'flex min-w-0 flex-1 flex-col gap-1';
+export const APP_ROW_NAME_CLASS = 'text-body leading-6 font-semibold';
+
+/** The right side: 24px clear of the text (gap + 4), 16px between its parts */
+export const APP_ROW_TRAIL_CLASS = 'flex shrink-0 items-center gap-4 pl-1';
+
+/**
+ * The right side's facts and next step: none on a phone, where the app
+ * that needs the viewer opens itself instead
+ */
+export const APP_ROW_INFO_CLASS = 'flex items-center gap-4 max-md:hidden';
+
+/**
+ * The row's Open / Hide toggle (`AppToggle`), 32px with 14px sides; on a
+ * phone the chevron alone in a 40px circle, its words left to its name
+ */
+export const APP_TOGGLE_CLASS =
+  'h-8 gap-1.5 px-3.5 [&>svg]:size-[13px] max-md:size-10 max-md:bg-transparent max-md:px-0 max-md:[&>span]:hidden';
+
+/**
+ * The live toggle's reach: its press covers the whole row (`AppRow` is its
+ * containing block), still one button for a keyboard or a screen reader.
+ * Never on the placeholder's toggle face. No press scale (`none`, not 1:
+ * any scale makes the button the reach's containing block, shrinking it
+ * under the pointer mid-press, so the release misses). A row action sits
+ * above the reach as its own button (`relative`).
  */
 export const APP_TOGGLE_REACH_CLASS =
   'after:absolute after:inset-0 active:scale-none';
 
 /**
- * A stack spaced as the open card's body spaces its parts: a body stage
- * that swaps in (`ServicePanel`), the live activity's panel and list
+ * A stack spaced as the open row's body spaces its parts (20px): a body
+ * stage that swaps in (`ServicePanel`), the live activity's panel and list
  */
-export const BODY_STACK_CLASS = 'flex flex-col gap-4';
+export const BODY_STACK_CLASS = 'flex flex-col gap-5';
 
-/** The open card's body (`AppBody`) */
-export const APP_BODY_CLASS = `${BODY_STACK_CLASS} px-6 pb-6`;
+/**
+ * A part that folds in and out of the body draws the body's gap itself and
+ * takes the parent's back, so nothing jumps when it has gone: above it
+ * (`PART_FOLD_ABOVE` + `PART_GAP_ABOVE`) or below it
+ */
+export const PART_FOLD_ABOVE = '-mt-5';
+export const PART_GAP_ABOVE = 'pt-5';
+export const PART_FOLD_BELOW = '-mb-5';
+export const PART_GAP_BELOW = 'pb-5';
+
+/** The open row's body (`AppBody`), under the row's text */
+export const APP_BODY_CLASS = `${BODY_STACK_CLASS} px-6 pt-2 pb-7 max-md:px-4 max-md:pb-6`;
 
 /** The webhook URL's field (`UrlField`): a pill around its 32px pills (16 + 8) */
 export const URL_FIELD_CLASS =
-  'flex h-12 items-center gap-2 rounded-full bg-black/32 pr-2 pl-4 text-body-sm text-white/60';
+  'flex h-12 items-center gap-2 rounded-full bg-black/32 pr-2 pl-5 text-body-sm text-white/60';
 
 /** A field's ring on a neutral card (the URL, the link code) */
 export const FIELD_RING_CLASS =
@@ -37,7 +97,7 @@ export const FIELD_RING_CLASS =
 /** Pause scrobbling and Whose plays count (`PlexOptions`) */
 export const OPTIONS_CLASS = 'flex flex-col gap-4 border-white/7 border-y py-4';
 export const OPTION_ROW_CLASS =
-  'flex items-center gap-4 max-md:flex-wrap max-md:gap-y-3';
+  'flex items-center gap-6 max-md:flex-wrap max-md:gap-y-3';
 export const OPTION_TEXT_CLASS =
   'flex min-w-0 flex-1 flex-col gap-2 max-md:basis-[calc(100%-64px)]';
 export const OPTION_TITLE_CLASS = 'text-body-sm font-semibold';

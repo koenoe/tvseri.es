@@ -30,10 +30,8 @@ export const NETFLIX: ConnectedService = {
     syncRunning: 'Syncing your Netflix history now…',
   },
   dot: 'rounded-full bg-netflix',
-  facts: ['Chrome extension'],
   hairline: 'border-netflix/18',
   id: 'netflix',
-  pill: 'bg-netflix text-white',
   site: SITE,
   surface: `[--card-brand:var(--color-netflix)] [--card-ground:#241618] ${BRAND_TINT}`,
 };

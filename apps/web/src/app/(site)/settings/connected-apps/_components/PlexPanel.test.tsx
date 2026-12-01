@@ -18,7 +18,7 @@ vi.mock('../actions', () => ({
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast: vi.fn() }));
 
-/** The accordion the card needs: the body always shown, the toggle inert */
+/** The accordion the row needs: the body always shown (open), the toggle inert */
 vi.mock('./AppsAccordion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./AppsAccordion')>()),
   AppBody: ({ children }: Readonly<{ children: ReactNode }>) => (
@@ -29,6 +29,7 @@ vi.mock('./AppsAccordion', async (importOriginal) => ({
       Hide Plex
     </button>
   ),
+  useAppRow: () => ({ open: true, reveal: () => {} }),
 }));
 
 afterEach(() => {
@@ -48,6 +49,7 @@ const panel = (connected: boolean, lastReceivedAt: number | null = null) => (
     prefix="https://api.tvseri.es/webhooks/plex?token="
     scrobbles={null}
     urlWorks
+    weekMarks={[]}
   />
 );
 

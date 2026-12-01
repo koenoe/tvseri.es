@@ -105,6 +105,30 @@ export const fakeHbo = () => {
   const kindOf = (video: FakeVideo) =>
     video.videoType === 'MOVIE' ? 'feature' : 'episode';
 
+  /**
+   * The catalogue's lookups, built once per catalogue size: a night reads a
+   * market of about 20,000 videos in hundreds of requests, and sorting or
+   * indexing it again for each one was most of a test's time. Tests only
+   * add videos, so the size says when to rebuild.
+   */
+  let index: Readonly<{
+    byId: Map<string, FakeVideo>;
+    pages: Map<string, FakeVideo[]>;
+    size: number;
+    sorted: FakeVideo[];
+  }> | null = null;
+  const catalogue = () => {
+    if (index?.size !== state.videos.length) {
+      index = {
+        byId: new Map(state.videos.map((video) => [video.id, video])),
+        pages: new Map(),
+        size: state.videos.length,
+        sorted: [...state.videos].sort((a, b) => (a.id < b.id ? -1 : 1)),
+      };
+    }
+    return index;
+  };
+
   const listing = (url: URL) => {
     const type = url.searchParams.get('filter[videoType]');
     const gte = Date.parse(
@@ -121,14 +145,18 @@ export const fakeHbo = () => {
     if (page * size > PAGE_ROWS_CAP) {
       return error(400, 'invalid.parameter', 'page out of range');
     }
-    const rows = state.videos
-      .filter(
+    const { pages, sorted } = catalogue();
+    const key = `${type}|${gte}|${lt}`;
+    let rows = pages.get(key);
+    if (!rows) {
+      rows = sorted.filter(
         (video) =>
           video.videoType === type &&
           video.firstAvailable >= gte &&
           video.firstAvailable < lt,
-      )
-      .sort((a, b) => (a.id < b.id ? -1 : 1));
+      );
+      pages.set(key, rows);
+    }
     const totalPages = Math.min(
       Math.ceil(rows.length / size),
       PAGE_ROWS_CAP / size,
@@ -150,7 +178,11 @@ export const fakeHbo = () => {
 
   const naming = (url: URL) => {
     const ids = (url.searchParams.get('filter[id]') ?? '').split(',');
-    const videos = state.videos.filter(({ id }) => ids.includes(id));
+    const { byId } = catalogue();
+    const videos = ids.flatMap((id) => {
+      const video = byId.get(id);
+      return video ? [video] : [];
+    });
     const showIds = [
       ...new Set(videos.flatMap(({ showId }) => (showId ? [showId] : []))),
     ];
@@ -197,7 +229,7 @@ export const fakeHbo = () => {
     if (!signedIn || market !== state.homeMarket) {
       return json([]);
     }
-    const byId = new Map(state.videos.map((video) => [video.id, video]));
+    const { byId } = catalogue();
     const found = ids.flatMap((id) => {
       const marker = state.markers.get(id);
       const video = byId.get(id);
@@ -214,7 +246,7 @@ export const fakeHbo = () => {
   /** JSON:API, as the research recorded it: items in `included`, joined by id */
   const continueWatching = () => {
     const videos = state.continueWatching.flatMap((id) => {
-      const video = state.videos.find((each) => each.id === id);
+      const video = catalogue().byId.get(id);
       return video ? [video] : [];
     });
     const linked = state.continueWatchingShows;

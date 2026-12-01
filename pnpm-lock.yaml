@@ -764,11 +764,11 @@ importers:
   tools/load:
     devDependencies:
       '@aws-sdk/client-lambda':
-        specifier: ^3.1179.0
-        version: 3.1179.0
+        specifier: ^3.1181.0
+        version: 3.1181.0
       '@aws-sdk/client-sqs':
-        specifier: ^3.1179.0
-        version: 3.1179.0
+        specifier: ^3.1181.0
+        version: 3.1181.0
       '@openauthjs/openauth':
         specifier: 0.4.3
         version: 0.4.3(patch_hash=a8c2a788eb0a89596aa5b80126b5314ae421e5dd8202125d8132de8fb7730aa5)(arctic@2.3.4)(hono@4.13.23)
@@ -809,10 +809,6 @@ packages:
     resolution: {integrity: sha512-DpKyuJBK6UD4Zo0IxlfZDcWHQoZydPD0ckn8dnJR2fjfnQhpCoGAqhU8o+e9MnvF0hDiU91llXQqIHYFhD0xVw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-lambda@3.1179.0':
-    resolution: {integrity: sha512-qheF9Oo61bsFC/PfXYA57sbd5/r/tSryVgZyumqpJzlXFQALIr4he6zkDBFmgdgam+xL7egQZwweK8Y82DBxUw==}
-    engines: {node: '>=20.0.0'}
-
   '@aws-sdk/client-lambda@3.1181.0':
     resolution: {integrity: sha512-5qvZ+PqDmVzxmckAszAlXKVoSL11RlS6+YcNitA02cmRUP+4B5zk2e5RvDgmom+bRpO2hlCcC/84OzX+7YBEkQ==}
     engines: {node: '>=20.0.0'}
@@ -823,10 +819,6 @@ packages:
 
   '@aws-sdk/client-sns@3.1181.0':
     resolution: {integrity: sha512-usmX1AGDG07uEYH8xnDpVeNM9Qh3gAGuXzXA+j2Shpf4WTJEEBEb6dSKWpnkmvLwWRT7hqbMQ3C0NCjy/udR+A==}
-    engines: {node: '>=20.0.0'}
-
-  '@aws-sdk/client-sqs@3.1179.0':
-    resolution: {integrity: sha512-chfuUD5ViDyH1kKJcGS2pefPn+7zttOBzJLVlzMowE8sB0goMgqXczfC5OmCRp4L+hpcKzdP/dLSl3YPctEQvQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-sqs@3.1181.0':
@@ -4934,17 +4926,6 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-lambda@3.1179.0':
-    dependencies:
-      '@aws-sdk/core': 3.981.2
-      '@aws-sdk/credential-provider-node': 3.972.99
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.41.1
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
   '@aws-sdk/client-lambda@3.1181.0':
     dependencies:
       '@aws-sdk/core': 3.981.2
@@ -4972,18 +4953,6 @@ snapshots:
     dependencies:
       '@aws-sdk/core': 3.981.2
       '@aws-sdk/credential-provider-node': 3.972.99
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.41.1
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
-  '@aws-sdk/client-sqs@3.1179.0':
-    dependencies:
-      '@aws-sdk/core': 3.981.2
-      '@aws-sdk/credential-provider-node': 3.972.99
-      '@aws-sdk/middleware-sdk-sqs': 3.972.51
       '@aws-sdk/types': 3.975.1
       '@smithy/core': 3.41.1
       '@smithy/fetch-http-handler': 5.8.1

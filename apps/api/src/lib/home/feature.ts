@@ -17,6 +17,7 @@ import {
 } from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
 import { hasTimeForAnother } from '@/lib/deadline';
+import { getSeriesFactsReport } from '@/lib/seriesFacts';
 import { fetchDiscoverTvSeries } from '@/lib/tmdb/discover';
 import {
   fetchTvSeriesEpisodeStills,
@@ -103,18 +104,26 @@ const binge = async (
   const pool = await fetchTopPool();
   const picks = choicesFrom(pool, rotationIndex(date, pool.length, 'binge'));
   const [pick] = picks;
-  const series = pick && (await getShow(pick.id));
-  if (!series || series.numberOfEpisodes === 0) {
+  // The facts' runtime is the mean of every episode's own: the last aired
+  // one alone is often a long finale. Without facts, that last one stands in
+  const [series, { facts, failed }] = await Promise.all([
+    pick && getShow(pick.id),
+    getSeriesFactsReport(picks.map((choice) => choice.id)),
+  ]);
+  report(failed.size);
+  const runtimeFor = (show: TvSeries) =>
+    facts.get(show.id)?.episodeRuntime || runtimeOf(show);
+  if (!pick || !series || series.numberOfEpisodes === 0) {
     return undefined;
   }
-  const episodeRuntime = runtimeOf(series);
+  const episodeRuntime = runtimeFor(series);
   const merged = { ...pick, ...series, backdropImage: pick.backdropImage };
   const others = await mapSettledPartial(picks.slice(1), async (other) => {
     const details = await getShow(other.id);
     return details
       ? bingeShowOf(
           { ...other, ...details, backdropImage: other.backdropImage },
-          runtimeOf(details),
+          runtimeFor(details),
         )
       : undefined;
   });

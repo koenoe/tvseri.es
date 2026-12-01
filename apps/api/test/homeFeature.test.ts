@@ -216,6 +216,39 @@ describe('GET /home/feature', () => {
     });
   });
 
+  it("times the binge by the episodes' own runtimes, not the last one's", async () => {
+    // A 94-minute series finale; every other episode runs 60
+    const sixties = (season: number) => ({
+      episodes: Array.from({ length: 8 }, (_, i) => ({
+        episode_number: i + 1,
+        runtime: season === 2 && i === 7 ? 94 : 60,
+      })),
+    });
+    for (const id of [1, 2, 3, 4, 5]) {
+      const base = details(id);
+      onTmdb(`/tv/${id}`, {
+        ...base,
+        last_episode_to_air: { ...base.last_episode_to_air, runtime: 94 },
+        'season/1': sixties(1),
+        'season/2': sixties(2),
+      });
+    }
+
+    let binge: FeatureOfTheDay['feature'] | undefined;
+    for (const date of [
+      '2026-11-12',
+      '2026-11-13',
+      '2026-11-14',
+      '2026-11-15',
+    ]) {
+      const result = (await feature(date)).body.feature;
+      if (result.kind === 'binge') binge = result;
+    }
+
+    // (15 × 60 + 94) / 16 = 62
+    expect(binge).toMatchObject({ episodeRuntime: 62, totalMinutes: 992 });
+  });
+
   it('cached per day and medium at the CDN', async () => {
     const { cacheControl } = await feature('2026-11-12');
 

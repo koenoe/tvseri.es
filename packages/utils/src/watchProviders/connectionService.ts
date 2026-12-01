@@ -15,7 +15,7 @@ import {
 type Named = Readonly<{ id: number; name: string }>;
 
 /** A connectable service as a TMDB watch provider (what a sync writes, what linking adds) */
-export type ConnectionProvider = Named & Readonly<{ logoPath: string }>;
+type ConnectionProvider = Named & Readonly<{ logoPath: string }>;
 
 /** Each connectable service's TMDB provider */
 export const CONNECTION_PROVIDERS: Readonly<

@@ -1,0 +1,153 @@
+import { DURATION_BUCKETS, type DurationBucket } from '@tvseri.es/schemas';
+import { notFound } from 'next/navigation';
+import { type ReactNode, Suspense } from 'react';
+
+import { clockGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
+import MetaItem from '@/components/ui/meta/MetaItem';
+import MetaRow from '@/components/ui/meta/MetaRow';
+import RowSkeleton from '@/components/ui/row/RowSkeleton';
+import { isUnavailable } from '@/lib/cache/unavailable';
+import { pluralCapped } from '@/lib/format/text';
+
+import {
+  getDurationPage,
+  getDurationTiles,
+} from '../../../_discover/data/duration';
+import {
+  LandingCrumb,
+  LandingEndCard,
+  LandingLine,
+  LandingPage,
+  LandingRow,
+  LandingRowSlot,
+  LandingSections,
+  LandingShell,
+  LandingShowCountSkeleton,
+  LandingTitle,
+  PlainHeadingSkeleton,
+  PlainHeroFrame,
+  type RowLoader,
+  toRowShow,
+} from '../../../_discover/landing';
+import { DURATION_TILES } from '../../../discover/_data/hubTiles';
+
+const TITLE_ID = 'duration-title';
+const LIST_ID = 'duration-list';
+const LIST_TITLE = 'Most watched now';
+const LIST_SUBTITLE = 'TMDB’s most popular first';
+
+/** The page's ground: the site's own (a length has no colour of its own) */
+const GROUND = '#1c2223';
+
+const crumb = <LandingCrumb href="/discover#duration" label="Duration" />;
+
+/** The length a slug names, or null */
+export const durationEntryOf = (slug: string) =>
+  DURATION_BUCKETS.includes(slug as DurationBucket)
+    ? DURATION_TILES[slug as DurationBucket]
+    : null;
+
+function HeroFrame({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <PlainHeroFrame crumb={crumb} labelledBy={TITLE_ID}>
+      {children}
+    </PlainHeroFrame>
+  );
+}
+
+const listSkeleton = (
+  <RowSkeleton id={LIST_ID} look="landing" title={LIST_TITLE} />
+);
+
+/** The page before the slug is known: no colour of its own, the frame and every section's place */
+export function DurationLandingShell() {
+  return (
+    <LandingShell>
+      <HeroFrame>
+        <PlainHeadingSkeleton id={TITLE_ID} />
+      </HeroFrame>
+      <LandingSections placeholder>
+        {listSkeleton}
+        <LandingEndCard line="Try another length next." title="" titleGhost />
+      </LandingSections>
+    </LandingShell>
+  );
+}
+
+/** How many series fit, from the hub's tiles (`GET /duration`, cached) */
+async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
+  const tiles = await getDurationTiles();
+  const tile = isUnavailable(tiles)
+    ? undefined
+    : tiles.find((item) => item.bucket === bucket);
+  if (!tile) {
+    return <LandingShowCountSkeleton look="failed" />;
+  }
+  const { noun } = DURATION_TILES[bucket];
+  return (
+    <MetaItem icon={seasonGlyph}>
+      {pluralCapped(tile.count, noun, noun)}
+    </MetaItem>
+  );
+}
+
+/** The list's shows: the tile's daily list, as many as it holds (up to 20) */
+const listLoader =
+  (bucket: DurationBucket): RowLoader =>
+  async () => {
+    const page = await getDurationPage(bucket);
+    return isUnavailable(page)
+      ? page
+      : { kind: 'shows', shows: page.items.map(toRowShow) };
+  };
+
+/** "Under 6 hours" → "That’s under 6 hours"; "The long haul" → "That’s the long haul" */
+const endTitle = (name: string) =>
+  `That’s ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+
+/**
+ * `/duration/{length}`: the length's name, its range and count, one plain
+ * line, then its list of series as a poster row, and the end card.
+ */
+export default async function DurationLanding({
+  params,
+}: Readonly<{ params: Promise<{ slug: string }> }>) {
+  const { slug } = await params;
+  const entry = durationEntryOf(slug);
+  if (!entry) {
+    notFound();
+  }
+  const bucket = slug as DurationBucket;
+  const loaders = [listLoader(bucket)];
+  return (
+    <LandingPage ground={GROUND}>
+      <HeroFrame>
+        <LandingTitle id={TITLE_ID} name={entry.name}>
+          {entry.name}
+        </LandingTitle>
+        <MetaRow className="mt-2">
+          <MetaItem icon={clockGlyph}>{entry.range}</MetaItem>
+          <Suspense fallback={<LandingShowCountSkeleton />}>
+            <DurationCount bucket={bucket} />
+          </Suspense>
+        </MetaRow>
+        <LandingLine>{entry.about}</LandingLine>
+      </HeroFrame>
+      <LandingSections>
+        <LandingRowSlot id={LIST_ID} title={LIST_TITLE}>
+          <LandingRow
+            id={LIST_ID}
+            index={0}
+            loaders={loaders}
+            subtitle={LIST_SUBTITLE}
+            title={LIST_TITLE}
+          />
+        </LandingRowSlot>
+        <LandingEndCard
+          line="Try another length next."
+          title={endTitle(entry.name)}
+        />
+      </LandingSections>
+    </LandingPage>
+  );
+}

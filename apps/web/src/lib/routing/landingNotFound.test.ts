@@ -1,4 +1,5 @@
 import { LANDING_SLUGS, LANDING_TYPES } from '@tvseri.es/constants';
+import { DURATION_BUCKETS } from '@tvseri.es/schemas';
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 import { describe, expect, it } from 'vitest';
 
@@ -19,8 +20,14 @@ const isStatic404 = (url: string) =>
   );
 
 describe('LANDING_NOT_FOUND_REWRITES', () => {
-  it('has one rewrite per landing type', () => {
-    expect(LANDING_NOT_FOUND_REWRITES).toHaveLength(LANDING_TYPES.length);
+  it('has one rewrite per landing type, and one for the Duration landings', () => {
+    expect(LANDING_NOT_FOUND_REWRITES).toHaveLength(LANDING_TYPES.length + 1);
+  });
+
+  it('leaves each Duration landing to its page', () => {
+    for (const bucket of DURATION_BUCKETS) {
+      expect(isStatic404(`/duration/${bucket}`), bucket).toBe(false);
+    }
   });
 
   it('leaves every landing slug to its page', () => {
@@ -50,6 +57,8 @@ describe('LANDING_NOT_FOUND_REWRITES', () => {
     '/decade/2010',
     '/language/zz',
     '/language/jap',
+    '/duration/two-weekends',
+    '/duration/under-6-hours-x',
     '/genre/%3Cscript%3E',
   ])('serves the static 404 for %s', (url) => {
     expect(isStatic404(url)).toBe(true);
@@ -79,6 +88,7 @@ describe('LANDING_NOT_FOUND_REWRITES', () => {
       '/genre',
       '/country',
       '/language',
+      '/decade',
       '/discover',
       '/genre/crime/x',
       '/1396',

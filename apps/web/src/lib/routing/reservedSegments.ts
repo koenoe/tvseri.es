@@ -16,6 +16,8 @@ export const RESERVED_SEGMENTS = [
   'decade',
   'dev',
   'discover',
+  // Discover's length landings (`/duration/one-season`)
+  'duration',
   // the Chrome extension's page
   'extension',
   'genre',
@@ -59,6 +61,7 @@ const OWN_SUBPATHS: Readonly<Record<string, ReadonlyArray<string> | 'slug'>> = {
   decade: 'slug',
   dev: ['home', 'style-guide'],
   discover: [],
+  duration: 'slug',
   extension: [],
   genre: 'slug',
   language: 'slug',

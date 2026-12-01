@@ -27,4 +27,15 @@ describe('IndexPage', () => {
     ).toBeGreaterThanOrEqual(NETWORKS.length);
     expect(document.body.textContent).toContain(`${NETWORKS.length} networks`);
   });
+
+  it('decade: every decade as a chip, its title and count, with no API read', () => {
+    render(<IndexPage kind="decade" />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Decades',
+    );
+    expect(
+      screen.getByRole('link', { name: '1990s' }).getAttribute('href'),
+    ).toBe('/decade/1990s');
+    expect(document.body.textContent).toContain('9 decades');
+  });
 });

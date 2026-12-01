@@ -2,6 +2,7 @@ import { LANDING_SLUGS } from '@tvseri.es/constants';
 import { formatGrouped } from '@tvseri.es/utils';
 import type { Metadata } from 'next';
 import {
+  calendarGlyph,
   globeGlyph,
   languageGlyph,
   variantTvGlyph,
@@ -16,14 +17,14 @@ import { countryNames } from '../data/countryNames';
 import { languageName } from '../data/languageName';
 
 import { INDEX_END_LINE } from '../landing';
-import { networkChips } from './indexChips';
+import { decadeChips, networkChips } from './indexChips';
 import LandingIndex, {
   LandingIndexChips,
   LandingIndexSkeleton,
 } from './LandingIndex';
 import { getIndexChips } from './lists';
 
-export type IndexKind = 'country' | 'language' | 'network';
+export type IndexKind = 'country' | 'decade' | 'language' | 'network';
 
 type IndexCopy = Readonly<{
   description: string;
@@ -43,6 +44,14 @@ const COPY: Readonly<Record<IndexKind, IndexCopy>> = {
     glyph: globeGlyph,
     noun: 'countries',
     title: 'Countries',
+  },
+  decade: {
+    description:
+      'Every decade with its own page on tvseri.es, from the 1940s to now: series by when they first aired.',
+    end: 'That’s every decade',
+    glyph: calendarGlyph,
+    noun: 'decades',
+    title: 'Decades',
   },
   language: {
     description:
@@ -83,7 +92,10 @@ const landingLabels = (kind: ListKind): ReadonlyArray<string> =>
     )
     .sort((a, b) => a.localeCompare(b, 'en'));
 
-type ListKind = Exclude<IndexKind, 'network'>;
+type ListKind = Exclude<IndexKind, 'decade' | 'network'>;
+
+/** The kinds whose chips are static: no API read */
+const STATIC_CHIPS = { decade: decadeChips, network: networkChips } as const;
 
 /** The count; when the list is unavailable, its place stays */
 async function Count({ kind }: Readonly<{ kind: ListKind }>) {
@@ -110,15 +122,16 @@ async function Chips({ kind }: Readonly<{ kind: ListKind }>) {
 }
 
 /**
- * `/country`, `/language`, `/network`: every landing of a kind as a chip.
- * Countries and languages are TMDB's list cut by the landing counts (cached
- * loaders, in the prerendered page); networks are `NETWORKS`, static.
+ * `/country`, `/language`, `/network`, `/decade`: every landing of a kind
+ * as a chip. Countries and languages are TMDB's list cut by the landing
+ * counts (cached loaders, in the prerendered page); networks (`NETWORKS`)
+ * and decades are static.
  */
 export default function IndexPage({ kind }: Readonly<{ kind: IndexKind }>) {
   const copy = COPY[kind];
   const end = { line: INDEX_END_LINE, title: copy.end };
-  if (kind === 'network') {
-    const chips = networkChips();
+  if (kind === 'decade' || kind === 'network') {
+    const chips = STATIC_CHIPS[kind]();
     const meta = `${formatGrouped(chips.length)} ${copy.noun}`;
     return (
       <LandingIndex

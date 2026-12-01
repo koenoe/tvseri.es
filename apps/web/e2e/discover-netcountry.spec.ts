@@ -163,6 +163,7 @@ test.describe('index pages', () => {
     ['/network', 'Networks'],
     ['/country', 'Countries'],
     ['/language', 'Languages'],
+    ['/decade', 'Decades'],
   ] as const) {
     test(`${path} is instant on an initial page load`, async ({
       page,

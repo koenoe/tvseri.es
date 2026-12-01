@@ -1,4 +1,5 @@
 import {
+  LANDING_SLUGS,
   type LandingType,
   landingFilter,
   NETWORKS,
@@ -10,8 +11,8 @@ import landingPath from '@/lib/routing/landingPath';
 import type { LandingChip } from '../landing';
 
 /**
- * The chips of the index pages `/country`, `/language` and `/network`: one
- * per landing, A to Z by English name.
+ * The chips of the index pages `/country`, `/language`, `/network` and
+ * `/decade`: one per landing, A to Z by English name (decades oldest first).
  */
 
 const byLabel = (a: LandingChip, b: LandingChip) =>
@@ -62,3 +63,10 @@ export const networkChips = (): ReadonlyArray<LandingChip> =>
     href: landingPath('network', network.slug),
     label: network.name,
   })).sort(byLabel);
+
+/** Every decade with a landing (`LANDING_SLUGS.decade`), oldest first */
+export const decadeChips = (): ReadonlyArray<LandingChip> =>
+  LANDING_SLUGS.decade.map((slug) => ({
+    href: landingPath('decade', slug),
+    label: slug,
+  }));

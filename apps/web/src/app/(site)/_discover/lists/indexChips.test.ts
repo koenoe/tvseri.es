@@ -1,7 +1,12 @@
 import { NETWORKS } from '@tvseri.es/constants';
 import { describe, expect, it } from 'vitest';
 
-import { chipsWithShows, landingSlugs, networkChips } from './indexChips';
+import {
+  chipsWithShows,
+  decadeChips,
+  landingSlugs,
+  networkChips,
+} from './indexChips';
 
 const entry = (code: string, englishName: string, name = englishName) => ({
   code,
@@ -66,5 +71,24 @@ describe('networkChips', () => {
     expect(labels).toEqual(
       [...labels].sort((a, b) => a.localeCompare(b, 'en')),
     );
+  });
+});
+
+describe('decadeChips', () => {
+  it('links every decade with a landing, oldest first', () => {
+    const chips = decadeChips();
+    expect(chips[0]).toEqual({ href: '/decade/1940s', label: '1940s' });
+    expect(chips.at(-1)).toEqual({ href: '/decade/2020s', label: '2020s' });
+    expect(chips.map((chip) => chip.label)).toEqual([
+      '1940s',
+      '1950s',
+      '1960s',
+      '1970s',
+      '1980s',
+      '1990s',
+      '2000s',
+      '2010s',
+      '2020s',
+    ]);
   });
 });

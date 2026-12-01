@@ -5,7 +5,7 @@ import { open } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
 
 /**
- * The Genre and Theme landings. The sample slugs
+ * The Genre, Theme and Duration landings. The sample slugs
  * (crime, dystopia) prerender at build: on a hard load their hero and first
  * rows are in the shell. A client navigation commits the route's App Shell
  * (Partial Prefetching: a link prefetches the shell every slug shares, the
@@ -65,7 +65,9 @@ test.describe('genre landing (/genre/[slug])', () => {
         'next-router-prefetch' in response.request().headers(),
     );
     await open(page, '/discover');
-    const tile = page.locator('a[href="/genre/crime"]').last();
+    const tile = page
+      .locator('#genre a[href="/genre/crime"]')
+      .filter({ visible: true });
     await tile.scrollIntoViewIfNeeded();
     await expect(tile).toBeVisible();
     await prefetched;
@@ -111,17 +113,14 @@ test.describe('theme landing (/theme/[slug])', () => {
     );
   });
 
-  test('is instant on a client navigation from the hub’s Theme lens', async ({
+  test('is instant on a client navigation from the hub’s Theme', async ({
     page,
   }) => {
     await open(page, '/discover');
-    await page
-      .getByRole('tablist', { name: 'Look at TV by' })
-      .getByRole('tab', { name: 'Theme' })
-      .click();
     const tile = page
-      .locator('#lenses')
+      .locator('#theme')
       .getByRole('link', { exact: true, name: 'Dystopia' });
+    await tile.scrollIntoViewIfNeeded();
     await expect(tile).toBeVisible();
     await instant(page, async () => {
       await tile.click();
@@ -154,6 +153,42 @@ test.describe('theme landing (/theme/[slug])', () => {
 
 // The shell once painted the designed ground, which the landing's own then
 // replaced: the server HTML holds one ground, the landing's.
+async function expectOneSeason(page: Page, timeout?: number) {
+  await expect(crumb(page, 'Duration')).toBeVisible({ timeout });
+  await expect(heading(page, 'One season')).toBeVisible({ timeout });
+  await expect(page.getByText('3,980 series')).toBeVisible({ timeout });
+  await expect(firstPoster(page, 'Most watched now')).toBeVisible({ timeout });
+}
+
+test.describe('duration landing (/duration/[slug])', () => {
+  test('is instant on an initial page load', async ({ page, baseURL }) => {
+    await instant(
+      page,
+      async () => {
+        await page.goto('/duration/one-season');
+        await expectOneSeason(page);
+      },
+      { baseURL },
+    );
+  });
+
+  test('is instant on a client navigation from the hub’s Duration', async ({
+    page,
+  }) => {
+    await open(page, '/discover');
+    const door = page
+      .locator('#duration')
+      .getByRole('link', { exact: true, name: 'One season' });
+    await expect(door).toBeVisible();
+    await instant(page, async () => {
+      await door.click();
+      await page.waitForURL((url) => url.pathname === '/duration/one-season');
+      await expect(crumb(page, 'Duration')).toBeVisible();
+    });
+    await expectOneSeason(page, afterRelease());
+  });
+});
+
 test('a landing’s ground is in its server HTML, the only one', async ({
   request,
 }) => {

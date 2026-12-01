@@ -17,7 +17,7 @@ import { decadeOf } from '../_data/loaders';
 
 const TITLE_ID = 'decade-title';
 
-const crumb = <LandingCrumb label="Decades" />;
+const crumb = <LandingCrumb href="/decade" label="Decades" />;
 
 /** The hero's frame: the crumb, then the title and meta line (`children`) */
 export function DecadeHeroFrame({

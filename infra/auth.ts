@@ -1,6 +1,7 @@
 /// <reference path="../.sst/platform/config.d.ts" />
 
 import { AUTH_EDGE_KEY_HEADER } from '../packages/constants/src/authEdge';
+import { alarmOnLogLine } from './alerts';
 import { productionReserved } from './concurrency';
 import { domain, zone } from './dns';
 import * as dynamo from './dynamo';
@@ -90,3 +91,15 @@ export const auth = new sst.aws.Auth('Auth', {
     },
   },
 });
+
+// Half the day's sign-in code emails are gone (DAILY_SENDS in
+// apps/auth/src/lib/sendLimits.ts): normal sign-ins never get near it, so
+// someone is likely spending the ceiling from many networks before email
+// sign-in pauses for everyone. The patched code provider logs this line once
+// a day at most.
+alarmOnLogLine(
+  'AuthCodeSendsHalf',
+  auth.nodes.issuer.apply((fn) => fn.nodes.function.loggingConfig.logGroup),
+  '"AUTH CODE SENDS HALF"',
+  'Half of the daily sign-in code emails are sent: likely abuse of the email sign-in',
+);

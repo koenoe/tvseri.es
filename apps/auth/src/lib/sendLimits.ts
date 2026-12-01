@@ -6,8 +6,9 @@ import { AUTH_EDGE_KEY_HEADER } from '@tvseri.es/constants';
  * spam limit, so nobody can have us mail any number of addresses. It's
  * well above what sign-ins need, so reaching it (which pauses email codes
  * for everyone until the next day; Google still works) takes a sustained
- * effort from many networks. The SES account has production access, with
- * a quota of 50,000 a day, far above it.
+ * effort from many networks (each sends at most 30 a day). Half of it
+ * raises an alarm (infra/auth.ts). The SES account has production access,
+ * with a quota of 50,000 a day, far above it.
  */
 export const DAILY_SENDS = 2000;
 

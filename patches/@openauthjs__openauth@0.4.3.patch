@@ -138,10 +138,10 @@ index 1b18009bfeaa09f2222e9df760dde0e4eb1d4326..3d58daef39c716cfbce3b98ec84626aa
      url.searchParams.set("error_description", oauth.description);
      return c.redirect(url.toString());
 diff --git a/dist/esm/provider/code.js b/dist/esm/provider/code.js
-index 7cee307550b3d50b49bd3054b517da0d9bd037f8..5a89f1322abf4ca41baaa4f43ff35a0ace7e2716 100644
+index 7cee307550b3d50b49bd3054b517da0d9bd037f8..706597c0f981924b8c90f658129d732fa227f763 100644
 --- a/dist/esm/provider/code.js
 +++ b/dist/esm/provider/code.js
-@@ -1,13 +1,73 @@
+@@ -1,13 +1,74 @@
  // src/provider/code.ts
 +// tvseri.es patch: every sent code is an item in the issuer storage,
 +// ["oauth:otp", claim, nonce] = { code, issuedAt } plus an attempt counter;
@@ -171,7 +171,8 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..5a89f1322abf4ca41baaa4f43ff35a0a
 +//   names (the app: the viewer's network); the day cap keeps any one
 +//   network to a small share of `config.dailySends`;
 +// - sends per UTC day in all (`config.dailySends`), so nobody can have us
-+//   mail any number of addresses.
++//   mail any number of addresses; reaching half of it logs one line for an
++//   alarm.
 +import { Storage } from "../storage/storage.js";
  import { generateUnbiasedDigits, timingSafeCompare } from "../random.js";
 +var CODE_TTL = 60 * 10;
@@ -215,7 +216,7 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..5a89f1322abf4ca41baaa4f43ff35a0a
        async function transition(c, next, fd, err) {
          await ctx.set(c, "provider", 60 * 60 * 24, next);
          const resp = ctx.forward(c, await config.request(c.req.raw, next, fd, err));
-@@ -27,25 +87,92 @@ function CodeProvider(config) {
+@@ -27,25 +88,99 @@ function CodeProvider(config) {
          if (action === "request" || action === "resend") {
            const claims = Object.fromEntries(fd);
            delete claims.action;
@@ -247,8 +248,15 @@ index 7cee307550b3d50b49bd3054b517da0d9bd037f8..5a89f1322abf4ca41baaa4f43ff35a0a
 +            return transition(c, fallback, fd, { type: "send_limited" });
 +          if (source && await Storage.count(storage, ["oauth:otp-source-day", source, windowOf(DAY)], MAX_SOURCE_DAILY_SENDS, DAY) === undefined)
 +            return transition(c, fallback, fd, { type: "send_limited" });
-+          if (config.dailySends !== undefined && await Storage.count(storage, ["oauth:otp-day", windowOf(DAY)], config.dailySends, DAY) === undefined)
-+            return transition(c, fallback, fd, { type: "send_limited" });
++          if (config.dailySends !== undefined) {
++            const today = await Storage.count(storage, ["oauth:otp-day", windowOf(DAY)], config.dailySends, DAY);
++            if (today === undefined)
++              return transition(c, fallback, fd, { type: "send_limited" });
++            // The counter is atomic, so exactly one send logs this line;
++            // infra/auth.ts alarms on it. It names no address or network.
++            if (today === Math.ceil(config.dailySends / 2))
++              console.warn(`AUTH CODE SENDS HALF: ${today} of ${config.dailySends} sign-in code emails sent today`);
++          }
            const err = await config.sendCode(claims, code);
            if (err)
 -            return transition(c, { type: "start" }, fd, err);
@@ -557,10 +565,10 @@ index 904bb5a4c84e7ebd410cdcfd2fb43bb30aa93549..78db474a43f96d0c5eec94457fdf52b4
       * @internal
       */
 diff --git a/dist/types/provider/code.d.ts b/dist/types/provider/code.d.ts
-index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..7fc7e94ac0afac4646c3d8d917159df1d47a4289 100644
+index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..21bd23fa0a25c737cc880bfcc020ea4f23581763 100644
 --- a/dist/types/provider/code.d.ts
 +++ b/dist/types/provider/code.d.ts
-@@ -6,6 +6,26 @@ export interface CodeProviderConfig<Claims extends Record<string, string> = Reco
+@@ -6,6 +6,27 @@ export interface CodeProviderConfig<Claims extends Record<string, string> = Reco
       * @default 6
       */
      length?: number;
@@ -581,13 +589,14 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..7fc7e94ac0afac4646c3d8d917159df1
 +    source?: (req: Request) => string | undefined;
 +    /**
 +     * tvseri.es patch: the ceiling on sent codes per UTC day, all claims
-+     * together. No ceiling when unset.
++     * together; the send that reaches half of it logs
++     * `AUTH CODE SENDS HALF`. No ceiling when unset.
 +     */
 +    dailySends?: number;
      /**
       * The request handler to generate the UI for the code flow.
       *
-@@ -46,7 +66,8 @@ export type CodeProviderState = {
+@@ -46,7 +67,8 @@ export type CodeProviderState = {
  } | {
      type: "code";
      resend?: boolean;
@@ -597,7 +606,7 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..7fc7e94ac0afac4646c3d8d917159df1
      claims: Record<string, string>;
  };
  /**
-@@ -56,6 +77,11 @@ export type CodeProviderState = {
+@@ -56,6 +78,11 @@ export type CodeProviderState = {
   * | ----- | ----------- |
   * | `invalid_code` | The code is invalid. |
   * | `invalid_claim` | The _claim_, email or phone number, is invalid. |
@@ -609,7 +618,7 @@ index 3aa567060b27f491ac5a51f38bc02b08ac67bb81..7fc7e94ac0afac4646c3d8d917159df1
   */
  export type CodeProviderError = {
      type: "invalid_code";
-@@ -63,6 +89,16 @@ export type CodeProviderError = {
+@@ -63,6 +90,16 @@ export type CodeProviderError = {
      type: "invalid_claim";
      key: string;
      value: string;

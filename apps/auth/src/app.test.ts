@@ -354,6 +354,7 @@ describe('email code flow', () => {
 describe('limits beyond one code', () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   const DAY = 24 * 60 * 60 * 1000;
@@ -728,6 +729,31 @@ describe('limits beyond one code', () => {
       expect(await (await visitor(test)).request('new@example.com')).toContain(
         'Check your email',
       );
+    });
+
+    it('logs one alarm line when the day passes half the ceiling, naming nobody', async () => {
+      vi.useFakeTimers({ now: midday(), toFake: ['Date'] });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+      const test = createTestApp({ dailySends: 4 });
+      const alarms = () =>
+        warn.mock.calls.filter((call) =>
+          String(call[0]).includes('AUTH CODE SENDS HALF'),
+        );
+      await (await visitor(test, '198.51.100.1:1')).request(
+        'user0@example.com',
+      );
+      expect(alarms()).toHaveLength(0);
+      for (let i = 1; i < 4; i++) {
+        await (await visitor(test, `198.51.100.${i + 1}:1`)).request(
+          `user${i}@example.com`,
+        );
+      }
+      expect(alarms()).toHaveLength(1);
+      const logged = alarms().flat().join(' ');
+      expect(logged).not.toContain('example.com');
+      expect(logged).not.toContain('198.51.100');
     });
   });
 });

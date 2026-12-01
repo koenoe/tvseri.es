@@ -1,44 +1,27 @@
+import * as v from 'valibot';
+
+import { browserStorage } from '@/lib/browserStorage';
+import { type HintKey, readHint, writeHint } from '@/lib/viewer/hintStorage';
+
 import type { SheetMode } from './paint';
 
 export const SHEET_MODE_KEY = 'tvseries:history-mode';
-const VERSION = 1;
+/** The browser's, not a viewer's: stored without an owner */
+const SHEET_MODE: HintKey = [SHEET_MODE_KEY, 1];
 const FIRST_MODE: SheetMode = 'date';
 
-const isSheetMode = (value: unknown): value is SheetMode =>
-  value === 'mark' || value === 'upto' || value === 'date';
+const SheetModeSchema = v.object({
+  mode: v.picklist(['mark', 'upto', 'date'] satisfies ReadonlyArray<SheetMode>),
+});
 
 /**
  * The mode the viewer last picked in the history sheet, on this browser:
  * "Tap sets a date" until they pick one. An unknown or malformed value, or
  * storage that throws (private mode, blocked), is the first-time mode.
  */
-export function readSheetMode(): SheetMode {
-  try {
-    const raw = window.localStorage.getItem(SHEET_MODE_KEY);
-    const stored: unknown = raw ? JSON.parse(raw) : null;
-    if (
-      stored &&
-      typeof stored === 'object' &&
-      'v' in stored &&
-      stored.v === VERSION &&
-      'mode' in stored &&
-      isSheetMode(stored.mode)
-    ) {
-      return stored.mode;
-    }
-  } catch {
-    // no storage, no memory
-  }
-  return FIRST_MODE;
-}
+export const readSheetMode = (): SheetMode =>
+  readHint(browserStorage(), SHEET_MODE, SheetModeSchema)?.mode ?? FIRST_MODE;
 
-export function rememberSheetMode(mode: SheetMode): void {
-  try {
-    window.localStorage.setItem(
-      SHEET_MODE_KEY,
-      JSON.stringify({ mode, v: VERSION }),
-    );
-  } catch {
-    // no storage, the sheet opens in the first-time mode next time
-  }
-}
+/** No storage: the sheet opens in the first-time mode next time */
+export const rememberSheetMode = (mode: SheetMode): void =>
+  writeHint(browserStorage(), SHEET_MODE, { mode });

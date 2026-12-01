@@ -1,6 +1,8 @@
 import { CIRCLE_SNAPSHOT_TTL } from '@tvseri.es/constants';
+import * as v from 'valibot';
 
-import { CIRCLE_HINT_KEY, CIRCLE_HINT_VERSION } from '@/lib/viewer/htmlHints';
+import { readHint, removeHint, writeHint } from '@/lib/viewer/hintStorage';
+import { HINT_KEYS } from '@/lib/viewer/htmlHints';
 
 /**
  * Your circle's pre-paint hint: the shows the people this browser's viewer
@@ -21,44 +23,24 @@ type Storage = Pick<globalThis.Storage, 'getItem' | 'removeItem' | 'setItem'>;
 
 type CircleHint = Readonly<{ ids: ReadonlyArray<number>; t: number }>;
 
-const write = (
-  storage: Storage,
-  username: string,
-  { ids, t }: CircleHint,
-): void => {
-  storage.setItem(
-    CIRCLE_HINT_KEY,
-    JSON.stringify({ ids, t, u: username, v: CIRCLE_HINT_VERSION }),
-  );
-};
+/**
+ * Any array, as the pre-paint script reads it (`listed`): a stray value in
+ * it only never matches a show
+ */
+const CircleHintSchema = v.object({
+  ids: v.custom<ReadonlyArray<number>>(Array.isArray),
+  t: v.number(),
+});
+
+const write = (storage: Storage, username: string, hint: CircleHint): void =>
+  writeHint(storage, HINT_KEYS.circle, hint, username);
 
 /** This viewer's stored hint, or null (none, another viewer's, unreadable) */
-export function readCircleHint(
+export const readCircleHint = (
   storage: Storage | null,
   username: string,
-): CircleHint | null {
-  try {
-    const raw = storage?.getItem(CIRCLE_HINT_KEY);
-    const hint: unknown = raw ? JSON.parse(raw) : null;
-    if (
-      typeof hint === 'object' &&
-      hint !== null &&
-      'v' in hint &&
-      hint.v === CIRCLE_HINT_VERSION &&
-      'u' in hint &&
-      hint.u === username &&
-      't' in hint &&
-      typeof hint.t === 'number' &&
-      'ids' in hint &&
-      Array.isArray(hint.ids)
-    ) {
-      return { ids: hint.ids, t: hint.t };
-    }
-  } catch {
-    // no storage, or a broken entry: no hint
-  }
-  return null;
-}
+): CircleHint | null =>
+  readHint(storage, HINT_KEYS.circle, CircleHintSchema, username);
 
 /**
  * Fetches the ids again when the stored hint is missing, another viewer's
@@ -86,7 +68,7 @@ export async function refreshCircleHint({
   try {
     write(storage, username, { ids: await fetchIds(), t: now });
   } catch {
-    // offline, signed out meanwhile or no storage: the old hint stays
+    // offline or signed out meanwhile: the old hint stays
   }
 }
 
@@ -108,20 +90,12 @@ export function correctCircleHint(
   const ids = has
     ? [...stored.ids, seriesId]
     : stored.ids.filter((id) => id !== seriesId);
-  try {
-    write(storage, username, { ids, t: stored.t });
-  } catch {
-    // no storage: no hint
-  }
+  write(storage, username, { ids, t: stored.t });
 }
 
 /** After a follow or unfollow: the next show page fetches the new circle */
 export function forgetCircleHint(storage: Storage | null): void {
-  try {
-    storage?.removeItem(CIRCLE_HINT_KEY);
-  } catch {
-    // no storage: no hint
-  }
+  removeHint(storage, HINT_KEYS.circle);
 }
 
 /**

@@ -1,26 +1,14 @@
-import { PLEX_HINT_KEY, PLEX_HINT_VERSION } from '@/lib/viewer/htmlHints';
+import { browserStorage } from '@/lib/browserStorage';
+import { writeHint } from '@/lib/viewer/hintStorage';
+import { HINT_KEYS } from '@/lib/viewer/htmlHints';
 
 import type { PlexState } from '../../_lib/plexState';
 
 /**
- * What the pre-paint script reads (`lib/viewer/htmlHints.ts`): the card's
- * state, for one account.
- */
-export function toPlexHint(username: string, state: PlexState): string {
-  return JSON.stringify({
-    // A broken card has the waiting card's shape; the pre-paint script
-    // knows the four states only
-    s: state === 'broken' ? 'wait' : state,
-    u: username,
-    v: PLEX_HINT_VERSION,
-  });
-}
-
-/**
- * Keeps the hint current: written whenever the card's state is known or
- * changes (the signed-out clean-up is the pre-paint script's). Every access
- * can throw (private mode, blocked storage): then there is no hint and the
- * placeholder is the not-connected card.
+ * Keeps the hint the pre-paint script reads (`lib/viewer/htmlHints.ts`)
+ * current: the card's state, for one account, written whenever it is known
+ * or changes (the signed-out clean-up is the pre-paint script's). Without
+ * storage there is no hint and the placeholder is the not-connected card.
  */
 export function persistPlexHint(
   username: string | null,
@@ -29,9 +17,12 @@ export function persistPlexHint(
   if (!username) {
     return;
   }
-  try {
-    window.localStorage.setItem(PLEX_HINT_KEY, toPlexHint(username, state));
-  } catch {
-    // no storage, no hint
-  }
+  writeHint(
+    browserStorage(),
+    HINT_KEYS.plex,
+    // A broken card has the waiting card's shape; the pre-paint script
+    // knows the four states only
+    { s: state === 'broken' ? 'wait' : state },
+    username,
+  );
 }

@@ -34,7 +34,7 @@ const stored = (hint: unknown) =>
 const hint = (extra: Record<string, unknown> = {}) => ({
   ids: [1, 2],
   t: NOW,
-  u: 'koen',
+  u: 'kit',
   v: CIRCLE_HINT_VERSION,
   ...extra,
 });
@@ -54,7 +54,7 @@ const blocked = {
 
 describe('readCircleHint', () => {
   it('is this viewer’s stored ids and when they were fetched', () => {
-    expect(readCircleHint(stored(hint()), 'koen')).toEqual({
+    expect(readCircleHint(stored(hint()), 'kit')).toEqual({
       ids: [1, 2],
       t: NOW,
     });
@@ -62,13 +62,13 @@ describe('readCircleHint', () => {
 
   it('is null for another viewer, another version, a broken entry or none', () => {
     expect(readCircleHint(stored(hint()), 'mara')).toBeNull();
-    expect(readCircleHint(stored(hint({ v: 0 })), 'koen')).toBeNull();
-    expect(readCircleHint(stored(hint({ ids: 'x' })), 'koen')).toBeNull();
+    expect(readCircleHint(stored(hint({ v: 0 })), 'kit')).toBeNull();
+    expect(readCircleHint(stored(hint({ ids: 'x' })), 'kit')).toBeNull();
     expect(
-      readCircleHint(memoryStorage({ [CIRCLE_HINT_KEY]: '{' }), 'koen'),
+      readCircleHint(memoryStorage({ [CIRCLE_HINT_KEY]: '{' }), 'kit'),
     ).toBeNull();
-    expect(readCircleHint(memoryStorage(), 'koen')).toBeNull();
-    expect(readCircleHint(blocked, 'koen')).toBeNull();
+    expect(readCircleHint(memoryStorage(), 'kit')).toBeNull();
+    expect(readCircleHint(blocked, 'kit')).toBeNull();
   });
 });
 
@@ -76,7 +76,7 @@ describe('refreshCircleHint', () => {
   it('keeps a hint younger than the snapshot and fetches nothing', async () => {
     const storage = stored(hint({ t: NOW - TTL_MS + 1000 }));
     const fetchIds = vi.fn();
-    await refreshCircleHint({ fetchIds, now: NOW, storage, username: 'koen' });
+    await refreshCircleHint({ fetchIds, now: NOW, storage, username: 'kit' });
     expect(fetchIds).not.toHaveBeenCalled();
   });
 
@@ -91,18 +91,18 @@ describe('refreshCircleHint', () => {
         fetchIds,
         now: NOW,
         storage,
-        username: 'koen',
+        username: 'kit',
       });
       expect(fetchIds).toHaveBeenCalledOnce();
-      expect(readCircleHint(storage, 'koen')).toEqual({ ids: [5, 6], t: NOW });
+      expect(readCircleHint(storage, 'kit')).toEqual({ ids: [5, 6], t: NOW });
     }
   });
 
   it('a failed fetch leaves the old hint as it was', async () => {
     const storage = stored(hint({ t: NOW - TTL_MS }));
     const fetchIds = vi.fn().mockRejectedValue(new Error('offline'));
-    await refreshCircleHint({ fetchIds, now: NOW, storage, username: 'koen' });
-    expect(readCircleHint(storage, 'koen')).toEqual({
+    await refreshCircleHint({ fetchIds, now: NOW, storage, username: 'kit' });
+    expect(readCircleHint(storage, 'kit')).toEqual({
       ids: [1, 2],
       t: NOW - TTL_MS,
     });
@@ -115,7 +115,7 @@ describe('refreshCircleHint', () => {
         fetchIds,
         now: NOW,
         storage: blocked,
-        username: 'koen',
+        username: 'kit',
       }),
     ).resolves.toBeUndefined();
   });
@@ -124,23 +124,23 @@ describe('refreshCircleHint', () => {
 describe('correctCircleHint', () => {
   it('adds a show the hint missed and drops one it had wrong, keeping its age', () => {
     const storage = stored(hint({ t: NOW - 5000 }));
-    correctCircleHint(storage, 'koen', 9, true);
-    expect(readCircleHint(storage, 'koen')).toEqual({
+    correctCircleHint(storage, 'kit', 9, true);
+    expect(readCircleHint(storage, 'kit')).toEqual({
       ids: [1, 2, 9],
       t: NOW - 5000,
     });
-    correctCircleHint(storage, 'koen', 1, false);
-    expect(readCircleHint(storage, 'koen')?.ids).toEqual([2, 9]);
+    correctCircleHint(storage, 'kit', 1, false);
+    expect(readCircleHint(storage, 'kit')?.ids).toEqual([2, 9]);
   });
 
   it('writes nothing when the hint was right, or when there is none for this viewer', () => {
     const storage = stored(hint());
     const setItem = vi.spyOn(storage, 'setItem');
-    correctCircleHint(storage, 'koen', 1, true);
-    correctCircleHint(storage, 'koen', 9, false);
+    correctCircleHint(storage, 'kit', 1, true);
+    correctCircleHint(storage, 'kit', 9, false);
     correctCircleHint(storage, 'mara', 9, true);
     expect(setItem).not.toHaveBeenCalled();
-    expect(() => correctCircleHint(blocked, 'koen', 9, true)).not.toThrow();
+    expect(() => correctCircleHint(blocked, 'kit', 9, true)).not.toThrow();
   });
 });
 
@@ -148,7 +148,7 @@ describe('forgetCircleHint', () => {
   it('removes the hint, so the next show page fetches the new circle', () => {
     const storage = stored(hint());
     forgetCircleHint(storage);
-    expect(readCircleHint(storage, 'koen')).toBeNull();
+    expect(readCircleHint(storage, 'kit')).toBeNull();
     expect(() => forgetCircleHint(blocked)).not.toThrow();
   });
 });
@@ -163,9 +163,9 @@ describe('syncCircleHint (after the show page’s own read)', () => {
       now: NOW,
       seriesId: 7,
       storage,
-      username: 'koen',
+      username: 'kit',
     });
-    expect(readCircleHint(storage, 'koen')).toEqual({ ids: [5, 7], t: NOW });
+    expect(readCircleHint(storage, 'kit')).toEqual({ ids: [5, 7], t: NOW });
   });
 
   it('a fresh hint is only corrected', async () => {
@@ -177,10 +177,10 @@ describe('syncCircleHint (after the show page’s own read)', () => {
       now: NOW,
       seriesId: 1,
       storage,
-      username: 'koen',
+      username: 'kit',
     });
     expect(fetchIds).not.toHaveBeenCalled();
-    expect(readCircleHint(storage, 'koen')?.ids).toEqual([2]);
+    expect(readCircleHint(storage, 'kit')?.ids).toEqual([2]);
   });
 
   it('an unavailable read (no snapshot yet, a failure): fetches even a fresh hint, corrects nothing', async () => {
@@ -192,9 +192,9 @@ describe('syncCircleHint (after the show page’s own read)', () => {
       now: NOW,
       seriesId: 1,
       storage,
-      username: 'koen',
+      username: 'kit',
     });
     expect(fetchIds).toHaveBeenCalledOnce();
-    expect(readCircleHint(storage, 'koen')).toEqual({ ids: [5], t: NOW });
+    expect(readCircleHint(storage, 'kit')).toEqual({ ids: [5], t: NOW });
   });
 });

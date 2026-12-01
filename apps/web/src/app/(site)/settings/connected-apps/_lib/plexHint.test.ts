@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PLEX_HINT_KEY, PLEX_HINT_VERSION } from '@/lib/viewer/htmlHints';
 
-import { persistPlexHint, toPlexHint } from './plexHint';
+import { persistPlexHint } from './plexHint';
+
+const stored = () =>
+  JSON.parse(window.localStorage.getItem(PLEX_HINT_KEY) ?? 'null');
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -12,7 +15,8 @@ afterEach(() => {
 
 describe('plex hint', () => {
   it('is versioned and for one account', () => {
-    expect(JSON.parse(toPlexHint('kit', 'on'))).toEqual({
+    persistPlexHint('kit', 'on');
+    expect(stored()).toEqual({
       s: 'on',
       u: 'kit',
       v: PLEX_HINT_VERSION,
@@ -20,7 +24,8 @@ describe('plex hint', () => {
   });
 
   it('gives a broken card the waiting placeholder (same shape)', () => {
-    expect(JSON.parse(toPlexHint('kit', 'broken')).s).toBe('wait');
+    persistPlexHint('kit', 'broken');
+    expect(stored().s).toBe('wait');
   });
 
   it('is stored for a signed-in viewer and not for a signed-out one', () => {

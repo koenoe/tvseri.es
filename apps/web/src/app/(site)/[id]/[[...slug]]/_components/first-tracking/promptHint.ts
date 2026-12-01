@@ -1,8 +1,20 @@
+import * as v from 'valibot';
+
 import { readDisplayUsername } from '@/auth/displayUsername';
-import { PROMPT_HINT_KEY, PROMPT_HINT_VERSION } from '@/lib/viewer/htmlHints';
+import { browserStorage } from '@/lib/browserStorage';
+import { readHint, writeHint } from '@/lib/viewer/hintStorage';
+import { HINT_KEYS } from '@/lib/viewer/htmlHints';
 
 /** Most shows kept: past this the oldest answers drop out. */
 const MAX_IDS = 500;
+
+/** A stray value in the list is dropped, the rest kept */
+const PromptHintSchema = v.object({
+  ids: v.pipe(
+    v.array(v.unknown()),
+    v.transform((ids) => ids.filter((id) => typeof id === 'number')),
+  ),
+});
 
 /**
  * Remembers on this browser that the first-tracking prompt is done for a
@@ -12,33 +24,17 @@ const MAX_IDS = 500;
  * Storage can throw (private mode): then there is no hint.
  */
 export function rememberPromptAnswer(seriesId: number): void {
-  try {
-    const owner = readDisplayUsername(document.cookie) ?? '';
-    const raw = window.localStorage.getItem(PROMPT_HINT_KEY);
-    const hint: unknown = raw ? JSON.parse(raw) : null;
-    const ids =
-      hint &&
-      typeof hint === 'object' &&
-      'v' in hint &&
-      hint.v === PROMPT_HINT_VERSION &&
-      'u' in hint &&
-      hint.u === owner &&
-      'ids' in hint &&
-      Array.isArray(hint.ids)
-        ? hint.ids.filter((id): id is number => typeof id === 'number')
-        : [];
-    if (ids.includes(seriesId)) {
-      return;
-    }
-    window.localStorage.setItem(
-      PROMPT_HINT_KEY,
-      JSON.stringify({
-        ids: [...ids, seriesId].slice(-MAX_IDS),
-        u: owner,
-        v: PROMPT_HINT_VERSION,
-      }),
-    );
-  } catch {
-    // no storage, no hint
+  const owner = readDisplayUsername(document.cookie) ?? '';
+  const storage = browserStorage();
+  const ids =
+    readHint(storage, HINT_KEYS.prompt, PromptHintSchema, owner)?.ids ?? [];
+  if (ids.includes(seriesId)) {
+    return;
   }
+  writeHint(
+    storage,
+    HINT_KEYS.prompt,
+    { ids: [...ids, seriesId].slice(-MAX_IDS) },
+    owner,
+  );
 }

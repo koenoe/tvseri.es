@@ -2,7 +2,7 @@ import type { LibraryIds } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { toLibraryHint } from './libraryHint';
+import { libraryHintIds } from './libraryHint';
 import { isNewToViewer } from './librarySets';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
@@ -22,14 +22,11 @@ const library = (max: number): fc.Arbitrary<LibraryIds> =>
     { requiredKeys: ['favorites', 'inProgress', 'watched', 'watchlist'] },
   );
 
-const hintIds = (hint: string) =>
-  (JSON.parse(hint) as { ids: ReadonlyArray<number> }).ids;
-
 describe('the library hint (marking-37)', () => {
   it('holds every show with history: finished, in progress or started at all', () => {
     fc.assert(
       fc.property(library(40), (ids) => {
-        const held = hintIds(toLibraryHint('koen', ids));
+        const held = libraryHintIds(ids);
         expect(new Set(held).size).toBe(held.length);
         for (const id of [
           ...ids.watched,
@@ -54,15 +51,13 @@ describe('the library hint (marking-37)', () => {
     fc.assert(
       fc.property(fc.integer({ max: 6000, min: 4990 }), (count) => {
         const started = Array.from({ length: count }, (_, i) => i + 1);
-        const held = hintIds(
-          toLibraryHint('koen', {
-            favorites: [],
-            inProgress: [],
-            started,
-            watched: [],
-            watchlist: [],
-          }),
-        );
+        const held = libraryHintIds({
+          favorites: [],
+          inProgress: [],
+          started,
+          watched: [],
+          watchlist: [],
+        });
         expect(held).toEqual(started.slice(-5000));
       }),
       { numRuns: 10 },

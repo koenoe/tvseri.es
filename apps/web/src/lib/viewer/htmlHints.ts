@@ -1,3 +1,5 @@
+import type { HintKey } from './hintStorage';
+
 /**
  * Hints for placeholders that depend on the viewer or on the date, set on
  * `<html>` before the first paint so CSS can pick the right placeholder with
@@ -78,9 +80,6 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   CIRCLE_HINT_KEY,
 ];
 
-/** A hint's storage key and its version */
-type HintKey = readonly [key: string, version: number];
-
 /** Every hint the pre-paint script reads, by name */
 export type HintKeys = Readonly<
   Record<'circle' | 'library' | 'plex' | 'prompt' | 'week', HintKey>
@@ -99,7 +98,10 @@ export const HINT_KEYS: HintKeys = {
  * pre-paint script (`viewerHintsScript`) is this function's source
  * (`.toString()`), and client navigations call it too (`RouteHints`), so it
  * must not use anything from outside it. Small on purpose: every HTML
- * document carries it. Every storage access can throw.
+ * document carries it. Every storage access can throw. So its `read` is a
+ * copy of `readHint` (`hintStorage`), cut down to what the script needs:
+ * an import wouldn't be there once the function is stringified, and
+ * Valibot would cost every document its weight.
  */
 export function applyHtmlHints({
   keys,

@@ -1,4 +1,5 @@
 import { readDisplayUsername } from '@/auth/displayUsername';
+import { browserStorage } from '@/lib/browserStorage';
 
 import { regionLine } from './regionLine';
 
@@ -98,12 +99,6 @@ export function ensureRegionHint(): void {
   if (root.hasAttribute('data-region')) {
     return;
   }
-  let storage: Storage | null = null;
-  try {
-    storage = window.localStorage;
-  } catch {
-    // blocked storage: the browser language's guess
-  }
   const adopt = (declarations: string) => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(`:root{${declarations}}`);
@@ -112,7 +107,8 @@ export function ensureRegionHint(): void {
   applyRegionHint(
     root,
     adopt,
-    storage,
+    // blocked storage (null): the browser language's guess
+    browserStorage(),
     readDisplayUsername(document.cookie),
     Date.now(),
     navigator.language || '',

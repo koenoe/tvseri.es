@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { LIBRARY_HINT_KEY } from '@/lib/viewer/htmlHints';
 import { setCookie } from '@/test/setCookie';
-import { persistLibraryHint, toLibraryHint } from './libraryHint';
+import { libraryHintIds, persistLibraryHint } from './libraryHint';
 import { createMarkingStore } from './store';
 
 const IDS = {
@@ -18,19 +18,13 @@ afterEach(() => {
   setCookie('__tvseries_user=; Max-Age=0; path=/');
 });
 
-describe('toLibraryHint', () => {
-  it('keeps ids only (watched and in progress, once each), versioned, for one account', () => {
-    expect(JSON.parse(toLibraryHint('kit', IDS))).toEqual({
-      ids: [5, 9, 3],
-      u: 'kit',
-      v: 1,
-    });
+describe('libraryHintIds', () => {
+  it('keeps watched and in progress, once each', () => {
+    expect(libraryHintIds(IDS)).toEqual([5, 9, 3]);
   });
 
   it('counts a started show in no list (taken out of In progress) as tracked', () => {
-    expect(
-      JSON.parse(toLibraryHint('kit', { ...IDS, started: [3, 7] })).ids,
-    ).toEqual([5, 9, 3, 7]);
+    expect(libraryHintIds({ ...IDS, started: [3, 7] })).toEqual([5, 9, 3, 7]);
   });
 });
 
@@ -40,9 +34,10 @@ describe('persistLibraryHint', () => {
     const store = createMarkingStore();
     const stop = persistLibraryHint(store);
     store.getState().setLibrary({ ids: IDS, status: 'ready' });
+    // ids only, versioned, for one account
     expect(
-      JSON.parse(window.localStorage.getItem(LIBRARY_HINT_KEY) ?? '{}').ids,
-    ).toEqual([5, 9, 3]);
+      JSON.parse(window.localStorage.getItem(LIBRARY_HINT_KEY) ?? '{}'),
+    ).toEqual({ ids: [5, 9, 3], u: 'kit', v: 1 });
     store
       .getState()
       .setLibrary({ ids: { ...IDS, watched: [5, 9, 11] }, status: 'ready' });

@@ -118,6 +118,8 @@ test.describe('discover hub (/discover)', () => {
   test('a phone gets each section in its own shape', async ({ page }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     await open(page, '/discover');
+    // the region line shows on phones too (it once waited on a wide screen)
+    await expect(regionLine(page)).toHaveText('Streaming in the United States');
     // Duration swipes, the next door cut at the screen's edge
     const duration = section(page, 'Duration').getByRole('list');
     const sideways = await duration.evaluate(

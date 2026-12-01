@@ -17,7 +17,7 @@ import type { SweepRead } from '@/lib/connections/sweptPages';
 
 import { prepareParamountCatalogue } from './catalogue';
 import { LABEL, type ParamountProfile } from './client';
-import { nameEpisodes } from './episodes';
+import { type Named as NamedEpisodes, nameEpisodes } from './episodes';
 import { readDates, readStarted } from './records';
 
 /**
@@ -109,6 +109,14 @@ export const sweep = async (
   return { invalid: undated, items: items.sort(newestFirst), ok: true };
 };
 
+/** A page of films, or of plays before the cut-off: nothing to name */
+const NONE_NAMED: NamedEpisodes = {
+  episodes: new Map(),
+  failed: new Map(),
+  ok: true,
+  unlisted: 0,
+};
+
 type Named =
   | Readonly<{
       answered: ReadonlyArray<string>;
@@ -137,13 +145,10 @@ export const entriesOf = async (
       wanted.set(slug, [...(wanted.get(slug) ?? []), key]);
     }
   }
-  const named = await nameEpisodes({
-    jar,
-    market,
-    now: Date.now(),
-    pace,
-    wanted,
-  });
+  const named =
+    wanted.size === 0
+      ? NONE_NAMED
+      : await nameEpisodes({ jar, market, now: Date.now(), pace, wanted });
   if (!named.ok) {
     return named;
   }

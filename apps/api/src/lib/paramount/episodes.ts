@@ -6,7 +6,7 @@ import type { CookieJar } from '@/lib/connections/jar';
 import { MAX_FAILED_LOOKUPS, type ReadFailure } from '@/lib/connections/reader';
 import { getCacheItems, setCacheItem } from '@/lib/db/cache';
 
-import { getList, LABEL } from './client';
+import { BOT_CHECK, getList, LABEL } from './client';
 
 /**
  * A show's episodes as its page lists them: numbers, titles and runtimes by
@@ -163,10 +163,18 @@ export const nameEpisodes = async ({
       const read = await readList(jar, slug, pace);
       if (!read.ok) {
         odd = read.reason === 'changed' ? odd + 1 : 0;
-        if (read.reason === 'signed-out' || odd >= MAX_FAILED_LOOKUPS) {
+        if (
+          read === BOT_CHECK ||
+          read.reason === 'signed-out' ||
+          odd >= MAX_FAILED_LOOKUPS
+        ) {
           return read;
         }
         failed.set(slug, read);
+        if (read.reason === 'unavailable') {
+          // Busy: the page fails on it, so the rest needn't be asked now
+          break;
+        }
         continue;
       }
       odd = 0;

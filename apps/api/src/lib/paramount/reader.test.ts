@@ -431,6 +431,28 @@ describe('a Paramount+ history', () => {
     expect(read.ok && read.entries.map(({ key }) => key)).toEqual(['film-b']);
   });
 
+  // A bot check answers every show alike: no show is blamed, nor read past
+  it('fails the page on a bot check over a show’s episodes, even one read past', async () => {
+    seedHistory();
+    paramount.state.failNext.push({
+      match: ({ pathname }) => pathname.startsWith('/shows/tulsa-king/'),
+      status: 403,
+      text: PX_BLOCK,
+    });
+    expect(await readAll({ readPast: new Set(['tulsa-king']) })).toEqual({
+      ok: false,
+      reason: 'unavailable',
+    });
+  });
+
+  it('reads no episode list for a page with nothing to name', async () => {
+    seedHistory();
+    const from = paramount.state.calls.length;
+    const read = await readAll({ stopBefore: NOW });
+    expect(read.ok && read.entries.every(({ row }) => row === null)).toBe(true);
+    expect(callsTo(/\/xhr\/episodes\//, from)).toBe(0);
+  });
+
   it('lets a kids profile read the market’s listing, never build it', async () => {
     seedHistory();
     await readAll();

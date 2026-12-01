@@ -50,9 +50,15 @@ const isBotCheck = (text: string) =>
     text,
   );
 
+/**
+ * The one failure a bot check reads as, compared by identity: it answers
+ * every title alike, so no single title's lookup is blamed for it
+ */
+export const BOT_CHECK: ReadFailure = Object.freeze(readFailure('unavailable'));
+
 const botCheck = (): ReadFailure => {
   console.warn(`[${LABEL}] refused by a bot check: tried again later`);
-  return readFailure('unavailable');
+  return BOT_CHECK;
 };
 
 /** A body that isn't the JSON asked for: a bot check, or a changed page */

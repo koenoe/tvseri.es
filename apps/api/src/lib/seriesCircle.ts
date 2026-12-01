@@ -1,10 +1,11 @@
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
-import type { SeriesCircle } from '@tvseri.es/schemas';
+import type { LibraryOn, SeriesCircle } from '@tvseri.es/schemas';
 import { circleStateOf } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { readCircleSnapshot } from '@/lib/circleSnapshot';
 import { batchGet } from '@/lib/db/batch';
+import { batchGetUsers } from '@/lib/db/follow';
 import {
   listItemSk,
   parseListItemSk,
@@ -15,9 +16,29 @@ import {
 /** The lists a state is read from; RESUMING_SOON is a subset of Finished */
 const LISTS = ['FAVORITES', 'IN_PROGRESS', 'WATCHED', 'WATCHLIST'] as const;
 
-type Found = {
-  lists: Set<string>;
-  hidden: boolean;
+/**
+ * How long the show page waits for a first snapshot (none stored, or a
+ * follow cleared it): past it the circle is unavailable for this view, and
+ * the build still stores its result for the next
+ */
+const FIRST_BUILD_BUDGET_MS = 800;
+
+type Item = Readonly<{ pk: string; sk: string; paused?: string }>;
+
+/** One person's shelves for the show, from the items found under their key */
+const shelvesFrom = (items: ReadonlyArray<Item>): Omit<LibraryOn, 'hidden'> => {
+  const lists = new Set(
+    items.flatMap((item) => parseListItemSk(item.sk)?.listId ?? []),
+  );
+  const hidden = items.some(
+    (item) => !parseListItemSk(item.sk) && item.paused === 'hide',
+  );
+  return {
+    favourite: lists.has('FAVORITES'),
+    finished: lists.has('WATCHED'),
+    watching: lists.has('IN_PROGRESS') && !hidden,
+    watchlist: lists.has('WATCHLIST'),
+  };
 };
 
 /**
@@ -25,15 +46,22 @@ type Found = {
  * taste match first, at most 20) who have it, each with their strongest
  * state. Always fresh: one BatchGetItem of each person's four list items
  * for the show and its prefs (whether they hid it from In progress), 100
- * keys at most. Not the Lists table's per-show index (gsi4): it has no range
- * key, so its cost grows with the show's popularity, not the viewer's
- * circle.
+ * keys at most, and one of their user records (the name they have now;
+ * someone deleting their account drops out at once). Not the Lists table's
+ * per-show index (gsi4): it has no range key, so its cost grows with the
+ * show's popularity, not the viewer's circle.
  */
 export const getSeriesCircle = async (
   viewerId: string,
   seriesId: number,
 ): Promise<SeriesCircle> => {
-  const { people } = await readCircleSnapshot(viewerId);
+  const snapshot = await readCircleSnapshot(viewerId, {
+    budgetMs: FIRST_BUILD_BUDGET_MS,
+  }).catch(() => null);
+  if (!snapshot) {
+    return { unavailable: true };
+  }
+  const { people } = snapshot;
   if (people.length === 0) {
     return { people: [] };
   }
@@ -45,49 +73,39 @@ export const getSeriesCircle = async (
     })),
     { pk: userPk(id), sk: prefSk(seriesId) },
   ]);
-  const items = await batchGet(
-    Resource.Lists.name,
-    keys.map((key) => marshall(key)),
-    {
-      ExpressionAttributeNames: {
-        '#paused': 'paused',
-        '#pk': 'pk',
-        '#sk': 'sk',
+  const [items, users] = await Promise.all([
+    batchGet(
+      Resource.Lists.name,
+      keys.map((key) => marshall(key)),
+      {
+        ExpressionAttributeNames: {
+          '#paused': 'paused',
+          '#pk': 'pk',
+          '#sk': 'sk',
+        },
+        ProjectionExpression: '#pk, #sk, #paused',
       },
-      ProjectionExpression: '#pk, #sk, #paused',
-    },
-  );
+    ),
+    batchGetUsers(
+      people.map(({ id }) => id),
+      { skipPendingDeletion: true },
+    ),
+  ]);
 
-  const found = new Map<string, Found>();
+  const byPerson = new Map<string, Item[]>();
   for (const raw of items) {
-    const item = unmarshall(raw) as { pk: string; sk: string; paused?: string };
-    const entry = found.get(item.pk) ?? { hidden: false, lists: new Set() };
-    const listItem = parseListItemSk(item.sk);
-    if (listItem) {
-      entry.lists.add(listItem.listId);
-    } else {
-      entry.hidden = item.paused === 'hide';
-    }
-    found.set(item.pk, entry);
+    const item = unmarshall(raw) as Item;
+    byPerson.set(item.pk, [...(byPerson.get(item.pk) ?? []), item]);
   }
-
   return {
     people: people.flatMap((person) => {
-      const entry = found.get(userPk(person.id));
-      if (!entry) {
-        return [];
-      }
-      // the dates only say on or off: the state reads no more
-      const on = (list: string) => (entry.lists.has(list) ? 0 : null);
-      const activeAt = on('IN_PROGRESS');
-      const state = circleStateOf({
-        activeAt,
-        favouriteAt: on('FAVORITES'),
-        finishedAt: on('WATCHED'),
-        hiddenAt: activeAt !== null && entry.hidden ? 0 : null,
-        watchlistAt: on('WATCHLIST'),
-      });
-      return state ? [{ ...person, state }] : [];
+      const user = users[person.id];
+      const state = circleStateOf(
+        shelvesFrom(byPerson.get(userPk(person.id)) ?? []),
+      );
+      return user && state
+        ? [{ ...person, state, username: user.username }]
+        : [];
     }),
   };
 };

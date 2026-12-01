@@ -6,6 +6,7 @@
 
 import * as v from 'valibot';
 
+import type { LibraryOn } from './library-page';
 import type { SharedShow, TasteLevel } from './profile-page';
 
 /** What someone is watching now: their most recent In progress show they haven't hidden */
@@ -83,25 +84,31 @@ export type CirclePeople = v.InferOutput<typeof CirclePeopleSchema>;
 export const FollowIncludeSchema = v.picklist(['watching']);
 
 /**
- * What someone you follow does with one show, strongest first: one state
- * per person, their strongest. Watching leaves a show they hid out, as
- * the profile's Watching does. Stopped joins when its shelf exists.
+ * What someone you follow does with one show, strongest first, each read
+ * off one of their shelves (`LibraryOn`): one state per person, their
+ * strongest. Watching leaves a show they hid out, as the profile's Watching
+ * does. Stopped joins when its shelf exists. The order is the keys' order.
  */
-export const SERIES_CIRCLE_STATES = [
-  'loves',
-  'watching',
-  'finished',
-  'wants',
-] as const;
+export const SERIES_CIRCLE_STATES = {
+  finished: 'finished',
+  loves: 'favourite',
+  wants: 'watchlist',
+  watching: 'watching',
+} as const satisfies Readonly<Record<string, keyof LibraryOn>>;
 
-export type SeriesCircleState = (typeof SERIES_CIRCLE_STATES)[number];
+export type SeriesCircleState = keyof typeof SERIES_CIRCLE_STATES;
+
+/** The states in their order, strongest first */
+export const SERIES_CIRCLE_STATE_ORDER = Object.keys(
+  SERIES_CIRCLE_STATES,
+) as ReadonlyArray<SeriesCircleState>;
 
 export const SeriesCirclePersonSchema = v.object({
   id: v.string(),
   /** null: "No level yet" (fewer than 5 shared) */
   level: v.nullable(v.picklist(TASTE_LEVELS)),
   sharedCount: v.number(),
-  state: v.picklist(SERIES_CIRCLE_STATES),
+  state: v.picklist(SERIES_CIRCLE_STATE_ORDER),
   username: v.string(),
 });
 
@@ -109,12 +116,14 @@ export type SeriesCirclePerson = v.InferOutput<typeof SeriesCirclePersonSchema>;
 
 /**
  * `GET /me/series/:id/circle`: the people you follow who have the show,
- * closest taste match first (at most 20). Empty for no one, or a viewer
- * who follows no one.
+ * closest taste match first (at most 20); empty for no one, or a viewer who
+ * follows no one. `unavailable`: the circle couldn't be read in time (the
+ * page shows nothing for it and keeps what it knew).
  */
-export const SeriesCircleSchema = v.object({
-  people: v.array(SeriesCirclePersonSchema),
-});
+export const SeriesCircleSchema = v.union([
+  v.object({ people: v.array(SeriesCirclePersonSchema) }),
+  v.object({ unavailable: v.literal(true) }),
+]);
 
 export type SeriesCircle = v.InferOutput<typeof SeriesCircleSchema>;
 

@@ -1,10 +1,12 @@
-import type {
-  LibraryCounts,
-  LibraryIds,
-  LibraryOn,
-  LibraryShelf,
-  SeriesCircleState,
-  WatchingNow,
+import {
+  type LibraryCounts,
+  type LibraryIds,
+  type LibraryOn,
+  type LibraryShelf,
+  SERIES_CIRCLE_STATE_ORDER,
+  SERIES_CIRCLE_STATES,
+  type SeriesCircleState,
+  type WatchingNow,
 } from '@tvseri.es/schemas';
 
 /**
@@ -30,7 +32,7 @@ export type LibraryEntry = Readonly<{
 
 type Owner = Readonly<{ owner: boolean }>;
 
-const isWatching = (entry: Pick<LibraryEntry, 'activeAt' | 'hiddenAt'>) =>
+const isWatching = (entry: LibraryEntry) =>
   entry.activeAt !== null && entry.hiddenAt === null;
 
 /** Whether the show sits on the shelf. Hidden is the owner's only; Watching leaves hidden shows out for everyone */
@@ -97,27 +99,15 @@ export const shelvesOf = (
 
 /**
  * What a followed person does with a show, as the show page's Your circle
- * names it: their strongest shelf (Favourites, Watching, Finished,
- * Watchlist), null on none. Watching leaves a hidden show out, as the
- * profile does for everyone but its owner.
+ * names it: their strongest shelf of the states' own order
+ * (`SERIES_CIRCLE_STATES`), null on none. Watching leaves a hidden show out
+ * (`shelvesOf` for a visitor).
  */
 export const circleStateOf = (
-  entry: Pick<
-    LibraryEntry,
-    'activeAt' | 'favouriteAt' | 'finishedAt' | 'hiddenAt' | 'watchlistAt'
-  >,
-): SeriesCircleState | null => {
-  if (entry.favouriteAt !== null) {
-    return 'loves';
-  }
-  if (isWatching(entry)) {
-    return 'watching';
-  }
-  if (entry.finishedAt !== null) {
-    return 'finished';
-  }
-  return entry.watchlistAt !== null ? 'wants' : null;
-};
+  on: Pick<LibraryOn, 'favourite' | 'finished' | 'watching' | 'watchlist'>,
+): SeriesCircleState | null =>
+  SERIES_CIRCLE_STATE_ORDER.find((state) => on[SERIES_CIRCLE_STATES[state]]) ??
+  null;
 
 /** Every shelf's count; `hidden` is null for a visitor. All counts each show once */
 export const shelfCounts = (

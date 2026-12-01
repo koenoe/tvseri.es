@@ -23,7 +23,7 @@ export type FollowUser = Pick<
   'createdAt' | 'followerCount' | 'followingCount' | 'id' | 'username'
 >;
 
-async function batchGetUsers(
+export async function batchGetUsers(
   userIds: ReadonlyArray<string>,
   { skipPendingDeletion = false }: Readonly<{ skipPendingDeletion?: boolean }>,
 ): Promise<Record<string, FollowUser>> {

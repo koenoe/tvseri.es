@@ -3,32 +3,29 @@ import { describe, expect, it } from 'vitest';
 import { circleStateOf } from './entry';
 
 const NONE = {
-  activeAt: null,
-  favouriteAt: null,
-  finishedAt: null,
-  hiddenAt: null,
-  watchlistAt: null,
+  favourite: false,
+  finished: false,
+  watching: false,
+  watchlist: false,
 };
 
 describe('circleStateOf', () => {
   it('is the strongest state: loves, then watching, finished, wants', () => {
     expect(
-      circleStateOf({ ...NONE, activeAt: 2, favouriteAt: 1, watchlistAt: 3 }),
+      circleStateOf({
+        ...NONE,
+        favourite: true,
+        watching: true,
+        watchlist: true,
+      }),
     ).toBe('loves');
-    expect(circleStateOf({ ...NONE, activeAt: 2, finishedAt: 1 })).toBe(
+    expect(circleStateOf({ ...NONE, finished: true, watching: true })).toBe(
       'watching',
     );
-    expect(circleStateOf({ ...NONE, finishedAt: 1, watchlistAt: 3 })).toBe(
+    expect(circleStateOf({ ...NONE, finished: true, watchlist: true })).toBe(
       'finished',
     );
-    expect(circleStateOf({ ...NONE, watchlistAt: 3 })).toBe('wants');
-  });
-
-  it('a hidden In progress show is not watching', () => {
-    expect(circleStateOf({ ...NONE, activeAt: 2, hiddenAt: 5 })).toBeNull();
-    expect(
-      circleStateOf({ ...NONE, activeAt: 2, hiddenAt: 5, watchlistAt: 1 }),
-    ).toBe('wants');
+    expect(circleStateOf({ ...NONE, watchlist: true })).toBe('wants');
   });
 
   it('is null when the show is on none of them', () => {

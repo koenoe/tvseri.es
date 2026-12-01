@@ -128,8 +128,8 @@ app.get('/circle/people', async (c) => {
 // for Your circle), from the viewer's circle snapshot
 app.get('/circle-ids', async (c) => {
   const { user } = c.get('auth');
-  const { ids } = await readCircleSnapshot(user.id);
-  return c.json({ ids });
+  const snapshot = await readCircleSnapshot(user.id);
+  return c.json({ ids: snapshot?.ids ?? [] });
 });
 
 // The Get started card's steps; stamps getStartedDoneAt once all done

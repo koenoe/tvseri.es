@@ -3,19 +3,18 @@ import type { TasteLevel } from '@tvseri.es/schemas';
 import {
   circleStateOf,
   type LibraryEntry,
+  shelvesOf,
   toLibraryIds,
 } from '@tvseri.es/utils';
 import { circleSnapshotKey } from '@/lib/circleSnapshotKey';
-import {
-  getCacheEntry,
-  invalidateCacheItemsAsOf,
-  setCacheItemAsOf,
-} from '@/lib/db/cache';
+import { invalidateCacheItemsAsOf } from '@/lib/db/cache';
+import { readThroughStale } from '@/lib/db/cache/readThroughStale';
 import { getFollowing } from '@/lib/db/follow';
 import { readLibrary } from '@/lib/library';
 import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
 import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
+import { within } from '@/utils/within';
 
 /**
  * Your circle, once per viewer: the people you follow ranked by taste
@@ -30,11 +29,10 @@ export type CirclePersonRank = Readonly<{
   id: string;
   level: TasteLevel | null;
   sharedCount: number;
-  username: string;
 }>;
 
 export type CircleSnapshot = Readonly<{
-  /** Closest taste match first */
+  /** Closest taste match first; names are read fresh per view (`getSeriesCircle`) */
   people: ReadonlyArray<CirclePersonRank>;
   ids: ReadonlyArray<number>;
 }>;
@@ -46,6 +44,10 @@ const RANKED_FOLLOWS = 100;
 /** The hint's ids at most, as the library hint's */
 const MAX_IDS = 5000;
 const LIBRARY_CONCURRENCY = 10;
+/** A copy past its freshness is still served (and rebuilt behind it) for this long */
+const KEEP_SECONDS = 7 * 86_400;
+/** One rebuild of a stale snapshot at a time, across Lambdas */
+const REBUILD_CLAIM_SECONDS = 60;
 
 /**
  * A follow is written to the Follow table before the snapshot is cleared,
@@ -55,11 +57,13 @@ const LIBRARY_CONCURRENCY = 10;
  */
 const INDEX_LAG_MS = 2000;
 
-const EMPTY: CircleSnapshot = { ids: [], people: [] };
+const VISITOR = { owner: false } as const;
 
 /** The shows a person has in a state Your circle names (not a hidden In progress one) */
 const namedShows = (entries: ReadonlyArray<LibraryEntry>) =>
-  entries.filter((entry) => circleStateOf(entry) !== null).map(({ id }) => id);
+  entries
+    .filter((entry) => circleStateOf(shelvesOf(entry, VISITOR)) !== null)
+    .map(({ id }) => id);
 
 const buildSnapshot = async (viewerId: string): Promise<CircleSnapshot> => {
   const [{ items: following }, own] = await Promise.all([
@@ -71,7 +75,7 @@ const buildSnapshot = async (viewerId: string): Promise<CircleSnapshot> => {
     readLibrary(viewerId),
   ]);
   if (following.length === 0) {
-    return EMPTY;
+    return { ids: [], people: [] };
   }
 
   const limit = createLimiter(LIBRARY_CONCURRENCY);
@@ -106,62 +110,47 @@ const buildSnapshot = async (viewerId: string): Promise<CircleSnapshot> => {
   }
   return {
     ids: [...ids],
-    people: ranked.map(({ id, level, sharedCount, username }) => ({
+    people: ranked.map(({ id, level, sharedCount }) => ({
       id,
       level,
       sharedCount,
-      username,
     })),
   };
 };
 
 /**
- * The viewer's snapshot: the stored one, else built and stored. Best-effort
- * storage: a cache failure is a miss, never a failed request; when the
- * build fails, an expired snapshot is served if one is still there.
+ * The viewer's snapshot. Fresh: the stored one. Past its freshness: the
+ * stored one at once, rebuilt behind it (one Lambda at a time). None (a
+ * first visit, or cleared by a follow): built now; with `budgetMs`, null
+ * when that takes longer (the build still stores its result for the next
+ * read). A build a follow made stale is served but never stored.
  */
 export const readCircleSnapshot = async (
   viewerId: string,
-): Promise<CircleSnapshot> => {
-  const key = circleSnapshotKey(viewerId);
-  let stale: CircleSnapshot | null = null;
-  try {
-    const entry = await getCacheEntry<CircleSnapshot>(key);
-    // a cleared snapshot (`forgetCircleSnapshot`) is an empty value: a miss
-    if (entry?.value) {
-      if (!entry.expired) {
-        return entry.value;
-      }
-      stale = entry.value;
-    }
-  } catch (error) {
-    logWarn(`Cache get failed for ${key}`, error);
+  { budgetMs }: Readonly<{ budgetMs?: number }> = {},
+): Promise<CircleSnapshot | null> => {
+  const reading = readThroughStale(
+    circleSnapshotKey(viewerId),
+    CIRCLE_SNAPSHOT_TTL,
+    KEEP_SECONDS,
+    () => buildSnapshot(viewerId),
+    { guarded: true, singleFlightSeconds: REBUILD_CLAIM_SECONDS, waitMs: 0 },
+  );
+  if (budgetMs === undefined) {
+    return reading;
   }
-
-  const asOf = Date.now();
-  let snapshot: CircleSnapshot;
-  try {
-    snapshot = await buildSnapshot(viewerId);
-  } catch (error) {
-    if (stale) {
-      logWarn(`Serving an expired circle snapshot for ${key}`, error);
-      return stale;
-    }
-    throw error;
-  }
-  try {
-    await setCacheItemAsOf(key, snapshot, asOf, { ttl: CIRCLE_SNAPSHOT_TTL });
-  } catch (error) {
-    logWarn(`Cache set failed for ${key}`, error);
-  }
-  return snapshot;
+  reading.catch((error: unknown) =>
+    logWarn(`Building the circle snapshot failed for ${viewerId}`, error),
+  );
+  const outcome = await within(reading, budgetMs).catch(() => undefined);
+  return outcome && !outcome.timedOut ? outcome.value : null;
 };
 
 /**
  * Clears the viewer's snapshot after a follow or unfollow, so the next read
  * builds it again; a build already under way can't store the old circle
- * (`setCacheItemAsOf`). Best-effort: when it fails, the snapshot runs out
- * with its lifetime.
+ * (`guarded`). Best-effort: when it fails, the snapshot runs out with its
+ * freshness.
  */
 export const forgetCircleSnapshot = async (viewerId: string): Promise<void> => {
   try {

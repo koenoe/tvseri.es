@@ -1,6 +1,6 @@
 import { SeriesCircleSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { db } from './db';
 import { hiddenPref, personId as id, seedFollow } from './follows';
@@ -14,11 +14,19 @@ const SHOW = 7;
 
 const person = (name: string) => seedUser({ id: id(name), username: name });
 
-const seriesCircle = async (seriesId = SHOW) => {
+const read = async (seriesId = SHOW) => {
   const response = await request(`/me/series/${seriesId}/circle`, { as: ME });
   expect(response.status).toBe(200);
   expect(response.headers.get('cache-control')).toBe('private, no-store');
-  return v.parse(SeriesCircleSchema, await response.json()).people;
+  return v.parse(SeriesCircleSchema, await response.json());
+};
+
+const seriesCircle = async (seriesId = SHOW) => {
+  const circle = await read(seriesId);
+  if (!('people' in circle)) {
+    throw new Error('the circle was unavailable');
+  }
+  return circle.people;
 };
 
 /** Five shows I share with each of them, so everyone has a level */
@@ -105,14 +113,72 @@ describe('GET /me/series/:id/circle', () => {
     );
   });
 
+  it('names people as they are now: a new username at once, someone deleting their account gone at once', async () => {
+    setup();
+    await seriesCircle();
+    seedUser({ id: id('tom'), username: 'thomas' });
+    seedUser({ deletionRequestedAt: 1, id: id('ines'), username: 'ines' });
+    const people = await seriesCircle();
+    expect(people.map(({ username }) => username)).toEqual([
+      'mara',
+      'thomas',
+      'olu',
+    ]);
+  });
+
+  it('a stale snapshot is served at once and rebuilt behind it', async () => {
+    setup();
+    await seriesCircle();
+    // stale: past its freshness, still stored
+    const [stored] = db
+      .dump('Cache')
+      .filter((row) => String(row.pk).startsWith('CACHE#circle-snapshot:'));
+    const value = JSON.parse(String(stored?.value));
+    db.seed('Cache', [
+      { ...stored, value: JSON.stringify({ ...value, freshUntil: 0 }) },
+    ]);
+    const { report, result } = await measureReads(() => seriesCircle());
+    expect(result.map(({ username }) => username)).toEqual([
+      'mara',
+      'tom',
+      'ines',
+      'olu',
+    ]);
+    // the rebuild reads every library, behind the answer
+    expect(report.commands.QueryCommand ?? 0).toBeGreaterThan(0);
+    await vi.waitFor(() => {
+      const [rebuilt] = db
+        .dump('Cache')
+        .filter((row) => String(row.pk).startsWith('CACHE#circle-snapshot:'));
+      expect(JSON.parse(String(rebuilt?.value)).freshUntil).toBeGreaterThan(0);
+    });
+  });
+
+  it('is unavailable when a first snapshot takes too long, never an empty circle', async () => {
+    setup();
+    const send = db.send.bind(db);
+    const slow = vi.spyOn(db, 'send').mockImplementation(async (command) => {
+      if (command.constructor.name === 'QueryCommand') {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      return send(command);
+    });
+    try {
+      expect(await read()).toEqual({ unavailable: true });
+    } finally {
+      slow.mockRestore();
+    }
+  });
+
   it('is one BatchGetItem on the Lists table once the snapshot is stored (measured)', async () => {
     setup();
     await seriesCircle();
     const { report } = await measureReads(() => seriesCircle());
     console.info('series circle reads per view', JSON.stringify(report));
-    // the session's user and the snapshot, then the people's items
+    // the session's user and the snapshot, then the people's items and
+    // their user records (names, deletion)
     expect(report.commands).toEqual({
-      BatchGetItemCommand: 1,
+      BatchGetItemCommand: 2,
       GetItemCommand: 2,
     });
     expect(report.rru.Lists).toBeLessThanOrEqual(50);
@@ -130,6 +196,7 @@ describe('GET /me/series/:id/circle', () => {
     await seriesCircle();
     const { report, result } = await measureReads(() => seriesCircle());
     expect(result).toHaveLength(20);
-    expect(report.commands.BatchGetItemCommand).toBe(1);
+    // 100 list keys in one, 20 user records in the other
+    expect(report.commands.BatchGetItemCommand).toBe(2);
   });
 });

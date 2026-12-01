@@ -2,7 +2,7 @@ import { atLowPriority } from '@/lib/upstream/budget';
 import { logWarn } from '@/utils/logWarn';
 import { within } from '@/utils/within';
 
-import { getCacheEntry, setCacheItem } from './index';
+import { getCacheEntry, setCacheItem, setCacheItemAsOf } from './index';
 import { claim } from './singleFlight';
 
 /**
@@ -58,6 +58,13 @@ type Options = Readonly<{
    * the copy at once.
    */
   singleFlightSeconds?: number;
+  /**
+   * A load stores its value only if the key wasn't cleared or stored anew
+   * since it began (`setCacheItemAsOf`): a value a write made stale
+   * (`invalidateCacheItemsAsOf`) is still served to its own caller, never
+   * stored.
+   */
+  guarded?: boolean;
 }>;
 
 export const readThroughStale = async <T>(
@@ -65,7 +72,12 @@ export const readThroughStale = async <T>(
   freshSeconds: number | ((value: T) => number | false),
   keepSeconds: number,
   load: () => Promise<T>,
-  { lowPriority = false, singleFlightSeconds, waitMs }: Options = {},
+  {
+    guarded = false,
+    lowPriority = false,
+    singleFlightSeconds,
+    waitMs,
+  }: Options = {},
 ): Promise<T> => {
   const stored = await readStoredEntry<T>(key);
   if (stored && stored.freshUntil > Date.now()) {
@@ -80,7 +92,7 @@ export const readThroughStale = async <T>(
     }
   }
 
-  const run = () => loadAndStore(key, freshSeconds, keepSeconds, load);
+  const run = () => loadAndStore(key, freshSeconds, keepSeconds, load, guarded);
   const loading = stored && lowPriority ? atLowPriority(run) : run();
   if (stored && waitMs !== undefined) {
     // A late load still stores its value; its failure is only logged
@@ -107,7 +119,9 @@ const loadAndStore = async <T>(
   freshSeconds: number | ((value: T) => number | false),
   keepSeconds: number,
   load: () => Promise<T>,
+  guarded: boolean,
 ): Promise<T> => {
+  const startedAt = Date.now();
   const value = await load();
 
   const seconds =
@@ -116,14 +130,15 @@ const loadAndStore = async <T>(
     return value;
   }
   try {
-    await setCacheItem(
-      key,
-      {
-        freshUntil: Date.now() + seconds * 1000,
-        value,
-      } satisfies Stored<T>,
-      { ttl: keepSeconds },
-    );
+    const stored = {
+      freshUntil: Date.now() + seconds * 1000,
+      value,
+    } satisfies Stored<T>;
+    if (guarded) {
+      await setCacheItemAsOf(key, stored, startedAt, { ttl: keepSeconds });
+    } else {
+      await setCacheItem(key, stored, { ttl: keepSeconds });
+    }
   } catch (error) {
     logWarn(`Cache set failed for ${key}`, error);
   }

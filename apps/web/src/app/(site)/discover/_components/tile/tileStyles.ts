@@ -22,9 +22,10 @@ export const hubTileStyles = ({ calm }: Readonly<{ calm: boolean }>) =>
 
 /** Where a tile's name and line sit, per size (`HubTileBody`, its ghost): phones one look for every size */
 const CAPTION: Readonly<Record<HubTileSize, string>> = {
-  big: 'md:right-8 md:bottom-7.5 md:left-8 md:gap-3.5',
+  // name and meta line read as one block: the same 6px on every size
+  big: 'md:right-8 md:bottom-7.5 md:left-8 md:gap-1.5',
   compact: 'md:right-4 md:bottom-3.5 md:left-4 md:gap-1.5',
-  small: 'md:right-5.5 md:bottom-5 md:left-5.5 md:gap-2.5',
+  small: 'md:right-5.5 md:bottom-5 md:left-5.5 md:gap-1.5',
 };
 
 export const tileCaption = (size: HubTileSize) =>

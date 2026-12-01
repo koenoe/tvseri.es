@@ -29,11 +29,15 @@ export type Episode = Readonly<{
   title: string;
 }>;
 
+type StoredEpisode = Omit<Episode, 'showTitle'>;
+
+/** The show's title once, not per episode: a long show's list stays one small item */
 type Stored = Readonly<{
   /** By content id */
-  episodes: Readonly<Record<string, Episode>>;
+  episodes: Readonly<Record<string, StoredEpisode>>;
   /** When it was read (epoch ms) */
   readAt: number;
+  showTitle: string;
 }>;
 
 /** 50 a page, as the site asks */
@@ -72,9 +76,15 @@ const readList = async (
   slug: string,
   pace: () => Promise<void>,
 ): Promise<
-  Readonly<{ episodes: Record<string, Episode>; ok: true }> | ReadFailure
+  | Readonly<{
+      episodes: Record<string, StoredEpisode>;
+      ok: true;
+      showTitle: string;
+    }>
+  | ReadFailure
 > => {
-  const episodes: Record<string, Episode> = {};
+  const episodes: Record<string, StoredEpisode> = {};
+  let showTitle = '';
   for (let page = 0; page < MAX_PAGES; page++) {
     await pace();
     const read = await getList(
@@ -92,11 +102,11 @@ const readList = async (
       const parsed = v.safeParse(EpisodeSchema, item);
       if (parsed.success) {
         const each = parsed.output;
+        showTitle ||= each.series_title ?? '';
         episodes[each.content_id] = {
           episode: String(each.episode_number),
           runtime: each.duration_raw ?? 0,
           season: String(each.season_number),
-          showTitle: each.series_title ?? '',
           title: each.episode_title || each.label || '',
         };
       }
@@ -106,14 +116,14 @@ const readList = async (
       // Episodes said, none in the known shape: the list changed
       return total > 0 && Object.keys(episodes).length === 0
         ? readFailure('changed')
-        : { episodes, ok: true };
+        : { episodes, ok: true, showTitle };
     }
   }
   // Past any show's length: the first 2,000 name what they can
   console.warn(
     `[${LABEL}] ${slug}'s episode list read to its first ${MAX_PAGES} pages`,
   );
-  return { episodes, ok: true };
+  return { episodes, ok: true, showTitle };
 };
 
 export type Named = Readonly<{
@@ -137,12 +147,15 @@ export const nameEpisodes = async ({
   market,
   now,
   pace,
+  readPast,
   wanted,
 }: Readonly<{
   jar: CookieJar;
   market: string;
   now: number;
   pace: () => Promise<void>;
+  /** Shows the sync has given up waiting for: one busy fails nothing */
+  readPast: ReadonlySet<string>;
   /** Content ids by show slug */
   wanted: ReadonlyMap<string, ReadonlyArray<string>>;
 }>): Promise<Named | ReadFailure> => {
@@ -159,6 +172,7 @@ export const nameEpisodes = async ({
     const ids = wanted.get(slug) ?? [];
     const lacks = !known || ids.some((id) => !known.episodes[id]);
     let list = known?.episodes ?? {};
+    let showTitle = known?.showTitle ?? '';
     if (lacks && (!known || now - known.readAt >= REREAD_AFTER)) {
       const read = await readList(jar, slug, pace);
       if (!read.ok) {
@@ -171,7 +185,7 @@ export const nameEpisodes = async ({
           return read;
         }
         failed.set(slug, read);
-        if (read.reason === 'unavailable') {
+        if (read.reason === 'unavailable' && !readPast.has(slug)) {
           // Busy: the page fails on it, so the rest needn't be asked now
           break;
         }
@@ -179,16 +193,22 @@ export const nameEpisodes = async ({
       }
       odd = 0;
       list = read.episodes;
-      await setCacheItem<Stored>(
-        keyOf(market, slug),
-        { episodes: list, readAt: now },
-        { ttl: KEEP_SECONDS },
-      );
+      showTitle = read.showTitle;
+      try {
+        await setCacheItem<Stored>(
+          keyOf(market, slug),
+          { episodes: list, readAt: now, showTitle },
+          { ttl: KEEP_SECONDS },
+        );
+      } catch (error) {
+        // Unstored (too long a list for one item), the list read still names this run
+        console.warn(`[${LABEL}] ${slug}'s episode list not stored`, error);
+      }
     }
     for (const id of ids) {
       const episode = list[id];
       if (episode) {
-        episodes.set(id, episode);
+        episodes.set(id, { ...episode, showTitle });
       } else {
         unlisted += 1;
       }

@@ -148,7 +148,14 @@ export const entriesOf = async (
   const named =
     wanted.size === 0
       ? NONE_NAMED
-      : await nameEpisodes({ jar, market, now: Date.now(), pace, wanted });
+      : await nameEpisodes({
+          jar,
+          market,
+          now: Date.now(),
+          pace,
+          readPast,
+          wanted,
+        });
   if (!named.ok) {
     return named;
   }

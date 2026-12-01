@@ -8,7 +8,7 @@ import type {
   PageRead,
   ReadFailure,
 } from '@/lib/connections/reader';
-
+import { db } from '../../../test/db';
 import {
   type FakeParamount,
   fakeParamount,
@@ -429,6 +429,49 @@ describe('a Paramount+ history', () => {
     paramount.state.failNext.push(busy, busy);
     const read = await readAll({ readPast: new Set(['tulsa-king']) });
     expect(read.ok && read.entries.map(({ key }) => key)).toEqual(['film-b']);
+  });
+
+  // The shows after one read past are still named, never dropped unasked
+  it('names the shows after a busy one it reads past', async () => {
+    seedHistory();
+    paramount.play('lioness-e1', 2700, NOW - 5 * DAY);
+    const busy = {
+      match: ({ pathname }: URL) => pathname.startsWith('/shows/tulsa-king/'),
+      status: 503,
+      text: '',
+    };
+    paramount.state.failNext.push(busy, busy);
+    const read = await readAll({ readPast: new Set(['tulsa-king']) });
+    expect(read.ok && read.entries.map(({ key }) => key)).toEqual([
+      'film-b',
+      'lioness-e1',
+    ]);
+  });
+
+  // A long show's list may not fit one cache item: this run still names it
+  it('names a show whose episode list can’t be stored', async () => {
+    seedHistory();
+    const send = db.send.bind(db);
+    vi.spyOn(db, 'send').mockImplementation(async (command) => {
+      const { input } = command as {
+        input: { Item?: { pk?: { S?: string } } };
+      };
+      if (input.Item?.pk?.S?.includes('paramount:episodes:')) {
+        throw new Error('Item size has exceeded the maximum allowed size');
+      }
+      return send(command);
+    });
+    const read = await readAll();
+    expect(read.ok && read.entries.map(({ key }) => key)).toEqual([
+      'tulsa-king-e3',
+      'tulsa-king-e2',
+      'tulsa-king-e1',
+      'film-b',
+    ]);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('episode list not stored'),
+      expect.any(Error),
+    );
   });
 
   // A bot check answers every show alike: no show is blamed, nor read past

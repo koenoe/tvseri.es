@@ -1,12 +1,15 @@
 import { hasEnoughPosters } from '@tvseri.es/constants';
 import { DURATION_BUCKETS, type DurationBucket } from '@tvseri.es/schemas';
 import { buildBackdropImageUrl, buildPosterImageUrl } from '@tvseri.es/utils';
+import {
+  DURATION_TILES,
+  type DurationTileEntry,
+} from '@/app/(site)/_discover/data/durationTiles';
 import { pluralCapped } from '@/lib/format/text';
 import landingPath from '@/lib/routing/landingPath';
 import type {
   CountSource,
   DecadeTileEntry,
-  DurationTileEntry,
   LinkTileEntry,
   TileDress,
 } from './hubTiles';
@@ -147,7 +150,7 @@ const bucketOrder = (tile: DurationTileInput) =>
  */
 export const buildDurationTiles = (
   tiles: ReadonlyArray<DurationTileInput>,
-  entries: Readonly<Record<DurationBucket, DurationTileEntry>>,
+  entries: Readonly<Record<DurationBucket, DurationTileEntry>> = DURATION_TILES,
 ): ReadonlyArray<DurationLensTile> =>
   [...tiles]
     // a tile whose list is under three shows is not offered: its landing

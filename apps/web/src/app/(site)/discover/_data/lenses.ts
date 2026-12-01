@@ -20,7 +20,6 @@ import {
   type CountSource,
   DECADE_TILES,
   DECADES_BEFORE_1990,
-  DURATION_TILES,
   LANGUAGE_TILES,
   type LinkTileEntry,
   NETWORK_TILES,
@@ -139,9 +138,7 @@ export async function getDurationLens(): Promise<
   ReadonlyArray<DurationLensTile> | Unavailable
 > {
   const tiles = await getDurationTiles();
-  return isUnavailable(tiles)
-    ? tiles
-    : buildDurationTiles(tiles, DURATION_TILES);
+  return isUnavailable(tiles) ? tiles : buildDurationTiles(tiles);
 }
 
 export async function getDecadeLens(): Promise<ReadonlyArray<LensTileView>> {

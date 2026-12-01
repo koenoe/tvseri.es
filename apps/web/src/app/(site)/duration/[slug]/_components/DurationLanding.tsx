@@ -13,6 +13,7 @@ import {
   getDurationPage,
   getDurationTiles,
 } from '../../../_discover/data/duration';
+import { DURATION_TILES } from '../../../_discover/data/durationTiles';
 import {
   LandingCrumb,
   LandingEndCard,
@@ -29,7 +30,6 @@ import {
   type RowLoader,
   toRowShow,
 } from '../../../_discover/landing';
-import { DURATION_TILES } from '../../../discover/_data/hubTiles';
 
 const TITLE_ID = 'duration-title';
 const LIST_ID = 'duration-list';

@@ -1,7 +1,7 @@
 import type { DurationBucket } from '@tvseri.es/schemas';
 import { DURATION_BUCKETS } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
-
+import { DURATION_TILES } from '@/app/(site)/_discover/data/durationTiles';
 import {
   checkGlyph,
   chevronRightGlyph,
@@ -10,8 +10,6 @@ import {
 import Icon from '@/components/ui/icon/Icon';
 import { RowErrorCard } from '@/components/ui/row/RowError';
 import cn from '@/lib/cn';
-
-import { DURATION_TILES } from '../../_data/hubTiles';
 import TileGhost from '../tile/TileGhost';
 import Ruler from './Ruler';
 import { SNAP_ROW, SNAP_ROW_RIGHT } from './snapRow';

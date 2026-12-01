@@ -23,6 +23,8 @@ import {
   SHELF_HEAD_CLASS,
   SHELF_HINT_CLASS,
   SHELF_LIST_CLASS,
+  SHELF_NOTE_CLASS,
+  SHELF_NOTE_TEXT,
   SHELF_ROW_CLASS,
 } from './shelfLook';
 
@@ -104,6 +106,9 @@ function Tile() {
 
 const MORE_LABEL = cn('w-22', line(''));
 
+const NOTE_ICON = cn('mt-[3px] size-3.5 shrink-0 rounded-4', GHOST_FILL);
+const NOTE_TEXT = line('');
+
 const POPULAR_HEAD_LINE = cn('w-52 text-body', line(''));
 
 const POPULAR_DOT = cn('size-2 shrink-0 rounded-full', GHOST_FILL);
@@ -157,6 +162,12 @@ export default function ServicesSkeleton() {
             <RowGhost key={name} name={name} />
           ))}
         </ol>
+        {/* the note a list with a service that can sync has (most do): its
+            words as a bar in their own line boxes, so it wraps as they do */}
+        <p className={SHELF_NOTE_CLASS}>
+          <span className={NOTE_ICON} />
+          <span className={NOTE_TEXT}>{SHELF_NOTE_TEXT}</span>
+        </p>
       </section>
       <section className={POPULAR_GHOST}>
         <div className={POPULAR_HEAD_CLASS}>

@@ -9,7 +9,11 @@ import RollingCount from '@/components/motion/RollingCount';
 import { arrowDownGlyph, linkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import ServicesList from './ServicesList';
-import { SHELF_CARD_CLASS, SHELF_HEAD_CLASS } from './shelfLook';
+import {
+  SHELF_CARD_CLASS,
+  SHELF_HEAD_CLASS,
+  SHELF_NOTE_CLASS,
+} from './shelfLook';
 
 const HEADING = 'your-services';
 
@@ -73,11 +77,13 @@ export default function ServicesShelf({
 
 /**
  * Why a connected service has no ×: said before anyone looks for one. Shown
- * with any service that can sync, as the rows' states stream in after.
+ * with any service that can sync, as the rows' states stream in after (the
+ * placeholder draws it, as most lists have one). Its words are
+ * `SHELF_NOTE_TEXT`, with the link in them.
  */
 function SyncedNote() {
   return (
-    <p className="flex items-start gap-2 text-meta text-white/60">
+    <p className={SHELF_NOTE_CLASS}>
       <Icon className="mt-[3px] shrink-0" glyph={linkGlyph} size={14} />
       <span>
         Connected services stay in your list while they sync. To remove one,

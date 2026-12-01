@@ -11,3 +11,9 @@ export const SHELF_LIST_CLASS = 'flex select-none flex-col gap-1.5';
 /** One row: handle, place, logo, name, remove (phones: 44px targets) */
 export const SHELF_ROW_CLASS =
   'relative flex h-14 items-center gap-2.5 rounded-12 bg-white/4 px-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05)] max-md:gap-2 max-md:px-1';
+/** The note under the list: why a connected service has no × (`SyncedNote`) */
+export const SHELF_NOTE_CLASS =
+  'flex items-start gap-2 text-meta text-white/60';
+/** What it says, the placeholder's bar taking the same line boxes */
+export const SHELF_NOTE_TEXT =
+  'Connected services stay in your list while they sync. To remove one, disconnect it in Connected apps.';

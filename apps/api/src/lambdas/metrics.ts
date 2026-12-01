@@ -51,6 +51,14 @@ const toDynamoItem = (record: MetricRecord) => {
 };
 
 /**
+ * A raw row's identity: its type and sort key. The shard in its pk is random,
+ * so the same metric read twice (SQS delivers at least once) would land on a
+ * different pk; deduplicating on this instead keeps one row per metric.
+ */
+const rowKey = (type: string | undefined, sk: string | undefined) =>
+  `${type}#${sk}`;
+
+/**
  * Writes batched metrics from SQS to DynamoDB. Returns partial batch failures to avoid reprocessing successful messages
  * (pk uses a random shard, so a re-processed message becomes a duplicate row).
  * DynamoDB UnprocessedItems are retried with backoff by writeBatch; only
@@ -59,18 +67,28 @@ const toDynamoItem = (record: MetricRecord) => {
 export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
   const batchItemFailures: SQSBatchItemFailure[] = [];
 
-  // Map the DynamoDB sk back to its SQS message ID (for failure tracking)
-  const skToMessageId = new Map<string, string>();
-  const writeRequests: WriteRequest[] = [];
+  // BatchWriteItem refuses a whole batch that names a key twice, so messages
+  // for the same row (a redelivery, or one browser batch reporting a metric
+  // twice) share one write: the last one read wins, and its failure fails
+  // them all
+  const rows = new Map<
+    string,
+    { messageIds: string[]; request: WriteRequest }
+  >();
 
   for (const sqsRecord of event.Records) {
     try {
       const metric: MetricRecord = JSON.parse(sqsRecord.body);
       const item = toDynamoItem(metric);
-      skToMessageId.set(item.sk, sqsRecord.messageId);
-      writeRequests.push({
-        PutRequest: {
-          Item: marshall(item, { removeUndefinedValues: true }),
+      const key = rowKey(item.type, item.sk);
+      const messageIds = rows.get(key)?.messageIds ?? [];
+      messageIds.push(sqsRecord.messageId);
+      rows.set(key, {
+        messageIds,
+        request: {
+          PutRequest: {
+            Item: marshall(item, { removeUndefinedValues: true }),
+          },
         },
       });
     } catch (error) {
@@ -82,6 +100,7 @@ export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
     }
   }
 
+  const writeRequests = [...rows.values()].map((row) => row.request);
   const failedRequests = await Promise.all(
     chunk(writeRequests, DYNAMO_BATCH_LIMIT).map(async (batch) => {
       try {
@@ -94,8 +113,9 @@ export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
   );
 
   for (const request of failedRequests.flat()) {
-    const messageId = skToMessageId.get(request.PutRequest?.Item?.sk?.S ?? '');
-    if (messageId) {
+    const item = request.PutRequest?.Item;
+    const row = rows.get(rowKey(item?.type?.S, item?.sk?.S));
+    for (const messageId of row?.messageIds ?? []) {
       batchItemFailures.push({ itemIdentifier: messageId });
     }
   }

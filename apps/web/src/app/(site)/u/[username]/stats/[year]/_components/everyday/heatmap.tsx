@@ -186,15 +186,13 @@ function Heatmap({
   const viewBox = `0 0 ${width} ${height}`;
   const href = `#${shape}`;
   // Named on demand, not in the HTML: 730 titles were a fifth of the block.
-  // React never renders a square's children, so the title it gets stays.
+  // React never renders a square's children, so the title it gets stays;
+  // its text is set on every visit, so new counts (a refresh) never leave
+  // an old one.
   const name = useCallback(
     (event: PointerEvent<SVGSVGElement>) => {
       const square = event.target;
-      if (
-        !(square instanceof Element) ||
-        square.localName !== 'use' ||
-        square.firstChild
-      ) {
+      if (!(square instanceof Element) || square.localName !== 'use') {
         return;
       }
       const col = Number(square.getAttribute('x')) / pitch;
@@ -203,9 +201,10 @@ function Heatmap({
       if (!cell) {
         return;
       }
-      const title = document.createElementNS(SVG_NS, 'title');
+      const title =
+        square.querySelector('title') ??
+        square.appendChild(document.createElementNS(SVG_NS, 'title'));
       title.textContent = cellLabel(year, cell.day, counts[cell.day] ?? 0);
-      square.append(title);
     },
     [cells, counts, pitch, year],
   );

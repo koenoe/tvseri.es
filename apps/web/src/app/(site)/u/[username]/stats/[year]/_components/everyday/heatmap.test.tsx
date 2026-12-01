@@ -33,6 +33,19 @@ describe('DayHeatmaps', () => {
     );
   });
 
+  it('names a square by the counts it has now', () => {
+    const { container, rerender } = render(heatmaps);
+    const square = () => container.querySelector('svg use[x="0"][y="70"]');
+    fireEvent.pointerOver(square() as Element);
+    const more = COUNTS.map((count, day) => (day === 3 ? 4 : count));
+    rerender(<DayHeatmaps counts={more} username="lena" year={2025} />);
+    fireEvent.pointerOver(square() as Element);
+    expect(square()?.querySelectorAll('title')).toHaveLength(1);
+    expect(square()?.querySelector('title')?.textContent).toBe(
+      'Sat Jan 4 · 4 episodes',
+    );
+  });
+
   it('gives screen readers the year by month', () => {
     const { getByRole } = render(heatmaps);
     const table = getByRole('table', { name: 'Episodes per month' });

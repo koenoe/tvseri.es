@@ -137,18 +137,46 @@ describe('WebVitals', () => {
     );
   });
 
-  it('stamps a page restored from the back/forward cache with the page restored', async () => {
-    window.history.replaceState(null, '', '/discover');
+  it('sends one request when the page is left, though pagehide comes before CLS and INP', async () => {
+    window.history.replaceState(null, '', '/');
     await start();
 
     act(() => {
+      report(metric('TTFB', 'https://www.tvseri.es/'));
+      // Leaving fires pagehide, then visibilitychange; web-vitals reports CLS
+      // and INP on the latter
+      window.dispatchEvent(new Event('pagehide'));
+      report(metric('CLS', 'https://www.tvseri.es/'));
+      hide();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sent(fetchMock)).toHaveLength(2);
+  });
+
+  it('stamps a page restored from the back/forward cache with the page restored, even when its CLS arrives routes later', async () => {
+    window.history.replaceState(null, '', '/');
+    await start();
+
+    act(() => {
+      window.history.replaceState(null, '', '/discover');
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true }),
+      );
       // web-vitals carries the first load's URL into the restore
       report(metric('TTFB', 'https://www.tvseri.es/', 'back-forward-cache'));
+      window.history.pushState(null, '', '/1396/breaking-bad');
+      report(metric('CLS', 'https://www.tvseri.es/', 'back-forward-cache'));
       hide();
     });
 
     expect(sent(fetchMock)).toEqual([
-      expect.objectContaining({ path: '/discover', route: '/discover' }),
+      expect.objectContaining({ name: 'TTFB', path: '/discover' }),
+      expect.objectContaining({
+        name: 'CLS',
+        path: '/discover',
+        route: '/discover',
+      }),
     ]);
   });
 });

@@ -22,6 +22,8 @@ function getDeviceType(): string {
 
 let metricsQueue: QueuedRecord[] = [];
 let isInitialized = false;
+/** The page a back/forward cache restore showed, kept for its late CLS/INP */
+let restoredPath: string | null = null;
 
 /**
  * The path a metric belongs to: the navigation it measures (the landing URL
@@ -31,9 +33,10 @@ let isInitialized = false;
 function metricPath(metric: Metric): string {
   // A bfcache restore carries the first load's URL; the page restored is
   // the one that was left
-  if (metric.navigationType === 'back-forward-cache' || !metric.navigationURL) {
-    return location.pathname;
+  if (metric.navigationType === 'back-forward-cache') {
+    return restoredPath ?? location.pathname;
   }
+  if (!metric.navigationURL) return location.pathname;
   return new URL(metric.navigationURL, location.href).pathname;
 }
 
@@ -112,6 +115,11 @@ function initWebVitals(): void {
   if (Math.random() >= WEB_VITALS_SAMPLE_RATE) return;
 
   import('web-vitals').then(({ onCLS, onFCP, onINP, onLCP, onTTFB }) => {
+    // Before web-vitals' own listener, which reports the restore's TTFB
+    addEventListener('pageshow', (event) => {
+      if (event.persisted) restoredPath = location.pathname;
+    });
+
     // Where the browser measures soft navigations (Chromium 151+), each gets
     // its own metrics (navigationType 'soft-navigation') and the load's CLS
     // and INP stop at the first one; elsewhere they cover the whole visit
@@ -122,10 +130,12 @@ function initWebVitals(): void {
     onLCP(queueMetric, opts);
     onTTFB(queueMetric, opts);
 
+    // Not pagehide: leaving fires it before visibilitychange, where
+    // web-vitals reports CLS and INP, which would cost a second request.
+    // Every current browser fires visibilitychange on unload.
     addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flush();
     });
-    addEventListener('pagehide', flush);
   });
 }
 

@@ -4,7 +4,7 @@ import { circleStateOf } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import * as v from 'valibot';
 
-import { peekCircleSnapshot } from '@/lib/circleSnapshot';
+import { CIRCLE_PEOPLE, peekCircleSnapshot } from '@/lib/circleSnapshot';
 import { batchGet } from '@/lib/db/batch';
 import { batchGetUsers } from '@/lib/db/follow';
 import {
@@ -62,7 +62,8 @@ export const getSeriesCircle = async (
   if (!snapshot) {
     return { unavailable: true };
   }
-  const { people } = snapshot;
+  // never past one BatchGetItem's 100 keys, whatever a stored copy holds
+  const people = snapshot.people.slice(0, CIRCLE_PEOPLE);
   if (people.length === 0) {
     return { people: [] };
   }

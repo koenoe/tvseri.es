@@ -37,8 +37,11 @@ export type CircleSnapshot = Readonly<{
   ids: ReadonlyArray<number>;
 }>;
 
-/** People kept: the line names two, the sheet lists them all */
-const CIRCLE_PEOPLE = 20;
+/**
+ * People kept: the line names two, the sheet lists them all; five keys
+ * each, the per-show read's one 100-key BatchGetItem
+ */
+export const CIRCLE_PEOPLE = 20;
 /**
  * Follows ranked to find them, at most: as many as the Circle page ranks
  * (past 100 follows the closest matches among the 100 newest)

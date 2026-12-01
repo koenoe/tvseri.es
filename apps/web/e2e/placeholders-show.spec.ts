@@ -80,33 +80,45 @@ for (const viewport of VIEWPORTS) {
  * library hint picks (one width each): a show the viewer hasn't tracked
  * keeps the prompt's space, a tracked one reserves none.
  */
-test('a show the viewer has not tracked: the prompt has its space, Your circle its row in it (phone)', async ({
-  baseURL,
-  context,
-  page,
-}) => {
-  await page.setViewportSize(SIZES.phone);
-  await signInAs(context, 'alex');
-  await setLibraryHint(context, 'alex', [136315]);
-  await setCircleHint(context, 'alex', [900004]);
-  const parity = await measureParity(page, {
+/**
+ * A show not tracked: the card is shell content, and Your circle's row in
+ * it is reserved by its hint. alex's circle has Harbour Lights; nina's hint
+ * says The Bear but her circle can't be read (no snapshot yet): the row's
+ * box stays blank, hairline and all, for the load.
+ */
+for (const [viewer, path, library, circle, read] of [
+  ['alex', '/900004/harbour-lights', [136315], [900004], true],
+  ['nina', '/136315/the-bear', [7], [136315], false],
+] as const) {
+  test(`a show the viewer has not tracked: the prompt has its space, Your circle its row in it (${viewer}, phone)`, async ({
     baseURL,
-    countHeader: true,
-    goto: () => page.goto('/900004/harbour-lights'),
-    ready: () =>
-      expect(
-        page.locator('[data-placeholder="progress"]').first(),
-      ).toBeAttached(),
-    shot: 'show-harbour-alex-phone',
+    context,
+    page,
+  }) => {
+    await page.setViewportSize(SIZES.phone);
+    await signInAs(context, viewer);
+    await setLibraryHint(context, viewer, library);
+    await setCircleHint(context, viewer, circle);
+    const parity = await measureParity(page, {
+      baseURL,
+      countHeader: true,
+      goto: () => page.goto(path),
+      ready: () =>
+        expect(
+          page.locator('[data-placeholder="progress"]').first(),
+        ).toBeAttached(),
+      shot: `show-${viewer}-card-phone`,
+    });
+    console.log(parityTable(parity, `phone ${viewer} card`));
+    // the prompt is shell content: nothing streams in but its circle row
+    expect(parity.slots['first-tracking']?.height ?? 0).toBeGreaterThan(60);
+    const names = ['progress', 'actions', 'episodes'];
+    expectParity(parity, {
+      names: read ? [...names, 'circle-card'] : names,
+      zeroShift: true,
+    });
   });
-  console.log(parityTable(parity, 'phone harbour alex'));
-  // the prompt is shell content: nothing streams in but its circle row
-  expect(parity.slots['first-tracking']?.height ?? 0).toBeGreaterThan(60);
-  expectParity(parity, {
-    names: ['progress', 'actions', 'episodes', 'circle-card'],
-    zeroShift: true,
-  });
-});
+}
 
 test('a tracked show: nothing closes, and Your circle has its line (desktop)', async ({
   baseURL,
@@ -144,7 +156,7 @@ test('a tracked show: nothing closes, and Your circle has its line (desktop)', a
  */
 for (const [viewer, size, kind] of [
   ['alex', 'phone', 'a tracked show: nothing closes, Your circle has its line'],
-  ['nina', 'desktop', 'a show not tracked: nothing opens'],
+  ['nina', 'desktop', 'a show not tracked: nothing opens, a blank line stays'],
 ] as const) {
   test(`no library hint on this browser yet, ${kind} (${size})`, async ({
     baseURL,
@@ -153,11 +165,11 @@ for (const [viewer, size, kind] of [
   }) => {
     await page.setViewportSize(SIZES[size]);
     await signInAs(context, viewer);
-    // alex's circle has The Bear: with no card, its line
+    // with no card, Your circle's line: alex's circle has The Bear;
+    // nina's can't be read (no snapshot yet), so her reserved line stays
+    // blank for the load
+    await setCircleHint(context, viewer, [136315]);
     const circle = viewer === 'alex';
-    if (circle) {
-      await setCircleHint(context, viewer, [136315]);
-    }
     const parity = await measureParity(page, {
       baseURL,
       countHeader: true,
@@ -171,9 +183,6 @@ for (const [viewer, size, kind] of [
     console.log(parityTable(parity, `${size} bear ${viewer} no hint`));
     expect(parity.placeholders['first-tracking']?.height ?? 0).toBe(0);
     const names = ['progress', 'actions'];
-    if (!circle) {
-      expect(parity.slots['first-tracking']?.height ?? 0).toBe(0);
-    }
     expectParity(parity, {
       names: circle ? [...names, 'circle-line'] : names,
       zeroShift: true,

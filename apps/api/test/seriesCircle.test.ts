@@ -214,4 +214,30 @@ describe('GET /me/series/:id/circle', () => {
     // 100 list keys in one, 20 user records in the other
     expect(report.commands.BatchGetItemCommand).toBe(2);
   });
+
+  it('reads at most 20 people, whatever a stored snapshot holds (one 100-key BatchGetItem)', async () => {
+    await setup();
+    const [stored] = db
+      .dump('Cache')
+      .filter((row) => String(row.pk).startsWith('CACHE#circle-snapshot:'));
+    const value = JSON.parse(String(stored?.value));
+    const many = Array.from({ length: 25 }, (_, index) => ({
+      id: id(`x${index}`),
+      level: null,
+      sharedCount: 0,
+    }));
+    db.seed('Cache', [
+      {
+        ...stored,
+        value: JSON.stringify({
+          ...value,
+          value: { ...value.value, people: many },
+        }),
+      },
+    ]);
+    const { report } = await measureReads(() => read());
+    // 20 people's 100 list keys in one, their user records in the other
+    // (25 would split the list keys in two)
+    expect(report.commands.BatchGetItemCommand).toBe(2);
+  });
 });

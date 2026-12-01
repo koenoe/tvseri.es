@@ -11,7 +11,8 @@
  * has four: juno loves it, tamsin is watching it, oskar finished it, bea
  * wants to watch it (the line names juno and tamsin on desktop, "+2 in your
  * circle"; juno alone on a phone, "+3"). Nobody follows the show rig's other
- * viewers, so theirs is empty. On Harbour Lights (900004), which alex
+ * viewers, so theirs is empty, but nina's, which has no snapshot yet:
+ * unavailable (the reserved box stays blank). On Harbour Lights (900004), which alex
  * hasn't started, juno loves it and oskar finished it: both named on
  * desktop, no opener there; "+1 in your circle" on a phone. The heavy
  * profile (`marathonwatcher-2026`) has the 20 most a circle holds on The
@@ -83,6 +84,10 @@ export const routes: readonly StubRoute[] = [
       const viewer = viewerOf(request);
       if (!viewer) {
         return ok({ people: [] } satisfies SeriesCircle);
+      }
+      // nina's circle has no snapshot yet (the API's answer then)
+      if (viewer === 'nina') {
+        return ok({ unavailable: true } satisfies SeriesCircle);
       }
       const seriesId = Number(request.params.id);
       const people = followed(viewer).flatMap((row, index) => {

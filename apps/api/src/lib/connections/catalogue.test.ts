@@ -1,3 +1,4 @@
+import { PutItemCommand } from '@aws-sdk/client-dynamodb';
 import { describe, expect, it } from 'vitest';
 
 import { setCacheItem } from '@/lib/db/cache';
@@ -79,7 +80,7 @@ describe('prepareCatalogue (shared store)', () => {
     expect(result.ok && 'entries' in result && result.entries).toHaveLength(
       12_000,
     );
-    // Each request once: the progress is stored after every one
+    // Each request once: the progress is stored whenever a step stops
     expect(asked).toEqual([...Array(12).keys()]);
     for (const item of db.dump('Cache')) {
       expect(JSON.stringify(item).length).toBeLessThan(150_000);
@@ -136,6 +137,40 @@ describe('prepareCatalogue (shared store)', () => {
       }
     }
     throw new Error('never ready');
+  });
+
+  // The progress carries a part's worth of entries and the listing's work:
+  // stored after every request, it was most of the Cache table's writes
+  it('stores its progress once a step, not once a request', async () => {
+    const progressWrites = () =>
+      db.calls.filter(
+        (command) =>
+          command instanceof PutItemCommand &&
+          command.input.Item?.pk?.S ===
+            'CACHE#test:catalogue:GB:build:profile-a',
+      ).length;
+    const { asked, step } = lister(10, 10);
+    let left = 8;
+    const first = await prepareCatalogue({
+      builder: 'profile-a',
+      freshness: FRESHNESS,
+      hasTime: () => left-- > 0,
+      keyOf: ({ id }) => id,
+      name: 'test:catalogue:GB',
+      now: NOW,
+      restricted: false,
+      start: () => 0,
+      step,
+    });
+    expect(first).toEqual({ ok: true, pending: true });
+    expect(asked).toHaveLength(8);
+    expect(progressWrites()).toBe(1);
+    // The next step goes on from the stored progress, nothing listed twice
+    const result = await prepareFully(step);
+    expect(result.ok && 'entries' in result && result.entries).toHaveLength(
+      100,
+    );
+    expect(asked).toEqual([...Array(10).keys()]);
   });
 
   it('serves the stored list for a week, then lists it again whole', async () => {

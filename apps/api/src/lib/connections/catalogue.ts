@@ -95,39 +95,66 @@ const bytesOf = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 const KEEP_SECONDS = (90 * DAY) / 1000;
 /** An abandoned listing's progress goes */
 const BUILD_SECONDS = (2 * DAY) / 1000;
+/**
+ * Between steps' ends, the progress is stored at most this often: a step cut
+ * short (a timeout) lists this much again, where storing it after every
+ * request rewrote up to a part's worth of entries each time
+ */
+const CHECKPOINT_MS = 15_000;
 
 /** A listing's dates: HBO Max's windows are asked to the second */
 export const wholeSecond = (at: number) => Math.floor(at / 1000) * 1000;
 
+/**
+ * A build being listed, with each buffered entry's JSON size beside it
+ * (`sizes[i]` is `buffer[i]`'s): measured once, when the entry is listed or
+ * the progress read, not on every request
+ */
+type Listing<Work, Entry> = Readonly<{
+  build: Build<Work, Entry>;
+  sizes: ReadonlyArray<number>;
+}>;
+
+const listingOf = <Work, Entry>(
+  build: Build<Work, Entry>,
+): Listing<Work, Entry> => ({ build, sizes: build.buffer.map(bytesOf) });
+
+/** The progress item's JSON size, without serialising the buffer again */
+const progressBytes = <Work, Entry>({ build, sizes }: Listing<Work, Entry>) =>
+  bytesOf({ ...build, buffer: [] }) +
+  sizes.reduce((sum, size) => sum + size + 1, 0);
+
 /** Full parts out of the buffer (all of it at the end), each its own item */
 const flush = async <Work, Entry>(
   name: string,
-  build: Build<Work, Entry>,
+  listing: Listing<Work, Entry>,
   all = false,
-): Promise<Build<Work, Entry>> => {
-  let next = build;
+): Promise<Listing<Work, Entry>> => {
+  let { build, sizes } = listing;
   for (;;) {
     let bytes = 0;
     let size = 0;
-    for (const entry of next.buffer) {
-      const length = bytesOf(entry) + 1;
-      if (size > 0 && bytes + length > PART_BYTES) {
+    for (const length of sizes) {
+      if (size > 0 && bytes + length + 1 > PART_BYTES) {
         break;
       }
-      bytes += length;
+      bytes += length + 1;
       size += 1;
     }
-    const full = size < next.buffer.length;
+    const full = size < sizes.length;
     if (size === 0 || (!full && !all)) {
-      return next;
+      return { build, sizes };
     }
-    const key = `${name}:part:${next.id}:${next.parts.length}`;
-    await setCacheItem(key, next.buffer.slice(0, size), { ttl: KEEP_SECONDS });
-    next = {
-      ...next,
-      buffer: next.buffer.slice(size),
-      parts: [...next.parts, key],
+    const key = `${name}:part:${build.id}:${build.parts.length}`;
+    await setCacheItem(key, build.buffer.slice(0, size), {
+      ttl: KEEP_SECONDS,
+    });
+    build = {
+      ...build,
+      buffer: build.buffer.slice(size),
+      parts: [...build.parts, key],
     };
+    sizes = sizes.slice(size);
   }
 };
 
@@ -253,38 +280,60 @@ export const prepareCatalogue = async <Work, Entry>({
       work: start(head ? head.listedThrough : null, until),
     };
   }
-  // Stored after every request: a step cut short reads nothing twice
-  while (build.work !== null && hasTime()) {
-    const read = await step(build.work);
+  // Stored when a part fills, every CHECKPOINT_MS, and when the step stops
+  // (out of time, a failed request): a step cut short lists at most that
+  // much again, and never anything twice
+  let listing = listingOf(build);
+  let storedAt = Date.now();
+  let unstored = false;
+  const store = async () => {
+    if (unstored) {
+      await setCacheItem(progressKey, listing.build, { ttl: BUILD_SECONDS });
+      storedAt = Date.now();
+      unstored = false;
+    }
+  };
+  while (listing.build.work !== null && hasTime()) {
+    const read = await step(listing.build.work);
     if ('ok' in read) {
+      await store();
       return read;
     }
-    const { until } = build;
-    build = await flush(name, {
-      ...build,
-      buffer: [
-        ...build.buffer,
-        ...read.entries.map(
-          (entry): Stored<Entry> => [entry, seenOf(entry, until)],
-        ),
-      ],
-      count: build.count + read.entries.length,
-      work: read.work,
+    const { until } = listing.build;
+    const listed = read.entries.map(
+      (entry): Stored<Entry> => [entry, seenOf(entry, until)],
+    );
+    const parts = listing.build.parts.length;
+    listing = await flush(name, {
+      build: {
+        ...listing.build,
+        buffer: [...listing.build.buffer, ...listed],
+        count: listing.build.count + read.entries.length,
+        work: read.work,
+      },
+      sizes: [...listing.sizes, ...listed.map(bytesOf)],
     });
-    if (bytesOf(build) > PROGRESS_BYTES) {
-      build = await flush(name, build, true);
+    if (progressBytes(listing) > PROGRESS_BYTES) {
+      listing = await flush(name, listing, true);
     }
-    await setCacheItem(progressKey, build, { ttl: BUILD_SECONDS });
+    unstored = true;
+    if (
+      listing.build.parts.length > parts ||
+      Date.now() - storedAt >= CHECKPOINT_MS
+    ) {
+      await store();
+    }
   }
-  if (build.work !== null) {
+  if (listing.build.work !== null) {
+    await store();
     return { ok: true, pending: true };
   }
-  if (build.count === 0) {
+  if (listing.build.count === 0) {
     // A real market lists thousands: a wrong host or a changed listing
     await deleteExistingCacheItems([progressKey]);
     return readFailure('changed');
   }
-  build = await flush(name, build, true);
+  build = (await flush(name, listing, true)).build;
   // A list read later wins over one read earlier, whoever stores last
   await setCacheItemAsOf<Head>(
     name,

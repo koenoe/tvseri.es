@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 import cn from '@/lib/cn';
 
 /** enough cards to fill the widest row (7 + a peek) */
@@ -36,12 +37,11 @@ const SLOT_LOOK: Readonly<Record<Look, string>> = {
 
 /**
  * The lines under a tile, as the loaded tile draws them: each a bar in the
- * line box of the text it stands for (`h-6` = text-body-sm, `h-5` =
- * text-caption / the meta row), after the tile's 8px (12 on desktop).
+ * line box of the text it stands for (`h-5` = the meta row), after the
+ * tile's `CAPTION_STACK_GAP`.
  * - `meta`: one meta line (a reason under a poster, the facts under a backdrop)
- * - `hub`: the hub poster's title and meta line, desktop only (phones draw the poster alone)
  */
-export type GhostCaption = 'hub' | 'meta';
+export type GhostCaption = 'meta';
 
 type Look = keyof typeof GHOST_LOOK;
 
@@ -70,16 +70,12 @@ export function GhostLine({
 }
 
 const CAPTION: Readonly<Record<GhostCaption, (look: Look) => ReactNode>> = {
-  hub: (look) => (
-    <span className="flex flex-col gap-2 max-md:hidden">
-      <GhostLine className="h-6" inPulse look={look} width="w-3/4" />
-      <GhostLine className="h-5" inPulse look={look} width="w-1/2" />
-    </span>
-  ),
   meta: (look) => (
     <GhostLine className="h-5" inPulse look={look} width="w-2/3" />
   ),
 };
+
+const SLOT = `flex w-(--row-tile) shrink-0 flex-col ${CAPTION_STACK_GAP}`;
 
 /**
  * Empty card slots in the row's exact geometry, so a skeleton or an error
@@ -112,10 +108,7 @@ export default function RowGhosts({
   return (
     <div aria-hidden className={rail}>
       {SLOTS.map((i) => (
-        <span
-          className="flex w-(--row-tile) shrink-0 flex-col gap-2 md:gap-3"
-          key={i}
-        >
+        <span className={SLOT} key={i}>
           {tile ? (
             <span className="h-(--tile-ghost-h) w-full shrink-0 overflow-hidden">
               {tile}

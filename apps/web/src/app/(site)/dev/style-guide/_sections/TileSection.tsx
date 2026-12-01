@@ -1,4 +1,7 @@
+import { calendarGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
 import BackdropTile from '@/components/ui/tile/BackdropTile';
+import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
+import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import PosterTile from '@/components/ui/tile/PosterTile';
 
 import { BACKDROPS, SHOWS, ShowPoster } from './RowSection';
@@ -39,14 +42,49 @@ export default function TileSection() {
             title="The Bletchley Circle: San Francisco"
           />
         </Specimen>
-        <Specimen label="Line below" width="w-55">
+        <Specimen
+          label="Caption: title and one meta line, 10px under"
+          width="w-55"
+        >
           <PosterTile
             id={breakingBad!.id}
             poster={breakingBad!.poster}
             slug={breakingBad!.slug}
             title={breakingBad!.title}
           >
-            <span className="text-meta text-white/60">Top rated crime</span>
+            <PosterCaption title={breakingBad!.title}>
+              <CaptionFacts facts={[{ glyph: calendarGlyph, text: '2008' }]} />
+            </PosterCaption>
+          </PosterTile>
+        </Specimen>
+        <Specimen
+          label="Caption, narrow: the fact that doesn't fit drops whole"
+          width="w-28"
+        >
+          <PosterTile
+            id={severance!.id}
+            poster={severance!.poster}
+            slug={severance!.slug}
+            title={severance!.title}
+          >
+            <PosterCaption title="A title long enough to end with an ellipsis">
+              <CaptionFacts
+                code="S01E08"
+                facts={[
+                  { text: '11 to go' },
+                  { glyph: clockGlyph, text: '4h 48m' },
+                ]}
+              />
+            </PosterCaption>
+          </PosterTile>
+        </Specimen>
+        <Specimen label="Caption without a title" width="w-55">
+          <PosterTile
+            id={mobLand!.id}
+            poster={null}
+            title="The Bletchley Circle: San Francisco"
+          >
+            <CaptionFacts facts={[{ glyph: clockGlyph, text: '8h 20m' }]} />
           </PosterTile>
         </Specimen>
         <Specimen label="16:9 with logo" width="w-96">

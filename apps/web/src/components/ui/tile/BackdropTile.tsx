@@ -9,6 +9,7 @@ import TitleArt, {
 } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import showPath from '@/lib/routing/showPath';
+import { CAPTION_STACK_GAP } from './caption/captionStyles';
 import { TILE_HOVER_WIDE } from './tileHover';
 
 /**
@@ -18,6 +19,8 @@ import { TILE_HOVER_WIDE } from './tileHover';
  * lead is as tall as the posters beside it.
  */
 export const BACKDROP_FRAME = `relative block w-full overflow-hidden rounded-12 bg-white/5 shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1)] ${TILE_HOVER_WIDE} image-rim after:z-3 focus-visible:outline-offset-4`;
+
+const STACK = `flex flex-col ${CAPTION_STACK_GAP}`;
 
 const LINK = `${BACKDROP_FRAME} aspect-video`;
 
@@ -68,7 +71,7 @@ type Props = Readonly<{
  * Home's 16:9 tile ("More Sci-Fi & Fantasy"): the Tile variant (`TitleArt`):
  * the backdrop under a dark fade from the bottom, the show's logo or its
  * title at the bottom left, a 1px inner ring, radius 12, and a 3% grow on
- * hover. The line below sits 12px under it (8 on phones), as under a poster.
+ * hover. The line below sits 10px under it, as under a poster.
  */
 export default function BackdropTile({
   backdrop,
@@ -80,7 +83,7 @@ export default function BackdropTile({
 }: Props) {
   const href = showPath(id, slug);
   return (
-    <div className="flex flex-col gap-2 md:gap-3">
+    <div className={STACK}>
       <TileLink className={LINK} data-hairline href={href}>
         <BackdropImage backdrop={backdrop} sizes={ROW_IMAGE_SIZES.backdrop} />
         <TitleArtFoot variant="tile">

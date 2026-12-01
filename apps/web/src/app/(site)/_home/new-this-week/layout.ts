@@ -8,6 +8,8 @@
  * (322 × 210 at 390, about 82% of the row).
  */
 
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
+
 export const ID = 'new-this-week';
 export const TITLE = 'New this week';
 
@@ -20,5 +22,5 @@ export const LEAD_HEIGHT = 'h-[calc(var(--row-tile)*3/2)]';
 /** The widest the lead gets per viewport (645 at 1679, 546 at 767; about 85% on phones) */
 export const LEAD_SIZES = '(min-width: 640px) 650px, 85vw';
 
-/** A tile and the line under it: 8px apart, 12 on desktop, as under a poster */
-export const LEAD_COLUMN = 'flex flex-col gap-2 md:gap-3';
+/** A tile and the line under it: `CAPTION_STACK_GAP` apart, as under a poster */
+export const LEAD_COLUMN = `flex flex-col ${CAPTION_STACK_GAP}`;

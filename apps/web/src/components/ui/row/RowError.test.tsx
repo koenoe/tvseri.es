@@ -86,10 +86,10 @@ describe('RowSkeleton', () => {
 });
 
 describe('RowError with the row’s captions', () => {
-  it('keeps the lines under each tile its skeleton draws, so the failed row is as tall (on Discover)', () => {
+  it('keeps the lines under each tile its skeleton draws, so the failed row is as tall (on Home)', () => {
     const { container } = render(
       <RowError
-        caption="hub"
+        caption="meta"
         id="essentials"
         state="unavailable"
         title="Essentials"

@@ -1,7 +1,7 @@
 'use client';
 
 import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import AppTile from '@/components/brand/AppTile';
 import FlashRing from '@/components/motion/FlashRing';
 import SwapIn from '@/components/motion/SwapIn';
@@ -15,12 +15,12 @@ import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
 import { isSyncing, syncStopped } from '../_lib/serviceSync';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';
-import AppPill, { StatePill } from './AppPill';
+import { StatePill } from './AppPill';
 import { AppBody, AppToggle } from './AppsAccordion';
 import HeaderSyncNow from './HeaderSyncNow';
 import { BODY_STACK_CLASS } from './layout';
 import { type ManualSync, ManualSyncContext } from './ManualSyncContext';
-import { MANUAL_SYNC_PILL } from './manualSyncPill';
+import ManualSyncPill from './ManualSyncPill';
 import ServiceBody from './ServiceBody';
 import { ServiceProvider } from './ServiceContext';
 import ServicePairingBody from './ServicePairingBody';
@@ -100,22 +100,16 @@ export default function ServicePanel({
   const sync = status?.sync ?? null;
   // The closed card's main action, once linked: the first sync's waits for
   // How far back in the open card
+  const first = status?.lastSyncedAt === null && sync === null;
+  const running = isSyncing(sync);
   const headerSync =
     manual && landed ? (
-      <HeaderSyncNow
-        app={id}
-        first={status?.lastSyncedAt === null && sync === null}
-        syncing={isSyncing(sync)}
-      />
+      <HeaderSyncNow app={id} first={first} syncing={running} />
     ) : null;
   const pills = (
     <>
       <StatePill brand={id} pill={pill} />
-      {manual ? (
-        <AppPill brand={id} variant="available">
-          {MANUAL_SYNC_PILL}
-        </AppPill>
-      ) : null}
+      {manual ? <ManualSyncPill brand={id} /> : null}
       {headerSync}
     </>
   );
@@ -165,27 +159,16 @@ export default function ServicePanel({
     stage = 'linked';
   }
 
-  const { minting, syncing, syncNow: syncThrough } = pairing;
+  // A linked manual-sync service's Sync now, for the parts that offer it
   const requestedAt = sync?.requestedAt ?? null;
-  const manualSync = useMemo<ManualSync | null>(
-    () =>
-      manual && landed
-        ? {
-            extension: extension.check,
-            pending: syncing || minting,
-            sync: (since) => syncThrough(since, requestedAt),
-          }
-        : null,
-    [
-      extension.check,
-      landed,
-      manual,
-      minting,
-      requestedAt,
-      syncThrough,
-      syncing,
-    ],
-  );
+  const manualSync: ManualSync | null =
+    manual && landed
+      ? {
+          extension: extension.check,
+          pending: pairing.syncing || pairing.minting,
+          sync: (since) => pairing.syncNow(since, requestedAt),
+        }
+      : null;
 
   return (
     <ServiceProvider service={id}>

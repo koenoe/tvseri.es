@@ -130,6 +130,14 @@ const show = async (
   await act(async () => {});
 };
 
+/** The pill whose words read "Manual sync only" (a phone shows "Manual") */
+const manualPill = () =>
+  screen.getByText(
+    (_, element) =>
+      element?.textContent === 'Manual sync only' &&
+      element.parentElement?.textContent !== 'Manual sync only',
+  );
+
 const syncButtons = () => screen.queryAllByRole('button', { name: 'Sync now' });
 
 const press = async (button: HTMLElement | undefined) => {
@@ -167,12 +175,12 @@ describe('a manual-sync card', () => {
   it('says “Manual sync only” beside its state pill', async () => {
     await show(SYNCED);
     expect(screen.getByText('Connected')).toBeTruthy();
-    expect(screen.getByText('Manual sync only')).toBeTruthy();
+    expect(manualPill()).toBeTruthy();
   });
 
   it('says so before it is connected too', async () => {
     await show({ ...NEVER_SYNCED, connected: false, status: null });
-    expect(screen.getByText('Manual sync only')).toBeTruthy();
+    expect(manualPill()).toBeTruthy();
   });
 
   it('says when it last synced, never that it syncs each night', async () => {

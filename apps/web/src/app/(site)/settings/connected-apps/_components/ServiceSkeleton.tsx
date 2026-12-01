@@ -2,7 +2,7 @@ import { type ConnectionService, isManualSync } from '@tvseri.es/schemas';
 
 import { connectedService } from '../../_lib/services';
 import AppHeaderGhost, { APP_CARD_GHOST_CLASS } from './AppHeaderGhost';
-import { MANUAL_SYNC_PILL } from './manualSyncPill';
+import { MANUAL_SYNC_PILL } from './ManualSyncPill';
 
 /**
  * A service card while its status loads: the header only, since the card

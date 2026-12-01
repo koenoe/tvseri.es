@@ -11,11 +11,13 @@ import { useManualSync } from './ManualSyncContext';
 
 /**
  * Above the header row's toggle reach (`APP_TOGGLE_REACH_CLASS`), the
- * toggle's height; on a phone-wide card only its icon, so it fits beside
- * the pills
+ * toggle's height. None on a phone-wide card: its pills fill the room beside
+ * the toggle (a phone can't run the extension anyway), and the open card's
+ * Sync now is there. Fades as the card opens, its room kept, so nothing
+ * beside it moves
  */
-const BUTTON = 'relative z-10 h-8 gap-1.5 px-3 max-md:w-8 max-md:px-0';
-const LABEL = 'max-md:sr-only';
+const BUTTON =
+  'relative z-10 h-8 gap-1.5 px-3 transition-opacity duration-200 ease-out max-md:hidden';
 
 /**
  * A manual-sync service's main action on its closed card: Sync now. It syncs
@@ -48,7 +50,7 @@ export default function HeaderSyncNow({
     }
     show();
   };
-  const classes = cn(BUTTON, open && 'invisible');
+  const classes = cn(BUTTON, open && 'opacity-0');
   return (
     <Button
       aria-hidden={open || undefined}
@@ -59,7 +61,7 @@ export default function HeaderSyncNow({
       pending={manual.pending || syncing}
       variant="tonal"
     >
-      <span className={LABEL}>Sync now</span>
+      Sync now
     </Button>
   );
 }

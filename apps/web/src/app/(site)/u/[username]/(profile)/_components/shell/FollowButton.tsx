@@ -5,6 +5,7 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import { userCheckGlyph, userPlusGlyph } from '@/components/ui/icon/glyphs';
 import IconSwap from '@/components/ui/icon/IconSwap';
 import { showToast } from '@/components/ui/toast/showToast';
+import { browserStorage, forgetCircleHint } from '@/lib/circle/circleHint';
 import cn from '@/lib/cn';
 
 import { setFollowing } from '../../_actions/follow';
@@ -52,7 +53,8 @@ const CIRCLE = {
  * would update them), and rolls back with a dark toast when the API says
  * no. The followers line counts a confirmed follow at once
  * (`recordFollow`): the API's counter follows from its stream a moment
- * later, after the action's refresh.
+ * later, after the action's refresh. A confirmed change forgets Your
+ * circle's hint (`circleHint`), so the next show page fetches the new one.
  */
 export default function FollowButton({
   followLabel = 'Follow',
@@ -79,6 +81,8 @@ export default function FollowButton({
       const result = await setFollowing(userId, next);
       if (result.ok) {
         recordFollow(userId, next ? 1 : -1);
+        // the show page's Your circle line is reserved from it
+        forgetCircleHint(browserStorage());
         startTransition(() => setConfirmed(next));
         return;
       }

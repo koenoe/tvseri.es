@@ -8,6 +8,8 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { CIRCLE_HINT_KEY } from '@/lib/circle/circleHint';
+
 import FollowButton from './FollowButton';
 
 const setFollowing = vi.fn();
@@ -76,5 +78,30 @@ describe('FollowButton', () => {
     await settle();
     expect(setFollowing).toHaveBeenCalledWith('u1', true);
     expect(screen.getByRole('button').textContent).toBe('Following');
+  });
+
+  it('a saved follow or unfollow forgets the circle hint; a refused one keeps it', async () => {
+    const storedHint = '{"v":1,"u":"koen","t":1,"ids":[1]}';
+    for (const [initialFollowing, ok] of [
+      [false, true],
+      [true, true],
+      [false, false],
+    ] as const) {
+      window.localStorage.setItem(CIRCLE_HINT_KEY, storedHint);
+      setFollowing.mockResolvedValue({ ok });
+      render(
+        <FollowButton
+          initialFollowing={initialFollowing}
+          userId="u1"
+          username="juno"
+        />,
+      );
+      fireEvent.click(screen.getByRole('button'));
+      await settle();
+      expect(window.localStorage.getItem(CIRCLE_HINT_KEY)).toBe(
+        ok ? null : storedHint,
+      );
+      cleanup();
+    }
   });
 });

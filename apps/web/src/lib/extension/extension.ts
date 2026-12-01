@@ -176,41 +176,75 @@ const LINK_FAILURES = [
 ] as const satisfies ReadonlyArray<LinkFailure>;
 
 /**
- * The extension's word on a code it was handed (`request-state`), the one
- * place its shape is read. Every build says `waiting` (it holds the code),
- * `declined` (Cancel in its popup) or `gone` (linked, expired, replaced or
- * unknown); from 0.5.3 it also says `open` (its popup shows the code),
- * `sending` (Continue pressed), `linked`, `replaced` (a newer request took
- * its place) and `failed` with the reason.
+ * What the extension (0.5.3 on) is doing with a code it was handed: its
+ * `REQUEST_PHASES` (`apps/extension/consent.js`), mirrored here as the web
+ * never imports the extension (a test checks they match)
  */
-const RequestStateSchema = v.union([
-  v.object({
-    state: v.picklist([
-      'declined',
-      'gone',
-      'linked',
-      'open',
-      'replaced',
-      'sending',
-      'waiting',
-    ]),
-  }),
-  v.object({ reason: v.picklist(LINK_FAILURES), state: v.literal('failed') }),
-]);
-export type RequestState = v.InferOutput<typeof RequestStateSchema>;
+export const REQUEST_PHASES = [
+  'waiting',
+  'open',
+  'sending',
+  'failed',
+  'linked',
+  'declined',
+  'replaced',
+  'gone',
+] as const;
+type RequestPhase = (typeof REQUEST_PHASES)[number];
 
 /**
- * Null when the extension can't say: no answer, or one this site doesn't
- * know (an older build, a newer word), which the card reads as "ask the
- * server".
+ * The extension's word on a code, as the card reads it: a phase, and with
+ * `failed` the reason when it is one the site knows (null: say it
+ * generically)
  */
+export type RequestState =
+  | Readonly<{ state: Exclude<RequestPhase, 'failed'> }>
+  | Readonly<{ reason: LinkFailure | null; state: 'failed' }>;
+
+/**
+ * `request-state`'s answer on the wire: `state`, the three-way answer every
+ * build gives (`waiting` while it holds the code, `declined`, else `gone`);
+ * from 0.5.3 also `phase` and, with `failed`, `reason` (an open string)
+ */
+const RequestAnswerSchema = v.object({
+  phase: v.optional(v.string()),
+  reason: v.optional(v.string()),
+  state: v.optional(v.picklist(['declined', 'gone', 'waiting'])),
+});
+
+const isPhase = (value: string | undefined): value is RequestPhase =>
+  REQUEST_PHASES.some((phase) => phase === value);
+
+const isLinkFailure = (value: string | undefined): value is LinkFailure =>
+  LINK_FAILURES.some((reason) => reason === value);
+
+/**
+ * The one adapter for the extension's word on a code: its `phase` where it
+ * gives one this site knows, else its three-way `state` (0.5.2 and older,
+ * or a phase newer than this site). Null when it can't say at all, which
+ * the card reads as "ask the server".
+ */
+function requestStateOf(answer: unknown): RequestState | null {
+  const parsed = v.safeParse(RequestAnswerSchema, answer);
+  if (!parsed.success) {
+    return null;
+  }
+  const { phase, reason, state } = parsed.output;
+  if (!isPhase(phase)) {
+    return state ? { state } : null;
+  }
+  if (phase === 'failed') {
+    return { reason: isLinkFailure(reason) ? reason : null, state: 'failed' };
+  }
+  return { state: phase };
+}
+
 export async function readRequestState(
   runtime: ChromeRuntime,
   extensionId: string,
   code: string,
 ): Promise<RequestState | null> {
-  const parsed = v.safeParse(
-    RequestStateSchema,
+  return requestStateOf(
     await ask(
       runtime,
       extensionId,
@@ -218,7 +252,6 @@ export async function readRequestState(
       PING_TIMEOUT_MS,
     ),
   );
-  return parsed.success ? parsed.output : null;
 }
 
 export type LinkFailure = Exclude<

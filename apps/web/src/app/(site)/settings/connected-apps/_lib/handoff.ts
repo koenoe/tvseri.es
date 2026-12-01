@@ -11,7 +11,8 @@ import type { LinkFailure, RequestState } from '@/lib/extension/extension';
 /** The extension holds the code: what it is doing with it */
 export type Held =
   | Readonly<{ kind: 'closed' | 'continue' | 'open' | 'sending' }>
-  | Readonly<{ kind: 'failed'; reason: LinkFailure }>;
+  /** Why it failed; null for a reason this site doesn't know */
+  | Readonly<{ kind: 'failed'; reason: LinkFailure | null }>;
 
 export type HandoffStep =
   /** Still with the extension: say so; the server is read only now and then */
@@ -63,10 +64,11 @@ export function handoffStep(
 }
 
 /**
- * What the pairing offers beside Cancel: the same code again (the popup
- * opens on it), or a new code
+ * What the pairing offers beside Cancel: the same code again, its popup
+ * opened on it (`reopen`), the same code after a failed read (`retry`, Try
+ * again), or a new code (`renew`)
  */
-export type HandoffAction = 'renew' | 'reopen' | null;
+export type HandoffAction = 'renew' | 'reopen' | 'retry' | null;
 
 export type HandoffNote = Readonly<{
   action: HandoffAction;
@@ -99,35 +101,45 @@ const SAME_CODE = 'Try again in a moment: the same code goes to the extension.';
 
 /**
  * Why a link failed, in the row's words: each reason with what to do, the
- * code kept wherever the API keeps it (only `bad-code` spends it). The
+ * code kept wherever the API keeps it (only `bad-code` spends it). A
+ * failure closes the popup, so the way back to it is always offered. The
  * popup's own words are `linkFailureText`.
  */
 const failedNote = (
-  reason: LinkFailure,
+  reason: LinkFailure | null,
   { name, site }: Named,
 ): HandoffNote => {
   switch (reason) {
+    case null:
+      return note(
+        `The extension couldn’t link ${name}`,
+        'Open it and press Continue in the extension again. The code stays.',
+        'reopen',
+      );
     case 'signed-out':
       return note(
         `${name} says this browser isn’t signed in`,
         `Sign in on ${site}, ${AGAIN}`,
+        'reopen',
       );
     case 'site-not-loaded':
       return note(
         `${name} didn’t load`,
         `Open ${site} in this browser, ${AGAIN}`,
+        'reopen',
       );
     case 'no-profile':
       return note(
         `Pick a profile on ${name}`,
         `On ${site}, pick one, ${AGAIN}`,
+        'reopen',
       );
     case 'test-read-failed':
-      return note(`${name} didn’t answer the check`, SAME_CODE, 'reopen');
+      return note(`${name} didn’t answer the check`, SAME_CODE, 'retry');
     case 'unavailable':
-      return note('tvseri.es couldn’t be reached', SAME_CODE, 'reopen');
+      return note('tvseri.es couldn’t be reached', SAME_CODE, 'retry');
     case 'rate-limited':
-      return note('Too many tries', `Wait a few minutes, ${AGAIN}`);
+      return note('Too many tries', `Wait a few minutes, ${AGAIN}`, 'reopen');
     case 'bad-code':
       return note(
         'That code isn’t valid any more',

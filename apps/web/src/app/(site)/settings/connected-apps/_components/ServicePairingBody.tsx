@@ -1,6 +1,5 @@
 'use client';
 
-import HowItWorksLink from '@/components/extension/HowItWorksLink';
 import CrossFade from '@/components/motion/CrossFade';
 import Button from '@/components/ui/button/Button';
 import { HIT_Y } from '@/components/ui/button/hitArea';
@@ -16,6 +15,7 @@ import { ignoreKeyRepeat } from '@/lib/a11y/ignoreKeyRepeat';
 import { MD_BUTTON } from '../../_lib/appButtons';
 import { type HandoffNote, type Held, handoffNote } from '../_lib/handoff';
 import HandoffBlock from './HandoffBlock';
+import HowItWorksLink from '@/components/extension/HowItWorksLink';
 import LinkCodeField from './LinkCodeField';
 import { useConnectedService } from './ServiceContext';
 import SetupSteps from './SetupSteps';
@@ -45,11 +45,11 @@ function leadOf(
   if (expired || note?.action === 'renew') {
     return { glyph: historyGlyph, label: 'Get a new code', renew: true };
   }
+  if (note?.action === 'retry') {
+    return { glyph: refreshGlyph, label: 'Try again', renew: false };
+  }
   if (note?.action !== 'reopen') {
     return null;
-  }
-  if (held?.kind === 'failed') {
-    return { glyph: refreshGlyph, label: 'Try again', renew: false };
   }
   return held?.kind === 'closed'
     ? { glyph: extensionGlyph, label: 'Open it again', renew: false }

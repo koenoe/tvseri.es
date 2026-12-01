@@ -107,7 +107,8 @@ describe('handoffNote: what the row says while the extension holds the code', ()
     expect(
       handoffNote({ kind: 'failed', reason: 'signed-out' }, NETFLIX, '4829'),
     ).toMatchObject({
-      action: null,
+      // a failure closes the popup: the way back to it
+      action: 'reopen',
       line: 'Sign in on netflix.com, then press Continue in the extension again. The code stays.',
       title: 'Netflix says this browser isn’t signed in',
     });
@@ -119,13 +120,25 @@ describe('handoffNote: what the row says while the extension holds the code', ()
         '4829',
       ),
     ).toMatchObject({
-      action: 'reopen',
+      action: 'retry',
       title: 'Netflix didn’t answer the check',
     });
     // a code the API refused is gone: a new one
     expect(
       handoffNote({ kind: 'failed', reason: 'bad-code' }, NETFLIX, '4829'),
     ).toMatchObject({ action: 'renew' });
+  });
+
+  it('says a failure it can’t name in general words, the code kept', () => {
+    expect(
+      handoffNote({ kind: 'failed', reason: null }, NETFLIX, '4829'),
+    ).toEqual({
+      action: 'reopen',
+      holdCancel: false,
+      line: 'Open it and press Continue in the extension again. The code stays.',
+      pending: false,
+      title: 'The extension couldn’t link Netflix',
+    });
   });
 });
 

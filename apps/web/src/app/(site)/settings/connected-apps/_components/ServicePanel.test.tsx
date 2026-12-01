@@ -1250,7 +1250,7 @@ describe('ServicePanel and the extension', () => {
  */
 describe('the row and the extension, one flow', () => {
   /** The extension's `request-state` answer, whole (`{ state, reason }`) */
-  let said: unknown = { state: 'waiting' };
+  let said: unknown = { phase: 'waiting', state: 'waiting' };
 
   const handOver = async (status = NOT_CONNECTED) => {
     vi.useFakeTimers();
@@ -1293,13 +1293,13 @@ describe('the row and the extension, one flow', () => {
   it('says its popup is open, then offers to open it again once it closed', async () => {
     serve();
     await handOver();
-    await nextAnswer({ state: 'open' });
+    await nextAnswer({ phase: 'open', state: 'waiting' });
     expect(
       screen.getByText('Its popup is open, top right of Chrome. Code 4829.'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open it again' })).toBeNull();
 
-    await nextAnswer({ state: 'waiting' });
+    await nextAnswer({ phase: 'waiting', state: 'waiting' });
     expect(
       screen.getByText('The extension closed before you pressed Continue'),
     ).toBeTruthy();
@@ -1313,7 +1313,7 @@ describe('the row and the extension, one flow', () => {
   it('holds Cancel while the session is on its way', async () => {
     serve();
     await handOver();
-    await nextAnswer({ state: 'sending' });
+    await nextAnswer({ phase: 'sending', state: 'gone' });
     expect(screen.getByText('Linking Netflix…')).toBeTruthy();
     const cancel = screen.getByRole('button', { name: 'Cancel' });
     expect(cancel.getAttribute('aria-disabled')).toBe('true');
@@ -1325,13 +1325,25 @@ describe('the row and the extension, one flow', () => {
   it('says why it failed, and tries again with the same code when the read failed', async () => {
     serve();
     await handOver();
-    await nextAnswer({ reason: 'signed-out', state: 'failed' });
+    await nextAnswer({
+      phase: 'failed',
+      reason: 'signed-out',
+      state: 'waiting',
+    });
     expect(
       screen.getByText('Netflix says this browser isn’t signed in'),
     ).toBeTruthy();
     expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
+    // the failure closed the popup: the way back to it
+    expect(
+      screen.getByRole('button', { name: 'Open the extension' }),
+    ).toBeTruthy();
 
-    await nextAnswer({ reason: 'test-read-failed', state: 'failed' });
+    await nextAnswer({
+      phase: 'failed',
+      reason: 'test-read-failed',
+      state: 'gone',
+    });
     expect(screen.getByText('Netflix didn’t answer the check')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -1342,7 +1354,7 @@ describe('the row and the extension, one flow', () => {
   it('offers a new code once the API refused this one', async () => {
     serve();
     await handOver();
-    await nextAnswer({ reason: 'bad-code', state: 'failed' });
+    await nextAnswer({ phase: 'failed', reason: 'bad-code', state: 'gone' });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Get a new code' }));
     });
@@ -1352,7 +1364,7 @@ describe('the row and the extension, one flow', () => {
   it('goes back to Connect by itself when a newer request took its place, revoking nothing', async () => {
     serve();
     await handOver();
-    await nextAnswer({ state: 'replaced' });
+    await nextAnswer({ phase: 'replaced', state: 'gone' });
     expect(
       screen.getByRole('button', { name: 'Connect Netflix' }),
     ).toBeTruthy();
@@ -1370,7 +1382,7 @@ describe('the row and the extension, one flow', () => {
     serve(() => (linked ? CONNECTED : NOT_CONNECTED));
     await handOver();
     linked = true;
-    await nextAnswer({ state: 'linked' });
+    await nextAnswer({ phase: 'linked', state: 'gone' });
     expect(statusPolls()).toBe(1);
     expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
   });

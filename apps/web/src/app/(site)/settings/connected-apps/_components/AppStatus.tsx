@@ -17,10 +17,9 @@ const DOT: Readonly<Record<Exclude<StatusDot, 'receiving'>, string>> = {
 };
 
 /**
- * The status line under a row's name: a small mark and one line of text,
- * never two (cut with an ellipsis where the row is narrow), so a row keeps
- * its placeholder's height. The mark is decoration; the text carries the
- * meaning. Inside a `CrossFade` the mark pops in with a new state.
+ * The status line under a card's name: a small mark and one line of text.
+ * The mark is decoration; the text carries the meaning. Inside a `CrossFade`
+ * the mark pops in with a new state.
  */
 export default function AppStatus({
   brand = 'plex',
@@ -39,13 +38,13 @@ export default function AppStatus({
   const mark = dot === 'receiving' ? brandOf(brand).dot : DOT[dot];
   const dotClasses = cn('mt-1.25 size-2 shrink-0 box-border', mark);
   const classes = cn(
-    'flex min-w-0 items-start gap-2 text-meta',
+    'flex items-start gap-2 text-meta',
     strong ? 'text-white' : 'text-white/60',
   );
   return (
     <span className={classes}>
       <PopDot className={dotClasses} />
-      <span className="min-w-0 truncate">{children}</span>
+      <span>{children}</span>
     </span>
   );
 }

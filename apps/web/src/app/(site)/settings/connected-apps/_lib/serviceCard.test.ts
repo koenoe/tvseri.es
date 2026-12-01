@@ -60,14 +60,6 @@ describe('serviceCardPlan', () => {
     expect(plan({ ...SYNCED, status: 'signed-out' }).spotlight).toBeNull();
   });
 
-  it('hands the row this week’s marks as moments only, for a live link', () => {
-    const later = { ...DARK, episodeNumber: 2, watchedAt: 5 };
-    // the latest mark is also in the week: counted once, as the bars do
-    expect(plan({ ...SYNCED, week: [later, DARK] }).weekMarks).toEqual([2, 5]);
-    expect(plan({ ...SYNCED, lastSyncedAt: null }).weekMarks).toEqual([]);
-    expect(plan({ ...SYNCED, status: 'signed-out' }).weekMarks).toEqual([]);
-  });
-
   it('reads the review list only when there is something to review', () => {
     expect(plan(SYNCED).review).toBeNull();
     expect(plan({ ...SYNCED, unresolvedCount: 3 }).review).toEqual({

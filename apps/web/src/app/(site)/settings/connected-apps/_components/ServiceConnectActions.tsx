@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import AddToChrome from '@/components/extension/AddToChrome';
 import Button from '@/components/ui/button/Button';
@@ -13,12 +13,12 @@ import { PRIMARY_BUTTON } from '../../_lib/appButtons';
 import FlashTarget from './motion/NeedsYouFlash';
 import { useConnectedService } from './ServiceContext';
 
-const ROW = 'flex flex-wrap items-center gap-3';
+const ROW = 'flex flex-wrap items-center gap-2';
 
 /**
  * Connect, once the extension is installed. Without it (or with one too old
- * for this service), Add to Chrome (or Update) takes its place, with the
- * reason under the row. While the browser is checked, only Connect's box, so nothing
+ * for this service), Add to Chrome leads and Connect waits, disabled, with
+ * the reason. While the browser is checked, only Connect's box, so nothing
  * jumps. `children` close the row. On a card that opened because the
  * service signed it out, the primary action gets its one flash.
  */
@@ -37,15 +37,9 @@ export default function ServiceConnectActions({
   pending: boolean;
 }>) {
   const { copy, name } = useConnectedService();
+  const reasonId = useId();
   if (extension === 'unsupported') {
-    return (
-      <>
-        <p className="text-meta text-pretty text-white/80">
-          {copy.unavailable}
-        </p>
-        {children ? <div className={ROW}>{children}</div> : null}
-      </>
-    );
+    return <p className="text-meta text-white/80">{copy.unavailable}</p>;
   }
   if (extension === 'checking') {
     return (
@@ -86,8 +80,6 @@ export default function ServiceConnectActions({
     extension === 'outdated'
       ? `This version of the extension can’t connect ${name} yet. Update it first.`
       : 'Add the extension to Chrome first, then connect here.';
-  // No Connect that can't work: the way to the extension leads, the reason
-  // under it says Connect comes after
   return (
     <div className="flex flex-col gap-3">
       <div className={ROW}>
@@ -105,9 +97,19 @@ export default function ServiceConnectActions({
             <AddToChrome className={PRIMARY_BUTTON} />
           )}
         </FlashTarget>
+        <Button
+          aria-describedby={reasonId}
+          disabled
+          icon={plugGlyph}
+          variant="tonal"
+        >
+          {label}
+        </Button>
         {children}
       </div>
-      <p className="text-meta text-pretty text-white/60">{reason}</p>
+      <p className="text-meta text-white/60" id={reasonId}>
+        {reason}
+      </p>
     </div>
   );
 }

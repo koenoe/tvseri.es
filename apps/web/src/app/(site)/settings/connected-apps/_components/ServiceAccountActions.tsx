@@ -39,7 +39,7 @@ export default function ServiceAccountActions({
     });
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           className={DANGER_CLASSES}
           icon={closeGlyph}

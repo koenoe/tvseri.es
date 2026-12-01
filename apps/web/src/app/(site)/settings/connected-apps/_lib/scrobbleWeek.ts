@@ -55,12 +55,6 @@ export function weekOf(
   });
 }
 
-/** The week's episodes, as its bars count them: a row's "4 this week" */
-export const weekTotal = (
-  marks: ReadonlyArray<Readonly<{ watchedAt: number }>>,
-  today: string,
-): number => weekOf(marks, today).reduce((sum, day) => sum + day.count, 0);
-
 /**
  * A bar's height in px, scaled to the busiest day. A day with marks never
  * goes under 8px, so a binge doesn't flatten the rest of the week.

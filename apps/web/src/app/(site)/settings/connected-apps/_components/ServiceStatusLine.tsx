@@ -6,7 +6,6 @@ import {
   serviceLook,
   serviceStatusText,
 } from '../_lib/serviceState';
-import type { RunState } from '../_lib/serviceSync';
 import AppStatus from './AppStatus';
 import { useConnectedService } from './ServiceContext';
 import { STATUS_GHOST } from './StatusGhost';
@@ -18,13 +17,10 @@ import { STATUS_GHOST } from './StatusGhost';
 export default function ServiceStatusLine({
   lastSyncedAt,
   profile,
-  run,
   state,
 }: Readonly<{
   lastSyncedAt: number | null;
   profile: string | null;
-  /** What the last run is doing, so the line agrees with the row's right side */
-  run: RunState;
   state: ServiceState;
 }>) {
   const service = useConnectedService();
@@ -37,12 +33,11 @@ export default function ServiceStatusLine({
       STATUS_GHOST
     ) : (
       <AppStatus brand={service.id} dot={dot} strong={syncing}>
-        {serviceStatusText(service, state, profile, run)}
+        {serviceStatusText(service, state, profile)}
         {syncing && lastSyncedAt !== null ? (
           <LocalMoment at={lastSyncedAt} style="at" />
         ) : null}
       </AppStatus>
     );
-  const key = `${state}-${run}`;
-  return <CrossFade swapKey={key}>{line}</CrossFade>;
+  return <CrossFade swapKey={state}>{line}</CrossFade>;
 }

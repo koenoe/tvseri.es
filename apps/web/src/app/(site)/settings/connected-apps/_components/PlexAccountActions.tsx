@@ -10,7 +10,6 @@ import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
 import { PLEX_ERROR_TEXT } from '../_lib/plexCopy';
 import { createPlexUrl, disconnectPlex } from '../actions';
 import ConfirmRow from './ConfirmRow';
-import FlashTarget from './motion/NeedsYouFlash';
 import useConfirm from './useConfirm';
 
 /** New URL and Disconnect, each behind its own confirm row */
@@ -59,19 +58,16 @@ export default function PlexAccountActions({
     );
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        {/* A refused URL's row points here (Create a new URL) */}
-        <FlashTarget>
-          <Button
-            className={MD_BUTTON}
-            icon={historyGlyph}
-            onClick={askRegen}
-            ref={regenTrigger}
-            variant="tonal"
-          >
-            New URL
-          </Button>
-        </FlashTarget>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          className={MD_BUTTON}
+          icon={historyGlyph}
+          onClick={askRegen}
+          ref={regenTrigger}
+          variant="tonal"
+        >
+          New URL
+        </Button>
         <Button
           className={DANGER_CLASSES}
           icon={closeGlyph}

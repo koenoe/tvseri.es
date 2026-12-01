@@ -122,7 +122,7 @@ export function HowItWorksDialog() {
 }
 
 /** Marked, so a deep link's close lands focus on an opener */
-const openHowItWorksProps = {
+export const openHowItWorksProps = {
   'aria-haspopup': 'dialog',
   onClick: openHowItWorks,
   onFocus: drawing.preload,
@@ -130,29 +130,10 @@ const openHowItWorksProps = {
   ...OPENER,
 } as const;
 
-/**
- * How it works, wherever it is offered: one outline button. `className`
- * fits it to its row's buttons (Settings' 14px icons); `context` names what
- * it explains to a screen reader where the page doesn't (a service's row).
- */
-export function HowItWorksButton({
-  className,
-  context,
-}: Readonly<{ className?: string; context?: string }>) {
+export function HowItWorksButton() {
   return (
-    <Button
-      className={className}
-      icon={infoGlyph}
-      variant="outline"
-      {...openHowItWorksProps}
-    >
-      {context ? (
-        <>
-          How it works<span className="sr-only"> ({context})</span>
-        </>
-      ) : (
-        'How it works'
-      )}
+    <Button icon={infoGlyph} variant="outline" {...openHowItWorksProps}>
+      How it works
     </Button>
   );
 }

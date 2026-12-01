@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { barHeight, dayName, weekOf, weekTotal } from './scrobbleWeek';
+import { barHeight, dayName, weekOf } from './scrobbleWeek';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -106,22 +106,6 @@ describe('weekOf', () => {
     expect(week[0]?.key).toBe('2026-10-21');
     expect(week[6]?.key).toBe('2026-10-27');
     expect(week.find((day) => day.key === '2026-10-25')?.count).toBe(2);
-  });
-});
-
-describe('weekTotal', () => {
-  it('counts the marks the bars draw: today and the six days before, by the viewer’s calendar', () => {
-    inZone('Europe/Amsterdam');
-    const marks = [
-      // today, Sunday 15 Nov
-      { watchedAt: at('2026-11-15T20:00:00Z') },
-      // Monday 9 Nov, local: the week's first day
-      { watchedAt: at('2026-11-08T23:30:00Z') },
-      // Sunday 8 Nov, local: a week ago, not drawn
-      { watchedAt: at('2026-11-08T22:30:00Z') },
-    ];
-    expect(weekTotal(marks, '2026-11-15')).toBe(2);
-    expect(weekTotal([], '2026-11-15')).toBe(0);
   });
 });
 

@@ -155,104 +155,31 @@ export async function sendLinkCode(
   return parsed.success ? parsed.output : null;
 }
 
-/**
- * The site's Cancel, passed on: the extension drops the request it holds
- * (its popup closes). `expired`: the code ran out instead, so the popup
- * (0.5.3 on) goes back to its list and says so; older builds ignore it.
- */
+/** The site's Cancel, passed on: the extension drops the request it holds */
 export async function cancelLinkCode(
   runtime: ChromeRuntime,
   extensionId: string,
   code: string,
-  expired = false,
 ): Promise<void> {
-  const message = expired
-    ? { code, expired: true, type: 'cancel' }
-    : { code, type: 'cancel' };
-  await ask(runtime, extensionId, message, PING_TIMEOUT_MS);
+  await ask(runtime, extensionId, { code, type: 'cancel' }, PING_TIMEOUT_MS);
 }
 
-/** Every reason a link can fail: the API's, and the extension's own */
-const LINK_FAILURES = [
-  'bad-code',
-  'no-profile',
-  'rate-limited',
-  'signed-out',
-  'site-not-loaded',
-  'test-read-failed',
-  'unavailable',
-] as const satisfies ReadonlyArray<LinkFailure>;
-
-/**
- * What the extension (0.5.3 on) is doing with a code it was handed: its
- * `REQUEST_PHASES` (`apps/extension/consent.js`), mirrored here as the web
- * never imports the extension (a test checks they match)
- */
-export const REQUEST_PHASES = [
-  'waiting',
-  'open',
-  'sending',
-  'failed',
-  'linked',
-  'declined',
-  'replaced',
-  'gone',
-] as const;
-type RequestPhase = (typeof REQUEST_PHASES)[number];
-
-/**
- * The extension's word on a code, as the card reads it: a phase, and with
- * `failed` the reason when it is one the site knows (null: say it
- * generically)
- */
-export type RequestState =
-  | Readonly<{ state: Exclude<RequestPhase, 'failed'> }>
-  | Readonly<{ reason: LinkFailure | null; state: 'failed' }>;
-
-/**
- * `request-state`'s answer on the wire: `state`, the three-way answer every
- * build gives (`waiting` while it holds the code, `declined`, else `gone`);
- * from 0.5.3 also `phase` and, with `failed`, `reason` (an open string)
- */
-const RequestAnswerSchema = v.object({
-  phase: v.optional(v.string()),
-  reason: v.optional(v.string()),
-  state: v.optional(v.picklist(['declined', 'gone', 'waiting'])),
+const RequestStateSchema = v.object({
+  state: v.picklist(['declined', 'gone', 'waiting']),
 });
-
-const isPhase = (value: string | undefined): value is RequestPhase =>
-  REQUEST_PHASES.some((phase) => phase === value);
-
-const isLinkFailure = (value: string | undefined): value is LinkFailure =>
-  LINK_FAILURES.some((reason) => reason === value);
+export type RequestState = v.InferOutput<typeof RequestStateSchema>['state'];
 
 /**
- * The one adapter for the extension's word on a code: its `phase` where it
- * gives one this site knows, else its three-way `state` (0.5.2 and older,
- * or a phase newer than this site). Null when it can't say at all, which
- * the card reads as "ask the server".
+ * `gone`: linked, expired or replaced. Null when an older build doesn't know
+ * the question.
  */
-function requestStateOf(answer: unknown): RequestState | null {
-  const parsed = v.safeParse(RequestAnswerSchema, answer);
-  if (!parsed.success) {
-    return null;
-  }
-  const { phase, reason, state } = parsed.output;
-  if (!isPhase(phase)) {
-    return state ? { state } : null;
-  }
-  if (phase === 'failed') {
-    return { reason: isLinkFailure(reason) ? reason : null, state: 'failed' };
-  }
-  return { state: phase };
-}
-
 export async function readRequestState(
   runtime: ChromeRuntime,
   extensionId: string,
   code: string,
 ): Promise<RequestState | null> {
-  return requestStateOf(
+  const parsed = v.safeParse(
+    RequestStateSchema,
     await ask(
       runtime,
       extensionId,
@@ -260,9 +187,10 @@ export async function readRequestState(
       PING_TIMEOUT_MS,
     ),
   );
+  return parsed.success ? parsed.output.state : null;
 }
 
-export type LinkFailure = Exclude<
+type LinkFailure = Exclude<
   Extract<ExtensionLinkReply, { ok: false }>['reason'],
   'pending-consent'
 >;

@@ -23,9 +23,11 @@ export const BBC_IPLAYER: ConnectedService = {
     syncRunning: 'Syncing your BBC iPlayer viewing now…',
   },
   dot: 'rounded-full bg-iplayer',
+  facts: ['Chrome extension'],
   hairline: 'border-iplayer/18',
   id: 'bbc',
   // White on iPlayer pink is under 4.5:1: dark text, as Plex's gold pill
+  pill: 'bg-iplayer text-[#1f0612]',
   site: 'bbc.co.uk/iplayer',
   surface: `[--card-brand:var(--color-iplayer)] [--card-ground:#24161d] ${BRAND_TINT}`,
 };

@@ -4,10 +4,11 @@ import { OUTDATED_MESSAGE } from '@/lib/actions/saveFailed';
 import type { PlexState } from '../../_lib/plexState';
 
 /**
- * Every app row's states: Plex's five (not connected, waiting for the
+ * Every app card's states: Plex's five (not connected, waiting for the
  * first data, receiving, paused, broken) plus `unavailable`, for an app this
- * browser can't connect (a greyed tile). Colour means data is flowing: only
- * `on` and `paused` tint the open row.
+ * browser can't connect (dimmed, no brand edge). Colour means data is
+ * flowing: only `on` and `paused` get the brand-tinted panel and the filled
+ * pill.
  */
 export type AppState = PlexState | 'unavailable';
 
@@ -23,17 +24,36 @@ export const STATE_DOT: Readonly<Record<AppState, StatusDot>> = {
   wait: 'wait',
 };
 
-/** The open row's tint: something has arrived. */
+/** The tinted panel, the filled pill: something has arrived. */
 export const isLive = (state: AppState): boolean =>
   state === 'on' || state === 'paused';
 
 /**
- * Plex's look (its tint, the placeholder's hint) from its state: a
+ * Plex's look (surface, pill, the placeholder's hint) from its state: a
  * pause before the first scrobble looks like waiting, since nothing has
- * arrived to colour the row. Its status line still says Paused.
+ * arrived to colour the card. Its status line still says Paused.
  */
 export const plexLook = (state: PlexState, received: boolean): PlexState =>
   state === 'paused' && !received ? 'wait' : state;
+
+/** A card's surface, and its state pill's look */
+export type AppSurface = 'available' | 'connected' | 'unavailable';
+
+/** The surface for a state: colour only while live, dimmed where it can't connect */
+export const appSurface = (state: AppState): AppSurface => {
+  if (state === 'unavailable') {
+    return 'unavailable';
+  }
+  return isLive(state) ? 'connected' : 'available';
+};
+
+/** The state pill's word: only a live card says Connected. */
+export const statePill = (state: AppState): string => {
+  if (state === 'unavailable') {
+    return 'Unavailable';
+  }
+  return isLive(state) ? 'Connected' : 'Available';
+};
 
 /** What a failed write on an app's card says (never the API's own text). */
 export const appErrorText = (

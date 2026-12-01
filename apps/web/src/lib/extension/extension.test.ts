@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const NETFLIX = { name: 'Netflix', site: 'netflix.com' } as const;
@@ -8,8 +8,6 @@ import {
   EXTENSION_IDS,
   linkFailureText,
   pingExtension,
-  REQUEST_PHASES,
-  readRequestState,
   sendLinkCode,
 } from './extension';
 
@@ -157,82 +155,6 @@ describe('sendLinkCode', () => {
     expect(await reply).toBeNull();
   });
 });
-
-describe('readRequestState: the one adapter for the extension’s word on a code', () => {
-  const answer = (reply: unknown) =>
-    readRequestState(
-      runtimeOf(() => reply),
-      ID,
-      '4829',
-    );
-
-  it('reads what 0.5.2 and older say: waiting, declined, gone', async () => {
-    for (const state of ['waiting', 'declined', 'gone'] as const) {
-      expect(await answer({ state })).toEqual({ state });
-    }
-  });
-
-  it('reads 0.5.3’s phase over its state: open, sending, linked, replaced', async () => {
-    expect(await answer({ phase: 'open', state: 'waiting' })).toEqual({
-      state: 'open',
-    });
-    expect(await answer({ phase: 'sending', state: 'gone' })).toEqual({
-      state: 'sending',
-    });
-    for (const phase of ['linked', 'replaced'] as const) {
-      expect(await answer({ phase, state: 'gone' })).toEqual({ state: phase });
-    }
-  });
-
-  it('reads a failure with its reason, or as a failure it can’t name', async () => {
-    expect(
-      await answer({ phase: 'failed', reason: 'signed-out', state: 'waiting' }),
-    ).toEqual({ reason: 'signed-out', state: 'failed' });
-    expect(
-      await answer({ phase: 'failed', reason: 'gremlins', state: 'gone' }),
-    ).toEqual({ reason: null, state: 'failed' });
-    expect(await answer({ phase: 'failed', state: 'gone' })).toEqual({
-      reason: null,
-      state: 'failed',
-    });
-  });
-
-  it('falls back to the state for a phase newer than this site', async () => {
-    expect(await answer({ phase: 'pondering', state: 'waiting' })).toEqual({
-      state: 'waiting',
-    });
-  });
-
-  it('reads anything else as an answer it can’t give', async () => {
-    expect(await answer({ state: 'thinking' })).toBeNull();
-    expect(await answer({})).toBeNull();
-    expect(await answer(undefined)).toBeNull();
-  });
-});
-
-/** The extension's own list (0.5.3 on): the web never imports it */
-const CONSENT_JS = new URL('../../../../extension/consent.js', import.meta.url);
-
-const consentSource = existsSync(CONSENT_JS)
-  ? readFileSync(CONSENT_JS, 'utf8')
-  : '';
-
-// Runs once the extension's 0.5.3 (its phases) is on the same branch
-describe.runIf(consentSource.includes('REQUEST_PHASES'))(
-  'the request phases',
-  () => {
-    it('are the extension’s, in its order', () => {
-      const source = consentSource;
-      const list = /export const REQUEST_PHASES = \[([^\]]*)\]/.exec(
-        source,
-      )?.[1];
-      const phases = [...(list ?? '').matchAll(/'([a-z-]+)'/g)].map(
-        ([, phase]) => phase,
-      );
-      expect(phases).toEqual([...REQUEST_PHASES]);
-    });
-  },
-);
 
 describe('linkFailureText', () => {
   it('says what the extension’s popup says, word for word', () => {

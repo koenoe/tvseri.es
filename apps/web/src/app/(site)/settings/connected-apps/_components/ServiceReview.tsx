@@ -6,10 +6,9 @@ import { useId, useMemo, useRef } from 'react';
 
 import RollingCount from '@/components/motion/RollingCount';
 import Button from '@/components/ui/button/Button';
-import { chevronDownGlyph } from '@/components/ui/icon/glyphs';
 
 import { problemGroups } from '../../_components/problems/problems';
-import { MD_BUTTON } from '../../_lib/appButtons';
+import { SMALL_BUTTON } from '../../_components/problems/styles';
 import {
   focusTargetAfter,
   type LooksWatchedItem,
@@ -148,15 +147,14 @@ export default function ServiceReview({
       />
       {remaining > 0 && review.hasMore ? (
         <div>
-          {/* The open row's button family: 40px, a 14px icon */}
           <Button
-            className={MD_BUTTON}
-            icon={chevronDownGlyph}
+            className={SMALL_BUTTON}
             onClick={review.more}
             pending={review.loading}
+            size="xs"
             variant="tonal"
           >
-            Show more
+            <span className="text-body-sm">Show more</span>
           </Button>
         </div>
       ) : null}

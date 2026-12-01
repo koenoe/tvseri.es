@@ -29,8 +29,10 @@ export const HBO_MAX: ConnectedService = {
     syncRunning: 'Syncing your HBO Max history now…',
   },
   dot: 'rounded-full bg-hbomax',
+  facts: ['Chrome extension'],
   hairline: 'border-hbomax/18',
   id: 'hbomax',
+  pill: 'bg-hbomax text-black',
   site: SITE,
   // White, near Apple TV+'s silver: its lighter tint, not the coloured brands'
   surface: `[--card-brand:var(--color-hbomax)] [--card-ground:#18181a] ${PALE_TINT}`,

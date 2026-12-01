@@ -18,29 +18,6 @@ type Sync = ConnectionStatus['sync'];
 export const isSyncing = (sync: Sync): boolean =>
   (sync?.state === 'queued' || sync?.state === 'running') && !sync.stalled;
 
-/** What the last run is doing, as the row says it: none once it ended well */
-export type RunState = 'failed' | 'queued' | 'running' | null;
-
-export const runOf = (sync: Sync): RunState => {
-  if (!sync) {
-    return null;
-  }
-  if (isSyncing(sync)) {
-    return sync.state === 'queued' ? 'queued' : 'running';
-  }
-  return sync.stalled || sync.state === 'failed' ? 'failed' : null;
-};
-
-/**
- * Only a first sync not yet asked for asks How far back: Sync now is then
- * the link's next step. `firstSync`: no sync has run to the end.
- */
-export const asksHowFarBack = (
-  syncNow: boolean,
-  firstSync: boolean,
-  sync: Sync,
-): boolean => syncNow && firstSync && sync === null;
-
 /**
  * The wait before the next status poll, `elapsed` ms after the sync was
  * asked for: most end within a minute, so often then, every 30s after.

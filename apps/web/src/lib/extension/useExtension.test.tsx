@@ -62,19 +62,6 @@ describe('useExtensionPing', () => {
     expect(pings()).toBe(2);
   });
 
-  // Add to Chrome opens the store in a tab of the same window: coming back
-  // focuses the window without the page's tab ever hiding
-  it('asks again when the window gets focus back', async () => {
-    await act(async () => {
-      render(<Probe name="netflix" />);
-    });
-    expect(pings()).toBe(1);
-    await act(async () => {
-      window.dispatchEvent(new Event('focus'));
-    });
-    expect(pings()).toBe(2);
-  });
-
   it('reads a ping that throws as nothing installed', async () => {
     vi.mocked(pingExtension).mockRejectedValueOnce(new Error('boom'));
     await act(async () => {

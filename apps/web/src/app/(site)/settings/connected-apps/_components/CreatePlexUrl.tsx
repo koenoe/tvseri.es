@@ -25,7 +25,7 @@ export default function CreatePlexUrl() {
       );
     });
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-2">
       <Button
         className={PRIMARY_BUTTON}
         icon={linkGlyph}

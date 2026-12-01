@@ -17,7 +17,7 @@ import ServiceSyncRow from './ServiceSyncRow';
 /** The newest entry in the profile's history, like Plex's last scrobble. */
 function LatestEntry({ latest }: Readonly<{ latest: ConnectionLatest }>) {
   return (
-    <div className="flex items-baseline justify-between gap-4 rounded-12 bg-black/28 px-4.5 py-3.5">
+    <div className="flex items-baseline justify-between gap-4 rounded-12 bg-black/28 px-4 py-3">
       <p className="min-w-0 truncate text-body-sm text-white">
         <b>{latest.title}</b>
         {latest.episodeTitle ? <> — {latest.episodeTitle}</> : null}

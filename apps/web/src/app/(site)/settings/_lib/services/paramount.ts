@@ -28,9 +28,11 @@ export const PARAMOUNT_PLUS: ConnectedService = {
     syncRunning: 'Syncing your Paramount+ history now…',
   },
   dot: 'rounded-full bg-paramount',
+  facts: ['Chrome extension'],
   hairline: 'border-paramount/18',
   id: 'paramount',
   // White on the lifted blue is under 4.5:1: Paramount+'s own blue
+  pill: 'bg-paramount-deep text-white',
   site: SITE,
   surface: `[--card-brand:var(--color-paramount)] [--card-ground:#131a26] ${BRAND_TINT}`,
 };

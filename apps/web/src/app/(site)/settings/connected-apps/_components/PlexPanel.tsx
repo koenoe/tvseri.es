@@ -7,20 +7,26 @@ import { readDisplayUsername } from '@/auth/displayUsername';
 import AppTile from '@/components/brand/AppTile';
 import FoldPresence from '@/components/motion/FoldPresence';
 import SwapIn from '@/components/motion/SwapIn';
+import { PLEX_BRAND } from '../../_lib/plexBrand';
 import { plexStateFrom } from '../../_lib/plexState';
-import { isLive as isLiveState, plexLook } from '../_lib/appState';
+import {
+  appSurface,
+  isLive as isLiveState,
+  plexLook,
+  statePill,
+} from '../_lib/appState';
 import type { PlexPanelStatus } from '../_lib/plexCard';
 import { plexSteps } from '../_lib/plexCopy';
 import { persistPlexHint } from '../_lib/plexHint';
-import AppRow from './AppRow';
+import AppCard from './AppCard';
+import AppHeader from './AppHeader';
+import AppPill from './AppPill';
 import { AppBody, AppToggle } from './AppsAccordion';
-import AppTint from './AppTint';
 import CreatePlexUrl from './CreatePlexUrl';
-import { BODY_STACK_CLASS, PART_FOLD_ABOVE, PART_GAP_ABOVE } from './layout';
+import { BODY_STACK_CLASS } from './layout';
 import PlexAccountActions from './PlexAccountActions';
 import PlexOptions from './PlexOptions';
 import PlexStatusLine from './PlexStatusLine';
-import { PlexRowTrail } from './RowTrails';
 import SetupSteps from './SetupSteps';
 import UrlField from './UrlField';
 import usePlexSettings from './usePlexSettings';
@@ -28,20 +34,20 @@ import usePlexUrl from './usePlexUrl';
 
 /**
  * The first scrobble folds the live activity in as the waiting steps fold
- * out. Each fold takes the body's gap back and draws it itself. The
- * activity is two parts (the panel and its list), spaced as the body
- * spaces them.
+ * out. Each fold takes the body's 16px gap back and draws it itself
+ * (`pt-4`). The activity is two
+ * parts (the panel and its list), spaced as the body spaces them.
  */
-const ACTIVITY_GAP = `${BODY_STACK_CLASS} ${PART_GAP_ABOVE}`;
-
-const TILE = <AppTile app="plex" />;
+const PART_FOLD = '-mt-4';
+const PART_GAP = 'pt-4';
+const ACTIVITY_GAP = 'flex flex-col gap-4 pt-4';
 
 /** Before there is a URL; once there is one and Plex hasn't sent a play */
 const SETUP_LINES = plexSteps(false);
 const WAIT_LINES = plexSteps(true);
 
 /**
- * The Plex row and body, the client half. The server hands over the status and the
+ * The Plex card's client half. The server hands over the status and the
  * Last scrobble card (never the token: Show and Copy fetch it); this owns
  * what changes on a tap.
  */
@@ -55,7 +61,6 @@ export default function PlexPanel({
   prefix,
   scrobbles,
   urlWorks,
-  weekMarks,
 }: PlexPanelStatus &
   Readonly<{
     /** The URL up to the token */
@@ -71,10 +76,11 @@ export default function PlexPanel({
     lastReceivedAt !== null,
     urlWorks,
   );
-  // The row's colour and placeholder: a pause before anything arrived
-  // looks like waiting (the status line still says Paused)
+  // The card's colour, pill and placeholder: a pause before anything
+  // arrived looks like waiting (the status line still says Paused)
   const look = plexLook(state, lastReceivedAt !== null);
   const isLive = isLiveState(look);
+  const surface = appSurface(look);
   const stage = state === 'none' ? 'setup' : 'connected';
 
   // The next hard load's placeholder takes this shape; it's a browser
@@ -83,18 +89,32 @@ export default function PlexPanel({
     persistPlexHint(readDisplayUsername(document.cookie), look);
   }, [look]);
 
+  const pills = (
+    <>
+      <AppPill brand="plex" variant={surface}>
+        {statePill(look)}
+      </AppPill>
+      {PLEX_BRAND.facts.map((fact) => (
+        <AppPill brand="plex" key={fact}>
+          {fact}
+        </AppPill>
+      ))}
+    </>
+  );
   const status = (
     <PlexStatusLine lastReceivedAt={lastReceivedAt} state={state} />
   );
 
-  const trail = <PlexRowTrail state={state} weekMarks={weekMarks} />;
-
   return (
-    <>
-      <AppTint app="plex" live={isLive} />
-      <AppRow name="Plex" status={status} tile={TILE} trail={trail}>
+    <AppCard brand="plex" surface={surface}>
+      <AppHeader
+        name="Plex"
+        pills={pills}
+        status={status}
+        tile={<AppTile app="plex" />}
+      >
         <AppToggle app="plex" name="Plex" />
-      </AppRow>
+      </AppHeader>
       <AppBody app="plex">
         {/* Setting up and connected replace each other in place, as a
             streaming service's stages do */}
@@ -108,7 +128,7 @@ export default function PlexPanel({
             <>
               <AnimatePresence initial={false}>
                 {isLive && scrobbles ? (
-                  <FoldPresence className={PART_FOLD_ABOVE} key="activity">
+                  <FoldPresence className={PART_FOLD} key="activity">
                     <div className={ACTIVITY_GAP}>{scrobbles}</div>
                   </FoldPresence>
                 ) : null}
@@ -125,8 +145,8 @@ export default function PlexPanel({
               ) : null}
               <AnimatePresence initial={false}>
                 {look === 'wait' || look === 'broken' ? (
-                  <FoldPresence className={PART_FOLD_ABOVE} key="steps">
-                    <div className={PART_GAP_ABOVE}>
+                  <FoldPresence className={PART_FOLD} key="steps">
+                    <div className={PART_GAP}>
                       <SetupSteps lines={WAIT_LINES} />
                     </div>
                   </FoldPresence>
@@ -148,6 +168,6 @@ export default function PlexPanel({
           )}
         </SwapIn>
       </AppBody>
-    </>
+    </AppCard>
   );
 }

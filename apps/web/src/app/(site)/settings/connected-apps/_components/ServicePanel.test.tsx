@@ -11,18 +11,16 @@ import {
 import { NETFLIX } from '../../_lib/services/netflix';
 import ServicePanel from './ServicePanel';
 
-const { disconnectConnection, refresh, row, showToast } = vi.hoisted(() => ({
+const { disconnectConnection, refresh, showToast } = vi.hoisted(() => ({
   disconnectConnection: vi.fn(),
   refresh: vi.fn(),
-  /** The row's accordion state: open unless a test shuts it */
-  row: { open: true, reveal: vi.fn() },
   showToast: vi.fn(),
 }));
 vi.mock('../actions', () => ({ disconnectConnection }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
-/** The accordion the row needs: bodies always shown (open), toggles inert. */
+/** The accordion the card needs: bodies always shown, toggles inert. */
 vi.mock('./AppsAccordion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./AppsAccordion')>()),
   AppBody: ({ children }: Readonly<{ children: ReactNode }>) => (
@@ -33,7 +31,6 @@ vi.mock('./AppsAccordion', async (importOriginal) => ({
       Hide Netflix
     </button>
   ),
-  useAppRow: () => ({ open: row.open, reveal: row.reveal }),
 }));
 
 const NOT_CONNECTED: ConnectionStatus = {
@@ -169,13 +166,7 @@ const statusPolls = () =>
   fetchMock.mock.calls.filter(([url]) => url === '/api/connections/netflix')
     .length;
 
-/** The open row's tint layer (Netflix's colours) */
-const tint = (container: HTMLElement) =>
-  container.querySelector('[class*="--card-brand"]') as HTMLElement;
-
 beforeEach(() => {
-  row.open = true;
-  row.reveal.mockReset();
   fetchMock.mockReset();
   refresh.mockReset();
   sendMessage.mockReset();
@@ -206,7 +197,7 @@ describe('ServicePanel', () => {
 
   it('starts the pairing in the card on Connect', async () => {
     serve();
-    const { container } = await show(
+    await show(
       <ServicePanel
         browser={browser}
         service="netflix"
@@ -222,8 +213,8 @@ describe('ServicePanel', () => {
     expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
     expect(screen.getByText('Waiting for the extension')).toBeTruthy();
     expect(screen.getByText(/^Valid for/)).toBeTruthy();
-    // Pairing is not live: no red panel
-    expect(tint(container).className).toContain('opacity-0');
+    // Pairing is not live: no red panel, the pill still says Available
+    expect(screen.getByText('Available')).toBeTruthy();
   });
 
   it('says so when no code comes back', async () => {
@@ -245,11 +236,11 @@ describe('ServicePanel', () => {
   });
 
   it('waits for the first sync on a fresh link, neutral like Plex', async () => {
-    const { container } = await show(
+    await show(
       <ServicePanel browser={browser} service="netflix" status={CONNECTED} />,
     );
     expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
-    expect(tint(container).className).toContain('opacity-0');
+    expect(screen.getByText('Available')).toBeTruthy();
     expect(screen.getByText('Dark')).toBeTruthy();
     expect(
       screen.getByText('Koen · 2,542 episodes in its history'),
@@ -287,12 +278,11 @@ describe('ServicePanel', () => {
 
   it('turns live once a sync has run', async () => {
     const synced = { ...CONNECTED, lastSyncedAt: 1_763_100_000_000 };
-    const { container } = await show(
+    await show(
       <ServicePanel browser={browser} service="netflix" status={synced} />,
     );
     expect(screen.getByText(/^Syncing · Koen · last sync/)).toBeTruthy();
-    // open and live: the row takes Netflix's colour
-    expect(tint(container).className).toContain('opacity-100');
+    expect(screen.getByText('Connected')).toBeTruthy();
   });
 
   it('disconnects behind a confirm, then shows the refreshed status', async () => {
@@ -569,22 +559,16 @@ describe('ServicePanel', () => {
       </>,
     );
     await connect();
-    expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
+    expect(screen.getByText('Code 4 8 2 9')).toBeTruthy();
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: 'Connect BBC iPlayer' }),
       );
     });
-    expect(screen.getByText('Your code: 4 8 3 0')).toBeTruthy();
-    expect(screen.queryByText('Your code: 4 8 2 9')).toBeNull();
+    expect(screen.getByText('Code 4 8 3 0')).toBeTruthy();
+    expect(screen.queryByText('Code 4 8 2 9')).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Connect Netflix' }),
-    ).toBeTruthy();
-    // and says what took its place
-    expect(
-      screen.getByText(
-        'BBC iPlayer’s request took its place in the extension. Press Connect to try again.',
-      ),
     ).toBeTruthy();
     // The server already revoked it: nothing to cancel
     expect(
@@ -637,7 +621,7 @@ describe('the pairing’s poll', () => {
       />,
     );
     await connect();
-    expect(screen.getByText('Continue in the extension')).toBeTruthy();
+    expect(screen.getByText('Confirm in the extension')).toBeTruthy();
   };
 
   // The extension drops its request only once the link is saved: while it
@@ -743,7 +727,7 @@ describe('the pairing’s poll', () => {
 });
 
 describe('ServicePanel and the extension', () => {
-  it('draws ghosts, not “Not connected”, until the extension answers', () => {
+  it('draws ghosts, not “Not connected” or “Available”, until the extension answers', () => {
     render(
       <ServicePanel
         browser={browser}
@@ -755,6 +739,10 @@ describe('ServicePanel and the extension', () => {
     expect(
       screen.queryByRole('button', { name: 'Connect Netflix' }),
     ).toBeNull();
+    // The state pill is its box only, hidden from screen readers
+    expect(
+      screen.getByText('Available').closest('[aria-hidden="true"]'),
+    ).toBeTruthy();
   });
 
   it('is unavailable from the first paint where the extension can’t run', () => {
@@ -769,6 +757,7 @@ describe('ServicePanel and the extension', () => {
     );
     expect(sendMessage).not.toHaveBeenCalled();
     expect(screen.getByText('Not available in this browser')).toBeTruthy();
+    expect(screen.getByText('Unavailable')).toBeTruthy();
     expect(
       screen.getByText(
         'Netflix connects through the tvseri.es extension for Chrome on a computer.',
@@ -828,7 +817,7 @@ describe('ServicePanel and the extension', () => {
     ).toBeNull();
   });
 
-  it('offers Add to Chrome while the extension is missing, the reason under it, no Connect that can’t work', async () => {
+  it('leads with Add to Chrome while the extension is missing, Connect disabled with the reason', async () => {
     vi.stubGlobal('chrome', undefined);
     await show(
       <ServicePanel
@@ -839,9 +828,10 @@ describe('ServicePanel and the extension', () => {
     );
     const add = screen.getByRole('link', { name: /^Add to Chrome/ });
     expect(add.getAttribute('href')).toBe(EXTENSION_STORE_URL);
-    expect(
-      screen.queryByRole('button', { name: 'Connect Netflix' }),
-    ).toBeNull();
+    const connectButton = screen.getByRole('button', {
+      name: 'Connect Netflix',
+    }) as HTMLButtonElement;
+    expect(connectButton.disabled).toBe(true);
     expect(
       screen.getByText('Add the extension to Chrome first, then connect here.'),
     ).toBeTruthy();
@@ -867,8 +857,12 @@ describe('ServicePanel and the extension', () => {
       screen.getByRole('link', { name: 'Update the extension' }),
     ).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: 'Connect Netflix' }),
-    ).toBeNull();
+      (
+        screen.getByRole('button', {
+          name: 'Connect Netflix',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 
   it('opens How it works over the page until the service is connected', async () => {
@@ -928,14 +922,11 @@ describe('ServicePanel and the extension', () => {
       />,
     );
     await connect();
-    expect(screen.getByText('Continue in the extension')).toBeTruthy();
-    // the code stays, to compare with the popup's; the steps have gone
-    expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
-    expect(screen.queryByText(NETFLIX.copy.steps[0] ?? '')).toBeNull();
+    expect(screen.getByText('Confirm in the extension')).toBeTruthy();
+    expect(screen.getByText('Code 4 8 2 9')).toBeTruthy();
+    expect(screen.queryByText('Your code: 4 8 2 9')).toBeNull();
     expect(
-      screen.getByText(
-        'Continue in the extension. In its popup, top right of Chrome. Code 4829.',
-      ),
+      screen.getByText('Confirm in the extension, top right of Chrome'),
     ).toBeTruthy();
 
     // Confirmed in the popup: the poll sees the link land
@@ -971,7 +962,7 @@ describe('ServicePanel and the extension', () => {
       { code: '4829', service: 'netflix', type: 'link' },
       { code: '4829', service: 'netflix', type: 'link' },
     ]);
-    expect(screen.getByText('Continue in the extension')).toBeTruthy();
+    expect(screen.getByText('Confirm in the extension')).toBeTruthy();
 
     // Expired while it had focus: focus stays on the button in its place
     open.focus();
@@ -1024,11 +1015,11 @@ describe('ServicePanel and the extension', () => {
       />,
     );
     await connect();
-    expect(screen.getByText('Continue in the extension')).toBeTruthy();
+    expect(screen.getByText('Confirm in the extension')).toBeTruthy();
     await act(async () => {
       vi.advanceTimersByTime(3100);
     });
-    expect(screen.queryByText('Continue in the extension')).toBeNull();
+    expect(screen.queryByText('Confirm in the extension')).toBeNull();
     // Nothing left to cancel by hand: the code goes, Connect comes back
     expect(screen.queryByText('Waiting for the extension')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
@@ -1039,8 +1030,9 @@ describe('ServicePanel and the extension', () => {
       body: JSON.stringify({ code: '4829' }),
       method: 'DELETE',
     });
-    // said once, above Connect
-    expect(screen.getByText('Cancelled in the extension.')).toBeTruthy();
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'Cancelled in the extension',
+    });
   });
 
   it('tells the extension when the card’s Cancel drops the code', async () => {
@@ -1076,11 +1068,11 @@ describe('ServicePanel and the extension', () => {
       />,
     );
     await connect();
-    expect(screen.getByText('Continue in the extension')).toBeTruthy();
+    expect(screen.getByText('Confirm in the extension')).toBeTruthy();
     await act(async () => {
       vi.advanceTimersByTime(6000);
     });
-    expect(screen.queryByText('Continue in the extension')).toBeNull();
+    expect(screen.queryByText('Confirm in the extension')).toBeNull();
     expect(screen.getByRole('button', { name: 'Get a new code' })).toBeTruthy();
   });
 
@@ -1149,44 +1141,6 @@ describe('ServicePanel and the extension', () => {
     expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy();
   });
 
-  it('offers Connect again on the shut row, which opens it and goes straight to the code', async () => {
-    serve(() => SIGNED_OUT);
-    row.open = false;
-    await show(
-      <ServicePanel browser={browser} service="netflix" status={SIGNED_OUT} />,
-    );
-    const step = screen.getByRole('button', { name: 'Connect again: Netflix' });
-    await act(async () => {
-      fireEvent.click(step);
-    });
-    // opened without pointing anywhere: the code takes the body
-    expect(row.reveal).toHaveBeenCalledWith(step, false);
-    expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
-  });
-
-  it('points at Add to Chrome instead when the extension is missing', async () => {
-    sendMessage.mockImplementation(() => undefined);
-    vi.stubGlobal('chrome', undefined);
-    row.open = false;
-    await show(
-      <ServicePanel browser={browser} service="netflix" status={SIGNED_OUT} />,
-    );
-    const step = screen.getByRole('button', { name: 'Connect again: Netflix' });
-    fireEvent.click(step);
-    expect(row.reveal).toHaveBeenCalledWith(step, true);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('leaves the next step to the body once the row is open', async () => {
-    await show(
-      <ServicePanel browser={browser} service="netflix" status={SIGNED_OUT} />,
-    );
-    expect(
-      screen.queryByRole('button', { name: 'Connect again: Netflix' }),
-    ).toBeNull();
-    expect(screen.getByRole('button', { name: 'Connect again' })).toBeTruthy();
-  });
-
   it('shows a later sign-out once the server has caught up with a relink', async () => {
     vi.useFakeTimers();
     let linked = false;
@@ -1236,164 +1190,5 @@ describe('ServicePanel and the extension', () => {
     });
     expect(screen.getByText('Waiting for the extension')).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
-  });
-});
-
-/**
- * The handoff from a newer extension (0.5.3): what it does with the code,
- * said back as it happens, so neither side needs a manual cancel
- */
-describe('the row and the extension, one flow', () => {
-  /** The extension's `request-state` answer, whole (`{ state, reason }`) */
-  let said: unknown = { phase: 'waiting', state: 'waiting' };
-
-  const handOver = async (status = NOT_CONNECTED) => {
-    vi.useFakeTimers();
-    sendMessage.mockImplementation(
-      (_id: string, message: { type: string }, reply: Reply) => {
-        if (message.type === 'ping') {
-          reply({ installed: true, services: ['netflix'], version: '0.5.3' });
-        } else if (message.type === 'link') {
-          reply({ ok: false, reason: 'pending-consent' });
-        } else if (message.type === 'request-state') {
-          reply(said);
-        } else if (message.type === 'cancel') {
-          reply({ ok: true });
-        }
-      },
-    );
-    vi.stubGlobal('chrome', { runtime: { sendMessage } });
-    await show(
-      <ServicePanel browser={browser} service="netflix" status={status} />,
-    );
-    await connect();
-  };
-
-  /** The extension answers once more */
-  const nextAnswer = async (answer: unknown) => {
-    said = answer;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
-  };
-
-  const links = () =>
-    sendMessage.mock.calls
-      .filter(([, message]) => message.type === 'link')
-      .map(([, message]) => message.code);
-
-  const deletes = () =>
-    fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE');
-
-  it('says its popup is open, then offers to open it again once it closed', async () => {
-    serve();
-    await handOver();
-    await nextAnswer({ phase: 'open', state: 'waiting' });
-    expect(
-      screen.getByText('Its popup is open, top right of Chrome. Code 4829.'),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Open it again' })).toBeNull();
-
-    await nextAnswer({ phase: 'waiting', state: 'waiting' });
-    expect(
-      screen.getByText('The extension closed before you pressed Continue'),
-    ).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Open it again' }));
-    });
-    // the same code, not a new one
-    expect(links()).toEqual(['4829', '4829']);
-  });
-
-  it('holds Cancel while the session is on its way', async () => {
-    serve();
-    await handOver();
-    await nextAnswer({ phase: 'sending', state: 'gone' });
-    expect(screen.getByText('Linking Netflix…')).toBeTruthy();
-    const cancel = screen.getByRole('button', { name: 'Cancel' });
-    expect(cancel.getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(cancel);
-    expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
-    expect(deletes()).toEqual([]);
-  });
-
-  it('says why it failed, and tries again with the same code when the read failed', async () => {
-    serve();
-    await handOver();
-    await nextAnswer({
-      phase: 'failed',
-      reason: 'signed-out',
-      state: 'waiting',
-    });
-    expect(
-      screen.getByText('Netflix says this browser isn’t signed in'),
-    ).toBeTruthy();
-    expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
-    // the failure closed the popup: the way back to it
-    expect(
-      screen.getByRole('button', { name: 'Open the extension' }),
-    ).toBeTruthy();
-
-    await nextAnswer({
-      phase: 'failed',
-      reason: 'test-read-failed',
-      state: 'gone',
-    });
-    expect(screen.getByText('Netflix didn’t answer the check')).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    });
-    expect(links()).toEqual(['4829', '4829']);
-  });
-
-  it('offers a new code once the API refused this one', async () => {
-    serve();
-    await handOver();
-    await nextAnswer({ phase: 'failed', reason: 'bad-code', state: 'gone' });
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Get a new code' }));
-    });
-    expect(links()).toEqual(['4829', '4830']);
-  });
-
-  it('goes back to Connect by itself when a newer request took its place, revoking nothing', async () => {
-    serve();
-    await handOver();
-    await nextAnswer({ phase: 'replaced', state: 'gone' });
-    expect(
-      screen.getByRole('button', { name: 'Connect Netflix' }),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Another request took its place in the extension. Press Connect to try again.',
-      ),
-    ).toBeTruthy();
-    // a DELETE would revoke the newer code
-    expect(deletes()).toEqual([]);
-  });
-
-  it('lands the link at once when the extension says it linked', async () => {
-    let linked = false;
-    serve(() => (linked ? CONNECTED : NOT_CONNECTED));
-    await handOver();
-    linked = true;
-    await nextAnswer({ phase: 'linked', state: 'gone' });
-    expect(statusPolls()).toBe(1);
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
-  });
-
-  it('tells the extension when the code runs out, so its popup drops it', async () => {
-    serve(undefined, 5000);
-    await handOver();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(6000);
-    });
-    expect(screen.getByRole('button', { name: 'Get a new code' })).toBeTruthy();
-    // marked expired: the popup says why rather than just closing
-    expect(sendMessage).toHaveBeenCalledWith(
-      'gnejijlljabmdidklojkipaflnpameok',
-      { code: '4829', expired: true, type: 'cancel' },
-      expect.any(Function),
-    );
   });
 });

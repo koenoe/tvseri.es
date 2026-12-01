@@ -3,7 +3,6 @@ import type {
   ScrobbleAccount,
   WebhookStatus,
 } from '@tvseri.es/schemas';
-import { watchedMoments } from './serviceCard';
 
 /** The Plex card's client panel props the status decides */
 export type PlexPanelStatus = Readonly<{
@@ -17,8 +16,6 @@ export type PlexPanelStatus = Readonly<{
   paused: boolean;
   /** False when the edge refuses the URL */
   urlWorks: boolean;
-  /** When this week's scrobbles were watched, for the row's "N this week" */
-  weekMarks: ReadonlyArray<number>;
 }>;
 
 type PlexCardPlan = Readonly<{
@@ -36,7 +33,6 @@ const NOT_CONNECTED: PlexCardPlan = {
     onlyAccountId: null,
     paused: false,
     urlWorks: true,
-    weekMarks: [],
   },
   spotlight: null,
 };
@@ -59,8 +55,6 @@ export function plexCardPlan(status: WebhookStatus): PlexCardPlan {
       onlyAccountId: status.onlyAccount?.id ?? null,
       paused: status.paused,
       urlWorks: status.urlWorks,
-      // an API a build behind the web has no week: no bars, so no count
-      weekMarks: status.week ? watchedMoments(status.recent, status.week) : [],
     },
     spotlight: status.recent[0] ?? null,
   };

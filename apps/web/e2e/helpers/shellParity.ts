@@ -136,6 +136,8 @@ export async function measureParity(
     viewerHoles?: ReadonlyArray<string>;
     /** With `PLACEHOLDER_SHOTS=<dir>`: where the before/after screenshots go (`<name>-placeholder.png`, `<name>-final.png`). */
     shot?: string;
+    /** Counts the header's shifts too (`readShifts`) */
+    countHeader?: boolean;
   }>,
 ): Promise<InstantParity> {
   // a phone's scrollbar takes no room (`phoneScrollbars`): with a classic one
@@ -238,7 +240,7 @@ export async function measureParity(
     });
   }
   const slots = await readBoxes(page, 'data-slot');
-  const { cls, shifts } = await readShifts(page);
+  const { cls, shifts } = await readShifts(page, options.countHeader);
   return {
     cls,
     documentHeight: { after: await documentHeight(page), before },

@@ -25,7 +25,7 @@ export type Box = Readonly<{
 export type Boxes = Readonly<Record<string, Box>>;
 
 export type Parity = Readonly<{
-  /** layout-shift score of the load, shifts from the header excluded */
+  /** layout-shift score of the load, shifts from the header excluded unless counted (`countHeader`) */
   cls: number;
   /** each counted shift with the elements that moved, for the report */
   shifts: ReadonlyArray<string>;
@@ -102,9 +102,13 @@ export const readBoxes = (page: Page, attribute: string) =>
     return boxes;
   }, attribute) as Promise<Boxes>;
 
-/** The layout-shift score so far, without the header's shifts (another page's) */
-export const readShifts = (page: Page) =>
-  page.evaluate(() => {
+/**
+ * The layout-shift score so far, without the header's shifts (another
+ * page's), unless `countHeader`: a page whose spec holds it to zero counts
+ * the header's viewer slot too
+ */
+export const readShifts = (page: Page, countHeader = false) =>
+  page.evaluate((withHeader) => {
     const shifts = (
       window as unknown as {
         __shifts?: ReadonlyArray<{
@@ -121,17 +125,18 @@ export const readShifts = (page: Page) =>
       shift.sources.some(
         // `unknown` is a node outside the document (the Next dev
         // indicator's shadow root in `next dev`).
-        (source) => !source.inHeader && source.name !== 'unknown',
+        (source) =>
+          (withHeader || !source.inHeader) && source.name !== 'unknown',
       ),
     );
     return {
       cls: counted.reduce((sum, shift) => sum + shift.value, 0),
       shifts: counted.map(
         (shift) =>
-          `${shift.value.toFixed(4)} ${shift.sources.map((source) => `${source.name} [${source.rect}]`).join(', ')}`,
+          `${shift.value.toFixed(4)} ${shift.sources.map((source) => `${source.inHeader ? 'header ' : ''}${source.name} [${source.rect}]`).join(', ')}`,
       ),
     };
-  });
+  }, countHeader);
 
 /** The placeholder-vs-slot table, for the console and the report. */
 export function parityTable(parity: Parity, label: string): string {
@@ -155,7 +160,7 @@ export function parityTable(parity: Parity, label: string): string {
 /**
  * Asserts every recorded placeholder has a slot of the same box (within
  * `TOLERANCE` px in x, y, width and height) and that the load shifted
- * nothing (under `CLS_LIMIT`, or `maxShift`).
+ * nothing (under `CLS_LIMIT`, or `maxShift`; exactly 0 with `zeroShift`).
  */
 export function expectParity(
   parity: Parity,
@@ -165,6 +170,8 @@ export function expectParity(
     ignoreShift?: boolean;
     /** The layout-shift limit where a spec has a documented larger one. */
     maxShift?: number;
+    /** Not one layout shift (the owner's rule, held where a page is there) */
+    zeroShift?: boolean;
     /** Compares width and height only (blocks below one that is known to grow). */
     sizeOnly?: boolean;
     /** px a height may differ by (a block whose content length varies). */
@@ -188,7 +195,9 @@ export function expectParity(
       ).toBeLessThanOrEqual(limit);
     }
   }
-  if (!options.ignoreShift) {
+  if (options.zeroShift) {
+    expect(parity.shifts, 'layout shift while the content arrived').toEqual([]);
+  } else if (!options.ignoreShift) {
     expect(parity.cls, 'layout shift while the content arrived').toBeLessThan(
       options.maxShift ?? CLS_LIMIT,
     );

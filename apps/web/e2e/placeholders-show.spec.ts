@@ -27,7 +27,10 @@ import { fontsSettled } from './helpers/viewport';
  * viewer's own season can be a different height than the signed-out
  * default's. The first-tracking prompt is shell content for everyone,
  * hidden before the first paint where this browser knows it isn't for the
- * viewer.
+ * viewer, and for the page view where it knows nothing of a signed-in
+ * viewer's library yet.
+ *
+ * Not one layout shift, the header's included (`zeroShift`, `countHeader`).
  */
 
 const VIEWPORTS = namedViewports('desktop', 'phone');
@@ -58,13 +61,14 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     const parity = await measureParity(page, {
       baseURL,
+      countHeader: true,
       goto: () => page.goto('/900004/harbour-lights'),
       ready: () =>
         expect(page.locator('[data-placeholder="show"]')).toBeVisible(),
       shot: `show-shell-${viewport.name}`,
     });
     console.log(parityTable(parity, `${viewport.name} shell`));
-    expectParity(parity, { names: SHELL });
+    expectParity(parity, { names: SHELL, zeroShift: true });
   });
 }
 
@@ -83,6 +87,7 @@ test('a show the viewer has not tracked: the prompt has its space (phone)', asyn
   await setLibraryHint(context, 'nina', [7]);
   const parity = await measureParity(page, {
     baseURL,
+    countHeader: true,
     goto: () => page.goto('/136315/the-bear'),
     ready: () =>
       expect(
@@ -94,7 +99,10 @@ test('a show the viewer has not tracked: the prompt has its space (phone)', asyn
   console.log(parityTable(parity, 'phone bear nina'));
   // the prompt is shell content: nothing streams in
   expect(parity.slots['first-tracking']?.height ?? 0).toBeGreaterThan(60);
-  expectParity(parity, { names: ['progress', 'actions', 'episodes'] });
+  expectParity(parity, {
+    names: ['progress', 'actions', 'episodes'],
+    zeroShift: true,
+  });
 });
 
 test('a tracked show: nothing is reserved and nothing closes (desktop)', async ({
@@ -107,6 +115,7 @@ test('a tracked show: nothing is reserved and nothing closes (desktop)', async (
   await setLibraryHint(context, 'alex', [136315]);
   const parity = await measureParity(page, {
     baseURL,
+    countHeader: true,
     goto: () => page.goto('/136315/the-bear'),
     ready: () =>
       expect(
@@ -117,8 +126,43 @@ test('a tracked show: nothing is reserved and nothing closes (desktop)', async (
   console.log(parityTable(parity, 'desktop bear alex tracked'));
   expect(parity.placeholders['first-tracking']?.height ?? 0).toBe(0);
   expect(parity.slots['first-tracking']?.height ?? 0).toBe(0);
-  expectParity(parity, { names: ['progress', 'actions'] });
+  expectParity(parity, { names: ['progress', 'actions'], zeroShift: true });
 });
+
+/**
+ * A signed-in viewer's first page on a browser (no library hint yet): the
+ * prompt can't know if the show is theirs, so it is hidden for the page
+ * view (`data-show-prompt="unknown"`). Shown, it closed on a tracked show
+ * (78px at 1440, 118px on a phone); opened by the marks, it would push the
+ * page down on another. One viewer of each kind, one width each.
+ */
+for (const [viewer, size, kind] of [
+  ['alex', 'phone', 'a tracked show: nothing closes'],
+  ['nina', 'desktop', 'a show not tracked: nothing opens'],
+] as const) {
+  test(`no library hint on this browser yet, ${kind} (${size})`, async ({
+    baseURL,
+    context,
+    page,
+  }) => {
+    await page.setViewportSize(SIZES[size]);
+    await signInAs(context, viewer);
+    const parity = await measureParity(page, {
+      baseURL,
+      countHeader: true,
+      goto: () => page.goto('/136315/the-bear'),
+      ready: () =>
+        expect(
+          page.locator('[data-placeholder="progress"]').first(),
+        ).toBeAttached(),
+      shellText: BEAR_SHELL_TEXT,
+    });
+    console.log(parityTable(parity, `${size} bear ${viewer} no hint`));
+    expect(parity.placeholders['first-tracking']?.height ?? 0).toBe(0);
+    expect(parity.slots['first-tracking']?.height ?? 0).toBe(0);
+    expectParity(parity, { names: ['progress', 'actions'], zeroShift: true });
+  });
+}
 
 /**
  * The season's facts while its episodes load (a season switch) are ghosts of

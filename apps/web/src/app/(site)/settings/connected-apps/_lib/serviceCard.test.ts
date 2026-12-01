@@ -21,7 +21,7 @@ const SYNCED: ConnectionStatus = {
   lastSyncedAt: 1_763_100_000_000,
   // The link-time newest entry: a film, never the spotlight
   latest: { episodeTitle: null, title: 'Glass Onion', watchedAt: 3 },
-  profileName: 'Koen',
+  profileName: 'Robin',
   recent: [DARK],
   resumeFrom: null,
   status: 'ok',

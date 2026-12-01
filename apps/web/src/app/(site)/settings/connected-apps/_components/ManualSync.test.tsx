@@ -42,7 +42,7 @@ const SYNCED: ConnectionStatus = {
   connected: true,
   lastSyncedAt: SYNCED_AT,
   latest: null,
-  profileName: 'Koen',
+  profileName: 'Robin',
   recent: [],
   resumeFrom: null,
   status: 'ok',
@@ -185,13 +185,13 @@ describe('a manual-sync card', () => {
 
   it('says when it last synced, never that it syncs each night', async () => {
     await show(SYNCED);
-    expect(screen.getByText(/^Koen · last synced/)).toBeTruthy();
+    expect(screen.getByText(/^Robin · last synced/)).toBeTruthy();
     expect(screen.queryByText(/Syncing ·/)).toBeNull();
   });
 
   it('says it never synced before the first sync', async () => {
     await show(NEVER_SYNCED);
-    expect(screen.getByText('Never synced · Koen')).toBeTruthy();
+    expect(screen.getByText('Never synced · Robin')).toBeTruthy();
   });
 
   it('offers Sync now on the closed card and in the open one', async () => {

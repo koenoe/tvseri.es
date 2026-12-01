@@ -55,7 +55,7 @@ const CONNECTED: ConnectionStatus = {
     title: 'Dark',
     watchedAt: 1_763_000_000_000,
   },
-  profileName: 'Koen',
+  profileName: 'Robin',
   recent: [],
   resumeFrom: null,
   status: 'ok',
@@ -242,11 +242,11 @@ describe('ServicePanel', () => {
     await show(
       <ServicePanel browser={browser} service="netflix" status={CONNECTED} />,
     );
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
     expect(screen.queryByText('Available')).toBeNull();
     expect(screen.getByText('Dark')).toBeTruthy();
     expect(
-      screen.getByText('Koen · 2,542 episodes in its history'),
+      screen.getByText('Robin · 2,542 episodes in its history'),
     ).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('No sync has run yet.');
   });
@@ -284,7 +284,7 @@ describe('ServicePanel', () => {
     await show(
       <ServicePanel browser={browser} service="netflix" status={synced} />,
     );
-    expect(screen.getByText(/^Syncing · Koen · last sync/)).toBeTruthy();
+    expect(screen.getByText(/^Syncing · Robin · last sync/)).toBeTruthy();
     expect(screen.getByText('Connected')).toBeTruthy();
   });
 
@@ -339,7 +339,7 @@ describe('ServicePanel', () => {
     await act(async () => {
       vi.advanceTimersByTime(3100);
     });
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
     // the server's status takes over
     expect(refresh).toHaveBeenCalled();
     // said once, and focus left with the code's Cancel goes to the card's toggle
@@ -413,7 +413,7 @@ describe('ServicePanel', () => {
       vi.advanceTimersByTime(3100);
     });
     await act(async () => {
-      answers[0]?.({ ok: true, profile: 'Koen' });
+      answers[0]?.({ ok: true, profile: 'Robin' });
     });
     expect(reads).toHaveLength(2);
     await act(async () => {
@@ -500,7 +500,7 @@ describe('ServicePanel', () => {
     await act(async () => {
       vi.advanceTimersByTime(15_000);
     });
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
   });
 
   it('says a code expired, as a status message (WCAG 4.1.3)', async () => {
@@ -650,7 +650,7 @@ describe('the pairing’s poll', () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
     expect(statusPolls()).toBe(1);
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
   });
 
   // A code typed into another browser's extension links without this one
@@ -669,7 +669,7 @@ describe('the pairing’s poll', () => {
       await vi.advanceTimersByTimeAsync(15_000);
     });
     expect(statusPolls()).toBe(2);
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
   });
 
   it('reads the server every 3 seconds when the extension can’t say (an older build)', async () => {
@@ -938,7 +938,7 @@ describe('ServicePanel and the extension', () => {
     await act(async () => {
       vi.advanceTimersByTime(3100);
     });
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
   });
 
   // The popup closed (a click away) before the viewer decided: the same
@@ -1123,7 +1123,7 @@ describe('ServicePanel and the extension', () => {
 
   it('checks at once when the extension says it linked', async () => {
     serve(() => CONNECTED);
-    withExtension({ ok: true, profile: 'Koen' });
+    withExtension({ ok: true, profile: 'Robin' });
     await show(
       <ServicePanel
         browser={browser}
@@ -1132,7 +1132,7 @@ describe('ServicePanel and the extension', () => {
       />,
     );
     await connect();
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -1161,7 +1161,7 @@ describe('ServicePanel and the extension', () => {
     await act(async () => {
       vi.advanceTimersByTime(3100);
     });
-    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+    expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
 
     // The refresh lands the link, then a later one says Netflix signed it out
     await act(async () => {

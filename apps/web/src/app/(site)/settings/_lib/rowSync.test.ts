@@ -65,10 +65,10 @@ describe('rowSyncFacts: each service’s line in Your services, from the cards�
       bbc: status({}),
       paramount: status({
         lastSyncedAt: null,
-        profileName: 'Koen',
+        profileName: 'Robin',
         sync: null,
       }),
-      prime: status({ profileName: 'Koen' }),
+      prime: status({ profileName: 'Robin' }),
     });
     expect(facts.bbc).toEqual({
       linked: true,
@@ -78,7 +78,7 @@ describe('rowSyncFacts: each service’s line in Your services, from the cards�
     expect(facts.prime).toEqual({
       linked: true,
       tone: 'syncing',
-      words: 'Syncing · Koen',
+      words: 'Syncing · Robin',
     });
     expect(facts.paramount).toEqual({
       linked: true,

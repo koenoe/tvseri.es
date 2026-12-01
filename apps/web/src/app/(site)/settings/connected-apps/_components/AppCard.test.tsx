@@ -75,8 +75,8 @@ describe('the shared app card pieces', () => {
   // A card streaming in is as tall as its one-line placeholder; the open
   // card says the rest
   it('keeps the status to one line on a phone, cut with an ellipsis', () => {
-    render(<AppStatus dot="none">Syncing · Koen · last sync today</AppStatus>);
-    const words = screen.getByText('Syncing · Koen · last sync today');
+    render(<AppStatus dot="none">Syncing · Robin · last sync today</AppStatus>);
+    const words = screen.getByText('Syncing · Robin · last sync today');
     expect(words.className).toContain('max-md:truncate');
     expect((words.parentElement as HTMLElement).className).toContain('min-w-0');
   });

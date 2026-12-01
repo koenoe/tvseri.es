@@ -88,7 +88,7 @@ afterEach(() => {
 const tabs = () => (
   <nav>
     <div>
-      <TabLinks statsHref="/u/koen/stats/2026" username="koen" />
+      <TabLinks statsHref="/u/robin/stats/2026" username="robin" />
     </div>
   </nav>
 );
@@ -147,12 +147,12 @@ describe('TabLinks', () => {
       'Stats',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/u/koen',
-      '/u/koen/calendar',
-      '/u/koen/library',
-      '/u/koen/history',
-      '/u/koen/circle',
-      '/u/koen/stats/2026',
+      '/u/robin',
+      '/u/robin/calendar',
+      '/u/robin/library',
+      '/u/robin/history',
+      '/u/robin/circle',
+      '/u/robin/stats/2026',
     ]);
   });
 
@@ -181,7 +181,7 @@ describe('TabLinks', () => {
     const container = document.createElement('div');
     container.innerHTML = renderToString(tabs());
     document.body.append(container);
-    loadedAt('/u/koen', '/u/koen/calendar');
+    loadedAt('/u/robin', '/u/robin/calendar');
     nav.segment = 'calendar';
     await act(async () => {
       hydrateRoot(container, tabs(), { onRecoverableError: () => undefined });

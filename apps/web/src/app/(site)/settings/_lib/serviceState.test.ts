@@ -13,7 +13,7 @@ const LINKED: ConnectionStatus = {
   connected: true,
   lastSyncedAt: null,
   latest: null,
-  profileName: 'Koen',
+  profileName: 'Robin',
   recent: [],
   resumeFrom: null,
   status: 'ok',
@@ -75,8 +75,8 @@ describe('serviceStateFrom', () => {
 
 describe('serviceStatusText', () => {
   it('names the profile once linked', () => {
-    expect(serviceStatusText(NETFLIX, 'wait', 'Koen')).toBe(
-      'Waiting for the first sync · Koen',
+    expect(serviceStatusText(NETFLIX, 'wait', 'Robin')).toBe(
+      'Waiting for the first sync · Robin',
     );
     expect(serviceStatusText(NETFLIX, 'on', null)).toBe('Syncing · last sync ');
   });
@@ -84,14 +84,14 @@ describe('serviceStatusText', () => {
   // It agrees with the Sync stopped pill: the healthy "Syncing" only when
   // the last run finished; "Sync stopped" first, as a phone cuts the end
   it('says a sync stopped, and when it last ran in full', () => {
-    expect(serviceStatusText(NETFLIX, 'on', 'Koen', true)).toBe(
+    expect(serviceStatusText(NETFLIX, 'on', 'Robin', true)).toBe(
       'Sync stopped · last full sync ',
     );
-    expect(serviceStatusText(NETFLIX, 'wait', 'Koen', true)).toBe(
+    expect(serviceStatusText(NETFLIX, 'wait', 'Robin', true)).toBe(
       'Sync stopped · never synced in full',
     );
-    expect(serviceStatusText(NETFLIX, 'on', 'Koen', false)).toBe(
-      'Syncing · Koen · last sync ',
+    expect(serviceStatusText(NETFLIX, 'on', 'Robin', false)).toBe(
+      'Syncing · Robin · last sync ',
     );
   });
 
@@ -100,7 +100,7 @@ describe('serviceStatusText', () => {
       'Not available in this browser',
     );
     // the key words first: a phone's one line cuts the end
-    expect(serviceStatusText(NETFLIX, 'signed-out', 'Koen')).toBe(
+    expect(serviceStatusText(NETFLIX, 'signed-out', 'Robin')).toBe(
       'Signed out · reconnect',
     );
   });
@@ -109,20 +109,20 @@ describe('serviceStatusText', () => {
 // A manual-sync service syncs at Sync now, never by itself each night
 describe('serviceStatusText for a manual-sync service', () => {
   it('says when it last synced, not that it syncs', () => {
-    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Koen')).toBe(
-      'Koen · last synced ',
+    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Robin')).toBe(
+      'Robin · last synced ',
     );
     expect(serviceStatusText(DISNEY_PLUS, 'on', null)).toBe('Last synced ');
   });
 
   it('says it never synced before its first sync', () => {
-    expect(serviceStatusText(DISNEY_PLUS, 'wait', 'Koen')).toBe(
-      'Never synced · Koen',
+    expect(serviceStatusText(DISNEY_PLUS, 'wait', 'Robin')).toBe(
+      'Never synced · Robin',
     );
   });
 
   it('says a stopped sync as any service does', () => {
-    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Koen', true)).toBe(
+    expect(serviceStatusText(DISNEY_PLUS, 'on', 'Robin', true)).toBe(
       'Sync stopped · last full sync ',
     );
   });

@@ -11,7 +11,7 @@ import { loadedAt } from '@/lib/navigation/testing/loadedAt';
 
 import { ShelfChips } from './ShelfLinks';
 
-const route = { pathname: '/u/koen/library/watching' };
+const route = { pathname: '/u/robin/library/watching' };
 
 vi.mock('next/navigation', () => ({
   usePathname: () => route.pathname,
@@ -43,7 +43,7 @@ const COUNTS = {
 const animate = vi.fn();
 
 beforeEach(() => {
-  route.pathname = '/u/koen/library/watching';
+  route.pathname = '/u/robin/library/watching';
   animate.mockReset();
   vi.stubGlobal(
     'matchMedia',
@@ -71,7 +71,7 @@ const chips = () => (
     counts={COUNTS}
     defaultShelf="watching"
     owner={false}
-    username="koen"
+    username="robin"
   />
 );
 
@@ -89,7 +89,7 @@ describe('the phone’s shelf chips', () => {
   it('glide the fill from the open shelf to the one pressed', () => {
     const { rerender } = render(chips());
     fireEvent.click(finished() as HTMLElement);
-    route.pathname = '/u/koen/library/finished';
+    route.pathname = '/u/robin/library/finished';
     rerender(chips());
     const [frames, options] = animate.mock.calls[0] ?? [];
     expect((frames as Keyframe[])[0]?.transform).toBe(
@@ -100,7 +100,7 @@ describe('the phone’s shelf chips', () => {
 
   it('put the fill on its shelf after Back or Forward', () => {
     const { rerender } = render(chips());
-    route.pathname = '/u/koen/library/finished';
+    route.pathname = '/u/robin/library/finished';
     rerender(chips());
     expect(animate).not.toHaveBeenCalled();
   });
@@ -108,20 +108,20 @@ describe('the phone’s shelf chips', () => {
   // a tap elsewhere can navigate before the chips hydrate: they then hydrate
   // on the new shelf over the old one's HTML, and React keeps its attributes
   it('mark the open shelf when they hydrate after a navigation to another', async () => {
-    route.pathname = '/u/koen/library/watching';
+    route.pathname = '/u/robin/library/watching';
     const container = document.createElement('div');
     container.innerHTML = renderToString(chips());
     document.body.append(container);
-    loadedAt('/u/koen/library/watching', '/u/koen/library/finished');
-    route.pathname = '/u/koen/library/finished';
+    loadedAt('/u/robin/library/watching', '/u/robin/library/finished');
+    route.pathname = '/u/robin/library/finished';
     await act(async () => {
       hydrateRoot(container, chips(), { onRecoverableError: () => undefined });
     });
     const marked = [...container.querySelectorAll('a[aria-current="page"]')];
     expect(marked.map((link) => link.getAttribute('href'))).toEqual([
-      '/u/koen/library/finished',
+      '/u/robin/library/finished',
     ]);
     container.remove();
-    route.pathname = '/u/koen/library/watching';
+    route.pathname = '/u/robin/library/watching';
   });
 });

@@ -184,7 +184,7 @@ function Line({ service }: Readonly<{ service: RowSyncKey }>) {
 }
 
 /**
- * A connected service's state under its name ("Syncing · Koen", "Signed
+ * A connected service's state under its name ("Syncing · Robin", "Signed
  * out · reconnect"), streamed into the row once the list has painted
  */
 export function RowSyncLine({ service }: Readonly<{ service: RowSyncKey }>) {

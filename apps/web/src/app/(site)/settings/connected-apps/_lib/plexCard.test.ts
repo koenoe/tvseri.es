@@ -41,7 +41,7 @@ describe('plexCardPlan', () => {
   });
 
   it('names the saved account for "Only …", else the last scrobble’s', () => {
-    const only = { id: 7, title: 'koen' };
+    const only = { id: 7, title: 'robin' };
     expect(
       plexCardPlan({ ...CONNECTED, onlyAccount: only }).panel,
     ).toMatchObject({ account: only, onlyAccountId: 7 });

@@ -151,12 +151,16 @@ describe('ServicesEditor', () => {
                 tone: 'problem',
                 words: 'Signed out · reconnect',
               },
-              prime: { linked: true, tone: 'syncing', words: 'Syncing · Koen' },
+              prime: {
+                linked: true,
+                tone: 'syncing',
+                words: 'Syncing · Robin',
+              },
             } as const)}
           />,
         );
       });
-      await screen.findByText('Syncing · Koen');
+      await screen.findByText('Syncing · Robin');
     };
 
     it('a connected row says where it stands and leads to its card, with no ×', async () => {

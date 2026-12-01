@@ -81,7 +81,7 @@ describe('FollowButton', () => {
   });
 
   it('a saved follow or unfollow forgets the circle hint; a refused one keeps it', async () => {
-    const storedHint = '{"v":1,"u":"koen","t":1,"ids":[1]}';
+    const storedHint = '{"v":1,"u":"robin","t":1,"ids":[1]}';
     for (const [initialFollowing, ok] of [
       [false, true],
       [true, true],

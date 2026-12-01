@@ -52,7 +52,7 @@ const STATUS: ConnectionStatus = {
   connected: true,
   lastSyncedAt: null,
   latest: null,
-  profileName: 'Koen',
+  profileName: 'Robin',
   recent: [],
   resumeFrom: null,
   status: 'ok',

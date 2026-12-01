@@ -239,51 +239,10 @@ export const routes: readonly StubRoute[] = [
     path: '/webhook/type/:type/status',
   },
   {
-    // TEMP synergy screenshots
+    // Every service card's status: never linked in the e2e world
     handle: (request) =>
       isConnectionService(request.params.service)
-        ? me((_r, viewer) => {
-            if (viewer.state.user.username !== 'rae') return ok(NOT_CONNECTED);
-            const now = Date.now();
-            const run = {
-              error: null,
-              films: 0,
-              finishedAt: now - 3600_000,
-              notThisShow: 0,
-              requestedAt: now - 3700_000,
-              skipped: 0,
-              stalled: false,
-              state: 'ok',
-              unresolved: 0,
-              unresolvedOverflow: 0,
-              written: 3,
-            };
-            const live = {
-              ...NOT_CONNECTED,
-              connected: true,
-              lastSyncedAt: now - 3600_000,
-              status: 'ok',
-              sync: run,
-              total: 120,
-            };
-            const map: Record<string, unknown> = {
-              appletv: {
-                ...live,
-                sync: { ...run, error: 'changed', state: 'failed' },
-              },
-              bbc: live,
-              disney: { ...live, lastSyncedAt: now - 3 * 86_400_000 },
-              netflix: { ...live, status: 'signed-out' },
-              paramount: {
-                ...live,
-                lastSyncedAt: null,
-                profileName: 'Koen',
-                sync: null,
-              },
-              prime: { ...live, profileName: 'Koen' },
-            };
-            return ok(map[request.params.service ?? ''] ?? NOT_CONNECTED);
-          })(request)
+        ? me(() => ok(NOT_CONNECTED))(request)
         : undefined,
     path: '/me/connections/:service',
   },

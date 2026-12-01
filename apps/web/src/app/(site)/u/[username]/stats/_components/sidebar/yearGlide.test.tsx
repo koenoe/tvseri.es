@@ -97,7 +97,7 @@ function navigate(rerender: () => void, year: number) {
 }
 
 describe('the Years list', () => {
-  const list = () => <YearsList rows={ROWS} username="koen" />;
+  const list = () => <YearsList rows={ROWS} username="robin" />;
 
   it('draws the highlight on the URL’s year without moving it', () => {
     render(list());
@@ -130,7 +130,7 @@ describe('the phone’s year pills', () => {
           pill: (
             <YearLink
               className="pill"
-              href={`/u/koen/stats/${year}`}
+              href={`/u/robin/stats/${year}`}
               selectedClassName="pill on"
               year={year}
             >

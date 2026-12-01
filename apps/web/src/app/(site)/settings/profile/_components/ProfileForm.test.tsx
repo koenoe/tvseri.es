@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import MotionProvider from '@/components/motion/MotionProvider';
 import ProfileForm from './ProfileForm';
 
-const SAVED = 'Koen';
+const SAVED = 'Robin';
 
 /** The editor around the form: one field's draft against what's saved */
 function Editor() {
@@ -23,7 +23,7 @@ function Editor() {
       <ProfileForm
         canSave={changed}
         changed={changed}
-        email="koen@example.com"
+        email="robin@example.com"
         hint={{ canSave: true, message: 'Your public name', tone: 'neutral' }}
         name={name}
         onCancel={onCancel}
@@ -31,7 +31,7 @@ function Editor() {
         onSubmit={vi.fn()}
         onUsername={vi.fn()}
         saving={false}
-        username="koen"
+        username="robin"
       />
     </MotionProvider>
   );

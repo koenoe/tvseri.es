@@ -1,10 +1,15 @@
 import { isInApiWindow } from '../../../_home/data/day';
+import { getHomeDay } from '../../../_home/data/home';
 import { planOf } from './plan';
 
-/** What `/dev/home?day=` shows: the day's plan, fixed in a corner so the page's layout is Home's own */
-export default function DayBanner({ day }: Readonly<{ day: string }>) {
+/**
+ * What `/dev/home?day=` shows: the day's plan, fixed in a corner so the
+ * page's layout is Home's own. "Today" is Home's own cached day
+ * (`getHomeDay`), not the clock, which the prerender may not read.
+ */
+export default async function DayBanner({ day }: Readonly<{ day: string }>) {
   const plan = planOf(day);
-  const outside = !isInApiWindow(day);
+  const outside = !isInApiWindow(day, await getHomeDay());
   return (
     <aside className="fixed bottom-4 left-4 z-50 max-w-[min(560px,calc(100vw-32px))] rounded-12 bg-black/85 p-3 text-meta text-white/80 shadow-lg">
       <p className="text-body-sm font-semibold text-white">

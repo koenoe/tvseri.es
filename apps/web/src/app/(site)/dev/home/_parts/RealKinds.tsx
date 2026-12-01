@@ -24,7 +24,7 @@ async function RealFeature({
   const next = nextDay(today, (plan) => plan.feature === kind);
   const [asked, onNext] = await Promise.all([
     featureOfKind(kind, today),
-    next ? slotOn('feature', next) : null,
+    next ? slotOn('feature', next, today) : null,
   ]);
   const anchor = `kind-${kind}`;
   return (
@@ -79,7 +79,7 @@ async function RealToy({
   const next = nextDay(today, (plan) => plan.toy === kind);
   const [asked, onNext] = await Promise.all([
     toyOfKind(kind, today),
-    next ? slotOn('toy', next) : null,
+    next ? slotOn('toy', next, today) : null,
   ]);
   const anchor = `kind-${kind}`;
   return (

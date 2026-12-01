@@ -8,10 +8,11 @@ export const monthName = (day: string) =>
 /**
  * Whether the API can answer for `day`: its home routes take yesterday,
  * today and tomorrow (UTC) only. Home always asks for its own day; only the
- * dev preview (`/dev/home?day=`) asks for others.
+ * dev preview (`/dev/home?day=`) asks for others. The caller says which day
+ * is today: a render that read the clock here would break its prerender.
  */
-export const isInApiWindow = (day: string, now = new Date()) =>
-  Math.abs(daysBetweenUtc(todayUtc(now.getTime()), day)) <= 1;
+export const isInApiWindow = (day: string, today: string) =>
+  Math.abs(daysBetweenUtc(today, day)) <= 1;
 
 /**
  * The `date` Home sends the API for `day`. In production always `day`. In
@@ -19,6 +20,6 @@ export const isInApiWindow = (day: string, now = new Date()) =>
  * day) asks for today's answers instead, which the preview says.
  */
 export const apiDate = (day: string): string =>
-  process.env.NODE_ENV !== 'production' && !isInApiWindow(day)
+  process.env.NODE_ENV !== 'production' && !isInApiWindow(day, todayUtc())
     ? todayUtc()
     : day;

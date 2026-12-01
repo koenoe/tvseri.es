@@ -91,8 +91,9 @@ export async function toyOfKind(
 export async function slotOn(
   slot: 'feature' | 'toy',
   day: string,
+  today: string,
 ): Promise<string | null> {
-  if (!isInApiWindow(day)) {
+  if (!isInApiWindow(day, today)) {
     return null;
   }
   try {

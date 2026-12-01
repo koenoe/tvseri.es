@@ -184,14 +184,13 @@ export const claimSync = async (
         },
         {
           Update: {
-            // Still linked, with no run left on the item from before runs
-            // had their own (reading it moves it)
-            ConditionExpression:
-              'attribute_exists(pk) AND attribute_not_exists(sync)',
+            // Still linked. A run an old Lambda left on the connection item
+            // since it was read goes: this claim's run is the one now
+            ConditionExpression: 'attribute_exists(pk)',
             ExpressionAttributeValues: marshall({ ':runId': sync.runId }),
             Key: key(userId, service),
             TableName: Resource.Connections.name,
-            UpdateExpression: 'SET syncRunId = :runId',
+            UpdateExpression: 'SET syncRunId = :runId REMOVE sync',
           },
         },
       ],

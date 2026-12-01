@@ -323,50 +323,82 @@ const syncOf = (item: Record<string, AttributeValue> | undefined) => {
   return parsed?.success ? parsed.output.sync : undefined;
 };
 
-/**
- * Moves a run stored on the connection item (before runs had their own) to
- * its own item, once: only while it is still that run there and no own item
- * exists. False when either moved on (the caller's later conditional writes
- * then refuse, as for any run that lost its claim)
- */
-const moveLegacySync = async (
-  userId: string,
-  service: ConnectionService,
-  sync: StoredSync,
-): Promise<boolean> =>
-  (await transactIf(
-    new TransactWriteItemsCommand({
-      TransactItems: [
-        {
-          Put: {
-            ConditionExpression: 'attribute_not_exists(pk)',
-            Item: marshall(
-              { ...syncKey(userId, service), service, sync, userId },
-              { removeUndefinedValues: true },
-            ),
-            TableName: table(),
-          },
-        },
-        {
-          Update: {
-            ConditionExpression:
-              'sync.runId = :runId AND sync.heartbeatAt = :beat',
-            ExpressionAttributeValues: marshall({
-              ':beat': sync.heartbeatAt,
-              ':runId': sync.runId,
-            }),
-            Key: marshall(connectionKey(userId, service)),
-            TableName: table(),
-            UpdateExpression: 'REMOVE sync SET syncRunId = :runId',
-          },
-        },
-      ],
-    }),
-  )) === null;
+/** Only while the stored run is still `sync` (its id and its last beat) */
+const isRun = (path: string, prefix: string, sync: StoredSync) => ({
+  condition: `${path}.runId = :${prefix}Run AND ${path}.heartbeatAt = :${prefix}Beat`,
+  values: {
+    [`:${prefix}Beat`]: sync.heartbeatAt,
+    [`:${prefix}Run`]: sync.runId,
+  },
+});
 
 /**
- * The run of a connection: its own item's, else one still on the connection
- * item, moved to its own item now (once)
+ * Settles a run left on the connection item (stored before runs had their
+ * own item, or by an old Lambda while a deploy lands) beside the run's own
+ * item, once: the newer by `heartbeatAt` becomes the own item's, the other
+ * goes. Conditional on both being as read; false when either moved on (the
+ * caller's later conditional writes then refuse, as for any run that lost
+ * its claim, and the next read settles it)
+ */
+const settleLegacySync = async (
+  userId: string,
+  service: ConnectionService,
+  legacy: StoredSync,
+  own: StoredSync | undefined,
+): Promise<boolean> => {
+  const onConnection = isRun('sync', 'legacy', legacy);
+  const keepOwn = own !== undefined && own.heartbeatAt >= legacy.heartbeatAt;
+  if (keepOwn) {
+    return writeIf(
+      new UpdateItemCommand({
+        ConditionExpression: onConnection.condition,
+        ExpressionAttributeValues: marshall(onConnection.values),
+        Key: marshall(connectionKey(userId, service)),
+        TableName: table(),
+        UpdateExpression: 'REMOVE sync',
+      }),
+    );
+  }
+  const onOwn = own ? isRun('sync', 'own', own) : null;
+  return (
+    (await transactIf(
+      new TransactWriteItemsCommand({
+        TransactItems: [
+          {
+            Put: {
+              ConditionExpression:
+                onOwn?.condition ?? 'attribute_not_exists(pk)',
+              ...(onOwn && {
+                ExpressionAttributeValues: marshall(onOwn.values),
+              }),
+              Item: marshall(
+                { ...syncKey(userId, service), service, sync: legacy, userId },
+                { removeUndefinedValues: true },
+              ),
+              TableName: table(),
+            },
+          },
+          {
+            Update: {
+              ConditionExpression: onConnection.condition,
+              ExpressionAttributeValues: marshall({
+                ...onConnection.values,
+                ':runId': legacy.runId,
+              }),
+              Key: marshall(connectionKey(userId, service)),
+              TableName: table(),
+              UpdateExpression: 'REMOVE sync SET syncRunId = :runId',
+            },
+          },
+        ],
+      }),
+    )) === null
+  );
+};
+
+/**
+ * The run of a connection: its own item's, unless one on the connection
+ * item is newer; a run left there is settled now (once)
  */
 const runOf = async (
   userId: string,
@@ -374,11 +406,11 @@ const runOf = async (
   own: StoredSync | undefined,
   legacy: StoredSync | undefined,
 ) => {
-  if (own || !legacy) {
+  if (!legacy) {
     return own;
   }
-  await moveLegacySync(userId, service, legacy);
-  return legacy;
+  await settleLegacySync(userId, service, legacy, own);
+  return own && own.heartbeatAt >= legacy.heartbeatAt ? own : legacy;
 };
 
 export const getConnection = async (

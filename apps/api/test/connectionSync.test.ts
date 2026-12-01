@@ -1099,6 +1099,82 @@ describe('a sync run', () => {
       expect(watched()).toHaveLength(1);
       expect(where()).toEqual(['SYNC#netflix']);
     });
+
+    // Old and new Lambdas run side by side while a deploy lands (or after a
+    // rollback): a run can end up on both items
+    describe('on both items', () => {
+      /** A run on the connection item beside the one on its own item */
+      const besideOwn = (sync: Readonly<Record<string, unknown>>) => {
+        const connection = db
+          .dump('Connections')
+          .find((item) => item.sk === 'SERVICE#netflix');
+        db.table('Connections').put({ ...connection, sync });
+      };
+      const own = () =>
+        db.dump('Connections').find((item) => item.sk === 'SYNC#netflix')
+          ?.sync as Record<string, unknown> | undefined;
+
+      it('keeps its own when it is newer, drops the other, and Sync now claims', async () => {
+        await seedConnection();
+        pages = [
+          [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
+        ];
+        await syncNow();
+        expect(await runQueued()).toBe('done');
+        const done = own();
+        besideOwn({
+          ...done,
+          heartbeatAt: Number(done?.heartbeatAt) - 60_000,
+          runId: 'an-older-run',
+          state: 'failed',
+        });
+        expect((await getConnection(USER_ID, 'netflix'))?.sync).toEqual(done);
+        expect(where()).toEqual(['SYNC#netflix']);
+        sqsMessages.length = 0;
+        expect((await syncNow()).status).toBe(202);
+      });
+
+      // An old worker claimed after the move: its run is the live one
+      it('takes the newer from the connection item, and Sync now claims after it', async () => {
+        await seedConnection();
+        await syncNow();
+        const queuedRun = own();
+        const live = {
+          ...queuedRun,
+          heartbeatAt: Number(queuedRun?.heartbeatAt) + 60_000,
+          runId: 'an-old-workers-run',
+          state: 'ok',
+        };
+        besideOwn(live);
+        expect((await getConnection(USER_ID, 'netflix'))?.sync).toEqual(live);
+        expect(where()).toEqual(['SYNC#netflix']);
+        expect(own()).toEqual(live);
+        sqsMessages.length = 0;
+        expect((await syncNow()).status).toBe(202);
+      });
+
+      it('never leaves Sync now refused, whichever was read first', async () => {
+        await seedConnection();
+        pages = [
+          [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
+        ];
+        await syncNow();
+        expect(await runQueued()).toBe('done');
+        const done = own();
+        // Lands after the read the claim is made from
+        const read = await getConnection(USER_ID, 'netflix');
+        besideOwn({ ...done, runId: 'late', state: 'failed' });
+        sqsMessages.length = 0;
+        const { queueSync } = await import('@/lib/connections/request');
+        expect(
+          await queueSync(USER_ID, 'netflix', {
+            sync: read?.sync,
+            syncedThrough: read?.syncedThrough,
+          }),
+        ).toBe('queued');
+        expect(where()).toEqual(['SYNC#netflix']);
+      });
+    });
   });
 
   it('pauses on a busy Netflix, and fails on the third refusal in a row', async () => {

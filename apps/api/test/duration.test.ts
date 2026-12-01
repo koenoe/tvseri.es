@@ -2,7 +2,6 @@ import { BatchGetItemCommand } from '@aws-sdk/client-dynamodb';
 import type {
   DurationPage,
   DurationTiles,
-  FinishThisWeekend,
   WhereToStart,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
@@ -192,15 +191,19 @@ describe('consumers: GET /duration', () => {
     expect((await get('/duration/long-haul?page=501')).status).toBe(400);
   });
 
-  it('Finish it this weekend: ended miniseries under 6 hours, best liked first', async () => {
+  it('previews Under 6 hours with its ended miniseries, best liked first', async () => {
+    onTmdb('/discover/tv', ids(4), { query: { 'vote_count.gte': '200' } });
     onTmdb('/discover/tv', ids(1, 2, 3), { query: { with_type: '2' } });
+    onTmdb('/discover/tv', ids(4), { query: { with_status: '3' } });
     show(1, { minutes: 50, seasons: [6] }); // 300, ended
     show(2, { minutes: 60, seasons: [4] }); // 240, ended, higher vote_average
     show(3, { minutes: 90, seasons: [8] }); // too long
+    show(4, { seasons: [10, 10] });
 
-    const { body } = await get<FinishThisWeekend>('/duration/weekend');
+    const { body } = await get<DurationTiles>('/duration');
 
-    expect(body.items.map((s) => s.id)).toEqual([2, 1]);
+    expect(body.tiles[0]?.bucket).toBe('under-6-hours');
+    expect(body.tiles[0]?.preview.map((s) => s.id)).toEqual([2, 1]);
   });
 });
 
@@ -222,31 +225,33 @@ describe('duration answers with a show TMDB failed on', () => {
     expect(hoursLeft(':tiles:')).toBeLessThanOrEqual(1);
   });
 
-  it('keeps a partial weekend and tile page out of the CDN', async () => {
+  it('keeps a partial tile page out of the CDN', async () => {
     onTmdb('/discover/tv', ids(1, 2), { query: { with_type: '2' } });
     show(1, { minutes: 50, seasons: [5] });
     onTmdb('/tv/2', { status_message: 'boom' }, { status: 500 });
 
-    const weekend = await get<FinishThisWeekend>('/duration/weekend');
     const page = await get<DurationPage>('/duration/under-6-hours');
 
-    expect([weekend.status, page.status]).toEqual([200, 200]);
-    expect(weekend.body.items.map((s) => s.id)).toEqual([1]);
-    expect([weekend.cacheControl, page.cacheControl]).toEqual([
-      PARTIAL,
-      PARTIAL,
-    ]);
-    expect(hoursLeft(':weekend:')).toBeLessThanOrEqual(1);
+    expect(page.status).toBe(200);
+    expect(page.body.items.map((s) => s.id)).toEqual([1]);
+    expect(page.cacheControl).toBe(PARTIAL);
+    expect(hoursLeft(':list:')).toBeLessThanOrEqual(1);
   });
 
   it('answers the complete ones with the long profile, cached for the day', async () => {
-    onTmdb('/discover/tv', ids(1), { query: { with_type: '2' } });
+    onTmdb(
+      '/discover/tv',
+      { ...ids(1), total_pages: 1 },
+      {
+        query: { with_type: '2' },
+      },
+    );
     show(1, { minutes: 50, seasons: [5] });
 
-    const weekend = await get<FinishThisWeekend>('/duration/weekend');
+    const page = await get<DurationPage>('/duration/under-6-hours');
 
-    expect(weekend.cacheControl).toContain('s-maxage=604800');
-    expect(hoursLeft(':weekend:')).toBeGreaterThan(23);
+    expect(page.cacheControl).toContain('s-maxage=604800');
+    expect(hoursLeft(':list:')).toBeGreaterThan(23);
   });
 });
 
@@ -484,22 +489,18 @@ describe("duration shows: the admin's backdrop, else TMDB's", () => {
     onTmdb('/discover/tv', ids(1, 2), { query: { with_type: '2' } });
     show(1, { minutes: 50, seasons: [6] });
     show(2, { minutes: 60, seasons: [4] });
-    await get<FinishThisWeekend>('/duration/weekend');
     await get<DurationPage>('/duration/under-6-hours');
     pick(1);
 
-    const weekend = await get<FinishThisWeekend>('/duration/weekend');
     const page = await get<DurationPage>('/duration/under-6-hours');
 
-    for (const items of [weekend.body.items, page.body.items]) {
-      const byId = Object.fromEntries(
-        items.map((s) => [s.id, s.backdropImage]),
-      );
-      expect(byId).toEqual({
-        1: expect.stringContaining('/picked1.jpg'),
-        2: expect.stringContaining('/b2.jpg'),
-      });
-    }
+    const byId = Object.fromEntries(
+      page.body.items.map((s) => [s.id, s.backdropImage]),
+    );
+    expect(byId).toEqual({
+      1: expect.stringContaining('/picked1.jpg'),
+      2: expect.stringContaining('/b2.jpg'),
+    });
   });
 
   it('draws Where to start’s picks and backups with it', async () => {

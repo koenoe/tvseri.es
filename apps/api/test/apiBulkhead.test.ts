@@ -46,7 +46,6 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /dominant-color': 'catalogue',
   'GET /duration': 'catalogue',
   'GET /duration/:bucket': 'catalogue',
-  'GET /duration/weekend': 'catalogue',
   'GET /duration/where-to-start': 'catalogue',
   'GET /home/connected': 'catalogue',
   'GET /home/feature': 'catalogue',

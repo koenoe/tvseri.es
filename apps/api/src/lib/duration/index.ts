@@ -8,7 +8,6 @@ import type {
   DurationPage,
   DurationShow,
   DurationTiles,
-  FinishThisWeekend,
   WhereToStart,
 } from '@tvseri.es/schemas';
 import { DURATION_BUCKETS } from '@tvseri.es/schemas';
@@ -33,7 +32,8 @@ import { chooseStartBackups, chooseStartPicks, isSlotTop } from './startPicks';
 
 const SAMPLE_PAGES = 2;
 const PREVIEW = 3;
-const WEEKEND_MAX_ITEMS = 8;
+/** Under 6 hours' preview picks from this many of its best liked */
+const BEST_MINISERIES = 8;
 /** A tile's list: this many shows, read from at most this many discover pages */
 export const LIST_TARGET = 20;
 export const LIST_MAX_PAGES = 8;
@@ -128,8 +128,8 @@ const previewOf = (
  * the share of the 40 most popular shows (with 200+ votes) that fit, scaled
  * to the number of such shows on TMDB. The previews come from that same
  * sample, except "Under 6 hours": a miniseries is rarely among the most
- * popular shows, so its preview is the best rated of Finish it this weekend
- * (the miniseries' own candidates). A tile with fewer than three candidates
+ * popular shows, so its preview is the best rated of its own candidates
+ * (ended miniseries). A tile with fewer than three candidates
  * with art is topped up from its own first page, and the shows with art
  * come first, so no tile is left without an image while one of its shows
  * has one. The version (`DURATION_TILES_VERSION`) is in the
@@ -137,27 +137,25 @@ const previewOf = (
  */
 export const fetchDurationTiles = (): Promise<Reported<DurationTiles>> =>
   dailyReported(`tiles:v${DURATION_TILES_VERSION}`, async () => {
-    const [miniseries, ended, sample, weekend] = await Promise.all([
+    const [miniseries, ended, sample, best] = await Promise.all([
       fetchDiscoverTvSeries(BUCKETS['under-6-hours'].query),
       fetchDiscoverTvSeries(BUCKETS['complete-stories'].query),
       candidatesOf(
         { sort_by: 'popularity.desc', 'vote_count.gte': 200 },
         Array.from({ length: SAMPLE_PAGES }, (_, i) => i + 1),
       ),
-      fetchFinishThisWeekend(),
+      fetchBestMiniseries(),
     ]);
 
     // The sample's first page is that discover query: its total is the
     // number of such shows on TMDB
     const universe = sample.totalResults;
 
-    let partial = sample.failed > 0 || weekend.partial;
+    let partial = sample.failed > 0 || best.partial;
     const tile = async (bucket: DurationBucket) => {
       const matching = sample.facts.filter(BUCKETS[bucket].includes);
       const own: ReadonlyArray<DurationShow> =
-        bucket === 'under-6-hours'
-          ? weekend.value.items
-          : matching.map(toDurationShow);
+        bucket === 'under-6-hours' ? best.value : matching.map(toDurationShow);
       // the tile's own list: its size decides whether the hub offers it, and
       // it tops the preview up when the sample has too few shows with art
       const list = await fetchDurationList(bucket);
@@ -255,24 +253,22 @@ export const fetchDurationPage = async (
   };
 };
 
-/** Ended miniseries under 6 hours, best liked first */
-export const fetchFinishThisWeekend = (): Promise<
-  Reported<FinishThisWeekend>
+/** Ended miniseries under 6 hours, best liked first: Under 6 hours' preview */
+const fetchBestMiniseries = (): Promise<
+  Reported<ReadonlyArray<DurationShow>>
 > =>
-  dailyReported('weekend', async () => {
+  dailyReported('miniseries', async () => {
     const { facts, failed } = await candidatesOf(
       BUCKETS['under-6-hours'].query,
       [1],
     );
     return {
       partial: failed > 0,
-      value: {
-        items: facts
-          .filter(BUCKETS['under-6-hours'].includes)
-          .sort((a, b) => b.voteAverage - a.voteAverage)
-          .slice(0, WEEKEND_MAX_ITEMS)
-          .map(toDurationShow),
-      },
+      value: facts
+        .filter(BUCKETS['under-6-hours'].includes)
+        .sort((a, b) => b.voteAverage - a.voteAverage)
+        .slice(0, BEST_MINISERIES)
+        .map(toDurationShow),
     };
   });
 

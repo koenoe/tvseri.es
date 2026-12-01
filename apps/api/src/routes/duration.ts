@@ -6,7 +6,6 @@ import * as v from 'valibot';
 import {
   fetchDurationPage,
   fetchDurationTiles,
-  fetchFinishThisWeekend,
   fetchWhereToStart,
   type WhereToStartFilter,
 } from '@/lib/duration';
@@ -80,13 +79,6 @@ app.get('/', async (c) => {
   const { partial, value } = await fetchDurationTiles();
   c.header('Cache-Control', durationCacheControl(partial));
   return c.json(await drawnTiles(value));
-});
-
-// Finish it this weekend
-app.get('/weekend', async (c) => {
-  const { partial, value } = await fetchFinishThisWeekend();
-  c.header('Cache-Control', durationCacheControl(partial));
-  return c.json(await drawnShows(value));
 });
 
 // Where to start, per genre, theme or country

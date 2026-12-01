@@ -58,11 +58,6 @@ export type DurationPage = Readonly<{
   page: number;
 }>;
 
-/** `GET /duration/weekend`: ended shows under 6 hours */
-export type FinishThisWeekend = Readonly<{
-  items: ReadonlyArray<DurationShow>;
-}>;
-
 export type WhereToStartPick = Readonly<{
   /** A line about the pick, built from its numbers, e.g. "4 episodes, 4h 10m in all" */
   why: string;

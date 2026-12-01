@@ -5,9 +5,24 @@ import {
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-import { apiFetch } from '@/lib/api/client';
+import { ApiError, apiFetch } from '@/lib/api/client';
 
 import { ownPagesRoute, privateJson } from '../../handlers';
+
+const RetrySchema = v.object({ retryAt: v.number() });
+
+const syncRefusal = (error: unknown): Response | null => {
+  if (!(error instanceof ApiError)) {
+    return null;
+  }
+  if (error.status === 409) {
+    return privateJson({ error: 'A sync is already running' }, 409);
+  }
+  const retry = v.safeParse(RetrySchema, error.body);
+  return error.status === 429 && retry.success
+    ? privateJson({ retryAt: retry.output.retryAt }, 429)
+    : null;
+};
 
 /**
  * Mints the card's link code; the API sets its lifetime and binding. A
@@ -18,17 +33,27 @@ export const POST = ownPagesRoute(async (viewer, req) => {
   if (!v.is(LinkCodeRequestSchema, body)) {
     return privateJson({ error: 'Bad request' }, 400);
   }
-  const code = await apiFetch('/me/connections/link-code', {
-    accessToken: viewer.accessToken,
-    // Only the schema's fields: a Sync now's code also asks for its sync
-    body: {
-      service: body.service,
-      ...(body.sync && { sync: { since: body.sync.since } }),
-    },
-    method: 'POST',
-    schema: LinkCodeSchema,
-  });
-  return privateJson(code);
+  try {
+    const code = await apiFetch('/me/connections/link-code', {
+      accessToken: viewer.accessToken,
+      // Only the schema's fields: a Sync now's code also asks for its sync
+      body: {
+        service: body.service,
+        ...(body.sync && { sync: { since: body.sync.since } }),
+      },
+      method: 'POST',
+      schema: LinkCodeSchema,
+    });
+    return privateJson(code);
+  } catch (error) {
+    // A manual-sync service's Sync now too soon (when it may: `retryAt`),
+    // or while one runs: the card says so
+    const refused = syncRefusal(error);
+    if (refused) {
+      return refused;
+    }
+    throw error;
+  }
 });
 
 /**

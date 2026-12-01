@@ -11,6 +11,11 @@ import type { ExtensionCheck } from '@/lib/extension/extension';
  * Sync now is the server's own.
  */
 export type ManualSync = Readonly<{
+  /**
+   * Ten minutes after a full sync, when it may sync again (the API refuses
+   * sooner); null when it may now
+   */
+  againAt: number | null;
   /** The extension in this browser */
   extension: ExtensionCheck;
   /** A Sync now is on its way through the extension */

@@ -8,6 +8,7 @@ import {
 } from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import * as v from 'valibot';
 
 import { showToast } from '@/components/ui/toast/showToast';
 import {
@@ -45,21 +46,38 @@ const TICK_MS = 1000;
 const LAST_LOOK_MS = 15_000;
 const LINK_CODE_URL = '/api/connections/link-code';
 
+const RetrySchema = v.object({ retryAt: v.number() });
+
 /**
  * A code for this service only: it links nothing else. `sync`: a
- * manual-sync service's Sync now, whose link runs the sync from `since`
+ * manual-sync service's Sync now, whose link runs the sync from `since`,
+ * refused within ten minutes of the last (`retryAt`: when it may)
  */
-const mintCode = (
+const mintCode = async (
   service: ConnectionService,
   sync: Readonly<{ since: number | null }> | undefined,
-) =>
-  readAs(
-    fetch(LINK_CODE_URL, {
-      body: JSON.stringify({ service, ...(sync && { sync }) }),
-      method: 'POST',
-    }),
-    LinkCodeSchema,
-  );
+): Promise<LinkCode | Readonly<{ retryAt: number }> | null> => {
+  const response = await fetch(LINK_CODE_URL, {
+    body: JSON.stringify({ service, ...(sync && { sync }) }),
+    method: 'POST',
+  }).catch(() => null);
+  if (response?.status === 429) {
+    const retry = v.safeParse(
+      RetrySchema,
+      await response.json().catch(() => null),
+    );
+    return retry.success ? retry.output : null;
+  }
+  return response ? readAs(Promise.resolve(response), LinkCodeSchema) : null;
+};
+
+/** "14:32", in the viewer's own time */
+const clockOf = (at: number) =>
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    hourCycle: 'h23',
+    minute: '2-digit',
+  }).format(new Date(at));
 
 /** Where focus goes when the pairing's own controls leave */
 const focusToggle = (service: ConnectionService) =>
@@ -370,6 +388,12 @@ export default function usePairing(
       landing.current = false;
       syncAfter.current = sync?.after;
       const minted = await mintCode(service, sync && { since: sync.since });
+      if (minted && 'retryAt' in minted) {
+        showToast({
+          title: `${connectedService(service).name} synced a moment ago. Sync again at ${clockOf(minted.retryAt)}.`,
+        });
+        return;
+      }
       if (!minted) {
         showToast({ title: 'Couldn’t get a code. Try again.', tone: 'error' });
         return;

@@ -22,8 +22,8 @@ const BUTTON =
 /**
  * A manual-sync service's main action on its closed card: Sync now. It syncs
  * through the extension when it can; otherwise (the first sync, which asks
- * How far back, or an extension to add or update) it opens the card on what
- * that needs. Hidden while the card is open, its room kept: the open card's
+ * How far back, an extension to add or update, ten minutes not yet up since
+ * the last) it opens the card on what that needs. Hidden while the card is open, its room kept: the open card's
  * own Sync now is the one. None where the extension can't run.
  */
 export default function HeaderSyncNow({
@@ -42,7 +42,9 @@ export default function HeaderSyncNow({
   if (!manual || manual.extension === 'unsupported') {
     return null;
   }
-  const direct = manual.extension === 'present' && !first;
+  // Else the open card says what it waits for
+  const direct =
+    manual.extension === 'present' && !first && manual.againAt === null;
   const press = () => {
     if (direct) {
       manual.sync(null);

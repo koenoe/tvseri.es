@@ -108,7 +108,6 @@ describe('POST /api/connections/:service/link', () => {
     const storage = {
       accessToken: 'eyJaccess',
       country: 'GB',
-      expiresAt: 1_764_590_400_000,
       kids: false,
       profileId: 'profile-1',
     };
@@ -123,6 +122,22 @@ describe('POST /api/connections/:service/link', () => {
     expect(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body).toMatchObject({
       cookies: [],
       storage,
+    });
+  });
+
+  // The extension's renewal failed: why goes on, so the API can log it
+  it('forwards why the browser had no session to send', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: null });
+    await POST(
+      request(
+        { code: '4829', cookies: [], failed: 'signed-out' },
+        '203.0.113.7',
+        'disney',
+      ),
+      on('disney'),
+    );
+    expect(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body).toMatchObject({
+      failed: 'signed-out',
     });
   });
 

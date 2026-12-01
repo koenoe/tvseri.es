@@ -117,11 +117,13 @@ export default function PrivacyPage() {
                 press Sync now on Disney+, the extension renews it in a
                 disneyplus.com tab (opened in the background and closed again if
                 none is open), as the site itself does, and sends us the same
-                way only the sign-in token that gives, which lasts a few hours,
-                which profile is open, the country Disney+ says you’re in and
-                whether it’s a kids profile. Your own sign-in stays in your
-                browser. It asks you to press Continue first unless this browser
-                connected Disney+ to the same tvseri.es account before.
+                way only the sign-in token that gives, which lasts a few hours
+                (or the site’s own, while it has half an hour left), which
+                profile is open, the country Disney+ says you’re in and whether
+                it’s a kids profile. Your own sign-in stays in your browser, and
+                we delete that token when the sync ends. It asks you to press
+                Continue first unless this browser connected Disney+ to the same
+                tvseri.es account before.
               </li>
               <li>
                 We check the sign-in works, encrypt what we keep of it (the

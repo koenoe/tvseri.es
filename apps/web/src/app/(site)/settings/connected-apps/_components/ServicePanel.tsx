@@ -27,6 +27,7 @@ import ServicePairingBody from './ServicePairingBody';
 import ServiceStatusLine from './ServiceStatusLine';
 import useFirstSyncLanded from './useFirstSyncLanded';
 import usePairing from './usePairing';
+import useSyncAgainAt from './useSyncAgainAt';
 
 /**
  * The first sync's ring round the card: outside its clipped box, in its
@@ -161,9 +162,11 @@ export default function ServicePanel({
 
   // A linked manual-sync service's Sync now, for the parts that offer it
   const requestedAt = sync?.requestedAt ?? null;
+  const againAt = useSyncAgainAt(status?.lastSyncedAt ?? null);
   const manualSync: ManualSync | null =
     manual && landed
       ? {
+          againAt,
           extension: extension.check,
           pending: pairing.syncing || pairing.minting,
           sync: (since) => pairing.syncNow(since, requestedAt),

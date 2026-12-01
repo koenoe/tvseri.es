@@ -38,6 +38,7 @@ export const POST = linkForward(
           address,
           code: body.code,
           cookies: body.cookies,
+          failed: body.failed,
           storage: body.storage,
           userAgent: body.userAgent,
         },

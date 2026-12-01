@@ -355,4 +355,36 @@ describe('Sync now through the extension', () => {
       syncButtons().filter((button) => !button.hasAttribute('disabled')),
     ).toHaveLength(0);
   });
+
+  // One every ten minutes: the API refuses sooner, and the card says when
+  it('waits ten minutes after a sync, saying when it can go again', async () => {
+    const lastSyncedAt = Date.now() - 60_000;
+    await show({ ...SYNCED, lastSyncedAt });
+    expect(screen.getAllByText(/^Sync again /).length).toBeGreaterThan(0);
+    const [header, body] = syncButtons();
+    expect(body?.getAttribute('aria-disabled')).toBe('true');
+    // The closed card's opens the card on why
+    await press(header);
+    expect(openCard).toHaveBeenCalled();
+    await press(body);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('says when it can sync again should the API refuse it as too soon', async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? Response.json({ retryAt: Date.now() + 300_000 }, { status: 429 })
+        : Response.json(SYNCED),
+    );
+    await show(SYNCED);
+    await press(syncButtons()[0]);
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: expect.stringMatching(
+          /^Disney\+ synced a moment ago\. Sync again at \d\d:\d\d\.$/,
+        ),
+      }),
+    );
+    expect(handedOver()).toEqual([]);
+  });
 });

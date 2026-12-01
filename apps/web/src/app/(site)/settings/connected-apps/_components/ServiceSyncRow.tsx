@@ -63,13 +63,16 @@ function SyncNow({
   }, [id, manual, name, scope]);
   // A running sync shows as the button's pending ring: one press is enough
   const busy = pending || syncing || manual?.pending === true;
-  const checking = manual?.extension === 'checking';
+  // The browser not known yet, or ten minutes not up since the last sync
+  const waits =
+    manual?.extension === 'checking' ||
+    (manual !== null && manual.againAt !== null);
   return (
     <Button
-      aria-disabled={checking || undefined}
+      aria-disabled={waits || undefined}
       className={MD_BUTTON}
       icon={refreshGlyph}
-      onClick={checking ? undefined : sync}
+      onClick={waits ? undefined : sync}
       pending={busy}
       variant="tonal"
     >
@@ -142,6 +145,7 @@ export default function ServiceSyncRow({
 }>) {
   const service = useConnectedService();
   const manual = useManualSync();
+  const againAt = manual?.againAt ?? null;
   const syncing = isSyncing(sync);
   // A manual-sync service's Sync now needs the extension: without it the
   // body leads with what's missing instead (ServiceConnectedBody)
@@ -184,6 +188,11 @@ export default function ServiceSyncRow({
         {spoken}
       </span>
       <SyncLineText line={line} />
+      {againAt === null ? null : (
+        <span className="block">
+          <LocalMoment at={againAt} prefix="Sync again " style="at" />
+        </span>
+      )}
     </>
   );
   return (

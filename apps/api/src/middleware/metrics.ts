@@ -24,12 +24,22 @@ export const redactPath = (path: string) =>
 const redactQuery = (query: Record<string, string>) =>
   'token' in query ? { ...query, token: REDACTED } : query;
 
-// Hono's routePath keeps param constraints (`/series/:id{[0-9]+}`); the
-// dashboard groups by route, so record the plain pattern (`/series/:id`)
-const PARAM_CONSTRAINT = /\{[^}]*\}/g;
-
-const toRouteLabel = (routePath: string) =>
-  routePath.replace(PARAM_CONSTRAINT, '');
+/**
+ * Hono's routePath keeps param constraints (`/series/:id{[0-9]+}`); the
+ * dashboard groups by route, so record the plain pattern (`/series/:id`).
+ * Constraints can nest braces (`{[0-9]{1,10}}`), which a regex can't match,
+ * so the braces are counted.
+ */
+export const toRouteLabel = (routePath: string): string => {
+  let label = '';
+  let depth = 0;
+  for (const char of routePath) {
+    if (char === '{') depth += 1;
+    else if (char === '}') depth = Math.max(0, depth - 1);
+    else if (depth === 0) label += char;
+  }
+  return label;
+};
 
 /**
  * Records a sample of requests (API_METRICS_SAMPLE_RATE, to keep SQS

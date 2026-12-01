@@ -34,11 +34,11 @@ describe('sendSourceFor: where a code request counts', () => {
           [EDGE_KEY_HEADER]: KEY,
         }),
       );
-    expect(at('2001:db8:85a3::8a2e:370:7334:443')).toBe('2001:0db8:85a3');
-    expect(at('2001:0DB8:85a3:0000:ffff::1:1')).toBe('2001:0db8:85a3');
+    expect(at('2001:db8:85a3::8a2e:370:7334:443')).toBe('2001:db8:85a3::/48');
+    expect(at('2001:0DB8:85a3:0000:ffff::1:1')).toBe('2001:db8:85a3::/48');
     // One site's /56 (256 /64s) is one network
-    expect(at('2001:db8:85a3:ff00::1:443')).toBe('2001:0db8:85a3');
-    expect(at('::1:443')).toBe('0000:0000:0000');
+    expect(at('2001:db8:85a3:ff00::1:443')).toBe('2001:db8:85a3::/48');
+    expect(at('::1:443')).toBe('0:0:0::/48');
   });
 
   it('without the right edge key, counts by the connection, never the stated address', () => {
@@ -57,7 +57,7 @@ describe('sendSourceFor: where a code request counts', () => {
   it('counts IPv6 connections by their /48 too', () => {
     expect(
       source(request({ [CONNECTION_IP_HEADER]: '2001:db8:1:2:3:4:5:6' })),
-    ).toBe('connection:2001:0db8:0001');
+    ).toBe('connection:2001:db8:1::/48');
   });
 
   it('with the key but no usable viewer address, counts by the connection', () => {

@@ -28,6 +28,7 @@ export {
   regionName,
   TAKES_THE,
 } from './intl/displayNames';
+export { ipNetwork } from './ipNetwork';
 export {
   addIsoWeeks,
   firstMondayOf,

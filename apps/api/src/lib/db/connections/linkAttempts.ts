@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { isIPv6 } from 'node:net';
 import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
+import { ipNetwork } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import client from '../client';
@@ -31,63 +31,15 @@ const table = () => Resource.Connections.name;
 
 const windowOf = (now: number) => Math.floor(now / WINDOW_MS);
 
-/** The eight hextets of a valid IPv6 address, a dotted tail as two */
-const hextets = (address: string): number[] => {
-  const dotted = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(address);
-  const plain = dotted
-    ? address.replace(
-        dotted[0],
-        [1, 3]
-          .map((at) =>
-            ((Number(dotted[at]) << 8) | Number(dotted[at + 1])).toString(16),
-          )
-          .join(':'),
-      )
-    : address;
-  const [head = '', tail] = plain.split('::');
-  const parse = (part: string) =>
-    part ? part.split(':').map((hextet) => Number.parseInt(hextet, 16)) : [];
-  const front = parse(head);
-  const back = parse(tail ?? '');
-  return [
-    ...front,
-    ...Array<number>(8 - front.length - back.length).fill(0),
-    ...back,
-  ];
-};
-
 /**
- * One IPv6 holder usually gets a whole /64, so the per-address limit groups
- * by it; IPv4, mapped into IPv6 or not, stays per address
- */
-export const addressGroup = (raw: string): string => {
-  // A zone (`%eth0`) names the client's interface, not the client
-  const address = raw.trim().toLowerCase().split('%')[0] ?? '';
-  if (!isIPv6(address)) {
-    return address;
-  }
-  const all = hextets(address);
-  const mapped =
-    all.slice(0, 5).every((hextet) => hextet === 0) && all[5] === 0xffff;
-  if (mapped) {
-    return all
-      .slice(6)
-      .flatMap((hextet) => [hextet >> 8, hextet & 0xff])
-      .join('.');
-  }
-  return `${all
-    .slice(0, 4)
-    .map((hextet) => hextet.toString(16))
-    .join(':')}::/64`;
-};
-
-/**
- * A plain SHA-256, which brute force over IPv4 reverses: acceptable, as the
- * counters die with the hour's TTL and stay in DynamoDB
+ * The address's network (an IPv6 address by its /48; `ipNetwork`), or the
+ * raw value when it isn't an IP address. A plain SHA-256, which brute force
+ * over IPv4 reverses: acceptable, as the counters die with the hour's TTL
+ * and stay in DynamoDB.
  */
 const addressKey = (address: string) =>
   createHash('sha256')
-    .update(addressGroup(address))
+    .update(ipNetwork(address) ?? address.trim().toLowerCase())
     .digest('base64url')
     .slice(0, 22);
 

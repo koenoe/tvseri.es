@@ -227,13 +227,13 @@ describe('failed link attempts', () => {
     expect(address).toEqual([expect.objectContaining({ n: 0 })]);
   });
 
-  it('limits an IPv6 /64 as one address', async () => {
+  it('limits an IPv6 /48 as one address, whichever /64 in it guesses', async () => {
     const { code } = await mintLinkCode(USER_ID, 'netflix');
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      await guess(wrongCode(code), `2001:db8:0:1::${attempt + 1}`);
+      await guess(wrongCode(code), `2001:db8:0:${attempt + 1}::1`);
     }
-    expect((await guess(code, '2001:db8:0:1:ffff::1')).status).toBe(429);
-    expect((await guess(wrongCode(code), '2001:db8:0:2::1')).status).toBe(404);
+    expect((await guess(code, '2001:db8:0:ffff::1')).status).toBe(429);
+    expect((await guess(wrongCode(code), '2001:db8:1::1')).status).toBe(404);
   });
 
   it('limits an IPv4-mapped address as its IPv4 address', async () => {

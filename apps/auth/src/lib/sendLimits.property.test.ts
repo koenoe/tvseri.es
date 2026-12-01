@@ -58,12 +58,12 @@ const ipv6Arb = fc
     return { groups, spelling };
   });
 
-/** The /48 written out: the oracle, from the groups, not from a spelling */
+/** The /48: the oracle, from the groups, not from a spelling */
 const prefixOf = (groups: ReadonlyArray<number>) =>
-  groups
+  `${groups
     .slice(0, 3)
-    .map((group) => group.toString(16).padStart(4, '0'))
-    .join(':');
+    .map((group) => group.toString(16))
+    .join(':')}::/48`;
 
 const ipv4Arb = fc.ipV4();
 
@@ -72,12 +72,16 @@ describe('sendSourceFor: properties (auth-27, auth-28)', () => {
   const connection = (ip: string) =>
     source(request({ [CONNECTION_IP_HEADER]: ip }));
 
-  it('maps every spelling of an IPv6 address to its /48, written out', () => {
+  it('maps every spelling of an IPv6 viewer or connection address, with a port or not, to its /48', () => {
     fc.assert(
       fc.property(
         ipv6Arb,
         fc.integer({ max: 65535, min: 1 }),
         ({ groups, spelling }, port) => {
+          // An IPv4-mapped one counts as its IPv4 (ipNetwork's own tests)
+          fc.pre(
+            !(groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff),
+          );
           expect(connection(spelling)).toBe(`connection:${prefixOf(groups)}`);
           // the viewer address CloudFront states, with the edge key
           expect(
@@ -91,58 +95,6 @@ describe('sendSourceFor: properties (auth-27, auth-28)', () => {
         },
       ),
       { ...SEED, numRuns: 500 },
-    );
-  });
-
-  it('counts addresses that share their first 48 bits as one network', () => {
-    fc.assert(
-      fc.property(ipv6Arb, ipv6Arb, (a, b) => {
-        const sameNetwork = [...a.groups.slice(0, 3), ...b.groups.slice(3)];
-        const spelled = sameNetwork
-          .map((group) => group.toString(16))
-          .join(':');
-        expect(connection(spelled)).toBe(connection(a.spelling));
-      }),
-      { ...SEED, numRuns: 300 },
-    );
-  });
-
-  it('has no network for a malformed IPv6 address', () => {
-    const groupArb = fc
-      .integer({ max: 0xffff, min: 0 })
-      .map((g) => g.toString(16));
-    const malformed = fc.oneof(
-      // two `::`
-      fc
-        .array(groupArb, { maxLength: 6, minLength: 3 })
-        .map(([a, b, ...rest]) => `${a}::${b}::${rest.join(':')}`),
-      // more than eight groups
-      fc
-        .array(groupArb, { maxLength: 12, minLength: 9 })
-        .map((g) => g.join(':')),
-      // fewer than eight without `::`
-      fc
-        .array(groupArb, { maxLength: 7, minLength: 2 })
-        .map((g) => g.join(':')),
-      // more than eight around a `::`
-      fc
-        .array(groupArb, { maxLength: 10, minLength: 9 })
-        .map((g) => `${g.slice(0, 4).join(':')}::${g.slice(4).join(':')}`),
-    );
-    fc.assert(
-      fc.property(malformed, (ip) => {
-        expect(connection(ip)).toBeUndefined();
-      }),
-      { ...SEED, numRuns: 300 },
-    );
-  });
-
-  it('keeps an IPv4 address as it is', () => {
-    fc.assert(
-      fc.property(ipv4Arb, (ip) => {
-        expect(connection(ip)).toBe(`connection:${ip}`);
-      }),
-      { ...SEED, numRuns: 200 },
     );
   });
 

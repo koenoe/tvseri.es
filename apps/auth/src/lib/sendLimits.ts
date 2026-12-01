@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { AUTH_EDGE_KEY_HEADER } from '@tvseri.es/constants';
+import { ipNetwork } from '@tvseri.es/utils';
 
 /**
  * The ceiling on sign-in code emails across all addresses, per UTC day: a
@@ -44,9 +45,9 @@ const matcherFor = (edgeKey: string) => {
  *   a missing key loosens the cap instead of locking anyone out;
  * - with neither (local runs): no source, so no per-network cap. The
  *   address's own limits and the daily ceiling still apply.
- * An IPv6 address counts by its /48: a /64 is only one connection's block,
- * and one home or server often holds a /56 (256 of them), enough to spend
- * the daily ceiling within the hour if each /64 had its own cap.
+ * The address counts by its network (`ipNetwork`): an IPv6 one by its /48,
+ * so one home's or server's /56 can't spend the daily ceiling within the
+ * hour as 256 separate /64 sources.
  */
 export function sendSourceFor(edgeKey: string) {
   const fromEdge = matcherFor(edgeKey);
@@ -55,7 +56,7 @@ export function sendSourceFor(edgeKey: string) {
     if (viewer) {
       return viewer;
     }
-    const connection = networkOf(req.headers.get(CONNECTION_IP_HEADER) ?? '');
+    const connection = ipNetwork(req.headers.get(CONNECTION_IP_HEADER) ?? '');
     return connection ? `connection:${connection}` : undefined;
   };
 }
@@ -87,33 +88,5 @@ export function edgeKeyCheck(edgeKey: string) {
 function viewerNetwork(req: Request): string | undefined {
   const header = req.headers.get('cloudfront-viewer-address')?.trim();
   const port = header?.lastIndexOf(':') ?? -1;
-  return header && port > 0 ? networkOf(header.slice(0, port)) : undefined;
-}
-
-/** An IPv4 address as it is, an IPv6 one by its /48 */
-function networkOf(address: string): string | undefined {
-  const ip = address.trim().toLowerCase();
-  if (!ip) {
-    return undefined;
-  }
-  return ip.includes(':') ? ipv6Prefix(ip) : ip;
-}
-
-/** The first three groups of an IPv6 address, written out in full */
-function ipv6Prefix(ip: string): string | undefined {
-  const [head = '', tail, extra] = ip.split('::');
-  if (extra !== undefined) {
-    return undefined;
-  }
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const missing = 8 - left.length - right.length;
-  if (missing < 0 || (tail === undefined && missing !== 0)) {
-    return undefined;
-  }
-  const groups = [...left, ...Array<string>(missing).fill('0'), ...right];
-  return groups
-    .slice(0, 3)
-    .map((group) => group.padStart(4, '0'))
-    .join(':');
+  return header && port > 0 ? ipNetwork(header.slice(0, port)) : undefined;
 }

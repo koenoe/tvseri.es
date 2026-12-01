@@ -16,17 +16,26 @@ const address = (name: string) =>
   `${name}-${test.info().project.name}-${Date.now().toString(36)}${counter++}@example.com`;
 
 async function codeFor(request: APIRequestContext, email: string) {
+  const url = `/__test/mail?to=${encodeURIComponent(email)}`;
+  let subject = '';
+  // Each look gets its own short timeout and a stuck one is just a miss:
+  // about 1 in 400 times the harness answers 200 at once (its log shows it)
+  // but Playwright's request never resolves, which used to take the poll's
+  // whole 5 seconds.
   await expect
-    .poll(async () =>
-      (
-        await request.get(`/__test/mail?to=${encodeURIComponent(email)}`)
-      ).status(),
-    )
+    .poll(async () => {
+      try {
+        const res = await request.get(url, { timeout: 1000 });
+        if (res.ok()) {
+          subject = (await res.json()).subject;
+        }
+        return res.status();
+      } catch {
+        return 0;
+      }
+    })
     .toBe(200);
-  const mail = await (
-    await request.get(`/__test/mail?to=${encodeURIComponent(email)}`)
-  ).json();
-  return (mail.subject as string).slice(-6);
+  return subject.slice(-6);
 }
 
 const wrongOf = (code: string) => (code === '111111' ? '222222' : '111111');

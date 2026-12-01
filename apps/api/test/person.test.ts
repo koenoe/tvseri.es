@@ -1137,7 +1137,7 @@ describe('family and awards (Wikidata)', () => {
     expect(wikidataCalls()).toBe(1);
   });
 
-  it('waits for a slow Wikidata (a cold query takes up to ~7 s) and keeps its answer', async () => {
+  it('does not hold the answer for a slow Wikidata on a miss: unavailable in under a second, the next visit has it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     withPerson();
     withRows([award('won', 'Tony Award for Best Actor in a Play')]);
@@ -1150,13 +1150,54 @@ describe('family and awards (Wikidata)', () => {
       15_000,
     );
 
-    // Inside the web's 10 s (FETCH_TIMEOUT)
-    expect(ms).toBeLessThan(10_000);
-    expect(response.headers.get('cache-control')).toContain('public');
-    expect(await response.json()).toMatchObject({
-      awards: { total: 1, wins: 1 },
+    expect(ms).toBeLessThanOrEqual(1000);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toMatchObject({ degraded: true });
+
+    // The query went on and stored its answer
+    await vi.advanceTimersByTimeAsync(7000);
+    const next = await request('/person/17419/family-and-awards');
+    expect(next.headers.get('cache-control')).toContain('public');
+    expect(await next.json()).toMatchObject({ awards: { total: 1, wins: 1 } });
+    expect(wikidataCalls()).toBe(1);
+  });
+
+  it('asks Wikidata once for a person who is asked about again while the first query runs', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    withPerson();
+    withRows([award('won', 'Tony Award for Best Actor in a Play')]);
+    setUpstreamConditions({
+      latencyMs: (url) => (url.host === 'query.wikidata.org' ? 6500 : 0),
     });
-    await request('/person/17419/family-and-awards');
+
+    await timeToSettle(() => request('/person/17419/family-and-awards'), 1000);
+    await timeToSettle(() => request('/person/17419/family-and-awards'), 1000);
+
+    expect(wikidataCalls()).toBe(1);
+    await vi.advanceTimersByTimeAsync(7000);
+  });
+
+  it('serves a stale copy at once when its refresh is slow, and the refresh still lands', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    withPerson();
+    withRows([award('won', 'Tony Award for Best Actor in a Play')]);
+    await timeToSettle(() => request('/person/17419/family-and-awards'), 1000);
+
+    vi.setSystemTime(Date.now() + 8 * DAY);
+    resetRequests();
+    setUpstreamConditions({
+      latencyMs: (url) => (url.host === 'query.wikidata.org' ? 6500 : 0),
+    });
+
+    const { ms, value: response } = await timeToSettle(
+      () => request('/person/17419/family-and-awards'),
+      15_000,
+    );
+
+    expect(ms).toBeLessThanOrEqual(1000);
+    expect(response.headers.get('cache-control')).toContain('public');
+    expect(await response.json()).toMatchObject({ awards: { total: 1 } });
+    await vi.advanceTimersByTimeAsync(7000);
     expect(wikidataCalls()).toBe(1);
   });
 

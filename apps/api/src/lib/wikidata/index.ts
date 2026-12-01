@@ -5,6 +5,7 @@ import { REFRESH_CLAIM_SECONDS } from '@/lib/person/lifetime';
 import { breakerFor } from '@/lib/upstream/breaker';
 import { budgetFor } from '@/lib/upstream/budget';
 import { logWarn } from '@/utils/logWarn';
+import { within } from '@/utils/within';
 
 import {
   buildPersonQuery,
@@ -14,11 +15,20 @@ import {
 
 /**
  * A cold person query takes 0.5-7 s on Wikidata's query service (its own
- * cache answers a repeat in ~0.1 s). One try that long still answers inside
- * the web's 10 s after the person's stored TMDB details, and a slow answer
- * is stored instead of being cut off on every visit.
+ * cache answers a repeat in ~0.1 s). One try that long is stored when it
+ * lands, so a slow answer isn't cut off on every visit; the visitor who
+ * started it doesn't wait for it (`ANSWER_WITHIN`).
  */
 const WIKIDATA_TIMEOUT = 8000;
+
+/**
+ * How long a request waits for Wikidata. Family and awards are a side panel:
+ * a slow query (p95 6 s) held the web's function and this Lambda for seconds.
+ * Past this the answer is the stored copy (a stale one is served at once) or
+ * `ok: false`, which the web shows as unavailable and asks again 30 s later;
+ * the query keeps running and stores its answer for that visit.
+ */
+const ANSWER_WITHIN = 800;
 
 /**
  * An instance serves one request at a time and a request asks Wikidata once,
@@ -71,24 +81,47 @@ export const fetchPersonFamilyAndAwards = async (
   }
 
   try {
-    const value = await readThroughStale<PersonFamilyAndAwards | null>(
-      `wikidata-person:v4:${imdbId}`,
-      (found) => (found ? FOUND_FRESH : NOT_FOUND_FRESH),
-      KEEP,
-      async () => {
-        const { data, error } = await $fetch<WikidataResults>('/sparql', {
-          query: { format: 'json', query: buildPersonQuery(imdbId) },
-        });
-        if (error) {
-          throw new Error(`Wikidata HTTP error status: ${error.status}`);
-        }
-        return toPersonFamilyAndAwards(data ?? {});
-      },
-      { singleFlightSeconds: REFRESH_CLAIM_SECONDS },
-    );
-    return { ok: true, value: value ?? EMPTY_FAMILY_AND_AWARDS };
+    const outcome = await within(lookup(imdbId), ANSWER_WITHIN);
+    if (outcome.timedOut) {
+      return { ok: false, value: EMPTY_FAMILY_AND_AWARDS };
+    }
+    return { ok: true, value: outcome.value ?? EMPTY_FAMILY_AND_AWARDS };
   } catch (error) {
     logWarn('Wikidata lookup failed, showing no family or awards', error);
     return { ok: false, value: EMPTY_FAMILY_AND_AWARDS };
   }
+};
+
+/**
+ * One lookup per person on an instance at a time: a visitor who gave up on a
+ * slow query and a second one asking meanwhile share it, not each ask
+ * Wikidata (whose budget is two at once).
+ */
+const lookups = new Map<string, Promise<PersonFamilyAndAwards | null>>();
+
+const lookup = (imdbId: string) => {
+  const running = lookups.get(imdbId);
+  if (running) {
+    return running;
+  }
+  const started = readThroughStale<PersonFamilyAndAwards | null>(
+    `wikidata-person:v4:${imdbId}`,
+    (found) => (found ? FOUND_FRESH : NOT_FOUND_FRESH),
+    KEEP,
+    async () => {
+      const { data, error } = await $fetch<WikidataResults>('/sparql', {
+        query: { format: 'json', query: buildPersonQuery(imdbId) },
+      });
+      if (error) {
+        throw new Error(`Wikidata HTTP error status: ${error.status}`);
+      }
+      return toPersonFamilyAndAwards(data ?? {});
+    },
+    // A stale copy is served once the refresh has had half the budget
+    { singleFlightSeconds: REFRESH_CLAIM_SECONDS, waitMs: ANSWER_WITHIN / 2 },
+  ).finally(() => lookups.delete(imdbId));
+  // Nobody may be waiting any more when it fails
+  started.catch(() => undefined);
+  lookups.set(imdbId, started);
+  return started;
 };

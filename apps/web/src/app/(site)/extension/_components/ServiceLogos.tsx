@@ -4,9 +4,10 @@ import AppTile from '@/components/brand/AppTile';
 
 export default function ServiceLogos() {
   return (
-    // Seven tiles with 8px gaps need 328px: one line from a 360px phone; a
-    // 320px phone's 288px column wraps the last rather than overflow
-    <div className="mt-1 flex flex-wrap gap-2 md:gap-2.5">
+    // One line everywhere: seven 40px tiles 6px apart need 316px, which a
+    // 390px phone's column has; a narrower one shrinks them (to 31px at
+    // 320px) rather than wrap the last one or two onto a line of their own
+    <div className="mt-1 grid max-w-[316px] grid-cols-7 gap-1.5 md:flex md:max-w-none md:gap-2.5">
       {CONNECTION_SERVICES.map((service) => (
         <AppTile app={service} key={service} size="row" />
       ))}

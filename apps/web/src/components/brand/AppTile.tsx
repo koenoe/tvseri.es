@@ -10,23 +10,27 @@ export const APP_TILE_CLASS =
 /**
  * `card`: a Connected apps card's tile. `row`: the extension page's row of
  * every service, smaller, its logos in the card's proportions (28 of 48px,
- * a wordmark 36 of 48px).
+ * a wordmark 36 of 48px). Below `md` a row tile fills its column, up to
+ * 40px, so the row stays one line on a narrow phone (`ServiceLogos`): its
+ * corner and logo are shares of its width.
  */
 type Size = 'card' | 'row';
 
 const BOX: Readonly<Record<Size, string>> = {
   card: APP_TILE_CLASS,
-  row: cn(APP_TILE_CLASS, 'size-10 rounded-[11px] md:size-11 md:rounded-12'),
+  row: cn(
+    APP_TILE_CLASS,
+    'aspect-square size-auto w-full max-w-10 rounded-[27.5%] md:size-11 md:max-w-none md:rounded-12',
+  ),
 };
 
 const GLYPH: Readonly<
   Record<Size, Readonly<Record<'mark' | 'wordmark', string>>>
 > = {
   card: { mark: 'size-7 md:size-9', wordmark: 'h-auto w-9 md:w-11' },
-  row: {
-    mark: 'size-[23.3px] md:size-[25.7px]',
-    wordmark: 'h-auto w-[30px] md:w-[33px]',
-  },
+  // 23.3 and 30 of 40px, 25.7 and 33 of 44px; every mark is as wide as tall
+  // or wider, so its width sizes it as the square box did
+  row: { mark: 'h-auto w-[58.3%]', wordmark: 'h-auto w-3/4' },
 };
 
 /**

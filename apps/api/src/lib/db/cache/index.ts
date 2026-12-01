@@ -60,13 +60,33 @@ const buildCacheItem = <T>(key: string, value: T, options: CacheOptions) => {
       };
 };
 
+// DynamoDB items max out at 400 KB (409,600 bytes), counting attribute names
+// and the other attributes (pk, createdAt, expiresAt) too. Larger values are
+// never sent: DynamoDB refuses them (a UserError that stores nothing), and one
+// oversized put fails the whole BatchWriteItem it's in.
+const MAX_VALUE_BYTES = 380_000;
+
+/** Whether the built item's value is too large to store (logged when it is) */
+const isOversized = (key: string, item: Readonly<{ value: string | null }>) => {
+  if (item.value && Buffer.byteLength(item.value, 'utf8') > MAX_VALUE_BYTES) {
+    console.warn(`[cache] Skipped oversized value for key: ${key}`);
+    return true;
+  }
+  return false;
+};
+
+/** Stores `value` under `key`; a value too large for one item is skipped (logged) */
 export const setCacheItem = async <T>(
   key: string,
   value: T,
   options: CacheOptions = {},
 ): Promise<void> => {
+  const item = buildCacheItem(key, value, options);
+  if (isOversized(key, item)) {
+    return;
+  }
   const command = new PutItemCommand({
-    Item: marshall(buildCacheItem(key, value, options)),
+    Item: marshall(item),
     TableName: Resource.Cache.name,
   });
 
@@ -81,8 +101,8 @@ export const setCacheItem = async <T>(
  * `setCacheItem` for a value built from a read that started at `asOf` (epoch
  * ms): stored only if the item holds nothing newer, the guard the per-show
  * summaries use too (lib/rollups); the stats cache writes through it. A read that started before an invalidation
- * (`invalidateCacheItemsAsOf`) or before a newer stored read writes nothing.
- * Returns whether it was stored.
+ * (`invalidateCacheItemsAsOf`) or before a newer stored read writes nothing,
+ * as does a value too large for one item. Returns whether it was stored.
  */
 export const setCacheItemAsOf = async <T>(
   key: string,
@@ -90,12 +110,16 @@ export const setCacheItemAsOf = async <T>(
   asOf: number,
   options: CacheOptions = {},
 ): Promise<boolean> => {
+  const item = buildCacheItem(key, value, options);
+  if (isOversized(key, item)) {
+    return false;
+  }
   try {
     await client.send(
       new PutItemCommand({
         ConditionExpression: 'attribute_not_exists(asOf) OR asOf < :asOf',
         ExpressionAttributeValues: marshall({ ':asOf': asOf }),
-        Item: marshall({ ...buildCacheItem(key, value, options), asOf }),
+        Item: marshall({ ...item, asOf }),
         TableName: Resource.Cache.name,
       }),
     );
@@ -128,11 +152,6 @@ export const invalidateCacheItemsAsOf = async (
   );
 };
 
-// DynamoDB items max out at 400 KB (409,600 bytes), counting attribute names
-// and the other attributes (pk, createdAt, expiresAt) too. Larger values are
-// skipped: one oversized put would fail the whole BatchWriteItem it's in.
-const MAX_VALUE_BYTES = 380_000;
-
 /**
  * Batch version of `setCacheItem` (BatchWriteItem, 25 per batch, retrying
  * unprocessed items). Values too large for one item are skipped (logged).
@@ -147,11 +166,9 @@ export const setCacheItems = async (
 
   const requests = [...uniqueEntries].flatMap(([key, value]) => {
     const item = buildCacheItem(key, value, options);
-    if (item.value && Buffer.byteLength(item.value, 'utf8') > MAX_VALUE_BYTES) {
-      console.warn(`[cache] Skipped oversized value for key: ${key}`);
-      return [];
-    }
-    return [{ PutRequest: { Item: marshall(item) } }];
+    return isOversized(key, item)
+      ? []
+      : [{ PutRequest: { Item: marshall(item) } }];
   });
 
   try {

@@ -181,6 +181,31 @@ describe('setCacheItems', () => {
   });
 });
 
+// DynamoDB refuses an item over 400 KB: a single write past the limit is a
+// UserError that never stores, so it is not sent at all
+describe('setCacheItem and setCacheItemAsOf', () => {
+  const MAX_VALUE_BYTES = 380_000;
+  const near = fc
+    .integer({ max: MAX_VALUE_BYTES + 4, min: MAX_VALUE_BYTES - 4 })
+    .map((bytes) => 'é'.repeat(4) + 'x'.repeat(bytes - 8));
+
+  it('store a value up to the limit and send none past it', async () => {
+    await fc.assert(
+      fc.asyncProperty(near, fc.boolean(), async (text, asOf) => {
+        db.reset();
+        const fits = Buffer.byteLength(text, 'utf8') <= MAX_VALUE_BYTES;
+        const stored = asOf
+          ? await setCacheItemAsOf('big', text, 1)
+          : await setCacheItem('big', text).then(() => fits);
+        expect(stored).toBe(fits);
+        expect(row('big')?.value).toBe(fits ? text : undefined);
+        expect(db.calls).toHaveLength(fits ? 1 : 0);
+      }),
+      { numRuns: 30 },
+    );
+  });
+});
+
 describe('the asOf guard', () => {
   type Op =
     | Readonly<{ kind: 'set'; asOf: number; value: number }>

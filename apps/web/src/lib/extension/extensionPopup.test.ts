@@ -410,8 +410,9 @@ describe('the link’s outcome', () => {
     expect(note()).toBe('');
   });
 
-  it('stays on the done screen when the worker drops the site’s request', async () => {
-    const pending = { at: Date.now(), code: '2468', service: 'netflix' };
+  /** A site request, linked with Continue; the clock is fake from Continue */
+  const linkSiteRequest = async (code: string) => {
+    const pending = { at: Date.now(), code, service: 'netflix' };
     session.data.set('pending', pending);
     checkReply = async () => ({ ok: true, username: 'jemoeder' });
     for (const listener of storageListeners) {
@@ -419,17 +420,68 @@ describe('the link’s outcome', () => {
     }
     await settle();
     await settle();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     linkReply = { ok: true, profile: 'Koen' };
     continueButton()?.click();
-    await settle();
+    await vi.advanceTimersByTimeAsync(0);
+    // The worker drops the request it linked
     session.data.delete('pending');
     for (const listener of storageListeners) {
       listener({ pending: { oldValue: pending } }, 'session');
     }
+    await vi.advanceTimersByTimeAsync(0);
+  };
+
+  // The site's request was the popup's reason to be open: once "linked" has
+  // been seen, nothing is left to click away
+  it('closes itself a moment after a site request links, reopening on the list', async () => {
+    local.data.set('service', 'netflix');
+    try {
+      await linkSiteRequest('2468');
+      expect(document.querySelector<HTMLElement>('#service')?.hidden).toBe(
+        false,
+      );
+      expect(done()?.hidden).toBe(false);
+      expect(close).not.toHaveBeenCalled();
+      // Chrome may close it first, on a click elsewhere
+      expect(local.data.has('service')).toBe(false);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(['pointerdown', 'keydown'])(
+    'stays open on the done screen once the viewer acts: %s',
+    async (type) => {
+      try {
+        await linkSiteRequest('2470');
+        document.dispatchEvent(new Event(type));
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(close).not.toHaveBeenCalled();
+        expect(done()?.hidden).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it('stays on the done screen after a code typed by hand', async () => {
+    await reopen();
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    type('2472');
     await settle();
-    await settle();
-    expect(document.querySelector<HTMLElement>('#service')?.hidden).toBe(false);
-    expect(done()?.hidden).toBe(false);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      linkReply = { ok: true, profile: 'Koen' };
+      continueButton()?.click();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(done()?.hidden).toBe(false);
+      expect(close).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

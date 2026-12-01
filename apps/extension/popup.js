@@ -97,6 +97,18 @@ const show = (code) => {
 
 let busy = false;
 
+// After a site request links, the popup closes itself once "linked" has been
+// seen, and reopens on the list; a touch or a key keeps it open
+const CLOSE_AFTER_LINK_MS = 2000;
+let closing = null;
+const keepOpen = () => {
+  clearTimeout(closing);
+  closing = null;
+};
+for (const type of ['keydown', 'pointerdown']) {
+  document.addEventListener(type, keepOpen);
+}
+
 // While a link is sent: Continue says so, Cancel and the code hold still
 const setBusy = (on) => {
   busy = on;
@@ -325,6 +337,7 @@ const takeFailure = async (id) => {
 
 // A pending request for the service wins over its linked state
 const open = async (id) => {
+  keepOpen();
   service = id;
   for (const node of logos) {
     paintTile(node.parentElement, node, id);
@@ -452,6 +465,7 @@ const link = async () => {
   }
   setBusy(true);
   say('', null);
+  const fromSite = pending?.code === input.value;
   const reply = await chrome.runtime
     .sendMessage({ code: input.value, service, type: 'link' })
     .catch(() => null);
@@ -463,6 +477,11 @@ const link = async () => {
     pending = null;
     showDone(result.profile, true);
     title.focus();
+    if (fromSite) {
+      // Now, as Chrome may close the popup first, on a click elsewhere
+      await chrome.storage.local.remove(SERVICE_KEY);
+      closing = setTimeout(() => window.close(), CLOSE_AFTER_LINK_MS);
+    }
     return;
   }
   // Said here, so not again when the popup next opens

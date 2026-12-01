@@ -104,7 +104,8 @@ app.post(
       storage,
       userAgent = null,
     } = c.req.valid('json');
-    const owner = await ownerOf(address, () => consumeLinkCode(code, service));
+    // Peeked, not spent: a failed read leaves the code for another try
+    const owner = await ownerOf(address, () => peekLinkCode(code, service));
     if (!owner.ok) {
       return refuseCode(c, owner.reason);
     }
@@ -129,6 +130,11 @@ app.post(
       );
     }
 
+    // Spent only now. Gone meanwhile (a racing link used it, it expired
+    // during the read, it was revoked): nothing is stored
+    if (!(await consumeLinkCode(code, service, userId))) {
+      return c.json({ ok: false, reason: 'bad-code' } as const, 404);
+    }
     const secret = await encryptSecret(userId, service, read.secret);
     await saveConnection({
       createdAt: Date.now(),

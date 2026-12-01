@@ -21,8 +21,9 @@ import { connectionsPk } from './keys';
 
 /**
  * Link codes: minted on the service's card, handed back by the extension with
- * the session. Five minutes, single use, bound to viewer and service, one
- * live per viewer.
+ * the session. Five minutes, bound to viewer and service, one live per
+ * viewer. Single use for linking, but spent only once the session's test
+ * read passed: a failed read (signed out, say) leaves it for another try.
  */
 
 const table = () => Resource.Connections.name;
@@ -160,21 +161,24 @@ export const revokeLinkCode = async (
 
 /**
  * One conditional delete, so two simultaneous uses can't both win. Another
- * service's code is refused unspent, as an unknown code: nothing to probe.
+ * service's code, or one now someone else's (revoked and reissued while the
+ * link read), is refused unspent, as an unknown code: nothing to probe.
  */
 export const consumeLinkCode = async (
   code: string,
   service: ConnectionService,
+  userId: string,
 ): Promise<string | null> => {
   let attributes: Record<string, unknown> | null;
   try {
     const { Attributes } = await client.send(
       new DeleteItemCommand({
         ConditionExpression:
-          'attribute_exists(pk) AND expiresAt > :now AND service = :service',
+          'attribute_exists(pk) AND expiresAt > :now AND service = :service AND userId = :userId',
         ExpressionAttributeValues: marshall({
           ':now': Date.now(),
           ':service': service,
+          ':userId': userId,
         }),
         Key: codeKey(code),
         ReturnValues: 'ALL_OLD',
@@ -188,11 +192,9 @@ export const consumeLinkCode = async (
     }
     throw error;
   }
-  const item = v.safeParse(CodeItemSchema, attributes);
-  if (!item.success) {
+  if (!v.is(CodeItemSchema, attributes)) {
     return null;
   }
-  const { userId } = item.output;
   // The pointer goes too, unless a newer code already replaced it
   await writeIf(
     new DeleteItemCommand({
@@ -210,8 +212,8 @@ const LiveCodeItemSchema = v.object({
 });
 
 /**
- * For the consent screen, without spending the code. Read consistently; the
- * same refusals as consumeLinkCode.
+ * For the consent screen and the link's test read, without spending the
+ * code. Read consistently; the same refusals as consumeLinkCode.
  */
 export const peekLinkCode = async (
   code: string,

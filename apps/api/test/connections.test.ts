@@ -127,7 +127,7 @@ describe('a code is bound to its service', () => {
       reason: 'bad-code',
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    await expect(consumeLinkCode(code, 'bbc')).resolves.toBe(USER_ID);
+    await expect(consumeLinkCode(code, 'bbc', USER_ID)).resolves.toBe(USER_ID);
   });
 });
 
@@ -173,7 +173,9 @@ describe('failed link attempts', () => {
     }
     expect((await guess(code, '192.0.2.44')).status).toBe(429);
     expect((await guess(code)).status).toBe(429);
-    await expect(consumeLinkCode(code, 'netflix')).resolves.toBe(USER_ID);
+    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
+      USER_ID,
+    );
   });
 
   it('holds the limit under a parallel burst: no more than 10 codes tried', async () => {
@@ -274,7 +276,9 @@ describe('POST /connections/:service/link/check', () => {
     expect((await check(code, '203.0.113.7')).status).toBe(200);
     expect(failureCounters().map((item) => item.n)).toEqual([0, 0]);
     expect(fetchMock).not.toHaveBeenCalled();
-    await expect(consumeLinkCode(code, 'netflix')).resolves.toBe(USER_ID);
+    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
+      USER_ID,
+    );
   });
 
   it('counts a wrong code as a failed link attempt', async () => {
@@ -320,7 +324,9 @@ describe('POST /connections/:service/link/check', () => {
       method: 'POST',
     });
     expect(link.status).toBe(429);
-    await expect(consumeLinkCode(code, 'netflix')).resolves.toBe(USER_ID);
+    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
+      USER_ID,
+    );
   });
 
   it('refuses a code minted for another service, as a bad code', async () => {
@@ -414,7 +420,7 @@ describe('POST /connections/netflix/link', () => {
     expect(servicesOf()).toEqual(['Netflix', 'Apple TV+']);
   });
 
-  it('burns the code, test-reads, and stores the session encrypted', async () => {
+  it('test-reads, then burns the code and stores the session encrypted', async () => {
     const { code } = await mintLinkCode(USER_ID, 'netflix');
     browseOk();
     activityOk();
@@ -465,7 +471,7 @@ describe('POST /connections/netflix/link', () => {
     ).toEqual([NETFLIX_ID]);
 
     // The code is spent
-    await expect(consumeLinkCode(code, 'netflix')).resolves.toBeNull();
+    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBeNull();
   });
 
   it('refuses an unknown code, and a code only links once', async () => {
@@ -509,9 +515,99 @@ describe('POST /connections/netflix/link', () => {
       reason: 'signed-out',
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(
-      db.dump('Connections').some((item) => item.pk === `USER#${USER_ID}`),
-    ).toBe(false);
+    // No session stored (the unspent code's pointer stays)
+    expect(await getConnection(USER_ID, 'netflix')).toBeNull();
+  });
+
+  // The code is spent only once the session proved good: "sign in, then
+  // try again" works with the same code
+  it('leaves the code usable after a signed-out read, for a second try that links', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    const signedOut = await request('/connections/netflix/link', {
+      body: { code, cookies: [{ ...NETFLIX_ID, name: 'OptanonConsent' }] },
+      method: 'POST',
+    });
+    expect(signedOut.status).toBe(422);
+
+    browseOk();
+    activityOk();
+    const again = await request('/connections/netflix/link', {
+      body: { code, cookies: [NETFLIX_ID] },
+      method: 'POST',
+    });
+    expect(again.status).toBe(201);
+    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBeNull();
+  });
+
+  /** Netflix answering every read, however many run at once */
+  const netflixAnswers = () =>
+    fetchMock.mockImplementation(async (url: string) =>
+      url === 'https://www.netflix.com/browse'
+        ? new Response(BROWSE_HTML, { status: 200 })
+        : Response.json(ACTIVITY, { status: 200 }),
+    );
+
+  it('links once when two links race with one code', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    netflixAnswers();
+    const link = () =>
+      request('/connections/netflix/link', {
+        body: { code, cookies: [NETFLIX_ID] },
+        method: 'POST',
+      });
+    const statuses = await Promise.all([link(), link()]);
+    expect(statuses.map((response) => response.status).sort()).toEqual([
+      201, 404,
+    ]);
+    expect(encrypted).toHaveLength(1);
+  });
+
+  it('stores nothing when the code expires during the read', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      fetchMock.mockImplementation(async (url: string) => {
+        vi.setSystemTime(Date.now() + 6 * 60_000);
+        return url === 'https://www.netflix.com/browse'
+          ? new Response(BROWSE_HTML, { status: 200 })
+          : Response.json(ACTIVITY, { status: 200 });
+      });
+      const response = await request('/connections/netflix/link', {
+        body: { code, cookies: [NETFLIX_ID] },
+        method: 'POST',
+      });
+      expect(response.status).toBe(404);
+      await expect(response.json()).resolves.toEqual({
+        ok: false,
+        reason: 'bad-code',
+      });
+      expect(await getConnection(USER_ID, 'netflix')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The 4-digit code was revoked and handed to someone else meanwhile: the
+  // session links to neither account
+  it('stores nothing when the code changed hands during the read', async () => {
+    const OTHER = '01OTHERUSER0000000000000000';
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    const codeItem = db
+      .dump('Connections')
+      .find((item) => item.pk === `CODE#${code}`);
+    fetchMock.mockImplementation(async (url: string) => {
+      db.seed('Connections', [{ ...codeItem!, userId: OTHER }]);
+      return url === 'https://www.netflix.com/browse'
+        ? new Response(BROWSE_HTML, { status: 200 })
+        : Response.json(ACTIVITY, { status: 200 });
+    });
+    const response = await request('/connections/netflix/link', {
+      body: { code, cookies: [NETFLIX_ID] },
+      method: 'POST',
+    });
+    expect(response.status).toBe(404);
+    expect(encrypted).toEqual([]);
+    await expect(consumeLinkCode(code, 'netflix', OTHER)).resolves.toBe(OTHER);
   });
 
   it('refuses a read Netflix does not answer in the page’s own shape', async () => {
@@ -529,9 +625,8 @@ describe('POST /connections/netflix/link', () => {
       ok: false,
       reason: 'test-read-failed',
     });
-    expect(
-      db.dump('Connections').some((item) => item.pk === `USER#${USER_ID}`),
-    ).toBe(false);
+    // No session stored (the unspent code's pointer stays)
+    expect(await getConnection(USER_ID, 'netflix')).toBeNull();
   });
 
   // The member only sees "didn't answer the check": the log says which way
@@ -805,10 +900,12 @@ describe('one live link code per viewer', () => {
     ]);
     // A live code is never handed out twice, so the two always differ
     expect(second.code).not.toBe(first.code);
-    await expect(consumeLinkCode(first.code, 'netflix')).resolves.toBeNull();
-    await expect(consumeLinkCode(second.code, 'netflix')).resolves.toBe(
-      USER_ID,
-    );
+    await expect(
+      consumeLinkCode(first.code, 'netflix', USER_ID),
+    ).resolves.toBeNull();
+    await expect(
+      consumeLinkCode(second.code, 'netflix', USER_ID),
+    ).resolves.toBe(USER_ID);
     // A used code takes its pointer with it
     expect(db.dump('Connections').some((item) => item.sk === 'LINKCODE')).toBe(
       false,
@@ -821,7 +918,9 @@ describe('one live link code per viewer', () => {
       'netflix',
       Date.now() - 10 * 60_000,
     );
-    await expect(consumeLinkCode(minted.code, 'netflix')).resolves.toBeNull();
+    await expect(
+      consumeLinkCode(minted.code, 'netflix', USER_ID),
+    ).resolves.toBeNull();
   });
 });
 
@@ -838,7 +937,7 @@ describe('DELETE /me/connections/link-code', () => {
     const response = await cancel({ code });
     expect(response.status).toBe(204);
     expect(db.dump('Connections')).toEqual([]);
-    await expect(consumeLinkCode(code, 'netflix')).resolves.toBeNull();
+    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBeNull();
   });
 
   // Minting for another service replaced the code: an old card's Cancel
@@ -847,7 +946,9 @@ describe('DELETE /me/connections/link-code', () => {
     const first = await mintLinkCode(USER_ID, 'netflix');
     const second = await mintLinkCode(USER_ID, 'bbc');
     expect((await cancel({ code: first.code })).status).toBe(204);
-    await expect(consumeLinkCode(second.code, 'bbc')).resolves.toBe(USER_ID);
+    await expect(consumeLinkCode(second.code, 'bbc', USER_ID)).resolves.toBe(
+      USER_ID,
+    );
   });
 
   it('never revokes another viewer’s code', async () => {
@@ -856,9 +957,8 @@ describe('DELETE /me/connections/link-code', () => {
       'netflix',
     );
     expect((await cancel({ code })).status).toBe(204);
-    await expect(consumeLinkCode(code, 'netflix')).resolves.toBe(
-      '01OTHERUSER0000000000000000',
-    );
+    const other = '01OTHERUSER0000000000000000';
+    await expect(consumeLinkCode(code, 'netflix', other)).resolves.toBe(other);
   });
 
   it('is a no-op without a live code', async () => {
@@ -894,7 +994,9 @@ describe('the link request', () => {
     });
     expect(tooLong.status).toBe(400);
     // Refused before the code was looked at: it still works
-    await expect(consumeLinkCode(code, 'netflix')).resolves.toBe(USER_ID);
+    await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBe(
+      USER_ID,
+    );
   });
 
   it('says signed-out when the viewing activity answers 401', async () => {

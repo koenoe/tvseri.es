@@ -1,28 +1,9 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { PHONE_BAR_HEIGHT } from '../../src/components/header/phoneBar';
+import type { Box } from './parity';
 import { signInAs } from './session';
-
-type Box = Readonly<{ height: number; width: number; x: number; y: number }>;
-
-/** The box once two reads 100ms apart agree: the open animation is over */
-async function settledBox(locator: Locator): Promise<Box> {
-  const read: { box: Box | null; last: string } = { box: null, last: '' };
-  await expect
-    .poll(
-      async () => {
-        read.box = await locator.boundingBox();
-        const now = JSON.stringify(read.box);
-        const same = read.box !== null && now === read.last;
-        read.last = now;
-        return same;
-      },
-      { intervals: [100] },
-    )
-    .toBe(true);
-  if (!read.box) throw new Error('no layout');
-  return read.box;
-}
+import { untilStable } from './viewport';
 
 /** The middle of the part of `box` on screen below the fixed phone bar */
 function visibleMiddle(page: Page, box: Box): number {
@@ -79,7 +60,11 @@ export function sliceTapSuite({ mouse = true } = {}) {
       // CI). A phone has no cursor. The middle of what shows of the slice,
       // clear of the fixed header.
       await expect(second).not.toHaveAttribute('data-moving', 'true');
-      const box = await settledBox(second);
+      await untilStable(() => second.boundingBox(), {
+        message: 'the open slice kept moving',
+      });
+      const box = await second.boundingBox();
+      if (!box) throw new Error('no layout');
       await page.touchscreen.tap(box.x + 40, visibleMiddle(page, box));
       await page.waitForURL((url) => url.pathname === href);
     });

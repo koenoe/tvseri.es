@@ -138,4 +138,57 @@ describe('useSelectedServices', () => {
         'Netflix syncs, so it stays. Disconnect it in Connected apps to remove it.',
     });
   });
+
+  it('removing a connected service says only why it stays: no Undo toast first', async () => {
+    const { result } = renderHook(() => useSelectedServices([A, B]));
+    act(() => result.current.toggle(A));
+    expect(toast).not.toHaveBeenCalled();
+
+    await act(async () => pending[0]?.({ data: [A, B], ok: true }));
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      title:
+        'Netflix syncs, so it stays. Disconnect it in Connected apps to remove it.',
+    });
+  });
+
+  it('a removal the API took offers Undo once it saved', async () => {
+    const { result } = renderHook(() => useSelectedServices([A, B]));
+    act(() => result.current.toggle(A));
+    await act(async () => pending[0]?.({ data: [B], ok: true }));
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: expect.objectContaining({ label: 'Undo' }),
+        title: 'Removed Netflix',
+      }),
+    );
+  });
+
+  it('a removal that failed says only that', async () => {
+    const { result } = renderHook(() => useSelectedServices([A, B]));
+    act(() => result.current.toggle(A));
+    await act(async () => pending[0]?.({ ok: false }));
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ tone: 'error' }),
+    );
+  });
+
+  it('a removal that saves after a newer tap leaves that tap’s toast showing', async () => {
+    const C = service(10, 'Apple TV+');
+    const { result } = renderHook(() => useSelectedServices([A, B]));
+    act(() => result.current.toggle(A));
+    act(() => result.current.toggle(C));
+    expect(toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Added Apple TV+' }),
+    );
+
+    await act(async () => pending[0]?.({ data: [B], ok: true }));
+
+    expect(toast).toHaveBeenCalledTimes(1);
+  });
 });

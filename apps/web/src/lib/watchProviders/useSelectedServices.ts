@@ -1,7 +1,13 @@
 'use client';
 
 import type { WatchProvider } from '@tvseri.es/schemas';
-import { useCallback, useOptimistic, useState, useTransition } from 'react';
+import {
+  useCallback,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
 import { SAVE_FAILED } from '@/lib/actions/saveFailed';
@@ -30,7 +36,9 @@ const keptTitle = (provider: WatchProvider) =>
 /**
  * The viewer's services with one-tap saving: the tile changes in the same
  * frame (`useOptimistic`), the action saves the whole list, and the toast
- * offers Undo ("Added Netflix"). Quick taps each send the list with
+ * offers Undo ("Added Netflix"). A removal's toast waits for the save's
+ * answer, as the API may keep the service (it syncs): then the one toast
+ * says why it stays, never "Removed" first. Quick taps each send the list with
  * all of them; the tiles settle on the latest list the server took
  * (`createSaveLedger`), so a failed save next to a later successful one
  * shows what the server has. `undo: false` leaves out the "Added Netflix"
@@ -48,12 +56,28 @@ export function useSelectedServices(
   const [committed, setCommitted] = useState(initial);
   const [selected, applyOptimistic] = useOptimistic(committed, servicesReducer);
   const [, startSaving] = useTransition();
+  // the latest change's number: a removal's toast that answers after a newer
+  // tap would replace that tap's toast
+  const latest = useRef(0);
 
   const apply = useCallback(
     (action: WatchProviderAction, toastFor: ToggleAction | null) => {
       const { seq, value: list } = ledger.want((wanted) =>
         servicesReducer(wanted, action),
       );
+      latest.current = seq;
+      const offerUndo =
+        toastFor && undo
+          ? () =>
+              showToast({
+                action: {
+                  label: 'Undo',
+                  onClick: () => apply(inverse(toastFor), null),
+                },
+                title: titleOf(toastFor),
+              })
+          : null;
+      const waits = action.type === 'remove';
       startSaving(async () => {
         applyOptimistic(action);
         // A thrown action (offline, a server error) is a failed save too:
@@ -70,17 +94,13 @@ export function useSelectedServices(
           kept?.some((p) => p.id === action.provider.id)
         ) {
           showToast({ title: keptTitle(action.provider) });
+        } else if (waits && seq === latest.current) {
+          offerUndo?.();
         }
         setCommitted(ledger.settle(seq, ok, kept));
       });
-      if (toastFor && undo) {
-        showToast({
-          action: {
-            label: 'Undo',
-            onClick: () => apply(inverse(toastFor), null),
-          },
-          title: titleOf(toastFor),
-        });
+      if (!waits) {
+        offerUndo?.();
       }
     },
     [applyOptimistic, ledger, undo],

@@ -17,6 +17,14 @@ import ProofLine from './match/ProofLine';
 const MATCH_CARD =
   'relative flex flex-col gap-5 overflow-hidden rounded-16 bg-black/22 px-5 pt-[22px] pb-5';
 
+/**
+ * The lead keeps the level's two lines (a 24px line, 4px, the level word's
+ * line) when there is no level, so the card is as tall either way and its
+ * placeholder fits both: "Not enough shared yet…" takes two 24px lines
+ */
+const LEAD =
+  'm-0 min-h-[calc(1lh+0.25rem+var(--text-title-2--line-height))] text-body-sm text-white/80';
+
 /** The level meter and the shared count, under the level word */
 const METER_ROW = 'flex h-5 items-center gap-3.5';
 
@@ -53,7 +61,7 @@ export default async function MatchCard({
       <ProofHighlight level={style} shows={proofShows} />
       <span aria-hidden="true" className="absolute inset-0" style={tint} />
       <div className="relative flex flex-col items-start gap-3">
-        <p className="m-0 text-body-sm text-white/80">
+        <p className={LEAD}>
           {line}
           {hasLevel ? (
             <span

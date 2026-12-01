@@ -167,6 +167,19 @@ for (const viewport of SIZES) {
       expectParity(measured, { maxShift: 0.02 });
     });
 
+    // The card keeps the level's lines without a level too (nina and alex
+    // share too few shows), so its placeholder is exact either way
+    test('someone else’s match card without a level', async ({ browser }) => {
+      const measured = await measureNoScriptParity(browser, {
+        names: ['your-match'],
+        path: '/u/alex',
+        viewer: 'nina',
+        viewport,
+        visitor: true,
+      });
+      expectParity(measured, { names: ['your-match'], sizeOnly: true });
+    });
+
     // The Library: a full first page (24 shows) is exact, and its parts each
     // match their ghosts (skeletons mirror the content): the toolbar, the
     // first tile's poster, title and meta rows, the shelf nav (from lg)

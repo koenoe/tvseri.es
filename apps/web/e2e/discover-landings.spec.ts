@@ -159,7 +159,7 @@ async function expectOneSeason(page: Page, timeout?: number) {
   await expect(page.getByText('One season of about ten episodes.')).toBeVisible(
     { timeout },
   );
-  await expect(firstPoster(page, 'Most watched now')).toBeVisible({ timeout });
+  await expect(firstPoster(page, 'All shows')).toBeVisible({ timeout });
 }
 
 test.describe('duration landing (/duration/[slug])', () => {

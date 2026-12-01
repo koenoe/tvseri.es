@@ -35,8 +35,8 @@ import { loadMoreDuration } from './loadMoreDuration';
 
 const TITLE_ID = 'duration-title';
 const LIST_ID = 'duration-list';
-const LIST_TITLE = 'Most watched now';
-const LIST_SUBTITLE = 'TMDB’s most popular first';
+/** The page's heading names the list: this only names the grid for screen readers */
+const LIST_TITLE = 'All shows';
 
 /** The page's ground: the site's own (a length has no colour of its own) */
 const GROUND = '#1c2223';
@@ -58,7 +58,7 @@ function HeroFrame({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 const listSkeleton = (
-  <LandingShowGridSkeleton id={LIST_ID} title={LIST_TITLE} />
+  <LandingShowGridSkeleton id={LIST_ID} title={LIST_TITLE} titleHidden />
 );
 
 /** The page before the slug is known: no colour of its own, the frame and every section's place */
@@ -108,14 +108,7 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
 async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   const page = await getDurationPage(bucket);
   if (isUnavailable(page)) {
-    return (
-      <RowError
-        id={LIST_ID}
-        state="unavailable"
-        subtitle={LIST_SUBTITLE}
-        title={LIST_TITLE}
-      />
-    );
+    return <RowError id={LIST_ID} state="unavailable" title={LIST_TITLE} />;
   }
   if (!hasEnoughPosters(page.items.length)) {
     return null;
@@ -128,8 +121,8 @@ async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
       nextCursor={nextCursor}
       readPage={readPage}
       shows={page.items.map(toGridShow)}
-      subtitle={LIST_SUBTITLE}
       title={LIST_TITLE}
+      titleHidden
     />
   );
 }

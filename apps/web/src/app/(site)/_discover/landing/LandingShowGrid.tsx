@@ -19,6 +19,8 @@ type Props = Readonly<{
   subtitle?: string;
   subtitleGlyph?: Glyph;
   title: string;
+  /** the page's own heading already names the list: the title only names the section for screen readers */
+  titleHidden?: boolean;
 }>;
 
 /** The grid under its header: the frame is a poster row's, so it sits on the page's edges */
@@ -39,6 +41,7 @@ export default function LandingShowGrid({
   subtitle,
   subtitleGlyph,
   title,
+  titleHidden = false,
 }: Props) {
   const titleId = `${id}-title`;
   return (
@@ -49,12 +52,18 @@ export default function LandingShowGrid({
       tiles="poster"
       titleId={titleId}
     >
-      <RowHeader
-        subtitle={subtitle}
-        subtitleGlyph={subtitleGlyph}
-        title={title}
-        titleId={titleId}
-      />
+      {titleHidden ? (
+        <h2 className="sr-only" id={titleId}>
+          {title}
+        </h2>
+      ) : (
+        <RowHeader
+          subtitle={subtitle}
+          subtitleGlyph={subtitleGlyph}
+          title={title}
+          titleId={titleId}
+        />
+      )}
       <div className={BODY}>
         <ShowGridList
           nextCursor={nextCursor}
@@ -76,11 +85,13 @@ export function LandingShowGridSkeleton({
   subtitle,
   subtitleGlyph,
   title,
+  titleHidden = false,
 }: Readonly<{
   id: string;
   subtitle?: string;
   subtitleGlyph?: Glyph;
   title: string;
+  titleHidden?: boolean;
 }>) {
   const titleId = `${id}-title`;
   const grid = `${SHOW_GRID} animate-ghost`;
@@ -93,12 +104,18 @@ export function LandingShowGridSkeleton({
       tiles="poster"
       titleId={titleId}
     >
-      <RowHeader
-        subtitle={subtitle}
-        subtitleGlyph={subtitleGlyph}
-        title={title}
-        titleId={titleId}
-      />
+      {titleHidden ? (
+        <h2 className="sr-only" id={titleId}>
+          {title}
+        </h2>
+      ) : (
+        <RowHeader
+          subtitle={subtitle}
+          subtitleGlyph={subtitleGlyph}
+          title={title}
+          titleId={titleId}
+        />
+      )}
       <div className={BODY}>
         <ul aria-hidden className={grid}>
           {GHOSTS.map((i) => (

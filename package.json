@@ -35,7 +35,6 @@
     "format-and-lint:fix": "biome check . --write",
     "knip": "knip",
     "postinstall": "sst install",
-    "preinstall": "npx only-allow pnpm",
     "prepare": "husky",
     "test": "turbo run test"
   },

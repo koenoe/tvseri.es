@@ -1,3 +1,10 @@
+/**
+ * A group heading's note (the extension's line, Plex Pass): one 20px line,
+ * a 14px icon before its words, so it never moves as it fills in
+ */
+export const GROUP_NOTE_CLASS =
+  'flex h-5 min-w-0 items-center gap-2 whitespace-nowrap text-meta text-white/60';
+
 /** A group's cards, 16px apart (`AppGroup`, `ServicesSkeleton`) */
 export const APP_CARDS_CLASS = 'flex flex-col gap-4';
 

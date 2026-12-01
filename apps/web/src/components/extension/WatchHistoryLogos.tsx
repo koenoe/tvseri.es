@@ -43,7 +43,7 @@ const GLYPHS: Readonly<
   appletv: {
     dy: 0,
     height: 18,
-    ink: 'text-appletv',
+    ink: 'text-appletv-mark',
     Logo: AppleTvLogo,
     width: 18,
   },

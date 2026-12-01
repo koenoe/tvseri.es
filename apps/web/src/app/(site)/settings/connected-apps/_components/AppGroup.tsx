@@ -6,7 +6,7 @@ import { APP_CARDS_CLASS } from './layout';
  * One kind of connection (Streaming services, Media server): a heading in
  * Settings' own look (a dot and the title, as Your data's and Streaming
  * services' cards head theirs), how these connect on its right (the
- * extension's line, Plex Pass), then its cards, 16px under it. On a phone
+ * extension's line, what Plex needs), then its cards, 16px under it. On a phone
  * the note takes its own line under the title.
  */
 export default function AppGroup({

@@ -36,7 +36,7 @@ export const APP_TILES: Readonly<Record<AppBrand, AppTileLook>> = {
     name: APP_NAMES.appletv,
     tile: {
       ground: 'bg-[linear-gradient(180deg,#313131,#151515)]',
-      ink: 'text-appletv',
+      ink: 'text-appletv-mark',
       shape: 'mark',
     },
   },

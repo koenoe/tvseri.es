@@ -9,6 +9,7 @@ import ExtensionStatus from './_components/ExtensionStatus';
 import ExtensionStatusSkeleton from './_components/ExtensionStatusSkeleton';
 import { APP_CARDS_CLASS } from './_components/layout';
 import PlexCard from './_components/PlexCard';
+import PlexNote from './_components/PlexNote';
 import PlexSkeleton from './_components/PlexSkeleton';
 import ServiceCards from './_components/ServiceCards';
 import ServicesSkeleton from './_components/ServicesSkeleton';
@@ -25,8 +26,8 @@ const extensionLine = (
   </StreamedSlot>
 );
 
-/** How Plex connects: always the same */
-const PLEX_NOTE = 'Built in · Needs Plex Pass';
+/** What Plex needs: always the same */
+const PLEX_NOTE = <PlexNote />;
 
 export const metadata: Metadata = { title: 'Connected apps' };
 

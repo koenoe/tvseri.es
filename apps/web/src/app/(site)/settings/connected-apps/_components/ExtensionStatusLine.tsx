@@ -11,11 +11,8 @@ import { EXTENSION_STORE_URL } from '@/lib/extension/extension';
 import { useExtensionPing } from '@/lib/extension/useExtension';
 
 import LineSkeleton from '../../_components/LineSkeleton';
+import { GROUP_NOTE_CLASS } from './layout';
 
-// One line of a fixed height in every state, so the cards below never move
-// as it fills in
-const LINE =
-  'flex h-5 min-w-0 items-center gap-2 whitespace-nowrap text-meta text-white/60';
 /**
  * Clipped sideways only (`clip` keeps the other axis visible), so the
  * links' reach above and below isn't cut off with the overflow
@@ -67,7 +64,7 @@ export default function ExtensionStatusLine({
   }
   const answerClass = answer === 'checking' ? undefined : ANSWER;
   return (
-    <p className={LINE} role="status">
+    <p className={GROUP_NOTE_CLASS} role="status">
       <Icon glyph={extensionGlyph} size={14} />
       <span className={TEXT}>
         <Link className={LINK} href="/extension">

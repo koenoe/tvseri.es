@@ -90,14 +90,14 @@
   --color-imdb: #f5c518;
   /* destructive: Delete account's dot and its refusal line */
   --color-danger: #ff8f8f;
-  /* app brands on Settings → Connected apps: Netflix red, iPlayer pink, Prime Video blue, Plex gold, Apple TV+ silver */
+  /* app brands on Settings → Connected apps: Netflix red, iPlayer pink, Prime Video blue, Disney+ teal, Plex gold, HBO Max white, Apple TV+ silver */
   --color-netflix: #e50914;
   --color-iplayer: #ff4c98;
   --color-prime: #00a8e1;
-  /* Disney+ blue (#0e47ba, 2.4:1 on the dark ground) lifted past 3:1, for its dot and edges */
-  --color-disney: #4479e8;
-  /* Disney+'s own blue, under its pill's white text (4.5:1 and more) */
-  --color-disney-deep: #0e47ba;
+  /* Disney+ teal: the bright end of its icon's navy-to-teal sky (5.55:1 on the ground #1c2223), for its dot and edges, matching its tile */
+  --color-disney: #0ca7b7;
+  /* the same teal, deepened under its pill's white text (4.65:1) */
+  --color-disney-deep: #088092;
   /* HBO Max is white on black: white for its dot, edges and drawn mark (well past 4.5:1 on the dark ground) */
   --color-hbomax: #ffffff;
   /* Paramount+ blue (#0064ff, 2.9:1 under a connected card's tint) lifted past 3:1 there, for its dot and edges */
@@ -105,7 +105,10 @@
   /* Paramount+'s own blue, under its pill's white text (4.9:1) */
   --color-paramount-deep: #0064ff;
   --color-plex: #e5a00d;
-  --color-appletv: #f5f5f7;
+  /* Apple TV+ silver-grey, apart from HBO Max's white at a glance: its dot, edges and pill (7.4:1 on the ground; black on it 9.6:1) */
+  --color-appletv: #b0b0b8;
+  /* Apple's near-white, for the drawn tv mark on its tile and the extension page */
+  --color-appletv-mark: #f5f5f7;
   /* a picture's 1px edge on the dark ground (`image-rim`, `image-outline`):
      pure white, as a tinted one picks up the picture and reads as dirt */
   --color-rim: oklch(1 0 0 / 0.1);

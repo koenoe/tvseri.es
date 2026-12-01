@@ -85,7 +85,7 @@ export default function PlexPanel({
   }, [look]);
 
   // Connected while live, Needs you for a refused URL; how it connects
-  // (built in, Plex Pass) is said once, in the group's heading
+  // (Plex Pass) is said once, in the group's heading
   const pills = <StatePill brand="plex" pill={plexCardPill(look)} />;
   const status = (
     <PlexStatusLine lastReceivedAt={lastReceivedAt} state={state} />

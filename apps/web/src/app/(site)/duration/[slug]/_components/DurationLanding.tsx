@@ -7,6 +7,7 @@ import {
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 
+import { DEFAULT_PAGE_COLOR } from '@/components/background/pageColor';
 import { clockGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
@@ -21,6 +22,7 @@ import {
 } from '../../../_discover/data/duration';
 import { DURATION_TILES } from '../../../_discover/data/durationTiles';
 import {
+  END_LINE,
   LandingCrumb,
   LandingEndCard,
   LandingLine,
@@ -43,7 +45,7 @@ const LIST_ID = 'duration-list';
 const LIST_TITLE = 'All shows';
 
 /** The page's ground: the site's own (a length has no colour of its own) */
-const GROUND = '#1c2223';
+const GROUND = DEFAULT_PAGE_COLOR;
 
 const crumb = <LandingCrumb href="/discover#duration" label="Duration" />;
 
@@ -74,7 +76,7 @@ export function DurationLandingShell() {
       </HeroFrame>
       <LandingSections placeholder>
         {listSkeleton}
-        <LandingEndCard line="Try another length next." title="" titleGhost />
+        <LandingEndCard line={END_LINE.duration} title="" titleGhost />
       </LandingSections>
     </LandingShell>
   );
@@ -150,6 +152,7 @@ export default async function DurationLanding({
   const bucket = slug as DurationBucket;
   const hasRange = entry.range !== entry.name;
   const hasCount = EXACT_COUNT_BUCKETS.has(bucket);
+  const end = endTitle(entry.name);
   return (
     <LandingPage ground={GROUND}>
       <HeroFrame>
@@ -176,10 +179,7 @@ export default async function DurationLanding({
         <GuardedSection fallback={listSkeleton} id={LIST_ID} title={LIST_TITLE}>
           <DurationShows bucket={bucket} />
         </GuardedSection>
-        <LandingEndCard
-          line="Try another length next."
-          title={endTitle(entry.name)}
-        />
+        <LandingEndCard line={END_LINE.duration} title={end} />
       </LandingSections>
     </LandingPage>
   );

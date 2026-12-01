@@ -2,6 +2,10 @@ import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
 
+/** A ruler's words ("1990", "now"): 5px over its line */
+export const RULER_LABEL =
+  'absolute bottom-1.25 text-[12px] leading-4 font-medium text-white/72';
+
 /**
  * A stretch of a section's ruler over its tile: a grey line with a tick
  * where the stretch starts and its label once, after the tick. A `join`ed
@@ -26,7 +30,8 @@ export default function Ruler({
     join && '-mr-2.5 lg:-mr-4',
   );
   const labelClass = cn(
-    'absolute bottom-1.25 inline-flex items-center gap-1.5 text-[12px] leading-4 font-medium whitespace-nowrap text-white/72',
+    RULER_LABEL,
+    'inline-flex items-center gap-1.5 whitespace-nowrap',
     off ? 'left-0' : 'left-2',
   );
   return (

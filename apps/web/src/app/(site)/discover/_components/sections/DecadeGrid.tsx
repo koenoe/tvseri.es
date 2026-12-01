@@ -7,7 +7,7 @@ import cn from '@/lib/cn';
 import { DECADE_TILES } from '../../_data/hubTiles';
 import TileGhost from '../tile/TileGhost';
 import type { HubTileSize } from '../tile/tileStyles';
-import Ruler from './Ruler';
+import Ruler, { RULER_LABEL } from './Ruler';
 import { SNAP_ROW, SNAP_ROW_LEFT } from './snapRow';
 
 /** The decades' names, oldest first: the reading order everywhere */
@@ -58,6 +58,9 @@ const PLACES: Readonly<Record<string, Place>> = {
 };
 
 const NEWEST = '2020s';
+
+/** "now", at the newest decade's end of the ruler */
+const NOW_LABEL = cn(RULER_LABEL, 'right-0');
 
 /** The lead decade (2020s) is the big tile; the others small */
 export const decadeTileSize = (name: string): HubTileSize =>
@@ -120,11 +123,7 @@ export default function DecadeGrid({
             place.width,
             place.cell,
           );
-          const now = newest ? (
-            <span className="absolute right-0 bottom-1.25 text-[12px] leading-4 font-medium text-white/72">
-              now
-            </span>
-          ) : null;
+          const now = newest ? <span className={NOW_LABEL}>now</span> : null;
           return (
             <li className={cellClass} key={name}>
               <span className="md:hidden">

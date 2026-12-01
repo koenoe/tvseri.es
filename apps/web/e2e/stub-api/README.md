@@ -51,7 +51,7 @@ Open `http://localhost:3116/136315/the-bear`. Without images (`STUB_IMG_DIR` uns
 | --- | --- | --- | --- |
 | `alex` | `01STUBALEX0000000000000000` | user | The Bear: S1 and S2 watched (S2E3 without a date, S2E5 skipped), S3E1 to E4 watched (S3E3 without a date), E5 is Next up; favourited; first-tracking answered. Lantern Bay: the two aired specials only |
 | `rae`, `kit` | (see `fixtures/show/store.ts`) | user | Spare viewers; show specs sign in as `alex` |
-| `nina` | `01STUBNINA0000000000000000` | user | New: nothing tracked, the first-tracking prompt shows |
+| `nina` | `01STUBNINA0000000000000000` | user | New: nothing tracked, the first-tracking prompt shows once her empty library is known on the browser (`setLibraryHint(context, 'nina', [])`; without a hint it is hidden for the page view) |
 | `sam` | `01STUBSAM00000000000000000` | admin | The Bear: S1 and S2E1 to E3 watched; can use the admin image picker |
 
 Sign in a headless context with `e2e/helpers/session.ts` (`await signInAs(context, 'alex')` before the first navigation), or by hand: `GET <auth stub>/__session?user=alex` returns the cookie value for `__tvseries_session` (`&format=json` gives `{ name, userId, value }`). `/__token?user=alex` returns a raw access token for curl:

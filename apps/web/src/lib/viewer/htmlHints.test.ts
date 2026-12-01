@@ -13,6 +13,7 @@ import {
   PLEX_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
+  VIEWER_HINT_KEYS,
   WEEK_HINT_KEY,
   WEEK_HINT_VERSION,
 } from './htmlHints';
@@ -74,6 +75,7 @@ function run(
     root,
     storage,
     user: readDisplayUsername(options.cookie ?? `${COOKIE}=kit`),
+    viewerKeys: VIEWER_HINT_KEYS,
     year: options.year ?? 2026,
   });
   return { attributes: Object.fromEntries(attributes), removed };

@@ -126,23 +126,16 @@ const refresh = (viewerId: string) =>
   );
 
 /**
- * The snapshot for the show page's own read, which never builds one: none
- * (a first visit, or cleared by a follow) is null; a stale one is served at
- * once and refreshed behind it (one Lambda at a time; on Lambda a refresh
- * may end in a later invocation, the environment freezing once the handler
- * returns, and a lost one is retried by the next read).
+ * The snapshot for the show page's own read, as stored, whatever its age:
+ * the page never builds or refreshes it (the hint's read does, on the same
+ * clock: `readCircleSnapshot`). None (a first visit, or cleared by a
+ * follow) is null.
  */
 export const peekCircleSnapshot = async (
   viewerId: string,
-): Promise<CircleSnapshot | null> => {
-  const stored = await readStoredEntry<CircleSnapshot>(
-    circleSnapshotKey(viewerId),
-  );
-  if (!stored) {
-    return null;
-  }
-  return stored.freshUntil > Date.now() ? stored.value : refresh(viewerId);
-};
+): Promise<CircleSnapshot | null> =>
+  (await readStoredEntry<CircleSnapshot>(circleSnapshotKey(viewerId)))?.value ??
+  null;
 
 /** Builds in flight on this instance, one per viewer */
 const building = new Map<string, Promise<CircleSnapshot>>();

@@ -63,8 +63,8 @@ const SCROLL =
  * grab handle; it swipes down to close, `phoneHeight` sets how tall), from
  * md a 480px side panel the full height on the right, sliding in as every
  * side panel does. A title, on desktop a second line (`subtitle`) under it,
- * the ✕, and the scrolling body (`children`). The show page's cast & crew,
- * the synopsis and the biography read whole. Back closing it is its owner's
+ * the ✕, and the scrolling body (`children`). The show page's cast & crew
+ * and Your circle, the synopsis and the biography read whole. Back closing it is its owner's
  * (`useBackCloses`), as for every panel without a URL.
  *
  * Not `SideSheet`: that is the 600px panel with a title-2 heading, full

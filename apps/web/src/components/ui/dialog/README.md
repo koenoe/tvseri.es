@@ -2,7 +2,7 @@
 
 Every modal is a native `<dialog>` opened with `showModal()`. That gives the top layer, the focus trap, inert page content and Escape for free.
 
-- `ModalShell.tsx`: the one shell. `Dialog.tsx` (centred, a bottom sheet on phones), `SideSheet.tsx` (600px right panel, full screen on phones: the watch history, the awards), `PanelSheet.tsx` (480px right panel, a bottom sheet across the phone layout: the cast & crew, the synopsis and the biography) and `LargeDialog.tsx` (the episode modal) are built on it.
+- `ModalShell.tsx`: the one shell. `Dialog.tsx` (centred, a bottom sheet on phones), `SideSheet.tsx` (600px right panel, full screen on phones: the watch history, the awards), `PanelSheet.tsx` (480px right panel, a bottom sheet across the phone layout, its header divided from the list at both widths: the cast & crew, Your circle, the synopsis and the biography) and `LargeDialog.tsx` (the episode modal) are built on it.
 - `useModalDialog.ts`: the one lifecycle. The `<dialog>` exists only while open (or animating out), so opening is mounting. Its ref callback locks the page scroll, calls `showModal()`, tints the edge strips and joins the top-layer stack. The cleanup undoes that in reverse. React bubbles `cancel` and clicks through the component tree, so each dialog handles only its own events; a picker over a sheet would otherwise close both.
 - Escape and a click on the dim ask the owner to close (`onOpenChange(false)`). Motion plays the exit before unmount.
 - Back closes a side panel that has no URL of its own through a history entry it pushes (`panelHistory.ts`, `useBackCloses.ts`). A close by ✕ goes back over that entry, so none stays behind.

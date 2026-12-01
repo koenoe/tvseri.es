@@ -44,32 +44,51 @@ test('Your circle: the line names the closest matches, "+2" opens everyone, a ro
 
 /**
  * Long usernames give way, never the opener (the stub's heavy profile: 20
- * people with 33-character names; its Seen-before card holds the row)
+ * people with 33-character names), in both places at both widths: the
+ * card (its library known, the show not started: the Seen-before card
+ * holds the row) and the line (no library hint yet: the prompt's state is
+ * unknown, so no card). A name that can't fit ends in an ellipsis; on the
+ * desktop line both fit whole.
  */
-for (const size of ['phone', 'desktop'] as const) {
-  test(`long names end in an ellipsis and "+N in your circle" stays whole (${size})`, async ({
-    context,
-    page,
-  }) => {
-    await page.setViewportSize(VIEWPORTS[size]);
-    await signInAs(context, 'marathonwatcher-2026');
-    await setCircleHint(context, 'marathonwatcher-2026', [136315]);
-    await page.goto('/136315/the-bear');
+for (const place of ['card', 'line'] as const) {
+  for (const size of ['phone', 'desktop'] as const) {
+    test(`long names give way, "+N in your circle" stays whole (${place}, ${size})`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize(VIEWPORTS[size]);
+      await signInAs(context, 'marathonwatcher-2026');
+      await setCircleHint(context, 'marathonwatcher-2026', [136315]);
+      if (place === 'card') {
+        await setLibraryHint(context, 'marathonwatcher-2026', []);
+      }
+      await page.goto('/136315/the-bear');
 
-    const circle = page.getByRole('group', { name: 'Your circle' });
-    const opener = circle.getByRole('button', { name: /in your circle$/ });
-    await expect(opener).toBeVisible();
-    // both widths' counts are in its markup, one shown
-    await expect(opener).toHaveText(/\+\d+ in your circle$/);
-    const fits = await opener.evaluate((button) => {
-      const row = button.closest('[role="group"]');
-      return (
-        button.scrollWidth <= button.clientWidth &&
-        row !== null &&
-        button.getBoundingClientRect().right <=
-          row.getBoundingClientRect().right + 0.5
+      const circle = page.getByRole('group', { name: 'Your circle' });
+      await expect(circle).toBeVisible();
+      const inCard = await circle.evaluate(
+        (row) => row.closest('[data-prompt]') !== null,
       );
+      expect(inCard).toBe(place === 'card');
+
+      const opener = circle.getByRole('button');
+      await expect(opener).toHaveAccessibleName(/^\+\d+ in your circle$/);
+      const openerWhole = await opener.evaluate((button) => {
+        const row = button.closest('[role="group"]');
+        return (
+          button.scrollWidth <= button.clientWidth &&
+          row !== null &&
+          button.getBoundingClientRect().right <=
+            row.getBoundingClientRect().right + 0.5
+        );
+      });
+      expect(openerWhole).toBe(true);
+
+      const name = circle.getByRole('link').first().locator('span');
+      const cut = await name.evaluate(
+        (text) => text.scrollWidth > text.clientWidth,
+      );
+      expect(cut).toBe(!(place === 'line' && size === 'desktop'));
     });
-    expect(fits).toBe(true);
-  });
+  }
 }

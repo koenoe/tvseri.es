@@ -6,15 +6,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { WELCOME_COOKIE_NAME } from '@/auth/cookies';
 import { readCookieUser, readDisplayUsername } from '@/auth/displayUsername';
 
-import { applyHtmlHints, HINT_KEYS } from './htmlHints';
+import { browserStorage } from '@/lib/browserStorage';
 
-function storage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
 
 /**
  * The same hints as the root pre-paint script, for client navigations (the
@@ -37,8 +31,9 @@ export default function RouteHints() {
       newAccount: readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
       path: pathname,
       root: document.documentElement,
-      storage: storage(),
+      storage: browserStorage(),
       user: readDisplayUsername(document.cookie),
+      viewerKeys: VIEWER_HINT_KEYS,
       year: new Date().getUTCFullYear(),
     });
   }, [pathname]);

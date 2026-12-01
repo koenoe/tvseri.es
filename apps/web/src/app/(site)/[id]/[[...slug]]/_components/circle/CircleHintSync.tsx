@@ -5,7 +5,8 @@ import { useEffect } from 'react';
 import * as v from 'valibot';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
-import { browserStorage, syncCircleHint } from '@/lib/circle/circleHint';
+import { browserStorage } from '@/lib/browserStorage';
+import { syncCircleHint } from '@/lib/circle/circleHint';
 
 /** The circle's show ids (`/api/me/circle-ids`); anything else fails the refresh */
 async function fetchCircleIds(): Promise<ReadonlyArray<number>> {

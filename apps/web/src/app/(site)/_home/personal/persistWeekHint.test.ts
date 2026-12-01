@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyHtmlHints,
   HINT_KEYS,
+  VIEWER_HINT_KEYS,
   WEEK_HINT_KEY,
 } from '@/lib/viewer/htmlHints';
 
@@ -24,6 +25,7 @@ const homeWeek = () => {
     root,
     storage: window.localStorage,
     user: 'kit',
+    viewerKeys: VIEWER_HINT_KEYS,
     year: 2026,
   });
   return root.getAttribute('data-home-week');

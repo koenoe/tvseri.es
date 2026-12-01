@@ -289,6 +289,24 @@ export async function signInAs(
   ]);
 }
 
+/** Puts a pre-paint hint in this browser's storage before the first page */
+async function setStoredHint(
+  context: BrowserContext,
+  key: string,
+  hint: unknown,
+): Promise<void> {
+  await context.addInitScript(
+    ([name, value]) => {
+      try {
+        window.localStorage.setItem(name, value);
+      } catch {
+        // no storage
+      }
+    },
+    [key, JSON.stringify(hint)] as const,
+  );
+}
+
 /**
  * Gives a context the library hint a browser keeps once it has seen the
  * viewer's library (`lib/viewer/htmlHints.ts`): the tracked show ids for that
@@ -300,19 +318,11 @@ export async function setLibraryHint(
   viewer: StubViewer,
   ids: ReadonlyArray<number>,
 ): Promise<void> {
-  await context.addInitScript(
-    ([key, value]) => {
-      try {
-        window.localStorage.setItem(key, value);
-      } catch {
-        // no storage
-      }
-    },
-    [
-      LIBRARY_HINT_KEY,
-      JSON.stringify({ ids, u: viewer, v: LIBRARY_HINT_VERSION }),
-    ] as const,
-  );
+  await setStoredHint(context, LIBRARY_HINT_KEY, {
+    ids,
+    u: viewer,
+    v: LIBRARY_HINT_VERSION,
+  });
 }
 
 /**
@@ -325,19 +335,12 @@ export async function setCircleHint(
   viewer: StubViewer,
   ids: ReadonlyArray<number>,
 ): Promise<void> {
-  await context.addInitScript(
-    ([key, value]) => {
-      try {
-        window.localStorage.setItem(key, value);
-      } catch {
-        // no storage
-      }
-    },
-    [
-      CIRCLE_HINT_KEY,
-      JSON.stringify({ ids, t: Date.now(), u: viewer, v: CIRCLE_HINT_VERSION }),
-    ] as const,
-  );
+  await setStoredHint(context, CIRCLE_HINT_KEY, {
+    ids,
+    t: Date.now(),
+    u: viewer,
+    v: CIRCLE_HINT_VERSION,
+  });
 }
 
 /** What the auth stub counted for one rotating session (`stub-auth/rotation.ts`). */

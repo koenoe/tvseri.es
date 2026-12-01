@@ -2,8 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 import * as v from 'valibot';
-
 import { readDisplayUsername } from '@/auth/displayUsername';
+import { browserStorage } from '@/lib/browserStorage';
 import {
   REGION_HINT_KEY,
   REGION_HINT_MAX_AGE_MS,
@@ -29,14 +29,6 @@ function notify() {
   }
 }
 
-function storage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 const currentUser = () => readDisplayUsername(document.cookie);
 
 /** This viewer's region: in memory, else the browser's fresh stored hint */
@@ -47,7 +39,7 @@ function known(user: string | null): string | null {
   }
   checked.add(user);
   const stored = readRegionHint(
-    storage(),
+    browserStorage(),
     user,
     Date.now(),
     REGION_HINT_KEY,
@@ -64,7 +56,7 @@ function store(user: string | null, region: string) {
   regions.set(user, region);
   failed.delete(user);
   try {
-    storage()?.setItem(
+    browserStorage()?.setItem(
       REGION_HINT_KEY,
       JSON.stringify({
         r: region,

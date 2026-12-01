@@ -1,6 +1,6 @@
 import { SeriesCircleSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
 import { hiddenPref, personId as id, seedFollow } from './follows';
@@ -133,9 +133,8 @@ describe('GET /me/series/:id/circle', () => {
     ]);
   });
 
-  it('a stale snapshot is served at once and rebuilt behind it', async () => {
+  it('a stale snapshot is served as it is: the page never builds or refreshes it', async () => {
     await setup();
-    await seriesCircle();
     // stale: past its freshness, still stored
     const [stored] = db
       .dump('Cache')
@@ -144,6 +143,7 @@ describe('GET /me/series/:id/circle', () => {
     db.seed('Cache', [
       { ...stored, value: JSON.stringify({ ...value, freshUntil: 0 }) },
     ]);
+    const writes = db.calls.length;
     const { report, result } = await measureReads(() => seriesCircle());
     expect(result.map(({ username }) => username)).toEqual([
       'mara',
@@ -151,14 +151,13 @@ describe('GET /me/series/:id/circle', () => {
       'ines',
       'olu',
     ]);
-    // the rebuild reads every library, behind the answer
-    expect(report.commands.QueryCommand ?? 0).toBeGreaterThan(0);
-    await vi.waitFor(() => {
-      const [rebuilt] = db
-        .dump('Cache')
-        .filter((row) => String(row.pk).startsWith('CACHE#circle-snapshot:'));
-      expect(JSON.parse(String(rebuilt?.value)).freshUntil).toBeGreaterThan(0);
-    });
+    // no library reads, and no refresh claim written
+    expect(report.commands.QueryCommand).toBeUndefined();
+    expect(
+      db.calls
+        .slice(writes)
+        .some((command) => command.constructor.name === 'PutItemCommand'),
+    ).toBe(false);
   });
 
   it('is unavailable before the snapshot exists, and never builds it on the page’s path', async () => {

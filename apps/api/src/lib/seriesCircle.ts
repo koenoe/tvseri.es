@@ -42,8 +42,9 @@ const shelvesFrom = (items: ReadonlyArray<Item>): Omit<LibraryOn, 'hidden'> => {
 };
 
 /**
- * Your circle on one show: the people of the viewer's snapshot (closest
- * taste match first, at most 20) who have it, each with their strongest
+ * Your circle on one show: the people of the viewer's snapshot as stored
+ * (closest taste match first, at most 20; built and refreshed only by the
+ * hint's read, `GET /me/circle-ids`) who have it, each with their strongest
  * state. Always fresh: one BatchGetItem of each person's four list items
  * for the show and its prefs (whether they hid it from In progress), 100
  * keys at most, and one of their user records (the name they have now;
@@ -55,8 +56,8 @@ export const getSeriesCircle = async (
   viewerId: string,
   seriesId: number,
 ): Promise<SeriesCircle> => {
-  // never built here: without one (a first visit, a follow) the hint's
-  // read builds it, and this view has no circle
+  // never built or refreshed here: the hint's read does both; without one
+  // (a first visit, a follow) this view has no circle
   const snapshot = await peekCircleSnapshot(viewerId).catch(() => null);
   if (!snapshot) {
     return { unavailable: true };

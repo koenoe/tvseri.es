@@ -1,7 +1,8 @@
 import { USER_DISPLAY_COOKIE_NAME } from '@/auth/cookies';
 import { readDisplayUsername } from '@/auth/displayUsername';
+import { browserStorage } from '@/lib/browserStorage';
 import { expireCookie } from '@/lib/expireCookie';
-import { LIBRARY_HINT_KEY, PLEX_HINT_KEY } from '@/lib/viewer/htmlHints';
+import { VIEWER_HINT_KEYS } from '@/lib/viewer/htmlHints';
 
 /** Fired on `window` when this tab changes the display cookie itself (`forgetViewer`). */
 const DISPLAY_COOKIE_CHANGE = 'tvseries:display-cookie';
@@ -69,9 +70,11 @@ export const readSignedIn = (): boolean =>
  */
 export function forgetViewer(): void {
   expireCookie(USER_DISPLAY_COOKIE_NAME);
+  const storage = browserStorage();
   try {
-    window.localStorage.removeItem(LIBRARY_HINT_KEY);
-    window.localStorage.removeItem(PLEX_HINT_KEY);
+    for (const key of VIEWER_HINT_KEYS) {
+      storage?.removeItem(key);
+    }
   } catch {
     // no storage, no hints
   }

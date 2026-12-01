@@ -5,7 +5,8 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import { userCheckGlyph, userPlusGlyph } from '@/components/ui/icon/glyphs';
 import IconSwap from '@/components/ui/icon/IconSwap';
 import { showToast } from '@/components/ui/toast/showToast';
-import { browserStorage, forgetCircleHint } from '@/lib/circle/circleHint';
+import { browserStorage } from '@/lib/browserStorage';
+import { forgetCircleHint } from '@/lib/circle/circleHint';
 import cn from '@/lib/cn';
 
 import { setFollowing } from '../../_actions/follow';

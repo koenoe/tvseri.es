@@ -66,6 +66,18 @@ export const WEEK_HINT_VERSION = 1;
 export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
 export const CIRCLE_HINT_VERSION = 1;
 
+/**
+ * The hints that belong to a signed-in viewer: a browser signed out (the
+ * pre-paint script) or told the viewer is gone (`forgetViewer`) keeps none
+ * of them. The prompt hint stays: it holds a visitor's answers too.
+ */
+export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
+  LIBRARY_HINT_KEY,
+  PLEX_HINT_KEY,
+  WEEK_HINT_KEY,
+  CIRCLE_HINT_KEY,
+];
+
 /** A hint's storage key and its version */
 type HintKey = readonly [key: string, version: number];
 
@@ -96,10 +108,13 @@ export function applyHtmlHints({
   root,
   storage,
   user,
+  viewerKeys,
   year,
 }: Readonly<{
   /** `HINT_KEYS` (passed in: the function is embedded on its own) */
   keys: HintKeys;
+  /** `VIEWER_HINT_KEYS`: dropped signed out */
+  viewerKeys: ReadonlyArray<string>;
   /** this sign-in created the account (the welcome cookie): nothing tracked */
   newAccount: boolean;
   path: string;
@@ -143,7 +158,7 @@ export function applyHtmlHints({
     const noPrompt = () => root.setAttribute('data-show-prompt', 'no');
     if (!user) {
       // Signed out: nothing of the last viewer stays on this browser
-      for (const [name] of [keys.library, keys.plex, keys.week, keys.circle]) {
+      for (const name of viewerKeys) {
         storage?.removeItem(name);
       }
       if (show && listed(read(keys.prompt, ''))) {

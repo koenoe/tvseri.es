@@ -118,8 +118,9 @@ export type SeriesCirclePerson = v.InferOutput<typeof SeriesCirclePersonSchema>;
 /**
  * `GET /me/series/:id/circle`: the people you follow who have the show,
  * closest taste match first (at most 20); empty for no one, or a viewer who
- * follows no one. `unavailable`: the circle couldn't be read in time (the
- * page shows nothing for it and keeps what it knew).
+ * follows no one. `unavailable`: no circle snapshot yet (a first visit, or
+ * a follow cleared it): the page shows nothing for it and asks for its
+ * hint, whose read builds the snapshot, without correcting the hint.
  */
 export const SeriesCircleSchema = v.union([
   v.object({ people: v.array(SeriesCirclePersonSchema) }),

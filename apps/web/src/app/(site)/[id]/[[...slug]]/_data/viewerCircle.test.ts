@@ -40,7 +40,7 @@ describe('getViewerCircle', () => {
     });
   });
 
-  it('a failed read is unavailable, never an empty circle (the hint is left alone)', async () => {
+  it('a failed read is unavailable, never an empty circle (the hint is not corrected)', async () => {
     getViewer.mockResolvedValue(VIEWER);
     apiFetch.mockRejectedValue(new ApiError(502, 'Bad gateway'));
     expect(await getViewerCircle(3)).toEqual({ unavailable: true });

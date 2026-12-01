@@ -21,15 +21,6 @@ type Storage = Pick<globalThis.Storage, 'getItem' | 'removeItem' | 'setItem'>;
 
 type CircleHint = Readonly<{ ids: ReadonlyArray<number>; t: number }>;
 
-/** The browser's `localStorage`, or null where even reaching it throws */
-export function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 const write = (
   storage: Storage,
   username: string,

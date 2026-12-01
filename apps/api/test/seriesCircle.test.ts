@@ -21,6 +21,11 @@ const read = async (seriesId = SHOW) => {
   return v.parse(SeriesCircleSchema, await response.json());
 };
 
+/** The snapshot is built off the page's path, by the hint's read */
+const warm = async (as = ME) => {
+  expect((await request('/me/circle-ids', { as })).status).toBe(200);
+};
+
 const seriesCircle = async (seriesId = SHOW) => {
   const circle = await read(seriesId);
   if (!('people' in circle)) {
@@ -36,7 +41,7 @@ const SHARED = [1, 2, 3, 4, 5];
  * I follow mara (the closest), tom, ines, olu, kai (hid the show) and
  * sam (doesn't have it)
  */
-const setup = () => {
+const setup = async () => {
   seedUser({ id: ME, username: 'me' });
   seedLibrary(ME, { FAVORITES: SHARED, WATCHED: SHARED });
   for (const name of ['mara', 'tom', 'ines', 'olu', 'kai', 'sam']) {
@@ -60,11 +65,12 @@ const setup = () => {
   ['mara', 'tom', 'ines', 'olu', 'kai', 'sam'].forEach((name, index) => {
     seedFollow(ME, id(name), 1000 + index);
   });
+  await warm();
 };
 
 describe('GET /me/series/:id/circle', () => {
   it('is everyone you follow who has the show, closest match first, each with their strongest state', async () => {
-    setup();
+    await setup();
     const people = await seriesCircle();
     expect(people.map(({ username, state }) => [username, state])).toEqual([
       ['mara', 'loves'],
@@ -83,15 +89,16 @@ describe('GET /me/series/:id/circle', () => {
   });
 
   it('leaves out a show someone hid from In progress', async () => {
-    setup();
+    await setup();
     const people = await seriesCircle();
     expect(people.some(({ username }) => username === 'kai')).toBe(false);
   });
 
   it('is empty when no one you follow has it, or you follow no one', async () => {
-    setup();
+    await setup();
     expect(await seriesCircle(999)).toEqual([]);
     seedUser({ id: id('alone'), username: 'alone' });
+    await warm(id('alone'));
     const response = await request(`/me/series/${SHOW}/circle`, {
       as: id('alone'),
     });
@@ -99,12 +106,12 @@ describe('GET /me/series/:id/circle', () => {
   });
 
   it('is signed-in only', async () => {
-    setup();
+    await setup();
     expect((await request(`/me/series/${SHOW}/circle`)).status).toBe(401);
   });
 
   it('sees a change to someone’s lists at once', async () => {
-    setup();
+    await setup();
     await seriesCircle();
     seedLibrary(id('sam'), { FAVORITES: [SHOW] });
     const people = await seriesCircle();
@@ -114,7 +121,7 @@ describe('GET /me/series/:id/circle', () => {
   });
 
   it('names people as they are now: a new username at once, someone deleting their account gone at once', async () => {
-    setup();
+    await setup();
     await seriesCircle();
     seedUser({ id: id('tom'), username: 'thomas' });
     seedUser({ deletionRequestedAt: 1, id: id('ines'), username: 'ines' });
@@ -127,7 +134,7 @@ describe('GET /me/series/:id/circle', () => {
   });
 
   it('a stale snapshot is served at once and rebuilt behind it', async () => {
-    setup();
+    await setup();
     await seriesCircle();
     // stale: past its freshness, still stored
     const [stored] = db
@@ -154,24 +161,33 @@ describe('GET /me/series/:id/circle', () => {
     });
   });
 
-  it('is unavailable when a first snapshot takes too long, never an empty circle', async () => {
-    setup();
-    const send = db.send.bind(db);
-    const slow = vi.spyOn(db, 'send').mockImplementation(async (command) => {
-      if (command.constructor.name === 'QueryCommand') {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      }
-      return send(command);
-    });
-    try {
-      expect(await read()).toEqual({ unavailable: true });
-    } finally {
-      slow.mockRestore();
-    }
+  it('is unavailable before the snapshot exists, and never builds it on the page’s path', async () => {
+    seedUser({ id: ME, username: 'me' });
+    person('mara');
+    seedLibrary(id('mara'), { FAVORITES: [SHOW] });
+    seedFollow(ME, id('mara'), 1000);
+    const { report, result } = await measureReads(() => read());
+    expect(result).toEqual({ unavailable: true });
+    // no follow list, no library, no list items: the session and the
+    // snapshot's key
+    expect(report.commands.QueryCommand).toBeUndefined();
+    expect(report.commands.BatchGetItemCommand).toBeUndefined();
+    expect(report.commands.GetItemCommand).toBe(2);
+  });
+
+  it('a follow clears it: unavailable until the hint’s read builds it again', async () => {
+    await setup();
+    person('newbie');
+    seedLibrary(id('newbie'), { FAVORITES: [SHOW] });
+    await request(`/user/${id('newbie')}/follow`, { as: ME, method: 'POST' });
+    expect(await read()).toEqual({ unavailable: true });
+    await warm();
+    const names = (await seriesCircle()).map(({ username }) => username);
+    expect(names).toContain('newbie');
   });
 
   it('is one BatchGetItem on the Lists table once the snapshot is stored (measured)', async () => {
-    setup();
+    await setup();
     await seriesCircle();
     const { report } = await measureReads(() => seriesCircle());
     console.info('series circle reads per view', JSON.stringify(report));
@@ -193,7 +209,7 @@ describe('GET /me/series/:id/circle', () => {
       seedLibrary(id(name), { WATCHED: [SHOW] });
       seedFollow(ME, id(name), 1000 + index);
     }
-    await seriesCircle();
+    await warm();
     const { report, result } = await measureReads(() => seriesCircle());
     expect(result).toHaveLength(20);
     // 100 list keys in one, 20 user records in the other

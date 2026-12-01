@@ -125,11 +125,12 @@ app.get('/circle/people', async (c) => {
 });
 
 // Every show the people you follow have (the show page's pre-paint hint
-// for Your circle), from the viewer's circle snapshot
+// for Your circle): the one read that builds the viewer's circle snapshot,
+// once per session after hydration, never on a page's path
 app.get('/circle-ids', async (c) => {
   const { user } = c.get('auth');
-  const snapshot = await readCircleSnapshot(user.id);
-  return c.json({ ids: snapshot?.ids ?? [] });
+  const { ids } = await readCircleSnapshot(user.id);
+  return c.json({ ids });
 });
 
 // The Get started card's steps; stamps getStartedDoneAt once all done

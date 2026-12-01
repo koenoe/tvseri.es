@@ -143,4 +143,13 @@ describe('GET /me/circle-ids', () => {
     expect(ids).toHaveLength(5000);
     expect(ids).toContain(10_000 + 1999);
   });
+
+  it('builds once for concurrent reads of one viewer', async () => {
+    setup();
+    const { report } = await measureReads(() =>
+      Promise.all([circleIds(), circleIds(), circleIds()]),
+    );
+    // one follow list, my library and two people's (two Queries each)
+    expect(report.commands.QueryCommand).toBe(1 + 2 + 2 * 2);
+  });
 });

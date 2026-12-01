@@ -2,8 +2,9 @@ import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import type { LibraryOn, SeriesCircle } from '@tvseri.es/schemas';
 import { circleStateOf } from '@tvseri.es/utils';
 import { Resource } from 'sst';
+import * as v from 'valibot';
 
-import { readCircleSnapshot } from '@/lib/circleSnapshot';
+import { peekCircleSnapshot } from '@/lib/circleSnapshot';
 import { batchGet } from '@/lib/db/batch';
 import { batchGetUsers } from '@/lib/db/follow';
 import {
@@ -16,14 +17,13 @@ import {
 /** The lists a state is read from; RESUMING_SOON is a subset of Finished */
 const LISTS = ['FAVORITES', 'IN_PROGRESS', 'WATCHED', 'WATCHLIST'] as const;
 
-/**
- * How long the show page waits for a first snapshot (none stored, or a
- * follow cleared it): past it the circle is unavailable for this view, and
- * the build still stores its result for the next
- */
-const FIRST_BUILD_BUDGET_MS = 800;
+const ItemSchema = v.object({
+  paused: v.optional(v.string()),
+  pk: v.string(),
+  sk: v.string(),
+});
 
-type Item = Readonly<{ pk: string; sk: string; paused?: string }>;
+type Item = v.InferOutput<typeof ItemSchema>;
 
 /** One person's shelves for the show, from the items found under their key */
 const shelvesFrom = (items: ReadonlyArray<Item>): Omit<LibraryOn, 'hidden'> => {
@@ -55,9 +55,9 @@ export const getSeriesCircle = async (
   viewerId: string,
   seriesId: number,
 ): Promise<SeriesCircle> => {
-  const snapshot = await readCircleSnapshot(viewerId, {
-    budgetMs: FIRST_BUILD_BUDGET_MS,
-  }).catch(() => null);
+  // never built here: without one (a first visit, a follow) the hint's
+  // read builds it, and this view has no circle
+  const snapshot = await peekCircleSnapshot(viewerId).catch(() => null);
   if (!snapshot) {
     return { unavailable: true };
   }
@@ -94,8 +94,11 @@ export const getSeriesCircle = async (
 
   const byPerson = new Map<string, Item[]>();
   for (const raw of items) {
-    const item = unmarshall(raw) as Item;
-    byPerson.set(item.pk, [...(byPerson.get(item.pk) ?? []), item]);
+    const parsed = v.safeParse(ItemSchema, unmarshall(raw));
+    if (parsed.success) {
+      const item = parsed.output;
+      byPerson.set(item.pk, [...(byPerson.get(item.pk) ?? []), item]);
+    }
   }
   return {
     people: people.flatMap((person) => {

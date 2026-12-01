@@ -7,22 +7,25 @@ import {
   toLibraryIds,
 } from '@tvseri.es/utils';
 import { circleSnapshotKey } from '@/lib/circleSnapshotKey';
-import { invalidateCacheItemsAsOf } from '@/lib/db/cache';
-import { readThroughStale } from '@/lib/db/cache/readThroughStale';
+import { deleteExistingCacheItems } from '@/lib/db/cache';
+import {
+  readStoredEntry,
+  readThroughStale,
+} from '@/lib/db/cache/readThroughStale';
 import { getFollowing } from '@/lib/db/follow';
 import { readLibrary } from '@/lib/library';
 import { byClosestMatch, computeTaste } from '@/lib/tasteMatch';
 import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
-import { within } from '@/utils/within';
 
 /**
  * Your circle, once per viewer: the people you follow ranked by taste
  * (closest first, at most 20) and every show they have in a state the show
  * page names (at most 5,000, the closest person's first). Built from one
- * library read per person, kept in the Cache table for a few hours and
- * cleared by a follow or unfollow, so the show page's per-show read is one
- * BatchGetItem and the web's pre-paint hint one GetItem.
+ * library read per person, by the web's hint read (never on a page's
+ * path), kept in the Cache table for a few hours and cleared by a follow or
+ * unfollow, so the show page's per-show read is a GetItem and two
+ * BatchGetItems.
  */
 
 export type CirclePersonRank = Readonly<{
@@ -39,7 +42,10 @@ export type CircleSnapshot = Readonly<{
 
 /** People kept: the line names two, the sheet lists them all */
 const CIRCLE_PEOPLE = 20;
-/** Follows ranked to find them: as many as the Circle page ranks */
+/**
+ * Follows ranked to find them, at most: as many as the Circle page ranks
+ * (past 100 follows the closest matches among the 100 newest)
+ */
 const RANKED_FOLLOWS = 100;
 /** The hint's ids at most, as the library hint's */
 const MAX_IDS = 5000;
@@ -48,14 +54,6 @@ const LIBRARY_CONCURRENCY = 10;
 const KEEP_SECONDS = 7 * 86_400;
 /** One rebuild of a stale snapshot at a time, across Lambdas */
 const REBUILD_CLAIM_SECONDS = 60;
-
-/**
- * A follow is written to the Follow table before the snapshot is cleared,
- * but `getFollowing` reads gsi2, which can lag it by a moment: a build that
- * starts within this margin may still miss the new follow, so it may not
- * store what it read.
- */
-const INDEX_LAG_MS = 2000;
 
 const VISITOR = { owner: false } as const;
 
@@ -118,47 +116,62 @@ const buildSnapshot = async (viewerId: string): Promise<CircleSnapshot> => {
   };
 };
 
-/**
- * The viewer's snapshot. Fresh: the stored one. Past its freshness: the
- * stored one at once, rebuilt behind it (one Lambda at a time). None (a
- * first visit, or cleared by a follow): built now; with `budgetMs`, null
- * when that takes longer (the build still stores its result for the next
- * read). A build a follow made stale is served but never stored.
- */
-export const readCircleSnapshot = async (
-  viewerId: string,
-  { budgetMs }: Readonly<{ budgetMs?: number }> = {},
-): Promise<CircleSnapshot | null> => {
-  const reading = readThroughStale(
+const refresh = (viewerId: string) =>
+  readThroughStale(
     circleSnapshotKey(viewerId),
     CIRCLE_SNAPSHOT_TTL,
     KEEP_SECONDS,
     () => buildSnapshot(viewerId),
-    { guarded: true, singleFlightSeconds: REBUILD_CLAIM_SECONDS, waitMs: 0 },
+    { singleFlightSeconds: REBUILD_CLAIM_SECONDS, waitMs: 0 },
   );
-  if (budgetMs === undefined) {
-    return reading;
+
+/**
+ * The snapshot for the show page's own read, which never builds one: none
+ * (a first visit, or cleared by a follow) is null; a stale one is served at
+ * once and refreshed behind it (one Lambda at a time; on Lambda a refresh
+ * may end in a later invocation, the environment freezing once the handler
+ * returns, and a lost one is retried by the next read).
+ */
+export const peekCircleSnapshot = async (
+  viewerId: string,
+): Promise<CircleSnapshot | null> => {
+  const stored = await readStoredEntry<CircleSnapshot>(
+    circleSnapshotKey(viewerId),
+  );
+  if (!stored) {
+    return null;
   }
-  reading.catch((error: unknown) =>
-    logWarn(`Building the circle snapshot failed for ${viewerId}`, error),
-  );
-  const outcome = await within(reading, budgetMs).catch(() => undefined);
-  return outcome && !outcome.timedOut ? outcome.value : null;
+  return stored.freshUntil > Date.now() ? stored.value : refresh(viewerId);
+};
+
+/** Builds in flight on this instance, one per viewer */
+const building = new Map<string, Promise<CircleSnapshot>>();
+
+/**
+ * The snapshot for the hint's read (`GET /me/circle-ids`, once per session
+ * after hydration, off the page's path): built now when there is none, one
+ * build per viewer however many calls overlap; a stale one served at once
+ * and refreshed behind it.
+ */
+export const readCircleSnapshot = (
+  viewerId: string,
+): Promise<CircleSnapshot> => {
+  const pending =
+    building.get(viewerId) ??
+    refresh(viewerId).finally(() => building.delete(viewerId));
+  building.set(viewerId, pending);
+  return pending;
 };
 
 /**
- * Clears the viewer's snapshot after a follow or unfollow, so the next read
- * builds it again; a build already under way can't store the old circle
- * (`guarded`). Best-effort: when it fails, the snapshot runs out with its
- * freshness.
+ * Clears the viewer's snapshot after a follow or unfollow: the show page
+ * has no circle until the hint's next read builds it again (the web
+ * forgets its hint on the same follow, so that is the next show page).
+ * Best-effort: when it fails, the snapshot runs out with its freshness.
  */
 export const forgetCircleSnapshot = async (viewerId: string): Promise<void> => {
   try {
-    await invalidateCacheItemsAsOf(
-      [circleSnapshotKey(viewerId)],
-      Date.now() + INDEX_LAG_MS,
-      { ttl: CIRCLE_SNAPSHOT_TTL },
-    );
+    await deleteExistingCacheItems([circleSnapshotKey(viewerId)]);
   } catch (error) {
     logWarn(`Clearing the circle snapshot failed for ${viewerId}`, error);
   }

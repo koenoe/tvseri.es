@@ -431,45 +431,6 @@ describe('readThroughStale', () => {
       { numRuns: 60 },
     );
   });
-
-  it('guarded: a load that began before the key was cleared serves its value but stores nothing', async () => {
-    db.reset();
-    let finish: ((value: number) => void) | undefined;
-    const reading = readThroughStale(
-      'guarded',
-      600,
-      86_400,
-      () =>
-        new Promise<number>((resolve) => {
-          finish = resolve;
-        }),
-      { guarded: true },
-    );
-    await vi.waitFor(() => expect(finish).toBeDefined());
-    // a follow clears the key as of a moment after the load began
-    db.seed('Cache', [
-      { asOf: NOW + 1000, expiresAt: NOW_S + 600, pk: 'CACHE#guarded' },
-    ]);
-    finish?.(7);
-    expect(await reading).toBe(7);
-    expect(
-      db.dump('Cache').find((row) => row.pk === 'CACHE#guarded'),
-    ).not.toHaveProperty('value');
-
-    // a load that begins after it stores
-    vi.setSystemTime(NOW + 2000);
-    expect(
-      await readThroughStale('guarded', 600, 86_400, async () => 8, {
-        guarded: true,
-      }),
-    ).toBe(8);
-    expect(
-      await readThroughStale('guarded', 600, 86_400, async () => 9, {
-        guarded: true,
-      }),
-    ).toBe(8);
-    vi.setSystemTime(NOW);
-  });
 });
 
 describe('readThroughDay', () => {

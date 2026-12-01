@@ -39,7 +39,14 @@ export default function ServiceConnectActions({
   const { copy, name } = useConnectedService();
   const reasonId = useId();
   if (extension === 'unsupported') {
-    return <p className="text-meta text-white/80">{copy.unavailable}</p>;
+    return (
+      <>
+        <p className="text-meta text-pretty text-white/80">
+          {copy.unavailable}
+        </p>
+        {children ? <div className={ROW}>{children}</div> : null}
+      </>
+    );
   }
   if (extension === 'checking') {
     return (

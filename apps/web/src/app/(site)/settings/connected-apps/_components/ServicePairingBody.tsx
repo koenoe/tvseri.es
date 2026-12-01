@@ -15,7 +15,7 @@ import { ignoreKeyRepeat } from '@/lib/a11y/ignoreKeyRepeat';
 import { MD_BUTTON } from '../../_lib/appButtons';
 import { type HandoffNote, type Held, handoffNote } from '../_lib/handoff';
 import HandoffBlock from './HandoffBlock';
-import HowItWorksLink from '@/components/extension/HowItWorksLink';
+import HowItWorks from './HowItWorks';
 import LinkCodeField from './LinkCodeField';
 import { useConnectedService } from './ServiceContext';
 import SetupSteps from './SetupSteps';
@@ -153,7 +153,7 @@ export default function ServicePairingBody({
         >
           Cancel
         </Button>
-        <HowItWorksLink />
+        <HowItWorks />
       </div>
     </>
   );

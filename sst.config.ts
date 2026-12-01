@@ -18,9 +18,11 @@ export default $config({
         vercel: {
           apiToken: process.env.VERCEL_API_TOKEN,
           team: process.env.VERCEL_TEAM_ID,
-          // Held on purpose: a newer provider once marked preview deployments
-          // as production. Raise it only with a PR-stage preview deploy that's
-          // checked to stay a preview (like VERCEL_CLI in infra/web.ts).
+          // Held: v5 fixes nothing this setup needs. The "preview marked as
+          // production" seen once was Vercel's own rule (a new project's first
+          // deploy is production), handled in infra/web.ts. Bumping needs
+          // `sensitive: v.sensitive ?? false` on the env vars (else they're
+          // recreated) and a PR stage tried on 4.6.1 first, then bumped
           version: '4.6.1',
         },
       },

@@ -115,7 +115,13 @@ export const web = $dev
       // /api/webhooks/scrobble/plex) is managed in the Vercel dashboard. Don't manage it from code (vercel.FirewallConfig)
       // without importing those rules first, or applying it would wipe them and break Plex scrobbles.
 
-      const vercelTarget = isProduction ? 'production' : 'preview';
+      // A PR stage's project is new, and Vercel makes a new project's first
+      // deployment a production one, even when the CLI asks for a preview
+      // (vercel/vercel#17069): with preview-only variables it ran without
+      // API_URL and the rest. Its own project, so both targets are safe
+      const vercelTargets: Array<'preview' | 'production'> = isProduction
+        ? ['production']
+        : ['production', 'preview'];
 
       const vercelVariables = [
         {
@@ -145,7 +151,7 @@ export const web = $dev
               key: v.key,
               projectId: project.id,
               sensitive: v.sensitive,
-              targets: [vercelTarget],
+              targets: vercelTargets,
               value: v.value,
             },
             { deleteBeforeReplace: true },

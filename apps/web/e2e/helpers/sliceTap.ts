@@ -53,10 +53,7 @@ export function sliceTapSuite({ mouse = true } = {}) {
   test.describe('the slice accordion on a touch screen', () => {
     test.use({ hasTouch: true, viewport: { height: 844, width: 390 } });
 
-    // Quarantined 1 Dec 2026: on CI's WebKit the second tap sometimes never
-    // navigates (3 of the last 6 main runs), and the first fix (tap lower,
-    // clear of the header) didn't hold. Back on once its cause is found
-    test.fixme('the first tap opens a closed slice, the second follows it', async ({
+    test('the first tap opens a closed slice, the second follows it', async ({
       context,
       page,
     }) => {
@@ -74,11 +71,13 @@ export function sliceTapSuite({ mouse = true } = {}) {
       expect(new URL(page.url()).pathname).toBe('/u/alex');
 
       // The second tap lands where the settled slice is, with no scroll:
-      // desktop WebKit's touch emulation leaves a mouse at the first tap, and
-      // when the locator tap scrolled, that mouse hovered other slices open
-      // (or left the accordion, which puts the first back), each change
-      // moving the target again until the test timed out. The middle of what
-      // shows of it, clear of the fixed header.
+      // desktop WebKit's touch emulation leaves a mouse cursor at the first
+      // tap, and when a locator tap scrolled (the slice still growing), WebKit
+      // sent that cursor's pointerenter (`mouse`) to the slice now under it,
+      // which hovered it open; the tap then only reopened its own slice, and
+      // each retry scrolled again until the test timed out (1 in 5 runs on
+      // CI). A phone has no cursor. The middle of what shows of the slice,
+      // clear of the fixed header.
       await expect(second).not.toHaveAttribute('data-moving', 'true');
       const box = await settledBox(second);
       await page.touchscreen.tap(box.x + 40, visibleMiddle(page, box));

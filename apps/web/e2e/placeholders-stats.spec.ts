@@ -58,6 +58,31 @@ test('stats desktop: every block is the size of its content', async ({
 // Today in the rig is the real clock: the current year is a current year.
 const THIS_YEAR = new Date().getUTCFullYear();
 
+// The year a profile's Stats tab opens. New, or back for more, Genres and
+// Services hold the finished year's rows and this year's are fewer: they sit
+// low on the page, so only their size differs (the blocks under them move,
+// off screen).
+test('stats desktop, the current year: the top of the page is exact', async ({
+  baseURL,
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 1440 });
+  const parity = await run(page, baseURL, 'stats desktop current', THIS_YEAR);
+  expectParity(parity, {
+    names: [
+      'stats-aside',
+      'stats-header',
+      'stats-tiles',
+      'stats-shows',
+      'stats-first-last',
+      'stats-finished',
+      'stats-every-day',
+      'stats-when',
+      'stats-night',
+    ],
+  });
+});
+
 test('stats phone, a finished year: the header with its Share and the tiles are exact, the rest the size of its content', async ({
   baseURL,
   page,

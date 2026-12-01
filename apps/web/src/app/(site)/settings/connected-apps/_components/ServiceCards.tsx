@@ -3,7 +3,7 @@ import 'server-only';
 import StreamedSlot from '@/components/ui/StreamedSlot';
 import SectionErrorBoundary from '../../_components/SectionErrorBoundary';
 import { loadConnectionStatuses } from '../../_data/connections';
-import { getSettingsSession } from '../../_data/session';
+import { getSettingsSession, getSettingsViewer } from '../../_data/session';
 import { connectedService } from '../../_lib/services';
 import { serviceOrder } from '../_lib/serviceOrder';
 import ServiceCard from './ServiceCard';
@@ -30,11 +30,14 @@ const MORE = (
  * with it, holds while the viewer stays (`StableOrder`).
  */
 export default async function ServiceCards() {
-  const { accessToken, user } = await getSettingsSession();
-  const { more, order } = serviceOrder(
-    await loadConnectionStatuses(accessToken),
-    user.watchProviders ?? [],
-  );
+  // Side by side: the statuses need only the token, not the account read
+  const [{ user }, statuses] = await Promise.all([
+    getSettingsSession(),
+    getSettingsViewer().then(({ accessToken }) =>
+      loadConnectionStatuses(accessToken),
+    ),
+  ]);
+  const { more, order } = serviceOrder(statuses, user.watchProviders ?? []);
   const items = order.map((service) => {
     const skeleton = <ServiceSkeleton key={service} service={service} />;
     const node = (

@@ -110,7 +110,7 @@ function Line({ service }: Readonly<{ service: ConnectionService }>) {
         <AppStatus
           brand={service}
           dot={DOT[tone]}
-          oneLine
+          size="row"
           tone={tone === 'problem' ? 'danger' : 'quiet'}
         >
           {words}

@@ -15,6 +15,13 @@ describe('formatStatsRuntime', () => {
     expect(formatStatsRuntime(89)).toBe('1h');
     expect(formatStatsRuntime(0)).toBe('0h');
   });
+
+  // 13d 22h 40m: Overview's "2026 so far" read 13d 22h beside Stats' 23h;
+  // both round with `wholeHours` now (`(profile)/_lib/format.test.ts`)
+  it('reads a year’s hours as Overview does', () => {
+    expect(formatStatsRuntime(20_080)).toBe('1w 6d 23h');
+    expect(formatStatsRuntime(20_069)).toBe('1w 6d 22h');
+  });
 });
 
 describe('formatYearHours', () => {

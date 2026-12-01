@@ -144,14 +144,10 @@ describe('history-2: one zone per view', () => {
 });
 
 describe('history-3: a jump reads from the API’s lowest watchedAt', () => {
-  it('starts at MIN_WATCHED_AT, so the API never looks for `older` on a jump', () => {
+  it('starts at MIN_WATCHED_AT, so a jump reads everything up to its month', () => {
     fc.assert(
       fc.property(monthKeyArb, zoneArb, (key, zone) => {
         expect(Date.parse(jumpRange(key, zone).startDate)).toBe(MIN_WATCHED_AT);
-        // the API looks before a range only when it starts after the lowest
-        expect(
-          Date.parse(jumpRange(key, zone).startDate) > MIN_WATCHED_AT,
-        ).toBe(false);
       }),
       { numRuns: 50 },
     );

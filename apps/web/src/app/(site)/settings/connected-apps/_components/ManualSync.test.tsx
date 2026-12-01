@@ -388,6 +388,21 @@ describe('Sync now through the extension', () => {
     expect(handedOver()).toEqual([]);
   });
 
+  it('says a sync is already running should the API refuse it as one runs, and shows that run', async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? Response.json({ error: 'A sync is already running' }, { status: 409 })
+        : Response.json(SYNCED),
+    );
+    await show(SYNCED);
+    await press(syncButtons()[0]);
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'A sync is already running.',
+    });
+    expect(refresh).toHaveBeenCalled();
+    expect(handedOver()).toEqual([]);
+  });
+
   // Connect again leads; the server's own Sync now has no session to read
   it('offers no Sync now while Disney+ has signed the link out', async () => {
     await show({ ...SYNCED, status: 'signed-out' });

@@ -48,19 +48,28 @@ const LINK_CODE_URL = '/api/connections/link-code';
 
 const RetrySchema = v.object({ retryAt: v.number() });
 
+/** A Sync now the API refused because a run of this service is under way */
+const RUNNING = { running: true } as const;
+
 /**
  * A code for this service only: it links nothing else. `sync`: a
  * manual-sync service's Sync now, whose link runs the sync from `since`,
- * refused within ten minutes of the last (`retryAt`: when it may)
+ * refused within ten minutes of the last (`retryAt`: when it may) or while
+ * a run is under way (`RUNNING`)
  */
 const mintCode = async (
   service: ConnectionService,
   sync: Readonly<{ since: number | null }> | undefined,
-): Promise<LinkCode | Readonly<{ retryAt: number }> | null> => {
+): Promise<
+  LinkCode | Readonly<{ retryAt: number }> | typeof RUNNING | null
+> => {
   const response = await fetch(LINK_CODE_URL, {
     body: JSON.stringify({ service, ...(sync && { sync }) }),
     method: 'POST',
   }).catch(() => null);
+  if (response?.status === 409) {
+    return RUNNING;
+  }
   if (response?.status === 429) {
     const retry = v.safeParse(
       RetrySchema,
@@ -388,6 +397,12 @@ export default function usePairing(
       landing.current = false;
       syncAfter.current = sync?.after;
       const minted = await mintCode(service, sync && { since: sync.since });
+      if (minted && 'running' in minted) {
+        // Its run is newer than the card: the refresh draws it syncing
+        showToast({ title: 'A sync is already running.' });
+        router.refresh();
+        return;
+      }
       if (minted && 'retryAt' in minted) {
         showToast({
           title: `${connectedService(service).name} synced a moment ago. Sync again at ${clockOf(minted.retryAt)}.`,

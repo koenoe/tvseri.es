@@ -162,7 +162,10 @@ export default function ServicePanel({
 
   // A linked manual-sync service's Sync now, for the parts that offer it
   const requestedAt = sync?.requestedAt ?? null;
-  const againAt = useSyncAgainAt(status?.lastSyncedAt ?? null);
+  // Only a manual-sync service waits between Sync nows: no timer for others
+  const againAt = useSyncAgainAt(
+    manual ? (status?.lastSyncedAt ?? null) : null,
+  );
   const manualSync: ManualSync | null =
     manual && landed
       ? {

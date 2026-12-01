@@ -1,6 +1,6 @@
 'use client';
 
-import type { ConnectionStatus } from '@tvseri.es/schemas';
+import { type ConnectionStatus, isManualSync } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useState, useTransition } from 'react';
 
@@ -148,12 +148,14 @@ export default function ServiceSyncRow({
   const againAt = manual?.againAt ?? null;
   const syncing = isSyncing(sync);
   // A manual-sync service's Sync now needs the extension: without it the
-  // body leads with what's missing instead (ServiceConnectedBody)
+  // body leads with what's missing instead (ServiceConnectedBody). Signed
+  // out, it has no Sync now of its own (Connect again leads), and the
+  // server's could only fail with no session to read
   const offered =
     syncNow &&
-    (manual === null ||
-      manual.extension === 'present' ||
-      manual.extension === 'checking');
+    (manual === null
+      ? !isManualSync(service.id)
+      : manual.extension === 'present' || manual.extension === 'checking');
   // Only a first sync not yet started asks how far back
   const asks = syncNow && lastSyncedAt === null && sync === null;
   const [scope, setScope] = useState<SyncScopeChoice | null>(null);

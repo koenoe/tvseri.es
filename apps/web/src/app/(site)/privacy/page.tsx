@@ -121,9 +121,10 @@ export default function PrivacyPage() {
                 (or the site’s own, while it has half an hour left), which
                 profile is open, the country Disney+ says you’re in and whether
                 it’s a kids profile. Your own sign-in stays in your browser, and
-                we delete that token when the sync ends. It asks you to press
-                Continue first unless this browser connected Disney+ to the same
-                tvseri.es account before.
+                we delete that token when the sync ends (or the night it runs
+                out, if no sync ran). It asks you to press Continue first unless
+                this browser connected Disney+ to the same tvseri.es account
+                before.
               </li>
               <li>
                 We check the sign-in works, encrypt what we keep of it (the

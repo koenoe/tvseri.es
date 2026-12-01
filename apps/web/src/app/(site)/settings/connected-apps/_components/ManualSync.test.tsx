@@ -387,4 +387,10 @@ describe('Sync now through the extension', () => {
     );
     expect(handedOver()).toEqual([]);
   });
+
+  // Connect again leads; the server's own Sync now has no session to read
+  it('offers no Sync now while Disney+ has signed the link out', async () => {
+    await show({ ...SYNCED, status: 'signed-out' });
+    expect(syncButtons()).toHaveLength(0);
+  });
 });

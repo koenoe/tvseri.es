@@ -290,18 +290,65 @@ const readAllPages = async <K extends keyof WatchedItem>(
   return allItems;
 };
 
+type EpisodeCode = Readonly<{ seasonNumber: number; episodeNumber: number }>;
+
+const EPISODE_CODE = ['seasonNumber', 'episodeNumber'] as const;
+
+/**
+ * One show's items by season, then episode, by their numbers: the keys pad
+ * to three digits, so key order puts a stored E1000 before E101 (and S1000
+ * before S101). The numbers are read for the sort even when `attributes`
+ * leaves them out, and dropped again.
+ */
+const inEpisodeOrder = async <T extends object>(
+  attributes: ReadonlyArray<keyof WatchedItem> | undefined,
+  read: (
+    attributes: ReadonlyArray<keyof WatchedItem> | undefined,
+  ) => Promise<ReadonlyArray<T>>,
+  direction: 'asc' | 'desc',
+): Promise<T[]> => {
+  const missing = attributes
+    ? EPISODE_CODE.filter((name) => !attributes.includes(name))
+    : [];
+  const items = await read(attributes && [...attributes, ...missing]);
+  const sign = direction === 'asc' ? 1 : -1;
+  const code = (item: T) => item as unknown as Partial<EpisodeCode>;
+  return [...items]
+    .sort(
+      (a, b) =>
+        sign *
+        ((code(a).seasonNumber ?? 0) - (code(b).seasonNumber ?? 0) ||
+          (code(a).episodeNumber ?? 0) - (code(b).episodeNumber ?? 0)),
+    )
+    .map((item) =>
+      missing.length === 0
+        ? item
+        : (Object.fromEntries(
+            Object.entries(item).filter(
+              ([name]) => !(missing as ReadonlyArray<string>).includes(name),
+            ),
+          ) as T),
+    );
+};
+
+/** One show's watched items, the furthest episode first */
 export const getAllWatchedForTvSeries = <
   K extends keyof WatchedItem = keyof WatchedItem,
 >(
   input: SeriesInput & AttributesOption<K>,
 ) =>
-  readAllPages<K>({
-    ...seriesKeyCondition(input),
-    ...(input.attributes && projection(input.attributes)),
-    Limit: 1000,
-    ScanIndexForward: false,
-    TableName: Resource.Watched.name,
-  });
+  inEpisodeOrder(
+    input.attributes,
+    (attributes) =>
+      readAllPages<K>({
+        ...seriesKeyCondition(input),
+        ...(attributes && projection(attributes)),
+        Limit: 1000,
+        ScanIndexForward: false,
+        TableName: Resource.Watched.name,
+      }),
+    'desc',
+  );
 
 /**
  * How many regular episodes (season 1 and up, so specials never count) of a
@@ -523,9 +570,9 @@ export const getWatchedBySeries = async (
 };
 
 /**
- * The watched episodes of one season, as stored minus the keys: every page,
- * so a scope mark never rewrites, and a scope unmark never leaves, an
- * episode past the first page of a long daily season.
+ * The watched episodes of one season, first to last, as stored minus the
+ * keys: every page, so a scope mark never rewrites, and a scope unmark never
+ * leaves, an episode past the first page of a long daily season.
  */
 export const getWatchedForSeason = async <
   K extends keyof WatchedItem = keyof WatchedItem,
@@ -536,17 +583,22 @@ export const getWatchedForSeason = async <
       seasonNumber: number;
     }>,
 ) => {
-  const items = await queryAll<Pick<WatchedItem, K>>({
-    ...(input.attributes && projection(input.attributes)),
-    ExpressionAttributeValues: marshall({
-      ':pk': seriesIndexPk(input.userId, input.tvSeriesId),
-      ':season': seasonIndexPrefix(input.seasonNumber),
-    }),
-    IndexName: 'gsi1',
-    KeyConditionExpression: 'gsi1pk = :pk AND begins_with(gsi1sk, :season)',
-    Limit: 1000,
-    TableName: Resource.Watched.name,
-  });
+  const items = await inEpisodeOrder(
+    input.attributes,
+    (attributes) =>
+      queryAll<Pick<WatchedItem, K>>({
+        ...(attributes && projection(attributes)),
+        ExpressionAttributeValues: marshall({
+          ':pk': seriesIndexPk(input.userId, input.tvSeriesId),
+          ':season': seasonIndexPrefix(input.seasonNumber),
+        }),
+        IndexName: 'gsi1',
+        KeyConditionExpression: 'gsi1pk = :pk AND begins_with(gsi1sk, :season)',
+        Limit: 1000,
+        TableName: Resource.Watched.name,
+      }),
+    'asc',
+  );
   return items.map(toWatchedItemResponse);
 };
 

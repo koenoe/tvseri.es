@@ -13,8 +13,10 @@ import { db } from '../../../../test/db';
 import { batchWrite } from '../batch';
 import {
   deleteWatchedItems,
+  getAllWatchedForTvSeries,
   getMarksByProvider,
   getWatchedCount,
+  getWatchedForSeason,
   getWatchedFrom,
   putWatchedItems,
   type WatchedPut,
@@ -108,6 +110,50 @@ const put = (
   userId: USER,
   watchedAt: Date.UTC(2025, 0, 1),
   ...extra,
+});
+
+// The keys pad to three digits, so a stored E1000 sorts before E101: the
+// readers order by the numbers, not the keys (stored keys stay as they are)
+describe('one show’s episodes, in episode order past three digits', () => {
+  it('newest first for the show, first to last for a season', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.uniqueArray(
+          fc.tuple(
+            fc.integer({ max: 1200, min: 1 }),
+            fc.integer({ max: 1500, min: 1 }),
+          ),
+          { maxLength: 30, minLength: 1, selector: ([s, e]) => `${s}:${e}` },
+        ),
+        async (episodes) => {
+          db.reset();
+          await putWatchedItems(episodes.map(([s, e]) => put(s, e)));
+          const code = (item: {
+            seasonNumber: number;
+            episodeNumber: number;
+          }) => [item.seasonNumber, item.episodeNumber];
+          const byNumber = [...episodes].sort(
+            ([s1, e1], [s2, e2]) => s1 - s2 || e1 - e2,
+          );
+          const show = await getAllWatchedForTvSeries({
+            tvSeriesId: 42,
+            userId: USER,
+          });
+          expect(show.map(code)).toEqual([...byNumber].reverse());
+          const [firstSeason] = byNumber[0] ?? [1];
+          const season = await getWatchedForSeason({
+            seasonNumber: firstSeason,
+            tvSeriesId: 42,
+            userId: USER,
+          });
+          expect(season.map(code)).toEqual(
+            byNumber.filter(([s]) => s === firstSeason),
+          );
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
 });
 
 describe('putWatchedItems (marking-14, marking-15)', () => {

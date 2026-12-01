@@ -108,7 +108,7 @@ describe('consumers: GET /duration', () => {
     expect(cacheControl).toContain('s-maxage=604800');
     expect(body.tiles[0]?.preview.map((s) => s.id)).toEqual([1]);
     expect(db.dump('Cache').map((item) => String(item.pk))).toContainEqual(
-      expect.stringMatching(/^CACHE#duration:v4:tiles:v6:\d{4}-\d{2}-\d{2}$/),
+      expect.stringMatching(/^CACHE#duration:v4:tiles:v7:\d{4}-\d{2}-\d{2}$/),
     );
     // The sample's first page gives the number of such shows: asked once
     const samplePageOne = requestedUrls().filter(
@@ -191,19 +191,20 @@ describe('consumers: GET /duration', () => {
     expect((await get('/duration/long-haul?page=501')).status).toBe(400);
   });
 
-  it('previews Under 6 hours with its ended miniseries, best liked first', async () => {
+  it('previews Under 6 hours with its most watched ended miniseries, in TMDB’s popularity order', async () => {
     onTmdb('/discover/tv', ids(4), { query: { 'vote_count.gte': '200' } });
     onTmdb('/discover/tv', ids(1, 2, 3), { query: { with_type: '2' } });
     onTmdb('/discover/tv', ids(4), { query: { with_status: '3' } });
     show(1, { minutes: 50, seasons: [6] }); // 300, ended
-    show(2, { minutes: 60, seasons: [4] }); // 240, ended, higher vote_average
+    show(2, { minutes: 60, seasons: [4] }); // 240, ended, better liked
     show(3, { minutes: 90, seasons: [8] }); // too long
     show(4, { seasons: [10, 10] });
 
     const { body } = await get<DurationTiles>('/duration');
 
     expect(body.tiles[0]?.bucket).toBe('under-6-hours');
-    expect(body.tiles[0]?.preview.map((s) => s.id)).toEqual([2, 1]);
+    // the query's own order (popularity), not the better liked first
+    expect(body.tiles[0]?.preview.map((s) => s.id)).toEqual([1, 2]);
   });
 });
 

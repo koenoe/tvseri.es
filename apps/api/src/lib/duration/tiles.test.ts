@@ -92,7 +92,8 @@ describe('fetchDurationTiles', () => {
     const tile = tiles.find((entry) => entry.bucket === 'under-6-hours');
 
     expect(tile?.exact).toBe(true);
-    expect(tile?.preview.map((show) => show.id)).toEqual([2, 1]);
+    // most watched first (the query's order), though 2 is the better liked
+    expect(tile?.preview.map((show) => show.id)).toEqual([1, 2]);
   });
 });
 
@@ -113,7 +114,7 @@ describe('fetchDurationTiles previews (never an empty tile)', () => {
         facts: new Map(
           ids.map((id) => [
             id,
-            // the three best rated have no backdrop, the fourth has one
+            // the three most watched have no backdrop, the fourth has one
             facts(id, {
               backdropPath: id === 4 ? '/b4.jpg' : null,
               voteAverage: 10 - id,

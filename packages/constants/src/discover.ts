@@ -13,7 +13,7 @@ export const hasEnoughPosters = (count: number): boolean =>
  * request URL, so a change in what the tiles pick reaches past the CDN's
  * week-long copy of `GET /duration` as well as the API's daily one.
  */
-export const DURATION_TILES_VERSION = 6;
+export const DURATION_TILES_VERSION = 7;
 
 /**
  * TMDB discover stops counting at 20,001 results: a show count at the cap

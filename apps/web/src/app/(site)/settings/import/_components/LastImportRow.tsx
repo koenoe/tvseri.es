@@ -1,5 +1,6 @@
 import { plural } from '@tvseri.es/utils';
 import Button from '@/components/ui/button/Button';
+import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   clockGlyph,
   downloadGlyph,
@@ -7,6 +8,7 @@ import {
   undoGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import cn from '@/lib/cn';
 
 import LocalMoment from '../../_components/LocalMoment';
 import type { UndoableImport } from '../_lib/lastImport';
@@ -24,6 +26,12 @@ const LAST_IMPORT_ID = 'last-import';
  * was left, or ran before a reload). Built from the
  * result's quiet "Undo import" and the undone card's surface.
  */
+/** A card with a row's padding: one line of its own, 24 by 16 */
+const ROW = cn(
+  'relative grid scroll-mt-24 grid-cols-[16px_minmax(0,1fr)] items-start gap-x-4 gap-y-2 px-6 py-4 md:grid-cols-[16px_minmax(0,1fr)_auto] md:items-center',
+  CARD_SURFACE,
+);
+
 export default function LastImportRow({
   last,
   onUndo,
@@ -37,10 +45,7 @@ export default function LastImportRow({
   const label = undoing ? 'Undoing…' : 'Undo import';
   return (
     // `#last-import`: History's CSV tag lands here, ringed once
-    <div
-      className="relative grid scroll-mt-24 grid-cols-[16px_minmax(0,1fr)] items-start gap-x-4 gap-y-2 rounded-16 bg-white/4 px-6 py-4 md:grid-cols-[16px_minmax(0,1fr)_auto] md:items-center"
-      id={LAST_IMPORT_ID}
-    >
+    <div className={ROW} id={LAST_IMPORT_ID}>
       <ArrivalFlash id={LAST_IMPORT_ID} />
       <Icon
         className="text-white/60 max-md:mt-1"

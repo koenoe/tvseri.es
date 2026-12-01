@@ -1,5 +1,6 @@
 import { hasEnoughPosters } from '@tvseri.es/constants';
 import { formatRuntime, plural } from '@tvseri.es/utils';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   calendarGlyph,
   clockGlyph,
@@ -13,6 +14,7 @@ import RowHeader from '@/components/ui/row/RowHeader';
 import PosterArt from '@/components/ui/tile/PosterArt';
 import TileLink from '@/components/ui/tile/TileLink';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
+import cn from '@/lib/cn';
 import showPath from '@/lib/routing/showPath';
 import type { StartPick } from '../data/whereToStart';
 import SeenNote from './SeenNote';
@@ -24,6 +26,12 @@ const KICKER: Readonly<Record<StartPick['kind'], string>> = {
   night: 'A night',
   weekend: 'A weekend',
 };
+
+const START_CARD = cn(
+  'grid h-full grid-cols-[72px_minmax(0,1fr)] items-start gap-4 transition-colors duration-200 hover:bg-white/7 md:grid-cols-[96px_minmax(0,1fr)] md:gap-6',
+  CARD_SURFACE,
+  CARD_PAD,
+);
 
 const SIZES = '(min-width: 768px) 96px, 72px';
 
@@ -108,11 +116,7 @@ function StartCard({
   // The phone's country card: year and network only (the length is desktop's)
   const lengthClass = second === 'network' ? 'max-md:hidden' : undefined;
   return (
-    <TileLink
-      aria-label={label}
-      className="grid h-full grid-cols-[72px_minmax(0,1fr)] items-start gap-4 rounded-16 bg-white/4 p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] transition-colors duration-200 hover:bg-white/7 md:grid-cols-[96px_minmax(0,1fr)] md:gap-6 md:p-6"
-      href={href}
-    >
+    <TileLink aria-label={label} className={START_CARD} href={href}>
       <span className="block [--tile-radius:8px]">
         <PosterArt
           // near the top of a landing: often the LCP image

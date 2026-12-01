@@ -3,6 +3,7 @@
 import { type KeyboardEvent, useId, useRef } from 'react';
 import SwapIn from '@/components/motion/SwapIn';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import cn from '@/lib/cn';
 import NumberedSteps, {
   type NumberedStepsLayout,
@@ -15,6 +16,7 @@ import { SEGMENT_BASE, SEGMENTED } from './styles';
  * The importer's segmented control; on a phone it spans the card and its
  * labels stay on one line at 13px (at 360 "Prime / Video" hung out of it)
  */
+const HELP_CARD = cn('flex flex-col gap-4', CARD_SURFACE, CARD_PAD);
 const TABS = cn(SEGMENTED, 'max-md:self-stretch');
 /**
  * A tab reaches 10px up only (40px to the pointer): above is the card's
@@ -79,7 +81,7 @@ export default function HelpCard({
   const tabLabelId = tabId(tab);
 
   return (
-    <div className="flex flex-col gap-4 rounded-16 bg-white/4 p-6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] max-md:p-6">
+    <div className={HELP_CARD}>
       <div className="flex items-center justify-between gap-4 max-md:flex-col max-md:items-start">
         <b className="text-body font-semibold">Where do I get my file?</b>
         <div

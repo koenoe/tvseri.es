@@ -2,6 +2,7 @@
 
 import { catchError, type ErrorInfo } from 'next/error';
 import { type ReactNode, useCallback, useTransition } from 'react';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   didNotLoad,
   REST_IS_FINE,
@@ -13,6 +14,7 @@ import type {
 } from '@/components/ui/failed/failedLooks';
 import { warningGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import cn from '@/lib/cn';
 
 type Props = Readonly<{
   /**
@@ -30,7 +32,11 @@ type Props = Readonly<{
  */
 const SETTINGS_FAILED: FailedLook = {
   body: 'text-meta text-white/60',
-  box: 'absolute inset-0 flex flex-col items-start justify-center gap-3 rounded-16 bg-white/4 p-6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] md:flex-row md:items-center md:justify-start md:gap-6',
+  box: cn(
+    'absolute inset-0 flex flex-col items-start justify-center gap-3 md:flex-row md:items-center md:justify-start md:gap-6',
+    CARD_SURFACE,
+    CARD_PAD,
+  ),
   text: 'flex min-w-0 flex-col gap-1 md:flex-1',
   title: 'text-body-sm font-semibold text-white',
 };

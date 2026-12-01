@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Badge from '@/components/ui/button/Badge';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import Dot from '@/components/ui/lane/Dot';
 import cn from '@/lib/cn';
 
@@ -30,11 +31,13 @@ export function DataCard({
   isNew?: boolean;
   title: string;
 }>) {
+  // the danger card keeps the surface's shape and swaps its fill and ring
   const classes = cn(
-    'flex flex-col gap-6 rounded-16 p-6',
-    danger
-      ? 'bg-[rgb(255_90_90/0.03)] shadow-[inset_0_0_0_1px_rgb(255_120_120/0.22)]'
-      : 'bg-white/4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]',
+    'flex flex-col gap-6',
+    CARD_SURFACE,
+    CARD_PAD,
+    danger &&
+      'bg-[rgb(255_90_90/0.03)] shadow-[inset_0_0_0_1px_rgb(255_120_120/0.22)]',
   );
   return (
     <section className={classes}>

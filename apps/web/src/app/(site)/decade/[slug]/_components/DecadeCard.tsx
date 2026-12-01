@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import MarkControl from '@/components/marking/MarkControl';
 import CrossFade from '@/components/motion/CrossFade';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   calendarGlyph,
   seasonGlyph,
@@ -9,6 +10,7 @@ import {
 } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
+import cn from '@/lib/cn';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
 
@@ -75,16 +77,18 @@ export function DecadeCardActions({ show, states }: Actions) {
  * Under the treemap on desktop: the card for the selected tile. The card
  * stays; a newly picked show's words cross-fade in its place (`CrossFade`)
  */
+const CARD = cn(
+  'mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 max-md:hidden',
+  CARD_SURFACE,
+  CARD_PAD,
+);
+
 export default function DecadeCard({
   show,
   states,
 }: Readonly<{ show: Show; states: ControlStatesRead }>) {
   return (
-    <div
-      aria-live="polite"
-      className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 rounded-16 bg-white/4 px-8 py-6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] max-md:hidden"
-      data-slot="decade-card"
-    >
+    <div aria-live="polite" className={CARD} data-slot="decade-card">
       <CrossFade frame="min-w-0" swapKey={show.id}>
         <DecadeCardText show={show} />
       </CrossFade>

@@ -1,7 +1,10 @@
 import ButtonLink from '@/components/ui/button/ButtonLink';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { arrowLeftGlyph } from '@/components/ui/icon/glyphs';
 import { PAGE_COLUMN } from '@/components/ui/page/pageColumn';
 import { TitleGhost } from '@/components/ui/row/RowGhosts';
+
+import cn from '@/lib/cn';
 
 import PerBreakpoint from './PerBreakpoint';
 
@@ -21,6 +24,12 @@ type Props = Readonly<{
  * and only "Back to Discover" (no search button). A row
  * on desktop, stacked on a phone.
  */
+const CARD = cn(
+  'flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between md:gap-8',
+  CARD_SURFACE,
+  CARD_PAD,
+);
+
 export default function LandingEndCard({
   line,
   phoneTitle,
@@ -34,7 +43,7 @@ export default function LandingEndCard({
       aria-label={titleGhost ? undefined : title}
       className={PAGE_COLUMN}
     >
-      <div className="flex flex-col items-start gap-4 rounded-16 bg-white/4 p-5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] md:flex-row md:items-center md:justify-between md:gap-8 md:p-8">
+      <div className={CARD}>
         <div className="flex flex-col">
           <p className="text-title-3 text-white">
             {titleGhost ? (

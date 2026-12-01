@@ -1,7 +1,7 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
 import type { ChangeEvent } from 'react';
-
 import ExitGrid from '@/components/motion/ExitGrid';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import ExpandButton, {
   type ExpandLayout,
 } from '@/components/ui/fold/ExpandButton';
@@ -15,8 +15,11 @@ import type { Rest } from '../_lib/popular';
 import ServiceTile from './ServiceTile';
 
 /** The card's box, header and tile grid: the placeholder takes the same */
-export const POPULAR_CARD_CLASS =
-  'flex flex-col gap-6 rounded-16 bg-white/4 p-6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]';
+export const POPULAR_CARD_CLASS = cn(
+  'flex flex-col gap-6',
+  CARD_SURFACE,
+  CARD_PAD,
+);
 export const POPULAR_HEAD_CLASS = '-mb-2 flex flex-wrap items-center gap-3';
 /** The dot and the title stay together; the title wraps before it leaves its dot */
 export const POPULAR_TITLE_CLASS = 'flex min-w-0 items-center gap-3';

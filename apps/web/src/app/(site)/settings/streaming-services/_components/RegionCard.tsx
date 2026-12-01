@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 
 import Button from '@/components/ui/button/Button';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { searchGlyph } from '@/components/ui/icon/glyphs';
 import cn from '@/lib/cn';
 
@@ -11,8 +12,11 @@ import Flag from './Flag';
  * flag, name and Change on the first row, the line under them at the card's
  * full width (beside the flag and Change it took five lines and the name two).
  */
-export const REGION_CARD_CLASS =
-  'flex items-center gap-4 rounded-18 bg-white/4 p-6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:gap-y-3';
+export const REGION_CARD_CLASS = cn(
+  'flex items-center gap-4 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:gap-y-3',
+  CARD_SURFACE,
+  CARD_PAD,
+);
 /** The name and line's column, dissolved into the card's grid on a phone */
 export const REGION_TEXT_CLASS =
   'flex min-w-0 flex-1 flex-col gap-2 max-md:contents';

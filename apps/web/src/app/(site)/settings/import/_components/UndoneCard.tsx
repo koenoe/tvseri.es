@@ -1,6 +1,13 @@
 import Button from '@/components/ui/button/Button';
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { historyGlyph } from '@/components/ui/icon/glyphs';
+import cn from '@/lib/cn';
 
+const CARD = cn(
+  'flex flex-col items-start gap-3 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2',
+  CARD_SURFACE,
+  CARD_PAD,
+);
 const HEAD = 'Import undone';
 const LINE =
   'Everything it added is gone. Episodes you had marked before are untouched.';
@@ -45,11 +52,7 @@ export default function UndoneCard({
   // Focusable only to hold the focus when there's no Start again
   const tabIndex = onStartAgain ? undefined : -1;
   return (
-    <div
-      className="flex flex-col items-start gap-3 rounded-16 bg-white/4 p-8 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
-      ref={takeLostFocus}
-      tabIndex={tabIndex}
-    >
+    <div className={CARD} ref={takeLostFocus} tabIndex={tabIndex}>
       <b className="text-title-3">{HEAD}</b>
       <span className="text-body-sm text-white/60">{LINE}</span>
       {onStartAgain ? (

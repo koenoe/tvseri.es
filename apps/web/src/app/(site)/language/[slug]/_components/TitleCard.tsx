@@ -3,6 +3,7 @@
 import { type CSSProperties, memo } from 'react';
 import CrossFade from '@/components/motion/CrossFade';
 import { LATE_FADE } from '@/components/motion/lateFade';
+import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   calendarGlyph,
   variantFilmStripGlyph,
@@ -21,6 +22,11 @@ import { cardTitles, type Script, type TitleCard } from '../_data/language';
 const OTHER_LINE = 'mt-1 block truncate text-meta text-white/60 md:mt-2';
 
 /** The Watched label's corner (it arrives after the first paint: fades in) */
+/** The card's own padding and height; its radius is the card's 16 on a phone too */
+const WALL_CARD = cn(
+  'relative flex h-full min-h-33 flex-col overflow-hidden px-4 pt-5 pb-3.5 transition-colors duration-200 hover:bg-white/8 md:min-h-48 md:px-6 md:pt-7 md:pb-5',
+  CARD_SURFACE,
+);
 const LABEL_CORNER = cn('absolute top-4 right-4', LATE_FADE);
 
 type Props = Readonly<{
@@ -47,11 +53,7 @@ function TitleWallCard({ card, lang, script }: Props) {
   const href = showPath(card.id, card.slug);
   return (
     <li>
-      <TileLink
-        className="relative flex h-full min-h-33 flex-col overflow-hidden rounded-14 bg-white/4 px-4 pt-5 pb-3.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] transition-colors duration-200 hover:bg-white/8 md:min-h-48 md:rounded-16 md:px-6 md:pt-7 md:pb-5"
-        data-slot="wall-card"
-        href={href}
-      >
+      <TileLink className={WALL_CARD} data-slot="wall-card" href={href}>
         <span
           aria-hidden
           className="absolute inset-x-0 top-0 h-1"

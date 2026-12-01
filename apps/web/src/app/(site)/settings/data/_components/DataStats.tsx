@@ -1,6 +1,8 @@
 import { formatGrouped } from '@tvseri.es/utils';
 import type { ReactNode } from 'react';
 
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
+import cn from '@/lib/cn';
 import { SHOWS_WATCHED_LABEL } from '@/lib/profile/counts';
 
 import {
@@ -11,6 +13,8 @@ import {
 import { getSettingsViewer } from '../../_data/session';
 
 const DASH = '–';
+
+const STAT = cn('flex flex-col gap-1', CARD_SURFACE, CARD_PAD);
 
 /** The four tiles' labels, in order: static, so the placeholder shows them */
 export const STATS_LABELS = [
@@ -26,7 +30,7 @@ export function Tile({
   value,
 }: Readonly<{ label: string; value: ReactNode }>) {
   return (
-    <div className="flex flex-col gap-1 rounded-16 bg-white/4 p-6">
+    <div className={STAT}>
       <b className="text-numeral tabular-nums">{value}</b>
       <span className="text-meta text-white/60">{label}</span>
     </div>

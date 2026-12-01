@@ -1,3 +1,6 @@
+import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
+import cn from '@/lib/cn';
+
 /**
  * The Profile editor's layout, shared by the editor and its placeholder
  * (`ProfileSkeleton`). The preview comes first in the document, as it shows
@@ -15,5 +18,8 @@ export const EDITOR_GRID =
 export const PREVIEW_CELL = 'flex flex-col gap-3 lg:col-start-2 lg:row-start-1';
 
 /** The form card: from lg the left-hand column */
-export const FORM_CARD =
-  'flex flex-col gap-4 rounded-16 bg-white/4 p-6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] md:gap-6 lg:col-start-1 lg:row-start-1';
+export const FORM_CARD = cn(
+  'flex flex-col gap-4 md:gap-6 lg:col-start-1 lg:row-start-1',
+  CARD_SURFACE,
+  CARD_PAD,
+);

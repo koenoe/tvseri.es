@@ -136,7 +136,7 @@ test.describe('discover hub (/discover)', () => {
     // Country and language as two lists, Network as a strip of logos
     await expect(
       section(page, 'Country and language')
-        .getByRole('link', { name: /^All [\d,]+ countries$/ })
+        .getByRole('link', { exact: true, name: 'All countries' })
         .filter({ visible: true }),
     ).toHaveAttribute('href', '/country');
     await expect(

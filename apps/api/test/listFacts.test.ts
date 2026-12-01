@@ -29,7 +29,7 @@ const setup = () => {
       type: 'Miniseries',
     },
     id: 1,
-    seasons: [{ airDate: '2026-01-01', episodes: 6 }],
+    seasons: [{ airDate: '2026-01-01', episodes: 6, runtime: 60 }],
   });
   fakeShow({
     id: 2,
@@ -92,7 +92,8 @@ describe('?include=facts on list reads (Favourites accordion)', () => {
           renewedSeason: null,
           seasonCount: 2,
           status: 'Returning Series',
-          totalRuntime: null,
+          // 12 episodes of 30 minutes, the unaired ones included
+          totalRuntime: 360,
           type: null,
         }),
       ],

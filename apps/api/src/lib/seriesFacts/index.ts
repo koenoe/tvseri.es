@@ -1,15 +1,16 @@
 import type {
   SeriesFacts,
   SeriesFactsEpisode,
+  SeriesRuntimes,
   TmdbTvSeries,
 } from '@tvseri.es/schemas';
-import { firstEpisodeNumbers, toSlug } from '@tvseri.es/utils';
+import { firstEpisodeNumbers, minutesFor, toSlug } from '@tvseri.es/utils';
 
 import { getCacheEntries, setCacheItems } from '@/lib/db/cache';
 import { loadMissingAndStale } from '@/lib/db/cache/loadMissingAndStale';
 import { claim } from '@/lib/db/cache/singleFlight';
 import { hasTimeForAnother } from '@/lib/deadline';
-import { fetchRawTvSeries } from '@/lib/tmdb/series';
+import { fetchTvSeriesWithRuntimes } from '@/lib/tmdb/seasons';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
@@ -68,7 +69,32 @@ const average = (values: ReadonlyArray<number>) =>
     ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
     : null;
 
-const toSeriesFacts = (series: TmdbTvSeries): SeriesFacts => {
+/**
+ * The series' length by the rule every "time left" uses (`minutesFor`): each
+ * episode's own runtime, else its season's mean, else the series' average.
+ * Never one runtime times the count: a show's last episode is often a long
+ * finale (The Wire's 93 minutes made its 60 hours 94).
+ */
+const totalOf = (
+  seasons: SeriesFacts['seasons'],
+  runtimes: SeriesRuntimes,
+  seriesAverage: number | null,
+) =>
+  minutesFor(
+    seasons.flatMap((season) =>
+      Array.from({ length: season.episodeCount }, (_, index) => ({
+        episode: (season.firstEpisodeNumber ?? 1) + index,
+        season: season.seasonNumber,
+      })),
+    ),
+    runtimes,
+    seriesAverage,
+  );
+
+const toSeriesFacts = (
+  series: TmdbTvSeries,
+  runtimes: SeriesRuntimes,
+): SeriesFacts => {
   const lastEpisodeToAir = toEpisode(series.last_episode_to_air);
   const nextEpisodeToAir = toEpisode(series.next_episode_to_air);
   const counted = (series.seasons ?? [])
@@ -91,7 +117,14 @@ const toSeriesFacts = (series: TmdbTvSeries): SeriesFacts => {
     (sum, season) => sum + season.episodeCount,
     0,
   );
+  // The episodes' own runtimes first: TMDB's typical runtime is often
+  // missing, and the last episode alone may be a long finale
   const episodeRuntime =
+    average(
+      Object.values(runtimes)
+        .flat()
+        .filter((runtime) => runtime > 0),
+    ) ??
     average((series.episode_run_time ?? []).filter((runtime) => runtime > 0)) ??
     (lastEpisodeToAir?.runtime || null);
 
@@ -118,8 +151,7 @@ const toSeriesFacts = (series: TmdbTvSeries): SeriesFacts => {
     slug: toSlug(series.name ?? '', series.languages?.[0]),
     status: series.status ?? 'Ended',
     title: series.name ?? '',
-    totalRuntime:
-      episodeRuntime === null ? null : episodeRuntime * numberOfEpisodes,
+    totalRuntime: totalOf(seasons, runtimes, episodeRuntime),
     type: series.type ?? null,
     voteAverage: series.vote_average ?? 0,
     voteCount: series.vote_count ?? 0,
@@ -140,10 +172,17 @@ const readCached = async (ids: ReadonlyArray<number>) =>
     return new Map<string, Readonly<{ value: CachedFacts | null }>>();
   });
 
-/** One TMDB details call; undefined for a show TMDB doesn't know */
-const fetchFacts = async (id: number) => {
-  const series = await fetchRawTvSeries(id);
-  return series ? toSeriesFacts(series) : undefined;
+/**
+ * One TMDB call with the episode runtimes appended (more only for seasons
+ * it can't carry); `stored`, the facts already kept, names the seasons to
+ * append. Undefined for a show TMDB doesn't know.
+ */
+const fetchFacts = async (id: number, stored?: SeriesFacts | null) => {
+  const found = await fetchTvSeriesWithRuntimes(
+    id,
+    stored?.seasons.map((season) => season.seasonNumber),
+  );
+  return found ? toSeriesFacts(found.series, found.runtimes) : undefined;
 };
 
 const store = async (found: ReadonlyArray<SeriesFacts>, now: number) => {
@@ -202,7 +241,7 @@ export const getSeriesFactsReport = async (
     missing.map((id) =>
       limit(async () => {
         try {
-          return await fetchFacts(id);
+          return await fetchFacts(id, cached.get(cacheKey(id))?.value);
         } catch (error) {
           // Stale if error: older facts still stored beat a missing show;
           // they aren't stored again
@@ -307,7 +346,7 @@ export const getSeriesFacts = async (
         return undefined;
       }
       try {
-        return await fetchFacts(id);
+        return await fetchFacts(id, cached.get(cacheKey(id))?.value);
       } catch (error) {
         // A missing show stays absent; a stale one keeps its entry
         logWarn(`Series facts fetch failed for ${id}`, error);

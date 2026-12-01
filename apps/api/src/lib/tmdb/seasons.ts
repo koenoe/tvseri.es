@@ -109,6 +109,49 @@ const toSeason = (response: TmdbTvSeriesSeason): Season => {
   };
 };
 
+type AppendedSeasons = Readonly<
+  Partial<
+    Record<
+      `season/${number}`,
+      Readonly<{
+        episodes?: ReadonlyArray<
+          Readonly<{ episode_number: number; runtime?: number | null }>
+        >;
+      }>
+    >
+  >
+>;
+
+/**
+ * The runtimes of the seasons a `/tv/:id` answer carries appended (0 where
+ * TMDB has none), index = episode number − 1. A season it left out (one the
+ * show doesn't have, or a sub-request TMDB dropped) is absent.
+ */
+const runtimesFrom = (
+  page: AppendedSeasons | undefined,
+  numbers: ReadonlyArray<number>,
+) => {
+  const runtimes: Record<number, number[]> = {};
+  for (const number of numbers) {
+    const episodes = page?.[`season/${number}`]?.episodes;
+    if (!episodes) {
+      continue;
+    }
+    const length = Math.max(
+      0,
+      ...episodes.map((episode) => episode.episode_number),
+    );
+    const minutes = Array.from({ length }, () => 0);
+    for (const episode of episodes) {
+      if (episode.episode_number > 0) {
+        minutes[episode.episode_number - 1] = episode.runtime ?? 0;
+      }
+    }
+    runtimes[number] = minutes;
+  }
+  return runtimes;
+};
+
 /**
  * Every regular season's episode runtimes in minutes (0 where TMDB has
  * none), by season number, index = episode number − 1: the show page's time
@@ -131,29 +174,60 @@ export async function fetchTvSeriesRuntimes(
       .map((season) => season.season_number)
       .filter((number) => number > 0);
   }
-  const all = numbers;
-  const chunks = chunk(all, APPEND_LIMIT);
+  const chunks = chunk(numbers, APPEND_LIMIT);
   const pages = await Promise.all(
     chunks.map((seasonNumbers) => fetchWithSeasons(id, seasonNumbers)),
   );
   const runtimes: Record<number, number[]> = {};
   for (const [index, seasonNumbers] of chunks.entries()) {
+    const found = runtimesFrom(pages[index], seasonNumbers);
+    // A season the answer left out still has its (empty) entry
     for (const number of seasonNumbers) {
-      const episodes = pages[index]?.[`season/${number}`]?.episodes ?? [];
-      const length = Math.max(
-        0,
-        ...episodes.map((episode) => episode.episode_number),
-      );
-      const minutes = Array.from({ length }, () => 0);
-      for (const episode of episodes) {
-        if (episode.episode_number > 0) {
-          minutes[episode.episode_number - 1] = episode.runtime ?? 0;
-        }
-      }
-      runtimes[number] = minutes;
+      runtimes[number] = found[number] ?? [];
     }
   }
   return runtimes;
+}
+
+/** The seasons a first read appends blind: TMDB leaves out the ones a show lacks */
+const FIRST_SEASONS = Array.from({ length: APPEND_LIMIT - 1 }, (_, i) => i + 1);
+
+/**
+ * A show's details (with its external ids) and every regular season's
+ * episode runtimes, for the series facts: one `/tv/:id` call appending
+ * `external_ids` and up to 19 seasons, the ones `seasonNumbers` names (the
+ * stored facts' seasons), else seasons 1…19. Regular seasons the answer
+ * lists but didn't carry (a new one, past 19, numbered by year) take
+ * `fetchTvSeriesRuntimes`' calls. Undefined for an unknown show.
+ */
+export async function fetchTvSeriesWithRuntimes(
+  id: number,
+  seasonNumbers?: ReadonlyArray<number>,
+) {
+  const known = seasonNumbers?.filter((number) => number > 0) ?? [];
+  const appended = (known.length > 0 ? known : FIRST_SEASONS).slice(
+    0,
+    APPEND_LIMIT - 1,
+  );
+  const series = await tmdbFetch(`/3/tv/${id}`, {
+    append: [
+      'external_ids',
+      ...appended.map((number) => `season/${number}` as const),
+    ],
+  });
+  if (!series) {
+    return undefined;
+  }
+  const listed = (series.seasons ?? [])
+    .map((season) => season.season_number)
+    .filter((number) => number > 0);
+  const covered = new Set(appended);
+  const rest = listed.filter((number) => !covered.has(number));
+  const runtimes: SeriesRuntimes = {
+    ...runtimesFrom(series, appended),
+    ...(rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : {}),
+  };
+  return { runtimes, series };
 }
 
 type TmdbEpisodePerson = Readonly<{

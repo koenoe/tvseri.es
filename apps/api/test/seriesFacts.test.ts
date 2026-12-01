@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { getSeriesFacts, getSeriesFactsReport } from '@/lib/seriesFacts';
-import { onTmdb } from './fakeHttp';
+import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 
 describe('series facts', () => {
-  it('reads the facts of many shows: one TMDB call per show, cached after', async () => {
+  it('reads the facts of many shows, cached after', async () => {
     fakeShow({
       extra: {
         episode_run_time: [45, 55],
@@ -22,14 +22,14 @@ describe('series facts', () => {
     const first = await getSeriesFacts([87108, 999]);
     expect(first.get(999)).toBeUndefined();
     expect(first.get(87108)).toMatchObject({
-      episodeRuntime: 50,
+      episodeRuntime: 60,
       id: 87108,
       networks: [{ id: 49, name: 'HBO' }],
       numberOfEpisodes: 5,
       originCountries: ['US'],
       seasons: [{ episodeCount: 5, seasonNumber: 1 }],
       title: 'Chernobyl',
-      totalRuntime: 250,
+      totalRuntime: 300,
       type: 'Miniseries',
     });
 
@@ -79,11 +79,51 @@ describe('series facts', () => {
     ]);
   });
 
-  it('uses the last episode runtime when TMDB has no typical runtime', async () => {
+  it("sums the episodes' own runtimes, not one long finale times the count", async () => {
+    // The Wire-like: no typical runtime, a 93-minute series finale, an
+    // episode TMDB has no runtime for, and long specials that don't count
+    const sixty = (count: number) => Array.from({ length: count }, () => 60);
+    fakeShow({
+      extra: { episode_run_time: [] },
+      id: 1438,
+      seasons: [
+        { airDate: '2002-06-02', episodes: 13, runtime: 60 },
+        {
+          airDate: '2003-06-01',
+          episodes: 12,
+          runtimes: [60, 60, 0, ...sixty(9)],
+        },
+        { airDate: '2004-09-19', episodes: 12, runtime: 58 },
+        { airDate: '2006-09-10', episodes: 13, runtime: 60 },
+        { airDate: '2008-01-06', episodes: 10, runtimes: [...sixty(9), 93] },
+      ],
+      specials: { airDate: '2005-01-01', episodes: 2, runtime: 120 },
+    });
+    onTmdb('/tv/1438', {
+      ...(await (await fetch('https://api.themoviedb.org/3/tv/1438')).json()),
+      last_episode_to_air: {
+        air_date: '2008-03-09',
+        episode_number: 10,
+        id: 1,
+        runtime: 93,
+        season_number: 5,
+      },
+    });
+
+    const facts = (await getSeriesFacts([1438])).get(1438);
+    // 780 + 720 (the unknown one at its season's 60) + 696 + 780 + 633
+    expect(facts).toMatchObject({
+      episodeRuntime: 60,
+      numberOfEpisodes: 60,
+      totalRuntime: 3609,
+    });
+  });
+
+  it('falls back to the last episode runtime when TMDB has no episode runtimes', async () => {
     fakeShow({
       extra: { episode_run_time: [] },
       id: 1,
-      seasons: [{ airDate: '2019-05-06', episodes: 4, runtime: 30 }],
+      seasons: [{ airDate: '2019-05-06', episodes: 4, runtime: 0 }],
     });
     onTmdb('/tv/1', {
       ...(await (await fetch('https://api.themoviedb.org/3/tv/1')).json()),
@@ -100,6 +140,51 @@ describe('series facts', () => {
       episodeRuntime: 28,
       totalRuntime: 112,
     });
+  });
+
+  it('reads the runtimes in the details call, and seasons past 19 in one more', async () => {
+    fakeShow({
+      extra: { episode_run_time: [] },
+      id: 456,
+      seasons: Array.from({ length: 21 }, (_, index) => ({
+        airDate: `${1990 + index}-01-01`,
+        episodes: 2,
+        runtime: index < 19 ? 22 : 30,
+      })),
+    });
+    resetRequests();
+
+    const facts = (await getSeriesFacts([456])).get(456);
+    // 19 seasons × 2 × 22 + 2 × 2 × 30
+    expect(facts?.totalRuntime).toBe(956);
+    expect(
+      requestedUrls().map((url) => url.searchParams.get('append_to_response')),
+    ).toEqual([
+      [
+        'external_ids',
+        ...Array.from({ length: 19 }, (_, i) => `season/${i + 1}`),
+      ].join(','),
+      'season/20,season/21',
+    ]);
+  });
+
+  it('fails the read when the seasons past 19 cannot be read, rather than store a guess', async () => {
+    fakeShow({
+      id: 456,
+      seasons: Array.from({ length: 20 }, () => ({
+        airDate: '2000-01-01',
+        episodes: 2,
+      })),
+    });
+    onTmdb(
+      '/tv/456',
+      { status_message: 'boom' },
+      { query: { append_to_response: 'season/20' }, status: 500 },
+    );
+
+    const { facts, failed } = await getSeriesFactsReport([456]);
+    expect(facts.has(456)).toBe(false);
+    expect([...failed]).toEqual([456]);
   });
 
   it('reports the shows TMDB failed to answer apart from the ones it does not know', async () => {

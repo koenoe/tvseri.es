@@ -93,3 +93,14 @@ export const levelStep = (level: TasteLevel | null): number =>
 /** "59 shared series", beside the meter */
 export const sharedSeries = (count: number): string =>
   plural(count, 'shared series', 'shared series');
+
+/** "Super", "Very high"; null while the match has no level yet (under 5 shared shows) */
+export function levelLabel(level: TasteLevel | null): string | null {
+  return level ? LEVELS[level].word : null;
+}
+
+/** "Super match", "Very high match"; "No level yet" under 5 shared shows */
+export function levelLine(level: TasteLevel | null): string {
+  const label = levelLabel(level);
+  return label ? `${label} match` : 'No level yet';
+}

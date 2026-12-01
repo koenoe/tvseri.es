@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { HEAD_LINK } from '@/app/(site)/u/[username]/_lib/headLink';
 import SwapIn from '@/components/motion/SwapIn';
 import { pauseCircleGlyph } from '@/components/ui/icon/glyphs';
+import { HEAD_LINK } from '@/components/ui/link/headLink';
 import cn from '@/lib/cn';
 import { useHiddenShows, useSeriesViews } from '@/lib/marking/hooks';
 import CappedRows from '../../blocks/CappedRows';

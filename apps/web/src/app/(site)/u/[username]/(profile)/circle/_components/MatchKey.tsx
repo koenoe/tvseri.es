@@ -1,9 +1,6 @@
 import type { TasteLevel } from '@tvseri.es/schemas';
 
-import {
-  LEVELS,
-  STRONGEST_FIRST,
-} from '../../_components/visitor/match/levels';
+import { LEVELS, STRONGEST_FIRST } from '@/lib/circle/levels';
 import { CIRCLE_COPY } from '../../_lib/circleCopy';
 
 function KeyRow({ level }: Readonly<{ level: TasteLevel }>) {

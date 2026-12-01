@@ -1,9 +1,7 @@
 import type { WatchingNow } from '@tvseri.es/schemas';
-
+import { LINE } from '@/components/circle/rowBoxes';
 import { progressGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-
-import { LINE } from './rowBoxes';
 
 const WATCHING_LINE = `flex min-w-0 items-center gap-2 text-meta whitespace-nowrap text-white/80 ${LINE.watching}`;
 

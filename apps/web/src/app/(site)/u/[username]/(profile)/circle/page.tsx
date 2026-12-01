@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
+import { PAGE } from '@/components/circle/rowBoxes';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { readProfileCounts } from '@/lib/profile/counts';
-
 import Hole from '../_components/blocks/Hole';
 import SubpageHeader, {
   SUBPAGE_TITLE_ID,
@@ -16,7 +16,6 @@ import { CIRCLE_COPY, circleCounts, visitorCopy } from '../_lib/circleCopy';
 import CircleSkeleton from './_components/CircleSkeleton';
 import OwnerCircle from './_components/OwnerCircle';
 import OwnerCounts from './_components/OwnerCounts';
-import { PAGE } from './_components/rowBoxes';
 import VisitorCircle from './_components/VisitorCircle';
 import { loadCirclePeople, loadVisitorCircle } from './_data/people';
 

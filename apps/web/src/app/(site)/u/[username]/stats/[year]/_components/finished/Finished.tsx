@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { HEAD_LINK } from '@/app/(site)/u/[username]/_lib/headLink';
 import SliceAccordion, {
   type AccordionSlice,
 } from '@/components/ui/accordion/SliceAccordion';
@@ -13,6 +12,7 @@ import {
   completeGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { HEAD_LINK } from '@/components/ui/link/headLink';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { pictureShade } from '@/components/ui/picture/pictureShade';

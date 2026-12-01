@@ -1,12 +1,11 @@
 import type { CirclePeople } from '@tvseri.es/schemas';
-
+import { LIST } from '@/components/circle/rowBoxes';
 import { usersGlyph } from '@/components/ui/icon/glyphs';
 import EmptyState from '../../_components/blocks/EmptyState';
 import FindPeople from '../../_components/overview/circle/FindPeople';
 import { CIRCLE_COPY, followNobodyLine } from '../../_lib/circleCopy';
 import CircleSection from './CircleSection';
 import OwnerPersonRow from './OwnerPersonRow';
-import { LIST } from './rowBoxes';
 
 const FOLLOWING_LIST = `${LIST} mt-4 md:mt-5`;
 const FOLLOWERS_LIST = `${LIST} mt-4`;

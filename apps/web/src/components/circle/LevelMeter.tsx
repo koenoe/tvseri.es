@@ -1,8 +1,6 @@
 import type { TasteLevel } from '@tvseri.es/schemas';
-
+import { LEVELS, levelStep } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
-
-import { LEVELS, levelStep } from '../visitor/match/levels';
 
 type MeterLook = Readonly<{
   /** The meter's box: its height and the gap between steps */

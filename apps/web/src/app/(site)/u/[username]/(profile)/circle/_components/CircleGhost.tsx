@@ -1,6 +1,12 @@
+import {
+  BARE_ROW,
+  FIRST_ROW,
+  LEAD,
+  LEAD_ROW,
+  LINE,
+  LIST,
+} from '@/components/circle/rowBoxes';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
-
-import { BARE_ROW, FIRST_ROW, LEAD, LEAD_ROW, LINE, LIST } from './rowBoxes';
 
 /** The rows pulse as one layer */
 const GHOST_LIST = `${LIST} animate-ghost`;

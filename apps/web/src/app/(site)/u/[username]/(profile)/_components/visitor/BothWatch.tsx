@@ -13,6 +13,7 @@ import LanePoster from '@/components/ui/lane/LanePoster';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
+import { levelStyle } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
 import { libraryPath } from '@/lib/routing/profilePath';
 import showPath from '@/lib/routing/showPath';
@@ -33,7 +34,6 @@ import {
   relationLine,
 } from './both/bothCopy';
 import { loadMatch } from './loadMatch';
-import { levelStyle } from './match/levels';
 
 const RELATION_GLYPH = {
   'both-favourite': heartGlyph,

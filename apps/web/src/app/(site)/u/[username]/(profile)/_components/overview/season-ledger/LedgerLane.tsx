@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { HEAD_LINK } from '@/app/(site)/u/[username]/_lib/headLink';
 import CrossFade from '@/components/motion/CrossFade';
 import SwapIn from '@/components/motion/SwapIn';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { HEAD_LINK } from '@/components/ui/link/headLink';
 import cn from '@/lib/cn';
 import { useHiddenShows } from '@/lib/marking/hooks';
 import useIntentSeed from '@/lib/marking/useIntentSeed';

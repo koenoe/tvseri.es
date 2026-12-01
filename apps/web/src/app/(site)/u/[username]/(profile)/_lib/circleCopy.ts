@@ -1,12 +1,6 @@
-import type {
-  CircleMatch,
-  CirclePerson,
-  CirclePick,
-  TasteLevel,
-} from '@tvseri.es/schemas';
+import type { CircleMatch, CirclePerson, CirclePick } from '@tvseri.es/schemas';
 import { formatGrouped, plural } from '@tvseri.es/utils';
 import { joinAnd } from '@/lib/text/fitNames';
-import { LEVELS } from '../_components/visitor/match/levels';
 
 /**
  * The circle's words: the Circle page's rows and the overview's From your
@@ -78,12 +72,6 @@ export function proofLine({
       : `You share ${first.title}`;
   }
   return `You both ${bothDo(named)}`;
-}
-
-/** "Super match", "Very high match"; "No level yet" under 5 shared shows */
-export function levelLine(level: TasteLevel | null): string {
-  const label = levelLabel(level);
-  return label ? `${label} match` : 'No level yet';
 }
 
 type Counts = Readonly<{ followers: number; following: number }>;
@@ -162,11 +150,6 @@ export const visitorCopy = (username: string) =>
     followingEmpty: `${username} doesn’t follow anyone yet`,
     title: `${username}’s circle`,
   }) as const;
-
-/** "Super", "Very high"; null while the match has no level yet (under 5 shared shows) */
-export function levelLabel(level: TasteLevel | null): string | null {
-  return level ? LEVELS[level].word : null;
-}
 
 /** The two top levels are "your closest matches" */
 const isClose = (person: CirclePerson) =>

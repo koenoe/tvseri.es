@@ -1,6 +1,6 @@
 import type { SharedShow } from '@tvseri.es/schemas';
 
-import type { LevelStyle } from './levels';
+import type { LevelStyle } from '@/lib/circle/levels';
 
 /**
  * Proof you can point at: while a name in the proof is hovered or

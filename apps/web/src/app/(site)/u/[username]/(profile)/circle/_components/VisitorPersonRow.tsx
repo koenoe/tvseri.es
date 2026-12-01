@@ -1,11 +1,11 @@
+import PersonRow from '@/components/circle/PersonRow';
+import { LEAD } from '@/components/circle/rowBoxes';
 import { userGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import type { FollowItem } from '@/lib/profile/views';
-
 import FollowButton from '../../_components/shell/FollowButton';
 import { relationTags } from '../../_lib/circleCopy';
-import PersonRow from './PersonRow';
-import { LEAD } from './rowBoxes';
+import WatchingLine from './WatchingLine';
 
 const LEAD_CIRCLE = `flex items-center justify-center bg-white/6 text-white/60 ${LEAD}`;
 
@@ -34,14 +34,15 @@ export default function VisitorPersonRow({
     />
   );
   const tags = relationTags(person);
+  const detail = <WatchingLine watching={person.watching} />;
   return (
     <PersonRow
       action={action}
+      detail={detail}
       first={first}
       lead={lead}
       tags={tags}
       username={person.username}
-      watching={person.watching}
     />
   );
 }

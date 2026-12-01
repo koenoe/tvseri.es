@@ -2,10 +2,9 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { HEAD_LINK } from '@/components/ui/link/headLink';
 import IntentLink from '@/components/ui/link/IntentLink';
 import cn from '@/lib/cn';
-
-import { HEAD_LINK } from '../../../_lib/headLink';
 
 const CLASSES = cn(HEAD_LINK, 'shrink-0');
 

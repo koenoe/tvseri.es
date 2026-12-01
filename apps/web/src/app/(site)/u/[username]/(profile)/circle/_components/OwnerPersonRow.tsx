@@ -1,11 +1,12 @@
 import type { CircleRow } from '@tvseri.es/schemas';
-import LevelMeter from '../../_components/blocks/LevelMeter';
-import SharedCount from '../../_components/blocks/SharedCount';
+import LevelMeter from '@/components/circle/LevelMeter';
+import PersonRow from '@/components/circle/PersonRow';
+import { LINE, TAG } from '@/components/circle/rowBoxes';
+import SharedCount from '@/components/circle/SharedCount';
+import { LEVELS, levelLine } from '@/lib/circle/levels';
 import FollowButton from '../../_components/shell/FollowButton';
-import { LEVELS } from '../../_components/visitor/match/levels';
-import { levelLine, proofLine } from '../../_lib/circleCopy';
-import PersonRow from './PersonRow';
-import { LINE, TAG } from './rowBoxes';
+import { proofLine } from '../../_lib/circleCopy';
+import WatchingLine from './WatchingLine';
 
 const NO_TAGS = [] as const;
 
@@ -59,15 +60,16 @@ export default function OwnerPersonRow({
       {mutual ? <span className={TAG_BY_BUTTON}>Follows you</span> : null}
     </>
   );
+  const detail = <WatchingLine watching={row.watching} />;
   return (
     <PersonRow
       action={action}
+      detail={detail}
       fact={fact}
       first={first}
       line={line}
       tags={NO_TAGS}
       username={row.username}
-      watching={row.watching}
     />
   );
 }

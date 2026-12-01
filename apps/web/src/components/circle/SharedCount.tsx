@@ -1,7 +1,7 @@
 import { showGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 
-import { sharedSeries } from '../visitor/match/levels';
+import { sharedSeries } from '@/lib/circle/levels';
 
 /** "▭ 59 shared series": the count beside the level, in words, never as a score */
 export default function SharedCount({ count }: Readonly<{ count: number }>) {

@@ -1,3 +1,4 @@
+import { PAGE } from '@/components/circle/rowBoxes';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import SectionHead from '@/components/ui/section/SectionHead';
@@ -5,7 +6,6 @@ import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import SubpageHeader from '../../_components/subpage/SubpageHeader';
 import { CIRCLE_COPY, visitorCopy } from '../../_lib/circleCopy';
 import CircleGhost from './CircleGhost';
-import { PAGE } from './rowBoxes';
 
 /** A bar's fill, inside a block that pulses */
 const BAR_FILL = `inline-block rounded-6 align-middle ${GHOST_FILL}`;

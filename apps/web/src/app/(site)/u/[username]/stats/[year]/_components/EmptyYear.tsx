@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { HEAD_LINK } from '@/app/(site)/u/[username]/_lib/headLink';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { HEAD_LINK } from '@/components/ui/link/headLink';
 import statsPath from '@/lib/routing/statsPath';
 import { getStatsPageYears } from '@/lib/stats/getYears';
 

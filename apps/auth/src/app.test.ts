@@ -586,7 +586,9 @@ describe('limits beyond one code', () => {
         now: Math.floor(Date.now() / DAY) * DAY,
         toFake: ['Date'],
       });
-      const test = createTestApp();
+      // One send above the network's cap: a refused send must not count
+      // towards the day's ceiling, or the next network's send fails
+      const test = createTestApp({ dailySends: 31 });
       const HOUR = 60 * 60 * 1000;
       for (let hour = 0; hour < 3; hour++) {
         for (let i = 0; i < 10; i++) {

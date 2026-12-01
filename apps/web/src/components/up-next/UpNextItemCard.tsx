@@ -23,6 +23,7 @@ export default function UpNextItemCard({
   art,
   backdropClassName,
   facts,
+  fetchPriority,
   href,
   item,
   loading,
@@ -38,6 +39,8 @@ export default function UpNextItemCard({
   /** A tone on the backdrop (`UpNextCard`) */
   backdropClassName?: string;
   facts: ReactNode;
+  /** `high` for the page's largest picture (the backdrop) */
+  fetchPriority?: 'high';
   href: string;
   item: UpNextItem;
   loading?: 'eager' | 'lazy';
@@ -65,6 +68,7 @@ export default function UpNextItemCard({
       backdropClassName={backdropClassName}
       bar={bar}
       facts={facts}
+      fetchPriority={fetchPriority}
       href={href}
       label={label}
       loading={loading}

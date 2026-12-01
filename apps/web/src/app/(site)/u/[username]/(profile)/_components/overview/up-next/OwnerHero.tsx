@@ -46,6 +46,8 @@ export default function OwnerHero({
       art={series}
       backdropClassName={artTone}
       facts={facts}
+      // the owner's overview's largest picture (LCP)
+      fetchPriority="high"
       href={href}
       item={item}
       loading="eager"

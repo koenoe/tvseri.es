@@ -23,6 +23,7 @@ const VIGNETTE =
 export default function UpNextArt({
   backdrop,
   className,
+  fetchPriority,
   href,
   label,
   loading,
@@ -32,6 +33,8 @@ export default function UpNextArt({
   backdrop?: string;
   /** A tone on the picture (the borrowed pick is dimmed) */
   className?: string;
+  /** `high` for the page's largest picture (the profile's Up next hero) */
+  fetchPriority?: 'high';
   href: string;
   label: string;
   loading?: 'eager' | 'lazy';
@@ -58,6 +61,7 @@ export default function UpNextArt({
           <Image
             alt=""
             className={backdropClass}
+            fetchPriority={fetchPriority}
             fill
             loading={loading}
             sizes="(min-width: 1024px) 852px, 100vw"

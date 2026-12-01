@@ -31,6 +31,8 @@ type Props = Readonly<{
   bar: ReactNode;
   /** The facts line (`UpNextFacts`) */
   facts: ReactNode;
+  /** `high` for the page's largest picture (the backdrop) */
+  fetchPriority?: 'high';
   href: string;
   label: string;
   /** `eager` above the fold */
@@ -60,6 +62,7 @@ export default function UpNextCard({
   backdropClassName,
   bar,
   facts,
+  fetchPriority,
   href,
   label,
   loading,
@@ -75,6 +78,7 @@ export default function UpNextCard({
       <UpNextArt
         backdrop={backdrop}
         className={backdropClassName}
+        fetchPriority={fetchPriority}
         href={href}
         label={label}
         loading={loading}

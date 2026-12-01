@@ -7,8 +7,10 @@ import { LIBRARY_POSTER_CIRCLE } from '@/components/ui/button/posterCircleLooks'
 
 import { checkGlyph, heartGlyph } from '@/components/ui/icon/glyphs';
 import IconSwap from '@/components/ui/icon/IconSwap';
-import { GRID_CELL, POSTER_VARS } from '@/components/ui/tile/grid/tileGrid';
-import PosterArt from '@/components/ui/tile/PosterArt';
+import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
+import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
+import GridPoster from '@/components/ui/tile/grid/GridPoster';
+import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
 import TileLink from '@/components/ui/tile/TileLink';
 import { useListToggle } from '@/lib/marking/toggles';
 import showPath from '@/lib/routing/showPath';
@@ -24,7 +26,7 @@ export type PopularPick = Readonly<{
   poster: string;
 }>;
 
-const PICK_LINK = 'flex flex-col gap-2.5 rounded-10';
+const PICK_LINK = `flex flex-col ${CAPTION_STACK_GAP} rounded-10`;
 
 /** Dimmed until the pointer or focus reaches the tile */
 const PICK_LINK_DIMMED = `${PICK_LINK} opacity-60 transition-opacity duration-160 group-hover/fp:opacity-100 focus-visible:opacity-100`;
@@ -46,17 +48,15 @@ function PickTile({
   return (
     <li className={PICK_CELL}>
       <TileLink className={dimmed ? PICK_LINK_DIMMED : PICK_LINK} href={href}>
-        <span className="block" style={POSTER_VARS}>
-          <PosterArt
-            loading="lazy"
-            poster={pick.poster}
-            sizes={TILE_SIZES}
-            title={pick.title}
-          />
-        </span>
-        <span className="truncate text-meta font-semibold md:text-[14px]">
-          {pick.title}
-        </span>
+        {/* the Library's poster and caption; the cell is no `group/lt`, so
+            it doesn't lift */}
+        <GridPoster
+          eager={false}
+          poster={pick.poster}
+          sizes={TILE_SIZES}
+          title={pick.title}
+        />
+        <PosterCaption title={pick.title} />
       </TileLink>
       <span className="pointer-events-none absolute inset-x-0 top-0 aspect-2/3 [&>*]:pointer-events-auto">
         {action}

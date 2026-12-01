@@ -15,10 +15,10 @@ async function CircleLineHole({ seriesId }: Readonly<{ seriesId: number }>) {
   }
   const has = circle.people.length > 0;
   return (
-    <>
+    <div data-slot="circle-line">
       <CircleLine people={circle.people} />
       <CircleHintSync has={has} seriesId={seriesId} />
-    </>
+    </div>
   );
 }
 
@@ -31,7 +31,7 @@ async function CircleLineHole({ seriesId }: Readonly<{ seriesId: number }>) {
  */
 export function CircleLineSlot({ seriesId }: Readonly<{ seriesId: number }>) {
   return (
-    <div className={LINE_SLOT} data-slot="circle-line">
+    <div className={LINE_SLOT}>
       <Suspense fallback={<CircleLineGhost />}>
         <CircleLineHole seriesId={seriesId} />
       </Suspense>
@@ -46,10 +46,10 @@ async function CircleCardHole({ seriesId }: Readonly<{ seriesId: number }>) {
     return null;
   }
   return (
-    <>
+    <div data-slot="circle-card">
       <div aria-hidden="true" className={HAIRLINE} />
       <CircleCardRow people={circle.people} />
-    </>
+    </div>
   );
 }
 
@@ -59,7 +59,7 @@ async function CircleCardHole({ seriesId }: Readonly<{ seriesId: number }>) {
  */
 export function CircleCardSlot({ seriesId }: Readonly<{ seriesId: number }>) {
   return (
-    <div className={CARD_SLOT} data-slot="circle-card">
+    <div className={CARD_SLOT}>
       <Suspense fallback={<CircleCardGhost />}>
         <CircleCardHole seriesId={seriesId} />
       </Suspense>

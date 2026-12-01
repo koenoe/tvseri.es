@@ -40,7 +40,11 @@ const LINE_GHOST = cn(LINE_ROW, PULSE);
 /** Your circle's line while it loads: the real parts' sizes in the ghost fill */
 export function CircleLineGhost() {
   return (
-    <div aria-hidden="true" className={LINE_GHOST}>
+    <div
+      aria-hidden="true"
+      className={LINE_GHOST}
+      data-placeholder="circle-line"
+    >
       <span className={ICON} />
       <PeopleGhost />
       <span className={CHIP} />
@@ -53,13 +57,13 @@ const CARD_GHOST = cn(CARD_ROW, PULSE);
 /** Your circle's row in the card while it loads, under the card's hairline */
 export function CircleCardGhost() {
   return (
-    <>
-      <div aria-hidden="true" className={HAIRLINE} />
-      <div aria-hidden="true" className={CARD_GHOST}>
+    <div aria-hidden="true" data-placeholder="circle-card">
+      <div className={HAIRLINE} />
+      <div className={CARD_GHOST}>
         <span className={ICON} />
         <PeopleGhost />
         <span className={LINK} />
       </div>
-    </>
+    </div>
   );
 }

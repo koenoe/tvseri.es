@@ -309,6 +309,31 @@ export async function setLibraryHint(
   );
 }
 
+/**
+ * Puts Your circle's hint on this browser before the first page
+ * (`lib/circle/circleHint`): the shows the viewer's circle has, fetched
+ * just now, so the page reserves the line before the first paint.
+ */
+export async function setCircleHint(
+  context: BrowserContext,
+  viewer: StubViewer,
+  ids: ReadonlyArray<number>,
+): Promise<void> {
+  await context.addInitScript(
+    ([key, value]) => {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // no storage
+      }
+    },
+    [
+      'tvseries:circle-hint',
+      JSON.stringify({ ids, t: Date.now(), u: viewer, v: 1 }),
+    ] as const,
+  );
+}
+
 /** What the auth stub counted for one rotating session (`stub-auth/rotation.ts`). */
 export type RefreshStats = Readonly<{
   calls: number;

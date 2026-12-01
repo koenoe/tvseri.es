@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectParity, parityTable } from './helpers/parity';
 import { namedViewports, VIEWPORTS as SIZES } from './helpers/placeholders';
-import { setLibraryHint, signInAs } from './helpers/session';
+import { setCircleHint, setLibraryHint, signInAs } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
 import { fontsSettled } from './helpers/viewport';
 
@@ -16,6 +16,8 @@ import { fontsSettled } from './helpers/viewport';
  *   page, section by section.
  * - The viewer's holes on a prerendered show (The Bear): the progress line,
  *   the first-tracking prompt, the actions and the episodes wall.
+ * - Your circle (its hint reserves the box): its row in the Seen-before card,
+ *   or its line where no card shows.
  * - The season facts' ghost while a season switch loads (ea19a2b1d).
  *
  * The prompt ghost's flat look is `PromptCard.test.tsx`'s, the pre-paint
@@ -163,6 +165,65 @@ for (const [viewer, size, kind] of [
     expectParity(parity, { names: ['progress', 'actions'], zeroShift: true });
   });
 }
+
+/**
+ * Your circle, reserved before the first paint by its hint (the stub's
+ * circle: `fixtures/show-circle.ts`): in the Seen-before card on a show the
+ * viewer hasn't started (Harbour Lights), as a line of its own on one they
+ * track (The Bear). Its ghost is the row's box, and nothing moves.
+ */
+test('Your circle in the Seen-before card: its row has its space (desktop)', async ({
+  baseURL,
+  context,
+  page,
+}) => {
+  await page.setViewportSize(SIZES.desktop);
+  await signInAs(context, 'alex');
+  await setLibraryHint(context, 'alex', [136315]);
+  await setCircleHint(context, 'alex', [136315, 900004]);
+  const parity = await measureParity(page, {
+    baseURL,
+    countHeader: true,
+    goto: () => page.goto('/900004/harbour-lights'),
+    ready: () =>
+      expect(
+        page.locator('[data-placeholder="circle-card"]').first(),
+      ).toBeVisible(),
+  });
+  console.log(parityTable(parity, 'desktop harbour alex circle card'));
+  expect(parity.slots['circle-card']?.height ?? 0).toBeGreaterThan(40);
+  expectParity(parity, {
+    names: ['progress', 'actions', 'circle-card'],
+    zeroShift: true,
+  });
+});
+
+test('Your circle’s line where no card shows: it has its space (phone)', async ({
+  baseURL,
+  context,
+  page,
+}) => {
+  await page.setViewportSize(SIZES.phone);
+  await signInAs(context, 'alex');
+  await setLibraryHint(context, 'alex', [136315]);
+  await setCircleHint(context, 'alex', [136315]);
+  const parity = await measureParity(page, {
+    baseURL,
+    countHeader: true,
+    goto: () => page.goto('/136315/the-bear'),
+    ready: () =>
+      expect(
+        page.locator('[data-placeholder="circle-line"]').first(),
+      ).toBeVisible(),
+    shellText: BEAR_SHELL_TEXT,
+  });
+  console.log(parityTable(parity, 'phone bear alex circle line'));
+  expect(parity.slots['circle-line']?.height ?? 0).toBe(44);
+  expectParity(parity, {
+    names: ['progress', 'actions', 'circle-line'],
+    zeroShift: true,
+  });
+});
 
 /**
  * The season's facts while its episodes load (a season switch) are ghosts of

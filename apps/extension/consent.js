@@ -35,7 +35,7 @@ export const disclosure = (service, sync = false) => {
  */
 export const syncing = (service) => {
   const { shortName } = SERVICES[service];
-  return `Syncing ${shortName} to tvseri.es… Your ${shortName} sign-in is renewed in one of its tabs, and tvseri.es gets one that lasts a few hours, encrypted; yours stays in this browser.`;
+  return `Syncing it to tvseri.es now. Your ${shortName} sign-in is renewed in one of its tabs, and tvseri.es gets one that lasts a few hours, encrypted; yours stays in this browser.`;
 };
 
 export const isCode = (code) =>

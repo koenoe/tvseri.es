@@ -684,6 +684,13 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
         ),
     ],
     ['no answer to read', () => new Response('<html>', { status: 502 })],
+    // Given up after 10 seconds, within the link's own wait
+    [
+      'a renewal that never answered',
+      () => {
+        throw new DOMException('The operation timed out.', 'TimeoutError');
+      },
+    ],
   ])('says Disney+ didn’t answer for %s', async (_, answer) => {
     openedSite = signIn(CLIENT, 1_000, 'mine');
     renewal = answer;
@@ -766,21 +773,42 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
 });
 
 describe('Sync now from the site', () => {
-  const SYNC = { code: '4829', service: 'netflix', type: 'sync' };
+  const SYNC = { code: '4829', service: 'disney', type: 'sync' };
+  const RENEWAL = 'https://disney.api.edge.bamgrid.com/graph/v1/device/graphql';
+  /** Signed in on disneyplus.com, the profile picked */
+  const SIGNED_IN = {
+    '__bam_sdk_access--disney-svod-3d9324fc_prod': {
+      context: { refreshToken: 'eyJrefresh' },
+    },
+    '__bam_sdk_session_info--disney-svod-3d9324fc_prod': {
+      profile: { id: 'mine' },
+    },
+  };
+  const RENEWED = {
+    extensions: {
+      sdk: {
+        session: { location: { countryCode: 'GB' } },
+        token: { accessToken: 'access-new', expiresIn: 14_400 },
+      },
+    },
+  };
   const LINKED = { ok: true, profile: 'Koen', username: 'jemoeder' };
   const linkedAs = (result: Readonly<Record<string, unknown>> = LINKED) =>
     chrome.storage.local.data.set('results', {
-      'https://www.tvseri.es': { netflix: result },
+      'https://www.tvseri.es': { disney: result },
     });
   const answers = (username = 'jemoeder') =>
-    fetchMock.mockImplementation(async (url: string) =>
-      url.endsWith('/link/check')
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === RENEWAL) {
+        return Response.json(RENEWED);
+      }
+      return url.endsWith('/link/check')
         ? Response.json({ ok: true, username })
-        : Response.json({ ok: true, profile: 'Koen' }),
-    );
+        : Response.json({ ok: true, profile: 'Koen' });
+    });
   const posted = () =>
     fetchMock.mock.calls.filter(([url]) =>
-      String(url).endsWith('/connections/netflix/link'),
+      String(url).endsWith('/connections/disney/link'),
     );
   const sync = async () => {
     const reply = fromSite('https://www.tvseri.es', SYNC);
@@ -791,7 +819,7 @@ describe('Sync now from the site', () => {
   };
 
   beforeEach(() => {
-    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    openedSite = SIGNED_IN;
     chrome.action.openPopup.mockClear();
   });
 
@@ -818,8 +846,9 @@ describe('Sync now from the site', () => {
     answers();
     await sync();
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      'https://www.tvseri.es/api/connections/netflix/link/check',
-      'https://www.tvseri.es/api/connections/netflix/link',
+      'https://www.tvseri.es/api/connections/disney/link/check',
+      RENEWAL,
+      'https://www.tvseri.es/api/connections/disney/link',
     ]);
   });
 
@@ -835,7 +864,7 @@ describe('Sync now from the site', () => {
     expect(posted()).toHaveLength(0);
     expect(chrome.storage.session.data.get('pending')).toMatchObject({
       code: '4829',
-      service: 'netflix',
+      service: 'disney',
       sync: true,
     });
     expect(chrome.storage.session.data.get('pending')).not.toHaveProperty(
@@ -861,6 +890,7 @@ describe('Sync now from the site', () => {
   });
 
   it('keeps the account a Continue linked to, for the next Sync now', async () => {
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
     fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
     await fromPopup({
       code: '4829',
@@ -879,7 +909,8 @@ describe('Sync now from the site', () => {
 
   it('asks for Continue after all when the sync fails, saying why', async () => {
     linkedAs();
-    chrome.cookies.getAll.mockResolvedValue([]);
+    // Signed out of Disney+ meanwhile
+    openedSite = {};
     answers();
     await sync();
     expect(chrome.storage.session.data.get('pending')).toMatchObject({
@@ -889,9 +920,7 @@ describe('Sync now from the site', () => {
     expect(chrome.storage.session.data.get('pending')).not.toHaveProperty(
       'quiet',
     );
-    expect(chrome.storage.session.data.get('failed:netflix')).toBe(
-      'signed-out',
-    );
+    expect(chrome.storage.session.data.get('failed:disney')).toBe('signed-out');
     expect(chrome.storage.session.data.get('outcomes')).toMatchObject({
       4829: { phase: 'failed', reason: 'signed-out' },
     });
@@ -900,13 +929,16 @@ describe('Sync now from the site', () => {
   it('says it is sending while it runs, and badges nothing', async () => {
     linkedAs();
     let answer: (response: Response) => void = () => undefined;
-    fetchMock.mockImplementation((url: string) =>
-      url.endsWith('/link/check')
+    fetchMock.mockImplementation((url: string) => {
+      if (url === RENEWAL) {
+        return Promise.resolve(Response.json(RENEWED));
+      }
+      return url.endsWith('/link/check')
         ? Promise.resolve(Response.json({ ok: true, username: 'jemoeder' }))
         : new Promise((resolve) => {
             answer = resolve;
-          }),
-    );
+          });
+    });
     chrome.action.setBadgeText.mockClear();
     chrome.action.setTitle.mockClear();
     await sync();
@@ -924,10 +956,27 @@ describe('Sync now from the site', () => {
     });
     expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
     expect(chrome.action.setTitle).toHaveBeenLastCalledWith({
-      title: 'tvseri.es · Syncing Netflix',
+      title: 'tvseri.es · Syncing Disney+',
     });
     answer(Response.json({ ok: true, profile: 'Koen' }));
     await settle();
+  });
+
+  // A cookie service syncs on the server: its session goes only at Continue
+  it('never syncs a service that syncs by itself', async () => {
+    chrome.storage.local.data.set('results', {
+      'https://www.tvseri.es': { netflix: LINKED },
+    });
+    answers();
+    const { async, sendResponse } = fromSite('https://www.tvseri.es', {
+      ...SYNC,
+      service: 'netflix',
+    });
+    await settle();
+    expect(async).toBe(false);
+    expect(sendResponse).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(chrome.storage.session.data.has('pending')).toBe(false);
   });
 
   it('never syncs for another site', async () => {

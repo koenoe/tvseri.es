@@ -375,9 +375,14 @@ const showPair = () => {
   done.hidden = true;
   pair.hidden = false;
   back.hidden = true;
-  title.textContent = pending?.sync
-    ? `Sync ${config().name}?`
-    : `Connect ${config().name}?`;
+  // A sync going without Continue asks nothing: it says what it does
+  let heading = `Connect ${config().name}?`;
+  if (pending?.quiet) {
+    heading = `Syncing ${config().name}`;
+  } else if (pending?.sync) {
+    heading = `Sync ${config().name}?`;
+  }
+  title.textContent = heading;
   sentence.textContent = disclosure(service, pending?.sync === true);
   // The dev copy says where it sends, so it's never mistaken for the real
   // one. Emptied, not only hidden: the code field's description reads it

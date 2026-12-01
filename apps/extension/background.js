@@ -141,6 +141,8 @@ async function renewDisneySignIn(clientId, renewal) {
         ...renewal.headers,
       },
       method: 'POST',
+      // Well within the link's own wait: a hung renewal fails, not the popup
+      signal: AbortSignal.timeout(10_000),
     });
     answer = await response.json();
   } catch {
@@ -545,8 +547,11 @@ const answerSite = (message, sender, sendResponse) => {
     })();
     return true; // the reply is async
   }
+  // `sync`: only a service renewed in its own tab (the site's manual-sync
+  // ones); every other one syncs on the server, its session sent at Continue
   if (
-    (message?.type === 'link' || message?.type === 'sync') &&
+    (message?.type === 'link' ||
+      (message?.type === 'sync' && SERVICES[message.service]?.storageOrigin)) &&
     isCode(message.code) &&
     Object.hasOwn(SERVICES, message.service)
   ) {

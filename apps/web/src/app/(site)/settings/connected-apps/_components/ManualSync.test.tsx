@@ -329,9 +329,9 @@ describe('Sync now through the extension', () => {
         'This version of the extension can’t sync Disney+ yet. Update it first.',
       ),
     ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Update the extension' })).toBe(
+    expect(
       screen.getByRole('link', { name: 'Update the extension' }),
-    );
+    ).toBeTruthy();
     // The closed card's Sync now opens the card on that
     await press(syncButtons()[0]);
     expect(openCard).toHaveBeenCalled();

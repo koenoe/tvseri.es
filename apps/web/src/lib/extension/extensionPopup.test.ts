@@ -804,8 +804,9 @@ describe('a Sync now from the site', () => {
       username: 'jemoeder',
     });
     expect(sentence()).toBe(
-      'Syncing Disney+ to tvseri.es… Your Disney+ sign-in is renewed in one of its tabs, and tvseri.es gets one that lasts a few hours, encrypted; yours stays in this browser.',
+      'Syncing it to tvseri.es now. Your Disney+ sign-in is renewed in one of its tabs, and tvseri.es gets one that lasts a few hours, encrypted; yours stays in this browser.',
     );
+    expect(title()).toBe('Syncing Disney+');
     expect(line()?.textContent).toBe('Links to jemoeder on tvseri.es');
     expect(continueButton()?.textContent).toBe('Syncing…');
     // Joined, never checked again: the worker checked the account

@@ -173,7 +173,7 @@ the lightest flow still safe, chosen over a consent screen on every press:
   account, or none from this browser) gets the consent screen, titled
   "Sync Disney+?", with the code to compare.
 - **It shows what's happening.** The popup opens (when Chrome lets it) on
-  "Syncing Disney+ to tvseri.es…" with the account it links to, then
+  "Syncing Disney+" with the account it links to, then
   "Disney+ is syncing" and closes as after a link; the toolbar's title
   says "Syncing Disney+" meanwhile, with no badge, as nothing waits for the
   viewer. The card on the site shows the run.

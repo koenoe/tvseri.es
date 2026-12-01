@@ -118,7 +118,8 @@ export default function PrivacyPage() {
                 disneyplus.com tab (opened in the background and closed again if
                 none is open), as the site itself does, and sends us the same
                 way only the sign-in token that gives, which lasts a few hours,
-                and which profile is open. Your own sign-in stays in your
+                which profile is open, the country Disney+ says you’re in and
+                whether it’s a kids profile. Your own sign-in stays in your
                 browser. It asks you to press Continue first unless this browser
                 connected Disney+ to the same tvseri.es account before.
               </li>

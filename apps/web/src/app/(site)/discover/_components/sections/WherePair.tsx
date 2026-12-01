@@ -106,6 +106,12 @@ export default function WherePair({
   halves,
 }: Readonly<{ halves: Readonly<Record<Half, WhereHalf>> }>) {
   const sides: ReadonlyArray<Half> = ['country', 'language'];
+  // A phone's two lists share one grid's rows (subgrid): a name that wraps
+  // ("Denmark and Sweden") makes its row taller on both sides, so the rows,
+  // their rules and the "All" links stay level across the columns
+  const lines = Math.max(...sides.map((half) => halves[half].rows.length));
+  const phoneRows = { gridTemplateRows: `repeat(${lines + 2}, auto)` };
+  const allRow = { gridRow: lines + 2 };
   return (
     <>
       <div className="grid grid-cols-2 gap-8 max-md:hidden">
@@ -116,11 +122,17 @@ export default function WherePair({
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-x-3 md:hidden">
+      <div
+        className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] gap-x-3 md:hidden"
+        style={phoneRows}
+      >
         {sides.map((half, index) => {
           const { all } = halves[half];
           const column = (
-            <div className="min-w-0" key={half}>
+            <div
+              className="row-span-full grid min-w-0 grid-rows-subgrid"
+              key={half}
+            >
               <h3 className="mb-1 flex h-7 items-center gap-1.5 text-[15px] leading-5 font-semibold">
                 <Icon glyph={SECTION_GLYPHS[half]} size={14} />
                 {HALF_LABELS[half]}
@@ -130,6 +142,7 @@ export default function WherePair({
                 aria-label={all.name}
                 className="flex min-h-12 items-center gap-2 border-t border-white/7 text-meta font-medium text-white/80"
                 href={all.href}
+                style={allRow}
               >
                 <Icon glyph={arrowRightGlyph} size={14} />
                 {shortAll(all.name)}
@@ -137,7 +150,14 @@ export default function WherePair({
             </div>
           );
           return index === 0
-            ? [column, <i aria-hidden className="bg-white/8" key="rule" />]
+            ? [
+                column,
+                <i
+                  aria-hidden
+                  className="row-span-full bg-white/8"
+                  key="rule"
+                />,
+              ]
             : column;
         })}
       </div>

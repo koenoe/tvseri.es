@@ -28,6 +28,8 @@ import { readAs, readStatus } from './readStatus';
 /** How often the card asks whether the extension has landed the link. */
 const POLL_MS = 3000;
 const TICK_MS = 1000;
+/** How long after a code's expiry the card looks for its link once more */
+const LAST_LOOK_MS = 15_000;
 const LINK_CODE_URL = '/api/connections/link-code';
 
 /** A code for this service only: it links nothing else */
@@ -180,18 +182,28 @@ export default function usePairing(
     };
   }, [checkDeclined, checkLink, confirming, live]);
 
-  // Another card's mint revoked this card's code (one per viewer): the API
-  // already dropped it, and focus is on that card
+  // While a code is on the card. Another card's mint revoked it (one per
+  // viewer): the API already dropped it, and focus is on that card. Past its
+  // expiry, one last look: a link spent as the code ran out is saved just
+  // after the poll stopped
   useEffect(() => {
     if (code === null) {
       return;
     }
-    return onCodeMinted((minted) => {
+    const stopHearing = onCodeMinted((minted) => {
       if (minted !== service) {
         drop();
       }
     });
-  }, [code, drop, service]);
+    const lastLook = setTimeout(
+      checkLink,
+      code.expiresAt + LAST_LOOK_MS - Date.now(),
+    );
+    return () => {
+      stopHearing();
+      clearTimeout(lastLook);
+    };
+  }, [checkLink, code, drop, service]);
 
   const handOver = async (minted: string) => {
     const runtime = readRuntime();

@@ -97,13 +97,19 @@ export default function ServicePairingBody({
   onReopen: () => void;
 }>) {
   const { copy } = useConnectedService();
+  // An expired code's notice no longer applies: a new code is the way on
+  const shown = expired ? null : notice;
   // Empty, it is out of the flow (no gap) but stays in the tree, so its
   // first words are announced
-  const noticeClass = notice ? 'text-meta text-white/80' : 'sr-only';
-  // The confirm block takes the code's place silently: say it once here
-  const spoken =
-    notice ??
-    (confirming ? 'Confirm in the extension, top right of Chrome' : null);
+  const noticeClass = shown ? 'text-meta text-white/80' : 'sr-only';
+  // The confirm block takes the code's place silently, and the strike on
+  // an expired code is drawn: say each once here
+  let spoken = shown;
+  if (expired) {
+    spoken = 'Code expired. Get a new code.';
+  } else if (!shown && confirming) {
+    spoken = 'Confirm in the extension, top right of Chrome';
+  }
   const group = confirming ? CODE_GROUP : CODE_GROUP_BEFORE_STEPS;
   return (
     <>

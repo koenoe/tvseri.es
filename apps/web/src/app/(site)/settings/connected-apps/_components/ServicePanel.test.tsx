@@ -413,7 +413,7 @@ describe('ServicePanel', () => {
     expect(screen.getByText('Waiting for the extension')).toBeTruthy();
   });
 
-  it('stops polling once the code has expired', async () => {
+  it('stops polling once the code has expired, after one last check', async () => {
     vi.useFakeTimers();
     serve(undefined, 10_000);
     await show(
@@ -432,11 +432,66 @@ describe('ServicePanel', () => {
     const polls = statusPolls();
     expect(polls).toBeGreaterThan(0);
 
+    // 15s past expiry: one more, then none
     await act(async () => {
-      vi.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(13_000);
     });
     expect(statusPolls()).toBe(polls);
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(statusPolls()).toBe(polls + 1);
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(statusPolls()).toBe(polls + 1);
     expect(screen.getByRole('button', { name: 'Get a new code' })).toBeTruthy();
+  });
+
+  // A Continue pressed as the code ran out: its link is saved just after
+  it('lands a link that shows up just after the code expired', async () => {
+    vi.useFakeTimers();
+    let linked = false;
+    serve(() => (linked ? CONNECTED : NOT_CONNECTED), 10_000);
+    await show(
+      <ServicePanel
+        browser={browser}
+        service="netflix"
+        status={NOT_CONNECTED}
+      />,
+    );
+    await connect();
+    await act(async () => {
+      vi.advanceTimersByTime(11_000);
+    });
+    linked = true;
+    await act(async () => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+  });
+
+  it('says a code expired, as a status message (WCAG 4.1.3)', async () => {
+    vi.useFakeTimers();
+    serve(undefined, 10_000);
+    withExtension({ ok: false, reason: 'signed-out' });
+    await show(
+      <ServicePanel
+        browser={browser}
+        service="netflix"
+        status={NOT_CONNECTED}
+      />,
+    );
+    await connect();
+    await act(async () => {
+      vi.advanceTimersByTime(11_000);
+    });
+    // Over the reason the dead code couldn't link: a new code is the way on
+    const spoken = screen.getByText('Code expired. Get a new code.');
+    expect(spoken.getAttribute('aria-live')).toBe('polite');
+    expect(
+      screen.queryByText(linkFailureText(NETFLIX)['signed-out']),
+    ).toBeNull();
   });
 
   it('revokes the code on Cancel and goes back to Connect', async () => {

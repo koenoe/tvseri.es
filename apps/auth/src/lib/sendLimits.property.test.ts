@@ -58,10 +58,10 @@ const ipv6Arb = fc
     return { groups, spelling };
   });
 
-/** The /64 written out: the oracle, from the groups, not from a spelling */
+/** The /48 written out: the oracle, from the groups, not from a spelling */
 const prefixOf = (groups: ReadonlyArray<number>) =>
   groups
-    .slice(0, 4)
+    .slice(0, 3)
     .map((group) => group.toString(16).padStart(4, '0'))
     .join(':');
 
@@ -72,7 +72,7 @@ describe('sendSourceFor: properties (auth-27, auth-28)', () => {
   const connection = (ip: string) =>
     source(request({ [CONNECTION_IP_HEADER]: ip }));
 
-  it('maps every spelling of an IPv6 address to its /64, written out', () => {
+  it('maps every spelling of an IPv6 address to its /48, written out', () => {
     fc.assert(
       fc.property(
         ipv6Arb,
@@ -94,10 +94,10 @@ describe('sendSourceFor: properties (auth-27, auth-28)', () => {
     );
   });
 
-  it('counts addresses that share their first 64 bits as one network', () => {
+  it('counts addresses that share their first 48 bits as one network', () => {
     fc.assert(
       fc.property(ipv6Arb, ipv6Arb, (a, b) => {
-        const sameNetwork = [...a.groups.slice(0, 4), ...b.groups.slice(4)];
+        const sameNetwork = [...a.groups.slice(0, 3), ...b.groups.slice(3)];
         const spelled = sameNetwork
           .map((group) => group.toString(16))
           .join(':');

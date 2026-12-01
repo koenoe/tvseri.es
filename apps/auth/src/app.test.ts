@@ -501,20 +501,20 @@ describe('limits beyond one code', () => {
       ).toContain('Check your email');
     });
 
-    it('counts an IPv6 /64 as one network', async () => {
+    it('counts an IPv6 /48 as one network, whichever /64 in it sends', async () => {
       vi.useFakeTimers({ now: midday(), toFake: ['Date'] });
       const test = createTestApp();
       for (let i = 0; i < 10; i++) {
-        await (await visitor(test, `2001:db8:85a3:1::${i + 1}:443`)).request(
+        await (await visitor(test, `2001:db8:85a3:${i + 1}::1:443`)).request(
           `user${i}@example.com`,
         );
       }
       const refused = await (
-        await visitor(test, '2001:0db8:85a3:0001:ffff::1:443')
+        await visitor(test, '2001:0db8:85a3:ffff:ffff::1:443')
       ).request('new@example.com');
       expect(refused).toContain('Email codes are paused for now.');
       expect(
-        await (await visitor(test, '2001:db8:85a3:2::1:443')).request(
+        await (await visitor(test, '2001:db8:85a4::1:443')).request(
           'new@example.com',
         ),
       ).toContain('Check your email');

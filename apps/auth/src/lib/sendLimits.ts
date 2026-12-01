@@ -43,7 +43,9 @@ const matcherFor = (edgeKey: string) => {
  *   a missing key loosens the cap instead of locking anyone out;
  * - with neither (local runs): no source, so no per-network cap. The
  *   address's own limits and the daily ceiling still apply.
- * An IPv6 address counts by its /64, the block one connection usually gets.
+ * An IPv6 address counts by its /48: a /64 is only one connection's block,
+ * and one home or server often holds a /56 (256 of them), enough to spend
+ * the daily ceiling within the hour if each /64 had its own cap.
  */
 export function sendSourceFor(edgeKey: string) {
   const fromEdge = matcherFor(edgeKey);
@@ -87,7 +89,7 @@ function viewerNetwork(req: Request): string | undefined {
   return header && port > 0 ? networkOf(header.slice(0, port)) : undefined;
 }
 
-/** An IPv4 address as it is, an IPv6 one by its /64 */
+/** An IPv4 address as it is, an IPv6 one by its /48 */
 function networkOf(address: string): string | undefined {
   const ip = address.trim().toLowerCase();
   if (!ip) {
@@ -96,7 +98,7 @@ function networkOf(address: string): string | undefined {
   return ip.includes(':') ? ipv6Prefix(ip) : ip;
 }
 
-/** The first four groups of an IPv6 address, written out in full */
+/** The first three groups of an IPv6 address, written out in full */
 function ipv6Prefix(ip: string): string | undefined {
   const [head = '', tail, extra] = ip.split('::');
   if (extra !== undefined) {
@@ -110,7 +112,7 @@ function ipv6Prefix(ip: string): string | undefined {
   }
   const groups = [...left, ...Array<string>(missing).fill('0'), ...right];
   return groups
-    .slice(0, 4)
+    .slice(0, 3)
     .map((group) => group.padStart(4, '0'))
     .join(':');
 }

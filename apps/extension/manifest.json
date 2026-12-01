@@ -39,5 +39,5 @@
   "manifest_version": 3,
   "name": "tvseri.es",
   "permissions": ["cookies", "scripting", "storage"],
-  "version": "0.5.0"
+  "version": "0.5.1"
 }

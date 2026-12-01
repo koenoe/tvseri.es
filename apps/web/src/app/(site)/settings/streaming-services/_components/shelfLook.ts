@@ -16,4 +16,4 @@ export const SHELF_NOTE_CLASS =
   'flex items-start gap-2 text-meta text-white/60';
 /** What it says, the placeholder's bar taking the same line boxes */
 export const SHELF_NOTE_TEXT =
-  'Connected services stay in your list while they sync. To remove one, disconnect it in Connected apps.';
+  'Connected services stay in your list while they sync. To remove one, disconnect it in connected apps.';

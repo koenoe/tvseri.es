@@ -4,10 +4,10 @@ import type { WatchProvider } from '@tvseri.es/schemas';
 import { connectionServiceOf } from '@tvseri.es/utils';
 import Link from 'next/link';
 import { useState } from 'react';
-
 import RollingCount from '@/components/motion/RollingCount';
 import { arrowDownGlyph, linkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { NOTE_LINK } from '../../_components/noteLink';
 import ServicesList from './ServicesList';
 import {
   SHELF_CARD_CLASS,
@@ -88,11 +88,8 @@ function SyncedNote() {
       <span>
         Connected services stay in your list while they sync. To remove one,
         disconnect it in{' '}
-        <Link
-          className="font-medium text-cyan hover:underline"
-          href="/settings/connected-apps"
-        >
-          Connected apps
+        <Link className={NOTE_LINK} href="/settings/connected-apps">
+          connected apps
         </Link>
         .
       </span>

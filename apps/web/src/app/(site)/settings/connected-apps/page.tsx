@@ -4,6 +4,7 @@ import { HowItWorksDialog } from '@/components/extension/HowItWorks';
 import { listOrderGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import StreamedSlot from '@/components/ui/StreamedSlot';
+import { NOTE_LINK } from '../_components/noteLink';
 import SectionErrorBoundary from '../_components/SectionErrorBoundary';
 import SectionHeader from '../_components/SectionHeader';
 import AppGroup from './_components/AppGroup';
@@ -38,11 +39,8 @@ const ORDER_HINT = (
     <Icon className="shrink-0" glyph={listOrderGlyph} size={14} />
     <span>
       Problems first, then in the order of your{' '}
-      <Link
-        className="font-medium text-cyan hover:underline"
-        href="/settings/streaming-services"
-      >
-        Streaming services
+      <Link className={NOTE_LINK} href="/settings/streaming-services">
+        streaming services
       </Link>
     </span>
   </p>

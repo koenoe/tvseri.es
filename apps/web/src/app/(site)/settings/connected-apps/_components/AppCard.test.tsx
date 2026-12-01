@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import AppTile from '@/components/brand/AppTile';
@@ -70,6 +70,26 @@ describe('the shared app card pieces', () => {
         </AppPill>,
       ),
     ).toContain('text-white/60');
+  });
+
+  // A card streaming in is as tall as its one-line placeholder; the open
+  // card says the rest
+  it('keeps the status to one line on a phone, cut with an ellipsis', () => {
+    render(<AppStatus dot="none">Syncing · Koen · last sync today</AppStatus>);
+    const words = screen.getByText('Syncing · Koen · last sync today');
+    expect(words.className).toContain('max-md:truncate');
+    expect((words.parentElement as HTMLElement).className).toContain('min-w-0');
+  });
+
+  it('draws a problem in the warning tone, readable on the card', () => {
+    const { container } = render(
+      <AppPill brand="netflix" variant="warning">
+        Needs you
+      </AppPill>,
+    );
+    expect((container.firstElementChild as HTMLElement).className).toContain(
+      'text-danger',
+    );
   });
 
   it('marks unavailable with a dash, the words still at full strength', () => {

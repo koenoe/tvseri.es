@@ -1137,7 +1137,9 @@ describe('ServicePanel and the extension', () => {
     await show(
       <ServicePanel browser={browser} service="netflix" status={SIGNED_OUT} />,
     );
-    expect(screen.getByText('Netflix signed you out · reconnect')).toBeTruthy();
+    expect(screen.getByText('Signed out · reconnect')).toBeTruthy();
+    // seen at a glance on the closed card
+    expect(screen.getByText('Needs you')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect again' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy();
   });
@@ -1173,7 +1175,7 @@ describe('ServicePanel and the extension', () => {
         />,
       );
     });
-    expect(screen.getByText('Netflix signed you out · reconnect')).toBeTruthy();
+    expect(screen.getByText('Signed out · reconnect')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect again' })).toBeTruthy();
   });
 

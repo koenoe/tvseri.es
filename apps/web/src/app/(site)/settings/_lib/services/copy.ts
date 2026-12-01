@@ -10,7 +10,8 @@ type Copy = ConnectedService['copy'];
 export const standardCopy = (name: string) =>
   ({
     activityHeading: 'Last watched',
-    signedOutStatus: `${name} signed you out · reconnect`,
+    // the key words first: a phone's one line cuts the end
+    signedOutStatus: 'Signed out · reconnect',
     syncFailed: {
       changed: `${name} changed how it lists your viewing, so the sync stopped. Nothing to do on your side: it picks up once that’s fixed.`,
       // Shown after the third refusal; the run's checkpoint stays for the next

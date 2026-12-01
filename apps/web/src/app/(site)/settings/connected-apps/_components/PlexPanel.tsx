@@ -8,18 +8,14 @@ import AppTile from '@/components/brand/AppTile';
 import FoldPresence from '@/components/motion/FoldPresence';
 import SwapIn from '@/components/motion/SwapIn';
 import { plexStateFrom } from '../../_lib/plexState';
-import {
-  appSurface,
-  isLive as isLiveState,
-  plexLook,
-  statePill,
-} from '../_lib/appState';
+import { appSurface, isLive as isLiveState, plexLook } from '../_lib/appState';
+import { plexCardPill } from '../_lib/cardPill';
 import type { PlexPanelStatus } from '../_lib/plexCard';
 import { plexSteps } from '../_lib/plexCopy';
 import { persistPlexHint } from '../_lib/plexHint';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';
-import AppPill from './AppPill';
+import { StatePill } from './AppPill';
 import { AppBody, AppToggle } from './AppsAccordion';
 import CreatePlexUrl from './CreatePlexUrl';
 import { BODY_STACK_CLASS } from './layout';
@@ -88,14 +84,9 @@ export default function PlexPanel({
     persistPlexHint(readDisplayUsername(document.cookie), look);
   }, [look]);
 
-  // Only while live (Connected); how it connects (built in, Plex Pass) is
-  // said once, in the group's heading
-  const pillWord = statePill(look);
-  const pills = pillWord ? (
-    <AppPill brand="plex" variant={surface}>
-      {pillWord}
-    </AppPill>
-  ) : null;
+  // Connected while live, Needs you for a refused URL; how it connects
+  // (built in, Plex Pass) is said once, in the group's heading
+  const pills = <StatePill brand="plex" pill={plexCardPill(look)} />;
   const status = (
     <PlexStatusLine lastReceivedAt={lastReceivedAt} state={state} />
   );

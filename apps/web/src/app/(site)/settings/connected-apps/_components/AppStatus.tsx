@@ -17,7 +17,9 @@ const DOT: Readonly<Record<Exclude<StatusDot, 'receiving'>, string>> = {
 };
 
 /**
- * The status line under a card's name: a small mark and one line of text.
+ * The status line under a card's name: a small mark and one line of text;
+ * on a phone never two (cut with an ellipsis, the open card says the rest),
+ * so a card streaming in is as tall as its placeholder.
  * The mark is decoration; the text carries the meaning. Inside a `CrossFade`
  * the mark pops in with a new state.
  */
@@ -38,13 +40,13 @@ export default function AppStatus({
   const mark = dot === 'receiving' ? brandOf(brand).dot : DOT[dot];
   const dotClasses = cn('mt-1.25 size-2 shrink-0 box-border', mark);
   const classes = cn(
-    'flex items-start gap-2 text-meta',
+    'flex min-w-0 items-start gap-2 text-meta',
     strong ? 'text-white' : 'text-white/60',
   );
   return (
     <span className={classes}>
       <PopDot className={dotClasses} />
-      <span>{children}</span>
+      <span className="min-w-0 max-md:truncate">{children}</span>
     </span>
   );
 }

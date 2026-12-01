@@ -84,8 +84,9 @@ describe('serviceStatusText', () => {
     expect(serviceStatusText(NETFLIX, 'unavailable', null)).toBe(
       'Not available in this browser',
     );
+    // the key words first: a phone's one line cuts the end
     expect(serviceStatusText(NETFLIX, 'signed-out', 'Koen')).toBe(
-      'Netflix signed you out · reconnect',
+      'Signed out · reconnect',
     );
   });
 });

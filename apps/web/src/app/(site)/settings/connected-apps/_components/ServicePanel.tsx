@@ -8,12 +8,13 @@ import SwapIn from '@/components/motion/SwapIn';
 import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import useExtension from '@/lib/extension/useExtension';
 import { connectedService } from '../../_lib/services';
-import { appSurface, statePill } from '../_lib/appState';
+import { appSurface } from '../_lib/appState';
+import { serviceCardPill } from '../_lib/cardPill';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';
-import AppPill from './AppPill';
+import { StatePill } from './AppPill';
 import { AppBody, AppToggle } from './AppsAccordion';
 import { BODY_STACK_CLASS } from './layout';
 import ServiceBody from './ServiceBody';
@@ -80,14 +81,11 @@ export default function ServicePanel({
   const surface = appSurface(look);
   const unavailable = surface === 'unavailable';
 
-  // Only where it adds to the status line (Connected, Unavailable); how it
-  // connects (the extension) is said once, in the group's heading
-  const pillWord = statePill(look);
-  const pills = pillWord ? (
-    <AppPill brand={id} variant={surface}>
-      {pillWord}
-    </AppPill>
-  ) : null;
+  // Only what the status line doesn't say (Connected, Unavailable, a
+  // problem); how it connects (the extension) is said once, in the group's
+  // heading
+  const pill = serviceCardPill(state, status?.sync ?? null);
+  const pills = <StatePill brand={id} pill={pill} />;
   const statusLine = (
     <ServiceStatusLine
       lastSyncedAt={status?.lastSyncedAt ?? null}

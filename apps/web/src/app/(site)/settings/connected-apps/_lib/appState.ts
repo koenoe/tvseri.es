@@ -47,18 +47,6 @@ export const appSurface = (state: AppState): AppSurface => {
   return isLive(state) ? 'connected' : 'available';
 };
 
-/**
- * The state pill's word, only where it adds to the status line: a live
- * card says Connected, one this browser can't connect says Unavailable.
- * Not connected, waiting, signed out: the status line says it, no pill.
- */
-export const statePill = (state: AppState): string | null => {
-  if (state === 'unavailable') {
-    return 'Unavailable';
-  }
-  return isLive(state) ? 'Connected' : null;
-};
-
 /** What a failed write on an app's card says (never the API's own text). */
 export const appErrorText = (
   app: string,

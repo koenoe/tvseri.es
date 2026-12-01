@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import cn from '@/lib/cn';
 import { type AppBrand, brandOf } from '../../_lib/services';
 import type { AppSurface } from '../_lib/appState';
+import type { CardPill } from '../_lib/cardPill';
 
 /** A header pill's box (the placeholder draws the same) */
 export const APP_PILL_CLASS =
@@ -15,14 +16,22 @@ export const APP_PILL_CLASS =
 const CHANGES = 'transition-[background-color,color,box-shadow] duration-200';
 const WORDS = 'transition-opacity duration-200 ease-out starting:opacity-0';
 
-const VARIANT: Readonly<Record<Exclude<AppSurface, 'connected'>, string>> = {
-  available: 'bg-white/10 text-white',
-  // grey, its words still legible
-  unavailable:
-    'bg-white/6 text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
-};
+/** The pill's tone: the card's surface, or `warning` for a problem */
+export type AppPillVariant = AppSurface | 'warning';
 
-/** A card's state pill, in its card's surface */
+const VARIANT: Readonly<Record<Exclude<AppPillVariant, 'connected'>, string>> =
+  {
+    available: 'bg-white/10 text-white',
+    // grey, its words still legible
+    unavailable:
+      'bg-white/6 text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',
+    // the danger red of "didn't finish" and a failed save, on its own wash:
+    // above 4.5:1 on every card's ground
+    warning:
+      'bg-[rgb(255_100_100/0.14)] text-danger shadow-[inset_0_0_0_1px_rgb(255_120_120/0.25)]',
+  };
+
+/** A card's state pill: its card's surface, or a problem's warning */
 export default function AppPill({
   brand,
   children,
@@ -30,7 +39,7 @@ export default function AppPill({
 }: Readonly<{
   brand: AppBrand;
   children: ReactNode;
-  variant: AppSurface;
+  variant: AppPillVariant;
 }>) {
   const classes = cn(
     APP_PILL_CLASS,
@@ -44,4 +53,16 @@ export default function AppPill({
       </span>
     </span>
   );
+}
+
+/** A card's pill from its plan (`cardPill`), or nothing */
+export function StatePill({
+  brand,
+  pill,
+}: Readonly<{ brand: AppBrand; pill: CardPill }>) {
+  return pill ? (
+    <AppPill brand={brand} variant={pill.tone}>
+      {pill.word}
+    </AppPill>
+  ) : null;
 }

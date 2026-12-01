@@ -1,5 +1,4 @@
 import {
-  type ConnectionLinkReply,
   ConnectionLinkReplySchema,
   type ConnectionService,
 } from '@tvseri.es/schemas';
@@ -122,11 +121,17 @@ export async function pingExtension(
 }
 
 /**
- * `pending-consent`, or the link's own reply from a build before the consent
- * screen. Not part of the API's contract, so kept here.
+ * `pending-consent`, or the link's own reply: the API's, or the extension's
+ * own reasons it had no session to send (`no-profile`: signed in, but on
+ * the profile picker; `site-not-loaded`: the service's site didn't load).
+ * Not part of the API's contract, so kept here.
  */
 const ExtensionLinkReplySchema = v.union([
   v.object({ ok: v.literal(false), reason: v.literal('pending-consent') }),
+  v.object({
+    ok: v.literal(false),
+    reason: v.picklist(['no-profile', 'site-not-loaded']),
+  }),
   ConnectionLinkReplySchema,
 ]);
 type ExtensionLinkReply = v.InferOutput<typeof ExtensionLinkReplySchema>;
@@ -185,7 +190,10 @@ export async function readRequestState(
   return parsed.success ? parsed.output.state : null;
 }
 
-type LinkFailure = Extract<ConnectionLinkReply, { ok: false }>['reason'];
+type LinkFailure = Exclude<
+  Extract<ExtensionLinkReply, { ok: false }>['reason'],
+  'pending-consent'
+>;
 
 /** Kept word for word with `apps/extension/popup.js` (a test checks) */
 export const linkFailureText = ({
@@ -196,8 +204,10 @@ export const linkFailureText = ({
 > => ({
   'bad-code':
     'That code isn’t valid, or it expired. Get a new one on tvseri.es.',
+  'no-profile': `Pick a profile on ${name}, then try again.`,
   'rate-limited': 'Too many tries. Try again later.',
   'signed-out': `This browser isn’t signed in to ${name}. Sign in on ${site}, then try again.`,
+  'site-not-loaded': `${name} didn’t load. Open ${site} in this browser, then try again.`,
   'test-read-failed': `${name} didn’t answer the check. Get a new code on tvseri.es and try again in a moment.`,
   unavailable: 'tvseri.es couldn’t be reached. Try again shortly.',
 });

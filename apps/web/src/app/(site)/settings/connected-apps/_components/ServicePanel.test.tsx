@@ -1074,6 +1074,30 @@ describe('ServicePanel and the extension', () => {
     expect(screen.getByText('Your code: 4 8 2 9')).toBeTruthy();
   });
 
+  // The extension's own reasons: the service's site gave it no session
+  it('says why the extension found no session, in the popup’s words', async () => {
+    for (const [reason, words] of [
+      ['no-profile', 'Pick a profile on Netflix, then try again.'],
+      [
+        'site-not-loaded',
+        'Netflix didn’t load. Open netflix.com in this browser, then try again.',
+      ],
+    ] as const) {
+      serve();
+      withExtension({ ok: false, reason });
+      const { unmount } = await show(
+        <ServicePanel
+          browser={browser}
+          service="netflix"
+          status={NOT_CONNECTED}
+        />,
+      );
+      await connect();
+      expect(screen.getByText(words)).toBeTruthy();
+      unmount();
+    }
+  });
+
   it('checks at once when the extension says it linked', async () => {
     serve(() => CONNECTED);
     withExtension({ ok: true, profile: 'Koen' });

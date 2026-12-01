@@ -159,7 +159,7 @@ describe('sendLinkCode', () => {
 describe('linkFailureText', () => {
   it('says what the extension’s popup says, word for word', () => {
     // The extension has no build step, so it keeps its own copy: three
-    // lines as they are, two built from the service's name and sign-in site
+    // lines as they are, four built from the service's name and sign-in site
     const popup = readFileSync(
       new URL('../../../../extension/popup.js', import.meta.url),
       'utf8',
@@ -168,7 +168,12 @@ describe('linkFailureText', () => {
     for (const reason of ['bad-code', 'rate-limited', 'unavailable'] as const) {
       expect(popup, reason).toContain(`'${text[reason]}'`);
     }
-    for (const reason of ['signed-out', 'test-read-failed'] as const) {
+    for (const reason of [
+      'no-profile',
+      'signed-out',
+      'site-not-loaded',
+      'test-read-failed',
+    ] as const) {
       const template = new RegExp(`'${reason}': \`([^\`]*)\``).exec(popup)?.[1];
       expect(
         template

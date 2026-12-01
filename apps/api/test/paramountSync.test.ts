@@ -145,6 +145,40 @@ describe('the Paramount+ sync', () => {
     expect((await getConnection(USER_ID, 'paramount'))?.sync?.state).toBe('ok');
   });
 
+  // A title guessed from the URL name is a guess: the member confirms it, never the sync
+  it('keeps a play named only by its show’s URL for review, never writing it, even when it matches', async () => {
+    paramount.state.shows = [];
+    paramount.addShow('show_one', '', 3);
+    paramount.state.records.clear();
+    paramount.play('show_one-e1', 2700, WATCHED);
+    await request('/me/connections/paramount/sync', {
+      as: USER_ID,
+      method: 'POST',
+    });
+    expect((await runToEnd()).at(-1)).toBe('done');
+    const review = async () =>
+      (await (
+        await request('/me/connections/paramount/unresolved', { as: USER_ID })
+      ).json()) as Readonly<{ items: ReadonlyArray<unknown> }>;
+    expect((await review()).items).toEqual([
+      expect.objectContaining({
+        candidates: [expect.objectContaining({ id: 1 })],
+        key: 'show_one-e1',
+        kind: 'ambiguous',
+        row: { episode: 1, season: 1, title: 'Show One' },
+      }),
+    ]);
+    // The next run's re-check of the review list doesn't write it either
+    const connection = await getConnection(USER_ID, 'paramount', true);
+    if (!connection) {
+      throw new Error('no connection');
+    }
+    await queueSync(USER_ID, 'paramount', connection, { nightly: true });
+    expect((await runToEnd()).at(-1)).toBe('done');
+    expect(written().size).toBe(0);
+    expect((await review()).items).toHaveLength(1);
+  });
+
   it('stops on another profile than the linked one', async () => {
     paramount.state.profile.userId = MEMBER_ID + 1;
     await request('/me/connections/paramount/sync', {

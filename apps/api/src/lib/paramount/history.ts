@@ -202,9 +202,10 @@ export const entriesOf = async (
       nameless += 1;
       return [];
     }
+    const guessed = episode.guessed && { guessed: true as const };
     return reachedCredits({ position: position ?? 0, runtime: episode.runtime })
-      ? [{ key, row, watchedAt }]
-      : [{ key, row, unfinished: true, watchedAt }];
+      ? [{ ...guessed, key, row, watchedAt }]
+      : [{ ...guessed, key, row, unfinished: true, watchedAt }];
   });
   if (noneNamed(episodes, nameless)) {
     return readFailure('changed');

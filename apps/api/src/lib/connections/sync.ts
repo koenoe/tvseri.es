@@ -4,6 +4,7 @@ import {
   importItemOf,
   MATCHER_VERSION,
   namesEpisode,
+  seriesCandidateOf,
 } from '@tvseri.es/import';
 import {
   type ConnectionService,
@@ -240,15 +241,26 @@ const syncEntries = async (
       films += entry.unfinished ? 0 : 1;
       continue;
     }
-    const result = await match(row);
+    const matchedTo = await match(row);
     if (
-      result.kind === 'matched' &&
-      run.isNotThisShow(row.title, result.tvSeries.id)
+      matchedTo.kind === 'matched' &&
+      run.isNotThisShow(row.title, matchedTo.tvSeries.id)
     ) {
       // Not written, not suggested, not kept for review: counted
       notThisShow += entry.unfinished ? 0 : 1;
       continue;
     }
+    // A guessed name's match is offered, never taken
+    const result =
+      entry.guessed && matchedTo.kind === 'matched'
+        ? ({
+            kind: 'problem',
+            problem: {
+              candidates: [seriesCandidateOf(matchedTo.tvSeries)],
+              kind: 'ambiguous',
+            },
+          } as const)
+        : matchedTo;
     if (result.kind === 'matched') {
       matched.push({ seriesId: result.tvSeries.id, serviceTitle: row.title });
       plays.push({
@@ -275,6 +287,7 @@ const syncEntries = async (
       run.service,
       sync,
       {
+        ...(entry.guessed && { guessed: true }),
         key: entry.key,
         problem: result.problem,
         row: { episode: row.episode, season: row.season, title: row.title },
@@ -646,8 +659,13 @@ const recheckPage = async (
   const unusable: string[] = [];
   const matched: MatchedTitle[] = [];
   for (const entry of entries) {
-    // A suggestion matches by construction: only the viewer marks it
-    if (entry.chainId === sync.chainId || entry.kind === 'looks-watched') {
+    // A suggestion matches by construction, and a guessed name's match is a
+    // guess: only the viewer marks either
+    if (
+      entry.chainId === sync.chainId ||
+      entry.kind === 'looks-watched' ||
+      entry.guessed
+    ) {
       continue;
     }
     if (!namesEpisode(entry.row)) {

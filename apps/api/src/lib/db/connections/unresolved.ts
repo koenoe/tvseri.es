@@ -76,6 +76,8 @@ export type LooksWatchedProblem = Readonly<{
 }>;
 
 export type NewUnresolved = Readonly<{
+  /** Named by a guess (`HistoryEntry.guessed`): the re-check never writes it */
+  guessed?: true;
   /** The service's id for the entry (Netflix: `movieID`) */
   key: string;
   problem: MatchProblem | LooksWatchedProblem;
@@ -109,6 +111,7 @@ export const addUnresolved = async (
                   ...entry.problem,
                   chainId: run.chainId,
                   createdAt: now,
+                  guessed: entry.guessed,
                   row: entry.row,
                   watchedAt: entry.watchedAt,
                 },
@@ -213,6 +216,8 @@ export type OpenEntry = Readonly<{
   key: string;
   /** The chain whose run kept it (absent on entries from before chains) */
   chainId: string | null;
+  /** Named by a guess: the member's to pick, never the re-check's */
+  guessed: boolean;
   kind: ConnectionUnresolved['kind'];
   row: ConnectionUnresolved['row'];
   watchedAt: number;
@@ -220,6 +225,7 @@ export type OpenEntry = Readonly<{
 
 const OpenEntrySchema = v.object({
   chainId: v.optional(v.string()),
+  guessed: v.optional(v.boolean(), false),
   kind: ConnectionUnresolvedSchema.entries.kind,
   row: ConnectionUnresolvedSchema.entries.row,
   sk: v.string(),
@@ -245,7 +251,7 @@ export const openEntriesAfter = async (
       }),
       KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
       Limit: limit,
-      ProjectionExpression: 'sk, chainId, #kind, #row, watchedAt',
+      ProjectionExpression: 'sk, chainId, guessed, #kind, #row, watchedAt',
       TableName: table(),
     }),
   );
@@ -254,10 +260,11 @@ export const openEntriesAfter = async (
     if (!parsed.success) {
       return [];
     }
-    const { chainId, kind, row, sk, watchedAt } = parsed.output;
+    const { chainId, guessed, kind, row, sk, watchedAt } = parsed.output;
     return [
       {
         chainId: chainId ?? null,
+        guessed,
         key: sk.slice(prefix.length),
         kind,
         row,

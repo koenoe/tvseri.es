@@ -22,6 +22,8 @@ import { BOT_CHECK, getList, LABEL } from './client';
 export type Episode = Readonly<{
   /** '' when the list gives none */
   episode: string;
+  /** `showTitle` read from the show's URL name: its list gives none */
+  guessed?: true;
   /** Seconds; 0 when the list gives none */
   runtime: number;
   season: string;
@@ -86,7 +88,7 @@ const keyOf = (market: string, slug: string) =>
 
 /**
  * A show its list gives no title is named by its slug's words
- * (`blue_bloods`, Blue Bloods): matched or kept for review, never dropped.
+ * (`blue_bloods`, Blue Bloods): kept for review, never dropped.
  */
 const titleOfSlug = (slug: string) =>
   slug
@@ -233,10 +235,12 @@ export const nameEpisodes = async ({
     for (const id of ids) {
       const episode = list[id];
       if (episode) {
-        episodes.set(id, {
-          ...episode,
-          showTitle: showTitle || titleOfSlug(slug),
-        });
+        episodes.set(
+          id,
+          showTitle
+            ? { ...episode, showTitle }
+            : { ...episode, guessed: true, showTitle: titleOfSlug(slug) },
+        );
       } else {
         unlisted += 1;
       }

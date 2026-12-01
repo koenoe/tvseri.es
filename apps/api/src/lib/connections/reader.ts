@@ -62,6 +62,11 @@ export type HistoryEntry = Readonly<{
   /** The service's own id for the entry: the review list remembers it by this */
   key: string;
   /**
+   * Its show named by a guess (Paramount+'s URL name): kept for review even
+   * when it matches, never written by a sync or its re-check
+   */
+  guessed?: true;
+  /**
    * Marked watched by hand in the service's app (Apple TV): dated when it was
    * marked, not watched, so it never moves where the next sync starts
    */

@@ -447,13 +447,14 @@ describe('a Paramount+ history', () => {
     ]);
   });
 
-  // A play named by nothing is never dropped: the slug names it, to match or review
+  // A play named by nothing is never dropped: the slug names it, marked as a guess
   it('names a show whose episode list gives no title by its slug', async () => {
     seedHistory();
     paramount.addShow('blue_bloods', '', 2);
     paramount.play('blue_bloods-e1', 2700, NOW - 0.5 * DAY);
     const read = await readAll();
     expect(read.ok && read.entries[0]).toEqual({
+      guessed: true,
       key: 'blue_bloods-e1',
       row: expect.objectContaining({ episode: 1, title: 'Blue Bloods' }),
       watchedAt: NOW - 0.5 * DAY,

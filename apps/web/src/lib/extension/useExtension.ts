@@ -22,7 +22,8 @@ const UNSUPPORTED: ExtensionPing = { state: 'unsupported' };
 
 /**
  * One ping per page, shared by every card. Asked again whenever the tab
- * shows, as the viewer may have installed it in another tab.
+ * shows or the window gets focus back, as the viewer may have installed or
+ * updated it in another tab (the store opens in one of the same window).
  */
 let snapshot: ExtensionPing = CHECKING;
 const listeners = new Set<() => void>();
@@ -62,12 +63,14 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   if (listeners.size === 1) {
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
     ask();
   }
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
       round += 1;
       snapshot = CHECKING;
     }

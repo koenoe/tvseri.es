@@ -164,14 +164,45 @@ export async function cancelLinkCode(
   await ask(runtime, extensionId, { code, type: 'cancel' }, PING_TIMEOUT_MS);
 }
 
-const RequestStateSchema = v.object({
-  state: v.picklist(['declined', 'gone', 'waiting']),
-});
-export type RequestState = v.InferOutput<typeof RequestStateSchema>['state'];
+/** Every reason a link can fail: the API's, and the extension's own */
+const LINK_FAILURES = [
+  'bad-code',
+  'no-profile',
+  'rate-limited',
+  'signed-out',
+  'site-not-loaded',
+  'test-read-failed',
+  'unavailable',
+] as const satisfies ReadonlyArray<LinkFailure>;
 
 /**
- * `gone`: linked, expired or replaced. Null when an older build doesn't know
- * the question.
+ * The extension's word on a code it was handed (`request-state`), the one
+ * place its shape is read. Every build says `waiting` (it holds the code),
+ * `declined` (Cancel in its popup) or `gone` (linked, expired, replaced or
+ * unknown); from 0.5.3 it also says `open` (its popup shows the code),
+ * `sending` (Continue pressed), `linked`, `replaced` (a newer request took
+ * its place) and `failed` with the reason.
+ */
+const RequestStateSchema = v.union([
+  v.object({
+    state: v.picklist([
+      'declined',
+      'gone',
+      'linked',
+      'open',
+      'replaced',
+      'sending',
+      'waiting',
+    ]),
+  }),
+  v.object({ reason: v.picklist(LINK_FAILURES), state: v.literal('failed') }),
+]);
+export type RequestState = v.InferOutput<typeof RequestStateSchema>;
+
+/**
+ * Null when the extension can't say: no answer, or one this site doesn't
+ * know (an older build, a newer word), which the card reads as "ask the
+ * server".
  */
 export async function readRequestState(
   runtime: ChromeRuntime,
@@ -187,10 +218,10 @@ export async function readRequestState(
       PING_TIMEOUT_MS,
     ),
   );
-  return parsed.success ? parsed.output.state : null;
+  return parsed.success ? parsed.output : null;
 }
 
-type LinkFailure = Exclude<
+export type LinkFailure = Exclude<
   Extract<ExtensionLinkReply, { ok: false }>['reason'],
   'pending-consent'
 >;

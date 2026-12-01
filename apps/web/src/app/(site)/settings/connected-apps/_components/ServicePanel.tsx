@@ -9,6 +9,7 @@ import type { BrowserSupport } from '@/lib/extension/browserSupport';
 import useExtension from '@/lib/extension/useExtension';
 import { connectedService } from '../../_lib/services';
 import { isLive } from '../_lib/appState';
+import { endedLine } from '../_lib/handoff';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
 import AppRow from './AppRow';
@@ -93,12 +94,13 @@ export default function ServicePanel({
     />
   );
 
+  const ended = pairing.ended ? endedLine(pairing.ended) : null;
   const body = pairing.code ? (
     <ServicePairingBody
       code={pairing.code}
-      confirming={pairing.confirming}
       countdown={pairing.countdown}
       expired={pairing.expired}
+      held={pairing.held}
       notice={pairing.notice}
       onCancel={pairing.cancel}
       onRenew={pairing.connect}
@@ -107,6 +109,7 @@ export default function ServicePanel({
   ) : (
     <ServiceBody
       activity={activity}
+      ended={ended}
       extension={extension.check}
       notThisShow={notThisShow}
       onConnect={pairing.connect}

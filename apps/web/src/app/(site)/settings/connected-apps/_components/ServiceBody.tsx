@@ -16,6 +16,7 @@ import ServiceReconnect from './ServiceReconnect';
  */
 export default function ServiceBody({
   activity,
+  ended,
   syncNow,
   extension,
   onConnect,
@@ -27,6 +28,8 @@ export default function ServiceBody({
   status,
 }: Readonly<{
   activity: ReactNode;
+  /** Why the last code left by itself (cancelled in the extension, replaced) */
+  ended: string | null;
   syncNow: boolean;
   extension: ExtensionCheck;
   onConnect: () => void;
@@ -40,9 +43,16 @@ export default function ServiceBody({
   /** The link's status; null before one */
   status: ServiceCardStatus | null;
 }>) {
+  // Said once, above Connect: the row went back to it by itself
+  const endedLine = ended ? (
+    <p className="text-meta text-white/80" role="status">
+      {ended}
+    </p>
+  ) : null;
   if (!status) {
     return (
       <>
+        {endedLine}
         <ServiceIdleBody
           extension={extension}
           onConnect={onConnect}
@@ -56,6 +66,7 @@ export default function ServiceBody({
   const live = isLive(serviceLook(state));
   return (
     <>
+      {endedLine}
       {reconnecting ? (
         <ServiceReconnect
           extension={extension}

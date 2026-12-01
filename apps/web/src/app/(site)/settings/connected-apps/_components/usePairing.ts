@@ -21,6 +21,7 @@ import {
 import { pad2 } from '@/lib/format/pad2';
 import { connectedService } from '../../_lib/services';
 import { codeLifeLeft } from '../_lib/codeLife';
+import { type Ended, type Held, handoffStep } from '../_lib/handoff';
 import { type ServiceCardStatus, toCardStatus } from '../_lib/serviceCard';
 import { appToggleId } from './AppsAccordion';
 import { announceCodeMinted, onCodeMinted } from './codeMinted';
@@ -69,6 +70,19 @@ const revokeCode = (code: string) => {
   }).catch(() => undefined);
 };
 
+/** One answer like the last needs no new render */
+const sameHeld = (a: Held | null, b: Held) =>
+  a?.kind === b.kind &&
+  (a.kind !== 'failed' || b.kind !== 'failed' || a.reason === b.reason);
+
+/** The extension drops what it holds, so its popup doesn't ask later */
+const tellCancelled = (extensionId: string | null, code: string | null) => {
+  const runtime = readRuntime();
+  if (code && extensionId && runtime) {
+    cancelLinkCode(runtime, extensionId, code);
+  }
+};
+
 /**
  * A link that works: a signed-out link is still `connected`, so only a
  * session the service accepts ends the pairing.
@@ -88,10 +102,15 @@ const countdownOf = (remaining: number): string => {
 export type Countdown = Readonly<{ left: number; text: string }>;
 
 /**
- * The card's pairing: Connect mints a code and hands it to the extension,
+ * The row's pairing: Connect mints a code and hands it to the extension,
  * which asks the viewer to confirm in its popup. The server's status is the
- * source of truth, read only when it can have changed (`askExtension`); the
- * extension's answer only adds why it failed (`notice`).
+ * source of truth for a link, read only when it can have changed
+ * (`askExtension`). What the extension does with the code (`held`: its
+ * popup open or closed, the link on its way, why it failed) is drawn as it
+ * says it (`handoffStep`); when it lets the code go for good (cancelled
+ * there, or a newer request took its place) the row goes back to Connect
+ * by itself and says why (`ended`). An older build's reason it couldn't
+ * link comes with its reply (`notice`).
  * `linked` bridges until the server's status shows the link (`landed`),
  * then is let go, so a later sign-out the server reports is drawn as one.
  */
@@ -108,8 +127,10 @@ export default function usePairing(
     setLinked(null);
   }
   const [notice, setNotice] = useState<string | null>(null);
-  // The extension has the code and waits for the viewer in its popup
-  const [confirming, setConfirming] = useState(false);
+  // What the extension does with the code; null until it has it
+  const [held, setHeld] = useState<Held | null>(null);
+  // Why the last code left without the row's Cancel
+  const [ended, setEnded] = useState<Ended | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // When the code on screen was minted: its life runs from here
   const [mintedAt, setMintedAt] = useState(0);
@@ -125,18 +146,23 @@ export default function usePairing(
   // When the extension started waiting: the slow server read counts from here
   const waitedFrom = useRef(0);
   const waiting = useRef(false);
+  // It said its popup showed this code: a later `waiting` means it closed
+  const sawOpen = useRef(false);
   // One question to the extension at a time (an answer can take 1.5s)
   const asking = useRef(false);
 
   const expired = code !== null && now >= code.expiresAt;
   const live = code !== null && !expired;
+  // The extension holds the code: it is asked each second, not the server
+  const holding = held !== null;
 
-  /** The code leaves the card: Cancel, a cancel in the extension, another card's mint */
+  /** The code leaves the row: Cancel, the extension letting go, another row's mint */
   const drop = useCallback(() => {
     handedOver.current = null;
+    waiting.current = false;
     setCode(null);
     setNotice(null);
-    setConfirming(false);
+    setHeld(null);
   }, []);
 
   const checkLink = useCallback(async () => {
@@ -162,33 +188,38 @@ export default function usePairing(
   }, [drop, router, service]);
 
   /**
-   * While the extension holds the code, it is asked first. Still waiting:
-   * nothing to read. Declined: as the card's own Cancel. Let go (linked,
-   * or it can't say: an older build): the server is read, at once the first
-   * time, else at the server's own pace.
+   * While the extension holds the code, it is asked first (`handoffStep`).
+   * Holding it: drawn as it says, the server read only now and then. Let go
+   * for good (cancelled there, replaced): back to Connect by itself, the
+   * code revoked unless a newer one already killed it. Linked, let go or
+   * can't say (an older build): the server is read, at once when it had
+   * held the code, else at the server's own pace.
    */
   const askExtension = useCallback(async () => {
     if (asking.current) {
       return;
     }
     const runtime = readRuntime();
-    const held = handedOver.current;
+    const handed = handedOver.current;
     // No extension to ask any more reads as one that can't say
-    let state: RequestState | null = null;
-    if (extensionId && runtime && held) {
+    let answer: RequestState | null = null;
+    if (extensionId && runtime && handed) {
       asking.current = true;
       try {
-        state = await readRequestState(runtime, extensionId, held);
+        answer = await readRequestState(runtime, extensionId, handed);
       } finally {
         asking.current = false;
       }
-      if (handedOver.current !== held) {
+      if (handedOver.current !== handed) {
         return;
       }
     }
     const wasWaiting = waiting.current;
-    waiting.current = state === 'waiting';
-    if (state === 'waiting') {
+    const next = handoffStep(answer, sawOpen.current, wasWaiting);
+    waiting.current = next.step === 'hold';
+    if (next.step === 'hold') {
+      sawOpen.current = next.sawOpen;
+      setHeld((now) => (sameHeld(now, next.held) ? now : next.held));
       if (!wasWaiting) {
         waitedFrom.current = Date.now();
       } else if (
@@ -199,14 +230,15 @@ export default function usePairing(
       }
       return;
     }
-    if (state === 'declined' && held) {
-      // Nothing is left to cancel by hand
+    if (next.step === 'end') {
       drop();
-      revokeCode(held);
-      showToast({ title: 'Cancelled in the extension' });
+      if (next.revoke && handed) {
+        revokeCode(handed);
+      }
+      setEnded({ why: next.why });
       return;
     }
-    if (wasWaiting || Date.now() - lastRead.current >= POLL_MS) {
+    if (next.now || Date.now() - lastRead.current >= POLL_MS) {
       checkLink();
     }
   }, [checkLink, drop, extensionId]);
@@ -217,7 +249,7 @@ export default function usePairing(
     if (!live) {
       return;
     }
-    const check = confirming ? askExtension : checkLink;
+    const check = holding ? askExtension : checkLink;
     const tick = setInterval(() => {
       if (!document.hidden) {
         setNow(Date.now());
@@ -229,7 +261,7 @@ export default function usePairing(
           check();
         }
       },
-      confirming ? ASK_MS : POLL_MS,
+      holding ? ASK_MS : POLL_MS,
     );
     const onShow = () => {
       if (!document.hidden) {
@@ -243,7 +275,7 @@ export default function usePairing(
       clearInterval(poll);
       document.removeEventListener('visibilitychange', onShow);
     };
-  }, [askExtension, checkLink, confirming, live]);
+  }, [askExtension, checkLink, holding, live]);
 
   // While a code is on the card. Another card's mint revoked it (one per
   // viewer): the API already dropped it, and focus is on that card. Past its
@@ -256,6 +288,7 @@ export default function usePairing(
     const stopHearing = onCodeMinted((minted) => {
       if (minted !== service) {
         drop();
+        setEnded({ by: connectedService(minted).name, why: 'replaced' });
       }
     });
     const lastLook = setTimeout(
@@ -268,10 +301,21 @@ export default function usePairing(
     };
   }, [checkLink, code, drop, service]);
 
+  // Its expiry, passed on: an open popup drops the dead code rather than
+  // fail on Continue. Nothing to revoke: the code is gone
+  useEffect(() => {
+    if (expired) {
+      tellCancelled(extensionId, handedOver.current);
+    }
+  }, [expired, extensionId]);
+
   const handOver = async (minted: string) => {
     const runtime = readRuntime();
     if (!extensionId || !runtime) {
       return;
+    }
+    if (handedOver.current !== minted) {
+      sawOpen.current = false;
     }
     handedOver.current = minted;
     const reply = await sendLinkCode(runtime, extensionId, minted, service);
@@ -284,7 +328,7 @@ export default function usePairing(
       return;
     }
     if (reply.reason === 'pending-consent') {
-      setConfirming(true);
+      setHeld((now) => now ?? { kind: 'continue' });
       return;
     }
     setNotice(linkFailureText(connectedService(service))[reply.reason]);
@@ -303,7 +347,8 @@ export default function usePairing(
       setNow(at);
       setMintedAt(at);
       setNotice(null);
-      setConfirming(false);
+      setHeld(null);
+      setEnded(null);
       setCode(minted);
       // Not awaited: the extension may take seconds, and the code is on
       // screen meanwhile
@@ -311,12 +356,7 @@ export default function usePairing(
     });
 
   const cancel = () => {
-    // The extension drops what it holds, so its popup doesn't ask later
-    const held = handedOver.current;
-    const runtime = readRuntime();
-    if (held && extensionId && runtime) {
-      cancelLinkCode(runtime, extensionId, held);
-    }
+    tellCancelled(extensionId, handedOver.current);
     drop();
     if (code) {
       revokeCode(code.code);
@@ -326,8 +366,8 @@ export default function usePairing(
   };
 
   /**
-   * The popup closed before the viewer decided: the same code again, and
-   * the extension opens its popup again
+   * The popup closed before the viewer decided, or a read failed: the same
+   * code again, and the extension opens its popup again
    */
   const reopen = () => {
     if (code) {
@@ -347,12 +387,12 @@ export default function usePairing(
   return {
     cancel,
     code: code?.code ?? null,
-    // An expired code has nothing left to confirm: the card offers a new one
-    confirming: confirming && !expired,
     connect,
     countdown,
+    ended,
     expired,
     forget,
+    held,
     linked,
     minting,
     notice,

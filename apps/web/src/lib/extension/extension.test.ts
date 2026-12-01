@@ -8,6 +8,7 @@ import {
   EXTENSION_IDS,
   linkFailureText,
   pingExtension,
+  readRequestState,
   sendLinkCode,
 } from './extension';
 
@@ -153,6 +154,38 @@ describe('sendLinkCode', () => {
     );
     await vi.advanceTimersByTimeAsync(60_000);
     expect(await reply).toBeNull();
+  });
+});
+
+describe('readRequestState: the one adapter for the extension’s word on a code', () => {
+  const answer = (reply: unknown) =>
+    readRequestState(
+      runtimeOf(() => reply),
+      ID,
+      '4829',
+    );
+
+  it('reads what every build says: waiting, declined, gone', async () => {
+    for (const state of ['waiting', 'declined', 'gone'] as const) {
+      expect(await answer({ state })).toEqual({ state });
+    }
+  });
+
+  it('reads what a newer build says too: open, sending, linked, replaced, and a failure with its reason', async () => {
+    for (const state of ['open', 'sending', 'linked', 'replaced'] as const) {
+      expect(await answer({ state })).toEqual({ state });
+    }
+    expect(await answer({ reason: 'signed-out', state: 'failed' })).toEqual({
+      reason: 'signed-out',
+      state: 'failed',
+    });
+  });
+
+  it('reads anything else as an answer it can’t give', async () => {
+    expect(await answer({ state: 'thinking' })).toBeNull();
+    expect(await answer({ reason: 'gremlins', state: 'failed' })).toBeNull();
+    expect(await answer({ state: 'failed' })).toBeNull();
+    expect(await answer(undefined)).toBeNull();
   });
 });
 

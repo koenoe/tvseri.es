@@ -52,6 +52,14 @@ const CLASSES = cn(
   'group/row transition-colors *:relative hover:bg-white/7 pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
 );
 
+const NAME_BOX = 'flex min-w-0 flex-1 flex-col pl-0.5 leading-[18px]';
+/**
+ * A service that can sync: the name and its status line's box (18 + 20px)
+ * whether a line comes or not, so the name never moves when the statuses
+ * stream in; one that isn't connected keeps the empty line under its name
+ */
+const SYNC_NAME_BOX = cn(NAME_BOX, 'h-[38px]');
+
 type Props = Readonly<{
   count: number;
   /** The keyboard instructions */
@@ -185,7 +193,7 @@ function ServiceRow({
         unoptimized={unoptimized}
         width={36}
       />
-      <span className="flex min-w-0 flex-1 flex-col pl-0.5 leading-[18px]">
+      <span className={service ? SYNC_NAME_BOX : NAME_BOX}>
         <b className="truncate text-body-sm leading-[18px] font-medium">
           {name}
         </b>

@@ -25,6 +25,7 @@ import CrossFade from '@/components/motion/CrossFade';
 import { SWAP_ARRIVE } from '@/components/motion/swap';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import { HIT_Y } from '@/components/ui/button/hitArea';
+import { ButtonFace } from '@/components/ui/ghost/ghosts';
 import {
   closeGlyph,
   externalGlyph,
@@ -213,9 +214,23 @@ const CONNECT_CLASS = cn(
   HIT_Y[6],
   'max-md:size-11 max-md:justify-center max-md:px-0! max-md:after:hidden',
 );
-/** The space the row's action takes while it streams */
+/**
+ * The space the row's action takes while it streams: the widest it can be
+ * (Connect to sync and ×), built unseen from the same pieces, so the name's
+ * column never narrows when it arrives; a narrower one only gives it room
+ */
 const ACTION_GHOST = (
-  <span aria-hidden="true" className="size-9 shrink-0 max-md:size-11" />
+  <>
+    <ButtonFace
+      className={cn(CONNECT_CLASS, 'invisible')}
+      icon={plugGlyph}
+      size="md"
+      variant="tonal"
+    >
+      <span className="truncate max-md:sr-only">Connect to sync</span>
+    </ButtonFace>
+    <span aria-hidden="true" className={cn(REMOVE_CLASS, 'invisible')} />
+  </>
 );
 
 const appHref = (service: RowSyncKey) =>

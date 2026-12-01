@@ -1,6 +1,7 @@
-import { test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 import { expectParity, parityTable } from './helpers/parity';
 import { measureNoScriptParity } from './helpers/placeholders';
+import { signInAs, stubFault } from './helpers/session';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -53,4 +54,98 @@ for (const viewport of SIZES) {
       });
     }
   });
+}
+
+const NETFLIX = '/me/connections/netflix';
+
+/** Never linked, as the stub answers (its row: Connect to sync and ×) */
+const NOT_LINKED = {
+  connected: false,
+  lastSyncedAt: null,
+  latest: null,
+  profileName: null,
+  recent: [],
+  resumeFrom: null,
+  status: null,
+  sync: null,
+  total: null,
+  unresolvedCount: 0,
+  week: [],
+};
+
+/** A Netflix link that synced an hour ago (its row: a line and ↗) */
+const linked = () => {
+  const finishedAt = Date.now() - 3_600_000;
+  return {
+    ...NOT_LINKED,
+    connected: true,
+    lastSyncedAt: finishedAt,
+    profileName: 'Sam',
+    status: 'ok',
+    sync: {
+      error: null,
+      films: 0,
+      finishedAt,
+      notThisShow: 0,
+      requestedAt: finishedAt - 100_000,
+      skipped: 0,
+      stalled: false,
+      state: 'ok',
+      unresolved: 0,
+      unresolvedOverflow: 0,
+      written: 3,
+    },
+    total: 120,
+  };
+};
+
+const box = async (locator: Locator) => {
+  const rect = await locator.boundingBox();
+  return rect && { x: Math.round(rect.x), y: Math.round(rect.y) };
+};
+
+/**
+ * A row that can sync, while its status streams and once it is in, linked
+ * or not: its name holds its place and its action's ghost is at least as
+ * wide as what arrives, so nothing moves.
+ */
+for (const width of [1440, 390]) {
+  for (const world of ['not linked', 'linked'] as const) {
+    test(`a Netflix row ${world} streams its status in at ${width}px without a shift`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize({ height: 900, width });
+      await signInAs(context, 'alex');
+      // its status comes 4s late: linked, or the stub's own never-linked
+      await stubFault(
+        'alex',
+        world === 'linked'
+          ? { body: linked(), delayMs: 4000, mode: 'answer', path: NETFLIX }
+          : { delayMs: 4000, mode: 'slow', path: NETFLIX },
+      );
+      await page.goto('/settings/streaming-services');
+      const row = page.getByRole('listitem', { name: /^Netflix, 1 of/ });
+      const name = row.locator('b');
+      await expect(name).toBeVisible();
+      // still the ghosts: no Connect to sync, ↗ or × yet
+      await expect(row.getByRole('link')).toHaveCount(0);
+      await expect(row.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+      // the name's column ends where the row's action starts
+      const ghostName = await box(name);
+      const ghostColumn = await name.evaluate(
+        (element) => element.parentElement?.getBoundingClientRect().width,
+      );
+      await expect(
+        world === 'linked'
+          ? row.getByRole('link', { name: /^Manage Netflix/ })
+          : row.getByRole('link', { name: 'Connect to sync, Netflix' }),
+      ).toBeVisible();
+      expect(await box(name)).toEqual(ghostName);
+      const column = await name.evaluate(
+        (element) => element.parentElement?.getBoundingClientRect().width,
+      );
+      expect(column ?? 0).toBeGreaterThanOrEqual(ghostColumn ?? 0);
+    });
+  }
 }

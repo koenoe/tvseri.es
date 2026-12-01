@@ -7,9 +7,20 @@ on:
       - '**/*.md'
       - '.claude/**'
       - 'skills-lock.json'
+  # An urgent hotfix: run by hand on main with `skip-e2e` to deploy after the
+  # gate alone. A push's run that is still in e2e holds the queue below, so
+  # cancel that one first (safe: its deploy job hasn't started, no lock)
+  workflow_dispatch:
+    inputs:
+      skip-e2e:
+        description: Deploy without waiting for the Playwright suite (hotfix)
+        type: boolean
+        default: false
 
+# One queue for every production deploy, whatever ref started it. Runs start
+# in push order, so an older commit can never deploy over a newer one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: deploy-production
   # Never cancel a running production deploy: it would leave SST state locked.
   cancel-in-progress: false
 
@@ -26,16 +37,28 @@ jobs:
     permissions:
       contents: read
 
-  # The web's Playwright suite, the same a PR runs (e2e-suite.yml), beside
-  # the deploy: it reports a broken journey on every push to main, but the
-  # deploy doesn't wait for it (owner, 1 Dec 2026: speed first)
+  # The web's Playwright suite, the same a PR runs (e2e-suite.yml). Pushes go
+  # straight to main, so this is the only e2e a commit gets before it ships.
+  # Never skipped by paths: a skipped run would deploy an earlier push's
+  # untested web code along with this one
   e2e:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip-e2e) }}
     uses: ./.github/workflows/e2e-suite.yml
     permissions:
       contents: read
 
+  # Waits for the gate and e2e. A skipped need would skip this job by default,
+  # so the condition is spelt out: e2e may be skipped only by the hotfix
+  # input, and a failed or cancelled need blocks the deploy
   deploy:
-    needs: [gate]
+    needs: [gate, e2e]
+    if: >-
+      ${{ !cancelled()
+      && needs.gate.result == 'success'
+      && (needs.e2e.result == 'success'
+      || (needs.e2e.result == 'skipped'
+      && github.event_name == 'workflow_dispatch'
+      && inputs.skip-e2e)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

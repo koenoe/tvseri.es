@@ -1,3 +1,5 @@
+'use client';
+
 import { ViewTransition } from 'react';
 import BarTip from '@/components/ui/chart/BarTip';
 import ChartTable from '@/components/ui/chart/ChartTable';
@@ -21,7 +23,9 @@ type Props = Readonly<{
  * The 53 week lines (the header, 2px on the phone): the fluid
  * drawing, a hover area per week with its tooltip and highlight (mouse only,
  * the bars are hidden from assistive tech; a visually hidden table stands in
- * for them), the month axis and the streak bracket under it.
+ * for them), the month axis and the streak bracket under it. Drawn here from
+ * the 53 counts: drawn on the server, its two drawings and 53 tooltips were
+ * written twice, as HTML and again in the page's payload.
  */
 export default function WeekChart({
   bracket,
@@ -61,7 +65,7 @@ export default function WeekChart({
         </div>
       </ViewTransition>
       <MonthAxis />
-      {bracket ? <Bracket bracket={bracket} /> : null}
+      <Bracket bracket={bracket} />
     </div>
   );
 }
@@ -192,14 +196,27 @@ function MonthAxis() {
   );
 }
 
-function Bracket({ bracket }: Readonly<{ bracket: StreakBracket }>) {
+/**
+ * The longest streak under its weeks. Its row stays without one (a year of
+ * single days), empty, so the header is always the height its skeleton
+ * holds: the year's content would otherwise move up under it as it streams.
+ */
+function Bracket({ bracket }: Readonly<{ bracket: StreakBracket | null }>) {
+  return (
+    <div aria-hidden className="relative h-9">
+      {bracket ? <BracketMark bracket={bracket} /> : null}
+    </div>
+  );
+}
+
+function BracketMark({ bracket }: Readonly<{ bracket: StreakBracket }>) {
   const span = { left: `${bracket.left}%`, width: `${bracket.width}%` };
   const right = 100 - bracket.left - bracket.width;
   const label = bracket.labelAtEnd
     ? { right: `${right}%` }
     : { left: `${bracket.left}%` };
   return (
-    <div aria-hidden className="relative h-9">
+    <>
       <span
         className="absolute top-1 h-1.5 rounded-b-[4px] border border-white/30 border-t-0"
         style={span}
@@ -210,6 +227,6 @@ function Bracket({ bracket }: Readonly<{ bracket: StreakBracket }>) {
       >
         {bracket.label}
       </span>
-    </div>
+    </>
   );
 }

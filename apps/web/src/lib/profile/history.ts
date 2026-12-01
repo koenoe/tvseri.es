@@ -209,16 +209,25 @@ export async function loadHistoryStart(
     // A filtered first page reads its own, so a visitor's never needs it
     startNewestPage(read);
   }
-  const timeZone = await loadHistoryTimeZone(read.userId);
-  const [first, week, yearsAnswer] = await Promise.all([
-    month || from
-      ? loadHistoryPage({
+  const zone = loadHistoryTimeZone(read.userId);
+  // only a jump's range needs the zone: a source's first page starts beside
+  // its read (observed now, awaited after the zone)
+  const firstPage = month
+    ? zone.then((timeZone) =>
+        loadHistoryPage({
           ...read,
-          ...(month ? jumpRange(month, timeZone) : {}),
+          ...jumpRange(month, timeZone),
           ...(from ? { from } : {}),
           limit: 100,
-        })
-      : loadNewestPage(read.accessToken, read.userId, read.openImport ?? null),
+        }),
+      )
+    : from
+      ? loadHistoryPage({ ...read, from, limit: 100 })
+      : loadNewestPage(read.accessToken, read.userId, read.openImport ?? null);
+  firstPage.catch(() => undefined);
+  const timeZone = await zone;
+  const [first, week, yearsAnswer] = await Promise.all([
+    firstPage,
     owner ? loadHistoryWeek(read, now, timeZone) : null,
     years,
   ]);

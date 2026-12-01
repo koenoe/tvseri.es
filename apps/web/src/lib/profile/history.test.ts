@@ -288,6 +288,32 @@ describe('History by source (`?from=`, Came from)', () => {
     });
   });
 
+  it('starts a source’s first page before the zone answers (it needs none)', async () => {
+    let release: (value: string) => void = () => {};
+    getStatsTimeZone.mockReturnValue(
+      new Promise((resolve) => (release = resolve)),
+    );
+    loadHistoryPage.mockResolvedValue({ items: [], nextCursor: null });
+
+    const start = loadHistoryStart(
+      READ,
+      null,
+      false,
+      Date.parse('2026-11-12T09:00:00Z'),
+      'plex',
+    );
+    await vi.waitFor(() =>
+      expect(loadHistoryPage).toHaveBeenCalledWith({
+        ...READ,
+        from: 'plex',
+        limit: 100,
+      }),
+    );
+    release('Europe/London');
+
+    expect(await start).toMatchObject({ timeZone: 'Europe/London' });
+  });
+
   it('keeps the source while the counts are known, with its total', async () => {
     getSources.mockResolvedValue({
       sources: {

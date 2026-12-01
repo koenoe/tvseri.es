@@ -6,6 +6,7 @@
     "apps/extension/**",
     "packages/schemas/tmdb-v*.d.ts"
   ],
+  "ignoreDependencies": ["vercel"],
   "ignoreExportsUsedInFile": {
     "interface": true,
     "type": true

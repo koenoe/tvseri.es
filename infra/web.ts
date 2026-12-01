@@ -23,10 +23,13 @@ const customDomain = isProduction ? 'www.tvseri.es' : `www.${domain}`;
 const siteUrl = `https://${customDomain}`;
 const projectName = isProduction ? 'tvseries' : `tvseries-${$app.stage}`;
 
-// Pinned: an unpinned `npx vercel` takes whatever was released that day, and
+// The root's own `vercel` devDependency, so the deploy runs only code the
+// lockfile resolved (`npx` fetched the CLI's dependencies fresh each time,
+// with the deploy's credentials in the environment). Pinned exactly in
+// package.json: an unpinned CLI takes whatever was released that day, and
 // 66.6.0 deployed a preview whose functions ran without the project's
 // environment variables. Raise it on purpose, after a preview deploy works.
-const VERCEL_CLI = 'vercel@66.5.0';
+const VERCEL_CLI = 'pnpm exec vercel';
 
 /** One id per deploy (the commit, made unique by the time), for `NEXT_DEPLOYMENT_ID` */
 const deploymentId = () =>
@@ -41,7 +44,7 @@ function runVercel(
 
   // The token goes through the environment, never the command line, because a
   // failed execSync puts the full command in the error and the CI log.
-  return execSync(`npx --yes ${VERCEL_CLI} ${command}${scopeFlag}`, {
+  return execSync(`${VERCEL_CLI} ${command}${scopeFlag}`, {
     cwd: process.cwd(),
     encoding: 'utf-8',
     env: {

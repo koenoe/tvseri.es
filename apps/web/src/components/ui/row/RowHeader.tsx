@@ -114,7 +114,9 @@ export default function RowHeader({
         </span>
       ) : null}
       {note ? (
-        <span className="flex min-w-0 items-center gap-1.5 self-center text-body-sm text-white/60 max-md:hidden">
+        // on the title's baseline, as the subtitle is: centred on the line it
+        // sat higher than the subtitle beside it
+        <span className="flex min-w-0 items-baseline gap-1.5 text-body-sm text-white/60 max-md:hidden">
           {note}
         </span>
       ) : null}

@@ -16,12 +16,18 @@ export const APP_PILL_CLASS =
 const CHANGES = 'transition-[background-color,color,box-shadow] duration-200';
 const WORDS = 'transition-opacity duration-200 ease-out starting:opacity-0';
 
-/** The pill's tone: the card's surface, or `warning` for a problem */
-export type AppPillVariant = AppSurface | 'warning';
+/**
+ * The pill's tone: the card's surface, `warning` for a problem, or `fact`
+ * for something always true of the service (Manual sync only)
+ */
+export type AppPillVariant = AppSurface | 'fact' | 'warning';
 
 const VARIANT: Readonly<Record<Exclude<AppPillVariant, 'connected'>, string>> =
   {
     available: 'bg-white/10 text-white',
+    // outlined, no fill: a filled grey pill beside the Open toggle read as a
+    // second button
+    fact: 'text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)]',
     // grey, its words still legible
     unavailable:
       'bg-white/6 text-white/60 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]',

@@ -7,7 +7,8 @@ export const MANUAL_SYNC_PILL = 'Manual sync only';
 const [FIRST, ...REST] = MANUAL_SYNC_PILL.split(' ');
 
 /**
- * A manual-sync service's fact, beside its state pill, in the neutral tone.
+ * A manual-sync service's fact, beside its state pill, outlined: a fact,
+ * not a control
  * A phone-wide header has room for the state pill and "Manual" only (the
  * toggle shares the row); the rest stays for screen readers
  */
@@ -15,7 +16,7 @@ export default function ManualSyncPill({
   brand,
 }: Readonly<{ brand: AppBrand }>) {
   return (
-    <AppPill brand={brand} variant="available">
+    <AppPill brand={brand} variant="fact">
       {FIRST}
       <span className="max-md:sr-only"> {REST.join(' ')}</span>
     </AppPill>

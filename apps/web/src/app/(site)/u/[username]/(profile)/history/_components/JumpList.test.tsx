@@ -96,21 +96,55 @@ describe('JumpList (Jump to)', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('follows the scroll: a new active month opens its year', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(
-      <JumpList active="2025-12" basePath={BASE} index={INDEX} week={null} />,
+  describe('follows the scroll', () => {
+    const list = (active: `${number}-${string}`) => (
+      <JumpList active={active} basePath={BASE} index={INDEX} week={null} />
     );
-    await user.click(screen.getByRole('button', { name: /^2024/ }));
-    rerender(
-      <JumpList active="2025-11" basePath={BASE} index={INDEX} week={null} />,
-    );
-    const nov = screen.getByRole('link', { name: /^November 2025/ });
-    expect(nov.getAttribute('aria-current')).toBe('true');
-    // the year it leaves folds shut
-    await waitFor(() =>
-      expect(screen.queryByRole('link', { name: /^March 2024/ })).toBeNull(),
-    );
+    const expanded = (year: number) =>
+      screen
+        .getByRole('button', { name: new RegExp(`^${year},`) })
+        .getAttribute('aria-expanded');
+
+    it('a new active year opens, the year it leaves folds shut', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(list('2024-03'));
+      await user.click(screen.getByRole('button', { name: /^2025/ }));
+      rerender(list('2024-02'));
+      rerender(list('2025-11'));
+      const nov = screen.getByRole('link', { name: /^November 2025/ });
+      expect(nov.getAttribute('aria-current')).toBe('true');
+      await waitFor(() =>
+        expect(screen.queryByRole('link', { name: /^March 2024/ })).toBeNull(),
+      );
+    });
+
+    // A nudge of the page while picking a month (a trackpad's glide)
+    // moved the white month and shut the year the viewer had opened
+    it('a scroll within the year keeps the year the viewer opened', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(list('2025-12'));
+      await user.click(screen.getByRole('button', { name: /^2024/ }));
+      rerender(list('2025-11'));
+      expect(expanded(2024)).toBe('true');
+      expect(expanded(2025)).toBe('false');
+      expect(screen.getByRole('link', { name: /^March 2024/ })).toBeTruthy();
+    });
+
+    // A jump from where the viewer opened a year, then This week back to
+    // that month, brought the old pick back: 2024 open, no month white
+    it('back at the month the viewer opened a year from, its own year is open', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(list('2025-12'));
+      await user.click(screen.getByRole('button', { name: /^2024/ }));
+      rerender(list('2024-03'));
+      rerender(list('2025-12'));
+      expect(expanded(2025)).toBe('true');
+      expect(
+        screen
+          .getByRole('link', { name: /^December 2025/ })
+          .getAttribute('aria-current'),
+      ).toBe('true');
+    });
   });
 
   it('This week leads back to now, for the owner only', () => {

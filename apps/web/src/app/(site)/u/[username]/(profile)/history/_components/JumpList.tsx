@@ -4,14 +4,7 @@ import type { WatchSource } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import { LayoutGroup } from 'motion/react';
 import Link from 'next/link';
-import {
-  type MouseEvent,
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type MouseEvent, useCallback, useId, useRef, useState } from 'react';
 
 import MaxMotion from '@/components/motion/MaxMotion';
 import { usePillGlide } from '@/components/motion/usePillGlide';
@@ -36,9 +29,11 @@ const weekLine = ({ episodes, last }: Week) =>
  * Jump to: This week (the owner's way back to now), then the years with
  * their episodes; the open year lists its months with episodes, and the
  * month you're reading is white. A month is a link to the list from that
- * month down (`?month=`). A new active month opens its year, whichever
- * year you opened before. Shared by the sidebar and the phone's sheet
- * (`onPick` closes the sheet). The sidebar folds the years like Stats does
+ * month down (`?month=`). Reading on into another year opens that year,
+ * whichever year you opened before; within a year your pick stays, so a
+ * nudge of the page while you pick a month never shuts it. A year you open
+ * folds into its scroll box's view (`JumpYear`). Shared by the sidebar and
+ * the phone's sheet (`onPick` closes the sheet). The sidebar folds the years like Stats does
  * (`fold`), keeping the year the page opened at in view; the sheet lists
  * them all.
  */
@@ -68,13 +63,22 @@ export default function JumpList({
   week: Week | null;
 }>) {
   const group = useId();
-  const activeYear = active ? Number(active.slice(0, 4)) : index[0]?.year;
-  const [choice, setChoice] = useState<
-    Readonly<{ base: MonthKey | null; open: number | null }>
-  >({ base: active, open: activeYear ?? null });
+  const activeYear = active
+    ? Number(active.slice(0, 4))
+    : (index[0]?.year ?? null);
+  const [open, setOpen] = useState(activeYear);
+  // the year the viewer opened, which folds into view (`JumpYear`)
+  const [asked, setAsked] = useState<number | null>(null);
   const [touched, setTouched] = useState(false);
-  // A new active month (a scroll, a jump) reopens the list at its year
-  const open = choice.base === active ? choice.open : (activeYear ?? null);
+  // A new active year (a scroll, a jump) reopens the list at it. Kept as the
+  // year last seen, not compared with the year the pick was made in: back
+  // there, an old pick would come back
+  const [seenYear, setSeenYear] = useState(activeYear);
+  if (activeYear !== seenYear) {
+    setSeenYear(activeYear);
+    setOpen(activeYear);
+    setAsked(null);
+  }
   const jump = useDiaryJump();
   // the months' pill glides to a month pressed; a scroll moves it at once
   const years = useRef<HTMLDivElement>(null);
@@ -87,14 +91,10 @@ export default function JumpList({
     [glide, jump, onPick],
   );
   // stable for the memoised years: a scroll moves `active` many times a second
-  const latest = useRef({ active, open });
-  useLayoutEffect(() => {
-    latest.current = { active, open };
-  });
   const toggle = useCallback((year: number) => {
-    const now = latest.current;
     setTouched(true);
-    setChoice({ base: now.active, open: now.open === year ? null : year });
+    setAsked(year);
+    setOpen((now) => (now === year ? null : year));
   }, []);
 
   const rows = index.map((year) => {
@@ -110,6 +110,7 @@ export default function JumpList({
         onPick={pick}
         onToggle={toggle}
         open={yearOpen}
+        reveal={asked === year.year}
         year={year}
       />
     );

@@ -9,10 +9,30 @@ import FoldPresence from '@/components/motion/FoldPresence';
 import useMaxFeatures from '@/components/motion/useMaxFeatures';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { keepInView, scrollParent } from '@/lib/dom/keepInView';
 
 import type { MonthKey, JumpYear as Year } from '@/lib/profile/diary';
 import JumpMonthLink from './JumpMonthLink';
 import { JUMP_MONTHS, JUMP_YEAR } from './jumpStyles';
+
+/**
+ * While a year the viewer opened folds open, its scroll box (the sidebar's,
+ * the sheet's) follows the months into view, the box alone. Opened at the
+ * box's foot they would fold out of sight, and the box's scroll would be
+ * wherever the fold shutting above (faster than this one opens) clamped it.
+ * A ref callback on the year's row: its list item is the year's whole part.
+ */
+const followMonths = (row: HTMLButtonElement | null) => {
+  // null: React detaching a row this skipped (no box to follow in)
+  const part = row?.parentElement ?? null;
+  const box = part ? scrollParent(part) : null;
+  if (!part || !box) {
+    return;
+  }
+  const observer = new ResizeObserver(() => keepInView(box, part));
+  observer.observe(part);
+  return () => observer.disconnect();
+};
 
 const YEAR_ROW = `group/year ${JUMP_YEAR} text-body-sm max-lg:text-body font-medium text-white/80 transition-colors hover:bg-white/5 aria-expanded:font-semibold aria-expanded:text-white`;
 
@@ -32,6 +52,7 @@ function JumpYear({
   onPick,
   onToggle,
   open,
+  reveal = false,
   year,
 }: Readonly<{
   active: MonthKey | null;
@@ -42,6 +63,8 @@ function JumpYear({
   onPick: (event: MouseEvent<HTMLAnchorElement>) => void;
   onToggle: (year: number) => void;
   open: boolean;
+  /** The viewer opened it: its months fold into the scroll box's view */
+  reveal?: boolean;
   year: Year;
 }>) {
   const monthsId = useId();
@@ -51,6 +74,7 @@ function JumpYear({
   const folds = animate && live;
   const toggle = useCallback(() => onToggle(year.year), [onToggle, year.year]);
   const yearLabel = `${year.year}, ${plural(year.episodes, 'episode')}`;
+  const follow = reveal && open ? followMonths : undefined;
   // the list item is the list's (`YearsFold`, or `JumpList`'s own list)
   return (
     <>
@@ -60,6 +84,7 @@ function JumpYear({
         aria-label={yearLabel}
         className={YEAR_ROW}
         onClick={toggle}
+        ref={follow}
         type="button"
       >
         <Icon

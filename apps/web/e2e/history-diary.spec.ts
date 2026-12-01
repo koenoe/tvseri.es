@@ -105,9 +105,13 @@ test.describe('History on a desktop', () => {
     await jumpTo(page)
       .getByRole('button', { name: /^2024,/ })
       .click();
-    await jumpTo(page)
-      .getByRole('link', { name: /^March 2024, / })
-      .click();
+    // Opened at the box's foot, the year's months fold into the box's view
+    // (the box alone). They once folded out of sight, by a different
+    // amount each load: the click then scrolled the page, the white month
+    // moved and the year shut under the pointer.
+    const march = jumpTo(page).getByRole('link', { name: /^March 2024, / });
+    await expect(march).toBeInViewport({ ratio: 1 });
+    await march.click();
     await page.waitForURL(`**${PATH}?month=2024-03`);
     await expect(firstMonth(page)).toHaveAttribute('data-month', '2024-03');
     // the jump is the page's own read, not a client page read
@@ -136,6 +140,10 @@ test.describe('History on a desktop', () => {
       (url) => url.pathname === PATH && !url.searchParams.has('month'),
     );
     await expect(firstMonth(page)).toHaveAttribute('data-month', newest ?? '');
+    // white in its open year again, not under the 2024 opened from here
+    await expect(
+      jumpTo(page).locator(`a[href="${PATH}?month=${newest}"]`),
+    ).toHaveAttribute('aria-current', 'true');
     expect(await page.evaluate(() => window.scrollY)).toBeLessThan(400);
   });
 

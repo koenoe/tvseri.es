@@ -101,6 +101,32 @@ const withExtension = (linkReply?: unknown) => {
   vi.stubGlobal('chrome', { runtime: { sendMessage } });
 };
 
+/**
+ * An extension that asks the viewer to confirm, and answers the card's
+ * `request-state` with `state()` (undefined: an older build that doesn't
+ * know the question)
+ */
+const withConsent = (state: () => unknown) => {
+  sendMessage.mockImplementation(
+    (_id: string, message: { type: string }, reply: Reply) => {
+      if (message.type === 'ping') {
+        reply({ installed: true, services: ['netflix'], version: '0.3.0' });
+      } else if (message.type === 'link') {
+        reply({ ok: false, reason: 'pending-consent' });
+      } else if (message.type === 'request-state') {
+        const answer = state();
+        reply(answer === undefined ? undefined : { state: answer });
+      }
+    },
+  );
+  vi.stubGlobal('chrome', { runtime: { sendMessage } });
+};
+
+const stateAsks = () =>
+  sendMessage.mock.calls.filter(
+    ([, message]) => message.type === 'request-state',
+  ).length;
+
 /** Renders, then lets the browser check (the extension's ping) settle */
 const show = async (ui: ReactNode) => {
   const view = render(ui);
@@ -580,6 +606,104 @@ describe('ServicePanel', () => {
     expect(showToast).toHaveBeenLastCalledWith(
       expect.objectContaining({ tone: 'error' }),
     );
+  });
+});
+
+describe('the pairing’s poll', () => {
+  const pair = async (state: () => unknown) => {
+    vi.useFakeTimers();
+    withConsent(state);
+    await show(
+      <ServicePanel
+        browser={browser}
+        service="netflix"
+        status={NOT_CONNECTED}
+      />,
+    );
+    await connect();
+    expect(screen.getByText('Confirm in the extension')).toBeTruthy();
+  };
+
+  // The extension drops its request only once the link is saved: while it
+  // still waits, the server can't have the link
+  it('asks the extension each second, not the server, while it waits', async () => {
+    let linked = false;
+    serve(() => (linked ? CONNECTED : NOT_CONNECTED));
+    let state = 'waiting';
+    await pair(() => state);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_100);
+    });
+    expect(stateAsks()).toBe(10);
+    expect(statusPolls()).toBe(0);
+
+    // Linked: the extension let go, and the server is read at once
+    linked = true;
+    state = 'gone';
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(statusPolls()).toBe(1);
+    expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
+  });
+
+  it('reads the server every 3 seconds when the extension can’t say (an older build)', async () => {
+    serve();
+    await pair(() => undefined);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9100);
+    });
+    expect(statusPolls()).toBe(3);
+  });
+
+  it('reads the server every 3 seconds without the extension’s handover', async () => {
+    vi.useFakeTimers();
+    serve();
+    await show(
+      <ServicePanel
+        browser={browser}
+        service="netflix"
+        status={NOT_CONNECTED}
+      />,
+    );
+    await connect();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9100);
+    });
+    expect(statusPolls()).toBe(3);
+    expect(stateAsks()).toBe(0);
+  });
+
+  it('checks at once when the tab shows again', async () => {
+    vi.useFakeTimers();
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      get: () => hidden,
+    });
+    try {
+      serve();
+      await show(
+        <ServicePanel
+          browser={browser}
+          service="netflix"
+          status={NOT_CONNECTED}
+        />,
+      );
+      await connect();
+      hidden = true;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(statusPolls()).toBe(0);
+      hidden = false;
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(statusPolls()).toBe(1);
+    } finally {
+      Reflect.deleteProperty(document, 'hidden');
+    }
   });
 });
 

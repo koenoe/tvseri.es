@@ -13,6 +13,7 @@ import { showToast } from '@/components/ui/toast/showToast';
 import {
   cancelLinkCode,
   linkFailureText,
+  type RequestState,
   readRequestState,
   readRuntime,
   sendLinkCode,
@@ -25,8 +26,14 @@ import { appToggleId } from './AppsAccordion';
 import { announceCodeMinted, onCodeMinted } from './codeMinted';
 import { readAs, readStatus } from './readStatus';
 
-/** How often the card asks whether the extension has landed the link. */
+/** How often the card asks the server whether the link has landed */
 const POLL_MS = 3000;
+/**
+ * How often it asks the extension instead, while that holds the code: a
+ * local call, and the server can't have the link while the extension still
+ * waits (it lets go of the request only once the link is saved)
+ */
+const ASK_MS = 1000;
 const TICK_MS = 1000;
 /** How long after a code's expiry the card looks for its link once more */
 const LAST_LOOK_MS = 15_000;
@@ -77,8 +84,9 @@ export type Countdown = Readonly<{ left: number; text: string }>;
 
 /**
  * The card's pairing: Connect mints a code and hands it to the extension,
- * which asks the viewer to confirm in its popup. The poll is the source of
- * truth; the extension's answer only adds why it failed (`notice`).
+ * which asks the viewer to confirm in its popup. The server's status is the
+ * source of truth, read only when it can have changed (`askExtension`); the
+ * extension's answer only adds why it failed (`notice`).
  * `linked` bridges until the server's status shows the link (`landed`),
  * then is let go, so a later sign-out the server reports is drawn as one.
  */
@@ -106,6 +114,12 @@ export default function usePairing(
   // The poll and the extension's answer can both be reading when the link
   // lands: only the first to see it lands it (one toast, refresh, focus)
   const landing = useRef(false);
+  // When the server was last read, and whether the extension last said it
+  // was waiting: its letting go is read at once
+  const lastRead = useRef(0);
+  const waiting = useRef(false);
+  // One question to the extension at a time (an answer can take 1.5s)
+  const asking = useRef(false);
 
   const expired = code !== null && now >= code.expiresAt;
   const live = code !== null && !expired;
@@ -118,23 +132,8 @@ export default function usePairing(
     setConfirming(false);
   }, []);
 
-  /** While the extension holds the code: did the viewer cancel in its popup? */
-  const checkDeclined = useCallback(async () => {
-    const runtime = readRuntime();
-    const held = handedOver.current;
-    if (!extensionId || !runtime || !held) {
-      return;
-    }
-    const state = await readRequestState(runtime, extensionId, held);
-    if (state === 'declined' && handedOver.current === held) {
-      // As the card's own Cancel: nothing is left to cancel by hand
-      drop();
-      revokeCode(held);
-      showToast({ title: 'Cancelled in the extension' });
-    }
-  }, [drop, extensionId]);
-
   const checkLink = useCallback(async () => {
+    lastRead.current = Date.now();
     const found = await readStatus(service);
     if (isLanded(found) && !landing.current) {
       landing.current = true;
@@ -146,41 +145,90 @@ export default function usePairing(
         active === document.body ||
         active.closest('[data-pairing]') !== null;
       setLinked(toCardStatus(found));
-      setCode(null);
-      setNotice(null);
-      setConfirming(false);
-      handedOver.current = null;
+      drop();
       router.refresh();
       if (lost) {
         focusToggle(service);
       }
       showToast({ title: `${connectedService(service).name} connected` });
     }
-  }, [router, service]);
+  }, [drop, router, service]);
 
-  // Timers are a subscription to the clock and the API: an effect is the way
+  /**
+   * While the extension holds the code, it is asked first. Still waiting:
+   * nothing to read. Declined: as the card's own Cancel. Let go (linked,
+   * or it can't say: an older build): the server is read, at once the first
+   * time, else at the server's own pace.
+   */
+  const askExtension = useCallback(async () => {
+    if (asking.current) {
+      return;
+    }
+    const runtime = readRuntime();
+    const held = handedOver.current;
+    // No extension to ask any more reads as one that can't say
+    let state: RequestState | null = null;
+    if (extensionId && runtime && held) {
+      asking.current = true;
+      try {
+        state = await readRequestState(runtime, extensionId, held);
+      } finally {
+        asking.current = false;
+      }
+      if (handedOver.current !== held) {
+        return;
+      }
+    }
+    const wasWaiting = waiting.current;
+    waiting.current = state === 'waiting';
+    if (state === 'waiting') {
+      return;
+    }
+    if (state === 'declined' && held) {
+      // Nothing is left to cancel by hand
+      drop();
+      revokeCode(held);
+      showToast({ title: 'Cancelled in the extension' });
+      return;
+    }
+    if (wasWaiting || Date.now() - lastRead.current >= POLL_MS) {
+      checkLink();
+    }
+  }, [checkLink, drop, extensionId]);
+
+  // Timers are a subscription to the clock, the API and the tab's
+  // visibility: an effect is the way. A tab shown again checks at once
   useEffect(() => {
     if (!live) {
       return;
     }
+    const check = confirming ? askExtension : checkLink;
     const tick = setInterval(() => {
       if (!document.hidden) {
         setNow(Date.now());
       }
     }, TICK_MS);
-    const poll = setInterval(() => {
-      if (!document.hidden) {
-        checkLink();
-        if (confirming) {
-          checkDeclined();
+    const poll = setInterval(
+      () => {
+        if (!document.hidden) {
+          check();
         }
+      },
+      confirming ? ASK_MS : POLL_MS,
+    );
+    const onShow = () => {
+      if (!document.hidden) {
+        setNow(Date.now());
+        check();
       }
-    }, POLL_MS);
+    };
+    document.addEventListener('visibilitychange', onShow);
     return () => {
       clearInterval(tick);
       clearInterval(poll);
+      document.removeEventListener('visibilitychange', onShow);
     };
-  }, [checkDeclined, checkLink, confirming, live]);
+  }, [askExtension, checkLink, confirming, live]);
 
   // While a code is on the card. Another card's mint revoked it (one per
   // viewer): the API already dropped it, and focus is on that card. Past its

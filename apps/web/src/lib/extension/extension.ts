@@ -162,6 +162,7 @@ export async function cancelLinkCode(
 const RequestStateSchema = v.object({
   state: v.picklist(['declined', 'gone', 'waiting']),
 });
+export type RequestState = v.InferOutput<typeof RequestStateSchema>['state'];
 
 /**
  * `gone`: linked, expired or replaced. Null when an older build doesn't know
@@ -171,7 +172,7 @@ export async function readRequestState(
   runtime: ChromeRuntime,
   extensionId: string,
   code: string,
-): Promise<'declined' | 'gone' | 'waiting' | null> {
+): Promise<RequestState | null> {
   const parsed = v.safeParse(
     RequestStateSchema,
     await ask(

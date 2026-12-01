@@ -18,9 +18,9 @@ import {
   packMasonry,
 } from '../../_data/masonry';
 
-/** A genre tile: name at the top (up to two lines), the count at the bottom; 80 tall on a phone, 112 from md */
+/** A genre tile: name (up to two lines) and count together at its bottom left, 6px apart; 80 tall on a phone, 112 from md */
 const TILE = cn(
-  'flex h-20 flex-col justify-between rounded-12 bg-white/4 md:h-28 md:rounded-14',
+  'flex h-20 flex-col justify-end gap-1.5 rounded-12 bg-white/4 md:h-28 md:rounded-14',
   TILE_INSET.compact.pad,
 );
 const LINK = cn(TILE, 'transition-colors duration-200 hover:bg-white/9');

@@ -1,3 +1,4 @@
+import { TILE_INSET } from '../tile/tileInset';
 import type { TitleLogoLook } from './TitleTreatment';
 
 /**
@@ -95,13 +96,13 @@ const SIDE_SHADE = `${SIDE_FADE} max-md:hidden`;
  */
 const SIDE_EXTRA = `${SIDE_FADE} max-md:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-art-shade)_88%,transparent)_0px,color-mix(in_srgb,var(--color-art-shade)_76%,transparent)_48px,transparent_45%)]`;
 
-const TILE_FOOT =
-  'absolute right-3 bottom-3 left-3 z-2 flex items-end md:right-4 md:bottom-4 md:left-4';
+/** A foot's offsets come from the tile inset scale (`TILE_INSET`): Tile compact, Card and Tile L small, Feature big */
+const TILE_FOOT = `absolute z-2 flex items-end ${TILE_INSET.compact.logo}`;
 
 const SPECS = {
   card: {
     backdrop: BACKDROP,
-    foot: 'absolute right-4 bottom-4 left-4 z-2 flex flex-col items-start gap-3 md:right-5 md:bottom-5 md:left-5',
+    foot: `absolute z-2 flex flex-col items-start gap-3 ${TILE_INSET.small.logo}`,
     logo: {
       box: 'relative block h-11 w-45 max-w-full md:h-14 md:w-55',
       logo: LOGO,
@@ -112,7 +113,7 @@ const SPECS = {
   },
   feature: {
     backdrop: BACKDROP,
-    foot: 'absolute right-5 bottom-5 left-5 z-2 flex flex-col items-start gap-4 md:right-8 md:bottom-8 md:left-8',
+    foot: `absolute z-2 flex flex-col items-start gap-4 ${TILE_INSET.big.logo}`,
     logo: {
       box: 'relative block h-12 w-50 max-w-full md:h-16 md:w-65',
       logo: LOGO,
@@ -176,7 +177,7 @@ const SPECS = {
    */
   'tile-l': {
     backdrop: BACKDROP,
-    foot: 'absolute right-4 bottom-4 left-4 z-2 flex items-end md:right-5 md:bottom-5 md:left-5',
+    foot: `absolute z-2 flex items-end ${TILE_INSET.small.logo}`,
     logo: {
       box: 'relative block h-14 w-[min(300px,60%)]',
       logo: LOGO,

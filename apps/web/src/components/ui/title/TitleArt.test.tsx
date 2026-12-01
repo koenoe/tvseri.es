@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { TILE_INSET } from '../tile/tileInset';
 import TitleArt, { TitleArtFoot, TitleArtShade } from './TitleArt';
 
 const LOGO = 'https://image.tmdb.org/t/p/w500/logo.png';
@@ -228,7 +229,7 @@ describe('TitleArtFoot: the bottom-left stack the logo heads', () => {
       </TitleArtFoot>,
     );
     expect(screen.getByText('facts').parentElement?.className).toBe(
-      'absolute right-4 bottom-4 left-4 z-2 flex flex-col items-start gap-3 md:right-5 md:bottom-5 md:left-5',
+      `absolute z-2 flex flex-col items-start gap-3 ${TILE_INSET.small.logo}`,
     );
   });
 
@@ -241,7 +242,7 @@ describe('TitleArtFoot: the bottom-left stack the logo heads', () => {
     const foot = screen.getByText('facts').parentElement;
     expect(foot?.tagName).toBe('DIV');
     expect(foot?.className).toBe(
-      'absolute right-5 bottom-5 left-5 z-2 flex flex-col items-start gap-4 md:right-8 md:bottom-8 md:left-8',
+      `absolute z-2 flex flex-col items-start gap-4 ${TILE_INSET.big.logo}`,
     );
   });
 
@@ -252,7 +253,7 @@ describe('TitleArtFoot: the bottom-left stack the logo heads', () => {
       </TitleArtFoot>,
     );
     expect(screen.getByText('logo').parentElement?.className).toBe(
-      'absolute right-3 bottom-3 left-3 z-2 flex items-end md:right-4 md:bottom-4 md:left-4',
+      `absolute z-2 flex items-end ${TILE_INSET.compact.logo}`,
     );
     unmount();
     render(
@@ -261,7 +262,7 @@ describe('TitleArtFoot: the bottom-left stack the logo heads', () => {
       </TitleArtFoot>,
     );
     expect(screen.getByText('logo').parentElement?.className).toBe(
-      'absolute right-4 bottom-4 left-4 z-2 flex items-end md:right-5 md:bottom-5 md:left-5',
+      `absolute z-2 flex items-end ${TILE_INSET.small.logo}`,
     );
   });
 

@@ -1,9 +1,9 @@
 import { CIRCLE_SNAPSHOT_TTL } from '@tvseri.es/constants';
 import { describe, expect, it, vi } from 'vitest';
 
+import { CIRCLE_HINT_KEY, CIRCLE_HINT_VERSION } from '@/lib/viewer/htmlHints';
+
 import {
-  CIRCLE_HINT_KEY,
-  CIRCLE_HINT_VERSION,
   correctCircleHint,
   forgetCircleHint,
   readCircleHint,

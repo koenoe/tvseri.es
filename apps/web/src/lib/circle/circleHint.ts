@@ -1,18 +1,18 @@
 import { CIRCLE_SNAPSHOT_TTL } from '@tvseri.es/constants';
 
+import { CIRCLE_HINT_KEY, CIRCLE_HINT_VERSION } from '@/lib/viewer/htmlHints';
+
 /**
  * Your circle's pre-paint hint: the shows the people this browser's viewer
  * follows have (`/api/me/circle-ids`, the API's circle snapshot), so the
  * show page can reserve Your circle's line before the first paint and
  * nothing moves when it streams in. `{ v, u, t, ids }`: the version, the
  * display username it belongs to, when it was fetched (epoch ms) and the
- * ids. Cosmetic only: the page's own read decides what is shown, and
+ * ids; the pre-paint script reads it (`applyHtmlHints`, `data-show-circle`)
+ * and drops it signed out. Cosmetic only: the page's own read decides what is shown, and
  * corrects the hint for that show when they disagree. Every storage access
  * can throw (private mode, blocked storage): then there is no hint.
  */
-
-export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
-export const CIRCLE_HINT_VERSION = 1;
 
 /** As old as the API's snapshot: past it, the ids are fetched again */
 const MAX_AGE_MS = CIRCLE_SNAPSHOT_TTL * 1000;

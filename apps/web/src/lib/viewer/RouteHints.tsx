@@ -8,6 +8,8 @@ import { readCookieUser, readDisplayUsername } from '@/auth/displayUsername';
 
 import {
   applyHtmlHints,
+  CIRCLE_HINT_KEY,
+  CIRCLE_HINT_VERSION,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
   PLEX_HINT_KEY,
@@ -57,6 +59,8 @@ export default function RouteHints() {
       WEEK_HINT_KEY,
       WEEK_HINT_VERSION,
       readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
+      CIRCLE_HINT_KEY,
+      CIRCLE_HINT_VERSION,
     );
   }, [pathname]);
   return null;

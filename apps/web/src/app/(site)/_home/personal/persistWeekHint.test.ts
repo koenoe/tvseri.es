@@ -28,6 +28,8 @@ const homeWeek = () => {
     WEEK_HINT_KEY,
     1,
     false,
+    'circle',
+    1,
   );
   return root.getAttribute('data-home-week');
 };

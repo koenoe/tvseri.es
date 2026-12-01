@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CIRCLE_HINT_KEY } from '@/lib/circle/circleHint';
+import { CIRCLE_HINT_KEY } from '@/lib/viewer/htmlHints';
 
 import FollowButton from './FollowButton';
 

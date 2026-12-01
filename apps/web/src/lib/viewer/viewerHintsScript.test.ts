@@ -7,7 +7,12 @@ import {
 } from '@/components/ui/viewer/ownerVisitorRule';
 import { SIGNED_IN_RULE } from '@/components/ui/viewer/reveal';
 import { setCookie } from '@/test/setCookie';
-import { LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION } from './htmlHints';
+import {
+  CIRCLE_HINT_KEY,
+  CIRCLE_HINT_VERSION,
+  LIBRARY_HINT_KEY,
+  LIBRARY_HINT_VERSION,
+} from './htmlHints';
 import { viewerHintsScript } from './viewerHintsScript';
 
 /** Stand-in for adopted sheets (jsdom has none) */
@@ -48,7 +53,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 3,034 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 3,153 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -58,12 +63,13 @@ describe('the pre-paint script (inlined in every document)', () => {
     // The one pinned limit: grow it only on purpose. Per hint
     // (minified): cookie read 163, Home (and its This week hint, 48)/show
     // prompt (89 of it: the unknown library, the welcome cookie's new
-    // account)/Stats/Plex 1,160, region
+    // account)/Stats/Plex 1,160, Your circle's line 119 (its key, the
+    // read, the attribute and its clearing signed out), region
     // about 830 (its line carries the English "the" rule; 26 keep it to
     // Discover, off every other first paint), the signed-in
     // rule and owner/visitor about 430, the wrapper (keys, storage, the
     // stylesheet helpers, the header's handle and flat-glass flag) about 430.
-    expect(code.length).toBeLessThanOrEqual(3034);
+    expect(code.length).toBeLessThanOrEqual(3153);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);
@@ -230,5 +236,32 @@ describe('the show prompt without a library hint', () => {
     expect(document.documentElement.hasAttribute('data-show-prompt')).toBe(
       false,
     );
+  });
+});
+
+describe('Your circle’s line', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-show-circle');
+    document.documentElement.removeAttribute('data-show-prompt');
+  });
+
+  it('is reserved on a show the viewer’s circle has, and dropped signed out', () => {
+    window.localStorage.setItem(
+      CIRCLE_HINT_KEY,
+      JSON.stringify({ ids: [136315], t: 1, u: 'kit', v: CIRCLE_HINT_VERSION }),
+    );
+    signIn('kit');
+    window.history.replaceState(null, '', '/136315/the-bear');
+    run();
+    expect(document.documentElement.getAttribute('data-show-circle')).toBe(
+      'yes',
+    );
+
+    setCookie('__tvseries_user=; path=/; max-age=0');
+    run();
+    expect(document.documentElement.hasAttribute('data-show-circle')).toBe(
+      false,
+    );
+    expect(window.localStorage.getItem(CIRCLE_HINT_KEY)).toBeNull();
   });
 });

@@ -22,6 +22,11 @@
  *   marks say; the page writes the hint, and the next visit knows. A new
  *   account (`newAccount`, the callback's welcome cookie) has an empty
  *   library, so the prompt is for every show.
+ * - `data-show-circle="yes"` on a show route, for a signed-in viewer whose
+ *   circle hint on this browser has the show (`CIRCLE_HINT_KEY`): Your
+ *   circle's line is reserved, in the prompt's card while it shows, else
+ *   under the progress bar. The hint decides the box for the whole load:
+ *   what the page reads never resizes it.
  * - `data-stats-year="finished|current|future"` on a stats route, from the
  *   year in the path against the current year: a finished year has a Share row.
  * - `data-home-week="none"` on Home, for a signed-in viewer whose This week
@@ -55,6 +60,13 @@ export const WEEK_HINT_KEY = 'tvseries:week-hint';
 export const WEEK_HINT_VERSION = 1;
 
 /**
+ * The shows the people this browser's viewer follows have, `{ v, u, t, ids }`
+ * (`lib/circle/circleHint`), one entry per browser.
+ */
+export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
+export const CIRCLE_HINT_VERSION = 1;
+
+/**
  * Sets (or clears) the hints for a path. Self-contained on purpose: the root
  * pre-paint script (`viewerHintsScript`) is this function's source
  * (`.toString()`), and client navigations call it too (`RouteHints`), so it
@@ -78,12 +90,15 @@ export function applyHtmlHints(
   weekVersion: number,
   /** this sign-in created the account (the welcome cookie): nothing tracked */
   newAccount: boolean,
+  circleKey: string,
+  circleVersion: number,
 ): void {
   try {
     for (const name of [
       'home',
       'home-week',
       'show-prompt',
+      'show-circle',
       'stats-year',
       'plex',
     ]) {
@@ -115,6 +130,7 @@ export function applyHtmlHints(
       storage?.removeItem(key);
       storage?.removeItem(plexKey);
       storage?.removeItem(weekKey);
+      storage?.removeItem(circleKey);
       if (show && listed(read(promptKey, promptVersion, ''))) {
         noPrompt();
       }
@@ -142,15 +158,18 @@ export function applyHtmlHints(
       if (read(weekKey, weekVersion, user)?.e) {
         root.setAttribute('data-home-week', 'none');
       }
-    } else if (
-      listed(library) ||
-      listed(read(promptKey, promptVersion, user))
-    ) {
+      return;
+    }
+    if (listed(library) || listed(read(promptKey, promptVersion, user))) {
       noPrompt();
     } else if (storage && !newAccount && !library) {
       // storage that reads would keep a hint: the page writes it (without
       // storage none ever comes, and the prompt stays)
       root.setAttribute('data-show-prompt', 'unknown');
+    }
+    // last: a broken circle hint costs only its own line
+    if (listed(read(circleKey, circleVersion, user))) {
+      root.setAttribute('data-show-circle', 'yes');
     }
   } catch {
     // no storage, no hint: the page draws without it

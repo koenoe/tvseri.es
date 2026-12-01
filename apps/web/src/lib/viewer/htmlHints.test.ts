@@ -4,6 +4,8 @@ import { readDisplayUsername } from '@/auth/displayUsername';
 
 import {
   applyHtmlHints,
+  CIRCLE_HINT_KEY,
+  CIRCLE_HINT_VERSION,
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
   PLEX_HINT_KEY,
@@ -25,6 +27,8 @@ function run(
     prompt?: string | null;
     /** Home's This week for you hint (`WEEK_HINT_KEY`) */
     week?: string | null;
+    /** Your circle's hint (`CIRCLE_HINT_KEY`) */
+    circle?: string | null;
     /** The auth callback's welcome cookie: this sign-in created the account */
     newAccount?: boolean;
     throws?: boolean;
@@ -57,7 +61,9 @@ function run(
               ? options.prompt
               : key === WEEK_HINT_KEY
                 ? options.week
-                : options.stored) ?? null,
+                : key === CIRCLE_HINT_KEY
+                  ? options.circle
+                  : options.stored) ?? null,
           removeItem: (key: string) => void removed.push(key),
         };
   applyHtmlHints(
@@ -75,6 +81,8 @@ function run(
     WEEK_HINT_KEY,
     WEEK_HINT_VERSION,
     options.newAccount ?? false,
+    CIRCLE_HINT_KEY,
+    CIRCLE_HINT_VERSION,
   );
   return { attributes: Object.fromEntries(attributes), removed };
 }
@@ -175,12 +183,66 @@ describe('show library hint (the first-tracking prompt)', () => {
       LIBRARY_HINT_KEY,
       PLEX_HINT_KEY,
       WEEK_HINT_KEY,
+      CIRCLE_HINT_KEY,
     ]);
   });
 
   it('survives storage that throws, and keeps the prompt (no hint can ever be written)', () => {
     expect(run('/136315', { throws: true }).attributes).toEqual({});
     expect(run('/136315', { noStorage: true }).attributes).toEqual({});
+  });
+});
+
+const circleHint = (over: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    ids: [136315, 7],
+    t: 1,
+    u: 'kit',
+    v: CIRCLE_HINT_VERSION,
+    ...over,
+  });
+
+describe('Your circle hint', () => {
+  it('says yes on a show the viewer’s circle has, beside the prompt’s own hint', () => {
+    expect(
+      run('/136315/the-bear', { circle: circleHint(), stored: hint() })
+        .attributes,
+    ).toEqual({ 'data-show-circle': 'yes', 'data-show-prompt': 'no' });
+    expect(
+      run('/136315', { circle: circleHint(), stored: hint({ ids: [] }) })
+        .attributes,
+    ).toEqual({ 'data-show-circle': 'yes' });
+    // the prompt unknown: the line goes under the progress bar
+    expect(run('/136315', { circle: circleHint() }).attributes).toEqual({
+      ...UNKNOWN,
+      'data-show-circle': 'yes',
+    });
+  });
+
+  it('says nothing for a show the circle hasn’t, another viewer’s or version, or junk', () => {
+    const shown = (circle: string) =>
+      run('/99', { circle, stored: hint() }).attributes['data-show-circle'];
+    expect(shown(circleHint())).toBeUndefined();
+    expect(
+      run('/136315', { circle: circleHint({ u: 'rae' }), stored: hint() })
+        .attributes,
+    ).toEqual({ 'data-show-prompt': 'no' });
+    expect(
+      run('/136315', { circle: circleHint({ v: 0 }), stored: hint() })
+        .attributes,
+    ).toEqual({ 'data-show-prompt': 'no' });
+    expect(run('/136315', { circle: '{', stored: hint() }).attributes).toEqual({
+      'data-show-prompt': 'no',
+    });
+  });
+
+  it('never for a visitor, and not off a show route', () => {
+    expect(
+      run('/136315', { circle: circleHint(), cookie: '' }).attributes,
+    ).toEqual({});
+    expect(run('/', { circle: circleHint() }).attributes).toEqual({
+      'data-home': 'member',
+    });
   });
 });
 

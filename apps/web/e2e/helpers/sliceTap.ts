@@ -44,7 +44,10 @@ export function sliceTapSuite({ mouse = true } = {}) {
       await expect(slices.first()).toHaveAttribute('data-open', 'false');
       expect(new URL(page.url()).pathname).toBe('/u/alex');
 
-      await second.tap({ position: { x: 40, y: 28 } });
+      // The open slice is 300px tall and Playwright may scroll it so its top
+      // sits under the fixed header: tap its middle, clear of the header
+      // (y 28 there hit the header, not the slice, so nothing navigated).
+      await second.tap({ position: { x: 40, y: 150 } });
       await page.waitForURL((url) => url.pathname === href);
     });
   });

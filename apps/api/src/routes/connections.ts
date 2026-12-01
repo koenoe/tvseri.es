@@ -24,7 +24,8 @@ import {
   type LinkCodeOwner,
   peekLinkCode,
 } from '@/lib/db/connections/linkCode';
-import { addWatchProvider, findUser } from '@/lib/db/user';
+import { findUser } from '@/lib/db/user';
+import { addWatchProvider } from '@/lib/db/user/linkedServices';
 import type { Variables } from '@/middleware/auth';
 import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
 

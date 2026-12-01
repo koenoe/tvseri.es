@@ -2,7 +2,7 @@ import { type ConnectionService, UserSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
-import { addWatchProvider } from '@/lib/db/user';
+import { addWatchProvider } from '@/lib/db/user/linkedServices';
 
 import { db } from './db';
 import { request } from './request';

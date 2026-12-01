@@ -8,28 +8,11 @@ import {
   UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
-import {
-  MAX_WATCH_PROVIDERS,
-  type User,
-  type WatchProvider,
-  type WatchProviderInput,
-} from '@tvseri.es/schemas';
-import {
-  connectionServiceOf,
-  DAY_MS,
-  handleClaimKey,
-  sameService,
-  userKey,
-  usernameKey,
-} from '@tvseri.es/utils';
+import type { User, WatchProvider } from '@tvseri.es/schemas';
+import { DAY_MS, handleClaimKey, userKey, usernameKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-import {
-  readWatchProviders,
-  toWatchProvider,
-  withLinkedServices,
-} from '@/lib/watchProviders';
+import { readWatchProviders } from '@/lib/watchProviders';
 import client from '../client';
-import { linkedServices } from '../connections/linked';
 
 /**
  * Internal fields on the user item (a pending account deletion, the
@@ -277,61 +260,6 @@ export const releaseHandleClaim = async (username: string, userId: string) => {
       throw error;
     }
   }
-};
-
-/**
- * Adds a service to the end of the user's list, unless it's in it already
- * (by id or name) or the list is full; a full list makes room for a
- * connected service. True when added. Like a save from
- * Settings, the latest write wins.
- */
-export const addWatchProvider = async (
-  userId: string,
-  provider: WatchProviderInput,
-): Promise<boolean> => {
-  const user = await findUser({ userId });
-  const current = user?.watchProviders ?? [];
-  // A connectable service under any of its names (Netflix's plan with ads)
-  const service = connectionServiceOf(provider);
-  if (
-    !user ||
-    current.some((listed) =>
-      service
-        ? connectionServiceOf(listed) === service
-        : sameService(listed, provider),
-    )
-  ) {
-    return false;
-  }
-  if (current.length >= MAX_WATCH_PROVIDERS) {
-    if (!service) {
-      return false;
-    }
-    // A connected service is always listed: in a full list, the last
-    // service that doesn't sync makes room
-    await updateUser(user, {
-      watchProviders: withLinkedServices(current, [
-        ...(await linkedServices(userId, true)),
-        service,
-      ]),
-    });
-    return true;
-  }
-  await client.send(
-    new UpdateItemCommand({
-      ConditionExpression: 'attribute_exists(pk)',
-      ExpressionAttributeValues: marshall({
-        ':added': [toWatchProvider(provider)],
-        ':none': [],
-        ':now': new Date().toISOString(),
-      }),
-      Key: marshall({ pk: userKey(userId) }),
-      TableName: Resource.Users.name,
-      UpdateExpression:
-        'SET watchProviders = list_append(if_not_exists(watchProviders, :none), :added), updatedAt = :now',
-    }),
-  );
-  return true;
 };
 
 /** A profile update that lost a race with another one (its version moved) */

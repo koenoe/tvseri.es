@@ -58,10 +58,10 @@ test('stats desktop: every block is the size of its content', async ({
 // Today in the rig is the real clock: the current year is a current year.
 const THIS_YEAR = new Date().getUTCFullYear();
 
-// The year a profile's Stats tab opens. New, or back for more, Genres and
-// Services hold the finished year's rows and this year's are fewer: they sit
-// low on the page, so only their size differs (the blocks under them move,
-// off screen).
+// The year a profile's Stats tab opens. Genres and Services follow the
+// data (one row per genre, per service) and the skeletons hold a typical
+// year's; this one has fewer, so those rows are left out: low on the page,
+// they change size off screen.
 test('stats desktop, the current year: the top of the page is exact', async ({
   baseURL,
   page,

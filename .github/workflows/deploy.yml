@@ -27,14 +27,15 @@ jobs:
       contents: read
 
   # The web's Playwright suite, the same a PR runs (e2e-suite.yml), beside
-  # the gate: a push straight to main deploys only once every journey passes
+  # the deploy: it reports a broken journey on every push to main, but the
+  # deploy doesn't wait for it (owner, 1 Dec 2026: speed first)
   e2e:
     uses: ./.github/workflows/e2e-suite.yml
     permissions:
       contents: read
 
   deploy:
-    needs: [gate, e2e]
+    needs: [gate]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

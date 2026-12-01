@@ -2,14 +2,14 @@
 
 import { WEB_VITALS_SAMPLE_RATE } from '@tvseri.es/constants';
 import type { WebVitalRecord } from '@tvseri.es/schemas';
-import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import type { Metric } from 'web-vitals';
 
 import { toRouteTemplate } from '@/lib/routeTemplate';
 
 const METRICS_ENDPOINT = '/api/metrics/web-vitals';
-const METRIC_COUNT = 5; // CLS, FCP, INP, LCP, TTFB
+// The API takes at most 50 records a batch
+const MAX_BATCH = 50;
 
 type QueuedRecord = Omit<WebVitalRecord, 'country'>;
 
@@ -23,8 +23,19 @@ function getDeviceType(): string {
 let metricsQueue: QueuedRecord[] = [];
 let isInitialized = false;
 
-let currentRoute: string | null = null;
-let currentPath: string | null = null;
+/**
+ * The path a metric belongs to: the navigation it measures (the landing URL
+ * for a load, the new URL for a soft navigation), not the page current when
+ * it's reported. CLS and INP arrive at page-hide, often routes later.
+ */
+function metricPath(metric: Metric): string {
+  // A bfcache restore carries the first load's URL; the page restored is
+  // the one that was left
+  if (metric.navigationType === 'back-forward-cache' || !metric.navigationURL) {
+    return location.pathname;
+  }
+  return new URL(metric.navigationURL, location.href).pathname;
+}
 
 /** Send metrics using fetch with keepalive (preferred) or sendBeacon fallback. */
 function sendBeacon(metrics: QueuedRecord[]): void {
@@ -59,8 +70,13 @@ function flush(): void {
   sendBeacon(metrics);
 }
 
-/** Queue a metric. Flushes when all metrics are collected. */
+/**
+ * Queue a metric. The queue is sent when the page is hidden (CLS and INP are
+ * only final then anyway), so a session costs one request however many soft
+ * navigations it reports.
+ */
 function queueMetric(metric: Metric): void {
+  const path = metricPath(metric);
   metricsQueue.push({
     client: {
       platform: 'web',
@@ -74,15 +90,15 @@ function queueMetric(metric: Metric): void {
     id: metric.id,
     name: metric.name,
     navigationType: metric.navigationType,
-    path: currentPath ?? '/',
+    path,
     rating: metric.rating,
-    route: currentRoute ?? currentPath ?? '/',
+    route: toRouteTemplate(path),
     timestamp: new Date().toISOString(),
     type: 'web-vital',
     value: metric.value,
   });
 
-  if (metricsQueue.length >= METRIC_COUNT) {
+  if (metricsQueue.length >= MAX_BATCH) {
     flush();
   }
 }
@@ -96,34 +112,35 @@ function initWebVitals(): void {
   if (Math.random() >= WEB_VITALS_SAMPLE_RATE) return;
 
   import('web-vitals').then(({ onCLS, onFCP, onINP, onLCP, onTTFB }) => {
-    onCLS(queueMetric);
-    onFCP(queueMetric);
-    onINP(queueMetric);
-    onLCP(queueMetric);
-    onTTFB(queueMetric);
+    // Where the browser measures soft navigations (Chromium 151+), each gets
+    // its own metrics (navigationType 'soft-navigation') and the load's CLS
+    // and INP stop at the first one; elsewhere they cover the whole visit
+    const opts = { reportSoftNavs: true };
+    onCLS(queueMetric, opts);
+    onFCP(queueMetric, opts);
+    onINP(queueMetric, opts);
+    onLCP(queueMetric, opts);
+    onTTFB(queueMetric, opts);
 
-    addEventListener('visibilitychange', flush);
+    addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flush();
+    });
     addEventListener('pagehide', flush);
   });
 }
 
 /**
  * Web Vitals collection (LCP, INP, CLS, FCP, TTFB) for a sample of page
- * loads. Metrics are batched and flushed when all 5 are collected, when the
- * page is hidden, or on pagehide. Each record carries the path and its route
- * template (`/[id]/[[...slug]]`), updated on client-side navigation. Render
- * once, in the root layout.
+ * loads, sent in one batch when the page is hidden. Each record carries the
+ * path of the navigation it measures and its route template
+ * (`/[id]/[[...slug]]`). Render once, in the root layout.
  */
 export default function WebVitals() {
-  const pathname = usePathname();
-
-  // Syncs module state with the router and starts collection once: there is
-  // no render output, so an effect is the only place for it.
+  // Starts collection once, after hydration: there is no render output, so
+  // an effect is the only place for it.
   useEffect(() => {
-    currentPath = pathname;
-    currentRoute = toRouteTemplate(pathname);
     initWebVitals();
-  }, [pathname]);
+  }, []);
 
   return null;
 }

@@ -34,8 +34,8 @@ const webVitals = () =>
 
 describe('POST /metrics/web-vitals', () => {
   it('queues every navigation type web-vitals reports', async () => {
-    // web-vitals 6 adds 'soft-navigation' (only with `reportSoftNavs`, which
-    // the web leaves off; the API still takes what the library's type allows)
+    // web-vitals 6 adds 'soft-navigation' (with `reportSoftNavs`, which the
+    // web turns on; Chromium 151+ reports them)
     const batch = (
       [
         'navigate',

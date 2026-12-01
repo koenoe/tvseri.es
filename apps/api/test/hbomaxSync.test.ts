@@ -179,8 +179,10 @@ describe('the HBO Max sync', () => {
     });
     expect(byEpisode.get(1)?.dateUnknown).toBeUndefined();
     // The import's plays: written, without a date
+    // Off the dated index, so the card's `gsi2sk <= :through` never needs their sync-time date
     for (const number of [2, 3, 4, 5, 6]) {
       expect(byEpisode.get(number)).toMatchObject({ dateUnknown: true });
+      expect(byEpisode.get(number)).not.toHaveProperty('gsi2sk');
     }
     expect(byEpisode.has(7)).toBe(false);
     expect((await getConnection(USER_ID, 'hbomax'))?.sync?.state).toBe('ok');

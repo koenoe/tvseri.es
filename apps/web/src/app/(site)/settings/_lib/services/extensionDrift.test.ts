@@ -102,6 +102,14 @@ describe('the extension and the site', () => {
     prime: true,
   };
 
+  /**
+   * A service whose session cookie isn't Secure. Chrome hands an extension a
+   * cookie only with the permission for the cookie's own URL, http for one
+   * without Secure: an https-only grant drops it, and the member reads as
+   * signed out. Paramount+'s CBS_COM is set without it (seen 1 Dec 2026).
+   */
+  const INSECURE_SESSION: ReadonlyArray<ConnectionService> = ['paramount'];
+
   it('reads Disney+ from its site’s storage, every other service from cookies', () => {
     expect(STORAGE_SERVICES).toEqual(['disney']);
     expect(SERVICES.disney?.cookieDomain).toBeUndefined();
@@ -112,9 +120,12 @@ describe('the extension and the site', () => {
   it('asks for exactly the hosts its services and the site need', () => {
     const cookieHosts = COOKIE_SERVICES.flatMap((id) => {
       const domain = SERVICES[id]?.cookieDomain;
-      return SUBDOMAINS[id as keyof typeof SUBDOMAINS]
+      const secure = SUBDOMAINS[id as keyof typeof SUBDOMAINS]
         ? [`https://${domain}/*`, `https://*.${domain}/*`]
         : [`https://${domain}/*`];
+      return INSECURE_SESSION.includes(id)
+        ? [...secure, `http://${domain}/*`]
+        : secure;
     });
     const storageHosts = STORAGE_SERVICES.map(
       (id) => `${SERVICES[id]?.storageOrigin}/*`,

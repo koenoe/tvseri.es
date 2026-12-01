@@ -61,7 +61,8 @@ export const SERVICES = {
     shortName: 'Netflix',
     site: 'netflix.com',
   },
-  // Its session cookies are host-only on www
+  // Its session cookies are host-only on www, and not Secure: the manifest
+  // asks for http too, or Chrome never hands them over
   paramount: {
     cookieDomain: 'www.paramountplus.com',
     ground: '#0064ff',

@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 
+/* Only the app's own code: class names in tests, e2e specs and notes would
+   otherwise ship in the one stylesheet every page waits for. The dev style
+   guide stays in: `next dev` builds from this same file. */
+@source not '../../e2e';
+@source not '../../test';
+@source not '../../design';
+@source not '../../scripts';
+@source not '../../*.{ts,mjs,json,md}';
+@source not '../**/*.test.{ts,tsx}';
+@source not '../**/*.md';
+@source not '../test';
+
 /* `focus-visible:` utilities follow the global ring's rule: no ring on a
    trigger an overlay gave focus back to quietly (focusReturn.ts) */
 @custom-variant focus-visible (&:focus-visible:not([data-quiet-focus]));

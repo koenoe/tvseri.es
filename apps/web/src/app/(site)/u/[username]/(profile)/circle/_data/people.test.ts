@@ -22,7 +22,7 @@ const owner = {
 
 const visitor = {
   ...owner,
-  user: { id: 'u-edw1n', username: 'edw1n' },
+  user: { id: 'u-rowan', username: 'rowan' },
   viewer: 'visitor',
 } as unknown as Profile;
 
@@ -57,7 +57,7 @@ describe('the Circle loaders', () => {
       followers,
       following,
     });
-    const read = { accessToken: 'token', userId: 'u-edw1n' };
+    const read = { accessToken: 'token', userId: 'u-rowan' };
     expect(loadFollowPage).toHaveBeenCalledWith('following', read);
     expect(loadFollowPage).toHaveBeenCalledWith('followers', read);
   });

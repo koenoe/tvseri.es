@@ -12,10 +12,10 @@ vi.mock('../../_actions/follow', () => ({ setFollowing: vi.fn() }));
 
 afterEach(cleanup);
 
-const edw1n: CircleRow = {
+const rowan: CircleRow = {
   following: true,
   followsYou: true,
-  id: 'u-edw1n',
+  id: 'u-rowan',
   match: {
     level: 'super',
     sharedCount: 34,
@@ -25,7 +25,7 @@ const edw1n: CircleRow = {
       { id: 3, relation: 'both-finished', title: 'Andor' },
     ],
   },
-  username: 'edw1n',
+  username: 'rowan',
   watching: { seriesId: 9, slug: 'frieren', title: 'Frieren' },
 };
 
@@ -47,14 +47,14 @@ const renderRow = (row: CircleRow) =>
 
 describe('a row on your own Circle', () => {
   it('shows the name, Follows you, the shared count, the level with its reason, what they watch and Following', () => {
-    renderRow(edw1n);
+    renderRow(rowan);
     const row = screen.getByRole('listitem');
     // the count is words and the meter is a picture beside the level word
     expect(within(row).queryByRole('img')).toBeNull();
     expect(within(row).getByText('34 shared series')).toBeTruthy();
     expect(
-      within(row).getByRole('link', { name: 'edw1n' }).getAttribute('href'),
-    ).toBe('/u/edw1n');
+      within(row).getByRole('link', { name: 'rowan' }).getAttribute('href'),
+    ).toBe('/u/rowan');
     // beside the name from md, at the end of the button's row on a phone (one shows)
     expect(within(row).getAllByText('Follows you')).toHaveLength(2);
     expect(within(row).getByText('Super match')).toBeTruthy();
@@ -66,7 +66,7 @@ describe('a row on your own Circle', () => {
   });
 
   it('leaves out posters and New to you', () => {
-    renderRow(edw1n);
+    renderRow(rowan);
     const row = screen.getByRole('listitem');
     expect(row.querySelector('img')).toBeNull();
     expect(row.textContent).not.toContain('New to you');
@@ -89,8 +89,8 @@ describe('a row on your own Circle', () => {
   });
 
   it('moves Follows you to the end of the button’s row on a phone, so the name and level line keep their width', () => {
-    renderRow(edw1n);
-    const name = screen.getByRole('link', { name: 'edw1n' });
+    renderRow(rowan);
+    const name = screen.getByRole('link', { name: 'rowan' });
     const [besideName, byButton] = screen.getAllByText('Follows you');
     expect(besideName?.parentElement).toBe(name.parentElement);
     expect(besideName?.className).toContain('max-md:hidden');
@@ -105,12 +105,12 @@ describe('a row on your own Circle', () => {
   });
 
   it('has no Follows you tag for someone who doesn’t follow you', () => {
-    renderRow({ ...edw1n, followsYou: false });
+    renderRow({ ...rowan, followsYou: false });
     expect(screen.queryByText('Follows you')).toBeNull();
   });
 
   it('leaves the tag off a follower you don’t follow back: their section says it', () => {
-    renderRow({ ...edw1n, following: false, followsYou: true });
+    renderRow({ ...rowan, following: false, followsYou: true });
     expect(screen.queryByText('Follows you')).toBeNull();
     expect(screen.getByRole('button').textContent).toBe('Follow back');
   });

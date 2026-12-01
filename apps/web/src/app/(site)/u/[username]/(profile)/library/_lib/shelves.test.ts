@@ -19,8 +19,8 @@ describe('shelf copy', () => {
   });
 
   it('writes a visitor’s line after Favourites’ pattern', () => {
-    expect(visitorDescription('favourites', 'edw1n')).toBe(
-      'edw1n’s favourites. The green ones are new to you: + saves one to your watchlist.',
+    expect(visitorDescription('favourites', 'rowan')).toBe(
+      'rowan’s favourites. The green ones are new to you: + saves one to your watchlist.',
     );
   });
 });

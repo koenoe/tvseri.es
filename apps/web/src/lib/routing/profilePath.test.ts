@@ -28,11 +28,11 @@ describe('libraryPath', () => {
   });
 
   it('puts the filter in the query', () => {
-    expect(libraryPath('edw1n', 'favourites', { with: 'new' })).toBe(
-      '/u/edw1n/library/favourites?with=new',
+    expect(libraryPath('rowan', 'favourites', { with: 'new' })).toBe(
+      '/u/rowan/library/favourites?with=new',
     );
-    expect(libraryPath('edw1n', 'all', { with: 'shared' })).toBe(
-      '/u/edw1n/library/all?with=shared',
+    expect(libraryPath('rowan', 'all', { with: 'shared' })).toBe(
+      '/u/rowan/library/all?with=shared',
     );
   });
 });

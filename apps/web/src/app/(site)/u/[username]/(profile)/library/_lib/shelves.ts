@@ -34,7 +34,7 @@ export type ShelfMeta = Readonly<{
   glyph: Glyph | ToggleGlyph;
   /** The owner's line under the header */
   description: string;
-  /** What a visitor's line calls the shelf: "edw1n’s favourites" */
+  /** What a visitor's line calls the shelf: "rowan’s favourites" */
   visitorNoun: string;
   /** The one action on a selection; none on All (mixed states) */
   action: Action | null;
@@ -152,7 +152,7 @@ export const sortsOf = (shelf: LibraryShelf): ReadonlyArray<LibrarySort> =>
   LIBRARY_SORTS[shelf];
 
 /**
- * A visitor's line: "edw1n’s favourites. The green ones
+ * A visitor's line: "rowan’s favourites. The green ones
  * are new to you: + saves one to your watchlist."
  */
 export const visitorDescription = (shelf: LibraryShelf, username: string) =>

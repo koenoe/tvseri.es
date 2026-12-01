@@ -152,7 +152,7 @@ export const CIRCLE_COPY = {
     'The people you follow, closest taste first. A row opens their profile.',
 } as const;
 
-/** Someone else's Circle: "edw1n’s circle", "edw1n follows", "Follows edw1n" */
+/** Someone else's Circle: "rowan’s circle", "rowan follows", "Follows rowan" */
 export const visitorCopy = (username: string) =>
   ({
     description: `Who ${username} follows, and who follows them. Your own match with each person is on their profile.`,

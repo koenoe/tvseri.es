@@ -47,12 +47,12 @@ describe('your own Circle', () => {
       <OwnerCircle
         people={people({
           followers: [row('wren', { following: false, followsYou: true })],
-          following: [row('edw1n'), row('margaux'), row('merelr')],
+          following: [row('rowan'), row('margaux'), row('merelr')],
         })}
       />,
     );
     const following = screen.getByRole('region', { name: 'You follow' });
-    expect(names(following)).toEqual(['edw1n', 'margaux', 'merelr']);
+    expect(names(following)).toEqual(['rowan', 'margaux', 'merelr']);
     expect(following.textContent).toContain('8');
     const followers = screen.getByRole('region', { name: 'Follows you' });
     expect(names(followers)).toEqual(['wren']);
@@ -102,7 +102,7 @@ describe('your own Circle', () => {
   });
 
   it('drops Follows you when everyone who follows you is followed back', () => {
-    render(<OwnerCircle people={people({ following: [row('edw1n')] })} />);
+    render(<OwnerCircle people={people({ following: [row('rowan')] })} />);
     expect(screen.queryByRole('region', { name: 'Follows you' })).toBeNull();
     expect(
       screen.queryByText('Showing your 100 most recent follows'),
@@ -112,7 +112,7 @@ describe('your own Circle', () => {
   it('says so when rows were left out past 100', () => {
     render(
       <OwnerCircle
-        people={people({ capped: true, following: [row('edw1n')] })}
+        people={people({ capped: true, following: [row('rowan')] })}
       />,
     );
     expect(
@@ -169,13 +169,13 @@ describe('someone else’s Circle', () => {
             nextCursor: null,
           },
         }}
-        username="edw1n"
+        username="rowan"
       />,
     );
-    const follows = screen.getByRole('region', { name: 'edw1n follows' });
+    const follows = screen.getByRole('region', { name: 'rowan follows' });
     expect(names(follows)).toEqual(['alex', 'margaux']);
     expect(follows.textContent).toContain('2');
-    const followers = screen.getByRole('region', { name: 'Follows edw1n' });
+    const followers = screen.getByRole('region', { name: 'Follows rowan' });
     expect(names(followers)).toEqual(['alex']);
     expect(within(followers).getAllByText('It’s you').length).toBeGreaterThan(
       0,
@@ -190,11 +190,11 @@ describe('someone else’s Circle', () => {
           followers: { items: [], nextCursor: null },
           following: { items: [], nextCursor: null },
         }}
-        username="edw1n"
+        username="rowan"
       />,
     );
-    expect(screen.getByText('edw1n doesn’t follow anyone yet')).toBeTruthy();
-    expect(screen.getByText('Nobody follows edw1n yet')).toBeTruthy();
+    expect(screen.getByText('rowan doesn’t follow anyone yet')).toBeTruthy();
+    expect(screen.getByText('Nobody follows rowan yet')).toBeTruthy();
   });
 });
 

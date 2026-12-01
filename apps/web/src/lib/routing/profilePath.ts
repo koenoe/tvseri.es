@@ -29,7 +29,7 @@ export default function profilePath(
 /**
  * A Library URL: `/u/{username}/library` (the default shelf: yours opens on
  * Watching, someone else's on Favourites), or a shelf with a visitor's
- * filter: `libraryPath('edw1n', 'favourites', { with: 'new' })`.
+ * filter: `libraryPath('rowan', 'favourites', { with: 'new' })`.
  */
 export function libraryPath(
   username: string,

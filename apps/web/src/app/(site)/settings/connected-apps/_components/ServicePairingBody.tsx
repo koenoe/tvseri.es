@@ -1,6 +1,5 @@
 'use client';
 
-import HowItWorksLink from '@/components/extension/HowItWorksLink';
 import SwapIn from '@/components/motion/SwapIn';
 import Button from '@/components/ui/button/Button';
 import { HIT_Y } from '@/components/ui/button/hitArea';
@@ -13,6 +12,7 @@ import { focusOnMount } from '@/lib/a11y/focusOnMount';
 import { ignoreKeyRepeat } from '@/lib/a11y/ignoreKeyRepeat';
 import { MD_BUTTON } from '../../_lib/appButtons';
 import ConfirmInExtension from './ConfirmInExtension';
+import HowItWorks from './HowItWorks';
 import LinkCodeField from './LinkCodeField';
 import { useConnectedService } from './ServiceContext';
 import SetupSteps from './SetupSteps';
@@ -156,7 +156,7 @@ export default function ServicePairingBody({
         >
           Cancel
         </Button>
-        <HowItWorksLink />
+        <HowItWorks />
       </div>
     </>
   );

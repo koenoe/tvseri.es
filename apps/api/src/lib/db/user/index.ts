@@ -14,7 +14,13 @@ import {
   type WatchProvider,
   type WatchProviderInput,
 } from '@tvseri.es/schemas';
-import { DAY_MS, handleClaimKey, userKey, usernameKey } from '@tvseri.es/utils';
+import {
+  DAY_MS,
+  handleClaimKey,
+  sameService,
+  userKey,
+  usernameKey,
+} from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { readWatchProviders, toWatchProvider } from '@/lib/watchProviders';
 import client from '../client';
@@ -30,6 +36,11 @@ export type UserActivity = Readonly<{
   lastActiveAt?: string;
   /** ISO date of the last on-visit watched-status re-check */
   lastRecheckAt?: string;
+  /**
+   * When the member's connected services were first put in their list
+   * (`keepLinkedServices`): once, as every write since keeps them there
+   */
+  linkedServicesKeptAt?: string;
 }>;
 
 /** A user as stored, including the internal fields */
@@ -90,6 +101,7 @@ export const findUser = async (
     lastActiveAt,
     lastImport,
     lastRecheckAt,
+    linkedServicesKeptAt,
     name,
     role,
     username,
@@ -109,6 +121,7 @@ export const findUser = async (
     lastActiveAt,
     lastImport,
     lastRecheckAt,
+    linkedServicesKeptAt,
     name,
     role,
     updatedAt,
@@ -126,9 +139,15 @@ export const splitUserRecord = ({
   deletionRequestedAt,
   lastActiveAt,
   lastRecheckAt,
+  linkedServicesKeptAt,
   ...user
 }: UserRecord): Readonly<{ user: User; activity: UserActivity }> => ({
-  activity: { deletionRequestedAt, lastActiveAt, lastRecheckAt },
+  activity: {
+    deletionRequestedAt,
+    lastActiveAt,
+    lastRecheckAt,
+    linkedServicesKeptAt,
+  },
   user,
 });
 
@@ -252,11 +271,6 @@ export const releaseHandleClaim = async (username: string, userId: string) => {
     }
   }
 };
-
-const sameService = (
-  a: Readonly<{ id: number; name: string }>,
-  b: Readonly<{ id: number; name: string }>,
-) => a.id === b.id || a.name.toLowerCase() === b.name.toLowerCase();
 
 /**
  * Adds a service to the end of the user's list, unless it's in it already

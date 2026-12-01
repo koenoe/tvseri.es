@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { vValidator } from '@hono/valibot-validator';
 import {
+  type ConnectionDisconnected,
   ConnectionDismissAllQuerySchema,
   ConnectionDismissRequestSchema,
   ConnectionResolveRequestSchema,
@@ -40,6 +41,7 @@ import {
   dismissAllUnresolved,
   listUnresolved,
 } from '@/lib/db/connections/unresolved';
+import { removeLinkedService } from '@/lib/db/user/linkedServices';
 import { getMarksByProvider } from '@/lib/db/watched';
 import { writeWatchedBatch } from '@/lib/imports/write';
 import type { SignedInVariables } from '@/middleware/auth';
@@ -346,10 +348,28 @@ app.delete(
   },
 );
 
-app.delete(SERVICE, serviceParam, async (c) => {
-  const { user } = c.get('auth');
-  await deleteConnection(user.id, c.req.valid('param').service);
-  return c.body(null, 204);
+/** `?remove=services`: Disconnect's "Also remove … from Your services" */
+const DisconnectQuerySchema = v.object({
+  remove: v.optional(v.literal('services')),
 });
+
+// The connection first: a service taken out of the list while still
+// connected would be put back by the next save
+app.delete(
+  SERVICE,
+  serviceParam,
+  vValidator('query', DisconnectQuerySchema),
+  async (c) => {
+    const { user } = c.get('auth');
+    const { service } = c.req.valid('param');
+    await deleteConnection(user.id, service);
+    if (c.req.valid('query').remove !== 'services') {
+      return c.body(null, 204);
+    }
+    return c.json({
+      removedAt: await removeLinkedService(user, service),
+    } satisfies ConnectionDisconnected);
+  },
+);
 
 export default app;

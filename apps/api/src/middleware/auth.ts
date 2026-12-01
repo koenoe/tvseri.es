@@ -6,6 +6,7 @@ import { every } from 'hono/combine';
 import { HTTPException } from 'hono/http-exception';
 import { Resource } from 'sst';
 import { findUser, splitUserRecord, type UserRecord } from '@/lib/db/user';
+import { keepLinkedServices } from '@/lib/db/user/linkedServices';
 import { recheckWatchedStatusIfInactive } from '@/lib/watchedStatus';
 
 import { enforcePrivateCache } from './cacheControl';
@@ -91,8 +92,11 @@ export const auth = (): MiddlewareHandler<{
       }
 
       // Activity fields are internal: keep them out of `auth.user`, which
-      // routes return as is (e.g. GET /me)
-      const { user, activity } = splitUserRecord(userRecord);
+      // routes return as is (e.g. GET /me). Connected services the member
+      // removed before they always counted are put back, once per member
+      const { user, activity } = splitUserRecord(
+        await keepLinkedServices(userRecord),
+      );
 
       c.set('auth', {
         user,

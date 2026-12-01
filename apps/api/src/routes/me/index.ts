@@ -21,6 +21,7 @@ import {
   markDeletionRequested,
   updateUser,
 } from '@/lib/db/user';
+import { keptOnSave } from '@/lib/db/user/linkedServices';
 import { deleteWebhookToken } from '@/lib/db/webhooks';
 import { getGetStartedStatus } from '@/lib/getStarted';
 import { getOverview } from '@/lib/overview';
@@ -184,8 +185,14 @@ app.put(
     const { user } = c.get('auth');
     const body = c.req.valid('json');
 
+    // A connected service is never removed by a save (the page doesn't offer
+    // it; a page open since a link elsewhere doesn't know it): only
+    // Disconnect takes it out
     const updatedUser = await updateUser(user, {
-      watchProviders: body.watchProviders.map(toWatchProvider),
+      watchProviders: await keptOnSave(
+        user.id,
+        body.watchProviders.map(toWatchProvider),
+      ),
     });
     return c.json(updatedUser);
   },

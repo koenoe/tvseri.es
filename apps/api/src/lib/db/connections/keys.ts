@@ -4,7 +4,10 @@ import type { ConnectionService } from '@tvseri.es/schemas';
 
 /** The partition holding a user's connections, review lists and live-code pointer */
 export const connectionsPk = (userId: string) => `USER#${userId}`;
-const connectionSk = (service: ConnectionService) => `SERVICE#${service}`;
+/** Every connection's sort key starts with this: `SERVICE#{service}` */
+export const SERVICE_PREFIX = 'SERVICE#';
+const connectionSk = (service: ConnectionService) =>
+  `${SERVICE_PREFIX}${service}`;
 export const connectionKey = (userId: string, service: ConnectionService) => ({
   pk: connectionsPk(userId),
   sk: connectionSk(service),

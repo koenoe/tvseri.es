@@ -353,6 +353,19 @@ export const ConnectionStatusSchema = v.object({
 });
 export type ConnectionStatus = v.InferOutput<typeof ConnectionStatusSchema>;
 
+/**
+ * `DELETE /me/connections/:service?remove=services`: the service also left
+ * the member's list, from this place (0-based, for Undo); null when it
+ * wasn't in it
+ */
+export const ConnectionDisconnectedSchema = v.object({
+  removedAt: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
+});
+
+export type ConnectionDisconnected = v.InferOutput<
+  typeof ConnectionDisconnectedSchema
+>;
+
 const ImportCellSchema = v.union([v.string(), v.number()]);
 
 const EpisodeNumberSchema = v.object({

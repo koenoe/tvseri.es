@@ -1,0 +1,52 @@
+import { CONNECTION_SERVICES } from '@tvseri.es/schemas';
+import { describe, expect, it } from 'vitest';
+
+import {
+  CONNECTION_PROVIDERS,
+  connectionServiceOf,
+  sameService,
+} from './connectionService';
+
+describe('connectionServiceOf: which connectable service a TMDB provider is', () => {
+  it('knows each service by TMDB id', () => {
+    expect(connectionServiceOf({ id: 8, name: 'Netflix' })).toBe('netflix');
+    expect(connectionServiceOf({ id: 9, name: 'Amazon Prime Video' })).toBe(
+      'prime',
+    );
+    expect(connectionServiceOf({ id: 337, name: 'Disney Plus' })).toBe(
+      'disney',
+    );
+    expect(connectionServiceOf({ id: 1899, name: 'HBO Max' })).toBe('hbomax');
+    expect(connectionServiceOf({ id: 531, name: 'Paramount Plus' })).toBe(
+      'paramount',
+    );
+    expect(connectionServiceOf({ id: 350, name: 'Apple TV' })).toBe('appletv');
+    expect(connectionServiceOf({ id: 38, name: 'BBC iPlayer' })).toBe('bbc');
+  });
+
+  it('knows one under another region’s id by its name, whatever the case', () => {
+    expect(connectionServiceOf({ id: 119, name: 'amazon prime video' })).toBe(
+      'prime',
+    );
+  });
+
+  it('is null for a service that can’t sync', () => {
+    expect(connectionServiceOf({ id: 103, name: 'Channel 4' })).toBeNull();
+  });
+
+  it('names every connectable service', () => {
+    expect(Object.keys(CONNECTION_PROVIDERS).sort()).toEqual(
+      [...CONNECTION_SERVICES].sort(),
+    );
+  });
+});
+
+describe('sameService', () => {
+  it('matches by id or by name', () => {
+    expect(sameService({ id: 8, name: 'x' }, { id: 8, name: 'y' })).toBe(true);
+    expect(
+      sameService({ id: 1, name: 'Netflix' }, { id: 2, name: 'NETFLIX' }),
+    ).toBe(true);
+    expect(sameService({ id: 1, name: 'a' }, { id: 2, name: 'b' })).toBe(false);
+  });
+});

@@ -211,8 +211,9 @@ app.post(
         total: read.total,
         via: 'extension',
       });
-      // A linked service is one the viewer has: Where to watch should know
-      // it. Only on a fresh link, so one they remove later stays removed
+      // If it syncs, it's one of the viewer's services: Where to watch
+      // should know it. It stays while connected (a save keeps it);
+      // Disconnect can take it out. A renewal finds it there already
       await addWatchProvider(userId, READERS[service].watchProvider);
     }
     if (syncAsked) {

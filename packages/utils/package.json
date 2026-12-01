@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@tvseri.es/constants": "workspace:*",
     "@tvseri.es/schemas": "workspace:*",
     "slugify": "^1.6.9",
     "sst": "catalog:"

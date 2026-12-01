@@ -717,6 +717,9 @@ importers:
 
   packages/utils:
     dependencies:
+      '@tvseri.es/constants':
+        specifier: workspace:*
+        version: link:../constants
       '@tvseri.es/schemas':
         specifier: workspace:*
         version: link:../schemas

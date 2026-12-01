@@ -117,6 +117,12 @@ export {
   usernameKey,
 } from './usersTable';
 export {
+  CONNECTION_PROVIDERS,
+  type ConnectionProvider,
+  connectionServiceOf,
+  sameService,
+} from './watchProviders/connectionService';
+export {
   buildHistogramBins,
   percentileFromHistogram,
 } from './webVitalHistogram';

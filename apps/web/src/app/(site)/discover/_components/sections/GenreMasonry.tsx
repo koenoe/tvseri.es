@@ -19,7 +19,7 @@ import {
 
 /** A genre tile: name at the top (up to two lines), the count at the bottom; 80 tall on a phone, 112 from md */
 const TILE =
-  'flex h-20 flex-col justify-between rounded-12 bg-white/4 px-3 py-2.5 md:h-28 md:rounded-14 md:px-4.5 md:py-4';
+  'flex h-20 flex-col justify-end gap-1.5 rounded-12 bg-white/4 px-3 py-2.5 md:h-28 md:rounded-14 md:px-4.5 md:py-4';
 const LINK = cn(TILE, 'transition-colors duration-200 hover:bg-white/9');
 const NAME =
   'line-clamp-2 text-[15px] leading-5 font-semibold md:text-body md:leading-6';

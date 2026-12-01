@@ -1,9 +1,24 @@
 import type { ReactNode } from 'react';
 
+import {
+  CARD_GAP,
+  CARD_KICKER,
+  CARD_PAD,
+  CARD_SURFACE,
+  CARD_TITLE,
+} from '@/components/ui/card/cardStyles';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { TILE_SHADOW_DEEP } from '@/components/ui/tile/tileShadow';
 import cn from '@/lib/cn';
+
+/** The card's frame: the surface, padding and header gap Go deeper shares */
+const FRAME = cn(
+  'mb-2.5 flex flex-col overflow-hidden md:mb-4',
+  CARD_SURFACE,
+  CARD_PAD,
+  CARD_GAP,
+);
 
 /** Seven across on desktop (the eighth waits for a phone's row) */
 export const ESSENTIALS_POSTERS = [0, 1, 2, 3, 4, 5, 6];
@@ -16,7 +31,7 @@ export const ESSENTIALS_POSTERS = [0, 1, 2, 3, 4, 5, 6];
 const POSTERS = cn(
   TILE_SHADOW_DEEP,
   '[--tile-radius:10px]',
-  'flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain scrollbar-none -mx-1.5 -my-1.5 -mr-4 scroll-pl-1.5 px-1.5 py-1.5 pr-4 *:w-28 *:shrink-0 *:snap-start',
+  'flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain scrollbar-none -mx-1.5 -my-1.5 -mr-5 scroll-pl-1.5 px-1.5 py-1.5 pr-5 *:w-28 *:shrink-0 *:snap-start',
   'md:m-0 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:p-0 md:*:w-auto md:[&>li:nth-child(n+8)]:hidden',
 );
 
@@ -25,6 +40,8 @@ const POSTERS = cn(
  * state): the kicker, the title, the "All" pill on desktop, the posters,
  * and a phone's "All" row under them
  */
+const KICKER = cn('inline-flex items-center gap-1.5', CARD_KICKER);
+
 export default function EssentialsFrame({
   all,
   children,
@@ -39,14 +56,14 @@ export default function EssentialsFrame({
   title: ReactNode;
 }>) {
   return (
-    <div className="mb-2.5 flex flex-col gap-3 overflow-hidden rounded-14 bg-white/3 p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] md:mb-4 md:gap-5 md:rounded-16 md:p-6">
+    <div className={FRAME}>
       <div className="flex items-end justify-between gap-6">
         <div className="flex min-w-0 flex-col gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[12px] leading-4 text-white/60 md:text-meta">
+          <span className={KICKER}>
             <Icon glyph={calendarGlyph} size={12} />
             Today’s network, a different one each day
           </span>
-          <h3 className="text-title-3 md:text-[20px] md:leading-7">{title}</h3>
+          <h3 className={CARD_TITLE}>{title}</h3>
         </div>
         {pill ? <div className="shrink-0 max-md:hidden">{pill}</div> : null}
       </div>

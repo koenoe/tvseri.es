@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ButtonSection from './_sections/ButtonSection';
+import CardSection from './_sections/CardSection';
 import ChromeSection from './_sections/ChromeSection';
 import DialogSection from './_sections/DialogSection';
 import EdgeSection from './_sections/EdgeSection';
@@ -40,6 +41,7 @@ export default function StyleGuidePage() {
       <GhostSection />
       <DialogSection />
       <PanelSection />
+      <CardSection />
       <ToastSection />
       <RemoteSection />
       <TileSection />

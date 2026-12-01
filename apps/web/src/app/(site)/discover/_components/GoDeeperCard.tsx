@@ -5,6 +5,13 @@ import {
   buttonStyles,
 } from '@/components/ui/button/buttonStyles';
 import {
+  CARD_GAP,
+  CARD_KICKER,
+  CARD_PAD,
+  CARD_SURFACE,
+  CARD_TITLE,
+} from '@/components/ui/card/cardStyles';
+import {
   arrowRightGlyph,
   calendarGlyph,
   seasonGlyph,
@@ -32,11 +39,17 @@ import landingPath from '@/lib/routing/landingPath';
 import personPath from '@/lib/routing/personPath';
 
 /**
- * The card's frame (the ghost's too): on xl its corner is the 12px hover
- * fill's plus the 12px it sits in from the edge.
+ * The card's frame (the ghost's too): the shared surface; on xl the left
+ * half's 12px hover fill sits 12px in from the edge.
  */
-export const GO_DEEPER_CARD =
-  'flex flex-col gap-3.5 rounded-16 bg-black/22 p-4 xl:grid xl:grid-cols-[290px_minmax(0,1fr)] xl:gap-8 xl:rounded-24 xl:p-6';
+export const GO_DEEPER_CARD = cn(
+  'flex flex-col xl:grid xl:grid-cols-[290px_minmax(0,1fr)] xl:gap-8',
+  CARD_SURFACE,
+  CARD_PAD,
+  CARD_GAP,
+);
+
+const PHONE_TITLE = cn('truncate', CARD_TITLE);
 
 const KIND = {
   creator: { glyph: userGlyph, label: 'Creator' },
@@ -108,11 +121,11 @@ export default function GoDeeperCard({
       {/* phones and tablets: from → to, side by side */}
       <div className="flex items-end justify-between gap-3 xl:hidden">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <small className="text-caption text-white/60">{kicker}</small>
-          <b className="truncate text-title-3">{card.from.title}</b>
+          <small className={CARD_KICKER}>{kicker}</small>
+          <b className={PHONE_TITLE}>{card.from.title}</b>
         </div>
         <div className="flex min-w-0 flex-col gap-1.5 border-l-2 border-white/10 pl-3">
-          <small className="text-caption text-white/60">{kind.label}</small>
+          <small className={CARD_KICKER}>{kind.label}</small>
           <b className="truncate text-body font-semibold">{card.to.name}</b>
         </div>
       </div>
@@ -124,8 +137,8 @@ export default function GoDeeperCard({
         prefetchOn={prefetchOn}
       >
         <span className="flex flex-col gap-3">
-          <small className="text-meta text-white/60">{kicker}</small>
-          <b className="text-title-3">{card.from.title}</b>
+          <small className={CARD_KICKER}>{kicker}</small>
+          <b className={CARD_TITLE}>{card.from.title}</b>
           <span className="text-body-sm text-white/60">{card.why}</span>
         </span>
         <span className="flex flex-col gap-3 border-l-2 border-white/10 pl-4">

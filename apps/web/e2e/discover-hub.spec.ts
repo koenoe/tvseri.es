@@ -25,8 +25,7 @@ async function expectShell(page: Page) {
   // Duration, the first section: its doors
   await expect(
     section(page, 'Duration').getByRole('link', {
-      exact: true,
-      name: 'Complete stories',
+      name: /^Complete stories/,
     }),
   ).toBeVisible();
   await expect(
@@ -101,13 +100,14 @@ test.describe('discover hub (/discover)', () => {
     for (const [name, door, href] of doors) {
       await expect(
         section(page, name)
-          .getByRole('link', { exact: true, name: door })
+          // a tile's name is its own and its count's
+          .getByRole('link', { name: new RegExp(`^${door}\\b`) })
           .filter({ visible: true }),
         `${name}: ${door}`,
       ).toHaveAttribute('href', href);
     }
     await section(page, 'Duration')
-      .getByRole('link', { exact: true, name: 'Under 6 hours' })
+      .getByRole('link', { name: /^Under 6 hours/ })
       .click();
     await page.waitForURL((url) => url.pathname === '/duration/under-6-hours');
     await expect(
@@ -129,21 +129,19 @@ test.describe('discover hub (/discover)', () => {
     await decade
       .getByRole('heading', { name: 'Decade' })
       .scrollIntoViewIfNeeded();
+    await expect(decade.getByRole('link', { name: /^2020s/ })).toBeInViewport();
     await expect(
-      decade.getByRole('link', { exact: true, name: '2020s' }),
-    ).toBeInViewport();
-    await expect(
-      decade.getByRole('link', { exact: true, name: 'Before 1990' }),
+      decade.getByRole('link', { name: /^Before 1990/ }),
     ).not.toBeInViewport();
     // Country and language as two lists, Network as a strip of logos
     await expect(
       section(page, 'Country and language')
-        .getByRole('link', { name: 'All 60 countries' })
+        .getByRole('link', { name: /^All [\d,]+ countries$/ })
         .filter({ visible: true }),
     ).toHaveAttribute('href', '/country');
     await expect(
       section(page, 'Network')
-        .getByRole('link', { exact: true, name: 'HBO' })
+        .getByRole('link', { name: /^HBO\b/ })
         .filter({ visible: true }),
     ).toHaveAttribute('href', '/network/hbo');
   });

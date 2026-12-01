@@ -106,6 +106,31 @@ describe('hub data when the API fails', () => {
     ]);
   });
 
+  it('names the countries’ “All” page by how many the /country index lists, and keeps it plain without the list', async () => {
+    apiFetch.mockImplementation((path: string) => {
+      if (path === '/discover/countries') {
+        return Promise.resolve([
+          { code: 'GB', englishName: 'United Kingdom', name: 'United Kingdom' },
+          { code: 'DE', englishName: 'Germany', name: 'Deutschland' },
+        ]);
+      }
+      if (path === '/discover/landing/:type/counts') {
+        return Promise.resolve({ counts: { de: 2980, gb: 7240 } });
+      }
+      return Promise.reject(new ApiError(503));
+    });
+    const { country } = await getWhereLens();
+    expect(country.at(-1)).toMatchObject({
+      href: '/country',
+      name: 'All 2 countries',
+    });
+
+    apiFetch.mockReset();
+    apiFetch.mockRejectedValue(new ApiError(503));
+    const failed = await getWhereLens();
+    expect(failed.country.at(-1)).toMatchObject({ name: 'All countries' });
+  });
+
   it('counts Before 1990 as the decades before it, added up', async () => {
     apiFetch.mockImplementation((path: string) =>
       path === '/discover/landing/:type/counts'

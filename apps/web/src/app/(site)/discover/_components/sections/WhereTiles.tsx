@@ -1,4 +1,4 @@
-import { LENS_GLYPHS } from '../../_data/hubTiles';
+import { SECTION_GLYPHS } from '../../_data/hubTiles';
 import { getWhereLens } from '../../_data/lenses';
 import type { LensTileView } from '../../_data/lensModel';
 import LensTile from '../tile/LensTile';
@@ -21,7 +21,7 @@ const halfOf = (
     rows: shown.map((tile) => <WhereRow key={tile.href} tile={tile} />),
     tiles: shown.map((tile, index) => (
       <LensTile
-        calmGlyph={LENS_GLYPHS[half]}
+        calmGlyph={SECTION_GLYPHS[half]}
         className={index === 0 ? WHERE_LEAD : WHERE_REST}
         key={tile.href}
         size={index === 0 ? 'big' : 'compact'}

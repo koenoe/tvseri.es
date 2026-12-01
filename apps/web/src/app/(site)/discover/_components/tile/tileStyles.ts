@@ -9,8 +9,8 @@ import cn from '@/lib/cn';
  */
 export type LensTileSize = 'big' | 'compact' | 'small';
 
-/** The theme grid: phones the first tile full width then two by two; desktop the big tile and four (592 · 296 · 296 × 252 · 252) */
-export const LENS_GRID =
+/** Theme's grid: phones the first tile full width then two by two; desktop the big tile and four (592 · 296 · 296 × 252 · 252) */
+export const THEME_GRID =
   'grid grid-cols-2 gap-2.5 md:grid-cols-[2fr_1fr_1fr] md:grid-rows-[252px_252px] md:gap-4';
 
 /** A lens tile's box: radius 14 (12 on phones); its height comes from where it sits */

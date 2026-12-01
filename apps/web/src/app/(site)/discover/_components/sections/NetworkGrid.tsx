@@ -21,10 +21,10 @@ const STRIP_CARD =
 export function NetworkLogo({ tile }: Readonly<{ tile: LensTileView }>) {
   const { wordmark } = tile;
   return (
-    <Link aria-label={tile.name} className={STRIP_CARD} href={tile.href}>
+    <Link className={STRIP_CARD} href={tile.href}>
       {wordmark ? (
         <NetworkWordmark
-          alt=""
+          alt={tile.name}
           className="h-4.25 w-auto max-w-18"
           height={LOGO_HEIGHT_2X}
           silhouette={wordmark.silhouette}

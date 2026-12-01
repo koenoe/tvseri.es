@@ -16,34 +16,15 @@ import type { Glyph } from '@/components/ui/icon/types';
  * depends on their wording.
  */
 
-export const LENS_KEYS = [
-  'duration',
-  'decade',
-  'country',
-  'language',
-  'network',
-  'theme',
-] as const;
-
-export type LensKey = (typeof LENS_KEYS)[number];
-
-export const LENS_LABELS: Readonly<Record<LensKey, string>> = {
-  country: 'Country',
-  decade: 'Decade',
-  duration: 'Duration',
-  language: 'Language',
-  network: 'Network',
-  theme: 'Theme',
-};
-
-export const LENS_GLYPHS: Readonly<Record<LensKey, Glyph>> = {
+/** Each browse section's icon: a calm tile's, and the pair's halves' */
+export const SECTION_GLYPHS = {
   country: globeGlyph,
   decade: calendarGlyph,
   duration: variantHourglassGlyph,
   language: languageGlyph,
   network: variantBuildingGlyph,
   theme: tagGlyph,
-};
+} as const satisfies Readonly<Record<string, Glyph>>;
 
 /** A hand-picked show's TMDB id and image paths (`/abc.jpg`) */
 export type DressShow = Readonly<{
@@ -247,7 +228,8 @@ export const COUNTRY_TILES: ReadonlyArray<LinkTileEntry> = [
     dress: { kind: 'calm' },
     href: '/country',
     line: 'By where a series is made',
-    name: 'All 60 countries',
+    // "All 61 countries" once the /country index's list is known (`getWhereLens`)
+    name: 'All countries',
   },
 ];
 

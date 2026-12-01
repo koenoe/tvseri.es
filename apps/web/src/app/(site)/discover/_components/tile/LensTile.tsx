@@ -11,7 +11,8 @@ import { type LensTileSize, lensTileStyles } from './tileStyles';
 /**
  * A lens tile: a link to the page it names (a landing, or an index for
  * its "All" tile), at the size its place gives it (`className` sets its
- * height or grid cell)
+ * height or grid cell). Its name is its text: the name (or the wordmark's
+ * alt) and its count, so a screen reader hears both
  */
 export default function LensTile({
   calmGlyph,
@@ -32,7 +33,7 @@ export default function LensTile({
   const calm = tile.look.kind === 'calm';
   const linkClass = cn(lensTileStyles({ calm }), className);
   return (
-    <Link aria-label={tile.name} className={linkClass} href={tile.href}>
+    <Link className={linkClass} href={tile.href}>
       <LensTileBody
         calmGlyph={calmGlyph}
         deck={deck}

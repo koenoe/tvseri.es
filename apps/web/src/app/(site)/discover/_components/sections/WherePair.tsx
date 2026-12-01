@@ -7,21 +7,19 @@ import Icon from '@/components/ui/icon/Icon';
 import { GhostLine } from '@/components/ui/row/RowGhosts';
 import RowLink from '@/components/ui/row/RowLink';
 
-import {
-  LENS_GLYPHS,
-  LENS_LABELS,
-  type LinkTileEntry,
-} from '../../_data/hubTiles';
+import { type LinkTileEntry, SECTION_GLYPHS } from '../../_data/hubTiles';
 import type { LensTileView } from '../../_data/lensModel';
 import TileGhost from '../tile/TileGhost';
 
 type Half = 'country' | 'language';
 
-/** The phone's "All" row is shorter than the tile's name */
-const SHORT_ALL: Readonly<Record<Half, string>> = {
-  country: 'All 60',
-  language: 'All languages',
+const HALF_LABELS: Readonly<Record<Half, string>> = {
+  country: 'Country',
+  language: 'Language',
 };
+
+/** The phone's "All" row is shorter than the tile's name: "All 61" */
+const shortAll = (name: string) => name.replace(/ countries$/, '');
 
 /** Desktop: the half's lead tile 230 tall across its three columns, then three at 160 */
 export const WHERE_LEAD = 'col-span-3 h-57.5';
@@ -42,8 +40,8 @@ function HalfHead({
   return (
     <div className="mb-3.5 flex items-center justify-between gap-3">
       <h3 className="flex items-center gap-1.5 text-body font-semibold">
-        <Icon glyph={LENS_GLYPHS[half]} size={15} />
-        {LENS_LABELS[half]}
+        <Icon glyph={SECTION_GLYPHS[half]} size={15} />
+        {HALF_LABELS[half]}
       </h3>
       {all ? <RowLink href={all.href} label={all.name} /> : null}
     </div>
@@ -125,8 +123,8 @@ export default function WherePair({
           const column = (
             <div className="min-w-0" key={half}>
               <h3 className="mb-1 flex h-7 items-center gap-1.5 text-[15px] leading-5 font-semibold">
-                <Icon glyph={LENS_GLYPHS[half]} size={14} />
-                {LENS_LABELS[half]}
+                <Icon glyph={SECTION_GLYPHS[half]} size={14} />
+                {HALF_LABELS[half]}
               </h3>
               {halves[half].rows}
               <Link
@@ -135,7 +133,7 @@ export default function WherePair({
                 href={all.href}
               >
                 <Icon glyph={arrowRightGlyph} size={14} />
-                {SHORT_ALL[half]}
+                {shortAll(all.name)}
               </Link>
             </div>
           );

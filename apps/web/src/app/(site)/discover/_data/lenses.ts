@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { networkBySlug } from '@tvseri.es/constants';
+import { formatGrouped } from '@tvseri.es/utils';
 import {
   getLandingCounts,
   landingCountsKey,
@@ -14,6 +15,7 @@ import {
   DEFAULT_LOGO_RATIO,
   getNetworkDetails,
 } from '@/app/(site)/_discover/data/network';
+import { getIndexChips } from '@/app/(site)/_discover/lists/lists';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import {
   COUNTRY_TILES,
@@ -152,9 +154,20 @@ export async function getWhereLens(): Promise<
     language: ReadonlyArray<LensTileView>;
   }>
 > {
-  const counts = await countsOf([...COUNTRY_TILES, ...LANGUAGE_TILES]);
+  const [counts, countries] = await Promise.all([
+    countsOf([...COUNTRY_TILES, ...LANGUAGE_TILES]),
+    // the /country index's own list (cached, shared with that page)
+    getIndexChips('country'),
+  ]);
+  const listed = orNull(countries)?.length;
+  // "All 61 countries", as many as /country lists; plain without its list
+  const allCountries = listed ? `All ${formatGrouped(listed)} countries` : null;
   return {
-    country: buildLinkTiles(COUNTRY_TILES, counts),
+    country: buildLinkTiles(COUNTRY_TILES, counts).map((tile) =>
+      allCountries && tile.href === '/country'
+        ? { ...tile, name: allCountries }
+        : tile,
+    ),
     language: buildLinkTiles(LANGUAGE_TILES, counts),
   };
 }

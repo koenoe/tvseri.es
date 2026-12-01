@@ -1,8 +1,8 @@
-import { LENS_GLYPHS, THEME_TILES } from '../../_data/hubTiles';
+import { SECTION_GLYPHS, THEME_TILES } from '../../_data/hubTiles';
 import { getThemeLens } from '../../_data/lenses';
 import LensTile from '../tile/LensTile';
 import TileGhost from '../tile/TileGhost';
-import { LENS_GRID } from '../tile/tileStyles';
+import { THEME_GRID } from '../tile/tileStyles';
 
 /** The lead tile: a phone's whole row at 132, desktop's tall left cell; the others 172 on a phone */
 const cellOf = (index: number) =>
@@ -13,7 +13,7 @@ const cellOf = (index: number) =>
 /** Theme while its counts load */
 export function ThemeSkeleton() {
   return (
-    <div aria-busy className={LENS_GRID} data-placeholder="themes">
+    <div aria-busy className={THEME_GRID} data-placeholder="themes">
       {THEME_TILES.map((entry, index) => (
         <TileGhost
           className={cellOf(index)}
@@ -30,10 +30,10 @@ export function ThemeSkeleton() {
 export default async function ThemeTiles() {
   const tiles = await getThemeLens();
   return (
-    <div className={LENS_GRID}>
+    <div className={THEME_GRID}>
       {tiles.map((tile, index) => (
         <LensTile
-          calmGlyph={LENS_GLYPHS.theme}
+          calmGlyph={SECTION_GLYPHS.theme}
           className={cellOf(index)}
           key={tile.href}
           size={index === 0 ? 'big' : 'small'}

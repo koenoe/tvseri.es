@@ -20,21 +20,24 @@ jobs:
       fail-fast: false
 
   # The required status check: the ruleset names `checks`, and a job inside
-  # gate.yml reports as `gate / checks`. Runs when the gate failed or was
-  # cancelled too: a skipped required check counts as passed, and a cancelled
-  # re-run of a red gate would otherwise leave the e2e contexts green from
-  # the first attempt and this one skipped
+  # gate.yml reports as `gate / checks`. It also stands for e2e-suite.yml's
+  # jobs the ruleset doesn't name (`e2e / auth`): only `e2e / e2e (N)` are
+  # required, so a red sign-in suite would otherwise merge. Runs when a need
+  # failed or was cancelled too: a skipped required check counts as passed,
+  # and a cancelled re-run of a red gate would otherwise leave the e2e
+  # contexts green from the first attempt and this one skipped
   checks:
-    needs: gate
+    needs: [gate, e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
-      - name: The gate passed
+      - name: The gate and every e2e job passed
         env:
-          RESULT: ${{ needs.gate.result }}
-        run: test "$RESULT" = success
+          GATE: ${{ needs.gate.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: test "$GATE" = success && test "$E2E" = success
 
   # The web's Playwright suite (e2e-suite.yml, which the deploy runs too). Its
   # shards report as `e2e / e2e (N)`: the main ruleset requires those names

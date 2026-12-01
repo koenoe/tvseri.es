@@ -1,8 +1,8 @@
 name: E2E suite
 
 # The web's Playwright suite (and the sign-in pages' own): one definition that
-# a PR (e2e.yml) and a production deploy (deploy.yml) both run, so a push
-# straight to main can't deploy a broken journey
+# a PR (e2e.yml) and a production deploy (deploy.yml) both run and wait for,
+# so a push straight to main can't deploy a broken journey
 
 on:
   workflow_call:
@@ -21,8 +21,9 @@ jobs:
     # Four shards on two workers each, plus the job's own install, browsers
     # and build (about 2 minutes). Not more: an account runs 5 macOS jobs at
     # once, and a second PR's shards would queue behind them. Each shard
-    # builds the web itself: a shared build would be a job the shards wait
-    # for, longer than the build it saves them (about a minute)
+    # builds the web itself, cold (never a cached `.next`: a stale build once
+    # passed broken code): a shared build would be a job the shards wait for,
+    # longer than the build it saves them (about a minute)
     strategy:
       fail-fast: false
       matrix:
@@ -34,14 +35,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Only the web, the sign-in pages and what they depend on, without
-      # install scripts: they need neither SST's providers nor anything else
-      # a script builds
+      # Only the web and what it depends on, without install scripts: it
+      # needs neither SST's providers nor anything else a script builds
       - name: Setup
         uses: ./.github/actions/setup
         with:
           ignore-scripts: 'true'
-          filter: '@tvseri.es/web... @tvseri.es/auth...'
+          filter: '@tvseri.es/web...'
 
       - name: Install browsers
         run: pnpm --filter @tvseri.es/web exec playwright install --only-shell chromium webkit
@@ -58,25 +58,19 @@ jobs:
       # Playwright splits the tests, in file order, into equal counts, but the
       # files are not equally slow. The weights set each shard's share of the
       # tests (Playwright's own, undocumented `PWTEST_SHARD_WEIGHTS`). Recut
-      # them into equal time from the per-test durations the log lists (the
-      # median over recent runs: one runner can be twice as slow as another),
-      # with shard 4's share smaller by the auth suite it also runs (about
-      # 50 s). The weights
-      # are the shards' test counts; the admin tests, the chromium project's
-      # teardown, run on every shard on top. `playwright test --list
-      # --shard=N/4` shows a cut.
+      # them into equal time from the log: each test's wall time is the gap
+      # between its finish and the one before it (two workers), averaged over
+      # recent runs, failures left out (one runner can be twice as slow as
+      # another), counted from `Running N tests` (Playwright's own total also
+      # holds the build).
+      # The weights are the shards' test counts; the admin tests, the
+      # chromium project's teardown, run on every shard on top.
+      # `playwright test --list --shard=N/4` shows a cut.
       - name: E2E (shard ${{ matrix.shard }} of 4)
         env:
           E2E_CLASSIC_SCROLLBARS: '1'
-          PWTEST_SHARD_WEIGHTS: '117:93:81:57'
+          PWTEST_SHARD_WEIGHTS: '105:85:87:78'
         run: pnpm --filter @tvseri.es/web e2e --shard=${{ matrix.shard }}/4 --workers=2
-
-      # The sign-in pages on their own harness (stand-ins for SES and Google,
-      # no secrets), on the lightest shard. Runs even when the web's shard
-      # failed, so one push reports both
-      - name: Auth e2e
-        if: ${{ matrix.shard == 4 && !cancelled() }}
-        run: pnpm --filter @tvseri.es/auth e2e
 
       # What a failure looked like: traces (retain-on-failure) and screenshots
       # (`pnpm exec playwright show-trace <zip>`)
@@ -85,8 +79,42 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-results-shard-${{ matrix.shard }}
-          path: |
-            apps/web/test-results/
-            apps/auth/test-results/
+          path: apps/web/test-results/
+          retention-days: 5
+          if-no-files-found: ignore
+
+  # The sign-in pages on their own harness (stand-ins for SES and Google, no
+  # secrets). Linux, beside the shards: its checks are layout by CSS values
+  # (a 32px gutter, a 16px field), not by measured text, so they don't need
+  # macOS's fonts, and Linux runners are free and plenty. Not a name the
+  # ruleset requires: e2e.yml's `checks` fails when this does
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          ignore-scripts: 'true'
+          filter: '@tvseri.es/auth...'
+
+      # With the system libraries WebKit needs on Linux (the macOS runners
+      # have them): about 2 minutes of apt, still inside the shards' time
+      - name: Install browsers
+        run: pnpm --filter @tvseri.es/auth exec playwright install --with-deps --only-shell chromium webkit
+
+      - name: Auth e2e
+        run: pnpm --filter @tvseri.es/auth e2e
+
+      - name: Upload the failures' traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results-auth
+          path: apps/auth/test-results/
           retention-days: 5
           if-no-files-found: ignore

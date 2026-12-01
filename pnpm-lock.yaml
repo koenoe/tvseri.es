@@ -657,14 +657,14 @@ importers:
   packages/kill-switch:
     dependencies:
       '@aws-sdk/client-cloudfront':
-        specifier: ^3.1179.0
-        version: 3.1179.0
+        specifier: ^3.1181.0
+        version: 3.1181.0
       '@aws-sdk/client-cloudwatch':
-        specifier: ^3.1179.0
-        version: 3.1179.0
+        specifier: ^3.1181.0
+        version: 3.1181.0
       '@aws-sdk/client-sns':
-        specifier: ^3.1179.0
-        version: 3.1179.0
+        specifier: ^3.1181.0
+        version: 3.1181.0
       '@tvseri.es/constants':
         specifier: workspace:*
         version: link:../constants
@@ -789,16 +789,12 @@ packages:
     resolution: {integrity: sha512-aVMuN7yapEEEPEoWe12qZtX1uzMmWcNyA/EWfglfjJMAuIP4mZwsV5ds0pHLr6X9xGKOMzxrDByONVOBc3rtjg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-cloudfront@3.1179.0':
-    resolution: {integrity: sha512-gi6iLrEe5cD0KFfpHamcQZTfGZhR2XwVyBhqqpsinbgn4N0J574WFSfbnuq+StdIAsVBw6WeaO+UoRxBPB3JBg==}
-    engines: {node: '>=20.0.0'}
-
   '@aws-sdk/client-cloudfront@3.1181.0':
     resolution: {integrity: sha512-Ie6/ezd/vzNCZvovL98poFDr9tEx2PGku2zUqFtnwVzAAEJ+2PLQRC4hYnzKZX4+tluqztHRCc87MIafNaHyPA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-cloudwatch@3.1179.0':
-    resolution: {integrity: sha512-COZcBbJigVSEWBRavgdLwe31GgTmaqCZ9cquZSAEK5AIFi1sdBVGp99k9t+hBQY1SP5PwymDURhEW/cySd1ixA==}
+  '@aws-sdk/client-cloudwatch@3.1181.0':
+    resolution: {integrity: sha512-rvn+OMM9EbILjmBQxY0piO6hrS1Ttq8FxQJ3cGXb34pTjaoULjGB3AFW6inicjV8w4jYJqrRXO39E6QTMbLUig==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-dynamodb@3.1181.0':
@@ -825,8 +821,8 @@ packages:
     resolution: {integrity: sha512-sLaqGKPURDOrTIsW3z7oyjodG7gPIqWgBOP+lqKSRrVCLra3AfAS2LvOmOL7ga++HkbicylijFKNn+v7jBbQBg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-sns@3.1179.0':
-    resolution: {integrity: sha512-i33QMo/Y4/3Z9Z5Qo17hz5Xt23F34aW2a532RpDSrOBPmbU67oW44u+KOEOpVwQsrzwlIxG8tq0yuxNqC1i5Hg==}
+  '@aws-sdk/client-sns@3.1181.0':
+    resolution: {integrity: sha512-usmX1AGDG07uEYH8xnDpVeNM9Qh3gAGuXzXA+j2Shpf4WTJEEBEb6dSKWpnkmvLwWRT7hqbMQ3C0NCjy/udR+A==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-sqs@3.1179.0':
@@ -4880,17 +4876,6 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-cloudfront@3.1179.0':
-    dependencies:
-      '@aws-sdk/core': 3.981.2
-      '@aws-sdk/credential-provider-node': 3.972.99
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.41.1
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
   '@aws-sdk/client-cloudfront@3.1181.0':
     dependencies:
       '@aws-sdk/core': 3.981.2
@@ -4902,7 +4887,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-cloudwatch@3.1179.0':
+  '@aws-sdk/client-cloudwatch@3.1181.0':
     dependencies:
       '@aws-sdk/core': 3.981.2
       '@aws-sdk/credential-provider-node': 3.972.99
@@ -4983,7 +4968,7 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-sns@3.1179.0':
+  '@aws-sdk/client-sns@3.1181.0':
     dependencies:
       '@aws-sdk/core': 3.981.2
       '@aws-sdk/credential-provider-node': 3.972.99
@@ -6923,7 +6908,7 @@ snapshots:
 
   '@smithy/middleware-compression@4.6.2':
     dependencies:
-      '@smithy/core': 3.40.0
+      '@smithy/core': 3.41.1
       '@smithy/types': 4.20.0
       fflate: 0.8.3
       tslib: 2.8.1

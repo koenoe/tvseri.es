@@ -1,4 +1,8 @@
-import { LinkCodeRequestSchema, LinkCodeSchema } from '@tvseri.es/schemas';
+import {
+  LinkCodeCancelRequestSchema,
+  LinkCodeRequestSchema,
+  LinkCodeSchema,
+} from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 import { apiFetch } from '@/lib/api/client';
@@ -20,10 +24,18 @@ export const POST = ownPagesRoute(async (viewer, req) => {
   return privateJson(code);
 });
 
-/** Cancel: a code read off the screen stops working the moment the viewer gives up */
-export const DELETE = ownPagesRoute(async (viewer) => {
+/**
+ * Cancel: a code read off the screen stops working the moment the viewer
+ * gives up. Only the code the card holds: another card's newer one stays.
+ */
+export const DELETE = ownPagesRoute(async (viewer, req) => {
+  const body: unknown = await req.json().catch(() => null);
+  if (!v.is(LinkCodeCancelRequestSchema, body)) {
+    return privateJson({ error: 'Bad request' }, 400);
+  }
   await apiFetch('/me/connections/link-code', {
     accessToken: viewer.accessToken,
+    body: { code: body.code },
     method: 'DELETE',
   });
   return new Response(null, { status: 204 });

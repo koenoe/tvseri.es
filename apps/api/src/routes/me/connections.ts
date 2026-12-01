@@ -8,6 +8,7 @@ import {
   ConnectionSyncRequestSchema,
   ConnectionSyncRunSchema,
   canSyncNow,
+  LinkCodeCancelRequestSchema,
   LinkCodeRequestSchema,
   NotThisShowForgetQuerySchema,
   type NotThisShowList,
@@ -52,11 +53,16 @@ app.post('/link-code', vValidator('json', LinkCodeRequestSchema), async (c) => {
   return c.json(await mintLinkCode(user.id, service), 201);
 });
 
-app.delete('/link-code', async (c) => {
-  const { user } = c.get('auth');
-  await revokeLinkCode(user.id);
-  return c.body(null, 204);
-});
+// Only the code the card holds: minting for another card replaced it
+app.delete(
+  '/link-code',
+  vValidator('json', LinkCodeCancelRequestSchema),
+  async (c) => {
+    const { user } = c.get('auth');
+    await revokeLinkCode(user.id, c.req.valid('json').code);
+    return c.body(null, 204);
+  },
+);
 
 const SERVICE = `/${SERVICE_PARAM}`;
 

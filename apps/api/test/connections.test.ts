@@ -826,27 +826,54 @@ describe('one live link code per viewer', () => {
 });
 
 describe('DELETE /me/connections/link-code', () => {
-  it('revokes the live code at once', async () => {
-    const { code } = await mintLinkCode(USER_ID, 'netflix');
-    const response = await request('/me/connections/link-code', {
+  const cancel = (body?: unknown) =>
+    request('/me/connections/link-code', {
       as: USER_ID,
+      body,
       method: 'DELETE',
     });
+
+  it('revokes the code it names at once', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    const response = await cancel({ code });
     expect(response.status).toBe(204);
     expect(db.dump('Connections')).toEqual([]);
     await expect(consumeLinkCode(code, 'netflix')).resolves.toBeNull();
   });
 
+  // Minting for another service replaced the code: an old card's Cancel
+  // mustn't kill the new card's live one
+  it('leaves a newer code alone when cancelling one it replaced', async () => {
+    const first = await mintLinkCode(USER_ID, 'netflix');
+    const second = await mintLinkCode(USER_ID, 'bbc');
+    expect((await cancel({ code: first.code })).status).toBe(204);
+    await expect(consumeLinkCode(second.code, 'bbc')).resolves.toBe(USER_ID);
+  });
+
+  it('never revokes another viewer’s code', async () => {
+    const { code } = await mintLinkCode(
+      '01OTHERUSER0000000000000000',
+      'netflix',
+    );
+    expect((await cancel({ code })).status).toBe(204);
+    await expect(consumeLinkCode(code, 'netflix')).resolves.toBe(
+      '01OTHERUSER0000000000000000',
+    );
+  });
+
   it('is a no-op without a live code', async () => {
-    const response = await request('/me/connections/link-code', {
-      as: USER_ID,
-      method: 'DELETE',
-    });
-    expect(response.status).toBe(204);
+    expect((await cancel({ code: '1234' })).status).toBe(204);
+  });
+
+  it('needs the code it cancels', async () => {
+    for (const body of [undefined, {}, { code: '12a4' }]) {
+      expect((await cancel(body)).status, JSON.stringify(body)).toBe(400);
+    }
   });
 
   it('refuses an anonymous caller', async () => {
     const response = await request('/me/connections/link-code', {
+      body: { code: '1234' },
       method: 'DELETE',
     });
     expect(response.status).toBe(401);

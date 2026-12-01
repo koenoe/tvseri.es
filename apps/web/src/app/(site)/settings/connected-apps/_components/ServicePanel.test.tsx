@@ -86,7 +86,11 @@ const withExtension = (linkReply?: unknown) => {
   sendMessage.mockImplementation(
     (_id: string, message: { type: string }, reply: Reply) => {
       if (message.type === 'ping') {
-        reply({ installed: true, services: ['netflix'], version: '0.3.0' });
+        reply({
+          installed: true,
+          services: ['netflix', 'bbc'],
+          version: '0.3.0',
+        });
       } else if (typeof linkReply === 'function') {
         linkReply(reply);
       } else if (linkReply !== undefined) {
@@ -450,11 +454,45 @@ describe('ServicePanel', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     });
     expect(fetchMock).toHaveBeenCalledWith('/api/connections/link-code', {
+      body: JSON.stringify({ code: '4829' }),
       method: 'DELETE',
     });
     expect(
       screen.getByRole('button', { name: 'Connect Netflix' }),
     ).toBeTruthy();
+  });
+
+  // The viewer holds one code: a mint on one card revokes the other's, so
+  // that card stops polling a dead code and goes back to Connect
+  it('ends another card’s pairing when this card mints a code', async () => {
+    serve();
+    withExtension({ ok: false, reason: 'pending-consent' });
+    await show(
+      <>
+        <ServicePanel
+          browser={browser}
+          service="netflix"
+          status={NOT_CONNECTED}
+        />
+        <ServicePanel browser={browser} service="bbc" status={NOT_CONNECTED} />
+      </>,
+    );
+    await connect();
+    expect(screen.getByText('Code 4 8 2 9')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Connect BBC iPlayer' }),
+      );
+    });
+    expect(screen.getByText('Code 4 8 3 0')).toBeTruthy();
+    expect(screen.queryByText('Code 4 8 2 9')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Connect Netflix' }),
+    ).toBeTruthy();
+    // The server already revoked it: nothing to cancel
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE'),
+    ).toEqual([]);
   });
 
   it('copies the code and confirms with a toast, or says it couldn’t', async () => {
@@ -736,6 +774,7 @@ describe('ServicePanel and the extension', () => {
       screen.getByRole('button', { name: 'Connect Netflix' }),
     ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith('/api/connections/link-code', {
+      body: JSON.stringify({ code: '4829' }),
       method: 'DELETE',
     });
     expect(showToast).toHaveBeenCalledWith({

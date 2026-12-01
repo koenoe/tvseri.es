@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
+  type AttributeValue,
   DeleteItemCommand,
   GetItemCommand,
   PutItemCommand,
@@ -117,14 +118,37 @@ export const mintLinkCode = async (
   return { code, expiresAt };
 };
 
-export const revokeLinkCode = async (userId: string): Promise<void> => {
-  const { Attributes } = await client.send(
-    new DeleteItemCommand({
-      Key: pointerKey(userId),
-      ReturnValues: 'ALL_OLD',
-      TableName: table(),
-    }),
-  );
+/** Deletes the pointer only while it still names `code` (not a newer one) */
+const pointerNaming = (code: string) => ({
+  ConditionExpression: 'code = :code',
+  ExpressionAttributeValues: marshall({ ':code': code }),
+});
+
+/**
+ * With `code`, only while the viewer's live code is still that one: a card's
+ * Cancel never revokes a newer code another card minted. Without, whatever
+ * is live (account deletion).
+ */
+export const revokeLinkCode = async (
+  userId: string,
+  code?: string,
+): Promise<void> => {
+  let Attributes: Record<string, AttributeValue> | undefined;
+  try {
+    ({ Attributes } = await client.send(
+      new DeleteItemCommand({
+        ...(code && pointerNaming(code)),
+        Key: pointerKey(userId),
+        ReturnValues: 'ALL_OLD',
+        TableName: table(),
+      }),
+    ));
+  } catch (error) {
+    if (isConditionFailure(error)) {
+      return;
+    }
+    throw error;
+  }
   const pointer = v.safeParse(
     PointerItemSchema,
     Attributes ? unmarshall(Attributes) : null,
@@ -172,8 +196,7 @@ export const consumeLinkCode = async (
   // The pointer goes too, unless a newer code already replaced it
   await writeIf(
     new DeleteItemCommand({
-      ConditionExpression: 'code = :code',
-      ExpressionAttributeValues: marshall({ ':code': code }),
+      ...pointerNaming(code),
       Key: pointerKey(userId),
       TableName: table(),
     }),

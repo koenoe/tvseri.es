@@ -117,6 +117,14 @@ export const LinkCodeRequestSchema = v.object({
   service: ConnectionServiceSchema,
 });
 
+/**
+ * `DELETE /me/connections/link-code`: the code a card cancels. Only that
+ * one goes, so one card's Cancel never kills another card's newer code.
+ */
+export const LinkCodeCancelRequestSchema = v.object({
+  code: LinkCodeValueSchema,
+});
+
 /** How long a minted link code lives; the extension keeps a request as long */
 export const LINK_CODE_LIFETIME_MS = 5 * 60_000;
 

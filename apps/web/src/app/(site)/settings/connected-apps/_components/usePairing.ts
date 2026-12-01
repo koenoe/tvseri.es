@@ -22,6 +22,7 @@ import { connectedService } from '../../_lib/services';
 import { codeLifeLeft } from '../_lib/codeLife';
 import { type ServiceCardStatus, toCardStatus } from '../_lib/serviceCard';
 import { appToggleId } from './AppsAccordion';
+import { announceCodeMinted, onCodeMinted } from './codeMinted';
 import { readAs, readStatus } from './readStatus';
 
 /** How often the card asks whether the extension has landed the link. */
@@ -43,9 +44,15 @@ const mintCode = (service: ConnectionService) =>
 const focusToggle = (service: ConnectionService) =>
   document.getElementById(appToggleId(service))?.focus();
 
-/** Best effort: the code expires on its own within minutes anyway. */
-const revokeCode = () => {
-  fetch(LINK_CODE_URL, { method: 'DELETE' }).catch(() => undefined);
+/**
+ * Best effort: the code expires on its own within minutes anyway. Only this
+ * code: another card's newer one stays live.
+ */
+const revokeCode = (code: string) => {
+  fetch(LINK_CODE_URL, {
+    body: JSON.stringify({ code }),
+    method: 'DELETE',
+  }).catch(() => undefined);
 };
 
 /**
@@ -101,6 +108,14 @@ export default function usePairing(
   const expired = code !== null && now >= code.expiresAt;
   const live = code !== null && !expired;
 
+  /** The code leaves the card: Cancel, a cancel in the extension, another card's mint */
+  const drop = useCallback(() => {
+    handedOver.current = null;
+    setCode(null);
+    setNotice(null);
+    setConfirming(false);
+  }, []);
+
   /** While the extension holds the code: did the viewer cancel in its popup? */
   const checkDeclined = useCallback(async () => {
     const runtime = readRuntime();
@@ -111,14 +126,11 @@ export default function usePairing(
     const state = await readRequestState(runtime, extensionId, held);
     if (state === 'declined' && handedOver.current === held) {
       // As the card's own Cancel: nothing is left to cancel by hand
-      handedOver.current = null;
-      setConfirming(false);
-      setCode(null);
-      setNotice(null);
-      revokeCode();
+      drop();
+      revokeCode(held);
       showToast({ title: 'Cancelled in the extension' });
     }
-  }, [extensionId]);
+  }, [drop, extensionId]);
 
   const checkLink = useCallback(async () => {
     const found = await readStatus(service);
@@ -168,6 +180,19 @@ export default function usePairing(
     };
   }, [checkDeclined, checkLink, confirming, live]);
 
+  // Another card's mint revoked this card's code (one per viewer): the API
+  // already dropped it, and focus is on that card
+  useEffect(() => {
+    if (code === null) {
+      return;
+    }
+    return onCodeMinted((minted) => {
+      if (minted !== service) {
+        drop();
+      }
+    });
+  }, [code, drop, service]);
+
   const handOver = async (minted: string) => {
     const runtime = readRuntime();
     if (!extensionId || !runtime) {
@@ -198,6 +223,7 @@ export default function usePairing(
         showToast({ title: 'Couldn’t get a code. Try again.', tone: 'error' });
         return;
       }
+      announceCodeMinted(service);
       const at = Date.now();
       setNow(at);
       setMintedAt(at);
@@ -216,11 +242,10 @@ export default function usePairing(
     if (held && extensionId && runtime) {
       cancelLinkCode(runtime, extensionId, held);
     }
-    handedOver.current = null;
-    setCode(null);
-    setNotice(null);
-    setConfirming(false);
-    revokeCode();
+    drop();
+    if (code) {
+      revokeCode(code.code);
+    }
     // Cancel leaves with the code: the card's toggle holds focus
     focusToggle(service);
   };

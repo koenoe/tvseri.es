@@ -129,6 +129,8 @@ const DECK = 3;
 export type DurationTileInput = Readonly<{
   bucket: DurationBucket;
   count: number;
+  /** false: the count is an estimate (the line stands in for it) */
+  exact: boolean;
   /** how many shows the tile's list holds */
   listed: number;
   preview: ReadonlyArray<PreviewShow>;
@@ -146,7 +148,8 @@ const bucketOrder = (tile: DurationTileInput) =>
 /**
  * Duration: the API's tiles in a fixed order, dressed with their own
  * preview shows, without the ones whose list is too short to open; each
- * line is its count (the range is the ruler's)
+ * line is its count where the API's is exact, else its hand-written line
+ * (the range is the ruler's)
  */
 export const buildDurationTiles = (
   tiles: ReadonlyArray<DurationTileInput>,
@@ -178,7 +181,7 @@ export const buildDurationTiles = (
       return {
         bucket: tile.bucket,
         href: durationPath(tile.bucket),
-        line: countLine(tile.count, entry.noun),
+        line: tile.exact ? countLine(tile.count, entry.noun) : entry.line,
         lineGlyph: entry.glyph ?? 'layers',
         look,
         name: entry.name,

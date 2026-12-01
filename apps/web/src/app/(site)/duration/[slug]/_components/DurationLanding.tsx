@@ -74,7 +74,11 @@ export function DurationLandingShell() {
   );
 }
 
-/** How many series fit, from the hub's tiles (`GET /duration`, cached) */
+/**
+ * How many series fit, from the hub's tiles (`GET /duration`, cached): only
+ * where TMDB counts them exactly (three of the five are estimates scaled
+ * from a sample, never printed as a number)
+ */
 async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   const tiles = await getDurationTiles();
   const tile = isUnavailable(tiles)
@@ -82,6 +86,9 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
     : tiles.find((item) => item.bucket === bucket);
   if (!tile) {
     return <LandingShowCountSkeleton look="failed" />;
+  }
+  if (!tile.exact) {
+    return null;
   }
   const { noun } = DURATION_TILES[bucket];
   return (

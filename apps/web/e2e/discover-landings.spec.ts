@@ -121,7 +121,7 @@ test.describe('theme landing (/theme/[slug])', () => {
     await open(page, '/discover');
     const tile = page
       .locator('#theme')
-      .getByRole('link', { exact: true, name: 'Dystopia' });
+      .getByRole('link', { name: /^Dystopia/ });
     await tile.scrollIntoViewIfNeeded();
     await expect(tile).toBeVisible();
     await instant(page, async () => {
@@ -153,15 +153,12 @@ test.describe('theme landing (/theme/[slug])', () => {
   });
 });
 
-// The shell once painted the designed ground, which the landing's own then
-// replaced: the server HTML holds one ground, the landing's.
 async function expectOneSeason(page: Page, timeout?: number) {
   await expect(crumb(page, 'Duration')).toBeVisible({ timeout });
   await expect(heading(page, 'One season')).toBeVisible({ timeout });
-  // the hub stays mounted, hidden (Activity): its door says the same
-  await expect(
-    page.getByText('3,980 series').filter({ visible: true }),
-  ).toBeVisible({ timeout });
+  await expect(page.getByText('One season of about ten episodes.')).toBeVisible(
+    { timeout },
+  );
   await expect(firstPoster(page, 'Most watched now')).toBeVisible({ timeout });
 }
 
@@ -183,7 +180,7 @@ test.describe('duration landing (/duration/[slug])', () => {
     await open(page, '/discover');
     const door = page
       .locator('#duration')
-      .getByRole('link', { exact: true, name: 'One season' });
+      .getByRole('link', { name: /^One season/ });
     await expect(door).toBeVisible();
     await instant(page, async () => {
       await door.click();
@@ -194,6 +191,8 @@ test.describe('duration landing (/duration/[slug])', () => {
   });
 });
 
+// The shell once painted the designed ground, which the landing's own then
+// replaced: the server HTML holds one ground, the landing's.
 test('a landing’s ground is in its server HTML, the only one', async ({
   request,
 }) => {

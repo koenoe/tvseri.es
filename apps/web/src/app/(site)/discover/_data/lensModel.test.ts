@@ -30,7 +30,7 @@ describe('buildLinkTiles', () => {
       ['Germany', '/country/de'],
       ['Spain', '/country/es'],
       ['Denmark and Sweden', '/country/dk'],
-      ['All 60 countries', '/country'],
+      ['All countries', '/country'],
     ]);
   });
 
@@ -148,15 +148,21 @@ describe('buildDecadeTiles', () => {
 });
 
 describe('buildDurationTiles', () => {
-  it('puts the API tiles in their fixed order, dressed, each linked to its landing and counted (Under 6 hours as miniseries)', () => {
+  it('puts the API tiles in their fixed order, dressed, each linked to its landing; an exact count printed (Under 6 hours as miniseries)', () => {
     const preview = [
       { backdrop: null, id: 1, poster: 'a' },
       { backdrop: 'b-bd', id: 2, poster: 'b' },
       { backdrop: null, id: 3, poster: 'c' },
     ];
     const tiles = buildDurationTiles([
-      { bucket: 'one-weekend', count: 2410, listed: 20, preview },
-      { bucket: 'under-6-hours', count: 1104, listed: 20, preview },
+      { bucket: 'one-weekend', count: 2410, exact: false, listed: 20, preview },
+      {
+        bucket: 'under-6-hours',
+        count: 1104,
+        exact: true,
+        listed: 20,
+        preview,
+      },
     ]);
     expect(tiles[0]).toMatchObject({
       bucket: 'under-6-hours',
@@ -166,11 +172,12 @@ describe('buildDurationTiles', () => {
       look: { image: 'b-bd', kind: 'backdrop' },
       name: 'Under 6 hours',
     });
-    // the range is the ruler's; the tile says how many, One weekend by its clock
+    // an estimated count is never printed as a number: One weekend says
+    // its length instead, by its clock
     expect(tiles[1]).toMatchObject({
       bucket: 'one-weekend',
       href: '/duration/one-weekend',
-      line: '2,410 series',
+      line: '6 to 10 hours',
       lineGlyph: 'clock',
       look: { kind: 'deck', posters: ['a', 'b', 'c'] },
       name: 'One weekend',
@@ -179,8 +186,20 @@ describe('buildDurationTiles', () => {
 
   it('draws the calm icon, not a blank tile, when a preview has no art', () => {
     const tiles = buildDurationTiles([
-      { bucket: 'one-weekend', count: 10, listed: 20, preview: [] },
-      { bucket: 'under-6-hours', count: 1104, listed: 20, preview: [] },
+      {
+        bucket: 'one-weekend',
+        count: 10,
+        exact: false,
+        listed: 20,
+        preview: [],
+      },
+      {
+        bucket: 'under-6-hours',
+        count: 1104,
+        exact: true,
+        listed: 20,
+        preview: [],
+      },
     ]);
     expect(tiles.map((tile) => tile.look)).toEqual([
       { kind: 'calm' },
@@ -193,10 +212,16 @@ describe('buildDurationTiles: a tile needs a list to open', () => {
   it('leaves out a tile whose list holds under three shows; the others keep their order', () => {
     const preview = [{ backdrop: null, id: 1, poster: 'a' }];
     const tiles = buildDurationTiles([
-      { bucket: 'one-weekend', count: 2410, listed: 1, preview },
-      { bucket: 'one-season', count: 900, listed: 2, preview },
-      { bucket: 'complete-stories', count: 9870, listed: 20, preview },
-      { bucket: 'under-6-hours', count: 1104, listed: 3, preview },
+      { bucket: 'one-weekend', count: 2410, exact: false, listed: 1, preview },
+      { bucket: 'one-season', count: 900, exact: false, listed: 2, preview },
+      {
+        bucket: 'complete-stories',
+        count: 9870,
+        exact: true,
+        listed: 20,
+        preview,
+      },
+      { bucket: 'under-6-hours', count: 1104, exact: true, listed: 3, preview },
     ]);
     expect(tiles.map((tile) => tile.name)).toEqual([
       'Under 6 hours',
@@ -214,7 +239,7 @@ describe('buildDurationTiles: a deck needs three posters', () => {
       { backdrop: null, id: 4, poster: 'd' },
     ];
     const [tile] = buildDurationTiles([
-      { bucket: 'one-weekend', count: 10, listed: 20, preview },
+      { bucket: 'one-weekend', count: 10, exact: false, listed: 20, preview },
     ]);
     expect(tile?.look).toEqual({ kind: 'deck', posters: ['a', 'c', 'd'] });
   });
@@ -225,7 +250,7 @@ describe('buildDurationTiles: a deck needs three posters', () => {
       { backdrop: null, id: 2, poster: 'b' },
     ];
     const [tile] = buildDurationTiles([
-      { bucket: 'one-season', count: 10, listed: 20, preview },
+      { bucket: 'one-season', count: 10, exact: false, listed: 20, preview },
     ]);
     expect(tile?.look).toEqual({ kind: 'calm' });
   });

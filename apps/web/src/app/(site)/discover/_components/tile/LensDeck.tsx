@@ -13,14 +13,16 @@ const BACK = [
 /**
  * One fan, two sizes (owner, 1 Dec): 88 × 132 on desktop's tall tiles,
  * 72 × 108 on Network's tiles, 60px shorter, so it stays clear of the
- * wordmark; 64 × 96 on every phone tile
+ * wordmark; 64 × 96 on every phone tile. Duration's doors keep the phone's
+ * height until lg, so their fan steps up there (`fromLg`), not at md.
  */
 const DECK = {
+  fromLg: 'lg:top-4 lg:h-33 lg:w-22',
   regular: 'md:top-4 md:h-33 md:w-22',
   short: 'md:top-3 md:h-27 md:w-18',
 } as const;
 
-const SIZES = { regular: '88px', short: '72px' } as const;
+const SIZES = { fromLg: '88px', regular: '88px', short: '72px' } as const;
 
 export type DeckSize = keyof typeof DECK;
 

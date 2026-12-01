@@ -5,6 +5,7 @@ import { memo } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
 import { PULSE, TextLine } from '@/components/ui/ghost/ghosts';
+import { scrollParent } from '@/lib/dom/keepInView';
 import type { ShowSeason } from '../../_lib/show';
 import BeforeAsk from './BeforeAsk';
 import ChipGrid, { ChipGridGhost } from './ChipGrid';
@@ -26,10 +27,7 @@ const FOOT = 'empty:hidden';
  * sheet slides in.
  */
 const scrollToSection = (node: HTMLElement | null) => {
-  let scroller = node?.parentElement ?? null;
-  while (scroller && getComputedStyle(scroller).overflowY !== 'auto') {
-    scroller = scroller.parentElement;
-  }
+  const scroller = node ? scrollParent(node) : null;
   if (node && scroller) {
     scroller.scrollTop +=
       node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;

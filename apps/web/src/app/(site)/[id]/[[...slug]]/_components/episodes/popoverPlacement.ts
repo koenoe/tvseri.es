@@ -39,17 +39,3 @@ export function centreRow(list: HTMLElement, row: HTMLElement): void {
     row.offsetTop - (list.clientHeight - row.offsetHeight) / 2,
   );
 }
-
-/**
- * Keeps `row` inside `list`'s visible part by scrolling the list only:
- * `scrollIntoView` would also scroll the page.
- */
-export function keepRowInView(list: HTMLElement, row: HTMLElement): void {
-  const top = row.offsetTop;
-  const bottom = top + row.offsetHeight;
-  if (top < list.scrollTop) {
-    list.scrollTop = top;
-  } else if (bottom > list.scrollTop + list.clientHeight) {
-    list.scrollTop = bottom - list.clientHeight;
-  }
-}

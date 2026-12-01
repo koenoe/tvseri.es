@@ -4,10 +4,11 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { searchGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import { keepInView } from '@/lib/dom/keepInView';
 
 import ContinueRow from './ContinueRow';
 import { optionId } from './panelRows';
-import { centreRow, keepRowInView } from './popoverPlacement';
+import { centreRow } from './popoverPlacement';
 import type { SeasonPanelProps } from './SeasonPanel';
 import SeasonRow from './SeasonRow';
 
@@ -50,7 +51,7 @@ export default function SeasonPanelBody({
       return;
     }
     if (keyboard) {
-      keepRowInView(element, row);
+      keepInView(element, row);
     }
   }, [active, keyboard]);
 

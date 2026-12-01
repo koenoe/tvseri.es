@@ -383,7 +383,8 @@ back.addEventListener('click', () => {
   }
 });
 
-// The cancelled code is kept as declined, so the card waiting on it hears so
+// The cancelled code is kept as declined, so the card waiting on it hears so.
+// The site's request was the popup's reason to be open: it closes with it
 cancel.addEventListener('click', async () => {
   if (busy) {
     return;
@@ -393,6 +394,9 @@ cancel.addEventListener('click', async () => {
       [DECLINED_KEY]: { at: Date.now(), code: pending.code },
     });
     await chrome.storage.session.remove(PENDING_KEY);
+    pending = null;
+    window.close();
+    return;
   }
   await showHome();
 });

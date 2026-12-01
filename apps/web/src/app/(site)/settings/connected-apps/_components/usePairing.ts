@@ -110,9 +110,13 @@ export default function usePairing(
     }
     const state = await readRequestState(runtime, extensionId, held);
     if (state === 'declined' && handedOver.current === held) {
+      // As the card's own Cancel: nothing is left to cancel by hand
       handedOver.current = null;
       setConfirming(false);
-      setNotice('Cancelled in the extension. Press Connect to try again.');
+      setCode(null);
+      setNotice(null);
+      revokeCode();
+      showToast({ title: 'Cancelled in the extension' });
     }
   }, [extensionId]);
 

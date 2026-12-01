@@ -48,6 +48,9 @@ const area = () => {
 const local = area();
 const session = area();
 
+/** The popup closing itself: jsdom's own would end the test's window */
+const close = vi.fn();
+
 /** The worker: a failed link keeps why, as background.js does */
 const sendMessage = vi.fn(
   async (
@@ -83,6 +86,7 @@ const chrome = {
 };
 
 beforeAll(async () => {
+  Object.defineProperty(window, 'close', { configurable: true, value: close });
   const html = readFileSync(path.join(EXTENSION, 'popup.html'), 'utf8');
   document.body.innerHTML = new DOMParser().parseFromString(
     html,
@@ -103,6 +107,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.stubGlobal('chrome', chrome);
   sendMessage.mockClear();
+  close.mockClear();
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -388,6 +393,45 @@ describe('the link’s outcome', () => {
     await settle();
     expect(document.querySelector<HTMLElement>('#service')?.hidden).toBe(false);
     expect(done()?.hidden).toBe(false);
+  });
+});
+
+describe('Cancel', () => {
+  // The site's request is the popup's whole reason to be open: done with it,
+  // the popup goes too, so the viewer never has to click away
+  it('declines the site’s request and closes the popup', async () => {
+    const pending = { at: Date.now(), code: '1357', service: 'netflix' };
+    session.data.set('pending', pending);
+    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    for (const listener of storageListeners) {
+      listener({ pending: { newValue: pending } }, 'session');
+    }
+    await settle();
+    await settle();
+    document.querySelector<HTMLButtonElement>('#cancel')?.click();
+    await settle();
+    await settle();
+    expect(session.data.get('declined')).toMatchObject({ code: '1357' });
+    expect(session.data.has('pending')).toBe(false);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('only goes back to the list when the viewer opened the service themselves', async () => {
+    document
+      .querySelector<HTMLButtonElement>('button[value="netflix"]')
+      ?.click();
+    await settle();
+    await settle();
+    document.querySelector<HTMLButtonElement>('#cancel')?.click();
+    await settle();
+    await settle();
+    expect(close).not.toHaveBeenCalled();
+    expect(document.querySelector<HTMLElement>('#service')?.hidden).toBe(true);
+    document
+      .querySelector<HTMLButtonElement>('button[value="netflix"]')
+      ?.click();
+    await settle();
+    await settle();
   });
 });
 

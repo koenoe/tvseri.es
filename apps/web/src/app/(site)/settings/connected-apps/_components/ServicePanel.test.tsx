@@ -701,7 +701,7 @@ describe('ServicePanel and the extension', () => {
     expect(screen.getByText('Waiting for the first sync · Koen')).toBeTruthy();
   });
 
-  it('hears when the viewer cancels in the extension, and says so', async () => {
+  it('hears when the viewer cancels in the extension: back to Connect, the code revoked, and says so', async () => {
     vi.useFakeTimers();
     serve(() => NOT_CONNECTED);
     sendMessage.mockImplementation(
@@ -729,11 +729,18 @@ describe('ServicePanel and the extension', () => {
       vi.advanceTimersByTime(3100);
     });
     expect(screen.queryByText('Confirm in the extension')).toBeNull();
+    // Nothing left to cancel by hand: the code goes, Connect comes back
+    expect(screen.queryByText('Waiting for the extension')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
     expect(
-      screen.getByText(
-        'Cancelled in the extension. Press Connect to try again.',
-      ),
+      screen.getByRole('button', { name: 'Connect Netflix' }),
     ).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith('/api/connections/link-code', {
+      method: 'DELETE',
+    });
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'Cancelled in the extension',
+    });
   });
 
   it('tells the extension when the card’s Cancel drops the code', async () => {

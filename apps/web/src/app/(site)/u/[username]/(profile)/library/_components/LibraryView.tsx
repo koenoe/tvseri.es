@@ -2,14 +2,13 @@
 
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useRef } from 'react';
-
+import PaginationNotice from '@/components/ui/pagination/PaginationNotice';
 import { useHiddenShows, useLoadLibraryIds } from '@/lib/marking/hooks';
+import usePaginated from '@/lib/pagination/usePaginated';
 import type { ShelfPageView } from '@/lib/profile/shelfPage';
 import { type ShelfQuery, toSearch } from '@/lib/profile/shelfQuery';
 import type { TileView } from '@/lib/profile/tileView';
 import LoadAbove from '../../_components/blocks/LoadAbove';
-import PaginationNotice from '../../_components/pagination/PaginationNotice';
-import usePaginated from '../../_lib/pagination/usePaginated';
 import useScrollAnchor from '../../_lib/pagination/useScrollAnchor';
 import { earlierLabel } from '../_lib/earlierLabel';
 import { SHELVES } from '../_lib/shelves';

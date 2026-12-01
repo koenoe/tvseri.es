@@ -2,15 +2,14 @@
 
 import type { Page, StatsYears, WatchSource } from '@tvseri.es/schemas';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-
+import InfiniteScroll from '@/components/ui/pagination/InfiniteScroll';
+import PaginationNotice from '@/components/ui/pagination/PaginationNotice';
 import cn from '@/lib/cn';
 import type { CameFrom } from '@/lib/profile/cameFrom';
 import { type MonthKey, monthLine } from '@/lib/profile/diary';
 import type { DiaryItem } from '@/lib/profile/views';
 import profilePath from '@/lib/routing/profilePath';
 import LoadAbove from '../../_components/blocks/LoadAbove';
-import InfiniteScroll from '../../_components/pagination/InfiniteScroll';
-import PaginationNotice from '../../_components/pagination/PaginationNotice';
 import { isJumping, setJumping, useJumping } from '../_lib/activeMonth';
 import { filterZero } from '../_lib/filterZero';
 import useActiveMonthTracker from '../_lib/useActiveMonthTracker';

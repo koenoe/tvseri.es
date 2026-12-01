@@ -1,9 +1,10 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
 
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
 import cn from '@/lib/cn';
 
-import { LIBRARY_CELL, LIBRARY_GRID } from './gridStyles';
+import { LIBRARY_GRID } from './gridStyles';
 
 /** A ghost's fill: the grid pulses as one layer, the shapes carry the fill only */
 const FILL = GHOST_FILL;
@@ -93,7 +94,7 @@ export default function TileGhosts({
   return (
     <ul aria-hidden="true" className={GRID} data-placeholder={placeholder}>
       {Array.from({ length: count }, (_, index) => (
-        <li className={LIBRARY_CELL} key={index}>
+        <li className={GRID_CELL} key={index}>
           <GhostTile shelf={shelf} />
         </li>
       ))}

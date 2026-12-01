@@ -1,6 +1,6 @@
 'use client';
 
-import type { PaginationStatus } from '../../_lib/pagination/usePaginated';
+import type { PaginationStatus } from '@/lib/pagination/usePaginated';
 
 const reload = () => {
   window.location.reload();

@@ -258,3 +258,41 @@ describe('usePaginated, new server data (router.refresh())', () => {
     expect(result.current.canLoadMore).toBe(true);
   });
 });
+
+describe('usePaginated, with its own read', () => {
+  const startRead = (readPage: (cursor: string) => Promise<unknown>) =>
+    renderHook(() =>
+      usePaginated<Item>({
+        getId,
+        initialCursor: '2',
+        initialItems: FIRST,
+        readPage,
+      }),
+    );
+
+  it('reads a page through `readPage` (no fetch) and appends it', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const readPage = vi.fn(() =>
+      Promise.resolve({ items: [{ id: 2 }], nextCursor: '3' }),
+    );
+    const { result } = startRead(readPage);
+    await act(() => result.current.loadMore());
+    expect(readPage).toHaveBeenCalledWith('2');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.current.items.map((item) => item.id)).toEqual([1, 2]);
+    expect(result.current.canLoadMore).toBe(true);
+  });
+
+  it('sets error when the read gives nothing, and retries', async () => {
+    const readPage = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ items: [{ id: 2 }], nextCursor: null });
+    const { result } = startRead(readPage);
+    await act(() => result.current.loadMore());
+    expect(result.current.status).toBe('error');
+    await act(() => result.current.loadMore());
+    expect(result.current.items.map((item) => item.id)).toEqual([1, 2]);
+  });
+});

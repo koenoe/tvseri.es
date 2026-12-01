@@ -82,21 +82,29 @@ type Direction = 'after' | 'before';
  */
 export default function usePaginated<T>({
   beforeParam = 'before',
-  endpoint,
+  endpoint = '',
   getId,
   initialCursor,
   initialItems,
   initialPrevCursor = null,
+  readPage,
   restoreKey,
 }: Readonly<{
   /** The query parameter that asks for the page above (`before`) */
   beforeParam?: string;
-  endpoint: string;
+  /** where the pages are fetched from; not needed with `readPage` */
+  endpoint?: string;
   getId?: (item: T) => string | number;
   initialCursor: Page<T>['nextCursor'];
   initialItems: Page<T>['items'];
   /** The first page's `prevCursor`: null when it is the top of the list */
   initialPrevCursor?: string | null;
+  /**
+   * Reads a page itself instead of fetching `endpoint` (a server action,
+   * for a list the browser cannot ask the API for): a `Page<T>`, or
+   * anything else for a failure. Only pages after the first.
+   */
+  readPage?: (cursor: string) => Promise<unknown>;
   restoreKey?: string;
 }>) {
   const storageKey = useRef<string | null>(null);
@@ -177,20 +185,25 @@ export default function usePaginated<T>({
       setFor('loading');
       const started = generation.current;
       try {
-        const param = direction === 'after' ? 'cursor' : beforeParam;
-        const response = await fetch(pageUrl(endpoint, param, cursor));
-        if (started !== generation.current) {
-          // an answer for a list the server has since replaced, a 401 too:
-          // the new list's own reads say whether the session is gone, and
-          // its status is its own (it may be loading)
-          return;
+        let result: unknown;
+        if (readPage) {
+          result = await readPage(cursor);
+        } else {
+          const param = direction === 'after' ? 'cursor' : beforeParam;
+          const response = await fetch(pageUrl(endpoint, param, cursor));
+          if (started !== generation.current) {
+            // an answer for a list the server has since replaced, a 401 too:
+            // the new list's own reads say whether the session is gone, and
+            // its status is its own (it may be loading)
+            return;
+          }
+          if (response.status === 401) {
+            setStatus('unauthorized');
+            setBeforeStatus('unauthorized');
+            return;
+          }
+          result = response.ok ? await response.json() : null;
         }
-        if (response.status === 401) {
-          setStatus('unauthorized');
-          setBeforeStatus('unauthorized');
-          return;
-        }
-        const result: unknown = response.ok ? await response.json() : null;
         if (started !== generation.current) {
           return;
         }
@@ -248,7 +261,7 @@ export default function usePaginated<T>({
         flags[direction] = false;
       }
     },
-    [beforeParam, endpoint, getId, loaded],
+    [beforeParam, endpoint, getId, loaded, readPage],
   );
 
   const loadMore = useCallback(() => load('after'), [load]);

@@ -8,8 +8,9 @@ import {
   GRID_EXIT,
   GRID_TRANSITION,
 } from '@/components/motion/gridExit';
+import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
 import type { TileView } from '@/lib/profile/tileView';
-import { LIBRARY_CELL, TILE_SIZES } from './gridStyles';
+import { TILE_SIZES } from './gridStyles';
 import LibraryTile from './LibraryTile';
 
 /**
@@ -31,7 +32,7 @@ function LibraryCell({
   const layout = moving ? 'position' : false;
   return (
     <m.li
-      className={LIBRARY_CELL}
+      className={GRID_CELL}
       exit={GRID_EXIT}
       layout={layout}
       transition={GRID_TRANSITION}

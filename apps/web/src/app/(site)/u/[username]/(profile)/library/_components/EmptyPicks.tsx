@@ -7,18 +7,14 @@ import { LIBRARY_POSTER_CIRCLE } from '@/components/ui/button/posterCircleLooks'
 
 import { checkGlyph, heartGlyph } from '@/components/ui/icon/glyphs';
 import IconSwap from '@/components/ui/icon/IconSwap';
+import { GRID_CELL, POSTER_VARS } from '@/components/ui/tile/grid/tileGrid';
 import PosterArt from '@/components/ui/tile/PosterArt';
 import TileLink from '@/components/ui/tile/TileLink';
 import { useListToggle } from '@/lib/marking/toggles';
 import showPath from '@/lib/routing/showPath';
 import type { SeenShow } from '../../_components/overview/get-started/loadGetStarted';
 import { SeenTile } from '../../_components/overview/get-started/SeenGrid';
-import {
-  LIBRARY_CELL,
-  LIBRARY_GRID,
-  POSTER_VARS,
-  TILE_SIZES,
-} from './gridStyles';
+import { LIBRARY_GRID, TILE_SIZES } from './gridStyles';
 import { AddToMine } from './TileOverlays';
 
 export type PopularPick = Readonly<{
@@ -33,9 +29,9 @@ const PICK_LINK = 'flex flex-col gap-2.5 rounded-10';
 /** Dimmed until the pointer or focus reaches the tile */
 const PICK_LINK_DIMMED = `${PICK_LINK} opacity-60 transition-opacity duration-160 group-hover/fp:opacity-100 focus-visible:opacity-100`;
 
-const PICK_CELL = `${LIBRARY_CELL} group/fp relative`;
+const PICK_CELL = `${GRID_CELL} group/fp relative`;
 
-const SEEN_CELL = `${LIBRARY_CELL} [&>button]:w-full`;
+const SEEN_CELL = `${GRID_CELL} [&>button]:w-full`;
 
 /**
  * A suggested show in the shelf's grid: the poster and its title as one

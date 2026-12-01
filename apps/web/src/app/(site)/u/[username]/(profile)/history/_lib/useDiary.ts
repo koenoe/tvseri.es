@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import usePaginated from '@/lib/pagination/usePaginated';
 import {
   createDiary,
   type MonthKey,
@@ -16,7 +17,6 @@ import {
   parseMonthKey,
 } from '@/lib/profile/diary';
 import type { DiaryItem } from '@/lib/profile/views';
-import usePaginated from '../../_lib/pagination/usePaginated';
 import useScrollAnchor from '../../_lib/pagination/useScrollAnchor';
 import { historyHref } from './historyHref';
 

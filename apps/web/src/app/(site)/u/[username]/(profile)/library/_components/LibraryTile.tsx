@@ -3,6 +3,8 @@
 import { memo, useCallback } from 'react';
 import { useStore } from 'zustand';
 
+import TileText from '@/components/ui/tile/grid/TileText';
+import { GRID_TILE, GRID_TILE_LINK } from '@/components/ui/tile/grid/tileGrid';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 import type { TileView } from '@/lib/profile/tileView';
@@ -10,7 +12,7 @@ import showPath from '@/lib/routing/showPath';
 import { useLeaveHiddenOnWatch, useLiveWatchingTile } from '../_lib/liveTile';
 import { useTilePress } from '../_lib/useTilePress';
 import OwnerRemote from './OwnerRemote';
-import { Poster, TileText } from './TileBody';
+import { Poster } from './TileBody';
 import { CheckCircle, VisitorOverlay } from './TileOverlays';
 import { useTileContext } from './tileContext';
 
@@ -78,16 +80,8 @@ function LibraryTile({ eager, sizes, tile: served }: Props) {
 
   const href = showPath(tile.id, tile.slug);
   return (
-    <div
-      className="group/lt relative flex min-w-0 flex-col"
-      data-slot="library-tile"
-      {...touch}
-    >
-      <TileLink
-        className="flex min-w-0 flex-col gap-2.5 rounded-10 focus-visible:outline-offset-4"
-        href={href}
-        onClick={follow}
-      >
+    <div className={GRID_TILE} data-slot="library-tile" {...touch}>
+      <TileLink className={GRID_TILE_LINK} href={href} onClick={follow}>
         <Poster eager={eager} sizes={sizes} tile={tile} />
         <TileText tile={tile} />
       </TileLink>

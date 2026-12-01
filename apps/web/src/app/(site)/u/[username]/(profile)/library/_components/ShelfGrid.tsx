@@ -4,10 +4,11 @@ import type { LibraryShelf } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
 import type { RefObject } from 'react';
 import MaxMotion from '@/components/motion/MaxMotion';
+import InfiniteScroll from '@/components/ui/pagination/InfiniteScroll';
+import { EAGER } from '@/components/ui/tile/grid/tileGrid';
+import type { PaginationStatus } from '@/lib/pagination/usePaginated';
 import type { TileView } from '@/lib/profile/tileView';
-import InfiniteScroll from '../../_components/pagination/InfiniteScroll';
-import type { PaginationStatus } from '../../_lib/pagination/usePaginated';
-import { EAGER, LIBRARY_GRID } from './gridStyles';
+import { LIBRARY_GRID } from './gridStyles';
 import LibraryCell from './LibraryCell';
 import TileGhosts from './TileGhosts';
 

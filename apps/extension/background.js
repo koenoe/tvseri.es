@@ -425,12 +425,16 @@ const answerSite = (message, sender, sendResponse) => {
     return false;
   }
   // The site's Cancel: its request is dropped, unless a newer one took
-  // its place
+  // its place. `expired`: the card's code ran out, kept as gone so an open
+  // popup says the code expired rather than closing as on a Cancel
   if (message?.type === 'cancel' && isCode(message.code)) {
     (async () => {
       const { [PENDING_KEY]: pending } =
         await chrome.storage.session.get(PENDING_KEY);
       if (pending?.code === message.code) {
+        if (message.expired === true) {
+          await recordOutcome(message.code, { phase: 'gone' });
+        }
         await chrome.storage.session.remove(PENDING_KEY);
       }
       sendResponse({ ok: true });

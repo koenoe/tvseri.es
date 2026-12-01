@@ -686,6 +686,31 @@ describe('the site asking after its request', () => {
     expect(await stateOf('1357')).toMatchObject({ state: 'waiting' });
   });
 
+  // The card's code ran out: the popup tells that apart from a Cancel
+  it('keeps a request the site gave up on as expired as gone', async () => {
+    await handOver('4829');
+    fromSite('https://www.tvseri.es', {
+      code: '4829',
+      expired: true,
+      type: 'cancel',
+    });
+    await settle();
+    await settle();
+    expect(chrome.storage.session.data.has('pending')).toBe(false);
+    expect(chrome.storage.session.data.get('outcomes')).toMatchObject({
+      '4829': { phase: 'gone' },
+    });
+    expect(await stateOf('4829')).toEqual({ phase: 'gone', state: 'gone' });
+  });
+
+  it('keeps nothing for a plain Cancel from the site', async () => {
+    await handOver('4829');
+    fromSite('https://www.tvseri.es', { code: '4829', type: 'cancel' });
+    await settle();
+    await settle();
+    expect(chrome.storage.session.data.get('outcomes')).toEqual({});
+  });
+
   /** Ends a link a test left running, so the next test starts clean */
   let finishLink: (() => void) | null = null;
   afterEach(async () => {

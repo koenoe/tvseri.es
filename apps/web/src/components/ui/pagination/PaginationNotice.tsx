@@ -6,14 +6,15 @@ const reload = () => {
   window.location.reload();
 };
 
-/** Under an infinite list: an expired session or a failed page, with a way out */
-export default function PaginationNotice({
+const NOTICE = 'mt-6 text-center text-body-sm text-white/60';
+
+function Notice({
   onRetry,
   status,
 }: Readonly<{ onRetry: () => unknown; status: PaginationStatus }>) {
   if (status === 'unauthorized') {
     return (
-      <p className="mt-6 text-center text-body-sm text-white/60">
+      <p className={NOTICE}>
         Your session has expired.{' '}
         <button
           className="underline hover:text-white"
@@ -28,7 +29,7 @@ export default function PaginationNotice({
   }
   if (status === 'error') {
     return (
-      <p className="mt-6 text-center text-body-sm text-white/60">
+      <p className={NOTICE}>
         Couldn’t load more.{' '}
         <button
           className="underline hover:text-white"
@@ -41,4 +42,20 @@ export default function PaginationNotice({
     );
   }
   return null;
+}
+
+/**
+ * Under an infinite list: an expired session or a failed page, with a way
+ * out. The status region is always there (empty, no box, while the list
+ * loads fine): a screen reader announces only what changes inside a live
+ * region that was already in the page (WCAG 4.1.3).
+ */
+export default function PaginationNotice(
+  props: Readonly<{ onRetry: () => unknown; status: PaginationStatus }>,
+) {
+  return (
+    <div role="status">
+      <Notice {...props} />
+    </div>
+  );
 }

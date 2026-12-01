@@ -23,8 +23,13 @@ import {
   usernameKey,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-import { readWatchProviders, toWatchProvider } from '@/lib/watchProviders';
+import {
+  readWatchProviders,
+  toWatchProvider,
+  withLinkedServices,
+} from '@/lib/watchProviders';
 import client from '../client';
+import { linkedServices } from '../connections/linked';
 
 /**
  * Internal fields on the user item (a pending account deletion, the
@@ -276,7 +281,8 @@ export const releaseHandleClaim = async (username: string, userId: string) => {
 
 /**
  * Adds a service to the end of the user's list, unless it's in it already
- * (by id or name) or the list is full. True when added. Like a save from
+ * (by id or name) or the list is full; a full list makes room for a
+ * connected service. True when added. Like a save from
  * Settings, the latest write wins.
  */
 export const addWatchProvider = async (
@@ -289,7 +295,6 @@ export const addWatchProvider = async (
   const service = connectionServiceOf(provider);
   if (
     !user ||
-    current.length >= MAX_WATCH_PROVIDERS ||
     current.some((listed) =>
       service
         ? connectionServiceOf(listed) === service
@@ -297,6 +302,20 @@ export const addWatchProvider = async (
     )
   ) {
     return false;
+  }
+  if (current.length >= MAX_WATCH_PROVIDERS) {
+    if (!service) {
+      return false;
+    }
+    // A connected service is always listed: in a full list, the last
+    // service that doesn't sync makes room
+    await updateUser(user, {
+      watchProviders: withLinkedServices(current, [
+        ...(await linkedServices(userId, true)),
+        service,
+      ]),
+    });
+    return true;
   }
   await client.send(
     new UpdateItemCommand({

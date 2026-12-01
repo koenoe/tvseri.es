@@ -1,5 +1,8 @@
-import type { ConnectionService } from '@tvseri.es/schemas';
+import { type ConnectionService, UserSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
+
+import { addWatchProvider } from '@/lib/db/user';
 
 import { db } from './db';
 import { request } from './request';
@@ -106,6 +109,23 @@ describe('a connected service the member once removed', () => {
   });
 });
 
+describe('linking with a full list', () => {
+  it('makes room: the last service that doesn’t sync goes', async () => {
+    const full = Array.from({ length: 60 }, (_, index) => ({
+      id: 1000 + index,
+      logo: '',
+      logoPath: '',
+      name: `Service ${index + 1}`,
+    }));
+    seedUser({ watchProviders: full });
+    seedConnection('netflix');
+
+    expect(await addWatchProvider(USER_ID, NETFLIX)).toBe(true);
+    expect(stored()).toHaveLength(60);
+    expect(stored()?.at(-1)).toBe('Netflix');
+  });
+});
+
 describe('PUT /me/watch-providers with a connected service', () => {
   it('reorders it like any other', async () => {
     seedUser({ watchProviders: [NETFLIX, CHANNEL_4] });
@@ -123,10 +143,9 @@ describe('PUT /me/watch-providers with a connected service', () => {
     expect(response.status).toBe(200);
     expect(stored()).toEqual(['Channel 4', 'Netflix', 'ITVX']);
     // what was saved, so the page shows that rather than what it sent
-    const body = (await response.json()) as {
-      watchProviders: Array<{ name: string }>;
-    };
-    expect(body.watchProviders.map((p) => p.name)).toEqual([
+    // the web reads the answer as a user
+    const body = v.parse(UserSchema, await response.json());
+    expect(body.watchProviders?.map((p) => p.name)).toEqual([
       'Channel 4',
       'Netflix',
       'ITVX',

@@ -35,9 +35,22 @@ export const keepLinkedServices = async (
   try {
     const current = record.watchProviders ?? [];
     const kept = withLinkedServices(current, await linkedServices(record.id));
+    // Only appended: the stored items stay as they are (`readWatchProviders`
+    // never rewrites them); a full list that made room is written whole
+    const appended =
+      kept.length > current.length &&
+      current.every((provider, index) => kept[index] === provider);
     const changed =
+      appended ||
       kept.length !== current.length ||
       kept.some((provider, index) => provider !== current[index]);
+    let list = '';
+    if (appended) {
+      list =
+        'watchProviders = list_append(if_not_exists(watchProviders, :none), :list), ';
+    } else if (changed) {
+      list = 'watchProviders = :list, ';
+    }
     const now = new Date().toISOString();
     await client.send(
       new UpdateItemCommand({
@@ -45,13 +58,15 @@ export const keepLinkedServices = async (
           'attribute_exists(pk) AND attribute_not_exists(linkedServicesKeptAt)',
         ExpressionAttributeValues: marshall({
           ':now': now,
-          ...(changed && { ':list': kept }),
+          ...(appended && {
+            ':list': kept.slice(current.length),
+            ':none': [],
+          }),
+          ...(changed && !appended && { ':list': kept }),
         }),
         Key: marshall({ pk: userKey(record.id) }),
         TableName: Resource.Users.name,
-        UpdateExpression: changed
-          ? 'SET watchProviders = :list, linkedServicesKeptAt = :now'
-          : 'SET linkedServicesKeptAt = :now',
+        UpdateExpression: `SET ${list}linkedServicesKeptAt = :now`,
       }),
     );
     return { ...record, linkedServicesKeptAt: now, watchProviders: kept };

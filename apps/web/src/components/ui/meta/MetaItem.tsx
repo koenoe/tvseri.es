@@ -20,6 +20,9 @@ const item = cva('group/meta-item inline-flex min-w-0 items-center gap-1.5', {
   },
 });
 
+const ICON_EVEN = 'shrink-0';
+const ICON_ODD = 'shrink-0 translate-y-[0.5px]';
+
 /**
  * One fact in a `MetaRow`, always with a 13px icon. Renders nothing without
  * content (null, undefined, false or ''; 0 is shown), so a missing value can
@@ -65,6 +68,9 @@ export default function MetaItem({
   }
 
   const classes = cn(item({ tone }), shrink ? 'shrink' : 'shrink-0', className);
+  // An odd icon centred in the 20px line lands on a half pixel (13px: 3.5
+  // from the top), which blurs its edges; half a pixel down sets it whole
+  const iconClass = iconSize % 2 === 1 ? ICON_ODD : ICON_EVEN;
   const hoverText =
     title ??
     (typeof children === 'string' || typeof children === 'number'
@@ -77,12 +83,12 @@ export default function MetaItem({
       {icon.filled ? (
         <Icon
           active={active}
-          className="shrink-0"
+          className={iconClass}
           glyph={icon}
           size={iconSize}
         />
       ) : (
-        <Icon className="shrink-0" glyph={icon} size={iconSize} />
+        <Icon className={iconClass} glyph={icon} size={iconSize} />
       )}
       <span className="truncate" title={hoverText}>
         {children}

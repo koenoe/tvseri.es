@@ -19,6 +19,15 @@ export const isSyncing = (sync: Sync): boolean =>
   (sync?.state === 'queued' || sync?.state === 'running') && !sync.stalled;
 
 /**
+ * The last run stopped before it finished (failed, or stalled): the card's
+ * Sync stopped pill and its status line read this one check
+ */
+export const syncStopped = (sync: Sync): boolean =>
+  sync !== null &&
+  !isSyncing(sync) &&
+  (sync.stalled || sync.state === 'failed');
+
+/**
  * The wait before the next status poll, `elapsed` ms after the sync was
  * asked for: most end within a minute, so often then, every 30s after.
  */

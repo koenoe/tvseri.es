@@ -2,7 +2,7 @@ import type { ConnectionStatus } from '@tvseri.es/schemas';
 import type { PlexState } from '../../_lib/plexState';
 import { isLive } from './appState';
 import type { ServiceState } from './serviceState';
-import { isSyncing } from './serviceSync';
+import { syncStopped } from './serviceSync';
 
 /**
  * A closed card's pill: only what its status line doesn't say. Connected
@@ -21,11 +21,6 @@ const CONNECTED: CardPill = { tone: 'connected', word: 'Connected' };
 const NEEDS_YOU: CardPill = { tone: 'warning', word: 'Needs you' };
 const STOPPED: CardPill = { tone: 'warning', word: 'Sync stopped' };
 
-const stopped = (sync: ConnectionStatus['sync']): boolean =>
-  sync !== null &&
-  !isSyncing(sync) &&
-  (sync.stalled || sync.state === 'failed');
-
 export function serviceCardPill(
   state: ServiceState,
   sync: ConnectionStatus['sync'],
@@ -36,7 +31,7 @@ export function serviceCardPill(
   if (state === 'signed-out') {
     return NEEDS_YOU;
   }
-  if ((state === 'on' || state === 'wait') && stopped(sync)) {
+  if ((state === 'on' || state === 'wait') && syncStopped(sync)) {
     // the service shows another profile: only the member can switch back
     return sync?.error === 'profile-changed' ? NEEDS_YOU : STOPPED;
   }

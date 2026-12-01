@@ -80,6 +80,20 @@ describe('serviceStatusText', () => {
     expect(serviceStatusText(NETFLIX, 'on', null)).toBe('Syncing · last sync ');
   });
 
+  // It agrees with the Sync stopped pill: the healthy "Syncing" only when
+  // the last run finished; "Sync stopped" first, as a phone cuts the end
+  it('says a sync stopped, and when it last ran in full', () => {
+    expect(serviceStatusText(NETFLIX, 'on', 'Koen', true)).toBe(
+      'Sync stopped · last full sync ',
+    );
+    expect(serviceStatusText(NETFLIX, 'wait', 'Koen', true)).toBe(
+      'Sync stopped · never synced in full',
+    );
+    expect(serviceStatusText(NETFLIX, 'on', 'Koen', false)).toBe(
+      'Syncing · Koen · last sync ',
+    );
+  });
+
   it('says why it can’t connect, or that it must reconnect', () => {
     expect(serviceStatusText(NETFLIX, 'unavailable', null)).toBe(
       'Not available in this browser',

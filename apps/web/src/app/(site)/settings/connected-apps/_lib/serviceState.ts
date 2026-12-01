@@ -65,6 +65,8 @@ export function serviceStatusText(
   service: ConnectedService,
   state: ServiceState,
   profile: string | null,
+  /** The last run stopped (`syncStopped`): said first, as the pill says it */
+  stopped = false,
 ): string {
   const named = (text: string) => (profile ? `${text} · ${profile}` : text);
   switch (state) {
@@ -79,8 +81,12 @@ export function serviceStatusText(
     case 'signed-out':
       return service.copy.signedOutStatus;
     case 'wait':
-      return named('Waiting for the first sync');
+      return stopped
+        ? 'Sync stopped · never synced in full'
+        : named('Waiting for the first sync');
     case 'on':
-      return `${named('Syncing')} · last sync `;
+      return stopped
+        ? 'Sync stopped · last full sync '
+        : `${named('Syncing')} · last sync `;
   }
 }

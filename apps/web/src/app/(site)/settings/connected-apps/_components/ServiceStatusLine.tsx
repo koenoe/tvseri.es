@@ -18,13 +18,18 @@ export default function ServiceStatusLine({
   lastSyncedAt,
   profile,
   state,
+  stopped,
 }: Readonly<{
   lastSyncedAt: number | null;
   profile: string | null;
   state: ServiceState;
+  /** The last run stopped: the line agrees with the Sync stopped pill */
+  stopped: boolean;
 }>) {
   const service = useConnectedService();
-  const syncing = state === 'on';
+  const live = state === 'on';
+  // White only while it syncs as it should
+  const syncing = live && !stopped;
   const dot = STATE_DOT[serviceLook(state)];
   // Until the browser is known, a line: "Not connected" could turn out to be
   // "Not available in this browser"
@@ -33,11 +38,12 @@ export default function ServiceStatusLine({
       STATUS_GHOST
     ) : (
       <AppStatus brand={service.id} dot={dot} strong={syncing}>
-        {serviceStatusText(service, state, profile)}
-        {syncing && lastSyncedAt !== null ? (
+        {serviceStatusText(service, state, profile, stopped)}
+        {live && lastSyncedAt !== null ? (
           <LocalMoment at={lastSyncedAt} style="at" />
         ) : null}
       </AppStatus>
     );
-  return <CrossFade swapKey={state}>{line}</CrossFade>;
+  const key = stopped ? `${state}-stopped` : state;
+  return <CrossFade swapKey={key}>{line}</CrossFade>;
 }

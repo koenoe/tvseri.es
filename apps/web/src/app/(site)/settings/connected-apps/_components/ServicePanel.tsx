@@ -12,6 +12,7 @@ import { appSurface } from '../_lib/appState';
 import { serviceCardPill } from '../_lib/cardPill';
 import type { ServiceCardStatus } from '../_lib/serviceCard';
 import { serviceLook, serviceStateFrom } from '../_lib/serviceState';
+import { syncStopped } from '../_lib/serviceSync';
 import AppCard from './AppCard';
 import AppHeader from './AppHeader';
 import { StatePill } from './AppPill';
@@ -86,11 +87,14 @@ export default function ServicePanel({
   // heading
   const pill = serviceCardPill(state, status?.sync ?? null);
   const pills = <StatePill brand={id} pill={pill} />;
+  // The line and the pill read the same check
+  const stopped = syncStopped(status?.sync ?? null);
   const statusLine = (
     <ServiceStatusLine
       lastSyncedAt={status?.lastSyncedAt ?? null}
       profile={status?.profileName ?? null}
       state={state}
+      stopped={stopped}
     />
   );
 

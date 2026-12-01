@@ -198,11 +198,14 @@ describe('ServicesEditor', () => {
 
     it('offers to connect one that isn’t, which can still be removed', async () => {
       await show();
-      expect(
-        screen
-          .getByRole('link', { name: 'Connect HBO Max to sync' })
-          .getAttribute('href'),
-      ).toBe('/settings/connected-apps?app=hbomax');
+      // the name starts with the words on the pill (WCAG 2.5.3)
+      const connect = screen.getByRole('link', {
+        name: 'Connect to sync, HBO Max',
+      });
+      expect(connect.getAttribute('href')).toBe(
+        '/settings/connected-apps?app=hbomax',
+      );
+      expect(connect.hasAttribute('aria-label')).toBe(false);
       expect(
         screen.getByRole('button', { name: 'Remove HBO Max' }),
       ).toBeDefined();

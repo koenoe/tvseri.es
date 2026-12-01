@@ -275,15 +275,18 @@ function SyncAction({
     );
   }
   // Not linked (or its status didn't load): removable, as any service
+  // Its name starts with the pill's words, so speech input can say them
+  // (WCAG 2.5.3); the service follows for a screen reader's links list
   const connect = fact ? (
     <ButtonLink
-      aria-label={`Connect ${name} to sync`}
       className={CONNECT_CLASS}
       href={href}
       icon={plugGlyph}
       variant="tonal"
     >
-      <span className="truncate max-md:sr-only">Connect to sync</span>
+      <span className="truncate max-md:sr-only">
+        Connect to sync<span className="sr-only">, {name}</span>
+      </span>
     </ButtonLink>
   ) : null;
   return (

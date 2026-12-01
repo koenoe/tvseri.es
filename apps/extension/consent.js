@@ -16,9 +16,10 @@ export const DECLINED_KEY = 'declined';
  */
 export const disclosure = (service) => {
   const { shortName, storageOrigin } = SERVICES[service];
-  const sends = `Sends your ${shortName} sign-in to tvseri.es once, encrypted, to read your viewing history. Disconnect deletes it.`;
+  // What Continue sends, said before it (Chrome's user data policy)
+  const sends = `Connects ${shortName} to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your ${shortName} session once, encrypted; disconnecting deletes it.`;
   return storageOrigin
-    ? `${sends} A ${shortName} tab may open in the background while it reads.`
+    ? `${sends} A ${shortName} tab may open briefly in the background.`
     : sends;
 };
 

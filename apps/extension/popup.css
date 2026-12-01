@@ -69,7 +69,7 @@ input {
 .main {
   display: flex;
   flex-direction: column;
-  padding: 24px 20px 20px;
+  padding: 20px;
 }
 
 .title {
@@ -79,10 +79,11 @@ input {
 }
 
 .body {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 14px;
-  line-height: 24px;
+  line-height: 22px;
   color: var(--w80);
+  text-wrap: pretty;
 }
 
 .body b {
@@ -367,15 +368,16 @@ form {
 
 /* One grouped surface, a hairline between rows: Chrome caps a popup at
    600px tall, and seven services as separate 60px cards made the home view
-   684px, so it scrolled. As 52px rows it is 580px. */
+   684px, so it scrolled. As 64px rows under the logo alone, the view is about 520px. */
 .list {
   display: flex;
   flex-direction: column;
   padding: 0;
-  margin: 20px 0 0;
+  margin: 0;
+  overflow: hidden;
   list-style: none;
   background: rgb(255 255 255 / 0.04);
-  border-radius: 16px;
+  border-radius: 24px;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
@@ -383,24 +385,26 @@ form {
   position: relative;
 }
 
-/* From the text's edge, as a grouped list draws it */
+/* Edge to edge, as the highlight is */
 .list li + li::before {
   position: absolute;
   top: 0;
   right: 0;
-  left: 58px;
+  left: 0;
   height: 1px;
   content: '';
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.06);
 }
 
-/* The tile 6px in: the group's corner is the tile's 10px plus 6 */
+/* The tile 14px in: the group's corner is the tile's 10px plus 14. The
+   group clips the first and last rows' highlight to its corners */
 .row {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
   width: 100%;
-  padding: 6px 12px 6px 6px;
+  min-height: 64px;
+  padding: 14px 18px 14px 14px;
   text-align: left;
   cursor: pointer;
   background: none;
@@ -409,23 +413,34 @@ form {
   transition: background-color 0.15s;
 }
 
-.list li:first-child .row {
-  border-top-left-radius: 16px;
-  border-top-right-radius: 16px;
-}
-
-.list li:last-child .row {
-  border-bottom-right-radius: 16px;
-  border-bottom-left-radius: 16px;
-}
-
 .row:hover {
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(255 255 255 / 0.05);
 }
 
-/* Inside the group: a ring outside the row would cross its neighbours */
+/* Inside the group: a ring outside the row would cross its neighbours, and
+   the group's clip would cut it */
 .row:focus-visible {
   outline-offset: -2px;
+}
+
+/* The row's tile: 36px, smaller than the service page's */
+.row .tile {
+  width: 36px;
+  height: 36px;
+}
+
+.row .tile img {
+  width: 20px;
+  height: 20px;
+}
+
+.row .tile img.wordmark {
+  width: 28px;
+  height: auto;
+}
+
+.row .tile[data-service='prime'] img.wordmark {
+  width: 30px;
 }
 
 /* A service's logo on its dark tile, as on the site's Connected apps */
@@ -438,7 +453,7 @@ form {
   height: 40px;
   background: #141414;
   border-radius: 10px;
-  box-shadow: 0 8px 16px -8px rgb(0 0 0 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 .tile img {
@@ -496,8 +511,8 @@ form {
   gap: 6px;
   align-items: center;
   overflow: hidden;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 11px;
+  line-height: 16px;
   color: var(--w60);
   white-space: nowrap;
 }
@@ -508,8 +523,8 @@ form {
 
 .st.on::before {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   content: '';
   background: var(--cyan);
   border-radius: 50%;

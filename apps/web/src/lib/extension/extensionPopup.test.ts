@@ -421,14 +421,15 @@ describe('while it links', () => {
 describe('the consent line', () => {
   const sentence = () => document.querySelector('#disclosure')?.textContent;
 
-  it('says a Disney+ tab may open in the background, and only for Disney+', async () => {
+  // Chrome's user data policy: what Continue sends is said before it
+  it('says what Continue sends, and that a Disney+ tab may open, only for Disney+', async () => {
     await reopen('disney');
     expect(sentence()).toBe(
-      'Sends your Disney+ sign-in to tvseri.es once, encrypted, to read your viewing history. Disconnect deletes it. A Disney+ tab may open in the background while it reads.',
+      'Connects Disney+ to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your Disney+ session once, encrypted; disconnecting deletes it. A Disney+ tab may open briefly in the background.',
     );
     await reopen();
     expect(sentence()).toBe(
-      'Sends your Netflix sign-in to tvseri.es once, encrypted, to read your viewing history. Disconnect deletes it.',
+      'Connects Netflix to tvseri.es. Run the first sync there, then your history syncs every night. Continue sends your Netflix session once, encrypted; disconnecting deletes it.',
     );
   });
 });

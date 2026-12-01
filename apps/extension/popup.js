@@ -152,16 +152,18 @@ const paintList = async () => {
       const name = document.createElement('span');
       name.className = 'nm';
       name.textContent = SERVICES[id].name;
-      const state = document.createElement('span');
-      state.className = result?.ok ? 'st on' : 'st';
+      text.append(name);
       // This browser's own record: with no tvseri.es session to ask, it never
-      // claims a live connection
-      state.textContent = result?.ok
-        ? ['Linked from this browser', result.profile]
-            .filter(Boolean)
-            .join(' · ')
-        : 'Not linked yet';
-      text.append(name, state);
+      // claims a live connection, nor that none exists (another browser may
+      // have linked it), so an unlinked row says nothing
+      if (result?.ok) {
+        const state = document.createElement('span');
+        state.className = 'st on';
+        state.textContent = ['Linked from this browser', result.profile]
+          .filter(Boolean)
+          .join(' · ');
+        text.append(state);
+      }
       button.append(tile(id), text);
       button.insertAdjacentHTML('beforeend', CHEVRON);
       row.append(button);

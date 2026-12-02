@@ -2,8 +2,9 @@
 
 /**
  * Failure alerts (production only), to one SNS topic: an alarm per
- * dead-letter queue, firing as soon as a message lands there, and alarms on
- * log lines a handled failure writes. About $0.10 per alarm per month.
+ * dead-letter queue, firing as soon as a message lands there, alarms on log
+ * lines a handled failure writes, and alarms on a function's errors (crons,
+ * whose failures reach no queue). About $0.10 per alarm per month.
  *
  * Who gets the email: set `ALERT_EMAIL` in the production deploy's
  * environment (a subscription is created; AWS sends a confirmation mail), or
@@ -15,12 +16,27 @@ const alertTopic = isProduction
   ? new sst.aws.SnsTopic('QueueFailureAlerts')
   : undefined;
 
-if (alertTopic && process.env.ALERT_EMAIL) {
-  new aws.sns.TopicSubscription('QueueFailureAlertsEmail', {
-    endpoint: process.env.ALERT_EMAIL,
-    protocol: 'email',
-    topic: alertTopic.arn,
-  });
+/**
+ * Emails `ALERT_EMAIL` whatever is published to the topic, when it is set.
+ * Pass the topic's region's provider for a topic outside eu-west-2.
+ */
+export const emailAlerts = (
+  name: string,
+  topicArn: $util.Input<string>,
+  opts?: $util.CustomResourceOptions,
+): void => {
+  if (!process.env.ALERT_EMAIL) {
+    return;
+  }
+  new aws.sns.TopicSubscription(
+    name,
+    { endpoint: process.env.ALERT_EMAIL, protocol: 'email', topic: topicArn },
+    opts,
+  );
+};
+
+if (alertTopic) {
+  emailAlerts('QueueFailureAlertsEmail', alertTopic.arn);
 }
 
 /** Alarms when a dead-letter queue holds any message (production only) */
@@ -86,4 +102,42 @@ export const alarmOnLogLine = (
     threshold: 0,
     treatMissingData: 'notBreaching',
   });
+};
+
+/**
+ * Alarms when a function errors (thrown, timed out or out of memory): for
+ * crons and other functions no dead-letter queue watches (production only).
+ * An alarm can only notify a topic in its own region: a function outside
+ * eu-west-2 passes that region's provider and alert topic.
+ */
+export const alarmOnFunctionErrors = (
+  name: string,
+  functionName: $util.Input<string>,
+  elsewhere?: Readonly<{
+    provider: aws.Provider;
+    topicArn: $util.Input<string>;
+  }>,
+): void => {
+  const topicArn = elsewhere?.topicArn ?? alertTopic?.arn;
+  if (!isProduction || !topicArn) {
+    return;
+  }
+  new aws.cloudwatch.MetricAlarm(
+    `${name}ErrorsAlarm`,
+    {
+      alarmActions: [topicArn],
+      alarmDescription: `${name} failed: its run threw, timed out or ran out of memory`,
+      comparisonOperator: 'GreaterThanThreshold',
+      dimensions: { FunctionName: functionName },
+      evaluationPeriods: 1,
+      metricName: 'Errors',
+      namespace: 'AWS/Lambda',
+      okActions: [topicArn],
+      period: 300,
+      statistic: 'Sum',
+      threshold: 0,
+      treatMissingData: 'notBreaching',
+    },
+    elsewhere && { provider: elsewhere.provider },
+  );
 };

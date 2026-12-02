@@ -1,6 +1,10 @@
 /// <reference path="../.sst/platform/config.d.ts" />
 
-import { alarmOnDeadLetters, alarmOnLogLine } from './alerts';
+import {
+  alarmOnDeadLetters,
+  alarmOnFunctionErrors,
+  alarmOnLogLine,
+} from './alerts';
 import { connections, connectionsKey, connectionsKmsKey } from './connections';
 import { dominantColor } from './dominantColor';
 import * as dynamo from './dynamo';
@@ -94,7 +98,7 @@ alarmOnLogLine(
  * Queues a run for every linked connection each night. It never opens a
  * session, so it has no decrypt grant.
  */
-new sst.aws.Cron('ConnectionSyncNightly', {
+const connectionSyncNightly = new sst.aws.Cron('ConnectionSyncNightly', {
   function: {
     handler: 'apps/api/src/lambdas/connectionSyncNightly.handler',
     link: [connections, connectionSyncQueue],
@@ -104,3 +108,9 @@ new sst.aws.Cron('ConnectionSyncNightly', {
   }, // 04:00 UTC, daily: after UK evenings' viewing
   schedule: 'cron(0 4 * * ? *)',
 });
+
+// A failed night queues nobody's sync: no queue sees it
+alarmOnFunctionErrors(
+  'ConnectionSyncNightly',
+  connectionSyncNightly.nodes.function.apply((fn) => fn.name),
+);

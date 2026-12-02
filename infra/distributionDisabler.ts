@@ -13,6 +13,8 @@
  * https://blog.burakcankus.com/2024/03/31/disable-aws-cloudfront-distributions-if-budget-is-exceeded.html
  */
 
+import { alarmOnFunctionErrors, emailAlerts } from './alerts';
+
 // CloudFront's metrics live in us-east-1.
 const useast1 = new aws.Provider('useast1', { region: 'us-east-1' });
 const current = await aws.getCallerIdentity({});
@@ -66,7 +68,11 @@ const killSwitchSnsTopic = new sst.aws.SnsTopic(
   { provider: useast1 },
 );
 
-killSwitchSnsTopic.subscribe('KillSwitchSubscription', {
+// A trip disables the whole site: the owner hears of it at once, whichever
+// switch tripped
+emailAlerts('BudgetAlertEmail', killSwitchSnsTopic.arn, { provider: useast1 });
+
+const disabler = killSwitchSnsTopic.subscribe('KillSwitchSubscription', {
   handler:
     'packages/kill-switch/disable-cloudfront-distributions/index.handler',
   permissions: [
@@ -99,7 +105,7 @@ new aws.budgets.Budget('hard_budget', {
   timeUnit: 'MONTHLY',
 });
 
-new sst.aws.Cron(
+const monitor = new sst.aws.Cron(
   'MonitorCloudFrontMetrics',
   {
     function: {
@@ -122,5 +128,27 @@ new sst.aws.Cron(
   { provider: useast1 },
 );
 
-// A module (it has no imports or exports), for its top-level await
-export {};
+/*
+ * A broken switch fails silently. Its alarms need a topic of their own in
+ * us-east-1 (an alarm only notifies a topic in its region), never the kill
+ * switch's: publishing there disables every distribution.
+ */
+const killSwitchAlerts = new sst.aws.SnsTopic(
+  'KillSwitchAlerts',
+  {},
+  { provider: useast1 },
+);
+emailAlerts('KillSwitchAlertsEmail', killSwitchAlerts.arn, {
+  provider: useast1,
+});
+const inUsEast1 = { provider: useast1, topicArn: killSwitchAlerts.arn };
+alarmOnFunctionErrors(
+  'MonitorCloudFrontMetrics',
+  monitor.nodes.function.apply((fn) => fn.name),
+  inUsEast1,
+);
+alarmOnFunctionErrors(
+  'KillSwitch',
+  disabler.apply((subscriber) => subscriber.nodes.function.name),
+  inUsEast1,
+);

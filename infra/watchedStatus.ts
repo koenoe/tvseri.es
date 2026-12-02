@@ -1,6 +1,6 @@
 /// <reference path="../.sst/platform/config.d.ts" />
 
-import { alarmOnDeadLetters } from './alerts';
+import { alarmOnDeadLetters, alarmOnFunctionErrors } from './alerts';
 import { productionReserved } from './concurrency';
 import { dominantColor } from './dominantColor';
 import * as dynamo from './dynamo';
@@ -75,7 +75,7 @@ watchedStatusQueue.subscribe(
   },
 );
 
-new sst.aws.Cron('ValidateWatchedStatus', {
+const validateWatchedStatus = new sst.aws.Cron('ValidateWatchedStatus', {
   function: {
     handler: 'apps/api/src/lambdas/validateWatchedStatusCron.handler',
     link: [dynamo.users, watchedStatusQueue],
@@ -86,3 +86,9 @@ new sst.aws.Cron('ValidateWatchedStatus', {
   }, // 03:00 UTC, daily
   schedule: 'cron(0 3 * * ? *)',
 });
+
+// A failed run queues nobody's check: no queue sees it
+alarmOnFunctionErrors(
+  'ValidateWatchedStatus',
+  validateWatchedStatus.nodes.function.apply((fn) => fn.name),
+);

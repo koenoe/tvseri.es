@@ -1,6 +1,6 @@
 /// <reference path="../.sst/platform/config.d.ts" />
 
-import { alarmOnDeadLetters } from './alerts';
+import { alarmOnDeadLetters, alarmOnFunctionErrors } from './alerts';
 import * as dynamo from './dynamo';
 
 const metricsDlq = new sst.aws.Queue('MetricsDLQ', {
@@ -54,6 +54,9 @@ const metricsAggregate = new sst.aws.Function('MetricsAggregate', {
   memory: '512 MB',
   timeout: '5 minutes',
 });
+
+// Both daily aggregations run here; a failed one leaves its day empty
+alarmOnFunctionErrors('MetricsAggregate', metricsAggregate.name);
 
 new sst.aws.Cron('WebVitalsAggregateCron', {
   event: { aggregation: 'web-vitals' },

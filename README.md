@@ -26,7 +26,7 @@ Track the TV series you watch, and find the ones you haven't seen yet.
 | Infra | SST v4 on AWS (`eu-west-2`) |
 | Tooling | pnpm, Turborepo, TypeScript 7, Biome, knip, Valibot, Vitest, Playwright |
 
-Series data comes from [TMDB](https://www.themoviedb.org/settings/api), IMDb ratings from [OMDb](https://www.omdbapi.com), curated lists from [MDBList](https://mdblist.com/preferences/) and streaming availability from JustWatch, through TMDB.
+Series data comes from [TMDB](https://www.themoviedb.org/settings/api), IMDb ratings from [OMDb](https://www.omdbapi.com), curated lists from [MDBList](https://mdblist.com/preferences/), a person's family and awards from [Wikidata](https://www.wikidata.org) and streaming availability from JustWatch, through TMDB.
 
 ## How it works
 

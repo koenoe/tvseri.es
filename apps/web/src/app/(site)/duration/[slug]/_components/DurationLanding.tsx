@@ -36,6 +36,7 @@ import {
   PlainHeadingSkeleton,
   PlainHeroFrame,
 } from '../../../_discover/landing';
+import { durationCursor } from './durationCursor';
 import { toGridShow } from './gridShow';
 import { loadMoreDuration } from './loadMoreDuration';
 
@@ -120,7 +121,7 @@ async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
     return null;
   }
   const readPage = loadMoreDuration.bind(null, bucket);
-  const nextCursor = page.nextPage === null ? null : String(page.nextPage);
+  const nextCursor = durationCursor(page.nextPage);
   return (
     <LandingShowGrid
       id={LIST_ID}

@@ -1,6 +1,7 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
 import {
-  allOutDay,
+  type AllOut,
+  allOutOf,
   firstEpisodeOf,
   hasAiredAt,
   isOver,
@@ -119,8 +120,8 @@ export const airedEpisodesAt = (
 };
 
 /**
- * A show's seasons that are all out at `now` (`allOutDay`, the one rule),
- * each with the day it became so ('' when long before what the facts date)
+ * A show's seasons that are all out at `now` (`allOutOf`, the one rule),
+ * each with since when
  */
 export const allOutSeasonsAt = (
   facts: Pick<
@@ -128,11 +129,11 @@ export const allOutSeasonsAt = (
     'lastEpisodeToAir' | 'nextEpisodeToAir' | 'seasons' | 'status'
   >,
   now: number,
-): ReadonlyMap<number, string> => {
+): ReadonlyMap<number, AllOut> => {
   const aired = airedEpisodesAt(facts, now).bySeason;
   return new Map(
     facts.seasons.flatMap((season) => {
-      const day = allOutDay(
+      const allOut = allOutOf(
         {
           ...season,
           airedCount: aired[season.seasonNumber] ?? 0,
@@ -142,7 +143,7 @@ export const allOutSeasonsAt = (
         },
         now,
       );
-      return day === null ? [] : [[season.seasonNumber, day] as const];
+      return allOut ? [[season.seasonNumber, allOut] as const] : [];
     }),
   );
 };

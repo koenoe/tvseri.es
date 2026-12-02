@@ -145,6 +145,26 @@ describe('a new watch of the season you wait for ends the wait', () => {
     expect(await waitOf(show)).toMatchObject({ season: 2 });
   });
 
+  it('a sync over many shows with no waits writes nothing for waits: the prefs are read once', async () => {
+    const shows = [newShow(), newShow(), newShow(), newShow(), newShow()];
+    const before = db.calls.length;
+    await recordMarks(
+      USER_ID,
+      shows.map((show) => ({
+        ...mark(show, 1),
+        importId: SYNC_TAG,
+        watchedAt: Date.now() + 1000,
+      })),
+      { writer: 'import' },
+    );
+    const waitWrites = db.calls
+      .slice(before)
+      .filter((command) =>
+        JSON.stringify(command.input).includes('waitSeason'),
+      );
+    expect(waitWrites).toEqual([]);
+  });
+
   it('a special leaves it, and a show without prefs gets none', async () => {
     const show = newShow();
     await recordMarks(USER_ID, [later()], { writer: 'viewer' });

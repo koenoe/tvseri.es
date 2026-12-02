@@ -6,12 +6,14 @@ import {
   type WaitSeason,
 } from '@tvseri.es/schemas';
 import {
+  type AllOut,
   type BingeDay,
   DAY_MS,
   hasAiredAt,
-  heldSeason,
+  isOver,
   lastWatchOf,
   type ShowProgress,
+  waitingSeason,
 } from '@tvseri.es/utils';
 
 import {
@@ -49,11 +51,8 @@ export type ShowState = Readonly<{
   runtimes: SeriesRuntimes;
   /** Aired regular episodes per season */
   aired: Readonly<Record<number, number>>;
-  /**
-   * The seasons that are all out (`allOutDay`, the one rule), each with the
-   * day it became so ('' when long before what the facts date)
-   */
-  airedInFull: ReadonlyMap<number, string>;
+  /** The seasons that are all out (`allOutOf`, the one rule), since when */
+  allOut: ReadonlyMap<number, AllOut>;
   /** The show's progress by the shared rule (`showProgress`) */
   progress: ShowProgress;
   /** Aired, not watched, not skipped; in order */
@@ -73,11 +72,13 @@ export type ShowState = Readonly<{
   lastWatchedAt: number | null;
   paused: SeriesPrefs['paused'];
   pausedAt: number | null;
-  /** Wait for the full season while it holds (`heldSeason`), else null */
-  held: WaitSeason | null;
+  /** Wait for the full season while it holds (`waitingSeason`), else null */
+  waiting: WaitSeason | null;
   /**
-   * The held season's binge day, read for held shows only (the overview
-   * attaches it, as the runtimes); absent until then
+   * The binge day of `bingeSeasonOf`'s season (the one waited for, else
+   * Up next's airing one), read only for those (the overview attaches it,
+   * as the runtimes); absent until then, null when there is none or the
+   * read failed
    */
   binge?: BingeDay | null;
   /**
@@ -124,20 +125,22 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
       ? latestSource
       : null;
 
-  const airedInFull = allOutSeasonsAt(facts, now);
+  const allOut = allOutSeasonsAt(facts, now);
 
   const wait = prefs.waitSeason ?? null;
-  const held = heldSeason(wait, {
-    ...facts,
-    isAllOut: (season) => airedInFull.has(season),
+  const waiting = waitingSeason(wait, {
+    isAllOut: (season) => allOut.has(season),
+    over: isOver(facts),
   });
-  const waitedDay = wait && !held ? airedInFull.get(wait.season) : undefined;
+  // The day a season waited for came out in full (not known when it was
+  // before what the facts date: no day to count from)
+  const waitedDay =
+    wait && !waiting ? allOut.get(wait.season)?.since : undefined;
 
   return {
     aired,
-    airedInFull,
+    allOut,
     facts,
-    held,
     lastWatched: lastWatch && {
       episode: lastWatch.episodeNumber,
       season: lastWatch.seasonNumber,
@@ -157,6 +160,21 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
     runtimes: input.runtimes ?? {},
     unwatched,
     waitedUntil: waitedDay ? Date.parse(waitedDay) + DAY_MS - 1 : null,
+    waiting,
     watchedPerSeason,
   };
+};
+
+/**
+ * The season whose binge day the overview reads: the one waited for, else
+ * Up next's when it is the season airing (TMDB's next episode is in it)
+ */
+export const bingeSeasonOf = (state: ShowState): number | null => {
+  if (state.waiting) {
+    return state.waiting.season;
+  }
+  const next = state.facts.nextEpisodeToAir;
+  return state.nextUp && next?.seasonNumber === state.nextUp.season
+    ? state.nextUp.season
+    : null;
 };

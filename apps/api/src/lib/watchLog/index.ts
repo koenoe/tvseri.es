@@ -58,26 +58,34 @@ export type Writer = 'viewer' | 'restore' | 'import' | 'scrobble';
 type Rule = Readonly<{
   /** The prefs side of the written episodes */
   prefs: (items: ReadonlyArray<WatchedItem>) => Promise<void>;
+  /** Which written episodes are new watching that ends a wait for the full season */
+  endsWaits: (item: WatchedItem) => boolean;
   /** Place the shows' lists in the request (syncListsForMark) */
   placeLists: boolean;
 }>;
 
-const RULES: Readonly<Record<Writer, Rule>> = {
-  // An import or a service sync restores history too. Nobody waits on a
-  // screen and a batch holds many shows: the stream places them
-  import: { placeLists: false, prefs: clearSkipped },
-  // Undo putting marks back restores history, it is no new watching: only
-  // un-skips (a hidden show stays hidden). The viewer waits on the screen
-  restore: { placeLists: true, prefs: clearSkipped },
-  // New watching from a media server: no screen waits, the stream places it
-  scrobble: { placeLists: false, prefs: afterWatching },
-  // New watching: un-skips, and brings a hidden show back. Placed in the
-  // request: the viewer's next screen shows the lists
-  viewer: { placeLists: true, prefs: afterWatching },
-};
+const always = () => true;
+const never = () => false;
 
+/** A service sync is new watching there; a CSV import restores history */
 const fromSync = (item: WatchedItem) =>
   item.source !== undefined && serviceOfSource(item.source) !== null;
+
+const RULES: Readonly<Record<Writer, Rule>> = {
+  // An import or a service sync restores history too. Nobody waits on a
+  // screen and a batch holds many shows: the stream places them. Only a
+  // sync's watches are new watching that ends a wait
+  import: { endsWaits: fromSync, placeLists: false, prefs: clearSkipped },
+  // Undo putting marks back restores history, it is no new watching: only
+  // un-skips (a hidden show stays hidden, a wait stays). The viewer waits
+  // on the screen
+  restore: { endsWaits: never, placeLists: true, prefs: clearSkipped },
+  // New watching from a media server: no screen waits, the stream places it
+  scrobble: { endsWaits: always, placeLists: false, prefs: afterWatching },
+  // New watching: un-skips, brings a hidden show back and ends a wait.
+  // Placed in the request: the viewer's next screen shows the lists
+  viewer: { endsWaits: always, placeLists: true, prefs: afterWatching },
+};
 
 /** One watched episode as its caller has it (the web, an import, TMDB) */
 export type EpisodeMark = WatchedWhen &
@@ -157,16 +165,11 @@ export const recordMarks = async (
     marks.map((mark, index) => ({ ...mark, source: sources[index], userId })),
   );
   const rule = RULES[options.writer];
-  if (options.writer === 'import' && options.unskipped) {
-    await clearSkippedCodes(userId, await options.unskipped(items));
-  } else {
-    await rule.prefs(items);
-  }
-  if (options.writer === 'import') {
-    // A sync is new watching on a service, a CSV restores history: only a
-    // sync ends a wait for the full season
-    await endWaits(items.filter(fromSync));
-  }
+  const prefs =
+    options.writer === 'import' && options.unskipped
+      ? clearSkippedCodes(userId, await options.unskipped(items))
+      : rule.prefs(items);
+  await Promise.all([prefs, endWaits(items.filter(rule.endsWaits))]);
   if (rule.placeLists) {
     await syncListsForMark(
       userId,
@@ -222,7 +225,10 @@ export const recordScopeMark = async (
       : await markSeason({ ...input, seasonNumber: scope.seasonNumber });
   // The scope's items, the ones watched before too: the season or show was
   // watched now, so a hidden show comes back even when nothing was new
-  await RULES.viewer.prefs(items);
+  await Promise.all([
+    RULES.viewer.prefs(items),
+    endWaits(items.filter(RULES.viewer.endsWaits)),
+  ]);
   await syncListsForMark(userId, [tvSeries.id], tvSeries);
   return items;
 };

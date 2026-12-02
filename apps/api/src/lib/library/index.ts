@@ -25,7 +25,7 @@ import {
   shelvesOf,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-import { readBingeDay } from '@/lib/bingeDay';
+import { bingeKey, readBingeDays } from '@/lib/bingeDay';
 import client from '@/lib/db/client';
 import { getLibraryIds } from '@/lib/db/list';
 import {
@@ -36,7 +36,7 @@ import {
   parsePrefSk,
   userPk,
 } from '@/lib/db/list/keys';
-import { getSeriesPrefsMany, toSeriesPrefs } from '@/lib/db/prefs';
+import { EMPTY_PREFS, getSeriesPrefsMany, toSeriesPrefs } from '@/lib/db/prefs';
 import { queryAll } from '@/lib/db/query';
 import { analyzeShow, type WatchedEpisode } from '@/lib/overview/analyze';
 import { readShowItems } from '@/lib/rollups';
@@ -69,13 +69,6 @@ type Prefs = Pick<
   SeriesPrefs,
   'skipped' | 'paused' | 'pausedAt' | 'waitSeason'
 >;
-
-const NO_PREFS: Prefs = {
-  paused: null,
-  pausedAt: null,
-  skipped: [],
-  waitSeason: null,
-};
 
 export type Library = Readonly<{
   entries: ReadonlyArray<LibraryEntry>;
@@ -227,14 +220,15 @@ const toProgress = (
     total: facts.numberOfEpisodes,
     toWatch: state.progress.open.length,
     // Dated with the season's own binge day later (`withBingeDays`)
-    ...(state.held && { waiting: { date: state.held.until } }),
+    ...(state.waiting && { waiting: { date: state.waiting.until } }),
     watched: state.progress.watched,
   };
 };
 
 /**
  * The page's waiting shows with their season's binge day as it is now (the
- * shared season cache), not the one the wait was chosen with
+ * shared season cache, `readBingeDays`' one cap), not the one the wait was
+ * chosen with
  */
 const withBingeDays = async (
   progress: Map<number, LibraryProgress>,
@@ -242,18 +236,21 @@ const withBingeDays = async (
   facts: ReadonlyMap<number, SeriesFacts>,
   prefs: ReadonlyMap<number, Prefs>,
 ) => {
-  await Promise.all(
-    ids.map(async (id) => {
-      const value = progress.get(id);
-      const season = prefs.get(id)?.waitSeason?.season;
-      const showFacts = facts.get(id);
-      if (!value?.waiting || season === undefined || !showFacts) return;
-      const binge = await readBingeDay(showFacts, season);
-      if (binge) {
-        progress.set(id, { ...value, waiting: { date: binge.date } });
-      }
-    }),
-  );
+  const reads = ids.flatMap((id) => {
+    const season = prefs.get(id)?.waitSeason?.season;
+    const showFacts = facts.get(id);
+    return progress.get(id)?.waiting && season !== undefined && showFacts
+      ? [{ facts: showFacts, season }]
+      : [];
+  });
+  const days = await readBingeDays(reads);
+  for (const { facts: showFacts, season } of reads) {
+    const value = progress.get(showFacts.id);
+    const binge = days.get(bingeKey(showFacts.id, season));
+    if (value && binge) {
+      progress.set(showFacts.id, { ...value, waiting: { date: binge.date } });
+    }
+  }
 };
 
 /** Progress for each show TMDB knows, from its watched items */
@@ -274,7 +271,7 @@ const progressOf = (
               toProgress(
                 showFacts,
                 items.get(id) ?? [],
-                prefs.get(id) ?? NO_PREFS,
+                prefs.get(id) ?? EMPTY_PREFS,
                 now,
               ),
             ] as const,

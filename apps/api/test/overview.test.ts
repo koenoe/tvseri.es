@@ -190,11 +190,10 @@ describe('profile overview', () => {
     expect(overview.comingUp.filter((ticket) => ticket.seriesId === 7)).toEqual(
       [
         expect.objectContaining({
-          allOut: 10,
           date: '2026-11-27',
           episode: 10,
           kind: 'season-finale',
-          waiting: true,
+          waiting: { count: 10 },
         }),
       ],
     );
@@ -618,13 +617,13 @@ describe('Up next only (Home: ?view=up-next)', () => {
     const fullWarm = await count('/me/overview');
     console.log(JSON.stringify({ cold, fullWarm, warm }));
 
-    // the user record (auth), the list, facts, prefs and runtimes in
-    // batches, the 35 shows' episodes one query each (a show's episodes are
-    // one gsi1 partition), the three season titles from the cache
-    // (the per-show summaries aren't built in this test: one more batch
-    // finds none, and each show is then read on its own)
-    expect(warm.dynamo.QueryCommand).toBe(36);
-    expect(warm.dynamo.BatchGetItemCommand).toBe(4);
+    // the user record (auth), the list, facts and runtimes in batches, the
+    // member's prefs in one query, the 35 shows' episodes one query each (a
+    // show's episodes are one gsi1 partition), the three season titles from
+    // the cache (the per-show summaries aren't built in this test: one more
+    // batch finds none, and each show is then read on its own)
+    expect(warm.dynamo.QueryCommand).toBe(37);
+    expect(warm.dynamo.BatchGetItemCommand).toBe(3);
     expect(warm.tmdb).toBe(0);
     // cold: each show's facts, its runtimes in the same call (stored for
     // the time left, not read again), three season titles

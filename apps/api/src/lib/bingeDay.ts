@@ -2,6 +2,9 @@ import type { SeriesFacts } from '@tvseri.es/schemas';
 import { type BingeDay, bingeDayOf } from '@tvseri.es/utils';
 
 import { seasonEpisodes } from '@/lib/seasonEpisodes';
+import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
+import { withTmdbCap } from '@/lib/upstream/requestCap';
+import { createLimiter } from '@/utils/limit';
 import { orLeaveOut } from '@/utils/orLeaveOut';
 
 /**
@@ -19,4 +22,48 @@ export const readBingeDay = async (
     )
   )?.get(season);
   return episodes ? bingeDayOf(episodes, facts) : undefined;
+};
+
+/** TMDB calls one request's binge days may make (cached reads are free) */
+const MAX_BINGE_CALLS = 10;
+
+/** One season to read the binge day of */
+type BingeRead = Readonly<{
+  facts: Pick<SeriesFacts, 'id' | 'status'>;
+  season: number;
+}>;
+
+export const bingeKey = (seriesId: number, season: number) =>
+  `${seriesId}:${season}`;
+
+/**
+ * The binge days of a request's seasons (`bingeKey` → day, null for a
+ * season with nothing to wait out), all under one cap on TMDB calls and the
+ * API's concurrency: a cold profile fills in over a few views. A season
+ * whose read fails (or the cap stopped) is absent.
+ */
+export const readBingeDays = async (
+  reads: ReadonlyArray<BingeRead>,
+): Promise<ReadonlyMap<string, BingeDay | null>> => {
+  const unique = [
+    ...new Map(
+      reads.map((read) => [bingeKey(read.facts.id, read.season), read]),
+    ),
+  ];
+  const limit = createLimiter(TMDB_CONCURRENCY);
+  const found = await withTmdbCap(MAX_BINGE_CALLS, () =>
+    Promise.all(
+      unique.map(([key, read]) =>
+        limit(
+          async () =>
+            [key, await readBingeDay(read.facts, read.season)] as const,
+        ),
+      ),
+    ),
+  );
+  return new Map(
+    found.flatMap(([key, day]) =>
+      day === undefined ? [] : [[key, day] as const],
+    ),
+  );
 };

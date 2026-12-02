@@ -18,7 +18,9 @@ import {
   episodeMinutes,
   isOver,
   isSeasonPremiere,
+  isSetAside as isSetAsideByWait,
   minutesFor,
+  movedFrom,
   resolveSeasonMinutes,
   todayUtc,
 } from '@tvseri.es/utils';
@@ -111,12 +113,11 @@ const isHidden = (state: ShowState) => state.paused === 'hide';
 /**
  * Waiting for the full season: a sibling of Hide with an end date. The
  * show leaves every "watch this now" block while its next episode is in the
- * held season (one still watching an earlier season stays); it comes back
- * when the season is all out (`heldSeason`).
+ * season waited for (`isSetAside`, the one rule shared with the web); it
+ * comes back when the season is all out (`waitingSeason`).
  */
-const isWaiting = (state: Pick<ShowState, 'held' | 'nextUp'>) =>
-  state.held !== null &&
-  (state.nextUp?.season ?? state.held.season) >= state.held.season;
+const isWaiting = (state: Pick<ShowState, 'nextUp' | 'waiting'>) =>
+  isSetAsideByWait(state.waiting, state.nextUp?.season);
 
 const isSetAside = (state: ShowState) => isHidden(state) || isWaiting(state);
 
@@ -125,6 +126,12 @@ const recencyOf = (state: ShowState) =>
   Math.max(state.lastWatchedAt ?? 0, state.waitedUntil ?? 0);
 
 const byRecent = (a: ShowState, b: ShowState) => recencyOf(b) - recencyOf(a);
+
+/** A binge day as Up next carries it ("7 of 10 out · all out Dec 18") */
+const bingeOf = (binge: NonNullable<ShowState['binge']>) => ({
+  count: binge.count,
+  date: binge.date,
+});
 
 /** A show with an episode to watch next */
 type UpNextState = ShowState & Readonly<{ nextUp: EpisodeRef }>;
@@ -147,7 +154,7 @@ export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
     const bounds = seasonBounds(state.facts.seasons, next.season);
     const upcoming = state.facts.nextEpisodeToAir;
     const seasonFinale =
-      next.episode === bounds.last && state.airedInFull.has(next.season);
+      next.episode === bounds.last && state.allOut.has(next.season);
     // The latest aired regular episode (TMDB's latest can be a special)
     const latest = state.progress.aired.at(-1);
 
@@ -156,9 +163,11 @@ export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
       code: codeOf(next),
       episode: next.episode,
       ...(bounds.first === 1 ? {} : { firstEpisodeNumber: bounds.first }),
-      allOutSeasons: [...state.airedInFull.keys()]
+      allOutSeasons: [...state.allOut.keys()]
         .filter((season) => season >= next.season)
         .sort((a, b) => a - b),
+      // Up next's season airs weekly: its binge day (`bingeSeasonOf`)
+      ...(state.binge && { binge: bingeOf(state.binge) }),
       isLatest:
         latest?.seasonNumber === next.season &&
         latest.episodeNumber === next.episode,
@@ -199,10 +208,7 @@ const isAlmostDone = (done: boolean, toGo: number) =>
 /** Its next season has aired in full and only one or two are left in it */
 const inAlmostDone = (state: ShowState) => {
   const season = (state.nextUp as EpisodeRef).season;
-  return isAlmostDone(
-    state.airedInFull.has(season),
-    seasonToWatch(state, season),
-  );
+  return isAlmostDone(state.allOut.has(season), seasonToWatch(state, season));
 };
 
 export const buildAlmostDone = (
@@ -214,7 +220,7 @@ export const buildAlmostDone = (
       const season = (state.nextUp as EpisodeRef).season;
       return {
         // Only a season that has fully aired is close to its end
-        done: state.airedInFull.has(season),
+        done: state.allOut.has(season),
         season,
         state,
         toGo: seasonToWatch(state, season),
@@ -261,24 +267,46 @@ const isOutNow = (latest: NonNullable<ShowState['latest']>, now: number) =>
   now - Date.parse(latest.airDate) <= OUT_NOW_DAYS * DAY_MS;
 
 /**
+ * The latest episode to air, as Out now reads it; for a show that is over,
+ * TMDB's last aired one too (the aired rule counts a cancelled season's
+ * undated episodes as aired, so `latest` can't name it)
+ */
+const latestOf = (state: ShowState): ShowState['latest'] => {
+  const last = state.facts.lastEpisodeToAir;
+  if (state.latest || !last?.airDate || !isOver(state.facts)) {
+    return state.latest;
+  }
+  return {
+    airDate: last.airDate,
+    episode: last.episodeNumber,
+    season: last.seasonNumber,
+  };
+};
+
+/**
  * The season that became all out within the last 14 days and has 3+
- * unwatched episodes: its last episode is the latest to air.
+ * unwatched episodes: its last episode is the latest to air, or the last
+ * one that ever will (a show cancelled with episodes left: `cancelled`,
+ * counting only the episodes that made it).
  */
 const completeSeason = (state: ShowState, now: number) => {
-  const latest = state.latest;
-  const allOut = latest && state.airedInFull.get(latest.season);
-  if (!latest || !allOut) {
+  const latest = latestOf(state);
+  const since = latest ? state.allOut.get(latest.season)?.since : undefined;
+  // all out before anything the facts date: long past Out now's 14 days
+  if (!latest || !since) {
     return null;
   }
-  const isLast =
-    latest.episode === seasonBounds(state.facts.seasons, latest.season).last;
+  const { last } = seasonBounds(state.facts.seasons, latest.season);
+  const cancelled = latest.episode < last && isOver(state.facts);
+  const left = seasonUnwatched(state, latest.season).filter(
+    (episode) => episode.episode <= latest.episode,
+  );
   // Out now from the day it became all out (three quiet weeks after its
   // last episode, when nothing else said so)
-  const done = { ...latest, airDate: allOut };
-  return isLast &&
-    isOutNow(done, now) &&
-    seasonToWatch(state, latest.season) >= CATCHING_UP_MIN
-    ? done
+  return (latest.episode === last || cancelled) &&
+    isOutNow({ ...latest, airDate: since }, now) &&
+    left.length >= CATCHING_UP_MIN
+    ? { airDate: since, cancelled, left, season: latest.season }
     : null;
 };
 
@@ -289,22 +317,24 @@ export const buildOutNow = (
   const rows: OutNowItem[] = [];
 
   for (const state of states) {
-    if (isHidden(state) || !state.latest) continue;
-    const { latest } = state;
+    if (isHidden(state)) continue;
     const done = completeSeason(state, now);
 
     if (done) {
       rows.push({
         ...identity(state),
         airDate: done.airDate,
-        episodes: seasonToWatch(state, done.season),
+        episodes: done.left.length,
         kind: 'season-complete',
-        runtimeMinutes: minutesOf(state, seasonUnwatched(state, done.season)),
+        runtimeMinutes: minutesOf(state, done.left),
         season: done.season,
+        ...(done.cancelled && { cancelled: true }),
       });
       continue;
     }
 
+    const { latest } = state;
+    if (!latest) continue;
     const waiting = state.unwatched.length;
     const latestIsWaiting = state.unwatched.some(
       (episode) =>
@@ -412,32 +442,38 @@ const episodeRelease = (
 
 /**
  * A held season's one ticket: its binge day within the 30 days ("All 10
- * out", Waiting), with where TMDB moved it from since the wait was chosen
+ * out", Waiting), with where TMDB moved it from since the wait was chosen.
+ * Without its season's episodes (the read failed) the day it was chosen
+ * with stands in, its size unknown.
  */
 const bingeTicket = (
   state: ShowState,
-  held: NonNullable<ShowState['held']>,
+  waiting: NonNullable<ShowState['waiting']>,
   onWatchlist: boolean,
   now: number,
 ): ComingUpItem | null => {
-  const date = state.binge?.date;
-  if (!state.binge || !date) return null;
+  const { binge } = state;
+  const date = binge ? binge.date : waiting.until;
+  if (!date) return null;
   const daysToGo = daysBetweenUtc(todayUtc(now), date);
   if (daysToGo < 0 || daysToGo > WINDOW_DAYS) return null;
-  const { first } = seasonBounds(state.facts.seasons, held.season);
+  const { first, last } = seasonBounds(state.facts.seasons, waiting.season);
+  const moved = movedFrom(waiting, date);
   return {
     ...identity(state),
-    allOut: state.binge.count,
     date,
     daysToGo,
-    episode: first + state.binge.count - 1,
+    episode: binge ? first + binge.count - 1 : last || first,
     kind: 'season-finale',
-    ...(held.until && held.until !== date && { movedFrom: held.until }),
     onWatchlist,
     provider: null,
     release: 'weekly',
-    season: held.season,
-    waiting: true,
+    season: waiting.season,
+    waiting: {
+      count: binge ? binge.count : null,
+      ...(moved && { movedFrom: moved }),
+      ...(binge?.parts && { parts: binge.parts }),
+    },
   };
 };
 
@@ -455,9 +491,9 @@ export const buildComingUp = (
   for (const { onWatchlist, state } of sources) {
     const next = state.facts.nextEpisodeToAir;
     if (isHidden(state) || seen.has(state.facts.id)) continue;
-    if (state.held) {
+    if (state.waiting) {
       // A held season keeps one ticket: the day all of it is out
-      const ticket = bingeTicket(state, state.held, onWatchlist, now);
+      const ticket = bingeTicket(state, state.waiting, onWatchlist, now);
       if (ticket) {
         seen.add(state.facts.id);
         tickets.push(ticket);
@@ -540,7 +576,7 @@ const activeSinceOf = (
 const mayAsk = (
   state: Pick<
     ShowState,
-    'held' | 'lastWatchedAt' | 'nextUp' | 'paused' | 'pausedAt'
+    'lastWatchedAt' | 'nextUp' | 'paused' | 'pausedAt' | 'waiting'
   >,
 ) =>
   state.paused !== 'hide' &&

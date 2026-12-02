@@ -499,9 +499,13 @@ describe('calendar', () => {
       waiting: { movedFrom: '2026-12-11', season: 2 },
     });
     // Held episodes keep their days, as plain tickets
-    expect(day(result, '2026-11-27')?.tickets[0]).not.toHaveProperty('allOut');
+    expect(day(result, '2026-11-27')?.tickets[0]).not.toHaveProperty('waiting');
     expect(day(result, '2026-12-18')?.tickets).toEqual([
-      expect.objectContaining({ allOut: 10, kind: 'season-finale', season: 2 }),
+      expect.objectContaining({
+        kind: 'season-finale',
+        season: 2,
+        waiting: { count: 10 },
+      }),
     ]);
 
     seedUser({ id: 'visitor', username: 'visitor' });

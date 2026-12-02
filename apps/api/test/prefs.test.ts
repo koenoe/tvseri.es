@@ -626,6 +626,12 @@ describe('Wait for the full season', () => {
     expect(await response.json()).toMatchObject({ waitSeason: null });
   });
 
+  it('answers 503 (try again) when TMDB fails with no facts stored, not "no such season"', async () => {
+    seedUser();
+    onTmdb(`/tv/${WEEKLY}`, {}, { status: 500 });
+    expect((await waitPatch({ waitSeason: 2 })).status).toBe(503);
+  });
+
   it('refuses a season the show doesn’t have, or no number', async () => {
     weekly();
     expect((await waitPatch({ waitSeason: 7 })).status).toBe(400);

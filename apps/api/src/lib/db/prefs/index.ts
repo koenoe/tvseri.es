@@ -12,6 +12,7 @@ import {
   type UpdateSeriesPrefs,
   type WatchedItem,
 } from '@tvseri.es/schemas';
+import { endsWait } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { batchGet } from '../batch';
@@ -43,7 +44,8 @@ type StoredPrefs = Readonly<{
   waitUntil?: string;
 }>;
 
-const EMPTY_PREFS: SeriesPrefs = {
+/** A show with no prefs record: the prefs every read stands in */
+export const EMPTY_PREFS: SeriesPrefs = {
   firstTrackingAnsweredAt: null,
   neverAskBefore: false,
   paused: null,
@@ -313,9 +315,9 @@ const unhideSeries = async (userId: string, seriesId: number) => {
 };
 
 /**
- * Watching the season you wait for means you started: the wait ends. Only
- * a record waiting for that season since before the watch: any other show
- * costs one failed conditional write and creates nothing.
+ * Watching the season you wait for means you started: the wait ends.
+ * Conditional on the wait read before (`endWaits`), so a wait chosen again
+ * meanwhile stays.
  */
 const endWait = async (
   userId: string,
@@ -346,14 +348,34 @@ const endWait = async (
 type WatchedMark = MarkedItem & Pick<WatchedItem, 'watchedAt'>;
 
 /**
- * Ends the waits these watches start: per show and regular season, its
- * newest watch against when the wait was chosen
+ * Ends the waits these watches start (`endsWait`): the batch's shows'
+ * prefs read once (consistently: a wait chosen a moment before counts),
+ * then a write only where a watch ends a wait, so a sync of hundreds of
+ * shows without waits writes nothing
  */
 export const endWaits = async (items: ReadonlyArray<WatchedMark>) => {
-  const newest = new Map<string, WatchedMark>();
+  const byUser = new Map<string, WatchedMark[]>();
   for (const item of items) {
-    if (item.seasonNumber <= 0) continue;
-    const key = `${item.userId}#${item.seriesId}#${item.seasonNumber}`;
+    if (item.seasonNumber > 0) {
+      byUser.set(item.userId, [...(byUser.get(item.userId) ?? []), item]);
+    }
+  }
+  const writes = await Promise.all(
+    [...byUser].map(async ([userId, watches]) => {
+      const prefs = await getSeriesPrefsMany(
+        userId,
+        [...new Set(watches.map((item) => item.seriesId))],
+        { consistent: true },
+      );
+      return watches.filter((item) =>
+        endsWait(prefs.get(item.seriesId)?.waitSeason, item),
+      );
+    }),
+  );
+  // One write per show: its newest watch that ends the wait
+  const newest = new Map<string, WatchedMark>();
+  for (const item of writes.flat()) {
+    const key = `${item.userId}#${item.seriesId}`;
     const seen = newest.get(key);
     if (!seen || seen.watchedAt < item.watchedAt) {
       newest.set(key, item);
@@ -368,15 +390,15 @@ export const endWaits = async (items: ReadonlyArray<WatchedMark>) => {
 
 /**
  * The prefs side of new watching (a user's mark, a Plex scrobble): the
- * episodes are un-skipped, a hidden show with a regular episode among them
- * comes back, and a wait for their season ends (`endWaits`). Imports and
- * Undo putting marks back only un-skip (`clearSkipped`): they restore
- * history, they are no new watching. A special alone doesn't unhide a show.
+ * episodes are un-skipped, and a hidden show with a regular episode among
+ * them comes back. Imports and Undo putting marks back only un-skip
+ * (`clearSkipped`): they restore history, they are no new watching. A
+ * special alone doesn't unhide a show. Which writers end waits is the
+ * watch log's `RULES` (`endWaits`).
  */
-export const afterWatching = async (items: ReadonlyArray<WatchedMark>) => {
+export const afterWatching = async (items: ReadonlyArray<MarkedItem>) => {
   await Promise.all([
     clearSkipped(items),
-    endWaits(items),
     ...bySeries(items.filter((item) => item.seasonNumber > 0)).map((group) =>
       unhideSeries(group.userId, group.seriesId),
     ),
@@ -439,6 +461,32 @@ export const getSeriesPrefsMany = async (
       ] as const;
     }),
   );
+};
+
+/**
+ * Every show's prefs of a user, in one Query of their prefs rows (small and
+ * few): what a profile build reads for all its shows at once (in progress,
+ * the watchlist, the finished ones), cheaper than a key per show
+ */
+export const getAllSeriesPrefs = async (
+  userId: string,
+): Promise<ReadonlyMap<number, SeriesPrefs>> => {
+  const items = await queryAll<StoredPrefs & Readonly<{ sk: string }>>({
+    ExpressionAttributeValues: marshall({
+      ':pk': userPk(userId),
+      ':prefix': PREF_SERIES_PREFIX,
+    }),
+    KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+    TableName: Resource.Lists.name,
+  });
+  const prefs = new Map<number, SeriesPrefs>();
+  for (const item of items) {
+    const seriesId = parsePrefSk(item.sk);
+    if (seriesId !== null) {
+      prefs.set(seriesId, toSeriesPrefs(item));
+    }
+  }
+  return prefs;
 };
 
 /**

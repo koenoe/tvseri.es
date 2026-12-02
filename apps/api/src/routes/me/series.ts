@@ -9,7 +9,7 @@ import { getSeriesPrefs, updateSeriesPrefs } from '@/lib/db/prefs';
 import { syncListsForSkips } from '@/lib/listSync';
 import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
 import { getSeriesCircle } from '@/lib/seriesCircle';
-import { getSeriesFacts } from '@/lib/seriesFacts';
+import { getSeriesFactsReport } from '@/lib/seriesFacts';
 import type { SignedInVariables } from '@/middleware/auth';
 import { IdParamSchema } from '@/utils/params';
 
@@ -42,9 +42,14 @@ app.get('/:id/prefs', vValidator('param', IdParamSchema), async (c) => {
 /**
  * A wait for the full season with the binge day it was chosen with (no date
  * when the season's read fails); a season the show doesn't have is refused
+ * (400), and TMDB failing with no facts stored is a 503 to try again
  */
 const datedWait = async (seriesId: number, season: number) => {
-  const facts = (await getSeriesFacts([seriesId])).get(seriesId);
+  const report = await getSeriesFactsReport([seriesId]);
+  if (report.failed.has(seriesId)) {
+    throw new HTTPException(503, { message: 'Try again shortly' });
+  }
+  const facts = report.facts.get(seriesId);
   if (!facts?.seasons.some((known) => known.seasonNumber === season)) {
     throw new HTTPException(400, { message: 'No such season to wait for' });
   }

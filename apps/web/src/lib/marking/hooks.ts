@@ -122,8 +122,6 @@ export function useSeriesViews(
  */
 export function useLiveUpNext(
   items: ReadonlyArray<UpNextItem>,
-  /** the page's clock, for the air-day rule (a season finale) */
-  now: number,
 ): ReadonlyArray<UpNextItem> {
   const views = useSeriesViews(items);
   const hidden = useHiddenShows();
@@ -134,10 +132,10 @@ export function useLiveUpNext(
         if (hidden[item.seriesId] === true) {
           return [];
         }
-        const live = liveUpNext(item, views[index], now);
+        const live = liveUpNext(item, views[index]);
         return live ? [live] : [];
       }),
-    [hidden, items, now, views],
+    [hidden, items, views],
   );
 }
 

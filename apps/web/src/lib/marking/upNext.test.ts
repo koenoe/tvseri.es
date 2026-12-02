@@ -53,11 +53,11 @@ const item: UpNextItem = {
 
 describe('liveUpNext', () => {
   it('keeps the server item while the show is not seeded', () => {
-    expect(liveUpNext(item, undefined, NOW)).toBe(item);
+    expect(liveUpNext(item, undefined)).toBe(item);
   });
 
   it('is the server item while its episode is not marked', () => {
-    expect(liveUpNext(item, view(), NOW)).toBe(item);
+    expect(liveUpNext(item, view())).toBe(item);
   });
 
   it('moves on to the next episode after a mark', () => {
@@ -67,7 +67,7 @@ describe('liveUpNext', () => {
         S02E02: { runtime: 0, watchedAt: NOW },
       },
     });
-    expect(liveUpNext(item, marked, NOW)).toEqual({
+    expect(liveUpNext(item, marked)).toEqual({
       ...item,
       airDate: undefined,
       code: 'S02E03',
@@ -93,7 +93,7 @@ describe('liveUpNext', () => {
         S02E03: { dateUnknown: true, runtime: 0, watchedAt: NOW },
       },
     });
-    expect(liveUpNext(item, marked, NOW)).toMatchObject({
+    expect(liveUpNext(item, marked)).toMatchObject({
       code: 'S02E04',
       lastWatchedAt: NOW - DAY / 2,
       lastWatchedCode: 'S02E02',
@@ -105,7 +105,7 @@ describe('liveUpNext', () => {
       watched: { ...view().watched, S02E02: { runtime: 0, watchedAt: NOW } },
     });
     const { seasonRuntimes: _, ...older } = item;
-    expect(liveUpNext(older, marked, NOW)).toMatchObject({
+    expect(liveUpNext(older, marked)).toMatchObject({
       runtime: null,
       timeLeftMinutes: null,
     });
@@ -120,7 +120,7 @@ describe('liveUpNext', () => {
       ],
       watched: { ...view().watched, S02E02: { runtime: 0, watchedAt: NOW } },
     });
-    expect(liveUpNext(item, marked, NOW)).toMatchObject({
+    expect(liveUpNext(item, marked)).toMatchObject({
       code: 'S03E01',
       runtime: null,
       seasonRuntimes: undefined,
@@ -136,7 +136,7 @@ describe('liveUpNext', () => {
         S02E03: { runtime: 0, watchedAt: NOW },
       },
     });
-    expect(liveUpNext(item, marked, NOW)).toMatchObject({
+    expect(liveUpNext(item, marked)).toMatchObject({
       code: 'S02E04',
       isLatest: true,
       seasonFinale: false,
@@ -144,7 +144,7 @@ describe('liveUpNext', () => {
     });
   });
 
-  it('flags a season finale when the whole season has aired', () => {
+  it('flags a season finale on a season the overview says is all out', () => {
     const aired = view({
       seasons: [
         { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },
@@ -156,12 +156,36 @@ describe('liveUpNext', () => {
       },
     });
     expect(
-      liveUpNext({ ...item, nextToAir: null, seasonTotal: 3 }, aired, NOW),
+      liveUpNext(
+        { ...item, allOutSeasons: [2], nextToAir: null, seasonTotal: 3 },
+        aired,
+      ),
     ).toMatchObject({
       code: 'S02E03',
       seasonFinale: true,
       seasonTotal: 3,
     });
+  });
+
+  it('flags no finale on a season the overview doesn’t call all out (TMDB may list 3 of 10)', () => {
+    const aired = view({
+      seasons: [
+        { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },
+        { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 2 },
+      ],
+      watched: {
+        ...view().watched,
+        S02E02: { runtime: 0, watchedAt: NOW },
+      },
+    });
+    for (const allOutSeasons of [[], undefined]) {
+      expect(
+        liveUpNext(
+          { ...item, allOutSeasons, nextToAir: null, seasonTotal: 3 },
+          aired,
+        ),
+      ).toMatchObject({ code: 'S02E03', seasonFinale: false });
+    }
   });
 
   it('flags no finale while the season’s next episode is still to air (TMDB’s count trails)', () => {
@@ -177,7 +201,7 @@ describe('liveUpNext', () => {
     });
     const next = { airDate: '2026-11-15', episode: 4, season: 2 };
     expect(
-      liveUpNext({ ...item, nextToAir: next, seasonTotal: 3 }, trailing, NOW),
+      liveUpNext({ ...item, nextToAir: next, seasonTotal: 3 }, trailing),
     ).toMatchObject({ code: 'S02E03', seasonFinale: false });
   });
 
@@ -201,12 +225,13 @@ describe('liveUpNext', () => {
     });
     const onS2 = {
       ...item,
+      allOutSeasons: [2],
       code: 'S02E05',
       episode: 5,
       nextToAir: null,
       seasonTotal: 3,
     };
-    expect(liveUpNext(onS2, aired, NOW)).toMatchObject({
+    expect(liveUpNext(onS2, aired)).toMatchObject({
       code: 'S02E06',
       seasonFinale: true,
       // S02E01 (a made-up code from the fixture's watched) isn't S2's own
@@ -228,7 +253,6 @@ describe('liveUpNext', () => {
     const moved = liveUpNext(
       onS1,
       view({ seasons, watched: { S01E03: { runtime: 0, watchedAt: NOW } } }),
-      NOW,
     );
     expect(moved).toMatchObject({ code: 'S02E04', firstEpisodeNumber: 4 });
     const back = liveUpNext(
@@ -242,7 +266,6 @@ describe('liveUpNext', () => {
           S02E06: { runtime: 0, watchedAt: NOW },
         },
       }),
-      NOW,
     );
     expect(back?.code).toBe('S03E01');
     expect(back?.firstEpisodeNumber).toBeUndefined();
@@ -257,7 +280,7 @@ describe('liveUpNext', () => {
         S02E03: { runtime: 0, watchedAt: NOW },
       },
     });
-    expect(liveUpNext(item, caughtUp, NOW)).toBeNull();
+    expect(liveUpNext(item, caughtUp)).toBeNull();
   });
 
   it('never moves on a seed alone, even one that disagrees', () => {
@@ -270,7 +293,7 @@ describe('liveUpNext', () => {
       ],
       watched: {},
     });
-    expect(liveUpNext(item, disagrees, NOW)).toBe(item);
+    expect(liveUpNext(item, disagrees)).toBe(item);
   });
 
   it('skips past episodes already marked after the item', () => {
@@ -281,7 +304,7 @@ describe('liveUpNext', () => {
         S02E02: { runtime: 0, watchedAt: NOW },
       },
     });
-    expect(liveUpNext(item, marked, NOW)).toMatchObject({
+    expect(liveUpNext(item, marked)).toMatchObject({
       code: 'S02E04',
       toWatch: 1,
     });

@@ -37,7 +37,8 @@ const facts = (overrides: Partial<SeriesFacts> = {}): SeriesFacts => ({
   id: 1,
   imdbId: null,
   lastAirDate: day(-1),
-  lastEpisodeToAir: ep(2, 8, day(-1)),
+  // TMDB marks it the finale: the sign the season is all out
+  lastEpisodeToAir: { ...ep(2, 8, day(-1)), episodeType: 'finale' },
   networks: [],
   nextEpisodeToAir: null,
   numberOfEpisodes: 16,
@@ -427,7 +428,7 @@ describe('Out now, Season complete, Catching up', () => {
   it('adds the premiere runway when the next season has a date within 30 days', () => {
     const lagging = state({
       facts: facts({
-        lastEpisodeToAir: ep(2, 8, day(-30)),
+        lastEpisodeToAir: { ...ep(2, 8, day(-30)), episodeType: 'finale' },
         nextEpisodeToAir: ep(3, 1, day(6)),
       }),
       watched: watched([...range(1, 1, 8), ...range(2, 1, 4)]),
@@ -760,7 +761,11 @@ describe('episodes numbered on across seasons', () => {
     },
   ];
   const numberedOn = (overrides: Partial<SeriesFacts> = {}) =>
-    facts({ lastEpisodeToAir: ep(2, 16, day(-1)), seasons, ...overrides });
+    facts({
+      lastEpisodeToAir: { ...ep(2, 16, day(-1)), episodeType: 'finale' },
+      seasons,
+      ...overrides,
+    });
 
   it('Up next: the season’s real numbers, its finale and its minutes', () => {
     const [item] = buildUpNext([
@@ -838,7 +843,7 @@ describe('episodes numbered on across seasons', () => {
   it('Catching up: the next season’s first episode is its premiere', () => {
     const lagging = state({
       facts: numberedOn({
-        lastEpisodeToAir: ep(2, 16, day(-30)),
+        lastEpisodeToAir: { ...ep(2, 16, day(-30)), episodeType: 'finale' },
         nextEpisodeToAir: ep(3, 17, day(6)),
       }),
       watched: watched([...range(1, 1, 8), ...range(2, 9, 12)]),
@@ -917,7 +922,7 @@ describe('a season whose count trails its episodes', () => {
   it('a finale on its own air day, still TMDB’s next episode, is the finale', () => {
     const finaleDay = facts({
       lastEpisodeToAir: ep(2, 7, day(-7)),
-      nextEpisodeToAir: ep(2, 8, day(0)),
+      nextEpisodeToAir: { ...ep(2, 8, day(0)), episodeType: 'finale' },
     });
     const [item] = buildUpNext([
       state({
@@ -926,5 +931,51 @@ describe('a season whose count trails its episodes', () => {
       }),
     ]);
     expect(item).toMatchObject({ code: 'S02E08', seasonFinale: true });
+  });
+});
+
+describe('the finale guard: a season is all out only with a sign', () => {
+  // TMDB lists 8 and all 8 aired, the last yesterday, nothing marked
+  const unmarked = facts({ lastEpisodeToAir: ep(2, 8, day(-1)) });
+
+  it('a listed count alone is no finale, no Almost done and no Season complete', () => {
+    const oneLeft = state({
+      facts: unmarked,
+      watched: watched([...range(1, 1, 8), ...range(2, 1, 7)]),
+    });
+    expect(buildUpNext([oneLeft])[0]).toMatchObject({ seasonFinale: false });
+    expect(buildAlmostDone([oneLeft]).items).toEqual([]);
+    const behind = state({ facts: unmarked, watched: watched(range(1, 1, 8)) });
+    expect(
+      buildOutNow([behind], NOW).filter((row) => row.kind !== 'episode'),
+    ).toEqual([]);
+  });
+
+  it('three quiet weeks make it all out: Season complete from that day', () => {
+    const quiet = state({
+      facts: facts({ lastEpisodeToAir: ep(2, 8, day(-21)) }),
+      watched: watched(range(1, 1, 8)),
+    });
+    expect(buildOutNow([quiet], NOW)).toEqual([
+      expect.objectContaining({
+        airDate: day(0),
+        kind: 'season-complete',
+        season: 2,
+      }),
+    ]);
+  });
+
+  it('tells a client which seasons are all out, for a finale after a mark', () => {
+    const [item] = buildUpNext([
+      state({ watched: watched([...range(1, 1, 8), ...range(2, 1, 5)]) }),
+    ]);
+    expect(item?.allOutSeasons).toEqual([2]);
+    const [running] = buildUpNext([
+      state({
+        facts: unmarked,
+        watched: watched([...range(1, 1, 8), ...range(2, 1, 5)]),
+      }),
+    ]);
+    expect(running?.allOutSeasons).toEqual([]);
   });
 });

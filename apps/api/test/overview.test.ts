@@ -61,9 +61,15 @@ beforeEach(() => {
 
 const setup = () => {
   seedUser({ country: 'NL' });
-  // 1: season 2 fully aired a week ago, two episodes left; its lengths vary
+  // 1: season 2 fully aired a week ago (TMDB marks its finale), two
+  // episodes left; its lengths vary
   fakeShow({
-    extra: { last_episode_to_air: episode(2, 4, '2026-11-05') },
+    extra: {
+      last_episode_to_air: {
+        ...episode(2, 4, '2026-11-05'),
+        episode_type: 'finale',
+      },
+    },
     id: 1,
     seasons: [
       { airDate: '2025-01-01', episodes: 4 },

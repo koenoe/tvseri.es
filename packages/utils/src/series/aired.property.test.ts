@@ -78,15 +78,29 @@ describe('isSeasonFullyAired', () => {
         { nil: null },
       ),
     })
-    .map(({ next, ...rest }) => ({
-      ...rest,
-      next: next && {
-        airDate: next.airDate,
-        episodeNumber: (rest.firstEpisodeNumber ?? 1) + next.episodeOffset,
-        seasonNumber: next.sameSeason ? 2 : 3,
-      },
-      seasonNumber: 2,
-    }));
+    .map(({ next, ...rest }) => {
+      const lastNumber = (rest.firstEpisodeNumber ?? 1) + rest.episodeCount - 1;
+      const nextNumber =
+        (rest.firstEpisodeNumber ?? 1) + (next?.episodeOffset ?? 0);
+      return {
+        ...rest,
+        // Its last episode aired yesterday, marked the finale: the sign
+        last: {
+          airDate: addDaysUtc(TODAY, -1),
+          episodeNumber: lastNumber,
+          episodeType: 'finale' as const,
+          seasonNumber: 2,
+        },
+        next: next && {
+          airDate: next.airDate,
+          episodeNumber: nextNumber,
+          ...(nextNumber === lastNumber && { episodeType: 'finale' as const }),
+          seasonNumber: next.sameSeason ? 2 : 3,
+        },
+        seasonNumber: 2,
+        status: 'Returning Series',
+      };
+    });
 
   it('is done only with every counted episode aired and no later episode of it to come', () => {
     fc.assert(
@@ -97,12 +111,51 @@ describe('isSeasonFullyAired', () => {
           nextOfItsOwn &&
           (input.next!.episodeNumber > last ||
             !hasAiredAt(input.next!.airDate, NOW));
+        // An earlier episode of its own airing today is no finale: no sign
+        const nextNotTheFinale =
+          nextOfItsOwn && input.next!.episodeNumber !== last;
         expect(isSeasonFullyAired(input, NOW)).toBe(
           input.episodeCount > 0 &&
             input.airedCount >= input.episodeCount &&
-            !nextStillToCome,
+            !nextStillToCome &&
+            !nextNotTheFinale,
         );
       }),
+      RUNS,
+    );
+  });
+
+  it('is never all out without a sign before three quiet weeks', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ max: 12, min: 1 }),
+        fc.integer({ max: 20, min: 0 }),
+        (episodeCount, daysAgo) => {
+          const season = {
+            airDate: addDaysUtc(TODAY, -100),
+            airedCount: episodeCount,
+            episodeCount,
+            last: {
+              airDate: addDaysUtc(TODAY, -daysAgo),
+              episodeNumber: episodeCount,
+              seasonNumber: 2,
+            },
+            next: null,
+            seasonNumber: 2,
+            status: 'Returning Series',
+          };
+          expect(isSeasonFullyAired(season, NOW)).toBe(false);
+          expect(
+            isSeasonFullyAired(
+              {
+                ...season,
+                last: { ...season.last, airDate: addDaysUtc(TODAY, -21) },
+              },
+              NOW,
+            ),
+          ).toBe(true);
+        },
+      ),
       RUNS,
     );
   });

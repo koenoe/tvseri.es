@@ -16,8 +16,6 @@ const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
   <MarkingProvider>{children}</MarkingProvider>
 );
 
-const NOW = Date.UTC(2026, 10, 12);
-
 const item: UpNextItem = {
   code: 'S01E01',
   episode: 1,
@@ -54,7 +52,7 @@ describe('useLiveUpNext (marking-34)', () => {
         const now = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2000, 0, 1));
         const { result } = renderHook(
           () => ({
-            live: useLiveUpNext([item], NOW),
+            live: useLiveUpNext([item]),
             store: useMarkingStoreApi(),
           }),
           { wrapper },
@@ -83,7 +81,7 @@ describe('useLiveUpNext (marking-34)', () => {
             });
           });
           const view = store.getState().series[7]!.view;
-          const expected = liveUpNext(item, view, NOW);
+          const expected = liveUpNext(item, view);
           expect(result.current.live).toEqual(expected ? [expected] : []);
         }
         now.mockRestore();

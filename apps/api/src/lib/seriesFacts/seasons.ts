@@ -5,24 +5,31 @@ import type {
 } from '@tvseri.es/schemas';
 import { firstEpisodeNumbers } from '@tvseri.es/utils';
 
+import { episodeTypeOf } from '@/lib/tmdb/helpers';
+
 type TmdbEpisode = Readonly<{
   air_date?: string | null;
   episode_number: number;
+  episode_type?: unknown;
   runtime?: number | null;
   season_number: number;
 }>;
 
 export const toEpisode = (
   episode: TmdbEpisode | null | undefined,
-): SeriesFactsEpisode | null =>
-  episode?.air_date !== undefined && episode.season_number > 0
-    ? {
-        airDate: episode.air_date ?? '',
-        episodeNumber: episode.episode_number,
-        runtime: episode.runtime ?? null,
-        seasonNumber: episode.season_number,
-      }
-    : null;
+): SeriesFactsEpisode | null => {
+  if (episode?.air_date === undefined || episode.season_number <= 0) {
+    return null;
+  }
+  const episodeType = episodeTypeOf(episode.episode_type);
+  return {
+    airDate: episode.air_date ?? '',
+    episodeNumber: episode.episode_number,
+    ...(episodeType && { episodeType }),
+    runtime: episode.runtime ?? null,
+    seasonNumber: episode.season_number,
+  };
+};
 
 /**
  * A show's regular seasons with episodes, each with its first episode's

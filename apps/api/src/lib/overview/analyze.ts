@@ -5,8 +5,8 @@ import {
   type SeriesRuntimes,
 } from '@tvseri.es/schemas';
 import {
+  allOutDay,
   hasAiredAt,
-  isSeasonFullyAired,
   lastWatchOf,
   type ShowProgress,
 } from '@tvseri.es/utils';
@@ -41,8 +41,11 @@ export type ShowState = Readonly<{
   runtimes: SeriesRuntimes;
   /** Aired regular episodes per season */
   aired: Readonly<Record<number, number>>;
-  /** The seasons that finished airing (`isSeasonFullyAired`, the one rule) */
-  airedInFull: ReadonlySet<number>;
+  /**
+   * The seasons that are all out (`allOutDay`, the one rule), each with the
+   * day it became so ('' when long before what the facts date)
+   */
+  airedInFull: ReadonlyMap<number, string>;
   /** The show's progress by the shared rule (`showProgress`) */
   progress: ShowProgress;
   /** Aired, not watched, not skipped; in order */
@@ -101,19 +104,20 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
       ? latestSource
       : null;
 
-  const airedInFull = new Set(
-    facts.seasons
-      .filter((season) =>
-        isSeasonFullyAired(
-          {
-            ...season,
-            airedCount: aired[season.seasonNumber] ?? 0,
-            next: facts.nextEpisodeToAir,
-          },
-          now,
-        ),
-      )
-      .map((season) => season.seasonNumber),
+  const airedInFull = new Map(
+    facts.seasons.flatMap((season) => {
+      const day = allOutDay(
+        {
+          ...season,
+          airedCount: aired[season.seasonNumber] ?? 0,
+          last: facts.lastEpisodeToAir,
+          next: facts.nextEpisodeToAir,
+          status: facts.status,
+        },
+        now,
+      );
+      return day === null ? [] : [[season.seasonNumber, day] as const];
+    }),
   );
 
   return {

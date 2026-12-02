@@ -212,7 +212,7 @@ describe('the air-day rule (marking-22)', () => {
     );
   });
 
-  it('a season is fully aired only with its count aired and no later episode of it to come', () => {
+  it('a season is fully aired only with its count aired, no later episode of it to come and its finale out', () => {
     fc.assert(
       fc.property(
         fc.integer({ max: 12, min: 0 }),
@@ -228,15 +228,29 @@ describe('the air-day rule (marking-22)', () => {
         ),
         fc.integer({ max: 20_000 * DAY, min: 10_000 * DAY }),
         (episodeCount, airedCount, firstEpisodeNumber, next, now) => {
+          const last = (firstEpisodeNumber ?? 1) + episodeCount - 1;
           const season = {
             airedCount: Math.min(airedCount, episodeCount),
             episodeCount,
             firstEpisodeNumber,
-            next,
+            // its last episode aired the day before, marked the finale
+            last: {
+              airDate: new Date(now - DAY).toISOString().slice(0, 10),
+              episodeNumber: last,
+              episodeType: 'finale' as const,
+              seasonNumber: 2,
+            },
+            next: next && {
+              ...next,
+              ...(next.seasonNumber === 2 &&
+                next.episodeNumber === last && {
+                  episodeType: 'finale' as const,
+                }),
+            },
             seasonNumber: 2,
+            status: 'Returning Series',
           };
           const fully = isSeasonFullyAired(season, now);
-          const last = (firstEpisodeNumber ?? 1) + episodeCount - 1;
           // a date-only air date is midnight UTC: aired from then on
           const nextAired =
             next?.airDate != null && Date.parse(next.airDate) <= now;
@@ -246,7 +260,12 @@ describe('the air-day rule (marking-22)', () => {
               // the next episode to air is another season's, or this one's
               // finale on its day: TMDB's count trails a season still airing
               (next?.seasonNumber !== 2 ||
-                (nextAired && next.episodeNumber <= last)),
+                (nextAired &&
+                  next.episodeNumber <= last &&
+                  // an earlier episode named next: no finale sign, only
+                  // three quiet weeks since it aired end the season
+                  (next.episodeNumber === last ||
+                    Date.parse(next.airDate as string) + 21 * DAY <= now))),
           );
         },
       ),

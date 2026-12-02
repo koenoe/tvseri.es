@@ -440,7 +440,7 @@ type TmdbEpisodeFields = Readonly<{
  * TMDB's `episode_type` (`standard`, `finale`, `mid_season`): only the
  * breaks we show, anything else is standard
  */
-const episodeTypeOf = ({ episode_type: type }: TmdbEpisodeFields) => {
+export const episodeTypeOf = (type: unknown) => {
   return type === 'finale'
     ? ('finale' as const)
     : type === 'mid_season' || type === 'mid-season'
@@ -452,7 +452,7 @@ export function normalizeTvSeriesEpisode(episode: TmdbEpisodeFields) {
   const airDate = episode.air_date
     ? new Date(episode.air_date).toISOString()
     : '';
-  const episodeType = episodeTypeOf(episode);
+  const episodeType = episodeTypeOf(episode.episode_type);
   return {
     airDate,
     description: episode.overview ?? '',

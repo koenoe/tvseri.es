@@ -53,7 +53,7 @@ describe('useLiveUpNext: only its own shows re-render it', () => {
       () => {
         renders += 1;
         return {
-          live: useLiveUpNext(ITEMS, Date.UTC(2026, 10, 12)),
+          live: useLiveUpNext(ITEMS),
           store: useMarkingStoreApi(),
         };
       },
@@ -80,7 +80,7 @@ describe('useLiveUpNext: only its own shows re-render it', () => {
   it('moves on when its own show is marked', () => {
     const { result } = renderHook(
       () => ({
-        live: useLiveUpNext(ITEMS, Date.UTC(2026, 10, 12)),
+        live: useLiveUpNext(ITEMS),
         store: useMarkingStoreApi(),
       }),
       { wrapper },

@@ -2,7 +2,6 @@ import { episodeCode, type UpNextItem } from '@tvseri.es/schemas';
 import {
   episodeMinutes,
   firstEpisodeOf,
-  isSeasonFullyAired,
   lastWatchOf,
   minutesFor,
 } from '@tvseri.es/utils';
@@ -54,7 +53,6 @@ export function lastWatched(view: SeriesBase) {
 export function liveUpNext(
   item: UpNextItem,
   view: SeriesBase | undefined,
-  now: number,
 ): UpNextItem | null {
   if (!view) {
     return item;
@@ -78,22 +76,11 @@ export function liveUpNext(
     (candidate) => candidate.seasonNumber === next.seasonNumber,
   );
   const seasonTotal = season?.episodeCount ?? 0;
-  const upcoming = item.nextToAir;
+  // All out by the overview's one rule (its facts, not this store's counts)
   const seasonFinale =
     season !== undefined &&
     next.episodeNumber === firstEpisodeOf(season) + seasonTotal - 1 &&
-    isSeasonFullyAired(
-      {
-        ...season,
-        airedCount: inSeason.length,
-        next: upcoming && {
-          airDate: upcoming.airDate,
-          episodeNumber: upcoming.episode,
-          seasonNumber: upcoming.season,
-        },
-      },
-      now,
-    );
+    (item.allOutSeasons?.includes(next.seasonNumber) ?? false);
   const first = season ? firstEpisodeOf(season) : 1;
   const last = lastWatched(view);
   // Time by the overview's rule (each episode's own runtime), from the

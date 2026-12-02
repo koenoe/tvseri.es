@@ -73,7 +73,7 @@ export {
   minutesFor,
   resolveSeasonMinutes,
 } from './runtime/minutesFor';
-export { hasAiredAt, isSeasonFullyAired } from './series/aired';
+export { allOutDay, hasAiredAt } from './series/aired';
 export {
   episodeNumbersOf,
   firstEpisodeNumbers,

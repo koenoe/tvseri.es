@@ -32,7 +32,7 @@ type Props = Readonly<{
  * its art dims, and a beat later the next one comes (`useFinishHold`).
  */
 export default function LiveOwnerHero({ art, empty, items, now }: Props) {
-  const live = useLiveUpNext(items, now);
+  const live = useLiveUpNext(items);
   const head = useUpNextTitle(live[0]);
   const { finishing, shown: item } = useFinishHold(head);
   if (!item) {

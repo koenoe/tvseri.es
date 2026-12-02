@@ -141,6 +141,9 @@ export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
       code: codeOf(next),
       episode: next.episode,
       ...(bounds.first === 1 ? {} : { firstEpisodeNumber: bounds.first }),
+      allOutSeasons: [...state.airedInFull.keys()]
+        .filter((season) => season >= next.season)
+        .sort((a, b) => a - b),
       isLatest:
         latest?.seasonNumber === next.season &&
         latest.episodeNumber === next.episode,
@@ -243,20 +246,24 @@ const isOutNow = (latest: NonNullable<ShowState['latest']>, now: number) =>
   now - Date.parse(latest.airDate) <= OUT_NOW_DAYS * DAY_MS;
 
 /**
- * The season that finished airing within the last 14 days and has 3+
+ * The season that became all out within the last 14 days and has 3+
  * unwatched episodes: its last episode is the latest to air.
  */
 const completeSeason = (state: ShowState, now: number) => {
   const latest = state.latest;
-  if (!latest || !state.airedInFull.has(latest.season)) {
+  const allOut = latest && state.airedInFull.get(latest.season);
+  if (!latest || !allOut) {
     return null;
   }
   const isLast =
     latest.episode === seasonBounds(state.facts.seasons, latest.season).last;
+  // Out now from the day it became all out (three quiet weeks after its
+  // last episode, when nothing else said so)
+  const done = { ...latest, airDate: allOut };
   return isLast &&
-    isOutNow(latest, now) &&
+    isOutNow(done, now) &&
     seasonToWatch(state, latest.season) >= CATCHING_UP_MIN
-    ? latest
+    ? done
     : null;
 };
 

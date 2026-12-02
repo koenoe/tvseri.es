@@ -5,6 +5,12 @@ export type SeriesFactsEpisode = Readonly<{
   episodeNumber: number;
   runtime: number | null;
   seasonNumber: number;
+  /**
+   * TMDB's mark, when it has one: the season's (or show's) finale, or the
+   * last before a mid-season break. Absent from facts cached before it was
+   * read (they refresh within a day)
+   */
+  episodeType?: 'finale' | 'mid-season';
 }>;
 
 /**

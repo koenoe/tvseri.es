@@ -288,6 +288,12 @@ export type UpNextItem = Readonly<{
   seasonRuntimes?: ReadonlyArray<number>;
   /** The next episode is the season's last and all aired: "Season finale" */
   seasonFinale: boolean;
+  /**
+   * This season and the later ones that are all out by the one rule
+   * (`isSeasonFullyAired`), so a client says "Season finale" after a mark
+   * without the facts. Absent from older answers: no finale then.
+   */
+  allOutSeasons?: ReadonlyArray<number>;
   /** The next episode still to air: "Next Sun Nov 15", else "Next season TBA" when `nextSeasonTba` */
   nextToAir: Readonly<{
     season: number;

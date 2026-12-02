@@ -68,7 +68,7 @@ export default function ContinueWatching({
   second = null,
   username,
 }: Props) {
-  const live = useLiveUpNext(serverItems, now);
+  const live = useLiveUpNext(serverItems);
   // a show your mark finished holds a beat before the next (or the end);
   // meanwhile the row is drawn as it was, the next show still in the lane
   const { finishing, shown: head } = useFinishHold(live[0]);

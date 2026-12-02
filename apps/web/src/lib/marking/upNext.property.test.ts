@@ -8,7 +8,7 @@ import {
   markedIn,
   seasonCountsOf,
 } from './progress';
-import { NOW, progressBase } from './testing/arbitraries';
+import { progressBase } from './testing/arbitraries';
 import type { EpisodeRef, SeriesBase } from './types';
 import { liveUpNext } from './upNext';
 
@@ -82,9 +82,9 @@ describe('liveUpNext (marking-34)', () => {
     fc.assert(
       fc.property(scenario, ({ anchor, runtimes, view }) => {
         const item = itemFor(anchor, runtimes, view);
-        expect(liveUpNext(item, undefined, NOW)).toBe(item);
+        expect(liveUpNext(item, undefined)).toBe(item);
         const isMarked = markedIn(view);
-        const live = liveUpNext(item, view, NOW);
+        const live = liveUpNext(item, view);
         if (!isMarked(item.code)) {
           // an unmarked anchor (Undo moves it back) is the server's item
           expect(live).toBe(item);
@@ -135,7 +135,7 @@ describe('liveUpNext (marking-34)', () => {
           expect(next.timeLeftMinutes).toBeNull();
         }
         // pure: the page's clock, never its own
-        expect(liveUpNext(item, view, NOW)).toEqual(next);
+        expect(liveUpNext(item, view)).toEqual(next);
       }),
     );
     expect(now).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe('liveUpNext (marking-34)', () => {
           skipped: view.skipped.filter((each) => each !== code),
           watched,
         };
-        expect(liveUpNext(item, undone, NOW)).toBe(item);
+        expect(liveUpNext(item, undone)).toBe(item);
       }),
     );
   });

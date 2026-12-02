@@ -1,6 +1,7 @@
 import type { ListItemFacts, Overview, TvSeries } from '@tvseri.es/schemas';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
+import { providerInputs } from './settings/providerInput.ts';
 import { calendarOf } from './user-profile/calendar.ts';
 import {
   heavyCircle,
@@ -432,17 +433,17 @@ export const routes: readonly StubRoute[] = [
     // The list saved, as the API answers it (it builds each logo itself)
     handle: (request) =>
       withViewer(request, (viewer) => {
-        const sent = (request.body as { watchProviders?: unknown } | null)
-          ?.watchProviders;
+        const sent = providerInputs(request.body);
+        if (!sent) {
+          return fail(400, 'Invalid body');
+        }
         const known = Object.values(PROVIDERS);
         return ok({
           ...PEOPLE[viewer].user,
-          watchProviders: Array.isArray(sent)
-            ? sent.map((provider: { id: number }) => ({
-                ...provider,
-                logo: known.find((p) => p.id === provider.id)?.logo ?? '',
-              }))
-            : PEOPLE[viewer].user.watchProviders,
+          watchProviders: sent.map((provider) => ({
+            ...provider,
+            logo: known.find((p) => p.id === provider.id)?.logo ?? '',
+          })),
         });
       }),
     method: 'PUT',

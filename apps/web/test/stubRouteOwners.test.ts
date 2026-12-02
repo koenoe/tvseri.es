@@ -90,4 +90,24 @@ describe("the stub's viewer routes", () => {
       expect(ids[list]).toEqual(expect.arrayContaining([...profile[list]]));
     }
   });
+
+  // the stub kept a service the API refuses (no logo path), so a page
+  // could pass against the stub and fail against the API
+  it('refuse a saved service without its logo path, as the API does', async () => {
+    const save = (provider: Record<string, unknown>) =>
+      answer(routes, {
+        body: { watchProviders: [provider] },
+        headers: { authorization: token },
+        method: 'PUT',
+        path: '/me/watch-providers',
+        query: new URLSearchParams(),
+      });
+    expect((await save({ id: 8, name: 'Netflix' }))?.status).toBe(400);
+    const saved = await save({
+      id: 8,
+      logoPath: '/st_prov_netflix.png',
+      name: 'Netflix',
+    });
+    expect(saved?.status ?? 200).toBe(200);
+  });
 });

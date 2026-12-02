@@ -1,0 +1,49 @@
+import { expect, type Page, type Request } from '@playwright/test';
+
+import { untilStable } from './viewport';
+
+/** The page's fetches: RSC prefetches and renders, API reads, server actions */
+const isFetch = (request: Request) =>
+  request.resourceType() === 'fetch' || request.resourceType() === 'xhr';
+
+/** A server action: the page's writes */
+export const isAction = (request: Request) =>
+  request.method() === 'POST' && 'next-action' in request.headers();
+
+/**
+ * Watches the page's requests that `match` from now on (call it before the
+ * navigation or action whose requests matter). `settled()` waits for the
+ * state a check needs: every one sent has answered (at least `atLeast`
+ * sent), and none has started for 500ms. Unlike `networkidle`, an image or
+ * a stream that stays open doesn't count, and the wait names what it waits
+ * for.
+ */
+export function watchRequests(page: Page, match = isFetch) {
+  const open = new Set<Request>();
+  let sent = 0;
+  page.on('request', (request) => {
+    if (match(request)) {
+      open.add(request);
+      sent += 1;
+    }
+  });
+  const close = (request: Request) => {
+    open.delete(request);
+  };
+  page.on('requestfinished', close);
+  page.on('requestfailed', close);
+  return {
+    async settled({ atLeast = 0 }: Readonly<{ atLeast?: number }> = {}) {
+      await expect
+        .poll(() => sent >= atLeast && open.size === 0, {
+          message: 'the page’s requests never all answered',
+        })
+        .toBe(true);
+      await untilStable(async () => [sent, open.size], {
+        message: 'the page kept sending requests',
+        quietMs: 500,
+      });
+      expect(open.size, 'a request was still open').toBe(0);
+    },
+  };
+}

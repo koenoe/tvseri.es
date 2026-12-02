@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { expectHydrated } from './helpers';
+import { isAction, watchRequests } from './helpers/network';
 import { markWatched, signInAs } from './helpers/session';
 import { fontsSettled, phoneScrollbars } from './helpers/viewport';
 
@@ -233,6 +234,7 @@ test.describe('controls never slide under the pointer', () => {
       await markWatched('nina', 920_004, 1, [3, 4]);
       await openWall(page, 920_004, [3, 4]);
       await expect(page.locator('header .animate-pulse')).toHaveCount(0);
+      const writes = watchRequests(page, isAction);
       const release = how === 'tap while out' ? await holdActions(page) : null;
       const pill = page
         .getByRole('button', { name: /^Mark S01E01 watched/ })
@@ -260,8 +262,8 @@ test.describe('controls never slide under the pointer', () => {
         'data-episode-tile',
         'S01E02',
       );
-      // what the server saved: E1 only
-      await page.waitForLoadState('networkidle');
+      // what the server saved, once the write answered: E1 only
+      await writes.settled({ atLeast: 1 });
       await openWall(page, 920_004, [1, 3, 4]);
       await expect(page.locator('[data-focus-layout]')).toHaveAttribute(
         'data-episode-tile',

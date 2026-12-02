@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { expectHydrated } from '../helpers';
 import { signInAs } from './session';
 
 /**
@@ -29,9 +30,11 @@ export function remoteTouchSuite() {
       await page.goto('/u/alex/library/watchlist');
       const tile = page.locator('[data-slot="library-grid"] ul > li').first();
       await expect(tile).toBeVisible();
-      await page.waitForLoadState('networkidle');
-      await holdLateChunks(page, 250);
       const more = tile.getByRole('button', { name: /^More actions for/ });
+      // the page's own code is in (the ⋯ is hydrated): only the Remote's,
+      // which the tap asks for, comes late
+      await expectHydrated(more);
+      await holdLateChunks(page, 250);
       const name = (await more.getAttribute('aria-label')) ?? '';
       await more.tap();
       const sheet = page.getByRole('dialog', {

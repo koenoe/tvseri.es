@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { PHONE_BAR_HEIGHT } from '../../src/components/header/phoneBar';
 import type { Box } from './parity';
 import { signInAs } from './session';
-import { untilStable } from './viewport';
+import { layoutSettled, untilStable } from './viewport';
 
 /** The middle of the part of `box` on screen below the fixed phone bar */
 function visibleMiddle(page: Page, box: Box): number {
@@ -27,7 +27,8 @@ export function sliceTapSuite({ mouse = true } = {}) {
     await favourites.scrollIntoViewIfNeeded();
     const slices = favourites.locator('[data-open]');
     await expect(slices.first()).toHaveAttribute('data-open', 'true');
-    await page.waitForLoadState('networkidle');
+    // the taps aim at where the slices are: their pictures in, the page still
+    await layoutSettled(page);
     return slices;
   };
 

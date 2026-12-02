@@ -9,7 +9,12 @@ import {
   SHIFT_OBSERVER,
 } from './parity';
 import { type StubViewer, signInAs } from './session';
-import { fontsSettled, phoneScrollbars, untilStable } from './viewport';
+import {
+  fontsSettled,
+  layoutSettled,
+  phoneScrollbars,
+  untilStable,
+} from './viewport';
 
 /**
  * Placeholder parity: a Suspense fallback must occupy the box of what
@@ -146,8 +151,7 @@ export async function measureNoScriptParity(
     // a repeated slot (a grid's tiles) is measured by its first
     await expect(page.locator(`[data-slot="${slot}"]`).first()).toBeVisible();
   }
-  await page.waitForLoadState('networkidle');
-  await fontsSettled(page);
+  await layoutSettled(page);
   const readSlots = () => page.evaluate(rects, ['slot', slotNames] as const);
   await untilStable(readSlots, { message: 'the content kept moving' });
   const slots = await readSlots();

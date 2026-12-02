@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
 
 /**
@@ -35,19 +36,21 @@ const countTrayRequests = (page: Page) => {
 };
 
 /**
- * The page has loaded, hydrated and gone idle: the moment the admin island
- * preloads the choices and the tray (`whenIdle`), so any request it would
- * send has been sent, and has finished, by then.
+ * The page has hydrated (the header's username slot is drawn) and gone
+ * idle after it: the moment the admin island preloads the choices and the
+ * tray (`whenIdle`, an idle callback asked for at hydration, so before this
+ * one); then every fetch the page sent (`fetches`, watched from before the
+ * load) has answered, so any request the island would send was counted.
  */
-async function settled(page: Page) {
-  await page.waitForLoadState('networkidle');
+async function settled(page: Page, fetches: ReturnType<typeof watchRequests>) {
+  await expect(page.locator('header [data-viewer-pending]')).toHaveCount(0);
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
         requestIdleCallback(() => resolve(), { timeout: 4000 });
       }),
   );
-  await page.waitForLoadState('networkidle');
+  await fetches.settled();
 }
 
 // The picks are shared state (a save is "for everyone"), so these tests run
@@ -68,8 +71,9 @@ test('a regular viewer never gets the tray or its requests', async ({
 }) => {
   await signInAs(context, 'alex');
   const sent = countTrayRequests(page);
+  const fetches = watchRequests(page);
   await page.goto(`${SHOW}?images`);
-  await settled(page);
+  await settled(page, fetches);
   await expect(tray(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Hero images/ })).toHaveCount(
     0,
@@ -85,8 +89,9 @@ test('an admin’s page view reads no image choices until the Remote’s Admin r
 }) => {
   await signInAs(context, 'sam');
   const sent = countTrayRequests(page);
+  const fetches = watchRequests(page);
   await page.goto(SHOW);
-  await settled(page);
+  await settled(page, fetches);
   expect(sent.requests).toBe(0);
   await page.locator('main').hover();
   // no hover chip beside the hero's buttons

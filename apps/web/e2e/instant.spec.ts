@@ -2,6 +2,7 @@ import { instant } from '@next/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 import { afterRelease } from './helpers/instantRelease';
+import { watchRequests } from './helpers/network';
 
 /**
  * `instant()` gates dynamic data: what is asserted inside the callback must be
@@ -72,7 +73,8 @@ test.describe('home (/)', () => {
 });
 
 test.describe('show page (/{id}/{slug})', () => {
-  const watchHistory = /open watch history/;
+  const actions = (page: Page) =>
+    page.getByRole('button', { name: 'More actions for The Bear' });
 
   test('is instant on an initial page load', async ({ page, baseURL }) => {
     await instant(
@@ -92,18 +94,16 @@ test.describe('show page (/{id}/{slug})', () => {
         await expect(
           page.locator('[data-episode-tile="S01E01"]').first(),
         ).toBeVisible();
-        // The viewer's progress line is a hole: not in the static shell.
-        await expect(
-          page.getByRole('button', { name: watchHistory }),
-        ).toHaveCount(0);
+        // The viewer's controls are a hole: not in the static shell (signed
+        // out they are the actions; the progress line never draws)
+        await expect(actions(page)).toHaveCount(0);
       },
       { baseURL },
     );
-    // The viewer's holes fill in afterwards (signed out: the actions, no
-    // personal progress line).
-    await expect(
-      page.getByRole('button', { name: 'More actions for The Bear' }).first(),
-    ).toBeVisible({ timeout: afterRelease() });
+    // The viewer's holes fill in afterwards
+    await expect(actions(page).first()).toBeVisible({
+      timeout: afterRelease(),
+    });
   });
 
   test('is instant on a client navigation from another show', async ({
@@ -134,12 +134,13 @@ test.describe('show page (/{id}/{slug})', () => {
   test('a poster a mouse rests on opens the show whole, not its skeleton', async ({
     page,
   }) => {
+    const fetches = watchRequests(page);
     await page.goto('/1396/breaking-bad');
     const poster = page.getByRole('link', { name: 'The Bear' });
     await poster.scrollIntoViewIfNeeded();
     await expect(poster).toBeVisible();
     // the poster's own prefetch in view (the show's shell) is in
-    await page.waitForLoadState('networkidle');
+    await fetches.settled();
     await instant(page, async () => {
       // A mouse resting on a show's tile (150ms, useLinkIntent) asks for
       // the show's own page: a per-link prefetch, let through under the
@@ -163,8 +164,8 @@ test.describe('show page (/{id}/{slug})', () => {
       await expect(page.getByTestId('show-skeleton')).toHaveCount(0);
     });
     // the viewer's holes fill in after the lock
-    await expect(
-      page.getByRole('button', { name: 'More actions for The Bear' }).first(),
-    ).toBeVisible({ timeout: afterRelease() });
+    await expect(actions(page).first()).toBeVisible({
+      timeout: afterRelease(),
+    });
   });
 });

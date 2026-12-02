@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { CLS_LIMIT, readShifts, SHIFT_OBSERVER } from './helpers/parity';
 import { VIEWPORTS } from './helpers/placeholders';
 import { signInAs } from './helpers/session';
-import { fontsSettled, untilStable } from './helpers/viewport';
+import { layoutSettled, untilStable } from './helpers/viewport';
 
 /**
  * What changes on Discover after the first paint: the hub and an index
@@ -20,8 +20,9 @@ async function settle(page: Page) {
   await expect(page.locator('[data-placeholder]:visible')).toHaveCount(0, {
     timeout: 30_000,
   });
-  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
-  await fontsSettled(page);
+  // the fonts in, the images done and the size still (no `networkidle`:
+  // the page prefetches its links long after it stopped changing)
+  await layoutSettled(page);
   // a late shift: the page has stopped growing (the footer is the last thing
   // that can move)
   await untilStable(

@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { PREFETCH_FETCH_LIMIT } from '../src/components/ui/tile/prefetchBudget';
 import { afterRelease } from './helpers/instantRelease';
+import { watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
 import { spotlightPill } from './helpers/spotlightDots';
 
@@ -62,6 +63,7 @@ test('a resting mouse opens the Spotlight show whole after the budget ran out', 
   page,
 }) => {
   await signInAs(context, 'alex');
+  const fetches = watchRequests(page);
   await page.goto('/');
   const spotlight = page.getByRole('region', { name: 'Trending spotlight' });
   // the slide must stay while the test rests on it
@@ -70,7 +72,10 @@ test('a resting mouse opens the Spotlight show whole after the budget ran out', 
     .getByRole('group', { name: /^1 of 10: / })
     .getByRole('link', { name: 'Pluribus' });
   await expect(title).toHaveAttribute('href', PATH);
-  await page.waitForLoadState('networkidle');
+  // hydrated (the budget counts from then), and the page's own prefetches
+  // are in
+  await expect(page.locator('header [data-viewer-pending]')).toHaveCount(0);
+  await fetches.settled();
   await exhaustBudget(page);
 
   const prefetched = page.waitForResponse((response) =>

@@ -10,6 +10,7 @@ import {
 } from '@playwright/test';
 
 import { open } from '../helpers';
+import { watchRequests } from './network';
 import { signInAs } from './session';
 
 /** Tab from Home through the signed-in menu, the header, and round to Home */
@@ -194,6 +195,7 @@ export function menuSuite(cases: ReadonlyArray<MenuCase>): void {
           .click();
         await expect(page).toHaveURL(/\/$/);
         await expect(menu(page)).toBeHidden();
+        const fetches = watchRequests(page);
         await page.goBack();
         await expect(page).toHaveURL(/\/discover$/);
         // WebKit cancels a traversal started while the router still restores
@@ -202,7 +204,8 @@ export function menuSuite(cases: ReadonlyArray<MenuCase>): void {
         // while a traversal is on its way goes past /privacy to the tab's
         // blank page and stays there.
         await expect(page.getByTestId('route-discover')).toBeVisible();
-        await page.waitForLoadState('networkidle');
+        // and what the router asked for to restore it has answered
+        await fetches.settled();
         await expect(async () => {
           await page.goBack().catch((error: unknown) => {
             if (!/canceled/i.test(String(error))) {

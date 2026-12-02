@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { watchRequests } from './helpers/network';
 import { setLibraryHint, signInAs, stubFault } from './helpers/session';
 
 /**
@@ -85,6 +86,7 @@ test.describe('at 1440', () => {
 
   test('Try again brings the row back after a failure', async ({ page }) => {
     await stubFault('kit', { includes: OVERVIEW, mode: '500', times: 1 });
+    const fetches = watchRequests(page);
     await page.goto('/');
     await expect(failed(page)).toBeVisible();
     // Try again refreshes the whole page in one transition: the row comes
@@ -93,7 +95,7 @@ test.describe('at 1440', () => {
     // (a dozen RSC renders) and the refresh would queue behind them: click
     // once they are done, and give the refresh a page load's time (on a
     // shared machine it ran up to 5s, the default for one assertion)
-    await page.waitForLoadState('networkidle');
+    await fetches.settled();
     await failed(page).getByRole('button', { name: 'Try again' }).click();
     await expect(row(page)).toBeVisible({ timeout: PAGE_LOAD });
     await expect(failed(page)).toHaveCount(0);

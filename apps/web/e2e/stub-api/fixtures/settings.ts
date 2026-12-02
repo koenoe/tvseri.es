@@ -13,6 +13,7 @@ import {
   requireSettingsViewer,
   type SettingsViewer,
 } from './settings/http.ts';
+import { providerInputs } from './settings/providerInput.ts';
 import {
   allSettingsUsers,
   meOf,
@@ -177,16 +178,15 @@ export const ACCOUNT_ROUTES: readonly StubRoute[] = [
   },
   {
     handle: me(({ body }, { state }) => {
-      if (!isRecord(body) || !Array.isArray(body.watchProviders)) {
+      const sent = providerInputs(body);
+      if (!sent) {
         return fail(400, 'Invalid body');
       }
       // As the API does: it builds each logo itself (clients send the path)
       const known = [...providersFor('GB'), ...providersFor('DE')];
       state.user = {
         ...state.user,
-        watchProviders: (
-          body.watchProviders as NonNullable<User['watchProviders']>
-        ).map((provider) => ({
+        watchProviders: sent.map((provider) => ({
           ...provider,
           logo: known.find((p) => p.id === provider.id)?.logo ?? '',
         })),

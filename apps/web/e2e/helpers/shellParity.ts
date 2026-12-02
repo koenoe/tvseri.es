@@ -9,7 +9,12 @@ import {
   readShifts,
   SHIFT_OBSERVER,
 } from './parity';
-import { fontsSettled, phoneScrollbars, untilStable } from './viewport';
+import {
+  fontsSettled,
+  layoutSettled,
+  phoneScrollbars,
+  untilStable,
+} from './viewport';
 
 /** No viewport set (a context without one): treated as not a phone */
 const NO_VIEWPORT_WIDTH = 1280;
@@ -219,12 +224,10 @@ export async function measureParity(
   await expect
     .poll(() => visiblePlaceholders(page), { timeout: afterRelease() })
     .toBe(0);
-  // Some pages keep a request open (images that never load on the rig):
-  // wait for quiet, but not for ever.
-  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
-  // The footer is the last thing that can move: read once the content and
-  // the document's height have held still (a late shift is counted).
-  await fontsSettled(page);
+  // The fonts in and the images done, the page's size still; then the
+  // footer, the last thing that can move: read once the content and the
+  // document's height have held still (a late shift is counted).
+  await layoutSettled(page);
   await untilStable(
     async () => [
       await readBoxes(page, 'data-slot'),

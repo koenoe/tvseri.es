@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { isAction, watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
 import { progress } from './helpers/showPage';
 
@@ -41,6 +42,7 @@ test('a mark survives going Home and pressing Back, with no console or hydration
   page,
 }) => {
   const errors = collectErrors(page);
+  const writes = watchRequests(page, isAction);
   await page.goto(SHOW);
   await expect(progress(page)).toContainText('21 watched');
 
@@ -51,7 +53,8 @@ test('a mark survives going Home and pressing Back, with no console or hydration
   await page.keyboard.press('n');
   await expect(progress(page)).toContainText('22 watched');
   // The write has settled on the server before we leave.
-  await page.waitForLoadState('networkidle');
+  await writes.settled({ atLeast: 1 });
+  const fetches = watchRequests(page);
 
   await page.getByRole('link', { name: 'tvseri.es home' }).first().click();
   await page.waitForURL((url) => url.pathname === '/');
@@ -59,8 +62,9 @@ test('a mark survives going Home and pressing Back, with no console or hydration
   await page.waitForURL((url) => url.pathname === SHOW);
 
   await expect(progress(page)).toContainText('22 watched');
-  // And it stays: the effects the preserved page re-runs come after paint.
-  await page.waitForLoadState('networkidle');
+  // And it stays: the effects the preserved page re-runs come after paint,
+  // and what they read has answered.
+  await fetches.settled();
   await expect(progress(page)).toContainText('22 watched');
   expect(errors).toEqual([]);
 });

@@ -82,9 +82,22 @@ if (slow) {
 
 const slowLaunch = slow ? { executablePath: clamp } : {};
 
+/**
+ * The fixtures' TMDB-shaped image URLs (so the CSP and the TMDB loader
+ * treat them as the real thing) never load in tests: they fail at once
+ * here instead of going out to TMDB, which made a run hang on the network
+ * and depend on it. A spec that needs one to load answers it itself
+ * (`context.route`, `helpers/png.ts`): routes run before the lookup.
+ */
+const NO_TMDB = '--host-resolver-rules=MAP image.tmdb.org ~NOTFOUND';
+
 const chromium = {
   ...devices['Desktop Chrome'],
-  launchOptions: { ...classicLaunch, ...slowLaunch },
+  launchOptions: {
+    ...classicLaunch,
+    ...slowLaunch,
+    args: ['args' in classicLaunch ? classicLaunch.args : [], NO_TMDB].flat(),
+  },
 };
 
 /**

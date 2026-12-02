@@ -27,7 +27,7 @@ const show = (
 const NETFLIX = { id: 213, name: 'Netflix' };
 
 describe('byExpectedReturn', () => {
-  it('sorts on the estimate’s centre: due and overdue first (latest first), then soonest, then no estimate (latest finished first)', () => {
+  it('sorts on the estimate’s centre: due and overdue first (latest first: board 1’s first five), then soonest, then no estimate (latest finished first)', () => {
     const shows = [
       show(
         'ted-lasso',
@@ -45,7 +45,14 @@ describe('byExpectedReturn', () => {
         network: { id: 999_999, name: 'New' },
       }),
       // yearly in November: due last month, late
-      show('landman', ['2024-11-17', '2025-11-16']),
+      show('landman', ['2024-11-17', '2025-11-16'], { finishedAt: 50 }),
+      // one season on Sky Atlantic: Nov 2024 + 24, due last month too
+      show('jackal', ['2024-11-07'], {
+        finishedAt: 40,
+        network: { id: 1063, name: 'Sky Atlantic' },
+      }),
+      // Sep 2024 + 26 months: due in October
+      show('sherwood', ['2022-06-13', '2024-08-25']),
       // its rhythm says this month, though its words start next month
       show('white-lotus', ['2021-07-11', '2022-10-30', '2025-02-16']),
       show('shrinking', ['2023-01-26', '2024-10-15', '2026-01-27']),
@@ -73,6 +80,8 @@ describe('byExpectedReturn', () => {
     expect(byExpectedReturn(shows, NOW).map((item) => item.id)).toEqual([
       'white-lotus',
       'landman',
+      'jackal',
+      'sherwood',
       'tokyo-swindlers',
       'january-favourite',
       'apprentice',

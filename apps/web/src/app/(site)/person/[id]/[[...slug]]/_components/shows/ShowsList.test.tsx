@@ -95,6 +95,42 @@ describe('the Shows heading’s one count', () => {
 });
 
 describe('the self credits fold', () => {
+  // the open state is kept per person (`filterStore`): one each
+  const withSelf = (all: number) =>
+    render(
+      <ShowsList
+        counts={{ all, crew: 0, guest: 0, series: all }}
+        personId={100 + all}
+        self={{ count: 3, label: 'As himself' }}
+        titleId="t"
+      >
+        <ul />
+      </ShowsList>,
+    );
+
+  it('is there under a list that shows whole, with no Show all to open first', () => {
+    withSelf(8);
+    expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
+    const fold = screen.getByRole('button', { name: /As himself/ });
+    expect(fold.className).not.toContain('hidden');
+  });
+
+  it('is there on desktop, where nine rows show whole; a phone opens the list first', () => {
+    withSelf(9);
+    // three hidden: only a phone folds, so only a phone waits for Show all
+    const fold = screen.getByRole('button', { name: /As himself/ });
+    expect(fold.className).toContain('max-lg:hidden');
+    fireEvent.click(screen.getByRole('button', { name: /^Show all/ }));
+    expect(fold.className).not.toContain('hidden');
+  });
+
+  it('waits behind Show all where the list folds everywhere', () => {
+    withSelf(10);
+    expect(screen.queryByRole('button', { name: /As himself/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Show all/ }));
+    expect(screen.getByRole('button', { name: /As himself/ })).toBeTruthy();
+  });
+
   it('is the whole section for someone who only appears as themselves', () => {
     render(
       <ShowsList

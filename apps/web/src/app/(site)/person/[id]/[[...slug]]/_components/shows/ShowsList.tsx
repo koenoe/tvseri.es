@@ -91,10 +91,13 @@ FilterPill.displayName = 'FilterPill';
 
 /** "As himself": the self credits, loaded when opened; they fold in once they arrive */
 function SelfFold({
+  className,
   count,
   label,
   personId,
 }: Readonly<{
+  /** `max-lg:hidden` while a phone still folds the list above it */
+  className?: string;
   count: number;
   label: string;
   personId: number;
@@ -123,13 +126,15 @@ function SelfFold({
       });
     }
   }, [pending, personId, rows]);
+  const toggleClasses = cn(TOGGLE_BUTTON, className);
+  const foldClasses = cn(SELF_FOLD, className);
   return (
     <>
       <button
         aria-busy={pending}
         aria-controls={shown ? id : undefined}
         aria-expanded={open}
-        className={TOGGLE_BUTTON}
+        className={toggleClasses}
         onClick={toggle}
         type="button"
       >
@@ -143,7 +148,7 @@ function SelfFold({
       </button>
       <AnimatePresence initial={false}>
         {shown ? (
-          <FoldPresence className={SELF_FOLD} key="self">
+          <FoldPresence className={foldClasses} key="self">
             <div className={SELF_LIST} data-filter="all" id={id}>
               {rows.map((row) => (
                 <ShowRow key={row.id} personId={personId} row={row} />
@@ -194,6 +199,10 @@ export default function ShowsList({
   // something behind Show all, with no filter and no "0" over an empty list
   const selfOnly = counts.all === 0;
   const count = selfOnly ? undefined : rows;
+  // the self credits follow the whole list: wherever it shows whole (no
+  // Show all there, `lib/fold`) or once it is open
+  const selfShown = open || selfOnly || fold !== 'all';
+  const selfPhone = open || selfOnly ? undefined : phoneOnly && 'max-lg:hidden';
 
   return (
     <>
@@ -217,8 +226,13 @@ export default function ShowsList({
       >
         {children}
       </div>
-      {(open || selfOnly) && self.count > 0 ? (
-        <SelfFold count={self.count} label={self.label} personId={personId} />
+      {selfShown && self.count > 0 ? (
+        <SelfFold
+          className={selfPhone}
+          count={self.count}
+          label={self.label}
+          personId={personId}
+        />
       ) : null}
       {fold === 'none' ? null : (
         <ExpandButton

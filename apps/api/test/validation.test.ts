@@ -1,3 +1,7 @@
+import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
+import { WatchProviderSchema } from '@tvseri.es/schemas';
+import { CONNECTION_PROVIDERS } from '@tvseri.es/utils';
+import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import { request } from './request';
@@ -19,6 +23,15 @@ const batchItem = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('schema bounds', () => {
+  it('the services the API writes itself pass the provider bounds (GET /me parses them)', () => {
+    for (const provider of [
+      PLEX_WATCH_PROVIDER,
+      ...Object.values(CONNECTION_PROVIDERS),
+    ]) {
+      expect(v.safeParse(WatchProviderSchema, provider).success).toBe(true);
+    }
+  });
+
   it('only accepts slug usernames', async () => {
     seedUser();
     const bad = await request('/me', {
@@ -89,6 +102,22 @@ describe('schema bounds', () => {
         tvSeries: { ...batchItem().tvSeries, title: 'x'.repeat(1001) },
       }),
       batchItem({ watchedAt: Date.UTC(1999, 0, 1) }),
+      batchItem({
+        watchProvider: {
+          id: 8,
+          logo: '',
+          logoPath: '/n.jpg',
+          name: 'x'.repeat(101),
+        },
+      }),
+      batchItem({
+        watchProvider: {
+          id: 8,
+          logo: '',
+          logoPath: 'https://x.test/n.jpg',
+          name: 'Netflix',
+        },
+      }),
     ];
     for (const item of cases) {
       const response = await request(`/user/${USER_ID}/watched/batch`, {

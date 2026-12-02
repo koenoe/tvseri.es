@@ -174,19 +174,19 @@ export const CONTINUE_RESERVE =
   'min-h-[590px] md:min-h-[822px] lg:min-h-[420px]';
 
 /**
- * Continue watching: held for a signed-in viewer (shown before the first
- * paint, `viewerHintsScript`), nothing for everyone else; the section's own
- * layout with ghosts where its data lands (`personal/ContinueGhost.tsx`). A
- * new viewer (an empty library on this browser, `data-home="new"`,
- * `htmlHints.ts`) gets Get started instead.
+ * Continue watching's slot: what it drew on the viewer's last visit here
+ * (`data-home-slot`, `htmlHints.ts`; else as their library says), shown
+ * before the first paint: Continue watching (the section's own layout with
+ * ghosts where its data lands, `personal/ContinueGhost.tsx`), Get started,
+ * or nothing (an empty Up next, and everyone signed out).
  */
 export function ContinueSkeleton() {
   return (
     <>
-      <div className="hidden [html[data-home=member]_&]:block">
+      <div className="hidden [html[data-home-slot=continue]_&]:block">
         <ContinueGhost />
       </div>
-      <div className="hidden [html[data-home=new]_&]:block">
+      <div className="hidden [html[data-home-slot=get-started]_&]:block">
         <GetStartedGhost />
       </div>
     </>

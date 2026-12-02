@@ -9,14 +9,13 @@ import RowHeader from '@/components/ui/row/RowHeader';
 import RowLink from '@/components/ui/row/RowLink';
 import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
 import profilePath from '@/lib/routing/profilePath';
-
+import HomeHint from './HomeHint';
 import {
   THIS_WEEK_ID,
   THIS_WEEK_SUBTITLE,
   THIS_WEEK_TITLE,
   THIS_WEEK_TITLE_ID,
 } from './thisWeekLayout';
-import WeekHint from './WeekHint';
 import WeekTickets from './WeekTickets';
 
 const RAIL_ID = `${THIS_WEEK_ID}-rail`;
@@ -69,7 +68,7 @@ export default function ThisWeekRow({
         />
       </RowHeader>
       <WeekTickets railId={RAIL_ID} tickets={tickets} />
-      <WeekHint empty={false} />
+      <HomeHint weekEmpty={false} />
       <RowScrollRestore railId={RAIL_ID} restoreKey={THIS_WEEK_ID} />
     </RowFrame>
   );

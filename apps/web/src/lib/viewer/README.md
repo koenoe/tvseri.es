@@ -8,6 +8,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
   - **signed in**: a stylesheet that shows signed-in-only space, and on a profile the owner's or a visitor's placeholders;
   - `applyHtmlHints` (`htmlHints.ts`) on `<html>`:
     - `data-home`: Home's new or member layout;
+    - `data-home-slot`: what Continue watching's slot drew on the viewer's last visit here (Continue watching, Get started or nothing), so its placeholder matches;
     - `data-home-week`: Home's This week for you holds no space when it was empty on the viewer's last visit here;
     - `data-show-prompt`: whether the "Seen it before?" prompt applies;
     - `data-stats-year`: whether the year is finished, so it has a Share row;
@@ -22,7 +23,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
 
 - **Cosmetic only.** The cookie and storage are readable and writable by the user. Nothing is ever authorised or hidden for privacy on a hint; the server decides that.
 - **Self-contained.** The script embeds the functions with `.toString()`, so `applyHtmlHints`, `applyRegionHint` and friends must not reference anything outside themselves.
-- **One way in and out.** Everything else that keeps a hint (circle, prompt, Plex, week, library, the history sheet's mode) reads and writes it through `hintStorage.ts`: `{ …body, u, v }`, checked against a schema on the way in. The script's own read is a cut-down copy of it, for the reason above.
+- **One way in and out.** Everything else that keeps a hint (circle, prompt, Plex, week, Home's slot, library, the history sheet's mode) reads and writes it through `hintStorage.ts`: `{ …body, u, v }`, checked against a schema on the way in. The script's own read is a cut-down copy of it, for the reason above.
 - **Small.** Every HTML response carries it; its size is pinned in `viewerHintsScript.test.ts`.
 - **Never throws past a rule.** Every storage access can throw (private mode, blocked storage); the stylesheet rules run first in their own `try`, so a failing hint can't leave signed-in space hidden.
 - `<html>` carries `suppressHydrationWarning` because React would report these attributes as a mismatch. That covers one element deep only.

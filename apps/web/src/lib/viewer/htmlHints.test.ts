@@ -17,6 +17,8 @@ import {
   PLEX_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
+  SLOT_HINT_KEY,
+  SLOT_HINT_VERSION,
   VIEWER_HINT_KEYS,
   WEEK_HINT_KEY,
   WEEK_HINT_VERSION,
@@ -33,6 +35,8 @@ function run(
     prompt?: string | null;
     /** Home's This week for you hint (`WEEK_HINT_KEY`) */
     week?: string | null;
+    /** What Home's Continue watching slot drew last (`SLOT_HINT_KEY`) */
+    slot?: string | null;
     /** Your circle's hint (`CIRCLE_HINT_KEY`) */
     circle?: string | null;
     /** The auth callback's welcome cookie: this sign-in created the account */
@@ -67,9 +71,11 @@ function run(
               ? options.prompt
               : key === WEEK_HINT_KEY
                 ? options.week
-                : key === CIRCLE_HINT_KEY
-                  ? options.circle
-                  : options.stored) ?? null,
+                : key === SLOT_HINT_KEY
+                  ? options.slot
+                  : key === CIRCLE_HINT_KEY
+                    ? options.circle
+                    : options.stored) ?? null,
           removeItem: (key: string) => void removed.push(key),
         };
   applyHtmlHints({
@@ -181,6 +187,7 @@ describe('show library hint (the first-tracking prompt)', () => {
       LIBRARY_HINT_KEY,
       PLEX_HINT_KEY,
       WEEK_HINT_KEY,
+      SLOT_HINT_KEY,
       CIRCLE_HINT_KEY,
       // search's recents are the viewer's too (`lib/search/recentsKeys`)
       VIEWER_RECENTS_KEY,
@@ -243,6 +250,7 @@ describe('Your circle hint', () => {
     ).toEqual({});
     expect(run('/', { circle: circleHint() }).attributes).toEqual({
       'data-home': 'member',
+      'data-home-slot': 'continue',
     });
   });
 });
@@ -316,23 +324,34 @@ describe('stats year hint', () => {
 });
 
 describe('Home hint', () => {
+  /** A member's Home: Continue watching's placeholder in the slot */
+  const MEMBER = { 'data-home': 'member', 'data-home-slot': 'continue' };
+
   it('says new when the viewer is signed in and their library is known to be empty', () => {
     expect(run('/', { stored: hint({ ids: [] }) }).attributes).toEqual({
       'data-home': 'new',
+      'data-home-slot': 'get-started',
     });
   });
 
+  it('says new for an account this sign-in created, before any library hint', () => {
+    expect(run('/', { newAccount: true, stored: null }).attributes).toEqual({
+      'data-home': 'new',
+      'data-home-slot': 'get-started',
+    });
+    // the library, once known here, is the better word
+    expect(run('/', { newAccount: true, stored: hint() }).attributes).toEqual(
+      MEMBER,
+    );
+  });
+
   it('says member for any other signed-in viewer, hint or not', () => {
-    expect(run('/', { stored: hint() }).attributes).toEqual({
-      'data-home': 'member',
-    });
-    expect(run('/', { stored: null }).attributes).toEqual({
-      'data-home': 'member',
-    });
+    expect(run('/', { stored: hint() }).attributes).toEqual(MEMBER);
+    expect(run('/', { stored: null }).attributes).toEqual(MEMBER);
     expect(
       run('/', { cookie: `${COOKIE}=rae`, stored: hint({ ids: [] }) })
         .attributes,
-    ).toEqual({ 'data-home': 'member' });
+    ).toEqual(MEMBER);
   });
 
   it('sets nothing for a visitor, and not off Home', () => {
@@ -345,6 +364,45 @@ describe('Home hint', () => {
   });
 });
 
+describe('Continue watching slot hint', () => {
+  const slot = (drawn: string, u = 'kit') =>
+    JSON.stringify({ s: drawn, u, v: SLOT_HINT_VERSION });
+
+  it('holds what the slot drew on this viewer’s last visit, whatever the library says', () => {
+    // a member whose Up next was empty: nothing held
+    expect(run('/', { slot: slot('none'), stored: hint() }).attributes).toEqual(
+      { 'data-home': 'member', 'data-home-slot': 'none' },
+    );
+    // a new account that already tracks a show: Get started, not Continue
+    expect(
+      run('/', { slot: slot('get-started'), stored: hint() }).attributes,
+    ).toEqual({ 'data-home': 'member', 'data-home-slot': 'get-started' });
+    expect(
+      run('/', { slot: slot('continue'), stored: hint({ ids: [] }) })
+        .attributes,
+    ).toEqual({ 'data-home': 'new', 'data-home-slot': 'continue' });
+  });
+
+  it('falls back to the library for another viewer’s hint, another version or a value it doesn’t know', () => {
+    expect(
+      run('/', { slot: slot('none', 'rae'), stored: hint() }).attributes[
+        'data-home-slot'
+      ],
+    ).toBe('continue');
+    expect(
+      run('/', {
+        slot: JSON.stringify({ s: 'none', u: 'kit', v: 0 }),
+        stored: hint(),
+      }).attributes['data-home-slot'],
+    ).toBe('continue');
+    expect(
+      run('/', { slot: slot('everything'), stored: hint() }).attributes[
+        'data-home-slot'
+      ],
+    ).toBe('continue');
+  });
+});
+
 describe('This week for you hint', () => {
   const week = (empty: boolean, u = 'kit') =>
     JSON.stringify({ e: empty ? 1 : 0, u, v: WEEK_HINT_VERSION });
@@ -352,20 +410,18 @@ describe('This week for you hint', () => {
   it('says none when this viewer’s last known week was empty', () => {
     expect(run('/', { week: week(true) }).attributes).toEqual({
       'data-home': 'member',
+      'data-home-slot': 'continue',
       'data-home-week': 'none',
     });
   });
 
   it('says nothing when their week had tickets, for another viewer’s hint, or another version', () => {
-    expect(run('/', { week: week(false) }).attributes).toEqual({
-      'data-home': 'member',
-    });
-    expect(run('/', { week: week(true, 'rae') }).attributes).toEqual({
-      'data-home': 'member',
-    });
+    const member = { 'data-home': 'member', 'data-home-slot': 'continue' };
+    expect(run('/', { week: week(false) }).attributes).toEqual(member);
+    expect(run('/', { week: week(true, 'rae') }).attributes).toEqual(member);
     expect(
       run('/', { week: JSON.stringify({ e: 1, u: 'kit', v: 0 }) }).attributes,
-    ).toEqual({ 'data-home': 'member' });
+    ).toEqual(member);
   });
 
   it('says nothing off Home', () => {

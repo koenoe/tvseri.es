@@ -13,8 +13,15 @@ import type { HintKey } from './hintStorage';
  * carries `suppressHydrationWarning` (one element deep, nothing below it):
  *
  * - `data-home="new|member"` on Home, for a signed-in viewer: `new` when the
- *   library hint on this browser is empty (that slot is Get started, 232px
- *   tall, not Continue watching's 454), else `member`.
+ *   library hint on this browser is empty (or, before there is one, this
+ *   sign-in created the account: `newAccount`), else `member`. A new
+ *   viewer's signed-in rows hold no space.
+ * - `data-home-slot="continue|get-started|none"` on Home, for a signed-in
+ *   viewer: what Continue watching's slot drew on their last visit here
+ *   (`persistHomeHint`), so its placeholder is that one: Continue watching
+ *   (454px), Get started (232px) or nothing (an empty Up next). The server
+ *   picks by the account's age and the Up next, which the library alone
+ *   doesn't tell. Without a hint, as the library says (`new`: Get started).
  * - `data-show-prompt="no"` on a show route when this browser knows the
  *   first-tracking prompt ("Seen The Bear before?", part of the static shell
  *   for everyone) is not for this viewer: signed in, the show is in their
@@ -38,7 +45,7 @@ import type { HintKey } from './hintStorage';
  *   year in the path against the current year: a finished year has a Share row.
  * - `data-home-week="none"` on Home, for a signed-in viewer whose This week
  *   for you was empty on their last visit here: its placeholder holds no
- *   space (`persistWeekHint`).
+ *   space (`persistHomeHint`).
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
@@ -62,9 +69,13 @@ export const PROMPT_HINT_VERSION = 1;
 export const PLEX_HINT_KEY = 'tvseries:plex-hint';
 export const PLEX_HINT_VERSION = 1;
 
-/** Home's This week for you, empty or not, one entry per browser (`persistWeekHint`). */
+/** Home's This week for you, empty or not, one entry per browser (`persistHomeHint`). */
 export const WEEK_HINT_KEY = 'tvseries:week-hint';
 export const WEEK_HINT_VERSION = 1;
+
+/** What Home's Continue watching slot drew last, `{ v, u, s }` (`persistHomeHint`), one entry per browser. */
+export const SLOT_HINT_KEY = 'tvseries:home-slot-hint';
+export const SLOT_HINT_VERSION = 1;
 
 /**
  * The shows the people this browser's viewer follows have, `{ v, u, t, ids }`
@@ -83,6 +94,7 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   LIBRARY_HINT_KEY,
   PLEX_HINT_KEY,
   WEEK_HINT_KEY,
+  SLOT_HINT_KEY,
   CIRCLE_HINT_KEY,
   VIEWER_RECENTS_KEY,
   LEGACY_RECENTS_KEY,
@@ -90,7 +102,7 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
 
 /** Every hint the pre-paint script reads, by name */
 export type HintKeys = Readonly<
-  Record<'circle' | 'library' | 'plex' | 'prompt' | 'week', HintKey>
+  Record<'circle' | 'library' | 'plex' | 'prompt' | 'slot' | 'week', HintKey>
 >;
 
 export const HINT_KEYS: HintKeys = {
@@ -98,6 +110,7 @@ export const HINT_KEYS: HintKeys = {
   library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
   plex: [PLEX_HINT_KEY, PLEX_HINT_VERSION],
   prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
+  slot: [SLOT_HINT_KEY, SLOT_HINT_VERSION],
   week: [WEEK_HINT_KEY, WEEK_HINT_VERSION],
 };
 
@@ -137,6 +150,7 @@ export function applyHtmlHints({
   try {
     for (const name of [
       'home',
+      'home-slot',
       'home-week',
       'show-prompt',
       'show-circle',
@@ -190,10 +204,21 @@ export function applyHtmlHints({
     // Home without storage or a hint: a member, as when there is none yet
     const library = read(keys.library, user);
     if (home) {
-      // a signed-in viewer whose library is known to be empty is new
+      // a signed-in viewer whose library is known to be empty is new, as is
+      // an account this sign-in created, before its library is known here
+      const fresh = library
+        ? Array.isArray(library.ids) && !library.ids.length
+        : newAccount;
+      root.setAttribute('data-home', fresh ? 'new' : 'member');
+      // the slot as it was drawn last here, else as the library says
+      const slot = read(keys.slot, user)?.s;
       root.setAttribute(
-        'data-home',
-        Array.isArray(library?.ids) && !library.ids.length ? 'new' : 'member',
+        'data-home-slot',
+        ['continue', 'get-started', 'none'].indexOf(slot) > -1
+          ? slot
+          : fresh
+            ? 'get-started'
+            : 'continue',
       );
       if (read(keys.week, user)?.e) {
         root.setAttribute('data-home-week', 'none');

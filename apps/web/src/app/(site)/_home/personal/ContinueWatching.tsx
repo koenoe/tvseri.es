@@ -18,6 +18,7 @@ import {
   PROFILE_BUTTON_PHONE,
   PROFILE_LABEL,
 } from './continueLayout';
+import HomeHint from './HomeHint';
 import InProgressLane from './InProgressLane';
 import liveContinue from './liveContinue';
 import UpNextTile from './UpNextTile';
@@ -72,7 +73,8 @@ export default function ContinueWatching({
   // meanwhile the row is drawn as it was, the next show still in the lane
   const { finishing, shown: head } = useFinishHold(live[0]);
   if (!head) {
-    return null;
+    // caught up: the next visit's slot holds nothing (`HomeHint`)
+    return <HomeHint slot="none" />;
   }
   const items = finishing
     ? [head, ...live.filter((item) => item.seriesId !== head.seriesId)]
@@ -100,6 +102,7 @@ export default function ContinueWatching({
       className={CONTINUE_SECTION}
       data-slot="continue"
     >
+      <HomeHint slot="continue" />
       <div className={CONTINUE_HEAD}>
         <h2 className={CONTINUE_TITLE} id="continue-watching-title">
           {CONTINUE_WATCHING_TITLE}

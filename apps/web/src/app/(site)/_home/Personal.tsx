@@ -10,9 +10,9 @@ import { getViewerRows } from './data/viewer';
 import BecauseYouWatchedRow from './personal/BecauseYouWatchedRow';
 import ContinueWatching from './personal/ContinueWatching';
 import GetStarted from './personal/GetStarted';
+import HomeHint from './personal/HomeHint';
 import MoreGenreRow from './personal/MoreGenreRow';
 import ThisWeekRow from './personal/ThisWeekRow';
-import WeekHint from './personal/WeekHint';
 
 /**
  * The signed-in touches: Suspense children that read
@@ -25,10 +25,12 @@ import WeekHint from './personal/WeekHint';
 
 /**
  * Right under the spotlight: Get started for a new user, else Continue
- * watching. The row's reads start at once from the token, side by side with
- * the profile (`GET /me`), instead of one after the other; a new user's Get
- * started check follows the profile (it needs the account's age). The other
- * rows do the same through `readAsViewer`.
+ * watching, else (an empty Up next) nothing. The row's reads start at once
+ * from the token, side by side with the profile (`GET /me`), instead of one
+ * after the other; a new user's Get started check follows the profile (it
+ * needs the account's age). The other rows do the same through
+ * `readAsViewer`. What it drew is the next visit's placeholder
+ * (`HomeHint`; Continue watching keeps its own, as marks can empty it).
  */
 export async function ContinueOrGetStarted() {
   const accessToken = await getViewerToken();
@@ -44,11 +46,16 @@ export async function ContinueOrGetStarted() {
   }
   const status = await getGetStarted(viewer);
   if (status) {
-    return <GetStarted status={status} username={viewer.user.username} />;
+    return (
+      <>
+        <GetStarted status={status} username={viewer.user.username} />
+        <HomeHint slot="get-started" />
+      </>
+    );
   }
   const data = await continueWatching;
   if (!data) {
-    return null;
+    return <HomeHint slot="none" />;
   }
   const now = Date.now();
   return (
@@ -83,8 +90,8 @@ export async function ThisWeekSection() {
   }
   const items = await week;
   if (items.length === 0) {
-    // the next first paint holds no space for it (`persistWeekHint.ts`)
-    return <WeekHint empty />;
+    // the next first paint holds no space for it (`persistHomeHint.ts`)
+    return <HomeHint weekEmpty />;
   }
   return (
     <ThisWeekRow

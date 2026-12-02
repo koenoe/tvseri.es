@@ -1,8 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { instant } from '@next/playwright';
+import { expect, type Page, test } from '@playwright/test';
+import { SLOT_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { afterRelease } from './helpers/instantRelease';
 import { expectParity, parityTable, TOLERANCE } from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';
 import { routeTrendingLogos } from './helpers/png';
-import { setLibraryHint, signInAs } from './helpers/session';
+import { setLibraryHint, signInAs, stubFault } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); the shell is the prerendered page `instant()` holds, with the viewer's pre-paint hint applied.
@@ -11,9 +14,10 @@ import { measureParity } from './helpers/shellParity';
  * Placeholder parity for Home's viewer holes (`helpers/shellParity.ts`). The
  * shared sections (the spotlight, the rows, the day's moments) are
  * `use cache` content prerendered into the shell, so what streams in per
- * viewer is Continue watching or, for a new viewer, Get started. The
- * pre-paint script says which (`data-home`, `htmlHints.ts`), so the shell
- * shows the right size before the first paint.
+ * viewer is Continue watching, Get started or (an empty Up next) nothing.
+ * The pre-paint script says which (`data-home-slot`, `htmlHints.ts`: what
+ * the slot drew on the viewer's last visit, else as their library says), so
+ * the shell shows the right size before the first paint.
  *
  * The shared sections' own placeholders (Premieres, Today's feature and toy
  * by the day's kind, the rows' caption lines, Go deeper, Weekend…) only show
@@ -78,6 +82,76 @@ for (const viewport of VIEWPORTS) {
       expectParity(parity, { names: ['get-started'] });
     });
 
+    // The library alone chose the placeholder: a new account that already
+    // tracks a show got Continue watching's, 454px for Get started's 232
+    test('Get started, a new viewer who tracks a show (the slot drawn last)', async ({
+      baseURL,
+      context,
+      page,
+    }) => {
+      await signInAs(context, 'nina');
+      await setLibraryHint(context, 'nina', [136315]);
+      await routeTrendingLogos(context);
+      await page.goto('/');
+      await expect(page.locator('[data-slot="get-started"]')).toBeVisible();
+      await expect.poll(() => drawnSlot(page)).toBe('get-started');
+      const parity = await measureParity(page, {
+        baseURL,
+        goto: () => page.goto('/'),
+        ready: () =>
+          expect(
+            page.locator('[data-placeholder="get-started"]'),
+          ).toBeVisible(),
+      });
+      console.log(parityTable(parity, 'home get started, tracking a show'));
+      expectParity(parity, { ignoreShift: true, names: ['get-started'] });
+    });
+
+    // Continue watching's 454px were held for a member whose Up next is
+    // empty, and closed when nothing came
+    test('nothing held for a member whose Up next was empty last time', async ({
+      baseURL,
+      context,
+      page,
+    }) => {
+      await signInAs(context, 'kit');
+      await setLibraryHint(context, 'kit', [136315]);
+      await stubFault('kit', {
+        body: EMPTY_OVERVIEW,
+        includes: '/me/overview',
+        mode: 'answer',
+      });
+      await page.goto('/');
+      await expect(topPicks(page)).toBeVisible();
+      await expect.poll(() => drawnSlot(page)).toBe('none');
+      let held = Number.NaN;
+      await instant(
+        page,
+        async () => {
+          await page.goto('/');
+          await expect(topPicks(page)).toBeVisible();
+          await expect(
+            page.locator(
+              '[data-placeholder="continue"], [data-placeholder="get-started"]',
+            ),
+          ).toBeHidden();
+          held = (await topPicks(page).boundingBox())?.y ?? Number.NaN;
+        },
+        { baseURL },
+      );
+      // the This week row above it streams in: its own hint holds it
+      await expect(page.locator('[data-placeholder="this-week"]')).toHaveCount(
+        0,
+        { timeout: afterRelease() },
+      );
+      await expect(page.locator('[data-placeholder="top-picks"]')).toHaveCount(
+        0,
+      );
+      expect(
+        Math.abs(((await topPicks(page).boundingBox())?.y ?? 0) - held),
+      ).toBeLessThanOrEqual(TOLERANCE);
+    });
+
     test("Today's feature: the placeholder has the loaded card's boxes", async ({
       page,
     }) => {
@@ -134,6 +208,26 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+/** An Up next with nothing in it, as the API answers it */
+const EMPTY_OVERVIEW = {
+  almostDone: { closest: null, items: [] },
+  catchingUp: [],
+  comingUp: [],
+  outNow: [],
+  paused: [],
+  upNext: [],
+};
+
+const topPicks = (page: Page) =>
+  page.getByRole('heading', { name: /^Top Picks/ });
+
+/** What the page stored as the slot's last drawing (`persistHomeHint`) */
+const drawnSlot = (page: Page) =>
+  page.evaluate((key) => {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as { s?: string }).s : null;
+  }, SLOT_HINT_KEY);
 
 /** The toys, and the signed-in card that takes the slot on If you liked days */
 const TOY_KINDS = [

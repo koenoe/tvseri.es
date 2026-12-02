@@ -4,6 +4,7 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
   useId,
+  useRef,
   useState,
   useTransition,
 } from 'react';
@@ -49,6 +50,9 @@ export default function DeleteDialog({
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Set at once, not on the next render as `pending` is: two Enters in a
+  // row must not send the deletion twice
+  const sending = useRef(false);
   const canDelete = typed.trim() === username;
 
   const change = (event: ChangeEvent<HTMLInputElement>) => {
@@ -63,17 +67,25 @@ export default function DeleteDialog({
     onOpenChange(next);
   };
   const confirm = () => {
-    if (!canDelete) {
+    if (!canDelete || sending.current) {
       return;
     }
+    sending.current = true;
     startTransition(async () => {
-      const result = await deleteAccount(typed);
-      if (result.ok) {
-        await signOut();
-        onDeleted();
-        return;
+      let deleted = false;
+      try {
+        const result = await deleteAccount(typed);
+        if (result.ok) {
+          deleted = true;
+          await signOut();
+          onDeleted();
+          return;
+        }
+        setError(deleteErrorText(result.error));
+      } finally {
+        // a failed try can be sent again; a deleted account can't
+        sending.current = deleted;
       }
-      setError(deleteErrorText(result.error));
     });
   };
 

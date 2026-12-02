@@ -1,108 +1,203 @@
-import type { SeriesRuntimes } from '@tvseri.es/schemas';
+import type { SeriesFacts, SeriesRuntimes } from '@tvseri.es/schemas';
 
 import { getCacheEntries, setCacheItems } from '@/lib/db/cache';
 import { loadMissingAndStale } from '@/lib/db/cache/loadMissingAndStale';
-import { fetchTvSeriesRuntimes } from '@/lib/tmdb/seasons';
+import { regularSeasonsOf } from '@/lib/seriesFacts/seasons';
+import {
+  fetchTvSeriesRuntimes,
+  fetchTvSeriesWithFirstSeasons,
+} from '@/lib/tmdb/seasons';
+import { fetchRawTvSeries } from '@/lib/tmdb/series';
 import { logWarn } from '@/utils/logWarn';
 
 /**
  * A show's episode runtimes (every regular season, index = episode − 1, 0
- * where TMDB has none): the one source every "time left" sums, the show
- * page's (`GET /series/:id/runtimes`) and the overview's (Home's In
- * progress, the profile, the Library). Kept in the Cache table for 6 hours
- * and shared by every user, like the overview's season reads: a new
- * episode's runtime shows up within hours of TMDB having it.
+ * where TMDB has none): the one source every length and "time left" sums,
+ * the series facts' total, the show page's (`GET /series/:id/runtimes`) and
+ * the overview's (Home's In progress, the profile, the Library). Kept in the
+ * Cache table and shared by every user.
+ *
+ * A season's runtimes rarely change once it has aired, and a season is MBs
+ * from TMDB (every episode's crew and guest stars come along), so a show is
+ * read whole once and after that only what can still change: a season it
+ * hasn't stored, and the latest one while it has episodes TMDB has no
+ * runtime for yet, at most every 6 hours. Kept 30 days, past the facts'
+ * week, so a facts refresh finds them.
  */
-const TTL_SECONDS = 6 * 60 * 60;
+const FRESH_MS = 6 * 60 * 60 * 1000;
+const HARD_LIFE_SECONDS = 30 * 24 * 60 * 60;
 /** A show TMDB doesn't know: asked again within the hour */
 const UNKNOWN_TTL_SECONDS = 60 * 60;
 
-const cacheKey = (id: number) => `series-runtimes:v1:${id}`;
+const cacheKey = (id: number) => `series-runtimes:v2:${id}`;
 
-type Entry = Readonly<{ expired: boolean; value: SeriesRuntimes | null }>;
+type Stored = Readonly<{ fetchedAt: number; runtimes: SeriesRuntimes }>;
 
-/** Cache reads are best-effort: a failed read is a miss */
-const readCache = (ids: ReadonlyArray<number>) =>
-  getCacheEntries<SeriesRuntimes>(ids.map(cacheKey)).catch((error: unknown) => {
-    logWarn('Series runtimes cache get failed, continuing without', error);
-    return new Map<string, Entry>();
-  });
+/** A regular season and its episodes, as the series facts list it */
+type SeasonCount = Pick<
+  SeriesFacts['seasons'][number],
+  'episodeCount' | 'firstEpisodeNumber' | 'seasonNumber'
+>;
+
+type Request = Readonly<{
+  id: number;
+  /** The show's regular seasons when known (saves TMDB's details call) */
+  seasons?: ReadonlyArray<SeasonCount>;
+}>;
+
+/** What a cache read holds of some shows: pass it back in, don't read it */
+export type StoredRuntimes = ReadonlyMap<
+  string,
+  Readonly<{ expired: boolean; value: Stored | null }>
+>;
+
+/**
+ * The stored runtimes of many shows in one read, for a caller that then
+ * asks for them one show at a time (`fetchSeriesWithRuntimes`). Best-effort:
+ * a failed read is a miss.
+ */
+export const readStoredRuntimes = (
+  ids: ReadonlyArray<number>,
+): Promise<StoredRuntimes> =>
+  ids.length === 0
+    ? Promise.resolve(new Map())
+    : getCacheEntries<Stored>(ids.map(cacheKey)).catch((error: unknown) => {
+        logWarn('Series runtimes cache get failed, continuing without', error);
+        return new Map();
+      });
 
 const writeCache = (
   entries: ReadonlyArray<readonly [id: number, SeriesRuntimes | null]>,
 ) => {
-  const known = entries.filter(([, runtimes]) => runtimes !== null);
-  const unknown = entries.filter(([, runtimes]) => runtimes === null);
+  const fetchedAt = Date.now();
+  const known = entries.flatMap(([id, runtimes]) =>
+    runtimes ? [[cacheKey(id), { fetchedAt, runtimes }] as const] : [],
+  );
+  const unknown = entries.flatMap(([id, runtimes]) =>
+    runtimes ? [] : [[cacheKey(id), null] as const],
+  );
   return Promise.all([
     known.length > 0
-      ? setCacheItems(
-          known.map(([id, runtimes]) => [cacheKey(id), runtimes] as const),
-          { ttl: TTL_SECONDS },
-        )
+      ? setCacheItems(known, { ttl: HARD_LIFE_SECONDS })
       : undefined,
     unknown.length > 0
-      ? setCacheItems(
-          unknown.map(([id]) => [cacheKey(id), null] as const),
-          { ttl: UNKNOWN_TTL_SECONDS },
-        )
+      ? setCacheItems(unknown, { ttl: UNKNOWN_TTL_SECONDS })
       : undefined,
   ]).catch((error: unknown) =>
     logWarn('Series runtimes cache set failed, continuing without', error),
   );
 };
 
-type Request = Readonly<{
-  id: number;
-  /** The show's regular season numbers when known (saves TMDB's details call) */
-  seasons?: ReadonlyArray<number>;
-}>;
+/** The details' regular seasons, for a caller that didn't name them */
+const seasonsFromTmdb = async (id: number) => {
+  const series = await fetchRawTvSeries(id);
+  return series ? regularSeasonsOf(series) : undefined;
+};
+
+/** Whether the latest season can still change: episodes missing or untimed */
+const isUnsettled = (season: SeasonCount, stored: ReadonlyArray<number>) => {
+  const first = season.firstEpisodeNumber ?? 1;
+  return (
+    stored.length < first + season.episodeCount - 1 ||
+    stored.slice(first - 1).includes(0)
+  );
+};
+
+/** The seasons to read: all of a new show, else what can still change */
+const toRead = (
+  seasons: ReadonlyArray<SeasonCount>,
+  stored: SeriesRuntimes | undefined,
+) => {
+  if (!stored) {
+    return seasons;
+  }
+  const latest = Math.max(...seasons.map((season) => season.seasonNumber));
+  return seasons.filter((season) => {
+    const runtimes = stored[season.seasonNumber];
+    return (
+      !runtimes ||
+      (season.seasonNumber === latest && isUnsettled(season, runtimes))
+    );
+  });
+};
 
 /**
- * Runtimes of many shows by id, from the cache, misses from TMDB (bounded
- * concurrency, one call per 20 seasons). Best-effort: a show TMDB fails to
- * answer, or doesn't know, is absent, and its callers fall back to the
- * series' average. An expired entry still in the table is served, and its
- * refresh waited for only what is left of the request's refresh wait
- * (`refreshWaitMs`); it stores when it ends.
+ * One show's runtimes from TMDB on top of what is stored: the stored seasons
+ * that can't change kept, the rest read (none at all for a settled show).
+ * Undefined for a show TMDB doesn't know; a failed call throws.
  */
-export const getSeriesRuntimes = async (
-  requests: ReadonlyArray<Request>,
-): Promise<ReadonlyMap<number, SeriesRuntimes>> => {
-  const unique = [
-    ...new Map(requests.map((request) => [request.id, request])).values(),
-  ];
-  if (unique.length === 0) {
-    return new Map();
+const load = async (
+  request: Request,
+  stored: SeriesRuntimes | undefined,
+): Promise<SeriesRuntimes | undefined> => {
+  const seasons = request.seasons ?? (await seasonsFromTmdb(request.id));
+  if (!seasons) {
+    return undefined;
   }
+  const reading = toRead(seasons, stored);
+  const read =
+    reading.length > 0
+      ? await fetchTvSeriesRuntimes(
+          request.id,
+          reading.map((season) => season.seasonNumber),
+        )
+      : {};
+  if (!read) {
+    return undefined;
+  }
+  return Object.fromEntries(
+    seasons.map(({ seasonNumber }) => [
+      seasonNumber,
+      read[seasonNumber] ?? stored?.[seasonNumber] ?? [],
+    ]),
+  );
+};
 
-  const cached = await readCache(unique.map(({ id }) => id));
+/** Whether a request names a season the stored runtimes lack */
+const lacksSeason = (request: Request, stored: SeriesRuntimes) =>
+  (request.seasons ?? []).some((season) => !stored[season.seasonNumber]);
+
+/**
+ * The runtimes of the requested shows from what is stored, TMDB asked as
+ * `getSeriesRuntimes` says. `failed`: the shows that had to be read before
+ * answering and couldn't (in `found` anyway when something is stored).
+ */
+const resolve = async (
+  requests: ReadonlyArray<Request>,
+  cached: StoredRuntimes,
+) => {
+  const now = Date.now();
+  const storedOf = (id: number) => cached.get(cacheKey(id))?.value?.runtimes;
 
   const found = new Map<number, SeriesRuntimes>();
   const missing: Request[] = [];
   const stale: Request[] = [];
-  for (const request of unique) {
+  for (const request of requests) {
     const hit = cached.get(cacheKey(request.id));
-    if (hit && !hit.expired) {
-      if (hit.value) {
-        found.set(request.id, hit.value);
-      }
-    } else if (hit?.value) {
-      // Past its 6 hours, not swept yet: served, refreshed below
-      found.set(request.id, hit.value);
-      stale.push(request);
-    } else {
+    const stored = hit?.value;
+    if (hit && !stored && !hit.expired) {
+      // TMDB doesn't know the show (kept an hour)
+      continue;
+    }
+    if (!stored || lacksSeason(request, stored.runtimes)) {
       missing.push(request);
+      continue;
+    }
+    found.set(request.id, stored.runtimes);
+    if (now - stored.fetchedAt >= FRESH_MS) {
+      stale.push(request);
     }
   }
 
+  const failed = new Set<number>();
   const loaded = await loadMissingAndStale({
     load: async (request: Request) => {
       try {
-        const runtimes =
-          (await fetchTvSeriesRuntimes(request.id, request.seasons)) ?? null;
-        return [request.id, runtimes] as const;
+        const runtimes = await load(request, storedOf(request.id));
+        return [request.id, runtimes ?? null] as const;
       } catch (error) {
         logWarn(`Series runtimes fetch failed for ${request.id}`, error);
+        failed.add(request.id);
         return undefined;
       }
     },
@@ -115,35 +210,116 @@ export const getSeriesRuntimes = async (
       found.set(id, runtimes);
     }
   }
+  for (const request of missing) {
+    const stored = storedOf(request.id);
+    if (stored && failed.has(request.id)) {
+      found.set(request.id, stored);
+    }
+  }
+  return { failed, found };
+};
 
-  return found;
+/**
+ * Runtimes of many shows by id, from the cache, the rest from TMDB (bounded
+ * concurrency). A show the cache lacks, or whose stored runtimes lack a
+ * season the request names, is read before answering; one stored more than
+ * 6 hours ago is served and refreshed, waited for only what is left of the
+ * request's refresh wait (`refreshWaitMs`). Best-effort: a show TMDB fails
+ * to answer, or doesn't know, is absent unless something is stored.
+ */
+export const getSeriesRuntimes = async (
+  requests: ReadonlyArray<Request>,
+): Promise<ReadonlyMap<number, SeriesRuntimes>> => {
+  const unique = [
+    ...new Map(requests.map((request) => [request.id, request])).values(),
+  ];
+  if (unique.length === 0) {
+    return new Map();
+  }
+  const cached = await readStoredRuntimes(unique.map(({ id }) => id));
+  return (await resolve(unique, cached)).found;
 };
 
 /**
  * One show's runtimes (the show page's route), undefined for a show TMDB
  * doesn't know. Unlike the batch read, a TMDB failure throws (the route
- * answers 5xx, nothing cached) unless an expired entry can stand in.
+ * answers 5xx, nothing cached) unless stored runtimes can stand in.
  */
 export const getSeriesRuntimesOf = async (
   id: number,
 ): Promise<SeriesRuntimes | undefined> => {
-  const entries = await readCache([id]);
-  const hit = entries.get(cacheKey(id));
-  if (hit && !hit.expired) {
-    return hit.value ?? undefined;
+  const hit = (await readStoredRuntimes([id])).get(cacheKey(id));
+  const stored = hit?.value;
+  if (stored && Date.now() - stored.fetchedAt < FRESH_MS) {
+    return stored.runtimes;
+  }
+  if (hit && !stored && !hit.expired) {
+    return undefined;
   }
 
   let runtimes: SeriesRuntimes | undefined;
   try {
-    runtimes = await fetchTvSeriesRuntimes(id);
+    runtimes = await load({ id }, stored?.runtimes);
   } catch (error) {
-    if (hit?.value) {
-      logWarn(`Serving expired series runtimes for ${id}`, error);
-      return hit.value;
+    if (stored) {
+      logWarn(`Serving stored series runtimes for ${id}`, error);
+      return stored.runtimes;
     }
     throw error;
   }
 
   await writeCache([[id, runtimes ?? null]]);
   return runtimes;
+};
+
+/**
+ * A show's details and its runtimes, for the series facts. A show with
+ * runtimes stored takes the plain details call and the stored runtimes (a
+ * season they lack read first, the latest refreshed behind it as above). A
+ * show without takes one call with seasons 1…19 appended blind (one more
+ * per 20 seasons TMDB lists past them), and stores what it read. TMDB's
+ * answer is kept as it is: a season it leaves out has no runtimes (timed at
+ * the series' average). A call that fails throws and stores nothing, so the
+ * facts keep what they had rather than a length guessed from one episode.
+ * Undefined for a show TMDB doesn't know.
+ */
+export const fetchSeriesWithRuntimes = async (
+  id: number,
+  /** `readStoredRuntimes` of the shows being fetched */
+  cached: StoredRuntimes,
+) => {
+  if (cached.get(cacheKey(id))?.value) {
+    const series = await fetchRawTvSeries(id);
+    if (!series) {
+      return undefined;
+    }
+    const seasons = regularSeasonsOf(series);
+    const { failed, found } = await resolve([{ id, seasons }], cached);
+    const runtimes = found.get(id);
+    if (!runtimes || failed.has(id)) {
+      throw new Error(`Series runtimes unavailable for ${id}`);
+    }
+    return { runtimes, series };
+  }
+
+  const first = await fetchTvSeriesWithFirstSeasons(id);
+  if (!first) {
+    return undefined;
+  }
+  const seasons = regularSeasonsOf(first.series);
+  const rest = seasons
+    .map((season) => season.seasonNumber)
+    .filter((number) => !first.appended.includes(number));
+  const more = rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : {};
+  if (!more) {
+    return undefined;
+  }
+  const runtimes: SeriesRuntimes = Object.fromEntries(
+    seasons.map(({ seasonNumber }) => [
+      seasonNumber,
+      first.runtimes[seasonNumber] ?? more[seasonNumber] ?? [],
+    ]),
+  );
+  await writeCache([[id, runtimes]]);
+  return { runtimes, series: first.series };
 };

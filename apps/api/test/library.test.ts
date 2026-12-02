@@ -618,8 +618,9 @@ describe('the heavy library', () => {
     expect(summary.report.rru.Lists).toBeLessThanOrEqual(20);
     // a Watching page: 2 partition Queries + 24 Watched queries, one facts batch
     expect(watching.report.commands.QueryCommand).toBeLessThanOrEqual(2 + 24);
-    // facts, and the per-show summaries (not built here: each show is read)
-    expect(watching.report.commands.BatchGetItemCommand).toBeLessThanOrEqual(2);
+    // facts, the stored runtimes of the shows whose facts are fetched, and
+    // the per-show summaries (not built here: each show is read)
+    expect(watching.report.commands.BatchGetItemCommand).toBeLessThanOrEqual(3);
     expect(watching.report.totalRru).toBeLessThanOrEqual(80);
     expect(next.report.commands.QueryCommand).toBeLessThanOrEqual(2 + 24);
     // Finished draws no progress; one small Watched query per show for "Seen, no date"

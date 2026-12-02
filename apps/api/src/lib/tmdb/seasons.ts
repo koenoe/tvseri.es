@@ -153,36 +153,28 @@ const runtimesFrom = (
 };
 
 /**
- * Every regular season's episode runtimes in minutes (0 where TMDB has
- * none), by season number, index = episode number − 1: the show page's time
- * left and runtime range. One `/tv/:id` call per 20 seasons
- * (`append_to_response=season/1,…`) instead of a request per season.
- * Specials (season 0) are left out. Undefined for an unknown show.
+ * The runtimes of the given seasons in minutes (0 where TMDB has none), by
+ * season number, index = episode number − 1. One `/tv/:id` call per 20
+ * seasons (`append_to_response=season/1,…`) instead of a request per season.
+ * A season the answer leaves out comes back empty: TMDB has none for it. A
+ * call that fails fails the read, so no partial answer is ever kept.
+ * Undefined for an unknown show.
  */
 export async function fetchTvSeriesRuntimes(
   id: number,
-  /** The regular season numbers when the caller knows them (no details call) */
-  seasonNumbers?: ReadonlyArray<number>,
+  seasonNumbers: ReadonlyArray<number>,
 ): Promise<SeriesRuntimes | undefined> {
-  let numbers = seasonNumbers?.filter((number) => number > 0);
-  if (!numbers) {
-    const series = await fetchRawTvSeries(id);
-    if (!series) {
-      return undefined;
-    }
-    numbers = (series.seasons ?? [])
-      .map((season) => season.season_number)
-      .filter((number) => number > 0);
-  }
-  const chunks = chunk(numbers, APPEND_LIMIT);
+  const chunks = chunk([...new Set(seasonNumbers)], APPEND_LIMIT);
   const pages = await Promise.all(
-    chunks.map((seasonNumbers) => fetchWithSeasons(id, seasonNumbers)),
+    chunks.map((numbers) => fetchWithSeasons(id, numbers)),
   );
+  if (pages.some((page) => !page)) {
+    return undefined;
+  }
   const runtimes: Record<number, number[]> = {};
-  for (const [index, seasonNumbers] of chunks.entries()) {
-    const found = runtimesFrom(pages[index], seasonNumbers);
-    // A season the answer left out still has its (empty) entry
-    for (const number of seasonNumbers) {
+  for (const [index, numbers] of chunks.entries()) {
+    const found = runtimesFrom(pages[index], numbers);
+    for (const number of numbers) {
       runtimes[number] = found[number] ?? [];
     }
   }
@@ -193,26 +185,17 @@ export async function fetchTvSeriesRuntimes(
 const FIRST_SEASONS = Array.from({ length: APPEND_LIMIT - 1 }, (_, i) => i + 1);
 
 /**
- * A show's details (with its external ids) and every regular season's
- * episode runtimes, for the series facts: one `/tv/:id` call appending
- * `external_ids` and up to 19 seasons, the ones `seasonNumbers` names (the
- * stored facts' seasons), else seasons 1…19. Regular seasons the answer
- * lists but didn't carry (a new one, past 19, numbered by year) take
- * `fetchTvSeriesRuntimes`' calls. Undefined for an unknown show.
+ * A show's first read: its details (with its external ids) and seasons
+ * 1…19's runtimes, appended blind to the one details call (TMDB leaves out
+ * the seasons a show lacks). `appended` names the seasons that call asked
+ * for: none when TMDB refused it and the plain details answered. Undefined
+ * for an unknown show.
  */
-export async function fetchTvSeriesWithRuntimes(
-  id: number,
-  seasonNumbers?: ReadonlyArray<number>,
-) {
-  const known = seasonNumbers?.filter((number) => number > 0) ?? [];
-  const appended = (known.length > 0 ? known : FIRST_SEASONS).slice(
-    0,
-    APPEND_LIMIT - 1,
-  );
+export async function fetchTvSeriesWithFirstSeasons(id: number) {
   const withSeasons = await tmdbFetch(`/3/tv/${id}`, {
     append: [
       'external_ids',
-      ...appended.map((number) => `season/${number}` as const),
+      ...FIRST_SEASONS.map((number) => `season/${number}` as const),
     ],
   });
   // Should TMDB ever refuse a call for a season the show lacks, the plain
@@ -221,16 +204,13 @@ export async function fetchTvSeriesWithRuntimes(
   if (!series) {
     return undefined;
   }
-  const listed = (series.seasons ?? [])
-    .map((season) => season.season_number)
-    .filter((number) => number > 0);
-  const covered = new Set(withSeasons ? appended : []);
-  const rest = listed.filter((number) => !covered.has(number));
-  const runtimes: SeriesRuntimes = {
-    ...runtimesFrom(withSeasons, appended),
-    ...(rest.length > 0 ? await fetchTvSeriesRuntimes(id, rest) : {}),
-  };
-  return { runtimes, series };
+  return withSeasons
+    ? {
+        appended: FIRST_SEASONS,
+        runtimes: runtimesFrom(withSeasons, FIRST_SEASONS),
+        series,
+      }
+    : { appended: [], runtimes: {}, series };
 }
 
 type TmdbEpisodePerson = Readonly<{

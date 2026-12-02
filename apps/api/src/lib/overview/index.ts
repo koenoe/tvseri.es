@@ -309,10 +309,7 @@ export const getOverview = async (
   const runtimes = await getSeriesRuntimes(
     analyzed
       .filter((state) => state.unwatched.length > 0)
-      .map((state) => ({
-        id: state.facts.id,
-        seasons: state.facts.seasons.map((season) => season.seasonNumber),
-      })),
+      .map((state) => ({ id: state.facts.id, seasons: state.facts.seasons })),
   );
   const states = analyzed.map((state) => ({
     ...state,

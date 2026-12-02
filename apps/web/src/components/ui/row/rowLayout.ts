@@ -52,10 +52,12 @@ export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
    * desktop card squeezes its posters below about 900px. The ghost is the
    * card's height, which the data never changes (the titles truncate, the
    * "why" is held at two lines): on phones it follows the posters, half the
-   * card's width plus 132px (295 at 390), 416 stacked at 560, 332 on
-   * desktop.
+   * card's width plus 132px (295 at 390); 416 stacked at 560; on desktop the
+   * left half's 332 until the posters' side is taller (from about 1680):
+   * 48 of padding, the captions' 54 and a 2:3 poster a quarter of what the
+   * 290px column, the 32 gap, the padding and three 20px gaps leave.
    */
-  card: '[--row-n:1] [--row-peek:0] [--row-gap:12px] [--tile-radius:16px] [--tile-aspect:auto] @max-[767px]:[--row-tile:calc(100cqw_-_2_*_var(--page-gutter))] @max-[767px]:[--tile-ghost-h:calc(132px_+_var(--row-tile)_/_2)] @min-[768px]:@max-[1280px]:[--row-tile:560px] @min-[768px]:[--tile-ghost-h:416px] @min-[768px]:[--row-gap:24px] @min-[1280px]:[--tile-ghost-h:332px] @min-[1280px]:[--row-peek:0.36]',
+  card: '[--row-n:1] [--row-peek:0] [--row-gap:12px] [--tile-radius:16px] [--tile-aspect:auto] @max-[767px]:[--row-tile:calc(100cqw_-_2_*_var(--page-gutter))] @max-[767px]:[--tile-ghost-h:calc(132px_+_var(--row-tile)_/_2)] @min-[768px]:@max-[1280px]:[--row-tile:560px] @min-[768px]:[--tile-ghost-h:416px] @min-[768px]:[--row-gap:24px] @min-[1280px]:[--tile-ghost-h:max(332px,calc(102px_+_(var(--row-tile)_-_430px)_*_3_/_8))] @min-[1280px]:[--row-peek:0.36]',
   poster:
     '[--row-n:2] [--row-peek:0.45] [--row-gap:12px] [--tile-radius:10px] [--tile-aspect:2/3] @max-[639px]:[--row-tile:140px] @min-[640px]:[--row-n:3] @min-[768px]:[--row-n:4] @min-[768px]:[--row-peek:0.49] @min-[768px]:[--row-gap:16px] @min-[768px]:[--tile-radius:12px] @min-[1024px]:[--row-n:5] @min-[1024px]:[--row-gap:24px] @min-[1680px]:[--row-n:6] @min-[2200px]:[--row-n:7]',
   /**

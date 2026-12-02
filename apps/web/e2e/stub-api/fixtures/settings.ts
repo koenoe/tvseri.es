@@ -1,13 +1,13 @@
 import {
   CONNECTION_SERVICES,
   type ConnectionService,
-  type ConnectionStatus,
   type NotThisShow,
   type User,
   type WebhookStatus,
 } from '@tvseri.es/schemas';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
+import { NOT_CONNECTED } from './settings/connectionStatus.ts';
 import {
   isSettingsViewer,
   requireSettingsViewer,
@@ -32,20 +32,6 @@ import { fail, isRecord, isResponse, ok, requireViewer } from './show/http.ts';
  * follows, years) are the profile fixtures' (`__profile.ts`,
  * `__profile-pages.ts`), which every settings viewer is one of.
  */
-
-const NOT_CONNECTED: ConnectionStatus = {
-  connected: false,
-  lastSyncedAt: null,
-  latest: null,
-  profileName: null,
-  recent: [],
-  resumeFrom: null,
-  status: null,
-  sync: null,
-  total: null,
-  unresolvedCount: 0,
-  week: [],
-};
 
 /** Not this show, per `<viewer id>:<service>`, newest first */
 const remembered = new Map<string, ReadonlyArray<NotThisShow>>();

@@ -1,7 +1,14 @@
-import { expect, type Locator, test } from '@playwright/test';
-import { expectParity, parityTable } from './helpers/parity';
+import type { ConnectionStatus } from '@tvseri.es/schemas';
+import {
+  expectParity,
+  expectSameBox,
+  NONE,
+  parityTable,
+} from './helpers/parity';
 import { measureNoScriptParity } from './helpers/placeholders';
 import { releaseHeld, signInAs, stubFault } from './helpers/session';
+import { expect, type Locator, test } from './helpers/test';
+import { NOT_CONNECTED } from './stub-api/fixtures/settings/connectionStatus';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -56,26 +63,11 @@ for (const viewport of SIZES) {
   });
 }
 
-/** Never linked, as the stub answers (its row: Connect to sync and ×) */
-const NOT_LINKED = {
-  connected: false,
-  lastSyncedAt: null,
-  latest: null,
-  profileName: null,
-  recent: [],
-  resumeFrom: null,
-  status: null,
-  sync: null,
-  total: null,
-  unresolvedCount: 0,
-  week: [],
-};
-
 /** A Netflix link that synced an hour ago (its row: a line and ↗) */
-const linked = () => {
+const linked = (): ConnectionStatus => {
   const finishedAt = Date.now() - 3_600_000;
   return {
-    ...NOT_LINKED,
+    ...NOT_CONNECTED,
     connected: true,
     lastSyncedAt: finishedAt,
     profileName: 'Sam',
@@ -97,9 +89,11 @@ const linked = () => {
   };
 };
 
+/** The element's box; it must have one */
 const box = async (locator: Locator) => {
   const rect = await locator.boundingBox();
-  return rect && { x: Math.round(rect.x), y: Math.round(rect.y) };
+  expect(rect, 'the row’s name has no box').not.toBeNull();
+  return rect ?? NONE;
 };
 
 /**
@@ -117,7 +111,7 @@ for (const width of [1440, 390]) {
       await signInAs(context, 'alex');
       // its status is held back until the ghosts have been read
       await stubFault('alex', {
-        body: world === 'linked' ? linked() : NOT_LINKED,
+        body: world === 'linked' ? linked() : NOT_CONNECTED,
         held: true,
         mode: 'answer',
         path: '/me/connections/netflix',
@@ -141,7 +135,7 @@ for (const width of [1440, 390]) {
           ? row.getByRole('link', { name: /^Manage Netflix/ })
           : row.getByRole('link', { name: 'Connect to sync for Netflix' }),
       ).toBeVisible();
-      expect(await box(name)).toEqual(ghostName);
+      expectSameBox('the row’s name', ghostName, await box(name));
       const column = await name.evaluate(
         (element) => element.parentElement?.getBoundingClientRect().width,
       );

@@ -158,6 +158,28 @@ export function parityTable(parity: Parity, label: string): string {
 }
 
 /**
+ * Asserts the content's box is the placeholder's, within `TOLERANCE` px in
+ * x, y, width and height (or only width and height with `sizeOnly`)
+ */
+export function expectSameBox(
+  name: string,
+  placeholder: Box,
+  content: Box,
+  options: Readonly<{ heightTolerance?: number; sizeOnly?: boolean }> = {},
+): void {
+  for (const key of options.sizeOnly
+    ? (['width', 'height'] as const)
+    : (['x', 'y', 'width', 'height'] as const)) {
+    const limit =
+      key === 'height' ? (options.heightTolerance ?? TOLERANCE) : TOLERANCE;
+    expect(
+      Math.abs(content[key] - placeholder[key]),
+      `${name}: ${key} placeholder ${placeholder[key]} vs content ${content[key]}`,
+    ).toBeLessThanOrEqual(limit);
+  }
+}
+
+/**
  * Asserts every recorded placeholder has a slot of the same box (within
  * `TOLERANCE` px in x, y, width and height) and that the load shifted
  * nothing (under `CLS_LIMIT`, or `maxShift`; exactly 0 with `zeroShift`).
@@ -183,17 +205,12 @@ export function expectParity(
   for (const name of names) {
     const placeholder = parity.placeholders[name];
     expect(placeholder, `placeholder ${name} was not on screen`).toBeDefined();
-    const slot = parity.slots[name] ?? NONE;
-    for (const key of options.sizeOnly
-      ? (['width', 'height'] as const)
-      : (['x', 'y', 'width', 'height'] as const)) {
-      const limit =
-        key === 'height' ? (options.heightTolerance ?? TOLERANCE) : TOLERANCE;
-      expect(
-        Math.abs((slot[key] ?? 0) - (placeholder?.[key] ?? 0)),
-        `${name}: ${key} placeholder ${placeholder?.[key]} vs content ${slot[key]}`,
-      ).toBeLessThanOrEqual(limit);
-    }
+    expectSameBox(
+      name,
+      placeholder ?? NONE,
+      parity.slots[name] ?? NONE,
+      options,
+    );
   }
   if (options.zeroShift) {
     expect(parity.shifts, 'layout shift while the content arrived').toEqual([]);

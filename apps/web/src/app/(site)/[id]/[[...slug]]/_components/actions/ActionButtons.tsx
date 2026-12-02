@@ -178,6 +178,7 @@ function ActionButtons({
         className={PHONE_CIRCLE}
         episodes={episodes}
         extraSection={extraSection}
+        finished={isFinished}
         hasAired={hasAired}
         historyHref={historyHref}
         nextToAir={nextToAir}

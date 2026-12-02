@@ -87,6 +87,16 @@ describe('bigKey', () => {
     });
   });
 
+  it('says Finished, not All caught up, once the viewer finished a show that is over', () => {
+    const key = bigKey({
+      episodes: [],
+      finished: true,
+      hasAired: true,
+      nextEpisode: null,
+    });
+    expect(key).toMatchObject({ disabled: true, meta: 'Finished' });
+  });
+
   it('says when the next one airs if it has a date', () => {
     const key = bigKey({
       episodes: [],

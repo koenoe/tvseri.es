@@ -32,6 +32,8 @@ export type BigKeyModel = Readonly<{
 
 export type BigKeyInput = Readonly<{
   episodes: ReadonlyArray<RemoteEpisode>;
+  /** The viewer finished a show that is over: "Finished", not "All caught up" */
+  finished?: boolean;
   hasAired: boolean;
   /** Next up; null: nothing left; undefined: not known yet (an unseeded tile). */
   nextEpisode: EpisodeRef | null | undefined;
@@ -73,6 +75,7 @@ function episodeKey(
 /** The big key: Watched next episode with the still of the episode it marks. */
 export function bigKey({
   episodes,
+  finished = false,
   hasAired,
   nextEpisode,
   nextToAir,
@@ -105,7 +108,11 @@ export function bigKey({
     };
   }
   if (!hasAired || !nextEpisode) {
-    const reason = hasAired ? 'All caught up' : 'Not aired yet';
+    const reason = !hasAired
+      ? 'Not aired yet'
+      : finished
+        ? 'Finished'
+        : 'All caught up';
     return {
       disabled: true,
       episode: null,

@@ -16,6 +16,8 @@ type KeysProps = HistoryAction &
   Readonly<{
     /** Titles and stills for the big key (the next-up season is enough). */
     episodes?: ReadonlyArray<RemoteEpisode>;
+    /** The viewer finished it (the eye's state): the big key says "Finished" */
+    finished?: boolean;
     /** `TvSeries.hasAired`: before that the big key is disabled (“Not aired yet”). */
     hasAired: boolean;
     /** The reason under a disabled big key (`TvSeries.nextEpisodeToAir`). */
@@ -42,6 +44,7 @@ const NO_EPISODES: ReadonlyArray<RemoteEpisode> = [];
 function ShowKeys({
   episodes = NO_EPISODES,
   extraSection,
+  finished,
   hasAired,
   historyHref,
   nextToAir,
@@ -54,6 +57,7 @@ function ShowKeys({
     <>
       <BigKey
         episodes={episodes}
+        finished={finished}
         hasAired={hasAired}
         marking={marking}
         nextToAir={nextToAir}

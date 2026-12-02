@@ -1,9 +1,9 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { expectHydrated } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
+import { watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { fontsSettled, phoneScrollbars } from './helpers/viewport';
 
 /**
@@ -58,6 +58,7 @@ test.describe('stats', () => {
   }) => {
     await signInAs(page.context(), 'alex');
     await page.setViewportSize({ height: 900, width: 1440 });
+    const fetches = watchRequests(page);
     await page.goto('/u/alex');
     await hydrated(page);
     const block = page.locator('section[aria-labelledby="i-yr"]');
@@ -65,7 +66,7 @@ test.describe('stats', () => {
     await stats.scrollIntoViewIfNeeded();
     await expect(stats).toBeVisible();
     // the link's own prefetch in view (the route's App Shell) is in
-    await page.waitForLoadState('networkidle');
+    await fetches.settled();
     const path = `/u/alex/stats/${THIS_YEAR}`;
     await instant(
       page,

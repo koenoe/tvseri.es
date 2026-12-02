@@ -12,6 +12,21 @@ const ORDER: ReadonlyArray<FactType> = ['hours', 'episodes', 'years'];
 export const runtimeOf = (series: TvSeries) =>
   series.lastEpisodeToAir?.runtime || DEFAULT_RUNTIME;
 
+/**
+ * Minutes an episode by a show's length (the series facts' total, each
+ * episode's own runtime summed) over its episodes, unrounded: times the
+ * episodes it gives that total back, so Binge, Did you know, the Library and
+ * Duration all show the same length. Undefined without a total.
+ */
+export const minutesPerEpisode = (
+  facts:
+    | Readonly<{ numberOfEpisodes: number; totalRuntime: number | null }>
+    | undefined,
+) =>
+  facts?.totalRuntime && facts.numberOfEpisodes > 0
+    ? facts.totalRuntime / facts.numberOfEpisodes
+    : undefined;
+
 /** Years from first to last air date: only once nothing is left to air */
 const yearsOnAir = (series: TvSeries) =>
   isOver(series) && series.lastAirDate && series.firstAirDate
@@ -34,7 +49,11 @@ const factOf = (
         episodeRuntime,
         series,
         type,
-        value: Math.round((series.numberOfEpisodes * episodeRuntime) / 60),
+        // The minutes rounded first: an unrounded runtime times the
+        // episodes may land a hair under the total's half hour
+        value: Math.round(
+          Math.round(series.numberOfEpisodes * episodeRuntime) / 60,
+        ),
       };
   }
 };
@@ -84,10 +103,10 @@ function deal(
  * Where the circle can't close (three running shows), only the wrap
  * repeats: hours and episodes fit every show.
  *
- * `meanRuntime`: a show's mean episode runtime by its id (the series
- * facts'), which every fact carries; a show without one is timed by its
- * last episode, often a long finale (The Wire's 93 minutes made its 60
- * hours 94).
+ * `meanRuntime`: a show's minutes an episode by its id (`minutesPerEpisode`
+ * of its series facts), which every fact carries; a show without one is
+ * timed by its last episode, often a long finale (The Wire's 93 minutes made
+ * its 60 hours 94).
  */
 export function factDeck(
   shows: ReadonlyArray<TvSeries>,

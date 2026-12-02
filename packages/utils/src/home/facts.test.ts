@@ -1,7 +1,7 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { factDeck } from './facts';
+import { factDeck, minutesPerEpisode } from './facts';
 
 const show = (id: number, extra: Partial<TvSeries> = {}) =>
   ({
@@ -112,6 +112,29 @@ describe('factDeck', () => {
       type: 'hours',
       value: 60,
     });
+  });
+
+  it('hours are the series facts’ total: its minutes an episode times the episodes give it back', () => {
+    // 3,630 minutes over 60 episodes: 60.5 an episode, 61 hours (60.5 h
+    // rounds up), where a mean rounded to 60 would say 60
+    const wire = show(1, { numberOfEpisodes: 60 } as Partial<TvSeries>);
+    const runtime = minutesPerEpisode({
+      numberOfEpisodes: 60,
+      totalRuntime: 3630,
+    });
+    expect(runtime).toBe(60.5);
+    const [fact] = factDeck([wire], () => runtime);
+    expect(fact).toMatchObject({ episodeRuntime: 60.5, value: 61 });
+  });
+
+  it('has no minutes an episode without a total or episodes', () => {
+    expect(
+      minutesPerEpisode({ numberOfEpisodes: 0, totalRuntime: 120 }),
+    ).toBeUndefined();
+    expect(
+      minutesPerEpisode({ numberOfEpisodes: 8, totalRuntime: null }),
+    ).toBeUndefined();
+    expect(minutesPerEpisode(undefined)).toBeUndefined();
   });
 
   it('without a known mean, the last episode’s runtime stands in', () => {

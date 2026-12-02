@@ -112,9 +112,10 @@ export type ArchiveStanding = Readonly<{
 
 export type DidYouKnowFact = Readonly<{
   /**
-   * Minutes an episode: the episodes' mean (series facts), else the last
-   * episode's. The hours are the episodes times it, so a sentence that
-   * states both agrees. Absent from a deck cached before it was added.
+   * Minutes an episode, unrounded: the series facts' total over its
+   * episodes, else the last episode's. The hours are the episodes times it,
+   * so a sentence that states both agrees, and they match the show's length
+   * everywhere else. Absent from a deck cached before it was added.
    */
   episodeRuntime?: number;
   series: TvSeries;

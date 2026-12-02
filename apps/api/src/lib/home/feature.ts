@@ -11,6 +11,7 @@ import {
   fallThroughOrder,
   featureKindOfDay,
   FEATURE_KINDS as KINDS,
+  minutesPerEpisode,
   rotationIndex,
   runtimeOf,
   todayUtc,
@@ -104,15 +105,16 @@ const binge = async (
   const pool = await fetchTopPool();
   const picks = choicesFrom(pool, rotationIndex(date, pool.length, 'binge'));
   const [pick] = picks;
-  // The facts' runtime is the mean of every episode's own: the last aired
-  // one alone is often a long finale. Without facts, that last one stands in
+  // Minutes an episode from the facts' total (every episode's own runtime
+  // summed), so the total agrees with the Library's and Duration's; the last
+  // aired one alone is often a long finale. Without facts, it stands in
   const [series, { facts, failed }] = await Promise.all([
     pick && getShow(pick.id),
     getSeriesFactsReport(picks.map((choice) => choice.id)),
   ]);
   report(failed.size);
   const runtimeFor = (show: TvSeries) =>
-    facts.get(show.id)?.episodeRuntime || runtimeOf(show);
+    minutesPerEpisode(facts.get(show.id)) || runtimeOf(show);
   if (!pick || !series || series.numberOfEpisodes === 0) {
     return undefined;
   }
@@ -135,7 +137,7 @@ const binge = async (
     numberOfEpisodes: series.numberOfEpisodes,
     series: merged,
     shows: first ? [first, ...others.values] : others.values,
-    totalMinutes: series.numberOfEpisodes * episodeRuntime,
+    totalMinutes: Math.round(series.numberOfEpisodes * episodeRuntime),
   };
 };
 
@@ -157,8 +159,8 @@ const didYouKnow = async (
 ): Promise<Feature | undefined> => {
   const pool = await fetchTopPool();
   const picks = choicesFrom(pool, rotationIndex(date, pool.length, 'facts'));
-  // The backdrops' colours (the cards' shades) and the facts' mean runtimes
-  // (as Binge's: the last episode alone is often a long finale) beside the
+  // The backdrops' colours (the cards' shades) and the facts' totals (as
+  // Binge's: the last episode alone is often a long finale) beside the
   // details
   const [colors, details, { facts, failed }] = await Promise.all([
     backdropColorsOf(picks),
@@ -180,7 +182,7 @@ const didYouKnow = async (
     return undefined;
   }
   return {
-    facts: factDeck(detailed, (id) => facts.get(id)?.episodeRuntime),
+    facts: factDeck(detailed, (id) => minutesPerEpisode(facts.get(id))),
     kind: 'did-you-know',
   };
 };

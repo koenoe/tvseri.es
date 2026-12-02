@@ -31,7 +31,8 @@ export const bingeShowOf = (
     numberOfEpisodes,
     seasons,
     series,
-    totalMinutes: numberOfEpisodes * episodeRuntime,
+    // A runtime from the facts' total is unrounded: whole minutes again
+    totalMinutes: Math.round(numberOfEpisodes * episodeRuntime),
   };
 };
 

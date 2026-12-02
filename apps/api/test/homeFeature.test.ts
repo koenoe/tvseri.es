@@ -245,8 +245,9 @@ describe('GET /home/feature', () => {
       if (result.kind === 'binge') binge = result;
     }
 
-    // (15 × 60 + 94) / 16 = 62
-    expect(binge).toMatchObject({ episodeRuntime: 62, totalMinutes: 992 });
+    // The series facts' total, 15 × 60 + 94 = 994, over its 16 episodes:
+    // not the mean rounded to 62 times 16 (992), nor the finale's 16 × 94
+    expect(binge).toMatchObject({ episodeRuntime: 62.125, totalMinutes: 994 });
   });
 
   it("Did you know times a show by its episodes' own runtimes, not the last one's", async () => {
@@ -275,10 +276,10 @@ describe('GET /home/feature', () => {
 
     expect(facts.length).toBeGreaterThan(0);
     for (const fact of facts) {
-      // (15 × 60 + 94) / 16 = 62
-      expect(fact.episodeRuntime).toBe(62);
+      // The series facts' total, 994 minutes, over its 16 episodes
+      expect(fact.episodeRuntime).toBe(62.125);
       if (fact.type === 'hours') {
-        // 16 × 62 minutes: 17 hours, not the finale's 16 × 94 (25)
+        // 994 minutes: 17 hours, not the finale's 16 × 94 (25)
         expect(fact.value).toBe(17);
       }
     }

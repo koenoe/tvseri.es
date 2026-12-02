@@ -1,5 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { signInAs } from './helpers/session';
 import {
@@ -8,6 +6,7 @@ import {
   seasonLine,
   seasonSelect,
 } from './helpers/showPage';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Specials (season 0) on the show page: the select lists them last, their

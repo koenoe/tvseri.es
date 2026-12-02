@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { expectParity, parityTable } from './helpers/parity';
 import { measureParity } from './helpers/shellParity';
+import { expect, test } from './helpers/test';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); an unseeded user and year give a page that is all fallback, which `instant()` holds.
 

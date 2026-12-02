@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { watchRequests } from './helpers/network';
 import { setLibraryHint, signInAs, stubFault } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Continue watching always ends in one state: its content; nothing,

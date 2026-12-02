@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 
 // The root `[id]` route must never swallow a reserved first segment
 // (833df8203: /settings/services sat on the series skeleton as show

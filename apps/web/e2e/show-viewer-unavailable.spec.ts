@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test';
-
 import { signInAs, stubFault } from './helpers/session';
 import { progress } from './helpers/showPage';
+import { expect, test } from './helpers/test';
 
 /**
  * When the viewer's progress read fails, the show page says so (never

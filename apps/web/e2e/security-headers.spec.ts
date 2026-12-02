@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * The static security headers (lib/security/headers.ts) on a page and on the

@@ -1,8 +1,7 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
+import { expect, type Page, test } from './helpers/test';
 import { expectShellFilled } from './helpers/warm';
 
 /**

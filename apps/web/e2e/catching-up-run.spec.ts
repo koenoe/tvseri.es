@@ -1,6 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test';
-
 import { signInAs } from './helpers/session';
+import { expect, type Locator, test } from './helpers/test';
 
 /**
  * The Catching up run moves on as chips are marked: tapping the

@@ -1,6 +1,5 @@
-import { type CDPSession, expect, test } from '@playwright/test';
-
 import { signInAs } from './helpers/session';
+import { type CDPSession, expect, test } from './helpers/test';
 
 /**
  * The sheet swipe under a real touch (Chromium's touch emulation through

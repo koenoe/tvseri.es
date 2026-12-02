@@ -1,6 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * No hydration error in the console, one page of each kind (the signed-in

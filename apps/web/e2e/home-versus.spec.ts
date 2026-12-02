@@ -1,6 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { signInAs, stubFault } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Versus, the toy of the day, signed in. Sun 15 Nov 2026 plans it for

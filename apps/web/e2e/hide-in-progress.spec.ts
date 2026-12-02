@@ -1,6 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
-
 import { signInAs } from './helpers/session';
+import { expect, type Locator, type Page, test } from './helpers/test';
 
 /**
  * Hide from in progress (the Remote's H, `paused: 'hide'`) takes the show out

@@ -1,5 +1,4 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
 import { SLOT_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import { afterRelease } from './helpers/instantRelease';
 import { expectParity, parityTable, TOLERANCE } from './helpers/parity';
@@ -7,6 +6,7 @@ import { namedViewports } from './helpers/placeholders';
 import { routeTrendingLogos } from './helpers/png';
 import { setLibraryHint, signInAs, stubFault } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
+import { expect, type Page, test } from './helpers/test';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); the shell is the prerendered page `instant()` holds, with the viewer's pre-paint hint applied.
 
@@ -130,11 +130,11 @@ for (const viewport of VIEWPORTS) {
         async () => {
           await page.goto('/');
           await expect(topPicks(page)).toBeVisible();
-          await expect(
-            page.locator(
-              '[data-placeholder="continue"], [data-placeholder="get-started"]',
-            ),
-          ).toBeHidden();
+          for (const name of ['continue', 'get-started']) {
+            await expect(
+              page.locator(`[data-placeholder="${name}"]`),
+            ).toBeHidden();
+          }
           held = (await topPicks(page).boundingBox())?.y ?? Number.NaN;
         },
         { baseURL },

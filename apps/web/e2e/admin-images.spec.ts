@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * The admin image tray on a production build with the stub API: only the

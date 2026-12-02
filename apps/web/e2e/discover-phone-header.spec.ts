@@ -1,6 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { open } from './helpers';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * On a phone landing the header shrinks to the page's

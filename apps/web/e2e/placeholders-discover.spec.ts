@@ -1,8 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { CLS_LIMIT, readShifts, SHIFT_OBSERVER } from './helpers/parity';
 import { VIEWPORTS } from './helpers/placeholders';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { layoutSettled, untilStable } from './helpers/viewport';
 
 /**

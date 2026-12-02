@@ -1,6 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { expectHydrated } from './helpers';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Connected by, the toy of the day. Tue 17 Nov

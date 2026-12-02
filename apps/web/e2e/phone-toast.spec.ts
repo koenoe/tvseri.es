@@ -1,7 +1,6 @@
-import { devices, expect, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { signInAs } from './helpers/session';
+import { devices, expect, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
 /**

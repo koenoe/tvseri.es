@@ -1,8 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { isAction, watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
 import { progress } from './helpers/showPage';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * The signed-in show page end to end: no console or hydration errors, and a

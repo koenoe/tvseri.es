@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test';
-
 import { field, open, dialog as searchDialog } from './helpers/search';
 import { signInAs } from './helpers/session';
+import { expect, test } from './helpers/test';
 
 /**
  * Safari doesn't focus a button when it is clicked, so a dialog can't learn

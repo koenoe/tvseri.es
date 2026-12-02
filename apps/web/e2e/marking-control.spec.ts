@@ -1,5 +1,3 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
-
 import { formatAirWeekdayDate } from '../src/lib/format/airDate';
 import { expectHydrated } from './helpers';
 import { CLS_LIMIT, readShifts, SHIFT_OBSERVER } from './helpers/parity';
@@ -11,6 +9,7 @@ import {
   type StateName,
 } from './helpers/seriesStates';
 import { releaseHeld, signInAs } from './helpers/session';
+import { expect, type Locator, type Page, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
 /**

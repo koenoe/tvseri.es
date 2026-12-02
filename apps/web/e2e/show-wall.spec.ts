@@ -1,8 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { expectHydrated } from './helpers';
 import { isAction, watchRequests } from './helpers/network';
 import { markWatched, signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { fontsSettled, phoneScrollbars } from './helpers/viewport';
 
 /**

@@ -1,7 +1,6 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-
 import { dialog, field, open, option } from './helpers/search';
 import { signInAs } from './helpers/session';
+import { type BrowserContext, expect, type Page, test } from './helpers/test';
 import { phoneScrollbars } from './helpers/viewport';
 
 /**

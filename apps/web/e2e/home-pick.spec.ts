@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { answerStates, idOfHref, STATES } from './helpers/seriesStates';
 import { releaseHeld, signInAs, stubFault } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Pick one for me's Watchlist: the shared watchlist-only toggle with the

@@ -9,7 +9,7 @@ STUB_API_PORT=3190 node e2e/stub-api/server.ts
 API_URL=http://localhost:3190 API_KEY=stub pnpm exec next dev --port 3101
 ```
 
-- Every file in `fixtures/` exports `routes: readonly StubRoute[]` (see `types.ts`); add your own file per page or stream instead of editing a shared one. Shape bodies with the `@tvseri.es/schemas` types (`satisfies`), type-only imports.
+- Every file in `fixtures/` exports `routes: readonly StubRoute[]` (see `types.ts`); add your own file per page or stream instead of editing a shared one. Shape bodies with the `@tvseri.es/schemas` types (`satisfies`), type-only imports; a write the API validates uses the API's own schema (`fixtures/settings/providerInput.ts`), so the stub refuses what the API refuses.
 - The key must be `stub` (mirrors the API's `x-api-key` check). Unknown routes answer 404 JSON.
 - `STUB_API_DELAY_MS=600` slows every response (pending states).
 - `STUB_API_IMAGES=nologo` (no logos) or `one` (one backdrop, no logos) for the admin picker's sparse states.

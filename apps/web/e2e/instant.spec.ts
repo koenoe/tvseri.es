@@ -1,8 +1,7 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
 import { watchRequests } from './helpers/network';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * `instant()` gates dynamic data: what is asserted inside the callback must be

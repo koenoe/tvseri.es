@@ -1,9 +1,8 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, type Route, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
 import { coldPersonId, signInAs, slowSharedRead } from './helpers/session';
+import { expect, type Page, type Route, test } from './helpers/test';
 
 /**
  * The person page against the stub API

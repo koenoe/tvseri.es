@@ -1,6 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { signInAs, stubFault } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * No show twice on Home (`src/app/(site)/_home/data/rows.ts`): each row

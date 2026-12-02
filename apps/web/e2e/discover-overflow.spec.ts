@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { findOverflow, formatProblems } from './helpers/overflow';
 import { failSharedRead } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /**

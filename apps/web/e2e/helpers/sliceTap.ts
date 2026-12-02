@@ -1,8 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { PHONE_BAR_HEIGHT } from '../../src/components/header/phoneBar';
 import type { Box } from './parity';
 import { signInAs } from './session';
+import { expect, type Page, test } from './test';
 import { layoutSettled, untilStable } from './viewport';
 
 /** The middle of the part of `box` on screen below the fixed phone bar */

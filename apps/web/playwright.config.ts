@@ -31,7 +31,12 @@ const stubSecret = 'local-stub-only';
  * default, and macOS overlays them: both are switched off. A launch option,
  * so it reaches every context, `browser.newContext()` ones included.
  */
-const classic = Boolean(process.env.E2E_CLASSIC_SCROLLBARS);
+const classicLaunch = process.env.E2E_CLASSIC_SCROLLBARS
+  ? {
+      args: ['--disable-features=OverlayScrollbar'],
+      ignoreDefaultArgs: ['--hide-scrollbars'],
+    }
+  : {};
 
 /**
  * `E2E_SLOW=1`: about as slow as a GitHub macOS runner, to reproduce a
@@ -77,24 +82,9 @@ if (slow) {
 
 const slowLaunch = slow ? { executablePath: clamp } : {};
 
-/**
- * The fixtures' TMDB-shaped image URLs (so the CSP and the TMDB loader
- * treat them as the real thing) never load in tests: they fail at once
- * here instead of going out to TMDB, which made a run hang on the network
- * and depend on it. A spec that needs one to load answers it itself
- * (`context.route`, `helpers/png.ts`): routes run before the lookup.
- */
-const NO_TMDB = '--host-resolver-rules=MAP image.tmdb.org ~NOTFOUND';
-
 const chromium = {
   ...devices['Desktop Chrome'],
-  launchOptions: {
-    ...slowLaunch,
-    args: classic
-      ? ['--disable-features=OverlayScrollbar', NO_TMDB]
-      : [NO_TMDB],
-    ...(classic && { ignoreDefaultArgs: ['--hide-scrollbars'] }),
-  },
+  launchOptions: { ...classicLaunch, ...slowLaunch },
 };
 
 /**

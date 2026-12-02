@@ -1,7 +1,6 @@
 import { instant } from '@next/playwright';
-import { expect, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
+import { expect, test } from './helpers/test';
 
 /**
  * A sign-in that fails on our side lands on the static “Sign-in broke” page,

@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test';
-
 import { VIEWPORTS } from './helpers/placeholders';
 import { setCircleHint, setLibraryHint, signInAs } from './helpers/session';
+import { expect, test } from './helpers/test';
 
 /**
  * Your circle on the show page (the stub's circle: `fixtures/show-circle.ts`):

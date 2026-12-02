@@ -1,10 +1,9 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-
 import {
   SESSION_COOKIE_NAME,
   USER_DISPLAY_COOKIE_NAME,
 } from '../src/auth/cookies';
 import { signInRotating } from './helpers/session';
+import { type BrowserContext, expect, type Page, test } from './helpers/test';
 
 /**
  * Session refresh against an auth stub whose refresh tokens rotate like the

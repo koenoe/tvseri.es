@@ -1,7 +1,6 @@
-import { expect, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { signInAs } from './helpers/session';
+import { expect, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
 // A toast raised from the ⋯ sheet that stays open (Add to watchlist)

@@ -1,8 +1,7 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { historyScrollSuite } from './helpers/historyScrollSuite';
 import { signInAs } from './helpers/session';
+import { expect, type Locator, type Page, test } from './helpers/test';
 
 /**
  * A link to another page opens it at the top, wherever the last page was

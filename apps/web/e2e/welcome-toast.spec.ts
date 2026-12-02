@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test';
-
 import { WELCOME_COOKIE_NAME } from '../src/auth/cookies';
+import { expect, test } from './helpers/test';
 
 /**
  * The first sign-in's welcome: the callback sets the cookie, the page says

@@ -1,5 +1,5 @@
 import { instant } from '@next/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 
 /**
  * The privacy page has no data and no viewer: the whole page is the static

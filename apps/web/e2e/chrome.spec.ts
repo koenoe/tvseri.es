@@ -1,7 +1,6 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { open } from './helpers';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * The header and footer in the static shell, and the header's modes as a

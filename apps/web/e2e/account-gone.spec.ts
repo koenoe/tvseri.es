@@ -1,10 +1,9 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-
 import {
   SESSION_COOKIE_NAME,
   USER_DISPLAY_COOKIE_NAME,
 } from '../src/auth/cookies';
 import { signInAs } from './helpers/session';
+import { type BrowserContext, expect, type Page, test } from './helpers/test';
 
 /**
  * Delete account with the account signed in on two browsers. The

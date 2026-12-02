@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { parityTable } from './helpers/parity';
 import { measureParity } from './helpers/shellParity';
+import { expect, test } from './helpers/test';
 import { fontsSettled } from './helpers/viewport';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); the 404 is static, so `instant()` shows the shell a browser paints.

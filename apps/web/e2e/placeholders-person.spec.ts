@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
 import { expectParity, parityTable } from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';
 import { signInAs } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
+import { expect, test } from './helpers/test';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); the shell of an unvisited person and the viewer's holes are held by `instant()`.
 

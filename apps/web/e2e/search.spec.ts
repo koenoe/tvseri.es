@@ -1,5 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import {
   dialog,
   enterAhead,
@@ -9,6 +7,7 @@ import {
   option,
 } from './helpers/search';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Search against the stub API (fixtures/search.ts). Playwright's Desktop

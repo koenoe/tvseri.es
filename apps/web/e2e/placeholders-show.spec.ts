@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
 import { expectParity, parityTable } from './helpers/parity';
 import { namedViewports, VIEWPORTS as SIZES } from './helpers/placeholders';
 import { setCircleHint, setLibraryHint, signInAs } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
+import { expect, test } from './helpers/test';
 import { fontsSettled } from './helpers/viewport';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); the shell and the viewer's holes are held by `instant()` on the production build.

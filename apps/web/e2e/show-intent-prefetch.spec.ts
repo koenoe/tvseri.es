@@ -1,11 +1,10 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { PREFETCH_FETCH_LIMIT } from '../src/components/ui/tile/prefetchBudget';
 import { afterRelease } from './helpers/instantRelease';
 import { watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
 import { spotlightPill } from './helpers/spotlightDots';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Bug (PR #1012 preview): resting the mouse on the Spotlight's title asked

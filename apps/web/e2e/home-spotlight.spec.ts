@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { png, routeImages } from './helpers/png';
 import { spotlightDot } from './helpers/spotlightDots';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Home's spotlight on a production build, signed out: the slide opens its

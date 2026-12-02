@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test';
-
 import { open } from './helpers';
+import { expect, test } from './helpers/test';
 
 /**
  * A visitor who asks for reduced motion (`prefers-reduced-motion: reduce`)

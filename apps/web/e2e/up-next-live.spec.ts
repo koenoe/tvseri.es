@@ -1,6 +1,5 @@
-import { expect, type Page, type Request, test } from '@playwright/test';
-
 import { signInAs } from './helpers/session';
+import { expect, type Page, type Request, test } from './helpers/test';
 
 /**
  * "Next up" outside the show page reads through the marking core: the

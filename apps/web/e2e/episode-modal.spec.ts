@@ -1,8 +1,7 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { recordNavigationFetches } from './helpers/navigationFetches';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
 /**

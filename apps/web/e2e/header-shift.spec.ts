@@ -1,8 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { SHIFT_OBSERVER } from './helpers/parity';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
 /**

@@ -1,7 +1,6 @@
 import { instant } from '@next/playwright';
-import { expect, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
+import { expect, test } from './helpers/test';
 
 /**
  * The static 404: its own shell, the search prefilled from the

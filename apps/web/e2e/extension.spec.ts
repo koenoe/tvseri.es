@@ -1,11 +1,10 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
 import { findOverflow, formatProblems } from './helpers/overflow';
 import { expectParity, parityTable } from './helpers/parity';
 import { signInAs } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
+import { expect, type Page, test } from './helpers/test';
 
 // Only the call-to-action streams (user agent, then the extension's ping).
 // Headless Chromium has no extension, so the page reads "Not installed".

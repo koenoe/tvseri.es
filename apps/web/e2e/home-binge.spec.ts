@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { expectHydrated } from './helpers';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * The Binge calculator, the feature of Mon 9 Nov 2026, pinned through

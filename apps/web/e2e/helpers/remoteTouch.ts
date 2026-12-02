@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { expectHydrated } from '../helpers';
 import { signInAs } from './session';
+import { expect, type Page, test } from './test';
 
 /**
  * The lazy ⋯ on a touch screen, shared by the Chromium and WebKit

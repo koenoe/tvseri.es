@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { TOLERANCE } from './helpers/parity';
 import { setLibraryHint, signInAs, stubFault } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * On an If you liked X day a viewer with an empty library gets the toy, not

@@ -1,7 +1,6 @@
-import { expect, type Page, type Request, test } from '@playwright/test';
-
 import { open } from './helpers';
 import { signInAs } from './helpers/session';
+import { expect, type Page, type Request, test } from './helpers/test';
 
 /**
  * "Seen it" on a landing's Start here tile: "I have seen this". It marks

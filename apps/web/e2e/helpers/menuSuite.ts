@@ -1,3 +1,6 @@
+import { open } from '../helpers';
+import { watchRequests } from './network';
+import { signInAs } from './session';
 import {
   expect,
   type Page,
@@ -7,11 +10,7 @@ import {
   type PlaywrightWorkerOptions,
   type TestInfo,
   test,
-} from '@playwright/test';
-
-import { open } from '../helpers';
-import { watchRequests } from './network';
-import { signInAs } from './session';
+} from './test';
 
 /** Tab from Home through the signed-in menu, the header, and round to Home */
 const KEYBOARD_ORDER = [

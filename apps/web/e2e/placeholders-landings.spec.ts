@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
 import { expectParity, parityTable } from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';
 import { measureParity } from './helpers/shellParity';
+import { expect, test } from './helpers/test';
 
 // Shell mechanism: `instant()` (`helpers/shellParity.ts`); a landing nobody has visited has its whole body as one fallback, which `instant()` holds.
 

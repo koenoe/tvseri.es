@@ -235,6 +235,7 @@ const ALLOWED_PREF_KEYS = new Set([
   'paused',
   'skip',
   'unskip',
+  'waitSeason',
 ]);
 
 /** Applies `PATCH /me/series/:id/prefs`; a string is a 400 message. */
@@ -292,6 +293,20 @@ export const patchPrefs = (
       ...next,
       paused: body.paused,
       pausedAt: body.paused === null ? null : now,
+    };
+  }
+  if (body.waitSeason !== undefined) {
+    const season = body.waitSeason;
+    if (season !== null && !(Number.isInteger(season) && Number(season) > 0)) {
+      return 'waitSeason must be a season number or null';
+    }
+    // The stub dates no binge day: the page's own season read does
+    next = {
+      ...next,
+      waitSeason:
+        season === null
+          ? null
+          : { at: now, season: Number(season), until: null },
     };
   }
   return next;

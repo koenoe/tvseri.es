@@ -369,6 +369,40 @@ describe('GET /user/:id/library/:shelf', () => {
     });
   });
 
+  it('says Waiting with the binge day for a show waiting for the full season', async () => {
+    setup();
+    // 3: S2 weekly from Oct 20, three out; all eight out Dec 8 (E08, the finale)
+    fakeShow({
+      extra: {
+        last_episode_to_air: tmdbEpisode(2, 3, '2026-11-03'),
+        next_episode_to_air: tmdbEpisode(2, 4, '2026-11-17'),
+      },
+      id: 3,
+      seasons: [
+        { airDate: '2025-01-01', episodes: 4, finale: true },
+        { airDate: '2026-10-20', episodes: 8, finale: true },
+      ],
+      status: 'Returning Series',
+    });
+    seedWatched(OWNER, 3, episodes(1, 1, 4));
+    db.seed('Lists', [
+      {
+        pk: `USER#${OWNER}`,
+        seriesId: 3,
+        sk: 'PREF#SERIES#3',
+        waitAt: 1,
+        waitSeason: 2,
+        waitUntil: '2026-12-08',
+      },
+    ]);
+
+    const result = await page('watching?limit=1');
+    expect(result.items[0]).toMatchObject({
+      id: 3,
+      progress: { toWatch: 3, waiting: { date: '2026-12-08' } },
+    });
+  });
+
   it('says Last watched from the newest dated watch, with its own episode', async () => {
     setup();
     fakeShow({

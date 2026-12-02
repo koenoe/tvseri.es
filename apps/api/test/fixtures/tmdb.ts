@@ -10,6 +10,8 @@ type FakeSeason = Readonly<{
   runtime?: number;
   /** Per-episode runtimes (index = episode − 1), else `runtime` for all */
   runtimes?: ReadonlyArray<number>;
+  /** TMDB marks its last episode the finale (`episode_type`) */
+  finale?: boolean;
 }>;
 
 type FakeShow = Readonly<{
@@ -46,6 +48,8 @@ const episodesOf = (
         ? addDays(season.airDate, index * 7)
         : addDays('2099-01-01', index),
     episode_number: first + index,
+    ...(season.finale &&
+      index === season.episodes - 1 && { episode_type: 'finale' }),
     id: showId * 10_000 + seasonNumber * 100 + first + index,
     name: `Episode ${first + index}`,
     overview: '',
@@ -98,6 +102,9 @@ export const fakeShow = ({
             firstOf(firstSeason + lastAired[0]) +
             (lastAired[1].aired ?? lastAired[1].episodes) -
             1,
+          ...(lastAired[1].finale &&
+            (lastAired[1].aired ?? lastAired[1].episodes) ===
+              lastAired[1].episodes && { episode_type: 'finale' }),
           id: 1,
           name: 'Last',
           season_number: firstSeason + lastAired[0],

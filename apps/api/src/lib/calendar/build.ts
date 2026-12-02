@@ -6,7 +6,7 @@ import {
   episodeCode,
   type SeriesFacts,
 } from '@tvseri.es/schemas';
-import { daysBetweenUtc, hasEndedStatus } from '@tvseri.es/utils';
+import { bingeDayOf, daysBetweenUtc, hasEndedStatus } from '@tvseri.es/utils';
 
 import { episodeKindOf } from '@/lib/episodeKind';
 import { releaseOf, type SeasonEpisode } from '@/lib/seasonEpisodes';
@@ -22,6 +22,8 @@ export type CalendarWindow = Readonly<{
 export type ShowSeasons = Readonly<{
   facts: SeriesFacts;
   seasons: ReadonlyMap<number, ReadonlyArray<SeasonEpisode>>;
+  /** The season the owner waits for in full (`heldSeason`) */
+  held?: number;
 }>;
 
 const lastSeasonOf = (facts: SeriesFacts) =>
@@ -79,9 +81,15 @@ const RANK: Readonly<Record<CalendarTicket['kind'], number>> = {
 type Placed = Readonly<{ date: string; ticket: CalendarTicket; title: string }>;
 
 /** One show's tickets in the window: per season, one per air date */
-const ticketsOf = ({ facts, seasons }: ShowSeasons, window: CalendarWindow) =>
+const ticketsOf = (
+  { facts, held, seasons }: ShowSeasons,
+  window: CalendarWindow,
+) =>
   [...seasons].flatMap(([seasonNumber, episodes]) => {
     const release = releaseOf(episodes);
+    // A held season's binge day: its ticket says "All 10 out"
+    const binge =
+      seasonNumber === held ? bingeDayOf(episodes, facts) : undefined;
     const byDate = new Map<string, CalendarEpisode[]>();
     for (const [index, episode] of episodes.entries()) {
       const date = episode.airDate;
@@ -102,6 +110,7 @@ const ticketsOf = ({ facts, seasons }: ShowSeasons, window: CalendarWindow) =>
       ([date, dayEpisodes]): Placed => ({
         date,
         ticket: {
+          ...(binge?.date === date && { allOut: binge.count }),
           episodes: dayEpisodes,
           kind: ticketKindOf(dayEpisodes),
           release,

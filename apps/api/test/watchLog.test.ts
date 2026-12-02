@@ -99,6 +99,68 @@ describe('recordMarks: what follows the write, per writer', () => {
   });
 });
 
+describe('a new watch of the season you wait for ends the wait', () => {
+  const SYNC_TAG = 'netflix-sync:3f8a1a52-6a8a-4c39-9f0e-6f1d2b9d7c11';
+  const CSV_IMPORT = '3f8a1a52-6a8a-4c39-9f0e-6f1d2b9d7c11';
+  const waitFor = (show: number, season: number) =>
+    updateSeriesPrefs(USER_ID, show, {
+      waitSeason: { season, until: '2099-01-29' },
+    });
+  const later = () => ({ ...mark(nextShow, 2), watchedAt: Date.now() + 1000 });
+  const waitOf = async (show: number) =>
+    (await getSeriesPrefs(USER_ID, show)).waitSeason;
+
+  it.each<
+    [string, Parameters<typeof recordMarks>[2], string | undefined, boolean]
+  >([
+    ['a mark here', { writer: 'viewer' }, undefined, true],
+    ['a Plex scrobble', { writer: 'scrobble' }, undefined, true],
+    ['a service sync', { writer: 'import' }, SYNC_TAG, true],
+    ['a CSV import', { writer: 'import' }, CSV_IMPORT, false],
+    ['Undo putting a mark back', { writer: 'restore' }, undefined, false],
+  ])('%s: ended %s', async (_, options, importId, ends) => {
+    const show = newShow();
+    await waitFor(show, 1);
+    await recordMarks(
+      USER_ID,
+      [{ ...later(), ...(importId && { importId }) }],
+      options,
+    );
+    const wait = await waitOf(show);
+    if (ends) {
+      expect(wait).toBeNull();
+    } else {
+      expect(wait).toMatchObject({ season: 1, until: '2099-01-29' });
+    }
+  });
+
+  it('a watch dated before you chose to wait, or of another season, leaves it', async () => {
+    const show = newShow();
+    await waitFor(show, 1);
+    await recordMarks(USER_ID, [mark(show, 1)], { writer: 'viewer' });
+    expect(await waitOf(show)).toMatchObject({ season: 1 });
+
+    await waitFor(show, 2);
+    await recordMarks(USER_ID, [later()], { writer: 'viewer' });
+    expect(await waitOf(show)).toMatchObject({ season: 2 });
+  });
+
+  it('a special leaves it, and a show without prefs gets none', async () => {
+    const show = newShow();
+    await recordMarks(USER_ID, [later()], { writer: 'viewer' });
+    expect(
+      db.dump('Lists').filter((item) => String(item.sk).startsWith('PREF#')),
+    ).toEqual([]);
+    await waitFor(show, 1);
+    const special = {
+      ...later(),
+      episode: { ...later().episode, seasonNumber: 0 },
+    };
+    await recordMarks(USER_ID, [special], { writer: 'viewer' });
+    expect(await waitOf(show)).toMatchObject({ season: 1 });
+  });
+});
+
 describe('recordScopeMark', () => {
   it('writes the aired episodes left, and answers undefined for a show TMDB lacks', async () => {
     const show = newShow();

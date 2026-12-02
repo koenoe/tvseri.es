@@ -249,6 +249,7 @@ export const routes: readonly StubRoute[] = [
           firstTrackingAnsweredAt: null,
           neverAskBefore: false,
           skipped: [],
+          waitSeason: null,
           ...(marks && seriesPrefs(marks, id)),
           paused: entry.hiddenAt === null ? null : 'hide',
           pausedAt: entry.hiddenAt,

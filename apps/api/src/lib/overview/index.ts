@@ -2,10 +2,11 @@ import type {
   ComingUpItem,
   Overview,
   PausedItem,
+  SeriesFacts,
   UpNextItem,
   WaitingFor,
 } from '@tvseri.es/schemas';
-
+import { readBingeDay } from '@/lib/bingeDay';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import {
   type FollowedShow,
@@ -118,12 +119,18 @@ const withTicketDetails = async (
   return [...detailed, ...tickets.slice(MAX_TICKETS)];
 };
 
-/** Finished shows that return within 30 days are tickets too */
+/**
+ * Finished shows that return within 30 days are tickets too (a held season
+ * is a state's binge ticket instead: `held`)
+ */
 const finishedTickets = (
   followed: ReadonlyArray<FollowedShow>,
+  held: ReadonlyMap<number, unknown>,
 ): ComingUpItem[] =>
   followed
-    .flatMap((show) => (show.from === 'finished' ? [show.item] : []))
+    .flatMap((show) =>
+      show.from === 'finished' && !held.has(show.seriesId) ? [show.item] : [],
+    )
     .filter(returnsSoon)
     .map((item) => ({
       date: item.nextDate,
@@ -255,6 +262,30 @@ type OverviewOptions = Readonly<{
   upNextOnly?: boolean;
 }>;
 
+/** Binge days read for held seasons (cached, shared), and their TMDB calls */
+const MAX_BINGE_DAYS = 10;
+
+/**
+ * Held shows with their season's binge day (`readBingeDay`), for their one
+ * Coming up ticket; a read that fails leaves the show without a ticket
+ */
+const withBingeDays = async (
+  states: ReadonlyArray<ShowState>,
+): Promise<ShowState[]> =>
+  withTmdbCap(MAX_BINGE_DAYS, () =>
+    Promise.all(
+      states.map(async (state) =>
+        state.held
+          ? {
+              ...state,
+              binge:
+                (await readBingeDay(state.facts, state.held.season)) ?? null,
+            }
+          : state,
+      ),
+    ),
+  );
+
 const NOTHING_WAITING: WaitingFor = { items: [] };
 const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 
@@ -282,9 +313,15 @@ export const getOverview = async (
   // read itself); a failed read fails the request rather than showing the
   // show as unwatched
   const trackedIds = tracked.map((item) => item.id);
+  // The watchlist's and finished shows' prefs too: a wait for the full
+  // season may be chosen before the season starts
   const [facts, prefs, watched] = await Promise.all([
     getSeriesFacts([...tracked, ...saved].map((item) => item.id)),
-    getSeriesPrefsMany(userId, trackedIds),
+    getSeriesPrefsMany(userId, [
+      ...trackedIds,
+      ...saved.map((item) => item.id),
+      ...waiting.items.map((item) => item.seriesId),
+    ]),
     readShowItems(userId, trackedIds),
   ]);
 
@@ -326,24 +363,40 @@ export const getOverview = async (
     };
   }
 
+  // Shows not in progress: only their prefs' wait matters here
+  const unwatchedState = (showFacts: SeriesFacts) =>
+    analyzeShow(
+      {
+        facts: showFacts,
+        prefs: { ...NO_PREFS, waitSeason: prefs.get(showFacts.id)?.waitSeason },
+        watched: [],
+      },
+      now,
+    );
   const savedStates = saved.flatMap((item) => {
     const showFacts = facts.get(item.id);
-    return showFacts
-      ? [
-          {
-            onWatchlist: true,
-            state: analyzeShow(
-              { facts: showFacts, prefs: NO_PREFS, watched: [] },
-              now,
-            ),
-          },
-        ]
-      : [];
+    return showFacts ? [unwatchedState(showFacts)] : [];
   });
+  const heldFinished = waiting.items.flatMap((item) => {
+    const showFacts = finished?.facts.get(item.seriesId);
+    const state = showFacts && unwatchedState(showFacts);
+    return state?.held ? [state] : [];
+  });
+  const [ticketStates, savedTicketStates, finishedTicketStates] =
+    await Promise.all([
+      withBingeDays(states),
+      withBingeDays(savedStates),
+      withBingeDays(heldFinished),
+    ]);
 
-  const trackedById = new Map(states.map((state) => [state.facts.id, state]));
+  const trackedById = new Map(
+    ticketStates.map((state) => [state.facts.id, state]),
+  );
   const savedById = new Map(
-    savedStates.map(({ state }) => [state.facts.id, state]),
+    savedTicketStates.map((state) => [state.facts.id, state]),
+  );
+  const finishedHeld = new Map(
+    finishedTicketStates.map((state) => [state.facts.id, state]),
   );
   const followed = followedShows({
     finished: waiting.items,
@@ -358,13 +411,13 @@ export const getOverview = async (
           ? trackedById.get(show.seriesId)
           : show.from === 'watchlist'
             ? savedById.get(show.seriesId)
-            : undefined;
+            : finishedHeld.get(show.seriesId);
       return state ? [{ onWatchlist: show.from === 'watchlist', state }] : [];
     }),
     now,
   );
-  const comingUp = [...own, ...finishedTickets(followed)].sort((a, b) =>
-    a.date.localeCompare(b.date),
+  const comingUp = [...own, ...finishedTickets(followed, finishedHeld)].sort(
+    (a, b) => a.date.localeCompare(b.date),
   );
   const nextDates = followed.map((show) =>
     show.from === 'finished'

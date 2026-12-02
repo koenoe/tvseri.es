@@ -152,6 +152,54 @@ const setup = () => {
 };
 
 describe('profile overview', () => {
+  it('a show waiting for the full season leaves Up next and keeps one ticket: its binge day', async () => {
+    setup();
+    // 7: S2 airs weekly from Fri Sep 25, seven out; all ten out Fri Nov 27
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(2, 7, '2026-11-06'),
+        next_episode_to_air: episode(2, 8, '2026-11-13'),
+      },
+      id: 7,
+      seasons: [
+        { airDate: '2025-01-01', episodes: 4, finale: true },
+        { airDate: '2026-09-25', episodes: 10, finale: true },
+      ],
+      status: 'Returning Series',
+    });
+    db.seed('Lists', [listItem('IN_PROGRESS', 7, 600)]);
+    watched(7, range(1, 1, 4));
+    const read = async () =>
+      (await (await request('/me/overview', { as: USER_ID })).json()) as {
+        upNext: Array<{ seriesId: number }>;
+        comingUp: Array<Record<string, unknown>>;
+      };
+    expect((await read()).upNext.map((item) => item.seriesId)).toContain(7);
+
+    const waited = await request('/me/series/7/prefs', {
+      as: USER_ID,
+      body: { waitSeason: 2 },
+      method: 'PATCH',
+    });
+    expect(await waited.json()).toMatchObject({
+      waitSeason: { season: 2, until: '2026-11-27' },
+    });
+
+    const overview = await read();
+    expect(overview.upNext.map((item) => item.seriesId)).not.toContain(7);
+    expect(overview.comingUp.filter((ticket) => ticket.seriesId === 7)).toEqual(
+      [
+        expect.objectContaining({
+          allOut: 10,
+          date: '2026-11-27',
+          episode: 10,
+          kind: 'season-finale',
+          waiting: true,
+        }),
+      ],
+    );
+  });
+
   it("builds every block from the viewer's in-progress shows", async () => {
     setup();
 

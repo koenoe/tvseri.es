@@ -25,7 +25,7 @@ import {
   shelvesOf,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
-
+import { readBingeDay } from '@/lib/bingeDay';
 import client from '@/lib/db/client';
 import { getLibraryIds } from '@/lib/db/list';
 import {
@@ -36,7 +36,7 @@ import {
   parsePrefSk,
   userPk,
 } from '@/lib/db/list/keys';
-import { getSeriesPrefsMany } from '@/lib/db/prefs';
+import { getSeriesPrefsMany, toSeriesPrefs } from '@/lib/db/prefs';
 import { queryAll } from '@/lib/db/query';
 import { analyzeShow, type WatchedEpisode } from '@/lib/overview/analyze';
 import { readShowItems } from '@/lib/rollups';
@@ -65,9 +65,17 @@ const LISTS = {
 
 type ListName = keyof typeof LISTS;
 
-type Prefs = Pick<SeriesPrefs, 'skipped' | 'paused' | 'pausedAt'>;
+type Prefs = Pick<
+  SeriesPrefs,
+  'skipped' | 'paused' | 'pausedAt' | 'waitSeason'
+>;
 
-const NO_PREFS: Prefs = { paused: null, pausedAt: null, skipped: [] };
+const NO_PREFS: Prefs = {
+  paused: null,
+  pausedAt: null,
+  skipped: [],
+  waitSeason: null,
+};
 
 export type Library = Readonly<{
   entries: ReadonlyArray<LibraryEntry>;
@@ -119,18 +127,22 @@ export const readLibrary = async (userId: string): Promise<Library> => {
       'posterPath',
       'posterImage',
     ]),
-    queryPrefix(userId, PREF_PREFIX, ['sk', 'paused', 'pausedAt', 'skipped']),
+    queryPrefix(userId, PREF_PREFIX, [
+      'sk',
+      'paused',
+      'pausedAt',
+      'skipped',
+      'waitAt',
+      'waitSeason',
+      'waitUntil',
+    ]),
   ]);
 
   const prefs = new Map<number, Prefs>();
   for (const item of prefItems) {
     const seriesId = parsePrefSk(String(item.sk));
     if (seriesId !== null) {
-      prefs.set(seriesId, {
-        paused: (item.paused as Prefs['paused']) ?? null,
-        pausedAt: typeof item.pausedAt === 'number' ? item.pausedAt : null,
-        skipped: [...((item.skipped as Set<string> | undefined) ?? [])].sort(),
-      } as Prefs);
+      prefs.set(seriesId, toSeriesPrefs(item));
     }
   }
 
@@ -214,8 +226,34 @@ const toProgress = (
       : null,
     total: facts.numberOfEpisodes,
     toWatch: state.progress.open.length,
+    // Dated with the season's own binge day later (`withBingeDays`)
+    ...(state.held && { waiting: { date: state.held.until } }),
     watched: state.progress.watched,
   };
+};
+
+/**
+ * The page's waiting shows with their season's binge day as it is now (the
+ * shared season cache), not the one the wait was chosen with
+ */
+const withBingeDays = async (
+  progress: Map<number, LibraryProgress>,
+  ids: ReadonlyArray<number>,
+  facts: ReadonlyMap<number, SeriesFacts>,
+  prefs: ReadonlyMap<number, Prefs>,
+) => {
+  await Promise.all(
+    ids.map(async (id) => {
+      const value = progress.get(id);
+      const season = prefs.get(id)?.waitSeason?.season;
+      const showFacts = facts.get(id);
+      if (!value?.waiting || season === undefined || !showFacts) return;
+      const binge = await readBingeDay(showFacts, season);
+      if (binge) {
+        progress.set(id, { ...value, waiting: { date: binge.date } });
+      }
+    }),
+  );
 };
 
 /** Progress for each show TMDB knows, from its watched items */
@@ -381,6 +419,12 @@ export const getShelfPage = async (
   )) {
     progress.set(id, value);
   }
+  await withBingeDays(
+    progress,
+    result.items.map((entry) => entry.id),
+    facts,
+    library.prefs,
+  );
   const undated = undatedOf(finished, items);
 
   return {

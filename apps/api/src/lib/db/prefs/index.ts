@@ -38,6 +38,9 @@ type StoredPrefs = Readonly<{
   pausedAt?: number;
   seriesId?: number;
   skipped?: ReadonlySet<string>;
+  waitAt?: number;
+  waitSeason?: number;
+  waitUntil?: string;
 }>;
 
 const EMPTY_PREFS: SeriesPrefs = {
@@ -46,6 +49,7 @@ const EMPTY_PREFS: SeriesPrefs = {
   paused: null,
   pausedAt: null,
   skipped: [],
+  waitSeason: null,
 };
 
 export const toSeriesPrefs = (stored: StoredPrefs | undefined): SeriesPrefs =>
@@ -56,6 +60,14 @@ export const toSeriesPrefs = (stored: StoredPrefs | undefined): SeriesPrefs =>
         paused: stored.paused ?? null,
         pausedAt: stored.pausedAt ?? null,
         skipped: [...(stored.skipped ?? [])].sort() as EpisodeCode[],
+        waitSeason:
+          stored.waitSeason === undefined
+            ? null
+            : {
+                at: stored.waitAt ?? 0,
+                season: stored.waitSeason,
+                until: stored.waitUntil ?? null,
+              },
       }
     : EMPTY_PREFS;
 
@@ -77,14 +89,25 @@ export const getSeriesPrefs = async (
   );
 };
 
+/**
+ * A prefs change as stored: the route dates the wait (`waitSeason`) from the
+ * season's episodes
+ */
+export type PrefsUpdate = Omit<UpdateSeriesPrefs, 'waitSeason'> &
+  Readonly<{
+    waitSeason?: Readonly<{ season: number; until: string | null }> | null;
+  }>;
+
 type Expression = Readonly<{
   set: ReadonlyArray<string>;
   remove: ReadonlyArray<string>;
   values: Readonly<Record<string, unknown>>;
 }>;
 
+const WAIT_ATTRIBUTES = ['waitSeason', 'waitAt', 'waitUntil'] as const;
+
 const buildUpdate = (
-  update: Omit<UpdateSeriesPrefs, 'unskip'>,
+  update: Omit<PrefsUpdate, 'unskip'>,
   seriesId: number,
   now: number,
 ): Expression => {
@@ -117,6 +140,19 @@ const buildUpdate = (
     remove.push('paused', 'pausedAt');
   }
 
+  if (update.waitSeason) {
+    set.push('waitSeason = :waitSeason', 'waitAt = :now');
+    values[':waitSeason'] = update.waitSeason.season;
+    if (update.waitSeason.until) {
+      set.push('waitUntil = :waitUntil');
+      values[':waitUntil'] = update.waitSeason.until;
+    } else {
+      remove.push('waitUntil');
+    }
+  } else if (update.waitSeason === null) {
+    remove.push(...WAIT_ATTRIBUTES);
+  }
+
   return { remove, set, values };
 };
 
@@ -129,7 +165,7 @@ const buildUpdate = (
 export const updateSeriesPrefs = async (
   userId: string,
   seriesId: number,
-  { unskip, ...update }: UpdateSeriesPrefs,
+  { unskip, ...update }: PrefsUpdate,
 ): Promise<SeriesPrefs> => {
   const now = Date.now();
   const built = buildUpdate(update, seriesId, now);
@@ -277,15 +313,70 @@ const unhideSeries = async (userId: string, seriesId: number) => {
 };
 
 /**
- * The prefs side of new watching (a user's mark, a Plex scrobble): the
- * episodes are un-skipped, and a hidden show with a regular episode among
- * them comes back. Imports and Undo putting marks back only un-skip
- * (`clearSkipped`): they restore history, they are no new watching.
- * A special alone doesn't unhide a show.
+ * Watching the season you wait for means you started: the wait ends. Only
+ * a record waiting for that season since before the watch: any other show
+ * costs one failed conditional write and creates nothing.
  */
-export const afterWatching = async (items: ReadonlyArray<MarkedItem>) => {
+const endWait = async (
+  userId: string,
+  seriesId: number,
+  season: number,
+  watchedAt: number,
+) => {
+  try {
+    await client.send(
+      new UpdateItemCommand({
+        ConditionExpression: 'waitSeason = :season AND waitAt < :watchedAt',
+        ExpressionAttributeValues: marshall({
+          ':season': season,
+          ':watchedAt': watchedAt,
+        }),
+        Key: marshall(prefsKey(userId, seriesId)),
+        TableName: Resource.Lists.name,
+        UpdateExpression: `REMOVE ${WAIT_ATTRIBUTES.join(', ')}`,
+      }),
+    );
+  } catch (error) {
+    if (!(error instanceof ConditionalCheckFailedException)) {
+      throw error;
+    }
+  }
+};
+
+type WatchedMark = MarkedItem & Pick<WatchedItem, 'watchedAt'>;
+
+/**
+ * Ends the waits these watches start: per show and regular season, its
+ * newest watch against when the wait was chosen
+ */
+export const endWaits = async (items: ReadonlyArray<WatchedMark>) => {
+  const newest = new Map<string, WatchedMark>();
+  for (const item of items) {
+    if (item.seasonNumber <= 0) continue;
+    const key = `${item.userId}#${item.seriesId}#${item.seasonNumber}`;
+    const seen = newest.get(key);
+    if (!seen || seen.watchedAt < item.watchedAt) {
+      newest.set(key, item);
+    }
+  }
+  await Promise.all(
+    [...newest.values()].map((item) =>
+      endWait(item.userId, item.seriesId, item.seasonNumber, item.watchedAt),
+    ),
+  );
+};
+
+/**
+ * The prefs side of new watching (a user's mark, a Plex scrobble): the
+ * episodes are un-skipped, a hidden show with a regular episode among them
+ * comes back, and a wait for their season ends (`endWaits`). Imports and
+ * Undo putting marks back only un-skip (`clearSkipped`): they restore
+ * history, they are no new watching. A special alone doesn't unhide a show.
+ */
+export const afterWatching = async (items: ReadonlyArray<WatchedMark>) => {
   await Promise.all([
     clearSkipped(items),
+    endWaits(items),
     ...bySeries(items.filter((item) => item.seasonNumber > 0)).map((group) =>
       unhideSeries(group.userId, group.seriesId),
     ),

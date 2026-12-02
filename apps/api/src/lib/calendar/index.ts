@@ -3,8 +3,14 @@ import type {
   CalendarShow,
   NoDateYetItem,
   SeriesFacts,
+  WaitSeason,
 } from '@tvseri.es/schemas';
-import { buildPosterImageUrl, todayUtc } from '@tvseri.es/utils';
+import {
+  bingeDayOf,
+  buildPosterImageUrl,
+  heldSeason,
+  todayUtc,
+} from '@tvseri.es/utils';
 
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import {
@@ -15,6 +21,7 @@ import {
 } from '@/lib/followed';
 import { type SeasonEpisode, seasonEpisodes } from '@/lib/seasonEpisodes';
 import { getSeriesFacts } from '@/lib/seriesFacts';
+import { allOutSeasonsAt } from '@/lib/seriesFacts/aired';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { readWaitingFor } from '@/lib/waitingFor';
@@ -49,6 +56,7 @@ type Source = Readonly<{
   facts: SeriesFacts;
   onWatchlist: boolean;
   finishedAt?: number;
+  held: WaitSeason | null;
 }>;
 
 const windowAt = (now: number): CalendarWindow => {
@@ -117,6 +125,15 @@ const readShowSeasons = async (
   };
 };
 
+/** The owner's wait as the calendar shows it, with where TMDB moved its day from */
+const waitingOf = (
+  held: WaitSeason,
+  date: string | undefined,
+): NonNullable<CalendarShow['waiting']> => ({
+  season: held.season,
+  ...(held.until && date && held.until !== date && { movedFrom: held.until }),
+});
+
 const noDateYetOf = (renewed: ReadonlyArray<NoDateYetItem>) => ({
   listed: renewed.filter((item) => item.listedEpisodes),
   renewed: renewed.filter((item) => !item.listedEpisodes),
@@ -141,10 +158,22 @@ export const getCalendar = async (
     readWaitingFor(userId, now),
   ]);
   const trackedIds = tracked.map((item) => item.id);
+  // Every followed show's prefs: a wait may be chosen before a season starts
   const [facts, prefs] = await Promise.all([
     getSeriesFacts([...tracked, ...saved].map((item) => item.id)),
-    getSeriesPrefsMany(userId, trackedIds),
+    getSeriesPrefsMany(userId, [
+      ...trackedIds,
+      ...saved.map((item) => item.id),
+      ...finished.waitingFor.items.map((item) => item.seriesId),
+    ]),
   ]);
+  const heldOf = (showFacts: SeriesFacts) => {
+    const allOut = allOutSeasonsAt(showFacts, now);
+    return heldSeason(prefs.get(showFacts.id)?.waitSeason, {
+      ...showFacts,
+      isAllOut: (season) => allOut.has(season),
+    });
+  };
 
   // Coming up's shows, in its order; a show without facts is left out
   const factsOf = (id: number) => facts.get(id) ?? finished.facts.get(id);
@@ -161,6 +190,7 @@ export const getCalendar = async (
     if (showFacts) {
       sources.set(show.seriesId, {
         facts: showFacts,
+        held: heldOf(showFacts),
         onWatchlist: show.from === 'watchlist',
         ...(finishedAt && { finishedAt }),
       });
@@ -168,20 +198,30 @@ export const getCalendar = async (
   }
 
   const airing = [...sources.values()]
-    .map((source) => source.facts)
-    .sort(byNearest)
-    .flatMap((showFacts) => {
+    .sort((a, b) => byNearest(a.facts, b.facts))
+    .flatMap(({ facts: showFacts, held }) => {
       const numbers = seasonsToRead(showFacts, window);
-      return numbers.length > 0 ? [{ facts: showFacts, numbers }] : [];
+      return numbers.length > 0 ? [{ facts: showFacts, held, numbers }] : [];
     });
   // Started in order, so the nearest shows take the capped calls
   const seasonLimit = createLimiter(TMDB_CONCURRENCY);
   const read = await withTmdbCap(MAX_SEASON_CALLS, () =>
     Promise.all(
-      airing.map(({ facts: showFacts, numbers }) =>
-        seasonLimit(() => readShowSeasons(showFacts, numbers)),
+      airing.map(({ facts: showFacts, held, numbers }) =>
+        seasonLimit(async () => ({
+          ...(await readShowSeasons(showFacts, numbers)),
+          ...(held && { held: held.season }),
+        })),
       ),
     ),
+  );
+  const bingeDays = new Map(
+    read.flatMap((show) => {
+      const episodes =
+        show.held === undefined ? undefined : show.seasons.get(show.held);
+      const binge = episodes && bingeDayOf(episodes, show.facts);
+      return binge?.date ? [[show.facts.id, binge.date] as const] : [];
+    }),
   );
   const days = buildDays(read, window);
 
@@ -197,10 +237,13 @@ export const getCalendar = async (
   const providerLimit = createLimiter(TMDB_CONCURRENCY);
   const shows = await withTmdbCap(MAX_PROVIDER_CALLS, () =>
     Promise.all(
-      onCalendar.map(({ facts: showFacts, finishedAt, onWatchlist }) =>
+      onCalendar.map(({ facts: showFacts, finishedAt, held, onWatchlist }) =>
         providerLimit(
           async (): Promise<CalendarShow> => ({
             ...(finishedAt && { finishedAt }),
+            ...(held && {
+              waiting: waitingOf(held, bingeDays.get(showFacts.id)),
+            }),
             onWatchlist,
             posterImage: showFacts.posterPath
               ? buildPosterImageUrl(showFacts.posterPath)

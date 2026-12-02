@@ -979,3 +979,151 @@ describe('the finale guard: a season is all out only with a sign', () => {
     expect(running?.allOutSeasons).toEqual([]);
   });
 });
+
+describe('Wait for the full season', () => {
+  // S3: ten weekly episodes from day −42; seven out (the latest yesterday),
+  // E08 in 6 days, all ten out in 20 days (E10, marked the finale)
+  const airing = facts({
+    lastEpisodeToAir: ep(3, 7, day(-1)),
+    nextEpisodeToAir: ep(3, 8, day(6)),
+    seasons: [
+      { airDate: '2020-01-01', episodeCount: 8, seasonNumber: 1 },
+      { airDate: '2021-01-01', episodeCount: 8, seasonNumber: 2 },
+      { airDate: day(-43), episodeCount: 10, seasonNumber: 3 },
+    ],
+  });
+  const BINGE = { count: 10, date: day(20) };
+  const waitFor = (season: number, until: string | null = day(20)) => ({
+    paused: null,
+    pausedAt: null,
+    skipped: [],
+    waitSeason: { at: NOW - DAY, season, until },
+  });
+  const onS3 = watched([...range(1, 1, 8), ...range(2, 1, 8)]);
+  const held = (overrides: Partial<ShowInput> = {}) => ({
+    ...state({ facts: airing, prefs: waitFor(3), watched: onS3, ...overrides }),
+    binge: BINGE,
+  });
+
+  it('leaves Up next, Catching up and Out now’s episode rows, like Hide', () => {
+    const notWaiting = state({ facts: airing, watched: onS3 });
+    expect(buildUpNext([notWaiting])).toHaveLength(1);
+    expect(buildCatchingUp([notWaiting], NOW)).toHaveLength(1);
+
+    expect(buildUpNext([held()])).toEqual([]);
+    expect(buildCatchingUp([held()], NOW)).toEqual([]);
+    const twoBehind = held({
+      watched: watched([
+        ...range(1, 1, 8),
+        ...range(2, 1, 8),
+        ...range(3, 1, 6),
+      ]),
+    });
+    expect(buildOutNow([twoBehind], NOW)).toEqual([]);
+    expect(buildOutNow([{ ...twoBehind, held: null }], NOW)).toHaveLength(1);
+  });
+
+  it('keeps a show you still watch an earlier season of in Up next', () => {
+    const behind = held({ watched: watched(range(1, 1, 8)) });
+    expect(buildUpNext([behind])).toEqual([
+      expect.objectContaining({ code: 'S02E01' }),
+    ]);
+  });
+
+  it('Coming up keeps one ticket: the binge day, all 10 out, waiting', () => {
+    const [ticket] = buildComingUp([{ onWatchlist: true, state: held() }], NOW);
+    expect(ticket).toMatchObject({
+      allOut: 10,
+      date: day(20),
+      daysToGo: 20,
+      episode: 10,
+      kind: 'season-finale',
+      season: 3,
+      waiting: true,
+    });
+    expect(ticket).not.toHaveProperty('movedFrom');
+  });
+
+  it('says where the binge day moved from when TMDB moved it', () => {
+    const moved = { ...held(), binge: { count: 11, date: day(27) } };
+    expect(buildComingUp([{ onWatchlist: false, state: moved }], NOW)).toEqual([
+      expect.objectContaining({
+        allOut: 11,
+        date: day(27),
+        movedFrom: day(20),
+      }),
+    ]);
+  });
+
+  it('has no ticket while the binge day is past 30 days or not dated yet', () => {
+    const far = { ...held(), binge: { count: 10, date: day(40) } };
+    const undated = { ...held(), binge: { count: 10, date: null } };
+    expect(buildComingUp([{ onWatchlist: false, state: far }], NOW)).toEqual(
+      [],
+    );
+    expect(
+      buildComingUp([{ onWatchlist: false, state: undated }], NOW),
+    ).toEqual([]);
+  });
+
+  it('ends by itself on the binge day: back first in Up next, Season complete in Out now', () => {
+    // All ten out today (E10 marked the finale); a show watched an hour ago
+    const done = facts({
+      ...airing,
+      lastEpisodeToAir: { ...ep(3, 10, day(0)), episodeType: 'finale' },
+      nextEpisodeToAir: null,
+    });
+    const back = state({ facts: done, prefs: waitFor(3), watched: onS3 });
+    const recent = state({
+      facts: facts({ id: 2 }),
+      watched: watched([...range(1, 1, 8), [2, 1]], NOW - 3_600_000),
+    });
+    expect(back.held).toBeNull();
+    expect(buildUpNext([recent, back]).map((item) => item.seriesId)).toEqual([
+      1, 2,
+    ]);
+    expect(buildOutNow([back], NOW)).toEqual([
+      expect.objectContaining({ kind: 'season-complete', season: 3 }),
+    ]);
+  });
+
+  it('ends when TMDB says the show is over: a season that never completes', () => {
+    const cancelled = state({
+      facts: facts({ ...airing, nextEpisodeToAir: null, status: 'Canceled' }),
+      prefs: waitFor(3),
+      watched: onS3,
+    });
+    expect(cancelled.held).toBeNull();
+  });
+
+  it('Paused counts its 3 months from the binge day, never while waiting', () => {
+    const longAgo = watched(
+      [...range(1, 1, 8), ...range(2, 1, 8)],
+      NOW - 200 * DAY,
+    );
+    // S3 premiered 150 days ago: Paused would ask about it by its premiere
+    const seasons = [
+      ...airing.seasons.slice(0, 2),
+      { airDate: day(-150), episodeCount: 10, seasonNumber: 3 },
+    ];
+    const waiting = held({ facts: { ...airing, seasons }, watched: longAgo });
+    expect(waiting.held).not.toBeNull();
+    expect(buildPaused([waiting], NOW)).toEqual([]);
+    const allOut = (daysAgo: number) =>
+      state({
+        facts: facts({
+          ...airing,
+          lastEpisodeToAir: {
+            ...ep(3, 10, day(-daysAgo)),
+            episodeType: 'finale',
+          },
+          nextEpisodeToAir: null,
+          seasons,
+        }),
+        prefs: waitFor(3),
+        watched: longAgo,
+      });
+    expect(buildPaused([allOut(30)], NOW)).toEqual([]);
+    expect(buildPaused([allOut(100)], NOW)).toHaveLength(1);
+  });
+});

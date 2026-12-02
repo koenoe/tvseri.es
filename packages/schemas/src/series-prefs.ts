@@ -23,6 +23,18 @@ export const PausedChoiceSchema = v.picklist(['keep', 'hide']);
 
 export type PausedChoice = v.InferOutput<typeof PausedChoiceSchema>;
 
+/**
+ * Wait for the full season: one season held out of everything that says
+ * "watch this now" until all of it is out (`heldSeason`)
+ */
+export type WaitSeason = Readonly<{
+  season: number;
+  /** The binge day when it was chosen (`YYYY-MM-DD`), null when not dated: "Moved from Dec 18" */
+  until: string | null;
+  /** When it was chosen (epoch ms): a later watch of the season ends it */
+  at: number;
+}>;
+
 /** A user's prefs for one show (`GET /me/series/:id/prefs`) */
 export type SeriesPrefs = Readonly<{
   /** Skipped episodes: not watched, left out of Next up; sorted */
@@ -34,6 +46,8 @@ export type SeriesPrefs = Readonly<{
   paused: PausedChoice | null;
   /** When Keep/Hide was chosen (epoch ms) */
   pausedAt: number | null;
+  /** Wait for the full season, as stored: it outlives its season, so read it through `heldSeason` */
+  waitSeason: WaitSeason | null;
 }>;
 
 /** List status and prefs in one read (`GET /me/series/:id/status`) */
@@ -61,6 +75,10 @@ export const UpdateSeriesPrefsSchema = v.pipe(
     paused: v.optional(v.nullable(PausedChoiceSchema)),
     skip: v.optional(EpisodeCodesSchema),
     unskip: v.optional(EpisodeCodesSchema),
+    /** The season to wait for (the API dates it), null to stop waiting */
+    waitSeason: v.optional(
+      v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1))),
+    ),
   }),
   v.check((input) => Object.keys(input).length > 0, 'Nothing to update'),
   v.check(

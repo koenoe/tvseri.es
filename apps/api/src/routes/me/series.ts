@@ -1,12 +1,15 @@
 import { vValidator } from '@hono/valibot-validator';
 import { UpdateSeriesPrefsSchema } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 
+import { readBingeDay } from '@/lib/bingeDay';
 import { getSeriesStatus } from '@/lib/db/list';
 import { getSeriesPrefs, updateSeriesPrefs } from '@/lib/db/prefs';
 import { syncListsForSkips } from '@/lib/listSync';
 import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
 import { getSeriesCircle } from '@/lib/seriesCircle';
+import { getSeriesFacts } from '@/lib/seriesFacts';
 import type { SignedInVariables } from '@/middleware/auth';
 import { IdParamSchema } from '@/utils/params';
 
@@ -36,6 +39,19 @@ app.get('/:id/prefs', vValidator('param', IdParamSchema), async (c) => {
   return c.json(await getSeriesPrefs(user.id, id));
 });
 
+/**
+ * A wait for the full season with the binge day it was chosen with (no date
+ * when the season's read fails); a season the show doesn't have is refused
+ */
+const datedWait = async (seriesId: number, season: number) => {
+  const facts = (await getSeriesFacts([seriesId])).get(seriesId);
+  if (!facts?.seasons.some((known) => known.seasonNumber === season)) {
+    throw new HTTPException(400, { message: 'No such season to wait for' });
+  }
+  const binge = await readBingeDay(facts, season);
+  return { season, until: binge?.date ?? null };
+};
+
 app.patch(
   '/:id/prefs',
   vValidator('param', IdParamSchema),
@@ -43,12 +59,23 @@ app.patch(
   async (c) => {
     const { user } = c.get('auth');
     const { id } = c.req.valid('param');
-    const { skip: requested, ...rest } = c.req.valid('json');
+    const {
+      skip: requested,
+      waitSeason: season,
+      ...rest
+    } = c.req.valid('json');
     // Skips are checked against TMDB's episode lists like watched marks: an
     // episode it doesn't list is dropped. Unskips never are, so a stale
     // code can go.
-    const skip = requested ? await listedEpisodeCodes(id, requested) : [];
-    const update = { ...rest, ...(skip.length > 0 && { skip }) };
+    const [skip, waitSeason] = await Promise.all([
+      requested ? listedEpisodeCodes(id, requested) : [],
+      typeof season === 'number' ? datedWait(id, season) : season,
+    ]);
+    const update = {
+      ...rest,
+      ...(skip.length > 0 && { skip }),
+      ...(waitSeason !== undefined && { waitSeason }),
+    };
     if (Object.keys(update).length === 0) {
       return c.json(await getSeriesPrefs(user.id, id));
     }

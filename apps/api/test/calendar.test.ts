@@ -460,6 +460,63 @@ describe('calendar', () => {
     expect(titles(warm)).toEqual(ids.map(() => 'Episode 1'));
   });
 
+  it('a season waited for: the drip held on its days, the binge day says All 10 out; visitors see it too', async () => {
+    seedUser({ country: 'GB' });
+    const dates = weekly('2026-10-16', 10);
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(2, 5, '2026-11-13'),
+        next_episode_to_air: episode(2, 6, '2026-11-20'),
+      },
+      id: 40,
+      seasons: [
+        { airDate: '2024-01-01', episodes: 8, finale: true },
+        { airDate: '2026-10-16', aired: 5, episodes: 10 },
+      ],
+      status: 'Returning Series',
+    });
+    season(
+      40,
+      2,
+      dates.map((date, index) =>
+        episode(2, index + 1, date, index === 9 ? 'finale' : 'standard'),
+      ),
+    );
+    db.seed('Lists', [
+      listItem('IN_PROGRESS', 40, 100),
+      {
+        pk: `USER#${USER_ID}`,
+        seriesId: 40,
+        sk: 'PREF#SERIES#40',
+        waitAt: Date.parse('2026-11-01T00:00:00Z'),
+        waitSeason: 2,
+        waitUntil: '2026-12-11',
+      },
+    ]);
+
+    const result = await calendar();
+    expect(result.shows.find((show) => show.seriesId === 40)).toMatchObject({
+      waiting: { movedFrom: '2026-12-11', season: 2 },
+    });
+    // Held episodes keep their days, as plain tickets
+    expect(day(result, '2026-11-27')?.tickets[0]).not.toHaveProperty('allOut');
+    expect(day(result, '2026-12-18')?.tickets).toEqual([
+      expect.objectContaining({ allOut: 10, kind: 'season-finale', season: 2 }),
+    ]);
+
+    seedUser({ id: 'visitor', username: 'visitor' });
+    const visitor = await request(`/user/${USER_ID}/calendar`, {
+      as: 'visitor',
+    });
+    expect(await visitor.json()).toMatchObject({
+      shows: [
+        expect.objectContaining({
+          waiting: { movedFrom: '2026-12-11', season: 2 },
+        }),
+      ],
+    });
+  });
+
   it('needs a signed-in viewer', async () => {
     const response = await request('/me/calendar');
     expect(response.status).toBe(401);

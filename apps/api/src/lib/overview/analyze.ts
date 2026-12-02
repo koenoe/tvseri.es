@@ -3,15 +3,22 @@ import {
   type SeriesFacts,
   type SeriesPrefs,
   type SeriesRuntimes,
+  type WaitSeason,
 } from '@tvseri.es/schemas';
 import {
-  allOutDay,
+  type BingeDay,
+  DAY_MS,
   hasAiredAt,
+  heldSeason,
   lastWatchOf,
   type ShowProgress,
 } from '@tvseri.es/utils';
 
-import { airedEpisodesAt, progressAt } from '@/lib/seriesFacts/aired';
+import {
+  airedEpisodesAt,
+  allOutSeasonsAt,
+  progressAt,
+} from '@/lib/seriesFacts/aired';
 
 export type WatchedEpisode = Readonly<{
   seasonNumber: number;
@@ -23,7 +30,8 @@ export type WatchedEpisode = Readonly<{
 export type ShowInput = Readonly<{
   facts: SeriesFacts;
   watched: ReadonlyArray<WatchedEpisode>;
-  prefs: Pick<SeriesPrefs, 'skipped' | 'paused' | 'pausedAt'>;
+  prefs: Pick<SeriesPrefs, 'skipped' | 'paused' | 'pausedAt'> &
+    Partial<Pick<SeriesPrefs, 'waitSeason'>>;
   /** Episode runtimes (`getSeriesRuntimes`); absent: the series' average */
   runtimes?: SeriesRuntimes;
 }>;
@@ -65,6 +73,18 @@ export type ShowState = Readonly<{
   lastWatchedAt: number | null;
   paused: SeriesPrefs['paused'];
   pausedAt: number | null;
+  /** Wait for the full season while it holds (`heldSeason`), else null */
+  held: WaitSeason | null;
+  /**
+   * The held season's binge day, read for held shows only (the overview
+   * attaches it, as the runtimes); absent until then
+   */
+  binge?: BingeDay | null;
+  /**
+   * A season waited for came out in full: the end of the day it did (ms),
+   * so Up next brings it back first that day and Paused counts from it
+   */
+  waitedUntil: number | null;
 }>;
 
 export const analyzeShow = (input: ShowInput, now: number): ShowState => {
@@ -104,26 +124,20 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
       ? latestSource
       : null;
 
-  const airedInFull = new Map(
-    facts.seasons.flatMap((season) => {
-      const day = allOutDay(
-        {
-          ...season,
-          airedCount: aired[season.seasonNumber] ?? 0,
-          last: facts.lastEpisodeToAir,
-          next: facts.nextEpisodeToAir,
-          status: facts.status,
-        },
-        now,
-      );
-      return day === null ? [] : [[season.seasonNumber, day] as const];
-    }),
-  );
+  const airedInFull = allOutSeasonsAt(facts, now);
+
+  const wait = prefs.waitSeason ?? null;
+  const held = heldSeason(wait, {
+    ...facts,
+    isAllOut: (season) => airedInFull.has(season),
+  });
+  const waitedDay = wait && !held ? airedInFull.get(wait.season) : undefined;
 
   return {
     aired,
     airedInFull,
     facts,
+    held,
     lastWatched: lastWatch && {
       episode: lastWatch.episodeNumber,
       season: lastWatch.seasonNumber,
@@ -142,6 +156,7 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
     progress,
     runtimes: input.runtimes ?? {},
     unwatched,
+    waitedUntil: waitedDay ? Date.parse(waitedDay) + DAY_MS - 1 : null,
     watchedPerSeason,
   };
 };

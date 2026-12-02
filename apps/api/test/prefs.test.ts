@@ -47,6 +47,7 @@ const EMPTY = {
   paused: null,
   pausedAt: null,
   skipped: [],
+  waitSeason: null,
 };
 
 describe('per-show prefs', () => {
@@ -567,5 +568,68 @@ describe('a mark brings a hidden show back', () => {
       batchItemFailures: [],
     });
     expect(await prefs()).toMatchObject({ paused: null });
+  });
+});
+
+describe('Wait for the full season', () => {
+  const WEEKLY = 1400;
+  const waitPatch = (body: unknown) =>
+    request(`/me/series/${WEEKLY}/prefs`, {
+      as: USER_ID,
+      body,
+      method: 'PATCH',
+    });
+  const weekly = ({ finale = true } = {}) => {
+    seedUser();
+    // S2: ten weekly episodes from Fri Oct 16, 2026; the tenth Fri Dec 18
+    fakeShow({
+      id: WEEKLY,
+      seasons: [
+        { airDate: '2025-01-01', episodes: 3, finale: true },
+        { airDate: '2026-10-16', episodes: 10, finale },
+      ],
+      status: 'Returning Series',
+    });
+  };
+
+  it('waits for a season until its binge day, kept with when it was chosen', async () => {
+    weekly();
+    const before = Date.now();
+    const response = await waitPatch({ waitSeason: 2 });
+    expect(response.status).toBe(200);
+    const { waitSeason } = (await response.json()) as {
+      waitSeason: { season: number; until: string | null; at: number };
+    };
+    expect(waitSeason).toMatchObject({ season: 2, until: '2026-12-18' });
+    expect(waitSeason.at).toBeGreaterThanOrEqual(before);
+
+    const status = await request(`/me/series/${WEEKLY}/status`, {
+      as: USER_ID,
+    });
+    expect(await status.json()).toMatchObject({
+      prefs: { waitSeason: { season: 2, until: '2026-12-18' } },
+    });
+  });
+
+  it('keeps no date while TMDB doesn’t say the last listed episode ends the season', async () => {
+    weekly({ finale: false });
+    const response = await waitPatch({ waitSeason: 2 });
+    expect(await response.json()).toMatchObject({
+      waitSeason: { season: 2, until: null },
+    });
+  });
+
+  it('B again (or Undo) stops waiting', async () => {
+    weekly();
+    await waitPatch({ waitSeason: 2 });
+    const response = await waitPatch({ waitSeason: null });
+    expect(await response.json()).toMatchObject({ waitSeason: null });
+  });
+
+  it('refuses a season the show doesn’t have, or no number', async () => {
+    weekly();
+    expect((await waitPatch({ waitSeason: 7 })).status).toBe(400);
+    expect((await waitPatch({ waitSeason: 0 })).status).toBe(400);
+    expect((await waitPatch({ waitSeason: 'S2' })).status).toBe(400);
   });
 });

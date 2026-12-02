@@ -397,6 +397,15 @@ export type ComingUpItem = Readonly<{
   provider: Readonly<{ name: string; logoImage: string }> | null;
   /** A finished show's return: when the viewer finished it (ms), for "Back after 9 months" */
   finishedAt?: number;
+  /**
+   * Waiting for the full season: this is the season's one ticket, the day
+   * all of it is out ("All 10 out", the Waiting tag)
+   */
+  waiting?: true;
+  /** A waiting ticket: the season's size, "All 10 out" */
+  allOut?: number;
+  /** A waiting ticket: the binge day it was chosen with, when TMDB moved it (`YYYY-MM-DD`) */
+  movedFrom?: string;
 }>;
 
 /** In-progress shows not watched for over 3 months: "Still watching?" */

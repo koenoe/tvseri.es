@@ -134,6 +134,12 @@ export const LibraryProgressSchema = v.object({
   total: v.number(),
   /** Aired, not watched, not skipped ("5 to go") */
   toWatch: v.number(),
+  /**
+   * Waiting for the full season (`heldSeason`): the binge day, "Waiting ·
+   * Dec 18" in place of "3 new"; null while it isn't dated. Absent when not
+   * waiting
+   */
+  waiting: v.optional(v.object({ date: v.nullable(v.string()) })),
   /** Distinct regular episodes watched */
   watched: v.number(),
 });

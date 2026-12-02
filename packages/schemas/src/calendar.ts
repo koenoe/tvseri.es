@@ -37,6 +37,12 @@ export type CalendarShow = Readonly<{
   provider: ComingUpItem['provider'];
   /** A finished show's return: when the viewer finished it (ms), for "Back after 9 months" */
   finishedAt?: number;
+  /**
+   * The owner waits for this season in full (`heldSeason`): its episodes are
+   * held (grey) on their days but the binge day (`CalendarTicket.allOut`);
+   * `movedFrom` is the binge day it was chosen with, when TMDB moved it
+   */
+  waiting?: Readonly<{ season: number; movedFrom?: string }>;
 }>;
 
 /**
@@ -52,6 +58,8 @@ export type CalendarTicket = Readonly<{
   release: ComingUpItem['release'];
   /** In order; more than one is the cell's ×N */
   episodes: ReadonlyArray<CalendarEpisode>;
+  /** A held season's binge day (`CalendarShow.waiting`): its size, "All 10 out" */
+  allOut?: number;
 }>;
 
 export type CalendarDay = Readonly<{

@@ -3,6 +3,7 @@ import {
   type EpisodeForWatched,
   episodeCode,
   type Season,
+  serviceOfSource,
   type TvSeries,
   type TvSeriesForWatched,
   type WatchedItem,
@@ -17,6 +18,7 @@ import {
   afterWatching,
   clearSkipped,
   clearSkippedCodes,
+  endWaits,
   getSeriesPrefs,
 } from '@/lib/db/prefs';
 import {
@@ -73,6 +75,9 @@ const RULES: Readonly<Record<Writer, Rule>> = {
   // request: the viewer's next screen shows the lists
   viewer: { placeLists: true, prefs: afterWatching },
 };
+
+const fromSync = (item: WatchedItem) =>
+  item.source !== undefined && serviceOfSource(item.source) !== null;
 
 /** One watched episode as its caller has it (the web, an import, TMDB) */
 export type EpisodeMark = WatchedWhen &
@@ -156,6 +161,11 @@ export const recordMarks = async (
     await clearSkippedCodes(userId, await options.unskipped(items));
   } else {
     await rule.prefs(items);
+  }
+  if (options.writer === 'import') {
+    // A sync is new watching on a service, a CSV restores history: only a
+    // sync ends a wait for the full season
+    await endWaits(items.filter(fromSync));
   }
   if (rule.placeLists) {
     await syncListsForMark(

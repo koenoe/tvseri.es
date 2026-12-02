@@ -108,8 +108,23 @@ export const isStale = (activeSince: number, now: number) =>
 /** A show Hide was chosen for leaves the overview blocks while it stays In progress */
 const isHidden = (state: ShowState) => state.paused === 'hide';
 
-const byRecent = (a: ShowState, b: ShowState) =>
-  (b.lastWatchedAt ?? 0) - (a.lastWatchedAt ?? 0);
+/**
+ * Waiting for the full season: a sibling of Hide with an end date. The
+ * show leaves every "watch this now" block while its next episode is in the
+ * held season (one still watching an earlier season stays); it comes back
+ * when the season is all out (`heldSeason`).
+ */
+const isWaiting = (state: Pick<ShowState, 'held' | 'nextUp'>) =>
+  state.held !== null &&
+  (state.nextUp?.season ?? state.held.season) >= state.held.season;
+
+const isSetAside = (state: ShowState) => isHidden(state) || isWaiting(state);
+
+/** Recency: the last watch, or the day a season waited for came out in full */
+const recencyOf = (state: ShowState) =>
+  Math.max(state.lastWatchedAt ?? 0, state.waitedUntil ?? 0);
+
+const byRecent = (a: ShowState, b: ShowState) => recencyOf(b) - recencyOf(a);
 
 /** A show with an episode to watch next */
 type UpNextState = ShowState & Readonly<{ nextUp: EpisodeRef }>;
@@ -119,7 +134,7 @@ export const upNextStates = (states: ReadonlyArray<ShowState>): UpNextState[] =>
   states
     .filter(
       (state): state is UpNextState =>
-        state.nextUp !== null && !isHidden(state),
+        state.nextUp !== null && !isSetAside(state),
     )
     .sort(byRecent);
 
@@ -194,7 +209,7 @@ export const buildAlmostDone = (
   states: ReadonlyArray<ShowState>,
 ): Overview['almostDone'] => {
   const candidates = states
-    .filter((state) => state.nextUp && !isHidden(state))
+    .filter((state) => state.nextUp && !isSetAside(state))
     .map((state) => {
       const season = (state.nextUp as EpisodeRef).season;
       return {
@@ -296,6 +311,7 @@ export const buildOutNow = (
         episode.season === latest.season && episode.episode === latest.episode,
     );
     if (
+      !isWaiting(state) &&
       waiting > 0 &&
       waiting < CATCHING_UP_MIN &&
       latestIsWaiting &&
@@ -355,7 +371,7 @@ export const buildCatchingUp = (
   states
     .filter(
       (state) =>
-        !isHidden(state) &&
+        !isSetAside(state) &&
         state.nextUp &&
         state.unwatched.length >= CATCHING_UP_MIN &&
         // Almost done says it first: one block per show
@@ -395,6 +411,37 @@ const episodeRelease = (
 };
 
 /**
+ * A held season's one ticket: its binge day within the 30 days ("All 10
+ * out", Waiting), with where TMDB moved it from since the wait was chosen
+ */
+const bingeTicket = (
+  state: ShowState,
+  held: NonNullable<ShowState['held']>,
+  onWatchlist: boolean,
+  now: number,
+): ComingUpItem | null => {
+  const date = state.binge?.date;
+  if (!state.binge || !date) return null;
+  const daysToGo = daysBetweenUtc(todayUtc(now), date);
+  if (daysToGo < 0 || daysToGo > WINDOW_DAYS) return null;
+  const { first } = seasonBounds(state.facts.seasons, held.season);
+  return {
+    ...identity(state),
+    allOut: state.binge.count,
+    date,
+    daysToGo,
+    episode: first + state.binge.count - 1,
+    kind: 'season-finale',
+    ...(held.until && held.until !== date && { movedFrom: held.until }),
+    onWatchlist,
+    provider: null,
+    release: 'weekly',
+    season: held.season,
+    waiting: true,
+  };
+};
+
+/**
  * Tickets for the next 30 days from the shows' next episode to air; an
  * episode's release from the facts, a premiere's and the provider later
  */
@@ -407,7 +454,17 @@ export const buildComingUp = (
 
   for (const { onWatchlist, state } of sources) {
     const next = state.facts.nextEpisodeToAir;
-    if (isHidden(state) || seen.has(state.facts.id) || !next?.airDate) continue;
+    if (isHidden(state) || seen.has(state.facts.id)) continue;
+    if (state.held) {
+      // A held season keeps one ticket: the day all of it is out
+      const ticket = bingeTicket(state, state.held, onWatchlist, now);
+      if (ticket) {
+        seen.add(state.facts.id);
+        tickets.push(ticket);
+      }
+      continue;
+    }
+    if (!next?.airDate) continue;
     const daysToGo = daysBetweenUtc(todayUtc(now), next.airDate);
     if (daysToGo < 0 || daysToGo > WINDOW_DAYS) continue;
     seen.add(state.facts.id);
@@ -471,17 +528,23 @@ const activeSinceOf = (
   nextAirDates: NextAirDates,
 ) => {
   const aired = nextAiredAt(state, nextAirDates);
-  return Number.isNaN(aired) ? lastWatchedAt : Math.max(lastWatchedAt, aired);
+  const since = Math.max(lastWatchedAt, state.waitedUntil ?? 0);
+  return Number.isNaN(aired) ? since : Math.max(since, aired);
 };
 
 /**
- * Whether Paused may ask about the show: never once hidden; Keep asks again
+ * Whether Paused may ask about the show: never once hidden or while it
+ * waits for the full season (counted from the binge day after); Keep asks again
  * only once the show was watched after Keep and went stale again
  */
 const mayAsk = (
-  state: Pick<ShowState, 'lastWatchedAt' | 'paused' | 'pausedAt'>,
+  state: Pick<
+    ShowState,
+    'held' | 'lastWatchedAt' | 'nextUp' | 'paused' | 'pausedAt'
+  >,
 ) =>
   state.paused !== 'hide' &&
+  !isWaiting(state) &&
   (state.paused !== 'keep' ||
     (state.pausedAt ?? 0) < (state.lastWatchedAt ?? 0));
 

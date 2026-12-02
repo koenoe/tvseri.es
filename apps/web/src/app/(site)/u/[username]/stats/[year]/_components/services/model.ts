@@ -12,10 +12,10 @@ export type ListedService = Readonly<{
 }>;
 
 /**
- * Where a service stands against the profile's own list: synced from Plex,
- * in the list, or not in it.
+ * Where a service's plays came from: synced (a streaming sync or Plex), or
+ * else whether it's in the profile's own list.
  */
-export type ServiceStatus = 'plex' | 'listed' | 'unlisted';
+export type ServiceStatus = 'synced' | 'listed' | 'unlisted';
 
 export type UsedService = Readonly<{
   key: string;
@@ -104,8 +104,13 @@ export function buildServices(
   const top = sorted[0]?.count ?? 0;
   const used = sorted.map((provider): UsedService => {
     const name = normal(provider.name);
+    // Plex by name too: a stats answer cached before `synced` lacks it
     const status: ServiceStatus =
-      name === 'plex' ? 'plex' : listedNames.has(name) ? 'listed' : 'unlisted';
+      provider.synced || name === 'plex'
+        ? 'synced'
+        : listedNames.has(name)
+          ? 'listed'
+          : 'unlisted';
     return {
       bar: percent(provider.count / top),
       key: provider.name,

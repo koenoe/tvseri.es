@@ -14,11 +14,13 @@ import { countsInStats } from './regular';
 /** The only attributes the year stats read (ProjectionExpression) */
 const STATS_ATTRIBUTES = [
   'episodeNumber',
+  'importId',
   'posterPath',
   'runtime',
   'seasonNumber',
   'seriesId',
   'slug',
+  'source',
   'title',
   'watchedAt',
   'watchProviderLogoPath',

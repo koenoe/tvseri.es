@@ -67,8 +67,9 @@ describe('buildServices', () => {
       provider('Netflix', 30),
       provider('Plex', 33, {
         series: [{ id: 1, title: 'Billions' }],
+        synced: true,
       }),
-      provider('BBC iPlayer', 6),
+      provider('BBC iPlayer', 6, { synced: true }),
       provider('Apple TV', 2),
     ],
     listed,
@@ -90,11 +91,17 @@ describe('buildServices', () => {
 
   it('says where each one stands against the profile’s services', () => {
     expect(result.used.map((row) => row.status)).toEqual([
-      'plex',
+      'synced',
       'listed',
-      'unlisted',
+      'synced',
       'unlisted',
     ]);
+  });
+
+  it('calls Plex synced even from an answer cached before `synced`', () => {
+    expect(
+      buildServices([provider('Plex', 3)], listed, 2025).used[0]?.status,
+    ).toBe('synced');
   });
 
   it('matches by name, ignoring case', () => {

@@ -34,7 +34,8 @@ const KEY_VERSIONS: Partial<Record<StatsCacheKey, string>> = {
   'all-time': 'v3',
   // Days in the user's zone, with `timeZone`
   daily: 'v2',
-  providers: 'v2',
+  // `synced`: some plays came through a sync or Plex
+  providers: 'v3',
   // A tie (marked in one go) picks the highest episode last
   spotlight: 'v2',
   // `timeUnknown`: midnight marks left out

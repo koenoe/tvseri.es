@@ -42,4 +42,32 @@ describe('aggregateProviders', () => {
     ]);
     expect(stats[1]?.series).toEqual([{ id: 5, title: 'Adolescence' }]);
   });
+
+  it('marks a provider synced when any of its plays came through a sync or Plex', async () => {
+    const stats = await aggregateProviders([
+      { ...item(1, 'Dark', 'Netflix'), source: 'here' },
+      { ...item(2, 'Ozark', 'Netflix'), source: 'netflix-sync' },
+      { ...item(3, 'Fleabag', 'Prime Video'), source: 'here' },
+      // Before `source` was stored: the sync tag, or Plex by name
+      {
+        ...item(4, 'The Bear', 'Disney Plus'),
+        importId: 'disney-sync:6f1c2b9e-1d5a-4c8e-9b7a-0c3d2e1f4a5b',
+      },
+      item(5, 'Barry', 'Plex'),
+      {
+        ...item(6, 'Andor', 'Apple TV+'),
+        importId: '6f1c2b9e-1d5a-4c8e-9b7a-0c3d2e1f4a5b',
+      },
+    ]);
+
+    expect(
+      Object.fromEntries(stats.map(({ name, synced }) => [name, synced])),
+    ).toEqual({
+      'Apple TV+': false,
+      'Disney Plus': true,
+      Netflix: true,
+      Plex: true,
+      'Prime Video': false,
+    });
+  });
 });

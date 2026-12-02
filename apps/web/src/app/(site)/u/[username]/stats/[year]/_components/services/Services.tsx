@@ -32,14 +32,18 @@ type Chip = Readonly<{
   short: string;
 }>;
 
-const chipFor = (status: ServiceStatus | 'unused', username: string): Chip => {
+const chipFor = (
+  status: ServiceStatus | 'unused',
+  name: string,
+  username: string,
+): Chip => {
   switch (status) {
-    case 'plex':
+    case 'synced':
       return {
         filled: true,
         glyph: linkGlyph,
-        label: 'Synced from Plex',
-        short: 'Plex',
+        label: `Synced from ${name}`,
+        short: 'Synced',
       };
     case 'listed':
       return {
@@ -162,7 +166,7 @@ function ServiceRow({
   name: string;
   /** "33 shows", "No shows" */
   shows: string;
-  /** A fuller bar: Plex or a listed service */
+  /** A fuller bar: a synced or a listed service */
   strong: boolean;
 }>) {
   const rowClass =
@@ -211,7 +215,7 @@ function UsedRow({
   service,
   username,
 }: Readonly<{ service: UsedService; username: string }>) {
-  const chip = chipFor(service.status, username);
+  const chip = chipFor(service.status, service.name, username);
   const strong = service.status !== 'unlisted';
   return (
     <ServiceRow
@@ -231,7 +235,7 @@ function UnusedRow({
   service,
   username,
 }: Readonly<{ service: UnusedService; username: string }>) {
-  const chip = chipFor('unused', username);
+  const chip = chipFor('unused', service.name, username);
   return (
     <ServiceRow
       bar={0}

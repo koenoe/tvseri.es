@@ -1,9 +1,11 @@
 import { WATCH_PROVIDER_PREDEFINED_COLOR } from '@tvseri.es/constants';
-import type {
-  StatsGenreItem,
-  StatsProviderItem,
-  TvSeries,
-  WatchedItem,
+import {
+  type StatsGenreItem,
+  type StatsProviderItem,
+  serviceOfSource,
+  type TvSeries,
+  type WatchedItem,
+  watchSourceOf,
 } from '@tvseri.es/schemas';
 import { buildLogoImageUrl, regionName, UNKNOWN_COLOR } from '@tvseri.es/utils';
 
@@ -21,8 +23,15 @@ type ProviderItem = Readonly<
   Pick<
     WatchedItem,
     'seriesId' | 'title' | 'watchProviderLogoPath' | 'watchProviderName'
-  >
+  > &
+    Partial<Pick<WatchedItem, 'importId' | 'source'>>
 >;
+
+/** A play a sync or Plex brought, not one marked here or imported */
+const cameSynced = (item: ProviderItem) => {
+  const source = watchSourceOf(item);
+  return source === 'plex' || (!!source && serviceOfSource(source) !== null);
+};
 
 /** How many series a provider row names ("Billions, Barry, The Pitt and 30 more") */
 const PROVIDER_SERIES_NAMED = 3;
@@ -31,6 +40,7 @@ type ProviderEntry = {
   /** Episodes per series, in the order first seen */
   episodes: Map<number, { count: number; title: string }>;
   logoPath?: string | null;
+  synced: boolean;
 };
 
 const topSeries = (episodes: ProviderEntry['episodes']) =>
@@ -73,8 +83,10 @@ export const aggregateProviders = async (
     const entry = providerMap.get(item.watchProviderName) ?? {
       episodes: new Map(),
       logoPath: item.watchProviderLogoPath,
+      synced: false,
     };
     entry.logoPath ||= item.watchProviderLogoPath;
+    entry.synced ||= cameSynced(item);
     const series = entry.episodes.get(item.seriesId);
     entry.episodes.set(item.seriesId, {
       count: (series?.count ?? 0) + 1,
@@ -97,7 +109,7 @@ export const aggregateProviders = async (
         })
       : new Map<string, string>();
 
-  const stats = entries.map(([name, { episodes, logoPath }]) => {
+  const stats = entries.map(([name, { episodes, logoPath, synced }]) => {
     const defaultColor =
       getPredefinedColor(name) ||
       (logoPath ? detectedColors.get(logoPath) : undefined);
@@ -108,6 +120,7 @@ export const aggregateProviders = async (
       logo: logoPath ? buildLogoImageUrl(logoPath) : null,
       name,
       series: topSeries(episodes),
+      synced,
     };
   });
 

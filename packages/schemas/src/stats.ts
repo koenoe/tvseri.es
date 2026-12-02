@@ -98,6 +98,8 @@ export const StatsProviderItemSchema = v.object({
    * The Pitt and 30 more". Optional: absent from answers cached before it.
    */
   series: v.optional(v.array(v.object({ id: v.number(), title: v.string() }))),
+  /** Some of its plays came through a sync or Plex, not a mark made here */
+  synced: v.optional(v.boolean()),
 });
 
 export type StatsProviderItem = Readonly<

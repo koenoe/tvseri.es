@@ -11,7 +11,7 @@ describe('buildStatsCacheKey', () => {
 
   it('versions segments whose answers gained fields', () => {
     expect(buildStatsCacheKey('u1', 2025, 'providers')).toBe(
-      'stats:u1:2025:providers:v2',
+      'stats:u1:2025:providers:v3',
     );
     expect(buildStatsCacheKey('u1', 2025, 'when')).toBe(
       'stats:u1:2025:when:v3',
@@ -27,7 +27,7 @@ describe('buildStatsCacheKey', () => {
   it('invalidates the versioned keys', () => {
     expect(getStatsInvalidationKeys('u1', 2025)).toEqual(
       expect.arrayContaining([
-        'stats:u1:2025:providers:v2',
+        'stats:u1:2025:providers:v3',
         'stats:u1:2025:when:v3',
         'stats:u1:0:all-time:v3',
         'stats:u1:2025:daily:v2',

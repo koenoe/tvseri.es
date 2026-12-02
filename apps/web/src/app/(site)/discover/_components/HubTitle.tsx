@@ -1,18 +1,24 @@
 import { Suspense } from 'react';
 
+import { calendarGlyph } from '@/components/ui/icon/glyphs';
+import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
-import { GHOST_LOOK } from '@/components/ui/row/RowGhosts';
-import cn from '@/lib/cn';
 
+import { META_ITEM_GHOST } from './metaGhost';
 import RegionLine from './RegionLine';
 import UpdatedLine from './UpdatedLine';
 
-const HUB_TITLE_GHOST = cn('h-3 w-31 rounded-4', GHOST_LOOK.loading);
-
-/** "Updated Nov 10" while the day is looked up: a bar the line's width (the last item of the row, so nothing beside it moves) */
-function UpdatedGhost() {
-  return <span aria-hidden className={HUB_TITLE_GHOST} />;
-}
+/**
+ * "Updated Nov 10" while the day is looked up: the item itself, invisible,
+ * with the widest day it can show ("May 30" in both type sizes), under the
+ * pulsing bar, so the row has the line's height and wraps where the real
+ * line would (a bare bar was 12px tall and one width at every type size).
+ */
+const UPDATED_GHOST = (
+  <MetaItem className={META_ITEM_GHOST} icon={calendarGlyph}>
+    <span aria-hidden="true">Updated May 30</span>
+  </MetaItem>
+);
 
 /**
  * Discover, one line about the page, and the region meta.
@@ -34,7 +40,7 @@ export default function HubTitle() {
       </p>
       <MetaRow className="min-h-6 flex-wrap gap-y-1.5 text-meta md:text-body-sm">
         <RegionLine />
-        <Suspense fallback={<UpdatedGhost />}>
+        <Suspense fallback={UPDATED_GHOST}>
           <UpdatedLine />
         </Suspense>
       </MetaRow>

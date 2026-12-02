@@ -4,9 +4,12 @@ import { useLayoutEffect } from 'react';
 
 import { globeGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
+import cn from '@/lib/cn';
 import { ensureRegionHint } from '@/lib/region/regionHint';
 import { regionLine } from '@/lib/region/regionLine';
 import { useRegion } from '@/lib/region/useRegion';
+
+import { META_ITEM_GHOST } from './metaGhost';
 
 /*
  * Until React knows the region, the slot draws the line from the pre-paint
@@ -18,11 +21,15 @@ import { useRegion } from '@/lib/region/useRegion';
  * one pulsing bar covers all of it, from the icon's left edge like the line
  * that replaces it and the "Updated" bar beside it.
  */
-// Literal classes (Tailwind reads them from the source): `[:root[data-region=stored]_&]` is the stored state
-const SLOT =
-  'relative invisible before:visible before:absolute before:inset-x-0 before:top-1/2 before:h-3 before:-translate-y-1/2 before:rounded-4 before:bg-white/5 before:animate-ghost [:root[data-region=stored]_&]:visible [:root[data-region=stored]_&]:before:hidden';
+// `[:root[data-region=stored]_&]` is the stored state
+const SLOT = cn(
+  META_ITEM_GHOST,
+  '[:root[data-region=stored]_&]:visible [:root[data-region=stored]_&]:before:hidden',
+);
+// on the text's baseline, as the real line's text sits: centred, the box
+// grew the 20px line by a pixel or so, and the row closed up when the line came
 const TEXT =
-  "inline-block align-middle after:content-[var(--region-line,'Streaming_in_the_United_States')]";
+  "inline-block after:content-[var(--region-line,'Streaming_in_the_United_States')]";
 
 const PLACEHOLDER = (
   <MetaItem className={SLOT} icon={globeGlyph} tone="highlight">

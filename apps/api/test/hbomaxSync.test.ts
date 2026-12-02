@@ -5,9 +5,7 @@ import {
   type ConnectionSyncMessage,
   queueSync,
 } from '@/lib/connections/request';
-import { runSync } from '@/lib/connections/sync';
 import { getConnection, saveConnection } from '@/lib/db/connections';
-
 import { db, sqsMessages } from './db';
 import { BEARER, type FakeHbo, fakeHbo } from './fakeHbo';
 import { fakeFetch, onTmdb } from './fakeHttp';
@@ -16,6 +14,7 @@ import { fakeShow } from './fixtures/tmdb';
 import { listItem } from './library';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
+import { runSync } from './syncStep';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
   ...(await original<typeof import('@tvseri.es/utils')>()),

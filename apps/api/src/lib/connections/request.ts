@@ -21,6 +21,11 @@ import { sendMessage } from '@/lib/sqs';
 export const ConnectionSyncMessageSchema = v.object({
   runId: v.string(),
   service: ConnectionServiceSchema,
+  /**
+   * Which of the run's steps this is (absent: the first). SQS may deliver a
+   * message twice; the run only takes the step it is on (`advanceStep`)
+   */
+  step: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
   userId: v.string(),
 });
 export type ConnectionSyncMessage = Readonly<

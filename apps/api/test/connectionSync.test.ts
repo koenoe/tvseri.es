@@ -7,7 +7,7 @@ import { SQSClient } from '@aws-sdk/client-sqs';
 import { NETFLIX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import { MATCHER_VERSION } from '@tvseri.es/import';
 import type { ConnectionCookie } from '@tvseri.es/schemas';
-import type { SQSEvent } from 'aws-lambda';
+import type { Context, SQSEvent } from 'aws-lambda';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import app from '@/app';
@@ -23,7 +23,7 @@ import {
   type ConnectionSyncMessage,
   queueSync,
 } from '@/lib/connections/request';
-import { runSync, syncTag } from '@/lib/connections/sync';
+import { runSync as deliver, syncTag } from '@/lib/connections/sync';
 import {
   deleteConnection,
   getConnection,
@@ -42,6 +42,7 @@ import { seedLibrary } from './library';
 import { measureReads } from './readUnits';
 import { API_KEY, request } from './request';
 import { seedUser, USER_ID } from './seed';
+import { runSync } from './syncStep';
 import { measureWrites } from './writeUnits';
 
 // The shared quick retry's pause (lib/connections/http) would make a
@@ -1208,27 +1209,39 @@ describe('a sync run', () => {
     await seedConnection();
     pages = [429];
     await syncNow();
-    const event = {
-      Records: [{ body: JSON.stringify(queued()[0]), messageId: 'm1' }],
-    } as unknown as SQSEvent;
-    sqsMessages.length = 0;
+    // Each run takes the message the run before queued: the next step
+    const deliverQueued = async () => {
+      const [message] = queued();
+      sqsMessages.length = 0;
+      await handler(
+        {
+          Records: [{ body: JSON.stringify(message), messageId: 'm1' }],
+        } as unknown as SQSEvent,
+        lambdaContext(900_000),
+      );
+      return message;
+    };
 
-    await handler(event, lambdaContext(900_000));
+    const first = await deliverQueued();
     expect(sqsMessages).toEqual([
-      expect.objectContaining({ delaySeconds: 300, queueUrl: QUEUE }),
+      expect.objectContaining({
+        body: { ...first, step: 1 },
+        delaySeconds: 300,
+        queueUrl: QUEUE,
+      }),
     ]);
-    await handler(event, lambdaContext(900_000));
+    await deliverQueued();
     expect((await getConnection(USER_ID, 'netflix'))?.sync).toMatchObject({
       state: 'running',
       strikes: 2,
     });
-    await handler(event, lambdaContext(900_000));
+    await deliverQueued();
     expect((await status()).sync).toMatchObject({
       error: 'rate-limited',
       state: 'failed',
     });
-    // The sync queue's only: a request may also queue a sampled metric
-    expect(queued()).toHaveLength(2);
+    // The failed run queues nothing more
+    expect(queued()).toEqual([]);
   });
 
   it('reads a page again later when TMDB fails, keeping no entry for review', async () => {
@@ -1361,6 +1374,61 @@ describe('a sync run', () => {
       state: 'running',
     });
     expect(await runSync(message!, () => true, noPause)).toBe('done');
+  });
+
+  it('drops a second delivery of a step that already moved on, so one chain reads the service', async () => {
+    await seedConnection();
+    pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
+    await syncNow();
+    const [message] = queued();
+    let checks = 0;
+    expect(await deliver(message!, () => checks++ < 1, noPause)).toBe(
+      'continue',
+    );
+    // SQS delivers the step again (at least once): it does nothing
+    const calls = netflixCalls.length;
+    expect(await deliver(message!, () => true, noPause)).toBe('stale');
+    expect(netflixCalls.length).toBe(calls);
+    // The step it queued carries on
+    expect(await deliver({ ...message!, step: 1 }, () => true, noPause)).toBe(
+      'done',
+    );
+  });
+
+  it('queues a step that ran out of time as the next step', async () => {
+    await seedConnection();
+    pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
+    await syncNow();
+    const [message] = queued();
+    sqsMessages.length = 0;
+    let calls = 0;
+    // Time for the batch's check and one piece of work, then none
+    const runningOut = {
+      getRemainingTimeInMillis: () => (calls++ < 2 ? 900_000 : 0),
+    } as unknown as Context;
+    await handler(
+      {
+        Records: [{ body: JSON.stringify(message), messageId: 'm1' }],
+      } as unknown as SQSEvent,
+      runningOut,
+    );
+    expect(queued()).toEqual([{ ...message, step: 1 }]);
+  });
+
+  it('two deliveries of one step at once queue one next step between them', async () => {
+    await seedConnection();
+    pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
+    await syncNow();
+    const [message] = queued();
+    const once = () => {
+      let checks = 0;
+      return () => checks++ < 1;
+    };
+    const outcomes = await Promise.all([
+      deliver(message!, once(), noPause),
+      deliver(message!, once(), noPause),
+    ]);
+    expect(outcomes.sort()).toEqual(['continue', 'stale']);
   });
 
   it('reads its claim and session strongly: a step may follow the write at once', async () => {

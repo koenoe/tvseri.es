@@ -25,6 +25,7 @@ import {
   notThisShowOf,
 } from '@/lib/db/connections/notThisShow';
 import {
+  advanceStep,
   checkpointSync,
   failSync,
   finishSync,
@@ -772,9 +773,31 @@ const recheckReview = async (
   return (await checkpointSync(userId, service, sync)) ? 'continue' : 'stale';
 };
 
-/** Only the run that holds the claim (`runId`) does anything */
+/**
+ * Only the run that holds the claim (`runId`), on the step the message is
+ * for, does anything. A step that goes on later moves the run to the next
+ * step first; the caller queues the message for it (`nextStep`).
+ */
 export const runSync = async (
-  { runId, service, userId }: ConnectionSyncMessage,
+  message: ConnectionSyncMessage,
+  hasTime: () => boolean,
+  overrides: Partial<SyncDeps> = {},
+): Promise<SyncOutcome | 'continue'> => {
+  const outcome = await runStep(message, hasTime, overrides);
+  if (outcome !== 'continue' && typeof outcome !== 'object') {
+    return outcome;
+  }
+  const { runId, service, step = 0, userId } = message;
+  return (await advanceStep(userId, service, runId, step)) ? outcome : 'stale';
+};
+
+/** The message for the step after `message`'s */
+export const nextStep = (
+  message: ConnectionSyncMessage,
+): ConnectionSyncMessage => ({ ...message, step: (message.step ?? 0) + 1 });
+
+const runStep = async (
+  { runId, service, step = 0, userId }: ConnectionSyncMessage,
   hasTime: () => boolean,
   overrides: Partial<SyncDeps> = {},
 ): Promise<SyncOutcome | 'continue'> => {
@@ -787,6 +810,7 @@ export const runSync = async (
     !connection ||
     !sync ||
     sync.runId !== runId ||
+    (sync.step ?? 0) !== step ||
     sync.state === 'ok' ||
     sync.state === 'failed'
   ) {

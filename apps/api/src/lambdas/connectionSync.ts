@@ -5,7 +5,7 @@ import {
   type ConnectionSyncMessage,
   ConnectionSyncMessageSchema,
 } from '@/lib/connections/request';
-import { runSync, type SyncOutcome } from '@/lib/connections/sync';
+import { nextStep, runSync, type SyncOutcome } from '@/lib/connections/sync';
 import { resumableStepHandler } from '@/lib/sqs';
 
 /**
@@ -14,10 +14,12 @@ import { resumableStepHandler } from '@/lib/sqs';
  * (or five minutes). Failures retry, then dead-letter (alarmed).
  */
 export const handler = resumableStepHandler({
+  // runSync moved the run on to the next step before either is queued
+  continued: nextStep,
   label: 'CONNECTION SYNC',
   next: (message: ConnectionSyncMessage, outcome: SyncOutcome) =>
     typeof outcome === 'object'
-      ? { delaySeconds: outcome.later, message }
+      ? { delaySeconds: outcome.later, message: nextStep(message) }
       : null,
   queueUrl: () => Resource.ConnectionSyncQueue.url,
   run: (message, hasTime) =>
@@ -25,5 +27,5 @@ export const handler = resumableStepHandler({
   // A page whose reads time out and retry (lib/connections/http) takes ~100 s
   safetyMs: 120_000,
   summary: (message, outcome: SyncOutcome | 'continue') =>
-    `${typeof outcome === 'object' ? `later (${outcome.later}s)` : outcome} | User: ${message.userId} | Service: ${message.service} | Run: ${message.runId}`,
+    `${typeof outcome === 'object' ? `later (${outcome.later}s)` : outcome} | User: ${message.userId} | Service: ${message.service} | Run: ${message.runId} | Step: ${message.step ?? 0}`,
 });

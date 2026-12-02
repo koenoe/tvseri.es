@@ -13,7 +13,7 @@ import type {
   ReadFailure,
   ServiceReader,
 } from '@/lib/connections/reader';
-import { runSync, type SyncOutcome } from '@/lib/connections/sync';
+import type { SyncOutcome } from '@/lib/connections/sync';
 import {
   getConnection,
   type StoredSync,
@@ -24,13 +24,13 @@ import { claimSync, type SyncScope } from '@/lib/db/connections/sync';
 import { listUnresolved } from '@/lib/db/connections/unresolved';
 import { seasonForMark } from '@/lib/marking/catalog';
 import { searchTvSeries } from '@/lib/tmdb/discover';
-
 import { db } from './db';
 import { onTmdb } from './fakeHttp';
 import { fakeKms } from './fakeKms';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
+import { runSync } from './syncStep';
 
 /**
  * The sync loop over generated histories and generated trouble: refusals,

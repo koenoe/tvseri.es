@@ -216,6 +216,12 @@ const dropSession = (service: ConnectionService) =>
 
 /** The run's item is still there, and `:runId` still holds its claim */
 const HOLDS_CLAIM = 'attribute_exists(pk) AND sync.runId = :runId';
+/**
+ * ...and the run is still on step `:step`: a second delivery of a step
+ * that moved on writes nothing (a run stored before steps were counted is
+ * on its first)
+ */
+const ON_STEP = `${HOLDS_CLAIM} AND (attribute_not_exists(sync.step) OR sync.step = :step)`;
 /** The connection is still there, and its run is `:runId` */
 const LINKED_TO_RUN = 'attribute_exists(pk) AND syncRunId = :runId';
 
@@ -252,17 +258,32 @@ const update = (
   UpdateExpression: expression,
 });
 
-/** Writes the run's own item, if `runId` still holds it */
+/**
+ * Writes the run's own item, if `runId` still holds it (and the run is on
+ * `step`, when given)
+ */
 const forRun = (
   userId: string,
   service: ConnectionService,
   runId: string,
   expression: string,
   values: Readonly<Record<string, unknown>>,
+  step?: number,
 ) =>
   writeIf(
     new UpdateItemCommand(
-      update(runKey(userId, service), HOLDS_CLAIM, runId, expression, values),
+      step === undefined
+        ? update(
+            runKey(userId, service),
+            HOLDS_CLAIM,
+            runId,
+            expression,
+            values,
+          )
+        : update(runKey(userId, service), ON_STEP, runId, expression, {
+            ...values,
+            ':step': step,
+          }),
     ),
   );
 
@@ -287,10 +308,13 @@ const forRunAndConnection = async (
         {
           Update: update(
             runKey(userId, service),
-            HOLDS_CLAIM,
+            ON_STEP,
             runId,
             'SET sync = :sync',
-            { ':sync': sync },
+            {
+              ':step': sync.step ?? 0,
+              ':sync': sync,
+            },
           ),
         },
         {
@@ -334,9 +358,34 @@ export const checkpointSync = (
   sync: StoredSync,
   now = Date.now(),
 ) =>
-  forRun(userId, service, sync.runId, 'SET sync = :sync', {
-    ':sync': { ...sync, heartbeatAt: now, state: 'running' },
-  });
+  forRun(
+    userId,
+    service,
+    sync.runId,
+    'SET sync = :sync',
+    { ':sync': { ...sync, heartbeatAt: now, state: 'running' } },
+    sync.step ?? 0,
+  );
+
+/**
+ * Moves the run on from `step` before its next step is queued: only one
+ * delivery of a step can, so a duplicate never starts a second chain (two
+ * runs on one rotating session sign it out). False: another delivery did.
+ */
+export const advanceStep = (
+  userId: string,
+  service: ConnectionService,
+  runId: string,
+  step: number,
+) =>
+  forRun(
+    userId,
+    service,
+    runId,
+    'SET sync.step = :next',
+    { ':next': step + 1 },
+    step,
+  );
 
 /** On the connection alone: its run id says whether `runId` holds the claim */
 export const saveRenewedSecret = (
@@ -416,9 +465,14 @@ export const failSync = (
   const signedOut = error === 'signed-out';
   // Only the run, unless the connection changes too
   if (!signedOut && !isManualSync(service)) {
-    return forRun(userId, service, sync.runId, 'SET sync = :sync', {
-      ':sync': failed,
-    });
+    return forRun(
+      userId,
+      service,
+      sync.runId,
+      'SET sync = :sync',
+      { ':sync': failed },
+      sync.step ?? 0,
+    );
   }
   return forRunAndConnection(userId, service, sync.runId, failed, {
     expression: signedOut

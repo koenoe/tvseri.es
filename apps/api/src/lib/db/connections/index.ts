@@ -128,6 +128,8 @@ const StoredSyncSchema = v.pipe(
      * built whole each step): too many is the service too slow to read
      */
     stalls: v.optional(v.number()),
+    /** The step the run is on (absent: the first); see `advanceStep` */
+    step: v.optional(v.number()),
     /** Entries watched before this are not read (null: the whole history) */
     stopBefore: v.nullable(v.number()),
     /** Refusals in a row (429/5xx); the third fails the run */

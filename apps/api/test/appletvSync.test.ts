@@ -4,9 +4,8 @@ import { encryptSecret } from '@/lib/connections/crypto';
 import { NO_PROFILE } from '@/lib/connections/reader';
 import { READERS } from '@/lib/connections/readers';
 import type { ConnectionSyncMessage } from '@/lib/connections/request';
-import { runSync, type SyncDeps } from '@/lib/connections/sync';
+import type { SyncDeps } from '@/lib/connections/sync';
 import { getConnection, saveConnection } from '@/lib/db/connections';
-
 import { db, sqsMessages } from './db';
 import {
   addEpisodes,
@@ -24,6 +23,7 @@ import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 import { resetTestState } from './state';
 import { withoutCutoff } from './syncCutoff';
+import { runSync } from './syncStep';
 
 vi.mock('@tvseri.es/utils', async (original) => ({
   ...(await original<typeof import('@tvseri.es/utils')>()),

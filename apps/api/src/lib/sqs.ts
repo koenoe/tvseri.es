@@ -36,6 +36,7 @@ const SAFETY_MS = 60_000;
  */
 export const resumableStepHandler =
   <Message, Outcome extends object | string>({
+    continued = (message) => message,
     label,
     next,
     queueUrl,
@@ -43,6 +44,8 @@ export const resumableStepHandler =
     safetyMs = SAFETY_MS,
     summary,
   }: Readonly<{
+    /** The message that continues a step that ran out of time (default: the same) */
+    continued?: (message: Message) => Message;
     /** The log lines' prefix, e.g. `UNDO IMPORT` */
     label: string;
     /** What to queue after a step that didn't ask to continue */
@@ -74,7 +77,7 @@ export const resumableStepHandler =
         const outcome = await run(message, hasTime);
 
         if (outcome === 'continue') {
-          await sendMessage(queueUrl(), message);
+          await sendMessage(queueUrl(), continued(message));
         } else {
           const following = next?.(message, outcome);
           if (following) {

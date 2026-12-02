@@ -73,7 +73,11 @@ export {
   minutesFor,
   resolveSeasonMinutes,
 } from './runtime/minutesFor';
-export { allOutDay, hasAiredAt } from './series/aired';
+export {
+  type AllOut,
+  allOutOf,
+  hasAiredAt,
+} from './series/aired';
 export { type BingeDay, bingeDayOf } from './series/bingeDay';
 export {
   episodeNumbersOf,
@@ -99,7 +103,7 @@ export {
 } from './series/seasons';
 export { formatSeriesYears } from './series/seriesYears';
 export { hasEndedStatus, isOver, isRunning } from './series/status';
-export { heldSeason } from './series/wait';
+export { endsWait, isSetAside, movedFrom, waitingSeason } from './series/wait';
 export { sleep } from './sleep';
 export { formatGrouped, plural, pluralNoun } from './text/count';
 export { upperFirst } from './text/upperFirst';

@@ -1,3 +1,5 @@
+import type { Episode } from '@tvseri.es/schemas';
+
 import { daysBetweenUtc } from '../time/utc';
 import { endsSeason } from './aired';
 
@@ -6,21 +8,53 @@ type SeasonEpisode = Readonly<{
   /** `YYYY-MM-DD`, '' when TMDB has none */
   airDate: string;
   episodeNumber: number;
-  episodeType?: 'finale' | 'mid-season';
+  episodeType?: Episode['episodeType'];
 }>;
 
-/** A binge day: the season's size, and the day all of it is out (null: not dated yet) */
-export type BingeDay = Readonly<{ count: number; date: string | null }>;
+/**
+ * A binge day: the season's size and the day all of it is out (null: not
+ * dated yet); `parts` when it comes out in a few drops of several episodes
+ * each ("In 3 parts")
+ */
+export type BingeDay = Readonly<{
+  count: number;
+  date: string | null;
+  parts?: number;
+}>;
 
 /** Longer seasons (soaps, long anime): "all out" means nothing there */
 const MAX_EPISODES = 26;
-/** Closer than this on average is more than two a week: a daily show */
-const MIN_DAYS_APART = 3.5;
+/**
+ * Air days closer than this (the median gap) are more than two a week: a
+ * daily show. Mon + Thu (3 and 4 days apart) is still a weekly drip.
+ */
+const MIN_DAYS_APART = 3;
+
+const medianGap = (days: ReadonlyArray<string>) => {
+  const gaps = days
+    .slice(1)
+    .map((day, index) => daysBetweenUtc(days[index] as string, day))
+    .sort((a, b) => a - b);
+  const middle = Math.floor(gaps.length / 2);
+  return gaps.length % 2 === 1
+    ? (gaps[middle] as number)
+    : ((gaps[middle - 1] as number) + (gaps[middle] as number)) / 2;
+};
 
 const isDaily = (days: ReadonlyArray<string>) =>
-  days.length >= 3 &&
-  daysBetweenUtc(days[0] as string, days.at(-1) as string) / (days.length - 1) <
-    MIN_DAYS_APART;
+  days.length >= 3 && medianGap(days) < MIN_DAYS_APART;
+
+/** A few drops of several episodes each: every air day carries two or more */
+const partsOf = (
+  episodes: ReadonlyArray<SeasonEpisode>,
+  days: ReadonlyArray<string>,
+) =>
+  days.length >= 2 &&
+  days.every(
+    (day) => episodes.filter((episode) => episode.airDate === day).length >= 2,
+  )
+    ? days.length
+    : undefined;
 
 /**
  * When a weekly season is all out, from its episodes (the season read): the
@@ -46,5 +80,10 @@ export const bingeDayOf = (
     episode.episodeNumber > latest.episodeNumber ? episode : latest,
   );
   const dated = Boolean(last.airDate) && endsSeason(last, show);
-  return { count, date: dated ? last.airDate : null };
+  const parts = undated ? undefined : partsOf(episodes, days);
+  return {
+    count,
+    date: dated ? last.airDate : null,
+    ...(parts !== undefined && { parts }),
+  };
 };

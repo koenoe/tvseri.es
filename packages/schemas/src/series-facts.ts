@@ -1,3 +1,5 @@
+import type { Episode } from './tv-series';
+
 /** An episode as the series facts keep it */
 export type SeriesFactsEpisode = Readonly<{
   /** YYYY-MM-DD */
@@ -10,7 +12,7 @@ export type SeriesFactsEpisode = Readonly<{
    * last before a mid-season break. Absent from facts cached before it was
    * read (they refresh within a day)
    */
-  episodeType?: 'finale' | 'mid-season';
+  episodeType?: Episode['episodeType'];
 }>;
 
 /**

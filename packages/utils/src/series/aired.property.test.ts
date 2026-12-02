@@ -2,7 +2,11 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { addDaysUtc, DAY_MS, startOfDayUtc, todayUtc } from '../time/utc';
-import { hasAiredAt, isSeasonFullyAired } from './aired';
+import { allOutOf, hasAiredAt } from './aired';
+
+/** All out by the one rule, whenever since */
+const isAllOut = (...args: Parameters<typeof allOutOf>) =>
+  allOutOf(...args) !== null;
 
 const RUNS = { numRuns: 300, seed: 20261130 } as const;
 
@@ -54,7 +58,7 @@ describe('hasAiredAt', () => {
   });
 });
 
-describe('isSeasonFullyAired', () => {
+describe('allOutOf', () => {
   const NOW = Date.UTC(2026, 10, 30);
   const TODAY = todayUtc(NOW);
 
@@ -114,7 +118,7 @@ describe('isSeasonFullyAired', () => {
         // An earlier episode of its own airing today is no finale: no sign
         const nextNotTheFinale =
           nextOfItsOwn && input.next!.episodeNumber !== last;
-        expect(isSeasonFullyAired(input, NOW)).toBe(
+        expect(isAllOut(input, NOW)).toBe(
           input.episodeCount > 0 &&
             input.airedCount >= input.episodeCount &&
             !nextStillToCome &&
@@ -144,9 +148,9 @@ describe('isSeasonFullyAired', () => {
             seasonNumber: 2,
             status: 'Returning Series',
           };
-          expect(isSeasonFullyAired(season, NOW)).toBe(false);
+          expect(isAllOut(season, NOW)).toBe(false);
           expect(
-            isSeasonFullyAired(
+            isAllOut(
               {
                 ...season,
                 last: { ...season.last, airDate: addDaysUtc(TODAY, -21) },

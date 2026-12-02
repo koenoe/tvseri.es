@@ -2,7 +2,12 @@ import { episodeCode } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { hasAiredAt, isSeasonFullyAired } from './aired';
+import { allOutOf, hasAiredAt } from './aired';
+
+/** All out by the one rule, whenever since */
+const isAllOut = (...args: Parameters<typeof allOutOf>) =>
+  allOutOf(...args) !== null;
+
 import { episodeNumbersOf, firstEpisodeOf } from './episodeNumbers';
 import { lastWatchOf } from './lastWatch';
 import { isDone, listStateOf, seasonCounts, showProgress } from './progress';
@@ -250,7 +255,7 @@ describe('the air-day rule (marking-22)', () => {
             seasonNumber: 2,
             status: 'Returning Series',
           };
-          const fully = isSeasonFullyAired(season, now);
+          const fully = isAllOut(season, now);
           // a date-only air date is midnight UTC: aired from then on
           const nextAired =
             next?.airDate != null && Date.parse(next.airDate) <= now;

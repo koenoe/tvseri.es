@@ -25,7 +25,7 @@ export type PausedChoice = v.InferOutput<typeof PausedChoiceSchema>;
 
 /**
  * Wait for the full season: one season held out of everything that says
- * "watch this now" until all of it is out (`heldSeason`)
+ * "watch this now" until all of it is out (`waitingSeason`)
  */
 export type WaitSeason = Readonly<{
   season: number;
@@ -46,7 +46,7 @@ export type SeriesPrefs = Readonly<{
   paused: PausedChoice | null;
   /** When Keep/Hide was chosen (epoch ms) */
   pausedAt: number | null;
-  /** Wait for the full season, as stored: it outlives its season, so read it through `heldSeason` */
+  /** Wait for the full season, as stored: it outlives its season, so read it through `waitingSeason` */
   waitSeason: WaitSeason | null;
 }>;
 

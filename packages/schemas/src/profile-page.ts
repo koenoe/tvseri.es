@@ -290,10 +290,16 @@ export type UpNextItem = Readonly<{
   seasonFinale: boolean;
   /**
    * This season and the later ones that are all out by the one rule
-   * (`isSeasonFullyAired`), so a client says "Season finale" after a mark
-   * without the facts. Absent from older answers: no finale then.
+   * (`allOutOf`), so a client says "Season finale" after a mark without the
+   * facts. Absent from older answers: no finale then.
    */
   allOutSeasons?: ReadonlyArray<number>;
+  /**
+   * The next episode's season airs weekly: its size and the day all of it
+   * is out ("7 of 10 out · all out Dec 18"; null: not dated yet). Absent
+   * otherwise, and from older answers.
+   */
+  binge?: Readonly<{ count: number; date: string | null }>;
   /** The next episode still to air: "Next Sun Nov 15", else "Next season TBA" when `nextSeasonTba` */
   nextToAir: Readonly<{
     season: number;
@@ -346,6 +352,8 @@ export type OutNowItem = Readonly<{
   /** YYYY-MM-DD: when the episode, or the season's last episode, aired */
   airDate: string;
   runtimeMinutes: number | null;
+  /** A season cut short: the show was cancelled ("Season 2 complete · cancelled") */
+  cancelled?: true;
 }>;
 
 /** "S06 premieres Sun Nov 15" under a Catching up show */
@@ -401,11 +409,17 @@ export type ComingUpItem = Readonly<{
    * Waiting for the full season: this is the season's one ticket, the day
    * all of it is out ("All 10 out", the Waiting tag)
    */
-  waiting?: true;
-  /** A waiting ticket: the season's size, "All 10 out" */
-  allOut?: number;
-  /** A waiting ticket: the binge day it was chosen with, when TMDB moved it (`YYYY-MM-DD`) */
+  waiting?: TicketWaiting;
+}>;
+
+/** A waiting ticket's facts (Coming up, the calendar's binge day) */
+export type TicketWaiting = Readonly<{
+  /** The season's size, "All 10 out"; null without its episodes ("Season finale") */
+  count: number | null;
+  /** The binge day it was chosen with, when TMDB moved it (`YYYY-MM-DD`) */
   movedFrom?: string;
+  /** It comes out in a few drops: "In 3 parts" */
+  parts?: number;
 }>;
 
 /** In-progress shows not watched for over 3 months: "Still watching?" */

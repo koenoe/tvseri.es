@@ -1,6 +1,5 @@
 import { readSeriesSeed } from '@/lib/marking/server/seed';
 import { loadSeriesForWrite } from '@/lib/series/forWrite';
-import { loadAiringBinge } from '@/lib/series/loaders';
 
 import { isTmdbId, privateJson, viewerRoute } from '../../../handlers';
 
@@ -21,8 +20,6 @@ export const GET = viewerRoute(async (viewer, _req, { params }: Context) => {
     viewer,
     seriesId,
     loadSeriesForWrite(seriesId),
-    // A nicety for a tile's B: a failed read leaves the Season section out
-    loadAiringBinge(seriesId).catch(() => null),
   );
   return seed ? Response.json(seed) : privateJson({ error: 'Not found' }, 404);
 });

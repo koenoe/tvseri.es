@@ -87,8 +87,39 @@ describe('bingeDayOf: the day a weekly season is all out', () => {
 
   it('is nothing for more than two a week (a soap)', () => {
     expect(bingeDayOf(withFinale(weekly(20, 1)), RETURNING)).toBeNull();
-    expect(bingeDayOf(withFinale(weekly(20, 3)), RETURNING)).toBeNull();
-    // Twice a week is still a drip worth waiting out
-    expect(bingeDayOf(withFinale(weekly(12, 4)), RETURNING)).not.toBeNull();
+    expect(bingeDayOf(withFinale(weekly(20, 2)), RETURNING)).toBeNull();
+  });
+
+  it('keeps twice a week, Mon and Thu, a drip worth waiting out', () => {
+    // Mondays and Thursdays from Mon Oct 12: 3 and 4 days apart
+    const monThu = withFinale(
+      Array.from({ length: 12 }, (_, index) => ({
+        airDate: addDaysUtc(
+          '2026-10-12',
+          Math.floor(index / 2) * 7 + (index % 2) * 3,
+        ),
+        episodeNumber: index + 1,
+      })),
+    );
+    expect(bingeDayOf(monThu, RETURNING)).toEqual({
+      count: 12,
+      date: '2026-11-19',
+    });
+  });
+
+  it('a season in a few drops says how many parts', () => {
+    const drops = withFinale(
+      Array.from({ length: 8 }, (_, index) => ({
+        airDate: ['2026-11-01', '2026-11-29', '2026-12-27'][
+          Math.min(2, Math.floor(index / 3))
+        ] as string,
+        episodeNumber: index + 1,
+      })),
+    );
+    expect(bingeDayOf(drops, RETURNING)).toEqual({
+      count: 8,
+      date: '2026-12-27',
+      parts: 3,
+    });
   });
 });

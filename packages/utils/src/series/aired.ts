@@ -1,3 +1,5 @@
+import type { Episode } from '@tvseri.es/schemas';
+
 import { addDaysUtc, startOfDayUtc } from '../time/utc';
 import { firstEpisodeOf } from './episodeNumbers';
 import { hasEndedStatus, isOver } from './status';
@@ -21,25 +23,45 @@ export type AiringEpisode = Readonly<{
   episodeNumber: number;
   airDate: string | null;
   /** TMDB's mark: `finale` on a season's (or the show's) last episode */
-  episodeType?: 'finale' | 'mid-season';
+  episodeType?: Episode['episodeType'];
 }>;
 
 /** Nothing new this long after a season's last aired episode: it is over */
 const QUIET_DAYS = 21;
 
 /**
+ * A season out in one day is all out only when it is more than a premiere
+ * (TMDB lists a two-episode premiere before the rest is dated)
+ */
+const ONE_DAY_MIN = 3;
+
+type SeasonEnd = Readonly<{
+  status: string;
+  /** The season's premiere day (`YYYY-MM-DD`): a season out in one day */
+  premiere?: string;
+  /** Its episode count, for the one-day sign */
+  episodeCount?: number;
+  /** TMDB's next episode is in a later season */
+  laterNext?: boolean;
+}>;
+
+/**
  * Whether a season's last episode, on its day, says the season ends there:
- * TMDB marks it the finale, the show has Ended or was Canceled, or the
- * season came out in one day (its premiere's day). The binge day
- * (`bingeDayOf`) reads the same signs ahead of time.
+ * TMDB marks it the finale, the show has Ended or was Canceled, TMDB's next
+ * episode is in a later season, or the season (more than a premiere) came
+ * out in one day. The binge day (`bingeDayOf`) reads the same signs ahead
+ * of time.
  */
 export const endsSeason = (
   episode: Readonly<{ airDate: string | null; episodeType?: string }>,
-  show: Readonly<{ status: string; premiere?: string }>,
+  show: SeasonEnd,
 ): boolean =>
   episode.episodeType === 'finale' ||
   hasEndedStatus(show.status) ||
-  (Boolean(show.premiere) && episode.airDate?.slice(0, 10) === show.premiere);
+  show.laterNext === true ||
+  (Boolean(show.premiere) &&
+    (show.episodeCount ?? 0) >= ONE_DAY_MIN &&
+    episode.airDate?.slice(0, 10) === show.premiere);
 
 export type SeasonAiring = Readonly<{
   seasonNumber: number;
@@ -57,6 +79,13 @@ export type SeasonAiring = Readonly<{
   status?: string;
 }>;
 
+/**
+ * A season that is all out, and since when: `since` is its day
+ * (`YYYY-MM-DD`), null when that was before anything the facts date (a
+ * later season has aired)
+ */
+export type AllOut = Readonly<{ since: string | null }>;
+
 /** The season's latest aired episode TMDB names: today's next, else its last */
 const latestNamed = (season: SeasonAiring, now: number) => {
   const { last, next } = season;
@@ -69,11 +98,12 @@ const latestNamed = (season: SeasonAiring, now: number) => {
   return last ?? null;
 };
 
+const LONG_AGO: AllOut = { since: null };
+
 /**
  * The one rule for "this season is all out" (Almost done, Season complete,
- * Season finale, the binge day; API and web), as the day it became so:
- * `YYYY-MM-DD`, '' when it was long before what the facts date (a later
- * season has aired), null while it isn't.
+ * Season finale, the binge day, the wait's end; API and web), with the day
+ * it became so; null while it isn't.
  *
  * All of its counted episodes aired, and its next episode to air isn't one
  * of its own: TMDB's count trails a running season's newest episodes (S2
@@ -81,13 +111,12 @@ const latestNamed = (season: SeasonAiring, now: number) => {
  * next episode of the season that aired already is fine on its finale's day
  * (the facts still name it), not when it lies past the count.
  *
- * And a positive sign it ended, as TMDB may list 4 of 10: the last is
- * marked the finale, the show Ended or was Canceled, the season came out in
- * one day, or three weeks passed with nothing new (all out from then).
- * A show that is over (`isOver`) airs no more of its last season, so that
- * season is all out with its count never reached.
+ * And a positive sign it ended, as TMDB may list 4 of 10 (`endsSeason`),
+ * or three weeks with nothing new (all out from then; not during a
+ * mid-season break). A show that is over (`isOver`) airs no more of its
+ * last season, so that season is all out with its count never reached.
  */
-export const allOutDay = (season: SeasonAiring, now: number): string | null => {
+export const allOutOf = (season: SeasonAiring, now: number): AllOut | null => {
   const { next } = season;
   const status = season.status ?? '';
   const latest = latestNamed(season, now);
@@ -111,15 +140,21 @@ export const allOutDay = (season: SeasonAiring, now: number): string | null => {
   // count only by the floor's signs (a later season started, the show
   // ended), so it is all out since before what the facts date
   if (!latest || latest.seasonNumber !== season.seasonNumber) {
-    return '';
+    return LONG_AGO;
   }
   const day = (latest.airDate ?? '').slice(0, 10);
-  if (endsSeason(latest, { premiere: season.airDate, status })) {
-    return day;
+  const signs = {
+    episodeCount: season.episodeCount,
+    laterNext: (next?.seasonNumber ?? 0) > season.seasonNumber,
+    premiere: season.airDate,
+    status,
+  };
+  if (endsSeason(latest, signs)) {
+    return { since: day || null };
+  }
+  if (latest.episodeType === 'mid-season') {
+    return null;
   }
   const quiet = day ? addDaysUtc(day, QUIET_DAYS) : '';
-  return quiet && hasAiredAt(quiet, now) ? quiet : null;
+  return quiet && hasAiredAt(quiet, now) ? { since: quiet } : null;
 };
-
-export const isSeasonFullyAired = (season: SeasonAiring, now: number) =>
-  allOutDay(season, now) !== null;

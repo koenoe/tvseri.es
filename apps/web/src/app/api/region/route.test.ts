@@ -34,4 +34,19 @@ describe('GET /api/region', () => {
     const response = await GET(request());
     expect(await response.json()).toEqual({ region: 'US' });
   });
+
+  it('answers no region while a session it holds can’t be read (an auth outage), and nothing keeps that', async () => {
+    // a session cookie, but `auth()` found no user: the auth server or
+    // `/me` is down, not a signed-out viewer, so the geo country would be
+    // kept for a day as this viewer's (here, and in the browser's region hint)
+    auth.mockResolvedValue({ user: null });
+    const response = await GET(
+      request({
+        cookie: '__tvseries_session=sealed',
+        'x-vercel-ip-country': 'NL',
+      }),
+    );
+    expect(response.ok).toBe(false);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
 });

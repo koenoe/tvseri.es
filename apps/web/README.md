@@ -30,7 +30,7 @@ Plain "on mount / on unmount" logic therefore runs at the wrong moments. The rul
 | `src/app/(site)/u/[username]/(profile)/_components/shell/PageKindMarker.tsx` | the profile frame's page kind, written as a page shows | a hidden sub-page restyled the visible one |
 | `src/app/(site)/settings/import/_lib/useImporter.ts` | the import runs on across a refresh or Back | an import stopped halfway |
 | `src/lib/autoAdvance/useAutoAdvance.ts` | the off-screen hold as last reported, across observers | Home left scrolled past the spotlight and shown again at the top (the logo) never ran again |
-| `src/app/(site)/_home/spotlight/useSlideshow.ts`, the profile's `usePaginated.ts`, `src/lib/search/restore.ts` | slide, loaded pages and search session per entry | Back starts them over |
+| `src/app/(site)/_home/spotlight/useSlideshow.ts`, `src/lib/pagination/usePaginated.ts`, `src/lib/search/restore.ts` | slide, loaded pages and search session per entry | Back starts them over |
 
 The `instant()` e2e rig that guards which UI is in the static shell is described in `instant-nav.rig.md`.
 

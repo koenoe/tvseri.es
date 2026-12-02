@@ -107,7 +107,6 @@ export type RowLook =
   | 'hubRanked'
   | 'landing';
 
-// The arrows' chevron at stroke 2
 const THICK_ARROWS = '[--row-arrow-stroke:2]';
 
 /** The Discover hub's header line from md: 44px, 14px gaps */

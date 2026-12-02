@@ -42,7 +42,7 @@ const TITLE_GHOST = cn(
 );
 
 const META_GHOST = cn(HERO_META_ROW, PULSE);
-/** Laid out as `ClampedText` with Read more (`HeroSynopsis`): the lines, then the control under them */
+/** Laid out as `ClampedText` with Read more (`ReadMoreText`): the lines, then the control under them */
 const DESCRIPTION_GHOST = cn(
   HERO_DESCRIPTION,
   'flex flex-col',

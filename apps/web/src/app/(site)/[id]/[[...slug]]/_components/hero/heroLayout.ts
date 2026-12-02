@@ -50,7 +50,7 @@ export const HERO_PROMPT_SLOT =
  * line and the prompt above it: fewer lines, so the hero stays short. It
  * holds the text clamped to three lines and, when the clamp cuts it, the
  * More toggle (on phones Read more, which opens it whole in a sheet:
- * `HeroSynopsis`); the Storyline band below keeps the full text.
+ * `ReadMoreText`); the Storyline band below keeps the full text.
  */
 export const HERO_DESCRIPTION =
   'col-start-1 row-start-3 max-w-[973px] max-md:mb-5 md:mb-6 md:group-data-docked/hero:hidden';

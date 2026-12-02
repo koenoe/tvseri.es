@@ -15,7 +15,7 @@ Used to restore state on Back, from module-level maps keyed by history key:
 - the page colour and backdrop (`components/background/cache.ts`);
 - Home's spotlight slide (`app/(site)/_home/spotlight/useSlideshow.ts`);
 - rail scroll positions (`components/ui/row/RowScrollRestore.tsx`);
-- paged profile lists (`app/(site)/u/[username]/(profile)/_lib/pagination/usePaginated.ts`);
+- paged lists, the profile's and the Discover landings' (`lib/pagination/usePaginated.ts`);
 - the search overlay's query and results (`lib/search/restore.ts`).
 
 Read the key and direction in a layout effect, not during render: `history.state` is external, mutable state.

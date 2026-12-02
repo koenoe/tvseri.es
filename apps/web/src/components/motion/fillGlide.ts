@@ -50,7 +50,7 @@ function cornerOf(item: HTMLElement): number {
  * to a neighbour, longer for a longer jump), without
  * moving either item's words. A change mid-glide glides on from where the
  * fill is drawn. Items share their offset parent (`group`). Nothing moves
- * without Web Animations (jsdom) or with reduced motion: the fill is simply
+ * without Web Animations (jsdom) or with reduced motion: the fill is
  * on its item. In a row that wraps, a choice on another line is a jump: a
  * sideways glide would run along the wrong line. `resting` is the old
  * item's box before a reflow the change caused (the profile's phone tabs

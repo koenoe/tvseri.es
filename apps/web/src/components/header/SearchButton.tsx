@@ -31,7 +31,6 @@ export default function SearchButton() {
       onClick={handleClick}
       type="button"
     >
-      {/* 18px on phones */}
       <Icon className="max-md:size-4.5" glyph={searchGlyph} size={20} />
     </button>
   );

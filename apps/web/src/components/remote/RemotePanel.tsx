@@ -10,7 +10,7 @@ import { type RemoteLayout, useRemote } from './RemoteContext';
 const keysOf = (menu: HTMLElement) =>
   Array.from(menu.querySelectorAll<HTMLElement>('[data-remote-key]'));
 
-/** Each row's key count: the keys of one `RemoteRow`, or a key on its own. */
+/** Each row's key count: the keys of one `KeyRow`, or a key on its own. */
 function rowsOf(keys: ReadonlyArray<HTMLElement>): number[] {
   const rows: number[] = [];
   let previous: Element | null = null;

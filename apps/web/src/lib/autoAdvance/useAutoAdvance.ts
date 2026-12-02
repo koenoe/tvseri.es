@@ -19,7 +19,7 @@ import usePageHidden from '@/lib/media/usePageHidden';
  * - `focus`: keyboard focus in it (:focus-visible); a mouse over it never
  *   holds it (the owner's call: only the reader's pause stops it)
  * - `touch`: a finger on it; `user`: its pause (the spotlight's active dot)
- * - `offscreen`: less than `visibleShare` of it on screen
+ * - `offscreen`: less than `VISIBLE_SHARE` of it on screen
  * - `overlay`: the menu, search or a dialog open over the page
  * A hidden tab holds it too, and so does a reader who asked for reduced
  * motion: for them it never advances by itself (not reasons: read from the

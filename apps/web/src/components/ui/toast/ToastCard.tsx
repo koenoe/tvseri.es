@@ -132,7 +132,6 @@ export default function ToastCard({
         onClick={dismiss}
         type="button"
       >
-        {/* a 14px × */}
         <Icon className="size-3.5" glyph={closeGlyph} size={13} />
       </button>
     </div>

@@ -25,10 +25,8 @@ import {
 
 const RUNS = { numRuns: 120, seed: 20261130 } as const;
 
-// ---------------------------------------------------------------------------
 // A generated day: every shared read and a viewer's reads, over a small id
 // space so the same show turns up in several rows
-// ---------------------------------------------------------------------------
 
 const ID_MAX = 30;
 const anId = fc.integer({ max: ID_MAX, min: 1 });
@@ -340,9 +338,7 @@ const EMPTY_VIEWER: Viewer = {
   thisWeek: [],
 };
 
-// ---------------------------------------------------------------------------
 // The planned page, read back row by row in chain order
-// ---------------------------------------------------------------------------
 
 type Settled<T> = Readonly<{ value: T }> | 'failed';
 const settle = <T>(promise: Promise<T>): Promise<Settled<T>> =>
@@ -482,8 +478,6 @@ const plan = async (day: Day, viewer?: Viewer) => {
 };
 
 const pageArb = fc.tuple(dayArb, fc.option(viewerArb, { nil: undefined }));
-
-// ---------------------------------------------------------------------------
 
 describe('planHome (properties)', () => {
   it('no row draws a show a row above it draws or starts from (home-1)', async () => {
@@ -1043,10 +1037,8 @@ describe('planHome (properties)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // What a claim changes: the rows below a toy If you liked hides, and Did you
 // know's deal
-// ---------------------------------------------------------------------------
 
 /** A day with nothing on it but what a test adds */
 const EMPTY_DAY: Day = {

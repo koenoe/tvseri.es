@@ -57,7 +57,11 @@ export function LandingHero({
   const frameClass = cn(
     'relative mx-auto w-full max-w-page px-gutter pt-4',
     aside
-      ? 'md:pt-13 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-end lg:gap-16'
+      ? // from lg hidden until its end marker is parsed: the copy sits on the
+        // tile's foot, so a frame painted mid-parse (a slow CPU) drew the copy
+        // at the top and dropped it when the tile came in. A node that wasn't
+        // visible can't shift. Without `:has()` the rule is dropped: visible.
+        'md:pt-13 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-end lg:gap-16 lg:[&:not(:has(>[data-hero-end]))]:invisible'
       : 'md:pt-9',
   );
   return (
@@ -76,7 +80,12 @@ export function LandingHero({
       ) : null}
       <div className={frameClass}>
         <div className={copyClass}>{children}</div>
-        {aside ? <div className="mt-10 md:mt-12 lg:mt-0">{aside}</div> : null}
+        {aside ? (
+          <>
+            <div className="mt-10 md:mt-12 lg:mt-0">{aside}</div>
+            <span data-hero-end hidden />
+          </>
+        ) : null}
       </div>
     </section>
   );

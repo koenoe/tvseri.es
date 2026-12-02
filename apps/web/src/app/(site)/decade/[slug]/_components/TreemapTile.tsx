@@ -64,7 +64,6 @@ function TreemapTile({ index, onSelect, selected, show }: Props) {
         aria-label={label}
         aria-pressed={selected}
         className={CELL}
-        data-hairline
         onClick={onClick}
         type="button"
       >

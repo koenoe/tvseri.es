@@ -70,7 +70,6 @@ export default function DeckFan({
             animate={animate}
             aria-hidden="true"
             className={index === 0 ? TOP_CARD : CARD}
-            data-hairline
             initial={false}
             key={card.id}
             style={style}

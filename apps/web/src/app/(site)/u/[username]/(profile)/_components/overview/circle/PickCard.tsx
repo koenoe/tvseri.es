@@ -129,7 +129,6 @@ export default function PickCard({
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-6 rounded-14 shadow-[var(--shadow-image-rim),inset_0_0_90px_rgb(0_0_0/0.3)]"
-        data-hairline
       />
     </article>
   );

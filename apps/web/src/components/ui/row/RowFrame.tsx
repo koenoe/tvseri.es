@@ -39,6 +39,11 @@ export default function RowFrame({
   titleId,
 }: Props) {
   const geometry = cn(ROW_INSET[inset], ROW_TILES[tiles], ROW_TILE_WIDTH);
+  const rail = look ? (
+    <div className={ROW_LOOKS[look]}>{children}</div>
+  ) : (
+    children
+  );
   return (
     <section
       aria-busy={busy}
@@ -47,15 +52,7 @@ export default function RowFrame({
       data-placeholder={busy ? name : undefined}
       data-slot={busy ? undefined : name}
     >
-      <div className={geometry}>
-        {look ? (
-          <div className={ROW_LOOKS[look]} data-row-look={look}>
-            {children}
-          </div>
-        ) : (
-          children
-        )}
-      </div>
+      <div className={geometry}>{rail}</div>
     </section>
   );
 }

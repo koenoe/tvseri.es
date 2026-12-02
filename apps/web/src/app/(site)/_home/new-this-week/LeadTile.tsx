@@ -65,7 +65,7 @@ export default function LeadTile({
   const logo = series.titleTreatmentImage || undefined;
   return (
     <div className={LEAD_COLUMN}>
-      <TileLink className={FRAME} data-hairline href={href}>
+      <TileLink className={FRAME} href={href}>
         <BackdropImage backdrop={series.backdropImage} sizes={LEAD_SIZES} />
         <span className={OVERLAY}>
           <WatchedOverlay id={series.id} />

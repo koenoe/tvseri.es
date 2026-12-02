@@ -111,7 +111,7 @@ export function SliceRing({ dim }: Readonly<{ dim?: boolean }>) {
   // a dimmed slice's ring dims with it: the same rim, a little fainter
   const ring = dim ? 'opacity-60' : '';
   const ringClass = `pointer-events-none absolute inset-0 rounded-12 shadow-image-rim transition-opacity duration-200 group-data-[moving=true]/fv:opacity-0 group-data-[moving=true]/fv:duration-0 ${ring}`;
-  return <span aria-hidden="true" className={ringClass} data-hairline />;
+  return <span aria-hidden="true" className={ringClass} />;
 }
 
 /**

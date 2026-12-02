@@ -86,7 +86,7 @@ export default function PremiereTicket({
   const label = ticketLabel(premiere);
   const href = showPath(series.id, series.slug);
   return (
-    <article className={TICKET} data-hairline>
+    <article className={TICKET}>
       <TileLink
         aria-label={label}
         className="absolute inset-0 z-2 rounded-[inherit] focus-visible:outline-offset-4"

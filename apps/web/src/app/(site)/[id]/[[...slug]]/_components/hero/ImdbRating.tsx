@@ -119,7 +119,6 @@ export function UnratedBadge({ imdbId }: Readonly<{ imdbId: string }>) {
       aria-label="Rating unavailable. Open on IMDb"
       className={UNRATED_BADGE}
       data-slot="imdb"
-      data-unrated=""
       href={href}
       rel="noopener noreferrer"
       target="_blank"

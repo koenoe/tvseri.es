@@ -17,7 +17,7 @@ type Props = Readonly<{
 
 function IdentityUnavailable({ compact, full }: Props, { retry }: ErrorInfo) {
   return (
-    <div data-unavailable="profile-identity">
+    <div>
       <FailedBlock
         className={FULL_SHOWN}
         fallback={full}

@@ -158,10 +158,7 @@ const UNRATED_STAR = 'text-white/40 max-lg:size-3';
 function Rating({ rating }: Readonly<{ rating: string | null }>) {
   if (rating === null) {
     return (
-      <span
-        className="inline-flex shrink-0 items-center gap-1.5 text-white/60"
-        data-unrated=""
-      >
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-white/60">
         <Icon className={UNRATED_STAR} glyph={starGlyph} size={13} />
         <span>No rating</span>
       </span>

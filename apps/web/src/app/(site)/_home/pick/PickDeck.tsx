@@ -110,7 +110,6 @@ export default function PickDeck({ cards, phase, pick, seed }: Props) {
         return (
           <Link
             className={className}
-            data-hairline
             href={href}
             key={card.id}
             prefetch={false}

@@ -66,12 +66,7 @@ export default function CountryDotMap({ className, code, variant }: Props) {
   const viewBox = `0 0 ${width} ${height}`;
   const boxClassName = cn('pointer-events-none', className);
   return (
-    <div
-      aria-hidden
-      className={boxClassName}
-      data-dot-map={variant}
-      style={BOX[variant]}
-    >
+    <div aria-hidden className={boxClassName} style={BOX[variant]}>
       <svg
         className="block"
         focusable="false"

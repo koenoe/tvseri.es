@@ -29,8 +29,7 @@
  *
  * The mask draws the element offscreen: cheap for a card, even one whose
  * picture moves (a Ken Burns, a hover zoom), but keep it off an element that
- * repaints on every scroll frame. A deliberate light ring is marked
- * `data-hairline`.
+ * repaints on every scroll frame.
  */
 export const PICTURE_SURFACE = '[mask-image:linear-gradient(#000,#000)]';
 

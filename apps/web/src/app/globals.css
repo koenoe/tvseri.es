@@ -437,8 +437,7 @@ html[data-signing-out] body > * {
  * `image-outline` is for an `<img>` or a box that has no `::after` to spare;
  * never on a focusable element, as it would replace the focus ring. A layer
  * of its own uses `shadow-image-rim`. On the white sheet (`remote-surface`)
- * the rim turns black. e2e/picture-edges must not count the rim as a light
- * line along a picture card's edge (`data-hairline`).
+ * the rim turns black.
  */
 @utility image-rim {
   &::after {

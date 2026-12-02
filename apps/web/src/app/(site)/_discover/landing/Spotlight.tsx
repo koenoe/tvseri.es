@@ -68,7 +68,6 @@ export default function Spotlight({
     <article
       aria-label={show.title}
       className="relative h-75 overflow-hidden rounded-16 bg-[#1b2122] image-rim md:h-110"
-      data-hairline
     >
       {/* the backdrop and its shade: one layer, clipped once by the corners */}
       <span aria-hidden className={PICTURE_LAYER}>

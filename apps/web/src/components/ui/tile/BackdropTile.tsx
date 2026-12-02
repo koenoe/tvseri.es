@@ -84,7 +84,7 @@ export default function BackdropTile({
   const href = showPath(id, slug);
   return (
     <div className={STACK}>
-      <TileLink className={LINK} data-hairline href={href}>
+      <TileLink className={LINK} href={href}>
         <BackdropImage backdrop={backdrop} sizes={ROW_IMAGE_SIZES.backdrop} />
         <TitleArtFoot variant="tile">
           <TitleArt src={logo} title={title} variant="tile" />

@@ -8,7 +8,6 @@ export default function CardRim() {
     <span
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 rounded-12 shadow-image-rim"
-      data-hairline
     />
   );
 }

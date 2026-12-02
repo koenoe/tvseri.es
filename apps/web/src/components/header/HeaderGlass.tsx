@@ -67,29 +67,24 @@ function HeaderGlass({ shown, transition }: Props) {
       <m.div
         animate={opacity}
         className={SHADOW}
-        data-header-glass-layer="shadow"
         initial={HIDDEN_LAYER}
         transition={transition}
       />
       <m.div
         animate={opacity}
         className={BLUR}
-        data-header-glass
-        data-header-glass-layer="blur"
         initial={HIDDEN_LAYER}
         transition={transition}
       />
       <m.div
         animate={opacity}
         className={WHITE}
-        data-header-glass-layer="white"
         initial={HIDDEN_LAYER}
         transition={transition}
       />
       <m.div
         animate={opacity}
         className={EDGE}
-        data-header-glass-layer="edge"
         initial={HIDDEN_LAYER}
         style={GLASS_EDGE_STYLE}
         transition={transition}

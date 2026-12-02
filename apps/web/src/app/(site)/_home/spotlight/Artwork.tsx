@@ -53,7 +53,6 @@ function Artwork({
   return (
     <div
       className={classes}
-      data-spotlight-layer={layer.index}
       onAnimationEnd={layer.entering ? handleAnimationEnd : undefined}
     >
       <HeroArt

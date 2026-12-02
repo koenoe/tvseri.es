@@ -30,10 +30,7 @@ export default function PosterArt({
 }: Props) {
   const posterAlt = alt ?? title;
   return (
-    <span
-      className="@container/poster relative block aspect-2/3 w-full rounded-[var(--tile-radius,12px)] bg-white/5 shadow-[var(--tile-shadow,0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-4px_rgb(0_0_0/0.1))] image-rim"
-      data-hairline
-    >
+    <span className="@container/poster relative block aspect-2/3 w-full rounded-[var(--tile-radius,12px)] bg-white/5 shadow-[var(--tile-shadow,0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-4px_rgb(0_0_0/0.1))] image-rim">
       {poster ? (
         <Image
           alt={posterAlt}

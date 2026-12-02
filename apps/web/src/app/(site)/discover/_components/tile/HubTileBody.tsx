@@ -167,7 +167,6 @@ export default function HubTileBody({
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-image-rim group-hover/tile:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.5)]"
-        data-hairline
       />
     </>
   );

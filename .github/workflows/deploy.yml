@@ -35,6 +35,9 @@ jobs:
   # (gate.yml, the same gate a PR passes). The deploy job runs only when all
   # pass. Main's turbo cache is main's own: a PR can't write to it.
   gate:
+    # Main only: a manual run on another branch does nothing (and frees the
+    # production queue at once)
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/gate.yml
     permissions:
       contents: read
@@ -44,7 +47,7 @@ jobs:
   # Never skipped by paths: a skipped run would deploy an earlier push's
   # untested web code along with this one
   e2e:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip-e2e) }}
+    if: ${{ github.ref == 'refs/heads/main' && !(github.event_name == 'workflow_dispatch' && inputs.skip-e2e) }}
     uses: ./.github/workflows/e2e-suite.yml
     permissions:
       contents: read

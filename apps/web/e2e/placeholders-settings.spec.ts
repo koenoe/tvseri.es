@@ -1,7 +1,7 @@
 import { expect, type Locator, test } from '@playwright/test';
 import { expectParity, parityTable } from './helpers/parity';
 import { measureNoScriptParity } from './helpers/placeholders';
-import { signInAs, stubFault } from './helpers/session';
+import { releaseHeld, signInAs, stubFault } from './helpers/session';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -55,8 +55,6 @@ for (const viewport of SIZES) {
     }
   });
 }
-
-const NETFLIX = '/me/connections/netflix';
 
 /** Never linked, as the stub answers (its row: Connect to sync and ×) */
 const NOT_LINKED = {
@@ -117,13 +115,13 @@ for (const width of [1440, 390]) {
     }) => {
       await page.setViewportSize({ height: 900, width });
       await signInAs(context, 'alex');
-      // its status comes 4s late: linked, or the stub's own never-linked
-      await stubFault(
-        'alex',
-        world === 'linked'
-          ? { body: linked(), delayMs: 4000, mode: 'answer', path: NETFLIX }
-          : { delayMs: 4000, mode: 'slow', path: NETFLIX },
-      );
+      // its status is held back until the ghosts have been read
+      await stubFault('alex', {
+        body: world === 'linked' ? linked() : NOT_LINKED,
+        held: true,
+        mode: 'answer',
+        path: '/me/connections/netflix',
+      });
       // not waiting for the load: the statuses stream in before it
       await page.goto('/settings/streaming-services', { waitUntil: 'commit' });
       const row = page.getByRole('listitem', { name: /^Netflix, 1 of/ });
@@ -137,6 +135,7 @@ for (const width of [1440, 390]) {
       const ghostColumn = await name.evaluate(
         (element) => element.parentElement?.getBoundingClientRect().width,
       );
+      await releaseHeld('alex');
       await expect(
         world === 'linked'
           ? row.getByRole('link', { name: /^Manage Netflix/ })

@@ -33,7 +33,10 @@ type Props = Readonly<{ params: ProfileParams }>;
  */
 const JUMP_SCROLL = cn(
   'max-h-[calc(100dvh-30rem+36px)] min-h-[276px] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin]',
-  // faded at its foot while more is below, so nothing looks missing
+  // faded at its foot while more is below, so nothing looks missing;
+  // the scroll padding matches the 40px fade, so a month reached by the
+  // keyboard scrolls clear of it instead of half under it
+  'scroll-pb-10',
   styles.scroll,
 );
 

@@ -84,6 +84,7 @@ import {
   type Undoable,
 } from './toasts';
 import type { EpisodeCode, MarkingOp, SeriesBase, WatchRecord } from './types';
+import { waitEndedBy } from './wait';
 import { toMarkWhen, type WhenChoice } from './when';
 
 /** The boundaries of the command layer; `useMarking` passes the real ones. */
@@ -255,7 +256,11 @@ export function createMarkingCommands(deps: MarkingDeps) {
     if (!signedIn()) {
       return false;
     }
-    const ids = ops.map((op) => store.getState().begin(seriesId, op));
+    // A new watch of the season waited for ends the wait (the API does in
+    // the same request): pending with the marks, so a refusal rolls it back
+    const endsWait = restore ? null : waitEndedBy(view(seriesId), ops);
+    const begun = endsWait ? [...ops, endsWait] : ops;
+    const ids = begun.map((op) => store.getState().begin(seriesId, op));
     const rollBackUnhide = restore ? () => {} : unhideFor(seriesId, ops);
     const result = await enqueue(seriesId, send);
     if (result.ok) {

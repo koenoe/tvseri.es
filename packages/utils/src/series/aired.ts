@@ -106,10 +106,11 @@ export const allOutDay = (season: SeasonAiring, now: number): string | null => {
   if (season.airedCount < season.episodeCount && !cutShort) {
     return null;
   }
-  if (!latest || latest.seasonNumber < season.seasonNumber) {
-    return null;
-  }
-  if (latest.seasonNumber > season.seasonNumber) {
+  // A later season aired, or the facts date no episode of it (a special
+  // last, TMDB stuck on an earlier season): the aired count reached its
+  // count only by the floor's signs (a later season started, the show
+  // ended), so it is all out since before what the facts date
+  if (!latest || latest.seasonNumber !== season.seasonNumber) {
     return '';
   }
   const day = (latest.airDate ?? '').slice(0, 10);

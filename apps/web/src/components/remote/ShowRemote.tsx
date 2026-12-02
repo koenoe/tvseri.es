@@ -66,7 +66,8 @@ function ShowKeys({
 }: KeysProps & Readonly<{ extraSection?: RemoteSection; seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
   const models = smallKeys('show', marking.status);
-  const binge = pageBinge ?? marking.wait.binge;
+  // The page's answer wins, its null too; elsewhere the seed route's
+  const binge = pageBinge === undefined ? marking.wait.binge : pageBinge;
   return (
     <>
       <BigKey

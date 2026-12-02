@@ -838,6 +838,35 @@ describe('setWait: Wait for the full season', () => {
     );
   });
 
+  it('a new watch of the season ends the wait, as the API does; undone if nothing saved', async () => {
+    let clock = NOW;
+    const t = setup({ now: () => (clock += 1000) });
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);
+    await flush();
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 4, seasonNumber: 3 });
+    expect(t.view().prefs?.waitSeason).toBeNull();
+    await flush();
+    expect(t.view().prefs?.waitSeason).toBeNull();
+
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);
+    await flush();
+    t.actions.markEpisodes.mockImplementationOnce(
+      () => Promise.resolve({ error: 'failed', ok: false }) as never,
+    );
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 5, seasonNumber: 3 });
+    await flush();
+    expect(t.view().prefs?.waitSeason).toMatchObject({ season: 3 });
+  });
+
+  it('a watch of another season leaves it', async () => {
+    const t = setup();
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);
+    await flush();
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 1, seasonNumber: 1 });
+    await flush();
+    expect(t.view().prefs?.waitSeason).toMatchObject({ season: 3 });
+  });
+
   it('un-latches when the write fails', async () => {
     const t = setup();
     t.actions.updateSeriesPrefs.mockImplementationOnce(

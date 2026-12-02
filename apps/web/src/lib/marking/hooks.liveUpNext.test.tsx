@@ -97,3 +97,46 @@ describe('useLiveUpNext: only its own shows re-render it', () => {
     expect(result.current.live[0]?.code).toBe('S01E03');
   });
 });
+
+describe('useLiveUpNext: B on a tile folds the show out', () => {
+  it('leaves while it waits for the full season, and comes back on Undo', () => {
+    const { result } = renderHook(
+      () => ({
+        live: useLiveUpNext(ITEMS),
+        store: useMarkingStoreApi(),
+      }),
+      { wrapper },
+    );
+    act(() => {
+      result.current.store.getState().seed(
+        {
+          ...seedOf(7),
+          binge: { count: 3, date: null, season: 1 },
+          status: {
+            isFavorited: false,
+            isWatchlisted: false,
+            prefs: {
+              firstTrackingAnsweredAt: null,
+              neverAskBefore: false,
+              skipped: [],
+            },
+          },
+        },
+        'seven',
+      );
+    });
+    expect(result.current.live).toHaveLength(1);
+    let id = 0;
+    act(() => {
+      id = result.current.store.getState().begin(7, {
+        kind: 'prefs',
+        patch: { waitSeason: { at: 1, season: 1, until: null } },
+      });
+    });
+    expect(result.current.live).toEqual([]);
+    act(() => {
+      result.current.store.getState().fail(7, id);
+    });
+    expect(result.current.live).toHaveLength(1);
+  });
+});

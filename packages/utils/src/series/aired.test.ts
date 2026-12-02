@@ -104,6 +104,24 @@ describe('isSeasonFullyAired: every counted episode out, none of the season stil
     ).toBe(true);
   });
 
+  it('trusts the aired count when the facts date no episode of it (a special last, TMDB stuck on an earlier season)', () => {
+    // The aired count reached its count only by a later season starting or
+    // the show ending (`airedBySeason`'s floor): signs both
+    expect(
+      isSeasonFullyAired({ ...season, last: null, status: 'Ended' }, now),
+    ).toBe(true);
+    expect(
+      isSeasonFullyAired(
+        {
+          ...season,
+          last: { airDate: '2026-01-10', episodeNumber: 8, seasonNumber: 1 },
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(allOutDay({ ...season, last: null }, now)).toBe('');
+  });
+
   it('is all out when a Canceled show will air no more of it, its count never reached', () => {
     // TMDB announced 8, 6 aired, the show was cancelled: nothing is coming
     const sixth = { ...unmarked, airDate: '2026-11-06', episodeNumber: 6 };

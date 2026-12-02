@@ -951,6 +951,16 @@ describe('the finale guard: a season is all out only with a sign', () => {
     ).toEqual([]);
   });
 
+  it('a season the facts date no episode of (TMDB stuck on S1) is all out by its aired count', () => {
+    const stuck = state({
+      facts: facts({ lastEpisodeToAir: ep(1, 8, day(-1)), status: 'Ended' }),
+      watched: watched([...range(1, 1, 8), ...range(2, 1, 7)]),
+    });
+    expect(buildAlmostDone([stuck]).items).toEqual([
+      expect.objectContaining({ season: 2, toGo: 1 }),
+    ]);
+  });
+
   it('three quiet weeks make it all out: Season complete from that day', () => {
     const quiet = state({
       facts: facts({ lastEpisodeToAir: ep(2, 8, day(-21)) }),

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
+import {
+  LEGACY_RECENTS_KEY,
+  VIEWER_RECENTS_KEY,
+} from '@/lib/search/recentsKeys';
 
 import {
   applyHtmlHints,
@@ -178,6 +182,9 @@ describe('show library hint (the first-tracking prompt)', () => {
       PLEX_HINT_KEY,
       WEEK_HINT_KEY,
       CIRCLE_HINT_KEY,
+      // search's recents are the viewer's too (`lib/search/recentsKeys`)
+      VIEWER_RECENTS_KEY,
+      LEGACY_RECENTS_KEY,
     ]);
   });
 

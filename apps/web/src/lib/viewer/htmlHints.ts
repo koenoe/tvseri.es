@@ -1,3 +1,8 @@
+import {
+  LEGACY_RECENTS_KEY,
+  VIEWER_RECENTS_KEY,
+} from '@/lib/search/recentsKeys';
+
 import type { HintKey } from './hintStorage';
 
 /**
@@ -69,15 +74,18 @@ export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
 export const CIRCLE_HINT_VERSION = 1;
 
 /**
- * The hints that belong to a signed-in viewer: a browser signed out (the
- * pre-paint script) or told the viewer is gone (`forgetViewer`) keeps none
- * of them. The prompt hint stays: it holds a visitor's answers too.
+ * What belongs to a signed-in viewer: a browser signed out (the pre-paint
+ * script) or told the viewer is gone (`forgetViewer`) keeps none of it. The
+ * prompt hint stays: it holds a visitor's answers too. Search's recents
+ * are here too (`lib/search/recentsKeys`): not a hint, but the viewer's.
  */
 export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   LIBRARY_HINT_KEY,
   PLEX_HINT_KEY,
   WEEK_HINT_KEY,
   CIRCLE_HINT_KEY,
+  VIEWER_RECENTS_KEY,
+  LEGACY_RECENTS_KEY,
 ];
 
 /** Every hint the pre-paint script reads, by name */

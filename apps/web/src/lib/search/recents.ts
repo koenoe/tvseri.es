@@ -1,7 +1,15 @@
 import * as v from 'valibot';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import {
+  createJSONStorage,
+  persist,
+  type StateStorage,
+} from 'zustand/middleware';
 
+import { readDisplayUsername } from '@/auth/displayUsername';
+import { subscribeToDisplayCookie } from '@/components/menu/displayCookie';
+
+import { VIEWER_RECENTS_KEY, VISITOR_RECENTS_KEY } from './recentsKeys';
 import type { SearchCell } from './sections';
 
 /** “Recent”: the last four things opened from search. */
@@ -65,7 +73,22 @@ type RecentsStore = Readonly<{
   recents: ReadonlyArray<SearchCell>;
 }>;
 
-/** In this browser only (Zustand persist, localStorage); no network. */
+/** The signed-in viewer's key or the visitor's, read at each access (`recentsKeys`) */
+const recentsKey = () =>
+  readDisplayUsername(document.cookie) === null
+    ? VISITOR_RECENTS_KEY
+    : VIEWER_RECENTS_KEY;
+
+const recentsStorage: StateStorage = {
+  getItem: () => localStorage.getItem(recentsKey()),
+  removeItem: () => localStorage.removeItem(recentsKey()),
+  setItem: (_name, value) => localStorage.setItem(recentsKey(), value),
+};
+
+/**
+ * In this browser only (Zustand persist, localStorage); no network. A
+ * signed-in viewer's apart from a visitor's (`recentsKeys`).
+ */
 export const useRecents = create<RecentsStore>()(
   persist(
     (set) => ({
@@ -78,10 +101,17 @@ export const useRecents = create<RecentsStore>()(
         ...current,
         recents: readRecents(stored),
       }),
-      name: 'tvseries-search-recents',
+      // the key is `recentsKey`'s; the name only labels the store
+      name: 'search-recents',
       partialize: (state) => ({ recents: state.recents }),
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => recentsStorage),
       version: 1,
     },
   ),
 );
+
+// Signed in or out in this tab without a new document (`forgetViewer`), or
+// in another: the recents are the new viewer's (or the visitor's) at once
+subscribeToDisplayCookie(() => {
+  void useRecents.persist.rehydrate();
+});

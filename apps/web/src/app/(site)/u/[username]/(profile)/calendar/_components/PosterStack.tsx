@@ -4,7 +4,7 @@ import { POSTER_LIFT_MOVE } from '@/components/motion/posterLift';
 import cn from '@/lib/cn';
 
 import type { CalendarDayModel } from '../_lib/calendarModel';
-import { COUNT_BADGE, MARK_FILL } from './calendarStyles';
+import { COUNT_BADGE, HELD, MARK_FILL } from './calendarStyles';
 
 /** A day's posters: 46 × 69 in its cell (desktop only: a phone shows marks) */
 const STACK = 'absolute top-[30px] left-1/2 -ml-[23px] block h-[69px] w-[46px]';
@@ -66,7 +66,8 @@ const PICTURES = 'absolute inset-0';
 /**
  * One poster per day: the lead show on top, up to two cards behind it (the
  * next shows; a blank for one without a poster), the lead's premiere
- * dot or finale ring, and ×N for every episode that day. Decorative: the
+ * dot or finale ring, and ×N for every episode that day. A held episode's
+ * card is grey (`HELD`). Decorative: the
  * cell's name says it all in words.
  */
 export default function PosterStack({
@@ -76,12 +77,16 @@ export default function PosterStack({
   const markClass = day.mark ? cn(MARK_BOX, MARK[day.mark]) : null;
   const picturesClass = cn(PICTURES, fade && FADE[fade]);
   const countClass = cn(COUNT, fade && 'text-white/60');
+  const leadClass = cn(LEAD, day.leadHeld && HELD);
   return (
     <span aria-hidden="true" className={STACK}>
       <span className={picturesClass}>
         {day.behind
           .map((src, index) => {
-            const place = BEHIND[index] ?? BEHIND[1];
+            const place = cn(
+              BEHIND[index] ?? BEHIND[1],
+              day.behindHeld[index] && HELD,
+            );
             const key = `behind-${index}`;
             if (src === null) {
               const blank = cn(
@@ -104,7 +109,7 @@ export default function PosterStack({
             );
           })
           .reverse()}
-        <span className={LEAD}>
+        <span className={leadClass}>
           {day.lead.posterImage ? (
             <Image
               alt=""

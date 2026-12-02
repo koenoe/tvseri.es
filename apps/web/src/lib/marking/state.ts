@@ -50,8 +50,10 @@ export function seedToBase(seed: SeriesSeed): SeriesBase {
       ? {
           firstTrackingAnsweredAt: seed.status.prefs.firstTrackingAnsweredAt,
           neverAskBefore: seed.status.prefs.neverAskBefore,
+          waitSeason: seed.status.prefs.waitSeason ?? null,
         }
       : null,
+    ...(seed.binge !== undefined && { binge: seed.binge }),
     seasons: seed.seasons,
     seriesId: seed.seriesId,
     skipped: [...(seed.status?.prefs.skipped ?? [])].sort(),

@@ -29,7 +29,20 @@ export const awardGlyph: Glyph = {
   ),
 };
 
-export const bingeGlyph: Glyph = {
+/** Fast-forward: a season all at once; filled while waiting for it (B latched) */
+export const bingeGlyph: ToggleGlyph = {
+  filled: (
+    <>
+      <path
+        d="M12 6.6v10.8a.8.8 0 0 0 1.25.66l7.6-5.4a.8.8 0 0 0 0-1.32l-7.6-5.4A.8.8 0 0 0 12 6.6z"
+        fill="currentColor"
+      />
+      <path
+        d="M3 6.6v10.8a.8.8 0 0 0 1.25.66L11.5 13V11L4.25 5.94A.8.8 0 0 0 3 6.6z"
+        fill="currentColor"
+      />
+    </>
+  ),
   outline: (
     <path d="M3 6.6v10.8a.8.8 0 0 0 1.25.66L11.5 13M12 6.6v10.8a.8.8 0 0 0 1.25.66l7.6-5.4a.8.8 0 0 0 0-1.32l-7.6-5.4A.8.8 0 0 0 12 6.6zM3 6.6a.8.8 0 0 1 1.25-.66L11.5 11" />
   ),

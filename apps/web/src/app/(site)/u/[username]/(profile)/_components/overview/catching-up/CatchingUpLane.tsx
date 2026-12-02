@@ -4,7 +4,7 @@ import type { CatchingUpItem } from '@tvseri.es/schemas';
 import { type ReactNode, useMemo } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
-import { useHiddenShows } from '@/lib/marking/hooks';
+import { useHiddenShows, useWaitingShows } from '@/lib/marking/hooks';
 
 import CappedRows from '../../blocks/CappedRows';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -21,7 +21,8 @@ type CatchingUpRowView = Readonly<{
 
 /**
  * Catching up as the viewer's marks in this tab have it: a show caught up
- * (or hidden from in progress anywhere in the tab) folds out of the lane,
+ * (or hidden from in progress anywhere in the tab, or waiting for the full
+ * season: B) folds out of the lane,
  * the count follows the rows still waiting, and the empty state (`empty`,
  * the server's line) rises in once the last row has gone.
  */
@@ -32,9 +33,12 @@ export default function CatchingUpLane({
   const items = useMemo(() => rows.map((row) => row.item), [rows]);
   const live = useLiveCatchingUp(items);
   const hidden = useHiddenShows();
+  const waiting = useWaitingShows(items);
   const left = rows.flatMap((row, index) => {
     const now = live[index];
-    return now && hidden[row.item.seriesId] !== true ? [{ ...row, now }] : [];
+    const shown =
+      hidden[row.item.seriesId] !== true && !waiting.has(row.item.seriesId);
+    return now && shown ? [{ ...row, now }] : [];
   });
   const { empty, onSettled } = useSettledEmpty(left.length);
   const laneRows = left.map((row) => (

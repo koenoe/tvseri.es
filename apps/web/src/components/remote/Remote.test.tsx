@@ -345,8 +345,10 @@ describe('a mark still on its way when the Remote closes', () => {
       listPending: { favorites: false, watchlist: false },
       markNext,
       nextEpisode: { episodeNumber: 5, seasonNumber: 3 },
+      setWait: () => {},
       status: { isFavorited: false, isWatchlisted: false },
       toggleList: () => {},
+      wait: { binge: null, pending: false, stored: null },
     });
     return { adapter, markNext, settle: () => settle() };
   }
@@ -438,6 +440,59 @@ describe('TileRemote', () => {
     ).toEqual(['N', 'E', 'H']);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'h' });
     expect(onHide).toHaveBeenCalledOnce();
+    await closed();
+  });
+});
+
+describe('B: Wait for the full season', () => {
+  const BINGE = { count: 10, date: '2026-12-18', season: 4 };
+
+  it('the show page: B after W, latches, flips its label and stays open', async () => {
+    renderShow(fake({ binge: BINGE, delayMs: () => 0 }));
+    await userEvent.click(trigger());
+    await flush();
+    expect(
+      keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
+    ).toEqual(['N', 'E', 'F', 'W', 'B']);
+    const key = screen.getByRole('menuitemcheckbox', {
+      name: /Wait for the full season/,
+    });
+    expect(key.textContent).toContain('All 10 out Fri Dec 18');
+    expect(key.getAttribute('aria-checked')).toBe('false');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'b' });
+    const latched = screen.getByRole('menuitemcheckbox', {
+      name: /Waiting for the full season/,
+    });
+    expect(latched.getAttribute('aria-checked')).toBe('true');
+    expect(latched.textContent).toContain('Saving…');
+    await waitFor(() =>
+      expect(latched.textContent).toContain('Back in Up next Fri Dec 18'),
+    );
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
+
+  it('no weekly season to wait out: no Season section', async () => {
+    renderShow(fake({ binge: null }));
+    await userEvent.click(trigger());
+    expect(screen.queryByRole('group', { name: 'Season 4' })).toBeNull();
+    expect(keysOf()).toHaveLength(4);
+  });
+
+  it('a tile: N, E, H, then B, which closes as H does', async () => {
+    render(
+      <RemoteMarkingProvider value={fake({ binge: BINGE })}>
+        <TileRemote
+          historyHref="/1/tulsa-king?season=4&history"
+          seriesId={1}
+          seriesName="The Bear"
+        />
+      </RemoteMarkingProvider>,
+    );
+    await userEvent.click(trigger());
+    expect(
+      keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
+    ).toEqual(['N', 'E', 'H', 'B']);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'b' });
     await closed();
   });
 });

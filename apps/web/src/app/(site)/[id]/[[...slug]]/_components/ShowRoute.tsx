@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import NotFoundContent from '@/app/_not-found/NotFoundContent';
 import DataDownView from '@/components/ui/error/DataDownView';
 import { resolveEntityRoute } from '@/lib/routing/entityRoute';
+import { loadAiringBinge } from '@/lib/series/loaders';
 import { SHOW_ROUTE } from '../_data/route';
 import CanonicalRedirect from './CanonicalRedirect';
 import ShowContent from './ShowContent';
@@ -54,5 +55,9 @@ export default async function ShowRoute({
       </Suspense>
     );
   }
-  return <ShowContent query={searchParams} series={route.loaded} />;
+  // Cached beside the show: the binge day is a fact of the static shell
+  const binge = await loadAiringBinge(route.loaded.id);
+  return (
+    <ShowContent binge={binge} query={searchParams} series={route.loaded} />
+  );
 }

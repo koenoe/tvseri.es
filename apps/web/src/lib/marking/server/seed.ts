@@ -2,6 +2,8 @@ import 'server-only';
 
 import type { TvSeries } from '@tvseri.es/schemas';
 
+import type { AiringBinge } from '@/lib/series/binge';
+
 import { toSeasonInfo } from '../seasonInfo';
 import type { SeriesSeed } from '../types';
 import { fetchProgress, fetchSeriesStatus } from './api';
@@ -21,17 +23,27 @@ export async function readSeriesSeed(
   viewer: Readonly<{ accessToken: string; id: string }>,
   seriesId: number,
   show: Show | null | Promise<Show | null>,
+  /** The binge day, where no page carries it (the seed route: a tile's Remote) */
+  binge?: Promise<AiringBinge | null>,
 ): Promise<SeriesSeed | null> {
   const fetchedAt = Date.now();
-  const [series, watched, status] = await Promise.all([
+  const [series, watched, status, airing] = await Promise.all([
     show,
     fetchProgress(
       { accessToken: viewer.accessToken, userId: viewer.id },
       seriesId,
     ),
     fetchSeriesStatus(viewer.accessToken, seriesId),
+    binge,
   ]);
   return series
-    ? { fetchedAt, seasons: toSeasonInfo(series), seriesId, status, watched }
+    ? {
+        ...(airing !== undefined && { binge: airing }),
+        fetchedAt,
+        seasons: toSeasonInfo(series),
+        seriesId,
+        status,
+        watched,
+      }
     : null;
 }

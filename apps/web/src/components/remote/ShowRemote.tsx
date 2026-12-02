@@ -2,6 +2,7 @@
 
 import type { CircleButtonSize } from '@/components/ui/button/buttonStyles';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
+import type { AiringBinge } from '@/lib/series/binge';
 
 import BigKey from './BigKey';
 import ExtraSection from './ExtraSection';
@@ -9,12 +10,18 @@ import { smallKeys } from './keys';
 import { useRemoteMarking } from './marking';
 import type { RemotePlacement } from './place';
 import Remote from './Remote';
+import SeasonSection from './SeasonSection';
 import SmallKeys, { type HistoryAction } from './SmallKeys';
 import type { NextToAir, RemoteEpisode, RemoteSection } from './types';
 import type { RemoteMount } from './useRemoteMount';
 
 type KeysProps = HistoryAction &
   Readonly<{
+    /**
+     * The airing season to wait out (the show page's, `loadAiringBinge`);
+     * elsewhere the seed route's
+     */
+    binge?: AiringBinge | null;
     /** Titles and stills for the big key (the next-up season is enough). */
     episodes?: ReadonlyArray<RemoteEpisode>;
     /** The viewer finished a show that is over: the big key says "Finished" */
@@ -45,6 +52,7 @@ export type ShowRemoteProps = KeysProps &
 const NO_EPISODES: ReadonlyArray<RemoteEpisode> = [];
 
 function ShowKeys({
+  binge: pageBinge,
   episodes = NO_EPISODES,
   extraSection,
   finished,
@@ -54,9 +62,11 @@ function ShowKeys({
   nextToAir,
   onEditHistory,
   seriesId,
-}: KeysProps & Readonly<{ extraSection?: RemoteSection }>) {
+  seriesName,
+}: KeysProps & Readonly<{ extraSection?: RemoteSection; seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
   const models = smallKeys('show', marking.status);
+  const binge = pageBinge ?? marking.wait.binge;
   return (
     <>
       <BigKey
@@ -74,6 +84,14 @@ function ShowKeys({
         models={models}
         onEditHistory={onEditHistory}
       />
+      {binge ? (
+        <SeasonSection
+          binge={binge}
+          keepOpen
+          marking={marking}
+          seriesName={seriesName}
+        />
+      ) : null}
       {extraSection ? <ExtraSection section={extraSection} /> : null}
     </>
   );
@@ -81,7 +99,8 @@ function ShowKeys({
 
 /**
  * The show page's ⋯ and its Remote: Watched next
- * episode (N), Edit watch history (E), favourites (F), watchlist (W).
+ * episode (N), Edit watch history (E), favourites (F), watchlist (W), and
+ * while a season airs weekly its Season section: Wait for the full season (B).
  *
  * @example
  * <ShowRemote seriesId={136315} seriesName="The Bear" hasAired historyHref={`${showPath(id, slug)}?history`} onEditHistory={openHistory} episodes={season} />
@@ -106,7 +125,7 @@ export default function ShowRemote({
       seriesName={seriesName}
       triggerSize={size}
     >
-      <ShowKeys {...keys} />
+      <ShowKeys {...keys} seriesName={seriesName} />
     </Remote>
   );
 }

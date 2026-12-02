@@ -98,6 +98,34 @@ describe('ticketText', () => {
     ).toMatchObject({ badge: 'S02E43', note: '2 episodes' });
   });
 
+  it('a waiting ticket leads with all N out, the finale as its note', () => {
+    const waiting = item({
+      allOut: 10,
+      episode: 10,
+      kind: 'season-finale',
+      release: 'weekly',
+      season: 4,
+      waiting: true,
+    });
+    expect(ticketText(waiting)).toEqual({
+      badge: 'S04E10',
+      kind: 'finale',
+      label: 'All 10 out',
+      note: 'Season finale',
+    });
+    expect(ticketText({ ...waiting, movedFrom: '2026-12-18' }).note).toBe(
+      'Moved from Dec 18',
+    );
+  });
+
+  it('a waiting ticket without its season’s size says Season finale', () => {
+    expect(
+      ticketText(
+        item({ episode: 10, kind: 'season-finale', season: 4, waiting: true }),
+      ),
+    ).toMatchObject({ label: 'Season finale', note: null });
+  });
+
   it('measures the wait in months', () => {
     expect(monthsBetween(Date.UTC(2026, 3, 16), '2027-01-07')).toBe(9);
   });

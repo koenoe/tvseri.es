@@ -1,4 +1,4 @@
-import type { SeriesRuntimes } from '@tvseri.es/schemas';
+import type { SeriesRuntimes, WaitSeason } from '@tvseri.es/schemas';
 import {
   formatDuration,
   formatDurationWords,
@@ -9,6 +9,7 @@ import {
 import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
 import { airedRegularEpisodes, toPercentage } from '@/lib/marking/progress';
 import type { SeriesBase, SeriesMarks } from '@/lib/marking/types';
+import type { AiringBinge } from '@/lib/series/binge';
 
 import { episodeMap, isPlainFill, type Run, totalOf } from './progressMap';
 
@@ -17,7 +18,17 @@ import { episodeMap, isPlainFill, type Run, totalOf } from './progressMap';
  * its small line icon (the line with skips).
  */
 export type LinePart = Readonly<{
-  kind: 'count' | 'watched' | 'skipped' | 'toWatch' | 'left' | 'next';
+  kind:
+    | 'count'
+    | 'watched'
+    | 'skipped'
+    | 'toWatch'
+    | 'left'
+    | 'next'
+    /** "all 10 out Fri Dec 18": the binge day, for everyone */
+    | 'allOut'
+    /** "Waiting for all 10 · Fri Dec 18": the viewer waits for the full season */
+    | 'waiting';
   text: string;
   icon: boolean;
 }>;
@@ -80,6 +91,10 @@ type Options = Readonly<{
   runtimes: SeriesRuntimes;
   /** `YYYY-MM-DD` of the next episode to air, while it airs. */
   nextAirDate: string | null;
+  /** The airing season to wait out and its binge day (the page's) */
+  binge?: AiringBinge | null;
+  /** The viewer waits for it (`heldIn`): the quiet text in place of the drip */
+  held?: WaitSeason | null;
 }>;
 
 /**
@@ -99,6 +114,14 @@ function minutesOf(
   }));
   return minutesFor(refs, runtimes, null) ?? 0;
 }
+
+/** "Waiting for all 10 · Fri Dec 18" (no date yet: "Waiting for all 10") */
+const waitingPart = (count: number, day: string): LinePart =>
+  linePart(
+    'waiting',
+    day ? `Waiting for all ${count} · ${day}` : `Waiting for all ${count}`,
+    true,
+  );
 
 /** A fact of the line, with its small icon or plain */
 const linePart = (
@@ -171,35 +194,51 @@ export function progressLine(
   const withSkips = skipped > 0;
 
   const counts = countParts(watched, skipped, total);
-  const tail = isAiring
-    ? [
-        left.length > 0 ? linePart('toWatch', `${left.length} to watch`) : null,
-        linePart('next', `next ${nextAirDay}`, withSkips),
-      ]
-    : [
-        minutesLeft > 0
-          ? linePart(
-              'left',
-              `${formatDuration(timeLeftMinutes(minutesLeft))} left`,
-              withSkips,
-            )
-          : null,
-      ];
+  const { binge, held } = options;
+  const allOutDay = binge?.date ? formatAirWeekdayDate(binge.date) : '';
+  const waiting = binge && held ? waitingPart(binge.count, allOutDay) : null;
+  const tail = waiting
+    ? [waiting]
+    : isAiring
+      ? [
+          left.length > 0
+            ? linePart('toWatch', `${left.length} to watch`)
+            : null,
+          linePart('next', `next ${nextAirDay}`, withSkips),
+          binge && allOutDay
+            ? linePart('allOut', `all ${binge.count} out ${allOutDay}`)
+            : null,
+        ]
+      : [
+          minutesLeft > 0
+            ? linePart(
+                'left',
+                `${formatDuration(timeLeftMinutes(minutesLeft))} left`,
+                withSkips,
+              )
+            : null,
+        ];
 
   const spokenCounts = withSkips
     ? `${percent} done: ${watched} watched, ${skipped} skipped`
     : `${percent} watched: ${watched} of ${total}`;
   const airDate = spokenAirDate(options.nextAirDate ?? '');
-  const spoken = [
-    spokenCounts,
-    left.length > 0
-      ? `${left.length} ${isAiring ? 'to watch' : 'to go'}`
-      : null,
-    !isAiring && minutesLeft > 0
-      ? `${formatDurationWords(timeLeftMinutes(minutesLeft))} left`
-      : null,
-    isAiring ? `next episode ${airDate}` : null,
-  ];
+  const allOutSpoken = binge?.date ? spokenAirDate(binge.date) : '';
+  const spoken = waiting
+    ? [spokenCounts, `waiting for all ${binge?.count}`, allOutSpoken || null]
+    : [
+        spokenCounts,
+        left.length > 0
+          ? `${left.length} ${isAiring ? 'to watch' : 'to go'}`
+          : null,
+        !isAiring && minutesLeft > 0
+          ? `${formatDurationWords(timeLeftMinutes(minutesLeft))} left`
+          : null,
+        isAiring ? `next episode ${airDate}` : null,
+        isAiring && allOutSpoken
+          ? `all ${binge?.count} out ${allOutSpoken}`
+          : null,
+      ];
 
   return {
     aired: isAiring ? (aired / total) * 100 : total > 0 ? 100 : 0,
@@ -230,12 +269,20 @@ export function sizeLine(
   const total = totalOf(series);
   const count = aired.length > 0 ? aired.length : total;
   const episodes = plural(count, 'episode');
+  const { binge } = options;
+  const allOut = binge?.date
+    ? `Season ${binge.season} all out ${formatAirWeekdayDate(binge.date)}`
+    : null;
   if (aired.length === 0) {
     const nextAirDay = airDayOf(options);
-    return nextAirDay ? [episodes, `next ${nextAirDay}`] : [episodes];
+    return [episodes, nextAirDay ? `next ${nextAirDay}` : null, allOut].filter(
+      (fact) => fact !== null,
+    );
   }
   const minutes = minutesOf(aired, options.runtimes);
-  return minutes > 0
-    ? [episodes, `${formatDuration(minutes)} in all`]
-    : [episodes];
+  return [
+    episodes,
+    minutes > 0 ? `${formatDuration(minutes)} in all` : null,
+    allOut,
+  ].filter((fact) => fact !== null);
 }

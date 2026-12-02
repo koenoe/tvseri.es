@@ -4,7 +4,11 @@ import type { OutNowItem } from '@tvseri.es/schemas';
 import { type ReactNode, useMemo } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
-import { useHiddenShows, useSeriesViews } from '@/lib/marking/hooks';
+import {
+  useHiddenShows,
+  useSeriesViews,
+  useWaitingShows,
+} from '@/lib/marking/hooks';
 
 import CappedRows from '../../blocks/CappedRows';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -47,6 +51,7 @@ export default function OutNowLane({
   const items = useMemo(() => rows.map((row) => row.item), [rows]);
   const views = useSeriesViews(items);
   const hidden = useHiddenShows();
+  const waiting = useWaitingShows(items);
   const live = useMemo(
     () =>
       rows.map((row, index) =>
@@ -56,7 +61,10 @@ export default function OutNowLane({
   );
   const left = live.filter(
     (item): item is OutNowItem =>
-      item !== null && hidden[item.seriesId] !== true,
+      item !== null &&
+      hidden[item.seriesId] !== true &&
+      // B: an episode of the season waited for folds out; Season complete stays
+      !(item.kind === 'episode' && waiting.has(item.seriesId)),
   );
   const { empty, onSettled } = useSettledEmpty(left.length);
   const laneRows = left.map((item) => {

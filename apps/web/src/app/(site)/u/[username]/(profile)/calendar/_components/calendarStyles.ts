@@ -111,3 +111,10 @@ export const MONTH_SUMMARY = 'text-meta leading-5 max-md:sr-only';
 /** The press, the hover and the 40px (42 × 44 on a phone) reach of the month's buttons */
 export const NAV_BUTTON =
   'relative inline-flex items-center justify-center rounded-10 bg-white/6 text-white/85 transition-[scale,background-color,color] duration-[150ms,100ms,100ms] ease-out after:absolute after:-inset-0.5 not-disabled:hover:bg-white/10 not-disabled:hover:text-white not-disabled:active:scale-96 max-md:after:-inset-x-1 max-md:after:-inset-y-[5px]';
+
+/**
+ * A held episode (the owner waits for its season in full): its poster or
+ * dot grey and dimmed, a filter on what is painted already. Never alone:
+ * the legend and the day's name say it in words.
+ */
+export const HELD = 'grayscale opacity-45';

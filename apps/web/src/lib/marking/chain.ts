@@ -229,6 +229,9 @@ export function callsFor(
                   op.patch.firstTrackingAnsweredAt !== null,
               }
             : {}),
+          ...(op.patch.waitSeason !== undefined
+            ? { waitSeason: op.patch.waitSeason?.season ?? null }
+            : {}),
         }),
       );
     }

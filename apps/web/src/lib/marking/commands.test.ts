@@ -795,6 +795,61 @@ describe('setNeverAskBefore', () => {
   });
 });
 
+describe('setWait: Wait for the full season', () => {
+  const BINGE = { count: 10, date: '2026-12-18', season: 3 };
+
+  it('waits at once, with a toast that says when it is back and Undo', async () => {
+    const t = setup();
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);
+    expect(t.view().prefs?.waitSeason).toMatchObject({
+      season: 3,
+      until: '2026-12-18',
+    });
+    await flush();
+    expect(t.actions.updateSeriesPrefs).toHaveBeenCalledWith(SERIES, {
+      waitSeason: 3,
+    });
+    const toast = t.toasts.at(-1);
+    expect(toast?.title).toBe('Tulsa King waits for all 10 · Back Fri Dec 18');
+    toast?.action?.onClick();
+    expect(t.view().prefs?.waitSeason).toBeNull();
+    await flush();
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      waitSeason: null,
+    });
+  });
+
+  it('stops waiting quietly (B again)', async () => {
+    const t = setup();
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);
+    await flush();
+    const count = t.toasts.length;
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, false);
+    expect(t.view().prefs?.waitSeason).toBeNull();
+    expect(t.toasts).toHaveLength(count);
+  });
+
+  it('says it comes back when the last one airs, with no date yet', async () => {
+    const t = setup();
+    t.commands.setWait(SERIES, 'The Pitt', { ...BINGE, date: null }, true);
+    await flush();
+    expect(t.toasts.at(-1)?.title).toBe(
+      'The Pitt waits for all 10 · Back when the last one airs',
+    );
+  });
+
+  it('un-latches when the write fails', async () => {
+    const t = setup();
+    t.actions.updateSeriesPrefs.mockImplementationOnce(
+      () => Promise.resolve({ error: 'failed', ok: false }) as never,
+    );
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);
+    await flush();
+    expect(t.view().prefs?.waitSeason ?? null).toBeNull();
+    expect(t.toasts.at(-1)?.tone).toBe('error');
+  });
+});
+
 describe('a write that fails part-way', () => {
   it('keeps what the server saved, rolls back the rest and says so', async () => {
     const t = setup();

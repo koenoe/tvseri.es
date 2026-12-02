@@ -19,19 +19,19 @@ const watched = () =>
 describe('SeasonFactsLine', () => {
   it('a season completed here: "Watched" rises in, once', () => {
     const { rerender } = render(
-      <SeasonFactsLine completed={1} facts={facts} />,
+      <SeasonFactsLine binge={null} completed={1} facts={facts} />,
     );
     expect(watched()?.className).toContain('starting:');
     // A route Next keeps in a hidden <Activity> re-applies @starting-style
     // when Back shows it again: once played, the rise is dropped
     fireEvent.transitionEnd(watched() as Element, { propertyName: 'opacity' });
     expect(watched()?.className).not.toContain('starting:');
-    rerender(<SeasonFactsLine completed={1} facts={facts} />);
+    rerender(<SeasonFactsLine binge={null} completed={1} facts={facts} />);
     expect(watched()?.className).not.toContain('starting:');
   });
 
   it('a season already complete draws "Watched" still', () => {
-    render(<SeasonFactsLine completed={null} facts={facts} />);
+    render(<SeasonFactsLine binge={null} completed={null} facts={facts} />);
     expect(watched()?.className).not.toContain('starting:');
   });
 });

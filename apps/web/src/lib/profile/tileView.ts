@@ -7,6 +7,7 @@ import {
 } from '@tvseri.es/schemas';
 import { formatRuntime, initialOf, type LibraryLetter } from '@tvseri.es/utils';
 
+import { formatMonthDay } from '@/lib/format/calendarDay';
 import { formatMonthYear } from '@/lib/format/date';
 import { finishedLabel } from '@/lib/format/finished';
 import { statusFact } from '@/lib/format/status';
@@ -77,9 +78,18 @@ function sizeFacts(item: LibraryItem): ReadonlyArray<TileFact> {
   return present([hours ? { kind: 'runtime', text: hours } : null, status]);
 }
 
-/** Watching: "5 to go", "1 new · airing", "Up to date" */
+/**
+ * Watching: "5 to go", "1 new · airing", "Up to date"; a season waited for
+ * in full says when it is all out instead ("Waiting · Dec 18")
+ */
 function toGo(item: LibraryItem): string {
   const { progress } = item;
+  if (progress?.waiting) {
+    const { date } = progress.waiting;
+    return date
+      ? `Waiting · ${formatMonthDay(`${date}T00:00:00Z`)}`
+      : 'Waiting';
+  }
   if (!progress || progress.toWatch === 0) {
     return 'Up to date';
   }

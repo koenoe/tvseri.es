@@ -322,3 +322,53 @@ describe("countsText (the history sheet's show row)", () => {
     expect(countsText(unseeded(seasons))).toBe('0 of 4 watched');
   });
 });
+
+describe('the binge day in the line (Wait for the full season)', () => {
+  const airing = [
+    { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 },
+    { airedEpisodeCount: 1, episodeCount: 10, seasonNumber: 2 },
+  ];
+  const runtimes = { 1: [28, 32] };
+  const binge = { count: 10, date: '2026-12-18', season: 2 };
+  const marks = { seasons: airing, skipped: [], watched: { S01E01: record } };
+  const options = { binge, nextAirDate: '2026-12-04', runtimes };
+
+  it('for everyone: "all 10 out Fri Dec 18" ends the airing line', () => {
+    const line = progressLine(marks, options);
+    expect(textOf(line)).toBe(
+      '8% · 1 of 12 watched · 2 to watch · next Fri Dec 4 · all 10 out Fri Dec 18',
+    );
+    expect(line.label).toBe(
+      '8% watched: 1 of 12, 2 to watch, next episode Friday December 4, all 10 out Friday December 18',
+    );
+  });
+
+  it('while waiting: the quiet "Waiting for all 10 · Fri Dec 18" in place of the drip', () => {
+    const held = { at: 1, season: 2, until: '2026-12-18' };
+    const line = progressLine(marks, { ...options, held });
+    expect(textOf(line)).toBe(
+      '8% · 1 of 12 watched · Waiting for all 10 · Fri Dec 18',
+    );
+    expect(line.parts.at(-1)?.kind).toBe('waiting');
+    expect(line.label).toBe(
+      '8% watched: 1 of 12, waiting for all 10, Friday December 18',
+    );
+  });
+
+  it('no date yet: nothing for everyone, "Waiting for all 10" while waiting', () => {
+    const undated = { ...options, binge: { ...binge, date: null } };
+    expect(textOf(progressLine(marks, undated))).toBe(
+      '8% · 1 of 12 watched · 2 to watch · next Fri Dec 4',
+    );
+    const held = { at: 1, season: 2, until: null };
+    expect(textOf(progressLine(marks, { ...undated, held }))).toBe(
+      '8% · 1 of 12 watched · Waiting for all 10',
+    );
+  });
+
+  it('signed out, the size line adds the season’s all-out day', () => {
+    expect(sizeText({ seasons: airing }, options)).toBe(
+      '3 episodes · Season 2 all out Fri Dec 18',
+    );
+  });
+});

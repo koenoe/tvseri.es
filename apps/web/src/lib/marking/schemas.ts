@@ -53,6 +53,18 @@ const RecordSchema = v.object({
   watchProviderName: v.optional(v.nullable(v.string())),
 } satisfies Entries<SeedRecord>);
 
+const WaitSeasonSchema = v.object({
+  at: v.number(),
+  season: v.number(),
+  until: v.nullable(v.string()),
+});
+
+const BingeSchema = v.object({
+  count: v.number(),
+  date: v.nullable(v.string()),
+  season: v.number(),
+});
+
 const StatusSchema = v.object({
   isFavorited: v.boolean(),
   isWatchlisted: v.boolean(),
@@ -65,11 +77,13 @@ const StatusSchema = v.object({
       v.filterItems((code) => v.is(EpisodeCodeSchema, code)),
       v.array(EpisodeCodeSchema),
     ),
+    waitSeason: v.optional(v.nullable(WaitSeasonSchema)),
   } satisfies Entries<SeedStatus['prefs']>),
 } satisfies Entries<SeedStatus>);
 
 /** `GET /api/me/series/:id` */
 export const SeriesSeedSchema: v.GenericSchema<unknown, SeriesSeed> = v.object({
+  binge: v.optional(v.nullable(BingeSchema)),
   fetchedAt: v.optional(v.number()),
   seasons: v.array(SeasonSchema),
   seriesId: v.number(),

@@ -1,6 +1,10 @@
 import type { ComingUpItem } from '@tvseri.es/schemas';
 import CodeBadge from '@/components/ui/button/CodeBadge';
-import { bookmarkGlyph, calendarGlyph } from '@/components/ui/icon/glyphs';
+import {
+  bingeGlyph,
+  bookmarkGlyph,
+  calendarGlyph,
+} from '@/components/ui/icon/glyphs';
 import LanePoster from '@/components/ui/lane/LanePoster';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
@@ -31,13 +35,33 @@ export const TICKET_TEXT = 'flex min-w-0 flex-1 flex-col gap-2 @container';
  * has 116px: date 91 + 8 + 13); the words stay for screen readers. It never
  * takes a line of its own; at the very worst the date truncates.
  */
-export const ticketDateLine = (onWatchlist: boolean) =>
-  cn('mt-0.5', onWatchlist && 'justify-between gap-3 @max-[180px]:gap-2');
+export const ticketDateLine = (tagged: boolean) =>
+  cn('mt-0.5', tagged && 'justify-between gap-3 @max-[180px]:gap-2');
 
-/** The tag's visible word; screen readers hear "On your watchlist" */
-const WATCHLIST_WORD = 'Watchlist';
-/** Below this the word goes and the bookmark stays (date + gap + tag need 178px) */
-const WATCHLIST_WORD_FITS = '@max-[180px]:sr-only';
+/** Below this the word goes and the glyph stays (date + gap + tag need 178px) */
+const TAG_WORD_FITS = '@max-[180px]:sr-only';
+
+/**
+ * The date line's tag: "Waiting" (waiting for the full season) wins over
+ * "Watchlist"; screen readers hear "Waiting for the full season" / "On your
+ * watchlist"
+ */
+function TicketTag({ item }: Readonly<{ item: ComingUpItem }>) {
+  if (item.waiting) {
+    return (
+      <MetaItem icon={bingeGlyph}>
+        <span className={TAG_WORD_FITS}>Waiting</span>
+        <span className="sr-only"> for the full season</span>
+      </MetaItem>
+    );
+  }
+  return item.onWatchlist ? (
+    <MetaItem icon={bookmarkGlyph}>
+      <span className="sr-only">On your </span>
+      <span className={TAG_WORD_FITS}>Watchlist</span>
+    </MetaItem>
+  ) : null;
+}
 
 /**
  * The punched notches either side of the tear and the hover. The notches
@@ -82,7 +106,7 @@ export default function Ticket({
     'truncate text-caption font-medium',
     text.kind === 'finale' ? 'text-cyan' : 'text-pink-light',
   );
-  const dateLine = ticketDateLine(item.onWatchlist);
+  const dateLine = ticketDateLine(item.onWatchlist || item.waiting === true);
   return (
     <TileLink className={TICKET_CLASS} href={href}>
       <span className={stub}>
@@ -117,12 +141,7 @@ export default function Ticket({
             <MetaItem icon={calendarGlyph} shrink>
               {formatAirWeekdayDate(item.date, now)}
             </MetaItem>
-            {item.onWatchlist ? (
-              <MetaItem icon={bookmarkGlyph}>
-                <span className="sr-only">On your </span>
-                <span className={WATCHLIST_WORD_FITS}>{WATCHLIST_WORD}</span>
-              </MetaItem>
-            ) : null}
+            <TicketTag item={item} />
           </MetaRow>
         </span>
         {item.provider ? (

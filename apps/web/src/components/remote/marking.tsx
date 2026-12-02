@@ -1,5 +1,6 @@
 'use client';
 
+import type { WaitSeason } from '@tvseri.es/schemas';
 import { createContext, type ReactNode, use, useMemo } from 'react';
 
 import { useEnsureSeries, useNextEpisode } from '@/lib/marking/hooks';
@@ -7,6 +8,7 @@ import { useMarkingStore } from '@/lib/marking/MarkingProvider';
 import type { MarkingStore } from '@/lib/marking/store';
 import { useListToggle } from '@/lib/marking/toggles';
 import useMarking from '@/lib/marking/useMarking';
+import type { AiringBinge } from '@/lib/series/binge';
 
 import type { EpisodeRef, ListStatus, MarkingList } from './types';
 
@@ -29,6 +31,20 @@ export type RemoteMarking = Readonly<{
   hide: () => void;
   /** Back to in progress (the Hidden shelf's latched H). */
   restore?: () => void;
+  /** Wait for the full season, as the store has it (B) */
+  wait: RemoteWait;
+  /** B: wait for the binge season (or stop), the toast says when it is back */
+  setWait: (binge: AiringBinge, title: string, value: boolean) => void;
+}>;
+
+/** Wait for the full season as the Remote's B reads it */
+export type RemoteWait = Readonly<{
+  /** The airing season to wait out (the seed route's), when the page passes none */
+  binge: AiringBinge | null | undefined;
+  /** The stored wait; undefined while the viewer's prefs are unknown */
+  stored: WaitSeason | null | undefined;
+  /** The write is on its way */
+  pending: boolean;
 }>;
 
 /** A hook, called by the Remote's keys while it is open, with the show's id. */
@@ -46,6 +62,21 @@ export function RemoteMarkingProvider({
 }: Readonly<{ children: ReactNode; value: UseRemoteMarking }>) {
   return <RemoteMarkingContext value={value}>{children}</RemoteMarkingContext>;
 }
+
+const waitPendingOf = (seriesId: number) => (state: MarkingStore) =>
+  Boolean(
+    state.series[seriesId]?.pending.some(
+      ({ op }) => op.kind === 'prefs' && op.patch.waitSeason !== undefined,
+    ),
+  );
+
+const waitOf = (seriesId: number) => (state: MarkingStore) => {
+  const view = state.series[seriesId]?.view;
+  return view?.prefs ? (view.prefs.waitSeason ?? null) : undefined;
+};
+
+const bingeOf = (seriesId: number) => (state: MarkingStore) =>
+  state.series[seriesId]?.view.binge;
 
 const listPendingOf =
   (seriesId: number, list: MarkingList) => (state: MarkingStore) =>
@@ -70,6 +101,13 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
   const watchlistPending = useMarkingStore(
     listPendingOf(seriesId, 'watchlist'),
   );
+  const stored = useMarkingStore(waitOf(seriesId));
+  const binge = useMarkingStore(bingeOf(seriesId));
+  const waitPending = useMarkingStore(waitPendingOf(seriesId));
+  const wait = useMemo<RemoteWait>(
+    () => ({ binge, pending: waitPending, stored }),
+    [binge, stored, waitPending],
+  );
   const status = useMemo<ListStatus>(
     () => ({ isFavorited: favorites.isOn, isWatchlisted: watchlist.isOn }),
     [favorites.isOn, watchlist.isOn],
@@ -83,9 +121,13 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
       markNext: () => marking.markNext(seriesId),
       nextEpisode,
       restore: () => marking.restoreToInProgress(seriesId),
+      setWait: (airing: AiringBinge, title: string, value: boolean) => {
+        void marking.setWait(seriesId, title, airing, value);
+      },
       status,
       toggleList: (list: MarkingList) =>
         list === 'favorites' ? toggleFavorites() : toggleWatchlist(),
+      wait,
     }),
     [
       favoritesPending,
@@ -95,6 +137,7 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
       status,
       toggleFavorites,
       toggleWatchlist,
+      wait,
       watchlistPending,
     ],
   );

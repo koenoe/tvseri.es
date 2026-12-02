@@ -5,10 +5,11 @@ import { useMemo } from 'react';
 
 import { seasonProgress } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
+import { heldIn } from '@/lib/series/binge';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useShow } from '../../_lib/ShowProvider';
 import { SeasonLineGhost } from './EpisodesSkeleton';
-import { seasonFacts, seasonFactsEstimate } from './facts';
+import { bingeFact, seasonFacts, seasonFactsEstimate } from './facts';
 import type { MarkedEpisode } from './marks';
 import SeasonFactsLine, { SeasonFactsGhost } from './SeasonFactsLine';
 import SeasonLine from './SeasonLine';
@@ -44,6 +45,10 @@ export default function SeasonHeader({
   view,
 }: Props) {
   const show = useShow();
+  // The binge day on the airing season, the wait (the viewer's) beside it
+  const binge = show.binge?.season === seasonNumber ? show.binge : null;
+  const held = personal ? heldIn(binge, view.prefs?.waitSeason) : null;
+  const allOut = binge ? bingeFact(binge, held) : null;
   const airDate =
     show.seasons.find((season) => season.seasonNumber === seasonNumber)
       ?.airDate ?? '';
@@ -75,8 +80,10 @@ export default function SeasonHeader({
         seriesId={seriesId}
         view={view}
       />
-      {facts ? <SeasonFactsLine completed={completed} facts={facts} /> : null}
-      {estimate ? <SeasonFactsGhost facts={estimate} /> : null}
+      {facts ? (
+        <SeasonFactsLine binge={allOut} completed={completed} facts={facts} />
+      ) : null}
+      {estimate ? <SeasonFactsGhost binge={allOut} facts={estimate} /> : null}
       {episodes && marked ? (
         <div className="flex min-w-0 basis-full">
           <SeasonLine

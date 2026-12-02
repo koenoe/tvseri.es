@@ -23,6 +23,8 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 
+import { type AiringBinge, airingBingeOf, airingSeasonOf } from './binge';
+
 /**
  * Cached reads of a show, shared by the show page and the marking actions,
  * so both hit the same cache entries. Profiles match the API's
@@ -106,6 +108,34 @@ export async function loadSeason(
     notFound: 'null',
     params: { id, season: seasonNumber },
   });
+}
+
+/**
+ * The airing season a member can wait out and its binge day
+ * (`airingBingeOf`), from the cached show and its season's episodes; null
+ * when there is none, or while either read is unavailable (the short
+ * `unavailable` life, so a key that missed comes back soon)
+ */
+export async function loadAiringBinge(id: number): Promise<AiringBinge | null> {
+  'use cache';
+  cacheTag(tags.series(id));
+  const series = await loadSeries(id);
+  const seasonNumber =
+    series && !isUnavailable(series) ? airingSeasonOf(series) : null;
+  if (!series || isUnavailable(series) || seasonNumber === null) {
+    cacheLifeFor('short', series);
+    return null;
+  }
+  const season = await tryApi(() =>
+    apiFetch<Season>('/series/:id/season/:season', {
+      notFound: 'null',
+      params: { id, season: seasonNumber },
+    }),
+  );
+  cacheLifeFor('short', season);
+  return season && !isUnavailable(season)
+    ? airingBingeOf(series, season.episodes, Date.now())
+    : null;
 }
 
 /** `GET /series/:id/watch-providers?region=` (per id and region). */

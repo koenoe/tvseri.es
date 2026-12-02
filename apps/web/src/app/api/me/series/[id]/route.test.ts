@@ -1,14 +1,17 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getViewer, readSeriesSeed, loadSeriesForWrite } = vi.hoisted(() => ({
-  getViewer: vi.fn(),
-  loadSeriesForWrite: vi.fn(),
-  readSeriesSeed: vi.fn(),
-}));
+const { getViewer, loadAiringBinge, readSeriesSeed, loadSeriesForWrite } =
+  vi.hoisted(() => ({
+    getViewer: vi.fn(),
+    loadAiringBinge: vi.fn(),
+    loadSeriesForWrite: vi.fn(),
+    readSeriesSeed: vi.fn(),
+  }));
 vi.mock('@/auth/viewer', () => ({ getViewer }));
 vi.mock('@/lib/marking/server/seed', () => ({ readSeriesSeed }));
 vi.mock('@/lib/series/forWrite', () => ({ loadSeriesForWrite }));
+vi.mock('@/lib/series/loaders', () => ({ loadAiringBinge }));
 
 const { GET } = await import('./route');
 
@@ -22,6 +25,7 @@ const get = (id: string) =>
 beforeEach(() => {
   getViewer.mockResolvedValue(VIEWER);
   loadSeriesForWrite.mockResolvedValue({ id: 1396 });
+  loadAiringBinge.mockResolvedValue(null);
   readSeriesSeed.mockResolvedValue({ seriesId: 1396 });
 });
 
@@ -35,8 +39,11 @@ describe('GET /api/me/series/:id', () => {
       VIEWER,
       1396,
       expect.any(Promise),
+      expect.any(Promise),
     );
     expect(loadSeriesForWrite).toHaveBeenCalledWith(1396);
+    // the binge day rides along for a tile's B
+    expect(loadAiringBinge).toHaveBeenCalledWith(1396);
   });
 
   it.each(['0', '-1', 'abc', '1.5', '123456789'])(

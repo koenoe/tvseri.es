@@ -13,6 +13,7 @@ import {
   type CalendarData,
   coversMonth,
   datedFrom,
+  monthHasHeld,
   monthSummary,
   todayName,
 } from '../_lib/calendarModel';
@@ -70,6 +71,7 @@ export default function CalendarView({
   const canNext = coversMonth(calendar, addMonths(month, 1));
   const emptyAhead = !datedFrom(calendar, month);
   const todayLabel = todayName(calendar);
+  const held = monthHasHeld(calendar, month);
 
   return (
     <>
@@ -110,7 +112,7 @@ export default function CalendarView({
             openDay={openIso}
             pulse={!nav.moved}
           />
-          <Legend />
+          <Legend held={held} />
         </section>
         <DayOverlay
           afterSlide={nav.afterSlide}

@@ -8,6 +8,7 @@ import { smallKeys } from './keys';
 import { useRemoteMarking } from './marking';
 import type { RemotePlacement } from './place';
 import Remote from './Remote';
+import SeasonSection from './SeasonSection';
 import SmallKeys from './SmallKeys';
 import type { RemoteEpisode } from './types';
 import type { RemoteMount } from './useRemoteMount';
@@ -49,9 +50,11 @@ function TileKeys({
   historyHref,
   onHide,
   seriesId,
-}: KeysProps) {
+  seriesName,
+}: KeysProps & Readonly<{ seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
   const models = hidden ? HIDDEN_MODELS : MODELS;
+  const { binge } = marking.wait;
   return (
     <>
       <BigKey
@@ -66,13 +69,23 @@ function TileKeys({
         models={models}
         onHide={onHide}
       />
+      {binge ? (
+        <SeasonSection
+          binge={binge}
+          keepOpen={false}
+          marking={marking}
+          seriesName={seriesName}
+        />
+      ) : null}
     </>
   );
 }
 
 /**
  * The ⋯ on the owner's In progress tile and its Remote: Watched next episode
- * (N), Edit watch history (E), Hide from in progress (H). Opens under the ⋯.
+ * (N), Edit watch history (E), Hide from in progress (H), and while a season
+ * airs weekly its Season section: Wait for the full season (B, closes as H
+ * does; the lanes fold the show out). Opens under the ⋯.
  * `hidden`: the Library's Hidden shelf, where H is latched ("Hidden from in
  * progress") and brings the show back.
  *
@@ -101,7 +114,7 @@ export default function TileRemote({
       triggerIconSize={iconSize}
       triggerSize={size}
     >
-      <TileKeys {...keys} />
+      <TileKeys {...keys} seriesName={seriesName} />
     </Remote>
   );
 }

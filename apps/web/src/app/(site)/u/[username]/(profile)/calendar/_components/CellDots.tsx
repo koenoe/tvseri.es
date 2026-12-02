@@ -2,7 +2,7 @@ import cn from '@/lib/cn';
 
 import { dayNumber } from '../_lib/calendarDates';
 import type { CalendarDayModel } from '../_lib/calendarModel';
-import { DOT_DATE, DOT_ROW, MARK_FILL } from './calendarStyles';
+import { DOT_DATE, DOT_ROW, HELD, MARK_FILL } from './calendarStyles';
 import TodayFlash from './TodayFlash';
 
 /** At most three marks, then +N */
@@ -11,6 +11,8 @@ const MOST = 3;
 const MARK = {
   episode: 'size-1.5 rounded-full bg-white/50',
   finale: cn('size-2 rounded-full', MARK_FILL.finale),
+  /** A held episode: the episode's dot, grey and dimmer */
+  held: cn('size-1.5 rounded-full bg-white/50', HELD),
   premiere: cn('size-2 rounded-full', MARK_FILL.premiere),
 } as const;
 
@@ -27,7 +29,8 @@ const FADED = 'opacity-40';
  * A day on a phone: the date on top (today a filled white circle, the open
  * day a white ring round it) and one mark per show under it: a small dim
  * dot for an episode, a filled pink dot for a premiere, a cyan ring for a
- * finale; filled or ring and size carry it, not colour alone. Past dates
+ * finale, a dimmed grey dot for a held episode (the legend names it);
+ * filled or ring and size carry it, not colour alone. Past dates
  * are white/60, the outside rows' white/50 (both ≥4.5:1).
  */
 export default function CellDots({

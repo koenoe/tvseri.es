@@ -1,7 +1,7 @@
 import type { SeriesDetails } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
-
 import Page from '@/components/background/Page';
+import type { AiringBinge } from '@/lib/series/binge';
 
 import ShowProvider from '../_lib/ShowProvider';
 import { toShowSummary } from '../_lib/show';
@@ -27,14 +27,17 @@ import Recommendations from './recommendations/Recommendations';
  * the holes that read it, so a signed-out shell seed can never replace it.
  */
 export default function ShowContent({
+  binge,
   query,
   series,
 }: Readonly<{
+  /** The airing season a member can wait out (`loadAiringBinge`), cached */
+  binge: AiringBinge | null;
   /** The request's query: read only in the episodes' viewer hole */
   query: ShowQuery;
   series: SeriesDetails;
 }>) {
-  const show = toShowSummary(series);
+  const show = toShowSummary(series, binge);
   return (
     <ShowProvider show={show}>
       <Page

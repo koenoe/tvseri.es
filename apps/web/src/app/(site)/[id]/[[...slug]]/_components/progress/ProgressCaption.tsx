@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import RollingNumber from '@/components/motion/RollingNumber';
 
 import {
+  bingeGlyph,
   calendarGlyph,
   clockGlyph,
   eyeGlyph,
@@ -41,6 +42,7 @@ const GLYPH = 'shrink-0 opacity-65';
 
 /** Each fact's small line icon, on the line with skips */
 const PART_ICON: Readonly<Record<LinePart['kind'], ReactNode>> = {
+  allOut: null,
   count: null,
   left: (
     <Icon className={GLYPH} glyph={clockGlyph} size={11} strokeWidth={2.2} />
@@ -52,6 +54,10 @@ const PART_ICON: Readonly<Record<LinePart['kind'], ReactNode>> = {
     <Icon className={GLYPH} glyph={skippedGlyph} size={11} strokeWidth={2.2} />
   ),
   toWatch: null,
+  // A state, not a button: the binge glyph beside the quiet text
+  waiting: (
+    <Icon className={GLYPH} glyph={bingeGlyph} size={11} strokeWidth={2.2} />
+  ),
   watched: (
     <Icon
       active

@@ -25,6 +25,7 @@ import { useListToggle } from '@/lib/marking/toggles';
 import type { SeriesBase } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
 import showPath from '@/lib/routing/showPath';
+import { useShowBinge } from '../../_lib/ShowProvider';
 import { openHistory } from '../../_lib/urlState';
 import {
   UNAVAILABLE_REASON,
@@ -127,6 +128,8 @@ function ActionButtons({
   const favorites = useListToggle(seriesId, 'favorites');
   const watchlist = useListToggle(seriesId, 'watchlist');
   const extraSection = useAdminSection(seriesId, isAdmin);
+  // The page's binge day (the static shell's), for B in the Remote
+  const binge = useShowBinge();
   const toggleShow = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       pressMark(scopeKey(seriesId), event, () => marking.toggleScope(seriesId));
@@ -184,6 +187,7 @@ function ActionButtons({
         size={48}
       />
       <ShowRemote
+        binge={binge}
         className={PHONE_CIRCLE}
         episodes={episodes}
         extraSection={extraSection}

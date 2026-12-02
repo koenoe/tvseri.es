@@ -268,3 +268,15 @@ describe('library changes made while the ids load', () => {
     expect(store.getState().library).toEqual({ ids: EMPTY, status: 'ready' });
   });
 });
+
+describe('the binge day, a show fact only the seed route carries', () => {
+  it('a later seed without it (Mark next’s) keeps the one the store has', () => {
+    const store = createMarkingStore();
+    const binge = { count: 10, date: '2026-12-18', season: 2 };
+    seed(store, { ...viewerSeed(1_000), binge });
+    seed(store, viewerSeed(2_000));
+    expect(store.getState().series[SERIES]?.view.binge).toEqual(binge);
+    seed(store, { ...viewerSeed(3_000), binge: null });
+    expect(store.getState().series[SERIES]?.view.binge).toBeNull();
+  });
+});

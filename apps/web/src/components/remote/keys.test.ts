@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bigKey, smallKeys } from './keys';
+import { bigKey, smallKeys, waitKey } from './keys';
 import type { RemoteEpisode } from './types';
 
 /** The Bear, season 3. */
@@ -251,6 +251,77 @@ describe('smallKeys', () => {
       id: 'hide',
       label: 'Hidden from in progress',
       shortcut: 'H',
+    });
+  });
+});
+
+describe('waitKey: B, Wait for the full season', () => {
+  const BINGE = { count: 10, date: '2026-12-18', season: 4 };
+  const WAIT = { at: 1, season: 4, until: '2026-12-18' };
+
+  it('offers the wait with the day all of it is out', () => {
+    expect(
+      waitKey({ binge: BINGE, held: null, pending: false, state: 'ready' }),
+    ).toEqual({
+      checked: false,
+      disabled: false,
+      label: 'Wait for the full season',
+      meta: 'All 10 out Fri Dec 18',
+    });
+  });
+
+  it('latched: the label flips and says when it is back', () => {
+    expect(
+      waitKey({ binge: BINGE, held: WAIT, pending: false, state: 'ready' }),
+    ).toMatchObject({
+      checked: true,
+      label: 'Waiting for the full season',
+      meta: 'Back in Up next Fri Dec 18',
+    });
+  });
+
+  it('says where the day moved from when TMDB moved it', () => {
+    const moved = { ...BINGE, date: '2026-12-25' };
+    expect(
+      waitKey({ binge: moved, held: WAIT, pending: false, state: 'ready' })
+        .meta,
+    ).toBe('Back Fri Dec 25 · moved from Dec 18');
+  });
+
+  it('an end not dated yet', () => {
+    const undated = { ...BINGE, date: null };
+    expect(
+      waitKey({ binge: undated, held: null, pending: false, state: 'ready' })
+        .meta,
+    ).toBe('All out: no date yet · back when the last one airs');
+    expect(
+      waitKey({
+        binge: undated,
+        held: { ...WAIT, until: null },
+        pending: false,
+        state: 'ready',
+      }).meta,
+    ).toBe('Back in Up next when the last one airs');
+  });
+
+  it('pending, checking and signed out', () => {
+    expect(
+      waitKey({ binge: BINGE, held: null, pending: true, state: 'ready' }),
+    ).toMatchObject({ disabled: false, meta: 'Saving…' });
+    expect(
+      waitKey({ binge: BINGE, held: null, pending: false, state: 'loading' }),
+    ).toMatchObject({ disabled: true, meta: 'Checking…' });
+    expect(
+      waitKey({
+        binge: BINGE,
+        held: null,
+        pending: false,
+        state: 'signed-out',
+      }),
+    ).toMatchObject({
+      checked: false,
+      disabled: false,
+      meta: 'All 10 out Fri Dec 18 · sign in to wait',
     });
   });
 });

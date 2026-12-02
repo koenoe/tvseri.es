@@ -1,7 +1,10 @@
+import type { WaitSeason } from '@tvseri.es/schemas';
 import { episodeCode } from '@tvseri.es/schemas';
 
-import { formatMonthDayYear } from '@/lib/format/calendarDay';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
+import { formatAirWeekdayDate } from '@/lib/format/airDate';
+import { formatMonthDay, formatMonthDayYear } from '@/lib/format/calendarDay';
+import type { AiringBinge } from '@/lib/series/binge';
 
 import type { EpisodeRef, ListStatus, NextToAir, RemoteEpisode } from './types';
 
@@ -205,4 +208,71 @@ export function smallKeys(
       shortcut: 'W',
     },
   ];
+}
+
+export type WaitKeyModel = Readonly<{
+  checked: boolean;
+  disabled: boolean;
+  label: string;
+  /** The reason under the label */
+  meta: string;
+}>;
+
+export type WaitKeyInput = Readonly<{
+  binge: AiringBinge;
+  /** The wait while it holds (`heldIn`) */
+  held: WaitSeason | null;
+  /** The write is on its way: the ring, "Saving…" */
+  pending: boolean;
+  /** `loading`: the viewer's prefs are on their way ("Checking…"); signed out a press asks to sign in */
+  state: 'loading' | 'ready' | 'signed-out';
+}>;
+
+const allOutMeta = ({ count, date }: AiringBinge) =>
+  date
+    ? `All ${count} out ${formatAirWeekdayDate(date)}`
+    : 'All out: no date yet · back when the last one airs';
+
+/** "Back in Up next Fri Dec 18"; "Back Fri Dec 25 · moved from Dec 18" */
+function backMeta(binge: AiringBinge, held: WaitSeason): string {
+  if (!binge.date) {
+    return 'Back in Up next when the last one airs';
+  }
+  const day = formatAirWeekdayDate(binge.date);
+  return held.until && held.until !== binge.date
+    ? `Back ${day} · moved from ${formatMonthDay(`${held.until}T00:00:00Z`)}`
+    : `Back in Up next ${day}`;
+}
+
+/**
+ * B in the Remote's Season section: "Wait for the full season" with the
+ * day all of it is out, latched "Waiting for the full season" with the day
+ * it is back. Disabled only while the viewer's prefs load.
+ */
+export function waitKey({
+  binge,
+  held,
+  pending,
+  state,
+}: WaitKeyInput): WaitKeyModel {
+  const checked = held !== null;
+  const label = checked
+    ? 'Waiting for the full season'
+    : 'Wait for the full season';
+  const meta =
+    state === 'loading'
+      ? 'Checking…'
+      : pending
+        ? 'Saving…'
+        : held
+          ? backMeta(binge, held)
+          : state === 'signed-out'
+            ? `${allOutMeta(binge)} · sign in to wait`
+            : allOutMeta(binge);
+  return {
+    checked,
+    disabled: state === 'loading',
+    label,
+    meta,
+  };
 }

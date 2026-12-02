@@ -2,6 +2,8 @@
 
 import { createContext, type ReactNode, use } from 'react';
 
+import type { AiringBinge } from '@/lib/series/binge';
+
 import type { ShowSummary } from './show';
 
 const ShowContext = createContext<ShowSummary | null>(null);
@@ -20,4 +22,12 @@ export function useShow(): ShowSummary {
     throw new Error('useShow needs <ShowProvider> (the show page)');
   }
   return show;
+}
+
+/**
+ * The page's binge day (`ShowSummary.binge`): the airing season to wait
+ * out. None outside the page (a part drawn on its own), never a throw.
+ */
+export function useShowBinge(): AiringBinge | null {
+  return use(ShowContext)?.binge ?? null;
 }

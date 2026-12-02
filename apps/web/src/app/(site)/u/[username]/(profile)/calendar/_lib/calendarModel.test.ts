@@ -7,6 +7,7 @@ import {
   calendarCounts,
   datedMonths,
   dayLabel,
+  monthHasHeld,
   monthSummary,
   pickDay,
   todayName,
@@ -152,6 +153,73 @@ describe('the calendar grid', () => {
 
   it('leaves a day with nothing on it closed', () => {
     expect(pickDay(calendar, '2026-11', '2026-11-21')).toBeNull();
+  });
+});
+
+describe('a season the owner waits for in full', () => {
+  // Tulsa King S4 held: E08 Fri Dec 4 behind Silo's premiere, E09 Dec 11
+  // alone, all ten out Fri Dec 18 (its ticket carries allOut)
+  const tulsa: CalendarShow = {
+    ...show(5, 'Tulsa King'),
+    waiting: { season: 4 },
+  };
+  const held = (number: number, extra = {}) => ({
+    episodes: [episode(number)],
+    kind: 'episode' as const,
+    release: 'weekly' as const,
+    season: 4,
+    seriesId: 5,
+    ...extra,
+  });
+  const WAITING: CalendarData = {
+    days: [
+      {
+        date: '2026-12-04',
+        daysToGo: 2,
+        tickets: [held(8), DATA.days[2]!.tickets[0]!],
+      },
+      { date: '2026-12-11', daysToGo: 9, tickets: [held(9)] },
+      {
+        date: '2026-12-18',
+        daysToGo: 16,
+        tickets: [held(10, { allOut: 10, kind: 'season-finale' })],
+      },
+    ],
+    from: '2026-12-01',
+    shows: [show(2, 'Silo'), tulsa],
+    to: '2027-11-30',
+    today: '2026-12-02',
+  };
+  const calendar = buildCalendar(WAITING);
+
+  it('draws its drip held, behind any show that isn’t, without a mark', () => {
+    const busy = calendar.days.get('2026-12-04');
+    expect(busy?.lead.title).toBe('Silo');
+    expect(busy?.leadHeld).toBe(false);
+    expect(busy?.behindHeld).toEqual([true]);
+    expect(busy?.marks).toEqual(['premiere', 'held']);
+    const alone = calendar.days.get('2026-12-11');
+    expect(alone?.leadHeld).toBe(true);
+    expect(alone?.mark).toBeNull();
+    expect(alone?.marks).toEqual(['held']);
+  });
+
+  it('draws the binge day in colour with the finale ring', () => {
+    const binge = calendar.days.get('2026-12-18');
+    expect(binge?.leadHeld).toBe(false);
+    expect(binge?.mark).toBe('finale');
+    expect(binge?.tickets[0]?.held).toBe(false);
+  });
+
+  it('says so in the day’s name: grey is never alone', () => {
+    expect(dayLabel(calendar, '2026-12-11', null)).toBe(
+      'Friday December 11, 1 show: Tulsa King, waiting for the full season',
+    );
+  });
+
+  it('puts the legend’s Waiting item only in a month that has held episodes', () => {
+    expect(monthHasHeld(calendar, '2026-12')).toBe(true);
+    expect(monthHasHeld(buildCalendar(DATA), '2026-12')).toBe(false);
   });
 });
 

@@ -28,6 +28,11 @@ export type CalendarData = Omit<Calendar, 'days' | 'noDateYet'> &
 export type DayTicket = Readonly<{
   show: CalendarShow;
   ticket: GridTicket;
+  /**
+   * A held episode: the owner waits for its season in full (grey on its
+   * day); the season's binge day (`allOut`) is not held
+   */
+  held: boolean;
 }>;
 
 /** One day with episodes, as its cell and its popover draw it */
@@ -38,21 +43,28 @@ export type CalendarDayModel = Readonly<{
   tickets: ReadonlyArray<DayTicket>;
   /** The poster on top of the cell's stack */
   lead: CalendarShow;
+  /** The lead's ticket is held (grey) */
+  leadHeld: boolean;
   /**
    * Up to two cards behind it, only for other shows: their posters (null: a
    * show without one). One show's several episodes are ×N alone.
    */
   behind: ReadonlyArray<string | null>;
+  /** Which of `behind` are held (grey) */
+  behindHeld: ReadonlyArray<boolean>;
   /** Every episode that day, across its shows: the cell's ×N */
   episodes: number;
   /** The lead's premiere dot or finale ring */
   mark: DayMark;
-  /** One per show, in the API's order: the phone's dots */
-  marks: ReadonlyArray<DayMark>;
+  /** One per show, in the API's order (held ones last): the phone's dots */
+  marks: ReadonlyArray<DayMark | 'held'>;
 }>;
 
 /** A premiere's dot, a finale's ring, or null: a plain episode */
 export type DayMark = 'premiere' | 'finale' | null;
+
+const isHeld = (show: CalendarShow, ticket: GridTicket) =>
+  show.waiting?.season === ticket.season && ticket.allOut === undefined;
 
 export type CalendarModel = Readonly<{
   today: string;
@@ -74,10 +86,15 @@ export function buildCalendar(data: CalendarData): CalendarModel {
   const shows = new Map(data.shows.map((show) => [show.seriesId, show]));
   const days = new Map<string, CalendarDayModel>();
   for (const day of data.days) {
-    const tickets = day.tickets.flatMap((ticket) => {
+    const all = day.tickets.flatMap((ticket) => {
       const show = shows.get(ticket.seriesId);
-      return show ? [{ show, ticket }] : [];
+      return show ? [{ held: isHeld(show, ticket), show, ticket }] : [];
     });
+    // what is for now leads; the held drip sits behind it, grey
+    const tickets = [
+      ...all.filter((entry) => !entry.held),
+      ...all.filter((entry) => entry.held),
+    ];
     const [first] = tickets;
     if (!first) {
       continue;
@@ -94,17 +111,19 @@ export function buildCalendar(data: CalendarData): CalendarModel {
       }
     }
     const shown = [...perShow.values()];
-    const behind = shown
-      .slice(1, 3)
-      .map(({ show }) => show.posterImage || null);
+    const behind = shown.slice(1, 3);
     days.set(day.date, {
-      behind,
+      behind: behind.map(({ show }) => show.posterImage || null),
+      behindHeld: behind.map(({ held }) => held),
       date: day.date,
       daysToGo: day.daysToGo,
       episodes,
       lead: first.show,
-      mark: MARK[first.ticket.kind],
-      marks: shown.map(({ ticket }) => MARK[ticket.kind]),
+      leadHeld: first.held,
+      mark: first.held ? null : MARK[first.ticket.kind],
+      marks: shown.map(({ held, ticket }) =>
+        held ? 'held' : MARK[ticket.kind],
+      ),
       tickets,
     });
   }
@@ -116,6 +135,13 @@ export function buildCalendar(data: CalendarData): CalendarModel {
     today: data.today,
   };
 }
+
+/** The month has held episodes: its legend explains the grey */
+export const monthHasHeld = (calendar: CalendarModel, month: string) =>
+  [...calendar.days.values()].some(
+    (day) =>
+      monthOf(day.date) === month && day.tickets.some((ticket) => ticket.held),
+  );
 
 export const coversMonth = (calendar: CalendarModel, month: string) =>
   month >= calendar.firstMonth && month <= calendar.lastMonth;
@@ -272,7 +298,11 @@ export function dayLabel(
   opensMonth: string | null,
 ): string {
   const day = calendar.days.get(iso);
-  const names = day?.tickets.map(({ show }) => show.title).join(', ');
+  const names = day?.tickets
+    .map(({ held, show }) =>
+      held ? `${show.title}, waiting for the full season` : show.title,
+    )
+    .join(', ');
   const what = day
     ? `, ${daySummary(day)}: ${names}`
     : iso < calendar.today

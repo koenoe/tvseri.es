@@ -1,17 +1,20 @@
 'use client';
 
-import { episodeCode } from '@tvseri.es/schemas';
+import { episodeCode, type WaitSeason } from '@tvseri.es/schemas';
 import { useMemo, useState } from 'react';
 
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { showToast } from '@/components/ui/toast/showToast';
-import { markedMessage } from '@/lib/marking/copy';
+import { markedMessage, waitMessage } from '@/lib/marking/copy';
+import type { AiringBinge } from '@/lib/series/binge';
 
 import type { RemoteMarking, UseRemoteMarking } from '../marking';
 import type { EpisodeRef, ListStatus, MarkingList } from '../types';
 
 type FakeConfig = Readonly<{
+  /** The airing season to wait out (the seed route's); none by default */
+  binge?: AiringBinge | null;
   /** Milliseconds each request takes. */
   delayMs?: () => number;
   /** The last aired episode of `nextEpisode`'s season: marking it ends the run. */
@@ -22,6 +25,8 @@ type FakeConfig = Readonly<{
   /** Called by Unhide (a hidden tile's latched H). */
   onRestore?: () => void;
   status: ListStatus | null;
+  /** The stored wait for the full season (none by default) */
+  waitSeason?: WaitSeason | null;
 }>;
 
 const wait = (ms: number) =>
@@ -49,6 +54,7 @@ const markedIcon = <Icon active glyph={eyeGlyph} size={16} />;
 export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
   let nextEpisode = config.nextEpisode;
   let status = config.status;
+  let waitSeason = config.waitSeason ?? null;
   const delay = () => wait(config.delayMs?.() ?? 0);
 
   // biome-ignore lint/correctness/noComponentHookFactories: a fake is created outside render (the style guide at module scope, tests per case), so its hook identity is stable
@@ -57,6 +63,8 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
     const [lists, setLists] = useState(status);
     const [listPending, setListPending] =
       useState<Readonly<Record<MarkingList, boolean>>>(NOT_PENDING);
+    const [stored, setStored] = useState(waitSeason);
+    const [waitPending, setWaitPending] = useState(false);
 
     return useMemo<RemoteMarking>(
       () => ({
@@ -87,6 +95,21 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
         },
         nextEpisode: next,
         restore: () => config.onRestore?.(),
+        setWait: (binge: AiringBinge, title: string, value: boolean) => {
+          waitSeason = value
+            ? { at: Date.now(), season: binge.season, until: binge.date }
+            : null;
+          setStored(waitSeason);
+          setWaitPending(true);
+          void delay().then(() => setWaitPending(false));
+          if (value) {
+            showToast({
+              action: { label: 'Undo', onClick: () => {} },
+              id: 'marking',
+              title: waitMessage(title, binge),
+            });
+          }
+        },
         status: lists,
         toggleList: (list: MarkingList) => {
           const current = lists ?? OFF;
@@ -97,8 +120,13 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
             setListPending((pending) => ({ ...pending, [list]: false })),
           );
         },
+        wait: {
+          binge: config.binge ?? null,
+          pending: waitPending,
+          stored,
+        },
       }),
-      [listPending, lists, next],
+      [listPending, lists, next, stored, waitPending],
     );
   };
 }

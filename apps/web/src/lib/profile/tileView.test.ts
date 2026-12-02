@@ -99,6 +99,19 @@ describe('toTileView on Watching', () => {
     expect(view.line).toEqual({ aired: 25, watched: 12.5 });
   });
 
+  it('says Waiting with the binge day for a season waited for in full', () => {
+    const waiting = (date: string | null) =>
+      toTileView(
+        item({
+          progress: progress({ airing: true, toWatch: 7, waiting: { date } }),
+        }),
+        'watching',
+        NOW,
+      ).meta[0]?.text;
+    expect(waiting('2026-12-18')).toBe('Waiting · Dec 18');
+    expect(waiting(null)).toBe('Waiting');
+  });
+
   it('is up to date with nothing left', () => {
     const view = toTileView(
       item({ progress: progress({ next: null, toWatch: 0 }) }),

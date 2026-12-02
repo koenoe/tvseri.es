@@ -1,4 +1,11 @@
-import type { EpisodeCode, EpisodeRef, WatchSource } from '@tvseri.es/schemas';
+import type {
+  EpisodeCode,
+  EpisodeRef,
+  WaitSeason,
+  WatchSource,
+} from '@tvseri.es/schemas';
+
+import type { AiringBinge } from '@/lib/series/binge';
 
 export type { EpisodeCode, EpisodeRef };
 
@@ -40,6 +47,8 @@ export type ListStatus = Readonly<{
 export type MarkingPrefs = Readonly<{
   firstTrackingAnsweredAt: number | null;
   neverAskBefore: boolean;
+  /** Wait for the full season, as stored (read through `heldIn`) */
+  waitSeason?: WaitSeason | null;
 }>;
 
 /** The server's truth about one show for the viewer. */
@@ -52,6 +61,11 @@ export type SeriesBase = Readonly<{
   /** `null` while unknown (signed out, or the status read failed). */
   status: ListStatus | null;
   prefs: MarkingPrefs | null;
+  /**
+   * The airing season the viewer can wait out, with its binge day (a show
+   * fact the seed route carries for a tile's Remote); absent when unknown
+   */
+  binge?: AiringBinge | null;
   /**
    * The viewer's read failed (signed in, marks unknown): controls draw a
    * quiet unavailable state and every command refuses the show until a
@@ -87,6 +101,8 @@ export type SeriesSeed = Readonly<{
    */
   fetchedAt?: number;
   seasons: ReadonlyArray<SeasonInfo>;
+  /** The airing season to wait out and its binge day (`loadAiringBinge`) */
+  binge?: AiringBinge | null;
   /** Signed in, but the viewer's reads failed: marks unknown (no `fetchedAt`). */
   unavailable?: true;
   watched?: ReadonlyArray<
@@ -109,6 +125,8 @@ export type SeriesSeed = Readonly<{
       skipped: ReadonlyArray<EpisodeCode>;
       firstTrackingAnsweredAt: number | null;
       neverAskBefore: boolean;
+      /** Absent from an API older than Wait for the full season */
+      waitSeason?: WaitSeason | null;
     }>;
   }> | null;
 }>;

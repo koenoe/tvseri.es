@@ -36,6 +36,7 @@ import type {
   WatchRecord,
 } from './types';
 import { liveUpNext } from './upNext';
+import { setAsideByWait } from './wait';
 
 /** The show as every control draws it (base + pending), once seeded. */
 export function useSeriesView(seriesId: number): SeriesBase | undefined {
@@ -128,14 +129,35 @@ export function useLiveUpNext(
   return useMemo(
     () =>
       items.flatMap((item, index) => {
-        // hidden from in progress here: it leaves (the next show takes its place)
-        if (hidden[item.seriesId] === true) {
+        // hidden from in progress here, or waiting for the full season
+        // (B): it leaves (the next show takes its place)
+        if (hidden[item.seriesId] === true || setAsideByWait(views[index])) {
           return [];
         }
         const live = liveUpNext(item, views[index]);
         return live ? [live] : [];
       }),
     [hidden, items, views],
+  );
+}
+
+/**
+ * The shows of these items a wait for the full season sets aside
+ * (`setAsideByWait`, B in this tab): they fold out of the "watch this now"
+ * lanes as the next load leaves them out
+ */
+export function useWaitingShows(
+  items: ReadonlyArray<Readonly<{ seriesId: number }>>,
+): ReadonlySet<number> {
+  const views = useSeriesViews(items);
+  return useMemo(
+    () =>
+      new Set(
+        items.flatMap((item, index) =>
+          setAsideByWait(views[index]) ? [item.seriesId] : [],
+        ),
+      ),
+    [items, views],
   );
 }
 

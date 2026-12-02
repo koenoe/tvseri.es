@@ -1,8 +1,10 @@
-import { shortCode } from '@tvseri.es/schemas';
+import { shortCode, type WaitSeason } from '@tvseri.es/schemas';
 
 import { formatDuration, isDone, plural } from '@tvseri.es/utils';
 
+import { formatMonthDay } from '@/lib/format/calendarDay';
 import type { SeasonProgress } from '@/lib/marking/progress';
+import type { AiringBinge } from '@/lib/series/binge';
 
 import { airWeekday, formatAirDate } from './format';
 import {
@@ -177,4 +179,22 @@ export function seasonFactsEstimate(
     last: { kind: 'clock', text: `${RUNTIME_STAND_IN} left` },
     skipped,
   };
+}
+
+/**
+ * The binge day in the airing season's header: "All 10 out Dec 18" for
+ * everyone, "Waiting for all 10 · Dec 18" while the viewer waits for it;
+ * nothing for everyone while it has no date
+ */
+export function bingeFact(
+  binge: AiringBinge,
+  held: WaitSeason | null,
+): string | null {
+  const day = binge.date ? formatMonthDay(`${binge.date}T00:00:00Z`) : '';
+  if (held) {
+    return day
+      ? `Waiting for all ${binge.count} · ${day}`
+      : `Waiting for all ${binge.count}`;
+  }
+  return day ? `All ${binge.count} out ${day}` : null;
 }

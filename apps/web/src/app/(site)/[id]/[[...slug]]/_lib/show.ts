@@ -1,5 +1,6 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 
+import type { AiringBinge } from '@/lib/series/binge';
 import { seasonsWithSpecials } from '@/lib/series/seasons';
 
 /**
@@ -35,16 +36,22 @@ export type ShowSummary = Readonly<{
     episodeNumber: number;
     airDate: string;
   }> | null;
+  /** The airing season a member can wait out in full, and its binge day */
+  binge?: AiringBinge | null;
 }>;
 
 const specialsLast = (a: ShowSeason, b: ShowSeason) =>
   (a.seasonNumber === 0 ? 1 : 0) - (b.seasonNumber === 0 ? 1 : 0) ||
   a.seasonNumber - b.seasonNumber;
 
-export function toShowSummary(series: TvSeries): ShowSummary {
+export function toShowSummary(
+  series: TvSeries,
+  binge: AiringBinge | null = null,
+): ShowSummary {
   const next = series.nextEpisodeToAir;
   return {
     backdrop: series.backdropImage ?? '',
+    binge,
     id: series.id,
     logo: series.titleTreatmentImage ?? '',
     nextEpisodeToAir: next

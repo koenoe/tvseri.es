@@ -5,6 +5,7 @@ import { memo, type TransitionEvent, useState } from 'react';
 import { SWAP_ARRIVE } from '@/components/motion/swap';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import {
+  bingeGlyph,
   calendarGlyph,
   clockGlyph,
   eyeGlyph,
@@ -50,9 +51,15 @@ const EYE_ARRIVES = cn(
  * run off the screen.
  */
 const SeasonFactsLine = memo(function SeasonFactsLine({
+  binge,
   completed,
   facts,
-}: Readonly<{ completed: number | null; facts: SeasonFacts }>) {
+}: Readonly<{
+  /** The airing season's binge day (`bingeFact`), when this is it */
+  binge: string | null;
+  completed: number | null;
+  facts: SeasonFacts;
+}>) {
   const { last } = facts;
   const [played, setPlayed] = useState<number | null>(null);
   // keyed by the moment, so the item is inserted again and its arrival plays
@@ -81,6 +88,7 @@ const SeasonFactsLine = memo(function SeasonFactsLine({
           )}
         </MetaItem>
       ) : null}
+      {binge ? <MetaItem icon={bingeGlyph}>{binge}</MetaItem> : null}
       <MetaItem icon={skippedGlyph}>{facts.skipped}</MetaItem>
     </MetaRow>
   );
@@ -94,8 +102,17 @@ export default SeasonFactsLine;
  * fact a flat ghost the width of its words, in the facts' own row, so it
  * wraps where the real line will and the header doesn't grow when it lands.
  */
-export function SeasonFactsGhost({ facts }: Readonly<{ facts: SeasonFacts }>) {
-  const texts = [facts.date, facts.count, facts.last?.text, facts.skipped];
+export function SeasonFactsGhost({
+  binge,
+  facts,
+}: Readonly<{ binge: string | null; facts: SeasonFacts }>) {
+  const texts = [
+    facts.date,
+    facts.count,
+    facts.last?.text,
+    binge,
+    facts.skipped,
+  ];
   return (
     <MetaRow
       aria-hidden="true"

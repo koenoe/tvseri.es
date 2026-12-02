@@ -1,5 +1,6 @@
 import { type ComingUpItem, episodeCode } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
+import { formatMonthDay } from '@/lib/format/calendarDay';
 import { countdownOf, stubUnit } from '@/lib/format/countdown';
 
 /**
@@ -74,6 +75,18 @@ export function ticketText(
       kind: 'premiere',
       label: `Season ${item.season} premiere`,
       note: several ?? release ?? back,
+    };
+  }
+  if (item.kind === 'season-finale' && item.waiting && item.allOut) {
+    // Waiting for the full season: the label slot (never dropped) answers
+    // when all of it is out; the note drops first on a phone
+    return {
+      badge,
+      kind: 'finale',
+      label: `All ${item.allOut} out`,
+      note: item.movedFrom
+        ? `Moved from ${formatMonthDay(`${item.movedFrom}T00:00:00Z`)}`
+        : 'Season finale',
     };
   }
   if (item.kind === 'season-finale') {

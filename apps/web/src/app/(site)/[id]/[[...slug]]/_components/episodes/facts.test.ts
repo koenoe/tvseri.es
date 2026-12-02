@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { seasonFacts, seasonFactsEstimate } from './facts';
+import { bingeFact, seasonFacts, seasonFactsEstimate } from './facts';
 import { markEpisodes } from './marks';
 import { record, season, view } from './testData';
 
@@ -227,5 +227,24 @@ describe('seasonFactsEstimate', () => {
         skipped: '1 skipped',
       },
     );
+  });
+});
+
+describe('bingeFact: the season header’s binge day', () => {
+  const binge = { count: 10, date: '2026-12-18', season: 4 };
+  const held = { at: 1, season: 4, until: '2026-12-18' };
+
+  it('says when all of it is out, for everyone', () => {
+    expect(bingeFact(binge, null)).toBe('All 10 out Dec 18');
+  });
+
+  it('says the viewer waits for it, quietly', () => {
+    expect(bingeFact(binge, held)).toBe('Waiting for all 10 · Dec 18');
+  });
+
+  it('no date yet: only the wait', () => {
+    const undated = { ...binge, date: null };
+    expect(bingeFact(undated, null)).toBeNull();
+    expect(bingeFact(undated, held)).toBe('Waiting for all 10');
   });
 });

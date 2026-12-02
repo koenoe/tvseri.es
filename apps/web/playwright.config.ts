@@ -31,12 +31,7 @@ const stubSecret = 'local-stub-only';
  * default, and macOS overlays them: both are switched off. A launch option,
  * so it reaches every context, `browser.newContext()` ones included.
  */
-const classicLaunch = process.env.E2E_CLASSIC_SCROLLBARS
-  ? {
-      args: ['--disable-features=OverlayScrollbar'],
-      ignoreDefaultArgs: ['--hide-scrollbars'],
-    }
-  : {};
+const classic = Boolean(process.env.E2E_CLASSIC_SCROLLBARS);
 
 /**
  * `E2E_SLOW=1`: about as slow as a GitHub macOS runner, to reproduce a
@@ -94,9 +89,11 @@ const NO_TMDB = '--host-resolver-rules=MAP image.tmdb.org ~NOTFOUND';
 const chromium = {
   ...devices['Desktop Chrome'],
   launchOptions: {
-    ...classicLaunch,
     ...slowLaunch,
-    args: ['args' in classicLaunch ? classicLaunch.args : [], NO_TMDB].flat(),
+    args: classic
+      ? ['--disable-features=OverlayScrollbar', NO_TMDB]
+      : [NO_TMDB],
+    ...(classic && { ignoreDefaultArgs: ['--hide-scrollbars'] }),
   },
 };
 

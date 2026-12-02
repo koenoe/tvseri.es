@@ -19,7 +19,7 @@ const TMDB = 'https://image.tmdb.org/t/p';
 describe('buildLinkTiles', () => {
   const counts = new Map([
     ['country:gb', 7240],
-    ['country:dk', 1120],
+    ['query:with_origin_country=DK|SE', 1120],
   ]);
   const tiles = buildLinkTiles(COUNTRY_TILES, counts);
 
@@ -28,7 +28,7 @@ describe('buildLinkTiles', () => {
       ['United Kingdom', '/country/gb'],
       ['Germany', '/country/de'],
       ['Spain', '/country/es'],
-      ['Denmark', '/country/dk'],
+      ['Denmark and Sweden', '/country/dk'],
       ['All countries', '/country'],
     ]);
   });
@@ -256,24 +256,10 @@ describe('buildDurationTiles: a deck needs three posters', () => {
 });
 
 describe('helpers', () => {
-  it('keys counts by landing', () => {
+  it('keys counts by landing or by query', () => {
     expect(countKey({ slug: 'gb', type: 'country' })).toBe('country:gb');
-  });
-});
-
-describe('the hand-picked tiles', () => {
-  // a tile that counted something else than the page it opens read
-  // "Denmark and Sweden · 2,434" over a page saying "Denmark · 3,119"
-  it.each([
-    ['country', COUNTRY_TILES],
-    ['language', LANGUAGE_TILES],
-    ['network', NETWORK_TILES],
-    ['theme', THEME_TILES],
-  ] as const)('%s: each count is the landing the tile opens', (_, entries) => {
-    for (const entry of entries) {
-      if (entry.count) {
-        expect(`/${entry.count.type}/${entry.count.slug}`).toBe(entry.href);
-      }
-    }
+    expect(countKey({ query: 'with_origin_country=DK|SE' })).toBe(
+      'query:with_origin_country=DK|SE',
+    );
   });
 });

@@ -104,7 +104,7 @@ export default function WherePair({
 }: Readonly<{ halves: Readonly<Record<Half, WhereHalf>> }>) {
   const sides: ReadonlyArray<Half> = ['country', 'language'];
   // A phone's two lists share one grid's rows (subgrid): a name that wraps
-  // ("United Kingdom") makes its row taller on both sides, so the rows,
+  // ("Denmark and Sweden") makes its row taller on both sides, so the rows,
   // their rules and the "All" links stay level across the columns
   const lines = Math.max(...sides.map((half) => halves[half].rows.length));
   const phoneRows = { gridTemplateRows: `repeat(${lines + 2}, auto)` };

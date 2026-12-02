@@ -5,6 +5,10 @@ import {
   getLandingCounts,
   landingCountsKey,
 } from '@/app/(site)/_discover/data/counts';
+import {
+  discoverQueryString,
+  getDiscoverShows,
+} from '@/app/(site)/_discover/data/discover';
 import { getDurationTiles } from '@/app/(site)/_discover/data/duration';
 import {
   DEFAULT_LOGO_RATIO,
@@ -42,20 +46,41 @@ const orNull = <T>(value: T | Unavailable): T | null =>
 
 async function loadCounts(sources: ReadonlyArray<CountSource>) {
   const counts = new Map<string, number>();
-  const byType = new Map<CountSource['type'], string[]>();
+  const byType = new Map<string, string[]>();
+  const queries: string[] = [];
   for (const source of sources) {
-    byType.set(source.type, [...(byType.get(source.type) ?? []), source.slug]);
+    if ('query' in source) {
+      queries.push(source.query);
+    } else {
+      byType.set(source.type, [
+        ...(byType.get(source.type) ?? []),
+        source.slug,
+      ]);
+    }
   }
-  await Promise.all(
-    [...byType].map(async ([type, slugs]) => {
+  await Promise.all([
+    ...[...byType].map(async ([type, slugs]) => {
       const result = orNull(
-        await getLandingCounts(type, landingCountsKey(slugs)),
+        await getLandingCounts(
+          type as Exclude<CountSource, { query: string }>['type'],
+          landingCountsKey(slugs),
+        ),
       );
       for (const [slug, count] of Object.entries(result ?? {})) {
-        counts.set(countKey({ slug, type }), count);
+        counts.set(`${type}:${slug}`, count);
       }
     }),
-  );
+    ...queries.map(async (query) => {
+      const result = orNull(
+        await getDiscoverShows(
+          discoverQueryString(Object.fromEntries(new URLSearchParams(query))),
+        ),
+      );
+      if (result) {
+        counts.set(countKey({ query }), result.total);
+      }
+    }),
+  ]);
   return counts;
 }
 

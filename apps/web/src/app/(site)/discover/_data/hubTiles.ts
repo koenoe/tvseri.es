@@ -42,14 +42,14 @@ export type TileDress =
     }>
   | Readonly<{ kind: 'calm' }>;
 
-/**
- * Where a tile's "7,240 shows" comes from: the landing it opens, so the
- * tile and the page name and count the same thing
- */
-export type CountSource = Readonly<{
-  type: 'country' | 'language' | 'network' | 'theme';
-  slug: string;
-}>;
+/** Where a tile's "7,240 shows" comes from */
+export type CountSource =
+  | Readonly<{
+      type: 'country' | 'language' | 'network' | 'theme';
+      slug: string;
+    }>
+  /** a discover query string, for a tile no single landing counts */
+  | Readonly<{ query: string }>;
 
 export type LinkTileEntry = Readonly<{
   name: string;
@@ -217,10 +217,12 @@ export const COUNTRY_TILES: ReadonlyArray<LinkTileEntry> = [
     name: 'Spain',
   },
   {
-    count: { slug: 'dk', type: 'country' },
+    // One tile for both; it opens Denmark's landing
+    // and counts shows made in either (TMDB's `DK|SE` is "or").
+    count: { query: 'with_origin_country=DK|SE' },
     dress: { kind: 'backdrop', position: 'center 30%', show: SHOW.theBridge },
     href: '/country/dk',
-    name: 'Denmark',
+    name: 'Denmark and Sweden',
   },
   {
     dress: { kind: 'calm' },

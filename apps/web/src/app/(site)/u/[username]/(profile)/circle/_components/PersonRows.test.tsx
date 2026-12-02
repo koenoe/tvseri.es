@@ -59,7 +59,7 @@ describe('a row on your own Circle', () => {
     expect(within(row).getAllByText('Follows you')).toHaveLength(2);
     expect(within(row).getByText('Super match')).toBeTruthy();
     expect(
-      within(row).getByText('You both love The Pitt and watch Severance'),
+      within(row).getByText('You both like The Pitt and watch Severance'),
     ).toBeTruthy();
     expect(row.textContent).toContain('WatchingFrieren');
     expect(within(row).getByRole('button').textContent).toBe('Following');

@@ -11,7 +11,7 @@ export type RelationPillLayout = Readonly<{
 
 /**
  * What a show is to the person looking (Seen it, Watching, Watchlist, New to
- * you, You both love this): an icon and the label on the place's pill.
+ * you, You both like this): an icon and the label on the place's pill.
  * Presentational: the place picks the glyph and the tone for the relation
  * (the profile's Favourites and the library draw them differently) and puts
  * the pill where it goes.

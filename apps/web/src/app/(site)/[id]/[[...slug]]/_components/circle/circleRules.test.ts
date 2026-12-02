@@ -75,7 +75,7 @@ describe('circleGroups', () => {
       person('piper', 'finished'),
     ]);
     expect(groups.map(({ label, people }) => [label, names(people)])).toEqual([
-      ['Loves it', ['sable']],
+      ['Likes it', ['sable']],
       ['Watching', ['ellis', 'li']],
       ['Finished', ['piper']],
       ['Wants to watch', ['olu']],

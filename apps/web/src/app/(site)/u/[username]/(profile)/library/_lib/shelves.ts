@@ -62,7 +62,7 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
       short: 'Remove',
     },
     chip: 'Favourites',
-    description: 'The series you love. The first five lead your overview.',
+    description: 'Your favourite series. The first five lead your overview.',
     glyph: heartGlyph,
     label: 'Favourites',
     visitorNoun: 'favourites',

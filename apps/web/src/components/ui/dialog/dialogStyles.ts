@@ -35,7 +35,7 @@ export const SHADOW = {
 } as const;
 
 /**
- * A sheet list's section name (cast & crew's Cast, Your circle's Loves
+ * A sheet list's section name (cast & crew's Cast, Your circle's Likes
  * it): an overline that stays at the top of the sheet's scroll until the
  * next one covers it, on the sheet's own ground. Its own compositing layer
  * (transform-gpu): Safari paints the rows' image layers over a sticky

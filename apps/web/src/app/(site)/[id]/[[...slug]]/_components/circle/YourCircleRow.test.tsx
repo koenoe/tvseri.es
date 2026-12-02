@@ -72,7 +72,7 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
     const sable = within(circle()).getByRole('link', { name: 'sable' });
     expect(sable.getAttribute('href')).toBe('/u/sable');
     expect(within(circle()).getByRole('link', { name: 'ellis' })).toBeTruthy();
-    expect(circle().textContent).toContain('sable, Super match, loves it');
+    expect(circle().textContent).toContain('sable, Super match, likes it');
     expect(circle().textContent).toContain(
       'ellis, Very high match, is watching it',
     );
@@ -130,7 +130,7 @@ describe('the sheet', () => {
       within(sheet)
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(['Loves it', 'Watching', 'Finished', 'Wants to watch']);
+    ).toEqual(['Likes it', 'Watching', 'Finished', 'Wants to watch']);
     const rows = within(sheet).getAllByRole('listitem');
     expect(rows.map((row) => row.getAttribute('data-person'))).toEqual([
       'sable',

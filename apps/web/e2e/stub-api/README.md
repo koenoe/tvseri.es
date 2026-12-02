@@ -43,7 +43,7 @@ Open `http://localhost:3116/136315/the-bear`. Without images (`STUB_IMG_DIR` uns
 | 900006 | Lantern Bay (`lantern-bay`) | Two seasons (6, 8) and three specials (season 0, served as `specials` like the API), the third out Thu 24 Dec 2026 (TMDB's next episode) |
 | 900097, 900098 | No Rating, Rating Down | The Bear without an IMDb rating, and with its rating read failing (500) |
 
-Your circle (`fixtures/show-circle.ts`): `alex`'s follows have The Bear (juno loves it, tamsin is watching it, oskar finished it, bea wants to watch it) and Harbour Lights (juno, oskar), with the levels of his Circle page; the other viewers follow no one there (nina's answers unavailable: no snapshot yet), but for `marathonwatcher-2026`, whose 20 closest (33-character usernames) all have The Bear: the long-name case. Put its pre-paint hint in place with `setCircleHint` (`e2e/helpers/session.ts`).
+Your circle (`fixtures/show-circle.ts`): `alex`'s follows have The Bear (juno likes it, tamsin is watching it, oskar finished it, bea wants to watch it) and Harbour Lights (juno, oskar), with the levels of his Circle page; the other viewers follow no one there (nina's answers unavailable: no snapshot yet), but for `marathonwatcher-2026`, whose 20 closest (33-character usernames) all have The Bear: the long-name case. Put its pre-paint hint in place with `setCircleHint` (`e2e/helpers/session.ts`).
 
 "Today" is fixed at 2026-11-12. Only Lantern Bay has specials; like the API, they sit beside `seasons` and never count in the show's totals, the show mark or the In progress / Watched lists.
 

@@ -18,7 +18,7 @@ describe('relationOf', () => {
     expect(relationOf(ids, 9)).toBe('new');
   });
 
-  it('is only "both love" when the owner loves it too', () => {
+  it('is only "both like" when the owner likes it too', () => {
     expect(relationOf(ids, 1, { ownerFavourite: false })).toBe('seen');
     expect(relationOf(ids, 1, { ownerFavourite: true })).toBe('both-love');
   });

@@ -39,7 +39,7 @@ const PILL: RelationPillLayout = {
 /**
  * The visitor's one pill per favourite: what the show is to you, the
  * strongest relation only. "New to you" is green with the sparkle; "You both
- * love this" glows.
+ * like this" glows.
  */
 export default function RelationPill({
   relation,

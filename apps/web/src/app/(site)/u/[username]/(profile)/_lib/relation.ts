@@ -6,7 +6,7 @@ import { librarySets } from '@/lib/marking/librarySets';
 export type Relation = 'both-love' | 'new' | 'seen' | 'watching' | 'watchlist';
 
 export const RELATION_LABEL: Readonly<Record<Relation, string>> = {
-  'both-love': 'You both love this',
+  'both-love': 'You both like this',
   new: 'New to you',
   seen: 'You’ve seen it',
   watching: 'You’re watching it',
@@ -15,7 +15,7 @@ export const RELATION_LABEL: Readonly<Record<Relation, string>> = {
 
 /**
  * One relation per show, strongest first, from the viewer's library ids.
- * "You both love this" needs the owner's favourite too: the overview's
+ * "You both like this" needs the owner's favourite too: the overview's
  * Favourites block is all favourites (the default), a Library tile passes
  * its own `on.favourite`. Otherwise a viewer's favourite reads as seen.
  */

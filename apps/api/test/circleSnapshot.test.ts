@@ -40,7 +40,7 @@ const setup = () => {
 };
 
 describe('GET /me/circle-ids', () => {
-  it('is every show the people you follow love, watch, finished or want, without hidden ones', async () => {
+  it('is every show the people you follow like, watch, finished or want, without hidden ones', async () => {
     setup();
     expect([...(await circleIds())].sort((a, b) => a - b)).toEqual([
       1, 2, 3, 10, 20, 41,

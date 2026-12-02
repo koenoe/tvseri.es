@@ -23,14 +23,14 @@ test('Your circle: the line names the closest matches, "+2" opens everyone, a ro
   await expect(circle).toBeVisible();
   await expect(circle.getByRole('link', { name: 'juno' })).toBeVisible();
   await expect(circle.getByRole('link', { name: 'tamsin' })).toBeVisible();
-  await expect(circle).toContainText('loves it');
+  await expect(circle).toContainText('likes it');
   await expect(circle).toContainText('is watching it');
 
   await circle.getByRole('button', { name: '+2 in your circle' }).click();
   const sheet = page.getByRole('dialog', { name: 'Your circle · The Bear' });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('heading', { level: 3 })).toHaveText([
-    'Loves it',
+    'Likes it',
     'Watching',
     'Finished',
     'Wants to watch',

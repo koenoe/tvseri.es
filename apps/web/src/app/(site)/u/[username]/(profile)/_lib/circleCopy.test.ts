@@ -24,7 +24,7 @@ const match = (overrides: Partial<CircleMatch>): CircleMatch => ({
 });
 
 describe('proofLine (the one-line reason beside the level)', () => {
-  it('names what you both love before what you both watch', () => {
+  it('names what you both like before what you both watch', () => {
     expect(
       proofLine(
         match({
@@ -36,7 +36,7 @@ describe('proofLine (the one-line reason beside the level)', () => {
           ],
         }),
       ),
-    ).toBe('You both love The Pitt and watch Severance');
+    ).toBe('You both like The Pitt and watch Severance');
   });
 
   it('says watch for finished and in-progress shows alike, two names at most', () => {
@@ -64,7 +64,7 @@ describe('proofLine (the one-line reason beside the level)', () => {
           ],
         }),
       ),
-    ).toBe('You both love The Bear and Slow Horses');
+    ).toBe('You both like The Bear and Slow Horses');
   });
 
   it('names one show when only one is known', () => {

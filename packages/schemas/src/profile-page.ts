@@ -86,7 +86,7 @@ export type SharedShowNext = Readonly<
 export type SharedShow = TasteShow &
   Readonly<{
     /**
-     * Strongest first: both favourited ("You both love it"), both finished
+     * Strongest first: both favourited ("You both like it"), both finished
      * ("You both finished it", "You're both up to date"), anything else
      * shared ("You're both watching")
      */

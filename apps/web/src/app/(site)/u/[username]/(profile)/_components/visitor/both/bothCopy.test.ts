@@ -24,7 +24,7 @@ describe('nextLabel', () => {
 describe('relationLine', () => {
   const show = { id: 1, next: null, posterImage: '', slug: 's', title: 'T' };
   it.each([
-    ['both-favourite', null, 'You both love it'],
+    ['both-favourite', null, 'You both like it'],
     // an ended show, every aired season finished: the whole show
     ['both-finished', 'ended', 'You both finished it'],
     // a running show with every aired episode finished

@@ -19,12 +19,12 @@ export type ShelfEmptyCopy = Readonly<{
 export const OWNER_EMPTY: Readonly<Record<LibraryShelf, ShelfEmptyCopy>> = {
   all: {
     glyph: showGlyph,
-    sub: 'Every series you mark, save or love lands here once.',
+    sub: 'Every series you mark, save or favourite lands here once.',
     title: 'Nothing here yet',
   },
   favourites: {
     glyph: heartGlyph,
-    sub: 'The series you love lead your profile.',
+    sub: 'Your favourite series lead your profile.',
     title: 'No favourites yet',
   },
   finished: {

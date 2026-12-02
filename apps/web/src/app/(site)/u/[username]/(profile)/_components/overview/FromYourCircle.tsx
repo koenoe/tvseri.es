@@ -27,7 +27,7 @@ const FRAME =
   'Series you haven’t seen yet, picked from the people whose taste matches yours.';
 
 /**
- * From your circle: shows the people you follow love and you haven't seen.
+ * From your circle: shows the people you follow like and you haven't seen.
  * Up to three picks as a row of 400px cards, one in view and the next
  * peeking, paged by the header's arrows. Owner only: a visitor's page has
  * no circle.
@@ -116,7 +116,7 @@ function EmptyCircle({
     return (
       <EmptyState
         glyph={usersGlyph}
-        sub="Series the people you follow love, and you haven’t seen, land here."
+        sub="Series the people you follow like, and you haven’t seen, land here."
         title="No picks right now"
       />
     );

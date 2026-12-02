@@ -8,12 +8,12 @@
  * The people, their order, levels and shared counts are the viewer's Circle
  * (`circlePeople`, so a follow or unfollow in the test counts); what each
  * does with a show is the table below. On The Bear (136315) alex's circle
- * has four: juno loves it, tamsin is watching it, oskar finished it, bea
+ * has four: juno likes it, tamsin is watching it, oskar finished it, bea
  * wants to watch it (the line names juno and tamsin on desktop, "+2 in your
  * circle"; juno alone on a phone, "+3"). Nobody follows the show rig's other
  * viewers, so theirs is empty, but nina's, which has no snapshot yet:
  * unavailable (the reserved box stays blank). On Harbour Lights (900004), which alex
- * hasn't started, juno loves it and oskar finished it: both named on
+ * hasn't started, juno likes it and oskar finished it: both named on
  * desktop, no opener there; "+1 in your circle" on a phone. The heavy
  * profile (`marathonwatcher-2026`) has the 20 most a circle holds on The
  * Bear, each with a 33-character username: the long-name case.

@@ -45,7 +45,7 @@ export type CircleNaming = Readonly<{
 }>;
 
 /**
- * The line: the closest matches who love, watch or finished the show;
+ * The line: the closest matches who like, watch or finished the show;
  * someone who only wants to watch it is named only when nobody has a
  * stronger state. Everyone else, every state, is the "+N".
  */
@@ -64,9 +64,9 @@ export function nameCircle(
 }
 
 type StateLook = Readonly<{
-  /** The sheet's group and its rows' last line: "Loves it" */
+  /** The sheet's group and its rows' last line: "Likes it" */
   label: string;
-  /** After a name on the line: "loves it" */
+  /** After a name on the line: "likes it" */
   line: string;
   /** The rows' 13px icon */
   glyph: Glyph | ToggleGlyph;
@@ -78,7 +78,7 @@ type StateLook = Readonly<{
 export const CIRCLE_STATE_LOOK: Readonly<Record<SeriesCircleState, StateLook>> =
   {
     finished: { glyph: checkGlyph, label: 'Finished', line: 'finished it' },
-    loves: { glyph: heartGlyph, label: 'Loves it', line: 'loves it' },
+    loves: { glyph: heartGlyph, label: 'Likes it', line: 'likes it' },
     wants: {
       glyph: plusGlyph,
       label: 'Wants to watch',

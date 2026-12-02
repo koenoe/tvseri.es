@@ -1,6 +1,7 @@
 import { instant } from '@next/playwright';
 import { open } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
+import { prefetched } from './helpers/prefetched';
 import { expect, type Page, test } from './helpers/test';
 
 /**
@@ -60,18 +61,14 @@ test.describe('genre landing (/genre/[slug])', () => {
     // been prefetched before the tap, or there is none to commit. Every genre
     // shares it, so the first genre tile in view fetches it (the hub's
     // masonry has fifteen in view at once)
-    const prefetched = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname.startsWith('/genre/') &&
-        'next-router-prefetch' in response.request().headers(),
-    );
+    const genreShell = prefetched(page, (path) => path.startsWith('/genre/'));
     await open(page, '/discover');
     const tile = page
       .locator('#genre a[href="/genre/crime"]')
       .filter({ visible: true });
     await tile.scrollIntoViewIfNeeded();
     await expect(tile).toBeVisible();
-    await prefetched;
+    await genreShell;
     await instant(page, async () => {
       await tile.click();
       await page.waitForURL((url) => url.pathname === '/genre/crime');

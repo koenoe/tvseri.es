@@ -1,5 +1,6 @@
 import { instant } from '@next/playwright';
 import { afterRelease } from './helpers/instantRelease';
+import { prefetched } from './helpers/prefetched';
 import { signInAs } from './helpers/session';
 import { devices, expect, test } from './helpers/test';
 
@@ -109,10 +110,15 @@ test.describe('settings signed in (desktop)', () => {
   test('is instant on a client navigation between sections', async ({
     page,
   }) => {
+    const servicesShell = prefetched(
+      page,
+      (path) => path === '/settings/streaming-services',
+    );
     await page.goto('/settings/profile');
     const nav = page.getByRole('navigation', { name: 'Settings' });
     const services = nav.getByRole('link', { name: /Streaming services/ });
     await expect(services).toBeVisible();
+    await servicesShell;
     await instant(page, async () => {
       await services.click();
       await page.waitForURL(

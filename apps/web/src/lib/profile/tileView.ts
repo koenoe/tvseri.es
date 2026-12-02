@@ -7,10 +7,10 @@ import {
 } from '@tvseri.es/schemas';
 import { formatRuntime, initialOf, type LibraryLetter } from '@tvseri.es/utils';
 
-import { formatMonthDay } from '@/lib/format/calendarDay';
 import { formatMonthYear } from '@/lib/format/date';
 import { finishedLabel } from '@/lib/format/finished';
 import { statusFact } from '@/lib/format/status';
+import { libraryWaiting } from '@/lib/series/bingeCopy';
 
 /** Which glyph a tile fact wears; `plain` has none */
 export type TileFactKind =
@@ -56,6 +56,10 @@ export type TileView = Readonly<{
   initial: LibraryLetter;
   /** Finished with no dates at all (Get started's "Seen it") */
   undated: boolean;
+  /** Watching: its season airs ("3 new · airing"), so the live tile keeps the wording */
+  airing?: true;
+  /** Watching: waiting for the full season, as the server read it ("Waiting · Dec 18") */
+  waiting?: Readonly<{ date: string | null }>;
 }>;
 
 const seasonOf = (code: string | null): number | null =>
@@ -85,10 +89,7 @@ function sizeFacts(item: LibraryItem): ReadonlyArray<TileFact> {
 function toGo(item: LibraryItem): string {
   const { progress } = item;
   if (progress?.waiting) {
-    const { date } = progress.waiting;
-    return date
-      ? `Waiting · ${formatMonthDay(`${date}T00:00:00Z`)}`
-      : 'Waiting';
+    return libraryWaiting(progress.waiting.date);
   }
   if (!progress || progress.toWatch === 0) {
     return 'Up to date';
@@ -203,6 +204,8 @@ export function toTileView(
   const nextCode = progress?.next ?? null;
   return {
     addedAt: item.addedAt,
+    ...(watching && progress?.airing && { airing: true }),
+    ...(watching && progress?.waiting && { waiting: progress.waiting }),
     code: watching ? nextCode : null,
     hasAired: item.facts?.hasAired ?? true,
     heart: shelfShowsHearts(shelf) && item.on.favourite,

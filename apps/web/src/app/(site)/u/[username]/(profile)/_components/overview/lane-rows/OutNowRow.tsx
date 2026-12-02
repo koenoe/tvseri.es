@@ -80,9 +80,13 @@ export default function OutNowRow({
   const markEpisode = parseEpisodeCode(markCode)?.episodeNumber ?? 1;
   const seasonEpisodes = item.episodes ?? 0;
   const poster = <LanePoster src={item.posterImage} width={34} />;
+  // A season the show's cancellation cut short is as complete as it gets
+  const seasonLabel = item.cancelled
+    ? 'Full season · cancelled'
+    : 'Full season';
   const facts = isSeason ? (
     <span className="truncate text-caption font-medium text-cyan">
-      Full season
+      {seasonLabel}
     </span>
   ) : (
     <>
@@ -110,6 +114,8 @@ export default function OutNowRow({
         title={item.title}
       />
       <RowRemote
+        // a new episode out: the show airs, so B's slot is kept
+        mayWait={item.kind === 'episode'}
         season={item.season}
         seriesId={item.seriesId}
         slug={item.slug}

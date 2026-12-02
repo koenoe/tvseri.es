@@ -53,7 +53,6 @@ export function seedToBase(seed: SeriesSeed): SeriesBase {
           waitSeason: seed.status.prefs.waitSeason ?? null,
         }
       : null,
-    ...(seed.binge !== undefined && { binge: seed.binge }),
     seasons: seed.seasons,
     seriesId: seed.seriesId,
     skipped: [...(seed.status?.prefs.skipped ?? [])].sort(),

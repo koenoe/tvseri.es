@@ -232,19 +232,58 @@ describe('seasonFactsEstimate', () => {
 
 describe('bingeFact: the season header’s binge day', () => {
   const binge = { count: 10, date: '2026-12-18', season: 4 };
-  const held = { at: 1, season: 4, until: '2026-12-18' };
+  const waiting = { at: 1, season: 4, until: '2026-12-18' };
 
   it('says when all of it is out, for everyone', () => {
     expect(bingeFact(binge, null)).toBe('All 10 out Dec 18');
   });
 
   it('says the viewer waits for it, quietly', () => {
-    expect(bingeFact(binge, held)).toBe('Waiting for all 10 · Dec 18');
+    expect(bingeFact(binge, waiting)).toBe('Waiting for all 10 · Dec 18');
   });
 
   it('no date yet: only the wait', () => {
     const undated = { ...binge, date: null };
     expect(bingeFact(undated, null)).toBeNull();
-    expect(bingeFact(undated, held)).toBe('Waiting for all 10');
+    expect(bingeFact(undated, waiting)).toBe('Waiting for all 10');
+  });
+});
+
+describe('seasonFacts: a mid-season break', () => {
+  const onBreak = (backDate: string) => {
+    const episodes = season(1, 16).map((episode) => ({
+      ...episode,
+      airDate: episode.episodeNumber <= 6 ? '2026-10-01' : backDate,
+      ...(episode.episodeNumber === 6 && {
+        episodeType: 'mid-season' as const,
+      }),
+    }));
+    return seasonFacts(
+      markEpisodes(
+        view({
+          seasons: [
+            { airedEpisodeCount: 6, episodeCount: 16, seasonNumber: 1 },
+          ],
+        }),
+        1,
+        episodes,
+        null,
+      ),
+      '2026-10-01',
+    );
+  };
+
+  it('says it is on break, and when it is back', () => {
+    expect(onBreak('2027-01-09').last).toEqual({
+      kind: 'pink',
+      text: 'On break · back Jan 9',
+    });
+  });
+
+  it('says so with the rest not dated yet', () => {
+    expect(onBreak('').last).toEqual({
+      kind: 'pink',
+      text: 'On break · rest not dated',
+    });
   });
 });

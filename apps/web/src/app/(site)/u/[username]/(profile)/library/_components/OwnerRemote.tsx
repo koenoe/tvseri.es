@@ -60,6 +60,8 @@ export default function OwnerRemote({ tile }: Readonly<{ tile: TileView }>) {
         className={MENU}
         hidden={hidden}
         historyHref={historyHref}
+        // an airing season (or one waited for): B's slot is kept
+        mayWait={tile.airing === true || tile.waiting !== undefined}
         onHide={onHide}
         placement="below-start"
         seriesId={tile.id}

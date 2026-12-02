@@ -10,6 +10,7 @@ import {
   skippedGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import MarkSwap from '@/components/ui/icon/MarkSwap';
 import cn from '@/lib/cn';
 
 import type { LinePart, ProgressLine } from './progressLine';
@@ -84,17 +85,39 @@ function Fact({
   );
 }
 
+/** The words, and on a phone their short form where it differs */
+function Words({ part }: Readonly<{ part: LinePart }>) {
+  if (!part.short) {
+    return part.text;
+  }
+  return (
+    <>
+      <span className="@max-md:hidden">{part.text}</span>
+      <span className="hidden @max-md:inline">{part.short}</span>
+    </>
+  );
+}
+
 function PartText({ part }: Readonly<{ part: LinePart }>) {
   if (!part.icon) {
-    return part.text;
+    return <Words part={part} />;
   }
   return (
     <span className={WITH_ICON}>
       {PART_ICON[part.kind]}
-      <span>{part.text}</span>
+      <span>
+        <Words part={part} />
+      </span>
     </span>
   );
 }
+
+/**
+ * The binge day's tail keeps one place in the line: B swaps "all 10 out
+ * Fri Dec 18" and the quiet "Waiting for all 10" in it (the shared swap)
+ */
+const isTail = (part: LinePart) =>
+  part.kind === 'allOut' || part.kind === 'waiting';
 
 const PERCENT = cn('whitespace-nowrap', TEXT, 'font-medium text-white/80');
 
@@ -130,10 +153,16 @@ export function LineFacts({ line }: Readonly<{ line: ProgressLine }>) {
     <span aria-hidden="true" className={FACTS}>
       {line.parts.map((part, index) => (
         <Fact
-          key={part.kind}
+          key={isTail(part) ? 'tail' : part.kind}
           separator={index === 0 ? FIRST_SEPARATOR : SEPARATOR}
         >
-          <PartText part={part} />
+          {isTail(part) ? (
+            <MarkSwap swapKey={part.kind}>
+              <PartText part={part} />
+            </MarkSwap>
+          ) : (
+            <PartText part={part} />
+          )}
         </Fact>
       ))}
     </span>

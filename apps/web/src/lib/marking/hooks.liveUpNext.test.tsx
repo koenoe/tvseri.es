@@ -5,6 +5,8 @@ import type { UpNextItem } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { bingeUrl } from '@/lib/series/airingBingeClient';
+import { primeJson } from '@/lib/series/useCachedJson';
 import { useLiveUpNext } from './hooks';
 import MarkingProvider, { useMarkingStoreApi } from './MarkingProvider';
 import type { SeriesSeed } from './types';
@@ -100,6 +102,8 @@ describe('useLiveUpNext: only its own shows re-render it', () => {
 
 describe('useLiveUpNext: B on a tile folds the show out', () => {
   it('leaves while it waits for the full season, and comes back on Undo', () => {
+    // the binge day its Remote read
+    primeJson(bingeUrl(7), { count: 3, date: null, season: 1 });
     const { result } = renderHook(
       () => ({
         live: useLiveUpNext(ITEMS),
@@ -111,7 +115,6 @@ describe('useLiveUpNext: B on a tile folds the show out', () => {
       result.current.store.getState().seed(
         {
           ...seedOf(7),
-          binge: { count: 3, date: null, season: 1 },
           status: {
             isFavorited: false,
             isWatchlisted: false,

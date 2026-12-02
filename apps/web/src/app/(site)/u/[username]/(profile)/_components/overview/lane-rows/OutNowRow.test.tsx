@@ -75,4 +75,16 @@ describe('OutNowRow', () => {
     expect(eye.getAttribute('aria-pressed')).toBe('false');
     expect(animate).not.toHaveBeenCalled();
   });
+
+  it('says a season cut short by a cancellation is complete, cancelled', () => {
+    render(
+      <MarkingProvider>
+        <OutNowRow
+          item={{ ...season, cancelled: true }}
+          now={Date.UTC(2026, 10, 21)}
+        />
+      </MarkingProvider>,
+    );
+    expect(screen.getByText('Full season · cancelled')).toBeTruthy();
+  });
 });

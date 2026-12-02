@@ -6,15 +6,14 @@ import { useMemo, useState } from 'react';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { showToast } from '@/components/ui/toast/showToast';
-import { markedMessage, waitMessage } from '@/lib/marking/copy';
+import { markedMessage } from '@/lib/marking/copy';
 import type { AiringBinge } from '@/lib/series/binge';
+import { waitToast } from '@/lib/series/bingeCopy';
 
 import type { RemoteMarking, UseRemoteMarking } from '../marking';
 import type { EpisodeRef, ListStatus, MarkingList } from '../types';
 
 type FakeConfig = Readonly<{
-  /** The airing season to wait out (the seed route's); none by default */
-  binge?: AiringBinge | null;
   /** Milliseconds each request takes. */
   delayMs?: () => number;
   /** The last aired episode of `nextEpisode`'s season: marking it ends the run. */
@@ -106,7 +105,7 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
             showToast({
               action: { label: 'Undo', onClick: () => {} },
               id: 'marking',
-              title: waitMessage(title, binge),
+              title: waitToast(title, binge),
             });
           }
         },
@@ -120,11 +119,7 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
             setListPending((pending) => ({ ...pending, [list]: false })),
           );
         },
-        wait: {
-          binge: config.binge ?? null,
-          pending: waitPending,
-          stored,
-        },
+        wait: { pending: waitPending, stored, unavailable: false },
       }),
       [listPending, lists, next, stored, waitPending],
     );

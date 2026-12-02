@@ -113,8 +113,15 @@ export const NAV_BUTTON =
   'relative inline-flex items-center justify-center rounded-10 bg-white/6 text-white/85 transition-[scale,background-color,color] duration-[150ms,100ms,100ms] ease-out after:absolute after:-inset-0.5 not-disabled:hover:bg-white/10 not-disabled:hover:text-white not-disabled:active:scale-96 max-md:after:-inset-x-1 max-md:after:-inset-y-[5px]';
 
 /**
- * A held episode (the owner waits for its season in full): its poster or
- * dot grey and dimmed, a filter on what is painted already. Never alone:
+ * A held episode (the owner waits for its season in full): its poster
+ * grey and dimmed, a filter on what is painted already. Never alone:
  * the legend and the day's name say it in words.
  */
 export const HELD = 'grayscale opacity-45';
+
+/**
+ * A held episode's mark (the phone's dot, the legend's swatch): a hollow
+ * ring, not a fill, so grey is never the only cue; white/60 keeps it over
+ * 3:1 on the panel (WCAG 1.4.11)
+ */
+export const HELD_MARK = 'shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.6)]';

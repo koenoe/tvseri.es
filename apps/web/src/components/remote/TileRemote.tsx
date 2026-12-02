@@ -8,22 +8,23 @@ import { smallKeys } from './keys';
 import { useRemoteMarking } from './marking';
 import type { RemotePlacement } from './place';
 import Remote from './Remote';
-import SeasonSection from './SeasonSection';
+import SeasonSection, { type SeasonSectionProps } from './SeasonSection';
 import SmallKeys from './SmallKeys';
 import type { RemoteEpisode } from './types';
 import type { RemoteMount } from './useRemoteMount';
 
-type KeysProps = Readonly<{
-  /** Titles and stills for the big key: the tile's season. */
-  episodes?: ReadonlyArray<RemoteEpisode>;
-  /** Edit watch history: the show page's sheet on the tile's season. */
-  historyHref: string;
-  /** On a hidden show: H is latched and brings it back (the Library's Hidden shelf). */
-  hidden?: boolean;
-  /** After Hide (or Unhide on a hidden show): animate the tile out. */
-  onHide?: () => void;
-  seriesId: number;
-}>;
+type KeysProps = SeasonSectionProps &
+  Readonly<{
+    /** Titles and stills for the big key: the tile's season. */
+    episodes?: ReadonlyArray<RemoteEpisode>;
+    /** Edit watch history: the show page's sheet on the tile's season. */
+    historyHref: string;
+    /** On a hidden show: H is latched and brings it back (the Library's Hidden shelf). */
+    hidden?: boolean;
+    /** After Hide (or Unhide on a hidden show): animate the tile out. */
+    onHide?: () => void;
+    seriesId: number;
+  }>;
 
 export type TileRemoteProps = KeysProps &
   RemoteMount &
@@ -45,16 +46,17 @@ const MODELS = smallKeys('tile', null);
 const HIDDEN_MODELS = smallKeys('tile', null, { hidden: true });
 
 function TileKeys({
+  binge,
   episodes = NO_EPISODES,
   hidden = false,
   historyHref,
+  mayWait,
   onHide,
   seriesId,
   seriesName,
 }: KeysProps & Readonly<{ seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
   const models = hidden ? HIDDEN_MODELS : MODELS;
-  const { binge } = marking.wait;
   return (
     <>
       <BigKey
@@ -69,14 +71,14 @@ function TileKeys({
         models={models}
         onHide={onHide}
       />
-      {binge ? (
-        <SeasonSection
-          binge={binge}
-          keepOpen={false}
-          marking={marking}
-          seriesName={seriesName}
-        />
-      ) : null}
+      <SeasonSection
+        binge={binge}
+        keepOpen={false}
+        marking={marking}
+        mayWait={mayWait}
+        seriesId={seriesId}
+        seriesName={seriesName}
+      />
     </>
   );
 }

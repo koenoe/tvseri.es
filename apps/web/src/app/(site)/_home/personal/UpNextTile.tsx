@@ -15,6 +15,7 @@ import {
 import useUpNextTitle from '@/lib/marking/useUpNextTitle';
 import { isPlainClick } from '@/lib/navigation/isPlainClick';
 import { holdModalOrigin } from '@/lib/navigation/modalOrigin';
+import { upNextWait } from '@/lib/profile/upNextWait';
 import episodePath from '@/lib/routing/episodePath';
 import showPath from '@/lib/routing/showPath';
 import { prefetchEpisode } from '@/lib/series/useEpisodeData';
@@ -70,8 +71,10 @@ function UpNextTile({ finishing, item: liveItem, now, show }: Props) {
   );
   const factLines = ownerFacts(item, now);
   const facts = <UpNextFacts facts={factLines} />;
+  const wait = upNextWait(item);
   const action = (
     <RowRemote
+      {...wait}
       className={CONTINUE_REMOTE}
       iconSize={22}
       season={item.season}

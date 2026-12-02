@@ -39,10 +39,10 @@ export type RemoteMarking = Readonly<{
 
 /** Wait for the full season as the Remote's B reads it */
 export type RemoteWait = Readonly<{
-  /** The airing season to wait out (the seed route's), when the page passes none */
-  binge: AiringBinge | null | undefined;
-  /** The stored wait; undefined while the viewer's prefs are unknown */
+  /** The stored wait; undefined while the viewer's prefs load */
   stored: WaitSeason | null | undefined;
+  /** The viewer's prefs didn't load (the status read failed): B can't say */
+  unavailable: boolean;
   /** The write is on its way */
   pending: boolean;
 }>;
@@ -75,8 +75,11 @@ const waitOf = (seriesId: number) => (state: MarkingStore) => {
   return view?.prefs ? (view.prefs.waitSeason ?? null) : undefined;
 };
 
-const bingeOf = (seriesId: number) => (state: MarkingStore) =>
-  state.series[seriesId]?.view.binge;
+/** Seeded, but without the viewer's prefs: their read failed */
+const prefsFailedOf = (seriesId: number) => (state: MarkingStore) => {
+  const view = state.series[seriesId]?.view;
+  return view !== undefined && (view.unavailable === true || !view.prefs);
+};
 
 const listPendingOf =
   (seriesId: number, list: MarkingList) => (state: MarkingStore) =>
@@ -102,11 +105,11 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
     listPendingOf(seriesId, 'watchlist'),
   );
   const stored = useMarkingStore(waitOf(seriesId));
-  const binge = useMarkingStore(bingeOf(seriesId));
+  const unavailable = useMarkingStore(prefsFailedOf(seriesId));
   const waitPending = useMarkingStore(waitPendingOf(seriesId));
   const wait = useMemo<RemoteWait>(
-    () => ({ binge, pending: waitPending, stored }),
-    [binge, stored, waitPending],
+    () => ({ pending: waitPending, stored, unavailable }),
+    [stored, unavailable, waitPending],
   );
   const status = useMemo<ListStatus>(
     () => ({ isFavorited: favorites.isOn, isWatchlisted: watchlist.isOn }),

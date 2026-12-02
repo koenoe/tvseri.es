@@ -14,6 +14,7 @@ import { handOverToNextRow } from './rowFocus';
  */
 export const ROW_GAPS = {
   '2.5': { list: 'gap-2.5', pull: '-mt-2.5', push: 'pt-2.5' },
+  '3': { list: 'gap-3', pull: '-mt-3', push: 'pt-3' },
   '3.5': { list: 'gap-3.5', pull: '-mt-3.5', push: 'pt-3.5' },
   '5': { list: 'gap-5', pull: '-mt-5', push: 'pt-5' },
 } as const;

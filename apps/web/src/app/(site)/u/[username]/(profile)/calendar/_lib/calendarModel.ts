@@ -30,7 +30,7 @@ export type DayTicket = Readonly<{
   ticket: GridTicket;
   /**
    * A held episode: the owner waits for its season in full (grey on its
-   * day); the season's binge day (`allOut`) is not held
+   * day); the season's binge day (its ticket's `waiting`) is not held
    */
   held: boolean;
 }>;
@@ -64,7 +64,7 @@ export type CalendarDayModel = Readonly<{
 export type DayMark = 'premiere' | 'finale' | null;
 
 const isHeld = (show: CalendarShow, ticket: GridTicket) =>
-  show.waiting?.season === ticket.season && ticket.allOut === undefined;
+  show.waiting?.season === ticket.season && ticket.waiting === undefined;
 
 export type CalendarModel = Readonly<{
   today: string;
@@ -202,7 +202,14 @@ function countTickets(tickets: ReadonlyArray<GridTicket>): Counts {
   return { episodes, finales, premieres, shows: shows.size };
 }
 
-/** "4 shows · 3 premieres", "1 show · 6 episodes · 1 premiere" */
+/** "all of Tulsa King S4 out": a binge day of a season the owner waits for */
+const allOutOf = ({ show, ticket }: DayTicket) =>
+  ticket.waiting ? `all of ${show.title} S${ticket.season} out` : '';
+
+/**
+ * "4 shows · 3 premieres", "1 show · 6 episodes · 1 premiere", and on a
+ * binge day "1 show · 1 finale · all of Tulsa King S4 out"
+ */
 export function daySummary(day: CalendarDayModel): string {
   const counts = countTickets(day.tickets.map(({ ticket }) => ticket));
   return [
@@ -210,6 +217,7 @@ export function daySummary(day: CalendarDayModel): string {
     counts.episodes > counts.shows ? plural(counts.episodes, 'episode') : '',
     counts.premieres ? plural(counts.premieres, 'premiere') : '',
     counts.finales ? plural(counts.finales, 'finale') : '',
+    ...day.tickets.map(allOutOf),
   ]
     .filter(Boolean)
     .join(' · ');

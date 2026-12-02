@@ -1,6 +1,7 @@
 import {
   EpisodeCodeSchema,
   type LibraryIds,
+  type WaitSeason,
   WatchSourceSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
@@ -57,13 +58,7 @@ const WaitSeasonSchema = v.object({
   at: v.number(),
   season: v.number(),
   until: v.nullable(v.string()),
-});
-
-const BingeSchema = v.object({
-  count: v.number(),
-  date: v.nullable(v.string()),
-  season: v.number(),
-});
+} satisfies Entries<WaitSeason>);
 
 const StatusSchema = v.object({
   isFavorited: v.boolean(),
@@ -83,7 +78,6 @@ const StatusSchema = v.object({
 
 /** `GET /api/me/series/:id` */
 export const SeriesSeedSchema: v.GenericSchema<unknown, SeriesSeed> = v.object({
-  binge: v.optional(v.nullable(BingeSchema)),
   fetchedAt: v.optional(v.number()),
   seasons: v.array(SeasonSchema),
   seriesId: v.number(),

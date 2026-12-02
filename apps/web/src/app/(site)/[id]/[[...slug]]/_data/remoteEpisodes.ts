@@ -6,7 +6,7 @@ import { nextEpisode } from '@/lib/marking/progress';
 import { seedToBase } from '@/lib/marking/state';
 import type { SeriesSeed } from '@/lib/marking/types';
 
-import { loadSeasonEpisodes } from './loaders';
+import { loadSeasonEpisodes } from '@/lib/series/loaders';
 
 /**
  * The big key's titles and stills (the Remote): the viewer's Next up season

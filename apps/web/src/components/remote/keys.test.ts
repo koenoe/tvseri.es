@@ -261,7 +261,7 @@ describe('waitKey: B, Wait for the full season', () => {
 
   it('offers the wait with the day all of it is out', () => {
     expect(
-      waitKey({ binge: BINGE, held: null, pending: false, state: 'ready' }),
+      waitKey({ binge: BINGE, pending: false, state: 'ready', waiting: null }),
     ).toEqual({
       checked: false,
       disabled: false,
@@ -272,7 +272,7 @@ describe('waitKey: B, Wait for the full season', () => {
 
   it('latched: the label flips and says when it is back', () => {
     expect(
-      waitKey({ binge: BINGE, held: WAIT, pending: false, state: 'ready' }),
+      waitKey({ binge: BINGE, pending: false, state: 'ready', waiting: WAIT }),
     ).toMatchObject({
       checked: true,
       label: 'Waiting for the full season',
@@ -283,7 +283,7 @@ describe('waitKey: B, Wait for the full season', () => {
   it('says where the day moved from when TMDB moved it', () => {
     const moved = { ...BINGE, date: '2026-12-25' };
     expect(
-      waitKey({ binge: moved, held: WAIT, pending: false, state: 'ready' })
+      waitKey({ binge: moved, pending: false, state: 'ready', waiting: WAIT })
         .meta,
     ).toBe('Back Fri Dec 25 · moved from Dec 18');
   });
@@ -291,32 +291,61 @@ describe('waitKey: B, Wait for the full season', () => {
   it('an end not dated yet', () => {
     const undated = { ...BINGE, date: null };
     expect(
-      waitKey({ binge: undated, held: null, pending: false, state: 'ready' })
+      waitKey({ binge: undated, pending: false, state: 'ready', waiting: null })
         .meta,
     ).toBe('All out: no date yet · back when the last one airs');
     expect(
       waitKey({
         binge: undated,
-        held: { ...WAIT, until: null },
         pending: false,
         state: 'ready',
+        waiting: { ...WAIT, until: null },
       }).meta,
     ).toBe('Back in Up next when the last one airs');
   });
 
+  it('checking while the binge day loads; quiet when the prefs didn’t load', () => {
+    expect(
+      waitKey({
+        binge: undefined,
+        pending: false,
+        state: 'ready',
+        waiting: null,
+      }),
+    ).toEqual({
+      checked: false,
+      disabled: true,
+      label: 'Wait for the full season',
+      meta: 'Checking…',
+    });
+    expect(
+      waitKey({
+        binge: BINGE,
+        pending: false,
+        state: 'unavailable',
+        waiting: null,
+      }),
+    ).toMatchObject({ disabled: true, meta: 'Your progress didn’t load' });
+  });
+
   it('pending, checking and signed out', () => {
     expect(
-      waitKey({ binge: BINGE, held: null, pending: true, state: 'ready' }),
+      waitKey({ binge: BINGE, pending: true, state: 'ready', waiting: null }),
     ).toMatchObject({ disabled: false, meta: 'Saving…' });
     expect(
-      waitKey({ binge: BINGE, held: null, pending: false, state: 'loading' }),
+      waitKey({
+        binge: BINGE,
+        pending: false,
+        state: 'loading',
+        waiting: null,
+      }),
     ).toMatchObject({ disabled: true, meta: 'Checking…' });
     expect(
       waitKey({
         binge: BINGE,
-        held: null,
         pending: false,
         state: 'signed-out',
+        waiting: null,
       }),
     ).toMatchObject({
       checked: false,

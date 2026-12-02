@@ -295,17 +295,11 @@ function createStoreOf() {
       ) {
         return;
       }
-      // The binge day is a show fact only some seeds carry (the seed
-      // route's): a seed without it keeps the one the store has
-      const base = seedToBase(seed);
-      const binge = current?.base.binge;
       set({
         series: {
           ...get().series,
           [seed.seriesId]: entry(
-            base.binge === undefined && binge !== undefined
-              ? { ...base, binge }
-              : base,
+            seedToBase(seed),
             current?.pending ?? [],
             seedKey,
             fetchedAt,

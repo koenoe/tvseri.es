@@ -106,7 +106,9 @@ export default function Ticket({
     'truncate text-caption font-medium',
     text.kind === 'finale' ? 'text-cyan' : 'text-pink-light',
   );
-  const dateLine = ticketDateLine(item.onWatchlist || item.waiting === true);
+  const dateLine = ticketDateLine(
+    item.onWatchlist || item.waiting !== undefined,
+  );
   return (
     <TileLink className={TICKET_CLASS} href={href}>
       <span className={stub}>

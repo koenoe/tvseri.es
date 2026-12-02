@@ -4,25 +4,49 @@ import { useCallback, useId } from 'react';
 
 import { bingeGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import { useIsSignedIn } from '@/lib/marking/hooks';
-import { type AiringBinge, heldIn } from '@/lib/series/binge';
+import { useAiringBinge } from '@/lib/series/airingBingeClient';
+import { type AiringBinge, waitingIn } from '@/lib/series/binge';
 
 import KeyButton from './KeyButton';
 import KeyRow from './KeyRow';
-import { waitKey } from './keys';
+import { type WaitKeyInput, waitKey } from './keys';
 import type { RemoteMarking } from './marking';
 import SectionHead from './SectionHead';
 
-type Props = Readonly<{
-  binge: AiringBinge;
-  marking: RemoteMarking;
-  /** Names the show in the toast ("Tulsa King waits for all 10") */
-  seriesName: string;
+export type SeasonSectionProps = Readonly<{
   /**
-   * The show page stays open after B, as for F and W; a tile closes at
-   * once, as Hide does, and its row folds out
+   * The season to wait out, when the page has it (the show page, a lane's
+   * item); undefined: read when the Remote opens
    */
-  keepOpen: boolean;
+  binge?: AiringBinge | null;
+  /**
+   * The show may have one (it airs): its slot is kept while the binge day
+   * loads, so the Remote doesn't grow when it lands
+   */
+  mayWait?: boolean;
 }>;
+
+type Props = SeasonSectionProps &
+  Readonly<{
+    marking: RemoteMarking;
+    seriesId: number;
+    /** Names the show in the toast ("Tulsa King waits for all 10") */
+    seriesName: string;
+    /**
+     * The show page stays open after B, as for F and W; a tile closes at
+     * once, as Hide does, and its row folds out
+     */
+    keepOpen: boolean;
+  }>;
+
+const stateOf = (
+  signedIn: boolean | undefined,
+  wait: RemoteMarking['wait'],
+): WaitKeyInput['state'] => {
+  if (signedIn === false) return 'signed-out';
+  if (wait.unavailable) return 'unavailable';
+  return wait.stored === undefined ? 'loading' : 'ready';
+};
 
 /**
  * The Remote's Season section, while a season airs weekly: "Season 4 ·
@@ -30,27 +54,36 @@ type Props = Readonly<{
  * the full season). One way to act, the same on the show page and tiles.
  */
 export default function SeasonSection({
-  binge,
+  binge: given,
   keepOpen,
   marking,
+  mayWait = false,
+  seriesId,
   seriesName,
 }: Props) {
   const noteId = useId();
   const signedIn = useIsSignedIn();
+  const read = useAiringBinge(seriesId, given === undefined);
+  const binge = given === undefined ? read : given;
   const { setWait, wait } = marking;
-  const held = heldIn(binge, wait.stored);
-  const state =
-    signedIn === false
-      ? 'signed-out'
-      : wait.stored === undefined
-        ? 'loading'
-        : 'ready';
-  const model = waitKey({ binge, held, pending: wait.pending, state });
-  const latched = held !== null;
+  const waiting = waitingIn(binge, wait.stored);
+  const latched = waiting !== null;
   const toggle = useCallback(() => {
-    setWait(binge, seriesName, !latched);
+    if (binge) {
+      setWait(binge, seriesName, !latched);
+    }
   }, [binge, latched, seriesName, setWait]);
-  const title = `Season ${binge.season}`;
+  // none to wait out; while it loads, only a show that may have one keeps the slot
+  if (binge === null || (binge === undefined && !mayWait)) {
+    return null;
+  }
+  const model = waitKey({
+    binge,
+    pending: wait.pending,
+    state: stateOf(signedIn, wait),
+    waiting,
+  });
+  const title = binge ? `Season ${binge.season}` : 'Season';
   return (
     <>
       <SectionHead
@@ -71,6 +104,7 @@ export default function SeasonSection({
           meta={model.meta}
           onSelect={toggle}
           pending={wait.pending}
+          shape="wide"
         />
       </KeyRow>
     </>

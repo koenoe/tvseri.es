@@ -6,7 +6,7 @@ const { loadSeasonEpisodes } = vi.hoisted(() => ({
   loadSeasonEpisodes: vi.fn(),
 }));
 
-vi.mock('./loaders', () => ({ loadSeasonEpisodes }));
+vi.mock('@/lib/series/loaders', () => ({ loadSeasonEpisodes }));
 
 const { loadRemoteEpisodes } = await import('./remoteEpisodes');
 

@@ -106,6 +106,8 @@ export default function CatchingUpRow({
             </MetaRow>
           </div>
           <RowRemote
+            // a season coming or just out: B's slot is kept
+            mayWait={item.runway !== null}
             season={season}
             seriesId={item.seriesId}
             slug={item.slug}

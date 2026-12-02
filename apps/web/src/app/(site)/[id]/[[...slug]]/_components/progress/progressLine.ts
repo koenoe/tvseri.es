@@ -10,12 +10,14 @@ import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
 import { airedRegularEpisodes, toPercentage } from '@/lib/marking/progress';
 import type { SeriesBase, SeriesMarks } from '@/lib/marking/types';
 import type { AiringBinge } from '@/lib/series/binge';
+import { allOutText, waitingText } from '@/lib/series/bingeCopy';
 
 import { episodeMap, isPlainFill, type Run, totalOf } from './progressMap';
 
 /**
- * One fact of the line, the same words at every width; `icon`: drawn with
- * its small line icon (the line with skips).
+ * One fact of the line, the same words at every width but the binge day's
+ * (`short`: a phone drops its weekday); `icon`: drawn with its small line
+ * icon (the line with skips, the wait).
  */
 export type LinePart = Readonly<{
   kind:
@@ -30,6 +32,8 @@ export type LinePart = Readonly<{
     /** "Waiting for all 10 · Fri Dec 18": the viewer waits for the full season */
     | 'waiting';
   text: string;
+  /** The words on a phone, when they differ ("all 10 out Dec 18") */
+  short?: string;
   icon: boolean;
 }>;
 
@@ -93,8 +97,8 @@ type Options = Readonly<{
   nextAirDate: string | null;
   /** The airing season to wait out and its binge day (the page's) */
   binge?: AiringBinge | null;
-  /** The viewer waits for it (`heldIn`): the quiet text in place of the drip */
-  held?: WaitSeason | null;
+  /** The viewer waits for it (`waitingIn`): the quiet text in place of the drip */
+  waiting?: WaitSeason | null;
 }>;
 
 /**
@@ -115,13 +119,31 @@ function minutesOf(
   return minutesFor(refs, runtimes, null) ?? 0;
 }
 
-/** "Waiting for all 10 · Fri Dec 18" (no date yet: "Waiting for all 10") */
-const waitingPart = (count: number, day: string): LinePart =>
-  linePart(
-    'waiting',
-    day ? `Waiting for all ${count} · ${day}` : `Waiting for all ${count}`,
-    true,
-  );
+/** The binge day's tail: "all 10 out Fri Dec 18", or the quiet wait */
+function bingePart(binge: AiringBinge, waiting: boolean): LinePart | null {
+  if (waiting) {
+    return {
+      icon: true,
+      kind: 'waiting',
+      short: waitingText(binge, true),
+      text: waitingText(binge),
+    };
+  }
+  const text = allOutText(binge);
+  const short = allOutText(binge, true);
+  return text && short
+    ? {
+        icon: false,
+        kind: 'allOut',
+        short: lowerFirst(short),
+        text: lowerFirst(text),
+      }
+    : null;
+}
+
+/** "All 10 out" in the middle of a line: "all 10 out" */
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLowerCase() + text.slice(1);
 
 /** A fact of the line, with its small icon or plain */
 const linePart = (
@@ -194,20 +216,17 @@ export function progressLine(
   const withSkips = skipped > 0;
 
   const counts = countParts(watched, skipped, total);
-  const { binge, held } = options;
-  const allOutDay = binge?.date ? formatAirWeekdayDate(binge.date) : '';
-  const waiting = binge && held ? waitingPart(binge.count, allOutDay) : null;
-  const tail = waiting
-    ? [waiting]
+  const { binge } = options;
+  const waitingPart = binge && options.waiting ? bingePart(binge, true) : null;
+  const tail = waitingPart
+    ? [waitingPart]
     : isAiring
       ? [
           left.length > 0
             ? linePart('toWatch', `${left.length} to watch`)
             : null,
           linePart('next', `next ${nextAirDay}`, withSkips),
-          binge && allOutDay
-            ? linePart('allOut', `all ${binge.count} out ${allOutDay}`)
-            : null,
+          binge ? bingePart(binge, false) : null,
         ]
       : [
           minutesLeft > 0
@@ -224,7 +243,7 @@ export function progressLine(
     : `${percent} watched: ${watched} of ${total}`;
   const airDate = spokenAirDate(options.nextAirDate ?? '');
   const allOutSpoken = binge?.date ? spokenAirDate(binge.date) : '';
-  const spoken = waiting
+  const spoken = waitingPart
     ? [spokenCounts, `waiting for all ${binge?.count}`, allOutSpoken || null]
     : [
         spokenCounts,

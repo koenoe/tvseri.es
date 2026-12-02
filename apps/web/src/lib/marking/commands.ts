@@ -7,6 +7,7 @@ import {
 } from '@tvseri.es/schemas';
 
 import type { AiringBinge } from '@/lib/series/binge';
+import { waitToast } from '@/lib/series/bingeCopy';
 import { sourceName } from '@/lib/watchSource/look';
 
 import {
@@ -46,7 +47,6 @@ import {
   unmarkedRunMessage,
   unskippedMessage,
   WHOLE_SHOW,
-  waitMessage,
 } from './copy';
 import { culminationOf } from './culmination';
 import {
@@ -84,7 +84,7 @@ import {
   type Undoable,
 } from './toasts';
 import type { EpisodeCode, MarkingOp, SeriesBase, WatchRecord } from './types';
-import { waitEndedBy } from './wait';
+import { waitEndedBy, waitRestoredBy } from './wait';
 import { toMarkWhen, type WhenChoice } from './when';
 
 /** The boundaries of the command layer; `useMarking` passes the real ones. */
@@ -334,7 +334,12 @@ export function createMarkingCommands(deps: MarkingDeps) {
     if (!current) {
       return;
     }
-    const ops = restoreOps(prior, current, codes);
+    // A mark that ended the wait for the full season puts it back with it
+    const restored = waitRestoredBy(prior, current);
+    const ops = [
+      ...restoreOps(prior, current, codes),
+      ...(restored ? [restored] : []),
+    ];
     if (ops.length > 0) {
       void runOps(seriesId, ops);
     }
@@ -1074,7 +1079,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
                   void save(prior);
                 },
               },
-              title: waitMessage(title, binge),
+              title: waitToast(title, binge),
             });
           }
         });

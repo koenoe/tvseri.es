@@ -5,9 +5,10 @@ import { memo } from 'react';
 
 import LaneRow from '@/components/lane-row/LaneRow';
 import RowRemote from '@/components/remote/RowRemote';
-import { clockGlyph } from '@/components/ui/icon/glyphs';
+import { bingeGlyph, clockGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import cn from '@/lib/cn';
+import { bingeRowFact, upNextWait } from '@/lib/profile/upNextWait';
 
 import {
   CONTINUE_REMOTE,
@@ -58,14 +59,22 @@ function InProgressRow({
   ) : (
     <span className={LANE_POSTER_EMPTY} />
   );
-  const facts = finish ? (
+  // An airing weekly season says its drip ("7 of 10 out · all out Dec 18")
+  const drip = bingeRowFact(item);
+  const facts = drip ? (
+    <MetaItem icon={bingeGlyph} iconSize={12} shrink title={drip}>
+      {drip}
+    </MetaItem>
+  ) : finish ? (
     <MetaItem icon={clockGlyph} iconSize={12} shrink title={finish}>
       {short}
       <span className="max-md:hidden"> the season</span>
     </MetaItem>
   ) : null;
+  const wait = upNextWait(item);
   const remote = (
     <RowRemote
+      {...wait}
       className={REMOTE}
       season={item.season}
       seriesId={item.seriesId}

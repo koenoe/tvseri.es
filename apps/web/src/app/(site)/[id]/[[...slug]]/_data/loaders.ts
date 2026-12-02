@@ -24,12 +24,12 @@ import {
   toCastPerson,
   toCastStack,
 } from '@/lib/series/castAndCrew';
-import { loadSeries, loadSeriesCredits } from '@/lib/series/loaders';
-
 import {
-  type ShowSeasonEpisodes,
-  toShowSeasonEpisodes,
-} from '@/lib/series/seasonEpisodes';
+  loadSeasonEpisodes,
+  loadSeries,
+  loadSeriesCredits,
+} from '@/lib/series/loaders';
+import type { ShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
 
 /**
  * The show page's own cached reads, trimmed to what the page draws inside
@@ -93,33 +93,6 @@ export async function loadCast(
     peopleCount: countPeople(creators, cast, credits?.crew ?? []),
     stack: toCastStack(cast),
   };
-}
-
-/**
- * `GET /series/:id/season/:n`, trimmed inside the cache to what the page's
- * client parts read: the one cached read of a season's episodes for the
- * wall (shell and viewer hole), the Remote's titles and stills, and the
- * season route the client parts load other seasons from. Null when the API
- * doesn't know the season; `Unavailable` (the short `unavailable` life) on an
- * outage, so a prerender never fails on one.
- */
-export async function loadSeasonEpisodes(
-  seriesId: number,
-  seasonNumber: number,
-): Promise<ShowSeasonEpisodes | null | Unavailable> {
-  'use cache';
-  cacheTag(tags.series(seriesId));
-  const season = await tryApi(() =>
-    apiFetch<Season>('/series/:id/season/:season', {
-      notFound: 'null',
-      params: { id: seriesId, season: seasonNumber },
-    }),
-  );
-  cacheLifeFor('short', season);
-  if (isUnavailable(season)) {
-    return season;
-  }
-  return season ? toShowSeasonEpisodes(season) : null;
 }
 
 /**

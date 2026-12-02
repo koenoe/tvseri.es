@@ -1,7 +1,11 @@
-import { type ComingUpItem, episodeCode } from '@tvseri.es/schemas';
+import {
+  type ComingUpItem,
+  episodeCode,
+  type TicketWaiting,
+} from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
-import { formatMonthDay } from '@/lib/format/calendarDay';
 import { countdownOf, stubUnit } from '@/lib/format/countdown';
+import { allOutLabel, movedFromText } from '@/lib/series/bingeCopy';
 
 /**
  * The ticket stub: "2 DAYS", "3 WEEKS", "4 MONTHS" (the shared `countdownOf`
@@ -77,16 +81,15 @@ export function ticketText(
       note: several ?? release ?? back,
     };
   }
-  if (item.kind === 'season-finale' && item.waiting && item.allOut) {
+  const { waiting } = item;
+  if (item.kind === 'season-finale' && waiting?.count) {
     // Waiting for the full season: the label slot (never dropped) answers
     // when all of it is out; the note drops first on a phone
     return {
       badge,
       kind: 'finale',
-      label: `All ${item.allOut} out`,
-      note: item.movedFrom
-        ? `Moved from ${formatMonthDay(`${item.movedFrom}T00:00:00Z`)}`
-        : 'Season finale',
+      label: allOutLabel(waiting.count),
+      note: waitingNote(waiting),
     };
   }
   if (item.kind === 'season-finale') {
@@ -94,6 +97,14 @@ export function ticketText(
   }
   return { badge, kind: 'episode', label: null, note: several ?? release };
 }
+
+/** A waiting ticket's note: its drops, where TMDB moved its day from, else the finale */
+const waitingNote = (waiting: TicketWaiting) => {
+  if (waiting.parts) {
+    return `In ${waiting.parts} parts`;
+  }
+  return waiting.movedFrom ? movedFromText(waiting.movedFrom) : 'Season finale';
+};
 
 /** Whole months between finishing a show and its return */
 export function monthsBetween(from: number, to: string): number {

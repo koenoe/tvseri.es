@@ -1,7 +1,7 @@
 'use client';
 
 import { episodeCode } from '@tvseri.es/schemas';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { useToastShowing } from '@/components/ui/toast/toastShowing';
 import { useSeriesAnswer, useSeriesView } from '@/lib/marking/hooks';
@@ -13,22 +13,46 @@ import {
 import type { SeriesBase } from '@/lib/marking/types';
 
 import { progressPercent, type TileView } from '@/lib/profile/tileView';
+import { knownBinge } from '@/lib/series/airingBingeClient';
+import { type AiringBinge, waitingIn } from '@/lib/series/binge';
+import { libraryWaiting } from '@/lib/series/bingeCopy';
+import { subscribeCachedJson } from '@/lib/series/useCachedJson';
+
+/**
+ * Whether the tile waits for the full season now: by the binge day the tab
+ * read (B on its Remote), else as the server read it while the store still
+ * has the wait
+ */
+const waitsNow = (
+  tile: TileView,
+  view: SeriesBase,
+  binge: AiringBinge | null | undefined,
+) =>
+  binge === undefined
+    ? tile.waiting !== undefined && Boolean(view.prefs?.waitSeason)
+    : waitingIn(binge, view.prefs?.waitSeason) !== null;
 
 /**
  * A Watching tile as the marking store has the show once the Remote seeded
- * it (pure): the next code, what is left, the progress line. `airing`
- * keeps the server's "new · airing" wording.
+ * it (pure): the next code, what is left (or Waiting, B in this tab), the
+ * progress line. `airing` keeps the server's "new · airing" wording.
  */
-export function liveWatchingTile(tile: TileView, view: SeriesBase): TileView {
+export function liveWatchingTile(
+  tile: TileView,
+  view: SeriesBase,
+  binge?: AiringBinge | null,
+): TileView {
   const progress = seriesProgress(view);
   const next = nextEpisode(view);
   const total = view.seasons
     .filter((season) => season.seasonNumber > 0)
     .reduce((sum, season) => sum + season.episodeCount, 0);
-  const airing = tile.meta[0]?.text.endsWith('airing') ?? false;
+  const airing =
+    tile.airing === true || (tile.meta[0]?.text.endsWith('airing') ?? false);
   // What is left: aired, neither watched nor skipped (the server's toWatch)
-  const text =
-    progress.left === 0
+  const text = waitsNow(tile, view, binge)
+    ? libraryWaiting(binge?.date ?? tile.waiting?.date ?? null)
+    : progress.left === 0
       ? 'Up to date'
       : airing
         ? `${progress.left} new · airing`
@@ -61,9 +85,15 @@ export function useLiveWatchingTile(
   onFinished: (marked: boolean) => void,
 ): TileView {
   const view = useSeriesView(tile.id);
+  // the binge day its Remote read (B), so Waiting shows at once
+  const binge = useSyncExternalStore(
+    subscribeCachedJson,
+    () => knownBinge(tile.id),
+    () => undefined,
+  );
   const live = useMemo(
-    () => (enabled && view ? liveWatchingTile(tile, view) : tile),
-    [enabled, tile, view],
+    () => (enabled && view ? liveWatchingTile(tile, view, binge) : tile),
+    [binge, enabled, tile, view],
   );
   // Finished as the lists have it (skipped counts as done): it leaves Watching
   const complete = Boolean(enabled && view && seriesProgress(view).isFinished);

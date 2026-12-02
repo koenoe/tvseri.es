@@ -1,19 +1,20 @@
 import type { Episode, WaitSeason } from '@tvseri.es/schemas';
-import { allOutDay, bingeDayOf, isOver } from '@tvseri.es/utils';
+import {
+  allOutOf,
+  type BingeDay,
+  bingeDayOf,
+  isOver,
+  waitingSeason,
+} from '@tvseri.es/utils';
 
 /**
  * The season a member can wait out in full now, and its binge day: what
  * the Remote's B, the progress line's tail and the season header read
  */
-export type AiringBinge = Readonly<{
-  season: number;
-  /** Its episodes: "All 10 out" */
-  count: number;
-  /** `YYYY-MM-DD` when all of it is out; null while not dated yet */
-  date: string | null;
-}>;
+export type AiringBinge = BingeDay & Readonly<{ season: number }>;
 
-type AiringEpisode = Pick<
+/** An episode TMDB names as the show's last or next (`TvSeries`) */
+type BingeEpisode = Pick<
   Episode,
   'airDate' | 'episodeNumber' | 'seasonNumber'
 > &
@@ -21,8 +22,8 @@ type AiringEpisode = Pick<
 
 export type BingeSeries = Readonly<{
   status: string;
-  lastEpisodeToAir?: AiringEpisode | null;
-  nextEpisodeToAir?: AiringEpisode | null;
+  lastEpisodeToAir?: BingeEpisode | null;
+  nextEpisodeToAir?: BingeEpisode | null;
   seasons?: ReadonlyArray<
     Readonly<{
       seasonNumber: number;
@@ -34,21 +35,27 @@ export type BingeSeries = Readonly<{
   >;
 }>;
 
-/** The season airing (or announced next), whose episodes the binge day reads */
+/**
+ * The season airing (or announced next), whose episodes the binge day
+ * reads; null when the show is over (`isOver`: nothing to wait for, so no
+ * season read)
+ */
 export const airingSeasonOf = (series: BingeSeries): number | null =>
-  series.nextEpisodeToAir?.seasonNumber ??
-  series.lastEpisodeToAir?.seasonNumber ??
-  null;
+  isOver(series)
+    ? null
+    : (series.nextEpisodeToAir?.seasonNumber ??
+      series.lastEpisodeToAir?.seasonNumber ??
+      null);
 
 /** The rule's day: the API's ISO air dates by their UTC day */
-const dayOf = (episode: AiringEpisode | null | undefined) =>
+const dayOf = (episode: BingeEpisode | null | undefined) =>
   episode ? { ...episode, airDate: episode.airDate.slice(0, 10) } : null;
 
 /**
  * The airing season's binge day (`bingeDayOf`), from its episodes, while
  * there is a wait to choose: not for a season out at once, daily or over 26
- * episodes, nor once it is all out (the one rule) or the show is over (the
- * same ends as `heldSeason`)
+ * episodes, nor once it is all out (`allOutOf`, the aired counts the API
+ * sends from the same rule the overview reads) or the show is over
  */
 export function airingBingeOf(
   series: BingeSeries,
@@ -62,8 +69,7 @@ export function airingBingeOf(
   const season = series.seasons?.find(
     (candidate) => candidate.seasonNumber === seasonNumber,
   );
-  const next = dayOf(series.nextEpisodeToAir);
-  if (seasonNumber === null || !season || isOver(series)) {
+  if (seasonNumber === null || !season) {
     return null;
   }
   const binge = bingeDayOf(
@@ -74,14 +80,14 @@ export function airingBingeOf(
     })),
     series,
   );
-  const allOut = allOutDay(
+  const allOut = allOutOf(
     {
       airDate: season.airDate.slice(0, 10),
       airedCount: season.numberOfAiredEpisodes ?? 0,
       episodeCount: season.numberOfEpisodes ?? episodes.length,
       firstEpisodeNumber: season.firstEpisodeNumber,
       last: dayOf(series.lastEpisodeToAir),
-      next,
+      next: dayOf(series.nextEpisodeToAir),
       seasonNumber,
       status: series.status,
     },
@@ -91,12 +97,15 @@ export function airingBingeOf(
 }
 
 /**
- * The wait as a page shows it: the stored wait for the season `binge` is
- * for. A binge exists only while its season isn't all out and the show
- * isn't over (`heldSeason`'s ends, read in `airingBingeOf`), so a stored
- * wait for any other season is over.
+ * The wait as a page shows it (`waitingSeason`): a binge exists only while its
+ * season isn't all out and the show isn't over (`airingBingeOf`), so the
+ * wait holds for that season and no other
  */
-export const heldIn = (
+export const waitingIn = (
   binge: AiringBinge | null | undefined,
   wait: WaitSeason | null | undefined,
-): WaitSeason | null => (binge && wait?.season === binge.season ? wait : null);
+): WaitSeason | null =>
+  waitingSeason(wait, {
+    isAllOut: (season) => season !== binge?.season,
+    over: false,
+  });

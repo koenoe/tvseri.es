@@ -1,5 +1,4 @@
 import { compareEpisodes, episodeCode, shortCode } from '@tvseri.es/schemas';
-import { formatAirWeekdayDate } from '@/lib/format/airDate';
 
 import type { EpisodeRef } from './types';
 
@@ -107,17 +106,6 @@ export const neverAskMessage = (title: string) =>
   `Won’t ask again for ${title}`;
 
 export const USE_RELEASE_DATES = 'Use release dates';
-/** "Tulsa King waits for all 10 · Back Fri Dec 18", the toast after B */
-export const waitMessage = (
-  title: string,
-  binge: Readonly<{ count: number; date: string | null }>,
-) =>
-  `${title} waits for all ${binge.count} · ${
-    binge.date
-      ? `Back ${formatAirWeekdayDate(binge.date)}`
-      : 'Back when the last one airs'
-  }`;
-
 /** The toast after Hide (with Undo) */
 export const HIDDEN_MESSAGE = 'Hidden from in progress';
 /** Watchlist on a show already started: it lives in progress (or Finished) instead */

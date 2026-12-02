@@ -5,7 +5,7 @@ import SwapIn from '@/components/motion/SwapIn';
 import { pauseCircleGlyph } from '@/components/ui/icon/glyphs';
 import { HEAD_LINK } from '@/components/ui/link/headLink';
 import cn from '@/lib/cn';
-import { useHiddenShows, useSeriesViews } from '@/lib/marking/hooks';
+import { useSeriesViews, useSetAsideShows } from '@/lib/marking/hooks';
 import CappedRows from '../../blocks/CappedRows';
 import EmptyState from '../../blocks/EmptyState';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -35,10 +35,11 @@ export default function PausedLane({
   rows,
 }: Readonly<{ emptyLine: string; rows: ReadonlyArray<PausedRowView> }>) {
   const { answer, answered, hideAll: hideShows } = usePausedAnswers();
-  const hidden = useHiddenShows();
+  const setAside = useSetAsideShows(rows);
   const views = useSeriesViews(rows);
   const [sweeping, setSweeping] = useState(false);
-  // a show hidden from in progress anywhere in the tab leaves too, as does
+  // a show hidden from in progress (or waiting for the full season)
+  // anywhere in the tab leaves too, as does
   // one watched since (a mark from Almost done, the Remote, the show page)
   const resumed = new Set(
     rows.flatMap((row, index) =>
@@ -46,7 +47,7 @@ export default function PausedLane({
     ),
   );
   const left = withoutAnswered(rows, answered).filter(
-    (row) => hidden[row.seriesId] !== true && !resumed.has(row.seriesId),
+    (row) => !setAside.has(row.seriesId) && !resumed.has(row.seriesId),
   );
   const { empty, onSettled } = useSettledEmpty(left.length);
   const settled = () => {

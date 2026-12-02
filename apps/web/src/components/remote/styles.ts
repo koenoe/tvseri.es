@@ -24,9 +24,24 @@ export const BIG_KEY = cn(
   DISABLED_FOCUS,
 );
 
+const ROW_KEY =
+  'remote-key flex min-w-0 flex-col items-center justify-start gap-1 rounded-8 text-center';
+
 export const SMALL_KEY = cn(
-  'remote-key flex h-22 min-w-0 flex-col items-center justify-start gap-1 rounded-8 px-2 pt-4 pb-2.5 text-center',
+  ROW_KEY,
+  'h-22 px-2 pt-4 pb-2.5',
   'group-data-[layout=sheet]/remote:h-26 group-data-[layout=sheet]/remote:pt-5.5 group-data-[layout=sheet]/remote:pb-3',
+  SHEET,
+  DISABLED_FOCUS,
+);
+
+/**
+ * A key alone in its row (the Season section's B): at least 72px (80 in
+ * the sheet) and growing with its reason, so a long one never clips
+ */
+export const WIDE_KEY = cn(
+  ROW_KEY,
+  'min-h-18 px-8 pt-3.5 pb-3 group-data-[layout=sheet]/remote:min-h-20',
   SHEET,
   DISABLED_FOCUS,
 );

@@ -4,7 +4,7 @@ import type { AlmostDoneItem } from '@tvseri.es/schemas';
 import { type ReactNode, useMemo } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
-import { useHiddenShows, useSeriesViews } from '@/lib/marking/hooks';
+import { useSeriesViews, useSetAsideShows } from '@/lib/marking/hooks';
 
 import CappedRows from '../../blocks/CappedRows';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -40,7 +40,7 @@ export default function AlmostDoneLane({
 }>) {
   const items = useMemo(() => rows.map((row) => row.item), [rows]);
   const views = useSeriesViews(items);
-  const hidden = useHiddenShows();
+  const setAside = useSetAsideShows(items);
   const live = useMemo(
     () =>
       rows.map((row, index) =>
@@ -50,7 +50,7 @@ export default function AlmostDoneLane({
   );
   const left = live.filter(
     (item): item is AlmostDoneItem =>
-      item !== null && hidden[item.seriesId] !== true,
+      item !== null && !setAside.has(item.seriesId),
   );
   const { empty, onSettled } = useSettledEmpty(left.length);
   const laneRows = left.map((item) => (

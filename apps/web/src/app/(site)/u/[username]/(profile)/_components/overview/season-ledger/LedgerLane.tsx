@@ -7,7 +7,7 @@ import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { HEAD_LINK } from '@/components/ui/link/headLink';
 import cn from '@/lib/cn';
-import { useHiddenShows } from '@/lib/marking/hooks';
+import { useSetAsideShows } from '@/lib/marking/hooks';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 import useMarking from '@/lib/marking/useMarking';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -41,9 +41,10 @@ const NEXT_LINK = cn(HEAD_LINK, 'min-w-0 cursor-pointer');
 export default function LedgerLane({
   shows: allShows,
 }: Readonly<{ shows: ReadonlyArray<LedgerView> }>) {
-  const hidden = useHiddenShows();
-  // a show hidden from in progress anywhere in the tab leaves at once
-  const shows = allShows.filter((show) => hidden[show.seriesId] !== true);
+  // a show hidden from in progress (or waiting for the full season)
+  // anywhere in the tab leaves at once
+  const setAside = useSetAsideShows(allShows);
+  const shows = allShows.filter((show) => !setAside.has(show.seriesId));
   const [index, setIndex] = useState(0);
   const [states, setStates] = useState<Readonly<Record<string, HoleState>>>({});
   const marking = useMarking();

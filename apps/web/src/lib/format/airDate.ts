@@ -1,5 +1,6 @@
 import {
   type DayParts,
+  dayMonth,
   dayMonthYear,
   longWeekdayMonthDay,
   weekdayDayMonth,
@@ -61,4 +62,10 @@ export function formatAirWeekdayDayYear(airDate: string): string {
 export function spokenAirDate(airDate: string): string {
   const parts = airDay(airDate);
   return parts ? longWeekdayMonthDay(parts, weekdayOf(parts)) : '';
+}
+
+/** "Nov 13": an air date's day without its weekday (a phone's short line); '' for no date */
+export function formatAirDayMonth(airDate: string): string {
+  const parts = airDay(airDate);
+  return parts ? dayMonth(parts) : '';
 }

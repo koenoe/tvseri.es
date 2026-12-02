@@ -17,6 +17,8 @@ import {
   subscribeToSignedIn,
 } from '@/components/menu/displayCookie';
 import { readAs } from '@/lib/api/readAs';
+import { knownBinge } from '@/lib/series/airingBingeClient';
+import { subscribeCachedJson } from '@/lib/series/useCachedJson';
 import { ensureSeries } from './ensureSeries';
 import { isNewToViewer } from './librarySets';
 import { useMarkingStore, useMarkingStoreApi } from './MarkingProvider';
@@ -125,39 +127,55 @@ export function useLiveUpNext(
   items: ReadonlyArray<UpNextItem>,
 ): ReadonlyArray<UpNextItem> {
   const views = useSeriesViews(items);
-  const hidden = useHiddenShows();
+  const setAside = useSetAsideShows(items);
   return useMemo(
     () =>
       items.flatMap((item, index) => {
         // hidden from in progress here, or waiting for the full season
         // (B): it leaves (the next show takes its place)
-        if (hidden[item.seriesId] === true || setAsideByWait(views[index])) {
+        if (setAside.has(item.seriesId)) {
           return [];
         }
         const live = liveUpNext(item, views[index]);
         return live ? [live] : [];
       }),
-    [hidden, items, views],
+    [items, setAside, views],
   );
 }
 
+/** The binge days this tab has read for these shows, as one stable string */
+const knownBingesOf = (items: ReadonlyArray<Readonly<{ seriesId: number }>>) =>
+  items.map((item) => knownBinge(item.seriesId)?.season ?? '').join(',');
+
 /**
- * The shows of these items a wait for the full season sets aside
- * (`setAsideByWait`, B in this tab): they fold out of the "watch this now"
- * lanes as the next load leaves them out
+ * The shows of these items this tab set aside: hidden from in progress (H),
+ * or waiting for the full season (B, `setAsideByWait`, with the binge day
+ * its Remote read). Every "watch this now" lane folds them out with this
+ * one rule, as the next load leaves them out.
  */
-export function useWaitingShows(
+export function useSetAsideShows(
   items: ReadonlyArray<Readonly<{ seriesId: number }>>,
 ): ReadonlySet<number> {
   const views = useSeriesViews(items);
+  const hidden = useHiddenShows();
+  const known = useSyncExternalStore(
+    subscribeCachedJson,
+    () => knownBingesOf(items),
+    () => '',
+  );
+  // `known` changes when a binge day lands: the rule reads it below
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   return useMemo(
     () =>
       new Set(
         items.flatMap((item, index) =>
-          setAsideByWait(views[index]) ? [item.seriesId] : [],
+          hidden[item.seriesId] === true ||
+          setAsideByWait(views[index], knownBinge(item.seriesId))
+            ? [item.seriesId]
+            : [],
         ),
       ),
-    [items, views],
+    [hidden, items, known, views],
   );
 }
 

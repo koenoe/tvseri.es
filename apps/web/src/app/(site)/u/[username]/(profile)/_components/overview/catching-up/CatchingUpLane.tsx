@@ -4,7 +4,7 @@ import type { CatchingUpItem } from '@tvseri.es/schemas';
 import { type ReactNode, useMemo } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
-import { useHiddenShows, useWaitingShows } from '@/lib/marking/hooks';
+import { useSetAsideShows } from '@/lib/marking/hooks';
 
 import CappedRows from '../../blocks/CappedRows';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -32,13 +32,10 @@ export default function CatchingUpLane({
 }: Readonly<{ empty: ReactNode; rows: ReadonlyArray<CatchingUpRowView> }>) {
   const items = useMemo(() => rows.map((row) => row.item), [rows]);
   const live = useLiveCatchingUp(items);
-  const hidden = useHiddenShows();
-  const waiting = useWaitingShows(items);
+  const setAside = useSetAsideShows(items);
   const left = rows.flatMap((row, index) => {
     const now = live[index];
-    const shown =
-      hidden[row.item.seriesId] !== true && !waiting.has(row.item.seriesId);
-    return now && shown ? [{ ...row, now }] : [];
+    return now && !setAside.has(row.item.seriesId) ? [{ ...row, now }] : [];
   });
   const { empty, onSettled } = useSettledEmpty(left.length);
   const laneRows = left.map((row) => (

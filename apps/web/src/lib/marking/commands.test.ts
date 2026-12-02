@@ -858,6 +858,22 @@ describe('setWait: Wait for the full season', () => {
     expect(t.view().prefs?.waitSeason).toMatchObject({ season: 3 });
   });
 
+  it('Undo of the mark that ended it puts the wait back', async () => {
+    let clock = NOW;
+    const t = setup({ now: () => (clock += 1000) });
+    t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);
+    await flush();
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 4, seasonNumber: 3 });
+    await flush();
+    expect(t.view().prefs?.waitSeason).toBeNull();
+    t.toasts.at(-1)?.action?.onClick();
+    expect(t.view().prefs?.waitSeason).toMatchObject({ season: 3 });
+    await flush();
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      waitSeason: 3,
+    });
+  });
+
   it('a watch of another season leaves it', async () => {
     const t = setup();
     t.commands.setWait(SERIES, 'Tulsa King', BINGE, true);

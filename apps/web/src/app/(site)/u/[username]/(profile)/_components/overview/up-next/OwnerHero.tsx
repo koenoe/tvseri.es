@@ -9,6 +9,7 @@ import {
   drawnComplete,
   FINISHED_ART,
 } from '@/components/up-next/useFinishHold';
+import { upNextWait } from '@/lib/profile/upNextWait';
 import showPath from '@/lib/routing/showPath';
 
 /**
@@ -31,8 +32,10 @@ export default function OwnerHero({
   const artTone = finishing ? FINISHED_ART : undefined;
   const factLines = ownerFacts(item, now);
   const facts = <UpNextFacts facts={factLines} />;
+  const wait = upNextWait(item);
   const action = (
     <RowRemote
+      {...wait}
       season={item.season}
       seriesId={item.seriesId}
       slug={item.slug}

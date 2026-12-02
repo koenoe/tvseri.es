@@ -15,9 +15,8 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiFetch,
 }));
 
-const { loadCast, loadSeasonEpisodes, loadWallEpisodes } = await import(
-  './loaders'
-);
+const { loadCast, loadWallEpisodes } = await import('./loaders');
+const { loadSeasonEpisodes } = await import('@/lib/series/loaders');
 
 const episode = {
   airDate: '2022-06-23',

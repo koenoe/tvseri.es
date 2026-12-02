@@ -11,7 +11,7 @@ import cn from '@/lib/cn';
 import { useSeriesView } from '@/lib/marking/hooks';
 import promptSignIn from '@/lib/marking/promptSignIn';
 import useCulmination from '@/lib/marking/useCulmination';
-import { heldIn } from '@/lib/series/binge';
+import { waitingIn } from '@/lib/series/binge';
 
 import { useShowBinge } from '../../_lib/ShowProvider';
 import { openHistory } from '../../_lib/urlState';
@@ -98,19 +98,19 @@ function ProgressBar({ nextAirDate, runtimes, seriesId, signedIn }: Props) {
   const view = useSeriesView(seriesId);
   // The binge day is a fact of the page; the wait streams in with the prefs
   const binge = useShowBinge();
-  const held = heldIn(binge, view?.prefs?.waitSeason);
+  const waiting = waitingIn(binge, view?.prefs?.waitSeason);
   const line = useMemo(() => {
     if (!view || view.unavailable) {
       return null;
     }
-    const options = { binge, held, nextAirDate, runtimes };
+    const options = { binge, nextAirDate, runtimes, waiting };
     return signedIn
       ? progressLine(view, options)
       : progressLine(
           { ...view, ...NOTHING_WATCHED },
-          { ...options, held: null },
+          { ...options, waiting: null },
         );
-  }, [view, binge, held, nextAirDate, runtimes, signedIn]);
+  }, [view, binge, waiting, nextAirDate, runtimes, signedIn]);
   const size = useMemo(
     () =>
       !signedIn && view

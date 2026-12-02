@@ -10,11 +10,15 @@ const itemOf = (
   day: CalendarDayModel,
   { held, show, ticket }: DayTicket,
 ): ComingUpItem => ({
-  // the owner's wait: held episodes and the binge day ("All 10 out") are tagged
-  ...((held || ticket.allOut !== undefined) && { waiting: true }),
-  ...(ticket.allOut !== undefined && {
-    allOut: ticket.allOut,
-    ...(show.waiting?.movedFrom && { movedFrom: show.waiting.movedFrom }),
+  // the owner's wait: the binge day ("All 10 out") and the held drip are
+  // tagged Waiting; only the binge day names its size
+  ...((held || ticket.waiting) && {
+    waiting: {
+      count: ticket.waiting?.count ?? null,
+      ...(ticket.waiting?.parts && { parts: ticket.waiting.parts }),
+      ...(ticket.waiting &&
+        show.waiting?.movedFrom && { movedFrom: show.waiting.movedFrom }),
+    },
   }),
   date: day.date,
   daysToGo: day.daysToGo,

@@ -7,6 +7,7 @@ export type ShowEpisode = Readonly<
     | 'airDate'
     | 'description'
     | 'episodeNumber'
+    | 'episodeType'
     | 'hasAired'
     | 'id'
     | 'runtime'
@@ -28,6 +29,8 @@ export function toShowSeasonEpisodes(season: Season): ShowSeasonEpisodes {
       airDate: episode.airDate,
       description: episode.description,
       episodeNumber: episode.episodeNumber,
+      // The binge day and "On break" read TMDB's finale and break marks
+      ...(episode.episodeType && { episodeType: episode.episodeType }),
       hasAired: episode.hasAired,
       id: episode.id,
       runtime: episode.runtime,

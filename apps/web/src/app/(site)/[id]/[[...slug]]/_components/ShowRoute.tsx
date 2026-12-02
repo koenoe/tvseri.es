@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 
 import NotFoundContent from '@/app/_not-found/NotFoundContent';
+import { isTmdbId } from '@/app/api/handlers';
 import DataDownView from '@/components/ui/error/DataDownView';
 import { resolveEntityRoute } from '@/lib/routing/entityRoute';
 import { loadAiringBinge } from '@/lib/series/loaders';
@@ -41,7 +42,13 @@ export default async function ShowRoute({
   params,
   searchParams,
 }: Readonly<{ params: Params; searchParams: SearchParams }>) {
-  const route = await resolveEntityRoute(await params, SHOW_ROUTE);
+  const resolved = await params;
+  // A fact of the static shell, read beside the show (both cached): started
+  // before the route resolves, so it adds no round trip
+  const bingeRead = isTmdbId(resolved.id)
+    ? loadAiringBinge(Number(resolved.id)).catch(() => null)
+    : Promise.resolve(null);
+  const route = await resolveEntityRoute(resolved, SHOW_ROUTE);
   if (route.kind === 'not-found') {
     return <NotFoundContent />;
   }
@@ -55,8 +62,7 @@ export default async function ShowRoute({
       </Suspense>
     );
   }
-  // Cached beside the show: the binge day is a fact of the static shell
-  const binge = await loadAiringBinge(route.loaded.id);
+  const binge = await bingeRead;
   return (
     <ShowContent binge={binge} query={searchParams} series={route.loaded} />
   );

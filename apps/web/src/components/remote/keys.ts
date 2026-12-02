@@ -1,10 +1,11 @@
 import type { WaitSeason } from '@tvseri.es/schemas';
 import { episodeCode } from '@tvseri.es/schemas';
+import { movedFrom } from '@tvseri.es/utils';
 
+import { formatMonthDayYear } from '@/lib/format/calendarDay';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
-import { formatAirWeekdayDate } from '@/lib/format/airDate';
-import { formatMonthDay, formatMonthDayYear } from '@/lib/format/calendarDay';
 import type { AiringBinge } from '@/lib/series/binge';
+import { backText, waitOffer } from '@/lib/series/bingeCopy';
 
 import type { EpisodeRef, ListStatus, NextToAir, RemoteEpisode } from './types';
 
@@ -219,60 +220,56 @@ export type WaitKeyModel = Readonly<{
 }>;
 
 export type WaitKeyInput = Readonly<{
-  binge: AiringBinge;
-  /** The wait while it holds (`heldIn`) */
-  held: WaitSeason | null;
+  /** The season to wait out; undefined while it loads (the slot is kept) */
+  binge: AiringBinge | undefined;
+  /** The wait while it holds (`waitingIn`) */
+  waiting: WaitSeason | null;
   /** The write is on its way: the ring, "Saving…" */
   pending: boolean;
-  /** `loading`: the viewer's prefs are on their way ("Checking…"); signed out a press asks to sign in */
-  state: 'loading' | 'ready' | 'signed-out';
+  /**
+   * `loading`: the binge day or the viewer's prefs are on their way
+   * ("Checking…"); `unavailable`: the prefs didn't load (quiet, disabled);
+   * signed out a press asks to sign in
+   */
+  state: 'loading' | 'ready' | 'signed-out' | 'unavailable';
 }>;
 
-const allOutMeta = ({ count, date }: AiringBinge) =>
-  date
-    ? `All ${count} out ${formatAirWeekdayDate(date)}`
-    : 'All out: no date yet · back when the last one airs';
-
-/** "Back in Up next Fri Dec 18"; "Back Fri Dec 25 · moved from Dec 18" */
-function backMeta(binge: AiringBinge, held: WaitSeason): string {
-  if (!binge.date) {
-    return 'Back in Up next when the last one airs';
-  }
-  const day = formatAirWeekdayDate(binge.date);
-  return held.until && held.until !== binge.date
-    ? `Back ${day} · moved from ${formatMonthDay(`${held.until}T00:00:00Z`)}`
-    : `Back in Up next ${day}`;
-}
+const WAIT = 'Wait for the full season';
+const WAITING = 'Waiting for the full season';
 
 /**
  * B in the Remote's Season section: "Wait for the full season" with the
  * day all of it is out, latched "Waiting for the full season" with the day
- * it is back. Disabled only while the viewer's prefs load.
+ * it is back. Disabled while the binge day or the prefs load, and when the
+ * prefs didn't load.
  */
 export function waitKey({
   binge,
-  held,
+  waiting,
   pending,
   state,
 }: WaitKeyInput): WaitKeyModel {
-  const checked = held !== null;
-  const label = checked
-    ? 'Waiting for the full season'
-    : 'Wait for the full season';
-  const meta =
-    state === 'loading'
-      ? 'Checking…'
-      : pending
-        ? 'Saving…'
-        : held
-          ? backMeta(binge, held)
-          : state === 'signed-out'
-            ? `${allOutMeta(binge)} · sign in to wait`
-            : allOutMeta(binge);
-  return {
-    checked,
-    disabled: state === 'loading',
-    label,
-    meta,
-  };
+  if (!binge || state === 'loading') {
+    return { checked: false, disabled: true, label: WAIT, meta: 'Checking…' };
+  }
+  if (state === 'unavailable') {
+    return {
+      checked: false,
+      disabled: true,
+      label: WAIT,
+      meta: UNAVAILABLE_META,
+    };
+  }
+  const checked = waiting !== null;
+  const meta = pending
+    ? 'Saving…'
+    : waiting
+      ? backText(binge, movedFrom(waiting, binge.date))
+      : state === 'signed-out'
+        ? `${waitOffer(binge)} · sign in to wait`
+        : waitOffer(binge);
+  return { checked, disabled: false, label: checked ? WAITING : WAIT, meta };
 }
+
+/** The prefs didn't load: B says so quietly, as the page's controls do */
+const UNAVAILABLE_META = 'Your progress didn’t load';

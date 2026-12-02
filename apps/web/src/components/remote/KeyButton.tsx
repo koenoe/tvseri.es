@@ -10,7 +10,7 @@ import cn from '@/lib/cn';
 
 import PendingRing from './PendingRing';
 import { useRemote } from './RemoteContext';
-import { KEY_CHIP, SMALL_KEY } from './styles';
+import { KEY_CHIP, SMALL_KEY, WIDE_KEY } from './styles';
 import type { RemoteKey } from './types';
 
 type Props = RemoteKey &
@@ -21,6 +21,8 @@ type Props = RemoteKey &
     keepOpen?: boolean;
     /** Waiting for the server: the ring replaces the icon; not runnable again. */
     pending?: boolean;
+    /** `wide`: a key alone in its row, growing with its reason (B) */
+    shape?: 'small' | 'wide';
   }>;
 
 /** The key's icon: the pending ring while it waits, else its glyph, filled while latched */
@@ -101,10 +103,14 @@ export default function KeyButton({
   meta,
   onSelect,
   pending = false,
+  shape = 'small',
 }: Props) {
   const { close, layout } = useRemote();
   const isToggle = checked !== undefined;
-  const classes = cn(SMALL_KEY, disabled && 'cursor-default');
+  const classes = cn(
+    shape === 'wide' ? WIDE_KEY : SMALL_KEY,
+    disabled && 'cursor-default',
+  );
   const chip =
     layout === 'popover' ? (
       <span aria-hidden className={KEY_CHIP}>

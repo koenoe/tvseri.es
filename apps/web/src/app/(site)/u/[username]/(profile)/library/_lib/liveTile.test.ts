@@ -80,3 +80,48 @@ describe('liveWatchingTile', () => {
     );
   });
 });
+
+describe('liveWatchingTile: Wait for the full season', () => {
+  const BINGE = { count: 6, date: '2026-12-18', season: 2 };
+  const WAIT = { at: 1, season: 2, until: '2026-12-18' };
+  const waiting = (wait: typeof WAIT | null) => ({
+    ...view(['S01E01', 'S01E02', 'S01E03', 'S01E04']),
+    prefs: {
+      firstTrackingAnsweredAt: null,
+      neverAskBefore: false,
+      waitSeason: wait,
+    },
+  });
+  const airing: TileView = {
+    ...TILE,
+    airing: true,
+    meta: [{ kind: 'plain', text: '3 new · airing' }],
+  };
+
+  it('says Waiting at once after B, with the day the tab read', () => {
+    expect(liveWatchingTile(airing, waiting(WAIT), BINGE).meta).toEqual([
+      { kind: 'plain', text: 'Waiting · Dec 18' },
+    ]);
+  });
+
+  it('back to what is left on Undo, airing kept', () => {
+    const waited: TileView = {
+      ...airing,
+      meta: [{ kind: 'plain', text: 'Waiting · Dec 18' }],
+      waiting: { date: '2026-12-18' },
+    };
+    const live = liveWatchingTile(
+      waited,
+      { ...waiting(null), watched: { S01E01: { runtime: 30, watchedAt: 1 } } },
+      BINGE,
+    );
+    expect(live.meta[0]?.text).toBe('3 new · airing');
+  });
+
+  it('keeps the server’s Waiting while the tab hasn’t read the binge day', () => {
+    const waited: TileView = { ...airing, waiting: { date: '2026-12-18' } };
+    expect(
+      liveWatchingTile(waited, waiting(WAIT), undefined).meta[0]?.text,
+    ).toBe('Waiting · Dec 18');
+  });
+});

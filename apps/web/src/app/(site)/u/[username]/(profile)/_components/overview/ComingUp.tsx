@@ -1,6 +1,4 @@
-import Ticket from '@/components/ticket/Ticket';
 import TicketGhost from '@/components/ticket/TicketGhost';
-import { monthsBetween, ticketText } from '@/components/ticket/ticketText';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import profilePath from '@/lib/routing/profilePath';
 import { loadOverview, loadWaitingFor } from '../../_data/overview';
@@ -10,6 +8,7 @@ import HeadLink from '../blocks/HeadLink';
 import Lane from '../blocks/Lane';
 import LaneGhost, { LinkGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
+import ComingUpTickets from './coming-up/ComingUpTickets';
 import { nothingAhead } from './coming-up/tickets';
 
 /**
@@ -27,14 +26,9 @@ export default async function ComingUp({
     loadWaitingFor(profile),
   ]);
   const now = Date.now();
-  const tickets = overview.comingUp.slice(0, LANE_CAPS.comingUp).map((item) => {
-    const back = item.finishedAt
-      ? monthsBetween(item.finishedAt, item.date)
-      : null;
-    const text = ticketText(item, { backAfterMonths: back });
-    const episodeId = `${item.seriesId}-${item.season}-${item.episode}`;
-    return <Ticket item={item} key={episodeId} now={now} text={text} />;
-  });
+  // the four nearest and as many behind them: one a wait here takes away
+  // (B on a tile) lets the next one in
+  const tickets = overview.comingUp.slice(0, LANE_CAPS.comingUp * 2);
   const nothing = nothingAhead(overview, waiting);
   const href = profilePath(profile.user.username, 'calendar');
   const link = nothing ? undefined : <HeadLink href={href}>Calendar</HeadLink>;
@@ -47,7 +41,7 @@ export default async function ComingUp({
       title="Coming up"
     >
       {tickets.length > 0 ? (
-        <div className="flex flex-col gap-3">{tickets}</div>
+        <ComingUpTickets items={tickets} now={now} />
       ) : (
         <EmptyState
           glyph={calendarGlyph}

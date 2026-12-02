@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 
 import { seasonProgress } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
-import { heldIn } from '@/lib/series/binge';
+import { waitingIn } from '@/lib/series/binge';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useShow } from '../../_lib/ShowProvider';
 import { SeasonLineGhost } from './EpisodesSkeleton';
@@ -47,8 +47,8 @@ export default function SeasonHeader({
   const show = useShow();
   // The binge day on the airing season, the wait (the viewer's) beside it
   const binge = show.binge?.season === seasonNumber ? show.binge : null;
-  const held = personal ? heldIn(binge, view.prefs?.waitSeason) : null;
-  const allOut = binge ? bingeFact(binge, held) : null;
+  const waiting = personal ? waitingIn(binge, view.prefs?.waitSeason) : null;
+  const allOut = binge ? bingeFact(binge, waiting) : null;
   const airDate =
     show.seasons.find((season) => season.seasonNumber === seasonNumber)
       ?.airDate ?? '';

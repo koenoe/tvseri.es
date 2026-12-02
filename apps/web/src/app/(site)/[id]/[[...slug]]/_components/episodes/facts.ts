@@ -2,9 +2,10 @@ import { shortCode, type WaitSeason } from '@tvseri.es/schemas';
 
 import { formatDuration, isDone, plural } from '@tvseri.es/utils';
 
-import { formatMonthDay } from '@/lib/format/calendarDay';
+import { formatAirDayMonth } from '@/lib/format/airDate';
 import type { SeasonProgress } from '@/lib/marking/progress';
 import type { AiringBinge } from '@/lib/series/binge';
+import { allOutText, waitingText } from '@/lib/series/bingeCopy';
 
 import { airWeekday, formatAirDate } from './format';
 import {
@@ -56,12 +57,17 @@ export function seasonFacts(
   const date = formatAirDate(firstDate);
   const episodesLabel = plural(total, 'episode');
 
-  const next = episodes.find((item) => item.mark === 'unaired');
+  const nextIndex = episodes.findIndex((item) => item.mark === 'unaired');
+  const next = episodes[nextIndex];
   const day = next ? airWeekday(next.episode.airDate) : '';
+  // TMDB marks the last episode before a break: the season pauses there
+  const onBreak = episodes[nextIndex - 1]?.episode.episodeType === 'mid-season';
   const nextFact = next
     ? ({
         kind: 'pink',
-        text: `Next ${shortCode(next.episode.episodeNumber)}${day ? ` ${day}` : ''}`,
+        text: onBreak
+          ? breakText(next.episode.airDate)
+          : `Next ${shortCode(next.episode.episodeNumber)}${day ? ` ${day}` : ''}`,
       } as const)
     : null;
   if (!aired.length) {
@@ -181,20 +187,19 @@ export function seasonFactsEstimate(
   };
 }
 
+/** "On break · back Jan 9", or "On break · rest not dated" */
+const breakText = (backDate: string) => {
+  const back = formatAirDayMonth(backDate);
+  return back ? `On break · back ${back}` : 'On break · rest not dated';
+};
+
 /**
  * The binge day in the airing season's header: "All 10 out Dec 18" for
  * everyone, "Waiting for all 10 · Dec 18" while the viewer waits for it;
  * nothing for everyone while it has no date
  */
-export function bingeFact(
+export const bingeFact = (
   binge: AiringBinge,
-  held: WaitSeason | null,
-): string | null {
-  const day = binge.date ? formatMonthDay(`${binge.date}T00:00:00Z`) : '';
-  if (held) {
-    return day
-      ? `Waiting for all ${binge.count} · ${day}`
-      : `Waiting for all ${binge.count}`;
-  }
-  return day ? `All ${binge.count} out ${day}` : null;
-}
+  waiting: WaitSeason | null,
+): string | null =>
+  waiting ? waitingText(binge, true) : allOutText(binge, true);

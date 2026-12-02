@@ -43,11 +43,17 @@ const draw = (ticket: ComingUpItem) =>
 
 describe('Ticket', () => {
   it('a waiting ticket is tagged Waiting, in place of Watchlist', () => {
-    draw(item({ allOut: 10, waiting: true }));
+    draw(item({ waiting: { count: 10 } }));
     expect(screen.getByText('All 10 out')).toBeTruthy();
     expect(screen.getByText('Waiting')).toBeTruthy();
     expect(screen.getByText('for the full season')).toBeTruthy();
     expect(screen.queryByText('Watchlist')).toBeNull();
+  });
+
+  it('without its season’s episodes: Season finale, still tagged Waiting', () => {
+    draw(item({ waiting: { count: null } }));
+    expect(screen.getByText('Season finale')).toBeTruthy();
+    expect(screen.getByText('Waiting')).toBeTruthy();
   });
 
   it('any other ticket is as it was: the watchlist tag, the finale label', () => {

@@ -22,7 +22,7 @@ const emit = () => {
   }
 };
 
-const subscribe = (listener: () => void) => {
+export const subscribeCachedJson = (listener: () => void) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -74,6 +74,12 @@ export function requestJson(url: string) {
     .finally(emit);
 }
 
+/** `url`'s loaded body, else undefined (loading, failed, never asked): for readers of many URLs at once */
+export function cachedJson<T>(url: string): T | undefined {
+  const entry = cache.get(url);
+  return entry?.status === 'ready' ? (entry.data as T) : undefined;
+}
+
 /** Loading reads as "nothing yet", so a load's start re-renders only readers of a failure. */
 const snapshotOf = (url: string | null) => {
   const entry = url ? cache.get(url) : undefined;
@@ -90,7 +96,7 @@ export default function useCachedJson<T>(
   hydrateFromCache = false,
 ): T | null | undefined {
   const entry = useSyncExternalStore(
-    subscribe,
+    subscribeCachedJson,
     () => snapshotOf(url),
     () => (hydrateFromCache ? snapshotOf(url) : undefined),
   ) as Entry<T> | undefined;

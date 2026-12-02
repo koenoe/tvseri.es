@@ -2,7 +2,6 @@
 
 import type { CircleButtonSize } from '@/components/ui/button/buttonStyles';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
-import type { AiringBinge } from '@/lib/series/binge';
 
 import BigKey from './BigKey';
 import ExtraSection from './ExtraSection';
@@ -10,18 +9,14 @@ import { smallKeys } from './keys';
 import { useRemoteMarking } from './marking';
 import type { RemotePlacement } from './place';
 import Remote from './Remote';
-import SeasonSection from './SeasonSection';
+import SeasonSection, { type SeasonSectionProps } from './SeasonSection';
 import SmallKeys, { type HistoryAction } from './SmallKeys';
 import type { NextToAir, RemoteEpisode, RemoteSection } from './types';
 import type { RemoteMount } from './useRemoteMount';
 
 type KeysProps = HistoryAction &
+  SeasonSectionProps &
   Readonly<{
-    /**
-     * The airing season to wait out (the show page's, `loadAiringBinge`);
-     * elsewhere the seed route's
-     */
-    binge?: AiringBinge | null;
     /** Titles and stills for the big key (the next-up season is enough). */
     episodes?: ReadonlyArray<RemoteEpisode>;
     /** The viewer finished a show that is over: the big key says "Finished" */
@@ -52,13 +47,14 @@ export type ShowRemoteProps = KeysProps &
 const NO_EPISODES: ReadonlyArray<RemoteEpisode> = [];
 
 function ShowKeys({
-  binge: pageBinge,
+  binge,
   episodes = NO_EPISODES,
   extraSection,
   finished,
   hasAired,
   historyHref,
   nextSeason,
+  mayWait,
   nextToAir,
   onEditHistory,
   seriesId,
@@ -66,8 +62,6 @@ function ShowKeys({
 }: KeysProps & Readonly<{ extraSection?: RemoteSection; seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
   const models = smallKeys('show', marking.status);
-  // The page's answer wins, its null too; elsewhere the seed route's
-  const binge = pageBinge === undefined ? marking.wait.binge : pageBinge;
   return (
     <>
       <BigKey
@@ -85,14 +79,14 @@ function ShowKeys({
         models={models}
         onEditHistory={onEditHistory}
       />
-      {binge ? (
-        <SeasonSection
-          binge={binge}
-          keepOpen
-          marking={marking}
-          seriesName={seriesName}
-        />
-      ) : null}
+      <SeasonSection
+        binge={binge}
+        keepOpen
+        marking={marking}
+        mayWait={mayWait}
+        seriesId={seriesId}
+        seriesName={seriesName}
+      />
       {extraSection ? <ExtraSection section={extraSection} /> : null}
     </>
   );

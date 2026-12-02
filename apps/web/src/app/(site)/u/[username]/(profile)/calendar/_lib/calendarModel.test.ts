@@ -7,6 +7,7 @@ import {
   calendarCounts,
   datedMonths,
   dayLabel,
+  daySummary,
   monthHasHeld,
   monthSummary,
   pickDay,
@@ -158,7 +159,7 @@ describe('the calendar grid', () => {
 
 describe('a season the owner waits for in full', () => {
   // Tulsa King S4 held: E08 Fri Dec 4 behind Silo's premiere, E09 Dec 11
-  // alone, all ten out Fri Dec 18 (its ticket carries allOut)
+  // alone, all ten out Fri Dec 18 (its ticket carries the wait)
   const tulsa: CalendarShow = {
     ...show(5, 'Tulsa King'),
     waiting: { season: 4 },
@@ -182,7 +183,7 @@ describe('a season the owner waits for in full', () => {
       {
         date: '2026-12-18',
         daysToGo: 16,
-        tickets: [held(10, { allOut: 10, kind: 'season-finale' })],
+        tickets: [held(10, { kind: 'season-finale', waiting: { count: 10 } })],
       },
     ],
     from: '2026-12-01',
@@ -209,6 +210,13 @@ describe('a season the owner waits for in full', () => {
     expect(binge?.leadHeld).toBe(false);
     expect(binge?.mark).toBe('finale');
     expect(binge?.tickets[0]?.held).toBe(false);
+  });
+
+  it('the binge day’s header says all of it is out', () => {
+    const binge = calendar.days.get('2026-12-18');
+    expect(binge && daySummary(binge)).toBe(
+      '1 show · 1 finale · all of Tulsa King S4 out',
+    );
   });
 
   it('says so in the day’s name: grey is never alone', () => {

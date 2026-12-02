@@ -25,21 +25,31 @@ const LOGO: ServiceIconLayout = {
 /** What a logo needs of a service */
 type Service = Pick<WatchProvider, 'id' | 'logo' | 'name'>;
 
-/** The row's height (the logos' and the dashed +'s), which its ghost draws */
-const ROW_HEIGHT = 'h-[22px]';
-
 /**
  * "Watches on" and the services' 22px logos. Without services the owner
- * sees "Not set" and a dashed + to add them; a visitor sees nothing, in the
- * row's own space: its ghost holds it while the profile loads, and the
- * tablet identity's grid places its blocks by their order.
+ * sees "Not set" and a dashed + to add them; a visitor sees nothing, or,
+ * with `emptyForVisitor="space"`, the row's empty 22px.
  */
 export default function WatchesOn({
+  emptyForVisitor = 'nothing',
   isOwner,
   providers,
-}: Readonly<{ isOwner: boolean; providers: ReadonlyArray<Service> }>) {
+}: Readonly<{
+  /**
+   * `space` where the row streams in over a ghost that draws it (the
+   * profile's identity, the Stats sidebar): an empty row keeps its height,
+   * so nothing below moves, and the tablet identity's grid places its
+   * blocks by their order. A row drawn at once (the Settings preview) has
+   * no ghost to match: nothing.
+   */
+  emptyForVisitor?: 'nothing' | 'space';
+  isOwner: boolean;
+  providers: ReadonlyArray<Service>;
+}>) {
   if (providers.length === 0 && !isOwner) {
-    return <div aria-hidden="true" className={ROW_HEIGHT} />;
+    return emptyForVisitor === 'space' ? (
+      <div aria-hidden="true" className="h-[22px]" />
+    ) : null;
   }
   return (
     <div className="flex items-center justify-between gap-3">

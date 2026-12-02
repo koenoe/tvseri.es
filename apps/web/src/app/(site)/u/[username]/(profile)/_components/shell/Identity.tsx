@@ -57,7 +57,11 @@ export default function Identity({
             <IdentityMeta profile={profile} />
           </Hole>
         </IdentityLines>
-        <WatchesOn isOwner={isOwner} providers={user.watchProviders} />
+        <WatchesOn
+          emptyForVisitor="space"
+          isOwner={isOwner}
+          providers={user.watchProviders}
+        />
         <Hole fallback={<ProfileActionSkeleton />} look="line" title="Follow">
           <ProfileAction profile={profile} />
         </Hole>

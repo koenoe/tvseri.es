@@ -105,7 +105,7 @@ function Profile({
           {followers} · {following}
         </IdentityLinkLine>
       </IdentityLines>
-      <WatchesOn isOwner={false} providers={services} />
+      <WatchesOn emptyForVisitor="space" isOwner={false} providers={services} />
     </section>
   );
 }

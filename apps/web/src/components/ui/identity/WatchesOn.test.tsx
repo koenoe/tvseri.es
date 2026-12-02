@@ -6,8 +6,15 @@ import WatchesOn from './WatchesOn';
 
 afterEach(cleanup);
 
-it('a visitor of someone with no services sees nothing, but the row keeps its 22px, as its ghost does', () => {
+it('a visitor of someone with no services sees nothing', () => {
   const { container } = render(<WatchesOn isOwner={false} providers={[]} />);
+  expect(container.firstElementChild).toBeNull();
+});
+
+it('where the row streams in over its ghost, its empty 22px stays for a visitor', () => {
+  const { container } = render(
+    <WatchesOn emptyForVisitor="space" isOwner={false} providers={[]} />,
+  );
   expect(screen.queryByText('Watches on')).toBeNull();
   const row = container.firstElementChild;
   expect(row?.getAttribute('aria-hidden')).toBe('true');

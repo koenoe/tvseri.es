@@ -2,6 +2,7 @@ import { instant } from '@next/playwright';
 import { afterRelease } from './helpers/instantRelease';
 import { findOverflow, formatProblems } from './helpers/overflow';
 import { expectParity, parityTable } from './helpers/parity';
+import { prefetched } from './helpers/prefetched';
 import { signInAs } from './helpers/session';
 import { measureParity } from './helpers/shellParity';
 import { expect, type Page, test } from './helpers/test';
@@ -133,18 +134,13 @@ test.describe('/extension from Connected apps', () => {
   test('the extension’s status line is an instant way to /extension', async ({
     page,
   }) => {
-    // instant() blocks the network: the link's prefetch must have landed.
     // Listen before the visit: under load the prefetch can land before
     // goto resolves
-    const prefetched = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/extension' &&
-        'next-router-prefetch' in response.request().headers(),
-    );
+    const extensionShell = prefetched(page, (path) => path === '/extension');
     await page.goto('/settings/connected-apps');
     const link = page.getByRole('link', { name: 'Chrome extension' });
     await expect(link).toBeVisible();
-    await prefetched;
+    await extensionShell;
     await instant(page, async () => {
       await link.click();
       await page.waitForURL((url) => url.pathname === '/extension');

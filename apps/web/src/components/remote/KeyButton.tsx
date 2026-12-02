@@ -15,7 +15,7 @@ import type { RemoteKey } from './types';
 
 type Props = RemoteKey &
   Readonly<{
-    /** A toggle (`menuitemcheckbox`): latched (dark, “down”) when true. */
+    /** A toggle (`menuitemcheckbox`): latched when true, its icon filled at full ink. */
     checked?: boolean;
     /** Stay open after a press (the list toggles). */
     keepOpen?: boolean;
@@ -65,7 +65,7 @@ function KeyBody({
 }>) {
   return (
     <>
-      <span className="text-rk-w80 in-aria-checked:text-white in-aria-disabled:text-rk-w40">
+      <span className="text-rk-w80 in-aria-checked:text-rk-text in-aria-disabled:text-rk-w40">
         <KeyIcon checked={checked} icon={icon} pending={pending} />
       </span>
       {/* 12/16 like the meta: the caption's 20px line spaces a wrapped label

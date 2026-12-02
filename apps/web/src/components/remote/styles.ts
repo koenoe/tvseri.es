@@ -32,7 +32,7 @@ export const SMALL_KEY = cn(
 );
 
 /**
- * The letter chip on a key (white; light on a latched key; outlined when
+ * The letter chip on a key (white; outlined when
  * disabled). Its 4px corner sits 4px in from the key's 8 (8px in from the
  * sheet's 12), so the corners stay concentric.
  */

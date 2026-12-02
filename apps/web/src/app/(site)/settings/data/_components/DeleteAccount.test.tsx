@@ -15,13 +15,15 @@ vi.mock('../actions', () => ({
   deleteAccount: (...args: unknown[]) => deleteAccount(...args),
 }));
 
-// jsdom has HTMLDialogElement but no showModal/close
+// jsdom has HTMLDialogElement but no showModal/close; close fires its
+// event as a browser's does (the dialog hands focus back on it)
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
   };
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
     this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
   };
 });
 beforeEach(() => {

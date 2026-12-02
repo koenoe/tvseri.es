@@ -1,4 +1,3 @@
-import { isNewAccount } from '@/lib/profile/isNewAccount';
 import type { Profile } from '../../_data/profile';
 
 import BlockError from '../blocks/BlockError';
@@ -16,9 +15,6 @@ import RecentlyWatched, { RecentlyWatchedSkeleton } from './RecentlyWatched';
 import SeasonLedger, { SeasonLedgerSkeleton } from './SeasonLedger';
 import UpNext, { UpNextSkeleton } from './UpNext';
 
-/** Get started over Up next (the hole's content and its skeleton alike) */
-const UP_NEXT_STACK = 'flex flex-col gap-12';
-
 /**
  * Your own profile (top to bottom): Get started while you
  * are new, Up next, two lanes (left: Almost done, Season ledger, Paused;
@@ -29,21 +25,15 @@ const UP_NEXT_STACK = 'flex flex-col gap-12';
 export default function OwnerOverview({
   profile,
 }: Readonly<{ profile: Profile }>) {
-  // Get started is a new account's (`GetStarted`): its ghost holds the space
-  // above Up next while they load, so Up next isn't pushed down on arrival
-  const upNextSkeleton = isNewAccount(profile.user.createdAt, Date.now()) ? (
-    <div className={UP_NEXT_STACK}>
-      <GetStartedGhost />
-      <UpNextSkeleton title="Up next" />
-    </div>
-  ) : (
-    <UpNextSkeleton title="Up next" />
-  );
   return (
     <>
       {/* One hole: a new user's Get started arrives with Up next, so it
           never pushes the page down after the fact */}
-      <Hole className={UP_NEXT_STACK} fallback={upNextSkeleton} title="Up next">
+      <Hole
+        className="flex flex-col gap-12"
+        fallback={<UpNextSkeleton title="Up next" />}
+        title="Up next"
+      >
         {/* its own failure: the profile's centred card over its ghost */}
         <BlockError fallback={<GetStartedGhost />} title="Get started">
           <GetStarted profile={profile} />

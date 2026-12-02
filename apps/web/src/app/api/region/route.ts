@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-
+import { privateJson } from '@/app/api/handlers';
 import auth from '@/auth';
 import { SESSION_COOKIE_NAME } from '@/auth/cookies';
 import { resolveRegionFromHeaders } from '@/lib/geo';
@@ -21,10 +21,7 @@ export async function GET(req: NextRequest) {
     // or `/me` is down): the geo country could be the wrong one, and the
     // browser would keep it for a day as this viewer's. No line instead,
     // asked again on the next mount (`useRegion`).
-    return Response.json(
-      { error: 'Unavailable' },
-      { headers: { 'Cache-Control': 'private, no-store' }, status: 503 },
-    );
+    return privateJson({ error: 'Unavailable' }, 503);
   }
   return Response.json(
     { region: resolveRegionFromHeaders(user, req.headers) },

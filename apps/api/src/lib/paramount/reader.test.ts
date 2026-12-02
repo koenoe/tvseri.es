@@ -559,6 +559,23 @@ describe('a Paramount+ history', () => {
     });
   });
 
+  // A list read again drops an episode since withdrawn: its play stays named
+  it('names a play its stored list holds when the list read again leaves it out', async () => {
+    seedHistory();
+    paramount.addShow('blue_bloods', '', 2);
+    paramount.play('blue_bloods-e1', 2700, NOW - 0.5 * DAY);
+    await readAll();
+    vi.setSystemTime(NOW + 7 * 3_600_000);
+    paramount.state.unlisted.add('blue_bloods-e1');
+    const from = paramount.state.calls.length;
+    const read = await readAll();
+    expect(callsTo(/^\/shows\/blue_bloods\//, from)).toBe(1);
+    expect(read.ok && read.entries[0]).toMatchObject({
+      guessed: true,
+      key: 'blue_bloods-e1',
+    });
+  });
+
   // A list read again for a new episode in a glitch keeps the title it had
   it('keeps a stored title when the list read again for a new episode gives none', async () => {
     paramount.addShow('tulsa-king', 'Tulsa King', 4);

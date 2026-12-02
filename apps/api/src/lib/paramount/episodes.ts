@@ -223,7 +223,8 @@ export const nameEpisodes = async ({
             return readFailure('changed');
           }
         }
-        list = read.episodes;
+        // An episode the list no longer holds (withdrawn) keeps naming its plays
+        list = { ...list, ...read.episodes };
         // A glitch that drops the title keeps the one read before
         showTitle = read.showTitle || showTitle;
         try {

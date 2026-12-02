@@ -31,21 +31,28 @@ export default function useConfirm<K extends string>() {
   }, []);
 
   /**
-   * Shuts the row, focus on its trigger; `focusId` instead when the action
-   * takes the trigger away (a disconnect: the card's toggle)
+   * Shuts the row. Focus goes back on its trigger (`'trigger'`), to the
+   * element `{ id }` when the action takes the trigger away (a disconnect:
+   * the card's toggle), or stays the caller's (omitted: Skip all moves it
+   * itself, before the row shuts)
    */
-  const close = (focusId?: string) => {
+  const close = (focus?: 'trigger' | Readonly<{ id: string }>) => {
+    if (!focus) {
+      setAsking(null);
+      return;
+    }
     const key = asking;
     // Committed now, so a trigger hidden while asking is back to take focus
     flushSync(() => setAsking(null));
-    const target = focusId
-      ? document.getElementById(focusId)
-      : key !== null
-        ? triggers.current.get(key)
-        : null;
+    const target =
+      focus === 'trigger'
+        ? key !== null
+          ? triggers.current.get(key)
+          : undefined
+        : document.getElementById(focus.id);
     target?.focus();
   };
-  const cancel = () => close();
+  const cancel = () => close('trigger');
 
   return { ask: setAsking, asking, cancel, close, trigger };
 }

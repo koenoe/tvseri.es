@@ -29,7 +29,7 @@ export default function PlexAccountActions({
     action: typeof createPlexUrl,
     done: string,
     onDone: () => void,
-    focusId?: string,
+    focus: Parameters<typeof close>[0],
   ) =>
     startTransition(async () => {
       const result = await action();
@@ -37,7 +37,7 @@ export default function PlexAccountActions({
         showToast({ title: PLEX_ERROR_TEXT[result.error], tone: 'error' });
         return;
       }
-      close(focusId);
+      close(focus);
       onDone();
       showToast({ title: done });
     });
@@ -51,6 +51,7 @@ export default function PlexAccountActions({
       createPlexUrl,
       'New URL created: paste it into Plex. It works within a minute.',
       onRegenerated,
+      'trigger',
     );
   const revoke = () =>
     run(
@@ -58,7 +59,7 @@ export default function PlexAccountActions({
       'Plex disconnected: the URL no longer works',
       onDisconnected,
       // the card goes back to setting up: its actions leave
-      appToggleId('plex'),
+      { id: appToggleId('plex') },
     );
   return (
     <>

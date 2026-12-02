@@ -58,7 +58,7 @@ export default function ServiceAccountActions({
         return;
       }
       // the card goes back to connecting: its actions leave
-      close(appToggleId(id));
+      close({ id: appToggleId(id) });
       onDisconnected();
       const { removedAt } = result.data;
       showToast(

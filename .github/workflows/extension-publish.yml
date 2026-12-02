@@ -1,15 +1,17 @@
 name: Publish Extension
 
 # Uploads the extension to the Chrome Web Store and submits it for review
-# when a push to main changes the manifest's version. Run it by hand to
-# retry a failed upload of the current version, or with `check` to test the
-# credentials only (a token exchange and a status read; nothing uploaded).
+# once production has deployed a commit that changes the manifest's version:
+# the extension talks to the API, so it never ships ahead of the server it
+# needs. Run it by hand on main to retry a failed upload of the current
+# version, or with `check` to test the credentials only (a token exchange and
+# a status read; nothing uploaded).
 
 on:
-  push:
+  workflow_run:
+    workflows: [Deploy Production]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'apps/extension/manifest.json'
   workflow_dispatch:
     inputs:
       check:
@@ -24,9 +26,18 @@ concurrency:
 
 permissions:
   contents: read
+  # The previous successful deploy's commit, the version baseline
+  actions: read
 
 jobs:
   publish:
+    # A successful production deploy of main, or a manual run on main
+    if: >-
+      ${{ github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -79,18 +90,27 @@ jobs:
           fi
           echo "::notice title=Credentials work::The store answered for $CWS_ITEM_ID: $(jq -c '{published: .publishedItemRevisionStatus.state, submitted: .submittedItemRevisionStatus.state}' <<<"$status")"
 
+      # The commit production deployed, not main's tip (a newer push may
+      # still be on its way)
       - name: Checkout
         if: steps.credentials.outputs.ready == 'true' && !inputs.check
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      # The paths filter also fires on edits that keep the version, which
-      # the store would refuse
+      # Every deploy runs this; only a new version goes to the store, which
+      # refuses one it has. The baseline is the commit production deployed
+      # before this one, so a bump whose own deploy run was superseded in
+      # the queue still ships with the next deploy.
       - name: Compare the manifest's version
         id: version
         if: steps.credentials.outputs.ready == 'true' && !inputs.check
         env:
-          BEFORE: ${{ github.event.before }}
+          DEPLOYED: ${{ github.event.workflow_run.head_sha }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
           EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           version=$(jq -r .version "$MANIFEST")
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -98,16 +118,17 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # A push of several commits: the one before them isn't in a
-          # shallow checkout
-          if git fetch --quiet --depth=1 origin "$BEFORE" 2>/dev/null; then
-            previous=$(git show "$BEFORE:$MANIFEST" 2>/dev/null | jq -r '.version // empty' || true)
+          before=$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=10" \
+            --jq "[.workflow_runs[] | select(.head_sha != \"$DEPLOYED\" and .run_number < $RUN_NUMBER)][0].head_sha // empty" || true)
+          if [ -n "$before" ] && git fetch --quiet --depth=1 origin "$before" 2>/dev/null; then
+            previous=$(git show "$before:$MANIFEST" 2>/dev/null | jq -r '.version // empty' || true)
           else
-            # Unknown (e.g. a force push): try; the store refuses a version it has
+            # Unknown (no earlier deploy, or its commit is gone): try; the
+            # store refuses a version it has
             previous=''
           fi
           if [ "$previous" = "$version" ]; then
-            echo "::notice title=Extension not published::The manifest's version is still $version."
+            echo "The manifest's version is still $version: nothing to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"

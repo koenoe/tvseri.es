@@ -54,8 +54,10 @@ jobs:
   # input, and a failed or cancelled need blocks the deploy
   deploy:
     needs: [gate, e2e]
+    # Only main deploys: a manual run on another branch would ship it
     if: >-
       ${{ !cancelled()
+      && github.ref == 'refs/heads/main'
       && needs.gate.result == 'success'
       && (needs.e2e.result == 'success'
       || (needs.e2e.result == 'skipped'

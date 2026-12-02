@@ -53,7 +53,11 @@ export function GoDeeperCardGhost() {
         <span className="flex flex-col gap-3">
           <GhostLine className="h-5" inPulse look="loading" width="w-24" />
           <GhostLine className="h-6" inPulse look="loading" width="w-40" />
-          <GhostLine className="h-6" inPulse look="loading" width="w-full" />
+          {/* the why's two lines (`GoDeeperCard` holds it at two) */}
+          <span className="flex flex-col">
+            <GhostLine className="h-6" inPulse look="loading" width="w-full" />
+            <GhostLine className="h-6" inPulse look="loading" width="w-2/3" />
+          </span>
         </span>
         <span className="flex flex-col gap-3 border-l-2 border-white/10 pl-4">
           <GhostLine className="h-5" inPulse look="loading" width="w-16" />

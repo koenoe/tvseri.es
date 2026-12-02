@@ -51,6 +51,12 @@ export const GO_DEEPER_CARD = cn(
 
 const PHONE_TITLE = cn('truncate', CARD_TITLE);
 
+/**
+ * The why: always two lines tall, a longer one clamped, so every card in the
+ * row (and its ghost, `ROW_TILES.card`) is one height whatever the data
+ */
+const WHY = 'line-clamp-2 min-h-[2lh] text-body-sm text-white/60';
+
 const KIND = {
   creator: { glyph: userGlyph, label: 'Creator' },
   network: { glyph: variantBuildingGlyph, label: 'Network' },
@@ -141,7 +147,7 @@ export default function GoDeeperCard({
         <span className="flex flex-col gap-3">
           <small className={CARD_KICKER}>{kicker}</small>
           <b className={CARD_TITLE}>{card.from.title}</b>
-          <span className="text-body-sm text-white/60">{card.why}</span>
+          <span className={WHY}>{card.why}</span>
         </span>
         <span className="flex flex-col gap-3 border-l-2 border-white/10 pl-4">
           <MetaRow className="gap-3 text-caption">

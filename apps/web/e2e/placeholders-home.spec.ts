@@ -145,7 +145,7 @@ for (const viewport of VIEWPORTS) {
               page.locator(`[data-placeholder="${name}"]`),
             ).toBeHidden();
           }
-          held = (await topPicks(page).boundingBox())?.y ?? Number.NaN;
+          held = await topOf(page);
         },
         { baseURL },
       );
@@ -157,9 +157,9 @@ for (const viewport of VIEWPORTS) {
       await expect(page.locator('[data-placeholder="top-picks"]')).toHaveCount(
         0,
       );
-      expect(
-        Math.abs(((await topPicks(page).boundingBox())?.y ?? 0) - held),
-      ).toBeLessThanOrEqual(TOLERANCE);
+      expect(Math.abs((await topOf(page)) - held)).toBeLessThanOrEqual(
+        TOLERANCE,
+      );
     });
 
     test("Today's feature: the placeholder has the loaded card's boxes", async ({
@@ -231,6 +231,22 @@ const EMPTY_OVERVIEW = {
 
 const topPicks = (page: Page) =>
   page.getByRole('heading', { name: /^Top Picks/ });
+
+/**
+ * Top Picks' heading's top. A one-shot `boundingBox()` read null on a CI
+ * macOS runner right after the heading passed its visibility check (the
+ * node had no box at that moment), so this asks again until it has one.
+ */
+const topOf = async (page: Page) => {
+  let top = Number.NaN;
+  await expect
+    .poll(async () => {
+      top = (await topPicks(page).boundingBox())?.y ?? Number.NaN;
+      return Number.isFinite(top);
+    })
+    .toBe(true);
+  return top;
+};
 
 /** A hint Home stored for the next first paint (`persistHomeHint`) */
 const storedHint = (page: Page, key: string) =>

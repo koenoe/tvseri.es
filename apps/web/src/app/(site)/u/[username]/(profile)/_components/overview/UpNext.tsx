@@ -5,6 +5,7 @@ import SectionHead from '@/components/ui/section/SectionHead';
 import SectionHeadGhost from '@/components/ui/section/SectionHeadGhost';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import UpNextCardGhost from '@/components/up-next/UpNextCardGhost';
+import { UP_NEXT_SIZE } from '@/components/up-next/upNextLayout';
 import { isNewToViewer } from '@/lib/marking/librarySets';
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 import { loadViewerLibrary } from '../../_data/library';
@@ -109,8 +110,11 @@ function EmptyPick({
   if (picks === null) {
     return <PickUnavailable />;
   }
+  // at the card's size, as PickUnavailable: the block streams in over the
+  // card's ghost, so nothing below it moves
   const fallback = (
     <EmptyState
+      className={UP_NEXT_SIZE}
       glyph={playGlyph}
       sub={
         visitor

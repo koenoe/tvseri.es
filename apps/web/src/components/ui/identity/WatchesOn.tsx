@@ -25,16 +25,21 @@ const LOGO: ServiceIconLayout = {
 /** What a logo needs of a service */
 type Service = Pick<WatchProvider, 'id' | 'logo' | 'name'>;
 
+/** The row's height (the logos' and the dashed +'s), which its ghost draws */
+const ROW_HEIGHT = 'h-[22px]';
+
 /**
  * "Watches on" and the services' 22px logos. Without services the owner
- * sees "Not set" and a dashed + to add them; a visitor sees nothing.
+ * sees "Not set" and a dashed + to add them; a visitor sees nothing, in the
+ * row's own space: its ghost holds it while the profile loads, and the
+ * tablet identity's grid places its blocks by their order.
  */
 export default function WatchesOn({
   isOwner,
   providers,
 }: Readonly<{ isOwner: boolean; providers: ReadonlyArray<Service> }>) {
   if (providers.length === 0 && !isOwner) {
-    return null;
+    return <div aria-hidden="true" className={ROW_HEIGHT} />;
   }
   return (
     <div className="flex items-center justify-between gap-3">

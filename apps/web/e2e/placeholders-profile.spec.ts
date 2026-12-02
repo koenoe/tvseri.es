@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { type Box, expectParity, type Parity } from './helpers/parity';
+import {
+  type Box,
+  expectParity,
+  type Parity,
+  parityTable,
+} from './helpers/parity';
 import {
   measureNoScriptParity,
   VIEWPORTS,
@@ -180,6 +185,23 @@ for (const viewport of SIZES) {
       expectParity(measured, { names: ['your-match'], sizeOnly: true });
     });
 
+    // nina has nothing in progress and no services: her empty Watching now
+    // is the card's size, and the identity keeps Watches on's row (blank)
+    test('someone else’s overview with nothing in progress and no services', async ({
+      browser,
+    }) => {
+      const names = ['profile-identity', 'watching-now'];
+      const measured = await measureNoScriptParity(browser, {
+        names,
+        path: '/u/nina',
+        viewer: 'alex',
+        viewport,
+        visitor: true,
+      });
+      console.log(parityTable(measured, '/u/nina as a visitor'));
+      expectParity(measured, { maxShift: 0.02, names });
+    });
+
     // The Library: a full first page (24 shows) is exact, and its parts each
     // match their ghosts (skeletons mirror the content): the toolbar, the
     // first tile's poster, title and meta rows, the shelf nav (from lg)
@@ -320,3 +342,47 @@ for (const viewport of ['phone'] as const) {
     ).toBeLessThanOrEqual(2);
   });
 }
+
+/**
+ * A new member's Get started streams in with Up next (one hole): after the
+ * profile is known, the hole's ghost is Get started's over Up next's, so Up
+ * next isn't pushed down when they land. The overview read is slowed so the
+ * ghosts are on screen. The stub offers nina no posters to mark as seen and
+ * the ghost draws the common eight, so Up next lands higher by exactly that
+ * grid (as in the failure check above); Get started itself doesn't move.
+ */
+test('a new member’s overview keeps Get started’s space while it loads', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: VIEWPORTS.desktop });
+  await signInAs(context, 'nina');
+  await stubFault('nina', {
+    delayMs: 3000,
+    mode: 'slow',
+    path: '/me/overview',
+  });
+  const page = await context.newPage();
+  await page.goto('/u/nina', { waitUntil: 'commit' });
+  const top = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element) => Math.round(element.getBoundingClientRect().top));
+  const ghost = '[data-placeholder="up-next"] [data-placeholder="get-started"]';
+  await expect(page.locator(ghost)).toBeAttached();
+  const ghostTop = await top(ghost);
+  const ghostUpNext = await page
+    .locator('[data-placeholder="up-next"]')
+    .getByText('Up next', { exact: true })
+    .evaluate((element) => Math.round(element.getBoundingClientRect().top));
+  const posters = await page
+    .locator(`${ghost} [data-placeholder="get-started-step-2"] .grid`)
+    .evaluate((element) => Math.round(element.getBoundingClientRect().height));
+  await expect(page.locator('[data-slot="get-started"]')).toBeVisible();
+  expect(
+    Math.abs((await top('[data-slot="get-started"]')) - ghostTop),
+  ).toBeLessThanOrEqual(2);
+  const upNext = await top('#up-next');
+  expect(Math.abs(ghostUpNext - posters - upNext)).toBeLessThanOrEqual(2);
+  await context.close();
+});

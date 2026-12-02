@@ -473,6 +473,20 @@ describe('a Paramount+ history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
+  it('fails as changed when three lists in a row come back without their title, beside a stored one with it', async () => {
+    seedHistory();
+    paramount.addShow('mayor', 'Mayor', 2);
+    paramount.addShow('landman', 'Landman', 2);
+    // Tulsa King's list stored with its title on an earlier sync
+    await readAll();
+    for (const slug of ['lioness', 'mayor', 'landman']) {
+      paramount.state.untitledLists.add(slug);
+      paramount.play(`${slug}-e1`, 2700, NOW - 0.2 * DAY);
+    }
+    paramount.play('tulsa-king-e4', 2700, NOW - 0.1 * DAY);
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
   it('names one show without a title by its slug, alone on the page', async () => {
     paramount.addShow('blue_bloods', 'Blue Bloods', 2);
     paramount.state.untitledLists.add('blue_bloods');

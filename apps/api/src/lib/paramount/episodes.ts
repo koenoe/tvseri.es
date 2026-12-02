@@ -193,6 +193,8 @@ export const nameEpisodes = async ({
   const failed = new Map<string, ReadFailure>();
   let unlisted = 0;
   let odd = 0;
+  /** Lists read now without their title, in a row */
+  let untitled = 0;
   for (const slug of slugs) {
     const parsed = v.safeParse(StoredSchema, stored.get(keyOf(market, slug)));
     const known = parsed.success ? parsed.output : undefined;
@@ -219,6 +221,12 @@ export const nameEpisodes = async ({
         continue;
       }
       odd = 0;
+      // A show may lack its title; lists in a row without theirs are the
+      // lists' shape changing, as odd lists are
+      untitled = read.showTitle ? 0 : untitled + 1;
+      if (untitled >= MAX_FAILED_LOOKUPS) {
+        return readFailure('changed');
+      }
       list = read.episodes;
       showTitle = read.showTitle;
       try {

@@ -1,7 +1,5 @@
-import type { Glyph } from '@/components/ui/icon/types';
 import RowFrame from '@/components/ui/row/RowFrame';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
-import RowHeader from '@/components/ui/row/RowHeader';
 import CaptionGhost from '@/components/ui/tile/caption/CaptionGhost';
 import { GRID_CELL } from '@/components/ui/tile/grid/tileGrid';
 import { POSTER_TILE } from '@/components/ui/tile/PosterTile';
@@ -19,22 +17,17 @@ type Props = Readonly<{
   readPage: (cursor: string) => Promise<unknown>;
   /** the first page */
   shows: ReadonlyArray<GridShow>;
-  subtitle?: string;
-  subtitleGlyph?: Glyph;
+  /** names the section for screen readers: the page's own heading already names the list */
   title: string;
-  /** the page's own heading already names the list: the title only names the section for screen readers */
-  titleHidden?: boolean;
 }>;
 
-/** The grid under its header: the frame is a poster row's, so it sits on the page's edges */
-const BODY = 'pt-6 pr-(--row-end) pb-6 pl-(--row-start)';
-/** With no header of its own the grid starts at the section's top */
-const BODY_HEADLESS = 'pr-(--row-end) pb-6 pl-(--row-start)';
+/** The frame is a poster row's, so the grid sits on the page's edges; with no header of its own it starts at the section's top */
+const BODY = 'pr-(--row-end) pb-6 pl-(--row-start)';
 
 /**
  * A landing's all-shows grid: every show of a list as poster, title and meta-line tiles with
  * the Watched label, as the Library draws its shelves (`ShowGridList`): the first
- * page from the server, the rest read as the reader scrolls. It takes a poster row's frame and header (so it
+ * page from the server, the rest read as the reader scrolls. It takes a poster row's frame (so it
  * sits in the page's rhythm and its edges), and `LandingShowGridSkeleton`
  * stands in for it while it streams. Put it in a `GuardedSection`.
  */
@@ -43,10 +36,7 @@ export default function LandingShowGrid({
   nextCursor,
   readPage,
   shows,
-  subtitle,
-  subtitleGlyph,
   title,
-  titleHidden = false,
 }: Props) {
   const titleId = `${id}-title`;
   return (
@@ -57,19 +47,10 @@ export default function LandingShowGrid({
       tiles="poster"
       titleId={titleId}
     >
-      {titleHidden ? (
-        <h2 className="sr-only" id={titleId}>
-          {title}
-        </h2>
-      ) : (
-        <RowHeader
-          subtitle={subtitle}
-          subtitleGlyph={subtitleGlyph}
-          title={title}
-          titleId={titleId}
-        />
-      )}
-      <div className={titleHidden ? BODY_HEADLESS : BODY}>
+      <h2 className="sr-only" id={titleId}>
+        {title}
+      </h2>
+      <div className={BODY}>
         <ShowGridList
           nextCursor={nextCursor}
           readPage={readPage}
@@ -97,16 +78,10 @@ const ghostTile = (
 
 export function LandingShowGridSkeleton({
   id,
-  subtitle,
-  subtitleGlyph,
   title,
-  titleHidden = false,
 }: Readonly<{
   id: string;
-  subtitle?: string;
-  subtitleGlyph?: Glyph;
   title: string;
-  titleHidden?: boolean;
 }>) {
   const titleId = `${id}-title`;
   const grid = `${SHOW_GRID} animate-ghost`;
@@ -119,19 +94,10 @@ export function LandingShowGridSkeleton({
       tiles="poster"
       titleId={titleId}
     >
-      {titleHidden ? (
-        <h2 className="sr-only" id={titleId}>
-          {title}
-        </h2>
-      ) : (
-        <RowHeader
-          subtitle={subtitle}
-          subtitleGlyph={subtitleGlyph}
-          title={title}
-          titleId={titleId}
-        />
-      )}
-      <div className={titleHidden ? BODY_HEADLESS : BODY}>
+      <h2 className="sr-only" id={titleId}>
+        {title}
+      </h2>
+      <div className={BODY}>
         <ul aria-hidden className={grid}>
           {GHOSTS.map((i) => (
             <li className={GRID_CELL} key={i}>

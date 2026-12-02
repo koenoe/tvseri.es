@@ -64,7 +64,7 @@ function HeroFrame({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 const listSkeleton = (
-  <LandingShowGridSkeleton id={LIST_ID} title={LIST_TITLE} titleHidden />
+  <LandingShowGridSkeleton id={LIST_ID} title={LIST_TITLE} />
 );
 
 /** The page before the slug is known: no colour of its own, the frame and every section's place */
@@ -128,7 +128,6 @@ async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
       readPage={readPage}
       shows={page.items.map(toGridShow)}
       title={LIST_TITLE}
-      titleHidden
     />
   );
 }

@@ -32,11 +32,8 @@ import { ImdbRatingSkeleton } from './ImdbRating';
 const BAR = cn('rounded-4', GHOST_FILL);
 const YEAR_BAR = `h-3.5 w-14 ${BAR}`;
 const SEASONS_BAR = `ml-4 h-3.5 w-20 ${BAR}`;
-/** Narrower on phones, where it starts a line of its own (`HeroMeta`) */
-const GENRES_BAR = `ml-4 h-3.5 w-16 max-md:ml-0 md:w-40 ${BAR}`;
-/** The genres' own 20px line on phones; from md the bar sits in the row */
-const GENRES_LINE =
-  'flex h-5 items-center max-md:order-last max-md:basis-full md:contents';
+/** Narrower on phones, where the row ends with the age rating and logo */
+const GENRES_BAR = `ml-4 h-3.5 w-16 md:w-40 ${BAR}`;
 
 const TITLE_GHOST = cn(
   'block h-20 w-[300px] rounded-8 md:h-24 md:w-[420px]',
@@ -44,7 +41,7 @@ const TITLE_GHOST = cn(
   PULSE,
 );
 
-const META_GHOST = cn(HERO_META_ROW, 'max-md:flex-wrap max-md:gap-y-1', PULSE);
+const META_GHOST = cn(HERO_META_ROW, PULSE);
 /** Laid out as `ClampedText` with Read more (`HeroSynopsis`): the lines, then the control under them */
 const DESCRIPTION_GHOST = cn(
   HERO_DESCRIPTION,
@@ -86,9 +83,7 @@ export default function HeroSkeleton() {
         <div className={META_GHOST}>
           <span className={YEAR_BAR} />
           <span className={SEASONS_BAR} />
-          <span className={GENRES_LINE}>
-            <span className={GENRES_BAR} />
-          </span>
+          <span className={GENRES_BAR} />
           <RatingAndProviderGhosts className={PHONE_RATING_PROVIDER_GHOST} />
         </div>
         <ProgressSkeleton />

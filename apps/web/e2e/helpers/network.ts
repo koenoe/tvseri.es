@@ -8,7 +8,7 @@ const isFetch = (request: Request) =>
 
 /** A server action: the page's writes */
 export const isAction = (request: Request) =>
-  request.method() === 'POST' && 'next-action' in request.headers();
+  request.method() === 'POST' && Boolean(request.headers()['next-action']);
 
 /**
  * Watches the page's requests that `match` from now on (call it before the
@@ -33,10 +33,14 @@ export function watchRequests(page: Page, match = isFetch) {
   page.on('requestfinished', close);
   page.on('requestfailed', close);
   return {
-    async settled({ atLeast = 0 }: Readonly<{ atLeast?: number }> = {}) {
+    async settled({
+      atLeast = 0,
+      timeout,
+    }: Readonly<{ atLeast?: number; timeout?: number }> = {}) {
       await expect
         .poll(() => sent >= atLeast && open.size === 0, {
           message: 'the page’s requests never all answered',
+          timeout,
         })
         .toBe(true);
       await untilStable(async () => [sent, open.size], {

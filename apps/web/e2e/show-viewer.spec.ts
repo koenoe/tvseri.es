@@ -1,7 +1,8 @@
+import { consoleErrors } from './helpers/consoleErrors';
 import { isAction, watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
 import { progress } from './helpers/showPage';
-import { expect, type Page, test } from './helpers/test';
+import { expect, test } from './helpers/test';
 
 /**
  * The signed-in show page end to end: no console or hydration errors, and a
@@ -12,27 +13,6 @@ import { expect, type Page, test } from './helpers/test';
 
 const SHOW = '/136315/the-bear';
 
-/**
- * The rig's local images (the auth stub's `/img/*` on localhost) are blocked
- * by the site's CSP, which allows only TMDB's image host: not the page's
- * error.
- */
-const isRigImage = (text: string) =>
-  text.includes('Content Security Policy') &&
-  /'http:\/\/localhost:\d+\/img\//.test(text);
-
-/** Every console error and uncaught error (hydration mismatches log both). */
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error' && !isRigImage(message.text())) {
-      errors.push(message.text());
-    }
-  });
-  page.on('pageerror', (error) => errors.push(String(error)));
-  return errors;
-}
-
 test.beforeEach(async ({ context }) => {
   await signInAs(context, 'alex');
 });
@@ -40,7 +20,7 @@ test.beforeEach(async ({ context }) => {
 test('a mark survives going Home and pressing Back, with no console or hydration error', async ({
   page,
 }) => {
-  const errors = collectErrors(page);
+  const errors = consoleErrors(page);
   const writes = watchRequests(page, isAction);
   await page.goto(SHOW);
   await expect(progress(page)).toContainText('21 watched');

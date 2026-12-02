@@ -1,5 +1,7 @@
+import { consoleErrors } from './helpers/consoleErrors';
+import { isAction, watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
-import { expect, type Page, type Request, test } from './helpers/test';
+import { expect, test } from './helpers/test';
 
 /**
  * "Next up" outside the show page reads through the marking core: the
@@ -11,32 +13,6 @@ import { expect, type Page, type Request, test } from './helpers/test';
 
 test.use({ viewport: { height: 900, width: 1440 } });
 
-function consoleErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') {
-      errors.push(message.text());
-    }
-  });
-  return errors;
-}
-
-/** The server actions (the marks' writes) still out */
-function serverActionsOut(page: Page) {
-  const out = new Set<Request>();
-  const isAction = (request: Request) =>
-    request.method() === 'POST' && Boolean(request.headers()['next-action']);
-  page.on('request', (request) => {
-    if (isAction(request)) {
-      out.add(request);
-    }
-  });
-  page.on('requestfinished', (request) => out.delete(request));
-  page.on('requestfailed', (request) => out.delete(request));
-  return out;
-}
-
 test.beforeEach(async ({ page }) => {
   await signInAs(page.context(), 'kit');
 });
@@ -45,7 +21,7 @@ test('Continue watching moves on after the Remote, and back on Undo', async ({
   page,
 }) => {
   const errors = consoleErrors(page);
-  const writes = serverActionsOut(page);
+  const writes = watchRequests(page, isAction);
   await page.goto('/');
   const section = page.getByRole('region', { name: 'Continue watching' });
   const tile = section.getByRole('article').first();
@@ -75,7 +51,7 @@ test('Continue watching moves on after the Remote, and back on Undo', async ({
   await expect(onCard('Children')).toBeVisible();
 
   // Marked again once the writes are in
-  await expect.poll(() => writes.size, { timeout: 15_000 }).toBe(0);
+  await writes.settled({ timeout: 15_000 });
   await markNext();
   await expect(onCard('S03E06')).toBeVisible({ timeout: 15_000 });
   await expect(onCard('Napkins')).toBeVisible();

@@ -1,3 +1,4 @@
+import { consoleErrors } from './helpers/consoleErrors';
 import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
@@ -23,18 +24,6 @@ const PAGES = [
 
 const HYDRATION = /hydrat|didn'?t match|did not match|#418|#423|#425/i;
 
-/** Console errors and page errors, from the first script on */
-function collectErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') {
-      errors.push(message.text());
-    }
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-  return errors;
-}
-
 /** The page has loaded and hydrated: the lazy search chunk marks it */
 async function settle(page: Page) {
   await expect(page.locator('html')).toHaveAttribute('data-search-ready', '');
@@ -43,7 +32,7 @@ async function settle(page: Page) {
 test.describe('hydration', () => {
   for (const [name, url] of PAGES) {
     test(`${name} hydrates with no error`, async ({ page }) => {
-      const errors = collectErrors(page);
+      const errors = consoleErrors(page);
       await page.goto(url);
       await settle(page);
       expect(errors.filter((text) => HYDRATION.test(text))).toEqual([]);
@@ -55,7 +44,7 @@ test.describe('hydration', () => {
     page,
   }) => {
     await signInAs(context, 'alex');
-    const errors = collectErrors(page);
+    const errors = consoleErrors(page);
     await page.goto('/u/alex');
     await settle(page);
     expect(errors.filter((text) => HYDRATION.test(text))).toEqual([]);
@@ -66,7 +55,7 @@ test.describe('hydration', () => {
     page,
   }) => {
     await signInAs(context, 'rae');
-    const errors = collectErrors(page);
+    const errors = consoleErrors(page);
     await page.goto('/settings/connected-apps');
     await settle(page);
     // The closed card keeps its body mounted: the week hydrates unseen

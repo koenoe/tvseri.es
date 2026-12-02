@@ -123,8 +123,6 @@
      4.1:1 there; this step is the nearest that keeps 4.5:1 (WCAG AA) on a
      ticket's hover (white/8 over the lane) */
   --color-pink-light: #ff4da6;
-  /* the IMDb star */
-  --color-imdb: #f5c518;
   /* destructive: Delete account's dot and its refusal line */
   --color-danger: #ff8f8f;
   /* app brands on Settings → Connected apps: Netflix red, iPlayer pink, Prime Video blue, Disney+ teal, Plex gold, HBO Max white, Apple TV+ silver */
@@ -252,7 +250,6 @@
   --color-rk-meta: var(--rk-meta);
   --color-rk-w40: var(--rk-w40);
   --color-rk-key: var(--rk-key);
-  --color-rk-key-hover: var(--rk-key-hover);
   --color-rk-line: var(--rk-line);
   --color-rk-mark: var(--rk-mark);
 }

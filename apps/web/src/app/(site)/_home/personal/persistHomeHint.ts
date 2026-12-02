@@ -7,13 +7,16 @@ export type HomeSlot = 'continue' | 'get-started' | 'none';
 
 /** One of Home's hints, as its section resolved */
 export type HomeHintValue = Readonly<
-  { slot: HomeSlot } | { weekEmpty: boolean }
+  { slot: HomeSlot } | { weekCount: number }
 >;
+
+/** Four tickets and more draw the same placeholder: three and the fold pill */
+const WEEK_COUNT_CAP = 4;
 
 /**
  * Keeps one of Home's hints current for the next first paint
- * (`lib/viewer/htmlHints.ts`), for one account: whether This week for you
- * was empty, or what Continue watching's slot drew. Wrong either way costs
+ * (`lib/viewer/htmlHints.ts`), for one account: how many tickets This week
+ * for you drew, or what Continue watching's slot drew. Wrong either way costs
  * one shift, as without a hint: a section that fills shows up where nothing
  * was held, one that empties folds its placeholder. Without storage there
  * is no hint.
@@ -29,6 +32,7 @@ export function persistHomeHint(
   if ('slot' in hint) {
     writeHint(storage, HINT_KEYS.slot, { s: hint.slot }, username);
   } else {
-    writeHint(storage, HINT_KEYS.week, { e: hint.weekEmpty ? 1 : 0 }, username);
+    const n = Math.min(hint.weekCount, WEEK_COUNT_CAP);
+    writeHint(storage, HINT_KEYS.week, { n }, username);
   }
 }

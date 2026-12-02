@@ -37,15 +37,23 @@ const home = () => {
 
 describe('persistHomeHint: This week for you', () => {
   it('an empty week: the next first paint holds no space for the row', () => {
-    persistHomeHint('kit', { weekEmpty: true });
+    persistHomeHint('kit', { weekCount: 0 });
     expect(home().week).toBe('none');
   });
 
-  it('a week with tickets: the placeholder is held again', () => {
-    persistHomeHint('kit', { weekEmpty: true });
-    persistHomeHint('kit', { weekEmpty: false });
-    expect(home().week).toBeNull();
-  });
+  it.each([
+    [1, '1'],
+    [3, '3'],
+    [4, '4+'],
+    [9, '4+'],
+  ])(
+    '%i tickets: the next first paint holds that many (4 and more alike)',
+    (count, value) => {
+      persistHomeHint('kit', { weekCount: 0 });
+      persistHomeHint('kit', { weekCount: count });
+      expect(home().week).toBe(value);
+    },
+  );
 });
 
 describe('persistHomeHint: Continue watching’s slot', () => {
@@ -60,7 +68,7 @@ describe('persistHomeHint: Continue watching’s slot', () => {
 
 describe('persistHomeHint without a viewer', () => {
   it('writes nothing', () => {
-    persistHomeHint(null, { weekEmpty: true });
+    persistHomeHint(null, { weekCount: 0 });
     persistHomeHint(null, { slot: 'none' });
     expect(window.localStorage.getItem(WEEK_HINT_KEY)).toBeNull();
     expect(window.localStorage.getItem(SLOT_HINT_KEY)).toBeNull();

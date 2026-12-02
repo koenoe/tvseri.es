@@ -404,27 +404,39 @@ describe('Continue watching slot hint', () => {
 });
 
 describe('This week for you hint', () => {
-  const week = (empty: boolean, u = 'kit') =>
-    JSON.stringify({ e: empty ? 1 : 0, u, v: WEEK_HINT_VERSION });
+  const week = (count: number, u = 'kit') =>
+    JSON.stringify({ n: count, u, v: WEEK_HINT_VERSION });
+  const member = { 'data-home': 'member', 'data-home-slot': 'continue' };
 
   it('says none when this viewer’s last known week was empty', () => {
-    expect(run('/', { week: week(true) }).attributes).toEqual({
-      'data-home': 'member',
-      'data-home-slot': 'continue',
+    expect(run('/', { week: week(0) }).attributes).toEqual({
+      ...member,
       'data-home-week': 'none',
     });
   });
 
-  it('says nothing when their week had tickets, for another viewer’s hint, or another version', () => {
-    const member = { 'data-home': 'member', 'data-home-slot': 'continue' };
-    expect(run('/', { week: week(false) }).attributes).toEqual(member);
-    expect(run('/', { week: week(true, 'rae') }).attributes).toEqual(member);
+  it.each([
+    [1, '1'],
+    [2, '2'],
+    [3, '3'],
+    [4, '4+'],
+  ])('says how many tickets it held: %i', (count, value) => {
+    expect(run('/', { week: week(count) }).attributes['data-home-week']).toBe(
+      value,
+    );
+  });
+
+  it('says nothing for another viewer’s hint, another version or a count off its range', () => {
+    expect(run('/', { week: week(0, 'rae') }).attributes).toEqual(member);
     expect(
-      run('/', { week: JSON.stringify({ e: 1, u: 'kit', v: 0 }) }).attributes,
+      run('/', { week: JSON.stringify({ e: 1, u: 'kit', v: 1 }) }).attributes,
     ).toEqual(member);
+    for (const count of [5, -1, 1.5]) {
+      expect(run('/', { week: week(count) }).attributes).toEqual(member);
+    }
   });
 
   it('says nothing off Home', () => {
-    expect(run('/discover', { week: week(true) }).attributes).toEqual({});
+    expect(run('/discover', { week: week(0) }).attributes).toEqual({});
   });
 });

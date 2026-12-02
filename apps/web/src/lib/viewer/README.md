@@ -9,7 +9,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
   - `applyHtmlHints` (`htmlHints.ts`) on `<html>`:
     - `data-home`: Home's new or member layout;
     - `data-home-slot`: what Continue watching's slot drew on the viewer's last visit here (Continue watching, Get started or nothing), so its placeholder matches;
-    - `data-home-week`: Home's This week for you holds no space when it was empty on the viewer's last visit here;
+    - `data-home-week`: how many tickets Home's This week for you drew on the viewer's last visit here (`none`, `1`, `2`, `3`, `4+`): nothing held when empty, and on a phone that many ticket placeholders;
     - `data-show-prompt`: whether the "Seen it before?" prompt applies;
     - `data-stats-year`: whether the year is finished, so it has a Share row;
     - `data-plex`: the Plex settings card's last known shape;

@@ -12,6 +12,7 @@ import profilePath from '@/lib/routing/profilePath';
 import HomeHint from './HomeHint';
 import {
   THIS_WEEK_ID,
+  THIS_WEEK_LINK,
   THIS_WEEK_SUBTITLE,
   THIS_WEEK_TITLE,
   THIS_WEEK_TITLE_ID,
@@ -38,7 +39,7 @@ export default function ThisWeekRow({
   username: string;
 }>) {
   const calendar = (
-    <RowLink href={profilePath(username, 'calendar')} label="Calendar" />
+    <RowLink href={profilePath(username, 'calendar')} label={THIS_WEEK_LINK} />
   );
   const tickets = items.map((item) => {
     const key = `${item.seriesId}-${item.season}-${item.episode}`;
@@ -68,7 +69,7 @@ export default function ThisWeekRow({
         />
       </RowHeader>
       <WeekTickets railId={RAIL_ID} tickets={tickets} />
-      <HomeHint weekEmpty={false} />
+      <HomeHint weekCount={items.length} />
       <RowScrollRestore railId={RAIL_ID} restoreKey={THIS_WEEK_ID} />
     </RowFrame>
   );

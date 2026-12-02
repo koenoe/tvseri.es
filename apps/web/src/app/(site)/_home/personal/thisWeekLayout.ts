@@ -4,6 +4,8 @@ export const THIS_WEEK_ID = 'this-week';
 export const THIS_WEEK_TITLE_ID = `${THIS_WEEK_ID}-title`;
 export const THIS_WEEK_TITLE = 'This week for you';
 export const THIS_WEEK_SUBTITLE = 'From the series you follow';
+/** The row link's label: Home's only way to the calendar */
+export const THIS_WEEK_LINK = 'Calendar';
 
 /** On a phone the first three; the rest behind "N more this week" */
 export const PHONE_SHOWN = 3;

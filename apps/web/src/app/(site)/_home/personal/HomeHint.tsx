@@ -4,25 +4,24 @@ import { useEffect } from 'react';
 
 import { readDisplayUsername } from '@/auth/displayUsername';
 
-import { type HomeSlot, persistHomeHint } from './persistHomeHint';
+import { type HomeHintValue, persistHomeHint } from './persistHomeHint';
 
 /**
  * Writes one of Home's hints once its section has resolved (a browser
- * store, so an effect): This week for you's (`weekEmpty`) or what Continue
- * watching's slot drew (`slot`). Renders nothing.
+ * store, so an effect): how many tickets This week for you drew
+ * (`weekCount`) or what Continue watching's slot drew (`slot`). Renders
+ * nothing.
  */
-export default function HomeHint(
-  props: Readonly<{ slot: HomeSlot } | { weekEmpty: boolean }>,
-) {
+export default function HomeHint(props: HomeHintValue) {
   const slot = 'slot' in props ? props.slot : null;
-  const weekEmpty = 'weekEmpty' in props ? props.weekEmpty : null;
+  const weekCount = 'weekCount' in props ? props.weekCount : null;
   useEffect(() => {
     const username = readDisplayUsername(document.cookie);
     if (slot !== null) {
       persistHomeHint(username, { slot });
-    } else if (weekEmpty !== null) {
-      persistHomeHint(username, { weekEmpty });
+    } else if (weekCount !== null) {
+      persistHomeHint(username, { weekCount });
     }
-  }, [slot, weekEmpty]);
+  }, [slot, weekCount]);
   return null;
 }

@@ -91,7 +91,7 @@ export async function ThisWeekSection() {
   const items = await week;
   if (items.length === 0) {
     // the next first paint holds no space for it (`persistHomeHint.ts`)
-    return <HomeHint weekEmpty />;
+    return <HomeHint weekCount={0} />;
   }
   return (
     <ThisWeekRow

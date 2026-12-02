@@ -39,6 +39,13 @@ for (const viewport of VIEWPORTS) {
       await signInAs(context, 'alex');
       await setLibraryHint(context, 'alex', [136315]);
       await routeTrendingLogos(context);
+      // a first visit stores This week's ticket count: on a phone the second
+      // draws that many ticket placeholders (alex has three, so no fold pill)
+      await page.goto('/');
+      await expect(page.locator('[data-slot="this-week"]')).toBeVisible();
+      await expect
+        .poll(async () => (await storedHint(page, WEEK_HINT_KEY))?.n)
+        .toBe(3);
       const parity = await measureParity(page, {
         baseURL,
         goto: () => page.goto('/'),
@@ -50,9 +57,9 @@ for (const viewport of VIEWPORTS) {
       // the section, and inside it the Up next card (the shared card's own
       // ghost, `components/up-next`) and the In progress lane (built from
       // the same layout, `continueLayout.ts`): the ghosts are where the
-      // content lands
+      // content lands; and This week for you under it
       expectParity(parity, {
-        names: ['continue', 'up-next-card', 'continue-lane'],
+        names: ['continue', 'up-next-card', 'continue-lane', 'this-week'],
       });
     });
 

@@ -43,9 +43,11 @@ import type { HintKey } from './hintStorage';
  *   what the page reads never resizes it.
  * - `data-stats-year="finished|current|future"` on a stats route, from the
  *   year in the path against the current year: a finished year has a Share row.
- * - `data-home-week="none"` on Home, for a signed-in viewer whose This week
- *   for you was empty on their last visit here: its placeholder holds no
- *   space (`persistHomeHint`).
+ * - `data-home-week="none|1|2|3|4+"` on Home, for a signed-in viewer: how
+ *   many tickets This week for you drew on their last visit here
+ *   (`persistHomeHint`). Empty, its placeholder holds no space; on a phone
+ *   it draws that many tickets, and the fold pill only past three. Without
+ *   a hint (or with 4+) the placeholder draws three and the pill.
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
@@ -69,9 +71,12 @@ export const PROMPT_HINT_VERSION = 1;
 export const PLEX_HINT_KEY = 'tvseries:plex-hint';
 export const PLEX_HINT_VERSION = 1;
 
-/** Home's This week for you, empty or not, one entry per browser (`persistHomeHint`). */
+/**
+ * How many tickets Home's This week for you drew, `{ v, u, n }` with `n`
+ * 0–4 (4 for four and more), one entry per browser (`persistHomeHint`).
+ */
 export const WEEK_HINT_KEY = 'tvseries:week-hint';
-export const WEEK_HINT_VERSION = 1;
+export const WEEK_HINT_VERSION = 2;
 
 /** What Home's Continue watching slot drew last, `{ v, u, s }` (`persistHomeHint`), one entry per browser. */
 export const SLOT_HINT_KEY = 'tvseries:home-slot-hint';
@@ -220,8 +225,10 @@ export function applyHtmlHints({
             ? 'get-started'
             : 'continue',
       );
-      if (read(keys.week, user)?.e) {
-        root.setAttribute('data-home-week', 'none');
+      // the tickets the week drew last here, 4 and more alike; else nothing
+      const week = ['none', '1', '2', '3', '4+'][read(keys.week, user)?.n];
+      if (week) {
+        root.setAttribute('data-home-week', week);
       }
       return;
     }

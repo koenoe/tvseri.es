@@ -104,7 +104,7 @@ export const PercentileStatsSchema = v.object({
   /** Histogram for accurate multi-day percentile aggregation */
   histogram: v.optional(HistogramSchema),
   ...PercentileFields,
-  /** Latency ratings breakdown for distribution visualization */
+  /** Latency ratings breakdown for distribution visualisation */
   ratings: v.optional(LatencyRatingsSchema),
 });
 
@@ -123,7 +123,7 @@ export const DependencyOperationStatsSchema = v.object({
   histogram: HistogramSchema,
   operation: v.string(),
   ...PercentileFields,
-  /** Daily series for sparkline visualization */
+  /** Daily series for sparkline visualisation */
   series: v.optional(v.array(DependencyOperationSeriesPointSchema)),
 });
 
@@ -648,7 +648,7 @@ export const EndpointMetricsSchema = v.object({
   ...ApiMetricsObject,
   dependencies: v.optional(v.record(v.string(), DependencyStatsSchema)),
   endpoint: v.string(),
-  /** Daily metrics for sparkline visualization */
+  /** Daily metrics for sparkline visualisation */
   series: v.optional(v.array(EndpointDailySeriesItemSchema)),
   throughput: v.number(),
 });

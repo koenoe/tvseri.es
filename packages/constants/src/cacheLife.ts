@@ -22,7 +22,7 @@ const STATS_CDN_SECONDS = 86400;
 export const CACHE_LIFE = {
   /**
    * Immutable content - 1 year
-   * Dominant colors, fingerprints - content that never changes.
+   * Dominant colours, fingerprints - content that never changes.
    */
   immutable: {
     maxAge: 31536000,

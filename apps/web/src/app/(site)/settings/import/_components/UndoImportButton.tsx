@@ -9,8 +9,9 @@ export const undoProgress = (undoing: boolean, slow: boolean): UndoProgress =>
 
 const LABEL: Readonly<Record<UndoProgress, string>> = {
   idle: 'Undo import',
-  // true while it runs and once it lands, whether or not the page is open
-  slow: 'Taking a while · check back later',
+  // true while it runs and once it lands (the spinner says it still runs);
+  // short enough for a phone's row, where a longer line was cut off
+  slow: 'Check back later',
   undoing: 'Undoing…',
 };
 

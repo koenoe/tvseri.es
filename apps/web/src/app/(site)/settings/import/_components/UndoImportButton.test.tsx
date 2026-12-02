@@ -10,7 +10,7 @@ it.each([
   ['idle', 'Undo import', false],
   ['undoing', 'Undoing…', true],
   // still running past three minutes: true now and once it lands
-  ['slow', 'Taking a while · check back later', true],
+  ['slow', 'Check back later', true],
 ] as const)('%s: “%s”', (undo, label, busy) => {
   render(<UndoImportButton onUndo={vi.fn()} undo={undo} />);
   const button = screen.getByRole('button', { name: label });

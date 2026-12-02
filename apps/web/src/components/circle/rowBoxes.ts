@@ -1,12 +1,14 @@
 /**
  * The Circle row's boxes, shared by the rows and their placeholders so a
  * ghost is the row's exact size. Desktop: text, button and chevron in one
- * line (min 108px). Phone: text and chevron, the button on a second line
+ * line, as tall as its lines: a row that shows less (someone else's Circle,
+ * the show page's sheet) is shorter than your own, which has the match
+ * line. Phone: text and chevron, the button on a second line
  * under the text. The name starts the row, on your own Circle and on
  * someone else's alike.
  */
 const ROW =
-  'relative grid items-center gap-3.5 rounded-16 p-4 md:min-h-[108px] md:gap-5 md:py-5 md:pr-5 md:pl-6';
+  'relative grid items-center gap-3.5 rounded-16 p-4 md:gap-5 md:py-5 md:pr-5 md:pl-6';
 
 /** The Follow button's cell */
 const ACTION =

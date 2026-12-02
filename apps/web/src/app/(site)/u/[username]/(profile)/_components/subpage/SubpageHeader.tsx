@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { PULSE } from '@/components/ui/ghost/ghosts';
+import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import SectionHead from '@/components/ui/section/SectionHead';
 import cn from '@/lib/cn';
 
@@ -40,4 +42,10 @@ export default function SubpageHeader({
       )}
     </header>
   );
+}
+
+/** The header's count while it loads: a 12px bar about as wide as the count (`width`) */
+export function SubpageCountGhost({ width }: Readonly<{ width: string }>) {
+  const classes = cn('inline-block h-3 rounded-6', GHOST_FILL, PULSE, width);
+  return <span className={classes} />;
 }

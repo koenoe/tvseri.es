@@ -17,6 +17,7 @@ import Hole from '../_components/blocks/Hole';
 import EpisodesCount from '../_components/shell/EpisodesCount';
 import SubpageHeader, {
   SUBPAGE_TITLE_ID,
+  SubpageCountGhost,
 } from '../_components/subpage/SubpageHeader';
 import { loadViewerLibrary } from '../_data/library';
 import {
@@ -40,7 +41,7 @@ type Props = Readonly<{ params: ProfileParams; searchParams: SearchParams }>;
 /** SubpageHeader's description line (13/20, white/60) */
 const DESCRIPTION = 'text-meta text-white/60';
 const DESCRIPTION_GHOST = `block h-3 w-80 rounded-6 ${GHOST_FILL} ${PULSE}`;
-const COUNT_GHOST = `inline-block h-3 w-24 rounded-6 ${GHOST_FILL} ${PULSE}`;
+const COUNT_GHOST = <SubpageCountGhost width="w-24" />;
 
 const OWNER_DESCRIPTION =
   'Everything you watched, by day, newest first. One row is one series on one day.';
@@ -58,7 +59,7 @@ export function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default function HistoryPage({ params, searchParams }: Props) {
   const count = (
-    <Suspense fallback={<CountGhost />}>
+    <Suspense fallback={COUNT_GHOST}>
       <HistoryCount params={params} />
     </Suspense>
   );
@@ -90,10 +91,6 @@ export default function HistoryPage({ params, searchParams }: Props) {
       </Hole>
     </section>
   );
-}
-
-function CountGhost() {
-  return <span className={COUNT_GHOST} />;
 }
 
 /**

@@ -3,7 +3,9 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 
 import { ShowAllGhost } from '../../_components/blocks/LaneGhost';
-import SubpageHeader from '../../_components/subpage/SubpageHeader';
+import SubpageHeader, {
+  SubpageCountGhost,
+} from '../../_components/subpage/SubpageHeader';
 import {
   ARROW_BUTTON,
   CALENDAR_PAGE,
@@ -25,7 +27,7 @@ import {
 import Legend from './Legend';
 import WeekdayRow from './WeekdayRow';
 
-const COUNT = cn('inline-block h-3 w-44 rounded-6', GHOST_FILL, PULSE);
+const COUNT = <SubpageCountGhost width="w-44" />;
 
 /** A day: on desktop the tile and its number, on a phone the date's circle; no posters or marks */
 const NUMBER = cn(
@@ -141,14 +143,13 @@ function NoDateGhost() {
  * ghost. Six weeks always, so the month lands without a shift.
  */
 export default function CalendarSkeleton() {
-  const count = <span className={COUNT} />;
   return (
     <div
       aria-hidden="true"
       className={CALENDAR_PAGE}
       data-placeholder="calendar"
     >
-      <SubpageHeader className="max-md:hidden" count={count} title="Calendar" />
+      <SubpageHeader className="max-md:hidden" count={COUNT} title="Calendar" />
       <div className={PULSE}>
         <MonthGhost />
       </div>

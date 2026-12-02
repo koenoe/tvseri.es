@@ -8,6 +8,7 @@ import {
 
 import { readDisplayUsername } from '@/auth/displayUsername';
 import { subscribeToDisplayCookie } from '@/components/menu/displayCookie';
+import { browserStorage } from '@/lib/browserStorage';
 
 import { VIEWER_RECENTS_KEY, VISITOR_RECENTS_KEY } from './recentsKeys';
 import type { SearchCell } from './sections';
@@ -79,10 +80,33 @@ const recentsKey = () =>
     ? VISITOR_RECENTS_KEY
     : VIEWER_RECENTS_KEY;
 
+/**
+ * Every access can throw (private mode, blocked storage), and persist passes
+ * a throwing `setItem` on to `add`: opening a result would fail. Then there
+ * are no recents, and nothing throws.
+ */
 const recentsStorage: StateStorage = {
-  getItem: () => localStorage.getItem(recentsKey()),
-  removeItem: () => localStorage.removeItem(recentsKey()),
-  setItem: (_name, value) => localStorage.setItem(recentsKey(), value),
+  getItem: () => {
+    try {
+      return browserStorage()?.getItem(recentsKey()) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  removeItem: () => {
+    try {
+      browserStorage()?.removeItem(recentsKey());
+    } catch {
+      // nothing stored to remove
+    }
+  },
+  setItem: (_name, value) => {
+    try {
+      browserStorage()?.setItem(recentsKey(), value);
+    } catch {
+      // full or blocked storage: this one isn't remembered
+    }
+  },
 };
 
 /**

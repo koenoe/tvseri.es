@@ -62,19 +62,24 @@ export default function useShelfSelect({
   const order = useRef<ReadonlyArray<number>>([]);
   order.current = tiles.map((tile) => tile.id);
 
+  // only where Select has an action: All has none, and with no action bar a
+  // touch screen (no Escape) could never leave select mode
+  const selectable = owner && SHELVES[shelf].action !== null;
   const context = useMemo(
     () => ({
       leave: (id: number, reason: LeaveReason, how?: LeaveHow) =>
         leave([id], reason, how),
-      longPress: (id: number) => {
-        const state = selection.getState();
-        if (!state.selecting) {
-          state.start();
-        }
-        if (!state.selected.has(id) && state.toggle(id) === 'capped') {
-          capped();
-        }
-      },
+      longPress: selectable
+        ? (id: number) => {
+            const state = selection.getState();
+            if (!state.selecting) {
+              state.start();
+            }
+            if (!state.selected.has(id) && state.toggle(id) === 'capped') {
+              capped();
+            }
+          }
+        : null,
       owner,
       pick: (id: number, range: boolean) => {
         const result = selection
@@ -87,7 +92,7 @@ export default function useShelfSelect({
       selection,
       shelf,
     }),
-    [leave, owner, selection, shelf],
+    [leave, owner, selectable, selection, shelf],
   );
 
   // Escape leaves select mode

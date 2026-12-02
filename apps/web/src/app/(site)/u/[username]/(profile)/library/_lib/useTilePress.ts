@@ -3,14 +3,14 @@ import { type MouseEvent, type PointerEvent, useCallback, useRef } from 'react';
 import { LONG_PRESS_MS } from '@/lib/longPress';
 
 /**
- * An owner's long press on a touch screen starts select mode; the click that
+ * A long press on a touch screen starts select mode (`longPress`; null where
+ * there is no Select: a visitor, or a shelf with no action); the click that
  * ends the press neither follows the link nor toggles the tile again, and
  * the context menu stays shut.
  */
 export function useTilePress(
   id: number,
-  owner: boolean,
-  longPress: (id: number) => void,
+  longPress: ((id: number) => void) | null,
   pick: (id: number, range: boolean) => void,
 ) {
   const pressed = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -23,7 +23,7 @@ export function useTilePress(
     }
   };
   const startPress = (event: PointerEvent) => {
-    if (!owner || event.pointerType !== 'touch') {
+    if (!longPress || event.pointerType !== 'touch') {
       return;
     }
     pressedLong.current = false;
@@ -51,7 +51,7 @@ export function useTilePress(
   }, []);
   const touch = {
     onContextMenu: (event: { preventDefault: () => void }) => {
-      if (owner && pressedLong.current) {
+      if (longPress && pressedLong.current) {
         event.preventDefault();
       }
     },

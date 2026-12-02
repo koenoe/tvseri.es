@@ -12,8 +12,8 @@ export type TileContextValue = Readonly<{
   selection: SelectionStore;
   /** A click in select mode: toggles, Shift adds the run */
   pick: (id: number, range: boolean) => void;
-  /** A phone's long-press: starts select mode with this tile */
-  longPress: (id: number) => void;
+  /** A phone's long-press: starts select mode with this tile; null where there is no Select */
+  longPress: ((id: number) => void) | null;
   /** The tile's show left the shelf (the Remote's H, W or F, or N finishing it) */
   leave: (id: number, reason: LeaveReason, how?: LeaveHow) => void;
 }>;

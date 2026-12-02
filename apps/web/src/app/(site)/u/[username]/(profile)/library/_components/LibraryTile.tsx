@@ -47,12 +47,7 @@ function LibraryTile({ eager, sizes, tile: served }: Props) {
   useLeaveHiddenOnWatch(served.id, owner && shelf === 'hidden', leave);
   const selecting = useStore(selection, (state) => state.selecting);
   const picked = useStore(selection, (state) => state.selected.has(tile.id));
-  const { follow, toggle, touch } = useTilePress(
-    tile.id,
-    owner,
-    longPress,
-    pick,
-  );
+  const { follow, toggle, touch } = useTilePress(tile.id, longPress, pick);
 
   if (selecting) {
     const label = `${picked ? 'Deselect' : 'Select'} ${tile.title}`;

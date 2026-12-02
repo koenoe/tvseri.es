@@ -112,3 +112,25 @@ describe('useShelfSelect: Finished’s Add to favourites', () => {
     expect(result.current.counts?.favourites).toBe(2);
   });
 });
+
+describe('useShelfSelect: long press', () => {
+  const select = (shelf: 'all' | 'finished', owner: boolean) =>
+    renderHook(() =>
+      useShelfSelect({
+        comeBack: () => undefined,
+        leaveShelf: () => undefined,
+        owner,
+        shelf,
+        tiles: [tile(7, false)],
+        username: 'someone',
+      }),
+    ).result.current;
+
+  it('starts select mode only where Select has an action: All has none, so a touch screen could not leave it', () => {
+    expect(select('all', true).context.longPress).toBeNull();
+    expect(select('finished', false).context.longPress).toBeNull();
+    const finished = select('finished', true);
+    act(() => finished.context.longPress?.(7));
+    expect(finished.selection.getState().selecting).toBe(true);
+  });
+});

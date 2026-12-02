@@ -158,6 +158,23 @@ export const markDeletionRequested = async (userId: string, now: number) => {
   );
 };
 
+/**
+ * The account is there and nobody asked to delete it (a strong read). Work
+ * that arrives late for a deleted account, such as a redriven message, must
+ * not write the user's data back.
+ */
+export const isLiveUser = async (userId: string): Promise<boolean> => {
+  const { Item } = await client.send(
+    new GetItemCommand({
+      ConsistentRead: true,
+      Key: marshall({ pk: userKey(userId) }),
+      ProjectionExpression: 'pk, deletionRequestedAt',
+      TableName: Resource.Users.name,
+    }),
+  );
+  return Boolean(Item) && !Item?.deletionRequestedAt;
+};
+
 /** Takes the request back when starting the deletion failed (the user can retry) */
 export const clearDeletionRequested = async (userId: string) => {
   await client.send(

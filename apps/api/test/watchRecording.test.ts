@@ -742,6 +742,18 @@ describe('a Plex scrobble (the scrobble Lambda)', () => {
     });
     expect(lists()).toEqual([]);
   });
+
+  it('drops a scrobble for an account that is gone or being deleted, a DLQ redrive included', async () => {
+    const show = setup();
+    seedUser({ deletionRequestedAt: Date.UTC(2025, 2, 2) });
+    expect(await scrobble(show, WATCHED_AT)).toEqual({ batchItemFailures: [] });
+    expect(watchedRows()).toEqual([]);
+
+    // The deletion finished, then the dead-lettered message is redriven
+    db.table('Users').delete({ pk: `USER#${USER_ID}` });
+    expect(await scrobble(show, WATCHED_AT)).toEqual({ batchItemFailures: [] });
+    expect(watchedRows()).toEqual([]);
+  });
 });
 
 describe('a Plex scrobble without ids Plex matched (the title search)', () => {

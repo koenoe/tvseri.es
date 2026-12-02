@@ -17,6 +17,7 @@ import type {
 import * as v from 'valibot';
 
 import { getShow } from '@/lib/catalogue';
+import { isLiveUser } from '@/lib/db/user';
 import { eachRecordInTime } from '@/lib/sqs';
 import { findByExternalId, searchTvSeries } from '@/lib/tmdb/discover';
 import { fetchTvSeriesEpisode } from '@/lib/tmdb/seasons';
@@ -156,6 +157,15 @@ const processScrobble = async (record: SQSRecord) => {
     console.error(
       `${reason}, skipping`,
       JSON.stringify({ plex: plex.output, userId: payload.userId }),
+    );
+    return;
+  }
+
+  // Read last, just before the write: a scrobble queued before the account
+  // was deleted (a retry, or a DLQ redrive) must not bring watches back
+  if (!(await isLiveUser(payload.userId))) {
+    console.log(
+      `Account gone or being deleted, skipping ${record.messageId} | User: ${payload.userId}`,
     );
     return;
   }

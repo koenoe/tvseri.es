@@ -22,7 +22,7 @@ import { revokeLinkCode } from '@/lib/db/connections/linkCode';
 import { followersPk, followingPk } from '@/lib/db/follow/keys';
 import { userPk } from '@/lib/db/list/keys';
 import { queryPages } from '@/lib/db/query';
-import { releaseHandleClaim } from '@/lib/db/user';
+import { isLiveUser, releaseHandleClaim } from '@/lib/db/user';
 import { WATCHED_SK_PREFIX, watchedPk } from '@/lib/db/watched/keys';
 import { profileCounterCacheKeys } from '@/lib/profileCounters';
 import { getStatsInvalidationKeys } from '@/lib/stats/keys';
@@ -115,23 +115,6 @@ export const NEXT_STEP: Readonly<
 type Key = Record<string, AttributeValue>;
 
 const FIRST_YEAR = 2000;
-
-/**
- * Whether the account may be deleted: the user asked for it (the API stamps
- * `deletionRequestedAt` before queueing), or the Users item is already gone
- * (a re-run of a later step). A user who never asked is never touched.
- */
-const canDeleteAccount = async (userId: string) => {
-  const result = await client.send(
-    new GetItemCommand({
-      ConsistentRead: true,
-      Key: marshall({ pk: userKey(userId) }),
-      ProjectionExpression: 'pk, deletionRequestedAt',
-      TableName: Resource.Users.name,
-    }),
-  );
-  return !result.Item || Boolean(result.Item.deletionRequestedAt);
-};
 
 /** Deletes every item a Query returns (keys only), page by page */
 const deleteQueried = async (
@@ -284,7 +267,10 @@ export const runDeleteAccountStep = async (
   if (
     !DELETE_ACCOUNT_STEPS.includes(step) ||
     !USER_ID.test(userId) ||
-    !(await canDeleteAccount(userId))
+    // Only a user who asked (the API stamps `deletionRequestedAt` before
+    // queueing), or one whose Users item is already gone (a later step's
+    // re-run): a user who never asked is never touched
+    (await isLiveUser(userId))
   ) {
     return 'refused';
   }

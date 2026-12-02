@@ -85,12 +85,21 @@ export const TODAY_RING = FLASH_RING;
 export const NO_DATE_PANEL =
   'flex flex-col gap-3.5 rounded-20 bg-black/22 px-6 pt-5 pb-4 max-md:px-3.5 max-md:pt-4 max-md:pb-2.5';
 
-/** Its tiles: three columns, one on a phone */
-export const NO_DATE_TILES = 'grid grid-cols-3 gap-2.5 max-md:grid-cols-1';
+/** Its tiles: three columns, one on a phone, 14px apart */
+export const NO_DATE_TILES = 'grid grid-cols-3 gap-3.5 max-md:grid-cols-1';
 
-/** A tile: the 40 × 60 poster beside three lines; its corners the poster's 6 plus the 10 around it */
+/** A fold of more tiles under the tiles: the tiles' own 14px */
+export const NO_DATE_FOLD_TILES = `${NO_DATE_TILES} pt-3.5`;
+
+/** The tiles, then the foot under them, the tiles' own 14px apart */
+export const NO_DATE_FOLD = 'flex flex-col gap-3.5';
+
+/** A tile: the 40 × 60 poster beside three lines; its corners the poster's 6 plus the 14 around it */
 export const NO_DATE_TILE =
-  'flex min-w-0 items-center gap-3 rounded-16 bg-white/4 p-2.5';
+  'flex min-w-0 items-center gap-3.5 rounded-20 bg-white/4 p-3.5';
+
+/** A tile's three lines, 4px apart */
+export const NO_DATE_LINES = 'flex min-w-0 flex-col gap-1';
 
 /** The sidebar's month rows: 36px, 2px apart; each reaches 1px into the gap, so no press falls between them */
 export const MONTH_ROW =

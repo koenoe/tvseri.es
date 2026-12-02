@@ -10,10 +10,11 @@ import { PHONE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
 
 import { SHOW_ALL } from '../../_components/blocks/laneCaps';
-import { NO_DATE_TILES } from './calendarStyles';
-
-/** A fold's tiles, the grid's gap above them */
-const FOLD_TILES = `${NO_DATE_TILES} pt-2.5`;
+import {
+  NO_DATE_FOLD,
+  NO_DATE_FOLD_TILES,
+  NO_DATE_TILES,
+} from './calendarStyles';
 
 /** Each press of the foot opens ten more */
 const STEP = 10;
@@ -52,14 +53,14 @@ export default function NoDateFold({
   };
   const label = `Show ${more || STEP} more`;
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className={NO_DATE_FOLD}>
       <div id={id} ref={listRef}>
         <div className={NO_DATE_TILES}>{tiles.slice(0, first)}</div>
         <AnimatePresence initial={false}>
           {chunks.map((chunk, index) => (
             // its tiles leave out of reach (inert) while they fold away
             <FoldPresence key={index}>
-              <div className={FOLD_TILES} data-fold={index + 1}>
+              <div className={NO_DATE_FOLD_TILES} data-fold={index + 1}>
                 {chunk}
               </div>
             </FoldPresence>

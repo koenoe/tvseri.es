@@ -8,7 +8,7 @@ import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 import { formatMonthYear } from '@/lib/format/date';
 import showPath from '@/lib/routing/showPath';
-import { NO_DATE_TILE } from './calendarStyles';
+import { NO_DATE_LINES, NO_DATE_TILE } from './calendarStyles';
 
 const TILE = cn(
   NO_DATE_TILE,
@@ -32,7 +32,7 @@ export default function NoDateTile({
   return (
     <TileLink className={TILE} href={href}>
       <LanePoster className="rounded-6" src={item.posterImage} width={40} />
-      <span className="flex min-w-0 flex-col gap-0.5">
+      <span className={NO_DATE_LINES}>
         <span
           className="truncate text-body-sm leading-[22px] font-semibold"
           title={item.title}

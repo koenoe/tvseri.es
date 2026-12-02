@@ -17,6 +17,8 @@ import {
   MONTH_PANEL,
   MONTH_SUMMARY,
   MONTH_TITLE,
+  NO_DATE_FOLD,
+  NO_DATE_LINES,
   NO_DATE_PANEL,
   NO_DATE_TILE,
   NO_DATE_TILES,
@@ -82,11 +84,14 @@ function MonthGhost() {
   );
 }
 
+/** A tile's three lines, filling the tile */
+const GHOST_LINES = cn(NO_DATE_LINES, 'flex-1');
+
 function TileGhost() {
   return (
     <span className={NO_DATE_TILE}>
       <Ghost className="h-[60px] w-10 shrink-0 rounded-6" />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className={GHOST_LINES}>
         <TextLine className="text-body-sm leading-[22px]" width="w-28" />
         <TextLine className="text-caption leading-[18px]" width="w-24" />
         <TextLine className="text-caption leading-[18px]" width="w-28" />
@@ -126,7 +131,7 @@ function NoDateGhost() {
         <RuleGhost />
         <div className={GHOST_TILES}>{tiles(3)}</div>
         <RuleGhost />
-        <div className="flex flex-col gap-2.5">
+        <div className={NO_DATE_FOLD}>
           <div className={GHOST_TILES}>{tiles(5)}</div>
           <ShowAllGhost />
         </div>

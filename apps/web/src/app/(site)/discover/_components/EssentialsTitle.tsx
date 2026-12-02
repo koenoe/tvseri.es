@@ -17,9 +17,11 @@ type Props = Readonly<{
 }>;
 
 /**
- * The Essentials row's title: the network's logo (its landing's link) on the
- * words' baseline, then "Essentials". The logo's box takes the file's own
- * ratio before it loads, so "Essentials" never moves.
+ * The Essentials row's title: the network's logo (its landing's link), then
+ * "Essentials". The logo is centred on the line, which in Inter is the
+ * capitals' middle: on the baseline its 20px stood 3px above words 13px
+ * tall. The logo's box takes the file's own ratio before it loads, so
+ * "Essentials" never moves.
  */
 export default function EssentialsTitle({
   href,
@@ -32,7 +34,7 @@ export default function EssentialsTitle({
   const logoSizes = `${Math.round((LOGO_HEIGHT_2X / 2) * ratio)}px`;
   const logoLabel = `${name}, all series`;
   return (
-    <span className="inline-flex items-baseline gap-2.5 md:gap-3">
+    <span className="inline-flex items-center gap-2.5 md:gap-3">
       <Link
         aria-label={logoLabel}
         className="group/logo inline-flex items-end rounded-6 leading-0 focus-visible:outline-offset-4"
@@ -63,11 +65,11 @@ const LOGO_GHOST = `inline-block h-4.25 w-17 rounded-4 md:h-5 md:w-20 ${GHOST_LO
 
 /**
  * The title while Essentials loads: the logo's place (its 20px line, 17 on
- * a phone, at a typical width) on the words' baseline, then "Essentials"
+ * a phone, at a typical width) centred as the logo is, then "Essentials"
  */
 export function EssentialsTitleGhost() {
   return (
-    <span className="inline-flex items-baseline gap-2.5 md:gap-3">
+    <span className="inline-flex items-center gap-2.5 md:gap-3">
       <span aria-hidden className={LOGO_GHOST} />
       Essentials
     </span>

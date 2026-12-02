@@ -13,6 +13,7 @@ import {
   evaluateCondition,
   type Item,
 } from './expressions';
+import { itemSize, MAX_ITEM_BYTES, MAX_PAGE_BYTES } from './size';
 
 /**
  * An in-memory DynamoDB test double at the client boundary: it implements
@@ -79,7 +80,13 @@ class FakeTable {
   }
 
   put(item: Item) {
-    this.items.set(this.id(item), copy(item));
+    const id = this.id(item);
+    if (itemSize(item) > MAX_ITEM_BYTES) {
+      throw new Error(
+        'ValidationException: Item size has exceeded the maximum allowed size',
+      );
+    }
+    this.items.set(id, copy(item));
   }
 
   delete(key: Item) {
@@ -91,6 +98,12 @@ export class FakeDynamo {
   private readonly tables = new Map<string, FakeTable>();
   /** Every command sent, for tests that assert on access patterns */
   readonly calls: Command[] = [];
+  /**
+   * DynamoDB may leave part of a batch unprocessed (throttling, size). When
+   * set, every batch of more than one request leaves its last one for the
+   * caller to retry. Off by default; `reset` turns it off.
+   */
+  partialBatches = false;
 
   constructor(schemas: Readonly<Record<string, TableSchema>>) {
     for (const [name, schema] of Object.entries(schemas)) {
@@ -103,6 +116,7 @@ export class FakeDynamo {
       table.items.clear();
     }
     this.calls.length = 0;
+    this.partialBatches = false;
   }
 
   table(name: string) {
@@ -309,9 +323,16 @@ export class FakeDynamo {
       items = items.filter((item) => order(item, start) > 0);
     }
 
+    // A page ends at Limit items or once 1 MB is read, whichever is first
     const limit = input.Limit as number | undefined;
-    const evaluated = limit === undefined ? items : items.slice(0, limit);
-    const hasMore = limit !== undefined && items.length > limit;
+    const limited = limit === undefined ? items : items.slice(0, limit);
+    let read = 0;
+    const full = limited.findIndex((item) => {
+      read += itemSize(item);
+      return read >= MAX_PAGE_BYTES;
+    });
+    const evaluated = full === -1 ? limited : limited.slice(0, full + 1);
+    const hasMore = items.length > evaluated.length;
 
     const filtered = input.FilterExpression
       ? evaluated.filter((item) =>
@@ -363,12 +384,17 @@ export class FakeDynamo {
       }>
     >;
     const responses: Record<string, Raw[]> = {};
+    const unprocessed: Record<string, unknown> = {};
     for (const [tableName, request] of Object.entries(requests)) {
       if (request.Keys.length > 100) {
         throw new Error('ValidationException: too many keys');
       }
       const table = this.table(tableName);
-      responses[tableName] = request.Keys.flatMap((key) => {
+      const [keys, left] = this.split(request.Keys);
+      if (left.length > 0) {
+        unprocessed[tableName] = { ...request, Keys: left };
+      }
+      responses[tableName] = keys.flatMap((key) => {
         const item = table.get(toPlain(key)!);
         return item
           ? [
@@ -383,7 +409,16 @@ export class FakeDynamo {
           : [];
       });
     }
-    return { Responses: responses, UnprocessedKeys: {} };
+    return { Responses: responses, UnprocessedKeys: unprocessed };
+  }
+
+  /** The requests a batch processes, and the ones it leaves (`partialBatches`) */
+  private split<T>(
+    requests: ReadonlyArray<T>,
+  ): readonly [ReadonlyArray<T>, ReadonlyArray<T>] {
+    return this.partialBatches && requests.length > 1
+      ? [requests.slice(0, -1), requests.slice(-1)]
+      : [requests, []];
   }
 
   private batchWrite(input: Record<string, unknown>) {
@@ -396,16 +431,21 @@ export class FakeDynamo {
         }>
       >
     >;
-    for (const [tableName, writes] of Object.entries(requests)) {
-      if (writes.length > 25) {
+    const unprocessed: Record<string, unknown[]> = {};
+    for (const [tableName, all] of Object.entries(requests)) {
+      if (all.length > 25) {
         throw new Error('ValidationException: too many items in a batch');
       }
       const table = this.table(tableName);
-      const ids = writes.map((write) =>
+      const ids = all.map((write) =>
         table.id(toPlain(write.PutRequest?.Item ?? write.DeleteRequest?.Key)!),
       );
       if (new Set(ids).size !== ids.length) {
         throw new Error('ValidationException: duplicate keys in a batch');
+      }
+      const [writes, left] = this.split(all);
+      if (left.length > 0) {
+        unprocessed[tableName] = [...left];
       }
       for (const write of writes) {
         if (write.PutRequest) {
@@ -415,7 +455,7 @@ export class FakeDynamo {
         }
       }
     }
-    return { UnprocessedItems: {} };
+    return { UnprocessedItems: unprocessed };
   }
 
   private transactWrite(input: Record<string, unknown>) {

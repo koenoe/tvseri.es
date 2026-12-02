@@ -17,6 +17,8 @@ const QUEUE = 'https://sqs.test/delete-account';
 let edgeCommands: Array<{ name: string; input: unknown }> = [];
 
 beforeEach(() => {
+  // Deletion is batch writes: each must retry what DynamoDB leaves
+  db.partialBatches = true;
   edgeCommands = [];
   vi.spyOn(CloudFrontKeyValueStoreClient.prototype, 'send').mockImplementation(
     (async (command: { constructor: { name: string }; input: unknown }) => {

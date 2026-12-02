@@ -28,20 +28,35 @@ export async function requestUndo(importId: string): Promise<boolean> {
  * then calls `onUndone`, however long that takes, ever less often. Past
  * about three minutes `onSlow` runs once and a toast says it finishes on
  * its own; the button then says to check back, which stays true whether it
- * lands while the page is open or after.
+ * lands while the page is open or after. `signal` stops it (the importer
+ * left the page): no read after that, and no callback.
  */
 export async function pollUntilUndone(
   importId: string,
-  { onSlow, onUndone }: Readonly<{ onSlow: () => void; onUndone: () => void }>,
+  {
+    onSlow,
+    onUndone,
+    signal,
+  }: Readonly<{
+    onSlow: () => void;
+    onUndone: () => void;
+    signal: AbortSignal;
+  }>,
 ): Promise<void> {
   let wait = FIRST_WAIT_MS;
   let waited = 0;
   let slow = false;
   while (waited < GIVE_UP_AFTER_MS) {
     await sleep(wait);
+    if (signal.aborted) {
+      return;
+    }
     waited += wait;
     wait = Math.min(WAIT_CAP_MS, Math.round(wait * 1.5));
     const last = await readLastImport();
+    if (signal.aborted) {
+      return;
+    }
     if (
       last === null ||
       (last && (last.importId !== importId || last.undoneAt))

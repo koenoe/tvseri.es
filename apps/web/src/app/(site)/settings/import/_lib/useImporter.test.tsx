@@ -659,7 +659,11 @@ describe('useImporter', () => {
     vi.useFakeTimers();
     const onSlow = vi.fn();
     const onUndone = vi.fn();
-    const polling = pollUntilUndone('imp-1', { onSlow, onUndone });
+    const polling = pollUntilUndone('imp-1', {
+      onSlow,
+      onUndone,
+      signal: new AbortController().signal,
+    });
     await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
     expect(onSlow).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
@@ -683,7 +687,11 @@ describe('useImporter', () => {
     });
     vi.useFakeTimers();
     const onUndone = vi.fn();
-    const polling = pollUntilUndone('imp-1', { onSlow: vi.fn(), onUndone });
+    const polling = pollUntilUndone('imp-1', {
+      onSlow: vi.fn(),
+      onUndone,
+      signal: new AbortController().signal,
+    });
     await vi.advanceTimersByTimeAsync(31 * 60 * 1000);
     await polling;
     vi.mocked(readLastImport).mockClear();
@@ -718,6 +726,31 @@ describe('useImporter', () => {
     });
     expect(hook.result.current.undoSlow).toBe(true);
     expect(hook.result.current.lastImport.phase).toBe('undoing');
+    hook.unmount();
+  });
+});
+
+describe('Undo’s poll and the page', () => {
+  it('stops reading when the importer leaves the page', async () => {
+    vi.mocked(readLastImport).mockResolvedValue({
+      createdAt: 1,
+      importId: 'imp-0',
+      undoRequestedAt: 2,
+      written: 4,
+    });
+    vi.useFakeTimers();
+    const hook = renderHook(() =>
+      useImporter({ createdAt: 1, importId: 'imp-0', written: 4 }),
+    );
+    await act(async () => {
+      void hook.result.current.confirmLastUndo();
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(readLastImport).toHaveBeenCalled();
+    hook.unmount();
+    vi.mocked(readLastImport).mockClear();
+    await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
+    expect(readLastImport).not.toHaveBeenCalled();
   });
 });
 

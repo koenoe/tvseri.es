@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useReducer, useRef, useState, useTransition } from 'react';
+import { useEffect, useReducer, useRef, useState, useTransition } from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
 import type {
@@ -92,6 +92,14 @@ export function useImporter(initialLast: UndoableImport | null = null) {
   const router = useRouter();
   // the one Undo running is past three minutes: its button says to check back
   const [undoSlow, setUndoSlow] = useState(false);
+  // The Undo being polled, and its poll: it runs only while the importer is
+  // on the page. Leaving stops it; a page React keeps hidden (Activity)
+  // starts it again when it shows, so its Undoing… still lands.
+  const undoPoll = useRef<Readonly<{
+    importId: string;
+    onUndone: () => void;
+  }> | null>(null);
+  const pollAbort = useRef<AbortController | null>(null);
   const runIdRef = useRef(0);
   const checkRef = useRef<AbortController | null>(null);
   const importRef = useRef<AbortController | null>(null);
@@ -395,6 +403,30 @@ export function useImporter(initialLast: UndoableImport | null = null) {
     }
   };
 
+  const startUndoPoll = () => {
+    const poll = undoPoll.current;
+    pollAbort.current?.abort();
+    if (!poll) {
+      return;
+    }
+    const controller = new AbortController();
+    pollAbort.current = controller;
+    void pollUntilUndone(poll.importId, {
+      onSlow: () => setUndoSlow(true),
+      onUndone: () => {
+        undoPoll.current = null;
+        poll.onUndone();
+        router.refresh();
+      },
+      signal: controller.signal,
+    });
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mount and unmount only; the poll reads its refs
+  useEffect(() => {
+    startUndoPoll();
+    return () => pollAbort.current?.abort();
+  }, []);
+
   const confirmUndo = async () => {
     if (state.step !== 'import' || !state.run.importId) {
       return;
@@ -411,13 +443,11 @@ export function useImporter(initialLast: UndoableImport | null = null) {
       return;
     }
     activeImportRef.current = null;
-    void pollUntilUndone(importId, {
-      onSlow: () => setUndoSlow(true),
-      onUndone: () => {
-        dispatch({ type: 'undone' });
-        router.refresh();
-      },
-    });
+    undoPoll.current = {
+      importId,
+      onUndone: () => dispatch({ type: 'undone' }),
+    };
+    startUndoPoll();
   };
 
   /** "Your last import" (Upload step, Stopped banner): the same Undo. */
@@ -432,13 +462,11 @@ export function useImporter(initialLast: UndoableImport | null = null) {
       lastDispatch({ type: 'undoFailed' });
       return;
     }
-    void pollUntilUndone(last.importId, {
-      onSlow: () => setUndoSlow(true),
-      onUndone: () => {
-        lastDispatch({ type: 'undone' });
-        router.refresh();
-      },
-    });
+    undoPoll.current = {
+      importId: last.importId,
+      onUndone: () => lastDispatch({ type: 'undone' }),
+    };
+    startUndoPoll();
   };
 
   const anotherFile = () => {

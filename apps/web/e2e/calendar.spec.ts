@@ -1,8 +1,7 @@
 import { instant } from '@next/playwright';
-import { expect, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
+import { expect, test } from './helpers/test';
 
 /**
  * The profile calendar (`/u/{username}/calendar`): the owner's shows' dates

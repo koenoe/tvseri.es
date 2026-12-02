@@ -1,8 +1,7 @@
 import { instant } from '@next/playwright';
-import { devices, expect, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
+import { devices, expect, test } from './helpers/test';
 
 /**
  * Settings: per user, so the frame (header, section

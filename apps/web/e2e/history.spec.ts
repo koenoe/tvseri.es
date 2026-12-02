@@ -1,9 +1,8 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
 import { recordNavigationFetches } from './helpers/navigationFetches';
 import { setLibraryHint, signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
 /**

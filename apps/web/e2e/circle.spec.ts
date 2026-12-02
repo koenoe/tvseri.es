@@ -1,8 +1,7 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Circle (`/u/{username}/circle`): your

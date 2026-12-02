@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from './test';
 
 /**
  * The wait for what streams in after an `instant()` scope releases. The

@@ -1,6 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * The ⋯ Remote on every profile surface that has one, signed in as the stub's

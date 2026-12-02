@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-
-import { type APIRequestContext, expect, test } from '@playwright/test';
 import { CACHE_LIFE } from '@tvseri.es/constants';
+import { type APIRequestContext, expect, test } from '../helpers/test';
 
 /**
  * Data at build time: a page prerendered while the

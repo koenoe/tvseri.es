@@ -1,5 +1,3 @@
-import { type BrowserContext, test } from '@playwright/test';
-
 import {
   SESSION_COOKIE_NAME,
   USER_DISPLAY_COOKIE_NAME,
@@ -10,6 +8,7 @@ import {
   LIBRARY_HINT_KEY,
   LIBRARY_HINT_VERSION,
 } from '../../src/lib/viewer/htmlHints';
+import { type BrowserContext, test } from './test';
 
 /** The stub API's viewers (`e2e/stub-api/fixtures/show/store.ts`). */
 export type StubViewer =

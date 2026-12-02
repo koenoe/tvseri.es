@@ -1,8 +1,7 @@
 import { instant } from '@next/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
+import { answerTmdbImages, expect, type Page, test } from './helpers/test';
 import { fontsSettled } from './helpers/viewport';
 
 /**
@@ -76,6 +75,7 @@ test.describe('History on a desktop', () => {
         javaScriptEnabled: false,
         viewport: { height: 900, width: 1440 },
       });
+      await answerTmdbImages(context);
       await signInAs(context, HEAVY);
       const page = await context.newPage();
       await page.goto(path);

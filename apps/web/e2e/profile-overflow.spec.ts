@@ -1,11 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import {
   findOverflow,
   formatProblems,
   openCappedLists,
 } from './helpers/overflow';
 import { type StubViewer, signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /**

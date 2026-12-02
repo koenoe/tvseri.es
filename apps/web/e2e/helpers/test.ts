@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noRestrictedImports: the one place that extends Playwright's own `test`
 import { type BrowserContext, test as base } from '@playwright/test';
 
 export * from '@playwright/test';

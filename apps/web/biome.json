@@ -16,6 +16,10 @@
           "level": "error",
           "options": {
             "paths": {
+              "@playwright/test": {
+                "importNames": ["test"],
+                "message": "Import `test` from './helpers/test' (e2e/helpers/test.ts): its auto fixture answers TMDB's image URLs locally, so a run never goes out to TMDB."
+              },
               "framer-motion": "Import from 'motion/react' (framer-motion is Motion's legacy package name); `m` comes from 'motion/react-m'.",
               "motion": "Import from 'motion/react' (Motion for React).",
               "motion/react": {

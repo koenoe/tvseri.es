@@ -1,6 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { signInAs } from './helpers/session';
+import { expect, type Page, test } from './helpers/test';
 
 /**
  * Select and the bulk actions, signed in as the stub's

@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
-
 import { open } from '../helpers';
 import { signInAs } from './session';
+import { expect, type Page, test } from './test';
 import { untilStable } from './viewport';
 
 /**

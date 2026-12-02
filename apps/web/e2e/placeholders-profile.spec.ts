@@ -1,4 +1,3 @@
-import { expect, test } from '@playwright/test';
 import {
   type Box,
   expectParity,
@@ -11,6 +10,7 @@ import {
   type ViewportName,
 } from './helpers/placeholders';
 import { signInAs, stubFault } from './helpers/session';
+import { answerTmdbImages, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
 
@@ -278,6 +278,7 @@ for (const viewport of ['phone'] as const) {
       const context = await browser.newContext({
         viewport: VIEWPORTS[viewport],
       });
+      await answerTmdbImages(context);
       await signInAs(context, 'nina');
       const page = await context.newPage();
       await page.goto('/u/nina');

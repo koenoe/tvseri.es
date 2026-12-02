@@ -1,5 +1,5 @@
 import { instant } from '@next/playwright';
-import { SLOT_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { SLOT_HINT_KEY, WEEK_HINT_KEY } from '../src/lib/viewer/htmlHints';
 import { afterRelease } from './helpers/instantRelease';
 import { expectParity, parityTable, TOLERANCE } from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';
@@ -124,6 +124,9 @@ for (const viewport of VIEWPORTS) {
       await page.goto('/');
       await expect(topPicks(page)).toBeVisible();
       await expect.poll(() => drawnSlot(page)).toBe('none');
+      // This week's own hint too: written after the slot's, it holds the row
+      // above Top Picks on the second visit
+      await expect.poll(() => storedHint(page, WEEK_HINT_KEY)).not.toBeNull();
       let held = Number.NaN;
       await instant(
         page,
@@ -222,12 +225,16 @@ const EMPTY_OVERVIEW = {
 const topPicks = (page: Page) =>
   page.getByRole('heading', { name: /^Top Picks/ });
 
-/** What the page stored as the slot's last drawing (`persistHomeHint`) */
-const drawnSlot = (page: Page) =>
-  page.evaluate((key) => {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as { s?: string }).s : null;
-  }, SLOT_HINT_KEY);
+/** A hint Home stored for the next first paint (`persistHomeHint`) */
+const storedHint = (page: Page, key: string) =>
+  page.evaluate((k) => {
+    const raw = window.localStorage.getItem(k);
+    return raw ? (JSON.parse(raw) as Readonly<Record<string, unknown>>) : null;
+  }, key);
+
+/** What the page stored as the slot's last drawing */
+const drawnSlot = async (page: Page) =>
+  (await storedHint(page, SLOT_HINT_KEY))?.s ?? null;
 
 /** The toys, and the signed-in card that takes the slot on If you liked days */
 const TOY_KINDS = [

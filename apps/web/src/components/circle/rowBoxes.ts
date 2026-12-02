@@ -2,8 +2,8 @@
  * The Circle row's boxes, shared by the rows and their placeholders so a
  * ghost is the row's exact size. Desktop: text, button and chevron in one
  * line (min 108px). Phone: text and chevron, the button on a second line
- * under the text. A visitor's rows start with a 48 / 56px lead (a plain
- * user circle); your own rows have none, the name starts the row.
+ * under the text. The name starts the row, on your own Circle and on
+ * someone else's alike.
  */
 const ROW =
   'relative grid items-center gap-3.5 rounded-16 p-4 md:min-h-[108px] md:gap-5 md:py-5 md:pr-5 md:pl-6';
@@ -17,22 +17,12 @@ const GO = 'row-start-1 flex size-9 items-center justify-center rounded-full';
 
 export type RowBoxes = Readonly<{ action: string; go: string; row: string }>;
 
-/** A row with a lead in the first column */
-export const LEAD_ROW: RowBoxes = {
-  action: `${ACTION} col-start-2 md:col-start-3`,
-  go: `${GO} col-start-3 md:col-start-4`,
-  row: `${ROW} grid-cols-[48px_minmax(0,1fr)_auto] md:grid-cols-[56px_minmax(0,1fr)_auto_auto]`,
-};
-
-/** A row that starts with the name */
-export const BARE_ROW: RowBoxes = {
+/** The row's boxes: it starts with the name */
+export const ROW_BOXES: RowBoxes = {
   action: `${ACTION} col-start-1 md:col-start-2`,
   go: `${GO} col-start-2 md:col-start-3`,
   row: `${ROW} grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto]`,
 };
-
-/** The 48 / 56px lead: the visitor's plain circle */
-export const LEAD = 'size-12 shrink-0 rounded-full md:size-14';
 
 /** A relation tag: "Follows you", "It’s you" */
 export const TAG =

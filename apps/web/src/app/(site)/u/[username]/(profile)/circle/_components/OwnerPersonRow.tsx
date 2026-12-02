@@ -21,7 +21,7 @@ const TAG_BY_BUTTON = `${TAG} ml-auto md:hidden`;
  * you" on a mutual (at the end of the button's row on a phone), the level
  * meter, the level and its one-line reason, what they're watching,
  * and Following (or Follow back for someone who follows you and you don't
- * follow). No lead: the name starts the row.
+ * follow).
  */
 export default function OwnerPersonRow({
   first,

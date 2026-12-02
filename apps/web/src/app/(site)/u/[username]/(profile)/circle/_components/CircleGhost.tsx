@@ -1,11 +1,4 @@
-import {
-  BARE_ROW,
-  FIRST_ROW,
-  LEAD,
-  LEAD_ROW,
-  LINE,
-  LIST,
-} from '@/components/circle/rowBoxes';
+import { FIRST_ROW, LINE, LIST, ROW_BOXES } from '@/components/circle/rowBoxes';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 
 /** The rows pulse as one layer */
@@ -15,7 +8,6 @@ const ROWS = 5;
 
 const BAR = `block rounded-6 ${GHOST_FILL}`;
 
-const LEAD_GHOST = `${GHOST_FILL} ${LEAD}`;
 const NAME_LINE = `flex items-center gap-2.5 ${LINE.name}`;
 const NAME_BAR = `h-[18px] w-[24%] ${BAR}`;
 /** "59 shared series" beside the name */
@@ -30,12 +22,11 @@ function GhostRow({
   first,
   owner,
 }: Readonly<{ first: boolean; owner: boolean }>) {
-  const boxes = owner ? BARE_ROW : LEAD_ROW;
+  const boxes = ROW_BOXES;
   const rowGhost = `${GHOST_FILL} ${boxes.row}`;
   const goGhost = `${GHOST_FILL} ${boxes.go}`;
   return (
     <li className={rowGhost} data-placeholder={first ? FIRST_ROW : undefined}>
-      {owner ? null : <span className={LEAD_GHOST} />}
       <span className="min-w-0">
         <span className={NAME_LINE}>
           <span className={NAME_BAR} />
@@ -60,9 +51,8 @@ function GhostRow({
 
 /**
  * The Circle's rows while they load: five ghost rows in the rows' own
- * boxes, so the list doesn't move when it lands. `owner` draws the level
- * line under the name and no lead; a visitor's rows have a lead and no
- * level line.
+ * boxes, so the list doesn't move when it lands. `owner` draws the shared
+ * count and the level line under the name; a visitor's rows have neither.
  */
 export default function CircleGhost({ owner }: Readonly<{ owner: boolean }>) {
   return (

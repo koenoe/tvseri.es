@@ -387,6 +387,26 @@ export const advanceStep = (
     step,
   );
 
+/**
+ * Puts the run back on `step` when its next step couldn't be queued: SQS's
+ * retry of `step` then carries on, rather than finding the run moved on
+ * and the chain gone quiet. Only the delivery that moved it on gets here.
+ */
+export const rewindStep = (
+  userId: string,
+  service: ConnectionService,
+  runId: string,
+  step: number,
+) =>
+  forRun(
+    userId,
+    service,
+    runId,
+    'SET sync.step = :back',
+    { ':back': step },
+    step + 1,
+  );
+
 /** On the connection alone: its run id says whether `runId` holds the claim */
 export const saveRenewedSecret = (
   userId: string,

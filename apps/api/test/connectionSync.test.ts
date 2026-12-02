@@ -1415,6 +1415,30 @@ describe('a sync run', () => {
     expect(queued()).toEqual([{ ...message, step: 1 }]);
   });
 
+  it('a next step that can’t be queued leaves the step to SQS’s retry, which carries on', async () => {
+    await seedConnection();
+    pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
+    await syncNow();
+    const [message] = queued();
+    sqsMessages.length = 0;
+    const event = {
+      Records: [{ body: JSON.stringify(message), messageId: 'm1' }],
+    } as unknown as SQSEvent;
+    let calls = 0;
+    const runningOut = {
+      getRemainingTimeInMillis: () => (calls++ < 2 ? 900_000 : 0),
+    } as unknown as Context;
+    failNextSyncQueueSend();
+    expect(await handler(event, runningOut)).toEqual({
+      batchItemFailures: [{ itemIdentifier: 'm1' }],
+    });
+    expect(queued()).toEqual([]);
+    // SQS delivers the same step again: it is the step the run is on
+    await handler(event, lambdaContext(900_000));
+    expect((await status()).sync).toMatchObject({ state: 'ok' });
+    expect(watched()).toHaveLength(1);
+  });
+
   it('two deliveries of one step at once queue one next step between them', async () => {
     await seedConnection();
     pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];

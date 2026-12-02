@@ -39,6 +39,7 @@ export const resumableStepHandler =
     continued = (message) => message,
     label,
     next,
+    notQueued,
     queueUrl,
     run,
     safetyMs = SAFETY_MS,
@@ -46,6 +47,11 @@ export const resumableStepHandler =
   }: Readonly<{
     /** The message that continues a step that ran out of time (default: the same) */
     continued?: (message: Message) => Message;
+    /**
+     * Undoes what `run` did for a follow-up that couldn't be queued, before
+     * the message fails and SQS retries it
+     */
+    notQueued?: (message: Message) => Promise<unknown>;
     /** The log lines' prefix, e.g. `UNDO IMPORT` */
     label: string;
     /** What to queue after a step that didn't ask to continue */
@@ -75,17 +81,20 @@ export const resumableStepHandler =
       async (record) => {
         const message = JSON.parse(record.body) as Message;
         const outcome = await run(message, hasTime);
-
-        if (outcome === 'continue') {
-          await sendMessage(queueUrl(), continued(message));
-        } else {
-          const following = next?.(message, outcome);
-          if (following) {
+        const following =
+          outcome === 'continue'
+            ? { message: continued(message) }
+            : next?.(message, outcome);
+        if (following) {
+          try {
             await sendMessage(
               queueUrl(),
               following.message,
               following.delaySeconds,
             );
+          } catch (error) {
+            await notQueued?.(message);
+            throw error;
           }
         }
         console.log(`[${label}] ${summary(message, outcome)}`);

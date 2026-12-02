@@ -6,6 +6,7 @@ import {
   ConnectionSyncMessageSchema,
 } from '@/lib/connections/request';
 import { nextStep, runSync, type SyncOutcome } from '@/lib/connections/sync';
+import { rewindStep } from '@/lib/db/connections/sync';
 import { resumableStepHandler } from '@/lib/sqs';
 
 /**
@@ -21,6 +22,9 @@ export const handler = resumableStepHandler({
     typeof outcome === 'object'
       ? { delaySeconds: outcome.later, message: nextStep(message) }
       : null,
+  // SQS retries the step: it must find the run still on it
+  notQueued: ({ runId, service, step = 0, userId }: ConnectionSyncMessage) =>
+    rewindStep(userId, service, runId, step),
   queueUrl: () => Resource.ConnectionSyncQueue.url,
   run: (message, hasTime) =>
     runSync(v.parse(ConnectionSyncMessageSchema, message), hasTime),

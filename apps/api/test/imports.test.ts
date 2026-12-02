@@ -9,6 +9,11 @@ import { lambdaContext } from './lambdaContext';
 import { request } from './request';
 import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 
+// Imports and their undo write in batches: each must retry what DynamoDB leaves
+beforeEach(() => {
+  db.partialBatches = true;
+});
+
 const SHOW = 1396;
 const JAN_2020 = Date.UTC(2020, 0, 1);
 const MAY_2024 = Date.UTC(2024, 4, 1);

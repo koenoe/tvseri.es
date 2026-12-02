@@ -38,6 +38,8 @@ scrobbleQueue.subscribe(
       dynamo.cache,
       dynamo.lists,
       dynamo.preferredImages,
+      // Read before a write: a deleted account's scrobble is dropped
+      dynamo.users,
       dynamo.watched,
       secrets.tmdbApiAccessToken,
       secrets.tmdbApiKey,

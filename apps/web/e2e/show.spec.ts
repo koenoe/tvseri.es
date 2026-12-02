@@ -161,6 +161,34 @@ test.describe('viewer', () => {
       page.getByRole('menu', { name: 'Actions for The Bear' }),
     ).toHaveCount(0);
     await expect(more).toBeFocused();
+
+    // A season announced weekly: B in its Season section waits for all of
+    // it, latched in place with the toast's Undo; the line says so quietly
+    await page.goto('/900005/before-the-premiere');
+    const line = page
+      .getByRole('button', { name: /open watch history/ })
+      .first();
+    await expect(line).not.toContainText('Waiting');
+    await page
+      .getByRole('button', { name: 'More actions for Before the Premiere' })
+      .first()
+      .click();
+    const menu = page.getByRole('menu', {
+      name: 'Actions for Before the Premiere',
+    });
+    await expect(menu.getByRole('group', { name: 'Season 1' })).toContainText(
+      'All out: no date yet',
+    );
+    await page.keyboard.press('b');
+    await expect(
+      menu.getByRole('menuitemcheckbox', {
+        name: /Waiting for the full season/,
+      }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await expect(line).toContainText('Waiting for all 6');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(line).not.toContainText('Waiting');
   });
 
   test('a closing Remote takes no clicks while it fades', async ({

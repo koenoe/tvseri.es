@@ -209,11 +209,14 @@ const loadLibrary = async (store: MarkingStoreApi) => {
  * Loads the viewer's library once per tab, after hydration (or marks it
  * signed out). "Signed in?" is read inside the effect, not subscribed to:
  * its server snapshot is `undefined`, so a subscription would re-render every
- * tile of a page once after hydration.
+ * tile of a page once after hydration. A failed load is tried again by the
+ * next view that needs the ids (views mounting together share one read,
+ * `loading`), never on a timer.
  */
 function useLoadLibrary(store: MarkingStoreApi) {
   useEffect(() => {
-    if (store.getState().library.status !== 'idle') {
+    const { status } = store.getState().library;
+    if (status !== 'idle' && status !== 'error') {
       return;
     }
     if (!readSignedIn()) {

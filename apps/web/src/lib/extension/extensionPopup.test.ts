@@ -501,9 +501,9 @@ describe('the link’s outcome', () => {
       expect(isShown('#back')).toBe(false);
       // Chrome may close it first, on a click elsewhere
       expect(local.data.has('service')).toBe(false);
-      await vi.advanceTimersByTimeAsync(19_000);
+      await vi.advanceTimersByTimeAsync(2900);
       expect(close).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(100);
       expect(close).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();

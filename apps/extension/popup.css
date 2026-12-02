@@ -655,7 +655,7 @@ form {
   }
 }
 
-/* The two seconds before the popup closes itself after a link: the site's
+/* The three seconds before the popup closes itself after a link: the site's
    cyan filling a track along the bottom, in time with the timer
    (`--closing`, set by popup.js) */
 .closing {

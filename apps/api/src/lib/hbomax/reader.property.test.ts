@@ -33,7 +33,7 @@ type Done = Exclude<PageRead, Readonly<{ walking: unknown }>>;
 
 const readAll = async (): Promise<Done | ReadFailure> => {
   for (let step = 0; step < 50; step++) {
-    const open = await hbomaxReader.open(BEARER, 'profile-koen');
+    const open = await hbomaxReader.open(BEARER, 'profile-alex');
     if (!open.ok) {
       return open;
     }

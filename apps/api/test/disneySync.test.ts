@@ -113,7 +113,7 @@ const browserToken = (over: Readonly<Record<string, unknown>> = {}) => ({
   accessToken: 'fake-access-fresh',
   country: 'GB',
   kids: false,
-  profileId: 'profile-koen',
+  profileId: 'profile-alex',
   ...over,
 });
 
@@ -171,8 +171,8 @@ beforeEach(async () => {
     latestEpisodeTitle: null,
     latestTitle: null,
     latestWatchedAt: null,
-    profileId: 'profile-koen',
-    profileName: 'Koen',
+    profileId: 'profile-alex',
+    profileName: 'Alex',
     secret: await encryptSecret(USER_ID, 'disney', toSecret(access())),
     secretExpiresAt: access().expiresAt,
     service: 'disney',
@@ -306,7 +306,7 @@ describe('a sign-in from before manual sync', () => {
 
 describe('Sync now through the extension', () => {
   it('renews the stored token and queues the run at once', async () => {
-    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    disney.state.sessions.set('fake-access-fresh', 'profile-alex');
     const response = await linkAtSyncNow(browserToken());
     expect(response.status).toBe(201);
     expect(queued()).toHaveLength(1);
@@ -322,7 +322,7 @@ describe('Sync now through the extension', () => {
 
   // The first sync's How far back rides on the code the card minted
   it('runs the first sync from the day the member chose', async () => {
-    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    disney.state.sessions.set('fake-access-fresh', 'profile-alex');
     const since = Date.now() - 86_400_000;
     await linkAtSyncNow(browserToken(), since);
     expect((await getConnection(USER_ID, 'disney'))?.sync).toMatchObject({
@@ -333,7 +333,7 @@ describe('Sync now through the extension', () => {
   // A Sync now carries on the run before it: its checkpoint, its plays
   // waiting on a later one, and when it last finished
   it('keeps where the syncs got to, unlike a fresh link', async () => {
-    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    disney.state.sessions.set('fake-access-fresh', 'profile-alex');
     await request('/me/connections/disney/sync', {
       as: USER_ID,
       method: 'POST',
@@ -350,7 +350,7 @@ describe('Sync now through the extension', () => {
 
   // The run under way reads the renewed token at its next step
   it('renews the token and leaves a run already under way to finish', async () => {
-    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    disney.state.sessions.set('fake-access-fresh', 'profile-alex');
     await request('/me/connections/disney/sync', {
       as: USER_ID,
       method: 'POST',
@@ -380,7 +380,7 @@ describe('Sync now through the extension', () => {
   it('refuses a token that has nearly run out as signed out', async () => {
     const exp = Math.floor((Date.now() + 60_000) / 1000);
     const token = `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.sig`;
-    disney.state.sessions.set(token, 'profile-koen');
+    disney.state.sessions.set(token, 'profile-alex');
     const response = await linkAtSyncNow(browserToken({ accessToken: token }));
     expect(response.status).toBe(422);
     expect(await response.json()).toEqual({
@@ -391,7 +391,7 @@ describe('Sync now through the extension', () => {
 
   // Stored beside the sealed token, so a legacy one is told apart unopened
   it('keeps when the token runs out beside it', async () => {
-    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    disney.state.sessions.set('fake-access-fresh', 'profile-alex');
     await linkAtSyncNow(browserToken());
     expect((await linked()).secretExpiresAt).toBeGreaterThan(Date.now());
   });
@@ -421,7 +421,7 @@ describe('Sync now through the extension', () => {
   });
 
   it('a Connect’s link queues nothing: the first sync waits for How far back', async () => {
-    disney.state.sessions.set('fake-access-fresh', 'profile-koen');
+    disney.state.sessions.set('fake-access-fresh', 'profile-alex');
     const { code } = await mintLinkCode(USER_ID, 'disney');
     const response = await request('/connections/disney/link', {
       body: { code, cookies: [], storage: browserToken() },

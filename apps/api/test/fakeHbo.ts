@@ -72,7 +72,7 @@ export const fakeHbo = () => {
     issued: 0,
     markers: new Map<string, FakeMarker>(),
     profiles: [
-      { ageRestricted: false, id: 'profile-koen', name: 'Koen' },
+      { ageRestricted: false, id: 'profile-alex', name: 'Alex' },
       { ageRestricted: false, id: 'profile-beth', name: 'Beth' },
       { ageRestricted: true, id: 'profile-kids', name: 'Kids' },
     ],
@@ -83,7 +83,7 @@ export const fakeHbo = () => {
     renewals: new Map<string, Readonly<{ bearer?: string; line: string }>>(),
     /** The bootstrap's own answer, for a changed or hostile one */
     routing: null as Record<string, unknown> | null,
-    selectedProfileId: 'profile-koen' as string | null,
+    selectedProfileId: 'profile-alex' as string | null,
     shows: new Map<string, string>(),
     /** States the API still takes; a fresh one is issued per `/users/me` */
     states: new Set<string>(),

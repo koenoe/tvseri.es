@@ -25,8 +25,8 @@ const { createUser, findUser } = await import('./user');
 
 const INPUT = {
   country: 'GB',
-  email: 'Margaux.Realname+alias@example.com',
-  name: 'Margaux Realname',
+  email: 'Alex.Realname+alias@example.com',
+  name: 'Alex Realname',
 };
 
 /**
@@ -99,7 +99,7 @@ describe('createUser', () => {
     const valid = UsernameSchema['~standard'].validate(user.username);
     expect(valid).not.toHaveProperty('issues');
     // Nothing of the email or the name is public
-    for (const part of ['margaux', 'realname', 'alias', 'example']) {
+    for (const part of ['alex', 'realname', 'alias', 'example']) {
       expect(user.username).not.toContain(part);
     }
   });
@@ -123,7 +123,7 @@ describe('createUser', () => {
     expect(items[1]).toEqual({
       condition: 'attribute_not_exists(pk)',
       item: {
-        pk: `EMAIL#${Buffer.from('margaux.realname+alias@example.com').toString('base64url')}`,
+        pk: `EMAIL#${Buffer.from('alex.realname+alias@example.com').toString('base64url')}`,
         userId: items[2]?.item.id,
       },
     });
@@ -131,9 +131,9 @@ describe('createUser', () => {
     expect(items[2]?.condition).toBe('attribute_not_exists(pk)');
     expect(items[2]?.item).toMatchObject({
       country: 'GB',
-      email: 'margaux.realname+alias@example.com',
+      email: 'alex.realname+alias@example.com',
       gsi2pk: 'USERNAME#calm-otter-412',
-      name: 'Margaux Realname',
+      name: 'Alex Realname',
       username: 'calm-otter-412',
     });
   });

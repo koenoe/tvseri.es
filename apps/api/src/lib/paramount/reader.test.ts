@@ -56,7 +56,7 @@ describe('paramountReader.link', () => {
       latest: null,
       ok: true,
       profileId: PROFILE,
-      profileName: 'Koen',
+      profileName: 'Alex',
       secret: SECRET,
       total: null,
     });
@@ -345,7 +345,7 @@ describe('a Paramount+ history', () => {
     paramount.state.failNext.push({
       match: ({ pathname }) => pathname.includes('/loadmore/'),
       status: 200,
-      text: '<html><head><title>Paramount+ is not available in your region</title></head><body>Hello Koen</body></html>',
+      text: '<html><head><title>Paramount+ is not available in your region</title></head><body>Hello Alex</body></html>',
     });
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
     const lines = vi
@@ -354,7 +354,7 @@ describe('a Paramount+ history', () => {
     expect(lines).toContain(
       '[PARAMOUNT+ SYNC] /carousels/collections/…/loadmore answered a page, not JSON (200): Paramount+ is not available in your region',
     );
-    expect(lines.join(' ')).not.toContain('Koen');
+    expect(lines.join(' ')).not.toContain('Alex');
   });
 
   it('says why the market’s listing was read as changed', async () => {

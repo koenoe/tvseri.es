@@ -104,7 +104,7 @@ const prepareFully = async (budget = Number.POSITIVE_INFINITY) => {
   for (let step = 0; step < 200; step++) {
     let left = budget;
     const result = await prepareDisneyCatalogue({
-      builder: 'profile-koen',
+      builder: 'profile-alex',
       hasTime: () => left-- > 0,
       now: NOW,
       pace: noPause,
@@ -119,7 +119,7 @@ const prepareFully = async (budget = Number.POSITIVE_INFINITY) => {
 
 beforeEach(async () => {
   disney = fakeDisney();
-  disney.state.sessions.set('access', 'profile-koen');
+  disney.state.sessions.set('access', 'profile-alex');
   session = { accessToken: 'access', kids: false, market: 'GB' };
   vi.stubGlobal('fetch', disney.fetch);
   vi.spyOn(console, 'warn').mockImplementation(() => {});

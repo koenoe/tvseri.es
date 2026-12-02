@@ -47,14 +47,14 @@ const storage = (
   accessToken: ACCESS_TOKEN,
   country: 'GB',
   kids: false,
-  profileId: 'profile-koen',
+  profileId: 'profile-alex',
   ...over,
 });
 
 /** A JWT Disney+ takes, good until `expiresAt` */
 const tokenUntil = (expiresAt: number) => {
   const token = jwt(expiresAt);
-  disney.state.sessions.set(token, 'profile-koen');
+  disney.state.sessions.set(token, 'profile-alex');
   return token;
 };
 
@@ -88,8 +88,8 @@ describe('disneyReader.link', () => {
       expiresAt,
       latest: null,
       ok: true,
-      profileId: 'profile-koen',
-      profileName: 'Koen',
+      profileId: 'profile-alex',
+      profileName: 'Alex',
       secret: toSecret({ accessToken, country: 'GB', expiresAt, kids: false }),
       total: null,
     });
@@ -176,7 +176,7 @@ describe('disneyReader.link', () => {
 describe('disneyReader.open', () => {
   it('opens with the stored token, keeping it as the secret', async () => {
     const secret = secretOf();
-    const opened = await disneyReader.open(secret, 'profile-koen');
+    const opened = await disneyReader.open(secret, 'profile-alex');
     expect(opened.ok && opened.session.secret).toBe(secret);
   });
 
@@ -184,7 +184,7 @@ describe('disneyReader.open', () => {
   it('reads a token that has run out, or nearly, as expired, asking Disney+ nothing', async () => {
     for (const expiresAt of [Date.now() - 1000, Date.now() + 60_000]) {
       expect(
-        await disneyReader.open(secretOf({ expiresAt }), 'profile-koen'),
+        await disneyReader.open(secretOf({ expiresAt }), 'profile-alex'),
       ).toEqual({ ok: false, reason: 'expired' });
     }
     expect(disney.state.calls).toHaveLength(0);
@@ -192,7 +192,7 @@ describe('disneyReader.open', () => {
 
   // Stored before manual sync: a refresh token the server can't use
   it('reads a secret from before manual sync as expired, not as a change', async () => {
-    expect(await disneyReader.open('eyJrefresh.token', 'profile-koen')).toEqual(
+    expect(await disneyReader.open('eyJrefresh.token', 'profile-alex')).toEqual(
       { ok: false, reason: 'expired' },
     );
   });
@@ -201,14 +201,14 @@ describe('disneyReader.open', () => {
     expect(
       await disneyReader.open(
         secretOf({ accessToken: 'revoked' }),
-        'profile-koen',
+        'profile-alex',
       ),
     ).toEqual({ ok: false, reason: 'expired' });
   });
 
   it('refuses a session that now reads another profile', async () => {
     disney.state.sessions.set(ACCESS_TOKEN, 'profile-kids');
-    expect(await disneyReader.open(secretOf(), 'profile-koen')).toEqual({
+    expect(await disneyReader.open(secretOf(), 'profile-alex')).toEqual({
       ok: false,
       reason: 'profile-changed',
     });
@@ -227,7 +227,7 @@ const FLOOR = { percent: 3, playhead: 0, secondsRemaining: 0 };
  */
 const readAll = async (
   budget = Number.POSITIVE_INFINITY,
-  { profileId = 'profile-koen', secret = secretOf() } = {},
+  { profileId = 'profile-alex', secret = secretOf() } = {},
 ) => {
   const entries: HistoryEntry[] = [];
   const pages: PageRead[] = [];
@@ -621,7 +621,7 @@ describe('disneyReader’s history', () => {
     const next = page0 && 'next' in page0 ? page0.next : undefined;
     // Newest first: e60 down to e11 on the first page; e59 goes
     disney.state.states.delete(episodes[58]?.pid ?? '');
-    const opened = await disneyReader.open(secretOf(), 'profile-koen');
+    const opened = await disneyReader.open(secretOf(), 'profile-alex');
     const second = opened.ok
       ? await opened.session.readPage(1, { from: next, hasTime: () => true })
       : opened;
@@ -648,7 +648,7 @@ describe('disneyReader’s history', () => {
     const [page0] =
       'pages' in first ? first.pages.filter((read) => 'page' in read) : [];
     const next = page0 && 'next' in page0 ? page0.next : undefined;
-    const opened = await disneyReader.open(secretOf(), 'profile-koen');
+    const opened = await disneyReader.open(secretOf(), 'profile-alex');
     expect(
       opened.ok &&
         (await opened.session.readPage(1, {

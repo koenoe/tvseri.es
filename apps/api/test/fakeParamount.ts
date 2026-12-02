@@ -70,7 +70,7 @@ export const fakeParamount = () => {
     graphErrors: { receiver: false, shows: false },
     locale: 'en-gb',
     profile: {
-      name: 'Koen',
+      name: 'Alex',
       profileType: 'ADULT' as string | undefined,
       userId: MEMBER_ID,
     },

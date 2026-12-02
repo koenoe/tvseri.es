@@ -94,7 +94,7 @@ const history = (fresh: ReadonlyArray<number>, count: number) => [
 ];
 
 describe('Netflix', () => {
-  const GUID = 'KOENGUID0000000001';
+  const GUID = 'ALEXGUID0000000001';
   const SECRET = secretFromCookies([
     {
       domain: '.netflix.com',
@@ -161,7 +161,7 @@ describe('Netflix', () => {
             aui: {
               viewingActivity: {
                 value: {
-                  profileInfo: { profileName: 'Koen' },
+                  profileInfo: { profileName: 'Alex' },
                   vhSize: items.length,
                   viewedItems,
                 },

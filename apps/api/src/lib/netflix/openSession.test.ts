@@ -32,11 +32,11 @@ const browse = (html: string) =>
 
 describe('openSession', () => {
   // A shared account: Beth's browser reads Beth, but the page's userInfo
-  // names the account (`guid`, Koen's) before the profile on screen
-  // (`userGuid`), so every member on the account was linked as Koen
+  // names the account (`guid`, Alex's) before the profile on screen
+  // (`userGuid`), so every member on the account was linked as Alex
   it('reads the profile on screen (userGuid), not the account’s first guid', async () => {
     browse(
-      '<script>netflix.reactContext = {"models":{"userInfo":{"data":{"accountOwnerName":"Koen","guid":"OWNERGUID000000001","name":"Beth","userGuid":"BETHGUID0000000002"}},"serverDefs":{"data":{"BUILD_IDENTIFIER":"v1"}}}};</script>',
+      '<script>netflix.reactContext = {"models":{"userInfo":{"data":{"accountOwnerName":"Alex","guid":"OWNERGUID000000001","name":"Beth","userGuid":"BETHGUID0000000002"}},"serverDefs":{"data":{"BUILD_IDENTIFIER":"v1"}}}};</script>',
     );
     const opened = await openSession(cookieJar(JAR, SITE));
     expect(opened.ok && opened.session.guid).toBe('BETHGUID0000000002');

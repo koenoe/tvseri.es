@@ -921,7 +921,7 @@ describe('primeReader.link', () => {
       PAGE_URL,
       json({
         ...PAGE_0,
-        profiles: { activeProfile: { id: 'amzn1.p', name: 'Koen' } },
+        profiles: { activeProfile: { id: 'amzn1.p', name: 'Alex' } },
       }),
     );
     expect(await primeReader.link(JAR)).toEqual({
@@ -932,7 +932,7 @@ describe('primeReader.link', () => {
       },
       ok: true,
       profileId: 'default',
-      profileName: 'Koen',
+      profileName: 'Alex',
       secret: secretFromCookies(JAR),
       total: null,
     });
@@ -971,11 +971,11 @@ describe('the linked profile', () => {
 
   it('is read from the history page at link time', async () => {
     answers.set(PAGE_URL, json(PAGE_0));
-    answers.set(PROFILE_PAGE, profilePage('amzn1.p2', ' Koen '));
+    answers.set(PROFILE_PAGE, profilePage('amzn1.p2', ' Alex '));
     expect(await primeReader.link(JAR)).toMatchObject({
       ok: true,
       profileId: 'amzn1.p2',
-      profileName: 'Koen',
+      profileName: 'Alex',
     });
   });
 
@@ -1019,7 +1019,7 @@ describe('the linked profile', () => {
   });
 
   it('lets a sync on the linked profile read on', async () => {
-    answers.set(PROFILE_PAGE, profilePage('amzn1.p2', 'Koen'));
+    answers.set(PROFILE_PAGE, profilePage('amzn1.p2', 'Alex'));
     const opened = await primeReader.open(secretFromCookies(JAR), 'amzn1.p2');
     expect(opened.ok).toBe(true);
   });

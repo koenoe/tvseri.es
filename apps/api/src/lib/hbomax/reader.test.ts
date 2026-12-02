@@ -46,8 +46,8 @@ describe('hbomaxReader.link', () => {
     expect(await hbomaxReader.link(hboJar())).toEqual({
       latest: null,
       ok: true,
-      profileId: 'profile-koen',
-      profileName: 'Koen',
+      profileId: 'profile-alex',
+      profileName: 'Alex',
       secret: BEARER,
       total: null,
     });
@@ -80,14 +80,14 @@ describe('hbomaxReader.link', () => {
 
 describe('hbomaxReader.open', () => {
   it('opens the linked profile’s session', async () => {
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toMatchObject({
       ok: true,
       session: { secret: BEARER },
     });
   });
 
   it('is signed out on a bearer the service refuses (400 invalid.token)', async () => {
-    expect(await hbomaxReader.open('revoked', 'profile-koen')).toEqual({
+    expect(await hbomaxReader.open('revoked', 'profile-alex')).toEqual({
       ok: false,
       reason: 'signed-out',
     });
@@ -95,7 +95,7 @@ describe('hbomaxReader.open', () => {
 
   it('stops on another profile rather than read its viewing', async () => {
     hbo.state.selectedProfileId = 'profile-beth';
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toEqual({
       ok: false,
       reason: 'profile-changed',
     });
@@ -109,7 +109,7 @@ describe('hbomaxReader.open', () => {
       homeMarket: 'emea',
       tenant: 'beam',
     };
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toEqual({
       ok: false,
       reason: 'changed',
     });
@@ -120,7 +120,7 @@ describe('hbomaxReader.open', () => {
 
   it('is changed when the bootstrap names no market', async () => {
     hbo.state.routing = { domain: 'api.hbomax.com', env: 'prd' };
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toMatchObject({
       reason: 'changed',
     });
   });
@@ -137,7 +137,7 @@ describe('hbomaxReader.open', () => {
       status,
       text,
     });
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toEqual({
       ok: false,
       reason: 'read-failed',
     });
@@ -149,7 +149,7 @@ describe('hbomaxReader.open', () => {
       { match: users, status: 503, text: '' },
       { match: users, status: 503, text: '' },
     );
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toMatchObject({
       ok: false,
       reason: 'unavailable',
     });
@@ -203,7 +203,7 @@ const played = (
 };
 
 const opened = async (plan?: SweepPlan): Promise<HistorySession> => {
-  const open = await hbomaxReader.open(BEARER, 'profile-koen', plan);
+  const open = await hbomaxReader.open(BEARER, 'profile-alex', plan);
   if (!open.ok) {
     throw new Error(`not opened: ${open.reason}`);
   }
@@ -269,7 +269,7 @@ describe('a bearer HBO Max renews on a read', () => {
   it('comes back with an open that fails after it, so the sync keeps it', async () => {
     hbo.state.renewals.set(BOOTSTRAP, { bearer: RENEWED, line: renewedLine });
     hbo.state.selectedProfileId = 'profile-beth';
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toEqual({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toEqual({
       ok: false,
       reason: 'profile-changed',
       secret: RENEWED,
@@ -278,7 +278,7 @@ describe('a bearer HBO Max renews on a read', () => {
 
   it('is taken from the bootstrap, before the session is routed', async () => {
     hbo.state.renewals.set(BOOTSTRAP, { bearer: RENEWED, line: renewedLine });
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toMatchObject({
       ok: true,
       session: { secret: RENEWED },
     });
@@ -288,7 +288,7 @@ describe('a bearer HBO Max renews on a read', () => {
     hbo.state.renewals.set('/users/me', { bearer: RENEWED, line: renewedLine });
     expect(await hbomaxReader.link(hboJar())).toMatchObject({
       ok: true,
-      profileName: 'Koen',
+      profileName: 'Alex',
       secret: RENEWED,
     });
   });
@@ -347,7 +347,7 @@ describe('a bearer HBO Max renews on a read', () => {
     hbo.state.renewals.set(BOOTSTRAP, {
       line: stLine(fakeJwt({ anonymous: true, sub: MEMBER })),
     });
-    expect(await hbomaxReader.open(BEARER, 'profile-koen')).toMatchObject({
+    expect(await hbomaxReader.open(BEARER, 'profile-alex')).toMatchObject({
       ok: true,
       session: { secret: BEARER },
     });
@@ -383,7 +383,7 @@ describe('hbomaxReader.readPage', () => {
     const listings = () =>
       hbo.state.calls.filter(({ pathname }) => pathname === '/content/videos')
         .length;
-    hbo.state.selectedProfileId = 'profile-koen';
+    hbo.state.selectedProfileId = 'profile-alex';
     const before = listings();
     await entriesOf();
     expect(listings()).toBeGreaterThan(before);

@@ -83,8 +83,8 @@ export const fakeDisney = () => {
     profiles: [
       {
         attributes: { kidsModeEnabled: false },
-        id: 'profile-koen',
-        name: 'Koen',
+        id: 'profile-alex',
+        name: 'Alex',
       },
       {
         attributes: { kidsModeEnabled: true },
@@ -94,7 +94,7 @@ export const fakeDisney = () => {
     ],
     series: new Map<string, FakeSeries>(),
     /** Access tokens still good, by the profile they read */
-    sessions: new Map<string, string>([[ACCESS_TOKEN, 'profile-koen']]),
+    sessions: new Map<string, string>([[ACCESS_TOKEN, 'profile-alex']]),
     states: new Map<string, FakeState>(),
   };
 

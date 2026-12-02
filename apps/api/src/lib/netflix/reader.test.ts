@@ -46,28 +46,28 @@ const browse = (userGuid: string | null) =>
 describe('netflixReader.open', () => {
   it('stops on another profile than the linked one, keeping what /browse renewed', async () => {
     browse('BETHGUID0000000002');
-    const opened = await netflixReader.open(SECRET, 'KOENGUID0000000001');
+    const opened = await netflixReader.open(SECRET, 'ALEXGUID0000000001');
     expect(opened).toMatchObject({ ok: false, reason: 'profile-changed' });
     expect('secret' in opened && opened.secret).toContain('renewed');
   });
 
   it('keeps what /browse renewed when the page changed', async () => {
     browse(null);
-    const opened = await netflixReader.open(SECRET, 'KOENGUID0000000001');
+    const opened = await netflixReader.open(SECRET, 'ALEXGUID0000000001');
     expect(opened).toMatchObject({ ok: false, reason: 'changed' });
     expect('secret' in opened && opened.secret).toContain('renewed');
   });
 
   it('opens on the linked profile', async () => {
-    browse('KOENGUID0000000001');
-    expect((await netflixReader.open(SECRET, 'KOENGUID0000000001')).ok).toBe(
+    browse('ALEXGUID0000000001');
+    expect((await netflixReader.open(SECRET, 'ALEXGUID0000000001')).ok).toBe(
       true,
     );
   });
 });
 
 describe('netflixReader: a page against the sync’s cut-off', () => {
-  const GUID = 'KOENGUID0000000001';
+  const GUID = 'ALEXGUID0000000001';
   const DAY = 86_400_000;
   const T = Date.parse('2026-11-30T20:00:00Z');
   const STOP = T - 2 * DAY;
@@ -125,7 +125,7 @@ describe('netflixReader: a page against the sync’s cut-off', () => {
             aui: {
               viewingActivity: {
                 value: {
-                  profileInfo: { profileName: 'Koen' },
+                  profileInfo: { profileName: 'Alex' },
                   vhSize: items.length,
                   viewedItems: items,
                 },

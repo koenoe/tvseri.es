@@ -34,7 +34,7 @@ const readKeys = async () => {
         expiresAt: Date.now() + 3_600_000,
         kids: false,
       }),
-      'profile-koen',
+      'profile-alex',
     );
     if (!opened.ok) {
       throw new Error(opened.reason);

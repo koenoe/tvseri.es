@@ -40,7 +40,7 @@ const ACTIVITY = {
     aui: {
       viewingActivity: {
         value: {
-          profileInfo: { profileName: 'Koen' },
+          profileInfo: { profileName: 'Alex' },
           vhSize: 2542,
           viewedItems: [
             {
@@ -457,7 +457,7 @@ describe('POST /connections/netflix/link', () => {
     expect(response.status).toBe(201);
     await expect(response.json()).resolves.toEqual({
       ok: true,
-      profile: 'Koen',
+      profile: 'Alex',
     });
 
     // The read asked Netflix with the session's cookie header
@@ -484,7 +484,7 @@ describe('POST /connections/netflix/link', () => {
     expect(storedItems).toHaveLength(1);
     const stored = storedItems[0]!;
     expect(stored).toMatchObject({
-      profileName: 'Koen',
+      profileName: 'Alex',
       via: 'extension',
     });
     // The secret is sealed: no cookie value in the clear, and it opens
@@ -740,7 +740,7 @@ describe('linking BBC iPlayer, Prime Video, HBO Max, Disney+ and Paramount+', ()
         accessToken: ACCESS_TOKEN,
         country: 'GB',
         kids: false,
-        profileId: 'profile-koen',
+        profileId: 'profile-alex',
       },
       total: null,
     },
@@ -844,7 +844,7 @@ describe('GET /me/connections/netflix', () => {
         title: 'Dark',
         watchedAt: 1763000000000,
       },
-      profileName: 'Koen',
+      profileName: 'Alex',
       recent: [],
       resumeFrom: null,
       status: 'ok',

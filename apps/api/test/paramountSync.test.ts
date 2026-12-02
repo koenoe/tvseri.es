@@ -110,7 +110,7 @@ beforeEach(async () => {
     latestTitle: null,
     latestWatchedAt: null,
     profileId: String(MEMBER_ID),
-    profileName: 'Koen',
+    profileName: 'Alex',
     secret: await encryptSecret(
       USER_ID,
       'paramount',

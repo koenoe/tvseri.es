@@ -173,6 +173,14 @@ describe('waiting for', () => {
           title: 'Show 1',
         },
         {
+          // Seasons 15 months apart: due Jul 2026, so late by now
+          estimate: {
+            basis: { count: 1, kind: 'gaps', max: 15, min: 15 },
+            centre: '2026-07',
+            confidence: 'low',
+            late: true,
+            window: { from: '2026-07', to: '2026-07' },
+          },
           finishedAt: OCT_30,
           // Season 2's last, a week apart from Apr 1
           lastAired: '2025-05-20',

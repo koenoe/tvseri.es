@@ -1,7 +1,12 @@
 import type { Episode, Season } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { airedRange, episodesFact, runtimeRange } from './infoFacts';
+import {
+  airedRange,
+  episodesFact,
+  nextSeasonFact,
+  runtimeRange,
+} from './infoFacts';
 
 describe('Information facts', () => {
   it('writes the aired range, open while the show runs', () => {
@@ -67,5 +72,40 @@ describe('Information facts', () => {
     expect(runtimeRange({ 1: [28, 20, 0], 2: [70] })).toBe('20–70 min');
     expect(runtimeRange({ 1: [28, 28] })).toBe('28 min');
     expect(runtimeRange({})).toBe('');
+  });
+});
+
+describe('nextSeasonFact', () => {
+  it('words the estimate, its confidence and its reason (The White Lotus)', () => {
+    expect(
+      nextSeasonFact({
+        estimate: {
+          basis: { count: 2, kind: 'gaps', max: 28, min: 16 },
+          centre: '2026-12',
+          confidence: 'low',
+          late: false,
+          window: { from: '2027-01', to: '2027-06' },
+        },
+        season: 4,
+      }),
+    ).toEqual({
+      confidence: 'low',
+      reason: 'Low confidence · seasons 16–28 months apart',
+      value: 'S04 · probably 2027',
+    });
+  });
+
+  it('says there is none, and why (Ted Lasso)', () => {
+    expect(
+      nextSeasonFact({
+        estimate: null,
+        irregular: { max: 41, min: 11 },
+        season: 5,
+      }),
+    ).toEqual({
+      confidence: null,
+      reason: 'Gaps ran 11 to 41 months',
+      value: 'S05 · no estimate',
+    });
   });
 });

@@ -61,6 +61,7 @@ export {
   WEBHOOK_TOKEN_KV_PREFIX,
   WEBHOOK_TOKEN_PATTERN_SOURCE,
 } from './scrobble';
+export { NETWORK_SECOND_SEASON_MONTHS } from './secondSeason';
 export { MAX_TMDB_ID_DIGITS, TMDB_ID_PATTERN } from './tmdbId';
 export { MAX_EPISODES_PER_SERIES_MARK } from './watched';
 export { WEB_VITALS_SAMPLE_RATE } from './webVitals';

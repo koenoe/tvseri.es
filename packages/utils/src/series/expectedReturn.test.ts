@@ -1,62 +1,86 @@
 import { describe, expect, it } from 'vitest';
 
 import { byExpectedReturn } from './expectedReturn';
+import { returnEstimate } from './returnEstimate';
 
-const NOW = Date.parse('2026-11-19T12:00:00Z');
+const NOW = Date.parse('2026-12-02T12:00:00Z');
+
+const show = (
+  id: string,
+  premieres: ReadonlyArray<string>,
+  {
+    favourite = false,
+    finishedAt,
+    network,
+  }: Readonly<{
+    favourite?: boolean;
+    finishedAt?: number;
+    network?: Readonly<{ id: number; name: string }>;
+  }> = {},
+) => ({
+  estimate: returnEstimate({ network, premieres }, NOW),
+  favourite,
+  finishedAt,
+  id,
+});
+
+const NETFLIX = { id: 213, name: 'Netflix' };
 
 describe('byExpectedReturn', () => {
-  it('orders renewed shows by when their own rhythm says they are back', () => {
+  it('sorts on the estimate’s centre: due and overdue first (latest first), then soonest, then no estimate (latest finished first)', () => {
     const shows = [
-      // One aired season: no rhythm, so the tail, most recently finished first
-      { airDates: ['2025-03-01'], finishedAt: 200, id: 'one-season' },
-      // A listed but undated season doesn't make a rhythm
-      { airDates: ['2025-05-01', ''], finishedAt: 300, id: 'undated-next' },
-      // Yearly from March 2022: due March 2025, long overdue
-      {
-        airDates: ['2022-03-01', '2023-03-01', '2024-03-01'],
-        id: 'long-overdue',
-      },
-      // Yearly: due late October 2026, last month
-      {
-        airDates: ['2023-11-05', '2024-11-10', '2025-11-01'],
-        id: 'last-month',
-      },
-      // Due this month (tomorrow): counts as due now, so first
-      { airDates: ['2024-11-20', '2025-11-20'], id: 'this-month' },
-      // One five-year break: the median gap stays a year, due Jan 2026
-      {
-        airDates: ['2018-01-01', '2019-01-01', '2020-01-01', '2025-01-01'],
-        id: 'one-long-break',
-      },
-      // A listed season that hasn't aired yet isn't the last season
-      {
-        airDates: ['2025-02-10', '2026-02-10', '2027-03-01'],
-        id: 'february',
-      },
-      // Both due in March 2027: the favourite first, though it's later
-      { airDates: ['2025-03-01', '2026-03-01'], id: 'march' },
-      {
-        airDates: ['2025-03-20', '2026-03-20'],
-        favourite: true,
-        id: 'march-favourite',
-      },
-    ].map(({ airDates, favourite = false, finishedAt, id }) => ({
-      favourite,
-      finishedAt,
-      id,
-      seasons: airDates.map((airDate) => ({ airDate })),
-    }));
+      show(
+        'ted-lasso',
+        ['2020-08-14', '2021-07-23', '2023-03-14', '2026-08-04'],
+        {
+          finishedAt: 100,
+        },
+      ),
+      show('night-manager', ['2016-02-21', '2026-01-01'], { finishedAt: 200 }),
+      // one season on Netflix: Jul 2024 + 22, long overdue
+      show('tokyo-swindlers', ['2024-07-25'], { network: NETFLIX }),
+      // one season, a network with no usual gap: no estimate
+      show('new-streamer', ['2025-04-01'], {
+        finishedAt: 300,
+        network: { id: 999_999, name: 'New' },
+      }),
+      // yearly in November: due last month, late
+      show('landman', ['2024-11-17', '2025-11-16']),
+      // its rhythm says this month, though its words start next month
+      show('white-lotus', ['2021-07-11', '2022-10-30', '2025-02-16']),
+      show('shrinking', ['2023-01-26', '2024-10-15', '2026-01-27']),
+      // both January 2027: the favourite first
+      show('apprentice', [
+        '2022-01-06',
+        '2023-01-05',
+        '2024-02-01',
+        '2025-01-30',
+        '2026-01-29',
+      ]),
+      show(
+        'january-favourite',
+        ['2023-01-20', '2024-01-18', '2025-01-16', '2026-01-15'],
+        { favourite: true },
+      ),
+      show('full-swing', [
+        '2023-02-15',
+        '2024-03-06',
+        '2025-02-25',
+        '2026-04-17',
+      ]),
+    ];
 
-    expect(byExpectedReturn(shows, NOW).map((show) => show.id)).toEqual([
-      'this-month',
-      'last-month',
-      'one-long-break',
-      'long-overdue',
-      'february',
-      'march-favourite',
-      'march',
-      'undated-next',
-      'one-season',
+    expect(byExpectedReturn(shows, NOW).map((item) => item.id)).toEqual([
+      'white-lotus',
+      'landman',
+      'tokyo-swindlers',
+      'january-favourite',
+      'apprentice',
+      'full-swing',
+      'shrinking',
+      'new-streamer',
+      'night-manager',
+      'ted-lasso',
     ]);
   });
 });

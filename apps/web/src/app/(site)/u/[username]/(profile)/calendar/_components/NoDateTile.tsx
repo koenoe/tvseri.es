@@ -1,12 +1,22 @@
-import { seasonCode, type WaitingForItem } from '@tvseri.es/schemas';
+import {
+  type ReturnEstimate,
+  seasonCode,
+  type WaitingForItem,
+} from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 
 import { clockGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import LanePoster from '@/components/ui/lane/LanePoster';
+import LevelMeter from '@/components/ui/meter/LevelMeter';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
-import { formatMonthYear } from '@/lib/format/date';
+import { formatLongMonthYear, formatMonthYear } from '@/lib/format/date';
+import {
+  confidenceLabel,
+  estimateSpoken,
+  estimateWords,
+} from '@/lib/format/returnEstimate';
 import showPath from '@/lib/routing/showPath';
 import { NO_DATE_LINES, NO_DATE_TILE } from './calendarStyles';
 
@@ -15,22 +25,54 @@ const TILE = cn(
   'transition-[background-color,scale] duration-[100ms,150ms] ease-out hover:bg-white/7 active:scale-96',
 );
 
-/** What TMDB knows: the listed season and its episodes, or only the renewal */
+/** Without an estimate, what TMDB knows: the listed season and its episodes, or only the renewal */
 const factOf = (item: WaitingForItem) =>
   item.listedEpisodes
     ? `${seasonCode(item.nextSeason)} · ${plural(item.listedEpisodes, 'episode')} listed`
     : `Renewed for ${seasonCode(item.nextSeason)}`;
 
+/** Line 2: the pink season, when it is probably back and the meter for how sure */
+function EstimateLine({
+  estimate,
+  season,
+}: Readonly<{ estimate: ReturnEstimate; season: number }>) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-caption leading-[18px] font-medium text-white/85">
+      <span className="truncate">
+        <span className="text-pink-light">{seasonCode(season)}</span> ·{' '}
+        {estimateWords(estimate)}
+      </span>
+      <LevelMeter confidence={estimate.confidence} />
+    </span>
+  );
+}
+
 /**
- * A renewed show with no date: its poster, name, the one fact TMDB gives
- * and when it last aired; never an estimate. A link to the show.
+ * The tile's one name: the meter has no words of its own, so the link
+ * says the confidence, and months in full
+ */
+const nameOf = (item: WaitingForItem, estimate: ReturnEstimate) => {
+  const aired = item.lastAired
+    ? ` Last aired ${formatLongMonthYear(item.lastAired)}.`
+    : '';
+  return `${item.title}. Season ${item.nextSeason}, ${estimateSpoken(estimate)}, ${confidenceLabel(estimate.confidence).toLowerCase()}.${aired}`;
+};
+
+/**
+ * A renewed show with no date: its poster, name, when it is probably back
+ * (or, without an estimate, the one fact TMDB gives) and when it last
+ * aired. An estimate, never a date: it always says "probably", carries its
+ * confidence, and its reason is one click away in the show's Information.
+ * A link to the show.
  */
 export default function NoDateTile({
   item,
 }: Readonly<{ item: WaitingForItem }>) {
   const href = showPath(item.seriesId, item.slug);
+  const { estimate } = item;
+  const name = estimate ? nameOf(item, estimate) : undefined;
   return (
-    <TileLink className={TILE} href={href}>
+    <TileLink aria-label={name} className={TILE} href={href}>
       <LanePoster className="rounded-6" src={item.posterImage} width={40} />
       <span className={NO_DATE_LINES}>
         <span
@@ -39,9 +81,13 @@ export default function NoDateTile({
         >
           {item.title}
         </span>
-        <span className="truncate text-caption leading-[18px] font-medium text-pink-light">
-          {factOf(item)}
-        </span>
+        {estimate ? (
+          <EstimateLine estimate={estimate} season={item.nextSeason} />
+        ) : (
+          <span className="truncate text-caption leading-[18px] font-medium text-pink-light">
+            {factOf(item)}
+          </span>
+        )}
         {item.lastAired ? (
           <span className="inline-flex items-center gap-[5px] whitespace-nowrap text-caption leading-[18px] text-white/60 tabular-nums">
             <Icon glyph={clockGlyph} size={12} />

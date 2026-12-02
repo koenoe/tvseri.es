@@ -1,5 +1,5 @@
-import LevelMeter from '@/components/circle/LevelMeter';
 import { PULSE } from '@/components/ui/ghost/ghosts';
+import LevelMeter from '@/components/ui/meter/LevelMeter';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 

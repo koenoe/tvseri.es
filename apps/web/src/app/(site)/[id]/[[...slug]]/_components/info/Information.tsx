@@ -1,5 +1,5 @@
 import { landingSlugForId } from '@tvseri.es/constants';
-import type { TvSeries } from '@tvseri.es/schemas';
+import type { NextSeasonOutlook, TvSeries } from '@tvseri.es/schemas';
 import Link from 'next/link';
 import { Fragment, type ReactNode, Suspense } from 'react';
 
@@ -7,6 +7,7 @@ import { TEXT_LINK_HOVER } from '@/components/header/headerIconButton';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { externalGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
+import LevelMeter from '@/components/ui/meter/LevelMeter';
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
@@ -16,7 +17,12 @@ import landingPath, { landingPathFor } from '@/lib/routing/landingPath';
 
 import { loadRuntimes } from '@/lib/series/loaders';
 import { INFORMATION_GRID } from '../frames';
-import { airedRange, episodesFact, runtimeRange } from './infoFacts';
+import {
+  airedRange,
+  episodesFact,
+  nextSeasonFact,
+  runtimeRange,
+} from './infoFacts';
 
 function Item({
   children,
@@ -88,6 +94,24 @@ function Network({
   );
 }
 
+/**
+ * When a returning show with no date is probably back: the words, then the
+ * meter and the confidence with its reason. The same for every viewer, from
+ * the show's cached details, so it is there at first paint.
+ */
+function NextSeason({ outlook }: Readonly<{ outlook: NextSeasonOutlook }>) {
+  const { confidence, reason, value } = nextSeasonFact(outlook);
+  return (
+    <>
+      <span className="block">{value}</span>
+      <span className="flex items-center gap-2 text-white/60">
+        {confidence ? <LevelMeter confidence={confidence} /> : null}
+        {reason}
+      </span>
+    </>
+  );
+}
+
 function Links({ series }: Readonly<{ series: TvSeries }>) {
   const imdbId = series.externalIds?.imdbId;
   const website = externalHref(series.website);
@@ -145,6 +169,11 @@ export default function Information({
             <Item label="Original title">{series.originalTitle}</Item>
           ) : null}
           <Item label="Status">{status}</Item>
+          {series.nextSeason ? (
+            <Item label="Next season">
+              <NextSeason outlook={series.nextSeason} />
+            </Item>
+          ) : null}
           {series.type ? <Item label="Type">{series.type}</Item> : null}
           {aired ? <Item label="Aired">{aired}</Item> : null}
         </div>

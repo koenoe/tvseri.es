@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
-import LevelMeter from '@/components/circle/LevelMeter';
 import SharedCount from '@/components/circle/SharedCount';
 import { Ghost, PULSE, TextLine } from '@/components/ui/ghost/ghosts';
+import LevelMeter from '@/components/ui/meter/LevelMeter';
 import { levelStyle } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
 import type { Profile } from '../../_data/profile';

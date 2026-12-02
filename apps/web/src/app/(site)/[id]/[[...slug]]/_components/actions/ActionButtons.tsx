@@ -1,5 +1,6 @@
 'use client';
 
+import type { NextSeasonOutlook } from '@tvseri.es/schemas';
 import { type MouseEvent, memo, useCallback, useMemo } from 'react';
 
 import ShowRemote from '@/components/remote/ShowRemote';
@@ -42,6 +43,8 @@ type Props = Readonly<{
   isAdmin: boolean;
   /** No more episodes are coming (`isOver`): only then is caught up Finished */
   isOver: boolean;
+  /** A renewed show with no date: when it is probably back (the big key's last line) */
+  nextSeason?: NextSeasonOutlook;
   nextToAir: NextToAir | null;
   seriesId: number;
   slug: string;
@@ -112,6 +115,7 @@ function ActionButtons({
   hasAired,
   isAdmin,
   isOver,
+  nextSeason,
   nextToAir,
   seriesId,
   slug,
@@ -184,6 +188,7 @@ function ActionButtons({
         finished={isFinished && isOver}
         hasAired={hasAired}
         historyHref={historyHref}
+        nextSeason={nextSeason}
         nextToAir={nextToAir}
         onEditHistory={openHistory}
         seriesId={seriesId}

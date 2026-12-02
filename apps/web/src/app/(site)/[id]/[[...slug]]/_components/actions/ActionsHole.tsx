@@ -22,6 +22,7 @@ export default async function ActionsHole({
     | 'hasAired'
     | 'id'
     | 'nextEpisodeToAir'
+    | 'nextSeason'
     | 'seasons'
     | 'slug'
     | 'specials'
@@ -55,6 +56,7 @@ export default async function ActionsHole({
         hasAired={series.hasAired}
         isAdmin={isAdmin}
         isOver={isOver(series)}
+        nextSeason={series.nextSeason}
         nextToAir={nextToAir}
         seriesId={series.id}
         slug={series.slug}

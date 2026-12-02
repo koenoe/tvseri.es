@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { db } from './db';
 import { onGet, onTmdb, requestedUrls } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
@@ -441,5 +441,92 @@ describe('GET /series/:id/credits', () => {
         slug: 'faceless-director',
       },
     ]);
+  });
+});
+
+describe('next season', () => {
+  const nextSeasonOf = async (id: number) =>
+    ((await (await request(`/series/${id}`)).json()) as Record<string, unknown>)
+      .nextSeason;
+
+  it('says when a returning show with no date is probably back: the calendar’s estimate', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+    // The White Lotus: Jul 2021, Oct 2022, Feb 2025; S04 not listed
+    fakeShow({
+      extra: { networks: [{ id: 49, logo_path: null, name: 'HBO' }] },
+      id: 111_803,
+      seasons: [
+        { airDate: '2021-07-11', episodes: 6 },
+        { airDate: '2022-10-30', episodes: 7 },
+        { airDate: '2025-02-16', episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+
+    expect(await nextSeasonOf(111_803)).toEqual({
+      estimate: {
+        basis: { count: 2, kind: 'gaps', max: 28, min: 16 },
+        centre: '2026-12',
+        confidence: 'low',
+        late: false,
+        window: { from: '2027-01', to: '2027-06' },
+      },
+      season: 4,
+    });
+    vi.useRealTimers();
+  });
+
+  it('says why there is none when the gaps are too far apart', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+    fakeShow({
+      id: 97_546,
+      seasons: [
+        { airDate: '2020-08-14', episodes: 10 },
+        { airDate: '2021-07-23', episodes: 12 },
+        { airDate: '2023-03-14', episodes: 12 },
+        { airDate: '2026-08-04', episodes: 10 },
+      ],
+      status: 'Returning Series',
+    });
+
+    expect(await nextSeasonOf(97_546)).toEqual({
+      estimate: null,
+      irregular: { max: 41, min: 11 },
+      season: 5,
+    });
+    vi.useRealTimers();
+  });
+
+  it('has none for a show that is over, or whose next episode has a date', async () => {
+    fakeShow({
+      id: 31,
+      seasons: [
+        { airDate: '2020-01-01', episodes: 8 },
+        { airDate: '2021-01-01', episodes: 8 },
+      ],
+      status: 'Ended',
+    });
+    fakeShow({
+      extra: {
+        next_episode_to_air: {
+          air_date: '2099-01-07',
+          episode_number: 1,
+          id: 9,
+          name: 'E',
+          season_number: 3,
+        },
+      },
+      id: 32,
+      seasons: [
+        { airDate: '2020-01-01', episodes: 8 },
+        { airDate: '2021-01-01', episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+
+    expect(await nextSeasonOf(31)).toBeUndefined();
+    expect(await nextSeasonOf(32)).toBeUndefined();
   });
 });

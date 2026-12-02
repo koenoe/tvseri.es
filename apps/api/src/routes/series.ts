@@ -8,6 +8,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
 import { fetchTvSeriesImageChoices, getShow } from '@/lib/catalogue';
+import { nextSeasonOutlook } from '@/lib/nextSeason';
 import { fetchSeasonRatings, fetchShowRating } from '@/lib/omdb';
 import { fetchRomanizedTitles } from '@/lib/romanizedTitle';
 import { getSeriesFactsReport } from '@/lib/seriesFacts';
@@ -103,7 +104,9 @@ app.get(
       return c.notFound();
     }
 
-    return c.json(series);
+    // Worked out on each read, never stored: it changes with the month
+    const nextSeason = nextSeasonOutlook(series, Date.now());
+    return c.json(nextSeason ? { ...series, nextSeason } : series);
   },
 );
 

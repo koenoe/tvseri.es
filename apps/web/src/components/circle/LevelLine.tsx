@@ -1,9 +1,7 @@
 import type { TasteLevel } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
-
+import LevelMeter from '@/components/ui/meter/LevelMeter';
 import { LEVELS, levelLine } from '@/lib/circle/levels';
-
-import LevelMeter from './LevelMeter';
 import { LINE, ROW_LINE } from './rowBoxes';
 
 const LEVEL_LINE = `${ROW_LINE} text-white/60 ${LINE.level}`;

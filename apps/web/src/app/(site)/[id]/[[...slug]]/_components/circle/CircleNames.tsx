@@ -1,8 +1,7 @@
 import type { SeriesCirclePerson } from '@tvseri.es/schemas';
 import Link from 'next/link';
-
-import LevelMeter from '@/components/circle/LevelMeter';
 import { HIT_Y } from '@/components/ui/button/hitArea';
+import LevelMeter from '@/components/ui/meter/LevelMeter';
 import { levelLine } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';

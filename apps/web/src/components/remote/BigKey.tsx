@@ -5,6 +5,7 @@ import { CROSSFADE } from '@/components/motion/lateFade';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import MarkSwap from '@/components/ui/icon/MarkSwap';
+import LevelMeter from '@/components/ui/meter/LevelMeter';
 import cn from '@/lib/cn';
 
 import { useIsSignedIn } from '@/lib/marking/hooks';
@@ -131,6 +132,13 @@ export default function BigKey({ marking, seriesId, ...input }: Props) {
       <span className="flex min-w-0 flex-col gap-1">
         <span className="truncate text-body-sm font-medium">{key.label}</span>
         <span className={metaClasses}>{meta}</span>
+        {key.estimate ? (
+          // why the key is off: when the next season is probably back
+          <span className="flex min-w-0 items-center gap-1.5 text-meta font-medium text-rk-text">
+            <LevelMeter confidence={key.estimate.confidence} />
+            <span className="truncate">{key.estimate.text}</span>
+          </span>
+        ) : null}
       </span>
       {layout === 'popover' ? (
         <span aria-hidden className={KEY_CHIP}>

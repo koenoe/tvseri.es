@@ -1,6 +1,18 @@
-import type { SeriesRuntimes, TvSeries } from '@tvseri.es/schemas';
+import {
+  type NextSeasonOutlook,
+  type ReturnConfidence,
+  type SeriesRuntimes,
+  seasonCode,
+  type TvSeries,
+} from '@tvseri.es/schemas';
 import { isOver, plural } from '@tvseri.es/utils';
 
+import {
+  confidenceLabel,
+  estimateReason,
+  estimateWords,
+  noEstimateReason,
+} from '@/lib/format/returnEstimate';
 import { seriesSeasons } from '@/lib/format/status';
 
 import { formatAirDate } from '../episodes/format';
@@ -53,4 +65,36 @@ export function runtimeRange(runtimes: SeriesRuntimes): string {
   const min = Math.min(...values);
   const max = Math.max(...values);
   return min === max ? `${min} min` : `${min}–${max} min`;
+}
+
+/**
+ * Next season: "S04 · probably 2027", then "Low confidence · seasons 16–28
+ * months apart" beside the meter (`confidence`); without an estimate,
+ * "S05 · no estimate" and why, with no meter.
+ */
+export function nextSeasonFact({
+  estimate,
+  irregular,
+  season,
+}: NextSeasonOutlook): Readonly<{
+  confidence: ReturnConfidence | null;
+  reason: string;
+  value: string;
+}> {
+  const code = seasonCode(season);
+  if (!estimate) {
+    return {
+      confidence: null,
+      reason: noEstimateReason(irregular),
+      value: `${code} · no estimate`,
+    };
+  }
+  const reason = estimateReason(estimate);
+  // one sentence after the confidence: its reason runs on in lower case
+  const runOn = `${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
+  return {
+    confidence: estimate.confidence,
+    reason: `${confidenceLabel(estimate.confidence)} · ${runOn}`,
+    value: `${code} · ${estimateWords(estimate)}`,
+  };
 }

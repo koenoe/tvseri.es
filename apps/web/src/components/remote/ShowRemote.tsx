@@ -1,5 +1,6 @@
 'use client';
 
+import type { NextSeasonOutlook } from '@tvseri.es/schemas';
 import type { CircleButtonSize } from '@/components/ui/button/buttonStyles';
 
 import BigKey from './BigKey';
@@ -16,10 +17,12 @@ type KeysProps = HistoryAction &
   Readonly<{
     /** Titles and stills for the big key (the next-up season is enough). */
     episodes?: ReadonlyArray<RemoteEpisode>;
-    /** The viewer finished it (the eye's state): the big key says "Finished" */
+    /** The viewer finished a show that is over: the big key says "Finished" */
     finished?: boolean;
     /** `TvSeries.hasAired`: before that the big key is disabled (“Not aired yet”). */
     hasAired: boolean;
+    /** A renewed show with no date (`TvSeries.nextSeason`): when it is probably back. */
+    nextSeason?: NextSeasonOutlook;
     /** The reason under a disabled big key (`TvSeries.nextEpisodeToAir`). */
     nextToAir?: NextToAir | null;
     seriesId: number;
@@ -47,6 +50,7 @@ function ShowKeys({
   finished,
   hasAired,
   historyHref,
+  nextSeason,
   nextToAir,
   onEditHistory,
   seriesId,
@@ -60,6 +64,7 @@ function ShowKeys({
         finished={finished}
         hasAired={hasAired}
         marking={marking}
+        nextSeason={nextSeason}
         nextToAir={nextToAir}
         seriesId={seriesId}
       />

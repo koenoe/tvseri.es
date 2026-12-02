@@ -1,6 +1,7 @@
 /** Responses for the profile page */
 
 import type { ListItem } from './list';
+import type { ReturnEstimate } from './return-estimate';
 
 /** One finished show that is coming back (Coming up's Later and No date yet rows) */
 export type WaitingForItem = Readonly<{
@@ -30,11 +31,17 @@ export type WaitingForItem = Readonly<{
    * without a date ("S03 · 8 episodes listed"); absent when nothing is listed
    */
   listedEpisodes?: number;
+  /**
+   * `renewed` only: when it is probably back, which the order sorts on; null
+   * when its premieres give no guess (too irregular, or one season on a
+   * network with no usual gap). The calendar's No date yet says it
+   */
+  estimate?: ReturnEstimate | null;
 }>;
 
 /** The full overview's finished shows that are coming back */
 export type WaitingFor = Readonly<{
-  /** Dated first (soonest), then renewed by when each is probably back (`byExpectedReturn`) */
+  /** Dated first (soonest), then renewed by when each is probably back (`byExpectedReturn` on its `estimate`) */
   items: ReadonlyArray<WaitingForItem>;
 }>;
 

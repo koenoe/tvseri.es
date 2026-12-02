@@ -7,41 +7,21 @@ import type {
 import {
   byExpectedReturn,
   daysBetweenUtc,
-  firstSeasonAfter,
   isOver,
   todayUtc,
 } from '@tvseri.es/utils';
 import { getAllListItems } from '@/lib/db/list';
 import { episodeKindOf } from '@/lib/episodeKind';
+import { renewalOf } from '@/lib/nextSeason';
 import { getSeriesFacts } from '@/lib/seriesFacts';
-
-/**
- * The season that is coming: an announced unaired one, else the one after
- * the last aired. The last aired is the later of TMDB's last episode's
- * season and the last season that has started: a special as TMDB's last
- * episode leaves the facts without one.
- */
-const nextSeasonOf = (facts: SeriesFacts, today: string) => {
-  const lastSeason = Math.max(
-    facts.lastEpisodeToAir?.seasonNumber ?? 0,
-    ...facts.seasons
-      .filter((season) => season.airDate && season.airDate <= today)
-      .map((season) => season.seasonNumber),
-  );
-  return (
-    firstSeasonAfter(
-      facts.seasons.map((season) => season.seasonNumber),
-      lastSeason,
-    ) ?? lastSeason + 1
-  );
-};
 
 /**
  * What each finished show is waiting for, from TMDB's current state: a dated
  * next episode (countdown), or renewed without a date. Ended and cancelled
  * shows are left out. No history: "renewed" is just "returning, no date".
  * Dated shows come first, soonest first; the renewed ones follow by when
- * their own rhythm says they're back (no estimate is shown).
+ * they are probably back, with that estimate (`returnEstimate`), so the
+ * calendar's words and its order can't disagree.
  */
 const buildWaitingFor = (
   finished: ReadonlyArray<ListItem>,
@@ -51,14 +31,7 @@ const buildWaitingFor = (
 ): WaitingFor => {
   const today = todayUtc(now);
   const dated: WaitingForItem[] = [];
-  const renewed: Array<
-    Readonly<{
-      favourite: boolean;
-      finishedAt?: number;
-      item: WaitingForItem;
-      seasons: SeriesFacts['seasons'];
-    }>
-  > = [];
+  const renewed: WaitingForItem[] = [];
 
   for (const show of finished) {
     const showFacts = facts.get(show.id);
@@ -85,28 +58,15 @@ const buildWaitingFor = (
         state: 'dated',
       });
     } else {
-      const nextSeason = nextSeasonOf(showFacts, today);
-      // The facts list only seasons with episodes: a listed one has them,
-      // and no date that has passed
-      const listed = showFacts.seasons.find(
-        (season) => season.seasonNumber === nextSeason,
-      );
-      const listedEpisodes =
-        listed && (!listed.airDate || listed.airDate > today)
-          ? listed.episodeCount
-          : undefined;
+      const { listedEpisodes, nextSeason, outlook } = renewalOf(showFacts, now);
       const lastAired = showFacts.lastEpisodeToAir?.airDate;
       renewed.push({
-        favourite: favourites.has(show.id),
-        finishedAt: show.createdAt,
-        item: {
-          ...base,
-          ...(lastAired && { lastAired }),
-          ...(listedEpisodes && { listedEpisodes }),
-          nextSeason,
-          state: 'renewed',
-        },
-        seasons: showFacts.seasons,
+        ...base,
+        estimate: outlook?.estimate ?? null,
+        ...(lastAired && { lastAired }),
+        ...(listedEpisodes && { listedEpisodes }),
+        nextSeason,
+        state: 'renewed',
       });
     }
   }
@@ -116,7 +76,15 @@ const buildWaitingFor = (
   return {
     items: [
       ...dated,
-      ...byExpectedReturn(renewed, now).map(({ item }) => item),
+      ...byExpectedReturn(
+        renewed.map((item) => ({
+          estimate: item.estimate ?? null,
+          favourite: favourites.has(item.seriesId),
+          finishedAt: item.finishedAt,
+          item,
+        })),
+        now,
+      ).map(({ item }) => item),
     ],
   };
 };

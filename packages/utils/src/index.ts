@@ -91,6 +91,11 @@ export {
   showProgress,
 } from './series/progress';
 export {
+  type ReturnOutlook,
+  returnEstimate,
+  returnOutlook,
+} from './series/returnEstimate';
+export {
   firstSeasonAfter,
   type SeasonsOutlook,
   seasonsOutlook,

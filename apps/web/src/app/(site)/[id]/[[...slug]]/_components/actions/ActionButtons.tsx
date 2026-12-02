@@ -40,6 +40,8 @@ type Props = Readonly<{
   episodes: ReadonlyArray<RemoteEpisode>;
   hasAired: boolean;
   isAdmin: boolean;
+  /** No more episodes are coming (`isOver`): only then is caught up Finished */
+  isOver: boolean;
   nextToAir: NextToAir | null;
   seriesId: number;
   slug: string;
@@ -109,6 +111,7 @@ function ActionButtons({
   episodes,
   hasAired,
   isAdmin,
+  isOver,
   nextToAir,
   seriesId,
   slug,
@@ -178,7 +181,7 @@ function ActionButtons({
         className={PHONE_CIRCLE}
         episodes={episodes}
         extraSection={extraSection}
-        finished={isFinished}
+        finished={isFinished && isOver}
         hasAired={hasAired}
         historyHref={historyHref}
         nextToAir={nextToAir}

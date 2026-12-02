@@ -1,4 +1,5 @@
 import type { TvSeries } from '@tvseri.es/schemas';
+import { isOver } from '@tvseri.es/utils';
 
 import { getViewer } from '@/auth/viewer';
 import SeedSeries from '@/lib/marking/SeedSeries';
@@ -24,6 +25,7 @@ export default async function ActionsHole({
     | 'seasons'
     | 'slug'
     | 'specials'
+    | 'status'
     | 'title'
   >;
 }>) {
@@ -52,6 +54,7 @@ export default async function ActionsHole({
         episodes={episodes}
         hasAired={series.hasAired}
         isAdmin={isAdmin}
+        isOver={isOver(series)}
         nextToAir={nextToAir}
         seriesId={series.id}
         slug={series.slug}

@@ -104,7 +104,7 @@ for (const viewport of VIEWPORTS) {
           ).toBeVisible(),
       });
       console.log(parityTable(parity, 'home get started, tracking a show'));
-      expectParity(parity, { ignoreShift: true, names: ['get-started'] });
+      expectParity(parity, { names: ['get-started'] });
     });
 
     // Continue watching's 454px were held for a member whose Up next is

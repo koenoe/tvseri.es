@@ -74,4 +74,17 @@ describe('search recents and signing out', () => {
     await Promise.resolve();
     expect(keys()).toEqual([]);
   });
+
+  it('a page Back brings from before signing out shows the visitor’s recents, not the viewer’s', async () => {
+    signIn();
+    await newDocument();
+    useRecents.getState().add(show(4));
+    signOut();
+    // restored from the back/forward cache: no new document, no cookie event
+    const restored = new Event('pageshow');
+    Object.defineProperty(restored, 'persisted', { value: true });
+    window.dispatchEvent(restored);
+    await Promise.resolve();
+    expect(keys()).toEqual([]);
+  });
 });

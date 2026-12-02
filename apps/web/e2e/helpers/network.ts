@@ -43,11 +43,13 @@ export function watchRequests(page: Page, match = isFetch) {
           timeout,
         })
         .toBe(true);
-      await untilStable(async () => [sent, open.size], {
+      // quiet only while nothing is open: a request that opens meanwhile
+      // restarts the wait (a changing value) instead of failing it
+      await untilStable(async () => (open.size === 0 ? sent : Date.now()), {
         message: 'the page kept sending requests',
         quietMs: 500,
+        timeout,
       });
-      expect(open.size, 'a request was still open').toBe(0);
     },
   };
 }

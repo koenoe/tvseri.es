@@ -1,5 +1,4 @@
 import { type Browser, expect } from '@playwright/test';
-
 import {
   type Box,
   type Boxes,
@@ -9,6 +8,7 @@ import {
   SHIFT_OBSERVER,
 } from './parity';
 import { type StubViewer, signInAs } from './session';
+import { answerTmdbImages } from './test';
 import {
   fontsSettled,
   layoutSettled,
@@ -118,6 +118,7 @@ export async function measureNoScriptParity(
     viewport,
   });
   await phoneScrollbars(shellContext, viewport.width);
+  await answerTmdbImages(shellContext);
   await signInAs(shellContext, options.viewer);
   const shell = await shellContext.newPage();
   await shell.goto(options.path);
@@ -139,6 +140,7 @@ export async function measureNoScriptParity(
 
   const context = await browser.newContext({ viewport });
   await phoneScrollbars(context, viewport.width);
+  await answerTmdbImages(context);
   await signInAs(context, options.viewer);
   const page = await context.newPage();
   // later pages of an endless list are not the first render

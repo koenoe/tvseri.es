@@ -3,7 +3,13 @@ import {
   USER_DISPLAY_COOKIE_NAME,
 } from '../src/auth/cookies';
 import { signInAs } from './helpers/session';
-import { type BrowserContext, expect, type Page, test } from './helpers/test';
+import {
+  answerTmdbImages,
+  type BrowserContext,
+  expect,
+  type Page,
+  test,
+} from './helpers/test';
 
 /**
  * Delete account with the account signed in on two browsers. The
@@ -29,6 +35,8 @@ test('a deleted account ends cleanly on its other browsers', async ({
   // Both contexts sign in within this test: one copy of the stub's state
   const here = await browser.newContext({ baseURL });
   const elsewhere = await browser.newContext({ baseURL });
+  await answerTmdbImages(here);
+  await answerTmdbImages(elsewhere);
   await signInAs(here, 'rae');
   await signInAs(elsewhere, 'rae');
 

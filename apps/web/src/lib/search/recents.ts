@@ -110,8 +110,17 @@ export const useRecents = create<RecentsStore>()(
   ),
 );
 
-// Signed in or out in this tab without a new document (`forgetViewer`), or
-// in another: the recents are the new viewer's (or the visitor's) at once
-subscribeToDisplayCookie(() => {
+// Signed in or out in this tab without a new document (`forgetViewer`), in
+// another, or before Back restored this page from the back/forward cache:
+// the recents are the new viewer's (or the visitor's) at once
+const rehydrate = () => {
   void useRecents.persist.rehydrate();
-});
+};
+subscribeToDisplayCookie(rehydrate);
+if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      rehydrate();
+    }
+  });
+}

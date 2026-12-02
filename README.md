@@ -10,7 +10,7 @@ Track the TV series you watch, and find the ones you haven't seen yet.
 - **Tracking** per episode, season or series, with Undo on every mark
 - **Library** (watching, watchlist, favourites, finished, hidden), a **History** diary and yearly **Stats** with a share card
 - **Circle**: follow people and see how your taste matches theirs, and what they watch that you don't
-- **Import** your history from a Netflix CSV export, and scrobble from **Plex** through a personal webhook
+- **Sync** your history from Netflix, Prime Video, BBC iPlayer, HBO Max, Apple TV+, Paramount+ and Disney+ through the browser extension, **import** a CSV, and scrobble from **Plex** through a personal webhook
 - **Person pages** with a career timeline, known-for work and awards
 - **Search** for series and people, and `@handle` for profiles
 
@@ -34,7 +34,7 @@ Series data comes from [TMDB](https://www.themoviedb.org/settings/api), IMDb rat
 - **One `auth()` for Next.js.** It works in Server Components, Route Handlers and `proxy.ts`. OpenAuth rotates refresh tokens, so only the proxy refreshes; Server Components only read the session.
 - **The API at the edge.** A CloudFront function checks the API key on every request; the viewer's own writes go to their own Lambda, so a slow upstream can't take the capacity marks need.
 - **Stream-driven updates.** DynamoDB Streams keep the lists and the per-series summaries current when you mark episodes, and follower counts when you follow someone. A nightly job re-checks watched status and repairs the summaries.
-- **Kind to upstreams.** TMDB, OMDb and MDBList answers are cached and served stale while they refresh; each service has a circuit breaker and a per-instance budget.
+- **Kind to upstreams.** TMDB, OMDb, MDBList and Wikidata answers are cached and served stale while they refresh; each service has a circuit breaker and a per-instance budget.
 - **First-party metrics.** Web Vitals and API timings go through SQS into DynamoDB, are aggregated daily and are shown in the dashboard.
 - **Cost protection.** An AWS Budget alarm triggers a Lambda that disables the CloudFront distributions in production. Every distribution blocks a list of countries.
 
@@ -88,7 +88,7 @@ Requirements: Node 24, pnpm 12, AWS profiles named `tvseries-dev` and `tvseries-
 GitHub Actions handles every deploy:
 
 - Every PR runs format-and-lint, knip, check-types and the unit tests, plus the Playwright suites of the web and the sign-in pages (`e2e.yml`).
-- Push to `main` deploys production after format-and-lint, knip, check-types and the unit tests: `www.tvseri.es`, with `tvseri.es` redirecting to www.
+- Push to `main` deploys production after the same checks and Playwright suites: `www.tvseri.es`, with `tvseri.es` redirecting to www.
 - Each PR gets a preview at `www.pr-{n}.dev.tvseri.es`, which is removed when the PR closes.
 
 The web app is on Vercel. The API, auth and dashboard run on AWS.

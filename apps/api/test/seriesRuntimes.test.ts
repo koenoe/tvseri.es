@@ -138,6 +138,41 @@ describe('series runtimes: read once, then only what can still change', () => {
     expect(appends()).toEqual(['season/3']);
   });
 
+  it('reads a show whole again 30 days after its last whole read, however often it was asked for since', async () => {
+    vi.useFakeTimers({ now: T0, toFake: ['Date'] });
+    // Season 1 was still filling in when season 2 began: never the latest again
+    fakeShow({
+      id: 9,
+      seasons: [
+        { airDate: '2019-01-01', episodes: 2, runtimes: [40, 0] },
+        { airDate: '2020-01-01', episodes: 2, runtime: 45 },
+      ],
+    });
+    await getSeriesRuntimes([{ id: 9, seasons: seasonsOf([2, 2]) }]);
+    fakeShow({
+      id: 9,
+      seasons: [
+        { airDate: '2019-01-01', episodes: 2, runtime: 40 },
+        { airDate: '2020-01-01', episodes: 2, runtime: 45 },
+      ],
+    });
+    for (const day of [10, 20, 29]) {
+      vi.setSystemTime(T0 + day * DAY);
+      await getSeriesRuntimes([{ id: 9, seasons: seasonsOf([2, 2]) }]);
+      await settle();
+    }
+
+    vi.setSystemTime(T0 + 31 * DAY);
+    db.sweepExpired('Cache');
+    resetRequests();
+    const found = await getSeriesRuntimes([
+      { id: 9, seasons: seasonsOf([2, 2]) },
+    ]);
+
+    expect(found.get(9)?.[1]).toEqual([40, 40]);
+    expect(appends()).toEqual(['season/1,season/2']);
+  });
+
   it('stores nothing when a call fails: what was stored is served, a new show is left out', async () => {
     vi.useFakeTimers({ now: T0, toFake: ['Date'] });
     fakeShow({

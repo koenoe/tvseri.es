@@ -21,8 +21,10 @@ import { logWarn } from '@/utils/logWarn';
  * from TMDB (every episode's crew and guest stars come along), so a show is
  * read whole once and after that only what can still change: a season it
  * hasn't stored, and the latest one while it has episodes TMDB has no
- * runtime for yet, at most every 6 hours. Kept 30 days, past the facts'
- * week, so a facts refresh finds them.
+ * runtime for yet, at most every 6 hours. A show is read whole again 30
+ * days after its last whole read (the entry lapses then, however often it
+ * was refreshed since): what an older season missed then is caught there.
+ * That outlives the facts' week, so a facts refresh finds them.
  */
 const FRESH_MS = 6 * 60 * 60 * 1000;
 const HARD_LIFE_SECONDS = 30 * 24 * 60 * 60;
@@ -31,7 +33,19 @@ const UNKNOWN_TTL_SECONDS = 60 * 60;
 
 const cacheKey = (id: number) => `series-runtimes:v2:${id}`;
 
-type Stored = Readonly<{ fetchedAt: number; runtimes: SeriesRuntimes }>;
+type Stored = Readonly<{
+  /** The last read of anything, whole or the seasons that can still change */
+  fetchedAt: number;
+  /** The last whole read: the entry lapses 30 days after it */
+  readAt: number;
+  runtimes: SeriesRuntimes;
+}>;
+
+type Entry = Readonly<{ expired: boolean; value: Stored | null }>;
+
+/** A stored show, unless past its 30 days (DynamoDB sweeps up to 48 h late) */
+const liveValue = (entry: Entry | undefined) =>
+  entry && !entry.expired ? (entry.value ?? undefined) : undefined;
 
 /** A regular season and its episodes, as the series facts list it */
 type SeasonCount = Pick<
@@ -46,10 +60,7 @@ type Request = Readonly<{
 }>;
 
 /** What a cache read holds of some shows: pass it back in, don't read it */
-export type StoredRuntimes = ReadonlyMap<
-  string,
-  Readonly<{ expired: boolean; value: Stored | null }>
->;
+export type StoredRuntimes = ReadonlyMap<string, Entry>;
 
 /**
  * The stored runtimes of many shows in one read, for a caller that then
@@ -66,24 +77,24 @@ export const readStoredRuntimes = (
         return new Map();
       });
 
+/** A show's runtimes as read, and when it was last read whole */
+type Read = Readonly<{ readAt: number; runtimes: SeriesRuntimes }>;
+
 const writeCache = (
-  entries: ReadonlyArray<readonly [id: number, SeriesRuntimes | null]>,
+  entries: ReadonlyArray<readonly [id: number, Read | null]>,
 ) => {
-  const fetchedAt = Date.now();
-  const known = entries.flatMap(([id, runtimes]) =>
-    runtimes ? [[cacheKey(id), { fetchedAt, runtimes }] as const] : [],
+  const now = Date.now();
+  const writes = entries.map(([id, read]) =>
+    read
+      ? setCacheItems([[cacheKey(id), { ...read, fetchedAt: now }]], {
+          ttl: Math.max(
+            1,
+            HARD_LIFE_SECONDS - Math.floor((now - read.readAt) / 1000),
+          ),
+        })
+      : setCacheItems([[cacheKey(id), null]], { ttl: UNKNOWN_TTL_SECONDS }),
   );
-  const unknown = entries.flatMap(([id, runtimes]) =>
-    runtimes ? [] : [[cacheKey(id), null] as const],
-  );
-  return Promise.all([
-    known.length > 0
-      ? setCacheItems(known, { ttl: HARD_LIFE_SECONDS })
-      : undefined,
-    unknown.length > 0
-      ? setCacheItems(unknown, { ttl: UNKNOWN_TTL_SECONDS })
-      : undefined,
-  ]).catch((error: unknown) =>
+  return Promise.all(writes).catch((error: unknown) =>
     logWarn('Series runtimes cache set failed, continuing without', error),
   );
 };
@@ -167,18 +178,18 @@ const resolve = async (
   cached: StoredRuntimes,
 ) => {
   const now = Date.now();
-  const storedOf = (id: number) => cached.get(cacheKey(id))?.value?.runtimes;
+  const liveOf = (id: number) => liveValue(cached.get(cacheKey(id)));
 
   const found = new Map<number, SeriesRuntimes>();
   const missing: Request[] = [];
   const stale: Request[] = [];
   for (const request of requests) {
     const hit = cached.get(cacheKey(request.id));
-    const stored = hit?.value;
-    if (hit && !stored && !hit.expired) {
+    if (hit && !hit.value && !hit.expired) {
       // TMDB doesn't know the show (kept an hour)
       continue;
     }
+    const stored = liveOf(request.id);
     if (!stored || lacksSeason(request, stored.runtimes)) {
       missing.push(request);
       continue;
@@ -193,8 +204,14 @@ const resolve = async (
   const loaded = await loadMissingAndStale({
     load: async (request: Request) => {
       try {
-        const runtimes = await load(request, storedOf(request.id));
-        return [request.id, runtimes ?? null] as const;
+        const base = liveOf(request.id);
+        const runtimes = await load(request, base?.runtimes);
+        // A read on top of what is stored keeps its last whole read's time
+        const read = runtimes && {
+          readAt: base?.readAt ?? Date.now(),
+          runtimes,
+        };
+        return [request.id, read ?? null] as const;
       } catch (error) {
         logWarn(`Series runtimes fetch failed for ${request.id}`, error);
         failed.add(request.id);
@@ -205,15 +222,16 @@ const resolve = async (
     stale,
     store: writeCache,
   });
-  for (const [id, runtimes] of loaded) {
-    if (runtimes) {
-      found.set(id, runtimes);
+  for (const [id, read] of loaded) {
+    if (read) {
+      found.set(id, read.runtimes);
     }
   }
+  // A failed read serves what is stored, lapsed or a season short
   for (const request of missing) {
-    const stored = storedOf(request.id);
+    const stored = cached.get(cacheKey(request.id))?.value;
     if (stored && failed.has(request.id)) {
-      found.set(request.id, stored);
+      found.set(request.id, stored.runtimes);
     }
   }
   return { failed, found };
@@ -249,18 +267,19 @@ export const getSeriesRuntimesOf = async (
   id: number,
 ): Promise<SeriesRuntimes | undefined> => {
   const hit = (await readStoredRuntimes([id])).get(cacheKey(id));
-  const stored = hit?.value;
-  if (stored && Date.now() - stored.fetchedAt < FRESH_MS) {
-    return stored.runtimes;
+  const live = liveValue(hit);
+  if (live && Date.now() - live.fetchedAt < FRESH_MS) {
+    return live.runtimes;
   }
-  if (hit && !stored && !hit.expired) {
+  if (hit && !hit.value && !hit.expired) {
     return undefined;
   }
 
   let runtimes: SeriesRuntimes | undefined;
   try {
-    runtimes = await load({ id }, stored?.runtimes);
+    runtimes = await load({ id }, live?.runtimes);
   } catch (error) {
+    const stored = hit?.value;
     if (stored) {
       logWarn(`Serving stored series runtimes for ${id}`, error);
       return stored.runtimes;
@@ -268,7 +287,9 @@ export const getSeriesRuntimesOf = async (
     throw error;
   }
 
-  await writeCache([[id, runtimes ?? null]]);
+  await writeCache([
+    [id, runtimes ? { readAt: live?.readAt ?? Date.now(), runtimes } : null],
+  ]);
   return runtimes;
 };
 
@@ -288,7 +309,7 @@ export const fetchSeriesWithRuntimes = async (
   /** `readStoredRuntimes` of the shows being fetched */
   cached: StoredRuntimes,
 ) => {
-  if (cached.get(cacheKey(id))?.value) {
+  if (liveValue(cached.get(cacheKey(id)))) {
     const series = await fetchRawTvSeries(id);
     if (!series) {
       return undefined;
@@ -320,6 +341,6 @@ export const fetchSeriesWithRuntimes = async (
       first.runtimes[seasonNumber] ?? more[seasonNumber] ?? [],
     ]),
   );
-  await writeCache([[id, runtimes]]);
+  await writeCache([[id, { readAt: Date.now(), runtimes }]]);
   return { runtimes, series: first.series };
 };

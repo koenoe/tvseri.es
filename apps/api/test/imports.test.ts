@@ -237,8 +237,14 @@ describe('undo import', () => {
       method: 'DELETE',
     });
     expect(undo.status).toBe(202);
+    // Delayed, so an import batch already past its claim lands before the
+    // undo scans for the import's episodes
     expect(undoMessages()).toEqual([
-      expect.objectContaining({ body: { importId, userId: USER_ID } }),
+      {
+        body: { importId, userId: USER_ID },
+        delaySeconds: 60,
+        queueUrl: UNDO_QUEUE,
+      },
     ]);
 
     expect(await runUndoQueue()).toEqual({ batchItemFailures: [] });

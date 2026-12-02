@@ -148,6 +148,12 @@ export const writeImportBatch = async (
 };
 
 /**
+ * A batch that claimed the import just before Undo may still be writing; its
+ * items must exist before Undo scans for them, so the scan waits this long
+ */
+const UNDO_DELAY_SECONDS = 60;
+
+/**
  * Undo: marks the import as being undone and queues the delete. The
  * queue Lambda deletes only items that still carry the import id. Safe to ask
  * again until it has finished (a re-run deletes what's left).
@@ -166,8 +172,9 @@ export const requestUndoImport = async (userId: string, importId: string) => {
       UpdateExpression: 'SET lastImport.undoRequestedAt = :now',
     }),
   );
-  await sendMessage(Resource.UndoImportQueue.url, {
-    importId,
-    userId,
-  } satisfies UndoImportMessage);
+  await sendMessage(
+    Resource.UndoImportQueue.url,
+    { importId, userId } satisfies UndoImportMessage,
+    UNDO_DELAY_SECONDS,
+  );
 };

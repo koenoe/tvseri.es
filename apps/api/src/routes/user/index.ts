@@ -462,9 +462,7 @@ app.post(
   },
 );
 
-// Using POST instead of DELETE for batch deletion because:
-// - Many HTTP clients/proxies don't properly support request bodies in DELETE requests
-// - Avoids potential issues with body size limits in DELETE requests
+// POST, not DELETE: not every client and proxy passes a DELETE's body on
 app.post(
   '/:id/watched/batch/delete',
   user(),

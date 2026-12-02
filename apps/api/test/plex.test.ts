@@ -305,6 +305,31 @@ describe('Plex status, pause, whose plays count, disconnect', () => {
     ]);
   });
 
+  it('checks the token before reading the event, so a call past the edge without one learns nothing', async () => {
+    seedUser();
+    seedToken();
+    const { default: app } = await import('@/app');
+    const unknown = '999999999999999999999999';
+    const play = new FormData();
+    play.set('payload', JSON.stringify({ event: 'media.play' }));
+    const garbage = new FormData();
+    garbage.set('payload', '{not json');
+    for (const body of [play, garbage, new FormData()]) {
+      const response = await app.request(
+        `/scrobble/provider/plex?token=${unknown}`,
+        { body, method: 'POST' },
+      );
+      expect(response.status).toBe(401);
+    }
+    // The holder's own non-scrobble events are still answered OK
+    const own = await app.request(`/scrobble/provider/plex?token=${TOKEN}`, {
+      body: play,
+      method: 'POST',
+    });
+    expect(own.status).toBe(200);
+    expect(queuedScrobbles()).toEqual([]);
+  });
+
   it('pauses: plays are not marked while paused', async () => {
     seedUser();
     seedToken();

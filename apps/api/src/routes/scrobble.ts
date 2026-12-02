@@ -119,8 +119,9 @@ const findValidToken = async (token: string, provider: string) => {
 /**
  * Called by media servers without the API key: the edge function only lets a
  * request through when its token is in the KeyValueStore for this provider
- * (infra/apiEdgeInjection.ts). The token row is still read here, but only for
- * real scrobbles, since it holds the user id.
+ * (infra/apiEdgeInjection.ts). The token row is read here first, before the
+ * body: a call that skips the edge (the function's own URL) gets nothing but
+ * a 401 without a token someone holds.
  */
 app.post('/provider/:provider', async (c) => {
   const provider = c.req.param('provider');
@@ -133,12 +134,12 @@ app.post('/provider/:provider', async (c) => {
     return c.json({ error: 'Missing token' }, 400);
   }
 
+  const webhookToken = await findValidToken(token, provider);
   const scrobble = await adapters[provider](c);
   if (!scrobble) {
     return c.json({ message: 'OK' });
   }
 
-  const webhookToken = await findValidToken(token, provider);
   await recordScrobbleReceived(webhookToken.token, scrobble.account);
 
   // Paused, or someone else's play: acknowledged, not marked

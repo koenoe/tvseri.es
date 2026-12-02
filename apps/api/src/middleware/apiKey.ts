@@ -42,7 +42,7 @@ const isApiKeyValid = (value: string | undefined) => {
  * Allowed without the key: OPTIONS, GET/HEAD with a Bearer token on the
  * dashboard metrics routes, and POST on the scrobble webhook route with a
  * well-formed `token` (the edge checked it against the KeyValueStore; the
- * route looks it up before queueing anything).
+ * route looks it up before it reads the body).
  */
 export const requireApiKey = (): MiddlewareHandler => {
   return async (c, next) => {

@@ -121,6 +121,7 @@ export function PlainHeroFrame({
 /**
  * "Discover › Genres": a static part of the
  * page, the same for every slug of a kind, so it is in the cached shell.
+ * A kind's own index (`/country`) is one step from Discover: "Discover" alone.
  */
 export function LandingCrumb({
   href,
@@ -128,8 +129,8 @@ export function LandingCrumb({
 }: Readonly<{
   /** where the kind's list lives; plain text without one */
   href?: string;
-  /** the kind, plural: "Genres", "Themes", "Networks" */
-  label: string;
+  /** the kind, plural: "Genres", "Themes", "Networks"; none on a kind's index */
+  label?: string;
 }>) {
   return (
     <nav
@@ -140,14 +141,18 @@ export function LandingCrumb({
       <Link className="transition-colors hover:text-white" href="/discover">
         Discover
       </Link>
-      <Icon glyph={chevronRightGlyph} size={13} />
-      {href ? (
-        <Link className="transition-colors hover:text-white" href={href}>
-          {label}
-        </Link>
-      ) : (
-        <span>{label}</span>
-      )}
+      {label ? (
+        <>
+          <Icon glyph={chevronRightGlyph} size={13} />
+          {href ? (
+            <Link className="transition-colors hover:text-white" href={href}>
+              {label}
+            </Link>
+          ) : (
+            <span>{label}</span>
+          )}
+        </>
+      ) : null}
     </nav>
   );
 }

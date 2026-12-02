@@ -72,7 +72,7 @@ export default function SearchField(props: Props) {
         autoCapitalize="none"
         autoComplete="off"
         autoCorrect="off"
-        className="h-10 min-w-0 flex-1 bg-transparent text-body text-rk-text caret-rk-text outline-hidden [font-feature-settings:'calt'_0] placeholder:text-rk-w40"
+        className="h-10 min-w-0 flex-1 bg-transparent text-body text-rk-text caret-rk-text outline-hidden [font-feature-settings:'calt'_0] placeholder:text-rk-w64"
         data-1p-ignore=""
         enterKeyHint="search"
         maxLength={MAX_QUERY_LENGTH}

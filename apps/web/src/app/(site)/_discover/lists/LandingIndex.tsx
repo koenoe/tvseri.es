@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { chipStyles } from '@/components/ui/button/buttonStyles';
@@ -12,6 +11,7 @@ import cn from '@/lib/cn';
 
 import {
   type LandingChip,
+  LandingCrumb,
   LandingEndCard,
   LandingHero,
   LandingPage,
@@ -50,15 +50,7 @@ export default function LandingIndex({
   return (
     <LandingPage ground={GROUND}>
       <LandingHero labelledBy={TITLE_ID}>
-        <nav
-          aria-label="Breadcrumb"
-          className="text-meta text-white/60"
-          data-testid="landing-crumb"
-        >
-          <Link className="transition-colors hover:text-white" href="/discover">
-            Discover
-          </Link>
-        </nav>
+        <LandingCrumb />
         <LandingTitle id={TITLE_ID} name={title}>
           {title}
         </LandingTitle>

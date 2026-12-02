@@ -558,8 +558,8 @@ html[data-signing-out] body > * {
  * ground) and white, whatever the page colour: the same neutral sheet on
  * every page. Contrast: --rk-text 14:1 on a key, and a latched key's white
  * label 16:1 on it; --rk-w80 6.9:1 and --rk-meta 5.2:1 on a key (hover
- * included); --rk-w64 4.9:1 on white only; the focus ring (--rk-mark) 3.4:1
- * on white; --rk-w40 is for disabled text and the placeholder.
+ * included); --rk-w64 4.9:1 on white only (search's placeholder); the focus
+ * ring (--rk-mark) 3.4:1 on white; --rk-w40 (2.4:1) is for disabled text only.
  * `remote-key` is a pressable key; `remote-chip` the white letter / ↵ chip.
  * Key states: hover, :active (pressed), [aria-checked=true] or [data-latched]
  * (latched), :focus-visible or [data-active] (keyboard marker),

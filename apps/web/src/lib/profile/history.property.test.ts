@@ -323,34 +323,54 @@ describe('history-31: the ?from= state', () => {
 });
 
 describe('history-16: Newer under ?from=', () => {
-  it('counterexample: names a month with nothing from the source, whose empty answer ends Newer', async () => {
+  const aprilToJune = {
+    undated: 0,
+    years: [
+      {
+        episodes: 3,
+        months: Array.from({ length: 12 }, (_, month) => ({
+          episodes: month >= 3 && month <= 5 ? 1 : 0,
+          minutes: 0,
+        })),
+        year: 2024,
+      },
+    ],
+  };
+
+  it('reads on to the month of the source’s nearest newer watch, so the months above stay reachable', async () => {
     answerAll('UTC');
-    getYears.mockResolvedValue({
-      undated: 0,
-      years: [
-        {
-          episodes: 3,
-          months: Array.from({ length: 12 }, (_, month) => ({
-            episodes: month >= 3 && month <= 5 ? 1 : 0,
-            minutes: 0,
-          })),
-          year: 2024,
-        },
-      ],
-    });
+    getYears.mockResolvedValue(aprilToJune);
     // Newer named April (the index counts every source), but April holds no
-    // Plex watch (the page double answers empty)
+    // Plex watch: its empty answer names the nearest one, in May
+    loadHistoryPage
+      .mockResolvedValueOnce({ ...PAGE, newer: Date.UTC(2024, 4, 9) })
+      .mockResolvedValueOnce({ items: ['may'], nextCursor: null });
     const page = await loadNewerMonth(
       { accessToken: 'token', userId: 'u1' },
       '2024-04',
       'plex',
     );
-    // usePaginated stops paging up on an empty page above (`prevCursor`
-    // null), so May and June, which may hold Plex watches, are never offered
-    expect(page).toEqual({
-      items: [],
-      nextCursor: null,
-      prevCursor: '2024-05',
+    expect(pageReads()[1]).toMatchObject({
+      from: 'plex',
+      ...monthRange('2024-05'),
     });
+    expect(page).toEqual({
+      items: ['may'],
+      nextCursor: null,
+      prevCursor: '2024-06',
+    });
+  });
+
+  it('ends Newer only when the source has nothing newer', async () => {
+    answerAll('UTC');
+    getYears.mockResolvedValue(aprilToJune);
+    loadHistoryPage.mockResolvedValue({ ...PAGE, newer: null });
+    const page = await loadNewerMonth(
+      { accessToken: 'token', userId: 'u1' },
+      '2024-04',
+      'plex',
+    );
+    expect(page).toEqual({ items: [], nextCursor: null, prevCursor: null });
+    expect(loadHistoryPage).toHaveBeenCalledTimes(1);
   });
 });

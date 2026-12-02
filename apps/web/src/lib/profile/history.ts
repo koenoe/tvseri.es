@@ -5,6 +5,7 @@ import type {
   WatchSource,
   WatchSourceCounts,
 } from '@tvseri.es/schemas';
+import { dayKeyIn } from '@tvseri.es/utils';
 import { cache } from 'react';
 
 import auth from '@/auth';
@@ -14,7 +15,7 @@ import {
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
-import { loadHistoryPage } from '@/lib/profile/pages';
+import { type HistoryDiaryPage, loadHistoryPage } from '@/lib/profile/pages';
 import { openImportOf } from '@/lib/profile/views';
 import { getDaily } from '@/lib/stats/loaders';
 import { getStatsTimeZone } from '@/lib/stats/timeZone';
@@ -247,9 +248,50 @@ export async function loadJumpWeek(read: OwnRead, now: number) {
 /** A month is at most this many reads of 100 (a 300-episode month is three) */
 const MONTH_READS = 10;
 
+/** One month's watches, read 100 at a time; `newer` as its first read names it */
+async function readMonth(
+  read: OwnRead,
+  key: MonthKey,
+  timeZone: string,
+  from: WatchSource | undefined,
+) {
+  const range = monthRange(key, timeZone);
+  const items = [];
+  let newer: number | null | undefined;
+  let cursor: string | null = null;
+  for (let index = 0; index < MONTH_READS; index++) {
+    const page: HistoryDiaryPage = await loadHistoryPage({
+      ...read,
+      ...range,
+      cursor,
+      ...(from ? { from } : {}),
+      limit: 100,
+    });
+    if (index === 0) {
+      newer = page.newer;
+    }
+    items.push(...page.items);
+    cursor = page.nextCursor;
+    if (!cursor) {
+      break;
+    }
+  }
+  return { items, newer };
+}
+
+/**
+ * Months a source's "Newer" reads at most: the one the index named, then
+ * the one its empty answer points to (which holds a watch)
+ */
+const NEWER_HOPS = 2;
+
 /**
  * "Newer: April 2024": the whole month, read 100 at a time, with the month
- * above it as `prevCursor` (null at the newest).
+ * above it as `prevCursor` (null at the newest). Under `from` the index's
+ * month (it counts every source) can hold none of that source's watches:
+ * its empty answer names the nearest newer one, whose month is read
+ * instead, so the months above stay reachable. Empty only when the source
+ * has nothing newer, and then nothing is above.
  */
 export async function loadNewerMonth(
   read: OwnRead,
@@ -260,25 +302,28 @@ export async function loadNewerMonth(
     loadHistoryYears(read.userId),
     loadHistoryTimeZone(read.userId),
   ]);
-  const range = monthRange(key, timeZone);
-  const items = [];
-  let cursor: string | null = null;
-  for (let index = 0; index < MONTH_READS; index++) {
-    const page = await loadHistoryPage({
-      ...read,
-      ...range,
-      cursor,
-      ...(from ? { from } : {}),
-      limit: 100,
-    });
-    items.push(...page.items);
-    cursor = page.nextCursor;
-    if (!cursor) {
+  let month = key;
+  let answer = await readMonth(read, month, timeZone, from);
+  for (let hop = 1; hop < NEWER_HOPS && from; hop++) {
+    const next =
+      answer.items.length === 0 && typeof answer.newer === 'number'
+        ? dayKeyIn(answer.newer, timeZone).slice(0, 7)
+        : null;
+    if (!next || next <= month) {
       break;
     }
+    month = next;
+    answer = await readMonth(read, month, timeZone, from);
+  }
+  if (from && answer.items.length === 0) {
+    return { items: [], nextCursor: null, prevCursor: null };
   }
   const newer = isUnavailable(years)
     ? null
-    : newerMonth(key, monthIndex(years.years));
-  return { items, nextCursor: null, prevCursor: newer?.key ?? null };
+    : newerMonth(month, monthIndex(years.years));
+  return {
+    items: answer.items,
+    nextCursor: null,
+    prevCursor: newer?.key ?? null,
+  };
 }

@@ -15,7 +15,7 @@ import { BOT_CHECK, getList, LABEL } from './client';
  * Not personal (the same list answers signed out), so it's shared per
  * market and show in the cache table, read the first time a member has a
  * play of the show, and read again when a play names an episode it lacks
- * (a new one). Only what the row needs is kept, never the viewer's own
+ * (a new one) or it was stored without the show's title. Only what the row needs is kept, never the viewer's own
  * progress the list also carries.
  */
 
@@ -202,9 +202,41 @@ export const nameEpisodes = async ({
     const lacks = !known || ids.some((id) => !known.episodes[id]);
     let list = known?.episodes ?? {};
     let showTitle = known?.showTitle ?? '';
-    if (lacks && (!known || now - known.readAt >= REREAD_AFTER)) {
+    // A list stored without its title is read again too: complete, it would
+    // otherwise name its plays by the slug (or fail a page of such shows)
+    // for as long as it's kept
+    if (
+      (lacks || !known?.showTitle) &&
+      (!known || now - known.readAt >= REREAD_AFTER)
+    ) {
       const read = await readList(jar, slug, pace);
-      if (!read.ok) {
+      if (read.ok) {
+        odd = 0;
+        // A show may lack its title; lists in a row without theirs are the
+        // lists' shape changing, as odd lists are. One stored without it
+        // before is the same show again, not a sign
+        if (read.showTitle) {
+          untitled = 0;
+        } else if (!known || known.showTitle) {
+          untitled += 1;
+          if (untitled >= MAX_FAILED_LOOKUPS) {
+            return readFailure('changed');
+          }
+        }
+        list = read.episodes;
+        // A glitch that drops the title keeps the one read before
+        showTitle = read.showTitle || showTitle;
+        try {
+          await setCacheItem<Stored>(
+            keyOf(market, slug),
+            { episodes: list, readAt: now, showTitle },
+            { ttl: KEEP_SECONDS },
+          );
+        } catch (error) {
+          // Unstored (too long a list for one item), the list read still names this run
+          console.warn(`[${LABEL}] ${slug}'s episode list not stored`, error);
+        }
+      } else {
         odd = read.reason === 'changed' ? odd + 1 : 0;
         if (
           read === BOT_CHECK ||
@@ -213,31 +245,16 @@ export const nameEpisodes = async ({
         ) {
           return read;
         }
-        failed.set(slug, read);
-        if (read.reason === 'unavailable' && !readPast.has(slug)) {
-          // Busy: the page fails on it, so the rest needn't be asked now
-          break;
+        // Read again for its title alone, the stored list names every play
+        // as before; only a list that lacks one fails the show
+        if (lacks) {
+          failed.set(slug, read);
+          if (read.reason === 'unavailable' && !readPast.has(slug)) {
+            // Busy: the page fails on it, so the rest needn't be asked now
+            break;
+          }
+          continue;
         }
-        continue;
-      }
-      odd = 0;
-      // A show may lack its title; lists in a row without theirs are the
-      // lists' shape changing, as odd lists are
-      untitled = read.showTitle ? 0 : untitled + 1;
-      if (untitled >= MAX_FAILED_LOOKUPS) {
-        return readFailure('changed');
-      }
-      list = read.episodes;
-      showTitle = read.showTitle;
-      try {
-        await setCacheItem<Stored>(
-          keyOf(market, slug),
-          { episodes: list, readAt: now, showTitle },
-          { ttl: KEEP_SECONDS },
-        );
-      } catch (error) {
-        // Unstored (too long a list for one item), the list read still names this run
-        console.warn(`[${LABEL}] ${slug}'s episode list not stored`, error);
       }
     }
     for (const id of ids) {

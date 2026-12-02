@@ -487,6 +487,103 @@ describe('a Paramount+ history', () => {
     expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
   });
 
+  // A complete list is never read again for a missing episode, so one stored
+  // in a glitch would fail the page every run for as long as it's kept
+  it('reads a stored list without its title again once a while has passed', async () => {
+    paramount.addShow('tulsa-king', 'Tulsa King', 4);
+    paramount.addShow('lioness', 'Lioness', 8);
+    paramount.state.untitledLists.add('tulsa-king').add('lioness');
+    paramount.state.films.push('film-a');
+    paramount.play('tulsa-king-e1', 2700, NOW - 2 * DAY);
+    paramount.play('lioness-e1', 2700, NOW - DAY);
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+    paramount.state.untitledLists.clear();
+    const soon = paramount.state.calls.length;
+    vi.setSystemTime(NOW + 3_600_000);
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+    expect(callsTo(/\/xhr\/episodes\//, soon)).toBe(0);
+    vi.setSystemTime(NOW + 7 * 3_600_000);
+    const read = await readAll();
+    expect(
+      read.ok && read.entries.map(({ guessed, row }) => [row?.title, guessed]),
+    ).toEqual([
+      ['Lioness', undefined],
+      ['Tulsa King', undefined],
+    ]);
+  });
+
+  // Shows that really lack a title are read again each night: three of them
+  // in a row are the same lists as before, not the lists' shape changing
+  it('names shows without a title stored before by their slugs when read again', async () => {
+    paramount.addShow('tulsa-king', 'Tulsa King', 4);
+    paramount.state.films.push('film-a');
+    paramount.play('tulsa-king-e1', 2700, NOW - 2 * DAY);
+    for (const [at, slug] of ['mayor', 'landman', 'lioness'].entries()) {
+      paramount.addShow(slug, '', 2);
+      paramount.play(`${slug}-e1`, 2700, NOW - DAY - at * 3_600_000);
+    }
+    await readAll();
+    expect((await readAll()).ok).toBe(true);
+    vi.setSystemTime(NOW + 7 * 3_600_000);
+    const from = paramount.state.calls.length;
+    const read = await readAll();
+    expect(callsTo(/\/xhr\/episodes\//, from)).toBe(3);
+    expect(
+      read.ok && read.entries.map(({ guessed, row }) => [row?.title, guessed]),
+    ).toEqual([
+      ['Mayor', true],
+      ['Landman', true],
+      ['Lioness', true],
+      ['Tulsa King', undefined],
+    ]);
+  });
+
+  // Read again only for its title: a busy list still names what it holds
+  it('names a show from its stored list when reading it again for its title is busy', async () => {
+    seedHistory();
+    paramount.addShow('blue_bloods', '', 2);
+    paramount.play('blue_bloods-e1', 2700, NOW - 0.5 * DAY);
+    await readAll();
+    vi.setSystemTime(NOW + 7 * 3_600_000);
+    const busy = {
+      match: ({ pathname }: URL) => pathname.startsWith('/shows/blue_bloods/'),
+      status: 503,
+      text: '',
+    };
+    paramount.state.failNext.push(busy, busy);
+    const read = await readAll();
+    expect(read.ok && read.entries[0]).toMatchObject({
+      guessed: true,
+      key: 'blue_bloods-e1',
+      row: expect.objectContaining({ title: 'Blue Bloods' }),
+    });
+  });
+
+  // A list read again for a new episode in a glitch keeps the title it had
+  it('keeps a stored title when the list read again for a new episode gives none', async () => {
+    paramount.addShow('tulsa-king', 'Tulsa King', 4);
+    paramount.state.films.push('film-a');
+    paramount.play('tulsa-king-e1', 2700, NOW - 2 * DAY);
+    await readAll();
+    paramount.state.untitledLists.add('tulsa-king');
+    paramount.state.shows[0]?.episodes.push({
+      episode: '5',
+      id: 'tulsa-king-e5',
+      runtime: 2700,
+      season: '1',
+      title: 'Tulsa King 5',
+    });
+    vi.setSystemTime(NOW + 7 * 3_600_000);
+    paramount.play('tulsa-king-e5', 2700, NOW + 6 * 3_600_000);
+    const read = await readAll();
+    expect(
+      read.ok && read.entries.map(({ guessed, row }) => [row?.title, guessed]),
+    ).toEqual([
+      ['Tulsa King', undefined],
+      ['Tulsa King', undefined],
+    ]);
+  });
+
   it('names one show without a title by its slug, alone on the page', async () => {
     paramount.addShow('blue_bloods', 'Blue Bloods', 2);
     paramount.state.untitledLists.add('blue_bloods');

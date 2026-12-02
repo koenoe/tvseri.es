@@ -136,7 +136,8 @@ describe('a row on someone else’s Circle', () => {
       </ul>,
     );
     const row = screen.getByRole('listitem');
-    expect(within(row).getByText('You follow')).toBeTruthy();
+    // the Following button already says you follow them
+    expect(within(row).queryByText('You follow')).toBeNull();
     expect(within(row).getByText('Follows you')).toBeTruthy();
     expect(row.textContent).toContain('WatchingBorgen');
     expect(within(row).getByRole('button').textContent).toBe('Following');

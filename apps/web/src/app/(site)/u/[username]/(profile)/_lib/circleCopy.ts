@@ -96,23 +96,21 @@ export function circleCounts(counts: Counts): string {
 
 type Relation = Readonly<{
   isFollower: boolean;
-  isFollowing: boolean;
   isMe: boolean;
 }>;
 
-/** A visitor's row tags, from the viewer's side: It’s you · You follow · Follows you */
+/**
+ * A visitor's row tags, from the viewer's side: It’s you, or Follows you.
+ * No "You follow": the row's Following button already says it.
+ */
 export function relationTags({
   isFollower,
-  isFollowing,
   isMe,
 }: Relation): ReadonlyArray<string> {
   if (isMe) {
     return ['It’s you'];
   }
-  return [
-    isFollowing ? 'You follow' : null,
-    isFollower ? 'Follows you' : null,
-  ].filter((tag): tag is string => tag !== null);
+  return isFollower ? ['Follows you'] : [];
 }
 
 /** Under "You don’t follow anyone yet": how, and who already follows you */

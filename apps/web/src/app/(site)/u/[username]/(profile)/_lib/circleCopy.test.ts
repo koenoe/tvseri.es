@@ -149,18 +149,15 @@ describe('circleCounts (the header count)', () => {
 });
 
 describe('relationTags (a visitor’s rows)', () => {
-  const person = { isFollower: false, isFollowing: false, isMe: false };
+  const person = { isFollower: false, isMe: false };
 
   it('says It’s you on yourself, and nothing else', () => {
-    expect(
-      relationTags({ isFollower: true, isFollowing: true, isMe: true }),
-    ).toEqual(['It’s you']);
+    expect(relationTags({ isFollower: true, isMe: true })).toEqual([
+      'It’s you',
+    ]);
   });
 
-  it('says You follow, then Follows you', () => {
-    expect(
-      relationTags({ ...person, isFollower: true, isFollowing: true }),
-    ).toEqual(['You follow', 'Follows you']);
+  it('says Follows you; You follow is the row’s Following button', () => {
     expect(relationTags({ ...person, isFollower: true })).toEqual([
       'Follows you',
     ]);

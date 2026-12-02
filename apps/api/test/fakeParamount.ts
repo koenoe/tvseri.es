@@ -82,6 +82,8 @@ export const fakeParamount = () => {
     shows: [] as FakeShow[],
     /** Episodes with records the show's list leaves out (a clip, a withdrawn one) */
     unlisted: new Set<string>(),
+    /** Shows whose episode list leaves out `series_title` (the catalogue still names them) */
+    untitledLists: new Set<string>(),
   };
 
   const recordsOf = (userId: number) => {
@@ -262,7 +264,9 @@ export const fakeParamount = () => {
               episode_title: title,
               medTime: 0,
               season_number: season,
-              series_title: show.title,
+              ...(!state.untitledLists.has(show.slug) && {
+                series_title: show.title,
+              }),
             })),
           total: show.episodes.filter(({ id }) => !state.unlisted.has(id))
             .length,

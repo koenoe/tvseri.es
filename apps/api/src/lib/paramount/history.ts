@@ -173,6 +173,9 @@ export const entriesOf = async (
   }
   let episodes = 0;
   let nameless = 0;
+  /** Shows named on this page, and those named only by their slug */
+  const shows = new Set<string>();
+  const guessedShows = new Set<string>();
   const entries = plays.flatMap((play, at): HistoryEntry[] => {
     const { key, position, slug, watchedAt } = play;
     if (!slug || isPastCutoff(watchedAt, stopBefore)) {
@@ -202,12 +205,21 @@ export const entriesOf = async (
       nameless += 1;
       return [];
     }
+    shows.add(slug);
+    if (episode.guessed) {
+      guessedShows.add(slug);
+    }
     const guessed = episode.guessed && { guessed: true as const };
     return reachedCredits({ position: position ?? 0, runtime: episode.runtime })
       ? [{ ...guessed, key, row, watchedAt }]
       : [{ ...guessed, key, row, unfinished: true, watchedAt }];
   });
-  if (noneNamed(episodes, nameless)) {
+  // Two shows or more and not one list with its title: the lists' shape
+  // changed, not shows that lack one. One such show alone is read by its slug
+  if (
+    noneNamed(episodes, nameless) ||
+    (shows.size >= 2 && guessedShows.size === shows.size)
+  ) {
     return readFailure('changed');
   }
   if (named.unlisted > 0) {

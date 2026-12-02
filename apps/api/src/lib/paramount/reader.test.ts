@@ -461,6 +461,31 @@ describe('a Paramount+ history', () => {
     });
   });
 
+  // Every list without its title at once is the lists' shape changing, not
+  // shows that lack one: as changed, not a review list of guesses
+  it('fails as changed when no show on the page has a title in its list', async () => {
+    paramount.addShow('tulsa-king', 'Tulsa King', 4);
+    paramount.addShow('lioness', 'Lioness', 8);
+    paramount.state.untitledLists.add('tulsa-king').add('lioness');
+    paramount.state.films.push('film-a');
+    paramount.play('tulsa-king-e1', 2700, NOW - 2 * DAY);
+    paramount.play('lioness-e1', 2700, NOW - DAY);
+    expect(await readAll()).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('names one show without a title by its slug, alone on the page', async () => {
+    paramount.addShow('blue_bloods', 'Blue Bloods', 2);
+    paramount.state.untitledLists.add('blue_bloods');
+    paramount.state.films.push('film-a');
+    paramount.play('blue_bloods-e1', 2700, NOW - DAY);
+    paramount.play('blue_bloods-e2', 2700, NOW - 0.5 * DAY);
+    const read = await readAll();
+    expect(read.ok && read.entries.map(({ guessed }) => guessed)).toEqual([
+      true,
+      true,
+    ]);
+  });
+
   it('leaves out a played video its show’s episode list doesn’t hold, and reads on', async () => {
     seedHistory();
     paramount.state.unlisted.add('tulsa-king-e3');

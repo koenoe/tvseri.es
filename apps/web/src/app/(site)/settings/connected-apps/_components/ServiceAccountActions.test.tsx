@@ -93,3 +93,29 @@ describe('Disconnect: Also remove … from Your services', () => {
     });
   });
 });
+
+describe('Disconnect: focus', () => {
+  it('goes to the card’s toggle once the Disconnect is done: the row and its trigger leave', async () => {
+    disconnectConnection.mockResolvedValue({
+      data: { removedAt: null },
+      ok: true,
+    });
+    render(
+      <ServiceProvider service="netflix">
+        <button id="netflix-toggle" type="button">
+          Open Netflix
+        </button>
+        <ServiceAccountActions onDisconnected={vi.fn()} signedOut={false} />
+      </ServiceProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Disconnect Netflix' }),
+      );
+    });
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Open Netflix' }),
+    );
+  });
+});

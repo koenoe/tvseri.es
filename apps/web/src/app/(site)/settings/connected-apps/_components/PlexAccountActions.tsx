@@ -9,6 +9,7 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
 import { PLEX_ERROR_TEXT } from '../../_lib/plexCopy';
 import { createPlexUrl, disconnectPlex } from '../actions';
+import { appToggleId } from './AppsAccordion';
 import ConfirmRow from './ConfirmRow';
 import useConfirm from './useConfirm';
 
@@ -28,6 +29,7 @@ export default function PlexAccountActions({
     action: typeof createPlexUrl,
     done: string,
     onDone: () => void,
+    focusId?: string,
   ) =>
     startTransition(async () => {
       const result = await action();
@@ -35,7 +37,7 @@ export default function PlexAccountActions({
         showToast({ title: PLEX_ERROR_TEXT[result.error], tone: 'error' });
         return;
       }
-      close();
+      close(focusId);
       onDone();
       showToast({ title: done });
     });
@@ -55,6 +57,8 @@ export default function PlexAccountActions({
       disconnectPlex,
       'Plex disconnected: the URL no longer works',
       onDisconnected,
+      // the card goes back to setting up: its actions leave
+      appToggleId('plex'),
     );
   return (
     <>

@@ -10,6 +10,7 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { DANGER_BUTTON, MD_BUTTON } from '../../_lib/appButtons';
 import { appErrorText } from '../../_lib/appState';
 import { disconnectConnection, keepInServices } from '../actions';
+import { appToggleId } from './AppsAccordion';
 import ConfirmRow from './ConfirmRow';
 import { useConnectedService } from './ServiceContext';
 import useConfirm from './useConfirm';
@@ -56,7 +57,8 @@ export default function ServiceAccountActions({
         showToast({ title: appErrorText(name)[result.error], tone: 'error' });
         return;
       }
-      close();
+      // the card goes back to connecting: its actions leave
+      close(appToggleId(id));
       onDisconnected();
       const { removedAt } = result.data;
       showToast(

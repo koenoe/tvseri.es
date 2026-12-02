@@ -12,6 +12,7 @@ import { outcomeOf, rateOf } from '../_lib/outcome';
 import type { Importer } from '../_lib/useImporter';
 import OutcomeGlow from './OutcomeGlow';
 import ResultCard from './ResultCard';
+import { undoProgress } from './UndoImportButton';
 
 /** The result and the page glow in its outcome's tone. */
 export default function RunResult({
@@ -34,7 +35,7 @@ export default function RunResult({
   const topTitle =
     source.kind === 'netflix' ? 'The series it brought in' : 'What came in';
   const askUndo = () => importer.askUndo(true);
-  const undoing = run.phase === 'undoing';
+  const undo = undoProgress(run.phase === 'undoing', importer.undoSlow);
   return (
     <>
       <OutcomeGlow outcome={outcome} />
@@ -49,7 +50,7 @@ export default function RunResult({
         showCount={shows}
         shows={top}
         topTitle={topTitle}
-        undoing={undoing}
+        undo={undo}
         username={username}
       />
     </>

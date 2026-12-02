@@ -67,6 +67,7 @@ export default function Importer({
             <LastImportUndo
               onAsk={importer.askLastUndo}
               onConfirm={confirmLastUndo}
+              slow={importer.undoSlow}
               state={importer.lastImport}
             />
           </UploadStep>

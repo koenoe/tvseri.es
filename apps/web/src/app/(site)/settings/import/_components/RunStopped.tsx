@@ -7,6 +7,7 @@ import LastImportRow from './LastImportRow';
 import LastImportUndo from './LastImportUndo';
 import LiveCard from './LiveCard';
 import StoppedBanner from './StoppedBanner';
+import { undoProgress } from './UndoImportButton';
 
 /**
  * Stopped (over the stopped counter), with Undo for
@@ -22,7 +23,7 @@ export default function RunStopped({
   const undoable = runUndoable(run);
   const askUndo = () => importer.askUndo(true);
   const confirmLastUndo = () => void importer.confirmLastUndo();
-  const undoing = run.phase === 'undoing';
+  const undo = undoProgress(run.phase === 'undoing', importer.undoSlow);
   return (
     <>
       {run.stopReason ? (
@@ -35,12 +36,13 @@ export default function RunStopped({
         />
       ) : null}
       {undoable ? (
-        <LastImportRow last={undoable} onUndo={askUndo} undoing={undoing} />
+        <LastImportRow last={undoable} onUndo={askUndo} undo={undo} />
       ) : null}
       {!run.importId ? (
         <LastImportUndo
           onAsk={importer.askLastUndo}
           onConfirm={confirmLastUndo}
+          slow={importer.undoSlow}
           state={importer.lastImport}
         />
       ) : null}

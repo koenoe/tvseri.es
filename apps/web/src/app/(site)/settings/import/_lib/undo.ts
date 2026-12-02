@@ -5,9 +5,13 @@ import { showToast } from '@/components/ui/toast/showToast';
 import { undoImport } from './actions';
 import { readLastImport } from './lastImportStatus';
 
-const UNDO_POLL_MS = 2000;
-/** About three minutes: the API says seconds to a minute */
-const UNDO_POLL_ATTEMPTS = 90;
+/** The first look; each wait after is half again as long, up to the cap */
+const FIRST_WAIT_MS = 2000;
+const WAIT_CAP_MS = 30_000;
+/** The API says seconds to a minute: past this the page says it's slow */
+const SLOW_AFTER_MS = 3 * 60_000;
+/** A tab left open stops asking after this; a reload shows where it is */
+const GIVE_UP_AFTER_MS = 30 * 60_000;
 
 /** Asks the API to undo an import; a toast says so when it can't. */
 export async function requestUndo(importId: string): Promise<boolean> {
@@ -21,15 +25,22 @@ export async function requestUndo(importId: string): Promise<boolean> {
 
 /**
  * Polls the last import until it is undone (or is no longer the last one),
- * then calls `onUndone`. Past about three minutes a toast says it
- * finishes on its own.
+ * then calls `onUndone`, however long that takes, ever less often. Past
+ * about three minutes `onSlow` runs once and a toast says it finishes on
+ * its own; the button then says to check back, which stays true whether it
+ * lands while the page is open or after.
  */
 export async function pollUntilUndone(
   importId: string,
-  onUndone: () => void,
+  { onSlow, onUndone }: Readonly<{ onSlow: () => void; onUndone: () => void }>,
 ): Promise<void> {
-  for (let attempt = 0; attempt < UNDO_POLL_ATTEMPTS; attempt++) {
-    await sleep(UNDO_POLL_MS);
+  let wait = FIRST_WAIT_MS;
+  let waited = 0;
+  let slow = false;
+  while (waited < GIVE_UP_AFTER_MS) {
+    await sleep(wait);
+    waited += wait;
+    wait = Math.min(WAIT_CAP_MS, Math.round(wait * 1.5));
     const last = await readLastImport();
     if (
       last === null ||
@@ -38,8 +49,13 @@ export async function pollUntilUndone(
       onUndone();
       return;
     }
+    if (!slow && waited >= SLOW_AFTER_MS) {
+      slow = true;
+      onSlow();
+      showToast({
+        title:
+          'Undo is taking longer than usual. It finishes on its own: check back later.',
+      });
+    }
   }
-  showToast({
-    title: 'Undo is taking longer than usual. It finishes on its own.',
-  });
 }

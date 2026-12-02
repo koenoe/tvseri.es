@@ -1,13 +1,11 @@
 import { formatGrouped, plural } from '@tvseri.es/utils';
 import * as m from 'motion/react-m';
 import type { CSSProperties } from 'react';
-import Button from '@/components/ui/button/Button';
 import ButtonLink from '@/components/ui/button/ButtonLink';
 import {
   checkGlyph,
   historyGlyph,
   infoGlyph,
-  undoGlyph,
   userGlyph,
   warningGlyph,
 } from '@/components/ui/icon/glyphs';
@@ -23,6 +21,7 @@ import {
 import Ripple from './Ripple';
 import { SOLID_BUTTON } from './styles';
 import TopShows from './TopShows';
+import UndoImportButton, { type UndoProgress } from './UndoImportButton';
 
 /**
  * A one-off moment, so it arrives in steps 100ms apart: the outcome, the
@@ -77,7 +76,7 @@ type Props = Readonly<{
   shows: ReadonlyArray<ImportedShow>;
   topTitle: string;
   username: string;
-  undoing: boolean;
+  undo: UndoProgress;
   onLeave: () => void;
   onUndo: () => void;
 }>;
@@ -129,7 +128,7 @@ export default function ResultCard(props: Props) {
           <ResultActions
             onLeave={props.onLeave}
             onUndo={props.onUndo}
-            undoing={props.undoing}
+            undo={props.undo}
             username={username}
           />
         </m.span>
@@ -152,12 +151,12 @@ export default function ResultCard(props: Props) {
 function ResultActions({
   onLeave,
   onUndo,
-  undoing,
+  undo,
   username,
 }: Readonly<{
   onLeave: () => void;
   onUndo: () => void;
-  undoing: boolean;
+  undo: UndoProgress;
   username: string;
 }>) {
   const history = profilePath(username, 'history');
@@ -182,15 +181,7 @@ function ResultActions({
       >
         Go to your profile
       </ButtonLink>
-      <Button
-        className={UNDO_BUTTON}
-        icon={undoGlyph}
-        onClick={onUndo}
-        pending={undoing}
-        variant="quiet"
-      >
-        {undoing ? 'Undoing…' : 'Undo import'}
-      </Button>
+      <UndoImportButton className={UNDO_BUTTON} onUndo={onUndo} undo={undo} />
     </>
   );
 }

@@ -1,11 +1,9 @@
 import { plural } from '@tvseri.es/utils';
-import Button from '@/components/ui/button/Button';
 import { CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import {
   clockGlyph,
   downloadGlyph,
   showGlyph,
-  undoGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
@@ -14,6 +12,7 @@ import LocalMoment from '../../_components/LocalMoment';
 import type { UndoableImport } from '../_lib/lastImport';
 import ArrivalFlash from './ArrivalFlash';
 import { META_ITEM, META_ROW } from './styles';
+import UndoImportButton, { type UndoProgress } from './UndoImportButton';
 
 const ADDED_ROW = `${META_ROW} text-white/60`;
 
@@ -35,14 +34,13 @@ const ROW = cn(
 export default function LastImportRow({
   last,
   onUndo,
-  undoing,
+  undo,
 }: Readonly<{
   last: UndoableImport;
   onUndo: () => void;
-  undoing: boolean;
+  undo: UndoProgress;
 }>) {
   const added = `${plural(last.written, 'episode')} added`;
-  const label = undoing ? 'Undoing…' : 'Undo import';
   return (
     // `#last-import`: History's CSV tag lands here, ringed once
     <div className={ROW} id={LAST_IMPORT_ID}>
@@ -65,15 +63,11 @@ export default function LastImportRow({
           </span>
         </span>
       </span>
-      <Button
+      <UndoImportButton
         className="justify-self-start has-[>svg:first-child]:pl-4 max-md:col-start-2 max-md:-ml-4"
-        icon={undoGlyph}
-        onClick={onUndo}
-        pending={undoing}
-        variant="quiet"
-      >
-        {label}
-      </Button>
+        onUndo={onUndo}
+        undo={undo}
+      />
     </div>
   );
 }

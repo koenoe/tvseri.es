@@ -647,8 +647,34 @@ describe('useImporter', () => {
     expect(state.step === 'check' && state.check.checkedRows).toBe(3);
   });
 
-  it('stops polling an Undo after about three minutes, with a toast (62467ab77)', async () => {
+  it('keeps polling a slow Undo, ever less often, until it lands: past three minutes it says so once', async () => {
     vi.mocked(readLastImport).mockClear();
+    const running = {
+      createdAt: 1,
+      importId: 'imp-1',
+      undoRequestedAt: 2,
+      written: 1,
+    };
+    vi.mocked(readLastImport).mockResolvedValue(running);
+    vi.useFakeTimers();
+    const onSlow = vi.fn();
+    const onUndone = vi.fn();
+    const polling = pollUntilUndone('imp-1', { onSlow, onUndone });
+    await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+    expect(onSlow).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+    expect(onSlow).toHaveBeenCalledOnce();
+    // the waits grow to 30s: ten minutes is a few dozen reads, not 300
+    await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
+    expect(vi.mocked(readLastImport).mock.calls.length).toBeLessThan(40);
+    vi.mocked(readLastImport).mockResolvedValue({ ...running, undoneAt: 3 });
+    await vi.advanceTimersByTimeAsync(30 * 1000);
+    await polling;
+    expect(onUndone).toHaveBeenCalledOnce();
+    expect(onSlow).toHaveBeenCalledOnce();
+  });
+
+  it('stops polling an Undo the API never finishes after half an hour', async () => {
     vi.mocked(readLastImport).mockResolvedValue({
       createdAt: 1,
       importId: 'imp-1',
@@ -657,14 +683,41 @@ describe('useImporter', () => {
     });
     vi.useFakeTimers();
     const onUndone = vi.fn();
-    const polling = pollUntilUndone('imp-1', onUndone);
-    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    const polling = pollUntilUndone('imp-1', { onSlow: vi.fn(), onUndone });
+    await vi.advanceTimersByTimeAsync(31 * 60 * 1000);
     await polling;
-    expect(readLastImport).toHaveBeenCalledTimes(90);
+    vi.mocked(readLastImport).mockClear();
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    expect(readLastImport).not.toHaveBeenCalled();
     expect(onUndone).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith({
-      title: 'Undo is taking longer than usual. It finishes on its own.',
+  });
+
+  it('a slow Undo says so on the importer, one state for every Undo button', async () => {
+    vi.mocked(readLastImport).mockResolvedValue({
+      createdAt: 1,
+      importId: 'imp-0',
+      written: 4,
     });
+    vi.useFakeTimers();
+    const hook = renderHook(() =>
+      useImporter({ createdAt: 1, importId: 'imp-0', written: 4 }),
+    );
+    await act(async () => {
+      void hook.result.current.confirmLastUndo();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(hook.result.current.undoSlow).toBe(false);
+    vi.mocked(readLastImport).mockResolvedValue({
+      createdAt: 1,
+      importId: 'imp-0',
+      undoRequestedAt: 2,
+      written: 4,
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+    });
+    expect(hook.result.current.undoSlow).toBe(true);
+    expect(hook.result.current.lastImport.phase).toBe('undoing');
   });
 });
 

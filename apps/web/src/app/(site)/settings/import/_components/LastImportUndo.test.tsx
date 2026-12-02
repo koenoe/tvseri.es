@@ -59,7 +59,12 @@ function Harness() {
   );
   return (
     <>
-      <LastImportUndo onAsk={ask} onConfirm={confirm} state={current} />
+      <LastImportUndo
+        onAsk={ask}
+        onConfirm={confirm}
+        slow={false}
+        state={current}
+      />
       <button onClick={finish} tabIndex={-1} type="button">
         Poll answers
       </button>
@@ -71,7 +76,12 @@ describe('LastImportUndo', () => {
   it('says what the last import added and when, and asks before undoing', async () => {
     const onAsk = vi.fn();
     render(
-      <LastImportUndo onAsk={onAsk} onConfirm={vi.fn()} state={state()} />,
+      <LastImportUndo
+        onAsk={onAsk}
+        onConfirm={vi.fn()}
+        slow={false}
+        state={state()}
+      />,
     );
     expect(screen.getByText('Your last import')).toBeTruthy();
     expect(screen.getByText('1,834 episodes added')).toBeTruthy();
@@ -87,6 +97,7 @@ describe('LastImportUndo', () => {
       <LastImportUndo
         onAsk={vi.fn()}
         onConfirm={onConfirm}
+        slow={false}
         state={state({ ask: true })}
       />,
     );
@@ -105,6 +116,7 @@ describe('LastImportUndo', () => {
       <LastImportUndo
         onAsk={vi.fn()}
         onConfirm={vi.fn()}
+        slow={false}
         state={state({ phase: 'undoing' })}
       />,
     );
@@ -117,6 +129,7 @@ describe('LastImportUndo', () => {
       <LastImportUndo
         onAsk={vi.fn()}
         onConfirm={vi.fn()}
+        slow={false}
         state={state({ phase: 'undone' })}
       />,
     );
@@ -129,7 +142,7 @@ describe('LastImportUndo', () => {
   });
 
   it('says “Import undone” through a region that was there before it', () => {
-    const props = { onAsk: vi.fn(), onConfirm: vi.fn() };
+    const props = { onAsk: vi.fn(), onConfirm: vi.fn(), slow: false };
     const { rerender } = render(
       <LastImportUndo {...props} state={state({ phase: 'undoing' })} />,
     );
@@ -165,7 +178,7 @@ describe('LastImportUndo', () => {
   });
 
   it('takes the focus to “Import undone” when its Undoing… button goes', () => {
-    const props = { onAsk: vi.fn(), onConfirm: vi.fn() };
+    const props = { onAsk: vi.fn(), onConfirm: vi.fn(), slow: false };
     const { rerender } = render(
       <LastImportUndo {...props} state={state({ phase: 'undoing' })} />,
     );
@@ -178,7 +191,7 @@ describe('LastImportUndo', () => {
   });
 
   it('leaves the focus where it is when it was elsewhere', () => {
-    const props = { onAsk: vi.fn(), onConfirm: vi.fn() };
+    const props = { onAsk: vi.fn(), onConfirm: vi.fn(), slow: false };
     const page = (phase: LastImportState['phase']) => (
       <>
         <button type="button">Elsewhere</button>
@@ -198,6 +211,7 @@ describe('LastImportUndo', () => {
       <LastImportUndo
         onAsk={vi.fn()}
         onConfirm={vi.fn()}
+        slow={false}
         state={state({ last: null })}
       />,
     );

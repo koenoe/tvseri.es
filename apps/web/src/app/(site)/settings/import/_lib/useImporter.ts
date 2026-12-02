@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useReducer, useRef, useTransition } from 'react';
+import { useReducer, useRef, useState, useTransition } from 'react';
 
 import { showToast } from '@/components/ui/toast/showToast';
 import type {
@@ -90,6 +90,8 @@ export function useImporter(initialLast: UndoableImport | null = null) {
   // Client state survives it (same tree); never after a stop, which may be
   // an expired session.
   const router = useRouter();
+  // the one Undo running is past three minutes: its button says to check back
+  const [undoSlow, setUndoSlow] = useState(false);
   const runIdRef = useRef(0);
   const checkRef = useRef<AbortController | null>(null);
   const importRef = useRef<AbortController | null>(null);
@@ -399,6 +401,7 @@ export function useImporter(initialLast: UndoableImport | null = null) {
     }
     const { importId } = state.run;
     dispatch({ type: 'undoRequested' });
+    setUndoSlow(false);
     // Picks in their grace are dropped (Undo would remove them anyway); picks
     // on the wire land first, so none races the undo (and none gets its 409)
     cancelPendingFixes(true);
@@ -408,9 +411,12 @@ export function useImporter(initialLast: UndoableImport | null = null) {
       return;
     }
     activeImportRef.current = null;
-    void pollUntilUndone(importId, () => {
-      dispatch({ type: 'undone' });
-      router.refresh();
+    void pollUntilUndone(importId, {
+      onSlow: () => setUndoSlow(true),
+      onUndone: () => {
+        dispatch({ type: 'undone' });
+        router.refresh();
+      },
     });
   };
 
@@ -421,13 +427,17 @@ export function useImporter(initialLast: UndoableImport | null = null) {
       return;
     }
     lastDispatch({ type: 'undoRequested' });
+    setUndoSlow(false);
     if (!(await requestUndo(last.importId))) {
       lastDispatch({ type: 'undoFailed' });
       return;
     }
-    void pollUntilUndone(last.importId, () => {
-      lastDispatch({ type: 'undone' });
-      router.refresh();
+    void pollUntilUndone(last.importId, {
+      onSlow: () => setUndoSlow(true),
+      onUndone: () => {
+        lastDispatch({ type: 'undone' });
+        router.refresh();
+      },
     });
   };
 
@@ -467,6 +477,7 @@ export function useImporter(initialLast: UndoableImport | null = null) {
     toggleEdit: () => dispatch({ type: 'toggleEdit' }),
     toggleGroup: (group: GroupId) => dispatch({ group, type: 'toggleGroup' }),
     toggleUnmatched: () => dispatch({ type: 'toggleUnmatched' }),
+    undoSlow,
   };
 }
 

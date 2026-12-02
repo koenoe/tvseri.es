@@ -85,11 +85,11 @@ describe('apiFetch', () => {
   it('sends a JSON body', async () => {
     const { apiFetch, lastRequest } = setup(json(200, {}));
 
-    await apiFetch('/me', { body: { name: 'Margaux' }, method: 'PUT' });
+    await apiFetch('/me', { body: { name: 'Avery' }, method: 'PUT' });
 
     const { headers, init } = lastRequest();
     expect(init?.method).toBe('PUT');
-    expect(init?.body).toBe('{"name":"Margaux"}');
+    expect(init?.body).toBe('{"name":"Avery"}');
     expect(headers.get('content-type')).toBe('application/json');
   });
 

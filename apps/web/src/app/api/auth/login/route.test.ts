@@ -55,7 +55,7 @@ describe('GET /api/auth/login', () => {
     vi.stubEnv('SECRET_KEY', 'test-secret');
     userCheck.mockResolvedValue({
       kind: 'user',
-      user: { id: 'user-1', username: 'margaux' },
+      user: { id: 'user-1', username: 'avery' },
     });
     authClient.authorize.mockResolvedValue({
       challenge: { state: 'state-1', verifier: 'verifier-1' },
@@ -64,7 +64,7 @@ describe('GET /api/auth/login', () => {
   });
 
   it('remembers the login in a cookie and redirects to the auth server', async () => {
-    const res = await login('?returnTo=/u/margaux');
+    const res = await login('?returnTo=/u/avery');
 
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe(AUTHORIZE_URL);
@@ -83,7 +83,7 @@ describe('GET /api/auth/login', () => {
       }),
     );
     expect(JSON.parse(written?.value ?? '{}')).toEqual({
-      returnTo: '/u/margaux',
+      returnTo: '/u/avery',
       // When the login started: the callback tells a first sign-in by it
       startedAt: expect.any(Number),
       state: 'state-1',
@@ -111,7 +111,7 @@ describe('GET /api/auth/login', () => {
     expect(loginState().returnTo).toBe('/1396/severance?season=2');
   });
 
-  it.each(['https://other.example/u/margaux', 'not a url'])(
+  it.each(['https://other.example/u/avery', 'not a url'])(
     'ignores the Referer %s',
     async (referer) => {
       await login('', { referer });
@@ -122,7 +122,7 @@ describe('GET /api/auth/login', () => {
 
   it('prefers returnTo over the Referer', async () => {
     await login('?returnTo=/settings', {
-      referer: 'https://evil.example/u/margaux',
+      referer: 'https://evil.example/u/avery',
     });
 
     expect(loginState().returnTo).toBe('/settings');
@@ -134,15 +134,15 @@ describe('GET /api/auth/login', () => {
       expiresAt: Math.floor(Date.now() / 1000) + 3600,
       refreshToken: 'r',
     }),
-    __tvseries_user: 'margaux',
+    __tvseries_user: 'avery',
   });
 
   it('sends a signed-in visitor straight to returnTo', async () => {
-    const res = await login('?returnTo=/u/margaux', {}, await signedIn());
+    const res = await login('?returnTo=/u/avery', {}, await signedIn());
 
     expect(userCheck).toHaveBeenCalledWith('a');
     expect(res.status).toBe(303);
-    expect(res.headers.get('location')).toBe('/u/margaux');
+    expect(res.headers.get('location')).toBe('/u/avery');
     expect(authClient.authorize).not.toHaveBeenCalled();
   });
 
@@ -179,7 +179,7 @@ describe('GET /api/auth/login', () => {
     { purpose: 'prefetch' },
     { 'sec-purpose': 'prefetch' },
   ])('does nothing for a prefetch (%j)', async (headers) => {
-    const res = await login('?returnTo=/u/margaux', headers);
+    const res = await login('?returnTo=/u/avery', headers);
 
     expect(res.status).toBe(204);
     expect(fakeCookieStore.writes).toEqual([]);

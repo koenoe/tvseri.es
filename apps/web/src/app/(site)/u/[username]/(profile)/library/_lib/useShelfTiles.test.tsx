@@ -112,7 +112,7 @@ describe('useShelfTiles: leave, come back, Undo', () => {
   });
 
   it('a new first page mid-exit ends the move: the old exits never finish', () => {
-    const { rerender, result } = setup('ines');
+    const { rerender, result } = setup('piper');
     act(() => result.current.shelf.leave([1], 'watchlist-remove'));
     rerender({
       first: {},
@@ -170,7 +170,7 @@ describe('a show started from the Watchlist shelf', () => {
   });
 
   it('moves its count to Watching, or to Finished', () => {
-    const { result } = setup('ines');
+    const { result } = setup('piper');
     act(() => result.current.shelf.leave([2], 'started'));
     expect(result.current.counts).toMatchObject({ watching: 3, watchlist: 4 });
     act(() => result.current.shelf.leave([3], 'started-finished'));

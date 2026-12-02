@@ -94,7 +94,7 @@ const pickAll = (select: ReturnType<typeof useShelfSelect>) => {
 describe('useShelfSelect: Finished’s Add to favourites', () => {
   it('writes only the shows not yet favourited, without the finished date', async () => {
     server.answer = (ids) => ({ done: [...ids], failed: [] });
-    const { result } = setup('ines');
+    const { result } = setup('piper');
     pickAll(result.current.select);
     await act(() => result.current.select.act());
     expect(server.bulkLibrary).toHaveBeenLastCalledWith({

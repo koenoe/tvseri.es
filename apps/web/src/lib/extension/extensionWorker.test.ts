@@ -330,7 +330,7 @@ describe('the worker and the sites', () => {
 
   it('sends the session at Continue to its own site, whatever the message names', async () => {
     chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
-    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Alex' }));
     const { sendResponse } = await fromPopup({
       code: '4829',
       origin: 'http://localhost:3000',
@@ -341,7 +341,7 @@ describe('the worker and the sites', () => {
       'https://www.tvseri.es/api/connections/netflix/link',
       expect.objectContaining({ method: 'POST' }),
     );
-    expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
+    expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Alex' });
   });
 });
 
@@ -350,7 +350,7 @@ describe('the consent screen’s check', () => {
 
   it('asks the site whose account the code links to, sending no session', async () => {
     fetchMock.mockResolvedValue(
-      Response.json({ ok: true, username: 'jemoeder' }),
+      Response.json({ ok: true, username: 'nightowl' }),
     );
     const { async, sendResponse } = await fromPopup(CHECK);
     expect(async).toBe(true);
@@ -365,7 +365,7 @@ describe('the consent screen’s check', () => {
     expect(chrome.storage.local.set).not.toHaveBeenCalled();
     expect(sendResponse).toHaveBeenCalledWith({
       ok: true,
-      username: 'jemoeder',
+      username: 'nightowl',
     });
   });
 
@@ -429,7 +429,7 @@ describe('a link from the popup’s Continue', () => {
   it('drops the site’s request once its code links, as the popup may have closed', async () => {
     chrome.storage.session.data.set('pending', request('4829'));
     chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
-    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Alex' }));
     await fromPopup(LINK);
     expect(chrome.storage.session.data.has('pending')).toBe(false);
   });
@@ -437,7 +437,7 @@ describe('a link from the popup’s Continue', () => {
   it('keeps a newer request with another code', async () => {
     chrome.storage.session.data.set('pending', request('1111'));
     chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
-    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Alex' }));
     await fromPopup(LINK);
     expect(chrome.storage.session.data.get('pending')).toMatchObject({
       code: '1111',
@@ -454,14 +454,14 @@ describe('a link from the popup’s Continue', () => {
 
   it('keeps an earlier link when a new one fails, and keeps why for the popup', async () => {
     chrome.storage.local.data.set('results', {
-      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Koen' } },
+      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Alex' } },
     });
     const { sendResponse } = await fromPopup(LINK);
     expect(sendResponse).toHaveBeenCalledWith({
       ok: false,
       reason: 'signed-out',
     });
-    expect(linked()).toEqual({ ok: true, profile: 'Koen' });
+    expect(linked()).toEqual({ ok: true, profile: 'Alex' });
     expect(chrome.storage.session.data.get('failed:netflix')).toBe(
       'signed-out',
     );
@@ -479,9 +479,9 @@ describe('a link from the popup’s Continue', () => {
   it('forgets an earlier failure once it links', async () => {
     chrome.storage.session.data.set('failed:netflix', 'signed-out');
     chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
-    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Alex' }));
     await fromPopup(LINK);
-    expect(linked()).toEqual({ ok: true, profile: 'Koen' });
+    expect(linked()).toEqual({ ok: true, profile: 'Alex' });
     expect(chrome.storage.session.data.has('failed:netflix')).toBe(false);
   });
 });
@@ -545,7 +545,7 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     fetchMock.mockImplementation(async (url: string) =>
       url === RENEWAL
         ? renewal()
-        : Response.json({ ok: true, profile: 'Koen' }),
+        : Response.json({ ok: true, profile: 'Alex' }),
     );
   });
 
@@ -553,7 +553,7 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
   it('renews the sign-in in the tab and sends only the access token and what it says of the session', async () => {
     openedSite = signIn(CLIENT, 1_000, 'mine');
     const { sendResponse } = await fromPopup(LINK);
-    expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
+    expect(sendResponse).toHaveBeenCalledWith({ ok: true, profile: 'Alex' });
     expect(sent().storage).toEqual({
       accessToken: 'access-new',
       country: 'GB',
@@ -825,8 +825,8 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     expect(
       fetchMock.mock.calls.filter(([url]) => url !== RENEWAL),
     ).toHaveLength(1);
-    expect(first).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
-    expect(second).toHaveBeenCalledWith({ ok: true, profile: 'Koen' });
+    expect(first).toHaveBeenCalledWith({ ok: true, profile: 'Alex' });
+    expect(second).toHaveBeenCalledWith({ ok: true, profile: 'Alex' });
   });
 
   it('closes a tab an earlier read left open before it opens another', async () => {
@@ -864,19 +864,19 @@ describe('Sync now from the site', () => {
       },
     },
   };
-  const LINKED = { ok: true, profile: 'Koen', username: 'jemoeder' };
+  const LINKED = { ok: true, profile: 'Alex', username: 'nightowl' };
   const linkedAs = (result: Readonly<Record<string, unknown>> = LINKED) =>
     chrome.storage.local.data.set('results', {
       'https://www.tvseri.es': { disney: result },
     });
-  const answers = (username = 'jemoeder') =>
+  const answers = (username = 'nightowl') =>
     fetchMock.mockImplementation(async (url: string) => {
       if (url === RENEWAL) {
         return Response.json(RENEWED);
       }
       return url.endsWith('/link/check')
         ? Response.json({ ok: true, username })
-        : Response.json({ ok: true, profile: 'Koen' });
+        : Response.json({ ok: true, profile: 'Alex' });
     });
   const posted = () =>
     fetchMock.mock.calls.filter(([url]) =>
@@ -947,7 +947,7 @@ describe('Sync now from the site', () => {
   // Linked before 0.5.4 kept no account: Continue once, then never again
   it.each([
     ['never linked here', undefined],
-    ['linked by an older version', { ok: true, profile: 'Koen' }],
+    ['linked by an older version', { ok: true, profile: 'Alex' }],
   ])('asks for Continue when %s, checking nothing', async (_, result) => {
     if (result) {
       linkedAs(result);
@@ -963,12 +963,12 @@ describe('Sync now from the site', () => {
 
   it('keeps the account a Continue linked to, for the next Sync now', async () => {
     chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
-    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Koen' }));
+    fetchMock.mockResolvedValue(Response.json({ ok: true, profile: 'Alex' }));
     await fromPopup({
       code: '4829',
       service: 'netflix',
       type: 'link',
-      username: 'jemoeder',
+      username: 'nightowl',
     });
     expect(
       (
@@ -1006,7 +1006,7 @@ describe('Sync now from the site', () => {
         return Promise.resolve(Response.json(RENEWED));
       }
       return url.endsWith('/link/check')
-        ? Promise.resolve(Response.json({ ok: true, username: 'jemoeder' }))
+        ? Promise.resolve(Response.json({ ok: true, username: 'nightowl' }))
         : new Promise((resolve) => {
             answer = resolve;
           });
@@ -1030,7 +1030,7 @@ describe('Sync now from the site', () => {
     expect(chrome.action.setTitle).toHaveBeenLastCalledWith({
       title: 'tvseri.es · Syncing Disney+',
     });
-    answer(Response.json({ ok: true, profile: 'Koen' }));
+    answer(Response.json({ ok: true, profile: 'Alex' }));
     await settle();
   });
 
@@ -1182,7 +1182,7 @@ describe('the site asking after its request', () => {
         await handOver('4829');
         chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
         fetchMock.mockResolvedValue(
-          Response.json({ ok: true, profile: 'Koen' }),
+          Response.json({ ok: true, profile: 'Alex' }),
         );
         await fromPopup(LINK);
       },
@@ -1299,7 +1299,7 @@ describe('the toolbar button', () => {
 
   it('drops the badge with the request, saying what is linked again', async () => {
     chrome.storage.local.data.set('results', {
-      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Koen' } },
+      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Alex' } },
     });
     await changed('session', 'pending');
     expect(badge()).toEqual({ text: '' });

@@ -10,7 +10,7 @@ const USER = {
   createdAt: '2024-01-01T00:00:00.000Z',
   id: 'user-1',
   role: 'user',
-  username: 'margaux',
+  username: 'avery',
   version: 1,
 };
 
@@ -157,7 +157,7 @@ describe('auth', () => {
 
   describe('auth(req) in route handlers', () => {
     const request = async (expiresIn: number) =>
-      new NextRequest('https://www.tvseri.es/api/u/margaux/watched', {
+      new NextRequest('https://www.tvseri.es/api/u/avery/watched', {
         headers: {
           cookie: `__tvseries_session=${await sessionCookie(expiresIn)}`,
         },
@@ -193,7 +193,7 @@ describe('auth on a local server without SECRET_KEY', () => {
     const empty = { accessToken: null, expiresAt: null, user: null };
     expect(await auth()).toEqual(empty);
     expect(
-      await auth(new NextRequest('http://localhost:3100/api/u/margaux')),
+      await auth(new NextRequest('http://localhost:3100/api/u/avery')),
     ).toEqual(empty);
     expect(cookieStore.set).not.toHaveBeenCalled();
     expect(cookieStore.delete).not.toHaveBeenCalled();

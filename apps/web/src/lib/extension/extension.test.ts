@@ -131,7 +131,7 @@ describe('pingExtension', () => {
 describe('sendLinkCode', () => {
   it('hands the code to the extension and reads its answer', async () => {
     const sendMessage = vi.fn((_id: string, _message: unknown, reply) =>
-      reply({ ok: true, profile: 'Koen' }),
+      reply({ ok: true, profile: 'Alex' }),
     );
     const reply = await sendLinkCode({ sendMessage }, ID, '4829', 'netflix');
     expect(sendMessage).toHaveBeenCalledWith(
@@ -139,7 +139,7 @@ describe('sendLinkCode', () => {
       { code: '4829', service: 'netflix', type: 'link' },
       expect.any(Function),
     );
-    expect(reply).toEqual({ ok: true, profile: 'Koen' });
+    expect(reply).toEqual({ ok: true, profile: 'Alex' });
   });
 
   it('passes a refusal on with its reason', async () => {

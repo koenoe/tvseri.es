@@ -10,7 +10,7 @@ import useHydratedKey from './useHydratedKey';
 function Link() {
   const key = useHydratedKey();
   return (
-    <a href="/u/koen/calendar" key={key}>
+    <a href="/u/alex/calendar" key={key}>
       Calendar
     </a>
   );
@@ -35,13 +35,13 @@ describe('useHydratedKey', () => {
   // new link under the pointer gets no click (CI: the tab pressed before
   // the tabs hydrated never navigated)
   it('keeps the server’s links on the page the server drew', async () => {
-    loadedAt('/u/koen');
+    loadedAt('/u/alex');
     const { drawn, hydrated } = await hydrate();
     expect(hydrated).toBe(drawn);
   });
 
   it('mounts them again when a navigation moved the page before it hydrated', async () => {
-    loadedAt('/u/koen', '/u/koen/calendar');
+    loadedAt('/u/alex', '/u/alex/calendar');
     const { drawn, hydrated } = await hydrate();
     expect(hydrated).not.toBe(drawn);
   });

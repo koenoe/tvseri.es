@@ -125,7 +125,7 @@ const open = async () => {
 
 describe('the menu', () => {
   it('signed in: Watch, You · @handle with four pages, the account line; no Circle, no icons', async () => {
-    signIn('margaux');
+    signIn('avery');
     renderMenu();
     const menu = await open();
 
@@ -140,11 +140,11 @@ describe('the menu', () => {
       'Sign out',
     ]);
     expect(menu.textContent).toContain('Watch');
-    expect(menu.textContent).toContain('You · @margaux');
+    expect(menu.textContent).toContain('You · @avery');
     expect(menu.querySelectorAll('svg')).toHaveLength(0);
     expect(
       within(menu).getByRole('link', { name: 'Library' }).getAttribute('href'),
-    ).toBe('/u/margaux/library');
+    ).toBe('/u/avery/library');
     const signOut = within(menu).getByRole('button', { name: 'Sign out' });
     expect(signOut.closest('form')?.getAttribute('action')).toBe(
       '/api/auth/logout',
@@ -162,7 +162,7 @@ describe('the menu', () => {
   });
 
   it('shows no Dashboard, even with an admin flag left over from before', async () => {
-    signIn('margaux', true);
+    signIn('avery', true);
     renderMenu();
     const menu = await open();
     expect(words()).not.toContain('Dashboard');
@@ -170,8 +170,8 @@ describe('the menu', () => {
   });
 
   it('marks the current page, by prefix on profile pages', async () => {
-    signIn('margaux');
-    window.history.replaceState(null, '', '/u/margaux/library/watchlist');
+    signIn('avery');
+    window.history.replaceState(null, '', '/u/avery/library/watchlist');
     renderMenu();
     const menu = await open();
 
@@ -182,7 +182,7 @@ describe('the menu', () => {
   });
 
   it('lowercases the words by CSS only, so their names stay as written', async () => {
-    signIn('margaux');
+    signIn('avery');
     renderMenu();
     const menu = await open();
     const home = within(menu).getByRole('link', { name: 'Home' });
@@ -207,7 +207,7 @@ describe('the menu', () => {
 
 describe('the menu is a non-modal dialog', () => {
   it('opens with show(), not showModal(), and makes the page inert, never the header', async () => {
-    signIn('margaux');
+    signIn('avery');
     renderMenu();
     await open();
 
@@ -220,11 +220,11 @@ describe('the menu is a non-modal dialog', () => {
   });
 
   it('keeps the username clickable while open; following it closes the menu', async () => {
-    signIn('margaux');
+    signIn('avery');
     renderMenu();
     await open();
 
-    const username = screen.getByRole('link', { name: 'margaux' });
+    const username = screen.getByRole('link', { name: 'avery' });
     expect(username.closest('[inert]')).toBeNull();
     await userEvent.click(username);
 
@@ -252,7 +252,7 @@ describe('the menu is a non-modal dialog', () => {
   });
 
   it('opened from the keyboard, focus goes to the first word; Escape closes and returns focus', async () => {
-    signIn('margaux');
+    signIn('avery');
     renderMenu();
 
     menuButton().focus();
@@ -269,7 +269,7 @@ describe('the menu is a non-modal dialog', () => {
   });
 
   it('cycles focus through the header and the menu together', async () => {
-    signIn('margaux');
+    signIn('avery');
     renderMenu();
     menuButton().focus();
     await userEvent.keyboard('{Enter}');
@@ -360,7 +360,7 @@ describe('the menu is a non-modal dialog', () => {
 describe('the phone menu', () => {
   it('spreads the glass over the screen; a tap on it closes the menu', async () => {
     phone = true;
-    signIn('margaux');
+    signIn('avery');
     renderMenu();
     const menu = await open();
 

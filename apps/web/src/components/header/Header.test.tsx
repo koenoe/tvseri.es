@@ -17,12 +17,12 @@ afterEach(() => {
 describe('Header (static shell)', () => {
   it('renders the same HTML signed in and signed out', () => {
     const signedOut = renderToString(<Header />);
-    signIn('margaux');
+    signIn('avery');
     const signedIn = renderToString(<Header />);
 
-    expect(document.cookie).toContain('margaux');
+    expect(document.cookie).toContain('avery');
     expect(signedIn).toBe(signedOut);
-    expect(signedIn).not.toContain('margaux');
+    expect(signedIn).not.toContain('avery');
   });
 
   it('holds both Sign in and the username slot until hydration (the pre-paint scripts pick one)', () => {

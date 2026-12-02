@@ -41,7 +41,7 @@ test('the header and footer of / are in the static shell', async ({
 
 // The display cookie is cosmetic (CLAUDE.md): it must never shape the server's HTML
 test('the server HTML is the same signed in and out', async ({ request }) => {
-  const USERNAME = 'margaux';
+  const USERNAME = 'avery';
   const signedOut = await (await request.get('/discover')).text();
   const signedIn = await (
     await request.get('/discover', {

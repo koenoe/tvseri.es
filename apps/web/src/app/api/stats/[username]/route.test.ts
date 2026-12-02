@@ -15,10 +15,10 @@ describe('GET /api/stats/:username', () => {
 
   it('gives the newest year with stats, CDN-cached', async () => {
     latest.mockResolvedValue(2025);
-    const res = await get('margaux');
+    const res = await get('avery');
     expect(await res.json()).toEqual({ year: 2025 });
     expect(res.headers.get('cache-control')).toContain('public');
-    expect(latest).toHaveBeenCalledWith('margaux');
+    expect(latest).toHaveBeenCalledWith('avery');
   });
 
   it('gives null for a user without stats', async () => {
@@ -43,7 +43,7 @@ describe('GET /api/stats/:username', () => {
 
   it('answers 502 when the API could not say', async () => {
     latest.mockResolvedValue({ unavailable: true });
-    const res = await get('margaux');
+    const res = await get('avery');
     expect(res.status).toBe(502);
     expect(res.headers.get('cache-control')).toBeNull();
   });

@@ -122,7 +122,7 @@ const ROUTES = ROUTE_TEMPLATES.map((template) => ({
 /**
  * The label of a pathname no page matches (a 404, a scanner's probe). Fixed,
  * never the path: the label is stored with every metric, and a path can hold
- * a username (`/u/margaux/typo`).
+ * a username (`/u/avery/typo`).
  */
 export const OTHER_ROUTE = '(other)';
 

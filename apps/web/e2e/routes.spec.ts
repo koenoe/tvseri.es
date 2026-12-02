@@ -20,7 +20,7 @@ const OWN_ROUTES: ReadonlyArray<readonly [url: string, testId: string]> = [
 
 // Signed out, a profile is its own 401, not the root [id] route; the
 // Library tab renders its default shelf at its own URL, no redirect.
-const PROFILE_ROUTES = ['/u/margaux', '/u/margaux/library'];
+const PROFILE_ROUTES = ['/u/avery', '/u/avery/library'];
 
 test('every reserved first segment renders its own route', async ({
   page,
@@ -43,7 +43,7 @@ test('every reserved first segment renders its own route', async ({
     await expect
       .soft(
         page.getByRole('heading', {
-          name: /Sign in to see @margaux’s profile/,
+          name: /Sign in to see @avery’s profile/,
         }),
         url,
       )

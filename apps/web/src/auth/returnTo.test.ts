@@ -5,7 +5,7 @@ import { toSafeReturnTo } from './returnTo';
 describe('toSafeReturnTo', () => {
   it.each([
     ['/', '/'],
-    ['/u/margaux', '/u/margaux'],
+    ['/u/avery', '/u/avery'],
     ['/ok?x#y', '/ok?x#y'],
     [
       '/1396/breaking-bad?season=2&episode=3',
@@ -30,7 +30,7 @@ describe('toSafeReturnTo', () => {
     expect(toSafeReturnTo(value)).toBe('/');
   });
 
-  it.each([undefined, null, 42, ['/u/margaux'], { path: '/' }])(
+  it.each([undefined, null, 42, ['/u/avery'], { path: '/' }])(
     'falls back to / for the non-string %j',
     (value) => {
       expect(toSafeReturnTo(value)).toBe('/');

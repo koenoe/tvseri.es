@@ -128,7 +128,7 @@ const segmentArb = fc.oneof(
     'admins',
     'x',
     '',
-    'margaux',
+    'avery',
     '%2F',
     '.well-known',
   ),

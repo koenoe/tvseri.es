@@ -72,7 +72,7 @@ describe('one request reading the session through auth() and getViewer()', () =>
               createdAt: '2024-01-01T00:00:00.000Z',
               id: 'user-1',
               role: 'user',
-              username: 'margaux',
+              username: 'avery',
               version: 1,
             }),
             { headers: { 'content-type': 'application/json' } },

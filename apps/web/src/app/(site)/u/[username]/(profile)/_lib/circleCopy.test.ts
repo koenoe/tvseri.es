@@ -207,7 +207,7 @@ describe('pickReason', () => {
       pickReason({
         doorGenre: null,
         kind: 'finished',
-        people: [person('juno', 'super'), person('margaux', 'very-high')],
+        people: [person('juno', 'super'), person('avery', 'very-high')],
       }),
     ).toBe('Both your closest matches finished it.');
   });

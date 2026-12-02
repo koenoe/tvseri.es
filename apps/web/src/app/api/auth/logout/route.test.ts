@@ -43,7 +43,7 @@ describe('POST /api/auth/logout', () => {
         expiresAt: 1_800_000_000,
         refreshToken: 'refresh-1',
       }),
-      __tvseries_user: 'margaux',
+      __tvseries_user: 'avery',
     });
   });
 
@@ -74,7 +74,7 @@ describe('POST /api/auth/logout', () => {
   });
 
   it.each([
-    ['/u/margaux', '/u/margaux'],
+    ['/u/avery', '/u/avery'],
     ['//evil.com', '/'],
     ['https://evil.com', '/'],
   ])('returns to the form field returnTo=%s', async (returnTo, expected) => {

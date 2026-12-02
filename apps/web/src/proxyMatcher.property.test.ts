@@ -72,7 +72,7 @@ describe('proxy matcher: properties', () => {
 
   it('runs on every protected API path without cookies, so it can answer 401 (auth-11)', () => {
     const segment = fc.oneof(
-      fc.constantFrom('x', 'margaux', 'series', '1396', 'library-ids', ''),
+      fc.constantFrom('x', 'avery', 'series', '1396', 'library-ids', ''),
       fc.stringMatching(/^[a-z0-9._~-]{1,8}$/),
     );
     const protectedPath = fc

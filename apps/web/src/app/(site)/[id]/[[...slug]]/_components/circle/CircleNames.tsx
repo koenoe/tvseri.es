@@ -26,7 +26,7 @@ const DOT = `shrink-0 text-white/40 ${WIDTH_ONLY.desktop}`;
 
 /**
  * The named people of Your circle's line: each one's taste meter, name
- * (their profile) and what they do with the show, "mara loves it · tom is
+ * (their profile) and what they do with the show, "sable loves it · ellis is
  * watching it". The level is read out, not drawn: ", Super match, ". The
  * second name and its dot are desktop only.
  */

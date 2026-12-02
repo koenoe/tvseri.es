@@ -11,7 +11,7 @@ const current = (model: ReturnType<typeof menuModel>) =>
     .map((item) => item.label);
 
 const viewer = (pathname: string) =>
-  menuModel({ handle: 'margaux', pathname, year: 2026 });
+  menuModel({ handle: 'avery', pathname, year: 2026 });
 
 describe('menuModel: content per viewer', () => {
   it('signed out: Watch (Home, Discover), then Sign in', () => {
@@ -34,32 +34,32 @@ describe('menuModel: content per viewer', () => {
   it('signed in: Watch, You · @handle (four pages), the account line', () => {
     const model = viewer('/');
     expect(labels(model.watch)).toEqual(['Home', 'Discover']);
-    expect(model.you?.handle).toBe('margaux');
+    expect(model.you?.handle).toBe('avery');
     expect(model.you?.items).toEqual([
       {
         current: false,
-        href: '/u/margaux',
+        href: '/u/avery',
         id: 'overview',
         kind: 'link',
         label: 'Overview',
       },
       {
         current: false,
-        href: '/u/margaux/library',
+        href: '/u/avery/library',
         id: 'library',
         kind: 'link',
         label: 'Library',
       },
       {
         current: false,
-        href: '/u/margaux/history',
+        href: '/u/avery/history',
         id: 'history',
         kind: 'link',
         label: 'History',
       },
       {
         current: false,
-        href: '/u/margaux/stats/2026',
+        href: '/u/avery/stats/2026',
         id: 'stats',
         kind: 'link',
         label: 'Stats',
@@ -97,15 +97,15 @@ describe('menuModel: the current page', () => {
     ['/', ['Home']],
     ['/discover', ['Discover']],
     ['/discover/new', ['Discover']],
-    ['/u/margaux', ['Overview']],
-    ['/u/margaux/', ['Overview']],
+    ['/u/avery', ['Overview']],
+    ['/u/avery/', ['Overview']],
     // the calendar and Circle are the profile's own tabs, not the menu's
-    ['/u/margaux/calendar', []],
-    ['/u/margaux/library', ['Library']],
-    ['/u/margaux/library/watchlist', ['Library']],
-    ['/u/margaux/history', ['History']],
-    ['/u/margaux/stats/2024', ['Stats']],
-    ['/u/Margaux/library', ['Library']],
+    ['/u/avery/calendar', []],
+    ['/u/avery/library', ['Library']],
+    ['/u/avery/library/watchlist', ['Library']],
+    ['/u/avery/history', ['History']],
+    ['/u/avery/stats/2024', ['Stats']],
+    ['/u/Avery/library', ['Library']],
     ['/settings', ['Settings']],
     ['/settings/connected-apps', ['Settings']],
   ])('%s marks %j', (pathname, expected) => {
@@ -116,8 +116,8 @@ describe('menuModel: the current page', () => {
     '/1396/breaking-bad',
     '/discovery',
     '/genre/crime',
-    '/u/margaux/circle',
-    '/u/margauxx/library',
+    '/u/avery/circle',
+    '/u/averyx/library',
     '/u/someone-else',
     '/u/someone-else/library',
     '/settingsx',

@@ -16,9 +16,9 @@ const WIDEST_GENERATED = 'honorable-hummingbird-000';
 const COMPACT_AT_390 = 390 - 32 - 12 - 105;
 
 describe('handleEm', () => {
-  it('keeps short handles at 48px, as the column allows (@ryanllester, @dmbhaggis)', () => {
-    expect(sizeIn300('ryanllester')).toBe(48);
-    expect(sizeIn300('dmbhaggis')).toBe(48);
+  it('keeps short handles at 48px, as the column allows (@lowtidefan, @harbourcat)', () => {
+    expect(sizeIn300('lowtidefan')).toBe(48);
+    expect(sizeIn300('harbourcat')).toBe(48);
   });
 
   it('shrinks a handle full of wide letters further than an average one', () => {

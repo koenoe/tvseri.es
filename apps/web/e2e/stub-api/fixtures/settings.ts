@@ -81,7 +81,7 @@ const isOurs = (request: StubRequest): boolean => {
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Usernames the stub treats as taken by someone else. */
-const TAKEN = new Set(['admin', 'settings', 'tvseries', 'margaux']);
+const TAKEN = new Set(['admin', 'settings', 'tvseries', 'avery']);
 
 const isTaken = (username: string, selfId: string): boolean =>
   TAKEN.has(username) ||

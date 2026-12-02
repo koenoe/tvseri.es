@@ -4,13 +4,13 @@ import { readDisplayUsername } from './displayUsername';
 
 describe('readDisplayUsername', () => {
   it('reads the username from the display cookie', () => {
-    expect(readDisplayUsername('__tvseries_user=margaux')).toBe('margaux');
+    expect(readDisplayUsername('__tvseries_user=avery')).toBe('avery');
   });
 
   it('finds it among other cookies', () => {
     expect(
-      readDisplayUsername('theme=dark; __tvseries_user=margaux; other=1'),
-    ).toBe('margaux');
+      readDisplayUsername('theme=dark; __tvseries_user=avery; other=1'),
+    ).toBe('avery');
   });
 
   it('decodes a URL-encoded value', () => {

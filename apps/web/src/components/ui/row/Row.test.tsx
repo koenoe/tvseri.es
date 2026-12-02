@@ -56,9 +56,7 @@ describe('Row (server markup)', () => {
     const root = serverRender(
       renderToStaticMarkup(
         <Row
-          actions={
-            <RowLink href="/u/margaux/watchlist" label="All 42 series" />
-          }
+          actions={<RowLink href="/u/avery/watchlist" label="All 42 series" />}
           count={42}
           id="watchlist"
           subtitle="Shows you saved for later"
@@ -70,7 +68,7 @@ describe('Row (server markup)', () => {
     );
     expect(root.textContent).toContain('42');
     expect(root.textContent).toContain('Shows you saved for later');
-    const seeAll = root.querySelector('a[href="/u/margaux/watchlist"]')!;
+    const seeAll = root.querySelector('a[href="/u/avery/watchlist"]')!;
     expect(seeAll.textContent).toBe('All 42 series');
   });
 

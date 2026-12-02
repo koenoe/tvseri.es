@@ -29,14 +29,14 @@ beforeEach(() => {
 
 describe('POST /api/connections/:service/link/check', () => {
   it('passes the code’s account through', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ ok: true, username: 'jemoeder' });
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, username: 'nightowl' });
     const response = await POST(request(), NETFLIX);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, username: 'jemoeder' });
+    expect(await response.json()).toEqual({ ok: true, username: 'nightowl' });
   });
 
   it('forwards the code and the client’s address, never one the body claims', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ ok: true, username: 'jemoeder' });
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, username: 'nightowl' });
     await POST(
       request({ ...BODY, address: '1.2.3.4' }, '203.0.113.5, 10.0.0.1'),
       NETFLIX,

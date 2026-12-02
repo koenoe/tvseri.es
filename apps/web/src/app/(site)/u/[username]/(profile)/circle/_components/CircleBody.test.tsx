@@ -47,12 +47,12 @@ describe('your own Circle', () => {
       <OwnerCircle
         people={people({
           followers: [row('wren', { following: false, followsYou: true })],
-          following: [row('rowan'), row('margaux'), row('merelr')],
+          following: [row('rowan'), row('avery'), row('quinn')],
         })}
       />,
     );
     const following = screen.getByRole('region', { name: 'You follow' });
-    expect(names(following)).toEqual(['rowan', 'margaux', 'merelr']);
+    expect(names(following)).toEqual(['rowan', 'avery', 'quinn']);
     expect(following.textContent).toContain('8');
     const followers = screen.getByRole('region', { name: 'Follows you' });
     expect(names(followers)).toEqual(['wren']);
@@ -164,7 +164,7 @@ describe('someone else’s Circle', () => {
           following: {
             items: [
               person('alex', { isMe: true }),
-              person('margaux', { isFollower: true, isFollowing: true }),
+              person('avery', { isFollower: true, isFollowing: true }),
             ],
             nextCursor: null,
           },
@@ -173,7 +173,7 @@ describe('someone else’s Circle', () => {
       />,
     );
     const follows = screen.getByRole('region', { name: 'rowan follows' });
-    expect(names(follows)).toEqual(['alex', 'margaux']);
+    expect(names(follows)).toEqual(['alex', 'avery']);
     expect(follows.textContent).toContain('2');
     const followers = screen.getByRole('region', { name: 'Follows rowan' });
     expect(names(followers)).toEqual(['alex']);

@@ -194,7 +194,7 @@ function Bleed({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 const WATCHLIST_LINK = (
-  <RowLink href="/u/margaux/watchlist" label="All 42 series" />
+  <RowLink href="/u/avery/watchlist" label="All 42 series" />
 );
 
 export default function RowSection() {

@@ -183,11 +183,11 @@ describe('the consent screen’s account line', () => {
     expect(line()?.textContent).toBe('Checking the code…');
     expect(continueButton()?.disabled).toBe(true);
 
-    answer({ ok: true, username: '<i>jemoeder</i>' });
+    answer({ ok: true, username: '<i>nightowl</i>' });
     await settle();
-    expect(line()?.textContent).toBe('Links to <i>jemoeder</i> on tvseri.es');
+    expect(line()?.textContent).toBe('Links to <i>nightowl</i> on tvseri.es');
     expect(line()?.querySelector('i')).toBeNull();
-    expect(line()?.querySelector('b')?.textContent).toBe('<i>jemoeder</i>');
+    expect(line()?.querySelector('b')?.textContent).toBe('<i>nightowl</i>');
     expect(continueButton()?.disabled).toBe(false);
   });
 
@@ -239,7 +239,7 @@ describe('the consent screen’s account line', () => {
   });
 
   it('clears the line when the code is no longer full', async () => {
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     type('4829');
     await settle();
     type('482');
@@ -261,7 +261,7 @@ describe('the consent screen’s account line', () => {
   });
 
   it('turns Continue off when the link finds the code gone after its check', async () => {
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     type('6666');
     await settle();
     linkReply = { ok: false, reason: 'bad-code' };
@@ -294,9 +294,9 @@ describe('the consent screen’s account line', () => {
       type: 'check',
     });
     expect(continueButton()?.disabled).toBe(true);
-    answer({ ok: true, username: 'jemoeder' });
+    answer({ ok: true, username: 'nightowl' });
     await settle();
-    expect(line()?.textContent).toBe('Links to jemoeder on tvseri.es');
+    expect(line()?.textContent).toBe('Links to nightowl on tvseri.es');
     expect(continueButton()?.disabled).toBe(false);
   });
 });
@@ -331,7 +331,7 @@ describe('a check that can’t reach the site', () => {
     expect(retry()?.hidden).toBe(false);
     expect(continueButton()?.disabled).toBe(true);
 
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     sendMessage.mockClear();
     retry()?.click();
     await settle();
@@ -340,7 +340,7 @@ describe('a check that can’t reach the site', () => {
       service: 'netflix',
       type: 'check',
     });
-    expect(line()?.textContent).toBe('Links to jemoeder on tvseri.es');
+    expect(line()?.textContent).toBe('Links to nightowl on tvseri.es');
     expect(retry()?.hidden).toBe(true);
     expect(document.activeElement).toBe(input());
     expect(continueButton()?.disabled).toBe(false);
@@ -408,7 +408,7 @@ describe('the link’s outcome', () => {
   });
 
   it('says a failure it showed itself only then', async () => {
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     type('4321');
     await settle();
     linkReply = { ok: false, reason: 'signed-out' };
@@ -434,7 +434,7 @@ describe('the link’s outcome', () => {
     'lets Continue go again on the same code after %s',
     async (reason, text) => {
       await reopen();
-      checkReply = async () => ({ ok: true, username: 'jemoeder' });
+      checkReply = async () => ({ ok: true, username: 'nightowl' });
       type('2460');
       await settle();
       linkReply = { ok: false, reason };
@@ -444,7 +444,7 @@ describe('the link’s outcome', () => {
       expect(note()).toBe(text);
       expect(input()?.value).toBe('2460');
       expect(continueButton()?.disabled).toBe(false);
-      linkReply = { ok: true, profile: 'Koen' };
+      linkReply = { ok: true, profile: 'Alex' };
       sendMessage.mockClear();
       continueButton()?.click();
       await settle();
@@ -454,7 +454,7 @@ describe('the link’s outcome', () => {
         code: '2460',
         service: 'netflix',
         type: 'link',
-        username: 'jemoeder',
+        username: 'nightowl',
       });
       expect(done()?.hidden).toBe(false);
       session.data.delete('failed:netflix');
@@ -465,14 +465,14 @@ describe('the link’s outcome', () => {
   const linkSiteRequest = async (code: string) => {
     const pending = { at: Date.now(), code, service: 'netflix' };
     session.data.set('pending', pending);
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     for (const listener of storageListeners) {
       listener({ pending: { newValue: pending } }, 'session');
     }
     await settle();
     await settle();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    linkReply = { ok: true, profile: 'Koen' };
+    linkReply = { ok: true, profile: 'Alex' };
     continueButton()?.click();
     await vi.advanceTimersByTimeAsync(0);
     // The worker drops the request it linked
@@ -515,7 +515,7 @@ describe('the link’s outcome', () => {
     local.data.set('service', 'netflix');
     const pending = { at: Date.now(), code: '2469', service: 'netflix' };
     session.data.set('pending', pending);
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     for (const listener of storageListeners) {
       listener({ pending: { newValue: pending } }, 'session');
     }
@@ -523,7 +523,7 @@ describe('the link’s outcome', () => {
     await settle();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      linkReply = { ok: true, profile: 'Koen' };
+      linkReply = { ok: true, profile: 'Alex' };
       document.dispatchEvent(new Event('keydown'));
       continueButton()?.click();
       await vi.advanceTimersByTimeAsync(0);
@@ -563,12 +563,12 @@ describe('the link’s outcome', () => {
 
   it('stays on the done screen after a code typed by hand', async () => {
     await reopen();
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     type('2472');
     await settle();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      linkReply = { ok: true, profile: 'Koen' };
+      linkReply = { ok: true, profile: 'Alex' };
       continueButton()?.click();
       await vi.advanceTimersByTimeAsync(5000);
       expect(done()?.hidden).toBe(false);
@@ -585,7 +585,7 @@ describe('Cancel', () => {
   it('declines the site’s request and closes the popup', async () => {
     const pending = { at: Date.now(), code: '1357', service: 'netflix' };
     session.data.set('pending', pending);
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     for (const listener of storageListeners) {
       listener({ pending: { newValue: pending } }, 'session');
     }
@@ -643,7 +643,7 @@ describe('the site’s Cancel', () => {
   const handOver = async (code: string) => {
     const pending = { at: Date.now(), code, service: 'netflix' };
     session.data.set('pending', pending);
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     for (const listener of storageListeners) {
       listener({ pending: { newValue: pending } }, 'session');
     }
@@ -718,7 +718,7 @@ describe('a site request’s code running out', () => {
         service: 'netflix',
       };
       session.data.set('pending', pending);
-      checkReply = async () => ({ ok: true, username: 'jemoeder' });
+      checkReply = async () => ({ ok: true, username: 'nightowl' });
       for (const listener of storageListeners) {
         listener({ pending: { newValue: pending } }, 'session');
       }
@@ -748,7 +748,7 @@ describe('while it links', () => {
     const cancel = () => document.querySelector<HTMLButtonElement>('#cancel');
     // The test before ends on the done screen
     await reopen();
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     type('1360');
     await settle();
     let answer: (reply: Reply) => void = () => undefined;
@@ -814,7 +814,7 @@ describe('a Sync now from the site', () => {
   };
 
   it('asks to sync, not to connect, when it needs Continue', async () => {
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     const pending = await arrive({ sync: true });
     expect(title()).toBe('Sync Disney+?');
     expect(sentence()).toBe(
@@ -836,20 +836,20 @@ describe('a Sync now from the site', () => {
     const pending = await arrive({
       quiet: true,
       sync: true,
-      username: 'jemoeder',
+      username: 'nightowl',
     });
     expect(sentence()).toBe(
       'Syncing it to tvseri.es now. Your Disney+ sign-in is renewed in one of its tabs, and tvseri.es gets one that lasts a few hours, encrypted; yours stays in this browser.',
     );
     expect(title()).toBe('Syncing Disney+');
-    expect(line()?.textContent).toBe('Links to jemoeder on tvseri.es');
+    expect(line()?.textContent).toBe('Links to nightowl on tvseri.es');
     expect(continueButton()?.textContent).toBe('Syncing…');
     // Joined, never checked again: the worker checked the account
     expect(sendMessage).toHaveBeenCalledWith({
       code: '5151',
       service: 'disney',
       type: 'link',
-      username: 'jemoeder',
+      username: 'nightowl',
     });
     expect(sendMessage).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'check' }),
@@ -858,11 +858,11 @@ describe('a Sync now from the site', () => {
     await leave(pending);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      answer({ ok: true, profile: 'Koen' });
+      answer({ ok: true, profile: 'Alex' });
       await vi.advanceTimersByTimeAsync(0);
       expect(title()).toBe('Disney+ is syncing');
       expect(done()?.textContent).toContain(
-        'Koen’s history is syncing to tvseri.es. Follow it on its card there.',
+        'Alex’s history is syncing to tvseri.es. Follow it on its card there.',
       );
       await vi.advanceTimersByTimeAsync(20_000);
       expect(close).toHaveBeenCalledOnce();
@@ -873,7 +873,7 @@ describe('a Sync now from the site', () => {
   });
 
   it('asks for Continue, saying why, when a sync without it fails', async () => {
-    checkReply = async () => ({ ok: true, username: 'jemoeder' });
+    checkReply = async () => ({ ok: true, username: 'nightowl' });
     sendMessage.mockImplementationOnce(async () => {
       // The worker asks for Continue after all, then answers
       session.data.set('pending', {
@@ -889,7 +889,7 @@ describe('a Sync now from the site', () => {
       code: '5252',
       quiet: true,
       sync: true,
-      username: 'jemoeder',
+      username: 'nightowl',
     });
     await settle();
     expect(title()).toBe('Sync Disney+?');

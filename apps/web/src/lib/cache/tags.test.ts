@@ -88,7 +88,7 @@ describe('cache tags', () => {
       stats: tags.stats('u1'),
       themeSpotlight: tags.themeSpotlight('heist'),
       user: tags.user('u1'),
-      username: tags.username('koen'),
+      username: tags.username('alex'),
       whereToStart: tags.whereToStart('genre', 'drama'),
     }).toEqual({
       countryNew: 'country-new:kr',
@@ -114,7 +114,7 @@ describe('cache tags', () => {
       stats: 'stats:u1',
       themeSpotlight: 'theme:heist:spotlight',
       user: 'user:u1',
-      username: 'username:koen',
+      username: 'username:alex',
       whereToStart: 'where-to-start:genre:drama',
     });
   });

@@ -17,7 +17,7 @@ test.describe('sign-in errors', () => {
     await instant(
       page,
       async () => {
-        await page.goto('/sign-in/error?returnTo=%2Fu%2Fmargaux');
+        await page.goto('/sign-in/error?returnTo=%2Fu%2Favery');
         await expect(
           page.getByRole('heading', { name: 'Sign-in broke on our side.' }),
         ).toBeVisible();
@@ -30,7 +30,7 @@ test.describe('sign-in errors', () => {
     );
     await expect(page.getByRole('link', { name: 'Try again' })).toHaveAttribute(
       'href',
-      '/api/auth/login?returnTo=%2Fu%2Fmargaux',
+      '/api/auth/login?returnTo=%2Fu%2Favery',
       { timeout: afterRelease() },
     );
   });

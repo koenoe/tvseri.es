@@ -50,8 +50,8 @@ describe('GET /api/me/username-check', () => {
   });
 
   it('is taken when somebody else has it, available when it is the viewer', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({ id: 'u-margaux' });
-    expect(await (await check('margaux')).json()).toEqual({ status: 'taken' });
+    vi.mocked(apiFetch).mockResolvedValueOnce({ id: 'u-avery' });
+    expect(await (await check('avery')).json()).toEqual({ status: 'taken' });
 
     vi.mocked(apiFetch).mockResolvedValueOnce({ id: 'u-rae' });
     expect(await (await check('rae')).json()).toEqual({ status: 'available' });

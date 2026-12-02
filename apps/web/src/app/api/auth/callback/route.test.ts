@@ -22,7 +22,7 @@ vi.mock('@/auth/me', () => me);
 
 const STARTED_AT = Date.parse('2026-11-13T10:00:00Z');
 const LOGIN = JSON.stringify({
-  returnTo: '/u/margaux',
+  returnTo: '/u/avery',
   startedAt: STARTED_AT,
   state: 'state-1',
   verifier: 'verifier-1',
@@ -30,7 +30,7 @@ const LOGIN = JSON.stringify({
 
 const signedIn = (createdAt: string) => ({
   kind: 'user' as const,
-  user: { createdAt, id: 'user-1', role: 'user', username: 'margaux' },
+  user: { createdAt, id: 'user-1', role: 'user', username: 'avery' },
 });
 
 const callback = (query: string) =>
@@ -64,7 +64,7 @@ describe('GET /api/auth/callback', () => {
       'verifier-1',
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('/u/margaux');
+    expect(res.headers.get('location')).toBe('/u/avery');
     const session = lastWrite('__tvseries_session');
     expect(await decryptToken(session?.value ?? '')).toMatchObject({
       accessToken: 'access-1',
@@ -72,7 +72,7 @@ describe('GET /api/auth/callback', () => {
     });
     // The header's display cookie comes from the same /me (one per sign-in)
     expect(me.checkUser).toHaveBeenCalledWith('access-1');
-    expect(lastWrite('__tvseries_user')?.value).toBe('margaux');
+    expect(lastWrite('__tvseries_user')?.value).toBe('avery');
     // Unreadable to scripts and never sent on cross-site requests
     expect(session?.options).toMatchObject({
       httpOnly: true,
@@ -89,7 +89,7 @@ describe('GET /api/auth/callback', () => {
 
     const res = await callback('?code=code-1&state=state-1');
 
-    expect(res.headers.get('location')).toBe('/u/margaux');
+    expect(res.headers.get('location')).toBe('/u/avery');
     const welcome = lastWrite('__tvseries_welcome');
     expect(welcome?.value).toBe('1');
     expect(welcome?.options).toMatchObject({ httpOnly: false, path: '/' });
@@ -100,7 +100,7 @@ describe('GET /api/auth/callback', () => {
 
     const res = await callback('?code=code-1&state=state-1');
 
-    expect(res.headers.get('location')).toBe('/u/margaux');
+    expect(res.headers.get('location')).toBe('/u/avery');
     expect(lastWrite('__tvseries_session')?.value).toBeTruthy();
     expect(lastWrite('__tvseries_welcome')).toBeUndefined();
     // The display cookie left by another account goes with the old session
@@ -129,7 +129,7 @@ describe('GET /api/auth/callback', () => {
       expect(authClient.exchange).not.toHaveBeenCalled();
       // The new login keeps where the first one was going
       const login = JSON.parse(lastWrite('__tvseries_login')?.value ?? '{}');
-      expect(login).toMatchObject({ returnTo: '/u/margaux', state: 'state-2' });
+      expect(login).toMatchObject({ returnTo: '/u/avery', state: 'state-2' });
     },
   );
 
@@ -161,7 +161,7 @@ describe('GET /api/auth/callback', () => {
 
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe(
-      '/sign-in/error?returnTo=%2Fu%2Fmargaux',
+      '/sign-in/error?returnTo=%2Fu%2Favery',
     );
     expect(res.headers.get('content-type')).toBeNull();
     expect(lastWrite('__tvseries_login')?.value).toBe('');
@@ -173,7 +173,7 @@ describe('GET /api/auth/callback', () => {
     const res = await callback('?code=code-1&state=state-1');
 
     expect(res.headers.get('location')).toBe(
-      '/sign-in/error?returnTo=%2Fu%2Fmargaux',
+      '/sign-in/error?returnTo=%2Fu%2Favery',
     );
     expect(lastWrite('__tvseries_session')).toBeUndefined();
   });
@@ -184,7 +184,7 @@ describe('GET /api/auth/callback', () => {
     const res = await callback('?code=code-1&state=state-1');
 
     expect(res.headers.get('location')).toBe(
-      '/sign-in/error?returnTo=%2Fu%2Fmargaux',
+      '/sign-in/error?returnTo=%2Fu%2Favery',
     );
   });
 

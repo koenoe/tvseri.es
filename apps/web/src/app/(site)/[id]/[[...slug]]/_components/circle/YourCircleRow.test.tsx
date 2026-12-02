@@ -58,9 +58,9 @@ const person = (
 });
 
 const FOUR = [
-  person('mara', 'loves'),
-  person('tom', 'watching', 'very-high'),
-  person('ines', 'finished', 'high'),
+  person('sable', 'loves'),
+  person('ellis', 'watching', 'very-high'),
+  person('piper', 'finished', 'high'),
   person('olu', 'wants', 'medium'),
 ];
 
@@ -69,15 +69,15 @@ const circle = () => screen.getByRole('group', { name: 'Your circle' });
 describe.each(['line', 'card'] as const)('the %s', (variant) => {
   it('names the closest matches with what they do, each linking to their profile', () => {
     render(<YourCircleRow people={FOUR} variant={variant} />);
-    const mara = within(circle()).getByRole('link', { name: 'mara' });
-    expect(mara.getAttribute('href')).toBe('/u/mara');
-    expect(within(circle()).getByRole('link', { name: 'tom' })).toBeTruthy();
-    expect(circle().textContent).toContain('mara, Super match, loves it');
+    const sable = within(circle()).getByRole('link', { name: 'sable' });
+    expect(sable.getAttribute('href')).toBe('/u/sable');
+    expect(within(circle()).getByRole('link', { name: 'ellis' })).toBeTruthy();
+    expect(circle().textContent).toContain('sable, Super match, loves it');
     expect(circle().textContent).toContain(
-      'tom, Very high match, is watching it',
+      'ellis, Very high match, is watching it',
     );
-    // ines and olu are in the +N
-    expect(within(circle()).queryByRole('link', { name: 'ines' })).toBeNull();
+    // piper and olu are in the +N
+    expect(within(circle()).queryByRole('link', { name: 'piper' })).toBeNull();
   });
 
   it('opens the sheet from "+N in your circle", counting the rest for both widths', () => {
@@ -90,7 +90,7 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
 
   it('has no opener where everyone is named', () => {
     render(
-      <YourCircleRow people={[person('mara', 'loves')]} variant={variant} />,
+      <YourCircleRow people={[person('sable', 'loves')]} variant={variant} />,
     );
     expect(within(circle()).queryByRole('button')).toBeNull();
   });
@@ -133,18 +133,18 @@ describe('the sheet', () => {
     ).toEqual(['Loves it', 'Watching', 'Finished', 'Wants to watch']);
     const rows = within(sheet).getAllByRole('listitem');
     expect(rows.map((row) => row.getAttribute('data-person'))).toEqual([
-      'mara',
-      'tom',
-      'ines',
+      'sable',
+      'ellis',
+      'piper',
       'olu',
     ]);
-    const ines = rows[2] as HTMLElement;
+    const piper = rows[2] as HTMLElement;
     expect(
-      within(ines).getByRole('link', { name: 'ines' }).getAttribute('href'),
-    ).toBe('/u/ines');
-    expect(ines.textContent).toContain('61 shared series');
-    expect(ines.textContent).toContain('High match');
-    expect(ines.textContent).toContain('Finished');
+      within(piper).getByRole('link', { name: 'piper' }).getAttribute('href'),
+    ).toBe('/u/piper');
+    expect(piper.textContent).toContain('61 shared series');
+    expect(piper.textContent).toContain('High match');
+    expect(piper.textContent).toContain('Finished');
     // everyone here is followed: no Follow button
     expect(within(sheet).queryByRole('button', { name: /follow/i })).toBeNull();
 

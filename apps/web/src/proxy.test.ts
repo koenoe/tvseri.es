@@ -10,20 +10,20 @@ const authClient = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('./auth/client', () => ({ getAuthClient: () => authClient }));
 
 const SESSION = { [SESSION_COOKIE_NAME]: 'x' };
-const DISPLAY = { [USER_DISPLAY_COOKIE_NAME]: 'margaux' };
+const DISPLAY = { [USER_DISPLAY_COOKIE_NAME]: 'avery' };
 const PREFETCH = { 'next-router-prefetch': '1' };
 
 describe('proxy matcher', () => {
   it.each([
     // Protected user API: always, so logged-out callers get a 401
-    ['/api/u/margaux/watched', {}, {}, true],
-    ['/api/u/margaux/watched', SESSION, PREFETCH, true],
+    ['/api/u/avery/watched', {}, {}, true],
+    ['/api/u/avery/watched', SESSION, PREFETCH, true],
     ['/api/me/library-ids', {}, {}, true],
     ['/api/admin/series/1396/images', {}, {}, true],
     // Pages: only with a session or display cookie
     ['/', {}, {}, false],
     ['/1396/breaking-bad', SESSION, {}, true],
-    ['/u/margaux/stats/2025', DISPLAY, {}, true],
+    ['/u/avery/stats/2025', DISPLAY, {}, true],
     // ...and never for prefetches
     ['/1396/breaking-bad', SESSION, PREFETCH, false],
     ['/1396/breaking-bad', SESSION, { purpose: 'prefetch' }, false],
@@ -93,7 +93,7 @@ describe('proxy', () => {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: 'user-1',
           role: 'user',
-          username: 'margaux',
+          username: 'avery',
           version: 1,
         }),
       ),
@@ -101,7 +101,7 @@ describe('proxy', () => {
   });
 
   it('answers 401 on a protected API route without a session', async () => {
-    const res = await proxy(request('/api/u/margaux/watched', DISPLAY));
+    const res = await proxy(request('/api/u/avery/watched', DISPLAY));
 
     expect(res.status).toBe(401);
     expect(res.cookies.get(USER_DISPLAY_COOKIE_NAME)?.value).toBe('');
@@ -124,7 +124,7 @@ describe('proxy', () => {
 
     expect(res.cookies.get(USER_DISPLAY_COOKIE_NAME)).toMatchObject({
       httpOnly: false,
-      value: 'margaux',
+      value: 'avery',
     });
     expect(fetch).toHaveBeenCalledOnce();
   });
@@ -158,7 +158,7 @@ describe('proxy', () => {
     expect(newCookie).toMatchObject({ httpOnly: true, maxAge: 31536000 });
     expect(newCookie?.value).not.toBe('');
     // A refresh asks /me once: the user still exists, the name is current
-    expect(res.cookies.get(USER_DISPLAY_COOKIE_NAME)?.value).toBe('margaux');
+    expect(res.cookies.get(USER_DISPLAY_COOKIE_NAME)?.value).toBe('avery');
     expect(fetch).toHaveBeenCalledOnce();
     // The route sees the new cookie in its request
     expect(res.headers.get('x-middleware-request-cookie')).toContain(
@@ -208,7 +208,7 @@ describe('proxy', () => {
     );
 
     expect(res.cookies.get(SESSION_COOKIE_NAME)?.value).not.toBe('');
-    expect(res.cookies.get(USER_DISPLAY_COOKIE_NAME)?.value).toBe('margaux');
+    expect(res.cookies.get(USER_DISPLAY_COOKIE_NAME)?.value).toBe('avery');
   });
 });
 
@@ -390,7 +390,7 @@ describe('proxy without auth secrets (a local server)', () => {
   });
 
   it('still answers 401 on a protected API route', async () => {
-    const res = await proxy(request('/api/u/margaux/watched', SESSION));
+    const res = await proxy(request('/api/u/avery/watched', SESSION));
     expect(res.status).toBe(401);
   });
 

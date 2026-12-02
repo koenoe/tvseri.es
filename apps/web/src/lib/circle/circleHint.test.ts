@@ -61,7 +61,7 @@ describe('readCircleHint', () => {
   });
 
   it('is null for another viewer, another version, a broken entry or none', () => {
-    expect(readCircleHint(stored(hint()), 'mara')).toBeNull();
+    expect(readCircleHint(stored(hint()), 'sable')).toBeNull();
     expect(readCircleHint(stored(hint({ v: 0 })), 'kit')).toBeNull();
     expect(readCircleHint(stored(hint({ ids: 'x' })), 'kit')).toBeNull();
     expect(
@@ -83,7 +83,7 @@ describe('refreshCircleHint', () => {
   it('fetches the ids again once the hint is as old as the snapshot, or there is none', async () => {
     for (const storage of [
       stored(hint({ t: NOW - TTL_MS })),
-      stored(hint({ u: 'mara' })),
+      stored(hint({ u: 'sable' })),
       memoryStorage(),
     ]) {
       const fetchIds = vi.fn().mockResolvedValue([5, 6]);
@@ -138,7 +138,7 @@ describe('correctCircleHint', () => {
     const setItem = vi.spyOn(storage, 'setItem');
     correctCircleHint(storage, 'kit', 1, true);
     correctCircleHint(storage, 'kit', 9, false);
-    correctCircleHint(storage, 'mara', 9, true);
+    correctCircleHint(storage, 'sable', 9, true);
     expect(setItem).not.toHaveBeenCalled();
     expect(() => correctCircleHint(blocked, 'kit', 9, true)).not.toThrow();
   });

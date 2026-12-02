@@ -174,11 +174,11 @@ describe('decide', () => {
 
 describe('isProtectedApiPath', () => {
   it.each([
-    '/api/u/margaux',
-    '/api/u/margaux/',
-    '/api/u/margaux/watched',
-    '/api/u/margaux/list/watchlist',
-    '/api/u/margaux/stats/2024',
+    '/api/u/avery',
+    '/api/u/avery/',
+    '/api/u/avery/watched',
+    '/api/u/avery/list/watchlist',
+    '/api/u/avery/stats/2024',
     '/api/me/library-ids',
     '/api/me/series/1396',
     '/api/admin/series/1396/images',
@@ -189,9 +189,9 @@ describe('isProtectedApiPath', () => {
   it.each([
     '/api/u',
     '/api/u/',
-    '/api/user/margaux',
+    '/api/user/avery',
     '/api/tv/1396',
-    '/u/margaux',
+    '/u/avery',
     '/api/media/1',
     '/api/administrator',
   ])('leaves %s alone', (path) => {
@@ -204,7 +204,7 @@ describe('afterUserCheck', () => {
     createdAt: '2024-01-01T00:00:00.000Z',
     id: 'user-1',
     role: 'user' as const,
-    username: 'margaux',
+    username: 'avery',
     version: 1,
   };
 
@@ -220,9 +220,9 @@ describe('afterUserCheck', () => {
     ['valid', true],
     ['refreshed', true],
   ] as const)('signs a gone user out (%s, protected API %s)', (state, api) => {
-    const decision = decide(STATES[state], facts(api, 'margaux'));
+    const decision = decide(STATES[state], facts(api, 'avery'));
     expect(
-      afterUserCheck(decision, { kind: 'gone' }, facts(api, 'margaux')),
+      afterUserCheck(decision, { kind: 'gone' }, facts(api, 'avery')),
     ).toEqual({
       decision: {
         display: 'delete',
@@ -237,12 +237,12 @@ describe('afterUserCheck', () => {
     const decision = decide(STATES.refreshed, facts(false, 'old-name'));
     expect(
       afterUserCheck(decision, { kind: 'user', user: USER }, facts(false)),
-    ).toEqual({ decision, username: 'margaux' });
+    ).toEqual({ decision, username: 'avery' });
   });
 
   // An outage never ends a session: everything stays as it was
   it.each([
-    ['refreshed', 'margaux'],
+    ['refreshed', 'avery'],
     ['valid', undefined],
   ] as const)(
     'keeps the session when /me cannot answer (%s)',

@@ -6,7 +6,7 @@ const USER = {
   createdAt: '2024-01-01T00:00:00.000Z',
   id: 'user-1',
   role: 'user',
-  username: 'margaux',
+  username: 'avery',
   version: 1,
 };
 
@@ -37,9 +37,9 @@ describe('fetchMe', () => {
   // The slug rule on usernames is for writes: a stored username from
   // before it must not sign its owner out.
   it('accepts a stored username that predates the slug rule', async () => {
-    meResponds({ ...USER, username: 'Margaux_R' });
+    meResponds({ ...USER, username: 'Avery_R' });
     await expect(fetchMe('access-1')).resolves.toMatchObject({
-      username: 'Margaux_R',
+      username: 'Avery_R',
     });
   });
 });

@@ -46,9 +46,9 @@ describe('toRouteTemplate', () => {
     ['/person/17419', '/person/[id]/[[...slug]]'],
     ['/genre/drama', '/genre/[slug]'],
     ['/settings/connected-apps', '/settings/connected-apps'],
-    ['/u/margaux', '/u/[username]'],
-    ['/u/margaux/library/watchlist', '/u/[username]/library/watchlist'],
-    ['/u/margaux/stats/2025', '/u/[username]/stats/[year]'],
+    ['/u/avery', '/u/[username]'],
+    ['/u/avery/library/watchlist', '/u/[username]/library/watchlist'],
+    ['/u/avery/stats/2025', '/u/[username]/stats/[year]'],
   ])('maps %s to %s', (pathname, expected) => {
     expect(toRouteTemplate(pathname)).toBe(expected);
   });
@@ -58,14 +58,12 @@ describe('toRouteTemplate', () => {
     expect(toRouteTemplate('/settings/profile')).toBe('/settings/profile');
   });
 
-  it.each([
-    '/u',
-    '/u/margaux/unknown',
-    '/settings/nope/deeper',
-    '/wp-login.php',
-  ])('labels a page that does not exist as one fixed label: %s', (pathname) => {
-    // The label is stored with every metric: a raw path would hold usernames
-    expect(toRouteTemplate(pathname)).toBe(OTHER_ROUTE);
-    expect(OTHER_ROUTE).toBe('(other)');
-  });
+  it.each(['/u', '/u/avery/unknown', '/settings/nope/deeper', '/wp-login.php'])(
+    'labels a page that does not exist as one fixed label: %s',
+    (pathname) => {
+      // The label is stored with every metric: a raw path would hold usernames
+      expect(toRouteTemplate(pathname)).toBe(OTHER_ROUTE);
+      expect(OTHER_ROUTE).toBe('(other)');
+    },
+  );
 });

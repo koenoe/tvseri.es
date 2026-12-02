@@ -20,26 +20,26 @@ const names = (people: ReadonlyArray<SeriesCirclePerson>) =>
 describe('nameCircle', () => {
   it('names the two closest matches on desktop and one on a phone; +N is everyone else', () => {
     const line = nameCircle([
-      person('mara', 'loves'),
-      person('tom', 'watching'),
-      person('ines', 'finished'),
+      person('sable', 'loves'),
+      person('ellis', 'watching'),
+      person('piper', 'finished'),
       person('olu', 'wants'),
     ]);
-    expect(names(line.named)).toEqual(['mara', 'tom']);
+    expect(names(line.named)).toEqual(['sable', 'ellis']);
     expect(line.rest).toEqual({ desktop: 2, phone: 3 });
   });
 
   it('keeps the taste order across states: a closer match who finished it comes first', () => {
     const line = nameCircle([
-      person('ines', 'finished'),
-      person('mara', 'loves'),
+      person('piper', 'finished'),
+      person('sable', 'loves'),
     ]);
-    expect(names(line.named)).toEqual(['ines', 'mara']);
+    expect(names(line.named)).toEqual(['piper', 'sable']);
   });
 
   it('never names someone who only wants to watch it while anyone has a stronger state', () => {
-    const line = nameCircle([person('olu', 'wants'), person('mara', 'loves')]);
-    expect(names(line.named)).toEqual(['mara']);
+    const line = nameCircle([person('olu', 'wants'), person('sable', 'loves')]);
+    expect(names(line.named)).toEqual(['sable']);
     // olu counts in the +N, at both widths
     expect(line.rest).toEqual({ desktop: 1, phone: 1 });
   });
@@ -56,9 +56,9 @@ describe('nameCircle', () => {
 
   it('has no opener where everyone is named: two people show both on desktop, +1 on a phone', () => {
     expect(
-      nameCircle([person('mara', 'loves'), person('tom', 'watching')]).rest,
+      nameCircle([person('sable', 'loves'), person('ellis', 'watching')]).rest,
     ).toEqual({ desktop: 0, phone: 1 });
-    expect(nameCircle([person('mara', 'loves')]).rest).toEqual({
+    expect(nameCircle([person('sable', 'loves')]).rest).toEqual({
       desktop: 0,
       phone: 0,
     });
@@ -68,22 +68,22 @@ describe('nameCircle', () => {
 describe('circleGroups', () => {
   it('groups the sheet by state, strongest first, closest match first within', () => {
     const groups = circleGroups([
-      person('tom', 'watching'),
+      person('ellis', 'watching'),
       person('olu', 'wants'),
-      person('mara', 'loves'),
+      person('sable', 'loves'),
       person('li', 'watching'),
-      person('ines', 'finished'),
+      person('piper', 'finished'),
     ]);
     expect(groups.map(({ label, people }) => [label, names(people)])).toEqual([
-      ['Loves it', ['mara']],
-      ['Watching', ['tom', 'li']],
-      ['Finished', ['ines']],
+      ['Loves it', ['sable']],
+      ['Watching', ['ellis', 'li']],
+      ['Finished', ['piper']],
       ['Wants to watch', ['olu']],
     ]);
   });
 
   it('leaves out a state nobody has', () => {
-    const groups = circleGroups([person('mara', 'loves')]);
+    const groups = circleGroups([person('sable', 'loves')]);
     expect(groups.map(({ state }) => state)).toEqual(['loves']);
   });
 });

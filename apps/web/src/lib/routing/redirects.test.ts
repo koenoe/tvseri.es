@@ -144,11 +144,11 @@ describe('redirects', () => {
       '/discover',
       '/settings',
       '/settings/connected-apps',
-      '/u/margaux',
-      '/u/margaux/history',
-      '/u/margaux/library',
-      '/u/margaux/library/watchlist',
-      '/u/margaux/circle',
+      '/u/avery',
+      '/u/avery/history',
+      '/u/avery/library',
+      '/u/avery/library/watchlist',
+      '/u/avery/circle',
       '/person/17419',
     ]) {
       expect(resolveRedirect(url)).toBeNull();

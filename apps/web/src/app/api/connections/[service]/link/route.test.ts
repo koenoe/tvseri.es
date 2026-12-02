@@ -34,10 +34,10 @@ beforeEach(() => {
 
 describe('POST /api/connections/:service/link', () => {
   it('passes the API’s success through', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Alex' });
     const response = await POST(request(), NETFLIX);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, profile: 'Koen' });
+    expect(await response.json()).toEqual({ ok: true, profile: 'Alex' });
   });
 
   it('is a 404 for a service it can’t connect, without calling the API', async () => {
@@ -47,7 +47,7 @@ describe('POST /api/connections/:service/link', () => {
   });
 
   it('forwards to the service’s own link route', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Alex' });
     await POST(request(), NETFLIX);
     expect(apiFetch).toHaveBeenCalledWith(
       '/connections/:service/link',
@@ -56,7 +56,7 @@ describe('POST /api/connections/:service/link', () => {
   });
 
   it('sends the client’s address along, never one the body claims', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Alex' });
     await POST(
       request({ ...BODY, address: '1.2.3.4' }, '203.0.113.5, 10.0.0.1'),
       NETFLIX,
@@ -70,7 +70,7 @@ describe('POST /api/connections/:service/link', () => {
   });
 
   it('forwards only the parsed fields: unknown keys and unfit cookies stay behind', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Alex' });
     const fit = {
       domain: '.netflix.com',
       expiresDate: null,
@@ -103,7 +103,7 @@ describe('POST /api/connections/:service/link', () => {
 
   // Disney+ keeps its sign-in in the site's storage: the jar comes empty
   it('forwards a session read from the site’s storage to Disney+’s route', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Koen' });
+    vi.mocked(apiFetch).mockResolvedValue({ ok: true, profile: 'Alex' });
     // What the extension's renewal in a disneyplus.com tab hands over
     const storage = {
       accessToken: 'eyJaccess',

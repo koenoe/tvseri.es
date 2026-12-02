@@ -119,11 +119,11 @@ describe('a row on your own Circle', () => {
 const person = (overrides: Partial<FollowItem>): FollowItem => ({
   followerCount: 1,
   followingCount: 2,
-  id: 'u-margaux',
+  id: 'u-avery',
   isFollower: true,
   isFollowing: true,
   isMe: false,
-  username: 'margaux',
+  username: 'avery',
   watching: { seriesId: 7, slug: 'borgen', title: 'Borgen' },
   ...overrides,
 });

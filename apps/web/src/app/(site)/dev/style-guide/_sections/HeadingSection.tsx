@@ -1,5 +1,6 @@
 import HeadLink from '@/app/(site)/u/[username]/(profile)/_components/blocks/HeadLink';
-import ClampedText, { type ClampFit } from '@/components/ui/fold/ClampedText';
+import ClampedText from '@/components/ui/fold/ClampedText';
+import type { ClampFit } from '@/components/ui/fold/clampLayout';
 import FoldLabel from '@/components/ui/fold/FoldLabel';
 import Dot from '@/components/ui/lane/Dot';
 import SectionHead from '@/components/ui/section/SectionHead';

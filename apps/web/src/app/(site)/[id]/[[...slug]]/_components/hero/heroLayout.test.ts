@@ -23,3 +23,19 @@ describe('heroDescriptionClass', () => {
     expect(heroDescriptionClass(words(100))).not.toContain('min-h');
   });
 });
+
+// The room follows Read more's guess exactly (`guessOver`): one more
+// character than the guess's fit and the toggle paints, so the room is held
+describe('heroDescriptionClass at the guess’s edges', () => {
+  const base =
+    'col-start-1 row-start-3 max-w-[973px] max-md:mb-5 md:mb-6 md:group-data-docked/hero:hidden';
+  it.each([
+    [0, base],
+    [120, base],
+    [121, `${base} max-md:min-h-[94px]`],
+    [340, `${base} max-md:min-h-[94px]`],
+    [341, `${base} max-md:min-h-[94px] md:min-h-[112px]`],
+  ])('%i characters', (length, expected) => {
+    expect(heroDescriptionClass(words(length))).toBe(expected);
+  });
+});

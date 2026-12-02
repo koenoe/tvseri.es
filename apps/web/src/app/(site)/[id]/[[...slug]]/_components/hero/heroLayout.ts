@@ -1,4 +1,4 @@
-import type { ClampFit } from '@/components/ui/fold/ClampedText';
+import { type ClampFit, guessOver } from '@/components/ui/fold/clampLayout';
 import cn from '@/lib/cn';
 
 /**
@@ -85,10 +85,10 @@ export const HERO_DESCRIPTION_FIT: ClampFit = { base: 120, md: 340 };
  * blank instead of lifting everything below it 28px once hydrated.
  */
 export function heroDescriptionClass(text: string): string {
-  const { base, md = base } = HERO_DESCRIPTION_FIT;
+  const over = guessOver(text.length, HERO_DESCRIPTION_FIT);
   return cn(
     HERO_DESCRIPTION,
-    text.length > base && 'max-md:min-h-[94px]',
-    text.length > md && 'md:min-h-[112px]',
+    over.base && 'max-md:min-h-[94px]',
+    over.md && 'md:min-h-[112px]',
   );
 }

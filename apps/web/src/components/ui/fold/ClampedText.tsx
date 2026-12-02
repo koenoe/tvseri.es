@@ -5,15 +5,14 @@ import { useId, useRef } from 'react';
 import { HIT_ALL } from '@/components/ui/button/hitArea';
 import cn from '@/lib/cn';
 
-import { CLAMP_GAP, READ_MORE_ROW } from './clampLayout';
+import {
+  CLAMP_GAP,
+  type ClampFit,
+  guessOver,
+  READ_MORE_ROW,
+} from './clampLayout';
 import FoldLabel from './FoldLabel';
 import useClampFold from './useClampFold';
-
-/**
- * The longest text, in characters, that three lines always hold: `base` at
- * every width, `md` from the md breakpoint up when the text runs wider there.
- */
-export type ClampFit = Readonly<{ base: number; md?: number }>;
 
 /**
  * Phones read the whole text in the caller's sheet: `open` gets the Read
@@ -41,16 +40,12 @@ type Props = Readonly<{
  * follows the text's length per breakpoint, so a text that clearly fits
  * paints without it and one that clearly overflows paints with it.
  */
-export function guessToggleClass(
-  length: number,
-  { base, md = base }: ClampFit,
-): string | null {
-  const overBase = length > base;
-  const overMd = length > md;
-  if (!(overBase || overMd)) {
+export function guessToggleClass(length: number, fit: ClampFit): string | null {
+  const over = guessOver(length, fit);
+  if (!(over.base || over.md)) {
     return null;
   }
-  return cn(!overBase && 'max-md:hidden', !overMd && 'md:hidden');
+  return cn(!over.base && 'max-md:hidden', !over.md && 'md:hidden');
 }
 
 /** About 24px tall, 40 to the pointer */

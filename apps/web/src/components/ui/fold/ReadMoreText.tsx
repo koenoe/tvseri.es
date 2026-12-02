@@ -4,8 +4,8 @@ import { useRef } from 'react';
 
 import useLazySheet from '@/components/ui/dialog/useLazySheet';
 import { createLoader } from '@/lib/lazy/createLoader';
-
-import ClampedText, { type ClampFit, type ReadMore } from './ClampedText';
+import ClampedText, { type ReadMore } from './ClampedText';
+import type { ClampFit } from './clampLayout';
 
 // A plain loader, not `next/dynamic`: a chunk that failed is tried again on
 // the next press

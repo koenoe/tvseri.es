@@ -1,4 +1,4 @@
-import type { ClampFit } from '@/components/ui/fold/ClampedText';
+import type { ClampFit } from '@/components/ui/fold/clampLayout';
 import ReadMoreText from '@/components/ui/fold/ReadMoreText';
 
 /** Below this many characters three lines of the sidebar always hold it */

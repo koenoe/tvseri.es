@@ -159,17 +159,25 @@ export function parityTable(parity: Parity, label: string): string {
 
 /**
  * Asserts the content's box is the placeholder's, within `TOLERANCE` px in
- * x, y, width and height (or only width and height with `sizeOnly`)
+ * x, y, width and height (only width and height with `sizeOnly`, only x and
+ * y with `positionOnly`)
  */
 export function expectSameBox(
   name: string,
   placeholder: Box,
   content: Box,
-  options: Readonly<{ heightTolerance?: number; sizeOnly?: boolean }> = {},
+  options: Readonly<{
+    heightTolerance?: number;
+    positionOnly?: boolean;
+    sizeOnly?: boolean;
+  }> = {},
 ): void {
-  for (const key of options.sizeOnly
+  const keys = options.sizeOnly
     ? (['width', 'height'] as const)
-    : (['x', 'y', 'width', 'height'] as const)) {
+    : options.positionOnly
+      ? (['x', 'y'] as const)
+      : (['x', 'y', 'width', 'height'] as const);
+  for (const key of keys) {
     const limit =
       key === 'height' ? (options.heightTolerance ?? TOLERANCE) : TOLERANCE;
     expect(

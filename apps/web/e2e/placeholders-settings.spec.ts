@@ -135,7 +135,10 @@ for (const width of [1440, 390]) {
           ? row.getByRole('link', { name: /^Manage Netflix/ })
           : row.getByRole('link', { name: 'Connect to sync for Netflix' }),
       ).toBeVisible();
-      expectSameBox('the row’s name', ghostName, await box(name));
+      // where it starts: the name's element widens with its column (below)
+      expectSameBox('the row’s name', ghostName, await box(name), {
+        positionOnly: true,
+      });
       const column = await name.evaluate(
         (element) => element.parentElement?.getBoundingClientRect().width,
       );

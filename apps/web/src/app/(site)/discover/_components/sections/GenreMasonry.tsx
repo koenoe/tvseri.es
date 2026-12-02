@@ -18,23 +18,14 @@ import {
   packMasonry,
 } from '../../_data/masonry';
 
-/** A genre tile: name (up to two lines) and count together at its bottom left; 80 tall on a phone, 112 from md */
+/** A genre tile: name (up to two lines) and count together at its bottom left, 6px apart; 80 tall on a phone, 112 from md */
 const TILE = cn(
-  'flex h-20 flex-col justify-end rounded-12 bg-white/4 md:h-28 md:rounded-14',
+  'flex h-20 flex-col justify-end gap-1.5 rounded-12 bg-white/4 md:h-28 md:rounded-14',
   TILE_INSET.compact.pad,
 );
 const LINK = cn(TILE, 'transition-colors duration-200 hover:bg-white/9');
 const NAME =
-  'line-clamp-2 shrink-0 text-[15px] leading-5 font-semibold md:text-body md:leading-6';
-/**
- * The 6px between the name and the count, as a box that gives way: a phone
- * tile's 60px of room holds two lines of name (40) and the count (20) only
- * without it. Neither the name nor the count shrinks, so a one-line name
- * keeps its 6px and a two-line one is never cut.
- */
-const NAME_GAP = <span aria-hidden className="h-1.5" />;
-/** The count's line, never squeezed */
-const COUNT_ROW = 'shrink-0 gap-3 text-caption max-md:[&_svg]:hidden';
+  'line-clamp-2 text-[15px] leading-5 font-semibold md:text-body md:leading-6';
 
 /**
  * One packing's rows: each tile's width its weight in a flush row, never
@@ -111,9 +102,8 @@ export default function GenreMasonry({
     return (
       <Link className={LINK} href={href}>
         <b className={NAME}>{item.label}</b>
-        {NAME_GAP}
         {placeholder ?? (
-          <MetaRow className={COUNT_ROW}>
+          <MetaRow className="gap-3 text-caption max-md:[&_svg]:hidden">
             <MetaItem icon={seasonGlyph} iconSize={12}>
               {item.meta}
             </MetaItem>
@@ -138,9 +128,7 @@ export default function GenreMasonry({
   );
 }
 
-const COUNT_GHOST = (
-  <GhostLine className="h-5 shrink-0" look="loading" width="w-20" />
-);
+const COUNT_GHOST = <GhostLine className="h-5" look="loading" width="w-20" />;
 
 /** Genre while its counts load: the names in their rows (every genre the same weight), a ghost per count */
 export function GenreSkeleton() {

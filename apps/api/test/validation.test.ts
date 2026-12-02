@@ -1,5 +1,5 @@
 import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
-import { WatchProviderSchema } from '@tvseri.es/schemas';
+import { WatchProviderBodySchema } from '@tvseri.es/schemas';
 import { CONNECTION_PROVIDERS } from '@tvseri.es/utils';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
@@ -23,12 +23,12 @@ const batchItem = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('schema bounds', () => {
-  it('the services the API writes itself pass the provider bounds (GET /me parses them)', () => {
+  it('the services the API writes itself pass the provider bounds (a mark body may send them back)', () => {
     for (const provider of [
       PLEX_WATCH_PROVIDER,
       ...Object.values(CONNECTION_PROVIDERS),
     ]) {
-      expect(v.safeParse(WatchProviderSchema, provider).success).toBe(true);
+      expect(v.safeParse(WatchProviderBodySchema, provider).success).toBe(true);
     }
   });
 

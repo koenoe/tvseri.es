@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { WatchProviderSchema } from './watch-provider';
+import { UserSchema } from './user';
+import { WatchProviderBodySchema } from './watch-provider';
 import {
   CreateWatchedItemBatchSchema,
   CreateWatchedItemSchema,
@@ -14,9 +15,9 @@ const PROVIDER = {
 };
 
 const accepts = (provider: unknown) =>
-  v.safeParse(WatchProviderSchema, provider).success;
+  v.safeParse(WatchProviderBodySchema, provider).success;
 
-describe('WatchProviderSchema', () => {
+describe('WatchProviderBodySchema', () => {
   it('takes a TMDB service, one without a logo, and Plex (id 0)', () => {
     expect(accepts(PROVIDER)).toBe(true);
     expect(accepts({ ...PROVIDER, logoPath: '' })).toBe(true);
@@ -71,5 +72,27 @@ describe('WatchProviderSchema', () => {
         { ...row, watchProvider: long },
       ]).success,
     ).toBe(false);
+  });
+});
+
+// The bounds are for what a body writes: a provider stored before them must
+// still parse, or `GET /me` fails and its owner acts signed out
+describe('UserSchema', () => {
+  it('reads stored providers outside the input bounds', () => {
+    const user = {
+      createdAt: '2024-01-01T00:00:00.000Z',
+      email: 'member@example.com',
+      id: 'user',
+      role: 'user',
+      username: 'member',
+      version: 1,
+      watchProviders: [
+        PROVIDER,
+        { ...PROVIDER, name: '' },
+        { ...PROVIDER, name: 'x'.repeat(101) },
+        { ...PROVIDER, logoPath: 'https://image.example/logo.png' },
+      ],
+    };
+    expect(v.safeParse(UserSchema, user).issues).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 
 import { PositiveIdSchema } from './positive-id';
-import { WatchProviderSchema } from './watch-provider';
+import { WatchProviderBodySchema } from './watch-provider';
 import { ImportIdSchema, isSyncTag, WatchSourceSchema } from './watch-source';
 
 /** ISO 3166-1 alpha-2, e.g. `GB` */
@@ -121,7 +121,7 @@ export const CreateWatchedItemSchema = v.intersect([
       dateUnknown: v.optional(DateUnknownSchema),
       region: v.optional(RegionSchema),
       watchedAt: v.optional(WatchedAtSchema),
-      watchProvider: v.optional(v.nullable(WatchProviderSchema)),
+      watchProvider: v.optional(v.nullable(WatchProviderBodySchema)),
     }),
     v.check(
       (input) => !(input.dateUnknown && input.watchedAt !== undefined),
@@ -130,7 +130,7 @@ export const CreateWatchedItemSchema = v.intersect([
   ),
   v.union([
     v.object({
-      watchProvider: WatchProviderSchema,
+      watchProvider: WatchProviderBodySchema,
     }),
     v.object({
       watchProvider: v.null(),
@@ -151,7 +151,7 @@ export const WatchedEpisodeEntrySchema = v.object({
   tvSeries: TvSeriesForWatchedSchema,
   // With dateUnknown, the time it was marked
   watchedAt: WatchedAtSchema,
-  watchProvider: v.optional(v.nullable(WatchProviderSchema)),
+  watchProvider: v.optional(v.nullable(WatchProviderBodySchema)),
 });
 
 /** A sync's tag in place of an import id (`<service>-sync:<uuid>`) */

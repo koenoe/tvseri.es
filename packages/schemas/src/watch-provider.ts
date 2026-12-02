@@ -16,18 +16,26 @@ const LogoPathSchema = v.union([
 const ProviderNameSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(100));
 
 /**
- * A streaming service as served and as the mark, batch and import bodies
- * send it. `id` stays any number: Plex is 0.
+ * A streaming service as stored and served. Unbounded: one stored before the
+ * bounds must still parse, or `GET /me` fails and its owner acts signed out.
+ * `id` stays any number: Plex is 0.
  */
 export const WatchProviderSchema = v.object({
   color: v.optional(v.string()),
   id: v.number(),
   logo: v.string(),
-  logoPath: LogoPathSchema,
-  name: ProviderNameSchema,
+  logoPath: v.string(),
+  name: v.string(),
 });
 
 export type WatchProvider = v.InferOutput<typeof WatchProviderSchema>;
+
+/** A streaming service as the mark, batch and import bodies send it */
+export const WatchProviderBodySchema = v.object({
+  ...WatchProviderSchema.entries,
+  logoPath: LogoPathSchema,
+  name: ProviderNameSchema,
+});
 
 /** Most streaming services one user keeps */
 export const MAX_WATCH_PROVIDERS = 60;

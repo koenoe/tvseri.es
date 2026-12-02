@@ -5,7 +5,7 @@ import { readFailure } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
 
 import type { ListPage } from './catalogue';
-import { getHbo, type HboSession } from './client';
+import { getHbo, type HboSession, LABEL } from './client';
 
 /** HBO Max's content API: the catalogue's listing, and naming played videos */
 
@@ -46,6 +46,32 @@ const ShowLinkSchema = v.optional(
   }),
 );
 
+const keysOf = (value: unknown) =>
+  value && typeof value === 'object' ? Object.keys(value).join(',') : 'none';
+
+/**
+ * A listing's first row by its keys only (no ids, titles or values): what
+ * the log shows when the episodes come without their show
+ */
+export const shapeOf = (body: unknown): string => {
+  const rows =
+    body && typeof body === 'object' && 'data' in body ? body.data : null;
+  const first = Array.isArray(rows) ? rows[0] : null;
+  if (!first || typeof first !== 'object') {
+    return 'no rows';
+  }
+  const links = 'relationships' in first ? first.relationships : null;
+  return `row keys ${keysOf(first)}; relationships ${keysOf(links)}`;
+};
+
+/**
+ * Once an instance: the catalogue's show links are what a night's
+ * candidates and the watchlist's shows hang on, and the research saw them on
+ * every listed episode, so a page of episodes with none is logged with its
+ * shape to see what HBO Max sends instead
+ */
+let toldUnlinked = false;
+
 const ListingSchema = v.object({
   data: v.array(v.object({ id: VideoIdSchema, relationships: ShowLinkSchema })),
   meta: v.optional(v.object({ totalPages: v.number() })),
@@ -70,6 +96,17 @@ export const listPageOf =
       return readFailure('changed');
     }
     const { data, meta } = parsed.output;
+    if (
+      !toldUnlinked &&
+      window.type === 'EPISODE' &&
+      data.length > 0 &&
+      data.every(({ relationships }) => !relationships?.show?.data?.id)
+    ) {
+      toldUnlinked = true;
+      console.error(
+        `[${LABEL}] a page of episodes links no show: ${shapeOf(read.body)}`,
+      );
+    }
     // An empty window may come without its count; rows without one can't be paged
     if (!meta && data.length > 0) {
       return readFailure('changed');
@@ -153,6 +190,11 @@ export const nameShows = async (
     }
     const parsed = v.safeParse(ShowsSchema, read.body);
     if (!parsed.success) {
+      // where the shows' answer differs, by path: no names or ids
+      const [issue] = parsed.issues;
+      console.error(
+        `[${LABEL}] /content/shows in another shape at ${v.getDotPath(issue) ?? 'the top'}: expected ${issue.expected}, ${shapeOf(read.body)}`,
+      );
       return readFailure('changed');
     }
     for (const { attributes, id } of parsed.output.data) {

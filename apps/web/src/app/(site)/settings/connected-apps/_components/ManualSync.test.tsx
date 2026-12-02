@@ -360,9 +360,14 @@ describe('Sync now through the extension', () => {
   it('waits ten minutes after a sync, saying when it can go again', async () => {
     const lastSyncedAt = Date.now() - 60_000;
     await show({ ...SYNCED, lastSyncedAt });
-    expect(screen.getAllByText(/^Sync again /).length).toBeGreaterThan(0);
     const [header, body] = syncButtons();
     expect(body?.getAttribute('aria-disabled')).toBe('true');
+    // Under the button it explains, and named as its description
+    const why = document.getElementById(
+      body?.getAttribute('aria-describedby') ?? '',
+    );
+    expect(why?.textContent).toMatch(/^Again (today )?at \d\d:\d\d$/);
+    expect(screen.queryByText(/^Sync again /)).toBeNull();
     // The closed card's opens the card on why
     await press(header);
     expect(openCard).toHaveBeenCalled();

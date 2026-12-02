@@ -2,7 +2,7 @@
 
 import { type ConnectionStatus, isManualSync } from '@tvseri.es/schemas';
 import { AnimatePresence } from 'motion/react';
-import { useCallback, useState, useTransition } from 'react';
+import { useCallback, useId, useState, useTransition } from 'react';
 
 import FoldPresence from '@/components/motion/FoldPresence';
 import RollingNumber from '@/components/motion/RollingNumber';
@@ -36,9 +36,12 @@ import useSyncRefresh from './useSyncRefresh';
  * sign-in first; while this browser is checked for it, the button waits.
  */
 function SyncNow({
+  describedBy,
   scope,
   syncing,
 }: Readonly<{
+  /** The line under it saying when it can go again */
+  describedBy?: string;
   scope: (() => SyncScopeChoice) | null;
   syncing: boolean;
 }>) {
@@ -69,6 +72,7 @@ function SyncNow({
     (manual !== null && manual.againAt !== null);
   return (
     <Button
+      aria-describedby={describedBy}
       aria-disabled={waits || undefined}
       className={MD_BUTTON}
       icon={refreshGlyph}
@@ -111,6 +115,12 @@ function SyncLineText({ line }: Readonly<{ line: SyncLine }>) {
  * has gone.
  */
 const SCOPE_FOLD = '-mb-4';
+
+/** Sync now with, while it waits, when it can go again under it */
+const SYNC_CONTROL = 'flex shrink-0 flex-col items-end gap-1.5';
+
+/** "Again today at 23:59": the caption, quiet, right under the button */
+const AGAIN_LINE = 'text-caption text-white/60 tabular-nums';
 const SCOPE_GAP = 'pb-4';
 
 /**
@@ -190,13 +200,17 @@ export default function ServiceSyncRow({
         {spoken}
       </span>
       <SyncLineText line={line} />
-      {againAt === null ? null : (
-        <span className="block">
-          <LocalMoment at={againAt} prefix="Sync again " style="at" />
-        </span>
-      )}
     </>
   );
+  const againId = useId();
+  // When it can go again sits under the button it explains, not among the
+  // lines about the last sync, and is the disabled button's description
+  const again =
+    againAt === null ? null : (
+      <span className={AGAIN_LINE} id={againId}>
+        <LocalMoment at={againAt} prefix="Again " style="at" />
+      </span>
+    );
   return (
     <>
       <AnimatePresence initial={false}>
@@ -217,9 +231,16 @@ export default function ServiceSyncRow({
         {offered ? (
           // A first sync still to start is why the card opened on its own:
           // its one flash goes round Sync now
-          <FlashTarget>
-            <SyncNow scope={asks ? chosenScope : null} syncing={syncing} />
-          </FlashTarget>
+          <span className={SYNC_CONTROL}>
+            <FlashTarget>
+              <SyncNow
+                describedBy={again ? againId : undefined}
+                scope={asks ? chosenScope : null}
+                syncing={syncing}
+              />
+            </FlashTarget>
+            {again}
+          </span>
         ) : null}
       </OptionRow>
     </>

@@ -50,7 +50,8 @@ export function liveWatchingTile(
   const airing =
     tile.airing === true || (tile.meta[0]?.text.endsWith('airing') ?? false);
   // What is left: aired, neither watched nor skipped (the server's toWatch)
-  const text = waitsNow(tile, view, binge)
+  const waits = waitsNow(tile, view, binge);
+  const text = waits
     ? libraryWaiting(binge?.date ?? tile.waiting?.date ?? null)
     : progress.left === 0
       ? 'Up to date'
@@ -59,7 +60,8 @@ export function liveWatchingTile(
         : `${progress.left} to go`;
   return {
     ...tile,
-    code: next ? episodeCode(next) : null,
+    // Waiting, the next episode isn't asked for: the wait takes its place
+    code: next && !waits ? episodeCode(next) : null,
     line:
       total > 0
         ? {

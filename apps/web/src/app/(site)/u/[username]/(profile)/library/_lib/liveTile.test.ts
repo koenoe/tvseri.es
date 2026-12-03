@@ -99,9 +99,9 @@ describe('liveWatchingTile: Wait for the full season', () => {
   };
 
   it('says Waiting at once after B, with the day the tab read', () => {
-    expect(liveWatchingTile(airing, waiting(WAIT), BINGE).meta).toEqual([
-      { kind: 'plain', text: 'Waiting · Dec 18' },
-    ]);
+    const live = liveWatchingTile(airing, waiting(WAIT), BINGE);
+    expect(live.meta).toEqual([{ kind: 'plain', text: 'Waiting · Dec 18' }]);
+    expect(live.code).toBeNull();
   });
 
   it('back to what is left on Undo, airing kept', () => {

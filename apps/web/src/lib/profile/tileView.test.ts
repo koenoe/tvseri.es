@@ -110,6 +110,14 @@ describe('toTileView on Watching', () => {
       ).meta[0]?.text;
     expect(waiting('2026-12-18')).toBe('Waiting · Dec 18');
     expect(waiting(null)).toBe('Waiting');
+    // the next episode isn't asked for: no code badge beside the wait
+    expect(
+      toTileView(
+        item({ progress: progress({ waiting: { date: null } }) }),
+        'watching',
+        NOW,
+      ).code,
+    ).toBeNull();
   });
 
   it('is up to date with nothing left', () => {

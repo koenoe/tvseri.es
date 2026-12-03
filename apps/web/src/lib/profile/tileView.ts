@@ -206,7 +206,8 @@ export function toTileView(
     addedAt: item.addedAt,
     ...(watching && progress?.airing && { airing: true }),
     ...(watching && progress?.waiting && { waiting: progress.waiting }),
-    code: watching ? nextCode : null,
+    // Waiting, the next episode isn't asked for: "Waiting · Dec 18" takes its place
+    code: watching && !progress?.waiting ? nextCode : null,
     hasAired: item.facts?.hasAired ?? true,
     heart: shelfShowsHearts(shelf) && item.on.favourite,
     historySeason:

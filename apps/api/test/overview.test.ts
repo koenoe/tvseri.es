@@ -328,23 +328,42 @@ describe('profile overview', () => {
     expect(comingUp[0]).not.toHaveProperty('allOut');
   });
 
-  it('caps the TMDB calls a cold view makes for its tickets’ seasons; later views fill in', async () => {
+  it('caps the TMDB calls a cold view makes for its episode tickets’ seasons; never a premiere’s', async () => {
     seedUser({ country: 'NL' });
-    // seven watchlist shows, each premiering within the week
-    const ids = [21, 22, 23, 24, 25, 26, 27];
-    for (const [index, id] of ids.entries()) {
+    // seven watchlist shows mid-season 2, an episode each within the week
+    // (their season isn't Up next's, so only the ticket reads it)
+    const airing = [21, 22, 23, 24, 25, 26, 27];
+    for (const [index, id] of airing.entries()) {
       fakeShow({
         extra: {
-          next_episode_to_air: episode(1, 1, `2026-11-${13 + index}`),
+          last_episode_to_air: episode(2, 3, '2026-11-06'),
+          next_episode_to_air: episode(2, 4, `2026-11-${13 + index}`),
         },
         id,
-        seasons: [{ airDate: `2026-11-${13 + index}`, aired: 0, episodes: 8 }],
+        seasons: [
+          { airDate: '2025-01-01', episodes: 8 },
+          { airDate: '2026-10-23', aired: 3, episodes: 8 },
+        ],
         status: 'Returning Series',
       });
     }
+    // two premieres after them: one weekly, one all on one day
+    for (const id of [31, 32]) {
+      fakeShow({
+        extra: { next_episode_to_air: episode(1, 1, `2026-11-${id - 9}`) },
+        id,
+        seasons: [{ airDate: `2026-11-${id - 9}`, aired: 0, episodes: 6 }],
+        status: 'Returning Series',
+      });
+    }
+    onTmdb('/tv/32/season/1', {
+      episodes: [1, 2, 3, 4, 5, 6].map((n) => episode(1, n, '2026-11-23')),
+      id: 3201,
+      season_number: 1,
+    });
     db.seed(
       'Lists',
-      ids.map((id) => listItem('WATCHLIST', id, id)),
+      [...airing, 31, 32].map((id) => listItem('WATCHLIST', id, id)),
     );
     const view = async () =>
       (
@@ -354,17 +373,23 @@ describe('profile overview', () => {
       ).comingUp;
     const seasonCalls = () =>
       requestedUrls().filter((url) => url.pathname.includes('/season/')).length;
+    const premieres = (tickets: Array<Record<string, unknown>>) =>
+      tickets
+        .filter((ticket) => ticket.kind === 'season-premiere')
+        .map((ticket) => [ticket.seriesId, ticket.release]);
 
     resetRequests();
     const cold = await view();
-    expect(seasonCalls()).toBe(5);
-    // the rest say no more than the facts do, as before the read
-    expect(cold.filter((ticket) => ticket.release === null)).toHaveLength(2);
+    // every premiere read, as before; five of the seven episode seasons
+    expect(premieres(cold)).toEqual([
+      [31, 'weekly'],
+      [32, 'full-season'],
+    ]);
+    expect(seasonCalls()).toBe(7);
 
     resetRequests();
-    const warm = await view();
+    await view();
     expect(seasonCalls()).toBe(2);
-    expect(warm.every((ticket) => ticket.release === 'weekly')).toBe(true);
   });
 
   it('names the day all of a weekly season is out on every ticket, held or not', async () => {

@@ -62,9 +62,9 @@ import {
 const MAX_TITLES = 3;
 const MAX_TICKETS = 10;
 /**
- * TMDB calls the tickets' season reads may make (cached reads are free):
- * the nearest go first, a cold profile fills in over a few views, and a
- * ticket left out says "Weekly" as before
+ * TMDB calls the episode tickets' season reads may make (cached reads are
+ * free; a premiere's read is never capped): the nearest go first, a cold
+ * profile fills in over a few views, and a ticket left out says "Weekly"
  */
 const MAX_TICKET_SEASON_CALLS = 5;
 
@@ -113,31 +113,50 @@ type KnownBingeDays = ReadonlyMap<string, BingeDay | null>;
 
 /**
  * The first tickets' seasons, through the shared season cache, for a
- * premiere's release and a weekly season's binge day. A held ticket has its
- * binge day already, and a season `withBingeDays` read isn't read again.
+ * premiere's release and a weekly season's binge day. A premiere's read is
+ * as it always was, uncapped; only the episode tickets' reads count against
+ * `MAX_TICKET_SEASON_CALLS`. A held ticket has its binge day already, and a
+ * season `withBingeDays` read isn't read again.
  */
-const readTicketSeasons = (
+const readTicketSeasons = async (
   tickets: ReadonlyArray<ComingUpItem>,
   known: KnownBingeDays,
 ) => {
-  const limit = createLimiter(TMDB_CONCURRENCY);
-  return withTmdbCap(MAX_TICKET_SEASON_CALLS, () =>
+  // one limiter per group: a queued read runs in its own group's cap
+  const read = (
+    limit: ReturnType<typeof createLimiter>,
+    ticket: ComingUpItem,
+  ) =>
+    limit(() =>
+      orLeaveOut('Overview: ticket season', async () =>
+        (await seasonEpisodes(ticket.seriesId, [ticket.season])).get(
+          ticket.season,
+        ),
+      ),
+    );
+  const isPremiere = (ticket: ComingUpItem) =>
+    ticket.kind === 'season-premiere';
+  const wantsEpisodes = (ticket: ComingUpItem) =>
+    !ticket.waiting &&
+    !isPremiere(ticket) &&
+    !known.has(bingeKey(ticket.seriesId, ticket.season));
+  const premiereLimit = createLimiter(TMDB_CONCURRENCY);
+  const episodeLimit = createLimiter(TMDB_CONCURRENCY);
+  const [premieres, episodes] = await Promise.all([
     Promise.all(
       tickets.map((ticket) =>
-        ticket.waiting ||
-        (ticket.kind !== 'season-premiere' &&
-          known.has(bingeKey(ticket.seriesId, ticket.season)))
-          ? undefined
-          : limit(() =>
-              orLeaveOut('Overview: ticket season', async () =>
-                (await seasonEpisodes(ticket.seriesId, [ticket.season])).get(
-                  ticket.season,
-                ),
-              ),
-            ),
+        isPremiere(ticket) ? read(premiereLimit, ticket) : undefined,
       ),
     ),
-  );
+    withTmdbCap(MAX_TICKET_SEASON_CALLS, () =>
+      Promise.all(
+        tickets.map((ticket) =>
+          wantsEpisodes(ticket) ? read(episodeLimit, ticket) : undefined,
+        ),
+      ),
+    ),
+  ]);
+  return tickets.map((_, index) => premieres[index] ?? episodes[index]);
 };
 
 /**

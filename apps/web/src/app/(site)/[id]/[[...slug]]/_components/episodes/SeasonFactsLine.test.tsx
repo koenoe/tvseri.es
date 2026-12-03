@@ -2,10 +2,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { SeasonFacts } from './facts';
+import type { HeaderFacts } from './facts';
 import SeasonFactsLine from './SeasonFactsLine';
 
-const facts: SeasonFacts = {
+const facts: HeaderFacts = {
+  binge: null,
   count: '10 episodes',
   date: 'Jun 26, 2024',
   last: { kind: 'eye', text: 'Watched' },
@@ -19,19 +20,19 @@ const watched = () =>
 describe('SeasonFactsLine', () => {
   it('a season completed here: "Watched" rises in, once', () => {
     const { rerender } = render(
-      <SeasonFactsLine binge={null} completed={1} facts={facts} />,
+      <SeasonFactsLine completed={1} facts={facts} />,
     );
     expect(watched()?.className).toContain('starting:');
     // A route Next keeps in a hidden <Activity> re-applies @starting-style
     // when Back shows it again: once played, the rise is dropped
     fireEvent.transitionEnd(watched() as Element, { propertyName: 'opacity' });
     expect(watched()?.className).not.toContain('starting:');
-    rerender(<SeasonFactsLine binge={null} completed={1} facts={facts} />);
+    rerender(<SeasonFactsLine completed={1} facts={facts} />);
     expect(watched()?.className).not.toContain('starting:');
   });
 
   it('a season already complete draws "Watched" still', () => {
-    render(<SeasonFactsLine binge={null} completed={null} facts={facts} />);
+    render(<SeasonFactsLine completed={null} facts={facts} />);
     expect(watched()?.className).not.toContain('starting:');
   });
 });

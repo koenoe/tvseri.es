@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1181.0",
-    "@aws-sdk/client-sesv2": "^3.1181.0",
+    "@aws-sdk/client-dynamodb": "^3.1184.0",
+    "@aws-sdk/client-sesv2": "^3.1184.0",
     "@aws-sdk/util-dynamodb": "^3.996.9",
     "@openauthjs/openauth": "0.4.3",
     "@tvseri.es/constants": "workspace:*",
@@ -12,7 +12,7 @@
     "ulid": "^3.0.2"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@tvseri.es/typescript-config": "workspace:*",
     "@types/jsdom": "^30.0.0",
     "@types/node": "catalog:",

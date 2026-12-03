@@ -5,7 +5,7 @@ Read by the `next-cache-components-optimizer` skill; update it when the rig chan
 | | |
 |---|---|
 | Build | `next build` with `EXPOSE_TESTING_API=1` (compiles Next's testing API in; `experimental.exposeTestingApiInProductionBuild` in `next.config.ts`). Real deployments never set it. |
-| Start | `next start --port 3100` (3000 belongs to `sst dev`) |
+| Start | `next start --port 3100` (3000 belongs to `sst dev`), also with `EXPOSE_TESTING_API=1`: `next start` reloads `next.config`, and without it `instant()` stops holding initial loads back (client navigations still pause) |
 | Run | `pnpm --filter @tvseri.es/web e2e` (Playwright's `webServer` builds and starts; set `E2E_PORT` to move it). A server already on the port is reused outside CI: stop it after code changes or the run tests a stale build. |
 | Env | No secrets. Playwright starts the stub API (`e2e/stub-api`, port `E2E_PORT + 1000`) and the auth stub (`e2e/stub-auth`, `E2E_PORT + 1100`), and builds and serves with `API_URL`, `AUTH_URL`, `API_KEY=stub` and a made-up `SECRET_KEY`; pages get fixtures from `e2e/stub-api/fixtures/*.ts` (one file per page or stream). Set `E2E_PORT` per worktree so parallel runs don't collide. |
 | Auth | `signInAs(context, viewer)` (`e2e/helpers/session.ts`) sets the session cookie on the context before the first navigation; never a helper that navigates `page` before `instant()`. |

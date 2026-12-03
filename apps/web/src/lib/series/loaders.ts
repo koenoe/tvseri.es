@@ -6,6 +6,7 @@ import type {
   Person,
   Season,
   SeasonRatings,
+  SeriesDetails,
   SeriesRuntimes,
   TvSeries,
   WatchProvider,
@@ -39,8 +40,8 @@ import {
  * Only `loadSeries` and a write that won't trust a cached outage
  * (`loadSeriesForWrite`) read it.
  */
-export const readSeries = (id: number): Promise<TvSeries | null> =>
-  apiFetch<TvSeries>('/series/:id', {
+export const readSeries = (id: number): Promise<SeriesDetails | null> =>
+  apiFetch<SeriesDetails>('/series/:id', {
     notFound: 'null',
     params: { id },
     query: { include_images: true },
@@ -52,7 +53,7 @@ export const readSeries = (id: number): Promise<TvSeries | null> =>
  */
 export async function loadSeries(
   id: number,
-): Promise<TvSeries | null | Unavailable> {
+): Promise<SeriesDetails | null | Unavailable> {
   'use cache';
   cacheTag(tags.series(id));
   const series = await tryApi(() => readSeries(id));

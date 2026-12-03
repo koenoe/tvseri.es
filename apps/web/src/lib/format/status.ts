@@ -72,6 +72,8 @@ export function seriesSeasons(
   return seasonsOutlook(
     series.status,
     series.seasons.map((season) => ({
+      aired: season.numberOfAiredEpisodes,
+      episodes: season.numberOfEpisodes,
       seasonNumber: season.seasonNumber,
       started: (season.numberOfAiredEpisodes ?? 0) > 0 || season.hasAired,
     })),

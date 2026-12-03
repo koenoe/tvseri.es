@@ -3,6 +3,7 @@ import {
   dayMonthYear,
   longWeekdayMonthDay,
   weekdayDayMonth,
+  yearSuffix,
 } from './date';
 
 /** `YYYY-MM-DD` (or an ISO string) → its calendar day, or null (also for a day that doesn't exist, like 2024-02-30) */
@@ -42,6 +43,18 @@ export function formatAirWeekdayDate(airDate: string, now?: number): string {
   return now === undefined || parts.year === new Date(now).getUTCFullYear()
     ? weekdayDayMonth(parts, weekday)
     : dayMonthYear(parts);
+}
+
+/**
+ * "Thu Jan 28, 2027": an air date with its weekday and year, for a date
+ * that may be a year or more away and is read where no `now` is (a cached
+ * page); '' for no date
+ */
+export function formatAirWeekdayDayYear(airDate: string): string {
+  const parts = airDay(airDate);
+  return parts
+    ? `${weekdayDayMonth(parts, weekdayOf(parts))}${yearSuffix(parts.year)}`
+    : '';
 }
 
 /** "Friday November 20": an air date spelled out for a label; '' for no date */

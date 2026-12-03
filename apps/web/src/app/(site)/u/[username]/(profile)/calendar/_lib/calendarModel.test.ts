@@ -1,4 +1,4 @@
-import type { CalendarShow, WaitingForItem } from '@tvseri.es/schemas';
+import type { CalendarShow, NoDateYetItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -175,7 +175,8 @@ describe('the calendar in words', () => {
   });
 });
 
-const renewed = (seriesId: number): WaitingForItem => ({
+const renewed = (seriesId: number): NoDateYetItem => ({
+  estimate: null,
   nextSeason: 2,
   posterImage: '',
   seriesId,

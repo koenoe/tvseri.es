@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
 import { render, screen } from '@testing-library/react';
-import type { WaitingForItem } from '@tvseri.es/schemas';
+import type { NoDateYetItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import NoDateYet from './NoDateYet';
 
-const show = (seriesId: number, listedEpisodes?: number): WaitingForItem => ({
+const show = (seriesId: number, listedEpisodes?: number): NoDateYetItem => ({
+  estimate: null,
   ...(listedEpisodes && { listedEpisodes }),
   nextSeason: 2,
   posterImage: '',

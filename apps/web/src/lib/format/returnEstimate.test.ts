@@ -1,17 +1,18 @@
 import type { ReturnEstimate } from '@tvseri.es/schemas';
-import { returnEstimate } from '@tvseri.es/utils';
+import { returnOutlook } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
   confidenceLabel,
+  estimateLine,
+  estimateNote,
   estimateReason,
-  estimateSpoken,
   estimateWords,
   noEstimateReason,
 } from './returnEstimate';
 
-// The boards' today
+// The day the examples were worked out on
 const NOW = Date.parse('2026-12-02T12:00:00Z');
 
 const HBO = { id: 49, name: 'HBO' };
@@ -24,19 +25,22 @@ const estimateOf = (
   network?: Readonly<{ id: number; name: string }>,
   listedEpisodes?: number,
 ): ReturnEstimate => {
-  const estimate = returnEstimate({ listedEpisodes, network, premieres }, NOW);
+  const estimate = returnOutlook(
+    { listedEpisodes, network, premieres },
+    NOW,
+  )?.estimate;
   if (!estimate) throw new Error('no estimate');
   return estimate;
 };
 
-describe('the boards’ words, confidence and reason', () => {
+describe('real shows’ words, confidence and reason', () => {
   it.each([
     [
       'The White Lotus',
       estimateOf(['2021-07-11', '2022-10-30', '2025-02-16'], HBO),
       'probably 2027',
       'Low confidence',
-      'Seasons 16–28 months apart',
+      'seasons 16–28 months apart',
     ],
     [
       'The Apprentice',
@@ -50,7 +54,7 @@ describe('the boards’ words, confidence and reason', () => {
       ]),
       'probably Jan 2027',
       'High confidence',
-      'Every January or February since 2022',
+      'every January or February since 2022',
     ],
     [
       'Full Swing',
@@ -60,21 +64,21 @@ describe('the boards’ words, confidence and reason', () => {
       ),
       'probably May 2027',
       'High confidence',
-      'A season every 12–14 months',
+      'a season every 12–14 months',
     ],
     [
       'Shrinking',
       estimateOf(['2023-01-26', '2024-10-15', '2026-01-27']),
       'probably mid-2027',
       'Medium confidence',
-      'Seasons 15–21 months apart',
+      'seasons 15–21 months apart',
     ],
     [
       'King of Collectibles',
       estimateOf(['2023-04-28', '2024-06-12', '2025-12-23'], NETFLIX),
       'probably early 2027',
       'Medium confidence',
-      'Seasons 14–18 months apart',
+      'seasons 14–18 months apart',
     ],
     [
       'For All Mankind',
@@ -87,49 +91,49 @@ describe('the boards’ words, confidence and reason', () => {
       ]),
       'probably 2027 or 2028',
       'Low confidence',
-      'Seasons 16–29 months apart',
+      'seasons 16–29 months apart',
     ],
     [
       'The Four Seasons',
       estimateOf(['2025-05-01', '2026-05-28'], NETFLIX),
       'probably mid-2027',
       'Medium confidence',
-      'Seasons 13 months apart',
+      'seasons 13 months apart',
     ],
     [
       'Dept. Q',
       estimateOf(['2025-05-29'], NETFLIX),
       'probably 2027',
       'Low confidence',
-      'One season; Netflix’s usual gap',
+      'one season; Netflix’s usual gap',
     ],
     [
       'Dept. Q with all 9 listed',
       estimateOf(['2025-05-29'], NETFLIX, 9),
       'probably mid-2027',
       'Medium confidence',
-      'One season; Netflix’s usual gap; 9 episodes listed',
+      'one season; Netflix’s usual gap; 9 episodes listed',
     ],
     [
       'The Terminal List: Dark Wolf',
       estimateOf(['2025-08-27'], PRIME),
       'probably 2027 or 2028',
       'Low confidence',
-      'One season; Prime Video’s usual gap',
+      'one season; Prime Video’s usual gap',
     ],
     [
       'Landman',
       estimateOf(['2024-11-17', '2025-11-16'], PARAMOUNT),
       'later than usual',
       'Low confidence',
-      'Usually back in November',
+      'expected by Nov 2026',
     ],
     [
       'Tokyo Swindlers',
       estimateOf(['2024-07-25'], NETFLIX),
       'later than usual',
       'Low confidence',
-      'Expected by Nov 2026',
+      'expected by Nov 2026',
     ],
   ] as const)('%s', (_name, estimate, words, confidence, reason) => {
     expect(estimateWords(estimate)).toBe(words);
@@ -137,19 +141,73 @@ describe('the boards’ words, confidence and reason', () => {
     expect(estimateReason(estimate)).toBe(reason);
   });
 
-  it('spells the month out for a screen reader', () => {
-    const apprentice = estimateOf(['2024-01-20', '2025-01-16', '2026-01-15']);
-    expect(estimateSpoken(apprentice)).toBe('probably January 2027');
-    const shrinking = estimateOf(['2023-01-26', '2024-10-15', '2026-01-27']);
-    expect(estimateSpoken(shrinking)).toBe('probably mid-2027');
+  it('a late show is “usually back in” its month only when it has a yearly one', () => {
+    // Sherwood: Jun 2022, Aug 2024, so due Oct 2026: no month of its own
+    const sherwood = estimateOf(['2022-06-13', '2024-08-25']);
+    expect(estimateWords(sherwood)).toBe('later than usual');
+    expect(estimateReason(sherwood)).toBe('expected by Oct 2026');
+    // drifting Sep, Oct, Nov, and no date by February 2027: no month either
+    const drift = returnOutlook(
+      { premieres: ['2023-09-01', '2024-10-01', '2025-11-01'] },
+      Date.parse('2027-02-01T09:00:00Z'),
+    )?.estimate;
+    expect(drift?.late).toBe(true);
+    expect(drift && estimateReason(drift)).toBe('expected by Dec 2026');
+    // every January since 2022, and no date by February 2027
+    const apprentice = returnOutlook(
+      {
+        premieres: [
+          '2022-01-06',
+          '2023-01-05',
+          '2024-01-04',
+          '2025-01-30',
+          '2026-01-29',
+        ],
+      },
+      Date.parse('2027-02-01T09:00:00Z'),
+    )?.estimate;
+    expect(apprentice && estimateReason(apprentice)).toBe(
+      'usually back in January',
+    );
   });
 
-  it('says why there is none', () => {
+  it('builds the one line every place shows', () => {
+    const lotus = estimateOf(['2021-07-11', '2022-10-30', '2025-02-16'], HBO);
+    expect(estimateLine(4, lotus)).toEqual({
+      code: 'S04',
+      text: 'S04 · probably 2027',
+      words: 'probably 2027',
+    });
+  });
+
+  it('gives the big key its line, its confidence, and both for a screen reader: the season and month in full', () => {
+    const apprentice = estimateOf(['2024-01-20', '2025-01-16', '2026-01-15']);
+    expect(estimateNote(21, apprentice)).toEqual({
+      confidence: 'high',
+      spoken: 'Season 21, probably January 2027, high confidence',
+      text: 'S21 · probably Jan 2027',
+    });
+  });
+
+  it('says why there is none, a gap or a month in the singular where there is one', () => {
     // Ted Lasso
     expect(noEstimateReason({ max: 41, min: 11 })).toBe(
       'Gaps ran 11 to 41 months',
     );
+    // The Night Manager
+    expect(noEstimateReason({ max: 118, min: 118 })).toBe(
+      'One gap of 118 months',
+    );
     expect(noEstimateReason(undefined)).toBe('One season, no rhythm yet');
+    expect(
+      estimateReason({
+        basis: { count: 1, kind: 'gaps', max: 1, min: 1 },
+        centre: '2027-01',
+        confidence: 'medium',
+        late: false,
+        window: { from: '2027-01', to: '2027-01' },
+      }),
+    ).toBe('seasons 1 month apart');
   });
 });
 

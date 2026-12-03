@@ -1,12 +1,7 @@
-import {
-  episodeCode,
-  type NextSeasonOutlook,
-  type ReturnConfidence,
-  seasonCode,
-} from '@tvseri.es/schemas';
+import { episodeCode } from '@tvseri.es/schemas';
 
 import { formatMonthDayYear } from '@/lib/format/calendarDay';
-import { estimateWords } from '@/lib/format/returnEstimate';
+import type { EstimateNote } from '@/lib/format/returnEstimate';
 
 import type { EpisodeRef, ListStatus, NextToAir, RemoteEpisode } from './types';
 
@@ -35,10 +30,10 @@ export type BigKeyModel = Readonly<{
   pending: boolean;
   still: string | null;
   /**
-   * All caught up on a renewed show with no date: “S04 probably 2027”, a
+   * All caught up on a renewed show with no date: “S04 · probably 2027”, a
    * line of its own beside the confidence meter (the reason the key is off)
    */
-  estimate?: Readonly<{ confidence: ReturnConfidence; text: string }>;
+  estimate?: EstimateNote;
 }>;
 
 export type BigKeyInput = Readonly<{
@@ -49,8 +44,8 @@ export type BigKeyInput = Readonly<{
   /** Next up; null: nothing left; undefined: not known yet (an unseeded tile). */
   nextEpisode: EpisodeRef | null | undefined;
   nextToAir?: NextToAir | null;
-  /** The show page's next season without a date (`TvSeries.nextSeason`) */
-  nextSeason?: NextSeasonOutlook;
+  /** The show page's next season without a date: when it is probably back */
+  nextSeason?: EstimateNote;
   /**
    * The episode being marked (the key keeps naming it until the request
    * ends), or 'next' when it isn't known yet.
@@ -127,15 +122,11 @@ export function bigKey({
       : finished
         ? 'Finished'
         : 'All caught up';
-    const estimate = hasAired && !finished ? nextSeason?.estimate : undefined;
-    if (nextSeason && estimate) {
+    if (nextSeason && hasAired && !finished) {
       return {
         disabled: true,
         episode: null,
-        estimate: {
-          confidence: estimate.confidence,
-          text: `${seasonCode(nextSeason.season)} ${estimateWords(estimate)}`,
-        },
+        estimate: nextSeason,
         label: LABEL,
         meta: reason,
         pending: false,

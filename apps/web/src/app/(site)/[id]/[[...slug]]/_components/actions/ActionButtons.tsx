@@ -1,6 +1,5 @@
 'use client';
 
-import type { NextSeasonOutlook } from '@tvseri.es/schemas';
 import { type MouseEvent, memo, useCallback, useMemo } from 'react';
 
 import ShowRemote from '@/components/remote/ShowRemote';
@@ -18,6 +17,7 @@ import {
   pencilGlyph,
 } from '@/components/ui/icon/glyphs';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
+import type { EstimateNote } from '@/lib/format/returnEstimate';
 import { useSeriesAnswer } from '@/lib/marking/hooks';
 import { pressMark, scopeKey } from '@/lib/marking/pressGate';
 import { seriesProgress } from '@/lib/marking/progress';
@@ -44,7 +44,7 @@ type Props = Readonly<{
   /** No more episodes are coming (`isOver`): only then is caught up Finished */
   isOver: boolean;
   /** A renewed show with no date: when it is probably back (the big key's last line) */
-  nextSeason?: NextSeasonOutlook;
+  nextSeason?: EstimateNote;
   nextToAir: NextToAir | null;
   seriesId: number;
   slug: string;
@@ -134,6 +134,8 @@ function ActionButtons({
     [marking, seriesId],
   );
   const historyHref = `${showPath(seriesId, slug)}?history`;
+  // only a show that is over is Finished: caught up on a returning one isn't
+  const finished = isFinished && isOver;
   // Off, with the reason as the name: the viewer's marks didn't
   // load (nothing may toggle against a guessed state), or nothing has aired.
   const unavailable = useViewerUnavailable(seriesId);
@@ -185,7 +187,7 @@ function ActionButtons({
         className={PHONE_CIRCLE}
         episodes={episodes}
         extraSection={extraSection}
-        finished={isFinished && isOver}
+        finished={finished}
         hasAired={hasAired}
         historyHref={historyHref}
         nextSeason={nextSeason}

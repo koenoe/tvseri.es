@@ -89,13 +89,15 @@ describe('nextSeasonFact', () => {
         season: 4,
       }),
     ).toEqual({
-      confidence: 'low',
-      reason: 'Low confidence · seasons 16–28 months apart',
+      detail: {
+        confidence: 'low',
+        reason: 'Low confidence · seasons 16–28 months apart',
+      },
       value: 'S04 · probably 2027',
     });
   });
 
-  it('says there is none, and why (Ted Lasso)', () => {
+  it('says there is none and why, with the meter empty (Ted Lasso)', () => {
     expect(
       nextSeasonFact({
         estimate: null,
@@ -103,9 +105,14 @@ describe('nextSeasonFact', () => {
         season: 5,
       }),
     ).toEqual({
-      confidence: null,
-      reason: 'Gaps ran 11 to 41 months',
+      detail: { confidence: null, reason: 'Gaps ran 11 to 41 months' },
       value: 'S05 · no estimate',
+    });
+  });
+
+  it('gives the date once TMDB has one, with nothing to be sure of', () => {
+    expect(nextSeasonFact({ date: '2027-01-28', season: 21 })).toEqual({
+      value: 'S21 · Thu Jan 28, 2027',
     });
   });
 });

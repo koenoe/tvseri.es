@@ -128,7 +128,10 @@ export function calendarOf(
       )
       .map(({ ticket }) => ticket),
   }));
-  const renewed = waiting.items.filter((item) => item.state === 'renewed');
+  // the stub's renewed shows give no guess: their tiles say what TMDB lists
+  const renewed = waiting.items
+    .filter((item) => item.state === 'renewed')
+    .map((item) => ({ ...item, estimate: null, state: 'renewed' as const }));
   return {
     days,
     from,

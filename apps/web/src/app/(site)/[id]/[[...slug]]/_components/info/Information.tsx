@@ -1,5 +1,9 @@
 import { landingSlugForId } from '@tvseri.es/constants';
-import type { NextSeasonOutlook, TvSeries } from '@tvseri.es/schemas';
+import type {
+  NextSeasonOutlook,
+  SeriesDetails,
+  TvSeries,
+} from '@tvseri.es/schemas';
 import Link from 'next/link';
 import { Fragment, type ReactNode, Suspense } from 'react';
 
@@ -95,19 +99,21 @@ function Network({
 }
 
 /**
- * When a returning show with no date is probably back: the words, then the
- * meter and the confidence with its reason. The same for every viewer, from
- * the show's cached details, so it is there at first paint.
+ * A returning show's next season: its date, or when it is probably back
+ * with the meter and the confidence and its reason. The same for every
+ * viewer, from the show's cached details, so it is there at first paint.
  */
 function NextSeason({ outlook }: Readonly<{ outlook: NextSeasonOutlook }>) {
-  const { confidence, reason, value } = nextSeasonFact(outlook);
+  const { detail, value } = nextSeasonFact(outlook);
   return (
     <>
       <span className="block">{value}</span>
-      <span className="flex items-center gap-2 text-white/60">
-        {confidence ? <LevelMeter confidence={confidence} /> : null}
-        {reason}
-      </span>
+      {detail ? (
+        <span className="flex items-center gap-2 text-white/60">
+          <LevelMeter confidence={detail.confidence} />
+          {detail.reason}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -150,7 +156,7 @@ function Links({ series }: Readonly<{ series: TvSeries }>) {
  */
 export default function Information({
   series,
-}: Readonly<{ series: TvSeries }>) {
+}: Readonly<{ series: SeriesDetails }>) {
   const aired = airedRange(series);
   const status = statusLabel({
     renewedSeason: seriesSeasons(series).renewedSeason,

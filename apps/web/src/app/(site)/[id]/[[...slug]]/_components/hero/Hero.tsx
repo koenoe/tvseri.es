@@ -1,4 +1,4 @@
-import type { TvSeries } from '@tvseri.es/schemas';
+import type { SeriesDetails } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
 import ReadMoreText from '@/components/ui/fold/ReadMoreText';
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
@@ -27,7 +27,7 @@ import {
 import ImdbRating, { ImdbRatingSkeleton } from './ImdbRating';
 import PhoneBackdrop from './PhoneBackdrop';
 
-type Props = Readonly<{ series: TvSeries }>;
+type Props = Readonly<{ series: SeriesDetails }>;
 
 /**
  * The hero: title treatment,

@@ -1,7 +1,7 @@
 'use client';
 
-import type { NextSeasonOutlook } from '@tvseri.es/schemas';
 import type { CircleButtonSize } from '@/components/ui/button/buttonStyles';
+import type { EstimateNote } from '@/lib/format/returnEstimate';
 
 import BigKey from './BigKey';
 import ExtraSection from './ExtraSection';
@@ -21,8 +21,8 @@ type KeysProps = HistoryAction &
     finished?: boolean;
     /** `TvSeries.hasAired`: before that the big key is disabled (“Not aired yet”). */
     hasAired: boolean;
-    /** A renewed show with no date (`TvSeries.nextSeason`): when it is probably back. */
-    nextSeason?: NextSeasonOutlook;
+    /** A renewed show with no date: when it is probably back (`estimateNote`). */
+    nextSeason?: EstimateNote;
     /** The reason under a disabled big key (`TvSeries.nextEpisodeToAir`). */
     nextToAir?: NextToAir | null;
     seriesId: number;

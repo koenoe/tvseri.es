@@ -1,4 +1,4 @@
-import type { TvSeries } from '@tvseri.es/schemas';
+import type { SeriesDetails } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
 
 import Page from '@/components/background/Page';
@@ -32,7 +32,7 @@ export default function ShowContent({
 }: Readonly<{
   /** The request's query: read only in the episodes' viewer hole */
   query: ShowQuery;
-  series: TvSeries;
+  series: SeriesDetails;
 }>) {
   const show = toShowSummary(series);
   return (

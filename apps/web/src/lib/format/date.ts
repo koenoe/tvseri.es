@@ -125,12 +125,6 @@ export const utcParts = (date: Date): DayParts => ({
   year: date.getUTCFullYear(),
 });
 
-/** "April 2026", read in UTC: a link's spoken name, where "Apr" would be read out as a word */
-export function formatLongMonthYear(value: DateInput): string {
-  const { month, year } = utcParts(toDate(value));
-  return `${MONTH_NAMES[month]} ${year}`;
-}
-
 /** A day in the runtime's zone (the viewer's, in a browser) as numbers */
 export const localParts = (date: Date): DayParts => ({
   day: date.getDate(),

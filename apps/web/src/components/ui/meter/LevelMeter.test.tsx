@@ -51,6 +51,11 @@ describe('LevelMeter: an estimate’s confidence', () => {
     expect(meter(container)).toMatchObject({ lit, steps: 3 });
   });
 
+  it('without an estimate, three steps unlit', () => {
+    const { container } = render(<LevelMeter confidence={null} />);
+    expect(meter(container)).toMatchObject({ lit: 0, steps: 3 });
+  });
+
   it('is a picture: the words beside it, or the link’s name, carry the confidence', () => {
     const { container } = render(<LevelMeter confidence="low" />);
     expect(meter(container).box.getAttribute('aria-hidden')).toBe('true');

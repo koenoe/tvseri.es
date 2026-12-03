@@ -11,6 +11,7 @@ import { MotionGlobalConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import type { EstimateNote } from '@/lib/format/returnEstimate';
 import { PHONE } from '@/lib/media/breakpoints';
 import { RemoteMarkingProvider, type UseRemoteMarking } from './marking';
 import ShowRemote from './ShowRemote';
@@ -66,6 +67,7 @@ function renderShow(
   adapter: UseRemoteMarking,
   extraSection?: RemoteSection,
   hasAired = true,
+  nextSeason?: EstimateNote,
 ) {
   return render(
     <RemoteMarkingProvider value={adapter}>
@@ -74,6 +76,7 @@ function renderShow(
         extraSection={extraSection}
         hasAired={hasAired}
         historyHref="/136315/the-bear?history"
+        nextSeason={nextSeason}
         nextToAir={{ airDate: null, episodeNumber: 1, seasonNumber: 4 }}
         seriesId={136315}
         seriesName="The Bear"
@@ -200,6 +203,19 @@ describe('ShowRemote', () => {
     expect(markNext).not.toHaveBeenCalled();
     expect(screen.getByRole('menu')).toBeTruthy();
     expect(document.activeElement).toBe(big);
+  });
+
+  it('says when a caught-up show is probably back, and how sure, in words a screen reader speaks', async () => {
+    renderShow(fake({ nextEpisode: null }), undefined, true, {
+      confidence: 'high',
+      spoken: 'Season 4, probably January 2027, high confidence',
+      text: 'S04 · probably Jan 2027',
+    });
+    await userEvent.click(trigger());
+    const big = screen.getByRole('menuitem', {
+      name: /^Watched next episode.*All caught up.*Season 4, probably January 2027, high confidence$/,
+    });
+    expect(big.textContent).toContain('S04 · probably Jan 2027');
   });
 
   it('Edit watch history is a link to the sheet that closes the Remote', async () => {

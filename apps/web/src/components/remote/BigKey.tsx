@@ -136,7 +136,11 @@ export default function BigKey({ marking, seriesId, ...input }: Props) {
           // why the key is off: when the next season is probably back
           <span className="flex min-w-0 items-center gap-1.5 text-meta font-medium text-rk-text">
             <LevelMeter confidence={key.estimate.confidence} />
-            <span className="truncate">{key.estimate.text}</span>
+            {/* spoken in full, with the confidence the meter only draws */}
+            <span aria-hidden="true" className="truncate">
+              {key.estimate.text}
+            </span>
+            <span className="sr-only">{key.estimate.spoken}</span>
           </span>
         ) : null}
       </span>

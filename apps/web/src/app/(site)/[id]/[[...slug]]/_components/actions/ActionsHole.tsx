@@ -1,7 +1,8 @@
-import type { TvSeries } from '@tvseri.es/schemas';
+import type { SeriesDetails } from '@tvseri.es/schemas';
 import { isOver } from '@tvseri.es/utils';
 
 import { getViewer } from '@/auth/viewer';
+import { estimateNote } from '@/lib/format/returnEstimate';
 import SeedSeries from '@/lib/marking/SeedSeries';
 
 import { orFallback } from '../../_data/orFallback';
@@ -18,7 +19,7 @@ export default async function ActionsHole({
   series,
 }: Readonly<{
   series: Pick<
-    TvSeries,
+    SeriesDetails,
     | 'hasAired'
     | 'id'
     | 'nextEpisodeToAir'
@@ -48,6 +49,13 @@ export default async function ActionsHole({
         seasonNumber: next.seasonNumber,
       }
     : null;
+  // only what the key says, not the whole outlook, goes to the client
+  const outlook = series.nextSeason;
+  const nextSeason =
+    outlook && 'estimate' in outlook && outlook.estimate
+      ? estimateNote(outlook.season, outlook.estimate)
+      : undefined;
+  const over = isOver(series);
   return (
     <>
       <SeedSeries seed={seed} />
@@ -55,8 +63,8 @@ export default async function ActionsHole({
         episodes={episodes}
         hasAired={series.hasAired}
         isAdmin={isAdmin}
-        isOver={isOver(series)}
-        nextSeason={series.nextSeason}
+        isOver={over}
+        nextSeason={nextSeason}
         nextToAir={nextToAir}
         seriesId={series.id}
         slug={series.slug}

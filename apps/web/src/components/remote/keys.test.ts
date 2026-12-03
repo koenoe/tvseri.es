@@ -1,4 +1,3 @@
-import type { ReturnEstimate } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { bigKey, smallKeys } from './keys';
@@ -13,14 +12,12 @@ const BEAR: ReadonlyArray<RemoteEpisode> = [
 
 const E5 = { episodeNumber: 5, seasonNumber: 3 };
 
-/** Seasons 16–28 months apart, Feb 2025 the last: probably 2027 */
-const WHITE_LOTUS: ReturnEstimate = {
-  basis: { count: 2, kind: 'gaps', max: 28, min: 16 },
-  centre: '2026-12',
+/** The White Lotus's S04, as the show page hands it to the key */
+const WHITE_LOTUS = {
   confidence: 'low',
-  late: false,
-  window: { from: '2027-01', to: '2027-06' },
-};
+  spoken: 'Season 4, probably 2027, low confidence',
+  text: 'S04 · probably 2027',
+} as const;
 
 describe('bigKey', () => {
   it('shows the episode it will mark: still, code and title', () => {
@@ -102,11 +99,11 @@ describe('bigKey', () => {
       episodes: [],
       hasAired: true,
       nextEpisode: null,
-      nextSeason: { estimate: WHITE_LOTUS, season: 4 },
+      nextSeason: WHITE_LOTUS,
     });
     expect(key).toMatchObject({
       disabled: true,
-      estimate: { confidence: 'low', text: 'S04 probably 2027' },
+      estimate: WHITE_LOTUS,
       meta: 'All caught up',
     });
     // TMDB lists S03 without a date: the estimate says more than “no date yet”
@@ -115,34 +112,19 @@ describe('bigKey', () => {
         episodes: [],
         hasAired: true,
         nextEpisode: null,
-        nextSeason: { estimate: WHITE_LOTUS, season: 3 },
-        nextToAir: { airDate: null, episodeNumber: 1, seasonNumber: 3 },
+        nextSeason: WHITE_LOTUS,
+        nextToAir: { airDate: null, episodeNumber: 1, seasonNumber: 4 },
       }),
-    ).toMatchObject({
-      estimate: { text: 'S03 probably 2027' },
-      meta: 'All caught up',
-    });
+    ).toMatchObject({ estimate: WHITE_LOTUS, meta: 'All caught up' });
   });
 
-  it('keeps the next season to itself with no estimate, or once there is an episode to mark', () => {
-    expect(
-      bigKey({
-        episodes: [],
-        hasAired: true,
-        nextEpisode: null,
-        nextSeason: {
-          estimate: null,
-          irregular: { max: 41, min: 11 },
-          season: 5,
-        },
-      }),
-    ).not.toHaveProperty('estimate');
+  it('keeps the next season to itself once there is an episode to mark', () => {
     expect(
       bigKey({
         episodes: BEAR,
         hasAired: true,
         nextEpisode: E5,
-        nextSeason: { estimate: WHITE_LOTUS, season: 4 },
+        nextSeason: WHITE_LOTUS,
       }),
     ).not.toHaveProperty('estimate');
   });

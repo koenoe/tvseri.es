@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { airDay, formatAirWeekdayDate, spokenAirDate } from './airDate';
+import {
+  airDay,
+  formatAirWeekdayDate,
+  formatAirWeekdayDayYear,
+  spokenAirDate,
+} from './airDate';
 
 const NOW = Date.UTC(2026, 10, 12);
 
@@ -26,5 +31,15 @@ describe("spokenAirDate (a screen reader's label)", () => {
   it('spells the weekday and month out', () => {
     expect(spokenAirDate('2026-11-20')).toBe('Friday November 20');
     expect(spokenAirDate('nope')).toBe('');
+  });
+});
+
+describe('formatAirWeekdayDayYear', () => {
+  it('writes the weekday, the day and the year', () => {
+    expect(formatAirWeekdayDayYear('2027-01-28')).toBe('Thu Jan 28, 2027');
+    expect(formatAirWeekdayDayYear('2027-01-28T00:00:00.000Z')).toBe(
+      'Thu Jan 28, 2027',
+    );
+    expect(formatAirWeekdayDayYear('')).toBe('');
   });
 });

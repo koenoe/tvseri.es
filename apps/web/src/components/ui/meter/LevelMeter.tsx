@@ -61,15 +61,15 @@ type Props =
       level: TasteLevel | null | 'ghost';
       size: Exclude<keyof typeof LOOKS, 'confidence'>;
     }>
-  /** "Next season, probably": how sure the estimate is (`returnEstimate`) */
-  | Readonly<{ confidence: ReturnConfidence }>;
+  /** "Next season, probably": how sure the estimate is; null, none to give */
+  | Readonly<{ confidence: ReturnConfidence | null }>;
 
 /** The steps lit, and their fills */
 function paintOf(props: Props) {
   if ('confidence' in props) {
     return {
       fill: CONFIDENCE_LIT,
-      lit: CONFIDENCE_STEPS[props.confidence],
+      lit: props.confidence ? CONFIDENCE_STEPS[props.confidence] : 0,
       look: LOOKS.confidence,
       off: CONFIDENCE_UNLIT,
     };
@@ -88,7 +88,7 @@ function paintOf(props: Props) {
  * Rising steps, lit up to a level. The compatibility level: six, lit in
  * its colour, none without a level; `ghost`, its placeholder: every step in
  * the ghost fill, so a ghost line is the real line's shape. An estimate's
- * confidence: three, in the line's colour. A picture only: the word beside
+ * confidence: three, in the line's colour, none lit without an estimate. A picture only: the word beside
  * it (or the link's name) carries the meaning, so it is hidden from
  * assistive tech.
  */

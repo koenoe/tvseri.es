@@ -7,10 +7,11 @@ import {
 } from '@tvseri.es/schemas';
 import { isOver, plural } from '@tvseri.es/utils';
 
+import { formatAirWeekdayDayYear } from '@/lib/format/airDate';
 import {
   confidenceLabel,
+  estimateLine,
   estimateReason,
-  estimateWords,
   noEstimateReason,
 } from '@/lib/format/returnEstimate';
 import { seriesSeasons } from '@/lib/format/status';
@@ -68,33 +69,30 @@ export function runtimeRange(runtimes: SeriesRuntimes): string {
 }
 
 /**
- * Next season: "S04 · probably 2027", then "Low confidence · seasons 16–28
- * months apart" beside the meter (`confidence`); without an estimate,
- * "S05 · no estimate" and why, with no meter.
+ * Next season: "S21 · Thu Jan 28, 2027" once TMDB dates it; else "S04 ·
+ * probably 2027" with the meter and "Low confidence · seasons 16–28 months
+ * apart"; without an estimate "S05 · no estimate", an empty meter and why.
  */
-export function nextSeasonFact({
-  estimate,
-  irregular,
-  season,
-}: NextSeasonOutlook): Readonly<{
-  confidence: ReturnConfidence | null;
-  reason: string;
+export function nextSeasonFact(outlook: NextSeasonOutlook): Readonly<{
   value: string;
+  detail?: Readonly<{ confidence: ReturnConfidence | null; reason: string }>;
 }> {
-  const code = seasonCode(season);
+  const code = seasonCode(outlook.season);
+  if ('date' in outlook) {
+    return { value: `${code} · ${formatAirWeekdayDayYear(outlook.date)}` };
+  }
+  const { estimate, irregular, season } = outlook;
   if (!estimate) {
     return {
-      confidence: null,
-      reason: noEstimateReason(irregular),
+      detail: { confidence: null, reason: noEstimateReason(irregular) },
       value: `${code} · no estimate`,
     };
   }
-  const reason = estimateReason(estimate);
-  // one sentence after the confidence: its reason runs on in lower case
-  const runOn = `${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
   return {
-    confidence: estimate.confidence,
-    reason: `${confidenceLabel(estimate.confidence)} · ${runOn}`,
-    value: `${code} · ${estimateWords(estimate)}`,
+    detail: {
+      confidence: estimate.confidence,
+      reason: `${confidenceLabel(estimate.confidence)} · ${estimateReason(estimate)}`,
+    },
+    value: estimateLine(season, estimate).text,
   };
 }

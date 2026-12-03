@@ -4,7 +4,6 @@ import {
   DATE_ORDER,
   dateFormats,
   dayMonth,
-  formatLongMonthYear,
   formatMonthYear,
   utcParts,
 } from './date';
@@ -18,15 +17,6 @@ describe('formatMonthYear', () => {
 
   it('writes September as Sep', () => {
     expect(formatMonthYear('2024-09-03')).toBe('Sep 2024');
-  });
-});
-
-describe('formatLongMonthYear', () => {
-  it('writes the month in full, for a name a screen reader speaks', () => {
-    expect(formatLongMonthYear('2026-04-02')).toBe('April 2026');
-    expect(formatLongMonthYear('2024-09-30T23:30:00.000Z')).toBe(
-      'September 2024',
-    );
   });
 });
 

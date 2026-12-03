@@ -5,6 +5,7 @@ import type {
   Person,
   Rating,
   Season,
+  SeriesDetails,
   TvSeries,
 } from '@tvseri.es/schemas';
 import { cacheLife, cacheTag } from 'next/cache';
@@ -39,7 +40,7 @@ import {
  */
 
 export type ShowResult =
-  | Readonly<{ status: 'ok'; series: TvSeries }>
+  | Readonly<{ status: 'ok'; series: SeriesDetails }>
   | Readonly<{ status: 'not-found' }>
   | Unavailable;
 

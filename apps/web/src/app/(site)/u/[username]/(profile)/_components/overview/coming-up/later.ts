@@ -79,9 +79,6 @@ const awaited = (item: WaitingForItem) => {
   return seasonCode(item.nextSeason);
 };
 
-/** A held season's row key: the server's and the tab's are the same row */
-export const heldKey = (seriesId: number) => `held-${seriesId}`;
-
 const identity = (item: HeldLaterItem | WaitingForItem) => ({
   posterImage: item.posterImage,
   seriesId: item.seriesId,
@@ -119,7 +116,7 @@ const backRow = (
 const heldRow = (item: HeldLaterItem, now: number): LaterRow => {
   const shared = {
     ...identity(item),
-    key: heldKey(item.seriesId),
+    key: `held-${item.seriesId}`,
     tone: 'cyan' as const,
   };
   if (item.date) {

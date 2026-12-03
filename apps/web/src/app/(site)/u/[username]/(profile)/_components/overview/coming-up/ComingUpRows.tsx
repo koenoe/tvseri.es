@@ -19,7 +19,7 @@ import { subscribeCachedJson } from '@/lib/series/useCachedJson';
 import CappedRows from '../../blocks/CappedRows';
 import { LANE_CAPS } from '../../blocks/laneCaps';
 import LaterRow from './LaterRow';
-import { heldKey, laterRows } from './later';
+import { laterRows } from './later';
 import { liveComingUp, type TabWait } from './tickets';
 
 const keyOf = (item: ComingUpItem) =>
@@ -101,13 +101,15 @@ export default function ComingUpRows({
     };
     return liveComingUp(items, held, todayUtc(now), waitOf);
   }, [held, items, known, now, shows, views]);
+  // the rows the server drew (tickets, and Later rows keyed as `laterRows`
+  // keys them): only a row this tab brought in flashes
   const served = useMemo(
     () =>
       new Set([
         ...items.map(keyOf),
-        ...held.map((item) => heldKey(item.seriesId)),
+        ...laterRows(finished, held, now).map((row) => row.key),
       ]),
-    [held, items],
+    [finished, held, items, now],
   );
   const later = useMemo(
     () => laterRows(finished, live.held, now),

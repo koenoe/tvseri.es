@@ -175,6 +175,20 @@ describe('ComingUpRows', () => {
     expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
   });
 
+  it('flashes no row the server drew, finished or held', () => {
+    const { container } = render(
+      <MarkingProvider>
+        <ComingUpRows
+          finished={[BACK]}
+          held={[HELD]}
+          items={[ticket(10, '2026-12-04')]}
+          now={NOW}
+        />
+      </MarkingProvider>,
+    );
+    expect(container.querySelectorAll('.ring-white')).toHaveLength(0);
+  });
+
   it('counts tickets and Later rows together in Show all', () => {
     const tickets = [4, 5, 6, 7].map((day) =>
       ticket(20 + day, `2026-12-0${day}`),
@@ -244,6 +258,10 @@ describe('ComingUpRows', () => {
       });
     });
     expect(screen.queryByText('S04E08')).toBeNull();
-    expect(screen.getByText('Waiting · all 10 out Feb 1, 2027')).toBeTruthy();
+    const row = screen.getByText('Waiting · all 10 out Feb 1, 2027');
+    // it arrived here: one flash round it
+    expect(
+      row.closest('.relative')?.querySelectorAll('.ring-white'),
+    ).toHaveLength(1);
   });
 });

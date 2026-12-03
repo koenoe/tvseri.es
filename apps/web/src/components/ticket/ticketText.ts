@@ -44,6 +44,13 @@ type TicketExtras = Readonly<{
   episodes?: number;
 }>;
 
+/**
+ * A premiere's words, one place for every premiere: "Season 3 premiere";
+ * "Series premiere" for a new show's first (`null`)
+ */
+export const premiereLabel = (season: number | null) =>
+  season === null ? 'Series premiere' : `Season ${season} premiere`;
+
 /** How the season comes out: "Weekly until Dec 29" once its end is dated */
 const releaseText = (item: ComingUpItem) => {
   if (item.release === 'weekly') {
@@ -82,7 +89,7 @@ export function ticketText(
     return {
       badge: null,
       kind: 'premiere',
-      label: `Season ${item.season} premiere`,
+      label: premiereLabel(item.season),
       note: several ?? releaseText(item) ?? back,
     };
   }

@@ -1,10 +1,6 @@
 import type { NewRelease } from '@tvseri.es/schemas';
-import {
-  calendarGlyph,
-  seasonGlyph,
-  tagGlyph,
-  trendingGlyph,
-} from '@/components/ui/icon/glyphs';
+import { premiereLabel } from '@/components/ticket/ticketText';
+import { calendarGlyph, tagGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import {
@@ -15,6 +11,7 @@ import TileLink from '@/components/ui/tile/TileLink';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import TitleArt, { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import cn from '@/lib/cn';
+import { formatAirDayMonth } from '@/lib/format/airDate';
 import showPath from '@/lib/routing/showPath';
 
 import { firstGenre } from '../genres';
@@ -26,25 +23,24 @@ const FRAME = cn(BACKDROP_FRAME, LEAD_HEIGHT);
 const OVERLAY = 'absolute top-2 left-2 z-2 md:top-2.5 md:left-2.5';
 
 /**
- * What the lead says under it: its genre, the year a new series started or
- * the season a returning one is on (the first season's year would read as
- * old in a row of new things), and its place among the week's premieres.
+ * What the lead says under it: its genre, and what premiered when in the
+ * premiere tickets' words and pink ("Series premiere · Dec 1", "Season 3
+ * premiere · Dec 1"); no rank, as the Spotlight above ranks what trends
  */
 function LeadMeta({ release }: Readonly<{ release: NewRelease }>) {
-  const when =
-    release.kind === 'new-season' ? (
-      <MetaItem icon={seasonGlyph}>{`Season ${release.seasonNumber}`}</MetaItem>
-    ) : (
-      <MetaItem icon={calendarGlyph}>{release.date.slice(0, 4)}</MetaItem>
-    );
+  const label = premiereLabel(
+    release.kind === 'new-series' ? null : release.seasonNumber,
+  );
+  const premiere = `${label} · ${formatAirDayMonth(release.date)}`;
   return (
     <MetaRow fit="drop">
       <MetaItem icon={tagGlyph} shrink>
         {firstGenre(release.series)}
       </MetaItem>
-      {when}
-      <MetaItem icon={trendingGlyph} tone="highlight">
-        {`#${release.rank} this week`}
+      {/* the premiere tickets' light pink: text-pink is 4.27:1 on Home's
+          ground, under AA for a caption; pink-light is 5.27:1 */}
+      <MetaItem className="text-pink-light" icon={calendarGlyph}>
+        {premiere}
       </MetaItem>
     </MetaRow>
   );

@@ -98,17 +98,22 @@ describe('LeadTile', () => {
     ).toBeTruthy();
   });
 
-  it('says genre, year and rank for a new series', () => {
+  it('says its genre and what premiered when, as a premiere ticket does: a new series', () => {
     render(<LeadTile release={{ ...ITEMS[0]!, rank: 2 }} />);
     expect(screen.getByText('Sci-Fi & Fantasy')).toBeTruthy();
-    expect(screen.getByText('2026')).toBeTruthy();
-    expect(screen.getByText('#2 this week')).toBeTruthy();
+    // in the premiere tickets' light pink (AA on Home's ground)
+    expect(
+      screen.getByText('Series premiere · Nov 9').closest('.text-pink-light'),
+    ).not.toBeNull();
+    // no rank (the Spotlight above ranks what trends), no year: the date says it
+    expect(screen.queryByText(/#\d/)).toBeNull();
+    expect(screen.queryByText('2026')).toBeNull();
   });
 
-  it('says the season instead of the year for a new season', () => {
+  it('a new season names its season', () => {
     render(<LeadTile release={ITEMS[1]!} />);
-    expect(screen.getByText('Season 3')).toBeTruthy();
-    expect(screen.queryByText('2026')).toBeNull();
+    expect(screen.getByText('Season 3 premiere · Nov 9')).toBeTruthy();
+    expect(screen.queryByText('Season 3')).toBeNull();
   });
 });
 
@@ -137,7 +142,7 @@ describe('NewThisWeekRow', () => {
     const tiles = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(tiles).toHaveLength(4);
     expect(tiles[0]!.className).toContain(LEAD_WIDTH);
-    expect(tiles[0]!.textContent).toContain('#1 this week');
+    expect(tiles[0]!.textContent).toContain('Series premiere · Nov 9');
     for (const tile of tiles.slice(1)) {
       expect(tile.className).not.toContain(LEAD_WIDTH);
       expect(tile.textContent).toBe('');
@@ -160,7 +165,7 @@ describe('NewThisWeekRow', () => {
     );
     const tiles = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(tiles[0]!.className).not.toContain(LEAD_WIDTH);
-    expect(screen.queryByText(/^#\d+ this week$/)).toBeNull();
+    expect(screen.queryByText(/premiere ·/)).toBeNull();
   });
 
   it('holds the row’s place while it loads: the title, a wide ghost with its line, posters', () => {

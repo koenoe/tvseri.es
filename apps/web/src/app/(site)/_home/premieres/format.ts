@@ -1,5 +1,6 @@
 import type { Premiere, PremiereKind } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
+import { premiereLabel } from '@/components/ticket/ticketText';
 import { countdownOf, type StubUnit, stubUnit } from '@/lib/format/countdown';
 import { DAY_MONTH_PATTERN, WEEKDAY_PATTERN } from '@/lib/format/date';
 
@@ -47,7 +48,7 @@ export function kindLabel(kind: PremiereKind, seasonNumber: number): string {
     case 'special':
       return 'Special';
     default:
-      return `Season ${seasonNumber} premiere`;
+      return premiereLabel(seasonNumber);
   }
 }
 

@@ -194,9 +194,9 @@ describe('visitor filters', () => {
 
   it('shares a show as the match does: a stop only one of them made is no agreement', () => {
     // Severance (4): the owner stopped it; the viewer watches it, then stops it too
-    const watching = { ...viewer, inProgress: [1, 4], stopped: [] };
+    const watching: LibraryIds = { ...viewer, inProgress: [1, 4], stopped: [] };
     const stopping = { ...watching, stopped: [4] };
-    const shared = (ids: typeof watching) =>
+    const shared = (ids: LibraryIds) =>
       page({ owner: false, shelf: 'all', viewer: ids, with: 'shared' });
     expect(ids(shared(watching))).toEqual([2, 1]);
     expect(ids(shared(stopping))).toEqual([2, 1, 4]);

@@ -4,6 +4,7 @@ import type {
   CalendarShow,
   CalendarTicket,
   ComingUpItem,
+  NoDateYetItem,
   Overview,
   WaitingFor,
 } from '@tvseri.es/schemas';
@@ -88,13 +89,16 @@ const fromWaiting = (waiting: WaitingFor): ReadonlyArray<Placed> =>
  * `GET /me/calendar` for an invented viewer, as the API builds it from the
  * same follows: Coming up's tickets, the dated returns, and the renewed
  * shows with no date split by what TMDB lists. `extra`: days the overview
- * doesn't carry (one today, one already aired this month). The window is
- * this month and the eleven after it, from the request's today.
+ * doesn't carry (one today, one already aired this month); `noDateYet`:
+ * renewed shows with their estimates, before the overview's (which give no
+ * guess). The window is this month and the eleven after it, from the
+ * request's today.
  */
 export function calendarOf(
   overview: Overview,
   waiting: WaitingFor,
   extra: ReadonlyArray<ComingUpItem> = [],
+  noDateYet: ReadonlyArray<NoDateYetItem> = [],
 ): Calendar {
   const today = day(0);
   const from = `${today.slice(0, 8)}01`;
@@ -129,9 +133,12 @@ export function calendarOf(
       .map(({ ticket }) => ticket),
   }));
   // the stub's renewed shows give no guess: their tiles say what TMDB lists
-  const renewed = waiting.items
-    .filter((item) => item.state === 'renewed')
-    .map((item) => ({ ...item, estimate: null, state: 'renewed' as const }));
+  const renewed = [
+    ...noDateYet,
+    ...waiting.items
+      .filter((item) => item.state === 'renewed')
+      .map((item) => ({ ...item, estimate: null, state: 'renewed' as const })),
+  ];
   return {
     days,
     from,

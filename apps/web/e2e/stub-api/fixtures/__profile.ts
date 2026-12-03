@@ -2,6 +2,7 @@ import type { ListItemFacts, Overview, TvSeries } from '@tvseri.es/schemas';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
 import { providerInputs } from './settings/providerInput.ts';
+import { nextSeasonNoDateYet } from './show/nextSeason.ts';
 import { calendarOf } from './user-profile/calendar.ts';
 import {
   heavyCircle,
@@ -261,7 +262,13 @@ const extraDaysOf = (name: Name) =>
         : [];
 
 const calendarFor = (name: Name) =>
-  calendarOf(overviewOf(name), waitingForOf(name), extraDaysOf(name));
+  calendarOf(
+    overviewOf(name),
+    waitingForOf(name),
+    extraDaysOf(name),
+    // alex's No date yet shows every Next season case
+    name === 'alex' ? nextSeasonNoDateYet() : [],
+  );
 
 const ledgerOf = (name: Name) =>
   name === 'alex' || name === 'rae'

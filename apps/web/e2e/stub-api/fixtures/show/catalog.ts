@@ -5,10 +5,12 @@ import type {
   EpisodePerson,
   Genre,
   Keyword,
+  NextSeasonOutlook,
   Person,
   Rating,
   Season,
   SeasonRatings,
+  SeriesDetails,
   Status,
   TvSeries,
   WatchProvider,
@@ -17,6 +19,7 @@ import type {
 import { CATALOGUE, catalogueId, seasonSizes } from '../discover/catalogue.ts';
 import { imageUrl } from '../discover/shows.ts';
 import { BEAR_EPISODES, BEAR_REGULARS } from './bearData.ts';
+import { NEXT_SEASON_LAB_IDS, NEXT_SEASON_OUTLOOKS } from './nextSeason.ts';
 import type { RawEpisode, RawPerson } from './types.ts';
 
 /**
@@ -89,6 +92,8 @@ export type StubShow = Readonly<{
   keywords: ReadonlyArray<string>;
   lastAirDate: string;
   logo: string;
+  /** A returning show's next season, as `GET /series/:id` answers it */
+  nextSeason?: NextSeasonOutlook;
   /** The show's network; Hulu when left out */
   network?: Readonly<{
     id: number;
@@ -421,7 +426,7 @@ export const toSeries = (
     includeImages: boolean;
     preferred: PreferredPicks | undefined;
   }>,
-): TvSeries => {
+): SeriesDetails => {
   const { last, next } = lastAndNext(show);
   const regular = show.episodes.filter((episode) => episode.season > 0);
   const first = regular[0];
@@ -472,6 +477,7 @@ export const toSeries = (
       name: HULU.name,
     },
     nextEpisodeToAir: next ? toEpisode(next) : null,
+    ...(show.nextSeason && { nextSeason: show.nextSeason }),
     numberOfAiredEpisodes: aired,
     numberOfEpisodes: regular.length,
     numberOfSeasons: seasons.length,
@@ -1145,6 +1151,32 @@ const buildHeroLab = (): ReadonlyArray<StubShow> => {
   ];
 };
 
+/** Returning shows with their next season: a guess, none, or a date */
+const buildNextSeasonLab = (): ReadonlyArray<StubShow> =>
+  (
+    [
+      [NEXT_SEASON_LAB_IDS.probably, 'Salt Flats', [6, 7, 8], '2021-07-11'],
+      [
+        NEXT_SEASON_LAB_IDS.irregular,
+        'Greenfield Rovers',
+        [10, 12, 12, 10],
+        '2020-08-14',
+      ],
+      [
+        NEXT_SEASON_LAB_IDS.dated,
+        'Morning Desk',
+        Array.from({ length: 20 }, () => 2),
+        '2018-01-04',
+      ],
+    ] as const
+  ).map(([id, title, sizes, start]) =>
+    labShow(id, title, syntheticEpisodes(id, sizes, start), {
+      nextSeason: NEXT_SEASON_OUTLOOKS[id],
+      overview: 'A made-up returning series for the Next season checks.',
+      status: 'Returning Series',
+    }),
+  );
+
 const SHOWS = [
   ...buildShows(),
   buildBreakingBad(),
@@ -1153,6 +1185,7 @@ const SHOWS = [
   buildSpecials(),
   ...buildWallLab(),
   ...buildHeroLab(),
+  ...buildNextSeasonLab(),
 ];
 
 export const findShow = (id: number): StubShow | undefined =>

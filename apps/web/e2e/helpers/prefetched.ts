@@ -1,17 +1,30 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 
 /**
- * Resolves once a router prefetch whose pathname passes `matches` has
- * answered. Start it before the page loads: `instant()` blocks the network,
- * so a link tapped before its prefetch landed has no shell to commit and
- * the navigation waits for a release that never comes.
+ * The page's own segment in a segment prefetch: Next 16 names it in
+ * `next-router-segment-prefetch`, `/_tree` first and then one request per
+ * segment, ending in `__PAGE__` (a parallel slot's page carries an `@`)
  */
-export const prefetched = (
+const isPageSegment = (request: Request) => {
+  const segment = request.headers()['next-router-segment-prefetch'] ?? '';
+  return segment.endsWith('/__PAGE__') && !segment.includes('/@');
+};
+
+/**
+ * Resolves once a router prefetch of the page segment whose pathname passes
+ * `matches` has fully arrived. Start it before the page loads. The first
+ * prefetch response for a path is only its route tree (`/_tree`); a lock
+ * taken then caught the page segment still in flight, and the tap's
+ * navigation never committed (run 46995449495).
+ */
+export const prefetched = async (
   page: Page,
   matches: (pathname: string) => boolean,
-) =>
-  page.waitForResponse(
-    (response) =>
-      matches(new URL(response.url()).pathname) &&
-      'next-router-prefetch' in response.request().headers(),
+) => {
+  const response = await page.waitForResponse(
+    (candidate) =>
+      matches(new URL(candidate.url()).pathname) &&
+      isPageSegment(candidate.request()),
   );
+  await response.finished();
+};

@@ -9,7 +9,7 @@ import { waitingIn } from '@/lib/series/binge';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useShow } from '../../_lib/ShowProvider';
 import { SeasonLineGhost } from './EpisodesSkeleton';
-import { bingeFact, seasonFacts, seasonFactsEstimate } from './facts';
+import { seasonFacts, seasonFactsEstimate, withBinge } from './facts';
 import type { MarkedEpisode } from './marks';
 import SeasonFactsLine, { SeasonFactsGhost } from './SeasonFactsLine';
 import SeasonLine from './SeasonLine';
@@ -48,25 +48,31 @@ export default function SeasonHeader({
   // The binge day on the airing season, the wait (the viewer's) beside it
   const binge = show.binge?.season === seasonNumber ? show.binge : null;
   const waiting = personal ? waitingIn(binge, view.prefs?.waitSeason) : null;
-  const allOut = binge ? bingeFact(binge, waiting) : null;
   const airDate =
     show.seasons.find((season) => season.seasonNumber === seasonNumber)
       ?.airDate ?? '';
   const facts = useMemo(
-    () => (marked ? seasonFacts(marked, airDate, personal) : null),
-    [marked, airDate, personal],
+    () =>
+      marked
+        ? withBinge(seasonFacts(marked, airDate, personal), binge, waiting)
+        : null,
+    [marked, airDate, personal, binge, waiting],
   );
   // while the season's episodes load: the line as it will read, as ghosts
   const estimate = useMemo(
     () =>
       marked
         ? null
-        : seasonFactsEstimate(
-            seasonProgress(view, seasonNumber),
-            airDate,
-            personal,
+        : withBinge(
+            seasonFactsEstimate(
+              seasonProgress(view, seasonNumber),
+              airDate,
+              personal,
+            ),
+            binge,
+            waiting,
           ),
-    [marked, view, seasonNumber, airDate, personal],
+    [marked, view, seasonNumber, airDate, personal, binge, waiting],
   );
   return (
     <div
@@ -80,10 +86,8 @@ export default function SeasonHeader({
         seriesId={seriesId}
         view={view}
       />
-      {facts ? (
-        <SeasonFactsLine binge={allOut} completed={completed} facts={facts} />
-      ) : null}
-      {estimate ? <SeasonFactsGhost binge={allOut} facts={estimate} /> : null}
+      {facts ? <SeasonFactsLine completed={completed} facts={facts} /> : null}
+      {estimate ? <SeasonFactsGhost facts={estimate} /> : null}
       {episodes && marked ? (
         <div className="flex min-w-0 basis-full">
           <SeasonLine

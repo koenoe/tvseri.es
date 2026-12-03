@@ -193,13 +193,32 @@ const breakText = (backDate: string) => {
   return back ? `On break · back ${back}` : 'On break · rest not dated';
 };
 
+/** The header's facts with the airing season's binge day after them */
+export type HeaderFacts = SeasonFacts &
+  Readonly<{
+    /** "All 10 out Dec 18", or "Waiting for all 10 · Dec 18" (binge glyph) */
+    binge: string | null;
+  }>;
+
 /**
  * The binge day in the airing season's header: "All 10 out Dec 18" for
- * everyone, "Waiting for all 10 · Dec 18" while the viewer waits for it;
- * nothing for everyone while it has no date
+ * everyone after the pink next day, nothing while it has no date. While the
+ * viewer waits for it, "Waiting for all 10 · Dec 18" ("Waiting for all 10"
+ * with no date) takes the pink fact's place: the drip's next day or break
+ * isn't what they're watching for. The placeholder's estimate goes through
+ * here too, so it takes the same slots.
  */
-export const bingeFact = (
-  binge: AiringBinge,
+export function withBinge(
+  facts: SeasonFacts,
+  binge: AiringBinge | null,
   waiting: WaitSeason | null,
-): string | null =>
-  waiting ? waitingText(binge, true) : allOutText(binge, true);
+): HeaderFacts {
+  if (!binge) {
+    return { ...facts, binge: null };
+  }
+  if (!waiting) {
+    return { ...facts, binge: allOutText(binge, true) };
+  }
+  const last = facts.last?.kind === 'pink' ? null : facts.last;
+  return { ...facts, binge: waitingText(binge, true), last };
+}

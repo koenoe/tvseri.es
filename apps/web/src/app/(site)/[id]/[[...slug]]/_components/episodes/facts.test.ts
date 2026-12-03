@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bingeFact, seasonFacts, seasonFactsEstimate } from './facts';
+import { seasonFacts, seasonFactsEstimate, withBinge } from './facts';
 import { markEpisodes } from './marks';
 import { record, season, view } from './testData';
 
@@ -230,22 +230,65 @@ describe('seasonFactsEstimate', () => {
   });
 });
 
-describe('bingeFact: the season header’s binge day', () => {
-  const binge = { count: 10, date: '2026-12-18', season: 4 };
-  const waiting = { at: 1, season: 4, until: '2026-12-18' };
+describe('withBinge: the season header’s binge day', () => {
+  // airing: 6 of 10 out, E07 next on Fri Nov 13
+  const airing = facts(0, 6);
+  const binge = { count: 10, date: '2026-12-18', season: 3 };
+  const undated = { ...binge, date: null };
+  const waiting = { at: 1, season: 3, until: '2026-12-18' };
 
-  it('says when all of it is out, for everyone', () => {
-    expect(bingeFact(binge, null)).toBe('All 10 out Dec 18');
+  it('says when all of it is out, for everyone, after the next day', () => {
+    expect(withBinge(airing, binge, null)).toMatchObject({
+      binge: 'All 10 out Dec 18',
+      last: { kind: 'pink', text: 'Next E07 Fri' },
+    });
   });
 
-  it('says the viewer waits for it, quietly', () => {
-    expect(bingeFact(binge, waiting)).toBe('Waiting for all 10 · Dec 18');
+  it('no date yet: only the next day', () => {
+    expect(withBinge(airing, undated, null)).toMatchObject({
+      binge: null,
+      last: { kind: 'pink', text: 'Next E07 Fri' },
+    });
   });
 
-  it('no date yet: only the wait', () => {
-    const undated = { ...binge, date: null };
-    expect(bingeFact(undated, null)).toBeNull();
-    expect(bingeFact(undated, waiting)).toBe('Waiting for all 10');
+  it('while the viewer waits: the waiting text takes the next day’s place', () => {
+    expect(withBinge(airing, binge, waiting)).toEqual({
+      binge: 'Waiting for all 10 · Dec 18',
+      count: '0 of 6 watched',
+      date: 'Jun 26, 2024',
+      last: null,
+      skipped: null,
+    });
+  });
+
+  it('waiting with no date yet: the wait alone, no next day', () => {
+    expect(withBinge(airing, undated, waiting)).toMatchObject({
+      binge: 'Waiting for all 10',
+      last: null,
+    });
+  });
+
+  it('no binge day (not the airing season): the facts as they are', () => {
+    expect(withBinge(airing, null, null)).toEqual({ ...airing, binge: null });
+  });
+
+  it('the placeholder takes the same slots: no stand-in next day while waiting', () => {
+    const estimate = seasonFactsEstimate(
+      { aired: 6, skipped: 0, total: 10, watched: 0 },
+      '2024-06-26',
+      true,
+    );
+    expect(withBinge(estimate, binge, waiting)).toEqual({
+      binge: 'Waiting for all 10 · Dec 18',
+      count: '0 of 6 watched',
+      date: 'Jun 26, 2024',
+      last: null,
+      skipped: null,
+    });
+    expect(withBinge(estimate, binge, null).last).toEqual({
+      kind: 'pink',
+      text: 'Next E00 Thu',
+    });
   });
 });
 

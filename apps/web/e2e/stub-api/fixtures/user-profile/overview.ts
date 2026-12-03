@@ -74,6 +74,8 @@ const alexCore = (): Overview => ({
     },
     {
       ...identity('dexter'),
+      // every member's weekly ticket names the day all of it is out
+      allOut: { count: 6, date: day(27) },
       date: day(6),
       daysToGo: 6,
       episode: 3,
@@ -85,6 +87,8 @@ const alexCore = (): Overview => ({
     },
     {
       ...identity('gildedAge'),
+      // that day's ticket: "All 5 out"
+      allOut: { count: 5, date: day(20) },
       date: day(20),
       daysToGo: 20,
       episode: 5,

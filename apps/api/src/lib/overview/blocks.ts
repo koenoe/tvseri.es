@@ -180,10 +180,12 @@ export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
         .sort((a, b) => a - b),
       // Up next's season airs weekly: its binge day (`bingeSeasonOf`)
       ...(state.binge && { binge: bingeOf(state.binge) }),
-      // back from a wait: the day all of it came out ("All 10 out today")
-      ...(state.waited?.season === next.season && {
-        allOutOn: state.waited.day,
-      }),
+      // back from a wait: the day all of it came out ("All 10 out today");
+      // not a season a cancellation cut short
+      ...(state.waited?.season === next.season &&
+        !isCutShort(state, next.season) && {
+          allOutOn: state.waited.day,
+        }),
       isLatest:
         latest?.seasonNumber === next.season &&
         latest.episodeNumber === next.episode,
@@ -300,6 +302,19 @@ const latestOf = (state: ShowState): ShowState['latest'] => {
 };
 
 /**
+ * A season the show's cancellation cut short: its latest episode (`latestOf`)
+ * is in it and isn't its last, and TMDB says the show is over
+ */
+const isCutShort = (state: ShowState, season: number) => {
+  const latest = latestOf(state);
+  return (
+    latest?.season === season &&
+    latest.episode < seasonBounds(state.facts.seasons, season).last &&
+    isOver(state.facts)
+  );
+};
+
+/**
  * The season that became all out within the last 14 days and has 3+
  * unwatched episodes: its last episode is the latest to air, or the last
  * one that ever will (a show cancelled with episodes left: `cancelled`,
@@ -313,7 +328,7 @@ const completeSeason = (state: ShowState, now: number) => {
     return null;
   }
   const { last } = seasonBounds(state.facts.seasons, latest.season);
-  const cancelled = latest.episode < last && isOver(state.facts);
+  const cancelled = isCutShort(state, latest.season);
   const left = seasonUnwatched(state, latest.season).filter(
     (episode) => episode.episode <= latest.episode,
   );

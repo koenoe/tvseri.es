@@ -328,6 +328,45 @@ describe('profile overview', () => {
     expect(comingUp[0]).not.toHaveProperty('allOut');
   });
 
+  it('caps the TMDB calls a cold view makes for its tickets’ seasons; later views fill in', async () => {
+    seedUser({ country: 'NL' });
+    // seven watchlist shows, each premiering within the week
+    const ids = [21, 22, 23, 24, 25, 26, 27];
+    for (const [index, id] of ids.entries()) {
+      fakeShow({
+        extra: {
+          next_episode_to_air: episode(1, 1, `2026-11-${13 + index}`),
+        },
+        id,
+        seasons: [{ airDate: `2026-11-${13 + index}`, aired: 0, episodes: 8 }],
+        status: 'Returning Series',
+      });
+    }
+    db.seed(
+      'Lists',
+      ids.map((id) => listItem('WATCHLIST', id, id)),
+    );
+    const view = async () =>
+      (
+        (await (await request('/me/overview', { as: USER_ID })).json()) as {
+          comingUp: Array<Record<string, unknown>>;
+        }
+      ).comingUp;
+    const seasonCalls = () =>
+      requestedUrls().filter((url) => url.pathname.includes('/season/')).length;
+
+    resetRequests();
+    const cold = await view();
+    expect(seasonCalls()).toBe(5);
+    // the rest say no more than the facts do, as before the read
+    expect(cold.filter((ticket) => ticket.release === null)).toHaveLength(2);
+
+    resetRequests();
+    const warm = await view();
+    expect(seasonCalls()).toBe(2);
+    expect(warm.every((ticket) => ticket.release === 'weekly')).toBe(true);
+  });
+
   it('names the day all of a weekly season is out on every ticket, held or not', async () => {
     seedUser({ country: 'NL' });
     // 7: S2 airs weekly from Fri Sep 25, seven out; all ten out Fri Nov 27

@@ -247,6 +247,21 @@ describe('Wait for the full season', () => {
     expect(cancelled.waiting).toBeNull();
   });
 
+  it('a season cut short by a cancellation the day it ends is no comeback: 7 of 10 made it', () => {
+    const cancelled = state({
+      facts: facts({
+        ...airing,
+        lastEpisodeToAir: ep(3, 7, day(0)),
+        nextEpisodeToAir: null,
+        status: 'Canceled',
+      }),
+      prefs: waitFor(3),
+      watched: onS3,
+    });
+    expect(buildUpNext([cancelled])[0]).toMatchObject({ code: 'S03E01' });
+    expect(buildUpNext([cancelled])[0]).not.toHaveProperty('allOutOn');
+  });
+
   it('a cancelled show’s season cut short is Season complete · cancelled in Out now', () => {
     // S3 announced 10, 7 aired, the last yesterday; TMDB marks it Canceled
     const cancelled = state({

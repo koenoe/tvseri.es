@@ -51,6 +51,7 @@ const fromComingUp = (item: ComingUpItem): Placed => {
       title: item.title,
     },
     ticket: {
+      ...(item.allOut && { allOut: item.allOut }),
       episodes: Array.from({ length: count }, (_, index) => ({
         code: code(item.season, item.episode + index),
         episode: item.episode + index,

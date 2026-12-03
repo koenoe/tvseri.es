@@ -52,7 +52,7 @@ export type SeriesFacts = Readonly<{
       firstEpisodeNumber?: number;
     }>
   >;
-  /** All regular episodes, aired or not */
+  /** All regular episodes, aired or not; a placeholder season's aside (`isPlaceholderSeason`) */
   numberOfEpisodes: number;
   lastEpisodeToAir: SeriesFactsEpisode | null;
   nextEpisodeToAir: SeriesFactsEpisode | null;

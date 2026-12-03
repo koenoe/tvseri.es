@@ -2,7 +2,13 @@ import { bingeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
-import { COUNT_BADGE, HELD_MARK, LEGEND, MARK_FILL } from './calendarStyles';
+import {
+  COUNT_BADGE,
+  HELD_BADGE,
+  HELD_MARK,
+  LEGEND,
+  MARK_FILL,
+} from './calendarStyles';
 
 const ITEM = 'inline-flex items-center gap-1.5';
 
@@ -11,11 +17,15 @@ const DOT = 'size-2.5 rounded-full max-md:size-2';
 const PREMIERE = cn(DOT, MARK_FILL.premiere);
 const FINALE = cn(DOT, MARK_FILL.finale);
 const COUNT_ITEM = cn(ITEM, 'max-md:hidden');
+/** Desktop draws the held glyph, as its posters do; a phone its hollow ring */
+const HELD_ITEM = cn(ITEM, 'max-md:hidden');
+const HELD_DOT_ITEM = cn(ITEM, 'md:hidden');
 const HELD_SWATCH = cn(DOT, HELD_MARK);
 
 /**
  * Under the month: what the pink dot, the cyan ring and ×N (desktop) say;
- * in a month with held episodes, what their grey says (`held`)
+ * in a month with held episodes, what their grey says (`held`): with the
+ * binge glyph on desktop, the hollow ring on a phone, as each grid draws it
  */
 export default function Legend({ held = false }: Readonly<{ held?: boolean }>) {
   return (
@@ -32,11 +42,18 @@ export default function Legend({ held = false }: Readonly<{ held?: boolean }>) {
         <span className={COUNT_BADGE}>×N</span>· episodes that day
       </span>
       {held ? (
-        <span className={ITEM}>
-          <span className={HELD_SWATCH} />
-          <Icon glyph={bingeGlyph} size={13} />
-          Waiting for the full season
-        </span>
+        <>
+          <span className={HELD_ITEM}>
+            <span className={HELD_BADGE}>
+              <Icon glyph={bingeGlyph} size={11} />
+            </span>
+            Grey · waiting for the full season
+          </span>
+          <span className={HELD_DOT_ITEM}>
+            <span className={HELD_SWATCH} />
+            Waiting for the full season
+          </span>
+        </>
       ) : null}
     </div>
   );

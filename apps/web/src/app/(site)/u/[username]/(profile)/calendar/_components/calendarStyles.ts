@@ -72,11 +72,20 @@ export const MARK_FILL = {
 } as const;
 
 /**
- * ×N: every episode of a day, on its posters and in the legend. Its ground
- * is darker than ground-deep, which has no token of its own.
+ * The 20px badges on the posters and in the legend (×N, the held glyph).
+ * Their ground is darker than ground-deep, which has no token of its own.
  */
-export const COUNT_BADGE =
-  'h-5 min-w-5 rounded-full bg-[#121616] px-1.5 text-center text-overline font-semibold tracking-normal text-white shadow-[0_0_0_1px_rgb(255_255_255/0.18)]';
+const BADGE =
+  'h-5 rounded-full bg-[#121616] text-white shadow-[0_0_0_1px_rgb(255_255_255/0.18)]';
+
+/** ×N: every episode of a day */
+export const COUNT_BADGE = `${BADGE} min-w-5 px-1.5 text-center text-overline font-semibold tracking-normal`;
+
+/**
+ * A held episode's binge glyph (desktop): on its grey lead poster and in
+ * the legend, so grey is never the only cue (WCAG 1.4.1)
+ */
+export const HELD_BADGE = `${BADGE} inline-flex w-5 items-center justify-center`;
 
 /** Today's white ring round its cell: the first paint's pulse and Today's flash */
 export const TODAY_RING = FLASH_RING;

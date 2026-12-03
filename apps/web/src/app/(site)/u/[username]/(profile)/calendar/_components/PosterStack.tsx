@@ -1,10 +1,12 @@
 import Image from 'next/image';
 
 import { POSTER_LIFT_MOVE } from '@/components/motion/posterLift';
+import { bingeGlyph } from '@/components/ui/icon/glyphs';
+import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
 import type { CalendarDayModel } from '../_lib/calendarModel';
-import { COUNT_BADGE, HELD, MARK_FILL } from './calendarStyles';
+import { COUNT_BADGE, HELD, HELD_BADGE, MARK_FILL } from './calendarStyles';
 
 /** A day's posters: 46 × 69 in its cell (desktop only: a phone shows marks) */
 const STACK = 'absolute top-[30px] left-1/2 -ml-[23px] block h-[69px] w-[46px]';
@@ -53,11 +55,14 @@ const MARK_BOX =
 
 const COUNT = cn('absolute -top-1.5 -right-3.5 z-4 tabular-nums', COUNT_BADGE);
 
+/** A held lead's glyph on its foot corner, clear of ×N on the top one */
+const HELD_MARKER = cn('absolute -right-[7px] -bottom-1.5 z-4', HELD_BADGE);
+
 /**
  * Past days and the outside rows fade their pictures as one group, so the
- * fanned cards don't show through the lead. ×N stays out of the group and
- * steps down to white/60 instead (about 7:1 on its ground): opacity would
- * take its text under 4.5:1.
+ * fanned cards don't show through the lead. ×N and the held glyph stay out
+ * of the group (and out of the grey) and step down to white/60 instead
+ * (about 7:1 on their ground): opacity would take them under 4.5:1.
  */
 const FADE = { outside: 'opacity-35', past: 'opacity-40' } as const;
 
@@ -67,8 +72,8 @@ const PICTURES = 'absolute inset-0';
  * One poster per day: the lead show on top, up to two cards behind it (the
  * next shows; a blank for one without a poster), the lead's premiere
  * dot or finale ring, and ×N for every episode that day. A held episode's
- * card is grey (`HELD`). Decorative: the
- * cell's name says it all in words.
+ * card is grey (`HELD`), and a held lead carries the binge glyph. Decorative:
+ * the cell's name says it all in words.
  */
 export default function PosterStack({
   day,
@@ -77,6 +82,7 @@ export default function PosterStack({
   const markClass = day.mark ? cn(MARK_BOX, MARK[day.mark]) : null;
   const picturesClass = cn(PICTURES, fade && FADE[fade]);
   const countClass = cn(COUNT, fade && 'text-white/60');
+  const heldClass = cn(HELD_MARKER, fade && 'text-white/60');
   const leadClass = cn(LEAD, day.leadHeld && HELD);
   return (
     <span aria-hidden="true" className={STACK}>
@@ -126,6 +132,11 @@ export default function PosterStack({
       </span>
       {day.episodes > 1 ? (
         <span className={countClass}>×{day.episodes}</span>
+      ) : null}
+      {day.leadHeld ? (
+        <span className={heldClass}>
+          <Icon glyph={bingeGlyph} size={11} />
+        </span>
       ) : null}
     </span>
   );

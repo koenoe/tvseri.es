@@ -1,9 +1,5 @@
 import { landingSlugForId } from '@tvseri.es/constants';
-import type {
-  NextSeasonOutlook,
-  SeriesDetails,
-  TvSeries,
-} from '@tvseri.es/schemas';
+import type { SeriesDetails, TvSeries } from '@tvseri.es/schemas';
 import Link from 'next/link';
 import { Fragment, type ReactNode, Suspense } from 'react';
 
@@ -11,7 +7,6 @@ import { TEXT_LINK_HOVER } from '@/components/header/headerIconButton';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { externalGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import LevelMeter from '@/components/ui/meter/LevelMeter';
 import NetworkWordmark from '@/components/ui/network/NetworkWordmark';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { isUnavailable } from '@/lib/cache/unavailable';
@@ -21,12 +16,8 @@ import landingPath, { landingPathFor } from '@/lib/routing/landingPath';
 
 import { loadRuntimes } from '@/lib/series/loaders';
 import { INFORMATION_GRID } from '../frames';
-import {
-  airedRange,
-  episodesFact,
-  nextSeasonFact,
-  runtimeRange,
-} from './infoFacts';
+import { airedRange, episodesFact, runtimeRange } from './infoFacts';
+import NextSeason from './NextSeason';
 
 function Item({
   children,
@@ -95,31 +86,6 @@ function Network({
     </Link>
   ) : (
     content
-  );
-}
-
-/**
- * A returning show's next season: its date, or when it is probably back
- * with the meter and the confidence and its reason. The same for every
- * viewer, from the show's cached details, so it is there at first paint.
- * The confidence line is a step smaller than the value. Its meter sits in
- * a box one line tall, so it centres on the first line, not on a wrapped
- * block, and the wrapped lines hang under the words, not under the meter.
- */
-function NextSeason({ outlook }: Readonly<{ outlook: NextSeasonOutlook }>) {
-  const { detail, value } = nextSeasonFact(outlook);
-  return (
-    <>
-      <span className="block">{value}</span>
-      {detail ? (
-        <span className="flex items-start gap-1.5 text-meta text-white/60">
-          <span className="flex h-[1lh] shrink-0 items-center">
-            <LevelMeter confidence={detail.confidence} />
-          </span>
-          <span className="text-pretty">{detail.reason}</span>
-        </span>
-      ) : null}
-    </>
   );
 }
 

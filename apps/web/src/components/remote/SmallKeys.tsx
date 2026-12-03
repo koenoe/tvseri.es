@@ -4,7 +4,6 @@ import { useCallback } from 'react';
 
 import {
   bookmarkGlyph,
-  eyeOffGlyph,
   heartGlyph,
   historyGlyph,
 } from '@/components/ui/icon/glyphs';
@@ -16,7 +15,6 @@ import type { RemoteMarking } from './marking';
 
 const ICONS = {
   favorites: heartGlyph,
-  hide: eyeOffGlyph,
   history: historyGlyph,
   watchlist: bookmarkGlyph,
 } as const;
@@ -32,7 +30,6 @@ type ModelKeyProps = HistoryAction &
   Readonly<{
     marking: RemoteMarking;
     model: SmallKeyModel;
-    onHide?: () => void;
   }>;
 
 function ModelKey({
@@ -40,7 +37,6 @@ function ModelKey({
   marking,
   model,
   onEditHistory,
-  onHide,
 }: ModelKeyProps) {
   const { id } = model;
   const common = {
@@ -49,16 +45,6 @@ function ModelKey({
     label: model.label,
     letter: model.shortcut,
   };
-  const latched = model.checked === true;
-  // H on a hidden show (latched) brings it back; either way it leaves the tile's list
-  const hide = useCallback(() => {
-    if (latched) {
-      marking.restore?.();
-    } else {
-      marking.hide();
-    }
-    onHide?.();
-  }, [latched, marking, onHide]);
   const toggle = useCallback(() => {
     if (id === 'favorites' || id === 'watchlist') {
       marking.toggleList(id);
@@ -69,15 +55,6 @@ function ModelKey({
       <KeyButton {...common} onSelect={onEditHistory} />
     ) : (
       <KeyButton {...common} href={historyHref} />
-    );
-  }
-  if (id === 'hide') {
-    return (
-      <KeyButton
-        {...common}
-        checked={latched ? true : undefined}
-        onSelect={hide}
-      />
     );
   }
   // the list keys flip at once and the remote stays open

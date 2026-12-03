@@ -4,7 +4,7 @@ import { expect, type Page, test } from './helpers/test';
 /**
  * The ⋯ Remote on every profile surface that has one, signed in as the stub's
  * `alex`: it opens (it once threw inside the strict LazyMotion wrapper and
- * took the block or the page down), and Hide / Keep leave the
+ * took the block or the page down), and Stopped / Keep leave the
  * page as it should be.
  */
 
@@ -64,7 +64,7 @@ test.describe('the ⋯ Remote on the profile', () => {
     }
   });
 
-  test('opens from a Watching tile (N E H), and Hide takes the tile out', async ({
+  test('opens from a Watching tile (N E Q), and Q (Stopped watching) takes the tile out', async ({
     page,
   }) => {
     const errors = watchForCrashes(page);
@@ -85,11 +85,12 @@ test.describe('the ⋯ Remote on the profile', () => {
         .evaluateAll((keys) =>
           keys.map((key) => key.getAttribute('aria-keyshortcuts')),
         ),
-    ).resolves.toEqual(['N', 'E', 'H']);
+    ).resolves.toEqual(['N', 'E', 'Q']);
     await expectNoCrash(page, errors);
 
-    await page.getByRole('menuitem', { name: /Hide from in progress/ }).click();
+    await page.getByRole('menuitem', { name: 'Stopped watching' }).click();
     await expect(tiles).toHaveCount(before - 1);
+    await expect(page.getByText(/^Stopped .+ at S\d{2}E\d{2}$/)).toBeVisible();
     await expectNoCrash(page, errors);
   });
 
@@ -143,9 +144,9 @@ test.describe('the ⋯ Remote on the profile', () => {
     await expectNoCrash(page, errors);
   });
 
-  // A row's Hide wrote the pref alone, with no Undo, and the next row's Hide
-  // slid under the pointer: a double-click hid two series
-  test('Keep and Hide answer a Paused row; a double-click hides one, with Undo', async ({
+  // A row's answer once wrote the pref alone, with no Undo, and the next
+  // row's button slid under the pointer: a double-click answered two series
+  test('Keep and Stopped answer a Paused row; a double-click stops one, with Undo', async ({
     page,
   }) => {
     const errors = watchForCrashes(page);
@@ -153,19 +154,38 @@ test.describe('the ⋯ Remote on the profile', () => {
     const paused = page.getByRole('region', { name: 'Paused' });
     await paused.scrollIntoViewIfNeeded();
     const keeps = paused.getByRole('button', { name: /^Keep / });
-    const hides = paused.getByRole('button', { name: /^Hide (?!all$)/ });
+    const stops = paused.getByRole('button', { name: /^Stopped watching / });
     await expect(keeps.first()).toBeVisible();
     const before = await keeps.count();
     expect(before).toBeGreaterThan(2);
     await keeps.first().click();
     await expect(keeps).toHaveCount(before - 1);
-    // the next row's Hide slides into the spot: the second click is no press
-    await hides.first().dblclick();
-    await expect(hides).toHaveCount(before - 2);
+    // the next row's Stopped slides into the spot: the second click is no press
+    await stops.first().dblclick();
+    await expect(stops).toHaveCount(before - 2);
+    // the toast says where it stopped
+    await expect(page.getByText(/^Stopped .+ at S\d{2}E\d{2}$/)).toBeVisible();
     const undo = page.getByRole('button', { name: 'Undo' });
-    await expect(undo).toBeVisible();
     await undo.click();
-    await expect(hides).toHaveCount(before - 1);
+    await expect(stops).toHaveCount(before - 1);
+    await expectNoCrash(page, errors);
+  });
+
+  test('Stop all sweeps the lane out, and one Undo brings every row back', async ({
+    page,
+  }) => {
+    const errors = watchForCrashes(page);
+    await page.goto('/u/alex');
+    const paused = page.getByRole('region', { name: 'Paused' });
+    await paused.scrollIntoViewIfNeeded();
+    const keeps = paused.getByRole('button', { name: /^Keep / });
+    await expect(keeps.first()).toBeVisible();
+    const before = await keeps.count();
+    await paused.getByRole('button', { name: 'Stop all' }).click();
+    await expect(paused.getByText('Nothing paused')).toBeVisible();
+    await expect(page.getByText(/^Stopped \d+ series$/)).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(keeps).toHaveCount(before);
     await expectNoCrash(page, errors);
   });
 });

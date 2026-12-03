@@ -17,29 +17,29 @@ import { watchedSince, withoutAnswered } from './pausedCopy';
 import { PAUSED_QUESTION, PAUSED_QUESTION_CLASS } from './pausedLayout';
 import usePausedAnswers from './usePausedAnswers';
 
-const HIDE_ALL = cn(HEAD_LINK, 'shrink-0 cursor-pointer');
+const STOP_ALL = cn(HEAD_LINK, 'shrink-0 cursor-pointer');
 
 const LANE_ID = 'paused';
 
 /**
- * Paused: not watched in over 3 months. Still watching? Keep or Hide per
- * show, or Hide all. An answered row folds out without waiting for the API
- * (the owner's choice: the rows under it close up rather than jump); if
+ * Paused: not watched in over 3 months. Still watching? Keep or Stopped
+ * per show, or Stop all. An answered row folds out without waiting for the
+ * API (the owner's choice: the rows under it close up rather than jump); if
  * the API refuses, it comes back with an error toast. A show watched since
- * in this tab (`watchedSince`) folds out too. Hide all sweeps the
- * rows out one after another, and "Nothing paused" rises in once the last
- * has gone.
+ * in this tab (`watchedSince`) folds out too. Stop all sweeps the rows out
+ * one after another with one Undo, and "Nothing paused" rises in once the
+ * last has gone.
  */
 export default function PausedLane({
   emptyLine,
   rows,
 }: Readonly<{ emptyLine: string; rows: ReadonlyArray<PausedRowView> }>) {
-  const { answer, answered, hideAll: hideShows } = usePausedAnswers();
+  const { answered, keep, stopAll: stopShows } = usePausedAnswers();
   const setAside = useSetAsideShows(rows);
   const views = useSeriesViews(rows);
   const [sweeping, setSweeping] = useState(false);
-  // a show hidden from in progress (or waiting for the full season)
-  // anywhere in the tab leaves too, as does
+  // a show stopped (or waiting for the full season) anywhere in the tab
+  // leaves too, as does
   // one watched since (a mark from Almost done, the Remote, the show page)
   const resumed = new Set(
     rows.flatMap((row, index) =>
@@ -54,22 +54,22 @@ export default function PausedLane({
     setSweeping(false);
     onSettled();
   };
-  const hideAll = () => {
+  const stopAll = () => {
     setSweeping(true);
-    const taken = hideShows(left.map((row) => row.seriesId));
-    // Hide all goes with the last rows: focus waits on the lane's heading
+    const taken = stopShows(left.map((row) => row.seriesId));
+    // Stop all goes with the last rows: focus waits on the lane's heading
     if (taken.length === left.length) {
       focusLaneHeading(document.getElementById(LANE_ID));
     }
   };
   const link =
     left.length > 0 ? (
-      <button className={HIDE_ALL} onClick={hideAll} type="button">
-        Hide all
+      <button className={STOP_ALL} onClick={stopAll} type="button">
+        Stop all
       </button>
     ) : null;
   const pausedRows = left.map((row) => (
-    <PausedRow key={row.seriesId} onAnswer={answer} row={row} />
+    <PausedRow key={row.seriesId} onKeep={keep} row={row} />
   ));
   const body = empty ? (
     <EmptyState

@@ -37,7 +37,7 @@ const arriving = (reduced: boolean) => {
 /**
  * An item inside its list's `AnimatePresence` (a review entry, a lane's
  * row): one that leaves fades and lifts, then its gap shuts (`leaveFold`).
- * The presence's `custom` says whether a sweep (Skip all, Hide all) took
+ * The presence's `custom` says whether a sweep (Skip all, Stop all) took
  * the whole list, so its items leave one after another. While it leaves it
  * takes no press; `onLeave` gets it as it starts, before paint, to move
  * focus held in it. It clips only while it moves. Nothing moves on the

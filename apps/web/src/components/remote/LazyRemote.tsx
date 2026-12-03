@@ -85,7 +85,7 @@ export function LazyShowRemote(props: ShowRemoteProps) {
 }
 
 /**
- * `TileRemote` for a list (the Library's Watching and Hidden, profile rows):
+ * `TileRemote` for a list (the Library's Watching and Stopped, profile rows):
  * the ⋯ first, the Remote on first intent. Same props.
  *
  * @example

@@ -114,7 +114,7 @@ describe('useLiveCatchingUp', () => {
     expect(router.refresh).toHaveBeenCalledOnce();
     // the same state again (an overview with nothing new): no second read
     act(() => {
-      result.current.store.getState().setHidden(99, true);
+      result.current.store.getState().setStopped(99, true);
     });
     expect(router.refresh).toHaveBeenCalledOnce();
   });

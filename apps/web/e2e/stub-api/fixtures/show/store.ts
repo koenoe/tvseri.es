@@ -122,6 +122,7 @@ const emptyPrefs = (): SeriesPrefs => ({
   paused: null,
   pausedAt: null,
   skipped: [],
+  stoppedAt: null,
   waitSeason: null,
 });
 

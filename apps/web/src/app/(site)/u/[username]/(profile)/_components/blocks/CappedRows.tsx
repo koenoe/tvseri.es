@@ -122,7 +122,7 @@ export default function CappedRows({
   /** The rows that left have all gone */
   onSettled?: () => void;
   rows: ReadonlyArray<ReactElement>;
-  /** The rows leaving now go together (Hide all): one after another */
+  /** The rows leaving now go together (Stop all): one after another */
   sweeping?: boolean;
 }>) {
   const [open, setOpen] = useState(false);

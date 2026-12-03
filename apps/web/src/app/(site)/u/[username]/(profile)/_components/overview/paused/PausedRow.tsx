@@ -11,7 +11,6 @@ import cn from '@/lib/cn';
 import { pressMark } from '@/lib/marking/pressGate';
 import useMarking from '@/lib/marking/useMarking';
 import showPath from '@/lib/routing/showPath';
-import type { PausedChoice } from '../../../_lib/marking/setPaused';
 import { LANE_ROW_BUTTON } from '../../blocks/laneRowButton';
 import {
   PAUSED_ACTIONS,
@@ -26,7 +25,7 @@ const POSTER = cn(
   PAUSED_POSTER,
 );
 const TITLE = cn(PAUSED_TITLE, 'hover:underline');
-const HIDE = cn(LANE_ROW_BUTTON, 'text-white/80');
+const STOP = cn(LANE_ROW_BUTTON, 'text-white/80');
 
 export type PausedRowView = Readonly<{
   code: string;
@@ -39,12 +38,12 @@ export type PausedRowView = Readonly<{
   title: string;
 }>;
 
-/** One show not watched for 3 months: poster, title, code and last day, Keep and Hide */
+/** One show not watched for 3 months: poster, title, code and last day, Keep and Stopped */
 export default function PausedRow({
-  onAnswer,
+  onKeep,
   row,
 }: Readonly<{
-  onAnswer: (ids: ReadonlyArray<number>, choice: PausedChoice) => void;
+  onKeep: (ids: ReadonlyArray<number>) => void;
   row: PausedRowView;
 }>) {
   const marking = useMarking();
@@ -53,15 +52,16 @@ export default function PausedRow({
   // pointer: one press, one answer (`pressMark`)
   const key = `${row.seriesId}:paused`;
   const keep = (event: MouseEvent<HTMLButtonElement>) => {
-    pressMark(key, event, () => onAnswer([row.seriesId], 'keep'));
+    pressMark(key, event, () => onKeep([row.seriesId]));
   };
-  // Hide is the core's hide from in progress (the same pref): the row leaves
-  // with every list's copy, with the toast and its Undo
-  const hide = (event: MouseEvent<HTMLButtonElement>) => {
-    pressMark(key, event, () => marking.removeFromInProgress(row.seriesId));
+  // Stopped is the core's stop (the Remote's Q): the row leaves with every
+  // list's copy, and the toast says where, with its Undo
+  const stop = (event: MouseEvent<HTMLButtonElement>) => {
+    pressMark(key, event, () => marking.stop(row.seriesId, row.title));
   };
   const keepLabel = `Keep ${row.title}`;
-  const hideLabel = `Hide ${row.title}`;
+  // "Stopped" alone is terse: its name answers the lane's question in full
+  const stopLabel = `Stopped watching ${row.title}`;
   return (
     <div className={PAUSED_ROW}>
       <TileLink
@@ -93,7 +93,7 @@ export default function PausedRow({
           </span>
         </MetaRow>
       </span>
-      {/* Keep and Hide move focus to the next row's: a held Enter answers once */}
+      {/* Keep and Stopped move focus to the next row's: a held Enter answers once */}
       <span className={PAUSED_ACTIONS} onKeyDownCapture={ignoreKeyRepeat}>
         <Button
           aria-label={keepLabel}
@@ -104,12 +104,12 @@ export default function PausedRow({
           Keep
         </Button>
         <Button
-          aria-label={hideLabel}
-          className={HIDE}
-          onClick={hide}
+          aria-label={stopLabel}
+          className={STOP}
+          onClick={stop}
           variant="outline"
         >
-          Hide
+          Stopped
         </Button>
       </span>
     </div>

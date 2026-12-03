@@ -1,7 +1,12 @@
 'use client';
 
 import { ACCOUNT_GONE } from '@tvseri.es/constants';
-import type { EpisodeRef, LibraryIds, UpNextItem } from '@tvseri.es/schemas';
+import type {
+  EpisodeRef,
+  LibraryIds,
+  StoppedAt,
+  UpNextItem,
+} from '@tvseri.es/schemas';
 import {
   useCallback,
   useEffect,
@@ -30,6 +35,7 @@ import {
   seriesProgress,
 } from './progress';
 import { LibraryIdsSchema } from './schemas';
+import { isStoppedHere, stoppedPlace } from './stop';
 import type { MarkingStore, MarkingStoreApi } from './store';
 import type {
   EpisodeState,
@@ -177,6 +183,26 @@ export function useSetAsideShows(
       ),
     [stopped, items, known, views],
   );
+}
+
+/**
+ * Where the show is stopped (`stoppedPlace`), while it is here: the Remote's
+ * Q line and the hero's tail. Read as one string, so the object is new only
+ * when the place is.
+ */
+export function useStoppedPlace(seriesId: number): StoppedAt | null {
+  const key = useMarkingStore((state) => {
+    const view = state.series[seriesId]?.view;
+    const place = view
+      ? stoppedPlace(view, isStoppedHere(state, seriesId))
+      : null;
+    return place ? `${place.code}|${place.at}` : null;
+  });
+  return useMemo(() => {
+    if (key === null) return null;
+    const [code = '', at = '0'] = key.split('|');
+    return { at: Number(at), code };
+  }, [key]);
 }
 
 /** Shows this tab stopped (`true`) or is watching again (`false`) */

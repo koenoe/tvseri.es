@@ -422,6 +422,23 @@ describe('the binge day in the line (Wait for the full season)', () => {
     );
   });
 
+  it('stopped: "Stopped at S01E01 · Dec 2026" in the tail’s place, a phone drops the month', () => {
+    const stopped = { at: Date.UTC(2026, 11, 3), code: 'S01E01' };
+    const waiting = { at: 1, season: 2, until: '2026-12-18' };
+    const line = progressLine(marks, { ...options, stopped, waiting });
+    expect(textOf(line)).toBe(
+      '8% · 1 of 12 watched · Stopped at S01E01 · Dec 2026',
+    );
+    expect(line.parts.at(-1)).toMatchObject({
+      icon: true,
+      kind: 'stopped',
+      short: 'Stopped at S01E01',
+    });
+    expect(line.label).toBe(
+      '8% watched: 1 of 12, stopped at S01E01, December 2026',
+    );
+  });
+
   it('signed out, the size line adds the season’s all-out day', () => {
     expect(sizeText({ seasons: airing }, options)).toBe(
       '3 episodes · Season 2 all out Fri Dec 18',

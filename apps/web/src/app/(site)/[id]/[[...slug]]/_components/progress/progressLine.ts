@@ -1,4 +1,4 @@
-import type { SeriesRuntimes, WaitSeason } from '@tvseri.es/schemas';
+import type { SeriesRuntimes, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
 import {
   formatDuration,
   formatDurationWords,
@@ -7,6 +7,7 @@ import {
 } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
+import { formatMonthYear, formatMonthYearSpoken } from '@/lib/format/date';
 import {
   airedRegularEpisodes,
   episodeTotalOf,
@@ -34,7 +35,9 @@ export type LinePart = Readonly<{
     /** "all 10 out Fri Dec 18": the binge day, for everyone */
     | 'allOut'
     /** "Waiting for all 10 · Fri Dec 18": the viewer waits for the full season */
-    | 'waiting';
+    | 'waiting'
+    /** "Stopped at S02E03 · Dec 2026": the viewer stopped the show */
+    | 'stopped';
   text: string;
   /** The words on a phone, when they differ ("all 10 out Dec 18") */
   short?: string;
@@ -104,6 +107,8 @@ type Options = Readonly<{
   binge?: AiringBinge | null;
   /** The viewer waits for it (`waitingIn`): the quiet text in place of the drip */
   waiting?: WaitSeason | null;
+  /** Where the viewer stopped the show, while it is: the tail says so instead */
+  stopped?: StoppedAt | null;
 }>;
 
 /**
@@ -221,48 +226,64 @@ export function progressLine(
   const withSkips = skipped > 0;
 
   const counts = countParts(watched, skipped, total);
-  const { binge } = options;
+  const { binge, stopped } = options;
+  // a stopped show says where, in the tail's one slot (a phone drops the month)
+  const stoppedPart: LinePart | null = stopped
+    ? {
+        icon: true,
+        kind: 'stopped',
+        short: `Stopped at ${stopped.code}`,
+        text: `Stopped at ${stopped.code} · ${formatMonthYear(stopped.at)}`,
+      }
+    : null;
   const waitingPart = binge && options.waiting ? bingePart(binge, true) : null;
-  const tail = waitingPart
-    ? [waitingPart]
-    : isAiring
-      ? [
-          left.length > 0
-            ? linePart('toWatch', `${left.length} to watch`)
-            : null,
-          linePart('next', `next ${nextAirDay}`, withSkips),
-          binge ? bingePart(binge, false) : null,
-        ]
-      : [
-          minutesLeft > 0
-            ? linePart(
-                'left',
-                `${formatDuration(timeLeftMinutes(minutesLeft))} left`,
-                withSkips,
-              )
-            : null,
-        ];
+  const tail = stoppedPart
+    ? [stoppedPart]
+    : waitingPart
+      ? [waitingPart]
+      : isAiring
+        ? [
+            left.length > 0
+              ? linePart('toWatch', `${left.length} to watch`)
+              : null,
+            linePart('next', `next ${nextAirDay}`, withSkips),
+            binge ? bingePart(binge, false) : null,
+          ]
+        : [
+            minutesLeft > 0
+              ? linePart(
+                  'left',
+                  `${formatDuration(timeLeftMinutes(minutesLeft))} left`,
+                  withSkips,
+                )
+              : null,
+          ];
 
   const spokenCounts = withSkips
     ? `${percent} done: ${watched} watched, ${skipped} skipped`
     : `${percent} watched: ${watched} of ${total}`;
   const airDate = spokenAirDate(options.nextAirDate ?? '');
   const allOutSpoken = binge?.date ? spokenAirDate(binge.date) : '';
-  const spoken = waitingPart
-    ? [spokenCounts, `waiting for all ${binge?.count}`, allOutSpoken || null]
-    : [
+  const spoken = stopped
+    ? [
         spokenCounts,
-        left.length > 0
-          ? `${left.length} ${isAiring ? 'to watch' : 'to go'}`
-          : null,
-        !isAiring && minutesLeft > 0
-          ? `${formatDurationWords(timeLeftMinutes(minutesLeft))} left`
-          : null,
-        isAiring ? `next episode ${airDate}` : null,
-        isAiring && allOutSpoken
-          ? `all ${binge?.count} out ${allOutSpoken}`
-          : null,
-      ];
+        `stopped at ${stopped.code}, ${formatMonthYearSpoken(stopped.at)}`,
+      ]
+    : waitingPart
+      ? [spokenCounts, `waiting for all ${binge?.count}`, allOutSpoken || null]
+      : [
+          spokenCounts,
+          left.length > 0
+            ? `${left.length} ${isAiring ? 'to watch' : 'to go'}`
+            : null,
+          !isAiring && minutesLeft > 0
+            ? `${formatDurationWords(timeLeftMinutes(minutesLeft))} left`
+            : null,
+          isAiring ? `next episode ${airDate}` : null,
+          isAiring && allOutSpoken
+            ? `all ${binge?.count} out ${allOutSpoken}`
+            : null,
+        ];
 
   return {
     aired: isAiring ? (aired / total) * 100 : total > 0 ? 100 : 0,

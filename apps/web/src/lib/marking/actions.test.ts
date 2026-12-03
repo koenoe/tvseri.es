@@ -134,7 +134,7 @@ describe('marking actions refresh the viewer’s own stats', () => {
     await updateSeriesPrefs(136315, { unskip: ['S01E02'] });
     expect(revalidateTag).toHaveBeenCalledTimes(2);
     await updateSeriesPrefs(136315, { firstTrackingAnswered: true });
-    await updateSeriesPrefs(136315, { paused: 'hide' });
+    await updateSeriesPrefs(136315, { paused: 'stop' });
     expect(revalidateTag).toHaveBeenCalledTimes(2);
   });
 

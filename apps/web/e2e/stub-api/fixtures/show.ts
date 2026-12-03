@@ -294,7 +294,12 @@ const meRoutes: readonly StubRoute[] = [
       if (!state || id === null) {
         return fail(400, 'Invalid series id');
       }
-      const next = patchPrefs(seriesPrefs(state, id), request.body, Date.now());
+      const next = patchPrefs(
+        seriesPrefs(state, id),
+        request.body,
+        Date.now(),
+        [...seriesWatched(state, id).values()],
+      );
       if (typeof next === 'string') {
         return fail(400, next);
       }

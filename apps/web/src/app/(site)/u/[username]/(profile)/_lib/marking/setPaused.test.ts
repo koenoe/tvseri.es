@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { answerPaused, MAX_PAUSED } from './setPaused';
+import { keepPaused, MAX_PAUSED } from './setPaused';
 
 const ok = { data: undefined, ok: true } as const;
 const failed = { error: 'failed', ok: false } as const;
 
-describe('answerPaused', () => {
-  it('sends one request per show, in order, with the choice', async () => {
+describe('keepPaused', () => {
+  it('sends one Keep per show, in order', async () => {
     const update = vi.fn().mockResolvedValue(ok);
-    const result = await answerPaused([1, 2, 3], 'hide', update);
+    const result = await keepPaused([1, 2, 3], update);
     expect(update.mock.calls).toEqual([
-      [1, { paused: 'hide' }],
-      [2, { paused: 'hide' }],
-      [3, { paused: 'hide' }],
+      [1, { paused: 'keep' }],
+      [2, { paused: 'keep' }],
+      [3, { paused: 'keep' }],
     ]);
     expect(result).toEqual({ done: [1, 2, 3], ok: true });
   });
@@ -23,14 +23,14 @@ describe('answerPaused', () => {
       .mockResolvedValueOnce(ok)
       .mockResolvedValueOnce(failed)
       .mockRejectedValueOnce(new Error('network'));
-    const result = await answerPaused([1, 2, 3], 'keep', update);
+    const result = await keepPaused([1, 2, 3], update);
     expect(result).toEqual({ done: [1], ok: false });
   });
 
-  it('sends a Hide all of exactly the cap', async () => {
+  it('sends exactly the cap', async () => {
     const update = vi.fn().mockResolvedValue(ok);
     const all = Array.from({ length: MAX_PAUSED }, (_, i) => i + 1);
-    expect(await answerPaused(all, 'hide', update)).toEqual({
+    expect(await keepPaused(all, update)).toEqual({
       done: all,
       ok: true,
     });
@@ -40,11 +40,11 @@ describe('answerPaused', () => {
   it('sends nothing for too many or invalid ids', async () => {
     const update = vi.fn();
     const many = Array.from({ length: MAX_PAUSED + 1 }, (_, i) => i + 1);
-    expect(await answerPaused(many, 'hide', update)).toEqual({
+    expect(await keepPaused(many, update)).toEqual({
       done: [],
       ok: false,
     });
-    expect(await answerPaused([0, -1], 'hide', update)).toEqual({
+    expect(await keepPaused([0, -1], update)).toEqual({
       done: [],
       ok: false,
     });

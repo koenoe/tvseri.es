@@ -8,7 +8,7 @@ import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
-import { useSeriesView } from '@/lib/marking/hooks';
+import { useSeriesView, useStoppedPlace } from '@/lib/marking/hooks';
 import promptSignIn from '@/lib/marking/promptSignIn';
 import useCulmination from '@/lib/marking/useCulmination';
 import { waitingIn } from '@/lib/series/binge';
@@ -99,18 +99,20 @@ function ProgressBar({ nextAirDate, runtimes, seriesId, signedIn }: Props) {
   // The binge day is a fact of the page; the wait streams in with the prefs
   const binge = useShowBinge();
   const waiting = waitingIn(binge, view?.prefs?.waitSeason);
+  // Q swaps the tail for where it stopped, with the prefs
+  const stopped = useStoppedPlace(seriesId);
   const line = useMemo(() => {
     if (!view || view.unavailable) {
       return null;
     }
-    const options = { binge, nextAirDate, runtimes, waiting };
+    const options = { binge, nextAirDate, runtimes, stopped, waiting };
     return signedIn
       ? progressLine(view, options)
       : progressLine(
           { ...view, ...NOTHING_WATCHED },
-          { ...options, waiting: null },
+          { ...options, stopped: null, waiting: null },
         );
-  }, [view, binge, waiting, nextAirDate, runtimes, signedIn]);
+  }, [view, binge, waiting, nextAirDate, runtimes, signedIn, stopped]);
   const size = useMemo(
     () =>
       !signedIn && view

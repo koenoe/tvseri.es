@@ -4,18 +4,16 @@ import * as v from 'valibot';
 import type { ActionResult } from '@/lib/actions/result';
 
 /**
- * "Still watching?" (Paused): Keep or Hide, written as the per-show pref
- * `paused` through the marking core's `updateSeriesPrefs` server action (the
- * core's one write path for prefs; the proxy refreshes the session, Next
- * runs actions one at a time). The core has no command for `paused`, so the
- * profile adds this one. Nothing in the marking store depends on `paused`
- * (it holds no pref of that name), so there is nothing to apply there: the
- * lane answers at once itself and rolls back on the shared error toast.
+ * "Still watching?" (Paused): Keep, written as the per-show pref `paused`
+ * through the marking core's `updateSeriesPrefs` server action (the core's
+ * one write path for prefs; the proxy refreshes the session, Next runs
+ * actions one at a time). Stopped is the core's own command (`stop`): it
+ * changes every list at once and toasts where. Keep changes nothing any
+ * other lane draws, so the lane answers at once itself and rolls back on
+ * the shared error toast.
  */
 
-export type PausedChoice = 'keep' | 'hide';
-
-/** The most shows one answer sends (a row answers one; Hide all is the bulk hide) */
+/** The most shows one answer sends (a row answers one; Stop all is the bulk stop) */
 export const MAX_PAUSED = 20;
 
 const PausedIdsSchema = v.pipe(
@@ -35,12 +33,11 @@ export type PausedAnswer = Readonly<{
 }>;
 
 /**
- * One request per show, one after the other (a Hide all of 20 is 20 short
- * requests, never a burst). Invalid or too many ids send nothing.
+ * One Keep per show, one after the other (never a burst). Invalid or too
+ * many ids send nothing.
  */
-export async function answerPaused(
+export async function keepPaused(
   seriesIds: ReadonlyArray<number>,
-  choice: PausedChoice,
   update: Update,
 ): Promise<PausedAnswer> {
   const ids = v.safeParse(PausedIdsSchema, seriesIds);
@@ -49,7 +46,7 @@ export async function answerPaused(
   }
   const done: number[] = [];
   for (const id of ids.output) {
-    const result = await update(id, { paused: choice }).catch(() => null);
+    const result = await update(id, { paused: 'keep' }).catch(() => null);
     if (result?.ok) {
       done.push(id);
     }

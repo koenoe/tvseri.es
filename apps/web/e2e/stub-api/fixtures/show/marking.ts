@@ -4,6 +4,7 @@ import {
   type SeriesPrefs,
   type WatchedItem,
 } from '@tvseri.es/schemas';
+import { lastWatchOf } from '@tvseri.es/utils';
 
 import {
   airedEpisodes,
@@ -238,11 +239,23 @@ const ALLOWED_PREF_KEYS = new Set([
   'waitSeason',
 ]);
 
-/** Applies `PATCH /me/series/:id/prefs`; a string is a 400 message. */
+/**
+ * Applies `PATCH /me/series/:id/prefs`; a string is a 400 message. A stop
+ * is placed as the API places it: the last regular watch of `watched`
+ * (`lastWatchOf`), its date kept for a stop at the same place.
+ */
 export const patchPrefs = (
   prefs: SeriesPrefs,
   body: unknown,
   now: number,
+  watched: ReadonlyArray<
+    Readonly<{
+      seasonNumber: number;
+      episodeNumber: number;
+      watchedAt: number;
+      dateUnknown?: boolean;
+    }>
+  > = [],
 ): SeriesPrefs | string => {
   if (!isRecord(body) || Object.keys(body).length === 0) {
     return 'Nothing to update';
@@ -285,15 +298,32 @@ export const patchPrefs = (
     if (
       body.paused !== null &&
       body.paused !== 'keep' &&
-      body.paused !== 'hide'
+      body.paused !== 'stop'
     ) {
-      return 'paused must be keep, hide or null';
+      return 'paused must be keep, stop or null';
     }
     next = {
       ...next,
       paused: body.paused,
       pausedAt: body.paused === null ? null : now,
     };
+    if (body.paused === 'stop') {
+      const last = lastWatchOf(watched);
+      const code = last
+        ? episodeCode(last.seasonNumber, last.episodeNumber)
+        : null;
+      next = {
+        ...next,
+        stoppedAt:
+          code === null
+            ? null
+            : next.stoppedAt?.code === code
+              ? next.stoppedAt
+              : { at: now, code },
+        // a stopped show waits for nothing
+        waitSeason: null,
+      };
+    }
   }
   if (body.waitSeason !== undefined) {
     const season = body.waitSeason;

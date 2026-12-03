@@ -35,7 +35,7 @@ type Props = SeasonSectionProps &
     seriesName: string;
     /**
      * The show page stays open after B, as for F and W; a tile closes at
-     * once, as Hide does, and its row folds out
+     * once, as Q does, and its row folds out
      */
     keepOpen: boolean;
   }>;
@@ -82,6 +82,8 @@ export default function SeasonSection({
     binge,
     pending: wait.pending,
     state: stateOf(signedIn, wait),
+    // a stopped show waits for nothing: B is off until Watching again
+    stopped: marking.stop.stopped === true,
     waiting,
   });
   const title = binge ? `Season ${binge.season}` : 'Season';

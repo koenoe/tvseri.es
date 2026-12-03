@@ -11,6 +11,7 @@ import type { RemotePlacement } from './place';
 import Remote from './Remote';
 import SeasonSection, { type SeasonSectionProps } from './SeasonSection';
 import SmallKeys, { type HistoryAction } from './SmallKeys';
+import StopSection from './StopSection';
 import type { NextToAir, RemoteEpisode, RemoteSection } from './types';
 import type { RemoteMount } from './useRemoteMount';
 
@@ -87,6 +88,11 @@ function ShowKeys({
         seriesId={seriesId}
         seriesName={seriesName}
       />
+      <StopSection
+        finished={finished}
+        marking={marking}
+        seriesName={seriesName}
+      />
       {extraSection ? <ExtraSection section={extraSection} /> : null}
     </>
   );
@@ -94,8 +100,9 @@ function ShowKeys({
 
 /**
  * The show page's ⋯ and its Remote: Watched next
- * episode (N), Edit watch history (E), favourites (F), watchlist (W), and
- * while a season airs weekly its Season section: Wait for the full season (B).
+ * episode (N), Edit watch history (E), favourites (F), watchlist (W),
+ * while a season airs weekly its Season section: Wait for the full season
+ * (B), and This show: Stopped watching (Q, latched: Watching again).
  *
  * @example
  * <ShowRemote seriesId={136315} seriesName="The Bear" hasAired historyHref={`${showPath(id, slug)}?history`} onEditHistory={openHistory} episodes={season} />

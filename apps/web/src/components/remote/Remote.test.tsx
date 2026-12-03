@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
 import { PHONE } from '@/lib/media/breakpoints';
 import type { AiringBinge } from '@/lib/series/binge';
+import { setCookie } from '@/test/setCookie';
 import { RemoteMarkingProvider, type UseRemoteMarking } from './marking';
 import ShowRemote from './ShowRemote';
 import TileRemote from './TileRemote';
@@ -344,12 +345,19 @@ describe('a mark still on its way when the Remote closes', () => {
         }),
     );
     const adapter: UseRemoteMarking = () => ({
-      hide: () => {},
       listPending: { favorites: false, watchlist: false },
       markNext,
       nextEpisode: { episodeNumber: 5, seasonNumber: 3 },
+      setStopped: () => {},
       setWait: () => {},
       status: { isFavorited: false, isWatchlisted: false },
+      stop: {
+        keep: 'S03E04',
+        pending: false,
+        place: null,
+        stopped: false,
+        unavailable: false,
+      },
       toggleList: () => {},
       wait: { pending: false, stored: null, unavailable: false },
     });
@@ -422,28 +430,131 @@ describe('the popover on scroll', () => {
   });
 });
 
+/** Signed in for the This show section (the display cookie), out again after */
+const signedIn = () => {
+  setCookie('__tvseries_user=nina; Path=/');
+  return () => setCookie('__tvseries_user=; Path=/; Max-Age=0');
+};
+
 describe('TileRemote', () => {
-  it('has N, E and H; H hides the tile and closes', async () => {
-    const onHide = vi.fn();
+  it('has N, E and This show’s Q; Q stops the show, closes and the tile leaves', async () => {
+    const signOut = signedIn();
+    const onLeave = vi.fn();
+    const onStop = vi.fn();
     render(
-      <RemoteMarkingProvider value={fake({})}>
+      <RemoteMarkingProvider value={fake({ keep: 'S03E04', onStop })}>
         <TileRemote
           episodes={BEAR}
           historyHref="/136315/the-bear?season=3&history"
           ink="#29251f"
-          onHide={onHide}
+          onLeave={onLeave}
           seriesId={136315}
           seriesName="The Bear"
         />
       </RemoteMarkingProvider>,
     );
     await userEvent.click(trigger());
+    await flush();
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E', 'H']);
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'h' });
-    expect(onHide).toHaveBeenCalledOnce();
+    ).toEqual(['N', 'E', 'Q']);
+    expect(screen.getByText('Members see Stopped')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
+    expect(onStop).toHaveBeenCalledWith(true);
+    expect(onLeave).toHaveBeenCalledOnce();
     await closed();
+    signOut();
+  });
+
+  it('signed out has no This show section', async () => {
+    render(
+      <RemoteMarkingProvider value={fake({ keep: 'S03E04' })}>
+        <TileRemote
+          episodes={BEAR}
+          historyHref="/136315/the-bear?season=3&history"
+          seriesId={136315}
+          seriesName="The Bear"
+        />
+      </RemoteMarkingProvider>,
+    );
+    await userEvent.click(trigger());
+    await flush();
+    expect(
+      keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
+    ).toEqual(['N', 'E']);
+  });
+});
+
+describe('Q: Stopped watching', () => {
+  it('the show page: Q after W, latches as Watching again with its place, and stays open', async () => {
+    const signOut = signedIn();
+    renderShow(fake({ delayMs: () => 0, keep: 'S03E04' }));
+    await userEvent.click(trigger());
+    await flush();
+    expect(
+      keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
+    ).toEqual(['N', 'E', 'F', 'W', 'Q']);
+    // a plain menuitem named by its label, described by its line
+    const q = screen.getByRole('menuitem', { name: 'Stopped watching' });
+    expect(q.getAttribute('aria-checked')).toBeNull();
+    expect(q.getAttribute('aria-keyshortcuts')).toBe('Q');
+    expect(
+      document.getElementById(q.getAttribute('aria-describedby') ?? '')
+        ?.textContent,
+    ).toBe('Keeps your place at S03E04');
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
+    const latched = await screen.findByRole('menuitem', {
+      name: 'Watching again',
+    });
+    expect(latched.hasAttribute('data-latched')).toBe(true);
+    expect(screen.getByRole('menu')).toBeTruthy();
+    signOut();
+  });
+
+  it('on a stopped show’s tile: latched, and Q is Watching again', async () => {
+    const signOut = signedIn();
+    const onStop = vi.fn();
+    const onLeave = vi.fn();
+    render(
+      <RemoteMarkingProvider
+        value={fake({ keep: 'S03E04', onStop, stopped: true })}
+      >
+        <TileRemote
+          episodes={BEAR}
+          historyHref="/136315/the-bear?season=3&history"
+          onLeave={onLeave}
+          seriesId={136315}
+          seriesName="The Bear"
+        />
+      </RemoteMarkingProvider>,
+    );
+    await userEvent.click(trigger());
+    await flush();
+    const q = screen.getByRole('menuitem', { name: 'Watching again' });
+    expect(
+      document.getElementById(q.getAttribute('aria-describedby') ?? '')
+        ?.textContent,
+    ).toMatch(/^Stopped at S03E04 · \w{3} \d{4}$/);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
+    expect(onStop).toHaveBeenCalledWith(false);
+    expect(onLeave).toHaveBeenCalledOnce();
+    await closed();
+    signOut();
+  });
+
+  it('is off with its reason before anything is watched', async () => {
+    const signOut = signedIn();
+    const onStop = vi.fn();
+    renderShow(fake({ keep: null, onStop }));
+    await userEvent.click(trigger());
+    await flush();
+    const q = screen.getByRole('menuitem', { name: 'Stopped watching' });
+    expect(q.getAttribute('aria-disabled')).toBe('true');
+    expect(q.textContent).toContain('Nothing watched yet');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
+    expect(onStop).not.toHaveBeenCalled();
+    signOut();
   });
 });
 
@@ -481,7 +592,7 @@ describe('B: Wait for the full season', () => {
     expect(keysOf()).toHaveLength(4);
   });
 
-  it('a tile: N, E, H, then B, which closes as H does', async () => {
+  it('a tile: N, E, then B, which closes as Q does', async () => {
     render(
       <RemoteMarkingProvider value={fake({})}>
         <TileRemote
@@ -495,7 +606,7 @@ describe('B: Wait for the full season', () => {
     await userEvent.click(trigger());
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E', 'H', 'B']);
+    ).toEqual(['N', 'E', 'B']);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'b' });
     await closed();
   });
@@ -543,41 +654,11 @@ describe('no B where the tile can’t know the show airs (History, Favourites)',
     await userEvent.click(trigger());
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E', 'H']);
+    ).toEqual(['N', 'E']);
     expect(
       fetchSpy.mock.calls.filter(([url]) => String(url).includes('/binge')),
     ).toEqual([]);
     vi.unstubAllGlobals();
-  });
-});
-
-describe('TileRemote on a hidden show', () => {
-  it('latches H, and H brings the show back', async () => {
-    const onHide = vi.fn();
-    const onRestore = vi.fn();
-    const hidden = vi.fn();
-    render(
-      <RemoteMarkingProvider value={fake({ onHide: hidden, onRestore })}>
-        <TileRemote
-          episodes={BEAR}
-          hidden
-          historyHref="/136315/the-bear?season=3&history"
-          onHide={onHide}
-          seriesId={136315}
-          seriesName="The Bear"
-        />
-      </RemoteMarkingProvider>,
-    );
-    await userEvent.click(trigger());
-    const h = screen.getByRole('menuitemcheckbox', {
-      name: /Hidden from in progress/,
-    });
-    expect(h.getAttribute('aria-checked')).toBe('true');
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'h' });
-    expect(onRestore).toHaveBeenCalledOnce();
-    expect(hidden).not.toHaveBeenCalled();
-    expect(onHide).toHaveBeenCalledOnce();
-    await closed();
   });
 });
 

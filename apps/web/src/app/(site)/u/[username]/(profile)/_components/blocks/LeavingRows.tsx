@@ -39,7 +39,7 @@ export type LeavingRowsProps = Readonly<{
 
 /**
  * Rows in their list's presence: one that leaves folds out (`LeavingItem`),
- * 30ms after the one before it in a sweep (Hide all), and hands focus on
+ * 30ms after the one before it in a sweep (Stop all), and hands focus on
  * to the next row; one that takes its place opens as it shuts.
  */
 export default function LeavingRows({

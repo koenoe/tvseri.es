@@ -12,7 +12,7 @@ const controlsIn = (row: Element) =>
 
 /**
  * Focuses a lane's heading: where focus goes once the control it was on is
- * gone with nothing after it (the last row answered, Hide all). Programmatic
+ * gone with nothing after it (the last row answered, Stop all). Programmatic
  * only (`tabindex="-1"`), so Tab never stops there.
  */
 export function focusLaneHeading(heading: HTMLElement | null) {

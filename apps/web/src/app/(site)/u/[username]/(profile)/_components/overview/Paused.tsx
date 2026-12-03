@@ -37,8 +37,8 @@ const TITLE = cn(PAUSED_TITLE, 'flex');
 
 /**
  * Paused: in-progress shows not watched for over 3 months, asked "Still
- * watching?". Keep or Hide sets a pref; neither takes the show out of In
- * progress.
+ * watching?". Keep or Stopped sets a pref; neither takes the show out of
+ * In progress (Stopped takes it out of every lane).
  */
 export default async function Paused({
   profile,
@@ -76,7 +76,7 @@ function PausedRowGhost() {
           Keep
         </ButtonFace>
         <ButtonFace className={LANE_ROW_BUTTON} variant="outline">
-          Hide
+          Stopped
         </ButtonFace>
       </span>
     </div>

@@ -10,6 +10,7 @@ import type { RemotePlacement } from './place';
 import Remote from './Remote';
 import SeasonSection, { type SeasonSectionProps } from './SeasonSection';
 import SmallKeys from './SmallKeys';
+import StopSection from './StopSection';
 import type { RemoteEpisode } from './types';
 import type { RemoteMount } from './useRemoteMount';
 
@@ -19,10 +20,8 @@ type KeysProps = SeasonSectionProps &
     episodes?: ReadonlyArray<RemoteEpisode>;
     /** Edit watch history: the show page's sheet on the tile's season. */
     historyHref: string;
-    /** On a hidden show: H is latched and brings it back (the Library's Hidden shelf). */
-    hidden?: boolean;
-    /** After Hide (or Unhide on a hidden show): animate the tile out. */
-    onHide?: () => void;
+    /** After Q (a stop, or Watching again on a stopped show): animate the tile out. */
+    onLeave?: () => void;
     seriesId: number;
   }>;
 
@@ -43,20 +42,17 @@ export type TileRemoteProps = KeysProps &
 
 const NO_EPISODES: ReadonlyArray<RemoteEpisode> = [];
 const MODELS = smallKeys('tile', null);
-const HIDDEN_MODELS = smallKeys('tile', null, { hidden: true });
 
 function TileKeys({
   binge,
   episodes = NO_EPISODES,
-  hidden = false,
   historyHref,
   mayWait,
-  onHide,
+  onLeave,
   seriesId,
   seriesName,
 }: KeysProps & Readonly<{ seriesName: string }>) {
   const marking = useRemoteMarking(seriesId);
-  const models = hidden ? HIDDEN_MODELS : MODELS;
   return (
     <>
       <BigKey
@@ -65,12 +61,7 @@ function TileKeys({
         marking={marking}
         seriesId={seriesId}
       />
-      <SmallKeys
-        historyHref={historyHref}
-        marking={marking}
-        models={models}
-        onHide={onHide}
-      />
+      <SmallKeys historyHref={historyHref} marking={marking} models={MODELS} />
       <SeasonSection
         binge={binge}
         keepOpen={false}
@@ -79,20 +70,24 @@ function TileKeys({
         seriesId={seriesId}
         seriesName={seriesName}
       />
+      <StopSection
+        marking={marking}
+        onLeave={onLeave}
+        seriesName={seriesName}
+      />
     </>
   );
 }
 
 /**
  * The ⋯ on the owner's In progress tile and its Remote: Watched next episode
- * (N), Edit watch history (E), Hide from in progress (H), and while a season
- * airs weekly its Season section: Wait for the full season (B, closes as H
- * does; the lanes fold the show out). Opens under the ⋯.
- * `hidden`: the Library's Hidden shelf, where H is latched ("Hidden from in
- * progress") and brings the show back.
+ * (N), Edit watch history (E), while a season airs weekly its Season
+ * section: Wait for the full season (B, closes as Q does; the lanes fold the
+ * show out), then This show: Stopped watching (Q; latched on a stopped show,
+ * the Library's Stopped shelf: Watching again). Opens under the ⋯.
  *
  * @example
- * <TileRemote seriesId={136315} seriesName="The Bear" ink={tile.backdropColor} historyHref="/136315/the-bear?season=3&history" episodes={season} onHide={animateOut} />
+ * <TileRemote seriesId={136315} seriesName="The Bear" ink={tile.backdropColor} historyHref="/136315/the-bear?season=3&history" episodes={season} onLeave={animateOut} />
  */
 export default function TileRemote({
   className,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bigKey, smallKeys, waitKey } from './keys';
+import { bigKey, smallKeys, stopKey, waitKey } from './keys';
 import type { RemoteEpisode } from './types';
 
 /** The Bear, season 3. */
@@ -238,19 +238,106 @@ describe('smallKeys', () => {
     });
   });
 
-  it('in progress tile: E and H (Hide instead of the two lists)', () => {
+  it('in progress tile: E alone (Stopped is its own section, Q)', () => {
     expect(smallKeys('tile', null)).toEqual([
       { id: 'history', label: 'Edit watch history', shortcut: 'E' },
-      { id: 'hide', label: 'Hide from in progress', shortcut: 'H' },
     ]);
   });
+});
 
-  it('a hidden show’s tile: H latched, bringing it back', () => {
-    expect(smallKeys('tile', null, { hidden: true })[1]).toEqual({
-      checked: true,
-      id: 'hide',
-      label: 'Hidden from in progress',
-      shortcut: 'H',
+describe('stopKey: Q, Stopped watching', () => {
+  const DEC = Date.UTC(2026, 11, 3);
+  const ready = {
+    finished: false,
+    keep: 'S02E03',
+    nextEpisode: { episodeNumber: 4, seasonNumber: 2 },
+    pending: false,
+    place: null,
+    state: 'ready',
+    stopped: false,
+  } as const;
+
+  it('offers the stop and says the place it keeps', () => {
+    expect(stopKey(ready)).toEqual({
+      disabled: false,
+      label: 'Stopped watching',
+      latched: false,
+      meta: 'Keeps your place at S02E03',
+    });
+  });
+
+  it('latched: Watching again, with where and when it stopped', () => {
+    expect(
+      stopKey({
+        ...ready,
+        place: { at: DEC, code: 'S02E03' },
+        stopped: true,
+      }),
+    ).toEqual({
+      disabled: false,
+      label: 'Watching again',
+      latched: true,
+      meta: 'Stopped at S02E03 · Dec 2026',
+    });
+  });
+
+  it('says Saving… while the write is on its way', () => {
+    expect(stopKey({ ...ready, pending: true })).toMatchObject({
+      label: 'Stopped watching',
+      meta: 'Saving…',
+    });
+  });
+
+  it('caught up on a returning show: not going on with the next season', () => {
+    expect(stopKey({ ...ready, keep: 'S02E10', nextEpisode: null })).toEqual({
+      disabled: false,
+      label: 'Stopped watching',
+      latched: false,
+      meta: 'Not continuing after S02',
+    });
+  });
+
+  it('is off, with its reason, before anything is watched, or with nothing left', () => {
+    expect(stopKey({ ...ready, keep: null })).toEqual({
+      disabled: true,
+      label: 'Stopped watching',
+      latched: false,
+      meta: 'Nothing watched yet',
+    });
+    expect(
+      stopKey({ ...ready, finished: true, keep: 'S05E10', nextEpisode: null }),
+    ).toMatchObject({ disabled: true, meta: 'Finished: nothing left to stop' });
+  });
+
+  it('keeps its slot while the prefs load, and says so quietly when they fail', () => {
+    expect(stopKey({ ...ready, state: 'loading' })).toEqual({
+      disabled: true,
+      label: 'Stopped watching',
+      latched: false,
+      meta: 'Checking…',
+    });
+    expect(stopKey({ ...ready, state: 'unavailable' })).toMatchObject({
+      disabled: true,
+      meta: 'Your progress didn’t load',
+    });
+  });
+});
+
+describe('waitKey and Stopped', () => {
+  it('is off while the show is stopped: a stopped show waits for nothing', () => {
+    expect(
+      waitKey({
+        binge: { count: 10, date: '2026-12-18', season: 4 },
+        pending: false,
+        state: 'ready',
+        stopped: true,
+        waiting: null,
+      }),
+    ).toEqual({
+      checked: false,
+      disabled: true,
+      label: 'Wait for the full season',
+      meta: 'You stopped this show',
     });
   });
 });

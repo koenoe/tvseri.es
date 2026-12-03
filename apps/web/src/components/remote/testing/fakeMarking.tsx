@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { showToast } from '@/components/ui/toast/showToast';
-import { markedMessage } from '@/lib/marking/copy';
+import { markedMessage, stoppedMessage } from '@/lib/marking/copy';
 import type { AiringBinge } from '@/lib/series/binge';
 import { waitToast } from '@/lib/series/bingeCopy';
 
@@ -19,10 +19,12 @@ type FakeConfig = Readonly<{
   /** The last aired episode of `nextEpisode`'s season: marking it ends the run. */
   lastEpisode: number;
   nextEpisode: EpisodeRef | null;
-  /** Called by Hide. */
-  onHide?: () => void;
-  /** Called by Unhide (a hidden tile's latched H). */
-  onRestore?: () => void;
+  /** The last regular watch, the place a stop keeps (null: nothing watched) */
+  keep?: string | null;
+  /** Called by Q: a stop (`true`) or Watching again */
+  onStop?: (value: boolean) => void;
+  /** Stopped at first (the Stopped shelf's tile, a stopped show's page) */
+  stopped?: boolean;
   status: ListStatus | null;
   /** The stored wait for the full season (none by default) */
   waitSeason?: WaitSeason | null;
@@ -54,6 +56,8 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
   let nextEpisode = config.nextEpisode;
   let status = config.status;
   let waitSeason = config.waitSeason ?? null;
+  let stopped = config.stopped ?? false;
+  let stoppedAt = stopped ? { at: Date.now(), code: config.keep ?? '' } : null;
   const delay = () => wait(config.delayMs?.() ?? 0);
 
   // biome-ignore lint/correctness/noComponentHookFactories: a fake is created outside render (the style guide at module scope, tests per case), so its hook identity is stable
@@ -64,10 +68,11 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
       useState<Readonly<Record<MarkingList, boolean>>>(NOT_PENDING);
     const [stored, setStored] = useState(waitSeason);
     const [waitPending, setWaitPending] = useState(false);
+    const [stopState, setStopState] = useState({ stopped, stoppedAt });
+    const [stopPending, setStopPending] = useState(false);
 
     return useMemo<RemoteMarking>(
       () => ({
-        hide: () => config.onHide?.(),
         listPending,
         markNext: async () => {
           if (!next) {
@@ -93,7 +98,24 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
           return next;
         },
         nextEpisode: next,
-        restore: () => config.onRestore?.(),
+        setStopped: (title: string, value: boolean) => {
+          stopped = value;
+          const keep = config.keep ?? null;
+          if (value && keep && stoppedAt?.code !== keep) {
+            stoppedAt = { at: Date.now(), code: keep };
+          }
+          setStopState({ stopped, stoppedAt });
+          setStopPending(true);
+          void delay().then(() => setStopPending(false));
+          config.onStop?.(value);
+          if (value) {
+            showToast({
+              action: { label: 'Undo', onClick: () => {} },
+              id: 'marking',
+              title: stoppedMessage(title, keep),
+            });
+          }
+        },
         setWait: (binge: AiringBinge, title: string, value: boolean) => {
           waitSeason = value
             ? { at: Date.now(), season: binge.season, until: binge.date }
@@ -110,6 +132,13 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
           }
         },
         status: lists,
+        stop: {
+          keep: config.keep ?? null,
+          pending: stopPending,
+          place: stopState.stopped ? stopState.stoppedAt : null,
+          stopped: stopState.stopped,
+          unavailable: false,
+        },
         toggleList: (list: MarkingList) => {
           const current = lists ?? OFF;
           status = { ...current, [LIST_KEY[list]]: !current[LIST_KEY[list]] };
@@ -121,7 +150,7 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
         },
         wait: { pending: waitPending, stored, unavailable: false },
       }),
-      [listPending, lists, next, stored, waitPending],
+      [listPending, lists, next, stopPending, stopState, stored, waitPending],
     );
   };
 }

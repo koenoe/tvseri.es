@@ -1,8 +1,9 @@
-import type { WaitSeason } from '@tvseri.es/schemas';
-import { episodeCode } from '@tvseri.es/schemas';
+import type { StoppedAt, WaitSeason } from '@tvseri.es/schemas';
+import { episodeCode, parseEpisodeCode } from '@tvseri.es/schemas';
 import { movedFrom } from '@tvseri.es/utils';
 
 import { formatMonthDayYear } from '@/lib/format/calendarDay';
+import { formatMonthYear } from '@/lib/format/date';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
 import type { AiringBinge } from '@/lib/series/binge';
 import { backText, waitOffer } from '@/lib/series/bingeCopy';
@@ -149,7 +150,7 @@ export function bigKey({
   return episodeKey(nextEpisode, episodes, false);
 }
 
-export type SmallKeyId = 'favorites' | 'hide' | 'history' | 'watchlist';
+export type SmallKeyId = 'favorites' | 'history' | 'watchlist';
 
 export type SmallKeyModel = Readonly<{
   /** Toggles only: latched when true (`menuitemcheckbox`, `aria-checked`). */
@@ -169,28 +170,15 @@ const HISTORY: SmallKeyModel = {
 
 /**
  * The small keys, in focus order. Show page: Edit watch history, favourites,
- * watchlist. In progress tile: Edit watch history, Hide from in progress;
- * on a hidden show (the Library's Hidden shelf) H is latched, "Hidden from
- * in progress", and pressing it brings the show back.
- * The toggles flip their label.
+ * watchlist. A tile: Edit watch history (Stopped is the This show section's
+ * Q, on both). The toggles flip their label.
  */
 export function smallKeys(
   variant: RemoteVariant,
   status: ListStatus | null,
-  { hidden = false }: Readonly<{ hidden?: boolean }> = {},
 ): ReadonlyArray<SmallKeyModel> {
   if (variant === 'tile') {
-    return [
-      HISTORY,
-      hidden
-        ? {
-            checked: true,
-            id: 'hide',
-            label: 'Hidden from in progress',
-            shortcut: 'H',
-          }
-        : { id: 'hide', label: 'Hide from in progress', shortcut: 'H' },
-    ];
+    return [HISTORY];
   }
   const isFavorited = status?.isFavorited ?? false;
   const isWatchlisted = status?.isWatchlisted ?? false;
@@ -226,6 +214,8 @@ export type WaitKeyInput = Readonly<{
   waiting: WaitSeason | null;
   /** The write is on its way: the ring, "Saving…" */
   pending: boolean;
+  /** The show is stopped: it waits for nothing, so B is off until Watching again */
+  stopped?: boolean;
   /**
    * `loading`: the binge day or the viewer's prefs are on their way
    * ("Checking…"); `unavailable`: the prefs didn't load (quiet, disabled);
@@ -248,9 +238,18 @@ export function waitKey({
   waiting,
   pending,
   state,
+  stopped = false,
 }: WaitKeyInput): WaitKeyModel {
   if (!binge || state === 'loading') {
     return { checked: false, disabled: true, label: WAIT, meta: 'Checking…' };
+  }
+  if (stopped) {
+    return {
+      checked: false,
+      disabled: true,
+      label: WAIT,
+      meta: 'You stopped this show',
+    };
   }
   if (state === 'unavailable') {
     return {
@@ -273,3 +272,97 @@ export function waitKey({
 
 /** The prefs didn't load: B says so quietly, as the page's controls do */
 const UNAVAILABLE_META = 'Your progress didn’t load';
+
+export type StopKeyModel = Readonly<{
+  disabled: boolean;
+  label: string;
+  /**
+   * Latched (Watching again): the key's fill and a filled icon, as F and B,
+   * though Q stays a plain menuitem: its label is the action
+   */
+  latched: boolean;
+  /** The line under the label: the place it keeps, or where it stopped */
+  meta: string;
+}>;
+
+export type StopKeyInput = Readonly<{
+  /** The viewer finished a show that is over: nothing left to stop */
+  finished: boolean;
+  /** The place a stop keeps: the last regular watch; null with none */
+  keep: string | null;
+  /** Next up; null: caught up ("Not continuing after S02") */
+  nextEpisode: EpisodeRef | null | undefined;
+  /** The write is on its way: "Saving…" */
+  pending: boolean;
+  /** Where it stopped, while it is */
+  place: StoppedAt | null;
+  /** As `waitKey`'s: the prefs load, didn't load, or are known */
+  state: 'loading' | 'ready' | 'unavailable';
+  stopped: boolean;
+}>;
+
+const STOP = 'Stopped watching';
+const RESUME = 'Watching again';
+
+/** "S02E03 · Dec 2026": where and when a show stopped */
+const stopPlace = (place: StoppedAt) =>
+  `${place.code} · ${formatMonthYear(place.at)}`;
+
+/** "S02": a season as the codes write it */
+const seasonOf = (code: string) =>
+  `S${String(parseEpisodeCode(code)?.seasonNumber ?? 0).padStart(2, '0')}`;
+
+/**
+ * Q in the Remote's This show section: "Stopped watching" with the place it
+ * keeps, latched "Watching again" with where and when it stopped. Off with
+ * its reason before anything is watched or with nothing left; a caught-up
+ * show on its way back may stop ("Not continuing after S02"). It keeps its
+ * slot while the prefs load ("Checking…").
+ */
+export function stopKey({
+  finished,
+  keep,
+  nextEpisode,
+  pending,
+  place,
+  state,
+  stopped,
+}: StopKeyInput): StopKeyModel {
+  const off = (meta: string): StopKeyModel => ({
+    disabled: true,
+    label: STOP,
+    latched: false,
+    meta,
+  });
+  if (state === 'loading') return off('Checking…');
+  if (state === 'unavailable') return off(UNAVAILABLE_META);
+  const label = stopped ? RESUME : STOP;
+  if (pending) {
+    return { disabled: false, label, latched: stopped, meta: 'Saving…' };
+  }
+  if (stopped) {
+    return {
+      disabled: false,
+      label,
+      latched: true,
+      meta: place ? `Stopped at ${stopPlace(place)}` : 'Stopped',
+    };
+  }
+  if (!keep) return off('Nothing watched yet');
+  if (nextEpisode === null) {
+    return finished
+      ? off('Finished: nothing left to stop')
+      : {
+          disabled: false,
+          label,
+          latched: false,
+          meta: `Not continuing after ${seasonOf(keep)}`,
+        };
+  }
+  return {
+    disabled: false,
+    label,
+    latched: false,
+    meta: `Keeps your place at ${keep}`,
+  };
+}

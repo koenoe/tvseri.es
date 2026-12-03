@@ -1,10 +1,15 @@
 'use client';
 
-import type { WaitSeason } from '@tvseri.es/schemas';
+import type { StoppedAt, WaitSeason } from '@tvseri.es/schemas';
 import { createContext, type ReactNode, use, useMemo } from 'react';
 
-import { useEnsureSeries, useNextEpisode } from '@/lib/marking/hooks';
+import {
+  useEnsureSeries,
+  useNextEpisode,
+  useStoppedPlace,
+} from '@/lib/marking/hooks';
 import { useMarkingStore } from '@/lib/marking/MarkingProvider';
+import { isStoppedHere, placeToStop } from '@/lib/marking/stop';
 import type { MarkingStore } from '@/lib/marking/store';
 import { useListToggle } from '@/lib/marking/toggles';
 import useMarking from '@/lib/marking/useMarking';
@@ -27,10 +32,10 @@ export type RemoteMarking = Readonly<{
   /** Marks Next up, Just now. Resolves at once on a seeded show, else when the server answered. */
   markNext: () => Promise<unknown>;
   toggleList: (list: MarkingList) => void;
-  /** Hide from in progress (the tile's H). */
-  hide: () => void;
-  /** Back to in progress (the Hidden shelf's latched H). */
-  restore?: () => void;
+  /** Stopped as the store has it (Q) */
+  stop: RemoteStop;
+  /** Q: stop (`true`; the toast names the show) or Watching again */
+  setStopped: (title: string, value: boolean) => void;
   /** Wait for the full season, as the store has it (B) */
   wait: RemoteWait;
   /** B: wait for the binge season (or stop), the toast says when it is back */
@@ -42,6 +47,20 @@ export type RemoteWait = Readonly<{
   /** The stored wait; undefined while the viewer's prefs load */
   stored: WaitSeason | null | undefined;
   /** The viewer's prefs didn't load (the status read failed): B can't say */
+  unavailable: boolean;
+  /** The write is on its way */
+  pending: boolean;
+}>;
+
+/** Stopped as the Remote's Q reads it */
+export type RemoteStop = Readonly<{
+  /** undefined while the viewer's prefs load */
+  stopped: boolean | undefined;
+  /** Where it stopped, while it is */
+  place: StoppedAt | null;
+  /** The place a stop keeps: the last regular watch; null with none */
+  keep: string | null;
+  /** The viewer's prefs didn't load: Q can't say */
   unavailable: boolean;
   /** The write is on its way */
   pending: boolean;
@@ -81,6 +100,25 @@ const prefsFailedOf = (seriesId: number) => (state: MarkingStore) => {
   return view !== undefined && (view.unavailable === true || !view.prefs);
 };
 
+const stopPendingOf = (seriesId: number) => (state: MarkingStore) =>
+  Boolean(
+    state.series[seriesId]?.pending.some(
+      ({ op }) => op.kind === 'prefs' && op.patch.paused !== undefined,
+    ),
+  );
+
+/** Stopped here; undefined until the show's prefs are seeded */
+const stoppedOf = (seriesId: number) => (state: MarkingStore) =>
+  state.series[seriesId]?.view.prefs
+    ? isStoppedHere(state, seriesId)
+    : state.stopped[seriesId];
+
+/** The place a stop keeps, as its code (a string: no new object per read) */
+const keepOf = (seriesId: number) => (state: MarkingStore) => {
+  const view = state.series[seriesId]?.view;
+  return view ? (placeToStop(view, 0)?.code ?? null) : null;
+};
+
 const listPendingOf =
   (seriesId: number, list: MarkingList) => (state: MarkingStore) =>
     Boolean(
@@ -111,6 +149,14 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
     () => ({ pending: waitPending, stored, unavailable }),
     [stored, unavailable, waitPending],
   );
+  const stopped = useMarkingStore(stoppedOf(seriesId));
+  const keep = useMarkingStore(keepOf(seriesId));
+  const place = useStoppedPlace(seriesId);
+  const stopPending = useMarkingStore(stopPendingOf(seriesId));
+  const stop = useMemo<RemoteStop>(
+    () => ({ keep, pending: stopPending, place, stopped, unavailable }),
+    [keep, place, stopPending, stopped, unavailable],
+  );
   const status = useMemo<ListStatus>(
     () => ({ isFavorited: favorites.isOn, isWatchlisted: watchlist.isOn }),
     [favorites.isOn, watchlist.isOn],
@@ -119,20 +165,23 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
   const toggleWatchlist = watchlist.toggle;
   return useMemo(
     () => ({
-      hide: () => marking.removeFromInProgress(seriesId),
       listPending: { favorites: favoritesPending, watchlist: watchlistPending },
       markNext: () => marking.markNext(seriesId),
       nextEpisode,
-      restore: () => marking.restoreToInProgress(seriesId),
+      setStopped: (title: string, value: boolean) => {
+        void (value ? marking.stop(seriesId, title) : marking.resume(seriesId));
+      },
       setWait: (airing: AiringBinge, title: string, value: boolean) => {
         void marking.setWait(seriesId, title, airing, value);
       },
       status,
+      stop,
       toggleList: (list: MarkingList) =>
         list === 'favorites' ? toggleFavorites() : toggleWatchlist(),
       wait,
     }),
     [
+      stop,
       favoritesPending,
       marking,
       nextEpisode,

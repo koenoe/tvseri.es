@@ -8,6 +8,7 @@ import {
   clockGlyph,
   eyeGlyph,
   skippedGlyph,
+  stopGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import MarkSwap from '@/components/ui/icon/MarkSwap';
@@ -41,6 +42,9 @@ const FIRST_SEPARATOR = cn(SEPARATOR, '@max-md:hidden');
 /** The watch-history chips' glyph look: one size, one stroke, 65% */
 const GLYPH = 'shrink-0 opacity-65';
 
+/** The stop glyph's outline, drawn as a plain glyph */
+const STOP_GLYPH = { outline: stopGlyph.outline } as const;
+
 /** Each fact's small line icon, on the line with skips */
 const PART_ICON: Readonly<Record<LinePart['kind'], ReactNode>> = {
   allOut: null,
@@ -53,6 +57,10 @@ const PART_ICON: Readonly<Record<LinePart['kind'], ReactNode>> = {
   ),
   skipped: (
     <Icon className={GLYPH} glyph={skippedGlyph} size={11} strokeWidth={2.2} />
+  ),
+  // A state, as the wait's: the stop glyph beside the quiet text
+  stopped: (
+    <Icon className={GLYPH} glyph={STOP_GLYPH} size={11} strokeWidth={2.2} />
   ),
   toWatch: null,
   // A state, not a button: the binge glyph beside the quiet text
@@ -113,11 +121,12 @@ function PartText({ part }: Readonly<{ part: LinePart }>) {
 }
 
 /**
- * The binge day's tail keeps one place in the line: B swaps "all 10 out
- * Fri Dec 18" and the quiet "Waiting for all 10" in it (the shared swap)
+ * The tail keeps one place in the line: B swaps "all 10 out Fri Dec 18"
+ * and the quiet "Waiting for all 10" in it, Q "Stopped at S02E03 · Dec
+ * 2026" (the shared swap)
  */
 const isTail = (part: LinePart) =>
-  part.kind === 'allOut' || part.kind === 'waiting';
+  part.kind === 'allOut' || part.kind === 'waiting' || part.kind === 'stopped';
 
 const PERCENT = cn('whitespace-nowrap', TEXT, 'font-medium text-white/80');
 

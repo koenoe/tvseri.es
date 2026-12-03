@@ -9,10 +9,7 @@ import { updateSeriesPrefs } from '@/lib/marking/actions';
 import { ERROR_MESSAGE } from '@/lib/marking/copy';
 import useBulk from '@/lib/marking/useBulk';
 
-import {
-  answerPaused,
-  type PausedChoice,
-} from '../../../_lib/marking/setPaused';
+import { keepPaused } from '../../../_lib/marking/setPaused';
 
 const without = (
   set: ReadonlySet<number>,
@@ -26,13 +23,13 @@ const without = (
 };
 
 /**
- * The lane's answers: a show leaves without waiting for the API (its row
+ * The lane's answers: a Keep leaves without waiting for the API (its row
  * folds out), goes through the marking core's `updateSeriesPrefs`, and
- * comes back with the shared error toast if the API refuses. Hide all is
- * the Library's bulk hide (one server action, the toast with Undo, as a
- * row's Hide has; at most `BULK_LIBRARY_MAX` shows a press, the rest stay
- * for the next). After a Hide the page refreshes so Up next and In
- * progress drop the shows too.
+ * comes back with the shared error toast if the API refuses. Stop all is
+ * the Library's bulk stop (one server action, the toast with one Undo; at
+ * most `BULK_LIBRARY_MAX` shows a press, the rest stay for the next): every
+ * lane drops the shows at once (the store's `stopped`), and the page
+ * refreshes so the next load agrees.
  */
 export default function usePausedAnswers() {
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
@@ -40,14 +37,11 @@ export default function usePausedAnswers() {
   const router = useRouter();
   const bulk = useBulk();
 
-  const answer = (ids: ReadonlyArray<number>, choice: PausedChoice) => {
+  const keep = (ids: ReadonlyArray<number>) => {
     setAnswered((previous) => new Set([...previous, ...ids]));
     startTransition(async () => {
-      const result = await answerPaused(ids, choice, updateSeriesPrefs);
+      const result = await keepPaused(ids, updateSeriesPrefs);
       const taken = new Set(result.done);
-      if (choice === 'hide' && taken.size > 0) {
-        router.refresh();
-      }
       if (result.ok) {
         return;
       }
@@ -61,8 +55,8 @@ export default function usePausedAnswers() {
     });
   };
 
-  /** Hides up to `BULK_LIBRARY_MAX` of the shows; the ones it took */
-  const hideAll = (all: ReadonlyArray<number>): ReadonlyArray<number> => {
+  /** Stops up to `BULK_LIBRARY_MAX` of the shows; the ones it took */
+  const stopAll = (all: ReadonlyArray<number>): ReadonlyArray<number> => {
     const ids = all.slice(0, BULK_LIBRARY_MAX);
     setAnswered((previous) => new Set([...previous, ...ids]));
     // Undo brings the shows back into the lane, and the page reads them again
@@ -72,7 +66,7 @@ export default function usePausedAnswers() {
     };
     startTransition(async () => {
       const { done, failed } = await bulk(
-        'hide',
+        'stop',
         ids.map((id) => ({ id })),
         { onUndone },
       );
@@ -86,5 +80,5 @@ export default function usePausedAnswers() {
     return ids;
   };
 
-  return { answer, answered, hideAll } as const;
+  return { answered, keep, stopAll } as const;
 }

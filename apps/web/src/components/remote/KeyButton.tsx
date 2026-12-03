@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { MouseEvent, ReactNode } from 'react';
+import { type MouseEvent, type ReactNode, useId } from 'react';
 
 import Icon from '@/components/ui/icon/Icon';
 import MarkSwap from '@/components/ui/icon/MarkSwap';
@@ -19,6 +19,13 @@ type Props = RemoteKey &
     checked?: boolean;
     /** Stay open after a press (the list toggles). */
     keepOpen?: boolean;
+    /**
+     * An action key with a latched look (Q, Watching again): the fill and
+     * filled icon of a latched toggle, but a plain `menuitem` named by its
+     * label and described by its line, as its flipped label is the action
+     * and a checked state would contradict it
+     */
+    latched?: boolean;
     /** Waiting for the server: the ring replaces the icon; not runnable again. */
     pending?: boolean;
     /** `wide`: a key alone in its row, growing with its reason (B) */
@@ -54,6 +61,7 @@ function KeyBody({
   checked,
   chip,
   icon,
+  ids,
   label,
   meta,
   pending,
@@ -61,23 +69,31 @@ function KeyBody({
   checked?: boolean;
   chip: ReactNode;
   icon: Glyph | ToggleGlyph;
+  /** The label's and the line's ids, when the key is named by them */
+  ids?: Readonly<{ label: string; meta: string }>;
   label: string;
   meta?: string;
   pending: boolean;
 }>) {
   return (
     <>
-      <span className="text-rk-w80 in-aria-checked:text-rk-text in-aria-disabled:text-rk-w40">
+      <span className="text-rk-w80 in-aria-checked:text-rk-text in-data-latched:text-rk-text in-aria-disabled:text-rk-w40">
         <KeyIcon checked={checked} icon={icon} pending={pending} />
       </span>
       {/* 12/16 like the meta: the caption's 20px line spaces a wrapped label
           ("Edit watch history") wider than it reads */}
-      <span className="text-balance text-caption leading-4 font-medium">
+      <span
+        className="text-balance text-caption leading-4 font-medium"
+        id={ids?.label}
+      >
         {label}
       </span>
       {meta ? (
         // 12/16, the meta step
-        <span className="text-balance text-caption leading-4 text-rk-meta">
+        <span
+          className="text-balance text-caption leading-4 text-rk-meta"
+          id={ids?.meta}
+        >
           {meta}
         </span>
       ) : null}
@@ -99,6 +115,7 @@ export default function KeyButton({
   icon,
   keepOpen = false,
   label,
+  latched,
   letter,
   meta,
   onSelect,
@@ -106,7 +123,10 @@ export default function KeyButton({
   shape = 'small',
 }: Props) {
   const { close, layout } = useRemote();
+  const id = useId();
   const isToggle = checked !== undefined;
+  const named = latched !== undefined;
+  const ids = named ? { label: `${id}-label`, meta: `${id}-meta` } : undefined;
   const classes = cn(
     shape === 'wide' ? WIDE_KEY : SMALL_KEY,
     disabled && 'cursor-default',
@@ -119,18 +139,22 @@ export default function KeyButton({
     ) : null;
   const common = {
     'aria-checked': isToggle ? checked : undefined,
+    'aria-describedby': meta ? ids?.meta : undefined,
     'aria-disabled': disabled || undefined,
     'aria-keyshortcuts': letter,
+    'aria-labelledby': ids?.label,
     className: classes,
+    'data-latched': latched || undefined,
     'data-remote-key': '',
     role: isToggle ? 'menuitemcheckbox' : 'menuitem',
     tabIndex: -1,
   } as const;
   const body = (
     <KeyBody
-      checked={checked}
+      checked={checked ?? latched}
       chip={chip}
       icon={icon}
+      ids={ids}
       label={label}
       meta={meta}
       pending={pending}

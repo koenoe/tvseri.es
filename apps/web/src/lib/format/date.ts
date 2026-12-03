@@ -43,6 +43,12 @@ export function formatMonthYear(value: DateInput): string {
   return `${parts.month} ${parts.year}`;
 }
 
+/** "December 2026": `formatMonthYear` as a screen reader should say it, in UTC */
+export function formatMonthYearSpoken(value: DateInput): string {
+  const date = toDate(value);
+  return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
 /** A calendar day as numbers: `month` is 0-based, like `getMonth()` */
 export type DayParts = Readonly<{ day: number; month: number; year: number }>;
 

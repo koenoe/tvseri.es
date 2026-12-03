@@ -53,36 +53,42 @@ const list = (isFavorited: boolean, isWatchlisted: boolean) => ({
 export const FAKES = {
   after: createFakeMarking({
     delayMs,
+    keep: 'S03E05',
     lastEpisode: 10,
     nextEpisode: e(6),
     status: list(true, false),
   }),
   finished: createFakeMarking({
     delayMs,
+    keep: 'S03E10',
     lastEpisode: 10,
     nextEpisode: null,
     status: list(false, false),
   }),
   keyboard: createFakeMarking({
     delayMs,
+    keep: 'S03E04',
     lastEpisode: 10,
     nextEpisode: e(5),
     status: list(false, true),
   }),
   open: createFakeMarking({
     delayMs,
+    keep: 'S03E04',
     lastEpisode: 10,
     nextEpisode: e(5),
     status: list(false, false),
   }),
   phone: createFakeMarking({
     delayMs,
+    keep: 'S03E04',
     lastEpisode: 10,
     nextEpisode: e(5),
     status: list(false, false),
   }),
   tile: createFakeMarking({
     delayMs,
+    keep: 'S03E04',
     lastEpisode: 10,
     nextEpisode: e(5),
     status: null,

@@ -23,7 +23,7 @@ type Props = Readonly<{
 }>;
 
 /**
- * The header's link or action ("All in progress ›", Hide all): at the row's
+ * The header's link or action ("All in progress ›", Stop all): at the row's
  * end, beside the title and count; on a phone it wraps under them only when
  * the row can't hold all three
  */

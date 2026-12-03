@@ -36,7 +36,7 @@ const play = async (ms: number) => {
 /** Past any fold, leave or sweep in these lanes */
 const SETTLE = 1000;
 
-/** A lane row as the lanes draw it: the poster link out of the tab order, then Keep and Hide */
+/** A lane row as the lanes draw it: the poster link out of the tab order, then Keep and Stopped */
 const row = (title: string) => (
   <div key={title}>
     <a href={`/${title}`} tabIndex={-1}>
@@ -44,7 +44,7 @@ const row = (title: string) => (
     </a>
     <a href={`/${title}`}>{title}</a>
     <button type="button">Keep {title}</button>
-    <button type="button">Hide {title}</button>
+    <button type="button">Stopped {title}</button>
   </div>
 );
 
@@ -156,10 +156,10 @@ describe('CappedRows', () => {
 
   it('hands focus in a leaving row to the same control in the next row', () => {
     const { rerender } = render(lane(TITLES), { wrapper });
-    act(() => screen.getByRole('button', { name: 'Hide One' }).focus());
+    act(() => screen.getByRole('button', { name: 'Stopped One' }).focus());
     rerender(lane(TITLES.slice(1)));
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Hide Two' }),
+      screen.getByRole('button', { name: 'Stopped Two' }),
     );
   });
 

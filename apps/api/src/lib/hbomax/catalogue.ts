@@ -11,8 +11,10 @@ import type { ReadFailure } from '@/lib/connections/reader';
 /**
  * Every episode and film id in an HBO Max market, the list the markers are
  * asked about: about 20,000 ids, kept in the shared catalogue store
- * (../connections/catalogue.ts). An episode keeps its show, so a nightly
- * sync can ask about a member's shows whole (../connections/candidates.ts).
+ * (../connections/catalogue.ts). An episode keeps its show, or since
+ * 3 Dec 2026, when the listing links only that, its season, placed in its
+ * show by `prepareSeasonShows`; so a nightly sync can ask about a member's
+ * shows whole (../connections/candidates.ts).
  *
  * The listing pages by first-available date, 20 rows a page and no row past
  * the 10,000th, so a window with too many pages is split in two until each
@@ -29,8 +31,15 @@ export type CatalogueWindow = Readonly<{
   type: 'EPISODE' | 'MOVIE';
 }>;
 
-/** An episode or film as listed; an episode names its show */
-export type CatalogueVideo = Readonly<{ id: string; show?: string }>;
+/**
+ * An episode or film as listed: an episode names its show, or else its
+ * season (the listing's links since 3 Dec 2026)
+ */
+export type CatalogueVideo = Readonly<{
+  id: string;
+  season?: string;
+  show?: string;
+}>;
 
 export type ListPage = (
   window: CatalogueWindow,
@@ -142,8 +151,9 @@ export const prepareCatalogue = async ({
     freshness: FRESHNESS,
     hasTime,
     keyOf: ({ id }) => id,
-    // Not `hbomax:catalogue:`, whose bare ids name no show: those expire
-    name: `hbomax:videos:${market}`,
+    // Not `hbomax:videos:`, listed when the episodes linked only their
+    // season and kept as bare ids: those expire, as `hbomax:catalogue:` did
+    name: `hbomax:titles:${market}`,
     now,
     restricted: kids,
     start: (from, until) => windowsBetween(from ?? FLOOR, until),
@@ -154,78 +164,168 @@ export const prepareCatalogue = async ({
     : prepared;
 };
 
-/** A show of the market, by its name on HBO Max */
-export type CatalogueShow = Readonly<{ id: string; name: string }>;
+/** Ids a request: the most `filter[id]` takes in one page */
+const LOOKED_UP_AT_ONCE = 20;
 
-/** Shows a request names: the most `/content/shows` takes in one page */
-const SHOWS_A_REQUEST = 20;
-
-export type NameShows = (
+/** Ids to values, for the ids asked: an id it doesn't know is absent */
+export type Lookup = (
   ids: ReadonlyArray<string>,
 ) => Promise<
-  Readonly<{ names: ReadonlyMap<string, string>; ok: true }> | ReadFailure
+  Readonly<{ found: ReadonlyMap<string, string>; ok: true }> | ReadFailure
 >;
 
-export type PreparedShows =
-  | Readonly<{ ok: true; shows: ReadonlyArray<CatalogueShow> }>
-  /** Named some, or out of time: the next step goes on */
+type Prepared<Entry> =
+  | Readonly<{ entries: ReadonlyArray<Entry>; ok: true }>
+  /** Looked some up, or out of time: the next step goes on */
   | Readonly<{ ok: true; pending: true }>
   | ReadFailure;
 
 /**
- * The market's shows by name, for a night that asks about the shows on a
- * member's watchlist and In progress: HBO Max carries no TMDB or IMDb id,
- * so only a name can place them. The shows the video list names, named 20 a
- * request and shared like it; a refresh names the shows of the videos
- * listed since.
+ * What the market's video list points at, looked up 20 a request and shared
+ * like the list: the first build looks up every id, a refresh only those of
+ * the videos listed since
  */
-export const prepareShowNames = async ({
+const prepareLookup = async <Entry extends Readonly<{ id: string }>>({
   builder,
+  entryOf,
   hasTime,
+  idsOf,
   kids,
-  market,
-  nameShows,
+  lookup,
+  name,
   now,
-  videos,
 }: Readonly<{
   builder: string;
+  entryOf: (id: string, value: string) => Entry;
   hasTime: () => boolean;
+  /** The ids to look up: all, or from the videos listed since `from` */
+  idsOf: (from: number | null) => ReadonlyArray<string>;
   kids: boolean;
-  market: string;
-  nameShows: NameShows;
+  lookup: Lookup;
+  name: string;
   now: number;
-  /** The market's video list (`prepareCatalogue`) */
-  videos: ReadonlyArray<Listed<CatalogueVideo>>;
-}>): Promise<PreparedShows> => {
-  const prepared = await prepareStored<ReadonlyArray<string>, CatalogueShow>({
+}>): Promise<Prepared<Entry>> => {
+  const prepared = await prepareStored<ReadonlyArray<string>, Entry>({
     builder,
     freshness: FRESHNESS,
     hasTime,
     keyOf: ({ id }) => id,
-    name: `hbomax:shows:${market}`,
+    name,
     now,
     restricted: kids,
-    start: (from) => [
-      ...new Set(
-        videos.flatMap(({ entry, seen }) =>
-          entry.show && (from === null || seen >= from) ? [entry.show] : [],
-        ),
-      ),
-    ],
+    start: (from) => [...new Set(idsOf(from))],
     step: async (ids) => {
-      const batch = ids.slice(0, SHOWS_A_REQUEST);
-      const rest = ids.slice(SHOWS_A_REQUEST);
-      const read = batch.length > 0 ? await nameShows(batch) : null;
+      const batch = ids.slice(0, LOOKED_UP_AT_ONCE);
+      const rest = ids.slice(LOOKED_UP_AT_ONCE);
+      const read = batch.length > 0 ? await lookup(batch) : null;
       if (read && !read.ok) {
         return read;
       }
       return {
-        entries: [...(read?.names ?? [])].map(([id, name]) => ({ id, name })),
+        entries: [...(read?.found ?? [])].map(([id, value]) =>
+          entryOf(id, value),
+        ),
         work: rest.length > 0 ? rest : null,
       };
     },
   });
   return prepared.ok && 'entries' in prepared
-    ? { ok: true, shows: prepared.entries.map(({ entry }) => entry) }
+    ? { entries: prepared.entries.map(({ entry }) => entry), ok: true }
+    : prepared;
+};
+
+type Shared = Readonly<{
+  /** Whose listing this is: each builder keeps its own progress */
+  builder: string;
+  hasTime: () => boolean;
+  kids: boolean;
+  market: string;
+  now: number;
+  /** The market's video list (`prepareCatalogue`) */
+  videos: ReadonlyArray<Listed<CatalogueVideo>>;
+}>;
+
+const since = (from: number | null, seen: number) =>
+  from === null || seen >= from;
+
+/**
+ * Each season's show, for the episodes that link only their season: asked
+ * of one episode of each (`placeSeasons`). Season id to show id.
+ */
+export const prepareSeasonShows = async ({
+  placeSeasons,
+  videos,
+  ...shared
+}: Shared &
+  Readonly<{
+    /** Episode ids to their shows */
+    placeSeasons: Lookup;
+  }>): Promise<
+  | Readonly<{ ok: true; shows: ReadonlyMap<string, string> }>
+  | Readonly<{ ok: true; pending: true }>
+  | ReadFailure
+> => {
+  const seasonOf = new Map(
+    videos.flatMap(({ entry }) =>
+      entry.season ? [[entry.id, entry.season] as const] : [],
+    ),
+  );
+  const prepared = await prepareLookup({
+    ...shared,
+    // The episode asked stands for its season
+    entryOf: (episode, show) => ({
+      id: seasonOf.get(episode) ?? episode,
+      show,
+    }),
+    idsOf: (from) => {
+      const episodes = new Map<string, string>();
+      for (const { entry, seen } of videos) {
+        if (entry.season && !episodes.has(entry.season) && since(from, seen)) {
+          episodes.set(entry.season, entry.id);
+        }
+      }
+      return [...episodes.values()];
+    },
+    lookup: placeSeasons,
+    name: `hbomax:seasons:${shared.market}`,
+  });
+  return prepared.ok && 'entries' in prepared
+    ? {
+        ok: true,
+        shows: new Map(prepared.entries.map(({ id, show }) => [id, show])),
+      }
+    : prepared;
+};
+
+/** A show of the market, by its name on HBO Max */
+export type CatalogueShow = Readonly<{ id: string; name: string }>;
+
+/**
+ * The market's shows by name, for a night that asks about the shows on a
+ * member's watchlist and In progress: HBO Max carries no TMDB or IMDb id,
+ * so only a name can place them. The shows the video list names (each
+ * video placed in its show already), named by `/content/shows`.
+ */
+export const prepareShowNames = async ({
+  nameShows,
+  videos,
+  ...shared
+}: Shared & Readonly<{ nameShows: Lookup }>): Promise<
+  | Readonly<{ ok: true; shows: ReadonlyArray<CatalogueShow> }>
+  | Readonly<{ ok: true; pending: true }>
+  | ReadFailure
+> => {
+  const prepared = await prepareLookup({
+    ...shared,
+    entryOf: (id, name): CatalogueShow => ({ id, name }),
+    idsOf: (from) =>
+      videos.flatMap(({ entry, seen }) =>
+        entry.show && since(from, seen) ? [entry.show] : [],
+      ),
+    lookup: nameShows,
+    name: `hbomax:shows:${shared.market}`,
+  });
+  return prepared.ok && 'entries' in prepared
+    ? { ok: true, shows: prepared.entries }
     : prepared;
 };

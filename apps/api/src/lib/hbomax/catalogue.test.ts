@@ -95,7 +95,7 @@ const prepareFully = async (
 const cacheItems = () =>
   db
     .dump('Cache')
-    .filter(({ pk }) => String(pk).startsWith('CACHE#hbomax:videos:'));
+    .filter(({ pk }) => String(pk).startsWith('CACHE#hbomax:titles:'));
 
 describe('prepareCatalogue', () => {
   it('lists every episode and film, then serves the stored list', async () => {

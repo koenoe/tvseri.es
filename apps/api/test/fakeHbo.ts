@@ -6,6 +6,11 @@
  * 150 ids and answers a wrong market or a signed-out bearer with `[]`, and
  * My Stuff's Continue Watching collection, fetched by its alias.
  * Tokens and ids are made up.
+ *
+ * Since 3 Dec 2026 the listing's episodes link only their season (the
+ * production log's row keys, below). How a season links its show is
+ * inferred, not seen: a `season` in `included`, linking its `show` as
+ * JSON:API does, when a request asks `include=season`.
  */
 
 export type FakeVideo = Readonly<{
@@ -67,9 +72,15 @@ export const fakeHbo = () => {
       Readonly<{ match: (url: URL) => boolean; status: number; text: string }>
     >,
     homeMarket: 'emea',
+    /** By-id rows (`filter[id]`) link their season: unverified */
+    idRowsLinkSeason: true,
+    /** By-id rows (`filter[id]`) still link their show: unverified since 3 Dec */
+    idRowsLinkShow: true,
     /** Whether naming sends the shows along (`include=show`); unverified */
     includeShows: true,
     issued: 0,
+    /** The listing's episodes link their show (before 3 Dec) or only their season */
+    listingLinks: 'season' as 'season' | 'show',
     markers: new Map<string, FakeMarker>(),
     profiles: [
       { ageRestricted: false, id: 'profile-alex', name: 'Alex' },
@@ -83,6 +94,8 @@ export const fakeHbo = () => {
     renewals: new Map<string, Readonly<{ bearer?: string; line: string }>>(),
     /** The bootstrap's own answer, for a changed or hostile one */
     routing: null as Record<string, unknown> | null,
+    /** An included season links its show (inferred: never seen) */
+    seasonsLinkShow: true,
     selectedProfileId: 'profile-alex' as string | null,
     shows: new Map<string, string>(),
     /** States the API still takes; a fresh one is issued per `/users/me` */
@@ -104,6 +117,54 @@ export const fakeHbo = () => {
 
   const kindOf = (video: FakeVideo) =>
     video.videoType === 'MOVIE' ? 'feature' : 'episode';
+
+  /** A show's season, as its own resource */
+  const seasonOf = ({ seasonNumber, showId }: FakeVideo) =>
+    showId ? `season-${showId}-${seasonNumber ?? 0}` : null;
+
+  const link = (id: string, type: string) => ({ data: { id, type } });
+
+  /** A row's links: its show's, its season's, or both */
+  const relationshipsOf = (
+    video: FakeVideo,
+    linksShow: boolean,
+    linksSeason = true,
+  ) => {
+    const season = linksSeason ? seasonOf(video) : null;
+    return {
+      creditGroups: { data: [] },
+      edit: link(`edit-${video.id}`, 'edit'),
+      images: { data: [] },
+      ratingDescriptors: { data: [] },
+      ratings: { data: [] },
+      ...(season && { season: link(season, 'season') }),
+      ...(linksShow && video.showId && { show: link(video.showId, 'show') }),
+    };
+  };
+
+  /** The seasons `include=season` sends along (inferred shape) */
+  const includedSeasons = (url: URL, videos: ReadonlyArray<FakeVideo>) => {
+    const include = (url.searchParams.get('include') ?? '').split(',');
+    if (!include.includes('season')) {
+      return [];
+    }
+    const seasons = new Map<string, FakeVideo>();
+    for (const video of videos) {
+      const season = seasonOf(video);
+      if (season) {
+        seasons.set(season, video);
+      }
+    }
+    return [...seasons].map(([id, video]) => ({
+      attributes: { seasonNumber: video.seasonNumber },
+      id,
+      relationships:
+        state.seasonsLinkShow && video.showId
+          ? { show: link(video.showId, 'show') }
+          : {},
+      type: 'season',
+    }));
+  };
 
   /**
    * The catalogue's lookups, built once per catalogue size: a night reads a
@@ -161,17 +222,15 @@ export const fakeHbo = () => {
       Math.ceil(rows.length / size),
       PAGE_ROWS_CAP / size,
     );
+    const shown = rows.slice((page - 1) * size, page * size);
     return json({
-      data: rows
-        .slice((page - 1) * size, page * size)
-        .map(({ id, showId }) => ({
-          attributes: {},
-          id,
-          relationships: showId
-            ? { show: { data: { id: showId, type: 'show' } } }
-            : {},
-          type: 'video',
-        })),
+      data: shown.map((video) => ({
+        attributes: {},
+        id: video.id,
+        relationships: relationshipsOf(video, state.listingLinks === 'show'),
+        type: 'video',
+      })),
+      included: includedSeasons(url, shown),
       meta: { totalPages },
     });
   };
@@ -195,18 +254,25 @@ export const fakeHbo = () => {
           videoType: video.videoType,
         },
         id: video.id,
-        relationships: video.showId
-          ? { show: { data: { id: video.showId, type: 'show' } } }
-          : {},
+        relationships: relationshipsOf(
+          video,
+          state.idRowsLinkShow,
+          state.idRowsLinkSeason,
+        ),
         type: 'video',
       })),
-      included: state.includeShows
-        ? showIds.map((id) => ({
-            attributes: { name: state.shows.get(id) },
-            id,
-            type: 'show',
-          }))
-        : [],
+      included: [
+        ...includedSeasons(url, videos),
+        ...(state.includeShows &&
+        state.idRowsLinkShow &&
+        (url.searchParams.get('include') ?? '').split(',').includes('show')
+          ? showIds.map((id) => ({
+              attributes: { name: state.shows.get(id) },
+              id,
+              type: 'show',
+            }))
+          : []),
+      ],
     });
   };
 

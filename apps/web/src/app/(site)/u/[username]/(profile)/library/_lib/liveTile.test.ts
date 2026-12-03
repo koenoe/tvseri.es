@@ -46,6 +46,24 @@ const view = (
 });
 
 describe('liveWatchingTile', () => {
+  it('Dept. Q: a placeholder S2 adds nothing to the line: S1 watched is 100%', () => {
+    const deptQ: SeriesBase = {
+      ...view(Array.from({ length: 9 }, (_, i) => `S01E0${i + 1}`)),
+      seasons: [
+        { airedEpisodeCount: 9, episodeCount: 9, seasonNumber: 1 },
+        {
+          airedEpisodeCount: 0,
+          episodeCount: 1,
+          placeholder: true,
+          seasonNumber: 2,
+        },
+      ],
+    };
+    const tile = liveWatchingTile(TILE, deptQ);
+    expect(tile.line).toEqual({ aired: 100, watched: 100 });
+    expect(tile.meta).toEqual([{ kind: 'plain', text: 'Up to date' }]);
+  });
+
   it('moves the code, what is left and the line after a mark', () => {
     const tile = liveWatchingTile(TILE, view(['S01E01', 'S01E02']));
     expect(tile.code).toBe('S01E03');

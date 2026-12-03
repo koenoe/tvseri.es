@@ -187,6 +187,18 @@ export function seasonFactsEstimate(
   };
 }
 
+/**
+ * A placeholder season's facts (`isPlaceholderSeason`: renewed, undated,
+ * nothing aired): its one TBA episode is no count, and there is no date
+ */
+export const PLACEHOLDER_FACTS: HeaderFacts = {
+  binge: null,
+  count: '',
+  date: 'No date yet',
+  last: null,
+  skipped: null,
+};
+
 /** "On break · back Jan 9", or "On break · rest not dated" */
 const breakText = (backDate: string) => {
   const back = formatAirDayMonth(backDate);

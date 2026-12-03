@@ -209,6 +209,21 @@ describe('normalizeTvSeries: the episode and season counts', () => {
     expect(series.numberOfEpisodes).toBe(10);
   });
 
+  it('counts nothing of an ended show TMDB has no dates or aired episode for', () => {
+    // The rule holds whatever the status: an undated season with nothing
+    // aired is no content yet (a cancelled renewal's leftover too)
+    const series = normalizeTvSeries(
+      show({
+        last_episode_to_air: null,
+        seasons: [
+          { ...season(1, '', 8), air_date: null },
+          { ...season(2, '', 8), air_date: null },
+        ],
+      }),
+    );
+    expect([series.numberOfEpisodes, series.numberOfSeasons]).toEqual([0, 0]);
+  });
+
   it('keeps TMDB’s counts for a list item without seasons', () => {
     const series = normalizeTvSeries({
       ...deptQ(),

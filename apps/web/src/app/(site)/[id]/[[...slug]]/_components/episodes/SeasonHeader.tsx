@@ -9,7 +9,12 @@ import { waitingIn } from '@/lib/series/binge';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useShow } from '../../_lib/ShowProvider';
 import { SeasonLineGhost } from './EpisodesSkeleton';
-import { seasonFacts, seasonFactsEstimate, withBinge } from './facts';
+import {
+  PLACEHOLDER_FACTS,
+  seasonFacts,
+  seasonFactsEstimate,
+  withBinge,
+} from './facts';
 import type { MarkedEpisode } from './marks';
 import SeasonFactsLine, { SeasonFactsGhost } from './SeasonFactsLine';
 import SeasonLine from './SeasonLine';
@@ -48,20 +53,24 @@ export default function SeasonHeader({
   // The binge day on the airing season, the wait (the viewer's) beside it
   const binge = show.binge?.season === seasonNumber ? show.binge : null;
   const waiting = personal ? waitingIn(binge, view.prefs?.waitSeason) : null;
-  const airDate =
-    show.seasons.find((season) => season.seasonNumber === seasonNumber)
-      ?.airDate ?? '';
+  const season = show.seasons.find(
+    (candidate) => candidate.seasonNumber === seasonNumber,
+  );
+  const airDate = season?.airDate ?? '';
+  const placeholder = season?.placeholder === true;
   const facts = useMemo(
     () =>
-      marked
-        ? withBinge(seasonFacts(marked, airDate, personal), binge, waiting)
-        : null,
-    [marked, airDate, personal, binge, waiting],
+      placeholder
+        ? PLACEHOLDER_FACTS
+        : marked
+          ? withBinge(seasonFacts(marked, airDate, personal), binge, waiting)
+          : null,
+    [placeholder, marked, airDate, personal, binge, waiting],
   );
   // while the season's episodes load: the line as it will read, as ghosts
   const estimate = useMemo(
     () =>
-      marked
+      marked || placeholder
         ? null
         : withBinge(
             seasonFactsEstimate(
@@ -72,7 +81,16 @@ export default function SeasonHeader({
             binge,
             waiting,
           ),
-    [marked, view, seasonNumber, airDate, personal, binge, waiting],
+    [
+      marked,
+      placeholder,
+      view,
+      seasonNumber,
+      airDate,
+      personal,
+      binge,
+      waiting,
+    ],
   );
   return (
     <div

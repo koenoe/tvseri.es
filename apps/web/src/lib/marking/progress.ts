@@ -255,7 +255,11 @@ export function seriesProgress(series: SeriesBase): SeriesProgress {
   };
 }
 
-/** Announced episodes still to air in a regular season: caught up, not finished */
+/**
+ * Announced episodes still to air in a regular season: caught up, not
+ * finished. A placeholder season counts here, though in no total: a listed
+ * renewal means more is coming (the server's up to date too)
+ */
 export const isStillComing = (series: Pick<SeriesBase, 'seasons'>) =>
   series.seasons.some(
     (season) =>

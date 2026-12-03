@@ -369,6 +369,27 @@ describe('GET /user/:id/library/:shelf', () => {
     });
   });
 
+  it('counts no placeholder season: Dept. Q is 1 season of 9 episodes', async () => {
+    setup();
+    fakeShow({
+      id: 3,
+      seasons: [
+        { airDate: '2025-05-29', episodes: 9 },
+        // renewed, one undated TBA episode
+        { airDate: '', aired: 0, episodes: 1 },
+      ],
+      status: 'Returning Series',
+    });
+    seedWatched(OWNER, 3, episodes(1, 1, 8));
+
+    const result = await page('watching?limit=1');
+    expect(result.items[0]).toMatchObject({
+      facts: { renewedSeason: 2, seasonCount: 1 },
+      id: 3,
+      progress: { aired: 9, next: 'S01E09', total: 9, toWatch: 1 },
+    });
+  });
+
   it('says Waiting with the binge day for a show waiting for the full season', async () => {
     setup();
     // 3: S2 weekly from Oct 20, three out; all eight out Dec 8 (E08, the finale)

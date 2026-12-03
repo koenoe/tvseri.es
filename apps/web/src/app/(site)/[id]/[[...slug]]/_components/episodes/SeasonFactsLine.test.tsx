@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { HeaderFacts } from './facts';
+import { type HeaderFacts, PLACEHOLDER_FACTS } from './facts';
 import SeasonFactsLine from './SeasonFactsLine';
 
 const facts: HeaderFacts = {
@@ -34,5 +34,15 @@ describe('SeasonFactsLine', () => {
   it('a season already complete draws "Watched" still', () => {
     render(<SeasonFactsLine completed={null} facts={facts} />);
     expect(watched()?.className).not.toContain('starting:');
+  });
+});
+
+describe('SeasonFactsLine: a placeholder season (renewed, undated, nothing aired)', () => {
+  it('says no date yet and counts no episode', () => {
+    const { container } = render(
+      <SeasonFactsLine completed={null} facts={PLACEHOLDER_FACTS} />,
+    );
+    expect(container.textContent).toContain('No date yet');
+    expect(container.textContent).not.toMatch(/episode/);
   });
 });

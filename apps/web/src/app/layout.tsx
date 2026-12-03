@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { type ReactNode, Suspense } from 'react';
 
 import MotionProvider from '@/components/motion/MotionProvider';
+import ShellEnd from '@/components/ShellEnd';
 import SearchLauncher from '@/components/search/SearchLauncher';
 import { PageEdgeTint } from '@/components/ui/dialog/EdgeTint';
 import Toaster from '@/components/ui/toast/Toaster';
@@ -66,6 +67,8 @@ export default function RootLayout({
             <SearchLauncher />
           </MotionProvider>
         </PrefetchProvider>
+        {/* last: the first paint waits until the parser gets here */}
+        <ShellEnd />
       </body>
     </html>
   );

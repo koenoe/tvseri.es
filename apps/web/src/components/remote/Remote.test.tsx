@@ -527,6 +527,30 @@ describe('B’s slot while the binge day loads', () => {
   });
 });
 
+describe('no B where the tile can’t know the show airs (History, Favourites)', () => {
+  it('reads no binge day and draws no Season section', async () => {
+    const fetchSpy = vi.fn((_url: string) => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetchSpy);
+    render(
+      <RemoteMarkingProvider value={fake({})}>
+        <TileRemote
+          historyHref="/1/tulsa-king?history"
+          seriesId={515151}
+          seriesName="The Bear"
+        />
+      </RemoteMarkingProvider>,
+    );
+    await userEvent.click(trigger());
+    expect(
+      keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
+    ).toEqual(['N', 'E', 'H']);
+    expect(
+      fetchSpy.mock.calls.filter(([url]) => String(url).includes('/binge')),
+    ).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('TileRemote on a hidden show', () => {
   it('latches H, and H brings the show back', async () => {
     const onHide = vi.fn();

@@ -85,6 +85,8 @@ describe('OutNowRow', () => {
         />
       </MarkingProvider>,
     );
-    expect(screen.getByText('Full season · cancelled')).toBeTruthy();
+    expect(
+      screen.getByText(`Season ${season.season} complete · cancelled`),
+    ).toBeTruthy();
   });
 });

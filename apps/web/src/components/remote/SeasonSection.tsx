@@ -20,8 +20,9 @@ export type SeasonSectionProps = Readonly<{
    */
   binge?: AiringBinge | null;
   /**
-   * The show may have one (it airs): its slot is kept while the binge day
-   * loads, so the Remote doesn't grow when it lands
+   * The show may have one (the tile knows it airs): the binge day is read
+   * and its slot kept while it loads, so the Remote never grows. Without it
+   * (and no `binge`) there is no Season section (History, Favourites)
    */
   mayWait?: boolean;
 }>;
@@ -63,7 +64,7 @@ export default function SeasonSection({
 }: Props) {
   const noteId = useId();
   const signedIn = useIsSignedIn();
-  const read = useAiringBinge(seriesId, given === undefined);
+  const read = useAiringBinge(seriesId, given === undefined && mayWait);
   const binge = given === undefined ? read : given;
   const { setWait, wait } = marking;
   const waiting = waitingIn(binge, wait.stored);

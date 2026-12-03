@@ -14,7 +14,7 @@ import {
   MarkScopeInputSchema,
   UnmarkScopeInputSchema,
 } from './marking';
-import { EpisodeCodeSchema } from './series-prefs';
+import { EpisodeCodeSchema, UpdateSeriesPrefsSchema } from './series-prefs';
 import {
   DeleteWatchedItemBatchSchema,
   EpisodeForWatchedSchema,
@@ -97,7 +97,7 @@ describe('a season numbered by year', () => {
     expect(v.parse(EpisodeCodeSchema, 's2014e1')).toBe('S2014E01');
   });
 
-  it('is taken by every marking and watched input, up to four digits', () => {
+  it('is taken by every marking, watched and wait-for-the-season input, up to four digits', () => {
     const tvSeries = { id: 1, posterPath: '', slug: 's', title: 'S' };
     const episode = {
       airDate: '2014-01-01',
@@ -119,14 +119,15 @@ describe('a season numbered by year', () => {
       v.safeParse(DeleteWatchedItemBatchSchema, [
         { episodeNumber: 1, seasonNumber, tvSeries, userId: 'u' },
       ]),
+      v.safeParse(UpdateSeriesPrefsSchema, { waitSeason: seasonNumber }),
     ];
 
     expect(inputs(2014).map((result) => result.success)).toEqual(
-      Array(5).fill(true),
+      Array(6).fill(true),
     );
     expect(
       inputs(MAX_SEASON_NUMBER + 1).map((result) => result.success),
-    ).toEqual(Array(5).fill(false));
+    ).toEqual(Array(6).fill(false));
   });
 });
 

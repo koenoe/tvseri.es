@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import {
   EPISODE_CODE_PATTERN,
   episodeCode,
+  MAX_SEASON_NUMBER,
   parseEpisodeCode,
 } from './episode-code';
 
@@ -77,7 +78,14 @@ export const UpdateSeriesPrefsSchema = v.pipe(
     unskip: v.optional(EpisodeCodesSchema),
     /** The season to wait for (the API dates it), null to stop waiting */
     waitSeason: v.optional(
-      v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1))),
+      v.nullable(
+        v.pipe(
+          v.number(),
+          v.integer(),
+          v.minValue(1),
+          v.maxValue(MAX_SEASON_NUMBER),
+        ),
+      ),
     ),
   }),
   v.check((input) => Object.keys(input).length > 0, 'Nothing to update'),

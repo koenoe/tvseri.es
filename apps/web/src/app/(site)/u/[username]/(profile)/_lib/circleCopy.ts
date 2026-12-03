@@ -28,19 +28,27 @@ const inWords = (count: number) => WORDS[count] ?? String(count);
 
 type Shared = CircleMatch['sharedShows'][number];
 
-const bothFavourite = (show: Shared) => show.relation === 'both-favourite';
+/** The verb each relation reads with; finished and watching both watch */
+const VERB: Readonly<Record<Shared['relation'], string>> = {
+  'both-favourite': 'like',
+  'both-finished': 'watch',
+  'both-stopped': 'stopped',
+  'both-watching': 'watch',
+};
 
-/** "like The Pitt and watch Severance", "watch The White Lotus and MobLand" */
+/**
+ * "like The Pitt and watch Severance", "stopped Lost and watch Barry": the
+ * verbs in the shows' own order (strongest first, from the API)
+ */
 function bothDo(shows: ReadonlyArray<Shared>): string {
-  const favourites = shows.filter(bothFavourite).map((show) => show.title);
-  const watched = shows
-    .filter((show) => !bothFavourite(show))
-    .map((s) => s.title);
-  const parts = [
-    favourites.length > 0 ? `like ${joinAnd(favourites)}` : null,
-    watched.length > 0 ? `watch ${joinAnd(watched)}` : null,
-  ].filter((part): part is string => part !== null);
-  return parts.join(' and ');
+  const groups = new Map<string, string[]>();
+  for (const show of shows) {
+    const verb = VERB[show.relation];
+    groups.set(verb, [...(groups.get(verb) ?? []), show.title]);
+  }
+  return [...groups]
+    .map(([verb, titles]) => `${verb} ${joinAnd(titles)}`)
+    .join(' and ');
 }
 
 /**

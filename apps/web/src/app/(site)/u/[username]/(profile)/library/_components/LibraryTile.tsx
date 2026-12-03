@@ -10,7 +10,7 @@ import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 import type { TileView } from '@/lib/profile/tileView';
 import showPath from '@/lib/routing/showPath';
-import { useLeaveHiddenOnWatch, useLiveWatchingTile } from '../_lib/liveTile';
+import { useLiveWatchingTile } from '../_lib/liveTile';
 import { useTilePress } from '../_lib/useTilePress';
 import OwnerRemote from './OwnerRemote';
 import { Poster } from './TileBody';
@@ -43,8 +43,6 @@ function LibraryTile({ eager, sizes, tile: served }: Props) {
     owner && shelf === 'watching',
     finished,
   );
-  // N on a hidden show brings it back to In progress
-  useLeaveHiddenOnWatch(served.id, owner && shelf === 'hidden', leave);
   const selecting = useStore(selection, (state) => state.selecting);
   const picked = useStore(selection, (state) => state.selected.has(tile.id));
   const { follow, toggle, touch } = useTilePress(tile.id, longPress, pick);
@@ -94,6 +92,7 @@ function LibraryTile({ eager, sizes, tile: served }: Props) {
           <VisitorOverlay
             favourite={tile.on.favourite}
             id={tile.id}
+            stopped={tile.on.stopped}
             title={tile.title}
           />
         )}

@@ -43,6 +43,7 @@ const REDIRECTS: ReadonlyArray<readonly [from: string, to: string]> = [
   ['/u/alex/watchlist?sort=oldest', '/u/alex/library/watchlist?sort=oldest'],
   ['/u/alex/favorites', '/u/alex/library/favourites'],
   ['/u/alex/social', '/u/alex/circle'],
+  ['/u/alex/library/hidden?sort=az', '/u/alex/library/stopped?sort=az'],
 ];
 
 test('every old URL redirects permanently to its new one', async ({

@@ -7,7 +7,7 @@ import {
 } from '@tvseri.es/schemas';
 import { formatRuntime, initialOf, type LibraryLetter } from '@tvseri.es/utils';
 
-import { formatMonthYear } from '@/lib/format/date';
+import { formatMonthYear, formatMonthYearSpoken } from '@/lib/format/date';
 import { finishedLabel } from '@/lib/format/finished';
 import { statusFact } from '@/lib/format/status';
 import { libraryWaiting } from '@/lib/series/bingeCopy';
@@ -17,16 +17,22 @@ export type TileFactKind =
   | 'ended'
   | 'favourite'
   | 'finished'
-  | 'hidden'
   | 'ongoing'
   | 'plain'
   | 'runtime'
   /** "Seen, no date": finished with every episode "I don't remember" */
   | 'seen'
+  /** Where a show was stopped ("S03E02"), or "Stopped" */
+  | 'stopped'
   | 'watching'
   | 'watchlist';
 
-export type TileFact = Readonly<{ kind: TileFactKind; text: string }>;
+export type TileFact = Readonly<{
+  kind: TileFactKind;
+  text: string;
+  /** What a screen reader reads instead of `text` ("Stopped at S03E02") */
+  spoken?: string;
+}>;
 
 /**
  * One Library tile as the client draws it, trimmed on the server (about
@@ -99,12 +105,27 @@ function toGo(item: LibraryItem): string {
     : `${progress.toWatch} to go`;
 }
 
-/** "Hidden Mar 2026" this year, "Hidden 2025" before */
-function hiddenLabel(hiddenAt: number, now: number): string {
-  const year = new Date(hiddenAt).getUTCFullYear();
-  return year === new Date(now).getUTCFullYear()
-    ? `Hidden ${formatMonthYear(hiddenAt)}`
-    : `Hidden ${year}`;
+/**
+ * Where a show was stopped and the month: "S03E02 · Dec 2026" behind the
+ * stop glyph, read "Stopped at S03E02, December 2026". Two facts, so the month
+ * drops whole before the code clips; "Stopped" alone with no place.
+ */
+function stopFacts(item: LibraryItem): ReadonlyArray<TileFact> {
+  if (!item.stoppedAt) {
+    return [{ kind: 'stopped', text: 'Stopped' }];
+  }
+  return [
+    {
+      kind: 'stopped',
+      spoken: `Stopped at ${item.stoppedAt.code}`,
+      text: item.stoppedAt.code,
+    },
+    {
+      kind: 'plain',
+      spoken: `, ${formatMonthYearSpoken(item.stoppedAt.at)}`,
+      text: formatMonthYear(item.stoppedAt.at),
+    },
+  ];
 }
 
 /** "Finished Mar 15", or "Seen, no date" for a show marked without dates */
@@ -118,16 +139,27 @@ function finishedFact(
     : { kind: 'finished', text: finishedLabel(finishedAt, now) };
 }
 
-/** The owner's own state of a favourite: "Finished Mar 15", "Watching S02" */
-function stateFact(item: LibraryItem, now: number): TileFact | null {
+/**
+ * The owner's own state of a favourite: where it stopped, "Finished Mar
+ * 15", "Watching S02"
+ */
+function stateFacts(
+  item: LibraryItem,
+  now: number,
+): ReadonlyArray<TileFact> | null {
+  if (item.on.stopped) {
+    return stopFacts(item);
+  }
   if (item.finishedAt !== null) {
-    return finishedFact(item, item.finishedAt, now);
+    return [finishedFact(item, item.finishedAt, now)];
   }
   if (item.on.watching && item.progress?.lastSeason) {
-    return {
-      kind: 'watching',
-      text: `Watching ${seasonCode(item.progress.lastSeason)}`,
-    };
+    return [
+      {
+        kind: 'watching',
+        text: `Watching ${seasonCode(item.progress.lastSeason)}`,
+      },
+    ];
   }
   return null;
 }
@@ -137,8 +169,8 @@ function allFact(on: LibraryOn): TileFact {
   if (on.watching) {
     return { kind: 'watching', text: 'Watching' };
   }
-  if (on.hidden) {
-    return { kind: 'hidden', text: 'Hidden' };
+  if (on.stopped) {
+    return { kind: 'stopped', text: 'Stopped' };
   }
   if (on.finished) {
     return { kind: 'finished', text: 'Finished' };
@@ -163,19 +195,10 @@ function metaOf(
       return item.finishedAt === null
         ? []
         : [finishedFact(item, item.finishedAt, now)];
-    case 'favourites': {
-      const state = stateFact(item, now);
-      return state ? [state] : sizeFacts(item).slice(0, 1);
-    }
-    case 'hidden': {
-      const last = item.progress?.lastWatched;
-      if (last) {
-        return [{ kind: 'hidden', text: `Stopped at ${last}` }];
-      }
-      return item.hiddenAt === null
-        ? []
-        : [{ kind: 'hidden', text: hiddenLabel(item.hiddenAt, now) }];
-    }
+    case 'favourites':
+      return stateFacts(item, now) ?? sizeFacts(item).slice(0, 1);
+    case 'stopped':
+      return stopFacts(item);
     case 'all':
       return [allFact(item.on)];
   }

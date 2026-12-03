@@ -119,6 +119,8 @@ describe('redirects', () => {
     ['/u/nina/favorites', '/u/nina/library/favourites'],
     ['/u/nina/finished', '/u/nina/library/finished'],
     ['/u/nina/social', '/u/nina/circle'],
+    // Hidden became Stopped
+    ['/u/nina/library/hidden', '/u/nina/library/stopped'],
     ['/u/Nina_R/finished', '/u/Nina_R/library/finished'],
     ['/u/n%20ina/watchlist', '/u/n%20ina/library/watchlist'],
   ])('moves the old profile page %s to its new URL', (from, to) => {

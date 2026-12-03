@@ -4,9 +4,9 @@ import {
   completeGlyph,
   flagGlyph,
   heartGlyph,
-  hideGlyph,
   onAirGlyph,
   progressGlyph,
+  stopGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 
@@ -19,11 +19,11 @@ export const FACT_GLYPH: Readonly<
   ended: flagGlyph,
   favourite: heartGlyph,
   finished: completeGlyph,
-  hidden: hideGlyph,
   ongoing: onAirGlyph,
   plain: null,
   runtime: clockGlyph,
   seen: progressGlyph,
+  stopped: stopGlyph,
   watching: progressGlyph,
   watchlist: bookmarkGlyph,
 };

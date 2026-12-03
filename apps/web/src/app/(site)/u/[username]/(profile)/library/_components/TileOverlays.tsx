@@ -15,6 +15,7 @@ import {
   heartGlyph,
   progressGlyph,
   sparkleGlyph,
+  stopGlyph,
 } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import IconSwap from '@/components/ui/icon/IconSwap';
@@ -98,6 +99,7 @@ const PILL: RelationPillLayout = {
 
 const PILL_ICON: Readonly<Record<Relation, Glyph | ToggleGlyph>> = {
   'both-love': heartGlyph,
+  'both-stopped': stopGlyph,
   new: sparkleGlyph,
   seen: eyeGlyph,
   watching: progressGlyph,
@@ -107,6 +109,8 @@ const PILL_ICON: Readonly<Record<Relation, Glyph | ToggleGlyph>> = {
 const PILL_TONE: Readonly<Record<Relation, string>> = {
   'both-love':
     'bg-[rgb(36_52_24/0.9)] text-[#c9f2ad] shadow-[inset_0_0_0_1px_rgb(143_220_90/0.5)]',
+  // a shared stop is evidence, not a recommendation: the plain pill
+  'both-stopped': 'bg-[rgb(15_20_20/0.75)] text-white/85',
   new: 'bg-[rgb(26_40_20/0.85)] text-[#b9ec95] shadow-[inset_0_0_0_1px_rgb(143_220_90/0.35)]',
   seen: 'bg-[rgb(15_20_20/0.75)] text-white/85',
   watching: 'bg-[rgb(15_20_20/0.75)] text-white/85',
@@ -141,11 +145,19 @@ export function AddToMine({
 export function VisitorOverlay({
   favourite,
   id,
+  stopped,
   title,
-}: Readonly<{ favourite: boolean; id: number; title: string }>) {
+}: Readonly<{
+  favourite: boolean;
+  id: number;
+  /** The owner stopped it: "You both stopped it" when you did too */
+  stopped: boolean;
+  title: string;
+}>) {
   // one answer per tile: a mark re-renders only the tiles it changes
   const relation = useLibrarySelect<Relation | null>(
-    (ids) => relationOf(ids, id, { ownerFavourite: favourite }),
+    (ids) =>
+      relationOf(ids, id, { ownerFavourite: favourite, ownerStopped: stopped }),
     null,
   );
   // + stays once offered: it turns into a check when the show is saved

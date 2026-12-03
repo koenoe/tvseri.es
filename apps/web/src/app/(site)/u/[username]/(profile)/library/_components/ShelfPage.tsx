@@ -1,5 +1,4 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
-import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
@@ -27,9 +26,6 @@ async function Body({ params, searchParams, shelf }: Props) {
     searchParams,
     shelf,
   );
-  if (shown === 'hidden' && profile.viewer === 'visitor') {
-    notFound();
-  }
   const filtered = query.q !== '' || query.with !== null;
   const owner = profile.viewer === 'owner';
   const view: ReactNode =

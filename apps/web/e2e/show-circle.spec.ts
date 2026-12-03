@@ -42,6 +42,22 @@ test('Your circle: the line names the closest matches, "+2" opens everyone, a ro
 });
 
 /**
+ * Before you start, a friend's stop is the line's news: "oskar stopped after
+ * S1", read out with the season spelt
+ */
+test('Your circle names a stop with its season', async ({ context, page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
+  await signInAs(context, 'alex');
+  await setCircleHint(context, 'alex', [900004]);
+  await page.goto('/900004/harbour-lights');
+
+  const circle = page.getByRole('group', { name: 'Your circle' });
+  await expect(circle.getByRole('link', { name: 'oskar' })).toBeVisible();
+  await expect(circle.getByText('stopped after S1')).toBeVisible();
+  await expect(circle.getByText('stopped after season 1')).toBeAttached();
+});
+
+/**
  * Long usernames give way, never the opener (the stub's heavy profile: 20
  * people with 33-character names), in both places at both widths: the
  * card (its library known, the show not started: the Seen-before card

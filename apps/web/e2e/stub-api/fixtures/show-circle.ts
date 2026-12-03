@@ -13,14 +13,17 @@
  * circle"; juno alone on a phone, "+3"). Nobody follows the show rig's other
  * viewers, so theirs is empty, but nina's, which has no snapshot yet:
  * unavailable (the reserved box stays blank). On Harbour Lights (900004), which alex
- * hasn't started, juno likes it and oskar finished it: both named on
- * desktop, no opener there; "+1 in your circle" on a phone. The heavy
- * profile (`marathonwatcher-2026`) has the 20 most a circle holds on The
- * Bear, each with a 33-character username: the long-name case.
+ * hasn't started, juno likes it and oskar stopped after S1 (the stop a
+ * friend tells you before you start): both named on desktop, no opener
+ * there; "+1 in your circle" on a phone. The heavy profile
+ * (`marathonwatcher-2026`) has the 20 most a circle holds on The Bear, each
+ * with a 33-character username, every state among them: the long-name case
+ * ("stopped after S1" never truncates).
  */
 import type {
   CircleIds,
   SeriesCircle,
+  SeriesCirclePerson,
   SeriesCircleState,
 } from '@tvseri.es/schemas';
 
@@ -39,8 +42,11 @@ const STATES: Readonly<
     tamsin: 'watching',
   },
   // Harbour Lights: alex hasn't started it, so the Seen-before card holds it
-  900004: { juno: 'favourite', oskar: 'finished' },
+  900004: { juno: 'favourite', oskar: 'stopped' },
 };
+
+/** Every stop here is at season 1's last episode: "stopped after S1" */
+const STOPPED_AT: SeriesCirclePerson['stopped'] = { after: true, season: 1 };
 
 /** As the API: the 20 closest matches */
 const CIRCLE_PEOPLE = 20;
@@ -49,6 +55,7 @@ const CIRCLE_PEOPLE = 20;
 const HEAVY = 'marathonwatcher-2026';
 const HEAVY_STATES: ReadonlyArray<SeriesCircleState> = [
   'favourite',
+  'stopped',
   'watching',
   'finished',
   'wants',
@@ -99,6 +106,7 @@ export const routes: readonly StubRoute[] = [
                 level: row.match.level,
                 sharedCount: row.match.sharedCount,
                 state,
+                ...(state === 'stopped' && { stopped: STOPPED_AT }),
                 username: row.username,
               },
             ]

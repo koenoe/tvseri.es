@@ -54,7 +54,7 @@ const COUNTS = {
   all: 3,
   favourites: 1,
   finished: 3,
-  hidden: 0,
+  stopped: 0,
   watching: 0,
   watchlist: 0,
 };

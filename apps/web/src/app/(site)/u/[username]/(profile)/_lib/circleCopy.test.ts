@@ -54,6 +54,28 @@ describe('proofLine (the one-line reason beside the level)', () => {
     ).toBe('You both watch The White Lotus and MobLand');
   });
 
+  it('names a shared stop after the likes, as a stop, never as watching', () => {
+    expect(
+      proofLine(
+        match({
+          level: 'high',
+          sharedShows: [
+            show('The Pitt', 'both-favourite'),
+            show('Lost', 'both-stopped'),
+          ],
+        }),
+      ),
+    ).toBe('You both like The Pitt and stopped Lost');
+    expect(
+      proofLine(
+        match({
+          level: 'high',
+          sharedShows: [show('Lost', 'both-stopped'), show('Barry')],
+        }),
+      ),
+    ).toBe('You both stopped Lost and watch Barry');
+  });
+
   it('says love for two favourites', () => {
     expect(
       proofLine(

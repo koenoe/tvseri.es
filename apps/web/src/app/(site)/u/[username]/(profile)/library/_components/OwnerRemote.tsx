@@ -1,7 +1,5 @@
 'use client';
 
-import { useCallback } from 'react';
-
 import { LazyShowRemote, LazyTileRemote } from '@/components/remote/LazyRemote';
 import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import type { TileView } from '@/lib/profile/tileView';
@@ -42,27 +40,22 @@ function useLeftReason() {
 }
 
 /**
- * The owner's ⋯: the tile Remote on Watching and Hidden, the show Remote
- * elsewhere; the ⋯ alone until a pointer or focus reaches it
+ * The owner's ⋯: the tile Remote on Watching and Stopped (Q stops the show,
+ * or watches it again; the tile leaves by the store's word, in
+ * `useShelfTiles`), the show Remote elsewhere; the ⋯ alone until a pointer
+ * or focus reaches it
  */
 export default function OwnerRemote({ tile }: Readonly<{ tile: TileView }>) {
   const { leave, shelf } = useTileContext();
   const leftReason = useLeftReason();
   const historyHref = `${showPath(tile.id, tile.slug)}?season=${tile.historySeason}&history`;
-  const hidden = shelf === 'hidden';
-  const onHide = useCallback(
-    () => leave(tile.id, hidden ? 'unhide' : 'hide'),
-    [hidden, leave, tile.id],
-  );
-  if (shelf === 'watching' || shelf === 'hidden') {
+  if (shelf === 'watching' || shelf === 'stopped') {
     return (
       <LazyTileRemote
         className={MENU}
-        hidden={hidden}
         historyHref={historyHref}
         // an airing season (or one waited for): B's slot is kept
         mayWait={tile.airing === true || tile.waiting !== undefined}
-        onHide={onHide}
         placement="below-start"
         seriesId={tile.id}
         seriesName={tile.title}

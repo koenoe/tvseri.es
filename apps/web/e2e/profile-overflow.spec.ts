@@ -206,7 +206,7 @@ for (const width of [390, 800] as const) {
 }
 
 // Phones: a row's title has the row's width before its secondary facts
-// (Almost done's "1 to go", Paused's Keep and Hide, Coming up's service logo
+// (Almost done's "1 to go", Paused's Keep and Stopped, Coming up's service logo
 // and "31 days to go"): Coming up's titles were cut beside them.
 // A Library tile's fact drops whole or ends with an ellipsis, never cut
 // mid-word; the facts once ran 52px out of the grid.

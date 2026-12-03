@@ -27,7 +27,7 @@ const tile = (heart: boolean): TileView => ({
   on: {
     favourite: heart,
     finished: true,
-    hidden: false,
+    stopped: false,
     watching: false,
     watchlist: false,
   },

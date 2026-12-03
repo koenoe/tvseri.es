@@ -17,7 +17,7 @@ const TILE: TileView = {
   on: {
     favourite: false,
     finished: false,
-    hidden: false,
+    stopped: false,
     watching: true,
     watchlist: false,
   },

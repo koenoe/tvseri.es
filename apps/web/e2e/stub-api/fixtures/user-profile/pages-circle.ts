@@ -10,11 +10,11 @@ import { follows, followsOf, followsWritten, match } from './social.ts';
  * titles are the ones the viewer sees on each person's profile (`match` in
  * `social.ts`), so the Circle and the match card agree; "Watching" comes from
  * each person's Library (`watchingNow`, the shared logic: their latest In
- * progress show they haven't hidden).
+ * progress show they haven't stopped).
  *
  * alex follows eight people, one per level (juno super, tamsin very high,
  * oskar high, bea medium, leo low, rumi very low) and two with no level yet
- * (ivo, wren); oskar's latest show is hidden, rumi watches nothing. noor
+ * (ivo, wren); oskar's latest show is stopped, rumi watches nothing. noor
  * and sam follow alex and aren't followed back. (Accounts pending deletion
  * are left out by the API; the stub has none.) The heavy profile follows
  * past the 100-row cap (`capped`).

@@ -1,6 +1,6 @@
 import { shelfRoute } from '../_components/shelfRoute';
 
-const route = shelfRoute('hidden');
+const route = shelfRoute('stopped');
 
 export const generateMetadata = route.generateMetadata;
 

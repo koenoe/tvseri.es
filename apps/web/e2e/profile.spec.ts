@@ -272,21 +272,21 @@ test('day 0 has all six tabs; Stats opens on an empty year', async ({
 });
 
 /**
- * Paused's Hide all with more shows than one answer took (28 here; it once
- * sent nothing past 20 and showed the error toast, until Hide all became
- * the bulk hide): every row leaves, the toast says so with
- * Undo, and Undo brings them back.
+ * Paused's Stop all with more shows than one answer took (28 here; it once
+ * sent nothing past 20 and showed the error toast, until the lane's bulk
+ * answer became the Library's bulk action): every row leaves, the toast
+ * says so with one Undo, and Undo brings them back.
  */
-test('Paused: Hide all hides every show at once, with Undo', async ({
+test('Paused: Stop all stops every show at once, with one Undo', async ({
   page,
 }) => {
   await signInAs(page.context(), 'marathonwatcher-2026');
   await page.goto('/u/marathonwatcher-2026');
   const paused = page.getByRole('region', { name: 'Paused' });
   await paused.scrollIntoViewIfNeeded();
-  await paused.getByRole('button', { name: 'Hide all' }).click();
+  await paused.getByRole('button', { name: 'Stop all' }).click();
   await expect(paused.getByText('Nothing paused')).toBeVisible();
-  await expect(page.getByText('Hid 28 series from in progress')).toBeVisible();
+  await expect(page.getByText('Stopped 28 series')).toBeVisible();
   await expect(page.getByText(/^Couldn’t save that/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(

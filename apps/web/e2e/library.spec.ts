@@ -217,7 +217,7 @@ test.describe('someone else’s Library', () => {
     await signInAs(page.context(), 'alex');
   });
 
-  test('opens on Favourites; New to you narrows it and + saves one to yours; no Hidden', async ({
+  test('opens on Favourites; New to you narrows it and + saves one to yours; no Stopped at 0', async ({
     page,
   }) => {
     await page.goto('/u/juno/library');
@@ -228,7 +228,7 @@ test.describe('someone else’s Library', () => {
       page.getByText('juno’s favourites. The green ones'),
     ).toBeVisible();
     await expect(
-      page.getByRole('navigation', { name: 'Shelves' }).getByText('Hidden'),
+      page.getByRole('navigation', { name: 'Shelves' }).getByText('Stopped'),
     ).toHaveCount(0);
     await expect(
       grid(page).getByText('New to you', { exact: true }).first(),
@@ -260,9 +260,32 @@ test.describe('someone else’s Library', () => {
         .first(),
     ).toBeVisible();
 
-    // their Hidden is a 404
-    await page.goto('/u/juno/library/hidden');
-    await expect(page.getByText('Page not found')).toBeVisible();
+    // their empty Stopped shelf, by URL, says so plainly
+    await page.goto('/u/juno/library/stopped');
+    await expect(
+      page.getByText('Nothing on juno’s Stopped shelf.'),
+    ).toBeVisible();
+  });
+
+  test('shows their Stopped shelf: where each one stopped, no ⋯', async ({
+    page,
+  }) => {
+    await page.goto('/u/oskar/library/stopped');
+    await expect(
+      page.getByText('oskar’s stopped series, and where each one stopped.'),
+    ).toBeVisible();
+    await expect(tiles(page)).toHaveCount(1);
+    await expect(
+      tiles(page)
+        .first()
+        .getByText(/^Stopped at S\d{2}E\d{2}$/),
+    ).toBeAttached();
+    await expect(
+      page.getByRole('button', { name: /^More actions for/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('navigation', { name: 'Shelves' }).getByText('Stopped'),
+    ).toBeVisible();
   });
 });
 

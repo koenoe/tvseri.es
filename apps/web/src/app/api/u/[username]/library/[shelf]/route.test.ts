@@ -62,13 +62,12 @@ describe('/api/u/:username/library/:shelf', () => {
     expect(loadShelfPage).not.toHaveBeenCalled();
   });
 
-  it('keeps Hidden to its owner', async () => {
+  it('serves Stopped to a visitor as to its owner; Hidden is no shelf now', async () => {
+    expect((await get('/api/u/juno/library/stopped', 'stopped')).status).toBe(
+      200,
+    );
     expect((await get('/api/u/juno/library/hidden', 'hidden')).status).toBe(
       404,
-    );
-    getViewer.mockResolvedValue({ accessToken: 'token', id: 'u1' });
-    expect((await get('/api/u/juno/library/hidden', 'hidden')).status).toBe(
-      200,
     );
   });
 

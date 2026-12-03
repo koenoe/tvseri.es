@@ -1,14 +1,14 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
-
 import {
   bookmarkGlyph,
   completeGlyph,
   heartGlyph,
-  hideGlyph,
   progressGlyph,
   showGlyph,
+  stopGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
+import { SHELVES } from './shelves';
 
 export type ShelfEmptyCopy = Readonly<{
   glyph: Glyph | ToggleGlyph;
@@ -32,10 +32,10 @@ export const OWNER_EMPTY: Readonly<Record<LibraryShelf, ShelfEmptyCopy>> = {
     sub: 'Series you watch to the end land here.',
     title: 'Nothing finished yet',
   },
-  hidden: {
-    glyph: hideGlyph,
-    sub: 'Series you hide from in progress wait here until you bring them back.',
-    title: 'Nothing hidden',
+  stopped: {
+    glyph: stopGlyph,
+    sub: 'When you stop a show, it keeps your place here.',
+    title: 'Nothing stopped',
   },
   watching: {
     glyph: progressGlyph,
@@ -47,3 +47,12 @@ export const OWNER_EMPTY: Readonly<Record<LibraryShelf, ShelfEmptyCopy>> = {
     title: 'All clear. Everything you saved, you’ve started.',
   },
 };
+
+/**
+ * Someone else's empty shelf, said plainly: it's their page. Stopped names
+ * the shelf ("Nothing on koen’s Stopped shelf."), not a "yet"
+ */
+export const visitorEmptyTitle = (shelf: LibraryShelf, username: string) =>
+  shelf === 'stopped'
+    ? `Nothing on ${username}’s Stopped shelf.`
+    : `Nothing on ${username}’s ${SHELVES[shelf].visitorNoun} yet.`;

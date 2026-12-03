@@ -9,6 +9,7 @@ import {
   heartGlyph,
   plusGlyph,
   progressGlyph,
+  stopGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 
@@ -79,6 +80,8 @@ export const CIRCLE_STATE_LOOK: Readonly<Record<SeriesCircleState, StateLook>> =
   {
     favourite: { glyph: heartGlyph, label: 'Likes it', line: 'likes it' },
     finished: { glyph: checkGlyph, label: 'Finished', line: 'finished it' },
+    // its season when known (`stateLine`, `stateLabel`): "stopped after S1"
+    stopped: { glyph: stopGlyph, label: 'Stopped', line: 'stopped it' },
     wants: {
       glyph: plusGlyph,
       label: 'Wants to watch',
@@ -109,4 +112,49 @@ export function circleGroups(
       ? [{ label: CIRCLE_STATE_LOOK[state].label, people: inState, state }]
       : [];
   });
+}
+
+/** A state's words: drawn (`text`), and read in full (`spoken`) */
+export type StateWords = Readonly<{ text: string; spoken: string }>;
+
+/**
+ * A stop's season after its verb: "after S1" at the season's last episode,
+ * "in S2" mid-season; read "after season 1". The episode and the date live
+ * on their Library: short, and nothing to argue with.
+ */
+function stopWords(
+  person: SeriesCirclePerson,
+  verb: string,
+): StateWords | null {
+  const { stopped } = person;
+  if (!stopped) {
+    return null;
+  }
+  const where = stopped.after ? 'after' : 'in';
+  return {
+    spoken: `${verb} ${where} season ${stopped.season}`,
+    text: `${verb} ${where} S${stopped.season}`,
+  };
+}
+
+/** After a name on the line: "likes it", "stopped after S1" */
+export function stateLine(person: SeriesCirclePerson): StateWords {
+  const plain = CIRCLE_STATE_LOOK[person.state].line;
+  return (
+    (person.state === 'stopped' && stopWords(person, 'stopped')) || {
+      spoken: plain,
+      text: plain,
+    }
+  );
+}
+
+/** A sheet row's last line: "Likes it", "Stopped in S2" */
+export function stateLabel(person: SeriesCirclePerson): StateWords {
+  const plain = CIRCLE_STATE_LOOK[person.state].label;
+  return (
+    (person.state === 'stopped' && stopWords(person, 'Stopped')) || {
+      spoken: plain,
+      text: plain,
+    }
+  );
 }

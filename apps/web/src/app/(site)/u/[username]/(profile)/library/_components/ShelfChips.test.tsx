@@ -29,16 +29,14 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-const COUNTS = {
+const COUNTS: LibraryCounts = {
   all: 9,
   favourites: 1,
   finished: 2,
-  hidden: 0,
-  paused: 1,
   stopped: 1,
   watching: 3,
   watchlist: 2,
-} as unknown as LibraryCounts;
+};
 
 const animate = vi.fn();
 
@@ -66,14 +64,15 @@ beforeEach(() => {
   HTMLElement.prototype.animate = animate;
 });
 
-const chips = () => (
-  <ShelfChips
-    counts={COUNTS}
-    defaultShelf="watching"
-    owner={false}
-    username="robin"
-  />
+const chips = (counts: LibraryCounts = COUNTS) => (
+  <ShelfChips counts={counts} defaultShelf="watching" username="robin" />
 );
+
+/** The chips' names (their counts left out) */
+const chipNames = () =>
+  screen
+    .getAllByRole('link')
+    .map((link) => link.textContent?.replace(/\d/g, ''));
 
 const finished = () =>
   screen
@@ -81,6 +80,21 @@ const finished = () =>
     .find((link) => link.getAttribute('href')?.endsWith('finished'));
 
 describe('the phone’s shelf chips', () => {
+  it('show a visitor Stopped after Finished, and leave it out at 0', () => {
+    const { rerender } = render(chips());
+    expect(chipNames()).toEqual([
+      'Watching',
+      'Watchlist',
+      'Finished',
+      'Stopped',
+      'Favourites',
+      'All',
+    ]);
+    rerender(chips({ ...COUNTS, stopped: 0 }));
+    expect(chipNames()).not.toContain('Stopped');
+    expect(screen.queryByText('Stopped')).toBeNull();
+  });
+
   it('draw the active shelf filled, in place', () => {
     render(chips());
     expect(animate).not.toHaveBeenCalled();

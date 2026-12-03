@@ -5,7 +5,8 @@ import PersonRow from '@/components/circle/PersonRow';
 import RowDetail from '@/components/circle/RowDetail';
 import SharedCount from '@/components/circle/SharedCount';
 
-import { CIRCLE_STATE_LOOK } from './circleRules';
+import { CIRCLE_STATE_LOOK, stateLabel } from './circleRules';
+import StateText from './StateText';
 
 const NO_TAGS = [] as const;
 
@@ -23,7 +24,7 @@ export default function CircleSheetRow({
   const line = <LevelLine level={person.level} />;
   const detail = (
     <RowDetail glyph={look.glyph} tone={look.tone}>
-      <span className="text-white/60">{look.label}</span>
+      <StateText className="text-white/60" words={stateLabel(person)} />
     </RowDetail>
   );
   return (

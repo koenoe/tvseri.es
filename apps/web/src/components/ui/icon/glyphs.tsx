@@ -562,6 +562,25 @@ export const statsGlyph: Glyph = {
   outline: <path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3" />,
 };
 
+/**
+ * Stopped (the Remote's Q, the Stopped shelf and its tiles): a square in a
+ * circle; filled, the square is solid (Q latched)
+ */
+export const stopGlyph: ToggleGlyph = {
+  filled: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <rect fill="currentColor" height="6" rx="1" width="6" x="9" y="9" />
+    </>
+  ),
+  outline: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <rect height="6" rx="1" width="6" x="9" y="9" />
+    </>
+  ),
+};
+
 export const sunGlyph: Glyph = {
   outline: (
     <>

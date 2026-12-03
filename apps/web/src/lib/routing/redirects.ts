@@ -10,8 +10,8 @@ type Redirect = Readonly<{
 const USERNAME = `:username(${POSSIBLE_USERNAME})`;
 
 /**
- * The profile's list pages became shelves of the Library and Social became
- * Circle. The username is held to what one can look like, so a junk handle
+ * The profile's list pages became shelves of the Library, Social became
+ * Circle, and the Library's Hidden became Stopped. The username is held to what one can look like, so a junk handle
  * gets the static 404 in one hop instead of a redirect first.
  */
 const PROFILE_REDIRECTS: ReadonlyArray<Redirect> = (
@@ -21,6 +21,7 @@ const PROFILE_REDIRECTS: ReadonlyArray<Redirect> = (
     ['favorites', 'library/favourites'],
     ['finished', 'library/finished'],
     ['social', 'circle'],
+    ['library/hidden', 'library/stopped'],
   ] as const
 ).map(([from, to]) => ({
   destination: `/u/:username/${to}`,

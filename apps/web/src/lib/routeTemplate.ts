@@ -37,7 +37,7 @@ export const ROUTE_TEMPLATES = [
   '/u/[username]/library/all',
   '/u/[username]/library/favourites',
   '/u/[username]/library/finished',
-  '/u/[username]/library/hidden',
+  '/u/[username]/library/stopped',
   '/u/[username]/library/watching',
   '/u/[username]/library/watchlist',
   '/u/[username]/stats/[year]',

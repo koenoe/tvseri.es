@@ -22,24 +22,18 @@ type Props = Readonly<{
   counts: LibraryCounts | null;
   /** `/library`'s shelf: active there */
   defaultShelf: LibraryShelf;
-  owner: boolean;
   username: string;
 }>;
 
 /**
- * The shelves this viewer sees: Hidden only for the owner, and not at 0
- * unless it is the shelf on screen (it stays, highlighted, when its last
- * series is brought back)
+ * The shelves every viewer sees: Stopped not at 0 (an empty Stopped shelf
+ * says nothing worth saying) unless it is the shelf on screen (it stays,
+ * highlighted, when its last series is watched again)
  */
-function shelvesFor(
-  owner: boolean,
-  counts: LibraryCounts | null,
-  active: LibraryShelf,
-) {
+function shelvesFor(counts: LibraryCounts | null, active: LibraryShelf) {
   return LIBRARY_SHELVES.filter(
     (shelf) =>
-      shelf !== 'hidden' ||
-      (owner && ((counts?.hidden ?? 0) > 0 || active === 'hidden')),
+      shelf !== 'stopped' || (counts?.stopped ?? 0) > 0 || active === shelf,
   );
 }
 
@@ -55,7 +49,7 @@ function useActiveShelf(defaultShelf: LibraryShelf): LibraryShelf {
  * shelf at 0 is dimmed and not a link. Counts follow this page's changes,
  * rolling to their new value; a row's name keeps the number.
  */
-export function ShelfNav({ counts, defaultShelf, owner, username }: Props) {
+export function ShelfNav({ counts, defaultShelf, username }: Props) {
   const live = useShelfCounts(username, counts);
   const active = useActiveShelf(defaultShelf);
   const nav = useRef<HTMLElement>(null);
@@ -65,7 +59,7 @@ export function ShelfNav({ counts, defaultShelf, owner, username }: Props) {
     <nav aria-label="Shelves" className="flex flex-col gap-0.5" ref={nav}>
       <ShelvesHeading />
       <Fragment key={hydrated}>
-        {shelvesFor(owner, live, active).map((shelf) => {
+        {shelvesFor(live, active).map((shelf) => {
           const isActive = shelf === active;
           const count = live?.[shelf] ?? null;
           return (
@@ -157,7 +151,7 @@ const EMPTY_CHIP = cn(SHELF_CHIP, 'bg-white/6 text-white/35');
  * the desktop's highlight does (`useLinkGlide`). The rail's 6px padding, taken back by its margin, holds the chips'
  * reach (a scroller clips what overflows it).
  */
-export function ShelfChips({ counts, defaultShelf, owner, username }: Props) {
+export function ShelfChips({ counts, defaultShelf, username }: Props) {
   const live = useShelfCounts(username, counts);
   const active = useActiveShelf(defaultShelf);
   const rail = useRef<HTMLElement>(null);
@@ -170,7 +164,7 @@ export function ShelfChips({ counts, defaultShelf, owner, username }: Props) {
       ref={rail}
     >
       <Fragment key={hydrated}>
-        {shelvesFor(owner, live, active).map((shelf) => {
+        {shelvesFor(live, active).map((shelf) => {
           const count = live?.[shelf] ?? null;
           const on = shelf === active;
           const chipCountClass = cn(

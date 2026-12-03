@@ -1,16 +1,18 @@
 import type { SeriesCirclePerson } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { circleGroups, nameCircle } from './circleRules';
+import { circleGroups, nameCircle, stateLabel, stateLine } from './circleRules';
 
 const person = (
   username: string,
   state: SeriesCirclePerson['state'],
+  stopped?: SeriesCirclePerson['stopped'],
 ): SeriesCirclePerson => ({
   id: username,
   level: 'high',
   sharedCount: 12,
   state,
+  ...(stopped && { stopped }),
   username,
 });
 
@@ -74,12 +76,14 @@ describe('circleGroups', () => {
     const groups = circleGroups([
       person('ellis', 'watching'),
       person('olu', 'wants'),
+      person('kai', 'stopped', { after: false, season: 2 }),
       person('sable', 'favourite'),
       person('li', 'watching'),
       person('piper', 'finished'),
     ]);
     expect(groups.map(({ label, people }) => [label, names(people)])).toEqual([
       ['Likes it', ['sable']],
+      ['Stopped', ['kai']],
       ['Watching', ['ellis', 'li']],
       ['Finished', ['piper']],
       ['Wants to watch', ['olu']],
@@ -89,5 +93,42 @@ describe('circleGroups', () => {
   it('leaves out a state nobody has', () => {
     const groups = circleGroups([person('sable', 'favourite')]);
     expect(groups.map(({ state }) => state)).toEqual(['favourite']);
+  });
+});
+
+describe('a stop says its season', () => {
+  const after = person('edw1n', 'stopped', { after: true, season: 1 });
+  const mid = person('kai', 'stopped', { after: false, season: 2 });
+
+  it('on the line: "stopped after S1" at a season’s end, "stopped in S2" mid-season, spelt out for a screen reader', () => {
+    expect(stateLine(after)).toEqual({
+      spoken: 'stopped after season 1',
+      text: 'stopped after S1',
+    });
+    expect(stateLine(mid)).toEqual({
+      spoken: 'stopped in season 2',
+      text: 'stopped in S2',
+    });
+  });
+
+  it('in the sheet: "Stopped after S1", "Stopped in S2"', () => {
+    expect(stateLabel(after)).toEqual({
+      spoken: 'Stopped after season 1',
+      text: 'Stopped after S1',
+    });
+    expect(stateLabel(mid).text).toBe('Stopped in S2');
+  });
+
+  it('says it plainly when its place is unknown', () => {
+    expect(stateLine(person('max', 'stopped')).text).toBe('stopped it');
+    expect(stateLabel(person('max', 'stopped')).text).toBe('Stopped');
+  });
+
+  it('leaves every other state as it reads', () => {
+    expect(stateLine(person('sable', 'favourite'))).toEqual({
+      spoken: 'likes it',
+      text: 'likes it',
+    });
+    expect(stateLabel(person('li', 'watching')).text).toBe('Watching');
   });
 });

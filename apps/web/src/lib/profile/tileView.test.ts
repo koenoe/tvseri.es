@@ -18,18 +18,18 @@ const item = (patch: Partial<LibraryItem> = {}): LibraryItem => ({
     type: 'Scripted',
   },
   finishedAt: null,
-  hiddenAt: null,
   id: 1,
   on: {
     favourite: false,
     finished: false,
-    hidden: false,
+    stopped: false,
     watching: false,
     watchlist: false,
   },
   posterImage: 'https://image.example.com/p.jpg',
   progress: null,
   slug: 'the-bear',
+  stoppedAt: null,
   title: 'The Bear',
   ...patch,
 });
@@ -53,7 +53,7 @@ describe('toTileView heart', () => {
     ['watching', true],
     ['watchlist', true],
     ['finished', true],
-    ['hidden', true],
+    ['stopped', true],
     ['all', true],
     // every tile on Favourites is one
     ['favourites', false],
@@ -186,7 +186,7 @@ describe('toTileView on the other shelves', () => {
         on: {
           favourite: true,
           finished: false,
-          hidden: false,
+          stopped: false,
           watching: true,
           watchlist: false,
         },
@@ -200,16 +200,48 @@ describe('toTileView on the other shelves', () => {
     expect(watching.line).toBeNull();
   });
 
-  it('Hidden: where you stopped, else when you hid it', () => {
-    expect(
-      toTileView(item({ progress: progress({}) }), 'hidden', NOW).meta,
-    ).toEqual([{ kind: 'hidden', text: 'Stopped at S02E05' }]);
-    expect(
-      toTileView(item({ hiddenAt: THIS_YEAR }), 'hidden', NOW).meta[0]?.text,
-    ).toBe('Hidden Mar 2026');
-    expect(
-      toTileView(item({ hiddenAt: LAST_YEAR }), 'hidden', NOW).meta[0]?.text,
-    ).toBe('Hidden 2025');
+  describe('Stopped: where and the month, every year alike', () => {
+    const stopped = (at: number, code = 'S03E02') =>
+      item({
+        on: { ...item().on, stopped: true },
+        stoppedAt: { at, code },
+      });
+    // read "Stopped at S03E02, March 2026"; the month drops whole first
+    const LINE = (month: string, code = 'S03E02') => [
+      { kind: 'stopped', spoken: `Stopped at ${code}`, text: code },
+      { kind: 'plain', spoken: `, ${SPOKEN[month]}`, text: month },
+    ];
+    const SPOKEN: Readonly<Record<string, string>> = {
+      'Jun 2025': 'June 2025',
+      'Mar 2026': 'March 2026',
+    };
+
+    it('reads its place and month on Stopped', () => {
+      expect(toTileView(stopped(THIS_YEAR), 'stopped', NOW).meta).toEqual(
+        LINE('Mar 2026'),
+      );
+      expect(toTileView(stopped(LAST_YEAR), 'stopped', NOW).meta).toEqual(
+        LINE('Jun 2025'),
+      );
+    });
+
+    it('says Stopped alone when nothing regular of it was watched', () => {
+      const unplaced = item({ on: { ...item().on, stopped: true } });
+      expect(toTileView(unplaced, 'stopped', NOW).meta).toEqual([
+        { kind: 'stopped', text: 'Stopped' },
+      ]);
+    });
+
+    it('a stopped favourite keeps its heart there, and its stop on Favourites', () => {
+      const favourite = item({
+        on: { ...item().on, favourite: true, stopped: true },
+        stoppedAt: { at: LAST_YEAR, code: 'S02E03' },
+      });
+      expect(toTileView(favourite, 'stopped', NOW).heart).toBe(true);
+      expect(toTileView(favourite, 'favourites', NOW).meta).toEqual(
+        LINE('Jun 2025', 'S02E03'),
+      );
+    });
   });
 
   it('All shows: one state, the strongest first', () => {
@@ -219,7 +251,7 @@ describe('toTileView on the other shelves', () => {
           on: {
             favourite: true,
             finished: false,
-            hidden: false,
+            stopped: false,
             watching: false,
             watchlist: false,
             ...patch,
@@ -231,7 +263,9 @@ describe('toTileView on the other shelves', () => {
     expect(on({ watching: true })).toEqual([
       { kind: 'watching', text: 'Watching' },
     ]);
-    expect(on({ hidden: true })).toEqual([{ kind: 'hidden', text: 'Hidden' }]);
+    expect(on({ stopped: true })).toEqual([
+      { kind: 'stopped', text: 'Stopped' },
+    ]);
     expect(on({ finished: true })).toEqual([
       { kind: 'finished', text: 'Finished' },
     ]);

@@ -12,7 +12,7 @@ const COUNTS = {
   all: 10,
   favourites: 3,
   finished: 4,
-  hidden: 1,
+  stopped: 1,
   watching: 2,
   watchlist: 5,
 };
@@ -24,7 +24,7 @@ const ids = (tiles: ReadonlyArray<TileView>) => tiles.map((entry) => entry.id);
 
 type Props = Readonly<{
   first: object;
-  hidden: Readonly<Record<number, boolean>>;
+  stopped: Readonly<Record<number, boolean>>;
   items: ReadonlyArray<TileView>;
   shelf: LibraryShelf;
 }>;
@@ -33,9 +33,9 @@ type Props = Readonly<{
 function setup(username: string, initial: Partial<Props> = {}) {
   const props: Props = {
     first: FIRST,
-    hidden: {},
     items: [tile(1), tile(2), tile(3)],
     shelf: 'watchlist',
+    stopped: {},
     ...initial,
   };
   return renderHook(
@@ -65,36 +65,58 @@ describe('useShelfTiles: leave, come back, Undo', () => {
     expect(result.current.counts).toMatchObject({ finished: 5, watching: 1 });
   });
 
-  it('Undo of a Remote Hide brings the tile back with its counts', () => {
+  it('a stop (Q, Paused) leaves Watching at once with its counts; Undo brings both back', () => {
     const { rerender, result } = setup('pia', { shelf: 'watching' });
-    act(() => result.current.shelf.leave([2], 'hide'));
-    // the Remote's Hide writes the store at once: Watching follows it
-    rerender({
-      first: FIRST,
-      hidden: { 2: true },
-      items: [tile(1), tile(2), tile(3)],
-      shelf: 'watching',
-    });
+    const watching = (stopped: Readonly<Record<number, boolean>>) =>
+      rerender({
+        first: FIRST,
+        items: [tile(1), tile(2), tile(3)],
+        shelf: 'watching',
+        stopped,
+      });
+    // the store says it at once: the tile and the counts follow it
+    watching({ 2: true });
     expect(ids(result.current.shelf.tiles)).toEqual([1, 3]);
-    expect(result.current.counts).toMatchObject({ hidden: 2, watching: 1 });
+    expect(result.current.counts).toMatchObject({ stopped: 2, watching: 1 });
+    expect(result.current.shelf.moving).toBe(true);
     // the toast's Undo
-    rerender({
-      first: FIRST,
-      hidden: { 2: false },
-      items: [tile(1), tile(2), tile(3)],
-      shelf: 'watching',
-    });
+    watching({ 2: false });
     expect(ids(result.current.shelf.tiles)).toEqual([1, 2, 3]);
-    expect(result.current.counts).toMatchObject({ hidden: 1, watching: 2 });
+    expect(result.current.counts).toMatchObject({ stopped: 1, watching: 2 });
   });
 
-  it('Hidden shows what the store hid on this page, and drops what it brought back', () => {
-    const { result } = setup('quin', {
-      hidden: { 1: false, 4: true },
-      items: [tile(1), tile(2), tile(4)],
-      shelf: 'hidden',
+  it('a stop the bulk action already counted is counted once', () => {
+    const { rerender, result } = setup('kit', { shelf: 'watching' });
+    act(() => result.current.shelf.leave([2], 'stop'));
+    rerender({
+      first: FIRST,
+      items: [tile(1), tile(2), tile(3)],
+      shelf: 'watching',
+      stopped: { 2: true },
     });
+    expect(result.current.counts).toMatchObject({ stopped: 2, watching: 1 });
+  });
+
+  it('Stopped drops a show watched again (Q, a new watch), and Undo stops it again', () => {
+    const { rerender, result } = setup('quin', {
+      items: [tile(1), tile(2), tile(4)],
+      shelf: 'stopped',
+      stopped: { 4: true },
+    });
+    expect(ids(result.current.shelf.tiles)).toEqual([1, 2, 4]);
+    const stopped = (state: Readonly<Record<number, boolean>>) =>
+      rerender({
+        first: FIRST,
+        items: [tile(1), tile(2), tile(4)],
+        shelf: 'stopped',
+        stopped: state,
+      });
+    stopped({ 1: false, 4: true });
     expect(ids(result.current.shelf.tiles)).toEqual([2, 4]);
+    expect(result.current.counts).toMatchObject({ stopped: 0, watching: 3 });
+    stopped({ 1: true, 4: true });
+    expect(ids(result.current.shelf.tiles)).toEqual([1, 2, 4]);
+    expect(result.current.counts).toMatchObject({ stopped: 1, watching: 2 });
   });
 
   it('a new first page starts over: nothing has left it, and it is a new list', () => {
@@ -103,9 +125,9 @@ describe('useShelfTiles: leave, come back, Undo', () => {
     const list = result.current.shelf.list;
     rerender({
       first: {},
-      hidden: {},
       items: [tile(1), tile(2)],
       shelf: 'watchlist',
+      stopped: {},
     });
     expect(ids(result.current.shelf.tiles)).toEqual([1, 2]);
     expect(result.current.shelf.list).toBe(list + 1);
@@ -116,9 +138,9 @@ describe('useShelfTiles: leave, come back, Undo', () => {
     act(() => result.current.shelf.leave([1], 'watchlist-remove'));
     rerender({
       first: {},
-      hidden: {},
       items: [tile(2)],
       shelf: 'watchlist',
+      stopped: {},
     });
     expect(result.current.shelf.moving).toBe(false);
   });
@@ -179,11 +201,11 @@ describe('a show started from the Watchlist shelf', () => {
   });
 });
 
-describe('a show brought back in this tab still leaves when finished', () => {
-  it('on Watching, a finished tile goes even though it was unhidden here', () => {
+describe('a show watched again in this tab still leaves when finished', () => {
+  it('on Watching, a finished tile goes even though its stop ended here', () => {
     const { result } = setup('noor', {
-      hidden: { 2: false },
       shelf: 'watching',
+      stopped: { 2: false },
     });
     act(() => result.current.shelf.leave([2], 'finished'));
     expect(ids(result.current.shelf.tiles)).toEqual([1, 3]);
@@ -194,9 +216,9 @@ describe('a show finished here lands on Finished', () => {
   function landing(username: string) {
     const props: Props = {
       first: FIRST,
-      hidden: {},
       items: [tile(1), tile(2), tile(3)],
       shelf: 'watching',
+      stopped: {},
     };
     return renderHook(() => ({
       landed: useShelfLanding(username, 'finished'),
@@ -214,7 +236,7 @@ describe('a show finished here lands on Finished', () => {
     const { result } = landing('uma');
     act(() => {
       result.current.shelf.leave([1], 'finished');
-      result.current.shelf.leave([2], 'hide', { marked: true });
+      result.current.shelf.leave([2], 'stop', { marked: true });
     });
     act(() => result.current.shelf.comeBack([1], 'finished'));
     expect(result.current.landed).toBe(0);

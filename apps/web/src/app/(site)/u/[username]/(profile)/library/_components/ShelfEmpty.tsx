@@ -11,7 +11,7 @@ import PickUnavailable from '../../_components/overview/up-next/PickUnavailable'
 import { loadTrendingCards } from '../../_components/sidebar/start/trending';
 import { type Profile, withToken } from '../../_data/profile';
 import { loadSeenChoices } from '../_data/library';
-import { OWNER_EMPTY as OWNER } from '../_lib/shelfEmpty';
+import { OWNER_EMPTY as OWNER, visitorEmptyTitle } from '../_lib/shelfEmpty';
 import { SHELVES } from '../_lib/shelves';
 import { FavouritePicks, PopularPicks, SeenPicks } from './EmptyPicks';
 
@@ -40,7 +40,7 @@ export default async function ShelfEmpty({
   shelf,
 }: Readonly<{ profile: Profile; shelf: LibraryShelf }>) {
   if (profile.viewer === 'visitor') {
-    const visitorTitle = `Nothing on ${profile.user.username}’s ${SHELVES[shelf].visitorNoun} yet.`;
+    const visitorTitle = visitorEmptyTitle(shelf, profile.user.username);
     return <EmptyState glyph={SHELVES[shelf].glyph} title={visitorTitle} />;
   }
   const empty = OWNER[shelf];

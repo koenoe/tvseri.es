@@ -60,6 +60,8 @@ export function relationLine(show: SharedShow): string {
   switch (show.relation) {
     case 'both-favourite':
       return 'You both like it';
+    case 'both-stopped':
+      return 'You both stopped it';
     case 'both-finished':
       return show.finished === 'up-to-date'
         ? 'You’re both up to date'

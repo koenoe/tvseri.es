@@ -13,7 +13,7 @@ const COUNTS = {
   all: 10,
   favourites: 3,
   finished: 4,
-  hidden: 1,
+  stopped: 1,
   watching: 2,
   watchlist: 5,
 };
@@ -22,10 +22,10 @@ describe('useShelfCounts', () => {
   it('adds the changes made after the counts arrived', () => {
     const { result } = renderHook(() => useShelfCounts('nina', COUNTS));
     act(() => {
-      bumpCounts('nina', { hidden: 1, watching: -1 });
+      bumpCounts('nina', { stopped: 1, watching: -1 });
       bumpCounts('juno', { watchlist: -3 });
     });
-    expect(result.current).toEqual({ ...COUNTS, hidden: 2, watching: 1 });
+    expect(result.current).toEqual({ ...COUNTS, stopped: 2, watching: 1 });
   });
 
   it('starts over with new counts, and never goes below 0', () => {
@@ -39,15 +39,6 @@ describe('useShelfCounts', () => {
     expect(result.current?.watchlist).toBe(0);
     rerender({ counts: { ...COUNTS, watchlist: 1 } });
     expect(result.current?.watchlist).toBe(1);
-  });
-
-  it('keeps a visitor’s Hidden unknown', () => {
-    const visitor = { ...COUNTS, hidden: null };
-    const { result } = renderHook(() => useShelfCounts('ivo', visitor));
-    act(() => {
-      bumpCounts('ivo', { hidden: 2 });
-    });
-    expect(result.current?.hidden).toBeNull();
   });
 });
 

@@ -34,6 +34,7 @@ import {
   progressFractions,
   removeFromList,
   setPaused,
+  stoppedPlaceOf,
   toLibraryItem,
 } from './user-profile/pages-library.ts';
 import { type PersonName, personById } from './user-profile/people.ts';
@@ -108,9 +109,6 @@ const shelfPage = (
   }
   const query = parsed.output;
   const isOwner = viewer === owner;
-  if (shelf === 'hidden' && !isOwner) {
-    return fail(403, 'Only the owner sees Hidden');
-  }
   if (query.with && isOwner) {
     return fail(400, 'with is for visitors');
   }
@@ -135,9 +133,7 @@ const shelfPage = (
     });
     return ok({
       ...result,
-      items: result.items.map((entry) =>
-        toLibraryItem(owner, entry, shelf, isOwner),
-      ),
+      items: result.items.map((entry) => toLibraryItem(owner, entry, shelf)),
     });
   } catch (error) {
     if (error instanceof LibraryQueryError) {
@@ -152,9 +148,10 @@ const isProfileYear = (year: string | undefined) => /^\d{4}$/.test(year ?? '');
 export const routes: readonly StubRoute[] = [
   {
     handle: (request) =>
-      signedIn(request, (owner, viewer) =>
+      // the same counts for owner and visitor
+      signedIn(request, (owner) =>
         ok({
-          counts: shelfCounts(entriesOf(owner), { owner: viewer === owner }),
+          counts: shelfCounts(entriesOf(owner)),
         }),
       ),
     path: '/user/:id/library',
@@ -229,18 +226,18 @@ export const routes: readonly StubRoute[] = [
   },
   {
     // what the Remote reads for a show of the viewer's Library: its lists
-    // and Hide come from the Library (`entriesOf`), as the API reads them
+    // and its stop come from the Library (`entriesOf`), as the API reads them
     handle: (request) => {
       const viewer = viewerOf(request);
       const id = Number(request.params.id);
       const entry = viewer
         ? entriesOf(viewer).find((candidate) => candidate.id === id)
         : undefined;
-      if (!entry || !request.headers.authorization) {
+      if (!viewer || !entry || !request.headers.authorization) {
         return undefined;
       }
       // Skips and the first-tracking answer live where `PATCH /prefs` keeps
-      // them (the show store); Hide is the Library's
+      // them (the show store); a stop is the Library's
       const marks = userState(viewerIdOf(request.headers) ?? '');
       return ok({
         isFavorited: entry.favouriteAt !== null,
@@ -251,8 +248,9 @@ export const routes: readonly StubRoute[] = [
           skipped: [],
           waitSeason: null,
           ...(marks && seriesPrefs(marks, id)),
-          paused: entry.hiddenAt === null ? null : 'hide',
-          pausedAt: entry.hiddenAt,
+          paused: entry.stoppedAt === null ? null : 'stop',
+          pausedAt: entry.stoppedAt,
+          stoppedAt: stoppedPlaceOf(viewer, id),
         },
       } satisfies SeriesStatus);
     },
@@ -265,7 +263,7 @@ export const routes: readonly StubRoute[] = [
         return undefined;
       }
       const id = Number(request.params.id);
-      const body = request.body as { paused?: 'keep' | 'hide' | null } | null;
+      const body = request.body as { paused?: 'keep' | 'stop' | null } | null;
       if (body && 'paused' in body && Number.isSafeInteger(id)) {
         setPaused(viewer, id, body.paused ?? null);
       }

@@ -13,6 +13,8 @@ export type CaptionFact = Readonly<{
   /** 13px, 6px from its text; none draws the text alone */
   glyph?: Glyph | ToggleGlyph | null;
   text: string;
+  /** What a screen reader reads instead of `text` ("Stopped at S03E02") */
+  spoken?: string;
 }>;
 
 const FACT = 'inline-flex min-w-0 max-w-full items-center gap-1.5';
@@ -56,9 +58,15 @@ export default function CaptionFacts({
             {fact.glyph ? (
               <Icon className="shrink-0" glyph={fact.glyph} size={13} />
             ) : null}
-            <span className="min-w-0 overflow-hidden text-ellipsis">
+            <span
+              aria-hidden={fact.spoken ? true : undefined}
+              className="min-w-0 overflow-hidden text-ellipsis"
+            >
               {fact.text}
             </span>
+            {fact.spoken ? (
+              <span className="sr-only">{fact.spoken}</span>
+            ) : null}
           </span>
         );
       })}

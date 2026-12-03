@@ -5,6 +5,7 @@ import {
   eyeGlyph,
   heartGlyph,
   sparkleGlyph,
+  stopGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import SharedRelationPill, {
@@ -14,6 +15,7 @@ import { RELATION_LABEL, type Relation } from '../../../_lib/relation';
 
 const ICON: Readonly<Record<Relation, Glyph | ToggleGlyph>> = {
   'both-love': heartGlyph,
+  'both-stopped': stopGlyph,
   new: sparkleGlyph,
   seen: completeGlyph,
   watching: eyeGlyph,
@@ -23,6 +25,8 @@ const ICON: Readonly<Record<Relation, Glyph | ToggleGlyph>> = {
 const TONE: Readonly<Record<Relation, string>> = {
   'both-love':
     'bg-[rgb(143_220_90/0.2)] text-[#c9f2ad] shadow-[inset_0_0_0_1px_rgb(143_220_90/0.4),0_0_14px_rgb(143_220_90/0.18)]',
+  'both-stopped':
+    'bg-white/5 text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]',
   new: 'bg-[rgb(143_220_90/0.14)] text-[#b9ec95] shadow-[inset_0_0_0_1px_rgb(143_220_90/0.22)]',
   seen: 'bg-white/5 text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]',
   watching:

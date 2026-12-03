@@ -15,7 +15,7 @@ type Entry = Readonly<{
 }>;
 
 /**
- * Shelf count changes made on this page (a removal, a hide, a bulk action):
+ * Shelf count changes made on this page (a removal, a stop, a bulk action):
  * the nav, the chips and the header (server renders in their own slots) add
  * the ones made after they got their counts, so a fresh render (which
  * already holds them) drops them by itself.
@@ -118,7 +118,7 @@ export function useShelfCounts(
     all: add('all', counts.all),
     favourites: add('favourites', counts.favourites),
     finished: add('finished', counts.finished),
-    hidden: counts.hidden === null ? null : add('hidden', counts.hidden),
+    stopped: add('stopped', counts.stopped),
     watching: add('watching', counts.watching),
     watchlist: add('watchlist', counts.watchlist),
   };

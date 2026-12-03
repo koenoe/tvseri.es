@@ -3,6 +3,7 @@ import type {
   LibraryItem,
   LibraryProgress,
   LibraryShelf,
+  StoppedAt,
 } from '@tvseri.es/schemas';
 import {
   type LibraryEntry,
@@ -26,19 +27,19 @@ import { daysAgo } from './time.ts';
 /**
  * The Library per person: every show a person has on a list, merged into
  * `LibraryEntry`s (the shape `@tvseri.es/utils` pages), plus the writes a test
- * makes (list adds and removes, Hide and Unhide). The module is loaded once per
+ * makes (list adds and removes, stops and Watching again). The module is loaded once per
  * test namespace, so the writes are that test's.
  *
  * - Everyone's lists are the list routes' (`library.ts`, same dates), so the
  *   overview and the Library agree; a few people get older extras after them.
- * - alex hides two In progress shows (Hidden shelf: one this year, one 2025).
+ * - alex stopped two In progress shows (Stopped shelf: one this year, one 2025).
  * - juno (alex visiting): favourites new to alex (`bulk40`–`bulk44`), shared
  *   finished (Pitt, Severance, McMafia), shows on alex's watchlist only
  *   (Frieren, Haikyu, Witch Hat, X-Men) and shows both favourited.
  * - the circle: each followed person watches something; oskar's latest is
- *   hidden; rumi has nothing in progress.
+ *   stopped; rumi has nothing in progress.
  * - `marathonwatcher-2026`: its own 320-show library (`pages-shows.ts`): 60 in
- *   progress (12 hidden), 48 on the watchlist over three years, 210
+ *   progress (12 stopped), 48 on the watchlist over three years, 210
  *   finished, 98 favourites across finished and watching.
  * - `seenit`: two finished shows.
  */
@@ -85,7 +86,8 @@ export const catalogueShow = (id: number): ProfileShow | undefined =>
 type Seed = Readonly<{
   shows: Map<number, Show>;
   dates: Map<number, Dates>;
-  hidden: Map<number, number>;
+  /** Stopped shows, with when they were stopped */
+  stopped: Map<number, number>;
 }>;
 
 const emptyDates = (): Dates => ({
@@ -97,8 +99,8 @@ const emptyDates = (): Dates => ({
 
 const newSeed = (): Seed => ({
   dates: new Map(),
-  hidden: new Map(),
   shows: new Map(),
+  stopped: new Map(),
 });
 
 const put = (seed: Seed, show: Show, field: keyof Dates, at: number) => {
@@ -129,7 +131,7 @@ const EXTRAS: Partial<Record<PersonName, ReadonlyArray<Extra>>> = {
   leo: [{ key: 'theChosen', lists: ['in_progress'] }],
   noor: [{ key: 'gildedAge', lists: ['in_progress'] }],
   oskar: [
-    // the latest is hidden: oskar is watching the one before it
+    // the latest is stopped: oskar is watching the one before it
     { key: 'ringsOfPower', lists: ['in_progress'] },
     { key: 'gildedAge', lists: ['in_progress'] },
   ],
@@ -147,8 +149,8 @@ const EXTRAS: Partial<Record<PersonName, ReadonlyArray<Extra>>> = {
   ],
 };
 
-/** Hidden In progress shows (prefs `paused: 'hide'`), with when they were hidden */
-const HIDDEN: Partial<Record<PersonName, ReadonlyArray<[ShowKey, number]>>> = {
+/** Stopped In progress shows (prefs `paused: 'stop'`), with when they were stopped */
+const STOPPED: Partial<Record<PersonName, ReadonlyArray<[ShowKey, number]>>> = {
   alex: [
     ['theChosen', daysAgo(40)],
     ['midsomer', Date.UTC(2025, 4, 10, 20)],
@@ -186,8 +188,8 @@ const listSeed = (name: PersonName): Seed => {
       );
     }
   });
-  for (const [key, at] of HIDDEN[name] ?? []) {
-    seed.hidden.set(showOf(key).id, at);
+  for (const [key, at] of STOPPED[name] ?? []) {
+    seed.stopped.set(showOf(key).id, at);
   }
   return seed;
 };
@@ -219,10 +221,10 @@ const heavySeed = (): Seed => {
         ? between(Date.UTC(2026, 0, 2), Date.UTC(2026, 10, 1))
         : between(Date.UTC(2025, 1, 1), Date.UTC(2025, 11, 20));
     put(seed, show, 'activeAt', at);
-    if (index % 5 === 2 && seed.hidden.size < 12) {
-      seed.hidden.set(
+    if (index % 5 === 2 && seed.stopped.size < 12) {
+      seed.stopped.set(
         show.id,
-        seed.hidden.size < 8
+        seed.stopped.size < 8
           ? between(at, Date.UTC(2026, 10, 5))
           : between(Date.UTC(2025, 0, 5), Date.UTC(2025, 11, 1)),
       );
@@ -270,20 +272,19 @@ const seedOf = (name: PersonName): Seed => {
   return seed;
 };
 
-/** Every show of a person's library, merged (`hiddenAt` only while In progress) */
+/** Every show of a person's library, merged (stopped whatever list holds it) */
 export const entriesOf = (name: PersonName): LibraryEntry[] => {
   const seed = seedOf(name);
   return [...seed.dates]
     .filter(([, dates]) => Object.values(dates).some((at) => at !== null))
     .map(([id, dates]) => {
       const show = seed.shows.get(id)!;
-      const hiddenAt = seed.hidden.get(id) ?? null;
       return {
         ...dates,
-        hiddenAt: dates.activeAt !== null ? hiddenAt : null,
         id,
         posterPath: show.posterPath,
         slug: show.slug,
+        stoppedAt: seed.stopped.get(id) ?? null,
         title: show.title,
       };
     });
@@ -331,18 +332,37 @@ export const removeFromList = (
   }
 };
 
-/** `PATCH /me/series/:id/prefs` `{ paused }`: Hide stamps `pausedAt`, anything else clears it */
+/**
+ * `PATCH /me/series/:id/prefs` `{ paused }`: a stop dates it (a stop at the
+ * same place keeps its date, as the API's: the stub's place never moves);
+ * Keep or no answer ends it
+ */
 export const setPaused = (
   name: PersonName,
   id: number,
-  paused: 'keep' | 'hide' | null,
+  paused: 'keep' | 'stop' | null,
 ) => {
-  const { hidden } = seedOf(name);
-  if (paused === 'hide') {
-    hidden.set(id, Date.now());
+  const { stopped } = seedOf(name);
+  if (paused === 'stop') {
+    stopped.set(id, stopped.get(id) ?? Date.now());
   } else {
-    hidden.delete(id);
+    stopped.delete(id);
   }
+};
+
+/**
+ * Where a person's stopped show stopped, as the API records it: its last
+ * watch (the Library's progress) and the day it was stopped; null when it
+ * isn't stopped
+ */
+export const stoppedPlaceOf = (
+  name: PersonName,
+  id: number,
+): StoppedAt | null => {
+  const at = seedOf(name).stopped.get(id);
+  const show = catalogueShow(id);
+  const code = show ? progressOf(show).lastWatched : null;
+  return at !== undefined && code ? { at, code } : null;
 };
 
 // What the routes answer
@@ -428,7 +448,7 @@ export const progressFractions = (entries: ReadonlyArray<LibraryEntry>) =>
 
 const PROGRESS_SHELVES: ReadonlyArray<LibraryShelf> = [
   'watching',
-  'hidden',
+  'stopped',
   'favourites',
 ];
 
@@ -437,7 +457,6 @@ export const toLibraryItem = (
   name: PersonName,
   entry: LibraryEntry,
   shelf: LibraryShelf,
-  owner: boolean,
 ): LibraryItem => {
   const show = catalogueShow(entry.id);
   return {
@@ -452,9 +471,8 @@ export const toLibraryItem = (
         }
       : null,
     finishedAt: entry.finishedAt,
-    hiddenAt: owner ? entry.hiddenAt : null,
     id: entry.id,
-    on: shelvesOf(entry, { owner }),
+    on: shelvesOf(entry),
     posterImage:
       seedOf(name).shows.get(entry.id)?.posterImage ?? show?.poster ?? '',
     progress:
@@ -462,6 +480,7 @@ export const toLibraryItem = (
         ? progressOf(show)
         : null,
     slug: entry.slug,
+    stoppedAt: stoppedPlaceOf(name, entry.id),
     title: entry.title,
     // Finished and Favourites draw the finished date; seenit's shows were
     // marked "Seen it" (every episode undated): "Seen, no date"

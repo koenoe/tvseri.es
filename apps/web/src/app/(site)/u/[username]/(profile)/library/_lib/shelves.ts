@@ -9,11 +9,11 @@ import {
   bookmarkGlyph,
   completeGlyph,
   heartGlyph,
-  hideGlyph,
+  playGlyph,
   progressGlyph,
   showGlyph,
+  stopGlyph,
   trashGlyph,
-  undoGlyph,
 } from '@/components/ui/icon/glyphs';
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 
@@ -36,6 +36,11 @@ export type ShelfMeta = Readonly<{
   description: string;
   /** What a visitor's line calls the shelf: "rowan’s favourites" */
   visitorNoun: string;
+  /**
+   * A visitor's whole line after the name, where the green-ones line
+   * doesn't fit the shelf (Stopped is about where they stopped)
+   */
+  visitorLine?: string;
   /** The one action on a selection; none on All (mixed states) */
   action: Action | null;
 }>;
@@ -81,26 +86,27 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
     label: 'Finished',
     visitorNoun: 'finished series',
   },
-  hidden: {
+  stopped: {
     action: {
-      glyph: undoGlyph,
-      label: 'Back to in progress',
-      op: 'unhide',
-      short: 'Unhide',
+      glyph: playGlyph,
+      label: 'Watching again',
+      op: 'resume',
+      short: 'Watching again',
     },
-    chip: 'Hidden',
+    chip: 'Stopped',
     description:
-      'Series you hid from in progress. They stay out of every block until you bring them back.',
-    glyph: hideGlyph,
-    label: 'Hidden',
-    visitorNoun: 'hidden series',
+      'Series you stopped watching, and where. Members can see this shelf.',
+    glyph: stopGlyph,
+    label: 'Stopped',
+    visitorLine: 'stopped series, and where each one stopped.',
+    visitorNoun: 'stopped series',
   },
   watching: {
     action: {
-      glyph: hideGlyph,
-      label: 'Hide from in progress',
-      op: 'hide',
-      short: 'Hide',
+      glyph: stopGlyph,
+      label: 'Stopped watching',
+      op: 'stop',
+      short: 'Stopped',
     },
     chip: 'Watching',
     description: 'Every series you’re in the middle of, last watched first.',
@@ -135,13 +141,13 @@ const SORT_LABEL: Readonly<Record<LibrarySort, string>> = {
   recent: 'Recently added',
 };
 
-/** "Recently finished" / "Recently added" / "Recently hidden": `recent` per shelf */
+/** "Recently finished" / "Recently added" / "Recently stopped": `recent` per shelf */
 export function sortLabel(shelf: LibraryShelf, sort: LibrarySort): string {
   if (sort === 'recent') {
     return shelf === 'finished'
       ? 'Recently finished'
-      : shelf === 'hidden'
-        ? 'Recently hidden'
+      : shelf === 'stopped'
+        ? 'Recently stopped'
         : SORT_LABEL.recent;
   }
   return SORT_LABEL[sort];
@@ -156,7 +162,10 @@ export const sortsOf = (shelf: LibraryShelf): ReadonlyArray<LibrarySort> =>
  * are new to you: + saves one to your watchlist."
  */
 export const visitorDescription = (shelf: LibraryShelf, username: string) =>
-  `${username}’s ${SHELVES[shelf].visitorNoun}. The green ones are new to you: + saves one to your watchlist.`;
+  `${username}’s ${
+    SHELVES[shelf].visitorLine ??
+    `${SHELVES[shelf].visitorNoun}. The green ones are new to you: + saves one to your watchlist.`
+  }`;
 
 const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
 

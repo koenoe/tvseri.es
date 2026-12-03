@@ -9,6 +9,7 @@ export default function TileText({
 }: Readonly<{ tile: Pick<TileView, 'code' | 'meta' | 'title'> }>) {
   const facts = tile.meta.map((fact) => ({
     glyph: FACT_GLYPH[fact.kind],
+    spoken: fact.spoken,
     text: fact.text,
   }));
   return (

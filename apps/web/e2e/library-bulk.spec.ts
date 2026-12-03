@@ -98,7 +98,7 @@ test.describe('Select on your own Library', () => {
     expect(watched).toEqual([]);
   });
 
-  test('Hide from Watching puts the show on Hidden; Back to in progress returns it', async ({
+  test('Stopped from Watching puts the show on Stopped with its place; Watching again returns it', async ({
     page,
   }) => {
     const watched = forbidWatchedWrites(page);
@@ -109,20 +109,18 @@ test.describe('Select on your own Library', () => {
     await tiles(page).nth(0).getByRole('button').click();
     await page
       .getByRole('toolbar', { name: 'Selected series' })
-      .getByRole('button', { name: 'Hide from in progress' })
+      .getByRole('button', { name: 'Stopped watching' })
       .click();
-    await expect(page.getByText('Hid 1 series from in progress')).toBeVisible();
-    await page.goto('/u/alex/library/hidden');
-    await expect(tiles(page).filter({ hasText: title })).toHaveCount(1);
+    await expect(page.getByText('Stopped 1 series')).toBeVisible();
+    await page.goto('/u/alex/library/stopped');
     const tile = tiles(page).filter({ hasText: title });
+    await expect(tile).toHaveCount(1);
+    // where it stopped, read in full
+    await expect(tile.getByText(/^Stopped at S\d{2}E\d{2}$/)).toBeAttached();
     await tile.hover();
     await tile.getByRole('button', { name: /^More actions for/ }).click();
-    // H is latched on a Hidden tile
-    const h = page.getByRole('menuitemcheckbox', {
-      name: /Hidden from in progress/,
-    });
-    await expect(h).toHaveAttribute('aria-checked', 'true');
-    await h.click();
+    // Q is latched on a Stopped tile: Watching again
+    await page.getByRole('menuitem', { name: /Watching again/ }).click();
     await expect(tiles(page).filter({ hasText: title })).toHaveCount(0);
     await page.goto('/u/alex/library/watching');
     await expect(tiles(page).filter({ hasText: title })).toHaveCount(1);

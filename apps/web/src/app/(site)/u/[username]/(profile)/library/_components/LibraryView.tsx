@@ -3,7 +3,7 @@
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useRef } from 'react';
 import PaginationNotice from '@/components/ui/pagination/PaginationNotice';
-import { useHiddenShows, useLoadLibraryIds } from '@/lib/marking/hooks';
+import { useLoadLibraryIds, useStoppedShows } from '@/lib/marking/hooks';
 import usePaginated from '@/lib/pagination/usePaginated';
 import type { ShelfPageView } from '@/lib/profile/shelfPage';
 import { type ShelfQuery, toSearch } from '@/lib/profile/shelfQuery';
@@ -56,14 +56,15 @@ export default function LibraryView({
     restoreKey: endpoint,
   });
 
-  // Hide and Unhide from the Remote (and their Undo) change the store's
-  // `hidden` at once: on Watching and Hidden it decides (useShelfTiles).
-  const hidden = useHiddenShows();
+  // A stop or Watching again (the Remote's Q, a new watch, Paused, their
+  // Undo) changes the store's `stopped` at once: on Watching and Stopped it
+  // decides (useShelfTiles)
+  const stopped = useStoppedShows();
   const { comeBack, leave, list, moving, settled, tiles } = useShelfTiles({
     first,
-    hidden,
     items: paged.items,
     shelf,
+    stopped,
     username,
   });
 

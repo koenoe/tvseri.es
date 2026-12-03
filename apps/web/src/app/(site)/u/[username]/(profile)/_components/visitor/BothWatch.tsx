@@ -6,6 +6,7 @@ import {
   eyeGlyph,
   heartGlyph,
   seasonGlyph,
+  stopGlyph,
   tagGlyph,
   usersGlyph,
 } from '@/components/ui/icon/glyphs';
@@ -38,6 +39,7 @@ import { loadMatch } from './loadMatch';
 const RELATION_GLYPH = {
   'both-favourite': heartGlyph,
   'both-finished': completeGlyph,
+  'both-stopped': stopGlyph,
   'both-watching': eyeGlyph,
 } as const;
 

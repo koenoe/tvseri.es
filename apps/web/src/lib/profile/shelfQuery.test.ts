@@ -6,7 +6,7 @@ const counts = {
   all: 10,
   favourites: 3,
   finished: 4,
-  hidden: 1,
+  stopped: 1,
   watching: 2,
   watchlist: 5,
 };
@@ -118,7 +118,7 @@ describe('defaultShelf', () => {
       all: 0,
       favourites: 0,
       finished: 0,
-      hidden: 0,
+      stopped: 0,
       watching: 0,
       watchlist: 0,
     };

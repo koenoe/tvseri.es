@@ -14,7 +14,7 @@ type Context = Readonly<{
 /**
  * A Library shelf's next (`?cursor=`) and previous (`?before=`) pages, with
  * the page's own query (sort, find, letter, filter): trimmed tile views,
- * private. A visitor asking for Hidden is a 404, like the page.
+ * private, for owner and visitors alike.
  */
 export const GET = viewerRoute(async (signedIn, req, { params }: Context) => {
   const { shelf, username } = await params;
@@ -28,9 +28,6 @@ export const GET = viewerRoute(async (signedIn, req, { params }: Context) => {
   }
   const search = req.nextUrl.searchParams;
   const viewer = signedIn.id === gate.userId ? 'owner' : 'visitor';
-  if (parsed.output === 'hidden' && viewer === 'visitor') {
-    return privateJson({ error: 'No such shelf' }, 404);
-  }
   const query = parseShelfQuery(
     Object.fromEntries(search),
     parsed.output,

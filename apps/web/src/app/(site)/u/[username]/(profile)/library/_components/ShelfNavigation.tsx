@@ -30,11 +30,9 @@ async function shelfLinks(params: ProfileParams) {
   );
   const [profile, summary] = await Promise.all([getProfile(params), counted]);
   const counts = summary === null || isUnavailable(summary) ? null : summary;
-  const owner = profile.viewer === 'owner';
   return {
     counts,
     defaultShelf: defaultShelf(profile.viewer, counts),
-    owner,
     username: profile.user.username,
   } as const;
 }
@@ -49,10 +47,14 @@ async function Chips({ params }: Props) {
   return <ShelfChips {...links} />;
 }
 
+/**
+ * The ghost can't know Stopped's count (it is left out at 0): yours keeps
+ * its row, someone else's leaves it out, the more common case of each
+ */
 const OWNER_ROWS = LIBRARY_SHELVES;
 /** A shelf's count still to come */
 const COUNT_GHOST = cn('ml-auto h-3 w-6 rounded-4', GHOST_FILL, PULSE);
-const VISITOR_ROWS = LIBRARY_SHELVES.filter((shelf) => shelf !== 'hidden');
+const VISITOR_ROWS = LIBRARY_SHELVES.filter((shelf) => shelf !== 'stopped');
 
 const GHOST_ROW_CLASS = cn(ROW, 'text-white/80');
 

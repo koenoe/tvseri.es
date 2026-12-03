@@ -110,7 +110,12 @@ describe('a mark re-renders only the tiles it changes', () => {
 
   it('a visitor’s Library tiles (relation pills and +): one of 300', () => {
     const { rendered, store } = setup((id) => (
-      <VisitorOverlay favourite={false} id={id} title={`Series ${id}`} />
+      <VisitorOverlay
+        favourite={false}
+        id={id}
+        stopped={false}
+        title={`Series ${id}`}
+      />
     ));
     rendered.clear();
     const ms = markSeven(store);

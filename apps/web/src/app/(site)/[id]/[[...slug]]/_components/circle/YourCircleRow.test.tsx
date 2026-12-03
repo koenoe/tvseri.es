@@ -80,6 +80,19 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
     expect(within(circle()).queryByRole('link', { name: 'piper' })).toBeNull();
   });
 
+  it('names a stop with its season, spelt out for a screen reader', () => {
+    const edw1n = {
+      ...person('edw1n', 'stopped'),
+      stopped: { after: true, season: 1 },
+    };
+    render(<YourCircleRow people={[edw1n, ...FOUR]} variant={variant} />);
+    const drawn = within(circle()).getByText('stopped after S1');
+    expect(drawn.getAttribute('aria-hidden')).toBe('true');
+    expect(within(circle()).getByText('stopped after season 1').className).toBe(
+      'sr-only',
+    );
+  });
+
   it('opens the sheet from "+N in your circle", counting the rest for both widths', () => {
     render(<YourCircleRow people={FOUR} variant={variant} />);
     const opener = within(circle()).getByRole('button');
@@ -131,6 +144,31 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
 });
 
 describe('the sheet', () => {
+  it('puts the stops second, after Likes it, each with its season', async () => {
+    const kai = {
+      ...person('kai', 'stopped', 'low'),
+      stopped: { after: false, season: 2 },
+    };
+    render(<YourCircleRow people={[...FOUR, kai]} variant="line" />);
+    fireEvent.click(within(circle()).getByRole('button'));
+    const sheet = await screen.findByRole('dialog', {
+      name: 'Your circle · The Bear',
+    });
+    expect(
+      within(sheet)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      'Likes it',
+      'Stopped',
+      'Watching',
+      'Finished',
+      'Wants to watch',
+    ]);
+    expect(within(sheet).getByText('Stopped in S2')).toBeTruthy();
+    expect(within(sheet).getByText('Stopped in season 2')).toBeTruthy();
+  });
+
   it('opens from "+N in your circle": everyone, grouped by state, each row their profile; ✕ closes it', async () => {
     render(<YourCircleRow people={FOUR} variant="line" />);
     fireEvent.click(within(circle()).getByRole('button'));

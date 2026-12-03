@@ -52,7 +52,7 @@ export const STATS_YEAR_NOT_FOUND_REWRITE = statsYearNotFoundRewrite(
  * below a shelf (`/library/watching/x`). Kept in step with `LIBRARY_SHELVES`
  * by its test.
  */
-const SHELVES = 'watching|watchlist|finished|favourites|all|hidden';
+const SHELVES = 'watching|watchlist|finished|stopped|favourites|all';
 
 export const LIBRARY_NOT_FOUND_REWRITES = [
   {

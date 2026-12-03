@@ -54,7 +54,7 @@ async function isDayZero(
   );
 }
 
-/** A shelf's first page; the API's 403 and 404 (someone else's Hidden) are the page's 404 */
+/** A shelf's first page; the API's 403 and 404 (a profile gone) are the page's 404 */
 async function firstPage(read: LibraryRead, query: ShelfQuery) {
   try {
     return await loadShelfPage(read, query);

@@ -28,6 +28,7 @@ import {
 } from './user-profile/library.ts';
 import { isOutageId } from './user-profile/outage.ts';
 import {
+  alexHeldLater,
   alexLedger,
   alexLedgerDetail,
   alexOverview,
@@ -198,6 +199,9 @@ const overviewOf = (name: Name): Overview =>
               : name === 'kit'
                 ? kitOverview()
                 : emptyOverview();
+
+const heldLaterOf = (name: Name) =>
+  name === 'alex' || name === 'rae' ? alexHeldLater() : [];
 
 const waitingForOf = (name: Name) =>
   name === 'alex' || name === 'rae'
@@ -379,11 +383,16 @@ export const routes: readonly StubRoute[] = [
   {
     handle: (request) =>
       withViewer(request, (viewer) =>
-        // Waiting for rides along the full overview, as the API answers it
+        // Waiting for and the held seasons ride along the full overview, as
+        // the API answers it
         ok(
           request.query.get('view') === 'up-next'
             ? overviewOf(viewer)
-            : { ...overviewOf(viewer), waitingFor: waitingForOf(viewer) },
+            : {
+                ...overviewOf(viewer),
+                heldLater: heldLaterOf(viewer),
+                waitingFor: waitingForOf(viewer),
+              },
         ),
       ),
     path: '/me/overview',

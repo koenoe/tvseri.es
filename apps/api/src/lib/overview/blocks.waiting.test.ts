@@ -4,6 +4,7 @@ import type { ShowInput } from './analyze';
 import {
   buildCatchingUp,
   buildComingUp,
+  buildHeldLater,
   buildOutNow,
   buildPaused,
   buildUpNext,
@@ -133,6 +134,67 @@ describe('Wait for the full season', () => {
     );
     expect(
       buildComingUp([{ onWatchlist: false, state: undated }], NOW),
+    ).toEqual([]);
+  });
+
+  it('joins Later while the binge day is past 30 days or not dated yet, from the day it was chosen', () => {
+    const source = (binge: { count: number; date: string | null }) => [
+      { onWatchlist: false, state: { ...waitingState(), binge } },
+    ];
+    expect(buildHeldLater(source({ count: 10, date: day(40) }), NOW)).toEqual([
+      {
+        count: 10,
+        date: day(40),
+        posterImage: expect.any(String),
+        season: 3,
+        seriesId: 1,
+        since: NOW - DAY,
+        slug: 'show',
+        title: 'Show',
+      },
+    ]);
+    expect(buildHeldLater(source({ count: 10, date: null }), NOW)).toEqual([
+      expect.objectContaining({ count: 10, date: null, season: 3 }),
+    ]);
+    // within the 30 days it is a ticket instead
+    expect(buildHeldLater(source(BINGE), NOW)).toEqual([]);
+  });
+
+  it('says when a held season starts while its premiere is still to come', () => {
+    const announced = facts({
+      ...airing,
+      lastEpisodeToAir: ep(2, 8, day(-300)),
+      nextEpisodeToAir: ep(3, 1, day(36)),
+      seasons: [
+        { airDate: '2020-01-01', episodeCount: 8, seasonNumber: 1 },
+        { airDate: '2021-01-01', episodeCount: 8, seasonNumber: 2 },
+        { airDate: day(36), episodeCount: 10, seasonNumber: 3 },
+      ],
+    });
+    const held = {
+      ...state({ facts: announced, prefs: waitFor(3, null), watched: onS3 }),
+      binge: { count: 10, date: null },
+    };
+    expect(buildHeldLater([{ onWatchlist: true, state: held }], NOW)).toEqual([
+      expect.objectContaining({ date: null, starts: day(36) }),
+    ]);
+  });
+
+  it('without its season’s episodes keeps the day it was chosen with; never a hidden show', () => {
+    const unread = {
+      ...waitingState({ prefs: waitFor(3, day(45)) }),
+      binge: undefined,
+    };
+    expect(
+      buildHeldLater([{ onWatchlist: false, state: unread }], NOW),
+    ).toEqual([expect.objectContaining({ count: null, date: day(45) })]);
+    const hidden = {
+      ...waitingState(),
+      binge: { count: 10, date: day(40) },
+      paused: 'hide' as const,
+    };
+    expect(
+      buildHeldLater([{ onWatchlist: false, state: hidden }], NOW),
     ).toEqual([]);
   });
 

@@ -72,8 +72,21 @@ describe('waitingForLater', () => {
         item(4, { state: 'renewed' }),
       ],
     };
-    const later = waitingForLater(waiting);
+    const later = waitingForLater(waiting, new Map());
     expect(later.items.map((entry) => entry.seriesId)).toEqual([3, 4]);
+  });
+
+  it('drops a show with a season waited for: its binge ticket or held row stands for it', () => {
+    const waiting: WaitingFor = {
+      items: [
+        item(3, { daysToGo: 45, nextDate: day(45), state: 'dated' }),
+        item(4, { daysToGo: 60, nextDate: day(60), state: 'dated' }),
+      ],
+    };
+    const held = new Map([[3, null]]);
+    expect(
+      waitingForLater(waiting, held).items.map((entry) => entry.seriesId),
+    ).toEqual([4]);
   });
 });
 

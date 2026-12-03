@@ -1,5 +1,6 @@
 import type {
   ComingUpItem,
+  HeldLaterItem,
   Overview,
   WaitingFor,
   WaitSeason,
@@ -9,13 +10,19 @@ import { daysBetweenUtc } from '@tvseri.es/utils';
 import type { AiringBinge } from '@/lib/series/binge';
 
 /**
- * Nothing ahead at all: no ticket in the 30 days, no date after them and
- * no show waiting for one, so the calendar would be empty too
+ * Nothing ahead at all: no ticket in the 30 days, no date after them, no
+ * show waiting for one and no season waited for, so the calendar would be
+ * empty too
  */
 export const nothingAhead = (
   { comingUp, datedLater }: Pick<Overview, 'comingUp' | 'datedLater'>,
   waiting: WaitingFor,
-) => comingUp.length === 0 && !datedLater && waiting.items.length === 0;
+  held: ReadonlyArray<HeldLaterItem>,
+) =>
+  comingUp.length === 0 &&
+  !datedLater &&
+  waiting.items.length === 0 &&
+  held.length === 0;
 
 /** Coming up's window: a binge day past it has no ticket */
 const WINDOW_DAYS = 30;
@@ -52,18 +59,54 @@ const bingeTicket = (
 };
 
 /**
- * Coming up as this tab has it (the server's tickets until a wait changes
- * here): B on a tile swaps a show's weekly ticket for its binge day's (or
- * none past the window), as the next load would; B again takes a waiting
- * ticket away. `waitOf` answers for the shows the tab knows a binge day
- * for, null for the rest.
+ * The held season's Later row, from the ticket it replaces: its binge day
+ * past the window or not dated (a premiere still to come starts that day)
+ */
+const heldRow = (
+  ticket: ComingUpItem,
+  binge: AiringBinge,
+  held: WaitSeason,
+  today: string,
+): HeldLaterItem | null => {
+  if (binge.date && daysBetweenUtc(today, binge.date) < 0) return null;
+  const starts =
+    ticket.kind === 'season-premiere' && daysBetweenUtc(today, ticket.date) > 0
+      ? ticket.date
+      : null;
+  return {
+    count: binge.count,
+    date: binge.date,
+    posterImage: ticket.posterImage,
+    season: held.season,
+    seriesId: ticket.seriesId,
+    since: held.at,
+    slug: ticket.slug,
+    title: ticket.title,
+    ...(starts && { starts }),
+  };
+};
+
+/** Coming up's tickets and held Later rows as this tab has them */
+export type LiveComingUp = Readonly<{
+  tickets: ReadonlyArray<ComingUpItem>;
+  held: ReadonlyArray<HeldLaterItem>;
+}>;
+
+/**
+ * Coming up as this tab has it (the server's rows until a wait changes
+ * here): B on a tile swaps a show's weekly ticket for its binge day's, or
+ * for a Later row past the window, as the next load would; B again or Undo
+ * takes a waiting ticket or held row away. `waitOf` answers for the shows
+ * the tab knows a binge day for, null for the rest.
  */
 export function liveComingUp(
   items: ReadonlyArray<ComingUpItem>,
+  heldItems: ReadonlyArray<HeldLaterItem>,
   today: string,
   waitOf: (seriesId: number) => TabWait | null,
-): ReadonlyArray<ComingUpItem> {
+): LiveComingUp {
   let changed = false;
+  const moved: HeldLaterItem[] = [];
   const live = items.flatMap((ticket) => {
     const wait = waitOf(ticket.seriesId);
     if (!wait) return [ticket];
@@ -71,7 +114,10 @@ export function liveComingUp(
       changed = true;
       const binge =
         wait.binge && bingeTicket(ticket, wait.binge, wait.held, today);
-      return binge ? [binge] : [];
+      if (binge) return [binge];
+      const row = wait.binge && heldRow(ticket, wait.binge, wait.held, today);
+      if (row) moved.push(row);
+      return [];
     }
     if (!wait.held && ticket.waiting) {
       changed = true;
@@ -79,5 +125,14 @@ export function liveComingUp(
     }
     return [ticket];
   });
-  return changed ? live.sort((a, b) => a.date.localeCompare(b.date)) : items;
+  const kept = heldItems.filter((item) => waitOf(item.seriesId)?.held !== null);
+  return {
+    held:
+      moved.length === 0 && kept.length === heldItems.length
+        ? heldItems
+        : [...kept, ...moved],
+    tickets: changed
+      ? live.sort((a, b) => a.date.localeCompare(b.date))
+      : items,
+  };
 }

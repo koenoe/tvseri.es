@@ -31,9 +31,9 @@ export async function loadOverview(profile: Profile): Promise<Overview> {
 }
 
 /**
- * The finished shows coming back (your own profile's Coming up: its Later
- * and No date yet rows): the full overview carries them, so the API doesn't
- * compute them twice.
+ * The finished shows coming back (your own profile's Coming up: the dated
+ * ones are Later rows; any of them means something is ahead): the full
+ * overview carries them, so the API doesn't compute them twice.
  * An overview without it is a broken answer (only `?view=up-next` leaves it
  * out): the block's error boundary shows it.
  */

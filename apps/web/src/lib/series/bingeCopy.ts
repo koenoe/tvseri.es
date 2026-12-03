@@ -44,9 +44,26 @@ export function backText(binge: Binge, moved: string | undefined): string {
     : `Back in Up next ${day}`;
 }
 
+/** A season whose last episode isn't dated yet */
+export const NO_END_DATE = 'All out: no date yet';
+
 /** B's reason before it is pressed */
 export const waitOffer = (binge: Binge) =>
-  allOutText(binge) ?? 'All out: no date yet · back when the last one airs';
+  allOutText(binge) ?? `${NO_END_DATE} · back when the last one airs`;
+
+/**
+ * A Later row's held season: "Waiting · all 8 out Mar 5, 2027" (the year
+ * when it isn't this one); "Waiting · all out …" without its size
+ */
+export const laterWaitingText = (
+  count: number | null,
+  date: string,
+  now: number,
+) =>
+  `Waiting · all ${count === null ? '' : `${count} `}out ${formatAirWeekdayDate(date, now)}`;
+
+/** "Starts Jan 15": a held season still to premiere */
+export const startsText = (date: string) => `Starts ${formatAirDayMonth(date)}`;
 
 /** The Library tile: "Waiting · Dec 18", "Waiting" with no date yet */
 export const libraryWaiting = (date: string | null) =>

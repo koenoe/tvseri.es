@@ -1,5 +1,6 @@
 import type {
   GetStartedStatus,
+  HeldLaterItem,
   Ledger,
   LedgerDetail,
   Overview,
@@ -269,6 +270,30 @@ export const alexWaitingFor = (): WaitingFor => ({
     },
   ],
 });
+
+/**
+ * alex's seasons waited for past Coming up's 30 days (Later rows): one
+ * all out in 93 days that starts in 44, one with no end date that starts
+ * in 36
+ */
+export const alexHeldLater = (): ReadonlyArray<HeldLaterItem> => [
+  {
+    ...identity('mobland'),
+    count: 8,
+    date: day(93),
+    season: 2,
+    since: daysAgo(1),
+    starts: day(44),
+  },
+  {
+    ...identity('frieren'),
+    count: 15,
+    date: null,
+    season: 3,
+    since: daysAgo(20),
+    starts: day(36),
+  },
+];
 
 /** A long history with 23 missing episodes (one in each of seasons 1 to 23), as real data has */
 const MANY_HOLES = Array.from({ length: 23 }, (_, index) => index + 1);

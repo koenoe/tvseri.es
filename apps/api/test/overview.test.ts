@@ -500,6 +500,7 @@ describe('profile overview', () => {
       catchingUp: [],
       comingUp: [],
       datedLater: false,
+      heldLater: [],
       outNow: [],
       paused: [],
       upNext: [],

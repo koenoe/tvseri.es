@@ -3,6 +3,7 @@ import type {
   AlmostDoneItem,
   CatchingUpItem,
   ComingUpItem,
+  HeldLaterItem,
   OutNowItem,
   Overview,
   PausedItem,
@@ -59,10 +60,19 @@ export const datedLater = (
       daysBetweenUtc(todayUtc(now), date) > WINDOW_DAYS,
   );
 
-/** The waiting shows without the returns that became tickets, so no show is in both */
-export const waitingForLater = (waiting: WaitingFor): WaitingFor => ({
+/**
+ * The waiting shows without the returns that became tickets and the shows
+ * with a season waited for (`held`, by series id: a binge ticket or a held
+ * row), so no show is in two places
+ */
+export const waitingForLater = (
+  waiting: WaitingFor,
+  held: ReadonlyMap<number, unknown>,
+): WaitingFor => ({
   ...waiting,
-  items: waiting.items.filter((item) => !returnsSoon(item)),
+  items: waiting.items.filter(
+    (item) => !returnsSoon(item) && !held.has(item.seriesId),
+  ),
 });
 
 const poster = (state: ShowState) =>
@@ -446,6 +456,18 @@ const episodeRelease = (
  * Without its season's episodes (the read failed) the day it was chosen
  * with stands in, its size unknown.
  */
+/**
+ * A held season's binge day: the season's read, else the day it was chosen
+ * with (the read failed); null while not dated
+ */
+const heldDateOf = (
+  state: ShowState,
+  waiting: NonNullable<ShowState['waiting']>,
+) => (state.binge ? state.binge.date : waiting.until);
+
+/** A binge day within Coming up's window: a ticket, not a Later row */
+const inWindow = (daysToGo: number) => daysToGo >= 0 && daysToGo <= WINDOW_DAYS;
+
 const bingeTicket = (
   state: ShowState,
   waiting: NonNullable<ShowState['waiting']>,
@@ -453,10 +475,10 @@ const bingeTicket = (
   now: number,
 ): ComingUpItem | null => {
   const { binge } = state;
-  const date = binge ? binge.date : waiting.until;
+  const date = heldDateOf(state, waiting);
   if (!date) return null;
   const daysToGo = daysBetweenUtc(todayUtc(now), date);
-  if (daysToGo < 0 || daysToGo > WINDOW_DAYS) return null;
+  if (!inWindow(daysToGo)) return null;
   const { first, last } = seasonBounds(state.facts.seasons, waiting.season);
   const moved = movedFrom(waiting, date);
   return {
@@ -520,6 +542,41 @@ export const buildComingUp = (
   }
 
   return tickets.sort((a, b) => a.date.localeCompare(b.date));
+};
+
+/**
+ * The seasons waited for that have no ticket: the binge day past the 30
+ * days, or not dated yet (Later rows). A day already gone has no row: the
+ * season is all out by then, or its date is stale.
+ */
+export const buildHeldLater = (
+  sources: ReadonlyArray<TicketSource>,
+  now: number,
+): HeldLaterItem[] => {
+  const seen = new Set<number>();
+  const today = todayUtc(now);
+  return sources.flatMap(({ state }) => {
+    const { waiting } = state;
+    if (!waiting || isHidden(state) || seen.has(state.facts.id)) return [];
+    const date = heldDateOf(state, waiting);
+    if (date && daysBetweenUtc(today, date) <= WINDOW_DAYS) return [];
+    seen.add(state.facts.id);
+    const premiere = state.facts.seasons.find(
+      (season) => season.seasonNumber === waiting.season,
+    )?.airDate;
+    const starts =
+      premiere && daysBetweenUtc(today, premiere) > 0 ? premiere : null;
+    return [
+      {
+        ...identity(state),
+        count: state.binge ? state.binge.count : null,
+        date: date ?? null,
+        season: waiting.season,
+        since: waiting.at,
+        ...(starts && { starts }),
+      },
+    ];
+  });
 };
 
 /** Air dates (`YYYY-MM-DD`) of shows' next episodes, by series id, read from their seasons */

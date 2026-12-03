@@ -422,6 +422,27 @@ export type TicketWaiting = Readonly<{
   parts?: number;
 }>;
 
+/**
+ * A season waited for that Coming up has no ticket for: its binge day is
+ * past the 30 days or not dated yet. A Later row, placed by date among the
+ * finished shows' returns.
+ */
+export type HeldLaterItem = Readonly<{
+  seriesId: number;
+  title: string;
+  slug: string;
+  posterImage: string;
+  season: number;
+  /** The binge day (`YYYY-MM-DD`); null while not dated: "All out: no date yet" */
+  date: string | null;
+  /** The season's size, "all 8 out"; null without its episodes */
+  count: number | null;
+  /** The season's premiere while it is still to come (`YYYY-MM-DD`): "Starts Jan 15" */
+  starts?: string;
+  /** When the wait was chosen (ms): where the row's line starts */
+  since: number;
+}>;
+
 /** In-progress shows not watched for over 3 months: "Still watching?" */
 export type PausedItem = Readonly<{
   seriesId: number;
@@ -453,6 +474,12 @@ export type Overview = Readonly<{
   datedLater?: boolean;
   /** Most recently watched first */
   paused: ReadonlyArray<PausedItem>;
-  /** The finished shows coming back more than 30 days out or undated (computed once per profile view). Not in `?view=up-next`. */
+  /**
+   * The finished shows coming back more than 30 days out or undated
+   * (computed once per profile view); a show with a season waited for is in
+   * `heldLater` or a ticket instead. Not in `?view=up-next`.
+   */
   waitingFor?: WaitingFor;
+  /** Seasons waited for past Coming up's 30 days, or not dated. Not in `?view=up-next`. */
+  heldLater?: ReadonlyArray<HeldLaterItem>;
 }>;

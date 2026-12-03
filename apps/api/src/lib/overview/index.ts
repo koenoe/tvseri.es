@@ -35,6 +35,7 @@ import {
   buildAlmostDone,
   buildCatchingUp,
   buildComingUp,
+  buildHeldLater,
   buildOutNow,
   buildPaused,
   buildUpNext,
@@ -408,18 +409,16 @@ export const getOverview = async (
     prefs,
     watchlist: [...savedById.keys()],
   });
-  const own = buildComingUp(
-    followed.flatMap((show) => {
-      const state =
-        show.from === 'in-progress'
-          ? trackedById.get(show.seriesId)
-          : show.from === 'watchlist'
-            ? savedById.get(show.seriesId)
-            : finishedWaiting.get(show.seriesId);
-      return state ? [{ onWatchlist: show.from === 'watchlist', state }] : [];
-    }),
-    now,
-  );
+  const sources = followed.flatMap((show) => {
+    const state =
+      show.from === 'in-progress'
+        ? trackedById.get(show.seriesId)
+        : show.from === 'watchlist'
+          ? savedById.get(show.seriesId)
+          : finishedWaiting.get(show.seriesId);
+    return state ? [{ onWatchlist: show.from === 'watchlist', state }] : [];
+  });
+  const own = buildComingUp(sources, now);
   const comingUp = [...own, ...finishedTickets(followed, finishedWaiting)].sort(
     (a, b) => a.date.localeCompare(b.date),
   );
@@ -442,11 +441,13 @@ export const getOverview = async (
     catchingUp: buildCatchingUp(states, now),
     comingUp: tickets,
     datedLater: datedLater(nextDates, now),
+    heldLater: buildHeldLater(sources, now),
     outNow: buildOutNow(states, now),
     paused,
     upNext,
     // Computed here anyway (Coming up's finished shows), so the profile
-    // page needs no second request for it
-    waitingFor: waitingForLater(waiting),
+    // page needs no second request for it. A finished show with a season
+    // waited for is its binge ticket or held row instead: one row a show
+    waitingFor: waitingForLater(waiting, finishedWaiting),
   };
 };

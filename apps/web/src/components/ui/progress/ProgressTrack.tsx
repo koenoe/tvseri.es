@@ -20,6 +20,18 @@ export const TRACK_LOOK = {
   line: 'min-w-20 flex-1 bg-white/12',
   /** A Library poster: across the art's foot */
   poster: 'bg-white/12',
+  /** Coming up's Later row, counting to a day: the row's full width */
+  wait: 'bg-white/12',
+  /** A Later row with no day to count to: the ground fades out */
+  waitUndated:
+    'bg-[linear-gradient(90deg,rgb(255_255_255/0.12)_40%,rgb(255_255_255/0)_100%)]',
+} as const;
+
+/** The fill's colour: what is watched (white), or a Later row's wait (pink, cyan) */
+const FILL_TONES = {
+  cyan: 'bg-cyan',
+  pink: 'bg-pink',
+  white: 'bg-white',
 } as const;
 
 /** The line's box (a placeholder draws it empty) */
@@ -68,12 +80,14 @@ function TrackAired({ at }: Readonly<{ at: number }>) {
   );
 }
 
-/** What is watched, as a width */
-function TrackFill({ at }: Readonly<{ at: number }>) {
+/** What is watched (or how far a wait is), as a width */
+export function TrackFill({
+  at,
+  tone = 'white',
+}: Readonly<{ at: number; tone?: keyof typeof FILL_TONES }>) {
   const style = { width: `${at}%` };
-  return (
-    <i className="absolute inset-y-0 left-0 rounded-2 bg-white" style={style} />
-  );
+  const fill = cn('absolute inset-y-0 left-0 rounded-2', FILL_TONES[tone]);
+  return <i className={fill} style={style} />;
 }
 
 /**

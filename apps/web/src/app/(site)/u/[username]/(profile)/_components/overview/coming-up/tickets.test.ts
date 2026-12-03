@@ -1,4 +1,4 @@
-import type { ComingUpItem } from '@tvseri.es/schemas';
+import type { ComingUpItem, HeldLaterItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { liveComingUp, nothingAhead } from './tickets';
@@ -19,6 +19,17 @@ const item = (over: Partial<ComingUpItem>): ComingUpItem => ({
   ...over,
 });
 
+const HELD: HeldLaterItem = {
+  count: 10,
+  date: '2027-02-01',
+  posterImage: '',
+  season: 4,
+  seriesId: 7,
+  since: 1,
+  slug: 'x',
+  title: 'Tulsa King',
+};
+
 describe('nothingAhead', () => {
   const waiting = {
     items: [
@@ -35,20 +46,30 @@ describe('nothingAhead', () => {
   const none = { items: [] };
 
   it('is nothing ahead only with no ticket, no later date and no show waiting', () => {
-    expect(nothingAhead({ comingUp: [], datedLater: false }, none)).toBe(true);
+    expect(nothingAhead({ comingUp: [], datedLater: false }, none, [])).toBe(
+      true,
+    );
   });
 
   it('is something ahead when only a date past the 30 days is on the calendar', () => {
-    expect(nothingAhead({ comingUp: [], datedLater: true }, none)).toBe(false);
+    expect(nothingAhead({ comingUp: [], datedLater: true }, none, [])).toBe(
+      false,
+    );
   });
 
   it('is something ahead with a ticket or a show waiting for a date', () => {
     expect(
-      nothingAhead({ comingUp: [item({})], datedLater: false }, none),
+      nothingAhead({ comingUp: [item({})], datedLater: false }, none, []),
     ).toBe(false);
-    expect(nothingAhead({ comingUp: [], datedLater: false }, waiting)).toBe(
+    expect(nothingAhead({ comingUp: [], datedLater: false }, waiting, [])).toBe(
       false,
     );
+  });
+
+  it('is something ahead with a season waited for past the 30 days', () => {
+    expect(
+      nothingAhead({ comingUp: [], datedLater: false }, none, [HELD]),
+    ).toBe(false);
   });
 });
 
@@ -68,9 +89,9 @@ describe('liveComingUp: B in this tab', () => {
   const other = item({ date: '2026-12-06', daysToGo: 4, seriesId: 2 });
 
   it('swaps the weekly ticket for the binge day’s, in date order', () => {
-    const live = liveComingUp([weekly, other], TODAY, (id) =>
+    const live = liveComingUp([weekly, other], [], TODAY, (id) =>
       id === 7 ? { binge: BINGE, held: WAIT } : null,
-    );
+    ).tickets;
     expect(live.map((ticket) => [ticket.seriesId, ticket.date])).toEqual([
       [2, '2026-12-06'],
       [7, '2026-12-18'],
@@ -83,22 +104,54 @@ describe('liveComingUp: B in this tab', () => {
     });
   });
 
-  it('drops it while the binge day is past 30 days or not dated', () => {
+  it('moves it to Later while the binge day is past 30 days or not dated', () => {
     const far = { ...BINGE, date: '2027-02-01' };
     expect(
-      liveComingUp([weekly], TODAY, () => ({ binge: far, held: WAIT })),
-    ).toEqual([]);
+      liveComingUp([weekly], [], TODAY, () => ({ binge: far, held: WAIT })),
+    ).toEqual({
+      held: [
+        {
+          count: 10,
+          date: '2027-02-01',
+          posterImage: '',
+          season: 4,
+          seriesId: 7,
+          since: 1,
+          slug: 'x',
+          title: 'Tulsa King',
+        },
+      ],
+      tickets: [],
+    });
     const undated = { ...BINGE, date: null };
     expect(
-      liveComingUp([weekly], TODAY, () => ({ binge: undated, held: WAIT })),
-    ).toEqual([]);
+      liveComingUp([weekly], [], TODAY, () => ({ binge: undated, held: WAIT })),
+    ).toMatchObject({ held: [{ date: null, seriesId: 7 }], tickets: [] });
   });
 
-  it('keeps the server’s tickets as they are without a wait made here', () => {
-    expect(liveComingUp([weekly, other], TODAY, () => null)).toEqual([
-      weekly,
-      other,
-    ]);
+  it('a premiere held with no end date starts on the ticket’s day', () => {
+    const premiere = item({ date: '2027-01-07', daysToGo: 36, seriesId: 7 });
+    const undated = { ...BINGE, date: null, season: 3 };
+    const { held } = liveComingUp([premiere], [], TODAY, () => ({
+      binge: undated,
+      held: { ...WAIT, season: 3 },
+    }));
+    expect(held).toMatchObject([{ season: 3, starts: '2027-01-07' }]);
+  });
+
+  it('keeps the server’s rows as they are without a wait made here', () => {
+    const tickets = [weekly, other];
+    const held = [HELD];
+    const live = liveComingUp(tickets, held, TODAY, () => null);
+    expect(live.tickets).toBe(tickets);
+    expect(live.held).toBe(held);
+  });
+
+  it('a held row the tab stopped waiting for leaves (B again, Undo)', () => {
+    expect(
+      liveComingUp([], [HELD], TODAY, () => ({ binge: BINGE, held: null }))
+        .held,
+    ).toEqual([]);
   });
 
   it('a waiting ticket the tab stopped waiting for leaves (B again)', () => {
@@ -109,7 +162,8 @@ describe('liveComingUp: B in this tab', () => {
       waiting: { count: 10 },
     };
     expect(
-      liveComingUp([waiting], TODAY, () => ({ binge: BINGE, held: null })),
+      liveComingUp([waiting], [], TODAY, () => ({ binge: BINGE, held: null }))
+        .tickets,
     ).toEqual([]);
   });
 });

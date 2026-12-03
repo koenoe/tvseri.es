@@ -25,6 +25,8 @@ type FakeShow = Readonly<{
    */
   numberedOn?: boolean;
   extra?: Record<string, unknown>;
+  /** The first regular season's number (TMDB numbers some by year: 2014) */
+  firstSeason?: number;
 }>;
 
 const addDays = (date: string, days: number) =>
@@ -58,6 +60,7 @@ const episodesOf = (
  */
 export const fakeShow = ({
   extra,
+  firstSeason = 1,
   id,
   name = `Show ${id}`,
   numberedOn = false,
@@ -67,13 +70,13 @@ export const fakeShow = ({
 }: FakeShow) => {
   const all = [
     ...(specials ? [[0, specials] as const] : []),
-    ...seasons.map((season, index) => [index + 1, season] as const),
+    ...seasons.map((season, index) => [firstSeason + index, season] as const),
   ];
   const firstOf = (seasonNumber: number) =>
     numberedOn && seasonNumber > 0
       ? 1 +
         seasons
-          .slice(0, seasonNumber - 1)
+          .slice(0, seasonNumber - firstSeason)
           .reduce((sum, season) => sum + season.episodes, 0)
       : 1;
   const lastAired = [...seasons.entries()]
@@ -92,12 +95,12 @@ export const fakeShow = ({
             ((lastAired[1].aired ?? lastAired[1].episodes) - 1) * 7,
           ),
           episode_number:
-            firstOf(lastAired[0] + 1) +
+            firstOf(firstSeason + lastAired[0]) +
             (lastAired[1].aired ?? lastAired[1].episodes) -
             1,
           id: 1,
           name: 'Last',
-          season_number: lastAired[0] + 1,
+          season_number: firstSeason + lastAired[0],
         }
       : null,
     name,

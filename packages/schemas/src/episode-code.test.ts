@@ -4,11 +4,21 @@ import { describe, expect, it } from 'vitest';
 import {
   compareEpisodes,
   episodeCode,
+  MAX_SEASON_NUMBER,
   parseEpisodeCode,
   seasonCode,
   shortCode,
 } from './episode-code';
+import {
+  EpisodeRefSchema,
+  MarkScopeInputSchema,
+  UnmarkScopeInputSchema,
+} from './marking';
 import { EpisodeCodeSchema } from './series-prefs';
+import {
+  DeleteWatchedItemBatchSchema,
+  EpisodeForWatchedSchema,
+} from './watched';
 
 describe('shortCode', () => {
   it('is the episode part on its own', () => {
@@ -69,11 +79,54 @@ describe('episode codes as storage keys', () => {
     'S02E05x',
     'S-1E05',
     'S1.5E05',
-    'S1234E05',
+    'S12345E05',
     'S02E12345',
   ])('refuses %j', (input) => {
     expect(v.safeParse(EpisodeCodeSchema, input).success).toBe(false);
     expect(parseEpisodeCode(input)).toBeNull();
+  });
+});
+
+// TMDB numbers some shows' seasons by year (`/tv/82346/season/2014`)
+describe('a season numbered by year', () => {
+  const ref = { episodeNumber: 1, seasonNumber: 2014 };
+
+  it('has a code that parses back', () => {
+    expect(episodeCode(ref)).toBe('S2014E01');
+    expect(parseEpisodeCode('S2014E01')).toEqual(ref);
+    expect(v.parse(EpisodeCodeSchema, 's2014e1')).toBe('S2014E01');
+  });
+
+  it('is taken by every marking and watched input, up to four digits', () => {
+    const tvSeries = { id: 1, posterPath: '', slug: 's', title: 'S' };
+    const episode = {
+      airDate: '2014-01-01',
+      episodeNumber: 1,
+      runtime: 30,
+      seasonNumber: 2014,
+      stillPath: null,
+      title: 'E',
+    };
+    const inputs = (seasonNumber: number) => [
+      v.safeParse(EpisodeRefSchema, { ...ref, seasonNumber }),
+      v.safeParse(MarkScopeInputSchema, {
+        seasonNumber,
+        seriesId: 1,
+        when: { kind: 'now' },
+      }),
+      v.safeParse(UnmarkScopeInputSchema, { seasonNumber, seriesId: 1 }),
+      v.safeParse(EpisodeForWatchedSchema, { ...episode, seasonNumber }),
+      v.safeParse(DeleteWatchedItemBatchSchema, [
+        { episodeNumber: 1, seasonNumber, tvSeries, userId: 'u' },
+      ]),
+    ];
+
+    expect(inputs(2014).map((result) => result.success)).toEqual(
+      Array(5).fill(true),
+    );
+    expect(
+      inputs(MAX_SEASON_NUMBER + 1).map((result) => result.success),
+    ).toEqual(Array(5).fill(false));
   });
 });
 

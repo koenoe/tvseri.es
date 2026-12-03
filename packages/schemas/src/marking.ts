@@ -2,6 +2,7 @@ import * as v from 'valibot';
 
 import { ConnectionServiceSchema } from './connection-service';
 import { NotThisShowSchema } from './connections';
+import { MAX_SEASON_NUMBER } from './episode-code';
 import { PositiveIdSchema } from './positive-id';
 import { ImportIdSchema, WatchSourceSchema } from './watch-source';
 import {
@@ -24,7 +25,7 @@ export const MAX_EPISODES_PER_MARK_ACTION = 2000;
 
 export const EpisodeRefSchema = v.object({
   episodeNumber: count(9999),
-  seasonNumber: count(999),
+  seasonNumber: count(MAX_SEASON_NUMBER),
 });
 
 export type EpisodeRef = Readonly<v.InferOutput<typeof EpisodeRefSchema>>;
@@ -106,7 +107,7 @@ export const UnmarkEpisodesInputSchema = v.object({
 
 /** Mark every not-yet-watched aired episode of a season (or of the show). */
 export const MarkScopeInputSchema = v.object({
-  seasonNumber: v.optional(count(999)),
+  seasonNumber: v.optional(count(MAX_SEASON_NUMBER)),
   seriesId: PositiveIdSchema,
   when: v.variant('kind', [
     v.object({ kind: v.literal('now') }),
@@ -116,7 +117,7 @@ export const MarkScopeInputSchema = v.object({
 });
 
 export const UnmarkScopeInputSchema = v.object({
-  seasonNumber: v.optional(count(999)),
+  seasonNumber: v.optional(count(MAX_SEASON_NUMBER)),
   seriesId: PositiveIdSchema,
 });
 

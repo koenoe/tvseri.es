@@ -20,7 +20,7 @@ describe('GET /api/series/:id/season/:season', () => {
   it.each([
     ['abc', '1'],
     ['0', '1'],
-    ['136315', '1000'],
+    ['136315', '10000'],
     ['136315', '-1'],
     ['136315', '1a'],
   ])('404s invalid params (%s, %s) without a call', async (id, season) => {
@@ -28,6 +28,15 @@ describe('GET /api/series/:id/season/:season', () => {
 
     expect(res.status).toBe(404);
     expect(loadSeason).not.toHaveBeenCalled();
+  });
+
+  // TMDB numbers some shows' seasons by year
+  it('asks for a season numbered by year', async () => {
+    vi.mocked(loadSeason).mockResolvedValue(null);
+
+    await get('82346', '2014');
+
+    expect(loadSeason).toHaveBeenCalledWith(82346, 2014);
   });
 
   it('404s an unknown season, kept short on the CDN', async () => {

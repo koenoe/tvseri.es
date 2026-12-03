@@ -29,8 +29,14 @@ export const compareEpisodes = (
   b: Readonly<{ episodeNumber: number; seasonNumber: number }>,
 ) => a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber;
 
-/** What `EpisodeCodeSchema` accepts: `S02E05`, `s2e5`, `S002E005` */
-export const EPISODE_CODE_PATTERN = /^S(\d{1,3})E(\d{1,4})$/i;
+/**
+ * The highest season number taken anywhere (four digits): TMDB numbers some
+ * shows' seasons by year (`/tv/82346/season/2014`)
+ */
+export const MAX_SEASON_NUMBER = 9999;
+
+/** What `EpisodeCodeSchema` accepts: `S02E05`, `s2e5`, `S002E005`, `S2014E01` */
+export const EPISODE_CODE_PATTERN = /^S(\d{1,4})E(\d{1,4})$/i;
 
 /** `S02E05` → season 2, episode 5; null for anything else */
 export const parseEpisodeCode = (

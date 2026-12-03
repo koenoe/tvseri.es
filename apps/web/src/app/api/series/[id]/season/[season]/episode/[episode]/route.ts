@@ -9,7 +9,8 @@ import {
   loadSeriesCredits,
 } from '@/lib/series/loaders';
 
-const SEASON = /^\d{1,3}$/;
+// Four digits: TMDB numbers some shows' seasons by year
+const SEASON = /^\d{1,4}$/;
 const EPISODE = /^\d{1,4}$/;
 
 /**

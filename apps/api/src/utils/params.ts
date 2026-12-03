@@ -1,4 +1,8 @@
-import { CountryCodeSchema, idListSchema } from '@tvseri.es/schemas';
+import {
+  CountryCodeSchema,
+  idListSchema,
+  MAX_SEASON_NUMBER,
+} from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
 /** A positive integer id in a path segment (TMDB ids), as a number */
@@ -66,7 +70,7 @@ const numberParam = (max: number) =>
 /** `/series/:id/season/:season` */
 export const SeasonParamSchema = v.object({
   ...IdParamSchema.entries,
-  season: numberParam(999),
+  season: numberParam(MAX_SEASON_NUMBER),
 });
 
 /** `/series/:id/season/:season/episode/:episode` */
@@ -83,7 +87,7 @@ export const MarkSeriesParamSchema = v.object({ 'series-id': NumericIdSchema });
 
 export const MarkSeasonParamSchema = v.object({
   ...MarkSeriesParamSchema.entries,
-  season: numberParam(999),
+  season: numberParam(MAX_SEASON_NUMBER),
 });
 const MAX_IDS = 50;
 

@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 
+import { MAX_SEASON_NUMBER } from './episode-code';
 import { PositiveIdSchema } from './positive-id';
 import { WatchProviderBodySchema } from './watch-provider';
 import { ImportIdSchema, isSyncTag, WatchSourceSchema } from './watch-source';
@@ -30,7 +31,7 @@ export const EpisodeForWatchedSchema = v.object({
   episodeNumber: count(9999),
   // Minutes; the longest TV specials run a few hours
   runtime: count(MAX_EPISODE_RUNTIME),
-  seasonNumber: count(999),
+  seasonNumber: count(MAX_SEASON_NUMBER),
   stillPath: v.nullable(boundedString(200)),
   title: boundedString(1000),
 });
@@ -186,7 +187,7 @@ export const DeleteWatchedItemBatchSchema = v.pipe(
   v.array(
     v.object({
       episodeNumber: count(9999),
-      seasonNumber: count(999),
+      seasonNumber: count(MAX_SEASON_NUMBER),
       tvSeries: TvSeriesForWatchedSchema,
       userId: boundedString(64),
     }),

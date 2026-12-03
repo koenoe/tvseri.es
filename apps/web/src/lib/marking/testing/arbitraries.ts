@@ -1,6 +1,7 @@
 import {
   CONNECTION_SERVICES,
   episodeCode,
+  MAX_SEASON_NUMBER,
   MIN_WATCHED_AT,
   syncTagPrefix,
   WATCH_SOURCES,
@@ -41,7 +42,7 @@ export const storedItem: fc.Arbitrary<
     episodeNumber: fc.integer({ max: 9999, min: 0 }),
     importId,
     runtime: fc.integer({ max: 3000, min: 0 }),
-    seasonNumber: fc.integer({ max: 999, min: 0 }),
+    seasonNumber: fc.integer({ max: MAX_SEASON_NUMBER, min: 0 }),
     source: fc.constantFrom(...WATCH_SOURCES),
     watchedAt,
     watchProviderName: fc.oneof(

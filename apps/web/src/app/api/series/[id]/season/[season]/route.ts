@@ -3,7 +3,8 @@ import { isTmdbId } from '@/app/api/handlers';
 import { loadSeason } from '@/lib/series/loaders';
 import { toShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
 
-const SEASON = /^\d{1,3}$/;
+// Four digits: TMDB numbers some shows' seasons by year
+const SEASON = /^\d{1,4}$/;
 
 /**
  * A season's episodes for the show page's client parts (season select, the

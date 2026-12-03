@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
+import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -56,10 +57,10 @@ describe('/user/:id/watched/count uses the validated query', () => {
 describe('mark routes: series and season numbers', () => {
   const marks = [
     ['POST', '/series/0'],
-    ['POST', '/series/1/season/1000'],
+    ['POST', '/series/1/season/10000'],
     ['POST', '/series/1/season/99999999999999999999'],
     ['DELETE', '/series/12345678901'],
-    ['DELETE', '/series/1/season/1000'],
+    ['DELETE', '/series/1/season/10000'],
   ] as const;
 
   it('rejects a number out of range before asking TMDB or the database', async () => {
@@ -77,13 +78,62 @@ describe('mark routes: series and season numbers', () => {
   });
 });
 
+describe('mark routes: a season numbered by year', () => {
+  it('marks it, reads it back and unmarks it', async () => {
+    seedUser();
+    fakeShow({
+      firstSeason: 2014,
+      id: 82346,
+      seasons: [{ airDate: '2014-01-06', episodes: 2 }],
+    });
+    const path = `/user/${USER_ID}/watched/series/82346`;
+
+    const marked = await request(`${path}/season/2014`, {
+      as: USER_ID,
+      body: { watchProvider: null },
+      method: 'POST',
+    });
+    const read = (await (await request(path, { as: USER_ID })).json()) as
+      | ReadonlyArray<Readonly<{ episodeNumber: number; seasonNumber: number }>>
+      | Readonly<{ items: ReadonlyArray<unknown> }>;
+    const unmarked = await request(`${path}/season/2014`, {
+      as: USER_ID,
+      method: 'DELETE',
+    });
+
+    expect(marked.status).toBe(201);
+    expect(read).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ episodeNumber: 1, seasonNumber: 2014 }),
+        expect.objectContaining({ episodeNumber: 2, seasonNumber: 2014 }),
+      ]),
+    );
+    expect(unmarked.status).toBe(200);
+    expect(db.dump('Watched')).toEqual([]);
+  });
+
+  it('passes validation (the show has no such season here: 404, not 400)', async () => {
+    seedUser();
+    for (const method of ['POST', 'DELETE'] as const) {
+      const response = await request(
+        `/user/${USER_ID}/watched/series/1/season/2014`,
+        {
+          as: USER_ID,
+          body: method === 'POST' ? { watchProvider: null } : undefined,
+          method,
+        },
+      );
+      expect([method, response.status]).toEqual([method, 404]);
+    }
+  });
+});
+
 describe('catalogue path params', () => {
   it('rejects ids and numbers out of range before asking TMDB', async () => {
     const paths = [
       '/series/12345678901',
       '/series/0',
       '/series/1/season/10000',
-      '/series/1/season/1000',
       '/series/1/season/1/episode/99999',
       '/series/1/season/123456/ratings',
       '/discover/landing/genre/a-slug-that-is-much-longer-than-forty-chars/facts',
@@ -94,6 +144,35 @@ describe('catalogue path params', () => {
       expect([path, response.status]).toEqual([path, 400]);
       expect(requestedUrls()).toEqual([]);
     }
+  });
+
+  // TMDB numbers some shows' seasons by year: the show page's episodes
+  // asked for /series/82346/season/2014 and got a 400
+  it('serves a season numbered by year', async () => {
+    const episode = {
+      air_date: '2014-01-06',
+      episode_number: 1,
+      id: 1,
+      name: 'One',
+      season_number: 2014,
+    };
+    onTmdb('/tv/82346/season/2014', {
+      air_date: '2014-01-06',
+      episodes: [episode],
+      id: 1,
+      name: '2014',
+      season_number: 2014,
+    });
+    onTmdb('/tv/82346/season/2014/episode/1', episode);
+
+    const season = await request('/series/82346/season/2014');
+    const episodeResponse = await request(
+      '/series/82346/season/2014/episode/1',
+    );
+
+    expect(season.status).toBe(200);
+    expect(await season.json()).toMatchObject({ seasonNumber: 2014 });
+    expect(episodeResponse.status).toBe(200);
   });
 
   it('never routes a season that is not digits to TMDB', async () => {

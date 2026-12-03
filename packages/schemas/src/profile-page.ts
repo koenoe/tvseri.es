@@ -423,9 +423,9 @@ export type TicketWaiting = Readonly<{
 }>;
 
 /**
- * A season waited for that Coming up has no ticket for: its binge day is
- * past the 30 days or not dated yet. A Later row, placed by date among the
- * finished shows' returns.
+ * A season waited for whose binge day is past Coming up's 30 days: a Later
+ * row, placed by date among the finished shows' returns (a wait with no
+ * binge day yet has none)
  */
 export type HeldLaterItem = Readonly<{
   seriesId: number;
@@ -433,8 +433,8 @@ export type HeldLaterItem = Readonly<{
   slug: string;
   posterImage: string;
   season: number;
-  /** The binge day (`YYYY-MM-DD`); null while not dated: "All out: no date yet" */
-  date: string | null;
+  /** The binge day (`YYYY-MM-DD`) */
+  date: string;
   /** The season's size, "all 8 out"; null without its episodes */
   count: number | null;
   /** The season's premiere while it is still to come (`YYYY-MM-DD`): "Starts Jan 15" */
@@ -480,6 +480,6 @@ export type Overview = Readonly<{
    * `heldLater` or a ticket instead. Not in `?view=up-next`.
    */
   waitingFor?: WaitingFor;
-  /** Seasons waited for past Coming up's 30 days, or not dated. Not in `?view=up-next`. */
+  /** Seasons waited for whose binge day is past Coming up's 30 days. Not in `?view=up-next`. */
   heldLater?: ReadonlyArray<HeldLaterItem>;
 }>;

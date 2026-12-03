@@ -44,12 +44,9 @@ export function backText(binge: Binge, moved: string | undefined): string {
     : `Back in Up next ${day}`;
 }
 
-/** A season whose last episode isn't dated yet */
-export const NO_END_DATE = 'All out: no date yet';
-
 /** B's reason before it is pressed */
 export const waitOffer = (binge: Binge) =>
-  allOutText(binge) ?? `${NO_END_DATE} · back when the last one airs`;
+  allOutText(binge) ?? 'All out: no date yet · back when the last one airs';
 
 /**
  * A Later row's held season: "Waiting · all 8 out Mar 5, 2027" (the year

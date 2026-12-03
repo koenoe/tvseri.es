@@ -86,7 +86,7 @@ const BACK: WaitingForItem = {
 };
 const HELD: HeldLaterItem = {
   count: 15,
-  date: null,
+  date: '2027-01-10',
   posterImage: '',
   season: 3,
   seriesId: 2,

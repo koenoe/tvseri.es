@@ -47,11 +47,10 @@ function Fact({
 /**
  * A Later row: a finished show coming back (pink) or a season waited for
  * (cyan), past Coming up's 30 days. The 4px line runs to the day the row
- * counts to, filled to today; with no day it fades out. Fixed lines (24,
+ * counts to, filled to today. Fixed lines (24,
  * 4, 20px), so the row keeps one height whatever its words.
  */
 export default function LaterRow({ row }: Readonly<{ row: Row }>) {
-  const look = row.dated ? TRACK_LOOK.wait : TRACK_LOOK.waitUndated;
   const leadClass = cn('max-w-full', TONES[row.tone]);
   const href = showPath(row.seriesId, row.slug);
   return (
@@ -75,9 +74,9 @@ export default function LaterRow({ row }: Readonly<{ row: Row }>) {
           >
             {row.title}
           </span>
-          {row.toGo ? <span className={TO_GO_WIDE}>{row.toGo}</span> : null}
+          <span className={TO_GO_WIDE}>{row.toGo}</span>
         </span>
-        <Track label={row.label} look={look}>
+        <Track label={row.label} look={TRACK_LOOK.wait}>
           <TrackFill at={row.at} tone={row.tone} />
         </Track>
         {/* one line: what it counts to stays whole at the left; what
@@ -86,7 +85,7 @@ export default function LaterRow({ row }: Readonly<{ row: Row }>) {
             has its line to itself and "44 days to go" joins this one */}
         <span className="flex h-5 flex-wrap content-start justify-between gap-x-2.5 gap-y-8 overflow-clip whitespace-nowrap text-caption text-white/60">
           <Fact className={leadClass} fact={row.lead} />
-          {row.toGo ? <span className={TO_GO_PHONE}>{row.toGo}</span> : null}
+          <span className={TO_GO_PHONE}>{row.toGo}</span>
           {row.aside ? <Fact fact={row.aside} /> : null}
         </span>
       </span>

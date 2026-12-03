@@ -545,9 +545,10 @@ export const buildComingUp = (
 };
 
 /**
- * The seasons waited for that have no ticket: the binge day past the 30
- * days, or not dated yet (Later rows). A day already gone has no row: the
- * season is all out by then, or its date is stale.
+ * The seasons waited for whose binge day is past the 30 days (Later rows).
+ * A wait with no binge day yet has no row, as a finished show has none
+ * without its return date; a day already gone has none either: the season
+ * is all out by then, or its date is stale.
  */
 export const buildHeldLater = (
   sources: ReadonlyArray<TicketSource>,
@@ -559,7 +560,7 @@ export const buildHeldLater = (
     const { waiting } = state;
     if (!waiting || isHidden(state) || seen.has(state.facts.id)) return [];
     const date = heldDateOf(state, waiting);
-    if (date && daysBetweenUtc(today, date) <= WINDOW_DAYS) return [];
+    if (!date || daysBetweenUtc(today, date) <= WINDOW_DAYS) return [];
     seen.add(state.facts.id);
     const premiere = state.facts.seasons.find(
       (season) => season.seasonNumber === waiting.season,
@@ -570,7 +571,7 @@ export const buildHeldLater = (
       {
         ...identity(state),
         count: state.binge ? state.binge.count : null,
-        date: date ?? null,
+        date,
         season: waiting.season,
         since: waiting.at,
         ...(starts && { starts }),

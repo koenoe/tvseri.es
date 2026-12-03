@@ -22,9 +22,6 @@ export const TRACK_LOOK = {
   poster: 'bg-white/12',
   /** Coming up's Later row, counting to a day: the row's full width */
   wait: 'bg-white/12',
-  /** A Later row with no day to count to: the ground fades out */
-  waitUndated:
-    'bg-[linear-gradient(90deg,rgb(255_255_255/0.12)_40%,rgb(255_255_255/0)_100%)]',
 } as const;
 
 /** The fill's colour: what is watched (white), or a Later row's wait (pink, cyan) */

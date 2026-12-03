@@ -60,7 +60,8 @@ const bingeTicket = (
 
 /**
  * The held season's Later row, from the ticket it replaces: its binge day
- * past the window or not dated (a premiere still to come starts that day)
+ * past the window (a premiere still to come starts that day). Not dated
+ * yet, no row, as on the server
  */
 const heldRow = (
   ticket: ComingUpItem,
@@ -68,7 +69,7 @@ const heldRow = (
   held: WaitSeason,
   today: string,
 ): HeldLaterItem | null => {
-  if (binge.date && daysBetweenUtc(today, binge.date) < 0) return null;
+  if (!binge.date || daysBetweenUtc(today, binge.date) < 0) return null;
   const starts =
     ticket.kind === 'season-premiere' && daysBetweenUtc(today, ticket.date) > 0
       ? ticket.date

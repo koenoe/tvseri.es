@@ -104,7 +104,7 @@ describe('liveComingUp: B in this tab', () => {
     });
   });
 
-  it('moves it to Later while the binge day is past 30 days or not dated', () => {
+  it('moves it to Later while the binge day is past 30 days', () => {
     const far = { ...BINGE, date: '2027-02-01' };
     expect(
       liveComingUp([weekly], [], TODAY, () => ({ binge: far, held: WAIT })),
@@ -123,20 +123,25 @@ describe('liveComingUp: B in this tab', () => {
       ],
       tickets: [],
     });
+  });
+
+  it('adds no Later row while the binge day is not dated: the ticket just goes', () => {
     const undated = { ...BINGE, date: null };
     expect(
       liveComingUp([weekly], [], TODAY, () => ({ binge: undated, held: WAIT })),
-    ).toMatchObject({ held: [{ date: null, seriesId: 7 }], tickets: [] });
+    ).toEqual({ held: [], tickets: [] });
   });
 
-  it('a premiere held with no end date starts on the ticket’s day', () => {
+  it('a held premiere past the window says when it starts', () => {
     const premiere = item({ date: '2027-01-07', daysToGo: 36, seriesId: 7 });
-    const undated = { ...BINGE, date: null, season: 3 };
+    const far = { ...BINGE, date: '2027-03-11', season: 3 };
     const { held } = liveComingUp([premiere], [], TODAY, () => ({
-      binge: undated,
+      binge: far,
       held: { ...WAIT, season: 3 },
     }));
-    expect(held).toMatchObject([{ season: 3, starts: '2027-01-07' }]);
+    expect(held).toMatchObject([
+      { date: '2027-03-11', season: 3, starts: '2027-01-07' },
+    ]);
   });
 
   it('keeps the server’s rows as they are without a wait made here', () => {

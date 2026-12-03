@@ -55,32 +55,6 @@ describe('laterRows', () => {
     });
   });
 
-  it('a held season with no end date counts to its premiere', () => {
-    const pitt = held({
-      count: 15,
-      date: null,
-      season: 3,
-      starts: '2027-01-07',
-      title: 'The Pitt',
-    });
-    const [row] = laterRows([], [pitt], NOW);
-    expect(row).toMatchObject({
-      aside: { glyph: true, text: 'All out: no date yet' },
-      lead: { glyph: false, text: 'S03 · starts Jan 7, 2027' },
-      toGo: '36 days to go',
-    });
-  });
-
-  it('a held season airing with no end date has nothing to count to', () => {
-    const [row] = laterRows([], [held({ date: null, starts: undefined })], NOW);
-    expect(row).toMatchObject({
-      aside: null,
-      dated: false,
-      lead: { glyph: true, text: 'All out: no date yet' },
-      toGo: null,
-    });
-  });
-
   it('the line runs from finishing (or choosing to wait) to the day it counts to, filled to today', () => {
     const since = Date.parse('2026-11-02T12:00:00Z');
     const [row] = laterRows(
@@ -92,7 +66,7 @@ describe('laterRows', () => {
     expect(row?.at).toBeCloseTo(50, 0);
   });
 
-  it('finished and held rows by date, the undated last; a show once', () => {
+  it('finished and held rows by date; a show once', () => {
     const rows = laterRows(
       [
         finished({ nextDate: '2027-02-01', seriesId: 2 }),
@@ -100,7 +74,7 @@ describe('laterRows', () => {
         finished({ seriesId: 5, state: 'renewed' }),
       ],
       [
-        held({ date: null, seriesId: 4, starts: undefined }),
+        held({ date: '2027-03-01', seriesId: 4, starts: undefined }),
         held({ date: '2027-01-20', seriesId: 1, starts: undefined }),
       ],
       NOW,

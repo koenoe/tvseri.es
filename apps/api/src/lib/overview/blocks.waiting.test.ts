@@ -137,7 +137,7 @@ describe('Wait for the full season', () => {
     ).toEqual([]);
   });
 
-  it('joins Later while the binge day is past 30 days or not dated yet, from the day it was chosen', () => {
+  it('joins Later while the binge day is past 30 days, from the day it was chosen; not dated yet, no row', () => {
     const source = (binge: { count: number; date: string | null }) => [
       { onWatchlist: false, state: { ...waitingState(), binge } },
     ];
@@ -153,9 +153,8 @@ describe('Wait for the full season', () => {
         title: 'Show',
       },
     ]);
-    expect(buildHeldLater(source({ count: 10, date: null }), NOW)).toEqual([
-      expect.objectContaining({ count: 10, date: null, season: 3 }),
-    ]);
+    // a finished show is a row only with its return date: so is a wait
+    expect(buildHeldLater(source({ count: 10, date: null }), NOW)).toEqual([]);
     // within the 30 days it is a ticket instead
     expect(buildHeldLater(source(BINGE), NOW)).toEqual([]);
   });
@@ -173,10 +172,10 @@ describe('Wait for the full season', () => {
     });
     const held = {
       ...state({ facts: announced, prefs: waitFor(3, null), watched: onS3 }),
-      binge: { count: 10, date: null },
+      binge: { count: 10, date: day(99) },
     };
     expect(buildHeldLater([{ onWatchlist: true, state: held }], NOW)).toEqual([
-      expect.objectContaining({ date: null, starts: day(36) }),
+      expect.objectContaining({ date: day(99), starts: day(36) }),
     ]);
   });
 

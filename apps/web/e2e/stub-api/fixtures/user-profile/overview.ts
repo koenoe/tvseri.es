@@ -273,8 +273,7 @@ export const alexWaitingFor = (): WaitingFor => ({
 
 /**
  * alex's seasons waited for past Coming up's 30 days (Later rows): one
- * all out in 93 days that starts in 44, one with no end date that starts
- * in 36
+ * all out in 93 days that starts in 44, one all out in 64 that starts in 36
  */
 export const alexHeldLater = (): ReadonlyArray<HeldLaterItem> => [
   {
@@ -288,7 +287,7 @@ export const alexHeldLater = (): ReadonlyArray<HeldLaterItem> => [
   {
     ...identity('frieren'),
     count: 15,
-    date: null,
+    date: day(64),
     season: 3,
     since: daysAgo(20),
     starts: day(36),

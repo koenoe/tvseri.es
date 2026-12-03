@@ -85,10 +85,16 @@ for (const viewport of VIEWPORTS) {
  * it is reserved by its hint. alex's circle has Harbour Lights; nina's hint
  * says The Bear but her circle can't be read (no snapshot yet): the row's
  * box stays blank, hairline and all, for the load.
+ *
+ * The Bear waits for its own shell (`shellText`): React streams that shell's
+ * content after the route's generic one and reveals it at least 300ms after
+ * the first paint, so without the wait a slow runner measured the generic
+ * show's boxes (CI run 47069625195). Harbour Lights is the median show the
+ * generic shell is drawn for, so either shell has its boxes.
  */
-for (const [viewer, path, library, circle, read] of [
-  ['alex', '/900004/harbour-lights', [136315], [900004], true],
-  ['nina', '/136315/the-bear', [7], [136315], false],
+for (const [viewer, path, library, circle, read, shellText] of [
+  ['alex', '/900004/harbour-lights', [136315], [900004], true, undefined],
+  ['nina', '/136315/the-bear', [7], [136315], false, BEAR_SHELL_TEXT],
 ] as const) {
   test(`a show the viewer has not tracked: the prompt has its space, Your circle its row in it (${viewer}, phone)`, async ({
     baseURL,
@@ -107,6 +113,7 @@ for (const [viewer, path, library, circle, read] of [
         expect(
           page.locator('[data-placeholder="progress"]').first(),
         ).toBeAttached(),
+      shellText,
       shot: `show-${viewer}-card-phone`,
     });
     console.log(parityTable(parity, `phone ${viewer} card`));

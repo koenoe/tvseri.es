@@ -33,8 +33,27 @@ const partOf = (index: number) => {
   return month <= 4 ? 'early ' : month <= 8 ? 'mid-' : 'late ';
 };
 
+/**
+ * How a place writes the words: on screen short months and "2027–28" (it
+ * fits a tile's line); for a screen reader months in full and "2027 or 2028"
+ */
+type Wording = Readonly<{
+  months: ReadonlyArray<string>;
+  years: (first: number, second: number) => string;
+}>;
+
+const WRITTEN: Wording = {
+  months: SHORT_MONTHS,
+  years: (first, second) => `${first}–${String(second).slice(-2)}`,
+};
+
+const SPOKEN: Wording = {
+  months: MONTH_NAMES,
+  years: (first, second) => `${first} or ${second}`,
+};
+
 /** Low: the year, or the two years holding most of the window */
-const yearsOf = ({ window }: ReturnEstimate) => {
+const yearsOf = ({ window }: ReturnEstimate, wording: Wording) => {
   const from = monthIndexOf(window.from);
   const to = monthIndexOf(window.to);
   const first = yearOf(from);
@@ -50,29 +69,26 @@ const yearsOf = ({ window }: ReturnEstimate) => {
       best = year;
     }
   }
-  return `${best} or ${best + 1}`;
+  return wording.years(best, best + 1);
 };
 
 /** High: the month; Medium: early, mid- or late year; Low: the year or two */
-const wordsOf = (
-  estimate: ReturnEstimate,
-  months: ReadonlyArray<string>,
-): string => {
+const wordsOf = (estimate: ReturnEstimate, wording: Wording): string => {
   if (estimate.late) return 'later than usual';
   const middle = middleOf(estimate);
   switch (estimate.confidence) {
     case 'high':
-      return `probably ${months[calendarMonthOf(middle) - 1]} ${yearOf(middle)}`;
+      return `probably ${wording.months[calendarMonthOf(middle) - 1]} ${yearOf(middle)}`;
     case 'medium':
       return `probably ${partOf(middle)}${yearOf(middle)}`;
     case 'low':
-      return `probably ${yearsOf(estimate)}`;
+      return `probably ${yearsOf(estimate, wording)}`;
   }
 };
 
-/** "probably Jan 2027", "probably mid-2027", "probably 2027 or 2028", "later than usual" */
+/** "probably Jan 2027", "probably mid-2027", "probably 2027–28", "later than usual" */
 export const estimateWords = (estimate: ReturnEstimate) =>
-  wordsOf(estimate, SHORT_MONTHS);
+  wordsOf(estimate, WRITTEN);
 
 /** "S04 · probably 2027": the season (the tile colours its code) and the words */
 export const estimateLine = (season: number, estimate: ReturnEstimate) => {
@@ -96,7 +112,7 @@ export const confidenceLabel = (confidence: ReturnConfidence) =>
  * "Season 4, probably January 2027, high confidence"
  */
 const estimateSpoken = (season: number, estimate: ReturnEstimate) =>
-  `Season ${season}, ${wordsOf(estimate, MONTH_NAMES)}, ${confidenceLabel(estimate.confidence).toLowerCase()}`;
+  `Season ${season}, ${wordsOf(estimate, SPOKEN)}, ${confidenceLabel(estimate.confidence).toLowerCase()}`;
 
 /**
  * What the Remote's big key needs of a next season's estimate, and only

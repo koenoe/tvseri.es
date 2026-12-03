@@ -89,7 +89,7 @@ describe('real shows’ words, confidence and reason', () => {
         '2023-11-09',
         '2026-03-26',
       ]),
-      'probably 2027 or 2028',
+      'probably 2027–28',
       'Low confidence',
       'seasons 16–29 months apart',
     ],
@@ -117,7 +117,7 @@ describe('real shows’ words, confidence and reason', () => {
     [
       'The Terminal List: Dark Wolf',
       estimateOf(['2025-08-27'], PRIME),
-      'probably 2027 or 2028',
+      'probably 2027–28',
       'Low confidence',
       'one season; Prime Video’s usual gap',
     ],
@@ -177,6 +177,21 @@ describe('real shows’ words, confidence and reason', () => {
       code: 'S04',
       text: 'S04 · probably 2027',
       words: 'probably 2027',
+    });
+  });
+
+  it('says two years in full for a screen reader, where the screen shows “2027–28”', () => {
+    const forAllMankind = estimateOf([
+      '2019-11-01',
+      '2021-02-19',
+      '2022-06-09',
+      '2023-11-09',
+      '2026-03-26',
+    ]);
+    expect(estimateNote(6, forAllMankind)).toEqual({
+      confidence: 'low',
+      spoken: 'Season 6, probably 2027 or 2028, low confidence',
+      text: 'S06 · probably 2027–28',
     });
   });
 
@@ -244,14 +259,17 @@ describe('estimateWords', () => {
           return;
         }
         expect(words.startsWith('probably ')).toBe(true);
-        // a year from the window, and no day of the month
-        const years = [...words.matchAll(/\d{4}/g)].map((match) => match[0]);
+        // a year from the window, or two ("2027–28"), and no day of the month
+        const years = [...words.matchAll(/(\d{4})(?:–(\d{2}))?/g)].flatMap(
+          ([, first = '', second]) =>
+            second ? [first, `${first.slice(0, 2)}${second}`] : [first],
+        );
         expect(years.length).toBeGreaterThan(0);
         for (const year of years) {
           expect(year >= value.window.from.slice(0, 4)).toBe(true);
           expect(year <= value.window.to.slice(0, 4)).toBe(true);
         }
-        expect(words.replaceAll(/\d{4}/g, '')).not.toMatch(/\d/);
+        expect(words.replaceAll(/\d{4}(–\d{2})?/g, '')).not.toMatch(/\d/);
       }),
       { numRuns: 300, seed: 20261202 },
     );

@@ -14,7 +14,7 @@ import {
 } from 'vitest';
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/u/koen',
+  usePathname: () => '/u/alex',
   useRouter: () => ({ prefetch: () => {} }),
 }));
 vi.mock('next/link', () => ({

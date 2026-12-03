@@ -11,15 +11,14 @@ const itemOf = (
   { held, show, ticket }: DayTicket,
 ): ComingUpItem => ({
   // the owner's wait: the binge day ("All 10 out") and the held drip are
-  // tagged Waiting; only the binge day names its size
-  ...((held || ticket.waiting) && {
-    waiting: {
-      count: ticket.waiting?.count ?? null,
-      ...(ticket.waiting?.parts && { parts: ticket.waiting.parts }),
-      ...(ticket.waiting &&
-        show.waiting?.movedFrom && { movedFrom: show.waiting.movedFrom }),
-    },
+  // tagged Waiting; the binge day says where TMDB moved it from
+  ...(show.waiting?.season === ticket.season && {
+    waiting:
+      !held && show.waiting.movedFrom
+        ? { movedFrom: show.waiting.movedFrom }
+        : {},
   }),
+  ...(ticket.allOut && { allOut: ticket.allOut }),
   date: day.date,
   daysToGo: day.daysToGo,
   episode: ticket.episodes[0]?.episode ?? 1,

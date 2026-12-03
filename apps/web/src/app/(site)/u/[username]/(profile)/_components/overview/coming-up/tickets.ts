@@ -45,16 +45,18 @@ const bingeTicket = (
   if (daysToGo < 0 || daysToGo > WINDOW_DAYS) return null;
   return {
     ...ticket,
+    allOut: {
+      count: binge.count,
+      date: binge.date,
+      ...(binge.parts && { parts: binge.parts }),
+    },
     date: binge.date,
     daysToGo,
     episode: binge.count,
     kind: 'season-finale',
     release: 'weekly',
     season: held.season,
-    waiting: {
-      count: binge.count,
-      ...(binge.parts && { parts: binge.parts }),
-    },
+    waiting: {},
   };
 };
 

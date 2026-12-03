@@ -25,6 +25,7 @@ import {
   resolveSeasonMinutes,
   todayUtc,
 } from '@tvseri.es/utils';
+import { allOutDayOf } from '@/lib/bingeDay';
 import { episodeKindOf, seasonBounds } from '@/lib/episodeKind';
 import { codeOf, type EpisodeRef, type ShowState } from './analyze';
 
@@ -467,7 +468,7 @@ const inWindow = (daysToGo: number) => daysToGo >= 0 && daysToGo <= WINDOW_DAYS;
  * A held season's one ticket: its binge day within the 30 days ("All 10
  * out", Waiting), with where TMDB moved it from since the wait was chosen.
  * Without its season's episodes (the read failed) the day it was chosen
- * with stands in, its size unknown.
+ * with stands in, its size unknown (no `allOut`: "Season finale").
  */
 const bingeTicket = (
   state: ShowState,
@@ -482,8 +483,10 @@ const bingeTicket = (
   if (!inWindow(daysToGo)) return null;
   const { first, last } = seasonBounds(state.facts.seasons, waiting.season);
   const moved = movedFrom(waiting, date);
+  const allOut = allOutDayOf(binge);
   return {
     ...identity(state),
+    ...(allOut && { allOut }),
     date,
     daysToGo,
     episode: binge ? first + binge.count - 1 : last || first,
@@ -492,11 +495,7 @@ const bingeTicket = (
     provider: null,
     release: 'weekly',
     season: waiting.season,
-    waiting: {
-      count: binge ? binge.count : null,
-      ...(moved && { movedFrom: moved }),
-      ...(binge?.parts && { parts: binge.parts }),
-    },
+    waiting: moved ? { movedFrom: moved } : {},
   };
 };
 

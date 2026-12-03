@@ -190,10 +190,11 @@ describe('profile overview', () => {
     expect(overview.comingUp.filter((ticket) => ticket.seriesId === 7)).toEqual(
       [
         expect.objectContaining({
+          allOut: { count: 10, date: '2026-11-27' },
           date: '2026-11-27',
           episode: 10,
           kind: 'season-finale',
-          waiting: { count: 10 },
+          waiting: {},
         }),
       ],
     );
@@ -323,10 +324,64 @@ describe('profile overview', () => {
         seriesId: 7,
       }),
     ]);
-    // the episode's release comes from the facts, not its season
-    expect(
-      requestedUrls().some((url) => url.pathname.endsWith('/tv/7/season/1')),
-    ).toBe(false);
+    // its last episodes aren't dated: plain "Weekly", no day all of it is out
+    expect(comingUp[0]).not.toHaveProperty('allOut');
+  });
+
+  it('names the day all of a weekly season is out on every ticket, held or not', async () => {
+    seedUser({ country: 'NL' });
+    // 7: S2 airs weekly from Fri Sep 25, seven out; all ten out Fri Nov 27
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(2, 7, '2026-11-06'),
+        next_episode_to_air: episode(2, 8, '2026-11-13'),
+      },
+      id: 7,
+      seasons: [
+        { airDate: '2025-01-01', episodes: 4, finale: true },
+        { airDate: '2026-09-25', episodes: 10, finale: true },
+      ],
+      status: 'Returning Series',
+    });
+    // 8: on the watchlist, its last episode (the finale) airs tomorrow
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(1, 9, '2026-11-06'),
+        next_episode_to_air: episode(1, 10, '2026-11-13'),
+      },
+      id: 8,
+      seasons: [{ airDate: '2026-09-11', episodes: 10, finale: true }],
+      status: 'Returning Series',
+    });
+    db.seed('Lists', [
+      listItem('IN_PROGRESS', 7, 200),
+      listItem('WATCHLIST', 8, 100),
+    ]);
+    watched(7, range(1, 1, 4));
+
+    const { comingUp } = (await (
+      await request('/me/overview', { as: USER_ID })
+    ).json()) as { comingUp: Array<Record<string, unknown>> };
+
+    // both on Nov 13: by show
+    const bySeries = [...comingUp].sort(
+      (a, b) => Number(a.seriesId) - Number(b.seriesId),
+    );
+    expect(bySeries).toEqual([
+      expect.objectContaining({
+        allOut: { count: 10, date: '2026-11-27' },
+        kind: 'episode',
+        release: 'weekly',
+        seriesId: 7,
+      }),
+      expect.objectContaining({
+        allOut: { count: 10, date: '2026-11-13' },
+        date: '2026-11-13',
+        kind: 'season-finale',
+        seriesId: 8,
+      }),
+    ]);
+    expect(bySeries[1]).not.toHaveProperty('waiting');
   });
 
   it('leaves a hidden show out of every block', async () => {

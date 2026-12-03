@@ -235,6 +235,8 @@ describe('calendar', () => {
       daysToGo: -14,
       tickets: [
         {
+          // its finale is marked: all 8 out the day it airs
+          allOut: { count: 8, date: '2027-02-04' },
           episodes: [
             {
               code: 'S02E01',
@@ -498,14 +500,14 @@ describe('calendar', () => {
     expect(result.shows.find((show) => show.seriesId === 40)).toMatchObject({
       waiting: { movedFrom: '2026-12-11', season: 2 },
     });
-    // Held episodes keep their days, as plain tickets
-    expect(day(result, '2026-11-27')?.tickets[0]).not.toHaveProperty('waiting');
+    // Held episodes keep their days, as every member's tickets: each names
+    // the day all of the season is out, and that day's ticket is the binge day
+    const allOut = { count: 10, date: '2026-12-18' };
+    expect(day(result, '2026-11-27')?.tickets).toEqual([
+      expect.objectContaining({ allOut, kind: 'episode', season: 2 }),
+    ]);
     expect(day(result, '2026-12-18')?.tickets).toEqual([
-      expect.objectContaining({
-        kind: 'season-finale',
-        season: 2,
-        waiting: { count: 10 },
-      }),
+      expect.objectContaining({ allOut, kind: 'season-finale', season: 2 }),
     ]);
 
     seedUser({ id: 'visitor', username: 'visitor' });
@@ -519,6 +521,64 @@ describe('calendar', () => {
         }),
       ],
     });
+  });
+
+  it('names the day all of a weekly season is out for every member; a season with no dated end has none', async () => {
+    seedUser({ country: 'GB' });
+    // 41: weekly, its finale marked: all 10 out Fri Dec 18
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(2, 5, '2026-11-13'),
+        next_episode_to_air: episode(2, 6, '2026-11-20'),
+      },
+      id: 41,
+      seasons: [
+        { airDate: '2024-01-01', episodes: 8, finale: true },
+        { airDate: '2026-10-16', aired: 5, episodes: 10 },
+      ],
+      status: 'Returning Series',
+    });
+    season(
+      41,
+      2,
+      weekly('2026-10-16', 10).map((date, index) =>
+        episode(2, index + 1, date, index === 9 ? 'finale' : 'standard'),
+      ),
+    );
+    // 42: weekly, its last two episodes not dated yet
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(1, 2, '2026-11-13'),
+        next_episode_to_air: episode(1, 3, '2026-11-20'),
+      },
+      id: 42,
+      seasons: [{ airDate: '2026-11-06', aired: 2, episodes: 6 }],
+      status: 'Returning Series',
+    });
+    season(42, 1, [
+      ...weekly('2026-11-06', 4).map((date, index) =>
+        episode(1, index + 1, date, 'standard'),
+      ),
+      episode(1, 5, null),
+      episode(1, 6, null),
+    ]);
+    db.seed('Lists', [
+      listItem('IN_PROGRESS', 41, 100),
+      listItem('IN_PROGRESS', 42, 90),
+    ]);
+
+    const result = await calendar();
+    const allOut = { count: 10, date: '2026-12-18' };
+    expect(day(result, '2026-11-20')?.tickets).toEqual([
+      expect.objectContaining({ allOut, seriesId: 41 }),
+      expect.not.objectContaining({ allOut: expect.anything() }),
+    ]);
+    expect(day(result, '2026-12-18')?.tickets).toEqual([
+      expect.objectContaining({ allOut, kind: 'season-finale', seriesId: 41 }),
+    ]);
+    expect(result.shows).not.toContainEqual(
+      expect.objectContaining({ waiting: expect.anything() }),
+    );
   });
 
   it('needs a signed-in viewer', async () => {

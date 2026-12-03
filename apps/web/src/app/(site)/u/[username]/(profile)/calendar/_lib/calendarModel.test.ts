@@ -159,12 +159,13 @@ describe('the calendar grid', () => {
 
 describe('a season the owner waits for in full', () => {
   // Tulsa King S4 held: E08 Fri Dec 4 behind Silo's premiere, E09 Dec 11
-  // alone, all ten out Fri Dec 18 (its ticket carries the wait)
+  // alone, all ten out Fri Dec 18 (every ticket of the season names that day)
   const tulsa: CalendarShow = {
     ...show(5, 'Tulsa King'),
     waiting: { season: 4 },
   };
   const held = (number: number, extra = {}) => ({
+    allOut: { count: 10, date: '2026-12-18' },
     episodes: [episode(number)],
     kind: 'episode' as const,
     release: 'weekly' as const,
@@ -183,7 +184,7 @@ describe('a season the owner waits for in full', () => {
       {
         date: '2026-12-18',
         daysToGo: 16,
-        tickets: [held(10, { kind: 'season-finale', waiting: { count: 10 } })],
+        tickets: [held(10, { kind: 'season-finale' })],
       },
     ],
     from: '2026-12-01',
@@ -228,6 +229,43 @@ describe('a season the owner waits for in full', () => {
   it('puts the legend’s Waiting item only in a month that has held episodes', () => {
     expect(monthHasHeld(calendar, '2026-12')).toBe(true);
     expect(monthHasHeld(buildCalendar(DATA), '2026-12')).toBe(false);
+  });
+});
+
+describe('a weekly season nobody waits for', () => {
+  // Stick S2, not held: its finale Tue Dec 29 is the day all ten are out
+  const stick = (number: number, kind: 'episode' | 'season-finale') => ({
+    allOut: { count: 10, date: '2026-12-29' },
+    episodes: [episode(number)],
+    kind,
+    release: 'weekly' as const,
+    season: 2,
+    seriesId: 6,
+  });
+  const calendar = buildCalendar({
+    days: [
+      { date: '2026-12-22', daysToGo: 20, tickets: [stick(9, 'episode')] },
+      {
+        date: '2026-12-29',
+        daysToGo: 27,
+        tickets: [stick(10, 'season-finale')],
+      },
+    ],
+    from: '2026-12-01',
+    shows: [show(6, 'Stick')],
+    to: '2027-11-30',
+    today: '2026-12-02',
+  });
+
+  it('keeps its colour; the finale day’s header says all of it is out', () => {
+    expect(calendar.days.get('2026-12-22')?.leadHeld).toBe(false);
+    const finale = calendar.days.get('2026-12-29');
+    expect(finale?.mark).toBe('finale');
+    expect(finale && daySummary(finale)).toBe(
+      '1 show · 1 finale · all of Stick S2 out',
+    );
+    const before = calendar.days.get('2026-12-22');
+    expect(before && daySummary(before)).toBe('1 show');
   });
 });
 

@@ -8,7 +8,14 @@ import type {
   WaitingFor,
 } from '@tvseri.es/schemas';
 
-import { bingeKey, readBingeDays } from '@/lib/bingeDay';
+import type { BingeDay } from '@tvseri.es/utils';
+
+import {
+  allOutDayOf,
+  bingeDayFor,
+  bingeKey,
+  readBingeDays,
+} from '@/lib/bingeDay';
 import { EMPTY_PREFS, getAllSeriesPrefs } from '@/lib/db/prefs';
 import {
   type FollowedShow,
@@ -26,8 +33,10 @@ import {
 } from '@/lib/seasonEpisodes';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { getSeriesRuntimes } from '@/lib/seriesRuntimes';
+import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { readWaitingFor } from '@/lib/waitingFor';
+import { createLimiter } from '@/utils/limit';
 import { orLeaveOut } from '@/utils/orLeaveOut';
 
 import { analyzeShow, bingeSeasonOf, type ShowState } from './analyze';
@@ -47,10 +56,17 @@ import {
   waitingForLater,
 } from './blocks';
 
-// Enrichment per request: titles of the first Up next tiles, and release +
-// provider of the first tickets (seasons cached, providers per request)
+// Enrichment per request: titles of the first Up next tiles, and release,
+// binge day and provider of the first tickets (seasons cached and shared,
+// providers per request)
 const MAX_TITLES = 3;
 const MAX_TICKETS = 10;
+/**
+ * TMDB calls the tickets' season reads may make (cached reads are free):
+ * the nearest go first, a cold profile fills in over a few views, and a
+ * ticket left out says "Weekly" as before
+ */
+const MAX_TICKET_SEASON_CALLS = 5;
 
 /**
  * The seasons of the first few Up next tiles (their episode titles and air
@@ -92,33 +108,76 @@ const withEpisodeTitles = (
   return [...head, ...items.slice(MAX_TITLES)];
 };
 
+/** The binge days the overview read already (`withBingeDays`), by `bingeKey` */
+type KnownBingeDays = ReadonlyMap<string, BingeDay | null>;
+
 /**
- * Release style (premieres; an episode's comes from the facts) and where to
- * watch for the first tickets
+ * The first tickets' seasons, through the shared season cache, for a
+ * premiere's release and a weekly season's binge day. A held ticket has its
+ * binge day already, and a season `withBingeDays` read isn't read again.
+ */
+const readTicketSeasons = (
+  tickets: ReadonlyArray<ComingUpItem>,
+  known: KnownBingeDays,
+) => {
+  const limit = createLimiter(TMDB_CONCURRENCY);
+  return withTmdbCap(MAX_TICKET_SEASON_CALLS, () =>
+    Promise.all(
+      tickets.map((ticket) =>
+        ticket.waiting ||
+        (ticket.kind !== 'season-premiere' &&
+          known.has(bingeKey(ticket.seriesId, ticket.season)))
+          ? undefined
+          : limit(() =>
+              orLeaveOut('Overview: ticket season', async () =>
+                (await seasonEpisodes(ticket.seriesId, [ticket.season])).get(
+                  ticket.season,
+                ),
+              ),
+            ),
+      ),
+    ),
+  );
+};
+
+/**
+ * The first tickets' release style (premieres; an episode's comes from the
+ * facts), the day all of their season is out (every weekly season, not
+ * only one waited for) and where to watch
  */
 const withTicketDetails = async (
   tickets: ReadonlyArray<ComingUpItem>,
   country: string | undefined,
+  factsOf: (seriesId: number) => SeriesFacts | undefined,
+  known: KnownBingeDays,
 ) => {
-  const detailed = await Promise.all(
-    tickets.slice(0, MAX_TICKETS).map(async (ticket) => {
-      const [episodes, provider] = await Promise.all([
-        ticket.kind === 'season-premiere'
-          ? orLeaveOut('Overview: ticket season', async () =>
-              (await seasonEpisodes(ticket.seriesId, [ticket.season])).get(
-                ticket.season,
-              ),
-            )
-          : undefined,
+  const head = tickets.slice(0, MAX_TICKETS);
+  const [seasons, providers] = await Promise.all([
+    readTicketSeasons(head, known),
+    Promise.all(
+      head.map((ticket) =>
         watchProviderOf(ticket.seriesId, country, 'Overview: ticket provider'),
-      ]);
-      return {
-        ...ticket,
-        provider,
-        release: (episodes && releaseOf(episodes)) ?? ticket.release,
-      };
-    }),
-  );
+      ),
+    ),
+  ]);
+  const detailed = head.map((ticket, index) => {
+    const episodes = seasons[index];
+    const facts = factsOf(ticket.seriesId);
+    const binge =
+      episodes && facts
+        ? bingeDayFor(facts, ticket.season, episodes)
+        : known.get(bingeKey(ticket.seriesId, ticket.season));
+    const allOut = ticket.waiting ? ticket.allOut : allOutDayOf(binge);
+    return {
+      ...ticket,
+      ...(allOut && { allOut }),
+      provider: providers[index] ?? null,
+      release:
+        ticket.kind === 'season-premiere'
+          ? ((episodes && releaseOf(episodes)) ?? ticket.release)
+          : ticket.release,
+    };
+  });
   return [...detailed, ...tickets.slice(MAX_TICKETS)];
 };
 
@@ -292,6 +351,17 @@ const withBingeDays = async (
   );
 };
 
+/** The binge days `withBingeDays` read (a failed read is absent) */
+const knownBingeDays = (states: ReadonlyArray<ShowState>): KnownBingeDays =>
+  new Map(
+    states.flatMap((state) => {
+      const season = bingeSeasonOf(state);
+      return season === null || state.binge === undefined
+        ? []
+        : [[bingeKey(state.facts.id, season), state.binge] as const];
+    }),
+  );
+
 const NOTHING_WAITING: WaitingFor = { items: [] };
 
 /**
@@ -432,7 +502,12 @@ export const getOverview = async (
     titleSeasons.then((seasons) =>
       withEpisodeTitles(buildUpNext(states), seasons),
     ),
-    withTicketDetails(comingUp, country),
+    withTicketDetails(
+      comingUp,
+      country,
+      (id) => facts.get(id) ?? finished?.facts.get(id),
+      knownBingeDays([...trackedById.values(), ...savedById.values()]),
+    ),
     readPaused(userId, states, inProgress.slice(MAX_IN_PROGRESS), prefs, now),
   ]);
 

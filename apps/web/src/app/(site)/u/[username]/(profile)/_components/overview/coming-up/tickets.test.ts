@@ -97,10 +97,11 @@ describe('liveComingUp: B in this tab', () => {
       [7, '2026-12-18'],
     ]);
     expect(live[1]).toMatchObject({
+      allOut: { count: 10, date: '2026-12-18' },
       daysToGo: 16,
       episode: 10,
       kind: 'season-finale',
-      waiting: { count: 10 },
+      waiting: {},
     });
   });
 
@@ -164,7 +165,7 @@ describe('liveComingUp: B in this tab', () => {
       ...weekly,
       date: '2026-12-18',
       kind: 'season-finale' as const,
-      waiting: { count: 10 },
+      waiting: {},
     };
     expect(
       liveComingUp([waiting], [], TODAY, () => ({ binge: BINGE, held: null }))

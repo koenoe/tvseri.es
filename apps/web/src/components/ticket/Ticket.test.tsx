@@ -38,12 +38,14 @@ const item = (over: Partial<ComingUpItem>): ComingUpItem => ({
   ...over,
 });
 
+const ALL_OUT = { count: 10, date: '2026-12-18' };
+
 const draw = (ticket: ComingUpItem) =>
   render(<Ticket item={ticket} now={NOW} text={ticketText(ticket)} />);
 
 describe('Ticket', () => {
   it('a waiting ticket is tagged Waiting, in place of Watchlist', () => {
-    draw(item({ waiting: { count: 10 } }));
+    draw(item({ allOut: ALL_OUT, waiting: {} }));
     expect(screen.getByText('All 10 out')).toBeTruthy();
     expect(screen.getByText('Waiting')).toBeTruthy();
     expect(screen.getByText('for the full season')).toBeTruthy();
@@ -51,9 +53,16 @@ describe('Ticket', () => {
   });
 
   it('without its season’s episodes: Season finale, still tagged Waiting', () => {
-    draw(item({ waiting: { count: null } }));
+    draw(item({ waiting: {} }));
     expect(screen.getByText('Season finale')).toBeTruthy();
     expect(screen.getByText('Waiting')).toBeTruthy();
+  });
+
+  it('every member’s finale of a weekly season says all of it is out', () => {
+    draw(item({ allOut: ALL_OUT }));
+    expect(screen.getByText('All 10 out')).toBeTruthy();
+    expect(screen.getByText('Season finale')).toBeTruthy();
+    expect(screen.getByText('Watchlist')).toBeTruthy();
   });
 
   it('any other ticket is as it was: the watchlist tag, the finale label', () => {

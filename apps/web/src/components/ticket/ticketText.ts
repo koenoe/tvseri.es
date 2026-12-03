@@ -1,11 +1,12 @@
-import {
-  type ComingUpItem,
-  episodeCode,
-  type TicketWaiting,
-} from '@tvseri.es/schemas';
+import { type ComingUpItem, episodeCode } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import { countdownOf, stubUnit } from '@/lib/format/countdown';
-import { allOutLabel, movedFromText } from '@/lib/series/bingeCopy';
+import {
+  allOutLabel,
+  movedFromText,
+  partsText,
+  weeklyUntilText,
+} from '@/lib/series/bingeCopy';
 
 /**
  * The ticket stub: "2 DAYS", "3 WEEKS", "4 MONTHS" (the shared `countdownOf`
@@ -30,7 +31,7 @@ export type TicketText = Readonly<{
   badge: string | null;
   /** "Season 3 premiere" (pink) / "Season finale" (cyan) */
   label: string | null;
-  /** "Weekly", "Full season", "Back after 9 months" */
+  /** "Weekly until Dec 29", "Weekly", "Full season", "Back after 9 months" */
   note: string | null;
 }>;
 
@@ -43,20 +44,24 @@ type TicketExtras = Readonly<{
   episodes?: number;
 }>;
 
+/** How the season comes out: "Weekly until Dec 29" once its end is dated */
+const releaseText = (item: ComingUpItem) => {
+  if (item.release === 'weekly') {
+    return item.allOut ? weeklyUntilText(item.allOut.date) : 'Weekly';
+  }
+  return item.release === 'full-season' ? 'Full season' : null;
+};
+
 /**
  * What a ticket says about the episode. A calendar ticket that holds more
- * than one episode says so: "Full season · all 6", or "2 episodes".
+ * than one episode says so: "Full season · all 6", or "2 episodes". The
+ * ticket of the day all of a weekly season is out leads with "All 10 out",
+ * for every member (and the one ticket of a season waited for).
  */
 export function ticketText(
   item: ComingUpItem,
   { backAfterMonths = null, code, episodes = 1 }: TicketExtras = {},
 ): TicketText {
-  const release =
-    item.release === 'weekly'
-      ? 'Weekly'
-      : item.release === 'full-season'
-        ? 'Full season'
-        : null;
   const several =
     episodes <= 1
       ? null
@@ -78,32 +83,37 @@ export function ticketText(
       badge: null,
       kind: 'premiere',
       label: `Season ${item.season} premiere`,
-      note: several ?? release ?? back,
+      note: several ?? releaseText(item) ?? back,
     };
   }
-  const { waiting } = item;
-  if (item.kind === 'season-finale' && waiting?.count) {
-    // Waiting for the full season: the label slot (never dropped) answers
-    // when all of it is out; the note drops first on a phone
+  const { allOut } = item;
+  if (allOut?.date === item.date) {
+    // the label slot (never dropped) answers when all of it is out; the
+    // note drops first on a phone
     return {
       badge,
       kind: 'finale',
-      label: allOutLabel(waiting.count),
-      note: waitingNote(waiting),
+      label: allOutLabel(allOut.count),
+      note: allOutNote(allOut.parts, item.waiting?.movedFrom),
     };
   }
   if (item.kind === 'season-finale') {
     return { badge, kind: 'finale', label: 'Season finale', note: several };
   }
-  return { badge, kind: 'episode', label: null, note: several ?? release };
+  return {
+    badge,
+    kind: 'episode',
+    label: null,
+    note: several ?? releaseText(item),
+  };
 }
 
-/** A waiting ticket's note: its drops, where TMDB moved its day from, else the finale */
-const waitingNote = (waiting: TicketWaiting) => {
-  if (waiting.parts) {
-    return `In ${waiting.parts} parts`;
+/** The all-out ticket's note: its drops, where TMDB moved its day from, else the finale */
+const allOutNote = (parts: number | undefined, moved: string | undefined) => {
+  if (parts) {
+    return partsText(parts);
   }
-  return waiting.movedFrom ? movedFromText(waiting.movedFrom) : 'Season finale';
+  return moved ? movedFromText(moved) : 'Season finale';
 };
 
 /** Whole months between finishing a show and its return */

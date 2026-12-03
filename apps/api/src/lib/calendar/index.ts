@@ -114,14 +114,22 @@ const readShowSeasons = async (
   const read = await orLeaveOut('Calendar: seasons', () =>
     seasonEpisodes(facts.id, numbers),
   );
+  // From the seasons read only: a stand-in has no binge day
+  const bingeDays = new Map(
+    [...(read ?? [])].map(
+      ([number, episodes]) =>
+        [number, bingeDayFor(facts, number, episodes)] as const,
+    ),
+  );
   const next = facts.nextEpisodeToAir;
   if (!next?.airDate || read?.has(next.seasonNumber)) {
-    return { facts, seasons: read ?? new Map() };
+    return { bingeDays, facts, seasons: read ?? new Map() };
   }
   const standIn: ReadonlyArray<SeasonEpisode> = [
     { airDate: next.airDate, episodeNumber: next.episodeNumber, title: '' },
   ];
   return {
+    bingeDays,
     facts,
     seasons: new Map([...(read ?? []), [next.seasonNumber, standIn]]),
   };
@@ -198,36 +206,28 @@ export const getCalendar = async (
 
   const airing = [...sources.values()]
     .sort((a, b) => byNearest(a.facts, b.facts))
-    .flatMap(({ facts: showFacts, waiting }) => {
+    .flatMap(({ facts: showFacts }) => {
       const numbers = seasonsToRead(showFacts, window);
-      return numbers.length > 0 ? [{ facts: showFacts, numbers, waiting }] : [];
+      return numbers.length > 0 ? [{ facts: showFacts, numbers }] : [];
     });
   // Started in order, so the nearest shows take the capped calls
   const seasonLimit = createLimiter(TMDB_CONCURRENCY);
   const read = await withTmdbCap(MAX_SEASON_CALLS, () =>
     Promise.all(
-      airing.map(({ facts: showFacts, numbers, waiting }) =>
-        seasonLimit(async (): Promise<ShowSeasons> => {
-          const show = await readShowSeasons(showFacts, numbers);
-          const episodes = waiting && show.seasons.get(waiting.season);
-          // The binge day, once per show: the ticket and the show read it
-          return waiting
-            ? {
-                ...show,
-                waiting: {
-                  binge: episodes
-                    ? bingeDayFor(showFacts, waiting.season, episodes)
-                    : null,
-                  season: waiting.season,
-                },
-              }
-            : show;
-        }),
+      airing.map(({ facts: showFacts, numbers }) =>
+        seasonLimit(() => readShowSeasons(showFacts, numbers)),
       ),
     ),
   );
-  const bingeDays = new Map(
-    read.map((show) => [show.facts.id, show.waiting?.binge?.date] as const),
+  // The held season's binge day, for where TMDB moved it from
+  const heldDays = new Map(
+    read.map((show) => {
+      const waiting = sources.get(show.facts.id)?.waiting;
+      return [
+        show.facts.id,
+        waiting ? show.bingeDays.get(waiting.season)?.date : undefined,
+      ] as const;
+    }),
   );
   const days = buildDays(read, window);
 
@@ -248,7 +248,7 @@ export const getCalendar = async (
           async (): Promise<CalendarShow> => ({
             ...(finishedAt && { finishedAt }),
             ...(waiting && {
-              waiting: showWaiting(waiting, bingeDays.get(showFacts.id)),
+              waiting: showWaiting(waiting, heldDays.get(showFacts.id)),
             }),
             onWatchlist,
             posterImage: showFacts.posterPath

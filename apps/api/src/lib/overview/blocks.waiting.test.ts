@@ -81,9 +81,9 @@ describe('Wait for the full season', () => {
       episode: 10,
       kind: 'season-finale',
       season: 3,
-      waiting: { count: 10 },
+      waiting: {},
     });
-    expect(ticket?.waiting).not.toHaveProperty('movedFrom');
+    expect(ticket?.allOut).toEqual({ count: 10, date: day(20) });
   });
 
   it('says how many parts a season in a few drops comes in', () => {
@@ -92,7 +92,9 @@ describe('Wait for the full season', () => {
       binge: { count: 10, date: day(20), parts: 3 },
     };
     expect(buildComingUp([{ onWatchlist: false, state: drops }], NOW)).toEqual([
-      expect.objectContaining({ waiting: { count: 10, parts: 3 } }),
+      expect.objectContaining({
+        allOut: { count: 10, date: day(20), parts: 3 },
+      }),
     ]);
   });
 
@@ -103,10 +105,13 @@ describe('Wait for the full season', () => {
         expect.objectContaining({
           date: day(20),
           episode: 10,
-          waiting: { count: null },
+          waiting: {},
         }),
       ],
     );
+    expect(
+      buildComingUp([{ onWatchlist: false, state: unread }], NOW)[0],
+    ).not.toHaveProperty('allOut');
     const undatedWait = waitingState({ prefs: waitFor(3, null) });
     expect(
       buildComingUp(
@@ -120,8 +125,9 @@ describe('Wait for the full season', () => {
     const moved = { ...waitingState(), binge: { count: 11, date: day(27) } };
     expect(buildComingUp([{ onWatchlist: false, state: moved }], NOW)).toEqual([
       expect.objectContaining({
+        allOut: { count: 11, date: day(27) },
         date: day(27),
-        waiting: { count: 11, movedFrom: day(20) },
+        waiting: { movedFrom: day(20) },
       }),
     ]);
   });

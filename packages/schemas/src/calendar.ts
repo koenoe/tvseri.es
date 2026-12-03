@@ -1,8 +1,4 @@
-import type {
-  ComingUpItem,
-  TicketWaiting,
-  WaitingForItem,
-} from './profile-page';
+import type { AllOutDay, ComingUpItem, WaitingForItem } from './profile-page';
 import type { ReturnEstimate } from './return-estimate';
 
 /**
@@ -62,8 +58,12 @@ export type CalendarTicket = Readonly<{
   release: ComingUpItem['release'];
   /** In order; more than one is the cell's ×N */
   episodes: ReadonlyArray<CalendarEpisode>;
-  /** A held season's binge day (`CalendarShow.waiting`): "All 10 out" */
-  waiting?: Pick<TicketWaiting, 'parts'> & Readonly<{ count: number }>;
+  /**
+   * The day its season is all out (`bingeDayOf`), on every ticket of a
+   * weekly season with that day dated: "Weekly until Dec 29", and "All 10
+   * out" on the ticket of that day
+   */
+  allOut?: AllOutDay;
 }>;
 
 export type CalendarDay = Readonly<{

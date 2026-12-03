@@ -406,20 +406,33 @@ export type ComingUpItem = Readonly<{
   /** A finished show's return: when the viewer finished it (ms), for "Back after 9 months" */
   finishedAt?: number;
   /**
+   * The day the ticket's season is all out (`bingeDayOf`), for every member:
+   * "Weekly until Dec 29" on its tickets, "All 10 out" on the one that day.
+   * Absent while that day isn't dated (or the season read failed), and from
+   * older answers.
+   */
+  allOut?: AllOutDay;
+  /**
    * Waiting for the full season: this is the season's one ticket, the day
-   * all of it is out ("All 10 out", the Waiting tag)
+   * all of it is out (the Waiting tag; its size is `allOut`'s)
    */
   waiting?: TicketWaiting;
 }>;
 
-/** A waiting ticket's facts (Coming up, the calendar's binge day) */
-export type TicketWaiting = Readonly<{
-  /** The season's size, "All 10 out"; null without its episodes ("Season finale") */
-  count: number | null;
-  /** The binge day it was chosen with, when TMDB moved it (`YYYY-MM-DD`) */
-  movedFrom?: string;
+/** A weekly season's binge day as a ticket carries it (`bingeDayOf`, dated) */
+export type AllOutDay = Readonly<{
+  /** The season's size: "All 10 out" */
+  count: number;
+  /** `YYYY-MM-DD` */
+  date: string;
   /** It comes out in a few drops: "In 3 parts" */
   parts?: number;
+}>;
+
+/** A waiting ticket's facts (Coming up, the calendar's binge day) */
+export type TicketWaiting = Readonly<{
+  /** The binge day it was chosen with, when TMDB moved it (`YYYY-MM-DD`) */
+  movedFrom?: string;
 }>;
 
 /**

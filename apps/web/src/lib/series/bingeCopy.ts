@@ -1,9 +1,9 @@
 import { formatAirDayMonth, formatAirWeekdayDate } from '@/lib/format/airDate';
 
 /**
- * Wait for the full season's words, one place for all of them: the
- * Remote's B, the progress line, the season header, the tickets, the
- * Library and the toast. Dates are air dates ("Fri Dec 18", short "Dec 18").
+ * The binge day's words, one place for all of them: the tickets (every
+ * member's), and waiting for the full season's in the Remote's B, the
+ * progress line, the season header, the Library and the toast. Dates are air dates ("Fri Dec 18", short "Dec 18").
  */
 
 type Binge = Readonly<{ count: number; date: string | null }>;
@@ -12,8 +12,15 @@ type Binge = Readonly<{ count: number; date: string | null }>;
 const dayOf = (date: string, short: boolean) =>
   short ? formatAirDayMonth(date) : formatAirWeekdayDate(date);
 
-/** "All 10 out": a waiting ticket's label */
+/** "All 10 out": the label of the ticket of the day all of a season is out */
 export const allOutLabel = (count: number) => `All ${count} out`;
+
+/** "Weekly until Dec 29": a weekly season's ticket, the day all of it is out known */
+export const weeklyUntilText = (date: string) =>
+  `Weekly until ${formatAirDayMonth(date)}`;
+
+/** "In 3 parts": a season that comes out in a few drops */
+export const partsText = (parts: number) => `In ${parts} parts`;
 
 /** "All 10 out Fri Dec 18"; null while the day isn't dated */
 export const allOutText = (binge: Binge, short = false): string | null =>

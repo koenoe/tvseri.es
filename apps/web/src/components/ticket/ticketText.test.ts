@@ -98,13 +98,77 @@ describe('ticketText', () => {
     ).toMatchObject({ badge: 'S02E43', note: '2 episodes' });
   });
 
-  it('a waiting ticket leads with all N out, the finale as its note', () => {
-    const waiting = item({
+  // Tulsa King S4: ten weekly episodes, all out Fri Dec 18
+  const ALL_OUT = { count: 10, date: '2026-12-18' };
+
+  it('a weekly episode names the day all of its season is out', () => {
+    expect(
+      ticketText(
+        item({
+          allOut: ALL_OUT,
+          date: '2026-12-04',
+          episode: 8,
+          kind: 'episode',
+          season: 4,
+        }),
+      ),
+    ).toEqual({
+      badge: 'S04E08',
+      kind: 'episode',
+      label: null,
+      note: 'Weekly until Dec 18',
+    });
+  });
+
+  it('a weekly premiere names it too', () => {
+    expect(
+      ticketText(item({ allOut: { count: 8, date: '2027-01-24' } })).note,
+    ).toBe('Weekly until Jan 24');
+  });
+
+  it('keeps plain Weekly while the day all of it is out isn’t dated', () => {
+    expect(ticketText(item({ episode: 3, kind: 'episode' })).note).toBe(
+      'Weekly',
+    );
+  });
+
+  it('the ticket of the day all of it is out leads with all N out, the finale as its note', () => {
+    const finale = item({
+      allOut: ALL_OUT,
+      date: '2026-12-18',
       episode: 10,
       kind: 'season-finale',
-      release: 'weekly',
+      release: null,
       season: 4,
-      waiting: { count: 10 },
+    });
+    expect(ticketText(finale)).toEqual({
+      badge: 'S04E10',
+      kind: 'finale',
+      label: 'All 10 out',
+      note: 'Season finale',
+    });
+    // two episodes on the last day: the ticket's is the first of them
+    expect(
+      ticketText({ ...finale, episode: 9, kind: 'episode', release: 'weekly' }),
+    ).toMatchObject({ badge: 'S04E09', kind: 'finale', label: 'All 10 out' });
+  });
+
+  it('a finale the rule doesn’t date stays a season finale', () => {
+    expect(
+      ticketText(
+        item({ date: '2026-12-18', episode: 10, kind: 'season-finale' }),
+      ),
+    ).toMatchObject({ label: 'Season finale', note: null });
+  });
+
+  it('a waiting ticket says the same, or where its day moved from', () => {
+    const waiting = item({
+      allOut: ALL_OUT,
+      date: '2026-12-18',
+      episode: 10,
+      kind: 'season-finale',
+      season: 4,
+      waiting: {},
     });
     expect(ticketText(waiting)).toEqual({
       badge: 'S04E10',
@@ -113,17 +177,16 @@ describe('ticketText', () => {
       note: 'Season finale',
     });
     expect(
-      ticketText({
-        ...waiting,
-        waiting: { count: 10, movedFrom: '2026-12-18' },
-      }).note,
-    ).toBe('Moved from Dec 18');
+      ticketText({ ...waiting, waiting: { movedFrom: '2026-12-11' } }).note,
+    ).toBe('Moved from Dec 11');
   });
 
-  it('a waiting season in a few drops says so', () => {
+  it('a season in a few drops says so', () => {
     const drops = item({
+      allOut: { count: 8, date: '2026-12-18', parts: 3 },
+      date: '2026-12-18',
       kind: 'season-finale',
-      waiting: { count: 8, movedFrom: '2026-12-11', parts: 3 },
+      waiting: { movedFrom: '2026-12-11' },
     });
     expect(ticketText(drops)).toMatchObject({
       label: 'All 8 out',
@@ -134,12 +197,7 @@ describe('ticketText', () => {
   it('a waiting ticket without its season’s episodes says Season finale', () => {
     expect(
       ticketText(
-        item({
-          episode: 10,
-          kind: 'season-finale',
-          season: 4,
-          waiting: { count: null },
-        }),
+        item({ episode: 10, kind: 'season-finale', season: 4, waiting: {} }),
       ),
     ).toMatchObject({ kind: 'finale', label: 'Season finale', note: null });
   });

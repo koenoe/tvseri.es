@@ -12,6 +12,7 @@ import {
   hasEndedStatus,
 } from '@tvseri.es/utils';
 
+import { allOutDayOf } from '@/lib/bingeDay';
 import { episodeKindOf } from '@/lib/episodeKind';
 import { releaseOf, type SeasonEpisode } from '@/lib/seasonEpisodes';
 
@@ -27,10 +28,10 @@ export type ShowSeasons = Readonly<{
   facts: SeriesFacts;
   seasons: ReadonlyMap<number, ReadonlyArray<SeasonEpisode>>;
   /**
-   * The season the owner waits for in full (`waitingSeason`), and its binge
-   * day from the episodes read (`bingeDayOf`, worked out once per show)
+   * Each read season's binge day (`bingeDayFor`, worked out once per
+   * season from its episodes): its tickets and a wait's `movedFrom` read it
    */
-  waiting?: Readonly<{ season: number; binge: BingeDay | null }>;
+  bingeDays: ReadonlyMap<number, BingeDay | null>;
 }>;
 
 const lastSeasonOf = (facts: SeriesFacts) =>
@@ -89,13 +90,14 @@ type Placed = Readonly<{ date: string; ticket: CalendarTicket; title: string }>;
 
 /** One show's tickets in the window: per season, one per air date */
 const ticketsOf = (
-  { facts, seasons, waiting }: ShowSeasons,
+  { bingeDays, facts, seasons }: ShowSeasons,
   window: CalendarWindow,
 ) =>
   [...seasons].flatMap(([seasonNumber, episodes]) => {
     const release = releaseOf(episodes);
-    // The binge day of the season waited for: its ticket says "All 10 out"
-    const binge = waiting?.season === seasonNumber ? waiting.binge : null;
+    // Every ticket of a weekly season names the day all of it is out, for
+    // every member ("Weekly until Dec 29"; "All 10 out" on that day's)
+    const allOut = allOutDayOf(bingeDays.get(seasonNumber));
     const byDate = new Map<string, CalendarEpisode[]>();
     for (const [index, episode] of episodes.entries()) {
       const date = episode.airDate;
@@ -116,12 +118,7 @@ const ticketsOf = (
       ([date, dayEpisodes]): Placed => ({
         date,
         ticket: {
-          ...(binge?.date === date && {
-            waiting: {
-              count: binge.count,
-              ...(binge.parts && { parts: binge.parts }),
-            },
-          }),
+          ...(allOut && { allOut }),
           episodes: dayEpisodes,
           kind: ticketKindOf(dayEpisodes),
           release,

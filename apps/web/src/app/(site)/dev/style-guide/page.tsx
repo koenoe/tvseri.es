@@ -11,6 +11,7 @@ import HistorySection from './_sections/HistorySection';
 import IconSection from './_sections/IconSection';
 import ImdbSection from './_sections/ImdbSection';
 import MetaSection from './_sections/MetaSection';
+import MeterSection from './_sections/MeterSection';
 import PanelSection from './_sections/PanelSection';
 import RemoteSection from './_sections/RemoteSection';
 import RowSection from './_sections/RowSection';
@@ -37,6 +38,7 @@ export default function StyleGuidePage() {
       <IconSection />
       <ButtonSection />
       <MetaSection />
+      <MeterSection />
       <HeadingSection />
       <GhostSection />
       <DialogSection />

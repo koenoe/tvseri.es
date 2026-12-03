@@ -106,10 +106,10 @@ beforeEach(() => {
     next_episode_to_air: episode(2, 1, '2027-03-01'),
     seasons: [season(2, 8)],
   });
-  // 6: a special (season 0) in 3 days: not a premiere either
+  // 6: a special (season 0) in 3 days: not a premiere, though it opens season 0
   onTmdb('/tv/6', {
     ...show(6),
-    next_episode_to_air: episode(0, 4, '2026-11-15'),
+    next_episode_to_air: episode(0, 1, '2026-11-15'),
     seasons: [season(0, 4), season(1, 8)],
   });
   // 1: new series tonight, the whole season at once

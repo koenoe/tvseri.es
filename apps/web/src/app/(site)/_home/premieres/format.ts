@@ -39,22 +39,8 @@ export function ticketDate(date: string): string {
   return formatDay(date, WEEKDAY_PATTERN);
 }
 
-export function kindLabel(kind: PremiereKind, seasonNumber: number): string {
-  switch (kind) {
-    case 'new-series':
-      return 'New series';
-    case 'season-finale':
-      return 'Season finale';
-    case 'special':
-      return 'Special';
-    default:
-      return premiereLabel(seasonNumber);
-  }
-}
-
-/** Pink for a premiere, cyan for a season finale */
-export const kindTone = (kind: PremiereKind) =>
-  kind === 'season-finale' ? 'cyan' : 'pink';
+export const kindLabel = (kind: PremiereKind, seasonNumber: number) =>
+  kind === 'new-series' ? 'New series' : premiereLabel(seasonNumber);
 
 export function releaseLabel(release: Premiere['release']): string | null {
   if (release === 'weekly') {
@@ -83,7 +69,7 @@ export function ticketLabel(premiere: Premiere): string {
     .join(', ');
 }
 
-/** The Countdown's season: "Season 4" for a new season, else the kind ("Special") */
+/** The Countdown's season: "Season 4" for a new season, else "New series" */
 export const countdownSeason = (kind: PremiereKind, seasonNumber: number) =>
   kind === 'season-premiere'
     ? `Season ${seasonNumber}`

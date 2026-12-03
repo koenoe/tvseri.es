@@ -73,7 +73,6 @@ const BIG_FROM_WED: ReadonlyArray<Premiere> = [
   premiere(WHITE_LOTUS, '2026-11-17', 6, { isBig: true, seasonNumber: 4 }),
   premiere(BARRY, '2026-11-19', 8, {
     isBig: true,
-    kind: 'special',
     release: null,
     seasonNumber: 6,
   }),
@@ -96,7 +95,6 @@ export const PREMIERES: Premieres = {
     BIG_FROM_WED[0]!,
     BIG_FROM_WED[1]!,
     premiere(CELEBRITY_TRAITORS, '2026-11-21', 10, {
-      kind: 'season-finale',
       release: null,
       seasonNumber: 2,
     }),

@@ -70,7 +70,7 @@ export const withArtwork = (
 
 type Draft = Readonly<{
   date: string;
-  kind: Extract<PremiereKind, 'new-series' | 'season-premiere'>;
+  kind: PremiereKind;
   seasonNumber: number;
   series: TvSeries;
 }>;
@@ -111,7 +111,12 @@ const compute = async (
       })),
     );
     return kind === 'season-premiere'
-      ? ({ date, kind, seasonNumber: next.seasonNumber, series } as Draft)
+      ? ({
+          date,
+          kind,
+          seasonNumber: next.seasonNumber,
+          series,
+        } satisfies Draft)
       : undefined;
   });
 

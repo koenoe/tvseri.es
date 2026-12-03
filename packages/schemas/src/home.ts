@@ -38,12 +38,8 @@ export type MoreGenre = Readonly<{
   share: Readonly<{ matching: number; sampled: number }>;
 }>;
 
-/** What a premiere ticket says about the date */
-export type PremiereKind =
-  | 'new-series'
-  | 'season-finale'
-  | 'season-premiere'
-  | 'special';
+/** What opens on the date: a new show, or a returning show's next season */
+export type PremiereKind = 'new-series' | 'season-premiere';
 
 export type Premiere = Readonly<{
   /** Whole days from the day the list was built (0 = tonight) */

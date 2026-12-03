@@ -11,16 +11,9 @@ import TitleArt, {
   TitleArtShade,
 } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
-import cn from '@/lib/cn';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 import showPath from '@/lib/routing/showPath';
-import {
-  kindLabel,
-  kindTone,
-  releaseLabel,
-  ticketDate,
-  ticketLabel,
-} from './format';
+import { kindLabel, releaseLabel, ticketDate, ticketLabel } from './format';
 import TicketStub from './TicketStub';
 
 /** The ticket's frame: the stub column (76 on a phone, so TONIGHT has air each side; 78 from md) beside the body; shared with the placeholder */
@@ -78,11 +71,6 @@ export default function PremiereTicket({
   states,
 }: Readonly<{ premiere: Premiere; states?: ControlStatesRead }>) {
   const { series } = premiere;
-  const tone = kindTone(premiere.kind);
-  const kindClass = cn(
-    'truncate text-caption font-medium',
-    tone === 'cyan' ? 'text-cyan' : 'text-pink',
-  );
   const label = ticketLabel(premiere);
   const href = showPath(series.id, series.slug);
   return (
@@ -92,7 +80,7 @@ export default function PremiereTicket({
         className="absolute inset-0 z-2 rounded-[inherit] focus-visible:outline-offset-4"
         href={href}
       />
-      <TicketStub daysAway={premiere.daysAway} tone={tone} />
+      <TicketStub daysAway={premiere.daysAway} />
       <div className="flex min-w-0 flex-col">
         <div className={TICKET_ART}>
           {series.backdropImage ? (
@@ -115,7 +103,7 @@ export default function PremiereTicket({
         </div>
         <div className={TICKET_BODY}>
           <div className={TICKET_LINES}>
-            <span className={kindClass}>
+            <span className="truncate text-caption font-medium text-pink">
               {kindLabel(premiere.kind, premiere.seasonNumber)}
             </span>
             <MetaRow>

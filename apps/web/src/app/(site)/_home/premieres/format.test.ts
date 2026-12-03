@@ -8,7 +8,6 @@ import {
   countdownSeason,
   countdownUnit,
   kindLabel,
-  kindTone,
   releaseLabel,
   ticketDate,
   ticketLabel,
@@ -64,18 +63,10 @@ describe('ticketDate', () => {
   });
 });
 
-describe('kindLabel and kindTone', () => {
-  it('names what happens on the date', () => {
+describe('kindLabel', () => {
+  it('names what opens on the date', () => {
     expect(kindLabel('season-premiere', 4)).toBe('Season 4 premiere');
     expect(kindLabel('new-series', 1)).toBe('New series');
-    expect(kindLabel('season-finale', 2)).toBe('Season finale');
-    expect(kindLabel('special', 5)).toBe('Special');
-  });
-
-  it('is cyan only for a finale', () => {
-    expect(kindTone('season-finale')).toBe('cyan');
-    expect(kindTone('season-premiere')).toBe('pink');
-    expect(kindTone('special')).toBe('pink');
   });
 });
 
@@ -117,11 +108,16 @@ describe('ticketLabel', () => {
     expect(
       ticketLabel(
         premiere(
-          { date: '2026-11-19', daysAway: 8, kind: 'special', release: null },
+          {
+            date: '2026-11-19',
+            daysAway: 8,
+            kind: 'new-series',
+            release: null,
+          },
           'HBO Max',
         ),
       ),
-    ).toBe('Dept. Q, Special, Thu Nov 19, on HBO Max');
+    ).toBe('Dept. Q, New series, Thu Nov 19, on HBO Max');
   });
 });
 
@@ -132,9 +128,8 @@ describe('countdown labels', () => {
     expect(countdownUnit(1)).toBe('day to go');
   });
 
-  it('names the season ("Season 4", else the kind)', () => {
+  it('names the season ("Season 4", else New series)', () => {
     expect(countdownSeason('season-premiere', 4)).toBe('Season 4');
-    expect(countdownSeason('special', 6)).toBe('Special');
     expect(countdownSeason('new-series', 1)).toBe('New series');
   });
 

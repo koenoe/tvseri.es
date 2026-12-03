@@ -4,7 +4,6 @@ import type {
   Keyword,
   Person,
   Rating,
-  Season,
   SeriesDetails,
   TvSeries,
 } from '@tvseri.es/schemas';

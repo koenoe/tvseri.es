@@ -134,6 +134,7 @@ export const allOutSeasonsAt = (
   now: number,
 ): ReadonlyMap<number, AllOut> => {
   const aired = airedEpisodesAt(facts, now).bySeason;
+  const listed = listedSeasonsAt(facts, now);
   return new Map(
     facts.seasons.flatMap((season) => {
       const allOut = allOutOf(
@@ -142,10 +143,7 @@ export const allOutSeasonsAt = (
           airedCount: aired[season.seasonNumber] ?? 0,
           last: facts.lastEpisodeToAir,
           next: facts.nextEpisodeToAir,
-          previousCount: previousSeasonCount(
-            facts.seasons,
-            season.seasonNumber,
-          ),
+          previousCount: previousSeasonCount(listed, season.seasonNumber),
           status: facts.status,
         },
         now,
@@ -206,21 +204,36 @@ export const seasonsOutlookAt = (
 };
 
 /**
- * The facts' seasons that count at `now`: a placeholder (`isPlaceholderSeason`)
- * stays in the facts, so "S02 renewed" still reads it, but counts in no
- * episode total or season count.
+ * The facts' seasons at `now`, each flagged when it is a placeholder
+ * (`isPlaceholderSeason`): it stays in the facts, so "S02 renewed" still
+ * reads it, but counts in no episode total or season count and is never
+ * the season before another (`previousSeasonCount`).
  */
+export const listedSeasonsAt = <
+  T extends Parameters<typeof airedEpisodesAt>[0],
+>(
+  facts: T,
+  now: number,
+): ReadonlyArray<T['seasons'][number] & Readonly<{ placeholder: boolean }>> => {
+  const isPlaceholder = isPlaceholderIn(
+    facts,
+    airedEpisodesAt(facts, now).bySeason,
+  );
+  return facts.seasons.map((season) => ({
+    ...season,
+    placeholder: isPlaceholder(season),
+  }));
+};
+
+/** The facts' seasons that count at `now` (`listedSeasonsAt`) */
 export const countedSeasonsAt = <
   T extends Parameters<typeof airedEpisodesAt>[0],
 >(
   facts: T,
   now: number,
 ): T['seasons'] => {
-  const isPlaceholder = isPlaceholderIn(
-    facts,
-    airedEpisodesAt(facts, now).bySeason,
-  );
-  return facts.seasons.filter((season) => !isPlaceholder(season));
+  const listed = listedSeasonsAt(facts, now);
+  return facts.seasons.filter((_, index) => !listed[index]?.placeholder);
 };
 
 /** How many seasons a show has, as every count has them (`countedSeasonsAt`) */

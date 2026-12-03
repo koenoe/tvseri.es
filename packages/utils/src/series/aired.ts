@@ -49,11 +49,16 @@ type SeasonEnd = Readonly<{
   allDated?: boolean;
 }>;
 
-type SeasonCount = Readonly<{ seasonNumber: number; episodeCount: number }>;
+type SeasonCount = Readonly<{
+  seasonNumber: number;
+  episodeCount: number;
+  /** `isPlaceholderSeason`: counts nowhere, so it is never the one before */
+  placeholder?: boolean;
+}>;
 
 /**
  * The previous regular season's episode count; nothing for a first season
- * (specials never count)
+ * (specials never count, nor does a placeholder)
  */
 export const previousSeasonCount = (
   seasons: ReadonlyArray<SeasonCount>,
@@ -62,7 +67,9 @@ export const previousSeasonCount = (
   let previous: SeasonCount | undefined;
   for (const season of seasons) {
     const before =
-      season.seasonNumber > 0 && season.seasonNumber < seasonNumber;
+      season.seasonNumber > 0 &&
+      season.seasonNumber < seasonNumber &&
+      !season.placeholder;
     if (before && season.seasonNumber > (previous?.seasonNumber ?? 0)) {
       previous = season;
     }

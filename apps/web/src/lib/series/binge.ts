@@ -8,6 +8,8 @@ import {
   waitingSeason,
 } from '@tvseri.es/utils';
 
+import { isPlaceholderIn } from './seasons';
+
 /**
  * The season a member can wait out in full now, and its binge day: what
  * the Remote's B, the progress line's tail and the season header read
@@ -73,9 +75,11 @@ export function airingBingeOf(
   if (seasonNumber === null || !season) {
     return null;
   }
+  const isPlaceholder = isPlaceholderIn(series);
   const previousCount = previousSeasonCount(
     (series.seasons ?? []).map((candidate) => ({
       episodeCount: candidate.numberOfEpisodes ?? 0,
+      placeholder: isPlaceholder(candidate),
       seasonNumber: candidate.seasonNumber,
     })),
     seasonNumber,

@@ -347,4 +347,32 @@ describe('previousSeasonCount: the season before, to match a season’s length',
   it('is nothing for a first season: specials never count', () => {
     expect(previousSeasonCount(seasons, 1)).toBeUndefined();
   });
+
+  it('skips a placeholder season: it is never the season before anything', () => {
+    const withPlaceholder = [
+      ...seasons,
+      { episodeCount: 1, placeholder: true, seasonNumber: 3 },
+    ];
+    expect(previousSeasonCount(withPlaceholder, 4)).toBe(10);
+  });
+});
+
+describe('allOutOf: a placeholder season', () => {
+  it('is never all out: nothing of it aired, however its count matches', () => {
+    expect(
+      isAllOut(
+        {
+          airDate: '',
+          airedCount: 0,
+          episodeCount: 1,
+          last: { airDate: '2025-05-29', episodeNumber: 1, seasonNumber: 1 },
+          next: null,
+          previousCount: 1,
+          seasonNumber: 2,
+          status: 'Ended',
+        },
+        Date.parse('2026-12-03'),
+      ),
+    ).toBe(false);
+  });
 });

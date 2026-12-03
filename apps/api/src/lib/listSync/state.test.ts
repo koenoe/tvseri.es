@@ -11,8 +11,8 @@ describe('decideListState', () => {
     expect(
       decideListState({
         seasons: [
-          { numberOfAiredEpisodes: 9, numberOfEpisodes: 9, seasonNumber: 1 },
-          { numberOfAiredEpisodes: 0, numberOfEpisodes: 1, seasonNumber: 2 },
+          { numberOfAiredEpisodes: 9, seasonNumber: 1 },
+          { numberOfAiredEpisodes: 0, seasonNumber: 2 },
         ],
         skipped: [],
         watched,

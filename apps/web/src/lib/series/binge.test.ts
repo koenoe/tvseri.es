@@ -72,6 +72,26 @@ describe('airingBingeOf: the season a member can wait out, and its binge day', (
     ).toEqual({ count: 10, date: '2026-12-18', season: 4 });
   });
 
+  it('never matches a placeholder as the season before (undated, nothing aired)', () => {
+    const unmarked = episodes.map(({ airDate, episodeNumber }) => ({
+      airDate,
+      episodeNumber,
+    }));
+    const placeholder = {
+      airDate: '',
+      numberOfAiredEpisodes: 0,
+      numberOfEpisodes: 10,
+      seasonNumber: 3,
+    };
+    expect(
+      airingBingeOf(
+        { ...series, seasons: [placeholder, SEASON] },
+        unmarked,
+        NOW,
+      ),
+    ).toEqual({ count: 10, date: null, season: 4 });
+  });
+
   it('is nothing once the season is all out', () => {
     const done = {
       ...series,

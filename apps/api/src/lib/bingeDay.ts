@@ -6,12 +6,16 @@ import {
 } from '@tvseri.es/utils';
 
 import { seasonEpisodes } from '@/lib/seasonEpisodes';
+import { listedSeasonsAt } from '@/lib/seriesFacts/aired';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { createLimiter } from '@/utils/limit';
 import { orLeaveOut } from '@/utils/orLeaveOut';
 
-type BingeFacts = Pick<SeriesFacts, 'id' | 'seasons' | 'status'>;
+type BingeFacts = Pick<
+  SeriesFacts,
+  'id' | 'lastEpisodeToAir' | 'nextEpisodeToAir' | 'seasons' | 'status'
+>;
 
 /** A season's binge day (`bingeDayOf`) from its episodes and the show's facts */
 export const bingeDayFor = (
@@ -20,7 +24,10 @@ export const bingeDayFor = (
   episodes: Parameters<typeof bingeDayOf>[0],
 ): BingeDay | null =>
   bingeDayOf(episodes, {
-    previousCount: previousSeasonCount(facts.seasons, season),
+    previousCount: previousSeasonCount(
+      listedSeasonsAt(facts, Date.now()),
+      season,
+    ),
     status: facts.status,
   });
 

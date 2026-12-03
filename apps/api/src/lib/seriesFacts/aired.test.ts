@@ -1,7 +1,12 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { airedEpisodesAt, seasonsOutlookAt } from './aired';
+import {
+  airedEpisodesAt,
+  listedSeasonsAt,
+  seasonCountAt,
+  seasonsOutlookAt,
+} from './aired';
 
 const facts = (overrides: Partial<SeriesFacts> = {}): SeriesFacts => ({
   backdropPath: null,
@@ -277,5 +282,47 @@ describe('airedEpisodesAt: a show over while its next episode is still to air', 
         Date.parse('2025-06-01'),
       ),
     ).toEqual({ bySeason: { 1: 8, 2: 10, 3: 8 }, total: 26 });
+  });
+});
+
+describe('a placeholder season in the facts (Dept. Q: S2 renewed, undated)', () => {
+  const deptQ = facts({
+    lastEpisodeToAir: {
+      airDate: '2025-05-29',
+      episodeNumber: 9,
+      runtime: 50,
+      seasonNumber: 1,
+    },
+    nextEpisodeToAir: null,
+    seasons: [
+      { airDate: '2025-05-29', episodeCount: 9, seasonNumber: 1 },
+      { airDate: '', episodeCount: 1, seasonNumber: 2 },
+    ],
+    status: 'Returning Series',
+  });
+  const now = Date.parse('2026-12-03');
+
+  it('is flagged, stays listed, and is no season of the count', () => {
+    expect(
+      listedSeasonsAt(deptQ, now).map((season) => season.placeholder),
+    ).toEqual([false, true]);
+    expect(seasonCountAt(deptQ, now)).toBe(1);
+    expect(seasonsOutlookAt(deptQ, now)).toEqual({
+      airedSeasons: 1,
+      renewedSeason: 2,
+    });
+  });
+
+  it('is a season once TMDB dates its next episode', () => {
+    const dated = {
+      ...deptQ,
+      nextEpisodeToAir: {
+        airDate: '2027-03-01',
+        episodeNumber: 1,
+        runtime: null,
+        seasonNumber: 2,
+      },
+    };
+    expect(seasonCountAt(dated, now)).toBe(2);
   });
 });

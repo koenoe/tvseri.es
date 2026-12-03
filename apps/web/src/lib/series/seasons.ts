@@ -1,4 +1,4 @@
-import type { Season, TvSeries } from '@tvseri.es/schemas';
+import type { Episode, Season, TvSeries } from '@tvseri.es/schemas';
 import { isPlaceholderSeason } from '@tvseri.es/utils';
 
 /**
@@ -19,8 +19,15 @@ export const seasonsWithSpecials = (
  * aired and no date, its own, a loaded episode's or TMDB's next episode's.
  */
 export const isPlaceholderIn =
-  (series: Partial<Pick<TvSeries, 'nextEpisodeToAir'>>) =>
-  (season: Season): boolean =>
+  (
+    series: Readonly<{
+      nextEpisodeToAir?: Pick<Episode, 'airDate' | 'seasonNumber'> | null;
+    }>,
+  ) =>
+  (
+    season: Pick<Season, 'airDate' | 'numberOfAiredEpisodes' | 'seasonNumber'> &
+      Partial<Pick<Season, 'episodes'>>,
+  ): boolean =>
     isPlaceholderSeason({
       airDate: season.airDate,
       aired: season.numberOfAiredEpisodes ?? 0,

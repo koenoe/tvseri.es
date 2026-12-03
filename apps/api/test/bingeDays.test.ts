@@ -16,7 +16,13 @@ describe('readBingeDays: one capped read of a request’s binge days', () => {
     }
     resetRequests();
     const reads = ids.map((id) => ({
-      facts: { id, seasons: [], status: 'Returning Series' },
+      facts: {
+        id,
+        lastEpisodeToAir: null,
+        nextEpisodeToAir: null,
+        seasons: [],
+        status: 'Returning Series',
+      },
       season: 1,
     }));
     const days = await readBingeDays(reads);
@@ -47,7 +53,16 @@ describe('readBingeDays: one capped read of a request’s binge days', () => {
       { airDate: '2026-10-16', episodeCount: 10, seasonNumber: 2 },
     ];
     const days = await readBingeDays([
-      { facts: { id: 6200, seasons, status: 'Returning Series' }, season: 2 },
+      {
+        facts: {
+          id: 6200,
+          lastEpisodeToAir: null,
+          nextEpisodeToAir: null,
+          seasons,
+          status: 'Returning Series',
+        },
+        season: 2,
+      },
     ]);
     expect(days.get(bingeKey(6200, 2))).toEqual({
       count: 10,

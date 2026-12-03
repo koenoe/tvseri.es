@@ -451,12 +451,6 @@ const episodeRelease = (
 };
 
 /**
- * A held season's one ticket: its binge day within the 30 days ("All 10
- * out", Waiting), with where TMDB moved it from since the wait was chosen.
- * Without its season's episodes (the read failed) the day it was chosen
- * with stands in, its size unknown.
- */
-/**
  * A held season's binge day: the season's read, else the day it was chosen
  * with (the read failed); null while not dated
  */
@@ -468,6 +462,12 @@ const heldDateOf = (
 /** A binge day within Coming up's window: a ticket, not a Later row */
 const inWindow = (daysToGo: number) => daysToGo >= 0 && daysToGo <= WINDOW_DAYS;
 
+/**
+ * A held season's one ticket: its binge day within the 30 days ("All 10
+ * out", Waiting), with where TMDB moved it from since the wait was chosen.
+ * Without its season's episodes (the read failed) the day it was chosen
+ * with stands in, its size unknown.
+ */
 const bingeTicket = (
   state: ShowState,
   waiting: NonNullable<ShowState['waiting']>,

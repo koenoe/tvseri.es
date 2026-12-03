@@ -43,6 +43,7 @@ const SeasonSchema = v.object({
   firstEpisodeNumber: v.optional(v.number()),
   placeholder: v.optional(v.literal(true)),
   seasonNumber: v.number(),
+  started: v.optional(v.literal(true)),
 } satisfies Entries<SeriesSeed['seasons'][number]>);
 
 const RecordSchema = v.object({

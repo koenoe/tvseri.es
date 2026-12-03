@@ -181,29 +181,34 @@ export const progressAt = (
 };
 
 /**
- * Aired seasons and a listed renewal (`seasonsOutlook`) at `now`. A season
- * also counts as started once its air date has passed: the aired rule's floor
- * leaves the latest season at 0 when TMDB's last aired episode is a special.
+ * The facts' seasons as the counting rule (`countedSeasons`) reads them at
+ * `now`. A season also counts as started once its air date has passed: the
+ * aired rule's floor leaves the latest season at 0 when TMDB's last aired
+ * episode is a special or missing.
  */
-export const seasonsOutlookAt = (
+const countableAt = (
   facts: Parameters<typeof airedEpisodesAt>[0],
   now: number,
-): SeasonsOutlook => {
+) => {
   const { bySeason } = airedEpisodesAt(facts, now);
   const isPlaceholder = isPlaceholderIn(facts, bySeason);
-  return seasonsOutlook(
-    facts.status,
-    facts.seasons.map((season) => ({
-      aired: bySeason[season.seasonNumber] ?? 0,
+  return facts.seasons.map((season) => {
+    const aired = bySeason[season.seasonNumber] ?? 0;
+    return {
+      aired,
       episodes: season.episodeCount,
       placeholder: isPlaceholder(season),
       seasonNumber: season.seasonNumber,
-      started:
-        (bySeason[season.seasonNumber] ?? 0) > 0 ||
-        hasAiredAt(season.airDate, now),
-    })),
-  );
+      started: aired > 0 || hasAiredAt(season.airDate, now),
+    };
+  });
 };
+
+/** Aired seasons and a listed renewal (`seasonsOutlook`) at `now` */
+export const seasonsOutlookAt = (
+  facts: Parameters<typeof airedEpisodesAt>[0],
+  now: number,
+): SeasonsOutlook => seasonsOutlook(facts.status, countableAt(facts, now));
 
 /**
  * The facts' seasons at `now`, each flagged when it is a placeholder
@@ -223,21 +228,6 @@ export const listedSeasonsAt = <
   return facts.seasons.map((season) => ({
     ...season,
     placeholder: isPlaceholder(season),
-  }));
-};
-
-/** The facts' seasons as the counting rule (`countedSeasons`) reads them at `now` */
-const countableAt = (
-  facts: Parameters<typeof airedEpisodesAt>[0],
-  now: number,
-) => {
-  const { bySeason } = airedEpisodesAt(facts, now);
-  const isPlaceholder = isPlaceholderIn(facts, bySeason);
-  return facts.seasons.map((season) => ({
-    aired: bySeason[season.seasonNumber] ?? 0,
-    episodes: season.episodeCount,
-    placeholder: isPlaceholder(season),
-    seasonNumber: season.seasonNumber,
   }));
 };
 

@@ -1,7 +1,11 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 
 import type { AiringBinge } from '@/lib/series/binge';
-import { isPlaceholderIn, seasonsWithSpecials } from '@/lib/series/seasons';
+import {
+  isPlaceholderIn,
+  seasonsWithSpecials,
+  startedFlag,
+} from '@/lib/series/seasons';
 
 /**
  * What the show page's client islands share about the show (the episodes
@@ -20,6 +24,8 @@ export type ShowSeason = Readonly<{
   firstEpisodeNumber?: number;
   /** Undated with nothing aired (`isPlaceholderSeason`): counted nowhere */
   placeholder?: true;
+  /** Its air date passed, none counted as aired (`startedFlag`): counted */
+  started?: true;
 }>;
 
 export type ShowSummary = Readonly<{
@@ -74,6 +80,7 @@ export function toShowSummary(
           : { firstEpisodeNumber: season.firstEpisodeNumber }),
         ...(isPlaceholder(season) && { placeholder: true as const }),
         seasonNumber: season.seasonNumber,
+        ...startedFlag(season),
         title: season.title,
       }))
       .sort(specialsLast),

@@ -254,6 +254,20 @@ describe('The Rookie: 8 seasons out (144), S9E01 dated Wed Jan 6, 2027', () => {
     expect(line.runs).toEqual([{ count: 144, state: 'watched' }]);
   });
 
+  it('stopped: where it stopped takes the premiere’s place', () => {
+    const line = progressLine(
+      { seasons, skipped: [], watched: watchedUpTo(72) },
+      { ...options, stopped: { at: Date.UTC(2026, 11, 3), code: 'S04E18' } },
+    );
+    expect(textOf(line)).toBe(
+      '50% · 72 of 144 watched · Stopped at S04E18 · Dec 2026',
+    );
+  });
+
+  it('the history sheet before the store has the show counts 144', () => {
+    expect(countsText(unseeded(seasons))).toBe('0 of 144 watched');
+  });
+
   it('S9 on air: it counts in full, and the next episode is "next" again', () => {
     const airing = [
       ...seasons.slice(0, 8),
@@ -271,6 +285,21 @@ describe('The Rookie: 8 seasons out (144), S9E01 dated Wed Jan 6, 2027', () => {
     );
     expect(line).toMatchObject({ airing: true });
     expect(line.aired).toBeCloseTo((145 / 162) * 100);
+  });
+});
+
+describe('a season started by its date, none counted as aired', () => {
+  it('counts in the total, as a season with an episode aired does', () => {
+    const seasons = [
+      { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },
+      {
+        airedEpisodeCount: 0,
+        episodeCount: 10,
+        seasonNumber: 2,
+        started: true as const,
+      },
+    ];
+    expect(countsText(unseeded(seasons))).toBe('0 of 18 watched');
   });
 });
 

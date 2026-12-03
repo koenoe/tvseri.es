@@ -42,6 +42,11 @@ export type SeasonInfo = Readonly<{
    * but no episode of it counts in any total.
    */
   placeholder?: true;
+  /**
+   * Its air date has passed though no episode counts as aired (`startedFlag`):
+   * it counts in the totals (`countedSeasons`), as any season with one aired
+   */
+  started?: true;
 }>;
 
 export type ListStatus = Readonly<{

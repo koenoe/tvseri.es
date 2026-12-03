@@ -136,3 +136,33 @@ describe('a placeholder season (Dept. Q: S2 renewed, one undated TBA episode)', 
     }
   });
 });
+
+describe('a season that has started by its date, none counted as aired', () => {
+  // TMDB's last episode a special: the aired count's floor leaves S2 at 0
+  const startedByDate = {
+    ...series(),
+    seasons: [season(1, 8), { ...season(2, 0), numberOfEpisodes: 10 }],
+  } as TvSeries;
+  const toStart = {
+    ...series(),
+    seasons: [
+      season(1, 8),
+      {
+        ...season(2, 0),
+        airDate: '2027-01-06',
+        hasAired: false,
+        numberOfEpisodes: 1,
+      },
+    ],
+  } as TvSeries;
+
+  it('is flagged started, so every total counts it', () => {
+    expect(toSeasonInfo(startedByDate)[1]?.started).toBe(true);
+    expect(toShowSummary(startedByDate).seasons[1]?.started).toBe(true);
+  });
+
+  it('a season still to start is not', () => {
+    expect(toSeasonInfo(toStart)[1]?.started).toBeUndefined();
+    expect(toShowSummary(toStart).seasons[1]?.started).toBeUndefined();
+  });
+});

@@ -56,6 +56,7 @@ const totalOf = (seasons: ReadonlyArray<Listed>) =>
     seasons.map((season) => ({
       ...season,
       placeholder: isPlaceholderSeason(season),
+      started: season.aired > 0,
     })),
   );
 
@@ -119,25 +120,25 @@ describe('episodeTotal', () => {
 describe('countedSeasons', () => {
   it('keeps the regular seasons that have started: Dept. Q has 1', () => {
     const seasons = [
-      { aired: 4, placeholder: false, seasonNumber: 0 },
-      { aired: 9, placeholder: false, seasonNumber: 1 },
-      { aired: 0, placeholder: true, seasonNumber: 2 },
+      { placeholder: false, seasonNumber: 0, started: true },
+      { placeholder: false, seasonNumber: 1, started: true },
+      { placeholder: true, seasonNumber: 2, started: false },
     ];
     expect(countedSeasons(seasons)).toEqual([seasons[1]]);
   });
 
   it('keeps no dated season still to start once one has started', () => {
     const seasons = [
-      { aired: 18, seasonNumber: 8 },
-      { aired: 0, placeholder: false, seasonNumber: 9 },
+      { seasonNumber: 8, started: true },
+      { placeholder: false, seasonNumber: 9, started: false },
     ];
     expect(countedSeasons(seasons)).toEqual([seasons[0]]);
   });
 
   it('keeps the listed seasons before anything airs, placeholders aside', () => {
     const seasons = [
-      { aired: 0, placeholder: false, seasonNumber: 1 },
-      { aired: 0, placeholder: true, seasonNumber: 2 },
+      { placeholder: false, seasonNumber: 1, started: false },
+      { placeholder: true, seasonNumber: 2, started: false },
     ];
     expect(countedSeasons(seasons)).toEqual([seasons[0]]);
   });

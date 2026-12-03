@@ -1,3 +1,5 @@
+import { countedSeasons } from './placeholder';
+
 /**
  * A regular season and whether it has started airing; with its aired and
  * listed episode counts where they are known
@@ -7,7 +9,7 @@ type ListedSeason = Readonly<{
   started: boolean;
   aired?: number;
   episodes?: number;
-  /** TMDB holds its place, undated (`isPlaceholderSeason`): never counted */
+  /** TMDB holds its place, undated (`isPlaceholderSeason`): never counted (`countedSeasons`) */
   placeholder?: boolean;
 }>;
 
@@ -72,24 +74,21 @@ export const comingSeasonOf = (
  * TMDB's "Returning Series" only means not ended, and its season count
  * includes a season it lists before it airs. So a renewal is only claimed
  * when TMDB lists the season after the last one to air (`comingSeasonOf`:
- * not while the rest of a split season is still to come), and only aired
- * seasons are counted, so the row never reads "2 seasons · S02 renewed".
- * Before anything has aired the listed seasons are all there is to count,
- * placeholders aside, as the episode totals leave them out.
+ * not while the rest of a split season is still to come), and seasons are
+ * counted as every total counts them (`countedSeasons`), so the row never
+ * reads "2 seasons · S02 renewed".
  */
 export const seasonsOutlook = (
   status: string,
   seasons: ReadonlyArray<ListedSeason>,
 ): SeasonsOutlook => {
   const coming = comingSeasonOf(seasons);
+  const airedSeasons = countedSeasons(seasons).length;
   if (!coming) {
-    return {
-      airedSeasons: seasons.filter((season) => !season.placeholder).length,
-      renewedSeason: null,
-    };
+    return { airedSeasons, renewedSeason: null };
   }
   return {
-    airedSeasons: seasons.filter((season) => season.started).length,
+    airedSeasons,
     renewedSeason:
       status === 'Returning Series' && coming.listed && !coming.resumes
         ? coming.season

@@ -98,6 +98,11 @@ export function airedRegularEpisodes(
 
 const codeOf = (ref: EpisodeRef): EpisodeCode => episodeCode(ref);
 
+/** Started (`isStartedSeason`), or an episode aired where the view has no flag */
+export const isSeasonStarted = (
+  season: Pick<SeasonInfo, 'airedEpisodeCount' | 'started'>,
+) => season.started === true || season.airedEpisodeCount > 0;
+
 /**
  * Every regular episode, announced or aired, by the shared rule
  * (`episodeTotal`): a season still to start counts none. Every total of
@@ -110,6 +115,7 @@ export const episodeTotalOf = (series: Pick<SeriesBase, 'seasons'>) =>
       episodes: season.episodeCount,
       placeholder: season.placeholder === true,
       seasonNumber: season.seasonNumber,
+      started: isSeasonStarted(season),
     })),
   );
 

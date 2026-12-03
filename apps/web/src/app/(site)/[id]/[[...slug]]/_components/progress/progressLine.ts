@@ -13,6 +13,7 @@ import { seasonPremiereFact, seasonPremieresText } from '@/lib/format/premiere';
 import {
   airedRegularEpisodes,
   episodeTotalOf,
+  isSeasonStarted,
   toPercentage,
 } from '@/lib/marking/progress';
 import type { SeasonInfo, SeriesBase, SeriesMarks } from '@/lib/marking/types';
@@ -77,14 +78,23 @@ export type ProgressLine = Readonly<{
 /** Before the store has the show (the history sheet): its announced episodes, nothing aired or watched */
 export const unseeded = (
   seasons: ReadonlyArray<
-    Pick<SeasonInfo, 'episodeCount' | 'placeholder' | 'seasonNumber'>
+    Pick<
+      SeasonInfo,
+      | 'airedEpisodeCount'
+      | 'episodeCount'
+      | 'placeholder'
+      | 'seasonNumber'
+      | 'started'
+    >
   >,
 ) => ({
-  seasons: seasons.map(({ episodeCount, placeholder, seasonNumber }) => ({
+  seasons: seasons.map((season) => ({
     airedEpisodeCount: 0,
-    episodeCount,
-    ...(placeholder && { placeholder }),
-    seasonNumber,
+    episodeCount: season.episodeCount,
+    ...(season.placeholder && { placeholder: season.placeholder }),
+    seasonNumber: season.seasonNumber,
+    // Started before its aired count is zeroed: what the totals count
+    ...(isSeasonStarted(season) && { started: true as const }),
   })),
   skipped: [],
   watched: {},
@@ -195,7 +205,7 @@ function premiereOf(
   seasons: ReadonlyArray<
     Pick<
       SeasonInfo,
-      'airedEpisodeCount' | 'firstEpisodeNumber' | 'seasonNumber'
+      'airedEpisodeCount' | 'firstEpisodeNumber' | 'seasonNumber' | 'started'
     >
   >,
   next: NextAir,
@@ -206,7 +216,7 @@ function premiereOf(
   const season = seasons.find(
     (item) => item.seasonNumber === next.seasonNumber,
   );
-  return (season?.airedEpisodeCount ?? 0) === 0 ? next.seasonNumber : null;
+  return season && isSeasonStarted(season) ? null : next.seasonNumber;
 }
 
 /**

@@ -25,7 +25,8 @@ export const isPlaceholderSeason = (season: ListedSeason): boolean =>
 
 type CountableSeason = Readonly<{
   seasonNumber: number;
-  aired: number;
+  /** An episode aired, or its own air date has passed (the aired count's floor can miss one) */
+  started: boolean;
   placeholder?: boolean;
 }>;
 
@@ -40,7 +41,7 @@ export const countedSeasons = <T extends CountableSeason>(
   seasons: ReadonlyArray<T>,
 ): ReadonlyArray<T> => {
   const regular = seasons.filter((season) => season.seasonNumber > 0);
-  const started = regular.filter((season) => season.aired > 0);
+  const started = regular.filter((season) => season.started);
   return started.length > 0
     ? started
     : regular.filter((season) => !season.placeholder);
@@ -51,7 +52,9 @@ export const countedSeasons = <T extends CountableSeason>(
  * aired: a season's listed count, or its aired count where TMDB's lags.
  */
 export const episodeTotal = (
-  seasons: ReadonlyArray<CountableSeason & Readonly<{ episodes: number }>>,
+  seasons: ReadonlyArray<
+    CountableSeason & Readonly<{ episodes: number; aired: number }>
+  >,
 ): number =>
   countedSeasons(seasons).reduce(
     (sum, season) => sum + Math.max(season.episodes, season.aired),

@@ -5,7 +5,7 @@ import {
   seasonsOutlook,
 } from '@tvseri.es/utils';
 
-import { isPlaceholderIn } from '@/lib/series/seasons';
+import { isPlaceholderIn, isStartedSeason } from '@/lib/series/seasons';
 
 /** A show's status as a fact beside its title: the glyph kind and the words */
 export type StatusFact = Readonly<{
@@ -80,7 +80,7 @@ export function seriesSeasons(
       episodes: season.numberOfEpisodes,
       placeholder: isPlaceholder(season),
       seasonNumber: season.seasonNumber,
-      started: (season.numberOfAiredEpisodes ?? 0) > 0 || season.hasAired,
+      started: isStartedSeason(season),
     })),
   );
 }

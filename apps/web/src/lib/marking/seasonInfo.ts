@@ -1,6 +1,10 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 
-import { isPlaceholderIn, seasonsWithSpecials } from '@/lib/series/seasons';
+import {
+  isPlaceholderIn,
+  seasonsWithSpecials,
+  startedFlag,
+} from '@/lib/series/seasons';
 
 import type { SeasonInfo } from './types';
 
@@ -20,5 +24,6 @@ export function toSeasonInfo(
       : { firstEpisodeNumber: season.firstEpisodeNumber }),
     ...(isPlaceholder(season) && { placeholder: true as const }),
     seasonNumber: season.seasonNumber,
+    ...startedFlag(season),
   }));
 }

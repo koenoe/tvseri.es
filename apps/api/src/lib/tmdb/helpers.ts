@@ -359,6 +359,7 @@ export function normalizeTvSeries(
       seasonNumber: season.seasonNumber,
     }),
     seasonNumber: season.seasonNumber,
+    started: season.numberOfAiredEpisodes > 0 || season.hasAired,
   }));
   const listsSeasons = (series.seasons?.length ?? 0) > 0;
 

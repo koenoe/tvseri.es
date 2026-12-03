@@ -9,7 +9,10 @@ import {
 } from '@/lib/upstream/allowance';
 import { upstreamBaseUrl } from '@/lib/upstream/baseUrl';
 import { breakerFor } from '@/lib/upstream/breaker';
-import { UpstreamUnavailableError } from '@/lib/upstream/errors';
+import {
+  findUpstreamUnavailable,
+  UpstreamUnavailableError,
+} from '@/lib/upstream/errors';
 import { logWarn } from '@/utils/logWarn';
 
 /**
@@ -49,6 +52,12 @@ const $fetch = createInstrumentedFetch(
   { breaker, retries: 0 },
 );
 
+/**
+ * Seconds before asking again after OMDb failed (Retry-After of the route's
+ * 503, which the web shows as its "unavailable" state)
+ */
+const RETRY_AFTER = 60;
+
 /** What OMDb answers (as a 401) once the day's requests are spent */
 const LIMIT_REACHED = 'Request limit reached!';
 
@@ -79,8 +88,9 @@ type OmdbTitle = OmdbAnswer &
 
 /**
  * One OMDb request: undefined for a title (or season) OMDb doesn't know;
- * throws when it can't be asked (breaker open, allowance spent, quota hit,
- * an error).
+ * throws UpstreamUnavailableError when it can't be asked or fails (breaker
+ * open, allowance spent, quota hit, a timeout, a 5xx, an error it names), so
+ * an uncaught failure answers 503, not 500.
  */
 const omdbGet = async <T extends OmdbAnswer>(
   query: Record<string, string>,
@@ -88,8 +98,16 @@ const omdbGet = async <T extends OmdbAnswer>(
   const apiKey = Resource.OmdbApiKey.value;
   await takeAllowanceOrThrow('omdb', DAILY_CAP, breaker);
 
+  // A timeout or a dropped connection throws: OMDb couldn't be asked
   const { data, error } = await $fetch<T>('/', {
     query: { ...query, apikey: apiKey },
+  }).catch((thrown: unknown) => {
+    throw (
+      findUpstreamUnavailable(thrown) ??
+      new UpstreamUnavailableError('omdb', RETRY_AFTER, 'no answer', {
+        cause: thrown,
+      })
+    );
   });
   const message =
     data?.Error ?? (error as Readonly<{ Error?: string }> | null)?.Error;
@@ -98,7 +116,11 @@ const omdbGet = async <T extends OmdbAnswer>(
     throw new UpstreamUnavailableError('omdb', 3600, 'daily limit reached');
   }
   if (error || !data) {
-    throw new Error(`OMDb answered ${error?.status ?? 'nothing'}`);
+    throw new UpstreamUnavailableError(
+      'omdb',
+      RETRY_AFTER,
+      `answered ${error?.status ?? 'nothing'}`,
+    );
   }
   if (data.Response === 'True') {
     return data;
@@ -106,7 +128,13 @@ const omdbGet = async <T extends OmdbAnswer>(
   if (data.Error && NOT_FOUND_ERRORS.has(data.Error)) {
     return undefined;
   }
-  throw new Error(`OMDb answered ${data.Error ?? 'an error'}`);
+  // "Error getting data." and the like: not a fact about the title, so
+  // never stored; asked again once the web's outage life is over
+  throw new UpstreamUnavailableError(
+    'omdb',
+    RETRY_AFTER,
+    `answered ${data.Error ?? 'an error'}`,
+  );
 };
 
 /** OMDb's number, or null for "N/A" and anything unreadable */

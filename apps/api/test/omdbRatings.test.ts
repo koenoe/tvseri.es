@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setCounter } from '@/lib/db/cache';
 import { DAILY_CAP } from '@/lib/omdb';
 
+import { timeToSettle } from './fakeClock';
 import { onGet, requestedUrls } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
@@ -97,6 +98,40 @@ describe('a show’s IMDb rating from OMDb', () => {
 
     expect(response.status).toBe(503);
     expect(omdbCalls()).toBe(0);
+  });
+
+  // OMDb failing is an outage the web waits out (its chip greys), not a bug
+  it.each([
+    ['a 5xx', { Error: 'Internal error' }, 502],
+    [
+      'an error it doesn’t name',
+      { Error: 'Error getting data.', Response: 'False' },
+      200,
+    ],
+  ])(
+    'answers "unavailable", never a 500, when OMDb answers %s and nothing is stored',
+    async (_, body, status) => {
+      onGet(OMDB, body, { query: { i: 'tt1' }, status });
+
+      const response = await rating(1);
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get('retry-after')).toMatch(/^\d+$/);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+    },
+  );
+});
+
+describe('a show’s IMDb rating when OMDb hangs', () => {
+  it('answers "unavailable" once the attempt times out, never a 500', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    vi.setSystemTime(new Date('2026-11-13T18:00:00Z'));
+    show(1);
+    onGet(OMDB, title('8.6', '10'), { query: { i: 'tt1' }, stallFirst: 1 });
+
+    const { value: response } = await timeToSettle(() => rating(1), 6000);
+
+    expect(response.status).toBe(503);
   });
 });
 

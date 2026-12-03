@@ -14,8 +14,13 @@ export class UpstreamUnavailableError extends Error {
   /** When asking again makes sense, in whole seconds (at least 1) */
   readonly retryAfterSeconds: number;
 
-  constructor(source: string, retryAfterSeconds: number, reason: string) {
-    super(`${source} unavailable: ${reason}`);
+  constructor(
+    source: string,
+    retryAfterSeconds: number,
+    reason: string,
+    options?: ErrorOptions,
+  ) {
+    super(`${source} unavailable: ${reason}`, options);
     this.name = 'UpstreamUnavailable';
     this.source = source;
     this.retryAfterSeconds = Math.max(1, Math.ceil(retryAfterSeconds));

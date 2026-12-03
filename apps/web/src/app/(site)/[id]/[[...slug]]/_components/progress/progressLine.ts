@@ -2,12 +2,14 @@ import type { SeriesRuntimes, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
 import {
   formatDuration,
   formatDurationWords,
+  isSeasonPremiere,
   minutesFor,
   plural,
 } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
 import { formatMonthYear, formatMonthYearSpoken } from '@/lib/format/date';
+import { seasonPremiereFact, seasonPremieresText } from '@/lib/format/premiere';
 import {
   airedRegularEpisodes,
   episodeTotalOf,
@@ -91,18 +93,32 @@ export const unseeded = (
 /** No runtimes known yet: no time left or in all */
 export const NO_RUNTIMES: SeriesRuntimes = {};
 
-/** The next episode's air date, `YYYY-MM-DD`, while one is dated */
-export const nextAirDateOf = (
-  series: Readonly<{
-    nextEpisodeToAir?: Readonly<{ airDate: string }> | null;
-  }>,
-) => series.nextEpisodeToAir?.airDate || null;
+/** TMDB's next episode to air, while it is dated (`airDate`: `YYYY-MM-DD`) */
+export type NextAir = Readonly<{
+  airDate: string;
+  seasonNumber: number;
+  episodeNumber: number;
+}>;
+
+/** The series' next episode to air, while one is dated */
+export const nextAirOf = (
+  series: Readonly<{ nextEpisodeToAir?: NextAir | null }>,
+): NextAir | null => {
+  const next = series.nextEpisodeToAir;
+  return next?.airDate
+    ? {
+        airDate: next.airDate,
+        episodeNumber: next.episodeNumber,
+        seasonNumber: next.seasonNumber,
+      }
+    : null;
+};
 
 type Options = Readonly<{
   /** Minutes per episode by season number (index = episode number − 1). */
   runtimes: SeriesRuntimes;
-  /** `YYYY-MM-DD` of the next episode to air, while it airs. */
-  nextAirDate: string | null;
+  /** The next episode to air, while it is dated. */
+  next: NextAir | null;
   /** The airing season to wait out and its binge day (the page's) */
   binge?: AiringBinge | null;
   /** The viewer waits for it (`waitingIn`): the quiet text in place of the drip */
@@ -171,9 +187,55 @@ const LONG_MINUTES = 10 * 60;
 const timeLeftMinutes = (minutes: number) =>
   minutes >= LONG_MINUTES ? Math.round(minutes / 60) * 60 : minutes;
 
-/** "Fri Nov 13" for the line ('' with no date) */
-const airDayOf = (options: Options) =>
-  formatAirWeekdayDate(options.nextAirDate ?? '');
+/**
+ * The season the next episode opens while none of it has aired: a new
+ * season's premiere, which no total counts yet (`countedSeasons`)
+ */
+function premiereOf(
+  seasons: ReadonlyArray<
+    Pick<
+      SeasonInfo,
+      'airedEpisodeCount' | 'firstEpisodeNumber' | 'seasonNumber'
+    >
+  >,
+  next: NextAir,
+): number | null {
+  if (next.seasonNumber === 0 || !isSeasonPremiere(next, seasons)) {
+    return null;
+  }
+  const season = seasons.find(
+    (item) => item.seasonNumber === next.seasonNumber,
+  );
+  return (season?.airedEpisodeCount ?? 0) === 0 ? next.seasonNumber : null;
+}
+
+/**
+ * When the next episode airs, shown and spoken: "next Fri Nov 13", or a new
+ * season's premiere, "S09 Wed Jan 6" ("Season 9 premieres Wednesday
+ * January 6"); null with no date
+ */
+function nextOf(
+  seasons: Parameters<typeof premiereOf>[0],
+  next: NextAir | null,
+): Readonly<{ text: string; spoken: string; premiere: boolean }> | null {
+  const day = formatAirWeekdayDate(next?.airDate ?? '');
+  if (!next || !day) {
+    return null;
+  }
+  const spokenDay = spokenAirDate(next.airDate);
+  const premiere = premiereOf(seasons, next);
+  return premiere === null
+    ? {
+        premiere: false,
+        spoken: `next episode ${spokenDay}`,
+        text: `next ${day}`,
+      }
+    : {
+        premiere: true,
+        spoken: seasonPremieresText(premiere, spokenDay),
+        text: seasonPremiereFact(premiere, day),
+      };
+}
 
 const countOf = (runs: ReadonlyArray<Run>, state: Run['state']) =>
   runs.reduce((sum, run) => (run.state === state ? sum + run.count : sum), 0);
@@ -210,10 +272,10 @@ export function progressLine(
   series: SeriesMarks,
   options: Options,
 ): ProgressLine {
-  const nextAirDay = airDayOf(options);
+  const next = nextOf(series.seasons, options.next);
   // A season airs only while an announced episode has a date: an undated
   // one is not watchable yet, and the line says nothing about it
-  const map = episodeMap(series, { nextAirs: nextAirDay !== '' });
+  const map = episodeMap(series, { nextAirs: next !== null });
   const { aired, runs, total } = map;
   const isAiring = map.airing;
   const watched = countOf(runs, 'watched');
@@ -224,6 +286,11 @@ export function progressLine(
   const share = toPercentage(watched + skipped, total);
   const percent = `${share}%`;
   const withSkips = skipped > 0;
+  // At 0% what is left is the total again: said once something is done
+  const leftCount = watched + skipped > 0 ? left.length : 0;
+  // Between seasons the premiere takes the time left's place, as the
+  // next episode does while a season airs
+  const nextTail = next !== null && (isAiring || next.premiere) ? next : null;
 
   const counts = countParts(watched, skipped, total);
   const { binge, stopped } = options;
@@ -241,12 +308,10 @@ export function progressLine(
     ? [stoppedPart]
     : waitingPart
       ? [waitingPart]
-      : isAiring
+      : nextTail
         ? [
-            left.length > 0
-              ? linePart('toWatch', `${left.length} to watch`)
-              : null,
-            linePart('next', `next ${nextAirDay}`, withSkips),
+            leftCount > 0 ? linePart('toWatch', `${leftCount} to watch`) : null,
+            linePart('next', nextTail.text, withSkips),
             binge ? bingePart(binge, false) : null,
           ]
         : [
@@ -262,7 +327,6 @@ export function progressLine(
   const spokenCounts = withSkips
     ? `${percent} done: ${watched} watched, ${skipped} skipped`
     : `${percent} watched: ${watched} of ${total}`;
-  const airDate = spokenAirDate(options.nextAirDate ?? '');
   const allOutSpoken = binge?.date ? spokenAirDate(binge.date) : '';
   const spoken = stopped
     ? [
@@ -273,14 +337,14 @@ export function progressLine(
       ? [spokenCounts, `waiting for all ${binge?.count}`, allOutSpoken || null]
       : [
           spokenCounts,
-          left.length > 0
-            ? `${left.length} ${isAiring ? 'to watch' : 'to go'}`
+          leftCount > 0
+            ? `${leftCount} ${nextTail ? 'to watch' : 'to go'}`
             : null,
-          !isAiring && minutesLeft > 0
+          !nextTail && minutesLeft > 0
             ? `${formatDurationWords(timeLeftMinutes(minutesLeft))} left`
             : null,
-          isAiring ? `next episode ${airDate}` : null,
-          isAiring && allOutSpoken
+          nextTail ? nextTail.spoken : null,
+          nextTail && allOutSpoken
             ? `all ${binge?.count} out ${allOutSpoken}`
             : null,
         ];
@@ -320,8 +384,8 @@ export function sizeLine(
     ? `Season ${binge.season} all out ${formatAirWeekdayDate(binge.date)}`
     : null;
   if (aired.length === 0) {
-    const nextAirDay = airDayOf(options);
-    return [episodes, nextAirDay ? `next ${nextAirDay}` : null, allOut].filter(
+    const next = nextOf(series.seasons, options.next);
+    return [episodes, next?.text ?? null, allOut].filter(
       (fact) => fact !== null,
     );
   }

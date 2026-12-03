@@ -2,6 +2,8 @@ import type { SeriesFacts } from '@tvseri.es/schemas';
 import {
   type AllOut,
   allOutOf,
+  countedSeasons,
+  episodeTotal,
   firstEpisodeOf,
   hasAiredAt,
   isOver,
@@ -206,8 +208,7 @@ export const seasonsOutlookAt = (
 /**
  * The facts' seasons at `now`, each flagged when it is a placeholder
  * (`isPlaceholderSeason`): it stays in the facts, so "S02 renewed" still
- * reads it, but counts in no episode total or season count and is never
- * the season before another (`previousSeasonCount`).
+ * reads it, but is never the season before another (`previousSeasonCount`).
  */
 export const listedSeasonsAt = <
   T extends Parameters<typeof airedEpisodesAt>[0],
@@ -225,15 +226,34 @@ export const listedSeasonsAt = <
   }));
 };
 
-/** The facts' seasons that count at `now` (`listedSeasonsAt`) */
+/** The facts' seasons as the counting rule (`countedSeasons`) reads them at `now` */
+const countableAt = (
+  facts: Parameters<typeof airedEpisodesAt>[0],
+  now: number,
+) => {
+  const { bySeason } = airedEpisodesAt(facts, now);
+  const isPlaceholder = isPlaceholderIn(facts, bySeason);
+  return facts.seasons.map((season) => ({
+    aired: bySeason[season.seasonNumber] ?? 0,
+    episodes: season.episodeCount,
+    placeholder: isPlaceholder(season),
+    seasonNumber: season.seasonNumber,
+  }));
+};
+
+/** The facts' seasons that count at `now` (`countedSeasons`) */
 export const countedSeasonsAt = <
   T extends Parameters<typeof airedEpisodesAt>[0],
 >(
   facts: T,
   now: number,
 ): T['seasons'] => {
-  const listed = listedSeasonsAt(facts, now);
-  return facts.seasons.filter((_, index) => !listed[index]?.placeholder);
+  const counted = new Set(
+    countedSeasons(countableAt(facts, now)).map(
+      (season) => season.seasonNumber,
+    ),
+  );
+  return facts.seasons.filter((season) => counted.has(season.seasonNumber));
 };
 
 /** How many seasons a show has, as every count has them (`countedSeasonsAt`) */
@@ -241,3 +261,13 @@ export const seasonCountAt = (
   facts: Parameters<typeof airedEpisodesAt>[0],
   now: number,
 ): number => countedSeasonsAt(facts, now).length;
+
+/**
+ * How many episodes a show has at `now` (`episodeTotal`): read beside an
+ * aired count at the same `now`, so a premiere day never reads 145 of 144
+ * while the cached facts still leave the new season out.
+ */
+export const episodeTotalAt = (
+  facts: Parameters<typeof airedEpisodesAt>[0],
+  now: number,
+): number => episodeTotal(countableAt(facts, now));

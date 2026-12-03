@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   airedEpisodesAt,
+  episodeTotalAt,
   listedSeasonsAt,
   seasonCountAt,
   seasonsOutlookAt,
@@ -313,7 +314,7 @@ describe('a placeholder season in the facts (Dept. Q: S2 renewed, undated)', () 
     });
   });
 
-  it('is a season once TMDB dates its next episode', () => {
+  it('is no placeholder once TMDB dates its next episode, but no season of the count until it starts', () => {
     const dated = {
       ...deptQ,
       nextEpisodeToAir: {
@@ -323,6 +324,42 @@ describe('a placeholder season in the facts (Dept. Q: S2 renewed, undated)', () 
         seasonNumber: 2,
       },
     };
-    expect(seasonCountAt(dated, now)).toBe(2);
+    expect(
+      listedSeasonsAt(dated, now).map((season) => season.placeholder),
+    ).toEqual([false, false]);
+    expect(seasonCountAt(dated, now)).toBe(1);
+    expect(seasonCountAt(dated, Date.parse('2027-03-01'))).toBe(2);
+  });
+});
+
+describe('episodeTotalAt (The Rookie: S9E01 dated, nothing of S9 aired)', () => {
+  const rookie = facts({
+    lastEpisodeToAir: {
+      airDate: '2026-05-05',
+      episodeNumber: 18,
+      runtime: 43,
+      seasonNumber: 8,
+    },
+    nextEpisodeToAir: {
+      airDate: '2027-01-06',
+      episodeNumber: 1,
+      runtime: null,
+      seasonNumber: 9,
+    },
+    seasons: Array.from({ length: 9 }, (_, index) => ({
+      airDate: index === 8 ? '2027-01-06' : `${2018 + index}-10-16`,
+      episodeCount: index === 8 ? 1 : 18,
+      seasonNumber: index + 1,
+    })),
+  });
+
+  it('counts the started seasons only: 144, not 145', () => {
+    expect(episodeTotalAt(rookie, Date.parse('2026-12-04'))).toBe(144);
+  });
+
+  it('counts the new season from its premiere day, as the aired count does', () => {
+    const premiere = Date.parse('2027-01-06');
+    expect(episodeTotalAt(rookie, premiere)).toBe(145);
+    expect(airedEpisodesAt(rookie, premiere).total).toBe(145);
   });
 });

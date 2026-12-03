@@ -43,7 +43,7 @@ export default function ProgressFallback({
   }
   return (
     <ProgressBar
-      nextAirDate={inputs.nextAirDate}
+      next={inputs.next}
       runtimes={inputs.runtimes}
       seriesId={seriesId}
       signedIn

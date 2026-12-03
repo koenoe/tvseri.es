@@ -399,6 +399,51 @@ describe('GET /user/:id/library/:shelf', () => {
     });
   });
 
+  it('counts no season still to start: a dated S2 premiere leaves 1 season of 9 episodes', async () => {
+    setup();
+    fakeShow({
+      extra: { next_episode_to_air: tmdbEpisode(2, 1, '2027-01-06') },
+      id: 3,
+      seasons: [
+        { airDate: '2025-05-29', episodes: 9 },
+        { airDate: '2027-01-06', aired: 0, episodes: 10 },
+      ],
+      status: 'Returning Series',
+    });
+    seedWatched(OWNER, 3, episodes(1, 1, 8));
+
+    const result = await page('watching?limit=1');
+    expect(result.items[0]).toMatchObject({
+      facts: { renewedSeason: 2, seasonCount: 1 },
+      id: 3,
+      progress: { aired: 9, next: 'S01E09', total: 9, toWatch: 1 },
+    });
+  });
+
+  it('counts the new season from its premiere day, before the cached facts catch up', async () => {
+    vi.setSystemTime(new Date('2027-01-05T12:00:00Z'));
+    setup();
+    fakeShow({
+      extra: {
+        last_episode_to_air: tmdbEpisode(1, 9, '2025-07-24'),
+        next_episode_to_air: tmdbEpisode(2, 1, '2027-01-06'),
+      },
+      id: 3,
+      seasons: [
+        { airDate: '2025-05-29', episodes: 9 },
+        { airDate: '2027-01-06', aired: 0, episodes: 10 },
+      ],
+      status: 'Returning Series',
+    });
+    seedWatched(OWNER, 3, episodes(1, 1, 8));
+    const before = await page('watching?limit=1');
+    expect(before.items[0]?.progress).toMatchObject({ aired: 9, total: 9 });
+
+    vi.setSystemTime(new Date('2027-01-06T12:00:00Z'));
+    const after = await page('watching?limit=1');
+    expect(after.items[0]?.progress).toMatchObject({ aired: 10, total: 19 });
+  });
+
   it('says Waiting with the binge day for a show waiting for the full season', async () => {
     setup();
     // 3: S2 weekly from Oct 20, three out; all eight out Dec 8 (E08, the finale)

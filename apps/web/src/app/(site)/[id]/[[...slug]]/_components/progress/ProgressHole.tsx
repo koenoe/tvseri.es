@@ -6,7 +6,7 @@ import SeedSeries from '@/lib/marking/SeedSeries';
 import { loadRuntimes } from '@/lib/series/loaders';
 import { getViewerSeed } from '../../_data/viewerSeed';
 import ProgressBar from './ProgressBar';
-import { NO_RUNTIMES, nextAirDateOf } from './progressLine';
+import { NO_RUNTIMES, nextAirOf } from './progressLine';
 
 /**
  * The viewer's progress line: seeds the marking store with their marks
@@ -23,13 +23,13 @@ export default async function ProgressHole({
     getViewerSeed(series),
     loadRuntimes(series.id),
   ]);
-  const nextAirDate = nextAirDateOf(series);
   const knownRuntimes = isUnavailable(runtimes) ? NO_RUNTIMES : runtimes;
+  const next = nextAirOf(series);
   return (
     <>
       <SeedSeries seed={seed} />
       <ProgressBar
-        nextAirDate={nextAirDate}
+        next={next}
         runtimes={knownRuntimes}
         seriesId={series.id}
         signedIn={signedIn}

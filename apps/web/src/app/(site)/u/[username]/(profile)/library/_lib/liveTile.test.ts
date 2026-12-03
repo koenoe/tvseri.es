@@ -68,15 +68,15 @@ describe('liveWatchingTile', () => {
     const tile = liveWatchingTile(TILE, view(['S01E01', 'S01E02']));
     expect(tile.code).toBe('S01E03');
     expect(tile.meta).toEqual([{ kind: 'plain', text: '2 to go' }]);
-    // 10 regular episodes, 4 aired, 2 watched (specials never count)
-    expect(tile.line).toEqual({ aired: 40, watched: 20 });
+    // S1's 4 count, 2 watched: specials and S2, still to start, never do
+    expect(tile.line).toEqual({ aired: 100, watched: 50 });
   });
 
   it('a skipped episode is done: in the fill, not in what is left', () => {
     const tile = liveWatchingTile(TILE, view(['S01E01', 'S01E02'], ['S01E03']));
     expect(tile.code).toBe('S01E04');
     expect(tile.meta).toEqual([{ kind: 'plain', text: '1 to go' }]);
-    expect(tile.line).toEqual({ aired: 40, watched: 30 });
+    expect(tile.line).toEqual({ aired: 100, watched: 75 });
   });
 
   it('is up to date with everything aired watched', () => {

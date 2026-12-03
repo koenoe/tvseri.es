@@ -33,7 +33,7 @@ const visited = () =>
   render(
     <MarkingProvider>
       <ProgressBar
-        nextAirDate={null}
+        next={null}
         runtimes={{ 1: [30, 30, 30, 30] }}
         seriesId={SERIES}
         signedIn

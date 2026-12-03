@@ -4,6 +4,7 @@ import { isValid, parseISO } from 'date-fns';
 import { DAY_MONTH_PATTERN } from '@/lib/format/date';
 
 import { formatLocalDate } from '@/lib/format/datePattern';
+import { seasonPremieresText } from '@/lib/format/premiere';
 import { joinAnd } from '@/lib/text/fitNames';
 
 /** The fields the hook line is built from (creators: only their names) */
@@ -74,7 +75,10 @@ function premiereLine(series: HookSource, day: string | undefined): string {
   // a cached show can name a premiere that has aired since
   return day && next.airDate < day
     ? `Season ${next.seasonNumber} is out`
-    : `Season ${next.seasonNumber} premieres ${formatLocalDate(airDate, DAY_MONTH_PATTERN)}`;
+    : seasonPremieresText(
+        next.seasonNumber,
+        formatLocalDate(airDate, DAY_MONTH_PATTERN),
+      );
 }
 
 /** "From Bill Hader and Alec Berg": only when a creator also stars */

@@ -12,7 +12,7 @@ import { LineFacts, LinePercent } from '../progress/ProgressCaption';
 import ProgressLineLayout from '../progress/ProgressLineLayout';
 import {
   NO_RUNTIMES,
-  nextAirDateOf,
+  nextAirOf,
   progressLine,
   unseeded,
 } from '../progress/progressLine';
@@ -36,14 +36,13 @@ function ProgressSubheader() {
   const show = useShow();
   const view = useSeriesView(show.id);
   const runtimes = useRuntimes(show.id);
-  const nextAirDate = nextAirDateOf(show);
   const line = useMemo(
     () =>
       progressLine(view ?? unseeded(show.seasons), {
-        nextAirDate,
+        next: nextAirOf(show),
         runtimes: runtimes ?? NO_RUNTIMES,
       }),
-    [view, show.seasons, nextAirDate, runtimes],
+    [view, show, runtimes],
   );
   const track = <ShowProgressTrack line={line} />;
   const percent = <LinePercent line={line} />;

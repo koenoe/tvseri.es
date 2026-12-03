@@ -25,15 +25,15 @@ import {
 } from './ProgressCaption';
 import ProgressLineLayout from './ProgressLineLayout';
 import ProgressUnavailable from './ProgressUnavailable';
-import { progressLine, sizeLine } from './progressLine';
+import { type NextAir, progressLine, sizeLine } from './progressLine';
 import { rememberLine } from './rememberedLine';
 import ShowProgressTrack from './ShowProgressTrack';
 
 type Props = Readonly<{
   seriesId: number;
   runtimes: SeriesRuntimes;
-  /** `YYYY-MM-DD` of the next episode to air, while it airs */
-  nextAirDate: string | null;
+  /** The next episode to air, while it is dated */
+  next: NextAir | null;
   /** Signed out: the empty bar and the series' size; a click asks to sign in. */
   signedIn: boolean;
 }>;
@@ -87,14 +87,14 @@ function useFinish(seriesId: number, share: number | null): PercentRoll | null {
  * every marking control does for a visitor. A finish here plays once
  * (`useFinish`).
  */
-function ProgressBar({ nextAirDate, runtimes, seriesId, signedIn }: Props) {
+function ProgressBar({ next, runtimes, seriesId, signedIn }: Props) {
   // The next visit in this tab draws this line at once (`ProgressFallback`):
   // written after commit, so a render React throws away writes nothing
   useEffect(() => {
     if (signedIn) {
-      rememberLine(seriesId, { nextAirDate, runtimes });
+      rememberLine(seriesId, { next, runtimes });
     }
-  }, [nextAirDate, runtimes, seriesId, signedIn]);
+  }, [next, runtimes, seriesId, signedIn]);
   const view = useSeriesView(seriesId);
   // The binge day is a fact of the page; the wait streams in with the prefs
   const binge = useShowBinge();
@@ -105,20 +105,18 @@ function ProgressBar({ nextAirDate, runtimes, seriesId, signedIn }: Props) {
     if (!view || view.unavailable) {
       return null;
     }
-    const options = { binge, nextAirDate, runtimes, stopped, waiting };
+    const options = { binge, next, runtimes, stopped, waiting };
     return signedIn
       ? progressLine(view, options)
       : progressLine(
           { ...view, ...NOTHING_WATCHED },
           { ...options, stopped: null, waiting: null },
         );
-  }, [view, binge, waiting, nextAirDate, runtimes, signedIn, stopped]);
+  }, [view, binge, waiting, next, runtimes, signedIn, stopped]);
   const size = useMemo(
     () =>
-      !signedIn && view
-        ? sizeLine(view, { binge, nextAirDate, runtimes })
-        : null,
-    [view, binge, nextAirDate, runtimes, signedIn],
+      !signedIn && view ? sizeLine(view, { binge, next, runtimes }) : null,
+    [view, binge, next, runtimes, signedIn],
   );
   const finish = useFinish(
     seriesId,

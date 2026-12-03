@@ -100,8 +100,8 @@ const codeOf = (ref: EpisodeRef): EpisodeCode => episodeCode(ref);
 
 /**
  * Every regular episode, announced or aired, by the shared rule
- * (`episodeTotal`): a placeholder season counts none. Every total of the
- * show (the progress line, a Library tile) is this one.
+ * (`episodeTotal`): a season still to start counts none. Every total of
+ * the show (the progress line, a Library tile) is this one.
  */
 export const episodeTotalOf = (series: Pick<SeriesBase, 'seasons'>) =>
   episodeTotal(

@@ -47,6 +47,7 @@ import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import {
   airedEpisodesAt,
+  episodeTotalAt,
   seasonCountAt,
   seasonsOutlookAt,
 } from '@/lib/seriesFacts/aired';
@@ -225,7 +226,8 @@ const toProgress = (
           seasonNumber: state.nextUp.season,
         })
       : null,
-    total: facts.numberOfEpisodes,
+    // At `now`, as aired is: the cached facts' total lags a premiere day
+    total: episodeTotalAt(facts, now),
     toWatch: state.progress.open.length,
     // Dated with the season's own binge day later (`withBingeDays`)
     ...(state.waiting && { waiting: { date: state.waiting.until } }),

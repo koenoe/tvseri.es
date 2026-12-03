@@ -19,12 +19,12 @@ import {
   buildProfileImageUrl,
   buildStillImageUrl,
   buildTitleTreatmentImageUrl,
+  countedSeasons,
   episodeTotal,
   firstEpisodeNumbers,
   formatSeriesYears,
   generateTmdbImageUrl,
   hasAiredAt,
-  isCountedSeason,
   isPlaceholderSeason,
   regionName,
   toSlug,
@@ -344,8 +344,8 @@ export function normalizeTvSeries(
     0,
   );
 
-  // TMDB's own counts include a placeholder season (`isPlaceholderSeason`):
-  // with the seasons listed, both are counted from them by the one rule
+  // TMDB's own counts include a season still to start: with the seasons
+  // listed, both are counted from them by the one rule (`countedSeasons`)
   const nextDatedSeason = nextEpisodeToAir?.air_date
     ? nextEpisodeToAir.season_number
     : null;
@@ -423,7 +423,7 @@ export function normalizeTvSeries(
       ? episodeTotal(counted)
       : (series.number_of_episodes ?? 0),
     numberOfSeasons: listsSeasons
-      ? counted.filter(isCountedSeason).length
+      ? countedSeasons(counted).length
       : (series.number_of_seasons ?? 0),
     originalLanguage,
     originalTitle: series.original_name ?? '',

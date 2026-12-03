@@ -45,7 +45,7 @@ const tree = (shown = true) => (
       <SeedSeries seed={SEED} />
       {shown ? (
         <ProgressBar
-          nextAirDate={null}
+          next={null}
           runtimes={NO_RUNTIMES}
           seriesId={SERIES}
           signedIn
@@ -118,7 +118,7 @@ describe('ProgressBar: the line this tab drew', () => {
     forgetLines();
     render(tree());
     expect(rememberedLine(SERIES)).toEqual({
-      nextAirDate: null,
+      next: null,
       runtimes: NO_RUNTIMES,
     });
   });

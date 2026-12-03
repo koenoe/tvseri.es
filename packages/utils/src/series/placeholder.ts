@@ -13,10 +13,9 @@ type ListedSeason = Readonly<{
 /**
  * The one placeholder rule: a regular season with nothing aired and no date
  * at all (not its own, not any episode's) is TMDB holding a place for a
- * renewal (Dept. Q's S2: one TBA episode). It is neither watchable nor
- * announced, so it counts in no episode total or season count; it stays
- * listed, so "S02 renewed" and Next season still read it. A season with a
- * dated premiere counts.
+ * renewal (Dept. Q's S2: one TBA episode). It stays listed, so "S02
+ * renewed" and Next season still read it, and counts in no total
+ * (`countedSeasons`), not even before the show premieres.
  */
 export const isPlaceholderSeason = (season: ListedSeason): boolean =>
   season.seasonNumber > 0 &&
@@ -24,25 +23,37 @@ export const isPlaceholderSeason = (season: ListedSeason): boolean =>
   !season.airDate &&
   !season.hasDatedEpisode;
 
-/** A season that counts: regular (specials never do) and no placeholder */
-export const isCountedSeason = (
-  season: Readonly<{ seasonNumber: number; placeholder?: boolean }>,
-): boolean => season.seasonNumber > 0 && !season.placeholder;
+type CountableSeason = Readonly<{
+  seasonNumber: number;
+  aired: number;
+  placeholder?: boolean;
+}>;
 
 /**
- * Every episode of the seasons that count (`isCountedSeason`), announced or
+ * The seasons every episode total and season count counts: the regular
+ * seasons that have started. One still to start counts nowhere, dated or
+ * not: The Rookie's dated S9 would make "0 of 145" of its 144 aired. The
+ * season airing now counts in full. Before the show premieres its listed
+ * seasons are all it has, placeholders aside.
+ */
+export const countedSeasons = <T extends CountableSeason>(
+  seasons: ReadonlyArray<T>,
+): ReadonlyArray<T> => {
+  const regular = seasons.filter((season) => season.seasonNumber > 0);
+  const started = regular.filter((season) => season.aired > 0);
+  return started.length > 0
+    ? started
+    : regular.filter((season) => !season.placeholder);
+};
+
+/**
+ * Every episode of the seasons that count (`countedSeasons`), announced or
  * aired: a season's listed count, or its aired count where TMDB's lags.
  */
 export const episodeTotal = (
-  seasons: ReadonlyArray<
-    Readonly<{
-      seasonNumber: number;
-      episodes: number;
-      aired: number;
-      placeholder?: boolean;
-    }>
-  >,
+  seasons: ReadonlyArray<CountableSeason & Readonly<{ episodes: number }>>,
 ): number =>
-  seasons
-    .filter(isCountedSeason)
-    .reduce((sum, season) => sum + Math.max(season.episodes, season.aired), 0);
+  countedSeasons(seasons).reduce(
+    (sum, season) => sum + Math.max(season.episodes, season.aired),
+    0,
+  );

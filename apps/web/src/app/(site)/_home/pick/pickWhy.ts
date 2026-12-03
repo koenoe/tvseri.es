@@ -8,6 +8,7 @@ import {
 } from '@tvseri.es/utils';
 
 import { formatDay } from '@/lib/format/datePattern';
+import { seasonPremieresText } from '@/lib/format/premiere';
 
 import { firstGenre } from '../genres';
 import { seasonsLabel, showSeasons } from '../showFacts';
@@ -62,7 +63,7 @@ function premiereLine(series: TvSeries, today: string): string | null {
       : days === 1
         ? 'tomorrow'
         : formatDay(next.airDate.slice(0, 10), 'EEEE');
-  return `Season ${next.seasonNumber} premieres ${when}`;
+  return seasonPremieresText(next.seasonNumber, when);
 }
 
 /**

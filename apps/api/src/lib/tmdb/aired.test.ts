@@ -193,20 +193,36 @@ describe('normalizeTvSeries: the episode and season counts', () => {
     expect(series.seasons?.map((item) => item.seasonNumber)).toEqual([1, 2]);
   });
 
-  it('counts a renewed season once its premiere is dated', () => {
-    const series = normalizeTvSeries(
-      deptQ({ air_date: '2027-03-01', episode_count: 8 }),
-    );
+  it('leaves a renewed season with a dated premiere out of both counts until it starts', () => {
+    const series = normalizeTvSeries({
+      ...deptQ({ air_date: '2027-03-01', episode_count: 8 }),
+      next_episode_to_air: episode(2, 1, '2027-03-01'),
+    } as TmdbTvSeries);
+    expect(series.numberOfEpisodes).toBe(9);
+    expect(series.numberOfSeasons).toBe(1);
+  });
+
+  it('counts a season in full once its first episode has aired', () => {
+    const series = normalizeTvSeries({
+      ...deptQ({ air_date: '2026-11-01', episode_count: 8 }),
+      last_episode_to_air: episode(2, 2, '2026-11-08'),
+      next_episode_to_air: episode(2, 3, '2026-11-15'),
+    } as TmdbTvSeries);
     expect(series.numberOfEpisodes).toBe(17);
     expect(series.numberOfSeasons).toBe(2);
   });
 
-  it('counts an undated season whose next episode to air is dated', () => {
-    const series = normalizeTvSeries({
-      ...deptQ(),
-      next_episode_to_air: episode(2, 1, '2027-03-01'),
-    } as TmdbTvSeries);
-    expect(series.numberOfEpisodes).toBe(10);
+  it('counts the listed season of a show that has not premiered', () => {
+    const series = normalizeTvSeries(
+      show({
+        first_air_date: '2027-03-01',
+        last_episode_to_air: null,
+        next_episode_to_air: episode(1, 1, '2027-03-01'),
+        seasons: [season(1, '2027-03-01', 8)],
+        status: 'Returning Series',
+      }),
+    );
+    expect([series.numberOfEpisodes, series.numberOfSeasons]).toEqual([8, 1]);
   });
 
   it('counts nothing of an ended show TMDB has no dates or aired episode for', () => {

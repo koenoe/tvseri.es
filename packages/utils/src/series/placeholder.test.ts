@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  countedSeasons,
   episodeTotal,
-  isCountedSeason,
   isPlaceholderSeason,
 } from './placeholder';
 
@@ -64,13 +64,25 @@ describe('episodeTotal', () => {
     expect(totalOf(deptQ)).toBe(9);
   });
 
-  it('counts a season that has not started but has a dated premiere', () => {
+  it('leaves out a season that has not started, even with a dated premiere: The Rookie has 144, not 145', () => {
+    const rookie = [
+      ...Array.from({ length: 8 }, (_, index) => ({
+        airDate: `${2018 + index}-10-16`,
+        aired: 18,
+        episodes: 18,
+        seasonNumber: index + 1,
+      })),
+      { airDate: '2027-01-06', aired: 0, episodes: 1, seasonNumber: 9 },
+    ];
+    expect(totalOf(rookie)).toBe(144);
+  });
+
+  it('counts every listed season before the show premieres: they are all it has', () => {
     expect(
       totalOf([
-        deptQ[0]!,
-        { airDate: '2027-03-01', aired: 0, episodes: 8, seasonNumber: 2 },
+        { airDate: '2027-03-01', aired: 0, episodes: 8, seasonNumber: 1 },
       ]),
-    ).toBe(17);
+    ).toBe(8);
   });
 
   it('counts an airing season in full, announced episodes included', () => {
@@ -104,15 +116,29 @@ describe('episodeTotal', () => {
   });
 });
 
-describe('isCountedSeason', () => {
-  it('counts the regular seasons the rule keeps: Dept. Q has 1', () => {
+describe('countedSeasons', () => {
+  it('keeps the regular seasons that have started: Dept. Q has 1', () => {
     const seasons = [
-      { placeholder: false, seasonNumber: 0 },
-      { placeholder: false, seasonNumber: 1 },
-      { placeholder: true, seasonNumber: 2 },
+      { aired: 4, placeholder: false, seasonNumber: 0 },
+      { aired: 9, placeholder: false, seasonNumber: 1 },
+      { aired: 0, placeholder: true, seasonNumber: 2 },
     ];
-    expect(seasons.filter(isCountedSeason)).toEqual([
-      { placeholder: false, seasonNumber: 1 },
-    ]);
+    expect(countedSeasons(seasons)).toEqual([seasons[1]]);
+  });
+
+  it('keeps no dated season still to start once one has started', () => {
+    const seasons = [
+      { aired: 18, seasonNumber: 8 },
+      { aired: 0, placeholder: false, seasonNumber: 9 },
+    ];
+    expect(countedSeasons(seasons)).toEqual([seasons[0]]);
+  });
+
+  it('keeps the listed seasons before anything airs, placeholders aside', () => {
+    const seasons = [
+      { aired: 0, placeholder: false, seasonNumber: 1 },
+      { aired: 0, placeholder: true, seasonNumber: 2 },
+    ];
+    expect(countedSeasons(seasons)).toEqual([seasons[0]]);
   });
 });

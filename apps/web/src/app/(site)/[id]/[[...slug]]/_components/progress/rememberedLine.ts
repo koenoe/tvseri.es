@@ -1,9 +1,11 @@
 import type { SeriesRuntimes } from '@tvseri.es/schemas';
 
+import type { NextAir } from './progressLine';
+
 /** What the progress hole draws the viewer's line with, besides the marks */
 export type LineInputs = Readonly<{
   runtimes: SeriesRuntimes;
-  nextAirDate: string | null;
+  next: NextAir | null;
 }>;
 
 /** Enough for a session's worth of shows; the oldest goes first */

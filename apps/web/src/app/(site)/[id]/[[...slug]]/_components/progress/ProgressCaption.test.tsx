@@ -13,7 +13,7 @@ import ProgressLineLayout from './ProgressLineLayout';
 import { progressLine } from './progressLine';
 
 const naruto = progressLine(NARUTO, {
-  nextAirDate: null,
+  next: null,
   runtimes: NARUTO_RUNTIMES,
 });
 
@@ -39,7 +39,10 @@ describe('LineFacts: one line, the same words at every width', () => {
   it('never wraps: a fact that does not fit goes out of sight from the end, the airing date first', () => {
     const airing = progressLine(
       oneSeason({ aired: 18, total: 24 }, 'wwwwwwwwwwwwss'),
-      { nextAirDate: '2026-11-20', runtimes: ONE_SEASON_RUNTIMES },
+      {
+        next: { airDate: '2026-11-20', episodeNumber: 15, seasonNumber: 1 },
+        runtimes: ONE_SEASON_RUNTIMES,
+      },
     );
     const { container } = render(<LineFacts line={airing} />);
     const row = container.firstElementChild;

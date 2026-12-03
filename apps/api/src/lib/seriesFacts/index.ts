@@ -88,7 +88,7 @@ const toSeriesFacts = (
   const nextEpisodeToAir = toEpisode(series.next_episode_to_air);
   const seasons = regularSeasonsOf(series);
   const status = series.status ?? 'Ended';
-  // A placeholder season stays listed but adds no episodes or minutes
+  // A season still to start stays listed but adds no episodes or minutes
   const counted = countedSeasonsAt(
     { lastEpisodeToAir, nextEpisodeToAir, seasons, status },
     Date.now(),

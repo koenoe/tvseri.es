@@ -7,6 +7,7 @@ import {
 import { formatRuntime, plural } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
+import { seasonPremieresText } from '@/lib/format/premiere';
 
 /** One chip of the run: `E05` (always within one season) */
 export type RunChip = Readonly<{
@@ -244,7 +245,7 @@ export function runwayView(item: CatchingUpItem): RunwayView | null {
   const days = runway.daysToGo;
   return {
     chip,
-    chipTitle: `Season ${runway.season} premieres ${day}`,
+    chipTitle: seasonPremieresText(runway.season, day),
     countdown:
       days === 0
         ? 'The premiere is today'

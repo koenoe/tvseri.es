@@ -28,14 +28,16 @@ const inWords = (count: number) => WORDS[count] ?? String(count);
 
 type Shared = CircleMatch['sharedShows'][number];
 
-const loves = (show: Shared) => show.relation === 'both-favourite';
+const bothFavourite = (show: Shared) => show.relation === 'both-favourite';
 
 /** "like The Pitt and watch Severance", "watch The White Lotus and MobLand" */
 function bothDo(shows: ReadonlyArray<Shared>): string {
-  const loved = shows.filter(loves).map((show) => show.title);
-  const watched = shows.filter((show) => !loves(show)).map((s) => s.title);
+  const favourites = shows.filter(bothFavourite).map((show) => show.title);
+  const watched = shows
+    .filter((show) => !bothFavourite(show))
+    .map((s) => s.title);
   const parts = [
-    loved.length > 0 ? `like ${joinAnd(loved)}` : null,
+    favourites.length > 0 ? `like ${joinAnd(favourites)}` : null,
     watched.length > 0 ? `watch ${joinAnd(watched)}` : null,
   ].filter((part): part is string => part !== null);
   return parts.join(' and ');

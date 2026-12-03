@@ -110,6 +110,15 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
     );
   });
 
+  it('skips a person in a state this build does not know (an API deployed ahead of the web)', () => {
+    const ahead = person('nova', 'rewatching' as SeriesCirclePerson['state']);
+    render(<YourCircleRow people={[ahead, ...FOUR]} variant={variant} />);
+    expect(within(circle()).queryByRole('link', { name: 'nova' })).toBeNull();
+    expect(within(circle()).getByRole('button').textContent).toMatch(
+      /^\+3\+2 in your circle$/,
+    );
+  });
+
   it('draws nothing for an empty circle', () => {
     const { container } = render(
       <YourCircleRow people={[]} variant={variant} />,

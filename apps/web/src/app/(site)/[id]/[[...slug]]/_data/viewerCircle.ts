@@ -24,10 +24,20 @@ export const getViewerCircle = cache(
       return null;
     }
     try {
-      return await apiFetch<SeriesCircle>('/me/series/:id/circle', {
+      const circle = await apiFetch<SeriesCircle>('/me/series/:id/circle', {
         accessToken: viewer.accessToken,
         params: { id: seriesId },
       });
+      // The API's next deploy sends `favourite` for `loves`: drop this with the schema's rename
+      return 'people' in circle
+        ? {
+            people: circle.people.map((person) =>
+              (person.state as string) === 'favourite'
+                ? { ...person, state: 'loves' as const }
+                : person,
+            ),
+          }
+        : circle;
     } catch (error) {
       // A prerender that ends while this waits is not a failure.
       unstable_rethrow(error);

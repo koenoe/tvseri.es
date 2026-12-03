@@ -40,6 +40,23 @@ describe('getViewerCircle', () => {
     });
   });
 
+  it('reads `favourite` (the API from its next deploy) as `loves`', async () => {
+    getViewer.mockResolvedValue(VIEWER);
+    const person = { id: 'b', level: null, sharedCount: 3, username: 'b' };
+    apiFetch.mockResolvedValue({
+      people: [
+        { ...person, state: 'favourite' },
+        { ...person, id: 'c', state: 'watching' },
+      ],
+    });
+    expect(await getViewerCircle(4)).toEqual({
+      people: [
+        { ...person, state: 'loves' },
+        { ...person, id: 'c', state: 'watching' },
+      ],
+    });
+  });
+
   it('a failed read is unavailable, never an empty circle (the hint is not corrected)', async () => {
     getViewer.mockResolvedValue(VIEWER);
     apiFetch.mockRejectedValue(new ApiError(502, 'Bad gateway'));

@@ -8,7 +8,7 @@ import cn from '@/lib/cn';
 import CircleNames from './CircleNames';
 import CircleSheetTrigger from './CircleSheetTrigger';
 import { CIRCLE_BOXES, type CircleVariant } from './circleBoxes';
-import { nameCircle } from './circleRules';
+import { CIRCLE_STATE_LOOK, nameCircle } from './circleRules';
 import RestCount, { openerWidths } from './RestCount';
 
 /**
@@ -29,12 +29,16 @@ const OPENER: Readonly<Record<CircleVariant, string>> = {
  * circle.
  */
 export default function YourCircleRow({
-  people,
+  people: read,
   variant,
 }: Readonly<{
   people: ReadonlyArray<SeriesCirclePerson>;
   variant: CircleVariant;
 }>) {
+  // A state this build doesn't know (the API deploys first) skips its person rather than throwing
+  const people = read.filter(({ state }) =>
+    Object.hasOwn(CIRCLE_STATE_LOOK, state),
+  );
   if (people.length === 0) {
     return null;
   }

@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { returnEstimate, returnOutlook } from './returnEstimate';
+import { returnOutlook } from './returnEstimate';
 
-// The boards' today: every example below is worked out on board 5
+const returnEstimate = (
+  input: Parameters<typeof returnOutlook>[0],
+  now: number,
+) => returnOutlook(input, now)?.estimate ?? null;
+
+// The day the examples below were worked out on
 const NOW = Date.parse('2026-12-02T12:00:00Z');
 
 const HBO = { id: 49, name: 'HBO' };
@@ -11,7 +16,7 @@ const APPLE = { id: 2552, name: 'Apple TV' };
 const BBC_ONE = { id: 4, name: 'BBC One' };
 const PARAMOUNT = { id: 4330, name: 'Paramount+' };
 
-/** The shows' season premieres as TMDB dates them (board 5's data) */
+/** The shows' season premieres as TMDB dates them */
 const SHOWS = {
   apprentice: [
     '2005-02-16',
@@ -66,9 +71,9 @@ const SHOWS = {
   ],
 } as const;
 
-describe('returnEstimate: the ten rules on the boards’ shows', () => {
+describe('returnOutlook: real shows’ estimates', () => {
   it.each([
-    // 2, 4: gaps 16 and 28; Feb 2025 + 16…28, never before next month
+    // gaps 16 and 28; Feb 2025 + 16…28, never before next month
     [
       'The White Lotus',
       { network: HBO, premieres: SHOWS.whiteLotus },
@@ -79,7 +84,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
         window: { from: '2027-01', to: '2027-06' },
       },
     ],
-    // 5: January or February since 2022 → January, the year the gaps give
+    // January or February since 2022 → January, the year the gaps give
     [
       'The Apprentice',
       { network: BBC_ONE, premieres: SHOWS.apprentice },
@@ -91,7 +96,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
         window: { from: '2027-01', to: '2027-01' },
       },
     ],
-    // 5: May three years running, after an August and a September
+    // May three years running, after an August and a September
     [
       'Welcome to Wrexham',
       { network: { id: 88, name: 'FX' }, premieres: SHOWS.wrexham },
@@ -101,7 +106,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
         window: { from: '2027-05', to: '2027-05' },
       },
     ],
-    // 6: three gaps within 3 months (12–14), its last start in April
+    // three gaps within 3 months (12–14), its last start in April
     [
       'Full Swing',
       { network: NETFLIX, premieres: SHOWS.fullSwing },
@@ -112,7 +117,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
         window: { from: '2027-04', to: '2027-06' },
       },
     ],
-    // 6: two gaps within 9 months
+    // two gaps within 9 months
     [
       'Shrinking',
       { network: APPLE, premieres: SHOWS.shrinking },
@@ -127,7 +132,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
       { network: NETFLIX, premieres: SHOWS.kingOfCollectibles },
       { confidence: 'medium', window: { from: '2027-02', to: '2027-06' } },
     ],
-    // 6: two gaps a month apart are still only two: Medium, not High
+    // two gaps a month apart are still only two: Medium, not High
     [
       'Gangs of London',
       {
@@ -136,7 +141,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
       },
       { confidence: 'medium', window: { from: '2027-08', to: '2027-09' } },
     ],
-    // 6: one gap of 14 or less
+    // one gap of 14 or less
     [
       'The Four Seasons',
       { network: NETFLIX, premieres: SHOWS.fourSeasons },
@@ -147,13 +152,13 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
       { network: { id: 453, name: 'Hulu' }, premieres: SHOWS.chadPowers },
       { confidence: 'medium', window: { from: '2027-08', to: '2027-08' } },
     ],
-    // 6: one gap over 14
+    // one gap over 14
     [
       'MobLand',
       { network: PARAMOUNT, premieres: SHOWS.mobLand },
       { confidence: 'low', window: { from: '2028-03', to: '2028-03' } },
     ],
-    // 2: the last four gaps (16, 16, 17, 29): within 18, but not within 9
+    // the last four gaps (16, 16, 17, 29): within 18, but not within 9
     [
       'For All Mankind',
       { network: APPLE, premieres: SHOWS.forAllMankind },
@@ -163,7 +168,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
         window: { from: '2027-07', to: '2028-08' },
       },
     ],
-    // 8: one season: the network's usual gap ± 6 months, always Low
+    // one season: the network's usual gap ± 6 months, always Low
     [
       'Task',
       { network: HBO, premieres: SHOWS.task },
@@ -182,7 +187,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
         window: { from: '2027-01', to: '2027-09' },
       },
     ],
-    // 7: the coming season listed with 4+ episodes: one step up
+    // the coming season listed with 4+ episodes: one step up
     [
       'Dept. Q, all 9 listed',
       { listedEpisodes: 9, network: NETFLIX, premieres: SHOWS.deptQ },
@@ -198,7 +203,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
       { listedEpisodes: 8, network: NETFLIX, premieres: SHOWS.fullSwing },
       { confidence: 'high' },
     ],
-    // 10: the whole window passed with no date: no new guess, and Low
+    // the whole window passed with no date: no new guess, and Low
     [
       'Landman',
       { listedEpisodes: 10, network: PARAMOUNT, premieres: SHOWS.landman },
@@ -226,7 +231,7 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
     expect(returnEstimate(input, NOW)).toMatchObject(expected);
   });
 
-  it('7: a listed season raises only an estimate that is not late, from 4 episodes', () => {
+  it('a listed season raises only an estimate that is not late, from 4 episodes', () => {
     const listed = (premieres: ReadonlyArray<string>, listedEpisodes: number) =>
       returnEstimate({ listedEpisodes, network: NETFLIX, premieres }, NOW);
     expect(listed(SHOWS.deptQ, 2)).not.toHaveProperty('listed');
@@ -241,21 +246,87 @@ describe('returnEstimate: the ten rules on the boards’ shows', () => {
     ).toBe('2026-12');
   });
 
-  it('a window that ends this month has passed: late', () => {
-    // yearly every December: this month, no date on Dec 2
-    const estimate = returnEstimate(
-      { premieres: ['2023-12-10', '2024-12-12', '2025-12-11'] },
-      NOW,
-    );
-    expect(estimate).toMatchObject({ confidence: 'low', late: true });
+  it('is late only once the whole window has passed, from the month after its last', () => {
+    const apprentice = (now: string) =>
+      returnEstimate(
+        { network: BBC_ONE, premieres: SHOWS.apprentice },
+        Date.parse(now),
+      );
+    // still January's guess all through January
+    for (const day of [
+      '2026-12-31T23:00:00Z',
+      '2027-01-01T09:00:00Z',
+      '2027-01-31T22:00:00Z',
+    ]) {
+      expect(apprentice(day)).toMatchObject({
+        confidence: 'high',
+        late: false,
+        window: { from: '2027-01', to: '2027-01' },
+      });
+    }
+    expect(apprentice('2027-02-01T09:00:00Z')).toMatchObject({
+      confidence: 'low',
+      late: true,
+    });
+    // yearly every December: this month on Dec 2, not late yet
+    expect(
+      returnEstimate(
+        { premieres: ['2023-12-10', '2024-12-12', '2025-12-11'] },
+        NOW,
+      ),
+    ).toMatchObject({
+      late: false,
+      window: { from: '2026-12', to: '2026-12' },
+    });
+  });
+
+  it('a pattern month needs yearly premieres: back in March every two years is a gap of 24, not “every March”', () => {
+    expect(
+      returnEstimate(
+        { premieres: ['2020-03-01', '2022-03-01', '2024-03-01'] },
+        Date.parse('2025-06-01T00:00:00Z'),
+      ),
+    ).toMatchObject({
+      basis: { count: 2, kind: 'gaps', max: 24, min: 24 },
+      confidence: 'medium',
+      window: { from: '2026-03', to: '2026-03' },
+    });
+  });
+
+  it('a drift through the autumn (Sep, Oct, Nov) is no pattern month', () => {
+    expect(
+      returnEstimate(
+        { premieres: ['2023-09-01', '2024-10-01', '2025-11-01'] },
+        NOW,
+      )?.basis.kind,
+    ).toBe('gaps');
+  });
+
+  it('seasons that premiered in the same month, or days apart, are one premiere', () => {
+    // two parts a fortnight apart: one premiere, the network's gap
+    expect(
+      returnEstimate(
+        { network: HBO, premieres: ['2026-04-25', '2026-05-09'] },
+        NOW,
+      )?.basis,
+    ).toEqual({ kind: 'network', months: 26, network: 'HBO' });
+    expect(
+      returnEstimate(
+        {
+          network: HBO,
+          premieres: ['2023-01-05', '2023-01-26', '2024-07-10', '2026-01-09'],
+        },
+        NOW,
+      )?.basis,
+    ).toEqual({ count: 2, kind: 'gaps', max: 18, min: 18 });
   });
 });
 
 describe('returnOutlook: no estimate, and why', () => {
   it.each([
-    // 3: gaps more than 18 months apart
+    // gaps more than 18 months apart
     ['Ted Lasso', SHOWS.tedLasso, { max: 41, min: 11 }],
-    // 3: a gap over 4 years
+    // a gap over 4 years
     ['The Night Manager', SHOWS.nightManager, { max: 118, min: 118 }],
   ] as const)('%s is too irregular to guess', (_name, premieres, irregular) => {
     expect(returnOutlook({ network: BBC_ONE, premieres }, NOW)).toEqual({
@@ -279,7 +350,7 @@ describe('returnOutlook: no estimate, and why', () => {
     });
   });
 
-  it('1: no outlook before a season has started; undated and unaired seasons are left out', () => {
+  it('no outlook before a season has started; undated and unaired seasons are left out', () => {
     expect(returnOutlook({ network: HBO, premieres: [] }, NOW)).toBeNull();
     expect(
       returnOutlook({ network: HBO, premieres: ['', '2027-03-01'] }, NOW),

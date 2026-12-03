@@ -1,103 +1,158 @@
-import type { NextSeasonOutlook, TvSeries } from '@tvseri.es/schemas';
+import type {
+  NextSeasonOutlook,
+  ReturnOutlook,
+  SeriesFacts,
+  TvSeries,
+} from '@tvseri.es/schemas';
 import {
-  firstSeasonAfter,
+  comingSeasonOf,
   isOver,
-  type ReturnOutlook,
   returnOutlook,
   todayUtc,
 } from '@tvseri.es/utils';
 
-/** What a renewal is read from: the series facts, or a show's own details */
-type RenewalFacts = Readonly<{
-  lastEpisodeToAir: Readonly<{ seasonNumber: number }> | null;
-  networks: ReadonlyArray<Readonly<{ id: number; name: string }>>;
-  /** Regular seasons with episodes; `airDate` '' when undated */
-  seasons: ReadonlyArray<
-    Readonly<{ airDate: string; episodeCount: number; seasonNumber: number }>
-  >;
+import { airedEpisodesAt } from '@/lib/seriesFacts/aired';
+
+/** A regular season with episodes, as both the facts and a show's details have it */
+type SeasonFact = Readonly<{
+  /** YYYY-MM-DD, '' when undated */
+  airDate: string;
+  aired: number;
+  episodes: number;
+  firstEpisodeNumber?: number;
+  seasonNumber: number;
 }>;
 
-export type Renewal = Readonly<{
-  /** The coming season's episodes, when TMDB lists it without a date that has passed */
-  listedEpisodes?: number;
-  /** The coming season (S03) */
-  nextSeason: number;
-  /** When it is probably back; null before a season has started */
-  outlook: ReturnOutlook | null;
+type RenewalFacts = Readonly<{
+  networks: ReadonlyArray<Readonly<{ id: number; name: string }>>;
+  seasons: ReadonlyArray<SeasonFact>;
 }>;
 
 /**
- * A returning show without a dated next episode: the season that is coming
- * (an announced unaired one, else the one after the last aired), what TMDB
- * lists of it, and when it is probably back. The last aired is the later of
- * TMDB's last episode's season and the last season that has started: a
- * special as TMDB's last episode leaves the facts without one.
+ * What a returning show with no episode to air yet is waiting for: the
+ * coming season (`comingSeasonOf`) with the date TMDB has for it, or, with
+ * none, when it is probably back. A known date always beats a guess. The
+ * rest of a split season gets no guess: the premieres say when seasons
+ * start, not when one resumes.
  */
-export const renewalOf = (facts: RenewalFacts, now: number): Renewal => {
+export type Renewal = Readonly<{ season: number }> &
+  (
+    | Readonly<{ date: string; episode: number }>
+    | (ReturnOutlook &
+        Readonly<{
+          /** The coming season's episodes, when TMDB lists it without a date */
+          listedEpisodes?: number;
+          resumes: boolean;
+        }>)
+  );
+
+const renewalOf = (facts: RenewalFacts, now: number): Renewal | null => {
   const today = todayUtc(now);
-  const lastSeason = Math.max(
-    facts.lastEpisodeToAir?.seasonNumber ?? 0,
-    ...facts.seasons
-      .filter((season) => season.airDate && season.airDate <= today)
-      .map((season) => season.seasonNumber),
+  const coming = comingSeasonOf(
+    facts.seasons.map((season) => ({
+      aired: season.aired,
+      episodes: season.episodes,
+      seasonNumber: season.seasonNumber,
+      // the aired count stays 0 when TMDB's last episode is a special
+      started:
+        season.aired > 0 || (!!season.airDate && season.airDate <= today),
+    })),
   );
-  const nextSeason =
-    firstSeasonAfter(
-      facts.seasons.map((season) => season.seasonNumber),
-      lastSeason,
-    ) ?? lastSeason + 1;
-  // Only seasons with episodes are listed: a listed one has them, and no
-  // date that has passed
-  const listed = facts.seasons.find(
-    (season) => season.seasonNumber === nextSeason,
+  if (!coming) return null;
+  const { season } = coming;
+  if (coming.resumes) {
+    return { estimate: null, resumes: true, season };
+  }
+  const listed = coming.listed
+    ? facts.seasons.find((candidate) => candidate.seasonNumber === season)
+    : undefined;
+  if (listed?.airDate && listed.airDate > today) {
+    return {
+      date: listed.airDate,
+      episode: listed.firstEpisodeNumber ?? 1,
+      season,
+    };
+  }
+  const listedEpisodes = listed?.episodes;
+  const outlook = returnOutlook(
+    {
+      listedEpisodes,
+      network: facts.networks[0],
+      premieres: facts.seasons.map((candidate) => candidate.airDate),
+    },
+    now,
   );
-  const listedEpisodes =
-    listed && (!listed.airDate || listed.airDate > today)
-      ? listed.episodeCount
-      : undefined;
   return {
+    ...(outlook ?? { estimate: null }),
     ...(listedEpisodes && { listedEpisodes }),
-    nextSeason,
-    outlook: returnOutlook(
-      {
-        listedEpisodes,
-        network: facts.networks[0],
-        premieres: facts.seasons.map((season) => season.airDate),
-      },
-      now,
-    ),
+    resumes: false,
+    season,
   };
 };
 
-/**
- * The show page's Next season (Information, the Remote's big key): a
- * returning show with no dated next episode and a season that has started.
- * The same rule and estimate as the calendar's No date yet.
- */
-export const nextSeasonOutlook = (
-  series: Pick<
-    TvSeries,
-    'lastEpisodeToAir' | 'network' | 'nextEpisodeToAir' | 'seasons' | 'status'
-  >,
+/** A show the viewer finished, from the cached facts (the calendar's No date yet) */
+export const renewalOfFacts = (
+  facts: SeriesFacts,
   now: number,
-): NextSeasonOutlook | undefined => {
-  if (isOver(series) || series.nextEpisodeToAir?.airDate) {
-    return undefined;
-  }
-  const { nextSeason, outlook } = renewalOf(
+): Renewal | null => {
+  const { bySeason } = airedEpisodesAt(facts, now);
+  return renewalOf(
     {
-      lastEpisodeToAir: series.lastEpisodeToAir ?? null,
-      networks: series.network ? [series.network] : [],
-      seasons: (series.seasons ?? []).map((season) => ({
-        airDate: season.airDate.slice(0, 10),
-        episodeCount: season.numberOfEpisodes ?? 0,
+      networks: facts.networks,
+      seasons: facts.seasons.map((season) => ({
+        airDate: season.airDate,
+        aired: bySeason[season.seasonNumber] ?? 0,
+        episodes: season.episodeCount,
+        ...(season.firstEpisodeNumber && {
+          firstEpisodeNumber: season.firstEpisodeNumber,
+        }),
         seasonNumber: season.seasonNumber,
       })),
     },
     now,
   );
-  if (!outlook) {
-    return undefined;
+};
+
+/**
+ * The show page's Next season (Information, the Remote's big key), the same
+ * rule as the calendar's: for a returning show, the date of its coming
+ * season's premiere once TMDB has one, else when it is probably back. None
+ * while a season is airing, for the rest of a split season, or before any
+ * season has started.
+ */
+export const nextSeasonOutlook = (
+  series: Pick<TvSeries, 'network' | 'nextEpisodeToAir' | 'seasons' | 'status'>,
+  now: number,
+): NextSeasonOutlook | undefined => {
+  if (isOver(series)) return undefined;
+  const renewal = renewalOf(
+    {
+      networks: series.network ? [series.network] : [],
+      seasons: (series.seasons ?? []).map((season) => ({
+        airDate: season.airDate.slice(0, 10),
+        aired: season.numberOfAiredEpisodes ?? 0,
+        episodes: season.numberOfEpisodes ?? 0,
+        seasonNumber: season.seasonNumber,
+      })),
+    },
+    now,
+  );
+  if (!renewal) return undefined;
+  const next = series.nextEpisodeToAir;
+  if (next?.airDate) {
+    // a dated next episode: the coming season's premiere, or one mid-season
+    return next.seasonNumber === renewal.season &&
+      !('resumes' in renewal && renewal.resumes)
+      ? { date: next.airDate.slice(0, 10), season: renewal.season }
+      : undefined;
   }
-  return { ...outlook, season: nextSeason };
+  if ('date' in renewal) {
+    return { date: renewal.date, season: renewal.season };
+  }
+  if (renewal.resumes) return undefined;
+  return {
+    estimate: renewal.estimate,
+    ...(renewal.irregular && { irregular: renewal.irregular }),
+    season: renewal.season,
+  };
 };

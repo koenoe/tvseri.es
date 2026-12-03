@@ -1,5 +1,6 @@
 import type {
   ListItem,
+  NoDateYetItem,
   SeriesFacts,
   WaitingFor,
   WaitingForItem,
@@ -12,26 +13,33 @@ import {
 } from '@tvseri.es/utils';
 import { getAllListItems } from '@/lib/db/list';
 import { episodeKindOf } from '@/lib/episodeKind';
-import { renewalOf } from '@/lib/nextSeason';
+import { type Renewal, renewalOfFacts } from '@/lib/nextSeason';
 import { getSeriesFacts } from '@/lib/seriesFacts';
+
+type Waiting = Readonly<{
+  /** Coming up's: dated first, then the renewed ones, as No date yet orders them */
+  waitingFor: WaitingFor;
+  /** The calendar's No date yet: the renewed ones with their estimates */
+  noDateYet: ReadonlyArray<NoDateYetItem>;
+}>;
 
 /**
  * What each finished show is waiting for, from TMDB's current state: a dated
- * next episode (countdown), or renewed without a date. Ended and cancelled
- * shows are left out. No history: "renewed" is just "returning, no date".
- * Dated shows come first, soonest first; the renewed ones follow by when
- * they are probably back, with that estimate (`returnEstimate`), so the
- * calendar's words and its order can't disagree.
+ * next episode or season premiere (countdown), or renewed without a date.
+ * Ended and cancelled shows are left out. No history: "renewed" is just
+ * "returning, no date". Dated shows come first, soonest first; the renewed
+ * ones follow by when they are probably back (`returnOutlook`), the same
+ * estimate the calendar words, so its order and words can't disagree.
  */
 const buildWaitingFor = (
   finished: ReadonlyArray<ListItem>,
   facts: ReadonlyMap<number, SeriesFacts>,
   favourites: ReadonlySet<number>,
   now: number,
-): WaitingFor => {
+): Waiting => {
   const today = todayUtc(now);
   const dated: WaitingForItem[] = [];
-  const renewed: WaitingForItem[] = [];
+  const renewed: NoDateYetItem[] = [];
 
   for (const show of finished) {
     const showFacts = facts.get(show.id);
@@ -57,37 +65,61 @@ const buildWaitingFor = (
         nextSeason: next.seasonNumber,
         state: 'dated',
       });
-    } else {
-      const { listedEpisodes, nextSeason, outlook } = renewalOf(showFacts, now);
-      const lastAired = showFacts.lastEpisodeToAir?.airDate;
-      renewed.push({
-        ...base,
-        estimate: outlook?.estimate ?? null,
-        ...(lastAired && { lastAired }),
-        ...(listedEpisodes && { listedEpisodes }),
-        nextSeason,
-        state: 'renewed',
-      });
+      continue;
     }
+    const renewal = renewalOfFacts(showFacts, now) ?? NOTHING_STARTED;
+    if ('date' in renewal) {
+      // TMDB dates the coming season but not yet its first episode
+      dated.push({
+        ...base,
+        daysToGo: Math.max(0, daysBetweenUtc(today, renewal.date)),
+        nextDate: renewal.date,
+        nextEpisode: renewal.episode,
+        nextKind: 'season-premiere',
+        nextSeason: renewal.season,
+        state: 'dated',
+      });
+      continue;
+    }
+    const lastAired = showFacts.lastEpisodeToAir?.airDate;
+    renewed.push({
+      ...base,
+      estimate: renewal.estimate,
+      ...(lastAired && { lastAired }),
+      ...(renewal.listedEpisodes && { listedEpisodes: renewal.listedEpisodes }),
+      nextSeason: renewal.season,
+      ...(renewal.resumes && { resumes: true }),
+      state: 'renewed',
+    });
   }
 
   dated.sort((a, b) => (a.nextDate ?? '').localeCompare(b.nextDate ?? ''));
+  const noDateYet = byExpectedReturn(
+    renewed.map((item) => ({
+      estimate: item.estimate,
+      favourite: favourites.has(item.seriesId),
+      finishedAt: item.finishedAt,
+      item,
+    })),
+    now,
+  ).map(({ item }) => item);
 
   return {
-    items: [
-      ...dated,
-      ...byExpectedReturn(
-        renewed.map((item) => ({
-          estimate: item.estimate ?? null,
-          favourite: favourites.has(item.seriesId),
-          finishedAt: item.finishedAt,
-          item,
-        })),
-        now,
-      ).map(({ item }) => item),
-    ],
+    noDateYet,
+    // Coming up never words an estimate: its items leave it out
+    waitingFor: {
+      items: [
+        ...dated,
+        ...noDateYet.map(
+          ({ estimate: _estimate, resumes: _resumes, ...item }) => item,
+        ),
+      ],
+    },
   };
 };
+
+/** A finished show none of whose seasons has started (TMDB's odd cases): its first is coming */
+const NOTHING_STARTED: Renewal = { estimate: null, resumes: false, season: 1 };
 
 // Finished shows looked at, most recently finished first (facts cost a TMDB
 // call each on a cold cache); RESUMING_SOON shows are always included
@@ -100,9 +132,7 @@ const MAX_FINISHED = 150;
 export const readWaitingFor = async (
   userId: string,
   now: number,
-): Promise<
-  Readonly<{ facts: ReadonlyMap<number, SeriesFacts>; waitingFor: WaitingFor }>
-> => {
+): Promise<Waiting & Readonly<{ facts: ReadonlyMap<number, SeriesFacts> }>> => {
   // Favourites break ties in No date yet: read beside the others, so no
   // extra round trip (a curated list, short next to Finished)
   const [watched, resuming, favourites] = await Promise.all([
@@ -126,7 +156,7 @@ export const readWaitingFor = async (
 
   return {
     facts,
-    waitingFor: buildWaitingFor(
+    ...buildWaitingFor(
       finished.map((item) => byId.get(item.id) ?? item),
       facts,
       new Set(favourites.map((item) => item.id)),

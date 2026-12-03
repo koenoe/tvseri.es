@@ -1,7 +1,6 @@
 import * as v from 'valibot';
 import { GenreSchema } from './genre';
 import { PersonSchema } from './person';
-import { NextSeasonOutlookSchema } from './return-estimate';
 
 export const EpisodeSchema = v.object({
   airDate: v.string(),
@@ -111,12 +110,6 @@ export const TvSeriesSchema = v.object({
   lastEpisodeToAir: v.optional(v.nullable(EpisodeSchema)),
   network: v.optional(NetworkSchema),
   nextEpisodeToAir: v.optional(v.nullable(EpisodeSchema)),
-  /**
-   * The show's own details only (`GET /series/:id`): a returning show with no
-   * dated next season, when it is probably back (Information's Next season,
-   * the Remote's big key). Absent when the show is over or has a date
-   */
-  nextSeason: v.optional(NextSeasonOutlookSchema),
   numberOfAiredEpisodes: v.fallback(v.number(), 0),
   numberOfEpisodes: v.fallback(v.number(), 0),
   numberOfSeasons: v.fallback(v.number(), 0),

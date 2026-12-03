@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstSeasonAfter, seasonsOutlook } from './seasons';
+import { comingSeasonOf, firstSeasonAfter, seasonsOutlook } from './seasons';
 
 const season = (seasonNumber: number, started: boolean) => ({
   seasonNumber,
@@ -67,5 +67,57 @@ describe('firstSeasonAfter', () => {
 
   it('is null when none is listed above it', () => {
     expect(firstSeasonAfter([1, 2], 2)).toBeNull();
+  });
+});
+
+describe('comingSeasonOf', () => {
+  const aired = (seasonNumber: number, done: number, episodes: number) => ({
+    aired: done,
+    episodes,
+    seasonNumber,
+    started: done > 0,
+  });
+
+  it('is the listed season after the last one that started', () => {
+    expect(
+      comingSeasonOf([aired(1, 8, 8), aired(2, 8, 8), season(3, false)]),
+    ).toEqual({ listed: true, resumes: false, season: 3 });
+  });
+
+  it('is the one after the last started when nothing more is listed', () => {
+    expect(comingSeasonOf([aired(1, 8, 8), aired(2, 8, 8)])).toEqual({
+      listed: false,
+      resumes: false,
+      season: 3,
+    });
+  });
+
+  it('is the rest of a split season: its latest season stopped with episodes still listed', () => {
+    expect(
+      comingSeasonOf([aired(1, 8, 8), aired(2, 4, 8), season(3, false)]),
+    ).toEqual({ listed: true, resumes: true, season: 2 });
+  });
+
+  it('reads a season started by its date with none counted as aired as done, not split', () => {
+    expect(
+      comingSeasonOf([
+        aired(1, 8, 8),
+        { aired: 0, episodes: 10, seasonNumber: 2, started: true },
+      ]),
+    ).toEqual({ listed: false, resumes: false, season: 3 });
+  });
+
+  it('is nothing before a season has started', () => {
+    expect(comingSeasonOf([season(1, false)])).toBeNull();
+  });
+
+  it('agrees with seasonsOutlook: a split season is no renewal', () => {
+    expect(
+      seasonsOutlook('Returning Series', [
+        aired(1, 8, 8),
+        aired(2, 4, 8),
+        season(3, false),
+      ]),
+    ).toEqual({ airedSeasons: 2, renewedSeason: null });
   });
 });

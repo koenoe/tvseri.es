@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from './db';
 import { onGet, onTmdb, requestedUrls } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
@@ -445,13 +445,24 @@ describe('GET /series/:id/credits', () => {
 });
 
 describe('next season', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+  });
+
   const nextSeasonOf = async (id: number) =>
     ((await (await request(`/series/${id}`)).json()) as Record<string, unknown>)
       .nextSeason;
 
+  const dated = (seasonNumber: number, airDate: string) => ({
+    air_date: airDate,
+    episode_number: 1,
+    id: 9,
+    name: 'E',
+    season_number: seasonNumber,
+  });
+
   it('says when a returning show with no date is probably back: the calendar’s estimate', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
     // The White Lotus: Jul 2021, Oct 2022, Feb 2025; S04 not listed
     fakeShow({
       extra: { networks: [{ id: 49, logo_path: null, name: 'HBO' }] },
@@ -474,12 +485,9 @@ describe('next season', () => {
       },
       season: 4,
     });
-    vi.useRealTimers();
   });
 
   it('says why there is none when the gaps are too far apart', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
     fakeShow({
       id: 97_546,
       seasons: [
@@ -496,10 +504,49 @@ describe('next season', () => {
       irregular: { max: 41, min: 11 },
       season: 5,
     });
-    vi.useRealTimers();
   });
 
-  it('has none for a show that is over, or whose next episode has a date', async () => {
+  it('gives the date once TMDB has one: for the coming season, or its first episode', async () => {
+    // S03 listed with a date, no next episode yet
+    fakeShow({
+      id: 41,
+      seasons: [
+        { airDate: '2024-01-01', episodes: 8 },
+        { airDate: '2025-01-01', episodes: 8 },
+        { airDate: '2027-01-28', aired: 0, episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+    // S03's first episode dated
+    fakeShow({
+      extra: { next_episode_to_air: dated(3, '2027-01-28') },
+      id: 42,
+      seasons: [
+        { airDate: '2024-01-01', episodes: 8 },
+        { airDate: '2025-01-01', episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+
+    expect(await nextSeasonOf(41)).toEqual({ date: '2027-01-28', season: 3 });
+    expect(await nextSeasonOf(42)).toEqual({ date: '2027-01-28', season: 3 });
+  });
+
+  it('has none while the rest of a split season is still to come', async () => {
+    // S02 stopped after 4 of 8 with no date for the rest
+    fakeShow({
+      id: 43,
+      seasons: [
+        { airDate: '2024-01-01', episodes: 8 },
+        { airDate: '2025-09-01', aired: 4, episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+
+    expect(await nextSeasonOf(43)).toBeUndefined();
+  });
+
+  it('has none for a show that is over, or mid-season with its next episode dated', async () => {
     fakeShow({
       id: 31,
       seasons: [
@@ -510,18 +557,12 @@ describe('next season', () => {
     });
     fakeShow({
       extra: {
-        next_episode_to_air: {
-          air_date: '2099-01-07',
-          episode_number: 1,
-          id: 9,
-          name: 'E',
-          season_number: 3,
-        },
+        next_episode_to_air: { ...dated(2, '2026-12-09'), episode_number: 5 },
       },
       id: 32,
       seasons: [
         { airDate: '2020-01-01', episodes: 8 },
-        { airDate: '2021-01-01', episodes: 8 },
+        { airDate: '2026-11-04', aired: 4, episodes: 8 },
       ],
       status: 'Returning Series',
     });

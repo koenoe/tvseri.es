@@ -1,8 +1,8 @@
 import type {
   Calendar,
   CalendarShow,
+  NoDateYetItem,
   SeriesFacts,
-  WaitingForItem,
 } from '@tvseri.es/schemas';
 import { buildPosterImageUrl, todayUtc } from '@tvseri.es/utils';
 
@@ -117,13 +117,10 @@ const readShowSeasons = async (
   };
 };
 
-const noDateYetOf = (items: ReadonlyArray<WaitingForItem>) => {
-  const renewed = items.filter((item) => item.state === 'renewed');
-  return {
-    listed: renewed.filter((item) => item.listedEpisodes),
-    renewed: renewed.filter((item) => !item.listedEpisodes),
-  };
-};
+const noDateYetOf = (renewed: ReadonlyArray<NoDateYetItem>) => ({
+  listed: renewed.filter((item) => item.listedEpisodes),
+  renewed: renewed.filter((item) => !item.listedEpisodes),
+});
 
 /**
  * The profile calendar: every dated regular episode of the shows Coming up
@@ -225,7 +222,7 @@ export const getCalendar = async (
   return {
     ...window,
     days,
-    noDateYet: noDateYetOf(finished.waitingFor.items),
+    noDateYet: noDateYetOf(finished.noDateYet),
     shows,
   };
 };

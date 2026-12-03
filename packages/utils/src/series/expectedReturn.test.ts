@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { byExpectedReturn } from './expectedReturn';
-import { returnEstimate } from './returnEstimate';
+import { returnOutlook } from './returnEstimate';
 
 const NOW = Date.parse('2026-12-02T12:00:00Z');
 
@@ -18,7 +18,7 @@ const show = (
     network?: Readonly<{ id: number; name: string }>;
   }> = {},
 ) => ({
-  estimate: returnEstimate({ network, premieres }, NOW),
+  estimate: returnOutlook({ network, premieres }, NOW)?.estimate ?? null,
   favourite,
   finishedAt,
   id,
@@ -27,7 +27,7 @@ const show = (
 const NETFLIX = { id: 213, name: 'Netflix' };
 
 describe('byExpectedReturn', () => {
-  it('sorts on the estimate’s centre: due and overdue first (latest first: board 1’s first five), then soonest, then no estimate (latest finished first)', () => {
+  it('sorts on the estimate’s centre: due and overdue first (latest first), then soonest, then no estimate (latest finished first)', () => {
     const shows = [
       show(
         'ted-lasso',

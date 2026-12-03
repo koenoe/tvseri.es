@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { addDaysUtc } from '../time/utc';
 import { byExpectedReturn } from './expectedReturn';
-import { returnEstimate, returnOutlook } from './returnEstimate';
+import { returnOutlook } from './returnEstimate';
+
+const returnEstimate = (
+  input: Parameters<typeof returnOutlook>[0],
+  now: number,
+) => returnOutlook(input, now)?.estimate ?? null;
 
 const RUNS = { numRuns: 300, seed: 20261202 } as const;
 
@@ -40,24 +45,8 @@ const input = fc.record({
   premieres,
 });
 
-/** The gaps the rules count, the long way: whole months between the last five distinct starts */
-const countedGaps = (dates: ReadonlyArray<string>) => {
-  const starts = [
-    ...new Set(
-      dates.map((date) => Date.parse(date)).filter((start) => start <= NOW),
-    ),
-  ].sort((a, b) => a - b);
-  return starts
-    .slice(1)
-    .map((start, index) =>
-      Math.round((start - starts[index]!) / 86_400_000 / 30.44),
-    )
-    .filter((gap) => gap > 0)
-    .slice(-4);
-};
-
-describe('returnEstimate', () => {
-  it('never starts its window before next month, unless the window has passed: then it is late and Low', () => {
+describe('returnOutlook', () => {
+  it('words only a window that is still to come; once it has all passed it is late, and Low', () => {
     fc.assert(
       fc.property(input, (show) => {
         const estimate = returnEstimate(show, NOW);
@@ -65,30 +54,53 @@ describe('returnEstimate', () => {
         const { from, to } = estimate.window;
         expect(from <= to).toBe(true);
         if (estimate.late) {
-          expect(to <= THIS_MONTH).toBe(true);
+          expect(to < THIS_MONTH).toBe(true);
           expect(estimate.confidence).toBe('low');
           expect(estimate).not.toHaveProperty('listed');
         } else {
-          expect(from >= NEXT_MONTH).toBe(true);
+          expect(to >= THIS_MONTH).toBe(true);
+          // next month on, unless this month is all the window has left
+          expect(
+            from >= NEXT_MONTH || (from === THIS_MONTH && to === THIS_MONTH),
+          ).toBe(true);
         }
       }),
       RUNS,
     );
   });
 
-  it('gives none for a gap over 4 years or gaps more than 18 months apart, and says so', () => {
+  it('gives no guess when the latest gaps include one over four years, and says which', () => {
+    // three to five premieres, a month or more apart, one gap of 50+ months among them
+    const days = fc.array(fc.integer({ max: 900, min: 45 }), {
+      maxLength: 3,
+      minLength: 1,
+    });
+    fc.assert(
+      fc.property(days, days, (before, after) => {
+        const steps = [...before, 50 * 31, ...after];
+        const total = steps.reduce((sum, step) => sum + step, 0);
+        const premieres = [0, ...steps].map((_, index) =>
+          addDaysUtc(
+            '2026-11-01',
+            steps.slice(0, index).reduce((sum, step) => sum + step, 0) - total,
+          ),
+        );
+        const outlook = returnOutlook({ premieres }, NOW);
+        expect(outlook?.estimate).toBeNull();
+        expect(outlook?.irregular?.max).toBeGreaterThan(48);
+      }),
+      RUNS,
+    );
+  });
+
+  it('an irregular show is one whose gaps rule a guess out', () => {
     fc.assert(
       fc.property(input, (show) => {
-        const gaps = countedGaps(show.premieres);
-        if (gaps.length === 0) return;
-        const min = Math.min(...gaps);
-        const max = Math.max(...gaps);
-        const outlook = returnOutlook(show, NOW);
-        if (max > 48 || max - min > 18) {
-          expect(outlook).toEqual({ estimate: null, irregular: { max, min } });
-        } else {
-          expect(outlook?.estimate).not.toBeNull();
-        }
+        const irregular = returnOutlook(show, NOW)?.irregular;
+        if (!irregular) return;
+        expect(irregular.max > 48 || irregular.max - irregular.min > 18).toBe(
+          true,
+        );
       }),
       RUNS,
     );

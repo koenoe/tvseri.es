@@ -173,14 +173,6 @@ describe('waiting for', () => {
           title: 'Show 1',
         },
         {
-          // Seasons 15 months apart: due Jul 2026, so late by now
-          estimate: {
-            basis: { count: 1, kind: 'gaps', max: 15, min: 15 },
-            centre: '2026-07',
-            confidence: 'low',
-            late: true,
-            window: { from: '2026-07', to: '2026-07' },
-          },
           finishedAt: OCT_30,
           // Season 2's last, a week apart from Apr 1
           lastAired: '2025-05-20',
@@ -191,6 +183,56 @@ describe('waiting for', () => {
           state: 'renewed',
           title: 'Show 2',
         },
+      ],
+    });
+  });
+
+  it('gives the calendar’s No date yet the estimate, which Coming up never words', async () => {
+    setup();
+    const calendar = (await (
+      await request('/me/calendar', { as: USER_ID })
+    ).json()) as {
+      noDateYet: { renewed: ReadonlyArray<Record<string, unknown>> };
+    };
+
+    // Seasons 15 months apart: due Jul 2026, so late by now
+    expect(calendar.noDateYet.renewed).toEqual([
+      expect.objectContaining({
+        estimate: {
+          basis: { count: 1, kind: 'gaps', max: 15, min: 15 },
+          centre: '2026-07',
+          confidence: 'low',
+          late: true,
+          window: { from: '2026-07', to: '2026-07' },
+        },
+        seriesId: 2,
+      }),
+    ]);
+  });
+
+  it('counts down to a coming season TMDB dates before its first episode: a known date beats a guess', async () => {
+    seedUser();
+    fakeShow({
+      id: 9,
+      seasons: [
+        { airDate: '2024-01-01', episodes: 8 },
+        { airDate: '2025-01-01', episodes: 8 },
+        { airDate: '2027-02-10', aired: 0, episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+    db.seed('Lists', [listItem(USER_ID, 'WATCHED', 9, OCT_30)]);
+
+    expect(await waitingFor()).toEqual({
+      items: [
+        expect.objectContaining({
+          nextDate: '2027-02-10',
+          nextEpisode: 1,
+          nextKind: 'season-premiere',
+          nextSeason: 3,
+          seriesId: 9,
+          state: 'dated',
+        }),
       ],
     });
   });

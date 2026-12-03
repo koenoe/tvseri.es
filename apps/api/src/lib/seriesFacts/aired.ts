@@ -155,6 +155,8 @@ export const seasonsOutlookAt = (
   return seasonsOutlook(
     facts.status,
     facts.seasons.map((season) => ({
+      aired: bySeason[season.seasonNumber] ?? 0,
+      episodes: season.episodeCount,
       seasonNumber: season.seasonNumber,
       started:
         (bySeason[season.seasonNumber] ?? 0) > 0 ||

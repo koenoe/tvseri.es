@@ -1,57 +1,75 @@
 import { NETWORK_SECOND_SEASON_MONTHS } from '@tvseri.es/constants';
-import type { ReturnConfidence, ReturnEstimate } from '@tvseri.es/schemas';
+import type {
+  ReturnConfidence,
+  ReturnEstimate,
+  ReturnOutlook,
+} from '@tvseri.es/schemas';
+
+import {
+  calendarMonthOf,
+  type MonthIndex,
+  monthIndexAt,
+  toYearMonth,
+  yearOf,
+} from '../time/yearMonth';
 
 type ReturnInput = Readonly<{
   /** Every regular season's start, YYYY-MM-DD or ISO ('' when undated) */
   premieres: ReadonlyArray<string>;
   /** The coming season's episodes, when TMDB lists it without a date */
   listedEpisodes?: number;
-  /** The show's (first) network: a one-season show's usual gap */
+  /** The show's (first) network: a one-premiere show's usual gap */
   network?: Readonly<{ id: number; name: string }> | null;
-}>;
-
-/** No estimate, and why: `irregular` when the gaps rule it out (rule 3) */
-export type ReturnOutlook = Readonly<{
-  estimate: ReturnEstimate | null;
-  irregular?: Readonly<{ max: number; min: number }>;
 }>;
 
 const DAY = 86_400_000;
 const MONTH_DAYS = 30.44;
-/** Rule 2: a show's rhythm changes, so only its latest gaps count */
+/** A show's rhythm changes: only its latest gaps count */
 const GAPS_COUNTED = 4;
-/** Rule 3 */
+/** No guess past a gap of four years, or gaps that differ by a year and a half */
 const MAX_GAP = 48;
 const MAX_SPREAD = 18;
-/** Rule 8 */
+/** A one-premiere show: its network's usual gap, give or take half a year */
 const NETWORK_SPREAD = 6;
-/** Rule 7 */
+/** A coming season listed with this many episodes is a step more certain */
 const LISTED_EPISODES = 4;
+/** Yearly: each gap about a year */
+const YEARLY = { max: 13, min: 11 } as const;
+/** Three yearly premieres in the same month, give or take one, make a pattern */
+const PATTERN_LENGTH = 3;
 
-/** A month as a count (year × 12 + month index), so windows are sums */
-type MonthIndex = number;
+type Premiere = Readonly<{ month: MonthIndex; time: number }>;
 
-const monthIndexOf = (time: number): MonthIndex => {
-  const date = new Date(time);
-  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+const gapOf = (from: Premiere, to: Premiere) =>
+  Math.round((to.time - from.time) / DAY / MONTH_DAYS);
+
+/**
+ * The regular seasons' starts that have passed, oldest first. Seasons that
+ * premiered in the same month, or less than half a month apart, are one
+ * premiere: no gap rounds to nothing.
+ */
+const premieresOf = (
+  premieres: ReturnInput['premieres'],
+  now: number,
+): ReadonlyArray<Premiere> => {
+  const times = premieres
+    .map((premiere) => Date.parse(premiere.slice(0, 10)))
+    .filter((time) => !Number.isNaN(time) && time <= now)
+    .sort((a, b) => a - b);
+  const merged: Premiere[] = [];
+  for (const time of times) {
+    const premiere = { month: monthIndexAt(time), time };
+    const previous = merged.at(-1);
+    if (
+      previous &&
+      (previous.month === premiere.month || gapOf(previous, premiere) === 0)
+    ) {
+      continue;
+    }
+    merged.push(premiere);
+  }
+  return merged;
 };
-
-const yearOf = (index: MonthIndex) => Math.floor(index / 12);
-/** 1–12 */
-const monthOf = (index: MonthIndex) => (index % 12) + 1;
-
-const toMonth = (index: MonthIndex) =>
-  `${yearOf(index)}-${String(monthOf(index)).padStart(2, '0')}`;
-
-/** Rule 1: the regular seasons' starts that have passed, oldest first, a day once */
-const premieresOf = (premieres: ReturnInput['premieres'], now: number) =>
-  [
-    ...new Set(
-      premieres
-        .map((premiere) => Date.parse(premiere.slice(0, 10)))
-        .filter((start) => !Number.isNaN(start) && start <= now),
-    ),
-  ].sort((a, b) => a - b);
 
 const median = (values: ReadonlyArray<number>) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -62,28 +80,40 @@ const median = (values: ReadonlyArray<number>) => {
 };
 
 /** Months apart on the calendar's circle: December and January are one */
-const monthsApart = (a: number, b: number) => {
-  const apart = Math.abs(a - b);
+const monthsApart = (a: MonthIndex, b: MonthIndex) => {
+  const apart = Math.abs(calendarMonthOf(a) - calendarMonthOf(b));
   return Math.min(apart, 12 - apart);
 };
 
 /**
- * Rule 5: the latest premieres that all fall within a month of the last
- * one's month, when there are three or more; the month most of them share
- * (the later one on a tie) and the year the run began
+ * A yearly pattern: the latest premieres, a year apart each, all within a
+ * month of the last one's month, when there are three or more. The month
+ * most of them share (the later one on a tie), every month they fell in and
+ * the year the run began.
  */
-const sameMonthRun = (starts: ReadonlyArray<MonthIndex>) => {
-  const last = starts.at(-1);
-  if (last === undefined) return null;
-  const run: MonthIndex[] = [];
-  for (const start of [...starts].reverse()) {
-    if (monthsApart(monthOf(start), monthOf(last)) > 1) break;
-    run.push(start);
+const yearlyRun = (premieres: ReadonlyArray<Premiere>) => {
+  const last = premieres.at(-1);
+  if (!last) return null;
+  const run: Premiere[] = [last];
+  for (let index = premieres.length - 2; index >= 0; index -= 1) {
+    const premiere = premieres[index];
+    const later = run.at(-1);
+    if (!premiere || !later) break;
+    const gap = gapOf(premiere, later);
+    if (
+      gap < YEARLY.min ||
+      gap > YEARLY.max ||
+      monthsApart(premiere.month, last.month) > 1
+    ) {
+      break;
+    }
+    run.push(premiere);
   }
-  if (run.length < 3) return null;
+  if (run.length < PATTERN_LENGTH) return null;
   const counts = new Map<number, number>();
-  for (const start of run) {
-    counts.set(monthOf(start), (counts.get(monthOf(start)) ?? 0) + 1);
+  for (const { month } of run) {
+    const calendarMonth = calendarMonthOf(month);
+    counts.set(calendarMonth, (counts.get(calendarMonth) ?? 0) + 1);
   }
   // `run` is newest first, so the first month to reach the top count is the later one
   const month = [...counts].reduce((best, entry) =>
@@ -92,11 +122,11 @@ const sameMonthRun = (starts: ReadonlyArray<MonthIndex>) => {
   return {
     month,
     months: [...counts.keys()].sort((a, b) => a - b),
-    since: yearOf(run.at(-1) ?? last),
+    since: yearOf((run.at(-1) ?? last).month),
   };
 };
 
-/** The `month` (1–12) nearest the centre */
+/** The calendar month (1–12) nearest the centre */
 const nearestOf = (month: number, centre: MonthIndex): MonthIndex => {
   const sameYear = yearOf(centre) * 12 + month - 1;
   return [sameYear - 12, sameYear, sameYear + 12].reduce((best, candidate) =>
@@ -110,7 +140,10 @@ const STEP_UP: Readonly<Record<ReturnConfidence, ReturnConfidence>> = {
   medium: 'high',
 };
 
-/** Rule 6 for a show with gaps */
+/**
+ * How sure the gaps make it: High with three or more gaps within 3 months
+ * of each other; Medium with gaps within 9, or one gap of 14 or less
+ */
 const confidenceOf = (gaps: ReadonlyArray<number>): ReturnConfidence => {
   const spread = Math.max(...gaps) - Math.min(...gaps);
   if (gaps.length >= 3 && spread <= 3) return 'high';
@@ -123,19 +156,15 @@ const confidenceOf = (gaps: ReadonlyArray<number>): ReturnConfidence => {
 type Guess = Pick<ReturnEstimate, 'basis' | 'confidence'> &
   Readonly<{ centre: MonthIndex; from: MonthIndex; to: MonthIndex }>;
 
-/** Rules 2–6 and 8: the guess before it meets today, or why there is none */
+/** The guess before it meets today, or why there is none */
 const guessOf = (
-  starts: ReadonlyArray<number>,
+  premieres: ReadonlyArray<Premiere>,
   network: ReturnInput['network'],
 ): Guess | ReturnOutlook => {
-  const months = starts.map(monthIndexOf);
-  const last = months.at(-1) ?? 0;
-  const gaps = starts
+  const last = premieres.at(-1)?.month ?? 0;
+  const gaps = premieres
     .slice(1)
-    .map((start, index) =>
-      Math.round((start - (starts[index] ?? start)) / DAY / MONTH_DAYS),
-    )
-    .filter((gap) => gap > 0)
+    .map((premiere, index) => gapOf(premieres[index] ?? premiere, premiere))
     .slice(-GAPS_COUNTED);
 
   if (gaps.length === 0) {
@@ -158,8 +187,9 @@ const guessOf = (
     return { estimate: null, irregular: { max, min } };
   }
 
+  // The order sorts on the median, so one long break doesn't skew it
   const centre = last + Math.round(median(gaps));
-  const run = sameMonthRun(months.slice(-(GAPS_COUNTED + 1)));
+  const run = yearlyRun(premieres.slice(-(GAPS_COUNTED + 1)));
   if (run) {
     const month = nearestOf(run.month, centre);
     return {
@@ -181,23 +211,25 @@ const guessOf = (
 
 /**
  * When a renewed show without a date is probably back, from its own
- * premieres (board 5's ten rules): null before a season has started.
- * `centre` is the show's rhythm, which the order sorts on, so a show that
- * is due sorts first; the window is what the words say, never before next
- * month. A window that has passed is late: no new guess.
+ * premieres: null before a season has started; no estimate, and why, when
+ * they give no guess. The window is the last premiere plus the shortest to
+ * the longest of its latest gaps (or a yearly pattern's month, or a
+ * one-premiere show's network gap); the words come from it, never from a
+ * month that has passed. Once the whole window has passed it is late: no
+ * new guess, and Low. `centre` is the show's own rhythm, which the order
+ * sorts on, so a show that is due sorts first.
  */
 export const returnOutlook = (
   input: ReturnInput,
   now: number,
 ): ReturnOutlook | null => {
-  const starts = premieresOf(input.premieres, now);
-  if (starts.length === 0) return null;
-  const guess = guessOf(starts, input.network);
+  const premieres = premieresOf(input.premieres, now);
+  if (premieres.length === 0) return null;
+  const guess = guessOf(premieres, input.network);
   if ('estimate' in guess) return guess;
 
-  const nextMonth = monthIndexOf(now) + 1;
-  // Rule 10 before rule 4: a window that ends this month has passed
-  const late = guess.to < nextMonth;
+  const thisMonth = monthIndexAt(now);
+  const late = guess.to < thisMonth;
   const listed =
     !late && (input.listedEpisodes ?? 0) >= LISTED_EPISODES
       ? input.listedEpisodes
@@ -207,23 +239,18 @@ export const returnOutlook = (
     : listed
       ? STEP_UP[guess.confidence]
       : guess.confidence;
+  // Not before next month, unless the window's last month is this one
+  const from = late
+    ? guess.from
+    : Math.max(guess.from, Math.min(thisMonth + 1, guess.to));
   return {
     estimate: {
       basis: guess.basis,
-      centre: toMonth(guess.centre),
+      centre: toYearMonth(guess.centre),
       confidence,
       late,
       ...(listed && { listed }),
-      window: {
-        from: toMonth(late ? guess.from : Math.max(guess.from, nextMonth)),
-        to: toMonth(guess.to),
-      },
+      window: { from: toYearMonth(from), to: toYearMonth(guess.to) },
     },
   };
 };
-
-/** `returnOutlook`'s estimate: null when there is none to give */
-export const returnEstimate = (
-  input: ReturnInput,
-  now: number,
-): ReturnEstimate | null => returnOutlook(input, now)?.estimate ?? null;

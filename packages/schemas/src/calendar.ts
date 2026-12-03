@@ -1,4 +1,5 @@
 import type { ComingUpItem, WaitingForItem } from './profile-page';
+import type { ReturnEstimate } from './return-estimate';
 
 /**
  * What an episode is to its season. The mid-season marks and the series
@@ -67,6 +68,19 @@ export type CalendarDay = Readonly<{
  * (watching, watchlist, finished and returning) from the first of this month
  * for 12 months, and the returning shows without a date.
  */
+/** A renewed show without a date, as the calendar's No date yet draws it */
+export type NoDateYetItem = WaitingForItem &
+  Readonly<{
+    state: 'renewed';
+    /** When it is probably back; null when its premieres give no guess */
+    estimate: ReturnEstimate | null;
+    /**
+     * Its latest season stopped partway with episodes still listed: the
+     * rest of that season comes back (`nextSeason`), so no guess
+     */
+    resumes?: true;
+  }>;
+
 export type Calendar = Readonly<{
   /** YYYY-MM-DD (UTC), what `daysToGo` counts from */
   today: string;
@@ -84,7 +98,7 @@ export type Calendar = Readonly<{
    * episodes, `renewed` when it lists nothing yet
    */
   noDateYet: Readonly<{
-    listed: ReadonlyArray<WaitingForItem>;
-    renewed: ReadonlyArray<WaitingForItem>;
+    listed: ReadonlyArray<NoDateYetItem>;
+    renewed: ReadonlyArray<NoDateYetItem>;
   }>;
 }>;

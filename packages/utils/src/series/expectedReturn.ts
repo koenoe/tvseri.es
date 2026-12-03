@@ -1,13 +1,13 @@
 import type { ReturnEstimate } from '@tvseri.es/schemas';
 
+import { yearMonthOf } from '../time/yearMonth';
+
 type ReturnCandidate = Readonly<{
-  /** `returnEstimate()`'s: the order sorts on its centre, so order and words agree */
+  /** `returnOutlook`'s: the order sorts on its centre, so order and words agree */
   estimate: ReturnEstimate | null;
   favourite: boolean;
   finishedAt?: number;
 }>;
-
-const monthOf = (time: number) => new Date(time).toISOString().slice(0, 7);
 
 /**
  * Renewed shows without a date, by when they are probably back. Shows due
@@ -21,7 +21,7 @@ export const byExpectedReturn = <T extends ReturnCandidate>(
   items: ReadonlyArray<T>,
   now: number,
 ): T[] => {
-  const thisMonth = monthOf(now);
+  const thisMonth = yearMonthOf(now);
   const finished = (a: T, b: T) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0);
   return [...items].sort((a, b) => {
     if (!a.estimate || !b.estimate) {

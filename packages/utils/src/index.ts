@@ -90,13 +90,9 @@ export {
   seasonCounts,
   showProgress,
 } from './series/progress';
+export { returnOutlook } from './series/returnEstimate';
 export {
-  type ReturnOutlook,
-  returnEstimate,
-  returnOutlook,
-} from './series/returnEstimate';
-export {
-  firstSeasonAfter,
+  comingSeasonOf,
   type SeasonsOutlook,
   seasonsOutlook,
 } from './series/seasons';
@@ -112,6 +108,11 @@ export {
   startOfDayUtc,
   todayUtc,
 } from './time/utc';
+export {
+  calendarMonthOf,
+  monthIndexOf,
+  yearOf,
+} from './time/yearMonth';
 export { dayKeyIn, startOfDayIn, zonedParts } from './time/zoned';
 export { default as toQueryString } from './toQueryString';
 export { default as toSlug } from './toSlug';

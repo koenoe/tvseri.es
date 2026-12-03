@@ -2,6 +2,7 @@ import { vValidator } from '@hono/valibot-validator';
 import type {
   Rating,
   RomanizedTitles,
+  SeriesDetails,
   SeriesSummaries,
 } from '@tvseri.es/schemas';
 import { Hono } from 'hono';
@@ -104,9 +105,13 @@ app.get(
       return c.notFound();
     }
 
-    // Worked out on each read, never stored: it changes with the month
+    // Worked out per request and cached with the response for a day: it moves
+    // with the month and with TMDB's dates
     const nextSeason = nextSeasonOutlook(series, Date.now());
-    return c.json(nextSeason ? { ...series, nextSeason } : series);
+    const details: SeriesDetails = nextSeason
+      ? { ...series, nextSeason }
+      : series;
+    return c.json(details);
   },
 );
 

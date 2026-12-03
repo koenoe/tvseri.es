@@ -164,15 +164,25 @@ const centre = async (page: Page, selector: string) => {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
+/**
+ * The Bear's Season 1, which alex has watched whole (one stack of eight),
+ * and its stack's Show once hydrated: the wall paints before it hydrates,
+ * and a press before that is lost.
+ */
+async function bearStackShow(page: Page) {
+  await page.goto('/136315/the-bear?season=1');
+  const show = page.getByRole('button', { exact: true, name: 'Show' });
+  await expectHydrated(show);
+  return show;
+}
+
 test.describe('controls never slide under the pointer', () => {
   test('a double-click on Show opens the stack and unmarks nothing', async ({
     context,
     page,
   }) => {
     await signInAs(context, 'alex');
-    // alex has watched all of Season 1: one stack of eight
-    await page.goto('/136315/the-bear?season=1');
-    const show = page.getByRole('button', { exact: true, name: 'Show' });
+    const show = await bearStackShow(page);
     await show.dblclick();
     await expect(page.locator('[data-episode-tile="S01E02"]')).toBeVisible();
     await expect(page.getByText(/unmarked|Unmarked/)).toHaveCount(0);
@@ -186,8 +196,7 @@ test.describe('controls never slide under the pointer', () => {
     page,
   }) => {
     await signInAs(context, 'alex');
-    await page.goto('/136315/the-bear?season=1');
-    await page.getByRole('button', { exact: true, name: 'Show' }).click();
+    await (await bearStackShow(page)).click();
     const { x, y } = await centre(
       page,
       '[data-episode-tile="S01E04"] button[aria-pressed="true"]',
@@ -206,8 +215,7 @@ test.describe('controls never slide under the pointer', () => {
     page,
   }) => {
     await signInAs(context, 'alex');
-    await page.goto('/136315/the-bear?season=1');
-    await page.getByRole('button', { exact: true, name: 'Show' }).click();
+    await (await bearStackShow(page)).click();
     const release = await holdActions(page);
     const { x, y } = await centre(
       page,
@@ -232,12 +240,13 @@ test.describe('controls never slide under the pointer', () => {
       await signInAs(context, 'nina');
       await markWatched('nina', 920_004, 1, [3, 4]);
       await openWall(page, 920_004, [3, 4]);
-      await expect(page.locator('header .animate-pulse')).toHaveCount(0);
       const writes = watchRequests(page, isAction);
       const release = how === 'tap while out' ? await holdActions(page) : null;
       const pill = page
         .getByRole('button', { name: /^Mark S01E01 watched/ })
         .first();
+      // the pill paints before it hydrates: a press before that is lost
+      await expectHydrated(pill);
       await pill.scrollIntoViewIfNeeded();
       const box = await pill.boundingBox();
       if (!box) {

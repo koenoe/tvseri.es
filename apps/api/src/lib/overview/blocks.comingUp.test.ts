@@ -76,7 +76,7 @@ describe('waitingForLater', () => {
     expect(later.items.map((entry) => entry.seriesId)).toEqual([3, 4]);
   });
 
-  it('drops a show with a season waited for: its binge ticket or held row stands for it', () => {
+  it('drops a show with a season waited for: its binge ticket or held row stands for it, or nothing while undated', () => {
     const waiting: WaitingFor = {
       items: [
         item(3, { daysToGo: 45, nextDate: day(45), state: 'dated' }),

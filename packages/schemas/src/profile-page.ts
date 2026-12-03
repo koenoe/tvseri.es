@@ -477,7 +477,8 @@ export type Overview = Readonly<{
   /**
    * The finished shows coming back more than 30 days out or undated
    * (computed once per profile view); a show with a season waited for is in
-   * `heldLater` or a ticket instead. Not in `?view=up-next`.
+   * `heldLater` or a ticket instead, or nowhere while its binge day isn't
+   * dated. Not in `?view=up-next`.
    */
   waitingFor?: WaitingFor;
   /** Seasons waited for whose binge day is past Coming up's 30 days. Not in `?view=up-next`. */

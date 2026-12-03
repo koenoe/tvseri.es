@@ -447,7 +447,8 @@ export const getOverview = async (
     upNext,
     // Computed here anyway (Coming up's finished shows), so the profile
     // page needs no second request for it. A finished show with a season
-    // waited for is its binge ticket or held row instead: one row a show
+    // waited for is its binge ticket or held row instead, or no row while
+    // the binge day isn't dated: one row a show at most
     waitingFor: waitingForLater(waiting, finishedWaiting),
   };
 };

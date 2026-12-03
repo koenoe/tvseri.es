@@ -32,4 +32,26 @@ describe('readBingeDays: one capped read of a request’s binge days', () => {
     const again = await readBingeDays(reads);
     expect(again.size).toBe(14);
   });
+
+  it('dates a season as long as the one before without a finale mark (Dexter: Resurrection S2)', async () => {
+    fakeShow({
+      id: 6200,
+      seasons: [
+        { airDate: '2025-10-16', episodes: 10 },
+        { airDate: '2026-10-16', episodes: 10 },
+      ],
+      status: 'Returning Series',
+    });
+    const seasons = [
+      { airDate: '2025-10-16', episodeCount: 10, seasonNumber: 1 },
+      { airDate: '2026-10-16', episodeCount: 10, seasonNumber: 2 },
+    ];
+    const days = await readBingeDays([
+      { facts: { id: 6200, seasons, status: 'Returning Series' }, season: 2 },
+    ]);
+    expect(days.get(bingeKey(6200, 2))).toEqual({
+      count: 10,
+      date: '2026-12-18',
+    });
+  });
 });

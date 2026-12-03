@@ -61,6 +61,17 @@ describe('airingBingeOf: the season a member can wait out, and its binge day', (
     });
   });
 
+  it('dates a season as long as the one before, unmarked (Dexter: Resurrection S2)', () => {
+    const unmarked = episodes.map(({ airDate, episodeNumber }) => ({
+      airDate,
+      episodeNumber,
+    }));
+    const previous = { ...SEASON, numberOfEpisodes: 10, seasonNumber: 3 };
+    expect(
+      airingBingeOf({ ...series, seasons: [previous, SEASON] }, unmarked, NOW),
+    ).toEqual({ count: 10, date: '2026-12-18', season: 4 });
+  });
+
   it('is nothing once the season is all out', () => {
     const done = {
       ...series,

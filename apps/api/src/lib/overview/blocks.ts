@@ -62,8 +62,9 @@ export const datedLater = (
 
 /**
  * The waiting shows without the returns that became tickets and the shows
- * with a season waited for (`held`, by series id: a binge ticket or a held
- * row), so no show is in two places
+ * with a season waited for (`held`, by series id): such a show is its binge
+ * ticket or held row, or, with no binge day yet, not in Coming up at all,
+ * as a tracked show's wait is
  */
 export const waitingForLater = (
   waiting: WaitingFor,

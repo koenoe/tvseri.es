@@ -1,6 +1,8 @@
 import type {
   EpisodeCode,
   EpisodeRef,
+  PausedChoice,
+  StoppedAt,
   WaitSeason,
   WatchSource,
 } from '@tvseri.es/schemas';
@@ -52,6 +54,10 @@ export type MarkingPrefs = Readonly<{
   neverAskBefore: boolean;
   /** Wait for the full season, as stored (read through `waitingIn`) */
   waitSeason?: WaitSeason | null;
+  /** Keep or Stop (read through `isStopped`); absent from an older seed */
+  paused?: PausedChoice | null;
+  /** Where the last stop was, kept after it ends (read through `stoppedAtOf`) */
+  stoppedAt?: StoppedAt | null;
 }>;
 
 /** The server's truth about one show for the viewer. */
@@ -123,6 +129,9 @@ export type SeriesSeed = Readonly<{
       neverAskBefore: boolean;
       /** Absent from an API older than Wait for the full season */
       waitSeason?: WaitSeason | null;
+      /** Absent from an API older than Stopped */
+      paused?: PausedChoice | null;
+      stoppedAt?: StoppedAt | null;
     }>;
   }> | null;
 }>;

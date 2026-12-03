@@ -9,11 +9,11 @@ import {
   MarkScopeInputSchema,
   type MarkWhen,
   SeriesIdInputSchema,
-  type SeriesPrefs,
   SetInListInputSchema,
   type TvSeries,
   UnmarkEpisodesInputSchema,
   UnmarkScopeInputSchema,
+  type UpdatedSeriesPrefs,
   type UpdateSeriesPrefs,
   UpdateSeriesPrefsSchema,
   type WatchProvider,
@@ -368,7 +368,7 @@ const PrefsInputSchema = v.tuple([
 export async function updateSeriesPrefs(
   seriesIdInput: number,
   patchInput: UpdateSeriesPrefs,
-): Promise<ActionResult<SeriesPrefs>> {
+): Promise<ActionResult<UpdatedSeriesPrefs>> {
   return guarded(
     PrefsInputSchema,
     [{ seriesId: seriesIdInput }, patchInput],
@@ -418,37 +418,14 @@ export async function setInList(
 }
 
 /**
- * Hide from in progress (the tile Remote's H): the per-show pref `paused:
- * 'hide'`, so the show stays on the In progress list (still yours) and out
- * of every block until it is brought back (the Library's Hidden shelf).
+ * The prefs ops: a stop; its Undo (no answer, so Paused asks again, as
+ * before it); Watching again (Keep: Paused asks only after new watching)
  */
-export async function removeFromInProgress(
-  input: v.InferInput<typeof SeriesIdInputSchema>,
-): Promise<ActionResult> {
-  return setHidden(input, 'hide');
-}
-
-/** Back to in progress (Hidden's latched H): clears `paused`. */
-export async function restoreToInProgress(
-  input: v.InferInput<typeof SeriesIdInputSchema>,
-): Promise<ActionResult> {
-  return setHidden(input, null);
-}
-
-async function setHidden(
-  input: v.InferInput<typeof SeriesIdInputSchema>,
-  paused: 'hide' | null,
-): Promise<ActionResult> {
-  return guarded(
-    SeriesIdInputSchema,
-    input,
-    viewerOnly,
-    async ({ seriesId }, viewer) => {
-      await patchPrefs(viewer.accessToken, seriesId, { paused });
-      return okResult(undefined);
-    },
-  );
-}
+const PAUSED_OF = {
+  resume: 'keep',
+  stop: 'stop',
+  unstop: null,
+} as const;
 
 /**
  * The Library's bulk actions in one server action: Next runs a tab's
@@ -468,11 +445,10 @@ export async function bulkLibrary(
       const limit = createLimiter(BULK_CONCURRENCY);
       const one = async ({ addedAt, id }: (typeof items)[number]) => {
         switch (op) {
-          case 'hide':
-          case 'unhide':
-            await patchPrefs(auth.accessToken, id, {
-              paused: op === 'hide' ? 'hide' : null,
-            });
+          case 'stop':
+          case 'unstop':
+          case 'resume':
+            await patchPrefs(auth.accessToken, id, { paused: PAUSED_OF[op] });
             return;
           case 'watchlist-remove':
             await removeFromList(auth, 'watchlist', id);

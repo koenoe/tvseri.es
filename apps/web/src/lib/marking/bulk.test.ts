@@ -90,6 +90,29 @@ describe('bulk', () => {
     expect(toasts).toHaveLength(1);
   });
 
+  it('Stop all: every lane drops the shows at once; Undo takes the stops back as before', async () => {
+    const { bulk, bulkLibrary, store, toasts } = setup(allDone);
+    const stopped = () => {
+      const library = store.getState().library;
+      return library.status === 'ready' ? library.ids.stopped : null;
+    };
+    const onUndone = vi.fn();
+    const pending = bulk('stop', [{ id: 3 }, { id: 5 }], { onUndone });
+    expect(store.getState().stopped).toEqual({ 3: true, 5: true });
+    expect(stopped()).toEqual([3, 5]);
+    await pending;
+    expect(toasts.map((toast) => toast.title)).toEqual(['Stopped 2 series']);
+    toasts[0]?.action?.onClick();
+    await vi.waitFor(() => expect(onUndone).toHaveBeenCalled());
+    // no answer again, so Paused asks about them as before (not Keep)
+    expect(bulkLibrary).toHaveBeenLastCalledWith({
+      items: [{ id: 3 }, { id: 5 }],
+      op: 'unstop',
+    });
+    expect(store.getState().stopped).toEqual({ 3: false, 5: false });
+    expect(stopped()).toEqual([]);
+  });
+
   it('rolls back the shows that failed and offers Try again', async () => {
     const { bulk, bulkLibrary, toasts, watchlist } = setup((input) => ({
       done: [1],
@@ -127,13 +150,13 @@ describe('bulk', () => {
     const { bulk, toasts } = setup(allDone);
     await bulk('favourites-add', [{ id: 1 }, { id: 2 }]);
     await bulk('favourites-remove', [{ id: 7 }]);
-    await bulk('hide', [{ id: 3 }, { id: 5 }, { id: 6 }]);
-    await bulk('unhide', [{ id: 3 }]);
+    await bulk('stop', [{ id: 3 }, { id: 5 }, { id: 6 }]);
+    await bulk('resume', [{ id: 3 }]);
     expect(toasts.map((toast) => toast.title)).toEqual([
       'Added 2 series to your favourites',
       'Removed 1 series from your favourites',
-      'Hid 3 series from in progress',
-      'Brought 1 series back to in progress',
+      'Stopped 3 series',
+      'Watching 1 series again',
     ]);
   });
 

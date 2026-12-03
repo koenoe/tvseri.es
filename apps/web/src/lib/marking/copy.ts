@@ -106,8 +106,13 @@ export const neverAskMessage = (title: string) =>
   `Won’t ask again for ${title}`;
 
 export const USE_RELEASE_DATES = 'Use release dates';
-/** The toast after Hide (with Undo) */
-export const HIDDEN_MESSAGE = 'Hidden from in progress';
+/** The toast after a stop (with Undo): "Stopped The Bear at S02E03" */
+export const stoppedMessage = (title: string, code: string | null) =>
+  code ? `Stopped ${title} at ${code}` : `Stopped ${title}`;
+/** Under the member's first stop ever, once: who sees it */
+export const STOPPED_NOTICE = 'Members see Stopped on your profile.';
+/** After a mark's own title when it ended a stop */
+export const WATCHING_AGAIN = 'Watching again';
 /** Watchlist on a show already started: it lives in progress (or Finished) instead */
 export const STARTED_MESSAGE = 'You’ve already started this series';
 export const SEEN_MESSAGE = 'You’ve already seen this series';

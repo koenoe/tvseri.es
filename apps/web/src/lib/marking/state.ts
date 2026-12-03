@@ -50,6 +50,8 @@ export function seedToBase(seed: SeriesSeed): SeriesBase {
       ? {
           firstTrackingAnsweredAt: seed.status.prefs.firstTrackingAnsweredAt,
           neverAskBefore: seed.status.prefs.neverAskBefore,
+          paused: seed.status.prefs.paused ?? null,
+          stoppedAt: seed.status.prefs.stoppedAt ?? null,
           waitSeason: seed.status.prefs.waitSeason ?? null,
         }
       : null,
@@ -218,16 +220,17 @@ export const recordOf = (
 
 /**
  * The one way the library ids change: `seriesIds` put in (`on`) or taken out
- * of `list`, kept in the API's ascending order. The same `ids` when nothing
- * changes, so a write that keeps the lists notifies no reader.
+ * of `list` (or the stopped ones), kept in the API's ascending order. The
+ * same `ids` when nothing changes, so a write that keeps the lists notifies
+ * no reader.
  */
 export function withMembership(
   ids: LibraryIds,
-  list: LibraryList,
+  list: LibraryList | 'stopped',
   seriesIds: ReadonlyArray<number>,
   on: boolean,
 ): LibraryIds {
-  const current = ids[list];
+  const current = ids[list] ?? [];
   const has = new Set(current);
   if (seriesIds.every((id) => has.has(id) === on)) {
     return ids;

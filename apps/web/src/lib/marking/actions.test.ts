@@ -7,8 +7,6 @@ import {
   bulkLibrary,
   markEpisodes,
   markScope,
-  removeFromInProgress,
-  restoreToInProgress,
   setInList,
   unmarkEpisodes,
   unmarkScope,
@@ -211,14 +209,18 @@ describe('hide and the Library’s bulk actions (lists and prefs only)', () => {
     }
   };
 
-  it('hides and brings back through the paused pref', async () => {
-    await removeFromInProgress({ seriesId: 136315 });
-    await restoreToInProgress({ seriesId: 136315 });
+  it('stops, undoes and watches again through the paused pref', async () => {
+    for (const op of ['stop', 'unstop', 'resume'] as const) {
+      await bulkLibrary({ items: [{ id: 136315 }], op });
+    }
     expect(api.patchPrefs).toHaveBeenNthCalledWith(1, 'token', 136315, {
-      paused: 'hide',
+      paused: 'stop',
     });
     expect(api.patchPrefs).toHaveBeenNthCalledWith(2, 'token', 136315, {
       paused: null,
+    });
+    expect(api.patchPrefs).toHaveBeenNthCalledWith(3, 'token', 136315, {
+      paused: 'keep',
     });
     expect(api.removeFromList).not.toHaveBeenCalled();
     noWatchedWrite();
@@ -228,8 +230,9 @@ describe('hide and the Library’s bulk actions (lists and prefs only)', () => {
     for (const op of [
       'favourites-add',
       'favourites-remove',
-      'hide',
-      'unhide',
+      'resume',
+      'stop',
+      'unstop',
       'watchlist-add',
       'watchlist-remove',
     ] as const) {
@@ -276,14 +279,14 @@ describe('hide and the Library’s bulk actions (lists and prefs only)', () => {
 
   it('refuses more than 50 shows, and an op it doesn’t know', async () => {
     const items = Array.from({ length: 51 }, (_, index) => ({ id: index + 1 }));
-    expect(await bulkLibrary({ items, op: 'hide' })).toMatchObject({
+    expect(await bulkLibrary({ items, op: 'stop' })).toMatchObject({
       error: 'invalid',
       ok: false,
     });
     expect(
       await bulkLibrary({
         items: [{ id: 1 }],
-        op: 'unmark' as 'hide',
+        op: 'unmark' as 'stop',
       }),
     ).toMatchObject({ error: 'invalid', ok: false });
     expect(api.patchPrefs).not.toHaveBeenCalled();

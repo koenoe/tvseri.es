@@ -27,8 +27,6 @@ export type MarkingActions = Readonly<
     | 'markEpisodes'
     | 'markNextEpisode'
     | 'markScope'
-    | 'removeFromInProgress'
-    | 'restoreToInProgress'
     | 'setInList'
     | 'unmarkEpisodes'
     | 'unmarkScope'
@@ -232,6 +230,8 @@ export function callsFor(
           ...(op.patch.waitSeason !== undefined
             ? { waitSeason: op.patch.waitSeason?.season ?? null }
             : {}),
+          // the API places a stop itself (`stoppedAt`), never the client
+          ...(op.patch.paused !== undefined ? { paused: op.patch.paused } : {}),
         }),
       );
     }
@@ -271,7 +271,10 @@ export const settled = <R extends Result>(
  */
 export function createChains() {
   const chains = new Map<number, Promise<unknown>>();
-  return (seriesId: number, send: Send): Promise<Result> => {
+  return <R extends Result>(
+    seriesId: number,
+    send: () => Promise<R>,
+  ): Promise<R | Extract<Result, { ok: false }>> => {
     const result = (chains.get(seriesId) ?? Promise.resolve()).then(() =>
       settled(send),
     );

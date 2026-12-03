@@ -31,7 +31,6 @@ import {
   codeRange,
   ERROR_MESSAGE,
   episodeLabel,
-  HIDDEN_MESSAGE,
   listMessage,
   markedMessage,
   neverAskMessage,
@@ -40,12 +39,15 @@ import {
   PARTIAL_MESSAGE,
   SEEN_MESSAGE,
   STARTED_MESSAGE,
+  STOPPED_NOTICE,
   seenMessage,
   skippedMessage,
+  stoppedMessage,
   UNAVAILABLE_MESSAGE,
   unmarkedMessage,
   unmarkedRunMessage,
   unskippedMessage,
+  WATCHING_AGAIN,
   WHOLE_SHOW,
 } from './copy';
 import { culminationOf } from './culmination';
@@ -61,7 +63,6 @@ import {
   openEpisodes,
   openInSeason,
   parseCode,
-  regularWatchedCount,
   seriesProgress,
   upToPlan,
   watchedInSeason,
@@ -73,6 +74,13 @@ import {
   restoreOps,
   withMembership,
 } from './state';
+import {
+  isStoppedHere,
+  placeToStop,
+  stopChangeOf,
+  stopEndedBy,
+  stopRestoredBy,
+} from './stop';
 import type { MarkingStoreApi } from './store';
 import {
   createMergeRun,
@@ -150,6 +158,27 @@ export function createMarkingCommands(deps: MarkingDeps) {
   }
 
   /**
+   * Sends, then shows the write's toast: the send applies the write at once,
+   * so a mark that ended a stop says so ("Marked S02E04 · Just now ·
+   * Watching again")
+   */
+  function sendWithToast<T>(
+    seriesId: number,
+    toast: ToastInput,
+    send: () => T,
+  ): T {
+    const wasStopped = isStoppedHere(store.getState(), seriesId);
+    const sent = send();
+    const resumed = wasStopped && !isStoppedHere(store.getState(), seriesId);
+    deps.toast(
+      resumed
+        ? { ...toast, title: `${toast.title} · ${WATCHING_AGAIN}` }
+        : toast,
+    );
+    return sent;
+  }
+
+  /**
    * The start every write command shares: nothing without the show's view,
    * the sign-in guard, then `build` decides from the show what to write
    * (null: nothing to do). A write ends any merge run, shows its toast and
@@ -172,8 +201,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
       return 'nothing';
     }
     merge.end();
-    deps.toast(write.toast);
-    const sent = write.send();
+    const sent = sendWithToast(seriesId, write.toast, write.send);
     if (culminates) {
       culminate(seriesId, prior);
     }
@@ -181,25 +209,87 @@ export function createMarkingCommands(deps: MarkingDeps) {
   }
 
   /**
-   * Hide or unhide: the store's `hidden` changes at once (every list drops
-   * or brings back the show), the pref is written, a refusal rolls back.
+   * The stop `ops` leave (`stopChangeOf`), here at once: every lane and
+   * shelf drops or brings back the show, and the library ids' `stopped`
+   * follow. Returns the rollback, given what the server saved: a mark that
+   * ended a stop and saved a regular episode ended it there too.
    */
-  async function setHidden(
+  function stopFor(seriesId: number, ops: ReadonlyArray<MarkingOp>) {
+    const change = stopChangeOf(ops);
+    if (change === undefined) {
+      return () => {};
+    }
+    const prior = store.getState().stopped[seriesId];
+    const apply = (value: boolean | undefined) => {
+      store.getState().setStopped(seriesId, value);
+      const stopped = value ?? false;
+      store
+        .getState()
+        .updateLibraryIds((ids) =>
+          withMembership(ids, 'stopped', [seriesId], stopped),
+        );
+    };
+    apply(change);
+    return (saved: ReadonlyArray<MarkingOp>) => {
+      if (!change && stopEndedBy(true, saved)) {
+        return;
+      }
+      if (store.getState().stopped[seriesId] === change) {
+        apply(prior);
+      }
+    };
+  }
+
+  /**
+   * A stop, its Undo or Watching again: the prefs change at once (the
+   * seeded view's, for the Remote and the hero line; every list's, through
+   * `stopFor`), the pref is written, a refusal rolls back with the error
+   * toast. An unseeded show (a Paused row) changes its lists only. Answers
+   * the prefs as stored, or null when refused.
+   */
+  async function writeStop(
     seriesId: number,
-    value: boolean,
-    send: () => Promise<Result>,
-  ): Promise<boolean> {
-    if (!signedIn()) {
-      return false;
+    patch: Readonly<{
+      paused: 'keep' | 'stop' | null;
+      waitSeason?: WaitSeason | null;
+    }>,
+  ) {
+    const current = view(seriesId);
+    const stoppedAt =
+      patch.paused === 'stop' && current
+        ? placeToStop(current, deps.now())
+        : undefined;
+    const op: MarkingOp = {
+      kind: 'prefs',
+      patch: {
+        ...patch,
+        ...(stoppedAt !== undefined && { stoppedAt }),
+        // a stopped show waits for nothing (the API ends it in the same write)
+        ...(patch.paused === 'stop' && { waitSeason: null }),
+      },
+    };
+    const id = current ? store.getState().begin(seriesId, op) : null;
+    const rollBack = stopFor(seriesId, [op]);
+    const result = await enqueue(seriesId, () =>
+      actions.updateSeriesPrefs(seriesId, {
+        paused: patch.paused,
+        ...(patch.waitSeason !== undefined && {
+          waitSeason: patch.waitSeason?.season ?? null,
+        }),
+      }),
+    );
+    if (result.ok) {
+      if (id !== null) {
+        store.getState().settle(seriesId, id);
+      }
+      return result.data;
     }
-    const prior = store.getState().hidden[seriesId];
-    store.getState().setHidden(seriesId, value);
-    const result = await settled(send);
-    if (!result.ok) {
-      store.getState().setHidden(seriesId, prior);
-      failureToast(result);
+    if (id !== null) {
+      store.getState().fail(seriesId, id);
     }
-    return result.ok;
+    rollBack([]);
+    failureToast(result);
+    return null;
   }
 
   /** The library ids follow the show's new state (In progress, Finished, lists) */
@@ -210,30 +300,6 @@ export function createMarkingCommands(deps: MarkingDeps) {
         .getState()
         .updateLibraryIds((ids) => libraryAfter(ids, seriesId, current));
     }
-  }
-
-  /**
-   * A new watch of a regular episode brings a show hidden in this tab back
-   * (the API unhides it in the same request): at once, and hidden again
-   * when nothing of it saved. A show hidden before this tab is out of every
-   * list it draws already. Returns the rollback.
-   */
-  function unhideFor(seriesId: number, ops: ReadonlyArray<MarkingOp>) {
-    const watches = (list: ReadonlyArray<MarkingOp>) =>
-      list.some(
-        (op) =>
-          op.kind === 'mark' &&
-          regularWatchedCount({ watched: op.records }) > 0,
-      );
-    if (store.getState().hidden[seriesId] !== true || !watches(ops)) {
-      return () => {};
-    }
-    store.getState().setHidden(seriesId, false);
-    return (saved: ReadonlyArray<MarkingOp>) => {
-      if (!watches(saved) && store.getState().hidden[seriesId] === false) {
-        store.getState().setHidden(seriesId, true);
-      }
-    };
   }
 
   /**
@@ -259,9 +325,17 @@ export function createMarkingCommands(deps: MarkingDeps) {
     // A new watch of the season waited for ends the wait (the API does in
     // the same request): pending with the marks, so a refusal rolls it back
     const endsWait = restore ? null : waitEndedBy(view(seriesId), ops);
-    const begun = endsWait ? [...ops, endsWait] : ops;
+    // ...and a new watch of a regular episode ends a stop, as Keep
+    const endsStop = restore
+      ? null
+      : stopEndedBy(isStoppedHere(store.getState(), seriesId), ops);
+    const begun = [
+      ...ops,
+      ...(endsWait ? [endsWait] : []),
+      ...(endsStop ? [endsStop] : []),
+    ];
     const ids = begun.map((op) => store.getState().begin(seriesId, op));
-    const rollBackUnhide = restore ? () => {} : unhideFor(seriesId, ops);
+    const rollBackStop = stopFor(seriesId, begun);
     const result = await enqueue(seriesId, send);
     if (result.ok) {
       const watched = watchedOf(result);
@@ -294,7 +368,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
       return true;
     }
     const saved = result.partial ? savedOps(result.partial) : [];
-    rollBackUnhide(saved);
+    rollBackStop(saved);
     for (const id of ids) {
       store.getState().fail(seriesId, id);
     }
@@ -334,11 +408,14 @@ export function createMarkingCommands(deps: MarkingDeps) {
     if (!current) {
       return;
     }
-    // A mark that ended the wait for the full season puts it back with it
+    // A mark that ended the wait for the full season puts it back with it,
+    // and one that ended a stop stops the show again, at the same place
     const restored = waitRestoredBy(prior, current);
+    const restopped = stopRestoredBy(prior, current);
     const ops = [
       ...restoreOps(prior, current, codes),
       ...(restored ? [restored] : []),
+      ...(restopped ? [restopped] : []),
     ];
     if (ops.length > 0) {
       void runOps(seriesId, ops);
@@ -563,10 +640,11 @@ export function createMarkingCommands(deps: MarkingDeps) {
     const now = deps.now();
     const merged = merge.join(seriesId, ref, now);
     if (merged) {
-      deps.toast(
+      const sent = sendWithToast(
+        seriesId,
         runToast(merged.refs, markUndo(seriesId, merged.prior, merged.refs)),
+        () => mark(seriesId, [ref], { kind: 'now' }),
       );
-      const sent = mark(seriesId, [ref], { kind: 'now' });
       // from the view before this mark, not the run's start
       culminate(seriesId, prior);
       return sent;
@@ -575,7 +653,9 @@ export function createMarkingCommands(deps: MarkingDeps) {
       where === 'page' && !prior.prefs?.neverAskBefore
         ? openBefore(prior, ref)
         : [];
-    deps.toast(
+    merge.start(seriesId, ref, prior, now);
+    const sent = sendWithToast(
+      seriesId,
       markedToast({
         choice: { kind: 'now' },
         extra:
@@ -596,9 +676,8 @@ export function createMarkingCommands(deps: MarkingDeps) {
         seriesId,
         what: label,
       }),
+      () => mark(seriesId, [ref], { kind: 'now' }),
     );
-    merge.start(seriesId, ref, prior, now);
-    const sent = mark(seriesId, [ref], { kind: 'now' });
     culminate(seriesId, prior);
     return sent;
   }
@@ -835,18 +914,20 @@ export function createMarkingCommands(deps: MarkingDeps) {
       store.getState().seed(result.data.seed, JSON.stringify(result.data.seed));
       if (result.data.episode) {
         store.getState().countSaved(1);
-        if (
+        // a regular episode ended a stop made here (the API did, as Keep)
+        const resumed =
           result.data.episode.seasonNumber > 0 &&
-          store.getState().hidden[seriesId] === true
-        ) {
-          store.getState().setHidden(seriesId, false);
+          store.getState().stopped[seriesId] === true;
+        if (resumed) {
+          stopFor(seriesId, [{ kind: 'prefs', patch: { paused: 'keep' } }]);
         }
+        const marked = markedMessage({
+          what: episodeCode(result.data.episode),
+          when: 'Just now',
+        });
         deps.toast({
           icon: 'eye',
-          title: markedMessage({
-            what: episodeCode(result.data.episode),
-            when: 'Just now',
-          }),
+          title: resumed ? `${marked} · ${WATCHING_AGAIN}` : marked,
         });
         // The seeded view holds the mark: its lists by the API's rule, so
         // a Next up that was the last one lands in Finished. Without it,
@@ -989,36 +1070,15 @@ export function createMarkingCommands(deps: MarkingDeps) {
     },
 
     /**
-     * Hide from in progress (a tile Remote's H): the `paused: 'hide'` pref.
-     * The show stays on In progress (still yours) and leaves every list at
-     * once (`hidden`); the toast's Undo brings it back in place. Resolves
-     * whether the API took it.
+     * Watching again (Q latched, Select on the Stopped shelf): Keep, so
+     * Paused asks only after new watching; the place stays for a stop at
+     * the same spot. Quiet, as B's unlatch.
      */
-    removeFromInProgress(seriesId: number): Promise<boolean> {
-      const done = setHidden(seriesId, true, () =>
-        actions.removeFromInProgress({ seriesId }),
-      );
-      void done.then((ok) => {
-        if (ok) {
-          deps.toast({
-            action: {
-              label: 'Undo',
-              onClick: () => {
-                void commands.restoreToInProgress(seriesId);
-              },
-            },
-            title: HIDDEN_MESSAGE,
-          });
-        }
-      });
-      return done;
-    },
-
-    /** Back to in progress (Hidden's latched H): clears the pref. */
-    restoreToInProgress(seriesId: number): Promise<boolean> {
-      return setHidden(seriesId, false, () =>
-        actions.restoreToInProgress({ seriesId }),
-      );
+    async resume(seriesId: number): Promise<boolean> {
+      if (!signedIn()) {
+        return false;
+      }
+      return (await writeStop(seriesId, { paused: 'keep' })) !== null;
     },
 
     /**
@@ -1109,6 +1169,40 @@ export function createMarkingCommands(deps: MarkingDeps) {
       } else {
         markWith(seriesId, refs, choice, what);
       }
+    },
+
+    /**
+     * Stopped (Paused's Stopped, the Remote's Q): the `paused: 'stop'` pref,
+     * placed by the API at the last watch. The show keeps its lists and
+     * leaves every lane at once; the toast says where ("Stopped The Bear at
+     * S02E03"), on a first stop ever who sees it, and its Undo puts the
+     * prefs back as they were (the wait the stop ended too). Resolves
+     * whether the API took it.
+     */
+    async stop(seriesId: number, title: string): Promise<boolean> {
+      if (!signedIn()) {
+        return false;
+      }
+      const prior = view(seriesId)?.prefs;
+      const stored = await writeStop(seriesId, { paused: 'stop' });
+      if (!stored) {
+        return false;
+      }
+      const wait = prior?.waitSeason ?? null;
+      deps.toast({
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            void writeStop(seriesId, {
+              paused: prior?.paused ?? null,
+              ...(wait && { waitSeason: wait }),
+            });
+          },
+        },
+        ...(stored.firstStop && { note: STOPPED_NOTICE }),
+        title: stoppedMessage(title, stored.stoppedAt?.code ?? null),
+      });
+      return true;
     },
 
     /**
@@ -1291,8 +1385,8 @@ export function createMarkingCommands(deps: MarkingDeps) {
 const REFUSED: Readonly<Record<string, unknown>> = {
   markEpisodes: SETTLED,
   markNext: Promise.resolve(null),
-  removeFromInProgress: Promise.resolve(false),
-  restoreToInProgress: Promise.resolve(false),
+  resume: Promise.resolve(false),
+  stop: Promise.resolve(false),
   toggleEpisode: SETTLED,
   toggleScope: SETTLED,
 };

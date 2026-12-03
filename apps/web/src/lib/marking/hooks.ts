@@ -131,7 +131,7 @@ export function useLiveUpNext(
   return useMemo(
     () =>
       items.flatMap((item, index) => {
-        // hidden from in progress here, or waiting for the full season
+        // stopped here, or waiting for the full season
         // (B): it leaves (the next show takes its place)
         if (setAside.has(item.seriesId)) {
           return [];
@@ -148,7 +148,7 @@ const knownBingesOf = (items: ReadonlyArray<Readonly<{ seriesId: number }>>) =>
   items.map((item) => knownBinge(item.seriesId)?.season ?? '').join(',');
 
 /**
- * The shows of these items this tab set aside: hidden from in progress (H),
+ * The shows of these items this tab set aside: stopped (Q),
  * or waiting for the full season (B, `setAsideByWait`, with the binge day
  * its Remote read). Every "watch this now" lane folds them out with this
  * one rule, as the next load leaves them out.
@@ -157,7 +157,7 @@ export function useSetAsideShows(
   items: ReadonlyArray<Readonly<{ seriesId: number }>>,
 ): ReadonlySet<number> {
   const views = useSeriesViews(items);
-  const hidden = useHiddenShows();
+  const stopped = useStoppedShows();
   const known = useSyncExternalStore(
     subscribeCachedJson,
     () => knownBingesOf(items),
@@ -169,19 +169,19 @@ export function useSetAsideShows(
     () =>
       new Set(
         items.flatMap((item, index) =>
-          hidden[item.seriesId] === true ||
+          stopped[item.seriesId] === true ||
           setAsideByWait(views[index], knownBinge(item.seriesId))
             ? [item.seriesId]
             : [],
         ),
       ),
-    [hidden, items, known, views],
+    [stopped, items, known, views],
   );
 }
 
-/** Shows this tab hid (`true`) or brought back (`false`) from in progress */
-export function useHiddenShows(): Readonly<Record<number, boolean>> {
-  return useMarkingStore((state) => state.hidden);
+/** Shows this tab stopped (`true`) or is watching again (`false`) */
+export function useStoppedShows(): Readonly<Record<number, boolean>> {
+  return useMarkingStore((state) => state.stopped);
 }
 
 /** Favourite / watchlist state: `null` signed out or unknown. */

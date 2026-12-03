@@ -13,6 +13,7 @@ import {
   codeOf,
   parseCode,
 } from './progress';
+import { isStoppedHere } from './stop';
 import { createMarkingStore } from './store';
 import type { ToastInput } from './toasts';
 import type { SeriesSeed } from './types';
@@ -132,21 +133,28 @@ function setup(
           show: 'Task (2025)',
         }),
     ),
-    removeFromInProgress: vi.fn(() => ok(undefined)),
-    restoreToInProgress: vi.fn(() => ok(undefined)),
     setInList: vi.fn(() => ok(undefined)),
     unmarkEpisodes: vi.fn(() => ok(undefined)),
     unmarkScope: vi.fn(() => ok(undefined)),
     // keeps every skip it is sent, as the API does for listed episodes
+    // a stop lands where the API places it: the seed's last watch, S03E01
     updateSeriesPrefs: vi.fn(
-      (_id: number, patch: Readonly<{ skip?: ReadonlyArray<string> }>) =>
+      (
+        _id: number,
+        patch: Readonly<{
+          paused?: string | null;
+          skip?: ReadonlyArray<string>;
+        }>,
+      ) =>
         ok({
           firstTrackingAnsweredAt: null,
           neverAskBefore: false,
-          paused: null,
+          paused: patch.paused ?? null,
           pausedAt: null,
           skipped: patch.skip ?? [],
-        }),
+          stoppedAt:
+            patch.paused === 'stop' ? { at: NOW, code: 'S03E01' } : null,
+        } as Readonly<Record<string, unknown>>),
     ),
   };
   const promptSignIn = vi.fn();
@@ -1633,69 +1641,125 @@ describe('a press command resolves when its write settled (the press gate)', () 
   });
 });
 
-describe('hide and unhide: a pref, the show stays yours', () => {
+describe('Stopped: a pref, the show stays yours', () => {
   const LIBRARY = {
     favorites: [],
     inProgress: [SERIES],
     watched: [],
     watchlist: [],
   };
+  const stopped = (t: ReturnType<typeof setup>) =>
+    isStoppedHere(t.store.getState(), SERIES);
 
-  it('hides at once, writes the pref, keeps the library ids, toasts Undo', async () => {
-    const { actions, commands, store, toasts } = setup();
-    store.getState().setLibrary({ ids: LIBRARY, status: 'ready' });
-    const done = commands.removeFromInProgress(SERIES);
-    expect(store.getState().hidden[SERIES]).toBe(true);
-    await expect(done).resolves.toBe(true);
-    expect(actions.removeFromInProgress).toHaveBeenCalledWith({
-      seriesId: SERIES,
+  it('stops at once, writes the pref, says where with Undo, which puts the prefs back', async () => {
+    const t = setup();
+    t.store.getState().setLibrary({ ids: LIBRARY, status: 'ready' });
+    const done = t.commands.stop(SERIES, 'The Bear');
+    expect(stopped(t)).toBe(true);
+    // the Remote reads its place at once: the last watch
+    expect(t.view().prefs).toMatchObject({
+      paused: 'stop',
+      stoppedAt: { at: NOW, code: 'S03E01' },
     });
-    expect(store.getState().library).toEqual({ ids: LIBRARY, status: 'ready' });
-    await vi.waitFor(() => expect(toasts).toHaveLength(1));
-    expect(toasts[0]?.title).toBe('Hidden from in progress');
-    toasts[0]?.action?.onClick();
-    expect(store.getState().hidden[SERIES]).toBe(false);
-    await vi.waitFor(() =>
-      expect(actions.restoreToInProgress).toHaveBeenCalledWith({
-        seriesId: SERIES,
-      }),
-    );
+    await expect(done).resolves.toBe(true);
+    expect(t.actions.updateSeriesPrefs).toHaveBeenCalledWith(SERIES, {
+      paused: 'stop',
+    });
+    expect(t.store.getState().library).toEqual({
+      ids: { ...LIBRARY, stopped: [SERIES] },
+      status: 'ready',
+    });
+    expect(t.toasts).toEqual([
+      expect.objectContaining({ title: 'Stopped The Bear at S03E01' }),
+    ]);
+    expect(t.toasts[0]).not.toHaveProperty('note');
+
+    t.toasts[0]?.action?.onClick();
+    expect(stopped(t)).toBe(false);
+    await flush();
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      paused: null,
+    });
+    expect(t.store.getState().library).toMatchObject({
+      ids: { stopped: [] },
+    });
   });
 
-  it('brings a show back through the prefs action', async () => {
-    const { actions, commands, store } = setup();
-    await expect(commands.restoreToInProgress(SERIES)).resolves.toBe(true);
-    expect(store.getState().hidden[SERIES]).toBe(false);
-    expect(actions.restoreToInProgress).toHaveBeenCalledWith({
-      seriesId: SERIES,
+  it('says once, on the first stop ever, who sees it', async () => {
+    const t = setup();
+    t.actions.updateSeriesPrefs.mockImplementationOnce(() =>
+      ok({ firstStop: true, paused: 'stop', stoppedAt: null }),
+    );
+    await t.commands.stop(SERIES, 'The Bear');
+    expect(t.toasts[0]).toMatchObject({
+      note: 'Members see Stopped on your profile.',
+      title: 'Stopped The Bear',
     });
+  });
+
+  it('Undo puts back the wait the stop ended', async () => {
+    const t = setup();
+    t.store.getState().correct(SERIES, [
+      {
+        kind: 'prefs',
+        patch: { waitSeason: { at: 1, season: 3, until: '2026-12-18' } },
+      },
+    ]);
+    await t.commands.stop(SERIES, 'The Bear');
+    expect(t.view().prefs?.waitSeason).toBeNull();
+    t.toasts[0]?.action?.onClick();
+    await flush();
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      paused: null,
+      waitSeason: 3,
+    });
+  });
+
+  it('Watching again is Keep, at once and quietly; the place stays', async () => {
+    const t = setup();
+    await t.commands.stop(SERIES, 'The Bear');
+    const done = t.commands.resume(SERIES);
+    expect(stopped(t)).toBe(false);
+    await expect(done).resolves.toBe(true);
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      paused: 'keep',
+    });
+    expect(t.toasts).toHaveLength(1);
+  });
+
+  it('works on a show the store hasn’t seeded (a Paused row)', async () => {
+    const OTHER = 990009;
+    const t = setup();
+    await expect(t.commands.stop(OTHER, 'Dark')).resolves.toBe(true);
+    expect(t.store.getState().stopped[OTHER]).toBe(true);
+    expect(t.toasts.at(-1)?.title).toBe('Stopped Dark at S03E01');
   });
 
   it('rolls back and says so when the API refuses', async () => {
-    const { actions, commands, store, toasts } = setup();
-    actions.removeFromInProgress.mockImplementation(() =>
-      Promise.resolve({ error: 'failed', ok: false } as never),
-    );
-    await expect(commands.removeFromInProgress(SERIES)).resolves.toBe(false);
-    expect(store.getState().hidden[SERIES]).toBeUndefined();
-    expect(toasts.map((toast) => toast.tone)).toEqual(['error']);
+    const t = setup();
+    t.actions.updateSeriesPrefs.mockImplementationOnce(failed);
+    await expect(t.commands.stop(SERIES, 'The Bear')).resolves.toBe(false);
+    expect(stopped(t)).toBe(false);
+    expect(t.store.getState().stopped[SERIES]).toBeUndefined();
+    expect(t.view().prefs?.paused).toBeNull();
+    expect(t.toasts.map((toast) => toast.tone)).toEqual(['error']);
   });
 
   it('rolls back and says so when the action throws (network, a new deployment)', async () => {
-    const { actions, commands, store, toasts } = setup();
-    actions.removeFromInProgress.mockImplementation(() =>
+    const t = setup();
+    t.actions.updateSeriesPrefs.mockImplementationOnce(() =>
       Promise.reject(new Error('Failed to fetch')),
     );
-    await expect(commands.removeFromInProgress(SERIES)).resolves.toBe(false);
-    expect(store.getState().hidden[SERIES]).toBeUndefined();
-    expect(toasts.map((toast) => toast.tone)).toEqual(['error']);
+    await expect(t.commands.stop(SERIES, 'The Bear')).resolves.toBe(false);
+    expect(t.store.getState().stopped[SERIES]).toBeUndefined();
+    expect(t.toasts.map((toast) => toast.tone)).toEqual(['error']);
   });
 
   it('asks a signed-out visitor to sign in', async () => {
-    const { actions, commands, promptSignIn } = setup({ signedIn: false });
-    await expect(commands.restoreToInProgress(SERIES)).resolves.toBe(false);
-    expect(promptSignIn).toHaveBeenCalled();
-    expect(actions.restoreToInProgress).not.toHaveBeenCalled();
+    const t = setup({ signedIn: false });
+    await expect(t.commands.stop(SERIES, 'The Bear')).resolves.toBe(false);
+    expect(t.promptSignIn).toHaveBeenCalled();
+    expect(t.actions.updateSeriesPrefs).not.toHaveBeenCalled();
   });
 });
 
@@ -1804,9 +1868,9 @@ describe('markNext on a show the store has not seeded', () => {
     expect(view()?.watched.S01E08).toBeDefined();
   });
 
-  it('Mark next on an unseeded show brings it back from Hide and off the watchlist', async () => {
+  it('Mark next on an unseeded show ends its stop and takes it off the watchlist', async () => {
     const t = setup();
-    await t.commands.removeFromInProgress(OTHER);
+    await t.commands.stop(OTHER, 'Dark');
     t.actions.markNextEpisode.mockResolvedValue({
       data: {
         episode: { episodeNumber: 1, seasonNumber: 1 },
@@ -1820,7 +1884,7 @@ describe('markNext on a show the store has not seeded', () => {
       status: 'ready',
     });
     await t.commands.markNext(OTHER);
-    expect(t.store.getState().hidden[OTHER]).toBe(false);
+    expect(t.store.getState().stopped[OTHER]).toBe(false);
     expect(t.store.getState().library).toMatchObject({
       ids: { inProgress: [OTHER], watchlist: [] },
     });
@@ -1851,7 +1915,7 @@ describe('a show whose viewer read failed (unavailable)', () => {
     t.commands.toggleList(SERIES, 'favorites');
     t.commands.toggleScope(SERIES);
     expect(await t.commands.markNext(SERIES)).toBeNull();
-    expect(await t.commands.removeFromInProgress(SERIES)).toBe(false);
+    expect(await t.commands.stop(SERIES, 'The Bear')).toBe(false);
     await flush();
     expect(t.view().watched).toEqual({});
     expect(t.view().status).toBeNull();
@@ -1955,8 +2019,8 @@ describe('starting a show takes it off the watchlist at once', () => {
   });
 });
 
-describe('watching a hidden show brings it back at once', () => {
-  const hiddenHere = async () => {
+describe('watching a stopped show ends the stop at once', () => {
+  const stoppedHere = async () => {
     const t = setup({
       seasons: [
         { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 0 },
@@ -1964,55 +2028,73 @@ describe('watching a hidden show brings it back at once', () => {
       ],
       watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1000 }],
     });
-    await t.commands.removeFromInProgress(SERIES);
+    await t.commands.stop(SERIES, 'The Bear');
     return t;
   };
-  const hidden = (t: ReturnType<typeof setup>) =>
-    t.store.getState().hidden[SERIES];
+  const stopped = (t: ReturnType<typeof setup>) =>
+    isStoppedHere(t.store.getState(), SERIES);
 
-  it('a mark unhides it before the API answers', async () => {
-    const t = await hiddenHere();
+  it('a mark ends it before the API answers, as Keep, and its toast says so', async () => {
+    const t = await stoppedHere();
     t.commands.toggleEpisode(SERIES, { episodeNumber: 2, seasonNumber: 1 });
-    expect(hidden(t)).toBe(false);
+    expect(stopped(t)).toBe(false);
+    expect(t.view().prefs?.paused).toBe('keep');
+    expect(t.toasts.at(-1)?.title).toMatch(/ · Watching again$/);
     await flush();
-    expect(hidden(t)).toBe(false);
+    expect(stopped(t)).toBe(false);
   });
 
-  it('a whole-season mark and Seen it unhide it too', async () => {
-    const t = await hiddenHere();
+  it('a whole-season mark and Seen it end it too', async () => {
+    const t = await stoppedHere();
     t.commands.toggleScope(SERIES, 1);
-    expect(hidden(t)).toBe(false);
-    const seen = await hiddenHere();
+    expect(stopped(t)).toBe(false);
+    const seen = await stoppedHere();
     seen.commands.markSeen(SERIES, 'The Bear');
-    expect(hidden(seen)).toBe(false);
+    expect(stopped(seen)).toBe(false);
   });
 
-  it('a failed save hides it again', async () => {
-    const t = await hiddenHere();
+  it('a failed save stops it again', async () => {
+    const t = await stoppedHere();
     t.actions.markEpisodes.mockImplementationOnce(failed);
     t.commands.toggleEpisode(SERIES, { episodeNumber: 2, seasonNumber: 1 });
     await flush();
-    expect(hidden(t)).toBe(true);
+    expect(stopped(t)).toBe(true);
   });
 
-  it('a special leaves it hidden', async () => {
-    const t = await hiddenHere();
+  it('a special leaves it stopped, and says nothing of it', async () => {
+    const t = await stoppedHere();
     t.commands.toggleEpisode(SERIES, { episodeNumber: 1, seasonNumber: 0 });
-    expect(hidden(t)).toBe(true);
+    expect(stopped(t)).toBe(true);
+    expect(t.toasts.at(-1)?.title).not.toMatch(/Watching again/);
     await flush();
-    expect(hidden(t)).toBe(true);
+    expect(stopped(t)).toBe(true);
   });
 
-  it('an unmark or Undo putting marks back leave it hidden', async () => {
-    const t = await hiddenHere();
+  it('an unmark or Undo putting marks back leave it stopped', async () => {
+    const t = await stoppedHere();
     t.commands.toggleEpisode(SERIES, { episodeNumber: 1, seasonNumber: 1 });
     await flush();
-    expect(hidden(t)).toBe(true);
+    expect(stopped(t)).toBe(true);
     // Undo of the unmark puts S01E01 back
     t.toasts.at(-1)?.action?.onClick();
     await flush();
     expect(t.view().watched.S01E01).toBeDefined();
-    expect(hidden(t)).toBe(true);
+    expect(stopped(t)).toBe(true);
+  });
+
+  it('Undo of the mark that ended it stops it again, at the same place', async () => {
+    const t = await stoppedHere();
+    const place = t.view().prefs?.stoppedAt;
+    t.commands.toggleEpisode(SERIES, { episodeNumber: 2, seasonNumber: 1 });
+    await flush();
+    t.toasts.at(-1)?.action?.onClick();
+    await flush();
+    expect(t.view().watched.S01E02).toBeUndefined();
+    expect(stopped(t)).toBe(true);
+    expect(t.view().prefs?.stoppedAt).toEqual(place);
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      paused: 'stop',
+    });
   });
 });
 

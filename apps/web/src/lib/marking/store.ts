@@ -33,12 +33,12 @@ export type MarkingState = Readonly<{
   series: Readonly<Record<number, SeriesEntry>>;
   library: LibraryState;
   /**
-   * Hide from in progress, as this tab changed it (a Hide, an Unhide, a
-   * new watch of a show hidden here): `true` hidden, `false` brought back
-   * (over what a page drew), absent when untouched. The pref lives on the
-   * server; this only makes every list update at once.
+   * Stopped, as this tab changed it (a stop, Watching again, a new watch of
+   * a show stopped here): `true` stopped, `false` watching again (over what
+   * a page drew), absent when untouched. The pref lives on the server;
+   * this only makes every list update at once.
    */
-  hidden: Readonly<Record<number, boolean>>;
+  stopped: Readonly<Record<number, boolean>>;
   /**
    * Regular episodes this tab's writes saved as watched, net (a mark adds,
    * an unmark takes away), counted when the server took them: the viewer's
@@ -102,8 +102,8 @@ export type MarkingActions = Readonly<{
    * failed one it is dropped.
    */
   updateLibraryIds: (change: (ids: LibraryIds) => LibraryIds) => void;
-  /** Hidden (`true`), brought back (`false`) or untouched again (`undefined`) */
-  setHidden: (seriesId: number, value: boolean | undefined) => void;
+  /** Stopped (`true`), watching again (`false`) or untouched again (`undefined`) */
+  setStopped: (seriesId: number, value: boolean | undefined) => void;
   /** Episodes saved outside a settle (the Remote's N on an unseeded show) */
   countSaved: (episodes: number) => void;
   /** A mark of the viewer's completed a show or season: a new `culmination` */
@@ -284,7 +284,6 @@ function createStoreOf() {
         },
       });
     },
-    hidden: {},
     library: { status: 'idle' },
     seed: (seed, seedKey) => {
       const current = get().series[seed.seriesId];
@@ -308,12 +307,6 @@ function createStoreOf() {
       });
     },
     series: {},
-    setHidden: (seriesId, value) => {
-      const { [seriesId]: _, ...rest } = get().hidden;
-      set({
-        hidden: value === undefined ? rest : { ...rest, [seriesId]: value },
-      });
-    },
     setLibrary: (library) => {
       if (library.status === 'loading') {
         set({ library });
@@ -329,6 +322,12 @@ function createStoreOf() {
                 status: 'ready',
               }
             : library,
+      });
+    },
+    setStopped: (seriesId, value) => {
+      const { [seriesId]: _, ...rest } = get().stopped;
+      set({
+        stopped: value === undefined ? rest : { ...rest, [seriesId]: value },
       });
     },
     settle: (seriesId, id, corrections = [], at = 0, options = {}) => {
@@ -358,6 +357,7 @@ function createStoreOf() {
         },
       });
     },
+    stopped: {},
     updateLibraryIds: (change) => {
       const library = get().library;
       if (library.status === 'loading') {

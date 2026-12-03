@@ -35,8 +35,10 @@ export type BulkOptions = Readonly<{
 const INVERSE: Readonly<Record<BulkLibraryOp, BulkLibraryOp>> = {
   'favourites-add': 'favourites-remove',
   'favourites-remove': 'favourites-add',
-  hide: 'unhide',
-  unhide: 'hide',
+  // Undo of Watching again stops it again (at the same place, so its date stays)
+  resume: 'stop',
+  stop: 'unstop',
+  unstop: 'stop',
   'watchlist-add': 'watchlist-remove',
   'watchlist-remove': 'watchlist-add',
 };
@@ -47,8 +49,9 @@ const shows = (count: number) => `${count} series`;
 const DONE: Readonly<Record<BulkLibraryOp, (count: number) => string>> = {
   'favourites-add': (n) => `Added ${shows(n)} to your favourites`,
   'favourites-remove': (n) => `Removed ${shows(n)} from your favourites`,
-  hide: (n) => `Hid ${shows(n)} from in progress`,
-  unhide: (n) => `Brought ${shows(n)} back to in progress`,
+  resume: (n) => `Watching ${shows(n)} again`,
+  stop: (n) => `Stopped ${shows(n)}`,
+  unstop: (n) => `${shows(n)} no longer stopped`,
   'watchlist-add': (n) => `Added ${shows(n)} to your watchlist`,
   'watchlist-remove': (n) => `Removed ${shows(n)} from your watchlist`,
 };
@@ -63,10 +66,18 @@ const ALREADY: Readonly<Partial<Record<BulkLibraryOp, string>>> = {
 const FAILED: Readonly<Record<BulkLibraryOp, string>> = {
   'favourites-add': 'added',
   'favourites-remove': 'removed',
-  hide: 'hidden',
-  unhide: 'brought back',
+  resume: 'set to watching again',
+  stop: 'stopped',
+  unstop: 'put back',
   'watchlist-add': 'added',
   'watchlist-remove': 'removed',
+};
+
+/** Whether an op stops the shows (`true`) or ends their stop (`false`) */
+const STOP_CHANGE: Readonly<Partial<Record<BulkLibraryOp, boolean>>> = {
+  resume: false,
+  stop: true,
+  unstop: false,
 };
 
 /** The list an op changes in the library ids, and how */
@@ -91,6 +102,18 @@ export function createBulk(deps: BulkDeps) {
   const { store } = deps;
 
   function applyIds(op: BulkLibraryOp, ids: ReadonlyArray<number>) {
+    const stops = STOP_CHANGE[op];
+    if (stops !== undefined) {
+      // every lane and shelf drops (or brings back) the shows at once
+      for (const id of ids) {
+        store.getState().setStopped(id, stops);
+      }
+      store
+        .getState()
+        .updateLibraryIds((library) =>
+          withMembership(library, 'stopped', ids, stops),
+        );
+    }
     const change = LIST_CHANGE[op];
     if (change) {
       const [list, on] = change;

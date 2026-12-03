@@ -1,6 +1,8 @@
 import {
   EpisodeCodeSchema,
   type LibraryIds,
+  PausedChoiceSchema,
+  type StoppedAt,
   type WaitSeason,
   WatchSourceSchema,
 } from '@tvseri.es/schemas';
@@ -27,6 +29,7 @@ export const LibraryIdsSchema: v.GenericSchema<unknown, LibraryIds> = v.object({
   favorites: IdsSchema,
   inProgress: IdsSchema,
   started: v.optional(IdsSchema),
+  stopped: v.optional(IdsSchema),
   watched: IdsSchema,
   watchlist: IdsSchema,
 } satisfies Entries<LibraryIds>);
@@ -61,18 +64,26 @@ const WaitSeasonSchema = v.object({
   until: v.nullable(v.string()),
 } satisfies Entries<WaitSeason>);
 
+const StoppedAtSchema = v.object({
+  at: v.number(),
+  code: EpisodeCodeSchema,
+} satisfies Entries<StoppedAt>);
+
 const StatusSchema = v.object({
   isFavorited: v.boolean(),
   isWatchlisted: v.boolean(),
   prefs: v.object({
     firstTrackingAnsweredAt: v.nullable(v.number()),
     neverAskBefore: v.boolean(),
+    // a value this build doesn't know (a newer API) reads as no answer
+    paused: v.optional(v.fallback(v.nullable(PausedChoiceSchema), null)),
     // A code that is no episode marks nothing: dropped, not the whole show
     skipped: v.pipe(
       v.array(v.unknown()),
       v.filterItems((code) => v.is(EpisodeCodeSchema, code)),
       v.array(EpisodeCodeSchema),
     ),
+    stoppedAt: v.optional(v.nullable(StoppedAtSchema)),
     waitSeason: v.optional(v.nullable(WaitSeasonSchema)),
   } satisfies Entries<SeedStatus['prefs']>),
 } satisfies Entries<SeedStatus>);

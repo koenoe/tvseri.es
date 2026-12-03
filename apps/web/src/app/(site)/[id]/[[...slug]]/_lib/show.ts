@@ -1,7 +1,7 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 
 import type { AiringBinge } from '@/lib/series/binge';
-import { seasonsWithSpecials } from '@/lib/series/seasons';
+import { isPlaceholderIn, seasonsWithSpecials } from '@/lib/series/seasons';
 
 /**
  * What the show page's client islands share about the show (the episodes
@@ -18,6 +18,8 @@ export type ShowSeason = Readonly<{
   airedEpisodeCount: number;
   /** The first episode number; absent means 1 (TMDB numbers some shows on). */
   firstEpisodeNumber?: number;
+  /** Undated with nothing aired (`isPlaceholderSeason`): counted nowhere */
+  placeholder?: true;
 }>;
 
 export type ShowSummary = Readonly<{
@@ -49,6 +51,7 @@ export function toShowSummary(
   binge: AiringBinge | null = null,
 ): ShowSummary {
   const next = series.nextEpisodeToAir;
+  const isPlaceholder = isPlaceholderIn(series);
   return {
     backdrop: series.backdropImage ?? '',
     binge,
@@ -69,6 +72,7 @@ export function toShowSummary(
         ...(season.firstEpisodeNumber === undefined
           ? {}
           : { firstEpisodeNumber: season.firstEpisodeNumber }),
+        ...(isPlaceholder(season) && { placeholder: true as const }),
         seasonNumber: season.seasonNumber,
         title: season.title,
       }))
@@ -78,3 +82,10 @@ export function toShowSummary(
     title: series.title,
   };
 }
+
+/**
+ * The seasons the watch history draws: a placeholder has no episode to mark
+ * or count, so no "Season 2 · 0 of 1" section
+ */
+export const historySeasons = (seasons: ReadonlyArray<ShowSeason>) =>
+  seasons.filter((season) => !season.placeholder);

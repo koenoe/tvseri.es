@@ -87,6 +87,23 @@ describe('panelRows', () => {
     ]);
   });
 
+  it('a placeholder season (renewed, undated, nothing aired) says no date yet, no count or state', () => {
+    const [row] = panelRows(
+      {
+        nextEpisodeToAir: null,
+        seasons: [{ ...s(2, 1, 0, ''), placeholder: true }],
+      },
+      marks,
+      null,
+    );
+    expect([row?.sub, row?.state.text, row?.aria]).toEqual([
+      'No date yet',
+      '',
+      'Season 2, no date yet',
+    ]);
+    expect(row?.segments).toEqual([{ flex: 1, kind: 'na' }]);
+  });
+
   it('draws the season’s own line', () => {
     expect(rows[2]!.segments.map((g) => g.kind).join(',')).toBe(
       'w,w,w,w,nx,,,,,',

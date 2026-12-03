@@ -1,4 +1,5 @@
 import type { Season, TvSeries } from '@tvseri.es/schemas';
+import { isPlaceholderSeason } from '@tvseri.es/utils';
 
 /**
  * A show's seasons as its page and the marking core use them: the regular
@@ -12,3 +13,21 @@ export const seasonsWithSpecials = (
   series.specials
     ? [...(series.seasons ?? []), series.specials]
     : (series.seasons ?? []);
+
+/**
+ * Is this season of the show a placeholder (`isPlaceholderSeason`): nothing
+ * aired and no date, its own, a loaded episode's or TMDB's next episode's.
+ */
+export const isPlaceholderIn =
+  (series: Partial<Pick<TvSeries, 'nextEpisodeToAir'>>) =>
+  (season: Season): boolean =>
+    isPlaceholderSeason({
+      airDate: season.airDate,
+      aired: season.numberOfAiredEpisodes ?? 0,
+      hasDatedEpisode:
+        // a list-shaped read carries no episodes
+        season.episodes?.some((episode) => Boolean(episode.airDate)) === true ||
+        (Boolean(series.nextEpisodeToAir?.airDate) &&
+          series.nextEpisodeToAir?.seasonNumber === season.seasonNumber),
+      seasonNumber: season.seasonNumber,
+    });

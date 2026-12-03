@@ -6,6 +6,20 @@ import { decideListState } from './state';
 // episodes) is `showProgress`'s, tested in packages/utils: these prove the
 // API's seasons reach it.
 describe('decideListState', () => {
+  it('finishes Dept. Q once S1 is watched: its placeholder S2 has nothing aired', () => {
+    const watched = Array.from({ length: 9 }, (_, i) => `S01E0${i + 1}`);
+    expect(
+      decideListState({
+        seasons: [
+          { numberOfAiredEpisodes: 9, numberOfEpisodes: 9, seasonNumber: 1 },
+          { numberOfAiredEpisodes: 0, numberOfEpisodes: 1, seasonNumber: 2 },
+        ],
+        skipped: [],
+        watched,
+      }),
+    ).toBe('watched');
+  });
+
   it('is watched once every aired episode is watched or skipped', () => {
     const seasons = [
       { numberOfAiredEpisodes: 2, seasonNumber: 1 },

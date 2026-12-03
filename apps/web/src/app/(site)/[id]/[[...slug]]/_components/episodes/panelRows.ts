@@ -223,6 +223,18 @@ export function panelRows(
   personal = true,
 ): ReadonlyArray<PanelRow> {
   return show.seasons.map((season) => {
+    const name = seasonName(season.seasonNumber);
+    // TMDB holds its place: no episode to count, no state to give
+    if (season.placeholder) {
+      return {
+        aria: `${name}, no date yet`,
+        name,
+        seasonNumber: season.seasonNumber,
+        segments: [{ flex: 1, kind: 'na' }],
+        state: { text: '', tone: 'default' },
+        sub: 'No date yet',
+      };
+    }
     const count = Math.max(season.episodeCount, season.airedEpisodeCount);
     const year = airYear(season.airDate);
     const sub =
@@ -234,7 +246,7 @@ export function panelRows(
     const state = stateOf(season, view, show.nextEpisodeToAir);
     return {
       ...(personal ? state : neutralState(state, season, count)),
-      name: seasonName(season.seasonNumber),
+      name,
       seasonNumber: season.seasonNumber,
       segments: segmentsOf(
         season,

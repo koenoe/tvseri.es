@@ -17,6 +17,7 @@ import {
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
+import { countedSeasonsAt } from './aired';
 import { regularSeasonsOf, toEpisode } from './seasons';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -86,7 +87,13 @@ const toSeriesFacts = (
   const lastEpisodeToAir = toEpisode(series.last_episode_to_air);
   const nextEpisodeToAir = toEpisode(series.next_episode_to_air);
   const seasons = regularSeasonsOf(series);
-  const numberOfEpisodes = seasons.reduce(
+  const status = series.status ?? 'Ended';
+  // A placeholder season stays listed but adds no episodes or minutes
+  const counted = countedSeasonsAt(
+    { lastEpisodeToAir, nextEpisodeToAir, seasons, status },
+    Date.now(),
+  );
+  const numberOfEpisodes = counted.reduce(
     (sum, season) => sum + season.episodeCount,
     0,
   );
@@ -122,9 +129,9 @@ const toSeriesFacts = (
     posterPath: series.poster_path ?? null,
     seasons,
     slug: toSlug(series.name ?? '', series.languages?.[0]),
-    status: series.status ?? 'Ended',
+    status,
     title: series.name ?? '',
-    totalRuntime: totalOf(seasons, runtimes, episodeRuntime),
+    totalRuntime: totalOf(counted, runtimes, episodeRuntime),
     type: series.type ?? null,
     voteAverage: series.vote_average ?? 0,
     voteCount: series.vote_count ?? 0,

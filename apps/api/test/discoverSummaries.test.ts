@@ -214,6 +214,33 @@ describe('GET /series/summaries', () => {
     expect([body['4']?.over, body['5']?.over]).toEqual([false, true]);
   });
 
+  it('leaves a placeholder season out of every count: Dept. Q is 1 season of 9', async () => {
+    tv(6, {
+      last_episode_to_air: {
+        air_date: '2025-05-29',
+        episode_number: 9,
+        id: 6009,
+        name: 'Episode 9',
+        season_number: 1,
+      },
+      number_of_episodes: 10,
+      number_of_seasons: 2,
+      seasons: [
+        { air_date: '2025-05-29', episode_count: 9, season_number: 1 },
+        { air_date: null, episode_count: 1, season_number: 2 },
+      ],
+      status: 'Returning Series',
+    });
+
+    const { body } = await get<SeriesSummaries>('/series/summaries?ids=6');
+
+    expect(body['6']).toMatchObject({
+      numberOfEpisodes: 9,
+      numberOfSeasons: 1,
+      totalMinutes: 450,
+    });
+  });
+
   it('has no total length when TMDB has no runtime', async () => {
     tv(3, { episode_run_time: [] });
 

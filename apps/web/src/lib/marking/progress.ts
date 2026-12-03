@@ -5,6 +5,7 @@ import {
 } from '@tvseri.es/schemas';
 import {
   episodeNumbersOf,
+  episodeTotal,
   firstEpisodeOf,
   hasAiredAt,
   isDone,
@@ -96,6 +97,21 @@ export function airedRegularEpisodes(
 }
 
 const codeOf = (ref: EpisodeRef): EpisodeCode => episodeCode(ref);
+
+/**
+ * Every regular episode, announced or aired, by the shared rule
+ * (`episodeTotal`): a placeholder season counts none. Every total of the
+ * show (the progress line, a Library tile) is this one.
+ */
+export const episodeTotalOf = (series: Pick<SeriesBase, 'seasons'>) =>
+  episodeTotal(
+    series.seasons.map((season) => ({
+      aired: season.airedEpisodeCount,
+      episodes: season.episodeCount,
+      placeholder: season.placeholder === true,
+      seasonNumber: season.seasonNumber,
+    })),
+  );
 
 /**
  * Next up: the first aired regular episode with no mark (neither watched nor

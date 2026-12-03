@@ -20,6 +20,9 @@ const record = { runtime: 30, watchedAt: 1 };
 const textOf = (line: ProgressLine) =>
   [line.percent, ...line.parts.map((part) => part.text)].join(' · ');
 
+const sizeText = (...args: Parameters<typeof sizeLine>) =>
+  sizeLine(...args).join(' · ');
+
 describe('progressLine', () => {
   const seasons = [
     { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 },
@@ -134,6 +137,55 @@ describe('progressLine', () => {
   });
 });
 
+describe('Dept. Q: S1 watched, S2 a placeholder (renewed, one undated TBA)', () => {
+  const nine = Object.fromEntries(
+    Array.from({ length: 9 }, (_, index) => [`S01E0${index + 1}`, record]),
+  );
+  const seasons = [
+    { airedEpisodeCount: 9, episodeCount: 9, seasonNumber: 1 },
+    {
+      airedEpisodeCount: 0,
+      episodeCount: 1,
+      placeholder: true as const,
+      seasonNumber: 2,
+    },
+  ];
+
+  it('is complete: the placeholder episode is no episode to watch', () => {
+    const line = progressLine(
+      { seasons, skipped: [], watched: nine },
+      { nextAirDate: null, runtimes: {} },
+    );
+    expect(textOf(line)).toBe('100% · 9 of 9 watched');
+    expect(line.runs).toEqual([{ count: 9, state: 'watched' }]);
+  });
+
+  it('a dated S2 still closes the bar as not aired', () => {
+    const dated = [seasons[0]!, { ...seasons[1]!, placeholder: undefined }];
+    const line = progressLine(
+      { seasons: dated, skipped: [], watched: nine },
+      { nextAirDate: '2027-03-01', runtimes: {} },
+    );
+    expect(line.runs).toEqual([
+      { count: 9, state: 'watched' },
+      { count: 1, state: 'unaired' },
+    ]);
+  });
+
+  it('the history sheet before the store has the show counts 9', () => {
+    expect(countsText(unseeded(seasons))).toBe('0 of 9 watched');
+  });
+
+  it('signed out, a show whose only season is a placeholder has no size', () => {
+    expect(
+      sizeText(
+        { seasons: [{ ...seasons[1]!, seasonNumber: 1 }] },
+        { nextAirDate: null, runtimes: {} },
+      ),
+    ).toBe('');
+  });
+});
+
 describe('time left from 10 hours up: whole hours', () => {
   const left = (minutes: number) =>
     progressLine(oneSeason({ aired: 1, total: 1 }, ''), {
@@ -227,9 +279,6 @@ describe('a gap before the fill while airing', () => {
     );
   });
 });
-
-const sizeText = (...args: Parameters<typeof sizeLine>) =>
-  sizeLine(...args).join(' · ');
 
 describe('sizeLine (signed out)', () => {
   const runtimes = { 1: [28, 32], 2: [60, 45] };

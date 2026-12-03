@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { toSeasonInfo } from '@/lib/marking/seasonInfo';
 
-import { toShowSummary } from './show';
+import { historySeasons, toShowSummary } from './show';
 
 const season = (seasonNumber: number, episodes: number): Season => ({
   airDate: '2020-06-01T00:00:00.000Z',
@@ -79,5 +79,60 @@ describe('a show TMDB numbers on across seasons', () => {
         seasonNumber: 2,
       },
     ]);
+  });
+});
+
+describe('a placeholder season (Dept. Q: S2 renewed, one undated TBA episode)', () => {
+  const placeholder: Season = {
+    ...season(2, 0),
+    airDate: '',
+    hasAired: false,
+    numberOfEpisodes: 1,
+  };
+  const deptQ = {
+    ...series(),
+    seasons: [season(1, 9), placeholder],
+  } as TvSeries;
+
+  it('stays listed, marked as one, in the page summary and the marking seasons', () => {
+    expect(
+      toShowSummary(deptQ).seasons.map((item) => item.placeholder),
+    ).toEqual([undefined, true]);
+    expect(toSeasonInfo(deptQ)).toEqual([
+      { airedEpisodeCount: 9, episodeCount: 9, seasonNumber: 1 },
+      {
+        airedEpisodeCount: 0,
+        episodeCount: 1,
+        placeholder: true,
+        seasonNumber: 2,
+      },
+    ]);
+  });
+
+  it('has no section in the watch history: nothing in it can be marked', () => {
+    expect(
+      historySeasons(toShowSummary(deptQ).seasons).map(
+        (item) => item.seasonNumber,
+      ),
+    ).toEqual([1]);
+  });
+
+  it('is no placeholder once dated, its own date or its next episode’s', () => {
+    const dated = {
+      ...deptQ,
+      seasons: [season(1, 9), { ...placeholder, airDate: '2027-03-01' }],
+    } as TvSeries;
+    const nextDated = {
+      ...deptQ,
+      nextEpisodeToAir: {
+        airDate: '2027-03-01',
+        episodeNumber: 1,
+        seasonNumber: 2,
+      },
+    } as TvSeries;
+    for (const show of [dated, nextDated]) {
+      expect(toSeasonInfo(show)[1]?.placeholder).toBeUndefined();
+      expect(toShowSummary(show).seasons[1]?.placeholder).toBeUndefined();
+    }
   });
 });

@@ -60,10 +60,15 @@ describe('statusFact', () => {
 
 const season = (seasonNumber: number, aired: number, hasAired = aired > 0) =>
   ({
+    airDate: '',
+    description: '',
+    episodes: [],
     hasAired,
+    id: seasonNumber,
     numberOfAiredEpisodes: aired,
     seasonNumber,
-  }) as Season;
+    title: `Season ${seasonNumber}`,
+  }) satisfies Season;
 
 describe('seriesSeasons', () => {
   it('counts aired seasons and names a listed unaired one', () => {
@@ -100,6 +105,25 @@ describe('seriesSeasons', () => {
         status: 'Returning Series',
       }),
     ).toEqual({ airedSeasons: 2, renewedSeason: null });
+  });
+
+  it('counts no placeholder season before anything has aired', () => {
+    expect(
+      seriesSeasons({
+        numberOfSeasons: 1,
+        seasons: [{ ...season(1, 0), airDate: '', numberOfEpisodes: 1 }],
+        status: 'In Production',
+      }),
+    ).toEqual({ airedSeasons: 0, renewedSeason: null });
+    expect(
+      seriesSeasons({
+        numberOfSeasons: 1,
+        seasons: [
+          { ...season(1, 0), airDate: '2027-03-01', numberOfEpisodes: 8 },
+        ],
+        status: 'In Production',
+      }),
+    ).toEqual({ airedSeasons: 1, renewedSeason: null });
   });
 
   it("falls back to TMDB's count, with no renewal, without the seasons", () => {

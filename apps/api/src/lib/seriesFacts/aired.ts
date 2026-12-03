@@ -12,6 +12,8 @@ import {
   showProgress,
 } from '@tvseri.es/utils';
 
+import { isPlaceholderIn } from './placeholder';
+
 type Episode = Readonly<{ seasonNumber: number; episodeNumber: number }>;
 
 /**
@@ -188,11 +190,13 @@ export const seasonsOutlookAt = (
   now: number,
 ): SeasonsOutlook => {
   const { bySeason } = airedEpisodesAt(facts, now);
+  const isPlaceholder = isPlaceholderIn(facts, bySeason);
   return seasonsOutlook(
     facts.status,
     facts.seasons.map((season) => ({
       aired: bySeason[season.seasonNumber] ?? 0,
       episodes: season.episodeCount,
+      placeholder: isPlaceholder(season),
       seasonNumber: season.seasonNumber,
       started:
         (bySeason[season.seasonNumber] ?? 0) > 0 ||
@@ -200,3 +204,27 @@ export const seasonsOutlookAt = (
     })),
   );
 };
+
+/**
+ * The facts' seasons that count at `now`: a placeholder (`isPlaceholderSeason`)
+ * stays in the facts, so "S02 renewed" still reads it, but counts in no
+ * episode total or season count.
+ */
+export const countedSeasonsAt = <
+  T extends Parameters<typeof airedEpisodesAt>[0],
+>(
+  facts: T,
+  now: number,
+): T['seasons'] => {
+  const isPlaceholder = isPlaceholderIn(
+    facts,
+    airedEpisodesAt(facts, now).bySeason,
+  );
+  return facts.seasons.filter((season) => !isPlaceholder(season));
+};
+
+/** How many seasons a show has, as every count has them (`countedSeasonsAt`) */
+export const seasonCountAt = (
+  facts: Parameters<typeof airedEpisodesAt>[0],
+  now: number,
+): number => countedSeasonsAt(facts, now).length;

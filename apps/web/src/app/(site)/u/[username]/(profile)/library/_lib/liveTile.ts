@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useToastShowing } from '@/components/ui/toast/toastShowing';
 import { useSeriesAnswer, useSeriesView } from '@/lib/marking/hooks';
 import {
+  episodeTotalOf,
   nextEpisode,
   regularWatchedCount,
   seriesProgress,
@@ -44,9 +45,7 @@ export function liveWatchingTile(
 ): TileView {
   const progress = seriesProgress(view);
   const next = nextEpisode(view);
-  const total = view.seasons
-    .filter((season) => season.seasonNumber > 0)
-    .reduce((sum, season) => sum + season.episodeCount, 0);
+  const total = episodeTotalOf(view);
   const airing =
     tile.airing === true || (tile.meta[0]?.text.endsWith('airing') ?? false);
   // What is left: aired, neither watched nor skipped (the server's toWatch)

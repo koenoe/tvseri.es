@@ -7,6 +7,8 @@ type ListedSeason = Readonly<{
   started: boolean;
   aired?: number;
   episodes?: number;
+  /** TMDB holds its place, undated (`isPlaceholderSeason`): never counted */
+  placeholder?: boolean;
 }>;
 
 /** What comes next for a show that has started: a season, or the rest of one */
@@ -20,7 +22,7 @@ export type ComingSeason = Readonly<{
 
 /** What a show's seasons say beside its status: "1 season · S02 renewed" */
 export type SeasonsOutlook = Readonly<{
-  /** Seasons that have started airing; the listed count while none has */
+  /** Seasons that have started airing; while none has, the listed ones that count */
   airedSeasons: number;
   /** The listed season after the last one to air, for a returning show; null otherwise */
   renewedSeason: number | null;
@@ -72,7 +74,8 @@ export const comingSeasonOf = (
  * when TMDB lists the season after the last one to air (`comingSeasonOf`:
  * not while the rest of a split season is still to come), and only aired
  * seasons are counted, so the row never reads "2 seasons · S02 renewed".
- * Before anything has aired the listed seasons are all there is to count.
+ * Before anything has aired the listed seasons are all there is to count,
+ * placeholders aside, as the episode totals leave them out.
  */
 export const seasonsOutlook = (
   status: string,
@@ -80,7 +83,10 @@ export const seasonsOutlook = (
 ): SeasonsOutlook => {
   const coming = comingSeasonOf(seasons);
   if (!coming) {
-    return { airedSeasons: seasons.length, renewedSeason: null };
+    return {
+      airedSeasons: seasons.filter((season) => !season.placeholder).length,
+      renewedSeason: null,
+    };
   }
   return {
     airedSeasons: seasons.filter((season) => season.started).length,

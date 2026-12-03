@@ -80,7 +80,8 @@ describe('duration buckets', () => {
   it('The long haul is 5 seasons or more', () => {
     const seasons = (n: number) =>
       Array.from({ length: n }, (_, i) => ({
-        airDate: '',
+        // dated: an undated season with nothing aired is a placeholder
+        airDate: `${2010 + i}-01-01`,
         episodeCount: 10,
         seasonNumber: i + 1,
       }));

@@ -1,10 +1,9 @@
-import { airedRegularEpisodes, codeOf } from '@/lib/marking/progress';
-import type {
-  EpisodeCode,
-  EpisodeRef,
-  SeriesBase,
-  SeriesMarks,
-} from '@/lib/marking/types';
+import {
+  airedRegularEpisodes,
+  codeOf,
+  episodeTotalOf,
+} from '@/lib/marking/progress';
+import type { EpisodeCode, EpisodeRef, SeriesMarks } from '@/lib/marking/types';
 
 /**
  * The progress bar as a map of the show in episode order: watched solid,
@@ -23,16 +22,6 @@ export type DrawnRun = Readonly<{ state: RunState; from: number; to: number }>;
 
 /** The narrowest run the bar draws in its own state, in px */
 const MIN_RUN_PX = 2;
-
-/** Every regular episode, announced or aired */
-export const totalOf = (series: Pick<SeriesBase, 'seasons'>) =>
-  series.seasons
-    .filter((season) => season.seasonNumber > 0)
-    .reduce(
-      (sum, season) =>
-        sum + Math.max(season.episodeCount, season.airedEpisodeCount),
-      0,
-    );
 
 /** Appends one episode (or `count`) to the runs, joining a same-state neighbour */
 function push(runs: Run[], state: RunState, count = 1) {
@@ -66,7 +55,7 @@ export function episodeMap(
 ): EpisodeMap {
   const skipped = new Set<EpisodeCode>(series.skipped);
   const aired = airedRegularEpisodes(series);
-  const total = totalOf(series);
+  const total = episodeTotalOf(series);
   const airing = aired.length < total && options.nextAirs;
   const runs: Run[] = [];
   const open: EpisodeRef[] = [];

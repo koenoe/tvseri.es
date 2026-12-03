@@ -7,6 +7,8 @@ import type {
 } from '@tvseri.es/schemas';
 import { buildPosterImageUrl } from '@tvseri.es/utils';
 
+import { seasonCountAt } from '@/lib/seriesFacts/aired';
+
 /** Under this many shared shows there is no level yet */
 const MIN_SHARED = 5;
 
@@ -153,9 +155,10 @@ export const sharedShowLine = (
 ): Pick<SharedShow, 'genreId' | 'seasonCount' | 'year'> => {
   const year = Number.parseInt(facts.firstAirDate.slice(0, 4), 10);
   const [genreId] = facts.genreIds;
+  const seasonCount = seasonCountAt(facts, Date.now());
   return {
     ...(genreId === undefined ? {} : { genreId }),
-    ...(facts.seasons.length > 0 ? { seasonCount: facts.seasons.length } : {}),
+    ...(seasonCount > 0 ? { seasonCount } : {}),
     ...(Number.isNaN(year) ? {} : { year }),
   };
 };

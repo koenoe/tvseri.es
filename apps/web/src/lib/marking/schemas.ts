@@ -38,6 +38,7 @@ const SeasonSchema = v.object({
   airedEpisodeCount: v.number(),
   episodeCount: v.number(),
   firstEpisodeNumber: v.optional(v.number()),
+  placeholder: v.optional(v.literal(true)),
   seasonNumber: v.number(),
 } satisfies Entries<SeriesSeed['seasons'][number]>);
 

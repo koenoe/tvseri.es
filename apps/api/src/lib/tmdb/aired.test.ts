@@ -170,3 +170,51 @@ describe('normalizeTvSeries: episodes numbered on across seasons', () => {
     expect(series.numberOfAiredEpisodes).toBe(58);
   });
 });
+
+describe('normalizeTvSeries: the episode and season counts', () => {
+  // Dept. Q: S1's 9 out, S2 renewed with one undated TBA episode, so TMDB's
+  // number_of_episodes says 10
+  const deptQ = (s2: Record<string, unknown> = {}) =>
+    show({
+      last_episode_to_air: episode(1, 9, '2025-05-29'),
+      number_of_episodes: 10,
+      number_of_seasons: 2,
+      seasons: [
+        season(1, '2025-05-29', 9),
+        { ...season(2, '', 1), air_date: null, ...s2 },
+      ],
+      status: 'Returning Series',
+    });
+
+  it('leaves a placeholder season out of both counts but lists it', () => {
+    const series = normalizeTvSeries(deptQ());
+    expect(series.numberOfEpisodes).toBe(9);
+    expect(series.numberOfSeasons).toBe(1);
+    expect(series.seasons?.map((item) => item.seasonNumber)).toEqual([1, 2]);
+  });
+
+  it('counts a renewed season once its premiere is dated', () => {
+    const series = normalizeTvSeries(
+      deptQ({ air_date: '2027-03-01', episode_count: 8 }),
+    );
+    expect(series.numberOfEpisodes).toBe(17);
+    expect(series.numberOfSeasons).toBe(2);
+  });
+
+  it('counts an undated season whose next episode to air is dated', () => {
+    const series = normalizeTvSeries({
+      ...deptQ(),
+      next_episode_to_air: episode(2, 1, '2027-03-01'),
+    } as TmdbTvSeries);
+    expect(series.numberOfEpisodes).toBe(10);
+  });
+
+  it('keeps TMDB’s counts for a list item without seasons', () => {
+    const series = normalizeTvSeries({
+      ...deptQ(),
+      seasons: undefined,
+    } as unknown as TmdbTvSeries);
+    expect(series.numberOfEpisodes).toBe(10);
+    expect(series.numberOfSeasons).toBe(2);
+  });
+});

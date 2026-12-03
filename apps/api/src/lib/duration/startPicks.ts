@@ -1,6 +1,8 @@
 import type { SeriesFacts, WhereToStartPick } from '@tvseri.es/schemas';
 import { isOver } from '@tvseri.es/utils';
 
+import { seasonCountAt } from '@/lib/seriesFacts/aired';
+
 const NIGHT_MAX_MINUTES = 300;
 const WEEKEND_MAX_MINUTES = 600;
 
@@ -44,7 +46,7 @@ const slotsOf = (
     },
     {
       by: 'voteCount',
-      candidates: pool.filter((facts) => facts.seasons.length >= 5),
+      candidates: pool.filter((facts) => seasonCountAt(facts, Date.now()) >= 5),
       kind: 'long-haul',
     },
   ];

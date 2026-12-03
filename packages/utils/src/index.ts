@@ -89,6 +89,11 @@ export {
 export { byExpectedReturn } from './series/expectedReturn';
 export { lastWatchOf } from './series/lastWatch';
 export {
+  episodeTotal,
+  isCountedSeason,
+  isPlaceholderSeason,
+} from './series/placeholder';
+export {
   isDone,
   type ListState,
   listStateOf,

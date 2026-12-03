@@ -52,6 +52,23 @@ describe('seasonsOutlook', () => {
     });
   });
 
+  it('counts no placeholder season before anything has aired', () => {
+    expect(
+      seasonsOutlook('In Production', [
+        { placeholder: true, seasonNumber: 1, started: false },
+      ]),
+    ).toEqual({ airedSeasons: 0, renewedSeason: null });
+  });
+
+  it('reads Dept. Q as one season and S02 renewed, its S2 a placeholder', () => {
+    expect(
+      seasonsOutlook('Returning Series', [
+        season(1, true),
+        { placeholder: true, seasonNumber: 2, started: false },
+      ]),
+    ).toEqual({ airedSeasons: 1, renewedSeason: 2 });
+  });
+
   it('is nothing without seasons', () => {
     expect(seasonsOutlook('Returning Series', [])).toEqual({
       airedSeasons: 0,

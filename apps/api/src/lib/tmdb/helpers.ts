@@ -19,10 +19,13 @@ import {
   buildProfileImageUrl,
   buildStillImageUrl,
   buildTitleTreatmentImageUrl,
+  episodeTotal,
   firstEpisodeNumbers,
   formatSeriesYears,
   generateTmdbImageUrl,
   hasAiredAt,
+  isCountedSeason,
+  isPlaceholderSeason,
   regionName,
   toSlug,
   UNKNOWN_COLOR,
@@ -341,6 +344,24 @@ export function normalizeTvSeries(
     0,
   );
 
+  // TMDB's own counts include a placeholder season (`isPlaceholderSeason`):
+  // with the seasons listed, both are counted from them by the one rule
+  const nextDatedSeason = nextEpisodeToAir?.air_date
+    ? nextEpisodeToAir.season_number
+    : null;
+  const counted = seasons.map((season) => ({
+    aired: season.numberOfAiredEpisodes,
+    episodes: season.numberOfEpisodes,
+    placeholder: isPlaceholderSeason({
+      airDate: season.airDate,
+      aired: season.numberOfAiredEpisodes,
+      hasDatedEpisode: season.seasonNumber === nextDatedSeason,
+      seasonNumber: season.seasonNumber,
+    }),
+    seasonNumber: season.seasonNumber,
+  }));
+  const listsSeasons = (series.seasons?.length ?? 0) > 0;
+
   const originCountry = series.origin_country?.[0]
     ? {
         code: series.origin_country[0],
@@ -398,8 +419,12 @@ export function normalizeTvSeries(
       ? normalizeTvSeriesEpisode(series.next_episode_to_air)
       : null,
     numberOfAiredEpisodes,
-    numberOfEpisodes: series.number_of_episodes ?? 0,
-    numberOfSeasons: series.number_of_seasons ?? 0,
+    numberOfEpisodes: listsSeasons
+      ? episodeTotal(counted)
+      : (series.number_of_episodes ?? 0),
+    numberOfSeasons: listsSeasons
+      ? counted.filter(isCountedSeason).length
+      : (series.number_of_seasons ?? 0),
     originalLanguage,
     originalTitle: series.original_name ?? '',
     originCountry,

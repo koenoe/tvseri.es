@@ -131,7 +131,7 @@ function ProgressBar({ nextAirDate, runtimes, seriesId, signedIn }: Props) {
   const label =
     size === null
       ? `${line.label}: open watch history`
-      : `Watch history: ${size.join(' · ')}`;
+      : ['Watch history', size.join(' · ')].filter(Boolean).join(': ');
   const onClick = size === null ? open : promptSignIn;
   const track = (
     <>

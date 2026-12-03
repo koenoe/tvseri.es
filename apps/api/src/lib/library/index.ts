@@ -41,7 +41,11 @@ import { queryAll } from '@/lib/db/query';
 import { analyzeShow, type WatchedEpisode } from '@/lib/overview/analyze';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
-import { airedEpisodesAt, seasonsOutlookAt } from '@/lib/seriesFacts/aired';
+import {
+  airedEpisodesAt,
+  seasonCountAt,
+  seasonsOutlookAt,
+} from '@/lib/seriesFacts/aired';
 import { createLimiter } from '@/utils/limit';
 
 /**
@@ -437,7 +441,7 @@ export const getShelfPage = async (
               hasAired: airedEpisodesAt(showFacts, input.now).total > 0,
               renewedSeason: seasonsOutlookAt(showFacts, input.now)
                 .renewedSeason,
-              seasonCount: showFacts.seasons.length,
+              seasonCount: seasonCountAt(showFacts, input.now),
               status: showFacts.status,
               totalRuntime: showFacts.totalRuntime,
               type: showFacts.type,

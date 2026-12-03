@@ -5,7 +5,7 @@ import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import { readInProgress } from '@/lib/followed';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
-import { progressAt } from '@/lib/seriesFacts/aired';
+import { progressAt, seasonCountAt } from '@/lib/seriesFacts/aired';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { mapSettled } from '@/utils/limit';
 
@@ -98,7 +98,7 @@ export const getLedger = async (
         posterImage: show.posterPath
           ? buildPosterImageUrl(show.posterPath)
           : '',
-        seasonCount: show.seasons.length,
+        seasonCount: seasonCountAt(show, now),
         seasons: [...perSeason].map(([season, missing]) => ({
           missing,
           season,

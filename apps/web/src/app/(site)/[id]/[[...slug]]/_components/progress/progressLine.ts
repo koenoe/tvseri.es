@@ -7,12 +7,16 @@ import {
 } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
-import { airedRegularEpisodes, toPercentage } from '@/lib/marking/progress';
-import type { SeriesBase, SeriesMarks } from '@/lib/marking/types';
+import {
+  airedRegularEpisodes,
+  episodeTotalOf,
+  toPercentage,
+} from '@/lib/marking/progress';
+import type { SeasonInfo, SeriesBase, SeriesMarks } from '@/lib/marking/types';
 import type { AiringBinge } from '@/lib/series/binge';
 import { allOutText, waitingText } from '@/lib/series/bingeCopy';
 
-import { episodeMap, isPlainFill, type Run, totalOf } from './progressMap';
+import { episodeMap, isPlainFill, type Run } from './progressMap';
 
 /**
  * One fact of the line, the same words at every width but the binge day's
@@ -68,12 +72,13 @@ export type ProgressLine = Readonly<{
 /** Before the store has the show (the history sheet): its announced episodes, nothing aired or watched */
 export const unseeded = (
   seasons: ReadonlyArray<
-    Readonly<{ seasonNumber: number; episodeCount: number }>
+    Pick<SeasonInfo, 'episodeCount' | 'placeholder' | 'seasonNumber'>
   >,
 ) => ({
-  seasons: seasons.map(({ episodeCount, seasonNumber }) => ({
+  seasons: seasons.map(({ episodeCount, placeholder, seasonNumber }) => ({
     airedEpisodeCount: 0,
     episodeCount,
+    ...(placeholder && { placeholder }),
     seasonNumber,
   })),
   skipped: [],
@@ -285,9 +290,10 @@ export function sizeLine(
   options: Options,
 ): ReadonlyArray<string> {
   const aired = airedRegularEpisodes(series);
-  const total = totalOf(series);
+  const total = episodeTotalOf(series);
   const count = aired.length > 0 ? aired.length : total;
-  const episodes = plural(count, 'episode');
+  // A show of placeholders only has no size yet
+  const episodes = count > 0 ? plural(count, 'episode') : null;
   const { binge } = options;
   const allOut = binge?.date
     ? `Season ${binge.season} all out ${formatAirWeekdayDate(binge.date)}`

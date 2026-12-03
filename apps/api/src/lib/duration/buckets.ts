@@ -13,7 +13,11 @@ import {
   plural,
 } from '@tvseri.es/utils';
 
+import { seasonCountAt } from '@/lib/seriesFacts/aired';
+
 const HOUR = 60;
+
+const seasonCount = (facts: SeriesFacts) => seasonCountAt(facts, Date.now());
 
 type Bucket = Readonly<{
   /** Where the candidates come from (TMDB discover) */
@@ -43,7 +47,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
     },
   },
   'long-haul': {
-    includes: (facts) => facts.seasons.length >= 5,
+    includes: (facts) => seasonCount(facts) >= 5,
     query: {
       sort_by: 'popularity.desc',
       'vote_count.gte': 500,
@@ -52,7 +56,7 @@ export const BUCKETS: Readonly<Record<DurationBucket, Bucket>> = {
   },
   'one-season': {
     includes: (facts) =>
-      facts.seasons.length === 1 &&
+      seasonCount(facts) === 1 &&
       facts.numberOfEpisodes >= 6 &&
       facts.numberOfEpisodes <= 13,
     query: {
@@ -113,7 +117,7 @@ export const toDurationShow = (facts: SeriesFacts): DurationShow => ({
   id: facts.id,
   network: facts.networks[0] ?? null,
   numberOfEpisodes: facts.numberOfEpisodes,
-  numberOfSeasons: facts.seasons.length,
+  numberOfSeasons: seasonCount(facts),
   posterImage: facts.posterPath ? buildPosterImageUrl(facts.posterPath) : '',
   slug: facts.slug,
   title: facts.title,

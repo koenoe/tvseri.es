@@ -15,6 +15,9 @@ const dayOf = (date: string, short: boolean) =>
 /** "All 10 out": the label of the ticket of the day all of a season is out */
 export const allOutLabel = (count: number) => `All ${count} out`;
 
+/** "All 10 out today": the Up next tile of a season waited for, on its binge day */
+export const allOutTodayText = (count: number) => `${allOutLabel(count)} today`;
+
 /** "Weekly until Dec 29": a weekly season's ticket, the day all of it is out known */
 export const weeklyUntilText = (date: string) =>
   `Weekly until ${formatAirDayMonth(date)}`;

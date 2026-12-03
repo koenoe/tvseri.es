@@ -90,6 +90,15 @@ describe('UpNextItemCard', () => {
     ).toBeTruthy();
   });
 
+  it('on the day a season waited for is all out, the pill says so instead', () => {
+    renderCard({ item: { ...item, allOutOn: '2026-11-12' } });
+    const pill = screen.getByText('All 6 out today').parentElement;
+    // cyan, as the season facts it answers: the tint replaces the glass white
+    expect(pill?.className).toContain('text-cyan');
+    expect(pill?.className).not.toContain('text-white/80');
+    expect(screen.queryByText(/Last watched/)).toBeNull();
+  });
+
   it('has no controls without the actions slot', () => {
     renderCard();
     expect(screen.queryAllByRole('button')).toHaveLength(0);

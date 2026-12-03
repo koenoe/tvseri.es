@@ -222,6 +222,20 @@ describe('Wait for the full season', () => {
     expect(buildOutNow([back], NOW)).toEqual([
       expect.objectContaining({ kind: 'season-complete', season: 3 }),
     ]);
+    // the tile says the day it came out in full ("All 10 out today")
+    expect(buildUpNext([back])[0]).toMatchObject({
+      allOutOn: day(0),
+      code: 'S03E01',
+    });
+    expect(buildUpNext([recent])[0]).not.toHaveProperty('allOutOn');
+    // still watching an earlier season: that tile isn't the comeback
+    const behind = state({
+      facts: done,
+      prefs: waitFor(3),
+      watched: watched(range(1, 1, 8)),
+    });
+    expect(buildUpNext([behind])[0]).toMatchObject({ code: 'S02E01' });
+    expect(buildUpNext([behind])[0]).not.toHaveProperty('allOutOn');
   });
 
   it('ends when TMDB says the show is over: a season that never completes', () => {

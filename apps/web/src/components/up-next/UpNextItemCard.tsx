@@ -1,21 +1,34 @@
 import type { TvSeries, UpNextItem } from '@tvseri.es/schemas';
 import type { MouseEventHandler, ReactNode } from 'react';
 
-import { historyGlyph } from '@/components/ui/icon/glyphs';
+import { bingeGlyph, historyGlyph } from '@/components/ui/icon/glyphs';
 
 import UpNextBar from './UpNextBar';
 import UpNextCard from './UpNextCard';
 import UpNextProgress from './UpNextProgress';
-import { itemLabel, lastWatchedLabel } from './upNextCopy';
+import { allOutTodayLabel, itemLabel, lastWatchedLabel } from './upNextCopy';
 
 /** What the card draws of the show itself (the rest is the item's) */
 export type UpNextArt = Readonly<
   Pick<TvSeries, 'backdropImage' | 'titleTreatmentImage'>
 >;
 
+/** The comeback's pill: cyan, as the season facts it answers */
+const ALL_OUT_PILL = 'bg-[rgb(0_255_255/0.16)] font-semibold text-cyan';
+
+/** The pill: "All 10 out today" on the comeback, else "Last watched …" */
+function pillOf(item: UpNextItem, now: number) {
+  const allOut = allOutTodayLabel(item, now);
+  if (allOut) {
+    return { className: ALL_OUT_PILL, glyph: bingeGlyph, text: allOut };
+  }
+  const last = lastWatchedLabel(item, now);
+  return last ? { glyph: historyGlyph, text: last } : null;
+}
+
 /**
  * The card of a show in progress, yours or someone else's: "Last watched …"
- * in the pill, the next episode in the glass bar with how far through the
+ * in the pill ("All 10 out today" the day a season waited for is all out), the next episode in the glass bar with how far through the
  * season it is. The facts line, the controls and the link are the place's.
  */
 export default function UpNextItemCard({
@@ -52,8 +65,7 @@ export default function UpNextItemCard({
   /** The place's tag, above the pill */
   tag?: ReactNode;
 }>) {
-  const last = lastWatchedLabel(item, now);
-  const pill = last ? { glyph: historyGlyph, text: last } : null;
+  const pill = pillOf(item, now);
   const episodeTitle = item.episodeTitle ?? item.title;
   const label = itemLabel(item);
   const bar = (

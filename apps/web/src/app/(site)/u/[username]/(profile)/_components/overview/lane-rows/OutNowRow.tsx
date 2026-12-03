@@ -81,9 +81,7 @@ export default function OutNowRow({
   const seasonEpisodes = item.episodes ?? 0;
   const poster = <LanePoster src={item.posterImage} width={34} />;
   // A season the show's cancellation cut short is as complete as it gets
-  const seasonLabel = item.cancelled
-    ? `Season ${item.season} complete · cancelled`
-    : 'Full season';
+  const seasonLabel = `Season ${item.season} complete${item.cancelled ? ' · cancelled' : ''}`;
   const facts = isSeason ? (
     <span className="truncate text-caption font-medium text-cyan">
       {seasonLabel}

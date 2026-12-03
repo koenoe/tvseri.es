@@ -300,6 +300,12 @@ export type UpNextItem = Readonly<{
    * otherwise, and from older answers.
    */
   binge?: Readonly<{ count: number; date: string | null }>;
+  /**
+   * The season was waited for in full and came out in full this day
+   * (`YYYY-MM-DD`): "All 10 out today" that day. Absent otherwise, and from
+   * older answers.
+   */
+  allOutOn?: string;
   /** The next episode still to air: "Next Sun Nov 15", else "Next season TBA" when `nextSeasonTba` */
   nextToAir: Readonly<{
     season: number;

@@ -1,9 +1,10 @@
 import type { UpNextItem } from '@tvseri.es/schemas';
-import { formatRuntime, hasAiredAt } from '@tvseri.es/utils';
+import { formatRuntime, hasAiredAt, todayUtc } from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { formatMonthYear } from '@/lib/format/date';
 import { formatWhen } from '@/lib/format/when';
+import { allOutTodayText } from '@/lib/series/bingeCopy';
 
 /**
  * The Up next card's words (the profile hero, Home's Continue watching
@@ -91,6 +92,16 @@ export function lastWatchedLabel(
   const when = formatWhen(item.lastWatchedAt, now, { capital: false });
   return `Last watched ${item.lastWatchedCode} ${when}`;
 }
+
+/**
+ * "All 10 out today": the season waited for in full came out in full today
+ * (the comeback); null any other day
+ */
+export const allOutTodayLabel = (
+  item: Pick<UpNextItem, 'allOutOn' | 'seasonTotal'>,
+  now: number,
+): string | null =>
+  item.allOutOn === todayUtc(now) ? allOutTodayText(item.seasonTotal) : null;
 
 /**
  * What is next for the season: "Next Sun Nov 15" for its next episode still

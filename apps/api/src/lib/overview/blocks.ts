@@ -135,7 +135,7 @@ const isSetAside = (state: ShowState) => isHidden(state) || isWaiting(state);
 
 /** Recency: the last watch, or the day a season waited for came out in full */
 const recencyOf = (state: ShowState) =>
-  Math.max(state.lastWatchedAt ?? 0, state.waitedUntil ?? 0);
+  Math.max(state.lastWatchedAt ?? 0, state.waited?.until ?? 0);
 
 const byRecent = (a: ShowState, b: ShowState) => recencyOf(b) - recencyOf(a);
 
@@ -180,6 +180,10 @@ export const buildUpNext = (states: ReadonlyArray<ShowState>): UpNextItem[] =>
         .sort((a, b) => a - b),
       // Up next's season airs weekly: its binge day (`bingeSeasonOf`)
       ...(state.binge && { binge: bingeOf(state.binge) }),
+      // back from a wait: the day all of it came out ("All 10 out today")
+      ...(state.waited?.season === next.season && {
+        allOutOn: state.waited.day,
+      }),
       isLatest:
         latest?.seasonNumber === next.season &&
         latest.episodeNumber === next.episode,
@@ -622,7 +626,7 @@ const activeSinceOf = (
   nextAirDates: NextAirDates,
 ) => {
   const aired = nextAiredAt(state, nextAirDates);
-  const since = Math.max(lastWatchedAt, state.waitedUntil ?? 0);
+  const since = Math.max(lastWatchedAt, state.waited?.until ?? 0);
   return Number.isNaN(aired) ? since : Math.max(since, aired);
 };
 

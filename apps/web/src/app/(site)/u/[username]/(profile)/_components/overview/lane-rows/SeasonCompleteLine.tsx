@@ -2,7 +2,7 @@ import { formatRuntime, plural } from '@tvseri.es/utils';
 
 import ProgressTrack from '@/components/ui/progress/ProgressTrack';
 
-/** "▬▬▬ 8 episodes · 7h 10m" under a Full season row (Out now): the episodes still to watch */
+/** "▬▬▬ 8 episodes · 7h 10m" under a Season complete row (Out now): the episodes still to watch */
 export default function SeasonCompleteLine({
   episodes,
   runtimeMinutes,

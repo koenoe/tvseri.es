@@ -1,7 +1,7 @@
 import type { MouseEventHandler, ReactNode } from 'react';
 
 import GlassPill from '@/components/ui/glass/GlassPill';
-import type { Glyph } from '@/components/ui/icon/types';
+import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import CardRim from '@/components/ui/tile/CardRim';
 import TitleArt from '@/components/ui/title/TitleArt';
 import cn from '@/lib/cn';
@@ -42,8 +42,12 @@ type Props = Readonly<{
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   /** The place's warm-up when the card is pointed at (`TileLink`) */
   onIntent?: () => void;
-  /** The glass pill at the top left */
-  pill: Readonly<{ glyph: Glyph; text: string }> | null;
+  /** The glass pill at the top left; `className` tints it (`GlassPill`) */
+  pill: Readonly<{
+    className?: string;
+    glyph: Glyph | ToggleGlyph;
+    text: string;
+  }> | null;
   /** The place's tag, above the pill (a visitor's "New to you") */
   tag?: ReactNode;
   title: string;
@@ -73,6 +77,7 @@ export default function UpNextCard({
   tag,
   title,
 }: Props) {
+  const pillClass = cn(UP_NEXT_PILL_SIZE, pill?.className);
   return (
     <article className={CARD} data-slot="up-next-card">
       <UpNextArt
@@ -101,7 +106,7 @@ export default function UpNextCard({
         <div className={UP_NEXT_START}>
           {tag}
           {pill ? (
-            <GlassPill className={UP_NEXT_PILL_SIZE} glyph={pill.glyph}>
+            <GlassPill className={pillClass} glyph={pill.glyph}>
               {pill.text}
             </GlassPill>
           ) : null}

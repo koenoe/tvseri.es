@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   airedPercent,
+  allOutTodayLabel,
   itemLabel,
   lastWatchedLabel,
   ownerFacts,
@@ -98,6 +99,20 @@ describe('progress', () => {
       toWatch: '1 to watch',
       watched: '3 of 8 done',
     });
+  });
+});
+
+describe('allOutTodayLabel', () => {
+  // waited for in full: all 8 of season 2 came out today
+  const back = { ...base, allOutOn: '2026-11-12', seasonWatched: 0 };
+
+  it('says all of the season waited for is out, on the day it is', () => {
+    expect(allOutTodayLabel(back, NOW)).toBe('All 8 out today');
+  });
+
+  it('says nothing the day after, or for a season nobody waited for', () => {
+    expect(allOutTodayLabel(back, NOW + 86_400_000)).toBeNull();
+    expect(allOutTodayLabel(base, NOW)).toBeNull();
   });
 });
 

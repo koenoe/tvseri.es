@@ -1,5 +1,5 @@
 import Icon from '@/components/ui/icon/Icon';
-import type { Glyph } from '@/components/ui/icon/types';
+import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
 
 import { GLASS } from './glass';
@@ -17,7 +17,7 @@ export default function GlassPill({
   children: string;
   /** Where a card sizes it otherwise (the Up next card's 28px phone pill) */
   className?: string;
-  glyph: Glyph;
+  glyph: Glyph | ToggleGlyph;
 }>) {
   const classes = cn(
     'flex h-8 max-w-[calc(100vw-96px)] items-center gap-1.5 rounded-full bg-white/5 pr-3 pl-2.5 text-caption font-medium text-white/80',

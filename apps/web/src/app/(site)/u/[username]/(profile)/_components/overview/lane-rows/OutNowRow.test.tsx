@@ -76,6 +76,16 @@ describe('OutNowRow', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it('says a season all out is complete, as a cancelled one is', () => {
+    render(
+      <MarkingProvider>
+        <OutNowRow item={season} now={Date.UTC(2026, 10, 21)} />
+      </MarkingProvider>,
+    );
+    expect(screen.getByText('Season 2 complete')).toBeTruthy();
+    expect(screen.queryByText('Full season')).toBeNull();
+  });
+
   it('says a season cut short by a cancellation is complete, cancelled', () => {
     render(
       <MarkingProvider>

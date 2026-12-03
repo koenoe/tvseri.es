@@ -82,10 +82,11 @@ export type ShowState = Readonly<{
    */
   binge?: BingeDay | null;
   /**
-   * A season waited for came out in full: the end of the day it did (ms),
-   * so Up next brings it back first that day and Paused counts from it
+   * A season waited for came out in full: which, the day it did and that
+   * day's end (ms), so Up next brings it back first that day (its tile says
+   * so) and Paused counts from it
    */
-  waitedUntil: number | null;
+  waited: Readonly<{ season: number; day: string; until: number }> | null;
 }>;
 
 export const analyzeShow = (input: ShowInput, now: number): ShowState => {
@@ -159,7 +160,14 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
     progress,
     runtimes: input.runtimes ?? {},
     unwatched,
-    waitedUntil: waitedDay ? Date.parse(waitedDay) + DAY_MS - 1 : null,
+    waited:
+      wait && waitedDay
+        ? {
+            day: waitedDay,
+            season: wait.season,
+            until: Date.parse(waitedDay) + DAY_MS - 1,
+          }
+        : null,
     waiting,
     watchedPerSeason,
   };

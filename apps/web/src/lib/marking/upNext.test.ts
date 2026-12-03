@@ -84,6 +84,15 @@ describe('liveUpNext', () => {
     });
   });
 
+  it('drops the comeback once its episode is marked: the watch ended the wait, as on the next load', () => {
+    const marked = view({
+      watched: { ...view().watched, S02E02: { runtime: 0, watchedAt: NOW } },
+    });
+    const back = { ...item, allOutOn: '2026-11-11' };
+    expect(liveUpNext(back, view())).toBe(back);
+    expect(liveUpNext(back, marked)).not.toHaveProperty('allOutOn');
+  });
+
   it('says Last watched from the newest dated regular watch, never a special', () => {
     const marked = view({
       watched: {

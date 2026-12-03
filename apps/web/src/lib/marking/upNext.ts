@@ -91,8 +91,9 @@ export function liveUpNext(
   const left = inSeason
     .filter((ref) => !isMarked(codeOf(ref)))
     .map((ref) => ({ episode: ref.episodeNumber, season: ref.seasonNumber }));
-  // The season's first number is the next episode's season's (absent: 1)
-  const { firstEpisodeNumber: _, ...rest } = item;
+  // The season's first number is the next episode's season's (absent: 1);
+  // a mark ends a wait, so the comeback ("All 10 out today") goes with it
+  const { allOutOn: _back, firstEpisodeNumber: _, ...rest } = item;
   return {
     ...rest,
     ...(first === 1 ? {} : { firstEpisodeNumber: first }),

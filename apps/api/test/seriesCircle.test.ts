@@ -53,7 +53,7 @@ const setup = async () => {
     ],
   });
   seedLibrary(ME, { FAVORITES: SHARED, WATCHED: SHARED });
-  for (const name of ['mara', 'tom', 'ines', 'kai', 'olu', 'kai', 'sam']) {
+  for (const name of ['mara', 'tom', 'ines', 'olu', 'kai', 'sam']) {
     person(name);
   }
   seedLibrary(id('mara'), {
@@ -71,7 +71,7 @@ const setup = async () => {
   seedLibrary(id('kai'), { IN_PROGRESS: [SHOW], WATCHED: SHARED });
   seedLibrary(id('sam'), { WATCHED: SHARED });
   db.seed('Lists', [stoppedPref(id('kai'), SHOW, 'S01E08')]);
-  ['mara', 'tom', 'ines', 'kai', 'olu', 'kai', 'sam'].forEach((name, index) => {
+  ['mara', 'tom', 'ines', 'olu', 'kai', 'sam'].forEach((name, index) => {
     seedFollow(ME, id(name), 1000 + index);
   });
   await warm();

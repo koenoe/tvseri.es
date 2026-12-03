@@ -65,12 +65,22 @@ function premiereLine(series: TvSeries, today: string): string | null {
   return `Season ${next.seasonNumber} premieres ${when}`;
 }
 
+/**
+ * The show's latest regular season by its number, not the count: a show
+ * numbered by year has season 2014 among 10, and the count holds an
+ * announced season TMDB lists with no episodes (`seasons` leaves it out)
+ */
+const latestSeasonNumber = (series: TvSeries) =>
+  series.seasons?.length
+    ? Math.max(...series.seasons.map((season) => season.seasonNumber))
+    : series.numberOfSeasons;
+
 function latestSeasonLine(series: TvSeries, today: string): string | null {
   const last = series.lastEpisodeToAir;
   const next = series.nextEpisodeToAir;
   if (
     !last?.airDate ||
-    last.seasonNumber !== series.numberOfSeasons ||
+    last.seasonNumber !== latestSeasonNumber(series) ||
     next?.seasonNumber === last.seasonNumber
   ) {
     return null;

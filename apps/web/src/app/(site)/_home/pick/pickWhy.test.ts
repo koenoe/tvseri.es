@@ -160,6 +160,62 @@ describe('pickWhy', () => {
     expect(pickWhy(shrinking, TODAY)).toBe('Season 3 is out: 11 episodes');
   });
 
+  const seasonsNumbered = (...numbers: ReadonlyArray<number>) =>
+    numbers.map((seasonNumber) => ({
+      seasonNumber,
+    })) as unknown as TvSeries['seasons'];
+
+  it('names the latest season of a show that numbers its seasons by year', () => {
+    const bySeries = show({
+      lastEpisodeToAir: episode(2014, 8, '2026-04-08'),
+      numberOfEpisodes: 80,
+      numberOfSeasons: 10,
+      seasons: seasonsNumbered(
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+      ),
+    });
+    expect(pickWhy(bySeries, TODAY)).toBe('Season 2014 is out: 8 episodes');
+  });
+
+  it('reads the latest season from the seasons, not the count, which holds an announced empty season', () => {
+    const announced = show({
+      lastEpisodeToAir: episode(3, 11, '2026-04-08'),
+      numberOfEpisodes: 34,
+      numberOfSeasons: 4,
+      seasons: seasonsNumbered(1, 2, 3),
+    });
+    expect(pickWhy(announced, TODAY)).toBe('Season 3 is out: 11 episodes');
+  });
+
+  it('keeps quiet when a later season is listed', () => {
+    const listed = show({
+      lastEpisodeToAir: episode(3, 11, '2026-04-08'),
+      numberOfEpisodes: 44,
+      numberOfSeasons: 4,
+      seasons: seasonsNumbered(1, 2, 3, 4),
+    });
+    expect(pickWhy(listed, TODAY)).toBe('4 seasons, 44 episodes');
+  });
+
+  it('falls back to the season count without seasons', () => {
+    const bare = show({
+      lastEpisodeToAir: episode(3, 11, '2026-04-08'),
+      numberOfEpisodes: 34,
+      numberOfSeasons: 3,
+      seasons: [],
+    });
+    expect(pickWhy(bare, TODAY)).toBe('Season 3 is out: 11 episodes');
+  });
+
   it('keeps quiet about a latest season that is still airing', () => {
     const airing = show({
       lastEpisodeToAir: episode(3, 4, '2026-11-04'),

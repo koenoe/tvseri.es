@@ -1,5 +1,9 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
-import { type BingeDay, bingeDayOf } from '@tvseri.es/utils';
+import {
+  type BingeDay,
+  bingeDayOf,
+  previousSeasonCount,
+} from '@tvseri.es/utils';
 
 import { seasonEpisodes } from '@/lib/seasonEpisodes';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
@@ -7,13 +11,26 @@ import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { createLimiter } from '@/utils/limit';
 import { orLeaveOut } from '@/utils/orLeaveOut';
 
+type BingeFacts = Pick<SeriesFacts, 'id' | 'seasons' | 'status'>;
+
+/** A season's binge day (`bingeDayOf`) from its episodes and the show's facts */
+export const bingeDayFor = (
+  facts: BingeFacts,
+  season: number,
+  episodes: Parameters<typeof bingeDayOf>[0],
+): BingeDay | null =>
+  bingeDayOf(episodes, {
+    previousCount: previousSeasonCount(facts.seasons, season),
+    status: facts.status,
+  });
+
 /**
- * A season's binge day (`bingeDayOf`) from its episodes, read through the
+ * A season's binge day (`bingeDayFor`), its episodes read through the
  * shared season cache; undefined when the read fails (the caller goes on
  * without it)
  */
 export const readBingeDay = async (
-  facts: Pick<SeriesFacts, 'id' | 'status'>,
+  facts: BingeFacts,
   season: number,
 ): Promise<BingeDay | null | undefined> => {
   const episodes = (
@@ -21,7 +38,7 @@ export const readBingeDay = async (
       seasonEpisodes(facts.id, [season]),
     )
   )?.get(season);
-  return episodes ? bingeDayOf(episodes, facts) : undefined;
+  return episodes ? bingeDayFor(facts, season, episodes) : undefined;
 };
 
 /** TMDB calls one request's binge days may make (cached reads are free) */
@@ -29,7 +46,7 @@ const MAX_BINGE_CALLS = 10;
 
 /** One season to read the binge day of */
 type BingeRead = Readonly<{
-  facts: Pick<SeriesFacts, 'id' | 'status'>;
+  facts: BingeFacts;
   season: number;
 }>;
 

@@ -5,6 +5,7 @@ import {
   firstEpisodeOf,
   hasAiredAt,
   isOver,
+  previousSeasonCount,
   type SeasonsOutlook,
   type ShowProgress,
   seasonsOutlook,
@@ -139,6 +140,10 @@ export const allOutSeasonsAt = (
           airedCount: aired[season.seasonNumber] ?? 0,
           last: facts.lastEpisodeToAir,
           next: facts.nextEpisodeToAir,
+          previousCount: previousSeasonCount(
+            facts.seasons,
+            season.seasonNumber,
+          ),
           status: facts.status,
         },
         now,

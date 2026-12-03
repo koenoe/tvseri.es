@@ -4,6 +4,7 @@ import {
   type BingeDay,
   bingeDayOf,
   isOver,
+  previousSeasonCount,
   waitingSeason,
 } from '@tvseri.es/utils';
 
@@ -72,13 +73,20 @@ export function airingBingeOf(
   if (seasonNumber === null || !season) {
     return null;
   }
+  const previousCount = previousSeasonCount(
+    (series.seasons ?? []).map((candidate) => ({
+      episodeCount: candidate.numberOfEpisodes ?? 0,
+      seasonNumber: candidate.seasonNumber,
+    })),
+    seasonNumber,
+  );
   const binge = bingeDayOf(
     episodes.map((episode) => ({
       airDate: episode.airDate.slice(0, 10),
       episodeNumber: episode.episodeNumber,
       ...(episode.episodeType && { episodeType: episode.episodeType }),
     })),
-    series,
+    { previousCount, status: series.status },
   );
   const allOut = allOutOf(
     {
@@ -88,6 +96,7 @@ export function airingBingeOf(
       firstEpisodeNumber: season.firstEpisodeNumber,
       last: dayOf(series.lastEpisodeToAir),
       next: dayOf(series.nextEpisodeToAir),
+      previousCount,
       seasonNumber,
       status: series.status,
     },

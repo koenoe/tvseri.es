@@ -6,7 +6,6 @@ import type {
   WaitSeason,
 } from '@tvseri.es/schemas';
 import {
-  bingeDayOf,
   buildPosterImageUrl,
   isOver,
   movedFrom,
@@ -14,6 +13,7 @@ import {
   waitingSeason,
 } from '@tvseri.es/utils';
 
+import { bingeDayFor } from '@/lib/bingeDay';
 import { getAllSeriesPrefs } from '@/lib/db/prefs';
 import {
   followedShows,
@@ -215,7 +215,9 @@ export const getCalendar = async (
             ? {
                 ...show,
                 waiting: {
-                  binge: episodes ? bingeDayOf(episodes, showFacts) : null,
+                  binge: episodes
+                    ? bingeDayFor(showFacts, waiting.season, episodes)
+                    : null,
                   season: waiting.season,
                 },
               }

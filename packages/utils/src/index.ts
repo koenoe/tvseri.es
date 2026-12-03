@@ -77,6 +77,7 @@ export {
   type AllOut,
   allOutOf,
   hasAiredAt,
+  previousSeasonCount,
 } from './series/aired';
 export { type BingeDay, bingeDayOf } from './series/bingeDay';
 export {

@@ -22,6 +22,29 @@ const withFinale = <T extends Readonly<{ episodeNumber: number }>>(
 const RETURNING = { status: 'Returning Series' };
 
 describe('bingeDayOf: the day a weekly season is all out', () => {
+  it('is the last episode’s day when the season lists as many as the one before, all dated (Dexter: Resurrection S2: all 10 out)', () => {
+    expect(bingeDayOf(weekly(10), { ...RETURNING, previousCount: 10 })).toEqual(
+      { count: 10, date: '2026-12-18' },
+    );
+  });
+
+  it('has no date yet when the counts differ (Severance: 9, then 10)', () => {
+    expect(bingeDayOf(weekly(10), { ...RETURNING, previousCount: 9 })).toEqual({
+      count: 10,
+      date: null,
+    });
+  });
+
+  it('has no date yet on a matching count with an episode undated', () => {
+    const episodes = weekly(10).map((episode, index) =>
+      index === 4 ? { ...episode, airDate: '' } : episode,
+    );
+    expect(bingeDayOf(episodes, { ...RETURNING, previousCount: 10 })).toEqual({
+      count: 10,
+      date: null,
+    });
+  });
+
   it('is the finale’s day when TMDB marks the last episode the finale (Tulsa King S4: all 10 out Fri Dec 18)', () => {
     expect(bingeDayOf(withFinale(weekly(10)), RETURNING)).toEqual({
       count: 10,

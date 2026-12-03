@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { allOutOf, hasAiredAt } from './aired';
+import { allOutOf, hasAiredAt, previousSeasonCount } from './aired';
 
 /** All out by the one rule, whenever since */
 const isAllOut = (...args: Parameters<typeof allOutOf>) =>
@@ -286,5 +286,65 @@ describe('allOutOf: since when a season is all out', () => {
 
   it('is null while it isn’t all out', () => {
     expect(allOutOf({ ...season, airedCount: 7 }, now)).toBeNull();
+  });
+});
+
+describe('allOutOf: a season as long as the one before', () => {
+  const now = Date.parse('2026-11-20T12:00:00Z');
+  /** S2: 8 episodes, the last aired today, no finale mark */
+  const season = {
+    airDate: '2026-10-02',
+    airedCount: 8,
+    episodeCount: 8,
+    last: { airDate: '2026-11-20', episodeNumber: 8, seasonNumber: 2 },
+    next: null,
+    seasonNumber: 2,
+    status: 'Returning Series',
+  };
+
+  it('is all out on its last episode’s day when it lists as many as the season before', () => {
+    expect(allOutOf({ ...season, previousCount: 8 }, now)).toEqual({
+      since: '2026-11-20',
+    });
+  });
+
+  it('is not when the counts differ (Severance: 9, then 10)', () => {
+    expect(allOutOf({ ...season, previousCount: 9 }, now)).toBeNull();
+  });
+
+  it('is not while an episode of it is still to air', () => {
+    expect(
+      allOutOf({ ...season, airedCount: 7, previousCount: 8 }, now),
+    ).toBeNull();
+  });
+
+  it('gives way to the mid-season mark: the season pauses there', () => {
+    const onBreak = { ...season.last, episodeType: 'mid-season' as const };
+    expect(
+      allOutOf({ ...season, last: onBreak, previousCount: 8 }, now),
+    ).toBeNull();
+  });
+
+  it('leaves the finale mark deciding when the counts differ', () => {
+    const finale = { ...season.last, episodeType: 'finale' as const };
+    expect(
+      allOutOf({ ...season, last: finale, previousCount: 10 }, now),
+    ).toEqual({ since: '2026-11-20' });
+  });
+});
+
+describe('previousSeasonCount: the season before, to match a season’s length', () => {
+  const seasons = [
+    { episodeCount: 3, seasonNumber: 0 },
+    { episodeCount: 10, seasonNumber: 1 },
+    { episodeCount: 10, seasonNumber: 2 },
+  ];
+
+  it('is the previous regular season’s episode count', () => {
+    expect(previousSeasonCount(seasons, 2)).toBe(10);
+  });
+
+  it('is nothing for a first season: specials never count', () => {
+    expect(previousSeasonCount(seasons, 1)).toBeUndefined();
   });
 });

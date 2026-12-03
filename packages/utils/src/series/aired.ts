@@ -43,14 +43,53 @@ type SeasonEnd = Readonly<{
   episodeCount?: number;
   /** TMDB's next episode is in a later season */
   laterNext?: boolean;
+  /** The previous regular season's episode count (`previousSeasonCount`) */
+  previousCount?: number;
+  /** Every listed episode of the season has an air date */
+  allDated?: boolean;
 }>;
+
+type SeasonCount = Readonly<{ seasonNumber: number; episodeCount: number }>;
+
+/**
+ * The previous regular season's episode count; nothing for a first season
+ * (specials never count)
+ */
+export const previousSeasonCount = (
+  seasons: ReadonlyArray<SeasonCount>,
+  seasonNumber: number,
+): number | undefined => {
+  let previous: SeasonCount | undefined;
+  for (const season of seasons) {
+    const before =
+      season.seasonNumber > 0 && season.seasonNumber < seasonNumber;
+    if (before && season.seasonNumber > (previous?.seasonNumber ?? 0)) {
+      previous = season;
+    }
+  }
+  return previous?.episodeCount;
+};
+
+/**
+ * Listed in full and as long as the season before: TMDB lists a season
+ * whole when it's announced, so its last listed episode ends it. A
+ * mid-season mark says it pauses there instead.
+ */
+const matchesPrevious = (
+  episode: Readonly<{ episodeType?: string }>,
+  show: SeasonEnd,
+) =>
+  show.allDated === true &&
+  episode.episodeType !== 'mid-season' &&
+  (show.previousCount ?? 0) > 0 &&
+  show.previousCount === show.episodeCount;
 
 /**
  * Whether a season's last episode, on its day, says the season ends there:
  * TMDB marks it the finale, the show has Ended or was Canceled, TMDB's next
- * episode is in a later season, or the season (more than a premiere) came
- * out in one day. The binge day (`bingeDayOf`) reads the same signs ahead
- * of time.
+ * episode is in a later season, the season (more than a premiere) came
+ * out in one day, or it lists as many episodes as the season before, all
+ * dated. The binge day (`bingeDayOf`) reads the same signs ahead of time.
  */
 export const endsSeason = (
   episode: Readonly<{ airDate: string | null; episodeType?: string }>,
@@ -61,7 +100,8 @@ export const endsSeason = (
   show.laterNext === true ||
   (Boolean(show.premiere) &&
     (show.episodeCount ?? 0) >= ONE_DAY_MIN &&
-    episode.airDate?.slice(0, 10) === show.premiere);
+    episode.airDate?.slice(0, 10) === show.premiere) ||
+  matchesPrevious(episode, show);
 
 export type SeasonAiring = Readonly<{
   seasonNumber: number;
@@ -77,6 +117,8 @@ export type SeasonAiring = Readonly<{
   next: AiringEpisode | null;
   /** TMDB's show status (Returning Series, Ended, Canceled…) */
   status?: string;
+  /** The previous regular season's episode count (`previousSeasonCount`) */
+  previousCount?: number;
 }>;
 
 /**
@@ -144,9 +186,12 @@ export const allOutOf = (season: SeasonAiring, now: number): AllOut | null => {
   }
   const day = (latest.airDate ?? '').slice(0, 10);
   const signs = {
+    // every listed episode aired, so each has a date
+    allDated: season.airedCount >= season.episodeCount,
     episodeCount: season.episodeCount,
     laterNext: (next?.seasonNumber ?? 0) > season.seasonNumber,
     premiere: season.airDate,
+    previousCount: season.previousCount,
     status,
   };
   if (endsSeason(latest, signs)) {

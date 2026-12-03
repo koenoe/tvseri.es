@@ -267,17 +267,26 @@ describe('a season whose count trails its episodes', () => {
 });
 
 describe('the finale guard: a season is all out only with a sign', () => {
-  // TMDB lists 8 and all 8 aired, the last yesterday, nothing marked
-  const unmarked = facts({ lastEpisodeToAir: ep(2, 8, day(-1)) });
+  // S1 had 6 (so S2's 8 is no match for it); TMDB lists 8 and all 8 aired,
+  // the last yesterday, nothing marked
+  const seasons = [
+    { airDate: '2020-01-01', episodeCount: 6, seasonNumber: 1 },
+    { airDate: '2021-01-01', episodeCount: 8, seasonNumber: 2 },
+  ];
+  const unmarked = facts({
+    lastEpisodeToAir: ep(2, 8, day(-1)),
+    numberOfEpisodes: 14,
+    seasons,
+  });
 
   it('a listed count alone is no finale, no Almost done and no Season complete', () => {
     const oneLeft = state({
       facts: unmarked,
-      watched: watched([...range(1, 1, 8), ...range(2, 1, 7)]),
+      watched: watched([...range(1, 1, 6), ...range(2, 1, 7)]),
     });
     expect(buildUpNext([oneLeft])[0]).toMatchObject({ seasonFinale: false });
     expect(buildAlmostDone([oneLeft]).items).toEqual([]);
-    const behind = state({ facts: unmarked, watched: watched(range(1, 1, 8)) });
+    const behind = state({ facts: unmarked, watched: watched(range(1, 1, 6)) });
     expect(
       buildOutNow([behind], NOW).filter((row) => row.kind !== 'episode'),
     ).toEqual([]);
@@ -295,8 +304,12 @@ describe('the finale guard: a season is all out only with a sign', () => {
 
   it('three quiet weeks make it all out: Season complete from that day', () => {
     const quiet = state({
-      facts: facts({ lastEpisodeToAir: ep(2, 8, day(-21)) }),
-      watched: watched(range(1, 1, 8)),
+      facts: facts({
+        lastEpisodeToAir: ep(2, 8, day(-21)),
+        numberOfEpisodes: 14,
+        seasons,
+      }),
+      watched: watched(range(1, 1, 6)),
     });
     expect(buildOutNow([quiet], NOW)).toEqual([
       expect.objectContaining({
@@ -315,9 +328,26 @@ describe('the finale guard: a season is all out only with a sign', () => {
     const [running] = buildUpNext([
       state({
         facts: unmarked,
-        watched: watched([...range(1, 1, 8), ...range(2, 1, 5)]),
+        watched: watched([...range(1, 1, 6), ...range(2, 1, 5)]),
       }),
     ]);
     expect(running?.allOutSeasons).toEqual([]);
+  });
+
+  it('a season as long as the one before is all out on its last day: the finale and Season complete', () => {
+    const matched = facts({ lastEpisodeToAir: ep(2, 8, day(-1)) });
+    const oneLeft = state({
+      facts: matched,
+      watched: watched([...range(1, 1, 8), ...range(2, 1, 7)]),
+    });
+    expect(buildUpNext([oneLeft])[0]).toMatchObject({ seasonFinale: true });
+    const behind = state({ facts: matched, watched: watched(range(1, 1, 8)) });
+    expect(buildOutNow([behind], NOW)).toEqual([
+      expect.objectContaining({
+        airDate: day(-1),
+        kind: 'season-complete',
+        season: 2,
+      }),
+    ]);
   });
 });

@@ -16,7 +16,7 @@ describe('readBingeDays: one capped read of a request’s binge days', () => {
     }
     resetRequests();
     const reads = ids.map((id) => ({
-      facts: { id, status: 'Returning Series' },
+      facts: { id, seasons: [], status: 'Returning Series' },
       season: 1,
     }));
     const days = await readBingeDays(reads);

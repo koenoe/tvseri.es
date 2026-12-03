@@ -65,7 +65,11 @@ const partsOf = (
  */
 export const bingeDayOf = (
   episodes: ReadonlyArray<SeasonEpisode>,
-  show: Readonly<{ status: string }>,
+  show: Readonly<{
+    status: string;
+    /** The previous regular season's episode count (`previousSeasonCount`) */
+    previousCount?: number;
+  }>,
 ): BingeDay | null => {
   const count = episodes.length;
   const days = [
@@ -79,7 +83,14 @@ export const bingeDayOf = (
   const last = episodes.reduce((latest, episode) =>
     episode.episodeNumber > latest.episodeNumber ? episode : latest,
   );
-  const dated = Boolean(last.airDate) && endsSeason(last, show);
+  const dated =
+    Boolean(last.airDate) &&
+    endsSeason(last, {
+      allDated: !undated,
+      episodeCount: count,
+      previousCount: show.previousCount,
+      status: show.status,
+    });
   const parts = undated ? undefined : partsOf(episodes, days);
   return {
     count,

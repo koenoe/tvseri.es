@@ -56,21 +56,22 @@ const listed = () =>
     .map((item) => String(item.sk))
     .filter((sk) => sk.startsWith('LIST#'));
 
-const hideAndSkip = (show: number) =>
+const stopAndSkip = (show: number) =>
   updateSeriesPrefs(USER_ID, show, {
-    paused: 'hide',
+    paused: 'stop',
     skip: ['S01E01', 'S01E02'],
   });
 
 describe('recordMarks: what follows the write, per writer', () => {
   it.each<[Writer, { paused: string | null; placed: boolean }]>([
-    ['viewer', { paused: null, placed: true }],
-    ['restore', { paused: 'hide', placed: true }],
-    ['import', { paused: 'hide', placed: false }],
-    ['scrobble', { paused: null, placed: false }],
+    // new watching ends a stop as Keep; restoring history leaves it
+    ['viewer', { paused: 'keep', placed: true }],
+    ['restore', { paused: 'stop', placed: true }],
+    ['import', { paused: 'stop', placed: false }],
+    ['scrobble', { paused: 'keep', placed: false }],
   ])('%s', async (writer, expected) => {
     const show = newShow();
-    await hideAndSkip(show);
+    await stopAndSkip(show);
 
     const items = await recordMarks(USER_ID, [mark(show, 1), mark(show, 1)], {
       writer,
@@ -88,7 +89,7 @@ describe('recordMarks: what follows the write, per writer', () => {
 
   it('an import that reads its own skips clears only those', async () => {
     const show = newShow();
-    await hideAndSkip(show);
+    await stopAndSkip(show);
 
     await recordMarks(USER_ID, [mark(show, 1), mark(show, 2)], {
       unskipped: async () => new Map([[show, new Set(['S01E02'])]]),
@@ -237,7 +238,7 @@ describe('eraseMarks', () => {
       [1, 1],
       [1, 2],
     ]);
-    await hideAndSkip(show);
+    await stopAndSkip(show);
 
     expect(
       await eraseMarks(USER_ID, {
@@ -251,7 +252,7 @@ describe('eraseMarks', () => {
     expect(codes()).toEqual(['S0E1']);
     expect(listed()).toEqual([]);
     expect(await getSeriesPrefs(USER_ID, show)).toMatchObject({
-      paused: 'hide',
+      paused: 'stop',
       skipped: ['S01E01', 'S01E02'],
     });
     expect(await eraseMarks(USER_ID, { seriesId: 1 })).toBe(false);

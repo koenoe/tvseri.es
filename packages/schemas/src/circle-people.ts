@@ -9,7 +9,7 @@ import * as v from 'valibot';
 import type { LibraryOn } from './library-page';
 import type { SharedShow, TasteLevel } from './profile-page';
 
-/** What someone is watching now: their most recent In progress show they haven't hidden */
+/** What someone is watching now: their most recent In progress show they haven't stopped */
 export const WatchingNowSchema = v.object({
   seriesId: v.number(),
   slug: v.string(),
@@ -30,6 +30,7 @@ export const TASTE_LEVELS = [
 
 const SHARED_RELATIONS = [
   'both-favourite',
+  'both-stopped',
   'both-finished',
   'both-watching',
 ] as const satisfies ReadonlyArray<SharedShow['relation']>;
@@ -86,11 +87,12 @@ export const FollowIncludeSchema = v.picklist(['watching']);
 /**
  * What someone you follow does with one show, strongest first, each read
  * off one of their shelves (`LibraryOn`): one state per person, their
- * strongest. Watching leaves a show they hid out, as the profile's Watching
- * does. Stopped joins when its shelf exists.
+ * strongest. A heart wins over a stop (they loved it); a stop wins over
+ * finished (a caught-up stop) and over the watching it replaces.
  */
 export const SERIES_CIRCLE_STATES = [
   { shelf: 'favourite', state: 'favourite' },
+  { shelf: 'stopped', state: 'stopped' },
   { shelf: 'watching', state: 'watching' },
   { shelf: 'finished', state: 'finished' },
   { shelf: 'watchlist', state: 'wants' },
@@ -110,6 +112,11 @@ export const SeriesCirclePersonSchema = v.object({
   level: v.nullable(v.picklist(TASTE_LEVELS)),
   sharedCount: v.number(),
   state: v.picklist(SERIES_CIRCLE_STATE_ORDER),
+  /**
+   * A stop's season ("stopped after S1" at its last episode, "stopped in
+   * S2" mid-season); only on `stopped`, absent when its place is unknown
+   */
+  stopped: v.optional(v.object({ after: v.boolean(), season: v.number() })),
   username: v.string(),
 });
 

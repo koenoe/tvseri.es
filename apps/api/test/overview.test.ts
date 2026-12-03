@@ -138,7 +138,7 @@ const setup = () => {
     listItem('WATCHLIST', 4, 100),
     listItem('WATCHED', 5, 100),
     {
-      paused: 'hide',
+      paused: 'stop',
       pausedAt: 1,
       pk: `USER#${USER_ID}`,
       seriesId: 6,
@@ -503,7 +503,7 @@ describe('profile overview', () => {
     db.seed('Lists', [
       listItem('IN_PROGRESS', 8, 100),
       {
-        paused: 'hide',
+        paused: 'stop',
         pausedAt: 1,
         pk: `USER#${USER_ID}`,
         seriesId: 8,

@@ -14,7 +14,7 @@
   "ignoreWorkspaces": ["packages/typescript-config"],
   "workspaces": {
     "apps/api": {
-      "entry": ["src/index.ts", "src/lambdas/*.ts"]
+      "entry": ["src/index.ts", "src/lambdas/*.ts", "scripts/*.ts"]
     },
     "apps/auth": {
       "entry": ["src/index.ts", "e2e/harness/*.ts"]

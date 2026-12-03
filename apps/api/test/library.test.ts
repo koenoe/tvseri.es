@@ -38,6 +38,7 @@ const item = (
   title,
 });
 
+/** A stop as stored before Stopped existed (a Hide, no place): still a stop */
 const hide = (userId: string, id: number, pausedAt: number) => ({
   paused: 'hide',
   pausedAt,
@@ -48,7 +49,7 @@ const hide = (userId: string, id: number, pausedAt: number) => ({
 
 /**
  * The owner's library: 1 The Bear (watching), 2 Andor (finished, favourite),
- * 3 The White Lotus (watching), 4 Severance (watching, hidden), 5 11.22.63
+ * 3 The White Lotus (watching), 4 Severance (watching, stopped), 5 11.22.63
  * (finished, resuming soon), 6 A Man on the Inside and 7 Black Doves
  * (watchlist, same date), 8 Élite (watchlist), plus a parked watchlist copy
  * and a `keep` pref that change nothing.
@@ -70,8 +71,6 @@ const setup = () => {
     item(OWNER, 'WATCHLIST', 8, 100, 'Élite'),
     hide(OWNER, 4, 650),
     { ...hide(OWNER, 1, 10), paused: 'keep' },
-    // a finished show with an old Hide pref is not hidden
-    hide(OWNER, 2, 20),
     {
       item: { M: {} },
       parkedAt: 1,
@@ -107,7 +106,7 @@ const writesTo = (tables: ReadonlyArray<string>) =>
 const ids = (result: LibraryPage) => result.items.map((entry) => entry.id);
 
 describe('GET /user/:id/library (shelf counts)', () => {
-  it('counts every shelf for the owner, hidden for the owner only', async () => {
+  it('counts every shelf, the same for owner and visitor', async () => {
     setup();
     const response = await request(`/user/${OWNER}/library`, { as: OWNER });
     expect(response.status).toBe(200);
@@ -117,7 +116,7 @@ describe('GET /user/:id/library (shelf counts)', () => {
         all: 8,
         favourites: 2,
         finished: 2,
-        hidden: 1,
+        stopped: 1,
         watching: 2,
         watchlist: 3,
       },
@@ -128,7 +127,7 @@ describe('GET /user/:id/library (shelf counts)', () => {
       all: 8,
       favourites: 2,
       finished: 2,
-      hidden: null,
+      stopped: 1,
       watching: 2,
       watchlist: 3,
     });
@@ -160,10 +159,13 @@ describe('GET /user/:id/library (shelf counts)', () => {
 });
 
 describe('GET /user/:id/library/:shelf', () => {
-  it('shelves: hidden shows leave Watching, sit on Hidden and All, once', async () => {
+  it('shelves: stopped shows leave Watching, sit on Stopped and All, once', async () => {
     setup();
     expect(ids(await page('watching'))).toEqual([3, 1]);
-    expect(ids(await page('hidden'))).toEqual([4]);
+    const stopped = await page('stopped');
+    expect(ids(stopped)).toEqual([4]);
+    // stopped when it was (no place: nothing regular of it is watched)
+    expect(stopped.items[0]).toMatchObject({ addedAt: 650, stoppedAt: null });
     const all = await page('all');
     expect(ids(all)).toEqual([3, 4, 1, 2, 5, 6, 7, 8]);
     expect(all.total).toBe(8);
@@ -173,11 +175,10 @@ describe('GET /user/:id/library/:shelf', () => {
     expect(severance.on).toEqual({
       favourite: false,
       finished: false,
-      hidden: true,
+      stopped: true,
       watching: false,
       watchlist: false,
     });
-    expect(severance.hiddenAt).toBe(650);
   });
 
   it('says "Seen, no date" for a finished show marked without dates', async () => {
@@ -225,14 +226,15 @@ describe('GET /user/:id/library/:shelf', () => {
     ).toBe(404);
   });
 
-  it('a visitor never sees Hidden', async () => {
+  it('a visitor sees Stopped as the owner does', async () => {
     setup();
-    expect((await shelf('hidden', VISITOR)).status).toBe(403);
+    expect(ids(await page('stopped', VISITOR))).toEqual([4]);
     const all = await page('all', VISITOR);
     const severance = all.items.find((entry) => entry.id === 4)!;
-    expect(severance.on.hidden).toBe(false);
-    expect(severance.hiddenAt).toBeNull();
+    expect(severance.on.stopped).toBe(true);
     expect(ids(await page('watching', VISITOR))).toEqual([3, 1]);
+    // the old Hidden shelf is gone
+    expect((await shelf('hidden', VISITOR)).status).toBe(404);
   });
 
   it('sorts each shelf (ties by id)', async () => {
@@ -242,7 +244,7 @@ describe('GET /user/:id/library/:shelf', () => {
     expect(ids(await page('watchlist?sort=oldest'))).toEqual([8, 6, 7]);
     expect(ids(await page('finished'))).toEqual([2, 5]);
     expect(ids(await page('favourites'))).toEqual([1, 2]);
-    expect(ids(await page('hidden?sort=az'))).toEqual([4]);
+    expect(ids(await page('stopped?sort=az'))).toEqual([4]);
   });
 
   it('finds by title prefix, with or without the article', async () => {
@@ -302,10 +304,17 @@ describe('GET /user/:id/library/:shelf', () => {
     ]);
     const all = await page('all', VISITOR);
     const taste = computeTaste(
-      { favorites: [1], inProgress: [3], watched: [2], watchlist: [6] },
+      {
+        favorites: [1],
+        inProgress: [3],
+        stopped: [],
+        watched: [2],
+        watchlist: [6],
+      },
       {
         favorites: [1, 2],
         inProgress: [1, 3, 4],
+        stopped: [4],
         watched: [2, 5],
         watchlist: [6, 7, 8],
       },
@@ -681,8 +690,9 @@ describe('the heavy library', () => {
     // Finished draws no progress; one small Watched query per show for "Seen, no date"
     expect(finished.report.commands.QueryCommand).toBeLessThanOrEqual(2 + 24);
     expect(finished.report.totalRru).toBeLessThanOrEqual(80);
-    // a visitor adds one keys-only Query of their own partition
-    expect(visitor.report.commands.QueryCommand).toBeLessThanOrEqual(3 + 24);
+    // a visitor adds two small Queries of their own partition: the list
+    // keys and the prefs rows (their stops, for You both)
+    expect(visitor.report.commands.QueryCommand).toBeLessThanOrEqual(4 + 24);
     // Most left reads every watching show's progress (48 here)
     expect(left.report.commands.QueryCommand).toBeLessThanOrEqual(2 + 48);
     expect(left.report.totalRru).toBeLessThanOrEqual(120);

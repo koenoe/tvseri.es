@@ -16,7 +16,7 @@ import { getCircle } from '@/lib/circle';
 import { getCirclePeople } from '@/lib/circlePeople';
 import { readCircleSnapshot } from '@/lib/circleSnapshot';
 import { getLibraryIds } from '@/lib/db/list';
-import { readPromptDoneIds } from '@/lib/db/prefs';
+import { readPrefIds } from '@/lib/db/prefs';
 import {
   clearDeletionRequested,
   markDeletionRequested,
@@ -53,16 +53,18 @@ app.get('/', async (c) => {
 // The viewer's show ids per list: one call for labels and `+` states. With
 // `started` (a regular episode watched or skipped, or the prompt answered),
 // so the page can hide "Seen it before?" before the first paint, not only
-// for listed shows.
+// for listed shows, and `stopped` ("You both stopped it").
 app.get('/library-ids', async (c) => {
   const { user } = c.get('auth');
-  const [library, watched, done] = await Promise.all([
+  const [library, watched, prefIds] = await Promise.all([
     getLibraryIds(user.id),
     readStartedIds(user.id),
-    readPromptDoneIds(user.id),
+    readPrefIds(user.id),
   ]);
-  const started = [...new Set([...watched, ...done])].sort((a, b) => a - b);
-  return c.json({ ...library, started });
+  const started = [...new Set([...watched, ...prefIds.promptDone])].sort(
+    (a, b) => a - b,
+  );
+  return c.json({ ...library, started, stopped: prefIds.stopped });
 });
 
 // The viewer's relationship with each asked show (the "+ Watchlist / Seen

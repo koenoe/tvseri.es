@@ -5,12 +5,13 @@ import { circleStateOf } from './entry';
 const NONE = {
   favourite: false,
   finished: false,
+  stopped: false,
   watching: false,
   watchlist: false,
 };
 
 describe('circleStateOf', () => {
-  it('is the strongest state: favourite, then watching, finished, wants', () => {
+  it('is the strongest state: favourite, then stopped, watching, finished, wants', () => {
     expect(
       circleStateOf({
         ...NONE,
@@ -19,6 +20,13 @@ describe('circleStateOf', () => {
         watchlist: true,
       }),
     ).toBe('favourite');
+    // a heart wins over a stop; a stop over the finish it caught up to
+    expect(circleStateOf({ ...NONE, favourite: true, stopped: true })).toBe(
+      'favourite',
+    );
+    expect(circleStateOf({ ...NONE, finished: true, stopped: true })).toBe(
+      'stopped',
+    );
     expect(circleStateOf({ ...NONE, finished: true, watching: true })).toBe(
       'watching',
     );

@@ -9,10 +9,11 @@ import {
   episodeCode,
   type PausedChoice,
   type SeriesPrefs,
+  type StoppedAt,
   type UpdateSeriesPrefs,
   type WatchedItem,
 } from '@tvseri.es/schemas';
-import { endsWait } from '@tvseri.es/utils';
+import { endsWait, isStopped } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { batchGet } from '../batch';
@@ -35,10 +36,12 @@ export const prefsKey = (userId: string, seriesId: number) => ({
 type StoredPrefs = Readonly<{
   firstTrackingAnsweredAt?: number;
   neverAskBefore?: boolean;
-  paused?: PausedChoice;
+  /** `'hide'` on rows from before Stopped: a stop (`isStopped`) */
+  paused?: PausedChoice | 'hide';
   pausedAt?: number;
   seriesId?: number;
   skipped?: ReadonlySet<string>;
+  stoppedAt?: StoppedAt;
   waitAt?: number;
   waitSeason?: number;
   waitUntil?: string;
@@ -51,6 +54,7 @@ export const EMPTY_PREFS: SeriesPrefs = {
   paused: null,
   pausedAt: null,
   skipped: [],
+  stoppedAt: null,
   waitSeason: null,
 };
 
@@ -59,9 +63,15 @@ export const toSeriesPrefs = (stored: StoredPrefs | undefined): SeriesPrefs =>
     ? {
         firstTrackingAnsweredAt: stored.firstTrackingAnsweredAt ?? null,
         neverAskBefore: stored.neverAskBefore === true,
-        paused: stored.paused ?? null,
+        // a hide stored before Stopped reads as the stop it is
+        paused: isStopped(stored)
+          ? 'stop'
+          : stored.paused === 'keep'
+            ? 'keep'
+            : null,
         pausedAt: stored.pausedAt ?? null,
         skipped: [...(stored.skipped ?? [])].sort() as EpisodeCode[],
+        stoppedAt: stored.stoppedAt ?? null,
         waitSeason:
           stored.waitSeason === undefined
             ? null
@@ -93,11 +103,13 @@ export const getSeriesPrefs = async (
 
 /**
  * A prefs change as stored: the route dates the wait (`waitSeason`) from the
- * season's episodes
+ * season's episodes, and places a stop (`stoppedAt`, null with nothing
+ * regular watched) from the watched items
  */
 export type PrefsUpdate = Omit<UpdateSeriesPrefs, 'waitSeason'> &
   Readonly<{
     waitSeason?: Readonly<{ season: number; until: string | null }> | null;
+    stoppedAt?: StoppedAt | null;
   }>;
 
 type Expression = Readonly<{
@@ -135,11 +147,23 @@ const buildUpdate = (
     remove.push('neverAskBefore');
   }
 
+  // `stoppedAt` outlives the stop (a stop at the same place keeps its date),
+  // so ending one never removes it
   if (update.paused) {
     set.push('paused = :paused', 'pausedAt = :now');
     values[':paused'] = update.paused;
   } else if (update.paused === null) {
     remove.push('paused', 'pausedAt');
+  }
+  if (update.paused === 'stop') {
+    if (update.stoppedAt) {
+      set.push('stoppedAt = :stoppedAt');
+      values[':stoppedAt'] = update.stoppedAt;
+    } else {
+      remove.push('stoppedAt');
+    }
+    // a stopped show waits for nothing
+    remove.push(...WAIT_ATTRIBUTES);
   }
 
   if (update.waitSeason) {
@@ -292,19 +316,26 @@ export const clearSkippedCodes = async (
 };
 
 /**
- * Watching a show again brings it back from Hide (only Hide: Keep asks
- * again on its own after new watching). Only a record that is hidden: any
- * other show costs one failed conditional write and creates nothing.
+ * Watching a stopped show again ends the stop as Keep, so Paused asks only
+ * after more watching; its place stays (`stoppedAt`), so Undo of that mark
+ * stops it at the same place and month. Only a record that is stopped (a
+ * hide from before Stopped too, `isStopped`): any other show costs one
+ * failed conditional write and creates nothing.
  */
-const unhideSeries = async (userId: string, seriesId: number) => {
+const endStop = async (userId: string, seriesId: number) => {
   try {
     await client.send(
       new UpdateItemCommand({
-        ConditionExpression: 'paused = :hide',
-        ExpressionAttributeValues: marshall({ ':hide': 'hide' }),
+        ConditionExpression: 'paused IN (:stop, :hide)',
+        ExpressionAttributeValues: marshall({
+          ':hide': 'hide',
+          ':keep': 'keep',
+          ':now': Date.now(),
+          ':stop': 'stop',
+        }),
         Key: marshall(prefsKey(userId, seriesId)),
         TableName: Resource.Lists.name,
-        UpdateExpression: 'REMOVE paused, pausedAt',
+        UpdateExpression: 'SET paused = :keep, pausedAt = :now',
       }),
     );
   } catch (error) {
@@ -390,17 +421,17 @@ export const endWaits = async (items: ReadonlyArray<WatchedMark>) => {
 
 /**
  * The prefs side of new watching (a user's mark, a Plex scrobble): the
- * episodes are un-skipped, and a hidden show with a regular episode among
- * them comes back. Imports and Undo putting marks back only un-skip
- * (`clearSkipped`): they restore history, they are no new watching. A
- * special alone doesn't unhide a show. Which writers end waits is the
- * watch log's `RULES` (`endWaits`).
+ * episodes are un-skipped, and a stopped show with a regular episode among
+ * them is watched again (`endStop`). Imports and Undo putting marks back
+ * only un-skip (`clearSkipped`): they restore history, they are no new
+ * watching. A special alone doesn't end a stop. Which writers end waits is
+ * the watch log's `RULES` (`endWaits`).
  */
 export const afterWatching = async (items: ReadonlyArray<MarkedItem>) => {
   await Promise.all([
     clearSkipped(items),
     ...bySeries(items.filter((item) => item.seasonNumber > 0)).map((group) =>
-      unhideSeries(group.userId, group.seriesId),
+      endStop(group.userId, group.seriesId),
     ),
   ]);
 };
@@ -521,16 +552,24 @@ export const getSeriesPrefsChangedSince = async (
 };
 
 /**
- * The shows whose "Seen it before?" is done without a regular episode
- * watched: one skipped (all of a show can be skipped, none watched), or the
- * prompt answered (Not now too, on any device). With the watched shows
- * (`readStartedIds`) they make `/me/library-ids`' `started`, so the page
- * hides the prompt before its first paint. One Query of the user's prefs
- * rows, which are small and few.
+ * Two id sets off the user's prefs rows, in one Query (they are small and
+ * few), each sorted:
+ * - `promptDone`: the shows whose "Seen it before?" is done without a
+ *   regular episode watched: one skipped (all of a show can be skipped,
+ *   none watched), or the prompt answered (Not now too, on any device).
+ *   With the watched shows (`readStartedIds`) they make `/me/library-ids`'
+ *   `started`, so the page hides the prompt before its first paint.
+ * - `stopped`: the shows they stopped (`isStopped`, hides from before
+ *   Stopped too), for the taste match and the relation pills.
  */
-export const readPromptDoneIds = async (
+export const readPrefIds = async (
   userId: string,
-): Promise<ReadonlyArray<number>> => {
+): Promise<
+  Readonly<{
+    promptDone: ReadonlyArray<number>;
+    stopped: ReadonlyArray<number>;
+  }>
+> => {
   const items = await queryAll<StoredPrefs & Readonly<{ sk: string }>>({
     ExpressionAttributeValues: marshall({
       ':pk': userPk(userId),
@@ -539,18 +578,21 @@ export const readPromptDoneIds = async (
     KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
     TableName: Resource.Lists.name,
   });
-  const ids: number[] = [];
+  const promptDone: number[] = [];
+  const stopped: number[] = [];
   for (const item of items) {
     const seriesId = parsePrefSk(item.sk);
+    if (seriesId === null) continue;
     const skippedRegular = [...(item.skipped ?? [])].some(
       (code) => !code.startsWith('S00'),
     );
-    if (
-      seriesId !== null &&
-      (skippedRegular || item.firstTrackingAnsweredAt !== undefined)
-    ) {
-      ids.push(seriesId);
+    if (skippedRegular || item.firstTrackingAnsweredAt !== undefined) {
+      promptDone.push(seriesId);
+    }
+    if (isStopped(item)) {
+      stopped.push(seriesId);
     }
   }
-  return ids;
+  const byId = (a: number, b: number) => a - b;
+  return { promptDone: promptDone.sort(byId), stopped: stopped.sort(byId) };
 };

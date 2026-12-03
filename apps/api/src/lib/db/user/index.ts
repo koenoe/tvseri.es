@@ -448,3 +448,31 @@ export const markGetStartedDone = async (
     throw error;
   }
 };
+
+/**
+ * Stamps the member's first stop (`stoppedNoticeAt`), so its toast says once
+ * who sees Stopped. Never rewrites the item. Whether this call stamped it.
+ */
+export const markStoppedNotice = async (
+  userId: string,
+  now: number,
+): Promise<boolean> => {
+  try {
+    await client.send(
+      new UpdateItemCommand({
+        ConditionExpression:
+          'attribute_exists(pk) AND attribute_not_exists(stoppedNoticeAt)',
+        ExpressionAttributeValues: marshall({ ':now': now }),
+        Key: marshall({ pk: userKey(userId) }),
+        TableName: Resource.Users.name,
+        UpdateExpression: 'SET stoppedNoticeAt = :now',
+      }),
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) {
+      return false;
+    }
+    throw error;
+  }
+};

@@ -1,10 +1,10 @@
 import {
   type LibraryCounts,
-  type LibraryIds,
   type LibraryOn,
   type LibraryShelf,
   SERIES_CIRCLE_STATES,
   type SeriesCircleState,
+  type TasteIds,
   type WatchingNow,
 } from '@tvseri.es/schemas';
 
@@ -25,20 +25,20 @@ export type LibraryEntry = Readonly<{
   finishedAt: number | null;
   /** IN_PROGRESS `createdAt`: the show's latest watch */
   activeAt: number | null;
-  /** prefs `pausedAt` when `paused` is `hide` and the show is In progress */
-  hiddenAt: number | null;
+  /**
+   * When the show was stopped (`stoppedAtOf`'s date, else prefs `pausedAt`)
+   * while it is (`isStopped`), whatever list holds it; null otherwise
+   */
+  stoppedAt: number | null;
 }>;
 
-type Owner = Readonly<{ owner: boolean }>;
-
 const isWatching = (entry: LibraryEntry) =>
-  entry.activeAt !== null && entry.hiddenAt === null;
+  entry.activeAt !== null && entry.stoppedAt === null;
 
-/** Whether the show sits on the shelf. Hidden is the owner's only; Watching leaves hidden shows out for everyone */
+/** Whether the show sits on the shelf, for owner and visitors alike. Watching leaves stopped shows out */
 export const isOnShelf = (
   entry: LibraryEntry,
   shelf: LibraryShelf,
-  { owner }: Owner,
 ): boolean => {
   switch (shelf) {
     case 'watching':
@@ -51,8 +51,8 @@ export const isOnShelf = (
       return entry.favouriteAt !== null;
     case 'all':
       return true;
-    case 'hidden':
-      return owner && entry.hiddenAt !== null;
+    case 'stopped':
+      return entry.stoppedAt !== null;
   }
 };
 
@@ -63,7 +63,7 @@ const latestDate = (entry: LibraryEntry): number =>
     entry.watchlistAt ?? 0,
     entry.favouriteAt ?? 0,
     entry.finishedAt ?? 0,
-    entry.hiddenAt ?? 0,
+    entry.stoppedAt ?? 0,
   );
 
 /** The shelf's own date for a show on it (the tile's `addedAt`, the date sorts' key) */
@@ -77,21 +77,18 @@ export const shelfDate = (entry: LibraryEntry, shelf: LibraryShelf): number => {
       return entry.finishedAt ?? 0;
     case 'favourites':
       return entry.favouriteAt ?? 0;
-    case 'hidden':
-      return entry.hiddenAt ?? 0;
+    case 'stopped':
+      return entry.stoppedAt ?? 0;
     case 'all':
       return latestDate(entry);
   }
 };
 
-/** Which shelves a show sits on, as the tiles draw it (a visitor never sees `hidden`) */
-export const shelvesOf = (
-  entry: LibraryEntry,
-  { owner }: Owner,
-): LibraryOn => ({
+/** Which shelves a show sits on, as the tiles draw it */
+export const shelvesOf = (entry: LibraryEntry): LibraryOn => ({
   favourite: entry.favouriteAt !== null,
   finished: entry.finishedAt !== null,
-  hidden: owner && entry.hiddenAt !== null,
+  stopped: entry.stoppedAt !== null,
   watching: isWatching(entry),
   watchlist: entry.watchlistAt !== null,
 });
@@ -99,38 +96,35 @@ export const shelvesOf = (
 /**
  * What a followed person does with a show, as the show page's Your circle
  * names it: their strongest shelf of the states' own order
- * (`SERIES_CIRCLE_STATES`), null on none. Watching leaves a hidden show out
- * (`shelvesOf` for a visitor).
+ * (`SERIES_CIRCLE_STATES`), null on none. Watching leaves a stopped show
+ * out (`shelvesOf`).
  */
-export const circleStateOf = (
-  on: Pick<LibraryOn, 'favourite' | 'finished' | 'watching' | 'watchlist'>,
-): SeriesCircleState | null =>
+export const circleStateOf = (on: LibraryOn): SeriesCircleState | null =>
   SERIES_CIRCLE_STATES.find(({ shelf }) => on[shelf])?.state ?? null;
 
-/** Every shelf's count; `hidden` is null for a visitor. All counts each show once */
+/** Every shelf's count. All counts each show once */
 export const shelfCounts = (
   entries: ReadonlyArray<LibraryEntry>,
-  { owner }: Owner,
 ): LibraryCounts => {
   const count = (shelf: LibraryShelf) =>
-    entries.filter((entry) => isOnShelf(entry, shelf, { owner })).length;
+    entries.filter((entry) => isOnShelf(entry, shelf)).length;
   return {
     all: entries.length,
     favourites: count('favourites'),
     finished: count('finished'),
-    hidden: owner ? count('hidden') : null,
+    stopped: count('stopped'),
     watching: count('watching'),
     watchlist: count('watchlist'),
   };
 };
 
 /**
- * The show ids per list, as `getLibraryIds` reads them (hidden shows are
- * still in progress): what the taste match compares.
+ * The show ids per list, as `getLibraryIds` reads them (stopped shows are
+ * still in progress, and in `stopped` too): what the taste match compares.
  */
 export const toLibraryIds = (
   entries: ReadonlyArray<LibraryEntry>,
-): LibraryIds => {
+): TasteIds => {
   const ids = (date: (entry: LibraryEntry) => number | null) =>
     entries
       .filter((entry) => date(entry) !== null)
@@ -139,12 +133,13 @@ export const toLibraryIds = (
   return {
     favorites: ids((entry) => entry.favouriteAt),
     inProgress: ids((entry) => entry.activeAt),
+    stopped: ids((entry) => entry.stoppedAt),
     watched: ids((entry) => entry.finishedAt),
     watchlist: ids((entry) => entry.watchlistAt),
   };
 };
 
-/** What someone is watching now: their latest In progress show they haven't hidden */
+/** What someone is watching now: their latest In progress show they haven't stopped */
 export const watchingNow = (
   entries: ReadonlyArray<LibraryEntry>,
 ): WatchingNow | null => {

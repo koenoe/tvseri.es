@@ -45,7 +45,7 @@ describe('Wait for the full season', () => {
     binge: BINGE,
   });
 
-  it('leaves Up next, Catching up and Out now’s episode rows, like Hide', () => {
+  it('leaves Up next, Catching up and Out now’s episode rows, like Stopped', () => {
     const notWaiting = state({ facts: airing, watched: onS3 });
     expect(buildUpNext([notWaiting])).toHaveLength(1);
     expect(buildCatchingUp([notWaiting], NOW)).toHaveLength(1);
@@ -196,7 +196,7 @@ describe('Wait for the full season', () => {
     const hidden = {
       ...waitingState(),
       binge: { count: 10, date: day(40) },
-      paused: 'hide' as const,
+      paused: 'stop' as const,
     };
     expect(
       buildHeldLater([{ onWatchlist: false, state: hidden }], NOW),

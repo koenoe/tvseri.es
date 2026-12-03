@@ -30,7 +30,7 @@ export type ShelfQuery = Readonly<{
   shelf: LibraryShelf;
   /** One of the shelf's sorts (`LIBRARY_SORTS`) */
   sort: LibrarySort;
-  /** The viewer is the library's owner (Hidden, filters) */
+  /** The viewer is the library's owner (no visitor filters) */
   owner: boolean;
   /** Find: a title prefix */
   q?: string;
@@ -165,12 +165,14 @@ const viewerSets = (viewer: LibraryIds) => ({
     ...viewer.favorites,
     ...viewer.watchlist,
   ]),
+  favorites: new Set(viewer.favorites),
   // The taste match's notion of shared: the watchlist alone is not shared
   shared: new Set([
     ...viewer.watched,
     ...viewer.inProgress,
     ...viewer.favorites,
   ]),
+  stopped: new Set(viewer.stopped ?? []),
 });
 
 const filterOf = (
@@ -179,7 +181,12 @@ const filterOf = (
 ) =>
   filter === 'new'
     ? (entry: LibraryEntry) => !sets.any.has(entry.id)
-    : (entry: LibraryEntry) => sets.shared.has(entry.id);
+    : // as the match's `relationOf`: a heart they share wins over a stop,
+      // and a stop only one of them made is no agreement
+      (entry: LibraryEntry) =>
+        sets.shared.has(entry.id) &&
+        ((entry.favouriteAt !== null && sets.favorites.has(entry.id)) ||
+          (entry.stoppedAt !== null) === sets.stopped.has(entry.id));
 
 /**
  * One page of a shelf, in memory, from the owner's whole library: shelf →
@@ -195,10 +202,7 @@ export const queryShelf = (
   if (!isLibrarySortOf(query.shelf, query.sort)) {
     throw new LibraryQueryError(`${query.shelf} has no sort ${query.sort}`);
   }
-  const owner = { owner: query.owner };
-  const onShelf = entries.filter((entry) =>
-    isOnShelf(entry, query.shelf, owner),
-  );
+  const onShelf = entries.filter((entry) => isOnShelf(entry, query.shelf));
 
   const sets = query.viewer && !query.owner ? viewerSets(query.viewer) : null;
   const filters = sets

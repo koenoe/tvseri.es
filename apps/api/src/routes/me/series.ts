@@ -1,11 +1,19 @@
 import { vValidator } from '@hono/valibot-validator';
-import { UpdateSeriesPrefsSchema } from '@tvseri.es/schemas';
+import {
+  episodeCode,
+  type StoppedAt,
+  type UpdatedSeriesPrefs,
+  UpdateSeriesPrefsSchema,
+} from '@tvseri.es/schemas';
+import { lastWatchOf } from '@tvseri.es/utils';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
 import { readBingeDay } from '@/lib/bingeDay';
 import { getSeriesStatus } from '@/lib/db/list';
 import { getSeriesPrefs, updateSeriesPrefs } from '@/lib/db/prefs';
+import { markStoppedNotice } from '@/lib/db/user';
+import { getSeriesWatchSummary } from '@/lib/db/watched';
 import { syncListsForSkips } from '@/lib/listSync';
 import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
 import { getSeriesCircle } from '@/lib/seriesCircle';
@@ -57,6 +65,31 @@ const datedWait = async (seriesId: number, season: number) => {
   return { season, until: binge?.date ?? null };
 };
 
+/**
+ * Where a stop is: the last regular episode watched (`lastWatchOf`), dated
+ * now, or the date of the place stored when it is the same (a stop undone
+ * and pressed again, or a stop after Watching again with nothing new);
+ * null with nothing regular watched. Read consistently: a mark made just
+ * before counts.
+ */
+const placeStop = async (
+  userId: string,
+  seriesId: number,
+): Promise<StoppedAt | null> => {
+  const [prefs, watched] = await Promise.all([
+    getSeriesPrefs(userId, seriesId, { consistent: true }),
+    getSeriesWatchSummary({ tvSeriesId: seriesId, userId }),
+  ]);
+  const last = lastWatchOf(watched.items);
+  if (!last) {
+    return null;
+  }
+  const code = episodeCode(last);
+  return prefs.stoppedAt?.code === code
+    ? prefs.stoppedAt
+    : { at: Date.now(), code };
+};
+
 app.patch(
   '/:id/prefs',
   vValidator('param', IdParamSchema),
@@ -72,24 +105,33 @@ app.patch(
     // Skips are checked against TMDB's episode lists like watched marks: an
     // episode it doesn't list is dropped. Unskips never are, so a stale
     // code can go.
-    const [skip, waitSeason] = await Promise.all([
+    const stops = rest.paused === 'stop';
+    const [skip, waitSeason, stoppedAt] = await Promise.all([
       requested ? listedEpisodeCodes(id, requested) : [],
       typeof season === 'number' ? datedWait(id, season) : season,
+      stops ? placeStop(user.id, id) : undefined,
     ]);
     const update = {
       ...rest,
       ...(skip.length > 0 && { skip }),
       ...(waitSeason !== undefined && { waitSeason }),
+      ...(stoppedAt !== undefined && { stoppedAt }),
     };
     if (Object.keys(update).length === 0) {
       return c.json(await getSeriesPrefs(user.id, id));
     }
-    const prefs = await updateSeriesPrefs(user.id, id, update);
+    const [prefs, firstStop] = await Promise.all([
+      updateSeriesPrefs(user.id, id, update),
+      stops ? markStoppedNotice(user.id, Date.now()) : false,
+    ]);
     // A skipped episode counts as done for Finished
     if (update.skip || update.unskip) {
       await syncListsForSkips(user.id, [id]);
     }
-    return c.json(prefs);
+    const body: UpdatedSeriesPrefs = firstStop
+      ? { ...prefs, firstStop }
+      : prefs;
+    return c.json(body);
   },
 );
 

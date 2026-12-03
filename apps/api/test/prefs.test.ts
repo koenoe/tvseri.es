@@ -47,6 +47,7 @@ const EMPTY = {
   paused: null,
   pausedAt: null,
   skipped: [],
+  stoppedAt: null,
   waitSeason: null,
 };
 
@@ -251,6 +252,13 @@ describe('per-show prefs', () => {
     expect((await patch({ skip: ['E5'] })).status).toBe(400);
     expect((await patch({})).status).toBe(400);
     expect((await patch({ paused: 'later' })).status).toBe(400);
+    // Hide is gone: a stop is the one way out
+    expect((await patch({ paused: 'hide' })).status).toBe(400);
+    // the API records where, never the client
+    expect(
+      (await patch({ paused: 'stop', stoppedAt: { at: 1, code: 'S01E01' } }))
+        .status,
+    ).toBe(400);
     expect((await patch({ skip: ['S01E01'], unskip: ['S1E1'] })).status).toBe(
       400,
     );
@@ -387,7 +395,7 @@ describe('per-show prefs', () => {
 
   it('never shows up in list reads', async () => {
     setup();
-    await patch({ paused: 'hide', skip: ['S01E01'] });
+    await patch({ paused: 'stop', skip: ['S01E01'] });
     for (const list of ['favorites', 'in_progress', 'watched', 'watchlist']) {
       const items = await request(`/user/${USER_ID}/list/${list}`, {
         as: USER_ID,
@@ -400,7 +408,7 @@ describe('per-show prefs', () => {
     }
   });
 
-  it('Hide and Unhide: only the prefs item changes, the Library follows', async () => {
+  it('Stopped and Watching again: only the prefs item changes, the Library follows', async () => {
     setup();
     db.seed('Lists', [
       listItem(USER_ID, 'IN_PROGRESS', SHOW, 500),
@@ -408,46 +416,136 @@ describe('per-show prefs', () => {
     ]);
     // In progress as the lists have it: a skip places the show by its
     // watched episodes
-    seedWatched(USER_ID, SHOW, [[1, 1]]);
-    await patch({ skip: ['S01E02'] });
+    seedWatched(USER_ID, SHOW, [
+      [1, 1],
+      [1, 2],
+    ]);
+    await patch({ skip: ['S01E03'] });
     const listsBefore = db
       .dump('Lists')
       .filter((item) => String(item.sk).startsWith('LIST#'));
 
-    const hidden = (await (await patch({ paused: 'hide' })).json()) as {
+    const before = Date.now();
+    const stopped = (await (await patch({ paused: 'stop' })).json()) as {
       paused: string;
-      pausedAt: number;
       skipped: string[];
+      stoppedAt: { at: number; code: string };
     };
-    expect(hidden.paused).toBe('hide');
-    expect(hidden.skipped).toEqual(['S01E02']);
-    const library = async (shelf: string) =>
-      (
-        (await (
-          await request(`/user/${USER_ID}/library/${shelf}`, { as: USER_ID })
-        ).json()) as { items: Array<{ id: number; hiddenAt: number | null }> }
-      ).items;
+    // where: the last regular episode watched; when: the press
+    expect(stopped).toMatchObject({
+      paused: 'stop',
+      skipped: ['S01E03'],
+      stoppedAt: { code: 'S01E02' },
+    });
+    expect(stopped.stoppedAt.at).toBeGreaterThanOrEqual(before);
     expect(await library('watching')).toEqual([]);
-    expect(await library('hidden')).toEqual([
-      expect.objectContaining({ hiddenAt: hidden.pausedAt, id: SHOW }),
+    expect(await library('stopped')).toEqual([
+      expect.objectContaining({
+        id: SHOW,
+        on: expect.objectContaining({ favourite: true, stopped: true }),
+        stoppedAt: stopped.stoppedAt,
+      }),
     ]);
 
-    // Unhide removes `paused` and `pausedAt`, keeps the skips
-    expect(await (await patch({ paused: null })).json()).toEqual({
-      ...EMPTY,
-      skipped: ['S01E02'],
+    // Watching again is Keep; the place stays for a stop at the same spot
+    expect(await (await patch({ paused: 'keep' })).json()).toMatchObject({
+      paused: 'keep',
+      skipped: ['S01E03'],
+      stoppedAt: stopped.stoppedAt,
     });
     expect((await library('watching')).map((item) => item.id)).toEqual([SHOW]);
-    expect(await library('hidden')).toEqual([]);
+    expect(await library('stopped')).toEqual([]);
 
     // the list items were never touched
     expect(
       db.dump('Lists').filter((item) => String(item.sk).startsWith('LIST#')),
     ).toEqual(listsBefore);
   });
+
+  it('a stop at the same place keeps its date; a new place is dated anew', async () => {
+    setup();
+    seedWatched(USER_ID, SHOW, [[1, 1]]);
+    const first = (await (await patch({ paused: 'stop' })).json()) as {
+      stoppedAt: { at: number; code: string };
+    };
+    await patch({ paused: null });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(await (await patch({ paused: 'stop' })).json()).toMatchObject({
+      stoppedAt: first.stoppedAt,
+    });
+
+    await markEpisode({ episode: 2, show: SHOW });
+    const moved = (await (await patch({ paused: 'stop' })).json()) as {
+      stoppedAt: { at: number; code: string };
+    };
+    expect(moved.stoppedAt.code).toBe('S01E02');
+    expect(moved.stoppedAt.at).toBeGreaterThan(first.stoppedAt.at);
+  });
+
+  it('a stop with nothing regular watched has no place', async () => {
+    setup();
+    seedWatched(USER_ID, SHOW, [[0, 1]]);
+    expect(await (await patch({ paused: 'stop' })).json()).toMatchObject({
+      paused: 'stop',
+      stoppedAt: null,
+    });
+  });
+
+  it('a stop says once per account that members see it', async () => {
+    setup();
+    seedWatched(USER_ID, SHOW, [[1, 1]]);
+    expect(await (await patch({ paused: 'stop' })).json()).toMatchObject({
+      firstStop: true,
+    });
+    await patch({ paused: null });
+    expect(await (await patch({ paused: 'stop' })).json()).not.toHaveProperty(
+      'firstStop',
+    );
+    // and only a stop: Keep never says it
+    expect(await (await patch({ paused: 'keep' })).json()).not.toHaveProperty(
+      'firstStop',
+    );
+  });
+
+  it('a hide stored before Stopped reads as a stop', async () => {
+    setup();
+    db.seed('Lists', [
+      listItem(USER_ID, 'IN_PROGRESS', SHOW, 500),
+      {
+        paused: 'hide',
+        pausedAt: Date.UTC(2026, 0, 2),
+        pk: `USER#${USER_ID}`,
+        seriesId: SHOW,
+        sk: `PREF#SERIES#${SHOW}`,
+      },
+    ]);
+    seedWatched(USER_ID, SHOW, [[1, 2]], '2025-06-14T20:00:00Z');
+    expect(await prefs()).toMatchObject({ paused: 'stop', stoppedAt: null });
+    // its place and month from its last watch
+    expect(await library('stopped')).toEqual([
+      expect.objectContaining({
+        id: SHOW,
+        stoppedAt: { at: Date.parse('2025-06-14T20:00:00Z'), code: 'S01E02' },
+      }),
+    ]);
+    expect(await library('watching')).toEqual([]);
+  });
 });
 
-describe('a mark brings a hidden show back', () => {
+const library = async (shelf: string) =>
+  (
+    (await (
+      await request(`/user/${USER_ID}/library/${shelf}`, { as: USER_ID })
+    ).json()) as {
+      items: Array<{
+        id: number;
+        on: Record<string, boolean>;
+        stoppedAt: { at: number; code: string } | null;
+      }>;
+    }
+  ).items;
+
+describe('a new watch ends a stop', () => {
   const batchRow = (season: number, episode: number) => ({
     episode: {
       airDate: '2020-01-01T00:00:00.000Z',
@@ -464,29 +562,47 @@ describe('a mark brings a hidden show back', () => {
   const post = (path: string, body: unknown) =>
     request(`/user/${USER_ID}${path}`, { as: USER_ID, body, method: 'POST' });
 
-  it('an episode, season, whole-show or batch mark unhides it', async () => {
+  it('an episode, season, whole-show or batch mark ends it as Keep, its place kept', async () => {
     setup();
+    seedWatched(USER_ID, SHOW, [[1, 1]]);
     const marks = [
-      () => markEpisode({ episode: 1, show: SHOW }),
+      () => markEpisode({ episode: 2, show: SHOW }),
       () => post(`/watched/series/${SHOW}/season/1`, { watchProvider: null }),
       () => post(`/watched/series/${SHOW}`, { watchProvider: null }),
       () => post('/watched/batch', [batchRow(2, 1)]),
     ];
     for (const mark of marks) {
-      await patch({ paused: 'hide', skip: ['S02E03'] });
+      const { stoppedAt } = (await (
+        await patch({ paused: 'stop', skip: ['S02E03'] })
+      ).json()) as { stoppedAt: unknown };
       expect((await mark()).status).toBe(201);
-      expect(await prefs()).toMatchObject({ paused: null, pausedAt: null });
+      expect(await prefs()).toMatchObject({ paused: 'keep', stoppedAt });
     }
   });
 
-  it('Undo putting marks back leaves it hidden', async () => {
+  it('a hide stored before Stopped ends the same way', async () => {
     setup();
-    await patch({ paused: 'hide' });
+    db.seed('Lists', [
+      {
+        paused: 'hide',
+        pausedAt: 1,
+        pk: `USER#${USER_ID}`,
+        seriesId: SHOW,
+        sk: `PREF#SERIES#${SHOW}`,
+      },
+    ]);
+    expect((await markEpisode({ episode: 1, show: SHOW })).status).toBe(201);
+    expect(await prefs()).toMatchObject({ paused: 'keep' });
+  });
+
+  it('Undo putting marks back leaves it stopped', async () => {
+    setup();
+    await patch({ paused: 'stop' });
     const response = await post('/watched/batch?restore=true', [
       batchRow(1, 1),
     ]);
     expect(response.status).toBe(201);
-    expect(await prefs()).toMatchObject({ paused: 'hide' });
+    expect(await prefs()).toMatchObject({ paused: 'stop' });
   });
 
   it('Undo puts back an episode TMDB no longer lists, from the record alone', async () => {
@@ -514,13 +630,13 @@ describe('a mark brings a hidden show back', () => {
 
   it('a special, an unmark or a Keep answer change nothing', async () => {
     setup();
-    await patch({ paused: 'hide' });
+    await patch({ paused: 'stop' });
     await post('/watched/batch', [batchRow(0, 1)]);
     await request(`/user/${USER_ID}/watched/series/${SHOW}/season/1`, {
       as: USER_ID,
       method: 'DELETE',
     });
-    expect(await prefs()).toMatchObject({ paused: 'hide' });
+    expect(await prefs()).toMatchObject({ paused: 'stop' });
 
     await patch({ paused: 'keep' });
     await post('/watched/batch', [batchRow(1, 2)]);
@@ -535,9 +651,9 @@ describe('a mark brings a hidden show back', () => {
     ).toEqual([]);
   });
 
-  it('a Plex scrobble unhides it', async () => {
+  it('a Plex scrobble ends it', async () => {
     setup();
-    await patch({ paused: 'hide' });
+    await patch({ paused: 'stop' });
     onTmdb('/find/tt0000103', {
       tv_episode_results: [
         {
@@ -567,7 +683,7 @@ describe('a mark brings a hidden show back', () => {
     expect(await scrobbleHandler(event, lambdaContext())).toEqual({
       batchItemFailures: [],
     });
-    expect(await prefs()).toMatchObject({ paused: null });
+    expect(await prefs()).toMatchObject({ paused: 'keep' });
   });
 });
 
@@ -624,6 +740,15 @@ describe('Wait for the full season', () => {
     await waitPatch({ waitSeason: 2 });
     const response = await waitPatch({ waitSeason: null });
     expect(await response.json()).toMatchObject({ waitSeason: null });
+  });
+
+  it('a stop ends the wait in the same write (a stopped show waits for nothing)', async () => {
+    weekly();
+    await waitPatch({ waitSeason: 2 });
+    expect(await (await waitPatch({ paused: 'stop' })).json()).toMatchObject({
+      paused: 'stop',
+      waitSeason: null,
+    });
   });
 
   it('answers 503 (try again) when TMDB fails with no facts stored, not "no such season"', async () => {

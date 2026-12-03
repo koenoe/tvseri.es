@@ -52,7 +52,7 @@ const setup = () => {
   seedLibrary(OTHER_USER_ID, { IN_PROGRESS: [1, 2] });
   db.seed('Lists', [
     {
-      paused: 'hide',
+      paused: 'stop',
       pausedAt: 1,
       pk: `USER#${OTHER_USER_ID}`,
       seriesId: 2,

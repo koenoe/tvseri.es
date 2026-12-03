@@ -109,6 +109,7 @@ export {
 } from './series/seasons';
 export { formatSeriesYears } from './series/seriesYears';
 export { hasEndedStatus, isOver, isRunning } from './series/status';
+export { isStopped, stoppedAtOf, stoppedSeason } from './series/stopped';
 export { endsWait, isSetAside, movedFrom, waitingSeason } from './series/wait';
 export { sleep } from './sleep';
 export { formatGrouped, plural, pluralNoun } from './text/count';

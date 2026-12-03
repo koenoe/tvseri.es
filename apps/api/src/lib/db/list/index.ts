@@ -11,6 +11,7 @@ import type {
   ListItem,
   PaginationOptions,
   SeriesStatus,
+  TasteIds,
 } from '@tvseri.es/schemas';
 import { buildPosterImageUrl } from '@tvseri.es/utils';
 import { Resource } from 'sst';
@@ -19,7 +20,7 @@ import client from '../client';
 import { transactIf, writeIf } from '../conditional';
 import { countQuery } from '../count';
 import { decodeCursor, encodeCursor } from '../cursor';
-import { prefsKey, toSeriesPrefs } from '../prefs';
+import { prefsKey, readPrefIds, toSeriesPrefs } from '../prefs';
 import { queryAll, queryPages } from '../query';
 import {
   isCustomList,
@@ -559,6 +560,18 @@ export const getLibraryIds = async (userId: string): Promise<LibraryIds> => {
     list.sort((a, b) => a - b);
   }
   return ids;
+};
+
+/**
+ * The list ids with the shows they stopped (`readPrefIds`): what the taste
+ * match compares. Two Queries side by side, the list keys and the prefs rows.
+ */
+export const getTasteIds = async (userId: string): Promise<TasteIds> => {
+  const [ids, prefIds] = await Promise.all([
+    getLibraryIds(userId),
+    readPrefIds(userId),
+  ]);
+  return { ...ids, stopped: prefIds.stopped };
 };
 
 /** The user's list items (custom lists too), with `attributes` besides the key */

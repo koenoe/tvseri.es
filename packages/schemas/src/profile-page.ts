@@ -86,11 +86,16 @@ export type SharedShowNext = Readonly<
 export type SharedShow = TasteShow &
   Readonly<{
     /**
-     * Strongest first: both favourited ("You both like it"), both finished
+     * Strongest first: both favourited ("You both like it"), both stopped
+     * ("You both stopped it"), both finished
      * ("You both finished it", "You're both up to date"), anything else
      * shared ("You're both watching")
      */
-    relation: 'both-favourite' | 'both-finished' | 'both-watching';
+    relation:
+      | 'both-favourite'
+      | 'both-stopped'
+      | 'both-finished'
+      | 'both-watching';
     /**
      * both-finished (each has every aired episode): the show has ended
      * ("You both finished it") or is still running ("You're both up to

@@ -133,8 +133,12 @@ export const SeriesIdInputSchema = v.object({ seriesId: PositiveIdSchema });
 export const BULK_LIBRARY_OPS = [
   'favourites-add',
   'favourites-remove',
-  'hide',
-  'unhide',
+  /** Stopped (Stop all, Select): the `paused: 'stop'` pref */
+  'stop',
+  /** Undo of a stop: the pref as before (no answer, so Paused asks again) */
+  'unstop',
+  /** Watching again: Keep, so Paused asks only after new watching */
+  'resume',
   'watchlist-add',
   'watchlist-remove',
 ] as const;

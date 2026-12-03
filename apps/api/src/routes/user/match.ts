@@ -8,7 +8,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 
 import { isFollowing } from '@/lib/db/follow';
-import { getLibraryIds } from '@/lib/db/list';
+import { getTasteIds } from '@/lib/db/list';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { sharedShowNext } from '@/lib/sharedShow';
 import {
@@ -49,8 +49,8 @@ app.get('/:id/match', user(), requireAuth(), async (c) => {
     viewerSample,
     ownerSample,
   ] = await Promise.all([
-    getLibraryIds(viewer.id),
-    getLibraryIds(owner.id),
+    getTasteIds(viewer.id),
+    getTasteIds(owner.id),
     isFollowing({ targetUserId: viewer.id, userId: owner.id }),
     isFollowing({ targetUserId: owner.id, userId: viewer.id }),
     getRecentLibraryIds(viewer.id),

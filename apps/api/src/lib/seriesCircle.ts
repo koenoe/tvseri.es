@@ -1,6 +1,16 @@
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
-import type { LibraryOn, SeriesCircle } from '@tvseri.es/schemas';
-import { circleStateOf } from '@tvseri.es/utils';
+import type {
+  LibraryOn,
+  SeriesCircle,
+  SeriesCirclePerson,
+} from '@tvseri.es/schemas';
+import {
+  circleStateOf,
+  isStopped,
+  lastWatchOf,
+  stoppedAtOf,
+  stoppedSeason,
+} from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import * as v from 'valibot';
 
@@ -13,32 +23,78 @@ import {
   prefSk,
   userPk,
 } from '@/lib/db/list/keys';
+import { readShowItems } from '@/lib/rollups';
+import { getSeriesFacts } from '@/lib/seriesFacts';
 
 /** The lists a state is read from; RESUMING_SOON is a subset of Finished */
 const LISTS = ['FAVORITES', 'IN_PROGRESS', 'WATCHED', 'WATCHLIST'] as const;
 
 const ItemSchema = v.object({
   paused: v.optional(v.string()),
+  pausedAt: v.optional(v.number()),
   pk: v.string(),
   sk: v.string(),
+  stoppedAt: v.optional(v.object({ at: v.number(), code: v.string() })),
 });
 
 type Item = v.InferOutput<typeof ItemSchema>;
 
+/** The prefs item among a person's items, if they have one */
+const prefsOf = (items: ReadonlyArray<Item>) =>
+  items.find((item) => !parseListItemSk(item.sk));
+
 /** One person's shelves for the show, from the items found under their key */
-const shelvesFrom = (items: ReadonlyArray<Item>): Omit<LibraryOn, 'hidden'> => {
+const shelvesFrom = (items: ReadonlyArray<Item>): LibraryOn => {
   const lists = new Set(
     items.flatMap((item) => parseListItemSk(item.sk)?.listId ?? []),
   );
-  const hidden = items.some(
-    (item) => !parseListItemSk(item.sk) && item.paused === 'hide',
-  );
+  const stopped = isStopped(prefsOf(items));
   return {
     favourite: lists.has('FAVORITES'),
     finished: lists.has('WATCHED'),
-    watching: lists.has('IN_PROGRESS') && !hidden,
+    stopped,
+    watching: lists.has('IN_PROGRESS') && !stopped,
     watchlist: lists.has('WATCHLIST'),
   };
+};
+
+type Named = SeriesCirclePerson & Readonly<{ prefs: Item | undefined }>;
+
+/**
+ * Each stop's season ("stopped after S1", "in S2") against the show's
+ * seasons (its cached facts), read only when someone stopped it. A stop
+ * from before Stopped has no place stored: its person's last watch gives
+ * it (one summaries read each, rare). Left out when the place is unknown.
+ */
+const withStoppedSeasons = async (
+  seriesId: number,
+  people: ReadonlyArray<Named>,
+): Promise<ReadonlyArray<SeriesCirclePerson>> => {
+  const stopped = people.filter((person) => person.state === 'stopped');
+  const unplaced = stopped.filter((person) => !person.prefs?.stoppedAt);
+  const [facts, watched] = await Promise.all([
+    stopped.length > 0 ? getSeriesFacts([seriesId]) : new Map(),
+    Promise.all(
+      unplaced.map(
+        async (person) =>
+          [
+            person.id,
+            (await readShowItems(person.id, [seriesId])).get(seriesId) ?? [],
+          ] as const,
+      ),
+    ),
+  ]);
+  const seasons = facts.get(seriesId)?.seasons ?? [];
+  const items = new Map(watched);
+  return people.map(({ prefs, ...person }) => {
+    if (person.state !== 'stopped') {
+      return person;
+    }
+    const place = stoppedAtOf(prefs, lastWatchOf(items.get(person.id) ?? []));
+    return place
+      ? { ...person, stopped: stoppedSeason(place.code, seasons) }
+      : person;
+  });
 };
 
 /**
@@ -46,7 +102,7 @@ const shelvesFrom = (items: ReadonlyArray<Item>): Omit<LibraryOn, 'hidden'> => {
  * (closest taste match first, at most 20; built and refreshed only by the
  * hint's read, `GET /me/circle-ids`) who have it, each with their strongest
  * state. Always fresh: one BatchGetItem of each person's four list items
- * for the show and its prefs (whether they hid it from In progress), 100
+ * for the show and its prefs (whether they stopped it, and where), 100
  * keys at most, and one of their user records (the name they have now;
  * someone deleting their account drops out at once). Not the Lists table's
  * per-show index (gsi4): it has no range key, so its cost grows with the
@@ -82,10 +138,12 @@ export const getSeriesCircle = async (
       {
         ExpressionAttributeNames: {
           '#paused': 'paused',
+          '#pausedAt': 'pausedAt',
           '#pk': 'pk',
           '#sk': 'sk',
+          '#stoppedAt': 'stoppedAt',
         },
-        ProjectionExpression: '#pk, #sk, #paused',
+        ProjectionExpression: '#pk, #sk, #paused, #pausedAt, #stoppedAt',
       },
     ),
     batchGetUsers(
@@ -102,15 +160,13 @@ export const getSeriesCircle = async (
       byPerson.set(item.pk, [...(byPerson.get(item.pk) ?? []), item]);
     }
   }
-  return {
-    people: people.flatMap((person) => {
-      const user = users[person.id];
-      const state = circleStateOf(
-        shelvesFrom(byPerson.get(userPk(person.id)) ?? []),
-      );
-      return user && state
-        ? [{ ...person, state, username: user.username }]
-        : [];
-    }),
-  };
+  const named = people.flatMap((person): Named[] => {
+    const user = users[person.id];
+    const own = byPerson.get(userPk(person.id)) ?? [];
+    const state = circleStateOf(shelvesFrom(own));
+    return user && state
+      ? [{ ...person, prefs: prefsOf(own), state, username: user.username }]
+      : [];
+  });
+  return { people: [...(await withStoppedSeasons(seriesId, named))] };
 };

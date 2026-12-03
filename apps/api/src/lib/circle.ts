@@ -7,7 +7,7 @@ import type {
 } from '@tvseri.es/schemas';
 
 import { getFollowing } from '@/lib/db/follow';
-import { getLibraryIds } from '@/lib/db/list';
+import { getTasteIds } from '@/lib/db/list';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { computeTaste, newToViewer, toTasteShow } from '@/lib/tasteMatch';
 import {
@@ -138,7 +138,7 @@ export const getCircle = async (
       skipPendingDeletion: true,
       userId: viewer.id,
     }),
-    getLibraryIds(viewer.id),
+    getTasteIds(viewer.id),
   ]);
   // The counter is written by the follow stream: never below what we read
   const followingCount = Math.max(viewer.followingCount ?? 0, following.length);
@@ -148,11 +148,11 @@ export const getCircle = async (
 
   const limit = createLimiter(LIBRARY_CONCURRENCY);
   const libraries = await Promise.all(
-    following.map((person) => limit(() => getLibraryIds(person.id))),
+    following.map((person) => limit(() => getTasteIds(person.id))),
   );
   const ranked = following
     .map((person, index) => {
-      const library = libraries[index] as LibraryIds;
+      const library = libraries[index]!;
       return { library, person, taste: computeTaste(viewerLibrary, library) };
     })
     .sort(

@@ -8,7 +8,7 @@ import type {
   WaitingFor,
 } from '@tvseri.es/schemas';
 
-import type { BingeDay } from '@tvseri.es/utils';
+import { type BingeDay, isStopped } from '@tvseri.es/utils';
 
 import {
   allOutDayOf,
@@ -297,8 +297,8 @@ const olderStates = async (
     .filter((item) => isStale(item.createdAt ?? 0, now))
     .map((item) => item.id);
   if (ids.length === 0) return [];
-  // A hidden show is never asked about: no facts or items read for it
-  const shown = ids.filter((id) => prefs.get(id)?.paused !== 'hide');
+  // A stopped show is never asked about: no facts or items read for it
+  const shown = ids.filter((id) => !isStopped(prefs.get(id)));
   if (shown.length === 0) return [];
   const [facts, watched] = await Promise.all([
     withTmdbCap(MAX_PAUSED_TMDB_CALLS, () => getSeriesFacts(shown)),

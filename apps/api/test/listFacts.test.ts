@@ -160,14 +160,14 @@ describe('?include=facts on list reads (Favourites accordion)', () => {
 
   it('names no progress for a show the owner hid from the overview (Paused: Hide)', async () => {
     setup();
-    const prefs = (seriesId: number, paused: 'hide' | 'keep') => ({
+    const prefs = (seriesId: number, paused: 'stop' | 'keep') => ({
       paused,
       pausedAt: 1,
       pk: `USER#${OWNER}`,
       seriesId,
       sk: `PREF#SERIES#${seriesId}`,
     });
-    db.seed('Lists', [prefs(2, 'keep'), prefs(3, 'hide')]);
+    db.seed('Lists', [prefs(2, 'keep'), prefs(3, 'stop')]);
 
     const { items } = (await (
       await favourites('?include=facts&limit=5')

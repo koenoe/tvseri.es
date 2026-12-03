@@ -3,6 +3,7 @@ import type {
   SeriesPrefs,
   WaitingForItem,
 } from '@tvseri.es/schemas';
+import { isStopped } from '@tvseri.es/utils';
 
 import { getAllListItems } from '@/lib/db/list';
 import { fetchTvSeriesWatchProvider } from '@/lib/tmdb/watchProviders';
@@ -48,9 +49,9 @@ export type FollowedShow =
 
 /**
  * The shows Coming up and the calendar follow, in Coming up's order: in
- * progress (not hidden), then the watchlist, then the finished shows that
- * come back. A show is in once, as its first entry, so a hidden show still
- * returns as a finished one.
+ * progress, then the watchlist, then the finished shows that come back. A
+ * show is in once, as its first entry. A stopped show is in none, whichever
+ * list holds it: a caught-up stop says "not going on with S3".
  */
 export const followedShows = ({
   finished,
@@ -66,16 +67,12 @@ export const followedShows = ({
   const seen = new Set<number>();
   const shows: FollowedShow[] = [];
   const add = (show: FollowedShow) => {
-    if (!seen.has(show.seriesId)) {
+    if (!seen.has(show.seriesId) && !isStopped(prefs.get(show.seriesId))) {
       seen.add(show.seriesId);
       shows.push(show);
     }
   };
-  for (const seriesId of inProgress) {
-    if (prefs.get(seriesId)?.paused !== 'hide') {
-      add({ from: 'in-progress', seriesId });
-    }
-  }
+  for (const seriesId of inProgress) add({ from: 'in-progress', seriesId });
   for (const seriesId of watchlist) add({ from: 'watchlist', seriesId });
   for (const item of finished) {
     add({ from: 'finished', item, seriesId: item.seriesId });

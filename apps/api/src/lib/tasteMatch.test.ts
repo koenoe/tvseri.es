@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { computeTaste, newToViewer } from './tasteMatch';
 
-const library = (overrides: Partial<LibraryIds>): LibraryIds => ({
+const library = (
+  overrides: Partial<LibraryIds>,
+): LibraryIds & { stopped: ReadonlyArray<number> } => ({
   favorites: [],
   inProgress: [],
+  stopped: [],
   watched: [],
   watchlist: [],
   ...overrides,
@@ -71,6 +74,79 @@ describe('computeTaste', () => {
     const b = library({ favorites: [2], inProgress: [1], watched: [3, 4, 5] });
 
     expect(computeTaste(a, b)).toEqual(computeTaste(b, a));
+  });
+
+  describe('stopped', () => {
+    it('both stopped weighs as both favourited, listed after the favourites', () => {
+      const taste = computeTaste(
+        library({
+          favorites: [9],
+          inProgress: [1],
+          stopped: [1],
+          watched: [2],
+        }),
+        library({
+          favorites: [9],
+          inProgress: [1],
+          stopped: [1],
+          watched: [2],
+        }),
+      );
+
+      expect(taste).toMatchObject({ score: 3 + 3 + 2, sharedCount: 3 });
+      expect(taste.sharedShows).toEqual([
+        { id: 9, relation: 'both-favourite' },
+        { id: 1, relation: 'both-stopped' },
+        { id: 2, relation: 'both-finished' },
+      ]);
+    });
+
+    it('a stop one of them made is no agreement: neither scored nor shared', () => {
+      const taste = computeTaste(
+        library({ inProgress: [1, 2], stopped: [1] }),
+        library({ inProgress: [1, 2] }),
+      );
+
+      expect(taste).toMatchObject({ score: 1, sharedCount: 1 });
+      expect(taste.sharedShowIds).toEqual([2]);
+    });
+
+    it('a stop the other finished is no agreement either', () => {
+      expect(
+        computeTaste(
+          library({ stopped: [1], watched: [1] }),
+          library({ watched: [1] }),
+        ),
+      ).toMatchObject({ score: 0, sharedCount: 0 });
+    });
+
+    it('a heart they share wins over a stop', () => {
+      expect(
+        computeTaste(
+          library({ favorites: [1], stopped: [1] }),
+          library({ favorites: [1] }),
+        ).sharedShows,
+      ).toEqual([{ id: 1, relation: 'both-favourite' }]);
+    });
+
+    it('five shared stops are enough for a level', () => {
+      const quit = library({ inProgress: range(5), stopped: range(5) });
+      expect(computeTaste(quit, quit)).toMatchObject({
+        level: 'low',
+        score: 15,
+        sharedCount: 5,
+      });
+    });
+
+    it('is symmetric', () => {
+      const a = library({
+        inProgress: [1, 2, 3],
+        stopped: [1, 2],
+        watched: [4],
+      });
+      const b = library({ inProgress: [1, 2], stopped: [1], watched: [3, 4] });
+      expect(computeTaste(a, b)).toEqual(computeTaste(b, a));
+    });
   });
 });
 

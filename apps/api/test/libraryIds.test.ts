@@ -45,6 +45,7 @@ describe('GET /me/library-ids', () => {
       inProgress: [3],
       // a regular episode skipped: "Seen it before?" isn't for it
       started: [5],
+      stopped: [],
       watched: [1, 2],
       watchlist: [4],
     });
@@ -131,9 +132,11 @@ describe('GET /me/library-ids', () => {
 
     const ids = (await (
       await request('/me/library-ids', { as: USER_ID })
-    ).json()) as { started?: number[] };
+    ).json()) as { started?: number[]; stopped?: number[] };
 
     expect(ids.started).toEqual([7, 20, 22]);
+    // a hide from before Stopped is a stop
+    expect(ids.stopped).toEqual([23]);
   });
 
   it('returns empty lists for a new user', async () => {
@@ -143,6 +146,7 @@ describe('GET /me/library-ids', () => {
       favorites: [],
       inProgress: [],
       started: [],
+      stopped: [],
       watched: [],
       watchlist: [],
     });

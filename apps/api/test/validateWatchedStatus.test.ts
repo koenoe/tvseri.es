@@ -321,7 +321,7 @@ describe('nightly validation: reconcile lists with watched items', () => {
     seedListItem('WATCHLIST', onWatchlist, 5);
     db.seed('Lists', [
       {
-        paused: 'hide',
+        paused: 'stop',
         pausedAt: 1,
         pk: `USER#${USER_ID}`,
         seriesId: hidden,

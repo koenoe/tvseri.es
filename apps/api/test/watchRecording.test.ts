@@ -14,7 +14,7 @@ import { listItems } from './stream';
 
 /**
  * How every way of recording or erasing watches behaves: the rows written or
- * deleted, the prefs change (skips, Hide) and whether the show's lists are
+ * deleted, the prefs change (skips, Stopped) and whether the show's lists are
  * placed inside the request. Pinned through the routes and the scrobble
  * Lambda, so the code behind them can move without changing any of it.
  */
@@ -131,8 +131,8 @@ const prefsOf = async (show: number) => {
 };
 
 /** Hidden, with skips: what a mark may change */
-const hideAndSkip = (show: number, skip: ReadonlyArray<string>) =>
-  patchPrefs(show, { paused: 'hide', skip });
+const stopAndSkip = (show: number, skip: ReadonlyArray<string>) =>
+  patchPrefs(show, { paused: 'stop', skip });
 
 const post = (path: string, body: unknown) =>
   request(`/user/${USER_ID}${path}`, { as: USER_ID, body, method: 'POST' });
@@ -176,28 +176,28 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
     ]);
   });
 
-  it('un-skips the episodes, brings a hidden show back and places it in the request', async () => {
+  it('un-skips the episodes, ends a stop and places it in the request', async () => {
     const show = setup();
-    await hideAndSkip(show, ['S01E01', 'S01E02']);
+    await stopAndSkip(show, ['S01E01', 'S01E02']);
 
     expect((await post('/watched/batch', [batchRow(show, 1, 1)])).status).toBe(
       201,
     );
 
     expect(await prefsOf(show)).toMatchObject({
-      paused: null,
+      paused: 'keep',
       skipped: ['S01E02'],
     });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
   });
 
-  it('a special alone un-skips it and leaves the show hidden', async () => {
+  it('a special alone un-skips it and leaves the show stopped', async () => {
     const show = setup();
-    await hideAndSkip(show, ['S00E01']);
+    await stopAndSkip(show, ['S00E01']);
 
     await post('/watched/batch', [batchRow(show, 0, 1)]);
 
-    expect(await prefsOf(show)).toMatchObject({ paused: 'hide', skipped: [] });
+    expect(await prefsOf(show)).toMatchObject({ paused: 'stop', skipped: [] });
   });
 
   it('keeps a sync tag, drops the id of an import that is not open', async () => {
@@ -280,9 +280,9 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
 });
 
 describe('Undo puts marks back (POST /watched/batch?restore=true)', () => {
-  it('writes the rows, un-skips them, leaves Hide and places the show in the request', async () => {
+  it('writes the rows, un-skips them, leaves Stopped and places the show in the request', async () => {
     const show = setup();
-    await hideAndSkip(show, ['S01E01', 'S01E02']);
+    await stopAndSkip(show, ['S01E01', 'S01E02']);
 
     const response = await post('/watched/batch?restore=true', [
       batchRow(show, 1, 1),
@@ -292,7 +292,7 @@ describe('Undo puts marks back (POST /watched/batch?restore=true)', () => {
     // Nothing said where it came from: it stays unknown, never "here"
     expect(watchedRows()).toEqual([storedRow(show, 1, 1)]);
     expect(await prefsOf(show)).toMatchObject({
-      paused: 'hide',
+      paused: 'stop',
       skipped: ['S01E02'],
     });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
@@ -344,7 +344,7 @@ describe('a viewer marks a season', () => {
   it('writes its aired episodes that are neither watched nor skipped, and answers them with the watched ones', async () => {
     const show = setup();
     seedWatched(USER_ID, show, [[1, 1]], '2024-06-01T00:00:00Z');
-    await hideAndSkip(show, ['S01E03']);
+    await stopAndSkip(show, ['S01E03']);
 
     const response = await markSeason(show, 1, { watchProvider: NETFLIX });
 
@@ -394,9 +394,9 @@ describe('a viewer marks a season', () => {
         written,
       ].map((item) => JSON.parse(JSON.stringify(item))),
     );
-    // A skip stays a skip; the show is back from Hide and placed
+    // A skip stays a skip; the stop ended (Keep) and the show placed
     expect(await prefsOf(show)).toMatchObject({
-      paused: null,
+      paused: 'keep',
       skipped: ['S01E03'],
     });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
@@ -427,7 +427,7 @@ describe('a viewer marks a season', () => {
     expect(codesOf(watchedRows())).toEqual(['S02E01', 'S02E02']);
   });
 
-  it('a season watched already writes nothing, and still brings the show back from Hide and places it', async () => {
+  it('a season watched already writes nothing, and still ends a stop and places it', async () => {
     const show = setup();
     seedWatched(USER_ID, show, [
       [1, 1],
@@ -435,13 +435,13 @@ describe('a viewer marks a season', () => {
       [1, 3],
     ]);
     const before = watchedRows();
-    await patchPrefs(show, { paused: 'hide' });
+    await patchPrefs(show, { paused: 'stop' });
 
     const response = await markSeason(show, 1);
 
     expect(response.status).toBe(201);
     expect(watchedRows()).toEqual(before);
-    expect(await prefsOf(show)).toMatchObject({ paused: null });
+    expect(await prefsOf(show)).toMatchObject({ paused: 'keep' });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
   });
 
@@ -471,7 +471,7 @@ describe('a viewer marks a whole show', () => {
 
   it('writes every aired regular episode not watched or skipped, specials left', async () => {
     const show = setup();
-    await hideAndSkip(show, ['S02E01']);
+    await stopAndSkip(show, ['S02E01']);
 
     const response = await markShow(show);
 
@@ -492,7 +492,7 @@ describe('a viewer marks a whole show', () => {
       new Set(['here']),
     );
     expect(await prefsOf(show)).toMatchObject({
-      paused: null,
+      paused: 'keep',
       skipped: ['S02E01'],
     });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
@@ -534,7 +534,7 @@ describe('a viewer unmarks', () => {
   it('episodes (POST /watched/batch/delete): deletes them, prefs untouched, placed in the request', async () => {
     const show = setup();
     seedShow(show);
-    await hideAndSkip(show, ['S01E03']);
+    await stopAndSkip(show, ['S01E03']);
     db.seed('Lists', [
       {
         createdAt: 1,
@@ -560,7 +560,7 @@ describe('a viewer unmarks', () => {
     expect(response.status).toBe(201);
     expect(codesOf(watchedRows())).toEqual(['S00E01']);
     expect(await prefsOf(show)).toMatchObject({
-      paused: 'hide',
+      paused: 'stop',
       skipped: ['S01E03'],
     });
     // Nothing regular watched: out of In progress
@@ -570,13 +570,13 @@ describe('a viewer unmarks', () => {
   it('a season: deletes that season only, prefs untouched, placed in the request', async () => {
     const show = setup();
     seedShow(show);
-    await hideAndSkip(show, ['S01E03']);
+    await stopAndSkip(show, ['S01E03']);
 
     expect((await del(`/watched/series/${show}/season/1`)).status).toBe(200);
 
     expect(codesOf(watchedRows())).toEqual(['S00E01', 'S02E01']);
     expect(await prefsOf(show)).toMatchObject({
-      paused: 'hide',
+      paused: 'stop',
       skipped: ['S01E03'],
     });
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
@@ -602,9 +602,9 @@ describe('a viewer unmarks', () => {
 });
 
 describe('an import writes a batch (POST /me/imports/:id/batch)', () => {
-  it('writes the rows with the import id, un-skips them (kept for Undo), leaves Hide, places no list', async () => {
+  it('writes the rows with the import id, un-skips them (kept for Undo), leaves Stopped, places no list', async () => {
     const show = setup();
-    await hideAndSkip(show, ['S01E01', 'S01E03']);
+    await stopAndSkip(show, ['S01E01', 'S01E03']);
     const started = await request('/me/imports', {
       as: USER_ID,
       method: 'POST',
@@ -625,7 +625,7 @@ describe('an import writes a batch (POST /me/imports/:id/batch)', () => {
       storedRow(show, 1, 2, { importId, source: 'csv' }),
     ]);
     expect(await prefsOf(show)).toMatchObject({
-      paused: 'hide',
+      paused: 'stop',
       skipped: ['S01E03'],
     });
     const user = db.dump('Users').find((item) => item.id === USER_ID);
@@ -639,9 +639,9 @@ describe('an import writes a batch (POST /me/imports/:id/batch)', () => {
 });
 
 describe('a picked sync entry (POST /me/connections/:service/unresolved/resolve)', () => {
-  it('writes it as the service under a sync tag, un-skips it, leaves Hide, places no list', async () => {
+  it('writes it as the service under a sync tag, un-skips it, leaves Stopped, places no list', async () => {
     const show = setup();
-    await hideAndSkip(show, ['S01E01']);
+    await stopAndSkip(show, ['S01E01']);
 
     const response = await request(
       '/me/connections/netflix/unresolved/resolve',
@@ -665,7 +665,7 @@ describe('a picked sync entry (POST /me/connections/:service/unresolved/resolve)
         watchProviderName: 'Netflix',
       }),
     );
-    expect(await prefsOf(show)).toMatchObject({ paused: 'hide', skipped: [] });
+    expect(await prefsOf(show)).toMatchObject({ paused: 'stop', skipped: [] });
     expect(lists()).toEqual([]);
   });
 });
@@ -703,9 +703,9 @@ describe('a Plex scrobble (the scrobble Lambda)', () => {
     );
   };
 
-  it('writes the episode as Plex at the time it was queued, un-skips it, unhides, places no list', async () => {
+  it('writes the episode as Plex at the time it was queued, un-skips it, ends a stop, places no list', async () => {
     const show = setup();
-    await hideAndSkip(show, ['S01E02', 'S01E03']);
+    await stopAndSkip(show, ['S01E02', 'S01E03']);
 
     expect(await scrobble(show, WATCHED_AT)).toEqual({ batchItemFailures: [] });
     // A redelivery writes the same row again
@@ -737,7 +737,7 @@ describe('a Plex scrobble (the scrobble Lambda)', () => {
       },
     ]);
     expect(await prefsOf(show)).toMatchObject({
-      paused: null,
+      paused: 'keep',
       skipped: ['S01E03'],
     });
     expect(lists()).toEqual([]);

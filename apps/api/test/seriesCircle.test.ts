@@ -3,8 +3,9 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
-import { hiddenPref, personId as id, seedFollow } from './follows';
-import { seedLibrary } from './library';
+import { fakeShow } from './fixtures/tmdb';
+import { hiddenPref, personId as id, seedFollow, stoppedPref } from './follows';
+import { seedLibrary, seedWatched } from './library';
 import { measureReads } from './readUnits';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
@@ -38,13 +39,21 @@ const seriesCircle = async (seriesId = SHOW) => {
 const SHARED = [1, 2, 3, 4, 5];
 
 /**
- * I follow mara (the closest), tom, ines, olu, kai (hid the show) and
+ * I follow mara (the closest), tom, ines, olu, kai (stopped the show) and
  * sam (doesn't have it)
  */
 const setup = async () => {
   seedUser({ id: ME, username: 'me' });
+  // S1: 8 episodes; S2: 10
+  fakeShow({
+    id: SHOW,
+    seasons: [
+      { airDate: '2020-01-01', episodes: 8 },
+      { airDate: '2021-01-01', episodes: 10 },
+    ],
+  });
   seedLibrary(ME, { FAVORITES: SHARED, WATCHED: SHARED });
-  for (const name of ['mara', 'tom', 'ines', 'olu', 'kai', 'sam']) {
+  for (const name of ['mara', 'tom', 'ines', 'kai', 'olu', 'kai', 'sam']) {
     person(name);
   }
   seedLibrary(id('mara'), {
@@ -61,8 +70,8 @@ const setup = async () => {
   seedLibrary(id('olu'), { WATCHED: SHARED, WATCHLIST: [SHOW] });
   seedLibrary(id('kai'), { IN_PROGRESS: [SHOW], WATCHED: SHARED });
   seedLibrary(id('sam'), { WATCHED: SHARED });
-  db.seed('Lists', [hiddenPref(id('kai'), SHOW)]);
-  ['mara', 'tom', 'ines', 'olu', 'kai', 'sam'].forEach((name, index) => {
+  db.seed('Lists', [stoppedPref(id('kai'), SHOW, 'S01E08')]);
+  ['mara', 'tom', 'ines', 'kai', 'olu', 'kai', 'sam'].forEach((name, index) => {
     seedFollow(ME, id(name), 1000 + index);
   });
   await warm();
@@ -76,6 +85,7 @@ describe('GET /me/series/:id/circle', () => {
       ['mara', 'favourite'],
       ['tom', 'watching'],
       ['ines', 'finished'],
+      ['kai', 'stopped'],
       ['olu', 'wants'],
     ]);
     expect(people[0]).toEqual({
@@ -88,10 +98,44 @@ describe('GET /me/series/:id/circle', () => {
     });
   });
 
-  it('leaves out a show someone hid from In progress', async () => {
+  it('names a stop with its season: after S1 at its last episode, in S2 mid-season', async () => {
     await setup();
+    const kai = async () =>
+      (await seriesCircle()).find(({ username }) => username === 'kai');
+    expect(await kai()).toMatchObject({
+      state: 'stopped',
+      stopped: { after: true, season: 1 },
+    });
+    db.seed('Lists', [stoppedPref(id('kai'), SHOW, 'S02E03')]);
+    expect((await kai())?.stopped).toEqual({ after: false, season: 2 });
+  });
+
+  it('a heart wins over a stop; a stop over the finish it caught up to', async () => {
+    await setup();
+    db.seed('Lists', [
+      stoppedPref(id('mara'), SHOW, 'S01E02'),
+      stoppedPref(id('ines'), SHOW, 'S02E10'),
+    ]);
     const people = await seriesCircle();
-    expect(people.some(({ username }) => username === 'kai')).toBe(false);
+    const stateOf = (name: string) =>
+      people.find(({ username }) => username === name)?.state;
+    expect(stateOf('mara')).toBe('favourite');
+    expect(stateOf('ines')).toBe('stopped');
+    expect(
+      people.find(({ username }) => username === 'mara'),
+    ).not.toHaveProperty('stopped');
+  });
+
+  it('places a stop from before Stopped by its last watch', async () => {
+    await setup();
+    db.seed('Lists', [hiddenPref(id('kai'), SHOW)]);
+    seedWatched(id('kai'), SHOW, [
+      [1, 1],
+      [1, 2],
+    ]);
+    expect(
+      (await seriesCircle()).find(({ username }) => username === 'kai'),
+    ).toMatchObject({ state: 'stopped', stopped: { after: false, season: 1 } });
   });
 
   it('is empty when no one you follow has it, or you follow no one', async () => {
@@ -129,6 +173,7 @@ describe('GET /me/series/:id/circle', () => {
     expect(people.map(({ username }) => username)).toEqual([
       'mara',
       'thomas',
+      'kai',
       'olu',
     ]);
   });
@@ -149,6 +194,7 @@ describe('GET /me/series/:id/circle', () => {
       'mara',
       'tom',
       'ines',
+      'kai',
       'olu',
     ]);
     // no library reads, and no refresh claim written
@@ -187,6 +233,8 @@ describe('GET /me/series/:id/circle', () => {
 
   it('is one BatchGetItem on the Lists table once the snapshot is stored (measured)', async () => {
     await setup();
+    // nobody stopped it: no facts read for a stop's season
+    db.seed('Lists', [{ ...hiddenPref(id('kai'), SHOW), paused: 'keep' }]);
     await seriesCircle();
     const { report } = await measureReads(() => seriesCircle());
     console.info('series circle reads per view', JSON.stringify(report));

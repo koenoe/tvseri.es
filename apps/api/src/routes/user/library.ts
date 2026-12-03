@@ -19,22 +19,18 @@ import { type UserVariables, user } from './middleware';
 
 const app = new Hono<{ Variables: UserVariables }>();
 
-// The Library's shelf counts, for any signed-in viewer;
-// `hidden` is null for a visitor.
+// The Library's shelf counts, the same for any signed-in viewer
 app.get('/:id/library', user(), requireAuth(), async (c) => {
   const owner = c.get('user');
-  const { user: viewer } = c.get('auth');
-  const counts = await getLibrarySummary(owner.id, {
-    owner: viewer.id === owner.id,
-  });
+  const counts = await getLibrarySummary(owner.id);
   c.header('Cache-Control', PRIVATE_NO_STORE);
   return c.json({ counts } satisfies LibrarySummary);
 });
 
-// One page of a shelf. Hidden is the owner's only; the visitor
+// One page of a shelf, every shelf for any signed-in viewer; the visitor
 // filters (`with`) are computed for the token's user, never a given id.
 app.get(
-  '/:id/library/:shelf{watching|watchlist|finished|favourites|all|hidden}',
+  '/:id/library/:shelf{watching|watchlist|finished|stopped|favourites|all}',
   user(),
   requireAuth(),
   vValidator('query', LibraryQuerySchema),
@@ -45,9 +41,6 @@ app.get(
     const query = c.req.valid('query');
     const isOwner = viewer.id === owner.id;
 
-    if (shelf === 'hidden' && !isOwner) {
-      throw new HTTPException(403, { message: 'Hidden is the owner’s only' });
-    }
     if (query.with && isOwner) {
       throw new HTTPException(400, {
         message: 'with is for someone else’s library',

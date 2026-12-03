@@ -18,10 +18,10 @@ const entry = (
   activeAt: null,
   favouriteAt: null,
   finishedAt: null,
-  hiddenAt: null,
   id,
   posterPath: null,
   slug: title.toLowerCase().replace(/\W+/g, '-'),
+  stoppedAt: null,
   title,
   watchlistAt: null,
   ...dates,
@@ -31,7 +31,7 @@ const LIBRARY: ReadonlyArray<LibraryEntry> = [
   entry(1, 'The Bear', { activeAt: 500, favouriteAt: 40 }),
   entry(2, 'Andor', { favouriteAt: 30, finishedAt: 300 }),
   entry(3, 'The White Lotus', { activeAt: 700 }),
-  entry(4, 'Severance', { activeAt: 600, hiddenAt: 650 }),
+  entry(4, 'Severance', { activeAt: 600, stoppedAt: 650 }),
   entry(5, '11.22.63', { finishedAt: 200 }),
   entry(6, 'A Man on the Inside', { watchlistAt: 100 }),
   entry(7, 'Black Doves', { watchlistAt: 120 }),
@@ -51,34 +51,44 @@ const ids = (result: ReturnType<typeof queryShelf>) =>
   result.items.map((item) => item.id);
 
 describe('shelves', () => {
-  it('counts each shelf; hidden shows leave Watching; All counts a show once', () => {
-    expect(shelfCounts(LIBRARY, { owner: true })).toEqual({
+  it('counts each shelf; stopped shows leave Watching; All counts a show once', () => {
+    expect(shelfCounts(LIBRARY)).toEqual({
       all: 9,
       favourites: 2,
       finished: 3,
-      hidden: 1,
+      stopped: 1,
       watching: 2,
       watchlist: 3,
     });
-    expect(shelfCounts(LIBRARY, { owner: false }).hidden).toBeNull();
   });
 
-  it('never shows the Hidden shelf or flag to a visitor', () => {
+  it('shows the Stopped shelf and flag to the owner and visitors alike', () => {
     expect(
-      ids(page({ owner: false, shelf: 'hidden', sort: 'recent' })),
-    ).toEqual([]);
-    expect(shelvesOf(LIBRARY[3]!, { owner: false })).toEqual({
+      ids(page({ owner: false, shelf: 'stopped', sort: 'recent' })),
+    ).toEqual([4]);
+    expect(shelvesOf(LIBRARY[3]!)).toEqual({
       favourite: false,
       finished: false,
-      hidden: false,
+      stopped: true,
       watching: false,
       watchlist: false,
     });
-    expect(shelvesOf(LIBRARY[3]!, { owner: true }).hidden).toBe(true);
   });
 
-  it('keeps hidden shows on All and Hidden', () => {
-    expect(ids(page({ shelf: 'hidden', sort: 'recent' }))).toEqual([4]);
+  it('keeps stopped shows on All and Stopped, recently stopped first', () => {
+    // stopped after catching up: on Finished and Stopped both
+    const caughtUp = entry(10, 'Pluribus', { finishedAt: 800, stoppedAt: 820 });
+    const library = [...LIBRARY, caughtUp];
+    const shelf = (sort: 'recent' | 'az') =>
+      ids(
+        queryShelf(library, { limit: 24, owner: true, shelf: 'stopped', sort }),
+      );
+    expect(shelf('recent')).toEqual([10, 4]);
+    expect(shelf('az')).toEqual([10, 4]);
+    expect(shelvesOf(caughtUp)).toMatchObject({
+      finished: true,
+      stopped: true,
+    });
     expect(ids(page({ shelf: 'all', sort: 'active' }))).toContain(4);
   });
 });
@@ -180,6 +190,16 @@ describe('visitor filters', () => {
     // new: not in any viewer list (5 is on the watchlist: neither)
     expect(result.filters).toEqual({ new: 6, shared: 2 });
     expect(result.total).toBe(0);
+  });
+
+  it('shares a show as the match does: a stop only one of them made is no agreement', () => {
+    // Severance (4): the owner stopped it; the viewer watches it, then stops it too
+    const watching = { ...viewer, inProgress: [1, 4], stopped: [] };
+    const stopping = { ...watching, stopped: [4] };
+    const shared = (ids: typeof watching) =>
+      page({ owner: false, shelf: 'all', viewer: ids, with: 'shared' });
+    expect(ids(shared(watching))).toEqual([2, 1]);
+    expect(ids(shared(stopping))).toEqual([2, 1, 4]);
   });
 
   it('filters the shelf', () => {
@@ -315,23 +335,24 @@ describe('seek pagination', () => {
 });
 
 describe('the match and the circle', () => {
-  it('reads the list ids as the taste match does (hidden is still in progress)', () => {
+  it('reads the list ids as the taste match does, the stopped ones too', () => {
     expect(toLibraryIds(LIBRARY)).toEqual({
       favorites: [1, 2],
       inProgress: [1, 3, 4],
+      stopped: [4],
       watched: [2, 5, 9],
       watchlist: [6, 7, 8],
     });
   });
 
-  it('is watching their latest show they have not hidden', () => {
+  it('is watching their latest show they have not stopped', () => {
     expect(watchingNow(LIBRARY)).toEqual({
       seriesId: 3,
       slug: 'the-white-lotus',
       title: 'The White Lotus',
     });
     expect(
-      watchingNow([entry(4, 'Severance', { activeAt: 9, hiddenAt: 9 })]),
+      watchingNow([entry(4, 'Severance', { activeAt: 9, stoppedAt: 9 })]),
     ).toBeNull();
     expect(watchingNow([])).toBeNull();
   });

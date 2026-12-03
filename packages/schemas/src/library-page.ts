@@ -8,14 +8,14 @@ import * as v from 'valibot';
 
 import { EpisodeCodeSchema } from './series-prefs';
 
-/** The shelves, in the shelf nav's order. `hidden` is the owner's only */
+/** The shelves, in the shelf nav's order; every member sees each of them */
 export const LIBRARY_SHELVES = [
   'watching',
   'watchlist',
   'finished',
+  'stopped',
   'favourites',
   'all',
-  'hidden',
 ] as const;
 
 export const LibraryShelfSchema = v.picklist(LIBRARY_SHELVES);
@@ -26,14 +26,14 @@ export type LibraryShelf = v.InferOutput<typeof LibraryShelfSchema>;
  * Each shelf's sorts, the default first:
  * - `last` "Last watched", `left` "Most left", `az` "A–Z" (The/A/An ignored)
  * - `newest` / `oldest` "Newest / Oldest added"
- * - `recent`: "Recently finished" / "Recently added" / "Recently hidden"
+ * - `recent`: "Recently finished" / "Recently added" / "Recently stopped"
  * - `active` "Recently active"
  */
 export const LIBRARY_SORTS = {
   all: ['active', 'az'],
   favourites: ['recent', 'az'],
   finished: ['recent', 'az'],
-  hidden: ['recent', 'az'],
+  stopped: ['recent', 'az'],
   watching: ['last', 'left', 'az'],
   watchlist: ['newest', 'oldest', 'az'],
 } as const satisfies Readonly<
@@ -168,9 +168,9 @@ const LibraryItemFactsSchema = v.object({
 export const LibraryOnSchema = v.object({
   favourite: v.boolean(),
   finished: v.boolean(),
-  /** Always false for a visitor */
-  hidden: v.boolean(),
-  /** In progress and not hidden */
+  /** Stopped (`isStopped`), for owner and visitors alike */
+  stopped: v.boolean(),
+  /** In progress and not stopped */
   watching: v.boolean(),
   watchlist: v.boolean(),
 });
@@ -184,15 +184,18 @@ export const LibraryItemSchema = v.object({
   facts: v.nullable(LibraryItemFactsSchema),
   /** ms, or null when not finished */
   finishedAt: v.nullable(TimeSchema),
-  /** ms, or null when not hidden; always null for a visitor */
-  hiddenAt: v.nullable(TimeSchema),
   id: v.number(),
   on: LibraryOnSchema,
   /** '' when the show has no poster */
   posterImage: v.string(),
-  /** In-progress shows on Watching, Hidden and Favourites; null elsewhere */
+  /** In-progress shows on Watching, Stopped and Favourites; null elsewhere */
   progress: v.nullable(LibraryProgressSchema),
   slug: v.string(),
+  /**
+   * Where the show was stopped ("S03E02 · Dec 2026"); null when it isn't
+   * stopped, or nothing regular of it is watched (`on.stopped` still says it)
+   */
+  stoppedAt: v.nullable(v.object({ at: TimeSchema, code: EpisodeCodeSchema })),
   title: v.string(),
   /**
    * Finished and every regular episode marked "I don't remember" (Get
@@ -226,8 +229,7 @@ export const LibraryCountsSchema = v.object({
   all: v.number(),
   favourites: v.number(),
   finished: v.number(),
-  /** null for a visitor */
-  hidden: v.nullable(v.number()),
+  stopped: v.number(),
   watching: v.number(),
   watchlist: v.number(),
 });

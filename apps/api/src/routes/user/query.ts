@@ -55,7 +55,7 @@ export const WatchedViewQuerySchema = v.object({
 
 /**
  * `?restore=true` on a batch mark: Undo putting marks back, no new
- * watching (a hidden show stays hidden)
+ * watching (a stopped show stays stopped)
  */
 export const BatchMarkQuerySchema = v.object({
   restore: v.optional(v.literal('true')),

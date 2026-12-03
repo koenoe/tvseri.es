@@ -21,9 +21,23 @@ export const seedFollow = (from: string, to: string, at: number) =>
   ]);
 
 /** The prefs item of an In progress show its owner hid ("Hide") */
+/** A stop as stored before Stopped existed: a Hide, with no place */
 export const hiddenPref = (userId: string, seriesId: number) => ({
   paused: 'hide',
   pausedAt: 1,
   pk: `USER#${userId}`,
   sk: `PREF#SERIES#${seriesId}`,
+});
+
+/** A stop at `code` */
+export const stoppedPref = (
+  userId: string,
+  seriesId: number,
+  code: string,
+) => ({
+  paused: 'stop',
+  pausedAt: 2,
+  pk: `USER#${userId}`,
+  sk: `PREF#SERIES#${seriesId}`,
+  stoppedAt: { at: 2, code },
 });

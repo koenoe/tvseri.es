@@ -8,6 +8,12 @@ export type LibraryIds = Readonly<{
   watched: ReadonlyArray<number>;
   watchlist: ReadonlyArray<number>;
   /**
+   * The shows they stopped (`isStopped`), whatever list holds them: the
+   * taste match's both-stopped, the relation pills' "You both stopped it".
+   * Every API read carries it; a fixture or an older copy may not.
+   */
+  stopped?: ReadonlyArray<number>;
+  /**
    * Every show "Seen it before?" is done for (`GET /me/library-ids` only):
    * a regular episode watched or skipped, or the prompt answered; also the
    * shows taken out of In progress by hand, which no list holds.
@@ -16,5 +22,9 @@ export type LibraryIds = Readonly<{
   started?: ReadonlyArray<number>;
 }>;
 
-/** The four lists a mark can change (`started` only comes from the API) */
-export type LibraryList = Exclude<keyof LibraryIds, 'started'>;
+/** The ids the taste match compares: the lists and the stops */
+export type TasteIds = LibraryIds &
+  Readonly<{ stopped: ReadonlyArray<number> }>;
+
+/** The four lists a mark can change (`started` and `stopped` only come from the API) */
+export type LibraryList = Exclude<keyof LibraryIds, 'started' | 'stopped'>;

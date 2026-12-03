@@ -151,7 +151,7 @@ const noDateYetOf = (renewed: ReadonlyArray<NoDateYetItem>) => ({
 
 /**
  * The profile calendar: every dated regular episode of the shows Coming up
- * follows (in progress but not hidden, the watchlist, finished shows that
+ * follows (not stopped: in progress, the watchlist, finished shows that
  * return) from the first of this month for 12 months, and the returning
  * shows without a date. One season read per airing show (cached, shared)
  * and one provider read per show on it (cached, shared).

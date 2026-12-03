@@ -2,6 +2,7 @@ import type {
   LibraryIds,
   SeriesFacts,
   SharedShow,
+  TasteIds,
   TasteLevel,
   TasteShow,
 } from '@tvseri.es/schemas';
@@ -14,12 +15,25 @@ const MIN_SHARED = 5;
 
 type SharedRelation = SharedShow['relation'];
 
-/** A shared show's weight: both favourited > both finished > anything else shared (both watching) */
+/**
+ * A shared show's weight: both favourited = both stopped (quitting the same
+ * show is rarer than finishing it, and says more about taste) > both
+ * finished > anything else shared (both watching)
+ */
 const WEIGHTS: Readonly<Record<SharedRelation, number>> = {
   'both-favourite': 3,
   'both-finished': 2,
+  'both-stopped': 3,
   'both-watching': 1,
 };
+
+/** Strongest first, a stop after a favourite of the same weight */
+const RANK: ReadonlyArray<SharedRelation> = [
+  'both-favourite',
+  'both-stopped',
+  'both-finished',
+  'both-watching',
+];
 
 /** The product's six fixed thresholds: the score a level starts at */
 const LEVELS: ReadonlyArray<Readonly<{ level: TasteLevel; from: number }>> = [
@@ -47,28 +61,54 @@ const inLibrary = (ids: LibraryIds) =>
   new Set([...ids.watched, ...ids.inProgress, ...ids.favorites]);
 
 /**
- * How much two libraries overlap. Symmetric: `taste(a, b)` equals
- * `taste(b, a)`. Weighs favourites and finished shows, not volume alone.
+ * What two people have in common on one show, first match wins; null when
+ * one stopped it and the other didn't: a disagreement is no agreement,
+ * neither scored nor shared (never negative, so one show can't knock a
+ * pair down a level)
  */
-export const computeTaste = (a: LibraryIds, b: LibraryIds): Taste => {
+const relationOf = (
+  id: number,
+  a: Readonly<
+    Record<'favorites' | 'finished' | 'stopped', ReadonlySet<number>>
+  >,
+  b: Readonly<
+    Record<'favorites' | 'finished' | 'stopped', ReadonlySet<number>>
+  >,
+): SharedRelation | null => {
+  if (a.favorites.has(id) && b.favorites.has(id)) return 'both-favourite';
+  const stoppedA = a.stopped.has(id);
+  if (stoppedA !== b.stopped.has(id)) return null;
+  if (stoppedA) return 'both-stopped';
+  if (a.finished.has(id) && b.finished.has(id)) return 'both-finished';
+  return 'both-watching';
+};
+
+const setsOf = (ids: TasteIds) => ({
+  favorites: new Set(ids.favorites),
+  finished: new Set(ids.watched),
+  stopped: new Set(ids.stopped),
+});
+
+/**
+ * How much two libraries overlap. Symmetric: `taste(a, b)` equals
+ * `taste(b, a)`. Weighs favourites, shared stops and finished shows, not
+ * volume alone; a show only one of them stopped isn't shared.
+ */
+export const computeTaste = (a: TasteIds, b: TasteIds): Taste => {
   const libraryB = inLibrary(b);
-  const favoritesA = new Set(a.favorites);
-  const favoritesB = new Set(b.favorites);
-  const finishedA = new Set(a.watched);
-  const finishedB = new Set(b.watched);
+  const setsA = setsOf(a);
+  const setsB = setsOf(b);
 
   const shared = [...inLibrary(a)]
     .filter((id) => libraryB.has(id))
-    .map((id) => {
-      const relation: SharedRelation =
-        favoritesA.has(id) && favoritesB.has(id)
-          ? 'both-favourite'
-          : finishedA.has(id) && finishedB.has(id)
-            ? 'both-finished'
-            : 'both-watching';
-      return { id, relation, weight: WEIGHTS[relation] };
+    .flatMap((id) => {
+      const relation = relationOf(id, setsA, setsB);
+      return relation ? [{ id, relation, weight: WEIGHTS[relation] }] : [];
     })
-    .sort((x, y) => y.weight - x.weight || x.id - y.id);
+    .sort(
+      (x, y) =>
+        RANK.indexOf(x.relation) - RANK.indexOf(y.relation) || x.id - y.id,
+    );
 
   const score = shared.reduce((sum, show) => sum + show.weight, 0);
   const level =

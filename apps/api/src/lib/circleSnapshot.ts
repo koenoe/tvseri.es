@@ -55,12 +55,10 @@ const KEEP_SECONDS = 7 * 86_400;
 /** One rebuild of a stale snapshot at a time, across Lambdas */
 const REBUILD_CLAIM_SECONDS = 60;
 
-const VISITOR = { owner: false } as const;
-
-/** The shows a person has in a state Your circle names (not a hidden In progress one) */
+/** The shows a person has in a state Your circle names (a stop is one) */
 const namedShows = (entries: ReadonlyArray<LibraryEntry>) =>
   entries
-    .filter((entry) => circleStateOf(shelvesOf(entry, VISITOR)) !== null)
+    .filter((entry) => circleStateOf(shelvesOf(entry)) !== null)
     .map(({ id }) => id);
 
 const buildSnapshot = async (viewerId: string): Promise<CircleSnapshot> => {

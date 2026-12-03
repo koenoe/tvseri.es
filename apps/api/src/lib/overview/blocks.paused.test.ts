@@ -32,9 +32,9 @@ describe('Paused', () => {
     ]);
   });
 
-  it('leaves out Hide, and Keep until watched again and stale again', () => {
+  it('leaves out Stopped, and Keep until watched again and stale again', () => {
     const hidden = stale({
-      prefs: { paused: 'hide', pausedAt: 1, skipped: [] },
+      prefs: { paused: 'stop', pausedAt: 1, skipped: [] },
     });
     const kept = stale({
       prefs: { paused: 'keep', pausedAt: NOW - 10 * 86_400_000, skipped: [] },
@@ -97,10 +97,10 @@ describe('Paused', () => {
     expect(needsNextAirDate(afterBreak(11), NOW)).toBe(true);
     // The next episode is the latest: its date is in the facts
     expect(needsNextAirDate(afterBreak(9), NOW)).toBe(false);
-    // Hidden, or kept since the last watch: never asked about anyway
+    // Stopped, or kept since the last watch: never asked about anyway
     const hidden = {
       ...afterBreak(11),
-      paused: 'hide',
+      paused: 'stop',
       pausedAt: NOW,
     } as const;
     expect(needsNextAirDate(hidden, NOW)).toBe(false);

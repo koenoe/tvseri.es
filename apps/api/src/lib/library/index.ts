@@ -11,23 +11,27 @@ import {
   type LibrarySort,
   type SeriesFacts,
   type SeriesPrefs,
+  type StoppedAt,
   type WatchingNow,
 } from '@tvseri.es/schemas';
 import {
   buildPosterImageUrl,
   hasAiredAt,
   isSeasonPremiere,
+  isStopped,
   type LibraryEntry,
   type LibraryLetter,
+  lastWatchOf,
   queryShelf,
   shelfCounts,
   shelfDate,
   shelvesOf,
+  stoppedAtOf,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { bingeKey, readBingeDays } from '@/lib/bingeDay';
 import client from '@/lib/db/client';
-import { getLibraryIds } from '@/lib/db/list';
+import { getTasteIds } from '@/lib/db/list';
 import {
   LIST_PREFIX,
   listIndexPk,
@@ -71,7 +75,7 @@ type ListName = keyof typeof LISTS;
 
 type Prefs = Pick<
   SeriesPrefs,
-  'skipped' | 'paused' | 'pausedAt' | 'waitSeason'
+  'skipped' | 'paused' | 'pausedAt' | 'stoppedAt' | 'waitSeason'
 >;
 
 export type Library = Readonly<{
@@ -129,6 +133,7 @@ export const readLibrary = async (userId: string): Promise<Library> => {
       'paused',
       'pausedAt',
       'skipped',
+      'stoppedAt',
       'waitAt',
       'waitSeason',
       'waitUntil',
@@ -156,10 +161,10 @@ export const readLibrary = async (userId: string): Promise<Library> => {
       activeAt: null,
       favouriteAt: null,
       finishedAt: null,
-      hiddenAt: null,
       id,
       posterPath: null,
       slug: '',
+      stoppedAt: null,
       title: '',
       watchlistAt: null,
     };
@@ -173,14 +178,15 @@ export const readLibrary = async (userId: string): Promise<Library> => {
     drafts.set(id, draft);
   }
 
+  // Stopped whatever list holds the show (a caught-up, finished or favourite
+  // one too); a stop from before Stopped sorts by when it was stopped
   const entries = [...drafts.values()].map((draft): LibraryEntry => {
     const showPrefs = prefs.get(draft.id);
     return {
       ...draft,
-      hiddenAt:
-        draft.activeAt !== null && showPrefs?.paused === 'hide'
-          ? (showPrefs.pausedAt ?? 0)
-          : null,
+      stoppedAt: isStopped(showPrefs)
+        ? (showPrefs?.stoppedAt?.at ?? showPrefs?.pausedAt ?? 0)
+        : null,
     };
   });
   return { entries, legacyPosters, prefs };
@@ -188,9 +194,7 @@ export const readLibrary = async (userId: string): Promise<Library> => {
 
 export const getLibrarySummary = async (
   ownerId: string,
-  { owner }: Readonly<{ owner: boolean }>,
-): Promise<LibraryCounts> =>
-  shelfCounts((await readLibrary(ownerId)).entries, { owner });
+): Promise<LibraryCounts> => shelfCounts((await readLibrary(ownerId)).entries);
 
 /** The owner's progress in one show (regular episodes only) */
 const toProgress = (
@@ -318,9 +322,41 @@ const fractionOf = (progress: LibraryProgress) =>
 /** The shelves whose tiles draw progress */
 const PROGRESS_SHELVES: ReadonlyArray<LibraryShelf> = [
   'watching',
-  'hidden',
+  'stopped',
   'favourites',
 ];
+
+/**
+ * Where each stopped show of the page stopped (`stoppedAtOf`): as recorded,
+ * else (a stop from before Stopped) from its watched items
+ */
+const stopsOf = (
+  entries: ReadonlyArray<LibraryEntry>,
+  prefs: ReadonlyMap<number, Prefs>,
+  items: ReadonlyMap<number, ReadonlyArray<WatchedEpisode>>,
+): ReadonlyMap<number, StoppedAt | null> =>
+  new Map(
+    entries
+      .filter((entry) => entry.stoppedAt !== null)
+      .map((entry) => [
+        entry.id,
+        stoppedAtOf(
+          prefs.get(entry.id),
+          lastWatchOf(items.get(entry.id) ?? []),
+        ),
+      ]),
+  );
+
+/** The page's stopped shows without a recorded place: their watched items are read */
+const unplacedStops = (
+  entries: ReadonlyArray<LibraryEntry>,
+  prefs: ReadonlyMap<number, Prefs>,
+) =>
+  entries
+    .filter(
+      (entry) => entry.stoppedAt !== null && !prefs.get(entry.id)?.stoppedAt,
+    )
+    .map((entry) => entry.id);
 
 export type ShelfPageInput = Readonly<{
   ownerId: string;
@@ -351,14 +387,14 @@ export const getShelfPage = async (
   const owner = input.visitorId === null;
   const [library, viewer] = await Promise.all([
     readLibrary(input.ownerId),
-    input.visitorId ? getLibraryIds(input.visitorId) : undefined,
+    input.visitorId ? getTasteIds(input.visitorId) : undefined,
   ]);
 
   let facts = new Map<number, SeriesFacts>();
   let progress = new Map<number, LibraryProgress>();
   if (input.sort === 'left') {
     const watching = library.entries
-      .filter((entry) => entry.activeAt !== null && entry.hiddenAt === null)
+      .filter((entry) => entry.activeAt !== null && entry.stoppedAt === null)
       .sort((a, b) => (b.activeAt ?? 0) - (a.activeAt ?? 0))
       .slice(0, LEFT_SORT_CAP)
       .map((entry) => entry.id);
@@ -402,11 +438,15 @@ export const getShelfPage = async (
         .filter((entry) => entry.finishedAt !== null)
         .map((entry) => entry.id)
     : [];
-  // The page's facts and its shows' watched items (progress and "Seen, no
-  // date" share one summaries read) side by side
+  const unplaced = unplacedStops(result.items, library.prefs);
+  // The page's facts and its shows' watched items (progress, "Seen, no
+  // date" and the places of stops from before Stopped share one summaries
+  // read) side by side
   const [pageFacts, items] = await Promise.all([
     getSeriesFacts(missingFacts),
-    readShowItems(input.ownerId, [...needProgress, ...finished]),
+    readShowItems(input.ownerId, [
+      ...new Set([...needProgress, ...finished, ...unplaced]),
+    ]),
   ]);
   for (const [id, value] of pageFacts) {
     facts.set(id, value);
@@ -427,6 +467,7 @@ export const getShelfPage = async (
     library.prefs,
   );
   const undated = undatedOf(finished, items);
+  const stops = stopsOf(result.items, library.prefs, items);
 
   return {
     ...result,
@@ -448,9 +489,8 @@ export const getShelfPage = async (
             }
           : null,
         finishedAt: entry.finishedAt,
-        hiddenAt: owner ? entry.hiddenAt : null,
         id: entry.id,
-        on: shelvesOf(entry, { owner }),
+        on: shelvesOf(entry),
         posterImage: posterPath
           ? buildPosterImageUrl(posterPath)
           : (library.legacyPosters.get(entry.id) ?? ''),
@@ -459,6 +499,7 @@ export const getShelfPage = async (
             ? (progress.get(entry.id) ?? null)
             : null,
         slug: entry.slug || showFacts?.slug || '',
+        stoppedAt: stops.get(entry.id) ?? null,
         title: entry.title || showFacts?.title || '',
         ...(datesFinish ? { undated: undated.has(entry.id) } : {}),
       };
@@ -467,14 +508,14 @@ export const getShelfPage = async (
   };
 };
 
-/** In progress items read per person: the first one not hidden wins */
+/** In progress items read per person: the first one not stopped wins */
 const WATCHING_CANDIDATES = 5;
 
 /**
  * What someone is watching now, cheaply: their 5 most recent In progress
  * items (Lists `gsi2`, newest first) and those shows' prefs (one
- * BatchGetItem); the first not hidden wins. null when nothing is in
- * progress or all 5 are hidden.
+ * BatchGetItem); the first not stopped wins. null when nothing is in
+ * progress or all 5 are stopped.
  */
 const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
   const result = await client.send(
@@ -507,7 +548,7 @@ const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
     candidates.map((candidate) => candidate.id),
   );
   const show = candidates.find(
-    (candidate) => prefs.get(candidate.id)?.paused !== 'hide',
+    (candidate) => !isStopped(prefs.get(candidate.id)),
   );
   return show
     ? { seriesId: show.id, slug: show.slug, title: show.title }

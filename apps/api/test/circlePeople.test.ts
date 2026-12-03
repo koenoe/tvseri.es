@@ -50,7 +50,7 @@ const setup = () => {
   // close's most recent In progress show (40) is hidden
   db.seed('Lists', [
     {
-      paused: 'hide',
+      paused: 'stop',
       pausedAt: 5,
       pk: `USER#${id('close')}`,
       sk: 'PREF#SERIES#40',

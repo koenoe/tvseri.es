@@ -194,7 +194,7 @@ describe('calendar', () => {
       listItem('WATCHLIST', 20, 200),
       listItem('WATCHED', 42, Date.parse('2025-06-02T00:00:00Z')),
       {
-        paused: 'hide',
+        paused: 'stop',
         pausedAt: 1,
         pk: `USER#${USER_ID}`,
         seriesId: 50,

@@ -157,7 +157,7 @@ describe('Up next', () => {
     });
     const hidden = state({
       facts: facts({ id: 3 }),
-      prefs: { paused: 'hide', pausedAt: 1, skipped: [] },
+      prefs: { paused: 'stop', pausedAt: 1, skipped: [] },
     });
 
     expect(

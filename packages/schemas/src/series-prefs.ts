@@ -19,10 +19,26 @@ export const EpisodeCodeSchema = v.pipe(
 
 export type EpisodeCode = v.InferOutput<typeof EpisodeCodeSchema>;
 
-/** Paused shows: Keep asks again only after new watching; Hide hides it */
-export const PausedChoiceSchema = v.picklist(['keep', 'hide']);
+/**
+ * Paused shows: Keep asks again only after new watching; Stop takes the
+ * show out of everything that says "watch this now" (Stopped). Stored rows
+ * from before Stopped may still say `'hide'`: read them through `isStopped`.
+ */
+export const PausedChoiceSchema = v.picklist(['keep', 'stop']);
 
 export type PausedChoice = v.InferOutput<typeof PausedChoiceSchema>;
+
+/**
+ * Where a show was stopped: the last regular episode watched and when
+ * ("S02E03 · Dec 2026"). Recorded by the API at the press, so a later
+ * import or sync can't move it; kept after the stop ends, so read it only
+ * while `isStopped`.
+ */
+export type StoppedAt = Readonly<{
+  code: EpisodeCode;
+  /** epoch ms */
+  at: number;
+}>;
 
 /**
  * Wait for the full season: one season held out of everything that says
@@ -45,11 +61,19 @@ export type SeriesPrefs = Readonly<{
   /** "Never for this show" on "Mark the N before it too?" */
   neverAskBefore: boolean;
   paused: PausedChoice | null;
-  /** When Keep/Hide was chosen (epoch ms) */
+  /** When Keep/Stop was chosen (epoch ms) */
   pausedAt: number | null;
+  /** Where the last stop was (`StoppedAt`); outlives the stop, so read it only while `isStopped` */
+  stoppedAt: StoppedAt | null;
   /** Wait for the full season, as stored: it outlives its season, so read it through `waitingSeason` */
   waitSeason: WaitSeason | null;
 }>;
+
+/**
+ * `PATCH /me/series/:id/prefs`: the prefs as stored; `firstStop` on the
+ * member's first stop ever, so its toast says once who sees Stopped
+ */
+export type UpdatedSeriesPrefs = SeriesPrefs & Readonly<{ firstStop?: true }>;
 
 /** List status and prefs in one read (`GET /me/series/:id/status`) */
 export type SeriesStatus = Readonly<{
@@ -73,6 +97,7 @@ export const UpdateSeriesPrefsSchema = v.pipe(
   v.strictObject({
     firstTrackingAnswered: v.optional(v.boolean()),
     neverAskBefore: v.optional(v.boolean()),
+    /** `'stop'` records `stoppedAt` (the API, never the client) and ends a wait */
     paused: v.optional(v.nullable(PausedChoiceSchema)),
     skip: v.optional(EpisodeCodesSchema),
     unskip: v.optional(EpisodeCodesSchema),

@@ -4,7 +4,7 @@ import type {
   SeriesFacts,
   SeriesPrefs,
 } from '@tvseri.es/schemas';
-import { buildBackdropImageUrl } from '@tvseri.es/utils';
+import { buildBackdropImageUrl, isStopped } from '@tvseri.es/utils';
 
 import { getListEntries } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
@@ -19,7 +19,7 @@ const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 type Progress = ListItemFacts['progress'];
 
 /**
- * Where the owner is in an in-progress show they haven't hidden: up to date
+ * Where the owner is in an in-progress show they haven't stopped: up to date
  * when every aired, unskipped regular episode is watched, else the season of
  * the episode they watched most recently.
  */
@@ -85,9 +85,9 @@ export const withListFacts = async <T extends Pick<ListItem, 'id'>>(
     }
     const episodes = watched.get(id);
     const showPrefs = prefs.get(id) ?? NO_PREFS;
-    // Paused: Hide takes the show out of every overview block: no progress
-    // line either ("Keep" only stops the asking, so it still counts)
-    return episodes && showPrefs.paused !== 'hide'
+    // Stopped takes the show out of every overview block: no progress line
+    // either ("Keep" only stops the asking, so it still counts)
+    return episodes && !isStopped(showPrefs)
       ? inProgressState(showFacts, episodes, showPrefs, now)
       : { state: 'none' };
   };

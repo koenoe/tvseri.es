@@ -77,12 +77,12 @@ const RULES: Readonly<Record<Writer, Rule>> = {
   // sync's watches are new watching that ends a wait
   import: { endsWaits: fromSync, placeLists: false, prefs: clearSkipped },
   // Undo putting marks back restores history, it is no new watching: only
-  // un-skips (a hidden show stays hidden, a wait stays). The viewer waits
+  // un-skips (a stopped show stays stopped, a wait stays). The viewer waits
   // on the screen
   restore: { endsWaits: never, placeLists: true, prefs: clearSkipped },
   // New watching from a media server: no screen waits, the stream places it
   scrobble: { endsWaits: always, placeLists: false, prefs: afterWatching },
-  // New watching: un-skips, brings a hidden show back and ends a wait.
+  // New watching: un-skips, ends a stop (as Keep) and ends a wait.
   // Placed in the request: the viewer's next screen shows the lists
   viewer: { endsWaits: always, placeLists: true, prefs: afterWatching },
 };
@@ -224,7 +224,7 @@ export const recordScopeMark = async (
       ? await markTvSeries(input)
       : await markSeason({ ...input, seasonNumber: scope.seasonNumber });
   // The scope's items, the ones watched before too: the season or show was
-  // watched now, so a hidden show comes back even when nothing was new
+  // watched now, so a stopped show is watched again even when nothing was new
   await Promise.all([
     RULES.viewer.prefs(items),
     endWaits(items.filter(RULES.viewer.endsWaits)),

@@ -1,7 +1,7 @@
 import type {
   CirclePeople,
   CircleRow,
-  LibraryIds,
+  TasteIds,
   User,
 } from '@tvseri.es/schemas';
 import { type LibraryEntry, toLibraryIds, watchingNow } from '@tvseri.es/utils';
@@ -46,7 +46,7 @@ const titleOf = (
 
 const toRow = (
   person: Person,
-  viewer: Readonly<{ ids: LibraryIds; entries: ReadonlyArray<LibraryEntry> }>,
+  viewer: Readonly<{ ids: TasteIds; entries: ReadonlyArray<LibraryEntry> }>,
   entries: ReadonlyArray<LibraryEntry>,
 ): CircleRow & Readonly<{ score: number }> => {
   const taste = computeTaste(viewer.ids, toLibraryIds(entries));

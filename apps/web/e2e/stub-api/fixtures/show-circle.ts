@@ -34,12 +34,12 @@ const STATES: Readonly<
 > = {
   136315: {
     bea: 'wants',
-    juno: 'loves',
+    juno: 'favourite',
     oskar: 'finished',
     tamsin: 'watching',
   },
   // Harbour Lights: alex hasn't started it, so the Seen-before card holds it
-  900004: { juno: 'loves', oskar: 'finished' },
+  900004: { juno: 'favourite', oskar: 'finished' },
 };
 
 /** As the API: the 20 closest matches */
@@ -48,7 +48,7 @@ const CIRCLE_PEOPLE = 20;
 /** The heavy profile's circle on The Bear: every state, round and round */
 const HEAVY = 'marathonwatcher-2026';
 const HEAVY_STATES: ReadonlyArray<SeriesCircleState> = [
-  'loves',
+  'favourite',
   'watching',
   'finished',
   'wants',

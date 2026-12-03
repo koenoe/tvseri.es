@@ -73,7 +73,7 @@ describe('GET /me/series/:id/circle', () => {
     await setup();
     const people = await seriesCircle();
     expect(people.map(({ username, state }) => [username, state])).toEqual([
-      ['mara', 'loves'],
+      ['mara', 'favourite'],
       ['tom', 'watching'],
       ['ines', 'finished'],
       ['olu', 'wants'],
@@ -83,7 +83,7 @@ describe('GET /me/series/:id/circle', () => {
       // 5 both-favourite × 3 = 15: low
       level: 'low',
       sharedCount: 5,
-      state: 'loves',
+      state: 'favourite',
       username: 'mara',
     });
   });
@@ -116,7 +116,7 @@ describe('GET /me/series/:id/circle', () => {
     seedLibrary(id('sam'), { FAVORITES: [SHOW] });
     const people = await seriesCircle();
     expect(people.find(({ username }) => username === 'sam')?.state).toBe(
-      'loves',
+      'favourite',
     );
   });
 

@@ -10,7 +10,7 @@ const NONE = {
 };
 
 describe('circleStateOf', () => {
-  it('is the strongest state: loves, then watching, finished, wants', () => {
+  it('is the strongest state: favourite, then watching, finished, wants', () => {
     expect(
       circleStateOf({
         ...NONE,
@@ -18,7 +18,7 @@ describe('circleStateOf', () => {
         watching: true,
         watchlist: true,
       }),
-    ).toBe('loves');
+    ).toBe('favourite');
     expect(circleStateOf({ ...NONE, finished: true, watching: true })).toBe(
       'watching',
     );

@@ -77,8 +77,8 @@ type StateLook = Readonly<{
 /** How each state reads and looks (their order and shelves: `SERIES_CIRCLE_STATES`) */
 export const CIRCLE_STATE_LOOK: Readonly<Record<SeriesCircleState, StateLook>> =
   {
+    favourite: { glyph: heartGlyph, label: 'Likes it', line: 'likes it' },
     finished: { glyph: checkGlyph, label: 'Finished', line: 'finished it' },
-    loves: { glyph: heartGlyph, label: 'Likes it', line: 'likes it' },
     wants: {
       glyph: plusGlyph,
       label: 'Wants to watch',

@@ -58,7 +58,7 @@ const person = (
 });
 
 const FOUR = [
-  person('sable', 'loves'),
+  person('sable', 'favourite'),
   person('ellis', 'watching', 'very-high'),
   person('piper', 'finished', 'high'),
   person('olu', 'wants', 'medium'),
@@ -90,7 +90,10 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
 
   it('has no opener where everyone is named', () => {
     render(
-      <YourCircleRow people={[person('sable', 'loves')]} variant={variant} />,
+      <YourCircleRow
+        people={[person('sable', 'favourite')]}
+        variant={variant}
+      />,
     );
     expect(within(circle()).queryByRole('button')).toBeNull();
   });
@@ -99,7 +102,7 @@ describe.each(['line', 'card'] as const)('the %s', (variant) => {
     const long = 'a-very-long-handle-for-follow-007';
     render(
       <YourCircleRow
-        people={[person(long, 'loves'), ...FOUR]}
+        people={[person(long, 'favourite'), ...FOUR]}
         variant={variant}
       />,
     );

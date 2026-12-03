@@ -20,7 +20,7 @@ const names = (people: ReadonlyArray<SeriesCirclePerson>) =>
 describe('nameCircle', () => {
   it('names the two closest matches on desktop and one on a phone; +N is everyone else', () => {
     const line = nameCircle([
-      person('sable', 'loves'),
+      person('sable', 'favourite'),
       person('ellis', 'watching'),
       person('piper', 'finished'),
       person('olu', 'wants'),
@@ -32,13 +32,16 @@ describe('nameCircle', () => {
   it('keeps the taste order across states: a closer match who finished it comes first', () => {
     const line = nameCircle([
       person('piper', 'finished'),
-      person('sable', 'loves'),
+      person('sable', 'favourite'),
     ]);
     expect(names(line.named)).toEqual(['piper', 'sable']);
   });
 
   it('never names someone who only wants to watch it while anyone has a stronger state', () => {
-    const line = nameCircle([person('olu', 'wants'), person('sable', 'loves')]);
+    const line = nameCircle([
+      person('olu', 'wants'),
+      person('sable', 'favourite'),
+    ]);
     expect(names(line.named)).toEqual(['sable']);
     // olu counts in the +N, at both widths
     expect(line.rest).toEqual({ desktop: 1, phone: 1 });
@@ -56,9 +59,10 @@ describe('nameCircle', () => {
 
   it('has no opener where everyone is named: two people show both on desktop, +1 on a phone', () => {
     expect(
-      nameCircle([person('sable', 'loves'), person('ellis', 'watching')]).rest,
+      nameCircle([person('sable', 'favourite'), person('ellis', 'watching')])
+        .rest,
     ).toEqual({ desktop: 0, phone: 1 });
-    expect(nameCircle([person('sable', 'loves')]).rest).toEqual({
+    expect(nameCircle([person('sable', 'favourite')]).rest).toEqual({
       desktop: 0,
       phone: 0,
     });
@@ -70,7 +74,7 @@ describe('circleGroups', () => {
     const groups = circleGroups([
       person('ellis', 'watching'),
       person('olu', 'wants'),
-      person('sable', 'loves'),
+      person('sable', 'favourite'),
       person('li', 'watching'),
       person('piper', 'finished'),
     ]);
@@ -83,7 +87,7 @@ describe('circleGroups', () => {
   });
 
   it('leaves out a state nobody has', () => {
-    const groups = circleGroups([person('sable', 'loves')]);
-    expect(groups.map(({ state }) => state)).toEqual(['loves']);
+    const groups = circleGroups([person('sable', 'favourite')]);
+    expect(groups.map(({ state }) => state)).toEqual(['favourite']);
   });
 });

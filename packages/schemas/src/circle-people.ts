@@ -90,7 +90,7 @@ export const FollowIncludeSchema = v.picklist(['watching']);
  * does. Stopped joins when its shelf exists.
  */
 export const SERIES_CIRCLE_STATES = [
-  { shelf: 'favourite', state: 'loves' },
+  { shelf: 'favourite', state: 'favourite' },
   { shelf: 'watching', state: 'watching' },
   { shelf: 'finished', state: 'finished' },
   { shelf: 'watchlist', state: 'wants' },

@@ -16,12 +16,23 @@ import {
 } from './consent.js';
 import {
   allowedOrigin,
+  CONNECTIONS_KEY,
   failedKey,
+  fromSite,
+  linkedOf,
   RESULTS_KEY,
+  readConnections,
+  readLinks,
   SITE_ORIGIN,
   updateResults,
 } from './origins.js';
-import { checkPath, linkPath, SERVICE_IDS, SERVICES } from './services.js';
+import {
+  CONNECTIONS_PATH,
+  checkPath,
+  linkPath,
+  SERVICE_IDS,
+  SERVICES,
+} from './services.js';
 
 /** The cookie fields the API's link schema accepts */
 const cookieForApi = (cookie) => ({
@@ -423,6 +434,8 @@ const runLink = async (message) => {
         }),
       });
       await chrome.storage.session.remove(failedKey(message.service));
+      // The site's own word on it, for the popup and the icon
+      askAgain();
       // Before the request goes, so the site never hears it as gone
       await recordOutcome(message.code, { phase: 'linked' });
       await dropPending(message);
@@ -488,10 +501,123 @@ const check = async ({ code, service }) => {
   }
 };
 
+// A page's ping asks the site again only past this; the popup always asks
+const CONNECTIONS_FRESH_MS = 60_000;
+
+/** One service as the site said it; null for one it couldn't read */
+const connectionOf = (entry) => {
+  if (entry?.linked === false) {
+    return { linked: false };
+  }
+  if (entry?.linked === true && typeof entry.words === 'string') {
+    return {
+      linked: true,
+      problem: entry.problem === true,
+      profile: typeof entry.profile === 'string' ? entry.profile : null,
+      words: entry.words,
+    };
+  }
+  return null;
+};
+
+/**
+ * The site's answer, with the site's cookie (the host permission makes the
+ * request same-site): a 401 is signed out; an outage, or an answer that
+ * isn't one, is null, and what was known stays
+ */
+const fetchConnections = async () => {
+  const response = await fetch(`${SITE_ORIGIN}${CONNECTIONS_PATH}`, {
+    credentials: 'include',
+    signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+  }).catch(() => null);
+  if (response?.status === 401) {
+    return { signedIn: false };
+  }
+  const answer = response?.ok ? await response.json().catch(() => null) : null;
+  return typeof answer?.services === 'object' && answer.services !== null
+    ? {
+        account: answer.account ?? null,
+        services: answer.services,
+        signedIn: true,
+      }
+    : null;
+};
+
+/**
+ * Asks the site for the signed-in member's services and keeps its answer
+ * whole: another member signed in replaces the last one's. A service whose
+ * status didn't load keeps what the same member's last answer said
+ */
+const askConnections = async () => {
+  const answer = await fetchConnections();
+  if (!answer) {
+    return;
+  }
+  await navigator.locks.request(CONNECTIONS_KEY, async () => {
+    const { [CONNECTIONS_KEY]: all = {} } =
+      await chrome.storage.local.get(CONNECTIONS_KEY);
+    const known = all[SITE_ORIGIN];
+    const same = known?.signedIn && known.account === answer.account;
+    const next = answer.signedIn
+      ? {
+          account: answer.account,
+          at: Date.now(),
+          services: Object.fromEntries(
+            SERVICE_IDS.map((id) => [
+              id,
+              connectionOf(answer.services[id]) ??
+                (same ? (known.services?.[id] ?? null) : null),
+            ]),
+          ),
+          signedIn: true,
+        }
+      : { at: Date.now(), signedIn: false };
+    await chrome.storage.local.set({
+      [CONNECTIONS_KEY]: { ...all, [SITE_ORIGIN]: next },
+    });
+  });
+};
+
+// Questions that overlap share one request
+let asking = null;
+/** `force`: asked even when the last answer is recent (the popup opening) */
+const refreshConnections = (force = false) => {
+  asking ??= (async () => {
+    const known = force ? null : await readConnections();
+    if (known && Date.now() - known.at < CONNECTIONS_FRESH_MS) {
+      return;
+    }
+    await askConnections();
+  })()
+    .catch(() => {})
+    .finally(() => {
+      asking = null;
+    });
+  return asking;
+};
+
+/**
+ * After a change this browser made (a link): a question already out may
+ * have been read before it landed, so this one waits for it and asks anew
+ */
+const askAgain = async () => {
+  await asking;
+  await refreshConnections(true);
+};
+
 // Only our own popup may ask
 const ANSWER = { check, link: linkAndStore };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // The popup opening: the site's answer lands in storage, where the popup
+  // reads it
+  if (message?.type === 'connections' && sender.id === chrome.runtime.id) {
+    (async () => {
+      await refreshConnections(true);
+      sendResponse({ ok: true });
+    })();
+    return true; // the reply is async
+  }
   const answer = Object.hasOwn(ANSWER, message?.type)
     ? ANSWER[message.type]
     : null;
@@ -531,6 +657,9 @@ chrome.runtime.onConnect.addListener((port) => {
 // after ~30s idle) or the site's timeout.
 const answerSite = (message, sender, sendResponse) => {
   if (message?.type === 'ping') {
+    // A tvseri.es page loading (or showing again): its member's services
+    // may have changed there
+    refreshConnections();
     sendResponse({
       installed: true,
       services: SERVICE_IDS,
@@ -668,10 +797,13 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) =>
     : false,
 );
 
-// The toolbar dot is this browser's own record of a link, not live status:
-// the extension has no tvseri.es session to ask, so a disconnect on the
-// site doesn't unlight it. A site request waiting for Continue badges it;
-// a Sync now going without Continue only says so in the title
+// The toolbar dot is lit while the site says the signed-in member has a
+// service linked, from whichever computer: as of its last 200 (the popup
+// opening, a tvseri.es page's ping, a link, the browser starting). Before
+// one, and while the site sees no session, this browser's own links light
+// it, as they always have (`linkedOf`). A site
+// request waiting for Continue badges it; a Sync now going without Continue
+// only says so in the title
 const ICON_SIZES = [16, 32, 48, 128];
 const iconSet = (variant) =>
   Object.fromEntries(
@@ -686,15 +818,14 @@ const BADGE_TEXT_COLOUR = '#000000';
 let badgeExpiry = null;
 
 const paintNow = async () => {
-  const [{ [RESULTS_KEY]: results }, { [PENDING_KEY]: stored }] =
-    await Promise.all([
-      chrome.storage.local.get(RESULTS_KEY),
-      chrome.storage.session.get(PENDING_KEY),
-    ]);
+  const [links, { [PENDING_KEY]: stored }] = await Promise.all([
+    readLinks(),
+    chrome.storage.session.get(PENDING_KEY),
+  ]);
   const pending = livePending(stored);
-  const linked = Object.entries(results?.[SITE_ORIGIN] ?? {})
-    .filter(([service, result]) => SERVICES[service] && result?.ok === true)
-    .map(([service]) => SERVICES[service].name);
+  const linked = SERVICE_IDS.filter((id) => linkedOf(links, id)).map(
+    (id) => SERVICES[id].name,
+  );
   const connected = linked.length > 0;
   // A sync going without Continue waits for nothing from the viewer
   const waits = pending && !pending.quiet;
@@ -707,7 +838,7 @@ const paintNow = async () => {
   }
   const name = pending ? SERVICES[pending.service].name : null;
   let title = connected
-    ? `tvseri.es · ${linked.join(', ')} linked`
+    ? `tvseri.es · ${linked.join(', ')} ${fromSite(links) ? 'connected' : 'linked'}`
     : 'tvseri.es';
   if (pending) {
     title = pending.quiet
@@ -739,6 +870,7 @@ async function dropStalePending() {
 }
 
 chrome.runtime.onInstalled.addListener(paintAction);
+chrome.runtime.onInstalled.addListener(() => refreshConnections(true));
 // 0.3.1 and before kept a consent record that nothing read
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === 'update') {
@@ -746,9 +878,11 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   }
 });
 chrome.runtime.onStartup.addListener(paintAction);
+chrome.runtime.onStartup.addListener(() => refreshConnections(true));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (
-    (area === 'local' && RESULTS_KEY in changes) ||
+    (area === 'local' &&
+      (CONNECTIONS_KEY in changes || RESULTS_KEY in changes)) ||
     (area === 'session' && PENDING_KEY in changes)
   ) {
     paintAction();

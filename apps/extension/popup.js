@@ -15,9 +15,11 @@ import {
   syncing,
 } from './consent.js';
 import {
+  CONNECTIONS_KEY,
   failedKey,
+  linkedOf,
   PRODUCTION_ORIGIN,
-  RESULTS_KEY,
+  readLinks,
   SITE_ORIGIN,
   updateResults,
 } from './origins.js';
@@ -34,6 +36,7 @@ const submit = document.querySelector('#submit');
 const cancel = document.querySelector('#cancel');
 const status = document.querySelector('#status');
 const homeStatus = document.querySelector('#home-status');
+const signedOut = document.querySelector('#signed-out');
 const bar = document.querySelector('#closing');
 const retry = document.querySelector('#retry');
 const home = document.querySelector('#home');
@@ -71,6 +74,8 @@ const message = (reason, { name, site: signIn }) =>
 const GENERIC_MESSAGE = 'Couldn’t connect. Try again.';
 const EXPIRED_MESSAGE = 'That code expired. Get a new one on tvseri.es.';
 const CANCELLED_MESSAGE = 'Cancelled on tvseri.es.';
+const SIGNED_OUT_MESSAGE =
+  'Sign in to tvseri.es to see every computer’s connections.';
 
 // The live regions stay in the DOM and only their text changes, so screen
 // readers announce it
@@ -192,11 +197,6 @@ let verdict = null;
 const codeKey = () => `${service}:${input.value}`;
 const named = () => verdict?.key === codeKey() && verdict.reply?.ok === true;
 
-const readResults = async () => {
-  const stored = await chrome.storage.local.get(RESULTS_KEY);
-  return stored[RESULTS_KEY]?.[SITE_ORIGIN] ?? {};
-};
-
 /** The site's request if still live; a dead one is dropped */
 const readPending = async () => {
   const { [PENDING_KEY]: stored } =
@@ -229,11 +229,22 @@ const tile = (id) => {
   return box;
 };
 
+// The site's word once it has answered with the member's services: a
+// service linked from another computer shows here too, and one
+// disconnected on the site doesn't. Before that, and while the site sees no
+// session, this browser's own links show as they always have, with a line
+// asking to sign in when it saw none
 const paintList = async () => {
-  const results = await readResults();
+  const links = await readLinks();
+  signedOut.textContent =
+    links.connections?.signedIn === false ? SIGNED_OUT_MESSAGE : '';
+  // Repainted under the viewer as an answer lands: focus stays on its row
+  const focused = list.contains(document.activeElement)
+    ? document.activeElement.value
+    : null;
   list.replaceChildren(
     ...SERVICE_IDS.map((id) => {
-      const result = results[id];
+      const linked = linkedOf(links, id);
       const row = document.createElement('li');
       const button = document.createElement('button');
       button.className = 'row';
@@ -245,15 +256,10 @@ const paintList = async () => {
       name.className = 'nm';
       name.textContent = SERVICES[id].name;
       text.append(name);
-      // This browser's own record: with no tvseri.es session to ask, it never
-      // claims a live connection, nor that none exists (another browser may
-      // have linked it), so an unlinked row says nothing
-      if (result?.ok) {
+      if (linked) {
         const state = document.createElement('span');
-        state.className = 'st on';
-        state.textContent = ['Linked from this browser', result.profile]
-          .filter(Boolean)
-          .join(' · ');
+        state.className = linked.problem ? 'st warn' : 'st on';
+        state.textContent = linked.words;
         text.append(state);
       }
       button.append(tile(id), text);
@@ -262,6 +268,9 @@ const paintList = async () => {
       return row;
     }),
   );
+  if (focused) {
+    list.querySelector(`button[value='${focused}']`)?.focus();
+  }
 };
 
 const paint = () => {
@@ -459,6 +468,12 @@ const expireAt = (request) => {
     : null;
 };
 
+// Whether the service screen shows the site's linked state as `open` chose
+// it (true: linked, false: the code); null once the viewer has done
+// something there, or while it shows a request. An answer landing that
+// disagrees turns the screen while it's still untouched
+let openedFor = null;
+
 // A pending request for the service wins over its linked state
 const open = async (id) => {
   keepOpen();
@@ -471,10 +486,11 @@ const open = async (id) => {
   const request = await readPending();
   pending = request?.service === id ? request : null;
   expireAt(pending);
-  const result = (await readResults())[id];
+  const linked = linkedOf(await readLinks(), id);
   const failure = await takeFailure(id);
-  if (!pending && result?.ok) {
-    showDone(result.profile, false);
+  openedFor = pending || failure ? null : Boolean(linked);
+  if (!pending && linked) {
+    showDone(linked.profile, false);
     title.focus();
     return;
   }
@@ -493,6 +509,7 @@ const open = async (id) => {
 const showHome = async (note) => {
   const from = service;
   service = null;
+  openedFor = null;
   pending = null;
   verdict = null;
   show(null);
@@ -543,9 +560,35 @@ const start = async () => {
 
 const init = async () => {
   connect();
+  // The site's answer lands in storage (below); meanwhile its last one shows
+  chrome.runtime.sendMessage({ type: 'connections' }).catch(() => {});
   await start();
   settled();
 };
+
+/**
+ * The site's answer landed: the list shows it, and an untouched service
+ * screen turns to it (linked from elsewhere, or disconnected on the site)
+ */
+const onConnections = async () => {
+  if (service === null) {
+    await paintList();
+    return;
+  }
+  if (busy || pending || closing !== null || openedFor === null) {
+    return;
+  }
+  const linked = Boolean(linkedOf(await readLinks(), service));
+  if (linked !== openedFor) {
+    await open(service);
+  }
+};
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && CONNECTIONS_KEY in changes) {
+    onConnections();
+  }
+});
 
 // A request from the site while the popup is already open takes the screen.
 // One the site cancelled was the popup's reason to be open: it closes with
@@ -602,6 +645,7 @@ cancel.addEventListener('click', async () => {
 });
 
 input.addEventListener('input', () => {
+  openedFor = null;
   input.value = input.value.replace(/\D/g, '').slice(0, DIGITS);
   otp.classList.remove('bad');
   input.removeAttribute('aria-invalid');
@@ -612,6 +656,7 @@ input.addEventListener('focus', paint);
 input.addEventListener('blur', paint);
 
 again.addEventListener('click', async () => {
+  openedFor = null;
   await updateResults((results) => {
     const forSite = { ...results[SITE_ORIGIN] };
     delete forSite[service];
@@ -628,6 +673,7 @@ again.addEventListener('click', async () => {
  * one then asks for Continue
  */
 const send = async (username) => {
+  openedFor = null;
   setBusy(true);
   say('', null);
   const request = pending?.code === input.value ? pending : null;

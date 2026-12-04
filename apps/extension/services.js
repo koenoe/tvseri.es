@@ -127,3 +127,6 @@ export const linkPath = (service) => `/api/connections/${service}/link`;
 
 /** The site's check of a code, before Continue: whose account it links to */
 export const checkPath = (service) => `${linkPath(service)}/check`;
+
+/** The signed-in member's services, read with the site's cookie */
+export const CONNECTIONS_PATH = '/settings/connections';

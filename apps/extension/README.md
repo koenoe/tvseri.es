@@ -3,12 +3,16 @@
 Connects streaming services (Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, BBC iPlayer) to a
 tvseri.es account. The extension hands the service's browser session to
 tvseri.es once, against a short-lived code the site minted; sync then runs
-on the server. Nothing is sent before the viewer presses Continue on the
-service's consent screen in the popup, except the code itself (see
-Consent), or for a Sync now (see Sync now). The extension never syncs by
-itself; it keeps only each service's last good link (and the tvseri.es
-account it went to), for the popup, the toolbar icon and Sync now, and why
-the last link failed until the popup has said so.
+on the server. No service's session is sent before the viewer presses
+Continue on the service's consent screen in the popup (only the code is
+checked, see Consent), or for a Sync now (see Sync now); the one other
+request, which carries only the site's own cookie, asks tvseri.es which
+services the member has connected. The extension never syncs by
+itself. What the popup and the toolbar icon show is the site's word (see
+Connected services): the signed-in member's services, from whichever
+computer they were linked. Of its own it keeps only each service's last
+good link from this browser (and the tvseri.es account it went to), for
+Sync now, and why the last link failed until the popup has said so.
 
 Disney+ is a manual-sync service (`MANUAL_SYNC_SERVICES` in
 `packages/schemas`): Disney's token service refuses every data-centre
@@ -58,7 +62,7 @@ from any other site, gets no reply.
 
 | Message | Reply |
 | --- | --- |
-| `{ type: 'ping' }` | `{ installed: true, services, syncs, version }`: the service ids this version can connect (Disney+ and Paramount+ from 0.5.0), so the site offers only those and asks an older build to update; `syncs` (from 0.5.4) the manual-sync ones it renews in their own tab, without which the site asks for an update before Connect or Sync now |
+| `{ type: 'ping' }` | Asks the site for the member's services again (Connected services), then `{ installed: true, services, syncs, version }`: the service ids this version can connect (Disney+ and Paramount+ from 0.5.0), so the site offers only those and asks an older build to update; `syncs` (from 0.5.4) the manual-sync ones it renews in their own tab, without which the site asks for an update before Connect or Sync now |
 | `{ type: 'link', service, code }` | `{ ok: false, reason: 'pending-consent' }`, at once. The same code and service again (the card's "Open it again") only reopens the popup: the request keeps its time |
 | `{ type: 'sync', service, code }` (from 0.5.4) | A manual-sync service's Sync now, its code minted to run the sync. `{ ok: false, reason: 'syncing' }` when it goes without Continue (below), else `pending-consent` as a `link`, the popup titled "Sync Disney+?". Sent only from the card's Sync now press |
 | `{ type: 'cancel', code, expired? }` | `{ ok: true }`: drops the waiting request with that code (the card's Cancel). `expired: true` (from 0.5.3) says the card's code ran out: the request is kept as `gone`, and an open popup goes back to its list saying the code expired instead of closing |
@@ -96,6 +100,7 @@ four-digit code and a known service, get a reply:
 | --- | --- |
 | `{ type: 'check', code, service }` | `{ ok: true, username }` or `{ ok: false, reason }` (`bad-code`, `rate-limited`, `unavailable`). POSTs only the code to `/api/connections/<service>/link/check` |
 | `{ type: 'link', code, service, username? }` | `{ ok: true, profile }` or `{ ok: false, reason }`. `username`: the tvseri.es account the check named, kept with the result for the next Sync now; a sync running without Continue is joined, not sent twice |
+| `{ type: 'connections' }` (no code) | `{ ok: true }` once the site's answer is stored: the popup opening asks for it (Connected services) |
 | Port `popup` (`chrome.runtime.connect`), posting `{ showing: code \| null }` | The site request the popup shows (`open`); the port closing is the popup closing |
 
 A `link` from the site sends nothing. The worker keeps it as the pending
@@ -138,6 +143,50 @@ the extension", asks `request-state` while its code lives and polls its
 connection status for the outcome; from 0.5.3 `phase` tells it why a link
 failed too. Builds from before the consent screen
 replied with the link's own result; the site still accepts that.
+
+## Connected services
+
+The popup's list, a service's screen and the toolbar icon show what
+tvseri.es says once it has answered, not what this browser did: a service linked on another
+computer shows as linked here, one disconnected on the site doesn't. The
+worker GETs `/settings/connections` with the site's own cookie (`credentials:
+'include'`; the host permission makes the request same-site, so the
+`SameSite=Lax` session cookie goes), and keeps the answer in
+`chrome.storage.local` (`connections`, `CONNECTIONS_KEY` in `origins.js`)
+only so the popup paints at once; the popup repaints when the new answer
+lands. It asks:
+
+- as the popup opens, every time;
+- when a tvseri.es page pings it (Connected apps, Streaming services, the
+  extension page, and each time such a tab shows again), at most once a
+  minute;
+- after a link, and as the browser starts or the extension installs or
+  updates.
+
+The site answers each service as linked (with its line in Your services'
+words, `problem` for one to fix, and the profile), not linked, or `null`
+when its status didn't load, and says whose answer it is (`account`). A
+`null` keeps what the same member's last answer said; another member
+signed in on this browser replaces it whole. Only a 200 replaces this
+browser's own links. Before the first, and after a 401 (no session cookie
+reached the site: none, or Chrome didn't send it, as with third-party
+cookies blocked), the list, a service's screen and the icon show the links
+this browser made, as 0.5.5 did ("Linked from this browser"); a 401 adds
+"Sign in to tvseri.es to see every computer's connections." over the list,
+and drops the last member's answer. An outage keeps the last answer, and so
+does an expired session (a 503, not a 401): the route never refreshes one,
+as a refresh rotates the session's refresh token and Chrome documents
+sending the cookie on this fetch but not keeping a new one, so a dropped
+one would sign the member out. The next tvseri.es page refreshes it as
+usual, and its ping asks again. A service screen the viewer hasn't touched
+turns when the answer disagrees with it; one with a code being typed is
+left alone. The route
+is `apps/web/src/app/(site)/settings/connections/route.ts`; the words come from
+`extensionConnections` beside the site's own `rowSyncFacts`.
+
+The answer never stands in for consent: a Sync now goes without Continue
+only for the account this browser's own Continue linked the service to
+(Sync now).
 
 ## Consent
 
@@ -220,12 +269,12 @@ hand (workflow_dispatch) to retry a failed upload.
 | `cookies` + `https://www.paramountplus.com/*`, `http://www.paramountplus.com/*` | Read the Paramount+ session to send it once. Only www, where its sign-in cookies live (host-only), not the rest of paramountplus.com. The http grant too: its session cookie isn't Secure, and Chrome gives an extension a cookie only with the permission for the cookie's own scheme. No content scripts, and nothing is ever sent over http. |
 | `cookies` + `https://tv.apple.com/*` | Read the Apple TV session to send it once. No content scripts. |
 | `cookies` + `https://bbc.co.uk/*`, `https://*.bbc.co.uk/*` | Read the BBC account session to send it once. No content scripts. |
-| `storage` | Each service's last good link (with the tvseri.es account it went to, for Sync now) and the service left open; in session storage, the site's waiting request, how recent requests ended (by code, for five minutes), why the last link failed, and the background tab opened for a Disney+ renewal, until it closes. |
-| `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`). |
+| `storage` | The site's last answer about the member's services (Connected services), each service's last good link from this browser (with the tvseri.es account it went to, for Sync now) and the service left open; in session storage, the site's waiting request, how recent requests ended (by code, for five minutes), why the last link failed, and the background tab opened for a Disney+ renewal, until it closes. |
+| `https://www.tvseri.es/*` | POST the link and its check (`/api/connections/<service>/link` and `/link/check`), and GET the signed-in member's connected services (`/settings/connections`) with the site's own sign-in cookie, so the popup and the toolbar icon show what's connected on the account, from any computer. Nothing is sent with that GET but the cookie. |
 | `http://localhost:3000/*` (dev copy only) | Replaces the line above in `dev-build/`'s manifest. |
 
-No `tabs` permission, no browsing history, no `<all_urls>`, and 0.5.4 asks
-for nothing new. The only script the extension runs in a page is the Disney+
+No `tabs` permission, no browsing history, no `<all_urls>`, and neither
+0.5.4 nor the server-read connections ask for anything new. The only script the extension runs in a page is the Disney+
 renewal above, in a disneyplus.com tab, on Continue or a Sync now.
 
 ## Results
@@ -248,16 +297,18 @@ a stopped Disney+ renewal left open is closed before the next one opens.
 
 ## The toolbar icon
 
-The icon lights up when this browser has linked a service, read from the
-stored results. While a site request waits for Continue it also carries a
+The icon lights up while the site says the signed-in member has a service
+linked, from any computer, as of its last answer (Connected services), and
+its title names them ("tvseri.es · Netflix, Prime Video connected"). Before
+the site's first answer, and while it sees no session, this browser's own
+links light it ("tvseri.es · Netflix linked"), as before. While a site request waits for Continue it also carries a
 "1" badge in the site's cyan and the title "tvseri.es · Confirm
 <service>"; both go with the request (linked, declined, cancelled,
 replaced or expired). A Sync now running without Continue has no badge,
 only the title "tvseri.es · Syncing <service>". The extension has no alarms, so a request that runs
 out while the worker sleeps loses its badge when something next wakes it:
-the site asking after it, the popup, or the worker's own timer. It isn't live status: the extension has no tvseri.es
-session to ask, so disconnecting on the site doesn't unlight it. "Use
-another code" in the popup clears it.
+the site asking after it, the popup, or the worker's own timer. A
+disconnect on the site unlights it at the site's next answer.
 
 The manifest's `icons` (extensions page and store) use the `active` set,
 the brand mark. Only the toolbar icon switches between `idle` and

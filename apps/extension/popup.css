@@ -535,7 +535,8 @@ form {
   line-height: 20px;
 }
 
-/* Not connected in the quiet step; connected with the site's cyan dot */
+/* Connected with the site's cyan dot; something to fix (signed out, a
+   stopped sync) with the warning red's */
 .st {
   display: flex;
   gap: 6px;
@@ -551,13 +552,22 @@ form {
   color: var(--w80);
 }
 
-.st.on::before {
+.st.on::before,
+.st.warn::before {
   flex-shrink: 0;
   width: 5px;
   height: 5px;
   content: '';
   background: var(--cyan);
   border-radius: 50%;
+}
+
+.st.warn {
+  color: var(--w80);
+}
+
+.st.warn::before {
+  background: rgb(255 107 107);
 }
 
 .chev {

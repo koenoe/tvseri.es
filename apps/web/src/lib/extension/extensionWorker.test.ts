@@ -823,7 +823,9 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
     }
     expect(tabs.create).toHaveBeenCalledTimes(1);
     expect(
-      fetchMock.mock.calls.filter(([url]) => url !== RENEWAL),
+      fetchMock.mock.calls.filter(([url]) =>
+        String(url).endsWith('/connections/disney/link'),
+      ),
     ).toHaveLength(1);
     expect(first).toHaveBeenCalledWith({ ok: true, profile: 'Alex' });
     expect(second).toHaveBeenCalledWith({ ok: true, profile: 'Alex' });
@@ -921,6 +923,8 @@ describe('Sync now from the site', () => {
       'https://www.tvseri.es/api/connections/disney/link/check',
       RENEWAL,
       'https://www.tvseri.es/api/connections/disney/link',
+      // Linked: the site's word on its services, for the popup and the icon
+      'https://www.tvseri.es/settings/connections',
     ]);
   });
 
@@ -1005,11 +1009,17 @@ describe('Sync now from the site', () => {
       if (url === RENEWAL) {
         return Promise.resolve(Response.json(RENEWED));
       }
-      return url.endsWith('/link/check')
-        ? Promise.resolve(Response.json({ ok: true, username: 'nightowl' }))
-        : new Promise((resolve) => {
+      if (url.endsWith('/link/check')) {
+        return Promise.resolve(
+          Response.json({ ok: true, username: 'nightowl' }),
+        );
+      }
+      // The site's services, asked once it links: no answer to keep
+      return url.endsWith('/link')
+        ? new Promise((resolve) => {
             answer = resolve;
-          });
+          })
+        : Promise.resolve(new Response('', { status: 502 }));
     });
     chrome.action.setBadgeText.mockClear();
     chrome.action.setTitle.mockClear();
@@ -1297,13 +1307,19 @@ describe('the toolbar button', () => {
     });
   });
 
-  it('drops the badge with the request, saying what is linked again', async () => {
-    chrome.storage.local.data.set('results', {
-      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Alex' } },
+  it('drops the badge with the request, saying what is connected again', async () => {
+    chrome.storage.local.data.set('connections', {
+      'https://www.tvseri.es': {
+        at: 0,
+        services: {
+          netflix: { linked: true, problem: false, profile: null, words: '' },
+        },
+        signedIn: true,
+      },
     });
     await changed('session', 'pending');
     expect(badge()).toEqual({ text: '' });
-    expect(title()).toEqual({ title: 'tvseri.es · Netflix linked' });
+    expect(title()).toEqual({ title: 'tvseri.es · Netflix connected' });
     expect(chrome.action.setIcon).toHaveBeenLastCalledWith({
       path: expect.objectContaining({ 16: 'icons/active-16.png' }),
     });
@@ -1322,6 +1338,314 @@ describe('the toolbar button', () => {
     expect(chrome.storage.session.data.has('pending')).toBe(false);
     await changed('session', 'pending');
     expect(badge()).toEqual({ text: '' });
+  });
+});
+
+describe('the member’s connections, from the site', () => {
+  const ORIGIN = 'https://www.tvseri.es';
+  const URL_ = `${ORIGIN}/settings/connections`;
+  const LINKED = {
+    linked: true,
+    problem: false,
+    profile: 'Robin',
+    words: 'Syncing · Robin',
+  };
+  const NONE = Object.fromEntries(
+    ['appletv', 'bbc', 'disney', 'hbomax', 'netflix', 'paramount', 'prime'].map(
+      (id) => [id, { linked: false }],
+    ),
+  );
+  const stored = () =>
+    (
+      chrome.storage.local.data.get('connections') as
+        | Readonly<Record<string, Readonly<Record<string, unknown>>>>
+        | undefined
+    )?.[ORIGIN];
+  const asked = () =>
+    fetchMock.mock.calls.filter(([url]) => url === URL_).length;
+  const answer = (
+    services: Readonly<Record<string, unknown>>,
+    account = 'member-1',
+  ) => fetchMock.mockResolvedValue(Response.json({ account, services }));
+  const askFromPopup = async () => {
+    const sendResponse = vi.fn();
+    const async = listeners.internal[0]?.(
+      { type: 'connections' },
+      { id: 'self' },
+      sendResponse,
+    );
+    for (let turn = 0; turn < 10; turn++) {
+      await settle();
+    }
+    return { async, sendResponse };
+  };
+  const ping = async () => {
+    fromSite(ORIGIN, { type: 'ping' });
+    for (let turn = 0; turn < 10; turn++) {
+      await settle();
+    }
+  };
+
+  it('asks the site with its cookie when the popup opens, and keeps the answer', async () => {
+    answer({ ...NONE, netflix: LINKED });
+    const { async, sendResponse } = await askFromPopup();
+    expect(async).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      URL_,
+      expect.objectContaining({ credentials: 'include' }),
+    );
+    expect(stored()).toMatchObject({
+      services: { netflix: LINKED, prime: { linked: false } },
+      signedIn: true,
+    });
+    expect(sendResponse).toHaveBeenCalledWith({ ok: true });
+  });
+
+  it('asks nothing for another extension', async () => {
+    answer(NONE);
+    const sendResponse = vi.fn();
+    expect(
+      listeners.internal[0]?.(
+        { type: 'connections' },
+        { id: 'someone-else' },
+        sendResponse,
+      ),
+    ).toBe(false);
+    await settle();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows another member’s services once they sign in on this browser', async () => {
+    chrome.storage.local.data.set('connections', {
+      [ORIGIN]: {
+        account: 'member-1',
+        at: 0,
+        services: { ...NONE, bbc: LINKED, netflix: LINKED },
+        signedIn: true,
+      },
+    });
+    answer({ ...NONE, bbc: null, prime: LINKED }, 'member-2');
+    await askFromPopup();
+    expect(stored()).toMatchObject({
+      account: 'member-2',
+      // Never the last member's, even for one that didn't load
+      services: { bbc: null, netflix: { linked: false }, prime: LINKED },
+    });
+  });
+
+  // Only a 200 stands for the member's services: without a session seen,
+  // this browser's own links show again (the toolbar's tests)
+  it('drops the last member’s services on a 401', async () => {
+    chrome.storage.local.data.set('connections', {
+      [ORIGIN]: { at: 0, services: { netflix: LINKED }, signedIn: true },
+    });
+    fetchMock.mockResolvedValue(
+      Response.json({ error: 'Unauthorized' }, { status: 401 }),
+    );
+    await askFromPopup();
+    expect(stored()).toEqual({ at: expect.any(Number), signedIn: false });
+  });
+
+  it.each([
+    [
+      'an outage',
+      () => fetchMock.mockResolvedValue(new Response('', { status: 502 })),
+    ],
+    ['no network', () => fetchMock.mockRejectedValue(new TypeError('offline'))],
+    [
+      'an answer that isn’t one',
+      () => fetchMock.mockResolvedValue(Response.json({ nope: 1 })),
+    ],
+  ])('keeps what it knew after %s', async (_, fail) => {
+    const known = { at: 0, services: { netflix: LINKED }, signedIn: true };
+    chrome.storage.local.data.set('connections', { [ORIGIN]: known });
+    fail();
+    await askFromPopup();
+    expect(stored()).toEqual(known);
+  });
+
+  it('keeps a service whose status didn’t load, and drops what it can’t read', async () => {
+    chrome.storage.local.data.set('connections', {
+      [ORIGIN]: {
+        account: 'member-1',
+        at: 0,
+        services: { bbc: LINKED },
+        signedIn: true,
+      },
+    });
+    answer({
+      ...NONE,
+      bbc: null,
+      hulu: LINKED,
+      netflix: { linked: true, words: 7 },
+    });
+    await askFromPopup();
+    const services = stored()?.services as Readonly<Record<string, unknown>>;
+    expect(services.bbc).toEqual(LINKED);
+    expect(services).not.toHaveProperty('hulu');
+    expect(services.netflix).toBeNull();
+  });
+
+  it('asks again when a tvseri.es page pings it, at most once a minute', async () => {
+    answer(NONE);
+    await ping();
+    expect(asked()).toBe(1);
+    answer(NONE);
+    await ping();
+    expect(asked()).toBe(1);
+  });
+
+  it('asks once for questions that overlap', async () => {
+    let resolve: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
+    const first = askFromPopup();
+    const second = askFromPopup();
+    await settle();
+    resolve(Response.json({ account: 'member-1', services: NONE }));
+    await Promise.all([first, second]);
+    expect(asked()).toBe(1);
+  });
+
+  it('asks again once a link lands', async () => {
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    fetchMock.mockImplementation(async (url: string) =>
+      url === URL_
+        ? Response.json({
+            account: 'member-1',
+            services: { ...NONE, netflix: LINKED },
+          })
+        : Response.json({ ok: true, profile: 'Alex' }),
+    );
+    await fromPopup({ code: '4829', service: 'netflix', type: 'link' });
+    for (let turn = 0; turn < 10; turn++) {
+      await settle();
+    }
+    expect(asked()).toBe(1);
+    expect(stored()).toMatchObject({ services: { netflix: LINKED } });
+  });
+
+  // An answer read before the link landed would miss it
+  it('asks again after a link, even while an earlier question is out', async () => {
+    let resolve: (response: Response) => void = () => undefined;
+    chrome.cookies.getAll.mockResolvedValue([NETFLIX_ID]);
+    fetchMock.mockImplementation((url: string) =>
+      url === URL_ && asked() === 1
+        ? new Promise((done) => {
+            resolve = done;
+          })
+        : Promise.resolve(
+            url === URL_
+              ? Response.json({
+                  account: 'member-1',
+                  services: { ...NONE, netflix: LINKED },
+                })
+              : Response.json({ ok: true, profile: 'Alex' }),
+          ),
+    );
+    const before = askFromPopup();
+    await fromPopup({ code: '4829', service: 'netflix', type: 'link' });
+    resolve(Response.json({ account: 'member-1', services: NONE }));
+    await before;
+    for (let turn = 0; turn < 10; turn++) {
+      await settle();
+    }
+    expect(asked()).toBe(2);
+    expect(stored()).toMatchObject({ services: { netflix: LINKED } });
+  });
+
+  it('asks as the browser starts and as it installs or updates', async () => {
+    answer(NONE);
+    await Promise.all(
+      installedListeners.map((listener) => listener({ reason: 'update' })),
+    );
+    for (let turn = 0; turn < 10; turn++) {
+      await settle();
+    }
+    expect(asked()).toBe(1);
+  });
+});
+
+describe('the toolbar button, from the site’s answer', () => {
+  const title = () => chrome.action.setTitle.mock.lastCall?.[0];
+  const LINKED = {
+    linked: true,
+    problem: false,
+    profile: null,
+    words: 'Syncing',
+  };
+
+  it('lights up for a service linked from another computer', async () => {
+    chrome.storage.local.data.set('connections', {
+      'https://www.tvseri.es': {
+        at: 0,
+        services: { netflix: LINKED, prime: LINKED },
+        signedIn: true,
+      },
+    });
+    await changed('local', 'connections');
+    expect(chrome.action.setIcon).toHaveBeenLastCalledWith({
+      path: expect.objectContaining({ 16: 'icons/active-16.png' }),
+    });
+    expect(title()).toEqual({
+      title: 'tvseri.es · Netflix, Prime Video connected',
+    });
+  });
+
+  // Its cookie may not reach the site: then nothing is worse than 0.5.5
+  it.each([
+    ['no session seen', { at: 0, signedIn: false }],
+    ['no answer yet', undefined],
+  ])('shows this browser’s own links with %s, as before', async (_, answer) => {
+    chrome.storage.local.data.set('results', {
+      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Alex' } },
+    });
+    if (answer) {
+      chrome.storage.local.data.set('connections', {
+        'https://www.tvseri.es': answer,
+      });
+    }
+    await changed('local', 'connections');
+    expect(chrome.action.setIcon).toHaveBeenLastCalledWith({
+      path: expect.objectContaining({ 16: 'icons/active-16.png' }),
+    });
+    expect(title()).toEqual({ title: 'tvseri.es · Netflix linked' });
+  });
+
+  it('follows the site’s 200 over this browser’s own links', async () => {
+    chrome.storage.local.data.set('results', {
+      'https://www.tvseri.es': { netflix: { ok: true, profile: 'Alex' } },
+    });
+    chrome.storage.local.data.set('connections', {
+      'https://www.tvseri.es': {
+        at: 0,
+        services: { netflix: { linked: false } },
+        signedIn: true,
+      },
+    });
+    await changed('local', 'connections');
+    expect(chrome.action.setIcon).toHaveBeenLastCalledWith({
+      path: expect.objectContaining({ 16: 'icons/idle-16.png' }),
+    });
+    expect(title()).toEqual({ title: 'tvseri.es' });
+  });
+
+  it('goes grey once the site says it was disconnected', async () => {
+    chrome.storage.local.data.set('connections', {
+      'https://www.tvseri.es': {
+        at: 0,
+        services: { netflix: { linked: false } },
+        signedIn: true,
+      },
+    });
+    await changed('local', 'connections');
+    expect(chrome.action.setIcon).toHaveBeenLastCalledWith({
+      path: expect.objectContaining({ 16: 'icons/idle-16.png' }),
+    });
   });
 });
 

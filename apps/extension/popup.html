@@ -13,6 +13,9 @@
       <section id="home">
         <!-- Why the popup came back to the list (a code that ran out) -->
         <p aria-atomic="true" aria-live="polite" class="note top" id="home-status"></p>
+        <!-- The site saw no session, so the list shows this browser's own
+             links. Filled only then, so a screen reader hears it arrive -->
+        <p aria-atomic="true" aria-live="polite" class="note top" id="signed-out"></p>
         <!-- The logo and the services: the list names itself -->
         <ul aria-label="Streaming services" class="list" id="services"></ul>
       </section>

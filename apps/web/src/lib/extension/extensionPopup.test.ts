@@ -17,6 +17,8 @@ type Reply = unknown;
 let checkReply: (code: string) => Promise<Reply> = async () => null;
 /** The worker's answer to Continue */
 let linkReply: Reply = null;
+/** What the popup asked the worker as it opened */
+let opening: ReadonlyArray<unknown> = [];
 
 type Keys = string | ReadonlyArray<string>;
 
@@ -136,6 +138,7 @@ beforeAll(async () => {
   });
   await import(pathToFileURL(path.join(EXTENSION, 'popup.js')).href);
   await settle();
+  opening = sendMessage.mock.calls.map(([message]) => message);
   document.querySelector<HTMLButtonElement>('button[value="netflix"]')?.click();
   await settle();
 });
@@ -350,8 +353,14 @@ describe('a check that can’t reach the site', () => {
     checkReply = async () => ({ ok: false, reason: 'unavailable' });
     type('8642');
     await settle();
-    local.data.set('results', {
-      'https://www.tvseri.es': { prime: { ok: true, profile: null } },
+    local.data.set('connections', {
+      'https://www.tvseri.es': {
+        at: 1,
+        services: {
+          prime: { linked: true, problem: false, profile: null, words: '' },
+        },
+        signedIn: true,
+      },
     });
     document.querySelector<HTMLButtonElement>('#cancel')?.click();
     await settle();
@@ -361,7 +370,7 @@ describe('a check that can’t reach the site', () => {
     await settle();
     expect(done()?.hidden).toBe(false);
     expect(retry()?.hidden).toBe(true);
-    local.data.delete('results');
+    local.data.delete('connections');
     document.querySelector<HTMLButtonElement>('#back')?.click();
     await settle();
     await settle();
@@ -900,6 +909,141 @@ describe('a Sync now from the site', () => {
     expect(continueButton()?.disabled).toBe(false);
     await leave(session.data.get('pending'));
     close.mockClear();
+  });
+});
+
+describe('the member’s services, as the site says them', () => {
+  const ORIGIN = 'https://www.tvseri.es';
+  const LINKED = {
+    linked: true,
+    problem: false,
+    profile: 'Robin',
+    words: 'Syncing · Robin',
+  };
+  /** The worker keeping the site's answer, as Chrome tells the popup */
+  const answer = async (value: unknown) => {
+    local.data.set('connections', { [ORIGIN]: value });
+    for (const listener of storageListeners) {
+      listener({ connections: { newValue: { [ORIGIN]: value } } }, 'local');
+    }
+    await settle();
+    await settle();
+  };
+  const signedIn = (services: Readonly<Record<string, unknown>>) => ({
+    account: 'member-1',
+    at: 1,
+    services,
+    signedIn: true,
+  });
+  const row = (id: string) =>
+    document.querySelector(`button[value="${id}"] .st`);
+  const openRow = async (id: string) => {
+    document.querySelector<HTMLButtonElement>(`button[value="${id}"]`)?.click();
+    await settle();
+    await settle();
+  };
+  const toList = async () => {
+    document.querySelector<HTMLButtonElement>('#back')?.click();
+    document.querySelector<HTMLButtonElement>('#cancel')?.click();
+    await settle();
+    await settle();
+  };
+  const signInNote = () => document.querySelector<HTMLElement>('#signed-out');
+  const heading = () => document.querySelector('#service-title')?.textContent;
+
+  it('asks the worker for them as it opens', () => {
+    expect(opening).toContainEqual({ type: 'connections' });
+  });
+
+  it('lists what the site says, never what this browser linked', async () => {
+    local.data.set('results', {
+      [ORIGIN]: { prime: { ok: true, profile: 'Alex' } },
+    });
+    await toList();
+    await answer(
+      signedIn({
+        bbc: {
+          linked: true,
+          problem: true,
+          profile: null,
+          words: 'Signed out · reconnect',
+        },
+        netflix: LINKED,
+        prime: { linked: false },
+      }),
+    );
+    expect(row('netflix')?.textContent).toBe('Syncing · Robin');
+    expect(row('netflix')?.className).toBe('st on');
+    expect(row('bbc')?.className).toBe('st warn');
+    expect(row('prime')).toBeNull();
+    expect(signInNote()?.textContent).toBe('');
+    local.data.delete('results');
+  });
+
+  it('keeps the focused row focused as an answer lands', async () => {
+    document.querySelector<HTMLButtonElement>('button[value="bbc"]')?.focus();
+    await answer(signedIn({ netflix: LINKED }));
+    expect(document.activeElement).toBe(
+      document.querySelector('button[value="bbc"]'),
+    );
+  });
+
+  // Its cookie may not reach the site: nothing is worse than 0.5.5
+  it('shows this browser’s own links when the site sees no session, asking to sign in', async () => {
+    local.data.set('results', {
+      [ORIGIN]: { prime: { ok: true, profile: 'Alex' } },
+    });
+    await answer({ at: 1, signedIn: false });
+    expect(signInNote()?.getAttribute('aria-live')).toBe('polite');
+    expect(signInNote()?.textContent).toBe(
+      'Sign in to tvseri.es to see every computer’s connections.',
+    );
+    expect(row('prime')?.textContent).toBe('Linked from this browser · Alex');
+    expect(row('netflix')).toBeNull();
+    local.data.delete('results');
+  });
+
+  it('shows this browser’s own links before the site has answered, saying nothing more', async () => {
+    local.data.set('results', {
+      [ORIGIN]: { prime: { ok: true, profile: null } },
+    });
+    await answer(undefined);
+    expect(signInNote()?.textContent).toBe('');
+    expect(row('prime')?.textContent).toBe('Linked from this browser');
+    local.data.delete('results');
+  });
+
+  it('opens a service linked from another computer on its linked screen', async () => {
+    await answer(signedIn({ netflix: LINKED }));
+    await openRow('netflix');
+    expect(done()?.hidden).toBe(false);
+    expect(heading()).toBe('Netflix is linked');
+    expect(document.querySelector('#done-body')?.textContent).toMatch(
+      /^Robin’s history/,
+    );
+  });
+
+  it('goes back to the code once the site says it was disconnected', async () => {
+    await answer(signedIn({ netflix: { linked: false } }));
+    expect(done()?.hidden).toBe(true);
+    expect(heading()).toBe('Connect Netflix?');
+  });
+
+  it('turns to the linked screen when the answer lands on an empty code', async () => {
+    await answer(signedIn({ netflix: LINKED }));
+    expect(done()?.hidden).toBe(false);
+  });
+
+  it('leaves a code being typed alone', async () => {
+    await answer(signedIn({ netflix: { linked: false } }));
+    type('12');
+    await answer(signedIn({ netflix: LINKED }));
+    expect(done()?.hidden).toBe(true);
+    expect(input()?.value).toBe('12');
+    type('');
+    local.data.delete('connections');
+    await toList();
+    await openRow('netflix');
   });
 });
 

@@ -2,8 +2,8 @@ import 'server-only';
 
 import { privateJson } from '@/app/api/_lib/answers';
 import type { ViewerContext } from '@/auth/viewerContext';
+import { loadOpenImport } from '@/lib/profile/history';
 import { resolveProfileUser } from '@/lib/profile/user';
-import { openImportOf } from '@/lib/profile/views';
 
 /**
  * The `/api/u/:username/*` handlers' profile, for the viewer the route
@@ -27,9 +27,7 @@ export default async function requireProfile(
   }
   return {
     accessToken: ctx.accessToken,
-    openImport: found.isOwner
-      ? openImportOf((await ctx.user())?.lastImport)
-      : null,
+    openImport: await loadOpenImport(ctx, found.isOwner),
     userId: found.user.id,
   };
 }

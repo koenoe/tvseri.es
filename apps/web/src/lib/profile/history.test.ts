@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { viewerWith } from '@/auth/testing/viewerContext';
+
 import {
   loadCameFrom,
   loadHistoryStart,
@@ -379,24 +381,24 @@ describe('History by source (`?from=`, Came from)', () => {
   });
 });
 
-describe('loadOpenImport: where the owner’s CSV tags link', () => {
-  const IMPORT = { createdAt: 1, importId: 'imp1', written: 40 };
+describe('loadOpenImport', () => {
+  it('names the owner’s last import while it can be undone, from their account', async () => {
+    const ctx = viewerWith({ lastImport: { importId: 'imp-1' } as never });
+    expect(await loadOpenImport(ctx, true)).toBe('imp-1');
+  });
 
-  it('the owner’s last import while it can be undone, from the account given', async () => {
-    expect(
-      await loadOpenImport(true, async () => ({ lastImport: IMPORT })),
-    ).toBe('imp1');
-    expect(
-      await loadOpenImport(true, async () => ({
-        lastImport: { ...IMPORT, undoneAt: 2 },
-      })),
-    ).toBeNull();
-    expect(await loadOpenImport(true, async () => null)).toBeNull();
+  it('is null once it is undone, or when the account can’t be read', async () => {
+    const undone = viewerWith({
+      lastImport: { importId: 'imp-1', undoneAt: 1 } as never,
+    });
+    expect(await loadOpenImport(undone, true)).toBeNull();
+    expect(await loadOpenImport(viewerWith(null), true)).toBeNull();
   });
 
   it('reads no account for anyone else’s History', async () => {
-    const account = vi.fn(async () => ({ lastImport: IMPORT }));
-    expect(await loadOpenImport(false, account)).toBeNull();
-    expect(account).not.toHaveBeenCalled();
+    const ctx = viewerWith({ lastImport: { importId: 'imp-1' } as never });
+    expect(await loadOpenImport(ctx, false)).toBeNull();
+    expect(await loadOpenImport(null, true)).toBeNull();
+    expect(ctx.user).not.toHaveBeenCalled();
   });
 });

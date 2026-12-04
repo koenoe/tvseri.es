@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense } from 'react';
 
+import { cookieViewer } from '@/auth/viewerContext';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import cn from '@/lib/cn';
 import { monthIndex } from '@/lib/profile/diary';
@@ -13,12 +14,7 @@ import profilePath from '@/lib/routing/profilePath';
 import BlockError from '../../_components/blocks/BlockError';
 import PageKindMarker from '../../_components/shell/PageKindMarker';
 import SidebarRule from '../../_components/shell/SidebarRule';
-import {
-  getProfile,
-  loadOwnUser,
-  type ProfileParams,
-  withToken,
-} from '../../_data/profile';
+import { getProfile, type ProfileParams, withToken } from '../../_data/profile';
 import CameFromFold from '../../history/_components/CameFromFold';
 import CameFromGhost from '../../history/_components/CameFromGhost';
 import JumpHeading from '../../history/_components/JumpHeading';
@@ -88,7 +84,7 @@ async function Jump({ params }: Props) {
   const [years, week] = await Promise.all([
     loadHistoryYears(profile.user.id),
     owner
-      ? loadOpenImport(owner, loadOwnUser).then((openImport) =>
+      ? loadOpenImport(await cookieViewer(), owner).then((openImport) =>
           loadJumpWeek(
             { ...withToken(profile), openImport, userId: profile.user.id },
             Date.now(),

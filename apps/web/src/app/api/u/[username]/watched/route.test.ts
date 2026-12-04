@@ -22,7 +22,8 @@ vi.mock('@/lib/profile/pages', () => ({
   loadHistoryPage: (...args: unknown[]) => loadHistoryPage(...args),
 }));
 const loadHistoryTimeZone = vi.fn();
-vi.mock('@/lib/profile/history', () => ({
+vi.mock('@/lib/profile/history', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/profile/history')>()),
   loadHistoryTimeZone: (...args: unknown[]) => loadHistoryTimeZone(...args),
   loadNewerMonth: (...args: unknown[]) => loadNewerMonth(...args),
 }));

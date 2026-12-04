@@ -1,6 +1,7 @@
 import type { WatchSource } from '@tvseri.es/schemas';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { cookieViewer } from '@/auth/viewerContext';
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
@@ -23,7 +24,6 @@ import { loadViewerLibrary } from '../_data/library';
 import {
   getProfile,
   getProfileOrNull,
-  loadOwnUser,
   type ProfileParams,
   profileMetadata,
   withToken,
@@ -140,7 +140,7 @@ async function History({ params, searchParams }: Props) {
   const asked = parseFrom(search.from);
   // the owner's tags link to their last import while it can be undone
   // (their account, already read by `getProfile`)
-  const openImport = await loadOpenImport(owner, loadOwnUser);
+  const openImport = await loadOpenImport(await cookieViewer(), owner);
   const read = { ...withToken(profile), openImport, userId: profile.user.id };
   // a visitor's + and "New to you" come with the first page, not after
   // hydration (`useRowRenderer`)

@@ -1,7 +1,6 @@
 import 'server-only';
 
 import type {
-  LastImport,
   StatsYears,
   WatchSource,
   WatchSourceCounts,
@@ -9,6 +8,7 @@ import type {
 import { dayKeyIn, pluralNoun } from '@tvseri.es/utils';
 import { cache } from 'react';
 
+import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
 import {
   isUnavailable,
@@ -132,15 +132,14 @@ export async function loadHistoryTimeZone(userId: string): Promise<string> {
 
 /**
  * The owner's last import while it can be undone (their CSV tags link
- * there), from their account; null for anyone else's History, whose
- * account is never read. The caller says how to read it (the web's session,
- * an app's token), so nothing here reads a cookie.
+ * there), from their account (`ctx.user()`, read once per request); null
+ * for anyone else's History, without reading it
  */
 export async function loadOpenImport(
+  ctx: ViewerContext | null,
   owner: boolean,
-  account: () => Promise<Readonly<{ lastImport?: LastImport }> | null>,
 ): Promise<string | null> {
-  return owner ? openImportOf((await account())?.lastImport) : null;
+  return owner && ctx ? openImportOf((await ctx.user())?.lastImport) : null;
 }
 
 /**

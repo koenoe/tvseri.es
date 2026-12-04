@@ -9,7 +9,7 @@ export const GO_DEEPER_ID = 'go-deeper';
 
 /** The row's title and the line under it, shared with its skeleton */
 export const GO_DEEPER_HEADING = {
-  description: 'Keep exploring: rabbit holes from this week’s trending shows.',
+  description: 'Keep exploring: rabbit holes from this week’s trending series.',
   descriptionGlyph: ruleGlyph,
   title: 'Go deeper',
 } as const;

@@ -27,7 +27,7 @@ test('Another show steps through the day’s shows and back round; a switch move
   await expect(ladder.getByRole('listitem')).toHaveCount(3);
   await expect(ladder).toContainText('Season 3 done December 15, 2026');
 
-  const another = region.getByRole('button', { name: /^Another show/ });
+  const another = region.getByRole('button', { name: /^Another series/ });
   await expectHydrated(another);
   await another.click();
   await expect(

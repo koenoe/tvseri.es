@@ -79,7 +79,7 @@ describe('the words', () => {
 
   it('says what Everything reads for a service whose history is not one list', () => {
     const line =
-      'Apple lists only your recent plays, so older ones are read show by show.';
+      'Apple lists only your recent plays, so older ones are read series by series.';
     expect(sinceLine({ kind: 'everything' }, null, null, line)).toBe(line);
     expect(
       sinceLine({ kind: 'since', since: day(2026, 7, 19) }, null, null, line),

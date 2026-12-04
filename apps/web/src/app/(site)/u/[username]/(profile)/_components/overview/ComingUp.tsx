@@ -51,8 +51,8 @@ export default async function ComingUp({
           glyph={calendarGlyph}
           sub={
             nothing
-              ? 'When a show you follow gets a date, it counts down here.'
-              : 'Later dates and renewed shows are on your calendar.'
+              ? 'When a series you follow gets a date, it counts down here.'
+              : 'Later dates and renewed series are on your calendar.'
           }
           title={
             nothing ? 'Nothing coming up yet' : 'Nothing in the next 30 days'

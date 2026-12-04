@@ -4,4 +4,4 @@ export const notThisShowLine = (serviceTitle: string, show: string): string =>
 
 /** Under the list's heading: what remembering does */
 export const notThisShowLede = (service: string): string =>
-  `${service} titles that later syncs won’t match to these shows.`;
+  `${service} titles that later syncs won’t match to these series.`;

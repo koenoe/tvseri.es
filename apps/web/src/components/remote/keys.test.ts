@@ -337,7 +337,7 @@ describe('waitKey and Stopped', () => {
       checked: false,
       disabled: true,
       label: 'Wait for the full season',
-      meta: 'You stopped this show',
+      meta: 'You stopped this series',
     });
   });
 });

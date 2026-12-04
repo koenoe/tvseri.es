@@ -11,6 +11,7 @@ import {
   monthHasHeld,
   monthSummary,
   pickDay,
+  seriesCount,
   todayName,
 } from './calendarModel';
 
@@ -216,13 +217,13 @@ describe('a season the owner waits for in full', () => {
   it('the binge day’s header says all of it is out', () => {
     const binge = calendar.days.get('2026-12-18');
     expect(binge && daySummary(binge)).toBe(
-      '1 show · 1 finale · all of Tulsa King S4 out',
+      '1 series · 1 finale · all of Tulsa King S4 out',
     );
   });
 
   it('says so in the day’s name: grey is never alone', () => {
     expect(dayLabel(calendar, '2026-12-11', null)).toBe(
-      'Friday December 11, 1 show: Tulsa King, waiting for the full season',
+      'Friday December 11, 1 series: Tulsa King, waiting for the full season',
     );
   });
 
@@ -262,10 +263,10 @@ describe('a weekly season nobody waits for', () => {
     const finale = calendar.days.get('2026-12-29');
     expect(finale?.mark).toBe('finale');
     expect(finale && daySummary(finale)).toBe(
-      '1 show · 1 finale · all of Stick S2 out',
+      '1 series · 1 finale · all of Stick S2 out',
     );
     const before = calendar.days.get('2026-12-22');
-    expect(before && daySummary(before)).toBe('1 show');
+    expect(before && daySummary(before)).toBe('1 series');
   });
 });
 
@@ -274,13 +275,13 @@ describe('the calendar in words', () => {
 
   it('names a day, with what airs', () => {
     expect(dayLabel(calendar, '2026-11-20', null)).toBe(
-      'Friday November 20, 1 show: The Gilded Age',
+      'Friday November 20, 1 series: The Gilded Age',
     );
     expect(dayLabel(calendar, '2026-11-21', null)).toBe(
       'Saturday November 21, nothing airs',
     );
     expect(dayLabel(calendar, '2026-12-15', '2026-12')).toBe(
-      'Tuesday December 15, 1 show · 6 episodes · 1 premiere: Shōgun (opens December)',
+      'Tuesday December 15, 1 series · 6 episodes · 1 premiere: Shōgun (opens December)',
     );
   });
 
@@ -306,6 +307,12 @@ describe('the calendar in numbers', () => {
   };
   const none = { listed: [], renewed: [] };
 
+  it('counts series the same in the singular and the plural', () => {
+    expect(seriesCount(1)).toBe('1 series');
+    expect(seriesCount(7)).toBe('7 series');
+    expect(seriesCount(1204)).toBe('1,204 series');
+  });
+
   it('counts the shows still to come this month and every show with no date yet', () => {
     expect(calendarCounts(DATA, noDateYet)).toEqual({
       noDate: 3,
@@ -318,10 +325,10 @@ describe('the calendar in numbers', () => {
     const december = { ...DATA, today: '2026-12-05' };
     expect(calendarCounts(december, none).showsThisMonth).toBe(1);
     expect(monthSummary(december, '2026-12')).toBe(
-      '6 episodes still to come this month · 1 show · 1 premiere',
+      '6 episodes still to come this month · 1 series · 1 premiere',
     );
     expect(monthSummary(DATA, '2026-12')).toBe(
-      '10 episodes this month · 4 shows · 3 premieres',
+      '10 episodes this month · 4 series · 3 premieres',
     );
   });
 

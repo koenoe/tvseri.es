@@ -22,8 +22,8 @@ export default function CalendarEmpty({
 }: Readonly<{ owner: boolean; username: string }>) {
   const href = libraryPath(username);
   const who = owner
-    ? 'a show you watch, save or finish'
-    : `a show ${username} watches, saves or finishes`;
+    ? 'a series you watch, save or finish'
+    : `a series ${username} watches, saves or finishes`;
   // only the handle gives way (handles run to 30 characters, older ones longer)
   const library = owner ? (
     'Your library'
@@ -41,7 +41,7 @@ export default function CalendarEmpty({
       <h2 className="text-title-3">Nothing coming up yet</h2>
       <p className="max-w-140 text-body-sm leading-[22px] text-pretty wrap-anywhere text-white/72">
         When {who} gets a new episode or season, its date shows on this
-        calendar. Renewed shows without a date wait under it.
+        calendar. Renewed series without a date wait under it.
       </p>
       <Link className={LINK} href={href}>
         {library}

@@ -43,8 +43,8 @@ export default function ShowArrows({
   const goOn = () => onSelect(next);
   const warmBack = () => onWarm(previous);
   const warmOn = () => onWarm(next);
-  const backLabel = `Previous show set in ${place}`;
-  const onLabel = `Next show set in ${place}`;
+  const backLabel = `Previous series set in ${place}`;
+  const onLabel = `Next series set in ${place}`;
   return (
     <div className={DETAIL_ARROWS}>
       <ArrowButton

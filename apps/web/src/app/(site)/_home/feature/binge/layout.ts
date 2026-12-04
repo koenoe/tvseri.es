@@ -55,7 +55,7 @@ export const BINGE_SHOW_FACTS = 'truncate text-meta text-white/60 tabular-nums';
 export const BINGE_ANOTHER =
   'after:absolute after:-inset-1 max-lg:w-9 max-lg:px-0 max-lg:has-[>svg:first-child]:pl-0';
 export const BINGE_ANOTHER_LABEL = 'max-lg:hidden';
-export const ANOTHER_LABEL = 'Another show';
+export const ANOTHER_LABEL = 'Another series';
 
 /** The hero: "All done", the date, how far off, the plan's facts */
 export const BINGE_HERO = cn(LEFT, 'mt-8 flex flex-col lg:mt-10');

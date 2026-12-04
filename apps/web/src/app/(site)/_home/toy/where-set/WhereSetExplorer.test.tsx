@@ -78,14 +78,14 @@ describe('WhereSetExplorer', () => {
 
   it('a place with one show has no arrows', () => {
     renderExplorer();
-    expect(screen.queryByRole('button', { name: /show set in/ })).toBe(null);
+    expect(screen.queryByRole('button', { name: /series set in/ })).toBe(null);
   });
 
   it('the arrows step through the place’s shows, dimmed at the ends, beside the link', () => {
     renderExplorer();
     fireEvent.click(pin('Tokyo: Tokyo Vice'));
-    const back = arrow('Previous show set in Tokyo');
-    const on = arrow('Next show set in Tokyo');
+    const back = arrow('Previous series set in Tokyo');
+    const on = arrow('Next series set in Tokyo');
     expect(back.getAttribute('aria-disabled')).toBe('true');
     expect(on.getAttribute('aria-disabled')).toBe('false');
     expect(on.closest('a')).toBe(null);
@@ -110,7 +110,7 @@ describe('WhereSetExplorer', () => {
     fireEvent.click(pin('Tokyo: Tokyo Vice'));
     expect(screen.queryByText('image 2')).toBe(null);
 
-    fireEvent.pointerEnter(arrow('Next show set in Tokyo'));
+    fireEvent.pointerEnter(arrow('Next series set in Tokyo'));
 
     expect(screen.getAllByText('image 2').length).toBeGreaterThan(0);
   });

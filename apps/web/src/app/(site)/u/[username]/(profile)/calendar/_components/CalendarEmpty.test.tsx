@@ -12,7 +12,7 @@ describe('an empty calendar', () => {
     render(<CalendarEmpty owner username="alex" />);
 
     expect(
-      screen.getByText(/When a show you watch, save or finish/),
+      screen.getByText(/When a series you watch, save or finish/),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Your library' })).toBeTruthy();
   });
@@ -23,7 +23,7 @@ describe('an empty calendar', () => {
     );
 
     expect(
-      screen.getByText(/When a show juno watches, saves or finishes/),
+      screen.getByText(/When a series juno watches, saves or finishes/),
     ).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'juno’s library' }).getAttribute('href'),

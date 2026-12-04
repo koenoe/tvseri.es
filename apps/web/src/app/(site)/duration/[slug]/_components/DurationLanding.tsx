@@ -43,7 +43,7 @@ import { loadMoreDuration } from './loadMoreDuration';
 const TITLE_ID = 'duration-title';
 const LIST_ID = 'duration-list';
 /** The page's heading names the list: this only names the grid for screen readers */
-const LIST_TITLE = 'All shows';
+const LIST_TITLE = 'All series';
 
 /** The page's ground: the site's own (a length has no colour of its own) */
 const GROUND = DEFAULT_PAGE_COLOR;

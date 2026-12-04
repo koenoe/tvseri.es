@@ -212,14 +212,17 @@ function countTickets(tickets: ReadonlyArray<GridTicket>): Counts {
 const allOutOf = (date: string, { show, ticket }: DayTicket) =>
   isAllOutDay(ticket, date) ? `all of ${show.title} S${ticket.season} out` : '';
 
+/** "1 series", "7 series": the calendar's count of series, never "shows" */
+export const seriesCount = (count: number) => plural(count, 'series', 'series');
+
 /**
- * "4 shows · 3 premieres", "1 show · 6 episodes · 1 premiere", and on a
- * binge day "1 show · 1 finale · all of Tulsa King S4 out"
+ * "4 series · 3 premieres", "1 series · 6 episodes · 1 premiere", and on a
+ * binge day "1 series · 1 finale · all of Tulsa King S4 out"
  */
 export function daySummary(day: CalendarDayModel): string {
   const counts = countTickets(day.tickets.map(({ ticket }) => ticket));
   return [
-    plural(counts.shows, 'show'),
+    seriesCount(counts.shows),
     counts.episodes > counts.shows ? plural(counts.episodes, 'episode') : '',
     counts.premieres ? plural(counts.premieres, 'premiere') : '',
     counts.finales ? plural(counts.finales, 'finale') : '',
@@ -263,7 +266,7 @@ export function calendarCounts(
 }
 
 /**
- * Under the month's name: "33 episodes this month · 8 shows · 5 premieres";
+ * Under the month's name: "33 episodes this month · 8 series · 5 premieres";
  * this month counts what is still to come
  */
 export function monthSummary(data: CalendarData, month: string): string {
@@ -276,7 +279,7 @@ export function monthSummary(data: CalendarData, month: string): string {
   const current = month === monthOf(data.today);
   return [
     `${plural(counts.episodes, 'episode')} ${current ? 'still to come ' : ''}this month`,
-    plural(counts.shows, 'show'),
+    seriesCount(counts.shows),
     counts.premieres ? plural(counts.premieres, 'premiere') : '',
   ]
     .filter(Boolean)

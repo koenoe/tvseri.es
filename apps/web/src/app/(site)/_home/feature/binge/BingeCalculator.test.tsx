@@ -40,19 +40,21 @@ describe('BingeCalculator', () => {
   it('moves to the next show and back round with Another show', () => {
     render(<BingeCalculator choices={[OFFICE, FLEABAG]} today={TONIGHT} />);
     fireEvent.click(
-      screen.getByRole('button', { name: 'Another show: Fleabag' }),
+      screen.getByRole('button', { name: 'Another series: Fleabag' }),
     );
     expect(screen.getByRole('link', { name: 'Open Fleabag' })).toBeTruthy();
     expect(within(ladder()).getAllByRole('listitem')).toHaveLength(2);
     fireEvent.click(
-      screen.getByRole('button', { name: 'Another show: The Office' }),
+      screen.getByRole('button', { name: 'Another series: The Office' }),
     );
     expect(screen.getByRole('link', { name: 'Open The Office' })).toBeTruthy();
   });
 
   it('has no Another show with one show', () => {
     render(<BingeCalculator choices={[OFFICE]} today={TONIGHT} />);
-    expect(screen.queryByRole('button', { name: /^Another show/ })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /^Another series/ }),
+    ).toBeNull();
   });
 
   it('says under each pace where it lands, and replans on a switch', () => {

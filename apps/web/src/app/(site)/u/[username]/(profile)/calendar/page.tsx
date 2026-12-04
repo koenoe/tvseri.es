@@ -1,4 +1,4 @@
-import { formatGrouped, plural } from '@tvseri.es/utils';
+import { formatGrouped } from '@tvseri.es/utils';
 import type { Metadata } from 'next';
 
 import profilePath from '@/lib/routing/profilePath';
@@ -18,7 +18,7 @@ import CalendarView from './_components/CalendarView';
 import { CALENDAR_PAGE } from './_components/calendarStyles';
 import NoDateYet from './_components/NoDateYet';
 import { loadCalendar } from './_data/calendar';
-import { calendarCounts } from './_lib/calendarModel';
+import { calendarCounts, seriesCount } from './_lib/calendarModel';
 
 type Props = Readonly<{ params: ProfileParams }>;
 
@@ -43,10 +43,10 @@ export default function CalendarPage({ params }: Props) {
   );
 }
 
-/** "4 shows this month · 26 no date yet" */
+/** "4 series this month · 26 no date yet" */
 function countLine(showsThisMonth: number, noDate: number): string {
   const parts = [
-    showsThisMonth ? `${plural(showsThisMonth, 'show')} this month` : '',
+    showsThisMonth ? `${seriesCount(showsThisMonth)} this month` : '',
     noDate ? `${formatGrouped(noDate)} no date yet` : '',
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : 'Nothing this month';

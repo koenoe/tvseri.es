@@ -11,7 +11,7 @@ describe('the Not this show list (HS States 4, step 6)', () => {
 
   it('says what the list does, per service', () => {
     expect(notThisShowLede('Netflix')).toBe(
-      'Netflix titles that later syncs won’t match to these shows.',
+      'Netflix titles that later syncs won’t match to these series.',
     );
   });
 });

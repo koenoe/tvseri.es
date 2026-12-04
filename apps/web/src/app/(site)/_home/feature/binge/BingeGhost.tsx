@@ -198,7 +198,7 @@ export default function BingeGhost({
             size="md"
             variant="outline"
           >
-            Open the show
+            Open the series
           </ButtonFace>
         </div>
       </div>

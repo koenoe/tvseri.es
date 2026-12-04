@@ -34,7 +34,7 @@ export const OWNER_EMPTY: Readonly<Record<LibraryShelf, ShelfEmptyCopy>> = {
   },
   stopped: {
     glyph: stopGlyph,
-    sub: 'When you stop a show, it keeps your place here.',
+    sub: 'When you stop a series, it keeps your place here.',
     title: 'Nothing stopped',
   },
   watching: {

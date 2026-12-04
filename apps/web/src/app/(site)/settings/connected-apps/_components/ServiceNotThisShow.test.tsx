@@ -50,7 +50,7 @@ describe('Not this show under a service (HS States 4, step 6)', () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        'Netflix titles that later syncs won’t match to these shows.',
+        'Netflix titles that later syncs won’t match to these series.',
       ),
     ).toBeTruthy();
     expect(screen.getByText('“Task” isn’t Task (2025)')).toBeTruthy();

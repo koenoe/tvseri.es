@@ -248,7 +248,7 @@ export function waitKey({
       checked: false,
       disabled: true,
       label: WAIT,
-      meta: 'You stopped this show',
+      meta: 'You stopped this series',
     };
   }
   if (state === 'unavailable') {

@@ -12,7 +12,7 @@ export const APPLE_TV: ConnectedService = {
     // Apple keeps a short recent list; older plays come from each show's
     // own page, so no window is promised
     everything:
-      'Apple keeps only your recent plays in one list, so older ones are read show by show.',
+      'Apple keeps only your recent plays in one list, so older ones are read series by series.',
     profileTitle: null,
     reconnect:
       'Apple TV+ signed this browser out, so your viewing has stopped syncing. Sign in on tv.apple.com, then connect again.',

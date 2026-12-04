@@ -81,9 +81,9 @@ export default function StopSection({
         glyph={HEAD_GLYPH}
         note={NOTE}
         noteId={noteId}
-        title="This show"
+        title="This series"
       />
-      <KeyRow describedBy={noteId} label="This show">
+      <KeyRow describedBy={noteId} label="This series">
         <KeyButton
           disabled={model.disabled}
           icon={Q_GLYPH}

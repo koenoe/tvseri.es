@@ -278,9 +278,12 @@ const FEATURE_KINDS = [
 ] as const;
 
 type FeaturePart =
+  | 'controls'
   | 'frame'
   | 'heading'
   | 'headline'
+  | 'hero'
+  | 'ladder'
   | 'open'
   | 'picture'
   | 'stills';
@@ -290,7 +293,9 @@ type FeaturePart =
  * label, `MomentLabel`), relative to the frame,
  * loaded (`#feature-<kind>`) and placeholder (`#feature-ghost-<kind>`).
  * For One season in stills also the card's other parts (its grid: the
- * headline, "Open {series}", then the season picture and the stills).
+ * headline, "Open {series}", then the season picture and the stills); for
+ * the Binge calculator the hero, the ladder's panel and the switches (the
+ * card's parts after the label and head).
  */
 const featureBoxes = (kind: string) => {
   const read = (root: string) => {
@@ -326,6 +331,12 @@ const featureBoxes = (kind: string) => {
       parts.open = box(card?.children[2] ?? null);
       parts.picture = box(content?.children[0] ?? null);
       parts.stills = box(content?.children[1] ?? null);
+    }
+    if (kind === 'binge') {
+      const card = heading?.parentElement?.parentElement;
+      parts.hero = box(card?.children[1] ?? null);
+      parts.ladder = box(card?.children[2] ?? null);
+      parts.controls = box(card?.children[3] ?? null);
     }
     return parts;
   };

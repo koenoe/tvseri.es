@@ -107,7 +107,7 @@ export function FeatureSkeleton({
   count = null,
   kind,
 }: Readonly<{
-  /** the stills or the Countdown's premieres the day draws (`getFeatureSlot`) */
+  /** the stills, the Countdown's premieres or the binge show's seasons the day draws (`getFeatureSlot`) */
   count?: number | null;
   kind: FeatureSlotKind | null;
 }>) {
@@ -119,7 +119,7 @@ export function FeatureSkeleton({
   }
   // frame included: each block carries its label, no title above
   if (kind === 'binge') {
-    return <BingeGhost />;
+    return <BingeGhost count={count} />;
   }
   if (kind === 'archive') {
     return <ArchiveGhost />;

@@ -10,7 +10,6 @@ import MomentLabel from '@/components/ui/title/MomentLabel';
 import showPath from '@/lib/routing/showPath';
 import { PAGE_COLUMN } from '../../frame';
 import { FEATURE_TITLE } from '../../moments';
-import { BINGE_HEADLINE_FACTS, BINGE_HEADLINE_LINK } from '../binge/layout';
 import { MomentFrame } from '../Moment';
 import {
   STILLS_CARD,
@@ -19,6 +18,8 @@ import {
   STILLS_FACTS_LINE,
   STILLS_GRID,
   STILLS_HEADLINE,
+  STILLS_HEADLINE_FACTS,
+  STILLS_HEADLINE_LINK,
   STILLS_LABEL,
   STILLS_OPEN,
   stillsGridStyles,
@@ -30,11 +31,11 @@ import { STILLS_MAX } from './stillsLayout';
 
 type Stills = Extract<Feature, Readonly<{ kind: 'stills' }>>;
 
-const FACTS = `${BINGE_HEADLINE_FACTS} ${STILLS_FACTS_LINE}`;
+const FACTS = `${STILLS_HEADLINE_FACTS} ${STILLS_FACTS_LINE}`;
 
 /**
  * One season in stills: the
- * breaker card with its label, a headline as the Binge calculator's ("The
+ * breaker card with its label, a headline ("The
  * Bear, season 2 in stills · 10 episodes, June 2023") with "Open {series}"
  * at its right end, then the season picture beside six to twelve episode
  * stills, each opening its episode. On a phone the picture, the stills,
@@ -74,7 +75,7 @@ export default function SeasonInStills({
             title={FEATURE_TITLE.stills}
           />
           <h3 className={STILLS_HEADLINE}>
-            <Link className={BINGE_HEADLINE_LINK} href={base}>
+            <Link className={STILLS_HEADLINE_LINK} href={base}>
               {series.title}
             </Link>
             , season {season.seasonNumber} in stills{' '}

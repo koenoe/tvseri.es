@@ -32,6 +32,7 @@ import {
 import { untilUtcMidnight } from '@/lib/cache/untilUtcMidnight';
 import { loadTrendingShows } from '@/lib/series/trending';
 
+import { bingeChoices } from '../feature/binge/choices';
 import { apiDate } from './day';
 import { onDay } from './premiereDays';
 import { type HomeRows, planHome, type SharedSources } from './rows';
@@ -236,7 +237,7 @@ export type FeatureSlotKind = FeatureKind | 'countdown';
  */
 export async function getFeatureSlot(day: string): Promise<
   Readonly<{
-    /** How many the feature draws where its layout follows the count (stills, Countdown chips) */
+    /** How many the feature draws where its layout follows the count (stills, Countdown chips, the binge show's seasons) */
     count: number | null;
     kind: FeatureSlotKind | null;
   }>
@@ -246,16 +247,26 @@ export async function getFeatureSlot(day: string): Promise<
     return { count: null, kind: featureKindOfDay(day) };
   }
   return {
-    count:
-      feature?.kind === 'stills'
-        ? feature.stills.length
-        : feature?.kind === 'countdown'
-          ? feature.premieres.filter(
-              (premiere) => !!premiere.series.backdropImage,
-            ).length
-          : null,
+    count: feature ? slotCount(feature) : null,
     kind: feature?.kind ?? null,
   };
+}
+
+/** The count a feature's placeholder follows (`getFeatureSlot`) */
+function slotCount(feature: Feature): number | null {
+  switch (feature.kind) {
+    case 'stills':
+      return feature.stills.length;
+    case 'countdown':
+      return feature.premieres.filter(
+        (premiere) => !!premiere.series.backdropImage,
+      ).length;
+    case 'binge':
+      // the first show's seasons: its ladder's rows
+      return bingeChoices(feature)[0]?.seasons.length ?? null;
+    default:
+      return null;
+  }
 }
 
 /** The toy slot's kind on a day, for its placeholder: as `getFeatureSlot` */

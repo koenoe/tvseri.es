@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 
 import cn from '@/lib/cn';
 import { MOMENT_CARD } from '../../frame';
-import { BINGE_HEADLINE } from '../binge/layout';
 import { stillsGrid } from './stillsLayout';
 
 /**
@@ -25,8 +24,16 @@ export const STILLS_CARD = cn(
 /** The label's place: 8px over the headline, 16 from md */
 export const STILLS_LABEL = 'mb-2 md:col-span-2 md:mb-4';
 
-/** "The Bear, season 2 in stills · 10 episodes, June 2023": the Binge calculator's headline */
-export const STILLS_HEADLINE = cn(BINGE_HEADLINE, 'min-w-0 wrap-break-word');
+/** "The Bear, season 2 in stills · 10 episodes, June 2023" */
+export const STILLS_HEADLINE =
+  'min-w-0 text-title-1 wrap-break-word text-white tabular-nums';
+
+/** The series' title in the headline: a link, underlined on hover */
+export const STILLS_HEADLINE_LINK =
+  'decoration-2 underline-offset-4 hover:underline';
+
+/** The facts after the dot, in the dimmer tone */
+export const STILLS_HEADLINE_FACTS = 'text-white/60 not-italic';
 
 /** The facts: their own line on a phone, after a dot from md */
 export const STILLS_FACTS_LINE = 'max-md:block';

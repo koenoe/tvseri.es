@@ -48,7 +48,7 @@ export default function PausedRow({
   onSnooze,
   row,
 }: Readonly<{
-  onSnooze: (ids: ReadonlyArray<number>) => void;
+  onSnooze: (seriesId: number, title: string) => void;
   row: PausedRowView;
 }>) {
   const marking = useMarking();
@@ -58,7 +58,7 @@ export default function PausedRow({
   // pointer: one press, one answer (`pressMark`)
   const key = `${row.seriesId}:paused`;
   const snooze = (event: MouseEvent<HTMLButtonElement>) => {
-    pressMark(key, event, () => onSnooze([row.seriesId]));
+    pressMark(key, event, () => onSnooze(row.seriesId, row.title));
   };
   // Stop watching is the core's stop (the Remote's Q): the row leaves with
   // every list's copy, and the toast says where, with its Undo

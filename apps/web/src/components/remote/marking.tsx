@@ -1,6 +1,7 @@
 'use client';
 
 import type { AiringBinge, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
+import { isSnoozed } from '@tvseri.es/utils';
 import { createContext, type ReactNode, use, useMemo } from 'react';
 import {
   useEnsureSeries,
@@ -61,6 +62,8 @@ export type RemoteWait = Readonly<{
 export type RemoteStop = Readonly<{
   /** undefined while the viewer's prefs load */
   stopped: boolean | undefined;
+  /** When the snooze runs out, while the show is snoozed (`isSnoozed`) */
+  snoozedUntil: number | null;
   /** Where it stopped, while it is */
   place: StoppedAt | null;
   /** The place a stop keeps: the last regular watch; null with none */
@@ -124,6 +127,12 @@ const caughtUpIn = (seriesId: number) => (state: MarkingStore) => {
   return view && !view.unavailable ? caughtUpOf(view) : null;
 };
 
+/** The snooze's end while it holds, else null */
+const snoozedUntilOf = (seriesId: number) => (state: MarkingStore) => {
+  const prefs = state.series[seriesId]?.view.prefs;
+  return isSnoozed(prefs, Date.now()) ? (prefs?.snoozedUntil ?? null) : null;
+};
+
 /** The place a stop keeps, as its code (a string: no new object per read) */
 const keepOf = (seriesId: number) => (state: MarkingStore) => {
   const view = state.series[seriesId]?.view;
@@ -165,9 +174,17 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
   const keep = useMarkingStore(keepOf(seriesId));
   const place = useStoppedPlace(seriesId);
   const stopPending = useMarkingStore(stopPendingOf(seriesId));
+  const snoozedUntil = useMarkingStore(snoozedUntilOf(seriesId));
   const stop = useMemo<RemoteStop>(
-    () => ({ keep, pending: stopPending, place, stopped, unavailable }),
-    [keep, place, stopPending, stopped, unavailable],
+    () => ({
+      keep,
+      pending: stopPending,
+      place,
+      snoozedUntil,
+      stopped,
+      unavailable,
+    }),
+    [keep, place, snoozedUntil, stopPending, stopped, unavailable],
   );
   const status = useMemo<ListStatus>(
     () => ({ isFavorited: favorites.isOn, isWatchlisted: watchlist.isOn }),

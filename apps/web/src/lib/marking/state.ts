@@ -53,6 +53,7 @@ export function seedToBase(seed: SeriesSeed): SeriesBase {
           firstTrackingAnsweredAt: seed.status.prefs.firstTrackingAnsweredAt,
           neverAskBefore: seed.status.prefs.neverAskBefore,
           paused: seed.status.prefs.paused ?? null,
+          snoozedUntil: seed.status.prefs.snoozedUntil ?? null,
           stoppedAt: seed.status.prefs.stoppedAt ?? null,
           waitSeason: seed.status.prefs.waitSeason ?? null,
         }

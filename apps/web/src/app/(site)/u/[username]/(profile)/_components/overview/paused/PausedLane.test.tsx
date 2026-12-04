@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { refresh, updateSeriesPrefs } = vi.hoisted(() => ({
+const { refresh, showToast, updateSeriesPrefs } = vi.hoisted(() => ({
   refresh: vi.fn(),
+  showToast: vi.fn(),
   updateSeriesPrefs: vi.fn(),
 }));
 
@@ -21,9 +23,12 @@ vi.mock('@/lib/marking/actions', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   updateSeriesPrefs,
 }));
+vi.mock('@/components/ui/toast/showToast', () => ({ showToast }));
 
+import { forgetViewer } from '@/components/menu/displayCookie';
 import MotionProvider from '@/components/motion/MotionProvider';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
+import { setCookie } from '@/test/setCookie';
 
 import PausedLane from './PausedLane';
 import type { PausedRowView } from './PausedRow';
@@ -38,9 +43,15 @@ const row = (seriesId: number, title: string): PausedRowView => ({
   title,
 });
 
+beforeEach(() => {
+  forgetViewer();
+  setCookie('__tvseries_user=nina; Path=/');
+});
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  setCookie('__tvseries_user=; Path=/; Max-Age=0');
 });
 
 function setup() {
@@ -93,6 +104,29 @@ describe('PausedLane: Snooze or Stop watching', () => {
       expect(updateSeriesPrefs).toHaveBeenCalledWith(1, { paused: 'snooze' }),
     );
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('the snooze’s toast says when it is back, and its Undo brings the row back', async () => {
+    updateSeriesPrefs.mockResolvedValue({
+      data: { paused: 'snooze', snoozedUntil: Date.UTC(2027, 2, 4) },
+      ok: true,
+    });
+    const lane = setup();
+    fireEvent.click(
+      within(lane).getByRole('button', { name: 'Snooze Andor' }),
+      CLICK,
+    );
+    await vi.waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Snoozed Andor · back Mar 4' }),
+      ),
+    );
+    expect(within(lane).getByText('1', SAID)).toBeTruthy();
+    act(() => showToast.mock.lastCall?.[0].action.onClick());
+    expect(within(lane).getByText('2', SAID)).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(updateSeriesPrefs).toHaveBeenLastCalledWith(1, { paused: null }),
+    );
   });
 
   it('a snooze the API refuses brings the row back', async () => {

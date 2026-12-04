@@ -175,6 +175,26 @@ test.describe('the ⋯ Remote on the profile', () => {
     await expectNoCrash(page, errors);
   });
 
+  test('a snooze says when the series is back, and its Undo brings the row back', async ({
+    page,
+  }) => {
+    const errors = watchForCrashes(page);
+    await page.goto('/u/alex');
+    const paused = page.getByRole('region', { name: 'Paused' });
+    await paused.scrollIntoViewIfNeeded();
+    const snoozes = paused.getByRole('button', { name: /^Snooze / });
+    await expect(snoozes.first()).toBeVisible();
+    const before = await snoozes.count();
+    await snoozes.first().click();
+    await expect(snoozes).toHaveCount(before - 1);
+    await expect(
+      page.getByText(/^Snoozed .+ · back [A-Z][a-z]{2} \d{1,2}$/),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(snoozes).toHaveCount(before);
+    await expectNoCrash(page, errors);
+  });
+
   test('Stop all sweeps the lane out, and one Undo brings every row back', async ({
     page,
   }) => {

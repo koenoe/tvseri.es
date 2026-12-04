@@ -281,6 +281,19 @@ describe('stopKey: Q, Stopped watching', () => {
     });
   });
 
+  it('snoozed: latched Back to watching, with the day it is back', () => {
+    const back = Date.UTC(2027, 2, 4);
+    expect(stopKey({ ...ready, snoozedUntil: back })).toEqual({
+      disabled: false,
+      label: 'Back to watching',
+      latched: true,
+      meta: 'Snoozed · back Mar 4',
+    });
+    expect(
+      stopKey({ ...ready, pending: true, snoozedUntil: back }),
+    ).toMatchObject({ label: 'Back to watching', meta: 'Saving…' });
+  });
+
   it('says Saving… while the write is on its way', () => {
     expect(stopKey({ ...ready, pending: true })).toMatchObject({
       label: 'Stopped watching',

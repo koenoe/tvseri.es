@@ -29,6 +29,8 @@ type FakeConfig = Readonly<{
   onStop?: (value: boolean) => void;
   /** Stopped at first (the Stopped shelf's tile, a stopped show's page) */
   stopped?: boolean;
+  /** Snoozed at first, until then (the Snoozed shelf's tile) */
+  snoozedUntil?: number;
   status: ListStatus | null;
   /** The stored wait for the full season (none by default) */
   waitSeason?: WaitSeason | null;
@@ -62,6 +64,7 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
   let waitSeason = config.waitSeason ?? null;
   let stopped = config.stopped ?? false;
   let stoppedAt = stopped ? { at: Date.now(), code: config.keep ?? '' } : null;
+  let snoozedUntil = config.snoozedUntil ?? null;
   const delay = () => wait(config.delayMs?.() ?? 0);
 
   // biome-ignore lint/correctness/noComponentHookFactories: a fake is created outside render (the style guide at module scope, tests per case), so its hook identity is stable
@@ -72,7 +75,11 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
       useState<Readonly<Record<MarkingList, boolean>>>(NOT_PENDING);
     const [stored, setStored] = useState(waitSeason);
     const [waitPending, setWaitPending] = useState(false);
-    const [stopState, setStopState] = useState({ stopped, stoppedAt });
+    const [stopState, setStopState] = useState({
+      snoozedUntil,
+      stopped,
+      stoppedAt,
+    });
     const [stopPending, setStopPending] = useState(false);
 
     return useMemo<RemoteMarking>(
@@ -106,11 +113,13 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
         nextEpisode: next,
         setStopped: (title: string, value: boolean) => {
           stopped = value;
+          // a stop or Back to watching ends a snooze
+          snoozedUntil = null;
           const keep = config.keep ?? null;
           if (value && keep && stoppedAt?.code !== keep) {
             stoppedAt = { at: Date.now(), code: keep };
           }
-          setStopState({ stopped, stoppedAt });
+          setStopState({ snoozedUntil, stopped, stoppedAt });
           setStopPending(true);
           void delay().then(() => setStopPending(false));
           config.onStop?.(value);
@@ -142,6 +151,7 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
           keep: config.keep ?? null,
           pending: stopPending,
           place: stopState.stopped ? stopState.stoppedAt : null,
+          snoozedUntil: stopState.snoozedUntil,
           stopped: stopState.stopped,
           unavailable: false,
         },

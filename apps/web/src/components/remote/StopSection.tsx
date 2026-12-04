@@ -12,7 +12,7 @@ import { type StopKeyInput, stopKey } from './keys';
 import type { RemoteMarking } from './marking';
 import SectionHead from './SectionHead';
 
-/** Q's icon: the stop square, swapped for a filled play once latched (Watching again) */
+/** Q's icon: the stop square, swapped for a filled play once latched (Watching again, Back to watching) */
 const Q_GLYPH: ToggleGlyph = {
   filled: (
     <path
@@ -55,11 +55,13 @@ export default function StopSection({
   const noteId = useId();
   const signedIn = useIsSignedIn();
   const { nextEpisode, setStopped, stop } = marking;
-  const stopped = stop.stopped === true;
+  // latched: stopped, or snoozed (Back to watching ends it, as Watching
+  // again ends a stop)
+  const latched = stop.stopped === true || stop.snoozedUntil !== null;
   const toggle = useCallback(() => {
-    setStopped(seriesName, !stopped);
+    setStopped(seriesName, !latched);
     onLeave?.();
-  }, [onLeave, seriesName, setStopped, stopped]);
+  }, [latched, onLeave, seriesName, setStopped]);
   if (signedIn === false) {
     return null;
   }
@@ -69,8 +71,9 @@ export default function StopSection({
     nextEpisode,
     pending: stop.pending,
     place: stop.place,
+    snoozedUntil: stop.snoozedUntil,
     state: stateOf(stop),
-    stopped,
+    stopped: stop.stopped === true,
   });
   return (
     <>

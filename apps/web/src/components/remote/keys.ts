@@ -1,7 +1,7 @@
 import type { AiringBinge, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
 import { episodeCode, parseEpisodeCode } from '@tvseri.es/schemas';
 import { movedFrom } from '@tvseri.es/utils';
-import { formatMonthDayYear } from '@/lib/format/calendarDay';
+import { formatMonthDay, formatMonthDayYear } from '@/lib/format/calendarDay';
 import { formatMonthYear } from '@/lib/format/date';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
 import { backText, waitOffer } from '@/lib/series/bingeCopy';
@@ -297,10 +297,14 @@ export type StopKeyInput = Readonly<{
   /** As `waitKey`'s: the prefs load, didn't load, or are known */
   state: 'loading' | 'ready' | 'unavailable';
   stopped: boolean;
+  /** When the snooze runs out, while the show is snoozed (`isSnoozed`) */
+  snoozedUntil?: number | null;
 }>;
 
 const STOP = 'Stopped watching';
 const RESUME = 'Watching again';
+/** A snoozed show's Q: its answer, as Watching again is a stop's */
+const UNSNOOZE = 'Back to watching';
 
 /** "S02E03 · Dec 2026": where and when a show stopped */
 const stopPlace = (place: StoppedAt) =>
@@ -312,7 +316,8 @@ const seasonOf = (code: string) =>
 
 /**
  * Q in the Remote's This show section: "Stopped watching" with the place it
- * keeps, latched "Watching again" with where and when it stopped. Off with
+ * keeps, latched "Watching again" with where and when it stopped; on a
+ * snoozed show latched "Back to watching" with the day it is back. Off with
  * its reason before anything is watched or with nothing left; a caught-up
  * show on its way back may stop ("Not continuing after S02"). It keeps its
  * slot while the prefs load ("Checking…").
@@ -323,6 +328,7 @@ export function stopKey({
   nextEpisode,
   pending,
   place,
+  snoozedUntil = null,
   state,
   stopped,
 }: StopKeyInput): StopKeyModel {
@@ -334,9 +340,23 @@ export function stopKey({
   });
   if (state === 'loading') return off('Checking…');
   if (state === 'unavailable') return off(UNAVAILABLE_META);
-  const label = stopped ? RESUME : STOP;
+  const snoozed = !stopped && snoozedUntil !== null;
+  const label = stopped ? RESUME : snoozed ? UNSNOOZE : STOP;
   if (pending) {
-    return { disabled: false, label, latched: stopped, meta: 'Saving…' };
+    return {
+      disabled: false,
+      label,
+      latched: stopped || snoozed,
+      meta: 'Saving…',
+    };
+  }
+  if (snoozed) {
+    return {
+      disabled: false,
+      label,
+      latched: true,
+      meta: `Snoozed · back ${formatMonthDay(snoozedUntil)}`,
+    };
   }
   if (stopped) {
     return {

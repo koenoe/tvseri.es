@@ -4,6 +4,7 @@ import {
   episodeCode,
   shortCode,
 } from '@tvseri.es/schemas';
+import { formatMonthDay } from '@/lib/format/calendarDay';
 
 import { codeOf } from './progress';
 import type { EpisodeCode, EpisodeRef } from './types';
@@ -149,6 +150,9 @@ export const USE_RELEASE_DATES = 'Use release dates';
 /** The toast after a stop (with Undo): "Stopped The Bear at S02E03" */
 export const stoppedMessage = (title: string, code: string | null) =>
   code ? `Stopped ${title} at ${code}` : `Stopped ${title}`;
+/** The toast after a snooze (with Undo): "Snoozed The Bear · back Mar 4" */
+export const snoozedMessage = (title: string, until: number) =>
+  `Snoozed ${title} · back ${formatMonthDay(until)}`;
 /** Under the member's first stop ever, once: who sees it */
 export const STOPPED_NOTICE = 'Members see Stopped on your profile.';
 /** After a mark's own title when it ended a stop */

@@ -85,6 +85,7 @@ const StatusSchema = v.object({
       v.filterItems((code) => v.is(EpisodeCodeSchema, code)),
       v.array(EpisodeCodeSchema),
     ),
+    snoozedUntil: v.optional(v.nullable(v.number())),
     stoppedAt: v.optional(v.nullable(StoppedAtSchema)),
     waitSeason: v.optional(v.nullable(WaitSeasonSchema)),
   } satisfies Entries<SeedStatus['prefs']>),

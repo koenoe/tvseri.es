@@ -7,6 +7,7 @@ import {
   serviceOfSource,
   type WaitSeason,
 } from '@tvseri.es/schemas';
+import { SNOOZE_MS } from '@tvseri.es/utils';
 import { waitToast } from '@/lib/series/bingeCopy';
 import { sourceName } from '@/lib/watchSource/look';
 
@@ -42,6 +43,7 @@ import {
   STOPPED_NOTICE,
   seenMessage,
   skippedMessage,
+  snoozedMessage,
   stoppedMessage,
   UNAVAILABLE_MESSAGE,
   unmarkedMessage,
@@ -243,7 +245,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
   }
 
   /**
-   * A stop, its Undo or Watching again: the prefs change at once (the
+   * A stop, a snooze, their Undo or Watching again: the prefs change at once (the
    * seeded view's, for the Remote and the hero line; every list's, through
    * `stopFor`), the pref is written, a refusal rolls back with the error
    * toast. An unseeded show (a Paused row) changes its lists only. Answers
@@ -267,8 +269,13 @@ export function createMarkingCommands(deps: MarkingDeps) {
       patch: {
         ...patch,
         ...(stoppedAt !== undefined && { stoppedAt }),
-        // a stopped show waits for nothing (the API ends it in the same write)
-        ...(patch.paused === 'stop' && { waitSeason: null }),
+        // the API dates a snooze's end; any other answer ends it
+        snoozedUntil: patch.paused === 'snooze' ? deps.now() + SNOOZE_MS : null,
+        // a stopped or snoozed show waits for nothing (the API ends it in
+        // the same write)
+        ...((patch.paused === 'stop' || patch.paused === 'snooze') && {
+          waitSeason: null,
+        }),
       },
     };
     const id = current ? store.getState().begin(seriesId, op) : null;
@@ -1081,9 +1088,10 @@ export function createMarkingCommands(deps: MarkingDeps) {
     },
 
     /**
-     * Watching again (Q latched, Select on the Stopped shelf): Keep, so
-     * Paused asks only after new watching; the place stays for a stop at
-     * the same spot. Quiet, as B's unlatch.
+     * Watching again (Q latched, Select on the Stopped shelf) and Back to
+     * watching (a snoozed show's Q): Keep, so Paused asks only after new
+     * watching; the place stays for a stop at the same spot. Quiet, as B's
+     * unlatch.
      */
     async resume(seriesId: number): Promise<boolean> {
       if (!signedIn()) {
@@ -1180,6 +1188,44 @@ export function createMarkingCommands(deps: MarkingDeps) {
       } else {
         markWith(seriesId, refs, choice, what);
       }
+    },
+
+    /**
+     * Snooze (Paused's Snooze): the `paused: 'snooze'` pref, which the API
+     * dates to end in 3 months (`snoozedUntil`). The toast says when it is
+     * back, and its Undo puts the prefs back as they were (and calls
+     * `onUndone`, so a lane that let the show go takes it back). Back to
+     * watching is `resume`. Resolves whether the API took it.
+     */
+    async snooze(
+      seriesId: number,
+      title: string,
+      options: Readonly<{ onUndone?: () => void }> = {},
+    ): Promise<boolean> {
+      if (!signedIn()) {
+        return false;
+      }
+      const prior = view(seriesId)?.prefs;
+      const stored = await writeStop(seriesId, { paused: 'snooze' });
+      if (!stored) {
+        return false;
+      }
+      const wait = prior?.waitSeason ?? null;
+      const until = stored.snoozedUntil ?? deps.now() + SNOOZE_MS;
+      deps.toast({
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            options.onUndone?.();
+            void writeStop(seriesId, {
+              paused: prior?.paused ?? null,
+              ...(wait && { waitSeason: wait }),
+            });
+          },
+        },
+        title: snoozedMessage(title, until),
+      });
+      return true;
     },
 
     /**

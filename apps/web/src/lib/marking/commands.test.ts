@@ -1793,6 +1793,58 @@ describe('Stopped: a pref, the show stays yours', () => {
   });
 });
 
+describe('Snoozed: set aside for 3 months, with Undo', () => {
+  // NOW is Nov 12, 2026: 90 days on is Feb 10, 2027
+  const BACK = NOW + 90 * 86_400_000;
+
+  it('snoozes at once, writes the pref, says when it is back, and Undo puts the prefs back', async () => {
+    const t = setup();
+    const onUndone = vi.fn();
+    const done = t.commands.snooze(SERIES, 'The Bear', { onUndone });
+    expect(t.view().prefs).toMatchObject({
+      paused: 'snooze',
+      snoozedUntil: BACK,
+    });
+    await expect(done).resolves.toBe(true);
+    expect(t.actions.updateSeriesPrefs).toHaveBeenCalledWith(SERIES, {
+      paused: 'snooze',
+    });
+    expect(t.toasts).toEqual([
+      expect.objectContaining({ title: 'Snoozed The Bear · back Feb 10' }),
+    ]);
+
+    t.toasts[0]?.action?.onClick();
+    expect(t.view().prefs).toMatchObject({ paused: null, snoozedUntil: null });
+    expect(onUndone).toHaveBeenCalled();
+    await flush();
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      paused: null,
+    });
+  });
+
+  it('Back to watching ends it as Keep, at once and quietly', async () => {
+    const t = setup();
+    await t.commands.snooze(SERIES, 'The Bear');
+    await expect(t.commands.resume(SERIES)).resolves.toBe(true);
+    expect(t.view().prefs).toMatchObject({
+      paused: 'keep',
+      snoozedUntil: null,
+    });
+    expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
+      paused: 'keep',
+    });
+    expect(t.toasts).toHaveLength(1);
+  });
+
+  it('rolls back with the error toast when the API refuses', async () => {
+    const t = setup();
+    t.actions.updateSeriesPrefs.mockImplementationOnce(failed);
+    await expect(t.commands.snooze(SERIES, 'The Bear')).resolves.toBe(false);
+    expect(t.view().prefs?.paused).toBeNull();
+    expect(t.toasts.map((toast) => toast.tone)).toEqual(['error']);
+  });
+});
+
 describe('the library ids after a write', () => {
   it('stay the same object when the show keeps its lists, so no reader re-renders', async () => {
     const t = setup();

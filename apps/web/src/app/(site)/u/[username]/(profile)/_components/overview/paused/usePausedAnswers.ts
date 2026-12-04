@@ -4,12 +4,8 @@ import { BULK_LIBRARY_MAX } from '@tvseri.es/schemas';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
-import { showToast } from '@/components/ui/toast/showToast';
-import { updateSeriesPrefs } from '@/lib/marking/actions';
-import { ERROR_MESSAGE } from '@/lib/marking/copy';
 import useBulk from '@/lib/marking/useBulk';
-
-import { snoozePaused } from '../../../_lib/marking/setPaused';
+import useMarking from '@/lib/marking/useMarking';
 
 const without = (
   set: ReadonlySet<number>,
@@ -24,10 +20,11 @@ const without = (
 
 /**
  * The lane's answers: a Snooze leaves without waiting for the API (its row
- * folds out), goes through the marking core's `updateSeriesPrefs`, and
- * comes back with the shared error toast if the API refuses; once the API
- * took it, the page refreshes, as every "watch this now" lane leaves a
- * snoozed series out (`isSnoozed`). Stop all is
+ * folds out) and goes through the marking core's `snooze`, whose toast says
+ * when the series is back and offers Undo, which brings the row back; a
+ * refusal brings it back with the core's error toast. Once the API took it,
+ * the page refreshes, as every "watch this now" lane leaves a snoozed
+ * series out (`isSnoozed`). Stop all is
  * the Library's bulk stop (one server action, the toast with one Undo; at
  * most `BULK_LIBRARY_MAX` shows a press, the rest stay for the next): every
  * lane drops the shows at once (the store's `stopped`), and the page
@@ -38,25 +35,22 @@ export default function usePausedAnswers() {
   const [, startTransition] = useTransition();
   const router = useRouter();
   const bulk = useBulk();
+  const marking = useMarking();
 
-  const snooze = (ids: ReadonlyArray<number>) => {
-    setAnswered((previous) => new Set([...previous, ...ids]));
+  const snooze = (seriesId: number, title: string) => {
+    setAnswered((previous) => new Set([...previous, seriesId]));
+    const comeBack = () =>
+      setAnswered((previous) => without(previous, [seriesId]));
+    const onUndone = () => {
+      comeBack();
+      router.refresh();
+    };
     startTransition(async () => {
-      const result = await snoozePaused(ids, updateSeriesPrefs);
-      const taken = new Set(result.done);
-      if (taken.size > 0) {
+      if (await marking.snooze(seriesId, title, { onUndone })) {
         router.refresh();
+      } else {
+        comeBack();
       }
-      if (result.ok) {
-        return;
-      }
-      setAnswered((previous) =>
-        without(
-          previous,
-          ids.filter((id) => !taken.has(id)),
-        ),
-      );
-      showToast({ title: ERROR_MESSAGE, tone: 'error' });
     });
   };
 

@@ -59,8 +59,10 @@ export type MarkingPrefs = Readonly<{
   neverAskBefore: boolean;
   /** Wait for the full season, as stored (read through `waitingIn`) */
   waitSeason?: WaitSeason | null;
-  /** Keep or Stop (read through `isStopped`); absent from an older seed */
+  /** Keep, Snooze or Stop (read through `isStopped`, `isSnoozed`); absent from an older seed */
   paused?: PausedChoice | null;
+  /** When a snooze runs out (epoch ms), only with `'snooze'`: read it through `isSnoozed` */
+  snoozedUntil?: number | null;
   /** Where the last stop was, kept after it ends (read through `stoppedAtOf`) */
   stoppedAt?: StoppedAt | null;
 }>;
@@ -143,6 +145,8 @@ export type SeriesSeed = Readonly<{
       waitSeason?: WaitSeason | null;
       /** Absent from an API older than Stopped */
       paused?: PausedChoice | null;
+      /** Absent from an API older than Snoozed */
+      snoozedUntil?: number | null;
       stoppedAt?: StoppedAt | null;
     }>;
   }> | null;

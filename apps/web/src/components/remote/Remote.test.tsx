@@ -362,6 +362,7 @@ describe('a mark still on its way when the Remote closes', () => {
         keep: 'S03E04',
         pending: false,
         place: null,
+        snoozedUntil: null,
         stopped: false,
         unavailable: false,
       },
@@ -493,6 +494,58 @@ describe('TileRemote', () => {
 });
 
 describe('Q: Stopped watching', () => {
+  it('a snoozed series on its page: Q is Back to watching, with the day it is back, and ends the snooze', async () => {
+    const signOut = signedIn();
+    const onStop = vi.fn();
+    renderShow(
+      fake({ keep: 'S03E04', onStop, snoozedUntil: Date.UTC(2027, 2, 4) }),
+    );
+    await userEvent.click(trigger());
+    await flush();
+    const q = screen.getByRole('menuitem', { name: 'Back to watching' });
+    expect(q.hasAttribute('data-latched')).toBe(true);
+    expect(
+      document.getElementById(q.getAttribute('aria-describedby') ?? '')
+        ?.textContent,
+    ).toBe('Snoozed · back Mar 4');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
+    expect(onStop).toHaveBeenCalledWith(false);
+    expect(
+      await screen.findByRole('menuitem', { name: 'Stopped watching' }),
+    ).toBeTruthy();
+    signOut();
+  });
+
+  it('a Snoozed shelf tile: Back to watching closes the Remote and the tile leaves', async () => {
+    const signOut = signedIn();
+    const onLeave = vi.fn();
+    const onStop = vi.fn();
+    render(
+      <RemoteMarkingProvider
+        value={fake({
+          keep: 'S03E04',
+          onStop,
+          snoozedUntil: Date.UTC(2027, 2, 4),
+        })}
+      >
+        <TileRemote
+          episodes={BEAR}
+          historyHref="/136315/the-bear?season=3&history"
+          onLeave={onLeave}
+          seriesId={136315}
+          seriesName="The Bear"
+        />
+      </RemoteMarkingProvider>,
+    );
+    await userEvent.click(trigger());
+    await flush();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
+    expect(onStop).toHaveBeenCalledWith(false);
+    expect(onLeave).toHaveBeenCalledOnce();
+    await closed();
+    signOut();
+  });
+
   it('the show page: Q after W, latches as Watching again with its place, and stays open', async () => {
     const signOut = signedIn();
     renderShow(fake({ delayMs: () => 0, keep: 'S03E04' }));

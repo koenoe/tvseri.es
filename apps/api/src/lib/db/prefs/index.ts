@@ -472,7 +472,6 @@ export const afterWatching = async (items: ReadonlyArray<MarkedItem>) => {
  * it was chosen, so history synced late can't undo it. A stop stays: only
  * the member's own marks end one. One conditional write per show, at its
  * newest regular watch.
- * @public until the watch log's sync rule calls it (shelves/placement)
  */
 export const endSnoozesBySync = async (
   items: ReadonlyArray<MarkedItem & Pick<WatchedItem, 'watchedAt'>>,

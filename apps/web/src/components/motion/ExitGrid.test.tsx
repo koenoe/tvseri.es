@@ -1,19 +1,34 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MotionGlobalConfig } from 'motion/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import ExitGrid from './ExitGrid';
+import { loadMax } from './useMaxFeatures';
 
-beforeAll(() => {
+beforeAll(async () => {
   MotionGlobalConfig.skipAnimations = true;
+  // The page has `domMax` in by the first press; a chunk still loading
+  // would have the exits end at once in one test and a frame later in
+  // another, depending on how busy the machine is
+  await loadMax();
 });
 afterAll(() => {
   MotionGlobalConfig.skipAnimations = false;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  onUnmount = () => {};
+});
 
 type Item = Readonly<{ id: number; name: string }>;
 const ITEMS: ReadonlyArray<Item> = [
@@ -22,11 +37,14 @@ const ITEMS: ReadonlyArray<Item> = [
   { id: 3, name: 'Max' },
 ];
 const keyOf = (item: Item) => item.id;
+/** Called as an item's cell unmounts: its exit is done */
+let onUnmount: (item: Item) => void = () => {};
 function AddButton({
   item,
   leave,
 }: Readonly<{ item: Item; leave: (item: Item) => void }>) {
   const press = useCallback(() => leave(item), [item, leave]);
+  useLayoutEffect(() => () => onUnmount(item), [item]);
   return (
     <button onClick={press} type="button">
       Add {item.name}
@@ -92,6 +110,28 @@ describe('ExitGrid', () => {
     );
     await waitFor(() =>
       expect(screen.getByText('No service matches')).toBeTruthy(),
+    );
+  });
+
+  it('a press right as a filtered-out item finishes leaving still hands focus on', async () => {
+    render(<Grid />);
+    const netflix = button('Add Netflix');
+    netflix.focus();
+    let pressed = false;
+    // The filter's exit commits; the press lands before React's passive
+    // effects run (a busy machine), where the filter's exit reports done
+    onUnmount = (item) => {
+      if (item.id === 2) {
+        queueMicrotask(() => {
+          pressed = true;
+          fireEvent.click(netflix);
+        });
+      }
+    };
+    narrow([ITEMS[0] as Item]);
+    await waitFor(() => expect(pressed).toBe(true));
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: 'Filter services' }),
     );
   });
 

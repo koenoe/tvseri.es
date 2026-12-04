@@ -91,11 +91,20 @@ function useRiseIntoView(
 }
 
 function ExitCell({
+  cellKey,
   children,
   moving,
-}: Readonly<{ children: ReactNode; moving: boolean }>) {
+  onGone,
+}: Readonly<{
+  cellKey: Key;
+  children: ReactNode;
+  moving: boolean;
+  /** Its exit is done: the cell unmounts */
+  onGone: (key: Key) => void;
+}>) {
   const present = useIsPresent();
   const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => () => onGone(cellKey), [cellKey, onGone]);
   // in the commit that makes it inert, before focus falls to the page
   useLayoutEffect(() => {
     const cell = ref.current;
@@ -142,6 +151,7 @@ export default function ExitGrid<T>({
   className: string;
   empty: ReactNode;
   items: ReadonlyArray<T>;
+  /** Stable (module-level), as `leave` is */
   keyOf: (item: T) => Key;
   /** The press that takes `item` out of `items` */
   onLeave: (item: T) => void;
@@ -150,14 +160,27 @@ export default function ExitGrid<T>({
 }>) {
   // From a press until its exit is done: only then the cells measure
   const [moving, setMoving] = useState(false);
+  // The pressed cells still mounted. `onExitComplete` also reports an exit
+  // a filter started, after a commit and before React's passive effects
+  // run: a press that lands in between must not take it as its own, or the
+  // grid drops the pressed cell (or shows `empty`) before focus moves on.
+  const leaving = useRef(new Set<Key>());
   const leave = useCallback(
     (item: T) => {
+      leaving.current.add(keyOf(item));
       setMoving(true);
       onLeave(item);
     },
-    [onLeave],
+    [keyOf, onLeave],
   );
-  const settled = useCallback(() => setMoving(false), []);
+  const gone = useCallback((key: Key) => {
+    leaving.current.delete(key);
+  }, []);
+  const settled = useCallback(() => {
+    if (leaving.current.size === 0) {
+      setMoving(false);
+    }
+  }, []);
   if (items.length === 0 && !moving) {
     return empty;
   }
@@ -165,11 +188,14 @@ export default function ExitGrid<T>({
     <MaxMotion>
       <div className={className}>
         <AnimatePresence custom={moving} onExitComplete={settled}>
-          {items.map((item) => (
-            <ExitCell key={keyOf(item)} moving={moving}>
-              {renderItem(item, leave)}
-            </ExitCell>
-          ))}
+          {items.map((item) => {
+            const key = keyOf(item);
+            return (
+              <ExitCell cellKey={key} key={key} moving={moving} onGone={gone}>
+                {renderItem(item, leave)}
+              </ExitCell>
+            );
+          })}
         </AnimatePresence>
       </div>
     </MaxMotion>

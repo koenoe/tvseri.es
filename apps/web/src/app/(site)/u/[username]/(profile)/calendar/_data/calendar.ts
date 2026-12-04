@@ -2,9 +2,7 @@ import 'server-only';
 
 import type { Calendar } from '@tvseri.es/schemas';
 
-import auth from '@/auth';
 import { apiFetch } from '@/lib/api/client';
-import { resolveRegion } from '@/lib/geo';
 
 import { type Profile, withToken } from '../../_data/profile';
 import type { CalendarData } from '../_lib/calendarModel';
@@ -42,9 +40,8 @@ const gridOf = (
  * twelve months and the renewed shows with no date. Yours is
  * `GET /me/calendar`, someone else's `GET /user/{id}/calendar`, keyed by
  * that owner's id. The tickets' services are the viewer's: the API takes
- * their saved country first, and `region` (where they are) without one; so
- * a visitor's page sends only the geo region and no `GET /me` waits in
- * front of the read. Private and computed per request, so never
+ * their saved country first, and `region` (where they are, `profile.region`)
+ * without one; so no `GET /me` waits in front of the read. Private and computed per request, so never
  * `use cache`; the API client memoises the GET, so the page and its sidebar
  * share one read.
  */
@@ -58,12 +55,11 @@ async function readCalendar(profile: Profile): Promise<Calendar> {
     return apiFetch<Calendar>('/user/:id/calendar', {
       ...withToken(profile),
       params: { id: profile.user.id },
-      query: { region: await resolveRegion() },
+      query: { region: profile.region },
     });
   }
-  const region = await resolveRegion((await auth()).user);
   return apiFetch<Calendar>('/me/calendar', {
     ...withToken(profile),
-    query: { region },
+    query: { region: profile.region },
   });
 }

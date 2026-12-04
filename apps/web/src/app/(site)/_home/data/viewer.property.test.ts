@@ -62,6 +62,7 @@ const TOY = {
   paths: [path(1, 2, 3)],
 } as unknown as Toy;
 
+vi.mock('@/lib/geo', () => ({ resolveRegion: async () => 'GB' }));
 vi.mock('@/lib/marking/server/api', () => ({
   fetchLibraryIds: () => when(answers.library, LIBRARY),
 }));

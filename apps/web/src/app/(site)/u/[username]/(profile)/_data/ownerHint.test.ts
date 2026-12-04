@@ -25,6 +25,7 @@ vi.mock('next/headers', () => ({
         ? ''
         : `__tvseries_user=${encodeURIComponent(cookie.value)}`,
   }),
+  headers: async () => new Headers(),
 }));
 vi.mock('next/navigation', () => ({
   notFound: () => {

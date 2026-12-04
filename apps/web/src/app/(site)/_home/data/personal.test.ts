@@ -13,9 +13,8 @@ vi.mock('@/components/up-next/loadUpNextArt', () => ({
   loadUpNextArt: vi.fn(async () => null),
 }));
 
-const { getContinueWatching, getGetStarted, readAsViewer } = await import(
-  './personal'
-);
+const { getContinueWatching, getGetStarted, readAsViewer, readThisWeek } =
+  await import('./personal');
 
 const SESSION = { accessToken: 'token', user: { id: 'user-1' } };
 
@@ -111,5 +110,22 @@ describe('getContinueWatching', () => {
 
     expect(data?.items).toHaveLength(8);
     expect(data?.count).toBe(11);
+  });
+});
+
+describe('readThisWeek', () => {
+  beforeEach(() => {
+    vi.stubEnv('API_URL', 'https://api.test');
+    vi.stubEnv('API_KEY', 'key');
+  });
+
+  it('reads the overview in the region its caller resolved', async () => {
+    const fetch = vi.fn(async () => Response.json({ comingUp: [] }));
+    vi.stubGlobal('fetch', fetch);
+
+    await readThisWeek('token', 'GB');
+
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(new URL(url).searchParams.get('region')).toBe('GB');
   });
 });

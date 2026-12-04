@@ -1,3 +1,5 @@
+import { resolveRegion } from '@/lib/geo';
+
 import {
   getContinueWatching,
   getGetStarted,
@@ -81,7 +83,7 @@ export async function ThisWeekSection() {
   if (!accessToken) {
     return null;
   }
-  const week = readThisWeek(accessToken);
+  const week = readThisWeek(accessToken, await resolveRegion());
   // a failed profile read is the slot's failure, not this one's
   week.catch(() => undefined);
   const viewer = await getViewerSession();

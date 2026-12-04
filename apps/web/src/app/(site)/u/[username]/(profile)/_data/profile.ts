@@ -1,10 +1,12 @@
 import 'server-only';
 
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound, permanentRedirect, unauthorized } from 'next/navigation';
 
 import auth from '@/auth';
 import { getViewer } from '@/auth/viewer';
+import { getRegionFromHeaders } from '@/lib/geo';
 import {
   loadProfileUser,
   type ProfileUser,
@@ -28,6 +30,11 @@ export type Profile = Readonly<{
   viewerId: string;
   accessToken: string;
   viewer: ProfileViewer;
+  /**
+   * Where the viewer is (the geo headers, `lib/geo`), resolved once here for
+   * every block's reads: the API puts the viewer's saved country first
+   */
+  region: string;
 }>;
 
 export type ProfileParams = Promise<Readonly<{ username: string }>>;
@@ -50,7 +57,11 @@ export async function getProfile(
   params: ProfileParams,
   at?: ProfileSegment,
 ): Promise<Profile> {
-  const [{ username }, viewer] = await Promise.all([params, getViewer()]);
+  const [{ username }, viewer, headerStore] = await Promise.all([
+    params,
+    getViewer(),
+    headers(),
+  ]);
   if (!viewer) {
     if ((await loadProfileUser(username).catch(() => undefined)) === null) {
       notFound();
@@ -72,6 +83,7 @@ export async function getProfile(
   }
   return {
     accessToken: viewer.accessToken,
+    region: getRegionFromHeaders(headerStore),
     user: found.user,
     viewer: found.isOwner ? 'owner' : 'visitor',
     viewerId: viewer.id,

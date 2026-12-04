@@ -5,6 +5,7 @@ import { isIfYouLikedDay } from '@tvseri.es/utils';
 import { cache } from 'react';
 
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
+import { resolveRegion } from '@/lib/geo';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
 
 import { getOwnPaths } from '../toy/connected-by/data';
@@ -37,39 +38,43 @@ import { within } from './within';
  */
 const PLAN_WAIT_MS = 3000;
 
-const viewerRows = cache((accessToken: string, day: string): HomeRows => {
-  const shared = homeSources(day);
-  const library = within<LibraryIds | null>(
-    fetchLibraryIds(accessToken),
-    PLAN_WAIT_MS,
-    null,
-  );
-  // a cold Connected by search can take the read's whole timeout: the toy
-  // waits for it as long as for the library, then plans the day's paths
-  const ownPaths = within(
-    Promise.all([shared.toy, library]).then(([toy, ids]) =>
-      ids && isConnectedBy(toy) ? getOwnPaths(ids, day, sharedStart(toy)) : [],
-    ),
-    PLAN_WAIT_MS,
-    [],
-  );
-  return planHome(shared, {
-    becauseYouWatched: readBecauseYouWatched(accessToken, day),
-    continueWatching: within(continueShowIds(accessToken), PLAN_WAIT_MS, []),
-    ifYouLiked: isIfYouLikedDay(day) ? getIfYouLiked(accessToken, day) : null,
-    inTime: (plan, fallback) => within(plan, PLAN_WAIT_MS, fallback),
-    library,
-    moreGenre: readMoreGenre(accessToken),
-    ownPaths,
-    thisWeek: within(
-      readThisWeek(accessToken).then((items) =>
-        items.map((item) => item.seriesId),
+const viewerRows = cache(
+  (accessToken: string, day: string, region: string): HomeRows => {
+    const shared = homeSources(day);
+    const library = within<LibraryIds | null>(
+      fetchLibraryIds(accessToken),
+      PLAN_WAIT_MS,
+      null,
+    );
+    // a cold Connected by search can take the read's whole timeout: the toy
+    // waits for it as long as for the library, then plans the day's paths
+    const ownPaths = within(
+      Promise.all([shared.toy, library]).then(([toy, ids]) =>
+        ids && isConnectedBy(toy)
+          ? getOwnPaths(ids, day, sharedStart(toy))
+          : [],
       ),
       PLAN_WAIT_MS,
       [],
-    ),
-  });
-});
+    );
+    return planHome(shared, {
+      becauseYouWatched: readBecauseYouWatched(accessToken, day),
+      continueWatching: within(continueShowIds(accessToken), PLAN_WAIT_MS, []),
+      ifYouLiked: isIfYouLikedDay(day) ? getIfYouLiked(accessToken, day) : null,
+      inTime: (plan, fallback) => within(plan, PLAN_WAIT_MS, fallback),
+      library,
+      moreGenre: readMoreGenre(accessToken),
+      ownPaths,
+      thisWeek: within(
+        readThisWeek(accessToken, region).then((items) =>
+          items.map((item) => item.seriesId),
+        ),
+        PLAN_WAIT_MS,
+        [],
+      ),
+    });
+  },
+);
 
 type ConnectedBy = Extract<Toy, Readonly<{ kind: 'connected-by' }>>;
 
@@ -84,5 +89,10 @@ const sharedStart = (toy: ConnectedBy) =>
  * session can't be read (`readAsViewer`): a personal row shows its failed
  * state.
  */
-export const getViewerRows = (day: string): Promise<HomeRows | null> =>
-  readAsViewer(async (accessToken) => viewerRows(accessToken, day));
+export const getViewerRows = (day: string): Promise<HomeRows | null> => {
+  // where the viewer is, resolved once for every row's reads
+  const region = resolveRegion();
+  return readAsViewer(async (accessToken) =>
+    viewerRows(accessToken, day, await region),
+  );
+};

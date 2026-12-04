@@ -3,18 +3,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
-// the owner's overview sends their region
-vi.mock('@/auth', () => ({ default: async () => ({ user: null }) }));
-vi.mock('@/lib/geo', () => ({ resolveRegion: async () => 'GB' }));
+const auth = vi.hoisted(() => vi.fn());
+vi.mock('@/auth', () => ({ default: auth }));
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   apiFetch,
 }));
 
-const { loadWaitingFor } = await import('./overview');
+const { loadOverview, loadWaitingFor } = await import('./overview');
 
 const OWNER = {
   accessToken: 'token',
+  region: 'GB',
   user: { id: 'u1' },
   viewer: 'owner',
 } as never;
@@ -23,6 +23,22 @@ const WAITING = { items: [] };
 
 beforeEach(() => {
   apiFetch.mockReset();
+  auth.mockReset();
+});
+
+describe('loadOverview', () => {
+  it('sends the owner’s region from the profile; the API applies their saved country first', async () => {
+    apiFetch.mockResolvedValue({ upNext: [] });
+
+    await loadOverview(OWNER);
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/me/overview',
+      expect.objectContaining({ query: { region: 'GB' } }),
+    );
+    // no `GET /me` waits in front of the read
+    expect(auth).not.toHaveBeenCalled();
+  });
 });
 
 describe('loadWaitingFor', () => {

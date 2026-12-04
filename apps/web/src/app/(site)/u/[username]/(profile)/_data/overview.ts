@@ -2,9 +2,7 @@ import 'server-only';
 
 import type { Overview, WaitingFor } from '@tvseri.es/schemas';
 
-import auth from '@/auth';
 import { ApiError, apiFetch } from '@/lib/api/client';
-import { resolveRegion } from '@/lib/geo';
 
 import { type Profile, withToken } from './profile';
 
@@ -13,8 +11,9 @@ import { type Profile, withToken } from './profile';
  * profile, `GET /user/:id/overview` for someone else's (signed-in
  * viewers). Computed per request by the API, so it is fetched once per
  * render (the API client memoises GETs) and only inside Suspense holes.
- * Your own sends your region (saved country, else where you are): the
- * tickets' services follow it, as on every other page.
+ * Your own sends where you are (`profile.region`); the API puts your saved
+ * country first, so the tickets' services follow it as on every other page,
+ * and no `GET /me` waits in front of the read.
  */
 export async function loadOverview(profile: Profile): Promise<Overview> {
   if (profile.viewer !== 'owner') {
@@ -23,10 +22,9 @@ export async function loadOverview(profile: Profile): Promise<Overview> {
       params: { id: profile.user.id },
     });
   }
-  const region = await resolveRegion((await auth()).user);
   return apiFetch<Overview>('/me/overview', {
     ...withToken(profile),
-    query: { region },
+    query: { region: profile.region },
   });
 }
 

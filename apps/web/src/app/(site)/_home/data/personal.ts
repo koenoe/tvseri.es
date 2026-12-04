@@ -20,7 +20,6 @@ import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import { apiFetch } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { resolveRegion } from '@/lib/geo';
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
 
@@ -120,16 +119,18 @@ export const continueShowIds = async (accessToken: string) =>
 /**
  * This week for you: the viewer's own airings of the next seven days, from
  * the overview's Coming up (the profile's read, same window rules; the API
- * applies their saved country before the region sent). One read per
+ * applies their saved country before `region`, where they are, which the
+ * caller resolves). One read per
  * request (`apiFetch` dedupes it), for the row and for the plan of the rows
  * below that give way to it.
  */
 export async function readThisWeek(
   accessToken: string,
+  region: string,
 ): Promise<ReadonlyArray<ComingUpItem>> {
   const overview = await apiFetch<Overview>('/me/overview', {
     accessToken,
-    query: { region: await resolveRegion() },
+    query: { region },
   });
   return thisWeekOf(overview.comingUp);
 }

@@ -23,6 +23,7 @@ vi.mock('next/headers', () => ({
         ? ''
         : `__tvseries_user=${encodeURIComponent(displayed)}`,
   }),
+  headers: async () => new Headers({ 'x-vercel-ip-country': 'NL' }),
 }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -93,6 +94,8 @@ describe('getProfile (every profile for signed-in users only)', () => {
     resolveProfileUser.mockResolvedValue({ isOwner: false, user: juno });
     expect(await getProfile(params('juno'))).toMatchObject({
       accessToken: 'token',
+      // where the viewer is, once for every block's reads
+      region: 'NL',
       viewerId: 'u-alex',
     });
     const [username, viewerId, loadOwnUser] =

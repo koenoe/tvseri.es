@@ -300,7 +300,7 @@ export const removeFromList = async (
  */
 export type ReadEntry = Readonly<{ createdAt: number | undefined }> | null;
 
-const unchangedSince = (read: ReadEntry) =>
+export const unchangedSince = (read: ReadEntry) =>
   read === null
     ? { ConditionExpression: 'attribute_not_exists(pk)' }
     : read.createdAt === undefined
@@ -595,13 +595,14 @@ const listItemsOf = <Item extends Readonly<{ sk: string }>>(
   });
 
 /**
- * The user's In progress, Finished and watchlist entries with their
- * `createdAt`: one base-table Query of the user's list items (two
+ * The user's In progress, Up to date, Finished and watchlist entries with
+ * their `createdAt`: one base-table Query of the user's list items (two
  * attributes), for writers that move shows only if nothing changed since.
  */
 export const getListPlacements = async (userId: string) => {
   const placements = {
     IN_PROGRESS: new Map<number, number | undefined>(),
+    UP_TO_DATE: new Map<number, number | undefined>(),
     WATCHED: new Map<number, number | undefined>(),
     WATCHLIST: new Map<number, number | undefined>(),
   };
@@ -612,8 +613,11 @@ export const getListPlacements = async (userId: string) => {
   for (const item of items) {
     const parsed = parseListItemSk(item.sk);
     const list = parsed?.listId;
-    if (list === 'IN_PROGRESS' || list === 'WATCHED' || list === 'WATCHLIST') {
-      placements[list].set(parsed!.id, item.createdAt);
+    if (list && list in placements) {
+      placements[list as keyof typeof placements].set(
+        parsed!.id,
+        item.createdAt,
+      );
     }
   }
 

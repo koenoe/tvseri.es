@@ -30,6 +30,7 @@ export const LibraryIdsSchema: v.GenericSchema<unknown, LibraryIds> = v.object({
   inProgress: IdsSchema,
   started: v.optional(IdsSchema),
   stopped: v.optional(IdsSchema),
+  upToDate: v.optional(IdsSchema),
   watched: IdsSchema,
   watchlist: IdsSchema,
 } satisfies Entries<LibraryIds>);

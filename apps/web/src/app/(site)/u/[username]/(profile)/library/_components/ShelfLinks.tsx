@@ -25,16 +25,24 @@ type Props = Readonly<{
   username: string;
 }>;
 
+/** Shelves left out at 0: an empty one says nothing worth saying */
+const HIDDEN_AT_ZERO: ReadonlyArray<LibraryShelf> = ['stopped', 'snoozed'];
+
 /**
- * The shelves every viewer sees: Stopped not at 0 (an empty Stopped shelf
- * says nothing worth saying) unless it is the shelf on screen (it stays,
- * highlighted, when its last series is watched again)
+ * The shelves every viewer sees, the one on screen always (it stays,
+ * highlighted, when its last series leaves): Stopped and Snoozed not at 0,
+ * and Up to date only when counted (an API from before it doesn't)
  */
 function shelvesFor(counts: LibraryCounts | null, active: LibraryShelf) {
-  return LIBRARY_SHELVES.filter(
-    (shelf) =>
-      shelf !== 'stopped' || (counts?.stopped ?? 0) > 0 || active === shelf,
-  );
+  return LIBRARY_SHELVES.filter((shelf) => {
+    if (active === shelf) {
+      return true;
+    }
+    if (HIDDEN_AT_ZERO.includes(shelf)) {
+      return (counts?.[shelf] ?? 0) > 0;
+    }
+    return shelf !== 'up-to-date' || counts?.[shelf] !== undefined;
+  });
 }
 
 function useActiveShelf(defaultShelf: LibraryShelf): LibraryShelf {

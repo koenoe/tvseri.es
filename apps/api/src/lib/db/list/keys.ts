@@ -6,15 +6,21 @@
  * were written with, and a Query by prefix must not reach another kind.
  */
 
+/**
+ * `WATCHED` is Finished (caught up on a series that is over), `UP_TO_DATE`
+ * caught up on one still running (`caughtUpState`). A default list missing
+ * here would be written under `LIST#CUSTOM#`.
+ */
 const DEFAULT_LISTS: ReadonlyArray<string> = [
   'WATCHED',
   'WATCHLIST',
   'FAVORITES',
   'IN_PROGRESS',
   'RESUMING_SOON',
+  'UP_TO_DATE',
 ];
 
-/** Any list id but the five default lists (a custom list's ULID) */
+/** Any list id but the default lists (a custom list's ULID) */
 export const isCustomList = (listId: string) => !DEFAULT_LISTS.includes(listId);
 
 /** The partition key of a user's items */

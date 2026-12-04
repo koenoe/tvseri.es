@@ -82,6 +82,11 @@ export const CIRCLE_STATE_LOOK: Readonly<Record<SeriesCircleState, StateLook>> =
     finished: { glyph: checkGlyph, label: 'Finished', line: 'finished it' },
     // its season when known (`stateLine`, `stateLabel`): "stopped after S1"
     stopped: { glyph: stopGlyph, label: 'Stopped', line: 'stopped it' },
+    'up-to-date': {
+      glyph: checkGlyph,
+      label: 'Up to date',
+      line: 'is up to date',
+    },
     wants: {
       glyph: plusGlyph,
       label: 'Wants to watch',

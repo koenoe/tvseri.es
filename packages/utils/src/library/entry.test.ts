@@ -1,6 +1,76 @@
+import { LIBRARY_SHELVES } from '@tvseri.es/schemas';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { circleStateOf, shelfCounts } from './entry';
+import {
+  circleStateOf,
+  isOnShelf,
+  type LibraryEntry,
+  shelfCounts,
+  shelfDate,
+} from './entry';
+
+const date = fc.option(fc.integer({ max: 2_000_000_000_000, min: 1 }), {
+  nil: null,
+});
+
+const arbitraryEntry: fc.Arbitrary<LibraryEntry> = fc.record({
+  activeAt: date,
+  favouriteAt: date,
+  finishedAt: date,
+  id: fc.integer({ max: 1_000_000, min: 1 }),
+  posterPath: fc.constant(null),
+  slug: fc.constant(''),
+  snoozedAt: date,
+  snoozedUntil: date,
+  stoppedAt: date,
+  title: fc.constant(''),
+  upToDateAt: date,
+  watchlistAt: date,
+});
+
+describe('isOnShelf', () => {
+  it('puts a snoozed show on Snoozed only while it is in progress, and never on Watching', () => {
+    fc.assert(
+      fc.property(arbitraryEntry, (entry) => {
+        if (isOnShelf(entry, 'snoozed')) {
+          expect(entry.activeAt).not.toBeNull();
+          expect(isOnShelf(entry, 'watching')).toBe(false);
+        }
+        if (entry.snoozedAt !== null && entry.activeAt !== null) {
+          expect(isOnShelf(entry, 'snoozed')).toBe(true);
+        }
+      }),
+    );
+  });
+
+  it('puts a show on Up to date by its Up to date item, apart from Finished', () => {
+    fc.assert(
+      fc.property(arbitraryEntry, (entry) => {
+        expect(isOnShelf(entry, 'up-to-date')).toBe(entry.upToDateAt !== null);
+        expect(isOnShelf(entry, 'finished')).toBe(entry.finishedAt !== null);
+      }),
+    );
+  });
+
+  it('dates a show on a shelf by that shelf’s own date', () => {
+    fc.assert(
+      fc.property(arbitraryEntry, (entry) => {
+        if (isOnShelf(entry, 'up-to-date')) {
+          expect(shelfDate(entry, 'up-to-date')).toBe(entry.upToDateAt);
+        }
+        if (isOnShelf(entry, 'snoozed')) {
+          expect(shelfDate(entry, 'snoozed')).toBe(entry.snoozedAt);
+        }
+        for (const shelf of LIBRARY_SHELVES) {
+          expect(shelfDate(entry, 'all')).toBeGreaterThanOrEqual(
+            isOnShelf(entry, shelf) ? shelfDate(entry, shelf) : 0,
+          );
+        }
+      }),
+    );
+  });
+});
 
 const NONE = {
   favourite: false,
@@ -52,8 +122,11 @@ describe('shelfCounts', () => {
           id: 1,
           posterPath: null,
           slug: '',
+          snoozedAt: null,
+          snoozedUntil: null,
           stoppedAt: 5,
           title: '',
+          upToDateAt: null,
           watchlistAt: null,
         },
       ]),

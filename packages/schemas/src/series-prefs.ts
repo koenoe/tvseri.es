@@ -21,11 +21,14 @@ export const EpisodeCodeSchema = v.pipe(
 export type EpisodeCode = v.InferOutput<typeof EpisodeCodeSchema>;
 
 /**
- * Paused shows: Keep asks again only after new watching; Stop takes the
- * show out of everything that says "watch this now" (Stopped). Stored rows
- * from before Stopped may still say `'hide'`: read them through `isStopped`.
+ * Paused shows: Snooze sets the show aside until `snoozedUntil` (read it
+ * through `isSnoozed`); Stop takes it out of everything that says "watch
+ * this now" (Stopped). Keep, no longer offered, asks again only after new
+ * watching; the API still writes it when watching ends a stop or a snooze.
+ * Stored rows from before Stopped may still say `'hide'`: read them through
+ * `isStopped`.
  */
-export const PausedChoiceSchema = v.picklist(['keep', 'stop']);
+export const PausedChoiceSchema = v.picklist(['keep', 'snooze', 'stop']);
 
 export type PausedChoice = v.InferOutput<typeof PausedChoiceSchema>;
 
@@ -63,10 +66,15 @@ const seriesPrefsEntries = {
   /** "Never for this show" on "Mark the N before it too?" */
   neverAskBefore: v.boolean(),
   paused: v.nullable(PausedChoiceSchema),
-  /** When Keep/Stop was chosen (epoch ms) */
+  /** When Keep, Snooze or Stop was chosen (epoch ms) */
   pausedAt: v.nullable(v.number()),
   /** Skipped episodes: not watched, left out of Next up; sorted */
   skipped: readonlyArray(EpisodeCodeSchema),
+  /**
+   * When a snooze runs out (epoch ms); only with `'snooze'`, so read it
+   * through `isSnoozed`. Optional while the web and the API deploy apart.
+   */
+  snoozedUntil: v.optional(v.nullable(v.number())),
   /** Where the last stop was (`StoppedAt`); outlives the stop, so read it only while `isStopped` */
   stoppedAt: v.nullable(StoppedAtSchema),
   /** Wait for the full season, as stored: it outlives its season, so read it through `waitingSeason` */
@@ -113,7 +121,11 @@ export const UpdateSeriesPrefsSchema = v.pipe(
   v.strictObject({
     firstTrackingAnswered: v.optional(v.boolean()),
     neverAskBefore: v.optional(v.boolean()),
-    /** `'stop'` records `stoppedAt` (the API, never the client) and ends a wait */
+    /**
+     * `'snooze'` dates `snoozedUntil` and `'stop'` records `stoppedAt` (the
+     * API, never the client); both end a wait. `'keep'` is still accepted
+     * from a page open since before Snooze.
+     */
     paused: v.optional(v.nullable(PausedChoiceSchema)),
     skip: v.optional(EpisodeCodesSchema),
     unskip: v.optional(EpisodeCodesSchema),

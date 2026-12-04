@@ -290,8 +290,11 @@ export const entriesOf = (name: PersonName): LibraryEntry[] => {
         id,
         posterPath: show.posterPath,
         slug: show.slug,
+        snoozedAt: null,
+        snoozedUntil: null,
         stoppedAt: seed.stopped.get(id) ?? null,
         title: show.title,
+        upToDateAt: null,
       };
     });
 };

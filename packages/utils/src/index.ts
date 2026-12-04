@@ -90,6 +90,7 @@ export {
 } from './series/aired';
 export { airingBingeOf, airingSeasonOf } from './series/airingBinge';
 export { bingeDayOf } from './series/bingeDay';
+export { caughtUpState } from './series/caughtUp';
 export {
   episodeNumbersOf,
   firstEpisodeNumbers,
@@ -118,6 +119,12 @@ export {
   seasonsOutlook,
 } from './series/seasons';
 export { formatSeriesYears } from './series/seriesYears';
+export {
+  /** @public until the readers use it (shelves/readers, step 2) */
+  isSnoozed,
+  /** @public until the prefs layer dates snoozes (shelves/readers, step 2) */
+  SNOOZE_MS,
+} from './series/snoozed';
 export { hasEndedStatus, isOver, isRunning } from './series/status';
 export { isStopped, stoppedAtOf, stoppedSeason } from './series/stopped';
 export { endsWait, isSetAside, movedFrom, waitingSeason } from './series/wait';

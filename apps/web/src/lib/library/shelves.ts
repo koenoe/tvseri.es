@@ -7,6 +7,8 @@ import {
 
 import {
   bookmarkGlyph,
+  checkGlyph,
+  clockGlyph,
   completeGlyph,
   heartGlyph,
   playGlyph,
@@ -46,7 +48,7 @@ export type ShelfMeta = Readonly<{
 }>;
 
 /**
- * The six shelves (the nav's order is `LIBRARY_SHELVES`). The line is
+ * The eight shelves (the nav's order is `LIBRARY_SHELVES`). The line is
  * static in the shell, so there is no count in All's line.
  */
 export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
@@ -86,6 +88,16 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
     label: 'Finished',
     visitorNoun: 'finished series',
   },
+  // no action yet: the shelf's own Back to watching comes with its page
+  snoozed: {
+    action: null,
+    chip: 'Snoozed',
+    description:
+      'Series you snoozed. Each comes back to Watching when its snooze runs out.',
+    glyph: clockGlyph,
+    label: 'Snoozed',
+    visitorNoun: 'snoozed series',
+  },
   stopped: {
     action: {
       glyph: playGlyph,
@@ -100,6 +112,20 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
     label: 'Stopped',
     visitorLine: 'stopped series, and where each one stopped.',
     visitorNoun: 'stopped series',
+  },
+  'up-to-date': {
+    action: {
+      glyph: heartGlyph,
+      label: 'Add to favourites',
+      op: 'favourites-add',
+      short: 'Favourite',
+    },
+    chip: 'Up to date',
+    description:
+      'Series you’ve caught up on that are still running. They wait in Coming up too.',
+    glyph: checkGlyph,
+    label: 'Up to date',
+    visitorNoun: 'up-to-date series',
   },
   watching: {
     action: {

@@ -3,6 +3,7 @@ import {
   type EpisodeRef,
   episodeCode,
   type MarkWhen,
+  type PausedChoice,
   serviceOfSource,
   type WaitSeason,
 } from '@tvseri.es/schemas';
@@ -251,7 +252,8 @@ export function createMarkingCommands(deps: MarkingDeps) {
   async function writeStop(
     seriesId: number,
     patch: Readonly<{
-      paused: 'keep' | 'stop' | null;
+      // Undo puts back whatever answer the stop replaced
+      paused: PausedChoice | null;
       waitSeason?: WaitSeason | null;
     }>,
   ) {

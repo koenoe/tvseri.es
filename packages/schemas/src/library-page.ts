@@ -1,5 +1,5 @@
 /**
- * The profile Library: six shelves over one user's lists and prefs.
+ * The profile Library: eight shelves over one user's lists and prefs.
  * `GET /user/:id/library` (counts) and `GET /user/:id/library/:shelf` (one
  * page of a shelf).
  */
@@ -8,10 +8,16 @@ import * as v from 'valibot';
 
 import { EpisodeCodeSchema } from './series-prefs';
 
-/** The shelves, in the shelf nav's order; every member sees each of them */
+/**
+ * The shelves, in the shelf nav's order; every member sees each of them.
+ * Up to date: caught up on a series still running (`caughtUpState`);
+ * Snoozed: set aside from Watching until a date (`isSnoozed`).
+ */
 export const LIBRARY_SHELVES = [
   'watching',
+  'up-to-date',
   'watchlist',
+  'snoozed',
   'finished',
   'stopped',
   'favourites',
@@ -26,14 +32,17 @@ export type LibraryShelf = v.InferOutput<typeof LibraryShelfSchema>;
  * Each shelf's sorts, the default first:
  * - `last` "Last watched", `left` "Most left", `az` "A–Z" (The/A/An ignored)
  * - `newest` / `oldest` "Newest / Oldest added"
- * - `recent`: "Recently finished" / "Recently added" / "Recently stopped"
+ * - `recent`: "Recently finished" / "Recently caught up" / "Recently
+ *   added" / "Recently stopped" / "Recently snoozed"
  * - `active` "Recently active"
  */
 export const LIBRARY_SORTS = {
   all: ['active', 'az'],
   favourites: ['recent', 'az'],
   finished: ['recent', 'az'],
+  snoozed: ['recent', 'az'],
   stopped: ['recent', 'az'],
+  'up-to-date': ['recent', 'az'],
   watching: ['last', 'left', 'az'],
   watchlist: ['newest', 'oldest', 'az'],
 } as const satisfies Readonly<
@@ -164,13 +173,22 @@ const LibraryItemFactsSchema = v.object({
   type: v.nullable(v.string()),
 });
 
-/** Which shelves a show sits on (a show can sit on two) */
+/**
+ * Which shelves a show sits on (a show can sit on two). `snoozed` and
+ * `upToDate` are optional on the wire while the web and the API deploy
+ * apart; absent reads as false.
+ */
 export const LibraryOnSchema = v.object({
   favourite: v.boolean(),
+  /** Caught up on a series that is over */
   finished: v.boolean(),
+  /** In progress and snoozed (`isSnoozed`), not stopped */
+  snoozed: v.optional(v.boolean()),
   /** Stopped (`isStopped`), for owner and visitors alike */
   stopped: v.boolean(),
-  /** In progress and not stopped */
+  /** Caught up on a series still running (`caughtUpState`) */
+  upToDate: v.optional(v.boolean()),
+  /** In progress, not stopped and not snoozed */
   watching: v.boolean(),
   watchlist: v.boolean(),
 });
@@ -190,6 +208,17 @@ export const LibraryItemSchema = v.object({
   posterImage: v.string(),
   /** In-progress shows on Watching, Stopped and Favourites; null elsewhere */
   progress: v.nullable(LibraryProgressSchema),
+  /**
+   * On Up to date: when the series is expected back, the next episode's
+   * date (`YYYY-MM-DD`) when TMDB has one, else an estimate ("Spring
+   * 2027"); both null when nothing is known. Absent elsewhere.
+   */
+  returns: v.optional(
+    v.object({
+      date: v.nullable(v.string()),
+      estimate: v.nullable(v.string()),
+    }),
+  ),
   slug: v.string(),
   /**
    * Where the show was stopped ("S03E02 · Dec 2026"); null when it isn't
@@ -225,11 +254,17 @@ export const LibraryPageSchema = v.object({
 
 export type LibraryPage = v.InferOutput<typeof LibraryPageSchema>;
 
+/**
+ * Each shelf's count, keyed by the shelf (`counts[shelf]`). The two newer
+ * shelves are optional on the wire while the web and the API deploy apart.
+ */
 export const LibraryCountsSchema = v.object({
   all: v.number(),
   favourites: v.number(),
   finished: v.number(),
+  snoozed: v.optional(v.number()),
   stopped: v.number(),
+  'up-to-date': v.optional(v.number()),
   watching: v.number(),
   watchlist: v.number(),
 });

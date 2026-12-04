@@ -51,10 +51,13 @@ async function Chips({ params }: Props) {
  * The ghost can't know Stopped's count (it is left out at 0): yours keeps
  * its row, someone else's leaves it out, the more common case of each
  */
-const OWNER_ROWS = LIBRARY_SHELVES;
+// Up to date and Snoozed keep no ghost row until the API counts them
+const OWNER_ROWS = LIBRARY_SHELVES.filter(
+  (shelf) => shelf !== 'up-to-date' && shelf !== 'snoozed',
+);
 /** A shelf's count still to come */
 const COUNT_GHOST = cn('ml-auto h-3 w-6 rounded-4', GHOST_FILL, PULSE);
-const VISITOR_ROWS = LIBRARY_SHELVES.filter((shelf) => shelf !== 'stopped');
+const VISITOR_ROWS = OWNER_ROWS.filter((shelf) => shelf !== 'stopped');
 
 const GHOST_ROW_CLASS = cn(ROW, 'text-white/80');
 

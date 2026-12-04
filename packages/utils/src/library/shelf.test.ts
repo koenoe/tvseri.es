@@ -21,8 +21,11 @@ const entry = (
   id,
   posterPath: null,
   slug: title.toLowerCase().replace(/\W+/g, '-'),
+  snoozedAt: null,
+  snoozedUntil: null,
   stoppedAt: null,
   title,
+  upToDateAt: null,
   watchlistAt: null,
   ...dates,
 });

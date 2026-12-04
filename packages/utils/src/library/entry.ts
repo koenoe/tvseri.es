@@ -24,6 +24,8 @@ export type LibraryEntry = Readonly<{
   favouriteAt: number | null;
   /** WATCHED (Finished) `createdAt`: the show's latest watch when it finished */
   finishedAt: number | null;
+  /** UP_TO_DATE `createdAt`: the show's latest watch when the viewer caught up */
+  upToDateAt: number | null;
   /** IN_PROGRESS `createdAt`: the show's latest watch */
   activeAt: number | null;
   /**
@@ -31,12 +33,25 @@ export type LibraryEntry = Readonly<{
    * while it is (`isStopped`), whatever list holds it; null otherwise
    */
   stoppedAt: number | null;
+  /**
+   * When the show was snoozed (prefs `pausedAt`) while it is (`isSnoozed`
+   * at the read); null otherwise
+   */
+  snoozedAt: number | null;
+  /** When the snooze runs out, while it is snoozed; null otherwise */
+  snoozedUntil: number | null;
 }>;
 
 const isWatching = (entry: LibraryEntry) =>
-  entry.activeAt !== null && entry.stoppedAt === null;
+  entry.activeAt !== null &&
+  entry.stoppedAt === null &&
+  entry.snoozedAt === null;
 
-/** Whether the show sits on the shelf, for owner and visitors alike. Watching leaves stopped shows out */
+/**
+ * Whether the show sits on the shelf, for owner and visitors alike.
+ * Watching leaves stopped and snoozed shows out; Snoozed holds only shows
+ * still in progress.
+ */
 export const isOnShelf = (
   entry: LibraryEntry,
   shelf: LibraryShelf,
@@ -44,8 +59,12 @@ export const isOnShelf = (
   switch (shelf) {
     case 'watching':
       return isWatching(entry);
+    case 'up-to-date':
+      return entry.upToDateAt !== null;
     case 'watchlist':
       return entry.watchlistAt !== null;
+    case 'snoozed':
+      return entry.activeAt !== null && entry.snoozedAt !== null;
     case 'finished':
       return entry.finishedAt !== null;
     case 'favourites':
@@ -64,7 +83,9 @@ const latestDate = (entry: LibraryEntry): number =>
     entry.watchlistAt ?? 0,
     entry.favouriteAt ?? 0,
     entry.finishedAt ?? 0,
+    entry.upToDateAt ?? 0,
     entry.stoppedAt ?? 0,
+    entry.snoozedAt ?? 0,
   );
 
 /** The shelf's own date for a show on it (the tile's `addedAt`, the date sorts' key) */
@@ -72,8 +93,12 @@ export const shelfDate = (entry: LibraryEntry, shelf: LibraryShelf): number => {
   switch (shelf) {
     case 'watching':
       return entry.activeAt ?? 0;
+    case 'up-to-date':
+      return entry.upToDateAt ?? 0;
     case 'watchlist':
       return entry.watchlistAt ?? 0;
+    case 'snoozed':
+      return entry.snoozedAt ?? 0;
     case 'finished':
       return entry.finishedAt ?? 0;
     case 'favourites':

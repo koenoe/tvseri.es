@@ -95,6 +95,31 @@ describe('the phone’s shelf chips', () => {
     expect(screen.queryByText('Stopped')).toBeNull();
   });
 
+  // counts from an API without them (the web and the API deploy apart)
+  it('leave out the shelves the counts don’t carry', () => {
+    render(chips());
+    expect(chipNames()).not.toContain('Up to date');
+    expect(chipNames()).not.toContain('Snoozed');
+  });
+
+  it('show Up to date even at 0, and Snoozed, like Stopped, only above 0', () => {
+    const { rerender } = render(
+      chips({ ...COUNTS, snoozed: 1, 'up-to-date': 0 }),
+    );
+    expect(chipNames()).toEqual([
+      'Watching',
+      'Watchlist',
+      'Snoozed',
+      'Finished',
+      'Stopped',
+      'Favourites',
+      'All',
+    ]);
+    expect(screen.getByText('Up to date')).toBeTruthy();
+    rerender(chips({ ...COUNTS, snoozed: 0, 'up-to-date': 0 }));
+    expect(screen.queryByText('Snoozed')).toBeNull();
+  });
+
   it('draw the active shelf filled, in place', () => {
     render(chips());
     expect(animate).not.toHaveBeenCalled();

@@ -201,6 +201,10 @@ function metaOf(
       return item.finishedAt === null
         ? []
         : [finishedFact(item, item.finishedAt, now)];
+    // their own facts come with their shelves (Library shelves branch)
+    case 'up-to-date':
+    case 'snoozed':
+      return [];
     case 'favourites':
       return stateFacts(item, now) ?? sizeFacts(item).slice(0, 1);
     case 'stopped':

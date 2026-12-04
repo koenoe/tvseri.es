@@ -169,8 +169,11 @@ export const readLibrary = async (
       id,
       posterPath: null,
       slug: '',
+      snoozedAt: null,
+      snoozedUntil: null,
       stoppedAt: null,
       title: '',
+      upToDateAt: null,
       watchlistAt: null,
     };
   const legacyPosters = new Map<number, string>();

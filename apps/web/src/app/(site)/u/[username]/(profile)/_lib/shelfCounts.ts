@@ -114,11 +114,19 @@ export function useShelfCounts(
   const sum = sumSince(entries, username, since);
   const add = (shelf: LibraryShelf, value: number) =>
     Math.max(0, value + (sum[shelf] ?? 0));
+  // the newer shelves only when the API counts them (they deploy apart)
+  const upToDate = counts['up-to-date'];
   return {
     all: add('all', counts.all),
     favourites: add('favourites', counts.favourites),
     finished: add('finished', counts.finished),
+    ...(counts.snoozed !== undefined && {
+      snoozed: add('snoozed', counts.snoozed),
+    }),
     stopped: add('stopped', counts.stopped),
+    ...(upToDate !== undefined && {
+      'up-to-date': add('up-to-date', upToDate),
+    }),
     watching: add('watching', counts.watching),
     watchlist: add('watchlist', counts.watchlist),
   };

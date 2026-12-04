@@ -5,8 +5,17 @@
 export type LibraryIds = Readonly<{
   favorites: ReadonlyArray<number>;
   inProgress: ReadonlyArray<number>;
+  /**
+   * Caught up: Finished and Up to date together, so "seen it", the taste
+   * match and New to you treat both alike (`upToDate` tells them apart)
+   */
   watched: ReadonlyArray<number>;
   watchlist: ReadonlyArray<number>;
+  /**
+   * The part of `watched` that is Up to date (caught up on a series still
+   * running). Optional while the web and the API deploy apart.
+   */
+  upToDate?: ReadonlyArray<number>;
   /**
    * The shows they stopped (`isStopped`), whatever list holds them: the
    * taste match's both-stopped, the relation pills' "You both stopped it".
@@ -26,5 +35,8 @@ export type LibraryIds = Readonly<{
 export type TasteIds = LibraryIds &
   Readonly<{ stopped: ReadonlyArray<number> }>;
 
-/** The four lists a mark can change (`started` and `stopped` only come from the API) */
-export type LibraryList = Exclude<keyof LibraryIds, 'started' | 'stopped'>;
+/** The four lists a mark can change (`started`, `stopped` and the `upToDate` subset only come from the API) */
+export type LibraryList = Exclude<
+  keyof LibraryIds,
+  'started' | 'stopped' | 'upToDate'
+>;

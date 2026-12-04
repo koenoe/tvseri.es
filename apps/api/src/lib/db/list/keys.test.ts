@@ -44,6 +44,7 @@ describe('the Lists table keys', () => {
       'FAVORITES',
       'IN_PROGRESS',
       'RESUMING_SOON',
+      'UP_TO_DATE',
     ]) {
       expect(isCustomList(list)).toBe(false);
       expect(listItemPrefix(list)).toBe(`LIST#${list}#ITEM#`);
@@ -52,6 +53,15 @@ describe('the Lists table keys', () => {
         `LIST#01JABCDEFGHJKMNPQRSTVWXYZ0#${list}`,
       );
     }
+  });
+
+  // A default list missing from the set would be written under LIST#CUSTOM#
+  it('keep Up to date a default list', () => {
+    expect(listItemSk('UP_TO_DATE', 1)).toBe('LIST#UP_TO_DATE#ITEM#1');
+    expect(parseListItemSk('LIST#UP_TO_DATE#ITEM#1')).toEqual({
+      id: 1,
+      listId: 'UP_TO_DATE',
+    });
   });
 
   it('put a custom list’s items under LIST#CUSTOM#', () => {

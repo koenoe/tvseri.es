@@ -3,7 +3,7 @@ import type {
   SeriesStates,
   SeriesViewerState,
 } from '@tvseri.es/schemas';
-import { isOver } from '@tvseri.es/utils';
+import { caughtUpState, isOver } from '@tvseri.es/utils';
 import { getLibraryIds } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import { analyzeShow, type ShowState } from '@/lib/overview/analyze';
@@ -15,15 +15,15 @@ import { logWarn } from '@/utils/logWarn';
 const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 
 /**
- * Everything aired is watched: still coming (not over, `isOver`, Waiting
- * for's rule) is up to date, with the next episode's date when TMDB has one;
- * else finished, which is also the answer when the facts couldn't be read.
+ * Everything aired is watched (`caughtUpState`): up to date with the next
+ * episode's date when TMDB has one, or finished, which is also the answer
+ * when the facts couldn't be read.
  */
 const caughtUp = (
   facts: SeriesFacts | undefined,
   onWatchlist: boolean,
 ): SeriesViewerState => {
-  if (!facts || isOver(facts)) {
+  if (!facts || caughtUpState({ over: isOver(facts) }) === 'finished') {
     return { onWatchlist, state: 'finished' };
   }
   const nextAirDate = facts.nextEpisodeToAir?.airDate;

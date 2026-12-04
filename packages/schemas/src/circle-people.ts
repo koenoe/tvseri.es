@@ -94,6 +94,7 @@ export const SERIES_CIRCLE_STATES = [
   { shelf: 'favourite', state: 'favourite' },
   { shelf: 'stopped', state: 'stopped' },
   { shelf: 'watching', state: 'watching' },
+  { shelf: 'upToDate', state: 'up-to-date' },
   { shelf: 'finished', state: 'finished' },
   { shelf: 'watchlist', state: 'wants' },
 ] as const satisfies ReadonlyArray<

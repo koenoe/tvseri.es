@@ -158,7 +158,7 @@ describe('?include=facts on list reads (Favourites accordion)', () => {
     expect(summaryReads).toHaveLength(1);
   });
 
-  it('names no progress for a show the owner hid from the overview (Paused: Hide)', async () => {
+  it('names no progress for a show the owner stopped', async () => {
     setup();
     const prefs = (seriesId: number, paused: 'stop' | 'keep') => ({
       paused,
@@ -177,7 +177,7 @@ describe('?include=facts on list reads (Favourites accordion)', () => {
       [1, { finishedAt: FINISHED_AT, state: 'finished' }],
       // Keep: still being watched
       [2, { season: 2, state: 'watching' }],
-      // Hide: the overview leaves it out everywhere, so no "Up to date"
+      // Stopped: the overview leaves it out everywhere, so no "Up to date"
       [3, { state: 'none' }],
       [4, { state: 'none' }],
     ]);

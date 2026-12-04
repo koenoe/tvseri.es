@@ -46,7 +46,8 @@ export function relationOf(
   if (sets.favorites.has(seriesId)) {
     return 'seen';
   }
-  if (sets.watched.has(seriesId)) {
+  // a show you stopped is one you've seen, not one you're watching
+  if (sets.watched.has(seriesId) || ids.stopped?.includes(seriesId)) {
     return 'seen';
   }
   if (sets.inProgress.has(seriesId)) {

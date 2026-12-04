@@ -26,8 +26,9 @@ describe('relationOf', () => {
   it('is "both stopped" when you both stopped it, after "both like"', () => {
     const quit = { ...ids, inProgress: [4, 5], stopped: [4, 1] };
     expect(relationOf(quit, 4, { ownerStopped: true })).toBe('both-stopped');
-    // your stop alone, or theirs alone, is no shared one
-    expect(relationOf(quit, 4)).toBe('watching');
+    // your stop alone, or theirs alone, is no shared one; a show you
+    // stopped is one you've seen, never one you're watching
+    expect(relationOf(quit, 4)).toBe('seen');
     expect(relationOf(quit, 5, { ownerStopped: true })).toBe('watching');
     expect(
       relationOf(quit, 1, { ownerFavourite: true, ownerStopped: true }),

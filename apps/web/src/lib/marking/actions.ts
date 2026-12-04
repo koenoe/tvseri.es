@@ -443,12 +443,22 @@ export async function bulkLibrary(
     async ({ items, op }, viewer) => {
       const auth = { accessToken: viewer.accessToken, userId: viewer.id };
       const limit = createLimiter(BULK_CONCURRENCY);
+      // a stop that was the member's first ever (the API says so once)
+      const notice = { firstStop: false };
       const one = async ({ addedAt, id }: (typeof items)[number]) => {
         switch (op) {
           case 'stop':
           case 'unstop':
           case 'resume':
-            await patchPrefs(auth.accessToken, id, { paused: PAUSED_OF[op] });
+            if (
+              (
+                await patchPrefs(auth.accessToken, id, {
+                  paused: PAUSED_OF[op],
+                })
+              ).firstStop
+            ) {
+              notice.firstStop = true;
+            }
             return;
           case 'watchlist-remove':
             await removeFromList(auth, 'watchlist', id);
@@ -495,7 +505,11 @@ export async function bulkLibrary(
       if (done.length > 0 && op.startsWith('favourites')) {
         historyChanged(viewer.id);
       }
-      return okResult({ done, failed: failedIds });
+      return okResult({
+        done,
+        failed: failedIds,
+        ...(notice.firstStop ? { firstStop: true as const } : {}),
+      });
     },
   );
 }

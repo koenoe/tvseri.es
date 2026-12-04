@@ -581,6 +581,41 @@ describe('calendar', () => {
     );
   });
 
+  it('leaves out a caught-up show stopped before its next season', async () => {
+    seedUser();
+    // 60: finished S1, S2 premieres in March
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(1, 8, '2025-06-01'),
+        next_episode_to_air: episode(2, 1, '2027-03-04'),
+      },
+      id: 60,
+      seasons: [
+        { airDate: '2025-04-13', episodes: 8 },
+        { airDate: '2027-03-04', aired: 0, episodes: 2 },
+      ],
+      status: 'Returning Series',
+    });
+    season(60, 2, [episode(2, 1, '2027-03-04'), episode(2, 2, '2027-03-11')]);
+    db.seed('Lists', [
+      listItem('WATCHED', 60, Date.parse('2025-06-02T00:00:00Z')),
+    ]);
+    const shows = (result: Calendar) =>
+      JSON.stringify(result).includes('"seriesId":60');
+    expect(shows(await calendar())).toBe(true);
+    db.seed('Lists', [
+      {
+        paused: 'stop',
+        pausedAt: 1,
+        pk: `USER#${USER_ID}`,
+        seriesId: 60,
+        sk: 'PREF#SERIES#60',
+        stoppedAt: { at: 1, code: 'S01E08' },
+      },
+    ]);
+    expect(shows(await calendar())).toBe(false);
+  });
+
   it('needs a signed-in viewer', async () => {
     const response = await request('/me/calendar');
     expect(response.status).toBe(401);

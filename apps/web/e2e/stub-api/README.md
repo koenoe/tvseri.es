@@ -85,7 +85,7 @@ curl -H 'x-api-key: stub' -H "Authorization: Bearer $A" localhost:4116/me/librar
 
 | Route | Stub |
 | --- | --- |
-| `GET /user/:id/library`, `/user/:id/library/:shelf` | every profile person; 401 signed out, 403 Hidden for a visitor, 400 for a bad query (the shared Valibot schema) |
+| `GET /user/:id/library`, `/user/:id/library/:shelf` | every profile person, every shelf for any signed-in viewer; 401 signed out, 400 for a bad query (the shared Valibot schema) |
 | `GET /me/circle/people` | alex: 8 follows (leo and rumi only on the Circle routes, see `social.ts`) (juno super, tamsin very high, oskar high, bea medium, leo low, rumi very low and nothing in progress, ivo and wren no level; oskar's latest show is hidden), noor and sam to follow back; the heavy profile: 100 rows, `capped` |
 | `?include=watching` on `/user/:id/followers|following` | `watching` per row; 400 above `limit=24` |
 | `GET /user/:id/watched` | `start_date` + `end_date` (both, inclusive), `sort_direction`, offset cursor; every item's `source` (`fixtures/user-profile/sources.ts`); `from=<WatchSource>` keeps one source, and a filtered range's first page adds `newer`/`older` |
@@ -94,6 +94,6 @@ curl -H 'x-api-key: stub' -H "Authorization: Bearer $A" localhost:4116/me/librar
 
 People: alex (60 shows, 2 hidden: The Chosen this year, Midsomer Murders in 2025), juno (alex visiting: new-to-alex favourites `bulk40`–`bulk44`, shared finished, shows on alex's watchlist only, both favourited), `marathonwatcher-2026` (320 shows: 48 watching + 12 hidden, 48 watchlist over three years, 210 finished, 98 favourites; titles with The/A/An, accents, digits, Japanese, Korean, Arabic, 80+ characters; a diary of 6,000 dated episodes January 2024 to August 2026 with specials, a 36-episode bulk day on 14 Jun 2025, an 8-episode binge on 6 Dec 2025, a four-show day on 2 Aug 2026, nothing in February 2025 and 300 episodes in March 2024), `seenit` (two finished shows, undated only: Stats opens on an empty year), nina (day 0), kit (0 follows either way: Circle shows its empty states).
 
-Writes: `POST /user/:id/list/:list`, `DELETE /user/:id/list/:list/:itemId` and `PATCH /me/series/:id/prefs` `{ paused }` update the test's Library (Undo's `createdAt` keeps the order; Hide stamps `hiddenAt`, `null` brings the show back), then pass on to the fixture that answered before. Outage profiles: `out-<mode>-<read>` (`fixtures/user-profile/outage.ts`); a read of the viewer's own (`/me/...`) fails through `POST /__stub/outage` `{ includes, mode }`.
+Writes: `POST /user/:id/list/:list`, `DELETE /user/:id/list/:list/:itemId` and `PATCH /me/series/:id/prefs` `{ paused }` update the test's Library (Undo's `createdAt` keeps the order; a stop stamps `stoppedAt`, Keep or `null` ends it), then pass on to the fixture that answered before. Outage profiles: `out-<mode>-<read>` (`fixtures/user-profile/outage.ts`); a read of the viewer's own (`/me/...`) fails through `POST /__stub/outage` `{ includes, mode }`.
 
 Not this show (`fixtures/settings.ts`): `GET`/`POST`/`DELETE /me/connections/:service/not-this-show`, kept per test; `POST` remembers the show's own title (the API's fallback) and answers 404 for an unknown show. alex's The Bear S02E06 is a Netflix sync mark (`fixtures/show/store.ts`), so its unmark toast offers Not this show.

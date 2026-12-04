@@ -466,6 +466,29 @@ describe('profile overview', () => {
     }
   });
 
+  it('a caught-up show stopped before its next season leaves Coming up (“not going on with S2”)', async () => {
+    setup();
+    const tickets = async () =>
+      (
+        (await (await request('/me/overview', { as: USER_ID })).json()) as {
+          comingUp: Array<{ seriesId: number }>;
+        }
+      ).comingUp.map((ticket) => ticket.seriesId);
+    // 5: finished, back in 20 days
+    expect(await tickets()).toContain(5);
+    db.seed('Lists', [
+      {
+        paused: 'stop',
+        pausedAt: 1,
+        pk: `USER#${USER_ID}`,
+        seriesId: 5,
+        sk: 'PREF#SERIES#5',
+        stoppedAt: { at: 1, code: 'S01E08' },
+      },
+    ]);
+    expect(await tickets()).not.toContain(5);
+  });
+
   it('says when a show it follows has a date past its 30 days, which only the calendar shows', async () => {
     seedUser();
     // 7: on the watchlist, back in 45 days

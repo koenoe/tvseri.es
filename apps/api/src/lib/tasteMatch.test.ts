@@ -1,7 +1,7 @@
 import type { LibraryIds } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { computeTaste, newToViewer } from './tasteMatch';
+import { computeTaste, newToViewer, newToViewerPicks } from './tasteMatch';
 
 const library = (
   overrides: Partial<LibraryIds>,
@@ -158,5 +158,20 @@ describe('newToViewer', () => {
         library({ favorites: [1, 10, 9], watched: [2, 11, 12] }),
       ),
     ).toEqual([10, 11, 12]);
+  });
+});
+
+describe('newToViewerPicks', () => {
+  it('never offers a show the owner stopped as one they are watching', () => {
+    expect(
+      newToViewerPicks(
+        library({}),
+        library({ favorites: [3], inProgress: [1, 2, 3], stopped: [2, 3] }),
+      ),
+    ).toEqual([
+      // a heart beats a stop
+      { id: 3, reason: 'favourite' },
+      { id: 1, reason: 'watching' },
+    ]);
   });
 });

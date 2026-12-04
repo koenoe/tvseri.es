@@ -120,10 +120,9 @@ app.patch(
     if (Object.keys(update).length === 0) {
       return c.json(await getSeriesPrefs(user.id, id));
     }
-    const [prefs, firstStop] = await Promise.all([
-      updateSeriesPrefs(user.id, id, update),
-      stops ? markStoppedNotice(user.id, Date.now()) : false,
-    ]);
+    const prefs = await updateSeriesPrefs(user.id, id, update);
+    // stamped only once the stop is stored, so a failed write keeps the notice
+    const firstStop = stops && (await markStoppedNotice(user.id, Date.now()));
     // A skipped episode counts as done for Finished
     if (update.skip || update.unskip) {
       await syncListsForSkips(user.id, [id]);

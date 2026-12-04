@@ -11,8 +11,9 @@ const USERNAME = `:username(${POSSIBLE_USERNAME})`;
 
 /**
  * The profile's list pages became shelves of the Library, Social became
- * Circle, and the Library's Hidden became Stopped. The username is held to what one can look like, so a junk handle
- * gets the static 404 in one hop instead of a redirect first.
+ * Circle, and the Library's Hidden became Stopped. The username is held to
+ * what one can look like, so a junk handle gets the static 404 in one hop
+ * instead of a redirect first.
  */
 const PROFILE_REDIRECTS: ReadonlyArray<Redirect> = (
   [

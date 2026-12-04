@@ -55,7 +55,7 @@ export default function GhostSection() {
         </State>
         <State name="ButtonFace, trailing icon">
           <ButtonFace size="md" trailingIcon={playGlyph} variant="tonal">
-            Hide
+            Stopped
           </ButtonFace>
         </State>
         <State name="ButtonGhost (label from data)">

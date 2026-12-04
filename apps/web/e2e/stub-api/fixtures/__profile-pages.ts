@@ -45,7 +45,7 @@ import { type PersonName, personById } from './user-profile/people.ts';
  * read there first) and before `__profile.ts`. Only the profile fixtures'
  * people are answered here; anyone else passes on.
  *
- * Writes (list adds and removes, Hide and Unhide) update this test's
+ * Writes (list adds and removes, Stopped and Watching again) update this test's
  * Library and then pass on, so the fixture that answered before still
  * answers.
  */

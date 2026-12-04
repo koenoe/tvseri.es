@@ -6,6 +6,7 @@ import type {
 } from '@tvseri.es/schemas';
 import type { ActionResult } from '@/lib/actions/result';
 import { settled } from './chain';
+import { STOPPED_NOTICE } from './copy';
 import { withMembership } from './state';
 import type { MarkingStoreApi } from './store';
 import { reportFailure, type ToastInput } from './toasts';
@@ -206,6 +207,7 @@ export function createBulk(deps: BulkDeps) {
             });
           },
         },
+        ...(result.data.firstStop && { note: STOPPED_NOTICE }),
         title: DONE[op](done.length),
       });
     }

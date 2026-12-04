@@ -149,7 +149,7 @@ type NewToViewerPick = Readonly<{
 /**
  * Shows in the owner's library that are in none of the viewer's lists (the
  * watchlist included), with why the owner has them: favourites first, then
- * finished, then the ones the owner is watching.
+ * finished, then the ones the owner is watching (not stopped).
  */
 export const newToViewerPicks = (
   viewer: LibraryIds,
@@ -175,7 +175,12 @@ export const newToViewerPicks = (
   };
   add(owner.favorites, 'favourite');
   add(owner.watched, 'finished');
-  add(owner.inProgress, 'watching');
+  // a show they stopped is no show they are watching
+  const stopped = new Set(owner.stopped ?? []);
+  add(
+    owner.inProgress.filter((id) => !stopped.has(id)),
+    'watching',
+  );
   return picks;
 };
 

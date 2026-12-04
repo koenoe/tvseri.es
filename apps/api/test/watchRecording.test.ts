@@ -130,7 +130,7 @@ const prefsOf = async (show: number) => {
   return (await response.json()) as { paused: string | null; skipped: [] };
 };
 
-/** Hidden, with skips: what a mark may change */
+/** Stopped, with skips: what a mark may change */
 const stopAndSkip = (show: number, skip: ReadonlyArray<string>) =>
   patchPrefs(show, { paused: 'stop', skip });
 

@@ -1,17 +1,25 @@
+/** The nodes a focus-on-mount ref has seen attach */
+const attached = new WeakSet<HTMLElement>();
+
 /**
- * The nodes these refs have focused. Next keeps a visited route in
- * <Activity>, which keeps its nodes and attaches their refs again when the
- * route is shown again: that is a return, not a mount, and focus (and the
- * page's scroll) stays where the viewer has it.
+ * Whether this is `node`'s first attach, for a callback ref that takes
+ * focus as its node mounts. Next keeps a visited route in <Activity>,
+ * which keeps its nodes and attaches their refs again when the route is
+ * shown again: that is a return, not a mount, and focus (and the page's
+ * scroll) stays where the viewer has it.
  */
-const focused = new WeakSet<HTMLElement>();
+export const firstAttach = (node: HTMLElement | null): node is HTMLElement => {
+  if (!node || attached.has(node)) {
+    return false;
+  }
+  attached.add(node);
+  return true;
+};
 
 const focusOnce = (node: HTMLElement | null, options?: FocusOptions) => {
-  if (!node || focused.has(node)) {
-    return;
+  if (firstAttach(node)) {
+    node.focus(options);
   }
-  focused.add(node);
-  node.focus(options);
 };
 
 /**

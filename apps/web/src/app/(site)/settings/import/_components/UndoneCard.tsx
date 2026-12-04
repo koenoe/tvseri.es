@@ -1,6 +1,7 @@
 import Button from '@/components/ui/button/Button';
 import { CARD_PAD, CARD_SURFACE } from '@/components/ui/card/cardStyles';
 import { historyGlyph } from '@/components/ui/icon/glyphs';
+import { firstAttach } from '@/lib/a11y/focusOnMount';
 import cn from '@/lib/cn';
 
 const CARD = cn(
@@ -32,10 +33,11 @@ export function UndoneStatus({ undone }: Readonly<{ undone: boolean }>) {
 /**
  * It replaces the Undo import (Undoing…) button that had the focus, which
  * would fall to the page: Start again takes it, or the card itself where it
- * has none. Focus moved elsewhere while the undo ran stays there.
+ * has none, as it mounts. Focus moved elsewhere while the undo ran stays
+ * there.
  */
 const takeLostFocus = (card: HTMLDivElement | null) => {
-  if (!card || document.activeElement !== document.body) {
+  if (!firstAttach(card) || document.activeElement !== document.body) {
     return;
   }
   (card.querySelector('button') ?? card).focus({ preventScroll: true });

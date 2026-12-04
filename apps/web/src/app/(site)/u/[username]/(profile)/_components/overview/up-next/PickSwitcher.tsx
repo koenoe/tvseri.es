@@ -6,6 +6,7 @@ import CrossFade from '@/components/motion/CrossFade';
 import CircleButton from '@/components/ui/button/CircleButton';
 import { closeGlyph } from '@/components/ui/icon/glyphs';
 import { UP_NEXT_ACTIONS_OVER } from '@/components/up-next/upNextLayout';
+import { useRevealFocus } from '@/lib/a11y/useRevealFocus';
 import cn from '@/lib/cn';
 import { focusLaneHeading, headingOf } from '../../blocks/rowFocus';
 
@@ -14,10 +15,11 @@ const NOT_NOW = cn(UP_NEXT_ACTIONS_OVER, 'z-30');
 
 /**
  * The last Not now took the × (and its focus) away: the empty line takes
- * focus in its place. Focus held anywhere else stays put.
+ * focus in its place, for that press only. Focus held anywhere else stays
+ * put.
  */
-const takeDroppedFocus = (node: HTMLElement | null) => {
-  if (node && document.activeElement === document.body) {
+const takeDroppedFocus = (node: HTMLElement) => {
+  if (document.activeElement === document.body) {
     node.focus({ preventScroll: true });
   }
 };
@@ -40,23 +42,24 @@ export default function PickSwitcher({
   fallback: ReactNode;
 }>) {
   const [index, setIndex] = useState(0);
+  const reveal = useRevealFocus(takeDroppedFocus);
   const card = cards[index];
   if (!card) {
     return fallback === null ? null : (
-      <div className="outline-none" ref={takeDroppedFocus} tabIndex={-1}>
+      <div className="outline-none" ref={reveal.ref} tabIndex={-1}>
         {fallback}
       </div>
     );
   }
   const next = (event: MouseEvent<HTMLButtonElement>) => {
     const button = event.currentTarget;
+    const last = index + 1 >= cards.length;
     // nothing takes the ×'s place: hand its focus on while it is still here
-    if (
-      fallback === null &&
-      index + 1 >= cards.length &&
-      document.activeElement === button
-    ) {
+    if (fallback === null && last && document.activeElement === button) {
       focusLaneHeading(headingOf(button));
+    }
+    if (last) {
+      reveal.arm();
     }
     setIndex((current) => current + 1);
   };

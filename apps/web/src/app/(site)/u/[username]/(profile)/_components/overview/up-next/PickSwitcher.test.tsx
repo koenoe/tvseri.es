@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
+import { Activity } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MotionProvider from '@/components/motion/MotionProvider';
 
@@ -45,6 +52,27 @@ describe('PickSwitcher', () => {
     // a refresh brings fewer picks than the one shown
     rerender(switcher(['The Bear']));
     expect(document.activeElement?.textContent).toBe('Elsewhere');
+  });
+
+  it('takes no focus when it opens with no picks left', () => {
+    render(switcher([]));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('takes no focus when the route comes back after the last pick went', () => {
+    // Next keeps a visited route in <Activity>: shown again, its refs
+    // attach again with no press (and Safari leaves focus on the page)
+    const shown = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>{switcher(['The Bear'])}</Activity>
+    );
+    const { rerender } = render(shown('visible'));
+    fireEvent.click(screen.getByRole('button', NOT_NOW));
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    rerender(shown('hidden'));
+    rerender(shown('visible'));
+    expect(focus).not.toHaveBeenCalled();
+    focus.mockRestore();
   });
 
   it('without an empty line, hands focus to the section’s heading and leaves no box', () => {

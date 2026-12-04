@@ -75,7 +75,11 @@ export const fakeHbo = () => {
     homeMarket: 'emea',
     /** By-id rows (`filter[id]`) link their season: unverified */
     idRowsLinkSeason: true,
-    /** By-id rows (`filter[id]`) still link their show: unverified since 3 Dec */
+    /**
+     * By-id rows (`filter[id]`) still link their show. Production's of 3-4 Dec
+     * 2026 link only their season (the season and nightly tests turn this
+     * off); on, it keeps naming's older tests as they were
+     */
     idRowsLinkShow: true,
     /** Whether naming sends the shows along (`include=show`); unverified */
     includeShows: true,

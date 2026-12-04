@@ -260,6 +260,41 @@ describe('placeSeasons', () => {
     },
   );
 
+  // A filter it ignores, or seasons it doesn't know: the seasons' line, not
+  // the episodes', says what came back
+  it.each([
+    ['no rows', () => ({ data: [] }), 'no rows'],
+    [
+      'other seasons',
+      () => ({
+        data: [
+          {
+            id: 'season-elsewhere',
+            relationships: { show: link('show-elsewhere', 'show') },
+            type: 'season',
+          },
+        ],
+      }),
+      'row keys id,relationships,type; relationships show; included none',
+    ],
+  ] as const)(
+    'fails as changed, logging once, when the seasons answer %s',
+    async (_, body, shape) => {
+      answering({
+        ...videosById,
+        '/content/seasons': () => ({ body: body() }),
+      });
+      expect(await placeSeasons(session(), ['ep-1'], unpaced)).toEqual({
+        ok: false,
+        reason: 'changed',
+      });
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        `[HBO MAX SYNC] /content/seasons places no season in a show: ${shape}`,
+      );
+    },
+  );
+
   it('asks no season of an episode that links its own show', async () => {
     answering({
       '/content/videos': () => ({
@@ -418,5 +453,7 @@ describe('nameVideos', () => {
       ok: false,
       reason: 'signed-out',
     });
+    // A session's end is no news about the seasons' shape
+    expect(error).not.toHaveBeenCalled();
   });
 });

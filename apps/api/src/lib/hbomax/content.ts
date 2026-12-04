@@ -262,7 +262,10 @@ const showsOfSeasons = async (
       'page[size]': String(NAMED_AT_ONCE),
     });
     if (!read.ok) {
-      tellSeasonless(`the request failed (${read.reason})`);
+      // A session's end says nothing about the seasons
+      if (read.reason !== 'signed-out') {
+        tellSeasonless(`the request failed (${read.reason})`);
+      }
       return read;
     }
     const parsed = v.safeParse(SeasonsSchema, read.body);
@@ -271,17 +274,17 @@ const showsOfSeasons = async (
       return readFailure('changed');
     }
     const { data, included } = parsed.output;
-    let placed = 0;
     const sentAlong = included.filter(({ type }) => type === 'season');
     for (const { id, relationships } of [...data, ...sentAlong]) {
       const show = relationships?.show?.data?.id;
       if (show) {
         shows.set(id, show);
-        placed += 1;
       }
     }
-    if (data.length > 0 && placed === 0) {
-      // Every batch would answer the same: one request, not the market's seasons over
+    // None of the asked placed (no rows, other seasons, no show links):
+    // every batch would answer the same, so one request, not the market's
+    // seasons over
+    if (!batch.some((id) => shows.has(id))) {
       tellSeasonless(shapeOf(read.body));
       return readFailure('changed');
     }

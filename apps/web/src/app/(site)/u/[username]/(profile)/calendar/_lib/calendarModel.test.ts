@@ -1,14 +1,11 @@
-import type { CalendarShow, NoDateYetItem } from '@tvseri.es/schemas';
+import type { CalendarShow } from '@tvseri.es/schemas';
 import { type Unworded, withCalendarWords } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 
 import {
   buildCalendar,
   type CalendarModel,
-  calendarCounts,
-  datedMonths,
   dayLabel,
-  daySummary,
   monthHasHeld,
   monthSummary,
   pickDay,
@@ -225,12 +222,12 @@ describe('a season the owner waits for in full', () => {
     const binge = calendar.days.get('2026-12-18');
     expect(binge?.leadHeld).toBe(false);
     expect(binge?.mark).toBe('finale');
-    expect(binge?.tickets[0]?.held).toBe(false);
+    expect(binge?.tickets[0]?.ticket.held).toBe(false);
   });
 
   it('the binge day’s header says all of it is out', () => {
     const binge = calendar.days.get('2026-12-18');
-    expect(binge && daySummary(binge)).toBe(
+    expect(binge?.summary).toBe(
       '1 series · 1 finale · all of Tulsa King S4 out',
     );
   });
@@ -279,11 +276,9 @@ describe('a weekly season nobody waits for', () => {
     expect(calendar.days.get('2026-12-22')?.leadHeld).toBe(false);
     const finale = calendar.days.get('2026-12-29');
     expect(finale?.mark).toBe('finale');
-    expect(finale && daySummary(finale)).toBe(
-      '1 series · 1 finale · all of Stick S2 out',
-    );
+    expect(finale?.summary).toBe('1 series · 1 finale · all of Stick S2 out');
     const before = calendar.days.get('2026-12-22');
-    expect(before && daySummary(before)).toBe('1 series');
+    expect(before?.summary).toBe('1 series');
   });
 });
 
@@ -307,64 +302,15 @@ describe('the calendar in words', () => {
   });
 });
 
-const renewed = (seriesId: number): NoDateYetItem => ({
-  estimate: null,
-  nextSeason: 2,
-  posterImage: '',
-  seriesId,
-  slug: `show-${seriesId}`,
-  state: 'renewed',
-  title: `Show ${seriesId}`,
-});
-
-describe('the calendar in numbers', () => {
-  const noDateYet = {
-    listed: [renewed(10)],
-    renewed: [renewed(11), renewed(12)],
-  };
-  const none = { listed: [], renewed: [] };
-
-  it('counts the shows still to come this month and every show with no date yet', () => {
-    expect(calendarCounts(DATA, noDateYet)).toEqual({
-      noDate: 3,
-      nothing: false,
-      showsThisMonth: 1,
-    });
-  });
-
-  it('leaves this month’s days that have gone out of its counts', () => {
-    const december = { ...DATA, today: '2026-12-05' };
-    expect(calendarCounts(december, none).showsThisMonth).toBe(1);
-    expect(monthSummary(december, '2026-12')).toBe(
-      '6 episodes still to come this month · 1 series · 1 premiere',
+describe('the month in words', () => {
+  it('heads the month with the API’s words for it', () => {
+    expect(monthSummary(DATA, '2026-11')).toBe(
+      '3 episodes still to come this month · 1 series',
     );
     expect(monthSummary(DATA, '2026-12')).toBe(
       '10 episodes this month · 4 series · 3 premieres',
     );
-  });
-
-  // on Nov 30 the month said "Nothing dated" above a grid of its dates
-  it('says nothing is left, not nothing dated, once this month’s dates have gone', () => {
-    const lateDecember = { ...DATA, today: '2026-12-20' };
-    expect(monthSummary(lateDecember, '2026-12')).toBe(
-      'Nothing left this month',
-    );
-    const january = { ...DATA, today: '2027-01-10' };
-    expect(monthSummary(january, '2027-01')).toBe('Nothing dated this month');
-  });
-
-  it('is nothing at all only with no dates and nothing waiting', () => {
-    const empty = { ...DATA, days: [], shows: [] };
-    expect(calendarCounts(empty, none).nothing).toBe(true);
-    expect(calendarCounts(empty, noDateYet).nothing).toBe(false);
-    expect(calendarCounts(DATA, none).nothing).toBe(false);
-  });
-
-  it('lists the months with something still to come, and their shows', () => {
-    expect(datedMonths(DATA)).toEqual([
-      { month: '2026-11', shows: 1 },
-      { month: '2026-12', shows: 4 },
-    ]);
+    expect(monthSummary(DATA, '2027-01')).toBe('Nothing dated this month');
   });
 });
 
@@ -381,9 +327,9 @@ const seen = (calendar: CalendarModel) =>
       leadHeld: day?.leadHeld,
       mark: day?.mark,
       marks: day?.marks,
-      summary: day && daySummary(day),
-      tickets: day?.tickets.map(({ held, show, ticket }) =>
-        held
+      summary: day?.summary,
+      tickets: day?.tickets.map(({ show, ticket }) =>
+        ticket.held
           ? `${show.title} S${ticket.season} held`
           : `${show.title} S${ticket.season}`,
       ),

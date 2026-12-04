@@ -28,6 +28,7 @@ const day = (extra: Partial<CalendarDayModel>): CalendarDayModel => ({
   leadHeld: false,
   mark: null,
   marks: [null],
+  summary: '1 series',
   tickets: [],
   ...extra,
 });

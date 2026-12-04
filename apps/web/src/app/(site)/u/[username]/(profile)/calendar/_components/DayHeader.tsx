@@ -2,11 +2,11 @@ import { closeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { spokenAirDate } from '@/lib/format/airDate';
 
-import { type CalendarDayModel, daySummary } from '../_lib/calendarModel';
+import type { CalendarDayModel } from '../_lib/calendarModel';
 
 /**
  * The popover's and the sheet's head: the day ("Friday December 4"), what
- * it holds ("4 shows · 3 premieres") and the close button (a 40px reach)
+ * it holds ("4 series · 3 premieres") and the close button (a 40px reach)
  */
 export default function DayHeader({
   day,
@@ -26,9 +26,7 @@ export default function DayHeader({
         >
           {spokenAirDate(day.date)}
         </h3>
-        <p className="text-caption text-white/60 tabular-nums">
-          {daySummary(day)}
-        </p>
+        <p className="text-caption text-white/60 tabular-nums">{day.summary}</p>
       </div>
       <button
         aria-label="Close"

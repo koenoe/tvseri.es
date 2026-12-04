@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { Calendar } from '@tvseri.es/schemas';
+import { noDateCount } from '@tvseri.es/utils';
 
 import { apiFetch } from '@/lib/api/client';
 
@@ -10,6 +11,8 @@ import type { CalendarData } from '../_lib/calendarModel';
 export type LoadedCalendar = Readonly<{
   grid: CalendarData;
   noDateYet: Calendar['noDateYet'];
+  /** How many shows have no date yet, both groups */
+  noDate: number;
 }>;
 
 /**
@@ -47,7 +50,11 @@ const gridOf = (
  */
 export async function loadCalendar(profile: Profile): Promise<LoadedCalendar> {
   const { noDateYet, ...calendar } = await readCalendar(profile);
-  return { grid: gridOf(calendar, profile.viewer === 'owner'), noDateYet };
+  return {
+    grid: gridOf(calendar, profile.viewer === 'owner'),
+    noDate: noDateCount(noDateYet),
+    noDateYet,
+  };
 }
 
 async function readCalendar(profile: Profile): Promise<Calendar> {

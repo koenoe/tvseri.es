@@ -8,13 +8,13 @@ import type { CalendarDayModel, DayTicket } from '../_lib/calendarModel';
 /** A calendar ticket as the overview's Ticket reads it: its first episode leads */
 const itemOf = (
   day: CalendarDayModel,
-  { held, show, ticket }: DayTicket,
+  { show, ticket }: DayTicket,
 ): ComingUpItem => ({
   // the owner's wait: the binge day ("All 10 out") and the held drip are
   // tagged Waiting; the binge day says where TMDB moved it from
   ...(show.waiting?.season === ticket.season && {
     waiting:
-      !held && show.waiting.movedFrom
+      !ticket.held && show.waiting.movedFrom
         ? { movedFrom: show.waiting.movedFrom }
         : {},
   }),

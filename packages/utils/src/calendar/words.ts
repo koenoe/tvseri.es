@@ -110,11 +110,11 @@ function monthsOf(calendar: Unworded): ReadonlyArray<string> {
 }
 
 /** How many shows have no date yet, both groups */
-const noDateCount = ({ listed, renewed }: Calendar['noDateYet']) =>
+export const noDateCount = ({ listed, renewed }: Calendar['noDateYet']) =>
   listed.length + renewed.length;
 
 /** Nothing at all: no dates and nothing waiting (the empty page) */
-const isEmptyCalendar = (
+export const isEmptyCalendar = (
   calendar: Readonly<{
     days: ReadonlyArray<unknown>;
     noDateYet: Calendar['noDateYet'];

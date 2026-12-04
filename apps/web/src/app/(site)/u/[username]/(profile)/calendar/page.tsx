@@ -1,4 +1,4 @@
-import { formatGrouped, plural } from '@tvseri.es/utils';
+import { isEmptyCalendar } from '@tvseri.es/utils';
 import type { Metadata } from 'next';
 
 import profilePath from '@/lib/routing/profilePath';
@@ -18,7 +18,6 @@ import CalendarView from './_components/CalendarView';
 import { CALENDAR_PAGE } from './_components/calendarStyles';
 import NoDateYet from './_components/NoDateYet';
 import { loadCalendar } from './_data/calendar';
-import { calendarCounts } from './_lib/calendarModel';
 
 type Props = Readonly<{ params: ProfileParams }>;
 
@@ -43,25 +42,19 @@ export default function CalendarPage({ params }: Props) {
   );
 }
 
-/** "4 series this month · 26 no date yet" */
-function countLine(showsThisMonth: number, noDate: number): string {
-  const parts = [
-    showsThisMonth ? `${plural(showsThisMonth, 'series')} this month` : '',
-    noDate ? `${formatGrouped(noDate)} no date yet` : '',
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : 'Nothing this month';
-}
-
 async function Calendar({ params }: Props) {
   const profile = await getProfile(params, 'calendar');
   const owner = profile.viewer === 'owner';
-  const { grid, noDateYet } = await loadCalendar(profile);
-  const { noDate, nothing, showsThisMonth } = calendarCounts(grid, noDateYet);
-  const count = nothing ? 'Nothing yet' : countLine(showsThisMonth, noDate);
+  const { grid, noDate, noDateYet } = await loadCalendar(profile);
+  const nothing = isEmptyCalendar({ days: grid.days, noDateYet });
   const path = profilePath(profile.user.username, 'calendar');
   return (
     <div className={CALENDAR_PAGE} data-slot="calendar">
-      <SubpageHeader className="max-md:hidden" count={count} title="Calendar" />
+      <SubpageHeader
+        className="max-md:hidden"
+        count={grid.summary}
+        title="Calendar"
+      />
       {nothing ? (
         <CalendarEmpty owner={owner} username={profile.user.username} />
       ) : (

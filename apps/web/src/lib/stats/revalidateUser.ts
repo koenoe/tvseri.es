@@ -5,15 +5,13 @@ import { revalidateTag, updateTag } from 'next/cache';
 import { tags } from '@/lib/cache/tags';
 
 /**
- * Call from a server action after a user's public identity changed: a
- * rename (pass the old and the new username) or a delete-account request.
- * Expires the user's cached lookup, profile reads and Stats pages and cards
- * (`user:`, `username:`, `stats:`), so the next visit renders fresh (a
- * deleted user's Stats page becomes the 404). CDN copies of the share card
- * live out their own Cache-Control (a day, plus a day stale at most).
- *
- * Server actions only (`updateTag`); a route handler expires the same tags
- * with `revalidateTag(tag, { expire: 0 })`, as the import route does.
+ * What a user's public identity changing expires: a rename (pass the old
+ * and the new username) or a delete-account request. Their cached lookup,
+ * profile reads and Stats pages and cards (`user:`, `username:`, `stats:`),
+ * so the next visit renders fresh (a deleted user's Stats page becomes the
+ * 404). CDN copies of the share card live out their own Cache-Control (a
+ * day, plus a day stale at most). One tag list; each adapter below expires
+ * it the way its caller can.
  */
 const userTags = (
   userId: string,
@@ -24,12 +22,26 @@ const userTags = (
   ...usernames.map(tags.username),
 ];
 
+/** From a server action: `updateTag`, which only works there */
 export function revalidateUser(
   userId: string,
   usernames: ReadonlyArray<string>,
 ): void {
   for (const tag of userTags(userId, usernames)) {
     updateTag(tag);
+  }
+}
+
+/**
+ * From a route handler, where `updateTag` throws: the same tags expired at
+ * once (`expire: 0`), as the import route expires Stats
+ */
+export function revalidateUserInHandler(
+  userId: string,
+  usernames: ReadonlyArray<string>,
+): void {
+  for (const tag of userTags(userId, usernames)) {
+    revalidateTag(tag, { expire: 0 });
   }
 }
 

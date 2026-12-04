@@ -4,6 +4,7 @@ import type { LibraryIds, Toy } from '@tvseri.es/schemas';
 import { isIfYouLikedDay } from '@tvseri.es/utils';
 import { cache } from 'react';
 
+import type { ViewerContext } from '@/auth/viewerContext';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { resolveRegion } from '@/lib/geo';
 import { fetchLibraryIds } from '@/lib/marking/server/api';
@@ -86,15 +87,18 @@ const sharedStart = (toy: ConnectedBy) =>
 
 /**
  * The signed-in viewer's own rows; null signed out. Throws when the
- * session can't be read (`readAsViewer`): a personal row shows its failed
- * state.
+ * viewer's profile can't be read (`readAsViewer`): a personal row shows its
+ * failed state.
  */
-export const getViewerRows = (day: string): Promise<HomeRows | null> => {
+export const getViewerRows = (
+  ctx: ViewerContext | null,
+  day: string,
+): Promise<HomeRows | null> => {
   // where the viewer is, resolved once for every row's reads (observed
   // here: signed out, the read below never asks for it)
   const region = resolveRegion();
   region.catch(() => undefined);
-  return readAsViewer(async (accessToken) =>
+  return readAsViewer(ctx, async (accessToken) =>
     viewerRows(accessToken, day, await region),
   );
 };

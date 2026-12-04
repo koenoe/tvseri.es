@@ -8,14 +8,14 @@ import {
   type MoreGenre,
   type Overview,
   type UpNextItem,
+  type User,
 } from '@tvseri.es/schemas';
 import {
   getShowSummaries,
   type ShowSummary,
   summaryIds,
 } from '@/app/(site)/_discover/data/summaries';
-import auth, { type Session } from '@/auth';
-import { getViewer } from '@/auth/viewer';
+import type { ViewerContext } from '@/auth/viewerContext';
 import { loadUpNextArt } from '@/components/up-next/loadUpNextArt';
 import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import { apiFetch } from '@/lib/api/client';
@@ -28,9 +28,9 @@ import { thisWeekOf } from './thisWeek';
 
 /**
  * The streamed half of the home page: only ever called inside a Suspense
- * hole, after `auth()`. Signed out, every one of these is null and its hole
- * renders nothing (no skeleton). Token routes are private: never in
- * a shared cache.
+ * hole, for the viewer the section passes (`cookieViewer()`). Signed out,
+ * every one of these is null and its hole renders nothing (no skeleton).
+ * Token routes are private: never in a shared cache.
  */
 
 const CONTINUE_LIMIT = 8;
@@ -48,42 +48,42 @@ class ViewerUnavailableError extends Error {
   }
 }
 
-/** Signed in: the session; signed out: null; a session that failed to load throws */
-export async function getViewerSession(): Promise<Session | null> {
-  const [session, claimed] = await Promise.all([auth(), getViewer()]);
-  if (session.user) {
-    return session;
+/** A signed-in viewer with their profile */
+export type ViewerSession = Readonly<{ accessToken: string; user: User }>;
+
+/**
+ * Signed in: the viewer with their profile; signed out: null; a verified
+ * viewer whose profile failed to load throws
+ */
+export async function viewerSession(
+  ctx: ViewerContext | null,
+): Promise<ViewerSession | null> {
+  if (!ctx) {
+    return null;
   }
-  if (claimed) {
+  const user = await ctx.user();
+  if (!user) {
     throw new ViewerUnavailableError();
   }
-  return null;
+  return { accessToken: ctx.accessToken, user };
 }
 
 /**
- * The viewer's access token from the verified cookie alone (no `GET /me`),
- * so a personal read can start before the profile arrives
- */
-export async function getViewerToken(): Promise<string | null> {
-  return (await getViewer())?.accessToken ?? null;
-}
-
-/**
- * A personal read that needs only the token: it starts from the verified
- * cookie at once, beside the profile (`GET /me`), which only decides signed
- * in or failed (`getViewerSession` throws when the profile can't be read, so the
- * row shows its failed state). Signed out: null, and nothing is read.
+ * A personal read that needs only the token: it starts at once, beside the
+ * profile (`GET /me`), which only decides signed in or failed
+ * (`viewerSession` throws when the profile can't be read, so the row shows
+ * its failed state). Signed out: null, and nothing is read.
  */
 export async function readAsViewer<T>(
+  ctx: ViewerContext | null,
   read: (accessToken: string) => Promise<T>,
 ): Promise<T | null> {
-  const accessToken = await getViewerToken();
-  if (!accessToken) {
+  if (!ctx) {
     return null;
   }
   const [viewer, data] = await Promise.all([
-    getViewerSession(),
-    read(accessToken),
+    viewerSession(ctx),
+    read(ctx.accessToken),
   ]);
   return viewer ? data : null;
 }
@@ -164,7 +164,7 @@ export async function getContinueWatching(
  * hides only its block. Deliberately separate failure policies.
  */
 export async function getGetStarted(
-  session: Session,
+  session: ViewerSession,
 ): Promise<GetStartedStatus | null> {
   if (!isNewAccount(session.user.createdAt, Date.now())) {
     return null;

@@ -85,7 +85,8 @@ vi.mock('./home', () => ({
 vi.mock('./personal', () => ({
   continueShowIds: () => when(answers.continueWatching, [9]),
   getIfYouLiked: () => when(likedDay?.ifYouLiked ?? null, LIKED),
-  readAsViewer: <T>(read: (token: string) => Promise<T>) => read('token'),
+  readAsViewer: <T>(_ctx: unknown, read: (token: string) => Promise<T>) =>
+    read('token'),
   readBecauseYouWatched: () => when(likedDay?.becauseYouWatched ?? null, PICKS),
   readMoreGenre: () => never(),
   readThisWeek: () => when(answers.thisWeek, []),
@@ -99,6 +100,7 @@ vi.mock('@tvseri.es/utils', async (importOriginal) => ({
 const { getViewerRows } = await import('./viewer');
 
 const PLAN_WAIT_MS = 3000;
+const VIEWER = { accessToken: 'token', id: 'user-1', user: async () => null };
 const SHARED_ROWS = [
   'spotlight',
   'topPicks',
@@ -136,7 +138,7 @@ describe('getViewerRows (properties)', () => {
           answers = reads;
           // a day of its own: viewerRows is cached per token and day
           day++;
-          const rows = await getViewerRows(`2026-11-${day}`);
+          const rows = await getViewerRows(VIEWER, `2026-11-${day}`);
           const done = new Set<string>();
           for (const key of SHARED_ROWS) {
             rows?.[key].then(() => done.add(key));
@@ -170,7 +172,7 @@ describe('getViewerRows (properties)', () => {
           answers = shared;
           likedDay = reads;
           day++;
-          const rows = await getViewerRows(`2026-12-${day}`);
+          const rows = await getViewerRows(VIEWER, `2026-12-${day}`);
           let drawn: string | null = null;
           rows?.toy.then((slot) => {
             drawn = slot && 'kind' in slot ? slot.kind : 'nothing';

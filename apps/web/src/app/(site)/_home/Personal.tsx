@@ -1,11 +1,11 @@
+import { cookieViewer } from '@/auth/viewerContext';
 import { resolveRegion } from '@/lib/geo';
 
 import {
   getContinueWatching,
   getGetStarted,
-  getViewerSession,
-  getViewerToken,
   readThisWeek,
+  viewerSession,
   withSummaries,
 } from './data/personal';
 import { getViewerRows } from './data/viewer';
@@ -17,8 +17,8 @@ import MoreGenreRow from './personal/MoreGenreRow';
 import ThisWeekRow from './personal/ThisWeekRow';
 
 /**
- * The signed-in touches: Suspense children that read
- * `auth()`. Signed out they render nothing. They don't use `'use cache:
+ * The signed-in touches: Suspense children that read the cookie's viewer
+ * (`cookieViewer`). Signed out they render nothing. They don't use `'use cache:
  * private'`: in production it keeps
  * nothing across requests, only within one request (which `apiFetch`
  * already dedupes) and in the browser's router memory; the API marks these
@@ -35,14 +35,14 @@ import ThisWeekRow from './personal/ThisWeekRow';
  * (`HomeHint`; Continue watching keeps its own, as marks can empty it).
  */
 export async function ContinueOrGetStarted() {
-  const accessToken = await getViewerToken();
-  if (!accessToken) {
+  const ctx = await cookieViewer();
+  if (!ctx) {
     return null;
   }
-  const continueWatching = getContinueWatching(accessToken);
+  const continueWatching = getContinueWatching(ctx.accessToken);
   // Get started may win the slot; its failure is then nobody's
   continueWatching.catch(() => undefined);
-  const viewer = await getViewerSession();
+  const viewer = await viewerSession(ctx);
   if (!viewer) {
     return null;
   }
@@ -79,14 +79,14 @@ export async function ContinueOrGetStarted() {
  * so for the next visit)
  */
 export async function ThisWeekSection() {
-  const accessToken = await getViewerToken();
-  if (!accessToken) {
+  const ctx = await cookieViewer();
+  if (!ctx) {
     return null;
   }
-  const week = readThisWeek(accessToken, await resolveRegion());
+  const week = readThisWeek(ctx.accessToken, await resolveRegion());
   // a failed profile read is the slot's failure, not this one's
   week.catch(() => undefined);
-  const viewer = await getViewerSession();
+  const viewer = await viewerSession(ctx);
   if (!viewer) {
     return null;
   }
@@ -111,14 +111,14 @@ type DayProps = Readonly<{ day: string }>;
  * (`getViewerRows`: none of the shows drawn above it)
  */
 export async function BecauseYouWatchedSection({ day }: DayProps) {
-  const rows = await getViewerRows(day);
+  const rows = await getViewerRows(await cookieViewer(), day);
   const data = rows && (await rows.becauseYouWatched);
   return data ? <BecauseYouWatchedRow data={data} /> : null;
 }
 
 /** More {genre}: the last row, none of the shows drawn above it */
 export async function MoreGenreSection({ day }: DayProps) {
-  const rows = await getViewerRows(day);
+  const rows = await getViewerRows(await cookieViewer(), day);
   const data = rows && (await rows.moreGenre);
   return data ? <MoreGenreRow data={await withSummaries(data)} /> : null;
 }

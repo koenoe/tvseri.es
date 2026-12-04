@@ -1,56 +1,75 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { auth, tokenViewer } = vi.hoisted(() => ({
-  auth: vi.fn(),
-  tokenViewer: vi.fn(),
-}));
+import type { ViewerContext } from '@/auth/viewerContext';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/auth', () => ({ default: auth }));
-vi.mock('@/auth/viewer', () => ({ getViewer: tokenViewer }));
 vi.mock('@/components/up-next/loadUpNextArt', () => ({
   loadUpNextArt: vi.fn(async () => null),
 }));
 
-const { getContinueWatching, getGetStarted, readAsViewer, readThisWeek } =
-  await import('./personal');
+const {
+  getContinueWatching,
+  getGetStarted,
+  readAsViewer,
+  readThisWeek,
+  viewerSession,
+} = await import('./personal');
 
-const SESSION = { accessToken: 'token', user: { id: 'user-1' } };
+const USER = { id: 'user-1', username: 'rae' };
+
+/** A verified viewer whose profile (`GET /me`) answers `profile` */
+const viewer = (profile: Promise<unknown>): ViewerContext => ({
+  accessToken: 'token',
+  id: 'user-1',
+  user: () => profile as ReturnType<ViewerContext['user']>,
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
-  tokenViewer.mockResolvedValue({ accessToken: 'token', id: 'user-1' });
+});
+
+describe('viewerSession', () => {
+  it('is the viewer with their profile', async () => {
+    await expect(viewerSession(viewer(Promise.resolve(USER)))).resolves.toEqual(
+      { accessToken: 'token', user: USER },
+    );
+  });
+
+  it('is null signed out', async () => {
+    await expect(viewerSession(null)).resolves.toBeNull();
+  });
+
+  it('fails when a verified viewer’s profile can’t be read', async () => {
+    await expect(viewerSession(viewer(Promise.resolve(null)))).rejects.toThrow(
+      'The signed-in viewer could not be read',
+    );
+  });
 });
 
 describe('readAsViewer', () => {
   it('starts the read from the token while GET /me is on its way', async () => {
-    let resolveSession: (value: unknown) => void = () => {};
-    auth.mockReturnValue(
-      new Promise((resolve) => {
-        resolveSession = resolve;
-      }),
-    );
+    let resolveProfile: (value: unknown) => void = () => {};
+    const profile = new Promise((resolve) => {
+      resolveProfile = resolve;
+    });
     const read = vi.fn(async () => 'row');
-    const result = readAsViewer(read);
+    const result = readAsViewer(viewer(profile), read);
     await vi.waitFor(() => expect(read).toHaveBeenCalledWith('token'));
-    resolveSession(SESSION);
+    resolveProfile(USER);
     await expect(result).resolves.toBe('row');
   });
 
   it('reads nothing signed out', async () => {
-    tokenViewer.mockResolvedValue(null);
-    auth.mockResolvedValue({});
     const read = vi.fn();
-    await expect(readAsViewer(read)).resolves.toBeNull();
+    await expect(readAsViewer(null, read)).resolves.toBeNull();
     expect(read).not.toHaveBeenCalled();
   });
 
   it('fails when the profile fails, so the row shows its failed state', async () => {
-    auth.mockResolvedValue({});
-    await expect(readAsViewer(async () => 'row')).rejects.toThrow(
-      'The signed-in viewer could not be read',
-    );
+    await expect(
+      readAsViewer(viewer(Promise.resolve(null)), async () => 'row'),
+    ).rejects.toThrow('The signed-in viewer could not be read');
   });
 });
 

@@ -13,10 +13,11 @@ import type {
 } from '@tvseri.es/schemas';
 import type { FeatureKind, ToyKind } from '@tvseri.es/utils';
 
+import { cookieViewer } from '@/auth/viewerContext';
 import { apiFetch } from '@/lib/api/client';
 
 import { isInApiWindow } from '../../../_home/data/day';
-import { getIfYouLiked, getViewerSession } from '../../../_home/data/personal';
+import { getIfYouLiked, viewerSession } from '../../../_home/data/personal';
 import { onDay } from '../../../_home/data/premiereDays';
 
 /**
@@ -173,7 +174,9 @@ export async function ifYouLiked(
   today: string,
 ): Promise<Asked<BecauseYouWatched>> {
   try {
-    const viewer = await getViewerSession().catch(() => null);
+    const viewer = await cookieViewer()
+      .then(viewerSession)
+      .catch(() => null);
     if (viewer) {
       const data = await getIfYouLiked(viewer.accessToken, today);
       return data

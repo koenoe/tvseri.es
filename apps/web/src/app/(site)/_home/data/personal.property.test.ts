@@ -1,15 +1,10 @@
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { auth, tokenViewer } = vi.hoisted(() => ({
-  auth: vi.fn(),
-  tokenViewer: vi.fn(),
-}));
+import type { ViewerContext } from '@/auth/viewerContext';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('@/auth', () => ({ default: auth }));
-vi.mock('@/auth/viewer', () => ({ getViewer: tokenViewer }));
 vi.mock('@/components/up-next/loadUpNextArt', () => ({
   loadUpNextArt: vi.fn(async () => null),
 }));
@@ -65,28 +60,26 @@ describe('readAsViewer (properties, home-28)', () => {
     });
     await fc.assert(
       fc.asyncProperty(viewers, async ({ hasProfile, hasToken }) => {
-        tokenViewer.mockResolvedValue(
-          hasToken ? { accessToken: 'token', id: 'user-1' } : null,
-        );
         let profile: (value: unknown) => void = () => {};
-        auth.mockReturnValue(
-          new Promise((resolve) => {
-            profile = resolve;
-          }),
-        );
+        const pending = new Promise((resolve) => {
+          profile = resolve;
+        });
+        const ctx: ViewerContext | null = hasToken
+          ? {
+              accessToken: 'token',
+              id: 'user-1',
+              user: () => pending as ReturnType<ViewerContext['user']>,
+            }
+          : null;
         const read = vi.fn(async (_token: string) => 'row');
-        const result = readAsViewer(read).then(
+        const result = readAsViewer(ctx, read).then(
           (value) => ({ value }),
           () => 'failed' as const,
         );
         // the read starts while the profile is on its way
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(read.mock.calls).toEqual(hasToken ? [['token']] : []);
-        profile(
-          hasProfile
-            ? { accessToken: 'token', user: { id: 'user-1' } }
-            : { user: null },
-        );
+        profile(hasProfile ? { id: 'user-1' } : null);
         const expected = !hasToken
           ? { value: null }
           : hasProfile

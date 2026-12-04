@@ -1,5 +1,6 @@
 import { type ComponentType, type ReactNode, Suspense } from 'react';
 
+import { cookieViewer } from '@/auth/viewerContext';
 import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 
@@ -63,7 +64,9 @@ async function ViewerRow<K extends RowKey>({
   row,
   view: View,
 }: Props<K>) {
-  const rows = await getViewerRows(day).catch(() => null);
+  const rows = await cookieViewer()
+    .then((ctx) => getViewerRows(ctx, day))
+    .catch(() => null);
   if (!rows) {
     return <span data-viewer-none="" hidden />;
   }

@@ -106,6 +106,16 @@ describe('circleStateOf', () => {
     expect(circleStateOf({ ...NONE, watchlist: true })).toBe('wants');
   });
 
+  it('reads Up to date before Finished, and a snooze as still watching', () => {
+    expect(circleStateOf({ ...NONE, upToDate: true, watchlist: true })).toBe(
+      'up-to-date',
+    );
+    // a set-aside show is still theirs to watch
+    expect(circleStateOf({ ...NONE, snoozed: true, watchlist: true })).toBe(
+      'watching',
+    );
+  });
+
   it('is null when the show is on none of them', () => {
     expect(circleStateOf(NONE)).toBeNull();
   });
@@ -134,7 +144,9 @@ describe('shelfCounts', () => {
       all: 1,
       favourites: 0,
       finished: 0,
+      snoozed: 0,
       stopped: 1,
+      'up-to-date': 0,
       watching: 0,
       watchlist: 0,
     });

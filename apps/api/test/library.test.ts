@@ -131,7 +131,9 @@ describe('GET /user/:id/library (shelf counts)', () => {
         all: 8,
         favourites: 2,
         finished: 2,
+        snoozed: 0,
         stopped: 1,
+        'up-to-date': 0,
         watching: 2,
         watchlist: 3,
       },
@@ -142,7 +144,9 @@ describe('GET /user/:id/library (shelf counts)', () => {
       all: 8,
       favourites: 2,
       finished: 2,
+      snoozed: 0,
       stopped: 1,
+      'up-to-date': 0,
       watching: 2,
       watchlist: 3,
     });
@@ -190,7 +194,9 @@ describe('GET /user/:id/library/:shelf', () => {
     expect(severance.on).toEqual({
       favourite: false,
       finished: false,
+      snoozed: false,
       stopped: true,
+      upToDate: false,
       watching: false,
       watchlist: false,
     });

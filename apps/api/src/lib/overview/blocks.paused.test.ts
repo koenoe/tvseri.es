@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ShowInput } from './analyze';
-import { buildPaused, needsNextAirDate } from './blocks';
+import { buildPaused, buildUpNext, needsNextAirDate } from './blocks';
 import {
   DAY,
   day,
@@ -46,6 +46,34 @@ describe('Paused', () => {
     expect(buildPaused([hidden], NOW)).toEqual([]);
     expect(buildPaused([kept], NOW)).toEqual([]);
     expect(buildPaused([keptThenWatched], NOW)).toHaveLength(1);
+  });
+
+  it('leaves a snooze out until it runs out, then asks again', () => {
+    const snoozed = (snoozedUntil: number) =>
+      stale({
+        prefs: {
+          paused: 'snooze',
+          pausedAt: NOW - 10 * DAY,
+          skipped: [],
+          snoozedUntil,
+        },
+      });
+    expect(buildPaused([snoozed(NOW + 1)], NOW)).toEqual([]);
+    expect(buildPaused([snoozed(NOW)], NOW)).toHaveLength(1);
+  });
+
+  it('takes a snoozed show out of Up next until the snooze runs out', () => {
+    const snoozed = (snoozedUntil: number) =>
+      state({
+        prefs: {
+          paused: 'snooze',
+          pausedAt: NOW - DAY,
+          skipped: [],
+          snoozedUntil,
+        },
+      });
+    expect(buildUpNext([snoozed(NOW + 1)])).toEqual([]);
+    expect(buildUpNext([snoozed(NOW)])).toHaveLength(1);
   });
 
   it('counts the 3 months from a new season, not from the last watch before it', () => {

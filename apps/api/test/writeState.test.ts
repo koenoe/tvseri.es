@@ -91,7 +91,9 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     expect(series?.library).toEqual({
       favourite: false,
       finished: false,
+      snoozed: false,
       stopped: false,
+      upToDate: false,
       watching: true,
       watchlist: false,
     });

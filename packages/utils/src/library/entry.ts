@@ -114,7 +114,9 @@ export const shelfDate = (entry: LibraryEntry, shelf: LibraryShelf): number => {
 export const shelvesOf = (entry: LibraryEntry): LibraryOn => ({
   favourite: entry.favouriteAt !== null,
   finished: entry.finishedAt !== null,
+  snoozed: isOnShelf(entry, 'snoozed'),
   stopped: entry.stoppedAt !== null,
+  upToDate: entry.upToDateAt !== null,
   watching: isWatching(entry),
   watchlist: entry.watchlistAt !== null,
 });
@@ -123,10 +125,15 @@ export const shelvesOf = (entry: LibraryEntry): LibraryOn => ({
  * What a followed person does with a show, as the show page's Your circle
  * names it: their strongest shelf of the states' own order
  * (`SERIES_CIRCLE_STATES`), null on none. Watching leaves a stopped show
- * out (`shelvesOf`).
+ * out (`shelvesOf`); a snoozed one is set aside, still theirs to watch, so
+ * it reads as watching.
  */
-export const circleStateOf = (on: LibraryOn): SeriesCircleState | null =>
-  SERIES_CIRCLE_STATES.find(({ shelf }) => on[shelf])?.state ?? null;
+export const circleStateOf = (on: LibraryOn): SeriesCircleState | null => {
+  const shelves = on.snoozed ? { ...on, watching: true } : on;
+  return (
+    SERIES_CIRCLE_STATES.find(({ shelf }) => shelves[shelf])?.state ?? null
+  );
+};
 
 /** Every shelf's count. All counts each show once */
 export const shelfCounts = (
@@ -138,7 +145,9 @@ export const shelfCounts = (
     all: entries.length,
     favourites: count('favourites'),
     finished: count('finished'),
+    snoozed: count('snoozed'),
     stopped: count('stopped'),
+    'up-to-date': count('up-to-date'),
     watching: count('watching'),
     watchlist: count('watchlist'),
   };
@@ -146,7 +155,8 @@ export const shelfCounts = (
 
 /**
  * The show ids per list, as `getLibraryIds` reads them (stopped shows are
- * still in progress, and in `stopped` too): what the taste match compares.
+ * still in progress, and in `stopped` too; `watched` is caught up, Finished
+ * and Up to date, with `upToDate` its part): what the taste match compares.
  */
 export const toLibraryIds = (
   entries: ReadonlyArray<LibraryEntry>,
@@ -160,7 +170,8 @@ export const toLibraryIds = (
     favorites: ids((entry) => entry.favouriteAt),
     inProgress: ids((entry) => entry.activeAt),
     stopped: ids((entry) => entry.stoppedAt),
-    watched: ids((entry) => entry.finishedAt),
+    upToDate: ids((entry) => entry.upToDateAt),
+    watched: ids((entry) => entry.finishedAt ?? entry.upToDateAt),
     watchlist: ids((entry) => entry.watchlistAt),
   };
 };

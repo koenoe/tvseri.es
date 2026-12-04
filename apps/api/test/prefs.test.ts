@@ -3,11 +3,13 @@ import {
   SeriesStatusSchema,
   UpdatedSeriesPrefsSchema,
 } from '@tvseri.es/schemas';
+import { SNOOZE_MS } from '@tvseri.es/utils';
 import type { SQSEvent } from 'aws-lambda';
 import { describe, expect, it } from 'vitest';
 
 import { handler as scrobbleHandler } from '@/lambdas/scrobble';
 import { setCacheItem } from '@/lib/db/cache';
+import { endSnoozesBySync } from '@/lib/db/prefs';
 import { readAnswer } from './answer';
 import { db } from './db';
 import { onTmdb, requestedUrls } from './fakeHttp';
@@ -53,6 +55,7 @@ const EMPTY = {
   paused: null,
   pausedAt: null,
   skipped: [],
+  snoozedUntil: null,
   stoppedAt: null,
   waitSeason: null,
 };
@@ -725,6 +728,97 @@ describe('a new watch ends a stop', () => {
       batchItemFailures: [],
     });
     expect(await prefs()).toMatchObject({ paused: 'keep' });
+  });
+});
+
+describe('Snooze', () => {
+  const post = (path: string, body: unknown) =>
+    request(`/user/${USER_ID}${path}`, { as: USER_ID, body, method: 'POST' });
+
+  it('sets the show aside for 90 days from the press', async () => {
+    setup();
+    const response = await patch({ paused: 'snooze' });
+    expect(response.status).toBe(200);
+    const stored = await readAnswer(response, UpdatedSeriesPrefsSchema);
+    expect(stored).toMatchObject({ paused: 'snooze' });
+    expect(stored.snoozedUntil).toBe(stored.pausedAt! + SNOOZE_MS);
+    expect(await prefs()).toMatchObject({
+      paused: 'snooze',
+      snoozedUntil: stored.snoozedUntil,
+    });
+  });
+
+  it('any other answer, or none, drops the snooze’s end', async () => {
+    setup();
+    for (const paused of ['stop', 'keep', null] as const) {
+      await patch({ paused: 'snooze' });
+      await patch({ paused });
+      expect(await prefs()).toMatchObject({ paused, snoozedUntil: null });
+    }
+  });
+
+  it('a new watch ends it as Keep; Undo putting marks back doesn’t', async () => {
+    setup();
+    await patch({ paused: 'snooze' });
+    await post('/watched/batch?restore=true', [
+      {
+        episode: {
+          airDate: '2020-01-01T00:00:00.000Z',
+          episodeNumber: 1,
+          runtime: 30,
+          seasonNumber: 1,
+          stillPath: null,
+          title: 'Episode 1',
+        },
+        tvSeries: {
+          id: SHOW,
+          posterPath: '/p.jpg',
+          slug: 'show',
+          title: 'Show',
+        },
+        userId: USER_ID,
+        watchedAt: Date.UTC(2024, 0, 1),
+      },
+    ]);
+    expect(await prefs()).toMatchObject({ paused: 'snooze' });
+    expect((await markEpisode({ episode: 2, show: SHOW })).status).toBe(201);
+    expect(await prefs()).toMatchObject({ paused: 'keep', snoozedUntil: null });
+  });
+
+  it('a service sync ends it only with a watch dated after the press', async () => {
+    setup();
+    const { pausedAt } = await readAnswer(
+      await patch({ paused: 'snooze' }),
+      UpdatedSeriesPrefsSchema,
+    );
+    const watch = (watchedAt: number, seasonNumber = 1) => ({
+      episodeNumber: 1,
+      seasonNumber,
+      seriesId: SHOW,
+      userId: USER_ID,
+      watchedAt,
+    });
+    // history from before the press, and a special after it
+    await endSnoozesBySync([watch(pausedAt! - 1), watch(pausedAt! + 1, 0)]);
+    expect(await prefs()).toMatchObject({ paused: 'snooze' });
+    await endSnoozesBySync([watch(pausedAt! + 1)]);
+    expect(await prefs()).toMatchObject({ paused: 'keep', snoozedUntil: null });
+  });
+
+  it('a sync of a show without a snooze writes nothing', async () => {
+    setup();
+    await endSnoozesBySync([
+      {
+        episodeNumber: 1,
+        seasonNumber: 1,
+        seriesId: SHOW,
+        userId: USER_ID,
+        watchedAt: Date.now(),
+      },
+    ]);
+    expect(
+      db.dump('Lists').filter((item) => String(item.sk).startsWith('PREF#')),
+    ).toEqual([]);
   });
 });
 

@@ -13,7 +13,7 @@ import {
   type UpdateSeriesPrefs,
   type WatchedItem,
 } from '@tvseri.es/schemas';
-import { endsWait, isStopped } from '@tvseri.es/utils';
+import { endsWait, isStopped, SNOOZE_MS } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import { batchGet } from '../batch';
@@ -41,6 +41,8 @@ type StoredPrefs = Readonly<{
   pausedAt?: number;
   seriesId?: number;
   skipped?: ReadonlySet<string>;
+  /** Only with `'snooze'` */
+  snoozedUntil?: number;
   stoppedAt?: StoppedAt;
   waitAt?: number;
   waitSeason?: number;
@@ -54,23 +56,29 @@ export const EMPTY_PREFS: SeriesPrefs = {
   paused: null,
   pausedAt: null,
   skipped: [],
+  snoozedUntil: null,
   stoppedAt: null,
   waitSeason: null,
 };
+
+/** The answer a stored `paused` is: a hide stored before Stopped is the stop it is */
+const pausedOf = (stored: StoredPrefs): SeriesPrefs['paused'] =>
+  isStopped(stored)
+    ? 'stop'
+    : stored.paused === 'keep' || stored.paused === 'snooze'
+      ? stored.paused
+      : null;
 
 export const toSeriesPrefs = (stored: StoredPrefs | undefined): SeriesPrefs =>
   stored
     ? {
         firstTrackingAnsweredAt: stored.firstTrackingAnsweredAt ?? null,
         neverAskBefore: stored.neverAskBefore === true,
-        // a hide stored before Stopped reads as the stop it is
-        paused: isStopped(stored)
-          ? 'stop'
-          : stored.paused === 'keep'
-            ? 'keep'
-            : null,
+        paused: pausedOf(stored),
         pausedAt: stored.pausedAt ?? null,
         skipped: [...(stored.skipped ?? [])].sort() as EpisodeCode[],
+        snoozedUntil:
+          stored.paused === 'snooze' ? (stored.snoozedUntil ?? null) : null,
         stoppedAt: stored.stoppedAt ?? null,
         waitSeason:
           stored.waitSeason === undefined
@@ -154,6 +162,15 @@ const buildUpdate = (
     values[':paused'] = update.paused;
   } else if (update.paused === null) {
     remove.push('paused', 'pausedAt');
+  }
+  // a snooze is dated here, never by the client; any other answer ends it
+  if (update.paused === 'snooze') {
+    set.push('snoozedUntil = :snoozedUntil');
+    values[':snoozedUntil'] = now + SNOOZE_MS;
+    // a set-aside show waits for nothing
+    remove.push(...WAIT_ATTRIBUTES);
+  } else if (update.paused !== undefined) {
+    remove.push('snoozedUntil');
   }
   if (update.paused === 'stop') {
     if (update.stoppedAt) {
@@ -316,26 +333,38 @@ export const clearSkippedCodes = async (
 };
 
 /**
- * Watching a stopped show again ends the stop as Keep, so Paused asks only
- * after more watching; its place stays (`stoppedAt`), so Undo of that mark
- * stops it at the same place and month. Only a record that is stopped (a
- * hide from before Stopped too, `isStopped`): any other show costs one
- * failed conditional write and creates nothing.
+ * Watching a stopped or snoozed show again ends the stop or snooze as Keep,
+ * so Paused asks only after more watching; a stop's place stays
+ * (`stoppedAt`), so Undo of that mark stops it at the same place and month.
+ * Only a record that is stopped (a hide from before Stopped too,
+ * `isStopped`) or snoozed (`before`: snoozed before that time): any other
+ * show costs one failed conditional write and creates nothing.
  */
-const endStop = async (userId: string, seriesId: number) => {
+const endPause = async (
+  userId: string,
+  seriesId: number,
+  { before, stops }: Readonly<{ before?: number; stops: boolean }>,
+) => {
   try {
     await client.send(
       new UpdateItemCommand({
-        ConditionExpression: 'paused IN (:stop, :hide)',
+        ConditionExpression: [
+          stops ? 'paused IN (:stop, :hide, :snooze)' : 'paused = :snooze',
+          before === undefined ? '' : 'pausedAt < :before',
+        ]
+          .filter(Boolean)
+          .join(' AND '),
         ExpressionAttributeValues: marshall({
-          ':hide': 'hide',
           ':keep': 'keep',
           ':now': Date.now(),
-          ':stop': 'stop',
+          ':snooze': 'snooze',
+          ...(stops && { ':hide': 'hide', ':stop': 'stop' }),
+          ...(before !== undefined && { ':before': before }),
         }),
         Key: marshall(prefsKey(userId, seriesId)),
         TableName: Resource.Lists.name,
-        UpdateExpression: 'SET paused = :keep, pausedAt = :now',
+        UpdateExpression:
+          'SET paused = :keep, pausedAt = :now REMOVE snoozedUntil',
       }),
     );
   } catch (error) {
@@ -421,19 +450,49 @@ export const endWaits = async (items: ReadonlyArray<WatchedMark>) => {
 
 /**
  * The prefs side of new watching (a user's mark, a Plex scrobble): the
- * episodes are un-skipped, and a stopped show with a regular episode among
- * them is watched again (`endStop`). Imports and Undo putting marks back
- * only un-skip (`clearSkipped`): they restore history, they are no new
- * watching. A special alone doesn't end a stop. Which writers end waits is
- * the watch log's `RULES` (`endWaits`).
+ * episodes are un-skipped, and a stopped or snoozed show with a regular
+ * episode among them is watched again (`endPause`), whatever date the mark
+ * carries: the press is present-day action. Imports and Undo putting marks
+ * back only un-skip (`clearSkipped`): they restore history, they are no new
+ * watching. A special alone ends nothing. Which writers end waits is the
+ * watch log's `RULES` (`endWaits`).
  */
 export const afterWatching = async (items: ReadonlyArray<MarkedItem>) => {
   await Promise.all([
     clearSkipped(items),
     ...bySeries(items.filter((item) => item.seasonNumber > 0)).map((group) =>
-      endStop(group.userId, group.seriesId),
+      endPause(group.userId, group.seriesId, { stops: true }),
     ),
   ]);
+};
+
+/**
+ * A streaming service's sync is new watching only from the moment it was
+ * watched: a snooze ends (as Keep) only by a regular episode watched after
+ * it was chosen, so history synced late can't undo it. A stop stays: only
+ * the member's own marks end one. One conditional write per show, at its
+ * newest regular watch.
+ * @public until the watch log's sync rule calls it (shelves/placement)
+ */
+export const endSnoozesBySync = async (
+  items: ReadonlyArray<MarkedItem & Pick<WatchedItem, 'watchedAt'>>,
+) => {
+  const newest = new Map<string, MarkedItem & Pick<WatchedItem, 'watchedAt'>>();
+  for (const item of items) {
+    const key = `${item.userId}#${item.seriesId}`;
+    const seen = newest.get(key);
+    if (item.seasonNumber > 0 && (!seen || seen.watchedAt < item.watchedAt)) {
+      newest.set(key, item);
+    }
+  }
+  await Promise.all(
+    [...newest.values()].map((item) =>
+      endPause(item.userId, item.seriesId, {
+        before: item.watchedAt,
+        stops: false,
+      }),
+    ),
+  );
 };
 
 /**

@@ -11,6 +11,7 @@ import {
   DAY_MS,
   hasAiredAt,
   isOver,
+  isSnoozed,
   lastWatchOf,
   type ShowProgress,
   waitingSeason,
@@ -33,7 +34,7 @@ export type ShowInput = Readonly<{
   facts: SeriesFacts;
   watched: ReadonlyArray<WatchedEpisode>;
   prefs: Pick<SeriesPrefs, 'skipped' | 'paused' | 'pausedAt'> &
-    Partial<Pick<SeriesPrefs, 'waitSeason'>>;
+    Partial<Pick<SeriesPrefs, 'snoozedUntil' | 'waitSeason'>>;
   /** Episode runtimes (`getSeriesRuntimes`); absent: the series' average */
   runtimes?: SeriesRuntimes;
 }>;
@@ -72,6 +73,8 @@ export type ShowState = Readonly<{
   lastWatchedAt: number | null;
   paused: SeriesPrefs['paused'];
   pausedAt: number | null;
+  /** Snoozed at the time it was read (`isSnoozed`): set aside, not asked about */
+  snoozed: boolean;
   /** Wait for the full season while it holds (`waitingSeason`), else null */
   waiting: WaitSeason | null;
   /**
@@ -159,6 +162,7 @@ export const analyzeShow = (input: ShowInput, now: number): ShowState => {
     pausedAt: prefs.pausedAt,
     progress,
     runtimes: input.runtimes ?? {},
+    snoozed: isSnoozed(prefs, now),
     unwatched,
     waited:
       wait && waitedDay

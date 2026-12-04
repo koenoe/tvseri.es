@@ -129,7 +129,9 @@ export const isStale = (activeSince: number, now: number) =>
 const isWaiting = (state: Pick<ShowState, 'nextUp' | 'waiting'>) =>
   isSetAsideByWait(state.waiting, state.nextUp?.season);
 
-const isSetAside = (state: ShowState) => isStopped(state) || isWaiting(state);
+/** Out of every "watch this now" block: stopped, snoozed or waiting */
+const isSetAside = (state: ShowState) =>
+  isStopped(state) || state.snoozed || isWaiting(state);
 
 /** Recency: the last watch, or the day a season waited for came out in full */
 const recencyOf = (state: ShowState) =>
@@ -644,17 +646,19 @@ const activeSinceOf = (
 };
 
 /**
- * Whether Paused may ask about the show: never once stopped or while it
- * waits for the full season (counted from the binge day after); Keep asks again
+ * Whether Paused may ask about the show: never once stopped, while snoozed
+ * (an expired snooze asks again: its "back in 3 months") or while it waits
+ * for the full season (counted from the binge day after); Keep asks again
  * only once the show was watched after Keep and went stale again
  */
 const mayAsk = (
   state: Pick<
     ShowState,
-    'lastWatchedAt' | 'nextUp' | 'paused' | 'pausedAt' | 'waiting'
+    'lastWatchedAt' | 'nextUp' | 'paused' | 'pausedAt' | 'snoozed' | 'waiting'
   >,
 ) =>
   !isStopped(state) &&
+  !state.snoozed &&
   !isWaiting(state) &&
   (state.paused !== 'keep' ||
     (state.pausedAt ?? 0) < (state.lastWatchedAt ?? 0));

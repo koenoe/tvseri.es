@@ -1,10 +1,13 @@
 'use client';
 
-import { type ReactNode, useCallback } from 'react';
+import type { ReactNode } from 'react';
+
+import { focusOnMountInPlace } from '@/lib/a11y/focusOnMount';
 
 /**
  * The page's h1, focused on mount so a screen reader starts at what went
- * wrong. A ref callback, not an effect.
+ * wrong (not again when the route is shown again). A ref callback, not an
+ * effect.
  *
  * It is wider than the text column (600px against 560px, 370px against
  * 358px): until Inter loads the fallback face draws title text about 6%
@@ -15,13 +18,10 @@ import { type ReactNode, useCallback } from 'react';
 export default function ErrorTitle({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  const focus = useCallback((node: HTMLHeadingElement | null) => {
-    node?.focus({ preventScroll: true });
-  }, []);
   return (
     <h1
       className="mt-3 text-title-1 text-balance outline-none max-md:w-[calc(100%+12px)] md:w-150"
-      ref={focus}
+      ref={focusOnMountInPlace}
       tabIndex={-1}
     >
       {children}

@@ -4,10 +4,12 @@ import type {
   LibraryProgress,
   LibraryShelf,
   NextSeasonOutlook,
+  PausedChoice,
   StoppedAt,
 } from '@tvseri.es/schemas';
 import {
   type LibraryEntry,
+  SNOOZE_MS,
   shelfDate,
   shelvesOf,
   toLibraryIds,
@@ -93,6 +95,8 @@ type Seed = Readonly<{
   dates: Map<number, Dates>;
   /** Stopped shows, with when they were stopped */
   stopped: Map<number, number>;
+  /** Snoozed shows: when, and until when (prefs `paused: 'snooze'`) */
+  snoozed: Map<number, Readonly<{ at: number; until: number }>>;
 }>;
 
 const emptyDates = (): Dates => ({
@@ -106,6 +110,7 @@ const emptyDates = (): Dates => ({
 const newSeed = (): Seed => ({
   dates: new Map(),
   shows: new Map(),
+  snoozed: new Map(),
   stopped: new Map(),
 });
 
@@ -304,13 +309,16 @@ export const entriesOf = (name: PersonName): LibraryEntry[] => {
     )
     .map(([id, dates]) => {
       const show = seed.shows.get(id)!;
+      // as the API reads it: snoozed until it runs out (`isSnoozed`)
+      const snooze = seed.snoozed.get(id);
+      const snoozed = snooze && snooze.until > Date.now() ? snooze : null;
       return {
         ...dates,
         id,
         posterPath: show.posterPath,
         slug: show.slug,
-        snoozedAt: null,
-        snoozedUntil: null,
+        snoozedAt: snoozed?.at ?? null,
+        snoozedUntil: snoozed?.until ?? null,
         stoppedAt: seed.stopped.get(id) ?? null,
         title: show.title,
       };
@@ -367,14 +375,26 @@ export const removeFromList = (
 export const setPaused = (
   name: PersonName,
   id: number,
-  paused: 'keep' | 'stop' | null,
+  paused: PausedChoice | null,
 ) => {
-  const { stopped } = seedOf(name);
+  const { snoozed, stopped } = seedOf(name);
   if (paused === 'stop') {
     stopped.set(id, stopped.get(id) ?? Date.now());
   } else {
     stopped.delete(id);
   }
+  if (paused === 'snooze') {
+    const at = Date.now();
+    snoozed.set(id, { at, until: at + SNOOZE_MS });
+  } else {
+    snoozed.delete(id);
+  }
+};
+
+/** A person's snooze of a show while it runs (`isSnoozed`), else null */
+export const snoozeOf = (name: PersonName, id: number) => {
+  const snooze = seedOf(name).snoozed.get(id);
+  return snooze && snooze.until > Date.now() ? snooze : null;
 };
 
 /**

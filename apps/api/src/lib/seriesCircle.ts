@@ -6,6 +6,7 @@ import type {
 } from '@tvseri.es/schemas';
 import {
   circleStateOf,
+  isSnoozed,
   isStopped,
   lastWatchOf,
   stoppedAtOf,
@@ -26,14 +27,21 @@ import {
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 
-/** The lists a state is read from; RESUMING_SOON is a subset of Finished */
-const LISTS = ['FAVORITES', 'IN_PROGRESS', 'WATCHED', 'WATCHLIST'] as const;
+/** The lists a state is read from; RESUMING_SOON is a subset of Up to date */
+const LISTS = [
+  'FAVORITES',
+  'IN_PROGRESS',
+  'UP_TO_DATE',
+  'WATCHED',
+  'WATCHLIST',
+] as const;
 
 const ItemSchema = v.object({
   paused: v.optional(v.string()),
   pausedAt: v.optional(v.number()),
   pk: v.string(),
   sk: v.string(),
+  snoozedUntil: v.optional(v.number()),
   stoppedAt: v.optional(v.object({ at: v.number(), code: v.string() })),
 });
 
@@ -44,16 +52,20 @@ const prefsOf = (items: ReadonlyArray<Item>) =>
   items.find((item) => !parseListItemSk(item.sk));
 
 /** One person's shelves for the show, from the items found under their key */
-const shelvesFrom = (items: ReadonlyArray<Item>): LibraryOn => {
+const shelvesFrom = (items: ReadonlyArray<Item>, now: number): LibraryOn => {
   const lists = new Set(
     items.flatMap((item) => parseListItemSk(item.sk)?.listId ?? []),
   );
   const stopped = isStopped(prefsOf(items));
+  const snoozed =
+    lists.has('IN_PROGRESS') && !stopped && isSnoozed(prefsOf(items), now);
   return {
     favourite: lists.has('FAVORITES'),
     finished: lists.has('WATCHED'),
+    snoozed,
     stopped,
-    watching: lists.has('IN_PROGRESS') && !stopped,
+    upToDate: lists.has('UP_TO_DATE'),
+    watching: lists.has('IN_PROGRESS') && !stopped && !snoozed,
     watchlist: lists.has('WATCHLIST'),
   };
 };
@@ -101,9 +113,10 @@ const withStoppedSeasons = async (
  * Your circle on one show: the people of the viewer's snapshot as stored
  * (closest taste match first, at most 20; built and refreshed only by the
  * hint's read, `GET /me/circle-ids`) who have it, each with their strongest
- * state. Always fresh: one BatchGetItem of each person's four list items
- * for the show and its prefs (whether they stopped it, and where), 100
- * keys at most, and one of their user records (the name they have now;
+ * state. Always fresh: each person's five list items for the show and
+ * its prefs (whether they stopped or snoozed it, and where), 120 keys at
+ * most in two BatchGetItems side by side, and one of their user records
+ * (the name they have now;
  * someone deleting their account drops out at once). Not the Lists table's
  * per-show index (gsi4): it has no range key, so its cost grows with the
  * show's popularity, not the viewer's circle.
@@ -118,7 +131,7 @@ export const getSeriesCircle = async (
   if (!snapshot) {
     return { unavailable: true };
   }
-  // never past one BatchGetItem's 100 keys, whatever a stored copy holds
+  const now = Date.now();
   const people = snapshot.people.slice(0, CIRCLE_PEOPLE);
   if (people.length === 0) {
     return { people: [] };
@@ -141,9 +154,11 @@ export const getSeriesCircle = async (
           '#pausedAt': 'pausedAt',
           '#pk': 'pk',
           '#sk': 'sk',
+          '#snoozedUntil': 'snoozedUntil',
           '#stoppedAt': 'stoppedAt',
         },
-        ProjectionExpression: '#pk, #sk, #paused, #pausedAt, #stoppedAt',
+        ProjectionExpression:
+          '#pk, #sk, #paused, #pausedAt, #snoozedUntil, #stoppedAt',
       },
     ),
     batchGetUsers(
@@ -163,7 +178,7 @@ export const getSeriesCircle = async (
   const named = people.flatMap((person): Named[] => {
     const user = users[person.id];
     const own = byPerson.get(userPk(person.id)) ?? [];
-    const state = circleStateOf(shelvesFrom(own));
+    const state = circleStateOf(shelvesFrom(own, now));
     return user && state
       ? [{ ...person, prefs: prefsOf(own), state, username: user.username }]
       : [];

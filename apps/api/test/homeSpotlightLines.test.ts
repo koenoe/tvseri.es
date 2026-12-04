@@ -236,6 +236,17 @@ describe('GET /me/home/spotlight-lines: up to date', () => {
     });
   });
 
+  it('reads Up to date from its list, never as a finished show', async () => {
+    setup();
+    // the list says so: no watched items are read for it
+    db.seed('Lists', [listItem('UP_TO_DATE', 80)]);
+    const { body } = await get('/me/home/spotlight-lines');
+    expect(body.lines['8']).toEqual({
+      kind: 'up-to-date',
+      title: 'Slow Horses',
+    });
+  });
+
   it('counts a skipped episode as caught up', async () => {
     setup();
     watchedEpisodes(80, [

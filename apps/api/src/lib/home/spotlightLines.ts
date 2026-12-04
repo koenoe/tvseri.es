@@ -69,7 +69,10 @@ const factsOf = async (
   );
 };
 
-/** A recommendation the viewer favourited, else one they finished */
+/**
+ * A recommendation the viewer favourited, else one they finished (caught
+ * up on and over: `watched` less its Up to date part)
+ */
 const likedLine = (facts: ShowFacts, ids: LibraryIds): SpotlightLine | null => {
   const favourite = facts.recommendations.find((rec) =>
     ids.favorites.includes(rec.id),
@@ -77,8 +80,8 @@ const likedLine = (facts: ShowFacts, ids: LibraryIds): SpotlightLine | null => {
   if (favourite) {
     return { kind: 'favorite', title: favourite.title };
   }
-  const finished = facts.recommendations.find((rec) =>
-    ids.watched.includes(rec.id),
+  const finished = facts.recommendations.find(
+    (rec) => ids.watched.includes(rec.id) && !ids.upToDate?.includes(rec.id),
   );
   return finished ? { kind: 'finished', title: finished.title } : null;
 };
@@ -102,7 +105,12 @@ const lineFor = (
   if (liked) {
     return liked;
   }
-  const caughtUp = watchingOf(facts, ids).find((rec) => upToDate.has(rec.id));
+  // Up to date by its list, or in progress with nothing aired left open
+  const caughtUp = facts.recommendations.find(
+    (rec) =>
+      ids.upToDate?.includes(rec.id) ||
+      (ids.inProgress.includes(rec.id) && upToDate.has(rec.id)),
+  );
   if (caughtUp) {
     return { kind: 'up-to-date', title: caughtUp.title };
   }

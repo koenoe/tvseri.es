@@ -6,6 +6,8 @@ import {
   LibraryQuerySchema,
   type LibraryShelf,
   type LibrarySort,
+  type PausedChoice,
+  type SeriesPrefs,
   type SeriesStatus,
 } from '@tvseri.es/schemas';
 import {
@@ -34,10 +36,26 @@ import {
   progressFractions,
   removeFromList,
   setPaused,
+  snoozeOf,
   stoppedPlaceOf,
   toLibraryItem,
 } from './user-profile/pages-library.ts';
 import { type PersonName, personById } from './user-profile/people.ts';
+
+/** A person's answer for a show as the API stores it: a stop, a running snooze, or none */
+const pausedOf = (
+  name: PersonName,
+  id: number,
+  stoppedAt: number | null,
+): Pick<SeriesPrefs, 'paused' | 'pausedAt' | 'snoozedUntil'> => {
+  if (stoppedAt !== null) {
+    return { paused: 'stop', pausedAt: stoppedAt, snoozedUntil: null };
+  }
+  const snooze = snoozeOf(name, id);
+  return snooze
+    ? { paused: 'snooze', pausedAt: snooze.at, snoozedUntil: snooze.until }
+    : { paused: null, pausedAt: null, snoozedUntil: null };
+};
 
 /**
  * The profile sub-pages: Library, History's month index and Circle, with the
@@ -248,8 +266,7 @@ export const routes: readonly StubRoute[] = [
           skipped: [],
           waitSeason: null,
           ...(marks && seriesPrefs(marks, id)),
-          paused: entry.stoppedAt === null ? null : 'stop',
-          pausedAt: entry.stoppedAt,
+          ...pausedOf(viewer, id, entry.stoppedAt),
           stoppedAt: stoppedPlaceOf(viewer, id),
         },
       } satisfies SeriesStatus);
@@ -263,7 +280,7 @@ export const routes: readonly StubRoute[] = [
         return undefined;
       }
       const id = Number(request.params.id);
-      const body = request.body as { paused?: 'keep' | 'stop' | null } | null;
+      const body = request.body as { paused?: PausedChoice | null } | null;
       if (body && 'paused' in body && Number.isSafeInteger(id)) {
         setPaused(viewer, id, body.paused ?? null);
       }

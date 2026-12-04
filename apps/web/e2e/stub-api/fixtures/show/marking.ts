@@ -4,7 +4,7 @@ import {
   type SeriesPrefs,
   type WatchedItem,
 } from '@tvseri.es/schemas';
-import { lastWatchOf } from '@tvseri.es/utils';
+import { lastWatchOf, SNOOZE_MS } from '@tvseri.es/utils';
 
 import {
   airedEpisodes,
@@ -298,14 +298,18 @@ export const patchPrefs = (
     if (
       body.paused !== null &&
       body.paused !== 'keep' &&
+      body.paused !== 'snooze' &&
       body.paused !== 'stop'
     ) {
-      return 'paused must be keep, stop or null';
+      return 'paused must be keep, snooze, stop or null';
     }
+    // a snooze is dated as the API dates it; any other answer ends it
     next = {
       ...next,
       paused: body.paused,
       pausedAt: body.paused === null ? null : now,
+      snoozedUntil: body.paused === 'snooze' ? now + SNOOZE_MS : null,
+      ...(body.paused === 'snooze' && { waitSeason: null }),
     };
     if (body.paused === 'stop') {
       const last = lastWatchOf(watched);

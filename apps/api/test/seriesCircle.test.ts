@@ -2,6 +2,7 @@ import { SeriesCircleSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
+import { userPk } from '@/lib/db/list/keys';
 import { db } from './db';
 import { fakeShow } from './fixtures/tmdb';
 import { hiddenPref, personId as id, seedFollow, stoppedPref } from './follows';
@@ -108,6 +109,26 @@ describe('GET /me/series/:id/circle', () => {
     });
     db.seed('Lists', [stoppedPref(id('kai'), SHOW, 'S02E03')]);
     expect((await kai())?.stopped).toEqual({ after: false, season: 2 });
+  });
+
+  it('names someone caught up on a running series up to date, and a snooze still watching', async () => {
+    await setup();
+    seedLibrary(id('olu'), { UP_TO_DATE: [SHOW] });
+    db.seed('Lists', [
+      {
+        paused: 'snooze',
+        pausedAt: Date.now() - 1000,
+        pk: userPk(id('tom')),
+        seriesId: SHOW,
+        sk: `PREF#SERIES#${SHOW}`,
+        snoozedUntil: Date.now() + 86_400_000,
+      },
+    ]);
+    const people = await seriesCircle();
+    const stateOf = (name: string) =>
+      people.find(({ username }) => username === name)?.state;
+    expect(stateOf('olu')).toBe('up-to-date');
+    expect(stateOf('tom')).toBe('watching');
   });
 
   it('a heart wins over a stop; a stop over the finish it caught up to', async () => {
@@ -247,7 +268,7 @@ describe('GET /me/series/:id/circle', () => {
     expect(report.rru.Lists).toBeLessThanOrEqual(50);
   });
 
-  it('reads 20 people in one BatchGetItem', async () => {
+  it('reads 20 people’s items in two BatchGetItems side by side', async () => {
     seedUser({ id: ME, username: 'me' });
     seedLibrary(ME, { WATCHED: SHARED });
     for (let index = 0; index < 25; index++) {
@@ -259,11 +280,11 @@ describe('GET /me/series/:id/circle', () => {
     await warm();
     const { report, result } = await measureReads(() => seriesCircle());
     expect(result).toHaveLength(20);
-    // 100 list keys in one, 20 user records in the other
-    expect(report.commands.BatchGetItemCommand).toBe(2);
+    // 120 list keys in two of 100 at most, 20 user records in a third
+    expect(report.commands.BatchGetItemCommand).toBe(3);
   });
 
-  it('reads at most 20 people, whatever a stored snapshot holds (one 100-key BatchGetItem)', async () => {
+  it('reads at most 20 people, whatever a stored snapshot holds', async () => {
     await setup();
     const [stored] = db
       .dump('Cache')
@@ -284,8 +305,8 @@ describe('GET /me/series/:id/circle', () => {
       },
     ]);
     const { report } = await measureReads(() => read());
-    // 20 people's 100 list keys in one, their user records in the other
-    // (25 would split the list keys in two)
-    expect(report.commands.BatchGetItemCommand).toBe(2);
+    // 20 people's 120 list keys in two, their user records in a third (25
+    // would take a third for the keys)
+    expect(report.commands.BatchGetItemCommand).toBe(3);
   });
 });

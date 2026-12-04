@@ -101,6 +101,8 @@ export type MarkingDeps = Readonly<{
   isSignedIn: () => boolean;
   now: () => number;
   promptSignIn: () => void;
+  /** The viewer's IANA zone, for the picker's dates and the toast's day */
+  timeZone: () => string;
   store: MarkingStoreApi;
   toast: (input: ToastInput) => void;
 }>;
@@ -548,6 +550,7 @@ export function createMarkingCommands(deps: MarkingDeps) {
       now: deps.now(),
       prior,
       refs,
+      timeZone: deps.timeZone(),
       undo: markUndo(seriesId, prior, refs, unmarked),
       unmarked,
       useReleaseDates: input.releaseDates
@@ -610,7 +613,8 @@ export function createMarkingCommands(deps: MarkingDeps) {
     }
     return settledOf(
       command(seriesId, (prior) => ({
-        send: () => mark(seriesId, refs, toMarkWhen(choice, deps.now())),
+        send: () =>
+          mark(seriesId, refs, toMarkWhen(choice, deps.now(), deps.timeZone())),
         toast: markedToast({
           choice,
           prior,
@@ -1007,7 +1011,13 @@ export function createMarkingCommands(deps: MarkingDeps) {
           send: () => {
             const marked =
               refs.length > 0
-                ? [markWrite(seriesId, refs, toMarkWhen(choice, deps.now()))]
+                ? [
+                    markWrite(
+                      seriesId,
+                      refs,
+                      toMarkWhen(choice, deps.now(), deps.timeZone()),
+                    ),
+                  ]
                 : [];
             const unmarked: MarkingOp[] =
               later.length > 0

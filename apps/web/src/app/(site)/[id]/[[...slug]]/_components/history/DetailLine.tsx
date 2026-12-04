@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { textLinkStyles } from '@/components/ui/button/buttonStyles';
 import SourceTag from '@/components/ui/source/SourceTag';
 import cn from '@/lib/cn';
+import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { episodeLabel } from '@/lib/marking/copy';
 import { useEpisodeRecord } from '@/lib/marking/hooks';
 import type { EpisodeRef } from '@/lib/marking/types';
@@ -38,6 +39,7 @@ export default function DetailLine({
   const show = useShow();
   const record = useEpisodeRecord(show.id, episode);
   const [now] = useState(Date.now);
+  const [timeZone] = useState(viewerTimeZone);
   const name = episodeLabel(episode, title);
   const watched = isWatchedChip(state);
   // where a watch from elsewhere came from, just left of its date (HS
@@ -61,7 +63,7 @@ export default function DetailLine({
       <b className="max-w-full truncate font-semibold">{name}</b>
       {tag ? <SourceTag href={tagHref} source={tag} /> : null}
       <span className="truncate text-white/60">
-        {chipStatus(state, record, airDate, now)}
+        {chipStatus(state, record, airDate, now, timeZone)}
       </span>
       {state === 'na' ? null : (
         <button className={LINK} onClick={date} type="button">

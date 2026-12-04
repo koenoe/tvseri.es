@@ -4,7 +4,8 @@ import {
   type SplitEntry,
   splitEntry,
 } from '@tvseri.es/import';
-import { dayMonthYear, localParts } from '@/lib/format/date';
+import { dayMonthYear, zonedDayParts } from '@/lib/format/date';
+import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { formatWhen } from '@/lib/format/when';
 import { matchProvider } from '@/lib/import/providers';
 import type { ColumnMapping } from './columns';
@@ -49,10 +50,16 @@ const cell = (
 const looksLikeDate = (value: string) =>
   /^\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}$/.test(value.trim());
 
-const formatDay = (timestamp: number, now: number | undefined) =>
-  now === undefined
-    ? dayMonthYear(localParts(new Date(timestamp)))
-    : formatWhen(timestamp, now, { zone: 'local' });
+/**
+ * The day a file's date is read as, in the runtime's own zone: `parseDate`
+ * reads the file's dates there too (the viewer's, in the browser)
+ */
+const formatDay = (timestamp: number, now: number | undefined) => {
+  const zone = viewerTimeZone();
+  return now === undefined
+    ? dayMonthYear(zonedDayParts(timestamp, zone))
+    : formatWhen(timestamp, now, { zone });
+};
 
 const DATE_PROBLEM_COPY: Readonly<Record<DateProblem, string>> = {
   'before-2000': 'Before 2000',

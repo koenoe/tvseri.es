@@ -17,12 +17,14 @@ export function chipStatus(
   record: WatchRecord | undefined,
   airDate: string | undefined,
   now: number,
+  /** The viewer's IANA zone, for the watched day and time */
+  timeZone: string,
 ): string {
   if (state === 'nd') {
     return 'Don’t remember when';
   }
   if (state === 'w' && record) {
-    return formatWatchedAt(record.watchedAt, now);
+    return formatWatchedAt(record.watchedAt, now, timeZone);
   }
   if (state === 'sk') {
     return 'Skipped';

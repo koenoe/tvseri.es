@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { viewerTimeZone } from '@/lib/format/viewerZone';
+
 import { toRecordStub } from './recordStubText';
 
-// Local times: the stub formats in the viewer's zone
+// Local times: the stub formats in the viewer's zone, here the run's own
 const NOW = new Date(2026, 10, 12, 21, 40).getTime();
 const at = (y: number, m: number, d: number, h = 20, min = 58) =>
   new Date(y, m - 1, d, h, min).getTime();
@@ -13,6 +15,7 @@ const base = {
   now: NOW,
   record: undefined,
   state: 'none' as const,
+  timeZone: viewerTimeZone(),
 };
 
 describe('toRecordStub (phone lines)', () => {
@@ -122,5 +125,29 @@ describe('toRecordStub per layout', () => {
       line: 'Skipped',
       sub: 'Aired Jun 26, 2024',
     });
+  });
+});
+
+describe('toRecordStub in the zone passed, whatever the runtime’s', () => {
+  const inNewYork = {
+    ...base,
+    // Thu 12 Nov 2026, 22:00 in New York: the 13th has begun in UTC
+    now: Date.parse('2026-11-13T03:00:00Z'),
+    timeZone: 'America/New_York',
+  };
+
+  it('dates and times a watch in New York', () => {
+    const stub = toRecordStub({
+      ...inNewYork,
+      record: { runtime: 30, watchedAt: Date.parse('2026-11-13T02:40:00Z') },
+      state: 'watched',
+    });
+    expect(stub.desktop.line).toBe('Today, 21:40');
+  });
+
+  it('an episode airs until its day starts in New York', () => {
+    expect(
+      toRecordStub({ ...inNewYork, airDate: '2026-11-13' }).desktop.sub,
+    ).toBe('Airs Fri Nov 13');
   });
 });

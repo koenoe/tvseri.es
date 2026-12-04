@@ -7,6 +7,8 @@ vi.mock('next/navigation', () => ({
     error instanceof Error && error.name === 'UnrecognizedActionError',
 }));
 
+import { viewerTimeZone } from '@/lib/format/viewerZone';
+
 import { createMarkingCommands } from './commands';
 import {
   airedInSeason,
@@ -376,6 +378,7 @@ describe('marking commands against the API (marking-8, -10, -11, -25, -46)', () 
             now: () => NOW,
             promptSignIn: () => {},
             store,
+            timeZone: viewerTimeZone,
             toast: (toast) => toasts.push(toast),
           });
           for (const press of presses) {
@@ -487,6 +490,7 @@ describe('marking commands against the API (marking-8, -10, -11, -25, -46)', () 
             now: () => NOW,
             promptSignIn: () => {},
             store,
+            timeZone: viewerTimeZone,
             toast: () => {},
           });
           if (press.kind === 'scope') {
@@ -577,6 +581,7 @@ describe('Mark next on a show the store has not seeded (marking-26)', () => {
             now: () => NOW,
             promptSignIn: () => {},
             store,
+            timeZone: viewerTimeZone,
             toast: () => {},
           });
           await commands.markNext(OTHER);
@@ -636,6 +641,7 @@ function harness(
     now: () => NOW,
     promptSignIn: () => {},
     store,
+    timeZone: viewerTimeZone,
     toast: (toast) => toasts.push(toast),
   });
   return { calls, commands, server, store, toasts };

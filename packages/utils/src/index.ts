@@ -134,7 +134,13 @@ export {
   monthIndexOf,
   yearOf,
 } from './time/yearMonth';
-export { dayKeyIn, startOfDayIn, zonedParts } from './time/zoned';
+export {
+  dayKeyIn,
+  instantIn,
+  offsetIn,
+  startOfDayIn,
+  zonedParts,
+} from './time/zoned';
 export { default as toQueryString } from './toQueryString';
 export { default as toSlug } from './toSlug';
 export {

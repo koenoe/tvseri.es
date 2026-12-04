@@ -1,5 +1,7 @@
 'use client';
 
+import { viewerTimeZone } from '@/lib/format/viewerZone';
+
 import {
   markEpisodes,
   markNextEpisode,
@@ -47,6 +49,7 @@ export default function useMarking(): MarkingCommands {
       now: () => Date.now(),
       promptSignIn,
       store,
+      timeZone: viewerTimeZone,
       toast: showMarkingToast,
     });
     commandsByStore.set(store, commands);

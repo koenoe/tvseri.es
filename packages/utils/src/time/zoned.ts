@@ -43,8 +43,32 @@ export type ZonedParts = Readonly<{
   weekday: number;
 }>;
 
+type Recent = Readonly<{ ms: number; timeZone: string; parts: ZonedParts }>;
+
+/**
+ * The last two answers: a line asks for the same two instants in turn (a
+ * moment's day and clock time, and "now" for the day ladder), so a list of
+ * them formats each moment once, not three times (`formatToParts` is the
+ * cost: about 3 µs a call)
+ */
+let recent: [Recent | null, Recent | null] = [null, null];
+
 /** The wall-clock date and time of an instant in a zone */
 export function zonedParts(ms: number, timeZone: string): ZonedParts {
+  const [first, second] = recent;
+  if (first?.ms === ms && first.timeZone === timeZone) {
+    return first.parts;
+  }
+  // the latest first, so the pair a line alternates between stays
+  const hit =
+    second?.ms === ms && second.timeZone === timeZone
+      ? second
+      : { ms, parts: partsOf(ms, timeZone), timeZone };
+  recent = [hit, first];
+  return hit.parts;
+}
+
+function partsOf(ms: number, timeZone: string): ZonedParts {
   const parts: Record<string, string> = {};
   for (const part of formatterFor(timeZone).formatToParts(ms)) {
     parts[part.type] = part.value;
@@ -76,20 +100,67 @@ const offsetAt = (ms: number, timeZone: string) => {
 };
 
 /**
- * The instant a local day (`YYYY-MM-DD`) starts in the zone: local midnight
- * at the offset in force a day before or a day after midnight UTC (one of
- * them is the offset at the day's start, with at most one clock change
- * between them), whichever falls in the day first. So a day is exact on
- * either side of a DST change, where the clocks skip midnight (Santiago:
- * the day starts at 01:00) and where midnight comes twice (Amman until
- * 2022: from the first one).
+ * The zone's offset from UTC at an instant, in minutes east (BST: 60):
+ * `getTimezoneOffset()` with the sign turned, in any zone
+ */
+export const offsetIn = (ms: number, timeZone: string): number =>
+  offsetAt(ms, timeZone) / 60_000 + 0;
+
+/** A wall-clock date and time; `month` 1–12, and a day past the month's end rolls on */
+type WallTime = Readonly<{
+  year: number;
+  month: number;
+  day: number;
+  hour?: number;
+  minute?: number;
+  second?: number;
+  millisecond?: number;
+}>;
+
+/**
+ * The instant a wall-clock time falls on in the zone, as `new Date(y, m, d,
+ * h…)` gives it in a runtime in that zone: a time that comes twice (the
+ * clocks go back) is the first; a time the clocks skip is read at the offset
+ * before the change, so it lands that much later (London's 01:30 on the
+ * spring day is 02:30 BST). The offsets a day either side of it are the
+ * ones before and after the change, with at most one change between them.
+ */
+export function instantIn(
+  {
+    day,
+    hour = 0,
+    millisecond = 0,
+    minute = 0,
+    month,
+    second = 0,
+    year,
+  }: WallTime,
+  timeZone: string,
+): number {
+  const wall = Date.UTC(
+    year,
+    month - 1,
+    day,
+    hour,
+    minute,
+    second,
+    millisecond,
+  );
+  const before = wall - offsetAt(wall - DAY_MS, timeZone);
+  const after = wall - offsetAt(wall + DAY_MS, timeZone);
+  const fits = [before, after].filter(
+    (at) => at + offsetAt(at, timeZone) === wall,
+  );
+  return fits.length > 0 ? Math.min(...fits) : before;
+}
+
+/**
+ * The instant a local day (`YYYY-MM-DD`) starts in the zone: its midnight,
+ * or where the clocks skip midnight the first instant after it (Santiago:
+ * the day starts at 01:00), and where midnight comes twice (Amman until
+ * 2022) the first one.
  */
 export function startOfDayIn(dayKey: string, timeZone: string): number {
   const [year = 1970, month = 1, day = 1] = dayKey.split('-').map(Number);
-  const midnightUtc = Date.UTC(year, month - 1, day);
-  const guesses = [midnightUtc - DAY_MS, midnightUtc + DAY_MS].map(
-    (at) => midnightUtc - offsetAt(at, timeZone),
-  );
-  const inDay = guesses.filter((at) => dayKeyIn(at, timeZone) === dayKey);
-  return Math.min(...(inDay.length > 0 ? inDay : guesses));
+  return instantIn({ day, month, year }, timeZone);
 }

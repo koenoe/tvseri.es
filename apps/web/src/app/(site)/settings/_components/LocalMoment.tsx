@@ -1,5 +1,7 @@
 'use client';
 
+import { viewerTimeZone } from '@/lib/format/viewerZone';
+
 import { formatMoment, type MomentStyle } from '../_lib/relativeTime';
 import { useLoadedNow } from './useLoadedNow';
 
@@ -29,7 +31,7 @@ export default function LocalMoment({
   return (
     <>
       {prefix}
-      {formatMoment(at, now, style)}
+      {formatMoment(at, now, style, viewerTimeZone())}
     </>
   );
 }

@@ -1,15 +1,15 @@
-import { DAY_MS, zonedParts } from '@tvseri.es/utils';
+import { DAY_MS } from '@tvseri.es/utils';
 
 import {
   type DayParts,
   dayMonth,
   dayMonthYear,
-  localParts,
   utcParts,
+  zonedDayParts,
 } from './date';
 import { SHORT_WEEKDAYS } from './months';
 
-/** `'utc'`, `'local'` (the runtime's own zone) or an IANA zone name */
+/** `'utc'` or an IANA zone name (`viewerTimeZone()` for the viewer's own) */
 type Zone = string;
 
 type WhenOptions = Readonly<{
@@ -17,22 +17,14 @@ type WhenOptions = Readonly<{
   capital?: boolean;
   /**
    * Whose day it is: `'utc'` (default) is the API's day, the same on the
-   * server, in every browser and on every page; `'local'` (or an IANA zone)
-   * is the viewer's own day, only for a line that also shows a clock time.
+   * server, in every browser and on every page; an IANA zone is the
+   * viewer's own day, only for a line that also shows a clock time.
    */
   zone?: Zone;
 }>;
 
-const partsIn = (date: Date, zone: Zone): DayParts => {
-  if (zone === 'utc') {
-    return utcParts(date);
-  }
-  if (zone === 'local') {
-    return localParts(date);
-  }
-  const { day, month, year } = zonedParts(date.getTime(), zone);
-  return { day, month: month - 1, year };
-};
+const partsIn = (date: Date, zone: Zone): DayParts =>
+  zone === 'utc' ? utcParts(date) : zonedDayParts(date.getTime(), zone);
 
 const dayNumber = ({ day, month, year }: DayParts) =>
   Date.UTC(year, month, day) / DAY_MS;

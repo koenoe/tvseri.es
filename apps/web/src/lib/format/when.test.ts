@@ -29,8 +29,10 @@ describe('formatWhen (the one ladder)', () => {
   });
 
   it('a viewer-zone day is for lines that also show a time', () => {
-    const at = new Date(2026, 10, 12, 0, 30);
-    const now = new Date(2026, 10, 12, 20).getTime();
-    expect(formatWhen(at, now, { zone: 'local' })).toBe('Today');
+    // 00:30 and 20:00 on Thu 12 Nov in New York: the 12th and the 13th in UTC
+    const at = Date.parse('2026-11-12T05:30:00Z');
+    const now = Date.parse('2026-11-13T01:00:00Z');
+    expect(formatWhen(at, now, { zone: 'America/New_York' })).toBe('Today');
+    expect(formatWhen(at, now)).toBe('Yesterday');
   });
 });

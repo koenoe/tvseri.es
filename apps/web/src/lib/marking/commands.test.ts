@@ -6,6 +6,8 @@ vi.mock('next/navigation', () => ({
     error instanceof Error && error.name === 'UnrecognizedActionError',
 }));
 
+import { viewerTimeZone } from '@/lib/format/viewerZone';
+
 import { createMarkingCommands } from './commands';
 import {
   airedInSeason,
@@ -165,6 +167,8 @@ function setup(
     now: options.now ?? (() => NOW),
     promptSignIn,
     store,
+    // the run's own zone, as the browser passes its own
+    timeZone: viewerTimeZone,
     toast: (toast) => toasts.push(toast),
   });
   const view = () => store.getState().series[SERIES]!.view;

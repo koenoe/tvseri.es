@@ -151,6 +151,8 @@ export function markToast(
     what: string;
     choice: WhenChoice;
     now: number;
+    /** The viewer's IANA zone: a picked day is named as their day */
+    timeZone: string;
     undo: ToastAction;
     useReleaseDates?: () => void;
     unmarked?: ReadonlyArray<EpisodeRef>;
@@ -176,7 +178,7 @@ export function markToast(
       skipped: skippedAmong(input.prior, input.refs),
       unmarked: input.unmarked,
       what: input.what,
-      when: whenLabel(input.choice, input.now),
+      when: whenLabel(input.choice, input.now, input.timeZone),
     }),
   };
 }

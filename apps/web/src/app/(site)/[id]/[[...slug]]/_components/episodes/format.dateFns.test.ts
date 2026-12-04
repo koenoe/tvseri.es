@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 
+import { viewerTimeZone } from '@/lib/format/viewerZone';
+
 import { airDayStart, formatAirDate } from './format';
 
 /**
@@ -38,14 +40,14 @@ describe('the date-fns replacements', () => {
 
   it('air dates: the start of the local day', () => {
     for (const day of DAYS) {
-      expect(airDayStart(day)).toBe(parseISO(day).getTime());
+      expect(airDayStart(day, viewerTimeZone())).toBe(parseISO(day).getTime());
     }
   });
 
   it('days that do not exist are not air dates', () => {
     expect(formatAirDate('2024-02-30')).toBe('');
     expect(formatAirDate('2024-13-01')).toBe('');
-    expect(airDayStart('2025-02-29')).toBeNull();
+    expect(airDayStart('2025-02-29', 'UTC')).toBeNull();
     expect(formatAirDate('2024-02-29')).toBe('Feb 29, 2024');
   });
 });

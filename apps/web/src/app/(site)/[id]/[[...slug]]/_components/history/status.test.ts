@@ -1,30 +1,53 @@
 import { describe, expect, it } from 'vitest';
 
+import { viewerTimeZone } from '@/lib/format/viewerZone';
+
 import { chipStatus, chipTitle } from './status';
 
+// Local times, in the run's own zone, passed as the browser passes its own
 const now = new Date(2026, 10, 12, 21, 40).getTime();
+const ZONE = viewerTimeZone();
 
 describe('chipStatus', () => {
   it('dates a watched episode', () => {
     expect(
-      chipStatus('w', { runtime: 0, watchedAt: now }, undefined, now),
+      chipStatus('w', { runtime: 0, watchedAt: now }, undefined, now, ZONE),
     ).toBe('Today, 21:40');
     const before = new Date(2026, 10, 9, 20, 5).getTime();
     expect(
-      chipStatus('w', { runtime: 0, watchedAt: before }, undefined, now),
+      chipStatus('w', { runtime: 0, watchedAt: before }, undefined, now, ZONE),
     ).toBe('Mon, 20:05');
   });
 
   it('names the other states', () => {
-    expect(chipStatus('nd', undefined, undefined, now)).toBe(
+    expect(chipStatus('nd', undefined, undefined, now, ZONE)).toBe(
       'Don’t remember when',
     );
-    expect(chipStatus('sk', undefined, undefined, now)).toBe('Skipped');
-    expect(chipStatus('na', undefined, '2026-11-13', now)).toBe(
+    expect(chipStatus('sk', undefined, undefined, now, ZONE)).toBe('Skipped');
+    expect(chipStatus('na', undefined, '2026-11-13', now, ZONE)).toBe(
       'Airs Fri Nov 13',
     );
-    expect(chipStatus('', undefined, undefined, now)).toBe('Not watched');
-    expect(chipStatus('nx', undefined, undefined, now)).toBe('Not watched');
+    expect(chipStatus('', undefined, undefined, now, ZONE)).toBe('Not watched');
+    expect(chipStatus('nx', undefined, undefined, now, ZONE)).toBe(
+      'Not watched',
+    );
+  });
+});
+
+describe('chipStatus in the zone passed, whatever the runtime’s', () => {
+  it('dates a watch in New York', () => {
+    // Thu 12 Nov 2026, 22:00 in New York: the 13th has begun in UTC
+    const late = Date.parse('2026-11-13T03:00:00Z');
+    const watchedAt = Date.parse('2026-11-13T02:40:00Z');
+    expect(
+      chipStatus(
+        'w',
+        { runtime: 0, watchedAt },
+        undefined,
+        late,
+        'America/New_York',
+      ),
+    ).toBe('Today, 21:40');
   });
 });
 

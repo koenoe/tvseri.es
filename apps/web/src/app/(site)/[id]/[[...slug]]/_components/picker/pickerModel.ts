@@ -3,6 +3,7 @@ import { format, isSameDay, parseISO, subDays } from 'date-fns';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { WEEKDAY_PATTERN } from '@/lib/format/date';
+import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { formatWhen } from '@/lib/format/when';
 import { WHOLE_SHOW } from '@/lib/marking/copy';
 import { codeOf, episodeState, isWatchedState } from '@/lib/marking/progress';
@@ -77,7 +78,8 @@ function currentOf(
   if (isSameDay(day, subDays(now, 1))) {
     return 'yesterday';
   }
-  if (isSameDay(day, lastWeekend(now))) {
+  // the picker's days are the runtime's own (date-fns), so its zone too
+  if (isSameDay(day, lastWeekend(now, viewerTimeZone()))) {
     return 'weekend';
   }
   return airDate && isSameDay(day, parseISO(airDate)) ? 'release' : null;
@@ -143,9 +145,14 @@ export function pickerModel(
     option('yesterday', 'Yesterday', shortDay(subDays(now, 1)), {
       kind: 'yesterday',
     }),
-    option('weekend', 'Last weekend', shortDay(lastWeekend(now)), {
-      kind: 'weekend',
-    }),
+    option(
+      'weekend',
+      'Last weekend',
+      shortDay(lastWeekend(now, viewerTimeZone())),
+      {
+        kind: 'weekend',
+      },
+    ),
     option('release', 'On release day', release, { kind: 'release' }),
   ];
 

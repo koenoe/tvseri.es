@@ -14,6 +14,7 @@ import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import SourceTag, { SourceMark } from '@/components/ui/source/SourceTag';
 import { clearToastOver } from '@/components/ui/toast/clearToast';
 import cn from '@/lib/cn';
+import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { episodeLabel } from '@/lib/marking/copy';
 import { useEpisodeRecord, useNextEpisode } from '@/lib/marking/hooks';
 import { episodeKey, pressMark } from '@/lib/marking/pressGate';
@@ -93,6 +94,7 @@ function RecordStub({
         now: Date.now(),
         record,
         state: eye.state,
+        timeZone: viewerTimeZone(),
       }),
     [airDate, eye.state, isNextUp, record],
   );

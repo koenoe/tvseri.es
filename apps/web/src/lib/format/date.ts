@@ -1,3 +1,5 @@
+import { zonedParts } from '@tvseri.es/utils';
+
 import {
   MONTH_NAMES,
   SHORT_MONTHS,
@@ -131,9 +133,8 @@ export const utcParts = (date: Date): DayParts => ({
   year: date.getUTCFullYear(),
 });
 
-/** A day in the runtime's zone (the viewer's, in a browser) as numbers */
-export const localParts = (date: Date): DayParts => ({
-  day: date.getDate(),
-  month: date.getMonth(),
-  year: date.getFullYear(),
-});
+/** The day an instant falls on in an IANA zone, as numbers */
+export const zonedDayParts = (at: number, timeZone: string): DayParts => {
+  const { day, month, year } = zonedParts(at, timeZone);
+  return { day, month: month - 1, year };
+};

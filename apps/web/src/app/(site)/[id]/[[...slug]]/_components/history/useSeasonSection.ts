@@ -1,7 +1,7 @@
 'use client';
 
 import { type MouseEvent, useCallback, useMemo, useState } from 'react';
-
+import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { episodeLabel } from '@/lib/marking/copy';
 import { useIsSignedIn } from '@/lib/marking/hooks';
 import {
@@ -14,6 +14,7 @@ import type { EpisodeRef } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
+
 import { openPicker, openUpTo } from '../../_lib/dialogs';
 import { useShow } from '../../_lib/ShowProvider';
 import type { ShowSeason } from '../../_lib/show';
@@ -54,6 +55,7 @@ export default function useSeasonSection(season: ShowSeason) {
   );
   const loaded = useSeasonEpisodes(seriesId, seasonNumber);
   const [now] = useState(Date.now);
+  const [timeZone] = useState(viewerTimeZone);
 
   // The viewer's marks seed the show as they stream in: until then the
   // count and the chips are ghosts, nothing to press
@@ -79,6 +81,7 @@ export default function useSeasonSection(season: ShowSeason) {
           records?.[index],
           episode?.airDate,
           now,
+          timeZone,
         );
         return chipTitle(
           episodeLabel(chip.ref, episode?.title),
@@ -88,7 +91,7 @@ export default function useSeasonSection(season: ShowSeason) {
           records?.[index]?.source,
         );
       }),
-    [chips, episodes, mode, now, records],
+    [chips, episodes, mode, now, records, timeZone],
   );
   const minutesOf = useCallback(
     (ref: EpisodeRef) => episodes.get(ref.episodeNumber)?.runtime ?? 0,

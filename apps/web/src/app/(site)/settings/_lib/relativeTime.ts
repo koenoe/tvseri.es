@@ -20,11 +20,14 @@ export function formatMoment(
   at: number,
   now: number,
   style: MomentStyle,
-  timeZone?: string,
+  /** The viewer's IANA zone (`viewerTimeZone()` in a browser) */
+  timeZone: string,
 ): string {
   const time = formatClock(at, timeZone);
-  const zone = timeZone ?? 'local';
-  const label = formatWhen(at, now, { capital: style === 'day-first', zone });
+  const label = formatWhen(at, now, {
+    capital: style === 'day-first',
+    zone: timeZone,
+  });
   if (style === 'day') {
     return label;
   }

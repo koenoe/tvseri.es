@@ -1,18 +1,18 @@
 /**
  * The episodes section's words for times and dates (watched times, air
  * dates, the countdown). Pure: "now" comes in, so the server render and the
- * hydration pass agree (days are UTC days; the only local thing is a clock
- * time, see `formatWatchedAt`).
+ * hydration pass agree (days are UTC days; the only zoned things are a
+ * clock time, see `formatWatchedAt`, and an air day's start, both in the
+ * `timeZone` passed).
  */
 
-import { DAY_MS } from '@tvseri.es/utils';
+import { DAY_MS, instantIn, zonedParts } from '@tvseri.es/utils';
 
 import { airDay } from '@/lib/format/airDate';
 import {
   type DayParts,
   dayMonth,
   dayMonthYear,
-  localParts,
   utcParts,
 } from '@/lib/format/date';
 import { SHORT_MONTHS as MONTHS, SHORT_WEEKDAYS } from '@/lib/format/months';
@@ -24,10 +24,7 @@ export type Clock = Readonly<{
   now: number | null;
 }>;
 
-function instantDay(at: number, local: boolean): DayParts {
-  const date = new Date(at);
-  return local ? localParts(date) : utcParts(date);
-}
+const instantDay = (at: number): DayParts => utcParts(new Date(at));
 
 const dayNumber = (parts: DayParts) =>
   Date.UTC(parts.year, parts.month, parts.day) / DAY_MS;
@@ -38,10 +35,15 @@ export function formatAirDate(airDate: string): string {
   return parts ? dayMonthYear(parts) : '';
 }
 
-/** Local midnight of an air date's calendar day (epoch ms), or null. */
-export function airDayStart(airDate: string): number | null {
+/** Midnight in the zone of an air date's calendar day (epoch ms), or null. */
+export function airDayStart(airDate: string, timeZone: string): number | null {
   const parts = airDay(airDate);
-  return parts ? new Date(parts.year, parts.month, parts.day).getTime() : null;
+  return parts
+    ? instantIn(
+        { day: parts.day, month: parts.month + 1, year: parts.year },
+        timeZone,
+      )
+    : null;
 }
 
 /** "Fri": an air date's weekday. */
@@ -61,7 +63,7 @@ export const airYear = (airDate: string): string =>
 /** Calendar days from today (the UTC day) to an air date. */
 function daysUntil(airDate: string, now: number): number {
   const parts = airDay(airDate);
-  return parts ? dayNumber(parts) - dayNumber(instantDay(now, false)) : 0;
+  return parts ? dayNumber(parts) - dayNumber(instantDay(now)) : 0;
 }
 
 /**
@@ -94,24 +96,28 @@ export function formatWatchedDay(
   capital = true,
 ): string {
   if (clock.now === null) {
-    return dayMonthYear(instantDay(at, false));
+    return dayMonthYear(instantDay(at));
   }
   return formatWhen(at, clock.now, { capital });
 }
 
 /** "Jul 2025": a stack's watched month (UTC). */
 export function formatMonthYear(at: number): string {
-  const day = instantDay(at, false);
+  const day = instantDay(at);
   return `${MONTHS[day.month]} ${day.year}`;
 }
 
 /**
- * A watched moment in the viewer's zone, the one ladder with the clock time:
- * "Today, 21:40", "Yesterday, 21:40", "Wed, 21:40", "Jan 8, 21:40",
- * "Jun 26, 2024, 21:40".
+ * A watched moment in the viewer's zone (`timeZone`), the one ladder with the
+ * clock time: "Today, 21:40", "Yesterday, 21:40", "Wed, 21:40",
+ * "Jan 8, 21:40", "Jun 26, 2024, 21:40".
  */
-export function formatWatchedAt(at: number, now: number): string {
-  const date = new Date(at);
-  const time = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-  return `${formatWhen(at, now, { zone: 'local' })}, ${time}`;
+export function formatWatchedAt(
+  at: number,
+  now: number,
+  timeZone: string,
+): string {
+  const { hour, minute } = zonedParts(at, timeZone);
+  const day = formatWhen(at, now, { zone: timeZone });
+  return `${day}, ${pad2(hour)}:${pad2(minute)}`;
 }

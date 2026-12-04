@@ -34,15 +34,21 @@ type Input = Readonly<{
   /** `YYYY-MM-DD` or ''. */
   airDate: string;
   now: number;
+  /** The viewer's IANA zone, for the watched time and the air day's start */
+  timeZone: string;
 }>;
 
 /** "today", "yesterday", "Wed", "Jan 8" or "Jul 20, 2023" (UTC days) */
 const watchedDay = (watchedAt: number, now: number): string =>
   formatWatchedDay(watchedAt, { now }, false);
 
-/** "Airs Fri Jun 26" until the air day starts (local), then "Aired …" */
-function airLine(airDate: string, now: number): string | null {
-  const start = airDayStart(airDate);
+/** "Airs Fri Jun 26" until the air day starts in the zone, then "Aired …" */
+function airLine(
+  airDate: string,
+  now: number,
+  timeZone: string,
+): string | null {
+  const start = airDayStart(airDate, timeZone);
   if (start === null) {
     return null;
   }
@@ -60,11 +66,15 @@ export function toRecordStub({
   now,
   record,
   state,
+  timeZone,
 }: Input): RecordStub {
   if (state === 'watched' && record) {
     return {
       dateAction: 'Change date',
-      desktop: { line: formatWatchedAt(record.watchedAt, now), sub: null },
+      desktop: {
+        line: formatWatchedAt(record.watchedAt, now, timeZone),
+        sub: null,
+      },
       phone: { line: `Watched ${watchedDay(record.watchedAt, now)}` },
       pressed: true,
     };
@@ -80,7 +90,7 @@ export function toRecordStub({
   if (state === 'skipped') {
     return {
       dateAction: 'Change date',
-      desktop: { line: 'Skipped', sub: airLine(airDate, now) },
+      desktop: { line: 'Skipped', sub: airLine(airDate, now, timeZone) },
       phone: { line: 'Skipped' },
       pressed: false,
     };
@@ -89,7 +99,7 @@ export function toRecordStub({
     dateAction: 'Add a date',
     desktop: {
       line: 'Not watched yet',
-      sub: isNextUp ? 'Next up' : airLine(airDate, now),
+      sub: isNextUp ? 'Next up' : airLine(airDate, now, timeZone),
     },
     phone: { line: 'Not watched yet' },
     pressed: false,

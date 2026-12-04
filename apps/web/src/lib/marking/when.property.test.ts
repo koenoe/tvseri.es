@@ -1,9 +1,14 @@
 import { MIN_WATCHED_AT } from '@tvseri.es/schemas';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { viewerTimeZone } from '@/lib/format/viewerZone';
 
 import { releaseWatchedAt } from './server/batch';
-import { lastWeekend, toMarkWhen } from './when';
+import { lastWeekend, toMarkWhen, type WhenChoice } from './when';
+
+/** The run's own zone, passed as the browser passes its own */
+const ZONE = viewerTimeZone();
 
 fc.configureGlobal({ numRuns: 400, seed: 20261130 });
 
@@ -31,7 +36,7 @@ describe('the picker’s dates (marking-35)', () => {
           { kind: 'weekend' as const },
           { day, kind: 'day' as const },
         ]) {
-          const when = toMarkWhen(choice, at);
+          const when = toMarkWhen(choice, at, ZONE);
           expect(when.kind).toBe('date');
           if (when.kind === 'date') {
             expect(when.watchedAt).toBeLessThanOrEqual(at);
@@ -44,7 +49,7 @@ describe('the picker’s dates (marking-35)', () => {
   it('Yesterday is the same local clock time one calendar day earlier', () => {
     fc.assert(
       fc.property(now, (at) => {
-        const when = toMarkWhen({ kind: 'yesterday' }, at);
+        const when = toMarkWhen({ kind: 'yesterday' }, at, ZONE);
         const today = new Date(at);
         const before = new Date(when.kind === 'date' ? when.watchedAt : at);
         // the day before by the calendar, not 24 hours (DST days run 23 or 25)
@@ -83,7 +88,7 @@ describe('the picker’s dates (marking-35)', () => {
     fc.assert(
       fc.property(now, fc.integer({ max: 400, min: -400 }), (at, days) => {
         const day = new Date(at + days * 86_400_000);
-        const when = toMarkWhen({ day, kind: 'day' }, at);
+        const when = toMarkWhen({ day, kind: 'day' }, at, ZONE);
         const evening = new Date(when.kind === 'date' ? when.watchedAt : 0);
         if (when.kind === 'date' && when.watchedAt < at) {
           expect(localMidnight(evening.getTime()).getTime()).toBe(
@@ -110,7 +115,7 @@ describe('the picker’s dates (marking-35)', () => {
   it('Last weekend is the Saturday of the last weekend that is over, at 21:00 local', () => {
     fc.assert(
       fc.property(now, (at) => {
-        const saturday = lastWeekend(at);
+        const saturday = lastWeekend(at, ZONE);
         const sunday = nextDay(saturday);
         const today = localMidnight(at);
         expect(saturday.getDay()).toBe(6);
@@ -124,7 +129,7 @@ describe('the picker’s dates (marking-35)', () => {
         expect(nextDay(followingSunday).getTime()).toBeGreaterThan(
           today.getTime(),
         );
-        const when = toMarkWhen({ kind: 'weekend' }, at);
+        const when = toMarkWhen({ kind: 'weekend' }, at, ZONE);
         const evening = new Date(
           saturday.getFullYear(),
           saturday.getMonth(),
@@ -168,6 +173,94 @@ describe('releaseWatchedAt (marking-35)', () => {
           expect(releaseWatchedAt(date, 0, at)).toBe(at);
         },
       ),
+    );
+  });
+});
+
+/**
+ * The Date-based picker dates before the zone was passed: in a runtime in
+ * the zone, the zoned ones must give the same instants (Date's own rules for
+ * a time the clocks skip or repeat included)
+ */
+const before = {
+  dayOffset: (date: Date | number, days: number) => {
+    const day = new Date(date);
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate() + days);
+  },
+  evening: (day: Date, now: number) =>
+    Math.min(
+      new Date(day.getFullYear(), day.getMonth(), day.getDate(), 21).getTime(),
+      now,
+    ),
+  lastWeekend: (now: number) => {
+    const today = before.dayOffset(now, 0);
+    const daysSinceSunday = today.getDay() === 0 ? 7 : today.getDay();
+    return before.dayOffset(today, -daysSinceSunday - 1);
+  },
+  yesterday: (now: number) => {
+    const date = new Date(now);
+    date.setDate(date.getDate() - 1);
+    return date.getTime();
+  },
+};
+
+describe('the picker’s dates in a passed zone match the runtime’s own (P9)', () => {
+  const runtimeZone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = runtimeZone;
+  });
+
+  const zones = fc.constantFrom(
+    'UTC',
+    'Europe/London',
+    'America/New_York',
+    'America/Santiago',
+    'Australia/Lord_Howe',
+    'Pacific/Auckland',
+    'Asia/Kolkata',
+  );
+
+  it('the oracle follows TZ in this worker', () => {
+    const july = Date.UTC(2026, 6, 1);
+    process.env.TZ = 'America/Santiago';
+    const santiago = new Date(july).getTimezoneOffset();
+    process.env.TZ = 'Australia/Lord_Howe';
+    expect(new Date(july).getTimezoneOffset()).not.toBe(santiago);
+  });
+
+  it('Yesterday, Last weekend, a picked day and release dates', () => {
+    fc.assert(
+      fc.property(
+        now,
+        fc.integer({ max: 400, min: -400 }),
+        zones,
+        (at, days, zone) => {
+          process.env.TZ = zone;
+          const day = new Date(at + days * 86_400_000);
+          expect(lastWeekend(at, zone)).toEqual(before.lastWeekend(at));
+          const choices: ReadonlyArray<WhenChoice> = [
+            { kind: 'yesterday' },
+            { kind: 'weekend' },
+            { day, kind: 'day' },
+            { kind: 'release' },
+          ];
+          expect(choices.map((choice) => toMarkWhen(choice, at, zone))).toEqual(
+            [
+              { kind: 'date', watchedAt: before.yesterday(at) },
+              {
+                kind: 'date',
+                watchedAt: before.evening(before.lastWeekend(at), at),
+              },
+              { kind: 'date', watchedAt: before.evening(day, at) },
+              {
+                kind: 'release',
+                tzOffsetMinutes: new Date(at).getTimezoneOffset(),
+              },
+            ],
+          );
+        },
+      ),
+      { numRuns: 1500 },
     );
   });
 });

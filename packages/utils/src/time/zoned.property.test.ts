@@ -1,8 +1,14 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { addDaysUtc, DAY_MS } from './utc';
-import { dayKeyIn, startOfDayIn, zonedParts } from './zoned';
+import {
+  dayKeyIn,
+  instantIn,
+  offsetIn,
+  startOfDayIn,
+  zonedParts,
+} from './zoned';
 
 const RUNS = { numRuns: 300, seed: 20261130 } as const;
 
@@ -151,6 +157,72 @@ describe('dayKeyIn', () => {
         fc.constantFrom(...ZONES),
         (ms, step, zone) => {
           expect(dayKeyIn(ms, zone) <= dayKeyIn(ms + step, zone)).toBe(true);
+        },
+      ),
+      RUNS,
+    );
+  });
+});
+
+/**
+ * The runtime's own zone as the oracle: `new Date(y, m, d, h…)` and
+ * `getTimezoneOffset()` with `TZ` set to the zone, so a browser in that
+ * zone and these pure functions agree to the millisecond.
+ */
+describe('instantIn and offsetIn, against the runtime in the zone', () => {
+  const runtimeZone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = runtimeZone;
+  });
+
+  it('the oracle follows TZ in this worker', () => {
+    const july = Date.UTC(2026, 6, 1);
+    process.env.TZ = 'America/Santiago';
+    const santiago = new Date(july).getTimezoneOffset();
+    process.env.TZ = 'Australia/Lord_Howe';
+    expect(new Date(july).getTimezoneOffset()).not.toBe(santiago);
+  });
+
+  const wall = fc.record({
+    day: zonedDay,
+    // past either end of the day too: callers step days by number
+    dayStep: fc.integer({ max: 1, min: -1 }),
+    hour: fc.integer({ max: 23, min: 0 }),
+    millisecond: fc.integer({ max: 999, min: 0 }),
+    minute: fc.integer({ max: 59, min: 0 }),
+    second: fc.integer({ max: 59, min: 0 }),
+  });
+
+  it('is the instant `new Date(y, m, d, h, mi, s, ms)` gives: the earlier of a time that comes twice, a skipped time moved on by the change', () => {
+    fc.assert(
+      fc.property(wall, ({ day: { day, zone }, dayStep, ...time }) => {
+        const [year = 0, month = 0, date = 0] = day.split('-').map(Number);
+        const parts = { day: date + dayStep, month, year, ...time };
+        process.env.TZ = zone;
+        const expected = new Date(
+          year,
+          month - 1,
+          date + dayStep,
+          time.hour,
+          time.minute,
+          time.second,
+          time.millisecond,
+        ).getTime();
+        expect(instantIn(parts, zone)).toBe(expected);
+      }),
+      { ...RUNS, numRuns: 2000 },
+    );
+  });
+
+  it('is `getTimezoneOffset()` with the sign turned: minutes east of UTC', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ max: Date.UTC(2040, 0, 1), min: Date.UTC(2000, 0, 1) }),
+        fc.constantFrom(...ZONES),
+        (ms, zone) => {
+          process.env.TZ = zone;
+          // `0 -`, not `-`: UTC is 0, never -0
+          expect(offsetIn(ms, zone)).toBe(0 - new Date(ms).getTimezoneOffset());
         },
       ),
       RUNS,

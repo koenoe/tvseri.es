@@ -1,11 +1,47 @@
+import { SeriesFactsSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getSeriesFacts, getSeriesFactsReport } from '@/lib/seriesFacts';
 import { getSeriesRuntimesOf } from '@/lib/seriesRuntimes';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
+import { tmdbEpisode } from './library';
 
 describe('series facts', () => {
+  // No route answers the facts as they are: they are the cached input of
+  // the overview, Coming up and the ledger, so the schema is held to what
+  // the read builds, fresh and from the Cache table
+  it('keeps exactly the shape SeriesFactsSchema describes, fresh and cached', async () => {
+    fakeShow({
+      extra: {
+        backdrop_path: '/b.jpg',
+        external_ids: { imdb_id: 'tt0903747' },
+        genre_ids: [18],
+        networks: [{ id: 174, logo_path: '/amc.png', name: 'AMC' }],
+        next_episode_to_air: tmdbEpisode(2, 4, '2026-12-01'),
+        type: 'Scripted',
+      },
+      id: 1396,
+      seasons: [
+        { airDate: '2008-01-20', episodes: 7, finale: true },
+        { airDate: '2026-11-10', aired: 3, episodes: 10 },
+      ],
+      status: 'Returning Series',
+    });
+    fakeShow({ id: 2, seasons: [] });
+
+    const fresh = await getSeriesFacts([1396, 2]);
+    onTmdb('/tv/1396', {}, { status: 500 });
+    const cached = await getSeriesFacts([1396, 2]);
+
+    for (const facts of [...fresh.values(), ...cached.values()]) {
+      expect(v.parse(SeriesFactsSchema, facts)).toEqual(facts);
+    }
+    expect(fresh.get(1396)?.nextEpisodeToAir).not.toBeNull();
+    expect(fresh.size).toBe(2);
+  });
+
   it('reads the facts of many shows, cached after', async () => {
     fakeShow({
       extra: {

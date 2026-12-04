@@ -1,16 +1,23 @@
-import type { TvSeries } from './tv-series';
+import * as v from 'valibot';
+
+import { readonlyArray, readonlyObject, readonlyRecord } from './readonly';
+import { TvSeriesSchema } from './tv-series';
 
 /** Why a show is in a "Because you watched" row */
-export type PickReason = Readonly<{
-  kind: 'keyword' | 'network' | 'recommendation';
+const PickReasonSchema = readonlyObject({
+  kind: v.picklist(['keyword', 'network', 'recommendation']),
   /** "Apple TV", "Dystopia"; empty for a plain recommendation */
-  label: string;
-}>;
+  label: v.string(),
+});
 
-export type PickItem = Readonly<{
-  reason: PickReason;
-  series: TvSeries;
-}>;
+export type PickReason = v.InferOutput<typeof PickReasonSchema>;
+
+const PickItemSchema = readonlyObject({
+  reason: PickReasonSchema,
+  series: TvSeriesSchema,
+});
+
+export type PickItem = v.InferOutput<typeof PickItemSchema>;
 
 /**
  * `GET /me/home/because-you-watched` and `/me/home/if-you-liked`: the show
@@ -18,57 +25,72 @@ export type PickItem = Readonly<{
  * library. `source` is null (and `items` empty) when the viewer has no show
  * to start from.
  */
-export type BecauseYouWatched = Readonly<{
-  items: ReadonlyArray<PickItem>;
-  source: Readonly<{
-    id: number;
-    /** Where the pick came from: a favourite or a finished show */
-    from: 'favorite' | 'watched';
-    /** The show itself (poster, year, seasons) */
-    series: TvSeries;
-    title: string;
-  }> | null;
-}>;
+export const BecauseYouWatchedSchema = readonlyObject({
+  items: readonlyArray(PickItemSchema),
+  source: v.nullable(
+    readonlyObject({
+      /** Where the pick came from: a favourite or a finished show */
+      from: v.picklist(['favorite', 'watched']),
+      id: v.number(),
+      /** The show itself (poster, year, seasons) */
+      series: TvSeriesSchema,
+      title: v.string(),
+    }),
+  ),
+});
+
+export type BecauseYouWatched = v.InferOutput<typeof BecauseYouWatchedSchema>;
 
 /** `GET /me/home/more-genre`: "Half of your watchlist is Sci-Fi & Fantasy" */
-export type MoreGenre = Readonly<{
-  genre: Readonly<{ id: number; name: string }> | null;
-  items: ReadonlyArray<TvSeries>;
+export const MoreGenreSchema = readonlyObject({
+  genre: v.nullable(readonlyObject({ id: v.number(), name: v.string() })),
+  items: readonlyArray(TvSeriesSchema),
   /** Watchlist shows (of those sampled) in the genre, and how many were sampled */
-  share: Readonly<{ matching: number; sampled: number }>;
-}>;
+  share: readonlyObject({ matching: v.number(), sampled: v.number() }),
+});
+
+export type MoreGenre = v.InferOutput<typeof MoreGenreSchema>;
 
 /** What opens on the date: a new show, or a returning show's next season */
-export type PremiereKind = 'new-series' | 'season-premiere';
+const PremiereKindSchema = v.picklist(['new-series', 'season-premiere']);
 
-export type Premiere = Readonly<{
-  /** Whole days from the day the list was built (0 = tonight) */
-  daysAway: number;
+export type PremiereKind = v.InferOutput<typeof PremiereKindSchema>;
+
+const PremiereSchema = readonlyObject({
   /** `YYYY-MM-DD` */
-  date: string;
+  date: v.string(),
+  /** Whole days from the day the list was built (0 = tonight) */
+  daysAway: v.number(),
   /** Big enough for the Countdown (see BIG_PREMIERE in the API) */
-  isBig: boolean;
-  kind: PremiereKind;
+  isBig: v.boolean(),
+  kind: PremiereKindSchema,
   /** All episodes on one day, or spread over weeks; null when TMDB can't tell */
-  release: 'full-season' | 'weekly' | null;
-  seasonNumber: number;
-  series: TvSeries;
-}>;
+  release: v.nullable(v.picklist(['full-season', 'weekly'])),
+  seasonNumber: v.number(),
+  series: TvSeriesSchema,
+});
+
+export type Premiere = v.InferOutput<typeof PremiereSchema>;
 
 /** `GET /premieres`: new shows and season premieres in the next 60 days */
-export type Premieres = Readonly<{
+export const PremieresSchema = readonlyObject({
   /** The next three big premieres, for the Countdown */
-  countdown: Readonly<{
+  countdown: readonlyObject({
     /** The first one is 3 days away or less: it takes the feature slot */
-    isDue: boolean;
-    items: ReadonlyArray<Premiere>;
-  }>;
+    isDue: v.boolean(),
+    items: readonlyArray(PremiereSchema),
+  }),
   /** `YYYY-MM-DD` the list was computed for */
-  date: string;
-  items: ReadonlyArray<Premiere>;
-}>;
+  date: v.string(),
+  items: readonlyArray(PremiereSchema),
+});
 
-/** One episode image as TMDB lists it, with what the quality rule looks at */
+export type Premieres = v.InferOutput<typeof PremieresSchema>;
+
+/**
+ * One episode image as TMDB lists it, with what the quality rule looks at
+ * (the API's input to Season in stills, never an answer)
+ */
 export type EpisodeStill = Readonly<{
   aspectRatio: number;
   height: number;
@@ -78,198 +100,267 @@ export type EpisodeStill = Readonly<{
   width: number;
 }>;
 
-export type SeasonStill = Readonly<{
-  episodeNumber: number;
+const SeasonStillSchema = readonlyObject({
+  episodeNumber: v.number(),
   /** w300 */
-  image: string;
-  title: string;
-}>;
+  image: v.string(),
+  title: v.string(),
+});
 
 /** One show in the Binge calculator's choice */
-export type BingeShow = Readonly<{
-  episodeRuntime: number;
+const BingeShowSchema = readonlyObject({
+  episodeRuntime: v.number(),
   /** Aired episodes, the sum of `seasons` */
-  numberOfEpisodes: number;
+  numberOfEpisodes: v.number(),
   /** Aired episodes per regular season, in season order: [10, 8, 8] */
-  seasons: ReadonlyArray<number>;
-  series: TvSeries;
-  totalMinutes: number;
-}>;
+  seasons: readonlyArray(v.number()),
+  series: TvSeriesSchema,
+  totalMinutes: v.number(),
+});
+
+export type BingeShow = v.InferOutput<typeof BingeShowSchema>;
 
 /** Where an archive show stands in the all-time top rated list */
-export type ArchiveStanding = Readonly<{
+const ArchiveStandingSchema = readonlyObject({
   /** No show in the same bucket is older (by first air year) */
-  oldest: boolean;
+  oldest: v.boolean(),
   /** 1-based position in the all-time top rated list */
-  rank: number;
+  rank: v.number(),
   /** The bucket the rank rounds up to: "Top 5 all time" */
-  top: 5 | 10 | 20;
-}>;
+  top: v.picklist([5, 10, 20]),
+});
 
-export type DidYouKnowFact = Readonly<{
+export type ArchiveStanding = v.InferOutput<typeof ArchiveStandingSchema>;
+
+const DidYouKnowFactSchema = readonlyObject({
   /**
    * Minutes an episode, unrounded: the series facts' total over its
    * episodes, else the last episode's. The hours are the episodes times it,
    * so a sentence that states both agrees, and they match the show's length
    * everywhere else. Absent from a deck cached before it was added.
    */
-  episodeRuntime?: number;
-  series: TvSeries;
-  type: 'episodes' | 'hours' | 'years';
-  value: number;
-}>;
+  episodeRuntime: v.optional(v.number()),
+  series: TvSeriesSchema,
+  type: v.picklist(['episodes', 'hours', 'years']),
+  value: v.number(),
+});
+
+export type DidYouKnowFact = v.InferOutput<typeof DidYouKnowFactSchema>;
 
 /** From the archive's show of the day */
-export type ArchivePick = Readonly<{
+const archivePickEntries = {
   /** Its place in the all-time top rated list; null when outside the top 20 */
-  allTime: ArchiveStanding | null;
+  allTime: v.nullable(ArchiveStandingSchema),
   /** 1 = the best rated of the old shows */
-  rank: number;
-  series: TvSeries;
-  yearsOld: number;
-}>;
+  rank: v.number(),
+  series: TvSeriesSchema,
+  yearsOld: v.number(),
+};
+
+const ArchivePickSchema = readonlyObject(archivePickEntries);
+
+export type ArchivePick = v.InferOutput<typeof ArchivePickSchema>;
 
 /** Season in stills: one show's season */
-export type StillsPick = Readonly<{
-  season: Readonly<{
-    airDate: string;
-    numberOfEpisodes: number;
-    posterImage: string;
-    seasonNumber: number;
-  }>;
-  series: TvSeries;
-  stills: ReadonlyArray<SeasonStill>;
-}>;
+const stillsPickEntries = {
+  season: readonlyObject({
+    airDate: v.string(),
+    numberOfEpisodes: v.number(),
+    posterImage: v.string(),
+    seasonNumber: v.number(),
+  }),
+  series: TvSeriesSchema,
+  stills: readonlyArray(SeasonStillSchema),
+};
+
+const StillsPickSchema = readonlyObject(stillsPickEntries);
+
+export type StillsPick = v.InferOutput<typeof StillsPickSchema>;
 
 /** The feature of the day (the Countdown takes the slot when a big premiere is near) */
-export type Feature =
-  | (ArchivePick &
-      Readonly<{
-        /**
-         * The next shows of the day's pool, in order: the web takes the
-         * first one no row above it on Home already draws
-         */
-        alternates?: ReadonlyArray<ArchivePick>;
-        kind: 'archive';
-      }>)
-  | Readonly<{
-      kind: 'binge';
-      episodeRuntime: number;
-      numberOfEpisodes: number;
-      series: TvSeries;
+const FeatureSchema = v.pipe(
+  v.variant('kind', [
+    v.object({
+      ...archivePickEntries,
+      /**
+       * The next shows of the day's pool, in order: the web takes the
+       * first one no row above it on Home already draws
+       */
+      alternates: v.optional(readonlyArray(ArchivePickSchema)),
+      kind: v.literal('archive'),
+    }),
+    v.object({
+      episodeRuntime: v.number(),
+      kind: v.literal('binge'),
+      numberOfEpisodes: v.number(),
+      series: TvSeriesSchema,
       /** The shows to compare (≤ 4), the day's pick (`series`) first */
-      shows: ReadonlyArray<BingeShow>;
-      totalMinutes: number;
-    }>
-  | Readonly<{ kind: 'countdown'; premieres: ReadonlyArray<Premiere> }>
-  | Readonly<{ kind: 'did-you-know'; facts: ReadonlyArray<DidYouKnowFact> }>
-  | (StillsPick &
-      Readonly<{
-        /** The next show whose season passes the rule, as `archive`'s */
-        alternates?: ReadonlyArray<StillsPick>;
-        kind: 'stills';
-      }>);
+      shows: readonlyArray(BingeShowSchema),
+      totalMinutes: v.number(),
+    }),
+    v.object({
+      kind: v.literal('countdown'),
+      premieres: readonlyArray(PremiereSchema),
+    }),
+    v.object({
+      facts: readonlyArray(DidYouKnowFactSchema),
+      kind: v.literal('did-you-know'),
+    }),
+    v.object({
+      ...stillsPickEntries,
+      /** The next show whose season passes the rule, as `archive`'s */
+      alternates: v.optional(readonlyArray(StillsPickSchema)),
+      kind: v.literal('stills'),
+    }),
+  ]),
+  v.readonly(),
+);
+
+export type Feature = v.InferOutput<typeof FeatureSchema>;
 
 /** `GET /home/feature?date=` */
-export type FeatureOfTheDay = Readonly<{ date: string; feature: Feature }>;
+export const FeatureOfTheDaySchema = readonlyObject({
+  date: v.string(),
+  feature: FeatureSchema,
+});
 
-export type ConnectedPerson = Readonly<{
+export type FeatureOfTheDay = v.InferOutput<typeof FeatureOfTheDaySchema>;
+
+const ConnectedPersonSchema = readonlyObject({
   /** The roles they played in the show before and after them in the chain */
-  characters: ReadonlyArray<string>;
-  id: number;
-  image: string;
-  name: string;
-  slug: string;
-}>;
+  characters: readonlyArray(v.string()),
+  id: v.number(),
+  image: v.string(),
+  name: v.string(),
+  slug: v.string(),
+});
 
-export type ConnectedNode =
-  | Readonly<{ person: ConnectedPerson; type: 'person' }>
-  | Readonly<{ series: TvSeries; type: 'show' }>;
+export type ConnectedPerson = v.InferOutput<typeof ConnectedPersonSchema>;
+
+const ConnectedNodeSchema = v.pipe(
+  v.variant('type', [
+    v.object({ person: ConnectedPersonSchema, type: v.literal('person') }),
+    v.object({ series: TvSeriesSchema, type: v.literal('show') }),
+  ]),
+  v.readonly(),
+);
 
 /**
  * A chain show, person, show, person, show: from a start show through a
  * show in between to a show the start shares no cast member with
  */
-export type ConnectedPath = Readonly<{
-  nodes: ReadonlyArray<ConnectedNode>;
-  steps: 2;
-}>;
+const ConnectedPathSchema = readonlyObject({
+  nodes: readonlyArray(ConnectedNodeSchema),
+  steps: v.literal(2),
+});
+
+export type ConnectedPath = v.InferOutput<typeof ConnectedPathSchema>;
 
 /**
  * `GET /home/connected?from=&date=`: the paths from one start show, best
  * first, the same for everyone that day (the web leaves out the paths whose
  * end is in the viewer's lists)
  */
-export type ConnectedFrom = Readonly<{
-  date: string;
+export const ConnectedFromSchema = readonlyObject({
+  date: v.string(),
   /** The start show's id */
-  from: number;
-  paths: ReadonlyArray<ConnectedPath>;
-}>;
+  from: v.number(),
+  paths: readonlyArray(ConnectedPathSchema),
+});
 
-export type WhatsOnChannel = Readonly<{
-  network: Readonly<{
-    id: number;
+export type ConnectedFrom = v.InferOutput<typeof ConnectedFromSchema>;
+
+const WhatsOnChannelSchema = readonlyObject({
+  network: readonlyObject({
+    id: v.number(),
     /** The channel's mark on the remote; '' when TMDB has none */
-    logo: string;
+    logo: v.string(),
     /** `icon`: the square service icon; `wordmark`: the network's logo, drawn white */
-    logoKind: 'icon' | 'wordmark';
-    name: string;
+    logoKind: v.picklist(['icon', 'wordmark']),
+    name: v.string(),
     /** The network's wide logo, in the screen's caption in place of its name; '' when TMDB has none */
-    wordmark: string;
-  }>;
-  series: TvSeries;
-}>;
+    wordmark: v.string(),
+  }),
+  series: TvSeriesSchema,
+});
 
-export type WherePlace = Readonly<{
-  lat: number;
-  lng: number;
-  name: string;
+export type WhatsOnChannel = v.InferOutput<typeof WhatsOnChannelSchema>;
+
+const WherePlaceSchema = readonlyObject({
+  lat: v.number(),
+  lng: v.number(),
+  name: v.string(),
   /** Other shows set there, for "More set in {name}"; empty when there is one */
-  others: ReadonlyArray<TvSeries>;
+  others: readonlyArray(TvSeriesSchema),
   /** The day's pick */
-  series: TvSeries;
-  slug: string;
-}>;
+  series: TvSeriesSchema,
+  slug: v.string(),
+});
+
+export type WherePlace = v.InferOutput<typeof WherePlaceSchema>;
 
 /** One side of a Versus pair: only what the card draws */
-export type VersusSide = Readonly<{
+const VersusSideSchema = readonlyObject({
   /** Aired episodes, all seasons */
-  episodes: number;
-  id: number;
+  episodes: v.number(),
+  id: v.number(),
   /** The poster (TMDB URL, as `TvSeries.posterImage`) */
-  posterImage: string;
+  posterImage: v.string(),
   /** Seasons with an aired episode */
-  seasons: number;
-  slug: string;
-  title: string;
+  seasons: v.number(),
+  slug: v.string(),
+  title: v.string(),
   /** TMDB's vote average out of ten, to one decimal (8.4); 0 unrated */
-  voteAverage: number;
+  voteAverage: v.number(),
   /** "2017–2020", "2020", "2014–" (`formatSeriesYears`) */
-  years: string;
-}>;
+  years: v.string(),
+});
+
+export type VersusSide = v.InferOutput<typeof VersusSideSchema>;
 
 /** Two similar, well-known series face to face */
-export type VersusPair = Readonly<{ left: VersusSide; right: VersusSide }>;
+const VersusPairSchema = readonlyObject({
+  left: VersusSideSchema,
+  right: VersusSideSchema,
+});
+
+export type VersusPair = v.InferOutput<typeof VersusPairSchema>;
 
 /** The toy of the day (signed-in "If you liked X" is `/me/home/if-you-liked`) */
-export type Toy =
-  | Readonly<{ kind: 'connected-by'; paths: ReadonlyArray<ConnectedPath> }>
-  | Readonly<{
-      kind: 'versus';
+const ToySchema = v.pipe(
+  v.variant('kind', [
+    v.object({
+      kind: v.literal('connected-by'),
+      paths: readonlyArray(ConnectedPathSchema),
+    }),
+    v.object({
+      kind: v.literal('versus'),
       /** The day's deck, the same for everyone; the web leaves out pairs the viewer has seen */
-      pairs: ReadonlyArray<VersusPair>;
-    }>
-  | Readonly<{ kind: 'whats-on'; channels: ReadonlyArray<WhatsOnChannel> }>
-  | Readonly<{
-      kind: 'where-set';
+      pairs: readonlyArray(VersusPairSchema),
+    }),
+    v.object({
+      channels: readonlyArray(WhatsOnChannelSchema),
+      kind: v.literal('whats-on'),
+    }),
+    v.object({
       /** The place the day starts on */
-      featured: string;
-      places: ReadonlyArray<WherePlace>;
-    }>;
+      featured: v.string(),
+      kind: v.literal('where-set'),
+      places: readonlyArray(WherePlaceSchema),
+    }),
+  ]),
+  v.readonly(),
+);
+
+export type Toy = v.InferOutput<typeof ToySchema>;
 
 /** `GET /home/toy?date=` */
-export type ToyOfTheDay = Readonly<{ date: string; toy: Toy }>;
+export const ToyOfTheDaySchema = readonlyObject({
+  date: v.string(),
+  toy: ToySchema,
+});
+
+export type ToyOfTheDay = v.InferOutput<typeof ToyOfTheDaySchema>;
 
 /**
  * Why a trending show in the spotlight is for this viewer (signed in, the
@@ -277,11 +368,22 @@ export type ToyOfTheDay = Readonly<{ date: string; toy: Toy }>;
  * like a show they're watching and up to date with, or top rated in its
  * genre and not seen. The web writes the sentence.
  */
-export type SpotlightLine =
-  | Readonly<{ kind: 'favorite' | 'finished' | 'up-to-date'; title: string }>
-  | Readonly<{ genre: string; kind: 'top-rated' }>;
+const SpotlightLineSchema = v.pipe(
+  v.variant('kind', [
+    v.object({
+      kind: v.picklist(['favorite', 'finished', 'up-to-date']),
+      title: v.string(),
+    }),
+    v.object({ genre: v.string(), kind: v.literal('top-rated') }),
+  ]),
+  v.readonly(),
+);
+
+export type SpotlightLine = v.InferOutput<typeof SpotlightLineSchema>;
 
 /** `GET /me/home/spotlight-lines?ids=`: one line or null per requested id */
-export type SpotlightLines = Readonly<{
-  lines: Readonly<Record<string, SpotlightLine | null>>;
-}>;
+export const SpotlightLinesSchema = readonlyObject({
+  lines: readonlyRecord(v.string(), v.nullable(SpotlightLineSchema)),
+});
+
+export type SpotlightLines = v.InferOutput<typeof SpotlightLinesSchema>;

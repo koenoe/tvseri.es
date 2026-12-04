@@ -1,6 +1,7 @@
-import type { Premieres } from '@tvseri.es/schemas';
+import { PremieresSchema } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAnswer } from './answer';
 import { freshHoursLeft } from './cacheRows';
 import { db } from './db';
 import { onTmdb } from './fakeHttp';
@@ -43,7 +44,7 @@ const seasonEpisodes = (n: number, dates: ReadonlyArray<string>) => ({
 const fetchPremieres = async () => {
   const response = await request('/premieres');
   return {
-    body: (await response.json()) as Premieres,
+    body: await readAnswer(response, PremieresSchema),
     cacheControl: response.headers.get('cache-control'),
   };
 };
@@ -256,7 +257,7 @@ describe('GET /premieres', () => {
     onTmdb('/tv/2', { status_message: 'boom' }, { status: 500 });
 
     const response = await request('/premieres');
-    const body = (await response.json()) as Premieres;
+    const body = await readAnswer(response, PremieresSchema);
 
     expect(response.status).toBe(200);
     expect(body.items.map((i) => i.series.id)).toEqual([1, 9]);

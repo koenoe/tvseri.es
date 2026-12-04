@@ -1,6 +1,11 @@
-import type { LandingCounts, SeriesSummaries } from '@tvseri.es/schemas';
+import {
+  LandingCountsSchema,
+  LandingFactsSchema,
+  type SeriesSummaries,
+} from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
+import { type AnswerSchema, readAnswer } from './answer';
 import { db } from './db';
 import { onTmdb, resetHttp } from './fakeHttp';
 import { request } from './request';
@@ -24,10 +29,10 @@ const count = (query: Record<string, string>, total: number) =>
     },
   );
 
-const get = async <T>(path: string) => {
+const get = async <T>(path: string, schema?: AnswerSchema<T>) => {
   const response = await request(path);
   return {
-    body: (await response.json()) as T,
+    body: await readAnswer(response, schema),
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };
@@ -38,8 +43,9 @@ describe('GET /discover/landing/:type/counts', () => {
     count({ with_genres: '80' }, 10927);
     count({ with_genres: '18' }, 38400);
 
-    const { body, cacheControl, status } = await get<LandingCounts>(
+    const { body, cacheControl, status } = await get(
       '/discover/landing/genre/counts?slugs=crime,drama,not-a-genre',
+      LandingCountsSchema,
     );
 
     expect(status).toBe(200);
@@ -51,8 +57,9 @@ describe('GET /discover/landing/:type/counts', () => {
   it('keeps a complete counts answer for a week', async () => {
     count({ with_genres: '80' }, 10927);
 
-    const { cacheControl } = await get<LandingCounts>(
+    const { cacheControl } = await get(
       '/discover/landing/genre/counts?slugs=crime',
+      LandingCountsSchema,
     );
 
     expect(cacheControl).toContain('s-maxage=604800');
@@ -61,8 +68,9 @@ describe('GET /discover/landing/:type/counts', () => {
   it('reads slugs case-insensitively and once, for every landing type', async () => {
     count({ with_origin_country: 'GB' }, 7240);
 
-    const { body } = await get<LandingCounts>(
+    const { body } = await get(
       '/discover/landing/country/counts?slugs=GB,gb,Gb',
+      LandingCountsSchema,
     );
 
     expect(body).toEqual({ counts: { gb: 7240 } });
@@ -77,16 +85,18 @@ describe('GET /discover/landing/:type/counts', () => {
       41800,
     );
 
-    const { body } = await get<LandingCounts>(
+    const { body } = await get(
       '/discover/landing/decade/counts?slugs=2010s',
+      LandingCountsSchema,
     );
 
     expect(body).toEqual({ counts: { '2010s': 41800 } });
   });
 
   it('is empty when no slug is a landing', async () => {
-    const { body, status } = await get<LandingCounts>(
+    const { body, status } = await get(
       '/discover/landing/theme/counts?slugs=nope',
+      LandingCountsSchema,
     );
 
     expect([status, body]).toEqual([200, { counts: {} }]);
@@ -95,8 +105,9 @@ describe('GET /discover/landing/:type/counts', () => {
   it('does not clash with the facts route', async () => {
     count({ with_original_language: 'ja' }, 16900);
 
-    const { body } = await get<{ count: number }>(
+    const { body } = await get(
       '/discover/landing/language/ja/facts',
+      LandingFactsSchema,
     );
 
     expect(body.count).toBe(16900);

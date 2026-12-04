@@ -1,8 +1,9 @@
 import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
-import type { ConnectedFrom } from '@tvseri.es/schemas';
+import { ConnectedFromSchema } from '@tvseri.es/schemas';
 import { rotationIndex } from '@tvseri.es/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAnswer } from './answer';
 import { storedRows } from './cacheRows';
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
@@ -25,7 +26,7 @@ const tmdbCalls = () =>
 const read = async (query: string) => {
   const response = await request(`/home/connected?${query}`);
   return {
-    body: response.ok ? ((await response.json()) as ConnectedFrom) : null,
+    body: response.ok ? await readAnswer(response, ConnectedFromSchema) : null,
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };

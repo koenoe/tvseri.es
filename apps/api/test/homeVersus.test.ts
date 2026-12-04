@@ -1,7 +1,12 @@
 import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
-import type { ToyOfTheDay, VersusPair } from '@tvseri.es/schemas';
+import {
+  type ToyOfTheDay,
+  ToyOfTheDaySchema,
+  type VersusPair,
+} from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAnswer } from './answer';
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { request } from './request';
@@ -40,9 +45,27 @@ const details = (id: number) => ({
   number_of_episodes: 26,
   number_of_seasons: 3,
   seasons: [
-    { air_date: '2017-12-01', episode_count: 10, id: 1, season_number: 1 },
-    { air_date: '2019-06-21', episode_count: 8, id: 2, season_number: 2 },
-    { air_date: '2020-06-27', episode_count: 8, id: 3, season_number: 3 },
+    {
+      air_date: '2017-12-01',
+      episode_count: 10,
+      id: 1,
+      name: 'Season 1',
+      season_number: 1,
+    },
+    {
+      air_date: '2019-06-21',
+      episode_count: 8,
+      id: 2,
+      name: 'Season 2',
+      season_number: 2,
+    },
+    {
+      air_date: '2020-06-27',
+      episode_count: 8,
+      id: 3,
+      name: 'Season 3',
+      season_number: 3,
+    },
   ],
   status: 'Ended',
 });
@@ -55,7 +78,7 @@ const tmdbCalls = () =>
 const toyOn = async (date: string) => {
   const response = await request(`/home/toy?date=${date}`);
   return {
-    body: (await response.json()) as ToyOfTheDay,
+    body: await readAnswer(response, ToyOfTheDaySchema),
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };
@@ -134,7 +157,9 @@ describe('Versus, the toy of the day', () => {
     vi.setSystemTime(new Date('2026-11-14T10:00:00Z'));
     const asked = await request('/home/toy?date=2026-11-14&kind=versus');
     expect(asked.status).toBe(200);
-    expect(((await asked.json()) as ToyOfTheDay).toy.kind).toBe('versus');
+    expect((await readAnswer(asked, ToyOfTheDaySchema)).toy.kind).toBe(
+      'versus',
+    );
 
     db.reset();
     // no recommendation shares a genre: no pair

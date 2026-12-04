@@ -1,6 +1,13 @@
 import { NETWORKS } from '@tvseri.es/constants';
+import {
+  type CountryLandingFacts,
+  type LandingFacts,
+  LandingFactsSchema,
+  type NetworkLandingFacts,
+} from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAnswer } from './answer';
 import { onTmdb, resetHttp } from './fakeHttp';
 import { request } from './request';
 
@@ -75,10 +82,11 @@ const genreList = (genres: Array<[number, string]>) =>
     genres: genres.map(([id, name]) => ({ id, name })),
   });
 
-const facts = async (path: string) => {
+/** One landing's facts; `T` names the kind a test reads the fields of */
+const facts = async <T extends LandingFacts = LandingFacts>(path: string) => {
   const response = await request(`/discover/landing/${path}/facts`);
   expect(response.status).toBe(200);
-  return response.json();
+  return (await readAnswer(response, LandingFactsSchema)) as T;
 };
 
 describe('genre facts', () => {
@@ -159,7 +167,7 @@ describe('genre facts', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('max-age=604800');
-    expect(await response.json()).toEqual({
+    expect(await readAnswer(response, LandingFactsSchema)).toEqual({
       alsoWith: [
         { count: 710, id: 18, name: 'Drama', percent: 71, slug: 'drama' },
         { count: 300, id: 9648, name: 'Mystery', percent: 30, slug: 'mystery' },
@@ -435,7 +443,7 @@ describe('network facts', () => {
     count({ 'first_air_date.gte': '2020-01-01', with_networks: '49' }, 151);
     fakeNetworkShows();
 
-    const body = await facts('network/hbo');
+    const body = await facts<NetworkLandingFacts>('network/hbo');
 
     expect(body.bestBy).toEqual({
       kind: 'decades',
@@ -491,7 +499,7 @@ describe('network facts', () => {
     count({ with_genres: '18', with_networks: '49' }, 0);
     fakeNetworkShows();
 
-    const body = await facts('network/hbo');
+    const body = await facts<NetworkLandingFacts>('network/hbo');
 
     expect(body.originals).toMatchObject({ exact: true, found: 2, scanned: 3 });
   });
@@ -508,7 +516,7 @@ describe('network facts', () => {
     count({ with_genres: '35', with_networks: '2552' }, 5);
     count({ with_genres: '80', with_networks: '2552' }, 60);
 
-    const body = await facts('network/apple-tv');
+    const body = await facts<NetworkLandingFacts>('network/apple-tv');
 
     expect(body.bestBy).toEqual({
       kind: 'genres',
@@ -567,7 +575,9 @@ describe('country facts', () => {
     count({ with_networks: '391', with_origin_country: 'DK' }, 80);
     count({ with_networks: '196', with_origin_country: 'DK' }, 40);
 
-    expect((await facts('country/dk')).madeFor).toEqual([]);
+    expect((await facts<CountryLandingFacts>('country/dk')).madeFor).toEqual(
+      [],
+    );
   });
 });
 
@@ -603,7 +613,7 @@ describe('caching and unknown landings', () => {
     resetHttp();
     const response = await request('/discover/landing/language/ja/facts');
 
-    expect(await response.json()).toEqual({
+    expect(await readAnswer(response, LandingFactsSchema)).toEqual({
       count: 16900,
       slug: 'ja',
       type: 'language',

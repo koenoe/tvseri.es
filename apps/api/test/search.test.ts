@@ -1,5 +1,7 @@
+import { SearchResultsSchema } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
+import { readAnswer } from './answer';
 import { onTmdb } from './fakeHttp';
 import { request } from './request';
 
@@ -33,11 +35,7 @@ const person = (
 const search = async (q: string) => {
   const response = await request(`/search?q=${encodeURIComponent(q)}`);
   return {
-    body: (await response.json()) as {
-      best: string | null;
-      people: Array<Record<string, unknown>>;
-      series: Array<{ title: string }>;
-    },
+    body: await readAnswer(response, SearchResultsSchema),
     response,
   };
 };

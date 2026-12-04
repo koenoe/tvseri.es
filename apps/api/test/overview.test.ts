@@ -1,5 +1,7 @@
+import { type Overview, UpdatedSeriesPrefsSchema } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAnswer, readOverview } from './answer';
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
@@ -170,7 +172,7 @@ describe('profile overview', () => {
     db.seed('Lists', [listItem('IN_PROGRESS', 7, 600)]);
     watched(7, range(1, 1, 4));
     const read = async () =>
-      (await (await request('/me/overview', { as: USER_ID })).json()) as {
+      (await readOverview(await request('/me/overview', { as: USER_ID }))) as {
         upNext: Array<{ seriesId: number }>;
         comingUp: Array<Record<string, unknown>>;
       };
@@ -181,7 +183,7 @@ describe('profile overview', () => {
       body: { waitSeason: 2 },
       method: 'PATCH',
     });
-    expect(await waited.json()).toMatchObject({
+    expect(await readAnswer(waited, UpdatedSeriesPrefsSchema)).toMatchObject({
       waitSeason: { season: 2, until: '2026-11-27' },
     });
 
@@ -200,6 +202,48 @@ describe('profile overview', () => {
     );
   });
 
+  it('a wait whose binge day is past Coming up’s 30 days is a Later row, not a ticket', async () => {
+    setup();
+    // 8: S2 airs weekly from Fri Oct 30, two out; all twelve out Fri Jan 15
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(2, 2, '2026-11-06'),
+        next_episode_to_air: episode(2, 3, '2026-11-13'),
+      },
+      id: 8,
+      seasons: [
+        { airDate: '2025-01-01', episodes: 4, finale: true },
+        { airDate: '2026-10-30', episodes: 12, finale: true },
+      ],
+      status: 'Returning Series',
+    });
+    db.seed('Lists', [listItem('IN_PROGRESS', 8, 600)]);
+    watched(8, range(1, 1, 4));
+    await request('/me/series/8/prefs', {
+      as: USER_ID,
+      body: { waitSeason: 2 },
+      method: 'PATCH',
+    });
+
+    const { comingUp, heldLater } = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as Overview;
+
+    expect(heldLater).toEqual([
+      {
+        count: 12,
+        date: '2027-01-15',
+        posterImage: expect.any(String),
+        season: 2,
+        seriesId: 8,
+        since: Date.now(),
+        slug: 'show-8',
+        title: 'Show 8',
+      },
+    ]);
+    expect(comingUp.filter((ticket) => ticket.seriesId === 8)).toEqual([]);
+  });
+
   it("builds every block from the viewer's in-progress shows", async () => {
     setup();
 
@@ -207,7 +251,7 @@ describe('profile overview', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    const overview = (await response.json()) as {
+    const overview = (await readOverview(response)) as {
       upNext: Array<Record<string, unknown>>;
       almostDone: { items: Array<Record<string, unknown>> };
       outNow: Array<Record<string, unknown>>;
@@ -267,9 +311,9 @@ describe('profile overview', () => {
   it('has the tickets of the next 30 days: in progress, watchlist and finished shows', async () => {
     setup();
 
-    const { comingUp } = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as { comingUp: Array<Record<string, unknown>> };
+    const { comingUp } = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as { comingUp: Array<Record<string, unknown>> };
 
     expect(
       comingUp.map((ticket) => [ticket.seriesId, ticket.kind, ticket.daysToGo]),
@@ -309,9 +353,9 @@ describe('profile overview', () => {
     watched(7, range(1, 1, 2));
     resetRequests();
 
-    const { comingUp } = (await (
-      await request('/me/overview?region=NL', { as: USER_ID })
-    ).json()) as { comingUp: Array<Record<string, unknown>> };
+    const { comingUp } = (await readOverview(
+      await request('/me/overview?region=NL', { as: USER_ID }),
+    )) as { comingUp: Array<Record<string, unknown>> };
 
     expect(comingUp).toEqual([
       expect.objectContaining({
@@ -367,7 +411,9 @@ describe('profile overview', () => {
     );
     const view = async () =>
       (
-        (await (await request('/me/overview', { as: USER_ID })).json()) as {
+        (await readOverview(
+          await request('/me/overview', { as: USER_ID }),
+        )) as {
           comingUp: Array<Record<string, unknown>>;
         }
       ).comingUp;
@@ -423,9 +469,9 @@ describe('profile overview', () => {
     ]);
     watched(7, range(1, 1, 4));
 
-    const { comingUp } = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as { comingUp: Array<Record<string, unknown>> };
+    const { comingUp } = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as { comingUp: Array<Record<string, unknown>> };
 
     // both on Nov 13: by show
     const bySeries = [...comingUp].sort(
@@ -451,9 +497,9 @@ describe('profile overview', () => {
   it('leaves a hidden show out of every block', async () => {
     setup();
 
-    const overview = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as Record<string, Array<{ seriesId: number }>>;
+    const overview = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as Record<string, Array<{ seriesId: number }>>;
 
     for (const block of [
       'upNext',
@@ -470,7 +516,9 @@ describe('profile overview', () => {
     setup();
     const tickets = async () =>
       (
-        (await (await request('/me/overview', { as: USER_ID })).json()) as {
+        (await readOverview(
+          await request('/me/overview', { as: USER_ID }),
+        )) as {
           comingUp: Array<{ seriesId: number }>;
         }
       ).comingUp.map((ticket) => ticket.seriesId);
@@ -503,9 +551,9 @@ describe('profile overview', () => {
     });
     db.seed('Lists', [listItem('WATCHLIST', 7, 100)]);
 
-    const overview = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as { comingUp: unknown[]; datedLater: boolean };
+    const overview = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as { comingUp: unknown[]; datedLater: boolean };
 
     expect(overview.comingUp).toEqual([]);
     expect(overview.datedLater).toBe(true);
@@ -535,9 +583,9 @@ describe('profile overview', () => {
     ]);
     watched(8, range(1, 1, 8));
 
-    const overview = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as { datedLater: boolean };
+    const overview = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as { datedLater: boolean };
 
     expect(overview.datedLater).toBe(false);
   });
@@ -555,9 +603,9 @@ describe('profile overview', () => {
       ids.map((id, index) => listItem('IN_PROGRESS', id, 10_000 - index)),
     );
 
-    const { paused, upNext } = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as {
+    const { paused, upNext } = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as {
       paused: Array<Record<string, unknown>>;
       upNext: Array<Record<string, unknown>>;
     };
@@ -594,9 +642,9 @@ describe('profile overview', () => {
       ).length;
 
     resetRequests();
-    const cold = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as { paused: Array<Record<string, unknown>> };
+    const cold = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as { paused: Array<Record<string, unknown>> };
     expect(staleFacts()).toBe(10);
     expect(cold.paused).toHaveLength(10);
 
@@ -625,9 +673,9 @@ describe('profile overview', () => {
     db.seed('Lists', [listItem('IN_PROGRESS', 7, 250)]);
     watched(7, range(1, 1, 8), '2026-07-01T20:00:00Z');
 
-    const { paused } = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as { paused: Array<Record<string, unknown>> };
+    const { paused } = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as { paused: Array<Record<string, unknown>> };
 
     expect(paused.map((item) => item.seriesId)).toEqual([3]);
   });
@@ -637,7 +685,7 @@ describe('profile overview', () => {
 
     const response = await request('/me/overview', { as: USER_ID });
 
-    expect(await response.json()).toEqual({
+    expect(await readOverview(response)).toEqual({
       almostDone: { closest: null, items: [] },
       catchingUp: [],
       comingUp: [],
@@ -659,12 +707,12 @@ describe('Up next only (Home: ?view=up-next)', () => {
   it('answers Up next as the full overview does, and leaves the other blocks out', async () => {
     setup();
 
-    const full = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as { upNext: unknown[] };
-    const upNext = (await (
-      await request('/me/overview?view=up-next', { as: USER_ID })
-    ).json()) as Record<string, unknown>;
+    const full = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as { upNext: unknown[] };
+    const upNext = (await readOverview(
+      await request('/me/overview?view=up-next', { as: USER_ID }),
+    )) as Record<string, unknown>;
 
     expect(upNext.upNext).toEqual(full.upNext);
     expect(upNext).toMatchObject({
@@ -701,9 +749,9 @@ describe('Up next only (Home: ?view=up-next)', () => {
     await request('/me/overview?view=up-next', { as: USER_ID });
     resetRequests();
 
-    const again = (await (
-      await request('/me/overview?view=up-next', { as: USER_ID })
-    ).json()) as { upNext: Array<Record<string, unknown>> };
+    const again = (await readOverview(
+      await request('/me/overview?view=up-next', { as: USER_ID }),
+    )) as { upNext: Array<Record<string, unknown>> };
 
     expect(again.upNext[0]).toMatchObject({ episodeTitle: 'Episode 3' });
     expect(

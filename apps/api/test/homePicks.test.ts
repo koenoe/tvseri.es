@@ -1,5 +1,7 @@
-import type { BecauseYouWatched, MoreGenre } from '@tvseri.es/schemas';
+import { BecauseYouWatchedSchema, MoreGenreSchema } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
+
+import { type AnswerSchema, readAnswer } from './answer';
 
 import { db } from './db';
 import { onTmdb, requestedUrls, resetRequests } from './fakeHttp';
@@ -24,10 +26,10 @@ const tv = (id: number, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-const get = async <T>(path: string) => {
+const get = async <T>(path: string, schema?: AnswerSchema<T>) => {
   const response = await request(path, { as: USER_ID });
   return {
-    body: (await response.json()) as T,
+    body: await readAnswer(response, schema),
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };
@@ -69,8 +71,9 @@ describe('GET /me/home/because-you-watched', () => {
   it('is about a favourite, minus the library and the show itself, with reasons', async () => {
     setup();
 
-    const { body, cacheControl } = await get<BecauseYouWatched>(
+    const { body, cacheControl } = await get(
       '/me/home/because-you-watched?date=2026-11-12',
+      BecauseYouWatchedSchema,
     );
 
     expect(body.source).toMatchObject({
@@ -103,7 +106,7 @@ describe('GET /me/home/because-you-watched', () => {
     seedUser();
 
     expect(
-      (await get<BecauseYouWatched>('/me/home/because-you-watched')).body,
+      (await get('/me/home/because-you-watched', BecauseYouWatchedSchema)).body,
     ).toEqual({
       items: [],
       source: null,
@@ -129,8 +132,9 @@ describe('GET /me/home/if-you-liked', () => {
       recommendations: { results: [tv(8)] },
     });
 
-    const { body } = await get<BecauseYouWatched>(
+    const { body } = await get(
       '/me/home/if-you-liked?date=2026-11-12',
+      BecauseYouWatchedSchema,
     );
 
     expect(body.source).toMatchObject({
@@ -175,7 +179,7 @@ describe('GET /me/home/more-genre', () => {
       { query: { with_genres: '10765' } },
     );
 
-    const { body } = await get<MoreGenre>('/me/home/more-genre');
+    const { body } = await get('/me/home/more-genre', MoreGenreSchema);
 
     expect(body.genre).toEqual({ id: 10765, name: 'Sci-Fi & Fantasy' });
     expect(body.share).toEqual({ matching: 2, sampled: 3 });
@@ -184,7 +188,7 @@ describe('GET /me/home/more-genre', () => {
     // The genre list and the genre's discover page are the same for
     // everyone: the next view asks TMDB nothing
     resetRequests();
-    const again = await get<MoreGenre>('/me/home/more-genre');
+    const again = await get('/me/home/more-genre', MoreGenreSchema);
     expect(again.body).toEqual(body);
     expect(requestedUrls()).toHaveLength(0);
   });
@@ -208,7 +212,7 @@ describe('GET /me/home/more-genre', () => {
     });
     onTmdb('/tv/61/images', { logos: [] });
 
-    const { body } = await get<MoreGenre>('/me/home/more-genre');
+    const { body } = await get('/me/home/more-genre', MoreGenreSchema);
 
     const [withLogo, without] = body.items;
     expect(withLogo?.titleTreatmentImage).toContain('/logo60.png');
@@ -218,7 +222,7 @@ describe('GET /me/home/more-genre', () => {
   it('is empty for an empty watchlist', async () => {
     seedUser();
 
-    expect((await get<MoreGenre>('/me/home/more-genre')).body).toEqual({
+    expect((await get('/me/home/more-genre', MoreGenreSchema)).body).toEqual({
       genre: null,
       items: [],
       share: { matching: 0, sampled: 0 },

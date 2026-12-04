@@ -6,6 +6,7 @@ import {
   MAX_SEASON_NUMBER,
   parseEpisodeCode,
 } from './episode-code';
+import { readonlyArray, readonlyObject } from './readonly';
 
 /**
  * An episode code, normalised to `S02E05` (accepts `s2e5`, `S002E005`), so
@@ -34,53 +35,68 @@ export type PausedChoice = v.InferOutput<typeof PausedChoiceSchema>;
  * import or sync can't move it; kept after the stop ends, so read it only
  * while `isStopped`.
  */
-export type StoppedAt = Readonly<{
-  code: EpisodeCode;
+const StoppedAtSchema = readonlyObject({
   /** epoch ms */
-  at: number;
-}>;
+  at: v.number(),
+  code: EpisodeCodeSchema,
+});
+
+export type StoppedAt = v.InferOutput<typeof StoppedAtSchema>;
 
 /**
  * Wait for the full season: one season held out of everything that says
  * "watch this now" until all of it is out (`waitingSeason`)
  */
-export type WaitSeason = Readonly<{
-  season: number;
-  /** The binge day when it was chosen (`YYYY-MM-DD`), null when not dated: "Moved from Dec 18" */
-  until: string | null;
+const WaitSeasonSchema = readonlyObject({
   /** When it was chosen (epoch ms): a later watch of the season ends it */
-  at: number;
-}>;
+  at: v.number(),
+  season: v.number(),
+  /** The binge day when it was chosen (`YYYY-MM-DD`), null when not dated: "Moved from Dec 18" */
+  until: v.nullable(v.string()),
+});
+
+export type WaitSeason = v.InferOutput<typeof WaitSeasonSchema>;
+
+const seriesPrefsEntries = {
+  /** When the first-tracking prompt was answered (epoch ms) */
+  firstTrackingAnsweredAt: v.nullable(v.number()),
+  /** "Never for this show" on "Mark the N before it too?" */
+  neverAskBefore: v.boolean(),
+  paused: v.nullable(PausedChoiceSchema),
+  /** When Keep/Stop was chosen (epoch ms) */
+  pausedAt: v.nullable(v.number()),
+  /** Skipped episodes: not watched, left out of Next up; sorted */
+  skipped: readonlyArray(EpisodeCodeSchema),
+  /** Where the last stop was (`StoppedAt`); outlives the stop, so read it only while `isStopped` */
+  stoppedAt: v.nullable(StoppedAtSchema),
+  /** Wait for the full season, as stored: it outlives its season, so read it through `waitingSeason` */
+  waitSeason: v.nullable(WaitSeasonSchema),
+};
 
 /** A user's prefs for one show (`GET /me/series/:id/prefs`) */
-export type SeriesPrefs = Readonly<{
-  /** Skipped episodes: not watched, left out of Next up; sorted */
-  skipped: ReadonlyArray<EpisodeCode>;
-  /** When the first-tracking prompt was answered (epoch ms) */
-  firstTrackingAnsweredAt: number | null;
-  /** "Never for this show" on "Mark the N before it too?" */
-  neverAskBefore: boolean;
-  paused: PausedChoice | null;
-  /** When Keep/Stop was chosen (epoch ms) */
-  pausedAt: number | null;
-  /** Where the last stop was (`StoppedAt`); outlives the stop, so read it only while `isStopped` */
-  stoppedAt: StoppedAt | null;
-  /** Wait for the full season, as stored: it outlives its season, so read it through `waitingSeason` */
-  waitSeason: WaitSeason | null;
-}>;
+export const SeriesPrefsSchema = readonlyObject(seriesPrefsEntries);
+
+export type SeriesPrefs = v.InferOutput<typeof SeriesPrefsSchema>;
 
 /**
  * `PATCH /me/series/:id/prefs`: the prefs as stored; `firstStop` on the
  * member's first stop ever, so its toast says once who sees Stopped
  */
-export type UpdatedSeriesPrefs = SeriesPrefs & Readonly<{ firstStop?: true }>;
+export const UpdatedSeriesPrefsSchema = readonlyObject({
+  ...seriesPrefsEntries,
+  firstStop: v.optional(v.literal(true)),
+});
+
+export type UpdatedSeriesPrefs = v.InferOutput<typeof UpdatedSeriesPrefsSchema>;
 
 /** List status and prefs in one read (`GET /me/series/:id/status`) */
-export type SeriesStatus = Readonly<{
-  isFavorited: boolean;
-  isWatchlisted: boolean;
-  prefs: SeriesPrefs;
-}>;
+export const SeriesStatusSchema = readonlyObject({
+  isFavorited: v.boolean(),
+  isWatchlisted: v.boolean(),
+  prefs: SeriesPrefsSchema,
+});
+
+export type SeriesStatus = v.InferOutput<typeof SeriesStatusSchema>;
 
 const EpisodeCodesSchema = v.pipe(
   v.array(EpisodeCodeSchema),

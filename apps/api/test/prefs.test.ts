@@ -1,8 +1,14 @@
+import {
+  SeriesPrefsSchema,
+  SeriesStatusSchema,
+  UpdatedSeriesPrefsSchema,
+} from '@tvseri.es/schemas';
 import type { SQSEvent } from 'aws-lambda';
 import { describe, expect, it } from 'vitest';
 
 import { handler as scrobbleHandler } from '@/lambdas/scrobble';
 import { setCacheItem } from '@/lib/db/cache';
+import { readAnswer } from './answer';
 import { db } from './db';
 import { onTmdb, requestedUrls } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
@@ -31,7 +37,7 @@ const patch = (body: unknown) =>
 const prefs = async () => {
   const response = await request(`/me/series/${SHOW}/prefs`, { as: USER_ID });
   expect(response.status).toBe(200);
-  return response.json();
+  return readAnswer(response, SeriesPrefsSchema);
 };
 
 /** The TMDB reads of the show's seasons (their `append_to_response`) */
@@ -67,7 +73,7 @@ describe('per-show prefs', () => {
     setup();
     const skipped = await patch({ skip: ['S2E3', 'S02E02'] });
     expect(skipped.status).toBe(200);
-    expect(await skipped.json()).toMatchObject({
+    expect(await readAnswer(skipped, UpdatedSeriesPrefsSchema)).toMatchObject({
       skipped: ['S02E02', 'S02E03'],
     });
     expect(await prefs()).toMatchObject({ skipped: ['S02E02', 'S02E03'] });
@@ -90,7 +96,7 @@ describe('per-show prefs', () => {
       skip: ['S01E03', 'S01E04', 'S03E01', 'S00E02', 'S00E03'],
     });
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
+    expect(await readAnswer(response, UpdatedSeriesPrefsSchema)).toMatchObject({
       skipped: ['S00E02', 'S01E03'],
     });
   });
@@ -183,7 +189,7 @@ describe('per-show prefs', () => {
     setup();
     const response = await patch({ skip: ['S09E01'] });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(EMPTY);
+    expect(await readAnswer(response, UpdatedSeriesPrefsSchema)).toEqual(EMPTY);
     expect(
       db.dump('Lists').filter((item) => String(item.sk).startsWith('PREF#')),
     ).toEqual([]);
@@ -222,7 +228,7 @@ describe('per-show prefs', () => {
       method: 'PATCH',
     });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(EMPTY);
+    expect(await readAnswer(response, UpdatedSeriesPrefsSchema)).toEqual(EMPTY);
   });
 
   it('records the first-tracking answer, "never ask before" and Paused', async () => {
@@ -386,7 +392,7 @@ describe('per-show prefs', () => {
       as: USER_ID,
     });
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(await response.json()).toEqual({
+    expect(await readAnswer(response, SeriesStatusSchema)).toEqual({
       isFavorited: true,
       isWatchlisted: false,
       prefs: { ...EMPTY, skipped: ['S01E01'] },
@@ -426,9 +432,12 @@ describe('per-show prefs', () => {
       .filter((item) => String(item.sk).startsWith('LIST#'));
 
     const before = Date.now();
-    const stopped = (await (await patch({ paused: 'stop' })).json()) as {
+    const stopped = (await readAnswer(
+      await patch({ paused: 'stop' }),
+      UpdatedSeriesPrefsSchema,
+    )) as {
       paused: string;
-      skipped: string[];
+      skipped: ReadonlyArray<string>;
       stoppedAt: { at: number; code: string };
     };
     // where: the last regular episode watched; when: the press
@@ -448,7 +457,12 @@ describe('per-show prefs', () => {
     ]);
 
     // Watching again is Keep; the place stays for a stop at the same spot
-    expect(await (await patch({ paused: 'keep' })).json()).toMatchObject({
+    expect(
+      await readAnswer(
+        await patch({ paused: 'keep' }),
+        UpdatedSeriesPrefsSchema,
+      ),
+    ).toMatchObject({
       paused: 'keep',
       skipped: ['S01E03'],
       stoppedAt: stopped.stoppedAt,
@@ -465,17 +479,28 @@ describe('per-show prefs', () => {
   it('a stop at the same place keeps its date; a new place is dated anew', async () => {
     setup();
     seedWatched(USER_ID, SHOW, [[1, 1]]);
-    const first = (await (await patch({ paused: 'stop' })).json()) as {
+    const first = (await readAnswer(
+      await patch({ paused: 'stop' }),
+      UpdatedSeriesPrefsSchema,
+    )) as {
       stoppedAt: { at: number; code: string };
     };
     await patch({ paused: null });
     await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(await (await patch({ paused: 'stop' })).json()).toMatchObject({
+    expect(
+      await readAnswer(
+        await patch({ paused: 'stop' }),
+        UpdatedSeriesPrefsSchema,
+      ),
+    ).toMatchObject({
       stoppedAt: first.stoppedAt,
     });
 
     await markEpisode({ episode: 2, show: SHOW });
-    const moved = (await (await patch({ paused: 'stop' })).json()) as {
+    const moved = (await readAnswer(
+      await patch({ paused: 'stop' }),
+      UpdatedSeriesPrefsSchema,
+    )) as {
       stoppedAt: { at: number; code: string };
     };
     expect(moved.stoppedAt.code).toBe('S01E02');
@@ -485,7 +510,12 @@ describe('per-show prefs', () => {
   it('a stop with nothing regular watched has no place', async () => {
     setup();
     seedWatched(USER_ID, SHOW, [[0, 1]]);
-    expect(await (await patch({ paused: 'stop' })).json()).toMatchObject({
+    expect(
+      await readAnswer(
+        await patch({ paused: 'stop' }),
+        UpdatedSeriesPrefsSchema,
+      ),
+    ).toMatchObject({
       paused: 'stop',
       stoppedAt: null,
     });
@@ -494,17 +524,28 @@ describe('per-show prefs', () => {
   it('a stop says once per account that members see it', async () => {
     setup();
     seedWatched(USER_ID, SHOW, [[1, 1]]);
-    expect(await (await patch({ paused: 'stop' })).json()).toMatchObject({
+    expect(
+      await readAnswer(
+        await patch({ paused: 'stop' }),
+        UpdatedSeriesPrefsSchema,
+      ),
+    ).toMatchObject({
       firstStop: true,
     });
     await patch({ paused: null });
-    expect(await (await patch({ paused: 'stop' })).json()).not.toHaveProperty(
-      'firstStop',
-    );
+    expect(
+      await readAnswer(
+        await patch({ paused: 'stop' }),
+        UpdatedSeriesPrefsSchema,
+      ),
+    ).not.toHaveProperty('firstStop');
     // and only a stop: Keep never says it
-    expect(await (await patch({ paused: 'keep' })).json()).not.toHaveProperty(
-      'firstStop',
-    );
+    expect(
+      await readAnswer(
+        await patch({ paused: 'keep' }),
+        UpdatedSeriesPrefsSchema,
+      ),
+    ).not.toHaveProperty('firstStop');
   });
 
   it('a hide stored before Stopped reads as a stop', async () => {
@@ -713,7 +754,10 @@ describe('Wait for the full season', () => {
     const before = Date.now();
     const response = await waitPatch({ waitSeason: 2 });
     expect(response.status).toBe(200);
-    const { waitSeason } = (await response.json()) as {
+    const { waitSeason } = (await readAnswer(
+      response,
+      UpdatedSeriesPrefsSchema,
+    )) as {
       waitSeason: { season: number; until: string | null; at: number };
     };
     expect(waitSeason).toMatchObject({ season: 2, until: '2026-12-18' });
@@ -722,7 +766,7 @@ describe('Wait for the full season', () => {
     const status = await request(`/me/series/${WEEKLY}/status`, {
       as: USER_ID,
     });
-    expect(await status.json()).toMatchObject({
+    expect(await readAnswer(status, SeriesStatusSchema)).toMatchObject({
       prefs: { waitSeason: { season: 2, until: '2026-12-18' } },
     });
   });
@@ -730,7 +774,7 @@ describe('Wait for the full season', () => {
   it('keeps no date while TMDB doesn’t say the last listed episode ends the season', async () => {
     weekly({ finale: false });
     const response = await waitPatch({ waitSeason: 2 });
-    expect(await response.json()).toMatchObject({
+    expect(await readAnswer(response, UpdatedSeriesPrefsSchema)).toMatchObject({
       waitSeason: { season: 2, until: null },
     });
   });
@@ -739,13 +783,20 @@ describe('Wait for the full season', () => {
     weekly();
     await waitPatch({ waitSeason: 2 });
     const response = await waitPatch({ waitSeason: null });
-    expect(await response.json()).toMatchObject({ waitSeason: null });
+    expect(await readAnswer(response, UpdatedSeriesPrefsSchema)).toMatchObject({
+      waitSeason: null,
+    });
   });
 
   it('a stop ends the wait in the same write (a stopped show waits for nothing)', async () => {
     weekly();
     await waitPatch({ waitSeason: 2 });
-    expect(await (await waitPatch({ paused: 'stop' })).json()).toMatchObject({
+    expect(
+      await readAnswer(
+        await waitPatch({ paused: 'stop' }),
+        UpdatedSeriesPrefsSchema,
+      ),
+    ).toMatchObject({
       paused: 'stop',
       waitSeason: null,
     });

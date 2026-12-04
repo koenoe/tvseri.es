@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readOverview } from './answer';
 import { db } from './db';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
@@ -142,14 +143,15 @@ describe('waiting for', () => {
     const overview = await request('/me/overview', { as: USER_ID });
     expect(overview.status).toBe(200);
     expect(overview.headers.get('cache-control')).toBe('private, no-store');
-    return ((await overview.json()) as { waitingFor: unknown }).waitingFor;
+    return ((await readOverview(overview)) as { waitingFor: unknown })
+      .waitingFor;
   };
 
   it('is left out of Up next only (Home)', async () => {
     setup();
-    const upNext = (await (
-      await request('/me/overview?view=up-next', { as: USER_ID })
-    ).json()) as Record<string, unknown>;
+    const upNext = (await readOverview(
+      await request('/me/overview?view=up-next', { as: USER_ID }),
+    )) as Record<string, unknown>;
     expect(upNext).not.toHaveProperty('waitingFor');
   });
 
@@ -239,9 +241,9 @@ describe('waiting for', () => {
 
   it('hands a return within 30 days to Coming up instead, with when you finished it', async () => {
     setup();
-    const overview = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as {
+    const overview = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as {
       comingUp: ReadonlyArray<{ finishedAt?: number; seriesId: number }>;
     };
 
@@ -253,9 +255,9 @@ describe('waiting for', () => {
 
   it('keeps a returning show’s premiere or finale on its Coming up ticket', async () => {
     setup();
-    const overview = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as {
+    const overview = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as {
       comingUp: ReadonlyArray<{ kind: string; seriesId: number }>;
     };
     const kindOf = (id: number) =>
@@ -282,9 +284,9 @@ describe('waiting for', () => {
     });
     db.seed('Lists', [listItem(USER_ID, 'WATCHED', 8, OCT_30)]);
 
-    const overview = (await (
-      await request('/me/overview', { as: USER_ID })
-    ).json()) as {
+    const overview = (await readOverview(
+      await request('/me/overview', { as: USER_ID }),
+    )) as {
       comingUp: ReadonlyArray<{ seriesId: number }>;
     };
 

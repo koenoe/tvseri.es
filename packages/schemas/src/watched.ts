@@ -2,6 +2,7 @@ import * as v from 'valibot';
 
 import { MAX_SEASON_NUMBER } from './episode-code';
 import { PositiveIdSchema } from './positive-id';
+import { readonlyArray, readonlyObject } from './readonly';
 import { WatchProviderBodySchema } from './watch-provider';
 import { ImportIdSchema, isSyncTag, WatchSourceSchema } from './watch-source';
 
@@ -110,12 +111,14 @@ export type WatchedItem = Readonly<v.InferOutput<typeof WatchedItemSchema>>;
  * the source's nearest newer watch outside it is, for a month it never
  * touched (HS States 5); the diary reads on to the older ones itself.
  */
-export type HistoryPage = Readonly<{
-  items: ReadonlyArray<WatchedItem>;
-  nextCursor: string | null;
+export const HistoryPageSchema = readonlyObject({
+  items: readonlyArray(v.pipe(WatchedItemSchema, v.readonly())),
   /** `watchedAt` of the oldest watch from the source after `end_date`; null: none */
-  newer?: number | null;
-}>;
+  newer: v.optional(v.nullable(v.number())),
+  nextCursor: v.nullable(v.string()),
+});
+
+export type HistoryPage = v.InferOutput<typeof HistoryPageSchema>;
 
 /**
  * Body of the mark-watched routes (season, show). Without

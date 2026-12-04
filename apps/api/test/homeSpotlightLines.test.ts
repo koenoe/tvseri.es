@@ -1,6 +1,7 @@
-import type { SpotlightLines } from '@tvseri.es/schemas';
+import { SpotlightLinesSchema } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
+import { readAnswer } from './answer';
 import { db } from './db';
 import { onGet, onTmdb } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
@@ -31,7 +32,7 @@ const tv = (id: number, name: string) => ({
 const get = async (path: string, as = USER_ID) => {
   const response = await request(path, { as });
   return {
-    body: (await response.json()) as SpotlightLines,
+    body: await readAnswer(response, SpotlightLinesSchema),
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };

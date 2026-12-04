@@ -1,11 +1,12 @@
 import { HOME_MOMENTS_VERSION, WHERE_SET_PLACES } from '@tvseri.es/constants';
-import type { Toy, ToyOfTheDay } from '@tvseri.es/schemas';
+import { type Toy, ToyOfTheDaySchema } from '@tvseri.es/schemas';
 import { toyKindOfDay } from '@tvseri.es/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runWithDeadline } from '@/lib/deadline';
 import { fetchToyOfTheDay } from '@/lib/home/toy';
 
+import { readAnswer } from './answer';
 import { storedRows } from './cacheRows';
 import { db } from './db';
 import { onTmdb, requestedUrls } from './fakeHttp';
@@ -41,7 +42,7 @@ const toy = async (date: string) => {
   db.reset();
   const response = await request(`/home/toy?date=${date}`);
   return {
-    body: (await response.json()) as ToyOfTheDay,
+    body: await readAnswer(response, ToyOfTheDaySchema),
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };
@@ -318,7 +319,9 @@ describe('fall-through and ?kind=', () => {
     db.reset();
     const response = await request(`/home/toy?date=${DAY}&kind=where-set`);
     expect(response.status).toBe(200);
-    expect(((await response.json()) as ToyOfTheDay).toy.kind).toBe('where-set');
+    expect((await readAnswer(response, ToyOfTheDaySchema)).toy.kind).toBe(
+      'where-set',
+    );
 
     unlinked();
     vi.spyOn(console, 'warn').mockImplementation(() => {});

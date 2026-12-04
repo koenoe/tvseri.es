@@ -1,5 +1,7 @@
+import { OverviewSchema } from '@tvseri.es/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAnswer } from './answer';
 import { requestedUrls } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import { episodes, seedLibrary, seedWatched, tmdbEpisode } from './library';
@@ -52,7 +54,7 @@ describe("GET /user/:id/overview: a profile owner's overview (visitor page)", ()
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(await response.json()).toEqual({
+    expect(await readAnswer(response, OverviewSchema)).toEqual({
       almostDone: { closest: null, items: [] },
       catchingUp: [],
       comingUp: [],
@@ -79,12 +81,14 @@ describe("GET /user/:id/overview: a profile owner's overview (visitor page)", ()
   it('gives the same Up next as /me/overview on your own profile', async () => {
     setup();
 
-    const own = (await (
-      await overviewOf(OTHER_USER_ID, OTHER_USER_ID)
-    ).json()) as { upNext: unknown };
-    const me = (await (
-      await request('/me/overview', { as: OTHER_USER_ID })
-    ).json()) as { upNext: unknown; comingUp: unknown[] };
+    const own = await readAnswer(
+      await overviewOf(OTHER_USER_ID, OTHER_USER_ID),
+      OverviewSchema,
+    );
+    const me = await readAnswer(
+      await request('/me/overview', { as: OTHER_USER_ID }),
+      OverviewSchema,
+    );
 
     expect(own.upNext).toEqual(me.upNext);
     expect(me.comingUp).not.toHaveLength(0);

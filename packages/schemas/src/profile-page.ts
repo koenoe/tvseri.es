@@ -3,6 +3,7 @@
 import * as v from 'valibot';
 
 import type { ListItem } from './list';
+import { readonlyArray, readonlyObject } from './readonly';
 
 /** A ticket's stub: a premiere leads, then a finale, else an episode */
 export const TicketKindSchema = v.picklist([
@@ -22,16 +23,14 @@ export const TicketReleaseSchema = v.nullable(
 
 /** Where to watch in the viewer's country, when known */
 export const TicketProviderSchema = v.nullable(
-  v.object({ logoImage: v.string(), name: v.string() }),
+  readonlyObject({ logoImage: v.string(), name: v.string() }),
 );
 
-/** One finished show that is coming back (Coming up's Later and No date yet rows) */
+/**
+ * One finished show that is coming back (Coming up's Later and No date yet
+ * rows). A plain object: the calendar's Waiting for row spreads its entries.
+ */
 export const WaitingForItemSchema = v.object({
-  /**
-   * `dated` only: YYYY-MM-DD, the days to it, its episode number and what
-   * it is to its season (a show finished mid-season waits for an episode or
-   * the finale, not for a season)
-   */
   daysToGo: v.optional(v.number()),
   /** When the viewer finished it (ms): the start of the 4px wait line */
   finishedAt: v.optional(v.number()),
@@ -42,6 +41,11 @@ export const WaitingForItemSchema = v.object({
    * without a date ("S03 · 8 episodes listed"); absent when nothing is listed
    */
   listedEpisodes: v.optional(v.number()),
+  /**
+   * `dated` only: YYYY-MM-DD, the days to it, its episode number and what
+   * it is to its season (a show finished mid-season waits for an episode or
+   * the finale, not for a season)
+   */
   nextDate: v.optional(v.string()),
   nextEpisode: v.optional(v.number()),
   nextKind: v.optional(TicketKindSchema),
@@ -60,10 +64,12 @@ export type WaitingForItem = Readonly<
 >;
 
 /** The full overview's finished shows that are coming back */
-export type WaitingFor = Readonly<{
+const WaitingForSchema = readonlyObject({
   /** Dated first (soonest), then renewed by when each is probably back (`byExpectedReturn`) */
-  items: ReadonlyArray<WaitingForItem>;
-}>;
+  items: readonlyArray(v.pipe(WaitingForItemSchema, v.readonly())),
+});
+
+export type WaitingFor = v.InferOutput<typeof WaitingForSchema>;
 
 export type TasteLevel =
   | 'very-low'
@@ -274,185 +280,169 @@ export type LedgerDetail = Readonly<{
 }>;
 
 /** Up next / Continue watching: one in-progress show and its next episode */
-export type UpNextItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  season: number;
-  episode: number;
-  /** `S05E05` */
-  code: string;
-  /** Only the first few items carry these (one TMDB season call each) */
-  episodeTitle?: string;
+const UpNextItemSchema = readonlyObject({
   /** YYYY-MM-DD */
-  airDate?: string;
-  /** The episode is the latest one to air: "Latest episode" */
-  isLatest: boolean;
-  /** "1 of 8 watched · 1 to watch" */
-  seasonWatched: number;
-  seasonTotal: number;
+  airDate: v.optional(v.string()),
+  /**
+   * The season was waited for in full and came out in full this day
+   * (`YYYY-MM-DD`): "All 10 out today" that day. Absent otherwise, and from
+   * older answers.
+   */
+  allOutOn: v.optional(v.string()),
+  /**
+   * This season and the later ones that are all out by the one rule
+   * (`allOutOf`), so a client says "Season finale" after a mark without the
+   * facts. Absent from older answers: no finale then.
+   */
+  allOutSeasons: v.optional(readonlyArray(v.number())),
+  /**
+   * The next episode's season airs weekly: its size and the day all of it
+   * is out ("7 of 10 out · all out Dec 18"; null: not dated yet). Absent
+   * otherwise, and from older answers.
+   */
+  binge: v.optional(
+    readonlyObject({ count: v.number(), date: v.nullable(v.string()) }),
+  ),
+  /** `S05E05` */
+  code: v.string(),
+  episode: v.number(),
+  /** Only the first few items carry these (one TMDB season call each) */
+  episodeTitle: v.optional(v.string()),
   /**
    * The season's first episode number; absent means 1. TMDB numbers some
    * shows on across seasons (Naruto Shippuden S2 = E33…E53).
    */
-  firstEpisodeNumber?: number;
-  toWatch: number;
+  firstEpisodeNumber: v.optional(v.number()),
+  /** The episode is the latest one to air: "Latest episode" */
+  isLatest: v.boolean(),
+  lastWatchedAt: v.nullable(v.number()),
+  /** `S02E01` */
+  lastWatchedCode: v.nullable(v.string()),
+  nextSeasonTba: v.boolean(),
+  /** The next episode still to air: "Next Sun Nov 15", else "Next season TBA" when `nextSeasonTba` */
+  nextToAir: v.nullable(
+    readonlyObject({
+      airDate: v.string(),
+      episode: v.number(),
+      season: v.number(),
+    }),
+  ),
+  posterImage: v.string(),
+  /**
+   * The next episode's minutes, and what the season has left ("4 left · 3h
+   * 50m"): each episode's own runtime summed, by the show page's rule
+   * (`minutesFor` in `@tvseri.es/utils`); null when unknown
+   */
+  runtime: v.nullable(v.number()),
+  season: v.number(),
   /**
    * The season's aired episodes watched or skipped: the line's fill (done
    * counts skips). Optional: the web (Vercel) and the API (Lambda) go live
    * apart in one deploy, so the new web can read an answer without it;
    * nothing caches it longer (`/me/overview` is private, no-store).
    */
-  seasonDone?: number;
-  /**
-   * The next episode's minutes, and what the season has left ("4 left · 3h
-   * 50m"): each episode's own runtime summed, by the show page's rule
-   * (`minutesFor` in `@tvseri.es/utils`); null when unknown
-   */
-  runtime: number | null;
-  timeLeftMinutes: number | null;
+  seasonDone: v.optional(v.number()),
+  /** The next episode is the season's last and all aired: "Season finale" */
+  seasonFinale: v.boolean(),
   /**
    * The season's minutes per episode (index = episode − 1, gaps filled by
    * the same rule, 0 unknown), so a client can sum the time left again
    * after a mark. Absent from older answers.
    */
-  seasonRuntimes?: ReadonlyArray<number>;
-  /** The next episode is the season's last and all aired: "Season finale" */
-  seasonFinale: boolean;
-  /**
-   * This season and the later ones that are all out by the one rule
-   * (`allOutOf`), so a client says "Season finale" after a mark without the
-   * facts. Absent from older answers: no finale then.
-   */
-  allOutSeasons?: ReadonlyArray<number>;
-  /**
-   * The next episode's season airs weekly: its size and the day all of it
-   * is out ("7 of 10 out · all out Dec 18"; null: not dated yet). Absent
-   * otherwise, and from older answers.
-   */
-  binge?: Readonly<{ count: number; date: string | null }>;
-  /**
-   * The season was waited for in full and came out in full this day
-   * (`YYYY-MM-DD`): "All 10 out today" that day. Absent otherwise, and from
-   * older answers.
-   */
-  allOutOn?: string;
-  /** The next episode still to air: "Next Sun Nov 15", else "Next season TBA" when `nextSeasonTba` */
-  nextToAir: Readonly<{
-    season: number;
-    episode: number;
-    airDate: string;
-  }> | null;
-  nextSeasonTba: boolean;
-  lastWatchedAt: number | null;
-  /** `S02E01` */
-  lastWatchedCode: string | null;
-}>;
+  seasonRuntimes: v.optional(readonlyArray(v.number())),
+  seasonTotal: v.number(),
+  /** "1 of 8 watched · 1 to watch" */
+  seasonWatched: v.number(),
+  seriesId: v.number(),
+  slug: v.string(),
+  timeLeftMinutes: v.nullable(v.number()),
+  title: v.string(),
+  toWatch: v.number(),
+});
+
+export type UpNextItem = v.InferOutput<typeof UpNextItemSchema>;
 
 /** A season one or two aired episodes from its end ("Almost done") */
-export type AlmostDoneItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  season: number;
-  /** 1 or 2 */
-  toGo: number;
+const AlmostDoneItemSchema = readonlyObject({
   /** The next to watch */
-  code: string;
-  /** Episodes in the season (regular, all aired) */
-  seasonTotal: number;
+  code: v.string(),
   /**
    * The season's first episode number; absent means 1. TMDB numbers some
    * shows on across seasons (Naruto Shippuden S2 = E33…E53).
    */
-  firstEpisodeNumber?: number;
-  /** The season's episode numbers still to watch, wherever they sit (`toGo` of them) */
-  unwatchedEpisodes: ReadonlyArray<number>;
+  firstEpisodeNumber: v.optional(v.number()),
+  posterImage: v.string(),
+  season: v.number(),
+  /** Episodes in the season (regular, all aired) */
+  seasonTotal: v.number(),
+  seriesId: v.number(),
+  slug: v.string(),
   /** "52m to finish the season" */
-  timeLeftMinutes: number | null;
-}>;
+  timeLeftMinutes: v.nullable(v.number()),
+  title: v.string(),
+  /** 1 or 2 */
+  toGo: v.number(),
+  /** The season's episode numbers still to watch, wherever they sit (`toGo` of them) */
+  unwatchedEpisodes: readonlyArray(v.number()),
+});
+
+export type AlmostDoneItem = v.InferOutput<typeof AlmostDoneItemSchema>;
 
 /** An Out now row: a new episode, or a whole season that just finished airing */
-export type OutNowItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  kind: 'episode' | 'season-complete';
-  season: number;
-  /** `episode` rows */
-  episode?: number;
-  code?: string;
-  /** `season-complete` rows: how many are unwatched */
-  episodes?: number;
+const OutNowItemSchema = readonlyObject({
   /** YYYY-MM-DD: when the episode, or the season's last episode, aired */
-  airDate: string;
-  runtimeMinutes: number | null;
+  airDate: v.string(),
   /** A season cut short: the show was cancelled ("Season 2 complete · cancelled") */
-  cancelled?: true;
-}>;
+  cancelled: v.optional(v.literal(true)),
+  code: v.optional(v.string()),
+  /** `episode` rows */
+  episode: v.optional(v.number()),
+  /** `season-complete` rows: how many are unwatched */
+  episodes: v.optional(v.number()),
+  kind: v.picklist(['episode', 'season-complete']),
+  posterImage: v.string(),
+  runtimeMinutes: v.nullable(v.number()),
+  season: v.number(),
+  seriesId: v.number(),
+  slug: v.string(),
+  title: v.string(),
+});
+
+export type OutNowItem = v.InferOutput<typeof OutNowItemSchema>;
 
 /** "S06 premieres Sun Nov 15" under a Catching up show */
-export type PremiereRunway = Readonly<{
-  season: number;
-  date: string;
+const PremiereRunwaySchema = readonlyObject({
+  date: v.string(),
   /** Negative-free: 0 on the day. `out` = the season has premiered already */
-  daysToGo: number;
-  state: 'upcoming' | 'out';
-}>;
+  daysToGo: v.number(),
+  season: v.number(),
+  state: v.picklist(['upcoming', 'out']),
+});
+
+export type PremiereRunway = v.InferOutput<typeof PremiereRunwaySchema>;
 
 /** Several aired episodes waiting for one show */
-export type CatchingUpItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  waiting: number;
-  runtimeMinutes: number | null;
-  /** The waiting episodes in order, at most 8 */
-  episodes: ReadonlyArray<string>;
+const CatchingUpItemSchema = readonlyObject({
   /** Each of `episodes`' own minutes (`episodeMinutes`), 0 when unknown: a chip's "2h 52m left" */
-  episodeRuntimes: ReadonlyArray<number>;
+  episodeRuntimes: readonlyArray(v.number()),
+  /** The waiting episodes in order, at most 8 */
+  episodes: readonlyArray(v.string()),
   /** Next up: the first of them */
-  nextUp: string;
-  runtime: number | null;
-  runway: PremiereRunway | null;
-}>;
+  nextUp: v.string(),
+  posterImage: v.string(),
+  runtime: v.nullable(v.number()),
+  runtimeMinutes: v.nullable(v.number()),
+  runway: v.nullable(PremiereRunwaySchema),
+  seriesId: v.number(),
+  slug: v.string(),
+  title: v.string(),
+  waiting: v.number(),
+});
 
-/** A ticket in Coming up (the next 30 days) */
-export type ComingUpItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  date: string;
-  daysToGo: number;
-  season: number;
-  episode: number;
-  kind: v.InferOutput<typeof TicketKindSchema>;
-  release: v.InferOutput<typeof TicketReleaseSchema>;
-  onWatchlist: boolean;
-  provider: v.InferOutput<typeof TicketProviderSchema>;
-  /** A finished show's return: when the viewer finished it (ms), for "Back after 9 months" */
-  finishedAt?: number;
-  /**
-   * The day the ticket's season is all out (`bingeDayOf`), for every member:
-   * "Weekly until Dec 29" on its tickets, "All 10 out" on the one that day.
-   * Absent while that day isn't dated (or the season read failed), and from
-   * older answers.
-   */
-  allOut?: AllOutDay;
-  /**
-   * Waiting for the full season: this is the season's one ticket, the day
-   * all of it is out (the Waiting tag; its size is `allOut`'s)
-   */
-  waiting?: TicketWaiting;
-}>;
+export type CatchingUpItem = v.InferOutput<typeof CatchingUpItemSchema>;
 
 /** A weekly season's binge day as a ticket carries it (`bingeDayOf`, dated) */
-export const AllOutDaySchema = v.object({
+export const AllOutDaySchema = readonlyObject({
   /** The season's size: "All 10 out" */
   count: v.number(),
   /** `YYYY-MM-DD` */
@@ -461,73 +451,117 @@ export const AllOutDaySchema = v.object({
   parts: v.optional(v.number()),
 });
 
-export type AllOutDay = Readonly<v.InferOutput<typeof AllOutDaySchema>>;
+export type AllOutDay = v.InferOutput<typeof AllOutDaySchema>;
 
 /** A waiting ticket's facts (Coming up, the calendar's binge day) */
-export type TicketWaiting = Readonly<{
+const TicketWaitingSchema = readonlyObject({
   /** The binge day it was chosen with, when TMDB moved it (`YYYY-MM-DD`) */
-  movedFrom?: string;
-}>;
+  movedFrom: v.optional(v.string()),
+});
+
+/** A ticket in Coming up (the next 30 days) */
+const ComingUpItemSchema = readonlyObject({
+  /**
+   * The day the ticket's season is all out (`bingeDayOf`), for every member:
+   * "Weekly until Dec 29" on its tickets, "All 10 out" on the one that day.
+   * Absent while that day isn't dated (or the season read failed), and from
+   * older answers.
+   */
+  allOut: v.optional(AllOutDaySchema),
+  date: v.string(),
+  daysToGo: v.number(),
+  episode: v.number(),
+  /** A finished show's return: when the viewer finished it (ms), for "Back after 9 months" */
+  finishedAt: v.optional(v.number()),
+  kind: TicketKindSchema,
+  onWatchlist: v.boolean(),
+  posterImage: v.string(),
+  provider: TicketProviderSchema,
+  release: TicketReleaseSchema,
+  season: v.number(),
+  seriesId: v.number(),
+  slug: v.string(),
+  title: v.string(),
+  /**
+   * Waiting for the full season: this is the season's one ticket, the day
+   * all of it is out (the Waiting tag; its size is `allOut`'s)
+   */
+  waiting: v.optional(TicketWaitingSchema),
+});
+
+export type ComingUpItem = v.InferOutput<typeof ComingUpItemSchema>;
 
 /**
  * A season waited for whose binge day is past Coming up's 30 days: a Later
  * row, placed by date among the finished shows' returns (a wait with no
  * binge day yet has none)
  */
-export type HeldLaterItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  season: number;
-  /** The binge day (`YYYY-MM-DD`) */
-  date: string;
+const HeldLaterItemSchema = readonlyObject({
   /** The season's size, "all 8 out"; null without its episodes */
-  count: number | null;
-  /** The season's premiere while it is still to come (`YYYY-MM-DD`): "Starts Jan 15" */
-  starts?: string;
+  count: v.nullable(v.number()),
+  /** The binge day (`YYYY-MM-DD`) */
+  date: v.string(),
+  posterImage: v.string(),
+  season: v.number(),
+  seriesId: v.number(),
   /** When the wait was chosen (ms): where the row's line starts */
-  since: number;
-}>;
+  since: v.number(),
+  slug: v.string(),
+  /** The season's premiere while it is still to come (`YYYY-MM-DD`): "Starts Jan 15" */
+  starts: v.optional(v.string()),
+  title: v.string(),
+});
+
+export type HeldLaterItem = v.InferOutput<typeof HeldLaterItemSchema>;
 
 /** In-progress shows not watched for over 3 months: "Still watching?" */
-export type PausedItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  lastWatchedAt: number;
-  lastWatchedCode: string;
-}>;
+const PausedItemSchema = readonlyObject({
+  lastWatchedAt: v.number(),
+  lastWatchedCode: v.string(),
+  posterImage: v.string(),
+  seriesId: v.number(),
+  slug: v.string(),
+  title: v.string(),
+});
+
+export type PausedItem = v.InferOutput<typeof PausedItemSchema>;
 
 /** `GET /me/overview`: every tracker and calendar block of the profile page */
-export type Overview = Readonly<{
-  /** Most recently watched first; the first is the sidebar's Up next tile */
-  upNext: ReadonlyArray<UpNextItem>;
-  almostDone: Readonly<{
-    items: ReadonlyArray<AlmostDoneItem>;
+export const OverviewSchema = readonlyObject({
+  almostDone: readonlyObject({
     /** The show closest to its season's end, for "Closest is X, 4 episodes to go" (null when none) */
-    closest: Readonly<{ seriesId: number; title: string; toGo: number }> | null;
-  }>;
-  /** Newest first */
-  outNow: ReadonlyArray<OutNowItem>;
-  catchingUp: ReadonlyArray<CatchingUpItem>;
+    closest: v.nullable(
+      readonlyObject({
+        seriesId: v.number(),
+        title: v.string(),
+        toGo: v.number(),
+      }),
+    ),
+    items: readonlyArray(AlmostDoneItemSchema),
+  }),
+  catchingUp: readonlyArray(CatchingUpItemSchema),
   /** Soonest first; the first also answers "Next: The Rings of Power, Wed Nov 11" for an empty Out now */
-  comingUp: ReadonlyArray<ComingUpItem>;
+  comingUp: readonlyArray(ComingUpItemSchema),
   /**
    * A show Coming up follows has a date past its 30 days: the calendar has
    * more than Coming up shows. Not in `?view=up-next`.
    */
-  datedLater?: boolean;
+  datedLater: v.optional(v.boolean()),
+  /** Seasons waited for whose binge day is past Coming up's 30 days. Not in `?view=up-next`. */
+  heldLater: v.optional(readonlyArray(HeldLaterItemSchema)),
+  /** Newest first */
+  outNow: readonlyArray(OutNowItemSchema),
   /** Most recently watched first */
-  paused: ReadonlyArray<PausedItem>;
+  paused: readonlyArray(PausedItemSchema),
+  /** Most recently watched first; the first is the sidebar's Up next tile */
+  upNext: readonlyArray(UpNextItemSchema),
   /**
    * The finished shows coming back more than 30 days out or undated
    * (computed once per profile view); a show with a season waited for is in
    * `heldLater` or a ticket instead, or nowhere while its binge day isn't
    * dated. Not in `?view=up-next`.
    */
-  waitingFor?: WaitingFor;
-  /** Seasons waited for whose binge day is past Coming up's 30 days. Not in `?view=up-next`. */
-  heldLater?: ReadonlyArray<HeldLaterItem>;
-}>;
+  waitingFor: v.optional(WaitingForSchema),
+});
+
+export type Overview = v.InferOutput<typeof OverviewSchema>;

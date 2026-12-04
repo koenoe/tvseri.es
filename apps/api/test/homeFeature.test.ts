@@ -1,8 +1,13 @@
 import { LambdaClient } from '@aws-sdk/client-lambda';
 import { HOME_MOMENTS_VERSION } from '@tvseri.es/constants';
-import type { Feature, FeatureOfTheDay } from '@tvseri.es/schemas';
+import {
+  type Feature,
+  type FeatureOfTheDay,
+  FeatureOfTheDaySchema,
+} from '@tvseri.es/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAnswer } from './answer';
 import { db } from './db';
 import { onTmdb, setUpstreamConditions } from './fakeHttp';
 import { request } from './request';
@@ -142,7 +147,7 @@ const feature = async (date: string) => {
   day(date);
   const response = await request(`/home/feature?date=${date}`);
   return {
-    body: (await response.json()) as FeatureOfTheDay,
+    body: await readAnswer(response, FeatureOfTheDaySchema),
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };
@@ -271,7 +276,7 @@ describe('GET /home/feature', () => {
     const response = await request(
       '/home/feature?date=2026-11-12&kind=did-you-know',
     );
-    const { feature } = (await response.json()) as FeatureOfTheDay;
+    const { feature } = await readAnswer(response, FeatureOfTheDaySchema);
     const facts = feature.kind === 'did-you-know' ? feature.facts : [];
 
     expect(facts.length).toBeGreaterThan(0);
@@ -328,9 +333,9 @@ describe('?kind= (the dev preview)', () => {
         `/home/feature?date=2026-11-12&kind=${kind}`,
       );
       expect(response.status).toBe(200);
-      expect(((await response.json()) as FeatureOfTheDay).feature.kind).toBe(
-        kind,
-      );
+      expect(
+        (await readAnswer(response, FeatureOfTheDaySchema)).feature.kind,
+      ).toBe(kind);
     }
     expect(
       (await request('/home/feature?date=2026-11-12&kind=countdown')).status,
@@ -352,7 +357,7 @@ describe('the feature right after midnight while TMDB is down', () => {
     expect(response.headers.get('cache-control')).toBe(
       'public, max-age=0, s-maxage=30',
     );
-    expect(((await response.json()) as FeatureOfTheDay).date).toBe(
+    expect((await readAnswer(response, FeatureOfTheDaySchema)).date).toBe(
       '2026-11-12',
     );
   });
@@ -365,7 +370,7 @@ describe('the backdrop’s colour on the cards drawn on their backdrop', () => {
       '/home/feature?date=2026-11-12&kind=did-you-know',
     );
     return {
-      feature: ((await response.json()) as FeatureOfTheDay).feature,
+      feature: (await readAnswer(response, FeatureOfTheDaySchema)).feature,
       status: response.status,
     };
   };

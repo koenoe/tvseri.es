@@ -1,7 +1,12 @@
 import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
-import { PLEX_PROVIDER_NAME, WATCH_SOURCES } from '@tvseri.es/schemas';
+import {
+  HistoryPageSchema,
+  PLEX_PROVIDER_NAME,
+  WATCH_SOURCES,
+} from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
+import { readAnswer } from './answer';
 import { db } from './db';
 import { measureReads } from './readUnits';
 import { request } from './request';
@@ -79,7 +84,8 @@ type Page = Readonly<{ items: ReadonlyArray<Row>; nextCursor: string | null }>;
 const history = async (query: string, as = USER_ID) => {
   const response = await request(`/user/${USER_ID}/watched?${query}`, { as });
   expect(response.status).toBe(200);
-  return (await response.json()) as Page & Readonly<Record<string, unknown>>;
+  return (await readAnswer(response, HistoryPageSchema)) as Page &
+    Readonly<Record<string, unknown>>;
 };
 
 const sourcesByEpisode = (items: ReadonlyArray<Row>) =>

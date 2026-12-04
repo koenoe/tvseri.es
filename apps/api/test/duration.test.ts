@@ -1,13 +1,14 @@
 import { BatchGetItemCommand } from '@aws-sdk/client-dynamodb';
-import type {
-  DurationPage,
-  DurationTiles,
-  WhereToStart,
+import {
+  DurationPageSchema,
+  DurationTilesSchema,
+  WhereToStartSchema,
 } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { preferredImagesPk } from '@/lib/db/preferredImages/keys';
 
+import { type AnswerSchema, readAnswer } from './answer';
 import { freshHoursLeft, storedRows } from './cacheRows';
 import { db } from './db';
 import { onTmdb, requestedUrls } from './fakeHttp';
@@ -64,10 +65,10 @@ const ids = (...list: number[]) => ({
   total_results: 50,
 });
 
-const get = async <T>(path: string) => {
+const get = async <T>(path: string, schema?: AnswerSchema<T>) => {
   const response = await request(path);
   return {
-    body: (await response.json()) as T,
+    body: await readAnswer(response, schema),
     cacheControl: response.headers.get('cache-control'),
     status: response.status,
   };
@@ -96,7 +97,7 @@ describe('consumers: GET /duration', () => {
     show(3, { seasons: [10], status: 'Returning Series' }); // one season
     show(4, { seasons: [10, 10] });
 
-    const { body, cacheControl } = await get<DurationTiles>('/duration');
+    const { body, cacheControl } = await get('/duration', DurationTilesSchema);
 
     expect(body.tiles.map((t) => [t.bucket, t.count, t.exact])).toEqual([
       ['under-6-hours', 1104, true],
@@ -139,7 +140,7 @@ describe('consumers: GET /duration', () => {
       }
     }
 
-    const { body } = await get<DurationPage>('/duration/one-weekend');
+    const { body } = await get('/duration/one-weekend', DurationPageSchema);
 
     // pages 1 to 3 hold 24 that fit: the first 20, page 4 is never read
     expect(body.items).toHaveLength(20);
@@ -149,7 +150,8 @@ describe('consumers: GET /duration', () => {
     expect(body.items.every((s) => (s.totalMinutes ?? 0) <= 600)).toBe(true);
     expect([body.page, body.nextPage]).toEqual([1, null]);
     expect(
-      (await get<DurationPage>('/duration/one-weekend?page=2')).body.items,
+      (await get('/duration/one-weekend?page=2', DurationPageSchema)).body
+        .items,
     ).toEqual([]);
   });
 
@@ -175,10 +177,10 @@ describe('consumers: GET /duration', () => {
     );
     show(1, { seasons: [10, 10] });
 
-    const { body } = await get<DurationPage>('/duration/one-season');
+    const { body } = await get('/duration/one-season', DurationPageSchema);
     expect(body.items.map((s) => s.id)).toEqual([305]);
 
-    const tiles = await get<DurationTiles>('/duration');
+    const tiles = await get('/duration', DurationTilesSchema);
     const listed = Object.fromEntries(
       tiles.body.tiles.map((tile) => [tile.bucket, tile.listed]),
     );
@@ -200,7 +202,7 @@ describe('consumers: GET /duration', () => {
     show(3, { minutes: 90, seasons: [8] }); // too long
     show(4, { seasons: [10, 10] });
 
-    const { body } = await get<DurationTiles>('/duration');
+    const { body } = await get('/duration', DurationTilesSchema);
 
     expect(body.tiles[0]?.bucket).toBe('under-6-hours');
     // the query's own order (popularity), not the better liked first
@@ -219,7 +221,10 @@ describe('duration answers with a show TMDB failed on', () => {
     show(1, { minutes: 50, seasons: [5] });
     onTmdb('/tv/2', { status_message: 'boom' }, { status: 500 });
 
-    const { cacheControl, status } = await get<DurationTiles>('/duration');
+    const { cacheControl, status } = await get(
+      '/duration',
+      DurationTilesSchema,
+    );
 
     expect(status).toBe(200);
     expect(cacheControl).toBe(PARTIAL);
@@ -231,7 +236,7 @@ describe('duration answers with a show TMDB failed on', () => {
     show(1, { minutes: 50, seasons: [5] });
     onTmdb('/tv/2', { status_message: 'boom' }, { status: 500 });
 
-    const page = await get<DurationPage>('/duration/under-6-hours');
+    const page = await get('/duration/under-6-hours', DurationPageSchema);
 
     expect(page.status).toBe(200);
     expect(page.body.items.map((s) => s.id)).toEqual([1]);
@@ -249,7 +254,7 @@ describe('duration answers with a show TMDB failed on', () => {
     );
     show(1, { minutes: 50, seasons: [5] });
 
-    const page = await get<DurationPage>('/duration/under-6-hours');
+    const page = await get('/duration/under-6-hours', DurationPageSchema);
 
     expect(page.cacheControl).toContain('s-maxage=604800');
     expect(hoursLeft(':list:')).toBeGreaterThan(23);
@@ -265,8 +270,9 @@ describe('consumers: GET /duration/where-to-start', () => {
     show(3, { minutes: 50, seasons: [13, 13, 13, 13, 13], votes: 5000 });
     show(4, { minutes: 50, seasons: [13, 13, 13, 13, 13], votes: 9000 });
 
-    const { body } = await get<WhereToStart>(
+    const { body } = await get(
       '/duration/where-to-start?genre=crime',
+      WhereToStartSchema,
     );
 
     expect(body.genre).toBe('crime');
@@ -294,8 +300,12 @@ describe('consumers: GET /duration/where-to-start', () => {
     onTmdb('/discover/tv', ids(), { query: { with_genres: '99' } });
 
     expect(
-      (await get<WhereToStart>('/duration/where-to-start?genre=documentary'))
-        .body.picks,
+      (
+        await get(
+          '/duration/where-to-start?genre=documentary',
+          WhereToStartSchema,
+        )
+      ).body.picks,
     ).toEqual([]);
     expect((await get('/duration/where-to-start?genre=x')).status).toBe(400);
     expect((await get('/duration/where-to-start')).status).toBe(400);
@@ -309,8 +319,9 @@ describe('consumers: GET /duration/where-to-start', () => {
     show(2, { minutes: 50, seasons: [10] });
     show(3, { minutes: 50, seasons: [13, 13, 13, 13, 13], votes: 5000 });
 
-    const { body } = await get<WhereToStart>(
+    const { body } = await get(
       '/duration/where-to-start?theme=dystopia',
+      WhereToStartSchema,
     );
 
     expect(body.theme).toBe('dystopia');
@@ -332,8 +343,9 @@ describe('consumers: GET /duration/where-to-start', () => {
     });
     show(3, { minutes: 50, seasons: [13, 13, 13, 13, 13], votes: 5000 });
 
-    const { body } = await get<WhereToStart>(
+    const { body } = await get(
       '/duration/where-to-start?theme=medical-dramas',
+      WhereToStartSchema,
     );
 
     expect(body.picks.map((p) => p.show.id)).toEqual([3]);
@@ -343,8 +355,9 @@ describe('consumers: GET /duration/where-to-start', () => {
     onTmdb('/discover/tv', ids(4), { query: { with_keywords: '315058' } });
     show(4, { minutes: 50, seasons: [13, 13, 13, 13, 13], votes: 9000 });
 
-    const { body } = await get<WhereToStart>(
+    const { body } = await get(
       '/duration/where-to-start?genre=horror',
+      WhereToStartSchema,
     );
 
     expect(body.genre).toBe('horror');
@@ -366,8 +379,9 @@ describe('consumers: GET /duration/where-to-start', () => {
     show(3, { minutes: 50, seasons: [10], votes: 300 }); // 500 min: a weekend
     show(4, { minutes: 50, seasons: [13, 13, 13, 13, 13], votes: 5000 });
 
-    const { body, cacheControl } = await get<WhereToStart>(
+    const { body, cacheControl } = await get(
       '/duration/where-to-start?country=kr',
+      WhereToStartSchema,
     );
 
     expect(cacheControl).toContain('s-maxage=604800');
@@ -397,8 +411,9 @@ describe('consumers: GET /duration/where-to-start', () => {
     show(1, { minutes: 50, seasons: [10, 10, 10, 10, 10], votes: 9000 });
     show(2, { minutes: 50, seasons: [10, 10, 10, 10, 10], votes: 5000 });
 
-    const { body } = await get<WhereToStart>(
+    const { body } = await get(
       '/duration/where-to-start?country=gb',
+      WhereToStartSchema,
     );
 
     expect(body.picks.map((p) => [p.kind, p.show.id, p.why])).toEqual([
@@ -433,8 +448,9 @@ describe('consumers: GET /duration/where-to-start', () => {
     ).toEqual([]);
 
     show(2, { minutes: 50, seasons: [10] });
-    const { body, status } = await get<WhereToStart>(
+    const { body, status } = await get(
       '/duration/where-to-start?theme=dystopia',
+      WhereToStartSchema,
     );
     expect(status).toBe(200);
     expect(body.picks.map((p) => p.show.id)).toEqual([1, 2, 3]);
@@ -490,10 +506,10 @@ describe("duration shows: the admin's backdrop, else TMDB's", () => {
     onTmdb('/discover/tv', ids(1, 2), { query: { with_type: '2' } });
     show(1, { minutes: 50, seasons: [6] });
     show(2, { minutes: 60, seasons: [4] });
-    await get<DurationPage>('/duration/under-6-hours');
+    await get('/duration/under-6-hours', DurationPageSchema);
     pick(1);
 
-    const page = await get<DurationPage>('/duration/under-6-hours');
+    const page = await get('/duration/under-6-hours', DurationPageSchema);
 
     const byId = Object.fromEntries(
       page.body.items.map((s) => [s.id, s.backdropImage]),
@@ -514,8 +530,9 @@ describe("duration shows: the admin's backdrop, else TMDB's", () => {
     pick(1);
     pick(3);
 
-    const { body } = await get<WhereToStart>(
+    const { body } = await get(
       '/duration/where-to-start?genre=crime',
+      WhereToStartSchema,
     );
 
     expect(body.picks.map((p) => [p.show.id, p.show.backdropImage])).toEqual([
@@ -540,11 +557,11 @@ describe("duration shows: the admin's backdrop, else TMDB's", () => {
     show(2, { seasons: [10, 10, 10, 10, 10] });
     show(3, { seasons: [10], status: 'Returning Series' });
     show(4, { seasons: [10, 10] });
-    await get<DurationTiles>('/duration');
+    await get('/duration', DurationTilesSchema);
     pick(1);
     db.calls.length = 0;
 
-    const { body } = await get<DurationTiles>('/duration');
+    const { body } = await get('/duration', DurationTilesSchema);
 
     expect(body.tiles[0]?.preview[0]?.backdropImage).toContain('/picked1.jpg');
     expect(pickReads()).toHaveLength(1);

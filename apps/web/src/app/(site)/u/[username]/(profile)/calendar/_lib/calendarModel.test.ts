@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCalendar,
   type CalendarData,
+  type CalendarModel,
   calendarCounts,
   datedMonths,
   dayLabel,
@@ -157,41 +158,42 @@ describe('the calendar grid', () => {
   });
 });
 
+// Tulsa King S4 held: E08 Fri Dec 4 behind Silo's premiere, E09 Dec 11
+// alone, all ten out Fri Dec 18 (every ticket of the season names that day)
+const tulsa: CalendarShow = {
+  ...show(5, 'Tulsa King'),
+  waiting: { season: 4 },
+};
+const held = (number: number, extra = {}) => ({
+  allOut: { count: 10, date: '2026-12-18' },
+  episodes: [episode(number)],
+  kind: 'episode' as const,
+  release: 'weekly' as const,
+  season: 4,
+  seriesId: 5,
+  ...extra,
+});
+const WAITING: CalendarData = {
+  days: [
+    {
+      date: '2026-12-04',
+      daysToGo: 2,
+      tickets: [DATA.days[2]!.tickets[0]!, held(8)],
+    },
+    { date: '2026-12-11', daysToGo: 9, tickets: [held(9)] },
+    {
+      date: '2026-12-18',
+      daysToGo: 16,
+      tickets: [held(10, { kind: 'season-finale' })],
+    },
+  ],
+  from: '2026-12-01',
+  shows: [show(2, 'Silo'), tulsa],
+  to: '2027-11-30',
+  today: '2026-12-02',
+};
+
 describe('a season the owner waits for in full', () => {
-  // Tulsa King S4 held: E08 Fri Dec 4 behind Silo's premiere, E09 Dec 11
-  // alone, all ten out Fri Dec 18 (every ticket of the season names that day)
-  const tulsa: CalendarShow = {
-    ...show(5, 'Tulsa King'),
-    waiting: { season: 4 },
-  };
-  const held = (number: number, extra = {}) => ({
-    allOut: { count: 10, date: '2026-12-18' },
-    episodes: [episode(number)],
-    kind: 'episode' as const,
-    release: 'weekly' as const,
-    season: 4,
-    seriesId: 5,
-    ...extra,
-  });
-  const WAITING: CalendarData = {
-    days: [
-      {
-        date: '2026-12-04',
-        daysToGo: 2,
-        tickets: [held(8), DATA.days[2]!.tickets[0]!],
-      },
-      { date: '2026-12-11', daysToGo: 9, tickets: [held(9)] },
-      {
-        date: '2026-12-18',
-        daysToGo: 16,
-        tickets: [held(10, { kind: 'season-finale' })],
-      },
-    ],
-    from: '2026-12-01',
-    shows: [show(2, 'Silo'), tulsa],
-    to: '2027-11-30',
-    today: '2026-12-02',
-  };
   const calendar = buildCalendar(WAITING);
 
   it('draws its drip held, behind any show that isn’t, without a mark', () => {
@@ -346,6 +348,227 @@ describe('the calendar in numbers', () => {
     expect(datedMonths(DATA)).toEqual([
       { month: '2026-11', shows: 1 },
       { month: '2026-12', shows: 4 },
+    ]);
+  });
+});
+
+/** What a viewer sees of each day: its shows in order (grey ones marked), the stack and the dots */
+const seen = (calendar: CalendarModel) =>
+  calendar.dated.map((iso) => {
+    const day = calendar.days.get(iso);
+    return {
+      behind: day?.behind,
+      behindHeld: day?.behindHeld,
+      date: iso,
+      label: dayLabel(calendar, iso, null),
+      lead: day?.lead.title,
+      leadHeld: day?.leadHeld,
+      mark: day?.mark,
+      marks: day?.marks,
+      summary: day && daySummary(day),
+      tickets: day?.tickets.map(({ held, show, ticket }) =>
+        held
+          ? `${show.title} S${ticket.season} held`
+          : `${show.title} S${ticket.season}`,
+      ),
+    };
+  });
+
+/**
+ * A held premiere behind a plain episode; a held stand-in (no all-out
+ * day) behind a finale; the binge day in colour. In the order the API
+ * answered before it said what is held: premieres, finales, the rest,
+ * by title.
+ */
+const MIXED: CalendarData = {
+  days: [
+    {
+      date: '2027-01-08',
+      daysToGo: 3,
+      tickets: [
+        {
+          episodes: [episode(1)],
+          kind: 'season-premiere',
+          release: 'weekly',
+          season: 2,
+          seriesId: 1,
+        },
+        {
+          episodes: [episode(4)],
+          kind: 'episode',
+          release: 'weekly',
+          season: 5,
+          seriesId: 2,
+        },
+      ],
+    },
+    {
+      date: '2027-01-15',
+      daysToGo: 10,
+      tickets: [
+        {
+          episodes: [episode(8)],
+          kind: 'season-finale',
+          release: 'weekly',
+          season: 5,
+          seriesId: 2,
+        },
+        {
+          allOut: { count: 2, date: '2027-01-15' },
+          episodes: [episode(2)],
+          kind: 'episode',
+          release: 'weekly',
+          season: 2,
+          seriesId: 1,
+        },
+        {
+          episodes: [episode(2)],
+          kind: 'episode',
+          release: null,
+          season: 3,
+          seriesId: 3,
+        },
+      ],
+    },
+  ],
+  from: '2027-01-01',
+  shows: [
+    { ...show(1, 'Andor'), waiting: { season: 2 } },
+    show(2, 'Bosch'),
+    { ...show(3, 'Cobra Kai'), waiting: { season: 3 } },
+  ],
+  to: '2027-12-31',
+  today: '2027-01-05',
+};
+
+describe('the days a viewer sees', () => {
+  it('draws the API’s days in its order', () => {
+    expect(seen(buildCalendar(DATA))).toEqual([
+      {
+        behind: [],
+        behindHeld: [],
+        date: '2026-11-20',
+        label: 'Friday November 20, 1 series: The Gilded Age',
+        lead: 'The Gilded Age',
+        leadHeld: false,
+        mark: null,
+        marks: [null],
+        summary: '1 series',
+        tickets: ['The Gilded Age S4'],
+      },
+      {
+        behind: [],
+        behindHeld: [],
+        date: '2026-11-25',
+        label: 'Wednesday November 25, 1 series · 2 episodes: The Gilded Age',
+        lead: 'The Gilded Age',
+        leadHeld: false,
+        mark: null,
+        marks: [null],
+        summary: '1 series · 2 episodes',
+        tickets: ['The Gilded Age S4'],
+      },
+      {
+        behind: ['/p/3.jpg', '/p/1.jpg'],
+        behindHeld: [false, false],
+        date: '2026-12-04',
+        label:
+          'Friday December 4, 3 series · 4 episodes · 2 premieres: Silo, Slow Horses, The Gilded Age',
+        lead: 'Silo',
+        leadHeld: false,
+        mark: 'premiere',
+        marks: ['premiere', 'premiere', null],
+        summary: '3 series · 4 episodes · 2 premieres',
+        tickets: ['Silo S3', 'Slow Horses S6', 'The Gilded Age S4'],
+      },
+      {
+        behind: [],
+        behindHeld: [],
+        date: '2026-12-15',
+        label:
+          'Tuesday December 15, 1 series · 6 episodes · 1 premiere: Shōgun',
+        lead: 'Shōgun',
+        leadHeld: false,
+        mark: 'premiere',
+        marks: ['premiere'],
+        summary: '1 series · 6 episodes · 1 premiere',
+        tickets: ['Shōgun S2'],
+      },
+    ]);
+  });
+
+  it('puts the held drip behind the shows that aren’t held', () => {
+    expect(seen(buildCalendar(WAITING))).toEqual([
+      {
+        behind: ['/p/5.jpg'],
+        behindHeld: [true],
+        date: '2026-12-04',
+        label:
+          'Friday December 4, 2 series · 1 premiere: Silo, Tulsa King, waiting for the full season',
+        lead: 'Silo',
+        leadHeld: false,
+        mark: 'premiere',
+        marks: ['premiere', 'held'],
+        summary: '2 series · 1 premiere',
+        tickets: ['Silo S3', 'Tulsa King S4 held'],
+      },
+      {
+        behind: [],
+        behindHeld: [],
+        date: '2026-12-11',
+        label:
+          'Friday December 11, 1 series: Tulsa King, waiting for the full season',
+        lead: 'Tulsa King',
+        leadHeld: true,
+        mark: null,
+        marks: ['held'],
+        summary: '1 series',
+        tickets: ['Tulsa King S4 held'],
+      },
+      {
+        behind: [],
+        behindHeld: [],
+        date: '2026-12-18',
+        label:
+          'Friday December 18, 1 series · 1 finale · all of Tulsa King S4 out: Tulsa King',
+        lead: 'Tulsa King',
+        leadHeld: false,
+        mark: 'finale',
+        marks: ['finale'],
+        summary: '1 series · 1 finale · all of Tulsa King S4 out',
+        tickets: ['Tulsa King S4'],
+      },
+    ]);
+  });
+
+  it('puts a held premiere behind a plain episode, and a held stand-in behind a finale', () => {
+    expect(seen(buildCalendar(MIXED))).toEqual([
+      {
+        behind: ['/p/1.jpg'],
+        behindHeld: [true],
+        date: '2027-01-08',
+        label:
+          'Friday January 8, 2 series · 1 premiere: Bosch, Andor, waiting for the full season',
+        lead: 'Bosch',
+        leadHeld: false,
+        mark: null,
+        marks: [null, 'held'],
+        summary: '2 series · 1 premiere',
+        tickets: ['Bosch S5', 'Andor S2 held'],
+      },
+      {
+        behind: ['/p/1.jpg', '/p/3.jpg'],
+        behindHeld: [false, true],
+        date: '2027-01-15',
+        label:
+          'Friday January 15, 3 series · 1 finale · all of Andor S2 out: Bosch, Andor, Cobra Kai, waiting for the full season',
+        lead: 'Bosch',
+        leadHeld: false,
+        mark: 'finale',
+        marks: ['finale', null, 'held'],
+        summary: '3 series · 1 finale · all of Andor S2 out',
+        tickets: ['Bosch S5', 'Andor S2', 'Cobra Kai S3 held'],
+      },
     ]);
   });
 });

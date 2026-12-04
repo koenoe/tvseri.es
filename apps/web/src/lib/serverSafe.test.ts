@@ -40,6 +40,10 @@ const VALUE_SPECIFIER =
 const USE_CLIENT =
   /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/;
 
+/** A comment in an import's braces could otherwise end the match early */
+const withoutComments = (text: string) =>
+  text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+
 function resolveFile(from: string, specifier: string): string | null {
   const base = specifier.startsWith('@/')
     ? path.join(SRC, specifier.slice(2))
@@ -75,7 +79,9 @@ function clientReasons(entry: string): ReadonlyArray<string> {
     if (USE_CLIENT.test(text)) {
       reasons.push(`${name}: 'use client'`);
     }
-    for (const [, from, dynamic] of text.matchAll(VALUE_SPECIFIER)) {
+    for (const [, from, dynamic] of withoutComments(text).matchAll(
+      VALUE_SPECIFIER,
+    )) {
       const specifier = from ?? dynamic ?? '';
       if (CLIENT_PACKAGE.test(specifier)) {
         reasons.push(`${name}: imports ${specifier}`);
@@ -97,6 +103,12 @@ describe('clientReasons', () => {
 
   it('finds a client import behind a relative import', () => {
     expect(reasons).toContain('lib/marking/chain.ts: imports next/navigation');
+  });
+
+  it("finds a 'use client' module", () => {
+    expect(clientReasons('lib/marking/promptSignIn')).toContain(
+      "lib/marking/promptSignIn.ts: 'use client'",
+    );
   });
 
   it('skips type-only imports', () => {

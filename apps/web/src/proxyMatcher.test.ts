@@ -78,6 +78,29 @@ describe('proxy matcher', () => {
     expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(false);
   });
 
+  // The extension's credentialed read: its worker's fetch carries the
+  // session cookie, and Chrome documents sending it to a host-permission
+  // site, not keeping a Set-Cookie that comes back. A refresh there rotates
+  // the refresh token, and a rotated cookie the browser didn't keep would
+  // sign the member out on their next page. So the proxy never runs: the
+  // route reads the cookie as it is and answers 503 on an expired one, and
+  // the extension keeps its last answer until a page has refreshed it
+  it.each([
+    ['a session', withSession],
+    ['the display cookie', { __tvseries_user: 'juno' }],
+  ])(
+    'never refreshes on the extension’s /settings/connections, with %s',
+    (_, cookies) => {
+      expect(
+        doesProxyMatch({ config, cookies, url: '/settings/connections' }),
+      ).toBe(false);
+      // The pages around it still do
+      expect(
+        doesProxyMatch({ config, cookies, url: '/settings/connected-apps' }),
+      ).toBe(true);
+    },
+  );
+
   // A native app's routes carry a Bearer token, not the cookie: nothing for
   // the proxy to refresh, and each run would be a billed invocation
   it.each([

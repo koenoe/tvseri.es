@@ -98,7 +98,8 @@ export default function PrivacyPage() {
           >
             <ul>
               <li>
-                It acts only when you press Connect on a service in{' '}
+                It sends a service’s sign-in only when you press Connect on it
+                in{' '}
                 <Link href="/settings/connected-apps">
                   Settings › Connected apps
                 </Link>{' '}
@@ -138,10 +139,16 @@ export default function PrivacyPage() {
                 plays, changes or buys anything there.
               </li>
               <li>
-                The extension keeps only the last result per service in this
-                browser, and the tvseri.es account it went to. It doesn’t read
-                your browsing, and runs nothing on a page but the Disney+
-                renewal above.
+                To show what’s connected, it asks tvseri.es which services your
+                account has connected, using your tvseri.es sign-in in this
+                browser, when you open its popup or a tvseri.es page that shows
+                them. It sends nothing else with that question.
+              </li>
+              <li>
+                The extension keeps in this browser what tvseri.es last said is
+                connected, the last result per service, and the tvseri.es
+                account it went to. It doesn’t read your browsing, and runs
+                nothing on a page but the Disney+ renewal above.
               </li>
             </ul>
             <p>

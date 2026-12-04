@@ -30,6 +30,7 @@ export default defineConfig({
         'src/proxy.test.ts',
         'src/proxyMatcher.test.ts',
         'src/proxyMatcher.property.test.ts',
+        'src/app/(site)/settings/connections/route.test.ts',
         // fetch's TimeoutError is a DOMException from Node's realm, which
         // the client's `instanceof Error` misses in a vm context
         'src/lib/api/client.test.ts',

@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { privateJson } from '@/app/api/handlers';
+import { privateJson } from '@/app/api/_lib/answers';
 import auth from '@/auth';
 import { SESSION_COOKIE_NAME } from '@/auth/cookies';
 import { resolveRegionFromHeaders } from '@/lib/geo';

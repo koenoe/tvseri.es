@@ -3,10 +3,9 @@ import {
   ConnectionStatusSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-
+import { privateJson } from '@/app/api/_lib/answers';
 import { apiFetch } from '@/lib/api/client';
-
-import { ownPagesRoute, privateJson } from '../../handlers';
+import { ownPagesRoute } from '../../handlers';
 
 type Context = Readonly<{ params: Promise<{ service: string }> }>;
 

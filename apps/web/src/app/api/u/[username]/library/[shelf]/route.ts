@@ -1,10 +1,10 @@
 import { LibraryShelfSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
+import { privateJson } from '@/app/api/_lib/answers';
 import { ApiError } from '@/lib/api/client';
 import { loadShelfPage } from '@/lib/profile/shelfPage';
 import { parseShelfQuery } from '@/lib/profile/shelfQuery';
-
-import { privateJson, viewerRoute } from '../../../../handlers';
+import { viewerRoute } from '../../../../handlers';
 import requireProfile from '../../../requireProfile';
 
 type Context = Readonly<{

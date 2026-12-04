@@ -1,11 +1,10 @@
 import 'server-only';
 
 import type { NextRequest } from 'next/server';
-
+import { privateJson } from '@/app/api/_lib/answers';
 import type { Viewer } from '@/auth/viewer';
 import { ApiError, apiResponse, errorCode } from '@/lib/api/client';
-
-import { ownPagesRoute, privateJson } from '../../handlers';
+import { ownPagesRoute } from '../../handlers';
 
 /** Exports are up to 5.5 MB: more than the API client's default timeout allows for. */
 const EXPORT_TIMEOUT_MS = 30_000;

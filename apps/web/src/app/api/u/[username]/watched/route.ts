@@ -1,11 +1,10 @@
 import { type WatchSource, WatchSourceSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-
+import { privateJson } from '@/app/api/_lib/answers';
 import { jumpRange, parseMonthKey } from '@/lib/profile/diary';
 import { loadHistoryTimeZone, loadNewerMonth } from '@/lib/profile/history';
 import { loadHistoryPage } from '@/lib/profile/pages';
-
-import { privateJson, viewerRoute } from '../../../handlers';
+import { viewerRoute } from '../../../handlers';
 import requireProfile from '../../requireProfile';
 
 type Context = Readonly<{ params: Promise<{ username: string }> }>;

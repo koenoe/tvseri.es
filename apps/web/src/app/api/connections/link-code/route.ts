@@ -4,10 +4,9 @@ import {
   LinkCodeSchema,
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-
+import { privateJson } from '@/app/api/_lib/answers';
 import { ApiError, apiFetch } from '@/lib/api/client';
-
-import { ownPagesRoute, privateJson } from '../../handlers';
+import { ownPagesRoute } from '../../handlers';
 
 const RetrySchema = v.object({ retryAt: v.number() });
 

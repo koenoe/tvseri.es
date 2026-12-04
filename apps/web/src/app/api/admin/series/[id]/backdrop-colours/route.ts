@@ -1,9 +1,8 @@
 import { BackdropColoursInputSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-
+import { privateJson } from '@/app/api/_lib/answers';
 import { loadBackdropColours } from '@/lib/series/adminImages';
-
-import { adminRoute, isTmdbId, privateJson } from '../../../../handlers';
+import { adminRoute, isTmdbId } from '../../../../handlers';
 
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
 

@@ -1,6 +1,6 @@
+import { privateJson } from '@/app/api/_lib/answers';
 import { loadFollowPage } from '@/lib/profile/pages';
-
-import { privateJson, viewerRoute } from '../../../../handlers';
+import { viewerRoute } from '../../../../handlers';
 import requireProfile from '../../../requireProfile';
 
 type Context = Readonly<{

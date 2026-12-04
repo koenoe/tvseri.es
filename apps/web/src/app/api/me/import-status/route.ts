@@ -1,7 +1,7 @@
+import { privateJson } from '@/app/api/_lib/answers';
 import { fetchMe } from '@/auth/me';
 import { revalidateViewerStats } from '@/lib/stats/revalidateViewerStats';
-
-import { ownPagesRoute, privateJson } from '../../handlers';
+import { ownPagesRoute } from '../../handlers';
 
 /**
  * The viewer's last import (`{ lastImport }`, null for none), polled by

@@ -1,7 +1,7 @@
+import { privateJson } from '@/app/api/_lib/answers';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { loadAdminImages } from '@/lib/series/adminImages';
-
-import { adminRoute, isTmdbId, privateJson } from '../../../../handlers';
+import { adminRoute, isTmdbId } from '../../../../handlers';
 
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
 

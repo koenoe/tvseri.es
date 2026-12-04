@@ -1,9 +1,8 @@
 import { MemberHandleSchema, MemberMatchSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
-
+import { privateJson } from '@/app/api/_lib/answers';
 import { apiFetch } from '@/lib/api/client';
-
-import { privateJson, viewerRoute } from '../../handlers';
+import { viewerRoute } from '../../handlers';
 
 /**
  * The search overlay's member lookup: `{ member }` for someone's exact

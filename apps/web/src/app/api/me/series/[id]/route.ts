@@ -1,7 +1,7 @@
+import { privateJson } from '@/app/api/_lib/answers';
 import { readSeriesSeed } from '@/lib/marking/server/seed';
 import { loadSeriesForWrite } from '@/lib/series/forWrite';
-
-import { isTmdbId, privateJson, viewerRoute } from '../../../handlers';
+import { isTmdbId, viewerRoute } from '../../../handlers';
 
 type Context = Readonly<{ params: Promise<{ id: string }> }>;
 

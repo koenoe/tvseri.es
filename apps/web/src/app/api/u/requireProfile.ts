@@ -2,13 +2,11 @@ import 'server-only';
 
 import type { User } from '@tvseri.es/schemas';
 import type { NextRequest } from 'next/server';
-
+import { privateJson } from '@/app/api/_lib/answers';
 import auth from '@/auth';
 import type { Viewer } from '@/auth/viewer';
 import { resolveProfileUser } from '@/lib/profile/user';
 import { openImportOf } from '@/lib/profile/views';
-
-import { privateJson } from '../handlers';
 
 /**
  * The `/api/u/:username/*` handlers' profile, inside `viewerRoute` (which has

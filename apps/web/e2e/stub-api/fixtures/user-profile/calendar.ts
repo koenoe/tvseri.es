@@ -1,6 +1,5 @@
 import type {
   Calendar,
-  CalendarDay,
   CalendarShow,
   CalendarTicket,
   ComingUpItem,
@@ -8,6 +7,7 @@ import type {
   Overview,
   WaitingFor,
 } from '@tvseri.es/schemas';
+import { type Unworded, withCalendarWords } from '@tvseri.es/utils';
 
 import { day } from './time.ts';
 
@@ -58,6 +58,8 @@ const fromComingUp = (item: ComingUpItem): Placed => {
         kind: index === 0 ? EPISODE_KIND[item.kind] : 'episode',
         title: '',
       })),
+      // the stub's shows wait for no season in full: nothing is held
+      held: false,
       kind: item.kind,
       release: item.release,
       season: item.season,
@@ -122,17 +124,19 @@ export function calendarOf(
     );
     byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry]);
   }
-  const days: CalendarDay[] = [...byDate.entries()].map(([date, entries]) => ({
-    date,
-    daysToGo: entries[0]?.daysToGo ?? 0,
-    tickets: [...entries]
-      .sort(
-        (a, b) =>
-          RANK[a.ticket.kind] - RANK[b.ticket.kind] ||
-          a.show.title.localeCompare(b.show.title),
-      )
-      .map(({ ticket }) => ticket),
-  }));
+  const days: Unworded['days'] = [...byDate.entries()].map(
+    ([date, entries]) => ({
+      date,
+      daysToGo: entries[0]?.daysToGo ?? 0,
+      tickets: [...entries]
+        .sort(
+          (a, b) =>
+            RANK[a.ticket.kind] - RANK[b.ticket.kind] ||
+            a.show.title.localeCompare(b.show.title),
+        )
+        .map(({ ticket }) => ticket),
+    }),
+  );
   // the stub's renewed shows give no guess: their tiles say what TMDB lists
   const renewed = [
     ...noDateYet,
@@ -140,7 +144,8 @@ export function calendarOf(
       .filter((item) => item.state === 'renewed')
       .map((item) => ({ ...item, estimate: null, state: 'renewed' as const })),
   ];
-  return {
+  // the words as the API puts them (`withCalendarWords`)
+  return withCalendarWords({
     days,
     from,
     noDateYet: {
@@ -150,5 +155,5 @@ export function calendarOf(
     shows: [...shows.values()],
     to,
     today,
-  };
+  });
 }

@@ -1,4 +1,5 @@
-import type { Calendar } from '@tvseri.es/schemas';
+import { type Calendar, CalendarSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { db } from './db';
@@ -60,7 +61,11 @@ const calendar = async () => {
   const response = await request('/me/calendar', { as: USER_ID });
   expect(response.status).toBe(200);
   expect(response.headers.get('cache-control')).toBe('private, no-store');
-  return (await response.json()) as Calendar;
+  const json: unknown = await response.json();
+  // The contract: the answer parses, and parsing drops nothing it sent
+  const parsed = v.parse(CalendarSchema, json);
+  expect(parsed).toEqual(json);
+  return parsed;
 };
 
 const day = (result: Calendar, date: string) =>
@@ -233,6 +238,7 @@ describe('calendar', () => {
     expect(day(result, '2026-11-05')).toEqual({
       date: '2026-11-05',
       daysToGo: -14,
+      summary: '2 series · 1 premiere',
       tickets: [
         {
           // its finale is marked: all 8 out the day it airs
@@ -245,6 +251,7 @@ describe('calendar', () => {
               title: 'Episode 1',
             },
           ],
+          held: false,
           kind: 'season-premiere',
           release: 'weekly',
           season: 2,
@@ -260,6 +267,7 @@ describe('calendar', () => {
               title: 'Episode 40',
             },
           ],
+          held: false,
           kind: 'episode',
           release: 'weekly',
           season: 2,
@@ -503,12 +511,42 @@ describe('calendar', () => {
     // Held episodes keep their days, as every member's tickets: each names
     // the day all of the season is out, and that day's ticket is the binge day
     const allOut = { count: 10, date: '2026-12-18' };
+    // The drip is held, grey; the day all of it is out is not
     expect(day(result, '2026-11-27')?.tickets).toEqual([
-      expect.objectContaining({ allOut, kind: 'episode', season: 2 }),
+      expect.objectContaining({
+        allOut,
+        held: true,
+        kind: 'episode',
+        season: 2,
+      }),
     ]);
     expect(day(result, '2026-12-18')?.tickets).toEqual([
-      expect.objectContaining({ allOut, kind: 'season-finale', season: 2 }),
+      expect.objectContaining({
+        allOut,
+        held: false,
+        kind: 'season-finale',
+        season: 2,
+      }),
     ]);
+    // Every client gets the same words: the day's, the month's, the page's
+    expect(day(result, '2026-12-18')?.summary).toBe(
+      '1 series · 1 finale · all of Show 40 S2 out',
+    );
+    expect(result.months).toHaveLength(12);
+    expect(result.months.slice(0, 3)).toEqual([
+      {
+        month: '2026-11',
+        shows: 1,
+        summary: '2 episodes still to come this month · 1 series',
+      },
+      {
+        month: '2026-12',
+        shows: 1,
+        summary: '3 episodes this month · 1 series',
+      },
+      { month: '2027-01', shows: 0, summary: 'Nothing dated this month' },
+    ]);
+    expect(result.summary).toBe('1 series this month');
 
     seedUser({ id: 'visitor', username: 'visitor' });
     const visitor = await request(`/user/${USER_ID}/calendar`, {

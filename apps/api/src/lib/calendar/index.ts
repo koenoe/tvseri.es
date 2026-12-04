@@ -11,6 +11,7 @@ import {
   movedFrom,
   todayUtc,
   waitingSeason,
+  withCalendarWords,
 } from '@tvseri.es/utils';
 
 import { bingeDayFor } from '@/lib/bingeDay';
@@ -229,7 +230,12 @@ export const getCalendar = async (
       ] as const;
     }),
   );
-  const days = buildDays(read, window);
+  const waits = new Map(
+    [...sources].flatMap(([id, { waiting }]) =>
+      waiting ? [[id, waiting.season] as const] : [],
+    ),
+  );
+  const days = buildDays(read, window, waits);
 
   // Each show once, by its first date; every ticket's show is a source
   const onCalendar = [
@@ -268,10 +274,10 @@ export const getCalendar = async (
     ),
   );
 
-  return {
+  return withCalendarWords({
     ...window,
     days,
     noDateYet: noDateYetOf(finished.noDateYet),
     shows,
-  };
+  });
 };

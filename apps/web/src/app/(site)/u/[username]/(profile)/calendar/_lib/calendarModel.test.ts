@@ -1,9 +1,9 @@
 import type { CalendarShow, NoDateYetItem } from '@tvseri.es/schemas';
+import { type Unworded, withCalendarWords } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
 
 import {
   buildCalendar,
-  type CalendarData,
   type CalendarModel,
   calendarCounts,
   datedMonths,
@@ -27,10 +27,16 @@ const show = (seriesId: number, title: string): CalendarShow => ({
 const episode = (number: number) => ({
   code: `S01E0${number}`,
   episode: number,
+  kind: 'episode' as const,
+  title: '',
 });
 
+/** The answer as the API puts it in words (`withCalendarWords`) */
+const answer = (calendar: Omit<Unworded, 'noDateYet'>) =>
+  withCalendarWords({ ...calendar, noDateYet: { listed: [], renewed: [] } });
+
 /** As the API answers: Thu Nov 19, 2026; premieres lead a day, then finales */
-const DATA: CalendarData = {
+const DATA = answer({
   days: [
     {
       date: '2026-11-20',
@@ -38,6 +44,7 @@ const DATA: CalendarData = {
       tickets: [
         {
           episodes: [episode(3)],
+          held: false,
           kind: 'episode',
           release: 'weekly',
           season: 4,
@@ -51,6 +58,7 @@ const DATA: CalendarData = {
       tickets: [
         {
           episodes: [episode(4), episode(5)],
+          held: false,
           kind: 'episode',
           release: 'weekly',
           season: 4,
@@ -64,6 +72,7 @@ const DATA: CalendarData = {
       tickets: [
         {
           episodes: [episode(1)],
+          held: false,
           kind: 'season-premiere',
           release: 'weekly',
           season: 3,
@@ -71,6 +80,7 @@ const DATA: CalendarData = {
         },
         {
           episodes: [episode(1)],
+          held: false,
           kind: 'season-premiere',
           release: 'weekly',
           season: 6,
@@ -78,6 +88,7 @@ const DATA: CalendarData = {
         },
         {
           episodes: [episode(5), episode(6)],
+          held: false,
           kind: 'episode',
           release: 'weekly',
           season: 4,
@@ -91,6 +102,7 @@ const DATA: CalendarData = {
       tickets: [
         {
           episodes: [1, 2, 3, 4, 5, 6].map(episode),
+          held: false,
           kind: 'season-premiere',
           release: 'full-season',
           season: 2,
@@ -108,7 +120,7 @@ const DATA: CalendarData = {
   ],
   to: '2027-10-31',
   today: '2026-11-19',
-};
+});
 
 describe('the calendar grid', () => {
   const calendar = buildCalendar(DATA);
@@ -167,13 +179,14 @@ const tulsa: CalendarShow = {
 const held = (number: number, extra = {}) => ({
   allOut: { count: 10, date: '2026-12-18' },
   episodes: [episode(number)],
+  held: true,
   kind: 'episode' as const,
   release: 'weekly' as const,
   season: 4,
   seriesId: 5,
   ...extra,
 });
-const WAITING: CalendarData = {
+const WAITING = answer({
   days: [
     {
       date: '2026-12-04',
@@ -184,14 +197,14 @@ const WAITING: CalendarData = {
     {
       date: '2026-12-18',
       daysToGo: 16,
-      tickets: [held(10, { kind: 'season-finale' })],
+      tickets: [held(10, { held: false, kind: 'season-finale' })],
     },
   ],
   from: '2026-12-01',
   shows: [show(2, 'Silo'), tulsa],
   to: '2027-11-30',
   today: '2026-12-02',
-};
+});
 
 describe('a season the owner waits for in full', () => {
   const calendar = buildCalendar(WAITING);
@@ -239,25 +252,28 @@ describe('a weekly season nobody waits for', () => {
   const stick = (number: number, kind: 'episode' | 'season-finale') => ({
     allOut: { count: 10, date: '2026-12-29' },
     episodes: [episode(number)],
+    held: false,
     kind,
     release: 'weekly' as const,
     season: 2,
     seriesId: 6,
   });
-  const calendar = buildCalendar({
-    days: [
-      { date: '2026-12-22', daysToGo: 20, tickets: [stick(9, 'episode')] },
-      {
-        date: '2026-12-29',
-        daysToGo: 27,
-        tickets: [stick(10, 'season-finale')],
-      },
-    ],
-    from: '2026-12-01',
-    shows: [show(6, 'Stick')],
-    to: '2027-11-30',
-    today: '2026-12-02',
-  });
+  const calendar = buildCalendar(
+    answer({
+      days: [
+        { date: '2026-12-22', daysToGo: 20, tickets: [stick(9, 'episode')] },
+        {
+          date: '2026-12-29',
+          daysToGo: 27,
+          tickets: [stick(10, 'season-finale')],
+        },
+      ],
+      from: '2026-12-01',
+      shows: [show(6, 'Stick')],
+      to: '2027-11-30',
+      today: '2026-12-02',
+    }),
+  );
 
   it('keeps its colour; the finale day’s header says all of it is out', () => {
     expect(calendar.days.get('2026-12-22')?.leadHeld).toBe(false);
@@ -376,29 +392,30 @@ const seen = (calendar: CalendarModel) =>
 
 /**
  * A held premiere behind a plain episode; a held stand-in (no all-out
- * day) behind a finale; the binge day in colour. In the order the API
- * answered before it said what is held: premieres, finales, the rest,
- * by title.
+ * day) behind a finale; the binge day in colour. As the API answers
+ * (`buildDays`): the held tickets last.
  */
-const MIXED: CalendarData = {
+const MIXED = answer({
   days: [
     {
       date: '2027-01-08',
       daysToGo: 3,
       tickets: [
         {
-          episodes: [episode(1)],
-          kind: 'season-premiere',
-          release: 'weekly',
-          season: 2,
-          seriesId: 1,
-        },
-        {
           episodes: [episode(4)],
+          held: false,
           kind: 'episode',
           release: 'weekly',
           season: 5,
           seriesId: 2,
+        },
+        {
+          episodes: [episode(1)],
+          held: true,
+          kind: 'season-premiere',
+          release: 'weekly',
+          season: 2,
+          seriesId: 1,
         },
       ],
     },
@@ -408,6 +425,7 @@ const MIXED: CalendarData = {
       tickets: [
         {
           episodes: [episode(8)],
+          held: false,
           kind: 'season-finale',
           release: 'weekly',
           season: 5,
@@ -416,6 +434,7 @@ const MIXED: CalendarData = {
         {
           allOut: { count: 2, date: '2027-01-15' },
           episodes: [episode(2)],
+          held: false,
           kind: 'episode',
           release: 'weekly',
           season: 2,
@@ -423,6 +442,7 @@ const MIXED: CalendarData = {
         },
         {
           episodes: [episode(2)],
+          held: true,
           kind: 'episode',
           release: null,
           season: 3,
@@ -439,7 +459,7 @@ const MIXED: CalendarData = {
   ],
   to: '2027-12-31',
   today: '2027-01-05',
-};
+});
 
 describe('the days a viewer sees', () => {
   it('draws the API’s days in its order', () => {

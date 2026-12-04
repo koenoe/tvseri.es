@@ -1,4 +1,5 @@
-import type { Calendar } from '@tvseri.es/schemas';
+import { type Calendar, CalendarSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { db } from './db';
@@ -72,7 +73,9 @@ describe("GET /user/:id/calendar: a profile owner's calendar for any signed-in v
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    const calendar = (await response.json()) as Calendar;
+    const json: unknown = await response.json();
+    const calendar = v.parse(CalendarSchema, json);
+    expect(calendar).toEqual(json);
     expect(calendar.days).toEqual([
       expect.objectContaining({
         date: '2026-12-03',

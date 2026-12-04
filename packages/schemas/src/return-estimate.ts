@@ -3,7 +3,10 @@ import * as v from 'valibot';
 import type { TvSeries } from './tv-series';
 
 /** YYYY-MM */
-const MonthSchema = v.pipe(v.string(), v.regex(/^\d{4}-(0[1-9]|1[0-2])$/));
+export const MonthSchema = v.pipe(
+  v.string(),
+  v.regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+);
 
 const CountSchema = v.pipe(v.number(), v.integer());
 
@@ -41,7 +44,7 @@ const ReturnBasisSchema = v.variant('kind', [
  * `@tvseri.es/utils`). Worked out per request from the show's premieres and
  * cached with the response, so a rule change ships with the code.
  */
-const ReturnEstimateSchema = v.object({
+export const ReturnEstimateSchema = v.object({
   basis: ReturnBasisSchema,
   /** YYYY-MM the order sorts on: the show's own rhythm, past when it is due */
   centre: MonthSchema,

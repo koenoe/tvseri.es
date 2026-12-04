@@ -92,6 +92,7 @@ type Placed = Readonly<{ date: string; ticket: CalendarTicket; title: string }>;
 const ticketsOf = (
   { bingeDays, facts, seasons }: ShowSeasons,
   window: CalendarWindow,
+  waitingSeason: number | undefined,
 ) =>
   [...seasons].flatMap(([seasonNumber, episodes]) => {
     const release = releaseOf(episodes);
@@ -120,6 +121,8 @@ const ticketsOf = (
         ticket: {
           ...(allOut && { allOut }),
           episodes: dayEpisodes,
+          // the season's drip waits, grey; the day all of it is out doesn't
+          held: seasonNumber === waitingSeason && allOut?.date !== date,
           kind: ticketKindOf(dayEpisodes),
           release,
           season: seasonNumber,
@@ -130,20 +133,28 @@ const ticketsOf = (
     );
   });
 
+/** What is for now leads; the held drip sits behind it */
 const byTicketOrder = (a: Placed, b: Placed) =>
+  Number(a.ticket.held) - Number(b.ticket.held) ||
   RANK[a.ticket.kind] - RANK[b.ticket.kind] ||
   a.title.localeCompare(b.title) ||
   a.ticket.seriesId - b.ticket.seriesId ||
   a.ticket.season - b.ticket.season;
 
-/** The calendar's days: only those with a ticket, in date order */
+/**
+ * The calendar's days: only those with a ticket, in date order. `waits`:
+ * the season each show's owner waits for in full (`waitingSeason`). Their
+ * words come after (`withCalendarWords`).
+ */
 export const buildDays = (
   shows: ReadonlyArray<ShowSeasons>,
   window: CalendarWindow,
-): CalendarDay[] => {
+  waits: ReadonlyMap<number, number>,
+): Array<Omit<CalendarDay, 'summary'>> => {
   const byDate = new Map<string, Placed[]>();
   for (const show of shows) {
-    for (const placed of ticketsOf(show, window)) {
+    const waiting = waits.get(show.facts.id);
+    for (const placed of ticketsOf(show, window, waiting)) {
       byDate.set(placed.date, [...(byDate.get(placed.date) ?? []), placed]);
     }
   }

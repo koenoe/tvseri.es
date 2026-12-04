@@ -1,36 +1,63 @@
 /** Responses for the profile page */
 
+import * as v from 'valibot';
+
 import type { ListItem } from './list';
 
+/** A ticket's stub: a premiere leads, then a finale, else an episode */
+export const TicketKindSchema = v.picklist([
+  'season-premiere',
+  'season-finale',
+  'episode',
+]);
+
+/**
+ * A premiere: do all its episodes air at once? An episode: `weekly` when
+ * one before it in the season aired on another day. `null` when unknown
+ * (and for a finale)
+ */
+export const TicketReleaseSchema = v.nullable(
+  v.picklist(['weekly', 'full-season']),
+);
+
+/** Where to watch in the viewer's country, when known */
+export const TicketProviderSchema = v.nullable(
+  v.object({ logoImage: v.string(), name: v.string() }),
+);
+
 /** One finished show that is coming back (Coming up's Later and No date yet rows) */
-export type WaitingForItem = Readonly<{
-  seriesId: number;
-  title: string;
-  slug: string;
-  posterImage: string;
-  /** When the viewer finished it (ms): the start of the 4px wait line */
-  finishedAt?: number;
-  /** `dated`: "59 days to go"; `renewed`: coming back, "No date yet" */
-  state: 'dated' | 'renewed';
-  /** The season that is coming (S03) */
-  nextSeason: number;
+export const WaitingForItemSchema = v.object({
   /**
    * `dated` only: YYYY-MM-DD, the days to it, its episode number and what
    * it is to its season (a show finished mid-season waits for an episode or
    * the finale, not for a season)
    */
-  nextDate?: string;
-  daysToGo?: number;
-  nextEpisode?: number;
-  nextKind?: 'season-premiere' | 'season-finale' | 'episode';
+  daysToGo: v.optional(v.number()),
+  /** When the viewer finished it (ms): the start of the 4px wait line */
+  finishedAt: v.optional(v.number()),
   /** `renewed` only: YYYY-MM-DD of the last regular episode to air ("Last aired Sep 2025") */
-  lastAired?: string;
+  lastAired: v.optional(v.string()),
   /**
    * `renewed` only: the coming season's episode count when TMDB lists it
    * without a date ("S03 · 8 episodes listed"); absent when nothing is listed
    */
-  listedEpisodes?: number;
-}>;
+  listedEpisodes: v.optional(v.number()),
+  nextDate: v.optional(v.string()),
+  nextEpisode: v.optional(v.number()),
+  nextKind: v.optional(TicketKindSchema),
+  /** The season that is coming (S03) */
+  nextSeason: v.number(),
+  posterImage: v.string(),
+  seriesId: v.number(),
+  slug: v.string(),
+  /** `dated`: "59 days to go"; `renewed`: coming back, "No date yet" */
+  state: v.picklist(['dated', 'renewed']),
+  title: v.string(),
+});
+
+export type WaitingForItem = Readonly<
+  v.InferOutput<typeof WaitingForItemSchema>
+>;
 
 /** The full overview's finished shows that are coming back */
 export type WaitingFor = Readonly<{
@@ -404,16 +431,10 @@ export type ComingUpItem = Readonly<{
   daysToGo: number;
   season: number;
   episode: number;
-  kind: 'season-premiere' | 'season-finale' | 'episode';
-  /**
-   * A premiere: do all its episodes air at once? An episode: `weekly` when
-   * one before it in the season aired on another day. `null` when unknown
-   * (and for a finale)
-   */
-  release: 'weekly' | 'full-season' | null;
+  kind: v.InferOutput<typeof TicketKindSchema>;
+  release: v.InferOutput<typeof TicketReleaseSchema>;
   onWatchlist: boolean;
-  /** Where to watch in the viewer's country, when known */
-  provider: Readonly<{ name: string; logoImage: string }> | null;
+  provider: v.InferOutput<typeof TicketProviderSchema>;
   /** A finished show's return: when the viewer finished it (ms), for "Back after 9 months" */
   finishedAt?: number;
   /**
@@ -431,14 +452,16 @@ export type ComingUpItem = Readonly<{
 }>;
 
 /** A weekly season's binge day as a ticket carries it (`bingeDayOf`, dated) */
-export type AllOutDay = Readonly<{
+export const AllOutDaySchema = v.object({
   /** The season's size: "All 10 out" */
-  count: number;
+  count: v.number(),
   /** `YYYY-MM-DD` */
-  date: string;
+  date: v.string(),
   /** It comes out in a few drops: "In 3 parts" */
-  parts?: number;
-}>;
+  parts: v.optional(v.number()),
+});
+
+export type AllOutDay = Readonly<v.InferOutput<typeof AllOutDaySchema>>;
 
 /** A waiting ticket's facts (Coming up, the calendar's binge day) */
 export type TicketWaiting = Readonly<{

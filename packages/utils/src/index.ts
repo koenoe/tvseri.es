@@ -1,6 +1,7 @@
 export { createAuthServerFetch } from './authServerFetch';
 export { authRefreshPartition, authSubject } from './authStorage';
 export * from './buildImageUrl';
+export { type Unworded, withCalendarWords } from './calendar/words';
 export { chunk } from './chunk';
 export {
   channelsToHex,

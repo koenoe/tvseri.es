@@ -32,4 +32,4 @@ export const PAUSED_SNOOZE_NOTE = 'Back in 3 months';
  * under them (beside them it doesn't fit at 360px)
  */
 export const PAUSED_NOTE =
-  'col-start-3 row-start-2 flex h-[22px] items-center self-start whitespace-nowrap px-0.5 text-meta text-white/40 max-md:col-span-2 max-md:col-start-2 max-md:row-start-4 max-md:-mt-1';
+  'col-start-3 row-start-2 flex h-[22px] items-center self-start whitespace-nowrap px-0.5 text-meta text-white/60 max-md:col-span-2 max-md:col-start-2 max-md:row-start-4 max-md:-mt-1';

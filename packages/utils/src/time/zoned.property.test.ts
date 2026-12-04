@@ -172,7 +172,12 @@ describe('dayKeyIn', () => {
 describe('instantIn and offsetIn, against the runtime in the zone', () => {
   const runtimeZone = process.env.TZ;
   afterEach(() => {
-    process.env.TZ = runtimeZone;
+    // unset is the runtime's own zone: assigning undefined would name one
+    if (runtimeZone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = runtimeZone;
+    }
   });
 
   it('the oracle follows TZ in this worker', () => {

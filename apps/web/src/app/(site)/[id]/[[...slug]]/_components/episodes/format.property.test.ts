@@ -60,7 +60,20 @@ const instant = fc.integer({
 describe('the episodes’ zoned wording matches the runtime’s own in the zone', () => {
   const runtimeZone = process.env.TZ;
   afterEach(() => {
-    process.env.TZ = runtimeZone;
+    // unset is the runtime's own zone: assigning undefined would name one
+    if (runtimeZone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = runtimeZone;
+    }
+  });
+
+  it('the oracle follows TZ in this worker', () => {
+    const july = Date.UTC(2026, 6, 1);
+    process.env.TZ = 'America/Santiago';
+    const santiago = new Date(july).getTimezoneOffset();
+    process.env.TZ = 'Australia/Lord_Howe';
+    expect(new Date(july).getTimezoneOffset()).not.toBe(santiago);
   });
 
   it('a watched moment: its day and clock time', () => {

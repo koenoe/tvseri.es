@@ -90,8 +90,10 @@ const sharedStart = (toy: ConnectedBy) =>
  * state.
  */
 export const getViewerRows = (day: string): Promise<HomeRows | null> => {
-  // where the viewer is, resolved once for every row's reads
+  // where the viewer is, resolved once for every row's reads (observed
+  // here: signed out, the read below never asks for it)
   const region = resolveRegion();
+  region.catch(() => undefined);
   return readAsViewer(async (accessToken) =>
     viewerRows(accessToken, day, await region),
   );

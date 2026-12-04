@@ -207,7 +207,12 @@ const before = {
 describe('the picker’s dates in a passed zone match the runtime’s own (P9)', () => {
   const runtimeZone = process.env.TZ;
   afterEach(() => {
-    process.env.TZ = runtimeZone;
+    // unset is the runtime's own zone: assigning undefined would name one
+    if (runtimeZone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = runtimeZone;
+    }
   });
 
   const zones = fc.constantFrom(

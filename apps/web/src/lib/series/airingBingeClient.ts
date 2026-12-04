@@ -1,6 +1,6 @@
 'use client';
 
-import type { AiringBinge } from './binge';
+import type { AiringBinge } from '@tvseri.es/schemas';
 import useCachedJson, { cachedJson } from './useCachedJson';
 
 /** The public binge-day route (`/api/series/:id/binge`), CDN-cached */

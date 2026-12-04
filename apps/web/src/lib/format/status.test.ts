@@ -111,7 +111,14 @@ describe('seriesSeasons', () => {
     expect(
       seriesSeasons({
         numberOfSeasons: 1,
-        seasons: [{ ...season(1, 0), airDate: '', numberOfEpisodes: 1 }],
+        seasons: [
+          {
+            ...season(1, 0),
+            airDate: '',
+            numberOfEpisodes: 1,
+            placeholder: true,
+          },
+        ],
         status: 'In Production',
       }),
     ).toEqual({ airedSeasons: 0, renewedSeason: null });

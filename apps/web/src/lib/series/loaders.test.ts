@@ -19,6 +19,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 }));
 
 const {
+  loadAiringBinge,
   loadSeason,
   loadSeasonEpisodes,
   loadSeries,
@@ -59,6 +60,29 @@ describe('loadSeries', () => {
   it('lets a bug through (a 400)', async () => {
     apiFetch.mockRejectedValue(new ApiError(400));
     await expect(loadSeries(7)).rejects.toThrow(ApiError);
+  });
+});
+
+describe('loadAiringBinge', () => {
+  const binge = { count: 10, date: '2026-12-18', season: 4 };
+
+  it('reads the API’s binge, cached short and tagged', async () => {
+    apiFetch.mockResolvedValue(binge);
+    await expect(loadAiringBinge(7)).resolves.toEqual(binge);
+    expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/series/:id/binge', {
+      notFound: 'null',
+      params: { id: 7 },
+    });
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('short');
+    expect(cacheTag).toHaveBeenCalledWith('series:7');
+  });
+
+  it('is null without one, for an unknown show, and in an outage (kept briefly)', async () => {
+    apiFetch.mockResolvedValueOnce(null);
+    await expect(loadAiringBinge(7)).resolves.toBeNull();
+    apiFetch.mockRejectedValueOnce(new ApiError(0, 'ApiTimeout'));
+    await expect(loadAiringBinge(7)).resolves.toBeNull();
+    expect(cacheLife).toHaveBeenLastCalledWith('unavailable');
   });
 });
 

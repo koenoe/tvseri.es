@@ -1,8 +1,7 @@
 'use client';
 
+import type { AiringBinge } from '@tvseri.es/schemas';
 import { createContext, type ReactNode, use } from 'react';
-
-import type { AiringBinge } from '@/lib/series/binge';
 
 import type { ShowSummary } from './show';
 

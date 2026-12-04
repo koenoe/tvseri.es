@@ -1,7 +1,6 @@
-import type { SeriesDetails } from '@tvseri.es/schemas';
+import type { AiringBinge, SeriesDetails } from '@tvseri.es/schemas';
 import { Suspense } from 'react';
 import Page from '@/components/background/Page';
-import type { AiringBinge } from '@/lib/series/binge';
 
 import ShowProvider from '../_lib/ShowProvider';
 import { toShowSummary } from '../_lib/show';

@@ -1,8 +1,7 @@
 'use client';
 
-import type { StoppedAt, WaitSeason } from '@tvseri.es/schemas';
+import type { AiringBinge, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
 import { createContext, type ReactNode, use, useMemo } from 'react';
-
 import {
   useEnsureSeries,
   useNextEpisode,
@@ -13,7 +12,6 @@ import { isStoppedHere, placeToStop } from '@/lib/marking/stop';
 import type { MarkingStore } from '@/lib/marking/store';
 import { useListToggle } from '@/lib/marking/toggles';
 import useMarking from '@/lib/marking/useMarking';
-import type { AiringBinge } from '@/lib/series/binge';
 
 import type { EpisodeRef, ListStatus, MarkingList } from './types';
 

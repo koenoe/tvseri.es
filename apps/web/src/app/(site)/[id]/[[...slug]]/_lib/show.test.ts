@@ -83,11 +83,13 @@ describe('a show TMDB numbers on across seasons', () => {
 });
 
 describe('a placeholder season (Dept. Q: S2 renewed, one undated TBA episode)', () => {
+  // As the API flags it (`Season.placeholder`)
   const placeholder: Season = {
     ...season(2, 0),
     airDate: '',
     hasAired: false,
     numberOfEpisodes: 1,
+    placeholder: true,
   };
   const deptQ = {
     ...series(),
@@ -117,23 +119,12 @@ describe('a placeholder season (Dept. Q: S2 renewed, one undated TBA episode)', 
     ).toEqual([1]);
   });
 
-  it('is no placeholder once dated, its own date or its next episode’s', () => {
-    const dated = {
-      ...deptQ,
-      seasons: [season(1, 9), { ...placeholder, airDate: '2027-03-01' }],
-    } as TvSeries;
-    const nextDated = {
-      ...deptQ,
-      nextEpisodeToAir: {
-        airDate: '2027-03-01',
-        episodeNumber: 1,
-        seasonNumber: 2,
-      },
-    } as TvSeries;
-    for (const show of [dated, nextDated]) {
-      expect(toSeasonInfo(show)[1]?.placeholder).toBeUndefined();
-      expect(toShowSummary(show).seasons[1]?.placeholder).toBeUndefined();
-    }
+  it('is the API’s flag alone: an undated season it doesn’t flag is none', () => {
+    // The rule (dated by its own date or its next episode's) is the API's
+    const { placeholder: _, ...unflagged } = placeholder;
+    const show = { ...deptQ, seasons: [season(1, 9), unflagged] } as TvSeries;
+    expect(toSeasonInfo(show)[1]?.placeholder).toBeUndefined();
+    expect(toShowSummary(show).seasons[1]?.placeholder).toBeUndefined();
   });
 });
 

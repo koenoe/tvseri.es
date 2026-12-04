@@ -1,4 +1,5 @@
 import type {
+  AiringBinge,
   ComingUpItem,
   HeldLaterItem,
   Overview,
@@ -6,8 +7,6 @@ import type {
   WaitSeason,
 } from '@tvseri.es/schemas';
 import { daysBetweenUtc } from '@tvseri.es/utils';
-
-import type { AiringBinge } from '@/lib/series/binge';
 
 /**
  * Nothing ahead at all: no ticket in the 30 days, no date after them, no

@@ -11,12 +11,15 @@
  * `sam` (admin). Run `stub-auth` for tokens (README).
  */
 import {
+  type AiringBinge,
   type ListItem,
   type PreferredImages,
   WATCH_SOURCES,
   type WatchedItem,
   type WatchSource,
 } from '@tvseri.es/schemas';
+
+import { airingBingeOf, airingSeasonOf } from '@tvseri.es/utils';
 
 import type { StubRequest, StubResponse, StubRoute } from '../types.ts';
 import {
@@ -107,6 +110,19 @@ const series = (
   };
 };
 
+/**
+ * `GET /series/:id/binge`, by the API's own rule (`airingBingeOf`) on the
+ * airing season's episodes at the request's time. Here, not in
+ * `show/catalog.ts`: the auth stub loads that file without the server's
+ * resolve hook, which the utils barrel needs.
+ */
+const airingBingeOfStub = (show: StubShow): AiringBinge | null => {
+  const series = toSeries(show, { includeImages: false, preferred: undefined });
+  const airing = airingSeasonOf(series);
+  const episodes = airing === null ? null : toSeason(show, airing)?.episodes;
+  return episodes ? airingBingeOf(series, episodes, Date.now()) : null;
+};
+
 // Catalogue
 
 const catalogue: readonly StubRoute[] = [
@@ -120,6 +136,10 @@ const catalogue: readonly StubRoute[] = [
       ),
     ),
     path: '/series/:id',
+  },
+  {
+    handle: series((_request, show) => ok(airingBingeOfStub(show))),
+    path: '/series/:id/binge',
   },
   {
     // the profile's shows too: marking reads their seasons' episodes

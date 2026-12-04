@@ -7,13 +7,12 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { AiringBinge } from '@tvseri.es/schemas';
 import { MotionGlobalConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-
 import type { EstimateNote } from '@/lib/format/returnEstimate';
 import { PHONE } from '@/lib/media/breakpoints';
-import type { AiringBinge } from '@/lib/series/binge';
 import { setCookie } from '@/test/setCookie';
 import { RemoteMarkingProvider, type UseRemoteMarking } from './marking';
 import ShowRemote from './ShowRemote';

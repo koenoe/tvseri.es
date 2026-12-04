@@ -1,6 +1,6 @@
+import type { AiringBinge } from '@tvseri.es/schemas';
 import { endsWait, isSetAside } from '@tvseri.es/utils';
-
-import { type AiringBinge, waitingIn } from '@/lib/series/binge';
+import { waitingIn } from '@/lib/series/binge';
 
 import { nextEpisode, parseCode } from './progress';
 import type { MarkingOp, SeriesBase } from './types';

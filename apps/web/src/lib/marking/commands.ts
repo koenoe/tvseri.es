@@ -1,12 +1,11 @@
 import {
+  type AiringBinge,
   type EpisodeRef,
   episodeCode,
   type MarkWhen,
   serviceOfSource,
   type WaitSeason,
 } from '@tvseri.es/schemas';
-
-import type { AiringBinge } from '@/lib/series/binge';
 import { waitToast } from '@/lib/series/bingeCopy';
 import { sourceName } from '@/lib/watchSource/look';
 

@@ -1,13 +1,15 @@
 'use client';
 
-import { episodeCode, type WaitSeason } from '@tvseri.es/schemas';
+import {
+  type AiringBinge,
+  episodeCode,
+  type WaitSeason,
+} from '@tvseri.es/schemas';
 import { useMemo, useState } from 'react';
-
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { showToast } from '@/components/ui/toast/showToast';
 import { markedMessage, stoppedMessage } from '@/lib/marking/copy';
-import type { AiringBinge } from '@/lib/series/binge';
 import { waitToast } from '@/lib/series/bingeCopy';
 
 import type { RemoteMarking, UseRemoteMarking } from '../marking';

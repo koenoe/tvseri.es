@@ -1,11 +1,9 @@
-import type { StoppedAt, WaitSeason } from '@tvseri.es/schemas';
+import type { AiringBinge, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
 import { episodeCode, parseEpisodeCode } from '@tvseri.es/schemas';
 import { movedFrom } from '@tvseri.es/utils';
-
 import { formatMonthDayYear } from '@/lib/format/calendarDay';
 import { formatMonthYear } from '@/lib/format/date';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
-import type { AiringBinge } from '@/lib/series/binge';
 import { backText, waitOffer } from '@/lib/series/bingeCopy';
 
 import type { EpisodeRef, ListStatus, NextToAir, RemoteEpisode } from './types';

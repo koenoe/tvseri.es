@@ -1,10 +1,11 @@
-import { shortCode, type WaitSeason } from '@tvseri.es/schemas';
-
+import {
+  type AiringBinge,
+  shortCode,
+  type WaitSeason,
+} from '@tvseri.es/schemas';
 import { formatDuration, isDone, plural } from '@tvseri.es/utils';
-
 import { formatAirDayMonth } from '@/lib/format/airDate';
 import type { SeasonProgress } from '@/lib/marking/progress';
-import type { AiringBinge } from '@/lib/series/binge';
 import { allOutText, waitingText } from '@/lib/series/bingeCopy';
 
 import { airWeekday, formatAirDate } from './format';

@@ -5,7 +5,7 @@ import {
   seasonsOutlook,
 } from '@tvseri.es/utils';
 
-import { isPlaceholderIn, isStartedSeason } from '@/lib/series/seasons';
+import { isStartedSeason } from '@/lib/series/seasons';
 
 /** A show's status as a fact beside its title: the glyph kind and the words */
 export type StatusFact = Readonly<{
@@ -66,19 +66,17 @@ export function statusFact(input: StatusInput): StatusFact | null {
  * seasons (a list-shaped read) TMDB's count stands and no renewal is claimed.
  */
 export function seriesSeasons(
-  series: Pick<TvSeries, 'numberOfSeasons' | 'seasons' | 'status'> &
-    Partial<Pick<TvSeries, 'nextEpisodeToAir'>>,
+  series: Pick<TvSeries, 'numberOfSeasons' | 'seasons' | 'status'>,
 ): SeasonsOutlook {
   if (!series.seasons?.length) {
     return { airedSeasons: series.numberOfSeasons, renewedSeason: null };
   }
-  const isPlaceholder = isPlaceholderIn(series);
   return seasonsOutlook(
     series.status,
     series.seasons.map((season) => ({
       aired: season.numberOfAiredEpisodes,
       episodes: season.numberOfEpisodes,
-      placeholder: isPlaceholder(season),
+      placeholder: season.placeholder === true,
       seasonNumber: season.seasonNumber,
       started: isStartedSeason(season),
     })),

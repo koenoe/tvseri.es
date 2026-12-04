@@ -1,11 +1,5 @@
-import type { TvSeries } from '@tvseri.es/schemas';
-
-import type { AiringBinge } from '@/lib/series/binge';
-import {
-  isPlaceholderIn,
-  seasonsWithSpecials,
-  startedFlag,
-} from '@/lib/series/seasons';
+import type { AiringBinge, TvSeries } from '@tvseri.es/schemas';
+import { seasonsWithSpecials, startedFlag } from '@/lib/series/seasons';
 
 /**
  * What the show page's client islands share about the show (the episodes
@@ -22,7 +16,7 @@ export type ShowSeason = Readonly<{
   airedEpisodeCount: number;
   /** The first episode number; absent means 1 (TMDB numbers some shows on). */
   firstEpisodeNumber?: number;
-  /** Undated with nothing aired (`isPlaceholderSeason`): counted nowhere */
+  /** Undated with nothing aired (the API's `Season.placeholder`): counted nowhere */
   placeholder?: true;
   /** Its air date passed, none counted as aired (`startedFlag`): counted */
   started?: true;
@@ -57,7 +51,6 @@ export function toShowSummary(
   binge: AiringBinge | null = null,
 ): ShowSummary {
   const next = series.nextEpisodeToAir;
-  const isPlaceholder = isPlaceholderIn(series);
   return {
     backdrop: series.backdropImage ?? '',
     binge,
@@ -78,7 +71,7 @@ export function toShowSummary(
         ...(season.firstEpisodeNumber === undefined
           ? {}
           : { firstEpisodeNumber: season.firstEpisodeNumber }),
-        ...(isPlaceholder(season) && { placeholder: true as const }),
+        ...(season.placeholder && { placeholder: true as const }),
         seasonNumber: season.seasonNumber,
         ...startedFlag(season),
         title: season.title,

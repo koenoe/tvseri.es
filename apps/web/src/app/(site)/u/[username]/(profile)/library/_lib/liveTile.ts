@@ -1,8 +1,7 @@
 'use client';
 
-import { episodeCode } from '@tvseri.es/schemas';
+import { type AiringBinge, episodeCode } from '@tvseri.es/schemas';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-
 import { useToastShowing } from '@/components/ui/toast/toastShowing';
 import { useSeriesView } from '@/lib/marking/hooks';
 import {
@@ -18,7 +17,7 @@ import {
   watchingText,
 } from '@/lib/profile/tileView';
 import { knownBinge } from '@/lib/series/airingBingeClient';
-import { type AiringBinge, waitingIn } from '@/lib/series/binge';
+import { waitingIn } from '@/lib/series/binge';
 import { subscribeCachedJson } from '@/lib/series/useCachedJson';
 
 /**

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type {
+  AiringBinge,
   CrewCredit,
   EpisodeWithCredits,
   Person,
@@ -23,7 +24,6 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 
-import { type AiringBinge, airingBingeOf, airingSeasonOf } from './binge';
 import {
   type ShowSeasonEpisodes,
   toShowSeasonEpisodes,
@@ -156,29 +156,21 @@ export async function loadSeasonEpisodes(
 }
 
 /**
- * The airing season a member can wait out and its binge day
- * (`airingBingeOf`), from the cached show and the one cached season read
- * (`loadSeason`, trimmed by `loadSeasonEpisodes`); null when there is none
- * (a show that is over reads no season) or while a read is unavailable.
- * Cached itself, with the
- * short life: "all out" moves with the day.
+ * `GET /series/:id/binge`: the airing season a member can wait out and its
+ * binge day (the API works it out from its stored facts); null when there
+ * is none, the show is unknown, or during an outage (kept briefly then)
  */
 export async function loadAiringBinge(id: number): Promise<AiringBinge | null> {
   'use cache';
   cacheTag(tags.series(id));
-  cacheLife('short');
-  const series = await loadSeries(id);
-  if (!series || isUnavailable(series)) {
-    return null;
-  }
-  const seasonNumber = airingSeasonOf(series);
-  if (seasonNumber === null) {
-    return null;
-  }
-  const season = await loadSeasonEpisodes(id, seasonNumber);
-  return season && !isUnavailable(season)
-    ? airingBingeOf(series, season.episodes, Date.now())
-    : null;
+  const binge = await tryApi(() =>
+    apiFetch<AiringBinge>('/series/:id/binge', {
+      notFound: 'null',
+      params: { id },
+    }),
+  );
+  cacheLifeFor('short', binge);
+  return isUnavailable(binge) ? null : binge;
 }
 
 /** `GET /series/:id/watch-providers?region=` (per id and region). */

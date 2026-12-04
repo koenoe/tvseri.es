@@ -1,4 +1,9 @@
-import type { SeriesRuntimes, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
+import type {
+  AiringBinge,
+  SeriesRuntimes,
+  StoppedAt,
+  WaitSeason,
+} from '@tvseri.es/schemas';
 import {
   formatDuration,
   formatDurationWords,
@@ -6,7 +11,6 @@ import {
   minutesFor,
   plural,
 } from '@tvseri.es/utils';
-
 import { formatAirWeekdayDate, spokenAirDate } from '@/lib/format/airDate';
 import { formatMonthYear, formatMonthYearSpoken } from '@/lib/format/date';
 import { seasonPremiereFact, seasonPremieresText } from '@/lib/format/premiere';
@@ -17,7 +21,6 @@ import {
   toPercentage,
 } from '@/lib/marking/progress';
 import type { SeasonInfo, SeriesBase, SeriesMarks } from '@/lib/marking/types';
-import type { AiringBinge } from '@/lib/series/binge';
 import { allOutText, waitingText } from '@/lib/series/bingeCopy';
 
 import { episodeMap, isPlainFill, type Run } from './progressMap';

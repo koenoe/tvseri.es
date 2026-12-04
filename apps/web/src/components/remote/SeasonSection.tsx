@@ -1,11 +1,11 @@
 'use client';
 
+import type { AiringBinge } from '@tvseri.es/schemas';
 import { useCallback, useId } from 'react';
-
 import { bingeGlyph, seasonGlyph } from '@/components/ui/icon/glyphs';
 import { useIsSignedIn } from '@/lib/marking/hooks';
 import { useAiringBinge } from '@/lib/series/airingBingeClient';
-import { type AiringBinge, waitingIn } from '@/lib/series/binge';
+import { waitingIn } from '@/lib/series/binge';
 
 import KeyButton from './KeyButton';
 import KeyRow from './KeyRow';

@@ -16,8 +16,7 @@ import type {
 import { chunk, createLimiter } from '@tvseri.es/utils';
 
 import { ApiError, apiFetch } from '@/lib/api/client';
-import { loadSeriesForWrite } from '@/lib/series/forWrite';
-import { loadSeason } from '@/lib/series/loaders';
+import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import {
   type CheckEvent,
@@ -208,7 +207,7 @@ export async function* runImport(
           : read(...args),
       );
   const { match } = createEpisodeMatcher({
-    getSeason: limited(loadSeason),
+    getSeason: limited(loadSeasonForWrite),
     getTvSeries: limited(loadSeriesForWrite),
     searchTvSeries: limited(searchSeries),
   });

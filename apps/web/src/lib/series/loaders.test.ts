@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api/client';
@@ -15,9 +18,13 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   apiFetch,
 }));
 
-const { loadSeries, loadSeriesCredits, loadSeriesOrNull } = await import(
-  './loaders'
-);
+const {
+  loadSeason,
+  loadSeasonEpisodes,
+  loadSeries,
+  loadSeriesCredits,
+  loadSeriesOrNull,
+} = await import('./loaders');
 
 const series = { id: 7, title: 'Show' };
 
@@ -128,5 +135,79 @@ describe('loadSeriesCredits', () => {
     apiFetch.mockRejectedValue(new ApiError(502));
     expect(isUnavailable(await loadSeriesCredits(7))).toBe(true);
     expect(cacheLife).toHaveBeenCalledExactlyOnceWith('unavailable');
+  });
+});
+
+const episode = {
+  airDate: '2024-06-26',
+  description: 'Carmy.',
+  episodeNumber: 1,
+  hasAired: true,
+  id: 11,
+  runtime: 34,
+  seasonNumber: 3,
+  stillImage: 'https://image.tmdb.org/t/p/w300/still.jpg',
+  stillPath: '/still.jpg',
+  title: 'Tomorrow',
+};
+const season = {
+  airDate: '2024-06-26',
+  description: 'Season three.',
+  episodes: [episode],
+  hasAired: true,
+  id: 3,
+  seasonNumber: 3,
+  title: 'Season 3',
+};
+
+describe('loadSeason', () => {
+  it('reads the whole season, cached short and tagged with its show', async () => {
+    apiFetch.mockResolvedValue(season);
+    await expect(loadSeason(7, 3)).resolves.toEqual(season);
+    expect(apiFetch).toHaveBeenCalledExactlyOnceWith(
+      '/series/:id/season/:season',
+      { notFound: 'null', params: { id: 7, season: 3 } },
+    );
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('short');
+    expect(cacheTag).toHaveBeenCalledWith('series:7');
+  });
+
+  it('is null for a season the API does not know', async () => {
+    apiFetch.mockResolvedValue(null);
+    await expect(loadSeason(7, 9)).resolves.toBeNull();
+  });
+
+  it('answers an outage with Unavailable, cached briefly', async () => {
+    apiFetch.mockRejectedValue(new ApiError(0, 'ApiTimeout'));
+    expect(isUnavailable(await loadSeason(7, 3))).toBe(true);
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('unavailable');
+  });
+});
+
+describe('loadSeasonEpisodes', () => {
+  it('is the cached season trimmed to what the client parts read', async () => {
+    apiFetch.mockResolvedValue(season);
+    const { stillPath: _, ...trimmed } = episode;
+    await expect(loadSeasonEpisodes(7, 3)).resolves.toEqual({
+      episodes: [trimmed],
+      seasonNumber: 3,
+    });
+  });
+
+  it('passes an unknown season and an outage on as they are', async () => {
+    apiFetch.mockResolvedValueOnce(null);
+    await expect(loadSeasonEpisodes(7, 9)).resolves.toBeNull();
+    apiFetch.mockRejectedValueOnce(new ApiError(503));
+    expect(isUnavailable(await loadSeasonEpisodes(7, 3))).toBe(true);
+  });
+
+  // TMDB data is cached once per entity: a second cached read of the same
+  // URL would store the season again under another entry
+  it('is the only season read: one cached entry per season', () => {
+    const source = readFileSync(
+      fileURLToPath(new URL('./loaders.ts', import.meta.url)),
+      'utf8',
+    );
+    expect(source.match(/'\/series\/:id\/season\/:season'/g)).toHaveLength(1);
   });
 });

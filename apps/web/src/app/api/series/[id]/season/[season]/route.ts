@@ -1,6 +1,6 @@
 import { failedJson, notFoundJson, publicJson } from '@/app/api/cacheHeaders';
 import { isTmdbId } from '@/app/api/handlers';
-import { loadSeason } from '@/lib/series/loaders';
+import { loadSeasonForWrite } from '@/lib/series/forWrite';
 import { toShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
 
 // Four digits: TMDB numbers some shows' seasons by year
@@ -20,7 +20,7 @@ export async function GET(
     return notFoundJson();
   }
   try {
-    const result = await loadSeason(Number(id), Number(season));
+    const result = await loadSeasonForWrite(Number(id), Number(season));
     if (!result) {
       return notFoundJson('short');
     }

@@ -19,13 +19,11 @@ vi.mock('@/lib/import/loaders', () => ({
   searchSeries: (...args: unknown[]) => searchSeries(...args),
 }));
 vi.mock('@/lib/series/forWrite', () => ({
+  loadSeasonForWrite: (...args: unknown[]) => loadSeason(...args),
   loadSeriesForWrite: (...args: unknown[]) => loadSeriesForWrite(...args),
 }));
 vi.mock('@/lib/stats/revalidateViewerStats', () => ({
   revalidateViewerStats: (...args: unknown[]) => revalidateViewerStats(...args),
-}));
-vi.mock('@/lib/series/loaders', () => ({
-  loadSeason: (...args: unknown[]) => loadSeason(...args),
 }));
 
 import {

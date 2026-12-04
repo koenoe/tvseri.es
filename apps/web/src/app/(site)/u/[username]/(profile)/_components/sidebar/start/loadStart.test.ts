@@ -14,10 +14,10 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   apiFetch,
 }));
-vi.mock('@/lib/series/loaders', () => ({
-  loadSeason: async () => null,
-  loadSeriesOrNull,
+vi.mock('@/lib/series/forWrite', () => ({
+  loadSeasonForWrite: async () => null,
 }));
+vi.mock('@/lib/series/loaders', () => ({ loadSeriesOrNull }));
 
 const show = (id: number) => ({
   id,

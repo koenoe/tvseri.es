@@ -28,8 +28,8 @@ import { apiFailure } from '@/lib/actions/apiFailure';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 import { ApiError } from '@/lib/api/client';
 import { resolveRegion } from '@/lib/geo';
-import { loadSeriesForWrite } from '@/lib/series/forWrite';
-import { loadSeason, loadWatchProviders } from '@/lib/series/loaders';
+import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
+import { loadWatchProviders } from '@/lib/series/loaders';
 import { revalidateViewerStats } from '@/lib/stats/revalidateViewerStats';
 import { yourService } from '@/lib/watchProviders/yourService';
 import { hasEpisodeAired, lastAiredIn, nextEpisode } from './progress';
@@ -194,7 +194,7 @@ export async function markEpisodes(
       }
       const seasonNumbers = [...new Set(episodes.map((e) => e.seasonNumber))];
       const [seasons, providers] = await Promise.all([
-        Promise.all(seasonNumbers.map((n) => loadSeason(seriesId, n))),
+        Promise.all(seasonNumbers.map((n) => loadSeasonForWrite(seriesId, n))),
         showProviders(series, session.user),
       ]);
       const userProviders = session.user.watchProviders ?? [];

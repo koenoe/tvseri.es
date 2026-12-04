@@ -4,7 +4,8 @@ import type { TvSeries } from '@tvseri.es/schemas';
 import { formatDuration } from '@tvseri.es/utils';
 
 import type { UpNextFact } from '@/components/up-next/upNextCopy';
-import { loadSeason, loadSeriesOrNull } from '@/lib/series/loaders';
+import { loadSeasonForWrite } from '@/lib/series/forWrite';
+import { loadSeriesOrNull } from '@/lib/series/loaders';
 
 import { loadCircle } from '../../../_data/circle';
 import { loadOverview } from '../../../_data/overview';
@@ -65,7 +66,7 @@ async function loadCandidates(profile: Profile): Promise<Candidates> {
 async function toPick(candidate: Candidate): Promise<HeroPick | null> {
   const [loaded, season] = await Promise.all([
     loadSeriesOrNull(candidate.id),
-    loadSeason(candidate.id, 1),
+    loadSeasonForWrite(candidate.id, 1),
   ]);
   const series = loaded ?? candidate.listed;
   if (!series) {

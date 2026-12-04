@@ -25,8 +25,7 @@ import {
 } from '@/lib/actions/result';
 import { apiFetch } from '@/lib/api/client';
 import { searchSeries } from '@/lib/import/loaders';
-import { loadSeriesForWrite } from '@/lib/series/forWrite';
-import { loadSeason } from '@/lib/series/loaders';
+import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
 import { revalidateViewerStats } from '@/lib/stats/revalidateViewerStats';
 
 import {
@@ -176,7 +175,7 @@ export async function resolveEntries(
   const label = labelOf(service.output);
   const limit = createLimiter(CATALOG_CONCURRENCY);
   const { match } = createEpisodeMatcher({
-    getSeason: (id, season) => limit(() => loadSeason(id, season)),
+    getSeason: (id, season) => limit(() => loadSeasonForWrite(id, season)),
     getTvSeries: (id) => limit(() => loadSeriesForWrite(id)),
     searchTvSeries: (title) => limit(() => searchSeries(title)),
   });

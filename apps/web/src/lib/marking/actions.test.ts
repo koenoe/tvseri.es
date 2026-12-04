@@ -28,7 +28,10 @@ vi.mock('@/auth/viewer', () => ({
 }));
 vi.mock('@/lib/geo', () => ({ resolveRegion: vi.fn(async () => 'GB') }));
 vi.mock('@/lib/series/loaders', () => ({
-  loadSeason: vi.fn(async () => ({
+  loadWatchProviders: vi.fn(async () => []),
+}));
+vi.mock('@/lib/series/forWrite', () => ({
+  loadSeasonForWrite: vi.fn(async () => ({
     episodes: [
       {
         airDate: '2024-06-26',
@@ -42,9 +45,6 @@ vi.mock('@/lib/series/loaders', () => ({
     ],
     seasonNumber: 3,
   })),
-  loadWatchProviders: vi.fn(async () => []),
-}));
-vi.mock('@/lib/series/forWrite', () => ({
   loadSeriesForWrite: vi.fn(async () => ({
     id: 136315,
     posterPath: '/p.jpg',
@@ -444,18 +444,19 @@ describe('markEpisodes sends only episodes that exist and have aired', () => {
   });
 
   beforeEach(async () => {
-    const { loadSeason } = await import('@/lib/series/loaders');
-    vi.mocked(loadSeason).mockImplementation(async (_id, seasonNumber) =>
-      seasonNumber === 0
-        ? seasonOf(0, [
-            { airDate: '2023-12-24', episodeNumber: 1, hasAired: true },
-          ])
-        : seasonOf(3, [
-            { airDate: '2024-06-26', episodeNumber: 5, hasAired: true },
-            { airDate: '2099-01-01', episodeNumber: 6, hasAired: false },
-            // aired since the cached flag was set
-            { airDate: '2024-07-03', episodeNumber: 7, hasAired: false },
-          ]),
+    const { loadSeasonForWrite } = await import('@/lib/series/forWrite');
+    vi.mocked(loadSeasonForWrite).mockImplementation(
+      async (_id, seasonNumber) =>
+        seasonNumber === 0
+          ? seasonOf(0, [
+              { airDate: '2023-12-24', episodeNumber: 1, hasAired: true },
+            ])
+          : seasonOf(3, [
+              { airDate: '2024-06-26', episodeNumber: 5, hasAired: true },
+              { airDate: '2099-01-01', episodeNumber: 6, hasAired: false },
+              // aired since the cached flag was set
+              { airDate: '2024-07-03', episodeNumber: 7, hasAired: false },
+            ]),
     );
     vi.mocked(api.postBatch)
       .mockReset()

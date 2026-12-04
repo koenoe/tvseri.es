@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CACHE_HEADERS } from '@/app/api/cacheHeaders';
-import { loadSeason } from '@/lib/series/loaders';
+import { loadSeasonForWrite } from '@/lib/series/forWrite';
 
 import { GET } from './route';
 
-vi.mock('@/lib/series/loaders', () => ({ loadSeason: vi.fn() }));
+vi.mock('@/lib/series/forWrite', () => ({ loadSeasonForWrite: vi.fn() }));
 
 const get = (id: string, season: string) =>
   GET(new Request(`https://www.tvseri.es/api/series/${id}/season/${season}`), {
@@ -14,7 +14,7 @@ const get = (id: string, season: string) =>
 
 describe('GET /api/series/:id/season/:season', () => {
   beforeEach(() => {
-    vi.mocked(loadSeason).mockReset();
+    vi.mocked(loadSeasonForWrite).mockReset();
   });
 
   it.each([
@@ -27,30 +27,30 @@ describe('GET /api/series/:id/season/:season', () => {
     const res = await get(id, season);
 
     expect(res.status).toBe(404);
-    expect(loadSeason).not.toHaveBeenCalled();
+    expect(loadSeasonForWrite).not.toHaveBeenCalled();
   });
 
   // TMDB numbers some shows' seasons by year
   it('asks for a season numbered by year', async () => {
-    vi.mocked(loadSeason).mockResolvedValue(null);
+    vi.mocked(loadSeasonForWrite).mockResolvedValue(null);
 
     await get('82346', '2014');
 
-    expect(loadSeason).toHaveBeenCalledWith(82346, 2014);
+    expect(loadSeasonForWrite).toHaveBeenCalledWith(82346, 2014);
   });
 
   it('404s an unknown season, kept short on the CDN', async () => {
-    vi.mocked(loadSeason).mockResolvedValue(null);
+    vi.mocked(loadSeasonForWrite).mockResolvedValue(null);
 
     const res = await get('136315', '9');
 
     expect(res.status).toBe(404);
     expect(res.headers.get('cache-control')).toBe(CACHE_HEADERS.short);
-    expect(loadSeason).toHaveBeenCalledWith(136315, 9);
+    expect(loadSeasonForWrite).toHaveBeenCalledWith(136315, 9);
   });
 
   it('answers 502 when the API fails, uncached', async () => {
-    vi.mocked(loadSeason).mockRejectedValue(new Error('down'));
+    vi.mocked(loadSeasonForWrite).mockRejectedValue(new Error('down'));
 
     const res = await get('136315', '0');
 

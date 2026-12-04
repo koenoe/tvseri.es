@@ -17,20 +17,26 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 // the real cached loader, seen as Next serves it from its cache entry: the
 // first call fills the entry, later ones get the entry
 const { entries } = vi.hoisted(() => ({
-  entries: new Map<number, Promise<unknown>>(),
+  entries: new Map<string, Promise<unknown>>(),
 }));
 vi.mock('./loaders', async (importOriginal) => {
   const loaders = await importOriginal<typeof import('./loaders')>();
-  const fill = acrossCacheBoundary(loaders.loadSeries);
-  const loadSeries = (id: number) => {
-    const entry = entries.get(id) ?? fill(id);
-    entries.set(id, entry);
+  const fillSeries = acrossCacheBoundary(loaders.loadSeries);
+  const fillSeason = acrossCacheBoundary(loaders.loadSeason);
+  const cached = (key: string, fill: () => Promise<unknown>) => {
+    const entry = entries.get(key) ?? fill();
+    entries.set(key, entry);
     return entry;
   };
-  return { ...loaders, loadSeries };
+  return {
+    ...loaders,
+    loadSeason: (id: number, season: number) =>
+      cached(`season:${id}:${season}`, () => fillSeason(id, season)),
+    loadSeries: (id: number) => cached(`series:${id}`, () => fillSeries(id)),
+  };
 });
 
-const { loadSeriesForWrite } = await import('./forWrite');
+const { loadSeasonForWrite, loadSeriesForWrite } = await import('./forWrite');
 
 const SERIES = { id: 7, title: 'Show' };
 
@@ -88,5 +94,44 @@ describe('loadSeriesForWrite', () => {
   it('passes a show the API does not know as null', async () => {
     apiFetch.mockResolvedValue(null);
     await expect(loadSeriesForWrite(7)).resolves.toBeNull();
+  });
+});
+
+const SEASON = { episodes: [], seasonNumber: 2 };
+
+describe('loadSeasonForWrite', () => {
+  it('reads the cached season (the show page trims the same entry), and nothing else', async () => {
+    apiFetch.mockResolvedValue(SEASON);
+    const { loadSeason } = await import('./loaders');
+    await loadSeason(7, 2);
+    apiFetch.mockClear();
+    await expect(loadSeasonForWrite(7, 2)).resolves.toEqual(SEASON);
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('does not trust a cached outage: one read without the cache', async () => {
+    apiFetch.mockRejectedValueOnce(new ApiError(503));
+    const { loadSeason } = await import('./loaders');
+    await loadSeason(7, 2);
+    apiFetch.mockClear();
+    apiFetch.mockResolvedValueOnce(SEASON);
+    await expect(loadSeasonForWrite(7, 2)).resolves.toEqual(SEASON);
+    expect(apiFetch).toHaveBeenCalledExactlyOnceWith(
+      '/series/:id/season/:season',
+      { notFound: 'null', params: { id: 7, season: 2 } },
+    );
+  });
+
+  it('asks once and fails fast when this very read failed', async () => {
+    apiFetch.mockRejectedValue(new ApiError(429));
+    await expect(loadSeasonForWrite(7, 2)).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes a season the API does not know as null', async () => {
+    apiFetch.mockResolvedValue(null);
+    await expect(loadSeasonForWrite(7, 2)).resolves.toBeNull();
   });
 });

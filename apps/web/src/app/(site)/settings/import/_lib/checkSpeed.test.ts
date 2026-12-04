@@ -6,8 +6,7 @@ import type { CheckEvent, ImportRow } from '@/lib/import/contract';
 import { runImport } from '@/lib/import/importRun';
 import { searchSeries } from '@/lib/import/loaders';
 import { toNdjsonLine } from '@/lib/import/ndjson';
-import { loadSeriesForWrite } from '@/lib/series/forWrite';
-import { loadSeason } from '@/lib/series/loaders';
+import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
 import { loadRegionProviders } from '@/lib/watchProviders/regionProviders';
 import { runChunks } from './runChunks';
 
@@ -15,8 +14,10 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   apiFetch: vi.fn(),
 }));
-vi.mock('@/lib/series/loaders', () => ({ loadSeason: vi.fn() }));
-vi.mock('@/lib/series/forWrite', () => ({ loadSeriesForWrite: vi.fn() }));
+vi.mock('@/lib/series/forWrite', () => ({
+  loadSeasonForWrite: vi.fn(),
+  loadSeriesForWrite: vi.fn(),
+}));
 vi.mock('@/lib/import/loaders', () => ({ searchSeries: vi.fn() }));
 vi.mock('@/lib/watchProviders/regionProviders', () => ({
   loadRegionProviders: vi.fn(),
@@ -134,7 +135,7 @@ beforeEach(() => {
     calls.series += 1;
     return later(series(id));
   });
-  vi.mocked(loadSeason).mockImplementation(async (id, seasonNumber) => {
+  vi.mocked(loadSeasonForWrite).mockImplementation(async (id, seasonNumber) => {
     calls.season += 1;
     return later(season(id, seasonNumber));
   });

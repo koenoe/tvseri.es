@@ -65,20 +65,29 @@ export async function loadSeries(
   const series = await tryApi(() => readSeries(id));
   cacheLifeFor('short', series);
   if (isUnavailable(series)) {
-    failedFills.set(id, failedFillsOf(id) + 1);
+    countFailedFill(fillKeys.series(id));
   }
   return series;
 }
 
 /**
- * How many of a show's `loadSeries` fills failed in this server instance:
- * a write tells a failure of the fill its own call ran (a cold entry) from
- * a cached one (`loadSeriesForWrite`). One small number per show that ever
- * failed.
+ * How many fills of a cached read failed in this server instance, by read
+ * (`fillKeys`): a write tells a failure of the fill its own call ran (a
+ * cold entry) from a cached one (`forWrite.ts`). One small number per read
+ * that ever failed.
  */
-const failedFills = new Map<number, number>();
+const failedFills = new Map<string, number>();
 
-export const failedFillsOf = (id: number): number => failedFills.get(id) ?? 0;
+export const fillKeys = {
+  season: (id: number, seasonNumber: number) => `season:${id}:${seasonNumber}`,
+  series: (id: number) => `series:${id}`,
+} as const;
+
+export const failedFillsOf = (key: string): number => failedFills.get(key) ?? 0;
+
+const countFailedFill = (key: string) => {
+  failedFills.set(key, failedFillsOf(key) + 1);
+};
 
 /**
  * `loadSeries` where the show is a nicety (a logo, a colour, a card): any
@@ -97,55 +106,61 @@ export async function loadSeriesOrNull(id: number): Promise<TvSeries | null> {
 }
 
 /**
- * `GET /series/:id/season/:n`; null on 404. Deliberately separate from the
- * show page's `loadSeasonEpisodes` and the Remote's client fetch: different
- * data shapes, cache entries and failure handling.
+ * `GET /series/:id/season/:n`, uncached: null on 404, throws `ApiError`.
+ * Only `loadSeason` and a write that won't trust a cached outage
+ * (`loadSeasonForWrite`) read it.
+ */
+export const readSeason = (
+  id: number,
+  seasonNumber: number,
+): Promise<Season | null> =>
+  apiFetch<Season>('/series/:id/season/:season', {
+    notFound: 'null',
+    params: { id, season: seasonNumber },
+  });
+
+/**
+ * The one cached read of a season, whole: the show page trims it
+ * (`loadSeasonEpisodes`), writes and imports read it through
+ * `loadSeasonForWrite`. Null when the API doesn't know the season;
+ * `Unavailable` (the short `unavailable` life) on an outage, so a prerender
+ * never fails on one.
  */
 export async function loadSeason(
   id: number,
   seasonNumber: number,
-): Promise<Season | null> {
+): Promise<Season | null | Unavailable> {
   'use cache';
-  cacheLife('short');
   cacheTag(tags.series(id));
-  return apiFetch<Season>('/series/:id/season/:season', {
-    notFound: 'null',
-    params: { id, season: seasonNumber },
-  });
+  const season = await tryApi(() => readSeason(id, seasonNumber));
+  cacheLifeFor('short', season);
+  if (isUnavailable(season)) {
+    countFailedFill(fillKeys.season(id, seasonNumber));
+  }
+  return season;
 }
 
 /**
- * `GET /series/:id/season/:n`, trimmed inside the cache to what the page's
- * client parts read: the one cached read of a season's episodes for the
- * wall (shell and viewer hole), the Remote's titles and stills, and the
- * season route the client parts load other seasons from. Null when the API
- * doesn't know the season; `Unavailable` (the short `unavailable` life) on an
- * outage, so a prerender never fails on one.
+ * The cached season (`loadSeason`) trimmed to what the page's client parts
+ * read: the wall (shell and viewer hole) and the Remote's titles and
+ * stills. Trimmed on read, not cached again: TMDB data is cached once.
  */
 export async function loadSeasonEpisodes(
   seriesId: number,
   seasonNumber: number,
 ): Promise<ShowSeasonEpisodes | null | Unavailable> {
-  'use cache';
-  cacheTag(tags.series(seriesId));
-  const season = await tryApi(() =>
-    apiFetch<Season>('/series/:id/season/:season', {
-      notFound: 'null',
-      params: { id: seriesId, season: seasonNumber },
-    }),
-  );
-  cacheLifeFor('short', season);
-  if (isUnavailable(season)) {
-    return season;
-  }
-  return season ? toShowSeasonEpisodes(season) : null;
+  const season = await loadSeason(seriesId, seasonNumber);
+  return season && !isUnavailable(season)
+    ? toShowSeasonEpisodes(season)
+    : season;
 }
 
 /**
  * The airing season a member can wait out and its binge day
  * (`airingBingeOf`), from the cached show and the one cached season read
- * (`loadSeasonEpisodes`); null when there is none (a show that is over
- * reads no season) or while a read is unavailable. Cached itself, with the
+ * (`loadSeason`, trimmed by `loadSeasonEpisodes`); null when there is none
+ * (a show that is over reads no season) or while a read is unavailable.
+ * Cached itself, with the
  * short life: "all out" moves with the day.
  */
 export async function loadAiringBinge(id: number): Promise<AiringBinge | null> {

@@ -6,23 +6,11 @@ import { FLAT, PULSE } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
 
 import { chipLabel, isPressedChip, type SheetChip } from './chips';
-import {
-  ChipGlyph,
-  ChipGlyphSpace,
-  type ChipOverlay,
-  ChipText,
-  markChipClass,
-} from './MarkChip';
+import EpisodeChip from './EpisodeChip';
+import { ChipGlyphSpace, type ChipOverlay, markChipClass } from './MarkChip';
 import { type RunCommit, runSpan } from './paint';
 import { useSheetUi, useSheetUiStore } from './sheetUi';
 import usePaintGesture from './usePaintGesture';
-
-type ChipProps = Readonly<{
-  index: number;
-  chip: SheetChip;
-  overlay: ChipOverlay | undefined;
-  title: string;
-}>;
 
 const CHIP_LAYOUT =
   'w-full min-w-14 max-sm:w-auto max-sm:min-w-12 max-sm:px-1.5';
@@ -30,32 +18,6 @@ const CHIP_LAYOUT =
 /** The grid's layout, the same for its ghost so nothing shifts */
 const GRID =
   'grid select-none grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2 max-sm:flex max-sm:flex-wrap max-sm:gap-[5px]';
-
-function GridChip({ chip, index, overlay, title }: ChipProps) {
-  const classes = markChipClass(chip.state, overlay, CHIP_LAYOUT);
-  const na = chip.state === 'na';
-  const unavailable = na || undefined;
-  const pressed = isPressedChip(chip.state);
-  const struck = chip.state === 'sk';
-  return (
-    <button
-      aria-disabled={unavailable}
-      aria-label={title}
-      aria-pressed={pressed}
-      className={classes}
-      data-chip={index}
-      tabIndex={na ? -1 : undefined}
-      title={title}
-      type="button"
-    >
-      <ChipGlyph overlay={overlay} state={chip.state} />
-      <ChipText struck={struck}>{chipLabel(chip.ref)}</ChipText>
-    </button>
-  );
-}
-
-const GridChipMemo = memo(GridChip);
-GridChipMemo.displayName = 'GridChip';
 
 /**
  * One season's episode chip grid and its paint gesture (`usePaintGesture`):
@@ -109,12 +71,20 @@ function ChipGrid({
             : 'run'
           : undefined;
         const title = titles[index] ?? '';
+        const pressed = isPressedChip(chip.state);
+        // nothing to press before it airs, so no tab stop in the grid
+        const tabIndex = chip.state === 'na' ? -1 : undefined;
+        // the paint gesture finds the chip under the pointer by `data-chip`
         return (
-          <GridChipMemo
+          <EpisodeChip
+            aria-label={title}
+            aria-pressed={pressed}
             chip={chip}
-            index={index}
+            className={CHIP_LAYOUT}
+            data-chip={index}
             key={chip.ref.episodeNumber}
             overlay={overlay}
+            tabIndex={tabIndex}
             title={title}
           />
         );

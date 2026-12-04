@@ -7,15 +7,11 @@ import Badge from '@/components/ui/button/Badge';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
 import cn from '@/lib/cn';
 import { episodeLabel } from '@/lib/marking/copy';
-import type { UpToPlan } from '@/lib/marking/progress';
+import { codeOf, type UpToPlan } from '@/lib/marking/progress';
 import type { EpisodeRef } from '@/lib/marking/types';
-import { chipLabel, type SetState, type SheetChip } from '../history/chips';
-import {
-  ChipGlyph,
-  type ChipOverlay,
-  ChipText,
-  markChipClass,
-} from '../history/MarkChip';
+import type { SetState, SheetChip } from '../history/chips';
+import EpisodeChip from '../history/EpisodeChip';
+import type { ChipOverlay } from '../history/MarkChip';
 import { UP_TO_KINDS, type UpToKind } from './upTo';
 
 const DOT: Readonly<Record<SetState, string>> = {
@@ -68,8 +64,6 @@ export const UpToTabs = memo(function UpToTabs({
   );
 });
 
-const codeOf = (ref: EpisodeRef) => `${ref.seasonNumber}:${ref.episodeNumber}`;
-
 function overlayOf(
   chip: SheetChip,
   target: EpisodeRef | null,
@@ -106,27 +100,23 @@ export const UpToChips = memo(function UpToChips({
     <div className="flex flex-wrap gap-1.5">
       {chips.map((chip) => {
         const overlay = overlayOf(chip, target, marks, unmarks);
-        const state = chip.state === 'nx' ? '' : chip.state;
-        const classes = markChipClass(state, overlay, 'min-w-[58px]');
-        const na = state === 'na';
+        // Next up's ring would compete with the target's: drawn as not watched
+        const drawn: SheetChip =
+          chip.state === 'nx' ? { ref: chip.ref, state: '' } : chip;
         const aria = `Up to ${episodeLabel(chip.ref, titleOf(chip.ref))}`;
         const pick = () => onPick(chip.ref);
-        const unavailable = na || undefined;
         const isTarget = overlay === 'target';
-        const struck = state === 'sk' || overlay === 'struck';
+        // the dialog's chips size to their label, not to the editor's columns
         return (
-          <button
-            aria-disabled={unavailable}
+          <EpisodeChip
             aria-label={aria}
             aria-pressed={isTarget}
-            className={classes}
+            chip={drawn}
+            className="min-w-[58px]"
             key={chip.ref.episodeNumber}
-            onClick={na ? undefined : pick}
-            type="button"
-          >
-            <ChipGlyph overlay={overlay} state={state} />
-            <ChipText struck={struck}>{chipLabel(chip.ref)}</ChipText>
-          </button>
+            onClick={pick}
+            overlay={overlay}
+          />
         );
       })}
     </div>

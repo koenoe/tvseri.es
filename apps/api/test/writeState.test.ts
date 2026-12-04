@@ -1,0 +1,269 @@
+import { type WriteAnswer, WriteAnswerSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getSeriesFacts } from '@/lib/seriesFacts';
+import { db } from './db';
+import { requestedUrls, resetRequests } from './fakeHttp';
+import { fakeShow } from './fixtures/tmdb';
+import { listItem, seedLibrary, seedWatched } from './library';
+import { markEpisode } from './markEpisode';
+import { request } from './request';
+import { seedUser, USER_ID } from './seed';
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-12T12:00:00Z'));
+});
+
+// The stream and the catalogue keep TMDB shows in module caches: one id per test
+let nextShow = 9700;
+const newShow = (episodes = 3) => {
+  nextShow += 1;
+  fakeShow({ id: nextShow, seasons: [{ airDate: '2020-01-01', episodes }] });
+  return nextShow;
+};
+
+const STATE = '?include=state';
+
+/** The answer, its `state` parsed as a client parses it (the shared schema) */
+const answer = async (
+  response: Response,
+): Promise<WriteAnswer & Readonly<{ items?: unknown[] }>> => {
+  expect(response.ok).toBe(true);
+  const body = await response.json();
+  return { ...body, ...v.parse(WriteAnswerSchema, body) };
+};
+
+const listBody = (show: number) => ({
+  id: show,
+  posterPath: '/p.jpg',
+  slug: 's',
+  status: 'Ended',
+  title: 'S',
+});
+
+const batchRow = (show: number, episodeNumber: number) => ({
+  episode: {
+    airDate: '2020-01-01',
+    episodeNumber,
+    runtime: 30,
+    seasonNumber: 1,
+    stillPath: null,
+    title: `E${episodeNumber}`,
+  },
+  tvSeries: { id: show, posterPath: '/p.jpg', slug: 's', title: 'S' },
+  userId: USER_ID,
+  watchedAt: Date.UTC(2026, 10, 11),
+});
+
+const mark = (show: number, episodes: ReadonlyArray<number>, query = STATE) =>
+  request(`/user/${USER_ID}/watched/batch${query}`, {
+    as: USER_ID,
+    body: episodes.map((episode) => batchRow(show, episode)),
+    method: 'POST',
+  });
+
+describe('a write answers the series’ new state when asked (?include=state)', () => {
+  it('a mark: watching, the next episode, Up next, its shelf and the counts', async () => {
+    seedUser();
+    const show = newShow();
+    await getSeriesFacts([show]);
+
+    const { items, state } = await answer(await mark(show, [1]));
+
+    expect(items).toHaveLength(1);
+    const series = state.series[String(show)];
+    expect(series?.seriesState).toEqual({
+      next: { episodeNumber: 2, seasonNumber: 1 },
+      onWatchlist: false,
+      seasonTotal: 3,
+      seasonWatched: 1,
+      state: 'watching',
+    });
+    expect(series?.upNext).toMatchObject({
+      code: 'S01E02',
+      lastWatchedCode: 'S01E01',
+      seriesId: show,
+      toWatch: 2,
+    });
+    expect(series?.stop).toEqual({ at: null, stopped: false });
+    expect(series?.library).toEqual({
+      favourite: false,
+      finished: false,
+      stopped: false,
+      watching: true,
+      watchlist: false,
+    });
+    expect(state.counts).toMatchObject({ all: 1, watching: 1 });
+  });
+
+  it('the last episode: finished, nothing up next', async () => {
+    seedUser();
+    const show = newShow(2);
+    await getSeriesFacts([show]);
+    await mark(show, [1]);
+
+    const { state } = await answer(await mark(show, [2]));
+
+    const series = state.series[String(show)];
+    expect(series?.seriesState).toEqual({
+      onWatchlist: false,
+      state: 'finished',
+    });
+    expect(series?.upNext).toBeNull();
+    expect(series?.library).toMatchObject({ finished: true, watching: false });
+    expect(state.counts).toMatchObject({ finished: 1, watching: 0 });
+  });
+
+  it('new watching ends a stop, as the API records it', async () => {
+    seedUser();
+    const show = newShow();
+    await getSeriesFacts([show]);
+    seedLibrary(USER_ID, { IN_PROGRESS: [show] });
+    seedWatched(USER_ID, show, [[1, 1]]);
+    db.seed('Lists', [
+      {
+        paused: 'stop',
+        pk: `USER#${USER_ID}`,
+        sk: `PREF#SERIES#${show}`,
+        stoppedAt: { at: 5, code: 'S01E01' },
+      },
+    ]);
+    const before = await answer(
+      await request(`/user/${USER_ID}/list/favorites${STATE}`, {
+        as: USER_ID,
+        body: listBody(show),
+        method: 'POST',
+      }),
+    );
+    expect(before.state.series[String(show)]?.stop).toEqual({
+      at: { at: 5, code: 'S01E01' },
+      stopped: true,
+    });
+    // Stopped is set aside: no Up next while it holds
+    expect(before.state.series[String(show)]?.upNext).toBeNull();
+
+    const { state } = await answer(await mark(show, [2]));
+
+    expect(state.series[String(show)]?.stop).toEqual({
+      at: null,
+      stopped: false,
+    });
+    expect(state.series[String(show)]?.upNext).toMatchObject({
+      code: 'S01E03',
+    });
+  });
+
+  it('an unmark, a scope mark and a scope unmark answer it too', async () => {
+    seedUser();
+    const show = newShow();
+    await getSeriesFacts([show]);
+    await mark(show, [1, 2]);
+
+    const unmarked = await answer(
+      await request(`/user/${USER_ID}/watched/batch/delete${STATE}`, {
+        as: USER_ID,
+        body: [
+          {
+            episodeNumber: 2,
+            seasonNumber: 1,
+            tvSeries: batchRow(show, 2).tvSeries,
+            userId: USER_ID,
+          },
+        ],
+        method: 'POST',
+      }),
+    );
+    expect(unmarked.state.series[String(show)]?.seriesState).toMatchObject({
+      next: { episodeNumber: 2, seasonNumber: 1 },
+      state: 'watching',
+    });
+
+    const season = await answer(
+      await request(
+        `/user/${USER_ID}/watched/series/${show}/season/1${STATE}&view=progress`,
+        { as: USER_ID, body: { watchProvider: null }, method: 'POST' },
+      ),
+    );
+    expect(season.state.series[String(show)]?.seriesState).toEqual({
+      onWatchlist: false,
+      state: 'finished',
+    });
+
+    const cleared = await answer(
+      await request(`/user/${USER_ID}/watched/series/${show}${STATE}`, {
+        as: USER_ID,
+        method: 'DELETE',
+      }),
+    );
+    expect(cleared.state.series[String(show)]).toMatchObject({
+      library: { finished: false, watching: false },
+      seriesState: { state: 'new' },
+      upNext: null,
+    });
+  });
+
+  it('a watchlist add and remove', async () => {
+    seedUser();
+    const show = newShow();
+
+    const added = await answer(
+      await request(`/user/${USER_ID}/list/watchlist${STATE}`, {
+        as: USER_ID,
+        body: listBody(show),
+        method: 'POST',
+      }),
+    );
+    expect(added.state.series[String(show)]?.seriesState).toEqual({
+      onWatchlist: true,
+      state: 'watchlist',
+    });
+    expect(added.state.counts.watchlist).toBe(1);
+
+    const removed = await answer(
+      await request(`/user/${USER_ID}/list/watchlist/${show}${STATE}`, {
+        as: USER_ID,
+        method: 'DELETE',
+      }),
+    );
+    expect(removed.state.series[String(show)]?.seriesState).toEqual({
+      onWatchlist: false,
+      state: 'new',
+    });
+    expect(removed.state.counts.watchlist).toBe(0);
+  });
+
+  it('asks TMDB nothing more than the write itself does', async () => {
+    seedUser();
+    const plain = newShow();
+    resetRequests();
+    await mark(plain, [1], '');
+    const asked = requestedUrls().length;
+
+    const show = newShow();
+    resetRequests();
+    const { state } = await answer(await mark(show, [1]));
+
+    expect(requestedUrls()).toHaveLength(asked);
+    expect(state.series[String(show)]).toMatchObject({
+      library: { watching: true },
+      seriesState: { state: 'watching' },
+    });
+  });
+
+  it('answers as before without it', async () => {
+    seedUser();
+    const show = newShow();
+    db.seed('Lists', [listItem(USER_ID, 'WATCHLIST', show)]);
+
+    const marked = await markEpisode({ episode: 1, show });
+    expect(Array.isArray(await marked.json())).toBe(true);
+    const listed = await request(`/user/${USER_ID}/list/favorites`, {
+      as: USER_ID,
+      body: listBody(show),
+      method: 'POST',
+    });
+    expect(await listed.json()).toEqual({ message: 'OK' });
+  });
+});

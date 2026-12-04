@@ -95,8 +95,10 @@ const queryPrefix = async (
   userId: string,
   prefix: string,
   attributes: ReadonlyArray<string>,
+  consistent: boolean,
 ) => {
   return queryAll({
+    ConsistentRead: consistent,
     ExpressionAttributeNames: Object.fromEntries(
       attributes.map((name, index) => [`#a${index}`, name]),
     ),
@@ -120,27 +122,34 @@ type Draft = {
  * `PARKED#`, sit between the two prefixes and are never read). Custom
  * lists and RESUMING_SOON (a subset of Finished) are left out. Every
  * listed show is an entry, and every stopped one, listed or not.
+ * `consistent`: right after a write, which it must see.
  */
-export const readLibrary = async (userId: string): Promise<Library> => {
+export const readLibrary = async (
+  userId: string,
+  { consistent = false }: Readonly<{ consistent?: boolean }> = {},
+): Promise<Library> => {
   const [listItems, prefItems] = await Promise.all([
-    queryPrefix(userId, LIST_PREFIX, [
-      'sk',
-      'createdAt',
-      'title',
-      'slug',
-      'posterPath',
-      'posterImage',
-    ]),
-    queryPrefix(userId, PREF_PREFIX, [
-      'sk',
-      'paused',
-      'pausedAt',
-      'skipped',
-      'stoppedAt',
-      'waitAt',
-      'waitSeason',
-      'waitUntil',
-    ]),
+    queryPrefix(
+      userId,
+      LIST_PREFIX,
+      ['sk', 'createdAt', 'title', 'slug', 'posterPath', 'posterImage'],
+      consistent,
+    ),
+    queryPrefix(
+      userId,
+      PREF_PREFIX,
+      [
+        'sk',
+        'paused',
+        'pausedAt',
+        'skipped',
+        'stoppedAt',
+        'waitAt',
+        'waitSeason',
+        'waitUntil',
+      ],
+      consistent,
+    ),
   ]);
 
   const prefs = new Map<number, Prefs>();

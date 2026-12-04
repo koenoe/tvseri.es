@@ -1,0 +1,53 @@
+import 'server-only';
+
+import type { User } from '@tvseri.es/schemas';
+
+import auth from '@/auth';
+import { getViewer } from '@/auth/viewer';
+
+/**
+ * Who a request acts for, whatever carries the session: the verified id,
+ * the access token, and the profile (`GET /me`: services, country), read
+ * only when asked for. Code that acts for a viewer takes this instead of
+ * reading the cookie itself, so a Bearer adapter (a native app's route
+ * handler) can build the same.
+ */
+export type ViewerContext = Readonly<{
+  id: string;
+  accessToken: string;
+  /** The profile; null when it can't be read (signed out, an outage) */
+  user: () => Promise<User | null>;
+}>;
+
+/**
+ * The cookie's viewer (RSC and server actions) from the token alone
+ * (`getViewer()`); its profile is `auth()`, read on the first ask (both
+ * deduped per request)
+ */
+export async function cookieViewer(): Promise<ViewerContext | null> {
+  const viewer = await getViewer();
+  return viewer
+    ? {
+        accessToken: viewer.accessToken,
+        id: viewer.id,
+        user: async () => (await auth()).user,
+      }
+    : null;
+}
+
+/**
+ * The cookie's viewer with the profile read first (`auth()`): for a write
+ * that needs it anyway, so the token check and `GET /me` run side by side
+ */
+export async function cookieViewerWithProfile(): Promise<ViewerContext | null> {
+  const session = await auth();
+  if (!session.user) {
+    return null;
+  }
+  const { user } = session;
+  return {
+    accessToken: session.accessToken,
+    id: user.id,
+    user: async () => user,
+  };
+}

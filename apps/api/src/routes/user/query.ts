@@ -48,16 +48,33 @@ export const ListQuerySchema = v.pipe(
   ),
 );
 
+/**
+ * `?include=state` on a viewer's watched or list write: its answer gains
+ * `state` (`WriteState`), the touched shows as they are after it. Asked
+ * for, as it costs reads the web's writes don't need.
+ */
+const include = { include: v.optional(v.literal('state')) };
+
+/** A write that answers only `include=state` */
+export const WriteStateQuerySchema = v.object(include);
+
 /** `?view=progress|track` on a series' watched episodes and the marks' answers */
 export const WatchedViewQuerySchema = v.object({
   view: v.optional(v.picklist(['progress', 'track'])),
 });
 
+/** A scope mark: `view` and `include=state` */
+export const ScopeMarkQuerySchema = v.object({
+  ...WatchedViewQuerySchema.entries,
+  ...include,
+});
+
 /**
  * `?restore=true` on a batch mark: Undo putting marks back, no new
- * watching (a stopped show stays stopped)
+ * watching (a stopped show stays stopped); `include=state`
  */
 export const BatchMarkQuerySchema = v.object({
+  ...include,
   restore: v.optional(v.literal('true')),
 });
 

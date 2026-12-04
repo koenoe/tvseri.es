@@ -6,7 +6,7 @@ import type {
 import { isOver } from '@tvseri.es/utils';
 import { getLibraryIds } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
-import { analyzeShow } from '@/lib/overview/analyze';
+import { analyzeShow, type ShowState } from '@/lib/overview/analyze';
 import { seasonProgress } from '@/lib/overview/blocks';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
@@ -34,13 +34,59 @@ const caughtUp = (
   };
 };
 
+/** What one show's state is worked out from */
+type ViewerStateInput = Readonly<{
+  inProgress: boolean;
+  finished: boolean;
+  onWatchlist: boolean;
+  /** Absent when they couldn't be read */
+  facts: SeriesFacts | undefined;
+  /** In progress only: the show as the profile's Up next reads it */
+  show: (facts: SeriesFacts) => ShowState;
+}>;
+
+/**
+ * The viewer's relationship with one show (`SeriesViewerState`), pure: an
+ * in-progress show's next episode is the profile's Up next rule
+ * (`analyzeShow`, through `show`), so this and Continue watching agree
+ */
+export const seriesViewerState = ({
+  facts,
+  finished,
+  inProgress,
+  onWatchlist,
+  show: stateOfShow,
+}: ViewerStateInput): SeriesViewerState => {
+  if (inProgress) {
+    if (!facts) {
+      return { onWatchlist, state: 'watching' };
+    }
+    const show = stateOfShow(facts);
+    if (!show.nextUp) {
+      return caughtUp(facts, onWatchlist);
+    }
+    return {
+      next: {
+        episodeNumber: show.nextUp.episode,
+        seasonNumber: show.nextUp.season,
+      },
+      onWatchlist,
+      ...seasonProgress(show, show.nextUp.season),
+      state: 'watching',
+    };
+  }
+  if (finished) {
+    return caughtUp(facts, onWatchlist);
+  }
+  return { onWatchlist, state: onWatchlist ? 'watchlist' : 'new' };
+};
+
 /**
  * The viewer's relationship with each asked show, from their list placement
  * (`getLibraryIds`: one keys-only Query for any number of ids). Only the
  * shows they have started cost more: facts for those in progress or
  * finished, and prefs and watched items (summaries) for those in progress,
- * read side by side. An in-progress show's next episode is the profile's Up
- * next rule (`analyzeShow`), so this and Continue watching agree.
+ * read side by side.
  */
 export const getSeriesStates = async (
   userId: string,
@@ -65,38 +111,21 @@ export const getSeriesStates = async (
   ]);
 
   const stateOf = (id: number): SeriesViewerState => {
-    const onWatchlist = watchlist.has(id);
-    const showFacts = facts.get(id);
-
-    if (inProgress.has(id)) {
-      if (!showFacts) {
-        return { onWatchlist, state: 'watching' };
-      }
-      const show = analyzeShow(
-        {
-          facts: showFacts,
-          prefs: prefs.get(id) ?? NO_PREFS,
-          watched: watched.get(id) ?? [],
-        },
-        now,
-      );
-      if (!show.nextUp) {
-        return caughtUp(showFacts, onWatchlist);
-      }
-      return {
-        next: {
-          episodeNumber: show.nextUp.episode,
-          seasonNumber: show.nextUp.season,
-        },
-        onWatchlist,
-        ...seasonProgress(show, show.nextUp.season),
-        state: 'watching',
-      };
-    }
-    if (finished.has(id)) {
-      return caughtUp(showFacts, onWatchlist);
-    }
-    return { onWatchlist, state: onWatchlist ? 'watchlist' : 'new' };
+    return seriesViewerState({
+      facts: facts.get(id),
+      finished: finished.has(id),
+      inProgress: inProgress.has(id),
+      onWatchlist: watchlist.has(id),
+      show: (showFacts) =>
+        analyzeShow(
+          {
+            facts: showFacts,
+            prefs: prefs.get(id) ?? NO_PREFS,
+            watched: watched.get(id) ?? [],
+          },
+          now,
+        ),
+    });
   };
 
   return {

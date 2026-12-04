@@ -52,3 +52,4 @@ export * from './watch-provider';
 export * from './watch-source';
 export * from './watched';
 export * from './webhook';
+export * from './write-state';

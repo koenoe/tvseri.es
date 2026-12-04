@@ -1,6 +1,6 @@
 # Marking
 
-Every mark, unmark, skip and list change goes through one path: a control → `useMarking()` (`useMarking.tsx`) → the command layer (`commands.ts`) → a server action (`actions.ts`) → the API. Signed out, every press opens the sign-in prompt and writes nothing. One path keeps the rules below in one place.
+Every mark, unmark, skip and list change goes through one path: a control → `useMarking()` (`useMarking.tsx`) → the command layer (`commands.ts`) → a server action (`actions.ts`) → the write core (`server/write.ts`, `writeMarks`) → the API. The actions only parse, read the cookie's viewer (`auth/viewerContext.ts`) and call the core, so another adapter (a native app's route handler, with a Bearer token) runs the same rules. With `?include=state` the API's watched and list writes also answer the touched shows' new state (`WriteState` in `@tvseri.es/schemas`); the web doesn't ask for it. Signed out, every press opens the sign-in prompt and writes nothing. One path keeps the rules below in one place.
 
 ## States
 

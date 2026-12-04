@@ -56,6 +56,7 @@ import {
 } from '@/lib/profileCounters';
 import { fetchTvSeriesWatchProvider } from '@/lib/tmdb/watchProviders';
 import { eraseMarks, recordMarks, recordScopeMark } from '@/lib/watchLog';
+import { readWriteState } from '@/lib/writeState';
 import { requireAuth } from '@/middleware/auth';
 import { cacheHeader } from '@/utils/cacheHeader';
 import {
@@ -78,7 +79,9 @@ import {
   FollowListQuerySchema,
   HistoryQuerySchema,
   ListQuerySchema,
+  ScopeMarkQuerySchema,
   WatchedViewQuerySchema,
+  WriteStateQuerySchema,
 } from './query';
 import stats from './stats';
 import { forViewer } from './watchedView';
@@ -127,15 +130,45 @@ const toPublicUser = (
  * A mark's answer, the viewer's own: the written items and the ones watched
  * before, each with where it came from, or only a view's fields of them
  */
+type WriteTarget = Readonly<{
+  /** `include=state` asked for */
+  include: 'state' | undefined;
+  /** The shows the write touched */
+  seriesIds: ReadonlyArray<number>;
+  userId: string;
+}>;
+
+/**
+ * A viewer's write answer: its body as always, or with `include=state` its
+ * fields (a list as `items`) and `state`, the touched shows after it
+ * (`readWriteState`)
+ */
+const writeAnswer = async <T>(
+  c: Context,
+  body: T,
+  status: 200 | 201,
+  { include, seriesIds, userId }: WriteTarget,
+) => {
+  if (!include) {
+    return c.json(body, status);
+  }
+  const fields = Array.isArray(body) ? { items: body } : body;
+  const state = await readWriteState(userId, seriesIds, Date.now());
+  return c.json({ ...fields, state }, status);
+};
+
 const markWatchedResponse = (
   c: Context,
   items: ReadonlyArray<WatchedItem>,
   view: keyof typeof VIEW_ATTRIBUTES | undefined,
+  target: WriteTarget,
 ) => {
   const own = forViewer(items, true);
-  return c.json(
+  return writeAnswer(
+    c,
     view ? own.map((item) => pick(item, VIEW_ATTRIBUTES[view])) : own,
     201,
+    target,
   );
 };
 
@@ -293,7 +326,7 @@ app.post(
   user(),
   requireIsMe(),
   vValidator('param', MarkSeriesParamSchema),
-  vValidator('query', WatchedViewQuerySchema),
+  vValidator('query', ScopeMarkQuerySchema),
   vValidator('json', CreateWatchedItemSchema),
   async (c) => {
     const body = c.req.valid('json');
@@ -311,7 +344,12 @@ app.post(
     if (!watchedItems) {
       return c.notFound();
     }
-    return markWatchedResponse(c, watchedItems, c.req.valid('query').view);
+    const { include, view } = c.req.valid('query');
+    return markWatchedResponse(c, watchedItems, view, {
+      include,
+      seriesIds: [seriesId],
+      userId: user.id,
+    });
   },
 );
 
@@ -320,7 +358,7 @@ app.post(
   user(),
   requireIsMe(),
   vValidator('param', MarkSeasonParamSchema),
-  vValidator('query', WatchedViewQuerySchema),
+  vValidator('query', ScopeMarkQuerySchema),
   vValidator('json', CreateWatchedItemSchema),
   async (c) => {
     const body = c.req.valid('json');
@@ -339,7 +377,12 @@ app.post(
     if (!watchedItems) {
       return c.notFound();
     }
-    return markWatchedResponse(c, watchedItems, c.req.valid('query').view);
+    const { include, view } = c.req.valid('query');
+    return markWatchedResponse(c, watchedItems, view, {
+      include,
+      seriesIds: [seriesId],
+      userId: user.id,
+    });
   },
 );
 
@@ -348,11 +391,19 @@ app.delete(
   user(),
   requireIsMe(),
   vValidator('param', MarkSeriesParamSchema),
+  vValidator('query', WriteStateQuerySchema),
   async (c) => {
-    const found = await eraseMarks(c.get('user').id, {
-      seriesId: c.req.valid('param')['series-id'],
+    const userId = c.get('user').id;
+    const seriesId = c.req.valid('param')['series-id'];
+    const found = await eraseMarks(userId, { seriesId });
+    if (!found) {
+      return c.notFound();
+    }
+    return writeAnswer(c, { message: 'OK' }, 200, {
+      include: c.req.valid('query').include,
+      seriesIds: [seriesId],
+      userId,
     });
-    return found ? c.json({ message: 'OK' }) : c.notFound();
   },
 );
 
@@ -361,14 +412,20 @@ app.delete(
   user(),
   requireIsMe(),
   vValidator('param', MarkSeasonParamSchema),
+  vValidator('query', WriteStateQuerySchema),
   async (c) => {
+    const userId = c.get('user').id;
     const { 'series-id': seriesId, season: seasonNumber } =
       c.req.valid('param');
-    const found = await eraseMarks(c.get('user').id, {
-      seasonNumber,
-      seriesId,
+    const found = await eraseMarks(userId, { seasonNumber, seriesId });
+    if (!found) {
+      return c.notFound();
+    }
+    return writeAnswer(c, { message: 'OK' }, 200, {
+      include: c.req.valid('query').include,
+      seriesIds: [seriesId],
+      userId,
     });
-    return found ? c.json({ message: 'OK' }) : c.notFound();
   },
 );
 
@@ -432,7 +489,7 @@ app.post(
   async (c) => {
     const body = c.req.valid('json');
     const user = c.get('user');
-    const { restore } = c.req.valid('query');
+    const { include, restore } = c.req.valid('query');
 
     validateBatchWatchedItemsOwnership(body, user.id);
 
@@ -458,7 +515,11 @@ app.post(
     const watchedItems = await recordMarks(user.id, marks, {
       writer: restore ? 'restore' : 'viewer',
     });
-    return c.json(watchedItems, 201);
+    return writeAnswer(c, watchedItems, 201, {
+      include,
+      seriesIds: body.map((item) => item.tvSeries.id),
+      userId: user.id,
+    });
   },
 );
 
@@ -467,6 +528,7 @@ app.post(
   '/:id/watched/batch/delete',
   user(),
   requireIsMe(),
+  vValidator('query', WriteStateQuerySchema),
   vValidator('json', DeleteWatchedItemBatchSchema),
   async (c) => {
     const body = c.req.valid('json');
@@ -481,7 +543,11 @@ app.post(
         seriesId: item.tvSeries.id,
       })),
     });
-    return c.json({ message: 'OK' }, 201);
+    return writeAnswer(c, { message: 'OK' }, 201, {
+      include: c.req.valid('query').include,
+      seriesIds: body.map((item) => item.tvSeries.id),
+      userId: user.id,
+    });
   },
 );
 
@@ -565,6 +631,7 @@ app.post(
   '/:id/list/:list{favorites|watchlist}',
   user(),
   requireIsMe(),
+  vValidator('query', WriteStateQuerySchema),
   vValidator('json', CreateListItemSchema),
   async (c) => {
     const user = c.get('user');
@@ -577,7 +644,11 @@ app.post(
       userId: user.id,
     });
 
-    return c.json({ message: 'OK' }, 201);
+    return writeAnswer(c, { message: 'OK' }, 201, {
+      include: c.req.valid('query').include,
+      seriesIds: [body.id],
+      userId: user.id,
+    });
   },
 );
 
@@ -586,6 +657,7 @@ app.delete(
   user(),
   requireIsMe(),
   vValidator('param', v.object({ itemId: NumericIdSchema })),
+  vValidator('query', WriteStateQuerySchema),
   async (c) => {
     const user = c.get('user');
     const listId = c.req.param('list').toUpperCase();
@@ -602,7 +674,11 @@ app.delete(
         forgetParkedWatchlistItem({ id: itemId, userId: user.id }),
     ]);
 
-    return c.json({ message: 'OK' }, 200);
+    return writeAnswer(c, { message: 'OK' }, 200, {
+      include: c.req.valid('query').include,
+      seriesIds: [itemId],
+      userId: user.id,
+    });
   },
 );
 

@@ -1,8 +1,8 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
 import type { Metadata } from 'next';
+import { SHELVES } from '@/lib/library/shelves';
 import type { SearchParams } from '@/lib/profile/shelfQuery';
 import { type ProfileParams, profileMetadata } from '../../_data/profile';
-import { SHELVES } from '../_lib/shelves';
 import ShelfPage from './ShelfPage';
 
 export type ShelfRouteProps = Readonly<{

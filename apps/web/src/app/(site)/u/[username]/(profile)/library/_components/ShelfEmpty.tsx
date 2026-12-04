@@ -2,6 +2,11 @@ import type { LibraryShelf } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 
 import SectionHead from '@/components/ui/section/SectionHead';
+import {
+  OWNER_EMPTY as OWNER,
+  visitorEmptyTitle,
+} from '@/lib/library/shelfEmpty';
+import { SHELVES } from '@/lib/library/shelves';
 import { loadShelfPage } from '@/lib/profile/shelfPage';
 import EmptyState from '../../_components/blocks/EmptyState';
 import { loadPicks } from '../../_components/overview/up-next/loadUpNext';
@@ -11,8 +16,6 @@ import PickUnavailable from '../../_components/overview/up-next/PickUnavailable'
 import { loadTrendingCards } from '../../_components/sidebar/start/trending';
 import { type Profile, withToken } from '../../_data/profile';
 import { loadSeenChoices } from '../_data/library';
-import { OWNER_EMPTY as OWNER, visitorEmptyTitle } from '../_lib/shelfEmpty';
-import { SHELVES } from '../_lib/shelves';
 import { FavouritePicks, PopularPicks, SeenPicks } from './EmptyPicks';
 
 function Suggestions({

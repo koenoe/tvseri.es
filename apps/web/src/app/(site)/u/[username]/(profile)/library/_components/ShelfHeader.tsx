@@ -5,12 +5,12 @@ import { PULSE } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import { isUnavailable } from '@/lib/cache/unavailable';
+import { SHELVES, visitorDescription } from '@/lib/library/shelves';
 import SubpageHeader from '../../_components/subpage/SubpageHeader';
 import { libraryRead } from '../../_data/libraryRead';
 import { getProfileOrNull, type ProfileParams } from '../../_data/profile';
 import { loadLibrarySummary } from '../_data/library';
 import { resolveShelf } from '../_data/shelf';
-import { SHELVES, visitorDescription } from '../_lib/shelves';
 import ShelfCount from './ShelfCount';
 import ShelfSkeleton from './ShelfSkeleton';
 

@@ -6,11 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { showToast } from '@/components/ui/toast/showToast';
+import { SHELVES } from '@/lib/library/shelves';
 import useBulk from '@/lib/marking/useBulk';
 import type { TileView } from '@/lib/profile/tileView';
 import { bumpCounts } from '../../_lib/shelfCounts';
 import { createSelectionStore, SELECT_MAX } from './selection';
-import { SHELVES } from './shelves';
 import type { LeaveHow, LeaveReason } from './useShelfTiles';
 
 /** The pick past the cap */

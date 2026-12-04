@@ -1,8 +1,8 @@
 import type { LibraryShelf } from '@tvseri.es/schemas';
+import { OWNER_EMPTY } from '@/lib/library/shelfEmpty';
+import { SHELVES } from '@/lib/library/shelves';
 import type { ShelfQuery } from '@/lib/profile/shelfQuery';
 import EmptyState from '../../_components/blocks/EmptyState';
-import { OWNER_EMPTY } from '../_lib/shelfEmpty';
-import { SHELVES } from '../_lib/shelves';
 
 /**
  * A shelf's grid with no tiles left on this page: the shelf's own empty

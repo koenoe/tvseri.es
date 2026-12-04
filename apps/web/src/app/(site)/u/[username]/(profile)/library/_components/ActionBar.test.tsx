@@ -6,9 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { useStore } from 'zustand';
 
 import MotionProvider from '@/components/motion/MotionProvider';
-
+import { SHELVES } from '@/lib/library/shelves';
 import { createSelectionStore, type SelectionStore } from '../_lib/selection';
-import { SHELVES } from '../_lib/shelves';
 import ActionBar, { SelectionStatus } from './ActionBar';
 import { TileContext } from './tileContext';
 import { SELECT_PILL } from './toolbarStyles';

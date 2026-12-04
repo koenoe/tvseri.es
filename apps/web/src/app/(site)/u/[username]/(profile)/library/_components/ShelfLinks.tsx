@@ -11,10 +11,10 @@ import RollingCount from '@/components/motion/RollingCount';
 import { usePillGlide } from '@/components/motion/usePillGlide';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
+import { SHELVES } from '@/lib/library/shelves';
 import useHydratedKey from '@/lib/navigation/useHydratedKey';
 import { libraryPath } from '@/lib/routing/profilePath';
 import { useShelfCounts } from '../../_lib/shelfCounts';
-import { SHELVES } from '../_lib/shelves';
 import { NavRule, ROW, ShelvesHeading } from './shelfNavParts';
 import { SHELF_CHIP } from './toolbarStyles';
 

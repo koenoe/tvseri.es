@@ -30,7 +30,7 @@ import Icon from '@/components/ui/icon/Icon';
 import IconSwap from '@/components/ui/icon/IconSwap';
 import cn from '@/lib/cn';
 
-import { SHELVES } from '../_lib/shelves';
+import { SHELVES } from '@/lib/library/shelves';
 import type { FindText } from '../_lib/useFindText';
 import SortMenu from './SortMenu';
 import { CHIP, FIELD, PILL, PILL_ON, SELECT_PILL } from './toolbarStyles';

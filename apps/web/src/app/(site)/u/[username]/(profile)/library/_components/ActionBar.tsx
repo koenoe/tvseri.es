@@ -11,9 +11,8 @@ import { infoGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { FOCUSABLE } from '@/lib/a11y/focusable';
 import cn from '@/lib/cn';
-
+import type { ShelfMeta } from '@/lib/library/shelves';
 import type { SelectionStore } from '../_lib/selection';
-import type { ShelfMeta } from '../_lib/shelves';
 import { useTileContext } from './tileContext';
 import { SELECT_PILL } from './toolbarStyles';
 

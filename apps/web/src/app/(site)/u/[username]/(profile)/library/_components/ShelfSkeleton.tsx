@@ -12,7 +12,7 @@ import Icon from '@/components/ui/icon/Icon';
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import cn from '@/lib/cn';
 
-import { SHELVES, sortLabel, sortsOf } from '../_lib/shelves';
+import { SHELVES, sortLabel, sortsOf } from '@/lib/library/shelves';
 import { FIRST_PAGE } from './gridStyles';
 import TileGhosts from './TileGhosts';
 import { CHIP, FIELD, PILL } from './toolbarStyles';

@@ -2,12 +2,12 @@ import type { LibraryShelf } from '@tvseri.es/schemas';
 import type { ReactNode } from 'react';
 
 import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
+import { SHELVES, seenOnlyLine } from '@/lib/library/shelves';
 import type { SearchParams } from '@/lib/profile/shelfQuery';
 import Hole from '../../_components/blocks/Hole';
 import { SUBPAGE_TITLE_ID } from '../../_components/subpage/SubpageHeader';
 import type { ProfileParams } from '../../_data/profile';
 import { isDayZero, shelfData } from '../_data/shelf';
-import { SHELVES, seenOnlyLine } from '../_lib/shelves';
 import LibraryView from './LibraryView';
 import ShelfEmpty, { SeenSuggestions } from './ShelfEmpty';
 import ShelfHeader, { DefaultSkeleton } from './ShelfHeader';

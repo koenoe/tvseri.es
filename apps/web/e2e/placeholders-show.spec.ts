@@ -227,8 +227,14 @@ for (const width of [360]) {
       .filter({ visible: true })
       .first();
     await expect(header).toContainText('4 of 10 watched');
+    // a retry never presses the combobox while its sheet is open: the sheet
+    // is modal, so that press could only wait out the test (a loaded
+    // machine draws the options after the first try's second)
+    const picker = header.getByRole('combobox', { name: 'Season' });
     await expect(async () => {
-      await header.getByRole('combobox', { name: 'Season' }).click();
+      if ((await picker.getAttribute('aria-expanded')) !== 'true') {
+        await picker.click();
+      }
       await expect(page.getByRole('option', { name: /^Season 2/ })).toBeVisible(
         { timeout: 1000 },
       );

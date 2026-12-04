@@ -1,17 +1,19 @@
 import type { Season, TvSeries } from '@tvseri.es/schemas';
-import { lastWatchOf } from '@tvseri.es/utils';
+import { caughtUpState, lastWatchOf } from '@tvseri.es/utils';
 
 import type { ListState } from './state';
 
 /**
  * What placing a show needs of it: its list item's fields, its aired count,
- * and per season how many aired (which skips count as done)
+ * per season how many aired (which skips count as done) and whether more is
+ * to come (`isOver`: its status and next episode)
  */
 export type PlacementSeries = Pick<
   TvSeries,
   'id' | 'numberOfAiredEpisodes' | 'posterPath' | 'slug' | 'status' | 'title'
 > &
   Readonly<{
+    nextEpisodeToAir?: Readonly<{ airDate: string }> | null;
     seasons?: ReadonlyArray<
       Pick<
         Season,
@@ -49,12 +51,35 @@ export const listPlaceOf = (watched: ReadonlyArray<Watch>): number | null => {
 export type Plan = Readonly<{
   tvSeries: PlacementSeries;
   state: ListState;
+  /** The series is over (`isOver`): a caught-up show is Finished, not Up to date */
+  over: boolean;
   /** The show's place in its list (`listPlaceOf`), null when none */
   lastWatchedAt: number | null;
   regularCount: number;
 }>;
 
-type PlacedList = 'IN_PROGRESS' | 'WATCHED';
+/** The lists placement moves a show between: a show is in one at most */
+export const PLACED_LISTS = ['IN_PROGRESS', 'UP_TO_DATE', 'WATCHED'] as const;
+
+export type PlacedList = (typeof PLACED_LISTS)[number];
+
+/**
+ * The list a plan puts the show in: In progress, or caught up
+ * (`caughtUpState`: Finished once the series is over, Up to date while it
+ * runs); null for none
+ */
+export const placedListOf = ({
+  over,
+  state,
+}: Pick<Plan, 'over' | 'state'>): PlacedList | null => {
+  if (state === 'none') {
+    return null;
+  }
+  if (state === 'in_progress') {
+    return 'IN_PROGRESS';
+  }
+  return caughtUpState({ over }) === 'finished' ? 'WATCHED' : 'UP_TO_DATE';
+};
 
 /** The list writes a plan comes to, before anyone executes them */
 export type ListWrites = Readonly<{
@@ -82,10 +107,12 @@ export type ListWrites = Readonly<{
  * same items (the stream executes them as independent writes, the mark
  * request and the nightly job as one conditional transaction):
  *
- * - watched: into Finished (WATCHED), out of In progress
- * - in progress: into In progress, out of Finished and RESUMING_SOON (a
- *   subset of Finished: a show that leaves Finished leaves it too)
- * - none (nothing regular watched, or nothing aired): out of all three
+ * - caught up on a running series: into Up to date (UP_TO_DATE), out of the
+ *   other two; Resuming soon stays (a subset of Up to date)
+ * - caught up on a series that is over: into Finished (WATCHED), out of the
+ *   other two and Resuming soon
+ * - in progress: into In progress, out of the other two and Resuming soon
+ * - none (nothing regular watched, or nothing aired): out of all of them
  *
  * The item's `createdAt` (its place in the list) is the show's last watch
  * (`listPlaceOf`), unless `placedAt` says otherwise (the
@@ -93,23 +120,15 @@ export type ListWrites = Readonly<{
  * watchlist entry is parked; with nothing watched it comes back with its
  * original `createdAt`.
  */
-export const listWrites = (
-  { lastWatchedAt, state, tvSeries }: Plan,
-  placedAt?: number,
-): ListWrites => {
-  if (state === 'none') {
-    return {
-      alsoRemove: ['RESUMING_SOON'],
-      remove: ['WATCHED', 'IN_PROGRESS'],
-      watchlist: 'restore',
-    };
+export const listWrites = (plan: Plan, placedAt?: number): ListWrites => {
+  const { lastWatchedAt, tvSeries } = plan;
+  const listId = placedListOf(plan);
+  const remove = PLACED_LISTS.filter((list) => list !== listId);
+  if (listId === null) {
+    return { alsoRemove: ['RESUMING_SOON'], remove, watchlist: 'restore' };
   }
-  const [listId, otherListId] =
-    state === 'watched'
-      ? (['WATCHED', 'IN_PROGRESS'] as const)
-      : (['IN_PROGRESS', 'WATCHED'] as const);
   return {
-    alsoRemove: state === 'in_progress' ? ['RESUMING_SOON'] : [],
+    alsoRemove: listId === 'UP_TO_DATE' ? [] : ['RESUMING_SOON'],
     put: {
       // Never null here: something regular is watched
       createdAt: placedAt ?? lastWatchedAt ?? undefined,
@@ -120,7 +139,7 @@ export const listWrites = (
       status: tvSeries.status,
       title: tvSeries.title,
     },
-    remove: [otherListId],
+    remove,
     watchlist: 'park',
   };
 };

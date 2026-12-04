@@ -21,13 +21,31 @@ const time = fc.integer({ max: 2_000_000_000_000, min: 1 });
 
 const plan: fc.Arbitrary<Plan> = fc.record({
   lastWatchedAt: fc.option(time, { nil: null }),
+  over: fc.boolean(),
   regularCount: fc.nat({ max: 50 }),
   state,
   tvSeries,
 });
 
+/**
+ * The list a plan places a show in, written out by hand (the transition
+ * table, rows 1, 2 and 4): caught up is Finished only once the series is
+ * over, Up to date while it runs
+ */
+const expectedList = ({ over, state: s }: Plan) =>
+  s === 'none'
+    ? null
+    : s === 'in_progress'
+      ? 'IN_PROGRESS'
+      : over
+        ? 'WATCHED'
+        : 'UP_TO_DATE';
+
+const PLACED = ['IN_PROGRESS', 'UP_TO_DATE', 'WATCHED'] as const;
+
 type Lists = Readonly<{
   IN_PROGRESS: boolean;
+  UP_TO_DATE: boolean;
   WATCHED: boolean;
   RESUMING_SOON: boolean;
   WATCHLIST: boolean;
@@ -45,6 +63,7 @@ const execute = (lists: Lists, writes: ListWrites): Lists => {
     IN_PROGRESS: lists.IN_PROGRESS && !removed.has('IN_PROGRESS'),
     PARKED: lists.PARKED,
     RESUMING_SOON: lists.RESUMING_SOON && !removed.has('RESUMING_SOON'),
+    UP_TO_DATE: lists.UP_TO_DATE && !removed.has('UP_TO_DATE'),
     WATCHED: lists.WATCHED && !removed.has('WATCHED'),
     WATCHLIST: lists.WATCHLIST,
   };
@@ -61,18 +80,22 @@ const execute = (lists: Lists, writes: ListWrites): Lists => {
   return next;
 };
 
-/** Any lists a show can be found in: RESUMING_SOON only while Finished */
+/**
+ * Any lists a show can be found in: RESUMING_SOON only beside a caught-up
+ * list (Up to date, or Finished as stored before Up to date existed)
+ */
 const lists: fc.Arbitrary<Lists> = fc
   .record({
     IN_PROGRESS: fc.boolean(),
     PARKED: fc.boolean(),
     RESUMING_SOON: fc.boolean(),
+    UP_TO_DATE: fc.boolean(),
     WATCHED: fc.boolean(),
     WATCHLIST: fc.boolean(),
   })
   .map((value) => ({
     ...value,
-    RESUMING_SOON: value.RESUMING_SOON && value.WATCHED,
+    RESUMING_SOON: value.RESUMING_SOON && (value.UP_TO_DATE || value.WATCHED),
   }));
 
 describe('listWrites (lists-1, lists-2, lists-10)', () => {
@@ -97,29 +120,40 @@ describe('listWrites (lists-1, lists-2, lists-10)', () => {
     );
   });
 
-  it('puts a show in exactly one of In progress and Finished, or in none; running it twice changes nothing more', () => {
+  it('puts a show in exactly one of In progress, Up to date and Finished (Finished only once over), or in none; running it twice changes nothing more', () => {
     fc.assert(
       fc.property(plan, lists, (input, before) => {
         const writes = listWrites(input);
         const once = execute(before, writes);
         expect(execute(once, writes)).toEqual(once);
-        if (input.state === 'none') {
-          expect(writes.put).toBeUndefined();
-          expect(once.IN_PROGRESS || once.WATCHED).toBe(false);
-        } else {
-          expect(once.IN_PROGRESS).toBe(input.state === 'in_progress');
-          expect(once.WATCHED).toBe(input.state === 'watched');
+        const target = expectedList(input);
+        expect(writes.put?.listId ?? null).toBe(target);
+        for (const list of PLACED) {
+          expect(once[list]).toBe(list === target);
         }
       }),
     );
   });
 
-  it('keeps Waiting for (RESUMING_SOON) inside Finished', () => {
+  it('keeps Resuming soon inside Up to date: whatever leaves Up to date leaves it too', () => {
     fc.assert(
       fc.property(plan, lists, (input, before) => {
         const after = execute(before, listWrites(input));
-        expect(!after.RESUMING_SOON || after.WATCHED).toBe(true);
+        expect(!after.RESUMING_SOON || after.UP_TO_DATE).toBe(true);
       }),
+    );
+  });
+
+  it('a show caught up on a running series keeps its Resuming soon', () => {
+    fc.assert(
+      fc.property(
+        plan.filter(({ over, state: s }) => s === 'watched' && !over),
+        lists,
+        (input, before) => {
+          const after = execute(before, listWrites(input));
+          expect(after.RESUMING_SOON).toBe(before.RESUMING_SOON);
+        },
+      ),
     );
   });
 

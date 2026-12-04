@@ -1,5 +1,10 @@
-import type { SeriesFacts, SeriesPrefs, TvSeries } from '@tvseri.es/schemas';
-import { lastWatchOf } from '@tvseri.es/utils';
+import type {
+  ListItem,
+  SeriesFacts,
+  SeriesPrefs,
+  TvSeries,
+} from '@tvseri.es/schemas';
+import { isOver, lastWatchOf } from '@tvseri.es/utils';
 import { readShow } from '@/lib/catalogue';
 import {
   addToList,
@@ -39,16 +44,20 @@ import { decideListState, type ListState } from './state';
 import {
   listPlaceOf,
   listWrites,
+  PLACED_LISTS,
+  type PlacedList,
   type PlacementSeries,
   type Plan,
+  placedListOf,
 } from './writes';
 
 export { createChangeBudget } from './budget';
 
 /**
- * List placement: which of WATCHED (Finished), IN_PROGRESS, RESUMING_SOON and
- * the watchlist a show is in for a user, derived from their watched items,
- * their skips and TMDB's aired count. One rule (`decideListState`, then
+ * List placement: which of WATCHED (Finished), UP_TO_DATE, IN_PROGRESS,
+ * RESUMING_SOON and the watchlist a show is in for a user, derived from their
+ * watched items, their skips, TMDB's aired count and whether the series is
+ * over. One rule (`decideListState`, then
  * `listWrites`), applied in the mark request (`syncListsForMark`), by the
  * watched stream after every write (both through `resyncShow`), after a skip
  * or unskip (`syncListsForSkips`) and by the nightly job
@@ -74,6 +83,7 @@ const fromFacts = (facts: SeriesFacts): PlacementSeries => {
   const aired = airedEpisodesAt(facts, Date.now());
   return {
     id: facts.id,
+    nextEpisodeToAir: facts.nextEpisodeToAir,
     numberOfAiredEpisodes: aired.total,
     posterPath: facts.posterPath ?? '',
     seasons: facts.seasons.map((season) => ({
@@ -182,6 +192,7 @@ const planSeriesLists = async ({
 
   return {
     lastWatchedAt: listPlaceOf(watched.items),
+    over: isOver(tvSeries),
     regularCount: watched.regularCount,
     state,
     tvSeries,
@@ -237,8 +248,8 @@ const applyPlan = async (userId: string, plan: Plan) => {
   ]);
 };
 
-/** In progress and Finished as read before the show's watched items */
-type ReadPlacement = Readonly<{ IN_PROGRESS: ReadEntry; WATCHED: ReadEntry }>;
+/** The placed lists as read before the show's watched items */
+type ReadPlacement = Readonly<Record<PlacedList, ReadEntry>>;
 
 type PlaceInput = Readonly<{
   userId: string;
@@ -360,7 +371,7 @@ export const resyncShow = async (
  * The conditional executor of `listWrites`, for the nightly job and the mark
  * request, which decided from reads that a mark at the same moment can
  * overtake: the list writes are one transaction that applies only if In
- * progress and Finished are still as `read` found them
+ * progress, Up to date and Finished are still as `read` found them
  * (the stream re-puts an item with a new `createdAt` on every sync). When
  * they changed, nothing is written (the stream's sync of that mark is the
  * truth) and it answers false. The watchlist follows only a made change.
@@ -402,7 +413,7 @@ const MARK_SYNC_SHOWS = 10;
 /**
  * Places the shows a mark request just wrote, in that request (the lists the
  * user changed are current on the next screen). The same rules as the
- * stream's sync, written only if In progress and Finished are still as read
+ * stream's sync, written only if the placed lists are still as read
  * before the show's watched items were (a concurrent mark's sync is newer):
  * the stream stays the backstop and both together give the same lists.
  *
@@ -453,7 +464,7 @@ const syncInRequest = async (
           const entries = await getListEntries(
             userId,
             [seriesId],
-            ['WATCHED', 'IN_PROGRESS'],
+            PLACED_LISTS,
           );
           const readEntry = (listId: string): ReadEntry => {
             const list = entries.get(listId);
@@ -463,6 +474,7 @@ const syncInRequest = async (
           };
           const read = {
             IN_PROGRESS: readEntry('IN_PROGRESS'),
+            UP_TO_DATE: readEntry('UP_TO_DATE'),
             WATCHED: readEntry('WATCHED'),
           };
           const state = await sync({
@@ -508,7 +520,7 @@ const AIR_DATE_MARGIN_MS = 2 * 24 * 60 * 60 * 1000;
 /**
  * If the last aired episode is older than the user's latest dated watch of a
  * regular episode, nothing new aired since and the series is still fully
- * watched, so the count can be skipped. Not the Finished item's `createdAt`:
+ * watched, so the count can be skipped. Not the caught-up item's `createdAt`:
  * a special or an "I don't remember" mark (dated when it was marked) can be
  * newer than an episode the user hasn't seen. A show finished through skips
  * of later episodes is planned again each night (its skips count there) and
@@ -524,12 +536,37 @@ const hasNothingAiredSince = (tvSeries: TvSeries, watchedAt: number | null) => {
 };
 
 /**
- * Adds a fully watched series to RESUMING_SOON when new episodes air within
- * two weeks (the user's RESUMING_SOON ids are read once, when first needed).
+ * The caught-up lists: Up to date, and Finished as some running shows are
+ * still stored in from before Up to date existed
+ */
+type CaughtUpList = Extract<PlacedList, 'UP_TO_DATE' | 'WATCHED'>;
+
+/** A caught-up show as the nightly job read it: its list and its item there */
+type CaughtUpRead = Readonly<{ listId: CaughtUpList; read: ReadEntry }>;
+
+/**
+ * Switches on the nightly Finished -> Up to date move for a running series
+ * (a renewal, or a show stored in Finished before Up to date existed). Off
+ * until the one-off migration has moved every member's running shows: until
+ * then this would move them 10 a night under the cap. With it off, such a
+ * show stays in Finished until a new episode moves it to In progress.
+ */
+const RENEWAL_TO_UP_TO_DATE = false;
+
+/**
+ * A show already where it belongs: its plan's list, or, with the renewal
+ * move off, Finished for a caught-up running series
+ */
+const staysIn = (from: PlacedList, to: PlacedList | null, renewal: boolean) =>
+  to === from || (!renewal && from === 'WATCHED' && to === 'UP_TO_DATE');
+
+/**
+ * Adds a caught-up show to RESUMING_SOON when new episodes air within two
+ * weeks (the user's RESUMING_SOON ids are read once, when first needed).
  */
 const createResumingSoon = (userId: string) => {
   let ids: Promise<ReadonlySet<number>> | undefined;
-  return async (tvSeries: TvSeries, finished: ReadEntry) => {
+  return async (tvSeries: TvSeries, caughtUp: CaughtUpRead) => {
     const twoWeeksFromNow = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
     const isResumingSoon =
       tvSeries.nextEpisodeToAir &&
@@ -545,11 +582,11 @@ const createResumingSoon = (userId: string) => {
       return;
     }
 
-    // RESUMING_SOON is a subset of WATCHED: only while the show is still
-    // Finished as read (an unmark meanwhile took it out of both)
+    // RESUMING_SOON is a subset of the caught-up lists: only while the show
+    // is still in the one it was read in (an unmark meanwhile took it out)
     const added = await moveListItems({
       id: tvSeries.id,
-      keep: [{ listId: 'WATCHED', read: finished }],
+      keep: [caughtUp],
       put: {
         createdAt: Date.now(),
         id: tvSeries.id,
@@ -572,64 +609,94 @@ const createResumingSoon = (userId: string) => {
 };
 
 /**
- * The Finished shows still running: their list item says Returning Series,
- * or their stored facts say so now (a show finished while Ended or In
- * Production and renewed since) or still list a next episode to air (TMDB
- * calls a show Canceled while its last episodes air). The facts are a read
- * of the Cache table, no TMDB call; a show without stored facts is judged by
- * its item.
+ * The caught-up shows the nightly job checks, with the list each was read
+ * in: every Up to date show, and the Finished shows not over. Those are
+ * Finished shows stored before Up to date existed or renewed since: their
+ * list item says Returning Series, or their stored facts say the series is
+ * not over (`isOver`; TMDB calls a show Canceled while its last episodes
+ * air). The facts are a read of the Cache table, no TMDB call; a show
+ * without stored facts is judged by its item. A show in both lists is left
+ * to the reconcile.
  */
-const runningFinishedShows = async (userId: string) => {
-  const finished = await getAllListItems({ listId: 'WATCHED', userId });
-  const isRunning = (status: string | undefined) =>
-    status === 'Returning Series';
-  const others = finished.filter((item) => !isRunning(item.status));
+const caughtUpShows = async (
+  userId: string,
+): Promise<
+  ReadonlyArray<Readonly<{ item: ListItem; listId: CaughtUpList }>>
+> => {
+  const [upToDate, finished] = await Promise.all([
+    getAllListItems({ listId: 'UP_TO_DATE', userId }),
+    getAllListItems({ listId: 'WATCHED', userId }),
+  ]);
+  const isReturning = (item: ListItem) => item.status === 'Returning Series';
+  const others = finished.filter((item) => !isReturning(item));
   const facts =
     others.length > 0
       ? await peekSeriesFacts(others.map((item) => item.id))
       : new Map<number, SeriesFacts>();
-  const isAiring = (show: SeriesFacts | undefined) =>
-    show !== undefined &&
-    (isRunning(show.status) || show.nextEpisodeToAir !== null);
-  return finished.filter(
-    (item) => isRunning(item.status) || isAiring(facts.get(item.id)),
-  );
+  const notOver = (item: ListItem) => {
+    const show = facts.get(item.id);
+    return show !== undefined && !isOver(show);
+  };
+  const upToDateIds = new Set(upToDate.map((item) => item.id));
+  const finishedIds = new Set(finished.map((item) => item.id));
+  return [
+    ...upToDate
+      .filter((item) => !finishedIds.has(item.id))
+      .map((item) => ({ item, listId: 'UP_TO_DATE' as const })),
+    ...finished
+      .filter(
+        (item) =>
+          !upToDateIds.has(item.id) && (isReturning(item) || notOver(item)),
+      )
+      .map((item) => ({ item, listId: 'WATCHED' as const })),
+  ];
 };
 
 /**
- * Finished Returning Series: still finished (maybe resuming soon), or a new
- * episode aired (back to In progress, surfaced now). Unless it's the weekly
- * full check, a show with nothing aired since its last dated regular watch
- * is skipped. TMDB listing nothing aired leaves the show as it is. Returns
- * the shows it moved.
+ * The caught-up shows, against what aired since and whether the series is
+ * over: still caught up (maybe resuming soon), a new episode aired (to In
+ * progress, surfaced now), or Up to date and over (to Finished, its place
+ * kept). With the renewal move on, a running series in Finished moves to Up
+ * to date, its place kept. Unless it's the weekly full check, a show with
+ * nothing aired since its last dated regular watch is not counted. TMDB
+ * listing nothing aired leaves the show as it is. Returns the shows it
+ * moved.
  */
-const checkFinishedShows = async (
+const checkCaughtUpShows = async (
   userId: string,
-  isFullCheck: boolean,
-  budget: ChangeBudget,
-  watchedBySeries: WatchedBySeries,
+  {
+    budget,
+    isFullCheck,
+    renewal,
+    watchedBySeries,
+  }: Readonly<{
+    budget: ChangeBudget;
+    isFullCheck: boolean;
+    renewal: boolean;
+    watchedBySeries: WatchedBySeries;
+  }>,
 ): Promise<ReadonlySet<number>> => {
   const moved = new Set<number>();
-  const finished = await runningFinishedShows(userId);
-  if (finished.length === 0) {
+  const shows = await caughtUpShows(userId);
+  if (shows.length === 0) {
     return moved;
   }
 
   const limit = createLimiter(TMDB_CONCURRENCY);
   const syncResumingSoon = createResumingSoon(userId);
-  // The finished shows' skips in one read, made once a show needs a plan
+  // The shows' skips in one read, made once a show needs a plan
   let prefs: Promise<ReadonlyMap<number, SeriesPrefs>> | undefined;
   const skippedOf = async (seriesId: number) => {
     prefs ??= getSeriesPrefsMany(
       userId,
-      finished.map((item) => item.id),
+      shows.map(({ item }) => item.id),
       { consistent: true },
     );
     return (await prefs).get(seriesId)?.skipped ?? [];
   };
 
   await Promise.all(
-    finished.map((item) =>
+    shows.map(({ item, listId }) =>
       limit(async () => {
         const tvSeries = await readShow(item.id, 'placement');
         if (!tvSeries) {
@@ -639,17 +706,27 @@ const checkFinishedShows = async (
           return;
         }
 
-        // The Finished item as read: every write below is conditional on it
-        const finishedRead: ReadEntry = { createdAt: item.createdAt };
+        // The item as read: every write below is conditional on it
+        const caughtUp: CaughtUpRead = {
+          listId,
+          read: { createdAt: item.createdAt },
+        };
+        // Nothing new aired: still caught up, so only whether the series is
+        // over can move it
+        const stillCaughtUp = placedListOf({
+          over: isOver(tvSeries),
+          state: 'watched',
+        });
         if (
           !isFullCheck &&
+          staysIn(listId, stillCaughtUp, renewal) &&
           hasNothingAiredSince(
             tvSeries,
             lastWatchOf(watchedBySeries.get(item.id)?.items ?? [])?.watchedAt ??
               null,
           )
         ) {
-          await syncResumingSoon(tvSeries, finishedRead);
+          await syncResumingSoon(tvSeries, caughtUp);
           return;
         }
 
@@ -662,35 +739,44 @@ const checkFinishedShows = async (
         if (!plan || tvSeries.numberOfAiredEpisodes <= 0) {
           return;
         }
-        if (plan.state === 'watched') {
-          await syncResumingSoon(tvSeries, finishedRead);
+        const to = placedListOf(plan);
+        if (staysIn(listId, to, renewal)) {
+          await syncResumingSoon(tvSeries, caughtUp);
           return;
         }
 
         if (!budget.take(userId)) {
           return;
         }
-        // A new episode is a reason to surface the show: placed now. Read
-        // as Finished and not In progress; a mark meanwhile changed that and
-        // the write is skipped (no slot of the cap used)
+        // A new episode is a reason to surface the show: placed now. A move
+        // between the caught-up lists keeps its place (its last watch). Read
+        // in its list and in no other; a mark meanwhile changed that and the
+        // write is skipped (no slot of the cap used)
         const changed = await applyPlanIfUnchanged(
           userId,
           plan,
-          { IN_PROGRESS: null, WATCHED: finishedRead },
-          Date.now(),
+          { ...NONE_READ, [listId]: caughtUp.read },
+          to === 'IN_PROGRESS' ? Date.now() : item.createdAt,
         );
         if (!changed) {
           budget.refund(userId);
           return;
         }
         console.log(
-          `[UPDATE] | ${userId} | ${tvSeries.title} | Finished -> ${plan.state} | ${plan.regularCount}/${tvSeries.numberOfAiredEpisodes}`,
+          `[UPDATE] | ${userId} | ${tvSeries.title} | ${listId} -> ${to ?? 'none'} | ${plan.regularCount}/${tvSeries.numberOfAiredEpisodes}`,
         );
         moved.add(item.id);
       }),
     ),
   );
   return moved;
+};
+
+/** A show read in none of the placed lists */
+const NONE_READ: ReadPlacement = {
+  IN_PROGRESS: null,
+  UP_TO_DATE: null,
+  WATCHED: null,
 };
 
 /**
@@ -712,49 +798,91 @@ type WatchedBySeries = Awaited<
 >['bySeries'];
 
 /**
+ * The placed lists with each show's `createdAt`: In progress and Finished
+ * from one base-table Query of the user's list items, Up to date from its
+ * list
+ */
+const readPlacedLists = async (
+  userId: string,
+): Promise<
+  Readonly<{
+    placed: Readonly<
+      Record<PlacedList, ReadonlyMap<number, number | undefined>>
+    >;
+    watchlist: ReadonlySet<number>;
+  }>
+> => {
+  const [placements, upToDate] = await Promise.all([
+    getListPlacements(userId),
+    getAllListItems({ listId: 'UP_TO_DATE', userId }),
+  ]);
+  return {
+    placed: {
+      IN_PROGRESS: placements.IN_PROGRESS,
+      UP_TO_DATE: new Map(upToDate.map((item) => [item.id, item.createdAt])),
+      WATCHED: placements.WATCHED,
+    },
+    watchlist: new Set(placements.WATCHLIST.keys()),
+  };
+};
+
+/**
  * Heals what the stream missed (a batch dropped after its retries, an event
  * lost while the subscriber was down): compares the user's watched shows with
- * their In progress and Finished lists, without TMDB, and re-syncs only the
- * shows where they disagree, with the stream's rules:
+ * their In progress, Up to date and Finished lists, without TMDB, and
+ * re-syncs only the shows where they disagree, with the stream's rules:
  *
  * - in a list, no regular episode watched
- * - in both lists
- * - regular episodes watched, in neither list, only when the newest watch is
+ * - in more than one list
+ * - regular episodes watched, in no list, only when the newest watch is
  *   under 48 hours old, the show isn't on the watchlist and isn't paused or
  *   hidden (a hand removal from In progress looks the same, and is never
  *   undone)
  *
  * A plan that changes nothing (TMDB doesn't know the show, or lists nothing
- * aired) is skipped without claiming a slot of the cap. Shows whose lists
- * agree with their watched items are never written, nor are the shows the
- * finished-show check just moved: the list read is eventually consistent
- * and could still show them in both lists.
+ * aired, or the show is already where it belongs: `staysIn`) is skipped
+ * without claiming a slot of the cap. Shows whose lists agree with their
+ * watched items are never written, nor are the shows the caught-up check
+ * just moved: the list read is eventually consistent and could still show
+ * them in two lists.
  */
 const reconcileUserLists = async (
   userId: string,
-  budget: ChangeBudget,
-  justMoved: ReadonlySet<number>,
-  watchedBySeries: WatchedBySeries,
+  {
+    budget,
+    justMoved,
+    renewal,
+    watchedBySeries,
+  }: Readonly<{
+    budget: ChangeBudget;
+    justMoved: ReadonlySet<number>;
+    renewal: boolean;
+    watchedBySeries: WatchedBySeries;
+  }>,
 ) => {
   // The lists before the plans' watched reads, so a write conditional on
   // them can't apply a plan made from older data than they show. The
   // job's read of every watched item may be older than them: it only picks
   // the shows to plan, each plan reads its show's items again
-  const [placements, prefsChanged] = await Promise.all([
-    getListPlacements(userId),
+  const [{ placed, watchlist }, prefsChanged] = await Promise.all([
+    readPlacedLists(userId),
     getSeriesPrefsChangedSince(userId, Date.now() - PREFS_CHANGED_WINDOW_MS),
   ]);
-  const inProgress = [...placements.IN_PROGRESS.keys()];
-  const listed = new Set([...inProgress, ...placements.WATCHED.keys()]);
-  const both = new Set(inProgress.filter((id) => placements.WATCHED.has(id)));
-  const onWatchlist = new Set(placements.WATCHLIST.keys());
+  const listsOf = (seriesId: number) =>
+    PLACED_LISTS.filter((listId) => placed[listId].has(seriesId));
+  const listed = new Set(
+    PLACED_LISTS.flatMap((listId) => [...placed[listId].keys()]),
+  );
   const recentSince = Date.now() - DROPPED_BATCH_WINDOW_MS;
 
   const disagree = new Set<number>();
   // Listed with nothing regular watched (an unmark or Undo the stream
-  // missed), or in both lists: no route lets a user put a show there
+  // missed), or in more than one list: no route lets a user put a show there
   for (const seriesId of listed) {
-    if (!(watchedBySeries.get(seriesId)?.regular ?? 0) || both.has(seriesId)) {
+    if (
+      !(watchedBySeries.get(seriesId)?.regular ?? 0) ||
+      listsOf(seriesId).length > 1
+    ) {
       disagree.add(seriesId);
     }
   }
@@ -767,15 +895,15 @@ const reconcileUserLists = async (
       disagree.add(seriesId);
     }
   }
-  // Watched, in neither list: only a recent mark (a dropped batch). Older,
-  // it was healed already or removed from In progress by hand, which leaves
+  // Watched, in no list: only a recent mark (a dropped batch). Older, it
+  // was healed already or removed from In progress by hand, which leaves
   // exactly this state; a show on the watchlist is left alone too
   const unlisted = [...watchedBySeries]
     .filter(
       ([seriesId, { lastWatchedAt, regular }]) =>
         regular > 0 &&
         !listed.has(seriesId) &&
-        !onWatchlist.has(seriesId) &&
+        !watchlist.has(seriesId) &&
         lastWatchedAt >= recentSince,
     )
     .map(([seriesId]) => seriesId);
@@ -806,23 +934,20 @@ const reconcileUserLists = async (
               [],
             userId,
           });
-          if (
-            !plan ||
-            !changesLists(plan, {
-              finished: placements.WATCHED.has(seriesId),
-              inProgress: placements.IN_PROGRESS.has(seriesId),
-            })
-          ) {
+          if (!plan || !changesLists(plan, listsOf(seriesId), renewal)) {
             return;
           }
           if (!budget.take(userId)) {
             return;
           }
-          const readEntry = (list: Map<number, number | undefined>) =>
-            list.has(seriesId) ? { createdAt: list.get(seriesId) } : null;
+          const readEntry = (listId: PlacedList): ReadEntry =>
+            placed[listId].has(seriesId)
+              ? { createdAt: placed[listId].get(seriesId) }
+              : null;
           const changed = await applyPlanIfUnchanged(userId, plan, {
-            IN_PROGRESS: readEntry(placements.IN_PROGRESS),
-            WATCHED: readEntry(placements.WATCHED),
+            IN_PROGRESS: readEntry('IN_PROGRESS'),
+            UP_TO_DATE: readEntry('UP_TO_DATE'),
+            WATCHED: readEntry('WATCHED'),
           });
           if (!changed) {
             // A mark changed the lists meanwhile: the stream's sync stands
@@ -837,52 +962,62 @@ const reconcileUserLists = async (
 
 /**
  * Whether applying a reconcile plan changes the lists as read: a show
- * already where its plan puts it is not written again (its place in the
- * list is kept), and a plan that can't place it (`cannotPlace`) changes
+ * already where it belongs (`staysIn`) is not written again (its place in
+ * the list is kept), and a plan that can't place it (`cannotPlace`) changes
  * nothing.
  */
 const changesLists = (
   plan: Plan,
-  {
-    finished,
-    inProgress,
-  }: Readonly<{ finished: boolean; inProgress: boolean }>,
+  current: ReadonlyArray<PlacedList>,
+  renewal: boolean,
 ) => {
-  if (plan.state === 'none') {
-    return (finished || inProgress) && !cannotPlace(plan);
+  if (cannotPlace(plan)) {
+    return false;
   }
-  return plan.state === 'watched'
-    ? !finished || inProgress
-    : !inProgress || finished;
+  const to = placedListOf(plan);
+  const [only, ...more] = current;
+  if (only === undefined) {
+    return to !== null;
+  }
+  return more.length > 0 || !staysIn(only, to, renewal);
 };
 
 /**
  * The nightly job for one user: one read of every watched item, the
- * finished-show check, then the reconcile (which reads the lists as the
- * check left them), then the counter heal and the per-show summaries from
- * that same read (no extra read). Every list change counts against `budget`; what it refuses is
- * left for a later night.
+ * caught-up check, then the reconcile (which reads the lists as the check
+ * left them), then the counter heal and the per-show summaries from that
+ * same read (no extra read). Every list change counts against `budget`;
+ * what it refuses is left for a later night. `renewal` overrides the
+ * renewal move's switch (`RENEWAL_TO_UP_TO_DATE`).
  */
 export const validateUserLists = async (
   input: Readonly<{
     userId: string;
     isFullCheck: boolean;
     budget: ChangeBudget;
+    renewal?: boolean;
   }>,
 ) => {
+  const { budget, isFullCheck, userId } = input;
+  const renewal = input.renewal ?? RENEWAL_TO_UP_TO_DATE;
   // The counters as they are before the watched read: the heal replaces
   // only values no mark changed since
-  const counters = await readWatchedCounters(input.userId);
+  const counters = await readWatchedCounters(userId);
   const asOf = Date.now();
-  const { bySeries, totals } = await getWatchedBySeries(input.userId);
-  const moved = await checkFinishedShows(
-    input.userId,
-    input.isFullCheck,
-    input.budget,
-    bySeries,
-  );
-  await reconcileUserLists(input.userId, input.budget, moved, bySeries);
-  await healWatchedCounters(input.userId, counters, totals);
+  const { bySeries, totals } = await getWatchedBySeries(userId);
+  const moved = await checkCaughtUpShows(userId, {
+    budget,
+    isFullCheck,
+    renewal,
+    watchedBySeries: bySeries,
+  });
+  await reconcileUserLists(userId, {
+    budget,
+    justMoved: moved,
+    renewal,
+    watchedBySeries: bySeries,
+  });
+  await healWatchedCounters(userId, counters, totals);
   // The per-show summaries: built the first night, repaired after
-  await buildRollups(input.userId, bySeries, asOf);
+  await buildRollups(userId, bySeries, asOf);
 };

@@ -11,8 +11,9 @@ const tvSeries = {
   title: 'Show 7',
 } as const;
 
-const plan = (state: 'watched' | 'in_progress' | 'none') => ({
+const plan = (state: 'watched' | 'in_progress' | 'none', over = true) => ({
   lastWatchedAt: 1_000,
+  over,
   regularCount: state === 'none' ? 0 : 5,
   state,
   tvSeries,
@@ -27,28 +28,37 @@ const item = {
 };
 
 describe('listWrites: what a placement plan writes (one rule, two executors)', () => {
-  it('finished: into Finished, out of In progress, off the watchlist', () => {
+  it('caught up on a series that is over: into Finished, out of the rest, off the watchlist', () => {
     expect(listWrites(plan('watched'))).toEqual({
-      alsoRemove: [],
+      alsoRemove: ['RESUMING_SOON'],
       put: { ...item, createdAt: 1_000, listId: 'WATCHED' },
-      remove: ['IN_PROGRESS'],
+      remove: ['IN_PROGRESS', 'UP_TO_DATE'],
       watchlist: 'park',
     });
   });
 
-  it('in progress: into In progress, out of Finished and Resuming soon', () => {
+  it('caught up on a running series: into Up to date, Resuming soon kept', () => {
+    expect(listWrites(plan('watched', false))).toEqual({
+      alsoRemove: [],
+      put: { ...item, createdAt: 1_000, listId: 'UP_TO_DATE' },
+      remove: ['IN_PROGRESS', 'WATCHED'],
+      watchlist: 'park',
+    });
+  });
+
+  it('in progress: into In progress, out of both caught-up lists and Resuming soon', () => {
     expect(listWrites(plan('in_progress'), 2_000)).toEqual({
       alsoRemove: ['RESUMING_SOON'],
       put: { ...item, createdAt: 2_000, listId: 'IN_PROGRESS' },
-      remove: ['WATCHED'],
+      remove: ['UP_TO_DATE', 'WATCHED'],
       watchlist: 'park',
     });
   });
 
-  it('nothing watched: out of all three, back onto the watchlist', () => {
+  it('nothing watched: out of every list, back onto the watchlist', () => {
     expect(listWrites(plan('none'))).toEqual({
       alsoRemove: ['RESUMING_SOON'],
-      remove: ['WATCHED', 'IN_PROGRESS'],
+      remove: ['IN_PROGRESS', 'UP_TO_DATE', 'WATCHED'],
       watchlist: 'restore',
     });
   });

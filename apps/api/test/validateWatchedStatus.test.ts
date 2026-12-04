@@ -62,6 +62,7 @@ const item = (sk: string, userId = USER_ID) =>
   listItems(userId).find((candidate) => candidate.sk === sk);
 const finished = (show: number) => item(`LIST#WATCHED#ITEM#${show}`);
 const inProgress = (show: number) => item(`LIST#IN_PROGRESS#ITEM#${show}`);
+const upToDate = (show: number) => item(`LIST#UP_TO_DATE#ITEM#${show}`);
 
 describe('nightly validation: finished shows', () => {
   it('moves a finished show with a new episode back to In progress, stamped now', async () => {
@@ -567,7 +568,7 @@ describe('a mark between the nightly read and its write (the stream wins)', () =
       seedWatched(USER_ID, show, [[1, episode]], new Date(at).toISOString()),
     );
 
-  it('a show finished by the user while the job moves it to In progress stays Finished', async () => {
+  it('a show the user catches up on while the job moves it to In progress stays caught up', async () => {
     vi.useFakeTimers({ now: TUESDAY, toFake: ['Date'] });
     seedUser();
     const show = newShow([{ airDate: '2026-10-01', aired: 5, episodes: 8 }]);
@@ -578,8 +579,10 @@ describe('a mark between the nightly read and its write (the stream wins)', () =
     await run();
     spy.mockRestore();
 
-    // The stream's sync of the mark: Finished, placed at the mark
-    expect(finished(show)).toMatchObject({ createdAt: TUESDAY - 1000 });
+    // The stream's sync of the mark: Up to date (still running), placed at
+    // the mark
+    expect(upToDate(show)).toMatchObject({ createdAt: TUESDAY - 1000 });
+    expect(finished(show)).toBeUndefined();
     expect(inProgress(show)).toBeUndefined();
   });
 
@@ -618,7 +621,7 @@ describe('a mark between the nightly read and its write (the stream wins)', () =
     await run();
     spy.mockRestore();
 
-    expect(finished(show)).toBeDefined();
+    expect(upToDate(show)).toBeDefined();
     expect(others.filter((other) => inProgress(other))).toEqual([]);
   });
 });

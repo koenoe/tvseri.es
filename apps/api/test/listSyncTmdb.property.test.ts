@@ -307,10 +307,12 @@ describe('the stream places a show while TMDB is down (lists-11)', () => {
           const done = aired.every(([s, e]) =>
             watched.some(([ws, we]) => ws === s && we === e),
           );
+          // Caught up: Finished once the facts say it is over, else Up to date
+          const caughtUp = ended ? 'WATCHED' : 'UP_TO_DATE';
           const expected =
             watched.length === 0 || aired.length === 0
               ? []
-              : [`LIST#${done ? 'WATCHED' : 'IN_PROGRESS'}#ITEM#${id}`];
+              : [`LIST#${done ? caughtUp : 'IN_PROGRESS'}#ITEM#${id}`];
           expect(sksOf(id)).toEqual(expected);
         },
       ),

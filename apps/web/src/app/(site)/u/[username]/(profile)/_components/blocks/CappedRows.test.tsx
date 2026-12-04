@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { ComponentProps, ReactNode } from 'react';
+import { Activity, type ComponentProps, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import MotionProvider from '@/components/motion/MotionProvider';
@@ -87,6 +87,48 @@ describe('CappedRows', () => {
         controlled?.contains(screen.getByRole('link', { name: title })),
       ).toBe(true);
     }
+  });
+
+  // Next keeps a visited route in <Activity>: hidden, its refs detach;
+  // shown again (a tab link back), they attach again with no press
+  const shownAs = (mode: 'hidden' | 'visible') => (
+    <Activity mode={mode}>{lane(TITLES)}</Activity>
+  );
+
+  it('moves no focus when the route comes back after Show all', () => {
+    const { rerender } = render(shownAs('visible'), { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 5' }));
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    rerender(shownAs('hidden'));
+    rerender(shownAs('visible'));
+    expect(focus).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+    focus.mockRestore();
+  });
+
+  it('moves no focus when the route comes back after a Show all pressed mid-fold', () => {
+    const { rerender } = render(shownAs('visible'), { wrapper });
+    const button = screen.getByRole('button', { name: 'Show all 5' });
+    fireEvent.click(button);
+    // Show fewer, then Show all again while the rest still folds shut
+    fireEvent.click(button);
+    fireEvent.click(button);
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    rerender(shownAs('hidden'));
+    rerender(shownAs('visible'));
+    expect(focus).not.toHaveBeenCalled();
+    focus.mockRestore();
+  });
+
+  it('keeps focus on the button after Show fewer', () => {
+    render(lane(TITLES), { wrapper });
+    const button = screen.getByRole('button', { name: 'Show all 5' });
+    fireEvent.click(button);
+    act(() => button.focus());
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(button);
   });
 
   it('keeps a ul lane one list, each row its item', () => {

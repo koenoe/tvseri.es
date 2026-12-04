@@ -1,9 +1,10 @@
 'use client';
 
 import { AnimatePresence } from 'motion/react';
-import { type ReactElement, useId, useRef, useState } from 'react';
+import { type ReactElement, type Ref, useId, useRef, useState } from 'react';
 import FoldPresence from '@/components/motion/FoldPresence';
 import ExpandButton from '@/components/ui/fold/ExpandButton';
+import { useRevealFocus } from '@/lib/a11y/useRevealFocus';
 import cn from '@/lib/cn';
 import LeavingRows, {
   type LeavingRowsProps,
@@ -53,8 +54,15 @@ function ShowAll({
 function RestFold({
   className,
   equalRows,
+  ref,
   ...rows
-}: LeavingRowsProps & Readonly<{ className: string; equalRows?: string }>) {
+}: LeavingRowsProps &
+  Readonly<{
+    className: string;
+    equalRows?: string;
+    /** Focuses the first row for the press that opened it (`useRevealFocus`) */
+    ref: Ref<HTMLDivElement>;
+  }>) {
   return (
     // its rows leave out of reach (inert) while they fold away
     <FoldPresence>
@@ -62,7 +70,7 @@ function RestFold({
         className={className}
         data-equal-rows={equalRows}
         data-rest=""
-        ref={focusFirstRow}
+        ref={ref}
       >
         <span aria-hidden="true" />
         <LeavingRows as="div" {...rows} />
@@ -72,12 +80,11 @@ function RestFold({
 }
 
 /**
- * The rest mounts only for a press on "Show all": focus moves to the first
- * row it opened as it mounts, in the commit itself (no synchronous render
- * forced inside the click)
+ * A press on "Show all": focus moves to the first row it opened, in the
+ * press's commit (no synchronous render forced inside the click)
  */
-const focusFirstRow = (node: HTMLDivElement | null) => {
-  node?.querySelector<HTMLElement>(FIRST_LINK)?.focus();
+const focusFirstRow = (node: HTMLDivElement) => {
+  node.querySelector<HTMLElement>(FIRST_LINK)?.focus();
 };
 
 /** A row of `list` still leaving (inert while it folds out) */
@@ -132,6 +139,7 @@ export default function CappedRows({
   const [above, setAbove] = useState<ReadonlySet<string> | null>(null);
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
+  const reveal = useRevealFocus(focusFirstRow);
   const capped = rows.length > cap;
   const equal = equalRows ? '' : undefined;
   const folds = List === 'div';
@@ -149,6 +157,7 @@ export default function CappedRows({
       setOpen(true);
       return;
     }
+    reveal.arm();
     setAbove(new Set(rows.slice(0, cap).map(rowKey)));
     setOpen(true);
   };
@@ -220,6 +229,7 @@ export default function CappedRows({
               equalRows={equal}
               key="rest"
               onSettled={restSettled}
+              ref={reveal.ref}
               rows={rest}
               start={first.length}
             />

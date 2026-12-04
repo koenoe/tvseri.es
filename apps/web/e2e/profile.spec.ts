@@ -295,6 +295,41 @@ test('Paused: Stop all stops every show at once, with one Undo', async ({
 });
 
 /**
+ * A tab link back to the overview after Coming up's Show all (the route
+ * kept in <Activity>): its first revealed ticket took focus again as the
+ * route came back, and the page scrolled down to it. Focus moves only for
+ * the press.
+ */
+test('coming back to the overview after Show all moves no focus and no scroll', async ({
+  page,
+}) => {
+  await signInAs(page.context(), 'marathonwatcher-2026');
+  await page.goto('/u/marathonwatcher-2026');
+  const comingUp = page.getByRole('region', { name: 'Coming up' });
+  await comingUp.getByRole('button', { name: /^Show all \d+$/ }).click();
+  await expect(
+    comingUp.getByRole('button', { name: 'Show fewer' }),
+  ).toHaveAttribute('aria-expanded', 'true');
+  // the press itself still hands focus to the first ticket it opened
+  await expect(
+    comingUp.locator('[data-rest] a[href]:not([tabindex="-1"])').first(),
+  ).toBeFocused();
+  const tabs = page.getByRole('navigation', { name: 'Profile' });
+  await tabs.getByRole('link', { name: 'Library' }).click();
+  await page.waitForURL('**/u/marathonwatcher-2026/library');
+  await tabs.getByRole('link', { name: 'Overview' }).click();
+  await page.waitForURL((url) => url.pathname === '/u/marathonwatcher-2026');
+  await expect(comingUp).toBeVisible();
+  await pageSettled(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(
+    await comingUp.evaluate((region) =>
+      region.contains(document.activeElement),
+    ),
+  ).toBe(false);
+});
+
+/**
  * A handle nobody has, signed in: the 404, not the data-down page, and its
  * tab title doesn't name the user (it once did). A real profile keeps its
  * title.

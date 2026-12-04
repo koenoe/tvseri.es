@@ -2,7 +2,7 @@
 
 import { formatRuntime } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
-import { type Ref, useCallback, useId, useRef, useState } from 'react';
+import { type Ref, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useMotionLive } from '@/components/motion/ArmedMaxMotion';
@@ -11,6 +11,7 @@ import CodeBadge from '@/components/ui/button/CodeBadge';
 import ExpandButton from '@/components/ui/fold/ExpandButton';
 import { FOLD_PILL_SMALL } from '@/components/ui/fold/foldPill';
 import TileLink from '@/components/ui/tile/TileLink';
+import { useRevealFocus } from '@/lib/a11y/useRevealFocus';
 import cn from '@/lib/cn';
 
 import type { DiaryEpisode, DiaryRow } from '@/lib/profile/diary';
@@ -57,6 +58,11 @@ function EpisodeLine({
   );
 }
 
+/** The first line Show all opened, in place: it is still folding open */
+const focusInPlace = (line: HTMLAnchorElement) => {
+  line.focus({ preventScroll: true });
+};
+
 /** How far the lines past the first three reach under them */
 const restHeight = (list: HTMLElement | null) => {
   const last = list?.children[RUN_LINES - 1];
@@ -94,21 +100,14 @@ export default function DiaryEpisodes({
   const [presence, setPresence] = useState(0);
   const list = useRef<HTMLUListElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
-  const focusRest = useRef(false);
+  const reveal = useRevealFocus(focusInPlace);
   const shown = row.episodes.slice(0, RUN_LINES);
   const rest = row.episodes.slice(RUN_LINES);
   const total = row.episodes.length;
 
-  const focusFirst = useCallback((node: HTMLAnchorElement | null) => {
-    if (node && focusRest.current) {
-      focusRest.current = false;
-      node.focus({ preventScroll: true });
-    }
-  }, []);
-
   const toggle = () => {
     if (!open) {
-      focusRest.current = true;
+      reveal.arm();
       bump();
       setFolds(false);
       setOpen(true);
@@ -148,7 +147,7 @@ export default function DiaryEpisodes({
                 <FoldPresence appear={live} as="li" key={episode.key} whenAsked>
                   <EpisodeLine
                     episode={episode}
-                    ref={index === 0 ? focusFirst : undefined}
+                    ref={index === 0 ? reveal.ref : undefined}
                     row={row}
                   />
                 </FoldPresence>

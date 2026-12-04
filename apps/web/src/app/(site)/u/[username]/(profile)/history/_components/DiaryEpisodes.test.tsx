@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { Activity, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import ArmedMaxMotion from '@/components/motion/ArmedMaxMotion';
@@ -90,5 +90,34 @@ describe('DiaryEpisodes', () => {
       timeout: 2000,
     });
     expect(screen.getByText('Episode 4')).toBeTruthy();
+  });
+
+  // Next keeps a visited route in <Activity>: shown again, its refs attach
+  // again with no press
+  const diary = (mode: 'hidden' | 'visible') => (
+    <Activity mode={mode}>
+      <ArmedMaxMotion armed>
+        <DiaryRow row={RUN} />
+      </ArmedMaxMotion>
+    </Activity>
+  );
+
+  it('moves focus to the first line it opened, and only for the press', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(diary('visible'));
+    const toggle = screen.getByRole('button', { name: /Show all 5/ });
+    await user.click(toggle);
+    expect(document.activeElement).toBe(
+      screen.getByRole('link', { name: /Episode 5/ }),
+    );
+    // Show fewer, then Show all again while the rest still folds shut
+    await user.click(toggle);
+    await user.click(toggle);
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    rerender(diary('hidden'));
+    rerender(diary('visible'));
+    expect(focus).not.toHaveBeenCalled();
+    focus.mockRestore();
   });
 });

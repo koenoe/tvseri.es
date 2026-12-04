@@ -9,9 +9,10 @@ import { getViewer, type Viewer } from '@/auth/viewer';
 /**
  * Who a request acts for, whatever carries the session: the verified id,
  * the access token, and the profile (`GET /me`: services, country), read
- * only when asked for, and once per request however often it is asked. Code that acts for a viewer takes this instead of
- * reading the cookie itself, so a Bearer adapter (a native app's route
- * handler) can build the same.
+ * only when asked for, and once per request however often it is asked.
+ * Code that acts for a viewer takes this instead of reading the cookie
+ * itself, so a Bearer adapter (a native app's route handler) can build the
+ * same.
  */
 export type ViewerContext = Readonly<{
   id: string;

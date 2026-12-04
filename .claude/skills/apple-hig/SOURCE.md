@@ -1,0 +1,1 @@
+Vendored from https://github.com/dickwu/apple-design-skill at commit ab027f0 (MIT), installed as `apple-hig` because its own name, `apple-design`, is taken by emilkowalski/skills. Update by re-copying SKILL.md, references/ and scripts/ from that repo and keeping `name: apple-hig`.

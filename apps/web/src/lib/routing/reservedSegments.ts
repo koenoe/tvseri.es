@@ -71,6 +71,7 @@ const OWN_SUBPATHS: Readonly<Record<string, ReadonlyArray<string> | 'slug'>> = {
     'profile',
     'streaming-services',
     'connected-apps',
+    'connections',
     'import',
     'data',
   ],

@@ -139,11 +139,17 @@ describe('the static 404 for ids longer than any TMDB id', () => {
   });
 });
 
-/** Every page URL under `dir` as a pattern: `[x]` → `x`, groups flattened */
+/**
+ * Every page and route handler URL under `dir` as a pattern: `[x]` → `x`,
+ * groups flattened. Route handlers count: `/settings/connections` (the
+ * extension's read) was rewritten to the 404 because only pages were checked.
+ */
 function pagePaths(dir: string, prefix = ''): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     if (entry.isFile()) {
-      return entry.name === 'page.tsx' ? [prefix || '/'] : [];
+      return entry.name === 'page.tsx' || entry.name === 'route.ts'
+        ? [prefix || '/']
+        : [];
     }
     if (entry.name.startsWith('_')) return [];
     const group = entry.name.startsWith('(') && entry.name.endsWith(')');
@@ -177,6 +183,7 @@ describe('the static 404 under a reserved segment no route of its own serves', (
   it('leaves every page of the app to the router', () => {
     const pages = pagePaths(APP_DIR);
     expect(pages).toContain('/settings/streaming-services');
+    expect(pages).toContain('/settings/connections');
     for (const page of pages) {
       expect(matches(page), page).toBe(false);
     }

@@ -1,3 +1,5 @@
+import { PersonWatchedSchema } from '@tvseri.es/schemas';
+import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
 import { db } from './db';
@@ -72,7 +74,7 @@ describe('person watched line', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(await response.json()).toEqual({
+    expect(v.parse(PersonWatchedSchema, await response.json())).toEqual({
       episodes: 67,
       items: [
         {
@@ -126,7 +128,7 @@ describe('person watched line', () => {
       as: '01JUSERCCCCCCCCCCCCCCCCCCC',
     });
 
-    expect(await response.json()).toEqual({
+    expect(v.parse(PersonWatchedSchema, await response.json())).toEqual({
       episodes: 0,
       items: [],
       shows: 0,

@@ -1,6 +1,5 @@
 import type { Person, PersonShow } from '@tvseri.es/schemas';
-
-import { sentenceCase } from '@/lib/format/text';
+import { sentenceCase } from '@tvseri.es/utils';
 
 import { formatDay } from '@/lib/person/format';
 

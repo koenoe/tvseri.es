@@ -56,6 +56,8 @@ export {
 export { LibraryQueryError, queryShelf } from './library/shelf';
 export { initialOf, type LibraryLetter } from './library/title';
 export { normalizeSearchQuery } from './normalizeSearchQuery';
+export { crewWork } from './person/crewWork';
+export { rankKnownFor } from './person/knownFor';
 export { default as pick } from './pick';
 export {
   computeRESFromStats,
@@ -118,6 +120,7 @@ export { isStopped, stoppedAtOf, stoppedSeason } from './series/stopped';
 export { endsWait, isSetAside, movedFrom, waitingSeason } from './series/wait';
 export { sleep } from './sleep';
 export { formatGrouped, plural, pluralNoun } from './text/count';
+export { sentenceCase } from './text/sentenceCase';
 export { upperFirst } from './text/upperFirst';
 export {
   addDaysUtc,

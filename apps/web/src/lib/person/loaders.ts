@@ -10,6 +10,7 @@ import type {
   PersonShows,
   TvSeries,
 } from '@tvseri.es/schemas';
+import { crewWork, sentenceCase } from '@tvseri.es/utils';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { apiFetch } from '@/lib/api/client';
@@ -20,13 +21,12 @@ import {
   tryApi,
   type Unavailable,
 } from '@/lib/cache/unavailable';
-import { sentenceCase } from '@/lib/format/text';
 import personPath from '@/lib/routing/personPath';
 
 import { buildCareer, type CareerView } from './career';
 import { toFractionalYear, yearsBetween } from './format';
 import { buildKnownFor, type KnownForTile } from './knownFor';
-import { buildShows, crewWork, type ShowsView } from './shows';
+import { buildShows, type ShowsView } from './shows';
 
 /**
  * The person page's cached reads, one entry per person id, trimmed

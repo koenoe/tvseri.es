@@ -1,3 +1,12 @@
+import {
+  PersonCareerSchema,
+  PersonCollaboratorsSchema,
+  PersonFamilyAndAwardsSchema,
+  PersonKnownForSchema,
+  PersonLinksSchema,
+  PersonShowsSchema,
+} from '@tvseri.es/schemas';
+import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { db } from './db';
@@ -29,7 +38,7 @@ describe('person external ids (socials)', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('public');
-    expect(await response.json()).toEqual({
+    expect(v.parse(PersonLinksSchema, await response.json())).toEqual({
       links: [
         {
           id: 'nm0186505',
@@ -60,7 +69,9 @@ describe('person external ids (socials)', () => {
 
     const response = await request('/person/5/external-ids');
 
-    expect(await response.json()).toEqual({ links: [] });
+    expect(v.parse(PersonLinksSchema, await response.json())).toEqual({
+      links: [],
+    });
   });
 
   it('404s for an unknown person', async () => {
@@ -105,12 +116,7 @@ const getShows = async (cast: unknown[], crew: unknown[] = []) => {
   onTmdb('/person/1/tv_credits', { cast, crew, id: 1 });
   const response = await request('/person/1/shows');
   return {
-    body: (await response.json()) as {
-      counts: Record<string, number>;
-      self: Array<Record<string, unknown>>;
-      shows: Array<Record<string, unknown>>;
-      upcoming: Array<Record<string, unknown>>;
-    },
+    body: v.parse(PersonShowsSchema, await response.json()),
     response,
   };
 };
@@ -139,7 +145,165 @@ describe('person gender', () => {
   });
 });
 
+const knownFor = async (id: number) => {
+  const response = await request(`/person/${id}/known-for/ranked`);
+  expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toContain('public');
+  return v.parse(PersonKnownForSchema, await response.json()).items;
+};
+
 describe('person known for', () => {
+  it('gives a film "Film" and its release year, never a link', async () => {
+    onTmdb('/person/17419', { id: 17419, name: 'Bryan Cranston' });
+    onTmdb('/search/person', {
+      results: [
+        {
+          id: 17419,
+          known_for: [
+            {
+              id: 1,
+              media_type: 'movie',
+              poster_path: '/trumbo.jpg',
+              release_date: '2015-09-12',
+              title: 'Trumbo',
+              vote_count: 2300,
+            },
+          ],
+          name: 'Bryan Cranston',
+        },
+      ],
+    });
+
+    expect(await knownFor(17419)).toEqual([
+      {
+        id: 1,
+        kind: 'film',
+        line1: 'Film',
+        line2: '2015',
+        posterImage: expect.stringContaining('/trumbo.jpg'),
+        title: 'Trumbo',
+      },
+    ]);
+  });
+
+  it('takes the search result that is this person, never a more famous namesake', async () => {
+    const result = (id: number, title: string) => ({
+      id,
+      known_for: [
+        {
+          first_air_date: '2010-01-01',
+          id,
+          media_type: 'tv',
+          name: title,
+          poster_path: `/${id}.jpg`,
+        },
+      ],
+      name: 'Sam Jones',
+    });
+    onTmdb('/person/500', { id: 500, name: 'Sam Jones' });
+    onTmdb('/person/600', { id: 600, name: 'Sam Jones' });
+    onTmdb('/search/person', {
+      results: [result(400, 'Famous Show'), result(500, 'Own Show')],
+    });
+
+    const titles = async (id: number) =>
+      (await knownFor(id)).map(({ title }) => title);
+
+    expect(await titles(500)).toEqual(['Own Show']);
+    // Not among the results at all: nothing rather than someone else's
+    expect(await titles(600)).toEqual([]);
+  });
+
+  it('ranks the known-for items with his credits: his part, his episodes, his other series', async () => {
+    onTmdb('/person/17419', { id: 17419, name: 'Bryan Cranston' });
+    onTmdb('/search/person', {
+      results: [
+        {
+          id: 17419,
+          known_for: [
+            {
+              first_air_date: '1994-01-01',
+              id: 1400,
+              media_type: 'tv',
+              name: 'Seinfeld',
+              poster_path: '/seinfeld.jpg',
+              vote_count: 9000,
+            },
+            {
+              id: 1,
+              media_type: 'movie',
+              poster_path: '/trumbo.jpg',
+              release_date: '2015-09-12',
+              title: 'Trumbo',
+              vote_count: 2300,
+            },
+          ],
+          name: 'Bryan Cranston',
+        },
+      ],
+    });
+    onTmdb('/person/17419/tv_credits', {
+      cast: [
+        castCredit({
+          character: 'Tim Whatley',
+          episode_count: 2,
+          id: 1400,
+          name: 'Seinfeld',
+          vote_count: 9000,
+        }),
+        castCredit({
+          character: 'Walter White',
+          episode_count: 62,
+          id: 1396,
+          name: 'Breaking Bad',
+          vote_count: 16000,
+        }),
+        castCredit({ character: 'Cop', id: 30, vote_count: 90000 }),
+      ],
+      crew: [
+        crewCredit({ episode_count: 3, id: 1396, job: 'Director' }),
+        crewCredit({
+          id: 2000,
+          job: 'Executive Producer',
+          name: 'Night Desk',
+          vote_count: 1000,
+        }),
+      ],
+      id: 17419,
+    });
+
+    const items = await knownFor(17419);
+
+    // Breaking Bad's lead outweighs a two-episode part on Seinfeld; a
+    // one-episode guest spot stays out whatever its votes
+    expect(items.map((item) => [item.title, item.line1, item.line2])).toEqual([
+      ['Breaking Bad', 'Walter White', '62 episodes'],
+      ['Trumbo', 'Film', '2015'],
+      ['Seinfeld', 'Tim Whatley', '2 episodes'],
+      ['Night Desk', 'Executive producer', '1 episode'],
+    ]);
+    expect(items[0]).toMatchObject({ kind: 'series', slug: 'breaking-bad' });
+  });
+
+  it('is a failure the CDN never keeps while TMDB cannot give the credits', async () => {
+    onTmdb('/person/17419', { id: 17419, name: 'Bryan Cranston' });
+    onTmdb('/search/person', { results: [] });
+    onTmdb('/person/17419/tv_credits', {}, { status: 503 });
+
+    const response = await request('/person/17419/known-for/ranked');
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('404s for an unknown person', async () => {
+    const response = await request('/person/999/known-for/ranked');
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('person known for, raw (the web until it reads the ranked answer)', () => {
   it('gives a film its release date (Known for: "Film · 2015")', async () => {
     onTmdb('/person/17419', { id: 17419, name: 'Bryan Cranston' });
     onTmdb('/search/person', {
@@ -485,7 +649,7 @@ describe('career chart', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('public');
-    expect(await response.json()).toEqual({
+    expect(v.parse(PersonCareerSchema, await response.json())).toEqual({
       guest: {
         count: 2,
         firstYear: 1982,
@@ -642,7 +806,7 @@ describe('career chart', () => {
 
     const response = await request('/person/77/career');
 
-    expect(await response.json()).toEqual(career);
+    expect(v.parse(PersonCareerSchema, await response.json())).toEqual(career);
   });
 
   it('404s for an unknown person', async () => {
@@ -712,7 +876,7 @@ describe('frequent collaborators', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('public');
-    expect(await response.json()).toEqual({
+    expect(v.parse(PersonCollaboratorsSchema, await response.json())).toEqual({
       collaborators: [
         {
           character: 'Someone',
@@ -953,51 +1117,53 @@ describe('family and awards (Wikidata)', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('public');
-    expect(await response.json()).toEqual({
-      awards: {
-        groups: [
-          { name: 'Emmy', nominations: 0, wins: 2 },
-          { name: 'Tony', nominations: 0, wins: 1 },
-          { name: 'Golden Globe', nominations: 1, wins: 0 },
-          { name: 'Mystery Prize', nominations: 1, wins: 0 },
-          { name: 'Saturn', nominations: 1, wins: 0 },
-        ],
-        items: expect.arrayContaining([
-          {
-            award:
-              'Primetime Emmy Award for Outstanding Lead Actor in a Drama Series',
-            group: 'Emmy',
-            won: true,
-            work: 'Breaking Bad',
-            year: 2014,
-          },
-          {
-            award: 'Saturn Award for Best Actor on Television',
-            group: 'Saturn',
-            won: false,
-          },
-        ]),
-        nominations: 3,
-        total: 6,
-        wins: 3,
+    expect(v.parse(PersonFamilyAndAwardsSchema, await response.json())).toEqual(
+      {
+        awards: {
+          groups: [
+            { name: 'Emmy', nominations: 0, wins: 2 },
+            { name: 'Tony', nominations: 0, wins: 1 },
+            { name: 'Golden Globe', nominations: 1, wins: 0 },
+            { name: 'Mystery Prize', nominations: 1, wins: 0 },
+            { name: 'Saturn', nominations: 1, wins: 0 },
+          ],
+          items: expect.arrayContaining([
+            {
+              award:
+                'Primetime Emmy Award for Outstanding Lead Actor in a Drama Series',
+              group: 'Emmy',
+              won: true,
+              work: 'Breaking Bad',
+              year: 2014,
+            },
+            {
+              award: 'Saturn Award for Best Actor on Television',
+              group: 'Saturn',
+              won: false,
+            },
+          ]),
+          nominations: 3,
+          total: 6,
+          wins: 3,
+        },
+        family: {
+          children: [
+            { id: 'Q21', name: 'Taylor Dearden', relation: 'daughter' },
+            { id: 'Q22', name: 'Sam Son', relation: 'son' },
+            { id: 'Q23', name: 'Pat Other', relation: 'child' },
+          ],
+          spouses: [
+            {
+              endYear: 1989,
+              id: 'Q12',
+              name: 'Mickey Middleton',
+              startYear: 1977,
+            },
+            { id: 'Q11', name: 'Robin Dearden', startYear: 1989 },
+          ],
+        },
       },
-      family: {
-        children: [
-          { id: 'Q21', name: 'Taylor Dearden', relation: 'daughter' },
-          { id: 'Q22', name: 'Sam Son', relation: 'son' },
-          { id: 'Q23', name: 'Pat Other', relation: 'child' },
-        ],
-        spouses: [
-          {
-            endYear: 1989,
-            id: 'Q12',
-            name: 'Mickey Middleton',
-            startYear: 1977,
-          },
-          { id: 'Q11', name: 'Robin Dearden', startYear: 1989 },
-        ],
-      },
-    });
+    );
   });
 
   it('links a child to their person page only when TMDB knows them', async () => {
@@ -1152,7 +1318,9 @@ describe('family and awards (Wikidata)', () => {
 
     expect(ms).toBeLessThanOrEqual(1000);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toMatchObject({ degraded: true });
+    expect(
+      v.parse(PersonFamilyAndAwardsSchema, await response.json()),
+    ).toMatchObject({ degraded: true });
 
     // The query went on and stored its answer
     await vi.advanceTimersByTimeAsync(7000);

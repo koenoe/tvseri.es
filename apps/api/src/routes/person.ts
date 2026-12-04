@@ -1,5 +1,6 @@
 import { vValidator } from '@hono/valibot-validator';
-import type { PersonFamily } from '@tvseri.es/schemas';
+import type { PersonFamily, PersonKnownFor } from '@tvseri.es/schemas';
+import { rankKnownFor } from '@tvseri.es/utils';
 import { Hono } from 'hono';
 import { toPersonLinks } from '@/lib/person/links';
 import {
@@ -161,6 +162,10 @@ app.get(
   },
 );
 
+/**
+ * TMDB's known-for items as TMDB ranks them. The web on main still ranks
+ * them itself; removed once it reads `/known-for/ranked`.
+ */
 app.get(
   '/:id{[0-9]{1,10}}/known-for',
   vValidator('param', IdParamSchema),
@@ -176,6 +181,38 @@ app.get(
     const items = await fetchPersonKnownFor(person);
 
     return c.json(items);
+  },
+);
+
+/**
+ * Known for: his five most widely seen works, ranked from TMDB's known-for
+ * search and his stored credits (`rankKnownFor`). Its own path: the raw
+ * `/known-for` is cached at the CDN in another shape.
+ */
+app.get(
+  '/:id{[0-9]{1,10}}/known-for/ranked',
+  vValidator('param', IdParamSchema),
+  async (c) => {
+    const { id } = c.req.valid('param');
+    // The credits don't wait on the person: both are stored reads
+    const showsRead = fetchPersonShows(id);
+    showsRead.catch(() => undefined);
+    const person = await fetchPerson(id);
+
+    c.header('Cache-Control', cacheHeader('medium'));
+
+    if (!person) {
+      return c.notFound();
+    }
+
+    const [items, shows] = await Promise.all([
+      fetchPersonKnownFor(person),
+      showsRead,
+    ]);
+
+    return c.json({
+      items: rankKnownFor(items, shows?.shows ?? []),
+    } satisfies PersonKnownFor);
   },
 );
 

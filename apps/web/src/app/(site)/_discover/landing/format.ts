@@ -39,7 +39,7 @@ export function formatSeasons(
 /**
  * A TMDB keyword ("post-apocalyptic future") as a title: "Post-apocalyptic
  * future". Only the first letter changes, so "BBC" or "New York" keep their
- * capitals (unlike `sentenceCase` in `lib/format/text`, which lowers the rest).
+ * capitals (unlike `sentenceCase` in `@tvseri.es/utils`, which lowers the rest).
  */
 export const keywordTitle = (name: string): string => upperFirst(name.trim());
 

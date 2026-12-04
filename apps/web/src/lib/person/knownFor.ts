@@ -1,8 +1,11 @@
-import type { Movie, PersonShow, TvSeries } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
+import type {
+  Movie,
+  PersonKnownForItem,
+  PersonShow,
+  TvSeries,
+} from '@tvseri.es/schemas';
+import { crewWork, plural } from '@tvseri.es/utils';
 import showPath from '@/lib/routing/showPath';
-
-import { crewWork } from './shows';
 
 /**
  * Known for: five posters, his most widely seen work.
@@ -36,6 +39,17 @@ export type KnownForTile = Readonly<{
   line2: string;
   aria: string;
 }>;
+
+/** The API's Known for item as a tile: a series links to its page */
+export const toKnownForTile = (item: PersonKnownForItem): KnownForTile => ({
+  aria: [item.title, item.line1, item.line2].filter(Boolean).join(', '),
+  ...(item.kind === 'series' && { href: showPath(item.id, item.slug) }),
+  id: item.id,
+  line1: item.line1,
+  line2: item.line2,
+  poster: item.posterImage,
+  title: item.title,
+});
 
 const isShow = (item: TvSeries | Movie): item is TvSeries =>
   'firstAirDate' in item;

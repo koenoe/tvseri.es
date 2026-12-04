@@ -14,7 +14,11 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 
 const { loadCalendar } = await import('./calendar');
 
-const CALENDAR = { days: [], noDateYet: [], shows: [] };
+const CALENDAR = {
+  days: [],
+  noDateYet: { listed: [], renewed: [] },
+  shows: [],
+};
 
 const profile = (viewer: 'owner' | 'visitor') =>
   ({

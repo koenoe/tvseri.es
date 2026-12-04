@@ -445,7 +445,7 @@ export function normalizeTvSeries(
     status,
     tagline: series.tagline ?? '',
     title: series.name ?? '',
-    type: series.type as string,
+    type: series.type,
     voteAverage: series.vote_average,
     voteCount: series.vote_count,
     website: series.homepage,

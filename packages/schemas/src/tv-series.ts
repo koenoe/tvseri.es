@@ -147,7 +147,8 @@ export const TvSeriesSchema = v.object({
   titleTreatmentImage: v.optional(v.string()),
   /** `/collection/trending` only: the top-billed cast's names (at most 3) */
   topCast: v.optional(v.array(v.string())),
-  type: v.string(),
+  /** TMDB type (Scripted, Miniseries...): a show's own details only; absent on list items (search, discover, rows) */
+  type: v.optional(v.string()),
   voteAverage: v.fallback(v.number(), 0),
   voteCount: v.fallback(v.number(), 0),
   website: v.optional(v.string()),

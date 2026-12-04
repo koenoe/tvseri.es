@@ -17,9 +17,15 @@ import { writeFile } from 'node:fs/promises';
 import { migratePlacement } from '../src/lib/db/list/migratePlacement';
 import { findUser } from '../src/lib/db/user';
 
+/** A flag's value; a flag without one stops the run, so `--user` alone never widens it to everyone */
 const flag = (name: string) => {
   const index = process.argv.indexOf(name);
-  return index === -1 ? undefined : process.argv[index + 1];
+  if (index === -1) return undefined;
+  const value = process.argv[index + 1];
+  if (!value || value.startsWith('--')) {
+    throw new Error(`${name} needs a value`);
+  }
+  return value;
 };
 
 const userIdOf = async (username: string | undefined) => {

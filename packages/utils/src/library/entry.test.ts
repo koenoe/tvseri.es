@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { circleStateOf } from './entry';
+import { circleStateOf, shelfCounts } from './entry';
 
 const NONE = {
   favourite: false,
@@ -38,5 +38,32 @@ describe('circleStateOf', () => {
 
   it('is null when the show is on none of them', () => {
     expect(circleStateOf(NONE)).toBeNull();
+  });
+});
+
+describe('shelfCounts', () => {
+  it('counts a stop in no list on Stopped and All only', () => {
+    expect(
+      shelfCounts([
+        {
+          activeAt: null,
+          favouriteAt: null,
+          finishedAt: null,
+          id: 1,
+          posterPath: null,
+          slug: '',
+          stoppedAt: 5,
+          title: '',
+          watchlistAt: null,
+        },
+      ]),
+    ).toEqual({
+      all: 1,
+      favourites: 0,
+      finished: 0,
+      stopped: 1,
+      watching: 0,
+      watchlist: 0,
+    });
   });
 });

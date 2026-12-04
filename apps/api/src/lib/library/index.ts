@@ -17,6 +17,7 @@ import {
 import {
   buildPosterImageUrl,
   hasAiredAt,
+  isOnShelf,
   isSeasonPremiere,
   isStopped,
   type LibraryEntry,
@@ -44,7 +45,7 @@ import { EMPTY_PREFS, getSeriesPrefsMany, toSeriesPrefs } from '@/lib/db/prefs';
 import { queryAll } from '@/lib/db/query';
 import { analyzeShow, type WatchedEpisode } from '@/lib/overview/analyze';
 import { readShowItems } from '@/lib/rollups';
-import { getSeriesFacts } from '@/lib/seriesFacts';
+import { getSeriesFacts, peekSeriesFacts } from '@/lib/seriesFacts';
 import {
   airedEpisodesAt,
   episodeTotalAt,
@@ -117,7 +118,8 @@ type Draft = {
  * A user's whole library: the list items (`LIST#`) and the prefs (`PREF#`)
  * of their Lists partition, in two Queries (parked watchlist copies,
  * `PARKED#`, sit between the two prefixes and are never read). Custom
- * lists and RESUMING_SOON (a subset of Finished) are left out.
+ * lists and RESUMING_SOON (a subset of Finished) are left out. Every
+ * listed show is an entry, and every stopped one, listed or not.
  */
 export const readLibrary = async (userId: string): Promise<Library> => {
   const [listItems, prefItems] = await Promise.all([
@@ -150,15 +152,8 @@ export const readLibrary = async (userId: string): Promise<Library> => {
   }
 
   const drafts = new Map<number, Draft>();
-  const legacyPosters = new Map<number, string>();
-  for (const item of listItems) {
-    const parsed = parseListItemSk(String(item.sk));
-    const list = parsed?.listId as ListName | undefined;
-    if (!parsed || !list || !(list in LISTS)) {
-      continue;
-    }
-    const id = parsed.id;
-    const draft: Draft = drafts.get(id) ?? {
+  const draftOf = (id: number): Draft =>
+    drafts.get(id) ?? {
       activeAt: null,
       favouriteAt: null,
       finishedAt: null,
@@ -169,6 +164,15 @@ export const readLibrary = async (userId: string): Promise<Library> => {
       title: '',
       watchlistAt: null,
     };
+  const legacyPosters = new Map<number, string>();
+  for (const item of listItems) {
+    const parsed = parseListItemSk(String(item.sk));
+    const list = parsed?.listId as ListName | undefined;
+    if (!parsed || !list || !(list in LISTS)) {
+      continue;
+    }
+    const id = parsed.id;
+    const draft = draftOf(id);
     draft[LISTS[list]] = Number(item.createdAt ?? 0);
     draft.title ||= String(item.title ?? '');
     draft.slug ||= String(item.slug ?? '');
@@ -177,6 +181,14 @@ export const readLibrary = async (userId: string): Promise<Library> => {
       legacyPosters.set(id, item.posterImage);
     }
     drafts.set(id, draft);
+  }
+
+  // A stop is no list: a stopped show in none (taken out of In progress by
+  // hand) is still on Stopped, untitled until a page names it (`named`)
+  for (const [id, showPrefs] of prefs) {
+    if (isStopped(showPrefs) && !drafts.has(id)) {
+      drafts.set(id, draftOf(id));
+    }
   }
 
   // Stopped whatever list holds the show (a caught-up, finished or favourite
@@ -360,6 +372,44 @@ const unplacedStops = (
     )
     .map((entry) => entry.id);
 
+/**
+ * The shelf's entries with the untitled ones (stops in no list, `readLibrary`)
+ * named from their stored facts, so they sort, find and letter by name: one
+ * Cache read, never TMDB, and only when the shelf holds one. A show without
+ * stored facts stays untitled here; the page's facts read names its tile.
+ */
+const named = async (
+  entries: ReadonlyArray<LibraryEntry>,
+  shelf: LibraryShelf,
+): Promise<
+  Readonly<{
+    entries: ReadonlyArray<LibraryEntry>;
+    facts: ReadonlyMap<number, SeriesFacts>;
+  }>
+> => {
+  const untitled = entries
+    .filter((entry) => !entry.title && isOnShelf(entry, shelf))
+    .map((entry) => entry.id);
+  if (untitled.length === 0) {
+    return { entries, facts: new Map() };
+  }
+  const facts = await peekSeriesFacts(untitled);
+  return {
+    entries: entries.map((entry) => {
+      const showFacts = entry.title ? undefined : facts.get(entry.id);
+      return showFacts
+        ? {
+            ...entry,
+            posterPath: showFacts.posterPath,
+            slug: showFacts.slug,
+            title: showFacts.title,
+          }
+        : entry;
+    }),
+    facts,
+  };
+};
+
 export type ShelfPageInput = Readonly<{
   ownerId: string;
   /** null: the owner is looking */
@@ -391,11 +441,12 @@ export const getShelfPage = async (
     readLibrary(input.ownerId),
     input.visitorId ? getTasteIds(input.visitorId) : undefined,
   ]);
+  const shelved = await named(library.entries, input.shelf);
 
-  let facts = new Map<number, SeriesFacts>();
+  const facts = new Map<number, SeriesFacts>(shelved.facts);
   let progress = new Map<number, LibraryProgress>();
   if (input.sort === 'left') {
-    const watching = library.entries
+    const watching = shelved.entries
       .filter((entry) => entry.activeAt !== null && entry.stoppedAt === null)
       .sort((a, b) => (b.activeAt ?? 0) - (a.activeAt ?? 0))
       .slice(0, LEFT_SORT_CAP)
@@ -404,11 +455,13 @@ export const getShelfPage = async (
       getSeriesFacts(watching),
       readShowItems(input.ownerId, watching),
     ]);
-    facts = new Map(watchingFacts);
+    for (const [id, value] of watchingFacts) {
+      facts.set(id, value);
+    }
     progress = progressOf(watching, facts, items, library.prefs, input.now);
   }
 
-  const result = queryShelf(library.entries, {
+  const result = queryShelf(shelved.entries, {
     before: input.before,
     cursor: input.cursor,
     from: input.from,

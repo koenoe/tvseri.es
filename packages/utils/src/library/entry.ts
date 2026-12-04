@@ -10,7 +10,8 @@ import {
 
 /**
  * One show in a user's library: every list item of the show and its prefs,
- * merged. Dates are epoch ms; null = not on that list.
+ * merged; a stopped show in no list too. Dates are epoch ms; null = not on
+ * that list.
  */
 export type LibraryEntry = Readonly<{
   id: number;

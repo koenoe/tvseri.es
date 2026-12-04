@@ -4,13 +4,18 @@ import {
   LibraryPageSchema,
   LibrarySummarySchema,
 } from '@tvseri.es/schemas';
+import { toLibraryIds } from '@tvseri.es/utils';
 import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
+import { getTasteIds } from '@/lib/db/list';
+import { readLibrary } from '@/lib/library';
+import { getSeriesFacts } from '@/lib/seriesFacts';
 import { computeTaste } from '@/lib/tasteMatch';
 import { db } from './db';
+import { requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import { episodes, listItem, seedWatched, tmdbEpisode } from './library';
+import { markEpisode } from './markEpisode';
 import { measureRounds } from './readRounds';
 import { measureReads } from './readUnits';
 import { request } from './request';
@@ -45,6 +50,16 @@ const hide = (userId: string, id: number, pausedAt: number) => ({
   pk: `USER#${userId}`,
   seriesId: id,
   sk: `PREF#SERIES#${id}`,
+});
+
+/** A stop recorded at S05E06 (the Remote's Stop) */
+const unlistedStop = (userId: string, id: number) => ({
+  paused: 'stop',
+  pausedAt: 400,
+  pk: `USER#${userId}`,
+  seriesId: id,
+  sk: `PREF#SERIES#${id}`,
+  stoppedAt: { at: 400, code: 'S05E06' },
 });
 
 /**
@@ -179,6 +194,89 @@ describe('GET /user/:id/library/:shelf', () => {
       watching: false,
       watchlist: false,
     });
+  });
+
+  it('a stopped show in no list (taken out of In progress by hand) still sits on Stopped and All, named from its stored facts', async () => {
+    setup();
+    // facts stored by an earlier read: the shelf asks TMDB nothing for them
+    fakeShow({
+      id: 9,
+      name: 'Peaky Blinders',
+      seasons: [{ airDate: '2013-09-12', episodes: 6 }],
+    });
+    await getSeriesFacts([9]);
+    resetRequests();
+    db.seed('Lists', [unlistedStop(OWNER, 9)]);
+
+    const counts = await request(`/user/${OWNER}/library`, { as: OWNER });
+    expect(
+      v.parse(LibrarySummarySchema, await counts.json()).counts,
+    ).toMatchObject({ all: 9, stopped: 2, watching: 2 });
+
+    const stopped = await page('stopped');
+    expect(ids(stopped)).toEqual([4, 9]);
+    expect(stopped.items[1]).toMatchObject({
+      addedAt: 400,
+      id: 9,
+      on: {
+        favourite: false,
+        finished: false,
+        stopped: true,
+        watching: false,
+        watchlist: false,
+      },
+      posterImage: expect.stringContaining('/poster-9.jpg'),
+      slug: 'peaky-blinders',
+      stoppedAt: { at: 400, code: 'S05E06' },
+      title: 'Peaky Blinders',
+    });
+    // sorted, found and lettered by its name, not as a show without one
+    expect(ids(await page('stopped?sort=az'))).toEqual([9, 4]);
+    expect((await page('stopped?sort=az')).letters).toEqual(['p', 's']);
+    expect(ids(await page('all?q=peaky'))).toEqual([9]);
+    expect(ids(await page('all'))).toContain(9);
+    expect(ids(await page('watching'))).toEqual([3, 1]);
+    // a visitor sees the same Stopped
+    expect(ids(await page('stopped', VISITOR))).toEqual([4, 9]);
+    expect(
+      requestedUrls().filter((url) => url.pathname.endsWith('/tv/9')),
+    ).toEqual([]);
+  });
+
+  it('a new watch ends a stop in no list: it leaves Stopped for In progress; Watching again leaves it in no list', async () => {
+    setup();
+    fakeShow({
+      id: 9,
+      name: 'Peaky Blinders',
+      seasons: [{ airDate: '2013-09-12', episodes: 6 }],
+    });
+    fakeShow({
+      id: 10,
+      name: 'Slow Horses',
+      seasons: [{ airDate: '2022-04-01', episodes: 6 }],
+    });
+    await getSeriesFacts([9, 10]);
+    db.seed('Lists', [unlistedStop(OWNER, 9), unlistedStop(OWNER, 10)]);
+    expect(ids(await page('stopped'))).toEqual([4, 9, 10]);
+
+    expect(
+      (await markEpisode({ episode: 2, show: 9, userId: OWNER })).status,
+    ).toBe(201);
+    expect(
+      (
+        await request('/me/series/10/prefs', {
+          as: OWNER,
+          body: { paused: 'keep' },
+          method: 'PATCH',
+        })
+      ).status,
+    ).toBe(200);
+
+    expect(ids(await page('stopped'))).toEqual([4]);
+    // the mark places it as any first watch does
+    expect(ids(await page('watching'))).toEqual([9, 3, 1]);
+    // nothing to place it by: it stays where the hand removal left it
+    expect(ids(await page('all'))).not.toContain(10);
   });
 
   it('says "Seen, no date" for a finished show marked without dates', async () => {
@@ -607,6 +705,16 @@ describe('GET /user/:id/library/:shelf', () => {
 
 // 314 shows through the in-memory DynamoDB double: the checks count reads
 // and items, never time
+describe('a stop counts wherever Stopped counts, whatever lists hold the show', () => {
+  it('Your circle and its snapshot (the library) stop what the taste match (the prefs) stops', async () => {
+    setup();
+    db.seed('Lists', [unlistedStop(OWNER, 9)]);
+    const fromLibrary = toLibraryIds((await readLibrary(OWNER)).entries);
+    expect(fromLibrary.stopped).toEqual([4, 9]);
+    expect(fromLibrary.stopped).toEqual((await getTasteIds(OWNER)).stopped);
+  });
+});
+
 describe('the heavy library', () => {
   const SHOWS = 314;
 

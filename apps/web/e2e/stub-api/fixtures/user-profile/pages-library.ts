@@ -272,11 +272,17 @@ const seedOf = (name: PersonName): Seed => {
   return seed;
 };
 
-/** Every show of a person's library, merged (stopped whatever list holds it) */
+/**
+ * Every show of a person's library, merged (stopped whatever list holds it,
+ * none too: a stop is no list)
+ */
 export const entriesOf = (name: PersonName): LibraryEntry[] => {
   const seed = seedOf(name);
   return [...seed.dates]
-    .filter(([, dates]) => Object.values(dates).some((at) => at !== null))
+    .filter(
+      ([id, dates]) =>
+        seed.stopped.has(id) || Object.values(dates).some((at) => at !== null),
+    )
     .map(([id, dates]) => {
       const show = seed.shows.get(id)!;
       return {

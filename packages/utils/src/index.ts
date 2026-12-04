@@ -42,6 +42,7 @@ export {
 } from './latencyHistogram';
 export {
   circleStateOf,
+  isOnShelf,
   type LibraryEntry,
   shelfCounts,
   shelfDate,

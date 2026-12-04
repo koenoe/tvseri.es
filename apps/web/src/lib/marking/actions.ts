@@ -21,12 +21,12 @@ import {
   cookieViewerWithProfile,
   type ViewerContext,
 } from '@/auth/viewerContext';
+import { isNoProfile } from '@/lib/actions/noProfile';
 import { type ActionResult, actionError } from '@/lib/actions/result';
 import { resolveRegion } from '@/lib/geo';
 import { loadSeriesForWrite } from '@/lib/series/forWrite';
 import {
   type CommandOf,
-  isNoProfile,
   type MarkData,
   type MarkNextData,
   type WriteData,

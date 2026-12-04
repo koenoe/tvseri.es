@@ -1,5 +1,5 @@
 import { plural } from '@tvseri.es/utils';
-import type { DeleteAccountError } from '../actions';
+import type { DeleteAccountError } from '@/lib/account/deleteAccount';
 
 /** The dialog's subline, naming the history it deletes. */
 export const deleteDialogText = (episodes: number | null) =>

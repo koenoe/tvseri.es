@@ -1,36 +1,17 @@
 'use server';
 
-import { DeleteAccountSchema } from '@tvseri.es/schemas';
-import * as v from 'valibot';
-
-import auth from '@/auth';
 import { missingUser } from '@/auth/missingUser';
-import { apiFailure } from '@/lib/actions/apiFailure';
+import { cookieViewerWithProfile } from '@/auth/viewerContext';
 import {
-  type ActionError,
-  type ActionResult,
-  actionError,
-  okResult,
-} from '@/lib/actions/result';
-import { apiFetch } from '@/lib/api/client';
-import { expireDeletedUser } from '@/lib/stats/revalidateUser';
+  type DeleteAccountError,
+  deleteAccountFor,
+} from '@/lib/account/deleteAccount';
+import { isNoProfile } from '@/lib/actions/noProfile';
+import { type ActionResult, actionError } from '@/lib/actions/result';
 
 /**
- * `mismatch`: a typed username that isn't the signed-in user's (or the API's
- * 400 for it). A 404 is a plain failure here.
- */
-export type DeleteAccountError = ActionError | 'mismatch';
-
-const STATUSES = {
-  400: 'mismatch',
-  404: 'failed',
-} as const;
-
-/**
- * Delete account. It only ever deletes the signed-in user: the one
- * thing the caller supplies is the typed confirmation, and it must equal the
- * session's own username before the API is called; what the API receives is
- * the session's username, never the typed text.
+ * Delete account, as the cookie's adapter over `deleteAccountFor` (which
+ * only ever deletes the signed-in user).
  *
  * The session cookie is NOT touched here: a cookie change in a server action
  * re-renders the page signed out and would replace the "Account deleted"
@@ -41,29 +22,10 @@ const STATUSES = {
 export async function deleteAccount(
   confirm: string,
 ): Promise<ActionResult<undefined, DeleteAccountError>> {
-  const { accessToken, user } = await auth();
-  if (!accessToken || !user) {
+  const ctx = await cookieViewerWithProfile();
+  if (!ctx) {
     return actionError(await missingUser());
   }
-  const parsed = v.safeParse(DeleteAccountSchema, { confirm });
-  if (!parsed.success) {
-    return actionError('invalid');
-  }
-  if (parsed.output.confirm.trim() !== user.username) {
-    return actionError('mismatch');
-  }
-
-  try {
-    await apiFetch('/me', {
-      accessToken,
-      body: { confirm: user.username },
-      method: 'DELETE',
-    });
-  } catch (error) {
-    return apiFailure('deleteAccount', error, STATUSES);
-  }
-  // The profile and stats pages go with the account, without re-rendering
-  // this page: the "Account deleted" state stays until the person leaves.
-  expireDeletedUser(user.id, [user.username]);
-  return okResult(undefined);
+  const result = await deleteAccountFor(ctx, confirm);
+  return isNoProfile(result) ? actionError(await missingUser()) : result;
 }

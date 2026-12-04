@@ -22,6 +22,7 @@ import type * as v from 'valibot';
 
 import type { ViewerContext } from '@/auth/viewerContext';
 import { apiFailure } from '@/lib/actions/apiFailure';
+import { type NoProfile, noProfile } from '@/lib/actions/noProfile';
 import { type ActionResult, actionError, okResult } from '@/lib/actions/result';
 import { ApiError } from '@/lib/api/client';
 import { loadSeasonForWrite, loadSeriesForWrite } from '@/lib/series/forWrite';
@@ -96,18 +97,7 @@ export type WriteData = Readonly<{
   'unmark-scope': undefined;
 }>;
 
-/**
- * The session is valid but its profile (`GET /me`) couldn't be read: the
- * adapter says why in its own terms (signed out, or an outage)
- */
-type NoProfile = Readonly<{ ok: false; error: 'no-profile' }>;
-
-const noProfile: NoProfile = { error: 'no-profile', ok: false };
-
 type WriteResult<T> = ActionResult<T> | NoProfile;
-
-export const isNoProfile = <T>(result: WriteResult<T>): result is NoProfile =>
-  !result.ok && result.error === 'no-profile';
 
 type ProviderUser = Readonly<{
   country?: string;

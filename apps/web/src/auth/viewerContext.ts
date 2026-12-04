@@ -42,7 +42,8 @@ export async function cookieViewer(): Promise<ViewerContext | null> {
  */
 export async function cookieViewerWithProfile(): Promise<ViewerContext | null> {
   const session = await auth();
-  if (!session.user) {
+  // an empty token is no session, whatever the profile says
+  if (!session.user || !session.accessToken) {
     return null;
   }
   const { user } = session;

@@ -143,5 +143,6 @@ Load these when the task touches their area (installed in `.claude/skills`, pinn
 - **amazon-dynamodb**, **aws-sdk-js-v3-usage**, **aws-serverless**: tables, SDK calls, Lambdas and queues.
 - **turborepo**: pipeline and workspace config.
 - **chrome-extensions**: the tvseri.es browser extension (Manifest V3, Chrome Web Store).
+- **Emil Kowalski's design-engineering skills** (emilkowalski/skills): **apple-design**, **gestures** and **choreograph** for motion and interaction design (web and the iOS app's designs); **animate**, **review-animations**, **improve-animations**, **animation-performance**, **find-animation-opportunities** and **remove-animations** for motion on the web; **mobile-native**, **break-ui** and **fix-layout-shift** for the web on phones, worst-case data and layout shift; **write-swift** when writing Swift. Their web code examples are CSS/Motion: keep our tokens and `components/motion` pieces, never a parallel set.
 
 User-invoked only: `/improve-codebase-architecture`, `/grill-with-docs`.

@@ -1,6 +1,7 @@
 import { LibraryShelfSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { privateJson } from '@/app/api/_lib/answers';
+import { routeViewer } from '@/auth/viewerContext';
 import { ApiError } from '@/lib/api/client';
 import { loadShelfPage } from '@/lib/profile/shelfPage';
 import { parseShelfQuery } from '@/lib/profile/shelfQuery';
@@ -22,7 +23,7 @@ export const GET = viewerRoute(async (signedIn, req, { params }: Context) => {
   if (!parsed.success) {
     return privateJson({ error: 'No such shelf' }, 404);
   }
-  const gate = await requireProfile(req, signedIn, username);
+  const gate = await requireProfile(routeViewer(signedIn, req), username);
   if (gate instanceof Response) {
     return gate;
   }

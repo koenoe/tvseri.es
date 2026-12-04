@@ -1,6 +1,7 @@
 import { type WatchSource, WatchSourceSchema } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 import { privateJson } from '@/app/api/_lib/answers';
+import { routeViewer } from '@/auth/viewerContext';
 import { jumpRange, parseMonthKey } from '@/lib/profile/diary';
 import { loadHistoryTimeZone, loadNewerMonth } from '@/lib/profile/history';
 import { loadHistoryPage } from '@/lib/profile/pages';
@@ -52,7 +53,7 @@ export const GET = viewerRoute(async (viewer, req, { params }: Context) => {
     return badRequest();
   }
   const { username } = await params;
-  const gate = await requireProfile(req, viewer, username);
+  const gate = await requireProfile(routeViewer(viewer, req), username);
   if (gate instanceof Response) {
     return gate;
   }

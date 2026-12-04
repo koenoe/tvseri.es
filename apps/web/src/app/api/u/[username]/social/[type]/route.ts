@@ -1,4 +1,5 @@
 import { privateJson } from '@/app/api/_lib/answers';
+import { routeViewer } from '@/auth/viewerContext';
 import { loadFollowPage } from '@/lib/profile/pages';
 import { viewerRoute } from '../../../../handlers';
 import requireProfile from '../../../requireProfile';
@@ -20,7 +21,7 @@ export const GET = viewerRoute(async (viewer, req, { params }: Context) => {
   if (!isType(type)) {
     return privateJson({ error: 'Invalid type' }, 400);
   }
-  const gate = await requireProfile(req, viewer, username);
+  const gate = await requireProfile(routeViewer(viewer, req), username);
   if (gate instanceof Response) {
     return gate;
   }

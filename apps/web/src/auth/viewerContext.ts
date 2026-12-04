@@ -1,14 +1,15 @@
 import 'server-only';
 
 import type { User } from '@tvseri.es/schemas';
+import type { NextRequest } from 'next/server';
 
 import auth from '@/auth';
-import { getViewer } from '@/auth/viewer';
+import { getViewer, type Viewer } from '@/auth/viewer';
 
 /**
  * Who a request acts for, whatever carries the session: the verified id,
  * the access token, and the profile (`GET /me`: services, country), read
- * only when asked for. Code that acts for a viewer takes this instead of
+ * only when asked for, and once per request however often it is asked. Code that acts for a viewer takes this instead of
  * reading the cookie itself, so a Bearer adapter (a native app's route
  * handler) can build the same.
  */
@@ -49,5 +50,22 @@ export async function cookieViewerWithProfile(): Promise<ViewerContext | null> {
     accessToken: session.accessToken,
     id: user.id,
     user: async () => user,
+  };
+}
+
+/**
+ * A route handler's viewer, from the one its adapter verified
+ * (`viewerRoute`): the profile is `auth(req)`, read on the first ask and
+ * kept for the rest of the request (a route handler has no `cache()`)
+ */
+export function routeViewer(viewer: Viewer, req: NextRequest): ViewerContext {
+  let profile: Promise<User | null> | null = null;
+  return {
+    accessToken: viewer.accessToken,
+    id: viewer.id,
+    user: () => {
+      profile ??= auth(req).then((session) => session.user);
+      return profile;
+    },
   };
 }

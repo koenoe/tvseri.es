@@ -78,6 +78,18 @@ describe('proxy matcher', () => {
     expect(doesProxyMatch({ config, cookies: withSession, url })).toBe(false);
   });
 
+  // A native app's routes carry a Bearer token, not the cookie: nothing for
+  // the proxy to refresh, and each run would be a billed invocation
+  it.each([
+    ['a session', withSession],
+    ['the display cookie', { __tvseries_user: 'juno' }],
+    ['no cookie', {}],
+  ])('never runs before /api/app/*, with %s', (_, cookies) => {
+    for (const url of ['/api/app', '/api/app/home', '/api/app/series/1/me']) {
+      expect(doesProxyMatch({ config, cookies, url })).toBe(false);
+    }
+  });
+
   // Vercel runs the proxy before its CDN cache: an image that reads no
   // session would cost a function run per signed-in view for nothing. The
   // og:image's URL carries the hash Next gives a dynamic route's image

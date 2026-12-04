@@ -182,6 +182,110 @@ describe('a new watch of the season you wait for ends the wait', () => {
   });
 });
 
+describe('a snooze ends by new watching (row 15)', () => {
+  const SYNC_TAG = 'netflix-sync:3f8a1a52-6a8a-4c39-9f0e-6f1d2b9d7c11';
+  const CSV_IMPORT = '3f8a1a52-6a8a-4c39-9f0e-6f1d2b9d7c11';
+  const snooze = (show: number) =>
+    updateSeriesPrefs(USER_ID, show, { paused: 'snooze' });
+  /** Episode 2, watched before the snooze (2025) or after it */
+  const watch = (show: number, after: boolean) => ({
+    ...mark(show, 2),
+    ...(after && { watchedAt: Date.now() + 1000 }),
+  });
+  const expectSnoozed = async (show: number, snoozed: boolean) => {
+    const prefs = await getSeriesPrefs(USER_ID, show);
+    if (snoozed) {
+      expect(prefs).toMatchObject({ paused: 'snooze' });
+      expect(prefs.snoozedUntil).toBeGreaterThan(Date.now());
+    } else {
+      expect(prefs).toMatchObject({ paused: 'keep', snoozedUntil: null });
+    }
+  };
+
+  it.each<
+    [
+      string,
+      Parameters<typeof recordMarks>[2],
+      string | undefined,
+      boolean,
+      boolean,
+    ]
+  >([
+    // the press is present-day action, whatever date it carries
+    ['a back-dated mark here', { writer: 'viewer' }, undefined, false, true],
+    [
+      'a back-dated Plex scrobble',
+      { writer: 'scrobble' },
+      undefined,
+      false,
+      true,
+    ],
+    [
+      'a service sync of a newer watch',
+      { writer: 'import' },
+      SYNC_TAG,
+      true,
+      true,
+    ],
+    // history synced late can't undo it
+    [
+      'a service sync of an older watch',
+      { writer: 'import' },
+      SYNC_TAG,
+      false,
+      false,
+    ],
+    [
+      'a CSV import of a newer watch',
+      { writer: 'import' },
+      CSV_IMPORT,
+      true,
+      false,
+    ],
+    [
+      'Undo putting a newer mark back',
+      { writer: 'restore' },
+      undefined,
+      true,
+      false,
+    ],
+  ])('%s: ended %s', async (_, options, importId, after, ends) => {
+    const show = newShow();
+    await snooze(show);
+
+    await recordMarks(
+      USER_ID,
+      [{ ...watch(show, after), ...(importId && { importId }) }],
+      options,
+    );
+
+    await expectSnoozed(show, !ends);
+  });
+
+  it('a sync that reads its own skips ends it too', async () => {
+    const show = newShow();
+    await snooze(show);
+
+    await recordMarks(USER_ID, [{ ...watch(show, true), importId: SYNC_TAG }], {
+      unskipped: async () => new Map(),
+      writer: 'import',
+    });
+
+    await expectSnoozed(show, false);
+  });
+
+  it('a service sync never ends a stop', async () => {
+    const show = newShow();
+    await updateSeriesPrefs(USER_ID, show, { paused: 'stop' });
+
+    await recordMarks(USER_ID, [{ ...watch(show, true), importId: SYNC_TAG }], {
+      writer: 'import',
+    });
+
+    expect((await getSeriesPrefs(USER_ID, show)).paused).toBe('stop');
+  });
+});
+
 describe('recordScopeMark', () => {
   it('writes the aired episodes left, and answers undefined for a show TMDB lacks', async () => {
     const show = newShow();

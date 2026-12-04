@@ -18,6 +18,7 @@ import {
   afterWatching,
   clearSkipped,
   clearSkippedCodes,
+  endSnoozesBySync,
   endWaits,
   getSeriesPrefs,
 } from '@/lib/db/prefs';
@@ -60,6 +61,12 @@ type Rule = Readonly<{
   prefs: (items: ReadonlyArray<WatchedItem>) => Promise<void>;
   /** Which written episodes are new watching that ends a wait for the full season */
   endsWaits: (item: WatchedItem) => boolean;
+  /**
+   * Which written episodes end a snooze only when watched after it was
+   * chosen (`endSnoozesBySync`): a service sync's. A mark or scrobble ends
+   * one whatever its date, through `prefs` (`afterWatching`)
+   */
+  endsSnoozeIfNewer: (item: WatchedItem) => boolean;
   /** Place the shows' lists in the request (syncListsForMark) */
   placeLists: boolean;
 }>;
@@ -74,17 +81,39 @@ const fromSync = (item: WatchedItem) =>
 const RULES: Readonly<Record<Writer, Rule>> = {
   // An import or a service sync restores history too. Nobody waits on a
   // screen and a batch holds many shows: the stream places them. Only a
-  // sync's watches are new watching that ends a wait
-  import: { endsWaits: fromSync, placeLists: false, prefs: clearSkipped },
+  // sync's watches are new watching that ends a wait, and a snooze when
+  // watched after it was chosen (history synced late can't undo it); a
+  // stop stays
+  import: {
+    endsSnoozeIfNewer: fromSync,
+    endsWaits: fromSync,
+    placeLists: false,
+    prefs: clearSkipped,
+  },
   // Undo putting marks back restores history, it is no new watching: only
-  // un-skips (a stopped show stays stopped, a wait stays). The viewer waits
-  // on the screen
-  restore: { endsWaits: never, placeLists: true, prefs: clearSkipped },
+  // un-skips (a stopped or snoozed show stays so, a wait stays). The viewer
+  // waits on the screen
+  restore: {
+    endsSnoozeIfNewer: never,
+    endsWaits: never,
+    placeLists: true,
+    prefs: clearSkipped,
+  },
   // New watching from a media server: no screen waits, the stream places it
-  scrobble: { endsWaits: always, placeLists: false, prefs: afterWatching },
-  // New watching: un-skips, ends a stop (as Keep) and ends a wait.
-  // Placed in the request: the viewer's next screen shows the lists
-  viewer: { endsWaits: always, placeLists: true, prefs: afterWatching },
+  scrobble: {
+    endsSnoozeIfNewer: never,
+    endsWaits: always,
+    placeLists: false,
+    prefs: afterWatching,
+  },
+  // New watching: un-skips, ends a stop or snooze (as Keep) and ends a
+  // wait. Placed in the request: the viewer's next screen shows the lists
+  viewer: {
+    endsSnoozeIfNewer: never,
+    endsWaits: always,
+    placeLists: true,
+    prefs: afterWatching,
+  },
 };
 
 /** One watched episode as its caller has it (the web, an import, TMDB) */
@@ -169,7 +198,11 @@ export const recordMarks = async (
     options.writer === 'import' && options.unskipped
       ? clearSkippedCodes(userId, await options.unskipped(items))
       : rule.prefs(items);
-  await Promise.all([prefs, endWaits(items.filter(rule.endsWaits))]);
+  await Promise.all([
+    prefs,
+    endWaits(items.filter(rule.endsWaits)),
+    endSnoozesBySync(items.filter(rule.endsSnoozeIfNewer)),
+  ]);
   if (rule.placeLists) {
     await syncListsForMark(
       userId,

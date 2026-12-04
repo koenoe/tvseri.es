@@ -14,7 +14,11 @@ import { focusLaneHeading } from '../../blocks/rowFocus';
 import useSettledEmpty from '../../blocks/useSettledEmpty';
 import PausedRow, { type PausedRowView } from './PausedRow';
 import { watchedSince, withoutAnswered } from './pausedCopy';
-import { PAUSED_QUESTION, PAUSED_QUESTION_CLASS } from './pausedLayout';
+import {
+  PAUSED_QUESTION,
+  PAUSED_QUESTION_CLASS,
+  PAUSED_ROWS,
+} from './pausedLayout';
 import usePausedAnswers from './usePausedAnswers';
 
 const STOP_ALL = cn(HEAD_LINK, 'shrink-0 cursor-pointer');
@@ -83,6 +87,7 @@ export default function PausedLane({
       <p className={PAUSED_QUESTION_CLASS}>{PAUSED_QUESTION}</p>
       <CappedRows
         cap={LANE_CAPS.paused}
+        className={PAUSED_ROWS}
         equalRows
         gap="2.5"
         onSettled={settled}

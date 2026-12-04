@@ -29,6 +29,7 @@ import {
   PAUSED_QUESTION,
   PAUSED_QUESTION_CLASS,
   PAUSED_ROW,
+  PAUSED_ROWS,
   PAUSED_SNOOZE_NOTE,
   PAUSED_TITLE,
 } from './paused/pausedLayout';
@@ -93,7 +94,10 @@ export function PausedSkeleton() {
   return (
     <LaneGhost link={link} title="Paused">
       <p className={PAUSED_QUESTION_CLASS}>{PAUSED_QUESTION}</p>
-      <GhostRows className="flex flex-col gap-2.5" count={LANE_CAPS.paused}>
+      <GhostRows
+        className={cn('flex flex-col gap-2.5', PAUSED_ROWS)}
+        count={LANE_CAPS.paused}
+      >
         <PausedRowGhost />
       </GhostRows>
       <ShowAllGhost />

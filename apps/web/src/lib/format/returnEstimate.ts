@@ -86,6 +86,28 @@ const wordsOf = (estimate: ReturnEstimate, wording: Wording): string => {
   }
 };
 
+/**
+ * The same guess in a phone tile's third of a row: "Mar 2027" when sure,
+ * else the year or two ("2027", "2027–28"), "overdue" once its window
+ * passed. The "probably" goes; the wider line keeps it.
+ */
+const shortWordsOf = (estimate: ReturnEstimate): string => {
+  if (estimate.late) return 'overdue';
+  const middle = middleOf(estimate);
+  switch (estimate.confidence) {
+    case 'high':
+      return `${SHORT_MONTHS[calendarMonthOf(middle) - 1]} ${yearOf(middle)}`;
+    case 'medium':
+      return String(yearOf(middle));
+    case 'low':
+      return yearsOf(estimate, WRITTEN);
+  }
+};
+
+/** "S04 · Jan 2027", "S04 · 2027", "S04 · overdue": `estimateLine` for a phone tile */
+export const estimateShort = (season: number, estimate: ReturnEstimate) =>
+  `${seasonCode(season)} · ${shortWordsOf(estimate)}`;
+
 /** "probably Jan 2027", "probably mid-2027", "probably 2027–28", "later than usual" */
 export const estimateWords = (estimate: ReturnEstimate) =>
   wordsOf(estimate, WRITTEN);

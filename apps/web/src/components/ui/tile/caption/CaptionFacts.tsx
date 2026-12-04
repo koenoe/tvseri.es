@@ -15,10 +15,21 @@ export type CaptionFact = Readonly<{
   text: string;
   /** What a screen reader reads instead of `text` ("Stopped at S03E02") */
   spoken?: string;
+  /**
+   * Words that need the whole line where a grid is three tiles to a
+   * phone's row (below `sm`): the glyph goes there (a Library tile's "S05 ·
+   * Mar 2027")
+   */
+  bare?: boolean;
 }>;
 
 const FACT = 'inline-flex min-w-0 max-w-full items-center gap-1.5';
 const FACT_AT_END = `${FACT} ml-auto`;
+/**
+ * A bare fact's words take the whole line on a phone: its glyph and gap
+ * are 19 of a 96px line at 375px, and "S04 · Mar 2027" needs 88
+ */
+const BARE_GLYPH = 'shrink-0 max-sm:hidden';
 
 /**
  * A caption's one meta line, always 20px tall: 13px glyphs, 8px between
@@ -56,7 +67,11 @@ export default function CaptionFacts({
         return (
           <span className={place} key={fact.text}>
             {fact.glyph ? (
-              <Icon className="shrink-0" glyph={fact.glyph} size={13} />
+              <Icon
+                className={fact.bare ? BARE_GLYPH : 'shrink-0'}
+                glyph={fact.glyph}
+                size={13}
+              />
             ) : null}
             <span
               aria-hidden={fact.spoken ? true : undefined}

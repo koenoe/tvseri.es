@@ -289,12 +289,23 @@ describe('toTileView on the other shelves', () => {
         NOW,
       ).meta;
 
-    it('names the season and its date, the year once it is not this one', () => {
+    it('names the season and its month', () => {
+      // no tile is wide enough for the day: it's the screen reader's
       expect(upToDate({ date: '2026-12-04', season: 5 })).toEqual([
-        { kind: 'ongoing', text: 'S05 · Dec 4' },
+        {
+          bare: true,
+          kind: 'ongoing',
+          spoken: 'Season 5, Friday December 4, 2026',
+          text: 'S05 · Dec 2026',
+        },
       ]);
       expect(upToDate({ date: '2027-03-04', season: 5 })).toEqual([
-        { kind: 'ongoing', text: 'S05 · Mar 4, 2027' },
+        {
+          bare: true,
+          kind: 'ongoing',
+          spoken: 'Season 5, Thursday March 4, 2027',
+          text: 'S05 · Mar 2027',
+        },
       ]);
     });
 
@@ -310,12 +321,24 @@ describe('toTileView on the other shelves', () => {
           },
           season: 5,
         }),
-      ).toEqual([{ kind: 'ongoing', text: 'S05 · probably Mar 2027' }]);
+      ).toEqual([
+        {
+          bare: true,
+          kind: 'ongoing',
+          spoken: 'Season 5, probably March 2027, high confidence',
+          text: 'S05 · Mar 2027',
+        },
+      ]);
     });
 
     it('says a renewal with no guess has no date yet', () => {
       expect(upToDate({ estimate: null, season: 5 })).toEqual([
-        { kind: 'ongoing', text: 'Renewed · no date yet' },
+        {
+          bare: true,
+          kind: 'ongoing',
+          spoken: 'Renewed, no date yet',
+          text: 'Renewed',
+        },
       ]);
     });
 

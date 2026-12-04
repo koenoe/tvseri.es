@@ -8,6 +8,7 @@ import {
   estimateLine,
   estimateNote,
   estimateReason,
+  estimateShort,
   estimateWords,
   noEstimateReason,
 } from './returnEstimate';
@@ -272,6 +273,54 @@ describe('estimateWords', () => {
         expect(words.replaceAll(/\d{4}(–\d{2})?/g, '')).not.toMatch(/\d/);
       }),
       { numRuns: 300, seed: 20261202 },
+    );
+  });
+});
+
+describe('estimateShort: a phone tile’s line', () => {
+  const at = (
+    confidence: ReturnEstimate['confidence'],
+    from: string,
+    to: string,
+    late = false,
+  ): ReturnEstimate => ({
+    basis: { count: 2, kind: 'gaps', max: 14, min: 12 },
+    centre: from,
+    confidence,
+    late,
+    window: { from, to },
+  });
+
+  it('keeps the month when sure, else the year or two, and says when it is overdue', () => {
+    expect(estimateShort(5, at('high', '2027-02', '2027-04'))).toBe(
+      'S05 · Mar 2027',
+    );
+    expect(estimateShort(5, at('medium', '2027-01', '2027-06'))).toBe(
+      'S05 · 2027',
+    );
+    expect(estimateShort(5, at('low', '2027-03', '2027-09'))).toBe(
+      'S05 · 2027',
+    );
+    expect(estimateShort(5, at('low', '2027-09', '2028-06'))).toBe(
+      'S05 · 2027–28',
+    );
+    expect(estimateShort(5, at('low', '2026-01', '2026-06', true))).toBe(
+      'S05 · overdue',
+    );
+  });
+
+  // a third of a 375px phone row (96px, no glyph) holds "S04 · Mar 2027"
+  // (88px), about 14 characters
+  it('always fits a phone tile', () => {
+    fc.assert(
+      fc.property(
+        estimate,
+        fc.integer({ max: 99, min: 1 }),
+        (value, season) => {
+          expect(estimateShort(season, value).length).toBeLessThanOrEqual(14);
+        },
+      ),
+      { numRuns: 300, seed: 20261204 },
     );
   });
 });

@@ -8,10 +8,15 @@ import {
 } from '@tvseri.es/schemas';
 import { formatRuntime, initialOf, type LibraryLetter } from '@tvseri.es/utils';
 
-import { formatMonthDay, formatMonthDayYear } from '@/lib/format/calendarDay';
-import { formatMonthYear, formatMonthYearSpoken } from '@/lib/format/date';
+import { spokenAirDate } from '@/lib/format/airDate';
+import { formatMonthDay } from '@/lib/format/calendarDay';
+import {
+  formatMonthYear,
+  formatMonthYearSpoken,
+  yearSuffix,
+} from '@/lib/format/date';
 import { finishedLabel } from '@/lib/format/finished';
-import { estimateLine } from '@/lib/format/returnEstimate';
+import { estimateNote, estimateShort } from '@/lib/format/returnEstimate';
 import { statusFact } from '@/lib/format/status';
 import { libraryWaiting } from '@/lib/series/bingeCopy';
 
@@ -39,6 +44,8 @@ export type TileFact = Readonly<{
   text: string;
   /** What a screen reader reads instead of `text` ("Stopped at S03E02") */
   spoken?: string;
+  /** Words that need a phone tile's whole line: no glyph there ("S05 · Mar 2027") */
+  bare?: true;
 }>;
 
 /**
@@ -154,30 +161,42 @@ function finishedFact(
 const UP_TO_DATE: TileFact = { kind: 'upToDate', text: 'Up to date' };
 const SNOOZED: TileFact = { kind: 'snoozed', text: 'Snoozed' };
 
-/** A day, its year only when it isn’t this one: "Dec 4", "Mar 4, 2027" */
-const dayOf = (date: string, now: number) =>
-  date.slice(0, 4) === String(new Date(now).getUTCFullYear())
-    ? formatMonthDay(date)
-    : formatMonthDayYear(date);
+/**
+ * When it is back, short enough for any tile ("S05 · Mar 2027", "S05 ·
+ * 2027", "Renewed"; the day and "probably" don't fit even a 158px one),
+ * and in full for a screen reader
+ */
+function returnWords(
+  returns: NonNullable<LibraryItem['returns']>,
+): Readonly<{ spoken: string; text: string }> {
+  const code = seasonCode(returns.season);
+  if ('date' in returns) {
+    const year = yearSuffix(Number(returns.date.slice(0, 4)));
+    return {
+      spoken: `Season ${returns.season}, ${spokenAirDate(returns.date)}${year}`,
+      text: `${code} · ${formatMonthYear(returns.date)}`,
+    };
+  }
+  if (returns.estimate) {
+    return {
+      spoken: estimateNote(returns.season, returns.estimate).spoken,
+      text: estimateShort(returns.season, returns.estimate),
+    };
+  }
+  return { spoken: 'Renewed, no date yet', text: 'Renewed' };
+}
 
 /**
- * Up to date: when the series is back, as the show page words it: "S05 ·
- * Mar 4", "S05 · probably Mar 2027", "Renewed · no date yet"; its status
- * when no coming season is known ("Returning")
+ * Up to date: when the series is back (`returnWords`); its status when no
+ * coming season is known ("Returning")
  */
-function returnFacts(item: LibraryItem, now: number): ReadonlyArray<TileFact> {
+function returnFacts(item: LibraryItem): ReadonlyArray<TileFact> {
   const { returns } = item;
   if (!returns) {
     const status = item.facts ? statusFact(item.facts) : null;
     return status ? [status] : [];
   }
-  const text =
-    'date' in returns
-      ? `${seasonCode(returns.season)} · ${dayOf(returns.date, now)}`
-      : returns.estimate
-        ? estimateLine(returns.season, returns.estimate).text
-        : 'Renewed · no date yet';
-  return [{ kind: 'ongoing', text }];
+  return [{ bare: true, kind: 'ongoing', ...returnWords(returns) }];
 }
 
 /**
@@ -258,7 +277,7 @@ function metaOf(
         ? []
         : [finishedFact(item, item.finishedAt, now)];
     case 'up-to-date':
-      return returnFacts(item, now);
+      return returnFacts(item);
     case 'snoozed':
       return [snoozeFact(item)];
     case 'favourites':

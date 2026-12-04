@@ -58,46 +58,17 @@ const VideoLinksSchema = v.optional(
 
 type VideoLinks = v.InferOutput<typeof VideoLinksSchema>;
 
-/**
- * Resources sent along (`include=`): a show with its name; a season with
- * its show's link, as JSON:API would send it (inferred: never seen)
- */
+/** Resources sent along (`include=show`): a show with its name */
 const IncludedSchema = v.optional(
   v.array(
     v.object({
       attributes: v.optional(v.object({ name: v.optional(v.string()) })),
       id: v.string(),
-      relationships: v.fallback(
-        v.optional(v.object({ show: LinkSchema })),
-        undefined,
-      ),
       type: v.string(),
     }),
   ),
   [],
 );
-
-type Included = v.InferOutput<typeof IncludedSchema>;
-
-/** Season id to show id, from the seasons sent along */
-const seasonShowsOf = (included: Included): Map<string, string> =>
-  new Map(
-    included.flatMap(({ id, relationships, type }) => {
-      const show = relationships?.show?.data?.id;
-      return type === 'season' && show ? [[id, show] as const] : [];
-    }),
-  );
-
-/** A video's show: its own link, or its season's */
-const showOfLinks = (
-  links: VideoLinks,
-  seasonShows: ReadonlyMap<string, string>,
-): string | undefined => {
-  const season = links?.season?.data?.id;
-  return (
-    links?.show?.data?.id ?? (season ? seasonShows.get(season) : undefined)
-  );
-};
 
 const keysOf = (value: unknown) =>
   value && typeof value === 'object' ? Object.keys(value).join(',') : 'none';
@@ -237,20 +208,119 @@ const NAMED_AT_ONCE = 20;
 /** Once an instance, as `toldUnlinked` */
 let toldUnplaced = false;
 
+/** Once an instance, as `toldUnlinked`: what `/content/seasons` sent instead */
+let toldSeasonless = false;
+
+const tellSeasonless = (what: string) => {
+  if (!toldSeasonless) {
+    toldSeasonless = true;
+    console.error(
+      `[${LABEL}] /content/seasons places no season in a show: ${what}`,
+    );
+  }
+};
+
+/** A season and its show's link, in the answer's rows or sent along */
+const SeasonRowSchema = v.object({
+  id: v.string(),
+  relationships: v.fallback(
+    v.optional(v.object({ show: LinkSchema })),
+    undefined,
+  ),
+  type: v.optional(v.string()),
+});
+
+const SeasonsSchema = v.object({
+  data: v.array(SeasonRowSchema),
+  included: v.fallback(v.optional(v.array(SeasonRowSchema), []), []),
+});
+
+/**
+ * Seasons' shows, season id to show id, asked of `/content/seasons` by id,
+ * 20 a request. The episodes link only their season since 3 Dec 2026 and
+ * `include=season` sends none along (production, 3-4 Dec: route, image,
+ * contentRating and contentDescriptor only). That a season answers by id
+ * there, linking its `show` as JSON:API does, is inferred: never seen
+ * answering. So a season answer that places none, or a failed one, is
+ * logged once an instance by its keys and fails as it came (`changed` for
+ * another shape), for the night to ask about every title. A season id that
+ * isn't URL-safe is never asked.
+ */
+const showsOfSeasons = async (
+  session: HboSession,
+  seasonIds: ReadonlyArray<string>,
+  pace: () => Promise<void>,
+): Promise<
+  Readonly<{ found: ReadonlyMap<string, string>; ok: true }> | ReadFailure
+> => {
+  const shows = new Map<string, string>();
+  const asked = [...new Set(seasonIds)].filter((id) => v.is(VideoIdSchema, id));
+  for (const batch of chunk(asked, NAMED_AT_ONCE)) {
+    await pace();
+    const read = await getContent(session, 'seasons', {
+      'filter[id]': batch.join(','),
+      'page[size]': String(NAMED_AT_ONCE),
+    });
+    if (!read.ok) {
+      tellSeasonless(`the request failed (${read.reason})`);
+      return read;
+    }
+    const parsed = v.safeParse(SeasonsSchema, read.body);
+    if (!parsed.success) {
+      tellSeasonless(shapeOf(read.body));
+      return readFailure('changed');
+    }
+    const { data, included } = parsed.output;
+    let placed = 0;
+    const sentAlong = included.filter(({ type }) => type === 'season');
+    for (const { id, relationships } of [...data, ...sentAlong]) {
+      const show = relationships?.show?.data?.id;
+      if (show) {
+        shows.set(id, show);
+        placed += 1;
+      }
+    }
+    if (data.length > 0 && placed === 0) {
+      // Every batch would answer the same: one request, not the market's seasons over
+      tellSeasonless(shapeOf(read.body));
+      return readFailure('changed');
+    }
+  }
+  return { found: shows, ok: true };
+};
+
+/** A video's show: its own link, or its season's */
+const showOfLinks = (
+  links: VideoLinks,
+  seasonShows: ReadonlyMap<string, string>,
+): string | undefined => {
+  const season = links?.season?.data?.id;
+  return (
+    links?.show?.data?.id ?? (season ? seasonShows.get(season) : undefined)
+  );
+};
+
+/** The seasons of the videos that link no show of their own */
+const seasonsOf = (links: ReadonlyArray<VideoLinks>): ReadonlyArray<string> =>
+  links.flatMap((link) => {
+    const season = link?.season?.data?.id;
+    return season && !link?.show?.data?.id ? [season] : [];
+  });
+
 /**
  * Episodes' shows, by episode id, asked of one episode a season: by id, as
- * naming asks (`/content/videos` by id is seen answering), with the
- * seasons sent along (`include=season`: inferred, never seen answering).
- * An episode that still links its show is placed by that; else by the
- * season sent along.
+ * naming asks (`/content/videos` by id is seen answering). An episode that
+ * still links its show is placed by that; else its season is asked of
+ * `/content/seasons` (`showsOfSeasons`).
  */
 export const placeSeasons = async (
   session: HboSession,
   episodeIds: ReadonlyArray<string>,
+  pace: () => Promise<void>,
 ): Promise<Awaited<ReturnType<Lookup>>> => {
+  await pace();
   const read = await getContent(session, 'videos', {
     'filter[id]': episodeIds.join(','),
-    include: 'season',
     'page[size]': String(NAMED_AT_ONCE),
   });
   if (!read.ok) {
@@ -261,18 +331,24 @@ export const placeSeasons = async (
       data: v.array(
         v.object({ id: v.string(), relationships: VideoLinksSchema }),
       ),
-      included: IncludedSchema,
     }),
     read.body,
   );
   if (!parsed.success) {
     return readFailure('changed');
   }
-  const { data, included } = parsed.output;
-  const seasonShows = seasonShowsOf(included);
+  const { data } = parsed.output;
+  const seasons = await showsOfSeasons(
+    session,
+    seasonsOf(data.map(({ relationships }) => relationships)),
+    pace,
+  );
+  if (!seasons.ok) {
+    return seasons;
+  }
   const found = new Map<string, string>();
   for (const { id, relationships } of data) {
-    const show = showOfLinks(relationships, seasonShows);
+    const show = showOfLinks(relationships, seasons.found);
     if (show) {
       found.set(id, show);
     }
@@ -348,7 +424,6 @@ export const nameVideos = async (
 > => {
   const found: Video[] = [];
   const shows = new Map<string, string>();
-  const seasonShows = new Map<string, string>();
   for (const batch of chunk([...ids], NAMED_AT_ONCE)) {
     await pace();
     const read = await getContent(session, 'videos', {
@@ -369,10 +444,23 @@ export const nameVideos = async (
         shows.set(id, attributes.name);
       }
     }
-    for (const [season, show] of seasonShowsOf(parsed.output.included)) {
-      seasonShows.set(season, show);
-    }
   }
+  // A video placed by neither its own link nor the catalogue: its season's
+  const seasons = await showsOfSeasons(
+    session,
+    seasonsOf(
+      found
+        .filter(({ id }) => !shownIn.has(id))
+        .map(({ relationships }) => relationships),
+    ),
+    pace,
+  );
+  // Only the session's end fails the naming: those videos stay showless, as
+  // before the seasons were asked (logged once by `showsOfSeasons`)
+  if (!seasons.ok && seasons.reason === 'signed-out') {
+    return seasons;
+  }
+  const seasonShows = seasons.ok ? seasons.found : new Map<string, string>();
   const showOf = (video: Video) =>
     showOfLinks(video.relationships, seasonShows) ??
     shownIn.get(video.id) ??

@@ -544,9 +544,7 @@ describe('hbomaxReader.readPage', () => {
     const { entries } = await entriesOf();
     expect(entries.map(({ key }) => key)).toEqual(['urn:hbo:episode:hg-1']);
     expect(
-      hbo.state.calls.some(
-        (url) => url.searchParams.get('include') === 'season',
-      ),
+      hbo.state.calls.some(({ pathname }) => pathname === '/content/seasons'),
     ).toBe(false);
   });
 
@@ -562,9 +560,7 @@ describe('hbomaxReader.readPage', () => {
       videoType: 'MOVIE',
     };
     const placings = () =>
-      hbo.state.calls.filter(
-        (url) => url.searchParams.get('include') === 'season',
-      );
+      hbo.state.calls.filter(({ pathname }) => pathname === '/content/seasons');
     /** The market listed, then a night of candidates: what it found */
     const night = async (withEpisode = true) => {
       if (withEpisode) {
@@ -588,17 +584,21 @@ describe('hbomaxReader.readPage', () => {
 
     beforeEach(() => {
       error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      // The production shape since 3 Dec 2026: by-id rows link only their season
+      hbo.state.idRowsLinkShow = false;
       catalogue(10);
     });
 
     it('asks only about the candidates once the seasons are placed', async () => {
       expect(await night()).toEqual(['urn:hbo:episode:hg-1']);
+      expect(placings()).not.toHaveLength(0);
       expect(error).not.toHaveBeenCalled();
     });
 
     // By-id rows may link their show but not their season: the episode
     // asked stands for its season
     it('places a season by its episode’s own show link', async () => {
+      hbo.state.idRowsLinkShow = true;
       hbo.state.idRowsLinkSeason = false;
       hbo.state.seasonsLinkShow = false;
       expect(await night()).toEqual(['urn:hbo:episode:hg-1']);
@@ -607,7 +607,6 @@ describe('hbomaxReader.readPage', () => {
     // The safety net: a season answer in another shape places no episode,
     // so the night asks about every title, loudly, rather than miss a play
     it('asks about every title when no season can be placed in its show', async () => {
-      hbo.state.idRowsLinkShow = false;
       hbo.state.seasonsLinkShow = false;
       // 30 seasons more: two requests' worth
       for (let n = 0; n < 30; n++) {
@@ -634,12 +633,13 @@ describe('hbomaxReader.readPage', () => {
         // Every try of the market listing's run, then the night's
         for (let n = 0; n < 4; n++) {
           hbo.state.failNext.push({
-            match: (url) => url.searchParams.get('include') === 'season',
+            match: ({ pathname }) => pathname === '/content/seasons',
             status,
             text,
           });
         }
-        expect(await night()).toEqual(EVERY_TITLE);
+        // No episode played: naming would ask the seasons too
+        expect(await night(false)).toEqual(['urn:hbo:feature:old-film']);
         expect(error).toHaveBeenCalledWith(
           expect.stringContaining('seasons unplaced'),
         );
@@ -828,6 +828,8 @@ describe('a nightly HBO Max run', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(LISTED_AT);
+    // The production shape since 3 Dec 2026: by-id rows link only their season
+    hbo.state.idRowsLinkShow = false;
     for (const [id, name] of [
       ['show-remembered', 'Remembered'],
       ['show-watching', 'Watching'],
@@ -975,9 +977,8 @@ describe('a nightly HBO Max run', () => {
 
   it('places the market’s seasons in their shows once, for every member', async () => {
     const placings = () =>
-      hbo.state.calls.filter(
-        (url) => url.searchParams.get('include') === 'season',
-      ).length;
+      hbo.state.calls.filter(({ pathname }) => pathname === '/content/seasons')
+        .length;
     // The market's 4 seasons, placed with its listing before tonight
     const placed = placings();
     expect(placed).toBe(1);

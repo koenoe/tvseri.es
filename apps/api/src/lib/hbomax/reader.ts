@@ -138,15 +138,13 @@ const placedVideos = async (
     kids,
     market: session.market,
     now: Date.now(),
-    placeSeasons: async (ids) => {
-      await pace();
-      return placeSeasons(session, ids);
-    },
+    placeSeasons: (ids) => placeSeasons(session, ids, pace),
     videos,
   });
   if (!placed.ok) {
-    // Only the session's end stops the run: anything else (a refused
-    // include, an outage) leaves the night to ask about every title
+    // Only the session's end stops the run: anything else (a refused or
+    // changed /content/seasons, an outage) leaves the night to ask about
+    // every title
     if (placed.reason === 'signed-out') {
       return placed;
     }

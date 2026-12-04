@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
 
-import { readCount, readProfileCounts } from './counts';
+import { readCount, readProfileCounts, showsWatched } from './counts';
 
 beforeEach(() => {
   apiFetch.mockReset();
@@ -34,6 +34,10 @@ describe('readCount', () => {
     await readCount('u1', 'watching');
     expect(apiFetch).toHaveBeenLastCalledWith('/user/:id/list/:list/count', {
       params: { id: 'u1', list: 'in_progress' },
+    });
+    await readCount('u1', 'upToDate');
+    expect(apiFetch).toHaveBeenLastCalledWith('/user/:id/list/:list/count', {
+      params: { id: 'u1', list: 'up_to_date' },
     });
   });
 
@@ -82,5 +86,13 @@ describe('readProfileCounts', () => {
   it('still throws what is not an outage (a bug must be seen)', async () => {
     apiFetch.mockRejectedValue(new ApiError(400, 'Bad request'));
     await expect(readProfileCounts('u-juno')).rejects.toThrow();
+  });
+});
+
+describe('showsWatched', () => {
+  // a running series caught up on sits on Up to date, not Finished: it was
+  // still watched
+  it('counts finished, up-to-date and in-progress series', () => {
+    expect(showsWatched({ finished: 31, upToDate: 4, watching: 2 })).toBe(37);
   });
 });

@@ -205,15 +205,24 @@ for (const viewport of SIZES) {
     // The Library: a full first page (24 shows) is exact, and its parts each
     // match their ghosts (skeletons mirror the content): the toolbar, the
     // first tile's poster, title and meta rows, the shelf nav (from lg)
-    test('the Library is its first page, part by part', async ({ browser }) => {
-      const measured = await measureNoScriptParity(browser, {
-        names: ['library-grid', 'library-toolbar', 'library-tile', 'shelf-nav'],
-        path: '/u/alex/library/watchlist',
-        viewer: 'alex',
-        viewport,
+    for (const shelf of ['watchlist', 'up-to-date']) {
+      test(`the Library is its first page, part by part (${shelf})`, async ({
+        browser,
+      }) => {
+        const measured = await measureNoScriptParity(browser, {
+          names: [
+            'library-grid',
+            'library-toolbar',
+            'library-tile',
+            'shelf-nav',
+          ],
+          path: `/u/alex/library/${shelf}`,
+          viewer: 'alex',
+          viewport,
+        });
+        expectParity(measured, { maxShift: 0.02 });
       });
-      expectParity(measured, { maxShift: 0.02 });
-    });
+    }
 
     // Data-dependent length: the diary's frame and width are exact (its
     // first month header and day rows use the diary's own boxes; later

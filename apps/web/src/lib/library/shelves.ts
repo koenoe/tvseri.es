@@ -167,14 +167,18 @@ const SORT_LABEL: Readonly<Record<LibrarySort, string>> = {
   recent: 'Recently added',
 };
 
-/** "Recently finished" / "Recently added" / "Recently stopped": `recent` per shelf */
+/** `recent` on the shelves whose date isn't when a series was added */
+const RECENT_LABEL: Readonly<Partial<Record<LibraryShelf, string>>> = {
+  finished: 'Recently finished',
+  snoozed: 'Recently snoozed',
+  stopped: 'Recently stopped',
+  'up-to-date': 'Recently caught up',
+};
+
+/** "Recently finished" / "Recently caught up" / "Recently added"…: `recent` per shelf */
 export function sortLabel(shelf: LibraryShelf, sort: LibrarySort): string {
   if (sort === 'recent') {
-    return shelf === 'finished'
-      ? 'Recently finished'
-      : shelf === 'stopped'
-        ? 'Recently stopped'
-        : SORT_LABEL.recent;
+    return RECENT_LABEL[shelf] ?? SORT_LABEL.recent;
   }
   return SORT_LABEL[sort];
 }

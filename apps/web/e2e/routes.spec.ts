@@ -19,8 +19,14 @@ const OWN_ROUTES: ReadonlyArray<readonly [url: string, testId: string]> = [
 ];
 
 // Signed out, a profile is its own 401, not the root [id] route; the
-// Library tab renders its default shelf at its own URL, no redirect.
-const PROFILE_ROUTES = ['/u/avery', '/u/avery/library'];
+// Library tab renders its default shelf at its own URL, no redirect, and
+// each shelf its own (the newest ones included)
+const PROFILE_ROUTES = [
+  '/u/avery',
+  '/u/avery/library',
+  '/u/avery/library/up-to-date',
+  '/u/avery/library/snoozed',
+];
 
 test('every reserved first segment renders its own route', async ({
   page,
@@ -72,6 +78,7 @@ const STATIC_404 = [
   // a Library shelf that isn't one, or anything below a shelf
   '/u/nina/library/junk',
   '/u/nina/library/watching/x',
+  '/u/nina/library/snoozed/x',
 ];
 
 // A landing slug that isn't one is the same static 404 (one rewrite per

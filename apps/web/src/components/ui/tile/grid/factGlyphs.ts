@@ -1,5 +1,6 @@
 import {
   bookmarkGlyph,
+  checkGlyph,
   clockGlyph,
   completeGlyph,
   flagGlyph,
@@ -23,7 +24,9 @@ export const FACT_GLYPH: Readonly<
   plain: null,
   runtime: clockGlyph,
   seen: progressGlyph,
+  snoozed: clockGlyph,
   stopped: stopGlyph,
+  upToDate: checkGlyph,
   watching: progressGlyph,
   watchlist: bookmarkGlyph,
 };

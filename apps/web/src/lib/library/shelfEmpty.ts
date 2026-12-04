@@ -46,8 +46,8 @@ export const OWNER_EMPTY: Readonly<Record<LibraryShelf, ShelfEmptyCopy>> = {
   },
   'up-to-date': {
     glyph: checkGlyph,
-    sub: 'Series you’ve caught up on wait here for their next episode.',
-    title: 'Nothing up to date yet',
+    sub: 'Series you’re caught up on, while more is coming, wait here.',
+    title: 'Nothing to wait for',
   },
   watching: {
     glyph: progressGlyph,

@@ -100,6 +100,10 @@ describe('defaultShelf', () => {
 
   it('opens day 0 on the first shelf with something on it', () => {
     expect(defaultShelf('owner', { ...counts, watching: 0 })).toBe('watchlist');
+    // caught up on everything still running: those wait on Up to date
+    expect(
+      defaultShelf('owner', { ...counts, 'up-to-date': 3, watching: 0 }),
+    ).toBe('up-to-date');
     expect(
       defaultShelf('owner', { ...counts, watching: 0, watchlist: 0 }),
     ).toBe('finished');

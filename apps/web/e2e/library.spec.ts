@@ -70,28 +70,54 @@ test.describe('the Library, yours', () => {
     await signInAs(page.context(), 'alex');
   });
 
-  test('a shelf is instant on a hard load: header, toolbar and 24 ghosts', async ({
-    baseURL,
-    page,
-  }) => {
-    await instant(
+  // each shelf is its own static route: Up to date has tiles, alex's
+  // Snoozed is empty (its empty state, once the shelf lands)
+  for (const { description, filled, name, shelf } of [
+    {
+      description: 'Saved and not started.',
+      filled: true,
+      name: 'Watchlist',
+      shelf: 'watchlist',
+    },
+    {
+      description: 'Series you’ve caught up on that are still running.',
+      filled: true,
+      name: 'Up to date',
+      shelf: 'up-to-date',
+    },
+    {
+      description: 'Series you snoozed.',
+      filled: false,
+      name: 'Snoozed',
+      shelf: 'snoozed',
+    },
+  ]) {
+    test(`a shelf is instant on a hard load: header, toolbar and 24 ghosts (${shelf})`, async ({
+      baseURL,
       page,
-      async () => {
-        await page.goto('/u/alex/library/watchlist');
-        await expect(
-          page.getByRole('heading', { level: 2, name: 'Watchlist' }),
-        ).toBeVisible();
-        await expect(
-          page.getByText('Saved and not started.', { exact: false }),
-        ).toBeVisible();
-        await expect(
-          page.locator('[data-placeholder="library-grid"] li'),
-        ).toHaveCount(24);
-      },
-      { baseURL },
-    );
-    await expect(tiles(page).first()).toBeVisible({ timeout: afterRelease() });
-  });
+    }) => {
+      await instant(
+        page,
+        async () => {
+          await page.goto(`/u/alex/library/${shelf}`);
+          await expect(
+            page.getByRole('heading', { level: 2, name }),
+          ).toBeVisible();
+          await expect(
+            page.getByText(description, { exact: false }),
+          ).toBeVisible();
+          await expect(
+            page.locator('[data-placeholder="library-grid"] li'),
+          ).toHaveCount(24);
+        },
+        { baseURL },
+      );
+      const landed = filled
+        ? tiles(page).first()
+        : page.getByText('Nothing snoozed');
+      await expect(landed).toBeVisible({ timeout: afterRelease() });
+    });
+  }
 
   // `/library` resolves its shelf in the stream; the shell draws yours
   // (Watching) before the first paint

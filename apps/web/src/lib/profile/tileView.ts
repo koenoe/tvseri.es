@@ -8,8 +8,10 @@ import {
 } from '@tvseri.es/schemas';
 import { formatRuntime, initialOf, type LibraryLetter } from '@tvseri.es/utils';
 
+import { formatMonthDay, formatMonthDayYear } from '@/lib/format/calendarDay';
 import { formatMonthYear, formatMonthYearSpoken } from '@/lib/format/date';
 import { finishedLabel } from '@/lib/format/finished';
+import { estimateLine } from '@/lib/format/returnEstimate';
 import { statusFact } from '@/lib/format/status';
 import { libraryWaiting } from '@/lib/series/bingeCopy';
 
@@ -23,8 +25,12 @@ export type TileFactKind =
   | 'runtime'
   /** "Seen, no date": finished with every episode "I don't remember" */
   | 'seen'
+  /** "Back Mar 4", or "Snoozed" */
+  | 'snoozed'
   /** Where a show was stopped ("S03E02"), or "Stopped" */
   | 'stopped'
+  /** Caught up on a series still running */
+  | 'upToDate'
   | 'watching'
   | 'watchlist';
 
@@ -145,9 +151,47 @@ function finishedFact(
     : { kind: 'finished', text: finishedLabel(finishedAt, now) };
 }
 
+const UP_TO_DATE: TileFact = { kind: 'upToDate', text: 'Up to date' };
+const SNOOZED: TileFact = { kind: 'snoozed', text: 'Snoozed' };
+
+/** A day, its year only when it isn’t this one: "Dec 4", "Mar 4, 2027" */
+const dayOf = (date: string, now: number) =>
+  date.slice(0, 4) === String(new Date(now).getUTCFullYear())
+    ? formatMonthDay(date)
+    : formatMonthDayYear(date);
+
+/**
+ * Up to date: when the series is back, as the show page words it: "S05 ·
+ * Mar 4", "S05 · probably Mar 2027", "Renewed · no date yet"; its status
+ * when no coming season is known ("Returning")
+ */
+function returnFacts(item: LibraryItem, now: number): ReadonlyArray<TileFact> {
+  const { returns } = item;
+  if (!returns) {
+    const status = item.facts ? statusFact(item.facts) : null;
+    return status ? [status] : [];
+  }
+  const text =
+    'date' in returns
+      ? `${seasonCode(returns.season)} · ${dayOf(returns.date, now)}`
+      : returns.estimate
+        ? estimateLine(returns.season, returns.estimate).text
+        : 'Renewed · no date yet';
+  return [{ kind: 'ongoing', text }];
+}
+
+/**
+ * Snoozed: "Back Mar 4", the day it is back on Watching (never more than
+ * three months off, so no year); "Snoozed" from an API that sends no date
+ */
+const snoozeFact = (item: LibraryItem): TileFact =>
+  item.snoozedUntil === undefined
+    ? SNOOZED
+    : { kind: 'snoozed', text: `Back ${formatMonthDay(item.snoozedUntil)}` };
+
 /**
  * The owner's own state of a favourite: where it stopped, "Finished Mar
- * 15", "Watching S02"
+ * 15", "Up to date", "Snoozed", "Watching S02"
  */
 function stateFacts(
   item: LibraryItem,
@@ -158,6 +202,12 @@ function stateFacts(
   }
   if (item.finishedAt !== null) {
     return [finishedFact(item, item.finishedAt, now)];
+  }
+  if (item.on.upToDate) {
+    return [UP_TO_DATE];
+  }
+  if (item.on.snoozed) {
+    return [SNOOZED];
   }
   if (item.on.watching && item.progress?.lastSeason) {
     return [
@@ -175,8 +225,14 @@ function allFact(on: LibraryOn): TileFact {
   if (on.watching) {
     return { kind: 'watching', text: 'Watching' };
   }
+  if (on.snoozed) {
+    return SNOOZED;
+  }
   if (on.stopped) {
     return { kind: 'stopped', text: 'Stopped' };
+  }
+  if (on.upToDate) {
+    return UP_TO_DATE;
   }
   if (on.finished) {
     return { kind: 'finished', text: 'Finished' };
@@ -201,10 +257,10 @@ function metaOf(
       return item.finishedAt === null
         ? []
         : [finishedFact(item, item.finishedAt, now)];
-    // their own facts come with their shelves (Library shelves branch)
     case 'up-to-date':
+      return returnFacts(item, now);
     case 'snoozed':
-      return [];
+      return [snoozeFact(item)];
     case 'favourites':
       return stateFacts(item, now) ?? sizeFacts(item).slice(0, 1);
     case 'stopped':

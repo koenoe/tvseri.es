@@ -19,7 +19,7 @@ export type SettingsCounts = Readonly<{
   episodes: number | null;
   /** Shows with a finish: the profile's "N finished" (the preview) */
   finished: number | null;
-  /** Shows the viewer has watched anything of, finished or not (the header and Your data say "watched series") */
+  /** Shows the viewer has watched anything of: finished, up to date or in progress (the header and Your data say "watched series") */
   shows: number | null;
   followers: number | null;
   following: number | null;
@@ -38,18 +38,19 @@ const countOf = async (
 
 export const loadSettingsCounts = cache(
   async (userId: string): Promise<SettingsCounts> => {
-    const [episodes, finished, watching, followers, following] =
+    const [episodes, finished, upToDate, watching, followers, following] =
       await Promise.all([
         countOf(userId, 'episodes'),
         countOf(userId, 'finished'),
+        countOf(userId, 'upToDate'),
         countOf(userId, 'watching'),
         countOf(userId, 'followers'),
         countOf(userId, 'following'),
       ]);
     const shows =
-      finished === null || watching === null
+      finished === null || upToDate === null || watching === null
         ? null
-        : showsWatched(finished, watching);
+        : showsWatched({ finished, upToDate, watching });
     return { episodes, finished, followers, following, shows };
   },
 );

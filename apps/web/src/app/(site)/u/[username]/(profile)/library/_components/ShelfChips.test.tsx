@@ -120,6 +120,21 @@ describe('the phone’s shelf chips', () => {
     expect(screen.queryByText('Snoozed')).toBeNull();
   });
 
+  // the shelves still to watch first, then the ones done with
+  it('show all eight in order: the open ones, then the done ones', () => {
+    render(chips({ ...COUNTS, snoozed: 2, 'up-to-date': 4 }));
+    expect(chipNames()).toEqual([
+      'Watching',
+      'Up to date',
+      'Watchlist',
+      'Snoozed',
+      'Stopped',
+      'Finished',
+      'Favourites',
+      'All',
+    ]);
+  });
+
   it('draw the active shelf filled, in place', () => {
     render(chips());
     expect(animate).not.toHaveBeenCalled();

@@ -48,13 +48,11 @@ async function Chips({ params }: Props) {
 }
 
 /**
- * The ghost can't know Stopped's count (it is left out at 0): yours keeps
- * its row, someone else's leaves it out, the more common case of each
+ * The ghost can't know the counts of the shelves left out at 0, so it
+ * draws the more common case of each: Stopped yours keeps, someone else's
+ * leaves out; Snoozed (a few months at most) both leave out
  */
-// Up to date and Snoozed keep no ghost row until the API counts them
-const OWNER_ROWS = LIBRARY_SHELVES.filter(
-  (shelf) => shelf !== 'up-to-date' && shelf !== 'snoozed',
-);
+const OWNER_ROWS = LIBRARY_SHELVES.filter((shelf) => shelf !== 'snoozed');
 /** A shelf's count still to come */
 const COUNT_GHOST = cn('ml-auto h-3 w-6 rounded-4', GHOST_FILL, PULSE);
 const VISITOR_ROWS = OWNER_ROWS.filter((shelf) => shelf !== 'stopped');
@@ -80,7 +78,7 @@ function GhostRows({
   ));
 }
 
-/** The nav before the counts land: its rows with ghost counts (owner 6, visitor 5) */
+/** The nav before the counts land: its rows with ghost counts (owner 7, visitor 6) */
 function NavSkeleton() {
   return (
     <div

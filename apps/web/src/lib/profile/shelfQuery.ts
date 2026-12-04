@@ -86,14 +86,14 @@ export function toSearch(query: ShelfQuery): string {
 
 /** Day 0's order: the first shelf with something on it */
 const DAY_ZERO: ReadonlyArray<
-  'watching' | 'watchlist' | 'finished' | 'favourites'
-> = ['watching', 'watchlist', 'finished', 'favourites'];
+  'watching' | 'up-to-date' | 'watchlist' | 'finished' | 'favourites'
+> = ['watching', 'up-to-date', 'watchlist', 'finished', 'favourites'];
 
 /**
  * `/library`'s shelf: your own opens on Watching, someone
  * else's on Favourites. With an empty Watching it is the first shelf with
- * something on it; with nothing at all, Finished (its empty state is the
- * Seen grid). Without counts, the usual one.
+ * something on it, Up to date first; with nothing at all, Finished (its
+ * empty state is the Seen grid). Without counts, the usual one.
  */
 export function defaultShelf(
   viewer: ProfileViewer,
@@ -106,5 +106,6 @@ export function defaultShelf(
     return 'watching';
   }
   const known = counts;
-  return DAY_ZERO.find((shelf) => known[shelf] > 0) ?? 'finished';
+  // Up to date is absent from an API before it
+  return DAY_ZERO.find((shelf) => (known[shelf] ?? 0) > 0) ?? 'finished';
 }

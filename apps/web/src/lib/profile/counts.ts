@@ -10,14 +10,16 @@ import { tryApi, type Unavailable } from '@/lib/cache/unavailable';
  *
  * - `episodes`: every episode marked watched, bulk imports included.
  * - `finished`: shows on the WATCHED list (every aired episode watched or
- *   skipped).
+ *   skipped, and the show is over).
+ * - `upToDate`: shows on the UP_TO_DATE list (caught up on a show still
+ *   running).
  * - `watching`: shows on the IN_PROGRESS list (some, not all watched).
  * - `favourites` / `watchlist`: shows on those lists.
  * - `followers` / `following`: people.
  *
- * A show is on at most one of WATCHED and IN_PROGRESS (the API derives both
- * from the watched marks), so "shows you have watched anything of" is
- * `finished + watching` (`showsWatched`), never `finished` alone.
+ * A show is on at most one of WATCHED, UP_TO_DATE and IN_PROGRESS (the API
+ * derives them from the watched marks), so "shows you have watched anything
+ * of" is all three together (`showsWatched`), never `finished` alone.
  */
 export type CountKey =
   | 'episodes'
@@ -25,6 +27,7 @@ export type CountKey =
   | 'finished'
   | 'followers'
   | 'following'
+  | 'upToDate'
   | 'watching'
   | 'watchlist';
 
@@ -39,6 +42,10 @@ const READS = {
   finished: { params: { list: 'watched' }, path: '/user/:id/list/:list/count' },
   followers: { params: {}, path: '/user/:id/followers/count' },
   following: { params: {}, path: '/user/:id/following/count' },
+  upToDate: {
+    params: { list: 'up_to_date' },
+    path: '/user/:id/list/:list/count',
+  },
   watching: {
     params: { list: 'in_progress' },
     path: '/user/:id/list/:list/count',
@@ -91,9 +98,16 @@ export function readProfileCounts(
   });
 }
 
-/** Shows the user has watched anything of: the finished and the in-progress ones */
-export const showsWatched = (finished: number, watching: number): number =>
-  finished + watching;
+/** Shows the user has watched anything of: finished, up to date or in progress */
+export const showsWatched = ({
+  finished,
+  upToDate,
+  watching,
+}: Readonly<{
+  finished: number;
+  upToDate: number;
+  watching: number;
+}>): number => finished + upToDate + watching;
 
 /**
  * What `showsWatched` is called wherever it is shown ("230 watched series"):

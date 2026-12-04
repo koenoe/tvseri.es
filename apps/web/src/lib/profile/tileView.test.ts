@@ -263,8 +263,14 @@ describe('toTileView on the other shelves', () => {
     expect(on({ watching: true })).toEqual([
       { kind: 'watching', text: 'Watching' },
     ]);
+    expect(on({ snoozed: true, stopped: false })).toEqual([
+      { kind: 'snoozed', text: 'Snoozed' },
+    ]);
     expect(on({ stopped: true })).toEqual([
       { kind: 'stopped', text: 'Stopped' },
+    ]);
+    expect(on({ upToDate: true, watchlist: true })).toEqual([
+      { kind: 'upToDate', text: 'Up to date' },
     ]);
     expect(on({ finished: true })).toEqual([
       { kind: 'finished', text: 'Finished' },
@@ -273,6 +279,88 @@ describe('toTileView on the other shelves', () => {
       { kind: 'watchlist', text: 'Watchlist' },
     ]);
     expect(on({})).toEqual([{ kind: 'favourite', text: 'Favourite' }]);
+  });
+
+  describe('Up to date: when the series is back', () => {
+    const upToDate = (returns: LibraryItem['returns']) =>
+      toTileView(
+        item({ on: { ...item().on, upToDate: true }, returns }),
+        'up-to-date',
+        NOW,
+      ).meta;
+
+    it('names the season and its date, the year once it is not this one', () => {
+      expect(upToDate({ date: '2026-12-04', season: 5 })).toEqual([
+        { kind: 'ongoing', text: 'S05 · Dec 4' },
+      ]);
+      expect(upToDate({ date: '2027-03-04', season: 5 })).toEqual([
+        { kind: 'ongoing', text: 'S05 · Mar 4, 2027' },
+      ]);
+    });
+
+    it('says when it is probably back without a date', () => {
+      expect(
+        upToDate({
+          estimate: {
+            basis: { count: 3, kind: 'gaps', max: 13, min: 11 },
+            centre: '2027-03',
+            confidence: 'high',
+            late: false,
+            window: { from: '2027-02', to: '2027-04' },
+          },
+          season: 5,
+        }),
+      ).toEqual([{ kind: 'ongoing', text: 'S05 · probably Mar 2027' }]);
+    });
+
+    it('says a renewal with no guess has no date yet', () => {
+      expect(upToDate({ estimate: null, season: 5 })).toEqual([
+        { kind: 'ongoing', text: 'Renewed · no date yet' },
+      ]);
+    });
+
+    it('falls back to the status when no coming season is known', () => {
+      expect(
+        toTileView(
+          item({
+            facts: { ...item().facts!, renewedSeason: null },
+            on: { ...item().on, upToDate: true },
+          }),
+          'up-to-date',
+          NOW,
+        ).meta,
+      ).toEqual([{ kind: 'ongoing', text: 'Returning' }]);
+    });
+  });
+
+  it('Snoozed: the day it comes back to Watching', () => {
+    const snoozed = (snoozedUntil?: number) =>
+      toTileView(
+        item({ on: { ...item().on, snoozed: true }, snoozedUntil }),
+        'snoozed',
+        NOW,
+      ).meta;
+    // never more than three months off, so the day is enough
+    expect(snoozed(Date.UTC(2027, 2, 4, 21))).toEqual([
+      { kind: 'snoozed', text: 'Back Mar 4' },
+    ]);
+    // an API from before it sends no date
+    expect(snoozed()).toEqual([{ kind: 'snoozed', text: 'Snoozed' }]);
+  });
+
+  it('Favourites: up to date or snoozed', () => {
+    const favourite = (patch: Partial<LibraryItem['on']>) =>
+      toTileView(
+        item({ on: { ...item().on, favourite: true, ...patch } }),
+        'favourites',
+        NOW,
+      ).meta;
+    expect(favourite({ upToDate: true })).toEqual([
+      { kind: 'upToDate', text: 'Up to date' },
+    ]);
+    expect(favourite({ snoozed: true })).toEqual([
+      { kind: 'snoozed', text: 'Snoozed' },
+    ]);
   });
 
   it('names the rail letter without the article', () => {

@@ -173,12 +173,16 @@ test('This week for you: your airings of the week under Continue watching, with 
     'href',
     '/u/alex/calendar',
   );
-  // right under Continue watching
-  const order = await page.evaluate(() =>
-    [...document.querySelectorAll('[data-slot]')]
-      .filter((element) => element.getClientRects().length > 0)
-      .filter((element) => !element.parentElement?.closest('[data-slot]'))
-      .map((element) => element.getAttribute('data-slot')),
-  );
-  expect(order.indexOf('this-week')).toBe(order.indexOf('continue') + 1);
+  // right under Continue watching, which streams in on its own: read once
+  // it has (read before, it wasn't in the order yet)
+  const slotAfterContinue = () =>
+    page.evaluate(() => {
+      const order = [...document.querySelectorAll('[data-slot]')]
+        .filter((element) => element.getClientRects().length > 0)
+        .filter((element) => !element.parentElement?.closest('[data-slot]'))
+        .map((element) => element.getAttribute('data-slot'));
+      const at = order.indexOf('continue');
+      return at === -1 ? null : order[at + 1];
+    });
+  await expect.poll(slotAfterContinue).toBe('this-week');
 });

@@ -8,11 +8,11 @@ import type { UpNextArt } from '@/components/up-next/UpNextItemCard';
 import useFinishHold from '@/components/up-next/useFinishHold';
 import { useLiveUpNext } from '@/lib/marking/hooks';
 import profilePath from '@/lib/routing/profilePath';
+import { HOME_TITLE } from '../homeCopy';
 import {
   CONTINUE_HEAD,
   CONTINUE_SECTION,
   CONTINUE_TITLE,
-  CONTINUE_WATCHING_TITLE,
   continueGrid,
   PROFILE_BUTTON_HEAD,
   PROFILE_BUTTON_PHONE,
@@ -105,7 +105,7 @@ export default function ContinueWatching({
       <HomeHint slot="continue" />
       <div className={CONTINUE_HEAD}>
         <h2 className={CONTINUE_TITLE} id="continue-watching-title">
-          {CONTINUE_WATCHING_TITLE}
+          {HOME_TITLE['continue-watching']}
         </h2>
         <ButtonLink
           className={PROFILE_BUTTON_HEAD}

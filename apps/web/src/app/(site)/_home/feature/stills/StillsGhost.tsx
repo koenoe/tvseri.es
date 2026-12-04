@@ -14,7 +14,7 @@ import { TitleArtFoot } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import cn from '@/lib/cn';
 import { PAGE_COLUMN } from '../../frame';
-import { FEATURE_TITLE } from '../../moments';
+import { FEATURE_TITLE } from '../../homeCopy';
 import { MomentFrame } from '../Moment';
 import {
   STILL_TILE,

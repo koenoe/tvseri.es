@@ -5,7 +5,7 @@ import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { PAGE_COLUMN } from '../../frame';
-import { FEATURE_TITLE } from '../../moments';
+import { FEATURE_TITLE } from '../../homeCopy';
 import { MomentFrame } from '../Moment';
 import {
   DECK,

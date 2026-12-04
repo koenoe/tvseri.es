@@ -6,7 +6,7 @@ import { pictureShade } from '@/components/ui/picture/pictureShade';
 import { TitleArtShade } from '@/components/ui/title/TitleArt';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 import landingPath from '@/lib/routing/landingPath';
-import { TOY_TITLE } from '../../moments';
+import { TOY_TITLE } from '../../homeCopy';
 import ChannelCaption from './ChannelCaption';
 import ChannelMark from './ChannelMark';
 import { channelNumber } from './layout';

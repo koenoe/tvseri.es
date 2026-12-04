@@ -20,8 +20,9 @@ import { endOf, startOf } from '../toy/connected-by/viewerPaths';
 import { type Claim, type Claimed, claimChain, claimRow } from './claims';
 
 /**
- * Home's rows in page order, each drawing no show a row above it already
- * draws (`claims.ts`). The one place that order and each row's rule live:
+ * Home's rows in claim order, each drawing no show a row above it already
+ * draws (`claims.ts`). The one place that order and each row's rule live
+ * (the page's order is `HOME_SLOTS`, `order.ts`):
  *
  * Spotlight → Continue watching and This week for you (yours, exempt, but
  * claim their shows) → Top Picks → Pick one (the seven dealt) → Hidden gems → the feature → New this

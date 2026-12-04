@@ -4,14 +4,12 @@ import { domeGlyph } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import { MomentFrame } from '../feature/Moment';
 import { PAGE_COLUMN } from '../frame';
+import { HOME_TITLE } from '../homeCopy';
 import { subline } from './if-you-liked/copy';
 import LikedPick from './if-you-liked/LikedPick';
 import LikedSource from './if-you-liked/LikedSource';
 
 export const IF_YOU_LIKED_SHOWN = 4;
-
-/** The label's words before the show's title (the placeholder draws them too) */
-export const IF_YOU_LIKED_WORDS = 'If you liked';
 
 /** The card, its label and the subline over the row of shows: shared with the placeholder */
 export const IF_YOU_LIKED_CARD =
@@ -43,7 +41,7 @@ export default function IfYouLiked({
   if (!source || items.length === 0) {
     return null;
   }
-  const title = `${IF_YOU_LIKED_WORDS} ${source.title}`;
+  const title = `${HOME_TITLE['if-you-liked']} ${source.title}`;
   return (
     <MomentFrame name="toy-if-you-liked">
       <div className={PAGE_COLUMN}>

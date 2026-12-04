@@ -5,6 +5,7 @@ import type { Glyph } from '@/components/ui/icon/types';
 import LengthFacts from '@/components/ui/meta/LengthFacts';
 import Row from '@/components/ui/row/Row';
 import BackdropTile from '@/components/ui/tile/BackdropTile';
+import { moreGenreTitle } from '../homeCopy';
 
 import { moreGenreLength, watchlistShareLine } from './format';
 
@@ -28,7 +29,7 @@ export default function MoreGenreRow({
   if (!genre) {
     return null;
   }
-  const title = `More ${genre.name}`;
+  const title = moreGenreTitle(genre.name);
   const subtitle = watchlistShareLine(data.share, genre.name);
   return (
     <Row

@@ -4,7 +4,7 @@ import { routeGlyph } from '@/components/ui/icon/glyphs';
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../moments';
+import { TOY_TITLE } from '../../homeCopy';
 import Chain from './Chain';
 import { pathTitle } from './copy';
 import { CONNECTED_CARD, PATH_LABEL } from './layout';

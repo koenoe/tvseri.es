@@ -8,7 +8,7 @@ import { TEXT_ARRIVAL_VARIANTS } from '@/components/motion/textArrival';
 import Button from '@/components/ui/button/Button';
 import { shuffleGlyph } from '@/components/ui/icon/glyphs';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../moments';
+import { TOY_TITLE } from '../../homeCopy';
 import useWarmSet from '../useWarmSet';
 import { ANOTHER_PAIR_LABEL, versusAnnouncement } from './copy';
 import { nextChoice } from './deck';

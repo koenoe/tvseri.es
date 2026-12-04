@@ -3,14 +3,14 @@
 import type { ControlStatesRead } from '@/lib/marking/controlState';
 
 import { PAGE_COLUMN } from '../frame';
-import { PICK_TITLE } from '../moments';
+import { HOME_TITLE } from '../homeCopy';
 import { DECK_FRAME, PICK_BODY, PICK_PANEL } from './layout';
 import PickDeck, { type PickCardItem } from './PickDeck';
 import PickResult from './PickResult';
 import { usePickRoll } from './usePickRoll';
 
 /**
- * The Pick one moment, with no visible title or label (`PICK_TITLE` is its
+ * The Pick one moment, with no visible title or label (`HOME_TITLE['pick-one']` is its
  * accessible name). Desktop: a 400px
  * dark card, the fanned deck left and the result right. Below 1280: one
  * dark card holding the fan, scaled down (`DECK_BOX`) and clipped by the
@@ -38,7 +38,7 @@ export default function PickCard({
   const rolling = phase !== 'rest';
   return (
     <section
-      aria-label={PICK_TITLE}
+      aria-label={HOME_TITLE['pick-one']}
       className={PAGE_COLUMN}
       data-slot="pick-one"
     >

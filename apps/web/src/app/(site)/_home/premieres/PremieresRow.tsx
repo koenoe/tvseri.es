@@ -7,14 +7,15 @@ import RowHeader from '@/components/ui/row/RowHeader';
 import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
 import cn from '@/lib/cn';
 import type { ControlStatesRead } from '@/lib/marking/controlState';
+import { HOME_SUBTITLE, HOME_TITLE } from '../homeCopy';
 import { copyId, type RowCopy } from '../SharedRow';
 import PremiereTicket, { TICKET_WIDTH } from './PremiereTicket';
 import TicketGhost from './TicketGhost';
 
 const ID = 'premieres';
 const TITLE_ID = `${ID}-title`;
-export const PREMIERES_TITLE = 'Premieres';
-const SUBTITLE = 'New series and new seasons, next 60 days';
+const TITLE = HOME_TITLE.premieres;
+const SUBTITLE = HOME_SUBTITLE.premieres;
 
 /** The tickets' rail: fixed-width cards (328, 460 on desktop) 12px apart (16), one row */
 const RAIL =
@@ -58,10 +59,10 @@ export default function PremieresRow({
       <RowHeader
         subtitle={SUBTITLE}
         subtitleGlyph={calendarGlyph}
-        title={PREMIERES_TITLE}
+        title={TITLE}
         titleId={titleId}
       >
-        <RowArrows railId={railId} title={PREMIERES_TITLE} />
+        <RowArrows railId={railId} title={TITLE} />
       </RowHeader>
       <ul className={LIST} id={railId} role="list">
         {premieres.map((premiere) => {
@@ -97,7 +98,7 @@ export function PremieresSkeleton() {
       <RowHeader
         subtitle={SUBTITLE}
         subtitleGlyph={calendarGlyph}
-        title={PREMIERES_TITLE}
+        title={TITLE}
         titleId={TITLE_ID}
       />
       <div aria-hidden className={GHOST_RAIL}>

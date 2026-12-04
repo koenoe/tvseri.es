@@ -9,6 +9,7 @@ import cn from '@/lib/cn';
 import profilePath from '@/lib/routing/profilePath';
 
 import { PAGE_COLUMN } from '../frame';
+import { HOME_TITLE } from '../homeCopy';
 import GetStartedStep, { type Step } from './GetStartedStep';
 
 type Props = Readonly<{
@@ -81,7 +82,7 @@ export function GetStartedHead({ count }: Readonly<{ count: ReactNode }>) {
       id="get-started-title"
       layout={HEAD}
       leading={DOT}
-      title="Get started"
+      title={HOME_TITLE['get-started']}
     />
   );
 }

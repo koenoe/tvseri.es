@@ -11,7 +11,7 @@ import {
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import showPath from '@/lib/routing/showPath';
 import { useLocalDay } from '@/lib/viewer/useLocalDay';
-import { FEATURE_TITLE } from '../../moments';
+import { FEATURE_TITLE } from '../../homeCopy';
 
 import BingeControls from './BingeControls';
 import BingeHead from './BingeHead';

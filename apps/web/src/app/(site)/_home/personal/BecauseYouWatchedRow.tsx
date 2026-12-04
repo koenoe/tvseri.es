@@ -11,6 +11,7 @@ import CaptionFacts from '@/components/ui/tile/caption/CaptionFacts';
 import PosterTile from '@/components/ui/tile/PosterTile';
 
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
+import { becauseYouWatchedTitle } from '../homeCopy';
 import { becauseSubtitle, reasonLine } from './format';
 
 /** The icon per reason: network, tag, sparkle */
@@ -32,7 +33,7 @@ export default function BecauseYouWatchedRow({
   if (!source) {
     return null;
   }
-  const title = `Because you watched ${source.title}`;
+  const title = becauseYouWatchedTitle(source.title);
   const subtitle = becauseSubtitle(source.from);
   return (
     <Row

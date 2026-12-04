@@ -9,7 +9,7 @@ import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../moments';
+import { TOY_TITLE } from '../../homeCopy';
 import { CHAIN, LINK_BOX } from './Chain';
 import {
   ANOTHER_PATH_LABEL,

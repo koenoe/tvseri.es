@@ -6,13 +6,12 @@ import RowFrame from '@/components/ui/row/RowFrame';
 import RowHeader from '@/components/ui/row/RowHeader';
 import { RowLinkGhost } from '@/components/ui/row/RowLink';
 import cn from '@/lib/cn';
+import { HOME_SUBTITLE, HOME_TITLE } from '../homeCopy';
 
 import {
   PHONE_SHOWN,
   THIS_WEEK_ID,
   THIS_WEEK_LINK,
-  THIS_WEEK_SUBTITLE,
-  THIS_WEEK_TITLE,
   THIS_WEEK_TITLE_ID,
   WEEK_FOLD,
   WEEK_ITEM,
@@ -68,7 +67,7 @@ const ARROWS = (
     <RowArrows
       railId={`${THIS_WEEK_ID}-ghost-rail`}
       reserve
-      title={THIS_WEEK_TITLE}
+      title={HOME_TITLE['this-week']}
     />
   </span>
 );
@@ -91,9 +90,9 @@ export default function ThisWeekGhost() {
     >
       <RowHeader
         actions={CALENDAR}
-        subtitle={THIS_WEEK_SUBTITLE}
+        subtitle={HOME_SUBTITLE['this-week']}
         subtitleGlyph={calendarGlyph}
-        title={THIS_WEEK_TITLE}
+        title={HOME_TITLE['this-week']}
         titleId={THIS_WEEK_TITLE_ID}
       >
         {ARROWS}

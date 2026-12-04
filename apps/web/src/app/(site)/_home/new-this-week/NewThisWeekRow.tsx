@@ -9,9 +9,12 @@ import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
 import PosterTile from '@/components/ui/tile/PosterTile';
 import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import cn from '@/lib/cn';
+import { HOME_TITLE } from '../homeCopy';
 import { copyId, type RowCopy } from '../SharedRow';
 import LeadTile from './LeadTile';
-import { ID, LEAD_COLUMN, LEAD_HEIGHT, LEAD_WIDTH, TITLE } from './layout';
+import { ID, LEAD_COLUMN, LEAD_HEIGHT, LEAD_WIDTH } from './layout';
+
+const TITLE = HOME_TITLE['new-this-week'];
 
 /** The placeholder's title id (it stands in for either copy, one at a time) */
 const TITLE_ID = `${ID}-title`;

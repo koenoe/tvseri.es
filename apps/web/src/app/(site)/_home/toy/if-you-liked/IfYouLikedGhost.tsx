@@ -8,6 +8,7 @@ import MomentLabel from '@/components/ui/title/MomentLabel';
 import cn from '@/lib/cn';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
+import { HOME_TITLE } from '../../homeCopy';
 import {
   Arrow,
   IF_YOU_LIKED_CARD,
@@ -16,7 +17,6 @@ import {
   IF_YOU_LIKED_ROW,
   IF_YOU_LIKED_SHOWN,
   IF_YOU_LIKED_SUBLINE,
-  IF_YOU_LIKED_WORDS,
 } from '../IfYouLiked';
 import { LIKED_PICK, LIKED_REASON } from './LikedPick';
 import { LIKED_SOURCE } from './LikedSource';
@@ -46,7 +46,7 @@ export default function IfYouLikedGhost() {
           <MomentLabel
             className={IF_YOU_LIKED_LABEL}
             glyph={domeGlyph}
-            title={IF_YOU_LIKED_WORDS}
+            title={HOME_TITLE['if-you-liked']}
           >
             <Ghost className={LABEL_NAME} />
           </MomentLabel>

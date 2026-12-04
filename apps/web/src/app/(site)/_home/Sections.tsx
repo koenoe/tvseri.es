@@ -3,14 +3,12 @@ import { variantBurstGlyph } from '@/components/ui/icon/glyphs';
 import RowError, { SectionError } from '@/components/ui/row/RowError';
 import { isUnavailable } from '@/lib/cache/unavailable';
 import { getHomeControlStates } from './data/controlStates';
-import { monthName } from './data/day';
 import { getSpotlight } from './data/home';
 import Feature from './feature/Feature';
-import { PICK_TITLE } from './moments';
-import { TITLE as NEW_THIS_WEEK_TITLE } from './new-this-week/layout';
+import { HOME_SUBTITLE, HOME_TITLE, topPicksTitle } from './homeCopy';
 import NewThisWeekRow from './new-this-week/NewThisWeekRow';
 import PickOneForMe from './pick/PickOneForMe';
-import PremieresRow, { PREMIERES_TITLE } from './premieres/PremieresRow';
+import PremieresRow from './premieres/PremieresRow';
 import PosterRow from './rows/PosterRow';
 import SharedRow, { copyId, type RowViewProps } from './SharedRow';
 import Spotlight from './spotlight/Spotlight';
@@ -35,18 +33,7 @@ import Toy from './toy/Toy';
 /** A section and the page's placeholder for it, which its failure keeps */
 type PlacedProps = Readonly<{ day: string; placeholder: ReactNode }>;
 
-export const HIDDEN_GEMS_TITLE = 'Hidden gems';
-export const HIDDEN_GEMS_SUBTITLE = 'Loved by the few who found them';
 export const HIDDEN_GEMS_GLYPH = variantBurstGlyph;
-
-/** The titles the other sections fail under (their error card), as the page's fallbacks */
-export const SECTION_TITLE = {
-  feature: 'Today’s feature',
-  spotlight: 'Trending this week',
-  toy: 'Today’s toy',
-} as const;
-
-export const topPicksTitle = (day: string) => `Top Picks for ${monthName(day)}`;
 
 export async function SpotlightSection({ day, placeholder }: PlacedProps) {
   const items = await getSpotlight();
@@ -55,7 +42,7 @@ export async function SpotlightSection({ day, placeholder }: PlacedProps) {
       <SectionError
         placeholder={placeholder}
         state="unavailable"
-        title={SECTION_TITLE.spotlight}
+        title={HOME_TITLE.spotlight}
       />
     );
   }
@@ -90,7 +77,7 @@ function PickOneView({ day, placeholder, row }: RowViewProps<'pick'>) {
       <SectionError
         placeholder={placeholder}
         state="unavailable"
-        title={PICK_TITLE}
+        title={HOME_TITLE['pick-one']}
       />
     );
   }
@@ -118,9 +105,9 @@ function HiddenGemsView({ copy, row }: RowViewProps<'hiddenGems'>) {
         id={id}
         look="home"
         state="unavailable"
-        subtitle={HIDDEN_GEMS_SUBTITLE}
+        subtitle={HOME_SUBTITLE['hidden-gems']}
         subtitleGlyph={HIDDEN_GEMS_GLYPH}
-        title={HIDDEN_GEMS_TITLE}
+        title={HOME_TITLE['hidden-gems']}
       />
     );
   }
@@ -129,9 +116,9 @@ function HiddenGemsView({ copy, row }: RowViewProps<'hiddenGems'>) {
       id={id}
       items={row}
       name="hidden-gems"
-      subtitle={HIDDEN_GEMS_SUBTITLE}
+      subtitle={HOME_SUBTITLE['hidden-gems']}
       subtitleGlyph={HIDDEN_GEMS_GLYPH}
-      title={HIDDEN_GEMS_TITLE}
+      title={HOME_TITLE['hidden-gems']}
     />
   ) : null;
 }
@@ -151,7 +138,7 @@ function FeatureView({ placeholder, row }: RowViewProps<'feature'>) {
       <SectionError
         placeholder={placeholder}
         state="unavailable"
-        title={SECTION_TITLE.feature}
+        title={HOME_TITLE.feature}
       />
     );
   }
@@ -177,7 +164,7 @@ function NewThisWeekView({
       <SectionError
         placeholder={placeholder}
         state="unavailable"
-        title={NEW_THIS_WEEK_TITLE}
+        title={HOME_TITLE['new-this-week']}
       />
     );
   }
@@ -205,7 +192,7 @@ function PremieresView({
       <SectionError
         placeholder={placeholder}
         state="unavailable"
-        title={PREMIERES_TITLE}
+        title={HOME_TITLE.premieres}
       />
     );
   }
@@ -233,7 +220,7 @@ function ToyView({ placeholder, row }: RowViewProps<'toy'>) {
       <SectionError
         placeholder={placeholder}
         state="unavailable"
-        title={SECTION_TITLE.toy}
+        title={HOME_TITLE.toy}
       />
     );
   }

@@ -11,7 +11,6 @@
 import { CAPTION_STACK_GAP } from '@/components/ui/tile/caption/captionStyles';
 
 export const ID = 'new-this-week';
-export const TITLE = 'New this week';
 
 export const LEAD_WIDTH =
   'w-[min(calc(var(--row-tile)*8/3),calc(100cqw_-_var(--row-start)_-_var(--row-gap)_-_24px))]';

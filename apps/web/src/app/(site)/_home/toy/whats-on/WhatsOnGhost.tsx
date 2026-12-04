@@ -8,7 +8,7 @@ import cn from '@/lib/cn';
 import { ACTION_PAIR } from '../../actionPair';
 import { MomentFrame } from '../../feature/Moment';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../moments';
+import { TOY_TITLE } from '../../homeCopy';
 import {
   CAPTION_CHANNEL,
   CAPTION_META,

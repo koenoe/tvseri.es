@@ -9,12 +9,11 @@ import RowHeader from '@/components/ui/row/RowHeader';
 import RowLink from '@/components/ui/row/RowLink';
 import RowScrollRestore from '@/components/ui/row/RowScrollRestore';
 import profilePath from '@/lib/routing/profilePath';
+import { HOME_SUBTITLE, HOME_TITLE } from '../homeCopy';
 import HomeHint from './HomeHint';
 import {
   THIS_WEEK_ID,
   THIS_WEEK_LINK,
-  THIS_WEEK_SUBTITLE,
-  THIS_WEEK_TITLE,
   THIS_WEEK_TITLE_ID,
 } from './thisWeekLayout';
 import WeekTickets from './WeekTickets';
@@ -56,16 +55,16 @@ export default function ThisWeekRow({
     >
       <RowHeader
         actions={calendar}
-        subtitle={THIS_WEEK_SUBTITLE}
+        subtitle={HOME_SUBTITLE['this-week']}
         subtitleGlyph={calendarGlyph}
-        title={THIS_WEEK_TITLE}
+        title={HOME_TITLE['this-week']}
         titleId={THIS_WEEK_TITLE_ID}
       >
         {/* three 400px tickets already pass the 1216 column; two fit */}
         <RowArrows
           railId={RAIL_ID}
           reserve={items.length > 2}
-          title={THIS_WEEK_TITLE}
+          title={HOME_TITLE['this-week']}
         />
       </RowHeader>
       <WeekTickets railId={RAIL_ID} tickets={tickets} />

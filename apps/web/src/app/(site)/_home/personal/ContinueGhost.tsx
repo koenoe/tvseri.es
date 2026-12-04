@@ -13,12 +13,12 @@ import { LaneGhost as BaseLaneGhost } from '@/components/ui/lane/Lane';
 import { HOME_LANE } from '@/components/ui/lane/laneLooks';
 import UpNextCardGhost from '@/components/up-next/UpNextCardGhost';
 import cn from '@/lib/cn';
+import { HOME_TITLE } from '../homeCopy';
 
 import {
   CONTINUE_HEAD,
   CONTINUE_SECTION,
   CONTINUE_TITLE,
-  CONTINUE_WATCHING_TITLE,
   continueGrid,
   IN_PROGRESS_ROW,
   IN_PROGRESS_ROW_GHOST,
@@ -106,7 +106,7 @@ export default function ContinueGhost() {
       data-placeholder="continue"
     >
       <div className={CONTINUE_HEAD}>
-        <h2 className={CONTINUE_TITLE}>{CONTINUE_WATCHING_TITLE}</h2>
+        <h2 className={CONTINUE_TITLE}>{HOME_TITLE['continue-watching']}</h2>
         <ButtonFace className={PROFILE_BUTTON_HEAD} icon={userGlyph}>
           {PROFILE_LABEL}
         </ButtonFace>

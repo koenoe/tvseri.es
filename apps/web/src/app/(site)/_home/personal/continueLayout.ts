@@ -27,8 +27,6 @@ export const CONTINUE_HEAD = 'flex min-h-8 items-center gap-5';
 
 export const CONTINUE_TITLE = 'truncate text-title-2 text-white';
 
-export const CONTINUE_WATCHING_TITLE = 'Continue watching';
-
 export const PROFILE_LABEL = 'Your profile';
 
 /** The title row's "Your profile" (from md; the phone has it under the grid) */

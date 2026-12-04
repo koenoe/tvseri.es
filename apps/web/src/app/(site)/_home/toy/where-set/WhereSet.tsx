@@ -9,7 +9,7 @@ import showPath from '@/lib/routing/showPath';
 import { MomentFrame } from '../../feature/Moment';
 import ShowMeta from '../../feature/ShowMeta';
 import { PAGE_COLUMN } from '../../frame';
-import { TOY_TITLE } from '../../moments';
+import { TOY_TITLE } from '../../homeCopy';
 import DottedMap from './DottedMap';
 import { labelSides, MAP_PX, roomyPins } from './labelSide';
 import { WHERE_CARD } from './layout';

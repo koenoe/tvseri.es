@@ -9,7 +9,7 @@ import { isUpstreamFailure } from '@/lib/api/client';
 /** An API read that failed: the section renders its placeholder */
 export type Unavailable = Readonly<{ unavailable: true }>;
 
-const UNAVAILABLE: Unavailable = { unavailable: true };
+export const UNAVAILABLE: Unavailable = { unavailable: true };
 
 export const isUnavailable = (value: unknown): value is Unavailable =>
   value === UNAVAILABLE ||

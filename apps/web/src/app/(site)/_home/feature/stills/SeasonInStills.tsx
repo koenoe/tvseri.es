@@ -9,7 +9,7 @@ import {
 import MomentLabel from '@/components/ui/title/MomentLabel';
 import showPath from '@/lib/routing/showPath';
 import { PAGE_COLUMN } from '../../frame';
-import { FEATURE_TITLE } from '../../moments';
+import { FEATURE_TITLE } from '../../homeCopy';
 import { MomentFrame } from '../Moment';
 import {
   STILLS_CARD,

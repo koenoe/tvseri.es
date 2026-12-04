@@ -169,20 +169,20 @@ const GROUP_KINDS: Readonly<Record<string, ReadonlyArray<Kind>>> = {
   'not-found': ['series-not-found'],
 };
 
+// A step reads the table (up to 500 entries) once and checks that snapshot
 const items = () => db.dump('Connections');
-const openIds = () =>
-  items()
+type Snapshot = ReturnType<typeof items>;
+const idsUnder = (snapshot: Snapshot, prefix: string) =>
+  snapshot
     .map((item) => String(item.sk))
-    .filter((sk) => sk.startsWith('UNRESOLVED#netflix#'))
-    .map((sk) => sk.slice('UNRESOLVED#netflix#'.length));
-const closedIds = () =>
-  items()
-    .map((item) => String(item.sk))
-    .filter((sk) => sk.startsWith('CLOSED#netflix#'))
-    .map((sk) => sk.slice('CLOSED#netflix#'.length));
-const openCount = () =>
+    .filter((sk) => sk.startsWith(prefix))
+    .map((sk) => sk.slice(prefix.length));
+const openIds = (snapshot = items()) =>
+  idsUnder(snapshot, 'UNRESOLVED#netflix#');
+const closedIds = (snapshot: Snapshot) => idsUnder(snapshot, 'CLOSED#netflix#');
+const openCount = (snapshot: Snapshot) =>
   Number(
-    items().find((item) => item.sk === 'UNRESOLVEDCOUNT#netflix')?.open ?? 0,
+    snapshot.find((item) => item.sk === 'UNRESOLVEDCOUNT#netflix')?.open ?? 0,
   );
 
 /** Open entries from earlier syncs, as many as the start calls for */
@@ -247,7 +247,8 @@ describe('the review list (property)', () => {
 
           try {
             for (const step of steps) {
-              const openBefore = new Set(openIds());
+              const before = items();
+              const openBefore = new Set(openIds(before));
               if (step.op === 'add') {
                 const current = {
                   chainId: `chain-${chain}`,
@@ -257,7 +258,6 @@ describe('the review list (property)', () => {
                   step.own === 'current'
                     ? current
                     : { chainId: 'chain-old', runId: 'run-old' };
-                const before = items();
                 const added = await addUnresolved(
                   USER,
                   'netflix',
@@ -338,8 +338,9 @@ describe('the review list (property)', () => {
                 }
               }
 
-              const open = openIds();
-              const closed = closedIds();
+              const after = items();
+              const open = openIds(after);
+              const closed = closedIds(after);
               for (const id of closed) {
                 everClosed.add(id);
                 openBy.delete(id);
@@ -348,7 +349,7 @@ describe('the review list (property)', () => {
                 // A Disconnect leaves the list as it was
                 expect(new Set(open)).toEqual(openBefore);
               }
-              expect(openCount()).toBe(open.length);
+              expect(openCount(after)).toBe(open.length);
               expect(open.length).toBeLessThanOrEqual(MAX_OPEN);
               for (const id of everClosed) {
                 expect(open).not.toContain(id);

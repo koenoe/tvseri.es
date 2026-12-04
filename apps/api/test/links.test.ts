@@ -303,6 +303,34 @@ const resourceReads = (path: string, program: Node) => {
   return reads;
 };
 
+type SourceFile = Readonly<{
+  /** The repo files it imports at runtime, in source order */
+  imports: ReadonlyArray<string>;
+  reads: ReadonlyArray<string>;
+}>;
+
+/**
+ * Each file parsed once: the functions share most of their graph (the db
+ * layer, TMDB, the upstreams), and parsing it again per function made this
+ * test seconds long, past its timeout on a busy machine
+ */
+const sourceFiles = new Map<string, SourceFile>();
+const sourceFile = (path: string): SourceFile => {
+  const known = sourceFiles.get(path);
+  if (known) {
+    return known;
+  }
+  const program = parse(path);
+  const file = {
+    imports: runtimeImports(path, program).flatMap(
+      (specifier) => resolveImport(path, specifier) ?? [],
+    ),
+    reads: resourceReads(path, program),
+  };
+  sourceFiles.set(path, file);
+  return file;
+};
+
 /**
  * Every resource read in the handler's import graph, with the import chain
  * to the first file reading it
@@ -316,17 +344,14 @@ const readsFrom = (entry: string) => {
     }
     seen.add(path);
     const here = [...chain, relative(ROOT, path)];
-    const program = parse(path);
-    for (const name of resourceReads(path, program)) {
+    const { imports, reads: readsHere } = sourceFile(path);
+    for (const name of readsHere) {
       if (!reads.has(name)) {
         reads.set(name, here);
       }
     }
-    for (const specifier of runtimeImports(path, program)) {
-      const next = resolveImport(path, specifier);
-      if (next) {
-        visit(next, here);
-      }
+    for (const next of imports) {
+      visit(next, here);
     }
   };
   visit(entry, []);
@@ -359,9 +384,7 @@ describe('Lambda links', () => {
     expect(unlinked).toEqual([]);
     // An entry the graph no longer needs would hide a future read
     expect([...unused]).toEqual([]);
-    // Walks every function's import graph: seconds when the machine is busy
-    // (a full `pnpm test`), past the 5s default
-  }, 30_000);
+  });
 
   // A link is a permission as well as a value: the API keeps only the ones
   // its code reads (another Lambda that needs a resource links it itself)

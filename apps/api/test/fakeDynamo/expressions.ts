@@ -461,14 +461,15 @@ const parseCondition = (parser: Parser): Predicate => {
   return predicate;
 };
 
-/** Evaluates a condition/filter/key-condition expression against an item */
-export const evaluateCondition = (
+/**
+ * A condition/filter/key-condition expression, parsed once into a test of
+ * an item: a query applies it to every item of the table
+ */
+export const conditionOf = (
   expression: string,
-  item: Item,
   names: Names,
   values: Values,
-): boolean =>
-  parseCondition(new Parser(tokenize(expression), names, values))(item);
+): Predicate => parseCondition(new Parser(tokenize(expression), names, values));
 
 /** Applies an UpdateExpression to a copy of the item and returns it */
 export const applyUpdate = (

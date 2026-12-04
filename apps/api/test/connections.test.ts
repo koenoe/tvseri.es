@@ -18,6 +18,13 @@ import { seedUser, USER_ID } from './seed';
  * Netflix once (stubbed fetch) and stores the session encrypted (fake KMS).
  */
 
+// A link read paces its next request like a person (1.5 to 4 s): in real
+// time here, against the link's real 11 s budget, as the sync tests don't
+vi.mock('@/lib/connections/pace', async (original) => ({
+  ...(await original<typeof import('@/lib/connections/pace')>()),
+  createPacer: () => async () => {},
+}));
+
 const fetchMock = vi.fn();
 let encrypted: ReturnType<typeof fakeKms> = [];
 

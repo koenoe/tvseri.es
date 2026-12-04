@@ -10,7 +10,7 @@ import { copy } from './copy';
 import {
   applyProjection,
   applyUpdate,
-  evaluateCondition,
+  conditionOf,
   type Item,
 } from './expressions';
 import { itemSize, MAX_ITEM_BYTES, MAX_PAGE_BYTES } from './size';
@@ -189,12 +189,11 @@ export class FakeDynamo {
     if (!condition) {
       return;
     }
-    const passed = evaluateCondition(
+    const passed = conditionOf(
       condition as string,
-      item ?? {},
       input.ExpressionAttributeNames as Names,
       toValues(input.ExpressionAttributeValues),
-    );
+    )(item ?? {});
     if (!passed) {
       throw conditionFailed();
     }
@@ -280,13 +279,8 @@ export class FakeDynamo {
     );
 
     if (!isScan) {
-      items = items.filter((item) =>
-        evaluateCondition(
-          input.KeyConditionExpression as string,
-          item,
-          names,
-          values,
-        ),
+      items = items.filter(
+        conditionOf(input.KeyConditionExpression as string, names, values),
       );
     }
 
@@ -335,13 +329,8 @@ export class FakeDynamo {
     const hasMore = items.length > evaluated.length;
 
     const filtered = input.FilterExpression
-      ? evaluated.filter((item) =>
-          evaluateCondition(
-            input.FilterExpression as string,
-            item,
-            names,
-            values,
-          ),
+      ? evaluated.filter(
+          conditionOf(input.FilterExpression as string, names, values),
         )
       : evaluated;
 

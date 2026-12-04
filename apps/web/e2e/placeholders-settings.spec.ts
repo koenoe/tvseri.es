@@ -109,6 +109,14 @@ for (const width of [1440, 390]) {
     }) => {
       await page.setViewportSize({ height: 900, width });
       await signInAs(context, 'alex');
+      const row = page.getByRole('listitem', { name: /^Netflix, 1 of/ });
+      const name = row.locator('b');
+      // The page once before the hold, so the held load has the app's CSS,
+      // fonts and code cached: on a slow machine a cold load alone took
+      // most of the web's 10 s fetch timeout (FETCH_TIMEOUT), which the
+      // hold must end inside, or the row gets no status at all.
+      await page.goto('/settings/streaming-services');
+      await expect(name).toBeVisible();
       // its status is held back until the ghosts have been read
       await stubFault('alex', {
         body: world === 'linked' ? linked() : NOT_CONNECTED,
@@ -118,17 +126,18 @@ for (const width of [1440, 390]) {
       });
       // not waiting for the load: the statuses stream in before it
       await page.goto('/settings/streaming-services', { waitUntil: 'commit' });
-      const row = page.getByRole('listitem', { name: /^Netflix, 1 of/ });
-      const name = row.locator('b');
       await expect(name).toBeVisible();
-      // still the ghosts: no Connect to sync, ↗ or × yet
-      await expect(row.getByRole('link')).toHaveCount(0);
-      await expect(row.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
-      // the name's column ends where the row's action starts
-      const ghostName = await box(name);
-      const ghostColumn = await name.evaluate(
-        (element) => element.parentElement?.getBoundingClientRect().width,
-      );
+      // the ghost's reads go out together: each round trip lengthens the hold
+      const [, , ghostName, ghostColumn] = await Promise.all([
+        // still the ghosts: no Connect to sync, ↗ or × yet
+        expect(row.getByRole('link')).toHaveCount(0),
+        expect(row.getByRole('button', { name: /^Remove/ })).toHaveCount(0),
+        box(name),
+        // the name's column ends where the row's action starts
+        name.evaluate(
+          (element) => element.parentElement?.getBoundingClientRect().width,
+        ),
+      ]);
       await releaseHeld('alex');
       await expect(
         world === 'linked'

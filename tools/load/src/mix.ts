@@ -91,7 +91,7 @@ export const personPage = (id: number): ReadonlyArray<Call> =>
     `/person/${id}/career`,
     `/person/${id}/collaborators`,
     `/person/${id}/family-and-awards`,
-    `/person/${id}/known-for`,
+    `/person/${id}/known-for/ranked`,
   ].map((path) => ({ kind: 'person', path }));
 
 export const homePage = (date: string, week: string): ReadonlyArray<Call> =>

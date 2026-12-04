@@ -68,7 +68,7 @@ const page = [
   `/person/${PERSON}/career`,
   `/person/${PERSON}/collaborators`,
   `/person/${PERSON}/family-and-awards`,
-  `/person/${PERSON}/known-for`,
+  `/person/${PERSON}/known-for/ranked`,
 ];
 
 describe('a cold person page on shared data', () => {

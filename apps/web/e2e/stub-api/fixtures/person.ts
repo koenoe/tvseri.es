@@ -1,3 +1,5 @@
+import type { PersonKnownFor } from '@tvseri.es/schemas';
+import { rankKnownFor } from '@tvseri.es/utils';
 import type { StubRoute } from '../types.ts';
 import type { StubPerson } from './person/build.ts';
 import { cranston } from './person/cranston.ts';
@@ -6,7 +8,7 @@ import { platt } from './person/platt.ts';
 import { reddick } from './person/reddick.ts';
 
 /**
- * The person page's routes: `GET /person/:id` and its `known-for`,
+ * The person page's routes: `GET /person/:id` and its `known-for/ranked`,
  * `external-ids`, `shows`, `career`, `collaborators` and
  * `family-and-awards`, plus `GET /me/person/:id/watched`. Bodies are shaped
  * with `@tvseri.es/schemas` types and built the way the API builds them
@@ -68,7 +70,13 @@ const route = (
 
 export const routes: readonly StubRoute[] = [
   route('/person/:id', (entry) => entry.person),
-  route('/person/:id/known-for', (entry) => entry.knownFor),
+  // Ranked as the API ranks it, from TMDB's known-for items and the credits
+  route(
+    '/person/:id/known-for/ranked',
+    (entry): PersonKnownFor => ({
+      items: rankKnownFor(entry.knownFor, entry.shows.shows),
+    }),
+  ),
   route('/person/:id/external-ids', (entry) => entry.links),
   route('/person/:id/shows', (entry) => entry.shows),
   route('/person/:id/career', (entry) => entry.career),

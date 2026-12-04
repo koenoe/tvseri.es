@@ -1,14 +1,13 @@
 import 'server-only';
 
 import type {
-  Movie,
   Person,
   PersonCareer,
   PersonCollaborators,
   PersonFamilyAndAwards,
+  PersonKnownFor,
   PersonLinks,
   PersonShows,
-  TvSeries,
 } from '@tvseri.es/schemas';
 import { crewWork, sentenceCase } from '@tvseri.es/utils';
 import { cacheLife, cacheTag } from 'next/cache';
@@ -25,7 +24,7 @@ import personPath from '@/lib/routing/personPath';
 
 import { buildCareer, type CareerView } from './career';
 import { toFractionalYear, yearsBetween } from './format';
-import { buildKnownFor, type KnownForTile } from './knownFor';
+import { type KnownForTile, toKnownForTile } from './knownFor';
 import { buildShows, type ShowsView } from './shows';
 
 /**
@@ -103,39 +102,23 @@ async function loadCareer(
   return career;
 }
 
-async function loadKnownForItems(
-  id: number,
-): Promise<ReadonlyArray<TvSeries | Movie> | Unavailable> {
-  'use cache';
-  cacheTag(tags.person(id));
-  const items = await tryApi(() =>
-    apiFetch<(TvSeries | Movie)[]>('/person/:id/known-for', {
-      notFound: 'null',
-      params: { id },
-    }),
-  );
-  cacheLifeFor('medium', items);
-  if (isUnavailable(items)) {
-    return items;
-  }
-  return items ?? [];
-}
-
-/** Known for: five tiles, his characters and episodes from the credits. */
+/** Known for: the API's five, ranked and worded, as the page's tiles. */
 export async function loadKnownFor(
   id: number,
 ): Promise<ReadonlyArray<KnownForTile> | Unavailable> {
   'use cache';
   cacheTag(tags.person(id));
-  const [items, shows] = await Promise.all([
-    loadKnownForItems(id),
-    loadShows(id),
-  ]);
-  cacheLifeFor('medium', items, shows);
-  if (isUnavailable(items) || isUnavailable(shows)) {
-    return UNAVAILABLE;
+  const answer = await tryApi(() =>
+    apiFetch<PersonKnownFor>('/person/:id/known-for/ranked', {
+      notFound: 'null',
+      params: { id },
+    }),
+  );
+  cacheLifeFor('medium', answer);
+  if (isUnavailable(answer)) {
+    return answer;
   }
-  return buildKnownFor(items, shows?.shows ?? []);
+  return (answer?.items ?? []).map(toKnownForTile);
 }
 
 /** The Career chart, laid out for today (or the date of death). */

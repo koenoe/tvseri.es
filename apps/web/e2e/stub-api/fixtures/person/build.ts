@@ -369,7 +369,7 @@ export function knownForSeries(seed: ShowSeed): TvSeries {
   };
 }
 
-/** A film: no `firstAirDate`, which is how the web tells it from a series. */
+/** A film: no `firstAirDate`, which is how Known for tells it from a series (`rankKnownFor`). */
 export function knownForMovie(seed: ShowSeed): Movie {
   return {
     backdropColor: '#1c2223',

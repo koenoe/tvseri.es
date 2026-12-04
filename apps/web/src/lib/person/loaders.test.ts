@@ -99,7 +99,7 @@ beforeEach(() => {
     },
     '/person/:id/career': career,
     '/person/:id/family-and-awards': { awards: null, family: null },
-    '/person/:id/known-for': [],
+    '/person/:id/known-for/ranked': { items: [] },
     '/person/:id/shows': shows,
   };
 });
@@ -135,16 +135,17 @@ describe('loadCareerView', () => {
     expect(lastProfile()).toBe('medium');
   });
 
-  it.each(['/person/:id/career', '/person/:id/shows', '/person/:id/known-for'])(
-    'is Unavailable for 5 minutes when %s is',
-    async (path) => {
-      replies[path] = DOWN;
-      expect(await loadCareerView(17419, undefined)).toEqual({
-        unavailable: true,
-      });
-      expect(lastProfile()).toBe('unavailable');
-    },
-  );
+  it.each([
+    '/person/:id/career',
+    '/person/:id/shows',
+    '/person/:id/known-for/ranked',
+  ])('is Unavailable for 5 minutes when %s is', async (path) => {
+    replies[path] = DOWN;
+    expect(await loadCareerView(17419, undefined)).toEqual({
+      unavailable: true,
+    });
+    expect(lastProfile()).toBe('unavailable');
+  });
 });
 
 describe('loadFamilyAndAwards', () => {

@@ -1,12 +1,9 @@
-import type { Person, PersonWatched } from '@tvseri.es/schemas';
+import type { Person } from '@tvseri.es/schemas';
 
-import { getViewer } from '@/auth/viewer';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import SignedInOnly from '@/components/ui/viewer/SignedInOnly';
-import { apiFetch } from '@/lib/api/client';
-import { isUnavailable, tryApi } from '@/lib/cache/unavailable';
 
-import { loadShowsView } from '@/lib/person/loaders';
+import { loadViewerPersonWatched } from '../../_data/watched';
 import { watchedLine } from '../../_lib/watched';
 import Fact, { FACTS } from '../sidebar/Fact';
 import SeedWatched from './SeedWatched';
@@ -35,27 +32,10 @@ export default async function WatchedHole({
   gender,
   id,
 }: Readonly<{ gender: Person['gender']; id: number }>) {
-  const viewer = await getViewer();
-  if (!viewer) {
+  const watched = await loadViewerPersonWatched(id, gender);
+  if (!watched) {
     // Signed out, the placeholder draws nothing; a stale display cookie
     // keeps its reserved space, so nothing shifts either way
-    return <WatchedPlaceholder />;
-  }
-  // "3 of 67 shows" takes the Shows count (announced work is not in it), so
-  // the page says one number everywhere. Read beside the viewer's marks, not
-  // after them: a cold cache entry costs an API round trip. Without it the
-  // line falls back to the API's count.
-  const [watched, shows] = await Promise.all([
-    tryApi(() =>
-      apiFetch<PersonWatched>('/me/person/:id/watched', {
-        accessToken: viewer.accessToken,
-        notFound: 'null',
-        params: { id },
-      }),
-    ),
-    loadShowsView(id, gender).catch(() => null),
-  ]);
-  if (!watched || isUnavailable(watched)) {
     return <WatchedPlaceholder />;
   }
   if (watched.episodes === 0) {
@@ -68,9 +48,7 @@ export default async function WatchedHole({
       />
     );
   }
-  const total =
-    shows && !isUnavailable(shows) ? shows.total : watched.totalShows;
-  const line = watchedLine({ ...watched, totalShows: total });
+  const line = watchedLine(watched);
   return (
     <>
       <div

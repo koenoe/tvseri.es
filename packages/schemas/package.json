@@ -26,6 +26,7 @@
     "test": "vitest run"
   },
   "sideEffects": false,
+  "type": "module",
   "types": "./src/index.ts",
   "version": "0.0.0"
 }

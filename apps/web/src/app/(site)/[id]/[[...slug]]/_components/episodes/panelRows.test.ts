@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-
+import { record, season, view } from '@/lib/series/episodes/testData';
 import type { ShowSeason } from '../../_lib/show';
 import {
   defaultSeasonNumber,
@@ -10,7 +10,6 @@ import {
   seasonName,
   typeAhead,
 } from './panelRows';
-import { record, season, view } from './testData';
 
 const s = (
   seasonNumber: number,

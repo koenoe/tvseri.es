@@ -5,7 +5,11 @@ import { memo } from 'react';
 import { FLAT, PULSE } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
 
-import { chipLabel, isPressedChip, type SheetChip } from './chips';
+import {
+  chipLabel,
+  isPressedChip,
+  type SheetChip,
+} from '@/lib/marking/history/chips';
 import EpisodeChip from './EpisodeChip';
 import { ChipGlyphSpace, type ChipOverlay, markChipClass } from './MarkChip';
 import { type RunCommit, runSpan } from './paint';

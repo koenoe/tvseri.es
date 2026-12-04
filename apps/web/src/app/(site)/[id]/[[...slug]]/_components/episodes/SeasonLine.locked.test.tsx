@@ -4,12 +4,11 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MarkingProvider from '@/lib/marking/MarkingProvider';
-
+import type { MarkedEpisode } from '@/lib/series/episodes/marks';
+import { season } from '@/lib/series/episodes/testData';
 import { ViewerLocked } from '../../_lib/viewerUnavailable';
 import { ClockProvider } from './clock';
-import type { MarkedEpisode } from './marks';
 import SeasonLine from './SeasonLine';
-import { season } from './testData';
 
 const openUpTo = vi.hoisted(() => vi.fn());
 vi.mock('../../_lib/dialogs', async (original) => ({

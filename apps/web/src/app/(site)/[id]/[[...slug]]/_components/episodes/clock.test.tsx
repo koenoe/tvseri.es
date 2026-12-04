@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
+import type { Clock } from '@/lib/series/episodes/format';
 import { ClockProvider, useClock } from './clock';
-import type { Clock } from './format';
 
 const seen: Clock[] = [];
 

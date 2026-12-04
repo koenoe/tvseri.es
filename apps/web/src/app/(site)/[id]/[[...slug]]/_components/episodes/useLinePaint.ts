@@ -5,6 +5,7 @@ import { type MouseEvent, useRef, useState } from 'react';
 import { episodeKey, pressMark } from '@/lib/marking/pressGate';
 import { codeOf } from '@/lib/marking/progress';
 import useMarking from '@/lib/marking/useMarking';
+import type { MarkedEpisode } from '@/lib/series/episodes/marks';
 import { type PointerLike, usePointerRun } from '../../_lib/pointerRun';
 import {
   directionOf,
@@ -13,7 +14,6 @@ import {
   type RunDirection,
   segmentAt,
 } from './linePlan';
-import type { MarkedEpisode } from './marks';
 
 type Run = Readonly<{ from: number; to: number; direction: RunDirection }>;
 

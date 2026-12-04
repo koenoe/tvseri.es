@@ -14,10 +14,9 @@ import { useMarkingStoreApi } from '@/lib/marking/MarkingProvider';
 import { pressMark, scopeKey } from '@/lib/marking/pressGate';
 import { openEpisodes } from '@/lib/marking/progress';
 import useMarking from '@/lib/marking/useMarking';
-
+import { countsText, unseeded } from '@/lib/series/progress/progressLine';
 import { openPicker } from '../../_lib/dialogs';
 import { useShow } from '../../_lib/ShowProvider';
-import { countsText, unseeded } from '../progress/progressLine';
 import DateButton from './DateButton';
 import Legend from './Legend';
 import type { SheetMode } from './paint';

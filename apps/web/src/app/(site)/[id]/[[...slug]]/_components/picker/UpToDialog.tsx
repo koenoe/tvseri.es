@@ -11,16 +11,16 @@ import {
   DialogClose,
   DialogFooter,
 } from '@/components/ui/dialog/Dialog';
+import { seasonChips, tally } from '@/lib/marking/history/chips';
 import { useNextEpisode } from '@/lib/marking/hooks';
 import { upToPlan } from '@/lib/marking/progress';
 import type { EpisodeRef, SeriesBase } from '@/lib/marking/types';
+import { type UpToKind, upToGo, upToHint } from '@/lib/marking/upTo';
 import useMarking from '@/lib/marking/useMarking';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
 import { closeDialogs, type UpToRequest } from '../../_lib/dialogs';
-import { seasonChips, tally } from '../history/chips';
 import { OVER_SHEET, rowPlacement } from './placement';
 import { UpToChips, UpToKinds, UpToTabs } from './UpToParts';
-import { type UpToKind, upToGo, upToHint } from './upTo';
 import useViewWhileOpen from './useViewWhileOpen';
 
 const SUBTITLE =

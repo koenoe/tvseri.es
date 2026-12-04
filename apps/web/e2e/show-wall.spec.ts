@@ -10,8 +10,8 @@ import { fontsSettled, phoneScrollbars } from './helpers/viewport';
  * pointer (a second click lands on what moved into its spot, or comes while
  * the first press's write is out). The shows are The Bear and the stub's
  * one-season wall lab (`fixtures/show/catalog.ts`). The wall's composition
- * and tile layout are unit-tested (`episodes/wall.ts`,
- * `episodes/tileLayout.ts`).
+ * and tile layout are unit-tested (`lib/series/episodes/wall.ts`,
+ * the page's `episodes/tileLayout.ts`).
  */
 
 async function openWall(

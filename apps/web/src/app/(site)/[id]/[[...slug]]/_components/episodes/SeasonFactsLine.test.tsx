@@ -2,7 +2,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { type HeaderFacts, PLACEHOLDER_FACTS } from './facts';
+import {
+  type HeaderFacts,
+  PLACEHOLDER_FACTS,
+} from '@/lib/series/episodes/facts';
 import SeasonFactsLine from './SeasonFactsLine';
 
 const facts: HeaderFacts = {

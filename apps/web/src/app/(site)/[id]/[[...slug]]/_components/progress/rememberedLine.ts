@@ -1,6 +1,6 @@
 import type { SeriesRuntimes } from '@tvseri.es/schemas';
 
-import type { NextAir } from './progressLine';
+import type { NextAir } from '@/lib/series/progress/progressLine';
 
 /** What the progress hole draws the viewer's line with, besides the marks */
 export type LineInputs = Readonly<{

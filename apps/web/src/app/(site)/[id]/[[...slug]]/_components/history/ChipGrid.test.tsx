@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
+import type { ChipState, SheetChip } from '@/lib/marking/history/chips';
 import ChipGrid, { ChipGridGhost } from './ChipGrid';
-import type { ChipState, SheetChip } from './chips';
 import type { SheetMode } from './paint';
 import { createSheetUi, SheetUiContext, type SheetUiStore } from './sheetUi';
 

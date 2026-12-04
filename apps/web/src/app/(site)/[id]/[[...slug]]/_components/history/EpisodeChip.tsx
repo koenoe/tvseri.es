@@ -2,7 +2,7 @@
 
 import { type ComponentProps, memo } from 'react';
 
-import { chipLabel, type SheetChip } from './chips';
+import { chipLabel, type SheetChip } from '@/lib/marking/history/chips';
 import {
   ChipGlyph,
   type ChipOverlay,

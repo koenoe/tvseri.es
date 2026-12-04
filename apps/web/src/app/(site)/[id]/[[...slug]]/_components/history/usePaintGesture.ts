@@ -1,9 +1,8 @@
 'use client';
 
 import { type MouseEvent, useCallback, useMemo } from 'react';
-
+import type { SheetChip } from '@/lib/marking/history/chips';
 import { type PointerLike, usePointerRun } from '../../_lib/pointerRun';
-import type { SheetChip } from './chips';
 import {
   type ChipBox,
   hitChip,

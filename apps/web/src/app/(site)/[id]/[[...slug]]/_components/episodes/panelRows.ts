@@ -9,11 +9,11 @@ import {
 
 import { codeOf } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
+import { airWeekday, airYear } from '@/lib/series/episodes/format';
+import { fallbackRuntime, weightOf } from '@/lib/series/episodes/marks';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { toNumberParam } from '../../_lib/numberParam';
 import type { ShowSeason, ShowSummary } from '../../_lib/show';
-import { airWeekday, airYear } from './format';
-import { fallbackRuntime, weightOf } from './marks';
 
 /**
  * The season panel's rows: name, state on the right, "2024 · 10 episodes", and the season's own 4px

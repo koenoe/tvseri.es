@@ -6,16 +6,15 @@ import { memo } from 'react';
 import cn from '@/lib/cn';
 import { codeOf } from '@/lib/marking/progress';
 import type { WatchRecord } from '@/lib/marking/types';
-
+import { formatWatchedDay } from '@/lib/series/episodes/format';
+import type { EpisodeMark, MarkedEpisode } from '@/lib/series/episodes/marks';
+import { stackLine, stackTitle } from '@/lib/series/episodes/wall';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useClock } from './clock';
 import type { WallDispatch } from './EpisodesView';
 import EyePill from './EyePill';
-import { formatWatchedDay } from './format';
-import type { EpisodeMark, MarkedEpisode } from './marks';
 import Still from './Still';
 import { OpenEpisodeHit, STILL_SIZES, TILE } from './tileParts';
-import { stackLine, stackTitle } from './wall';
 
 const ROW = 'flex min-h-26 items-center gap-4 p-4';
 const THUMB =

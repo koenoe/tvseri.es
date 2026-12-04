@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ChipState } from './chips';
+import type { ChipState } from '@/lib/marking/history/chips';
 import EpisodeChip from './EpisodeChip';
 import type { ChipOverlay } from './MarkChip';
 

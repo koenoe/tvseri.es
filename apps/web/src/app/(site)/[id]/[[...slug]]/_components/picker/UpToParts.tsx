@@ -7,12 +7,12 @@ import Badge from '@/components/ui/button/Badge';
 import ChoiceButton from '@/components/ui/button/ChoiceButton';
 import cn from '@/lib/cn';
 import { episodeLabel } from '@/lib/marking/copy';
+import type { SetState, SheetChip } from '@/lib/marking/history/chips';
 import { codeOf, type UpToPlan } from '@/lib/marking/progress';
 import type { EpisodeRef } from '@/lib/marking/types';
-import type { SetState, SheetChip } from '../history/chips';
+import { UP_TO_KINDS, type UpToKind } from '@/lib/marking/upTo';
 import EpisodeChip from '../history/EpisodeChip';
 import type { ChipOverlay } from '../history/MarkChip';
-import { UP_TO_KINDS, type UpToKind } from './upTo';
 
 const DOT: Readonly<Record<SetState, string>> = {
   '': 'bg-white/25',

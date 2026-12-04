@@ -1,6 +1,6 @@
 import Badge from '@/components/ui/button/Badge';
 
-import type { ChipState } from './chips';
+import type { ChipState } from '@/lib/marking/history/chips';
 import { ChipGlyph, ChipText, markChipClass } from './MarkChip';
 
 type Item = Readonly<{

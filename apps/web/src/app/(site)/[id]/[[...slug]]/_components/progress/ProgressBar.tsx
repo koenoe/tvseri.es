@@ -12,7 +12,11 @@ import { useSeriesView, useStoppedPlace } from '@/lib/marking/hooks';
 import promptSignIn from '@/lib/marking/promptSignIn';
 import useCulmination from '@/lib/marking/useCulmination';
 import { waitingIn } from '@/lib/series/binge';
-
+import {
+  type NextAir,
+  progressLine,
+  sizeLine,
+} from '@/lib/series/progress/progressLine';
 import { useShowBinge } from '../../_lib/ShowProvider';
 import { openHistory } from '../../_lib/urlState';
 import { PROGRESS_LINE_SPACE as LINE_SPACE } from '../frames';
@@ -25,7 +29,6 @@ import {
 } from './ProgressCaption';
 import ProgressLineLayout from './ProgressLineLayout';
 import ProgressUnavailable from './ProgressUnavailable';
-import { type NextAir, progressLine, sizeLine } from './progressLine';
 import { rememberLine } from './rememberedLine';
 import ShowProgressTrack from './ShowProgressTrack';
 

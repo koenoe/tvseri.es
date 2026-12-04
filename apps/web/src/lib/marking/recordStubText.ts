@@ -5,7 +5,7 @@ import {
   airDayStart,
   formatWatchedAt,
   formatWatchedDay,
-} from '../episodes/format';
+} from '@/lib/series/episodes/format';
 
 /**
  * The record stub: desktop reads

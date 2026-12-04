@@ -7,10 +7,8 @@ import {
   useMemo,
   useSyncExternalStore,
 } from 'react';
-
+import type { Clock } from '@/lib/series/episodes/format';
 import { startOfUtcDay, subscribeToMinute } from '@/lib/viewer/dayClock';
-
-import type { Clock } from './format';
 
 const ClockContext = createContext<Clock>({ now: null });
 

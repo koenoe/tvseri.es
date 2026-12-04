@@ -5,17 +5,16 @@ import { memo, useMemo } from 'react';
 import { chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { useSeriesView } from '@/lib/marking/hooks';
-
-import { useShow } from '../../_lib/ShowProvider';
-import useRuntimes from '../../_lib/useRuntimes';
-import { LineFacts, LinePercent } from '../progress/ProgressCaption';
-import ProgressLineLayout from '../progress/ProgressLineLayout';
 import {
   NO_RUNTIMES,
   nextAirOf,
   progressLine,
   unseeded,
-} from '../progress/progressLine';
+} from '@/lib/series/progress/progressLine';
+import { useShow } from '../../_lib/ShowProvider';
+import useRuntimes from '../../_lib/useRuntimes';
+import { LineFacts, LinePercent } from '../progress/ProgressCaption';
+import ProgressLineLayout from '../progress/ProgressLineLayout';
 import ShowProgressTrack from '../progress/ShowProgressTrack';
 
 /** The phone's chevron, right after the line's facts */

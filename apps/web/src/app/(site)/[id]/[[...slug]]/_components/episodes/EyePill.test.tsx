@@ -3,10 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import MarkingProvider from '@/lib/marking/MarkingProvider';
-
+import type { EpisodeMark } from '@/lib/series/episodes/marks';
+import { record, season } from '@/lib/series/episodes/testData';
 import EyePill, { type PillVariant } from './EyePill';
-import type { EpisodeMark } from './marks';
-import { record, season } from './testData';
 
 const episode = { ...season(3, 5)[4]!, title: 'Children' };
 

@@ -4,21 +4,21 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { nextEpisode } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
-import type { ShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
-import type { ShowSeason } from '../../_lib/show';
-import EpisodesError from './EpisodesError';
-import { WallSkeleton } from './EpisodesSkeleton';
-import FocusWall from './FocusWall';
-import { markEpisodes } from './marks';
-import SeasonHeader from './SeasonHeader';
-import { StillBackdrop } from './Still';
+import { markEpisodes } from '@/lib/series/episodes/marks';
 import {
   INITIAL_WALL_VIEW,
   planWall,
   type WallAction,
   type WallView,
   wallReducer,
-} from './wall';
+} from '@/lib/series/episodes/wall';
+import type { ShowSeasonEpisodes } from '@/lib/series/seasonEpisodes';
+import type { ShowSeason } from '../../_lib/show';
+import EpisodesError from './EpisodesError';
+import { WallSkeleton } from './EpisodesSkeleton';
+import FocusWall from './FocusWall';
+import SeasonHeader from './SeasonHeader';
+import { StillBackdrop } from './Still';
 
 export type WallDispatch = (action: WallAction) => void;
 

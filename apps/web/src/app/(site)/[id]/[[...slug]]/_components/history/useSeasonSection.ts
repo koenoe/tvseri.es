@@ -3,6 +3,12 @@
 import { type MouseEvent, useCallback, useMemo, useState } from 'react';
 import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { episodeLabel } from '@/lib/marking/copy';
+import {
+  airedRefs,
+  isWatchedChip,
+  type SheetChip,
+} from '@/lib/marking/history/chips';
+import { chipStatus, chipTitle } from '@/lib/marking/history/status';
 import { useIsSignedIn } from '@/lib/marking/hooks';
 import {
   useMarkingStore,
@@ -14,15 +20,12 @@ import type { EpisodeRef } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
-
 import { openPicker, openUpTo } from '../../_lib/dialogs';
 import { useShow } from '../../_lib/ShowProvider';
 import type { ShowSeason } from '../../_lib/show';
-import { airedRefs, isWatchedChip, type SheetChip } from './chips';
 import type { RunCommit } from './paint';
 import { seasonMarksSelector } from './seasonMarks';
 import { useSheetUi, useSheetUiStore } from './sheetUi';
-import { chipStatus, chipTitle } from './status';
 
 const NO_CHIPS: ReadonlyArray<SheetChip> = [];
 

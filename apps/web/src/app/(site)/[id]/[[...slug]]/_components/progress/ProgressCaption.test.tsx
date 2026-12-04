@@ -7,10 +7,10 @@ import {
   NARUTO_RUNTIMES,
   ONE_SEASON_RUNTIMES,
   oneSeason,
-} from './fixtures';
+} from '@/lib/series/progress/fixtures';
+import { progressLine } from '@/lib/series/progress/progressLine';
 import { LineFacts, LinePercent, SizeFacts } from './ProgressCaption';
 import ProgressLineLayout from './ProgressLineLayout';
-import { progressLine } from './progressLine';
 
 const naruto = progressLine(NARUTO, {
   next: null,

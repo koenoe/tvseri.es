@@ -2,11 +2,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-
+import { view } from '@/lib/series/episodes/testData';
 import ShowProvider from '../../_lib/ShowProvider';
 import type { ShowSeason, ShowSummary } from '../../_lib/show';
 import SeasonSelect from './SeasonSelect';
-import { view } from './testData';
 
 const s = (seasonNumber: number): ShowSeason => ({
   airDate: `${2020 + seasonNumber}-06-01`,

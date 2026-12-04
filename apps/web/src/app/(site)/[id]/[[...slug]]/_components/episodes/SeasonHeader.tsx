@@ -6,16 +6,16 @@ import { useMemo } from 'react';
 import { seasonProgress } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 import { waitingIn } from '@/lib/series/binge';
-import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
-import { useShow } from '../../_lib/ShowProvider';
-import { SeasonLineGhost } from './EpisodesSkeleton';
 import {
   PLACEHOLDER_FACTS,
   seasonFacts,
   seasonFactsEstimate,
   withBinge,
-} from './facts';
-import type { MarkedEpisode } from './marks';
+} from '@/lib/series/episodes/facts';
+import type { MarkedEpisode } from '@/lib/series/episodes/marks';
+import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
+import { useShow } from '../../_lib/ShowProvider';
+import { SeasonLineGhost } from './EpisodesSkeleton';
 import SeasonFactsLine, { SeasonFactsGhost } from './SeasonFactsLine';
 import SeasonLine from './SeasonLine';
 import SeasonSelect from './SeasonSelect';

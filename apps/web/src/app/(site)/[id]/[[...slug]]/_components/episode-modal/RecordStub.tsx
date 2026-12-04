@@ -19,14 +19,13 @@ import { episodeLabel } from '@/lib/marking/copy';
 import { useEpisodeRecord, useNextEpisode } from '@/lib/marking/hooks';
 import { episodeKey, pressMark } from '@/lib/marking/pressGate';
 import { codeOf } from '@/lib/marking/progress';
+import { toRecordStub } from '@/lib/marking/recordStubText';
 import { useEpisodeToggle } from '@/lib/marking/toggles';
 import { isElsewhere, sourceHref } from '@/lib/watchSource/look';
-
 import { openPicker } from '../../_lib/dialogs';
 import { openHistory } from '../../_lib/urlState';
 import { preloadHistorySheet } from '../history/HistorySheetIsland';
 import { preloadPicker } from '../picker/DialogHosts';
-import { toRecordStub } from './recordStubText';
 import StepButton from './StepButton';
 
 type Props = Readonly<{

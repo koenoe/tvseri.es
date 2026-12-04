@@ -14,7 +14,10 @@ import Icon from '@/components/ui/icon/Icon';
 import MarkSwap from '@/components/ui/icon/MarkSwap';
 import cn from '@/lib/cn';
 
-import type { LinePart, ProgressLine } from './progressLine';
+import type {
+  LinePart,
+  ProgressLine,
+} from '@/lib/series/progress/progressLine';
 
 /**
  * The progress line's words, one place for their spacing: 6px either side

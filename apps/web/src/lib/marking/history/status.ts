@@ -2,9 +2,8 @@ import type { WatchSource } from '@tvseri.es/schemas';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 
 import type { WatchRecord } from '@/lib/marking/types';
+import { formatWatchedAt } from '@/lib/series/episodes/format';
 import { isElsewhere, sourceLabel } from '@/lib/watchSource/look';
-
-import { formatWatchedAt } from '../episodes/format';
 import { type ChipState, isWatchedChip } from './chips';
 
 /**

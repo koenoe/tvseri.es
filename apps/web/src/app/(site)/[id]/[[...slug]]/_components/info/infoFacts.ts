@@ -16,7 +16,7 @@ import {
 } from '@/lib/format/returnEstimate';
 import { seriesSeasons } from '@/lib/format/status';
 
-import { formatAirDate } from '../episodes/format';
+import { formatAirDate } from '@/lib/series/episodes/format';
 
 /**
  * "Jun 23, 2022 – Jun 25, 2026", or "Jun 23, 2022 – present" while episodes

@@ -9,12 +9,11 @@ import cn from '@/lib/cn';
 import { episodeKey, nextKey, pressMark } from '@/lib/marking/pressGate';
 import type { WatchRecord } from '@/lib/marking/types';
 import useMarking from '@/lib/marking/useMarking';
-
+import { formatWatchedDay } from '@/lib/series/episodes/format';
+import { type EpisodeMark, isWatchedMark } from '@/lib/series/episodes/marks';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { UNAVAILABLE_REASON, ViewerLocked } from '../../_lib/viewerUnavailable';
 import { useClock } from './clock';
-import { formatWatchedDay } from './format';
-import { type EpisodeMark, isWatchedMark } from './marks';
 
 /**
  * Where the pill sits: on a tile's still, the Focus tile's primary pill

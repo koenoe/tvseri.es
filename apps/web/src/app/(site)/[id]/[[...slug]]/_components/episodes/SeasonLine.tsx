@@ -4,13 +4,13 @@ import { type FocusEvent, type KeyboardEvent, use, useMemo } from 'react';
 
 import Sheen, { SEASON_SWEEP } from '@/components/motion/Sheen';
 import cn from '@/lib/cn';
+import { isWatchedMark, type MarkedEpisode } from '@/lib/series/episodes/marks';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { openUpTo, useDialogs } from '../../_lib/dialogs';
 import { UNAVAILABLE_REASON, ViewerLocked } from '../../_lib/viewerUnavailable';
 import { preloadUpTo } from '../picker/DialogHosts';
 import { useClock } from './clock';
 import { lineGeometry, planRun, segmentStart, segmentTip } from './linePlan';
-import { isWatchedMark, type MarkedEpisode } from './marks';
 import SeasonLineSegment from './SeasonLineSegment';
 import styles from './seasonLine.module.css';
 import useLinePaint from './useLinePaint';

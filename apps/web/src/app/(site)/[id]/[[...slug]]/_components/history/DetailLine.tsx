@@ -7,14 +7,13 @@ import SourceTag from '@/components/ui/source/SourceTag';
 import cn from '@/lib/cn';
 import { viewerTimeZone } from '@/lib/format/viewerZone';
 import { episodeLabel } from '@/lib/marking/copy';
+import { type ChipState, isWatchedChip } from '@/lib/marking/history/chips';
+import { chipStatus } from '@/lib/marking/history/status';
 import { useEpisodeRecord } from '@/lib/marking/hooks';
 import type { EpisodeRef } from '@/lib/marking/types';
 import { isElsewhere, sourceHref } from '@/lib/watchSource/look';
-
 import { openPicker } from '../../_lib/dialogs';
 import { useShow } from '../../_lib/ShowProvider';
-import { type ChipState, isWatchedChip } from './chips';
-import { chipStatus } from './status';
 
 const LINK = textLinkStyles({ className: 'ml-auto shrink-0 text-caption' });
 const LINE =

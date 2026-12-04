@@ -8,11 +8,10 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { PICTURE_ZOOM_GROUP } from '@/components/ui/tile/tileHover';
 import { codeOf } from '@/lib/marking/progress';
-
+import { formatAirDate } from '@/lib/series/episodes/format';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { openEpisode } from '../../_lib/urlState';
 import { preloadEpisodeModal } from '../episode-modal/episodeModalChunk';
-import { formatAirDate } from './format';
 
 /**
  * The wall's tile surface: bg-white/5, shadow, 12px.

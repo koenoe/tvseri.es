@@ -4,16 +4,14 @@ import { formatDuration, plural } from '@tvseri.es/utils';
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import { shortCodeRange } from '@/lib/marking/copy';
 import { codeOf } from '@/lib/marking/progress';
-
-import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
-
-import { type Clock, formatWatchedDay } from './format';
+import { type Clock, formatWatchedDay } from '@/lib/series/episodes/format';
 import {
   fallbackRuntime,
   isWatchedMark,
   type MarkedEpisode,
   weightOf,
-} from './marks';
+} from '@/lib/series/episodes/marks';
+import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 
 /**
  * The season line's geometry and paint plan:

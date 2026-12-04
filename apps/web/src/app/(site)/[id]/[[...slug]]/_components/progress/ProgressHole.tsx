@@ -4,9 +4,9 @@ import { isUnavailable } from '@/lib/cache/unavailable';
 import SeedSeries from '@/lib/marking/SeedSeries';
 
 import { loadRuntimes } from '@/lib/series/loaders';
+import { NO_RUNTIMES, nextAirOf } from '@/lib/series/progress/progressLine';
 import { getViewerSeed } from '../../_data/viewerSeed';
 import ProgressBar from './ProgressBar';
-import { NO_RUNTIMES, nextAirOf } from './progressLine';
 
 /**
  * The viewer's progress line: seeds the marking store with their marks

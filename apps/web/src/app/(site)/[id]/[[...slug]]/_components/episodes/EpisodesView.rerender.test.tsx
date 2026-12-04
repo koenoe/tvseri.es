@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { record, view } from './testData';
+import { record, view } from '@/lib/series/episodes/testData';
 import { SEASON_ONE, Wall } from './testWall';
 import { STILL_SIZES } from './tileParts';
 

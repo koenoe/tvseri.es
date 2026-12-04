@@ -1,8 +1,7 @@
 'use client';
 
+import type { SheetChip } from '@/lib/marking/history/chips';
 import type { EpisodeRef } from '@/lib/marking/types';
-
-import type { SheetChip } from './chips';
 import { runPreview } from './paint';
 import { useSheetUi } from './sheetUi';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ChipState, SheetChip } from './chips';
+import type { ChipState, SheetChip } from '@/lib/marking/history/chips';
 import { hitChip, runCommit, runDirection, runPreview, runSpan } from './paint';
 
 const chips = (...states: ChipState[]): SheetChip[] =>

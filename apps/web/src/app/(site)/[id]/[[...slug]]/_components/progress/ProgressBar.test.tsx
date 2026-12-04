@@ -13,8 +13,8 @@ vi.mock('../history/HistorySheetIsland', () => ({
   preloadHistorySheet: () => undefined,
 }));
 
+import { NO_RUNTIMES } from '@/lib/series/progress/progressLine';
 import ProgressBar from './ProgressBar';
-import { NO_RUNTIMES } from './progressLine';
 import { forgetLines, rememberedLine } from './rememberedLine';
 
 const SERIES = 7;

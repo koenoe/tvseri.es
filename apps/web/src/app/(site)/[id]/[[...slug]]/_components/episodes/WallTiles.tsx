@@ -11,13 +11,13 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import cn from '@/lib/cn';
 import { codeOf } from '@/lib/marking/progress';
 import type { WatchRecord } from '@/lib/marking/types';
-
+import { formatCountdown } from '@/lib/series/episodes/format';
+import type { EpisodeMark } from '@/lib/series/episodes/marks';
+import type { FocusLayout } from '@/lib/series/episodes/wall';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { useClock } from './clock';
 import EyePill from './EyePill';
 import styles from './focusWall.module.css';
-import { formatCountdown } from './format';
-import type { EpisodeMark } from './marks';
 import Still from './Still';
 import {
   FOCUS,
@@ -35,7 +35,6 @@ import {
   STILL_TILE,
   StillFade,
 } from './tileParts';
-import type { FocusLayout } from './wall';
 
 type TileProps = Readonly<{
   episode: ShowEpisode;

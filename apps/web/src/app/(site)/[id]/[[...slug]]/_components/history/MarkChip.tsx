@@ -3,7 +3,7 @@ import Icon from '@/components/ui/icon/Icon';
 import type { Glyph } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
 
-import type { ChipState } from './chips';
+import type { ChipState } from '@/lib/marking/history/chips';
 
 /**
  * The small chip look (overrides): one

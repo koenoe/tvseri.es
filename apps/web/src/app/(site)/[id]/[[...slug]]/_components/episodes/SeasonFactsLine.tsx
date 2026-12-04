@@ -17,7 +17,7 @@ import MetaRow from '@/components/ui/meta/MetaRow';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 
-import type { HeaderFacts } from './facts';
+import type { HeaderFacts } from '@/lib/series/episodes/facts';
 
 /** The facts' row: one line, wrapping whole on a phone (its ghost takes the same) */
 const FACTS_ROW = 'gap-3 max-md:flex-wrap max-md:gap-y-1 md:gap-4';

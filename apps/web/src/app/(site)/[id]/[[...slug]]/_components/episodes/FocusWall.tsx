@@ -7,12 +7,12 @@ import { flushSync } from 'react-dom';
 import ExpandButton from '@/components/ui/fold/ExpandButton';
 import { FOLD_PILL } from '@/components/ui/fold/foldPill';
 import cn from '@/lib/cn';
+import type { FocusLayout, WallSlot } from '@/lib/series/episodes/wall';
 import type { WallDispatch } from './EpisodesView';
 import { WALL_GRID, WATCHED_GRID } from './tileLayout';
 import { CompactTile, StackTile } from './WallCompact';
 import WallFold from './WallFold';
 import { EpisodeTile, FocusTile, UpcomingTile } from './WallTiles';
-import type { FocusLayout, WallSlot } from './wall';
 
 type Props = Readonly<{
   /** The viewer's mark completed the season here: the open part folds away */

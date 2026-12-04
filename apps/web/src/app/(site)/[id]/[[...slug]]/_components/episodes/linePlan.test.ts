@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { markEpisodes } from '@/lib/series/episodes/marks';
+import { record, season, view } from '@/lib/series/episodes/testData';
 import {
   directionOf,
   lineGeometry,
@@ -7,8 +9,6 @@ import {
   segmentStart,
   segmentTip,
 } from './linePlan';
-import { markEpisodes } from './marks';
-import { record, season, view } from './testData';
 
 const utc = { now: Date.UTC(2026, 10, 12, 12) };
 const JUL_2 = Date.UTC(2026, 6, 2, 20);

@@ -5,11 +5,10 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MarkingProvider from '@/lib/marking/MarkingProvider';
-
+import type { MarkedEpisode } from '@/lib/series/episodes/marks';
+import { record, season } from '@/lib/series/episodes/testData';
 import { ClockProvider } from './clock';
-import type { MarkedEpisode } from './marks';
 import SeasonLine from './SeasonLine';
-import { record, season } from './testData';
 
 // Watched on 20 Aug 2025 at 00:30 in London (BST): 19 Aug in UTC
 const WATCHED_AT = Date.UTC(2025, 7, 19, 23, 30);

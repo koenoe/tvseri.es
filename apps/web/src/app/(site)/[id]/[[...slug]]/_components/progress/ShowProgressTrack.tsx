@@ -10,8 +10,8 @@ import {
 } from '@/components/ui/progress/ProgressTrack';
 import cn from '@/lib/cn';
 
-import type { ProgressLine } from './progressLine';
-import { drawRuns, type RunState } from './progressMap';
+import type { ProgressLine } from '@/lib/series/progress/progressLine';
+import { drawRuns, type RunState } from '@/lib/series/progress/progressMap';
 import { SKIPPED_LOOK } from './skippedLook';
 import useTrackWidth from './useTrackWidth';
 

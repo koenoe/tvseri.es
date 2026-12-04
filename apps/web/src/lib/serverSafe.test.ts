@@ -1,0 +1,116 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+/**
+ * The series page's rules and wording, which route handlers (`/api/app/*`)
+ * compose into their answers as well as the pages. Each must import in a
+ * server context: no `'use client'` file, no React, Next, zustand or Motion,
+ * no component or stylesheet anywhere in what it imports at runtime. Type
+ * imports are erased, so they don't count.
+ */
+const MODULES = {
+  'components/remote/keys': () => import('@/components/remote/keys'),
+  'lib/marking/copy': () => import('@/lib/marking/copy'),
+  'lib/marking/history/chips': () => import('@/lib/marking/history/chips'),
+  'lib/marking/history/status': () => import('@/lib/marking/history/status'),
+  'lib/marking/recordStubText': () => import('@/lib/marking/recordStubText'),
+  'lib/marking/upTo': () => import('@/lib/marking/upTo'),
+  'lib/series/episodes/facts': () => import('@/lib/series/episodes/facts'),
+  'lib/series/episodes/format': () => import('@/lib/series/episodes/format'),
+  'lib/series/episodes/marks': () => import('@/lib/series/episodes/marks'),
+  'lib/series/episodes/wall': () => import('@/lib/series/episodes/wall'),
+  'lib/series/progress/progressLine': () =>
+    import('@/lib/series/progress/progressLine'),
+  'lib/series/progress/progressMap': () =>
+    import('@/lib/series/progress/progressMap'),
+} as const;
+
+const SRC = path.resolve(import.meta.dirname, '..');
+
+/** Packages that only run in the browser or in React's tree */
+const CLIENT_PACKAGE =
+  /^(?:react|react-dom|next|zustand|motion|client-only)(?:\/|$)/;
+
+/** Runtime imports and re-exports: `import type` / `export type` are left out */
+const VALUE_SPECIFIER =
+  /\b(?:import|export)\s+(?!type\s)(?:[^'";]*?\bfrom\s*)?['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]/g;
+
+const USE_CLIENT =
+  /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/;
+
+function resolveFile(from: string, specifier: string): string | null {
+  const base = specifier.startsWith('@/')
+    ? path.join(SRC, specifier.slice(2))
+    : specifier.startsWith('.')
+      ? path.join(path.dirname(from), specifier)
+      : null;
+  if (!base) {
+    return null;
+  }
+  const candidates = ['.ts', '.tsx', '/index.ts', '/index.tsx', ''].map(
+    (ext) => `${base}${ext}`,
+  );
+  return (
+    candidates.find((file) => /\.\w+$/.test(file) && existsSync(file)) ?? base
+  );
+}
+
+/** What in a module's runtime import graph a server can't load */
+function clientReasons(entry: string): ReadonlyArray<string> {
+  const reasons: string[] = [];
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) {
+      return;
+    }
+    seen.add(file);
+    const name = path.relative(SRC, file);
+    if (!/\.ts$/.test(file)) {
+      reasons.push(`${name}: not a plain .ts module`);
+      return;
+    }
+    const text = readFileSync(file, 'utf8');
+    if (USE_CLIENT.test(text)) {
+      reasons.push(`${name}: 'use client'`);
+    }
+    for (const [, from, dynamic] of text.matchAll(VALUE_SPECIFIER)) {
+      const specifier = from ?? dynamic ?? '';
+      if (CLIENT_PACKAGE.test(specifier)) {
+        reasons.push(`${name}: imports ${specifier}`);
+        continue;
+      }
+      const target = resolveFile(file, specifier);
+      if (target) {
+        visit(target);
+      }
+    }
+  };
+  visit(`${path.join(SRC, entry)}.ts`);
+  return reasons;
+}
+
+describe('clientReasons', () => {
+  // bulk.ts imports ./chain (next/navigation) and ./store (zustand) as a type only
+  const reasons = clientReasons('lib/marking/bulk');
+
+  it('finds a client import behind a relative import', () => {
+    expect(reasons).toContain('lib/marking/chain.ts: imports next/navigation');
+  });
+
+  it('skips type-only imports', () => {
+    expect(reasons.join('\n')).not.toContain('zustand');
+  });
+});
+
+describe.each(Object.entries(MODULES))('%s', (entry, load) => {
+  it('imports nothing client-only', () => {
+    expect(clientReasons(entry)).toEqual([]);
+  });
+
+  it('loads without a browser', async () => {
+    expect(typeof window).toBe('undefined');
+    await expect(load()).resolves.toBeTypeOf('object');
+  });
+});

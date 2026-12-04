@@ -103,6 +103,7 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /search': 'catalogue',
   'GET /search/series': 'catalogue',
   'GET /series/:id{[0-9]+}': 'catalogue',
+  'GET /series/:id{[0-9]+}/binge': 'catalogue',
   'GET /series/:id{[0-9]+}/content-rating': 'catalogue',
   'GET /series/:id{[0-9]+}/credits': 'catalogue',
   'GET /series/:id{[0-9]+}/images': 'catalogue',

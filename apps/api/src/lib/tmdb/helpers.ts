@@ -25,13 +25,13 @@ import {
   formatSeriesYears,
   generateTmdbImageUrl,
   hasAiredAt,
-  isPlaceholderSeason,
   regionName,
   toSlug,
   UNKNOWN_COLOR,
 } from '@tvseri.es/utils';
 
 import { airedBySeason } from '@/lib/seriesFacts/aired';
+import { isPlaceholderIn } from '@/lib/seriesFacts/placeholder';
 
 export const GLOBAL_GENRES_TO_IGNORE = [10763, 10767, 10766, 10762];
 
@@ -314,13 +314,29 @@ export function normalizeTvSeries(
     status,
   });
 
-  const seasons = regularSeasons.map((season) =>
-    toSeason(
-      season,
-      airedPerSeason[season.season_number] ?? 0,
-      firstEpisodes[season.season_number],
-    ),
+  // The one placeholder rule (`isPlaceholderIn`, as the facts read it),
+  // sent with each season so no client works it out again
+  const isPlaceholder = isPlaceholderIn(
+    {
+      nextEpisodeToAir: nextEpisodeToAir
+        ? {
+            airDate: nextEpisodeToAir.air_date ?? '',
+            seasonNumber: nextEpisodeToAir.season_number,
+          }
+        : null,
+    },
+    airedPerSeason,
   );
+  const seasons = regularSeasons.map((tmdbSeason) => {
+    const season = toSeason(
+      tmdbSeason,
+      airedPerSeason[tmdbSeason.season_number] ?? 0,
+      firstEpisodes[tmdbSeason.season_number],
+    );
+    return isPlaceholder(season)
+      ? { ...season, placeholder: true as const }
+      : season;
+  });
 
   // Specials: TMDB's last/next episode follow the regular seasons, so the
   // aired count is all of them once the first aired, or those before the
@@ -346,18 +362,10 @@ export function normalizeTvSeries(
 
   // TMDB's own counts include a season still to start: with the seasons
   // listed, both are counted from them by the one rule (`countedSeasons`)
-  const nextDatedSeason = nextEpisodeToAir?.air_date
-    ? nextEpisodeToAir.season_number
-    : null;
   const counted = seasons.map((season) => ({
     aired: season.numberOfAiredEpisodes,
     episodes: season.numberOfEpisodes,
-    placeholder: isPlaceholderSeason({
-      airDate: season.airDate,
-      aired: season.numberOfAiredEpisodes,
-      hasDatedEpisode: season.seasonNumber === nextDatedSeason,
-      seasonNumber: season.seasonNumber,
-    }),
+    placeholder: 'placeholder' in season,
     seasonNumber: season.seasonNumber,
     started: season.numberOfAiredEpisodes > 0 || season.hasAired,
   }));

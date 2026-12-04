@@ -1,4 +1,5 @@
 import {
+  type BingeDay,
   episodeCode,
   type SeriesFacts,
   type SeriesPrefs,
@@ -7,7 +8,6 @@ import {
 } from '@tvseri.es/schemas';
 import {
   type AllOut,
-  type BingeDay,
   DAY_MS,
   hasAiredAt,
   isOver,

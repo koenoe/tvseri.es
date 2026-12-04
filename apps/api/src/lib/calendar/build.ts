@@ -1,4 +1,5 @@
 import {
+  type BingeDay,
   type CalendarDay,
   type CalendarEpisode,
   type CalendarEpisodeKind,
@@ -6,11 +7,7 @@ import {
   episodeCode,
   type SeriesFacts,
 } from '@tvseri.es/schemas';
-import {
-  type BingeDay,
-  daysBetweenUtc,
-  hasEndedStatus,
-} from '@tvseri.es/utils';
+import { daysBetweenUtc, hasEndedStatus } from '@tvseri.es/utils';
 
 import { allOutDayOf } from '@/lib/bingeDay';
 import { episodeKindOf } from '@/lib/episodeKind';

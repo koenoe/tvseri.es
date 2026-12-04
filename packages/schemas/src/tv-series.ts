@@ -36,6 +36,11 @@ export const SeasonSchema = v.object({
   id: v.number(),
   numberOfAiredEpisodes: v.optional(v.number()),
   numberOfEpisodes: v.optional(v.number()),
+  /**
+   * TMDB holds the season's place, undated with nothing aired
+   * (`isPlaceholderSeason`): listed, counted in no total. Absent otherwise.
+   */
+  placeholder: v.optional(v.literal(true)),
   seasonNumber: v.number(),
   title: v.string(),
 });

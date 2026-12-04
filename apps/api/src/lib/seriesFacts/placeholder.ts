@@ -4,11 +4,18 @@ import { isPlaceholderSeason } from '@tvseri.es/utils';
 /**
  * Is a season of these facts a placeholder (`isPlaceholderSeason`), given
  * the aired count per season: TMDB's next episode to air is the one episode
- * date the facts carry beside the season's own.
+ * date the facts carry beside the season's own. The one copy of the rule:
+ * the series answer sends its result (`Season.placeholder`), so clients
+ * never work it out.
  */
 export const isPlaceholderIn =
   (
-    facts: Pick<SeriesFacts, 'nextEpisodeToAir'>,
+    facts: Readonly<{
+      nextEpisodeToAir: Pick<
+        NonNullable<SeriesFacts['nextEpisodeToAir']>,
+        'airDate' | 'seasonNumber'
+      > | null;
+    }>,
     aired: Readonly<Record<number, number>>,
   ) =>
   (season: Pick<SeriesFacts['seasons'][number], 'airDate' | 'seasonNumber'>) =>

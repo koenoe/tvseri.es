@@ -193,6 +193,27 @@ describe('normalizeTvSeries: the episode and season counts', () => {
     expect(series.seasons?.map((item) => item.seasonNumber)).toEqual([1, 2]);
   });
 
+  it('flags the placeholder season for every client, and no other', () => {
+    const series = normalizeTvSeries(deptQ());
+    expect(
+      series.seasons?.map(({ placeholder, seasonNumber }) => ({
+        placeholder,
+        seasonNumber,
+      })),
+    ).toEqual([
+      { placeholder: undefined, seasonNumber: 1 },
+      { placeholder: true, seasonNumber: 2 },
+    ]);
+  });
+
+  it('never flags an undated season whose next episode is dated', () => {
+    const series = normalizeTvSeries({
+      ...deptQ(),
+      next_episode_to_air: episode(2, 1, '2027-03-01'),
+    } as TmdbTvSeries);
+    expect(series.seasons?.[1]).not.toHaveProperty('placeholder');
+  });
+
   it('leaves a renewed season with a dated premiere out of both counts until it starts', () => {
     const series = normalizeTvSeries({
       ...deptQ({ air_date: '2027-03-01', episode_count: 8 }),

@@ -1,3 +1,4 @@
+export * from './binge';
 export * from './cache';
 export * from './calendar';
 export * from './circle-people';

@@ -1,4 +1,5 @@
 import type {
+  BingeDay,
   ComingUpItem,
   Overview,
   PausedItem,
@@ -8,7 +9,7 @@ import type {
   WaitingFor,
 } from '@tvseri.es/schemas';
 
-import { type BingeDay, isStopped } from '@tvseri.es/utils';
+import { isStopped } from '@tvseri.es/utils';
 
 import {
   allOutDayOf,

@@ -1,5 +1,6 @@
 import { vValidator } from '@hono/valibot-validator';
 import type {
+  AiringBinge,
   Rating,
   RomanizedTitles,
   SeriesDetails,
@@ -8,6 +9,7 @@ import type {
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as v from 'valibot';
+import { readAiringBinge } from '@/lib/bingeDay';
 import { fetchTvSeriesImageChoices, getShow } from '@/lib/catalogue';
 import { nextSeasonOutlook } from '@/lib/nextSeason';
 import { fetchSeasonRatings, fetchShowRating } from '@/lib/omdb';
@@ -114,6 +116,28 @@ app.get(
     return c.json(details);
   },
 );
+
+// The airing season a member can wait out and its binge day, for the
+// series page and the Remote: from the stored facts and the shared season
+// cache, so no TMDB call once both are stored (cards never ask)
+app.get('/:id{[0-9]+}/binge', vValidator('param', IdParamSchema), async (c) => {
+  const { id } = c.req.valid('param');
+  const { facts, failed } = await getSeriesFactsReport([id]);
+  // As /summaries: a null here would be cached as "no binge"
+  if (failed.has(id)) {
+    c.header('Cache-Control', 'no-store');
+    throw new HTTPException(503, { message: 'Try again shortly' });
+  }
+  const show = facts.get(id);
+
+  c.header('Cache-Control', cacheHeader('short'));
+
+  if (!show) {
+    return c.notFound();
+  }
+  const binge: AiringBinge | null = await readAiringBinge(show, Date.now());
+  return c.json(binge);
+});
 
 app.get(
   '/:id{[0-9]+}/season/:season{[0-9]+}',

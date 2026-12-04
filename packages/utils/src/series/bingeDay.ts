@@ -1,4 +1,4 @@
-import type { Episode } from '@tvseri.es/schemas';
+import type { BingeDay, Episode } from '@tvseri.es/schemas';
 
 import { daysBetweenUtc } from '../time/utc';
 import { endsSeason } from './aired';
@@ -9,17 +9,6 @@ type SeasonEpisode = Readonly<{
   airDate: string;
   episodeNumber: number;
   episodeType?: Episode['episodeType'];
-}>;
-
-/**
- * A binge day: the season's size and the day all of it is out (null: not
- * dated yet); `parts` when it comes out in a few drops of several episodes
- * each ("In 3 parts")
- */
-export type BingeDay = Readonly<{
-  count: number;
-  date: string | null;
-  parts?: number;
 }>;
 
 /** Longer seasons (soaps, long anime): "all out" means nothing there */

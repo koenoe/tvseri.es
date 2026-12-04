@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from './db';
-import { onGet, onTmdb, requestedUrls } from './fakeHttp';
+import { onGet, onTmdb, requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 
@@ -569,5 +569,130 @@ describe('next season', () => {
 
     expect(await nextSeasonOf(31)).toBeUndefined();
     expect(await nextSeasonOf(32)).toBeUndefined();
+  });
+});
+
+describe('airing binge', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+  });
+
+  const episode = (episodeNumber: number, airDate: string) => ({
+    air_date: airDate,
+    episode_number: episodeNumber,
+    id: episodeNumber,
+    name: 'E',
+    season_number: 1,
+  });
+
+  /** Tulsa King S4's shape: ten weekly from Fri Oct 16, 2026, seven out */
+  const airing = (id: number) =>
+    fakeShow({
+      extra: {
+        last_episode_to_air: episode(7, '2026-11-27'),
+        next_episode_to_air: episode(8, '2026-12-04'),
+      },
+      id,
+      seasons: [{ airDate: '2026-10-16', episodes: 10, finale: true }],
+      status: 'Returning Series',
+    });
+
+  const bingeOf = async (id: number) =>
+    (await request(`/series/${id}/binge`)).json();
+
+  /** TMDB's details calls (`/3/tv/:id`, appended seasons included) */
+  const detailsCalls = () =>
+    requestedUrls().filter((url) => /^\/3\/tv\/\d+$/.test(url.pathname));
+  const seasonCalls = () =>
+    requestedUrls().filter((url) => url.pathname.includes('/season/'));
+
+  it('is the airing season a member can wait out, with the day all of it is out', async () => {
+    airing(6300);
+    expect(await bingeOf(6300)).toEqual({
+      count: 10,
+      date: '2026-12-18',
+      season: 1,
+    });
+  });
+
+  it('makes no TMDB call once the facts and the season are stored', async () => {
+    airing(6301);
+    resetRequests();
+    await bingeOf(6301);
+    // cold: the facts' one details call and the one season
+    expect(detailsCalls()).toHaveLength(1);
+    expect(seasonCalls().map((url) => url.pathname)).toEqual([
+      '/3/tv/6301/season/1',
+    ]);
+    resetRequests();
+    expect(await bingeOf(6301)).toEqual({
+      count: 10,
+      date: '2026-12-18',
+      season: 1,
+    });
+    expect(requestedUrls()).toEqual([]);
+  });
+
+  it('costs one details call of its own only while the facts are cold', async () => {
+    // The series answer has no stored copy: each CDN miss of it is a call.
+    // The binge reads the stored facts the calendar and Library share.
+    airing(6305);
+    resetRequests();
+    await request('/series/6305');
+    await bingeOf(6305);
+    expect(detailsCalls()).toHaveLength(2);
+
+    resetRequests();
+    await request('/series/6305');
+    await bingeOf(6305);
+    expect(detailsCalls()).toHaveLength(1);
+    expect(seasonCalls()).toEqual([]);
+  });
+
+  it('is not in the series answer: a card’s read stays one TMDB call', async () => {
+    airing(6306);
+    resetRequests();
+    const body = (await (await request('/series/6306')).json()) as Record<
+      string,
+      unknown
+    >;
+    expect(body).not.toHaveProperty('airingBinge');
+    expect(requestedUrls().map((url) => url.pathname)).toEqual(['/3/tv/6306']);
+  });
+
+  it('is null when the season read fails cold', async () => {
+    airing(6304);
+    onTmdb('/tv/6304/season/1', { status_message: 'boom' }, { status: 500 });
+    const response = await request('/series/6304/binge');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toBeNull();
+  });
+
+  it('is a retryable 503, never cached, when TMDB fails with no facts stored', async () => {
+    onTmdb('/tv/6307', { status_message: 'boom' }, { status: 500 });
+    const response = await request('/series/6307/binge');
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('is null for a show that is over, without reading a season', async () => {
+    fakeShow({
+      id: 6302,
+      seasons: [{ airDate: '2020-01-01', episodes: 8 }],
+      status: 'Ended',
+    });
+    resetRequests();
+    expect(await bingeOf(6302)).toBeNull();
+    expect(seasonCalls()).toEqual([]);
+  });
+
+  it('is null once the airing season is all out', async () => {
+    fakeShow({
+      id: 6303,
+      seasons: [{ airDate: '2026-09-25', episodes: 10, finale: true }],
+      status: 'Returning Series',
+    });
+    expect(await bingeOf(6303)).toBeNull();
   });
 });

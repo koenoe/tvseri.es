@@ -1,3 +1,5 @@
+// Until the web takes it from @tvseri.es/schemas (the web half of this change)
+export type { BingeDay } from '@tvseri.es/schemas';
 export { createAuthServerFetch } from './authServerFetch';
 export { authRefreshPartition, authSubject } from './authStorage';
 export * from './buildImageUrl';
@@ -81,7 +83,8 @@ export {
   hasAiredAt,
   previousSeasonCount,
 } from './series/aired';
-export { type BingeDay, bingeDayOf } from './series/bingeDay';
+export { airingBingeOf, airingSeasonOf } from './series/airingBinge';
+export { bingeDayOf } from './series/bingeDay';
 export {
   episodeNumbersOf,
   firstEpisodeNumbers,

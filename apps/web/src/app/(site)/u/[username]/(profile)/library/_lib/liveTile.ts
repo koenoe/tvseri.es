@@ -12,10 +12,13 @@ import {
 } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
-import { progressPercent, type TileView } from '@/lib/profile/tileView';
+import {
+  progressPercent,
+  type TileView,
+  watchingText,
+} from '@/lib/profile/tileView';
 import { knownBinge } from '@/lib/series/airingBingeClient';
 import { type AiringBinge, waitingIn } from '@/lib/series/binge';
-import { libraryWaiting } from '@/lib/series/bingeCopy';
 import { subscribeCachedJson } from '@/lib/series/useCachedJson';
 
 /**
@@ -35,7 +38,7 @@ const waitsNow = (
 /**
  * A Watching tile as the marking store has the show once the Remote seeded
  * it (pure): the next code, what is left (or Waiting, B in this tab), the
- * progress line. `airing` keeps the server's "new · airing" wording.
+ * progress line, worded by `watchingText` as the server's tile is.
  */
 export function liveWatchingTile(
   tile: TileView,
@@ -45,17 +48,15 @@ export function liveWatchingTile(
   const progress = seriesProgress(view);
   const next = nextEpisode(view);
   const total = episodeTotalOf(view);
-  const airing =
-    tile.airing === true || (tile.meta[0]?.text.endsWith('airing') ?? false);
   // What is left: aired, neither watched nor skipped (the server's toWatch)
   const waits = waitsNow(tile, view, binge);
-  const text = waits
-    ? libraryWaiting(binge?.date ?? tile.waiting?.date ?? null)
-    : progress.left === 0
-      ? 'Up to date'
-      : airing
-        ? `${progress.left} new · airing`
-        : `${progress.left} to go`;
+  const text = watchingText({
+    airing: tile.airing === true,
+    toWatch: progress.left,
+    ...(waits && {
+      waiting: { date: binge?.date ?? tile.waiting?.date ?? null },
+    }),
+  });
   return {
     ...tile,
     // Waiting, the next episode isn't asked for: the wait takes its place

@@ -1,6 +1,7 @@
 import {
   type LibraryItem,
   type LibraryOn,
+  type LibraryProgress,
   type LibraryShelf,
   parseEpisodeCode,
   seasonCode,
@@ -90,10 +91,15 @@ function sizeFacts(item: LibraryItem): ReadonlyArray<TileFact> {
 
 /**
  * Watching: "5 to go", "1 new · airing", "Up to date"; a season waited for
- * in full says when it is all out instead ("Waiting · Dec 18")
+ * in full says when it is all out instead ("Waiting · Dec 18"). The one
+ * rule: the server's tile and the live tile (`liveTile.ts`) both say it.
  */
-function toGo(item: LibraryItem): string {
-  const { progress } = item;
+export function watchingText(
+  progress:
+    | Readonly<Pick<LibraryProgress, 'airing' | 'toWatch' | 'waiting'>>
+    | null
+    | undefined,
+): string {
   if (progress?.waiting) {
     return libraryWaiting(progress.waiting.date);
   }
@@ -188,7 +194,7 @@ function metaOf(
 ): ReadonlyArray<TileFact> {
   switch (shelf) {
     case 'watching':
-      return [{ kind: 'plain', text: toGo(item) }];
+      return [{ kind: 'plain', text: watchingText(item.progress) }];
     case 'watchlist':
       return sizeFacts(item);
     case 'finished':

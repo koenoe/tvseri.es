@@ -1,7 +1,7 @@
 import type { LibraryItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { toTileView } from './tileView';
+import { toTileView, watchingText } from './tileView';
 
 const NOW = Date.UTC(2026, 10, 13);
 const THIS_YEAR = Date.UTC(2026, 2, 15);
@@ -286,5 +286,24 @@ describe('toTileView on the other shelves', () => {
     const view = toTileView(item({ facts: null }), 'finished', NOW);
     expect(view.hasAired).toBe(true);
     expect(view.historySeason).toBe(1);
+  });
+});
+
+describe('watchingText: the one Watching line, server tile and live tile', () => {
+  it('says what is left, airing, up to date or waiting', () => {
+    expect(watchingText({ airing: false, toWatch: 5 })).toBe('5 to go');
+    expect(watchingText({ airing: true, toWatch: 1 })).toBe('1 new · airing');
+    expect(watchingText({ airing: true, toWatch: 0 })).toBe('Up to date');
+    expect(watchingText(null)).toBe('Up to date');
+    expect(
+      watchingText({
+        airing: true,
+        toWatch: 3,
+        waiting: { date: '2026-12-18' },
+      }),
+    ).toBe('Waiting · Dec 18');
+    expect(
+      watchingText({ airing: false, toWatch: 0, waiting: { date: null } }),
+    ).toBe('Waiting');
   });
 });

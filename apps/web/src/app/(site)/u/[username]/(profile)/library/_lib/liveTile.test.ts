@@ -89,12 +89,24 @@ describe('liveWatchingTile', () => {
   });
 
   it('keeps the airing wording', () => {
-    const airing = {
+    const airing: TileView = {
       ...TILE,
-      meta: [{ kind: 'plain', text: '3 new · airing' }] as const,
+      airing: true,
+      meta: [{ kind: 'plain', text: '3 new · airing' }],
     };
     expect(liveWatchingTile(airing, view(['S01E01'])).meta[0]?.text).toBe(
       '3 new · airing',
+    );
+  });
+
+  it('reads airing from the tile’s flag, never from its text', () => {
+    // `toTileView` sets `airing` wherever it writes "new · airing"
+    const unflagged: TileView = {
+      ...TILE,
+      meta: [{ kind: 'plain', text: '3 new · airing' }],
+    };
+    expect(liveWatchingTile(unflagged, view(['S01E01'])).meta[0]?.text).toBe(
+      '3 to go',
     );
   });
 });

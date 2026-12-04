@@ -10,7 +10,7 @@ import { routeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { SourceLogo } from '@/components/ui/source/SourceTag';
 import cn from '@/lib/cn';
-import type { CameFrom } from '@/lib/profile/cameFrom';
+import { type CameFrom, EVERYTHING } from '@/lib/profile/cameFrom';
 
 import { historyHref } from '../_lib/historyHref';
 import { useDiaryJump } from '../_lib/useDiaryJump';
@@ -111,7 +111,7 @@ export default function CameFromList({
           count={list.everything}
           href={everything}
           icon={EVERYTHING_ICON}
-          label="Everything"
+          label={EVERYTHING}
           name={list.everythingName}
           on={from === null}
           onPick={pick}

@@ -17,7 +17,7 @@ import Icon from '@/components/ui/icon/Icon';
 import { SourceLogo } from '@/components/ui/source/SourceTag';
 import cn from '@/lib/cn';
 import useOwnSearchParams from '@/lib/navigation/useOwnSearchParams';
-import { type CameFrom, parseFrom } from '@/lib/profile/cameFrom';
+import { type CameFrom, EVERYTHING, parseFrom } from '@/lib/profile/cameFrom';
 import { sourceLabel } from '@/lib/watchSource/look';
 
 import { historyHref } from '../_lib/historyHref';
@@ -62,7 +62,7 @@ export default function CameFromFold({
   const jump = useDiaryJump();
 
   const picked = from ? list.rows.find((row) => row.source === from) : null;
-  const label = picked ? picked.label : from ? sourceLabel(from) : 'Everything';
+  const label = picked ? picked.label : from ? sourceLabel(from) : EVERYTHING;
   const count = picked ? picked.count : from ? null : list.everything;
   const shutPicked = from !== null && !open;
   const rowClasses = cn(CAME_FROM_ROW, shutPicked ? ROW_PICKED : ROW_PLAIN);

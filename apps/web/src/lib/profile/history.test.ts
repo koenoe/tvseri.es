@@ -347,6 +347,25 @@ describe('History by source (`?from=`, Came from)', () => {
     expect(shown.from).toBe('plex');
     expect(shown.total).toEqual({ count: 7, noun: 'episodes' });
     expect(shown.list?.everything).toBe(13);
+    expect((await loadCameFrom(READ, 'here')).total).toEqual({
+      count: 5,
+      noun: 'episodes',
+    });
+  });
+
+  it('says one episode in the singular, and none in the plural', async () => {
+    getSources.mockResolvedValue({
+      sources: { csv: 0, here: 5, plex: 1 },
+      unknown: 0,
+    });
+    expect((await loadCameFrom(READ, 'plex')).total).toEqual({
+      count: 1,
+      noun: 'episode',
+    });
+    expect((await loadCameFrom(READ, 'csv')).total).toEqual({
+      count: 0,
+      noun: 'episodes',
+    });
   });
 
   it('an API from before sources (404 on the counts) drops the filter and the list', async () => {

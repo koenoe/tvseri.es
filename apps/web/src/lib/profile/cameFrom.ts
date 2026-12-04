@@ -36,6 +36,9 @@ export type CameFrom = Readonly<{
   caption: string | null;
 }>;
 
+/** The row above the sources: every episode, whatever its source */
+export const EVERYTHING = 'Everything';
+
 const countName = (label: string, count: number) =>
   `${label}, ${plural(count, 'episode')}`;
 
@@ -43,7 +46,7 @@ const countName = (label: string, count: number) =>
 export function cameFrom(counts: WatchSourceCounts): CameFrom | null {
   const rows = WATCH_SOURCES.flatMap((source) => {
     const count = counts.sources[source] ?? 0;
-    if (count === 0) {
+    if (count <= 0) {
       return [];
     }
     const label = sourceLabel(source);
@@ -57,7 +60,7 @@ export function cameFrom(counts: WatchSourceCounts): CameFrom | null {
   return {
     caption: unknownLine(counts.unknown),
     everything,
-    everythingName: countName('Everything', everything),
+    everythingName: countName(EVERYTHING, everything),
     rows,
     unknown: counts.unknown,
   };

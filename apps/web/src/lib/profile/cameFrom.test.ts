@@ -64,6 +64,13 @@ describe('cameFrom: the Came from list (HS Final 3)', () => {
     ]);
   });
 
+  it('leaves out a source whose count drifted below zero', () => {
+    const list = cameFrom(counts({ csv: -2, here: 3, plex: 4 }));
+    expect(list?.rows.map((row) => row.source)).toEqual(['plex', 'here']);
+    expect(list?.everything).toBe(7);
+    expect(cameFrom(counts({ csv: -2, here: 3 }))).toBeNull();
+  });
+
   it('is hidden with fewer than two sources: a hand-only owner never sees it', () => {
     expect(cameFrom(counts({ here: 40 }, 300))).toBeNull();
     expect(cameFrom(counts({}, 12))).toBeNull();

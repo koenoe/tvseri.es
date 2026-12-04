@@ -70,4 +70,21 @@ describe('aggregateProviders', () => {
       'Prime Video': false,
     });
   });
+
+  it('carries the provider id its plays were stored with, so a store tells from a service', async () => {
+    const stats = await aggregateProviders([
+      // Stored before the id: the name alone
+      item(1, 'Severance', 'Apple TV'),
+      { ...item(2, 'Slow Horses', 'Apple TV'), watchProviderId: 350 },
+      { ...item(3, 'Dune', 'Apple TV Store'), watchProviderId: 2 },
+      item(4, 'Dark', 'Netflix'),
+    ]);
+
+    expect(Object.fromEntries(stats.map(({ id, name }) => [name, id]))).toEqual(
+      { 'Apple TV': 350, 'Apple TV Store': 2, Netflix: undefined },
+    );
+    expect(stats.find((row) => row.name === 'Netflix')).not.toHaveProperty(
+      'id',
+    );
+  });
 });

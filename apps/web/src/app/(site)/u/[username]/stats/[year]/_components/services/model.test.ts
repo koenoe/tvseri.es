@@ -1,29 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  buildServices,
-  isStoreProvider,
-  type ProviderInput,
-  seriesLine,
-} from './model';
+import { buildServices, type ProviderInput, seriesLine } from './model';
 
 const names = (...titles: string[]) =>
   titles.map((title, id) => ({ id, title }));
-
-describe('isStoreProvider', () => {
-  it('knows the stores where a show is bought', () => {
-    expect(isStoreProvider('Apple TV')).toBe(true);
-    expect(isStoreProvider('Google Play Movies')).toBe(true);
-    expect(isStoreProvider('Amazon Video')).toBe(true);
-    expect(isStoreProvider('Microsoft Store')).toBe(true);
-  });
-  it('does not mistake a subscription for one', () => {
-    expect(isStoreProvider('Apple TV+')).toBe(false);
-    expect(isStoreProvider('Apple TV Plus')).toBe(false);
-    expect(isStoreProvider('Prime Video')).toBe(false);
-    expect(isStoreProvider('Netflix')).toBe(false);
-  });
-});
 
 describe('seriesLine', () => {
   it('lists up to three names and says how many more', () => {
@@ -70,7 +50,7 @@ describe('buildServices', () => {
         synced: true,
       }),
       provider('BBC iPlayer', 6, { synced: true }),
-      provider('Apple TV', 2),
+      provider('Apple TV', 2, { id: 2 }),
     ],
     listed,
     2025,
@@ -117,6 +97,15 @@ describe('buildServices', () => {
       null,
       'Bought, not streamed',
     ]);
+  });
+
+  it('reads Apple TV the service as streamed, cached with or without its id', () => {
+    const series = [{ id: 1, title: 'Severance' }];
+    const line = (extra: Partial<ProviderInput>) =>
+      buildServices([provider('Apple TV', 31, { series, ...extra })], [], 2026)
+        .used[0]?.line;
+    expect(line({ id: 350 })).toBe('Severance and 30 more');
+    expect(line({})).toBe('Severance and 30 more');
   });
 
   it('labels counts as shows', () => {

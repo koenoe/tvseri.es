@@ -76,6 +76,7 @@ const storedRow = (
   title: 'Show',
   userId: USER_ID,
   watchedAt: WATCHED_AT,
+  watchProviderId: null,
   watchProviderLogoPath: null,
   watchProviderName: null,
   ...extra,
@@ -153,6 +154,7 @@ describe('a viewer marks episodes (POST /watched/batch)', () => {
     expect(response.status).toBe(201);
     const netflix = {
       source: 'here',
+      watchProviderId: 8,
       watchProviderLogoPath: '/n.jpg',
       watchProviderName: 'Netflix',
     };
@@ -365,6 +367,7 @@ describe('a viewer marks a season', () => {
       title: `Show ${show}`,
       userId: USER_ID,
       watchedAt: WATCHED_AT,
+      watchProviderId: 8,
       watchProviderLogoPath: '/n.jpg',
       watchProviderName: 'Netflix',
     };
@@ -661,6 +664,7 @@ describe('a picked sync entry (POST /me/connections/:service/unresolved/resolve)
       storedRow(show, 1, 1, {
         importId: expect.stringMatching(/^netflix-sync:/),
         source: 'netflix-sync',
+        watchProviderId: 8,
         watchProviderLogoPath: row?.watchProviderLogoPath,
         watchProviderName: 'Netflix',
       }),
@@ -732,6 +736,7 @@ describe('a Plex scrobble (the scrobble Lambda)', () => {
         title: `Show ${show}`,
         userId: USER_ID,
         watchedAt: WATCHED_AT,
+        watchProviderId: 0,
         watchProviderLogoPath: expect.any(String),
         watchProviderName: 'Plex',
       },

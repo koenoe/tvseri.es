@@ -109,11 +109,13 @@ const provider = (
   name: string,
   count: number,
   titles: ReadonlyArray<string>,
+  id?: number,
 ): ProviderWithSeries => {
   const [file, defaultColor] = PROVIDER_FILES[name] ?? ['', '#777777'];
   return {
     count,
     defaultColor,
+    ...(id !== undefined && { id }),
     logo: file ? imgUrl(file) : null,
     name,
     series: titles.map((title) => ({
@@ -131,7 +133,8 @@ export const providers = (year: number): ProviderWithSeries[] => {
         provider('Netflix', 30, ['Adolescence', 'Dept. Q', 'Black Rabbit']),
         provider('BBC iPlayer', 6, ['The Traitors', 'The Celebrity Traitors']),
         provider('Apple TV+', 4, ['The Studio', 'The Morning Show']),
-        provider('Apple TV', 2, []),
+        // TMDB's store (2), named "Apple TV" before Apple's rename
+        provider('Apple TV', 2, [], 2),
         provider('Prime Video', 1, ['The Terminal List: Dark Wolf']),
       ];
     case 2024:

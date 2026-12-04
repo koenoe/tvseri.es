@@ -21,13 +21,30 @@ const STORES = new Set([
   192, // YouTube (rent and buy; YouTube Premium is 188)
 ]);
 
-/** "Apple TV Store", "Sky Store", "Microsoft Store"… and JustWatch's own channels */
-const NOT_A_SERVICE = /(?:\bstore$|^justwatch\b)/i;
+/**
+ * Stores by name, for the ones whose ids vary per region and for answers
+ * that carry no id: "Apple TV Store", "Sky Store", "Google Play Movies",
+ * "Amazon Video". Never "Apple TV" alone: since Apple's rename that is the
+ * streaming service (350), and the store is "Apple TV Store" (2).
+ */
+const STORE_NAME = /\bstore\b|^google play\b|^amazon video$/i;
+
+/** JustWatch's own channels: they only gather other services */
+const AGGREGATOR = /^justwatch\b/i;
+
+/**
+ * A store where a show is bought or rented, not streamed: by its TMDB id
+ * when there is one, else by name.
+ */
+export const isStore = (
+  provider: Readonly<{ id?: number; name: string }>,
+): boolean =>
+  (provider.id !== undefined && STORES.has(provider.id)) ||
+  STORE_NAME.test(provider.name.trim());
 
 const isStreamingService = (
   provider: Pick<WatchProvider, 'id' | 'name'>,
-): boolean =>
-  !STORES.has(provider.id) && !NOT_A_SERVICE.test(provider.name.trim());
+): boolean => !isStore(provider) && !AGGREGATOR.test(provider.name.trim());
 
 /** A region's providers that are services (`isStreamingService`), in order */
 export const streamingServices = <T extends Pick<WatchProvider, 'id' | 'name'>>(

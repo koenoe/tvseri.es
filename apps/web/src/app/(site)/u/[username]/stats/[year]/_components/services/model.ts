@@ -1,6 +1,7 @@
 import type { StatsProviderItem } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 import { fitNames, withMore } from '@/lib/text/fitNames';
+import { isStore } from '@/lib/watchProviders/streamingServices';
 
 export type ProviderInput = StatsProviderItem;
 
@@ -46,21 +47,6 @@ export type Services = Readonly<{
 }>;
 
 const normal = (name: string) => name.trim().toLowerCase();
-
-/**
- * A store where a show is bought or rented, not streamed: exactly "Apple TV"
- * (not "Apple TV+"), or a name containing "Store", "Google Play" or "Amazon
- * Video".
- */
-export function isStoreProvider(name: string): boolean {
-  const lower = normal(name);
-  return (
-    lower === 'apple tv' ||
-    lower.includes('store') ||
-    lower.includes('google play') ||
-    lower.includes('amazon video')
-  );
-}
 
 /** The desktop column the line sits in (230px) */
 const SERIES_LINE_PX = 230;
@@ -114,7 +100,7 @@ export function buildServices(
     return {
       bar: percent(provider.count / top),
       key: provider.name,
-      line: isStoreProvider(provider.name)
+      line: isStore(provider)
         ? 'Bought, not streamed'
         : seriesLine(provider.series, provider.count),
       logo: provider.logo,

@@ -23,6 +23,7 @@ const STATS_ATTRIBUTES = [
   'source',
   'title',
   'watchedAt',
+  'watchProviderId',
   'watchProviderLogoPath',
   'watchProviderName',
 ] as const satisfies ReadonlyArray<keyof WatchedItem>;

@@ -24,7 +24,7 @@ type ProviderItem = Readonly<
     WatchedItem,
     'seriesId' | 'title' | 'watchProviderLogoPath' | 'watchProviderName'
   > &
-    Partial<Pick<WatchedItem, 'importId' | 'source'>>
+    Partial<Pick<WatchedItem, 'importId' | 'source' | 'watchProviderId'>>
 >;
 
 /** A play a sync or Plex brought, not one marked here or imported */
@@ -39,6 +39,8 @@ const PROVIDER_SERIES_NAMED = 3;
 type ProviderEntry = {
   /** Episodes per series, in the order first seen */
   episodes: Map<number, { count: number; title: string }>;
+  /** TMDB's id from the plays stored with one (older plays have none) */
+  id?: number | null;
   logoPath?: string | null;
   synced: boolean;
 };
@@ -80,11 +82,12 @@ export const aggregateProviders = async (
   const providerMap = new Map<string, ProviderEntry>();
   for (const item of items) {
     if (!item.watchProviderName) continue;
-    const entry = providerMap.get(item.watchProviderName) ?? {
+    const entry: ProviderEntry = providerMap.get(item.watchProviderName) ?? {
       episodes: new Map(),
       logoPath: item.watchProviderLogoPath,
       synced: false,
     };
+    entry.id ??= item.watchProviderId;
     entry.logoPath ||= item.watchProviderLogoPath;
     entry.synced ||= cameSynced(item);
     const series = entry.episodes.get(item.seriesId);
@@ -109,7 +112,7 @@ export const aggregateProviders = async (
         })
       : new Map<string, string>();
 
-  const stats = entries.map(([name, { episodes, logoPath, synced }]) => {
+  const stats = entries.map(([name, { episodes, id, logoPath, synced }]) => {
     const defaultColor =
       getPredefinedColor(name) ||
       (logoPath ? detectedColors.get(logoPath) : undefined);
@@ -117,6 +120,7 @@ export const aggregateProviders = async (
     return {
       count: episodes.size,
       defaultColor: defaultColor || UNKNOWN_COLOR,
+      ...(id != null && { id }),
       logo: logoPath ? buildLogoImageUrl(logoPath) : null,
       name,
       series: topSeries(episodes),

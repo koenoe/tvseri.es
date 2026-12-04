@@ -86,6 +86,11 @@ export const WatchedItemSchema = v.object({
   title: v.string(),
   userId: v.string(),
   watchedAt: v.number(),
+  /**
+   * TMDB's id of the provider, stored since the "Apple TV" rename made a
+   * store and a service share a name (Stats' "Bought, not streamed")
+   */
+  watchProviderId: v.optional(v.nullable(v.number())),
   watchProviderLogoImage: v.optional(v.nullable(v.string())),
   watchProviderLogoPath: v.optional(v.nullable(v.string())),
   watchProviderName: v.optional(v.nullable(v.string())),

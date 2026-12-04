@@ -121,6 +121,7 @@ const createWatchedItem = ({
   title: tvSeries.title,
   userId,
   watchedAt,
+  watchProviderId: watchProvider?.id ?? null,
   watchProviderLogoPath: watchProvider?.logoPath ?? null,
   watchProviderName: watchProvider?.name ?? null,
 });

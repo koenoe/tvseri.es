@@ -91,6 +91,12 @@ export type StatsGenreItem = Readonly<
 export const StatsProviderItemSchema = v.object({
   count: v.number(),
   defaultColor: v.string(),
+  /**
+   * TMDB's watch-provider id, which tells a store from a service of the same
+   * name ("Apple TV": the store was 2, the service is 350). Optional: absent
+   * from answers cached before it and for plays stored without one.
+   */
+  id: v.optional(v.number()),
   logo: v.nullable(v.string()),
   name: v.string(),
   /**

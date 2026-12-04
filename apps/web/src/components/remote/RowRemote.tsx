@@ -9,7 +9,7 @@ import type { SeasonSectionProps } from './SeasonSection';
 /**
  * The ⋯ on an in-progress show's row or card (the profile's Up next and
  * lanes, Home's Continue watching): the tile Remote (N mark next, E edit
- * watch history, H hide from in progress), loaded on first intent.
+ * watch history, Q stopped watching), loaded on first intent.
  */
 export default function RowRemote({
   binge,

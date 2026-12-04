@@ -3,13 +3,13 @@ import type { ActionError } from '@/lib/actions/result';
 import { OUTDATED_MESSAGE } from '@/lib/actions/saveFailed';
 import {
   ERROR_MESSAGE,
-  markedMessage,
+  markedToastTitle,
+  offersReleaseDates,
   runMessage,
   USE_RELEASE_DATES,
 } from './copy';
-import { codeOf } from './progress';
 import type { EpisodeCode, SeriesBase } from './types';
-import { type WhenChoice, whenLabel } from './when';
+import type { WhenChoice } from './when';
 
 /** The toast side of the marking commands: what each toast says and offers. */
 
@@ -134,11 +134,6 @@ export const runToast = (
   undo: ToastAction,
 ): ToastInput => ({ action: undo, icon: 'eye', title: runMessage(refs) });
 
-const skippedAmong = (series: SeriesBase, refs: ReadonlyArray<EpisodeRef>) => {
-  const skipped = new Set(series.skipped);
-  return refs.filter((ref) => skipped.has(codeOf(ref))).length;
-};
-
 /**
  * The toast for a mark of `refs` with `choice`, with Undo and, for a bulk
  * Just-now / no-date mark given `useReleaseDates`, "Use release dates"
@@ -159,12 +154,9 @@ export function markToast(
     extra?: Readonly<{ label: string; onClick: () => void }>;
   }>,
 ): ToastInput {
-  const bulk = input.refs.length > 1 || !/^S\d+E\d+( |$)/.test(input.what);
-  const releaseDates =
-    input.refs.length > 1 &&
-    (input.choice.kind === 'now' || input.choice.kind === 'unknown')
-      ? input.useReleaseDates
-      : undefined;
+  const releaseDates = offersReleaseDates(input.refs, input.choice)
+    ? input.useReleaseDates
+    : undefined;
   return {
     action: input.undo,
     icon: 'eye',
@@ -173,12 +165,14 @@ export function markToast(
       (releaseDates
         ? { label: USE_RELEASE_DATES, onClick: releaseDates }
         : undefined),
-    title: markedMessage({
-      bulk,
-      skipped: skippedAmong(input.prior, input.refs),
+    title: markedToastTitle({
+      choice: input.choice,
+      now: input.now,
+      refs: input.refs,
+      skipped: input.prior.skipped,
+      timeZone: input.timeZone,
       unmarked: input.unmarked,
       what: input.what,
-      when: whenLabel(input.choice, input.now, input.timeZone),
     }),
   };
 }

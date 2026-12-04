@@ -1,6 +1,13 @@
-import { compareEpisodes, episodeCode, shortCode } from '@tvseri.es/schemas';
+import {
+  type BulkLibraryOp,
+  compareEpisodes,
+  episodeCode,
+  shortCode,
+} from '@tvseri.es/schemas';
 
-import type { EpisodeRef } from './types';
+import { codeOf } from './progress';
+import type { EpisodeCode, EpisodeRef } from './types';
+import { type WhenChoice, whenLabel } from './when';
 
 /** The marking toast vocabulary: one line, "Marked Season 2 · Just now". */
 
@@ -66,6 +73,39 @@ export function markedMessage(
     : '';
   return `Marked ${input.what} · ${input.when}${skipped}${unmarked}`;
 }
+
+/**
+ * A mark's toast title. A bulk mark (several episodes, or a scope named by
+ * more than one code: "Season 1") counts the skipped episodes it took in.
+ */
+export function markedToastTitle(
+  input: Readonly<{
+    refs: ReadonlyArray<EpisodeRef>;
+    what: string;
+    choice: WhenChoice;
+    now: number;
+    /** The viewer's IANA zone: a picked day is named as their day */
+    timeZone: string;
+    /** The series' skipped episodes before the mark */
+    skipped: ReadonlyArray<EpisodeCode>;
+    unmarked?: ReadonlyArray<EpisodeRef>;
+  }>,
+): string {
+  const skipped = new Set(input.skipped);
+  return markedMessage({
+    bulk: input.refs.length > 1 || !/^S\d+E\d+( |$)/.test(input.what),
+    skipped: input.refs.filter((ref) => skipped.has(codeOf(ref))).length,
+    unmarked: input.unmarked,
+    what: input.what,
+    when: whenLabel(input.choice, input.now, input.timeZone),
+  });
+}
+
+/** Whether a mark's toast offers "Use release dates": a bulk Just-now / no-date mark */
+export const offersReleaseDates = (
+  refs: ReadonlyArray<EpisodeRef>,
+  choice: WhenChoice,
+) => refs.length > 1 && (choice.kind === 'now' || choice.kind === 'unknown');
 
 /** "Marked S03E05–S03E07 · Just now": merged Just-now marks and mark runs. */
 export const runMessage = (refs: ReadonlyArray<EpisodeRef>) =>
@@ -153,3 +193,42 @@ export const notThisShowMessage = (
 /** Wrong series with no title of the service known for the show */
 export const noTitleToRememberMessage = (service: string) =>
   `${service} has no title to remember for this series`;
+
+const series = (count: number) => `${count} series`;
+
+/** What a Library bulk action did: "Removed 4 series from your watchlist" */
+const BULK_DONE: Readonly<Record<BulkLibraryOp, (count: number) => string>> = {
+  'favourites-add': (n) => `Added ${series(n)} to your favourites`,
+  'favourites-remove': (n) => `Removed ${series(n)} from your favourites`,
+  resume: (n) => `Watching ${series(n)} again`,
+  stop: (n) => `Stopped ${series(n)}`,
+  unstop: (n) => `${series(n)} no longer stopped`,
+  'watchlist-add': (n) => `Added ${series(n)} to your watchlist`,
+  'watchlist-remove': (n) => `Removed ${series(n)} from your watchlist`,
+};
+
+export const bulkDoneMessage = (op: BulkLibraryOp, count: number) =>
+  BULK_DONE[op](count);
+
+/** An add whose series were all on the list already */
+const BULK_ALREADY: Readonly<Partial<Record<BulkLibraryOp, string>>> = {
+  'favourites-add': 'Already in your favourites',
+  'watchlist-add': 'Already on your watchlist',
+};
+
+export const bulkAlreadyMessage = (op: BulkLibraryOp): string | undefined =>
+  BULK_ALREADY[op];
+
+const BULK_FAILED: Readonly<Record<BulkLibraryOp, string>> = {
+  'favourites-add': 'added',
+  'favourites-remove': 'removed',
+  resume: 'set to watching again',
+  stop: 'stopped',
+  unstop: 'put back',
+  'watchlist-add': 'added',
+  'watchlist-remove': 'removed',
+};
+
+/** "2 couldn’t be removed": the part of a bulk action that failed */
+export const bulkFailedMessage = (op: BulkLibraryOp, count: number) =>
+  `${count} couldn’t be ${BULK_FAILED[op]}`;

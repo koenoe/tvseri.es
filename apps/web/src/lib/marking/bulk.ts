@@ -6,7 +6,12 @@ import type {
 } from '@tvseri.es/schemas';
 import type { ActionResult } from '@/lib/actions/result';
 import { settled } from './chain';
-import { STOPPED_NOTICE } from './copy';
+import {
+  bulkAlreadyMessage,
+  bulkDoneMessage,
+  bulkFailedMessage,
+  STOPPED_NOTICE,
+} from './copy';
 import { withMembership } from './state';
 import type { MarkingStoreApi } from './store';
 import { reportFailure, type ToastInput } from './toasts';
@@ -42,36 +47,6 @@ const INVERSE: Readonly<Record<BulkLibraryOp, BulkLibraryOp>> = {
   unstop: 'stop',
   'watchlist-add': 'watchlist-remove',
   'watchlist-remove': 'watchlist-add',
-};
-
-const shows = (count: number) => `${count} series`;
-
-/** "Removed 4 series from your watchlist" */
-const DONE: Readonly<Record<BulkLibraryOp, (count: number) => string>> = {
-  'favourites-add': (n) => `Added ${shows(n)} to your favourites`,
-  'favourites-remove': (n) => `Removed ${shows(n)} from your favourites`,
-  resume: (n) => `Watching ${shows(n)} again`,
-  stop: (n) => `Stopped ${shows(n)}`,
-  unstop: (n) => `${shows(n)} no longer stopped`,
-  'watchlist-add': (n) => `Added ${shows(n)} to your watchlist`,
-  'watchlist-remove': (n) => `Removed ${shows(n)} from your watchlist`,
-};
-
-/** An add whose shows were all on the list already */
-const ALREADY: Readonly<Partial<Record<BulkLibraryOp, string>>> = {
-  'favourites-add': 'Already in your favourites',
-  'watchlist-add': 'Already on your watchlist',
-};
-
-/** "2 couldn't be removed" */
-const FAILED: Readonly<Record<BulkLibraryOp, string>> = {
-  'favourites-add': 'added',
-  'favourites-remove': 'removed',
-  resume: 'set to watching again',
-  stop: 'stopped',
-  unstop: 'put back',
-  'watchlist-add': 'added',
-  'watchlist-remove': 'removed',
 };
 
 /** Whether an op stops the shows (`true`) or ends their stop (`false`) */
@@ -152,7 +127,7 @@ export function createBulk(deps: BulkDeps) {
     }
     const items = toWrite(op, picked);
     if (items.length === 0) {
-      const title = ALREADY[op];
+      const title = bulkAlreadyMessage(op);
       if (title && !options.quiet) {
         deps.toast({ title });
       }
@@ -191,7 +166,7 @@ export function createBulk(deps: BulkDeps) {
             void bulk(op, retry, options);
           },
         },
-        title: `${failed.length} couldn’t be ${FAILED[op]}`,
+        title: bulkFailedMessage(op, failed.length),
         tone: 'error',
       });
     } else if (!options.quiet) {
@@ -208,7 +183,7 @@ export function createBulk(deps: BulkDeps) {
           },
         },
         ...(result.data.firstStop && { note: STOPPED_NOTICE }),
-        title: DONE[op](done.length),
+        title: bulkDoneMessage(op, done.length),
       });
     }
     return { done, failed };

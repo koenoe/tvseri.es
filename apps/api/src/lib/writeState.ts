@@ -82,6 +82,7 @@ export const readWriteState = async (
       inProgress,
       onWatchlist: Boolean(entry && entry.watchlistAt !== null),
       show: stateOf,
+      upToDate: Boolean(entry && entry.upToDateAt !== null),
     });
     const upNext =
       inProgress && showFacts

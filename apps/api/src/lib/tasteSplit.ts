@@ -11,10 +11,15 @@ const SPLIT_MIN = 3;
 /** ... and the other person at most this many */
 const SPLIT_MAX_OTHER = 2;
 
-const SAMPLE_LISTS = ['FAVORITES', 'WATCHED', 'IN_PROGRESS'] as const;
+const SAMPLE_LISTS = [
+  'FAVORITES',
+  'WATCHED',
+  'UP_TO_DATE',
+  'IN_PROGRESS',
+] as const;
 
 /**
- * The user's most recently added library shows (favourites, finished and in
+ * The user’s most recently added library shows (favourites, caught up and in
  * progress), newest first, at most `GENRE_SAMPLE`: one bounded Query per list.
  */
 export const getRecentLibraryIds = async (userId: string) => {

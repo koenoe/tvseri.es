@@ -552,7 +552,7 @@ app.post(
 );
 
 app.get(
-  '/:id/list/:list{favorites|in_progress|resuming_soon|watched|watchlist}/count',
+  '/:id/list/:list{favorites|in_progress|resuming_soon|up_to_date|watched|watchlist}/count',
   user(),
   vValidator('query', DateRangeQuerySchema),
   async (c) => {
@@ -573,7 +573,7 @@ app.get(
 );
 
 app.get(
-  '/:id/list/:list{favorites|in_progress|resuming_soon|watched|watchlist}/:item-id{[0-9]+}',
+  '/:id/list/:list{favorites|in_progress|resuming_soon|up_to_date|watched|watchlist}/:item-id{[0-9]+}',
   user(),
   requireAuth(),
   vValidator('param', ItemIdParamSchema),
@@ -593,7 +593,7 @@ app.get(
 );
 
 app.get(
-  '/:id/list/:list{favorites|in_progress|resuming_soon|watched|watchlist}',
+  '/:id/list/:list{favorites|in_progress|resuming_soon|up_to_date|watched|watchlist}',
   user(),
   requireAuth(),
   vValidator('query', ListQuerySchema),

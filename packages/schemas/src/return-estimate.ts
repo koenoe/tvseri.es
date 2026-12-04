@@ -72,7 +72,7 @@ export type ReturnOutlook = v.InferOutput<typeof ReturnOutlookSchema>;
  * A returning show's next season, as the show page says it: the date TMDB
  * has for it, or, without one, its outlook
  */
-const NextSeasonOutlookSchema = v.union([
+export const NextSeasonOutlookSchema = v.union([
   v.object({ date: v.pipe(v.string(), v.isoDate()), season: CountSchema }),
   v.object({ ...ReturnOutlookSchema.entries, season: CountSchema }),
 ]);

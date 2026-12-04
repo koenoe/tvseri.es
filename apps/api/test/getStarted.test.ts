@@ -70,6 +70,19 @@ describe('Get started', () => {
     expect(await status()).toMatchObject({ doneAt: NOW, hidden: false });
   });
 
+  it('counts a series caught up on that still runs as seen', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    seedUser({ createdAt: new Date(NOW - DAY).toISOString() });
+    db.seed('Lists', [
+      {
+        ...watchedListItem(1),
+        gsi2pk: `LIST#${USER_ID}#UP_TO_DATE`,
+        sk: 'LIST#UP_TO_DATE#ITEM#1',
+      },
+    ]);
+    expect(await status()).toMatchObject({ steps: { alreadySeen: true } });
+  });
+
   it('counts an import as history', async () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     seedUser({

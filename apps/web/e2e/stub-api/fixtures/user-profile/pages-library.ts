@@ -3,6 +3,7 @@ import type {
   LibraryItem,
   LibraryProgress,
   LibraryShelf,
+  NextSeasonOutlook,
   StoppedAt,
 } from '@tvseri.es/schemas';
 import {
@@ -17,6 +18,7 @@ import { PG_SHOW_COUNT, pgShowById, pgShows, seeded } from './pages-shows.ts';
 import type { PersonName } from './people.ts';
 import {
   bulkKeys,
+  heavyKeys,
   type ProfileShow,
   type ShowKey,
   showById,
@@ -32,7 +34,9 @@ import { daysAgo } from './time.ts';
  *
  * - Everyone's lists are the list routes' (`library.ts`, same dates), so the
  *   overview and the Library agree; a few people get older extras after them.
- * - alex stopped two In progress shows (Stopped shelf: one this year, one 2025).
+ * - alex stopped two In progress shows (Stopped shelf: one this year, one 2025),
+ *   and is up to date on 26 running shows (a full first page of Up to date)
+ *   found nowhere else on alex's pages.
  * - juno (alex visiting): favourites new to alex (`bulk40`–`bulk44`), shared
  *   finished (Pitt, Severance, McMafia), shows on alex's watchlist only
  *   (Frieren, Haikyu, Witch Hat, X-Men) and shows both favourited.
@@ -51,6 +55,7 @@ type Dates = {
   watchlistAt: number | null;
   favouriteAt: number | null;
   finishedAt: number | null;
+  upToDateAt: number | null;
   activeAt: number | null;
 };
 
@@ -94,6 +99,7 @@ const emptyDates = (): Dates => ({
   activeAt: null,
   favouriteAt: null,
   finishedAt: null,
+  upToDateAt: null,
   watchlistAt: null,
 });
 
@@ -158,6 +164,11 @@ const STOPPED: Partial<Record<PersonName, ReadonlyArray<[ShowKey, number]>>> = {
   oskar: [['ringsOfPower', daysAgo(1)]],
 };
 
+/** Library-only: caught up on running shows (UP_TO_DATE), older than every list item */
+const UP_TO_DATE: Partial<Record<PersonName, ReadonlyArray<ShowKey>>> = {
+  alex: heavyKeys(0, 26),
+};
+
 const LISTS: ReadonlyArray<ListName> = [
   'in_progress',
   'watched',
@@ -187,6 +198,14 @@ const listSeed = (name: PersonName): Seed => {
         start - (index + 1) * 5 * DAY - (list === 'favorites' ? DAY : 0),
       );
     }
+  });
+  (UP_TO_DATE[name] ?? []).forEach((key, index) => {
+    put(
+      seed,
+      fromProfileShow(showOf(key)),
+      'upToDateAt',
+      start - (index + 1) * 3 * DAY,
+    );
   });
   for (const [key, at] of STOPPED[name] ?? []) {
     seed.stopped.set(showOf(key).id, at);
@@ -294,7 +313,6 @@ export const entriesOf = (name: PersonName): LibraryEntry[] => {
         snoozedUntil: null,
         stoppedAt: seed.stopped.get(id) ?? null,
         title: show.title,
-        upToDateAt: null,
       };
     });
 };
@@ -461,6 +479,34 @@ const PROGRESS_SHELVES: ReadonlyArray<LibraryShelf> = [
   'favourites',
 ];
 
+/**
+ * When an Up to date show is back, one of each kind by id: a dated season,
+ * an estimate, a renewal with no guess; nothing for one that ended
+ */
+const returnsOf = (show: ProfileShow): NextSeasonOutlook | undefined => {
+  if (show.status !== 'Returning Series') {
+    return undefined;
+  }
+  const season = show.seasons + 1;
+  switch (show.id % 3) {
+    case 0:
+      return { date: '2027-03-04', season };
+    case 1:
+      return {
+        estimate: {
+          basis: { count: 3, kind: 'gaps', max: 13, min: 11 },
+          centre: '2027-03',
+          confidence: 'high',
+          late: false,
+          window: { from: '2027-02', to: '2027-04' },
+        },
+        season,
+      };
+    default:
+      return { estimate: null, season };
+  }
+};
+
 /** One tile as the API answers it */
 export const toLibraryItem = (
   name: PersonName,
@@ -488,7 +534,10 @@ export const toLibraryItem = (
       show && entry.activeAt !== null && PROGRESS_SHELVES.includes(shelf)
         ? progressOf(show)
         : null,
+    ...(shelf === 'up-to-date' && show && { returns: returnsOf(show) }),
     slug: entry.slug,
+    ...(shelf === 'snoozed' &&
+      entry.snoozedUntil !== null && { snoozedUntil: entry.snoozedUntil }),
     stoppedAt: stoppedPlaceOf(name, entry.id),
     title: entry.title,
     // Finished and Favourites draw the finished date; seenit's shows were

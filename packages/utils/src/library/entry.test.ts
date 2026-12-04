@@ -8,6 +8,7 @@ import {
   type LibraryEntry,
   shelfCounts,
   shelfDate,
+  shelvesOf,
 } from './entry';
 
 const date = fc.option(fc.integer({ max: 2_000_000_000_000, min: 1 }), {
@@ -150,5 +151,54 @@ describe('shelfCounts', () => {
       watching: 0,
       watchlist: 0,
     });
+  });
+
+  it('counts Up to date and Snoozed, a snoozed show off Watching', () => {
+    const blank = {
+      activeAt: null,
+      favouriteAt: null,
+      finishedAt: null,
+      posterPath: null,
+      slug: '',
+      snoozedAt: null,
+      snoozedUntil: null,
+      stoppedAt: null,
+      title: '',
+      upToDateAt: null,
+      watchlistAt: null,
+    };
+    expect(
+      shelfCounts([
+        { ...blank, id: 1, upToDateAt: 5 },
+        { ...blank, activeAt: 4, id: 2, snoozedAt: 6, snoozedUntil: 9 },
+        { ...blank, activeAt: 4, id: 3 },
+      ]),
+    ).toMatchObject({ snoozed: 1, 'up-to-date': 1, watching: 1 });
+  });
+});
+
+describe('shelvesOf', () => {
+  it('says a show is up to date or snoozed', () => {
+    const entry = {
+      activeAt: null,
+      favouriteAt: null,
+      finishedAt: null,
+      id: 1,
+      posterPath: null,
+      slug: '',
+      snoozedAt: null,
+      snoozedUntil: null,
+      stoppedAt: null,
+      title: '',
+      upToDateAt: 5,
+      watchlistAt: null,
+    };
+    expect(shelvesOf(entry)).toMatchObject({
+      snoozed: false,
+      upToDate: true,
+    });
+    expect(
+      shelvesOf({ ...entry, activeAt: 4, snoozedAt: 6, upToDateAt: null }),
+    ).toMatchObject({ snoozed: true, upToDate: false, watching: false });
   });
 });

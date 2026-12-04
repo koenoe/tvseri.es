@@ -6,6 +6,7 @@
 
 import * as v from 'valibot';
 
+import { NextSeasonOutlookSchema } from './return-estimate';
 import { EpisodeCodeSchema } from './series-prefs';
 
 /**
@@ -18,8 +19,8 @@ export const LIBRARY_SHELVES = [
   'up-to-date',
   'watchlist',
   'snoozed',
-  'finished',
   'stopped',
+  'finished',
   'favourites',
   'all',
 ] as const;
@@ -209,17 +210,20 @@ export const LibraryItemSchema = v.object({
   /** In-progress shows on Watching, Stopped and Favourites; null elsewhere */
   progress: v.nullable(LibraryProgressSchema),
   /**
-   * On Up to date: when the series is expected back, the next episode's
-   * date (`YYYY-MM-DD`) when TMDB has one, else an estimate ("Spring
-   * 2027"); both null when nothing is known. Absent elsewhere.
+   * On Up to date: when the series is back, as the show page's Next season
+   * says it (`nextSeasonOutlook`): the season and its date when TMDB has
+   * one (while a season airs, its next episode's), else when it is
+   * probably back (`estimate`, null when there is no guess). The web words
+   * it as the show page does ("S05 · probably Mar 2027"). Absent elsewhere,
+   * and when no coming season is known.
    */
-  returns: v.optional(
-    v.object({
-      date: v.nullable(v.string()),
-      estimate: v.nullable(v.string()),
-    }),
-  ),
+  returns: v.optional(NextSeasonOutlookSchema),
   slug: v.string(),
+  /**
+   * On Snoozed: when the snooze runs out (ms), as stored, so the tile says
+   * "Back Mar 4" without working the date out again. Absent elsewhere.
+   */
+  snoozedUntil: v.optional(TimeSchema),
   /**
    * Where the show was stopped ("S03E02 · Dec 2026"); null when it isn't
    * stopped, or nothing regular of it is watched (`on.stopped` still says it)

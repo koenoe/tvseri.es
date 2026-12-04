@@ -30,13 +30,15 @@ export const getGetStartedStatus = async (
   user: User,
   now: number,
 ): Promise<GetStartedStatus> => {
-  const [alreadySeen, plexToken] = await Promise.all([
+  // "Seen it" places a series by the caught-up rule: either list counts
+  const [finished, upToDate, plexToken] = await Promise.all([
     hasListItems(user.id, 'WATCHED'),
+    hasListItems(user.id, 'UP_TO_DATE'),
     findWebhookTokenByUserAndType({ type: 'plex', userId: user.id }),
   ]);
 
   const steps = {
-    alreadySeen,
+    alreadySeen: finished || upToDate,
     // a history that keeps itself: Plex, an import, or a connected service
     // (read only when the others haven't already counted)
     history:

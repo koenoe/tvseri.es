@@ -80,13 +80,13 @@ const finished = () =>
     .find((link) => link.getAttribute('href')?.endsWith('finished'));
 
 describe('the phone’s shelf chips', () => {
-  it('show a visitor Stopped after Finished, and leave it out at 0', () => {
+  it('show a visitor Stopped before Finished, and leave it out at 0', () => {
     const { rerender } = render(chips());
     expect(chipNames()).toEqual([
       'Watching',
       'Watchlist',
-      'Finished',
       'Stopped',
+      'Finished',
       'Favourites',
       'All',
     ]);
@@ -110,8 +110,8 @@ describe('the phone’s shelf chips', () => {
       'Watching',
       'Watchlist',
       'Snoozed',
-      'Finished',
       'Stopped',
+      'Finished',
       'Favourites',
       'All',
     ]);

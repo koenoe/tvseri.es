@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { getRecentLibraryIds } from '@/lib/tasteSplit';
+
 import { db } from './db';
 import { request } from './request';
 import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
@@ -46,8 +48,25 @@ describe('GET /me/library-ids', () => {
       // a regular episode skipped: "Seen it before?" isn't for it
       started: [5],
       stopped: [],
+      upToDate: [],
       watched: [1, 2],
       watchlist: [4],
+    });
+  });
+
+  it('counts Up to date as caught up, each series once, and says which', async () => {
+    seedUser();
+    db.seed('Lists', [
+      listItem(USER_ID, 'WATCHED', 1),
+      listItem(USER_ID, 'UP_TO_DATE', 6),
+      // mid-migration: in both for a moment
+      listItem(USER_ID, 'WATCHED', 8),
+      listItem(USER_ID, 'UP_TO_DATE', 8),
+    ]);
+    const response = await request('/me/library-ids', { as: USER_ID });
+    expect(await response.json()).toMatchObject({
+      upToDate: [6, 8],
+      watched: [1, 6, 8],
     });
   });
 
@@ -147,8 +166,21 @@ describe('GET /me/library-ids', () => {
       inProgress: [],
       started: [],
       stopped: [],
+      upToDate: [],
       watched: [],
       watchlist: [],
     });
+  });
+});
+
+describe('getRecentLibraryIds (the genre comparisons’ sample)', () => {
+  it('samples Up to date beside favourites, Finished and In progress, newest first', async () => {
+    seedUser();
+    db.seed('Lists', [
+      { ...listItem(USER_ID, 'WATCHED', 1), createdAt: 10, gsi2sk: 10 },
+      { ...listItem(USER_ID, 'UP_TO_DATE', 2), createdAt: 30, gsi2sk: 30 },
+      { ...listItem(USER_ID, 'IN_PROGRESS', 3), createdAt: 20, gsi2sk: 20 },
+    ]);
+    expect(await getRecentLibraryIds(USER_ID)).toEqual([2, 3, 1]);
   });
 });

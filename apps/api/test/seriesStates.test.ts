@@ -237,6 +237,22 @@ describe('GET /me/series-states', () => {
     });
   });
 
+  it('reads Up to date from its list: with the next date when known, and without facts too', async () => {
+    setup();
+    const UNKNOWN = 120;
+    seedLibrary(USER_ID, { UP_TO_DATE: [CAUGHT_UP, UNKNOWN] });
+    const { states: byId } = await body(await states([CAUGHT_UP, UNKNOWN]));
+    expect(byId).toEqual({
+      [CAUGHT_UP]: {
+        nextAirDate: '2026-11-19',
+        onWatchlist: false,
+        state: 'up-to-date',
+      },
+      // the list says so: no facts read can make it Finished
+      [UNKNOWN]: { onWatchlist: false, state: 'up-to-date' },
+    });
+  });
+
   it("agrees with Continue watching on the next episode and the season's progress", async () => {
     setup();
 

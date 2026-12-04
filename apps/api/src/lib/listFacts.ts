@@ -50,7 +50,7 @@ const inProgressState = (
  * `?include=facts` on a list page (the Favourites accordion): each item's
  * series facts, its backdrop (the admin's pick, else TMDB's) and the list
  * owner's own progress. Costs one facts lookup per item, one BatchGetItem
- * for the admins' picks, one for the owner's Finished / In progress entries
+ * for the admins' picks, one for the owner's Finished / Up to date / In progress entries
  * and prefs, and one Watched query per in-progress item: meant for small
  * pages.
  */
@@ -64,12 +64,13 @@ export const withListFacts = async <T extends Pick<ListItem, 'id'>>(
   // cache), so an admin's new pick shows on the next read
   const [facts, entries, picks] = await Promise.all([
     getSeriesFacts(ids),
-    getListEntries(ownerId, ids, ['WATCHED', 'IN_PROGRESS']),
+    getListEntries(ownerId, ids, ['WATCHED', 'UP_TO_DATE', 'IN_PROGRESS']),
     readPreferredImages(ids),
   ]);
   const finished = entries.get('WATCHED') ?? new Map<number, number>();
+  const upToDate = entries.get('UP_TO_DATE') ?? new Map<number, number>();
   const inProgress = [...(entries.get('IN_PROGRESS')?.keys() ?? [])].filter(
-    (id) => !finished.has(id) && facts.has(id),
+    (id) => !finished.has(id) && !upToDate.has(id) && facts.has(id),
   );
 
   // The in-progress shows' watched items: their summaries in one batch read
@@ -82,6 +83,9 @@ export const withListFacts = async <T extends Pick<ListItem, 'id'>>(
     const finishedAt = finished.get(id);
     if (finishedAt !== undefined) {
       return { finishedAt, state: 'finished' };
+    }
+    if (upToDate.has(id)) {
+      return { state: 'up-to-date' };
     }
     const episodes = watched.get(id);
     const showPrefs = prefs.get(id) ?? NO_PREFS;

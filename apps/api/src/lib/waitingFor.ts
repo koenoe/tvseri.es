@@ -122,12 +122,15 @@ const buildWaitingFor = (
 const NOTHING_STARTED: Renewal = { estimate: null, resumes: false, season: 1 };
 
 // Finished shows looked at, most recently finished first (facts cost a TMDB
-// call each on a cold cache); RESUMING_SOON shows are always included
+// call each on a cold cache); RESUMING_SOON and Up to date shows are always
+// included
 const MAX_FINISHED = 150;
 
 /**
- * The viewer's finished shows that come back (Coming up's returns), with
- * the facts read for them (the calendar's season reads)
+ * The viewer's caught-up shows that come back (Coming up's returns): Up to
+ * date, and Finished ones from before it (`isOver` decides those), with the
+ * facts read for them (the calendar's season reads). `finishedAt` is when
+ * the viewer caught up.
  */
 export const readWaitingFor = async (
   userId: string,
@@ -135,22 +138,22 @@ export const readWaitingFor = async (
 ): Promise<Waiting & Readonly<{ facts: ReadonlyMap<number, SeriesFacts> }>> => {
   // Favourites break ties in No date yet: read beside the others, so no
   // extra round trip (a curated list, short next to Finished)
-  const [watched, resuming, favourites] = await Promise.all([
+  const [upToDate, watched, resuming, favourites] = await Promise.all([
+    getAllListItems({ listId: 'UP_TO_DATE', sortDirection: 'desc', userId }),
     getAllListItems({ listId: 'WATCHED', sortDirection: 'desc', userId }),
     getAllListItems({ listId: 'RESUMING_SOON', userId }),
     getAllListItems({ listId: 'FAVORITES', userId }),
   ]);
 
-  const resumingIds = new Set(resuming.map((item) => item.id));
-  const finished = [
-    ...resuming,
-    ...watched.filter((item) => !resumingIds.has(item.id)),
-  ]
+  const finished = [...resuming, ...upToDate, ...watched]
     .filter(
       (item, index, all) => all.findIndex((x) => x.id === item.id) === index,
     )
-    .slice(0, Math.max(MAX_FINISHED, resuming.length));
-  const byId = new Map(watched.map((item) => [item.id, item]));
+    .slice(0, Math.max(MAX_FINISHED, resuming.length + upToDate.length));
+  // the caught-up item's own date: Up to date's, else Finished's
+  const byId = new Map(
+    [...watched, ...upToDate].map((item) => [item.id, item]),
+  );
 
   const facts = await getSeriesFacts(finished.map((item) => item.id));
 

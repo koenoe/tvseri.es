@@ -102,6 +102,16 @@ describe('?include=facts on list reads (Favourites accordion)', () => {
     ]);
   });
 
+  it('reads an Up to date favourite from its list, no watched items read', async () => {
+    setup();
+    db.seed('Lists', [listItem(OWNER, 'UP_TO_DATE', 4, 30)]);
+    const response = await favourites('?include=facts&limit=5');
+    const { items } = (await response.json()) as { items: Item[] };
+    expect(items.find((item) => item.id === 4)?.facts).toMatchObject({
+      progress: { state: 'up-to-date' },
+    });
+  });
+
   it('counts aired seasons and names a renewal only for a listed unaired season', async () => {
     seedUser();
     seedUser({ id: OWNER });

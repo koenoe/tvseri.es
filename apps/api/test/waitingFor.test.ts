@@ -189,6 +189,29 @@ describe('waiting for', () => {
     });
   });
 
+  it('reads Up to date beside Finished, dated by when the viewer caught up', async () => {
+    setup();
+    const NOV_1 = Date.parse('2026-11-01T10:00:00Z');
+    fakeShow({
+      extra: { next_episode_to_air: episode(2, 1, '2027-02-01') },
+      id: 8,
+      seasons: [
+        { airDate: '2025-04-01', episodes: 8 },
+        { airDate: '2027-02-01', aired: 0, episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+    db.seed('Lists', [listItem(USER_ID, 'UP_TO_DATE', 8, NOV_1)]);
+    const { items } = (await waitingFor()) as {
+      items: ReadonlyArray<Readonly<{ seriesId: number }>>;
+    };
+    expect(items.map((item) => item.seriesId)).toEqual([1, 8, 2]);
+    expect(items[1]).toMatchObject({
+      finishedAt: NOV_1,
+      nextDate: '2027-02-01',
+    });
+  });
+
   it('gives the calendar’s No date yet the estimate, which Coming up never words', async () => {
     setup();
     const calendar = (await (

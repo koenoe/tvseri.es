@@ -14,19 +14,12 @@ import { logWarn } from '@/utils/logWarn';
 
 const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 
-/**
- * Everything aired is watched (`caughtUpState`): up to date with the next
- * episode's date when TMDB has one, or finished, which is also the answer
- * when the facts couldn't be read.
- */
-const caughtUp = (
+/** Up to date, with the next episode's date when TMDB has one */
+const upToDate = (
   facts: SeriesFacts | undefined,
   onWatchlist: boolean,
 ): SeriesViewerState => {
-  if (!facts || caughtUpState({ over: isOver(facts) }) === 'finished') {
-    return { onWatchlist, state: 'finished' };
-  }
-  const nextAirDate = facts.nextEpisodeToAir?.airDate;
+  const nextAirDate = facts?.nextEpisodeToAir?.airDate;
   return {
     ...(nextAirDate && { nextAirDate }),
     onWatchlist,
@@ -34,9 +27,24 @@ const caughtUp = (
   };
 };
 
+/**
+ * Everything aired is watched, its list not saying which (In progress
+ * caught up, or Finished from before Up to date): `caughtUpState`, finished
+ * also when the facts couldn't be read
+ */
+const caughtUp = (
+  facts: SeriesFacts | undefined,
+  onWatchlist: boolean,
+): SeriesViewerState =>
+  !facts || caughtUpState({ over: isOver(facts) }) === 'finished'
+    ? { onWatchlist, state: 'finished' }
+    : upToDate(facts, onWatchlist);
+
 /** What one show's state is worked out from */
 type ViewerStateInput = Readonly<{
   inProgress: boolean;
+  /** In Up to date: the list says so, facts or not */
+  upToDate: boolean;
   finished: boolean;
   onWatchlist: boolean;
   /** Absent when they couldn't be read */
@@ -56,6 +64,7 @@ export const seriesViewerState = ({
   inProgress,
   onWatchlist,
   show: stateOfShow,
+  upToDate: isUpToDate,
 }: ViewerStateInput): SeriesViewerState => {
   if (inProgress) {
     if (!facts) {
@@ -74,6 +83,9 @@ export const seriesViewerState = ({
       ...seasonProgress(show, show.nextUp.season),
       state: 'watching',
     };
+  }
+  if (isUpToDate) {
+    return upToDate(facts, onWatchlist);
   }
   if (finished) {
     return caughtUp(facts, onWatchlist);
@@ -95,6 +107,8 @@ export const getSeriesStates = async (
 ): Promise<SeriesStates> => {
   const library = await getLibraryIds(userId);
   const inProgress = new Set(library.inProgress);
+  const upToDateIds = new Set(library.upToDate);
+  // caught up: Finished and Up to date both
   const finished = new Set(library.watched);
   const watchlist = new Set(library.watchlist);
 
@@ -125,6 +139,7 @@ export const getSeriesStates = async (
           },
           now,
         ),
+      upToDate: upToDateIds.has(id),
     });
   };
 

@@ -127,14 +127,14 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /user/:id/following/:other': 'catalogue',
   'GET /user/:id/following/count': 'catalogue',
   'GET /user/:id/library': 'catalogue',
-  'GET /user/:id/library/:shelf{watching|watchlist|finished|stopped|favourites|all}':
+  'GET /user/:id/library/:shelf{watching|up-to-date|watchlist|snoozed|finished|stopped|favourites|all}':
     'catalogue',
   // `?include=facts` reads series facts, so the list page stays on catalogue
-  'GET /user/:id/list/:list{favorites|in_progress|resuming_soon|watched|watchlist}':
+  'GET /user/:id/list/:list{favorites|in_progress|resuming_soon|up_to_date|watched|watchlist}':
     'catalogue',
-  'GET /user/:id/list/:list{favorites|in_progress|resuming_soon|watched|watchlist}/:item-id{[0-9]+}':
+  'GET /user/:id/list/:list{favorites|in_progress|resuming_soon|up_to_date|watched|watchlist}/:item-id{[0-9]+}':
     'write',
-  'GET /user/:id/list/:list{favorites|in_progress|resuming_soon|watched|watchlist}/count':
+  'GET /user/:id/list/:list{favorites|in_progress|resuming_soon|up_to_date|watched|watchlist}/count':
     'write',
   'GET /user/:id/match': 'catalogue',
   'GET /user/:id/overview': 'catalogue',

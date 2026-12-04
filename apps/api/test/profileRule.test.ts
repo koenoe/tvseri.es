@@ -8,6 +8,7 @@ const READS = [
   `/user/${USER_ID}/watched/series/1396`,
   `/user/${USER_ID}/list/watchlist`,
   `/user/${USER_ID}/list/favorites/1396`,
+  `/user/${USER_ID}/list/up_to_date`,
   `/user/${USER_ID}/followers`,
   `/user/${USER_ID}/following`,
   `/user/${USER_ID}/following/${OTHER_USER_ID}`,
@@ -19,6 +20,7 @@ const PUBLIC = [
   `/user/${USER_ID}/watched/count`,
   `/user/${USER_ID}/watched/runtime`,
   `/user/${USER_ID}/list/watched/count`,
+  `/user/${USER_ID}/list/up_to_date/count`,
   `/user/${USER_ID}/followers/count`,
   `/user/${USER_ID}/following/count`,
 ];

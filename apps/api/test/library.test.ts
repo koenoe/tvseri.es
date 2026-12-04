@@ -711,6 +711,92 @@ describe('GET /user/:id/library/:shelf', () => {
 
 // 314 shows through the in-memory DynamoDB double: the checks count reads
 // and items, never time
+describe('Up to date and Snoozed', () => {
+  const NOW = Date.parse('2026-11-12T12:00:00Z');
+  /** 10 Pluribus (up to date, S2 dated), 11 Slow Horses (up to date, no facts read yet), 12 Shrinking (snoozed), 13 Hacks (snoozed, run out) */
+  const shelves = () => {
+    setup();
+    fakeShow({
+      extra: { next_episode_to_air: tmdbEpisode(2, 1, '2027-01-07') },
+      id: 10,
+      seasons: [
+        { airDate: '2025-11-07', episodes: 9 },
+        { airDate: '2027-01-07', aired: 0, episodes: 9 },
+      ],
+      status: 'Returning Series',
+    });
+    fakeShow({
+      id: 11,
+      seasons: [{ airDate: '2025-09-24', episodes: 6 }],
+      status: 'Returning Series',
+    });
+    db.seed('Lists', [
+      item(OWNER, 'UP_TO_DATE', 10, 800, 'Pluribus'),
+      item(OWNER, 'RESUMING_SOON', 10, 800, 'Pluribus'),
+      item(OWNER, 'UP_TO_DATE', 11, 750, 'Slow Horses'),
+      item(OWNER, 'IN_PROGRESS', 12, 450, 'Shrinking'),
+      item(OWNER, 'IN_PROGRESS', 13, 400, 'Hacks'),
+      {
+        paused: 'snooze',
+        pausedAt: NOW - 5,
+        pk: `USER#${OWNER}`,
+        seriesId: 12,
+        sk: 'PREF#SERIES#12',
+        snoozedUntil: NOW + 1000,
+      },
+      {
+        paused: 'snooze',
+        pausedAt: NOW - 100,
+        pk: `USER#${OWNER}`,
+        seriesId: 13,
+        sk: 'PREF#SERIES#13',
+        snoozedUntil: NOW,
+      },
+    ]);
+  };
+
+  it('counts both shelves; a run-out snooze is back on Watching', async () => {
+    shelves();
+    const response = await request(`/user/${OWNER}/library`, { as: VISITOR });
+    expect(
+      v.parse(LibrarySummarySchema, await response.json()).counts,
+    ).toMatchObject({
+      all: 12,
+      finished: 2,
+      snoozed: 1,
+      'up-to-date': 2,
+      watching: 3,
+    });
+  });
+
+  it('Up to date: most recently caught up first, each with when it is back', async () => {
+    shelves();
+    const result = await page('up-to-date');
+    expect(ids(result)).toEqual([10, 11]);
+    expect(result.items[0]).toMatchObject({
+      addedAt: 800,
+      finishedAt: null,
+      on: { finished: false, upToDate: true },
+      returns: { date: '2027-01-07', season: 2 },
+    });
+    // renewed with no date: season 2 and when it is probably back
+    expect(result.items[1]?.returns).toMatchObject({ season: 2 });
+    expect(result.items[1]?.returns).not.toHaveProperty('date');
+  });
+
+  it('Snoozed: what was snoozed, dated when, for visitors too', async () => {
+    shelves();
+    const result = await page('snoozed', VISITOR);
+    expect(ids(result)).toEqual([12]);
+    expect(result.items[0]).toMatchObject({
+      addedAt: NOW - 5,
+      on: { snoozed: true, watching: false },
+      snoozedUntil: NOW + 1000,
+    });
+    expect(ids(await page('watching'))).toContain(13);
+  });
+});
+
 describe('a stop counts wherever Stopped counts, whatever lists hold the show', () => {
   it('Your circle and its snapshot (the library) stop what the taste match (the prefs) stops', async () => {
     setup();

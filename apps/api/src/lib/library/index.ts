@@ -9,6 +9,7 @@ import {
   type LibraryProgress,
   type LibraryShelf,
   type LibrarySort,
+  type NextSeasonOutlook,
   type SeriesFacts,
   type SeriesPrefs,
   type StoppedAt,
@@ -18,7 +19,9 @@ import {
   buildPosterImageUrl,
   hasAiredAt,
   isOnShelf,
+  isOver,
   isSeasonPremiere,
+  isSnoozed,
   isStopped,
   type LibraryEntry,
   type LibraryLetter,
@@ -43,6 +46,7 @@ import {
 } from '@/lib/db/list/keys';
 import { EMPTY_PREFS, getSeriesPrefsMany, toSeriesPrefs } from '@/lib/db/prefs';
 import { queryAll } from '@/lib/db/query';
+import { renewalOfFacts } from '@/lib/nextSeason';
 import { analyzeShow, type WatchedEpisode } from '@/lib/overview/analyze';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts, peekSeriesFacts } from '@/lib/seriesFacts';
@@ -69,6 +73,7 @@ const WATCHED_CONCURRENCY = 10;
 const LISTS = {
   FAVORITES: 'favouriteAt',
   IN_PROGRESS: 'activeAt',
+  UP_TO_DATE: 'upToDateAt',
   WATCHED: 'finishedAt',
   WATCHLIST: 'watchlistAt',
 } as const;
@@ -77,7 +82,12 @@ type ListName = keyof typeof LISTS;
 
 type Prefs = Pick<
   SeriesPrefs,
-  'skipped' | 'paused' | 'pausedAt' | 'stoppedAt' | 'waitSeason'
+  | 'skipped'
+  | 'paused'
+  | 'pausedAt'
+  | 'snoozedUntil'
+  | 'stoppedAt'
+  | 'waitSeason'
 >;
 
 export type Library = Readonly<{
@@ -120,13 +130,17 @@ type Draft = {
  * A user's whole library: the list items (`LIST#`) and the prefs (`PREF#`)
  * of their Lists partition, in two Queries (parked watchlist copies,
  * `PARKED#`, sit between the two prefixes and are never read). Custom
- * lists and RESUMING_SOON (a subset of Finished) are left out. Every
+ * lists and RESUMING_SOON (a subset of Up to date) are left out. Every
  * listed show is an entry, and every stopped one, listed or not.
- * `consistent`: right after a write, which it must see.
+ * `consistent`: right after a write, which it must see. `now`: when a
+ * snooze is read as still running (`isSnoozed`).
  */
 export const readLibrary = async (
   userId: string,
-  { consistent = false }: Readonly<{ consistent?: boolean }> = {},
+  {
+    consistent = false,
+    now = Date.now(),
+  }: Readonly<{ consistent?: boolean; now?: number }> = {},
 ): Promise<Library> => {
   const [listItems, prefItems] = await Promise.all([
     queryPrefix(
@@ -143,6 +157,7 @@ export const readLibrary = async (
         'paused',
         'pausedAt',
         'skipped',
+        'snoozedUntil',
         'stoppedAt',
         'waitAt',
         'waitSeason',
@@ -204,11 +219,15 @@ export const readLibrary = async (
   }
 
   // Stopped whatever list holds the show (a caught-up, finished or favourite
-  // one too); a stop from before Stopped sorts by when it was stopped
+  // one too); a stop from before Stopped sorts by when it was stopped. A
+  // snooze holds only until it runs out: nothing is written then
   const entries = [...drafts.values()].map((draft): LibraryEntry => {
     const showPrefs = prefs.get(draft.id);
+    const snoozed = isSnoozed(showPrefs, now);
     return {
       ...draft,
+      snoozedAt: snoozed ? (showPrefs?.pausedAt ?? 0) : null,
+      snoozedUntil: snoozed ? (showPrefs?.snoozedUntil ?? null) : null,
       stoppedAt: isStopped(showPrefs)
         ? (showPrefs?.stoppedAt?.at ?? showPrefs?.pausedAt ?? 0)
         : null,
@@ -313,6 +332,35 @@ const progressOf = (
         : [];
     }),
   );
+
+/**
+ * When an Up to date show is back, as the show page's Next season says it:
+ * its next episode's date and season while one is dated, else the coming
+ * season's date or when it is probably back (the calendar's rule,
+ * `renewalOfFacts`). Undefined when its facts are unknown, it is over, or
+ * no coming season is known (the rest of a split season).
+ */
+const returnsOf = (
+  facts: SeriesFacts | undefined,
+  now: number,
+): NextSeasonOutlook | undefined => {
+  if (!facts || isOver(facts)) return undefined;
+  const next = facts.nextEpisodeToAir;
+  if (next?.airDate) {
+    return { date: next.airDate, season: next.seasonNumber };
+  }
+  const renewal = renewalOfFacts(facts, now);
+  if (!renewal) return undefined;
+  if ('date' in renewal) {
+    return { date: renewal.date, season: renewal.season };
+  }
+  if (renewal.resumes) return undefined;
+  return {
+    estimate: renewal.estimate,
+    ...(renewal.irregular && { irregular: renewal.irregular }),
+    season: renewal.season,
+  };
+};
 
 /** The shelves whose tiles draw the finished date (or "Seen, no date") */
 const FINISHED_DATE_SHELVES: ReadonlyArray<LibraryShelf> = [
@@ -450,7 +498,7 @@ export const getShelfPage = async (
 ): Promise<LibraryPage> => {
   const owner = input.visitorId === null;
   const [library, viewer] = await Promise.all([
-    readLibrary(input.ownerId),
+    readLibrary(input.ownerId, { now: input.now }),
     input.visitorId ? getTasteIds(input.visitorId) : undefined,
   ]);
   const shelved = await named(library.entries, input.shelf);
@@ -459,7 +507,7 @@ export const getShelfPage = async (
   let progress = new Map<number, LibraryProgress>();
   if (input.sort === 'left') {
     const watching = shelved.entries
-      .filter((entry) => entry.activeAt !== null && entry.stoppedAt === null)
+      .filter((entry) => isOnShelf(entry, 'watching'))
       .sort((a, b) => (b.activeAt ?? 0) - (a.activeAt ?? 0))
       .slice(0, LEFT_SORT_CAP)
       .map((entry) => entry.id);
@@ -542,6 +590,10 @@ export const getShelfPage = async (
     items: result.items.map((entry): LibraryItem => {
       const showFacts = facts.get(entry.id);
       const posterPath = entry.posterPath ?? showFacts?.posterPath ?? null;
+      const returns =
+        input.shelf === 'up-to-date'
+          ? returnsOf(showFacts, input.now)
+          : undefined;
       return {
         addedAt: shelfDate(entry, input.shelf),
         facts: showFacts
@@ -565,7 +617,10 @@ export const getShelfPage = async (
           drawsProgress && entry.activeAt !== null
             ? (progress.get(entry.id) ?? null)
             : null,
+        ...(returns && { returns }),
         slug: entry.slug || showFacts?.slug || '',
+        ...(input.shelf === 'snoozed' &&
+          entry.snoozedUntil !== null && { snoozedUntil: entry.snoozedUntil }),
         stoppedAt: stops.get(entry.id) ?? null,
         title: entry.title || showFacts?.title || '',
         ...(datesFinish ? { undated: undated.has(entry.id) } : {}),
@@ -575,7 +630,7 @@ export const getShelfPage = async (
   };
 };
 
-/** In progress items read per person: the first one not stopped wins */
+/** In progress items read per person: the first one not stopped or snoozed wins */
 const WATCHING_CANDIDATES = 5;
 
 /**
@@ -614,9 +669,11 @@ const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
     userId,
     candidates.map((candidate) => candidate.id),
   );
-  const show = candidates.find(
-    (candidate) => !isStopped(prefs.get(candidate.id)),
-  );
+  const now = Date.now();
+  const show = candidates.find((candidate) => {
+    const showPrefs = prefs.get(candidate.id);
+    return !isStopped(showPrefs) && !isSnoozed(showPrefs, now);
+  });
   return show
     ? { seriesId: show.id, slug: show.slug, title: show.title }
     : null;

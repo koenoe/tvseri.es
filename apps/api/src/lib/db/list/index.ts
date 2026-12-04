@@ -517,22 +517,26 @@ export const forgetParkedWatchlistItem = async (
 const LIBRARY_LISTS = {
   FAVORITES: 'favorites',
   IN_PROGRESS: 'inProgress',
+  UP_TO_DATE: 'upToDate',
   WATCHED: 'watched',
   WATCHLIST: 'watchlist',
 } as const satisfies Record<string, keyof LibraryIds>;
 
-/** The four lists (not `started`, which comes from the summaries) */
+/** The lists read (not `started` or `stopped`, which come from elsewhere) */
 type LibraryList = (typeof LIBRARY_LISTS)[keyof typeof LIBRARY_LISTS];
 
 /**
  * Every show id in the user's lists, per list: one base-table Query of the
  * user's partition (`begins_with(sk, 'LIST#')` keeps prefs out), keys only.
- * Custom lists and RESUMING_SOON (a subset of WATCHED) are left out.
+ * `watched` is caught up, Finished and Up to date, each id once, with
+ * `upToDate` its part. Custom lists and RESUMING_SOON (a subset of Up to
+ * date) are left out.
  */
 export const getLibraryIds = async (userId: string): Promise<LibraryIds> => {
   const ids: Record<LibraryList, number[]> = {
     favorites: [],
     inProgress: [],
+    upToDate: [],
     watched: [],
     watchlist: [],
   };
@@ -556,6 +560,7 @@ export const getLibraryIds = async (userId: string): Promise<LibraryIds> => {
     }
   }
 
+  ids.watched = [...new Set([...ids.watched, ...ids.upToDate])];
   for (const list of Object.values(ids)) {
     list.sort((a, b) => a - b);
   }

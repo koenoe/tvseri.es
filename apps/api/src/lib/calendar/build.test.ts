@@ -1,5 +1,4 @@
-import type { CalendarDay, SeriesFacts } from '@tvseri.es/schemas';
-import type { BingeDay } from '@tvseri.es/utils';
+import type { BingeDay, CalendarDay, SeriesFacts } from '@tvseri.es/schemas';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 

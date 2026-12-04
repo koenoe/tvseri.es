@@ -105,7 +105,7 @@ export function buildServices(
         : seriesLine(provider.series, provider.count),
       logo: provider.logo,
       name: provider.name,
-      shows: plural(provider.count, 'series', 'series'),
+      shows: plural(provider.count, 'series'),
       status,
     };
   });

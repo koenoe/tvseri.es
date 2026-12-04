@@ -52,7 +52,7 @@ const spokenOf = (
   }
   return series.length === 0
     ? noSeriesLine(query)
-    : `${plural(series.length, 'series', 'series')} found`;
+    : `${plural(series.length, 'series')} found`;
 };
 
 /**

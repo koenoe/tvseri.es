@@ -91,7 +91,7 @@ const comparison = (
     ups.push([
       {
         strong: true,
-        text: plural(current.seriesCount, 'series', 'series'),
+        text: plural(current.seriesCount, 'series'),
       },
     ]);
   }

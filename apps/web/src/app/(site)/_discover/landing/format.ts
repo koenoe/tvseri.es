@@ -23,7 +23,7 @@ export const formatPercent = (value: number): string => {
 
 /** "1 series", "146 series", "20,000+ series" (TMDB's count stops at its cap) */
 export const formatShows = (count: number): string =>
-  pluralCapped(count, 'series', 'series');
+  pluralCapped(count, 'series');
 
 /** "7 seasons", or "9 episodes" for a one-season show (the theme spotlight) */
 export function formatSeasons(

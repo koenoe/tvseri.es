@@ -65,12 +65,12 @@ export function proofLine({
   if (!level) {
     return sharedCount === 0
       ? 'Nothing shared yet'
-      : `Not enough shared yet: ${plural(sharedCount, 'series', 'series')}`;
+      : `Not enough shared yet: ${plural(sharedCount, 'series')}`;
   }
   const named = sharedShows.slice(0, NAMED);
   const [first] = named;
   if (!first) {
-    return `You share ${plural(sharedCount, 'series', 'series')}`;
+    return `You share ${plural(sharedCount, 'series')}`;
   }
   if (level === 'very-low') {
     return `Different taste: you share ${joinAnd(named.map((show) => show.title))}`;

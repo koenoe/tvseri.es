@@ -1,12 +1,11 @@
 'use client';
 
-import { formatGrouped } from '@tvseri.es/utils';
+import { formatGrouped, plural } from '@tvseri.es/utils';
 import type { MouseEvent } from 'react';
 import { useRef } from 'react';
 import { usePillGlide } from '@/components/motion/usePillGlide';
 import cn from '@/lib/cn';
 import { monthName, monthOf } from '../_lib/calendarDates';
-import { seriesCount } from '../_lib/calendarModel';
 import { useCalendarUrl, writeCalendarUrl } from '../_lib/calendarUrl';
 import { MONTH_ROW } from './calendarStyles';
 
@@ -76,7 +75,7 @@ export default function MonthsNav({
             ) : null}
             <span className="relative">{nameOf(month, today)}</span>
             <span className="relative text-caption text-white/60 tabular-nums">
-              {seriesCount(shows)}
+              {plural(shows, 'series')}
             </span>
           </a>
         );

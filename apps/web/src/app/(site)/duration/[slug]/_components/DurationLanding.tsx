@@ -101,9 +101,7 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   }
   const { noun } = DURATION_TILES[bucket];
   return (
-    <MetaItem icon={seasonGlyph}>
-      {pluralCapped(tile.count, noun, noun)}
-    </MetaItem>
+    <MetaItem icon={seasonGlyph}>{pluralCapped(tile.count, noun)}</MetaItem>
   );
 }
 

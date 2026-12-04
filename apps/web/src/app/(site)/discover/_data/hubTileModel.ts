@@ -73,7 +73,7 @@ const lookOf = (dress: TileDress): HubTileView['look'] => {
 };
 
 const countLine = (count: number | undefined, noun = 'series') =>
-  count === undefined ? '' : pluralCapped(count, noun, noun);
+  count === undefined ? '' : pluralCapped(count, noun);
 
 /** The network slug of a tile that is one network (its count is the network's), so it can draw its wordmark */
 export const wordmarkNetwork = (entry: LinkTileEntry): string | undefined =>

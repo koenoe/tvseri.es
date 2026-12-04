@@ -25,7 +25,7 @@ export function genreRows(
   return items.map((item, index) => ({
     name: item.genre,
     top: index === 0,
-    value: plural(item.count, 'series', 'series'),
+    value: plural(item.count, 'series'),
     width: `${((item.count / max) * 100).toFixed(1)}%`,
   }));
 }

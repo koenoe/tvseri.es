@@ -19,6 +19,13 @@ describe('plural', () => {
   it('groups a large count', () => {
     expect(plural(4812, 'episode')).toBe('4,812 episodes');
   });
+
+  it('says "series" for one and for many, never "serieses"', () => {
+    expect(plural(1, 'series')).toBe('1 series');
+    expect(plural(2, 'series')).toBe('2 series');
+    expect(plural(0, 'series')).toBe('0 series');
+    expect(plural(1204, 'crime series')).toBe('1,204 crime series');
+  });
 });
 
 describe('pluralNoun', () => {
@@ -26,5 +33,6 @@ describe('pluralNoun', () => {
     expect(pluralNoun(1, 'follower')).toBe('follower');
     expect(pluralNoun(0, 'follower')).toBe('followers');
     expect(pluralNoun(2, 'entry', 'entries')).toBe('entries');
+    expect(pluralNoun(7, 'series')).toBe('series');
   });
 });

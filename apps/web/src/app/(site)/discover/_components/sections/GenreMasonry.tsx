@@ -86,7 +86,7 @@ export default function GenreMasonry({
     return {
       key: genre.slug,
       label: genre.name,
-      meta: count === undefined ? '' : pluralCapped(count, 'series', 'series'),
+      meta: count === undefined ? '' : pluralCapped(count, 'series'),
       value: counts ? (count ?? 0) : 1,
     };
   });

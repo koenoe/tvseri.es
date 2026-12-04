@@ -9,7 +9,7 @@ export function earlierLabel(
   firstShown: Letter | undefined,
   count: number,
 ): string {
-  const shows = plural(count, 'series', 'series');
+  const shows = plural(count, 'series');
   const at = firstShown ? LIBRARY_LETTERS.indexOf(firstShown) : -1;
   const above = letters.filter(
     (letter) => LIBRARY_LETTERS.indexOf(letter) < at,

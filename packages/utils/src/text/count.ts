@@ -12,16 +12,23 @@ export const formatGrouped = (value: number): string => {
   return grouped.format(value);
 };
 
-/**
- * The noun alone, for a count drawn on its own (a rolling number):
- * `follower`, `followers`; `many` for irregular plurals.
- */
-export const pluralNoun = (count: number, one: string, many = `${one}s`) =>
-  count === 1 ? one : many;
+/** "series" (and "crime series") is the same in the plural: never "serieses" */
+const regularPlural = (one: string) =>
+  one.endsWith('series') ? one : `${one}s`;
 
 /**
- * `1 episode`, `4,812 episodes` (grouped); `many`
- * for irregular plurals: `plural(n, 'series', 'series')`.
+ * The noun alone, for a count drawn on its own (a rolling number):
+ * `follower`, `followers`, `series`; `many` for irregular plurals.
  */
-export const plural = (count: number, one: string, many = `${one}s`) =>
+export const pluralNoun = (
+  count: number,
+  one: string,
+  many = regularPlural(one),
+) => (count === 1 ? one : many);
+
+/**
+ * `1 episode`, `4,812 episodes` (grouped), `2 series`; `many` for
+ * irregular plurals: `plural(n, 'child', 'children')`.
+ */
+export const plural = (count: number, one: string, many?: string) =>
   `${formatGrouped(count)} ${pluralNoun(count, one, many)}`;

@@ -34,5 +34,5 @@ export function creditWatched(
 /** "Watched **74 episodes**, 3 of 67 shows" */
 export const watchedLine = (watched: PersonWatched) => ({
   episodes: plural(watched.episodes, 'episode'),
-  shows: `${watched.shows} of ${plural(watched.totalShows, 'series', 'series')}`,
+  shows: `${watched.shows} of ${plural(watched.totalShows, 'series')}`,
 });

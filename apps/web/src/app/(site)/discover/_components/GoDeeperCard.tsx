@@ -97,7 +97,7 @@ export default function GoDeeperCard({
   // a creator card goes to a person page: those prefetch on intent
   const prefetchOn = card.kind === 'creator' ? PERSON_PREFETCH : TILE_PREFETCH;
   const kind = KIND[card.kind];
-  const count = pluralCapped(card.total, 'series', 'series');
+  const count = pluralCapped(card.total, 'series');
   const label = `From ${card.from.title} to ${card.to.name}`;
   const openLabel = `Open ${card.to.name}: ${count}`;
   const total = `All ${formatCappedCount(card.total)}`;

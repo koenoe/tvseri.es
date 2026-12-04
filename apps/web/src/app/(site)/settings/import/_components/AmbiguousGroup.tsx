@@ -44,7 +44,7 @@ export default function AmbiguousGroup({
   const { rest, shown } = splitItems(items, expanded);
   const restRows = rowsIn(rest);
   const toggle = () => importer.toggleGroup('ambiguous');
-  const restTitle = `${formatGrouped(restRows)} more rows across ${plural(rest.length, 'series', 'series')}`;
+  const restTitle = `${formatGrouped(restRows)} more rows across ${plural(rest.length, 'series')}`;
   const restToast = `Skipped ${plural(restRows, 'row')}`;
   const unfixed = openItems(items, fixes);
   // Only once shown in full: the summed-up rest has its own Skip them

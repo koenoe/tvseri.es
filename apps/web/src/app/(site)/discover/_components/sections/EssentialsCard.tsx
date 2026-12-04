@@ -49,10 +49,10 @@ export default async function EssentialsCard() {
   // without the logo, the name is the title
   const details = isUnavailable(found) ? null : found;
   const href = landingPath('network', network.slug);
-  const total = pluralCapped(essentials.total, 'series', 'series');
+  const total = pluralCapped(essentials.total, 'series');
   // a phone has no logo beside it: the row names the network
   const named = `${network.name} series`;
-  const phoneTotal = pluralCapped(essentials.total, named, named);
+  const phoneTotal = pluralCapped(essentials.total, named);
   const title = (
     <EssentialsTitle
       href={href}

@@ -11,7 +11,6 @@ import {
   monthHasHeld,
   monthSummary,
   pickDay,
-  seriesCount,
   todayName,
 } from './calendarModel';
 
@@ -306,12 +305,6 @@ describe('the calendar in numbers', () => {
     renewed: [renewed(11), renewed(12)],
   };
   const none = { listed: [], renewed: [] };
-
-  it('counts series the same in the singular and the plural', () => {
-    expect(seriesCount(1)).toBe('1 series');
-    expect(seriesCount(7)).toBe('7 series');
-    expect(seriesCount(1204)).toBe('1,204 series');
-  });
 
   it('counts the shows still to come this month and every show with no date yet', () => {
     expect(calendarCounts(DATA, noDateYet)).toEqual({

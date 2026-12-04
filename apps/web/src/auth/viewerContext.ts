@@ -21,10 +21,20 @@ export type ViewerContext = Readonly<{
   user: () => Promise<User | null>;
 }>;
 
+/** A profile read made on the first ask, and that answer kept for later asks */
+function onFirstAsk(
+  read: () => Promise<User | null>,
+): () => Promise<User | null> {
+  let profile: Promise<User | null> | null = null;
+  return () => {
+    profile ??= read();
+    return profile;
+  };
+}
+
 /**
  * The cookie's viewer (RSC and server actions) from the token alone
- * (`getViewer()`); its profile is `auth()`, read on the first ask (both
- * deduped per request)
+ * (`getViewer()`); its profile is `auth()`, read on the first ask
  */
 export async function cookieViewer(): Promise<ViewerContext | null> {
   const viewer = await getViewer();
@@ -32,7 +42,7 @@ export async function cookieViewer(): Promise<ViewerContext | null> {
     ? {
         accessToken: viewer.accessToken,
         id: viewer.id,
-        user: async () => (await auth()).user,
+        user: onFirstAsk(async () => (await auth()).user),
       }
     : null;
 }
@@ -57,17 +67,13 @@ export async function cookieViewerWithProfile(): Promise<ViewerContext | null> {
 
 /**
  * A route handler's viewer, from the one its adapter verified
- * (`viewerRoute`): the profile is `auth(req)`, read on the first ask and
- * kept for the rest of the request (a route handler has no `cache()`)
+ * (`viewerRoute`): the profile is `auth(req)`, read on the first ask (a
+ * route handler has no `cache()` to share it)
  */
 export function routeViewer(viewer: Viewer, req: NextRequest): ViewerContext {
-  let profile: Promise<User | null> | null = null;
   return {
     accessToken: viewer.accessToken,
     id: viewer.id,
-    user: () => {
-      profile ??= auth(req).then((session) => session.user);
-      return profile;
-    },
+    user: onFirstAsk(async () => (await auth(req)).user),
   };
 }

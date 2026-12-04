@@ -11,6 +11,7 @@ import type { SeriesSeed } from './types';
 
 const SEED: SeriesSeed = {
   fetchedAt: 1_000,
+  over: false,
   seasons: [{ airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 }],
   seriesId: 7,
   watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1 }],

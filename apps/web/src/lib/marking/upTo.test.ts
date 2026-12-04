@@ -8,6 +8,7 @@ import { upToGo, upToHint } from './upTo';
 const at = { runtime: 30, watchedAt: 1 };
 
 const view = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
+  over: false,
   prefs: null,
   seasons: [
     { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 0 },

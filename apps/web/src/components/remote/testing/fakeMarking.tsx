@@ -23,6 +23,8 @@ type FakeConfig = Readonly<{
   nextEpisode: EpisodeRef | null;
   /** The last regular watch, the place a stop keeps (null: nothing watched) */
   keep?: string | null;
+  /** The series is over: caught up reads Finished, not Up to date */
+  over?: boolean;
   /** Called by Q: a stop (`true`) or Watching again */
   onStop?: (value: boolean) => void;
   /** Stopped at first (the Stopped shelf's tile, a stopped show's page) */
@@ -75,6 +77,8 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
 
     return useMemo<RemoteMarking>(
       () => ({
+        caughtUp:
+          next === null ? (config.over ? 'finished' : 'up-to-date') : null,
         listPending,
         markNext: async () => {
           if (!next) {

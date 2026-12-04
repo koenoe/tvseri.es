@@ -5,7 +5,7 @@ import { unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 
 import { cookieViewer, type ViewerContext } from '@/auth/viewerContext';
-import { toSeasonInfo } from '@/lib/marking/seasonInfo';
+import { seedFactsOf } from '@/lib/marking/seasonInfo';
 import { readSeriesSeed } from '@/lib/marking/server/seed';
 import type { SeriesSeed } from '@/lib/marking/types';
 
@@ -20,16 +20,19 @@ type ViewerSeed = Readonly<{ seed: SeriesSeed; signedIn: boolean }>;
  */
 export async function seedFor(
   ctx: ViewerContext | null,
-  series: Pick<TvSeries, 'id' | 'seasons' | 'specials'>,
+  series: Pick<
+    TvSeries,
+    'id' | 'nextEpisodeToAir' | 'seasons' | 'specials' | 'status'
+  >,
 ): Promise<ViewerSeed> {
-  const seasons = toSeasonInfo(series);
+  const facts = seedFactsOf(series);
   if (!ctx) {
-    return { seed: { seasons, seriesId: series.id }, signedIn: false };
+    return { seed: { ...facts, seriesId: series.id }, signedIn: false };
   }
   try {
     const seed = await readSeriesSeed(ctx, series.id, series);
     return {
-      seed: seed ?? { seasons, seriesId: series.id, unavailable: true },
+      seed: seed ?? { ...facts, seriesId: series.id, unavailable: true },
       signedIn: true,
     };
   } catch (error) {
@@ -37,7 +40,7 @@ export async function seedFor(
     unstable_rethrow(error);
     console.error('[show] viewer seed failed', error);
     return {
-      seed: { seasons, seriesId: series.id, unavailable: true },
+      seed: { ...facts, seriesId: series.id, unavailable: true },
       signedIn: true,
     };
   }
@@ -50,6 +53,9 @@ export async function seedFor(
  */
 export const getViewerSeed = cache(
   async (
-    series: Pick<TvSeries, 'id' | 'seasons' | 'specials'>,
+    series: Pick<
+      TvSeries,
+      'id' | 'nextEpisodeToAir' | 'seasons' | 'specials' | 'status'
+    >,
   ): Promise<ViewerSeed> => seedFor(await cookieViewer(), series),
 );

@@ -1,5 +1,4 @@
 import type { SeriesDetails } from '@tvseri.es/schemas';
-import { isOver } from '@tvseri.es/utils';
 
 import { getViewer } from '@/auth/viewer';
 import { estimateNote } from '@/lib/format/returnEstimate';
@@ -55,7 +54,6 @@ export default async function ActionsHole({
     outlook && 'estimate' in outlook && outlook.estimate
       ? estimateNote(outlook.season, outlook.estimate)
       : undefined;
-  const over = isOver(series);
   return (
     <>
       <SeedSeries seed={seed} />
@@ -63,7 +61,6 @@ export default async function ActionsHole({
         episodes={episodes}
         hasAired={series.hasAired}
         isAdmin={isAdmin}
-        isOver={over}
         nextSeason={nextSeason}
         nextToAir={nextToAir}
         seriesId={series.id}

@@ -8,6 +8,7 @@ const WAIT = { at: 1, season: 2, until: '2026-12-18' };
 const PREFS = { firstTrackingAnsweredAt: null, neverAskBefore: false };
 
 const view = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
+  over: false,
   prefs: { ...PREFS, waitSeason: WAIT },
   seasons: [
     { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 },

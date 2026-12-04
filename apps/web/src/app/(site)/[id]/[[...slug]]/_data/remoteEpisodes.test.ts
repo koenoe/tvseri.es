@@ -11,6 +11,7 @@ vi.mock('@/lib/series/loaders', () => ({ loadSeasonEpisodes }));
 const { loadRemoteEpisodes } = await import('./remoteEpisodes');
 
 const seed = (watched: SeriesSeed['watched'] = []): SeriesSeed => ({
+  over: false,
   seasons: [
     { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 },
     { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 2 },

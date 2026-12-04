@@ -8,6 +8,7 @@ import {
   useStoppedPlace,
 } from '@/lib/marking/hooks';
 import { useMarkingStore } from '@/lib/marking/MarkingProvider';
+import { caughtUpOf } from '@/lib/marking/progress';
 import { isStoppedHere, placeToStop } from '@/lib/marking/stop';
 import type { MarkingStore } from '@/lib/marking/store';
 import { useListToggle } from '@/lib/marking/toggles';
@@ -21,6 +22,12 @@ import type { EpisodeRef, ListStatus, MarkingList } from './types';
  * when signed out) and the API; the Remote never toasts.
  */
 export type RemoteMarking = Readonly<{
+  /**
+   * Caught up: Finished (the series is over) or Up to date, by the one rule
+   * (`caughtUpOf`); null while something aired is open or the show is
+   * unseeded
+   */
+  caughtUp: 'finished' | 'up-to-date' | null;
   /** Next up; null when nothing is left to mark; undefined while unknown (unseeded). */
   nextEpisode: EpisodeRef | null | undefined;
   /** The lists; null while unknown (signed out). */
@@ -111,6 +118,12 @@ const stoppedOf = (seriesId: number) => (state: MarkingStore) =>
     ? isStoppedHere(state, seriesId)
     : state.stopped[seriesId];
 
+/** Finished or Up to date once caught up; null unseeded or with marks unknown */
+const caughtUpIn = (seriesId: number) => (state: MarkingStore) => {
+  const view = state.series[seriesId]?.view;
+  return view && !view.unavailable ? caughtUpOf(view) : null;
+};
+
 /** The place a stop keeps, as its code (a string: no new object per read) */
 const keepOf = (seriesId: number) => (state: MarkingStore) => {
   const view = state.series[seriesId]?.view;
@@ -131,6 +144,7 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
   // a tile's show may not be seeded: fetched once, when the Remote opens
   useEnsureSeries(seriesId, true);
   const nextEpisode = useNextEpisode(seriesId);
+  const caughtUp = useMarkingStore(caughtUpIn(seriesId));
   // the core's toggle: seeded status, else the library ids
   const favorites = useListToggle(seriesId, 'favorites');
   const watchlist = useListToggle(seriesId, 'watchlist');
@@ -163,6 +177,7 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
   const toggleWatchlist = watchlist.toggle;
   return useMemo(
     () => ({
+      caughtUp,
       listPending: { favorites: favoritesPending, watchlist: watchlistPending },
       markNext: () => marking.markNext(seriesId),
       nextEpisode,
@@ -179,6 +194,7 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
       wait,
     }),
     [
+      caughtUp,
       stop,
       favoritesPending,
       marking,

@@ -38,6 +38,7 @@ export function view(
   overrides: Partial<SeriesBase> & Pick<SeriesBase, 'seasons'>,
 ): SeriesBase {
   return {
+    over: false,
     prefs: null,
     seriesId: 1,
     skipped: [],

@@ -35,10 +35,12 @@ const held = (over: Partial<HeldLaterItem> = {}): HeldLaterItem => ({
 });
 
 describe('laterRows', () => {
-  it('a finished show coming back: pink, the season and its date, when it was finished', () => {
+  it('a caught-up series coming back: pink, the season and its date, up to date since when', () => {
     const [row] = laterRows([finished()], [], NOW);
     expect(row).toMatchObject({
-      aside: { glyph: false, text: 'Finished Mar 20' },
+      aside: { glyph: false, text: 'Up to date since Mar 20' },
+      label:
+        'Up to date since Mar 20, S05 · Jan 15, 2027; today 86% of the way',
       lead: { glyph: false, text: 'S05 · Jan 15, 2027' },
       toGo: '44 days to go',
       tone: 'pink',
@@ -52,6 +54,18 @@ describe('laterRows', () => {
       lead: { glyph: true, text: 'Waiting · all 8 out Mar 5, 2027' },
       toGo: '93 days to go',
       tone: 'cyan',
+    });
+  });
+
+  it('caught up in an earlier year: the month and year', () => {
+    const [row] = laterRows(
+      [finished({ finishedAt: Date.parse('2025-03-20T00:00:00Z') })],
+      [],
+      NOW,
+    );
+    expect(row?.aside).toEqual({
+      glyph: false,
+      text: 'Up to date since Mar 2025',
     });
   });
 

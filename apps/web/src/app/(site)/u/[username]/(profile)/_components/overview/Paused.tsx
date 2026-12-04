@@ -24,10 +24,12 @@ import { lastWatchedLine, pausedEmptyLine } from './paused/pausedCopy';
 import {
   PAUSED_ACTIONS,
   PAUSED_META,
+  PAUSED_NOTE,
   PAUSED_POSTER,
   PAUSED_QUESTION,
   PAUSED_QUESTION_CLASS,
   PAUSED_ROW,
+  PAUSED_SNOOZE_NOTE,
   PAUSED_TITLE,
 } from './paused/pausedLayout';
 
@@ -36,9 +38,10 @@ const POSTER = cn('row-span-2 shrink-0', PAUSED_POSTER);
 const TITLE = cn(PAUSED_TITLE, 'flex');
 
 /**
- * Paused: in-progress shows not watched for over 3 months, asked "Still
- * watching?". Keep or Stopped sets a pref; neither takes the show out of
- * In progress (Stopped takes it out of every lane).
+ * Paused: in-progress series not watched for over 3 months, asked "Still
+ * watching?". Snooze or Stop watching sets a pref; neither takes the series
+ * out of In progress (Snooze sets it aside for 3 months, Stop watching
+ * takes it out of every lane).
  */
 export default async function Paused({
   profile,
@@ -73,12 +76,13 @@ function PausedRowGhost() {
       </span>
       <span className={PAUSED_ACTIONS}>
         <ButtonFace className={LANE_ROW_BUTTON} variant="outline">
-          Keep
+          Snooze
         </ButtonFace>
         <ButtonFace className={LANE_ROW_BUTTON} variant="outline">
-          Stopped
+          Stop watching
         </ButtonFace>
       </span>
+      <span className={PAUSED_NOTE}>{PAUSED_SNOOZE_NOTE}</span>
     </div>
   );
 }

@@ -36,7 +36,7 @@ export type TicketText = Readonly<{
 }>;
 
 type TicketExtras = Readonly<{
-  /** A finished show's wait, for "Back after 9 months" */
+  /** A caught-up series' wait (from catching up to its return), for "Back after 9 months" */
   backAfterMonths?: number | null;
   /** The code as the API spells it (a show numbered on across seasons) */
   code?: string;
@@ -123,7 +123,7 @@ const allOutNote = (parts: number | undefined, moved: string | undefined) => {
   return moved ? movedFromText(moved) : 'Season finale';
 };
 
-/** Whole months between finishing a show and its return */
+/** Whole months between catching up on a series and its return */
 export function monthsBetween(from: number, to: string): number {
   const end = Date.parse(to);
   return Math.max(0, Math.round((end - from) / (30.44 * 86_400_000)));

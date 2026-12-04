@@ -56,6 +56,7 @@ function setup() {
     result.current.store.getState().seed(
       {
         fetchedAt: 1,
+        over: false,
         seasons: [{ airedEpisodeCount: 90, episodeCount: 90, seasonNumber: 1 }],
         seriesId: 7,
         // E01 to E06 seen before the overview was read

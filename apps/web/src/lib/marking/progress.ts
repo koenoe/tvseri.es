@@ -4,6 +4,7 @@ import {
   parseEpisodeCode,
 } from '@tvseri.es/schemas';
 import {
+  caughtUpState,
   episodeNumbersOf,
   episodeTotal,
   firstEpisodeOf,
@@ -262,15 +263,15 @@ export function seriesProgress(series: SeriesBase): SeriesProgress {
 }
 
 /**
- * Announced episodes still to air in a regular season: caught up, not
- * finished. A placeholder season counts here, though in no total: a listed
- * renewal means more is coming (the server's up to date too)
+ * Caught up (everything aired done, `isFinished`): Finished or Up to date
+ * by the one rule (`caughtUpState`); null while something aired is open.
  */
-export const isStillComing = (series: Pick<SeriesBase, 'seasons'>) =>
-  series.seasons.some(
-    (season) =>
-      season.seasonNumber > 0 && season.episodeCount > season.airedEpisodeCount,
-  );
+export const caughtUpOf = (
+  series: SeriesBase,
+): 'finished' | 'up-to-date' | null =>
+  seriesProgress(series).isFinished
+    ? caughtUpState({ over: series.over })
+    : null;
 
 /**
  * A regular season that reads "Watched": every announced episode aired, and

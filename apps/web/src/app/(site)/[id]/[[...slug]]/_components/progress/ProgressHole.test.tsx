@@ -24,7 +24,12 @@ describe('ProgressHole', () => {
   it('draws the line signed out too, in its signed-out form', async () => {
     render(
       await ProgressHole({
-        series: { id: 1, nextEpisodeToAir: null, seasons: [] },
+        series: {
+          id: 1,
+          nextEpisodeToAir: null,
+          seasons: [],
+          status: 'Ended',
+        },
       }),
     );
     expect(screen.getByRole('button', { name: 'size' })).toBeTruthy();

@@ -170,6 +170,7 @@ describe('a show started from the Watchlist shelf', () => {
 
   it('counts a mark not saved yet: the Remote can close before it is', () => {
     const view = (watched: Record<string, true>): SeriesBase => ({
+      over: false,
       prefs: null,
       seasons: [{ airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 }],
       seriesId: 1,

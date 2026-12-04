@@ -340,6 +340,10 @@ describe('libraryAfter (marking-26)', () => {
         } else {
           expect(next.inProgress.includes(SHOW)).toBe(state === 'in_progress');
           expect(next.watched.includes(SHOW)).toBe(state === 'watched');
+          // Up to date: the part of watched still running
+          expect(next.upToDate?.includes(SHOW) ?? false).toBe(
+            state === 'watched' && !show.over,
+          );
         }
         expect(next.favorites.includes(SHOW)).toBe(
           show.status?.isFavorited === true,

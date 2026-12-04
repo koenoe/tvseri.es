@@ -49,6 +49,7 @@ const mark = (seriesId: number, episodes: ReadonlyArray<number>) =>
     state?.seed(
       {
         fetchedAt: 1,
+        over: false,
         seasons: [{ airedEpisodeCount: 6, episodeCount: 6, seasonNumber: 1 }],
         seriesId,
         watched: [1, 2, 3, 4].map((episodeNumber) => ({

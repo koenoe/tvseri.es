@@ -22,6 +22,7 @@ const WATCHED = [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1 }];
 /** The viewer's seed, as the show's holes and the seed route build it */
 const FULL: SeriesSeed = {
   fetchedAt: 1,
+  over: false,
   seasons: SEASONS,
   seriesId: SERIES,
   status: null,
@@ -77,11 +78,18 @@ describe('ProgressFallback: the progress hole while it streams', () => {
 
   it('a seed without the viewer’s marks (signed out, or the read failed): the skeleton', () => {
     visited();
-    const signedOut = render(fallback({ seasons: SEASONS, seriesId: SERIES }));
+    const signedOut = render(
+      fallback({ over: false, seasons: SEASONS, seriesId: SERIES }),
+    );
     expect(signedOut.container.querySelector(SKELETON)).not.toBeNull();
     signedOut.unmount();
     const failed = render(
-      fallback({ seasons: SEASONS, seriesId: SERIES, unavailable: true }),
+      fallback({
+        over: false,
+        seasons: SEASONS,
+        seriesId: SERIES,
+        unavailable: true,
+      }),
     );
     expect(failed.container.querySelector(SKELETON)).not.toBeNull();
   });

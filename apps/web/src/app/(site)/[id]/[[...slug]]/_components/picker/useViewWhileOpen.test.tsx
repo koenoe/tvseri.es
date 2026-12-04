@@ -39,7 +39,9 @@ function setup() {
   );
   const result = render(view(true));
   act(() => {
-    store!.getState().seed({ seasons: SEASONS, seriesId: SERIES }, 'seed');
+    store!
+      .getState()
+      .seed({ over: false, seasons: SEASONS, seriesId: SERIES }, 'seed');
   });
   return { rerender: (open: boolean) => result.rerender(view(open)) };
 }

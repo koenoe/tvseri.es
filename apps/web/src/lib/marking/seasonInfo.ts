@@ -1,8 +1,9 @@
 import type { TvSeries } from '@tvseri.es/schemas';
+import { isOver } from '@tvseri.es/utils';
 
 import { seasonsWithSpecials, startedFlag } from '@/lib/series/seasons';
 
-import type { SeasonInfo } from './types';
+import type { SeasonInfo, SeriesSeed } from './types';
 
 /**
  * The store's season summary from `GET /series/:id` (no episodes), specials
@@ -22,3 +23,17 @@ export function toSeasonInfo(
     ...startedFlag(season),
   }));
 }
+
+/**
+ * What every seed carries from the series itself: its seasons and whether
+ * more episodes are coming (`isOver`, the API's states read it the same way)
+ */
+export const seedFactsOf = (
+  series: Pick<
+    TvSeries,
+    'nextEpisodeToAir' | 'seasons' | 'specials' | 'status'
+  >,
+): Pick<SeriesSeed, 'over' | 'seasons'> => ({
+  over: isOver(series),
+  seasons: toSeasonInfo(series),
+});

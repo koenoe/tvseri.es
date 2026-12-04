@@ -6,6 +6,7 @@ import MarkingProvider from './MarkingProvider';
 import SeedSeries from './SeedSeries';
 
 const SEED = {
+  over: false,
   seasons: [{ airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 }],
   seriesId: 7,
   watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1 }],

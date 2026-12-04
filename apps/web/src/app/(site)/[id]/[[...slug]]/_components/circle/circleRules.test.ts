@@ -132,3 +132,28 @@ describe('a stop says its season', () => {
     expect(stateLabel(person('li', 'watching')).text).toBe('Watching');
   });
 });
+
+describe('caught up: Up to date on a series still running, Finished once it is over', () => {
+  it('reads "is up to date" on the line and "Up to date" in the sheet', () => {
+    const ellis = person('ellis', 'up-to-date');
+    expect(stateLine(ellis)).toEqual({
+      spoken: 'is up to date',
+      text: 'is up to date',
+    });
+    expect(stateLabel(ellis).text).toBe('Up to date');
+    expect(stateLine(person('piper', 'finished')).text).toBe('finished it');
+  });
+
+  it('groups Up to date between Watching and Finished', () => {
+    const groups = circleGroups([
+      person('piper', 'finished'),
+      person('ellis', 'up-to-date'),
+      person('sable', 'watching'),
+    ]);
+    expect(groups.map((group) => group.label)).toEqual([
+      'Watching',
+      'Up to date',
+      'Finished',
+    ]);
+  });
+});

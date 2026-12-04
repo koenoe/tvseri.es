@@ -45,7 +45,7 @@ function Fact({
 }
 
 /**
- * A Later row: a finished show coming back (pink) or a season waited for
+ * A Later row: a caught-up series coming back (pink) or a season waited for
  * (cyan), past Coming up's 30 days. The 4px line runs to the day the row
  * counts to, filled to today. Fixed lines (24,
  * 4, 20px), so the row keeps one height whatever its words.

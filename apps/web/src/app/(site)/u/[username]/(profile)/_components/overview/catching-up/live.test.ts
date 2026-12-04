@@ -40,6 +40,7 @@ const view = (
   ],
   seen: ReadonlyArray<string> = codes(1, 1, 6),
 ): SeriesBase => ({
+  over: false,
   prefs: null,
   seasons,
   seriesId: 1,

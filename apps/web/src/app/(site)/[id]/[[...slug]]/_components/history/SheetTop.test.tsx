@@ -155,6 +155,7 @@ function mountSeeded(
     markingStore!.getState().seed(
       {
         fetchedAt: 1,
+        over: false,
         seasons,
         seriesId: show.id,
         status: {

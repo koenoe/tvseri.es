@@ -9,7 +9,7 @@ import { updateSeriesPrefs } from '@/lib/marking/actions';
 import { ERROR_MESSAGE } from '@/lib/marking/copy';
 import useBulk from '@/lib/marking/useBulk';
 
-import { keepPaused } from '../../../_lib/marking/setPaused';
+import { snoozePaused } from '../../../_lib/marking/setPaused';
 
 const without = (
   set: ReadonlySet<number>,
@@ -23,9 +23,11 @@ const without = (
 };
 
 /**
- * The lane's answers: a Keep leaves without waiting for the API (its row
+ * The lane's answers: a Snooze leaves without waiting for the API (its row
  * folds out), goes through the marking core's `updateSeriesPrefs`, and
- * comes back with the shared error toast if the API refuses. Stop all is
+ * comes back with the shared error toast if the API refuses; once the API
+ * took it, the page refreshes, as every "watch this now" lane leaves a
+ * snoozed series out (`isSnoozed`). Stop all is
  * the Library's bulk stop (one server action, the toast with one Undo; at
  * most `BULK_LIBRARY_MAX` shows a press, the rest stay for the next): every
  * lane drops the shows at once (the store's `stopped`), and the page
@@ -37,11 +39,14 @@ export default function usePausedAnswers() {
   const router = useRouter();
   const bulk = useBulk();
 
-  const keep = (ids: ReadonlyArray<number>) => {
+  const snooze = (ids: ReadonlyArray<number>) => {
     setAnswered((previous) => new Set([...previous, ...ids]));
     startTransition(async () => {
-      const result = await keepPaused(ids, updateSeriesPrefs);
+      const result = await snoozePaused(ids, updateSeriesPrefs);
       const taken = new Set(result.done);
+      if (taken.size > 0) {
+        router.refresh();
+      }
       if (result.ok) {
         return;
       }
@@ -80,5 +85,5 @@ export default function usePausedAnswers() {
     return ids;
   };
 
-  return { answered, keep, stopAll } as const;
+  return { answered, snooze, stopAll } as const;
 }

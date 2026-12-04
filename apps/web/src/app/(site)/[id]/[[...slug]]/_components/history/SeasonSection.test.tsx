@@ -89,6 +89,7 @@ describe('SeasonSection', () => {
       store!.getState().seed(
         {
           fetchedAt: 1,
+          over: false,
           seasons: show.seasons,
           seriesId: SERIES,
           status: {

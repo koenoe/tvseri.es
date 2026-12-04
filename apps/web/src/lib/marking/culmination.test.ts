@@ -5,18 +5,17 @@ import type { SeriesBase } from './types';
 
 const record = { runtime: 45, watchedAt: 1 };
 
-/** Dept. Q: S1's 9 out, S2 renewed as a placeholder (one undated TBA) */
-const deptQ = (watchedCount: number): SeriesBase => ({
+const S1 = { airedEpisodeCount: 9, episodeCount: 9, seasonNumber: 1 };
+
+/** Nine episodes out; `over` when it has ended (`isOver`) */
+const series = (
+  watchedCount: number,
+  over: boolean,
+  seasons: SeriesBase['seasons'] = [S1],
+): SeriesBase => ({
+  over,
   prefs: null,
-  seasons: [
-    { airedEpisodeCount: 9, episodeCount: 9, seasonNumber: 1 },
-    {
-      airedEpisodeCount: 0,
-      episodeCount: 1,
-      placeholder: true,
-      seasonNumber: 2,
-    },
-  ],
+  seasons,
   seriesId: 245703,
   skipped: [],
   status: null,
@@ -28,12 +27,38 @@ const deptQ = (watchedCount: number): SeriesBase => ({
   ),
 });
 
-describe('culminationOf: a placeholder season', () => {
-  // The one place it still counts: TMDB listing a next season means more is
-  // coming, so the show reads up to date (as the server has it), not finished
+/** Dept. Q: S1's 9 out, S2 renewed as a placeholder (one undated TBA) */
+const deptQ = (watchedCount: number) =>
+  series(watchedCount, false, [
+    S1,
+    {
+      airedEpisodeCount: 0,
+      episodeCount: 1,
+      placeholder: true,
+      seasonNumber: 2,
+    },
+  ]);
+
+describe('culminationOf: the finish plays only for a series that is over', () => {
   it('completes S1 but plays no finish while a renewed season is listed', () => {
     expect(culminationOf(deptQ(8), deptQ(9))).toEqual({
       finished: false,
+      seasons: [1],
+      seriesId: 245703,
+    });
+  });
+
+  it('plays no finish on a returning series with nothing announced: up to date', () => {
+    expect(culminationOf(series(8, false), series(9, false))).toEqual({
+      finished: false,
+      seasons: [1],
+      seriesId: 245703,
+    });
+  });
+
+  it('plays the finish on a series that has ended', () => {
+    expect(culminationOf(series(8, true), series(9, true))).toEqual({
+      finished: true,
       seasons: [1],
       seriesId: 245703,
     });

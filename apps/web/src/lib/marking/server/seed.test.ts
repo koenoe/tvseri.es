@@ -13,6 +13,7 @@ const { readSeriesSeed } = await import('./seed');
 const VIEWER = { accessToken: 'token', id: 'user-1' };
 const SERIES = {
   id: 7,
+  nextEpisodeToAir: null,
   seasons: [
     {
       episodes: [],
@@ -21,6 +22,7 @@ const SERIES = {
       seasonNumber: 1,
     },
   ],
+  status: 'Returning Series',
 } as unknown as TvSeries;
 const WATCHED = [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 5 }];
 const STATUS = {
@@ -52,6 +54,7 @@ describe('readSeriesSeed', () => {
     resolveSeries(SERIES);
     await expect(seed).resolves.toEqual({
       fetchedAt: 1_000,
+      over: false,
       seasons: [{ airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 }],
       seriesId: 7,
       status: STATUS,
@@ -64,6 +67,21 @@ describe('readSeriesSeed', () => {
     await expect(readSeriesSeed(VIEWER, 7, SERIES)).resolves.toMatchObject({
       seriesId: 7,
     });
+    vi.useRealTimers();
+  });
+
+  it('says a series is over only once it has ended with nothing left to air (`isOver`)', async () => {
+    const ended = { ...SERIES, status: 'Ended' } as TvSeries;
+    await expect(readSeriesSeed(VIEWER, 7, ended)).resolves.toMatchObject({
+      over: true,
+    });
+    const finalAiring = {
+      ...ended,
+      nextEpisodeToAir: { airDate: '2026-12-11' },
+    } as unknown as TvSeries;
+    await expect(readSeriesSeed(VIEWER, 7, finalAiring)).resolves.toMatchObject(
+      { over: false },
+    );
     vi.useRealTimers();
   });
 

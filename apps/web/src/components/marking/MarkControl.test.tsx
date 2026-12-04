@@ -162,9 +162,9 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
     expect(row(container)?.dataset.markControl).toBe('new');
   });
 
-  it('a press on Seen it crossfades to Finished', async () => {
+  it('a press on Seen it crossfades to Finished on a series that has ended', async () => {
     signIn();
-    vi.stubGlobal('fetch', viewerFetch());
+    vi.stubGlobal('fetch', viewerFetch({}, { over: true }));
     const { container } = await renderControl({
       kind: 'new',
       onWatchlist: false,
@@ -174,5 +174,21 @@ describe('MarkControl: the pair, or one button in the viewer’s state', () => {
     );
     expect(await screen.findByRole('link', { name: /Finished/ })).toBeTruthy();
     expect(row(container)?.dataset.markControl).toBe('finished');
+  });
+
+  it('a press on Seen it crossfades to Up to date on a series still running, nothing announced', async () => {
+    signIn();
+    vi.stubGlobal('fetch', viewerFetch());
+    const { container } = await renderControl({
+      kind: 'new',
+      onWatchlist: false,
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Mark The Pitt as seen' }),
+    );
+    expect(
+      await screen.findByRole('link', { name: /Up to date/ }),
+    ).toBeTruthy();
+    expect(row(container)?.dataset.markControl).toBe('up-to-date');
   });
 });

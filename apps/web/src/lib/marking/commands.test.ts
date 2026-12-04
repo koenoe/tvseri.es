@@ -37,11 +37,14 @@ function setup(
     skipped?: ReadonlyArray<string>;
     /** the show is on the watchlist */
     watchlisted?: boolean;
+    /** the series has ended (`isOver`): caught up is Finished */
+    over?: boolean;
   }> = {},
 ) {
   const store = createMarkingStore();
   store.getState().seed(
     {
+      over: options.over ?? false,
       seasons: options.seasons ?? [
         { airedEpisodeCount: 4, episodeCount: 4, seasonNumber: 1 },
         { airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 3 },
@@ -1292,6 +1295,7 @@ describe('a write that throws or finds the session gone', () => {
     );
     t.store.getState().seed(
       {
+        over: false,
         seasons: [{ airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 }],
         seriesId: OTHER,
       },
@@ -1315,8 +1319,9 @@ describe('the library lists follow a mark', () => {
     watchlist: [],
   });
 
-  it('the last open episode moves the show to Finished, and its unmark moves it back', async () => {
+  it('the last open episode moves a series that is over to Finished, and its unmark moves it back', async () => {
     const t = setup({
+      over: true,
       seasons: [{ airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 }],
       watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1000 }],
     });
@@ -1332,6 +1337,27 @@ describe('the library lists follow a mark', () => {
     await flush();
     expect(t.store.getState().library).toEqual({
       ids: ids([SERIES], []),
+      status: 'ready',
+    });
+  });
+
+  it('the last open episode of a series still running moves it to Up to date, and its unmark moves it back', async () => {
+    const t = setup({
+      seasons: [{ airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 }],
+      watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1000 }],
+    });
+    t.store.getState().setLibrary({ ids: ids([SERIES], []), status: 'ready' });
+    const last = { episodeNumber: 2, seasonNumber: 1 };
+    t.commands.toggleEpisode(SERIES, last);
+    await flush();
+    expect(t.store.getState().library).toEqual({
+      ids: { ...ids([], [SERIES]), upToDate: [SERIES] },
+      status: 'ready',
+    });
+    t.commands.toggleEpisode(SERIES, last);
+    await flush();
+    expect(t.store.getState().library).toEqual({
+      ids: { ...ids([SERIES], []), upToDate: [] },
       status: 'ready',
     });
   });
@@ -1834,6 +1860,7 @@ describe('markNext on a show the store has not seeded', () => {
   const OTHER = 990003;
   const seedAfter = (watched: number): SeriesSeed => ({
     fetchedAt: NOW,
+    over: false,
     seasons: [{ airedEpisodeCount: 9, episodeCount: 9, seasonNumber: 1 }],
     seriesId: OTHER,
     status: {
@@ -1906,6 +1933,7 @@ describe('markNext when the action throws', () => {
 
 describe('a show whose viewer read failed (unavailable)', () => {
   const unavailableSeed: SeriesSeed = {
+    over: false,
     seasons: [{ airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 3 }],
     seriesId: SERIES,
     unavailable: true,
@@ -2106,6 +2134,7 @@ describe('an episode write moves the store past older page data', () => {
   /** The test seed (`seed`), read again at `fetchedAt` without S03E05 */
   const olderSeed = (fetchedAt: number): SeriesSeed => ({
     fetchedAt,
+    over: false,
     seasons: [
       { airedEpisodeCount: 4, episodeCount: 4, seasonNumber: 1 },
       { airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 3 },
@@ -2214,7 +2243,7 @@ describe('a skip too big for one request that fails part-way', () => {
 });
 
 describe('culmination: the viewer’s own action finished the show or a season', () => {
-  /** S1 four of four, S3 ten of ten; `open` lists what is still to watch */
+  /** Ended, S1 four of four, S3 ten of ten; `open` lists what is still to watch */
   const nearlyDone = (open: ReadonlyArray<string>) => {
     const watched = [
       ...[1, 2, 3, 4].map((episodeNumber) => ({
@@ -2228,7 +2257,7 @@ describe('culmination: the viewer’s own action finished the show or a season',
     ]
       .filter((ref) => !open.includes(codeOf(ref)))
       .map((ref) => ({ ...ref, watchedAt: 1000 }));
-    return setup({ watched });
+    return setup({ over: true, watched });
   };
   const culmination = (t: ReturnType<typeof setup>) =>
     t.store.getState().culmination;
@@ -2346,6 +2375,7 @@ describe('culmination: the viewer’s own action finished the show or a season',
     t.store.getState().seed(
       {
         fetchedAt: NOW,
+        over: false,
         seasons: t.view().seasons,
         seriesId: SERIES,
         watched: [

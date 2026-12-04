@@ -56,6 +56,7 @@ describe('OutNowRow', () => {
       store?.getState().seed(
         {
           fetchedAt: 1,
+          over: false,
           seasons: [
             { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },
             { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 2 },

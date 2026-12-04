@@ -124,6 +124,7 @@ describe('ComingUpRows', () => {
       store?.getState().seed(
         {
           fetchedAt: 1,
+          over: false,
           seasons: [
             { airedEpisodeCount: 7, episodeCount: 10, seasonNumber: 4 },
           ],
@@ -232,6 +233,7 @@ describe('ComingUpRows', () => {
       store?.getState().seed(
         {
           fetchedAt: 1,
+          over: false,
           seasons: [
             { airedEpisodeCount: 7, episodeCount: 10, seasonNumber: 4 },
           ],

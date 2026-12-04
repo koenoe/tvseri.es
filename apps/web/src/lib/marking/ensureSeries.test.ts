@@ -8,6 +8,7 @@ const SERIES = 136315;
 
 const SEED: SeriesSeed = {
   fetchedAt: 1_000,
+  over: false,
   seasons: [{ airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 1 }],
   seriesId: SERIES,
   status: {

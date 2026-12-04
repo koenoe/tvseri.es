@@ -5,6 +5,7 @@ import type { SeriesBase } from '@/lib/marking/types';
 import { airedRefs, chipLabel, seasonChips, tally } from './chips';
 
 const view = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
+  over: false,
   prefs: null,
   seasons: [
     { airedEpisodeCount: 4, episodeCount: 4, seasonNumber: 1 },

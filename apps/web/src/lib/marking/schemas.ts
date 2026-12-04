@@ -93,6 +93,9 @@ const StatusSchema = v.object({
 /** `GET /api/me/series/:id` */
 export const SeriesSeedSchema: v.GenericSchema<unknown, SeriesSeed> = v.object({
   fetchedAt: v.optional(v.number()),
+  // absent from an older deploy's seed (skew): read as still coming, so a
+  // running series never reads Finished
+  over: v.optional(v.boolean(), false),
   seasons: v.array(SeasonSchema),
   seriesId: v.number(),
   status: v.optional(v.nullable(StatusSchema)),

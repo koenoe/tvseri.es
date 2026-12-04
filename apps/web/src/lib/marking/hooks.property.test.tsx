@@ -62,6 +62,7 @@ describe('useLiveUpNext (marking-34)', () => {
           store.getState().seed(
             {
               fetchedAt: 1,
+              over: false,
               seasons: [
                 { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },
               ],

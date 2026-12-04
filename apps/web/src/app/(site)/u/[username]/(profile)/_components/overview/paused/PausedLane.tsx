@@ -22,9 +22,10 @@ const STOP_ALL = cn(HEAD_LINK, 'shrink-0 cursor-pointer');
 const LANE_ID = 'paused';
 
 /**
- * Paused: not watched in over 3 months. Still watching? Keep or Stopped
- * per show, or Stop all. An answered row folds out without waiting for the
- * API (the owner's choice: the rows under it close up rather than jump); if
+ * Paused: not watched in over 3 months. Still watching? Snooze (back in 3
+ * months) or Stop watching per series, or Stop all. An answered row folds
+ * out without waiting for the API (the owner's choice: the rows under it
+ * close up rather than jump); if
  * the API refuses, it comes back with an error toast. A show watched since
  * in this tab (`watchedSince`) folds out too. Stop all sweeps the rows out
  * one after another with one Undo, and "Nothing paused" rises in once the
@@ -34,7 +35,7 @@ export default function PausedLane({
   emptyLine,
   rows,
 }: Readonly<{ emptyLine: string; rows: ReadonlyArray<PausedRowView> }>) {
-  const { answered, keep, stopAll: stopShows } = usePausedAnswers();
+  const { answered, snooze, stopAll: stopShows } = usePausedAnswers();
   const setAside = useSetAsideShows(rows);
   const views = useSeriesViews(rows);
   const [sweeping, setSweeping] = useState(false);
@@ -69,7 +70,7 @@ export default function PausedLane({
       </button>
     ) : null;
   const pausedRows = left.map((row) => (
-    <PausedRow key={row.seriesId} onKeep={keep} row={row} />
+    <PausedRow key={row.seriesId} onSnooze={snooze} row={row} />
   ));
   const body = empty ? (
     <EmptyState

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  caughtUpOf,
   episodeState,
   hasEpisodeAired,
   hasHistory,
@@ -15,6 +16,7 @@ import {
 import type { SeriesBase } from './types';
 
 const base = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
+  over: false,
   prefs: null,
   seasons: [
     { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 0 },
@@ -29,6 +31,30 @@ const base = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
 });
 
 const at = (watchedAt: number) => ({ runtime: 30, watchedAt });
+
+describe('caughtUpOf: Finished or Up to date once everything aired is done', () => {
+  const caughtUp = {
+    S01E01: at(1),
+    S01E02: at(1),
+    S01E03: at(1),
+    S02E01: at(1),
+    S02E02: at(1),
+  };
+
+  it('none while an aired episode is open', () => {
+    expect(caughtUpOf(base({ watched: { S01E01: at(1) } }))).toBeNull();
+  });
+
+  it('Up to date on a series still running', () => {
+    expect(caughtUpOf(base({ watched: caughtUp }))).toBe('up-to-date');
+  });
+
+  it('Finished on a series that is over', () => {
+    expect(caughtUpOf(base({ over: true, watched: caughtUp }))).toBe(
+      'finished',
+    );
+  });
+});
 
 describe('nextEpisode', () => {
   it('is the first aired regular episode when nothing is watched', () => {

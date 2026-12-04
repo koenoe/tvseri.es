@@ -70,7 +70,7 @@ function Still({
   );
 }
 
-type Props = Omit<BigKeyInput, 'nextEpisode' | 'pending'> &
+type Props = Omit<BigKeyInput, 'finished' | 'nextEpisode' | 'pending'> &
   Readonly<{ marking: RemoteMarking; seriesId: number }>;
 
 /**
@@ -92,6 +92,7 @@ export default function BigKey({ marking, seriesId, ...input }: Props) {
   const key = bigKey({
     ...input,
     episodes,
+    finished: marking.caughtUp === 'finished',
     nextEpisode: marking.nextEpisode,
     pending,
     resolving: signedIn === true,

@@ -17,7 +17,10 @@ import ProgressBar from './ProgressBar';
 export default async function ProgressHole({
   series,
 }: Readonly<{
-  series: Pick<TvSeries, 'id' | 'nextEpisodeToAir' | 'seasons' | 'specials'>;
+  series: Pick<
+    TvSeries,
+    'id' | 'nextEpisodeToAir' | 'seasons' | 'specials' | 'status'
+  >;
 }>) {
   const [{ seed, signedIn }, runtimes] = await Promise.all([
     getViewerSeed(series),

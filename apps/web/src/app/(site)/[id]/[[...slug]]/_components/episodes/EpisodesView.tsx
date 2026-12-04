@@ -28,6 +28,8 @@ export function signedOutView(
   seasons: ReadonlyArray<ShowSeason>,
 ): SeriesBase {
   return {
+    // the wall draws episodes only, never the series' state
+    over: false,
     prefs: null,
     seasons: seasons.map((season) => ({
       airedEpisodeCount: season.airedEpisodeCount,

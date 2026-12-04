@@ -42,13 +42,10 @@ const stateOf = (stop: RemoteMarking['stop']): StopKeyInput['state'] => {
  * list no longer holds the show.
  */
 export default function StopSection({
-  finished = false,
   marking,
   onLeave,
   seriesName,
 }: Readonly<{
-  /** The viewer finished a show that is over: nothing left to stop */
-  finished?: boolean;
   marking: RemoteMarking;
   /** A tile: after Q it closes and the tile leaves */
   onLeave?: () => void;
@@ -67,7 +64,7 @@ export default function StopSection({
     return null;
   }
   const model = stopKey({
-    finished,
+    finished: marking.caughtUp === 'finished',
     keep: stop.keep,
     nextEpisode,
     pending: stop.pending,

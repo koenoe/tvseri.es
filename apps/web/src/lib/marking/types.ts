@@ -69,6 +69,11 @@ export type MarkingPrefs = Readonly<{
 export type SeriesBase = Readonly<{
   seriesId: number;
   seasons: ReadonlyArray<SeasonInfo>;
+  /**
+   * No more episodes are coming (`isOver`, from the series): only then is
+   * caught up Finished rather than Up to date
+   */
+  over: boolean;
   watched: Readonly<Record<EpisodeCode, WatchRecord>>;
   /** Sorted episode codes. */
   skipped: ReadonlyArray<EpisodeCode>;
@@ -110,6 +115,8 @@ export type SeriesSeed = Readonly<{
    */
   fetchedAt?: number;
   seasons: ReadonlyArray<SeasonInfo>;
+  /** No more episodes are coming (`isOver`): read with the seasons, from the series */
+  over: boolean;
   /** Signed in, but the viewer's reads failed: marks unknown (no `fetchedAt`). */
   unavailable?: true;
   watched?: ReadonlyArray<

@@ -48,6 +48,7 @@ const markLatest = (seriesId: number) =>
     state?.seed(
       {
         fetchedAt: 1,
+        over: false,
         seasons: [{ airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 }],
         seriesId,
         watched: [1, 2, 3, 4, 5, 6, 7].map((episodeNumber) => ({

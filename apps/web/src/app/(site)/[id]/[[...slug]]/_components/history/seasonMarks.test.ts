@@ -10,6 +10,7 @@ import {
 } from './seasonMarks';
 
 const base: SeriesBase = {
+  over: false,
   prefs: null,
   seasons: [
     { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },

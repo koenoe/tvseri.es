@@ -3,14 +3,10 @@ import type {
   LibraryIds,
   SeriesViewerState,
 } from '@tvseri.es/schemas';
+import { caughtUpState } from '@tvseri.es/utils';
 
 import { librarySets } from './librarySets';
-import {
-  isStillComing,
-  nextEpisode,
-  seasonCountsOf,
-  seriesProgress,
-} from './progress';
+import { nextEpisode, seasonCountsOf, seriesProgress } from './progress';
 import type { SeriesBase } from './types';
 
 /*
@@ -140,9 +136,10 @@ function stateOfView(view: SeriesBase, streamed: ControlState): ControlState {
   if (streamed.kind === 'up-to-date') {
     return streamed;
   }
-  return isStillComing(view)
-    ? { kind: 'up-to-date', nextAirDate: null, onWatchlist }
-    : { kind: 'finished', onWatchlist };
+  // caught up: Finished only once the series is over (`caughtUpState`)
+  return caughtUpState({ over: view.over }) === 'finished'
+    ? { kind: 'finished', onWatchlist }
+    : { kind: 'up-to-date', nextAirDate: null, onWatchlist };
 }
 
 const sameEpisode = (a: EpisodeRef | null, b: EpisodeRef | null) =>

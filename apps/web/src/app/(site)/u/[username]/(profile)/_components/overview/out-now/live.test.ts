@@ -38,6 +38,7 @@ const view = (
   watched: ReadonlyArray<string> = [],
   skipped: ReadonlyArray<string> = [],
 ): SeriesBase => ({
+  over: false,
   prefs: null,
   seasons: [
     { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },

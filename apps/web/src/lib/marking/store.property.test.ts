@@ -46,6 +46,7 @@ const stepsFor = (list: ReadonlyArray<SeasonInfo>): fc.Arbitrary<Step> => {
   const seed: fc.Arbitrary<SeriesSeed> = fc.record(
     {
       fetchedAt: fc.integer({ max: 60, min: 1 }),
+      over: fc.boolean(),
       seasons: fc.constant(list),
       seriesId: fc.constant(SHOW),
       status: fc.record({
@@ -66,7 +67,7 @@ const stepsFor = (list: ReadonlyArray<SeasonInfo>): fc.Arbitrary<Step> => {
       ),
     },
     // a signed-out or seasons-only seed has no fetchedAt
-    { requiredKeys: ['seasons', 'seriesId'] },
+    { requiredKeys: ['over', 'seasons', 'seriesId'] },
   );
   return fc.oneof(
     fc.record({
@@ -105,6 +106,7 @@ const scenario = seasons.chain((list) =>
   fc.record({
     first: fc.constant<SeriesSeed>({
       fetchedAt: 1,
+      over: false,
       seasons: list,
       seriesId: SHOW,
       status: {

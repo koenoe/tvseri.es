@@ -208,6 +208,13 @@ describe('ShowRemote', () => {
     expect(document.activeElement).toBe(big);
   });
 
+  it('says Finished on a series that is over, as its seam reads it (`caughtUpState`)', async () => {
+    renderShow(fake({ nextEpisode: null, over: true }));
+    await userEvent.click(trigger());
+    const big = screen.getByRole('menuitem', { name: /Watched next episode/ });
+    expect(big.textContent).toContain('Finished · Season 4 has no date yet');
+  });
+
   it('says when a caught-up show is probably back, and how sure, in words a screen reader speaks', async () => {
     renderShow(fake({ nextEpisode: null }), undefined, true, {
       confidence: 'high',
@@ -344,6 +351,7 @@ describe('a mark still on its way when the Remote closes', () => {
         }),
     );
     const adapter: UseRemoteMarking = () => ({
+      caughtUp: null,
       listPending: { favorites: false, watchlist: false },
       markNext,
       nextEpisode: { episodeNumber: 5, seasonNumber: 3 },

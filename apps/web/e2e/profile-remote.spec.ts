@@ -4,8 +4,8 @@ import { expect, type Page, test } from './helpers/test';
 /**
  * The ⋯ Remote on every profile surface that has one, signed in as the stub's
  * `alex`: it opens (it once threw inside the strict LazyMotion wrapper and
- * took the block or the page down), and Stopped / Keep leave the
- * page as it should be.
+ * took the block or the page down), and Stop watching / Snooze leave
+ * the page as it should be.
  */
 
 /** Console errors from Motion's strict mode, or anything that unmounts the page */
@@ -146,21 +146,25 @@ test.describe('the ⋯ Remote on the profile', () => {
 
   // A row's answer once wrote the pref alone, with no Undo, and the next
   // row's button slid under the pointer: a double-click answered two series
-  test('Keep and Stopped answer a Paused row; a double-click stops one, with Undo', async ({
+  test('Snooze and Stop watching answer a Paused row; a double-click stops one, with Undo', async ({
     page,
   }) => {
     const errors = watchForCrashes(page);
     await page.goto('/u/alex');
     const paused = page.getByRole('region', { name: 'Paused' });
     await paused.scrollIntoViewIfNeeded();
-    const keeps = paused.getByRole('button', { name: /^Keep / });
-    const stops = paused.getByRole('button', { name: /^Stopped watching / });
-    await expect(keeps.first()).toBeVisible();
-    const before = await keeps.count();
+    const snoozes = paused.getByRole('button', { name: /^Snooze / });
+    const stops = paused.getByRole('button', { name: /^Stop watching / });
+    await expect(snoozes.first()).toBeVisible();
+    await expect(
+      paused.getByText('Back in 3 months', { exact: true }).first(),
+    ).toBeVisible();
+    const before = await snoozes.count();
     expect(before).toBeGreaterThan(2);
-    await keeps.first().click();
-    await expect(keeps).toHaveCount(before - 1);
-    // the next row's Stopped slides into the spot: the second click is no press
+    await snoozes.first().click();
+    // the snoozed row leaves
+    await expect(snoozes).toHaveCount(before - 1);
+    // the next row's Stop watching slides into the spot: the second click is no press
     await stops.first().dblclick();
     await expect(stops).toHaveCount(before - 2);
     // the toast says where it stopped
@@ -178,14 +182,14 @@ test.describe('the ⋯ Remote on the profile', () => {
     await page.goto('/u/alex');
     const paused = page.getByRole('region', { name: 'Paused' });
     await paused.scrollIntoViewIfNeeded();
-    const keeps = paused.getByRole('button', { name: /^Keep / });
-    await expect(keeps.first()).toBeVisible();
-    const before = await keeps.count();
+    const snoozes = paused.getByRole('button', { name: /^Snooze / });
+    await expect(snoozes.first()).toBeVisible();
+    const before = await snoozes.count();
     await paused.getByRole('button', { name: 'Stop all' }).click();
     await expect(paused.getByText('Nothing paused')).toBeVisible();
     await expect(page.getByText(/^Stopped \d+ series$/)).toBeVisible();
     await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(keeps).toHaveCount(before);
+    await expect(snoozes).toHaveCount(before);
     await expectNoCrash(page, errors);
   });
 });

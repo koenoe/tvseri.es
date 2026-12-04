@@ -42,8 +42,6 @@ type Props = Readonly<{
   episodes: ReadonlyArray<RemoteEpisode>;
   hasAired: boolean;
   isAdmin: boolean;
-  /** No more episodes are coming (`isOver`): only then is caught up Finished */
-  isOver: boolean;
   /** A renewed show with no date: when it is probably back (the big key's last line) */
   nextSeason?: EstimateNote;
   nextToAir: NextToAir | null;
@@ -115,7 +113,6 @@ function ActionButtons({
   episodes,
   hasAired,
   isAdmin,
-  isOver,
   nextSeason,
   nextToAir,
   seriesId,
@@ -137,8 +134,6 @@ function ActionButtons({
     [marking, seriesId],
   );
   const historyHref = `${showPath(seriesId, slug)}?history`;
-  // only a show that is over is Finished: caught up on a returning one isn't
-  const finished = isFinished && isOver;
   // Off, with the reason as the name: the viewer's marks didn't
   // load (nothing may toggle against a guessed state), or nothing has aired.
   const unavailable = useViewerUnavailable(seriesId);
@@ -191,7 +186,6 @@ function ActionButtons({
         className={PHONE_CIRCLE}
         episodes={episodes}
         extraSection={extraSection}
-        finished={finished}
         hasAired={hasAired}
         historyHref={historyHref}
         nextSeason={nextSeason}

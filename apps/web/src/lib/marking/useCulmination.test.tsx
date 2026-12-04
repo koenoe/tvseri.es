@@ -16,11 +16,12 @@ const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
   <MarkingProvider>{children}</MarkingProvider>
 );
 
-/** Two seasons of two, S1 watched and S2E1: S2E2 completes the show */
+/** Ended, two seasons of two, S1 watched and S2E1: S2E2 finishes the show */
 const seed = (store: MarkingStoreApi, seriesId = SERIES) =>
   store.getState().seed(
     {
       fetchedAt: 1,
+      over: true,
       seasons: [
         { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 1 },
         { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 2 },

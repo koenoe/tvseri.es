@@ -2,11 +2,14 @@ import 'server-only';
 
 import type { TvSeries } from '@tvseri.es/schemas';
 
-import { toSeasonInfo } from '../seasonInfo';
+import { seedFactsOf } from '../seasonInfo';
 import type { SeriesSeed } from '../types';
 import { fetchProgress, fetchSeriesStatus } from './api';
 
-type Show = Pick<TvSeries, 'seasons' | 'specials'>;
+type Show = Pick<
+  TvSeries,
+  'nextEpisodeToAir' | 'seasons' | 'specials' | 'status'
+>;
 
 /**
  * The viewer's marking state for a show (`SeriesSeed`): its seasons, the
@@ -32,6 +35,6 @@ export async function readSeriesSeed(
     fetchSeriesStatus(viewer.accessToken, seriesId),
   ]);
   return series
-    ? { fetchedAt, seasons: toSeasonInfo(series), seriesId, status, watched }
+    ? { fetchedAt, ...seedFactsOf(series), seriesId, status, watched }
     : null;
 }

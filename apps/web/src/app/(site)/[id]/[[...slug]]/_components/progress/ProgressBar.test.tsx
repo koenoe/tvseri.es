@@ -22,6 +22,8 @@ const SERIES = 7;
 /** Ten episodes, nine watched: E10 finishes the show */
 const SEED = {
   fetchedAt: 1,
+  // ended: caught up is Finished, so the finish plays
+  over: true,
   seasons: [{ airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 1 }],
   seriesId: SERIES,
   status: null,

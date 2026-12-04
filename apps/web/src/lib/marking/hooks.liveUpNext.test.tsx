@@ -17,6 +17,7 @@ const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
 
 const seedOf = (seriesId: number, fetchedAt = 1): SeriesSeed => ({
   fetchedAt,
+  over: false,
   seasons: [{ airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 }],
   seriesId,
   watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1000 }],

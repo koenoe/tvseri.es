@@ -4,20 +4,25 @@ import {
   seasonCode,
   type WaitingForItem,
 } from '@tvseri.es/schemas';
-import { daysBetweenUtc, plural, todayUtc } from '@tvseri.es/utils';
+import {
+  caughtUpState,
+  daysBetweenUtc,
+  plural,
+  todayUtc,
+} from '@tvseri.es/utils';
 
 import { formatAirWeekdayDate } from '@/lib/format/airDate';
-import { finishedLabel } from '@/lib/format/finished';
+import { caughtUpLabel, caughtUpWord } from '@/lib/format/finished';
 import { laterWaitingText, startsText } from '@/lib/series/bingeCopy';
 
 /** One line of a Later row: its words, with the binge glyph before a held season's wait */
 export type LaterText = Readonly<{ glyph: boolean; text: string }>;
 
 /**
- * A Later row: a finished show coming back after Coming up's 30 days
+ * A Later row: a caught-up series coming back after Coming up's 30 days
  * (pink), or a season waited for whose binge day is past them (cyan). The
- * 4px line runs from finishing the show (or choosing to wait) to the day
- * the row counts to, filled to today.
+ * 4px line runs from catching up (or choosing to wait) to the day the row
+ * counts to, filled to today.
  */
 export type LaterRow = Readonly<{
   /** `held-` or `back-` and the show: a show is in Later once */
@@ -33,7 +38,7 @@ export type LaterRow = Readonly<{
   at: number;
   /** The day it counts to and what comes then ("S05 · Jan 15, 2027") */
   lead: LaterText;
-  /** The fact beside it ("Finished Mar 2026", "Starts Jan 15"), dropped first when short of room */
+  /** The fact beside it ("Up to date since Mar 2026", "Starts Jan 15"), dropped first when short of room */
   aside: LaterText | null;
   /** The line as a picture's name */
   label: string;
@@ -41,7 +46,7 @@ export type LaterRow = Readonly<{
   date: string;
 }>;
 
-/** A line with no start (a show finished before the day was kept) stops a little way in */
+/** A line with no start (caught up before the day was kept) stops a little way in */
 const NO_START = 12;
 
 /** Today's place between `from` (ms) and the day `to` (`YYYY-MM-DD`), 0 to 100 */
@@ -59,8 +64,8 @@ const plain = (text: string): LaterText => ({ glyph: false, text });
 const waitFact = (text: string): LaterText => ({ glyph: true, text });
 
 /**
- * What a finished show waits for: a season ("S03"), or, in a season that
- * is already airing, its finale or its next episode ("S02E07")
+ * What a caught-up series waits for: a season ("S03"), or, in a season
+ * that is already airing, its finale or its next episode ("S02E07")
  */
 const awaited = (item: WaitingForItem) => {
   if (item.nextKind === 'season-finale') return 'Season finale';
@@ -80,20 +85,26 @@ const identity = (item: HeldLaterItem | WaitingForItem) => ({
   title: item.title,
 });
 
+/** A series with a return to wait for runs on: caught up on it is Up to date */
+const CAUGHT_UP = caughtUpState({ over: false });
+
 const backRow = (
   item: WaitingForItem & { nextDate: string },
   now: number,
 ): LaterRow => {
-  const finished = item.finishedAt ? finishedLabel(item.finishedAt, now) : null;
+  // `finishedAt` is the day the viewer caught up
+  const since = item.finishedAt
+    ? caughtUpLabel(CAUGHT_UP, item.finishedAt, now)
+    : null;
   const lead = `${awaited(item)} · ${formatAirWeekdayDate(item.nextDate, now)}`;
   const at = along(item.finishedAt, item.nextDate, now);
   return {
     ...identity(item),
-    aside: finished ? plain(finished) : null,
+    aside: since ? plain(since) : null,
     at,
     date: item.nextDate,
     key: `back-${item.seriesId}`,
-    label: `${finished ?? 'Finished'}, ${lead}; today ${Math.round(at)}% of the way`,
+    label: `${since ?? caughtUpWord(CAUGHT_UP)}, ${lead}; today ${Math.round(at)}% of the way`,
     lead: plain(lead),
     toGo: toGoOf(item.nextDate, now),
     tone: 'pink',
@@ -123,7 +134,7 @@ const heldRow = (item: HeldLaterItem, now: number): LaterRow => {
 const byDate = (a: LaterRow, b: LaterRow) => a.date.localeCompare(b.date);
 
 /**
- * Coming up's Later rows, near to far: the finished shows' dated returns
+ * Coming up's Later rows, near to far: the caught-up series' dated returns
  * (the renewed ones with no date are the calendar's) and the held seasons
  * with a binge day, a show once (its held season wins)
  */

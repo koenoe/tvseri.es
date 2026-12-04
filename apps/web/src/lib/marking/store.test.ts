@@ -13,6 +13,7 @@ const viewerSeed = (
   watched: SeriesSeed['watched'] = [],
 ): SeriesSeed => ({
   fetchedAt,
+  over: false,
   seasons,
   seriesId: SERIES,
   status: {
@@ -73,7 +74,7 @@ describe('seeds never undo a settled mark (Back after a mark)', () => {
       store,
       viewerSeed(1_000, [{ episodeNumber: 1, seasonNumber: 2, watchedAt: 9 }]),
     );
-    seed(store, { seasons, seriesId: SERIES });
+    seed(store, { over: false, seasons, seriesId: SERIES });
     expect(watchedCodes(store)).toEqual(['S02E01']);
     expect(store.getState().series[SERIES]?.view.status).not.toBeNull();
   });

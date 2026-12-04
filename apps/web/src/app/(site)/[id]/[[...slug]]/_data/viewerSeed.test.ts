@@ -7,7 +7,11 @@ vi.mock('@/lib/marking/server/seed', () => ({ readSeriesSeed }));
 
 const { seedFor } = await import('./viewerSeed');
 
-const SERIES: Parameters<typeof seedFor>[1] = { id: 7, seasons: [] };
+const SERIES: Parameters<typeof seedFor>[1] = {
+  id: 7,
+  seasons: [],
+  status: 'Returning Series',
+};
 
 beforeEach(() => {
   readSeriesSeed.mockReset();
@@ -17,7 +21,7 @@ beforeEach(() => {
 describe('seedFor', () => {
   it('a visitor: the seasons only, and no read', async () => {
     expect(await seedFor(null, SERIES)).toEqual({
-      seed: { seasons: [], seriesId: 7 },
+      seed: { over: false, seasons: [], seriesId: 7 },
       signedIn: false,
     });
     expect(readSeriesSeed).not.toHaveBeenCalled();
@@ -35,7 +39,7 @@ describe('seedFor', () => {
   it('a failed read seeds unavailable, never a fake zero', async () => {
     readSeriesSeed.mockRejectedValue(new Error('down'));
     expect(await seedFor(viewerWith({}), SERIES)).toEqual({
-      seed: { seasons: [], seriesId: 7, unavailable: true },
+      seed: { over: false, seasons: [], seriesId: 7, unavailable: true },
       signedIn: true,
     });
   });

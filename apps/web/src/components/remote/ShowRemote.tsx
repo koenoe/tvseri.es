@@ -20,8 +20,6 @@ type KeysProps = HistoryAction &
   Readonly<{
     /** Titles and stills for the big key (the next-up season is enough). */
     episodes?: ReadonlyArray<RemoteEpisode>;
-    /** The viewer finished a show that is over: the big key says "Finished" */
-    finished?: boolean;
     /** `TvSeries.hasAired`: before that the big key is disabled (“Not aired yet”). */
     hasAired: boolean;
     /** A renewed show with no date: when it is probably back (`estimateNote`). */
@@ -51,7 +49,6 @@ function ShowKeys({
   binge,
   episodes = NO_EPISODES,
   extraSection,
-  finished,
   hasAired,
   historyHref,
   nextSeason,
@@ -67,7 +64,6 @@ function ShowKeys({
     <>
       <BigKey
         episodes={episodes}
-        finished={finished}
         hasAired={hasAired}
         marking={marking}
         nextSeason={nextSeason}
@@ -88,11 +84,7 @@ function ShowKeys({
         seriesId={seriesId}
         seriesName={seriesName}
       />
-      <StopSection
-        finished={finished}
-        marking={marking}
-        seriesName={seriesName}
-      />
+      <StopSection marking={marking} seriesName={seriesName} />
       {extraSection ? <ExtraSection section={extraSection} /> : null}
     </>
   );

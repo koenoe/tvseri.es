@@ -318,6 +318,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const seedOf = (seasons: ReadonlyArray<SeasonInfo>): SeriesSeed => ({
   fetchedAt: 1,
+  over: false,
   seasons,
   seriesId: SERIES,
   status: {
@@ -543,6 +544,7 @@ describe('Mark next on a show the store has not seeded (marking-26)', () => {
           const episode = { episodeNumber: watchedBefore + 1, seasonNumber: 1 };
           const seed: SeriesSeed = {
             fetchedAt: NOW,
+            over: false,
             seasons: [
               {
                 airedEpisodeCount: aired,

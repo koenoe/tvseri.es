@@ -4,13 +4,14 @@ import * as v from 'valibot';
 import type { ActionResult } from '@/lib/actions/result';
 
 /**
- * "Still watching?" (Paused): Keep, written as the per-show pref `paused`
+ * "Still watching?" (Paused): Snooze, written as the per-show pref `paused`
  * through the marking core's `updateSeriesPrefs` server action (the core's
  * one write path for prefs; the proxy refreshes the session, Next runs
- * actions one at a time). Stopped is the core's own command (`stop`): it
- * changes every list at once and toasts where. Keep changes nothing any
- * other lane draws, so the lane answers at once itself and rolls back on
- * the shared error toast.
+ * actions one at a time). The API dates its end (`snoozedUntil`), so the
+ * series is set aside until then (`isSnoozed`). Stop watching is the core's
+ * own command (`stop`): it changes every list at once and toasts where. The
+ * lane answers a snooze at once itself and rolls back on the shared error
+ * toast.
  */
 
 /** The most shows one answer sends (a row answers one; Stop all is the bulk stop) */
@@ -33,10 +34,10 @@ export type PausedAnswer = Readonly<{
 }>;
 
 /**
- * One Keep per show, one after the other (never a burst). Invalid or too
+ * One Snooze per show, one after the other (never a burst). Invalid or too
  * many ids send nothing.
  */
-export async function keepPaused(
+export async function snoozePaused(
   seriesIds: ReadonlyArray<number>,
   update: Update,
 ): Promise<PausedAnswer> {
@@ -46,7 +47,7 @@ export async function keepPaused(
   }
   const done: number[] = [];
   for (const id of ids.output) {
-    const result = await update(id, { paused: 'keep' }).catch(() => null);
+    const result = await update(id, { paused: 'snooze' }).catch(() => null);
     if (result?.ok) {
       done.push(id);
     }

@@ -55,6 +55,7 @@ const markAll = (seriesId: number) =>
     state?.seed(
       {
         fetchedAt: 1,
+        over: false,
         seasons: [{ airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 }],
         seriesId,
         watched: [],

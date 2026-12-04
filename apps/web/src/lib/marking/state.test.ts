@@ -11,6 +11,7 @@ import {
 } from './state';
 
 const seed = seedToBase({
+  over: false,
   seasons: [{ airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 }],
   seriesId: 7,
   status: {
@@ -45,7 +46,7 @@ describe('seedToBase', () => {
   });
 
   it('is signed-out shaped without a status', () => {
-    const signedOut = seedToBase({ seasons: [], seriesId: 1 });
+    const signedOut = seedToBase({ over: false, seasons: [], seriesId: 1 });
     expect(signedOut.status).toBeNull();
     expect(signedOut.prefs).toBeNull();
   });
@@ -131,6 +132,31 @@ describe('libraryAfter: the lists the API will place the show in', () => {
     });
   });
 
+  it('caught up on a series still running: Up to date too, the subset of watched (`caughtUpState`)', () => {
+    expect(libraryAfter(empty, 7, { ...seed, over: false })).toMatchObject({
+      upToDate: [7],
+      watched: [7],
+    });
+  });
+
+  it('caught up on a series that is over: Finished, out of Up to date', () => {
+    const listed = { ...empty, upToDate: [7] };
+    expect(libraryAfter(listed, 7, { ...seed, over: true })).toMatchObject({
+      upToDate: [],
+      watched: [7],
+    });
+  });
+
+  it('back in progress: out of Up to date', () => {
+    const listed = { ...empty, upToDate: [7], watched: [7] };
+    const unskipped = { ...seed, skipped: [] };
+    expect(libraryAfter(listed, 7, unskipped)).toMatchObject({
+      inProgress: [7],
+      upToDate: [],
+      watched: [],
+    });
+  });
+
   it('an unskip with nothing else changed: back to In progress', () => {
     const unskipped = { ...seed, skipped: [] };
     expect(libraryAfter(empty, 7, unskipped)).toMatchObject({
@@ -141,6 +167,7 @@ describe('libraryAfter: the lists the API will place the show in', () => {
 
   it('specials alone put the show in no list', () => {
     const specials = seedToBase({
+      over: false,
       seasons: [
         { airedEpisodeCount: 2, episodeCount: 2, seasonNumber: 0 },
         { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },
@@ -153,6 +180,7 @@ describe('libraryAfter: the lists the API will place the show in', () => {
 
   it('started with nothing aired: the API can’t place it, so its lists stay', () => {
     const premiere = seedToBase({
+      over: false,
       seasons: [{ airedEpisodeCount: 0, episodeCount: 8, seasonNumber: 1 }],
       seriesId: 7,
       watched: [{ episodeNumber: 1, seasonNumber: 1, watchedAt: 1 }],
@@ -163,7 +191,7 @@ describe('libraryAfter: the lists the API will place the show in', () => {
   });
 
   it('the same ids when the show stays where it is', () => {
-    const ids = { ...empty, watched: [7], watchlist: [7] };
+    const ids = { ...empty, upToDate: [7], watched: [7], watchlist: [7] };
     expect(libraryAfter(ids, 7, seed)).toBe(ids);
   });
 });

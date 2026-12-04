@@ -26,7 +26,9 @@ const view = (
     { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },
     { airedEpisodeCount: 6, episodeCount: 6, seasonNumber: 2 },
   ],
+  over = false,
 ): SeriesBase => ({
+  over,
   prefs: null,
   seasons,
   seriesId: ID,
@@ -211,7 +213,15 @@ describe('liveControlState: the server’s state until the tab knows better', ()
     });
   });
 
-  it('Seen it on the pair: Finished, or Up to date while episodes are still to air', () => {
+  it('Seen it on the pair: Finished once the series is over (ended or cancelled)', () => {
+    const over = view([...all(1, 8), ...all(2, 6)], false, undefined, true);
+    expect(liveControlState(NEW_TO_YOU, over, null, ID)).toEqual({
+      kind: 'finished',
+      onWatchlist: false,
+    });
+  });
+
+  it('Seen it on a returning series with nothing announced: Up to date, not Finished', () => {
     expect(
       liveControlState(
         NEW_TO_YOU,
@@ -219,7 +229,10 @@ describe('liveControlState: the server’s state until the tab knows better', ()
         null,
         ID,
       ),
-    ).toEqual({ kind: 'finished', onWatchlist: false });
+    ).toEqual({ kind: 'up-to-date', nextAirDate: null, onWatchlist: false });
+  });
+
+  it('Seen it while episodes are still to air: Up to date', () => {
     const airing = view([...all(1, 8), 'S02E01', 'S02E02'], false, [
       { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },
       { airedEpisodeCount: 2, episodeCount: 6, seasonNumber: 2 },

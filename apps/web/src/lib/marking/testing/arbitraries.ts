@@ -114,15 +114,17 @@ export const base = (
     fc
       .record({
         favourite: fc.boolean(),
+        over: fc.boolean(),
         skipped: fc.uniqueArray(codeIn(list), { maxLength: 6 }),
         watched: fc.dictionary(codeIn(list), record, { maxKeys: 10 }),
         watchlisted: fc.boolean(),
       })
-      .map(({ favourite, skipped, watched, watchlisted }): SeriesBase => {
+      .map(({ favourite, over, skipped, watched, watchlisted }): SeriesBase => {
         const kept = options.consistent
           ? skipped.filter((code) => !watched[code])
           : skipped;
         return {
+          over,
           prefs: null,
           seasons: list,
           seriesId: 7,
@@ -191,6 +193,7 @@ export const progressBase: fc.Arbitrary<SeriesBase> = seasons.chain((list) => {
         }
       }
       return {
+        over: false,
         prefs: null,
         seasons: list,
         seriesId: 7,

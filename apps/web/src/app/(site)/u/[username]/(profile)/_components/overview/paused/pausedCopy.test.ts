@@ -30,6 +30,7 @@ describe('pausedEmptyLine', () => {
 describe('watchedSince', () => {
   const LAST = Date.UTC(2026, 6, 1);
   const view = (watched: SeriesBase['watched']): SeriesBase => ({
+    over: false,
     prefs: null,
     seasons: [{ airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 }],
     seriesId: 1,

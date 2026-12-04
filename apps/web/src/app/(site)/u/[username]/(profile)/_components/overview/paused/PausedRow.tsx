@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import type { MouseEvent } from 'react';
+import { type MouseEvent, useId } from 'react';
 import Button from '@/components/ui/button/Button';
 import CodeBadge from '@/components/ui/button/CodeBadge';
 import MetaRow from '@/components/ui/meta/MetaRow';
@@ -15,8 +15,10 @@ import { LANE_ROW_BUTTON } from '../../blocks/laneRowButton';
 import {
   PAUSED_ACTIONS,
   PAUSED_META,
+  PAUSED_NOTE,
   PAUSED_POSTER,
   PAUSED_ROW,
+  PAUSED_SNOOZE_NOTE,
   PAUSED_TITLE,
 } from './pausedLayout';
 
@@ -38,30 +40,34 @@ export type PausedRowView = Readonly<{
   title: string;
 }>;
 
-/** One show not watched for 3 months: poster, title, code and last day, Keep and Stopped */
+/**
+ * One series not watched for 3 months: poster, title, code and last day,
+ * Snooze ("Back in 3 months" under it) and Stop watching
+ */
 export default function PausedRow({
-  onKeep,
+  onSnooze,
   row,
 }: Readonly<{
-  onKeep: (ids: ReadonlyArray<number>) => void;
+  onSnooze: (ids: ReadonlyArray<number>) => void;
   row: PausedRowView;
 }>) {
   const marking = useMarking();
+  const noteId = useId();
   const href = showPath(row.seriesId, row.slug);
   // The row folds out and the next one's buttons slide up under the
   // pointer: one press, one answer (`pressMark`)
   const key = `${row.seriesId}:paused`;
-  const keep = (event: MouseEvent<HTMLButtonElement>) => {
-    pressMark(key, event, () => onKeep([row.seriesId]));
+  const snooze = (event: MouseEvent<HTMLButtonElement>) => {
+    pressMark(key, event, () => onSnooze([row.seriesId]));
   };
-  // Stopped is the core's stop (the Remote's Q): the row leaves with every
-  // list's copy, and the toast says where, with its Undo
+  // Stop watching is the core's stop (the Remote's Q): the row leaves with
+  // every list's copy, and the toast says where, with its Undo
   const stop = (event: MouseEvent<HTMLButtonElement>) => {
     pressMark(key, event, () => marking.stop(row.seriesId, row.title));
   };
-  const keepLabel = `Keep ${row.title}`;
-  // "Stopped" alone is terse: its name answers the lane's question in full
-  const stopLabel = `Stopped watching ${row.title}`;
+  // each name says which series it answers for
+  const snoozeLabel = `Snooze ${row.title}`;
+  const stopLabel = `Stop watching ${row.title}`;
   return (
     <div className={PAUSED_ROW}>
       <TileLink
@@ -93,15 +99,16 @@ export default function PausedRow({
           </span>
         </MetaRow>
       </span>
-      {/* Keep and Stopped move focus to the next row's: a held Enter answers once */}
+      {/* Snooze and Stop watching move focus to the next row's: a held Enter answers once */}
       <span className={PAUSED_ACTIONS} onKeyDownCapture={ignoreKeyRepeat}>
         <Button
-          aria-label={keepLabel}
+          aria-describedby={noteId}
+          aria-label={snoozeLabel}
           className={LANE_ROW_BUTTON}
-          onClick={keep}
+          onClick={snooze}
           variant="outline"
         >
-          Keep
+          Snooze
         </Button>
         <Button
           aria-label={stopLabel}
@@ -109,8 +116,11 @@ export default function PausedRow({
           onClick={stop}
           variant="outline"
         >
-          Stopped
+          Stop watching
         </Button>
+      </span>
+      <span className={PAUSED_NOTE} id={noteId}>
+        {PAUSED_SNOOZE_NOTE}
       </span>
     </div>
   );

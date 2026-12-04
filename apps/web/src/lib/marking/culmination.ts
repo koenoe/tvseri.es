@@ -1,4 +1,4 @@
-import { isSeasonComplete, isStillComing, seriesProgress } from './progress';
+import { caughtUpOf, isSeasonComplete } from './progress';
 import type { SeriesBase } from './types';
 
 /**
@@ -15,9 +15,8 @@ export type Culmination = Readonly<{
   seasons: ReadonlyArray<number>;
 }>;
 
-/** Finished as the eye and the lists have it, and nothing more to come */
-const isFinishedForGood = (view: SeriesBase) =>
-  seriesProgress(view).isFinished && !isStillComing(view);
+/** Finished by the caught-up rule: never a caught-up series that runs on */
+const isFinishedForGood = (view: SeriesBase) => caughtUpOf(view) === 'finished';
 
 /** Is `scope` (the whole show, or a season by number) complete in `view`? */
 export const isComplete = (
@@ -29,7 +28,7 @@ export const isComplete = (
 
 /**
  * What the change from `prior` to `next` completed: null when nothing
- * flipped to done. A caught-up show that still airs isn't finished, and a
+ * flipped to done. A caught-up series that isn't over isn't finished, and a
  * season with episodes still to air isn't complete.
  */
 export function culminationOf(

@@ -8,6 +8,7 @@ const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 10, 11, 12);
 
 const view = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
+  over: false,
   prefs: null,
   seasons: [
     { airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 },

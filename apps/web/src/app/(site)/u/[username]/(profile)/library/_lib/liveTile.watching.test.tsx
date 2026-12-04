@@ -68,6 +68,7 @@ function setup() {
       store().seed(
         {
           fetchedAt: 1,
+          over: false,
           seasons: [{ airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 }],
           seriesId: SHOW,
           watched: watched(episodes),

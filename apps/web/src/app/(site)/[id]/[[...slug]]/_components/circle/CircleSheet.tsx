@@ -16,7 +16,7 @@ const SUBTITLE = 'People you follow, closest taste match first';
 
 /**
  * Your circle's sheet: everyone you follow who has the show, grouped by
- * what they do with it (Likes it, Watching, Finished, Wants to watch),
+ * what they do with it (Likes it, Watching, Up to date, Finished, Wants to watch),
  * closest taste match first within each, the group's name staying at the
  * top while its rows scroll under it. Opened by "+N in your circle"
  * (`CircleSheetTrigger`); its people came with the page, so it never loads.

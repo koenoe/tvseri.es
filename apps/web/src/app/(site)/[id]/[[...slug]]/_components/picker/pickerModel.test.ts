@@ -9,6 +9,7 @@ import { pickerModel } from './pickerModel';
 const now = new Date(2026, 10, 10, 21, 40).getTime();
 
 const view = (overrides: Partial<SeriesBase> = {}): SeriesBase => ({
+  over: false,
   prefs: null,
   seasons: [{ airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 2 }],
   seriesId: 1,

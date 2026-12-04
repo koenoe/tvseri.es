@@ -180,3 +180,32 @@ describe('ExitGrid, folded to its first cells (Popular capped at 7)', () => {
     });
   });
 });
+
+describe('ExitGrid, an Add undone while its tile leaves (a save that fails at once)', () => {
+  beforeAll(() => {
+    MotionGlobalConfig.skipAnimations = false;
+  });
+  afterAll(() => {
+    MotionGlobalConfig.skipAnimations = true;
+  });
+
+  it('a filter after it lands at once again', async () => {
+    render(<Grid />);
+    await userEvent.click(button('Add Disney+'));
+    narrow(ITEMS);
+    const max = button('Add Max').parentElement as HTMLElement;
+    let shrank = false;
+    const watch = new MutationObserver(() => {
+      shrank ||= max.style.transform.includes('scale');
+    });
+    watch.observe(max, { attributeFilter: ['style'] });
+    narrow([ITEMS[0] as Item]);
+    // a filter takes it out at once; a press's exit would shrink it (real
+    // motion: room for a busy machine)
+    await waitFor(() => expect(max.isConnected).toBe(false), {
+      timeout: 3000,
+    });
+    watch.disconnect();
+    expect(shrank).toBe(false);
+  });
+});

@@ -94,17 +94,25 @@ function ExitCell({
   cellKey,
   children,
   moving,
+  onBack,
   onGone,
 }: Readonly<{
   cellKey: Key;
   children: ReactNode;
   moving: boolean;
+  /** Back while it was leaving (its Add undone by a failed save) */
+  onBack: (key: Key) => void;
   /** Its exit is done: the cell unmounts */
   onGone: (key: Key) => void;
 }>) {
   const present = useIsPresent();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => () => onGone(cellKey), [cellKey, onGone]);
+  useLayoutEffect(() => {
+    if (present) {
+      onBack(cellKey);
+    }
+  }, [cellKey, onBack, present]);
   // in the commit that makes it inert, before focus falls to the page
   useLayoutEffect(() => {
     const cell = ref.current;
@@ -176,6 +184,12 @@ export default function ExitGrid<T>({
   const gone = useCallback((key: Key) => {
     leaving.current.delete(key);
   }, []);
+  // No exit is left to report it done: the last one back ends the move
+  const back = useCallback((key: Key) => {
+    if (leaving.current.delete(key) && leaving.current.size === 0) {
+      setMoving(false);
+    }
+  }, []);
   const settled = useCallback(() => {
     if (leaving.current.size === 0) {
       setMoving(false);
@@ -191,7 +205,13 @@ export default function ExitGrid<T>({
           {items.map((item) => {
             const key = keyOf(item);
             return (
-              <ExitCell cellKey={key} key={key} moving={moving} onGone={gone}>
+              <ExitCell
+                cellKey={key}
+                key={key}
+                moving={moving}
+                onBack={back}
+                onGone={gone}
+              >
                 {renderItem(item, leave)}
               </ExitCell>
             );

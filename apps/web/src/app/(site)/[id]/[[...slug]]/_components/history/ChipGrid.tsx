@@ -72,8 +72,6 @@ function ChipGrid({
           : undefined;
         const title = titles[index] ?? '';
         const pressed = isPressedChip(chip.state);
-        // nothing to press before it airs, so no tab stop in the grid
-        const tabIndex = chip.state === 'na' ? -1 : undefined;
         // the paint gesture finds the chip under the pointer by `data-chip`
         return (
           <EpisodeChip
@@ -84,7 +82,6 @@ function ChipGrid({
             data-chip={index}
             key={chip.ref.episodeNumber}
             overlay={overlay}
-            tabIndex={tabIndex}
             title={title}
           />
         );

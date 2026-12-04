@@ -17,8 +17,15 @@ type Props = Readonly<{
   title: string;
 }>;
 
-/** A plain poster row on home (Top Picks, Hidden gems), Watched labels on */
+/**
+ * A plain poster row on home (Top Picks, Hidden gems), Watched labels on.
+ * No series, no row: a heading over nothing would be a dead section, as
+ * Home's other rows step aside (`order.ts`: an empty slot is left out).
+ */
 export default function PosterRow({ id, items, name, ...heading }: Props) {
+  if (items.length === 0) {
+    return null;
+  }
   return (
     <Row id={id} look="home" name={name} {...heading}>
       {items.map((show) => (

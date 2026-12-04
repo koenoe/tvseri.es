@@ -111,7 +111,7 @@ function HiddenGemsView({ copy, row }: RowViewProps<'hiddenGems'>) {
       />
     );
   }
-  return row.length > 0 ? (
+  return (
     <PosterRow
       id={id}
       items={row}
@@ -120,7 +120,7 @@ function HiddenGemsView({ copy, row }: RowViewProps<'hiddenGems'>) {
       subtitleGlyph={HIDDEN_GEMS_GLYPH}
       title={HOME_TITLE['hidden-gems']}
     />
-  ) : null;
+  );
 }
 
 export const HiddenGemsSection = ({ day, placeholder }: PlacedProps) => (

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ChipState } from './chips';
@@ -32,6 +32,12 @@ describe('EpisodeChip', () => {
     expect(chip.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(chip);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('an episode not aired yet is no tab stop; an aired one keeps its own', () => {
+    expect(draw('na').chip.getAttribute('tabindex')).toBe('-1');
+    cleanup();
+    expect(draw('').chip.hasAttribute('tabindex')).toBe(false);
   });
 
   it.each([

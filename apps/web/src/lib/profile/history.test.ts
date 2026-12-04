@@ -5,6 +5,7 @@ import {
   loadHistoryStart,
   loadHistoryYears,
   loadNewerMonth,
+  loadOpenImport,
   loadThisWeek,
 } from './history';
 
@@ -136,7 +137,11 @@ describe('loadThisWeek', () => {
       Date.parse('2026-11-16T03:30:00Z'),
       'America/New_York',
     );
-    expect(week).toEqual({ episodes: 2, last: 'Sun 15' });
+    expect(week).toEqual({
+      episodes: 2,
+      last: 'Sun 15',
+      line: '2 episodes · Sun 15',
+    });
     // The zone comes from the caller: the years aren't waited on
     expect(getYears).not.toHaveBeenCalled();
   });
@@ -155,7 +160,11 @@ describe('loadThisWeek', () => {
       Date.parse('2027-01-02T10:00:00Z'),
       'UTC',
     );
-    expect(week).toEqual({ episodes: 3, last: 'Fri 1' });
+    expect(week).toEqual({
+      episodes: 3,
+      last: 'Fri 1',
+      line: '3 episodes · Fri 1',
+    });
     expect(getDaily.mock.calls.map((call) => call[1])).toEqual([2027, 2026]);
   });
 });
@@ -190,7 +199,11 @@ describe('loadHistoryStart: the diary doesn’t wait on /stats/years', () => {
 
     const { week } = await loadHistoryStart(READ, null, true, NOW);
 
-    expect(week).toEqual({ episodes: 1, last: 'Wed 11' });
+    expect(week).toEqual({
+      episodes: 1,
+      last: 'Wed 11',
+      line: '1 episode · Wed 11',
+    });
     expect(getDaily).not.toHaveBeenCalled();
   });
 
@@ -205,7 +218,11 @@ describe('loadHistoryStart: the diary doesn’t wait on /stats/years', () => {
 
     const { week } = await loadHistoryStart(READ, null, true, NOW);
 
-    expect(week).toEqual({ episodes: 140, last: 'Tue 10' });
+    expect(week).toEqual({
+      episodes: 140,
+      last: 'Tue 10',
+      line: '140 episodes · Tue 10',
+    });
   });
 
   it('a visitor gets no week; the diary is in UTC while the zone can’t be read', async () => {
@@ -328,7 +345,7 @@ describe('History by source (`?from=`, Came from)', () => {
     });
     const shown = await loadCameFrom(READ, 'plex');
     expect(shown.from).toBe('plex');
-    expect(shown.total).toBe(7);
+    expect(shown.total).toEqual({ count: 7, noun: 'episodes' });
     expect(shown.list?.everything).toBe(13);
   });
 
@@ -340,5 +357,27 @@ describe('History by source (`?from=`, Came from)', () => {
       list: null,
       total: null,
     });
+  });
+});
+
+describe('loadOpenImport: where the owner’s CSV tags link', () => {
+  const IMPORT = { createdAt: 1, importId: 'imp1', written: 40 };
+
+  it('the owner’s last import while it can be undone, from the account given', async () => {
+    expect(
+      await loadOpenImport(true, async () => ({ lastImport: IMPORT })),
+    ).toBe('imp1');
+    expect(
+      await loadOpenImport(true, async () => ({
+        lastImport: { ...IMPORT, undoneAt: 2 },
+      })),
+    ).toBeNull();
+    expect(await loadOpenImport(true, async () => null)).toBeNull();
+  });
+
+  it('reads no account for anyone else’s History', async () => {
+    const account = vi.fn(async () => ({ lastImport: IMPORT }));
+    expect(await loadOpenImport(false, account)).toBeNull();
+    expect(account).not.toHaveBeenCalled();
   });
 });

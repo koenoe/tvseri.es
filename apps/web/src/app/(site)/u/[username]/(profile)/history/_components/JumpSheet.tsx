@@ -7,11 +7,9 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import { Dialog } from '@/components/ui/dialog/Dialog';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
-import type { JumpYear } from '@/lib/profile/diary';
+import type { JumpYear, ThisWeek } from '@/lib/profile/diary';
 import { useActiveMonth } from '../_lib/activeMonth';
 import JumpList from './JumpList';
-
-type Week = Readonly<{ episodes: number; last: string | null }>;
 
 /** The phone month header's Jump: 30px, 44px to the thumb */
 export const JUMP_PILL = `${HIT_Y[7]} relative inline-flex h-[30px] items-center gap-1.5 rounded-full bg-white/6 pr-3 pl-2.5 text-meta font-medium text-white/80 transition-[scale] duration-150 ease-out active:scale-96`;
@@ -43,7 +41,7 @@ function SheetList({
   from: WatchSource | null;
   index: ReadonlyArray<JumpYear>;
   onPick: () => void;
-  week: Week | null;
+  week: ThisWeek | null;
 }>) {
   // read here, so a closed sheet doesn't re-render on every scrolled month
   const active = useActiveMonth();
@@ -76,7 +74,7 @@ export default function JumpSheet({
   index: ReadonlyArray<JumpYear>;
   onOpenChange: (open: boolean) => void;
   open: boolean;
-  week: Week | null;
+  week: ThisWeek | null;
 }>) {
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
   return (

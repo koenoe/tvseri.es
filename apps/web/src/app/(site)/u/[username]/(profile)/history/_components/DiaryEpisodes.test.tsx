@@ -48,6 +48,7 @@ const episode = (number: number) => ({
 
 const RUN: Row = {
   bulk: false,
+  countText: '5 episodes',
   episodes: [episode(2), episode(3), episode(4), episode(5), episode(6)],
   key: '2025-12-03:1',
   poster: null,

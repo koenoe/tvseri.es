@@ -1,7 +1,7 @@
 'use client';
 
 import type { WatchSource } from '@tvseri.es/schemas';
-import { formatGrouped, plural } from '@tvseri.es/utils';
+import { formatGrouped } from '@tvseri.es/utils';
 import Link from 'next/link';
 import { type MouseEvent, type ReactNode, useCallback, useRef } from 'react';
 
@@ -10,8 +10,7 @@ import { routeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { SourceLogo } from '@/components/ui/source/SourceTag';
 import cn from '@/lib/cn';
-import { type CameFrom, unknownLine } from '@/lib/profile/cameFrom';
-import { sourceLabel } from '@/lib/watchSource/look';
+import type { CameFrom } from '@/lib/profile/cameFrom';
 
 import { historyHref } from '../_lib/historyHref';
 import { useDiaryJump } from '../_lib/useDiaryJump';
@@ -30,6 +29,7 @@ function Row({
   href,
   icon,
   label,
+  name,
   on,
   onPick,
 }: Readonly<{
@@ -37,6 +37,8 @@ function Row({
   href: string;
   icon: ReactNode;
   label: string;
+  /** What the link reads out: `Plex, 402 episodes` */
+  name: string;
   on: boolean;
   onPick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }>) {
@@ -45,7 +47,6 @@ function Row({
     'relative ml-auto tabular-nums max-lg:text-body-sm',
     on ? 'font-normal text-[rgb(23_23_23/0.6)]' : 'text-white/60',
   );
-  const name = `${label}, ${plural(count, 'episode')}`;
   return (
     <li>
       <Link
@@ -102,7 +103,6 @@ export default function CameFromList({
     },
     [glide, jump, onPick],
   );
-  const caption = unknownLine(list.unknown);
   const everything = historyHref(basePath, {});
   return (
     <>
@@ -112,28 +112,29 @@ export default function CameFromList({
           href={everything}
           icon={EVERYTHING_ICON}
           label="Everything"
+          name={list.everythingName}
           on={from === null}
           onPick={pick}
         />
         {list.rows.map((row) => {
           const href = historyHref(basePath, { from: row.source });
           const icon = <SourceLogo source={row.source} />;
-          const label = sourceLabel(row.source);
           return (
             <Row
               count={row.count}
               href={href}
               icon={icon}
               key={row.source}
-              label={label}
+              label={row.label}
+              name={row.name}
               on={from === row.source}
               onPick={pick}
             />
           );
         })}
       </ul>
-      {caption ? (
-        <p className="px-3 pt-2 text-caption text-white/60">{caption}</p>
+      {list.caption ? (
+        <p className="px-3 pt-2 text-caption text-white/60">{list.caption}</p>
       ) : null}
     </>
   );

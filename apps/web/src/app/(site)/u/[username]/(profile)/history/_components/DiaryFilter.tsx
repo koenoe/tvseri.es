@@ -30,8 +30,8 @@ export function FilterStatus({
 }: Readonly<{
   basePath: string;
   from: WatchSource;
-  /** The source's episodes; null while the counts can't be read */
-  total: number | null;
+  /** The source's episodes (`1,200`, `episodes`); null while the counts can't be read */
+  total: Readonly<{ count: number; noun: string }> | null;
 }>) {
   const jump = useDiaryJump();
   const label = sourceLabel(from);
@@ -44,11 +44,8 @@ export function FilterStatus({
         {total === null ? null : (
           <>
             {' · '}
-            <span className="tabular-nums">{formatGrouped(total)}</span>
-            <span className="max-md:hidden">
-              {' '}
-              {total === 1 ? 'episode' : 'episodes'}
-            </span>
+            <span className="tabular-nums">{formatGrouped(total.count)}</span>
+            <span className="max-md:hidden"> {total.noun}</span>
           </>
         )}
       </p>

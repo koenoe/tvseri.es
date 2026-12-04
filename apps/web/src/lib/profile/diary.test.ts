@@ -14,6 +14,7 @@ import {
   parseMonthKey,
   thisWeek,
   thisWeekFromPage,
+  undatedLine,
   weekYears,
 } from './diary';
 
@@ -112,6 +113,18 @@ describe('buildDiary: months, days and rows in UTC', () => {
     expect(single?.title).toBe('Episode 1.1');
     expect(run?.title).toBeNull();
     expect(run?.episodes[0]?.title).toBe('Episode 1.1');
+  });
+
+  it('a run says how many episodes it holds; a single episode says none', () => {
+    const [month] = buildDiary([
+      item(1, 1, 1, '2024-03-16T20:00:00.000Z'),
+      item(2, 1, 1, '2024-03-16T21:00:00.000Z'),
+      item(2, 1, 2, '2024-03-16T22:00:00.000Z'),
+      item(2, 1, 3, '2024-03-16T23:00:00.000Z'),
+    ]);
+    const [run, single] = month?.days[0]?.rows ?? [];
+    expect(run?.countText).toBe('3 episodes');
+    expect(single?.countText).toBeNull();
   });
 
   it('sums the runtime of a row', () => {
@@ -359,13 +372,34 @@ describe('monthIndex: Jump to', () => {
       {
         episodes: 30,
         months: [
-          { episodes: 18, key: '2026-03', label: 'Mar', title: 'March 2026' },
-          { episodes: 13, key: '2026-01', label: 'Jan', title: 'January 2026' },
+          {
+            episodes: 18,
+            key: '2026-03',
+            label: 'Mar',
+            name: 'March 2026, 18 episodes',
+            title: 'March 2026',
+          },
+          {
+            episodes: 13,
+            key: '2026-01',
+            label: 'Jan',
+            name: 'January 2026, 13 episodes',
+            title: 'January 2026',
+          },
         ],
+        name: '2026, 30 episodes',
         year: 2026,
       },
-      { episodes: 7, months: [], year: 2025 },
+      { episodes: 7, months: [], name: '2025, 7 episodes', year: 2025 },
     ]);
+  });
+
+  it('names a year and a month by their counts, one episode and thousands', () => {
+    const [year] = monthIndex([
+      { episodes: 1104, months: twelve({ 1: [1, 0] }), year: 2024 },
+    ]);
+    expect(year?.name).toBe('2024, 1,104 episodes');
+    expect(year?.months[0]?.name).toBe('February 2024, 1 episode');
   });
 });
 
@@ -476,13 +510,14 @@ describe('thisWeek: Monday to Sunday, UTC', () => {
         ],
         thursday,
       ),
-    ).toEqual({ episodes: 3, last: 'Wed 11' });
+    ).toEqual({ episodes: 3, last: 'Wed 11', line: '3 episodes · Wed 11' });
   });
 
   it('nothing yet this week', () => {
     expect(thisWeek([{ date: '2026-11-08', episodes: 4 }], thursday)).toEqual({
       episodes: 0,
       last: null,
+      line: 'No episodes yet',
     });
   });
 
@@ -499,7 +534,7 @@ describe('thisWeek: Monday to Sunday, UTC', () => {
         ],
         saturday,
       ),
-    ).toEqual({ episodes: 5, last: 'Fri 1' });
+    ).toEqual({ episodes: 5, last: 'Fri 1', line: '5 episodes · Fri 1' });
   });
 });
 
@@ -584,8 +619,13 @@ describe('the owner’s zone (History, Jump to, This week and the episode modal 
     expect(thisWeek(days, sundayNight, NEW_YORK)).toEqual({
       episodes: 3,
       last: 'Sun 15',
+      line: '3 episodes · Sun 15',
     });
-    expect(thisWeek(days, sundayNight)).toEqual({ episodes: 0, last: null });
+    expect(thisWeek(days, sundayNight)).toEqual({
+      episodes: 0,
+      last: null,
+      line: 'No episodes yet',
+    });
   });
 
   it('reads both years when the local week began in December', () => {
@@ -593,6 +633,24 @@ describe('the owner’s zone (History, Jump to, This week and the episode modal 
     const sunday = at('2027-01-04T03:00:00.000Z');
     expect(weekYears(sunday, NEW_YORK)).toEqual([2027, 2026]);
     expect(weekYears(sunday)).toEqual([2027]);
+  });
+});
+
+describe('undatedLine: where the undated episodes are', () => {
+  it('says how many, whose totals they count in, and where they sit', () => {
+    expect(undatedLine(623, true)).toBe(
+      '623 episodes marked “I don’t remember” have no date: they count in your totals and sit in each series’ own history.',
+    );
+    expect(undatedLine(1200, false)).toBe(
+      '1,200 episodes marked “I don’t remember” have no date: they count in the totals and sit in each series’ own history.',
+    );
+    expect(undatedLine(1, false)).toBe(
+      '1 episode marked “I don’t remember” has no date: it counts in the totals and sits in its series’ own history.',
+    );
+  });
+
+  it('says nothing when every episode has a date', () => {
+    expect(undatedLine(0, true)).toBeNull();
   });
 });
 
@@ -609,6 +667,7 @@ describe('thisWeekFromPage: This week from the diary’s first page', () => {
     expect(thisWeekFromPage(page, true, thursday)).toEqual({
       episodes: 2,
       last: 'Wed 11',
+      line: '2 episodes · Wed 11',
     });
   });
 
@@ -617,10 +676,12 @@ describe('thisWeekFromPage: This week from the diary’s first page', () => {
     expect(thisWeekFromPage(page, false, thursday)).toEqual({
       episodes: 1,
       last: 'Tue 10',
+      line: '1 episode · Tue 10',
     });
     expect(thisWeekFromPage([], false, thursday)).toEqual({
       episodes: 0,
       last: null,
+      line: 'No episodes yet',
     });
   });
 
@@ -642,6 +703,7 @@ describe('thisWeekFromPage: This week from the diary’s first page', () => {
     ).toEqual({
       episodes: 2,
       last: 'Sun 15',
+      line: '2 episodes · Sun 15',
     });
   });
 });

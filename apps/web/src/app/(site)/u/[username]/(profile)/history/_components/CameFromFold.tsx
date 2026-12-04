@@ -1,6 +1,6 @@
 'use client';
 
-import { formatGrouped, plural } from '@tvseri.es/utils';
+import { formatGrouped } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useId, useState } from 'react';
@@ -62,7 +62,7 @@ export default function CameFromFold({
   const jump = useDiaryJump();
 
   const picked = from ? list.rows.find((row) => row.source === from) : null;
-  const label = from ? sourceLabel(from) : 'Everything';
+  const label = picked ? picked.label : from ? sourceLabel(from) : 'Everything';
   const count = picked ? picked.count : from ? null : list.everything;
   const shutPicked = from !== null && !open;
   const rowClasses = cn(CAME_FROM_ROW, shutPicked ? ROW_PICKED : ROW_PLAIN);
@@ -70,7 +70,9 @@ export default function CameFromFold({
     'ml-auto text-meta font-normal tabular-nums',
     shutPicked ? 'text-[rgb(23_23_23/0.6)]' : 'text-white/60',
   );
-  const name = `Came from: ${label}${count === null ? '' : `, ${plural(count, 'episode')}`}`;
+  // a source the list doesn't count is said without one
+  const named = picked ? picked.name : from ? label : list.everythingName;
+  const name = `Came from: ${named}`;
   const icon = from ? (
     <SourceLogo source={from} />
   ) : (

@@ -90,7 +90,8 @@ export async function getProfile(
   };
 }
 
-const loadOwnUser = async () => (await auth()).user;
+/** The signed-in viewer's account (`GET /me`, shared per request by `auth()`) */
+export const loadOwnUser = async () => (await auth()).user;
 
 /**
  * `getProfile` for a nicety beside a block (a count, a line that names

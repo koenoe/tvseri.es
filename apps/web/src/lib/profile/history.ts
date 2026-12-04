@@ -1,14 +1,14 @@
 import 'server-only';
 
 import type {
+  LastImport,
   StatsYears,
   WatchSource,
   WatchSourceCounts,
 } from '@tvseri.es/schemas';
-import { dayKeyIn } from '@tvseri.es/utils';
+import { dayKeyIn, pluralNoun } from '@tvseri.es/utils';
 import { cache } from 'react';
 
-import auth from '@/auth';
 import { apiFetch } from '@/lib/api/client';
 import {
   isUnavailable,
@@ -84,17 +84,20 @@ export async function loadCameFrom(
   Readonly<{
     from: WatchSource | null;
     list: CameFrom | null;
-    total: number | null;
+    /** The asked source's episodes: `1,200` and `episodes` (a phone hides the noun) */
+    total: Readonly<{ count: number; noun: string }> | null;
   }>
 > {
   const counts = await loadSourceCounts(read);
   if (!counts || isUnavailable(counts)) {
     return { from: null, list: null, total: null };
   }
+  const count = asked ? (counts.sources[asked] ?? 0) : null;
   return {
     from: asked,
     list: cameFrom(counts),
-    total: asked ? (counts.sources[asked] ?? 0) : null,
+    total:
+      count === null ? null : { count, noun: pluralNoun(count, 'episode') },
   };
 }
 
@@ -129,11 +132,15 @@ export async function loadHistoryTimeZone(userId: string): Promise<string> {
 
 /**
  * The owner's last import while it can be undone (their CSV tags link
- * there), from their account (`auth()`, shared per request); null for
- * anyone else's History
+ * there), from their account; null for anyone else's History, whose
+ * account is never read. The caller says how to read it (the web's session,
+ * an app's token), so nothing here reads a cookie.
  */
-export async function loadOpenImport(owner: boolean): Promise<string | null> {
-  return owner ? openImportOf((await auth()).user?.lastImport) : null;
+export async function loadOpenImport(
+  owner: boolean,
+  account: () => Promise<Readonly<{ lastImport?: LastImport }> | null>,
+): Promise<string | null> {
+  return owner ? openImportOf((await account())?.lastImport) : null;
 }
 
 /**

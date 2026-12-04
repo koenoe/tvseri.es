@@ -8,6 +8,7 @@ import {
   type JumpYear,
   openingMonth,
   parseMonthKey,
+  type ThisWeek,
 } from '@/lib/profile/diary';
 import { useActiveMonth } from '../_lib/activeMonth';
 import JumpList from './JumpList';
@@ -25,7 +26,7 @@ export default function JumpTo({
 }: Readonly<{
   basePath: string;
   index: ReadonlyArray<JumpYear>;
-  week: Readonly<{ episodes: number; last: string | null }> | null;
+  week: ThisWeek | null;
 }>) {
   // hidden behind another page, it keeps its month: Back moves nothing
   const query = useOwnSearchParams((pathname) => pathname === basePath);

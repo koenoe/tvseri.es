@@ -297,7 +297,7 @@ describe('history-31: the ?from= state', () => {
         );
         const read = answer !== null && !('unavailable' in answer);
         expect(shown.from).toBe(read ? asked : null);
-        expect(shown.total).toBe(
+        expect(shown.total?.count ?? null).toBe(
           read && asked
             ? (answer as { sources: Record<string, number> }).sources[asked]
             : null,

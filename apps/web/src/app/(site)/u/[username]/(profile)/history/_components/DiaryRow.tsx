@@ -124,7 +124,7 @@ function DiaryRow({
                 <span className="truncate">{row.title}</span>
               ) : null
             ) : (
-              <span className="shrink-0">{row.episodes.length} episodes</span>
+              <span className="shrink-0">{row.countText}</span>
             )}
             {row.bulk ? <BulkBadge /> : null}
           </MetaRow>

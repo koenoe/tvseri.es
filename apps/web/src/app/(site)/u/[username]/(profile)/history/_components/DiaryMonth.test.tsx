@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MotionGlobalConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { buildDiary } from '@/lib/profile/diary';
+import { buildDiary, undatedLine } from '@/lib/profile/diary';
 import type { DiaryItem } from '@/lib/profile/views';
 import DiaryEnd from './DiaryEnd';
 import DiaryMonth from './DiaryMonth';
@@ -82,22 +82,22 @@ describe('DiaryMonth (month header, days, rows)', () => {
 
 describe('DiaryEnd: what the end of the list says', () => {
   it('while older months remain, that they load as you scroll', () => {
-    render(<DiaryEnd more owner undated={623} />);
+    render(<DiaryEnd more undated={undatedLine(623, true)} />);
     expect(screen.getByText('Older months load as you scroll.')).toBeTruthy();
   });
 
   it('at the true end, where the undated episodes are', () => {
     const { rerender, container } = render(
-      <DiaryEnd more={false} owner undated={623} />,
+      <DiaryEnd more={false} undated={undatedLine(623, true)} />,
     );
     expect(container.textContent).toBe(
       '623 episodes marked “I don’t remember” have no date: they count in your totals and sit in each series’ own history.',
     );
-    rerender(<DiaryEnd more={false} owner={false} undated={1} />);
+    rerender(<DiaryEnd more={false} undated={undatedLine(1, false)} />);
     expect(container.textContent).toBe(
       '1 episode marked “I don’t remember” has no date: it counts in the totals and sits in its series’ own history.',
     );
-    rerender(<DiaryEnd more={false} owner undated={0} />);
+    rerender(<DiaryEnd more={false} undated={undatedLine(0, true)} />);
     expect(container.textContent).toBe('');
   });
 });

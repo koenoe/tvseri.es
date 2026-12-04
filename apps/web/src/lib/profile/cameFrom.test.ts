@@ -1,7 +1,7 @@
 import type { WatchSourceCounts } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { cameFrom, parseFrom, unknownLine } from './cameFrom';
+import { cameFrom, parseFrom } from './cameFrom';
 
 const counts = (
   sources: Partial<WatchSourceCounts['sources']>,
@@ -48,13 +48,19 @@ describe('cameFrom: the Came from list (HS Final 3)', () => {
       'here',
     ]);
     expect(list?.unknown).toBe(200);
+    expect(list?.everythingName).toBe('Everything, 5,351 episodes');
   });
 
   it('leaves out a source with none', () => {
     const list = cameFrom(counts({ here: 3, plex: 4 }));
     expect(list?.rows).toEqual([
-      { count: 4, source: 'plex' },
-      { count: 3, source: 'here' },
+      { count: 4, label: 'Plex', name: 'Plex, 4 episodes', source: 'plex' },
+      {
+        count: 3,
+        label: 'Marked here',
+        name: 'Marked here, 3 episodes',
+        source: 'here',
+      },
     ]);
   });
 
@@ -64,12 +70,21 @@ describe('cameFrom: the Came from list (HS Final 3)', () => {
   });
 });
 
-describe('unknownLine: why the rows don’t add up', () => {
+describe('caption: why the rows don’t add up', () => {
+  const caption = (unknown: number) =>
+    cameFrom(counts({ here: 3, 'netflix-sync': 1 }, unknown))?.caption;
+
   it('says it once, plainly; nothing when every mark is named', () => {
-    expect(unknownLine(200)).toBe('200 older marks have no source to show.');
-    expect(unknownLine(1)).toBe('1 older mark has no source to show.');
-    expect(unknownLine(1200)).toBe('1,200 older marks have no source to show.');
-    expect(unknownLine(0)).toBeNull();
+    expect(caption(200)).toBe('200 older marks have no source to show.');
+    expect(caption(1)).toBe('1 older mark has no source to show.');
+    expect(caption(1200)).toBe('1,200 older marks have no source to show.');
+    expect(caption(0)).toBeNull();
+  });
+
+  it('names a row with one episode in the singular', () => {
+    expect(
+      cameFrom(counts({ here: 1, 'netflix-sync': 1 }))?.rows[0]?.name,
+    ).toBe('Netflix sync, 1 episode');
   });
 });
 

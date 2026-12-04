@@ -1,7 +1,6 @@
 'use client';
 
 import type { WatchSource } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
 import { LayoutGroup } from 'motion/react';
 import Link from 'next/link';
 import { type MouseEvent, useCallback, useId, useRef, useState } from 'react';
@@ -12,18 +11,13 @@ import YearsFold from '@/components/ui/fold/YearsFold';
 import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
-import type { MonthKey, JumpYear as Year } from '@/lib/profile/diary';
+import type { MonthKey, ThisWeek, JumpYear as Year } from '@/lib/profile/diary';
 import { historyHref } from '../_lib/historyHref';
 import { useDiaryJump } from '../_lib/useDiaryJump';
 import JumpYear from './JumpYear';
 import { JUMP_WEEK, JUMP_YEARS, JUMP_YEARS_FOLD } from './jumpStyles';
 
-type Week = Readonly<{ episodes: number; last: string | null }>;
-
 const WEEK = `${JUMP_WEEK} bg-[rgb(0_255_255/0.07)] text-body-sm font-semibold text-white shadow-[inset_0_0_0_1px_rgb(0_255_255/0.18)] max-lg:text-body`;
-
-const weekLine = ({ episodes, last }: Week) =>
-  last ? `${plural(episodes, 'episode')} · ${last}` : 'No episodes yet';
 
 /**
  * Jump to: This week (the owner's way back to now), then the years with
@@ -60,7 +54,7 @@ export default function JumpList({
   index: ReadonlyArray<Year>;
   onPick?: () => void;
   /** This week so far, the owner only */
-  week: Week | null;
+  week: ThisWeek | null;
 }>) {
   const group = useId();
   const activeYear = active
@@ -125,7 +119,7 @@ export default function JumpList({
           <Icon className="text-cyan" glyph={calendarGlyph} size={16} />
           This week
           <span className="ml-auto text-meta font-medium text-white/60 max-lg:text-body-sm">
-            {weekLine(week)}
+            {week.line}
           </span>
         </Link>
       ) : null}

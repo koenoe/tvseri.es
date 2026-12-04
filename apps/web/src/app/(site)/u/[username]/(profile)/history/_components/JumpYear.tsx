@@ -1,7 +1,7 @@
 'use client';
 
 import type { WatchSource } from '@tvseri.es/schemas';
-import { formatGrouped, plural } from '@tvseri.es/utils';
+import { formatGrouped } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import { type MouseEvent, memo, useCallback, useId } from 'react';
 
@@ -73,7 +73,6 @@ function JumpYear({
   const live = useMaxFeatures() !== null;
   const folds = animate && live;
   const toggle = useCallback(() => onToggle(year.year), [onToggle, year.year]);
-  const yearLabel = `${year.year}, ${plural(year.episodes, 'episode')}`;
   const follow = reveal && open ? followMonths : undefined;
   // the list item is the list's (`YearsFold`, or `JumpList`'s own list)
   return (
@@ -81,7 +80,7 @@ function JumpYear({
       <button
         aria-controls={hasMonths ? monthsId : undefined}
         aria-expanded={hasMonths ? open : undefined}
-        aria-label={yearLabel}
+        aria-label={year.name}
         className={YEAR_ROW}
         onClick={toggle}
         ref={follow}

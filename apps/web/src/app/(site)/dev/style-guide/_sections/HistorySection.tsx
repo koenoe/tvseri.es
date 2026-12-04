@@ -1,4 +1,9 @@
-import { buildDiary, monthIndex, thisWeek } from '@/lib/profile/diary';
+import {
+  buildDiary,
+  monthIndex,
+  thisWeek,
+  undatedLine,
+} from '@/lib/profile/diary';
 import {
   heavyDiary,
   statsDaily,
@@ -29,7 +34,7 @@ export default function HistorySection() {
   );
   const months = buildDiary(items, years.years);
   const index = monthIndex(years.years);
-  const undated = years.undated ?? 0;
+  const undated = undatedLine(years.undated ?? 0, true);
   const week = thisWeek(statsDaily(all, 2025).days, NOW);
   return (
     <Section
@@ -51,7 +56,7 @@ export default function HistorySection() {
           {months.map((month) => (
             <DiaryMonth key={month.key} month={month} />
           ))}
-          <DiaryEnd more={false} owner undated={undated} />
+          <DiaryEnd more={false} undated={undated} />
         </div>
       </div>
     </Section>

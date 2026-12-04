@@ -52,6 +52,7 @@ const episode = (season: number, number: number, title: string | null) => ({
 
 const base: Row = {
   bulk: false,
+  countText: null,
   episodes: [episode(1, 2, 'Half Loop')],
   key: '2025-12-03:1',
   poster: null,
@@ -67,6 +68,7 @@ const base: Row = {
 
 const run: Row = {
   ...base,
+  countText: '3 episodes',
   episodes: [
     episode(1, 2, 'Half Loop'),
     episode(1, 3, 'In Perpetuity'),
@@ -79,6 +81,7 @@ const run: Row = {
 
 const long: Row = {
   ...run,
+  countText: '5 episodes',
   episodes: [
     ...run.episodes,
     episode(1, 5, 'Hide and Seek'),

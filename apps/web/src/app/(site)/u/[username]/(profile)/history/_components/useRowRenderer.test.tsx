@@ -13,6 +13,7 @@ import useRowRenderer from './useRowRenderer';
 
 const row = (day: string, seriesId: number): DiaryRow => ({
   bulk: false,
+  countText: null,
   episodes: [],
   key: `${day}:${seriesId}`,
   poster: null,

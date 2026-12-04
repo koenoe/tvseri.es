@@ -1,7 +1,6 @@
 'use client';
 
 import type { WatchSource } from '@tvseri.es/schemas';
-import { plural } from '@tvseri.es/utils';
 import Link from 'next/link';
 import { type MouseEvent, memo } from 'react';
 
@@ -33,7 +32,6 @@ function JumpMonthLink({
   onPick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }>) {
   const href = historyHref(basePath, { from, month: month.key });
-  const label = `${month.title}, ${plural(month.episodes, 'episode')}`;
   const linkClasses = cn(
     'relative text-meta text-white/80 transition-colors hover:bg-white/6 max-lg:text-body',
     JUMP_MONTH,
@@ -47,7 +45,7 @@ function JumpMonthLink({
     <li>
       <Link
         aria-current={on ? 'true' : undefined}
-        aria-label={label}
+        aria-label={month.name}
         className={linkClasses}
         href={href}
         onClick={onPick}

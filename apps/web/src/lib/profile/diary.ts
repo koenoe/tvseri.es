@@ -8,6 +8,7 @@ import {
 import {
   DAY_MS,
   dayKeyIn,
+  formatGrouped,
   formatRuntime,
   plural,
   startOfDayIn,
@@ -70,6 +71,8 @@ export type DiaryRow = Readonly<{
   range: string;
   /** The episode's title on a one-episode row, else null */
   title: string | null;
+  /** `3 episodes` on a run, null on a one-episode row */
+  countText: string | null;
   /** Minutes, summed */
   runtime: number;
   /** Two or more episodes sharing one `watchedAt`: "Marked in one go" */
@@ -103,11 +106,15 @@ export type JumpMonth = Readonly<{
   /** `March 2026` */
   title: string;
   episodes: number;
+  /** `March 2026, 96 episodes`: what its link reads out */
+  name: string;
 }>;
 
 export type JumpYear = Readonly<{
   year: number;
   episodes: number;
+  /** `2024, 1,104 episodes`: what its row reads out */
+  name: string;
   /** Newest first, months with episodes only */
   months: ReadonlyArray<JumpMonth>;
 }>;
@@ -205,6 +212,7 @@ function toRow(dayKey: string, draft: Draft): DiaryRow {
   const tags = runTags(items);
   return {
     bulk: !single && items.every((item) => item.watchedAt === first.watchedAt),
+    countText: single ? null : `${items.length} episodes`,
     episodes: items.map((item, index) => ({
       code: episodeCode(item),
       episode: item.episodeNumber,
@@ -432,15 +440,18 @@ export function monthIndex(years: Years): ReadonlyArray<JumpYear> {
       months: (row.months ?? [])
         .map((stats, month) => {
           const key = monthKeyOf(row.year, month);
+          const title = monthTitle(key);
           return {
             episodes: stats.episodes,
             key,
             label: MONTH_NAMES[month]?.slice(0, 3) ?? '',
-            title: monthTitle(key),
+            name: `${title}, ${plural(stats.episodes, 'episode')}`,
+            title,
           };
         })
         .filter((month) => month.episodes > 0)
         .reverse(),
+      name: `${row.year}, ${plural(row.episodes, 'episode')}`,
       year: row.year,
     }));
 }
@@ -511,12 +522,26 @@ export function weekYears(
   return mondayYear === year ? [year] : [year, mondayYear];
 }
 
+/** Jump to's This week: its episodes, its last day with some (`Wed 11`) and the line they make */
+export type ThisWeek = Readonly<{
+  episodes: number;
+  last: string | null;
+  /** `1 episode · Wed 11`, or `No episodes yet` */
+  line: string;
+}>;
+
+const weekOfCounts = (episodes: number, last: string | null): ThisWeek => ({
+  episodes,
+  last,
+  line: last ? `${plural(episodes, 'episode')} · ${last}` : 'No episodes yet',
+});
+
 /** "This week · 1 episode · Wed 11": the local week so far from the daily counts (days in the same zone) */
 export function thisWeek(
   days: StatsDaily['days'],
   now: number,
   timeZone = 'UTC',
-): Readonly<{ episodes: number; last: string | null }> {
+): ThisWeek {
   const { from, to } = weekOf(now, timeZone);
   let episodes = 0;
   let last: string | null = null;
@@ -529,13 +554,13 @@ export function thisWeek(
     }
   }
   if (last === null) {
-    return { episodes, last };
+    return weekOfCounts(episodes, null);
   }
   const date = new Date(`${last}T00:00:00.000Z`);
-  return {
+  return weekOfCounts(
     episodes,
-    last: `${SHORT_WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()}`,
-  };
+    `${SHORT_WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()}`,
+  );
 }
 
 /**
@@ -550,7 +575,7 @@ export function thisWeekFromPage(
   hasMore: boolean,
   now: number,
   timeZone = 'UTC',
-): ReturnType<typeof thisWeek> | null {
+): ThisWeek | null {
   const { from } = weekOf(now, timeZone);
   const oldest = items.at(-1);
   const reachesBack =
@@ -571,4 +596,18 @@ export function thisWeekFromPage(
     now,
     timeZone,
   );
+}
+
+/**
+ * Under the diary at its true end: where the episodes marked "I don't
+ * remember" are (they have no day to sit on); null when every one has a date
+ */
+export function undatedLine(undated: number, owner: boolean): string | null {
+  if (undated <= 0) {
+    return null;
+  }
+  const totals = owner ? 'your totals' : 'the totals';
+  return undated === 1
+    ? `1 episode marked “I don’t remember” has no date: it counts in ${totals} and sits in its series’ own history.`
+    : `${formatGrouped(undated)} episodes marked “I don’t remember” have no date: they count in ${totals} and sit in each series’ own history.`;
 }

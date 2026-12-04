@@ -7,7 +7,7 @@ import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import { isUnavailable, tryApi } from '@/lib/cache/unavailable';
 import { parseFrom } from '@/lib/profile/cameFrom';
 import { readCount } from '@/lib/profile/counts';
-import { parseMonthKey } from '@/lib/profile/diary';
+import { parseMonthKey, undatedLine } from '@/lib/profile/diary';
 import {
   loadCameFrom,
   loadHistoryStart,
@@ -23,6 +23,7 @@ import { loadViewerLibrary } from '../_data/library';
 import {
   getProfile,
   getProfileOrNull,
+  loadOwnUser,
   type ProfileParams,
   profileMetadata,
   withToken,
@@ -139,7 +140,7 @@ async function History({ params, searchParams }: Props) {
   const asked = parseFrom(search.from);
   // the owner's tags link to their last import while it can be undone
   // (their account, already read by `getProfile`)
-  const openImport = await loadOpenImport(owner);
+  const openImport = await loadOpenImport(owner, loadOwnUser);
   const read = { ...withToken(profile), openImport, userId: profile.user.id };
   // a visitor's + and "New to you" come with the first page, not after
   // hydration (`useRowRenderer`)
@@ -162,12 +163,12 @@ async function History({ params, searchParams }: Props) {
     : startAt(from));
   const stats = isUnavailable(years) ? null : years;
   const opened = ids ? newAtOpen(first.items, ids) : null;
-  const undated = stats?.undated ?? 0;
+  const undated = undatedLine(stats?.undated ?? 0, owner);
   if (first.items.length === 0 && !month && !from) {
     return (
       <div data-slot="history-diary">
         <HistoryDayZero owner={owner} username={profile.user.username} />
-        <DiaryEnd more={false} owner={owner} undated={undated} />
+        <DiaryEnd more={false} undated={undated} />
       </div>
     );
   }

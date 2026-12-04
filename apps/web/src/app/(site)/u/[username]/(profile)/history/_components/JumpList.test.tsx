@@ -71,7 +71,7 @@ describe('JumpList (Jump to)', () => {
         basePath={BASE}
         from="plex"
         index={INDEX}
-        week={{ episodes: 2, last: 'Wed' }}
+        week={{ episodes: 2, last: 'Wed', line: '2 episodes · Wed' }}
       />,
     );
     expect(
@@ -153,7 +153,7 @@ describe('JumpList (Jump to)', () => {
         active={null}
         basePath={BASE}
         index={INDEX}
-        week={{ episodes: 1, last: 'Wed 11' }}
+        week={{ episodes: 1, last: 'Wed 11', line: '1 episode · Wed 11' }}
       />,
     );
     const week = screen.getByRole('link', { name: /This week/ });
@@ -171,7 +171,7 @@ describe('JumpList (Jump to)', () => {
         active={null}
         basePath={BASE}
         index={INDEX}
-        week={{ episodes: 0, last: null }}
+        week={{ episodes: 0, last: null, line: 'No episodes yet' }}
       />,
     );
     expect(

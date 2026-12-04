@@ -6,7 +6,7 @@ import InfiniteScroll from '@/components/ui/pagination/InfiniteScroll';
 import PaginationNotice from '@/components/ui/pagination/PaginationNotice';
 import cn from '@/lib/cn';
 import type { CameFrom } from '@/lib/profile/cameFrom';
-import { type MonthKey, monthLine } from '@/lib/profile/diary';
+import { type MonthKey, monthLine, type ThisWeek } from '@/lib/profile/diary';
 import type { DiaryItem } from '@/lib/profile/views';
 import profilePath from '@/lib/routing/profilePath';
 import LoadAbove from '../../_components/blocks/LoadAbove';
@@ -23,8 +23,6 @@ import DiaryMonth from './DiaryMonth';
 import JumpSheet, { JumpButton } from './JumpSheet';
 import MonthHeader from './MonthHeader';
 import useRowRenderer from './useRowRenderer';
-
-type Week = Readonly<{ episodes: number; last: string | null }>;
 
 /**
  * The History diary: months with their headers, days, one row per show per
@@ -60,10 +58,11 @@ export default function Diary({
   /** The owner's zone: the days and months are local days in it */
   timeZone: string;
   /** The picked source's episodes, for the line over the diary */
-  total: number | null;
-  undated: number;
+  total: Readonly<{ count: number; noun: string }> | null;
+  /** Where the undated episodes are (`undatedLine`), said at the true end */
+  undated: string | null;
   username: string;
-  week: Week | null;
+  week: ThisWeek | null;
   years: StatsYears['years'] | null;
 }>) {
   const listRef = useRef<HTMLDivElement>(null);
@@ -181,7 +180,7 @@ export default function Diary({
           })}
         </InfiniteScroll>
         <PaginationNotice onRetry={diary.loadMore} status={diary.status} />
-        <DiaryEnd more={diary.canLoadMore} owner={owner} undated={undated} />
+        <DiaryEnd more={diary.canLoadMore} undated={undated} />
       </div>
       {cameFrom ? (
         <CameFromSheet

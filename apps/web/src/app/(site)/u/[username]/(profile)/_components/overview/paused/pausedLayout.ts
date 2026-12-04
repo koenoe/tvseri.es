@@ -29,8 +29,13 @@ export const PAUSED_TITLE =
 /** One line, the day drops whole; beside the buttons, the row height (35px) */
 export const PAUSED_META =
   'col-start-2 row-start-2 flex min-w-0 items-start @min-[544px]:min-h-[35px]';
+/**
+ * Stacked, the buttons wrap when the row is too narrow for both (a 360px
+ * phone with a scrollbar leaves the column ~180px; they need ~192px):
+ * Stop watching goes under Snooze, never past the row's edge
+ */
 export const PAUSED_ACTIONS =
-  'col-start-2 row-start-3 flex h-7 shrink-0 items-center gap-1.5 @min-[544px]:col-start-3 @min-[544px]:row-start-1 @min-[544px]:h-6';
+  'col-start-2 row-start-3 flex min-h-7 shrink-0 flex-wrap items-center gap-1.5 @min-[544px]:col-start-3 @min-[544px]:row-start-1 @min-[544px]:h-6 @min-[544px]:min-h-0 @min-[544px]:flex-nowrap';
 
 /** What Snooze does, the small line under it */
 export const PAUSED_SNOOZE_NOTE = 'Back in 3 months';

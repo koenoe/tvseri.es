@@ -1,11 +1,10 @@
 import 'server-only';
 
+import type { User } from '@tvseri.es/schemas';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound, permanentRedirect, unauthorized } from 'next/navigation';
-
-import auth from '@/auth';
-import { getViewer } from '@/auth/viewer';
+import { cookieViewer, cookieViewerWithProfile } from '@/auth/viewerContext';
 import { getRegionFromHeaders } from '@/lib/geo';
 import {
   loadProfileUser,
@@ -20,10 +19,10 @@ import { looksLikeOwnProfile } from './ownerHint';
 
 /**
  * Who is looking at whose profile. The viewer is the verified token's id
- * and the token itself (`getViewer`), so no `GET /me` sits in front of a
+ * and the token itself (`cookieViewer`), so no `GET /me` sits in front of a
  * visitor's profile read. The owner's own profile is their account
- * (`resolveProfileUser`): one `GET /me`, which `auth()` shares with the
- * owner's blocks that draw their country.
+ * (`resolveProfileUser`, `viewer.user()`): one `GET /me`, shared per request
+ * with the owner's blocks that draw their country (`loadOwnAccount`).
  */
 export type Profile = Readonly<{
   user: ProfileUser;
@@ -46,7 +45,7 @@ export type ProfileParams = Promise<Readonly<{ username: string }>>;
  * anyway, so a made-up handle shouldn't ask you to sign in). Signed out
  * costs the one read the page's metadata makes too; a failed read keeps
  * the 401. Call it inside a Suspense hole: it
- * reads the session. `getViewer()` and the API GETs are memoised per
+ * reads the session. The viewer and the API GETs are memoised per
  * render, so every hole of a page can call it.
  *
  * The page's own hole passes its segment (`at`): another spelling the API
@@ -59,7 +58,7 @@ export async function getProfile(
 ): Promise<Profile> {
   const [{ username }, viewer, headerStore] = await Promise.all([
     params,
-    getViewer(),
+    cookieViewer(),
     headers(),
   ]);
   if (!viewer) {
@@ -70,11 +69,11 @@ export async function getProfile(
   }
   if (await looksLikeOwnProfile(username)) {
     // Your own profile is your account: its `GET /me` starts beside the
-    // lookup instead of after it (`auth()` shares it per request). Observed
-    // here, so a wrong guess leaves no unhandled rejection.
-    loadOwnUser().catch(() => undefined);
+    // lookup instead of after it (`viewer.user()` shares it per request).
+    // Observed here, so a wrong guess leaves no unhandled rejection.
+    viewer.user().catch(() => undefined);
   }
-  const found = await resolveProfileUser(username, viewer.id, loadOwnUser);
+  const found = await resolveProfileUser(username, viewer.id, viewer.user);
   if (!found) {
     notFound();
   }
@@ -90,8 +89,15 @@ export async function getProfile(
   };
 }
 
-/** The signed-in viewer's account (`GET /me`, shared per request by `auth()`) */
-export const loadOwnUser = async () => (await auth()).user;
+/**
+ * The owner's own account (their country and services: the profile read
+ * has only their id), for a block drawn on their own profile; null signed
+ * out or when it can't be read
+ */
+export async function loadOwnAccount(): Promise<User | null> {
+  const viewer = await cookieViewerWithProfile();
+  return viewer ? viewer.user() : null;
+}
 
 /**
  * `getProfile` for a nicety beside a block (a count, a line that names

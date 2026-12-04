@@ -1,7 +1,6 @@
-import auth from '@/auth';
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
-import type { Profile } from '../../_data/profile';
+import { loadOwnAccount, type Profile } from '../../_data/profile';
 import GetStartedCard from './get-started/GetStartedCard';
 import {
   loadGetStartedChoices,
@@ -27,8 +26,7 @@ export default async function GetStarted({
   if (!status || isGetStartedDone(status)) {
     return null;
   }
-  // the owner's own country and services (the profile read has only their id)
-  const { user: me } = await auth();
+  const me = await loadOwnAccount();
   const { providers, shows } = await loadGetStartedChoices(
     profile,
     me?.country,

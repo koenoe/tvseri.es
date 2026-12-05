@@ -7,7 +7,22 @@ import {
   restoreParkedWatchlistItem,
 } from '@/lib/db/list';
 import { cannotPlace } from './plan';
-import { listWrites, type PlacedList, type Plan } from './writes';
+import {
+  type ListWrites,
+  listWrites,
+  type PlacedList,
+  type Plan,
+} from './writes';
+
+/** The show's watchlist entry as the plan's writes say */
+const writeWatchlist = (
+  userId: string,
+  id: number,
+  watchlist: ListWrites['watchlist'],
+) =>
+  watchlist === 'park'
+    ? parkWatchlistItem({ id, userId })
+    : restoreParkedWatchlistItem({ id, userId });
 
 /**
  * The stream's executor of `listWrites`: independent writes (its read of
@@ -41,14 +56,21 @@ export const applyPlan = async (userId: string, plan: Plan) => {
     ...[...writes.remove, ...writes.alsoRemove].map((listId) =>
       removeFromList({ id, listId, userId }),
     ),
-    writes.watchlist === 'park'
-      ? parkWatchlistItem({ id, userId })
-      : restoreParkedWatchlistItem({ id, userId }),
+    writeWatchlist(userId, id, writes.watchlist),
   ]);
 };
 
 /** The placed lists as read before the show's watched items */
 export type ReadPlacement = Readonly<Record<PlacedList, ReadEntry>>;
+
+/** A show's placed lists as read, from its entry in each */
+export const readPlacementOf = (
+  entryIn: (listId: PlacedList) => ReadEntry,
+): ReadPlacement => ({
+  IN_PROGRESS: entryIn('IN_PROGRESS'),
+  UP_TO_DATE: entryIn('UP_TO_DATE'),
+  WATCHED: entryIn('WATCHED'),
+});
 
 /**
  * The conditional executor of `listWrites`, for the nightly job and the mark
@@ -81,16 +103,10 @@ export const applyPlanIfUnchanged = async (
     userId,
   });
   if (moved) {
-    await (writes.watchlist === 'park'
-      ? parkWatchlistItem({ id, userId })
-      : restoreParkedWatchlistItem({ id, userId }));
+    await writeWatchlist(userId, id, writes.watchlist);
   }
   return moved;
 };
 
 /** A show read in none of the placed lists */
-export const NONE_READ: ReadPlacement = {
-  IN_PROGRESS: null,
-  UP_TO_DATE: null,
-  WATCHED: null,
-};
+export const NONE_READ = readPlacementOf(() => null);

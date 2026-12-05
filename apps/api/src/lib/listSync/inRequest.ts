@@ -2,7 +2,7 @@ import { getListEntries, type ReadEntry } from '@/lib/db/list';
 import { runWithDeadline } from '@/lib/deadline';
 import { logWarn } from '@/utils/logWarn';
 import { within } from '@/utils/within';
-import type { ReadPlacement } from './apply';
+import { type ReadPlacement, readPlacementOf } from './apply';
 import { placementForMark } from './io';
 import { type PlaceInput, placeShow, resyncShow } from './resync';
 import type { ListState } from './state';
@@ -69,17 +69,13 @@ const syncInRequest = async (
             [seriesId],
             PLACED_LISTS,
           );
-          const readEntry = (listId: string): ReadEntry => {
+          // getListEntries reads a missing createdAt as 0
+          const read = readPlacementOf((listId): ReadEntry => {
             const list = entries.get(listId);
             return list?.has(seriesId)
               ? { createdAt: list.get(seriesId) || undefined }
               : null;
-          };
-          const read = {
-            IN_PROGRESS: readEntry('IN_PROGRESS'),
-            UP_TO_DATE: readEntry('UP_TO_DATE'),
-            WATCHED: readEntry('WATCHED'),
-          };
+          });
           const state = await sync({
             placement: async () =>
               known?.id === seriesId

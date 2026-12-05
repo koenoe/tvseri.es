@@ -70,9 +70,6 @@ export const e2e = async (ctx: Context, argv: readonly string[]) => {
           {
             ...slotEnv,
             E2E_PORT: String(entry.port),
-            // A rerun on the same tree (the gate's slow pass after the
-            // suite) starts from the build before it (apps/web/e2e/build.ts)
-            E2E_REUSE_BUILD: '1',
             STUB_API_PORT: String(entry.port + STUB_API_OFFSET),
             STUB_AUTH_PORT: String(entry.port + STUB_AUTH_OFFSET),
           },

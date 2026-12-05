@@ -47,8 +47,7 @@ const CLASSIC_SCROLLBARS = { E2E_CLASSIC_SCROLLBARS: '1' };
  * What goes to main (`agents:gate`): the checks, the whole Playwright suite,
  * and the placeholder specs again as slow as a macOS runner, where parity
  * races show (e2e/README.md). The suite's `next build` is the checks' web
- * build, with its own TypeScript pass, and the slow pass serves that same
- * build when the tree is unchanged (apps/web/e2e/build.ts). `--no-deps`
+ * build, with its own TypeScript pass. `--no-deps`
  * leaves out the admin teardown: it guards the shells the suite measured,
  * and the slow pass measures placeholders only.
  */

@@ -171,11 +171,10 @@ export default defineConfig({
     },
     {
       // The build prerenders against the stub (data at build time), so
-      // instant() tests see the shared sections in the shell. `e2e/build.ts`
-      // is `next build`, or a local rerun's build of the exact same tree.
+      // instant() tests see the shared sections in the shell.
       command: slow
-        ? `node e2e/build.ts && E2E_SLOW_REAL=$(command -v next) ${clamp} start --port ${port}`
-        : `node e2e/build.ts && next start --port ${port}`,
+        ? `next build && E2E_SLOW_REAL=$(command -v next) ${clamp} start --port ${port}`
+        : `next build && next start --port ${port}`,
       env: {
         API_KEY: 'stub',
         API_URL: `http://localhost:${stubPort}`,

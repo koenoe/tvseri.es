@@ -44,7 +44,7 @@ pnpm agents:gate              # what goes to main: format-and-lint + check-types
 - A slot is an exclusive lock file with the wrapper's PID, the PIDs of the jobs it runs, start times and a heartbeat. It is released when the job exits, on Ctrl-C/SIGTERM, and, if the wrapper is killed, by the next waiter once both processes are gone.
 - `--max-wait <minutes>` (default 60) gives up with exit code 75: back off and retry later. Jobs run at nice 10 (`--no-nice` to skip). A heavy job that calls `agents:heavy` again reuses its slot.
 - `agents:checks` holds one slot for the whole run. Lint, check-types and knip run at once, each step's output printed as one block when it ends; it stops at the first failure and prints a summary. Turbo runs at `--concurrency=2` inside it.
-- `agents:gate` is the run before a push to main, in one slot: the checks without their web build (the suite's own `next build` is that build), `agents:e2e` with classic scrollbars as CI draws them, then `E2E_SLOW=1 agents:e2e -- --project=chromium-macos --no-deps e2e/placeholders-` on the same build.
+- `agents:gate` is the run before a push to main, in one slot: the checks without their web build (the suite's own `next build` is that build), `agents:e2e` with classic scrollbars as CI draws them, then `E2E_SLOW=1 agents:e2e -- --project=chromium-macos --no-deps e2e/placeholders-`. The slow pass builds again: a `.next` that served the suite holds pages the server regenerated into it, so it is no cold build (Turbopack's cache keeps the rebuild short).
 
 Rule: `next build`, Playwright, full `pnpm test`, `pnpm check-types` and `pnpm knip` never run outside `agents:heavy` / `agents:checks`. A single Vitest file in watch-less mode (`pnpm --filter … exec vitest run path`) is fine without a slot.
 
@@ -69,8 +69,6 @@ pnpm agents:e2e -- e2e/show.spec.ts   # extra args go to Playwright
 ```
 
 It claims a port block like `serve` and passes `E2E_PORT`, `STUB_API_PORT` (+1000) and `STUB_AUTH_PORT` (+1100), so no run reuses another worktree's servers (`reuseExistingServer` is on locally). The claim lasts as long as the run.
-
-It also sets `E2E_REUSE_BUILD=1`: a run on the exact tree and env of the last one serves its `.next` instead of building again (`apps/web/e2e/build.ts`). The key is the tree git would commit now (edits and untracked files included) and the env the build reads; the stamp lists every file of `.next` by size and mtime, so a build by anything else, or a page the last server wrote into `.next`, means a fresh build. CI never reuses one.
 
 ## Git safety
 

@@ -1072,139 +1072,6 @@ describe('a sync run', () => {
     expect((await status()).sync).toMatchObject({ state: 'ok', written: 2 });
   });
 
-  // Before the run had its own item it lived on the connection item: a run
-  // stored there is read from there once, and carries on from its own item
-  describe('a run stored on the connection item', () => {
-    /** Puts the stored run where the code before its own item kept it */
-    const toConnectionItem = () => {
-      const items = db.dump('Connections');
-      const own = items.find((item) => item.sk === 'SYNC#netflix');
-      const connection = items.find((item) => item.sk === 'SERVICE#netflix');
-      expect(own?.sync).toBeDefined();
-      db.table('Connections').delete({ pk: own?.pk, sk: own?.sk });
-      const { syncRunId: _, ...rest } = connection ?? {};
-      db.table('Connections').put({ ...rest, sync: own?.sync });
-    };
-    const where = () =>
-      db
-        .dump('Connections')
-        .filter((item) => item.sync !== undefined)
-        .map((item) => item.sk);
-
-    it('carries on a failed run from its checkpoint, and moves it once', async () => {
-      await seedConnection();
-      pages = [
-        [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
-        [{ nothing: 'here' }],
-      ];
-      await syncNow();
-      expect(await runQueued()).toBe('failed');
-      sqsMessages.length = 0;
-      toConnectionItem();
-      expect(where()).toEqual(['SERVICE#netflix']);
-
-      pages = [
-        [{ nothing: 'here' }],
-        [episode(102, 'Show One', 'Season 1', 'Episode 2', NOW - 2 * DAY)],
-      ];
-      await syncNow();
-      expect((await getConnection(USER_ID, 'netflix'))?.sync).toMatchObject({
-        page: 1,
-        state: 'queued',
-        written: 1,
-      });
-      expect(where()).toEqual(['SYNC#netflix']);
-      expect(await runQueued()).toBe('done');
-      expect((await status()).sync).toMatchObject({ state: 'ok', written: 2 });
-    });
-
-    it('carries on a run queued before the move', async () => {
-      await seedConnection();
-      pages = [[episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)]];
-      await syncNow();
-      toConnectionItem();
-      expect(await runQueued()).toBe('done');
-      expect(watched()).toHaveLength(1);
-      expect(where()).toEqual(['SYNC#netflix']);
-    });
-
-    // Old and new Lambdas run side by side while a deploy lands (or after a
-    // rollback): a run can end up on both items
-    describe('on both items', () => {
-      /** A run on the connection item beside the one on its own item */
-      const besideOwn = (sync: Readonly<Record<string, unknown>>) => {
-        const connection = db
-          .dump('Connections')
-          .find((item) => item.sk === 'SERVICE#netflix');
-        db.table('Connections').put({ ...connection, sync });
-      };
-      const own = () =>
-        db.dump('Connections').find((item) => item.sk === 'SYNC#netflix')
-          ?.sync as Record<string, unknown> | undefined;
-
-      it('keeps its own when it is newer, drops the other, and Sync now claims', async () => {
-        await seedConnection();
-        pages = [
-          [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
-        ];
-        await syncNow();
-        expect(await runQueued()).toBe('done');
-        const done = own();
-        besideOwn({
-          ...done,
-          heartbeatAt: Number(done?.heartbeatAt) - 60_000,
-          runId: 'an-older-run',
-          state: 'failed',
-        });
-        expect((await getConnection(USER_ID, 'netflix'))?.sync).toEqual(done);
-        expect(where()).toEqual(['SYNC#netflix']);
-        sqsMessages.length = 0;
-        expect((await syncNow()).status).toBe(202);
-      });
-
-      // An old worker claimed after the move: its run is the live one
-      it('takes the newer from the connection item, and Sync now claims after it', async () => {
-        await seedConnection();
-        await syncNow();
-        const queuedRun = own();
-        const live = {
-          ...queuedRun,
-          heartbeatAt: Number(queuedRun?.heartbeatAt) + 60_000,
-          runId: 'an-old-workers-run',
-          state: 'ok',
-        };
-        besideOwn(live);
-        expect((await getConnection(USER_ID, 'netflix'))?.sync).toEqual(live);
-        expect(where()).toEqual(['SYNC#netflix']);
-        expect(own()).toEqual(live);
-        sqsMessages.length = 0;
-        expect((await syncNow()).status).toBe(202);
-      });
-
-      it('never leaves Sync now refused, whichever was read first', async () => {
-        await seedConnection();
-        pages = [
-          [episode(101, 'Show One', 'Season 1', 'Episode 1', NOW - DAY)],
-        ];
-        await syncNow();
-        expect(await runQueued()).toBe('done');
-        const done = own();
-        // Lands after the read the claim is made from
-        const read = await getConnection(USER_ID, 'netflix');
-        besideOwn({ ...done, runId: 'late', state: 'failed' });
-        sqsMessages.length = 0;
-        const { queueSync } = await import('@/lib/connections/request');
-        expect(
-          await queueSync(USER_ID, 'netflix', {
-            sync: read?.sync,
-            syncedThrough: read?.syncedThrough,
-          }),
-        ).toBe('queued');
-        expect(where()).toEqual(['SYNC#netflix']);
-      });
-    });
-  });
-
   it('pauses on a busy Netflix, and fails on the third refusal in a row', async () => {
     await seedConnection();
     pages = [429];
@@ -2663,36 +2530,30 @@ describe('a sync through any reader', () => {
       onTestFinished(() => {
         vi.useRealTimers();
       });
-      await seedConnection({ lastSyncedAt: MIDDAY - 8 * HOUR });
-      const item = db
-        .dump('Connections')
-        .find(({ sk }) => sk === 'SERVICE#netflix');
-      db.seed('Connections', [
-        {
-          ...item,
-          sync: {
-            error: null,
-            films: 0,
-            finishedAt: MIDDAY - 8 * HOUR,
-            full: true,
-            heartbeatAt: MIDDAY - 8 * HOUR,
-            lastFullSweepAt: MIDDAY - 8 * HOUR,
-            newest: null,
-            page: 1,
-            requestedAt: MIDDAY - 9 * HOUR,
-            runId: 'run-last',
-            shows: [{ at: MIDDAY - 2 * DAY, id: 'service-show' }],
-            skipped: 0,
-            state: 'ok',
-            stopBefore: null,
-            strikes: 0,
-            unresolved: 0,
-            unresolvedOverflow: 0,
-            written: 0,
-          },
-          syncedThrough: MIDDAY - DAY,
-        },
-      ]);
+      await seedConnection({
+        lastSyncedAt: MIDDAY - 8 * HOUR,
+        syncedThrough: MIDDAY - DAY,
+      });
+      seedRun({
+        error: null,
+        films: 0,
+        finishedAt: MIDDAY - 8 * HOUR,
+        full: true,
+        heartbeatAt: MIDDAY - 8 * HOUR,
+        lastFullSweepAt: MIDDAY - 8 * HOUR,
+        newest: null,
+        page: 1,
+        requestedAt: MIDDAY - 9 * HOUR,
+        runId: 'run-last',
+        shows: [{ at: MIDDAY - 2 * DAY, id: 'service-show' }],
+        skipped: 0,
+        state: 'ok',
+        stopBefore: null,
+        strikes: 0,
+        unresolved: 0,
+        unresolvedOverflow: 0,
+        written: 0,
+      });
       seedLibrary(USER_ID, { IN_PROGRESS: [7], WATCHED: [9], WATCHLIST: [5] });
       const connection = await getConnection(USER_ID, 'netflix', true);
       await queueSync(USER_ID, 'netflix', connection!, { nightly: true });

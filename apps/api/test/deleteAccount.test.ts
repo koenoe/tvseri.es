@@ -345,8 +345,6 @@ describe('the handle claim', () => {
     db.seed('Users', [
       { pk: 'HANDLE#wren', userId: USER_ID },
       { pk: 'HANDLE#other', userId: OTHER_USER_ID },
-      // A claim from before claims named their user: whose is unknown
-      { pk: 'HANDLE#calm-otter-412' },
     ]);
     await request('/me', {
       as: USER_ID,
@@ -363,7 +361,7 @@ describe('the handle claim', () => {
         .map((item) => String(item.pk))
         .filter((pk) => pk.startsWith('HANDLE#'))
         .sort(),
-    ).toEqual(['HANDLE#calm-otter-412', 'HANDLE#other']);
+    ).toEqual(['HANDLE#other']);
   });
 
   it('never takes a claim another user holds under the deleted user’s name', async () => {

@@ -213,7 +213,7 @@ describe('nextSync for a candidate reader (HBO Max)', () => {
   });
 });
 
-const connectionItem = (sync?: StoredSync) => ({
+const connectionItem = () => ({
   createdAt: NOW - 100 * DAY,
   lastSyncedAt: null,
   latestEpisodeTitle: null,
@@ -230,7 +230,6 @@ const connectionItem = (sync?: StoredSync) => ({
   userAgent: null,
   userId: USER,
   via: 'extension',
-  ...(sync && { sync }),
 });
 
 /** A linked connection and its run (on its own item, its id on the connection) */

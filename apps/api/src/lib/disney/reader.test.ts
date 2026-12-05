@@ -190,8 +190,7 @@ describe('disneyReader.open', () => {
     expect(disney.state.calls).toHaveLength(0);
   });
 
-  // Stored before manual sync: a refresh token the server can't use
-  it('reads a secret from before manual sync as expired, not as a change', async () => {
+  it('reads a secret it can’t parse as expired, not as a change', async () => {
     expect(await disneyReader.open('eyJrefresh.token', 'profile-alex')).toEqual(
       { ok: false, reason: 'expired' },
     );

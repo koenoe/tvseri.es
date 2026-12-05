@@ -204,10 +204,20 @@ const seedConnection = async (sync?: StoredSync) => {
     via: 'extension',
   });
   if (sync) {
+    // The run on its own item, its id on the connection
     const [item] = db
       .dump('Connections')
       .filter((row) => row.sk === 'SERVICE#netflix');
-    db.seed('Connections', [{ ...item, sync }]);
+    db.seed('Connections', [
+      { ...item, syncRunId: sync.runId },
+      {
+        pk: `USER#${USER_ID}`,
+        service: 'netflix',
+        sk: 'SYNC#netflix',
+        sync,
+        userId: USER_ID,
+      },
+    ]);
   }
 };
 

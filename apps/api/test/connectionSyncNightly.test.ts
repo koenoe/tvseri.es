@@ -79,25 +79,6 @@ describe('the nightly connection sync', () => {
     expect(queued()).toEqual(['USER_B']);
   });
 
-  // Sealed before manual sync, a refresh token the server can't use: the
-  // night's scan deletes it, unopened, whether or not the member visits
-  it('deletes a manual-sync service’s sign-in from before manual sync', async () => {
-    await link('USER_A', 'ok', 1, 'disney');
-    await saveConnection({
-      ...((await getConnection('USER_A', 'disney')) ?? fail()),
-      secret: 'v1.sealed',
-      secretExpiresAt: Date.now() + 3_600_000,
-    });
-    await link('USER_B', 'ok', 1, 'disney');
-    expect(await handler()).toMatchObject({ manual: 2, scrubbed: 1 });
-    const items = db.dump('Connections') as Array<Record<string, unknown>>;
-    const secretOf = (userId: string) =>
-      items.find((item) => item.userId === userId && item.service === 'disney')
-        ?.secret;
-    expect(secretOf('USER_A')).toBe('v1.sealed');
-    expect(secretOf('USER_B')).toBeUndefined();
-  });
-
   // A Connect with no sync after it, or a run that stalled, leaves a token
   // no run will read: gone once it has run out
   it('deletes a manual-sync service’s token once it has run out', async () => {
@@ -136,6 +117,12 @@ describe('the nightly connection sync', () => {
     db.seed('Connections', [
       {
         ...db.dump('Connections').find(({ sk }) => sk === 'SERVICE#hbomax'),
+        syncedThrough: now - 86_400_000,
+      },
+      {
+        pk: 'USER#USER_A',
+        service: 'hbomax',
+        sk: 'SYNC#hbomax',
         sync: {
           error: null,
           films: 0,
@@ -155,7 +142,7 @@ describe('the nightly connection sync', () => {
           unresolvedOverflow: 0,
           written: 0,
         },
-        syncedThrough: now - 86_400_000,
+        userId: 'USER_A',
       },
     ]);
     expect(await handler()).toMatchObject({ queued: 1 });
@@ -195,33 +182,6 @@ describe('the nightly connection sync', () => {
     await handler();
     expect(await handler()).toMatchObject({ busy: 1, queued: 0 });
     expect(queued()).toEqual(['USER_A']);
-  });
-
-  // Before the run had its own item it lived on the connection item
-  it('claims a connection whose last run is stored on the connection item', async () => {
-    await link('USER_A');
-    const claimed = await claimSync(
-      'USER_A',
-      'netflix',
-      (await getConnection('USER_A', 'netflix')) ?? fail(),
-    );
-    const items = db.dump('Connections');
-    const own = items.find((item) => item.sk === 'SYNC#netflix');
-    const connection = items.find((item) => item.sk === 'SERVICE#netflix');
-    db.table('Connections').delete({ pk: own?.pk, sk: own?.sk });
-    db.table('Connections').put({
-      ...connection,
-      sync: { ...claimed, finishedAt: 2, state: 'ok' },
-    });
-    sqsMessages.length = 0;
-    await handler();
-    expect(queued()).toEqual(['USER_A']);
-    expect(
-      db
-        .dump('Connections')
-        .filter((item) => item.sync !== undefined)
-        .map((item) => item.sk),
-    ).toEqual(['SYNC#netflix']);
   });
 
   it('claims from the scan, without reading each connection again', async () => {

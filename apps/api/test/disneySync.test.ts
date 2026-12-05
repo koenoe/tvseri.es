@@ -272,33 +272,8 @@ describe('the Disney+ sync', () => {
   });
 });
 
-/**
- * A Disney+ connection from before manual sync holds a sealed refresh token
- * the server can't use. Told apart unopened (no `secretExpiresAt` beside it)
- * and deleted on its next read, or by the night's scan
- */
-describe('a sign-in from before manual sync', () => {
-  const legacy = async () => {
-    const { secretExpiresAt: _, ...rest } = await linked();
-    await saveConnection({
-      ...rest,
-      lastSyncedAt: 1,
-      secret: await encryptSecret(USER_ID, 'disney', 'eyJrefresh.token'),
-    });
-  };
-
-  it('is deleted on its next read, the connection kept for the next Sync now', async () => {
-    await legacy();
-    const connection = await linked();
-    expect(connection.secret).toBeUndefined();
-    expect(connection.status).toBe('ok');
-    const [item] = db
-      .dump('Connections')
-      .filter((each) => each.sk === 'SERVICE#disney');
-    expect(item).not.toHaveProperty('secret');
-  });
-
-  it('leaves a token with its expiry beside it', async () => {
+describe('a linked sign-in', () => {
+  it('keeps its token, with its expiry beside it', async () => {
     expect((await linked()).secret).toBeDefined();
   });
 });
@@ -388,7 +363,7 @@ describe('Sync now through the extension', () => {
     });
   });
 
-  // Stored beside the sealed token, so a legacy one is told apart unopened
+  // Stored beside the sealed token: the night drops it once run out
   it('keeps when the token runs out beside it', async () => {
     disney.state.sessions.set('fake-access-fresh', 'profile-alex');
     await linkAtSyncNow(browserToken());

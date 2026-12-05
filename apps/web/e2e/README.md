@@ -9,6 +9,8 @@ Run it before pushing a layout check: a spec that passes only without it measure
 
 CI runs the `chromium` project on Linux and the `chromium-macos` and `webkit` projects on macOS (`e2e-suite.yml`). `chromium-macos` holds the specs that measure a placeholder against text as macOS sets it (`MACOS_TEXT` in `playwright.config.ts`): Linux wraps and sizes text differently. A new spec of that kind goes in that list; anything else must pass on both.
 
+`page-weight.spec.ts` holds every route's first-load JS and the main pages' HTML and RSC payloads (gzip) to `page-weight.json`, on the build the suite makes. A route that grows past its slack fails, and so does a script win until the baseline is lowered; an intended change is recorded with `PAGE_WEIGHT_UPDATE=1 pnpm agents:e2e -- e2e/page-weight.spec.ts --project=chromium` and the file committed with it.
+
 ## What belongs here
 
 The browser suite covers what only a real browser can show. It should be green on every run.

@@ -16,26 +16,26 @@ import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 const OWNER = USER_ID;
 const VIEWER = OTHER_USER_ID;
 
-/** The owner follows watcher (in progress), hider (latest hidden), idle (nothing) and all-hidden (5 hidden) */
+/** The owner follows watcher (in progress), stopper (latest stopped), idle (nothing) and allstopped (5 stopped) */
 const setup = () => {
   seedUser({ id: OWNER });
   seedUser({ id: VIEWER });
-  for (const name of ['watcher', 'hider', 'idle', 'allhidden']) {
+  for (const name of ['watcher', 'stopper', 'idle', 'allstopped']) {
     seedUser({ id: id(name), username: name });
   }
   db.seed('Lists', [
     listItem(id('watcher'), 'IN_PROGRESS', 1, 100),
     listItem(id('watcher'), 'IN_PROGRESS', 2, 200),
-    listItem(id('hider'), 'IN_PROGRESS', 3, 100),
-    listItem(id('hider'), 'IN_PROGRESS', 4, 300),
-    stopped(id('hider'), 4),
+    listItem(id('stopper'), 'IN_PROGRESS', 3, 100),
+    listItem(id('stopper'), 'IN_PROGRESS', 4, 300),
+    stopped(id('stopper'), 4),
     listItem(id('idle'), 'WATCHED', 5, 100),
     ...[6, 7, 8, 9, 10, 11].map((show, index) =>
-      listItem(id('allhidden'), 'IN_PROGRESS', show, 1000 - index),
+      listItem(id('allstopped'), 'IN_PROGRESS', show, 1000 - index),
     ),
-    ...[6, 7, 8, 9, 10].map((show) => stopped(id('allhidden'), show)),
+    ...[6, 7, 8, 9, 10].map((show) => stopped(id('allstopped'), show)),
   ]);
-  ['watcher', 'hider', 'idle', 'allhidden'].forEach((name, index) => {
+  ['watcher', 'stopper', 'idle', 'allstopped'].forEach((name, index) => {
     seedFollow(OWNER, id(name), 10 + index);
   });
   seedFollow(id('watcher'), OWNER, 50);
@@ -50,7 +50,7 @@ const page = async (path: string) => {
 };
 
 describe('?include=watching on the follow lists', () => {
-  it('adds what each person is watching, hidden shows skipped', async () => {
+  it('adds what each person is watching, stopped shows skipped', async () => {
     setup();
     const { items } = await page(
       `/user/${OWNER}/following?include=watching&limit=24`,
@@ -59,10 +59,10 @@ describe('?include=watching on the follow lists', () => {
       items.map((item) => [item.username, item.watching]),
     );
     expect(byName).toEqual({
-      // all five most recent are hidden: the API stops there
-      allhidden: null,
-      hider: { seriesId: 3, slug: 'show-3', title: 'Show 3' },
+      // all five most recent are stopped: the API stops there
+      allstopped: null,
       idle: null,
+      stopper: { seriesId: 3, slug: 'show-3', title: 'Show 3' },
       watcher: { seriesId: 2, slug: 'show-2', title: 'Show 2' },
     });
     for (const watching of Object.values(byName)) {

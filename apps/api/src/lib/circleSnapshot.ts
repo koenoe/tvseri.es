@@ -38,8 +38,8 @@ export type CircleSnapshot = Readonly<{
 }>;
 
 /**
- * People kept: the line names two, the sheet lists them all; five keys
- * each, the per-show read's one 100-key BatchGetItem
+ * People kept: the line names two, the sheet lists them all; six keys
+ * each, the per-show read's 120 keys in two BatchGetItems (`getSeriesCircle`)
  */
 export const CIRCLE_PEOPLE = 20;
 /**

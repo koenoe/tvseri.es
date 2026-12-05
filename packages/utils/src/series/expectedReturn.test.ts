@@ -51,7 +51,7 @@ describe('byExpectedReturn', () => {
         finishedAt: 40,
         network: { id: 1063, name: 'Sky Atlantic' },
       }),
-      // Sep 2024 + 26 months: due in October
+      // Aug 2024 + 26 months: due in October
       show('sherwood', ['2022-06-13', '2024-08-25']),
       // its rhythm says this month, though its words start next month
       show('white-lotus', ['2021-07-11', '2022-10-30', '2025-02-16']),

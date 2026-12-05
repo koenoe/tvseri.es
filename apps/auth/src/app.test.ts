@@ -358,7 +358,7 @@ describe('limits beyond one code', () => {
   });
 
   const DAY = 24 * 60 * 60 * 1000;
-  // The start of a UTC day, so a test never crosses midnight by accident
+  // Midday UTC, so a test never crosses midnight by accident
   const midday = () => Math.floor(Date.now() / DAY) * DAY + DAY / 2;
 
   /** What the auth router adds: the edge key and the viewer's address */

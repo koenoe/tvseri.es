@@ -624,8 +624,8 @@ const WATCHING_CANDIDATES = 5;
 /**
  * What someone is watching now, cheaply: their 5 most recent In progress
  * items (Lists `gsi2`, newest first) and those shows' prefs (one
- * BatchGetItem); the first not stopped wins. null when nothing is in
- * progress or all 5 are stopped.
+ * BatchGetItem); the first not stopped or snoozed wins. null when nothing
+ * is in progress or all 5 are stopped or snoozed.
  */
 const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
   const result = await client.send(

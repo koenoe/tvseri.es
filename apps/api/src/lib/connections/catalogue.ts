@@ -19,8 +19,9 @@ import type { ReadFailure } from './reader';
  * personal).
  *
  * Listing takes hundreds to a thousand requests, more than one sync step has
- * time for: each step lists while it has time, storing its progress after
- * each request, then asks for a fresh step (`pending`). The sweep that follows
+ * time for: each step lists while it has time, storing its progress as it
+ * goes (when a part fills, every 15 s and when it stops), then asks for a
+ * fresh step (`pending`). The sweep that follows
  * needs a whole step of its own, so a step that listed anything never sweeps.
  * Two members listing at once each list on their own progress (keyed by the
  * builder) and the later list wins, so neither waits on a lock.

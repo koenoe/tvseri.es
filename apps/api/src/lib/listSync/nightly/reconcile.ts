@@ -64,9 +64,9 @@ const readPlacedLists = async (
  * - in more than one list
  * - in a list, prefs changed in the last 48 hours
  * - regular episodes watched, in no list, only when the newest watch is
- *   under 48 hours old, the show isn't on the watchlist and isn't paused or
- *   hidden (a hand removal from In progress looks the same, and is never
- *   undone)
+ *   under 48 hours old, the show isn't on the watchlist and has no paused
+ *   choice (kept, snoozed or stopped; a hand removal from In progress looks
+ *   the same, and is never undone)
  *
  * A plan that changes nothing (TMDB doesn't know the show, or lists nothing
  * aired, or the show is already where it belongs: `staysIn`) is skipped
@@ -102,7 +102,8 @@ export const reconcileUserLists = async (
     watchedBySeries,
     watchlist,
   });
-  // The unlisted ones never when the user paused or hid them. The same read
+  // The unlisted ones never when the user made a paused choice (keep, snooze,
+  // stop). The same read
   // gives every show to plan its skips
   const toRead = [...listedWrong, ...unlisted];
   const prefs =

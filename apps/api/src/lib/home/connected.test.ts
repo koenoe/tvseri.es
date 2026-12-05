@@ -245,7 +245,8 @@ describe('findPathsFrom', () => {
 
   it('starts no next round once out of time, and checks every end it returns', async () => {
     let rounds = 0;
-    // time for the first three rounds only: the ends' casts are never read
+    // time for the first four rounds only (three asks): the fifth, the ends'
+    // casts, is never read
     const { calls, source } = fake(WORLD, () => ++rounds <= 3);
 
     const { connections, partial } = await findPathsFrom(1, source);

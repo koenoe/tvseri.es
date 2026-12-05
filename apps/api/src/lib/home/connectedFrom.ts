@@ -23,7 +23,7 @@ import {
 /**
  * TMDB for the search: a show's aggregate cast (all seasons, main cast
  * first) and a person's shows as their TV credits list them (with a poster
- * and a genre; talk, news and reality left out), which carry everything a
+ * and a genre; news, talk, soap and kids left out), which carry everything a
  * chain draws, so no show is read on its own
  */
 const source: ConnectionSource<TvSeries> = {

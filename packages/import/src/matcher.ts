@@ -343,8 +343,8 @@ const lookupIn = (episodes: ReadonlyArray<Found>, cell: ImportCell): Lookup => {
 };
 
 /**
- * Best fit first: exact, numbered, similar (closest title first), the rest;
- * otherwise in show order.
+ * Best fit first (`FIT_RANK`): exact, loose, numbered, prefix, similar
+ * (closest title first), the rest; otherwise in show order.
  */
 const rankEpisodes = (episodes: ReadonlyArray<Found>, cell: ImportCell) => {
   const text = toSlug(String(cell));
@@ -369,7 +369,8 @@ const rankEpisodes = (episodes: ReadonlyArray<Found>, cell: ImportCell) => {
  * here only dedupe lookups within a request (cross-request caching belongs in
  * the catalogue, e.g. `'use cache'`). Searches are shared per normalised
  * title; which series a row means is decided per row, by its season and
- * episode. Only an exact episode title or an episode number is a match; a
+ * episode. Only an exact episode title, an episode number, or the one cut
+ * title (`prefix`) or title past a leading article (`loose`) is a match; a
  * similar title, or a number without a season we can read on a show with
  * several seasons, comes back as a problem for the user to settle.
  */

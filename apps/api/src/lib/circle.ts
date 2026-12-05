@@ -17,7 +17,7 @@ import {
 } from '@/lib/tasteSplit';
 import { createLimiter } from '@/utils/limit';
 
-/** People read (most recently followed first): one library Query each */
+/** People read (most recently followed first): two Queries each (`getTasteIds`) */
 const CIRCLE_PEOPLE = 20;
 const PICKS = 3;
 /** Picks ranked before the facts lookup, so a show TMDB doesn't know can drop out */

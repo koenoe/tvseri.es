@@ -104,8 +104,10 @@ export const setCacheItem = async <T>(
 
 /**
  * `setCacheItem` for a value built from a read that started at `asOf` (epoch
- * ms): stored only if the item holds nothing newer, the guard the per-show
- * summaries use too (lib/rollups); the stats cache writes through it. A read that started before an invalidation
+ * ms): stored only if the item holds nothing as new, so a read that started
+ * the same millisecond as an invalidation loses (the per-show summaries,
+ * lib/rollups, let an equal `asOf` win); the stats cache writes through it.
+ * A read that started before an invalidation
  * (`invalidateCacheItemsAsOf`) or before a newer stored read writes nothing,
  * as does a value too large for one item. Returns whether it was stored.
  */

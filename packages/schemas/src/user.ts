@@ -168,7 +168,7 @@ export const GetStartedStatusSchema = v.object({
   /** Gone: 3 days after done, or 30 days after sign-up */
   hidden: v.boolean(),
   steps: v.object({
-    /** At least one show in Finished (e.g. marked "Already seen") */
+    /** At least one show in Finished or Up to date (e.g. marked "Already seen") */
     alreadySeen: v.boolean(),
     /** An import (not undone) or Plex connected */
     history: v.boolean(),

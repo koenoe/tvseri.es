@@ -14,7 +14,8 @@ import { seedUser, USER_ID } from './seed';
  * heavy history on the in-memory double, and what History reads before it
  * can draw. W = 6,000 regular episodes over 8 years, S = 250 shows. Items
  * carry every attribute a real mark writes, so their size is realistic.
- * Pages are 1 MB Query pages, from the bytes read (the double doesn't page).
+ * Pages are counted as 1 MB Query pages from the bytes read, as DynamoDB
+ * (and the double) pages them.
  */
 const W = 6000;
 const SHOWS = 250;

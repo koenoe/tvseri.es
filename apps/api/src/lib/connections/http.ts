@@ -58,7 +58,9 @@ type RefusalOptions = Readonly<{
   /**
    * The statuses that are this service's own word on the session (default:
    * 401). A 403 is an edge (a WAF, a geo block) or the app refusing, which
-   * answers every member alike: no reader names it. Empty for a page that
+   * answers every member alike: no reader signs out on it (iPlayer's public
+   * catalogue names 401 and 403 only to read both as a block on us,
+   * `unavailable`). Empty for a page that
    * says nothing of the session (a public page, a title withheld):
    * `read-failed` then.
    */

@@ -262,7 +262,8 @@ const TRACK_ATTRIBUTES = [
 /**
  * `?view=progress`: only what progress UI needs (in-progress tiles, the
  * watched store), instead of full items with titles, stills and providers.
- * `?view=track`: progress plus the watch provider (and its logo URL).
+ * `?view=track`: progress plus the watch provider (and its logo URL) and
+ * where the item came from (`source`, `importId`).
  */
 const VIEW_ATTRIBUTES = {
   progress: PROGRESS_ATTRIBUTES,

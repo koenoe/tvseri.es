@@ -160,7 +160,7 @@ export type TasteMatchResponse = Readonly<{
     /** Shows in both libraries (watched, watching or favourited) */
     sharedCount: number;
     notEnough: boolean;
-    /** Strongest first (both favourited, then both finished): the hover and the card links */
+    /** Strongest first (both favourited, both stopped, both finished, both watching): the hover and the card links */
     sharedShows: ReadonlyArray<SharedShow>;
   }>;
   /** The profile owner follows the viewer: "Follows you" */

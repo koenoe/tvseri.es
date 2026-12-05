@@ -70,7 +70,7 @@ describe('returnOutlook', () => {
   });
 
   it('gives no guess when the latest gaps include one over four years, and says which', () => {
-    // three to five premieres, a month or more apart, one gap of 50+ months among them
+    // four to eight premieres, a month or more apart, one gap of 50+ months among them
     const days = fc.array(fc.integer({ max: 900, min: 45 }), {
       maxLength: 3,
       minLength: 1,

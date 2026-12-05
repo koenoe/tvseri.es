@@ -51,7 +51,7 @@ const liveUsers = async (
 };
 
 /**
- * Records watch activity (manual marks and Plex scrobbles alike) for the
+ * Records watch activity (every new watched item, whatever its source) for the
  * nightly watched-status job. Best effort: a failure is logged and never fails
  * the stream batch.
  */

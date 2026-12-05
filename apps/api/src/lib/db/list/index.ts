@@ -185,7 +185,7 @@ export const getAllListItems = async (
 export const isInList = async (
   input: Readonly<{
     userId: string;
-    listId: string; // 'WATCHED' | 'WATCHLIST' | 'FAVORITES' | 'IN_PROGRESS' | 'RESUMING_SOON' | ulid()
+    listId: string; // a default list (DEFAULT_LISTS, ./keys.ts) or a custom list's ulid()
     id: number;
   }>,
 ) => {
@@ -234,7 +234,7 @@ export const getSeriesStatus = async (
 
 type AddToListInput = Readonly<{
   userId: string;
-  listId: string; // 'WATCHED' | 'WATCHLIST' | 'FAVORITES' | 'IN_PROGRESS' | 'RESUMING_SOON' | ulid()
+  listId: string; // a default list (DEFAULT_LISTS, ./keys.ts) or a custom list's ulid()
   item: Omit<ListItem, 'createdAt' | 'posterImage'> &
     Readonly<{
       createdAt?: number;
@@ -278,7 +278,7 @@ export const addToList = async (input: AddToListInput) => {
 export const removeFromList = async (
   input: Readonly<{
     userId: string;
-    listId: string; // 'WATCHED' | 'WATCHLIST' | 'FAVORITES' | 'IN_PROGRESS' | 'RESUMING_SOON' | ulid()
+    listId: string; // a default list (DEFAULT_LISTS, ./keys.ts) or a custom list's ulid()
     id: number;
   }>,
 ) => {

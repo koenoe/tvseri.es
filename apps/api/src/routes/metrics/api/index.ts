@@ -38,7 +38,7 @@ app.use('*', async (c, next) => {
 });
 
 /**
- * GET /metrics/api/summary
+ * GET /metrics/api
  *
  * Main API metrics dashboard. Returns:
  * - Overall latency percentiles, error rate, cache hit rate

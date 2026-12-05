@@ -106,7 +106,7 @@ export type EpisodeOption = Readonly<v.InferOutput<typeof EpisodeOptionSchema>>;
 
 /**
  * Why a row did not match (the web's import route adds `index` and `row`;
- * the Netflix sync keeps it for the review list). A doubtful match is never
+ * a streaming-service sync keeps it for the review list). A doubtful match is never
  * a match.
  */
 export type MatchProblem = Readonly<

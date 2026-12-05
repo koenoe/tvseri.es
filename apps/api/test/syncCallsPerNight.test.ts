@@ -23,7 +23,7 @@ vi.mock('@/lib/connections/pace', () => ({
 }));
 
 /**
- * What one member's night costs each service, in requests, for a typical
+ * What one member's sync costs each service, in requests, for a typical
  * member: three shows watched lately, two of them on Continue Watching,
  * a dozen plays. Markets the size the research measured (HBO Max about
  * 19,900 episodes and films, Disney+ about 15,000 titles), with the titles
@@ -34,8 +34,8 @@ vi.mock('@/lib/connections/pace', () => ({
  *
  * Before: every night asked about the whole market (the full sweep, still
  * the first sync's and the weekly night's). After: HBO Max's nights ask about
- * the member's candidates only; Disney+'s still read everything, a small
- * constant that leaves no lag.
+ * the member's candidates only. Disney+ is manual-sync only (no night): every
+ * Sync now reads everything, a small constant that leaves no lag.
  */
 
 const HOUR = 3_600_000;

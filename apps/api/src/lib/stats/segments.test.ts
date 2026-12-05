@@ -288,7 +288,8 @@ describe('calculateFinished', () => {
         at('2026-11-16T20:00:00Z', { episodeNumber: index + 1, seriesId: 3 }),
       ),
     ];
-    // getWatchedItemsForYear: dated items of the UTC year (gsi2), regular only
+    // getWatchedItemsForYear: dated items of the viewer's local year (UTC
+    // here), regular only
     const yearRead = watched.filter(
       (item) =>
         !item.dateUnknown &&

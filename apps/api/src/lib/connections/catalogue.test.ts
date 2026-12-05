@@ -263,7 +263,6 @@ describe('prepareCatalogue (shared store)', () => {
     ).toEqual([0, 0]);
   });
 
-  // HBO Max's progress from before the store was shared kept `windows`
   it('refuses an empty listing as changed, never as no history', async () => {
     expect(await prepareFully(lister(3, 0).step)).toEqual({
       ok: false,

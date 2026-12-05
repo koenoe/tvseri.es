@@ -197,9 +197,10 @@ export const readAllRollups = async (
 };
 
 /**
- * The summaries of some shows (one BatchGetItem), with whether they are
- * complete: then a show without one has nothing watched. A show missing
- * from the answer has no usable summary (overflow, or incomplete).
+ * The summaries of some shows (one BatchGetItem, with the meta item). When
+ * the summaries are complete, a show without one has nothing watched and
+ * answers []. A show missing from the answer has no usable summary
+ * (overflow, or incomplete).
  */
 const readRollups = async (
   userId: string,

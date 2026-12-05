@@ -47,7 +47,7 @@ const setup = () => {
   seedLibrary(id('mid'), { WATCHED: [1, 2, 3, 4, 5, 20] });
   seedLibrary(id('few'), { IN_PROGRESS: [42], WATCHED: [1, 30] });
   seedLibrary(id('fan'), { IN_PROGRESS: [43] });
-  // close's most recent In progress show (40) is hidden
+  // close stopped their most recent In progress show (40)
   db.seed('Lists', [
     {
       paused: 'stop',
@@ -95,7 +95,7 @@ describe('GET /me/circle/people', () => {
         ],
       },
       username: 'close',
-      // 40 is newer but hidden
+      // 40 is newer but stopped
       watching: { seriesId: 41, slug: 'show-41', title: 'Show 41' },
     });
     expect(people.following[3]?.match.level).toBeNull();

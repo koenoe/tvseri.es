@@ -88,8 +88,8 @@ const setsOf = (ids: TasteIds) => ({
 });
 
 /**
- * How much two libraries overlap. Symmetric: `taste(a, b)` equals
- * `taste(b, a)`. Weighs favourites, shared stops and finished shows, not
+ * How much two libraries overlap. Symmetric: `computeTaste(a, b)` equals
+ * `computeTaste(b, a)`. Weighs favourites, shared stops and finished shows, not
  * volume alone; a show only one of them stopped isn't shared.
  */
 export const computeTaste = (a: TasteIds, b: TasteIds): Taste => {

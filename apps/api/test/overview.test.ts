@@ -110,7 +110,7 @@ const setup = () => {
   });
   // 3: not watched for 120 days
   fakeShow({ id: 3, seasons: [{ airDate: '2026-01-01', episodes: 6 }] });
-  // 6: hidden
+  // 6: stopped
   fakeShow({ id: 6, seasons: [{ airDate: '2026-10-01', episodes: 4 }] });
   // 4: on the watchlist, next episode in 3 days
   fakeShow({
@@ -494,7 +494,7 @@ describe('profile overview', () => {
     expect(bySeries[1]).not.toHaveProperty('waiting');
   });
 
-  it('leaves a hidden show out of every block', async () => {
+  it('leaves a stopped show out of every block', async () => {
     setup();
 
     const overview = (await readOverview(
@@ -559,9 +559,9 @@ describe('profile overview', () => {
     expect(overview.datedLater).toBe(true);
   });
 
-  it('leaves a hidden show’s later date out of it', async () => {
+  it('leaves a stopped show’s later date out of it', async () => {
     seedUser();
-    // 8: in progress but hidden, back in 40 days
+    // 8: in progress but stopped, back in 40 days
     fakeShow({
       extra: { next_episode_to_air: episode(2, 1, '2026-12-22') },
       id: 8,

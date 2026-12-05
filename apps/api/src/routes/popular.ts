@@ -25,7 +25,7 @@ app.get(
   },
 );
 
-// Non-matching paths (e.g. non-numeric ids): cacheable 404, like the real route
+// Non-matching paths (e.g. a year that isn't four digits): cacheable 404, like the real route
 app.get('*', cachedNotFound('medium'));
 
 export default app;

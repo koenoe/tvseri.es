@@ -129,7 +129,7 @@ const previewOf = (
  * sample, except "Under 6 hours": a miniseries is rarely among the most
  * popular shows, so its preview is the most watched of its own candidates
  * (ended miniseries). A tile with fewer than three candidates
- * with art is topped up from its own first page, and the shows with art
+ * with art is topped up from its own day list (`fetchDurationList`), and the shows with art
  * come first, so no tile is left without an image while one of its shows
  * has one. The version (`DURATION_TILES_VERSION`) is in the
  * key and in the web's request: bump it when what is picked changes.

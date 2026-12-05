@@ -62,7 +62,7 @@ export async function tmdbFetch<
   const query = append
     ? { ...params, append_to_response: append.join(',') }
     : params;
-  // Dedupe concurrent requests to the same path within a Lambda invocation
+  // Dedupe concurrent requests to the same path within a Lambda instance
   const cacheKey = `${url}${query ? JSON.stringify(query) : ''}`;
 
   return dedupe(cacheKey, async () => {

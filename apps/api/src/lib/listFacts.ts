@@ -49,9 +49,10 @@ const inProgressState = (
  * `?include=facts` on a list page (the Favourites accordion): each item's
  * series facts, its backdrop (the admin's pick, else TMDB's) and the list
  * owner's own progress. Costs one facts lookup per item, one BatchGetItem
- * for the admins' picks, one for the owner's Finished / Up to date / In progress entries
- * and prefs, and one Watched query per in-progress item: meant for small
- * pages.
+ * for the admins' picks, one for the owner's Finished / Up to date / In
+ * progress entries, and for the in-progress shows one for their prefs and
+ * one for their watched summaries (a Query per show without a usable
+ * summary): meant for small pages.
  */
 export const withListFacts = async <T extends Pick<ListItem, 'id'>>(
   ownerId: string,

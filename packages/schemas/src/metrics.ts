@@ -80,8 +80,8 @@ export const ApdexSchema = v.object({
  * Latency ratings breakdown.
  * Thresholds based on typical API expectations:
  * - Fast: <200ms
- * - Moderate: 200-500ms
- * - Slow: >500ms
+ * - Moderate: 200ms up to 500ms
+ * - Slow: 500ms and over
  */
 export const LatencyRatingsSchema = v.object({
   fast: v.number(),
@@ -175,7 +175,7 @@ export const WebVitalRecordSchema = v.object({
   /** Delta between current value and last-reported value (useful for CLS) */
   delta: v.number(),
   device: MetricDeviceSchema,
-  /** web-vitals' own id for the metric ("v5-<ms>-<13 digits>"), one per metric and load */
+  /** web-vitals' own id for the metric ("v<major>-<ms>-<13 digits>"), one per metric and load */
   id: boundedString(64),
   name: WebVitalNameSchema,
   navigationType: NavigationTypeSchema,

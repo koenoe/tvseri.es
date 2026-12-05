@@ -62,8 +62,8 @@ const aListItem: fc.Arbitrary<ListItem> = fc.record({
   ),
   poster_path: fc.option(fc.constant('/p.jpg'), { freq: 5, nil: undefined }),
 });
-// `size: 'max'`: fast-check otherwise stops near ten items, under the
-// twelve More genre sends
+// `size: 'max'`: fast-check otherwise stops near ten items, too few to show
+// that More genre sends every drawable show, not a row's worth
 const aList = fc.array(aListItem, { maxLength: 20, size: 'max' });
 
 /**

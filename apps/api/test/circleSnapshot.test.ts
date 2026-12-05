@@ -21,7 +21,7 @@ const circleIds = async () => {
   return v.parse(CircleIdsSchema, await response.json()).ids;
 };
 
-/** I follow mara and tom; tom hid his only In progress show (40) */
+/** I follow mara and tom; tom stopped his only In progress show (40) */
 const setup = () => {
   seedUser({ id: ME, username: 'me' });
   person('mara');

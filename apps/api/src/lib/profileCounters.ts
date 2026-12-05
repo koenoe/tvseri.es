@@ -26,7 +26,8 @@ import { countsInStats } from '@/lib/stats/regular';
  *
  * All are permanent. A delta that races the seeding read, a retried stream
  * batch or a MODIFY that changed a runtime can make them drift; the nightly
- * job recomputes both from the read it already does and corrects them
+ * job recomputes all of them (count, minutes, every source) from the read it
+ * already does and corrects them
  * (`healWatchedCounters`). A count item that still carries an `expiresAt`
  * expires once and is seeded permanent.
  */

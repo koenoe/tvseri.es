@@ -17,8 +17,9 @@ export type ListItem = v.InferOutput<typeof ListItemSchema>;
 
 /**
  * What a client adds to Favourites or the watchlist: a positive integer id,
- * the bounded strings of a watched item (the lowercased title is a sort key:
- * at most 1,024 bytes) and, when given, a time in the watched window.
+ * the bounded strings of a watched item (the title as sent is capped at 1,000
+ * bytes; its lowercase is the list's sort key, `gsi1sk`) and, when given, a
+ * time in the watched window.
  */
 export const CreateListItemSchema = v.object({
   createdAt: v.optional(WatchedAtSchema),

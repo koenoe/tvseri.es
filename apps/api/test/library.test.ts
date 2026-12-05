@@ -708,8 +708,6 @@ describe('GET /user/:id/library/:shelf', () => {
   });
 });
 
-// 314 shows through the in-memory DynamoDB double: the checks count reads
-// and items, never time
 describe('Up to date and Snoozed', () => {
   const NOW = Date.parse('2026-11-12T12:00:00Z');
   /** 10 Pluribus (up to date, S2 dated), 11 Slow Horses (up to date, no facts read yet), 12 Shrinking (snoozed), 13 Hacks (snoozed, run out) */
@@ -806,6 +804,8 @@ describe('a stop counts wherever Stopped counts, whatever lists hold the show', 
   });
 });
 
+// 314 shows through the in-memory DynamoDB double: the checks count reads
+// and items, never time
 describe('the heavy library', () => {
   const SHOWS = 314;
 

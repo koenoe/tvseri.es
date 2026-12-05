@@ -172,7 +172,7 @@ export const isResumingSoon = (tvSeries: AirDates, now: number) =>
  *   `recentSince` (a dropped batch). Older, it was healed already or
  *   removed from In progress by hand, which leaves exactly this state; a
  *   show on the watchlist is left alone too. The caller drops the ones
- *   paused or hidden.
+ *   with a paused choice (keep, snooze or stop).
  */
 export const reconcileCandidates = ({
   placed,

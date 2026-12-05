@@ -184,7 +184,7 @@ describe('calendar', () => {
       },
     });
 
-    // 50: watching but hidden
+    // 50: watching but stopped
     fakeShow({
       extra: { next_episode_to_air: episode(1, 2, '2026-11-20') },
       id: 50,

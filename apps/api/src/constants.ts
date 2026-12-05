@@ -37,7 +37,7 @@ export const READ_START_DEADLINE = 9000;
 // Worst case per call without a deadline (writes, queues, crons):
 // 5 s + 0.25 s + 5 s ≈ 10 s, inside the 14 s request timeout and 15 s Lambda.
 
-// A user is "active" if they watched anything (manual mark or Plex scrobble)
-// within this window. The nightly watched-status job only re-checks active
+// A user is "active" if they watched anything (a mark, a Plex scrobble, an
+// import or a streaming-service sync) within this window. The nightly watched-status job only re-checks active
 // users; anyone else is re-checked once when they come back (middleware/auth.ts).
 export const ACTIVE_USER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;

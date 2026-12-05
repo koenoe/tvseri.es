@@ -49,7 +49,7 @@ const app = new Hono();
 const IncludeImagesQuerySchema = v.object({
   include_images: v.optional(v.picklist(['true', 'false'])),
 });
-// An MDBList rating source (`imdb`, `tmdb`, `trakt`...): one short word
+// A rating source (only `imdb` answers, from OMDb): one short word
 const RatingQuerySchema = v.object({
   source: v.optional(v.pipe(v.string(), v.regex(/^[a-z]{1,20}$/))),
 });

@@ -1,8 +1,11 @@
 /**
- * An external service (TMDB, MDBList, OMDb) can't be asked right now: its
- * circuit breaker is open after a 429 or repeated failures, or the call
- * couldn't get a slot of this instance's budget in time. Thrown instead of
- * calling, so it fails in microseconds and holds no Lambda.
+ * An external service (TMDB, MDBList, OMDb, Wikidata) can't be asked right
+ * now: its circuit breaker is open after a 429 or repeated failures, the
+ * call couldn't get a slot of this instance's budget in time, or its daily
+ * allowance or the request's call cap is spent. Thrown instead of calling,
+ * so it fails in microseconds and holds no Lambda. Also thrown after a call
+ * that got a 429 or no usable answer (OMDb, too few series facts), so
+ * callers treat both alike.
  *
  * Callers handle it like any failed upstream call (they catch any error):
  * the Cache table serves a stale value where it holds one, partial answers

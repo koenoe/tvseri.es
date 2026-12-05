@@ -56,8 +56,12 @@ import {
 } from '@/lib/profileCounters';
 import { fetchTvSeriesWatchProvider } from '@/lib/tmdb/watchProviders';
 import { eraseMarks, recordMarks, recordScopeMark } from '@/lib/watchLog';
-import { readWriteState } from '@/lib/writeState';
 import { requireAuth } from '@/middleware/auth';
+import {
+  WriteStateQuerySchema,
+  type WriteTarget,
+  writeAnswer,
+} from '@/routes/writeAnswer';
 import { cacheHeader } from '@/utils/cacheHeader';
 import {
   ItemIdParamSchema,
@@ -81,7 +85,6 @@ import {
   ListQuerySchema,
   ScopeMarkQuerySchema,
   WatchedViewQuerySchema,
-  WriteStateQuerySchema,
 } from './query';
 import stats from './stats';
 import { forViewer } from './watchedView';
@@ -130,33 +133,6 @@ const toPublicUser = (
  * A mark's answer, the viewer's own: the written items and the ones watched
  * before, each with where it came from, or only a view's fields of them
  */
-type WriteTarget = Readonly<{
-  /** `include=state` asked for */
-  include: 'state' | undefined;
-  /** The shows the write touched */
-  seriesIds: ReadonlyArray<number>;
-  userId: string;
-}>;
-
-/**
- * A viewer's write answer: its body as always, or with `include=state` its
- * fields (a list as `items`) and `state`, the touched shows after it
- * (`readWriteState`)
- */
-const writeAnswer = async <T>(
-  c: Context,
-  body: T,
-  status: 200 | 201,
-  { include, seriesIds, userId }: WriteTarget,
-) => {
-  if (!include) {
-    return c.json(body, status);
-  }
-  const fields = Array.isArray(body) ? { items: body } : body;
-  const state = await readWriteState(userId, seriesIds, Date.now());
-  return c.json({ ...fields, state }, status);
-};
-
 const markWatchedResponse = (
   c: Context,
   items: ReadonlyArray<WatchedItem>,

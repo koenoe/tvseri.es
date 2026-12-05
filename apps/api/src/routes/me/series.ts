@@ -19,6 +19,7 @@ import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
 import { getSeriesCircle } from '@/lib/seriesCircle';
 import { getSeriesFactsReport } from '@/lib/seriesFacts';
 import type { SignedInVariables } from '@/middleware/auth';
+import { WriteStateQuerySchema, writeAnswer } from '@/routes/writeAnswer';
 import { IdParamSchema } from '@/utils/params';
 
 /** `/me/series/:id/...`: the signed-in user's state for one show */
@@ -93,10 +94,16 @@ const placeStop = async (
 app.patch(
   '/:id/prefs',
   vValidator('param', IdParamSchema),
+  vValidator('query', WriteStateQuerySchema),
   vValidator('json', UpdateSeriesPrefsSchema),
   async (c) => {
     const { user } = c.get('auth');
     const { id } = c.req.valid('param');
+    const target = {
+      include: c.req.valid('query').include,
+      seriesIds: [id],
+      userId: user.id,
+    };
     const {
       skip: requested,
       waitSeason: season,
@@ -118,7 +125,7 @@ app.patch(
       ...(stoppedAt !== undefined && { stoppedAt }),
     };
     if (Object.keys(update).length === 0) {
-      return c.json(await getSeriesPrefs(user.id, id));
+      return writeAnswer(c, await getSeriesPrefs(user.id, id), 200, target);
     }
     const prefs = await updateSeriesPrefs(user.id, id, update);
     // stamped only once the stop is stored, so a failed write keeps the notice
@@ -130,7 +137,7 @@ app.patch(
     const body: UpdatedSeriesPrefs = firstStop
       ? { ...prefs, firstStop }
       : prefs;
-    return c.json(body);
+    return writeAnswer(c, body, 200, target);
   },
 );
 

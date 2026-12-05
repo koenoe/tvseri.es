@@ -322,6 +322,57 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     });
   });
 
+  it('a prefs change: stop, snooze and resume', async () => {
+    seedUser();
+    const show = newShow();
+    await getSeriesFacts([show]);
+    seedLibrary(USER_ID, { IN_PROGRESS: [show] });
+    seedWatched(USER_ID, show, [[1, 1]]);
+    const prefs = async (body: unknown, query = STATE) => {
+      const answered = await answer(
+        await request(`/me/series/${show}/prefs${query}`, {
+          as: USER_ID,
+          body,
+          method: 'PATCH',
+        }),
+      );
+      return {
+        ...answered,
+        series: answered.state.series[String(show)],
+      };
+    };
+
+    const stopped = await prefs({ paused: 'stop' });
+    // the prefs as before, beside the state
+    expect(stopped).toMatchObject({ firstStop: true, paused: 'stop' });
+    expect(stopped.series).toMatchObject({
+      inProgress: true,
+      library: { stopped: true, watching: false },
+      stop: { at: { code: 'S01E01' }, stopped: true },
+      upNext: null,
+    });
+    expect(stopped.state.counts).toMatchObject({ stopped: 1, watching: 0 });
+
+    const snoozed = await prefs({ paused: 'snooze' });
+    expect(snoozed.series).toMatchObject({
+      inProgress: true,
+      library: { snoozed: true, stopped: false, watching: false },
+      stop: { stopped: false },
+    });
+
+    const resumed = await prefs({ paused: 'keep' });
+    expect(resumed.series).toMatchObject({
+      inProgress: true,
+      library: { snoozed: false, stopped: false, watching: true },
+      upNext: { code: 'S01E02' },
+    });
+
+    // A change that changes nothing answers the state all the same
+    const unchanged = await prefs({ skip: ['S09E09'] });
+    expect(unchanged).toMatchObject({ paused: 'keep' });
+    expect(unchanged.series).toMatchObject({ library: { watching: true } });
+  });
+
   it('asks TMDB nothing more than the write itself does', async () => {
     seedUser();
     const plain = newShow();

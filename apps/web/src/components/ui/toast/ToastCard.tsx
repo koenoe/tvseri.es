@@ -45,8 +45,12 @@ const ICON_BARE =
   'flex size-5.5 shrink-0 items-center justify-center text-white/80 [&_svg]:size-[18px]';
 /** 24px after the message: the buttons read as a group apart from it */
 const ACTIONS = 'ml-3 flex shrink-0 items-center gap-3';
+/**
+ * A full-width row of its own: no lead-in (`ml-0`), or it pushes the row,
+ * Undo with it, past the card's right edge
+ */
 const ACTIONS_STACKED =
-  'max-[600px]:order-last max-[600px]:basis-full max-[600px]:justify-end max-[600px]:*:after:-top-0.5';
+  'max-[600px]:order-last max-[600px]:ml-0 max-[600px]:basis-full max-[600px]:justify-end max-[600px]:*:after:-top-0.5';
 /** Stacked, ✕ sits 4px over the actions: each reaches 2px into the gap */
 const DISMISS_STACKED = 'max-[600px]:after:-bottom-0.5';
 

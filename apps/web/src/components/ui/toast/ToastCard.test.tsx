@@ -46,6 +46,9 @@ describe('ToastCard', () => {
     const actions = screen.getByRole('button', { name: 'Undo' }).parentElement;
     expect(actions?.classList).toContain('max-[600px]:basis-full');
     expect(actions?.classList).toContain('max-[600px]:order-last');
+    // the row is the card's full width: its 12px lead-in pushed Undo 4px
+    // past the card's right edge (iPhone Duo, 466)
+    expect(actions?.classList).toContain('max-[600px]:ml-0');
   });
 
   it('keeps one action beside the message', () => {

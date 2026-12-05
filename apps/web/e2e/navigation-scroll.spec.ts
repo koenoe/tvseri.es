@@ -12,7 +12,6 @@ import { expect, type Locator, type Page, test } from './helpers/test';
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-/** Scrolls the window to `y` and waits until it is there */
 async function scrollTo(page: Page, y: number) {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await expect.poll(() => scrollY(page)).toBe(y);
@@ -34,7 +33,6 @@ async function scrollWith(page: Page, link: Locator, offset: number) {
 }
 
 /**
- * Follows `link` to `path`; expects the new page at the top.
  * Returns where the window was at the press (Playwright may scroll the link
  * clear of the floating header first): the place Back returns to.
  */

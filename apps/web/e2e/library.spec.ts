@@ -4,10 +4,8 @@ import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * The Library on the stub, signed in as
- * `alex`: the shell, shelves, sort, find, the A–Z jump and a visitor's view.
- * Read-only except where a test says so (each test has its own stub
- * namespace).
+ * Signed in as `alex`. Read-only except where a test says so (each test has its
+ * own stub namespace).
  */
 
 /** Shelf placeholders that would mean a switch remounted the shelves */
@@ -286,7 +284,6 @@ test.describe('someone else’s Library', () => {
         .first(),
     ).toBeVisible();
 
-    // their empty Stopped shelf, by URL, says so plainly
     await page.goto('/u/juno/library/stopped');
     await expect(
       page.getByText('Nothing on juno’s Stopped shelf.'),

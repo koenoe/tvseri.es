@@ -4,10 +4,9 @@ import { signInAs } from './helpers/session';
 import { expect, test } from './helpers/test';
 
 /**
- * The profile calendar (`/u/{username}/calendar`): the owner's shows' dates
- * a month at a time; a day opens its tickets. Any signed-in member sees
- * anyone's. alex's stub calendar has an episode today (Midsomer Murders),
- * juno's a premiere of a show on her watchlist (Witch Hat Atelier).
+ * Any signed-in member sees anyone's. alex's stub calendar has an episode today
+ * (Midsomer Murders), juno's a premiere of a show on her watchlist (Witch Hat
+ * Atelier).
  */
 
 test.beforeEach(async ({ context }) => {
@@ -23,7 +22,6 @@ test('Coming up leads to the calendar, where today opens its tickets', async ({
   await instant(page, async () => {
     await comingUp.getByRole('link', { name: 'Calendar' }).click();
     await page.waitForURL('**/u/alex/calendar');
-    // the calendar's own shell: its month and No date yet as ghosts
     await expect(page.locator('[data-placeholder="calendar"]')).toBeVisible();
   });
   await expect(
@@ -42,7 +40,6 @@ test('Coming up leads to the calendar, where today opens its tickets', async ({
   ).toHaveAttribute('href', /midsomer/);
   await expect(page).toHaveURL(/[?&]day=\d{4}-\d{2}-\d{2}/);
 
-  // Esc closes it and gives focus back to the day
   await page.keyboard.press('Escape');
   await expect(day).toBeHidden();
   await expect(today).toBeFocused();
@@ -110,7 +107,6 @@ test.describe('on a phone', () => {
       },
       { baseURL },
     );
-    // the phone's header is the month and ‹ › only
     await expect(page.getByRole('button', { name: /^Today/ })).toBeHidden();
     await page.getByRole('grid').locator('[aria-current="date"]').click();
     const sheet = page.getByRole('dialog');

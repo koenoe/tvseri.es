@@ -50,7 +50,6 @@ test('Seen it marks the show seen on the Start here tile, with Undo, and the til
   await expect(row(page)).toHaveAttribute('data-mark-control', 'new');
   await undone;
 
-  // marked again, then a reload streams the tile in as Finished
   const saved = page.waitForResponse(
     (response) =>
       isAction(response.request()) &&

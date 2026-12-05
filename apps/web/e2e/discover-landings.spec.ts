@@ -5,11 +5,11 @@ import { prefetched } from './helpers/prefetched';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * The Genre, Theme and Duration landings. The sample slugs
- * (crime, dystopia) prerender at build: on a hard load their hero and first
- * rows are in the shell. A client navigation commits the route's App Shell
- * (Partial Prefetching: a link prefetches the shell every slug shares, the
- * ground and the crumb); the slug's content follows from the prerender.
+ * The sample slugs (crime, dystopia) prerender at build: on a hard load their
+ * hero and first rows are in the shell. A client navigation commits the route's
+ * App Shell (Partial Prefetching: a link prefetches the shell every slug
+ * shares, the ground and the crumb); the slug's content follows from the
+ * prerender.
  */
 // Cache Components keeps the page you left mounted but hidden (Activity), so
 // only a visible crumb counts.
@@ -98,7 +98,6 @@ test.describe('theme landing (/theme/[slug])', () => {
       async () => {
         await page.goto('/theme/dystopia');
         await expectDystopia(page);
-        // signed out, the Start here tile's pair is in the shell
         const tile = page.locator('[data-slot="landing-hero"] article');
         await expect(
           tile.getByRole('button', { name: /^Add .+ to your watchlist$/ }),

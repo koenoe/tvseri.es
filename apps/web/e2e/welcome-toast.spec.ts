@@ -23,7 +23,6 @@ test('the welcome shows once the page has loaded, whole, at 360', async ({
   const title = page.getByText('Welcome', { exact: true });
   await loaded;
   await expect(title).toBeVisible();
-  // Not truncated: the title's text fits its line
   expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );

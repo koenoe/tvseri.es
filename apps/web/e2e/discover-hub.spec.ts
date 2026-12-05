@@ -5,11 +5,8 @@ import { expect, type Page, test } from './helpers/test';
 import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /**
- * The Discover hub (`/discover`): its prerendered shell (the title, every
- * section's name and its tiles, the favourites, Go deeper, today's
- * Essentials in Network, the genres) commits under `instant()`. The page is
- * fully static: the region line is a client piece (`/api/region`), never in
- * the server's HTML.
+ * The page is fully static: the region line is a client piece (`/api/region`),
+ * never in the server's HTML.
  */
 
 const title = (page: Page) =>
@@ -18,10 +15,8 @@ const regionLine = (page: Page) => page.getByText(/^Streaming in /);
 const section = (page: Page, name: string) =>
   page.getByRole('region', { exact: true, name });
 
-/** The hero and every section, from the API, in the shell */
 async function expectShell(page: Page) {
   await expect(title(page)).toBeVisible();
-  // Duration, the first section: its doors
   await expect(
     section(page, 'Duration').getByRole('link', {
       name: /^Complete stories/,
@@ -30,7 +25,6 @@ async function expectShell(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Go deeper' }).first(),
   ).toBeAttached();
-  // today's Essentials opens Network, its posters prerendered too
   await expect(
     section(page, 'Network').getByRole('heading', { name: /Essentials/ }),
   ).toBeAttached();
@@ -119,13 +113,11 @@ test.describe('discover hub (/discover)', () => {
     await open(page, '/discover');
     // the region line shows on phones too (it once waited on a wide screen)
     await expect(regionLine(page)).toHaveText('Streaming in the United States');
-    // Duration swipes, the next door cut at the screen's edge
     const duration = section(page, 'Duration').getByRole('list');
     const sideways = await duration.evaluate(
       (list) => list.scrollWidth > list.clientWidth,
     );
     expect(sideways, 'Duration scrolls sideways').toBe(true);
-    // Decade opens at now: 2020s in view, Before 1990 off to the left
     const decade = section(page, 'Decade');
     await decade
       .getByRole('heading', { name: 'Decade' })
@@ -134,7 +126,6 @@ test.describe('discover hub (/discover)', () => {
     await expect(
       decade.getByRole('link', { name: /^Before 1990/ }),
     ).not.toBeInViewport();
-    // Country and language as two lists, Network as a strip of logos
     await expect(
       section(page, 'Country and language')
         .getByRole('link', { exact: true, name: 'All countries' })
@@ -148,12 +139,10 @@ test.describe('discover hub (/discover)', () => {
   });
 
   // A fixed squeeze once hid half of 20's 0 behind its poster. numeralFit's
-  // unit test checks its own model (Inter 800's digit table, −0.05em
-  // tracking); this measures the rendered font's ink. A numeral may run
-  // behind its poster only as far as the tuck: 36 of a 290 tile for one
-  // digit, 40 for two (under a third of the last digit); on a phone the
-  // poster is bigger (72% of the tile, not 62%) and covers that much more of
-  // the numeral, the tighter case
+  // unit test checks its own model (Inter 800's digit table, −0.05em tracking);
+  // this measures the rendered font's ink. A numeral may run behind its poster
+  // only as far as the tuck: 36 of a 290 tile for one digit, 40 for two; on a
+  // phone the poster is bigger (72% of the tile, not 62%), the tighter case
   test("keeps every numeral's digits in view on a phone", async ({ page }) => {
     await page.setViewportSize({ height: 900, width: 390 });
     await phoneScrollbars(page, 390);

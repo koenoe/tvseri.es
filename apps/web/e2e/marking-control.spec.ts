@@ -13,15 +13,13 @@ import { expect, type Locator, type Page, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
 /**
- * The Watchlist + Seen it control and the watchlist-only toggle. Signed
- * in, the control is a ghost at first paint and streams in already in the
- * viewer's state (the stub's read is held until the ghost has been
- * measured, `answerStates`), in the same box: the row is measured before
- * and after, and the page's layout shift stays at 0. Writes (server actions) are held,
- * so the presses stay optimistic, as on a slow network.
+ * Signed in, the control is a ghost at first paint and streams in already in
+ * the viewer's state (the stub's read is held until the ghost has been
+ * measured, `answerStates`), in the same box: the row is measured before and
+ * after, and the page's layout shift stays at 0. Writes (server actions) are
+ * held, so the presses stay optimistic, as on a slow network.
  */
 
-/** What each state draws in the row */
 const DRAWN: Readonly<Record<StateName, RegExp>> = {
   finished: /^Finished/,
   new: /^WatchlistSeen it$/,

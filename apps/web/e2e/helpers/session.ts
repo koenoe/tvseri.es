@@ -98,7 +98,6 @@ export async function slowSharedRead(
 export const coldPersonId = (): number =>
   4243000 + Math.floor(Math.random() * 1000);
 
-/** POSTs to one of the stub's outage routes as `viewer`, in this test's namespace */
 async function postOutage(
   viewer: StubViewer,
   path: string,

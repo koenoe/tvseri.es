@@ -3,12 +3,7 @@ import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
-/**
- * Circle (`/u/{username}/circle`): your
- * follows ranked by taste match and who to follow back; on someone else's
- * profile, who they follow and who follows them. Taste match and discovery,
- * never a race: no rank numbers, no leaderboard.
- */
+/** Taste match and discovery, never a race: no rank numbers, no leaderboard. */
 
 const rowNames = (page: Page, section: string) =>
   page
@@ -16,7 +11,6 @@ const rowNames = (page: Page, section: string) =>
     .getByRole('listitem')
     .getByRole('link');
 
-/** A person's row: the list item holding the link named with their username */
 const person = (page: Page, username: string, section?: string) =>
   (section ? page.getByRole('region', { name: section }) : page)
     .getByRole('listitem')
@@ -38,7 +32,6 @@ test.describe('your own Circle', () => {
         await expect(
           page.getByRole('navigation', { name: 'Profile' }),
         ).toBeVisible();
-        // the match key and the rows' placeholder are in the shell
         await expect(
           page.getByRole('heading', { name: 'How a match is made' }),
         ).toBeVisible();

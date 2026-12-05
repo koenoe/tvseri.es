@@ -28,7 +28,6 @@ function segmentFor(name: string): string {
   return 'original';
 }
 
-/** A sample image name as a TMDB image URL */
 export const img = (name: string) => `${TMDB}/${segmentFor(name)}/${name}`;
 
 /** Today in the demo: Wed 11 Nov 2026 (the demo days are Mon 9 to Sat 14) */
@@ -108,7 +107,6 @@ const episode = (
   title: '',
 });
 
-/** A full `TvSeries` as the API sends it, from the few fields the sample shows */
 export function series(input: SeriesInput): TvSeries {
   const genre = input.genre ? GENRES[input.genre] : undefined;
   return {

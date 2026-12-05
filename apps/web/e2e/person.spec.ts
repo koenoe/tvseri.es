@@ -5,10 +5,9 @@ import { coldPersonId, signInAs, slowSharedRead } from './helpers/session';
 import { expect, type Page, type Route, test } from './helpers/test';
 
 /**
- * The person page against the stub API
- * (fixtures/person.ts). `instant()` gates dynamic data: what is asserted
- * inside it is in the static shell; the viewer's watched line is the one
- * request-time hole and must not be.
+ * `instant()` gates dynamic data: what is asserted inside it is in the static
+ * shell; the viewer's watched line is the one request-time hole and must not
+ * be.
  */
 
 const CRANSTON = '/person/17419/bryan-cranston';

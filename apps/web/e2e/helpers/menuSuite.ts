@@ -29,9 +29,9 @@ const KEYBOARD_ORDER = [
 ];
 
 /**
- * The phone menu and the sticky header. Run by `menu.spec.ts` (Chromium)
- * and `menu.webkit.spec.ts` (WebKit's focus handling). What the menu holds,
- * its inert page and its outside click are unit-tested (Menu.test.tsx).
+ * Run by `menu.spec.ts` (Chromium) and `menu.webkit.spec.ts` (WebKit's focus
+ * handling). What the menu holds, its inert page and its outside click are
+ * unit-tested (Menu.test.tsx).
  */
 
 const header = (page: Page) => page.locator('header[data-header-mode]');
@@ -96,7 +96,6 @@ type MenuCase =
   | 'page-chosen'
   | 'signed-in';
 
-/** `cases`: the checks this engine runs */
 export function menuSuite(cases: ReadonlyArray<MenuCase>): void {
   const it = (key: MenuCase, title: string, body: TestBody) => {
     if (cases.includes(key)) {
@@ -226,7 +225,6 @@ export function menuSuite(cases: ReadonlyArray<MenuCase>): void {
         await showPill(page);
         await toggle(page).click();
         await expect(menu(page)).toBeVisible();
-        // the phone bar settles from the pill into the bar over the glass
         await expect(header(page)).toHaveAttribute('data-header-mode', 'menu');
 
         expect(await words(page)).toEqual([

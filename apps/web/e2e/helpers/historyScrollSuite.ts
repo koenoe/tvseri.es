@@ -18,7 +18,6 @@ const PATH = `/u/${USER}/history`;
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-/** Presses a profile tab and expects its page at the top */
 async function tabToTop(page: Page, name: string, path: RegExp) {
   await page
     .getByRole('navigation', { name: 'Profile' })
@@ -99,7 +98,6 @@ export function historyScrollSuite(width: number, height: number) {
         await expect
           .poll(async () => Math.abs((await scrollY(page)) - y))
           .toBeLessThanOrEqual(4);
-        // every page loaded before is still there
         expect(await rows.count()).toBeGreaterThanOrEqual(loaded);
       }
     });

@@ -65,7 +65,6 @@ test('marking up to the fourth chip moves the run on', async ({ page }) => {
   await page.mouse.move(0, 0);
   await expect(block.getByText(/^S07E11/)).toBeVisible();
 
-  // the write went through and nothing rolled back
   expect((await marked).ok()).toBe(true);
   await expect(chip(block, 11)).toBeVisible();
   await expect(block.getByText('80 episodes waiting')).toBeVisible();

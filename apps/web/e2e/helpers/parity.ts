@@ -37,7 +37,6 @@ export type Parity = Readonly<{
 
 export const NONE: Box = { height: 0, width: 0, x: 0, y: 0 };
 
-/** The limit the layout-shift score of a load stays under */
 export const CLS_LIMIT = 0.01;
 
 /** px a placeholder may differ from its content in x, y, width and height */
@@ -138,7 +137,6 @@ export const readShifts = (page: Page, countHeader = false) =>
     };
   }, countHeader);
 
-/** The placeholder-vs-slot table, for the console and the report. */
 export function parityTable(parity: Parity, label: string): string {
   const names = Object.keys(parity.placeholders);
   const lines = names.map((name) => {

@@ -2,11 +2,6 @@ import { instant } from '@next/playwright';
 import { open } from './helpers';
 import { expect, type Page, test } from './helpers/test';
 
-/**
- * The header and footer in the static shell, and the header's modes as a
- * reader scrolls, tabs and navigates.
- */
-
 const header = (page: Page) => page.locator('header[data-header-mode]');
 
 /** Placeholder pages are short: make this one tall, in the test only. */

@@ -2,11 +2,6 @@ import { setLibraryHint, signInAs } from './helpers/session';
 import { expect, test } from './helpers/test';
 import { phoneScrollbars } from './helpers/viewport';
 
-/**
- * The show page: the canonical slug redirect, 404s and the
- * hero's controls that need a browser (the Remote's keys, the prompt).
- */
-
 test.describe('canonical URL', () => {
   test('a stale slug lands on the canonical URL, keeping the query', async ({
     page,

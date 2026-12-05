@@ -2,18 +2,17 @@ import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * Select and the bulk actions, signed in as the stub's
- * `alex`; each test writes to its own stub namespace. Nothing here may
- * touch a watched episode: every test fails on a request to a watched route.
+ * Signed in as the stub's `alex`; each test writes to its own stub namespace.
+ * Nothing here may touch a watched episode: every test fails on a request to a
+ * watched route.
  */
 
 const grid = (page: Page) => page.locator('[data-slot="library-grid"]');
 const tiles = (page: Page) => grid(page).locator('ul > li');
 /**
- * A tile's title. `textContent`, not `innerText`: the cells are
- * `content-visibility: auto`, and until the browser has painted them once
- * their rendered text is empty (on a busy machine the test read "" and then
- * matched every tile on the next shelf).
+ * `textContent`, not `innerText`: the cells are `content-visibility: auto`, and
+ * until the browser has painted them once their rendered text is empty (on a
+ * busy machine the test read "" and then matched every tile on the next shelf).
  */
 const titleOf = async (page: Page, index: number) => {
   const title =
@@ -26,7 +25,6 @@ const titleOf = async (page: Page, index: number) => {
   return title.trim();
 };
 
-/** Fails the test on any watched write (marks, unmarks, batches) */
 function forbidWatchedWrites(page: Page) {
   const seen: string[] = [];
   page.on('request', (request) => {
@@ -55,7 +53,6 @@ test.describe('Select on your own Library', () => {
     const before = await Promise.all(
       [0, 1, 2, 3, 4].map((i) => titleOf(page, i)),
     );
-    // Escape leaves select mode
     await page.getByRole('button', { name: 'Select' }).click();
     await tiles(page).nth(0).getByRole('button').click();
     await page.keyboard.press('Escape');
@@ -115,7 +112,6 @@ test.describe('Select on your own Library', () => {
     await page.goto('/u/alex/library/stopped');
     const tile = tiles(page).filter({ hasText: title });
     await expect(tile).toHaveCount(1);
-    // where it stopped, read in full
     await expect(tile.getByText(/^Stopped at S\d{2}E\d{2}$/)).toBeAttached();
     await tile.hover();
     await tile.getByRole('button', { name: /^More actions for/ }).click();

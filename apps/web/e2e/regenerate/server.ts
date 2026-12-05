@@ -24,7 +24,6 @@ const env = {
   STUB_API_PORT: String(stubPort),
 };
 
-/** Whether something already answers on the port */
 const listening = (target: number) =>
   new Promise<boolean>((resolve) => {
     const socket = connect(target, '127.0.0.1');

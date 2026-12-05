@@ -83,14 +83,12 @@ const orNone = (boxes: Record<string, Box | null>): Boxes =>
   );
 
 /**
- * Loads a page twice: with JavaScript off (the shell: every fallback on
- * screen, every resolved part waiting hidden), recording the placeholders,
- * and with JavaScript on once the content has arrived, recording the slots
- * and the layout shift. Both are read once their fonts are in and their
- * boxes have stopped moving (a box read in the fallback font can wrap a line
- * the real one does not). Phone viewports render with a phone's overlay
- * scrollbar (`phoneScrollbars`). Returns a `Parity` for
- * `expectParity`/`parityTable` (`helpers/parity.ts`).
+ * Loads a page twice: with JavaScript off, recording the placeholders, and with
+ * JavaScript on once the content has arrived, recording the slots and the
+ * layout shift. Both are read once their fonts are in and their boxes have
+ * stopped moving (a box read in the fallback font can wrap a line the real one
+ * does not). Phone viewports render with a phone's overlay scrollbar
+ * (`phoneScrollbars`).
  */
 export async function measureNoScriptParity(
   browser: Browser,

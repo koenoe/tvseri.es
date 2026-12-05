@@ -23,10 +23,9 @@ const displayCookie = async (context: BrowserContext) =>
   );
 
 /**
- * One burst of what a page fires at once when the access token has expired:
- * documents, an RSC navigation, an RSC prefetch, route handlers and a server
- * action POST (an unknown action id: the proxy runs before Next resolves it).
- * All carry the same (expired) session cookie.
+ * One burst of what a page fires at once when the access token has expired. The
+ * server action POST carries an unknown action id: the proxy runs before Next
+ * resolves it.
  */
 const BURST = [
   { headers: { accept: 'text/html' }, url: '/' },
@@ -150,11 +149,10 @@ test.describe('session refresh', () => {
     await libraryRead;
     expect((await session.stats()).calls).toBe(0);
 
-    // Mid-use the session runs low: the browser's cookie now holds a token
-    // of the same session (its namespace) with 30 s left, under the 60 s
-    // refresh threshold but still valid, so the next request refreshes, and
-    // the session is revoked, so that fails. (Not waited out by the clock:
-    // a slow load would refresh early.)
+    // Mid-use the session runs low: a token of the same session with 30 s left,
+    // under the 60 s refresh threshold but still valid, so the next request
+    // refreshes, and the session is revoked, so that fails. (Not waited out by
+    // the clock: a slow load would refresh early.)
     await signInRotating(context, 'alex', baseURL ?? '', {
       accessSeconds: 30,
     });
@@ -175,7 +173,6 @@ test.describe('session refresh', () => {
     expect(await sessionCookie(context)).toBeUndefined();
     expect(await session.stats()).toMatchObject({ calls: 1, rejected: 1 });
 
-    // Sign in comes back to this show.
     const login = page.waitForRequest(/\/api\/auth\/login/);
     // The toast's action (the header's Sign in is a link).
     await page.getByRole('button', { name: 'Sign in' }).click();

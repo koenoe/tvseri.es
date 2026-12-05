@@ -46,7 +46,6 @@ test('a deleted account ends cleanly on its other browsers', async ({
     other.getByRole('heading', { level: 2, name: 'Profile' }),
   ).toBeVisible();
 
-  // Delete on the first browser
   const page = await here.newPage();
   await page.goto('/settings/data');
   await page.getByRole('button', { name: 'Delete account' }).click();
@@ -70,7 +69,6 @@ test('a deleted account ends cleanly on its other browsers', async ({
   await expect(
     other.getByRole('heading', { level: 1, name: SIGN_IN_TITLE }),
   ).toBeVisible();
-  // The browser forgets the account: Sign in, no handle, no hints
   await expect(headerSignIn(other)).toBeVisible();
   await expect
     .poll(() => cookie(elsewhere, USER_DISPLAY_COOKIE_NAME))

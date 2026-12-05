@@ -37,7 +37,6 @@ async function stopAndUndo(page: Page, block: Locator, hero: () => Locator) {
   ).toBeVisible();
   await expect(page.getByText(STOPPED_TOAST)).toBeVisible();
 
-  // Undo: back where it was
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(hero().getByText('S03E05', { exact: true })).toBeVisible();
 }

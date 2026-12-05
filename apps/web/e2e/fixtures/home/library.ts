@@ -31,7 +31,6 @@ export const MEMBER_LIBRARY: LibraryIds = {
   watchlist: sorted([idOf(TRENDING, 'Dept. Q')]),
 };
 
-/** The member's personal spotlight lines, for the signed-in demo */
 const MEMBER_LINES: Readonly<Record<string, SpotlightLine>> = {
   Barry: { kind: 'finished', title: 'The Bear' },
   'Dept. Q': { kind: 'up-to-date', title: 'Slow Horses' },

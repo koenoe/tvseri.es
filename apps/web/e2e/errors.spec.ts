@@ -3,9 +3,8 @@ import { afterRelease } from './helpers/instantRelease';
 import { expect, test } from './helpers/test';
 
 /**
- * The static 404: its own shell, the search prefilled from the
- * URL, five trending posters (stub `/collection/trending`) and Pick one for
- * me (what Pick one does: `components/ui/error/views.test.tsx`).
+ * The static 404: five trending posters (stub `/collection/trending`) and Pick
+ * one for me (what Pick one does: `components/ui/error/views.test.tsx`).
  */
 
 test.describe('404', () => {

@@ -52,7 +52,6 @@ for (const name of ['desktop', 'phone'] as const) {
   });
 }
 
-/** The show ids a page links to (`/{id}/{slug}`), from its HTML */
 async function linkedShowIds(page: Page, path: string): Promise<number[]> {
   const html = await (await page.request.get(path)).text();
   const ids = [...html.matchAll(/href=\\?"\/(\d+)[/"\\]/g)].map((match) =>

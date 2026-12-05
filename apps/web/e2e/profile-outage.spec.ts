@@ -46,7 +46,6 @@ test.describe('a failing read on a profile', () => {
           .getByText('Counts unavailable right now')
           .filter({ visible: true }),
       ).toBeVisible({ timeout: 30_000 });
-      // the other sidebar parts and the page's blocks arrive
       await expect(
         page.getByRole('region', { name: 'Recently watched' }),
       ).toBeVisible({ timeout: 30_000 });
@@ -62,7 +61,6 @@ test.describe('a failing read on a profile', () => {
       await expect(
         page.getByRole('button', { name: 'Follow, unavailable right now' }),
       ).toBeDisabled({ timeout: 30_000 });
-      // the counts line still has its numbers
       await expect(page.getByText(/\d+ followers?/).first()).toBeVisible();
     });
 

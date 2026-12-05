@@ -27,7 +27,6 @@ const channel = (
   show: Parameters<typeof series>[0],
 ): WhatsOnChannel => ({ network, series: series(show) });
 
-/** The six channels and what's on them */
 const WHATS_ON: Toy = {
   channels: [
     channel(
@@ -615,7 +614,6 @@ const CONNECTED_STARTS: ReadonlyArray<TvSeries> = [
 const connectedStart = (id: number) =>
   CONNECTED_STARTS.find((show) => show.id === id) ?? profileSeries(id);
 
-/** Stub routes for the home page's toy of the day */
 export const TOY_ROUTES: Readonly<Record<string, StubRoute>> = {
   '/home/connected': (url) => {
     const from = Number(url.searchParams.get('from'));

@@ -4,11 +4,6 @@ import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 import { untilStable } from './helpers/viewport';
 
-/**
- * The episode modal (`?season=N&episode=M`) on The Bear's stub
- * (136315): opens from the URL, steps with ‹ › and ←/→ across seasons,
- * closes with Esc and ×, and keeps the browser history honest.
- */
 const SHOW = '/136315/the-bear';
 
 const modal = (page: Page) => page.getByRole('dialog');
@@ -119,7 +114,6 @@ test.describe('episode modal', () => {
       await expect(page).toHaveURL(new RegExp(`${SHOW}$`));
       expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
       expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-      // Back now leaves the show page (the entry before it)
       await page.goBack();
       await expect(page).toHaveURL(/\/$/);
     });
@@ -189,7 +183,6 @@ test('the title stays inside the modal at 800×600', async ({ page }) => {
   // measured once the panel has grown in: until then (`data-opening`,
   // ModalShell) it is mid-scale and its scroller deliberately unscrollable
   await expect(dialog.locator('[data-opening]')).toHaveCount(0);
-  // the panel is the dialog's scroll container the title sits in
   const scroller = dialog.locator('[data-dialog-scroller]');
   await expect(scroller).toHaveCSS('overflow-y', 'auto');
   const panel = await scroller.boundingBox();
@@ -201,7 +194,6 @@ test('the title stays inside the modal at 800×600', async ({ page }) => {
       panel.x + panel.width + 1,
     );
   }
-  // the last thing in the panel is reachable by scrolling down
   const stub = dialog.getByRole('button', { name: 'Next episode' });
   await stub.scrollIntoViewIfNeeded();
   await expect(stub).toBeInViewport();

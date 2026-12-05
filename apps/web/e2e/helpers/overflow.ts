@@ -453,7 +453,6 @@ export async function openCappedLists(page: Page): Promise<void> {
   await layoutSettled(page);
 }
 
-/** One line per problem, for a readable assertion message */
 export const formatProblems = (problems: ReadonlyArray<OverflowProblem>) =>
   problems
     .map((problem) => `${problem.kind}: ${problem.where} (${problem.detail})`)

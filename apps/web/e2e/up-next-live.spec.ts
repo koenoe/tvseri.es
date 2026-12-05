@@ -61,9 +61,7 @@ test('Continue watching moves on after the Remote, and back on Undo', async ({
   await expect(
     section.getByRole('button', { name: /^Mark The Bear/ }),
   ).toHaveCount(0);
-  // The lane still lists the next show
   await expect(section.getByText('Dexter: Resurrection')).toBeVisible();
-  // and its row ends in the same ⋯
   await expect(
     section.getByRole('button', {
       name: 'More actions for Dexter: Resurrection',

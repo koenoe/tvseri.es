@@ -40,7 +40,6 @@ test('a slide opens its show from the logo, by click or Enter, and from the artw
   await page.goto('/');
   // no buttons on a slide: the spotlight is for finding a show
   await expect(slide(page, 1).getByRole('button')).toHaveCount(0);
-  // a dot switches the slide, and stays on Home
   await spotlightDot(page, 3).click();
   await expect(slide(page, 3)).toBeVisible();
   await expect(page).toHaveURL(/\/$/);

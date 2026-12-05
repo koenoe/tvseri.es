@@ -9,10 +9,7 @@ import {
 import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
-/**
- * Search against the stub API (fixtures/search.ts). Playwright's Desktop
- * Chrome reports Windows, so the shortcut is Ctrl.
- */
+/** Playwright's Desktop Chrome reports Windows, so the shortcut is Ctrl. */
 
 async function openSearch(page: Page) {
   await page.keyboard.press('Control+k');

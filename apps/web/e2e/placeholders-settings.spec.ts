@@ -92,7 +92,6 @@ const linked = (): ConnectionStatus => {
   };
 };
 
-/** The element's box; it must have one */
 const box = async (locator: Locator) => {
   const rect = await locator.boundingBox();
   expect(rect, 'the row’s name has no box').not.toBeNull();

@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-/** The search overlay, its field and its options. */
 export const dialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Search' });
 

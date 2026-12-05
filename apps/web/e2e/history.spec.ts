@@ -140,7 +140,6 @@ test('a drag paints a run with a live label and one toast', async ({
 
 test('Tap sets a date opens the picker; a choice applies', async ({ page }) => {
   await page.goto(`${SHOW}?history&season=3`);
-  // switch away and back: the explicit switch still works
   await sheet(page).getByRole('button', { name: 'Tap marks' }).click();
   await sheet(page).getByRole('button', { name: 'Tap sets a date' }).click();
   await chip(page, 3, 5).click();
@@ -237,7 +236,6 @@ test('I’m up to… previews what it would change before anything is written', 
     name: 'Which episode did you watch last?',
   });
   await expect(upTo).toBeVisible();
-  // nothing picked: no plan, nothing to confirm
   await expect(upTo.getByText('Pick the last episode you saw.')).toBeVisible();
   await expect(
     upTo.getByRole('button', { name: 'Pick an episode' }),

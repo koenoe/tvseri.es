@@ -100,7 +100,6 @@ async function waitForOwnShell(
   }
 }
 
-/** `Parity` plus the document's height before and after the content arrived */
 export type InstantParity = Parity &
   Readonly<{ documentHeight: Readonly<{ after: number; before: number }> }>;
 
@@ -196,7 +195,6 @@ export async function measureParity(
           incomplete = true;
           return;
         }
-        // fonts and the first paint settled before recording
         await fontsSettled(page);
         placeholders = await readBoxes(page, 'data-placeholder');
         before = await documentHeight(page);

@@ -6,7 +6,6 @@ import { untilStable } from './viewport';
 const isFetch = (request: Request) =>
   request.resourceType() === 'fetch' || request.resourceType() === 'xhr';
 
-/** A server action: the page's writes */
 export const isAction = (request: Request) =>
   request.method() === 'POST' && Boolean(request.headers()['next-action']);
 

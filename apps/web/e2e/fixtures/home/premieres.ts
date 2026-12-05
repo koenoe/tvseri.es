@@ -166,7 +166,6 @@ export const PICK_DECK: ReadonlyArray<TvSeries> = PICK_POOL.map((item) => ({
   ...DECK_FIELDS[item.title],
 }));
 
-/** `days` after a `YYYY-MM-DD` day */
 const plusDays = (day: string, days: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * 864e5)
     .toISOString()

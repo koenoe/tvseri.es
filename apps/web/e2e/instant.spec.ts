@@ -99,7 +99,6 @@ test.describe('show page (/{id}/{slug})', () => {
       },
       { baseURL },
     );
-    // The viewer's holes fill in afterwards
     await expect(actions(page).first()).toBeVisible({
       timeout: afterRelease(),
     });
@@ -162,7 +161,6 @@ test.describe('show page (/{id}/{slug})', () => {
       await expect(page.getByText('Created by:')).toBeVisible();
       await expect(page.getByTestId('show-skeleton')).toHaveCount(0);
     });
-    // the viewer's holes fill in after the lock
     await expect(actions(page).first()).toBeVisible({
       timeout: afterRelease(),
     });

@@ -219,7 +219,6 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-/** An Up next with nothing in it, as the API answers it */
 const EMPTY_OVERVIEW = {
   almostDone: { closest: null, items: [] },
   catchingUp: [],
@@ -233,9 +232,9 @@ const topPicks = (page: Page) =>
   page.getByRole('heading', { name: /^Top Picks/ });
 
 /**
- * Top Picks' heading's top. A one-shot `boundingBox()` read null on a CI
- * macOS runner right after the heading passed its visibility check (the
- * node had no box at that moment), so this asks again until it has one.
+ * A one-shot `boundingBox()` read null on a CI macOS runner right after the
+ * heading passed its visibility check (the node had no box at that moment), so
+ * this asks again until it has one.
  */
 const topOf = async (page: Page) => {
   let top = Number.NaN;

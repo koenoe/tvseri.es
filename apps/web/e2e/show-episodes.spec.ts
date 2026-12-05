@@ -9,12 +9,9 @@ import {
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * The show page's episodes section on a production build with the stub
- * API: the viewer's season after the shell's, `?season`, the season line's
- * tap and paint, and the select's keyboard model. Every test signs in to its
- * own copy of the stub's state (`signInAs`), so the writing tests mark freely
- * and run in parallel. They use The Long Run (900002, which alex hasn't
- * started).
+ * Every test signs in to its own copy of the stub's state (`signInAs`), so the
+ * writing tests mark freely and run in parallel. They use The Long Run (900002,
+ * which alex hasn't started).
  */
 const BEAR = '/136315/the-bear';
 const LONG_RUN = '/900002/the-long-run';
@@ -34,10 +31,9 @@ const segmentCentres = (page: Page) =>
     );
 
 /**
- * The visible "Next up" line. Streamed content waits in a hidden template
- * until React swaps it in, and `getByText` also matches that copy: scope to
- * the page and take the first, so a mid-swap frame is never a strict-mode
- * violation.
+ * Streamed content waits in a hidden template until React swaps it in, and
+ * `getByText` also matches that copy: scope to the page and take the first, so
+ * a mid-swap frame is never a strict-mode violation.
  */
 const nextUp = (page: Page, label: RegExp) =>
   page.getByTestId('route-show').getByText(label).first();

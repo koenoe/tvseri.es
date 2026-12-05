@@ -17,7 +17,6 @@ export const answerTmdbImages = (context: BrowserContext) =>
     route.fulfill({ body: '', contentType: 'text/html', status: 404 }),
   );
 
-/** Playwright's `test`, its context answering TMDB's images (`answerTmdbImages`) */
 export const test = base.extend<{ localImages: undefined }>({
   localImages: [
     async ({ context }, use) => {

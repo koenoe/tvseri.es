@@ -152,7 +152,6 @@ test('This week for you: your airings of the week under Continue watching, with 
 }) => {
   await page.goto('/');
   await expect(topPicks(page)).toBeVisible();
-  // signed out: no row and no held space
   await expect(
     page.getByRole('region', { name: 'This week for you' }),
   ).toHaveCount(0);

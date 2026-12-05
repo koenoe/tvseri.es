@@ -1,12 +1,9 @@
 import { expect, test } from './helpers/test';
 
 /**
- * A page that throws in a production build: the root error boundary
- * (`src/app/error.tsx`) draws the 500 with the site header and no footer, and
- * turns to Off air when the browser goes offline. The views themselves are
- * unit-tested (`views.test.tsx`); this is the one check that the boundary
- * catches a real render error. The stub's `crash` show (`fixtures/crash.ts`)
- * answers a body the page can't render.
+ * The views themselves are unit-tested (`views.test.tsx`); this is the one
+ * check that the boundary catches a real render error. The stub's `crash` show
+ * (`fixtures/crash.ts`) answers a body the page can't render.
  */
 
 test.use({ viewport: { height: 900, width: 1440 } });

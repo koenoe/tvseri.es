@@ -22,7 +22,6 @@ test('unmark a synced episode, say Wrong series, then forget it in Connected app
 
   const toast = page.locator('[data-sonner-toast]');
   await toast.getByRole('button', { name: 'Wrong series' }).click();
-  // the same toast, swapped in place, with Undo
   await expect(
     toast.getByText(/^Netflix won’t match “The Bear” to The Bear/),
   ).toBeVisible();

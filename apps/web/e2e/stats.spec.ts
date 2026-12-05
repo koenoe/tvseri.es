@@ -6,11 +6,7 @@ import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 import { fontsSettled, phoneScrollbars } from './helpers/viewport';
 
-/**
- * `/u/{username}/stats/{year}`: public, one cached entry per URL. Only the
- * build's seed has its year in the static shell; any other user and year
- * renders on its first visit (ISR), behind the skeleton.
- */
+/** `/u/{username}/stats/{year}`: public, one cached entry per URL. */
 // Years relative to today, so nothing turns red on 1 January. The stub has
 // data for 2024 to 2026 (fixtures/stats), enough through 2027.
 const THIS_YEAR = new Date().getUTCFullYear();
@@ -303,13 +299,11 @@ test.describe('stats', () => {
     const pointer = row.getByText(/^(Jan|Feb|Mar)/).first();
     await expect(pointer).toHaveCSS('opacity', '1');
 
-    // the scroller takes focus and its arrow keys scroll it
     await scroller.focus();
     const before = await scrollLeft();
     await page.keyboard.press('ArrowLeft');
     await expect.poll(scrollLeft).toBeLessThan(before);
 
-    // the overview's slider: Home, a week on, End
     const slider = section.getByRole('slider', { name: 'Weeks in view' });
     await slider.focus();
     await page.keyboard.press('Home');

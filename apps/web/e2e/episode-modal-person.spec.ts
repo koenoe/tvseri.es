@@ -63,7 +63,6 @@ test('a face opens the person page, Back brings the modal back', async ({
     await page.evaluate(() => document.documentElement.style.overflow),
   ).toBe('hidden');
 
-  // and it still closes like any other time: back to the entry before it
   await page.keyboard.press('Escape');
   await expect(modal(page)).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`${SHOW}$`));

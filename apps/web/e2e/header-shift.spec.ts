@@ -42,7 +42,6 @@ const settledHeaderShifts = async (page: Page) => {
   return headerShifts(page);
 };
 
-/** The username slot's box before and after hydration */
 const slotBox = (page: Page, name: string) =>
   page.getByRole('banner').getByRole('link', { name }).boundingBox();
 

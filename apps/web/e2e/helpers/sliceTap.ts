@@ -47,7 +47,6 @@ export function sliceTapSuite({ mouse = true } = {}) {
 
       await second.tap({ position: { x: 40, y: 28 } });
       await expect(second).toHaveAttribute('data-open', 'true');
-      // and still here
       await expect(slices.first()).toHaveAttribute('data-open', 'false');
       expect(new URL(page.url()).pathname).toBe('/u/alex');
 
@@ -56,9 +55,8 @@ export function sliceTapSuite({ mouse = true } = {}) {
       // tap, and when a locator tap scrolled (the slice still growing), WebKit
       // sent that cursor's pointerenter (`mouse`) to the slice now under it,
       // which hovered it open; the tap then only reopened its own slice, and
-      // each retry scrolled again until the test timed out (1 in 5 runs on
-      // CI). A phone has no cursor. The middle of what shows of the slice,
-      // clear of the fixed header.
+      // each retry scrolled again until the test timed out (1 in 5 runs on CI).
+      // A phone has no cursor.
       await expect(second).not.toHaveAttribute('data-moving', 'true');
       await untilStable(() => second.boundingBox(), {
         message: 'the open slice kept moving',

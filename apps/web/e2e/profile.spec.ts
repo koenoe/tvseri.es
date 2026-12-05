@@ -128,7 +128,6 @@ test.describe('profile signed in', () => {
       // the identity above the tabs has streamed in: measured before it, the
       // tabs sat at the page's top and the target was -8 (CI)
       await pageSettled(page);
-      // scrolled until the tabs reach the top of the screen
       const top = await tabs.evaluate(
         (nav) => nav.getBoundingClientRect().top + window.scrollY - 8,
       );

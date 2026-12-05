@@ -162,12 +162,10 @@ test.describe('the ⋯ Remote on the profile', () => {
     const before = await snoozes.count();
     expect(before).toBeGreaterThan(2);
     await snoozes.first().click();
-    // the snoozed row leaves
     await expect(snoozes).toHaveCount(before - 1);
     // the next row's Stop watching slides into the spot: the second click is no press
     await stops.first().dblclick();
     await expect(stops).toHaveCount(before - 2);
-    // the toast says where it stopped
     await expect(page.getByText(/^Stopped .+ at S\d{2}E\d{2}$/)).toBeVisible();
     const undo = page.getByRole('button', { name: 'Undo' });
     await undo.click();

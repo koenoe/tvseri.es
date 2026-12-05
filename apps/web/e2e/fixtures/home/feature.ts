@@ -259,7 +259,6 @@ const countdownFrom = (day: string): Feature => ({
   })),
 });
 
-/** Stub routes for the home page's feature fixtures */
 export const FEATURE_ROUTES: Readonly<Record<string, StubRoute>> = {
   '/home/feature': (url, state) => {
     const date = url.searchParams.get('date') ?? '';

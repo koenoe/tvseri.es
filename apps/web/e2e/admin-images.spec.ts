@@ -3,9 +3,8 @@ import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * The admin image tray on a production build with the stub API: only the
- * admin gets it, and a save answers at once and persists for everyone (a
- * failed save: `tray/Tray.test.tsx`).
+ * The admin image tray: only the admin gets it, and a save answers at once and
+ * persists for everyone (a failed save: `tray/Tray.test.tsx`).
  */
 
 const SHOW = '/136315/the-bear';
@@ -14,7 +13,6 @@ const stubApi = `http://localhost:${Number(process.env.STUB_API_PORT ?? Number(p
 const tray = (page: Page) =>
   page.getByRole('dialog', { name: 'Hero images for The Bear' });
 
-/** The tray's requests: its reads (`/api/admin/*`) and its writes (server actions). */
 const isTrayRequest = (
   method: string,
   url: string,
@@ -23,7 +21,6 @@ const isTrayRequest = (
   new URL(url).pathname.startsWith('/api/admin/') ||
   (method === 'POST' && 'next-action' in headers);
 
-/** Counts the tray's requests the page sends from now on. */
 const countTrayRequests = (page: Page) => {
   const counter = { requests: 0 };
   page.on('request', (request) => {
@@ -93,7 +90,6 @@ test('an admin’s page view reads no image choices until the Remote’s Admin r
   await settled(page, fetches);
   expect(sent.requests).toBe(0);
   await page.locator('main').hover();
-  // no hover chip beside the hero's buttons
   await expect(page.getByRole('button', { name: /Hero images/ })).toHaveCount(
     0,
   );

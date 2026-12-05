@@ -396,7 +396,6 @@ for (const viewport of ['phone'] as const) {
     const ghost = await measure('data-placeholder');
     const posters = ghost.grid?.height ?? 0;
     expect(posters).toBeGreaterThan(0);
-    // the heading, the intro and step 1 sit exactly where they will
     expect(
       Math.abs((ghost.step1?.y ?? 0) - (loaded.step1?.y ?? 0)),
     ).toBeLessThanOrEqual(2);

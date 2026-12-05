@@ -5,11 +5,10 @@ import { expect, type Page, test } from './helpers/test';
 import { expectShellFilled } from './helpers/warm';
 
 /**
- * The Network and Country landings and the three index pages. The sample
- * slugs (hbo, gb) and the index pages prerender at build, so on a hard load
- * their hero (logo, counts, the tile) and first rows are in the shell inside
- * `instant()`. A client navigation to a slug commits the route's App Shell
- * (Partial Prefetching shares it across slugs: the crumb and the rows'
+ * The sample slugs (hbo, gb) and the index pages prerender at build, so on a
+ * hard load their hero (logo, counts, the tile) and first rows are in the shell
+ * inside `instant()`. A client navigation to a slug commits the route's App
+ * Shell (Partial Prefetching shares it across slugs: the crumb and the rows'
  * place); the slug's content follows.
  */
 
@@ -36,7 +35,6 @@ async function expectHbo(page: Page, timeout?: number) {
   await expect(page.getByText('381 series', { exact: true })).toBeVisible({
     timeout,
   });
-  // the recommendation tile
   await expect(
     page.getByRole('button', { name: /watchlist/i }).first(),
   ).toBeVisible({ timeout });
@@ -175,7 +173,6 @@ test.describe('index pages', () => {
           await expect(heading(page, title)).toBeVisible();
           await expect(crumb(page)).toContainText('Discover');
           await expect(page.getByText(/^That’s every /)).toBeVisible();
-          // the list is prerendered too
           await expect(
             page.getByTestId('landing-index').getByRole('link').first(),
           ).toBeVisible();

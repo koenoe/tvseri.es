@@ -98,7 +98,6 @@ test('no show twice on Home, signed out and signed in', async ({
   });
   await page.goto(DAY);
   await arrived(page);
-  // the viewer's own Top Picks, streamed over the placeholder
   await expect
     .poll(
       async () =>

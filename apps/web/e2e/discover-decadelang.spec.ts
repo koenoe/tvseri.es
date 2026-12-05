@@ -5,11 +5,10 @@ import { expect, type Page, test } from './helpers/test';
 
 /**
  * The Decade and Language landings: on a hard load of the sample slug the
- * prerendered shell (crumb, title, meta line, script switch, the treemap
- * with its card, the title wall, the first rows) commits under `instant()`;
- * a client navigation from the hub commits the App Shell every slug shares
- * (the crumb), and the slug's content follows.
- * Their client islands (tile selection, script switch) respond.
+ * prerendered shell (crumb, title, meta line, script switch, the treemap with
+ * its card, the title wall, the first rows) commits under `instant()`; a client
+ * navigation from the hub commits the App Shell every slug shares (the crumb),
+ * and the slug's content follows.
  */
 
 // Cache Components keeps the page you left mounted but hidden (Activity), so
@@ -28,18 +27,15 @@ test.describe('decade landing (/decade/2010s)', () => {
         await expect(crumb(page, 'Decades')).toBeVisible();
         await expect(heading(page, '2010s')).toBeVisible();
         await expect(page.getByText('2010 to 2019')).toBeVisible();
-        // the landscape is prerendered: the treemap and its card
         await expect(
           page.getByRole('button', { name: /^Game of Thrones, [\d,]+ votes/ }),
         ).toHaveAttribute('aria-pressed', 'true');
         await expect(page.getByText('Most rated of the decade')).toBeVisible();
-        // signed out, the card's Watchlist + Seen it pair is in the shell
         await expect(
           page.getByRole('button', {
             name: 'Add Game of Thrones to your watchlist',
           }),
         ).toBeVisible();
-        // the first row below it too
         await expect(
           page
             .getByRole('region', { name: 'Missed by most' })
@@ -88,7 +84,6 @@ test.describe('language landing (/language/ja)', () => {
         await expect(
           page.getByRole('group', { name: 'Show titles in' }).first(),
         ).toBeVisible();
-        // Start here and the title wall are prerendered
         await expect(
           page
             .getByRole('region', { name: 'Start here' })

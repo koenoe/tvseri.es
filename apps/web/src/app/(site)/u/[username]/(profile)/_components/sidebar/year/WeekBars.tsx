@@ -28,14 +28,11 @@ function Bar({
   index,
   total,
 }: Readonly<{ bar: YearBar; index: number; total: number }>) {
-  const fillClass = cn(
-    'block w-full rounded-2 transition-colors group-hover/bar:bg-white',
-    bar.current ? 'bg-cyan' : 'bg-white/22',
-  );
+  const fillClass = bar.current ? 'week-fill bg-cyan' : 'week-fill bg-white/22';
   const tip = tipPlace(index, total);
   const style = { height: bar.height };
   return (
-    <span className="group/bar relative flex flex-1 cursor-default items-end">
+    <span className="group/bar week-bar">
       <span className={fillClass} style={style} />
       <BarTip layout={tip} title={bar.count}>
         {bar.label}
@@ -46,7 +43,7 @@ function Bar({
 
 /** The chart's row and one week's slot (the placeholder's bars use the same) */
 export const WEEK_BARS = 'flex h-14 items-stretch gap-0.5';
-export const WEEK_SLOT = 'flex flex-1 items-end';
+export const WEEK_SLOT = 'week-slot';
 
 /** The bars' tips: the first waits, the next opens at once */
 const BARS = cn(WEEK_BARS, 'tip-group');

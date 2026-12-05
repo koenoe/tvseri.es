@@ -6,9 +6,6 @@ export type BarTipLayout = Readonly<{ place: string }>;
 /** Over the bar's middle (Stats' charts) */
 const CENTRED: BarTipLayout = { place: 'left-1/2 z-30 -translate-x-1/2' };
 
-const TIP =
-  'pointer-events-none absolute bottom-[calc(100%+8px)] hidden flex-col items-center gap-0.5 whitespace-nowrap rounded-8 bg-[rgba(15,20,20,0.94)] px-2.5 py-1.5 text-caption text-white/60 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.7),inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-opacity duration-150 starting:opacity-0 group-hover/bar:flex group-hover/bar:tip-wait group-focus-visible/bar:flex';
-
 /**
  * The dark tooltip over a bar: shown while its `group/bar`
  * parent is hovered or keyboard-focused, fading in as it appears. The
@@ -32,7 +29,9 @@ export default function BarTip({
   layout?: BarTipLayout;
   title: ReactNode;
 }>) {
-  const classes = `${TIP} ${layout.place}`;
+  // `bar-tip` (globals.css): a chart has a tip per bar, so the look is one
+  // class rather than the whole list in every bar
+  const classes = `bar-tip ${layout.place}`;
   return (
     <span aria-hidden className={classes}>
       <b className="font-medium text-white">{title}</b>

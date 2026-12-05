@@ -1,0 +1,17 @@
+/* A year's 52 weeks (`WeekBars`, its ghost in `YearSoFar`): the lists once here, not in every bar */
+
+@utility week-slot {
+  @apply flex flex-1 items-end;
+}
+
+@utility week-bar {
+  @apply week-slot relative cursor-default;
+}
+
+@utility week-fill {
+  @apply block w-full rounded-2 transition-colors group-hover/bar:bg-white;
+}
+
+@utility week-ghost {
+  @apply block h-1/3 w-full rounded-2;
+}

@@ -1,0 +1,4 @@
+/* The dark tooltip over a chart's bar (`BarTip`) */
+@utility bar-tip {
+  @apply pointer-events-none absolute bottom-[calc(100%+8px)] hidden flex-col items-center gap-0.5 whitespace-nowrap rounded-8 bg-[rgba(15,20,20,0.94)] px-2.5 py-1.5 text-caption text-white/60 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.7),inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-opacity duration-150 starting:opacity-0 group-hover/bar:flex group-hover/bar:tip-wait group-focus-visible/bar:flex;
+}

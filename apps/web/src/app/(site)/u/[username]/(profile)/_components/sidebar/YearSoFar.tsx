@@ -113,7 +113,7 @@ export function YearSoFarSkeleton() {
       <div className={WEEK_BARS}>
         {WEEKS.map((week) => (
           <span className={WEEK_SLOT} key={week}>
-            <Ghost className="h-1/3 w-full rounded-2" />
+            <Ghost className="week-ghost" />
           </span>
         ))}
       </div>

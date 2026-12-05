@@ -85,6 +85,7 @@ function PhoneSheet(props: SeasonPanelProps) {
       onOpenChange={onOpenChange}
       open
       panelClassName={SHEET}
+      sheetBelow="md"
     >
       <SheetHandle className="self-center" />
       <div className="flex h-13 flex-none items-center gap-3 pr-1 pl-2.5">

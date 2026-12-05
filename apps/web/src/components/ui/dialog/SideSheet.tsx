@@ -62,6 +62,7 @@ export default function SideSheet({
       onOpenChange={onOpenChange}
       open={open}
       panelClassName={PANEL}
+      sheetBelow="sm"
     >
       <header className="flex flex-col gap-3 px-7 pt-7 pb-4 max-sm:px-gutter max-sm:pt-4">
         <div className="flex items-start gap-3">

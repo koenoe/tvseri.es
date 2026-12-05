@@ -71,6 +71,7 @@ export default function LargeDialog({
       open={open}
       panelClassName={panel}
       restoreFocus={restoreFocus}
+      sheetBelow="sm"
     >
       <h2 className="sr-only" id={titleId}>
         {title}

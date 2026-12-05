@@ -44,6 +44,7 @@ export default function DecadeSheet({
       onOpenChange={onOpenChange}
       open={open}
       panelClassName={PANEL}
+      sheetBelow="md"
     >
       <SheetHandle className="mb-3 self-center" />
       <DecadeCardText show={show} titleId={titleId} />

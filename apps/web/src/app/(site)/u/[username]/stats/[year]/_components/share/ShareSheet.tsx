@@ -54,6 +54,7 @@ export default function ShareSheet({
       onOpenChange={onOpenChange}
       open={open}
       panelClassName={PANEL}
+      sheetBelow="md"
     >
       <SheetHandle className="self-center" />
       <div className="flex items-center justify-between gap-3">

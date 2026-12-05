@@ -126,3 +126,17 @@ test('a ⋯ sheet taller than the screen stays a sheet: it scrolls and swipes', 
   await swipe(handle(sheet), 200);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+// Between 640 and 768px the phone layout draws the ⋯ as a bottom sheet, but
+// the sheet's swipe was set for below 640 only: a big phone's sheet stayed put
+test('the ⋯ sheet swipes on a big phone too (700px wide)', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ height: 900, width: 700 });
+  await signInAs(context, 'alex');
+  await page.goto('/u/alex/library/watchlist');
+  const sheet = await openRemote(page);
+  await swipe(handle(sheet), 200);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});

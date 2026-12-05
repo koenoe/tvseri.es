@@ -36,6 +36,7 @@ export default function RemoteSheet({
       onOpenChange={onOpenChange}
       open={open}
       panelClassName={SHEET}
+      sheetBelow="md"
     >
       <h2 className="sr-only" id={titleId}>
         {label}

@@ -60,6 +60,7 @@ export default function ShareDialog({
       onOpenChange={onOpenChange}
       open={open}
       panelClassName={PANEL}
+      sheetBelow="sm"
     >
       <div className="flex h-[640px] items-center justify-center bg-[#121718]">
         <CardPreview

@@ -104,6 +104,7 @@ export function Dialog({
       open={open}
       panelClassName={panel}
       restoreFocus={restoreFocus}
+      sheetBelow="sm"
     >
       <SheetHandle className={HANDLE} />
       <header className="flex items-start gap-4">

@@ -3,6 +3,7 @@ import { bingeGlyph, eyeGlyph, moonGlyph } from '@/components/ui/icon/glyphs';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 
+import cn from '@/lib/cn';
 import { getDaily, isUnavailable } from '@/lib/stats/loaders';
 import StatsUnavailable from '../../../_components/StatsUnavailable';
 import type { SectionProps } from '../types';
@@ -15,6 +16,7 @@ import {
   STEP_FILLS,
   streakText,
 } from './model';
+import { MONTH_COLUMN, MONTH_FIT, MONTHS_GRID } from './phoneMonths';
 import YearFrame, { GAP, PITCH } from './YearFrame';
 
 export default async function EveryDay({ user, year }: SectionProps) {
@@ -93,13 +95,40 @@ const drawingGhostStyle = {
 };
 
 /**
+ * A phone's months while they load: the drawings' grid, each month its label
+ * and its drawing's box, as tall as a usual year's (weeks a month spans: rows
+ * of 6, 6, 5 and 5), scaling with its column as the drawings do
+ */
+const GHOST_MONTHS = Array.from({ length: 12 }, (_, month) => ({
+  box: cn(
+    MONTH_FIT,
+    'rounded-6',
+    month < 6 ? 'aspect-[103/88]' : 'aspect-[103/73]',
+  ),
+  month,
+}));
+
+function PhoneMonthsGhost() {
+  return (
+    <div className={MONTHS_GRID}>
+      {GHOST_MONTHS.map(({ box, month }) => (
+        <div className={MONTH_COLUMN} key={month}>
+          <TextLine className="text-caption" width="w-6" />
+          <Ghost className={box} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * Desktop: the heatmap's own frame (the same sideways scroller at the year's
- * width, so a scrollbar takes the same room). A phone: 598px with the card's
- * padding.
+ * width, so a scrollbar takes the same room) and the facts' line. A phone:
+ * the months, then the two facts' lines.
  */
 export function EveryDaySkeleton() {
   return (
-    <LaneGhost className="max-md:h-[598px]" title="Every day">
+    <LaneGhost className="max-md:p-4" title="Every day">
       <YearFrame
         columns={USUAL_WEEKS}
         drawing={
@@ -110,9 +139,12 @@ export function EveryDaySkeleton() {
         }
         weekdays={null}
       />
-      <TextLine className="text-caption md:hidden" width="w-full" />
-      <Ghost className="min-h-0 flex-1 rounded-6 md:hidden" />
-      <TextLine className="text-meta" width="w-3/4" />
+      <PhoneMonthsGhost />
+      <TextLine className="text-meta max-md:hidden" width="w-3/4" />
+      <div className="flex flex-col gap-2 md:hidden">
+        <TextLine className="text-meta" width="w-3/4" />
+        <TextLine className="text-meta" width="w-1/2" />
+      </div>
     </LaneGhost>
   );
 }

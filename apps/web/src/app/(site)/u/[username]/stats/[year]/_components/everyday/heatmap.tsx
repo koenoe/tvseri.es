@@ -3,6 +3,7 @@
 import { type PointerEvent, useCallback } from 'react';
 
 import ChartTable from '@/components/ui/chart/ChartTable';
+import cn from '@/lib/cn';
 import { monthName } from '@/lib/stats/weeks';
 import {
   cellLabel,
@@ -12,6 +13,12 @@ import {
   STEP_FILLS,
   yearGrid,
 } from './model';
+import {
+  MONTH_CELL,
+  MONTH_COLUMN,
+  MONTH_FIT,
+  MONTHS_GRID,
+} from './phoneMonths';
 import YearFrame, { CELL, GAP, PITCH } from './YearFrame';
 
 /**
@@ -96,12 +103,13 @@ function PhoneMonths({
   year,
 }: Readonly<{ counts: DayCounts; year: number }>) {
   return (
-    <div className="grid grid-cols-3 gap-x-3.5 gap-y-4 md:hidden">
+    <div className={MONTHS_GRID}>
       {monthGrids(year, counts).map((month, index) => (
-        <div className="flex min-w-0 flex-col gap-1.5" key={month.label}>
+        <div className={MONTH_COLUMN} key={month.label}>
           <span className="text-caption text-white/60">{month.label}</span>
           <Heatmap
             cells={month.cells}
+            className={MONTH_FIT}
             columns={7}
             counts={counts}
             defines={index === 0}
@@ -109,7 +117,7 @@ function PhoneMonths({
             label={`${month.label} ${year}`}
             rows={month.rows}
             shape={MONTH_SQUARE}
-            size={13}
+            size={MONTH_CELL}
             year={year}
           />
         </div>
@@ -155,6 +163,7 @@ const byStep = (cells: ReadonlyArray<HeatCell>) =>
  */
 function Heatmap({
   cells,
+  className,
   columns,
   counts,
   defines = true,
@@ -167,6 +176,8 @@ function Heatmap({
 }: Readonly<{
   cells: ReadonlyArray<HeatCell>;
   columns: number;
+  /** Sizes the drawing to its box (a phone's month), where it may be narrower than drawn */
+  className?: string;
   counts: DayCounts;
   /** Whether this drawing holds the square its size uses */
   defines?: boolean;
@@ -182,6 +193,7 @@ function Heatmap({
   const height = rows * pitch - gap;
   const viewBox = `0 0 ${width} ${height}`;
   const href = `#${shape}`;
+  const classes = cn(HOVER, className);
   // Named on demand, not in the HTML: 730 titles were a fifth of the block.
   // React never renders a square's children, so the title it gets stays;
   // its text is set on every visit, so new counts (a refresh) never leave
@@ -208,7 +220,7 @@ function Heatmap({
   return (
     <svg
       aria-label={label}
-      className={HOVER}
+      className={classes}
       height={height}
       onPointerOver={name}
       role="img"

@@ -46,6 +46,23 @@ describe('DayHeatmaps', () => {
     );
   });
 
+  // Drawn 103px each, three months ran into each other and past the card on
+  // a phone (a 375 card has 279px for three)
+  it('fits a phone’s months to their columns, never wider than drawn', () => {
+    const { getByRole } = render(heatmaps);
+    const january = getByRole('img', { name: 'Jan 2025' });
+    // drawn 103 wide (13px squares), scaled by its viewBox
+    expect(january.getAttribute('viewBox')).toMatch(/^0 0 103 /);
+    expect(Array.from(january.classList)).toEqual(
+      expect.arrayContaining(['w-full', 'max-w-[103px]', 'h-auto']),
+    );
+    // the year's drawing keeps its own size (its frame scrolls)
+    const year = getByRole('img', {
+      name: 'Episodes per day in 2025 for lena',
+    });
+    expect(year.classList).not.toContain('w-full');
+  });
+
   it('gives screen readers the year by month', () => {
     const { getByRole } = render(heatmaps);
     const table = getByRole('table', { name: 'Episodes per month' });

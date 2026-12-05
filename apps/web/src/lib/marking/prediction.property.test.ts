@@ -1,35 +1,22 @@
+import type { UpNextItem } from '@tvseri.es/schemas';
 import {
-  type AiringBinge,
-  type AlmostDoneItem,
-  type CatchingUpItem,
-  episodeCode,
-  type SeriesFacts,
-  type UpNextItem,
-} from '@tvseri.es/schemas';
-import {
-  airingSeasonOf,
-  allOutSeasonsAt,
   analyzeShow,
-  buildAlmostDone,
-  buildCatchingUp,
-  buildOutNow,
-  buildUpNext,
   caughtUpState,
   isOver,
-  isStopped,
-  listStateOf,
-  progressAt,
   seriesViewerState,
   viewerStateSeriesOf,
 } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { liveAlmostDone } from '@/app/(site)/u/[username]/(profile)/_components/overview/almost-done/live';
-import { liveCatchingUp } from '@/app/(site)/u/[username]/(profile)/_components/overview/catching-up/live';
-
 import { liveControlState, toControlState } from './controlState';
 import { applyPending } from './state';
+import {
+  apiPlacementOf,
+  pressed,
+  showInputOf,
+  upNextOf,
+} from './testing/apiTruth';
 import {
   NOW,
   type Scenario,
@@ -37,9 +24,8 @@ import {
   scenarioArb,
   viewOf,
 } from './testing/seriesScenario';
-import type { MarkingOp, SeriesBase } from './types';
-import { liveUpNext, upNextProofOf } from './upNext';
-import { isSetAsideHere } from './wait';
+import type { SeriesBase } from './types';
+import { liveUpNext } from './upNext';
 
 /*
  * marking-51: the frame before the server answers draws what the server
@@ -48,7 +34,9 @@ import { isSetAsideHere } from './wait';
  * with the lanes' `isSetAsideHere`) equals what the API's rules
  * (`seriesViewerState`, `analyzeShow`, `buildUpNext`, `buildCatchingUp`,
  * `buildAlmostDone`, shared from @tvseri.es/utils) compute from the same
- * series, marks and prefs at the same instant.
+ * series, marks and prefs at the same instant. The lanes' half is
+ * `lanes.prediction.property.test.ts` in the profile's overview; both read
+ * the API's side from `testing/apiTruth.ts`.
  *
  * Both sides end in `showProgress`, so what this holds is everything
  * around it: the web reads the series answer's seasons (aired counts
@@ -83,42 +71,6 @@ import { isSetAsideHere } from './wait';
  *   the store never saw its parked watchlist entry (marking README).
  */
 
-/** The API's input for one show: its facts, prefs and watched items */
-const showInputOf = (view: SeriesBase, scenario: Scenario) => ({
-  facts: scenario.facts,
-  prefs: {
-    paused: scenario.prefs.paused,
-    pausedAt: scenario.prefs.pausedAt,
-    skipped: view.skipped,
-    snoozedUntil: scenario.prefs.snoozedUntil,
-    waitSeason: scenario.prefs.waitSeason,
-  },
-  watched: Object.entries(view.watched).map(([code, record]) => {
-    const [, season = '0', episode = '0'] = /^S(\d+)E(\d+)$/.exec(code) ?? [];
-    return {
-      episodeNumber: Number(episode),
-      seasonNumber: Number(season),
-      watchedAt: record.watchedAt,
-      ...(record.dateUnknown ? { dateUnknown: true } : {}),
-    };
-  }),
-});
-
-/** The API's list placement for these marks (`listStateOf`) */
-const apiPlacementOf = (view: SeriesBase, scenario: Scenario) =>
-  listStateOf(
-    progressAt(
-      scenario.facts,
-      {
-        skipped: view.skipped,
-        watched: showInputOf(view, scenario)
-          .watched.filter((item) => item.seasonNumber > 0)
-          .map((item) => episodeCode(item)),
-      },
-      NOW,
-    ),
-  );
-
 /**
  * The API's viewer state for these marks: list placement by the API's rule
  * (`listStateOf` on the aired episodes; caught up is Up to date while the
@@ -141,44 +93,6 @@ const apiStateOf = (view: SeriesBase, scenario: Scenario) => {
       finished &&
       caughtUpState({ over: isOver(scenario.facts) }) === 'up-to-date',
   });
-};
-
-/** The overview's Up next tile: In progress shows only (`writeState`, the overview) */
-const upNextOf = (view: SeriesBase, scenario: Scenario) =>
-  apiPlacementOf(view, scenario) === 'in_progress'
-    ? (buildUpNext([analyzeShow(showInputOf(view, scenario), NOW)])[0] ?? null)
-    : null;
-
-/** The overview's other lanes: In progress shows only, as Up next */
-const overviewOf = (view: SeriesBase, scenario: Scenario) =>
-  apiPlacementOf(view, scenario) === 'in_progress'
-    ? analyzeShow(showInputOf(view, scenario), NOW)
-    : null;
-
-const catchingUpOf = (view: SeriesBase, scenario: Scenario) => {
-  const state = overviewOf(view, scenario);
-  return state ? (buildCatchingUp([state], NOW)[0] ?? null) : null;
-};
-
-const almostDoneOf = (view: SeriesBase, scenario: Scenario) => {
-  const state = overviewOf(view, scenario);
-  return state ? (buildAlmostDone([state]).items[0] ?? null) : null;
-};
-
-/** Out now lists a season that just came out in full instead (`completeSeason`) */
-const seasonJustOut = (view: SeriesBase, scenario: Scenario) => {
-  const state = overviewOf(view, scenario);
-  return state
-    ? buildOutNow([state], NOW).some((row) => row.kind === 'season-complete')
-    : false;
-};
-
-/** The binge day the tab read for the airing season, while it isn't all out */
-const bingeOf = (facts: SeriesFacts): AiringBinge | null => {
-  const airing = airingSeasonOf(facts);
-  return airing === null || allOutSeasonsAt(facts, NOW).has(airing)
-    ? null
-    : { count: 1, date: null, season: airing };
 };
 
 const hasAired = (scenario: Scenario) =>
@@ -209,43 +123,6 @@ const known = (item: UpNextItem, sameSeason: boolean, tba: boolean) => ({
       }
     : {}),
 });
-
-/** A Catching up row as both sides know it: minutes only where the tab says some */
-const knownRun = (item: CatchingUpItem, drawn: CatchingUpItem) => ({
-  episodeRuntimes: item.episodeRuntimes.map((minutes, index) =>
-    drawn.episodeRuntimes[index] ? minutes : 0,
-  ),
-  episodes: item.episodes,
-  nextUp: item.nextUp,
-  runtimeMinutes: drawn.runtimeMinutes === null ? null : item.runtimeMinutes,
-  runway: item.runway,
-  waiting: item.waiting,
-});
-
-/** An Almost done row as both sides know it: the time only for the season Up next sent */
-const knownRow = (item: AlmostDoneItem, sameSeason: boolean) => ({
-  code: item.code,
-  firstEpisodeNumber: item.firstEpisodeNumber,
-  season: item.season,
-  seasonTotal: item.seasonTotal,
-  toGo: item.toGo,
-  unwatchedEpisodes: item.unwatchedEpisodes,
-  ...(sameSeason ? { timeLeftMinutes: item.timeLeftMinutes } : {}),
-});
-
-/** The press on top of the seed, and whether the lanes set the show aside */
-const pressed = (
-  scenario: Scenario & Readonly<{ op: MarkingOp }>,
-  before: SeriesBase,
-) => {
-  const after = applyPending(before, [{ id: 1, op: scenario.op }]);
-  const setAside = isSetAsideHere(after, {
-    binge: bingeOf(scenario.facts),
-    now: NOW,
-    stopped: isStopped(scenario.prefs),
-  });
-  return { after, setAside };
-};
 
 describe('the web’s prediction is the API’s rule (marking-51)', () => {
   it('the controls: after any press, the state the tab draws is the state the server answers', () => {
@@ -287,13 +164,8 @@ describe('the web’s prediction is the API’s rule (marking-51)', () => {
         const item = upNextOf(before, scenario);
         // the server listed the show: the tab only moves items it was sent
         fc.pre(item !== null);
-        const after = applyPending(before, [{ id: 1, op: scenario.op }]);
+        const { after, setAside } = pressed(scenario, before);
         const truth = upNextOf(after, scenario);
-        const setAside = isSetAsideHere(after, {
-          binge: bingeOf(scenario.facts),
-          now: NOW,
-          stopped: isStopped(scenario.prefs),
-        });
         const drawn = setAside ? null : liveUpNext(item, after);
 
         expect(drawn === null).toBe(truth === null);
@@ -303,55 +175,6 @@ describe('the web’s prediction is the API’s rule (marking-51)', () => {
           const tba = item.nextSeasonTba || !truth.seasonFinale;
           expect(known(drawn, sameSeason, tba)).toEqual(
             known(truth, sameSeason, tba),
-          );
-        }
-      }),
-      { numRuns: 500, seed: 20261205 },
-    );
-  });
-
-  it('Catching up: after any press, the row the tab draws is the one the next load builds', () => {
-    fc.assert(
-      fc.property(scenarioArb, (scenario) => {
-        const before = viewOf(scenario);
-        const item = catchingUpOf(before, scenario);
-        const upNext = upNextOf(before, scenario);
-        // the server listed the show: the tab only moves rows it was sent
-        fc.pre(item !== null && upNext !== null);
-        const { after, setAside } = pressed(scenario, before);
-        fc.pre(!seasonJustOut(after, scenario));
-        const truth = catchingUpOf(after, scenario);
-        const drawn = setAside
-          ? null
-          : liveCatchingUp(item, after, upNextProofOf(upNext));
-
-        expect(drawn === null).toBe(truth === null);
-        if (drawn && truth) {
-          expect(knownRun(drawn, drawn)).toEqual(knownRun(truth, drawn));
-        }
-      }),
-      { numRuns: 500, seed: 20261205 },
-    );
-  });
-
-  it('Almost done: after any press, the row the tab draws is the one the next load builds', () => {
-    fc.assert(
-      fc.property(scenarioArb, (scenario) => {
-        const before = viewOf(scenario);
-        const item = almostDoneOf(before, scenario);
-        const upNext = upNextOf(before, scenario);
-        fc.pre(item !== null && upNext !== null);
-        const { after, setAside } = pressed(scenario, before);
-        const truth = almostDoneOf(after, scenario);
-        const drawn = setAside
-          ? null
-          : liveAlmostDone(item, after, upNextProofOf(upNext));
-
-        expect(drawn === null).toBe(truth === null);
-        if (drawn && truth) {
-          const sameSeason = drawn.season === item.season;
-          expect(knownRow(drawn, sameSeason)).toEqual(
-            knownRow(truth, sameSeason),
           );
         }
       }),

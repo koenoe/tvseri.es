@@ -1,12 +1,18 @@
-import { CATCHING_UP_MIN } from '@tvseri.es/constants';
 import {
   type CatchingUpItem,
   episodeCode,
   parseEpisodeCode,
 } from '@tvseri.es/schemas';
+import {
+  type CatchingUpRun,
+  catchingUpRunOf,
+  episodeMinutes,
+} from '@tvseri.es/utils';
 
-import { markedIn, openEpisodes } from '@/lib/marking/progress';
+import { placementOf, progressOf } from '@/lib/marking/progress';
+import { withServerSeason } from '@/lib/marking/serverSeason';
 import type { EpisodeRef, SeriesBase } from '@/lib/marking/types';
+import { type UpNextProof, withProvenSeason } from '@/lib/marking/upNext';
 
 import { minutesLeftWithout } from './runway';
 
@@ -19,108 +25,177 @@ const rankOf = (code: string | undefined) => {
 };
 
 /**
- * The run's marks in the store: which of the episodes the API sent have
- * one (`sent`, indices); the open episodes before the first of them
- * (`before`: the API had them marked, an Undo or an unmark since opened
- * them again) and after the last of them (`after`), as codes in order.
- * `null` while the show isn't seeded.
+ * The view with every season the row's codes reach aired at least up to
+ * its last code there (a seed a day old can lag on release day); a season
+ * the seed doesn't list is left to Up next's proof
  */
-function runMarks(item: CatchingUpItem, view: SeriesBase | undefined) {
-  if (!view) {
-    return null;
+function withSentCodes(view: SeriesBase, item: CatchingUpItem): SeriesBase {
+  let seen = view;
+  for (const code of item.episodes) {
+    const ref = parseEpisodeCode(code);
+    const season = seen.seasons.find(
+      (candidate) => candidate.seasonNumber === ref?.seasonNumber,
+    );
+    if (ref && season) {
+      const airedCount =
+        ref.episodeNumber - (season.firstEpisodeNumber ?? 1) + 1;
+      seen = withServerSeason(seen, {
+        airedCount,
+        episodeCount: airedCount,
+        firstEpisodeNumber: season.firstEpisodeNumber,
+        seasonNumber: ref.seasonNumber,
+      });
+    }
   }
-  const isMarked = markedIn(view);
-  const sent = item.episodes.flatMap((code, index) =>
-    isMarked(code) ? [index] : [],
+  return seen;
+}
+
+/** Each episode's minutes the tab knows: the row's own, and Up next's season */
+function minutesKnown(item: CatchingUpItem, proof: UpNextProof | undefined) {
+  const sent = new Map(
+    item.episodes.map((code, index) => [code, item.episodeRuntimes[index]]),
   );
-  const first = rankOf(item.episodes[0]);
-  const last = rankOf(item.episodes.at(-1));
-  const open = openEpisodes(view);
-  const codes = (keep: (at: number) => boolean) =>
-    open.filter((ref) => keep(rank(ref))).map((ref) => episodeCode(ref));
-  return {
-    after: last === null ? [] : codes((at) => at > last),
-    before: first === null ? [] : codes((at) => at < first),
-    sent,
+  const season = proof?.seasonRuntimes && proof.season.seasonNumber;
+  return (ref: EpisodeRef): number | null => {
+    const own = sent.get(episodeCode(ref));
+    if (own) {
+      return own;
+    }
+    return proof?.seasonRuntimes && ref.seasonNumber === season
+      ? episodeMinutes(
+          { [season]: proof.seasonRuntimes },
+          { episode: ref.episodeNumber, season },
+          null,
+        )
+      : null;
   };
 }
 
 /**
+ * The minutes the waiting episodes take: summed when the tab knows each
+ * one's, else the row's less the codes sent that got a mark since, while
+ * nothing else changed (nothing before them open again, as many after them
+ * open as were); none otherwise
+ */
+function runtimeMinutesOf(
+  item: CatchingUpItem,
+  open: ReadonlyArray<EpisodeRef>,
+  proof: UpNextProof | undefined,
+): number | null {
+  const minutesOf = minutesKnown(item, proof);
+  const each = open.map(minutesOf);
+  if (each.every((minutes) => minutes !== null)) {
+    return each.reduce<number>((sum, minutes) => sum + (minutes ?? 0), 0);
+  }
+  const openCodes = new Set(open.map((ref) => episodeCode(ref)));
+  const sent = new Set(item.episodes);
+  const last = rankOf(item.episodes.at(-1)) ?? 0;
+  const reopened = open.some(
+    (ref) => rank(ref) < last && !sent.has(episodeCode(ref)),
+  );
+  const after = open.filter((ref) => rank(ref) > last).length;
+  if (reopened || after !== item.waiting - item.episodes.length) {
+    return null;
+  }
+  const marked = item.episodes.flatMap((code, index) =>
+    openCodes.has(code) ? [] : [index],
+  );
+  return minutesLeftWithout(item, marked);
+}
+
+/**
+ * Premiered "out" is a later season than Next up's: Next up reaching it
+ * takes it away (a premiere still to come stays)
+ */
+const runwayAfter = (item: CatchingUpItem, nextUp: string) => {
+  const runway = item.runway;
+  const next = parseEpisodeCode(nextUp);
+  return runway?.state === 'out' && next && next.seasonNumber >= runway.season
+    ? null
+    : runway;
+};
+
+const sameRun = (item: CatchingUpItem, run: CatchingUpRun) =>
+  item.nextUp === run.nextUp &&
+  item.waiting === run.waiting &&
+  item.episodes.join() === run.episodes.join();
+
+/**
  * A Catching up item (`GET /me/overview`) as the marking store has the show
- * now. Anchored on the episodes the API sent: while none of them has a mark
- * and nothing before them was opened again, the server's item, untouched.
- * Otherwise the marked ones leave the run and the next ones slide into
- * their spots: the rest of the codes sent, then the show's open episodes
- * after them from the store (the API sends eight), so the run never runs
- * dry before the next overview comes. Episodes before the codes sent that are open again (an Undo after
- * the overview was read) come first. The count, the time left (each marked
- * episode's own runtime; none where a runtime isn't known) and Next up
- * follow; an Undo or a failed write brings them back. `null` when nothing
- * is left waiting (the show leaves Catching up, as it does on the next
- * load).
+ * now, by the overview's rule (`catchingUpRunOf`): the show stays while it
+ * is In progress with three or more aired episodes open and Almost done
+ * doesn't list it, its run the first eight of them. So a mark anywhere in
+ * the tab moves the run on, an unmark or an Undo moves it back, and a show
+ * that ends up one or two from a season's end leaves (the next overview
+ * lists it in Almost done). The show's Up next item (`proof`) says which
+ * seasons are all out and proves its season's counts, and the codes sent
+ * prove theirs, so a seed that agrees returns the item itself and a
+ * warm-up never redraws it. Minutes follow where the tab knows them
+ * (`runtimeMinutesOf`). `null` when the show leaves Catching up, as it does
+ * on the next load.
  */
 export function liveCatchingUp(
   item: CatchingUpItem,
   view: SeriesBase | undefined,
+  proof: UpNextProof | undefined,
 ): CatchingUpItem | null {
-  const marks = runMarks(item, view);
-  if (!marks || (marks.sent.length === 0 && marks.before.length === 0)) {
+  // not seeded, or its marks failed to load: no evidence
+  if (!view || view.unavailable) {
     return item;
   }
-  // the waiting episodes past the codes sent, as the API counted them, less
-  // the ones the store has open now: those got a mark since
-  const pastSent = Math.max(0, item.waiting - item.episodes.length);
-  const markedPast = Math.max(0, pastSent - marks.after.length);
-  const waiting =
-    item.waiting + marks.before.length - marks.sent.length - markedPast;
-  if (waiting <= 0) {
+  const seen = withSentCodes(withProvenSeason(view, proof), item);
+  if (!placementOf(seen)?.inProgress) {
     return null;
   }
-  const open = (_: unknown, index: number) => !marks.sent.includes(index);
-  const episodes = [
-    ...marks.before,
-    ...item.episodes.filter(open),
-    ...marks.after,
-  ].slice(0, item.episodes.length);
-  // a runtime the API didn't send is unknown (0): its hint says no time
-  const runtimes = [
-    ...marks.before.map(() => 0),
-    ...item.episodeRuntimes.filter(open),
-  ];
+  const progress = progressOf(seen);
+  const run = catchingUpRunOf({
+    allOut: new Set(proof?.allOutSeasons),
+    progress,
+    seasons: seen.seasons,
+  });
+  if (!run) {
+    return null;
+  }
+  const runway = runwayAfter(item, run.nextUp);
+  if (sameRun(item, run) && runway === item.runway) {
+    return item;
+  }
+  const minutesOf = minutesKnown(item, proof);
   return {
     ...item,
-    episodeRuntimes: episodes.map((_, index) => runtimes[index] ?? 0),
-    episodes,
-    nextUp: episodes[0] ?? item.nextUp,
-    runtimeMinutes:
-      markedPast > 0 || marks.before.length > 0
-        ? null
-        : minutesLeftWithout(item, marks.sent),
-    waiting,
+    ...run,
+    episodeRuntimes: run.episodes.map((code) => {
+      const ref = parseEpisodeCode(code);
+      return (ref && minutesOf(ref)) ?? 0;
+    }),
+    runtimeMinutes: runtimeMinutesOf(item, progress.open, proof),
+    runway,
   };
 }
 
 /**
  * Is the server's item out of date against the show's settled marks (the
- * store's `base`)? When they used up every episode the API sent (the run
- * goes on from the store meanwhile, without runtimes), took the show out
- * of Catching up (below `CATCHING_UP_MIN`, or nothing left), or opened an
- * episode before the codes sent again (an Undo after a refresh). Not
- * sooner: a refresh puts the server's item ahead of the store.
+ * store's `base`)? When the show left Catching up, the marks used up every
+ * episode the API sent (the run goes on from the store meanwhile, without
+ * runtimes), or an episode before the codes sent is open again (an Undo
+ * after a refresh). Not sooner: a refresh puts the server's item ahead of
+ * the store.
  */
 export function needsFreshRun(
   item: CatchingUpItem,
   view: SeriesBase | undefined,
+  proof: UpNextProof | undefined,
 ): boolean {
-  const live = liveCatchingUp(item, view);
+  const live = liveCatchingUp(item, view, proof);
   if (live === item) {
     return false;
   }
-  const marks = runMarks(item, view);
+  if (live === null) {
+    return true;
+  }
+  const first = rankOf(item.episodes[0]) ?? 0;
   return (
-    live === null ||
-    live.waiting < CATCHING_UP_MIN ||
-    marks?.sent.length === item.episodes.length ||
-    (marks?.before.length ?? 0) > 0
+    !item.episodes.some((code) => live.episodes.includes(code)) ||
+    (rankOf(live.episodes[0]) ?? 0) < first
   );
 }

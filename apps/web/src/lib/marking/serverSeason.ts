@@ -1,5 +1,14 @@
 import type { SeriesBase } from './types';
 
+/** A season's counts as a server answer about the viewer proves them */
+export type ServerSeason = Readonly<{
+  seasonNumber: number;
+  airedCount: number;
+  episodeCount: number;
+  /** absent: 1 */
+  firstEpisodeNumber?: number;
+}>;
+
 /**
  * The view with one season's counts raised to what a server answer about
  * the viewer proves (Up next's tile, a control's state). The series answer
@@ -12,13 +21,7 @@ import type { SeriesBase } from './types';
  */
 export function withServerSeason(
   view: SeriesBase,
-  read: Readonly<{
-    seasonNumber: number;
-    airedCount: number;
-    episodeCount: number;
-    /** absent: 1 */
-    firstEpisodeNumber?: number;
-  }>,
+  read: ServerSeason,
 ): SeriesBase {
   const season = view.seasons.find(
     (candidate) => candidate.seasonNumber === read.seasonNumber,

@@ -1,54 +1,76 @@
-import { type AlmostDoneItem, episodeCode } from '@tvseri.es/schemas';
-import { minutesFor } from '@tvseri.es/utils';
+import type { AlmostDoneItem } from '@tvseri.es/schemas';
+import {
+  type AlmostDonePlace,
+  almostDonePlaceOf,
+  minutesFor,
+} from '@tvseri.es/utils';
 
-import { markedIn } from '@/lib/marking/progress';
+import { placementOf, progressOf } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
+import { type UpNextProof, withProvenSeason } from '@/lib/marking/upNext';
+
+/** The row already says all of this: nothing to redraw */
+const says = (item: AlmostDoneItem, place: AlmostDonePlace) =>
+  item.code === place.code &&
+  item.firstEpisodeNumber === place.firstEpisodeNumber &&
+  item.season === place.season &&
+  item.seasonTotal === place.seasonTotal &&
+  item.toGo === place.toGo &&
+  item.unwatchedEpisodes.join() === place.unwatchedEpisodes.join();
 
 /**
  * An Almost done item (`GET /me/overview`) as the marking store has the show
- * now. Anchored on the episodes the API named as still to watch: while none
- * of them has a mark, the server's item, untouched. Once one has, it leaves
- * the count and the segments, Next up moves to the first one left, and the
- * time left is summed again from the season's minutes (`seasonRuntimes`;
- * none when not known); an Undo brings it back. `null` once the season is
- * finished (the show leaves Almost done, as it does on the next load).
+ * now, by the overview's rule (`almostDonePlaceOf`): the show stays while it
+ * is In progress and its next episode's season is all out with one or two
+ * open, so a mark moves the row on and an unmark or an Undo moves it back,
+ * wherever in the tab it was made. The show's Up next item (`proof`) says
+ * which seasons are all out (the row's own season is) and proves its
+ * season's counts, so a seed that agrees returns the item itself and a
+ * warm-up never redraws it. The time left is summed from Up next's minutes
+ * for that season; none for another. `null` when the show leaves Almost
+ * done, as it does on the next load.
  */
 export function liveAlmostDone(
   item: AlmostDoneItem,
   view: SeriesBase | undefined,
-  /** The season's minutes per episode, index = episode − 1 (`UpNextItem.seasonRuntimes`) */
-  seasonRuntimes: ReadonlyArray<number> | undefined,
+  proof: UpNextProof | undefined,
 ): AlmostDoneItem | null {
-  if (!view) {
+  // not seeded, or its marks failed to load: no evidence
+  if (!view || view.unavailable) {
     return item;
   }
-  const isMarked = markedIn(view);
-  const codeOf = (episodeNumber: number) =>
-    episodeCode({ episodeNumber, seasonNumber: item.season });
-  const left = item.unwatchedEpisodes.filter(
-    (episode) => !isMarked(codeOf(episode)),
-  );
-  if (left.length === item.unwatchedEpisodes.length) {
-    return item;
-  }
-  const [next] = left;
-  if (next === undefined) {
+  const seen = withProvenSeason(view, proof);
+  if (!placementOf(seen)?.inProgress) {
     return null;
   }
-  const runtimes = seasonRuntimes
-    ? { [item.season]: seasonRuntimes }
-    : undefined;
+  const place = almostDonePlaceOf({
+    allOut: new Set([...(proof?.allOutSeasons ?? []), item.season]),
+    progress: progressOf(seen),
+    seasons: seen.seasons,
+  });
+  if (!place) {
+    return null;
+  }
+  if (says(item, place)) {
+    return item;
+  }
+  const minutes =
+    proof?.seasonRuntimes && proof.season.seasonNumber === place.season
+      ? { [place.season]: proof.seasonRuntimes }
+      : undefined;
+  const { firstEpisodeNumber: _, ...rest } = item;
   return {
-    ...item,
-    code: codeOf(next),
-    timeLeftMinutes: runtimes
+    ...rest,
+    ...place,
+    timeLeftMinutes: minutes
       ? minutesFor(
-          left.map((episode) => ({ episode, season: item.season })),
-          runtimes,
+          place.unwatchedEpisodes.map((episode) => ({
+            episode,
+            season: place.season,
+          })),
+          minutes,
           null,
         )
       : null,
-    toGo: left.length,
-    unwatchedEpisodes: left,
   };
 }

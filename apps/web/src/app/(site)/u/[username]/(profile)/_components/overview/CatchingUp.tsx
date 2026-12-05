@@ -13,6 +13,7 @@ import cn from '@/lib/cn';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
+import { upNextProofFor } from '../../_lib/upNextProof';
 import EmptyState from '../blocks/EmptyState';
 import LaneGhost, { GhostRows, ShowAllGhost } from '../blocks/LaneGhost';
 import { LANE_CAPS } from '../blocks/laneCaps';
@@ -53,6 +54,7 @@ export default async function CatchingUp({
   const rows = overview.catchingUp.map((item) => ({
     item,
     nextUp: nextUpLabel(item, overview.upNext),
+    proof: upNextProofFor(item, overview.upNext),
   }));
   return <CatchingUpLane empty={empty} rows={rows} />;
 }

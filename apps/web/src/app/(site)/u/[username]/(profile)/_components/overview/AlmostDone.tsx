@@ -5,7 +5,7 @@ import { libraryPath } from '@/lib/routing/profilePath';
 import { loadOverview } from '../../_data/overview';
 import type { Profile } from '../../_data/profile';
 import { isDayZero } from '../../_lib/dayZero';
-import { seasonRuntimesOf } from '../../_lib/seasonRuntimes';
+import { upNextProofFor } from '../../_lib/upNextProof';
 import EmptyState from '../blocks/EmptyState';
 import HeadLink from '../blocks/HeadLink';
 import LaneGhost, {
@@ -58,7 +58,7 @@ export default async function AlmostDone({
   );
   const rows = items.map((item) => ({
     item,
-    seasonRuntimes: seasonRuntimesOf(item, overview.upNext),
+    proof: upNextProofFor(item, overview.upNext),
   }));
   return <AlmostDoneLane empty={empty} link={link} rows={rows} />;
 }

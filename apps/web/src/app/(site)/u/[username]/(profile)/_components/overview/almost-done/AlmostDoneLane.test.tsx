@@ -32,7 +32,15 @@ const item = (seriesId: number, title: string): AlmostDoneItem => ({
 });
 
 const ROWS = [
-  { item: item(1, 'Andor'), seasonRuntimes: [40, 40, 40, 40, 50, 45] },
+  {
+    item: item(1, 'Andor'),
+    // its Up next item: season 1 all out, its six aired, their minutes
+    proof: {
+      allOutSeasons: [1],
+      season: { airedCount: 6, episodeCount: 6, seasonNumber: 1 },
+      seasonRuntimes: [40, 40, 40, 40, 50, 45],
+    },
+  },
   { item: item(2, 'Severance') },
 ];
 

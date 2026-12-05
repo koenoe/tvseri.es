@@ -34,8 +34,8 @@ const ITEM: CatchingUpItem = {
   waiting: 84,
 };
 
-/** The lane's items, one identity across renders as the lane keeps them */
-const ITEMS = [ITEM];
+/** The lane's rows, one identity across renders as the lane keeps them */
+const ROWS = [{ item: ITEM }];
 
 const marks = (from: number, to: number) => ({
   kind: 'mark' as const,
@@ -49,7 +49,7 @@ const marks = (from: number, to: number) => ({
 
 function setup() {
   const { result } = renderHook(
-    () => ({ live: useLiveCatchingUp(ITEMS)[0], store: useMarkingStoreApi() }),
+    () => ({ live: useLiveCatchingUp(ROWS)[0], store: useMarkingStoreApi() }),
     { wrapper },
   );
   act(() => {

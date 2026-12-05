@@ -8,7 +8,7 @@ import {
 } from '@tvseri.es/utils';
 
 import { parseCode, placementOf, progressOf } from './progress';
-import { withServerSeason } from './serverSeason';
+import { type ServerSeason, withServerSeason } from './serverSeason';
 import type { SeriesBase } from './types';
 
 /** "Last watched" by the one rule (`lastWatchOf`): the newest dated regular watch */
@@ -25,9 +25,20 @@ export function lastWatched(view: SeriesBase) {
   };
 }
 
-/** What the item proves of its season: it aired up to the counts it sent */
-const withItemSeason = (view: SeriesBase, item: UpNextItem) =>
-  withServerSeason(view, {
+/**
+ * What a show's Up next item proves for the overview's other lanes
+ * (Catching up, Almost done), which list only shows Up next lists too: the
+ * seasons all out, its season's counts and that season's minutes
+ */
+export type UpNextProof = Readonly<{
+  allOutSeasons: ReadonlyArray<number>;
+  season: ServerSeason;
+  seasonRuntimes?: ReadonlyArray<number>;
+}>;
+
+export const upNextProofOf = (item: UpNextItem): UpNextProof => ({
+  allOutSeasons: item.allOutSeasons ?? [],
+  season: {
     // done and to watch are the season's aired episodes; an older answer
     // without `seasonDone` proves its own episode at least
     airedCount: Math.max(
@@ -37,7 +48,15 @@ const withItemSeason = (view: SeriesBase, item: UpNextItem) =>
     episodeCount: item.seasonTotal,
     firstEpisodeNumber: item.firstEpisodeNumber,
     seasonNumber: item.season,
-  });
+  },
+  ...(item.seasonRuntimes && { seasonRuntimes: item.seasonRuntimes }),
+});
+
+/** The view with the season the item proves raised to its counts */
+export const withProvenSeason = (
+  view: SeriesBase,
+  proof: UpNextProof | undefined,
+): SeriesBase => (proof ? withServerSeason(view, proof.season) : view);
 
 const PLACE_KEYS = [
   'code',
@@ -74,7 +93,7 @@ const says = (
  * watched (`lastWatchOf`). So a mark anywhere in the tab (the eye, the
  * Remote, the show page) moves it on, an unmark or an Undo moves it back,
  * and a mark elsewhere in the season recounts it. The season's aired count
- * is at least what the item proves (`withItemSeason`), so a seed that agrees
+ * is at least what the item proves (`upNextProofOf`), so a seed that agrees
  * returns the item itself and a warm-up never redraws it. `null` when the
  * show leaves Up next, as it does on the next load.
  */
@@ -86,7 +105,7 @@ export function liveUpNext(
   if (!view || view.unavailable) {
     return item;
   }
-  const seen = withItemSeason(view, item);
+  const seen = withProvenSeason(view, upNextProofOf(item));
   if (!placementOf(seen)?.inProgress) {
     return null;
   }

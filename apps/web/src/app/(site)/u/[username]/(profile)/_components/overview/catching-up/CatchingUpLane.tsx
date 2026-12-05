@@ -5,6 +5,7 @@ import { type ReactNode, useMemo } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
 import { useSetAsideShows } from '@/lib/marking/hooks';
+import type { UpNextProof } from '@/lib/marking/upNext';
 
 import CappedRows from '../../blocks/CappedRows';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -13,10 +14,11 @@ import useSettledEmpty from '../../blocks/useSettledEmpty';
 import CatchingUpRow from '../lane-rows/CatchingUpRow';
 import useLiveCatchingUp from './useLiveCatchingUp';
 
-/** A show waiting, with Next up's label as the server has it */
+/** A show waiting, with Next up's label as the server has it and what its Up next item proves */
 type CatchingUpRowView = Readonly<{
   item: CatchingUpItem;
   nextUp: string;
+  proof?: UpNextProof;
 }>;
 
 /**
@@ -31,7 +33,7 @@ export default function CatchingUpLane({
   rows,
 }: Readonly<{ empty: ReactNode; rows: ReadonlyArray<CatchingUpRowView> }>) {
   const items = useMemo(() => rows.map((row) => row.item), [rows]);
-  const live = useLiveCatchingUp(items);
+  const live = useLiveCatchingUp(rows);
   const setAside = useSetAsideShows(items);
   const left = rows.flatMap((row, index) => {
     const now = live[index];

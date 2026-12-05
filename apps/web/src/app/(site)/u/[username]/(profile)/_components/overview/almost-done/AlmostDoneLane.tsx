@@ -5,6 +5,7 @@ import { type ReactNode, useMemo } from 'react';
 
 import SwapIn from '@/components/motion/SwapIn';
 import { useSeriesViews, useSetAsideShows } from '@/lib/marking/hooks';
+import type { UpNextProof } from '@/lib/marking/upNext';
 
 import CappedRows from '../../blocks/CappedRows';
 import Lane, { LANE_BODY } from '../../blocks/Lane';
@@ -13,10 +14,10 @@ import useSettledEmpty from '../../blocks/useSettledEmpty';
 import AlmostDoneRow from './AlmostDoneRow';
 import { liveAlmostDone } from './live';
 
-/** A season near its end, with its minutes per episode when Up next has them */
+/** A season near its end, with what the show's Up next item proves */
 export type AlmostDoneRowView = Readonly<{
   item: AlmostDoneItem;
-  seasonRuntimes?: ReadonlyArray<number>;
+  proof?: UpNextProof;
 }>;
 
 /**
@@ -42,7 +43,7 @@ export default function AlmostDoneLane({
   const live = useMemo(
     () =>
       rows.map((row, index) =>
-        liveAlmostDone(row.item, views[index], row.seasonRuntimes),
+        liveAlmostDone(row.item, views[index], row.proof),
       ),
     [rows, views],
   );

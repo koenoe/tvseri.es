@@ -2,6 +2,7 @@ import type { CatchingUpItem } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
 
 import type { SeriesBase } from '@/lib/marking/types';
+import type { UpNextProof } from '@/lib/marking/upNext';
 import { liveCatchingUp, needsFreshRun } from './live';
 import { runPlan } from './runway';
 
@@ -51,17 +52,60 @@ const view = (
   ),
 });
 
+/** A row of four waiting: season 1 has ten, E01 to E06 seen */
+const SHORT = item({ episodes: codes(1, 7, 4), waiting: 4 });
+const TEN: SeriesBase['seasons'] = [
+  { airedEpisodeCount: 10, episodeCount: 10, seasonNumber: 1 },
+];
+
+/** The show's Up next item on season 1 (all out), without its minutes */
+const proofOf = (aired: number, over: Partial<UpNextProof> = {}) => ({
+  allOutSeasons: [1],
+  season: { airedCount: aired, episodeCount: aired, seasonNumber: 1 },
+  ...over,
+});
+
 describe('liveCatchingUp', () => {
-  it('is the server item while the store has none of its episodes marked', () => {
+  it('is the server item while the store agrees with it', () => {
     const server = item();
-    expect(liveCatchingUp(server, undefined)).toBe(server);
-    expect(liveCatchingUp(server, view([]))).toBe(server);
-    // a mark past the run alone changes nothing here
-    expect(liveCatchingUp(server, view(['S01E40']))).toBe(server);
+    expect(liveCatchingUp(server, undefined, undefined)).toBe(server);
+    expect(liveCatchingUp(server, view([]), undefined)).toBe(server);
+  });
+
+  it('is the server item on a seed a day behind on the season', () => {
+    const behind = view(
+      [],
+      [],
+      [{ airedEpisodeCount: 89, episodeCount: 89, seasonNumber: 1 }],
+    );
+    const server = item();
+    expect(liveCatchingUp(server, behind, proofOf(90))).toBe(server);
+    // the codes sent prove their own episodes
+    const short = view(
+      [],
+      [],
+      [{ airedEpisodeCount: 9, episodeCount: 9, seasonNumber: 1 }],
+    );
+    expect(liveCatchingUp(SHORT, short, undefined)).toBe(SHORT);
+  });
+
+  it('counts a mark past the run, its time then not known', () => {
+    expect(liveCatchingUp(item(), view(['S01E40']), undefined)).toMatchObject({
+      episodes: codes(1, 7, 8),
+      runtimeMinutes: null,
+      waiting: 83,
+    });
+  });
+
+  it('sums the time again from Up next’s minutes when it has every one', () => {
+    const proof = proofOf(90, { seasonRuntimes: Array(90).fill(44) });
+    expect(
+      liveCatchingUp(item(), view(['S01E40']), proof)?.runtimeMinutes,
+    ).toBe(83 * 44);
   });
 
   it('moves the run on past the marked episodes: count, time and Next up follow', () => {
-    const live = liveCatchingUp(item(), view(codes(1, 7, 4)));
+    const live = liveCatchingUp(item(), view(codes(1, 7, 4)), undefined);
     expect(live).toMatchObject({
       // the four codes left, then the store's next open ones (no runtime sent)
       episodeRuntimes: [44, 44, 44, 44, 0, 0, 0, 0],
@@ -81,7 +125,7 @@ describe('liveCatchingUp', () => {
       'E10',
     ]);
     expect(before.more.wide).toBe(80);
-    const live = liveCatchingUp(item(), view(codes(1, 7, 4)));
+    const live = liveCatchingUp(item(), view(codes(1, 7, 4)), undefined);
     const after = runPlan(live ?? item());
     expect(after.chips.map((chip) => chip.label)).toEqual([
       'E11',
@@ -96,6 +140,7 @@ describe('liveCatchingUp', () => {
     const live = liveCatchingUp(
       item({ episodeRuntimes: [40, 60, 44, 44, 44, 44, 44, 44] }),
       view(['S01E07'], ['S01E08']),
+      undefined,
     );
     expect(live).toMatchObject({
       episodes: codes(1, 9, 8),
@@ -108,6 +153,7 @@ describe('liveCatchingUp', () => {
     const live = liveCatchingUp(
       item({ episodeRuntimes: [0, 44, 44, 44, 44, 44, 44, 44] }),
       view(['S01E07']),
+      undefined,
     );
     expect(live?.runtimeMinutes).toBeNull();
   });
@@ -129,6 +175,7 @@ describe('liveCatchingUp', () => {
         ],
         codes(1, 1, 8),
       ),
+      undefined,
     );
     expect(live?.nextUp).toBe('S02E01');
     const plan = runPlan(live ?? server);
@@ -137,7 +184,7 @@ describe('liveCatchingUp', () => {
   });
 
   it('goes on from the store once every code sent is marked, never a run of none', () => {
-    const live = liveCatchingUp(item(), view(codes(1, 7, 8)));
+    const live = liveCatchingUp(item(), view(codes(1, 7, 8)), undefined);
     expect(live).toMatchObject({
       episodes: codes(1, 15, 8),
       nextUp: 'S01E15',
@@ -153,7 +200,7 @@ describe('liveCatchingUp', () => {
     ]);
     expect(plan.more).toMatchObject({ season: 1, wide: 72 });
     // a mark past the codes sent counts too; its runtime isn't known
-    const past = liveCatchingUp(item(), view(codes(1, 7, 9)));
+    const past = liveCatchingUp(item(), view(codes(1, 7, 9)), undefined);
     expect(past).toMatchObject({
       nextUp: 'S01E16',
       runtimeMinutes: null,
@@ -169,7 +216,7 @@ describe('liveCatchingUp', () => {
       runtimeMinutes: 76 * 44,
       waiting: 76,
     });
-    const live = liveCatchingUp(fresh, view([]));
+    const live = liveCatchingUp(fresh, view([]), undefined);
     expect(live).toMatchObject({
       episodes: codes(1, 7, 8),
       nextUp: 'S01E07',
@@ -177,34 +224,48 @@ describe('liveCatchingUp', () => {
       runtimeMinutes: null,
       waiting: 84,
     });
-    expect(needsFreshRun(fresh, view([]))).toBe(true);
+    expect(needsFreshRun(fresh, view([]), undefined)).toBe(true);
   });
 
-  it('leaves Catching up once every waiting episode is marked', () => {
-    const server = item({ episodes: codes(1, 7, 4), waiting: 4 });
-    expect(liveCatchingUp(server, view(codes(1, 7, 4)))).toBeNull();
+  it('leaves Catching up once fewer than three are waiting', () => {
+    expect(
+      liveCatchingUp(SHORT, view(codes(1, 7, 2), [], TEN), undefined),
+    ).toBeNull();
+    expect(
+      liveCatchingUp(SHORT, view(codes(1, 7, 4), [], TEN), undefined),
+    ).toBeNull();
+  });
+
+  it('leaves for Almost done once its all-out season is one or two from the end', () => {
+    const almost = view(['S01E07', 'S01E08'], [], TEN);
+    expect(liveCatchingUp(SHORT, almost, proofOf(10))).toBeNull();
   });
 });
 
 describe('needsFreshRun', () => {
   it('not while the server item is untouched', () => {
-    expect(needsFreshRun(item(), view([]))).toBe(false);
-    expect(needsFreshRun(item(), undefined)).toBe(false);
+    expect(needsFreshRun(item(), view([]), undefined)).toBe(false);
+    expect(needsFreshRun(item(), undefined, undefined)).toBe(false);
   });
 
   it('not while some code sent is left (the store carries the run on)', () => {
-    expect(needsFreshRun(item(), view(codes(1, 7, 4)))).toBe(false);
-    expect(needsFreshRun(item(), view(codes(1, 7, 7)))).toBe(false);
+    expect(needsFreshRun(item(), view(codes(1, 7, 4)), undefined)).toBe(false);
+    expect(needsFreshRun(item(), view(codes(1, 7, 7)), undefined)).toBe(false);
   });
 
   it('once the marks use up every code the API sent', () => {
-    expect(needsFreshRun(item(), view(codes(1, 7, 8)))).toBe(true);
+    expect(needsFreshRun(item(), view(codes(1, 7, 8)), undefined)).toBe(true);
   });
 
   it('once the show leaves Catching up (too few waiting, or none)', () => {
-    const short = item({ episodes: codes(1, 7, 4), waiting: 4 });
-    expect(needsFreshRun(short, view(['S01E07']))).toBe(false);
-    expect(needsFreshRun(short, view(codes(1, 7, 2)))).toBe(true);
-    expect(needsFreshRun(short, view(codes(1, 7, 4)))).toBe(true);
+    expect(needsFreshRun(SHORT, view(['S01E07'], [], TEN), undefined)).toBe(
+      false,
+    );
+    expect(needsFreshRun(SHORT, view(codes(1, 7, 2), [], TEN), undefined)).toBe(
+      true,
+    );
+    expect(needsFreshRun(SHORT, view(codes(1, 7, 4), [], TEN), undefined)).toBe(
+      true,
+    );
   });
 });

@@ -1,11 +1,20 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { BASE } from './base.ts';
 import type { Context } from './context.ts';
+import {
+  FAILURES_NAME_ENV,
+  failuresDir,
+  runFolderName,
+} from './e2eFailures.ts';
 import { duration } from './format.ts';
 import { type OnChild, runCommand, withHeavySlot } from './heavy.ts';
 
 type Step = Readonly<{
   argv: readonly string[];
   env?: NodeJS.ProcessEnv;
+  /** an `agents:e2e` run: the summary names where its failures were kept */
+  keepsFailures?: boolean;
   name: string;
 }>;
 
@@ -63,7 +72,14 @@ const GATE_TEST: Step = { ...TEST, env: { VITEST_MAX_WORKERS: '4' } };
 export const gatePhases = (): readonly Phase[] => [
   // No build beside the tests here, so they share the first phase
   [LINT, CHECK_TYPES, KNIP, GATE_TEST],
-  [{ argv: ['pnpm', 'agents:e2e'], env: CLASSIC_SCROLLBARS, name: 'e2e' }],
+  [
+    {
+      argv: ['pnpm', 'agents:e2e'],
+      env: CLASSIC_SCROLLBARS,
+      keepsFailures: true,
+      name: 'e2e',
+    },
+  ],
   [
     {
       argv: [
@@ -75,6 +91,7 @@ export const gatePhases = (): readonly Phase[] => [
         'e2e/placeholders-',
       ],
       env: { ...CLASSIC_SCROLLBARS, E2E_SLOW: '1' },
+      keepsFailures: true,
       name: 'e2e slow placeholders',
     },
   ],
@@ -143,19 +160,28 @@ const runStep = async (
   // step's log reads as one block.
   const chunks: Buffer[] = [];
   if (alone) process.stderr.write(header);
+  // Named here so the summary can point at the copy `agents:e2e` makes
+  const kept = step.keepsFailures
+    ? runFolderName(new Date(), ctx.worktreeName, ctx.branch, step.name)
+    : undefined;
   const code = await runCommand(
     step.argv,
     ctx.worktree,
-    { ...slotEnv, ...step.env },
+    { ...slotEnv, ...step.env, ...(kept && { [FAILURES_NAME_ENV]: kept }) },
     true,
     onChild,
     alone ? undefined : (chunk) => chunks.push(chunk),
   );
   if (!alone) process.stderr.write(`${header}${Buffer.concat(chunks)}`);
   const took = duration((Date.now() - started) / 1000);
+  const keptPath = kept && join(failuresDir(ctx.shared), kept);
+  const traces =
+    code !== 0 && keptPath && existsSync(keptPath)
+      ? `, failures kept in ${keptPath}`
+      : '';
   return {
     code,
-    line: `${code === 0 ? 'ok  ' : 'FAIL'} ${step.name} (${took})`,
+    line: `${code === 0 ? 'ok  ' : 'FAIL'} ${step.name} (${took}${traces})`,
   };
 };
 

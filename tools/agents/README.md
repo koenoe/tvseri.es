@@ -10,6 +10,7 @@ logs/                 server logs, <worktree>--<name>[--role].log
 heavy/config.json     {"slots": 2, "maxWaitMinutes": 60}
 heavy/queue/          waiting heavy jobs (FIFO by file name)
 heavy/slots/          held slots
+e2e-failures/         the test-results of the last 20 e2e runs that failed, <UTC time>-<worktree>-<branch>[-<gate step>]
 ```
 
 ## Servers
@@ -69,6 +70,8 @@ pnpm agents:e2e -- e2e/show.spec.ts   # extra args go to Playwright
 ```
 
 It claims a port block like `serve` and passes `E2E_PORT`, `STUB_API_PORT` (+1000) and `STUB_AUTH_PORT` (+1100), so no run reuses another worktree's servers (`reuseExistingServer` is on locally). The claim lasts as long as the run.
+
+A run that fails copies `apps/web/test-results` (traces, screenshots and error context of the failed tests: the config retains them on failure only) to `.tvseries-agents/e2e-failures/<UTC time>-<worktree>-<branch>/` and prints the path, so the next run, which clears `test-results`, can't take a flake's only trace with it. Only the newest 20 runs are kept. `agents:gate` names each e2e pass's copy in its summary. Nothing is copied when no test left output (a build that failed first).
 
 ## Git safety
 

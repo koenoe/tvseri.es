@@ -67,6 +67,14 @@ describe('gatePhases', () => {
     expect(test?.env).toMatchObject({ VITEST_MAX_WORKERS: '4' });
   });
 
+  it('names where each e2e pass keeps its failures, and only those', () => {
+    expect(
+      steps()
+        .filter((s) => s.keepsFailures)
+        .map((s) => s.name),
+    ).toEqual(['e2e', 'e2e slow placeholders']);
+  });
+
   it('draws classic scrollbars in both e2e passes, as CI does', () => {
     for (const step of steps().filter((s) => s.name.startsWith('e2e'))) {
       expect(step.env).toMatchObject({ E2E_CLASSIC_SCROLLBARS: '1' });

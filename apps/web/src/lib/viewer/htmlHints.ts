@@ -42,7 +42,9 @@ import type { HintKey } from './hintStorage';
  *   under the progress bar. The hint decides the box for the whole load:
  *   what the page reads never resizes it.
  * - `data-stats-year="finished|current|future"` on a stats route, from the
- *   year in the path against the current year: a finished year has a Share row.
+ *   year in the path against the current year (the phone's sentence
+ *   placeholder), and `data-stats-share` when the year has its share card
+ *   (up to `cardYear`, `lastCardYear`): its Share is reserved.
  * - `data-home-week="none|1|2|3|4+"` on Home, for a signed-in viewer: how
  *   many tickets This week for you drew on their last visit here
  *   (`persistHomeHint`). Empty, its placeholder holds no space; on a phone
@@ -149,6 +151,7 @@ export const HINT_KEYS: HintKeys = {
  * Valibot would cost every document its weight.
  */
 export function applyHtmlHints({
+  cardYear,
   keys,
   newAccount,
   path,
@@ -170,6 +173,8 @@ export function applyHtmlHints({
   /** the display cookie's username (`readCookieUser`), null signed out */
   user: string | null;
   year: number;
+  /** the newest year with a share card (`lastCardYear`) */
+  cardYear: number;
 }>): void {
   try {
     for (const name of [
@@ -179,6 +184,7 @@ export function applyHtmlHints({
       'show-prompt',
       'show-circle',
       'stats-year',
+      'stats-share',
       'plex',
       'shelves',
     ]) {
@@ -191,6 +197,7 @@ export function applyHtmlHints({
         'data-stats-year',
         shown < year ? 'finished' : shown === year ? 'current' : 'future',
       );
+      shown <= cardYear && root.setAttribute('data-stats-share', '');
     }
     // a stored hint of this version for this viewer ('' signed out), or null
     const read = ([name, v]: HintKey, owner: string) => {

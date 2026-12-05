@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { StatsShowRow } from '@tvseri.es/schemas';
+import { getStatsClock } from '@/lib/stats/clock';
 import { getStatsPageYears } from '@/lib/stats/getYears';
 import {
   getDaily,
@@ -72,10 +73,10 @@ async function otherShowCounts(
 }
 
 /**
- * A finished year's card for `username`: `not-found` for an unknown user,
- * a param that isn't the user's exact username (`exactUser`), or a year
- * without episodes (no stats page, no card). The caller checks that the
- * year is over.
+ * A year's card for `username`: `not-found` for an unknown user, a param
+ * that isn't the user's exact username (`exactUser`), or a year without
+ * episodes (no stats page, no card). The caller checks that the year has
+ * its card yet (`cardYearMessage`); the year in progress says "so far".
  */
 export async function getCardData(
   username: string,
@@ -89,12 +90,13 @@ export async function getCardData(
   if (user === null) {
     return { status: 'not-found', userId: null };
   }
-  const [summary, weekly, daily, shows, others] = await Promise.all([
+  const [summary, weekly, daily, shows, others, clock] = await Promise.all([
     getSummary(user.id, year),
     getWeekly(user.id, year),
     getDaily(user.id, year),
     getShows(user.id, year),
     otherShowCounts(user.id, year),
+    getStatsClock(year),
   ]);
   if (
     isUnavailable(summary) ||
@@ -117,6 +119,7 @@ export async function getCardData(
     model: buildCardModel({
       otherShowCounts: others,
       shows: shows.shows,
+      state: clock.state,
       streak: daily.longestStreak,
       summary,
       username: user.username,

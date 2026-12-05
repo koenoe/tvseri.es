@@ -66,8 +66,8 @@ const isCardQuery = (query: URLSearchParams) => {
 
 /**
  * Reads the year and the query. A year without a Stats page is a 404, by
- * the page's own rule (`parseStatsYear`); whether it's finished is checked
- * against the clock afterwards (`cardYearMessage`).
+ * the page's own rule (`parseStatsYear`); whether it has a card yet is
+ * checked against the clock afterwards (`cardYearMessage`).
  */
 export function parseCardRequest(
   yearParam: string,
@@ -88,12 +88,20 @@ export function parseCardRequest(
   return { ok: true, request: { format, theme, year } };
 }
 
-/** Why a year has no card yet ("No card for 2026 so far"); null when it has */
-export function cardYearMessage(year: number, state: YearState): string | null {
-  if (state === 'finished') {
+/**
+ * Why a year has no card yet ("No card for 2026 before December"); null
+ * when it has one (`hasShareCard`, read as the clock's `shareCard`)
+ */
+export function cardYearMessage(
+  year: number,
+  clock: Readonly<{ state: YearState; shareCard: boolean }>,
+): string | null {
+  if (clock.shareCard) {
     return null;
   }
-  return state === 'current' ? `No card for ${year} so far` : 'Not found';
+  return clock.state === 'current'
+    ? `No card for ${year} before December`
+    : 'Not found';
 }
 
 export function cardPath(

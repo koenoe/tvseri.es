@@ -3,8 +3,8 @@ import 'server-only';
 import { getStatsClock } from '@/lib/stats/clock';
 import { getStatsPageYears } from '@/lib/stats/getYears';
 import { getWeekly, isUnavailable, type Loaded } from '@/lib/stats/loaders';
+import { yearLabel } from '@/lib/stats/statsYear';
 import { WEEKS } from '@/lib/stats/weeks';
-import { yearLabel } from './model';
 
 export type YearRow = Readonly<{
   year: number;

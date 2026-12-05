@@ -4,6 +4,7 @@ import type {
   StatsSummary,
 } from '@tvseri.es/schemas';
 import { formatGrouped } from '@tvseri.es/utils';
+import type { YearState } from '@/lib/stats/statsYear';
 import { WEEKS } from '@/lib/stats/weeks';
 import { joinAnd } from '@/lib/text/fitNames';
 import { streakBracket } from '../_components/header/model';
@@ -39,7 +40,10 @@ export type CardStreak = Readonly<{
 export type CardModel = Readonly<{
   username: string;
   year: number;
-  /** "Fewer hours," / "more series."; null without a year to compare with */
+  /**
+   * "Fewer hours," / "more series."; "The year so far." for the year in
+   * progress (its card from December); null without a year to compare with
+   */
   headline: readonly [string, string] | null;
   runtime: string;
   episodes: string;
@@ -149,6 +153,8 @@ export const mostShowsYet = (current: number, others: ReadonlyArray<number>) =>
 type ModelInput = Readonly<{
   username: string;
   year: number;
+  /** A finished year, or the year in progress (its card from December) */
+  state: YearState;
   summary: StatsSummary;
   /** Episodes per visual week (53) */
   weeks: ReadonlyArray<number>;
@@ -158,7 +164,10 @@ type ModelInput = Readonly<{
   otherShowCounts: ReadonlyArray<number>;
 }>;
 
-/** The card of a finished year */
+/** The year in progress compares with nothing: it says so instead */
+const SO_FAR: readonly [string, string] = ['The year so far.', ''];
+
+/** The card of a finished year, or of the year in progress from December */
 export function buildCardModel(input: ModelInput): CardModel {
   const { current } = input.summary;
   const top = wallShows(input.shows);
@@ -167,7 +176,10 @@ export function buildCardModel(input: ModelInput): CardModel {
   return {
     episodes: formatGrouped(current.episodeCount),
     episodesLabel: current.episodeCount === 1 ? 'episode' : 'episodes',
-    headline: headlineLines(headline(input.summary, 'finished')),
+    headline:
+      input.state === 'current'
+        ? SO_FAR
+        : headlineLines(headline(input.summary, input.state)),
     runtime: formatStatsRuntime(current.totalRuntime),
     shows: formatGrouped(current.seriesCount),
     showsLabel: mostShowsYet(current.seriesCount, input.otherShowCounts)

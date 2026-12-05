@@ -12,7 +12,8 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
     - `data-home-week`: how many tickets Home's This week for you drew on the viewer's last visit here (`none`, `1`, `2`, `3`, `4+`): nothing held when empty, and on a phone that many ticket placeholders;
     - `data-show-prompt`: whether the "Seen it before?" prompt applies;
     - `data-show-circle`: on a series page, whether this browser's circle hint has the series, so Your circle's line is reserved;
-    - `data-stats-year`: whether the year is finished, so it has a Share row;
+    - `data-stats-year`: whether the year is finished, current or future (the phone's sentence placeholder);
+    - `data-stats-share`: whether the year has its share card (finished, or the year in progress from December, `lastCardYear`), so its Share is reserved;
     - `data-plex`: the Plex settings card's last known shape;
     - `data-shelves`: on a Library, whether the viewer's own nav drew Stopped and which filter chips their Watching drew on their last visit here, so its ghost draws them (only the owner's ghost reads it);
   - `applyRegionHint` (`lib/region/regionHint.ts`): Discover's "Streaming in …" line;

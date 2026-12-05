@@ -34,13 +34,13 @@ export default async function StatsBody({
       </div>
     );
   }
-  const [{ state }, summary] = await Promise.all([
+  const [{ shareCard, state }, summary] = await Promise.all([
     getStatsClock(year),
     getSummary(user.id, year),
   ]);
   const isEmpty = !isUnavailable(summary) && summary.current.episodeCount === 0;
   const props: SectionProps = {
-    shareable: state === 'finished' && !isEmpty,
+    shareable: shareCard && !isEmpty,
     state,
     user,
     year,

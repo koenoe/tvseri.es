@@ -156,6 +156,7 @@ describe('buildCardModel', () => {
     const model = buildCardModel({
       otherShowCounts: [69, 34],
       shows,
+      state: 'finished',
       streak: { days: 42, from: '2025-01-04', to: '2025-02-14' },
       summary: SUMMARY,
       username: 'nina',
@@ -185,6 +186,7 @@ describe('buildCardModel', () => {
     const model = buildCardModel({
       otherShowCounts: [],
       shows: shows.slice(0, 2),
+      state: 'finished',
       streak: null,
       summary: { ...SUMMARY, previous: { ...metrics(0, 0), episodeCount: 0 } },
       username: 'nina',
@@ -195,6 +197,26 @@ describe('buildCardModel', () => {
     expect(model.top).toEqual([]);
     expect(model.topHours).toBeNull();
     expect(model.showsLabel).toBe('series');
+  });
+
+  // From December the year in progress has a card: eleven months against
+  // last year's twelve is no fair comparison, and the card must not read
+  // as a finished year
+  it('says "so far" instead of comparing a year in progress', () => {
+    const model = buildCardModel({
+      otherShowCounts: [69],
+      shows,
+      state: 'current',
+      streak: null,
+      summary: SUMMARY,
+      username: 'nina',
+      weeks: weeksWith({ 0: 8 }),
+      year: 2026,
+    });
+    expect(model.headline).toEqual(['The year so far.', '']);
+    expect(cardDescription(model)).toMatch(
+      /^nina’s 2026 on tvseri\.es\. The year so far\. A wall/,
+    );
   });
 });
 
@@ -210,6 +232,7 @@ describe('cardDescription', () => {
       show(6, 'The Morning Show', 600),
       show(7, 'MobLand', 540),
     ],
+    state: 'finished',
     streak: { days: 42, from: '2025-01-04', to: '2025-02-14' },
     summary: SUMMARY,
     username: 'nina',

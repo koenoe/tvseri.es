@@ -14,6 +14,7 @@ import {
   readRegionHint,
 } from '@/lib/region/regionHint';
 import { regionLine } from '@/lib/region/regionLine';
+import { lastCardYear } from '@/lib/stats/statsYear';
 
 import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
 
@@ -55,4 +56,4 @@ const json = JSON.stringify;
  * first, in their own `try`, so a failing hint can't leave signed-in space
  * hidden. The size is pinned in `viewerHintsScript.test.ts`.
  */
-export const viewerHintsScript = `(function(){var d=document,r=d.documentElement,n=navigator,l=location,s=null,k=${readCookieUser},u=k(d.cookie,${json(USER_DISPLAY_COOKIE_NAME)}),b=function(c){var t=new CSSStyleSheet;t.replaceSync(c);d.adoptedStyleSheets=[...d.adoptedStyleSheets,t];return t},a=function(c){b(":root{"+c+"}")};try{u&&b(${json(SIGNED_IN_RULE)});(${applyOwnerVisitor})(l.pathname,u,b,${json(VISITOR_RULE)},${json(OWNER_VISITOR_SHEET)},window)}catch(e){}try{s=localStorage}catch(e){}(${applyHtmlHints})({root:r,path:l.pathname,user:u,storage:s,year:new Date().getUTCFullYear(),keys:${json(HINT_KEYS)},viewerKeys:${json(VIEWER_HINT_KEYS)},newAccount:!!k(d.cookie,${json(WELCOME_COOKIE_NAME)})});l.pathname==="/discover"&&(${applyRegionHint})(r,a,s,u,Date.now(),n.language||"",${json(REGION_HINT_KEY)},${REGION_HINT_VERSION},${REGION_HINT_MAX_AGE_MS},${readRegionHint},${regionLine});n.hardwareConcurrency<=4&&!/^Apple/.test(n.vendor)&&r.setAttribute("data-flat-glass","");try{u&&a("--viewer-handle:"+JSON.stringify(u))}catch(e){}})();`;
+export const viewerHintsScript = `(function(){var d=document,r=d.documentElement,n=navigator,l=location,s=null,k=${readCookieUser},u=k(d.cookie,${json(USER_DISPLAY_COOKIE_NAME)}),b=function(c){var t=new CSSStyleSheet;t.replaceSync(c);d.adoptedStyleSheets=[...d.adoptedStyleSheets,t];return t},a=function(c){b(":root{"+c+"}")};try{u&&b(${json(SIGNED_IN_RULE)});(${applyOwnerVisitor})(l.pathname,u,b,${json(VISITOR_RULE)},${json(OWNER_VISITOR_SHEET)},window)}catch(e){}try{s=localStorage}catch(e){}(${applyHtmlHints})({root:r,path:l.pathname,user:u,storage:s,year:new Date().getUTCFullYear(),cardYear:(${lastCardYear})(new Date()),keys:${json(HINT_KEYS)},viewerKeys:${json(VIEWER_HINT_KEYS)},newAccount:!!k(d.cookie,${json(WELCOME_COOKIE_NAME)})});l.pathname==="/discover"&&(${applyRegionHint})(r,a,s,u,Date.now(),n.language||"",${json(REGION_HINT_KEY)},${REGION_HINT_VERSION},${REGION_HINT_MAX_AGE_MS},${readRegionHint},${regionLine});n.hardwareConcurrency<=4&&!/^Apple/.test(n.vendor)&&r.setAttribute("data-flat-glass","");try{u&&a("--viewer-handle:"+JSON.stringify(u))}catch(e){}})();`;

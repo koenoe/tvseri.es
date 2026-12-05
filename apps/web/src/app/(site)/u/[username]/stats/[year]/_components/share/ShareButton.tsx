@@ -7,6 +7,7 @@ import { shareGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
 import type { StatsUser } from '@/lib/stats/loaders';
+import { type YearState, yearLabel } from '@/lib/stats/statsYear';
 import ShareTrigger from './ShareTrigger';
 import { getShareCard } from './shareInfo';
 
@@ -26,16 +27,18 @@ const PILL = buttonStyles({
 });
 
 /**
- * "Share" (finished years only), beside the year's title at every width: the
- * icon circle on a phone (so it fits beside the year at 360). One button: the
- * dialog opens on desktop, the sheet on a phone (`ShareTrigger`).
+ * "Share" (a year with its card: `hasShareCard`), beside the year's title
+ * at every width: the icon circle on a phone (so it fits beside the year at
+ * 360). One button: the dialog opens on desktop, the sheet on a phone
+ * (`ShareTrigger`).
  */
 export default async function ShareButton({
+  state,
   user,
   year,
-}: Readonly<{ user: StatsUser; year: number }>) {
-  const card = await getShareCard(user, year);
-  const label = `Share ${year}`;
+}: Readonly<{ state: YearState; user: StatsUser; year: number }>) {
+  const card = await getShareCard(user, year, yearLabel(year, state));
+  const label = `Share ${card.label}`;
   return (
     <ShareTrigger card={card} className={TRIGGER} label={label}>
       <span aria-hidden className={CIRCLE}>

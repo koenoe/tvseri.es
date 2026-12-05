@@ -59,7 +59,7 @@ export default function ShareSheet({
       <SheetHandle className="self-center" />
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-title-3" id={titleId}>
-          {card.username}’s {card.year}, as a card
+          {card.username}’s {card.label}, as a card
         </h2>
         <DialogCloseCircle iconSize={14} />
       </div>

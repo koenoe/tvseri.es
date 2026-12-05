@@ -76,7 +76,7 @@ export default function ShareDialog({
         <div className="flex flex-col gap-2 pr-12">
           <span className="text-overline text-white/60 uppercase">Share</span>
           <h2 className="text-title-3" id={titleId}>
-            {card.username}’s {card.year}, as a card
+            {card.username}’s {card.label}, as a card
           </h2>
         </div>
         <div className="absolute top-7 right-7">

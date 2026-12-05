@@ -18,8 +18,9 @@ import { renderCardImage } from '../_card/renderCard';
  * - 400: an unknown `format` or `theme`, any other query key, or a
  *   repeated key (a missing one is the default).
  * - 404: a param that isn't a user's exact username, an unknown user, a year
- *   without a page or episodes, or a year that isn't over ("No card for 2026
- *   so far"). Not cached: the year ends, the user marks.
+ *   without a page or episodes, or a year without its card yet (the year in
+ *   progress before December: "No card for 2026 before December"). Not
+ *   cached: December comes, the user marks.
  * - 503: the API didn't answer; never cached.
  */
 export async function GET(
@@ -35,7 +36,7 @@ export async function GET(
     return text(parsed.message, parsed.status);
   }
   const { format, theme, year } = parsed.request;
-  const notYet = cardYearMessage(year, (await getStatsClock(year)).state);
+  const notYet = cardYearMessage(year, await getStatsClock(year));
   if (notYet) {
     return text(notYet, 404);
   }

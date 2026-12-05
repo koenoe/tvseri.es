@@ -95,10 +95,19 @@ describe('parseCardRequest', () => {
 });
 
 describe('cardYearMessage', () => {
-  it('has a card only for a finished year', () => {
-    expect(cardYearMessage(2025, 'finished')).toBeNull();
-    expect(cardYearMessage(2026, 'current')).toBe('No card for 2026 so far');
-    expect(cardYearMessage(2027, 'future')).toBe('Not found');
+  it('has a card for a finished year and, from December, the current one', () => {
+    expect(
+      cardYearMessage(2025, { shareCard: true, state: 'finished' }),
+    ).toBeNull();
+    expect(
+      cardYearMessage(2026, { shareCard: true, state: 'current' }),
+    ).toBeNull();
+    expect(cardYearMessage(2026, { shareCard: false, state: 'current' })).toBe(
+      'No card for 2026 before December',
+    );
+    expect(cardYearMessage(2027, { shareCard: false, state: 'future' })).toBe(
+      'Not found',
+    );
   });
 });
 

@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pillRow, visiblePills, yearLabel } from './model';
-
-describe('yearLabel', () => {
-  it('says "so far" for the year in progress only', () => {
-    expect(yearLabel(2026, 'current')).toBe('2026 so far');
-    expect(yearLabel(2025, 'finished')).toBe('2025');
-  });
-});
+import { pillRow, visiblePills } from './model';
 
 describe('visiblePills', () => {
   const years = [2026, 2025, 2024, 2023, 2022];

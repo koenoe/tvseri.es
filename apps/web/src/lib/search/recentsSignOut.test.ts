@@ -27,6 +27,7 @@ const signOut = () => setCookie('__tvseries_user=; path=/; max-age=0');
 /** A new document: the pre-paint script, then the store reads storage */
 const newDocument = async () => {
   applyHtmlHints({
+    cardYear: 2025,
     keys: HINT_KEYS,
     newAccount: false,
     path: '/',

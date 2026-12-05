@@ -1,3 +1,4 @@
+import { hasShareCard } from '../src/lib/stats/statsYear';
 import { expectHydrated } from './helpers';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
@@ -190,8 +191,9 @@ test.describe('stats', () => {
 
   // Share opens the year's card: the phone's sheet (the desktop's dialog has
   // an overline the sheet has none of), and the card route draws it (its
-  // query and year rules are unit-tested); a year in progress has no Share
-  test('Share opens the year’s card; a year in progress has none', async ({
+  // query and year rules are unit-tested); a year in progress has Share only
+  // in December (`hasShareCard`, on the rig's real clock)
+  test('Share opens the year’s card; a year in progress has it in December', async ({
     page,
     request,
   }) => {
@@ -215,7 +217,14 @@ test.describe('stats', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: String(THIS_YEAR) }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Share / })).toHaveCount(0);
+    const sharesNow = hasShareCard(THIS_YEAR, new Date());
+    await expect(page.getByRole('button', { name: /^Share / })).toHaveCount(
+      sharesNow ? 1 : 0,
+    );
+    const current = await request.get(
+      `/u/lena/stats/${THIS_YEAR}/card?format=square&theme=dark`,
+    );
+    expect(current.status()).toBe(sharesNow ? 200 : 404);
   });
 
   // The user lookup unavailable once left a row failure ("The rest of the

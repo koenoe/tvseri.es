@@ -6,6 +6,9 @@ export type SectionProps = Readonly<{
   user: StatsUser;
   year: number;
   state: YearState;
-  /** A finished year with episodes: it has a share card */
+  /**
+   * A year with episodes and its share card (`hasShareCard`: finished, or
+   * the year in progress from December)
+   */
   shareable: boolean;
 }>;

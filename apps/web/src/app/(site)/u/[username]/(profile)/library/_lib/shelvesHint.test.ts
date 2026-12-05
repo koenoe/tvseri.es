@@ -18,6 +18,7 @@ afterEach(() => {
 const shelves = (path = '/u/kit/library/watchlist') => {
   const root = document.createElement('html');
   applyHtmlHints({
+    cardYear: 2025,
     keys: HINT_KEYS,
     newAccount: false,
     path,

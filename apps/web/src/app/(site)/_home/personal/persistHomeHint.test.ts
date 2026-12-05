@@ -20,6 +20,7 @@ afterEach(() => {
 const home = () => {
   const root = document.createElement('html');
   applyHtmlHints({
+    cardYear: 2025,
     keys: HINT_KEYS,
     newAccount: false,
     path: '/',

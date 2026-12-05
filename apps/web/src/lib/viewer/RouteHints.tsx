@@ -7,6 +7,7 @@ import { WELCOME_COOKIE_NAME } from '@/auth/cookies';
 import { readCookieUser, readDisplayUsername } from '@/auth/displayUsername';
 
 import { browserStorage } from '@/lib/browserStorage';
+import { lastCardYear } from '@/lib/stats/statsYear';
 
 import { applyHtmlHints, HINT_KEYS, VIEWER_HINT_KEYS } from './htmlHints';
 
@@ -27,6 +28,7 @@ export default function RouteHints() {
     }
     drawn.current = pathname;
     applyHtmlHints({
+      cardYear: lastCardYear(new Date()),
       keys: HINT_KEYS,
       newAccount: readCookieUser(document.cookie, WELCOME_COOKIE_NAME) !== null,
       path: pathname,

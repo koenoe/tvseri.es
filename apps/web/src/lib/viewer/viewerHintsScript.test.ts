@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 3,868 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 4,015 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -74,8 +74,10 @@ describe('the pre-paint script (inlined in every document)', () => {
     // about 830 (its line carries the English "the" rule; 26 keep it to
     // Discover, off every other first paint), the signed-in
     // rule and owner/visitor about 430, the wrapper (keys, storage, the
-    // stylesheet helpers, the header's handle and flat-glass flag) about 430.
-    expect(code.length).toBeLessThanOrEqual(3868);
+    // stylesheet helpers, the header's handle and flat-glass flag) about 430,
+    // Stats' Share placeholder 147 (`lastCardYear` embedded, its attribute
+    // and its clearing: December's year in progress has its card).
+    expect(code.length).toBeLessThanOrEqual(4015);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

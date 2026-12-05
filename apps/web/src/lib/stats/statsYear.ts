@@ -38,7 +38,7 @@ export const hasStatsPage = (
   lastYear: number = NEXT_YEAR,
 ): boolean => year >= FIRST_STATS_YEAR && year <= lastYear;
 
-/** A year in progress reads "2026 so far" and has no share card */
+/** A year in progress reads "2026 so far" (its card from December) */
 export type YearState = 'finished' | 'current' | 'future';
 
 export function yearState(year: number, now: Date): YearState {
@@ -48,3 +48,23 @@ export function yearState(year: number, now: Date): YearState {
   }
   return year === current ? 'current' : 'future';
 }
+
+/** "2026 so far" for the year in progress, else the year */
+export const yearLabel = (year: number, state: YearState) =>
+  state === 'current' ? `${year} so far` : String(year);
+
+/**
+ * The newest year with a share card: the year in progress from 1 December
+ * (UTC, as `yearState`), when members share their year, else the year
+ * before. Self-contained: the pre-paint script embeds its source
+ * (`applyHtmlHints`), so the Share placeholder follows the same rule.
+ */
+export function lastCardYear(now: Date): number {
+  const year = now.getUTCFullYear();
+  // 11: December
+  return now.getUTCMonth() === 11 ? year : year - 1;
+}
+
+/** Whether `year` has a share card (and Share): see `lastCardYear` */
+export const hasShareCard = (year: number, now: Date): boolean =>
+  year <= lastCardYear(now);

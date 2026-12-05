@@ -8,6 +8,8 @@ import { CARD_SIZES, type CardFormat } from '../../_card/cardRequest';
 export type ShareCard = Readonly<{
   username: string;
   year: number;
+  /** "2026 so far" for the year in progress (`yearLabel`), else "2025" */
+  label: string;
   swatch: string;
   description: string;
 }>;

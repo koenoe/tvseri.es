@@ -46,6 +46,8 @@ function run(
     /** `localStorage` itself threw (the script's `s=null`) */
     noStorage?: boolean;
     year?: number;
+    /** The newest year with a share card (`lastCardYear`) */
+    cardYear?: number;
   }> = {},
 ) {
   const attributes = new Map<string, string>();
@@ -80,6 +82,7 @@ function run(
           removeItem: (key: string) => void removed.push(key),
         };
   applyHtmlHints({
+    cardYear: options.cardYear ?? 2025,
     keys: HINT_KEYS,
     newAccount: options.newAccount ?? false,
     path,
@@ -308,12 +311,24 @@ describe('Plex card hint', () => {
 describe('stats year hint', () => {
   it('compares the path year with the current year, signed in or not', () => {
     expect(run('/u/lena/stats/2025', { cookie: '' }).attributes).toEqual({
+      'data-stats-share': '',
       'data-stats-year': 'finished',
     });
     expect(run('/u/lena/stats/2026').attributes).toEqual({
       'data-stats-year': 'current',
     });
     expect(run('/u/lena/stats/2027').attributes).toEqual({
+      'data-stats-year': 'future',
+    });
+  });
+
+  // From December the year in progress has its card, so Share is reserved
+  it('reserves Share for every year up to the newest with a card', () => {
+    expect(run('/u/lena/stats/2026', { cardYear: 2026 }).attributes).toEqual({
+      'data-stats-share': '',
+      'data-stats-year': 'current',
+    });
+    expect(run('/u/lena/stats/2027', { cardYear: 2026 }).attributes).toEqual({
       'data-stats-year': 'future',
     });
   });

@@ -14,6 +14,7 @@ import type { ShareCard } from './shareCard';
 export async function getShareCard(
   user: StatsUser,
   year: number,
+  label: string,
 ): Promise<ShareCard> {
   const data = await getCardData(user.username, year);
   const ready = data !== 'unavailable' && data.status === 'ready';
@@ -21,6 +22,7 @@ export async function getShareCard(
     description: ready
       ? cardDescription(data.model)
       : `${user.username}’s ${year} on tvseri.es.`,
+    label,
     swatch: cardColour(ready ? data.colour : null),
     username: user.username,
     year,

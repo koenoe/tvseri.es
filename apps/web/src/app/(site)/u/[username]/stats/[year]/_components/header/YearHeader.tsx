@@ -91,7 +91,9 @@ export default async function YearHeader({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-8">
           <h1 className="shrink-0 text-numeral-xl tabular-nums">{year}</h1>
-          {shareable ? <ShareButton user={user} year={year} /> : null}
+          {shareable ? (
+            <ShareButton state={state} user={user} year={year} />
+          ) : null}
         </div>
         <Sentence parts={sentence} />
       </div>
@@ -126,7 +128,7 @@ const BLOCK = `rounded-8 ${GHOST_FILL}`;
 
 const YEAR_GHOST = `h-full w-36 ${BLOCK}`;
 
-const SHARE_GHOST = `hidden size-10 rounded-full md:h-9 md:w-[97px] [html[data-stats-year=finished]_&]:block ${GHOST_FILL}`;
+const SHARE_GHOST = `hidden size-10 rounded-full md:h-9 md:w-[97px] [html[data-stats-share]_&]:block ${GHOST_FILL}`;
 
 const WEEK_GHOST = `h-1/3 flex-1 ${BLOCK}`;
 
@@ -142,8 +144,8 @@ export function YearHeaderSkeleton() {
       <div className="flex flex-col gap-3">
         <div className="flex h-[60px] items-center justify-between gap-8 md:h-[76px]">
           <div className={YEAR_GHOST} />
-          {/* A finished year's Share (`data-stats-year` on <html>, set
-              before the first paint): the circle, or the pill from md */}
+          {/* Share, for a year with its card (`data-stats-share` on <html>,
+              set before the first paint): the circle, or the pill from md */}
           <div className={SHARE_GHOST} />
         </div>
         {/* the sentence: two lines from md, four below (three for a current

@@ -9,7 +9,12 @@ import {
   VIEWPORTS,
   type ViewportName,
 } from './helpers/placeholders';
-import { signInAs, stubFault } from './helpers/session';
+import {
+  setShelvesHint,
+  signInAs,
+  stubApiAs,
+  stubFault,
+} from './helpers/session';
 import { answerTmdbImages, expect, test } from './helpers/test';
 
 // Shell mechanism: JavaScript off (`helpers/placeholders.ts`): the fallback depends on viewer hints a pre-paint script sets, so it is read raw.
@@ -223,6 +228,51 @@ for (const viewport of SIZES) {
         expectParity(measured, { maxShift: 0.02 });
       });
     }
+
+    // 5 Dec 2026: a refresh of Snoozed moved every shelf under it. The
+    // shelf on screen is always a row, so its ghost draws it too, even one
+    // left out at 0 (alex's Snoozed is empty; a visitor's ghost leaves out
+    // Stopped)
+    for (const { path, viewer } of [
+      { path: '/u/alex/library/snoozed', viewer: 'alex' },
+      { path: '/u/alex/library/stopped', viewer: 'nina' },
+    ] as const) {
+      test(`the nav's ghost has the shelf on screen (${path} as ${viewer})`, async ({
+        browser,
+      }) => {
+        const measured = await measureNoScriptParity(browser, {
+          names: ['shelf-nav'],
+          path,
+          viewer,
+          viewport,
+          visitor: viewer !== 'alex',
+        });
+        expectParity(measured, { maxShift: 0.02 });
+      });
+    }
+
+    // Your own shelves left out at 0 are the counts' to say: the ghost draws
+    // the ones the nav drew on your last visit here (the shelves hint)
+    test('your nav’s ghost has the shelves it drew last time (a snooze, a stop)', async ({
+      browser,
+    }) => {
+      const snoozed = await stubApiAs('alex', '/me/series/990005/prefs', {
+        body: { paused: 'snooze' },
+        method: 'PATCH',
+      });
+      expect(snoozed.ok).toBe(true);
+      const measured = await measureNoScriptParity(browser, {
+        hints: { 'data-shelves': 'snoozed stopped' },
+        names: ['shelf-nav'],
+        path: '/u/alex/library/watchlist',
+        prepare: (context) =>
+          setShelvesHint(context, 'alex', ['snoozed', 'stopped']),
+        viewer: 'alex',
+        viewport,
+      });
+      console.log(parityTable(measured, 'alex’s nav with a snooze'));
+      expectParity(measured, { maxShift: 0.02 });
+    });
 
     // Data-dependent length: the diary's frame and width are exact (its
     // first month header and day rows use the diary's own boxes; later

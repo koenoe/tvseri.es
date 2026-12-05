@@ -90,6 +90,13 @@ export const CIRCLE_HINT_KEY = 'tvseries:circle-hint';
 export const CIRCLE_HINT_VERSION = 1;
 
 /**
+ * The shelves left out at 0 (`HIDDEN_AT_ZERO`) that the viewer's own Library
+ * nav drew last, `{ v, u, s }` (`persistShelvesHint`), one entry per browser.
+ */
+export const SHELVES_HINT_KEY = 'tvseries:shelves-hint';
+export const SHELVES_HINT_VERSION = 1;
+
+/**
  * What belongs to a signed-in viewer: a browser signed out (the pre-paint
  * script) or told the viewer is gone (`forgetViewer`) keeps none of it. The
  * prompt hint stays: it holds a visitor's answers too. Search's recents

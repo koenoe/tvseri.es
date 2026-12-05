@@ -1,4 +1,4 @@
-import { type Browser, expect } from '@playwright/test';
+import { type Browser, type BrowserContext, expect } from '@playwright/test';
 import {
   type Box,
   type Boxes,
@@ -104,6 +104,10 @@ export async function measureNoScriptParity(
     slotNames?: Readonly<Record<string, string>>;
     /** Someone else's profile: apply what the pre-paint script would */
     visitor?: boolean;
+    /** `<html>` attributes the pre-paint script sets from `prepare`'s hints (it can't run in the shell) */
+    hints?: Readonly<Record<string, string>>;
+    /** Runs on both contexts before their page: a stored hint */
+    prepare?: (context: BrowserContext) => Promise<void>;
   }>,
 ): Promise<Parity> {
   const viewport =
@@ -120,6 +124,7 @@ export async function measureNoScriptParity(
   await phoneScrollbars(shellContext, viewport.width);
   await answerTmdbImages(shellContext);
   await signInAs(shellContext, options.viewer);
+  await options.prepare?.(shellContext);
   const shell = await shellContext.newPage();
   await shell.goto(options.path);
   if (options.visitor) {
@@ -128,6 +133,13 @@ export async function measureNoScriptParity(
       style.textContent = css;
       document.head.append(style);
     }, VISITOR_RULE);
+  }
+  if (options.hints) {
+    await shell.evaluate((hints) => {
+      for (const [name, value] of Object.entries(hints)) {
+        document.documentElement.setAttribute(name, value);
+      }
+    }, options.hints);
   }
   await fontsSettled(shell);
   const readPlaceholders = () =>
@@ -142,6 +154,7 @@ export async function measureNoScriptParity(
   await phoneScrollbars(context, viewport.width);
   await answerTmdbImages(context);
   await signInAs(context, options.viewer);
+  await options.prepare?.(context);
   const page = await context.newPage();
   // later pages of an endless list are not the first render
   await page.route('**/api/u/**', (route) =>

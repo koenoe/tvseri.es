@@ -5,7 +5,8 @@ import Icon from '@/components/ui/icon/Icon';
 import type { Glyph, IconSize, ToggleGlyph } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
 
-const item = cva('group/meta-item inline-flex min-w-0 items-center gap-1.5', {
+// `meta-item` (meta.css): the group name stays a class for the separator's rule
+const item = cva('group/meta-item meta-item', {
   defaultVariants: { tone: 'default' },
   variants: {
     tone: {
@@ -82,7 +83,7 @@ export default function MetaItem({
 
   return (
     <span className={classes}>
-      <span className="sr-only group-first/meta-item:hidden">, </span>
+      <span className="meta-sep">, </span>
       {icon.filled ? (
         <Icon
           active={active}

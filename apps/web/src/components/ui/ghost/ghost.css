@@ -1,0 +1,4 @@
+/* A finished surface reused for its box only (`FLAT` in ghosts.tsx); all `!`, so it wins over the surface's own look */
+@utility ghost-flat {
+  @apply !bg-none !shadow-none !ring-0 !border-transparent !backdrop-blur-none !text-transparent [&_*]:!invisible;
+}

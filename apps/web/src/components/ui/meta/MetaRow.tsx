@@ -3,32 +3,30 @@ import type { ComponentProps } from 'react';
 
 import cn from '@/lib/cn';
 
-const row = cva(
-  'relative flex min-w-0 max-w-full items-center gap-4 whitespace-nowrap text-meta text-white/60',
-  {
-    defaultVariants: { fit: 'overflow', numbers: 'proportional' },
-    variants: {
-      fit: {
-        /**
-         * One line that never cuts a value: an item that doesn't fit wraps
-         * to a second line the row clips away, so whole facts drop from the
-         * end (the order is what → when → how much, so how much goes
-         * first). An item wider than the whole line ends with an ellipsis.
-         * The row is one line tall (`h-5`; pass `h-[22px]` when it holds a
-         * code badge).
-         */
-        drop: 'h-5 flex-wrap content-start gap-y-8 overflow-clip [&>*]:max-w-full',
-        /** Items keep their width (the caller sizes the line) */
-        overflow: '',
-      },
-      numbers: {
-        proportional: '',
-        /** rows that stack (season rows, lists): digits line up */
-        tabular: 'tabular-nums',
-      },
+// `meta-row` (meta.css): a page draws a meta line per tile and row
+const row = cva('text-meta', {
+  defaultVariants: { fit: 'overflow', numbers: 'proportional' },
+  variants: {
+    fit: {
+      /**
+       * One line that never cuts a value: an item that doesn't fit wraps
+       * to a second line the row clips away, so whole facts drop from the
+       * end (the order is what → when → how much, so how much goes
+       * first). An item wider than the whole line ends with an ellipsis.
+       * The row is one line tall (`h-5`; pass `h-[22px]` when it holds a
+       * code badge).
+       */
+      drop: 'meta-row-drop overflow-clip [&>*]:max-w-full',
+      /** Items keep their width (the caller sizes the line) */
+      overflow: 'meta-row',
+    },
+    numbers: {
+      proportional: '',
+      /** rows that stack (season rows, lists): digits line up */
+      tabular: 'tabular-nums',
     },
   },
-);
+});
 
 /**
  * One line of facts: 13px line icons, 6px from their text,

@@ -1,0 +1,19 @@
+/* The meta line's class lists (`MetaRow`, `MetaItem`): every tile and row has one */
+
+@utility meta-row {
+  @apply relative flex min-w-0 max-w-full items-center gap-4 whitespace-nowrap text-white/60;
+}
+
+/* One line that drops whole facts from the end: they wrap to a line the row clips away. The items' `max-w-full` stays a class (MetaRow), in Tailwind's order against an item's own width */
+@utility meta-row-drop {
+  @apply meta-row h-5 flex-wrap content-start gap-y-8;
+}
+
+@utility meta-item {
+  @apply inline-flex min-w-0 items-center gap-1.5;
+}
+
+/* The comma screen readers hear between facts, not before the first */
+@utility meta-sep {
+  @apply sr-only group-first/meta-item:hidden;
+}

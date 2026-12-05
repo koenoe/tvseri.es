@@ -31,7 +31,8 @@ export const PULSE = 'animate-ghost';
 export const FLAT = cn(
   GHOST_FILL,
   GHOST_FILL_OVER,
-  '!bg-none !shadow-none !ring-0 !border-transparent !backdrop-blur-none !text-transparent pointer-events-none [&_*]:!invisible',
+  // `ghost-flat` (ghost.css): every ghost of a control carries it
+  'ghost-flat pointer-events-none',
 );
 
 export function Ghost({

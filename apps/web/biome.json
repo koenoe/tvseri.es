@@ -90,6 +90,15 @@
         "!**/*.test.tsx"
       ],
       "plugins": ["../../biome-plugins/loginHref.grit"]
+    },
+    {
+      "includes": [
+        "src/**",
+        "!src/app/(site)/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["../../biome-plugins/seriesNotShow.grit"]
     }
   ],
   "root": false

@@ -1,0 +1,12 @@
+language js
+
+// "show" as a noun in copy: after an article, possessive or "TV"
+or {
+  JsxText(),
+  JsxString(),
+  JsStringLiteralExpression(),
+  JsTemplateExpression()
+} as $copy where {
+  $copy <: r"(?is).*\b(?:a|an|the|this|these|those|your|their|his|her|its|our|my|each|every|any|no|new|tv|another|same|favourite)\s+shows?\b.*",
+  register_diagnostic(span=$copy, message="Say \"series\", never \"show\", in anything a member reads (DESIGN.md, Words).", severity="error")
+}

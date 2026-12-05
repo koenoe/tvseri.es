@@ -18,7 +18,7 @@ export default function ShowProvider({
 export function useShow(): ShowSummary {
   const show = use(ShowContext);
   if (!show) {
-    throw new Error('useShow needs <ShowProvider> (the show page)');
+    throw new Error('useShow needs <ShowProvider> (the series page)');
   }
   return show;
 }

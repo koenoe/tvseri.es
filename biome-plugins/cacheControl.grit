@@ -1,0 +1,10 @@
+language js
+
+// A Cache-Control value written by hand: the lifetimes live in CACHE_LIFE
+or {
+  JsStringLiteralExpression(),
+  JsTemplateExpression()
+} as $value where {
+  $value <: r"(?is).*\b(?:s-maxage|stale-while-revalidate|stale-if-error)=.*|.*\b(?:public|private)\s*,\s*max-age=.*",
+  register_diagnostic(span=$value, message="Build Cache-Control with cacheControlHeader(profile) from @tvseri.es/constants (or the app's wrapper of it): lifetimes are set once, in CACHE_LIFE.", severity="error")
+}

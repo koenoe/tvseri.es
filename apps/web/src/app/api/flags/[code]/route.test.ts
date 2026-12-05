@@ -13,7 +13,9 @@ describe('GET /api/flags/:code', () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('image/svg+xml');
-    expect(res.headers.get('cache-control')).toContain('immutable');
+    expect(res.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable',
+    );
     expect(await res.text()).toContain('<svg');
   });
 

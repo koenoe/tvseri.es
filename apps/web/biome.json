@@ -77,6 +77,10 @@
         }
       },
       "includes": ["**/*.css"]
+    },
+    {
+      "includes": ["src/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["../../biome-plugins/cacheControl.grit"]
     }
   ],
   "root": false

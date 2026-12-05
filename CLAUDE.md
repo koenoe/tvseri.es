@@ -80,7 +80,7 @@ Biome, not ESLint/Prettier: single quotes, semicolons, trailing commas, `(x) => 
 
 ## apps/web
 
-- **Cache Components is on** (`cacheComponents: true`). The `use cache` profiles in `next.config.ts` are generated from `CACHE_LIFE` in `@tvseri.es/constants`, which also gives the API's and the web route handlers' `Cache-Control`: build those headers with `cacheControlHeader`. Change caching there, not per route.
+- **Cache Components is on** (`cacheComponents: true`). The `use cache` profiles in `next.config.ts` and every `Cache-Control` come from `CACHE_LIFE` in `@tvseri.es/constants`.
 - Fetch data in Server Components. Avoid `cookies()`/`headers()` where they'd make a route dynamic for no reason.
 - Watch the size of props serialised from RSC to client components.
 - Request interception lives in `src/proxy.ts` (Next 16), not `middleware.ts`.

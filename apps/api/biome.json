@@ -24,5 +24,11 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/**", "!**/*.test.ts"],
+      "plugins": ["../../biome-plugins/cacheControl.grit"]
+    }
+  ],
   "root": false
 }

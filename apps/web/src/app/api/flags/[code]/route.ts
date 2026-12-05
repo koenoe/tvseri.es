@@ -26,6 +26,7 @@ export async function GET(
   }
   return new Response(svg, {
     headers: {
+      // biome-ignore lint/plugin: cacheControlHeader('immutable') adds s-maxage, which this header has never sent; left for the owner to decide
       'Cache-Control': `public, max-age=${CACHE_LIFE.immutable.maxAge}, immutable`,
       'Content-Type': 'image/svg+xml; charset=utf-8',
     },

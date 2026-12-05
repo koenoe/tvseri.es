@@ -200,7 +200,7 @@ describe('PATCH /me/series/:id/prefs places the show after a skip or unskip', ()
     expect(lists()).toEqual([`LIST#IN_PROGRESS#ITEM#${show}`]);
   });
 
-  it('does not touch the lists for a prefs change without skips', async () => {
+  it('does not touch the lists for a Keep (Paused asks only about a series In progress)', async () => {
     seedUser();
     const show = newShow(2);
     // In progress with nothing watched: a placement would clear it

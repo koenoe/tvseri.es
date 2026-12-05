@@ -33,13 +33,16 @@ export const syncListsForMark = (
 ) => syncInRequest(userId, seriesIds, { known, sync: resyncShow });
 
 /**
- * Places a show after its skips changed (a skip or unskip, an Undo of an
- * import putting skips back): skips are no watched items, so no stream
- * follows. The same bound, rules and conditional write as a mark; its
- * summary is left alone (it counts watches only). Never throws: what it
- * can't do waits for the show's next sync or the nightly job.
+ * Places a show after its prefs changed: its skips (a skip or unskip, an
+ * Undo of an import putting skips back) or a paused answer that says the
+ * series is being watched (a snooze, Back to watching, Watching again): one
+ * taken out of In progress by hand is placed again.
+ * Prefs are no watched items, so no stream follows. The same bound, rules
+ * and conditional write as a mark; its summary is left alone (it counts
+ * watches only). Never throws: what it can't do waits for the show's next
+ * sync or the nightly job.
  */
-export const syncListsForSkips = (
+export const syncListsForPrefs = (
   userId: string,
   seriesIds: ReadonlyArray<number>,
 ) => syncInRequest(userId, seriesIds, { sync: placeShow });

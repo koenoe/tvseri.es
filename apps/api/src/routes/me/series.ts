@@ -14,7 +14,7 @@ import { getSeriesStatus } from '@/lib/db/list';
 import { getSeriesPrefs, updateSeriesPrefs } from '@/lib/db/prefs';
 import { markStoppedNotice } from '@/lib/db/user';
 import { getSeriesWatchSummary } from '@/lib/db/watched';
-import { syncListsForSkips } from '@/lib/listSync';
+import { syncListsForPrefs } from '@/lib/listSync';
 import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
 import { getSeriesCircle } from '@/lib/seriesCircle';
 import { getSeriesFactsReport } from '@/lib/seriesFacts';
@@ -129,9 +129,14 @@ app.patch(
     const prefs = await updateSeriesPrefs(user.id, id, update);
     // stamped only once the stop is stored, so a failed write keeps the notice
     const firstStop = stops && (await markStoppedNotice(user.id, Date.now()));
-    // A skipped episode counts as done for Finished
-    if (update.skip || update.unskip) {
-      await syncListsForSkips(user.id, [id]);
+    // A skipped episode counts as done for Finished. A snooze, Back to
+    // watching and Watching again (paused null) say the series is being
+    // watched: one taken out of In progress by hand (an old Hide) is placed
+    // again, or it lands on no shelf. Keep answers for a series In progress
+    // already; a stop keeps whatever list holds it
+    const placesAgain = update.paused === 'snooze' || update.paused === null;
+    if (update.skip || update.unskip || placesAgain) {
+      await syncListsForPrefs(user.id, [id]);
     }
     const body: UpdatedSeriesPrefs = firstStop
       ? { ...prefs, firstStop }

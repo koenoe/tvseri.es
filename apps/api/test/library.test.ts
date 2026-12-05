@@ -794,6 +794,52 @@ describe('Up to date and Snoozed', () => {
   });
 });
 
+describe('a snooze on a series in no list', () => {
+  // Hijack: taken out of In progress by hand long ago, S2 out since; the ⋯
+  // offers Snooze (there is a next episode), and the snooze must land on
+  // Snoozed (In progress and snoozed), not leave the series on no shelf
+  it('places it by its watches, so Snoozed holds it', async () => {
+    setup();
+    fakeShow({
+      id: 14,
+      seasons: [
+        { airDate: '2023-06-28', episodes: 7 },
+        { airDate: '2026-01-14', episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+    seedWatched(OWNER, 14, episodes(1, 1, 7));
+    const response = await request('/me/series/14/prefs', {
+      as: OWNER,
+      body: { paused: 'snooze' },
+      method: 'PATCH',
+    });
+    expect(response.status).toBe(200);
+    expect(ids(await page('snoozed'))).toContain(14);
+    expect(ids(await page('watching'))).not.toContain(14);
+  });
+
+  it('Back to watching (or Watching again) puts it on Watching', async () => {
+    setup();
+    fakeShow({
+      id: 14,
+      seasons: [
+        { airDate: '2023-06-28', episodes: 7 },
+        { airDate: '2026-01-14', episodes: 8 },
+      ],
+      status: 'Returning Series',
+    });
+    seedWatched(OWNER, 14, episodes(1, 1, 7));
+    const response = await request('/me/series/14/prefs', {
+      as: OWNER,
+      body: { paused: null },
+      method: 'PATCH',
+    });
+    expect(response.status).toBe(200);
+    expect(ids(await page('watching'))).toContain(14);
+  });
+});
+
 describe('a stop counts wherever Stopped counts, whatever lists hold the show', () => {
   it('Your circle and its snapshot (the library) stop what the taste match (the prefs) stops', async () => {
     setup();

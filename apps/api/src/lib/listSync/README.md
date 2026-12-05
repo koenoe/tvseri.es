@@ -20,7 +20,7 @@ One rule, used by every writer: `decideListState` (`state.ts`), then `listWrites
 
 ## Three writers, and why
 
-1. **In the mark request** (`syncListsForMark` through `lib/watchLog` for the user's marks, unmarks and Undo; `syncListsForSkips`): so the next screen already shows the right lists. Imports, syncs and Plex scrobbles have no screen waiting and leave it to the stream (`RULES` in `lib/watchLog`). Bounded at `MARK_SYNC_MS` (2.5 s) and at most 10 shows. It writes only if In progress, Up to date and Finished are still as it read them, so a concurrent mark's newer sync wins. It never throws; anything it can't do is left to the stream. Skips write no watched item, so no stream follows them and only this writer and the nightly job place them (the nightly job re-plans listed shows whose prefs changed in the last 48 hours).
+1. **In the mark request** (`syncListsForMark` through `lib/watchLog` for the user's marks, unmarks and Undo; `syncListsForPrefs`): so the next screen already shows the right lists. Imports, syncs and Plex scrobbles have no screen waiting and leave it to the stream (`RULES` in `lib/watchLog`). Bounded at `MARK_SYNC_MS` (2.5 s) and at most 10 shows. It writes only if In progress, Up to date and Finished are still as it read them, so a concurrent mark's newer sync wins. It never throws; anything it can't do is left to the stream. Skips write no watched item, so no stream follows them and only this writer and the nightly job place them (the nightly job re-plans listed shows whose prefs changed in the last 48 hours).
 2. **The watched stream** (`lambdas/watched.ts` → `resyncShow`): runs after every watched write, whoever made it (Plex, import, Undo import, account deletion). It is the backstop when the request timed out. Its writes are unconditional (its read is the newest), so it reads the skips again after writing and places the show once more when a skip was saved meanwhile.
 3. **Nightly** (`lambdas/validateWatchedStatusQueue.ts` → `validateUserLists`): heals what the stream missed and handles what no write triggers:
    - An Up to date show moves to In progress when a new episode airs (placed now), with a 2-day margin because TMDB air dates are in the network's time zone, and to Finished once the series is over (its place kept). Outside the Monday full check, a show whose last aired episode is older than the user's latest dated watch of a regular episode is not counted (specials and "I don't remember" marks don't count as that watch); whether it is over is checked every night.
@@ -43,7 +43,7 @@ plan.ts                  planOf, cannotPlace, fromFacts: a show's plan from what
 io.ts                    planSeriesLists and the reads behind it: the show (TMDB, else stored facts), its watched items, its skips
 apply.ts                 the two executors: applyPlan (stream, unconditional), applyPlanIfUnchanged (request and nightly, conditional)
 resync.ts                resyncShow: the stream's and the mark request's sync (summary + lists)
-inRequest.ts             syncListsForMark, syncListsForSkips: bounded at MARK_SYNC_MS
+inRequest.ts             syncListsForMark, syncListsForPrefs: bounded at MARK_SYNC_MS
 budget.ts                createChangeBudget: the nightly cap
 nightly/index.ts         validateUserLists: caught-up check, reconcile, counter heal, summaries
 nightly/rules.ts         the nightly decisions (pure): which shows, counted or not, Resuming soon, reconcile candidates

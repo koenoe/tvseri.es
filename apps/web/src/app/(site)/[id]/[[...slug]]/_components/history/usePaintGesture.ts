@@ -20,7 +20,6 @@ const indexOf = (target: EventTarget | null): number | null => {
   return chip ? Number(chip.dataset.chip) : null;
 };
 
-/** Each chip's box relative to the grid, read once when a run starts. */
 function measure(grid: HTMLElement, rect: DOMRect): ChipBox[] {
   return Array.from(grid.children, (child) => {
     const box = child.getBoundingClientRect();

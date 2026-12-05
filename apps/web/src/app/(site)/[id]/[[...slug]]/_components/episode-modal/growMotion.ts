@@ -13,7 +13,6 @@ type Viewport = Readonly<{ width: number; height: number }>;
  * reads as a wobble
  */
 const GROW_EASE = [0.22, 1, 0.36, 1] as const;
-/** The close: .36s cubic-bezier(.4,0,.2,1). */
 const SHRINK_EASE = [0.4, 0, 0.2, 1] as const;
 
 /** The modal's box: 1320 × 880, 24px clear of the viewport (LargeDialog). */
@@ -57,7 +56,6 @@ export function growFrom(origin: Box, viewport: Viewport): PanelMotion {
   };
 }
 
-/** Closing: back onto the tile's box, fading out at the end. */
 export function shrinkTo(origin: Box, viewport: Viewport): PanelMotion['exit'] {
   return {
     ...onto(origin, viewport),

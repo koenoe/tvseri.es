@@ -21,7 +21,6 @@ function nextOf(view: SeriesBase): EpisodeRef | null {
   return next;
 }
 
-/** A season's chips and records from the show's view. */
 export function seasonMarks(
   view: SeriesBase,
   seasonNumber: number,

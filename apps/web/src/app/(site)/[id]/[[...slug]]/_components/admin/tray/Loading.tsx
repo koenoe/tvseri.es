@@ -22,13 +22,11 @@ const PHONE_SKELETON: Readonly<Record<'backdrop' | 'title', string>> = {
   title: 'w-40',
 };
 
-/** The strip's one pulsing layer */
 const STRIP_GHOST = cn(
   'flex min-w-0 items-center gap-2 overflow-hidden',
   PULSE,
 );
 
-/** Grey tiles that hold a strip's place while it loads. */
 export const Skeletons = memo(function Skeletons({
   count,
   kind,
@@ -51,7 +49,6 @@ export const Skeletons = memo(function Skeletons({
 
 Skeletons.displayName = 'Skeletons';
 
-/** The ring and "Loading … from TMDB…". */
 export const LoadingLine = memo(function LoadingLine({
   label,
 }: Readonly<{ label: string }>) {
@@ -73,7 +70,6 @@ export const LoadingLine = memo(function LoadingLine({
 
 LoadingLine.displayName = 'LoadingLine';
 
-/** Shown when TMDB did not answer. */
 export const LoadError = memo(function LoadError({
   onRetry,
 }: Readonly<{ onRetry: () => void }>) {

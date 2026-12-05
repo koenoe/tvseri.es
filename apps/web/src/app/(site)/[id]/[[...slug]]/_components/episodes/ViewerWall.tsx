@@ -17,11 +17,8 @@ const first = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) ?? null;
 
 /**
- * The section's viewer hole (request time): seeds the marks, then renders
- * the wall on the season `?season` asks for, else the viewer's Next-up
- * season (its episodes from the cached loader), with their marks. Streamed
- * as HTML, it replaces the shell's signed-out wall before any JS runs, so
- * nothing switches after hydration. The hole already waits for the request,
+ * Streamed as HTML, it replaces the shell's signed-out wall before any JS runs,
+ * so nothing switches after hydration. The hole already waits for the request,
  * so reading the query here keeps the shell static.
  */
 export default async function ViewerWall({

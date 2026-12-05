@@ -37,7 +37,6 @@ export type AdminImagesSeries = Pick<
 
 type Props = Readonly<{ series: AdminImagesSeries }>;
 
-/** Drops `?images` from the URL once the tray it opened has closed. */
 function dropImagesParam() {
   const url = new URL(window.location.href);
   if (url.searchParams.has('images')) {
@@ -47,8 +46,6 @@ function dropImagesParam() {
 }
 
 /**
- * The admin image tray, opened by the Remote's Admin row
- * (`openAdminImages`, its I key) or `?images`.
  * Mounted by `AdminHole` for admins only, inside the show's `Page` (it drives
  * the page colour) and a Suspense boundary (it reads the URL).
  */

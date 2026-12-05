@@ -33,15 +33,8 @@ const ROW_ACTION_UNDER =
 const MEDIA_ACTION_UNDER = 'max-md:row-span-2';
 const TEXT_ACTION_UNDER = 'max-md:self-end';
 const ACTION_UNDER = 'max-md:self-start max-md:justify-self-start';
-/** The skipped pill's box: a grid cell on a phone, nothing from md */
 const ACTION_UNDER_BOX = cn('flex md:contents', ACTION_UNDER);
 
-/**
- * A compact tile for a watched or skipped episode: thumb, "E04 ·
- * Honeydew", "Watched Jul 5, 2025" / "Watched · don’t remember when" /
- * "Skipped", and the pill (watched: just the eye; skipped: "Skipped", under
- * the text on a phone).
- */
 export const CompactTile = memo(function CompactTile({
   episode,
   mark,
@@ -126,10 +119,7 @@ const sameStack = (a: StackProps, b: StackProps) =>
     );
   });
 
-/**
- * Three or more watched in a row fold into one stack: fanned thumbs,
- * "E01–E04 · watched", "4 episodes · Jul 2025", and Show to open the run.
- */
+/** Three or more watched in a row fold into one stack. */
 export const StackTile = memo(function StackTile({
   dispatch,
   first,

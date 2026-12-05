@@ -30,7 +30,6 @@ export const quietButton = cva(
     variants: {
       size: {
         md: 'h-10 px-2.5 text-white/80',
-        // The sheet draws its quiet buttons (Cancel, Reset) white
         phone: 'h-11 px-1 text-white',
       },
     },

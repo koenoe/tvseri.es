@@ -14,10 +14,9 @@ import {
 type Dialog<R> = ComponentType<Readonly<{ request: R | null }>>;
 
 /**
- * A dialog's chunk. One that fails to load (a flaky connection, an old chunk
- * after a deploy) `close`s its request, so nothing waits on a dialog that
- * isn't there (the season line drops its ring) and the next opening loads it
- * again.
+ * One that fails to load (a flaky connection, an old chunk after a deploy)
+ * `close`s its request, so nothing waits on a dialog that isn't there (the
+ * season line drops its ring) and the next opening loads it again.
  */
 export function dialogChunk<R>(
   importer: () => Promise<Dialog<R>>,
@@ -70,11 +69,6 @@ export function DialogHost<R>({
   return <Loaded request={request} />;
 }
 
-/**
- * The page's two marking dialogs: the date picker, and "I'm up to…" (from
- * the season line's Enter, the sheet's Up to here and the first-tracking
- * prompt).
- */
 export default function DialogHosts() {
   const picker = useDialogs((state) => state.picker);
   const upTo = useDialogs((state) => state.upTo);

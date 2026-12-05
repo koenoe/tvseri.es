@@ -51,10 +51,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The hero circles: 22px icons in white/75 on desktop, 40px circles with
- * 20px icons on phones, 44px to the thumb (the `::after` starts inside the
- * 2px border, so 4px reach is 2px past the ring; 4px of the 8px gap).
- * `[&_svg]`, not `[&>svg]`: a toggle wraps its icon in a span.
+ * 44px to the thumb (the `::after` starts inside the 2px border, so 4px reach
+ * is 2px past the ring; 4px of the 8px gap). `[&_svg]`, not `[&>svg]`: a toggle
+ * wraps its icon in a span.
  */
 const PHONE_CIRCLE =
   'text-white/75 md:[&>svg]:size-[22px] max-md:size-10 max-md:[&_svg]:size-5 max-md:after:absolute max-md:after:-inset-1 max-md:after:rounded-full disabled:cursor-default disabled:hover:border-white/20';
@@ -66,7 +65,6 @@ const PHONE_CIRCLE =
 const isFinishedView = (view: SeriesBase | undefined) =>
   view ? seriesProgress(view).isFinished : false;
 
-/** The Remote's Admin row: Hero images (I), Images on TMDB (T). */
 function useAdminSection(
   seriesId: number,
   isAdmin: boolean,
@@ -104,8 +102,6 @@ function useAdminSection(
 }
 
 /**
- * The hero's actions: the eye marks or unmarks the whole show, the heart
- * and bookmark toggle the lists, "…" opens the Remote.
  * All optimistic through the marking core; signed out, the core asks to sign
  * in.
  */
@@ -206,7 +202,6 @@ export default memo(ActionButtons);
 /** One action's space: a flat ghost disc, no ring (not a control yet). */
 const CIRCLE_GHOST = `size-10 rounded-full md:size-12 ${GHOST_FILL}`;
 
-/** Four circles' space while the viewer's state loads, one pulsing layer. */
 export function ActionButtonsSkeleton() {
   return (
     <div

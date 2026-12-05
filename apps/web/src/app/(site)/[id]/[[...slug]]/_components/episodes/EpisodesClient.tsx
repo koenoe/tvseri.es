@@ -60,9 +60,7 @@ function LiveEpisodes({ defaultSeason, initial, personal, seriesId }: Props) {
 
 /**
  * The episodes section for this viewer (the section's request-time hole,
- * rendered after its `SeedSeries`): the selected season (`?season`, else the
- * viewer's default from the server), its episodes (server-rendered or from
- * the tab's season cache), live marks from the store, the wall's paging.
+ * rendered after its `SeedSeries`).
  */
 export default function EpisodesClient(props: Props) {
   return (

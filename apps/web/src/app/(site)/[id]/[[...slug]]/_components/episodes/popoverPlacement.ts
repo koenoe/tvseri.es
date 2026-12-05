@@ -1,13 +1,11 @@
 import { fitVertically, type VerticalFit } from '@/components/ui/popover/place';
 
-/** Space kept between the trigger and the popover. */
 export const POPOVER_GAP = 8;
 /** The popover's own cap (max-height). */
 const POPOVER_MAX = 600;
 
 /**
- * Where the desktop season popover opens so it stays in the window: the
- * shared rule (`fitVertically`) with its own gap and cap, the list
+ * The shared rule (`fitVertically`) with its own gap and cap, the list
  * scrolling inside (`max-height` + `overflow-y: auto`). Pure: the caller
  * measures.
  */

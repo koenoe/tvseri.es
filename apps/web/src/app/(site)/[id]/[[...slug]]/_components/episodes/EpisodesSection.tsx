@@ -44,12 +44,10 @@ async function SeasonWall({ query, seasons, series, shellSeason }: WallProps) {
 }
 
 /**
- * The episodes section: season select
- * and facts, the season line and the Focus wall. The static shell draws the
- * signed-out default (the first season, Next up for nobody = its first
- * episode); the viewer's wall (`?season=N`, else their Next-up season,
- * with their marks) replaces it in the streamed HTML; the client then
- * follows the `?season` the page writes.
+ * The static shell draws the signed-out default (the first season, Next up for
+ * nobody = its first episode); the viewer's wall (`?season=N`, else their
+ * Next-up season, with their marks) replaces it in the streamed HTML; the
+ * client then follows the `?season` the page writes.
  */
 export default function EpisodesSection({
   query,

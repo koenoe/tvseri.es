@@ -10,10 +10,8 @@ import useSeasonEpisodes from '@/lib/series/useSeasonEpisodes';
 import Still from './Still';
 
 /**
- * The pinned "Continue · S03E05 · Children" row with a 64×36 still, the
- * panel's only image. A click shows that season.
- * Before anything is watched it reads "Start" (there is nothing to
- * continue yet).
+ * A click shows that season. Before anything is watched it reads "Start" (there
+ * is nothing to continue yet).
  */
 export default function ContinueRow({
   nextUp,

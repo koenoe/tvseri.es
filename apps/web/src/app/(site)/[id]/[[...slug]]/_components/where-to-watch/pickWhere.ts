@@ -3,12 +3,10 @@ import type { WatchProvider } from '@tvseri.es/schemas';
 import { foldPlan, yourService } from '@/lib/watchProviders/yourService';
 
 /**
- * Where to watch: one answer per show
- * and region. One of the viewer's services first, the first in their own
- * order that streams it ("On your Disney+"), else
- * the first service it streams on ("Disney+"), else where to rent or buy it,
- * quietly ("Buy on Apple TV Store"), else nothing. Never "not on your
- * services".
+ * One answer per show and region. One of the viewer's services first, the first
+ * in their own order that streams it ("On your Disney+"), else the first
+ * service it streams on ("Disney+"), else where to rent or buy it, quietly
+ * ("Buy on Apple TV Store"), else nothing. Never "not on your services".
  */
 
 export type WhereOffers = Readonly<{

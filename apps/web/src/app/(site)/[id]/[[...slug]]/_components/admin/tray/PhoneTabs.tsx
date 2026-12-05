@@ -10,14 +10,12 @@ import type { Tab } from './trayState';
 import type { TrayModel } from './useTray';
 
 /**
- * The phone sheet's tabs, the full ARIA tabs pattern: each tab controls the
- * one panel below (its content follows the tab), roving focus, ←/→ wrap,
- * Home and End.
+ * The full ARIA tabs pattern: each tab controls the one panel below (its
+ * content follows the tab), roving focus, ←/→ wrap, Home and End.
  */
 
 const TABS: ReadonlyArray<Tab> = ['backdrop', 'title'];
 
-/** The next tab for a key (the ARIA tabs pattern: arrows wrap, Home, End). */
 function tabFor(key: string, current: Tab): Tab | null {
   const index = TABS.indexOf(current);
   const next: Readonly<Record<string, number>> = {
@@ -68,7 +66,6 @@ function TabButton({
   );
 }
 
-/** Backdrop and Title, one shared panel below. */
 export default function PhoneTabs({
   ids,
   model,

@@ -17,10 +17,9 @@ type EpisodeChipProps = Omit<ComponentProps<'button'>, 'children' | 'type'> &
   }>;
 
 /**
- * One episode's chip, for the editor's grid and Up to here alike; not aired
- * yet takes no click and no tab stop. The caller gives the layout, the name
- * and what pressed means. Its own module, so a test can count renders via
- * `markChipClass`.
+ * One episode's chip, for the editor's grid and Up to here alike. The caller
+ * gives the layout, the name and what pressed means. Its own module, so a test
+ * can count renders via `markChipClass`.
  */
 function EpisodeChip({
   chip,

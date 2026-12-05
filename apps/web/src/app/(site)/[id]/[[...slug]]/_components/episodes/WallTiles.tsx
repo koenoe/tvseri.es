@@ -44,10 +44,8 @@ type TileProps = Readonly<{
 }>;
 
 /**
- * The Focus tile: Next up. Still, "Next up · S03E05", the title, a
- * 3-line overview, date · runtime, "6 left in Season 3 · 3h 46m" and the
- * primary pill. On desktop 2 × 2 beside two tiles (`tall`), or across the row
- * when fewer than two follow it (`wide`). Settles in when Focus moves on.
+ * On desktop 2 × 2 beside two tiles (`tall`), or across the row when fewer than
+ * two follow it (`wide`). Settles in when Focus moves on.
  */
 export const FocusTile = memo(function FocusTile({
   episode,
@@ -129,7 +127,6 @@ const gridTile = ({ deferred, phoneHidden }: GridTileProps) =>
     deferred && DEFERRED,
   );
 
-/** "E05 Children": the number quiet before the title, on one line. */
 function TileTitle({ episode }: Readonly<{ episode: ShowEpisode }>) {
   return (
     <h4 className="truncate text-body font-semibold">
@@ -141,7 +138,6 @@ function TileTitle({ episode }: Readonly<{ episode: ShowEpisode }>) {
   );
 }
 
-/** An unwatched tile: number + title, 2 lines of overview, the pill. */
 export const EpisodeTile = memo(function EpisodeTile({
   deferred,
   episode,
@@ -179,7 +175,6 @@ export const EpisodeTile = memo(function EpisodeTile({
 });
 EpisodeTile.displayName = 'EpisodeTile';
 
-/** An upcoming tile (airing seasons): quiet, the pink countdown, no pill. */
 export const UpcomingTile = memo(function UpcomingTile({
   deferred,
   episode,

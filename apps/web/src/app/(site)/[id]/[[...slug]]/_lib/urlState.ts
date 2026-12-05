@@ -23,7 +23,6 @@ import type { EpisodeRef } from '@tvseri.es/schemas';
 /** Marks the entry an overlay pushed (kept while an overlay shows). */
 const OVERLAY_ENTRY = 'tvOverlay';
 
-/** Whether this tab's current entry is one an overlay pushed on this page. */
 function isOverlayEntry(): boolean {
   const state: unknown = window.history.state;
   return (

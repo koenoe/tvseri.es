@@ -19,13 +19,11 @@ const TRIGGER =
   'relative inline-flex h-8 items-center gap-2.5 whitespace-nowrap rounded-8 text-title-3 after:absolute after:inset-x-0 after:-top-2 after:-bottom-1 md:h-10 md:text-title-2 md:after:-inset-y-0.5';
 
 /**
- * The season select: "Season 3 ▾" as the section title opens a calm panel
- * (a popover on desktop, a bottom sheet on a phone, loaded on first use). A select-only
- * combobox (WAI-ARIA APG): focus stays on the trigger and the active option
- * is its `aria-activedescendant` (the "Go to season" input's while typing
- * there). Keyboard: ↓/↑ opens, ↑↓ move, Home/End jump, digits and "s" type
- * ahead, Enter picks, Esc, Tab, focus leaving or a click outside closes.
- * Picking writes `?season`.
+ * A select-only combobox (WAI-ARIA APG): focus stays on the trigger and the
+ * active option is its `aria-activedescendant` (the "Go to season" input's
+ * while typing there). Keyboard: ↓/↑ opens, ↑↓ move, Home/End jump, digits and
+ * "s" type ahead, Enter picks, Esc, Tab, focus leaving or a click outside
+ * closes. Picking writes `?season`.
  */
 export default function SeasonSelect({
   nextUp,

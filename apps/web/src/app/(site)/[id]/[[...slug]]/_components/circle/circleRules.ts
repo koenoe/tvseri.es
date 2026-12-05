@@ -14,12 +14,10 @@ import {
 import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 
 /**
- * Your circle's rules, pure: who the line names and how many the opener
- * counts, and the sheet's groups. People come closest taste match first
- * (the API's order), and that order is kept everywhere.
+ * People come closest taste match first (the API's order), and that order is
+ * kept everywhere.
  */
 
-/** How many the line names: a phone one person fewer */
 const NAMED = { desktop: 2, phone: 1 } as const;
 
 /**

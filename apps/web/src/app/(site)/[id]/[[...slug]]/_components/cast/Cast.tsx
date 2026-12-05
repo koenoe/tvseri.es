@@ -18,21 +18,16 @@ import CastSheetButton from './CastSheetButton';
 import CastStack, { CastStackSkeleton } from './CastStack';
 
 /**
- * The block's space, the same above and below, between what shows: "Created
- * by" to the faces, and the faces (or their names, below lg) to the season
- * header's text. Desktop 56px above and 72px below: the names show on hover
- * only and hang 56px below the faces without taking space (`-mb-14` on each
- * face cancels their 12px + 44px), so the row keeps 16px between a hovered
- * name and the season header; the 67px bottom margin collapses with the
- * episodes section's 40px (plus the header's 5px inset). A face that is left
- * stays above its neighbours until it has shrunk back. md to lg 40px: the names sit under
- * the faces; the -8px margin collapses with the section's 40px to 32 (plus
+ * Desktop: the names show on hover only and hang 56px below the faces without
+ * taking space (`-mb-14` on each face cancels their 12px + 44px), so the row
+ * keeps 16px between a hovered name and the season header; the 67px bottom
+ * margin collapses with the episodes section's 40px (plus the header's 5px
+ * inset). A face that is left stays above its neighbours until it has shrunk
+ * back. md to lg: the -8px margin collapses with the section's 40px to 32 (plus
  * the 8px inset of the role line and the header). With no "Created by" (no
- * creators) the faces are the block's first line and take its place, 24px
- * under the hero, instead of keeping the gap meant for the line above them.
- * Phones: the stack, 32px under "Created by" or, without it, the hero's
- * actions (which carry no space of their own there), 32px above the
- * episodes.
+ * creators) the faces are the block's first line and take its place, 24px under
+ * the hero, instead of keeping the gap meant for the line above them. Phones:
+ * the hero's actions carry no space of their own there.
  */
 const CAST_SPACE =
   'mt-8 -mb-2 md:mt-9 md:first:mt-6 lg:mt-13 lg:mb-[67px] lg:first:mt-6';
@@ -42,11 +37,8 @@ const ROW =
 const GHOST_FACE = `mx-auto aspect-square w-full rounded-full lg:size-24 ${GHOST_FILL}`;
 
 /**
- * A face: 96px from lg, overlapping its neighbours;
- * on hover or focus it grows (1.15) and the name and role fade up below it.
- * md to lg a sixth of the row with the name and role under it. The shared
- * TMDB loader picks the face crop for the density (the 138 crop or its 2×
- * 276); the intrinsic size is the 96px box at 2×.
+ * The shared TMDB loader picks the face crop for the density (the 138 crop or
+ * its 2× 276); the intrinsic size is the 96px box at 2×.
  */
 const CAST_FACE: FaceLook = {
   blank:
@@ -85,10 +77,6 @@ function CastFace({ person }: Readonly<{ person: CastCrewPerson }>) {
   );
 }
 
-/**
- * After the tenth face, "+N" for the rest of the cast: it grows and names
- * itself like a face, and opens the side panel with everyone.
- */
 function MoreFace({ cast }: Readonly<{ cast: ShowCast }>) {
   // everyone the panel lists besides these faces, so the circle and its
   // caption add up (10 + 2,793 = 2,803 people)
@@ -107,11 +95,6 @@ function MoreFace({ cast }: Readonly<{ cast: ShowCast }>) {
   );
 }
 
-/**
- * The cast: ten overlapping 96px avatars that grow and show the name and
- * role on hover, then "+N" when there are more; a grid with names under
- * them from md to lg; on phones the stack that opens everyone.
- */
 export default async function Cast({
   creators,
   seriesId,
@@ -151,10 +134,8 @@ const SKELETON_BLOCK = `${CAST_SPACE} animate-ghost`;
 const GHOST_FACES = Array.from({ length: 10 }, (_, index) => index);
 
 /**
- * The cast's space while the credits load: the phone's stack; from md flat
- * ghost faces, and below lg the name and role lines under them (the wide
- * row shows those on hover only, so there they hold space unseen). One
- * pulsing layer.
+ * From md flat ghost faces, and below lg the name and role lines under them
+ * (the wide row shows those on hover only, so there they hold space unseen).
  */
 export function CastSkeleton() {
   return (

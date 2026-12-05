@@ -74,17 +74,13 @@ const EPISODE_LOGO: TitleLogoLook = {
   width: 220,
 };
 
-/** A quiet bar where a fact will be (the season is still loading). */
 function FactBar() {
   return <span aria-hidden="true" className={FACT_GHOST} />;
 }
 
 /**
- * The left column's facts: the show's logo, "Season 3 · Episode 5 of
- * 10", the title at 104px, then air date · runtime · the episode's IMDb
- * rating (the only place it shows; "No rating" with a greyed-out star when
- * IMDb has none), the star #fde047 and the line at 80% (12px star on
- * phones). Phones drop the logo and the air date.
+ * The episode's IMDb rating (the only place it shows). Phones drop the logo and
+ * the air date.
  */
 function EpisodeFacts({
   airDate,
@@ -151,9 +147,8 @@ function EpisodeFacts({
 const UNRATED_STAR = 'text-white/40 max-lg:size-3';
 
 /**
- * The episode's IMDb rating: the yellow star and "9.6 IMDb". Without one
- * (IMDb has none, or the ratings read failed) the show page's unrated look
- * on one line: the star as an outline, greyed out, and "No rating".
+ * Without one (IMDb has none, or the ratings read failed) the show page's
+ * unrated look on one line.
  */
 function Rating({ rating }: Readonly<{ rating: string | null }>) {
   if (rating === null) {

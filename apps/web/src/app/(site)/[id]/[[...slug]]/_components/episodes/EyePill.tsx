@@ -39,12 +39,9 @@ const PLACE: Readonly<Record<PillVariant, string>> = {
 };
 
 /**
- * The glass eye pill: Mark
- * watched · Next up (primary, cyan) · the watched date ("Today", "Jul 2",
- * "Watched" without a date; hover "Unmark") · Skipped (a tap marks it). One
- * tap = Just now, again = unmark; `aria-pressed` follows watched. Its state
- * comes from the wall's marks (no store read of its own); the name starts
- * with the visible words ("Today: unmark S03E05 Children").
+ * One tap = Just now, again = unmark; `aria-pressed` follows watched. Its state
+ * comes from the wall's marks (no store read of its own); the name starts with
+ * the visible words ("Today: unmark S03E05 Children").
  */
 const EyePill = memo(function EyePill({
   episode,

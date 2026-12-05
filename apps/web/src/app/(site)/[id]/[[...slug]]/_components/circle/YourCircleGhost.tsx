@@ -20,7 +20,6 @@ const NAME_TWO = bar('w-6');
 const STATE_TWO = bar('w-[72px]');
 const SECOND = cn(PERSON, WIDTH_ONLY.desktop);
 
-/** "+N in your circle ›" at the card row's end; the outline chip on the line */
 const OPENER: Readonly<Record<CircleVariant, string>> = {
   card: cn(bar('w-[132px]'), 'ml-auto'),
   line: cn('ml-0.5 block h-7.5 w-28 shrink-0 rounded-full', GHOST_FILL),
@@ -31,12 +30,7 @@ const ROW: Readonly<Record<CircleVariant, string>> = {
   line: cn(CIRCLE_BOXES.line.row, PULSE),
 };
 
-/**
- * Your circle while it loads, in either place: the real parts' sizes in the
- * ghost fill (the icon, the meters, a name and a state for each of the two
- * people, the second on desktop only, and the opener); in the card under
- * its hairline.
- */
+/** The real parts' sizes in the ghost fill. */
 export default function YourCircleGhost({
   variant,
 }: Readonly<{ variant: CircleVariant }>) {

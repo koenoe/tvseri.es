@@ -28,7 +28,6 @@ import {
 } from './heroLayout';
 import { ImdbRatingSkeleton } from './ImdbRating';
 
-/** A bar inside a pulsing block (the meta row, the description) */
 const BAR = cn('rounded-4', GHOST_FILL);
 const YEAR_BAR = `h-3.5 w-14 ${BAR}`;
 const SEASONS_BAR = `ml-4 h-3.5 w-20 ${BAR}`;
@@ -50,10 +49,6 @@ const DESCRIPTION_GHOST = cn(
   PULSE,
 );
 
-/**
- * The description's three lines (its clamp): 22px lines on phones, 28px on
- * desktop, the last one shorter.
- */
 const DESCRIPTION_LINES = ['w-full', 'w-full', 'w-3/5'].map((bar, index) => ({
   bar: `h-3 ${BAR} ${bar}`,
   key: index,
@@ -68,11 +63,9 @@ const TOGGLE_GHOST = cn('flex items-center md:hidden', READ_MORE_ROW);
 const TOGGLE_BAR = `h-2.5 w-15 ${BAR}`;
 
 /**
- * The hero for a show that is not known yet (the page's loading shell): the
- * hero's own grid and cells, with quiet bars where the title, facts,
+ * The hero's own grid and cells, with quiet bars where the title, facts,
  * description and actions go. The description is the typical show's: its
- * three-line clamp, with Read more on phones; the actions are the four
- * circles and the rating.
+ * three-line clamp, with Read more on phones.
  */
 export default function HeroSkeleton() {
   return (

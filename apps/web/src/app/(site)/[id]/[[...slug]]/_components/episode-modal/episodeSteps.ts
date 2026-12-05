@@ -14,7 +14,6 @@ type StepSeason = Readonly<{
 const countOf = (season: StepSeason) =>
   Math.max(season.episodeCount, season.airedEpisodeCount ?? 0);
 
-/** The season's last episode number (announced and aired ones included) */
 const lastOf = (season: StepSeason) =>
   firstEpisodeOf(season) + countOf(season) - 1;
 

@@ -1,7 +1,6 @@
 /**
- * "← → steps through a row · Esc cancels". The app's
- * Inter subset (latin) has no ← and →, so the browser would draw them from
- * another font, wider; these are Inter's arrows at 12px (10.875 wide, the
+ * The app's Inter subset (latin) has no ← and →, so the browser would draw them
+ * from another font, wider; these are Inter's arrows at 12px (10.875 wide, the
  * same ink box), so the line is 219.3 wide.
  */
 

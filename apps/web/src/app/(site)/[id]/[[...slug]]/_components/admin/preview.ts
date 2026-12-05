@@ -11,9 +11,9 @@ import { setTitleDraft, type TitleDraft } from './heroDraft';
 import { type Selection, TEXT_TITLE, type TitleKey } from './picker';
 
 /**
- * The live page behind the tray: a pick changes the hero's title at once
- * (the hero renders the draft) and the backdrop and page colour as soon as
- * the image is loaded and its colour known. Only the latest pick lands.
+ * A pick changes the hero's title at once (the hero renders the draft) and the
+ * backdrop and page colour as soon as the image is loaded and its colour known.
+ * Only the latest pick lands.
  */
 
 export type AdminSeries = ServedSeries &
@@ -80,8 +80,8 @@ const settle = (rapid: boolean) =>
     : Promise.resolve();
 
 /**
- * A preview bound to the page's background store. Lives as long as the page
- * (the island owns it), so Undo still works after the tray closed.
+ * Lives as long as the page (the island owns it), so Undo still works after the
+ * tray closed.
  */
 export function createPreview(
   series: AdminSeries,

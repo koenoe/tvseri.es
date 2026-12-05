@@ -11,7 +11,6 @@ const votesFormat = new Intl.NumberFormat('en', {
   notation: 'compact',
 });
 
-/** "330K": the vote count, abbreviated. */
 const formatVotes = (votes: number) => votesFormat.format(votes);
 
 const IMDB_URL = 'https://www.imdb.com/title/';
@@ -45,13 +44,10 @@ const VOTES_GHOST = `h-2 w-9 rounded-4 ${GHOST_FILL}`;
 const imdbHref = (imdbId: string) => `${IMDB_URL}${imdbId}/`;
 
 /**
- * The show's IMDb rating: a filled star, "8.5 / 10" and the votes under it
- * (22px star and 20px value on phones). Links to IMDb
- * when the show has an IMDb id; no vote line without votes (never "0").
- * Without a rating (IMDb has none, or the ratings read failed) a show with
- * an IMDb id gets the same badge greyed out, "– / 10" over "No rating", in
- * the same box and still a link to the title on IMDb; one without an IMDb
- * id gets nothing.
+ * Links to IMDb when the show has an IMDb id; no vote line without votes (never
+ * "0"). Without a rating (IMDb has none, or the ratings read failed) a show
+ * with an IMDb id gets the same badge greyed out, in the same box and still a
+ * link to the title on IMDb; one without an IMDb id gets nothing.
  */
 export default async function ImdbRating({
   imdbId,
@@ -68,7 +64,6 @@ export default async function ImdbRating({
   );
 }
 
-/** A rating to show: the yellow star, "8.5 / 10" and the votes */
 export function RatedBadge({
   imdbId,
   value: rated,
@@ -111,7 +106,6 @@ export function RatedBadge({
   );
 }
 
-/** No rating to show: the badge greyed out, a way to look it up on IMDb */
 export function UnratedBadge({ imdbId }: Readonly<{ imdbId: string }>) {
   const href = imdbHref(imdbId);
   return (
@@ -135,11 +129,7 @@ export function UnratedBadge({ imdbId }: Readonly<{ imdbId: string }>) {
   );
 }
 
-/**
- * The rating's space while it loads: flat ghosts for the star, the value and
- * the votes (the votes' 12px line, 8px bar, as far under the value as the
- * loaded one), one pulsing layer.
- */
+/** The votes' 12px line, 8px bar, as far under the value as the loaded one. */
 export function ImdbRatingSkeleton() {
   return (
     <span

@@ -5,10 +5,8 @@ import { createStore } from 'zustand/vanilla';
 import type { Availability } from './picker';
 
 /**
- * The admin picker's tab-wide state: which show asked for the tray, each
- * show's image choices (loaded once, kept current by saves) and the page
- * colours already known per backdrop path. Tiny and dependency-free, so the
- * Remote's Admin row can import `openAdminImages` without the tray.
+ * Tiny and dependency-free, so the Remote's Admin row can import
+ * `openAdminImages` without the tray.
  */
 
 export type ImagesLoad =
@@ -71,9 +69,8 @@ export const useAdminState = <T>(selector: (state: AdminState) => T): T =>
   useStore(adminStore, selector);
 
 /**
- * Whether the admin tray is open for this show (from the request until it
- * closes): the hero docks above it. While the tray is mounted,
- * `<html>` also carries `--admin-tray-height` (its height in px).
+ * From the request until it closes: the hero docks above it. While the tray is
+ * mounted, `<html>` also carries `--admin-tray-height` (its height in px).
  */
 export const useAdminTrayOpen = (seriesId: number): boolean =>
   useAdminState((state) => state.request?.seriesId === seriesId);

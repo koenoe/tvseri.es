@@ -1,26 +1,21 @@
 /**
- * Your circle's boxes on the show page, shared by the real parts and their
- * ghosts so a ghost is the real part's size. Two places (`CircleVariant`):
- * a row in the Seen-before card while it shows, a line of its own where it
- * doesn't. The slots hold their box for the whole load (the pre-paint hint
- * shows them, `circle-card` and `circle-line` in globals.css): what streams
- * in never resizes them.
+ * Shared by the real parts and their ghosts so a ghost is the real part's size.
+ * The slots hold their box for the whole load (the pre-paint hint shows them,
+ * `circle-card` and `circle-line` in globals.css): what streams in never
+ * resizes them.
  */
 
 export type CircleVariant = 'card' | 'line';
 
-/** One named person: the meter, the name (it gives way first) and what they do */
 export const PERSON =
   'inline-flex min-w-0 items-center gap-[7px] whitespace-nowrap';
 
-/** The card's hairline: 12px above and below, under the question's row */
 export const HAIRLINE = 'my-3 h-px bg-white/8';
 
 type Boxes = Readonly<{ row: string; slot: string }>;
 
 export const CIRCLE_BOXES: Readonly<Record<CircleVariant, Boxes>> = {
   card: {
-    /** On the question's left edge, 24px */
     row: 'flex h-6 min-w-0 items-center gap-2.5 whitespace-nowrap text-meta text-white/70 md:pr-2',
     /**
      * The hairline (12 + 1 + 12) and the row (24), shown only with the

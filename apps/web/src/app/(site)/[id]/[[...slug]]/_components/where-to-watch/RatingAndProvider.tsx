@@ -12,12 +12,10 @@ import { getViewerRegion } from '../../_data/region';
 import { pickWhere } from './pickWhere';
 
 /**
- * The end of the hero's meta row: the age rating in the viewer's region as
- * an outlined 28px box, then the service's 28px logo. Desktop: 40px after
- * the facts (24px here plus the meta row's 16px gap). Phones: pushed to the
- * row's end, the genres truncating so the row stays one line. The logo says
- * where to watch and is not a link (there is no page for a service).
- * Nothing for what is missing.
+ * Desktop: 40px after the facts (24px here plus the meta row's 16px gap).
+ * Phones: pushed to the row's end, the genres truncating so the row stays one
+ * line. The logo says where to watch and is not a link (there is no page for a
+ * service). Nothing for what is missing.
  */
 export default async function RatingAndProvider({
   seriesId,
@@ -37,7 +35,6 @@ export default async function RatingAndProvider({
     return null;
   }
   const { rating, where } = found;
-  // rented or bought: dimmed
   const layout =
     where?.kind === 'rent' || where?.kind === 'buy' ? DIMMED : OWNED;
   const ratedTitle = `Rated ${rating}`;
@@ -105,9 +102,8 @@ export function RatingAndProviderGhosts({
 }
 
 /**
- * The rating and provider's space while they load: the box and the logo
- * where most shows have both. It is the last item of the row, so a show
- * without either leaves nothing to close up.
+ * The box and the logo where most shows have both. It is the last item of the
+ * row, so a show without either leaves nothing to close up.
  */
 export function RatingAndProviderSkeleton() {
   return <RatingAndProviderGhosts className={RATING_PROVIDER_GHOST} />;

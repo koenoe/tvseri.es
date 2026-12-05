@@ -1,8 +1,7 @@
 /*
- * The season line: a 4px
- * track per episode inside a 36px hit area, its state in `::before`, the
- * hover / run highlight in `::after` (opacity only). Pseudo-elements and
- * sibling states read better here than as utilities on up to 200 segments.
+ * Its state in `::before`, the hover / run highlight in `::after` (opacity
+ * only). Pseudo-elements and sibling states read better here than as utilities
+ * on up to 200 segments.
  */
 .line {
   position: relative;
@@ -167,7 +166,6 @@
   }
 }
 
-/* the floating label above the run while dragging */
 .label {
   z-index: 31;
   bottom: 34px;

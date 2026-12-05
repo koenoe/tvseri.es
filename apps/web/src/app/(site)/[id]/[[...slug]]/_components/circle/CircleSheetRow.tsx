@@ -11,10 +11,8 @@ import StateText from './StateText';
 const NO_TAGS = [] as const;
 
 /**
- * A person in Your circle's sheet: the Circle page's row (name and shared
- * series, the level line, the chevron into their profile) with what they
- * do with this show as its last line. No Follow button: everyone here is
- * followed.
+ * The Circle page's row with what they do with this show as its last line. No
+ * Follow button: everyone here is followed.
  */
 export default function CircleSheetRow({
   person,

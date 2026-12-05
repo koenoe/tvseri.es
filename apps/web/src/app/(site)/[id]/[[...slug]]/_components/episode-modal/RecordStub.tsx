@@ -39,10 +39,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The eye and its line until the viewer's marks have seeded the show (its
- * hole streams in after the sheet can open): a pulsing flat circle in the
- * eye's 40px box and a bar in the line's box, never an eye that looks ready
- * but can't mark yet
+ * The eye and its line until the viewer's marks have seeded the show (its hole
+ * streams in after the sheet can open): never an eye that looks ready but can't
+ * mark yet
  */
 const EYE_GHOST_CLASSES = ghostCircle(`size-10 ${PULSE}`);
 const EYE_GHOST = <span className={EYE_GHOST_CLASSES} />;
@@ -65,11 +64,9 @@ const LINK = cn(
 );
 
 /**
- * The record stub: where a watch from elsewhere came from, by its date; the eye
- * toggles this episode (Just now; the "before it too?" question rides in the
- * toast, as on the page), Change date opens the picker, See full history the
- * sheet at this season; ‹ › step through the show. Hovering or focusing
- * either link fetches its overlay's code, so the first opening doesn't wait.
+ * The eye toggles this episode (Just now; the "before it too?" question rides
+ * in the toast, as on the page). Hovering or focusing either link fetches its
+ * overlay's code, so the first opening doesn't wait.
  */
 function RecordStub({
   airDate,

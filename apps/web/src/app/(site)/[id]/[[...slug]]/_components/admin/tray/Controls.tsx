@@ -14,7 +14,6 @@ import {
   trayButton,
 } from './styles';
 
-/** Automatic, Your pick · saved, Unsaved, Saving… */
 export const StatusChip = memo(function StatusChip({
   status,
 }: Readonly<{ status: Status }>) {
@@ -28,7 +27,6 @@ export const StatusChip = memo(function StatusChip({
 
 StatusChip.displayName = 'StatusChip';
 
-/** "Save for everyone"; while saving, the ring fills once and it says Saving…. */
 export const SaveButton = memo(function SaveButton({
   busy,
   disabled,

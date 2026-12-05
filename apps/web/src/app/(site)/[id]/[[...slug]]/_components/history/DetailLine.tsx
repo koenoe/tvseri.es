@@ -19,11 +19,6 @@ const LINK = textLinkStyles({ className: 'ml-auto shrink-0 text-caption' });
 const LINE =
   'flex items-center gap-3 rounded-14 bg-black/20 px-4 py-3.5 text-meta';
 
-/**
- * The last chip touched: "S02E03 Sundae · Don’t
- * remember when · Change date" (Add a date when not watched); a watch from
- * elsewhere names where, "S02E03 Ghosts [Netflix sync] Nov 28, 22:41".
- */
 export default function DetailLine({
   airDate,
   episode,

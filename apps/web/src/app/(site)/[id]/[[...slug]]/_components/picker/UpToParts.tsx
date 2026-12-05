@@ -27,7 +27,6 @@ const DOT: Readonly<Record<SetState, string>> = {
  */
 const SEASON_TAB = `${FILL_BEFORE} flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-body-sm font-medium text-white/60 transition-colors aria-selected:text-white aria-selected:before:bg-white/15`;
 
-/** Season tabs with a dot each: none / partly / complete. */
 export const UpToTabs = memo(function UpToTabs({
   onPick,
   seasons,
@@ -80,7 +79,6 @@ function overlayOf(
   return unmarks.has(code) ? 'struck' : undefined;
 }
 
-/** The season's chips: target ringed, to-mark lit, to-unmark struck. */
 export const UpToChips = memo(function UpToChips({
   chips,
   onPick,
@@ -123,7 +121,6 @@ export const UpToChips = memo(function UpToChips({
   );
 });
 
-/** Just now · On release dates · I don't remember (New). */
 export const UpToKinds = memo(function UpToKinds({
   kind,
   onPick,

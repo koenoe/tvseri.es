@@ -5,10 +5,6 @@ import type { EpisodeRef } from '@/lib/marking/types';
 import { runPreview } from './paint';
 import { useSheetUi } from './sheetUi';
 
-/**
- * The live label under a season's grid while a run is painted:
- * "Mark E6–E9" · "4 episodes · 2h 27m".
- */
 export default function RunLabel({
   chips,
   minutesOf,

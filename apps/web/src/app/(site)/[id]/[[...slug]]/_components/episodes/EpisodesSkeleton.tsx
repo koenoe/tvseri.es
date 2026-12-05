@@ -1,9 +1,7 @@
 /**
- * Placeholders that hold the section's space while the viewer's season
- * streams in, another season loads, or the whole page is still a shell: the
- * header (title, facts, line) and the wall as an 8-episode season with nothing
- * watched draws it (Focus and seven tiles, nothing folded; Focus, one tile and
- * "Show all N episodes" on a phone), each tile ghosted from its own layout.
+ * The wall as an 8-episode season with nothing watched draws it (Focus and
+ * seven tiles, nothing folded; Focus, one tile and "Show all N episodes" on a
+ * phone), each tile ghosted from its own layout.
  */
 import { PULSE } from '@/components/ui/ghost/ghosts';
 import {
@@ -28,13 +26,11 @@ const SELECT_GHOST = cn(
   GHOST_FILL,
 );
 const FACTS_GHOST = cn('h-5 w-[281px] rounded-6 md:w-72', GHOST_FILL);
-/** The header's one pulsing layer */
 const HEADER_GHOST = cn('flex flex-wrap items-center gap-x-6 gap-y-2', PULSE);
 
 /** The tiles after Focus in the default: an 8-episode season, nothing watched. */
 const TILES = [0, 1, 2, 3, 4, 5, 6] as const;
 
-/** The Focus tile's lines: Next up, the title, the overview, date, what's left. */
 function FocusGhost() {
   const look = FOCUS.tall;
   const bodyClass = cn(FOCUS_BODY, look.body);
@@ -69,7 +65,6 @@ function FocusGhost() {
 
 const TILE_STILL_GHOST = cn(TILE_STILL, GHOST_FILL);
 
-/** An episode tile's lines: number and title, two of overview, date · runtime. */
 function TileGhost({ phoneHidden }: Readonly<{ phoneHidden: boolean }>) {
   const tileFrameClass = cn(
     'overflow-hidden rounded-12',
@@ -135,8 +130,7 @@ export function WallSkeleton({
 
 /**
  * The phone's "Show all 13 episodes" pill (a two-digit season; the desktop
- * shows the whole season): a flat ghost pill inside the pulsing wall, or the
- * failed wall's dashed outline.
+ * shows the whole season).
  */
 function ShowMoreGhost({ look }: Readonly<{ look: 'failed' | 'loading' }>) {
   const pill = cn(
@@ -150,7 +144,6 @@ function ShowMoreGhost({ look }: Readonly<{ look: 'failed' | 'loading' }>) {
   );
 }
 
-/** The section's header as `SeasonHeader` draws it: select, facts, the line. */
 function SeasonHeaderSkeleton() {
   return (
     <div className={HEADER_GHOST}>
@@ -162,10 +155,9 @@ function SeasonHeaderSkeleton() {
 }
 
 /**
- * The season line while its episodes load: a 4px track where the line's
- * segments will sit (its 28px box, `seasonLine.module.css`), full width
- * under the select and facts. The page's shell and a season switch draw the
- * same one. `inPulse`: inside a block that already pulses (the shell's header).
+ * A 4px track where the line's segments will sit (its 28px box,
+ * `seasonLine.module.css`). The page's shell and a season switch draw the same
+ * one. `inPulse`: inside a block that already pulses (the shell's header).
  */
 export function SeasonLineGhost({
   inPulse = false,

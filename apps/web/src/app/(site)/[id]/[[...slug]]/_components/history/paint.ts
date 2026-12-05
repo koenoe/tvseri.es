@@ -70,7 +70,6 @@ function runTodo(
   );
 }
 
-/** "E6" or "E6–E9": the run's name in the label. */
 const spanLabel = (inRun: ReadonlyArray<SheetChip>) => {
   const first = inRun[0]?.ref.episodeNumber;
   const last = inRun[inRun.length - 1]?.ref.episodeNumber;

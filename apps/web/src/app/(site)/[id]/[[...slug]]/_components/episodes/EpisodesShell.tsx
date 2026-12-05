@@ -7,11 +7,10 @@ import { ClockProvider } from './clock';
 import EpisodesView, { signedOutView } from './EpisodesView';
 
 /**
- * The section in the static shell: the viewer hole's Suspense fallback.
- * Someone signed out's default season (the first regular one, Next up = its
- * first episode), drawn at the live wall's exact size. It never reads the
- * marking store (shared HTML, the same for everyone) and is inert: it is a
- * picture until the viewer's wall replaces it, on a hard load before any JS.
+ * The viewer hole's Suspense fallback, drawn at the live wall's exact size. It
+ * never reads the marking store (shared HTML, the same for everyone) and is
+ * inert: it is a picture until the viewer's wall replaces it, on a hard load
+ * before any JS.
  */
 export default function EpisodesShell({
   initial,

@@ -24,7 +24,6 @@ import type { TrayModel } from './useTray';
 const tonal = trayButton();
 const solid = trayButton({ tone: 'solid' });
 
-/** Title, status, the hint and the actions (or a confirm). */
 function DesktopHeader({ model }: Readonly<{ model: TrayModel }>) {
   const { state } = model;
   const confirm = state.confirm ? CONFIRM[state.confirm] : null;
@@ -79,7 +78,6 @@ function Label({ count, name }: Readonly<{ count: string; name: string }>) {
   );
 }
 
-/** Labels, the two strips and the page colour. */
 function DesktopGrid({ model }: Readonly<{ model: TrayModel }>) {
   const { images, picked, served } = model;
   const bds = useMemo(
@@ -145,7 +143,6 @@ function DesktopGrid({ model }: Readonly<{ model: TrayModel }>) {
   );
 }
 
-/** The desktop tray's content: header and grid. */
 export default function DesktopTray({ model }: Readonly<{ model: TrayModel }>) {
   return (
     <>

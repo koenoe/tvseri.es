@@ -34,12 +34,6 @@ const scrollToSection = (node: HTMLElement | null) => {
   }
 };
 
-/**
- * One season in the sheet: title, "9 of 10", the
- * calendar (one date for the season) and Mark / Unmark season, the chip grid
- * with its live run label, the inline "before too?" and the detail line of
- * the last chip touched here.
- */
 function SeasonSection({
   initial,
   season,

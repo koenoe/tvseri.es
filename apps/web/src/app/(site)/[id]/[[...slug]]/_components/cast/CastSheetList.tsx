@@ -26,11 +26,10 @@ import { useShow } from '../../_lib/ShowProvider';
 import { castAndCrewUrl } from './castSheetData';
 
 /**
- * A row: 44px faces on phones, 56 in the side panel, apart by spacing alone
- * (a divider between rounded hover fills looked wrong). Off-screen rows skip
- * layout and paint (`content-visibility`): a long-running show lists
- * hundreds. The intrinsic size is the row's real height, so the scrollbar
- * doesn't jump as rows render.
+ * Apart by spacing alone (a divider between rounded hover fills looked wrong).
+ * Off-screen rows skip layout and paint (`content-visibility`): a long-running
+ * show lists hundreds. The intrinsic size is the row's real height, so the
+ * scrollbar doesn't jump as rows render.
  */
 const ROW =
   '[contain-intrinsic-size:auto_68px] [content-visibility:auto] md:[contain-intrinsic-size:auto_84px]';
@@ -47,7 +46,6 @@ const LIST = '-mx-3';
 const ROW_BOX =
   'my-1 flex items-center gap-3 rounded-12 px-3 py-2 md:gap-4 md:py-2.5';
 
-/** A section's name, on the sheet's text edge */
 // As wide as the rows' hover fill (-mx-3), so nothing shows round its
 // edges while it is stuck
 const SECTION_TITLE = cn(SHEET_SECTION_TITLE, '-mx-3 px-3 pt-4 pb-1');
@@ -99,10 +97,7 @@ function PersonRow(props: RowProps) {
   );
 }
 
-/**
- * A row "Show all" opens, folding in and out (`FoldPresence`); its
- * containment keeps the face's margins inside it, as in the other rows
- */
+/** Its containment keeps the face's margins inside it, as in the other rows */
 function FoldingRow(props: RowProps) {
   return (
     <FoldPresence as="li" className={ROW}>
@@ -112,9 +107,8 @@ function FoldingRow(props: RowProps) {
 }
 
 /**
- * The rows while the list loads: as many as will show, up to a screen's
- * worth, under the Cast heading, which every sheet has (it opens from the
- * cast)
+ * As many as will show, up to a screen's worth, under the Cast heading, which
+ * every sheet has (it opens from the cast)
  */
 function RowsSkeleton({ count }: Readonly<{ count: number }>) {
   const rows = Array.from({ length: Math.min(count, 10) }, (_, index) => index);
@@ -234,11 +228,7 @@ function Section({
   );
 }
 
-/**
- * Everyone, from the public, CDN-cached route (`/api/series/:id/credits`):
- * the Cast, then the crew in IMDb's sections (Created by, Directed by…), the rows' skeleton while it loads, the
- * section's failed card over it with Try again when it fails.
- */
+/** Everyone, from the public, CDN-cached route (`/api/series/:id/credits`). */
 export default function CastSheetList({ total }: Readonly<{ total: number }>) {
   const url = castAndCrewUrl(useShow().id);
   const people = useCachedJson<CastAndCrew>(url);

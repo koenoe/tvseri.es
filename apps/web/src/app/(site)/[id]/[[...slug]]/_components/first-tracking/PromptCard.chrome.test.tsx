@@ -13,7 +13,6 @@ const ANSWERS = {
   onUpTo: ignore,
 };
 
-/** Tailwind's spacing step, 4px */
 const STEP = 4;
 
 /** A class's length in px: `h-8`, `h-[34px]`, `-inset-y-1.5`, `-inset-y-[5px]` */

@@ -36,12 +36,8 @@ function RowSegment({ segment }: Readonly<{ segment: PanelSegment }>) {
 }
 
 /**
- * One season (78px): "Season 3" and its state on the
- * first line (eye + Watched · "4 of 10" · pink "E7 Fri" / "2027" · Not
- * started), "2024 · 10 episodes" under it, and the season's own 4px line
- * along the bottom. The whole row is one option (a button for the pointer;
- * the keyboard moves the select's active descendant); the selected one
- * sticks.
+ * The whole row is one option (a button for the pointer; the keyboard moves the
+ * select's active descendant); the selected one sticks.
  */
 const SeasonRow = memo(function SeasonRow({
   id,

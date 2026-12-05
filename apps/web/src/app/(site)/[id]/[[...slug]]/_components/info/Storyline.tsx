@@ -10,10 +10,6 @@ import {
 import Information from './Information';
 import Keywords, { KeywordsSkeleton } from './Keywords';
 
-/**
- * The lower band: Storyline (the description in a
- * box, keywords beside it) and Information, on the page colour darkened 10%.
- */
 export default function Storyline({
   series,
 }: Readonly<{ series: SeriesDetails }>) {

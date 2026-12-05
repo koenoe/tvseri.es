@@ -14,15 +14,12 @@ import {
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 
 /**
- * The season line's geometry and paint plan:
- * one segment per episode, as wide as its runtime; a pointer maps to a
- * segment from the line's box and these weights (computed once per gesture);
- * a drag paints the run from the press to the pointer, and the first segment
- * decides whether it marks or unmarks.
+ * A pointer maps to a segment from the line's box and these weights (computed
+ * once per gesture); a drag paints the run from the press to the pointer, and
+ * the first segment decides whether it marks or unmarks.
  */
 
 export type LineGeometry = Readonly<{
-  /** Each segment's runtime weight. */
   weights: ReadonlyArray<number>;
   /** Running totals: `ends[i]` = sum of weights 0…i. */
   ends: ReadonlyArray<number>;

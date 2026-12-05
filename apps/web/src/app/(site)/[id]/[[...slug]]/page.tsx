@@ -50,9 +50,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * The show page. A cached shell per show: the show renders from cached loaders in a Suspense
- * child, viewer parts in their own holes, overlays in client islands that
- * read the URL. `searchParams` is read only on the redirect branch.
+ * A cached shell per show: the show renders from cached loaders in a Suspense
+ * child, viewer parts in their own holes, overlays in client islands that read
+ * the URL. `searchParams` is read only on the redirect branch.
  */
 export default function Page({ params, searchParams }: Props) {
   return (

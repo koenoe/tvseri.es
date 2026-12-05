@@ -6,7 +6,6 @@ import { clampToViewport, type Point } from '@/components/ui/dialog/atPoint';
  */
 export const OVER_SHEET = 'sm:mt-50 sm:mr-5 sm:self-start sm:justify-self-end';
 
-/** The row-anchored dialog's box: 560 × 544. */
 const DIALOG = { height: 544, width: 560 } as const;
 
 /**

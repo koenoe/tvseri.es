@@ -6,9 +6,8 @@ import cn from '@/lib/cn';
 import type { ChipState } from '@/lib/marking/history/chips';
 
 /**
- * The small chip look (overrides): one
- * class list per state so no fill fights another. `extra` is a drag or
- * "I'm up to…" overlay that replaces the state's fill and edge.
+ * One class list per state so no fill fights another. A drag or "I'm up to…"
+ * overlay replaces the state's fill and edge.
  */
 export type ChipOverlay =
   /** in a mark run */

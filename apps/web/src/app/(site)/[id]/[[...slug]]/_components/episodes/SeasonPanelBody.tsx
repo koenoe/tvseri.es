@@ -13,12 +13,10 @@ import type { SeasonPanelProps } from './SeasonPanel';
 import SeasonRow from './SeasonRow';
 
 /**
- * The panel's content, shared by the popover and the sheet: the pinned
- * Continue row, "Go to season" above 12 seasons (an editable combobox on
- * the same listbox), and the season rows as a listbox. Opens with the
- * selected season centred, then keeps the keyboard row in view. On the
- * popover focus stays on the trigger; in the sheet (a modal dialog) the
- * listbox itself takes focus with Tab and carries the active descendant.
+ * Shared by the popover and the sheet. Opens with the selected season centred,
+ * then keeps the keyboard row in view. On the popover focus stays on the
+ * trigger; in the sheet (a modal dialog) the listbox itself takes focus with
+ * Tab and carries the active descendant.
  */
 export default function SeasonPanelBody({
   active,

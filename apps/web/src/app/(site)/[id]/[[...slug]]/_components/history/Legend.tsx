@@ -51,10 +51,8 @@ function LegendItem({ item }: Readonly<{ item: Item }>) {
 }
 
 /**
- * The legend: each chip state with its name;
- * "don't remember when" and Skipped carry the New badge. Columns fit their
- * widest label so a badge never runs into the next column; phones take one
- * column, as two don't fit.
+ * Columns fit their widest label so a badge never runs into the next column;
+ * phones take one column, as two don't fit.
  */
 export default function Legend() {
   return (

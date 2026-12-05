@@ -1,7 +1,6 @@
 import { checkGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
-/** The tick on the pick, and the Auto and Saved tags. */
 export default function Marks({
   isAuto,
   isPicked,

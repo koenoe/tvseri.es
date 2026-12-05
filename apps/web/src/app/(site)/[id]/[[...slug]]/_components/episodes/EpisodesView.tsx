@@ -87,9 +87,8 @@ type Props = Readonly<{
 }>;
 
 /**
- * The section as drawn (header, season line, Focus wall) from a marking
- * view passed in: it never reads the marking store itself, so the static
- * shell's signed-out wall and the viewer's live wall are the same markup.
+ * It never reads the marking store itself, so the static shell's signed-out
+ * wall and the viewer's live wall are the same markup.
  */
 export default function EpisodesView({
   completed = null,

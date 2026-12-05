@@ -14,16 +14,13 @@ import { apiFetch } from '@/lib/api/client';
 import { tags } from '@/lib/cache/tags';
 
 /**
- * The admin image picker's writes (its reads are GET routes,
- * `/api/admin/series/:id/*`). Each one checks the admin role from the
- * verified token, validates its input, goes to `PUT|DELETE
- * /admin/preferred-images/series/:id` with the admin's token and refreshes
- * the show's cached data (and Home, whose spotlight uses the same
- * series object, and the Duration reads, which draw the pick) at once. The API starts the CDN purge without waiting for
- * it, so a refresh that reaches a CDN location before the purge can cache
- * the old images for their cache life: an accepted race. Failures come back
- * as results, never thrown, so the tray can show the error toast and keep
- * the pick.
+ * Each one checks the admin role from the verified token and refreshes the
+ * show's cached data (and Home, whose spotlight uses the same series object,
+ * and the Duration reads, which draw the pick) at once. The API starts the CDN
+ * purge without waiting for it, so a refresh that reaches a CDN location before
+ * the purge can cache the old images for their cache life: an accepted race.
+ * Failures come back as results, never thrown, so the tray can show the error
+ * toast and keep the pick.
  */
 
 async function adminToken(): Promise<string | null> {

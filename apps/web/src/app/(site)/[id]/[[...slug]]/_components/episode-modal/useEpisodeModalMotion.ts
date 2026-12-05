@@ -20,7 +20,6 @@ const viewport = () => ({
   width: window.innerWidth,
 });
 
-/** The tile an episode's card grows from (or shrinks back into). */
 function tileBox(ref: EpisodeRef) {
   const tile =
     document.querySelector(`[data-episode-tile="${codeOf(ref)}"]`) ??
@@ -29,7 +28,6 @@ function tileBox(ref: EpisodeRef) {
   return box && isOnScreen(box, viewport()) ? box : null;
 }
 
-/** The control of an episode's tile that opens its modal */
 const tileControl = (ref: EpisodeRef | null): HTMLElement | null =>
   ref
     ? document.querySelector<HTMLElement>(
@@ -38,13 +36,10 @@ const tileControl = (ref: EpisodeRef | null): HTMLElement | null =>
     : null;
 
 /**
- * The episode modal's open and close: the card grows from its tile, shrinks
- * back into it on close or Back, keeps the last episode drawn while it
- * leaves (`current`), and gives focus back to the tile. Opened from a card
- * on another page (Home's resume card, `modalOrigin`), it grows from where
- * that card was instead, once; that card is gone, so it closes like any
- * other: into the episode's tile on this page when that is on screen, else
- * with the plain motion.
+ * Opened from a card on another page (Home's resume card, `modalOrigin`), it
+ * grows from where that card was instead, once; that card is gone, so it closes
+ * like any other: into the episode's tile on this page when that is on screen,
+ * else with the plain motion.
  */
 export default function useEpisodeModalMotion(
   seriesId: number,

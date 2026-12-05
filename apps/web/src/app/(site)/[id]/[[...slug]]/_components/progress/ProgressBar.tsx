@@ -45,7 +45,6 @@ const NOTHING_WATCHED = { skipped: [], watched: {} } as const;
 
 const open = () => openHistory();
 
-/** The line's own box (`PROGRESS_LINE_SPACE`), the text centred in it. */
 const BUTTON = cn(
   LINE_SPACE,
   'group flex cursor-pointer items-center rounded-10 px-2.5 text-left text-white hover:bg-white/6',
@@ -82,13 +81,9 @@ function useFinish(seriesId: number, share: number | null): PercentRoll | null {
 }
 
 /**
- * The hero's progress line, live from the marking
- * store: every mark, drag and Undo moves it in the same frame. A click opens
- * the watch-history sheet (`?history`). Signed out it is the same control in
- * the same place: the bar empty, the series' size in place of the numbers
- * ("47 episodes · 26h 51m in all"), and a click shows the sign-in toast, as
- * every marking control does for a visitor. A finish here plays once
- * (`useFinish`).
+ * Live from the marking store: every mark, drag and Undo moves it in the same
+ * frame. Signed out it is the same control in the same place, and a click shows
+ * the sign-in toast, as every marking control does for a visitor.
  */
 function ProgressBar({ next, runtimes, seriesId, signedIn }: Props) {
   // The next visit in this tab draws this line at once (`ProgressFallback`):
@@ -176,7 +171,6 @@ const SKELETON_CLASS = cn(LINE_SPACE, 'flex animate-ghost items-center px-2.5');
 const TRACK_GHOST = (
   <span className={`h-1 min-w-20 flex-1 rounded-2 ${GHOST_FILL}`} />
 );
-/** Ghosts of the %'s and the facts' text, each in its 20px line */
 const PERCENT_GHOST = (
   <span className="flex h-5 items-center">
     <span className={`h-3 w-8 rounded-4 ${GHOST_FILL}`} />
@@ -190,8 +184,7 @@ const FACTS_GHOST = (
 
 /**
  * The line's exact space while the viewer's marks load, in the line's own
- * layout (one row; on a phone the bar and % over the facts): the same box
- * for everyone.
+ * layout: the same box for everyone.
  */
 export function ProgressSkeleton() {
   return (

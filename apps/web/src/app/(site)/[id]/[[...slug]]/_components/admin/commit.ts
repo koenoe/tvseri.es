@@ -31,7 +31,6 @@ const write = (seriesId: number, preferred: PreferredImages | null) =>
     () => false,
   );
 
-/** The error toast; Try again runs `retry`. */
 export function showErrorToast(retry: () => void): void {
   showToast({
     action: { label: 'Try again', onClick: retry },

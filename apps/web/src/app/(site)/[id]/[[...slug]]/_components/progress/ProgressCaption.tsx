@@ -19,10 +19,7 @@ import type {
   ProgressLine,
 } from '@/lib/series/progress/progressLine';
 
-/**
- * The progress line's words, one place for their spacing: 6px either side
- * of each "·", 4px from an icon to its text.
- */
+/** The progress line's words, one place for their spacing. */
 const SEPARATOR = 'mx-1.5';
 const ICON_GAP = 'gap-1';
 

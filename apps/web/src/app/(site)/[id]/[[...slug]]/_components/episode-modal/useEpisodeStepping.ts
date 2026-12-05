@@ -10,7 +10,6 @@ import type { ShowSummary } from '../../_lib/show';
 import { openEpisode, toNumberParam } from '../../_lib/urlState';
 import { stepEpisode } from './episodeSteps';
 
-/** The episode the URL shows now (`?season=N&episode=M`). */
 function urlEpisode(): EpisodeRef | null {
   const query = new URL(window.location.href).searchParams;
   const seasonNumber = toNumberParam(query.get('season'));
@@ -26,10 +25,9 @@ const isTyping = (target: EventTarget | null) =>
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
 /**
- * ‹ › and ←/→ for the modal: steps through the show's episodes (the URL
- * changes; `?season` follows), keys only while the modal is the top layer
- * (not under the date picker), and warms both neighbours (their season,
- * credits and ratings) so a step never waits.
+ * Keys only while the modal is the top layer (not under the date picker), and
+ * warms both neighbours (their season, credits and ratings) so a step never
+ * waits.
  */
 export default function useEpisodeStepping(
   show: Pick<ShowSummary, 'id' | 'seasons'>,

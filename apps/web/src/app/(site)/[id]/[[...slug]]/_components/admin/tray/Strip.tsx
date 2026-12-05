@@ -27,9 +27,8 @@ const centrePicked = (strip: HTMLDivElement | null) => {
 };
 
 /**
- * A radio group of options in one scrolling row, with
- * roving focus. ←/→ (and ↑/↓) step to the next option and pick it, keeping it
- * in view; Tab leaves the row.
+ * A radio group with roving focus. ←/→ (and ↑/↓) step to the next option and
+ * pick it, keeping it in view; Tab leaves the row.
  */
 export default function Strip({
   children,

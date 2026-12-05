@@ -15,11 +15,7 @@ import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 import { toNumberParam } from '../../_lib/numberParam';
 import type { ShowSeason, ShowSummary } from '../../_lib/show';
 
-/**
- * The season panel's rows: name, state on the right, "2024 · 10 episodes", and the season's own 4px
- * line (runs merge above 12 episodes; widths by runtime once the season's
- * episodes are in, equal until then). Pure, from the live marking view.
- */
+/** Pure, from the live marking view. */
 
 /** Above this many regular seasons the panel gets "Go to season". */
 export const PANEL_QUERY_ABOVE = 12;
@@ -46,7 +42,6 @@ export type PanelRow = Readonly<{
 export const seasonName = (seasonNumber: number) =>
   seasonNumber === 0 ? 'Specials' : `Season ${seasonNumber}`;
 
-/** A season's option id in the select's listbox. */
 export const optionId = (listboxId: string, seasonNumber: number) =>
   `${listboxId}-s${seasonNumber}`;
 
@@ -193,8 +188,7 @@ function stateOf(
 }
 
 /**
- * A row for someone signed out: the season's own facts only. The
- * personal states ("Not started", "4 of 10", Watched) go; the pink airing
+ * The personal states ("Not started", "4 of 10", Watched) go; the pink airing
  * day and announced year stay (they say nothing about the viewer).
  */
 function neutralState(

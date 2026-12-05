@@ -27,11 +27,9 @@ type Props = Readonly<{
 const LABEL =
   'text-[11px] font-semibold uppercase leading-[normal] tracking-[0.16em] text-white/60 max-lg:leading-5 max-lg:tracking-[0.08em]';
 
-/** The photo's ring and grow; on phones up to 60px, smaller so every face fits */
 const PHOTO =
   'block rounded-full border-2 border-white object-cover shadow-tile-deep transition-transform duration-180 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-115 group-focus-visible:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-white group-focus-visible:outline-offset-2 group-data-revealed:scale-115 max-lg:size-(--phone-face) max-lg:shadow-none';
 
-/** The name and role fade up below the face, kept inside the row's ends on phones */
 const EPISODE_CAPTION: Omit<FaceLook, 'photo' | 'sizes'> = {
   caption:
     'pointer-events-none absolute top-[calc(100%+14px)] left-1/2 flex -translate-x-1/2 -translate-y-[15px] flex-col items-center gap-1 whitespace-nowrap text-center opacity-0 transition-[opacity,translate] duration-180 ease-[cubic-bezier(0.2,0.8,0.2,1)] [text-shadow:0_1px_8px_rgb(0_0_0/0.8)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 group-data-revealed:translate-y-0 group-data-revealed:opacity-100 max-lg:group-first:left-0 max-lg:group-first:translate-x-0 max-lg:group-first:items-start max-lg:group-last:right-0 max-lg:group-last:left-auto max-lg:group-last:translate-x-0 max-lg:group-last:items-end',
@@ -41,21 +39,19 @@ const EPISODE_CAPTION: Omit<FaceLook, 'photo' | 'sizes'> = {
   size: 88,
 };
 
-/** Guest starring: 88px faces */
 const GUEST_FACE: FaceLook = {
   ...EPISODE_CAPTION,
   photo: `${PHOTO} size-[88px]`,
   sizes: '88px',
 };
 
-/** Starring: 60px faces */
 const STARRING_FACE: FaceLook = {
   ...EPISODE_CAPTION,
   photo: `${PHOTO} size-[60px]`,
   sizes: '60px',
 };
 
-/** One face; a tap that reveals first is the row's (`onClick`) */
+/** A tap that reveals first is the row's (`onClick`) */
 function EpisodeFace({
   look,
   onClick,
@@ -89,10 +85,9 @@ function EpisodeFace({
 }
 
 /**
- * The cast faces: overlapping circles with a 2px white
- * ring; hover or focus brings one forward (scale 1.15) and fades its name and
- * character in below, like the show page's cast. On touch the first tap
- * reveals the name and the second opens the person.
+ * Hover or focus brings one forward (scale 1.15) and fades its name and
+ * character in below, like the show page's cast. On touch the first tap reveals
+ * the name and the second opens the person.
  */
 function EpisodeFaces({ className, label, people, size }: Props) {
   const [revealed, setRevealed] = useState<number | null>(null);

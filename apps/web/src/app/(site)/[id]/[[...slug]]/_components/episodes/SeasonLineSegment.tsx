@@ -5,10 +5,8 @@ import cn from '@/lib/cn';
 import styles from './seasonLine.module.css';
 
 /**
- * One episode on the season line: its state, its runtime width, the
- * one-episode hover preview, and the run highlight while painting. Memoised
- * with primitive props, so a drag re-renders only the segments it enters
- * or leaves.
+ * Memoised with primitive props, so a drag re-renders only the segments it
+ * enters or leaves.
  */
 const SeasonLineSegment = memo(function SeasonLineSegment({
   className,

@@ -63,9 +63,8 @@ function foldBack(dispatch: WallDispatch) {
 }
 
 /**
- * Show all / Show fewer: one button in one place
- * that turns its chevron; the desktop and the phone wording are two buttons
- * CSS picks between, so the server markup stays viewport-free.
+ * The desktop and the phone wording are two buttons CSS picks between, so the
+ * server markup stays viewport-free.
  */
 function FoldToggle({
   dispatch,
@@ -179,14 +178,12 @@ function Slot({ dispatch, focusLayout, seriesId, slot }: SlotProps): ReactNode {
 }
 
 /**
- * The Focus wall: what you haven't seen first.
- * Three columns of 392 on desktop, two on a tablet, one on a phone. Two
- * grids: Focus with the open and upcoming episodes (Focus 2 × 2 with two
- * tiles beside it, or across the row when fewer than two can stand there),
- * then the "N watched" group, which never backfills the part above it.
- * The slots come from `planWall`; marks move tiles between groups live.
- * When the viewer's mark completes the season, the open part folds into
- * the watched stacks (`WallFold`); every other change is at once.
+ * Two grids: Focus with the open and upcoming episodes (Focus 2 × 2 with two
+ * tiles beside it, or across the row when fewer than two can stand there), then
+ * the "N watched" group, which never backfills the part above it. The slots
+ * come from `planWall`; marks move tiles between groups live. When the viewer's
+ * mark completes the season, the open part folds into the watched stacks
+ * (`WallFold`); every other change is at once.
  */
 export default function FocusWall({
   completed,

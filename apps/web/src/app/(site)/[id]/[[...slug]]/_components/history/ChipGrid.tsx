@@ -23,12 +23,6 @@ const CHIP_LAYOUT =
 const GRID =
   'grid select-none grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2 max-sm:flex max-sm:flex-wrap max-sm:gap-[5px]';
 
-/**
- * One season's episode chip grid and its paint gesture (`usePaintGesture`):
- * a tap is a click (`onTap`); a drag paints a consecutive run, the first
- * chip deciding, and the release applies it per mode (`onCommit`). The run's
- * highlight is a class.
- */
 function ChipGrid({
   chips,
   onCommit,

@@ -20,13 +20,11 @@ const hasViewerMarks = (entry: SeriesEntry | undefined) =>
 const onServer = () => false;
 
 /**
- * The progress hole's fallback. A show this tab already drew the line for
- * (`rememberedLine`), whose marks the store still holds from the viewer's
- * own read, gets the real line at once, the same box and words the hole
- * then confirms; anything else gets the skeleton. Never a guess: no marks
- * from the viewer's read, or no line drawn here before (a hover's seed
- * alone), and it's the skeleton. The server (the static shell) and
- * hydration always draw the skeleton.
+ * A show this tab already drew the line for (`rememberedLine`), whose marks the
+ * store still holds from the viewer's own read, gets the real line at once, the
+ * same box and words the hole then confirms. Never a guess: no marks from the
+ * viewer's read, or no line drawn here before (a hover's seed alone), and it's
+ * the skeleton.
  */
 export default function ProgressFallback({
   seriesId,

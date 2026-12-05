@@ -35,7 +35,6 @@ function Entry({
   );
 }
 
-/** The desktop tray's page colour, now and after saving. */
 export const PageColourPanel = memo(function PageColourPanel({
   colour,
 }: Readonly<{ colour: PageColourModel }>) {
@@ -55,7 +54,6 @@ export const PageColourPanel = memo(function PageColourPanel({
 
 PageColourPanel.displayName = 'PageColourPanel';
 
-/** The phone sheet's page colour line. */
 export const PageColourRow = memo(function PageColourRow({
   colour,
 }: Readonly<{ colour: PageColourModel }>) {

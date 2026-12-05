@@ -29,12 +29,6 @@ import { useSheetUi, useSheetUiStore } from './sheetUi';
 
 const NO_CHIPS: ReadonlyArray<SheetChip> = [];
 
-/**
- * One season of the sheet: its chips and their titles (this season's marks
- * only: a mark in another season renders nothing here), the episodes'
- * details, the chip touched last or asked about, and what a tap, a run, the
- * season toggle and the season's date do.
- */
 export default function useSeasonSection(season: ShowSeason) {
   const show = useShow();
   const seriesId = show.id;

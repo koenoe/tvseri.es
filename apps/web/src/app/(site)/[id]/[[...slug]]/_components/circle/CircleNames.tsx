@@ -11,10 +11,10 @@ import { stateLine, WIDTH_ONLY } from './circleRules';
 import StateText from './StateText';
 
 /**
- * The name: white, underlined on hover; a 24px target on its 20px line. It
- * gives way first when the line runs short (a long username ends in an
- * ellipsis, the whole of it in its tooltip and its link's name); its text is
- * the part that clips, so the target's reach isn't clipped with it.
+ * A 24px target on its 20px line. It gives way first when the line runs short
+ * (a long username ends in an ellipsis, the whole of it in its tooltip and its
+ * link's name); its text is the part that clips, so the target's reach isn't
+ * clipped with it.
  */
 const NAME = cn(
   'relative flex min-w-0 rounded-4 font-semibold text-white underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-150 ease-out hover:decoration-white/70 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white',
@@ -25,10 +25,8 @@ const NAME = cn(
 const DOT = `shrink-0 text-white/40 ${WIDTH_ONLY.desktop}`;
 
 /**
- * The named people of Your circle's line: each one's taste meter, name
- * (their profile) and what they do with the show, "sable likes it · edw1n
- * stopped after S1"; the state never truncates, the name does. The level is read out, not drawn: ", Super match, ". The
- * second name and its dot are desktop only.
+ * The state never truncates, the name does. The level is read out, not drawn:
+ * ", Super match, ". The second name and its dot are desktop only.
  */
 export default function CircleNames({
   named,

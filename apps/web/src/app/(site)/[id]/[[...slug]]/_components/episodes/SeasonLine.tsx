@@ -41,15 +41,11 @@ const preloadOnKeyboardFocus = (event: FocusEvent<HTMLDivElement>) => {
 };
 
 /**
- * The season line (paint): one 4px segment per
- * episode, as wide as its runtime, in a 36px hit area. A tap toggles that
- * episode; a drag past 6px paints the run from the press to the pointer
- * (either way), the first segment deciding mark or unmark, with a white
- * highlight / cleared outline and a floating label; release = one
- * `paintRun` (one toast with Undo). The gesture is the page's shared
- * pointer run (`_lib/pointerRun.ts`); pointer → segment uses the box and
- * the runtime weights, so moves do no layout reads. Enter opens "I'm up
- * to…". A completion by the viewer's mark here sweeps it once (`Sheen`).
+ * A drag past 6px paints the run from the press to the pointer (either way),
+ * the first segment deciding mark or unmark; release = one `paintRun` (one
+ * toast with Undo). The gesture is the page's shared pointer run
+ * (`_lib/pointerRun.ts`); pointer → segment uses the box and the runtime
+ * weights, so moves do no layout reads.
  */
 export default function SeasonLine({
   completed,

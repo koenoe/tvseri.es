@@ -20,7 +20,6 @@ import EpisodeFaces from './EpisodeFaces';
 type Props = Readonly<{
   seriesId: number;
   episode: EpisodeRef;
-  /** The faces under the title, or the credits roll on the right. */
   part: 'faces' | 'roll';
 }>;
 
@@ -62,11 +61,7 @@ function FacesSkeleton({
   );
 }
 
-/**
- * The episode's people (one read, shared by both parts): guest stars at
- * 88px and the show's regulars at 60px ("Starring", desktop only), and the
- * rolling end credits.
- */
+/** The episode's people (one read, shared by both parts). */
 function EpisodeCast({ episode, part, seriesId }: Props) {
   const credits = useEpisodeCredits(seriesId, episode);
   const view = useMemo(

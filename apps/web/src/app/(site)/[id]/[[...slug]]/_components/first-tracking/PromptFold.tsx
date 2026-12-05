@@ -62,11 +62,10 @@ function PromptFrame({
 }
 
 /**
- * The prompt's place: drawn at once (it is in the static shell), and when
- * `gone` it folds shut like every part that leaves the flow
- * (`FoldPresence`), so what is below glides up; then it is removed and
- * `onGone` says so. Asked back while it folds, it opens again. Gone without
- * `folds` (nothing the viewer did) it is removed at once.
+ * When `gone` it folds shut like every part that leaves the flow
+ * (`FoldPresence`), so what is below glides up; then it is removed and `onGone`
+ * says so. Asked back while it folds, it opens again. Gone without `folds`
+ * (nothing the viewer did) it is removed at once.
  */
 export default function PromptFold({
   asking,
@@ -81,7 +80,6 @@ export default function PromptFold({
   /** Leaving folds shut; false (the page load's own decision) removes it at once */
   folds: boolean;
   gone: boolean;
-  /** It has folded away */
   onGone: () => void;
 }>) {
   if (gone && !folds) {

@@ -9,10 +9,9 @@ import { getViewerSeed } from '../../_data/viewerSeed';
 import ProgressBar from './ProgressBar';
 
 /**
- * The viewer's progress line: seeds the marking store with their marks
- * (signed out: the seasons only), then the line, for everyone in the same
- * place (signed out: the series' size, and a click asks to sign in). A
- * Suspense hole (reads the session).
+ * Seeds the marking store with the viewer's marks (signed out: the seasons
+ * only), then the line, for everyone in the same place. A Suspense hole (reads
+ * the session).
  */
 export default async function ProgressHole({
   series,

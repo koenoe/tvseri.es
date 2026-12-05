@@ -134,7 +134,6 @@ function GrabStore() {
   return null;
 }
 
-/** The sheet top over a seeded show with `watched` episodes. */
 function mountSeeded(
   watched: ReadonlyArray<
     Readonly<{ seasonNumber: number; episodeNumber: number }>

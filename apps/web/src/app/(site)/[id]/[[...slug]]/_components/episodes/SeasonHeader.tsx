@@ -35,10 +35,6 @@ type Props = Readonly<{
   personal: boolean;
 }>;
 
-/**
- * The season header: "Season 3 ▾" and the facts on the
- * first line, the season line under them at full width.
- */
 export default function SeasonHeader({
   completed,
   episodes,

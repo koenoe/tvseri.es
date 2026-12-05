@@ -15,9 +15,8 @@ const sheet = createLoader(() =>
 );
 
 /**
- * What opens Your circle's sheet: the "+N in your circle" of the card's
- * row and of the line. The people came with the page, so the sheet's code
- * is all it loads: on a sign of intent (hover, focus) or the press.
+ * The people came with the page, so the sheet's code is all it loads: on a sign
+ * of intent (hover, focus) or the press.
  */
 export default function CircleSheetTrigger({
   children,

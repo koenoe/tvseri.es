@@ -4,7 +4,6 @@
  * is built from the wall's own layout and can't drift from it.
  */
 
-/** 1 column on phones, 2 on tablets, 3 of 392 on desktop */
 const GRID =
   'grid grid-cols-1 items-start gap-3 md:mt-6 md:grid-cols-2 md:gap-6 lg:grid-cols-3';
 
@@ -19,14 +18,12 @@ export const WALL_GRID = `mt-1 ${GRID}`;
 export const WATCHED_GRID = `grid-flow-row-dense ${GRID}`;
 
 /**
- * The Focus tile's frame, still and text per desktop layout (`FocusLayout`).
- * From md the tile is 752px tall (the two tiles beside it). Stacked, the
- * text holds the room of a two-line synopsis (236px) and the still takes
- * the rest, so the Next up pill sits at the still's bottom left and stays
- * in that spot from one episode to the next (controls never slide under
- * the pointer); a shorter synopsis leaves its
- * missing lines' room under the text, and only a three-line one shrinks the
- * picture by a line.
+ * From md the tile is 752px tall (the two tiles beside it). Stacked, the text
+ * holds the room of a two-line synopsis (236px) and the still takes the rest,
+ * so the Next up pill sits at the still's bottom left and stays in that spot
+ * from one episode to the next (controls never slide under the pointer); a
+ * shorter synopsis leaves its missing lines' room under the text, and only a
+ * three-line one shrinks the picture by a line.
  */
 export const FOCUS = {
   tall: {
@@ -53,12 +50,11 @@ export const FOCUS_STILL = 'relative h-49 flex-none overflow-hidden bg-black';
 export const FOCUS_BODY = 'relative flex min-w-0 flex-none flex-col gap-3 p-4';
 
 /**
- * An episode tile: 364px on tablets and up (two beside a tall Focus share
- * its height), the still over the text. The text keeps its 20px padding
- * under its last line: from md the body holds the room of its longest
- * content (title, two lines of overview, date · runtime: 160px) and the
- * still takes the rest (204px, object-cover crops), so the stills of a row
- * line up and a longer body would shrink the picture, never the padding.
+ * 364px on tablets and up (two beside a tall Focus share its height). The text
+ * keeps its 20px padding under its last line: from md the body holds the room
+ * of its longest content (title, two lines of overview, date · runtime: 160px)
+ * and the still takes the rest (204px, object-cover crops), so the stills of a
+ * row line up and a longer body would shrink the picture, never the padding.
  * Phones size the tile by its content.
  */
 export const TILE_FRAME = 'flex flex-col md:h-91';

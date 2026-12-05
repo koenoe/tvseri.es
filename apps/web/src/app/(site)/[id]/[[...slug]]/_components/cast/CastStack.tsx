@@ -31,11 +31,6 @@ const MORE = cn(
 
 const MORE_LONG = cn(MORE, 'text-[13px]');
 
-/**
- * The phone's cast: five faces of the cast (only those with a photo) and
- * "+N" for the rest across the width;
- * the whole of it opens the sheet with everyone, the crew too.
- */
 export default function CastStack({ cast }: Readonly<{ cast: ShowCast }>) {
   // everyone the sheet lists besides these faces, as the desktop's "+N"
   const rest = cast.peopleCount - cast.stack.length;
@@ -67,7 +62,6 @@ const GHOST_FACES = Array.from({ length: 6 }, (_, index) => index);
 
 const GHOST_CIRCLE = cn(CIRCLE, 'border-transparent', GHOST_FILL);
 
-/** The stack's space while the credits load: six circles */
 export function CastStackSkeleton() {
   return (
     <span className="block md:hidden">

@@ -34,7 +34,6 @@ type OptionProps = Readonly<{
   title: string;
 }>;
 
-/** A logo (or the text title) drawn on the picked backdrop. */
 const TitleOption = memo(function TitleOption({
   backdrop,
   choice,
@@ -104,7 +103,6 @@ const TitleOption = memo(function TitleOption({
 
 TitleOption.displayName = 'TitleOption';
 
-/** The Title strip, every logo then the text title. */
 function TitleStrip({
   backdrop,
   choices,

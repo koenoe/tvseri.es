@@ -13,11 +13,8 @@ import useEpisodeModalMotion from './useEpisodeModalMotion';
 import useEpisodeStepping from './useEpisodeStepping';
 
 /**
- * The episode modal: the
- * card grows into a 1320 × 880 modal (full screen on phones). ‹ › and ←/→
- * step through the show's episodes, Esc closes and focus returns to the tile.
- * `episode` is null while closed; the last one stays drawn (`shown`), so
- * the closing card shrinks into its tile with its content.
+ * `episode` is null while closed; the last one stays drawn (`shown`), so the
+ * closing card shrinks into its tile with its content.
  */
 export default function EpisodeModal({
   episode,
@@ -42,7 +39,6 @@ export default function EpisodeModal({
     }
   }, [missing]);
 
-  // Names the dialog like "S02E06 Fishes".
   const title = current ? episodeLabel(current, episodeTitle) : 'Episode';
 
   return (

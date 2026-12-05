@@ -16,12 +16,11 @@ import { useShow } from '../../_lib/ShowProvider';
 export const StillBackdrop = createContext(true);
 
 /**
- * An episode still filling its box: the wall's tiles, the compact thumbs,
- * the stack's fan, the modal. Without one (an episode TMDB has no still for
- * yet, often an announced one) the show's backdrop stands in, under the
- * same filters (the upcoming tile's dark still); without a backdrop either,
- * the site's placeholder for missing art, never a bare black box. In an
- * episode tile it zooms 3% on hover (`tileHover`), inside its frame.
+ * Without one (an episode TMDB has no still for yet, often an announced one)
+ * the show's backdrop stands in, under the same filters (the upcoming tile's
+ * dark still); without a backdrop either, the site's placeholder for missing
+ * art, never a bare black box. In an episode tile it zooms 3% on hover
+ * (`tileHover`), inside its frame.
  */
 export default function Still({
   className,

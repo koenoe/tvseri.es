@@ -34,7 +34,6 @@ export function rememberLine(seriesId: number, inputs: LineInputs): void {
   }
 }
 
-/** The inputs the hole last drew this show's line with in this tab */
 export const rememberedLine = (seriesId: number): LineInputs | undefined =>
   lines.get(seriesId);
 

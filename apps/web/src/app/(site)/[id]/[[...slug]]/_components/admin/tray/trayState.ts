@@ -1,11 +1,6 @@
 import type { Selection, TitleKey } from '../picker';
 
-/**
- * The tray's own state: the pick, the inline confirm (Cancel with
- * changes asks "Discard your changes?", Reset asks "Reset to TMDB's picks
- * for everyone?"), the running write, the last failed write (the phone sheet
- * shows it inline) and the phone tab. Pure, so every transition is tested.
- */
+/** The tray's own state: pure, so every transition is tested. */
 export type Confirm = 'discard' | 'reset';
 export type Write = 'reset' | 'save';
 export type Tab = 'backdrop' | 'title';
@@ -37,7 +32,6 @@ export const initialTrayState: TrayState = {
   tab: 'backdrop',
 };
 
-/** Picking is locked while a write runs or a confirm asks. */
 export const isLocked = (state: TrayState): boolean =>
   state.busy !== null || state.confirm !== null;
 

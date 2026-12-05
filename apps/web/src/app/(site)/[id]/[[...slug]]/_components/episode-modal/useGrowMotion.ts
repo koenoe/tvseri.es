@@ -11,11 +11,10 @@ type Box = Readonly<{ width: number; height: number }>;
 type Viewport = Readonly<{ width: number; height: number }>;
 
 /**
- * The motion values behind the grow (`growMotion.ts`): the panel's two
- * scales drive, per frame, the content's cover scale, so the card starts on
- * the tile's exact box without stretching the still. Transforms only: the
- * corner radius is not animated (re-rastering the panel's rounded clip every
- * frame cost 31–36ms frames on a production build; fixed, 23–25ms).
+ * The panel's two scales drive, per frame, the content's cover scale, so the
+ * card starts on the tile's exact box without stretching the still. Transforms
+ * only: the corner radius is not animated (re-rastering the panel's rounded
+ * clip every frame cost 31–36ms frames on a production build; fixed, 23–25ms).
  */
 export default function useGrowMotion() {
   const scaleX = useMotionValue(1);

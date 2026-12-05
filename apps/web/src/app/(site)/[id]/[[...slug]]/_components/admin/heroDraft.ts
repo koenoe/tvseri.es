@@ -2,11 +2,10 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
 /**
- * The title the hero shows while an admin picks: the hero renders
- * this draft from state instead of its served title treatment, so the live
- * page shows the picked logo (or the text title) exactly. After a save the
- * draft stays until the page serves the same title, so a stale CDN answer
- * never flips the hero back.
+ * The hero renders this draft from state instead of its served title treatment,
+ * so the live page shows the picked logo (or the text title) exactly. After a
+ * save the draft stays until the page serves the same title, so a stale CDN
+ * answer never flips the hero back.
  */
 export type TitleDraft =
   | Readonly<{ height: number; kind: 'logo'; url: string; width: number }>

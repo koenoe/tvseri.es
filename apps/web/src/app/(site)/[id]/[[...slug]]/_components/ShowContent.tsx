@@ -18,12 +18,10 @@ import DialogHosts from './picker/DialogHosts';
 import Recommendations from './recommendations/Recommendations';
 
 /**
- * The show page: hero, "Created by" and cast, the episodes section,
- * recommendations, then Storyline and
- * Information on the darker band. The page colour and backdrop come from
- * `Page` (first frame on a hard load, restored on Back). The shell never seeds
- * the marking store: the viewer's seed (seasons, marks, status) arrives in
- * the holes that read it, so a signed-out shell seed can never replace it.
+ * The page colour and backdrop come from `Page` (first frame on a hard load,
+ * restored on Back). The shell never seeds the marking store: the viewer's seed
+ * (seasons, marks, status) arrives in the holes that read it, so a signed-out
+ * shell seed can never replace it.
  */
 export default function ShowContent({
   binge,
@@ -65,7 +63,6 @@ export default function ShowContent({
           <AdminHole series={series} />
         </Suspense>
       </Page>
-      {/* Overlays: client islands that read the URL (`_lib/urlState.ts`). */}
       <Suspense fallback={null}>
         <HistorySheetIsland />
         <EpisodeModalIsland />

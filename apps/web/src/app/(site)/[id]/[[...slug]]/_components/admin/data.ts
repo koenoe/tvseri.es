@@ -5,12 +5,7 @@ import { fetchJson } from '@/lib/series/useCachedJson';
 import { adminStore, rememberColours, setImagesLoad } from './adminStore';
 import { availability, type Served } from './picker';
 
-/**
- * Loading the picker's data on the client (admins only, from
- * `/api/admin/series/:id/*`): the image choices once per show, and the page
- * colour of a backdrop on demand, a few neighbours at a time. Both are
- * deduplicated while in flight.
- */
+/** Both are deduplicated while in flight. */
 
 export type ServedSeries = Served &
   Readonly<{ backdropColor: string; id: number }>;
@@ -25,7 +20,6 @@ const coloursUrl = (seriesId: number, paths: ReadonlyArray<string>) =>
 const imagesInFlight = new Map<number, Promise<void>>();
 const coloursInFlight = new Set<string>();
 
-/** Seeds the colours the page already knows: what it serves, the saved pick. */
 function seedColours(images: SeriesImages, served: ServedSeries) {
   const known: Record<string, string> = {};
   const servedPath = images.preferred
@@ -48,7 +42,6 @@ export function setImages(images: SeriesImages, served: ServedSeries): void {
   });
 }
 
-/** Loads the show's choices unless they are loaded or loading. */
 export function ensureImages(
   served: ServedSeries,
   { retry = false }: Readonly<{ retry?: boolean }> = {},

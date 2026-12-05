@@ -30,7 +30,6 @@ const MODES: ReadonlyArray<readonly [SheetMode, string]> = [
   ['date', 'Tap sets a date'],
 ];
 
-/** The phone's one-line hint: what a tap and a drag do in the picked mode. */
 const HINTS: Readonly<Record<SheetMode, string>> = {
   date: 'Tap picks a date · drag across episodes to date a run',
   mark: 'Tap toggles · drag paints a run: start on unwatched marks, on watched unmarks',
@@ -57,12 +56,6 @@ function PaintHint({ legendId }: Readonly<{ legendId: string }>) {
   );
 }
 
-/**
- * "The Bear · 21 of 47 watched" (with skips "21 watched · 1 skipped", the
- * progress line's counts: `countsText`), the calendar (one date for every open aired
- * episode, skipped ones left skipped) and Mark all watched / Unmark all
- * (desktop).
- */
 function ShowRow() {
   const show = useShow();
   const view = useSeriesView(show.id);
@@ -163,12 +156,6 @@ function LegendButton({
   );
 }
 
-/**
- * The block above the seasons: the show row, the
- * mode pills (what a tap does) with the legend toggle, the legend (it folds
- * open and shut); on phones
- * the paint hint (with the legend toggle) instead of the show row.
- */
 function SheetTop() {
   const legend = useSheetUi((state) => state.legend);
   const legendId = useId();

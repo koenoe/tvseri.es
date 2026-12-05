@@ -16,10 +16,9 @@ const sheet = createLoader(() =>
 );
 
 /**
- * What opens the cast & crew sheet: the phone stack, the row's "+N". The
- * faces inside stay server-rendered (`children`); this only adds the press.
- * The sheet's code and its list load on a sign of intent (hover, focus) or
- * the press, together, so it opens at once with its rows' skeleton at worst.
+ * The faces inside stay server-rendered (`children`); this only adds the press.
+ * The sheet's code and its list load on a sign of intent (hover, focus) or the
+ * press, together, so it opens at once with its rows' skeleton at worst.
  */
 export default function CastSheetButton({
   children,

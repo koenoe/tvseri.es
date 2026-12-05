@@ -17,7 +17,6 @@ import { LineFacts, LinePercent } from '../progress/ProgressCaption';
 import ProgressLineLayout from '../progress/ProgressLineLayout';
 import ShowProgressTrack from '../progress/ShowProgressTrack';
 
-/** The phone's chevron, right after the line's facts */
 const CHEVRON = (
   <Icon
     className="shrink-0 text-white/60 sm:hidden"
@@ -27,9 +26,8 @@ const CHEVRON = (
 );
 
 /**
- * The progress line under the sheet's title, the hero's line in the
- * sheet's shape (`progressLine`): live from the marking store; "time
- * left" once every season's runtimes are in.
+ * The hero's line in the sheet's shape (`progressLine`): live from the marking
+ * store; "time left" once every season's runtimes are in.
  */
 function ProgressSubheader() {
   const show = useShow();

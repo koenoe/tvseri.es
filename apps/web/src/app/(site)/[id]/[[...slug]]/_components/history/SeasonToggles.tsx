@@ -10,11 +10,7 @@ import SheetToggle from './SheetToggle';
  */
 const PHONE = 'bg-transparent text-white sm:hidden';
 
-/**
- * Mark season / Unmark season: a small pill on desktop, a "Season" chip on
- * phones. One rule: marks what's
- * open Just now, unmarks all when complete.
- */
+/** One rule: marks what's open Just now, unmarks all when complete. */
 export default function SeasonToggles({
   disabled,
   label,

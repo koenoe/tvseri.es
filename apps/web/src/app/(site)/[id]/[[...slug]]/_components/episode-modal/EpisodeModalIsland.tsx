@@ -19,9 +19,8 @@ import { isKnownEpisode } from './episodeSteps';
 const IDLE_PRELOAD = { fallbackDelay: 2000, timeout: 5000 } as const;
 
 /**
- * The episode modal (`?season=N&episode=M`). Reads the URL only; the
- * modal loads on the first open and then stays mounted, so closing can play
- * its exit.
+ * Reads the URL only; the modal loads on the first open and then stays mounted,
+ * so closing can play its exit.
  */
 export default function EpisodeModalIsland() {
   const show = useShow();

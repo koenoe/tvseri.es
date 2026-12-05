@@ -27,7 +27,6 @@ const preloadDialogs = () => {
 const isNeverAsking = (view: SeriesBase | undefined) =>
   view?.prefs?.neverAskBefore === true;
 
-/** "Not asking about earlier episodes of The Bear · Ask again". */
 function NeverAskNote() {
   const show = useShow();
   const neverAsking = useSeriesAnswer(show.id, isNeverAsking);
@@ -49,7 +48,7 @@ function NeverAskNote() {
   );
 }
 
-/** The body: a fresh UI store per opening (mode, legend, runs start over). */
+/** A fresh UI store per opening (mode, legend, runs start over). */
 function SheetBody({ season }: Readonly<{ season: number | null }>) {
   const show = useShow();
   const [store] = useState(createSheetUi);
@@ -76,10 +75,7 @@ function SheetBody({ season }: Readonly<{ season: number | null }>) {
   );
 }
 
-/**
- * The watch-history sheet of chips: a 600px full-height side sheet on desktop, full screen on
- * phones. `season` scrolls that season into view when it opens.
- */
+/** `season` scrolls that season into view when it opens. */
 export default function HistorySheet({
   onClose,
   open,

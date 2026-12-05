@@ -8,11 +8,7 @@ import { languageName, plural } from '@tvseri.es/utils';
 
 import { toPageColor } from '@/components/background/pageColor';
 
-/**
- * The admin image picker's rules (the tray): what visitors see now,
- * what each strip offers and marks, the labels, the page colour line and the
- * save payload. Pure: the tray and the Remote key read these.
- */
+/** Pure: the tray and the Remote key read these. */
 
 /** The text title: the show's name in the display type, no logo. */
 export const TEXT_TITLE = 'text';
@@ -26,7 +22,6 @@ export type Selection = Readonly<{
   title: TitleKey;
 }>;
 
-/** What the page serves, from the series object. */
 export type Served = Readonly<{ backdropPath?: string | null }>;
 
 /** What visitors see now: the saved pick, else TMDB's automatic pair. */
@@ -182,7 +177,6 @@ export function titleCount(images: SeriesImages, title: TitleKey): string {
   return index < 0 ? `${total} on TMDB` : `${index + 1} of ${total}`;
 }
 
-/** The phone sheet's tabs. */
 export const tabLabels = (images: SeriesImages) => ({
   backdrop: `Backdrop · ${images.backdrops.length}`,
   title: `Title · ${images.titleTreatment.length || 'text'}`,

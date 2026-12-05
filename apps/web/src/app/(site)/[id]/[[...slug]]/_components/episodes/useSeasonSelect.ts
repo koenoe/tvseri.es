@@ -57,11 +57,7 @@ const CLOSED: PanelState = {
   query: '',
 };
 
-/**
- * The season select's state: open, the rows (filtered by "Go to season"
- * on a show with many), the keyboard row, and the keys, blur and picks that
- * move it (a select-only combobox, WAI-ARIA APG).
- */
+/** The season select's state, a select-only combobox (WAI-ARIA APG). */
 export default function useSeasonSelect({
   listboxId,
   nextUp,

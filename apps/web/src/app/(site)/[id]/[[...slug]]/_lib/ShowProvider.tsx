@@ -7,7 +7,6 @@ import type { ShowSummary } from './show';
 
 const ShowContext = createContext<ShowSummary | null>(null);
 
-/** Gives the page's client islands the show summary (see `show.ts`). */
 export default function ShowProvider({
   children,
   show,

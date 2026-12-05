@@ -15,11 +15,8 @@ const SECTION_TITLE = cn(SHEET_SECTION_TITLE, 'pt-5 pb-2.5');
 const SUBTITLE = 'People you follow, closest taste match first';
 
 /**
- * Your circle's sheet: everyone you follow who has the show, grouped by
- * what they do with it (Likes it, Watching, Up to date, Finished, Wants to watch),
- * closest taste match first within each, the group's name staying at the
- * top while its rows scroll under it. Opened by "+N in your circle"
- * (`CircleSheetTrigger`); its people came with the page, so it never loads.
+ * Grouped by what they do with it, closest taste match first within each. Its
+ * people came with the page, so it never loads.
  */
 export default function CircleSheet({
   onOpenChange,
@@ -30,7 +27,6 @@ export default function CircleSheet({
   onOpenChange: (open: boolean) => void;
   open: boolean;
   people: ReadonlyArray<SeriesCirclePerson>;
-  /** the show's title */
   title: string;
 }>) {
   const groups = circleGroups(people);

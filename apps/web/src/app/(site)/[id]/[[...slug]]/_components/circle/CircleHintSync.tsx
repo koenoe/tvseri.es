@@ -19,9 +19,8 @@ async function fetchCircleIds(): Promise<ReadonlyArray<number>> {
 }
 
 /**
- * After the page's own read of Your circle (signed in only): the hint for
- * the next show page. A stale one is fetched again, and this show is put
- * right in it (`has`), so a wrong guess costs one load. An effect: it
+ * The hint for the next show page. A stale one is fetched again, and this show
+ * is put right in it (`has`), so a wrong guess costs one load. An effect: it
  * syncs browser storage, outside React, after the page has painted.
  */
 export default function CircleHintSync({

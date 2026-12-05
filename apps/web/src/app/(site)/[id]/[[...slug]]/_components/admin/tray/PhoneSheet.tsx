@@ -135,7 +135,6 @@ function PhoneStrip({ model }: Readonly<{ model: TrayModel }>) {
   );
 }
 
-/** The phone bottom sheet's content (Backdrop and Title tabs). */
 export default function PhoneSheet({ model }: Readonly<{ model: TrayModel }>) {
   const { state } = model;
   const ids = useId();

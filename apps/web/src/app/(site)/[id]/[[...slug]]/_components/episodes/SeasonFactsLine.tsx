@@ -22,7 +22,6 @@ import type { HeaderFacts } from '@/lib/series/episodes/facts';
 /** The facts' row: one line, wrapping whole on a phone (its ghost takes the same) */
 const FACTS_ROW = 'gap-3 max-md:flex-wrap max-md:gap-y-1 md:gap-4';
 
-/** A fact's ghost: the icon's square and the words' box, the words unseen */
 const GHOST_ICON = `size-[13px] shrink-0 rounded-2 ${GHOST_FILL}`;
 const GHOST_TEXT = `rounded-4 ${GHOST_FILL} text-transparent`;
 const GHOST_ROW = cn(FACTS_ROW, PULSE);
@@ -44,12 +43,9 @@ const EYE_ARRIVES = cn(
 );
 
 /**
- * The season facts in the meta style: date · count · time left, or
- * the eye + "Watched", or the pink next day / year; the binge day ("All 10
- * out Dec 18", or the wait in the pink fact's place, `withBinge`); then "1
- * skipped" with its glyph (a fact like the others, not a loose word after the line). One
- * calm line; on a phone the facts wrap whole to a second line rather than
- * run off the screen.
+ * Then "1 skipped" with its glyph (a fact like the others, not a loose word
+ * after the line). One calm line; on a phone the facts wrap whole to a second
+ * line rather than run off the screen.
  */
 const SeasonFactsLine = memo(function SeasonFactsLine({
   completed,
@@ -96,8 +92,7 @@ SeasonFactsLine.displayName = 'SeasonFactsLine';
 export default SeasonFactsLine;
 
 /**
- * The facts while the season's episodes load (`seasonFactsEstimate`): each
- * fact a flat ghost the width of its words, in the facts' own row, so it
+ * Each fact a flat ghost the width of its words, in the facts' own row, so it
  * wraps where the real line will and the header doesn't grow when it lands.
  */
 export function SeasonFactsGhost({ facts }: Readonly<{ facts: HeaderFacts }>) {

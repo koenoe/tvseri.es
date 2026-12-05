@@ -12,9 +12,9 @@ const SIZE = {
 } as const;
 
 /**
- * The sheet's mark / unmark pill: tonal while there is
- * something to mark, a quiet ring once complete (`pressed`). The eye is an
- * outline until then and fills once done, as the episode pills' eyes.
+ * Tonal while there is something to mark, a quiet ring once complete
+ * (`pressed`). The eye is an outline until then and fills once done, as the
+ * episode pills' eyes.
  */
 export default function SheetToggle({
   children,

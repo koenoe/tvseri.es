@@ -11,10 +11,8 @@ import CreditBlocks from './CreditBlocks';
 const PX_PER_SECOND = 30;
 
 /**
- * Masks the roll's top and bottom 14%. Below `lg` (phones and tablets,
- * where the modal stacks) it is a box filling the rest of the modal under
- * the faces (at least 240px), its own scroller (no scroll chaining into the
- * modal's), its top and bottom 32px fading out.
+ * Below `lg` (phones and tablets, where the modal stacks) it is its own
+ * scroller (no scroll chaining into the modal's).
  */
 const ROLL_CLASSES =
   'absolute top-16 right-12 bottom-16 w-[min(420px,calc(100%-820px))] min-w-[300px] overflow-hidden max-lg:static max-lg:mt-2 max-lg:min-h-[240px] max-lg:w-auto max-lg:min-w-0 max-lg:flex-1 max-lg:basis-0 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-5 max-lg:[mask-image:linear-gradient(180deg,transparent_0,#000_32px,#000_calc(100%-32px),transparent_100%)] lg:[mask-image:linear-gradient(180deg,transparent_0%,#000_14%,#000_86%,transparent_100%)]';
@@ -38,13 +36,11 @@ const STILL_BOX = 'lg:overflow-y-auto lg:overscroll-contain';
 const stillFromStart = () => matchesNow(REDUCED_MOTION);
 
 /**
- * The end credits: role over name, name | character, rolling up at 30px/s
- * for two passes, then still. Hover or focus pauses it. Transform only, on
- * the compositor (WAAPI). Below `lg` it rolls inside its box under the
- * faces; a touch or a wheel there stops it where it is and the box scrolls
- * by hand from that place, as it does once the roll ends. It doesn't roll
- * with reduced motion (the box scrolls by hand, also on desktop), nor below
- * `lg` when one pass fits the box.
+ * Hover or focus pauses it. Transform only, on the compositor (WAAPI). Below
+ * `lg` a touch or a wheel stops it where it is and the box scrolls by hand from
+ * that place, as it does once the roll ends. It doesn't roll with reduced
+ * motion (the box scrolls by hand, also on desktop), nor below `lg` when one
+ * pass fits the box.
  */
 function CreditsRoll({
   blocks,

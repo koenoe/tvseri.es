@@ -21,7 +21,6 @@ type Props = Readonly<{
   slide?: string;
 }>;
 
-/** A fraction as a percentage to one decimal */
 const pct = (value: number) => Number(value.toFixed(1));
 
 /**
@@ -43,7 +42,6 @@ const RUN_LOOK: Readonly<Record<RunState, string | null>> = {
 
 const RUN = 'absolute inset-y-0';
 
-/** The show in episode order, as runs at the bar's measured width */
 function RunMap({ line }: Props) {
   const [ref, width] = useTrackWidth();
   const drawn = useMemo(() => drawRuns(line.runs, width), [line.runs, width]);

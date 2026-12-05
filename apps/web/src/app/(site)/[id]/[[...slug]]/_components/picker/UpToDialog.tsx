@@ -145,10 +145,8 @@ function UpToBody({
 }
 
 /**
- * "I'm up to…": "Which episode did you watch
- * last?", season tabs, the season's chips (pick the last one seen), the live
- * hint, three kinds of date, Cancel and "Mark 4 episodes · just now". The
- * first-tracking prompt opens it with no target and I don't remember chosen.
+ * The first-tracking prompt opens it with no target and I don't remember
+ * chosen.
  */
 export default function UpToDialog({
   request,

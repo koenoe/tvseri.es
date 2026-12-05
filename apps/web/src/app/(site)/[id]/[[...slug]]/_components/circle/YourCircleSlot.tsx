@@ -39,11 +39,10 @@ async function CircleHole({ seriesId, variant }: Props) {
 }
 
 /**
- * Your circle's place: in the Seen-before card (`card`) or at the top of
- * the prompt's slot where no card shows (`line`). Reserved before the first
- * paint by the circle hint, at its size for the whole load: an empty circle
- * leaves it blank, a circle the hint didn't know waits for the next visit.
- * A Suspense hole (reads the session; a visitor makes no read).
+ * Reserved before the first paint by the circle hint, at its size for the whole
+ * load: an empty circle leaves it blank, a circle the hint didn't know waits
+ * for the next visit. A Suspense hole (reads the session; a visitor makes no
+ * read).
  */
 export default function YourCircleSlot({ seriesId, variant }: Props) {
   return (

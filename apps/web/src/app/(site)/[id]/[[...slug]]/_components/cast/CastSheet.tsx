@@ -6,10 +6,8 @@ import { peopleCount } from '@/lib/series/castAndCrew';
 import CastSheetList from './CastSheetList';
 
 /**
- * The cast & crew sheet: everyone who made the show, the cast then the
- * crew in IMDb's sections, each face linking to the person. The panel
- * (`PanelSheet`) stays 80% of a phone's screen while its list loads in
- * (`CastSheetList`). Loaded with its first press (`CastSheetButton`).
+ * The panel (`PanelSheet`) stays 80% of a phone's screen while its list loads
+ * in (`CastSheetList`). Loaded with its first press (`CastSheetButton`).
  */
 export default function CastSheet({
   onOpenChange,
@@ -19,7 +17,6 @@ export default function CastSheet({
 }: Readonly<{
   onOpenChange: (open: boolean) => void;
   open: boolean;
-  /** the show's title */
   title: string;
   total: number;
 }>) {

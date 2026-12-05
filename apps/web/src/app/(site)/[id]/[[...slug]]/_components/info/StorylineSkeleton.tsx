@@ -11,17 +11,14 @@ import {
 } from '../frames';
 import { KeywordsSkeleton } from './Keywords';
 
-/** The description's box as a flat ghost (no surface of its own), one pulse. */
 const STORYLINE_GHOST = cn(STORYLINE_BOX, GHOST_LOOK.loading);
 
 const INFORMATION_GHOST = cn(INFORMATION_GRID, 'animate-ghost');
 
-/** One ghost line of body text (28px) at the given width. */
 function BodyLine({ width }: Readonly<{ width: string }>) {
   return <Line className="h-7" width={width} />;
 }
 
-/** One fact of the Information block: its label and its value (52px), or its network logo (68px). */
 function Fact({ logo, value }: Readonly<{ logo?: boolean; value: string }>) {
   const logoBox = cn('h-8 rounded-4', value);
   return (
@@ -36,11 +33,6 @@ function Fact({ logo, value }: Readonly<{ logo?: boolean; value: string }>) {
   );
 }
 
-/**
- * The lower band for a show that is not known yet: the real headings, the
- * description box with three lines (nine on a phone, ten below 375, where it is narrow),
- * the keywords' ghosts and the Information block's three columns.
- */
 export default function StorylineSkeleton() {
   return (
     <section

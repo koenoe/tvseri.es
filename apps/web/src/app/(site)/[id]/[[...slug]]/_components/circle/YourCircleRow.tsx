@@ -12,9 +12,8 @@ import { CIRCLE_STATE_LOOK, nameCircle } from './circleRules';
 import RestCount, { openerWidths } from './RestCount';
 
 /**
- * "+N in your circle": in the card, at the row's end in the header links'
- * style with a chevron (a link that never reads as a fourth answer); on the
- * line, the outline chip. Never gives way to a long name.
+ * In the card, the header links' style with a chevron (a link that never reads
+ * as a fourth answer). Never gives way to a long name.
  */
 const OPENER: Readonly<Record<CircleVariant, string>> = {
   card: cn(HEAD_LINK, 'ml-auto shrink-0 cursor-pointer'),
@@ -22,11 +21,8 @@ const OPENER: Readonly<Record<CircleVariant, string>> = {
 };
 
 /**
- * Your circle on the show page: the closest matches and what they do with
- * the show, then "+N in your circle", which opens the sheet, only when
- * there is a +N. In the Seen-before card under its hairline (`card`), or a
- * line of its own under the progress bar (`line`). Nothing for an empty
- * circle.
+ * In the Seen-before card under its hairline (`card`), or a line of its own
+ * under the progress bar (`line`). Nothing for an empty circle.
  */
 export default function YourCircleRow({
   people: read,

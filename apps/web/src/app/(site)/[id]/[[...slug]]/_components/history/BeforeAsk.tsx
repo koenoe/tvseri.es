@@ -38,15 +38,11 @@ const focusAskedChip = (ask: HTMLElement | null, chipIndex: number) => {
     ?.focus({ preventScroll: true });
 };
 
-/**
- * "Mark the 3 before S03E08 too?" inline under the season: Yes, just now · Yes, release dates · No · Never for this show.
- * The count is live: it hides once nothing before is open.
- */
+/** The count is live: it hides once nothing before is open. */
 export default function BeforeAsk({
   chipIndex,
   target,
 }: Readonly<{
-  /** The asked-about chip's place in the season's grid (`data-chip`) */
   chipIndex: number;
   target: EpisodeRef;
 }>) {

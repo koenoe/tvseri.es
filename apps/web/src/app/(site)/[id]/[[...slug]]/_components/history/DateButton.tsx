@@ -2,9 +2,9 @@ import { calendarGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
 /**
- * The calendar beside Mark season and Mark all watched. `label` is the
- * picker's own question, so a screen reader hears what the dialog will ask.
- * 44px tall to the thumb; 5px at the sides, half the rows' narrowest gap.
+ * `label` is the picker's own question, so a screen reader hears what the
+ * dialog will ask. 44px tall to the thumb; 5px at the sides, half the rows'
+ * narrowest gap.
  */
 export default function DateButton({
   disabled = false,

@@ -43,8 +43,8 @@ export default async function ShowRoute({
   searchParams,
 }: Readonly<{ params: Params; searchParams: SearchParams }>) {
   const resolved = await params;
-  // A fact of the static shell, read beside the show (both cached): started
-  // before the route resolves, so it adds no round trip
+  // Read beside the show (both cached): started before the route resolves, so
+  // it adds no round trip
   const bingeRead = isTmdbId(resolved.id)
     ? loadAiringBinge(Number(resolved.id)).catch(() => null)
     : Promise.resolve(null);

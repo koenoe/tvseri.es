@@ -19,7 +19,8 @@
     },
     "test": {
       "cache": false,
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit"],
+      "passThroughEnv": ["VITEST_MAX_WORKERS"]
     },
     "transit": {
       "dependsOn": ["^transit"]

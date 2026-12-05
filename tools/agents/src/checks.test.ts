@@ -62,6 +62,11 @@ describe('gatePhases', () => {
     );
   });
 
+  it('caps the unit tests at four workers a package, beside lint, types and knip', () => {
+    const test = steps().find((s) => s.name === 'test');
+    expect(test?.env).toMatchObject({ VITEST_MAX_WORKERS: '4' });
+  });
+
   it('draws classic scrollbars in both e2e passes, as CI does', () => {
     for (const step of steps().filter((s) => s.name.startsWith('e2e'))) {
       expect(step.env).toMatchObject({ E2E_CLASSIC_SCROLLBARS: '1' });

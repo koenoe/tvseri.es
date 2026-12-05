@@ -1,5 +1,4 @@
 import type { StatsYears } from '@tvseri.es/schemas';
-import { Suspense } from 'react';
 import { TextLine } from '@/components/ui/ghost/ghosts';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import { getStatsClock } from '@/lib/stats/clock';
@@ -93,11 +92,7 @@ export default async function YearHeader({
         <div className="flex items-center justify-between gap-8">
           <h1 className="shrink-0 text-numeral-xl tabular-nums">{year}</h1>
           {shareable ? (
-            // Share's card reads (every series, every year's totals, the
-            // artwork) never hold the header: it streams in behind its ghost
-            <Suspense fallback={<div aria-hidden className={SHARE_FALLBACK} />}>
-              <ShareButton state={state} user={user} year={year} />
-            </Suspense>
+            <ShareButton state={state} user={user} year={year} />
           ) : null}
         </div>
         <Sentence parts={sentence} />
@@ -133,12 +128,7 @@ const BLOCK = `rounded-8 ${GHOST_FILL}`;
 
 const YEAR_GHOST = `h-full w-36 ${BLOCK}`;
 
-/** Share's box: the phone's circle, the pill from md */
-const SHARE_BOX = `size-10 shrink-0 rounded-full md:h-9 md:w-[97px] ${GHOST_FILL}`;
-
-const SHARE_GHOST = `hidden [html[data-stats-share]_&]:block ${SHARE_BOX}`;
-
-const SHARE_FALLBACK = `animate-ghost ${SHARE_BOX}`;
+const SHARE_GHOST = `hidden size-10 rounded-full md:h-9 md:w-[97px] [html[data-stats-share]_&]:block ${GHOST_FILL}`;
 
 const WEEK_GHOST = `h-1/3 flex-1 ${BLOCK}`;
 

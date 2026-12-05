@@ -140,6 +140,7 @@ const envFiles = (web: string) =>
     },
   );
 
+// stderr: Playwright prints a web server's stderr, not its stdout
 const main = () => {
   const web = resolve(import.meta.dirname, '..');
   const dist = join(web, '.next');
@@ -153,13 +154,13 @@ const main = () => {
   const before = reuse ? key() : null;
   const changed = before ? changedSinceBuild(dist, before) : null;
   if (changed?.length === 0) {
-    console.log(
+    console.error(
       '[e2e build] reusing .next: built from this exact tree and env',
     );
     return 0;
   }
   if (changed) {
-    console.log(
+    console.error(
       `[e2e build] building: ${changed.length} files of .next changed since its build (${changed.slice(0, 5).join(', ')})`,
     );
   }

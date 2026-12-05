@@ -17,15 +17,12 @@ import {
 const TILE = cn(DETAIL, 'rounded-12', GHOST_FILL, PULSE);
 const MAP = cn(MAP_BOX, 'rounded-12', PULSE);
 const CHIP = cn(DETAIL_CHIP, 'w-32 rounded-full');
-/** The Card variant's logo box, on the title box's foot */
 const LOGO = cn(titleArt({ variant: 'card' }).logo.box, 'rounded-6');
 
 /**
- * Where are they set?'s placeholder: the card with a flat ghost in the
- * map's box (the dotted map reads as the finished card: no finished
- * surfaces in a skeleton), and the place's tile beside it, from the same
- * layout: the "Set in" chip's pill, the logo's box and the facts' line.
- * No dots: a place may have one show.
+ * Where are they set?'s placeholder: the card with a flat ghost in the map's
+ * box (the dotted map reads as the finished card: no finished surfaces in a
+ * skeleton). No dots: a place may have one show.
  */
 export default function WhereSetGhost() {
   return (

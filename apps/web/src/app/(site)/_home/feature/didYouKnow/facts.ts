@@ -252,11 +252,9 @@ export type FactCopy = Readonly<{
   value: string;
   /** under the big number: "hours", "episodes", "years on air" */
   unit: string;
-  /** the sentence beside it */
   text: string;
 }>;
 
-/** What each fact in the deck says */
 export function deckCopy(
   facts: ReadonlyArray<DidYouKnowFact>,
 ): ReadonlyArray<FactCopy> {

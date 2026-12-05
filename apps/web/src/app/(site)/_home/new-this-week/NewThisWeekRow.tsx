@@ -25,13 +25,10 @@ const POSTER_SLOT = cn(SLOT, 'w-(--row-tile)');
 const LEAD_SLOT = cn(SLOT, LEAD_WIDTH);
 
 /**
- * Home's "New this week": what premiered in the last week, most popular
- * first. A poster row (Top Picks' geometry, header and arrows) whose first
- * tile, the lead, is wide: its backdrop at the posters' height with its
- * meta line under it, so the row still reads as one line. The posters have
- * no line under them, as in the other poster rows. Built from `Row`'s parts,
- * because `Row` gives every tile one width. Without a backdrop on the first
- * show there is no lead and every tile is a poster.
+ * A poster row (Top Picks' geometry, header and arrows) whose first tile, the
+ * lead, is wide. Built from `Row`'s parts, because `Row` gives every tile one
+ * width. Without a backdrop on the first show there is no lead and every tile
+ * is a poster.
  */
 export default function NewThisWeekRow({
   copy = 'shared',
@@ -92,10 +89,6 @@ const GHOST_RAIL = cn(
   PULSE,
 );
 
-/**
- * The row while it loads: the real header, then the lead's backdrop and its
- * meta line and the posters, as ghosts in the row's own geometry
- */
 export function NewThisWeekSkeleton() {
   return (
     <RowFrame

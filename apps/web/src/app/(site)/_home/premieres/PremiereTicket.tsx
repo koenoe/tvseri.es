@@ -16,7 +16,10 @@ import showPath from '@/lib/routing/showPath';
 import { kindLabel, releaseLabel, ticketDate, ticketLabel } from './format';
 import TicketStub from './TicketStub';
 
-/** The ticket's frame: the stub column (76 on a phone, so TONIGHT has air each side; 78 from md) beside the body; shared with the placeholder */
+/**
+ * The ticket's frame: the stub column (76 on a phone, so TONIGHT has air each
+ * side); shared with the placeholder
+ */
 export const TICKET_FRAME =
   'grid w-full grid-cols-[76px_minmax(0,1fr)] overflow-hidden rounded-12 md:grid-cols-[78px_minmax(0,1fr)]';
 
@@ -30,16 +33,14 @@ export const TICKET_WIDTH =
   'w-[min(328px,calc(100vw_-_var(--page-gutter)_-_24px))] shrink-0 md:w-[460px]';
 
 /**
- * The backdrop above the ticket's lines: the Tile variant's picture
- * (`TitleArt`). Its own stacking layer, so the logo stays under the
- * ticket's link and a press on it opens the show.
+ * Its own stacking layer, so the logo stays under the ticket's link and a press
+ * on it opens the show.
  */
 export const TICKET_ART =
   'relative isolate aspect-video overflow-hidden bg-white/4';
 
 /**
- * Under the backdrop: what happens and when, then the Watchlist pill; on a
- * phone the pill takes its own line under the facts (beside them the 260px
+ * On a phone the pill takes its own line under the facts (beside them the 260px
  * body would leave the facts about 110px)
  */
 export const TICKET_BODY =
@@ -50,9 +51,8 @@ export const TICKET_LINES = 'flex w-full min-w-0 flex-1 flex-col gap-2';
 const TICKET_ACTION = 'relative z-3';
 
 /**
- * The ticket, the shared picture rim over everything in it (`image-rim`,
- * lifted over the scrim and the stub) and the one tile hover (`tileHover`:
- * a 3% grow, no tint or ring)
+ * The shared picture rim over everything in it (`image-rim`, lifted over the
+ * scrim and the stub)
  */
 const TICKET = `group/ticket image-rim relative ${TICKET_FRAME} bg-white/5 after:z-4 ${TILE_HOVER_WIDE}`;
 
@@ -61,10 +61,8 @@ const { backdrop: TILE_BACKDROP } = titleArt({ variant: 'tile' });
 const BACKDROP_SIZES = '(min-width: 768px) 382px, 252px';
 
 /**
- * One Premieres ticket (the profile's Coming up ticket):
- * the countdown stub, a dashed tear, the backdrop with the logo bottom left
- * (the Tile variant, `TitleArt`), then what happens, the date and
- * the release, and the Watchlist pill. The whole ticket opens the show.
+ * One Premieres ticket (the profile's Coming up ticket). The whole ticket opens
+ * the show.
  */
 export default function PremiereTicket({
   premiere,

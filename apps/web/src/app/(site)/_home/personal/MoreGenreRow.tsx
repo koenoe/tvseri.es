@@ -13,11 +13,8 @@ import { moreGenreLength, watchlistShareLine } from './format';
 const WATCHLIST_GLYPH: Glyph = { outline: bookmarkGlyph.outline };
 
 /**
- * "More Sci-Fi & Fantasy": the 16:9 backdrop row of the
- * genre the viewer's watchlist leans to, "Half of your watchlist is …"
- * beside the title, and under each tile the caption Discover's backdrop
- * tiles carry (`LengthFacts`: episodes, year, length). No genre in it: the
- * row's title names it.
+ * Under each tile the caption Discover's backdrop tiles carry (`LengthFacts`:
+ * episodes, year, length). No genre in it: the row's title names it.
  */
 export default function MoreGenreRow({
   data,

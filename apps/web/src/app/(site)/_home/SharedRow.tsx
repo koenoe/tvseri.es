@@ -9,21 +9,19 @@ import { getViewerRows } from './data/viewer';
 
 type RowKey = keyof SharedRows;
 
-/** Which of the row's two copies a view draws */
 export type RowCopy = 'shared' | 'viewer';
 
 /**
- * A row's element id for its copy. Signed in, the page holds both copies
- * (the shared one hidden), so the viewer's ids carry `-viewer`: each id is
- * on the page once, and the arrows, `aria-controls` and Back's scroll
- * restore find the row that shows, not the hidden one.
+ * Signed in, the page holds both copies (the shared one hidden), so the
+ * viewer's ids carry `-viewer`: each id is on the page once, and the arrows,
+ * `aria-controls` and Back's scroll restore find the row that shows, not the
+ * hidden one.
  */
 export const copyId = (id: string, copy: RowCopy) =>
   copy === 'viewer' ? `${id}-viewer` : id;
 
-/** What a section draws of its row, signed out and signed in alike */
 export type RowViewProps<K extends RowKey> = Readonly<{
-  /** which copy this is; its element ids go through `copyId` */
+  /** Its element ids go through `copyId` */
   copy: RowCopy;
   day: string;
   /** The page's placeholder for the section, which its failure keeps */
@@ -55,8 +53,8 @@ const ROW = cn(
 );
 
 /**
- * The signed-in viewer's own row; signed out (or the session unreadable)
- * an empty marker, so nothing is rendered or sent twice
+ * Signed out (or the session unreadable) an empty marker, so nothing is
+ * rendered or sent twice
  */
 async function ViewerRow<K extends RowKey>({
   day,

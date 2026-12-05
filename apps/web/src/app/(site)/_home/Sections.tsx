@@ -16,18 +16,15 @@ import IfYouLiked from './toy/IfYouLiked';
 import Toy from './toy/Toy';
 
 /**
- * The shared sections of home, each its own async server component so a
- * failure stays in its section (`GuardedSection` in `HomeView`). Their rows
- * are the signed-out page's plan (`getSharedRows`: no show twice on the
- * page), `use cache` content prerendered into the static shell (at build
- * time too); a signed-in viewer's own rows stream in over their placeholder
- * (`SharedRow`). An unavailable read bakes the section's failed-row state
- * (with Try again) under the `unavailable` life (`data/home.ts`): never a
- * skeleton that waits forever. The sections with marking controls hand them
- * the page's one read of the viewer's states (`getHomeControlStates`),
- * unawaited: each control streams into its own Suspense hole. A section
- * fails over its `placeholder` (`SectionError`): the very node `HomeView`
- * holds while it streams, so a read that times out after 10 s moves nothing.
+ * The shared sections of home, each its own async server component so a failure
+ * stays in its section (`GuardedSection` in `HomeView`). An unavailable read
+ * bakes the section's failed-row state (with Try again) under the `unavailable`
+ * life (`data/home.ts`): never a skeleton that waits forever. The sections with
+ * marking controls hand them the page's one read of the viewer's states
+ * (`getHomeControlStates`), unawaited: each control streams into its own
+ * Suspense hole. A section fails over its `placeholder` (`SectionError`): the
+ * very node `HomeView` holds while it streams, so a read that times out after
+ * 10 s moves nothing.
  */
 
 /** A section and the page's placeholder for it, which its failure keeps */

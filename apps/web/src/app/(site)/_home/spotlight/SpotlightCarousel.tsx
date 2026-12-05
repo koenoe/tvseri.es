@@ -35,7 +35,6 @@ type Layers = Readonly<{
 
 type ArtworkProps = ComponentProps<typeof Artwork>;
 
-/** The artwork of the slide on top, and of the one it replaces while it fades in */
 function ArtworkLayers({
   firstIndex,
   layers,
@@ -105,12 +104,10 @@ function TextLayers({
 }
 
 /**
- * The trending spotlight's client island: the stage (the slide's artwork, plus the one it replaces while
- * it fades in), its text and the dots. A switch is one timeline: the
- * artwork, the text and the page colour (the ground's 600ms) start in the
- * same frame and end together, once the next backdrop is decoded (it is
- * preloaded during the countdown and on a dot's hover or focus).
- * The artwork and the title link to the show, and open it whole.
+ * A switch is one timeline: the artwork, the text and the page colour (the
+ * ground's 600ms) start in the same frame and end together, once the next
+ * backdrop is decoded (it is preloaded during the countdown and on a dot's
+ * hover or focus).
  */
 export default function SpotlightCarousel({
   slides,
@@ -156,7 +153,6 @@ export default function SpotlightCarousel({
       <m.section
         aria-label="Trending spotlight"
         aria-roledescription="carousel"
-        // phone: 553px of art and the 23px under it, where the hook ends and the dots sit
         className={SPOTLIGHT_STAGE}
         data-slot="spotlight"
         ref={attach}

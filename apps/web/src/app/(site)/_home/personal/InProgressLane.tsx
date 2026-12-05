@@ -15,11 +15,9 @@ import InProgressRow from './InProgressRow';
 const DOT = <Dot tone="cyan" />;
 
 /**
- * The In progress lane beside the Up next tile, on the tile's glass: a cyan
- * dot, "In progress" and the count, then the shows after the first (none
+ * The In progress lane beside the Up next tile: the shows after the first (none
  * when marks here left only the first drawn: the count still says how many
- * remain, and the next load draws them), hairlines between them. On the
- * phone it holds the head and one row.
+ * remain, and the next load draws them).
  */
 export default function InProgressLane({
   count,

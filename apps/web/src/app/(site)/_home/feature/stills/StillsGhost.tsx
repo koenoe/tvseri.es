@@ -36,7 +36,6 @@ const HEADLINE = cn('block', PULSE);
 /** The headline's lines as a short title draws them: three on a phone, two to lg, one from lg */
 const LINE_TWO = cn(STILLS_HEADLINE, 'lg:hidden');
 const LINE_THREE = cn(STILLS_HEADLINE, 'md:hidden');
-/** The 40px "Open {series}" as a flat pill */
 const OPEN = cn(STILLS_OPEN, 'h-10 pr-4 pl-3.5', PULSE);
 const CONTENT = cn(STILLS_CONTENT, PULSE);
 const PICTURE = cn(STILLS_PICTURE, GHOST_FILL);
@@ -44,14 +43,11 @@ const PICTURE = cn(STILLS_PICTURE, GHOST_FILL);
 const FACTS = cn('flex flex-col', STILLS_PICTURE_FACTS);
 const FACTS_WRAP = 'text-meta md:hidden';
 const STILL = cn(STILL_TILE, GHOST_FILL);
-/** The Card variant's logo box */
 const LOGO = cn(titleArt({ variant: 'card' }).logo.box, 'rounded-6');
 
 /**
  * One season in stills' placeholder, frame included, from the block's own
- * layout (`layout.ts`): the label (real text), the headline's lines, the
- * pill, then the season picture with the poster, the logo's box and the
- * facts' line, and the stills as flat tiles in the same grid (as many as
+ * layout (`layout.ts`): the stills as flat tiles in the same grid (as many as
  * the day draws; eight when it isn't known).
  */
 export default function StillsGhost({

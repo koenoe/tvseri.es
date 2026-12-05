@@ -37,12 +37,10 @@ const COUNTDOWN = cn(
 );
 
 /**
- * The spotlight's dots (`PageDots`, Apple TV's): the current one a pill
- * whose white fill grows over the slide's 8s (it is the countdown, one
- * finite CSS animation; paused, it freezes and dims). Pressing the pill (or
- * Space on the focused row) pauses or plays; pressing another dot goes to
- * its slide and starts its fill. With reduced motion nothing counts down:
- * the pill is solid and the dots or a swipe move the slides.
+ * The spotlight's dots (`PageDots`, Apple TV's): the current one a pill whose
+ * white fill grows over the slide's 8s (it is the countdown, one finite CSS
+ * animation; paused, it freezes and dims). Pressing the pill (or Space on the
+ * focused row) pauses or plays.
  */
 export default function Dots({
   countdownKey,

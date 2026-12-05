@@ -33,11 +33,10 @@ const PICTURE = cn(PICTURE_ZOOM_GROUP, STILLS_PICTURE);
 const BACKDROP = cn(titleArt({ variant: 'card' }).backdrop, PICTURE_ZOOM);
 
 /**
- * The season picture (the Card variant, `TitleArt`): the series' backdrop,
- * the season's poster on its bottom left, then the series' logo (or title)
- * and its facts (years, seasons, genre; the season's own facts are in the
- * headline). It opens the season; its backdrop zooms on hover like the
- * stills beside it.
+ * The season picture (the Card variant, `TitleArt`): the series' backdrop, the
+ * season's poster on its bottom left, then the series' logo (or title) and its
+ * facts (years, seasons, genre; the season's own facts are in the headline). It
+ * opens the season.
  */
 export default function SeasonPicture({
   href,

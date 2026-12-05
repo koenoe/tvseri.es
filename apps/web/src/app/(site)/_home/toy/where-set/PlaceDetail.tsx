@@ -45,7 +45,6 @@ const ZOOM = cn('absolute inset-0', PICTURE_ZOOM);
  */
 const WORDS = 'pointer-events-none absolute inset-0';
 
-/** A layer of the image that cross-fades in when its show is up */
 const fade = (on: boolean) =>
   cn(
     'absolute inset-0 opacity-0 transition-opacity duration-300',
@@ -79,12 +78,9 @@ function TileArt({
 }
 
 /**
- * The place's show as one tile, one link to the show: its backdrop with
- * "Set in {place}" on the top left, its logo (or written title) and facts
- * on the bottom left and, when the place has more shows (three at most),
- * the rows' arrows on the bottom right (`ShowArrows`), beside the link,
- * never in it. The backdrops cross-fade over 300ms; the logo and the facts
- * arrive just behind (`textArrival`). The new title is announced.
+ * The place's show as one tile, one link to the show; when the place has more
+ * shows (three at most), the rows' arrows (`ShowArrows`), beside the link,
+ * never in it. The new title is announced.
  */
 export default function PlaceDetail({
   images,

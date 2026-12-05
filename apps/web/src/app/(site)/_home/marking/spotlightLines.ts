@@ -7,7 +7,6 @@ import * as v from 'valibot';
 import { readAs } from '@/lib/api/readAs';
 import { useIsSignedIn } from '@/lib/marking/hooks';
 
-/** The sentence for a signed-in spotlight line */
 export function spotlightLineText(line: SpotlightLine): string {
   switch (line.kind) {
     case 'favorite':

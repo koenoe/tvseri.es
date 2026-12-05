@@ -24,13 +24,11 @@ import {
 } from './thisWeekLayout';
 
 /**
- * This week's tickets: the desktop rail, and on a phone the first three
- * with "N more this week" (the small fold pill) for the rest, which fold
- * open and shut as History's years and the profile's lanes do (one
- * `FoldPresence` per ticket, its space inside it). The server and
+ * On a phone the first three with "N more this week" for the rest, which fold
+ * open and shut as History's years and the profile's lanes do. The server and
  * hydration draw every ticket (the rail's), a phone's CSS keeping the rest
- * folded until the script knows the width. The tickets come rendered from
- * the server; only the fold is client state.
+ * folded until the script knows the width. The tickets come rendered from the
+ * server; only the fold is client state.
  */
 export default function WeekTickets({
   railId,

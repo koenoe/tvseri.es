@@ -14,7 +14,6 @@ const { continueShowIds, getContinueWatching, getGetStarted, readAsViewer } =
 
 const RUNS = { numRuns: 100, seed: 20261130 } as const;
 
-/** The API answers every request with `body` */
 const answer = (body: unknown) =>
   vi.stubGlobal(
     'fetch',
@@ -98,7 +97,6 @@ describe('getGetStarted (properties, home-32)', () => {
     user: { createdAt: new Date().toISOString(), id: 'user-1' },
   } as Parameters<typeof getGetStarted>[0];
 
-  /** A status as the API sends it */
   const aStatus = fc.record({
     doneAt: fc.option(fc.nat(), { nil: null }),
     doneCount: fc.integer({ max: 3, min: 0 }),

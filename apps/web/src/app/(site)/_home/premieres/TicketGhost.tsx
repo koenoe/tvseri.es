@@ -14,7 +14,6 @@ import {
 import { TICKET_STUB } from './TicketStub';
 
 const TICKET = cn(TICKET_FRAME, TICKET_WIDTH, GHOST_FILL);
-/** The Tile variant's logo box */
 const LOGO = cn(titleArt({ variant: 'tile' }).logo.box, 'rounded-6');
 const ART = cn(TICKET_ART, GHOST_FILL);
 

@@ -21,17 +21,14 @@ export const VERSUS_SIDE = {
     '[grid-area:right] mt-4 w-full max-w-[150px] justify-self-start lg:mt-0',
 } as const;
 
-/** The poster and its name, 10px apart */
 export const VERSUS_POSTER_STACK = 'flex w-full flex-col gap-2.5';
 
-/** The poster's box: 2:3, 12px corners, the image rim */
 export const VERSUS_POSTER =
   'image-rim relative block aspect-2/3 w-full rounded-12';
 
 /** The names under the poster, one per pair looked at, in one cell */
 export const VERSUS_NAMES = 'grid grid-cols-[minmax(0,1fr)]';
 
-/** The name under the poster: one line */
 export const VERSUS_NAME =
   'block truncate text-center text-[15px] leading-5 font-semibold text-white';
 
@@ -40,24 +37,20 @@ export const VERSUS_MIDDLE =
   'contents lg:flex lg:min-w-0 lg:flex-col lg:[grid-area:middle]';
 
 /**
- * The heading line: 13px semibold at 85%, a 15px icon 8px before the
- * words, centred. The icon is inline with the words, so a wrapped line (signed in,
- * on a phone) keeps it beside them and balances its two halves
+ * The icon is inline with the words, so a wrapped line (signed in, on a phone)
+ * keeps it beside them and balances its two halves
  */
 export const VERSUS_HEAD =
   '[grid-area:head] text-center text-meta font-semibold text-balance text-white/85 lg:pb-3';
 
 export const VERSUS_HEAD_ICON = 'mr-2 inline-block size-[15px] align-[-2px]';
 
-/** The rows' place in the card */
 export const VERSUS_ROWS_PLACE = '[grid-area:rows] mt-4 lg:mt-0';
 
-/** The rows themselves, one under the other */
 export const VERSUS_ROWS_LIST = 'flex flex-col';
 
 export const VERSUS_ROWS = `${VERSUS_ROWS_PLACE} ${VERSUS_ROWS_LIST}`;
 
-/** One row: left value, label, right value; tabular figures */
 export const VERSUS_ROW =
   'grid h-[34px] grid-cols-[minmax(0,1fr)_96px_minmax(0,1fr)] items-center border-t border-white/8 text-[15px] text-white tabular-nums lg:grid-cols-[minmax(0,1fr)_130px_minmax(0,1fr)]';
 
@@ -77,11 +70,8 @@ export const VERSUS_LABEL =
 export const VERSUS_RESULT =
   '[grid-area:result] flex h-12 min-w-0 items-center justify-center gap-3.5 border-t border-white/8 pt-3 text-[13px] text-white/60';
 
-/** The hint or the actions' place in the result row, the row's width at most */
 export const VERSUS_RESULT_SLOT = 'min-w-0 max-w-full';
 
-/** The hint or the actions inside it */
 export const VERSUS_RESULT_SWAP = 'flex min-w-0 justify-center';
 
-/** "Another pair", centred under the result */
 export const VERSUS_MORE = '[grid-area:more] mt-3 flex justify-center';

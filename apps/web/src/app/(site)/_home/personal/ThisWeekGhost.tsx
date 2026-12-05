@@ -73,10 +73,8 @@ const ARROWS = (
 );
 
 /**
- * This week for you while it loads: the row's own header (with the
- * Calendar link's pill) and rail with the Coming up ticket's ghost, and on
- * a phone as many tickets as last time and the fold pill's place past
- * three, so the tickets land where their ghosts were.
+ * On a phone as many tickets as last time and the fold pill's place past three,
+ * so the tickets land where their ghosts were.
  */
 export default function ThisWeekGhost() {
   return (

@@ -16,9 +16,8 @@ type Source = NonNullable<BecauseYouWatched['source']>;
 export const LIKED_SOURCE = `flex w-[140px] shrink-0 flex-col ${CAPTION_STACK_GAP} [--tile-radius:10px] md:w-[150px]`;
 
 /**
- * The show the card starts from: its poster (10px
- * corners) with the Watched label, then year and seasons. A finished show is
- * watched by definition; a favourite gets the label from the library.
+ * A finished show is watched by definition; a favourite gets the label from the
+ * library.
  */
 export default function LikedSource({
   from,

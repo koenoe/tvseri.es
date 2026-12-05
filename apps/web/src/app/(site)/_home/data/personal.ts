@@ -48,7 +48,6 @@ class ViewerUnavailableError extends Error {
   }
 }
 
-/** A signed-in viewer with their profile */
 export type ViewerSession = Readonly<{ accessToken: string; user: User }>;
 
 /**
@@ -117,12 +116,10 @@ export const continueShowIds = async (accessToken: string) =>
     .map((item) => item.seriesId);
 
 /**
- * This week for you: the viewer's own airings of the next seven days, from
- * the overview's Coming up (the profile's read, same window rules; the API
- * applies their saved country before `region`, where they are, which the
- * caller resolves). One read per
- * request (`apiFetch` dedupes it), for the row and for the plan of the rows
- * below that give way to it.
+ * From the overview's Coming up (the profile's read, same window rules; the API
+ * applies their saved country before `region`, where they are, which the caller
+ * resolves). One read per request (`apiFetch` dedupes it), for the row and for
+ * the plan of the rows below that give way to it.
  */
 export async function readThisWeek(
   accessToken: string,
@@ -136,9 +133,8 @@ export async function readThisWeek(
 }
 
 /**
- * Continue watching: the viewer's Up next, then the first two shows'
- * art. Takes the token, not the session, so it starts while `GET /me` is
- * still on its way.
+ * Takes the token, not the session, so it starts while `GET /me` is still on
+ * its way.
  */
 export async function getContinueWatching(
   accessToken: string,
@@ -193,7 +189,6 @@ export const getIfYouLiked = (accessToken: string, day: string) =>
     query: { date: apiDate(day) },
   });
 
-/** More {genre}, as the API picks it */
 export const readMoreGenre = (accessToken: string) =>
   apiFetch<MoreGenre>('/me/home/more-genre', { accessToken });
 

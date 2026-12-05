@@ -2,7 +2,6 @@ import type { ComingUpItem } from '@tvseri.es/schemas';
 
 /** Today and the six days after it */
 const WEEK_DAYS = 7;
-/** The tickets the row draws at most */
 const THIS_WEEK_LIMIT = 8;
 
 /**

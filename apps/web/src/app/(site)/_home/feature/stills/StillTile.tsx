@@ -23,12 +23,10 @@ const FOOT_SHADE =
 const IMAGE = cn('object-cover', PICTURE_ZOOM);
 
 /**
- * One episode still: dimmed to 82%, full and
- * a little closer on hover, "E01" on its foot shade. The dimming is a black
- * layer whose opacity animates (not a filter), so the hover stays on the
- * compositor. The still, the dimming and the foot shade are one picture
- * layer (`PICTURE_LAYER`), so the tile's corners clip them together.
- * `style` places it in the grid (`stillsGridStyles`).
+ * The dimming is a black layer whose opacity animates (not a filter), so the
+ * hover stays on the compositor. The still, the dimming and the foot shade are
+ * one picture layer (`PICTURE_LAYER`), so the tile's corners clip them
+ * together. `style` places it in the grid (`stillsGridStyles`).
  */
 export default function StillTile({
   href,

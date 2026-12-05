@@ -19,27 +19,22 @@ import {
 } from './plan';
 
 /**
- * One option of a switch (the placeholder draws it as a face): the
- * group's width shared out; under 390px (and again under 360) a step
- * smaller with less padding, so Nights fits a 320px screen. Pressed
- * again and again, so its target reaches 2px into each 4px gap and 4px to
- * the group's edge, the neighbours' targets meeting without overlap. The
- * chosen fill is its `::before`, so it glides to the next option chosen
- * (`ChoiceButton`).
+ * Under 390px (and again under 360) a step smaller with less padding, so Nights
+ * fits a 320px screen. Pressed again and again, so its target reaches 2px into
+ * each 4px gap and 4px to the group's edge, the neighbours' targets meeting
+ * without overlap. The chosen fill is its `::before`, so it glides to the next
+ * option chosen (`ChoiceButton`).
  */
 export const BINGE_OPTION = `${FILL_BEFORE} h-9 cursor-pointer after:absolute after:-inset-x-0.5 after:-inset-y-1 rounded-8 px-1.5 text-center text-body-sm font-medium max-[389px]:px-1 max-[389px]:text-[13px] max-[359px]:px-0.5 max-[359px]:text-[12px] whitespace-nowrap text-white/60 tabular-nums transition-colors duration-150 hover:text-white aria-pressed:text-white aria-pressed:before:bg-white/16`;
 
-/** An Each night option: its count over where it lands, 48px tall */
 export const BINGE_PACE_OPTION = cn(
   BINGE_OPTION,
   'flex h-12 flex-col items-center justify-center leading-[18px]',
 );
 
-/** "Mar ’27" under a pace: dimmer, brighter on the chosen one */
 export const BINGE_PACE_LANDING =
   'text-[11px]/[14px] font-normal text-white/60 group-aria-pressed:text-white/80';
 
-/** One labelled switch: its label (and a note), then the segmented group */
 export function ControlRow({
   children,
   label,
@@ -62,10 +57,6 @@ export function ControlRow({
   );
 }
 
-/**
- * Each night (1 to 4 episodes, each with where it would land) and Nights
- * (every night, weeknights, weekends)
- */
 export default function BingeControls({
   landings,
   mode,

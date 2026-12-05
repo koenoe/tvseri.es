@@ -11,7 +11,6 @@ import { createContext, type ReactNode, use } from 'react';
 export type SpotlightPreview = Readonly<{
   /** the viewer's personal line for the slide showing */
   line?: SpotlightLine;
-  /** the slide to open on */
   startAt?: number;
   /** no auto-advance and no Back restore, for side-by-side screenshots */
   still?: boolean;

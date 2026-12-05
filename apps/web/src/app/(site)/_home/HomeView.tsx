@@ -14,7 +14,6 @@ const GROUND = cn(
   spotlightStyles.ground,
 );
 
-/** The first slot is the spotlight, under the header; the rows follow it */
 const [HERO, ...ROWS] = HOME_SLOTS;
 
 /**
@@ -43,7 +42,7 @@ export default async function HomeView({ day }: Readonly<{ day: string }>) {
 
   return (
     <Page backgroundColor={color}>
-      {/* the ground follows the spotlight's colour (600ms) under the whole page; the footer brings its own air above it */}
+      {/* the footer brings its own air above it */}
       <div className={GROUND} data-home-ground="" data-testid="route-home">
         {/* a failed spotlight leaves the header room above its row error */}
         <div className="[&:has(#spotlight-title)]:pt-16 md:[&:has(#spotlight-title)]:pt-20">

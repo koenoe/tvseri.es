@@ -19,11 +19,9 @@ import {
 } from './layout';
 
 /**
- * "Open {series}" and the watchlist toggle for the chosen series, side by
- * side (the Home action pair). Versus only shows series in none of the
- * viewer's lists, so the toggle opens at "+ Watchlist" with no read: only
- * its own press changes it (the toast and Undo; the sign-in prompt when
- * signed out).
+ * Versus only shows series in none of the viewer's lists, so the toggle opens
+ * at "+ Watchlist" with no read: only its own press changes it (the toast and
+ * Undo; the sign-in prompt when signed out).
  */
 function Actions({ series }: Readonly<{ series: VersusSide }>) {
   const href = showPath(series.id, series.slug);

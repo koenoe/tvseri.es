@@ -32,16 +32,12 @@ type Props = Readonly<{
 }>;
 
 /**
- * Continue watching's Up next card: the
- * shared card with the ⋯ Remote top right, as the profile's Up next, with
- * its motion: the line slides as you mark, and a show your mark finished
- * holds a beat before the next (`useFinishHold`). The whole card opens the episode, as at once as a press can: pointing at it
+ * The whole card opens the episode, as at once as a press can: pointing at it
  * warms the show's page (`TileLink`) and the episode's reads, and the modal
  * grows out of the card's own box, over the show page arriving underneath
- * (`modalOrigin.ts`). Memoised: Continue
- * watching re-renders whenever any show in the marking store changes (a
- * hover seeds one), and the tile's item stays the same object until its
- * own show moves on.
+ * (`modalOrigin.ts`). Memoised: Continue watching re-renders whenever any show
+ * in the marking store changes (a hover seeds one), and the tile's item stays
+ * the same object until its own show moves on.
  */
 function UpNextTile({ finishing, item: liveItem, now, show }: Props) {
   const titled = useUpNextTitle(liveItem);

@@ -42,11 +42,8 @@ import {
 const STAND_IN_DAY = '2026-11-11';
 
 /**
- * The Binge calculator: the day's show, when you'd be done with it at your
- * pace (the date is the hero), and when each season is done on the way
- * (the season ladder). Another show steps through the day's shows; Each
- * night and Nights change the pace. Headed by its label inside the card,
- * no title above. The only client island of the feature of the day.
+ * Headed by its label inside the card, no title above. The only client island
+ * of the feature of the day.
  */
 export default function BingeCalculator({
   choices,

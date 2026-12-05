@@ -18,11 +18,9 @@ import {
 const TITLE = `${PATH_TITLE} ${PATH_TITLE_LINES}`;
 
 /**
- * The card's header (the label, the path's title, "Another path") and the
- * chain it names. "Another path" steps to the next path, wrapping around,
- * the title and the chain swapping like Home's other decks
- * (`CrossFade`);
- * it's left out when the day has one path.
+ * "Another path" steps to the next path, wrapping around, the title and the
+ * chain swapping like Home's other decks (`CrossFade`); it's left out when the
+ * day has one path.
  */
 export default function PathSwitcher({
   chains,

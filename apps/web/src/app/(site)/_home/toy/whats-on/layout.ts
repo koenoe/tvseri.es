@@ -17,13 +17,8 @@ import { pad2 } from '@/lib/format/pad2';
 export const WHATS_ON_GRID =
   'grid gap-4 lg:h-[380px] lg:grid-cols-[600px_minmax(0,1fr)] lg:gap-10';
 
-/** The remote: the label row, 16px, the channels */
 export const REMOTE = 'flex min-w-0 flex-col gap-4';
 
-/**
- * The block's heading (36px): the on-air icon and "What's on" in
- * the overline style on the left, channel up/down at the right end
- */
 export const REMOTE_HEAD = 'flex min-h-9 items-center gap-2.5';
 
 /** Its label's place: the arrows go to the right end */
@@ -32,7 +27,6 @@ export const REMOTE_LABEL = 'mr-auto';
 export const SCREEN =
   'image-rim relative h-[300px] overflow-hidden rounded-16 bg-[#0c0e0f] md:h-[380px] lg:h-auto';
 
-/** "CH 01" top left, the service top right, on one centre line */
 export const CAPTION_TOP =
   'absolute inset-x-5 top-4 z-3 flex items-start justify-between gap-4 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] md:inset-x-8 md:top-7';
 
@@ -65,7 +59,6 @@ export const CAPTION_META = 'mb-1 md:mb-2';
 /** The channels: beside the screen they share the height under the label row */
 export const CHANNELS = 'flex min-h-0 min-w-0 flex-col gap-1.5 lg:flex-1';
 
-/** One channel: number, the service's mark, service and show (48px; beside the screen a share of its height) */
 export const CHANNEL =
   'relative isolate grid h-12 cursor-pointer lg:h-auto lg:min-h-12 lg:flex-1 grid-cols-[30px_28px_minmax(0,1fr)] items-center gap-3.5 rounded-10 px-4 text-left transition-colors duration-200 hover:bg-white/6';
 

@@ -15,13 +15,10 @@ import { DECK, DECK_DOTS, DECK_LABEL } from './layout';
 const NOTHING_TO_WARM = () => undefined;
 
 /**
- * Did you know's deck, its label top left: the
- * facts stacked in one place, one shown, cross-fading (opacity, 0.5s) to the
- * one picked on the dots (`PageDots`, solid: nothing counts down; the deck's
- * only control), its text rising in just behind the picture, as the
- * favourites accordion's does. Hidden facts are
- * inert (out of the tab order). The slides are rendered on the server; this
- * island only holds the index.
+ * Did you know's deck: the facts stacked in one place, one shown, its text
+ * rising in just behind the picture, as the favourites accordion's does. Hidden
+ * facts are inert (out of the tab order). The slides are rendered on the
+ * server; this island only holds the index.
  */
 export default function FactDeck({
   sentences,

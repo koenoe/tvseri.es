@@ -23,14 +23,9 @@ const OPEN_BUTTON = buttonStyles({ size: 'sm' });
 export const COUNTDOWN_TITLE = 'Next big premiere';
 
 /**
- * "Next big premiere": takes the
- * feature slot when the nearest big premiere is 3 days away or less (the
- * API's rule). One wide card, no title above it: the label
- * top left, the count, line, logo, date and season bottom left,
- * and bottom right up to three dots that crossfade between the next big
- * premieres; with one, "Open" in their place. Rendered here on the server;
- * only the switch is a client island. The logo and "Open" open the show
- * whole.
+ * Takes the feature slot when the nearest big premiere is 3 days away or less
+ * (the API's rule). Rendered here on the server; only the switch is a client
+ * island. The logo and "Open" open the show whole.
  */
 export default function Countdown({
   premieres,

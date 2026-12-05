@@ -54,7 +54,6 @@ import { type HomeRows, planHome, type SharedSources } from './rows';
  * every instance shows the same "of the day" and a new day is a new entry.
  */
 
-/** The spotlight's ten: trending this week, each with a backdrop */
 const SPOTLIGHT_COUNT = 10;
 
 type Shows = ReadonlyArray<TvSeries>;
@@ -223,7 +222,6 @@ async function toyOfDay(
   return result;
 }
 
-/** What the feature slot draws on a day: a moment of the pool or the Countdown */
 export type FeatureSlotKind = FeatureKind | 'countdown';
 
 /**
@@ -312,7 +310,6 @@ async function premieresOf(day: string): Promise<Premieres | Unavailable> {
   return premieres;
 }
 
-/** A read's value, or Unavailable as it is */
 const mapRead = <T, U>(
   read: Promise<T | Unavailable>,
   map: (value: T) => U,

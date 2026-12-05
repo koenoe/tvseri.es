@@ -23,17 +23,14 @@ import {
 } from './layout';
 import styles from './pick.module.css';
 
-/** The day's seven */
 const DECK_SIZE = 7;
 
-/** The fan at rest on the first pick, as the deck draws it (`restPose`) */
 const FAN = Array.from({ length: DECK_SIZE }, (_, k) => {
   const pose = restPose(0, k, DECK_SIZE);
   const style: CSSProperties = {
     transform: pose.transform,
     zIndex: pose.zIndex,
   };
-  // flat ghosts in the cards' places: no card face, ring or shadow
   const className = cn(DECK_CARD, FLAT);
   return { className, k, style };
 });
@@ -44,10 +41,9 @@ const WHY = cn('text-meta', RESULT_WHY);
 const ACTIONS = cn(RESULT_ACTIONS, PULSE);
 
 /**
- * Can't decide? Let us pick's placeholder: the card, flat ghosts in the
- * seven posters' places fanned as the deck rests, the pick's title, facts
- * and why lines, and Watchlist and Roll again as flat pills in their
- * buttons' boxes (no real controls or finished surfaces in a skeleton).
+ * Can't decide? Let us pick's placeholder: Watchlist and Roll again as flat
+ * pills in their buttons' boxes (no real controls or finished surfaces in a
+ * skeleton).
  */
 export default function PickGhost() {
   return (

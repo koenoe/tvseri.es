@@ -34,11 +34,7 @@ function Row({ row }: Readonly<{ row: CompareRow }>) {
   );
 }
 
-/**
- * The comparison: Score, Seasons, Episodes, On air, the
- * left series' value right-aligned, the label, the right one's value. A
- * table to assistive tech, each label its row's header.
- */
+/** A table to assistive tech, each label its row's header. */
 export default function VersusRows({ pair }: Readonly<{ pair: VersusPair }>) {
   const rows = compareRows(pair);
   const name = `${pair.left.title} and ${pair.right.title}`;

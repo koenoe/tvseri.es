@@ -8,7 +8,7 @@ import showPath from '@/lib/routing/showPath';
 
 import { roleLine } from './copy';
 
-/** A node: its image over the name (and a person's roles); shared with the placeholder */
+/** Shared with the placeholder */
 export const NODE =
   'group flex w-[112px] shrink-0 flex-col items-center gap-1.5 text-center md:w-[150px]';
 export const NAME =
@@ -43,7 +43,6 @@ export const ROLES = 'text-caption text-white/60';
 
 const ROLES_TEXT = `${ROLES} ${NODE_CLAMP} min-h-10 md:min-h-0`;
 
-/** A show in the chain: its 84 × 126 poster (9px corners) and title */
 export function ShowNode({ series }: Readonly<{ series: TvSeries }>) {
   const href = showPath(series.id, series.slug);
   return (
@@ -67,7 +66,6 @@ export function ShowNode({ series }: Readonly<{ series: TvSeries }>) {
   );
 }
 
-/** A person in the chain: an 84px round face, the name, the roles */
 export function PersonNode({ person }: Readonly<{ person: ConnectedPerson }>) {
   const roles = roleLine(person.characters);
   const label = roles ? `${person.name}, ${roles}` : person.name;

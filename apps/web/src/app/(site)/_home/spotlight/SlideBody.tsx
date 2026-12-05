@@ -29,7 +29,6 @@ const RANK_LABEL = 'mb-2 md:mb-6';
 
 import styles from './spotlight.module.css';
 
-/** The logo inside the 460 × 150 cap (260 × 70 on a phone) */
 const LOGO_BOX =
   'block h-auto max-h-[70px] max-w-[260px] md:max-h-[150px] md:max-w-[460px]';
 
@@ -61,23 +60,15 @@ const releaseLogoBox = (event: SyntheticEvent<HTMLImageElement>) => {
   event.currentTarget.style.removeProperty(LOGO_RATIO);
 };
 
-/**
- * The logo (or title) is the slide's link to the show: the white focus
- * ring, a light dim on hover and press.
- */
 const TITLE_LINK =
   'pointer-events-auto block rounded-4 transition-opacity duration-200 hover:opacity-85 active:opacity-70';
 
 /**
- * One slide's text: the rank
- * line, the logo (or the title when there is none), the meta row and the
- * hook line. Desktop: bottom left on the page container, left aligned.
- * Phone: centred, 12px apart. The logo links to the show; the rest of the
- * text lets clicks through to the artwork's link behind it. A switch fades
- * the new text in over 600ms while the old one fades out over the first
- * 300ms (in step with the backdrop and the page colour); the old one is
- * inert meanwhile. Memoised: the carousel renders on every pause, hover and
- * dot press, which change no slide's text.
+ * The logo links to the show; the rest of the text lets clicks through to the
+ * artwork's link behind it. A switch fades the new text in over 600ms while the
+ * old one fades out over the first 300ms (in step with the backdrop and the
+ * page colour); the old one is inert meanwhile. Memoised: the carousel renders
+ * on every pause, hover and dot press, which change no slide's text.
  */
 function SlideBody({
   entering = false,
@@ -99,7 +90,6 @@ function SlideBody({
     'justify-center gap-3 md:justify-start md:gap-4',
     hook && 'md:mb-4',
   );
-  // the logo stands 24px above the meta row, the title 8px
   const titleClasses = slide.logo ? 'm-0 md:mb-6' : 'm-0 md:mb-2';
 
   const [failed, setFailed] = useState<string | null>(null);

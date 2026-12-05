@@ -28,7 +28,6 @@ const TITLE_SLOT = cn('block', PATH_TITLE_SLOT, PULSE);
 
 /** On a phone (112px nodes) names and roles take two lines' box each, and so does the head's title */
 const NAME_PHONE = cn(NAME, 'md:hidden');
-/** and a person's roles too */
 const ROLES_PHONE = cn(ROLES, 'md:hidden');
 const TITLE_PHONE = cn(PATH_TITLE, 'md:hidden');
 
@@ -69,13 +68,6 @@ function PersonGhost() {
   );
 }
 
-/**
- * Connected by's placeholder, in the moment's frame: the card with its head
- * (the real label, "{A} to {B}, in 2 steps" to come, "Another path" as a
- * flat pill) and a
- * two-step chain, show, person, show, person, show, flat bars between the
- * nodes' empty poster and face boxes.
- */
 export default function ConnectedByGhost() {
   return (
     <MomentFrame name="toy" placeholder>

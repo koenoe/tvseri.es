@@ -16,13 +16,11 @@ import { PAGE_COLUMN } from '../frame';
  * these as strings.
  */
 
-/** The section: the page column, the title row over the grid */
 export const CONTINUE_SECTION = cn(
   PAGE_COLUMN,
   'flex flex-col gap-[22px] md:gap-6',
 );
 
-/** The title row: "Continue watching" and, from md, the 36px "Your profile" */
 export const CONTINUE_HEAD = 'flex min-h-8 items-center gap-5';
 
 export const CONTINUE_TITLE = 'truncate text-title-2 text-white';
@@ -32,16 +30,13 @@ export const PROFILE_LABEL = 'Your profile';
 /** The title row's "Your profile" (from md; the phone has it under the grid) */
 export const PROFILE_BUTTON_HEAD = '-my-1.5 ml-auto max-md:hidden';
 
-/**
- * The phone's "Your profile" under the tile or the lane, a grid item as wide
- * as its label; its count drops live as shows leave: equal-width digits
- */
+/** Its count drops live as shows leave: equal-width digits */
 export const PROFILE_BUTTON_PHONE = 'justify-self-start tabular-nums md:hidden';
 
 /**
- * The Up next card beside the In progress lane (stacked below 1024). The one
- * column is `minmax(0, 1fr)`: the row sizes the tile and the lane, never
- * their content (an implicit `auto` column would take a long nowrap title's width)
+ * The one column is `minmax(0, 1fr)`: the row sizes the tile and the lane,
+ * never their content (an implicit `auto` column would take a long nowrap
+ * title's width)
  */
 export const continueGrid = (hasLane: boolean) =>
   cn(
@@ -61,7 +56,6 @@ export const LANE_BODY = 'flex flex-1 flex-col';
 
 export const LANE_TITLE_TEXT = 'In progress';
 
-/** The phone shows the lane's first row only */
 export const LANE_ROW_PHONE_HIDDEN = 'max-md:hidden';
 
 const LANE_POSTER_BOX = 'aspect-[2/3] w-12 shrink-0 rounded-6';
@@ -71,7 +65,6 @@ export const LANE_POSTER = cn(
   'image-outline object-cover shadow-[0_8px_16px_-8px_rgb(0_0_0/0.8)]',
 );
 
-/** A row without a poster: the poster's place, empty */
 export const LANE_POSTER_EMPTY = cn(LANE_POSTER_BOX, 'bg-white/8');
 
 /**
@@ -81,9 +74,6 @@ export const LANE_POSTER_EMPTY = cn(LANE_POSTER_BOX, 'bg-white/8');
 const LANE_ROW =
   'relative flex flex-1 items-center gap-4 border-white/8 border-t py-3 first:border-t-0 md:py-3.5';
 
-/**
- * In progress's rows on the shared lane row (`components/lane-row`).
- */
 export const IN_PROGRESS_ROW: LaneRowLayout = {
   code: 'home',
   count: 'text-caption whitespace-nowrap text-white/60 tabular-nums',
@@ -91,7 +81,6 @@ export const IN_PROGRESS_ROW: LaneRowLayout = {
   // and its line get the air, the row keeps its height
   meta: 'mt-1 gap-2.5',
   row: LANE_ROW,
-  // title and "2 to go", the segments 6px under them
   text: 'flex min-w-0 flex-1 flex-col gap-1.5',
   title: 'truncate text-body-sm font-semibold text-white',
   titleLine: 'flex items-baseline justify-between gap-2.5',
@@ -107,5 +96,4 @@ export const IN_PROGRESS_ROW_GHOST: LaneRowGhostLayout = {
 export const CONTINUE_REMOTE =
   'bg-transparent text-white hover:bg-transparent aria-expanded:bg-transparent';
 
-/** The ⋯ at the row's end, above the row */
 export const LANE_REMOTE = 'relative z-1';

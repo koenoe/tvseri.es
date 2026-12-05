@@ -63,10 +63,8 @@ function Facts({ facts }: Readonly<{ facts: ReadonlyArray<string> }>) {
 }
 
 /**
- * The hero: "All done", the date big (it rolls up to a later day and down
- * to an earlier one, as the calendar's month does), how far off on a long
- * plan, then the plan's facts. Before the viewer's day is known the date
- * keeps its place unseen, and nothing rolls when it arrives.
+ * Before the viewer's day is known the date keeps its place unseen, and nothing
+ * rolls when it arrives.
  */
 export default function BingeHero({
   dated,

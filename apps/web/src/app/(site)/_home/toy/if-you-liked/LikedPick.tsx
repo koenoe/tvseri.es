@@ -17,11 +17,7 @@ const GLYPH: Readonly<Record<ReasonLine['kind'], typeof tagGlyph>> = {
 export const LIKED_PICK = 'w-[140px] shrink-0 md:w-[150px]';
 export const LIKED_REASON = `flex items-start gap-1.5 ${CAPTION_META_TYPE} text-white/60`;
 
-/**
- * One show like it: the poster and why it's here, with
- * an icon per reason (building for the network, tag for a theme or
- * genres). The reason may wrap to a second line instead of being cut.
- */
+/** The reason may wrap to a second line instead of being cut. */
 export default function LikedPick({ item }: Readonly<{ item: PickItem }>) {
   const { series } = item;
   const reason = reasonLine(item);

@@ -14,18 +14,12 @@ import WatchedOverlay from '@/components/ui/tile/WatchedOverlay';
 import { becauseYouWatchedTitle } from '../homeCopy';
 import { becauseSubtitle, reasonLine } from './format';
 
-/** The icon per reason: network, tag, sparkle */
 const REASON_GLYPH: Readonly<Record<PickReason['kind'], Glyph>> = {
   keyword: tagGlyph,
   network: networkGlyph,
   recommendation: variantBurstGlyph,
 };
 
-/**
- * "Because you watched Severance": the shared poster
- * row, "Your favourite, minus what you've seen" beside the title, and under
- * each poster why it is here ("Apple TV, like Severance").
- */
 export default function BecauseYouWatchedRow({
   data,
 }: Readonly<{ data: BecauseYouWatched }>) {

@@ -11,7 +11,6 @@ export type Claimed = ReadonlySet<number>;
 export type RowRule<T> = Readonly<{
   /** The shows a candidate puts on screen: skipped when one is claimed, claimed when drawn */
   idsOf: (candidate: T) => ReadonlyArray<number>;
-  /** How many it draws at most */
   limit?: number;
   /** Fewer than this: the row steps aside, drawing and claiming nothing */
   min?: number;
@@ -28,7 +27,6 @@ export type RowRule<T> = Readonly<{
 
 export type Claim<D> = Readonly<{ claimed: Claimed; shown: D }>;
 
-/** One row against the rows above it */
 export function claimRow<T>(
   claimed: Claimed,
   candidates: ReadonlyArray<T>,

@@ -43,10 +43,6 @@ export function StepText({
   );
 }
 
-/**
- * One Get started card: the numbered circle (a check when done), the title
- * and one line of why. The whole card links to where the step is done.
- */
 export default function GetStartedStep({ step }: Readonly<{ step: Step }>) {
   const label = step.done ? `${step.title}, done` : undefined;
   return (

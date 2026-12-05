@@ -47,11 +47,9 @@ function LeadMeta({ release }: Readonly<{ release: NewRelease }>) {
 }
 
 /**
- * New this week's first tile: the show's backdrop, as tall as the posters
- * beside it, with its logo (or its title) bottom left: the Tile variant at
- * size L (`TitleArt`), and the meta line under it. Built from the backdrop tile's
- * own frame and image (`BackdropTile`), so it hovers and focuses as one.
- * Below the fold on every viewport: its images load lazily.
+ * Built from the backdrop tile's own frame and image (`BackdropTile`), so it
+ * hovers and focuses as one. Below the fold on every viewport: its images load
+ * lazily.
  */
 export default function LeadTile({
   release,

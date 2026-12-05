@@ -197,7 +197,6 @@ describe('claimRow (properties)', () => {
   });
 });
 
-/** What each row of the chain reads: a list, a failure, or nothing ever */
 type Source =
   | Readonly<{ kind: 'list'; list: ReadonlyArray<Candidate> }>
   | Readonly<{ kind: 'fails' }>

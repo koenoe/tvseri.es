@@ -18,11 +18,9 @@ export type PickRoll = Readonly<{
 }>;
 
 /**
- * The deck's state: the first card is the first pick (server and client
- * agree), Roll again shuffles, then settles on any other card. A roll in
+ * The first card is the first pick (server and client agree). A roll in
  * progress ignores further clicks: a second roll would restart the shuffle
- * mid-flight and the cards would jump. Roll again is `aria-disabled` while
- * `phase` isn't rest; the running shuffle is the cue that a press landed.
+ * mid-flight and the cards would jump.
  */
 export function usePickRoll(size: number): PickRoll {
   const [pick, setPick] = useState(0);

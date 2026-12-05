@@ -33,10 +33,8 @@ const REASON = cn(LIKED_REASON, 'flex-col items-stretch gap-0');
 const PICKS = Array.from({ length: IF_YOU_LIKED_SHOWN }, (_, n) => n);
 
 /**
- * If you liked X's card while it loads: its label (the icon and its words,
- * a bar where the show's title goes), the subline's line (two on a
- * phone), the source's poster and facts, the arrow (it is static), and four posters with their
- * reason, two lines as most wrap; in the moment's frame, as the loaded card.
+ * If you liked X's card while it loads: the arrow (it is static), and four
+ * posters with their reason, two lines as most wrap.
  */
 export default function IfYouLikedGhost() {
   return (

@@ -46,16 +46,9 @@ type Options = Readonly<{
 }>;
 
 /**
- * The spotlight's slideshow: the slide and its
- * countdown. When it holds is the site's one auto-advance rule
- * (`useAutoAdvance`): keyboard focus (never a mouse hover), a touch (a swipe moves one
- * slide), the active dot pressed (pause), the menu, search or a dialog over
- * the page, a hidden tab, or less than half of the spotlight on screen (back
- * in view, the current dot's fill restarts from zero; paused by the reader,
- * it keeps its place). With reduced motion it never advances by itself. The
- * countdown element's `animationend`
- * advances (one finite CSS animation per slide, no timers to drift; paused,
- * it freezes, so the page colour stays put).
+ * When it holds is the site's one auto-advance rule (`useAutoAdvance`). The
+ * countdown element's `animationend` advances (one finite CSS animation per
+ * slide, no timers to drift; paused, it freezes, so the page colour stays put).
  */
 export default function useSlideshow({
   count,
@@ -176,7 +169,6 @@ export default function useSlideshow({
     /** the slide shows without its crossfade (restored on Back) */
     instant: slide.instant,
     observe: advance.observe,
-    /** the countdown ended: the next slide */
     onCountdownEnd: () => goTo(slide.index + 1),
     /** the countdown started: decode the next backdrop meanwhile (and this one, for coming back to it) */
     onCountdownStart: () => {

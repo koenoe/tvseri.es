@@ -9,10 +9,9 @@ const MARK: ServiceIconLayout = {
 };
 
 /**
- * The service on a channel row: its square icon
- * (28px, 6px corners), always; the wordmark is the screen's caption's only.
- * Without a square icon the 28px slot stays empty, so the rows line up (as
- * elsewhere a service without its logo is left out).
+ * The wordmark is the screen's caption's only. Without a square icon the 28px
+ * slot stays empty, so the rows line up (as elsewhere a service without its
+ * logo is left out).
  */
 export default function ChannelMark({
   network,

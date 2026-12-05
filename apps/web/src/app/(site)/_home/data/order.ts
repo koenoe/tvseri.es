@@ -70,7 +70,6 @@ type SectionData = {
 
 export type HomeSectionKind = keyof SectionData;
 
-/** A slot as drawn: its kind and data, or its failed state */
 export type HomeSection = {
   [K in HomeSectionKind]: Readonly<{
     data: SectionData[K] | Unavailable;
@@ -107,7 +106,6 @@ const section = <K extends HomeSectionKind>(
     ? null
     : ({ data, kind, slot } as Extract<HomeSection, { kind: K }>);
 
-/** The slot's own kind, from the slot's own row */
 const own =
   <K extends HomeSectionKind & HomeSlot>(
     kind: K,

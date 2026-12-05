@@ -14,24 +14,24 @@ import type { CSSProperties } from 'react';
 export const WHERE_CARD =
   'flex flex-col gap-4 rounded-16 bg-black/25 p-4 md:px-7 md:py-6 lg:grid lg:grid-cols-[680px_minmax(0,1fr)] lg:gap-7';
 
-/** The map (680 × 293 from lg; the card's width at that ratio below it) */
 export const MAP_BOX = 'relative aspect-[680/293] w-full lg:w-[680px]';
 
 /**
- * The place's show: one tile, as tall as the map from lg (the grid row's
- * 293px; it stretches), stacked under the map below that: 16:9 on a phone
- * (166px at 360, room for the chip, the logo and the facts), the map's own
- * ratio from md (the two read as equal panels, 286px at 768). The frame
- * that draws it is the link (`DETAIL_LINK`); the dots sit beside it, above.
+ * The place's show: 16:9 on a phone (166px at 360, room for the chip, the logo
+ * and the facts), the map's own ratio from md (the two read as equal panels,
+ * 286px at 768). The frame that draws it is the link (`DETAIL_LINK`); the dots
+ * sit beside it, above.
  */
 export const DETAIL =
   'relative min-w-0 aspect-video md:aspect-[680/293] lg:aspect-auto';
 
-/** The tile's picture frame (12px corners, the image rim), filling `DETAIL` */
 export const DETAIL_FRAME =
   'image-rim absolute inset-0 block overflow-hidden rounded-12 bg-[#14181a]';
 
-/** "Set in {place}": top left, 12px in on a phone, 16 from md; it leaves the arrows their room on its right (`--arrows-room`, set by the tile) */
+/**
+ * "Set in {place}": it leaves the arrows their room on its right
+ * (`--arrows-room`, set by the tile)
+ */
 export const DETAIL_CHIP =
   'absolute top-3 left-3 z-2 h-7 max-w-[calc(100%-24px-var(--arrows-room,0px))] md:top-4 md:left-4 md:max-w-[calc(100%-32px-var(--arrows-room,0px))]';
 

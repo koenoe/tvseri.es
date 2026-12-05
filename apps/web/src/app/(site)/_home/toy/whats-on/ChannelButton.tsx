@@ -8,10 +8,9 @@ import type { ChannelRow } from './ChannelList';
 import { CHANNEL, CHANNEL_ON, CHANNEL_PILL } from './layout';
 
 /**
- * One channel on the remote: number, service mark,
- * service and show. Memoised: a change of channel re-renders only the
- * two buttons whose state changed. The channel on draws the highlight
- * (`[data-pill]`), which glides from the channel before (`WhatsOnRemote`).
+ * Memoised: a change of channel re-renders only the two buttons whose state
+ * changed. The channel on draws the highlight (`[data-pill]`), which glides
+ * from the channel before (`WhatsOnRemote`).
  */
 function ChannelButton({
   index,

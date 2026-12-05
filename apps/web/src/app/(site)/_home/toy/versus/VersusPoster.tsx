@@ -40,12 +40,10 @@ function Name({ shown, title }: Readonly<{ shown: boolean; title: string }>) {
 }
 
 /**
- * One side of the pair: the poster over its name, a real
- * button (`aria-pressed`): pressed, it carries the white ring; while the
- * other side is chosen its picture dims to 40%, the name staying at full
- * white so the dim never costs contrast (the poster can still be pressed).
- * Every pair the viewer has looked at
- * (or is about to) keeps its image mounted, cross-faded, so going back and
+ * Pressed, it carries the white ring; while the other side is chosen its
+ * picture dims to 40%, the name staying at full white so the dim never costs
+ * contrast (the poster can still be pressed). Every pair the viewer has looked
+ * at (or is about to) keeps its image mounted, cross-faded, so going back and
  * forth shows images already loaded.
  */
 export default function VersusPoster({

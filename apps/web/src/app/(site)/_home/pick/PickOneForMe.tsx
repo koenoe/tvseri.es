@@ -16,10 +16,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * "Can't decide? Let us pick":
- * the pinned moment after Top Picks. The lines are written here on the
- * server, so the client island only gets the few fields it draws and the
- * first pick (the pool's first card) renders the same on both sides.
+ * The lines are written here on the server, so the client island only gets the
+ * few fields it draws and the first pick (the pool's first card) renders the
+ * same on both sides.
  */
 export default function PickOneForMe({ day, pool, states }: Props) {
   const cards: ReadonlyArray<PickCardItem> = pool.map((series) => ({

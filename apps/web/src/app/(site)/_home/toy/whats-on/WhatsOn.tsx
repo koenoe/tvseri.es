@@ -14,17 +14,11 @@ import WhatsOnRemote from './WhatsOnRemote';
 
 const { backdrop: FEATURE_BACKDROP } = titleArt({ variant: 'feature' });
 
-/** One channel's picture layer: its backdrop under its own shade, in its colour */
 const CHANNEL_PICTURE = 'absolute inset-0';
 
 /**
- * What's on: one show airing now per service, as a
- * TV you zap through. The screen on the left (backdrop, CH 01 and the
- * service, the show's logo, facts and actions), the six numbered channels on
- * the right under the remote's label row (the block's heading, with up/down).
- * Everything is rendered here on the server; the remote island (which
- * frames the moment, for its label-row arrows) only picks which channel is
- * on.
+ * Everything is rendered here on the server; the remote island (which frames
+ * the moment, for its label-row arrows) only picks which channel is on.
  */
 export default function WhatsOn({
   channels,

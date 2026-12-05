@@ -15,11 +15,8 @@ export const PHONE_SHOWN = 3;
 const ON_HOME_GROUND = '[--ticket-ground:var(--home-ground,var(--color-page))]';
 
 /**
- * Desktop: one rail of 400px tickets 16px apart, as Premieres (two and
- * most of a third in the page, the arrows for the rest); 400 keeps a
- * watchlist tag on the date's line, so the tickets keep their ghosts'
- * height. A phone: the tickets stacked 12px apart, full width, as the
- * board draws them.
+ * Desktop: 400px tickets, as Premieres; 400 keeps a watchlist tag on the date's
+ * line, so the tickets keep their ghosts' height.
  */
 export const WEEK_RAIL = cn(
   ON_HOME_GROUND,

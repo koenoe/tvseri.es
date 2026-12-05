@@ -65,13 +65,11 @@ import {
 
 const CARD = cn(BINGE_CARD, PULSE);
 
-/** A switch's option as a face: the real label, the start's choice lit */
 const OPTION = cn(BINGE_OPTION, 'flex items-center justify-center');
 
 /** A season count when the slot's own is unknown: a typical show */
 const TYPICAL_SEASONS = 4;
 
-/** A row's date, at the right like the loaded one */
 const DATE_LINE = cn(LADDER_DATE, 'justify-end');
 
 const GHOST_BAR = cn('block w-1/3 rounded-full bg-white/5', LADDER_BAR_HEIGHT);
@@ -108,7 +106,6 @@ function Controls() {
   );
 }
 
-/** The ladder's rows still to come: label, a bar, the date, as many as the show has */
 function Ladder({ seasons }: Readonly<{ seasons: number }>) {
   const grouped = isGrouped(seasons);
   const kind = grouped ? 'grouped' : 'seasons';
@@ -139,14 +136,6 @@ function Ladder({ seasons }: Readonly<{ seasons: number }>) {
   );
 }
 
-/**
- * The Binge calculator's placeholder, frame included: the card with its
- * label (static, real text), the head (a poster, the show's lines, Another
- * show as a flat pill), the hero ("All done", the date and its facts as
- * bars), the ladder's panel with as many rows as the day's show has
- * (`count`, its seasons), the two switches as they start (their labels are
- * static) and the Open pill.
- */
 export default function BingeGhost({
   count,
 }: Readonly<{

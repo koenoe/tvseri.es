@@ -42,14 +42,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The pick's title (it opens the show), its meta line,
- * the why line (desktop; the phone drops it), then + Watchlist and
- * Roll again (when there is another card). Announced politely when a roll
- * lands, the text fading to the new pick (`CrossFade`; the actions
- * stay).
  * Roll again is `aria-disabled` for the roll's length: the roll can't take
- * another press (`usePickRoll`), so assistive tech hears it, but the pill
- * keeps its look (`ROLL_STEADY`): the shuffle shows the press landed.
+ * another press (`usePickRoll`), so assistive tech hears it, but the pill keeps
+ * its look (`ROLL_STEADY`): the shuffle shows the press landed.
  */
 export default function PickResult({ card, onRoll, rolling, states }: Props) {
   const href = showPath(card.id, card.slug);

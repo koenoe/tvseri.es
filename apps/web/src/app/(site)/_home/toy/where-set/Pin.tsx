@@ -23,11 +23,6 @@ const WIDE_SIDE: Readonly<Record<LabelSide, string>> = {
   'right-up': 'md:ml-3.5 md:mt-[-22px] md:translate-x-0',
 };
 
-/**
- * A place's name by its pin, shown while the place is
- * picked. By default 14px right of the pin and 22px above; on the free side
- * when that corner would cover another pin or leave the map.
- */
 function PinLabel({ on, place }: Readonly<{ on: boolean; place: MapPlace }>) {
   const position: CSSProperties = { left: place.left, top: place.top };
   const classes = cn(
@@ -54,8 +49,6 @@ const ROOMY_WIDE =
   "md:pointer-coarse:after:absolute md:pointer-coarse:after:-inset-2 md:pointer-coarse:after:rounded-full md:pointer-coarse:after:content-['']";
 
 /**
- * One place on the map: a 28px target with a 10px white
- * dot; a 2px ring on hover (white/35) and when picked (white, the dot 1.3×).
  * Its label is `PinLabel`, in the map's label layer. Pins and labels are
  * memoised: a pick re-renders only the two whose `on` changed.
  */

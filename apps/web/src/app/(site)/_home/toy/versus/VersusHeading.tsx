@@ -9,12 +9,9 @@ const signedIn = { [SIGNED_IN_ONLY]: '' };
 const signedOut = { [SIGNED_OUT_ONLY]: '' };
 
 /**
- * Versus's heading, the line over the comparison: the
- * swap icon and "Similar, and you haven't seen either. Which first?" for a
- * signed-in viewer, "Similar. Which first?" signed out. The cached HTML is
- * the same for everyone: both lines are in it and the pre-paint viewer hint
- * shows one (`components/ui/viewer/reveal`). The block has no title above
- * it: this line is its heading.
+ * The cached HTML is the same for everyone: both lines are in it and the
+ * pre-paint viewer hint shows one (`components/ui/viewer/reveal`). The block
+ * has no title above it: this line is its heading.
  */
 export default function VersusHeading({ id }: Readonly<{ id?: string }>) {
   // in each line, inline with its words: a wrapped line keeps it beside them

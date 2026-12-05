@@ -18,7 +18,6 @@ export type StageLayer = Readonly<{
 
 export type Stage = Readonly<{
   layers: ReadonlyArray<StageLayer>;
-  /** the next layer's key */
   next: number;
 }>;
 
@@ -29,7 +28,6 @@ export function initialStage(index: number): Stage {
   };
 }
 
-/** The slide showing: the top layer's */
 export function topLayer(stage: Stage): StageLayer {
   const top = stage.layers.at(-1);
   if (!top) {

@@ -29,9 +29,7 @@ const CONTROLS_ROOM = 244;
 const CLEAR = 0.85;
 
 type FadeStop = Readonly<{
-  /** The shade's opacity at the stop */
   alpha: number;
-  /** Its position in CSS */
   css: string;
   /** Its position in px on a card `width` wide */
   at: (width: number) => number;

@@ -41,7 +41,6 @@ const show = (id: number) =>
   }) as TvSeries;
 
 const UNAVAILABLE: Unavailable = { unavailable: true };
-/** A shared read: mostly an answer, sometimes the failed state */
 const read = <T>(answer: fc.Arbitrary<T>) =>
   fc.oneof(
     { arbitrary: answer, weight: 9 },
@@ -169,12 +168,10 @@ const PERSON = {
   type: 'person' as const,
 };
 const node = (id: number) => ({ series: show(id), type: 'show' as const });
-/** start, the show on the way, end */
 const pathOf = (start: number, via: number, end: number): ConnectedPath => ({
   nodes: [node(start), PERSON, node(via), PERSON, node(end)],
   steps: 2,
 });
-/** Paths from one start, as the API answers them */
 const pathsFrom = (start: fc.Arbitrary<number>, step = anId) =>
   fc
     .tuple(start, fc.array(fc.tuple(step, step), { maxLength: 6 }))
@@ -395,7 +392,6 @@ const toyDraws = (toy: Toy) => {
   }
 };
 
-/** One row on screen: the shows it draws, and those it starts from */
 type Drawn = Readonly<{
   anchors: ReadonlyArray<number>;
   exempt: boolean;
@@ -468,7 +464,6 @@ async function chainRows(
   return out;
 }
 
-/** The shows every row above `index` puts on screen or starts from */
 const claimedAbove = (page: ReadonlyArray<Drawn>, index: number) =>
   new Set(page.slice(0, index).flatMap((row) => [...row.ids, ...row.anchors]));
 
@@ -1040,7 +1035,6 @@ describe('planHome (properties)', () => {
 // What a claim changes: the rows below a toy If you liked hides, and Did you
 // know's deal
 
-/** A day with nothing on it but what a test adds */
 const EMPTY_DAY: Day = {
   feature: null,
   hiddenGems: [],

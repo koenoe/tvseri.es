@@ -7,11 +7,7 @@ import cn from '@/lib/cn';
 
 import { SCREEN } from './layout';
 
-/**
- * The TV: the backdrops stacked and cross-faded (220ms), each under its
- * shade, the zap layer and the current channel's caption. Only the
- * `warm` backdrops are mounted.
- */
+/** Only the `warm` backdrops are mounted. */
 export default function Screen({
   backdrops,
   caption,

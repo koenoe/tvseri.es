@@ -73,7 +73,7 @@ const HEAD: SectionHeadLayout = {
 
 const DOT = <Dot />;
 
-/** The heading line: a dot, the title, the count and a hairline (the placeholder's count is a bar) */
+/** The heading line (the placeholder's count is a bar) */
 export function GetStartedHead({ count }: Readonly<{ count: ReactNode }>) {
   const shown =
     typeof count === 'string' ? <Badge variant="count">{count}</Badge> : count;
@@ -89,9 +89,8 @@ export function GetStartedHead({ count }: Readonly<{ count: ReactNode }>) {
 }
 
 /**
- * Get started (new users): a dotted heading with "0 of
- * 3" and a hairline, then three step cards. With all three done it is not
- * drawn: the slot is Continue watching's again (`getGetStarted`).
+ * With all three done it is not drawn: the slot is Continue watching's again
+ * (`getGetStarted`).
  */
 export default function GetStarted({ status, username }: Props) {
   const count = `${status.doneCount} of 3`;

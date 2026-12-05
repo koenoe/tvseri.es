@@ -34,15 +34,9 @@ import {
 } from './continueLayout';
 
 /**
- * Continue watching's placeholder, built from the section's own layout
- * (`continueLayout.ts`): the real title, then the Up next card's ghost (the
- * shared card's, with its ⋯) and the In progress lane in the real grid, at
- * the card's height from lg: the panel's box in the ghost fill (no glass),
- * its head, the rows with their poster, lines, empty segments, pill and
- * hairlines; the phone's "Your profile" as a flat pill under it. The grid
- * pulses as one layer, so the ghosts inside carry the fill only. The lane is
- * drawn: most viewers have more than one show in progress (one show has no
- * lane).
+ * The grid pulses as one layer, so the ghosts inside carry the fill only. The
+ * lane is drawn: most viewers have more than one show in progress (one show has
+ * no lane).
  */
 
 const LANE_GHOST_ROWS = Array.from({ length: LANE_ROWS }, (_, n) => n);
@@ -50,11 +44,9 @@ const LANE_GHOST_ROWS = Array.from({ length: LANE_ROWS }, (_, n) => n);
 const DOT = <Dot colour={FLAT} tone="cyan" />;
 const COUNT = <Badge className={FLAT} variant="count" />;
 
-/** The card's ⋯ */
 const CARD_ACTION_CIRCLE = ghostCircle();
 const CARD_ACTION = <span className={CARD_ACTION_CIRCLE} />;
 
-/** A lane row's ghosts: the empty poster, the title and count, the time, the ⋯ */
 const ROW_POSTER = <span className={LANE_POSTER_EMPTY} />;
 const ROW_TITLE = (
   <>

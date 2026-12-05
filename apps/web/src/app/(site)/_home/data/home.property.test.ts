@@ -34,7 +34,6 @@ const RUNS = { numRuns: 60, seed: 20261130 } as const;
 const DAY_MS = 86_400_000;
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-/** A page's day, 2026 to 2030 */
 const aDay = fc
   .integer({ max: Date.UTC(2030, 11, 31), min: Date.UTC(2026, 0, 1) })
   .map((ms) => isoDay(ms));
@@ -56,7 +55,6 @@ const show = (id: number, backdrop = true) =>
     title: `Show ${id}`,
   }) as TvSeries;
 
-/** A premiere some days around the page's day, with or without its image */
 const aPremiere = (day: string) =>
   fc
     .record({
@@ -136,7 +134,6 @@ const queryOf = (path: string) =>
     .filter(([called]) => called === path)
     .map(([, options]) => (options as { query?: unknown } | undefined)?.query);
 
-/** What the API answers for a moment of the day */
 type MomentAnswer =
   | Readonly<{ kind: 'build'; offset: number }>
   | Readonly<{ kind: 'none' }>

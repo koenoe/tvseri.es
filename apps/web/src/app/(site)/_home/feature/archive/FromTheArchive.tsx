@@ -46,20 +46,12 @@ const ARCHIVE_LINK = cn(ARCHIVE_CARD, PICTURE_ZOOM_GROUP);
 /** The print: zooms on hover like Home's other picture links */
 const PRINT = cn('object-cover object-[center_30%]', PICTURE_ZOOM);
 
-/** The text block over the fade: title, two sentences, facts, why */
 export const ARCHIVE_TEXT =
   'relative z-2 flex max-w-150 flex-col gap-3 px-4 pt-16 pb-6 md:px-10 md:py-9';
 
-/** The card's label, top left on the picture (a soft shadow under it) */
 export const ARCHIVE_LABEL =
   'absolute top-6 right-4 left-4 z-2 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)] md:top-8 md:right-10 md:left-10';
 
-/**
- * "From the archive": a 320px banner of an old, top
- * rated show nobody is watching this week; the backdrop under a dark fade
- * from the left, the label, the title, two sentences, the facts and why it
- * is here.
- */
 export default function FromTheArchive({
   feature,
 }: Readonly<{ feature: Archive }>) {

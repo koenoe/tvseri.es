@@ -21,12 +21,10 @@ import WeekTickets from './WeekTickets';
 const RAIL_ID = `${THIS_WEEK_ID}-rail`;
 
 /**
- * "This week for you", under Continue watching: the viewer's own airings
- * of the next seven days as the profile's Coming up tickets (the same
- * component: countdown stub, poster, code and kind, the date, where), today
- * first, and the row link "Calendar" to the rest (on phones too: Home's
- * only way to it). A server component; only the arrows
- * and a phone's fold are islands.
+ * The viewer's own airings of the next seven days as the profile's Coming up
+ * tickets, today first, and the row link "Calendar" to the rest (on phones too:
+ * Home's only way to it). A server component; only the arrows and a phone's
+ * fold are islands.
  */
 export default function ThisWeekRow({
   items,

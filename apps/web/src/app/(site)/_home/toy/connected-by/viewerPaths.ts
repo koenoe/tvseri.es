@@ -9,7 +9,6 @@ import { rotationIndex } from '@tvseri.es/utils';
 const showsOf = (path: ConnectedPath): TvSeries[] =>
   path.nodes.flatMap((node) => (node.type === 'show' ? [node.series] : []));
 
-/** The show a path starts at */
 export const startOf = (path: ConnectedPath): TvSeries | undefined =>
   showsOf(path)[0];
 

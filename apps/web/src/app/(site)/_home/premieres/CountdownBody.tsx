@@ -26,14 +26,6 @@ import {
   countdownUnit,
 } from './format';
 
-/**
- * One premiere's foreground: the count with "days to
- * go" on its baseline, the line that fills over the last 30 days with the
- * pink dot, the logo (or the written title, the Feature variant; it opens
- * the show), then the
- * pink date and the season. The same with one
- * premiere or three.
- */
 export default function CountdownBody({
   premiere,
 }: Readonly<{ premiere: Premiere }>) {

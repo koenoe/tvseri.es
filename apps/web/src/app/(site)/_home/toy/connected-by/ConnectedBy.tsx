@@ -11,17 +11,13 @@ import { CONNECTED_CARD, PATH_LABEL } from './layout';
 import PathSwitcher from './PathSwitcher';
 import { endOf, startOf } from './viewerPaths';
 
-/** One Connected by per page: its label names the section */
-
 const titleOf = (path: ConnectedPath) =>
   pathTitle(startOf(path)?.title ?? '', endOf(path)?.title ?? '');
 
 /**
- * Connected by: a start show linked through two
- * people and a show in between to a show to discover, "{A} to {B}, in 2
- * steps", with "Another path" cycling through the paths. No title above the block: the card's head starts with its label
- * (the section's heading). The chains are rendered here; the switcher
- * island only says which one shows.
+ * No title above the block: the card's head starts with its label (the
+ * section's heading). The chains are rendered here; the switcher island only
+ * says which one shows.
  */
 export default function ConnectedBy({
   paths,

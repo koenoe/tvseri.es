@@ -23,7 +23,6 @@ import {
 
 const CARD = cn(COUNTDOWN_CARD, PULSE);
 
-/** The Feature variant's logo box */
 const LOGO = cn(
   titleArt({ variant: 'feature' }).logo.box,
   'rounded-8',
@@ -34,12 +33,6 @@ const FACTS = cn('text-meta', COUNTDOWN_FACTS);
 /** Up to three premieres: the dots' usual count when the day's isn't known */
 const TYPICAL = 3;
 
-/**
- * The Countdown's placeholder (on its days it takes the feature's slot): the
- * card with its label (real text), the count and its unit,
- * the empty 30-day line, the logo's box, the facts line, and in the foot
- * the dots, or "Open" with one premiere.
- */
 export default function CountdownGhost({
   count,
 }: Readonly<{ count?: number | null }>) {

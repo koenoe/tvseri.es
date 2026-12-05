@@ -6,11 +6,10 @@ import WhatsOn from './whats-on/WhatsOn';
 import WhereSet from './where-set/WhereSet';
 
 /**
- * The toy of the day after Premieres: What's on,
- * Where are they set?, Connected by or Versus. Signed in, "If you liked X" takes the
- * slot on alternate days (`IfYouLiked`, chosen by `ToySection`). What it
- * draws is the page's plan (`rows.ts`): signed in, Connected by from the
- * viewer's own show and Versus with pairs new to them.
+ * Signed in, "If you liked X" takes the slot on alternate days (`IfYouLiked`,
+ * chosen by `ToySection`). What it draws is the page's plan (`rows.ts`): signed
+ * in, Connected by from the viewer's own show and Versus with pairs new to
+ * them.
  */
 export default function Toy({ toy }: Readonly<{ toy: ToyData }>) {
   switch (toy.kind) {

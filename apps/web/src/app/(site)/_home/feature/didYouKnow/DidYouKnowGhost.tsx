@@ -30,13 +30,6 @@ const SENTENCE_PHONE = cn(FACT_SENTENCE, 'md:hidden');
 /** The deck's facts (the API sends up to four) */
 const FACT_COUNT = 4;
 
-/**
- * Did you know's placeholder, frame included (no title above): the deck
- * with its label (real text) and one fact's layout in it, the
- * number and its unit, the sentence's room (four lines on a phone, three from
- * md, two in the lg band), the facts line and the "Open" button, then the
- * dots.
- */
 export default function DidYouKnowGhost() {
   return (
     <MomentFrame name="feature" placeholder>

@@ -17,20 +17,14 @@ import type { MapPlace } from './types';
 import WhereSetExplorer from './WhereSetExplorer';
 import { MAP_HEIGHT, MAP_WIDTH, projectToMap } from './worldMap';
 
-/** One Where are they set? per page: its hidden heading names the section */
-
 const { backdrop: CARD_BACKDROP } = titleArt({ variant: 'card' });
 
-/** One show's picture layer: its backdrop under its own shade, in its colour */
 const SHOW_PICTURE = 'absolute inset-0';
 
 /**
- * Where are they set?: the dotted world
- * map with a white pin per place, and the place's show on the right (one
- * tile, below the map until lg; the Card variant, `TitleArt`). The map and every show's image, title (its
- * logo when it has one) and facts are rendered here; the explorer island
- * only picks the pin and, with the tile's dots, the show. The block starts
- * with the card: its title is a
+ * The map and every show's image, title (its logo when it has one) and facts
+ * are rendered here; the explorer island only picks the pin and, with the
+ * tile's dots, the show. The block starts with the card: its title is a
  * visually hidden heading, for headings navigation and the region's name.
  */
 export default function WhereSet({

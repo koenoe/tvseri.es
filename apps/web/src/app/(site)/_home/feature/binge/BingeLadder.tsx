@@ -68,11 +68,9 @@ const BAR = cn(
   LADDER_BAR_HEIGHT,
 );
 
-/** The finale's ring at the axis' end */
 const FINALE =
   'absolute top-1/2 right-0 size-3.5 -translate-y-1/2 rounded-full bg-[#101314] shadow-[inset_0_0_0_2.5px_var(--color-cyan),0_0_12px_rgb(0_255_255/0.45)]';
 
-/** The dashed halfway line, and its label under the rows */
 const HALF_LINE = 'absolute inset-y-0 border-l border-dashed border-white/22';
 const HALF_LABEL =
   'absolute top-0 -translate-x-1/2 rounded-6 bg-white/6 px-1.5 text-[11px]/5 font-semibold whitespace-nowrap text-white/70 tabular-nums';
@@ -119,11 +117,9 @@ function Row({
 }
 
 /**
- * When each season is done (a group's last, past ten seasons), on one axis
- * from tonight: a bar per row from its first night to its last, the month
- * lines (years on a long plan), the finale's ring and, on a grouped
- * ladder, the halfway line. Screen readers get the rows as a list of
- * sentences ("Season 3 done January 16, 2027").
+ * When each season is done (a group's last, past ten seasons), on one axis from
+ * tonight. Screen readers get the rows as a list of sentences ("Season 3 done
+ * January 16, 2027").
  */
 export default function BingeLadder({
   dated,

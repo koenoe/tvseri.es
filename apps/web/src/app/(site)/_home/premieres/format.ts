@@ -7,9 +7,8 @@ import { DAY_MONTH_PATTERN, WEEKDAY_PATTERN } from '@/lib/format/date';
 import { formatDay } from '@/lib/format/datePattern';
 
 /**
- * Labels for the Premieres tickets and the Countdown. Dates are `YYYY-MM-DD` calendar days (written the same in
- * every time zone), and
- * `daysAway` is the API's count from the day the list was built, so the
+ * Dates are `YYYY-MM-DD` calendar days (written the same in every time zone),
+ * and `daysAway` is the API's count from the day the list was built, so the
  * server and the browser always agree.
  */
 

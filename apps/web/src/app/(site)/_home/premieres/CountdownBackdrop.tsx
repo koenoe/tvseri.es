@@ -11,11 +11,7 @@ import { COUNTDOWN_FADE } from './countdownLayout';
 
 const { backdrop: FEATURE_BACKDROP } = titleArt({ variant: 'feature' });
 
-/**
- * One premiere's backdrop layer under the Feature variant's shade
- * (`TitleArtShade`, in the picture's colour), opaque while it is shown.
- * Memoised: a dot press re-renders only the layers whose `on` changed.
- */
+/** Memoised: a dot press re-renders only the layers whose `on` changed. */
 function CountdownBackdrop({
   backdrop,
   color,

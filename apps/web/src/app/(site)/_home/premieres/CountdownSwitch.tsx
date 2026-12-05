@@ -9,10 +9,6 @@ import CountdownBackdrop from './CountdownBackdrop';
 import CountdownDots, { type CountdownDot } from './CountdownDots';
 import { COUNTDOWN_FOOT } from './countdownLayout';
 
-/**
- * One premiere: its backdrop's address and colour (the shade's), its
- * foreground and its dot
- */
 export type CountdownSlide = Readonly<{
   backdrop: string;
   body: ReactNode;
@@ -64,15 +60,13 @@ function useCountdownChoice(count: number) {
 }
 
 /**
- * Which premiere is on show. A dot is pressed at once; the card crossfades
- * to it once its backdrop is decoded (until then the old one stays, so a
- * fade never lands on an empty layer). The incoming backdrop fades in on top
- * while the outgoing one waits under it, then goes, so the card's ground
- * never shows through; the foreground arrives behind it, rising 6px 150ms
- * later, as the favourites accordion's text does. Only the shown
- * layer is opaque, so quick switching settles on the last choice. The other
- * backdrops mount when the dots are first hovered or focused.
- * The foot holds the dots, or `open` with one premiere.
+ * A dot is pressed at once; the card crossfades to it once its backdrop is
+ * decoded (until then the old one stays, so a fade never lands on an empty
+ * layer). The incoming backdrop fades in on top while the outgoing one waits
+ * under it, then goes, so the card's ground never shows through; the foreground
+ * arrives behind it, rising 6px 150ms later, as the favourites accordion's text
+ * does. Only the shown layer is opaque, so quick switching settles on the last
+ * choice.
  */
 export default function CountdownSwitch({
   open,

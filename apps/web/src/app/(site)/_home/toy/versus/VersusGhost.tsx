@@ -41,8 +41,7 @@ function SideGhost({ side }: Readonly<{ side: 'left' | 'right' }>) {
 }
 
 /**
- * Versus's placeholder: the same card, frame and grid; the posters and the
- * values as flat ghosts; the heading line, the rows' labels, the hint and
+ * Versus's placeholder: the heading line, the rows' labels, the hint and
  * "Another pair" (flat) as they are, since they don't depend on the data.
  */
 export default function VersusGhost() {

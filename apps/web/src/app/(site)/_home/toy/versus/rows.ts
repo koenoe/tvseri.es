@@ -20,7 +20,6 @@ export const ROW_LABELS: ReadonlyArray<string> = [
   'On air',
 ];
 
-/** A missing score */
 const NO_SCORE = '—';
 
 /** The higher number wins; equal numbers, neither */
@@ -30,10 +29,9 @@ const higher = (left: number, right: number): Side | null =>
 const score = (side: VersusSide) => formatScore(side.voteAverage) || NO_SCORE;
 
 /**
- * The comparison rows between the posters: Score (out of
- * ten, `lib/format/rating`), Seasons, Episodes and On air, each side's value
- * with the higher one emphasised. A missing score has no winner, nor does
- * On air: neither run is better.
+ * The comparison rows: Score (out of ten, `lib/format/rating`), Seasons,
+ * Episodes and On air. A missing score has no winner, nor does On air: neither
+ * run is better.
  */
 export function compareRows({ left, right }: VersusPair): CompareRow[] {
   const rated = left.voteAverage > 0 && right.voteAverage > 0;

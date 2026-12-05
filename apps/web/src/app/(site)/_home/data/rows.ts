@@ -46,9 +46,7 @@ const ROW_LIMIT = 20;
 const SPOTLIGHT_COUNT = 10;
 /** The cards dealt: the day's seven, or the first seven new to the viewer */
 const PICK_DEAL = 7;
-/** If you liked X draws four picks */
 const IF_YOU_LIKED_SHOWN = 4;
-/** Connected by steps through three paths */
 const PATHS_SHOWN = 3;
 
 type Shows = ReadonlyArray<TvSeries>;
@@ -72,9 +70,7 @@ export type SharedSources = Readonly<{
 export type ViewerSources = Readonly<{
   /** null: unreadable, so nothing is left out for it */
   library: Promise<LibraryIds | null>;
-  /** The shows Continue watching draws */
   continueWatching: Promise<ReadonlyArray<number>>;
-  /** The shows This week for you draws (the viewer's own airings) */
   thisWeek: Promise<ReadonlyArray<number>>;
   becauseYouWatched: Promise<BecauseYouWatched>;
   /** null: not an If you liked day */

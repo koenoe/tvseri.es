@@ -34,14 +34,9 @@ type Stills = Extract<Feature, Readonly<{ kind: 'stills' }>>;
 const FACTS = `${STILLS_HEADLINE_FACTS} ${STILLS_FACTS_LINE}`;
 
 /**
- * One season in stills: the
- * breaker card with its label, a headline ("The
- * Bear, season 2 in stills · 10 episodes, June 2023") with "Open {series}"
- * at its right end, then the season picture beside six to twelve episode
- * stills, each opening its episode. On a phone the picture, the stills,
- * then the pill. The API only sends a season that passes the quality rule
- * (6 stills ≥ 1280×720 at 16:9, voted; up to 12, laid out by
- * `stillsLayout.ts`), so there is no fallback here.
+ * The API only sends a season that passes the quality rule (6 stills ≥ 1280×720
+ * at 16:9, voted; up to 12, laid out by `stillsLayout.ts`), so there is no
+ * fallback here.
  */
 export default function SeasonInStills({
   feature,

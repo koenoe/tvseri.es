@@ -29,7 +29,6 @@ import {
 const TV = cn(SCREEN, GHOST_FILL);
 const ROW = cn(CHANNEL, 'cursor-default hover:bg-transparent');
 const META = cn('text-meta', CAPTION_META);
-/** The Feature variant's logo box */
 const LOGO = cn(titleArt({ variant: 'feature' }).logo.box, 'rounded-8');
 const PILL = 'h-9 rounded-full';
 const OPEN_PILL = cn(PILL, 'w-40');
@@ -40,13 +39,6 @@ const ARROW = 'size-8 rounded-full';
 /** One show per service: the API's usual six */
 const CHANNEL_COUNT = [0, 1, 2, 3, 4, 5];
 
-/**
- * What's on's placeholder, in the moment's frame: the TV's box with ghosts
- * where channel 01's caption lands (the channel line, the logo's box, the
- * facts and the two actions) beside the remote: its label row (the real
- * words, the arrows as circles) over six channels, each a number, the
- * service's mark and two lines.
- */
 export default function WhatsOnGhost() {
   return (
     <MomentFrame name="toy" placeholder>

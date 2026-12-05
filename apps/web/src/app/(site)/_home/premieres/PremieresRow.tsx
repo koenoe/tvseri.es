@@ -17,7 +17,6 @@ const TITLE_ID = `${ID}-title`;
 const TITLE = HOME_TITLE.premieres;
 const SUBTITLE = HOME_SUBTITLE.premieres;
 
-/** The tickets' rail: fixed-width cards (328, 460 on desktop) 12px apart (16), one row */
 const RAIL =
   'relative flex snap-x snap-mandatory scroll-pr-(--row-end) scroll-pl-(--row-start) gap-3 overflow-x-auto overscroll-x-contain scrollbar-none pt-6 pr-(--row-end) pb-6 pl-(--row-start) md:gap-4';
 
@@ -28,11 +27,9 @@ const GHOST_RAIL = cn(RAIL, 'overflow-hidden', PULSE);
 const GHOST_TICKETS = [0, 1, 2, 3];
 
 /**
- * New shows and new seasons as tickets. Built from the
- * shared row parts (header, arrows, Back restore) as `Row` does, because the
- * tickets have a fixed width (460, 328 on phones) and a 16px gap (12 on
- * phones) that none of `Row`'s tile geometries give. A server component;
- * only the arrows and each ticket's Watchlist pill are islands.
+ * Built from the shared row parts (header, arrows, Back restore) as `Row` does,
+ * because the tickets have a fixed width (460, 328 on phones) and a 16px gap
+ * (12 on phones) that none of `Row`'s tile geometries give.
  */
 export default function PremieresRow({
   copy = 'shared',
@@ -81,9 +78,7 @@ export default function PremieresRow({
 
 /**
  * The row while it loads: the same frame and header, and four tickets built
- * from the ticket's own layout (`PremiereTicket`, `TicketStub`): the stub's
- * count and unit, the dashed tear, the backdrop with the logo's place, and
- * the kind and date lines with the Watchlist pill (under them on a phone).
+ * from the ticket's own layout (`PremiereTicket`, `TicketStub`).
  */
 export function PremieresSkeleton() {
   return (

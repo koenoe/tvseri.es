@@ -75,10 +75,9 @@ const shadeStyle = (pose: CardPose, transition: string): CSSProperties => ({
 });
 
 /**
- * Seven posters fanned around the pick (`deck.ts`). The
- * pick's poster opens its show for a pointer; the deck is hidden from assistive
- * tech and out of the tab order (the result names the pick and its title
- * opens the show).
+ * The pick's poster opens its show for a pointer; the deck is hidden from
+ * assistive tech and out of the tab order (the result names the pick and its
+ * title opens the show).
  */
 export default function PickDeck({ cards, phase, pick, seed }: Props) {
   const shuffling = phase === 'shuffle';

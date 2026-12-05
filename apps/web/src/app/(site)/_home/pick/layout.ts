@@ -6,8 +6,8 @@
  */
 
 /**
- * The dark card on a phone and a tablet; it clips the fan's outer posters.
- * Bare from xl, where it is exactly the body's box
+ * It clips the fan's outer posters. Bare from xl, where it is exactly the
+ * body's box
  */
 export const PICK_PANEL =
   'relative flex flex-col gap-6 overflow-hidden rounded-14 bg-black/25 px-4 py-6 xl:overflow-visible xl:rounded-none xl:bg-transparent xl:p-0';
@@ -30,7 +30,6 @@ export const DECK_FRAME =
 export const DECK_BOX =
   'relative h-[336px] origin-top scale-[0.58] min-[375px]:scale-[0.64] sm:scale-[0.8] lg:scale-100';
 
-/** One card of the fan (180 × 270), placed by its pose */
 export const DECK_CARD =
   'absolute top-1/2 left-1/2 -mt-[135px] -ml-[90px] block h-[270px] w-[180px] overflow-hidden rounded-12 bg-ink';
 
@@ -48,11 +47,6 @@ export const DECK_CARD_LIFT =
 export const DECK_CARD_BACK =
   'shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_0_24px_rgb(0_0_0/0.5),0_16px_32px_-12px_rgb(0_0_0/0.7)]';
 
-/**
- * The result: title, facts, why (from xl), then the two actions. Centred
- * under the fan below xl; beside it, left-aligned, from xl. The text a roll
- * replaces fades out in its own cell (`CrossFade`).
- */
 export const RESULT =
   'flex flex-col items-start gap-2 max-xl:items-center max-xl:text-center';
 

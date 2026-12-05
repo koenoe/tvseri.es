@@ -14,10 +14,9 @@ const COUNT = cn('h-5.5 w-12 rounded-full', GHOST_LOOK.loading);
 const CIRCLE = cn(STEP_CIRCLE, GHOST_LOOK.loading);
 
 /**
- * Get started's placeholder (`data-home-slot="get-started"`): the section
- * itself, as its steps' copy is static; only what comes with the data is a
- * ghost: the "0 of 3" count and each step's circle (a number, or the check
- * of a step done). The cards take their real height from their real text.
+ * The section itself, as its steps' copy is static; only what comes with the
+ * data is a ghost: the "0 of 3" count and each step's circle (a number, or the
+ * check of a step done). The cards take their real height from their real text.
  */
 export default function GetStartedGhost() {
   return (

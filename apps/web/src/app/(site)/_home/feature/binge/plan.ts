@@ -57,7 +57,6 @@ export type LadderRow = Readonly<{
   from: number;
   /** "S3", "S6–10" */
   label: string;
-  /** the finale's row */
   last: boolean;
   /** for screen readers: "Season 3 done January 16, 2027" */
   text: string;
@@ -163,7 +162,6 @@ function seasonGroups(count: number): ReadonlyArray<readonly [number, number]> {
 /** How many rows a ladder of this many seasons has (its placeholder draws as many) */
 export const ladderRowCount = (seasons: number) => seasonGroups(seasons).length;
 
-/** Past ten seasons the ladder's rows are groups */
 export const isGrouped = (seasons: number) => seasons > ROW_PER_SEASON;
 
 const dayLabel = (day: Date, thisYear: number) =>

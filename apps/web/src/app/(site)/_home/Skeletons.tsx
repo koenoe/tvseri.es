@@ -29,17 +29,14 @@ import WhatsOnGhost from './toy/whats-on/WhatsOnGhost';
 import WhereSetGhost from './toy/where-set/WhereSetGhost';
 
 /**
- * Space holders for the sections that stream in (`HomeView`). Each mirrors
- * the component that replaces it: built from that component's own layout
- * (its exported class constants, `layout.ts` modules and static parts), with
- * ghosts (`ghosts.tsx`) where its data lands and its static copy as real
- * text, so the content fills in instead of swapping in, and nothing below
- * moves (measured at 1440 and 390, `e2e/placeholders-home.spec.ts`).
+ * Each mirrors the component that replaces it, with its static copy as real
+ * text, so the content fills in instead of swapping in, and nothing below moves
+ * (measured at 1440 and 390, `e2e/placeholders-home.spec.ts`).
  */
 
 const GHOST = GHOST_LOOK.loading;
 
-/** The rank's outline label (`Badge` label): a 24px pill */
+/** The rank's outline label (`Badge` label) */
 const RANK_BAR = cn('h-6 w-44 rounded-full', GHOST);
 const TITLE_BOX = cn(
   'block h-[70px] w-[200px] rounded-8 md:mb-6 md:h-[100px] md:w-[320px]',
@@ -59,9 +56,8 @@ const NOT_FOR_NEW_VIEWER = 'hidden [html[data-home=new]_&]:hidden!';
 
 /**
  * The spotlight's stage in the page colour (the ground behind it is the
- * page's) with the slide block's ghost where the text stands: the rank line,
- * the title image, the meta row and the hook line, and the dots, on the
- * slide's own frame (`slideFrame.ts`), so the text lands on its ghosts.
+ * page's), on the slide's own frame (`slideFrame.ts`), so the text lands on its
+ * ghosts.
  */
 export function SpotlightSkeleton() {
   return (
@@ -81,7 +77,6 @@ export function SpotlightSkeleton() {
             </span>
           </div>
           <div className={SPOTLIGHT_DOTS}>
-            {/* the trending top 10's */}
             <PageDotsGhost count={10} fill={GHOST} />
           </div>
         </div>
@@ -161,7 +156,6 @@ export function ToySkeleton({
   );
 }
 
-/** Can't decide? Let us pick: the section's own layout (`pick/PickGhost.tsx`) */
 export const PickSkeleton = PickGhost;
 
 /**
@@ -174,11 +168,10 @@ export const CONTINUE_RESERVE =
   'min-h-[590px] md:min-h-[822px] lg:min-h-[420px]';
 
 /**
- * Continue watching's slot: what it drew on the viewer's last visit here
- * (`data-home-slot`, `htmlHints.ts`; else as their library says), shown
- * before the first paint: Continue watching (the section's own layout with
- * ghosts where its data lands, `personal/ContinueGhost.tsx`), Get started,
- * or nothing (an empty Up next, and everyone signed out).
+ * What it drew on the viewer's last visit here (`data-home-slot`,
+ * `htmlHints.ts`; else as their library says), shown before the first paint:
+ * Continue watching, Get started, or nothing (an empty Up next, and everyone
+ * signed out).
  */
 export function ContinueSkeleton() {
   return (
@@ -235,9 +228,8 @@ const THIS_WEEK_HELD = cn(
 );
 
 /**
- * This week for you: held for a signed-in viewer who isn't new (as their
- * rows above) and whose last known week had tickets, nothing for everyone
- * else; its own header and tickets (`personal/ThisWeekGhost.tsx`)
+ * Held for a signed-in viewer who isn't new (as their rows above) and whose
+ * last known week had tickets, nothing for everyone else
  */
 export function ThisWeekSkeleton() {
   const signedIn = { [SIGNED_IN_ONLY]: '' };

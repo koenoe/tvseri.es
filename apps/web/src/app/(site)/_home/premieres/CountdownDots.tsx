@@ -10,10 +10,6 @@ export type CountdownDot = Readonly<{
   title: string;
 }>;
 
-/**
- * The Countdown's switch: the shared page dots (`PageDots`, solid), one per
- * premiere, its title over it on hover and said with its day.
- */
 export default function CountdownDots({
   current,
   dots,

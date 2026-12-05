@@ -14,13 +14,9 @@ import Screen from './Screen';
 import { zap } from './zap';
 
 /**
- * The interactive half of What's on: which channel is on. Up/down (in the
- * remote's label row) and the list (click, or arrows / Home / End inside
- * it) change channel, wrapping around; each change zaps the screen and
- * glides the list's highlight to the new channel (`usePillGlide`). The
- * channels next to the current one are kept warm so up/down never shows an
- * empty screen. The block has no title row above it: the label row heads
- * the remote and names the section.
+ * The channels next to the current one are kept warm so up/down never shows an
+ * empty screen. The block has no title row above it: the label row heads the
+ * remote and names the section.
  */
 export default function WhatsOnRemote({
   backdrops,

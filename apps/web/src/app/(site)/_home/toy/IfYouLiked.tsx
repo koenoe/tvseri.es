@@ -11,7 +11,7 @@ import LikedSource from './if-you-liked/LikedSource';
 
 export const IF_YOU_LIKED_SHOWN = 4;
 
-/** The card, its label and the subline over the row of shows: shared with the placeholder */
+/** Shared with the placeholder */
 export const IF_YOU_LIKED_CARD =
   'flex flex-col gap-1 rounded-16 bg-black/25 py-5 md:px-8 md:pt-6.5 md:pb-7';
 export const IF_YOU_LIKED_LABEL = 'mb-1 px-4 md:px-0';
@@ -28,10 +28,9 @@ export const IF_YOU_LIKED_ROW =
 export const IF_YOU_LIKED_PICKS = 'flex gap-3 md:gap-6';
 
 /**
- * Signed in, "If you liked X" in the toy slot on alternate days, no title above the card: its label names the show, then
- * the line about the picks, the finished show's poster with its Watched label, an
- * arrow, and four shows like it with the reason each one is here. Streamed
- * per viewer; nothing when there's no show to start from.
+ * Signed in, "If you liked X" in the toy slot on alternate days, no title above
+ * the card: its label names the show. Streamed per viewer; nothing when there's
+ * no show to start from.
  */
 export default function IfYouLiked({
   data,

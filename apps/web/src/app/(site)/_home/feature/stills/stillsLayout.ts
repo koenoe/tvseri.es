@@ -19,7 +19,6 @@ export const STILLS_MAX = 12;
 /** The most common count: the placeholder's when the day's isn't known */
 export const STILLS_TYPICAL = 8;
 
-/** The most stills in a row under the picture */
 const STACKED_ROW_MAX = 3;
 
 const tilesOf = (count: number) =>
@@ -46,7 +45,6 @@ export function stackedStillsRows(count: number): ReadonlyArray<number> {
   return balanced(tiles, Math.ceil(tiles / STACKED_ROW_MAX));
 }
 
-/** One layout as a CSS grid: its column count and each still's span */
 type StillsGridLayout = Readonly<{
   columns: number;
   spans: ReadonlyArray<number>;

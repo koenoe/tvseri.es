@@ -1,8 +1,3 @@
-/**
- * The dotted world map of "Where are they set?": the
- * 680 × 293 dot grid and the projection its pins use.
- */
-
 export const MAP_WIDTH = 680;
 export const MAP_HEIGHT = 293;
 

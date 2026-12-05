@@ -22,11 +22,8 @@ const TEXT = cn(ARCHIVE_TEXT, 'w-full');
 const BODY_PHONE = 'text-body md:hidden';
 
 /**
- * From the archive's placeholder, frame included (no title above): the
- * banner with its label (real text) and the text block's lines
- * where they land, each in its text's type style: the title, the two
- * sentences (four lines on a phone, two from md), the facts, the why line
- * (one line: "24 years old, not trending this week").
+ * Frame included (no title above): the text block's lines where they land, each
+ * in its text's type style.
  */
 export default function ArchiveGhost() {
   return (

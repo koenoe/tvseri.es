@@ -7,9 +7,8 @@ import { useBackground } from '@/components/background/BackgroundProvider';
 import { HOME_GROUND } from './ground';
 
 /**
- * Sets the ground's colour without its 600ms transition: the colour is
- * computed once with the transition off, then the transition is back for
- * the next switch.
+ * The colour is computed once with the transition off, then the transition is
+ * back for the next switch.
  */
 function setGroundAtOnce(root: HTMLElement, color: string) {
   const grounds = document.querySelectorAll<HTMLElement>('[data-home-ground]');

@@ -26,12 +26,6 @@ import {
 const WORDMARK_HEIGHT_2X = 30;
 const WORDMARK_WIDTH_2X = 120;
 
-/**
- * What's on the screen for one channel: "CH 01"
- * top left and the service top right (the network's wordmark, white, else
- * its name), the show's logo (or its title), its facts and
- * the two actions bottom left: the Feature variant (`TitleArt`).
- */
 export default function ChannelCaption({
   channel: { network, series },
   networkHref,

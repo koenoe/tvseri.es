@@ -64,7 +64,6 @@ const glides = () =>
     })
     .map(([frames]) => (frames as Keyframe[])[0]?.transform);
 
-/** The screen's zaps */
 const zaps = () => animate.mock.calls.length - glides().length;
 
 afterEach(() => {
@@ -99,7 +98,6 @@ describe('WhatsOnRemote', () => {
     expect(channel('Channel 01, Netflix').getAttribute('aria-checked')).toBe(
       'false',
     );
-    // the screen shows channel 3's caption
     expect(screen.getByText('Show 3', { selector: 'b' })).toBeTruthy();
     expect(zaps()).toBe(1);
 

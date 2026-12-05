@@ -49,11 +49,6 @@ const FOOT =
 /** The text arrives behind the picture (the deck's layer says when) */
 const BODY = cn(FACT_BODY, TEXT_ARRIVAL);
 
-/**
- * One fact: the show's backdrop under its shades, in the picture's colour (a
- * pixel past the deck), the big number with its unit, the sentence, the
- * facts and a link.
- */
 export default function FactSlide({
   copy,
   fact,

@@ -1,7 +1,6 @@
 /**
- * A small evaluator for DynamoDB expressions (condition, key condition,
- * filter, update and projection), enough for the in-memory test double.
- * Items are plain (unmarshalled) objects.
+ * A small evaluator of DynamoDB expressions, enough for the in-memory test
+ * double. Items are plain (unmarshalled) objects.
  */
 
 import { copy } from './copy';

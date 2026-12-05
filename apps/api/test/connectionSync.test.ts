@@ -108,7 +108,6 @@ let browseStatus = 200;
 let browseSetCookie: string | null = null;
 /** Set on every history page's answer (Netflix renewing a cookie mid-run) */
 let pageSetCookie: string | null = null;
-/** The cookie header each history page was asked with */
 const pageCookies: Array<string | null> = [];
 let browseLocation = '/gb/login?nextpage=%2Fbrowse';
 /** Runs while the fake Netflix serves a history page (a Disconnect mid-run) */
@@ -904,8 +903,6 @@ describe('a sync run', () => {
     expect(report.wru.Connections).toBeLessThan(250);
   });
 
-  // As before the card read from a sync's newest play: a relink, to another
-  // profile too, or a Disconnect and link again, keeps the plays on the card
   it.each([
     ['another profile', 'ANOTHERPROFILEGUID00000000B', false],
     ['the same profile after a Disconnect', GUID, true],
@@ -1107,7 +1104,6 @@ describe('a sync run', () => {
       error: 'rate-limited',
       state: 'failed',
     });
-    // The failed run queues nothing more
     expect(queued()).toEqual([]);
   });
 

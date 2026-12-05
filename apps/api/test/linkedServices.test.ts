@@ -219,7 +219,6 @@ describe('DELETE /me/connections/:service?remove=services', () => {
 
     expect((await disconnect()).status).toBe(204);
     expect(stored()).toEqual(['Netflix', 'Channel 4']);
-    // and now a save may take it out
     await save([CHANNEL_4]);
     expect(stored()).toEqual(['Channel 4']);
   });

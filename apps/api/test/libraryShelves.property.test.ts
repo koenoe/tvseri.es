@@ -24,7 +24,6 @@ type Pref = Readonly<{
   snoozedUntil?: number;
 }>;
 
-/** One show: the lists holding it and its stored prefs, if any */
 const showArb = fc.record({
   lists: fc.subarray([...LISTS]),
   pref: fc.option(

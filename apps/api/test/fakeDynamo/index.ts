@@ -96,7 +96,6 @@ class FakeTable {
 
 export class FakeDynamo {
   private readonly tables = new Map<string, FakeTable>();
-  /** Every command sent, for tests that assert on access patterns */
   readonly calls: Command[] = [];
   /**
    * DynamoDB may leave part of a batch unprocessed (throttling, size). When
@@ -127,7 +126,6 @@ export class FakeDynamo {
     return table;
   }
 
-  /** Seeds items directly (plain objects) */
   seed(tableName: string, items: ReadonlyArray<Item>) {
     for (const item of items) {
       this.table(tableName).put(item);
@@ -149,7 +147,6 @@ export class FakeDynamo {
     }
   }
 
-  /** All items of a table (plain objects), for test assertions */
   dump(tableName: string): Item[] {
     return [...this.table(tableName).items.values()].map((item) => copy(item));
   }

@@ -82,7 +82,6 @@ describe('the per-instance budget', () => {
                   const now = Date.now();
                   waiting.delete(caller);
                   check(() => {
-                    // Started before its deadline
                     expect(now).toBeLessThan(deadline);
                     // A waiting call a reader waits on always goes first
                     if (caller.low) {

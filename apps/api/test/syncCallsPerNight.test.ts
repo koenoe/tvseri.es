@@ -301,7 +301,6 @@ describe('one member’s night, in requests', () => {
         paramount.play(`show-${show}-e${n}`, 2700, NIGHT - n * DAY);
       }
     }
-    // Two films watched
     paramount.play('film-3', 5400, NIGHT - 5 * DAY);
     paramount.play('film-9', 5400, NIGHT - 6 * DAY);
     const calls = () => paramount.state.calls.length;

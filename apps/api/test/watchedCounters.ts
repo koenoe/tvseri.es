@@ -82,7 +82,6 @@ export type Fields = Readonly<{
   watchedAt: number;
 }>;
 
-/** A watch to seed: which episode, and its fields */
 export type Watch = Readonly<{ ref: Ref; fields: Fields }>;
 
 const withoutUndefined = <T extends Record<string, unknown>>(value: T) =>

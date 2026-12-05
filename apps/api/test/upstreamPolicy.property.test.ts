@@ -14,7 +14,6 @@ import { UpstreamUnavailableError } from '@/lib/upstream/errors';
 
 fc.configureGlobal({ numRuns: 200, seed: 20261130 });
 
-/** How one attempt goes */
 type Attempt =
   | Readonly<{ kind: 'status'; status: 200 | 400 | 404 | 429 | 500 | 503 }>
   | Readonly<{ kind: 'network' | 'timeout' }>
@@ -203,7 +202,6 @@ describe('the upstream call policy', () => {
                     : 'ok',
             ]),
           );
-          // Every slot taken is given back
           expect(released).toBe(acquired);
 
           // A retry waits no longer than the deadline leaves

@@ -23,7 +23,6 @@ import { db } from './db';
 
 fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 
-/** The Cache table's own item for `key` */
 const row = (key: string) =>
   db.dump('Cache').find((item) => item.pk === `CACHE#${key}`);
 

@@ -63,7 +63,6 @@ type Planned = Readonly<{
   marked?: boolean;
 }>;
 
-/** One history entry as the fake service lists it */
 const entryOf = (planned: Planned, index: number): HistoryEntry => {
   const key = `k${index}`;
   const watchedAt = NOW - planned.daysBack * DAY;
@@ -90,7 +89,6 @@ const entryOf = (planned: Planned, index: number): HistoryEntry => {
 
 type History = Readonly<{
   entries: ReadonlyArray<HistoryEntry>;
-  /** Entries per page, in order */
   pages: ReadonlyArray<ReadonlyArray<HistoryEntry>>;
 }>;
 

@@ -79,7 +79,6 @@ const startImport = async () => {
 
 const UNDO_QUEUE = 'https://sqs.test/undo-import';
 
-/** Messages sent to the undo-import queue (other queues are ignored) */
 const undoMessages = () =>
   sqsMessages.filter((message) => message.queueUrl === UNDO_QUEUE);
 

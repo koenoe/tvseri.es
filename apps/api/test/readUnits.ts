@@ -59,7 +59,6 @@ const withoutProjection = (input: Input): Input => {
   return rest;
 };
 
-/** Runs `fn` and prices every read command it sent */
 export const measureReads = async <T>(
   fn: () => T | Promise<T>,
 ): Promise<Readonly<{ result: T; report: ReadReport }>> => {

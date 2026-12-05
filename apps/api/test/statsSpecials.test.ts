@@ -75,7 +75,6 @@ const count = async () =>
 const runtime = async () =>
   (await json<{ runtime: number }>(`/user/${USER_ID}/watched/runtime`)).runtime;
 
-/** Marks or unmarks an episode and delivers the stream records */
 const stream = (season: number, episode: number, method: 'DELETE' | 'POST') =>
   withStream(async () =>
     method === 'POST'

@@ -17,8 +17,7 @@ vi.mock('@tvseri.es/utils', async (original) => ({
 /**
  * A Stats page with nothing cached asks for its ten year sections and the
  * summary at once, each its own Lambda: the first to claim the year reads it
- * once and stores every filled section; the others wait for theirs. Before,
- * each read the whole year itself.
+ * once and stores every filled section; the others wait for theirs.
  */
 
 const SEGMENTS = [

@@ -204,7 +204,6 @@ describe('GET /me/home/spotlight-lines: up to date', () => {
       vote_average: 8.3,
       vote_count: 2000,
     });
-    // Two seasons of three, all aired
     fakeShow({
       id: 80,
       name: 'Slow Horses',

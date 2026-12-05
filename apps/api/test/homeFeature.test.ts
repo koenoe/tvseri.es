@@ -167,7 +167,6 @@ describe('GET /home/feature', () => {
     for (const date of ['2026-11-11', '2026-11-12', '2026-11-13']) {
       kinds.push((await feature(date)).body.feature.kind);
     }
-    // Consecutive days never repeat
     expect(kinds[0]).not.toBe(kinds[1]);
     expect(kinds[1]).not.toBe(kinds[2]);
   });

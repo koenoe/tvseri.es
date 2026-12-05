@@ -61,7 +61,6 @@ export const seedWatched = (
     })),
   );
 
-/** `[season, from]` to `[season, to]` */
 export const episodes = (season: number, from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => [season, from + i] as const);
 

@@ -15,7 +15,6 @@ const SCROBBLE_QUEUE = 'https://sqs.test/scrobble';
 const kvsUpdates: Array<Readonly<{ puts: string[]; deletes: string[] }>> = [];
 /** The edge store's keys (key -> provider) */
 const edgeKeys = new Map<string, string>();
-/** Set to make the next edge writes fail */
 let edgeWritesFail = false;
 
 beforeEach(() => {

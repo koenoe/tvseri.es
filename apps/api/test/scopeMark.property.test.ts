@@ -165,7 +165,6 @@ describe('scope marks and unmarks (marking-11, -12, -16, -25)', () => {
             expect(skip).not.toContain(code);
             expect(item.source).toBe('here');
           }
-          // skipped stays skipped
           expect(kept).toEqual(new Set(skip));
           // the answer is the scope's watched set
           const answer = (await marked.json()) as ReadonlyArray<{

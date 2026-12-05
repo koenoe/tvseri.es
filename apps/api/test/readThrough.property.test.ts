@@ -32,7 +32,6 @@ const stored: fc.Arbitrary<Stored> = fc.record({
   value: fc.option(fc.nat(99), { nil: null }),
 });
 
-/** What a load does: answers a value, or fails */
 type Load = Readonly<{ fails: boolean; value: number | null }>;
 
 const load: fc.Arbitrary<Load> = fc.record({

@@ -5,11 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { parseAst } from 'vitest/node';
 
 /**
- * A Lambda can only read the resources linked to it in infra: SST throws
- * "not linked" at runtime otherwise, which no type check catches. This reads
- * every function's handler and `link` from infra/, walks the handler's
- * imports (what its bundle can run) and checks each `Resource.X` against
- * those links.
+ * SST throws "not linked" at runtime for a resource a Lambda doesn't link, and
+ * no type check catches it. This walks each infra/ handler's imports (what its
+ * bundle can run) and checks every `Resource.X` against its `link`.
  */
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const INFRA = join(ROOT, 'infra');

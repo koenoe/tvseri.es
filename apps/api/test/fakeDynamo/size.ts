@@ -1,6 +1,5 @@
 import type { Item } from './expressions';
 
-/** DynamoDB's largest item */
 export const MAX_ITEM_BYTES = 400 * 1024;
 /** A Query or Scan reads at most this much per page, before any filter */
 export const MAX_PAGE_BYTES = 1024 * 1024;

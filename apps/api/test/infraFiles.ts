@@ -14,6 +14,5 @@ const walk = (dir: string): ReadonlyArray<string> =>
         : [];
   });
 
-/** Every TypeScript file under infra/, with its source */
 export const infraSources = () =>
   walk(INFRA).map((path) => ({ path, source: readFileSync(path, 'utf8') }));

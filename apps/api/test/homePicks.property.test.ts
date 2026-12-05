@@ -200,8 +200,6 @@ const PICK_ROWS = [
   '/me/home/if-you-liked',
 ] as const;
 
-// ---------------------------------------------------------------------------
-
 describe('GET /me/home/because-you-watched and /if-you-liked (properties)', () => {
   it('picks shows in none of the viewer’s lists, never the source, no show twice, each one drawable (home-16, home-23)', async () => {
     await fc.assert(

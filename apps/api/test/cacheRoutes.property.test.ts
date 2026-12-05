@@ -163,7 +163,6 @@ describe('error responses', () => {
           expect(result).toBeNull();
           return;
         }
-        // No max-age, s-maxage or stale window survives an error
         expect(result).toMatch(/no-store/);
         expect(result).not.toMatch(/max-age|s-maxage|stale-|public|immutable/);
         expect(result).toBe(

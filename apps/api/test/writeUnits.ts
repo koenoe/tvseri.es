@@ -73,7 +73,6 @@ export type WriteReport = {
   totalWru: number;
 };
 
-/** Runs `fn` and prices every write command it sent */
 export const measureWrites = async <T>(
   fn: () => T | Promise<T>,
 ): Promise<Readonly<{ result: T; report: WriteReport }>> => {

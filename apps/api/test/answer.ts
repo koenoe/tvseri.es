@@ -27,11 +27,10 @@ const describeIssues = (issues: ReadonlyArray<Issue>): ReadonlyArray<string> =>
   );
 
 /**
- * A response's body, held to its response schema when the request
- * succeeded: the schema accepts the body and gives back every key that was
- * sent, unchanged (a key the schema lacks would be stripped), so the schema
- * stays the wire's contract. Error bodies (and calls without a schema) pass
- * through unchecked.
+ * On success the body must pass its response schema and come back with every
+ * sent key unchanged (a key the schema lacks would be stripped), so the schema
+ * stays the wire's contract. Error bodies and calls without a schema pass
+ * unchecked.
  */
 export const readAnswer = async <T = unknown>(
   response: Response,

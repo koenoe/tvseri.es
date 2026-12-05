@@ -15,7 +15,6 @@ import { API_KEY } from './request';
 
 type Target = 'catalogue' | 'write';
 
-/** The connection routes' param, as the app builds it from the service list */
 const SERVICE = SERVICE_PARAM;
 
 const ROUTES: Readonly<Record<string, Target>> = {

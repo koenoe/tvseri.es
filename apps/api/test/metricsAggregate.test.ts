@@ -6,9 +6,8 @@ import { handler } from '@/lambdas/metricsAggregate';
 import { db } from './db';
 
 /**
- * The daily aggregation crons: one day's raw metrics (every shard) become
- * aggregates, with sampled counts scaled back up by the sample rate (API 10%,
- * Web Vitals 25%).
+ * Sampled counts are scaled back up by the sample rate: API 10%, Web Vitals
+ * 25%.
  */
 
 const DAY = '2026-11-16';

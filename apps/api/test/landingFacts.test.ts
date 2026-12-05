@@ -38,7 +38,6 @@ const count = (query: Record<string, string>, total: number) =>
 
 /** The most popular shows of a query (the default vote floor of 1) */
 const popular = (query: Record<string, string>, ids: number[]) => {
-  // page 2 is empty
   onTmdb(
     '/discover/tv',
     { page: 2, results: [], total_pages: 1, total_results: ids.length },

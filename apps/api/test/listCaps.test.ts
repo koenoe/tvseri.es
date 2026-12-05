@@ -75,7 +75,6 @@ describe('MDBList lists, read only as far as the product draws them', () => {
     const shows = await fetchTrendingTvSeries();
 
     expect(detailLookups()).toBeLessThanOrEqual(LIST_SIZES.trending);
-    // the head of the list, in list order
     expect(shows.map((show) => show.id)).toEqual(
       Array.from({ length: LIST_SIZES.trending }, (_, index) => index + 1),
     );

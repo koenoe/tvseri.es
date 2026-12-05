@@ -61,7 +61,6 @@ const seedListItem = (
 const item = (list: string, id: number) =>
   listItems(USER_ID).find((row) => row.sk === `LIST#${list}#ITEM#${id}`);
 
-/** Which of the placed lists (and Resuming soon) hold the show */
 const listsOf = (id: number) =>
   ['IN_PROGRESS', 'UP_TO_DATE', 'WATCHED', 'RESUMING_SOON'].filter((list) =>
     item(list, id),

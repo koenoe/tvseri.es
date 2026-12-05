@@ -1,6 +1,5 @@
 import { db } from './db';
 
-/** A test person's user id from a short name: `personId('mara')` */
 export const personId = (name: string) =>
   `01JUSER${name.toUpperCase().padEnd(19, 'X')}`;
 
@@ -28,7 +27,6 @@ export const unplacedStopPref = (userId: string, seriesId: number) => ({
   sk: `PREF#SERIES#${seriesId}`,
 });
 
-/** A stop at `code` */
 export const stoppedPref = (
   userId: string,
   seriesId: number,

@@ -8,12 +8,6 @@ import { db } from './db';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
-/**
- * An admin save stores the pick, starts a CloudFront purge of the paths that
- * show it and answers at once, without waiting for the purge. A purge
- * CloudFront refuses is logged and doesn't fail the save.
- */
-
 const PICK = {
   backdropColor: '#112233',
   backdropImagePath: '/top.jpg',

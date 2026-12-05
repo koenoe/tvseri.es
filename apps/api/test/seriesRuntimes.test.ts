@@ -9,7 +9,6 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const T0 = Date.UTC(2026, 10, 1);
 
-/** The seasons each TMDB call appended, one string per call */
 const appends = () =>
   requestedUrls().map((url) => url.searchParams.get('append_to_response'));
 

@@ -64,7 +64,6 @@ beforeEach(() => {
 const setup = () => {
   seedUser();
   seedUser({ id: OTHER_USER_ID });
-  // Show 1: three seasons of 4, all aired
   fakeShow({
     id: 1,
     seasons: [

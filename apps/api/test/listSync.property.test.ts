@@ -91,7 +91,7 @@ const slot = fc.record({
   hoursAgo,
   onWatchlist: fc.boolean(),
   placed: fc.constantFrom<Placed>('none', 'in_progress', 'watched', 'both'),
-  // Prefs: paused, or changed (a skip), or none; changed when
+  // Changed is a skip
   pref: fc.constantFrom('none', 'paused', 'changed'),
   prefHoursAgo: hoursAgo,
   watched: fc.integer({ max: EPISODES, min: 0 }),

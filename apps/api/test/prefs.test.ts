@@ -473,7 +473,6 @@ describe('per-show prefs', () => {
     expect((await library('watching')).map((item) => item.id)).toEqual([SHOW]);
     expect(await library('stopped')).toEqual([]);
 
-    // the list items were never touched
     expect(
       db.dump('Lists').filter((item) => String(item.sk).startsWith('LIST#')),
     ).toEqual(listsBefore);

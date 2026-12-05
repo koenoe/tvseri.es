@@ -15,7 +15,6 @@ vi.mock('@tvseri.es/utils', async (original) => ({
 
 const YEAR = new Date().getUTCFullYear();
 
-/** Reads of the Users table since the last reset of the calls */
 const userReads = () =>
   db.calls.filter(
     (command) =>

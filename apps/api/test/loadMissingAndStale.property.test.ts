@@ -9,7 +9,6 @@ fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 /** The request's whole refresh wait (lib/deadline.ts) */
 const REFRESH_WAIT_MS = 300;
 
-/** One key: how long its load takes, and what it gives */
 type Item = Readonly<{
   id: number;
   ms: number;

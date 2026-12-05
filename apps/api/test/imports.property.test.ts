@@ -23,7 +23,6 @@ const JAN_2020 = Date.UTC(2020, 0, 1);
 const MAY_2024 = Date.UTC(2024, 4, 1);
 const UNDO_QUEUE = 'https://sqs.test/undo-import';
 
-/** The show's six episodes as codes: S01E01 … S02E03 */
 const CODES = ['S01E01', 'S01E02', 'S01E03', 'S02E01', 'S02E02', 'S02E03'];
 const numbersOf = (code: string) => ({
   episodeNumber: Number(code.slice(4)),

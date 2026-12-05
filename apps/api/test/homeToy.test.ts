@@ -270,7 +270,6 @@ describe('fall-through and ?kind=', () => {
   });
 
   it('logs the day, the planned kind, what took the slot and why', async () => {
-    // no path from any trending start: Connected by has nothing today
     unlinked();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 

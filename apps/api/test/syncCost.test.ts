@@ -32,13 +32,12 @@ vi.mock('@/lib/bbc/clientKey', () => ({
 }));
 
 /**
- * What one nightly run asks each service, for a member who watched nothing
- * new since the last run (quiet) and one who watched three episodes
- * (active): every request the reader makes, by kind, from opening the
- * session to the page the run ends on. The history is a play a day for
- * months, as a regular viewer's; the cut-off is two days before the last
- * synced play, as the sync sets it. The numbers are printed for the record
- * and held here, so a reader that starts reading more shows up.
+ * Every request a nightly run makes, by kind, from opening the session to its
+ * last page, for a member with nothing new since the last run (quiet) and one
+ * with three new episodes (active). The history is a play a day for months; the
+ * cut-off is two days before the last synced play, as the sync sets it. Held
+ * here, and printed for the record, so a reader that starts reading more shows
+ * up.
  */
 
 const DAY = 86_400_000;
@@ -326,7 +325,6 @@ describe('Prime Video', () => {
       value: 'session-value',
     },
   ]);
-  /** Titles a history page holds */
   const PER_PAGE = 20;
   /** The member rotates through as many shows, a season each */
   const SHOWS = 10;

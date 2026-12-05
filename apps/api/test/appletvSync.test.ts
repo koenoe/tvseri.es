@@ -79,7 +79,6 @@ const setUp = async () => {
   apple = fakeApple();
   addEpisodes(apple, [
     episodeOf('one-1-3', SHOW, 1, 3, played(WATCHED)),
-    // Started, never finished
     episodeOf('one-1-2', SHOW, 1, 2, played(WATCHED - DAY, { isDone: false })),
     // Older than the shelf: only the show's own episodes hold it
     episodeOf('one-1-1', SHOW, 1, 1, played(WATCHED - 100 * DAY)),

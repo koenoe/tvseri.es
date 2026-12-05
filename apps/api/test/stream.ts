@@ -51,8 +51,8 @@ export const streamEvent = (
 ): DynamoDBStreamEvent => ({ Records: [...records] });
 
 /**
- * Runs `change` (API calls, a queue Lambda...) and returns the stream records
- * its Watched writes produce, without delivering them.
+ * The stream records `change`'s Watched writes produce, without delivering
+ * them.
  */
 export const recordWrites = async (change: () => Promise<unknown>) => {
   const before = snapshot();

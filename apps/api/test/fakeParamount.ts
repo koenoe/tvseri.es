@@ -61,7 +61,6 @@ const LIST_PAGE_CAP = 48;
 
 export const fakeParamount = () => {
   const state = {
-    /** Every request, for counting */
     calls: [] as URL[],
     /** The next answers to a matching request, before anything else */
     failNext: [] as Failure[],

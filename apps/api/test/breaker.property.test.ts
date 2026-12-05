@@ -19,7 +19,6 @@ fc.configureGlobal({ numRuns: 100, seed: 20261130 });
 
 const MAX_OPEN_MS = 5 * 60_000;
 
-/** What `enter()` did: a ticket, or why it failed fast */
 const tryEnter = async (enter: () => Promise<Ticket>) => {
   try {
     return { ticket: await enter() } as const;

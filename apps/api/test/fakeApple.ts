@@ -1,10 +1,8 @@
 /**
- * Apple's TV app server as the reader's tests see it, built from the shapes
- * the research recorded (30 Nov 2026): the public page's bootstrap, the
- * signed-in check, the Recently Watched shelf, the bulk personalised flags
- * and a show's episodes. Tokens are made up. Signed out (no token, or the
- * wrong one), the data routes answer as Apple does: an empty shelf, no play
- * events, and only the settings and flags refusing.
+ * Apple's TV app server, built from the shapes the research recorded (30 Nov
+ * 2026). Tokens are made up. Signed out (no token, or the wrong one), the data
+ * routes answer as Apple does: an empty shelf, no play events, and only the
+ * settings and flags refusing.
  */
 
 export const FAKE_DEVELOPER_TOKEN = 'fake-developer-token';
@@ -58,7 +56,6 @@ export type FakeApple = {
    * Apple takes only that token from then on
    */
   renewals: Map<string, Readonly<{ line: string; token?: string }>>;
-  /** Every request's URL and headers, in order */
   requests: Array<Readonly<{ headers: Headers; url: URL }>>;
   /** The shelf's slots, newest first; 20 to a page */
   shelf: FakeSlot[];
@@ -237,7 +234,6 @@ const routeOf = (url: URL): string | null => {
   return /^\/uts\/v3\/shows\/[^/]+\/episodes$/.test(path) ? 'episodes' : null;
 };
 
-/** A UTS route's own answer, signed in or not */
 const utsAnswer = (
   apple: FakeApple,
   route: string,
@@ -318,7 +314,6 @@ export const fakeFetch =
     });
   };
 
-/** Builders for a test's history */
 export const episodeOf = (
   id: string,
   show: Readonly<{ id: string; title: string }>,

@@ -1,7 +1,6 @@
 import { onTmdb } from '../fakeHttp';
 
 type FakeSeason = Readonly<{
-  /** Episode count */
   episodes: number;
   /** First air date (YYYY-MM-DD); episodes air a week apart */
   airDate: string;

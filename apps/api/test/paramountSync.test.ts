@@ -31,12 +31,6 @@ vi.mock('@/lib/connections/pace', async (original) => ({
   humanPauseMs: () => 0,
 }));
 
-/**
- * The Paramount+ sync through the shared sync loop: the first step lists the
- * market and hands over, the next reads the records and writes the
- * finished episodes with their dates. Its nights read everything again.
- */
-
 const QUEUE = 'https://sqs.test/connection-sync';
 const DAY = 86_400_000;
 const WATCHED = Date.now() - 2 * DAY;

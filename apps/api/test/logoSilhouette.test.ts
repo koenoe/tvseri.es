@@ -7,14 +7,12 @@ import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 
 /**
- * A network's logo carries `logoSilhouette`: whether it reads as a white
- * silhouette, checked once per logo path by the image Lambda and stored
- * for good.
+ * `logoSilhouette`: whether a network's logo reads as a white silhouette,
+ * checked once per logo path.
  */
 
 const key = (path: string) => `CACHE#detectLogoSilhouette:v1:${path}`;
 
-/** The image Lambda answers the logo check; returns the spy */
 const lambdaAnswers = (silhouette: boolean) =>
   vi.spyOn(LambdaClient.prototype, 'send').mockImplementation(async () => ({
     Payload: new TextEncoder().encode(JSON.stringify({ silhouette })),

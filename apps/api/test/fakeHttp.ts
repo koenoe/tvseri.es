@@ -1,12 +1,10 @@
 /**
- * A fake for outbound HTTP (TMDB, OMDb, Wikidata...): tests register JSON
- * responses per URL; anything unregistered is a 404. Replaces global fetch.
- *
+ * Outbound HTTP (TMDB, OMDb, Wikidata...) for tests: JSON responses registered
+ * per URL; anything unregistered is a 404. Replaces global fetch.
  * Upstream conditions (`setUpstreamConditions`) shape every answer on top of
- * the routes: latency, a rate limit (N a second per host, then 429 with
- * `Retry-After`) and an outage. Every request is logged with its time, so a
- * test (or the load rig in `tools/load`) can count calls per second and the
- * peak in flight.
+ * the routes: latency, a rate limit and an outage. Every request is logged with
+ * its time, so a test (or the load rig in `tools/load`) can count calls per
+ * second and the peak in flight.
  */
 type Answer = Readonly<{ status: number; body: unknown }>;
 
@@ -103,7 +101,6 @@ export const onTmdb = (
   options?: Parameters<typeof onGet>[2],
 ) => onGet(`https://api.themoviedb.org/3${path}`, body, options);
 
-/** Sets the latency, rate limit and outage every request goes through */
 export const setUpstreamConditions = (next: UpstreamConditions) => {
   conditions = next;
 };

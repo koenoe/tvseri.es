@@ -242,7 +242,6 @@ describe('GET /user/:id/library/:shelf', () => {
     expect(ids(await page('all?q=peaky'))).toEqual([9]);
     expect(ids(await page('all'))).toContain(9);
     expect(ids(await page('watching'))).toEqual([3, 1]);
-    // a visitor sees the same Stopped
     expect(ids(await page('stopped', VISITOR))).toEqual([4, 9]);
     expect(
       requestedUrls().filter((url) => url.pathname.endsWith('/tv/9')),

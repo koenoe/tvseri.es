@@ -13,11 +13,6 @@ import { fakeParamount, paramountJar } from './fakeParamount';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
-/**
- * The connect flow: mint a code, then the extension's link spends it, reads
- * Netflix once (stubbed fetch) and stores the session encrypted (fake KMS).
- */
-
 // A link read paces its next request like a person (1.5 to 4 s): in real
 // time here, against the link's real 11 s budget, as the sync tests don't
 vi.mock('@/lib/connections/pace', async (original) => ({
@@ -502,7 +497,6 @@ describe('POST /connections/netflix/link', () => {
       JSON.parse(await decryptSecret(USER_ID, 'netflix', stored.secret)),
     ).toEqual([NETFLIX_ID]);
 
-    // The code is spent
     await expect(consumeLinkCode(code, 'netflix', USER_ID)).resolves.toBeNull();
   });
 

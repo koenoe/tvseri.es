@@ -10,7 +10,6 @@ import { db } from './db';
 import { onTmdb, resetHttp } from './fakeHttp';
 import { request } from './request';
 
-// What the API adds to every discover query
 const DISCOVER_DEFAULTS = {
   include_adult: 'false',
   include_null_first_air_dates: 'false',

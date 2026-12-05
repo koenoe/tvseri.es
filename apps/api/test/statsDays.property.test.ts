@@ -69,7 +69,6 @@ const history = fc.array(
 
 const country = fc.constantFrom('US', 'NZ', 'GB', 'CL', 'JP');
 
-/** The tables a DynamoDB command touches */
 const tablesOf = (command: unknown) => {
   const input = (command as { input?: Record<string, unknown> }).input;
   return [

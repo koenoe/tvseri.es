@@ -366,7 +366,6 @@ export const fakeDisney = () => {
     return notFound();
   };
 
-  /** The calls to one explore path, for counting */
   const callsTo = (fragment: string) =>
     state.calls.filter(({ url }) => url.pathname.includes(fragment));
 

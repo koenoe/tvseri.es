@@ -23,7 +23,6 @@ export const takenBySync = (
   return at === -1 ? entries : entries.slice(0, at);
 };
 
-/** Whether the page ends the run */
 export const endsRun = (
   entries: ReadonlyArray<HistoryEntry>,
   stopBefore: number | null,

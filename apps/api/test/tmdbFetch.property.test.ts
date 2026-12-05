@@ -49,7 +49,6 @@ const asked = (url: URL) => {
   return `${url.pathname}?${params}`;
 };
 
-/** The request a read means */
 const meant = (one: Read) => {
   if (one.kind === 'search') {
     return `/3/discover/tv?with_genres=${one.genre}`;

@@ -62,7 +62,6 @@ export const fakeHbo = () => {
   const state = {
     /** The signed-in bearer the API takes now */
     bearer: BEARER,
-    /** Every request, for counting */
     calls: [] as URL[],
     /** Video ids on Continue Watching, as the rail orders them */
     continueWatching: [] as string[],
@@ -129,7 +128,6 @@ export const fakeHbo = () => {
 
   const link = (id: string, type: string) => ({ data: { id, type } });
 
-  /** A row's links: its show's, its season's, or both */
   const relationshipsOf = (
     video: FakeVideo,
     linksShow: boolean,
@@ -148,10 +146,9 @@ export const fakeHbo = () => {
   };
 
   /**
-   * The catalogue's lookups, built once per catalogue size: a night reads a
-   * market of about 20,000 videos in hundreds of requests, and sorting or
-   * indexing it again for each one was most of a test's time. Tests only
-   * add videos, so the size says when to rebuild.
+   * Built once per catalogue size: a night reads about 20,000 videos in
+   * hundreds of requests, and sorting or indexing them per request was most of
+   * a test's time. Tests only add videos, so the size says when to rebuild.
    */
   let index: Readonly<{
     byId: Map<string, FakeVideo>;

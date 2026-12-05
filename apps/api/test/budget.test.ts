@@ -11,7 +11,6 @@ import { UpstreamUnavailableError } from '@/lib/upstream/errors';
 
 const budgetOf = (config: BudgetConfig) => createBudget('tmdb', () => config);
 
-/** Starts `count` acquisitions; records when each one got its slot */
 const startMany = (
   acquire: () => Promise<() => void>,
   count: number,

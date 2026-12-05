@@ -6,11 +6,6 @@ import { fakeShow } from './fixtures/tmdb';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
-/**
- * Marking and unmarking a season or a whole show while TMDB refuses
- * every call, for a show someone marked before (its catalogue is stored).
- */
-
 const SHOW = 4242;
 
 const call = (path: string, method: string, body: unknown = {}) =>

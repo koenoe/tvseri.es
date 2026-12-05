@@ -13,7 +13,6 @@ import { OTHER_USER_ID, seedUser, USER_ID } from './seed';
 
 const QUEUE = 'https://sqs.test/delete-account';
 
-/** Every edge-store command sent, by name and input */
 let edgeCommands: Array<{ name: string; input: unknown }> = [];
 
 beforeEach(() => {
@@ -36,7 +35,6 @@ beforeEach(() => {
 const queued = () =>
   sqsMessages.filter((message) => message.queueUrl === QUEUE);
 
-/** Runs the queue Lambda on everything queued for it so far */
 const runQueue = async (remainingMs = 300_000) => {
   const messages = queued();
   sqsMessages.length = 0;

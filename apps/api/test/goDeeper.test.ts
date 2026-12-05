@@ -128,7 +128,6 @@ describe('GET /discover/go-deeper', () => {
       crew: [poster(301), poster(401), poster(402), poster(403), poster(1)],
       id: 7,
     });
-    // Network
     best('2552', '500', [501, 502, 503, 504]);
     total({ with_networks: '2552' }, 244);
 

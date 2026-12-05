@@ -50,7 +50,6 @@ const SHARED = [1, 2, 3, 4, 5];
  */
 const setup = async () => {
   seedUser({ id: ME, username: 'me' });
-  // S1: 8 episodes; S2: 10
   fakeShow({
     id: SHOW,
     seasons: [

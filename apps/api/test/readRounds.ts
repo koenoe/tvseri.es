@@ -3,12 +3,10 @@ import { vi } from 'vitest';
 import { db } from './db';
 
 /**
- * Runs `fn` and counts its DynamoDB round trips: the longest chain of
- * commands where each was sent only after an earlier one had answered.
- * Commands sent side by side share a round. Every answer is held back for
- * one macrotask, so commands sent together are all in flight before the
- * first one answers. A waterfall of reads that could run together shows up
- * as extra rounds.
+ * Counts `fn`'s DynamoDB round trips: the longest chain of commands each sent
+ * only after an earlier one answered, so a waterfall of reads that could run
+ * together shows up as extra rounds. Every answer is held back one macrotask,
+ * so commands sent together are all in flight before the first answers.
  */
 export const measureRounds = async <T>(
   fn: () => T | Promise<T>,

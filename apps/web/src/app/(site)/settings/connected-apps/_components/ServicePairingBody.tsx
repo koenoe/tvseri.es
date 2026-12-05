@@ -70,8 +70,8 @@ function PairingLead({
 /**
  * With the extension installed the code is already on its way: once the
  * extension has it (`confirming`), the card says to confirm in its popup, with
- * the code to compare, and can open the popup again. An older extension links
- * by itself, and why it couldn't is said under the code.
+ * the code to compare, and can open the popup again. Why a link failed is said
+ * under the code.
  */
 export default function ServicePairingBody({
   code,

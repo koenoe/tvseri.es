@@ -231,7 +231,7 @@ export default function usePairing(
   /**
    * While the extension holds the code, it is asked first. Still waiting:
    * nothing to read. Declined: as the card's own Cancel. Let go (linked,
-   * or it can't say: an older build): the server is read, at once the first
+   * or it can't say: no answer): the server is read, at once the first
    * time, else at the server's own pace.
    */
   const askExtension = useCallback(async () => {
@@ -254,7 +254,7 @@ export default function usePairing(
       }
     }
     const state = answer?.state ?? null;
-    // The last link with it failed (0.5.3 on): why, in the popup's words. A
+    // The last link with it failed: why, in the popup's words. A
     // Sync now that ran without asking now waits for Continue: the code shows
     if (answer?.phase === 'failed') {
       setQuiet(false);

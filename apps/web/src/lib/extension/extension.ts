@@ -58,7 +58,7 @@ export const readRuntime = (): ChromeRuntime | null => {
 
 /** A ping is instant when installed; past this, it isn't */
 const PING_TIMEOUT_MS = 1500;
-/** A build from before the consent screen calls tvseri.es before it answers */
+/** The link call waits for tvseri.es before it answers */
 const LINK_TIMEOUT_MS = 20_000;
 
 /**
@@ -183,8 +183,8 @@ export async function cancelLinkCode(
 }
 
 const RequestStateSchema = v.object({
-  /** Where it stands (0.5.3 on; null before): `sending`, `failed`, … */
-  phase: v.optional(v.nullable(v.string()), null),
+  /** Where it stands: `sending`, `failed`, … */
+  phase: v.string(),
   /** Why the last link with it failed (`phase: 'failed'`) */
   reason: v.optional(v.nullable(v.string()), null),
   state: v.picklist(['declined', 'gone', 'waiting']),
@@ -192,8 +192,8 @@ const RequestStateSchema = v.object({
 export type RequestAnswer = v.InferOutput<typeof RequestStateSchema>;
 
 /**
- * `state` is `gone` once linked, expired or replaced. Null when an older
- * build doesn't know the question.
+ * `state` is `gone` once linked, expired or replaced. Null when nothing
+ * answers (the extension's worker didn't wake in time).
  */
 export async function readRequestState(
   runtime: ChromeRuntime,

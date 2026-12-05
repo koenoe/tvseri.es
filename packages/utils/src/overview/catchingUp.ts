@@ -1,9 +1,8 @@
-import { CATCHING_UP_MIN } from '@tvseri.es/constants';
 import type { CatchingUpItem, PremiereRunway } from '@tvseri.es/schemas';
 import { isSeasonPremiere } from '../series/episodeNumbers';
 import { DAY_MS, daysBetweenUtc, todayUtc } from '../time/utc';
-import { inAlmostDone } from './almostDone';
 import { completeSeason } from './outNow';
+import { CATCHING_UP_RUN, catchingUpRunOf } from './place';
 import {
   byRecent,
   identity,
@@ -12,7 +11,7 @@ import {
   minutesOfOne,
   WINDOW_DAYS,
 } from './shared';
-import { codeOf, type EpisodeRef, type ShowState } from './showState';
+import type { EpisodeRef, ShowState } from './showState';
 
 const runwayOf = (state: ShowState, now: number): PremiereRunway | null => {
   const next = state.facts.nextEpisodeToAir;
@@ -51,25 +50,27 @@ export const buildCatchingUp = (
   now: number,
 ): CatchingUpItem[] =>
   states
-    .filter(
-      (state) =>
+    .flatMap((state) => {
+      const run =
         !isSetAside(state) &&
-        state.nextUp &&
-        state.unwatched.length >= CATCHING_UP_MIN &&
-        // Almost done says it first: one block per show
-        !inAlmostDone(state) &&
-        !completeSeason(state, now),
-    )
-    .sort((a, b) => b.unwatched.length - a.unwatched.length || byRecent(a, b))
-    .map((state) => ({
+        // Out now says a season that just came out in full first
+        !completeSeason(state, now)
+          ? catchingUpRunOf({
+              allOut: state.allOut,
+              progress: state.progress,
+              seasons: state.facts.seasons,
+            })
+          : null;
+      return run ? [{ run, state }] : [];
+    })
+    .sort((a, b) => b.run.waiting - a.run.waiting || byRecent(a.state, b.state))
+    .map(({ run, state }) => ({
       ...identity(state),
+      ...run,
       episodeRuntimes: state.unwatched
-        .slice(0, 8)
+        .slice(0, CATCHING_UP_RUN)
         .map((episode) => minutesOfOne(state, episode) ?? 0),
-      episodes: state.unwatched.slice(0, 8).map(codeOf),
-      nextUp: codeOf(state.nextUp as EpisodeRef),
       runtime: state.facts.episodeRuntime,
       runtimeMinutes: minutesOf(state, state.unwatched),
       runway: runwayOf(state, now),
-      waiting: state.unwatched.length,
     }));

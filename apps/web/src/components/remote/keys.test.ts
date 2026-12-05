@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bigKey, smallKeys, stopKey, waitKey } from './keys';
+import { bigKey, smallKeys, snoozeKey, stopKey, waitKey } from './keys';
 import type { RemoteEpisode } from './types';
 
 /** The Bear, season 3. */
@@ -281,17 +281,13 @@ describe('stopKey: Q, Stopped watching', () => {
     });
   });
 
-  it('snoozed: latched Back to watching, with the day it is back', () => {
-    const back = Date.UTC(2027, 2, 4);
-    expect(stopKey({ ...ready, snoozedUntil: back })).toEqual({
+  it('a snoozed series may still stop: the stop replaces the snooze', () => {
+    expect(stopKey({ ...ready, snoozedUntil: Date.UTC(2027, 2, 4) })).toEqual({
       disabled: false,
-      label: 'Back to watching',
-      latched: true,
-      meta: 'Snoozed · back Mar 4',
+      label: 'Stopped watching',
+      latched: false,
+      meta: 'Keeps your place at S02E03',
     });
-    expect(
-      stopKey({ ...ready, pending: true, snoozedUntil: back }),
-    ).toMatchObject({ label: 'Back to watching', meta: 'Saving…' });
   });
 
   it('says Saving… while the write is on its way', () => {
@@ -330,6 +326,113 @@ describe('stopKey: Q, Stopped watching', () => {
       meta: 'Checking…',
     });
     expect(stopKey({ ...ready, state: 'unavailable' })).toMatchObject({
+      disabled: true,
+      meta: 'Your progress didn’t load',
+    });
+  });
+});
+
+describe('snoozeKey: S, Snooze', () => {
+  // Dec 5, 2026: a snooze from today is back 90 days on, Mar 5
+  const NOW = Date.UTC(2026, 11, 5, 12);
+  const BACK = Date.UTC(2027, 2, 4);
+  const ready = {
+    finished: false,
+    keep: 'S02E03',
+    nextEpisode: { episodeNumber: 4, seasonNumber: 2 },
+    now: NOW,
+    pending: false,
+    place: null,
+    state: 'ready',
+    stopped: false,
+  } as const;
+
+  it('offers the snooze with the day it is back', () => {
+    expect(snoozeKey(ready)).toEqual({
+      disabled: false,
+      label: 'Snooze',
+      latched: false,
+      meta: 'Back Mar 5',
+    });
+  });
+
+  it('snoozed: latched Back to watching, with the day it is back', () => {
+    expect(snoozeKey({ ...ready, snoozedUntil: BACK })).toEqual({
+      disabled: false,
+      label: 'Back to watching',
+      latched: true,
+      meta: 'Back Mar 4',
+    });
+  });
+
+  it('says Saving… while its write is on its way', () => {
+    expect(snoozeKey({ ...ready, pending: true })).toEqual({
+      disabled: false,
+      label: 'Snooze',
+      latched: false,
+      meta: 'Saving…',
+    });
+    expect(
+      snoozeKey({ ...ready, pending: true, snoozedUntil: BACK }),
+    ).toMatchObject({
+      label: 'Back to watching',
+      latched: true,
+      meta: 'Saving…',
+    });
+  });
+
+  it('is off while the series is stopped, as B is', () => {
+    expect(
+      snoozeKey({
+        ...ready,
+        place: { at: BACK, code: 'S02E03' },
+        stopped: true,
+      }),
+    ).toEqual({
+      disabled: true,
+      label: 'Snooze',
+      latched: false,
+      meta: 'You stopped this series',
+    });
+  });
+
+  it('only a series in progress snoozes: off before anything is watched, or with nothing left', () => {
+    expect(snoozeKey({ ...ready, keep: null })).toEqual({
+      disabled: true,
+      label: 'Snooze',
+      latched: false,
+      meta: 'Nothing watched yet',
+    });
+    expect(
+      snoozeKey({ ...ready, keep: 'S02E10', nextEpisode: null }),
+    ).toMatchObject({ disabled: true, meta: 'All caught up' });
+    expect(
+      snoozeKey({
+        ...ready,
+        finished: true,
+        keep: 'S05E10',
+        nextEpisode: null,
+      }),
+    ).toMatchObject({
+      disabled: true,
+      meta: 'Finished: nothing left to snooze',
+    });
+  });
+
+  it('a snoozed series can always come back, whatever is left', () => {
+    expect(
+      snoozeKey({ ...ready, nextEpisode: null, snoozedUntil: BACK }),
+    ).toMatchObject({ disabled: false, label: 'Back to watching' });
+  });
+
+  it('keeps its slot while the prefs load, and says so quietly when they fail', () => {
+    expect(snoozeKey({ ...ready, state: 'loading' })).toEqual({
+      disabled: true,
+      label: 'Snooze',
+      latched: false,
+      meta: 'Checking…',
+    });
+    expect(snoozeKey({ ...ready, state: 'unavailable' })).toMatchObject({
       disabled: true,
       meta: 'Your progress didn’t load',
     });

@@ -5,11 +5,16 @@ import {
   episodeCode,
   type WaitSeason,
 } from '@tvseri.es/schemas';
+import { SNOOZE_MS } from '@tvseri.es/utils';
 import { useMemo, useState } from 'react';
 import { eyeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import { showToast } from '@/components/ui/toast/showToast';
-import { markedMessage, stoppedMessage } from '@/lib/marking/copy';
+import {
+  markedMessage,
+  snoozedMessage,
+  stoppedMessage,
+} from '@/lib/marking/copy';
 import { waitToast } from '@/lib/series/bingeCopy';
 
 import type { RemoteMarking, UseRemoteMarking } from '../marking';
@@ -27,6 +32,8 @@ type FakeConfig = Readonly<{
   over?: boolean;
   /** Called by Q: a stop (`true`) or Watching again */
   onStop?: (value: boolean) => void;
+  /** Called by S: a snooze (`true`) or Back to watching */
+  onSnooze?: (value: boolean) => void;
   /** Stopped at first (the Stopped shelf's tile, a stopped show's page) */
   stopped?: boolean;
   /** Snoozed at first, until then (the Snoozed shelf's tile) */
@@ -111,6 +118,22 @@ export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
           return next;
         },
         nextEpisode: next,
+        setSnoozed: (title: string, value: boolean) => {
+          // a snooze replaces a stop, as the API's `paused` holds one answer
+          stopped = false;
+          snoozedUntil = value ? Date.now() + SNOOZE_MS : null;
+          setStopState({ snoozedUntil, stopped, stoppedAt });
+          setStopPending(true);
+          void delay().then(() => setStopPending(false));
+          config.onSnooze?.(value);
+          if (snoozedUntil !== null) {
+            showToast({
+              action: { label: 'Undo', onClick: () => {} },
+              id: 'marking',
+              title: snoozedMessage(title, snoozedUntil),
+            });
+          }
+        },
         setStopped: (title: string, value: boolean) => {
           stopped = value;
           // a stop or Back to watching ends a snooze

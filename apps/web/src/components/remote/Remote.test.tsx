@@ -355,6 +355,7 @@ describe('a mark still on its way when the Remote closes', () => {
       listPending: { favorites: false, watchlist: false },
       markNext,
       nextEpisode: { episodeNumber: 5, seasonNumber: 3 },
+      setSnoozed: () => {},
       setStopped: () => {},
       setWait: () => {},
       status: { isFavorited: false, isWatchlisted: false },
@@ -445,7 +446,7 @@ const signedIn = () => {
 };
 
 describe('TileRemote', () => {
-  it('has N, E and This show’s Q; Q stops the show, closes and the tile leaves', async () => {
+  it('has N, E and This series’ S and Q; Q stops the series, closes and the tile leaves', async () => {
     const signOut = signedIn();
     const onLeave = vi.fn();
     const onStop = vi.fn();
@@ -465,8 +466,8 @@ describe('TileRemote', () => {
     await flush();
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E', 'Q']);
-    expect(screen.getByText('Members see Stopped')).toBeTruthy();
+    ).toEqual(['N', 'E', 'S', 'Q']);
+    expect(screen.getByText('Members see Snoozed and Stopped')).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
     expect(onStop).toHaveBeenCalledWith(true);
     expect(onLeave).toHaveBeenCalledOnce();
@@ -494,58 +495,6 @@ describe('TileRemote', () => {
 });
 
 describe('Q: Stopped watching', () => {
-  it('a snoozed series on its page: Q is Back to watching, with the day it is back, and ends the snooze', async () => {
-    const signOut = signedIn();
-    const onStop = vi.fn();
-    renderShow(
-      fake({ keep: 'S03E04', onStop, snoozedUntil: Date.UTC(2027, 2, 4) }),
-    );
-    await userEvent.click(trigger());
-    await flush();
-    const q = screen.getByRole('menuitem', { name: 'Back to watching' });
-    expect(q.hasAttribute('data-latched')).toBe(true);
-    expect(
-      document.getElementById(q.getAttribute('aria-describedby') ?? '')
-        ?.textContent,
-    ).toBe('Snoozed · back Mar 4');
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
-    expect(onStop).toHaveBeenCalledWith(false);
-    expect(
-      await screen.findByRole('menuitem', { name: 'Stopped watching' }),
-    ).toBeTruthy();
-    signOut();
-  });
-
-  it('a Snoozed shelf tile: Back to watching closes the Remote and the tile leaves', async () => {
-    const signOut = signedIn();
-    const onLeave = vi.fn();
-    const onStop = vi.fn();
-    render(
-      <RemoteMarkingProvider
-        value={fake({
-          keep: 'S03E04',
-          onStop,
-          snoozedUntil: Date.UTC(2027, 2, 4),
-        })}
-      >
-        <TileRemote
-          episodes={BEAR}
-          historyHref="/136315/the-bear?season=3&history"
-          onLeave={onLeave}
-          seriesId={136315}
-          seriesName="The Bear"
-        />
-      </RemoteMarkingProvider>,
-    );
-    await userEvent.click(trigger());
-    await flush();
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
-    expect(onStop).toHaveBeenCalledWith(false);
-    expect(onLeave).toHaveBeenCalledOnce();
-    await closed();
-    signOut();
-  });
-
   it('the show page: Q after W, latches as Watching again with its place, and stays open', async () => {
     const signOut = signedIn();
     renderShow(fake({ delayMs: () => 0, keep: 'S03E04' }));
@@ -553,7 +502,7 @@ describe('Q: Stopped watching', () => {
     await flush();
     expect(
       keysOf().map((key) => key.getAttribute('aria-keyshortcuts')),
-    ).toEqual(['N', 'E', 'F', 'W', 'Q']);
+    ).toEqual(['N', 'E', 'F', 'W', 'S', 'Q']);
     // a plain menuitem named by its label, described by its line
     const q = screen.getByRole('menuitem', { name: 'Stopped watching' });
     expect(q.getAttribute('aria-checked')).toBeNull();
@@ -614,6 +563,172 @@ describe('Q: Stopped watching', () => {
     expect(q.textContent).toContain('Nothing watched yet');
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
     expect(onStop).not.toHaveBeenCalled();
+    signOut();
+  });
+});
+
+const describedText = (key: HTMLElement) =>
+  document.getElementById(key.getAttribute('aria-describedby') ?? '')
+    ?.textContent;
+
+describe('S: Snooze', () => {
+  it('the show page: S beside Q, latches as Back to watching with the day it is back, and stays open', async () => {
+    const signOut = signedIn();
+    const onSnooze = vi.fn();
+    renderShow(fake({ keep: 'S03E04', onSnooze }));
+    await userEvent.click(trigger());
+    await flush();
+    // one row, Snooze then Stopped watching
+    const s = screen.getByRole('menuitem', { name: 'Snooze' });
+    const q = screen.getByRole('menuitem', { name: 'Stopped watching' });
+    expect(s.closest('[data-remote-row]')).toBe(q.closest('[data-remote-row]'));
+    expect(s.getAttribute('aria-keyshortcuts')).toBe('S');
+    expect(s.getAttribute('aria-checked')).toBeNull();
+    expect(describedText(s)).toMatch(/^Back \w{3} \d{1,2}$/);
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
+    expect(onSnooze).toHaveBeenCalledWith(true);
+    const latched = await screen.findByRole('menuitem', {
+      name: 'Back to watching',
+    });
+    expect(latched.hasAttribute('data-latched')).toBe(true);
+    expect(describedText(latched)).toMatch(/^Back \w{3} \d{1,2}$/);
+    // the stop is still there, keeping its place
+    expect(
+      describedText(screen.getByRole('menuitem', { name: 'Stopped watching' })),
+    ).toBe('Keeps your place at S03E04');
+    expect(screen.getByRole('menu')).toBeTruthy();
+    signOut();
+  });
+
+  it('a snoozed series on its page: S is Back to watching and ends the snooze', async () => {
+    const signOut = signedIn();
+    const onSnooze = vi.fn();
+    renderShow(
+      fake({ keep: 'S03E04', onSnooze, snoozedUntil: Date.UTC(2027, 2, 4) }),
+    );
+    await userEvent.click(trigger());
+    await flush();
+    const s = screen.getByRole('menuitem', { name: 'Back to watching' });
+    expect(s.hasAttribute('data-latched')).toBe(true);
+    expect(describedText(s)).toBe('Back Mar 4');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
+    expect(onSnooze).toHaveBeenCalledWith(false);
+    expect(
+      await screen.findByRole('menuitem', { name: 'Snooze' }),
+    ).toBeTruthy();
+    signOut();
+  });
+
+  it('Q on a snoozed series stops it: the stop replaces the snooze, and S is off', async () => {
+    const signOut = signedIn();
+    const onSnooze = vi.fn();
+    const onStop = vi.fn();
+    renderShow(
+      fake({
+        keep: 'S03E04',
+        onSnooze,
+        onStop,
+        snoozedUntil: Date.UTC(2027, 2, 4),
+      }),
+    );
+    await userEvent.click(trigger());
+    await flush();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
+    expect(onStop).toHaveBeenCalledWith(true);
+    expect(onSnooze).not.toHaveBeenCalled();
+    expect(
+      await screen.findByRole('menuitem', { name: 'Watching again' }),
+    ).toBeTruthy();
+    const s = screen.getByRole('menuitem', { name: 'Snooze' });
+    expect(s.getAttribute('aria-disabled')).toBe('true');
+    expect(describedText(s)).toBe('You stopped this series');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
+    expect(onSnooze).not.toHaveBeenCalled();
+    signOut();
+  });
+
+  it('a tile: S snoozes, closes the Remote and the tile leaves', async () => {
+    const signOut = signedIn();
+    const onLeave = vi.fn();
+    const onSnooze = vi.fn();
+    render(
+      <RemoteMarkingProvider value={fake({ keep: 'S03E04', onSnooze })}>
+        <TileRemote
+          episodes={BEAR}
+          historyHref="/136315/the-bear?season=3&history"
+          onLeave={onLeave}
+          seriesId={136315}
+          seriesName="The Bear"
+        />
+      </RemoteMarkingProvider>,
+    );
+    await userEvent.click(trigger());
+    await flush();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
+    expect(onSnooze).toHaveBeenCalledWith(true);
+    expect(onLeave).toHaveBeenCalledOnce();
+    await closed();
+    signOut();
+  });
+
+  it('a Snoozed shelf tile: Back to watching closes the Remote and the tile leaves', async () => {
+    const signOut = signedIn();
+    const onLeave = vi.fn();
+    const onSnooze = vi.fn();
+    render(
+      <RemoteMarkingProvider
+        value={fake({
+          keep: 'S03E04',
+          onSnooze,
+          snoozedUntil: Date.UTC(2027, 2, 4),
+        })}
+      >
+        <TileRemote
+          episodes={BEAR}
+          historyHref="/136315/the-bear?season=3&history"
+          onLeave={onLeave}
+          seriesId={136315}
+          seriesName="The Bear"
+        />
+      </RemoteMarkingProvider>,
+    );
+    await userEvent.click(trigger());
+    await flush();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
+    expect(onSnooze).toHaveBeenCalledWith(false);
+    expect(onLeave).toHaveBeenCalledOnce();
+    await closed();
+    signOut();
+  });
+
+  it('only the key pressed says Saving… while the write is on its way', async () => {
+    const signOut = signedIn();
+    renderShow(fake({ delayMs: () => 50, keep: 'S03E04' }));
+    await userEvent.click(trigger());
+    await flush();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
+    const s = await screen.findByRole('menuitem', { name: 'Back to watching' });
+    expect(describedText(s)).toBe('Saving…');
+    expect(s.getAttribute('aria-busy')).toBe('true');
+    const q = screen.getByRole('menuitem', { name: 'Stopped watching' });
+    expect(describedText(q)).toBe('Keeps your place at S03E04');
+    expect(q.getAttribute('aria-busy')).toBeNull();
+    await waitFor(() => expect(describedText(s)).toMatch(/^Back /));
+    signOut();
+  });
+
+  it('S is off with its reason before anything is watched', async () => {
+    const signOut = signedIn();
+    const onSnooze = vi.fn();
+    renderShow(fake({ keep: null, onSnooze }));
+    await userEvent.click(trigger());
+    await flush();
+    const s = screen.getByRole('menuitem', { name: 'Snooze' });
+    expect(s.getAttribute('aria-disabled')).toBe('true');
+    expect(describedText(s)).toBe('Nothing watched yet');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
+    expect(onSnooze).not.toHaveBeenCalled();
     signOut();
   });
 });

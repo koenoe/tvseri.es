@@ -343,10 +343,15 @@ const seedAlexLike = (viewer: Viewer, bear: StubShow): UserState => {
   return state;
 };
 
+/** The episodes of The Long Run kit has left: S07E07 to S07E90 */
+const KIT_LONG_RUN_LEFT = { from: 7, season: 7, to: 90 } as const;
+
 /**
- * kit is catching up on The Long Run: seasons 1 to 6 and S07E01 to E06
- * seen, so its overview's Catching up row starts at S07E07
- * (`user-profile/states.ts` reads what's left from this state).
+ * kit is catching up on The Long Run with a real account's shape, 84
+ * episodes waiting in one long season: everything else seen (an imported
+ * history), so its overview's Catching up row starts at S07E07 and counts
+ * what the API's rule counts (`user-profile/states.ts` reads what's left
+ * from this state).
  */
 const seedKitLongRun = (state: UserState): void => {
   const long = findShow(SHOW_IDS.long);
@@ -360,7 +365,9 @@ const seedKitLongRun = (state: UserState): void => {
     long.episodes
       .filter(
         (episode) =>
-          episode.season < 7 || (episode.season === 7 && episode.number <= 6),
+          episode.season !== KIT_LONG_RUN_LEFT.season ||
+          episode.number < KIT_LONG_RUN_LEFT.from ||
+          episode.number > KIT_LONG_RUN_LEFT.to,
       )
       .map((episode) => ({
         at: '2025-01-04T20:00:00.000Z',

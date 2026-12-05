@@ -1,8 +1,9 @@
 import { CATCHING_UP_MIN } from '@tvseri.es/constants';
 import type { CatchingUpItem, Overview } from '@tvseri.es/schemas';
 
-import { SHOW_IDS } from '../show/catalog.ts';
+import { airedEpisodes, findShow, SHOW_IDS } from '../show/catalog.ts';
 import {
+  episodeCode,
   episodeKey,
   seriesWatched,
   userState,
@@ -123,30 +124,23 @@ export const raeOverview = (): Overview => {
   };
 };
 
-/** "S07E07": a code of The Long Run's 200-episode season */
-const longRunCode = (episode: number) =>
-  `S07E${String(episode).padStart(2, '0')}`;
-
-/** The run's window: S07E07 to S07E90, 84 waiting */
-const LONG_RUN_FROM = 7;
-const LONG_RUN_TO = 90;
 const LONG_RUN_MINUTES = 44;
 
 /**
  * kit's Catching up: The Long Run (the show stub's 900002, so its chips mark
- * through the marking routes) with a real account's shape: 84 episodes
- * waiting in one long season, the API's eight codes sent. Read from kit's
- * marks in the show stub (seasons 1 to 6 and S07E01 to E06 seeded, the rest
- * as the test marks it), so a refresh after a mark or an Undo answers as
- * the API would. Only the window counts as waiting, to keep the shape.
+ * through the marking routes), 84 episodes waiting in one long season, the
+ * API's eight codes sent. Read from kit's marks in the show stub by the
+ * API's rule (every aired episode without a mark waits), so a refresh after
+ * a mark or an Undo answers as the API would and the marking store, which
+ * counts by the same rule, agrees with it.
  */
 const kitCatchingUp = (): CatchingUpItem[] => {
   const state = userState(VIEWERS.kit.id);
+  const long = findShow(SHOW_IDS.long);
   const watched = state ? seriesWatched(state, SHOW_IDS.long) : new Map();
-  const open = Array.from(
-    { length: LONG_RUN_TO - LONG_RUN_FROM + 1 },
-    (_, index) => LONG_RUN_FROM + index,
-  ).filter((episode) => !watched.has(episodeKey(7, episode)));
+  const open = (long ? airedEpisodes(long) : []).filter(
+    (episode) => !watched.has(episodeKey(episode.season, episode.number)),
+  );
   if (open.length < CATCHING_UP_MIN) {
     return [];
   }
@@ -154,8 +148,10 @@ const kitCatchingUp = (): CatchingUpItem[] => {
   return [
     {
       episodeRuntimes: sent.map(() => LONG_RUN_MINUTES),
-      episodes: sent.map(longRunCode),
-      nextUp: longRunCode(sent[0] ?? LONG_RUN_FROM),
+      episodes: sent.map((episode) =>
+        episodeCode(episode.season, episode.number),
+      ),
+      nextUp: open[0] ? episodeCode(open[0].season, open[0].number) : '',
       posterImage: img('ds_wire_p.jpg'),
       runtime: LONG_RUN_MINUTES,
       runtimeMinutes: open.length * LONG_RUN_MINUTES,

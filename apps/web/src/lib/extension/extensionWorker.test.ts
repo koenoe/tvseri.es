@@ -630,13 +630,14 @@ describe('a Disney+ link, renewed in the site’s own tab', () => {
 
   // No renewal needed: the site's own has long enough left for a sync
   it('hands over the site’s own token while it has half an hour left, renewing nothing', async () => {
-    openedSite = withStoredToken(2 * 3600);
+    const stored = withStoredToken(2 * 3600);
+    openedSite = stored;
     await fromPopup(LINK);
     expect(callTo(RENEWAL)).toBeUndefined();
+    // the very token stored: rebuilt from the clock, a second turning over
+    // between the two reads made it another one
     expect(sent().storage).toEqual({
-      accessToken: token(1, {
-        exp: Math.floor(Date.now() / 1000) + 2 * 3600,
-      }),
+      accessToken: stored[`__bam_sdk_access--${CLIENT}_prod`].context.token,
       country: 'NL',
       kids: false,
       profileId: 'mine',

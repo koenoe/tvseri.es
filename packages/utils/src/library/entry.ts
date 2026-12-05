@@ -48,9 +48,8 @@ const isWatching = (entry: LibraryEntry) =>
   entry.snoozedAt === null;
 
 /**
- * Whether the show sits on the shelf, for owner and visitors alike.
- * Watching leaves stopped and snoozed shows out; Snoozed holds only shows
- * still in progress.
+ * For owner and visitors alike: Watching leaves stopped and snoozed shows out;
+ * Snoozed holds only shows still in progress.
  */
 export const isOnShelf = (
   entry: LibraryEntry,
@@ -110,7 +109,6 @@ export const shelfDate = (entry: LibraryEntry, shelf: LibraryShelf): number => {
   }
 };
 
-/** Which shelves a show sits on, as the tiles draw it */
 export const shelvesOf = (entry: LibraryEntry): LibraryOn => ({
   favourite: entry.favouriteAt !== null,
   finished: entry.finishedAt !== null,
@@ -135,7 +133,7 @@ export const circleStateOf = (on: LibraryOn): SeriesCircleState | null => {
   );
 };
 
-/** Every shelf's count. All counts each show once */
+/** All counts each show once. */
 export const shelfCounts = (
   entries: ReadonlyArray<LibraryEntry>,
 ): LibraryCounts => {

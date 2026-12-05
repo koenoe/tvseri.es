@@ -28,7 +28,6 @@ export class LibraryQueryError extends Error {
 
 export type ShelfQuery = Readonly<{
   shelf: LibraryShelf;
-  /** One of the shelf's sorts (`LIBRARY_SORTS`) */
   sort: LibrarySort;
   /** The viewer is the library's owner (no visitor filters) */
   owner: boolean;

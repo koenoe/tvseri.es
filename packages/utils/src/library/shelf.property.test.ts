@@ -95,7 +95,6 @@ const expectedIds = (
 
 const ids = (items: ReadonlyArray<LibraryEntry>) => items.map(({ id }) => id);
 
-/** Follows nextCursor from the first page to the end */
 const walkForward = (
   entries: ReadonlyArray<LibraryEntry>,
   query: ShelfQuery,

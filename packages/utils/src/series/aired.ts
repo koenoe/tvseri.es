@@ -45,7 +45,6 @@ type SeasonEnd = Readonly<{
   laterNext?: boolean;
   /** The previous regular season's episode count (`previousSeasonCount`) */
   previousCount?: number;
-  /** Every listed episode of the season has an air date */
   allDated?: boolean;
 }>;
 

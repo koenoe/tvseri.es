@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { allOutOf, hasAiredAt, previousSeasonCount } from './aired';
 
-/** All out by the one rule, whenever since */
 const isAllOut = (...args: Parameters<typeof allOutOf>) =>
   allOutOf(...args) !== null;
 
@@ -34,7 +33,6 @@ describe('hasAiredAt: an episode counts as aired from the start of its UTC air d
 
 describe('allOutOf: every counted episode out, none of the season still to come, and a sign it ended', () => {
   const now = Date.parse('2026-11-20T12:00:00Z');
-  /** S2: 8 episodes from Oct 2, its last (E08) aired Nov 20, a finale */
   const finale = {
     airDate: '2026-11-20',
     episodeNumber: 8,

@@ -39,8 +39,8 @@ export const rotationIndex = (
   return (((day * step + (seed >>> 8)) % count) + count) % count;
 };
 
-// Home's moments rotate by day too. They live here, with no imports, so the
-// e2e stub API (plain Node) runs the same pick as the API.
+// Home's moments live here, with no imports, so the e2e stub API (plain Node)
+// runs the same pick as the API.
 
 /** The moments Home draws after Hidden gems, in the rotation's order (the API builds them, the web's placeholders follow them) */
 export const FEATURE_KINDS = [
@@ -61,12 +61,10 @@ export const TOY_KINDS = [
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /**
- * Home's moment rotation: each slot walks its list in order, one step a
- * day, and signed in "If you liked X" takes the toy's slot every other day.
- * Day 0 is a fixed date, Mon 9 Nov 2026 (Binge calculator +
- * What's on; Tue 10 = Season in stills + Where are they set? and If you
- * liked X; Wed 11 = From the archive + Connected by). A running day count,
- * not the day of the year, so no kind repeats across New Year.
+ * Home's moments: each slot walks its list one step a day; signed in, "If you
+ * liked X" takes the toy's slot every other day. Day 0 is Mon 9 Nov 2026 (Binge
+ * calculator + What's on). A running day count, not the day of the year, so no
+ * kind repeats across New Year.
  */
 const MOMENTS_DAY_ZERO = Date.UTC(2026, 10, 9);
 

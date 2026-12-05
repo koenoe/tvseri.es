@@ -4,11 +4,10 @@ type Ranked = Readonly<{
 }>;
 
 /**
- * Home's "New this week": rank order, with the lead first. The lead is drawn
- * wide on its backdrop, so it is the highest-ranked item that has one; the
- * rest keep their rank order behind it. Without any backdrop there is no
- * lead and the order is the rank's. The API orders its answer this way and
- * the web again after leaving out the shows its neighbours already draw.
+ * Home's "New this week": rank order, led by the highest-ranked item with a
+ * backdrop (the lead is drawn wide on it); with none, no lead. The API orders
+ * its answer this way, and the web again after leaving out the shows its
+ * neighbours already draw.
  */
 export const leadFirst = <T extends Ranked>(
   items: ReadonlyArray<T>,

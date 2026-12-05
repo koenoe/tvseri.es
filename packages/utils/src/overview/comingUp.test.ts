@@ -89,5 +89,3 @@ describe('waitingForLater', () => {
     ).toEqual([4]);
   });
 });
-
-// Naruto Shippuden: TMDB numbers on across seasons (S2 = E9…E16 here)

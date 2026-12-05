@@ -2,13 +2,11 @@ const IPV4 =
   /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 const HEXTET = /^[0-9a-f]{1,4}$/;
 
-/** The four bytes of an IPv4 address as two hextets */
 const ipv4Hextets = (address: string): number[] => {
   const [a = 0, b = 0, c = 0, d = 0] = address.split('.').map(Number);
   return [(a << 8) | b, (c << 8) | d];
 };
 
-/** The eight hextets of an IPv6 address, or undefined when it isn't one */
 const ipv6Hextets = (address: string): number[] | undefined => {
   const halves = address.split('::');
   if (halves.length > 2) {

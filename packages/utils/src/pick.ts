@@ -1,6 +1,6 @@
 /**
- * A copy of `object` with only `keys`. Keys whose value is undefined are left
- * out, so the copy serialises to the same JSON (and less RSC payload).
+ * Leaves out keys whose value is undefined, so the copy serialises to the same
+ * JSON (and less RSC payload).
  */
 const pick = <T extends object, const K extends keyof T>(
   object: T,

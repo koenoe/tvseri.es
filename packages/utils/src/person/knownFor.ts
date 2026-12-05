@@ -42,7 +42,6 @@ type Ranked = Readonly<{
   popularity: number;
 }>;
 
-/** The most reach first, then the bigger part, the more popular, the lower id (stable) */
 const byReach = (a: Ranked, b: Ranked) =>
   b.reach - a.reach ||
   b.episodes - a.episodes ||

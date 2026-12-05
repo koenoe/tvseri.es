@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { addDaysUtc, DAY_MS, startOfDayUtc, todayUtc } from '../time/utc';
 import { allOutOf, hasAiredAt } from './aired';
 
-/** All out by the one rule, whenever since */
 const isAllOut = (...args: Parameters<typeof allOutOf>) =>
   allOutOf(...args) !== null;
 

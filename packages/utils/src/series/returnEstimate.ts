@@ -140,10 +140,6 @@ const STEP_UP: Readonly<Record<ReturnConfidence, ReturnConfidence>> = {
   medium: 'high',
 };
 
-/**
- * How sure the gaps make it: High with three or more gaps within 3 months
- * of each other; Medium with gaps within 9, or one gap of 14 or less
- */
 const confidenceOf = (gaps: ReadonlyArray<number>): ReturnConfidence => {
   const spread = Math.max(...gaps) - Math.min(...gaps);
   if (gaps.length >= 3 && spread <= 3) return 'high';

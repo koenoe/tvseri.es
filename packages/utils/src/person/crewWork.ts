@@ -4,7 +4,6 @@ import { plural } from '../text/count';
 import { sentenceCase } from '../text/sentenceCase';
 import { upperFirst } from '../text/upperFirst';
 
-/** "Director, executive producer": one sentence */
 const crewLine = (jobs: ReadonlyArray<string>) => sentenceCase(jobs.join(', '));
 
 const VERBS: ReadonlyArray<readonly [RegExp, string, boolean]> = [

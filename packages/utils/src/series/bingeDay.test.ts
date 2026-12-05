@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { addDaysUtc } from '../time/utc';
 import { bingeDayOf } from './bingeDay';
 
-/** A season of `count` episodes, one every `every` days from Oct 16, 2026 */
 const weekly = (count: number, every = 7) =>
   Array.from({ length: count }, (_, index) => ({
     airDate: addDaysUtc('2026-10-16', index * every),

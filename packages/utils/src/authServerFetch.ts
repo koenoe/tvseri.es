@@ -1,13 +1,12 @@
 /**
- * The fetch an OpenAuth client (`createClient({ fetch })`) uses. The client
- * turns every non-2xx token answer into "invalid refresh token", so anything
- * but a real verdict would sign the user out. This fetch throws instead
- * (callers treat a throw as "no verdict" and keep the session) for server
- * errors, rate limiting, timeouts, and any 4xx from the token endpoint that
- * is not an OAuth `invalid_grant` (RFC 6749 §5.2: the grant or refresh token
- * is invalid, expired, revoked or already used), e.g. a CDN or firewall page
- * or a misconfigured client. Only `invalid_grant` reaches the client as a
- * refusal. Every call gives up after `timeoutMs`.
+ * For an OpenAuth client (`createClient({ fetch })`), which turns every non-2xx
+ * token answer into "invalid refresh token": anything but a real verdict would
+ * sign the user out. So this throws (callers treat a throw as "no verdict" and
+ * keep the session) on server errors, rate limiting, timeouts and any
+ * token-endpoint 4xx but an OAuth `invalid_grant` (RFC 6749 §5.2: the grant or
+ * refresh token is invalid, expired, revoked or already used), e.g. a CDN or
+ * firewall page or a misconfigured client. Every call gives up after
+ * `timeoutMs`.
  */
 export const createAuthServerFetch =
   (timeoutMs: number) =>

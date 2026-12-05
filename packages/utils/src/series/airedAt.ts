@@ -60,7 +60,6 @@ export const airedBySeason = (
 
   const bySeason: Record<number, number> = {};
   for (const season of input.seasons) {
-    // How many of the season's episodes run up to this one, inclusive
     const placeOf = (episode: Episode) =>
       episode.episodeNumber - firstEpisodeOf(season) + 1;
     let aired = 0;
@@ -120,10 +119,6 @@ export const airedEpisodesAt = (
   return { bySeason, total };
 };
 
-/**
- * A show's seasons that are all out at `now` (`allOutOf`, the one rule),
- * each with since when
- */
 export const allOutSeasonsAt = (
   facts: Pick<
     SeriesFacts,
@@ -151,11 +146,6 @@ export const allOutSeasonsAt = (
   );
 };
 
-/**
- * The viewer's progress in a show at `now` (`showProgress`, the shared rule),
- * from the facts' aired counts (`airedEpisodesAt`) and their watched and
- * skipped episode codes.
- */
 export const progressAt = (
   facts: Parameters<typeof airedEpisodesAt>[0],
   marks: Readonly<{
@@ -200,7 +190,6 @@ const countableAt = (
   });
 };
 
-/** Aired seasons and a listed renewal (`seasonsOutlook`) at `now` */
 export const seasonsOutlookAt = (
   facts: Parameters<typeof airedEpisodesAt>[0],
   now: number,
@@ -227,7 +216,6 @@ export const listedSeasonsAt = <
   }));
 };
 
-/** The facts' seasons that count at `now` (`countedSeasons`) */
 export const countedSeasonsAt = <
   T extends Parameters<typeof airedEpisodesAt>[0],
 >(
@@ -242,7 +230,6 @@ export const countedSeasonsAt = <
   return facts.seasons.filter((season) => counted.has(season.seasonNumber));
 };
 
-/** How many seasons a show has, as every count has them (`countedSeasonsAt`) */
 export const seasonCountAt = (
   facts: Parameters<typeof airedEpisodesAt>[0],
   now: number,

@@ -1,10 +1,9 @@
 import { DAY_MS } from './utc';
 
 /**
- * Wall-clock time in an IANA time zone, for the days the API counts stats in
- * and the web's History diary and "when" lines. Pure and deterministic for a
- * given zone, so a server and a browser agree whatever their own zone is.
- * One cached formatter per zone.
+ * Wall-clock time in an IANA zone, for the API's stats days and the web's
+ * History diary and "when" lines. Deterministic per zone, so a server and a
+ * browser agree whatever their own zone is.
  */
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -53,7 +52,6 @@ type Recent = Readonly<{ ms: number; timeZone: string; parts: ZonedParts }>;
  */
 let recent: [Recent | null, Recent | null] = [null, null];
 
-/** The wall-clock date and time of an instant in a zone */
 export function zonedParts(ms: number, timeZone: string): ZonedParts {
   const [first, second] = recent;
   if (first?.ms === ms && first.timeZone === timeZone) {

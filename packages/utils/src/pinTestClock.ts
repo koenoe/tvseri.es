@@ -6,14 +6,12 @@
 export const TEST_CLOCK_START = Date.UTC(2028, 1, 29, 12);
 
 /**
- * Shifts `Date` so a test file starts at `TEST_CLOCK_START` instead of the
- * machine's day, and the clock keeps running from there, so waits and elapsed
- * times behave as they do on the real clock. A test that sets its own clock
- * (`vi.useFakeTimers`, `vi.setSystemTime`) overrides this as before.
- *
- * `TEST_CLOCK=<ISO instant>` starts at that instant instead (to reproduce a
- * failure on a given day), `TEST_CLOCK=real` leaves the real clock alone.
- * Called from a Vitest setup file: each test file gets its own `Date`.
+ * Starts each test file's `Date` at `TEST_CLOCK_START`, not the machine's day,
+ * and lets it run on, so waits and elapsed times behave as on the real clock. A
+ * test's own clock (`vi.useFakeTimers`, `vi.setSystemTime`) overrides it.
+ * `TEST_CLOCK=<ISO instant>` starts there instead (to reproduce a failure on a
+ * given day); `TEST_CLOCK=real` leaves the real clock alone. Called from a
+ * Vitest setup file: each test file gets its own `Date`.
  */
 export function pinTestClock(
   setting: string | undefined = process.env.TEST_CLOCK,

@@ -35,13 +35,11 @@ export type ShowInput = Readonly<{
   runtimes?: SeriesRuntimes;
 }>;
 
-/** One episode by its season and number */
 export type EpisodeRef = Readonly<{ season: number; episode: number }>;
 
 export const codeOf = (episode: EpisodeRef) =>
   episodeCode({ episodeNumber: episode.episode, seasonNumber: episode.season });
 
-/** What every block needs to know about one show, at one moment */
 export type ShowState = Readonly<{
   facts: SeriesFacts;
   /** Episode runtimes by season (index = episode − 1, 0 unknown); may be empty */

@@ -1,10 +1,9 @@
 import { plural } from '../text/count';
 
 /**
- * A time span in hours and minutes, the one way every page writes it (time
- * left, runtimes, totals): 58 → "58m", 120 → "2h", 190 → "3h 10m"; minutes
- * only when there are some (no "15h 0m"), no days. Rounded to
- * the minute, never negative.
+ * The one way every page writes a time span (time left, runtimes, totals): 58 →
+ * "58m", 120 → "2h", 190 → "3h 10m"; no "15h 0m", no days. Rounded to the
+ * minute, never negative.
  */
 export function formatDuration(minutes: number): string {
   const total = Math.max(0, Math.round(minutes));
@@ -31,7 +30,6 @@ export function formatDurationWords(minutes: number): string {
   return words.filter(Boolean).join(' ');
 }
 
-/** A runtime ("58m", "1h 55m", "4h"); null when there is none */
 export function formatRuntime(minutes: number | null | undefined) {
   return minutes && minutes > 0 ? formatDuration(minutes) : null;
 }

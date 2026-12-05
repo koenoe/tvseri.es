@@ -121,7 +121,6 @@ export const computeRealExperienceScore = (metrics: {
   return Math.round(weightedSum / totalWeight);
 };
 
-/** RES from aggregated stats' p75 values */
 export const computeRESFromStats = (stats: {
   CLS: { p75: number };
   FCP: { p75: number };

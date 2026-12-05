@@ -40,11 +40,10 @@ export const ownProcessFiles = (
 };
 
 /**
- * Vitest projects that run most test files in a vm pool: a fresh vm context
- * per file (its own globals and modules) inside a long-lived worker that
- * loads the runtime and jsdom once, instead of a new process per file. That
- * is several times faster. The process is still shared, so the files
- * `ownProcessFiles` picks keep the default pool, a process per file.
+ * Most files run in a vm pool: a fresh vm context per file inside a long-lived
+ * worker that loads the runtime and jsdom once, several times faster than a
+ * process per file. The process is still shared, so the files `ownProcessFiles`
+ * picks keep a process each.
  */
 export const vitestPools = (
   root: string,

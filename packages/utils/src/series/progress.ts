@@ -56,7 +56,6 @@ type SeasonMarks = Readonly<{
   skipped: ReadonlySet<string>;
 }>;
 
-/** One season's aired episodes, their counts and the open ones, in order */
 function readSeason(season: ProgressSeason, marks: SeasonMarks) {
   const aired: EpisodeRef[] = [];
   const open: EpisodeRef[] = [];

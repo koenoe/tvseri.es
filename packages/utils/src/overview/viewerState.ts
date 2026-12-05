@@ -33,7 +33,6 @@ export const viewerStateSeriesOf = (
   seasons: facts.seasons,
 });
 
-/** Up to date, with the next episode's date when there is one */
 const upToDate = (
   series: ViewerStateSeries | undefined,
   onWatchlist: boolean,
@@ -59,7 +58,6 @@ const caughtUp = (
     ? { onWatchlist, state: 'finished' }
     : upToDate(series, onWatchlist);
 
-/** What one show's state is worked out from */
 type ViewerStateInput = Readonly<{
   inProgress: boolean;
   /** In Up to date: the list says so, series or not */

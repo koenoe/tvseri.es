@@ -4,7 +4,6 @@
  */
 export type RuntimesBySeason = Readonly<Record<number, ReadonlyArray<number>>>;
 
-/** An episode by its numbers */
 export type EpisodeNumbers = Readonly<{ season: number; episode: number }>;
 
 const seasonMean = (minutes: ReadonlyArray<number> | undefined) => {
@@ -15,11 +14,10 @@ const seasonMean = (minutes: ReadonlyArray<number> | undefined) => {
 };
 
 /**
- * The minutes one episode takes, by the one rule every "time left" uses
- * (Home's In progress, the profile, the Library, the show page): its own
- * runtime; else the mean of its season's known runtimes (the show page's
- * fallback); else the series' average; null when none is known. A runtime
- * of 0 is "unknown", never a length: nothing is invented.
+ * The one rule every "time left" uses (Home's In progress, the profile, the
+ * Library, the show page): the episode's own runtime; else its season's mean
+ * known runtime; else the series' average; null when none is known. A runtime
+ * of 0 is "unknown", never a length.
  */
 export function episodeMinutes(
   runtimes: RuntimesBySeason | undefined,
@@ -36,9 +34,9 @@ export function episodeMinutes(
 }
 
 /**
- * The minutes these episodes take together: the sum of their real runtimes
- * (`episodeMinutes`), never one runtime × the count. 0 for no episodes; null
- * when any of them is unknown (say nothing rather than a wrong total).
+ * The sum of their real runtimes (`episodeMinutes`), never one runtime × the
+ * count. 0 for no episodes; null when any is unknown: say nothing rather than a
+ * wrong total.
  */
 export function minutesFor(
   episodes: ReadonlyArray<EpisodeNumbers>,

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { allOutOf, hasAiredAt } from './aired';
 
-/** All out by the one rule, whenever since */
 const isAllOut = (...args: Parameters<typeof allOutOf>) =>
   allOutOf(...args) !== null;
 
@@ -238,7 +237,6 @@ describe('the air-day rule (marking-22)', () => {
             airedCount: Math.min(airedCount, episodeCount),
             episodeCount,
             firstEpisodeNumber,
-            // its last episode aired the day before, marked the finale
             last: {
               airDate: new Date(now - DAY).toISOString().slice(0, 10),
               episodeNumber: last,

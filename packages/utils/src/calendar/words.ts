@@ -96,7 +96,6 @@ function monthOfCalendar(calendar: Unworded, month: string): CalendarMonth {
   };
 }
 
-/** Every month from `from` to `to` */
 function monthsOf(calendar: Unworded): ReadonlyArray<string> {
   const months = [monthOf(calendar.from)];
   for (
@@ -109,7 +108,6 @@ function monthsOf(calendar: Unworded): ReadonlyArray<string> {
   return months;
 }
 
-/** How many shows have no date yet, both groups */
 export const noDateCount = ({ listed, renewed }: Calendar['noDateYet']) =>
   listed.length + renewed.length;
 

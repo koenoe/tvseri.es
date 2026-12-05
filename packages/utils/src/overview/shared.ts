@@ -25,13 +25,11 @@ export const seasonUnwatched = (state: ShowState, season: number) =>
 export const seasonToWatch = (state: ShowState, season: number) =>
   seasonUnwatched(state, season).length;
 
-/** Minutes these episodes take: their own runtimes summed (`minutesFor`) */
 export const minutesOf = (
   state: ShowState,
   episodes: ReadonlyArray<EpisodeRef>,
 ) => minutesFor(episodes, state.runtimes, state.facts.episodeRuntime);
 
-/** One episode's minutes, null when unknown */
 export const minutesOfOne = (state: ShowState, episode: EpisodeRef) =>
   episodeMinutes(state.runtimes, episode, state.facts.episodeRuntime);
 
@@ -48,7 +46,6 @@ export const isWaiting = (state: Pick<ShowState, 'nextUp' | 'waiting'>) =>
 export const isSetAside = (state: ShowState) =>
   isStopped(state) || state.snoozed || isWaiting(state);
 
-/** Recency: the last watch, or the day a season waited for came out in full */
 const recencyOf = (state: ShowState) =>
   Math.max(state.lastWatchedAt ?? 0, state.waited?.until ?? 0);
 

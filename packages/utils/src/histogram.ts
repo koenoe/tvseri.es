@@ -3,7 +3,7 @@
  * several days stay accurate where averaging daily percentiles would not.
  */
 
-/** Sums histograms bin by bin; a shorter one counts as zeros at the end */
+/** A shorter histogram counts as zeros at the end. */
 export const mergeHistogramBins = (histograms: number[][]): number[] => {
   if (histograms.length === 0) return [];
 
@@ -20,7 +20,7 @@ export const mergeHistogramBins = (histograms: number[][]): number[] => {
   return merged;
 };
 
-/** The bin a value falls in; anything past the last edge is in the last bin */
+/** Anything past the last edge is in the last bin. */
 const findBinIndex = (value: number, edges: readonly number[]): number => {
   for (let i = 0; i < edges.length - 1; i++) {
     if (value < (edges[i + 1] ?? Infinity)) return i;
@@ -28,7 +28,6 @@ const findBinIndex = (value: number, edges: readonly number[]): number => {
   return edges.length - 2;
 };
 
-/** How many of `values` fall in each bin of `edges` */
 export const countIntoBins = (
   values: readonly number[],
   edges: readonly number[],

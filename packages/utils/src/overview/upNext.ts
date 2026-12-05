@@ -19,7 +19,6 @@ const bingeOf = (binge: NonNullable<ShowState['binge']>) => ({
   date: binge.date,
 });
 
-/** A show with an episode to watch next */
 type UpNextState = ShowState & Readonly<{ nextUp: EpisodeRef }>;
 
 /** The shows Up next lists, in its order (the runtimes play no part) */

@@ -1,9 +1,6 @@
 /**
- * Minimal promise concurrency limiter (p-limit style).
- *
- * Use it to bound fan-out to external services (TMDB, Lambda, DynamoDB)
- * so one request can't fire hundreds of parallel calls.
- *
+ * Use it to bound fan-out to external services (TMDB, Lambda, DynamoDB) so one
+ * request can't fire hundreds of parallel calls.
  * Never call a limited function from inside another task of the same limiter:
  * with every slot taken, the nested call would wait forever.
  */

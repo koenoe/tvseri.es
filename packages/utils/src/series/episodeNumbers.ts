@@ -10,13 +10,12 @@ type EpisodeAt = Readonly<{ seasonNumber: number; episodeNumber: number }>;
 const COUNT_LAG = 3;
 
 /**
- * The first episode number of each regular season. Most shows start every
- * season at 1, but TMDB numbers some (Naruto Shippuden, One Piece) on across
- * seasons: S2 runs E33…E53. TMDB's details call has no episode numbers per
- * season, so that numbering is read from its last/next episode lying well past
- * its season's count, and each season then starts after the ones before it.
- * When the episodes TMDB names don't fit those ranges, every season starts
- * at 1 again.
+ * Each regular season's first episode number: TMDB numbers some shows (Naruto
+ * Shippuden, One Piece) on across seasons (S2 runs E33…E53). Its details call
+ * has no episode numbers per season, so that numbering is read from its
+ * last/next episode lying well past its season's count, each season then
+ * starting after the ones before. When the episodes TMDB names don't fit those
+ * ranges, every season starts at 1.
  */
 export const firstEpisodeNumbers = (
   seasons: ReadonlyArray<CountedSeason>,
@@ -72,7 +71,6 @@ export const firstEpisodeOf = (
   season: Readonly<{ firstEpisodeNumber?: number }>,
 ): number => season.firstEpisodeNumber ?? 1;
 
-/** The first `count` episode numbers of a season, in order */
 export const episodeNumbersOf = (
   season: Readonly<{ firstEpisodeNumber?: number }>,
   count: number,

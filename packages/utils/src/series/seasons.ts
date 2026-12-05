@@ -30,7 +30,6 @@ export type SeasonsOutlook = Readonly<{
   renewedSeason: number | null;
 }>;
 
-/** The lowest listed season above `after`, or null when none is listed */
 export const firstSeasonAfter = (
   seasonNumbers: ReadonlyArray<number>,
   after: number,

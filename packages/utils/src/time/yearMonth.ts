@@ -20,7 +20,6 @@ export const calendarMonthOf = (index: MonthIndex) => (index % 12) + 1;
 export const toYearMonth = (index: MonthIndex): YearMonth =>
   `${yearOf(index)}-${String(calendarMonthOf(index)).padStart(2, '0')}`;
 
-/** The month a time falls in */
 export const monthIndexAt = (time: number): MonthIndex => {
   const date = new Date(time);
   return date.getUTCFullYear() * 12 + date.getUTCMonth();

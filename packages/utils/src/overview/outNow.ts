@@ -13,10 +13,8 @@ import {
 } from './shared';
 import { codeOf, type ShowState } from './showState';
 
-/** How long an aired episode or season is Out now */
 const OUT_NOW_DAYS = 14;
 
-/** Out now: the latest episode aired within the last 14 days */
 const isOutNow = (latest: NonNullable<ShowState['latest']>, now: number) =>
   now - Date.parse(latest.airDate) <= OUT_NOW_DAYS * DAY_MS;
 

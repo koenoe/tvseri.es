@@ -6,10 +6,12 @@ import type {
   WatchedItem,
 } from '@tvseri.es/schemas';
 
+import { listStateOf, type ShowProgress, showProgress } from '@tvseri.es/utils';
+
 import {
-  airedEpisodes,
   allShows,
   DISNEY_PROVIDER,
+  episodesOf,
   findShow,
   img,
   imgPath,
@@ -17,6 +19,8 @@ import {
   SHOW_IDS,
   type StubEpisode,
   type StubShow,
+  seasonNumbers,
+  TODAY,
 } from './catalog.ts';
 
 /**
@@ -216,30 +220,36 @@ const toListItem = (
   title: show.title,
 });
 
+/**
+ * The viewer's progress in a show by the API's shared rule (`showProgress`):
+ * each season's aired count as the stub's series answer gives it
+ * (`toSeason`), and the viewer's watched and skipped codes
+ */
+export const progressIn = (state: UserState, show: StubShow): ShowProgress =>
+  showProgress({
+    seasons: seasonNumbers(show).map((seasonNumber) => ({
+      airedCount: episodesOf(show, seasonNumber).filter(
+        (episode) => episode.airDate <= TODAY,
+      ).length,
+      seasonNumber,
+    })),
+    skipped: seriesPrefs(state, show.id).skipped,
+    watched: [...(state.watched.get(show.id)?.values() ?? [])].map((item) =>
+      episodeCode(item.seasonNumber, item.episodeNumber),
+    ),
+  });
+
 export const libraryIds = (state: UserState): LibraryIds => {
   const watched = new Set<number>(state.extraWatched);
   const inProgress = new Set<number>();
   for (const show of allShows()) {
-    // Regular episodes only, as the API's list sync counts them
-    const items = [...(state.watched.get(show.id)?.values() ?? [])].filter(
-      (item) => item.seasonNumber > 0,
-    );
-    if (items.length === 0) {
-      continue;
+    // The API's list rule (`listStateOf`): skips count as done
+    const list = listStateOf(progressIn(state, show));
+    if (list === 'watched') {
+      watched.add(show.id);
+    } else if (list === 'in_progress') {
+      inProgress.add(show.id);
     }
-    // The API's rule: a skip of an aired, unwatched episode counts as done
-    const watchedCodes = new Set(
-      items.map((item) => episodeCode(item.seasonNumber, item.episodeNumber)),
-    );
-    const skipped = new Set(seriesPrefs(state, show.id).skipped);
-    const aired = airedEpisodes(show);
-    const doneSkips = aired.filter((episode) => {
-      const code = episodeCode(episode.season, episode.number);
-      return skipped.has(code) && !watchedCodes.has(code);
-    }).length;
-    (items.length + doneSkips >= aired.length ? watched : inProgress).add(
-      show.id,
-    );
   }
   const sorted = (ids: Iterable<number>) => [...ids].sort((a, b) => a - b);
   return {

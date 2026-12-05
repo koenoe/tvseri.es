@@ -4,11 +4,9 @@
  * id, keyed by the id as a string, shaped by `SeriesViewerState`.
  *
  * - The show rig's viewers (`alex`, `nina`…; `signInAs`): from the viewer's
- *   copy of the stub, by the API's rules: nothing watched is new (or the
- *   watchlist); an aired regular episode still open is watching, with the
- *   first open one and its season's count; everything aired done is up to
- *   date while the show is still coming (the next episode's date when there
- *   is one), else finished. Shows the stub can't mark are new or the
+ *   copy of the stub, by the API's own rules: its lists (`listStateOf`, as
+ *   `libraryIds`), a started show's watchlist entry parked, and the state
+ *   (`seriesViewerState`). Shows the stub can't mark are new or the
  *   watchlist, from the lists.
  * - Home's invented member (`--auth home`): every state on the spotlight,
  *   from the member's library (`fixtures/home/library.ts`) and the facts
@@ -22,6 +20,7 @@ import {
   SeriesStatesQuerySchema,
   type SeriesViewerState,
 } from '@tvseri.es/schemas';
+import { isOver, listStateOf, seriesViewerState } from '@tvseri.es/utils';
 import * as v from 'valibot';
 
 import { TRENDING } from '../../fixtures/home/core.ts';
@@ -29,68 +28,47 @@ import { MEMBER_LIBRARY } from '../../fixtures/home/library.ts';
 import { viewerFromAuthorization } from '../../fixtures/home/viewer.ts';
 import type { StubRoute } from '../types.ts';
 import {
-  airedEpisodes,
   catalogueShow,
+  episodesOf,
   findShow,
+  lastAndNext,
   type StubShow,
+  seasonNumbers,
 } from './show/catalog.ts';
 import { fail, isResponse, ok, requireViewer } from './show/http.ts';
 import { profileStubShow } from './show/profile-shows.ts';
-import {
-  episodeCode,
-  seriesPrefs,
-  seriesWatched,
-  type UserState,
-  userState,
-} from './show/store.ts';
+import { progressIn, type UserState, userState } from './show/store.ts';
 
 const markable = (id: number): StubShow | undefined =>
   findShow(id) ?? catalogueShow(id) ?? profileStubShow(id);
 
 function stateOf(state: UserState, id: number): SeriesViewerState {
-  const onWatchlist = state.watchlist.has(id);
+  const listed = state.watchlist.has(id);
   const show = markable(id);
-  const watched = show
-    ? [...seriesWatched(state, id).values()].filter(
-        (item) => item.seasonNumber > 0,
-      )
-    : [];
-  if (!show || watched.length === 0) {
-    return { onWatchlist, state: onWatchlist ? 'watchlist' : 'new' };
+  if (!show) {
+    return { onWatchlist: listed, state: listed ? 'watchlist' : 'new' };
   }
-  const done = new Set([
-    ...watched.map((item) =>
-      episodeCode(item.seasonNumber, item.episodeNumber),
-    ),
-    ...seriesPrefs(state, id).skipped,
-  ]);
-  const next = airedEpisodes(show).find(
-    (episode) => !done.has(episodeCode(episode.season, episode.number)),
-  );
-  if (next) {
-    return {
-      next: { episodeNumber: next.number, seasonNumber: next.season },
-      onWatchlist,
-      seasonTotal: show.episodes.filter((item) => item.season === next.season)
-        .length,
-      seasonWatched: watched.filter((item) => item.seasonNumber === next.season)
-        .length,
-      state: 'watching',
-    };
-  }
-  if (show.status === 'Ended' || show.status === 'Canceled') {
-    return { onWatchlist, state: 'finished' };
-  }
-  const coming = show.episodes.find(
-    (episode) =>
-      episode.season > 0 &&
-      !done.has(episodeCode(episode.season, episode.number)),
-  );
-  return {
-    ...(coming?.airDate && { nextAirDate: coming.airDate }),
-    onWatchlist,
-    state: 'up-to-date',
-  };
+  const progress = progressIn(state, show);
+  const list = listStateOf(progress);
+  const { next } = lastAndNext(show);
+  return seriesViewerState({
+    finished: list === 'watched',
+    inProgress: list === 'in_progress',
+    // the API parks a started show's watchlist entry, and no read counts it
+    onWatchlist: listed && !progress.started,
+    series: {
+      nextAirDate: next?.airDate,
+      over: isOver({ nextEpisodeToAir: next, status: show.status }),
+      progress: () => progress,
+      seasons: seasonNumbers(show).map((seasonNumber) => ({
+        episodeCount: episodesOf(show, seasonNumber).length,
+        seasonNumber,
+      })),
+    },
+    // the stub keeps no Up to date list: caught up is Finished's, and the
+    // rule says which by `over`
+    upToDate: false,
+  });
 }
 
 const trendingId = (title: string) =>

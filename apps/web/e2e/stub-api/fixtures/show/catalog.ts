@@ -383,7 +383,7 @@ const byAirDate = (a: StubEpisode, b: StubEpisode) =>
  * Last and next episode to air, by air date, relative to `TODAY`: the last
  * of the regular seasons, the next of any (a special too, as TMDB does).
  */
-const lastAndNext = (show: StubShow) => {
+export const lastAndNext = (show: StubShow) => {
   const aired = show.episodes.filter(
     (episode) => episode.season > 0 && episode.airDate <= TODAY,
   );

@@ -120,7 +120,7 @@ export default function TimelineRowView({
   const className = cn(
     'flex flex-col gap-0.5 py-[7px]',
     'md:grid md:h-[30px] md:grid-cols-[170px_minmax(0,1fr)_56px] md:items-center md:gap-x-4 md:gap-y-[5px] md:rounded-8 md:px-2.5 md:py-0',
-    'transition-[opacity,background-color] duration-150 ease-out md:group-hover/tl:opacity-32 md:hover:bg-white/5 md:hover:opacity-100',
+    'transition-[opacity,background-color] duration-150 ease-out md:group-hover/tl:opacity-(--row-fade) md:hover:bg-white/5 md:hover:opacity-100',
     phoneHidden && 'max-md:hidden',
   );
   return (

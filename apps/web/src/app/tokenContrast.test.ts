@@ -8,10 +8,19 @@ import { describe, expect, it } from 'vitest';
  * The accent tokens in `globals.css` against the fixed grounds they are drawn
  * on. WCAG AA: 4.5:1 for small text, 3:1 for large text and marks. The
  * artwork grounds (a series page, Home's spotlight) vary and are held to
- * white/60 only, by the API's `groundColor`.
+ * white/60 only, by the API's `groundColor`: on the brightest of them light
+ * pink falls under AA, accepted for now (see `--color-pink-light`).
  */
 
 const CSS = readFileSync(path.join(import.meta.dirname, 'globals.css'), 'utf8');
+
+const CAREER_CSS = readFileSync(
+  path.join(
+    import.meta.dirname,
+    '(site)/person/[id]/[[...slug]]/_components/career/career.module.css',
+  ),
+  'utf8',
+);
 
 const token = (name: string): Rgb => {
   const value = CSS.match(
@@ -72,5 +81,33 @@ describe('pink', () => {
   // plain pink ever read on the ground, that rule can go
   it('plain pink is under AA for small text on the page ground', () => {
     expect(contrastRatio(PINK, GROUND)).toBeLessThan(AA_TEXT);
+  });
+});
+
+describe("a chart's faded rows (Career, Stats' Year in shows)", () => {
+  const fade = Number(CSS.match(/--row-fade:\s*([\d.]+);/)?.[1]);
+
+  // the rows beside a hot one fade as a group: each text's alpha times the
+  // fade, on the lane both charts sit on
+  it.each([
+    ['white/60', 0.6],
+    ['white/80', 0.8],
+  ] as const)('keep %s at 4.5:1 on the lane', (_, alpha) => {
+    expect(fade).toBeGreaterThan(0);
+    expect(
+      contrastRatio(over(WHITE, alpha * fade, LANE), LANE),
+    ).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  // faded, the light pink is under AA, so Career turns it white/60
+  it("turn Career's pink white/60 while faded", () => {
+    expect(
+      contrastRatio(over(token('pink-light'), fade, LANE), LANE),
+    ).toBeLessThan(AA_TEXT);
+    const fadedPink = CAREER_CSS.match(
+      /\.row:not\([^)]*\)\s*\.pink\s*\{\s*color:\s*rgb\(255 255 255 \/ 0\.6\);/g,
+    );
+    // keyboard or tap, and hover
+    expect(fadedPink).toHaveLength(2);
   });
 });

@@ -62,12 +62,17 @@ const SUB = 'text-caption text-white/60 tabular-nums lg:hidden';
 
 const AXIS_COLUMNS = cn(COLUMNS, 'h-6');
 const NAME_LABEL = cn(styles.name, LABEL);
-const WHEN_SUB = cn(SUB, 'text-pink-light');
+const WHEN_SUB = cn(SUB, styles.pink, 'text-pink-light');
 const UPCOMING_BAR = cn(
   'absolute bg-linear-to-r from-pink to-pink/0',
   WEIGHT[2],
 );
-const UPCOMING_CAPTION = cn(CAPTION, styles.capOn, 'text-pink-light');
+const UPCOMING_CAPTION = cn(
+  CAPTION,
+  styles.capOn,
+  styles.pink,
+  'text-pink-light',
+);
 const GUEST_ROW_CLASS = cn(ROW, GUEST_ROW);
 const SHORT_ALL_SERIES = cn(SECTION_LINK, 'cursor-pointer lg:hidden');
 const LONG_ALL_SERIES = cn(SECTION_LINK, 'cursor-pointer');

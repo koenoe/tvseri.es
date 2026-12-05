@@ -133,7 +133,10 @@
      on the ground, 3.70:1 on a card); this step keeps 4.5:1 on the fixed
      grounds and their tightest stacks, a premiere ticket's tinted stub on
      hover and the season panel's selected row (tokenContrast.test.ts).
-     Plain pink is for marks */
+     Plain pink is for marks. Accepted for now: on the brightest artwork
+     grounds `groundColor` allows (a series page, Home's spotlight; it holds
+     only white/60 to 4.5:1) light pink falls under AA, to about 3:1 on the
+     ground and 2.6:1 on a card */
   --color-pink-light: #ff52a9;
   /* destructive: Delete account's dot and its refusal line */
   --color-danger: #ff8f8f;
@@ -276,6 +279,11 @@
   --t-numeral-lh: 32px;
   --t-numeral-xl-size: 48px;
   --t-numeral-xl-lh: 60px;
+  /* how far a chart's other rows fade while one is hot (Career, Stats'
+     Year in shows): the least that keeps their white/60 at 4.5:1 on the lane
+     (4.56:1; 0.75 gives 4.47:1). Pink in a faded row turns white/60.
+     tokenContrast.test.ts holds it */
+  --row-fade: 0.76;
   /* a meta row's line height, shared with its skeleton bars */
   --meta-row-height: 20px;
   --main-background-color: #1c2223;

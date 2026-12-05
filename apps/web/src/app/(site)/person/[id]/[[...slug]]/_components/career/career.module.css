@@ -11,6 +11,11 @@
     background-color 0.2s;
 }
 
+/* an upcoming row's pink date and caption: white/60 while their row is faded */
+.pink {
+  transition: color 0.2s;
+}
+
 .cap {
   opacity: 0;
   transition: opacity 0.15s;
@@ -19,6 +24,12 @@
 
 .capOn {
   opacity: 1;
+}
+
+.cap.pink {
+  transition:
+    opacity 0.15s,
+    color 0.2s;
 }
 
 .wn {
@@ -43,7 +54,14 @@
 
 .grid:has(.row:focus-visible, .row[data-hot])
   :is(.row:not(:focus-visible, [data-hot]), .dim) {
-  opacity: 0.32;
+  opacity: var(--row-fade);
+}
+
+/* pink faded would fall under AA (3.85:1 at --row-fade) */
+.grid:has(.row:focus-visible, .row[data-hot])
+  .row:not(:focus-visible, [data-hot])
+  .pink {
+  color: rgb(255 255 255 / 0.6);
 }
 
 @media (hover: hover) {
@@ -60,7 +78,11 @@
   }
 
   .grid:has(.row:hover) :is(.row:not(:hover), .dim) {
-    opacity: 0.32;
+    opacity: var(--row-fade);
+  }
+
+  .grid:has(.row:hover) .row:not(:hover) .pink {
+    color: rgb(255 255 255 / 0.6);
   }
 }
 

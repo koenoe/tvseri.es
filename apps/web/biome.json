@@ -60,6 +60,10 @@
             ]
           }
         }
+      },
+      "suspicious": {
+        "noPlaywrightNetworkidle": "error",
+        "noPlaywrightWaitForTimeout": "error"
       }
     }
   },

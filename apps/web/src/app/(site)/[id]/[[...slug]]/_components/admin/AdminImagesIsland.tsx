@@ -8,6 +8,7 @@ import { useBackground } from '@/components/background/BackgroundProvider';
 import { createLoader } from '@/lib/lazy/createLoader';
 import whenIdle, { IDLE_PRELOAD } from '@/lib/lazy/whenIdle';
 import useShowQuery from '../../_lib/useShowQuery';
+import { draftTitleArt } from '../hero/HeroTitleDraft';
 import {
   closeTrayRequest,
   requestTray,
@@ -78,10 +79,18 @@ export default function AdminImagesIsland({ series }: Props) {
     }
   }, [linked, series.id]);
 
-  // The tray's code once the page is idle; the choices (for the Remote
-  // key's "nothing to choose") only once the admin options are opened or the
-  // tray is: a page view sends no request of its own
-  useEffect(() => whenIdle(() => tray.preload(), IDLE_PRELOAD), []);
+  // The tray's code and the hero title's for a pick once the page is idle;
+  // the choices (for the Remote key's "nothing to choose") only once the
+  // admin options are opened or the tray is: a page view sends no request of
+  // its own
+  useEffect(
+    () =>
+      whenIdle(() => {
+        tray.preload();
+        draftTitleArt.preload();
+      }, IDLE_PRELOAD),
+    [],
+  );
   const wanted = useAdminState((state) => state.wanted[series.id] === true);
   useEffect(() => {
     if (wanted || open) {

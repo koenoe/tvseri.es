@@ -1,7 +1,7 @@
 {
   "documents": {
-    "html /136315/the-bear as alex": 80096,
-    "html /136315/the-bear signed out": 77773,
+    "html /136315/the-bear as alex": 81402,
+    "html /136315/the-bear signed out": 79095,
     "html /discover as alex": 70459,
     "html /discover signed out": 70459,
     "html /genre/crime as alex": 40202,
@@ -13,8 +13,8 @@
     "html /u/alex signed out": 56284,
     "html /u/alex/library/watching as alex": 55581,
     "html /u/marathonwatcher-2026/history as marathonwatcher-2026": 65030,
-    "rsc /136315/the-bear as alex": 44589,
-    "rsc /136315/the-bear signed out": 43562,
+    "rsc /136315/the-bear as alex": 45886,
+    "rsc /136315/the-bear signed out": 44868,
     "rsc /dev/home?day=2026-11-15 as alex": 54113,
     "rsc /dev/home?day=2026-11-15 signed out": 46626,
     "rsc /discover as alex": 31638,
@@ -24,7 +24,7 @@
     "rsc /person/17419/bryan-cranston as alex": 53919,
     "rsc /person/17419/bryan-cranston signed out": 53383,
     "rsc /settings as alex": 20813,
-    "rsc /u/alex as alex": 53908,
+    "rsc /u/alex as alex": 54409,
     "rsc /u/alex signed out": 34850,
     "rsc /u/alex/library/watching as alex": 30845,
     "rsc /u/lena/stats/2026 signed out": 67558,
@@ -33,7 +33,7 @@
   "firstLoadJs": {
     "/": 398170,
     "/_not-found": 279251,
-    "/[id]/[[...slug]]": 408698,
+    "/[id]/[[...slug]]": 406349,
     "/country": 369193,
     "/country/[slug]": 369193,
     "/decade": 369193,

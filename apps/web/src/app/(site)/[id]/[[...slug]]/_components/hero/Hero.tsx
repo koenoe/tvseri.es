@@ -5,6 +5,7 @@ import { ActionButtonsSkeleton } from '../actions/ActionButtons';
 import ActionsHole from '../actions/ActionsHole';
 import YourCircleSlot from '../circle/YourCircleSlot';
 import FirstTrackingPrompt from '../first-tracking/FirstTrackingPrompt';
+import PromptCard from '../first-tracking/PromptCard';
 import ProgressFallback from '../progress/ProgressFallback';
 import ProgressHole from '../progress/ProgressHole';
 import RatingAndProvider, {
@@ -65,11 +66,9 @@ export default function Hero({ series }: Props) {
         <YourCircleSlot seriesId={series.id} variant="line" />
         {/* Shell content for everyone; nobody has seen a show before it airs */}
         {series.hasAired ? (
-          <FirstTrackingPrompt
-            circle={circleInCard}
-            seriesId={series.id}
-            title={series.title}
-          />
+          <FirstTrackingPrompt seriesId={series.id}>
+            <PromptCard circle={circleInCard} seriesTitle={series.title} />
+          </FirstTrackingPrompt>
         ) : null}
       </div>
       {series.description ? (

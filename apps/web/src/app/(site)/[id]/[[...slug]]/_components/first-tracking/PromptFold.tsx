@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import FoldPresence from '@/components/motion/FoldPresence';
 import { FOCUSABLE } from '@/lib/a11y/focusable';
 
-import { PROMPT_CELL, PROMPT_FRAME } from './PromptCard';
+import { PROMPT_CELL, PROMPT_FRAME } from './promptFrame';
 
 /**
  * The answer pressed leaves with the prompt: focus moves on to the next

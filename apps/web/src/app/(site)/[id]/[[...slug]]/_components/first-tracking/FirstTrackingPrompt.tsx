@@ -9,15 +9,15 @@ import useMarking from '@/lib/marking/useMarking';
 import { openUpTo } from '../../_lib/dialogs';
 import { preloadUpTo } from '../picker/DialogHosts';
 import useLeaveFolds from './leaveFolds';
-import PromptCard, { type PromptAnswers } from './PromptCard';
+import { type PromptAnswers, PromptAnswersContext } from './PromptAnswer';
 import PromptFold from './PromptFold';
 import { rememberPromptAnswer } from './promptHint';
 import { promptDecision } from './shouldAsk';
 
 type Props = Readonly<{
-  circle?: ReactNode;
+  /** The card (`PromptCard`), drawn on the server */
+  children: ReactNode;
   seriesId: number;
-  title: string;
 }>;
 
 /**
@@ -29,7 +29,7 @@ type Props = Readonly<{
  * for good; signed out an answer asks to sign in (as Watchlist does). Not
  * rendered before the premiere (the hero decides).
  */
-function FirstTrackingPrompt({ circle, seriesId, title }: Props) {
+function FirstTrackingPrompt({ children, seriesId }: Props) {
   const signedIn = useIsSignedIn();
   // the decision only (a string), so a mark re-renders the prompt when it flips
   const decide = useCallback(
@@ -86,7 +86,7 @@ function FirstTrackingPrompt({ circle, seriesId, title }: Props) {
   const asking = decision === 'ask';
   return (
     <PromptFold asking={asking} folds={folds} gone={leaving} onGone={markGone}>
-      <PromptCard answers={answers} circle={circle} seriesTitle={title} />
+      <PromptAnswersContext value={answers}>{children}</PromptAnswersContext>
     </PromptFold>
   );
 }

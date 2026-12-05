@@ -5,6 +5,7 @@ import { GHOST_FILL, GHOST_LOOK } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 import { CIRCLE_BOXES } from '../circle/circleBoxes';
 import YourCircleGhost from '../circle/YourCircleGhost';
+import PromptAnswer from './PromptAnswer';
 
 /**
  * Phones: a 44px touch target around the smaller pill (34px answers,
@@ -54,22 +55,15 @@ const CARD = cn(
   PANEL_GLASS,
 );
 
-export type PromptAnswers = Readonly<{
-  onStarting: () => void;
-  onUpTo: () => void;
-  /** Hover, focus or first touch of "I'm up to…": fetch its dialog's code */
-  onUpToIntent?: () => void;
-  onFinished: () => void;
-  onNotNow: () => void;
-}>;
-
+/**
+ * Drawn on the server, inside `FirstTrackingPrompt`, which gives its buttons
+ * (`PromptAnswer`) what they do.
+ */
 export default function PromptCard({
-  answers,
   circle,
   seriesTitle,
 }: Readonly<{
   seriesTitle: string;
-  answers: PromptAnswers;
   circle?: ReactNode;
 }>) {
   const question = `Seen ${seriesTitle} before?`;
@@ -88,38 +82,19 @@ export default function PromptCard({
           <span className="shrink-0">&nbsp;before?</span>
         </b>
         <span className={ANSWERS}>
-          <button
-            className={answerStyles}
-            onClick={answers.onStarting}
-            type="button"
-          >
+          <PromptAnswer action="starting" className={answerStyles}>
             Just starting
-          </button>
-          <button
-            aria-haspopup="dialog"
-            className={answerStyles}
-            onClick={answers.onUpTo}
-            onFocus={answers.onUpToIntent}
-            onPointerEnter={answers.onUpToIntent}
-            type="button"
-          >
+          </PromptAnswer>
+          <PromptAnswer action="upTo" className={answerStyles}>
             I’m up to…
-          </button>
-          <button
-            className={answerStyles}
-            onClick={answers.onFinished}
-            type="button"
-          >
+          </PromptAnswer>
+          <PromptAnswer action="finished" className={answerStyles}>
             Finished it all
-          </button>
+          </PromptAnswer>
         </span>
-        <button
-          className={notNowStyles}
-          onClick={answers.onNotNow}
-          type="button"
-        >
+        <PromptAnswer action="notNow" className={notNowStyles}>
           Not now
-        </button>
+        </PromptAnswer>
       </div>
       {circle}
     </div>
@@ -168,15 +143,3 @@ export function PromptGhost() {
     </div>
   );
 }
-
-/**
- * Hidden before the first paint when this browser knows it isn't for this
- * viewer (`data-show-prompt="no"`, `lib/viewer/htmlHints`), unless the viewer's
- * own marks say ask (`data-ask`). Hidden for the page view when this browser
- * knows nothing of the viewer's library yet (`unknown`): opened by their marks,
- * it would push the page down.
- */
-export const PROMPT_FRAME =
-  'grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr] [html[data-show-prompt=no]_&:not([data-ask])]:hidden [html[data-show-prompt=unknown]_&]:hidden';
-
-export const PROMPT_CELL = 'min-h-0 min-w-0';

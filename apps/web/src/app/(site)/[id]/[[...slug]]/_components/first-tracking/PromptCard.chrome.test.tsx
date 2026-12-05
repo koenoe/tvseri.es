@@ -5,14 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { HERO_PROMPT_SLOT } from '../hero/heroLayout';
 import PromptCard from './PromptCard';
 
-const ignore = () => {};
-const ANSWERS = {
-  onFinished: ignore,
-  onNotNow: ignore,
-  onStarting: ignore,
-  onUpTo: ignore,
-};
-
 const STEP = 4;
 
 /** A class's length in px: `h-8`, `h-[34px]`, `-inset-y-1.5`, `-inset-y-[5px]` */
@@ -37,7 +29,7 @@ describe('PromptCard', () => {
   // On a phone the card sat 4px left of the 24px gutter (e06d7bb3f): its
   // slot pulled it out with `-mx-1`. Neither moves it sideways there.
   it('on a phone, sits on the page gutter: neither the card nor its slot moves it sideways', () => {
-    render(<PromptCard answers={ANSWERS} seriesTitle="The Bear" />);
+    render(<PromptCard seriesTitle="The Bear" />);
 
     const card = screen.getByRole('group', {
       name: 'Where are you in this series?',
@@ -51,7 +43,7 @@ describe('PromptCard', () => {
   it.each(['Just starting', 'I’m up to…', 'Finished it all', 'Not now'])(
     'on a phone, %s is a 44px touch target around its smaller pill',
     (name) => {
-      render(<PromptCard answers={ANSWERS} seriesTitle="The Bear" />);
+      render(<PromptCard seriesTitle="The Bear" />);
 
       const { classList } = screen.getByRole('button', { name });
       expect(classList).toContain('max-md:after:absolute');

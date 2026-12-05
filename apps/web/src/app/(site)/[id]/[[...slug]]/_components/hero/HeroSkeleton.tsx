@@ -6,11 +6,8 @@ import cn from '@/lib/cn';
 import { ActionButtonsSkeleton } from '../actions/ActionButtons';
 import { CIRCLE_BOXES } from '../circle/circleBoxes';
 import YourCircleGhost from '../circle/YourCircleGhost';
-import {
-  PROMPT_CELL,
-  PROMPT_FRAME,
-  PromptGhost,
-} from '../first-tracking/PromptCard';
+import { PromptGhost } from '../first-tracking/PromptCard';
+import { PROMPT_CELL, PROMPT_FRAME } from '../first-tracking/promptFrame';
 import { ProgressSkeleton } from '../progress/ProgressBar';
 import {
   PHONE_RATING_PROVIDER_GHOST,

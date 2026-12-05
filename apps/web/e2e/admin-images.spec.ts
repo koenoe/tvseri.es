@@ -115,6 +115,13 @@ test('an admin picks a backdrop and saves it for everyone', async ({
   await second.click();
   await expect(second).toHaveAttribute('aria-checked', 'true');
   await expect(tray(page).getByText('Unsaved')).toBeVisible();
+  // the hero shows the pick before it is saved; its served title is drawn
+  // on the server, the pick's by the client (`HeroTitleDraft`)
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title.locator('img')).toHaveCount(1);
+  await page.getByRole('radio', { name: /^Text title/ }).click();
+  await expect(title.locator('img')).toHaveCount(0);
+  await expect(title).toHaveText('The Bear');
   await page.getByRole('button', { name: 'Save for everyone' }).click();
   // The save answers once stored (the stub has no CDN purge to wait for, so
   // how fast is the machine's, not a rule: no budget of its own)

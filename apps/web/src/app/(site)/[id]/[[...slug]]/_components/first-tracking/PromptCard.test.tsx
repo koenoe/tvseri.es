@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PANEL_GLASS } from '@/components/ui/glass/glass';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 
+import { PromptAnswersContext } from './PromptAnswer';
 import PromptCard, { PromptGhost } from './PromptCard';
 
 const answers = {
@@ -13,7 +14,48 @@ const answers = {
   onNotNow: vi.fn(),
   onStarting: vi.fn(),
   onUpTo: vi.fn(),
+  onUpToIntent: vi.fn(),
 };
+
+/**
+ * The card is drawn on the server; its buttons run what
+ * `FirstTrackingPrompt` gives them
+ */
+describe('PromptCard', () => {
+  it.each([
+    ['Just starting', answers.onStarting],
+    ['I’m up to…', answers.onUpTo],
+    ['Finished it all', answers.onFinished],
+    ['Not now', answers.onNotNow],
+  ])('%s runs its answer', (name, answer) => {
+    render(
+      <PromptAnswersContext value={answers}>
+        <PromptCard seriesTitle="The Bear" />
+      </PromptAnswersContext>,
+    );
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(answer).toHaveBeenCalledOnce();
+  });
+
+  it('fetches the up-to dialog’s code on intent, and says it opens one', () => {
+    render(
+      <PromptAnswersContext value={answers}>
+        <PromptCard seriesTitle="The Bear" />
+      </PromptAnswersContext>,
+    );
+    const upTo = screen.getByRole('button', { name: 'I’m up to…' });
+    expect(upTo.getAttribute('aria-haspopup')).toBe('dialog');
+    fireEvent.pointerEnter(upTo);
+    fireEvent.focus(upTo);
+    expect(answers.onUpToIntent).toHaveBeenCalledTimes(2);
+    const others = screen
+      .getAllByRole('button')
+      .filter((button) => button !== upTo);
+    expect(
+      others.map((button) => button.getAttribute('aria-haspopup')),
+    ).toEqual([null, null, null]);
+  });
+});
 
 const root = (element: ReactElement) => {
   const card = render(element).container.firstElementChild;
@@ -40,8 +82,7 @@ describe('PromptGhost', () => {
   it('has the card’s parts in the card’s order: the question, three answers, Not now', () => {
     // the question's row first; the ghost also holds Your circle's row
     // (shown with its hint), the card gets it from the page
-    const card = root(<PromptCard answers={answers} seriesTitle="The Bear" />)
-      .children[0];
+    const card = root(<PromptCard seriesTitle="The Bear" />).children[0];
     const ghost = root(<PromptGhost />).children[0];
     expect(ghost?.children).toHaveLength(card?.children.length ?? -1);
     expect(ghost?.children[1]?.children).toHaveLength(3);
@@ -55,7 +96,7 @@ describe('PromptGhost', () => {
   });
 
   it('draws no glass; the card does', () => {
-    const card = root(<PromptCard answers={answers} seriesTitle="The Bear" />);
+    const card = root(<PromptCard seriesTitle="The Bear" />);
     const ghost = root(<PromptGhost />);
     for (const glass of PANEL_GLASS.split(' ')) {
       expect(card.classList.contains(glass)).toBe(true);
@@ -65,9 +106,7 @@ describe('PromptGhost', () => {
 
   it('holds Your circle under the question, in the card and its ghost', () => {
     const circle = <div data-testid="circle" />;
-    const card = root(
-      <PromptCard answers={answers} circle={circle} seriesTitle="The Bear" />,
-    );
+    const card = root(<PromptCard circle={circle} seriesTitle="The Bear" />);
     expect(card.children[1]?.getAttribute('data-testid')).toBe('circle');
     const ghost = root(<PromptGhost />);
     expect(

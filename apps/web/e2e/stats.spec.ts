@@ -6,7 +6,7 @@ import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 import { fontsSettled, phoneScrollbars } from './helpers/viewport';
 
-/** `/u/{username}/stats/{year}`: public, one cached entry per URL. */
+/** `/u/{username}/stats/{year}`: public, rendered per request from cached reads. */
 // Years relative to today, so nothing turns red on 1 January. The stub has
 // data for 2024 to 2026 (fixtures/stats), enough through 2027.
 const THIS_YEAR = new Date().getUTCFullYear();
@@ -19,28 +19,26 @@ const hydrated = (page: Page) =>
   expect(page.locator('html')).toHaveAttribute('data-search-ready', '');
 
 test.describe('stats', () => {
-  test('is instant on a page load, signed out (the build seed)', async ({
-    page,
-    baseURL,
-  }) => {
-    // Only a prerendered URL has its year in the static shell; any other
-    // user and year renders on its first visit (ISR), behind the skeleton.
-    // The seed is `example` in the year before this one (page.tsx), which
-    // the stub answers as the fixture user.
-    const year = LAST_YEAR;
+  // No URL prerenders (page.tsx: no seed): a page load paints the route's
+  // shell, the year's skeleton, and the year streams in
+  test('is instant on a page load, signed out', async ({ page, baseURL }) => {
     await instant(
       page,
       async () => {
-        await page.goto(`/u/example/stats/${year}`);
+        await page.goto(PAGE);
+        await expect(page.getByTestId('route-stats')).toBeAttached();
         await expect(
-          page.getByRole('heading', { level: 1, name: String(year) }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole('heading', { name: 'The year in series' }),
+          page.locator('[data-placeholder="stats-header"]'),
         ).toBeVisible();
       },
       { baseURL },
     );
+    await expect(
+      page.getByRole('heading', { level: 1, name: String(LAST_YEAR) }),
+    ).toBeVisible({ timeout: afterRelease() });
+    await expect(
+      page.getByRole('heading', { name: 'The year in series' }),
+    ).toBeVisible();
   });
 
   // The profile's "{year} so far" Stats link fetches its year on intent (a

@@ -38,9 +38,6 @@ export const hasStatsPage = (
   lastYear: number = NEXT_YEAR,
 ): boolean => year >= FIRST_STATS_YEAR && year <= lastYear;
 
-/** The newest year with a page; the build seed is the one before this one */
-export const LAST_STATS_YEAR = NEXT_YEAR;
-
 /** A year in progress reads "2026 so far" and has no share card */
 export type YearState = 'finished' | 'current' | 'future';
 

@@ -1,4 +1,5 @@
 import { open } from './helpers';
+import { signInAs } from './helpers/session';
 import { type BrowserContext, expect, type Page, test } from './helpers/test';
 
 /**
@@ -9,9 +10,10 @@ import { type BrowserContext, expect, type Page, test } from './helpers/test';
  * `.segments` copies, so every such prefetch cost up to 4 requests:
  * `/genre/drama` 237 of 358 in a day, while the prerendered `/genre/crime`
  * had 1 of 33. Genre, theme, network and decade now prerender every slug
- * (`everyLanding`), so none of theirs is a fallback. The rig never upgrades
- * a fallback (the testing API keeps shells deterministic), so a
- * fallback-served URL always shows its three retries here.
+ * (`everyLanding`), and Stats has no seed, so no fallback to upgrade. The
+ * rig never upgrades a fallback (the testing API keeps shells
+ * deterministic), so a fallback-served URL always shows its three retries
+ * here.
  */
 
 /** Next's retries of a fallback prefetch (`MAX_FALLBACK_RETRIES`) */
@@ -96,4 +98,23 @@ test.describe('the hub', () => {
     await waitForControlRetries(context);
     expect(requestedMoreThanOnce(counts, landing)).toEqual([]);
   });
+});
+
+test('a profile prefetches its Stats once per segment', async ({
+  context,
+  page,
+}) => {
+  await signInAs(context, 'alex');
+  const counts = countSegmentPrefetches(page);
+  await open(page, '/u/alex');
+  const stats = /^\/u\/alex\/stats\//;
+  await expect
+    .poll(() =>
+      [...counts.keys()].some(
+        (key) => stats.test(key) && key.endsWith('__PAGE__'),
+      ),
+    )
+    .toBe(true);
+  await waitForControlRetries(context);
+  expect(requestedMoreThanOnce(counts, stats)).toEqual([]);
 });

@@ -90,18 +90,12 @@ const image = async (file: string | undefined): Promise<StubResponse> => {
   }
 };
 
-const SEED_USERNAME = 'example';
-
 export const routes: readonly StubRoute[] = [
   {
-    // Looked up as the API does (slugified: `LENA` is `lena`). `example` is
-    // the Stats page's build seed (generateStaticParams): the same data under
-    // its own username, so the seed URL prerenders with data.
+    // Looked up as the API does (slugified: `LENA` is `lena`)
     handle: ({ params }) => {
       const slug = params.username?.toLowerCase().replace(/[^a-z0-9-]/g, '');
-      return slug === USERNAME || slug === SEED_USERNAME
-        ? json(buildUser(slug))
-        : NOT_FOUND;
+      return slug === USERNAME ? json(buildUser(slug)) : NOT_FOUND;
     },
     path: '/user/by-username/:username',
   },

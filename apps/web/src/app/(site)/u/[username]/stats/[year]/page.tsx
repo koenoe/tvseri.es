@@ -4,26 +4,23 @@ import { Suspense, ViewTransition } from 'react';
 
 import statsPath from '@/lib/routing/statsPath';
 import { getStatsUser, isUnavailable } from '@/lib/stats/loaders';
-import { LAST_STATS_YEAR, parseStatsYear } from '@/lib/stats/statsYear';
+import { parseStatsYear } from '@/lib/stats/statsYear';
 import StatsBody, { StatsBodySkeleton } from './_components/StatsBody';
 
 /**
  * `/u/{username}/stats/{year}`: the one public
- * profile page. Everything on it is about the profile owner, so the page is
- * one cached entry per URL (ISR, regenerated 5 minutes after its last render:
- * the shortest life of its reads, `statsCurrent`; tags `user:{id}` and
+ * profile page. Everything on it is about the profile owner, read from
+ * cached loaders (the shortest life `statsCurrent`; tags `user:{id}` and
  * `stats:{id}`): no `auth()`, cookies or headers. Only the `+` buttons of
  * Popular unwatched read the viewer, on the client.
+ *
+ * No `generateStaticParams`, like the profile's other routes: it renders per
+ * request into the route's shell. A seed URL made every other URL's prefetch
+ * the route's fallback shell, flagged for an upgrade, which Next re-requests
+ * every 2s up to 3 times and Vercel never upgrades: about 140 extra requests
+ * a day from profiles' Stats links, for about 10 Stats views a day
+ * (`e2e/prefetch-retries.spec.ts`).
  */
-
-/**
- * One seed URL (Cache Components needs one): every other user and year
- * renders on its first visit and stays in the ISR cache. An invented user,
- * so the build is the same with or without the API (a 404 or placeholders).
- */
-export function generateStaticParams() {
-  return [{ username: 'example', year: String(LAST_STATS_YEAR - 2) }];
-}
 
 export async function generateMetadata({
   params,
@@ -46,9 +43,7 @@ export async function generateMetadata({
 /**
  * The year's content column (the sidebar and the phone head are the
  * layout's, so a year switch keeps them). The shell is its skeleton; the
- * user's year renders in the Suspense child from cached loaders (prerendered
- * for the seed, generated on a URL's first visit, then served from the ISR
- * cache).
+ * user's year renders in the Suspense child from cached loaders.
  */
 export default function StatsPage({
   params,

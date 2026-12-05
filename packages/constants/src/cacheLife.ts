@@ -119,8 +119,8 @@ export const CACHE_LIFE = {
    * list, the sidebar counts, the Stats page's user and the owner's time
    * zone. Fresh for 5 minutes, the shortest life Next still prerenders,
    * then served stale for a day while it revalidates; a mark expires them
-   * (`stats:{id}`). The Stats page takes the shortest life of its reads, so
-   * it regenerates on the first visit 5 minutes after its last render.
+   * (`stats:{id}`). The Stats page renders per request from these reads,
+   * so each is refetched on the first visit 5 minutes after it was read.
    */
   statsCurrent: {
     maxAge: 300,

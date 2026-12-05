@@ -65,12 +65,12 @@ jobs:
           - os: macos
             shard: 1
             of: 2
-            weights: '39:26'
+            weights: '44:20'
             projects: '--project=chromium-macos --project=webkit'
           - os: macos
             shard: 2
             of: 2
-            weights: '39:26'
+            weights: '44:20'
             projects: '--project=chromium-macos --project=webkit'
 
     steps:

@@ -303,64 +303,6 @@ describe('person known for', () => {
   });
 });
 
-describe('person known for, raw (the web until it reads the ranked answer)', () => {
-  it('gives a film its release date (Known for: "Film · 2015")', async () => {
-    onTmdb('/person/17419', { id: 17419, name: 'Bryan Cranston' });
-    onTmdb('/search/person', {
-      results: [
-        {
-          id: 17419,
-          known_for: [
-            {
-              id: 1,
-              media_type: 'movie',
-              poster_path: '/trumbo.jpg',
-              release_date: '2015-09-12',
-              title: 'Trumbo',
-            },
-          ],
-          name: 'Bryan Cranston',
-        },
-      ],
-    });
-
-    const body = (await (
-      await request('/person/17419/known-for')
-    ).json()) as ReadonlyArray<{ title: string; releaseDate?: string }>;
-
-    expect(body[0]).toMatchObject({
-      releaseDate: '2015-09-12',
-      title: 'Trumbo',
-    });
-  });
-
-  it('takes the search result that is this person, never a more famous namesake', async () => {
-    const result = (id: number, title: string) => ({
-      id,
-      known_for: [
-        { id, media_type: 'tv', name: title, poster_path: `/${id}.jpg` },
-      ],
-      name: 'Sam Jones',
-    });
-    onTmdb('/person/500', { id: 500, name: 'Sam Jones' });
-    onTmdb('/person/600', { id: 600, name: 'Sam Jones' });
-    onTmdb('/search/person', {
-      results: [result(400, 'Famous Show'), result(500, 'Own Show')],
-    });
-
-    const titles = async (id: number) =>
-      (
-        (await (
-          await request(`/person/${id}/known-for`)
-        ).json()) as ReadonlyArray<{ title: string }>
-      ).map(({ title }) => title);
-
-    expect(await titles(500)).toEqual(['Own Show']);
-    // Not among the results at all: nothing rather than someone else's
-    expect(await titles(600)).toEqual([]);
-  });
-});
-
 describe('merged credits', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });

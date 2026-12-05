@@ -94,7 +94,6 @@ const ROUTES: Readonly<Record<string, Target>> = {
   'GET /person/:id{[0-9]{1,10}}/collaborators': 'catalogue',
   'GET /person/:id{[0-9]{1,10}}/external-ids': 'catalogue',
   'GET /person/:id{[0-9]{1,10}}/family-and-awards': 'catalogue',
-  'GET /person/:id{[0-9]{1,10}}/known-for': 'catalogue',
   'GET /person/:id{[0-9]{1,10}}/known-for/ranked': 'catalogue',
   'GET /person/:id{[0-9]{1,10}}/shows': 'catalogue',
   'GET /person/*': 'catalogue',

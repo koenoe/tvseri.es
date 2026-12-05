@@ -313,6 +313,16 @@ export const laptopGlyph: Glyph = {
   ),
 };
 
+/** Books on a shelf, one leaning: the Library tab (the iOS app's books.vertical); the TV stays "a series" */
+export const libraryGlyph: Glyph = {
+  outline: (
+    <>
+      <rect height="18" rx="1" width="8" x="3" y="3" />
+      <path d="M7 3v18M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z" />
+    </>
+  ),
+};
+
 export const linkGlyph: Glyph = {
   outline: (
     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />

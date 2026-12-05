@@ -3,8 +3,8 @@ import type { GlideBox } from '@/components/motion/glide';
 import {
   calendarDaysGlyph,
   historyGlyph,
+  libraryGlyph,
   overviewGlyph,
-  showGlyph,
   statsGlyph,
   usersGlyph,
 } from '@/components/ui/icon/glyphs';
@@ -61,7 +61,7 @@ export type ProfileTab = Readonly<{
 export const PROFILE_TABS: ReadonlyArray<ProfileTab> = [
   { glyph: overviewGlyph, label: 'Overview', segment: '' },
   { glyph: calendarDaysGlyph, label: 'Calendar', segment: 'calendar' },
-  { glyph: showGlyph, label: 'Library', segment: 'library' },
+  { glyph: libraryGlyph, label: 'Library', segment: 'library' },
   { glyph: historyGlyph, label: 'History', segment: 'history' },
   { glyph: usersGlyph, label: 'Circle', segment: 'circle' },
   { glyph: statsGlyph, label: 'Stats', segment: 'stats' },

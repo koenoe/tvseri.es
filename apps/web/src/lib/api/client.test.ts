@@ -1,7 +1,13 @@
 import * as v from 'valibot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, createApiClient, isUpstreamFailure } from './client';
+import {
+  ApiError,
+  BUILD_CALLS_PER_WORKER,
+  buildLimit,
+  createApiClient,
+  isUpstreamFailure,
+} from './client';
 
 const CONFIG = { apiKey: 'test-key', baseUrl: 'https://api.test' };
 
@@ -312,5 +318,75 @@ describe('isUpstreamFailure', () => {
 
   it('is false for anything that is not an ApiError', () => {
     expect(isUpstreamFailure(new TypeError('bug'))).toBe(false);
+  });
+});
+
+describe('build reads', () => {
+  /** A fetch that answers only when the test lets it, counting calls in flight */
+  function heldFetch() {
+    let inFlight = 0;
+    let most = 0;
+    const waiting: Array<() => void> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      () =>
+        new Promise((resolve) => {
+          inFlight += 1;
+          most = Math.max(most, inFlight);
+          waiting.push(() => {
+            inFlight -= 1;
+            resolve(json(200, {}));
+          });
+        }),
+    );
+    return {
+      fetch,
+      most: () => most,
+      release: () => {
+        for (const answer of waiting.splice(0)) {
+          answer();
+        }
+      },
+    };
+  }
+
+  const clientFor = (phase: string, fetch: typeof globalThis.fetch) =>
+    createApiClient({
+      config: () => CONFIG,
+      dedupe: requestScopeDedupe,
+      fetch,
+      limit: buildLimit(phase),
+    });
+
+  // A cold stage's build fanned out to TMDB faster than its ~40 a second
+  it(`keeps a build worker to ${BUILD_CALLS_PER_WORKER} calls at once`, async () => {
+    const held = heldFetch();
+    const { apiFetch } = clientFor('phase-production-build', held.fetch);
+
+    const calls = Promise.all(
+      [1, 2, 3, 4, 5].map((id) => apiFetch('/series/:id', { params: { id } })),
+    );
+    await vi.waitFor(() =>
+      expect(held.fetch).toHaveBeenCalledTimes(BUILD_CALLS_PER_WORKER),
+    );
+    while (held.fetch.mock.calls.length < 5) {
+      held.release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    held.release();
+    await calls;
+
+    expect(held.most()).toBe(BUILD_CALLS_PER_WORKER);
+  });
+
+  it('leaves a running server’s calls unlimited', async () => {
+    const held = heldFetch();
+    const { apiFetch } = clientFor('phase-production-server', held.fetch);
+
+    const calls = Promise.all(
+      [1, 2, 3, 4, 5].map((id) => apiFetch('/series/:id', { params: { id } })),
+    );
+    await vi.waitFor(() => expect(held.fetch).toHaveBeenCalledTimes(5));
+    held.release();
+    await calls;
   });
 });

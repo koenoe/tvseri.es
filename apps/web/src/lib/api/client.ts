@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { PAGE_COLOR_VERSION } from '@tvseri.es/constants';
+import { createLimiter } from '@tvseri.es/utils';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 import * as v from 'valibot';
@@ -83,7 +85,28 @@ type ApiTransport = Readonly<{
   /** Per-request memoisation of GETs (React's `cache`). */
   dedupe: <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A) => R;
   fetch: typeof fetch;
+  /** Holds a call until it may start (`buildLimit`); none: every call at once */
+  limit?: <T>(call: () => Promise<T>) => Promise<T>;
 }>;
+
+/**
+ * API calls one build worker makes at once. The prerenders read the API far
+ * faster than people do: about 1,100 reads, 100 a second unlimited. On a
+ * cold stage (a new `pr-{n}`, or reads whose CDN copies expired) each read
+ * keeps about one TMDB call in flight, and the API's TMDB budget is per
+ * instance, so only this keeps the stage under TMDB's ~40 a second, where
+ * one 429 opens the TMDB breaker for every instance
+ * (`apps/api/src/lib/upstream/budget.ts`, `breaker.ts`): CI's 3 workers × 3.
+ */
+export const BUILD_CALLS_PER_WORKER = 3;
+
+const unlimited = <T>(call: () => Promise<T>) => call();
+
+/** The limit for `phase` (`NEXT_PHASE`): only a build's prerenders queue */
+export const buildLimit = (phase: string | undefined) =>
+  phase === PHASE_PRODUCTION_BUILD
+    ? createLimiter(BUILD_CALLS_PER_WORKER)
+    : unlimited;
 
 type Request = Readonly<{
   accessToken?: string;
@@ -187,6 +210,8 @@ function readApiConfigFromEnv(): ApiConfig | null {
 }
 
 export function createApiClient(transport: ApiTransport) {
+  const limit = transport.limit ?? unlimited;
+
   /** A failed fetch or body read: no HTTP status, so status 0. */
   function unreachable(cause: unknown, path: string, startedAt: number): never {
     // Next's control-flow errors (e.g. prerender finished) are not API failures.
@@ -244,14 +269,16 @@ export function createApiClient(transport: ApiTransport) {
 
   async function send(request: Request, raw: RawOptions = {}): Promise<Reply> {
     const { method, path } = request;
-    const startedAt = performance.now();
-    const response = await open(request, raw);
-    let text: string;
-    try {
-      text = await response.text();
-    } catch (cause) {
-      return unreachable(cause, path, startedAt);
-    }
+    // the slot covers the body too: the call is done once it is read
+    const { response, startedAt, text } = await limit(async () => {
+      const startedAt = performance.now();
+      const response = await open(request, raw);
+      try {
+        return { response, startedAt, text: await response.text() };
+      } catch (cause) {
+        return unreachable(cause, path, startedAt);
+      }
+    });
 
     if (process.env.API_LOG_TIMINGS === '1') {
       // A measurement aid (never set in production): one line per call.
@@ -385,4 +412,6 @@ export const { apiFetch, apiResponse } = createApiClient({
   dedupe: cache,
   // Resolved per call, so Next's instrumented `fetch` is the one used.
   fetch: (input, init) => fetch(input, init),
+  // `next build` sets NEXT_PHASE before it starts its workers
+  limit: buildLimit(process.env.NEXT_PHASE),
 });

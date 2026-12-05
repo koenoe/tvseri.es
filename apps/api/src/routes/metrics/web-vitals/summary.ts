@@ -12,19 +12,6 @@ import { aggregateSummaries, buildPk, getExact } from './queries';
 
 const app = new Hono<{ Variables: Variables }>();
 
-/**
- * GET /metrics/web-vitals/summary
- *
- * Main dashboard endpoint. Returns:
- * - Overall score and pageviews for the period
- * - All 5 Web Vitals with p75/p90/p95/p99 + ratings
- * - Daily time-series for charting
- *
- * Query params:
- * - days: 1 to 30, clamped (default: 7)
- * - device: mobile | tablet | desktop (optional filter)
- * - country: US | GB | etc. (optional filter)
- */
 app.get('/', vValidator('query', MetricsSummaryQuerySchema), async (c) => {
   const { country, days, device } = c.req.valid('query');
   const { dates, endDate, startDate } = getDateRange(days);

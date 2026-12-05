@@ -16,7 +16,6 @@ const ImportIdParamSchema = v.object({
   importId: ImportIdSchema,
 });
 
-/** `/me/imports`: the signed-in user's import, its check step and Undo */
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 

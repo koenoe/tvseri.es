@@ -12,7 +12,6 @@ import summary from './summary';
 // Browser-only (private): admin data must never be stored at the CDN.
 const METRICS_CACHE_HEADER = cacheHeader('metrics', { scope: 'private' });
 
-// The dashboard's reads: admin only
 const dashboard = new Hono<{ Variables: Variables }>()
   .use('*', requireAuthAdmin(), async (c, next) => {
     c.header('Cache-Control', METRICS_CACHE_HEADER);

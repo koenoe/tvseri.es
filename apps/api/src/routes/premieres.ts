@@ -10,8 +10,6 @@ app.get('/', async (c) => {
   const now = Date.now();
   const { partial, premieres } = await fetchPremieresWithStatus(todayUtc(now));
 
-  // The URL means today: kept until midnight UTC at most; an incomplete list
-  // (some lookups failed) an hour, yesterday's standing in 30 s
   c.header('Cache-Control', todayBuildCacheControl(premieres, partial, now));
   return c.json(premieres);
 });

@@ -11,9 +11,8 @@ export const metricsDynamo = new DynamoDBClient({
 });
 
 /**
- * Generate date strings for a range of days ending yesterday.
- * We start from yesterday because the aggregation runs daily for the previous day,
- * so today's data doesn't exist yet.
+ * Ends yesterday: the aggregation runs daily for the previous day, so today has
+ * no data yet.
  */
 export const getDateRange = (
   days: number,
@@ -34,7 +33,6 @@ export const getDateRange = (
   };
 };
 
-/** Every item under a pk whose sort key starts with a prefix */
 export const queryByPkAndPrefix = <T>(
   table: string,
   pk: string,

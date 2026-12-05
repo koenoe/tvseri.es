@@ -10,12 +10,7 @@ import type { Variables } from '@/middleware/auth';
 
 const app = new Hono<{ Variables: Variables }>();
 
-/**
- * POST /metrics/web-vitals
- *
- * Receive batched web vitals metrics from the browser and queue for processing.
- * Accepts an array of metrics (batched on visibilitychange/pagehide).
- */
+/** An array, batched on visibilitychange/pagehide. */
 app.post('/', vValidator('json', WebVitalsBatchSchema), async (c) => {
   // The raw row's day and sort key come from the timestamp: the arrival
   // time, as a browser's clock may be off or made up

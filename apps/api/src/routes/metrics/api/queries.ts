@@ -23,15 +23,6 @@ import {
   queryTimeSeries,
 } from '../reads';
 
-/**
- * Build the pk for a given date and optional filters.
- *
- * Examples:
- *   buildPk("2025-12-11")                                      → "2025-12-11"
- *   buildPk("2025-12-11", { platform: "ios" })                 → "2025-12-11#P#ios"
- *   buildPk("2025-12-11", { country: "US" })                   → "2025-12-11#C#US"
- *   buildPk("2025-12-11", { platform: "ios", country: "US" })  → "2025-12-11#P#ios#C#US"
- */
 export const buildPk = (
   date: string,
   filters?: { country?: string; platform?: string },
@@ -54,9 +45,8 @@ export const queryByPkAndPrefix = (pk: string, skPrefix: string) =>
   );
 
 /**
- * The SUMMARY aggregate of each date (with optional filters), in one
- * BatchGetItem: the keys are exact, so no Query per date is needed. Days
- * without data are absent. Sorted by date.
+ * One BatchGetItem: the keys are exact, so no Query per date is needed. Days
+ * without data are absent.
  */
 export const getSummaries = async (
   dates: ReadonlyArray<string>,
@@ -77,7 +67,6 @@ export const getSummaries = async (
     .sort((a, b) => a.date.localeCompare(b.date));
 };
 
-/** Query endpoint time-series using GSI1 (EndpointTimeIndex). */
 export const queryEndpointTimeSeries = (
   endpoint: string,
   startDate: string,
@@ -167,7 +156,6 @@ export const aggregateSummaries = (
   const totalErrors = statusCodes.clientError + statusCodes.serverError;
   const errorRate = toPercent(totalErrors, totalRequests);
 
-  // Aggregate Apdex: sum counts across days, recalculate score
   const apdex: Apdex = {
     frustrated: 0,
     satisfied: 0,
@@ -291,7 +279,7 @@ export const aggregateSummaries = (
   // Requests per minute, over the days that have data
   const uniqueDates = new Set(items.map((item) => item.date));
   const daysWithData = uniqueDates.size;
-  const minutesInPeriod = daysWithData * 1440; // 1440 minutes per day
+  const minutesInPeriod = daysWithData * 1440;
   const throughput =
     minutesInPeriod > 0
       ? Math.round((totalRequests / minutesInPeriod) * 100) / 100

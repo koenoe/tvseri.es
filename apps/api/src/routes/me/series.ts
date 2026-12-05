@@ -22,7 +22,6 @@ import type { SignedInVariables } from '@/middleware/auth';
 import { WriteStateQuerySchema, writeAnswer } from '@/routes/writeAnswer';
 import { IdParamSchema } from '@/utils/params';
 
-/** `/me/series/:id/...`: the signed-in user's state for one show */
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 
@@ -50,8 +49,8 @@ app.get('/:id/prefs', vValidator('param', IdParamSchema), async (c) => {
 
 /**
  * A wait for the full season with the binge day it was chosen with (no date
- * when the season's read fails); a season the show doesn't have is refused
- * (400), and TMDB failing with no facts stored is a 503 to try again
+ * when the season's read fails); TMDB failing with no facts stored is a 503 to
+ * try again
  */
 const datedWait = async (seriesId: number, season: number) => {
   const report = await getSeriesFactsReport([seriesId]);

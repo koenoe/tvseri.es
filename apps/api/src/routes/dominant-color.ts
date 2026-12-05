@@ -6,7 +6,6 @@ import * as v from 'valibot';
 import detectDominantColorFromImage from '@/lib/detectDominantColorFromImage';
 import { cacheHeader } from '@/utils/cacheHeader';
 
-// Only TMDB images: https://image.tmdb.org/t/p/{size}{path}
 const TMDB_IMAGE_URL_REGEX =
   /^https:\/\/image\.tmdb\.org\/t\/p\/([^/]+)(\/[^/]+)$/;
 
@@ -25,7 +24,6 @@ app.get('/', vValidator('query', QuerySchema), async (c) => {
     return c.json({ error: 'Only TMDB image URLs are supported' }, 400);
   }
 
-  // `cache_key` is ignored: the cache key is derived from the URL path
   const dominantColor = await detectDominantColorFromImage({ path, size });
 
   // Don't pin the fallback at the CDN; retry detection on the next request

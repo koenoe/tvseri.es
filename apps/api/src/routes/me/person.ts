@@ -10,7 +10,6 @@ import { PRIVATE_NO_STORE } from '@/utils/cacheHeader';
 import { mapSettled } from '@/utils/limit';
 import { IdParamSchema } from '@/utils/params';
 
-/** `/me/person/:id/...`: the signed-in user's view of one person */
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 

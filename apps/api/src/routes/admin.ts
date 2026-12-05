@@ -18,12 +18,10 @@ const app = new Hono();
 app.use(requireAuthAdmin());
 
 /**
- * Writes the preferred images and starts a purge of the paths that show them
- * (the series pages, the trending collection and the Duration answers,
- * which draw a show's pick, with any query such as the web's `?colour=`
- * version), answering without waiting for the purge. A purge
- * CloudFront refuses is logged by `invalidatePaths` and doesn't fail the
- * write.
+ * Purges every path that draws a show's pick (the series pages, the trending
+ * collection, the Duration answers), with any query such as the web's
+ * `?colour=`, without waiting for the purge to finish. A refused purge is
+ * logged by `invalidatePaths` and doesn't fail the write.
  */
 async function writeAndPurge(
   id: number,

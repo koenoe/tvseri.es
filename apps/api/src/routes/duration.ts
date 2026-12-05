@@ -53,7 +53,7 @@ const CountryCodeSchema = v.pipe(
   v.transform((code) => code.toUpperCase()),
   v.check((code) => landingFilter('country', code) !== undefined),
 );
-// Exactly one of `genre`, `theme` (landing slugs) or `country` (ISO 3166-1 alpha-2)
+// `country`: ISO 3166-1 alpha-2
 const WhereToStartQuerySchema = v.pipe(
   v.object({
     country: v.optional(CountryCodeSchema),
@@ -74,14 +74,12 @@ const WhereToStartQuerySchema = v.pipe(
   }),
 );
 
-// The five Duration tiles with their counts
 app.get('/', async (c) => {
   const { partial, value } = await fetchDurationTiles();
   c.header('Cache-Control', durationCacheControl(partial));
   return c.json(await drawnTiles(value));
 });
 
-// Where to start, per genre, theme or country
 app.get(
   '/where-to-start',
   vValidator('query', WhereToStartQuerySchema),
@@ -93,7 +91,6 @@ app.get(
   },
 );
 
-// The shows in one tile
 app.get(
   '/:bucket',
   vValidator('param', BucketParamSchema),

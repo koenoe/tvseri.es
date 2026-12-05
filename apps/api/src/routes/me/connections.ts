@@ -47,7 +47,6 @@ import { writeWatchedBatch } from '@/lib/imports/write';
 import type { SignedInVariables } from '@/middleware/auth';
 import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
 
-/** Every service has the same routes under `/:service` */
 // Mounted under /me, behind its requireAuth()
 const app = new Hono<{ Variables: SignedInVariables }>();
 

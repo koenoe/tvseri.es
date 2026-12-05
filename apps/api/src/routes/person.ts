@@ -67,7 +67,6 @@ app.get('/:id{[0-9]{1,10}}', vValidator('param', IdParamSchema), async (c) => {
   return c.json(person);
 });
 
-// Socials row: IMDb, Instagram, X, TikTok...
 app.get(
   '/:id{[0-9]{1,10}}/external-ids',
   vValidator('param', IdParamSchema),

@@ -32,10 +32,6 @@ type Scrobble = Readonly<{
   account?: ScrobbleAccount;
 }>;
 
-/**
- * Reads the Plex webhook body. Throws a 400 for a missing or malformed
- * payload, and a 500 for any other failure (e.g. an unreadable body).
- */
 const parsePlexPayload = async (c: Context): Promise<PlexPayload> => {
   try {
     const formData = await c.req.formData();
@@ -67,17 +63,12 @@ const parsePlexPayload = async (c: Context): Promise<PlexPayload> => {
   }
 };
 
-/** Only watched episodes from a TV library are scrobbled */
 const isEpisodeScrobble = (payload: PlexPayload) =>
   payload.event === PLEX_SCROBBLE_EVENT &&
   payload.Metadata?.type === 'episode' &&
   payload.Metadata.librarySectionType === 'show';
 
-/**
- * One adapter per provider in SCROBBLE_PROVIDERS: reads the webhook body and
- * returns the scrobble's metadata, or null for anything that isn't a watched
- * episode (those are answered 200 and ignored).
- */
+/** Null for anything that isn't a watched episode: answered 200 and ignored. */
 const adapters: Record<
   ScrobbleProvider,
   (c: Context) => Promise<Scrobble | null>
@@ -117,11 +108,10 @@ const findValidToken = async (token: string, provider: string) => {
 };
 
 /**
- * Called by media servers without the API key: the edge function only lets a
- * request through when its token is in the KeyValueStore for this provider
- * (infra/apiEdgeInjection.ts). The token row is read here first, before the
- * body: a call that skips the edge (the function's own URL) gets nothing but
- * a 401 without a token someone holds.
+ * Media servers send no API key: the edge passes a request only when its token
+ * is in this provider's KeyValueStore (infra/apiEdgeInjection.ts). The token
+ * row is read before the body, so a call that skips the edge (the function's
+ * own URL) gets only a 401 without a token someone holds.
  */
 app.post('/provider/:provider', async (c) => {
   const provider = c.req.param('provider');

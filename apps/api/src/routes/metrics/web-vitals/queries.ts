@@ -14,15 +14,6 @@ import {
   queryByPkAndPrefix as queryItemsByPrefix,
 } from '../reads';
 
-/**
- * Build the pk for a given date and optional filters.
- *
- * Examples:
- *   buildPk("2025-12-11")                           → "2025-12-11"
- *   buildPk("2025-12-11", { device: "mobile" })     → "2025-12-11#D#mobile"
- *   buildPk("2025-12-11", { country: "US" })        → "2025-12-11#C#US"
- *   buildPk("2025-12-11", { device: "mobile", country: "US" }) → "2025-12-11#D#mobile#C#US"
- */
 export const buildPk = (
   date: string,
   filters?: { country?: string; device?: string },
@@ -63,10 +54,6 @@ export const getExact = async (
 };
 
 /**
- * Aggregate multiple daily summaries into a single summary.
- * Merges histograms to compute accurate percentiles.
- * Falls back to weighted averages for data without histograms.
- *
  * RES is recalculated from the merged p75 values using Vercel's methodology
  * (log-normal scoring with LCP 30%, INP 30%, CLS 25%, FCP 15%).
  */
@@ -173,8 +160,7 @@ export const aggregateSummaries = (
   const LCP = aggregateMetric('LCP');
   const TTFB = aggregateMetric('TTFB');
 
-  // RES from the merged p75 values (Lighthouse 10 log-normal curves, the
-  // weights above); TTFB is left out of it on purpose
+  // TTFB is left out of RES on purpose
   const score = computeRESFromStats({ CLS, FCP, INP, LCP });
 
   return {

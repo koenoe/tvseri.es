@@ -35,7 +35,7 @@ export const ListQuerySchema = v.pipe(
   v.object({
     ...page,
     ...dateRange,
-    /** `facts`: each item gains `facts: ListItemFacts | null` (`limit` ≤ 24) */
+    /** Each item gains `facts: ListItemFacts | null` */
     include: v.optional(v.picklist(['facts'])),
     sort_by: v.optional(v.picklist(['createdAt', 'title', 'position'])),
   }),
@@ -53,7 +53,6 @@ export const WatchedViewQuerySchema = v.object({
   view: v.optional(v.picklist(['progress', 'track'])),
 });
 
-/** A scope mark: `view` and `include=state` */
 export const ScopeMarkQuerySchema = v.object({
   ...WatchedViewQuerySchema.entries,
   ...WriteStateQuerySchema.entries,
@@ -71,7 +70,7 @@ export const BatchMarkQuerySchema = v.object({
 /** `?include=watching` reads two small items per row: the Circle pages are 24 */
 const FOLLOW_WATCHING_MAX_LIMIT = 24;
 
-/** The follow lists: a page, plus `include=watching` (each row gains `watching`, `limit` ≤ 24) */
+/** The follow lists; with `include=watching` each row gains `watching` */
 export const FollowListQuerySchema = v.pipe(
   v.object({ ...page, include: v.optional(FollowIncludeSchema) }),
   v.check(

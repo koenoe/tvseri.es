@@ -32,9 +32,8 @@ const ConnectedQuerySchema = v.object({
 const app = new Hono();
 
 /**
- * Answers with a day build that may have nothing to show: a 404 the CDN
- * keeps when there is nothing, a 503 (retryable, never cached) when there is
- * nothing because lookups failed
+ * Nothing to show is a 404 the CDN keeps; nothing because lookups failed is a
+ * 503 (retryable, never cached)
  */
 const sendDayBuild = (
   c: Context,
@@ -55,7 +54,6 @@ const sendDayBuild = (
     return c.notFound();
   }
 
-  // A stand-in (yesterday's build) for 30 s, an incomplete one for an hour
   c.header('Cache-Control', dayBuildCacheControl(date, result, partial));
   return c.json(result);
 };
@@ -93,7 +91,6 @@ app.get('/new-this-week', vValidator('query', DayQuerySchema), async (c) => {
   const { date } = c.req.valid('query');
   const { partial, result } = await fetchNewThisWeekWithStatus(date);
 
-  // A stand-in (yesterday's build) for 30 s, an incomplete one for an hour
   c.header('Cache-Control', dayBuildCacheControl(date, result, partial));
   return c.json(result);
 });

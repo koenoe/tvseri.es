@@ -50,10 +50,9 @@ app.get('/', async (c) => {
   return c.json(user);
 });
 
-// The viewer's show ids per list: one call for labels and `+` states. With
-// `started` (a regular episode watched or skipped, or the prompt answered),
-// so the page can hide "Seen it before?" before the first paint, not only
-// for listed shows, and `stopped` ("You both stopped it").
+// One call for labels and `+` states. `started` (a regular episode watched or
+// skipped, or the prompt answered) lets the page hide "Seen it before?" before
+// the first paint, listed or not; `stopped` is for "You both stopped it".
 app.get('/library-ids', async (c) => {
   const { user } = c.get('auth');
   const [library, watched, prefIds] = await Promise.all([
@@ -67,8 +66,7 @@ app.get('/library-ids', async (c) => {
   return c.json({ ...library, started, stopped: prefIds.stopped });
 });
 
-// The viewer's relationship with each asked show (the "+ Watchlist / Seen
-// it" control): one call per page for every id with a control on it
+// One call per page for every id with a "+ Watchlist / Seen it" control
 app.get(
   '/series-states',
   vValidator('query', SeriesStatesQuerySchema),
@@ -84,9 +82,9 @@ const OverviewQuerySchema = v.object({
   view: v.optional(v.picklist(['up-next'])),
 });
 
-// The profile page's trackers and calendar blocks. `?view=up-next`:
-// Up next only (Home's Continue watching), without the watchlist, Waiting
-// for and the tickets' TMDB lookups. `?region=`: `ViewerRegionQuerySchema`
+// The profile page's trackers and calendar blocks. `?view=up-next`: Up next
+// only (Home's Continue watching), without the watchlist, Waiting for and the
+// tickets' TMDB lookups.
 app.get('/overview', vValidator('query', OverviewQuerySchema), async (c) => {
   const { user } = c.get('auth');
   const { region, view } = c.req.valid('query');

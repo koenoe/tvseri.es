@@ -53,8 +53,6 @@ app.get('/', vValidator('query', ApiMetricsSummaryQuerySchema), async (c) => {
   const { days, platform } = c.req.valid('query');
   const { dates, endDate, startDate } = getDateRange(days);
 
-  // SUMMARY item of each day with optional platform filter, sorted by date
-  // ascending for the chart
   const summaries = await getSummaries(dates, { platform });
 
   const aggregated = aggregateSummaries(summaries);
@@ -73,19 +71,6 @@ app.get('/', vValidator('query', ApiMetricsSummaryQuerySchema), async (c) => {
   });
 });
 
-/**
- * GET /metrics/api/endpoints
- *
- * List all endpoints with their API metrics (apdex, latency, error rate, throughput).
- *
- * Query params:
- * - days: 1 to 30, clamped (default: 7)
- * - platform: ios | android | web (optional filter)
- * - country: ISO country code (optional filter)
- * - sortBy: requests | errorRate | p75 | p99 | apdex (default: requests)
- * - sortDir: asc | desc (default: desc)
- * - limit: number (optional, for top N)
- */
 app.get(
   '/endpoints',
   vValidator('query', ApiMetricsEndpointsQuerySchema),
@@ -180,18 +165,6 @@ app.get(
   },
 );
 
-/**
- * GET /metrics/api/endpoints/:endpoint
- *
- * Time-series and details for a specific endpoint.
- * Uses GSI1 (EndpointTimeIndex) for efficient queries.
- *
- * Path params:
- * - endpoint: URL-encoded endpoint (e.g., GET%20/tv/[id])
- *
- * Query params:
- * - days: 1 to 30, clamped (default: 7)
- */
 app.get(
   '/endpoints/:endpoint',
   vValidator('param', ApiMetricsEndpointParamSchema),

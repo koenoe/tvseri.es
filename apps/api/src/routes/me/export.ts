@@ -33,7 +33,6 @@ app.get('/history.csv', async (c) => {
   return c.body(csv);
 });
 
-// Everything, as JSON
 app.get('/everything.json', async (c) => {
   const { user } = c.get('auth');
   const json = JSON.stringify(await exportEverything(user));

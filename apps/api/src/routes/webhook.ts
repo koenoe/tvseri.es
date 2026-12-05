@@ -29,7 +29,6 @@ const TYPE_PATH = `/type/:type{${SCROBBLE_PROVIDERS.join('|')}}`;
 // built string
 const providerParam = (c: Context) => c.req.param('type') as ScrobbleProvider;
 
-/** The user's token for a provider, or `{ token: null }` when they have none */
 app.get(TYPE_PATH, requireAuth(), async (c) => {
   const { user } = c.get('auth');
   const webhookToken = await findWebhookTokenByUserAndType({
@@ -42,7 +41,7 @@ app.get(TYPE_PATH, requireAuth(), async (c) => {
   });
 });
 
-/** Generates the user's token for a provider; an existing one is revoked */
+/** An existing token is revoked */
 app.post(TYPE_PATH, requireAuth(), async (c) => {
   const { user } = c.get('auth');
   const webhookToken = await generateWebhookToken({
@@ -82,7 +81,6 @@ const toStatus = async (
   };
 };
 
-/** Connected or not, last scrobble, recent marks, pause, whose plays count */
 app.get(`${TYPE_PATH}/status`, requireAuth(), async (c) => {
   const { user } = c.get('auth');
   const provider = providerParam(c);

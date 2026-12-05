@@ -12,19 +12,6 @@ import { aggregateBreakdown, sortBreakdown } from './queries';
 
 const app = new Hono<{ Variables: Variables }>();
 
-/**
- * GET /metrics/web-vitals/countries
- *
- * List all countries with their Web Vitals metrics.
- * Supports filtering by device type.
- *
- * Query params:
- * - days: 1 to 30, clamped (default: 7)
- * - device: mobile | tablet | desktop (optional filter)
- * - sortBy: pageviews | score | LCP | INP | CLS (default: pageviews)
- * - sortDir: asc | desc (default: desc)
- * - limit: number (optional, for top N)
- */
 app.get('/', vValidator('query', MetricsCountriesQuerySchema), async (c) => {
   const {
     days,

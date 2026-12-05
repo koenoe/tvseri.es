@@ -67,10 +67,8 @@ app.get('/', async (c) => {
 
 const LandingTypeSchema = v.picklist(LANDING_TYPES);
 
-/** One landing slug: letters, digits and hyphens, at most 40 */
 const LANDING_SLUG = '[A-Za-z0-9-]{1,40}';
 
-// `?slugs=a,b,c`: 1 to 20 distinct landing slugs, case-insensitive
 const LandingCountsQuerySchema = v.object({
   slugs: v.pipe(
     v.string(),

@@ -34,7 +34,6 @@ const statsUser = (c: Context<{ Variables: Variables }>) => {
   return { timeZone: timeZoneForCountry(country), userId: id };
 };
 
-// Summary endpoint: totalRuntime, episodeCount, seriesCount, longestStreak, avgPerDay
 app.get('/:id/stats/:year/summary', user(), yearMiddleware(), async (c) => {
   const { timeZone, userId } = statsUser(c);
 
@@ -119,7 +118,6 @@ app.get(
   yearSegment('watched-series'),
 );
 
-// The stats page
 app.get(
   '/:id/stats/:year/shows',
   user(),

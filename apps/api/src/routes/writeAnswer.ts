@@ -13,18 +13,11 @@ export const WriteStateQuerySchema = v.object({
 });
 
 export type WriteTarget = Readonly<{
-  /** `include=state` asked for */
   include: 'state' | undefined;
-  /** The shows the write touched */
   seriesIds: ReadonlyArray<number>;
   userId: string;
 }>;
 
-/**
- * A viewer's write answer: its body as always, or with `include=state` its
- * fields (a list as `items`) and `state`, the touched shows after it
- * (`readWriteState`)
- */
 export const writeAnswer = async <T>(
   c: Context,
   body: T,

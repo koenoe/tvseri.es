@@ -17,8 +17,7 @@ export type UserVariables = {
 } & AuthVariables;
 
 /**
- * Middleware to load user from :id param (an id, or `@username`).
- * Does NOT include auth - use auth() separately if needed.
+ * The :id param is an id or `@username`. No auth here: add auth() where needed.
  */
 const userMiddleware = <T extends UserVariables>(): MiddlewareHandler<{
   Variables: T;
@@ -40,10 +39,7 @@ const userMiddleware = <T extends UserVariables>(): MiddlewareHandler<{
 
 export const user = userMiddleware;
 
-/**
- * Middleware to check if current user is viewing their own profile.
- * Must be used after auth() middleware.
- */
+/** Must be used after auth() middleware. */
 const checkIsMe = <T extends UserVariables>(): MiddlewareHandler<{
   Variables: T;
 }> => {
@@ -60,10 +56,6 @@ const checkIsMe = <T extends UserVariables>(): MiddlewareHandler<{
   };
 };
 
-/**
- * Requires that the authenticated user is the same as the :id user.
- * Automatically runs auth() first.
- */
 export const requireIsMe = (): SignedInGuard => every(auth(), checkIsMe());
 
 export const yearMiddleware = <

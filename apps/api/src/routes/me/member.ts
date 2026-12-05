@@ -9,10 +9,10 @@ import type { SignedInVariables } from '@/middleware/auth';
 const app = new Hono<{ Variables: SignedInVariables }>();
 
 /**
- * Exact-handle member lookup for search (signed in: mounted under `/me`).
- * One Query on the Users table's username index, the same lookup a profile
- * URL uses; answers the id and the handle only. Exact, never a prefix, so
- * handles can't be listed. Per viewer: never kept by a shared cache.
+ * Exact-handle member lookup for search: one Query on the Users table's
+ * username index, as a profile URL does; answers the id and the handle only.
+ * Exact, never a prefix, so handles can't be listed. Per viewer: never kept by
+ * a shared cache.
  */
 app.get('/', vValidator('query', MemberLookupQuerySchema), async (c) => {
   const user = await findUser({ username: c.req.valid('query').username });

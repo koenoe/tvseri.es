@@ -110,7 +110,6 @@ const parseWatchProviderFromBody = async (
   return null;
 };
 
-/** "Just now" unless the body picks a date or "I don't remember" */
 const whenFromBody = (body: CreateWatchedItem) =>
   body.dateUnknown
     ? { dateUnknown: true as const, watchedAt: Date.now() }
@@ -178,7 +177,6 @@ const enrichUsersWithFollowInfo = (
     isMe: userFromSession?.id === user.id,
   }));
 
-/** `?include=watching` on the follow lists: each row gains `watching` */
 const withWatching = async <T extends Readonly<{ id?: string }>>(
   include: 'watching' | undefined,
   rows: ReadonlyArray<T>,
@@ -220,8 +218,8 @@ app.get(
     const startDate = parseDate(c.req.valid('query').start_date);
     const endDate = parseDate(c.req.valid('query').end_date);
 
-    // Date-ranged counts query the range; all-time reads the running counter
-    // (getWatchedCount only applies a range when both dates are set)
+    // All-time reads the running counter: getWatchedCount only applies a range
+    // when both dates are set
     const count =
       startDate && endDate
         ? await getWatchedCount({ endDate, startDate, userId: user.id })
@@ -734,7 +732,6 @@ app.get(
 
     const user = c.get('user');
     const limit = parseLimit(c.req.valid('query').limit, { max: 100 });
-    // The viewer's follow statuses are read in parallel with the users
     const { items, nextCursor, statuses } = await getFollowers({
       options: {
         cursor: c.req.valid('query').cursor,
@@ -769,7 +766,6 @@ app.get(
 
     const user = c.get('user');
     const limit = parseLimit(c.req.valid('query').limit, { max: 100 });
-    // The viewer's follow statuses are read in parallel with the users
     const { items, nextCursor, statuses } = await getFollowing({
       options: {
         cursor: c.req.valid('query').cursor,

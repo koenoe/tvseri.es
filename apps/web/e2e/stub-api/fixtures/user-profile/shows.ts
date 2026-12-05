@@ -542,7 +542,6 @@ const ALL_SHOWS: ReadonlyArray<ProfileShow> = [
 export const showById = (id: number): ProfileShow | undefined =>
   ALL_SHOWS.find((candidate) => candidate.id === id);
 
-/** A `ListItem` for a show */
 export const listItem = (
   key: ShowKey,
   createdAt: number,

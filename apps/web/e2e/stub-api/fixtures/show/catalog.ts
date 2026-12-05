@@ -23,12 +23,11 @@ import { NEXT_SEASON_LAB_IDS, NEXT_SEASON_OUTLOOKS } from './nextSeason.ts';
 import type { RawEpisode, RawPerson } from './types.ts';
 
 /**
- * The shows the stub serves. "Today" is fixed so airing states don't drift:
- * episodes with an air date after it have not aired.
+ * "Today" is fixed so airing states don't drift: episodes with an air date
+ * after it have not aired.
  */
 export const TODAY = '2026-11-12';
 
-/** The show-page demo states, by id. */
 export const SHOW_IDS = {
   airing: 900001,
   bear: 136315,
@@ -583,8 +582,6 @@ export const toImages = (
     })),
   };
 };
-
-// The shows
 
 const BEAR_FIRST_EPISODE_ID = 3_000_000;
 

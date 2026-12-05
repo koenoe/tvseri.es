@@ -210,8 +210,6 @@ export const unmark = (
   }
 };
 
-// Per-show prefs
-
 const CODE = /^S(\d{1,3})E(\d{1,4})$/i;
 
 /** `s2e5` and `S002E005` both become `S02E05`; null when it isn't a code. */

@@ -14,11 +14,6 @@ import type { CatalogueShow } from './discover/catalogue';
 import { byId, networkId, SHOWS } from './discover/shows';
 import { matching } from './discover-catalogue';
 
-/**
- * The discover routes (counts for the hub's tiles, summaries for meta
- * lines, Where to start for themes and countries), with realistic numbers.
- */
-
 const KNOWN_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
   {
     country: { de: 2980, dk: 1120, es: 1650, gb: 7240, jp: 9800, kr: 4100 },

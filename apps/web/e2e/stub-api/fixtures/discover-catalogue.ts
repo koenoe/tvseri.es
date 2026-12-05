@@ -2,12 +2,6 @@ import type { StubRoute } from '../types';
 import { hasKeyword } from './discover/keywords';
 import { byId, networkId, SHOWS } from './discover/shows';
 
-/**
- * `GET /discover` over the catalogue, plus the reference lists the hub and
- * landings use: `/discover/countries`, `/discover/languages`, and
- * `/series/:id`.
- */
-
 const PAGE_SIZE = 20;
 
 type Entry = (typeof SHOWS)[number];

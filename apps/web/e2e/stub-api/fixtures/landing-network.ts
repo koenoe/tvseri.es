@@ -9,10 +9,9 @@ import type { StubRoute } from '../types';
 import { byKey, imageUrl, networkId, SHOWS } from './discover/shows';
 
 /**
- * The network landing: `GET /discover/landing/network/:slug/facts`
- * and `GET /network/:id`. HBO, Apple TV and Netflix carry fixed numbers
- * (381, 244 and 2,939 shows; "about 340 of its 381"); every other network
- * gets facts counted from the stub catalogue.
+ * HBO, Apple TV and Netflix carry fixed numbers (381, 244 and 2,939 shows;
+ * "about 340 of its 381"); every other network gets facts counted from the stub
+ * catalogue.
  */
 
 const ERAS = [
@@ -148,7 +147,6 @@ const SAMPLE_FACTS: Readonly<Record<string, NetworkLandingFacts>> = {
   },
 };
 
-/** Facts counted from the catalogue, for every other network */
 const catalogueFacts = (slug: string, id: number): NetworkLandingFacts => {
   const shows = SHOWS.filter((entry) => networkId(entry.show.network) === id);
   const eras = ERAS.map((item) =>

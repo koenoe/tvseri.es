@@ -1,6 +1,6 @@
 /**
- * The stub catalogue: the shows the discover pages use, with their numbers.
- * Generated once; edit freely. `votesK` is TMDB votes in thousands, `vote` TMDB % (0-100).
+ * Generated once; edit freely. `votesK` is TMDB votes in thousands, `vote` TMDB
+ * % (0-100).
  */
 export type CatalogueShow = Readonly<{
   key: string;
@@ -1930,9 +1930,9 @@ export const CATALOGUE: ReadonlyArray<CatalogueShow> = [
 ];
 
 /**
- * How many episodes each season of a catalogue show has in the stub: a handful
- * a season (at most 8), so marking a show with "Seen it" has real episodes to
- * mark without a long list. The series route and the marking routes agree.
+ * A handful a season (at most 8), so marking a show with "Seen it" has real
+ * episodes to mark without a long list. The series route and the marking routes
+ * agree.
  */
 export const seasonSizes = (show: CatalogueShow): ReadonlyArray<number> =>
   Array.from({ length: show.seasons }, () =>

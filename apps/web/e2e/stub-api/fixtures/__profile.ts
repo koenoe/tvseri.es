@@ -70,11 +70,9 @@ import { day, daysAgo } from './user-profile/time.ts';
 import { withWatching } from './user-profile/watchingFollows.ts';
 
 /**
- * The profile page's stub routes: identities, counts, lists, history, the
- * overview, ledger, Waiting for, Get started, the match, the circle and
- * follows, per invented person (`user-profile/people.ts`). The file name
- * sorts before `_home.ts`, so these answer before Home's `/me*` routes; a
- * request that isn't about these people (another area's viewer or show)
+ * The profile page's stub routes, per invented person
+ * (`user-profile/people.ts`). The file name sorts before `_home.ts`, so these
+ * answer before Home's `/me*` routes; a request that isn't about these people
  * gets no answer here and the next matching fixture decides. The viewer's
  * library ids and per-show prefs are the show store's (`show.ts`): an answer
  * here would shadow its state, so a mark or a skip would never read back.
@@ -374,7 +372,6 @@ const seriesOf = (id: number): TvSeries | null => {
 };
 
 export const routes: readonly StubRoute[] = [
-  // The viewer
   {
     handle: (request) =>
       withViewer(request, (viewer) => ok(PEOPLE[viewer].user)),
@@ -470,7 +467,6 @@ export const routes: readonly StubRoute[] = [
     path: '/discover/watch-providers',
   },
 
-  // Any profile
   {
     handle: ({ params }) => {
       const person = personByUsername(params.username ?? '');
@@ -683,7 +679,6 @@ export const routes: readonly StubRoute[] = [
     path: '/user/:id/stats/zone',
   },
 
-  // The profile's shows
   {
     handle: ({ params }) => {
       const series = seriesOf(Number(params.id));

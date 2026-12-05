@@ -20,9 +20,8 @@ import {
 } from './catalog.ts';
 
 /**
- * The stub's in-memory state: viewers, what they watched, their lists and
- * per-show prefs, and the admin's preferred images. It lives as long as the
- * stub process; `reset()` restores the seeds (`POST /__stub/reset`).
+ * The stub's in-memory state. It lives as long as the stub process; `reset()`
+ * restores the seeds (`POST /__stub/reset`).
  */
 
 type Viewer = Readonly<{ id: string; user: User }>;
@@ -177,7 +176,6 @@ export const setSeriesPrefs = (
   state.prefs.set(seriesId, prefs);
 };
 
-/** What the watched store keeps for one mark. */
 export const toWatchedItem = (
   show: Pick<StubShow, 'id' | 'poster' | 'slug' | 'title'>,
   episode: StubEpisode,
@@ -262,8 +260,6 @@ export const setPreferred = (seriesId: number, picks: PreferredPicks): void => {
 export const deletePreferred = (seriesId: number): void => {
   preferredImages.delete(seriesId);
 };
-
-// Seeds
 
 /**
  * Alex's history on The Bear, as the default state: Seasons 1 and 2

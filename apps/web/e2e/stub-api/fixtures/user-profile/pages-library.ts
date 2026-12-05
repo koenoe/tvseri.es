@@ -84,11 +84,8 @@ const fromProfileShow = (show: ProfileShow): Show => ({
   title: show.title,
 });
 
-/** Any show the profile fixtures know, by id */
 export const catalogueShow = (id: number): ProfileShow | undefined =>
   pgShowById(id) ?? showById(id);
-
-// Seeds
 
 type Seed = Readonly<{
   shows: Map<number, Show>;
@@ -411,8 +408,6 @@ export const stoppedPlaceOf = (
   const code = show ? progressOf(show).lastWatched : null;
   return at !== undefined && code ? { at, code } : null;
 };
-
-// What the routes answer
 
 const code = (season: number, episode: number) =>
   `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;

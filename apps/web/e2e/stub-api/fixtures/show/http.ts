@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { StubResponse } from '../../types.ts';
 import { userState, type VIEWERS, viewerById } from './store.ts';
 
-/** The API's error shape: `{ message, status }`. */
+/** The API's error shape. */
 export const fail = (status: number, message: string): StubResponse => ({
   body: { message, status },
   status,

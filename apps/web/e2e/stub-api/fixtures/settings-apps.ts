@@ -13,9 +13,8 @@ import { img, imgPath } from './show/catalog.ts';
 import { fail, isRecord, ok } from './show/http.ts';
 
 /**
- * Connected apps and Your data on the settings store (`settings/store.ts`):
- * the Plex token, pause and whose plays count, the two exports, and delete
- * account. Reads `state.plex`; writes use `rae`.
+ * Connected apps and Your data on the settings store (`settings/store.ts`).
+ * Reads `state.plex`; writes use `rae`.
  */
 
 const me =
@@ -90,7 +89,6 @@ const historyCsv = (episodes: number): string => {
     const season = 1 + Math.floor(index / 12);
     const episode = 1 + (index % 12);
     const day = new Date(Date.UTC(2016, 0, 1) + index * 86_400_000 * 0.7);
-    // every 40th episode has no date
     const date = index % 40 === 0 ? '' : day.toISOString().slice(0, 10);
     rows.push(`Billions,${season},${episode},${date},Netflix`);
   }

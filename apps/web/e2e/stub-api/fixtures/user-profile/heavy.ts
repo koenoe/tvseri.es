@@ -45,8 +45,6 @@ const code = (season: number, episode: number) =>
 const LONG_EPISODE =
   'The One Where Everybody Finally Remembers What Happened at the Lake House in 1987';
 
-// Up next: the hero and the In progress tiles
-
 const upNextItem = (key: ShowKey, index: number): UpNextItem => ({
   ...identity(key),
   airDate: day(-3 - index * 5),
@@ -342,8 +340,6 @@ export const miraLedgerDetail = (seriesId: number): LedgerDetail | null =>
         seriesId,
       }
     : null;
-
-// Lists, history and the visitor's match
 
 /** The heavy library: lists far past a first page */
 export const HEAVY_LIBRARY = {

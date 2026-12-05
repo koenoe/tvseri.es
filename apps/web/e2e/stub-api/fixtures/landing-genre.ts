@@ -4,9 +4,8 @@ import type { StubRoute } from '../types';
 import { themeChip } from './landing-theme';
 
 /**
- * `GET /discover/landing/genre/:slug/facts` for every genre landing. Crime
- * carries realistic numbers (10,927 shows, 71% also Drama, 3,180 started in
- * the 2010s, 1,040 new in the last year, six sub-genre chips); the others,
+ * Crime carries realistic numbers (10,927 shows, 71% also Drama, 3,180 started
+ * in the 2010s, 1,040 new in the last year, six sub-genre chips); the others,
  * and the genres TMDB only has as a keyword (Horror, Thriller, Romance), are
  * plausible stand-ins so every genre renders.
  */

@@ -5,9 +5,8 @@ import type { StubRoute } from '../types';
 import { SHOWS } from './discover/shows';
 
 /**
- * The country landing: `GET /discover/landing/country/:code/facts`.
- * Two countries keep fixed numbers (7,240 and 4,860 shows) and
- * broadcasters; every other country is counted from the stub catalogue.
+ * Two countries keep fixed numbers (7,240 and 4,860 shows) and broadcasters;
+ * every other country is counted from the stub catalogue.
  */
 
 const made = (slug: string, count: number) => {

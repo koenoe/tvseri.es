@@ -11,7 +11,6 @@ import type { StubRoute } from '../types';
  * their id, as the API sends them.
  */
 
-/** A theme's chip, as the API names it */
 export const themeChip = (slug: string, count: number): LandingThemeChip => {
   const theme = themeBySlug(slug);
   if (!theme) {
@@ -23,7 +22,6 @@ export const themeChip = (slug: string, count: number): LandingThemeChip => {
 const SCI_FI = { id: 10765, name: 'Sci-Fi & Fantasy', slug: 'sci-fi-fantasy' };
 const DRAMA = { id: 18, name: 'Drama', slug: 'drama' };
 
-/** 146 shows, mostly Sci-Fi & Fantasy and Drama, six chips, four tabs */
 const dystopia: ThemeLandingFacts = {
   count: 146,
   nextDoor: [

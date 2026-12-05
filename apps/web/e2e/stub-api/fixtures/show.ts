@@ -123,8 +123,6 @@ const airingBingeOfStub = (show: StubShow): AiringBinge | null => {
   return episodes ? airingBingeOf(series, episodes, Date.now()) : null;
 };
 
-// Catalogue
-
 const catalogue: readonly StubRoute[] = [
   {
     handle: series((request, show) =>
@@ -246,8 +244,6 @@ const catalogue: readonly StubRoute[] = [
   },
 ];
 
-// Viewer: /me
-
 const me = (
   handle: (
     request: StubRequest,
@@ -330,8 +326,6 @@ const meRoutes: readonly StubRoute[] = [
     path: '/me/series/:id/prefs',
   },
 ];
-
-// Viewer: /user/:id
 
 const PROGRESS_KEYS = [
   'dateUnknown',
@@ -745,8 +739,6 @@ const userRoutes: readonly StubRoute[] = [
   },
   ...listRoutes,
 ];
-
-// Admin: preferred images and the page colour
 
 const admin = (
   handle: (request: StubRequest, id: number) => StubResponse,

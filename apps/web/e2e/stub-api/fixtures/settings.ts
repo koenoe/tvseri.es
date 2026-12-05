@@ -26,11 +26,10 @@ import { findShow } from './show/catalog.ts';
 import { fail, isRecord, isResponse, ok, requireViewer } from './show/http.ts';
 
 /**
- * Settings: the profile, services and region, the watch time, and the Plex
- * status line. Import, Connected apps and Your data add their own files
- * (`settings-*.ts`) on the same store. The other numbers (episodes, shows,
- * follows, years) are the profile fixtures' (`__profile.ts`,
- * `__profile-pages.ts`), which every settings viewer is one of.
+ * Import, Connected apps and Your data add their own files (`settings-*.ts`) on
+ * the same store. The other numbers (episodes, shows, follows, years) are the
+ * profile fixtures' (`__profile.ts`, `__profile-pages.ts`), which every
+ * settings viewer is one of.
  */
 
 /** Not this show, per `<viewer id>:<service>`, newest first */

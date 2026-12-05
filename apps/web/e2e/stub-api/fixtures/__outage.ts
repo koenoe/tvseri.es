@@ -148,7 +148,6 @@ type Rule = Readonly<{
 }>;
 
 const rules: Array<{ rule: Rule; left: number }> = [];
-/** Held answers waiting for the release, and whether it came */
 const held: Array<() => void> = [];
 let released = false;
 const HANG_MS = 25_000;

@@ -413,7 +413,6 @@ export const newGetStarted = (): GetStartedStatus => ({
   steps: { alreadySeen: false, history: false, services: false },
 });
 
-/** Every block empty */
 export const emptyOverview = (): Overview => ({
   almostDone: { closest: null, items: [] },
   catchingUp: [],

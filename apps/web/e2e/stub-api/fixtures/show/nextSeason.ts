@@ -71,7 +71,6 @@ const LISTED: ReturnEstimate = {
   window: { from: '2027-01', to: '2027-09' },
 };
 
-/** The show pages' Next season, by id */
 export const NEXT_SEASON_OUTLOOKS: Readonly<Record<number, NextSeasonOutlook>> =
   {
     [NEXT_SEASON_LAB_IDS.dated]: { date: '2027-01-28', season: 21 },

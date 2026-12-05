@@ -5,10 +5,8 @@
  */
 export type StubRequest = Readonly<{
   body: unknown;
-  /** Request headers the fixtures read, e.g. `authorization` on token routes. */
   headers: Readonly<Record<string, string | undefined>>;
   method: string;
-  /** Values for the route's `:name` placeholders. */
   params: Readonly<Record<string, string>>;
   path: string;
   query: URLSearchParams;

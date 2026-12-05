@@ -108,7 +108,6 @@ const ART = [
   { backdrop: 'ds_bcs_bd.jpg', poster: 'ds_bcs_p.jpg' },
 ] as const;
 
-/** How many shows the heavy Library has */
 export const PG_SHOW_COUNT = 320;
 
 const titles = (): string[] => {

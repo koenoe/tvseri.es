@@ -195,8 +195,6 @@ export const heavyDiary = (): ReadonlyArray<WatchedItem> => {
   return diary;
 };
 
-// GET /user/:id/watched
-
 /** A person's whole dated history, newest first (the heavy one: its diary under the recent rows) */
 export const historyItems = (name: PersonName): ReadonlyArray<WatchedItem> =>
   withSources(
@@ -271,8 +269,6 @@ export const watchedPage = (
   const after = sourced.filter((item) => item.watchedAt > end);
   return { ...page, newer: after.at(-1)?.watchedAt ?? null };
 };
-
-// /stats/years and /stats/:year/daily
 
 /** Years with dated episodes (specials count), months of regular ones, undated */
 export const statsYears = (

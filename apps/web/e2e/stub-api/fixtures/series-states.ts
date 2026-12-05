@@ -47,7 +47,6 @@ import {
 const markable = (id: number): StubShow | undefined =>
   findShow(id) ?? catalogueShow(id) ?? profileStubShow(id);
 
-/** One series for a viewer of the show rig's store */
 function stateOf(state: UserState, id: number): SeriesViewerState {
   const onWatchlist = state.watchlist.has(id);
   const show = markable(id);

@@ -263,7 +263,6 @@ export function buildWatched(
   };
 }
 
-/** One award, with the group it counts under. */
 export type AwardSpec = Readonly<{
   group: string;
   /** Wikidata labels, cycled over the group's items */
@@ -306,7 +305,7 @@ export function buildAwards(items: ReadonlyArray<PersonAward>): PersonAwards {
   };
 }
 
-/** Expands specs into items: wins first within a group, years stepping back. */
+/** Wins first within a group, years stepping back. */
 export function awardItems(
   specs: ReadonlyArray<AwardSpec>,
 ): ReadonlyArray<PersonAward> {

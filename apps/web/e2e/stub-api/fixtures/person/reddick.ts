@@ -121,7 +121,6 @@ const series: ReadonlyArray<Credit> = [
   },
 ];
 
-/** 26 one-off roles, 1996 to 2022. */
 const guests: ReadonlyArray<Credit> = [
   [9500101, 'Law & Order', 'Reverend Cole', 1996],
   [9500102, 'New York Undercover', 'Detective Hayes', 1996],

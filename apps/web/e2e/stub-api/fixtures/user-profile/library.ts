@@ -12,10 +12,7 @@ import { fakeId, type PersonName } from './people.ts';
 import { bulkKeys, listItem, type ShowKey, showOf } from './shows.ts';
 import { daysAgo } from './time.ts';
 
-/**
- * Lists, history and this year's stats per person. Lists are newest first,
- * as the API sorts them by default.
- */
+/** Lists are newest first, as the API sorts them by default. */
 
 export type ListName = 'favorites' | 'in_progress' | 'watched' | 'watchlist';
 
@@ -131,7 +128,6 @@ export const listPage = (
   };
 };
 
-/** The sidebar's Watchlist count (42) */
 export const listCount = (name: PersonName, list: string): number => {
   const shown = (libraryOf(name)[list as ListName] ?? []).length;
   if (name === 'alex' && list === 'watchlist') return 42;

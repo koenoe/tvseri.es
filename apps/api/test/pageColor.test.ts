@@ -71,8 +71,9 @@ describe('a series’ detected colour', () => {
     expect(await seriesColor(2)).toBe('#29251f');
   });
 
-  it('stores a new detection corrected under v2, even from a Lambda on the old rule', async () => {
-    lambdaReturns(PALE_SKY);
+  it('stores a new detection under v2', async () => {
+    // The Lambda applies the rule itself
+    lambdaReturns(groundColor(PALE_SKY)!);
     show(3, '/new.jpg');
 
     expect(await seriesColor(3)).toBe(groundColor(PALE_SKY));

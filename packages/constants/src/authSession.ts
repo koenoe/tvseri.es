@@ -7,9 +7,7 @@
 export const ACCOUNT_GONE = 'AccountGone';
 
 type TokenLifetimes = Readonly<{
-  /** An access token's life */
   access: number;
-  /** A refresh token's life */
   refresh: number;
   /** The window in which a used refresh token is still accepted (concurrent refreshes) */
   reuse: number;
@@ -19,11 +17,10 @@ const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
 
 /**
- * The issuer's token lifetimes in seconds (apps/auth's OpenAuth `ttl`):
- * production's, and every other stage's (PR previews, local; short, so
- * expiry and refresh paths get exercised). The web's session timings (its refresh threshold, how long it
- * remembers a refresh verdict, the cookie's max-age) must fit inside every
- * stage's.
+ * In seconds (apps/auth's OpenAuth `ttl`). Stages other than production (PR
+ * previews, local) are short, so expiry and refresh paths get exercised. The
+ * web's session timings (its refresh threshold, how long it remembers a refresh
+ * verdict, the cookie's max-age) must fit inside every stage's.
  */
 export const ISSUER_TTL: Readonly<
   Record<'other' | 'production', TokenLifetimes>

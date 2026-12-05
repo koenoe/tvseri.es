@@ -66,7 +66,6 @@ const GENRES: Readonly<Record<string, Genre>> = {
   western: tmdbGenre(37, 'Western'),
 };
 
-/** Decades with a landing: 1940s to 2020s */
 const FIRST_DECADE = 1940;
 const LAST_DECADE = 2020;
 
@@ -101,11 +100,9 @@ const ownEntry = <T>(
   slug: string,
 ): T | undefined => (Object.hasOwn(table, slug) ? table[slug] : undefined);
 
-/** A theme by its slug: name, group, keyword ids (strongest first), required genre */
 export const themeBySlug = (slug: string): Theme | undefined =>
   ownEntry(THEMES, slug);
 
-/** A genre landing's name by its slug ("Sci-Fi & Fantasy", "Horror") */
 export const genreName = (slug: string): string | undefined =>
   ownEntry(GENRES, slug)?.name;
 
@@ -132,10 +129,9 @@ const NETWORK_BY_SLUG = new Map(
 );
 const NETWORK_BY_ID = new Map(NETWORKS.map((network) => [network.id, network]));
 
-/** Looks a network up by its TMDB id (to add its slug and line to `/network/:id`) */
+/** For `/network/:id`, to add the network's slug and line. */
 export const networkById = (id: number) => NETWORK_BY_ID.get(id);
 
-/** Looks a network up by its landing slug (`/network/{slug}`) */
 export const networkBySlug = (slug: string) => NETWORK_BY_SLUG.get(slug);
 
 const DECADE_SLUG = /^(\d{4})s$/;

@@ -21,6 +21,5 @@ export const DURATION_TILES_VERSION = 7;
  */
 export const TMDB_COUNT_CAP = 20_001;
 
-/** Whether a TMDB discover count hit the cap (a floor, not a count) */
 export const isCappedCount = (value: number): boolean =>
   value >= TMDB_COUNT_CAP;

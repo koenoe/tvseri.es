@@ -37,7 +37,6 @@
  * permanently to its new home (a theme, another lens or the hub).
  */
 
-/** The six groups the themes fall into, in their order */
 const THEME_GROUPS = [
   { id: 'hooks', name: 'Story hooks' },
   { id: 'people', name: "Who it's about" },

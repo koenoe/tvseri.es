@@ -20,10 +20,7 @@ const STATS_CDN_SECONDS = 86400;
  * - staleWhileRevalidate: how long stale content can be served while revalidating
  */
 export const CACHE_LIFE = {
-  /**
-   * Immutable content - 1 year
-   * Dominant colours, fingerprints - content that never changes.
-   */
+  /** 1 year: dominant colours, fingerprints, content that never changes. */
   immutable: {
     maxAge: 31536000,
     sMaxAge: 31536000,
@@ -31,8 +28,8 @@ export const CACHE_LIFE = {
   },
 
   /**
-   * Long-lived cache - 1 month, SWR 24h
-   * Collections, genres, countries, languages (reference data).
+   * 1 month, SWR 24h: collections, genres, countries, languages (reference
+   * data).
    */
   long: {
     maxAge: 2629800,
@@ -41,18 +38,15 @@ export const CACHE_LIFE = {
   },
 
   /**
-   * Medium-lived cache - 1 week, SWR 24h
-   * Discover, search, person, keywords, credits (semi-static content).
+   * 1 week, SWR 24h: discover, search, person, keywords, credits (semi-static
+   * content).
    */
   medium: {
     maxAge: 604800,
     sMaxAge: 604800,
     staleWhileRevalidate: 86400,
   },
-  /**
-   * Metrics dashboards - 24h, no SWR
-   * Data freshness matters more for metrics.
-   */
+  /** 24h, no SWR: freshness matters more for metrics dashboards. */
   metrics: {
     maxAge: 86400,
     sMaxAge: 86400,
@@ -82,10 +76,7 @@ export const CACHE_LIFE = {
     staleWhileRevalidate: 600,
   },
 
-  /**
-   * Short-lived cache - 24h, SWR 6h
-   * Series details, trending, ratings (daily updates).
-   */
+  /** 24h, SWR 6h: series details, trending, ratings (daily updates). */
   short: {
     maxAge: 86400,
     sMaxAge: 86400,
@@ -104,10 +95,7 @@ export const CACHE_LIFE = {
     staleWhileRevalidate: 0,
   },
 
-  /**
-   * User stats - 24h, SWR 7 days
-   * Public profile data that updates daily.
-   */
+  /** 24h, SWR 7 days: public profile data that updates daily. */
   stats: {
     maxAge: 86400,
     sMaxAge: STATS_CDN_SECONDS,

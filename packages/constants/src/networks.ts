@@ -1,8 +1,6 @@
 /**
- * Networks that have a landing (`/network/{slug}`): the TMDB network id and one
- * line about the network, shown in the landing's hero.
- *
- * Ids are the main TMDB entry of each network (TMDB has regional duplicates).
+ * Networks that have a landing (`/network/{slug}`). Ids are each network's main
+ * TMDB entry (TMDB has regional duplicates).
  */
 type NetworkEntry = Readonly<{
   slug: string;

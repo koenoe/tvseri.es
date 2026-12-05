@@ -90,13 +90,14 @@ type ApiTransport = Readonly<{
 }>;
 
 /**
- * API calls one build worker makes at once. The prerenders read the API far
- * faster than people do: about 1,100 reads, 100 a second unlimited. On a
- * cold stage (a new `pr-{n}`, or reads whose CDN copies expired) each read
- * keeps about one TMDB call in flight, and the API's TMDB budget is per
- * instance, so only this keeps the stage under TMDB's ~40 a second, where
- * one 429 opens the TMDB breaker for every instance
- * (`apps/api/src/lib/upstream/budget.ts`, `breaker.ts`): CI's 3 workers × 3.
+ * API calls one build worker makes at once. The prerenders (every genre
+ * and decade landing, Duration, home, the hub and index pages, the seeded
+ * show and person: about 300 reads) read the API in a burst, and some reads
+ * fan out to many TMDB calls (a hub's counts read one per slug). On a cold stage (a new `pr-{n}`, or reads
+ * whose CDN copies expired) the API's TMDB budget is per instance, so only
+ * this keeps the stage under TMDB's ~40 a second, where one 429 opens the
+ * TMDB breaker for every instance (`apps/api/src/lib/upstream/budget.ts`,
+ * `breaker.ts`): CI's 3 workers × 3.
  */
 export const BUILD_CALLS_PER_WORKER = 3;
 

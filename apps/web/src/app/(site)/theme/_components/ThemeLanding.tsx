@@ -32,7 +32,7 @@ export function ThemeLandingShell() {
 
 /**
  * On the theme's own ground, from its Start here show (`themeLook`),
- * prerendered per slug with it.
+ * streamed in with it.
  */
 export default async function ThemeLanding({ params }: Props) {
   const { slug } = await params;

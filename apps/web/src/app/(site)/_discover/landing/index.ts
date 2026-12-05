@@ -12,7 +12,7 @@
  *   </Suspense>
  * </LandingPage>
  *
- * // KindHero: the crumb, the title from the slug and the data blocks, all prerendered
+ * // KindHero: the crumb, the title from the slug and the data blocks
  * <LandingHero labelledBy="kind-title" aside={<Suspense fallback={<SpotlightSkeleton />}><KindTile /></Suspense>}>
  *   <KindCrumb />
  *   <LandingTitle id="kind-title">{titleFromSlug}</LandingTitle>
@@ -22,8 +22,10 @@
  * </LandingHero>
  * ```
  *
- * Data at build time: the hero and the rows read `use cache`
- * loaders and prerender into the static shell (per slug). Every block that
+ * Genre, decade and Duration prerender every slug, their hero and rows
+ * read at build from `use cache` loaders; theme, network, country and
+ * language prerender none (`everyLanding`), so their shell is the frame and
+ * the skeletons and the rest streams in per request. Every block that
  * calls the API is its own Server Component in a `<Suspense>` (plus a slot's
  * error boundary: `LandingRowSlot` for a poster row, `GuardedSection` for any
  * other section) and draws its skeleton when a loader returns `Unavailable`;

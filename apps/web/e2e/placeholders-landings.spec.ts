@@ -3,28 +3,52 @@ import { namedViewports } from './helpers/placeholders';
 import { measureParity } from './helpers/shellParity';
 import { expect, test } from './helpers/test';
 
-// Shell mechanism: `instant()` (`helpers/shellParity.ts`); a country or language landing renders per request, its whole body one fallback, which `instant()` holds.
+// Shell mechanism: `instant()` (`helpers/shellParity.ts`); these landings prerender no slug, so the whole body is one fallback, which `instant()` holds.
 
 /**
  * Placeholder parity for the Discover landings (`helpers/shellParity.ts`).
- * Country and language render per request (no seed), so a load paints the
- * route's shell: the whole page's placeholder, every section in order at its
- * real size, and the content that replaces it must land in the same boxes
- * with nothing shifting (3fe25a666: each landing type's shell left out
- * sections and the footer jumped). Genre, theme,
- * network and decade prerender every slug (`everyLanding`): neither a load
- * nor a navigation of theirs shows the fallback.
+ * Theme, network, country and language prerender no slug (no
+ * `generateStaticParams`), so every load paints the route's shell: the
+ * whole page's placeholder, every section in order at its real size, and the
+ * content that replaces it must land in the same boxes with nothing shifting
+ * (3fe25a666: each landing type's shell left out sections and the footer
+ * jumped). Genre and decade prerender every slug (`everyLanding`): neither a
+ * load nor a navigation of theirs shows the fallback.
  *
+ * `landing-hero` is the hero (theme, network), `landing-rows` the
+ * sections below it as a whole (so the page keeps its length and the footer
+ * does not move), the others are single sections.
+ */
+
+const VIEWPORTS = namedViewports('desktop', 'phone');
+
+/**
+ * On a phone: a network's logo hero, which has its own skeleton with
+ * phone-only sizes (the logo, the meta line without the year). The shared
+ * landing hero is measured once, on the desktop.
+ */
+const PHONE = new Set(['/network/netflix']);
+
+/**
  * `position`: sections whose place and width are compared but not their
  * height, because the stub holds fewer shows than a real landing (a row
  * Country drops under three new shows; Korean has five wall cards, not
  * eight). The skeleton is sized for a real landing's count.
+ * Time travel's stub has no night pick, so its Where to start has two cards
+ * and is left out (a block needs three posters): the section's skeleton
+ * is drawn, then the rows move up.
  *
  * `inner`: blocks inside a section whose ghost is built from the loaded
  * block's own layout: their place and width are compared, not the height,
  * which follows the text (a reason on one line or two).
  */
 const LANDINGS = [
+  {
+    names: ['landing-hero'],
+    path: '/theme/time-travel',
+    position: ['landing-rows'],
+  },
+  { names: ['landing-hero', 'landing-rows'], path: '/network/netflix' },
   { names: ['start'], path: '/country/jp', position: ['landing-rows'] },
   {
     inner: ['wall-card'],
@@ -34,11 +58,12 @@ const LANDINGS = [
   },
 ] as const;
 
-for (const viewport of namedViewports('desktop')) {
+for (const viewport of VIEWPORTS) {
   test.describe(`landings ${viewport.name}`, () => {
     test.use({ viewport });
 
     for (const landing of LANDINGS) {
+      if (viewport.name === 'phone' && !PHONE.has(landing.path)) continue;
       test(landing.path, async ({ baseURL, page }) => {
         const parity = await measureParity(page, {
           baseURL,
@@ -51,7 +76,7 @@ for (const viewport of namedViewports('desktop')) {
         });
         console.log(parityTable(parity, `${landing.path} ${viewport.name}`));
         const position = [
-          ...landing.position,
+          ...('position' in landing ? landing.position : []),
           ...('inner' in landing ? landing.inner : []),
         ];
         if (landing.names.length > 0) {
@@ -67,6 +92,37 @@ for (const viewport of namedViewports('desktop')) {
               `${name} ${key}`,
             ).toBeLessThanOrEqual(2);
           }
+        }
+        // the ghost title sits in the title's line box, shorter than it and
+        // centred, so it keeps the distance the glyphs have from the crumb
+        const title = parity.placeholders['landing-title'];
+        const bar = parity.placeholders['landing-title-bar'];
+        const heading = parity.slots['landing-title'];
+        if (landing.path === '/theme/time-travel') {
+          expect(bar, 'the ghost title has its line box and bar').toBeDefined();
+        }
+        if (title && bar && heading) {
+          // beside a tile (theme) the hero is bottom-aligned to a tile that
+          // differs in height from lg, so y is not compared
+          for (const key of ['x', 'height'] as const) {
+            expect(
+              Math.abs(heading[key] - title[key]),
+              `landing-title ${key}`,
+            ).toBeLessThanOrEqual(2);
+          }
+          console.log(
+            `${landing.path} ${viewport.name}: crumb to bar ${bar.y - title.y}px (line box ${title.height}px, bar ${bar.height}px)`,
+          );
+          expect(bar.height, 'bar is shorter than the line box').toBeLessThan(
+            title.height * 0.8,
+          );
+          expect(bar.y - title.y, 'gap above the bar').toBeGreaterThanOrEqual(
+            6,
+          );
+        }
+        // the load shifted nothing (the page below a section whose count differs only moves with it)
+        if (!('position' in landing)) {
+          expect(parity.cls, 'layout shift').toBeLessThan(0.01);
         }
       });
     }

@@ -26,7 +26,7 @@ export function LanguageLandingShell() {
 
 /**
  * On the language's own ground, from its most-rated show (Start here's first,
- * the same cached list), prerendered per slug with it.
+ * the same cached list), streamed in with it.
  */
 export default async function LanguageLanding({ params }: Props) {
   const { slug } = await params;

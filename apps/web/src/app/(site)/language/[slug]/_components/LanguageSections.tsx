@@ -79,7 +79,7 @@ export function LanguageSectionsSkeleton() {
   );
 }
 
-/** In the prerendered shell; the failed look while the API can't answer */
+/** The failed look while the API can't answer */
 async function Wall({
   lang,
   title,

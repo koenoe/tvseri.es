@@ -259,8 +259,7 @@ type HeroSkeletonProps = DetailsSkeletonProps &
   }>;
 
 /**
- * The whole hero before the slug is known (the shell of a slug that wasn't
- * prerendered).
+ * The whole hero before the slug is known (the route's shell).
  */
 export function LandingHeroSkeleton({
   aside = false,

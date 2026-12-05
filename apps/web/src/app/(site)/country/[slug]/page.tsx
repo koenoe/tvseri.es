@@ -7,12 +7,8 @@ import CountryLanding, {
   isCountrySlug,
 } from '../_components/CountryLanding';
 
-/**
- * No `generateStaticParams`: each country renders per request from cached
- * loaders. All 249 would make the build read TMDB for pages few visit, and
- * one seed made every other country's prefetch the route's fallback shell,
- * which Next re-requests every 2s (`everyLanding`).
- */
+// No `generateStaticParams`: each slug renders per request into the route's
+// shell, from cached loaders (why none: `everyLanding`)
 
 export async function generateMetadata({
   params,

@@ -10,9 +10,12 @@ import { untilStable } from './helpers/viewport';
  * re-requests it every 2s, up to 3 times (`retryUpgradeableFallbackPrefetch`),
  * and Vercel never upgrades the `.segments` copies, so every such prefetch
  * cost up to 4 requests: `/genre/drama` 237 of 358 in a day, while the
- * prerendered `/genre/crime` had 1 of 33. Genre, theme, network and decade
- * now prerender every slug (`everyLanding`); country, language and Stats
- * have no seed, so nothing to upgrade. The rig never upgrades a fallback
+ * prerendered `/genre/crime` had 1 of 33. A route now prerenders all of its
+ * URLs or none (`everyLanding`): genre, decade and Duration all, theme,
+ * network, country, language and Stats none (each URL renders per request
+ * into the route's shell), so there's no fallback to upgrade. Prerendering
+ * every landing took the production build's static generation from 6
+ * seconds to 3.6 minutes of API reads. The rig never upgrades a fallback
  * (the testing API keeps shells deterministic), so a fallback-served URL
  * shows all its retries here.
  */

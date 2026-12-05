@@ -2,9 +2,9 @@ import type { StubRoute } from '../types.ts';
 import { fail } from './user-profile/http.ts';
 
 /**
- * Landings whose facts are always down, so the build prerenders their
- * failed hero (`discover-overflow.spec.ts`): genre and network prerender
- * every slug, so a fault a test sets comes after the page is made. No other
+ * Landings whose facts are always down, so their hero is the failed one
+ * from the start (`discover-overflow.spec.ts`): genre prerenders every
+ * slug, so a fault a test sets would come after the page was made. No other
  * spec opens them. The file name sorts first, so it answers before the
  * landings' own fixtures.
  */

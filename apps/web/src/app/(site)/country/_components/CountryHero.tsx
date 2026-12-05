@@ -54,8 +54,7 @@ async function ShowCount({ slug }: Readonly<{ slug: string }>) {
 }
 
 /**
- * All of it comes from the code but the count (a cached loader); it all
- * prerenders per slug.
+ * All of it comes from the code but the count (a cached loader).
  */
 export default function CountryHero({
   names,

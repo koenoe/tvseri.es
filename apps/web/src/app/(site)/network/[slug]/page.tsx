@@ -3,13 +3,12 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
-import { everyLanding } from '../../_discover/landing/staticParams';
 import NetworkLanding, {
   NetworkLandingShell,
 } from '../_components/NetworkLanding';
 
-/** Every network prerendered (`everyLanding`) */
-export const generateStaticParams = () => everyLanding('network');
+// No `generateStaticParams`: each slug renders per request into the route's
+// shell, from cached loaders (why none: `everyLanding`)
 
 export async function generateMetadata({
   params,

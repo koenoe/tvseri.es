@@ -2,14 +2,14 @@ import { open } from './helpers';
 import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { expect, type Page, test } from './helpers/test';
-import { expectShellFilled } from './helpers/warm';
 
 /**
- * Every network and the index pages prerender at build, so on a hard load
- * their hero (logo, counts, the tile) and first rows are in the shell inside
- * `instant()`; a country renders per request into the route's shell. A client navigation to a slug commits
- * the route's App Shell (Partial Prefetching shares it across slugs: the crumb
- * and the rows' place); the slug's content follows.
+ * The index pages prerender at build, so on a hard load their heading and
+ * list are in the shell inside `instant()`. No network or country prerenders
+ * (page.tsx): a hard load paints the route's shell, the crumb and the page's
+ * placeholder, and the slug's hero and rows stream in. A client navigation
+ * to a slug commits the same App Shell (Partial Prefetching shares it across
+ * slugs); the slug's content follows.
  */
 
 // visible only: while a streamed part waits for its swap, the resolved hero's
@@ -53,30 +53,23 @@ async function expectGb(page: Page, timeout?: number) {
 }
 
 test.describe('network landing (/network/hbo)', () => {
-  test('is instant on an initial page load', async ({
-    page,
-    baseURL,
-    request,
-  }) => {
-    // the shell is the prerendered one, not a placeholder cached by a read
-    // that timed out on a loaded machine
-    await expectShellFilled(
-      request,
-      '/network/hbo',
-      'Prestige drama since The Sopranos',
-    );
+  test('is instant on an initial page load', async ({ page, baseURL }) => {
     await instant(
       page,
       async () => {
         await page.goto('/network/hbo');
-        await expectHbo(page);
-        await expect(page.getByText('That’s HBO')).toBeVisible();
+        await expect(crumb(page).filter({ hasText: 'Networks' })).toBeVisible();
+        await expect(
+          page.locator('[data-placeholder="landing-rows"]'),
+        ).toBeVisible();
       },
       { baseURL },
     );
+    await expectHbo(page, afterRelease());
+    await expect(page.getByText('That’s HBO')).toBeVisible();
     await expect(
       page.getByText('First aired on HBO: about 340 of its 381 series'),
-    ).toBeVisible({ timeout: afterRelease() });
+    ).toBeVisible();
   });
 
   test('is instant on a client navigation from /network', async ({ page }) => {
@@ -111,8 +104,6 @@ test.describe('network landing (/network/hbo)', () => {
 });
 
 test.describe('country landing (/country/gb)', () => {
-  // No country prerenders (page.tsx): a page load paints the route's shell,
-  // the crumb and the page's placeholder, and the country streams in
   test('is instant on an initial page load', async ({ page, baseURL }) => {
     await instant(
       page,

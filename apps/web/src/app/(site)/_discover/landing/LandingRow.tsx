@@ -22,7 +22,7 @@ type Props = Omit<ComponentProps<typeof LandingShowRow>, 'eager' | 'plan'> &
  * plans the row on the server (`planRow`), then draws it with
  * `LandingShowRow`. A row (or a switch's tab) with fewer than
  * `MIN_POSTERS` shows after the rows above is left out. Put it in a
- * `LandingRowSlot`. Prerendered with the
+ * `LandingRowSlot`. Streamed with the
  * page; when its data is `Unavailable` it draws the failed row
  * (settled, with a Try again that refreshes the route).
  *

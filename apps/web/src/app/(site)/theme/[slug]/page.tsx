@@ -4,12 +4,11 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { NOT_FOUND_METADATA } from '../../_discover/landing/notFoundMetadata';
-import { everyLanding } from '../../_discover/landing/staticParams';
 import ThemeLanding, { ThemeLandingShell } from '../_components/ThemeLanding';
 import { themeSeries } from '../_data/themeCopy';
 
-/** Every theme prerendered (`everyLanding`) */
-export const generateStaticParams = () => everyLanding('theme');
+// No `generateStaticParams`: each slug renders per request into the route's
+// shell, from cached loaders (why none: `everyLanding`)
 
 export async function generateMetadata({
   params,
@@ -26,8 +25,8 @@ export async function generateMetadata({
 }
 
 /**
- * Prerendered per slug; before the slug is known, a shell with no colour of its
- * own and every section's place.
+ * Before the slug is known, a shell with no colour of its own and every
+ * section's place.
  */
 export default function Page({ params }: PageProps<'/theme/[slug]'>) {
   return (

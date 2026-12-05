@@ -5,11 +5,12 @@ import { prefetched } from './helpers/prefetched';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * Every genre and theme prerenders at build (`everyLanding`): on a hard load
- * of crime or dystopia the hero and first rows are in the shell. A client
- * navigation commits the route's App Shell (Partial Prefetching: a link
- * prefetches the shell every slug shares, the ground and the crumb); the
- * slug's content follows from the prerender.
+ * Every genre prerenders at build (`everyLanding`): on a hard load of crime
+ * the hero and first rows are in the shell. No theme prerenders: a hard load
+ * paints the route's shell, the crumb and the page's placeholder, and the
+ * theme streams in. A client navigation commits the route's App Shell
+ * (Partial Prefetching: a link prefetches the shell every slug shares, the
+ * ground and the crumb); the slug's content follows.
  */
 // Cache Components keeps the page you left mounted but hidden (Activity), so
 // only a visible crumb counts.
@@ -97,17 +98,21 @@ test.describe('theme landing (/theme/[slug])', () => {
       page,
       async () => {
         await page.goto('/theme/dystopia');
-        await expectDystopia(page);
-        const tile = page.locator('[data-slot="landing-hero"] article');
+        await expect(crumb(page, 'Themes')).toBeVisible();
         await expect(
-          tile.getByRole('button', { name: /^Add .+ to your watchlist$/ }),
-        ).toBeVisible();
-        await expect(
-          tile.getByRole('button', { name: /^Mark .+ as seen$/ }),
+          page.locator('[data-placeholder="landing-rows"]'),
         ).toBeVisible();
       },
       { baseURL },
     );
+    await expectDystopia(page, afterRelease());
+    const tile = page.locator('[data-slot="landing-hero"] article');
+    await expect(
+      tile.getByRole('button', { name: /^Add .+ to your watchlist$/ }),
+    ).toBeVisible();
+    await expect(
+      tile.getByRole('button', { name: /^Mark .+ as seen$/ }),
+    ).toBeVisible();
   });
 
   test('is instant on a client navigation from the hub’s Theme', async ({

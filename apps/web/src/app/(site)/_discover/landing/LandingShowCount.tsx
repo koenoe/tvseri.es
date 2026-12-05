@@ -19,8 +19,8 @@ type Props = Readonly<{
 }>;
 
 /**
- * From its facts (cached, so it is in the prerendered shell; a dashed outline
- * of its size while the API can't answer). Put it in `<Suspense
+ * From its facts (cached; a dashed outline of its size while the API can't
+ * answer). Put it in `<Suspense
  * fallback={<LandingShowCountSkeleton />}>` inside the hero's `MetaRow`.
  */
 export default async function LandingShowCount({

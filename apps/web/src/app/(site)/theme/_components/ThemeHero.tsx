@@ -34,7 +34,7 @@ const TITLE_ID = 'theme-title';
 
 /**
  * The crumb and the title come from the theme list; the facts and the tile from
- * cached loaders, each in its own Suspense. All of it prerenders per slug.
+ * cached loaders, each in its own Suspense.
  */
 export default async function ThemeHero({
   params,

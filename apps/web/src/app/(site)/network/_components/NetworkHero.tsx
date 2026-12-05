@@ -110,8 +110,7 @@ async function NetworkMeta({ network }: Readonly<{ network: NetworkEntry }>) {
 
 /**
  * The crumb, the name and the line need no API; the logo, the meta line and the
- * tile come from cached loaders, each in its own Suspense. All of it prerenders
- * per slug.
+ * tile come from cached loaders, each in its own Suspense.
  */
 export default function NetworkHero({
   look,

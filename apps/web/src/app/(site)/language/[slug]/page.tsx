@@ -8,12 +8,8 @@ import LanguageLanding, {
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
-/**
- * No `generateStaticParams`: each language renders per request from cached
- * loaders. All 185 would make the build read TMDB for pages few visit, and
- * one seed made every other language's prefetch the route's fallback shell,
- * which Next re-requests every 2s (`everyLanding`).
- */
+// No `generateStaticParams`: each slug renders per request into the route's
+// shell, from cached loaders (why none: `everyLanding`)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

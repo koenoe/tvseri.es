@@ -89,6 +89,7 @@ export const readWriteState = async (
         ? (buildUpNext([stateOf(showFacts)])[0] ?? null)
         : null;
     return {
+      inProgress,
       library: entry ? shelvesOf(entry) : ON_NO_SHELF,
       seriesState,
       stop: {

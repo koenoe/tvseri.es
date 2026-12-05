@@ -55,6 +55,11 @@ export const UpNextItemSchema = v.object({
 
 /** One series after a write */
 export const SeriesAfterWriteSchema = v.object({
+  /**
+   * On In progress (the profile's Up next and Library's In progress), also
+   * while stopped or snoozed, which `library.watching` leaves out
+   */
+  inProgress: v.boolean(),
   /** Which shelves it sits on now */
   library: LibraryOnSchema,
   /** The "+ Watchlist / Seen it" control's state (`GET /me/series-states`) */

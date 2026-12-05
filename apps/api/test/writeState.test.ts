@@ -235,6 +235,58 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     expect(removed.state.counts.watchlist).toBe(0);
   });
 
+  it('says whether a series is In progress, stopped and snoozed ones too', async () => {
+    seedUser();
+    const [stopped, snoozed, watchlisted, finished] = [
+      newShow(),
+      newShow(),
+      newShow(),
+      newShow(),
+    ];
+    seedLibrary(USER_ID, {
+      IN_PROGRESS: [stopped, snoozed],
+      WATCHED: [finished],
+      WATCHLIST: [watchlisted],
+    });
+    const pref = (show: number, prefs: Readonly<Record<string, unknown>>) => ({
+      ...prefs,
+      pk: `USER#${USER_ID}`,
+      sk: `PREF#SERIES#${show}`,
+    });
+    db.seed('Lists', [
+      pref(stopped, { paused: 'stop', stoppedAt: null }),
+      pref(snoozed, {
+        paused: 'snooze',
+        pausedAt: Date.now(),
+        snoozedUntil: Date.now() + 86_400_000,
+      }),
+    ]);
+    const favourite = async (show: number) => {
+      const { state } = await answer(
+        await request(`/user/${USER_ID}/list/favorites${STATE}`, {
+          as: USER_ID,
+          body: listBody(show),
+          method: 'POST',
+        }),
+      );
+      return state.series[String(show)];
+    };
+
+    expect(await favourite(stopped)).toMatchObject({
+      inProgress: true,
+      library: { stopped: true, watching: false },
+    });
+    expect(await favourite(snoozed)).toMatchObject({
+      inProgress: true,
+      library: { snoozed: true, watching: false },
+    });
+    expect(await favourite(watchlisted)).toMatchObject({ inProgress: false });
+    expect(await favourite(finished)).toMatchObject({
+      inProgress: false,
+      library: { finished: true },
+    });
+  });
+
   it('asks TMDB nothing more than the write itself does', async () => {
     seedUser();
     const plain = newShow();

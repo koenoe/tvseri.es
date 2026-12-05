@@ -58,7 +58,8 @@ test('no rewrite turns a fallback shell into a page of its own route', () => {
 });
 
 // A show without a page of its own: each first load is the shared fallback
-// shell, the next one the show's own entry. Neither may be a 404.
+// shell, the next one the show's own entry (next start writes it into
+// .next/server/route-cache). Neither may be a 404.
 test('/900004/harbour-lights answers 200 on every hard load', async ({
   page,
 }) => {
@@ -78,11 +79,17 @@ async function gotoWithoutBundles(page: Page, url: string) {
 // The 404 view is in the HTML itself, not drawn by the client over the
 // page's skeleton (a grey block until the scripts ran, for good if they
 // failed). The first load streams after the shell (200, noindex).
-for (const [label, url, skeleton] of [
-  ['an unknown show', '/99881122/nothing', 'show'],
-  ['an unknown person', '/person/99881122', 'person'],
+// The rig's testing API keeps every load on the first-visit path (a streamed
+// 200), so the noindex checked is that one's: the 404 of the page's own
+// cached entry needs a server without the testing API.
+for (const [label, url, skeleton, alsoNoindex] of [
+  // an id alone of 8 digits still reaches the route (9 is the static 404,
+  // routes.spec.ts): its not-found stays out of the index too
+  ['an unknown show', '/99881122/nothing', 'show', ['/99999999']],
+  ['an unknown person', '/person/99881122', 'person', []],
 ] as const) {
   test(`${label} paints the 404 view before hydration`, async ({ page }) => {
+    // twice: the second load can be the page's own cached entry
     for (let load = 0; load < 2; load += 1) {
       await gotoWithoutBundles(page, url);
       await expect(page.getByText('Page not found')).toBeVisible();
@@ -90,10 +97,11 @@ for (const [label, url, skeleton] of [
         page.locator(`[data-placeholder="${skeleton}"]`),
       ).toBeHidden();
     }
-    // The rig's testing API keeps every load on the first-visit path (a
-    // streamed 200), so this checks its noindex. The 404 of the page's own
-    // cached entry needs a server without the testing API.
-    const html = await (await page.request.get(url)).text();
-    expect(html).toMatch(/<meta name="robots" content="noindex"/);
+    for (const noindex of [url, ...alsoNoindex]) {
+      const html = await (await page.request.get(noindex)).text();
+      expect
+        .soft(html, noindex)
+        .toMatch(/<meta name="robots" content="noindex"/);
+    }
   });
 }

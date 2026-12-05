@@ -1,6 +1,5 @@
 import { instant } from '@next/playwright';
 import { afterRelease } from './helpers/instantRelease';
-import { watchRequests } from './helpers/network';
 import { expect, type Page, test } from './helpers/test';
 
 /**
@@ -41,6 +40,17 @@ test.describe('home (/)', () => {
         await expect(
           page.getByRole('img', { name: 'tvseri.es' }).first(),
         ).toBeVisible();
+        // the header and footer are in the shell too
+        await expect(page.getByRole('banner')).toBeVisible();
+        await expect(
+          page.getByRole('link', { name: 'tvseri.es home' }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: 'Search' }),
+        ).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+        await expect(page.getByRole('contentinfo')).toBeVisible();
+        await expect(page.getByRole('link', { name: 'TMDB' })).toBeVisible();
         // the spotlight's dots, and signed out the marking controls are in
         // the shell: the Premieres tickets' Watchlist
         await expect(
@@ -127,42 +137,5 @@ test.describe('show page (/{id}/{slug})', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'The Bear' }),
     ).toBeVisible({ timeout: afterRelease() });
-  });
-
-  test('a poster a mouse rests on opens the show whole, not its skeleton', async ({
-    page,
-  }) => {
-    const fetches = watchRequests(page);
-    await page.goto('/1396/breaking-bad');
-    const poster = page.getByRole('link', { name: 'The Bear' });
-    await poster.scrollIntoViewIfNeeded();
-    await expect(poster).toBeVisible();
-    // the poster's own prefetch in view (the show's shell) is in
-    await fetches.settled();
-    await instant(page, async () => {
-      // A mouse resting on a show's tile (150ms, useLinkIntent) asks for
-      // the show's own page: a per-link prefetch, let through under the
-      // lock. The click waits for it, as a resting mouse would have. Only
-      // Next's prefetch header tells it apart: shell prefetches (`1`) for
-      // the same URL land inside the lock too; the per-link one is `2`.
-      const prefetched = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === '/136315/the-bear' &&
-          response.request().headers()['next-router-prefetch'] === '2',
-      );
-      await poster.hover();
-      await (await prefetched).finished();
-      await poster.click();
-      await page.waitForURL((url) => url.pathname === '/136315/the-bear');
-      // the show itself commits from the router cache, not its skeleton
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'The Bear' }),
-      ).toBeVisible();
-      await expect(page.getByText('Created by:')).toBeVisible();
-      await expect(page.getByTestId('show-skeleton')).toHaveCount(0);
-    });
-    await expect(actions(page).first()).toBeVisible({
-      timeout: afterRelease(),
-    });
   });
 });

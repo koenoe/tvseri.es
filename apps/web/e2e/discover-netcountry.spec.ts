@@ -108,12 +108,6 @@ test.describe('network landing (/network/hbo)', () => {
       before ?? '',
     );
   });
-
-  test('redirects a TMDB id to the slug', async ({ request }) => {
-    const response = await request.get('/network/49', { maxRedirects: 0 });
-    expect(response.status()).toBe(308);
-    expect(response.headers().location).toBe('/network/hbo');
-  });
 });
 
 test.describe('country landing (/country/gb)', () => {

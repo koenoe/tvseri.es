@@ -18,14 +18,15 @@ const OWN_ROUTES: ReadonlyArray<readonly [url: string, testId: string]> = [
   ['/extension', 'route-extension'],
 ];
 
-// Signed out, a profile is its own 401, not the root [id] route; the
-// Library tab renders its default shelf at its own URL, no redirect, and
-// each shelf its own (the newest ones included)
+// Signed out, every profile page is its own 401, not the root [id] route;
+// the Library tab renders its default shelf at its own URL, no redirect
+// (each shelf reaching the router: profileNotFound.test.ts, library.spec.ts)
 const PROFILE_ROUTES = [
   '/u/avery',
   '/u/avery/library',
-  '/u/avery/library/up-to-date',
-  '/u/avery/library/snoozed',
+  '/u/juno/calendar',
+  // last, so the stats link below is checked on it
+  '/u/alex/history',
 ];
 
 test('every reserved first segment renders its own route', async ({
@@ -43,18 +44,24 @@ test('every reserved first segment renders its own route', async ({
     await expect.soft(route, url).toBeVisible();
   }
   for (const url of PROFILE_ROUTES) {
+    const handle = url.split('/')[2];
     const response = await page.goto(url);
     expect.soft(response?.status(), url).toBe(200);
     expect.soft(page.url(), url).toMatch(new RegExp(`${url}$`));
     await expect
       .soft(
         page.getByRole('heading', {
-          name: /Sign in to see @avery’s profile/,
+          name: `Sign in to see @${handle}’s profile`,
         }),
         url,
       )
       .toBeVisible();
   }
+  // The 401's own check (`UnauthorizedForPath` → /api/stats) finds alex's
+  // public stats and links them: the way out of a private profile
+  await expect
+    .soft(page.getByRole('link', { name: /See @alex’s stats/ }))
+    .toHaveAttribute('href', /\/u\/alex\/stats\/\d{4}$/);
   // a file at the root passes the non-numeric 404 rewrite
   const robots = await request.get('/robots.txt');
   expect.soft(robots.status(), '/robots.txt').toBe(200);

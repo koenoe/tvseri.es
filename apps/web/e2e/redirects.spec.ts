@@ -3,7 +3,7 @@ import { expect, test } from './helpers/test';
 /**
  * Real, no-follow requests against the production build: the status and
  * Location of each old URL, one case per rule. Leading zeros on a show id
- * are a config redirect too; the show page's own slug redirect is tested in
+ * are a config redirect too; the show page's stale-slug redirect is tested in
  * `show.spec.ts`.
  */
 const REDIRECTS: ReadonlyArray<readonly [from: string, to: string]> = [
@@ -38,6 +38,8 @@ const REDIRECTS: ReadonlyArray<readonly [from: string, to: string]> = [
   ['/discover?with_genres=80&utm_source=newsletter&fbclid=x', '/genre/crime'],
   ['/discover?with_genres=80,18', '/discover'],
   ['/discover?with_watch_providers=8&watch_region=GB', '/discover'],
+  // a network landing by its TMDB id
+  ['/network/49', '/network/hbo'],
   // The profile's list pages became Library shelves, query kept
   ['/u/alex/in-progress', '/u/alex/library/watching'],
   ['/u/alex/watchlist?sort=oldest', '/u/alex/library/watchlist?sort=oldest'],
@@ -65,13 +67,17 @@ test('a junk handle on an old list URL is the static 404', async ({
 });
 
 // A show by its id alone 308s to its canonical URL before the page renders,
-// as a person does (`idAloneRedirect`): the same kind of URL, the same path
+// as a person does (`idAloneRedirect`): the same kind of URL, the same path.
+// A bare ?history stays bare: the show opens on its History.
 test('a show by its id alone 308s to the canonical URL', async ({
   request,
 }) => {
-  const response = await request.get('/1396', { maxRedirects: 0 });
-  expect(response.status()).toBe(308);
-  expect(response.headers().location).toMatch(
-    /^(?:https?:\/\/[^/]+)?\/1396\/breaking-bad$/,
-  );
+  for (const [from, to] of [
+    ['/1396', /^(?:https?:\/\/[^/]+)?\/1396\/breaking-bad$/],
+    ['/1396?history', /^(?:https?:\/\/[^/]+)?\/1396\/breaking-bad\?history$/],
+  ] as const) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect.soft(response.status(), from).toBe(308);
+    expect.soft(response.headers().location, from).toMatch(to);
+  }
 });

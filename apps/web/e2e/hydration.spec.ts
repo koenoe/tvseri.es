@@ -4,7 +4,8 @@ import { expect, type Page, test } from './helpers/test';
 
 /**
  * No hydration error in the console, one page of each kind (the signed-in
- * show page is `show-viewer.spec.ts`'s). The pre-paint
+ * show page is `show-viewer.spec.ts`'s; Home is `security-headers.spec.ts`'s,
+ * which fails on any console or page error there). The pre-paint
  * scripts change `<html>` before React hydrates (`data-stats-year`,
  * `data-show-prompt`, `data-region`), so the root layout's `<html>` carries
  * `suppressHydrationWarning`; nothing below it may mismatch.
@@ -16,7 +17,6 @@ import { expect, type Page, test } from './helpers/test';
 const THIS_YEAR = new Date().getUTCFullYear();
 
 const PAGES = [
-  ['Home', '/'],
   ['Discover', '/discover'],
   ['a show', '/136315/the-bear'],
   ['Stats', `/u/lena/stats/${THIS_YEAR - 1}`],

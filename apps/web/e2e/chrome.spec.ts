@@ -1,4 +1,3 @@
-import { instant } from '@next/playwright';
 import { open } from './helpers';
 import { expect, type Page, test } from './helpers/test';
 
@@ -11,27 +10,6 @@ const makeTall = (page: Page) =>
     spacer.style.height = '4000px';
     document.body.append(spacer);
   });
-
-test('the header and footer of / are in the static shell', async ({
-  page,
-  baseURL,
-}) => {
-  await instant(
-    page,
-    async () => {
-      await page.goto('/');
-      await expect(page.getByRole('banner')).toBeVisible();
-      await expect(
-        page.getByRole('link', { name: 'tvseri.es home' }),
-      ).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Search' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
-      await expect(page.getByRole('contentinfo')).toBeVisible();
-      await expect(page.getByRole('link', { name: 'TMDB' })).toBeVisible();
-    },
-    { baseURL },
-  );
-});
 
 // The display cookie is cosmetic (CLAUDE.md): it must never shape the server's HTML
 test('the server HTML is the same signed in and out', async ({ request }) => {

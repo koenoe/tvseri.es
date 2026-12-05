@@ -2,7 +2,7 @@ import { type EpisodeRef, episodeCode } from '@tvseri.es/schemas';
 
 import { callsFor, sequence } from '../chain';
 import { codeOf, upToPlan } from '../progress';
-import type { MarkingOp } from '../types';
+import { codesOp } from '../state';
 import { toMarkWhen, type WhenChoice } from '../when';
 import type { Core } from './core';
 import type { Marks } from './marks';
@@ -36,10 +36,7 @@ export const createMarkUpTo =
                   ),
                 ]
               : [];
-          const unmarked: MarkingOp[] =
-            later.length > 0
-              ? [{ codes: later.map(codeOf), kind: 'unmark' }]
-              : [];
+          const unmarked = codesOp('unmark', later.map(codeOf));
           const ops = [...marked.map((write) => write.op), ...unmarked];
           const calls = [
             ...marked.flatMap((write) => write.calls),

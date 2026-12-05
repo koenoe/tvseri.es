@@ -13,7 +13,7 @@ import {
 import { ERROR_MESSAGE, PARTIAL_MESSAGE, WATCHING_AGAIN } from '../copy';
 import { culminationOf } from '../culmination';
 import { codeOf } from '../progress';
-import { libraryAfter, recordsFrom } from '../state';
+import { codesOp, libraryAfter, recordsFrom } from '../state';
 import { isStoppedHere, stopEndedBy } from '../stop';
 import type { MarkingStoreApi } from '../store';
 import {
@@ -192,15 +192,11 @@ export function createCore(deps: MarkingDeps) {
       const refused = refusedOf(result);
       const unmarked = unmarkedOf(result);
       const corrections: MarkingOp[] = [
-        ...(unmarked.length > 0
-          ? [{ codes: unmarked.map(codeOf), kind: 'unmark' } as const]
-          : []),
+        ...codesOp('unmark', unmarked.map(codeOf)),
         ...(watched.length > 0
           ? [{ kind: 'mark', records: recordsFrom(watched) } as const]
           : []),
-        ...(refused.length > 0
-          ? [{ codes: refused, kind: 'unskip' } as const]
-          : []),
+        ...codesOp('unskip', refused),
       ];
       ids.forEach((id, index) => {
         store

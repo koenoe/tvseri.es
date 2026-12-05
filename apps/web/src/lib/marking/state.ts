@@ -180,21 +180,21 @@ export function restoreOps(
   const unskip = codes.filter(
     (code) => isSkipped.has(code) && !wasSkipped.has(code) && !records[code],
   );
-  const ops: MarkingOp[] = [];
-  if (Object.keys(records).length > 0) {
-    ops.push({ kind: 'mark', records });
-  }
-  if (unmark.length > 0) {
-    ops.push({ codes: unmark, kind: 'unmark' });
-  }
-  if (reskip.length > 0) {
-    ops.push({ codes: reskip, kind: 'skip' });
-  }
-  if (unskip.length > 0) {
-    ops.push({ codes: unskip, kind: 'unskip' });
-  }
-  return ops;
+  return [
+    ...(Object.keys(records).length > 0
+      ? [{ kind: 'mark', records } as const]
+      : []),
+    ...codesOp('unmark', unmark),
+    ...codesOp('skip', reskip),
+    ...codesOp('unskip', unskip),
+  ];
 }
+
+/** The op of one kind for `codes`, or none when there are none */
+export const codesOp = (
+  kind: 'unmark' | 'skip' | 'unskip',
+  codes: ReadonlyArray<EpisodeCode>,
+): ReadonlyArray<MarkingOp> => (codes.length > 0 ? [{ codes, kind }] : []);
 
 /** The record a mark with `when` gives an episode (`prior`: its record now) */
 export const recordOf = (

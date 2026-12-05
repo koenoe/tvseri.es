@@ -2,7 +2,7 @@ import type { EpisodeRef } from '@tvseri.es/schemas';
 
 import { skippedMessage, unmarkedMessage, unskippedMessage } from '../copy';
 import { codeOf, episodeState, isWatched } from '../progress';
-import type { MarkingOp } from '../types';
+import { codesOp } from '../state';
 import type { WhenChoice } from '../when';
 import type { Core } from './core';
 import type { Marks } from './marks';
@@ -29,11 +29,9 @@ export function createPicker(
     }
     command(seriesId, (prior) => {
       const watched = refs.filter((ref) => isWatched(prior, ref));
-      const ops: MarkingOp[] = [
-        ...(watched.length > 0
-          ? [{ codes: watched.map(codeOf), kind: 'unmark' } as const]
-          : []),
-        { codes: refs.map(codeOf), kind: 'skip' },
+      const ops = [
+        ...codesOp('unmark', watched.map(codeOf)),
+        ...codesOp('skip', refs.map(codeOf)),
       ];
       return {
         send: () => runOps(seriesId, ops),
@@ -62,13 +60,9 @@ export function createPicker(
       const skipped = refs.filter(
         (ref) => episodeState(prior, ref) === 'skipped',
       );
-      const ops: MarkingOp[] = [
-        ...(watched.length > 0
-          ? [{ codes: watched.map(codeOf), kind: 'unmark' } as const]
-          : []),
-        ...(skipped.length > 0
-          ? [{ codes: skipped.map(codeOf), kind: 'unskip' } as const]
-          : []),
+      const ops = [
+        ...codesOp('unmark', watched.map(codeOf)),
+        ...codesOp('unskip', skipped.map(codeOf)),
       ];
       return ops.length === 0
         ? null

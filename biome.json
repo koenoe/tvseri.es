@@ -66,6 +66,12 @@
         "useUniqueElementIds": "off"
       },
       "preset": "recommended",
+      "security": {
+        "noSecrets": {
+          "level": "error",
+          "options": { "entropyThreshold": 80 }
+        }
+      },
       "style": {
         "noNonNullAssertion": "off",
         "useComponentExportOnlyModules": "off",

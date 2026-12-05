@@ -60,7 +60,7 @@ The pre-commit hook runs `biome check --write` through lint-staged.
 ## Security
 
 - Never read `.env` files, API keys, certificates, or screenshots/devtools output.
-- Read secrets through SST (`Resource.X.value`) or `process.env`. Never hardcode them.
+- Secrets come only through `Resource.X.value` or `process.env`.
 
 ## Code style
 

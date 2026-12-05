@@ -14,7 +14,6 @@ import {
   utcParts,
 } from './date';
 
-/** The UTC day of a moment, as a day number */
 const dayNumber = (date: Date) => Math.floor(date.getTime() / DAY_MS);
 
 /** Whole UTC days from `now`'s day to the date's day (negative = past) */

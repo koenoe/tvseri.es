@@ -74,7 +74,6 @@ export const nearMonthStartArb = fc
   .map(({ month, offset, year }) => Date.UTC(year, month, 1) + offset)
   .filter((ms) => ms >= Date.UTC(FIRST_YEAR, 0, 1));
 
-/** Any instant from 2000 to the end of 2025 */
 export const instantArb = fc.integer({
   max: Date.UTC(LAST_YEAR + 1, 0, 1) - 1,
   min: Date.UTC(FIRST_YEAR, 0, 1),

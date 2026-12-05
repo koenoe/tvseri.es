@@ -10,13 +10,10 @@ type EntryWithDelivery = PerformanceNavigationTiming &
 const positive = (ms: number) => Math.max(0, ms);
 
 /**
- * What the document's own navigation entry says about how it arrived: the
- * phases of its time to first byte, the protocol it came over and how the
- * browser got it (`cache`, `navigational-prefetch`; Chromium only). Read from
- * the entry, not from web-vitals' attribution build, which adds the code for
- * every metric when only these phases are wanted. Phases as web-vitals
- * defines them (`waiting` counts from activation for a prerendered page).
- * What the browser doesn't report is left out.
+ * Read from the entry, not from web-vitals' attribution build, which adds the
+ * code for every metric when only these phases are wanted. Phases as web-vitals
+ * defines them (`waiting` counts from activation for a prerendered page). What
+ * the browser doesn't report is left out.
  */
 export function navigationSignals(
   entry: PerformanceNavigationTiming | undefined,

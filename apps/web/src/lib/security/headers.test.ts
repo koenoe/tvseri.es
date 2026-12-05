@@ -7,8 +7,8 @@ import {
 } from './headers';
 
 /**
- * The invariants only: what must never change without a
- * decision. Whether real pages load under the policy is the e2e's job
+ * The invariants only: what must never change without a decision. Whether real
+ * pages load under the policy is the e2e's job
  * (`e2e/security-headers.spec.ts`).
  */
 

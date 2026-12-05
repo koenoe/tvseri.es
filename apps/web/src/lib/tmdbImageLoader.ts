@@ -49,7 +49,6 @@ const WIDE_SIZES = [
   { segment: 'w1920_and_h1080_multi_faces', width: 1920 },
 ];
 
-/** Keyed by the API's default size segment for each image kind. */
 const SIZES_BY_DEFAULT_SEGMENT: ReadonlyMap<
   string,
   ReadonlyArray<TmdbSize>

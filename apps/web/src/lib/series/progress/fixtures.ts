@@ -4,10 +4,10 @@ import { type EpisodeCode, episodeCode } from '@tvseri.es/schemas';
 import type { SeasonInfo, SeriesMarks, WatchRecord } from '@/lib/marking/types';
 
 /**
- * Test shows for the progress line. Naruto Shippuden: 500 episodes TMDB
- * numbers on across 20 seasons (S2 = E33…, S18 = E372…, S20 = E414…E500),
- * 312 watched and the 68 filler episodes skipped in five runs before 197
- * (the board's runs), 381 onwards still to watch, 23 minutes an episode.
+ * Naruto Shippuden: 500 episodes TMDB numbers on across 20 seasons (S2 = E33…,
+ * S18 = E372…, S20 = E414…E500), 312 watched and the 68 filler episodes skipped
+ * in five runs before 197 (the board's runs), 381 onwards still to watch, 23
+ * minutes an episode.
  */
 
 const RECORD: WatchRecord = { runtime: 23, watchedAt: 1 };
@@ -100,7 +100,6 @@ export function oneSeason(
   };
 }
 
-/** 30 minutes an episode, season 1 */
 export const ONE_SEASON_RUNTIMES: SeriesRuntimes = {
   1: Array.from({ length: 30 }, () => 30),
 };

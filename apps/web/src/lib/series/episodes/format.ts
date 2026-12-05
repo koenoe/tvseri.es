@@ -1,9 +1,7 @@
 /**
- * The episodes section's words for times and dates (watched times, air
- * dates, the countdown). Pure: "now" comes in, so the server render and the
- * hydration pass agree (days are UTC days; the only zoned things are a
- * clock time, see `formatWatchedAt`, and an air day's start, both in the
- * `timeZone` passed).
+ * Pure: "now" comes in, so the server render and the hydration pass agree (days
+ * are UTC days; the only zoned things are a clock time, see `formatWatchedAt`,
+ * and an air day's start, both in the `timeZone` passed).
  */
 
 import { DAY_MS, instantIn, zonedParts } from '@tvseri.es/utils';
@@ -46,7 +44,6 @@ export function airDayStart(airDate: string, timeZone: string): number | null {
     : null;
 }
 
-/** "Fri": an air date's weekday. */
 export function airWeekday(airDate: string): string {
   const parts = airDay(airDate);
   return parts

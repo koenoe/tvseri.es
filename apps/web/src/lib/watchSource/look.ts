@@ -59,7 +59,6 @@ export const isElsewhere = (
 const connectedAppHref = (app: ConnectionService | 'plex'): string =>
   `/settings/connected-apps?app=${app}`;
 
-/** Settings › Import, at "Your last import" with its Undo */
 const LAST_IMPORT_HREF = '/settings/import#last-import';
 
 /**

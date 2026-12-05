@@ -34,19 +34,14 @@ const keptTitle = (provider: WatchProvider) =>
   `${serviceName(provider)} syncs, so it stays. Disconnect it in Connected apps to remove it.`;
 
 /**
- * The viewer's services with one-tap saving: the tile changes in the same
- * frame (`useOptimistic`), the action saves the whole list, and the toast
- * offers Undo ("Added Netflix"). A removal's toast waits for the save's
- * answer, as the API may keep the service (it syncs): then the one toast
- * says why it stays, never "Removed" first. Quick taps each send the list with
- * all of them; the tiles settle on the latest list the server took
- * (`createSaveLedger`), so a failed save next to a later successful one
- * shows what the server has. `undo: false` leaves out the "Added Netflix"
- * toast (Get started, where the chip itself says it); a failed save always
- * says so. A reorder (a drag or the Move menu) saves the same way without a
- * toast: the tile is where it was dropped, and dragging back undoes it. The
- * list settles on what the API kept: a connected service is never removed
- * by a save, so a removal it refused comes back, saying why.
+ * A removal's toast waits for the save's answer, as the API may keep the
+ * service (it syncs): then the one toast says why it stays, never "Removed"
+ * first. Quick taps each send the list with all of them; the tiles settle on
+ * the latest list the server took (`createSaveLedger`), so a failed save next
+ * to a later successful one shows what the server has. `undo: false` leaves out
+ * the "Added Netflix" toast (Get started, where the chip itself says it); a
+ * failed save always says so. A reorder saves without a toast: the tile is
+ * where it was dropped, and dragging back undoes it.
  */
 export function useSelectedServices(
   initial: ReadonlyArray<WatchProvider>,

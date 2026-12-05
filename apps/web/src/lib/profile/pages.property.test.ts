@@ -102,14 +102,12 @@ describe('history-27: a filtered page holds a watch unless the source is done', 
               );
           expect(reads).toBe(expectedReads);
           expect(page.items).toHaveLength(pages[expectedReads - 1]?.items ?? 0);
-          // the list goes on from the last read's cursor, none after the last page
           expect(page.nextCursor).toBe(
             reads < pages.length ? `c${reads}` : null,
           );
           if (from && page.items.length === 0 && page.nextCursor !== null) {
             expect(reads).toBe(FILTERED_READS);
           }
-          // each read goes on from the last one's cursor
           apiFetch.mock.calls.forEach(([, options], index) => {
             const { query } = options as { query: Record<string, unknown> };
             expect(query.cursor).toBe(index === 0 ? undefined : `c${index}`);

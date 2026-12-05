@@ -33,18 +33,15 @@ import {
 } from './diary';
 
 /**
- * History's reads besides the diary's pages: the month index and month
- * lines (`/stats/years`, per request), This week (`/stats/:year/daily`,
- * cached), both public (never the viewer's token), and "Newer" (one whole
- * month above a jump).
+ * The month index and month lines (`/stats/years`, per request) and This week
+ * (`/stats/:year/daily`, cached) are both public (never the viewer's token).
  */
 
 /**
- * `/stats/years` (months, undated), or `Unavailable`. Read per request like
- * the diary (the API computes it per request and never lets the CDN keep
- * it), not through the Stats page's 5-minute copy: the header total and the
- * month lines agree with the diary right after a mark. Deduped per render
- * across History's holes (`apiFetch`).
+ * Read per request like the diary (the API computes it per request and never
+ * lets the CDN keep it), not through the Stats page's 5-minute copy: the header
+ * total and the month lines agree with the diary right after a mark. Deduped
+ * per render across History's holes (`apiFetch`).
  */
 export function loadHistoryYears(
   userId: string,
@@ -56,9 +53,8 @@ export function loadHistoryYears(
 
 /**
  * Came from's counts (`GET /user/:id/watched/sources`, members see them on
- * anyone's History), `Unavailable`, or null from an API from before
- * History sources (a 404): Came from then stays away, and with it
- * `?from=`. Per
+ * anyone's History), `Unavailable`, or null from an API from before History
+ * sources (a 404): Came from then stays away, and with it `?from=`. Per
  * request, deduped across History's holes (`apiFetch`).
  */
 function loadSourceCounts(
@@ -194,10 +190,8 @@ async function loadHistoryWeek(
 }
 
 /**
- * History's first render: the years (month index, undated count),
- * the diary's first page and the owner's This week. The years are read in
- * parallel with the diary, not before it (the zone comes from
- * `getStatsTimeZone`). `month`: a jump's month, or null for the newest.
+ * The years are read in parallel with the diary, not before it (the zone comes
+ * from `getStatsTimeZone`). `month`: a jump's month, or null for the newest.
  */
 export async function loadHistoryStart(
   read: OwnRead,

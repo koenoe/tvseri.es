@@ -12,12 +12,12 @@ import {
 } from './marks';
 
 /**
- * The Focus wall's slotting: what you haven't
- * seen first. Next up is the Focus tile; the open and upcoming episodes
- * follow (Focus + 6, then "Show all N episodes", which shows every one of
- * them at once, never pages; it folds only when that hides more than 3, one row, or more than 2 on
- * a phone, so a short season shows whole); then the "N watched" heading with runs of 3+ watched folded into
- * stacks and the rest as compact tiles.
+ * The Focus wall's slotting: what you haven't seen first. Next up is the Focus
+ * tile; the open and upcoming episodes follow (Focus + 6, then "Show all N
+ * episodes", which shows every one of them at once, never pages; it folds only
+ * when that hides more than 3, one row, or more than 2 on a phone, so a short
+ * season shows whole); then the "N watched" heading with runs of 3+ watched
+ * folded into stacks and the rest as compact tiles.
  */
 
 /** Unwatched tiles shown before "Show all": 6 on desktop, 1 on a phone. */
@@ -279,7 +279,6 @@ export type WallAction = Readonly<
   | { type: 'openStack'; first: number }
 >;
 
-/** The wall's own state changes: Show all / Show fewer, Show. */
 export function wallReducer(view: WallView, action: WallAction): WallView {
   switch (action.type) {
     case 'expand':

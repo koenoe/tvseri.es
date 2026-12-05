@@ -25,7 +25,6 @@ export type ShelfQuery = Readonly<{
   with: LibraryFilter | null;
 }>;
 
-/** A page's `searchParams` */
 export type SearchParams = Readonly<
   Record<string, string | ReadonlyArray<string> | undefined>
 >;
@@ -90,10 +89,10 @@ const DAY_ZERO: ReadonlyArray<
 > = ['watching', 'up-to-date', 'watchlist', 'finished', 'favourites'];
 
 /**
- * `/library`'s shelf: your own opens on Watching, someone
- * else's on Favourites. With an empty Watching it is the first shelf with
- * something on it, Up to date first; with nothing at all, Finished (its
- * empty state is the Seen grid). Without counts, the usual one.
+ * `/library`'s shelf: your own opens on Watching, someone else's on Favourites.
+ * With an empty Watching it is the first shelf with something on it, Up to date
+ * first; with nothing at all, Finished (its empty state is the Seen grid).
+ * Without counts, the usual one.
  */
 export function defaultShelf(
   viewer: ProfileViewer,

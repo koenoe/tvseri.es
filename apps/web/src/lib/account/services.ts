@@ -13,8 +13,7 @@ import { type ActionResult, okResult } from '@/lib/actions/result';
 import { apiFetch } from '@/lib/api/client';
 
 /**
- * Where the viewer is and what they watch on: their token is enough (no
- * `GET /me`). Each takes its input already checked
+ * Their token is enough (no `GET /me`). Each takes its input already checked
  * (`CountryCodeSchema`, `UpdateWatchProvidersForUserSchema`).
  */
 

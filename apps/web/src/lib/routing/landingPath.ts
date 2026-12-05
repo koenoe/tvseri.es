@@ -4,10 +4,6 @@ import {
   landingSlugForId,
 } from '@tvseri.es/constants';
 
-/**
- * The URL of a Discover landing: `/genre/crime`, `/theme/dystopia`,
- * `/network/hbo`, `/country/gb`, `/decade/2010s`, `/language/ja`.
- */
 export default function landingPath(type: LandingType, slug: string): string {
   return `/${type}/${slug}`;
 }

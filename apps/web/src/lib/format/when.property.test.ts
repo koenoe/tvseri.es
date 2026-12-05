@@ -21,7 +21,6 @@ const zone = fc.constantFrom(
   'America/Santiago',
 );
 
-/** The calendar day of a moment in a zone, as a day number and its parts */
 const dayIn = (ms: number, timeZone: string) => {
   const { day, month, year } = zonedParts(ms, timeZone);
   return {

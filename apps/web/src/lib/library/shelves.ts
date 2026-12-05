@@ -22,7 +22,6 @@ import type { Glyph, ToggleGlyph } from '@/components/ui/icon/types';
 type Action = Readonly<{
   glyph: Glyph | ToggleGlyph;
   label: string;
-  /** A bulk action on a shelf's selection */
   op: BulkLibraryOp;
   /** The phone's action bar */
   short: string;
@@ -156,7 +155,6 @@ export const SHELVES: Readonly<Record<LibraryShelf, ShelfMeta>> = {
   },
 };
 
-/** The sort pill's labels */
 const SORT_LABEL: Readonly<Record<LibrarySort, string>> = {
   active: 'Recently active',
   az: 'A–Z',

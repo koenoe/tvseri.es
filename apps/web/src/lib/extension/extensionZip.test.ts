@@ -17,7 +17,6 @@ const REAL_EXTENSION = fileURLToPath(
   new URL('../../../../extension', import.meta.url),
 );
 
-/** A folder shaped like apps/extension */
 function extensionFolder(
   version: string,
   manifest: Readonly<Record<string, unknown>> = {},

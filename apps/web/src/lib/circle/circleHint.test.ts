@@ -14,7 +14,6 @@ import {
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const TTL_MS = CIRCLE_SNAPSHOT_TTL * 1000;
 
-/** An in-memory `localStorage` */
 const memoryStorage = (entries: Record<string, string> = {}) => {
   const map = new Map(Object.entries(entries));
   return {

@@ -27,7 +27,6 @@ const UA = {
 
 const desktop = (userAgent: string) => browserSupport({ userAgent });
 
-/** The request's headers, as `headers()` hands them over */
 const request = (entries: Record<string, string>) =>
   browserSupport(browserFactsFrom(new Headers(entries)));
 

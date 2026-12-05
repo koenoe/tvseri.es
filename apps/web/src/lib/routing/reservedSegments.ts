@@ -18,7 +18,6 @@ export const RESERVED_SEGMENTS = [
   'discover',
   // Discover's length landings (`/duration/one-season`)
   'duration',
-  // the Chrome extension's page
   'extension',
   'genre',
   'language',

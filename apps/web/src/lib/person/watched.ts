@@ -8,10 +8,9 @@ import { isUnavailable, tryApi } from '@/lib/cache/unavailable';
 import { loadShowsView } from './loaders';
 
 /**
- * The viewer's watched line (private, never cached): their marks in the
- * person's series, with the series counted as the Shows list counts them
- * (announced work is not in it), so the page says one number everywhere.
- * Null for an unknown person or while the API is down.
+ * Private, never cached. The series are counted as the Shows list counts them
+ * (announced work is not in it), so the page says one number everywhere. Null
+ * for an unknown person or while the API is down.
  */
 export async function loadPersonWatched(
   viewer: Readonly<{ accessToken: string }>,

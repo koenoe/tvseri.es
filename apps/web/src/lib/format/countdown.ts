@@ -13,9 +13,7 @@ type Countdown = Readonly<{
 }>;
 
 /**
- * A ticket's countdown, the same on Home's premieres and the profile's
- * tickets: days under two weeks, then whole weeks, then whole months past
- * about three months
+ * A ticket's countdown, the same on Home's premieres and the profile's tickets
  */
 export const countdownOf = (daysToGo: number): Countdown => {
   if (daysToGo <= 0) {

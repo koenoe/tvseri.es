@@ -13,9 +13,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 const EXTENSION = path.resolve(import.meta.dirname, '../../../../extension');
 
 type Reply = unknown;
-/** The worker's answer to the popup's check, per code */
 let checkReply: (code: string) => Promise<Reply> = async () => null;
-/** The worker's answer to Continue */
 let linkReply: Reply = null;
 /** What the popup asked the worker as it opened */
 let opening: ReadonlyArray<unknown> = [];
@@ -309,12 +307,10 @@ const bar = () => document.querySelector<HTMLElement>('#closing');
 const isShown = (selector: string) =>
   document.querySelector<HTMLElement>(selector)?.hidden === false;
 const homeNote = () => document.querySelector('#home-status')?.textContent;
-/** Which screen shows: the list or a service */
 const screen = () =>
   document.querySelector<HTMLElement>('#home')?.hidden ? 'service' : 'home';
 const done = () => document.querySelector<HTMLElement>('#done');
 
-/** Back to the list with Cancel, then the service again */
 const reopen = async (service = 'netflix') => {
   document.querySelector<HTMLButtonElement>('#cancel')?.click();
   await settle();

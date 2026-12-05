@@ -1,6 +1,5 @@
 import type { EpisodePerson, Person } from '@tvseri.es/schemas';
 
-/** A face or a name | character line in the modal. */
 export type CreditPerson = Readonly<{
   id: number;
   name: string;
@@ -16,7 +15,6 @@ export type CreditPerson = Readonly<{
   slug?: string;
 }>;
 
-/** One crew credit in the roll: "Directed by" over its names. */
 export type CrewBlock = Readonly<{
   role: string;
   people: ReadonlyArray<Pick<CreditPerson, 'id' | 'name' | 'slug'>>;
@@ -49,7 +47,6 @@ const CREW_ROLES: ReadonlyArray<
 /** The show's main cast (seven regulars on The Bear). */
 const MAX_STARRING = 8;
 
-/** An episode's guest star or crew member, with the slug the route adds. */
 export type SlugPerson = EpisodePerson & Readonly<{ slug: string }>;
 
 const toPerson = (
@@ -68,7 +65,6 @@ const toPerson = (
   slug: person.slug,
 });
 
-/** Trims an episode's credits and the show's cast to the modal's view. */
 export function toEpisodeModalCredits(
   episode: Readonly<{
     credits: Readonly<{
@@ -95,7 +91,6 @@ export function toEpisodeModalCredits(
   };
 }
 
-/** A block of the rolling credits: names, or name | character pairs. */
 export type RollBlock = Readonly<
   | { kind: 'names'; role: string; people: CrewBlock['people'] }
   | { kind: 'pairs'; role: string; people: ReadonlyArray<CreditPerson> }
@@ -125,10 +120,8 @@ export function toRollBlocks(credits: EpisodeModalCredits): RollBlock[] {
   return [...lead.map(names), ...pairs, ...rest.map(names)];
 }
 
-/** The big faces: up to ten guest stars with a photo. */
 export const guestFaces = (credits: EpisodeModalCredits) =>
   credits.guestStars.filter((person) => person.image).slice(0, 10);
 
-/** The show's regulars with a photo, for the smaller "Starring" faces. */
 export const starringFaces = (credits: EpisodeModalCredits) =>
   credits.starring.filter((person) => person.image);

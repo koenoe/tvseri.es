@@ -1,12 +1,9 @@
-/** Newline-delimited JSON: one JSON value per line. */
-
 export const toNdjsonLine = (value: unknown): string =>
   `${JSON.stringify(value)}\n`;
 
 /**
- * Yields each JSON value from an NDJSON byte stream. Lines (and multi-byte
- * characters) may be split across chunks, so partial lines are buffered until
- * their newline arrives.
+ * Lines (and multi-byte characters) may be split across chunks, so partial
+ * lines are buffered until their newline arrives.
  */
 export async function* readNdjson(
   stream: ReadableStream<Uint8Array>,

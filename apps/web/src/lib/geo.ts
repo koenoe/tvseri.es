@@ -42,9 +42,8 @@ export function getRegionFromHeaders(
 /**
  * The region for watch providers, content ratings etc.: the user's saved
  * country, else the visitor's geo country, else 'US'. Uses `||` so an empty
- * saved country falls through too. Every region resolution goes through here
- * (or `resolveRegionFromHeaders` where the headers are at hand), so all
- * callers, and so all cache keys, agree.
+ * saved country falls through too. Every region resolution goes through here,
+ * so all callers, and so all cache keys, agree.
  */
 export function resolveRegionFromHeaders(
   user: Readonly<Pick<User, 'country'>> | null | undefined,

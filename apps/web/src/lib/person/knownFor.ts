@@ -2,9 +2,8 @@ import type { PersonKnownForItem } from '@tvseri.es/schemas';
 import showPath from '@/lib/routing/showPath';
 
 /**
- * A Known for poster as the page draws it. The API ranks the five and words
- * their lines (`GET /person/:id/known-for/ranked`); the web adds the link
- * and the label.
+ * The API ranks the five and words their lines (`GET
+ * /person/:id/known-for/ranked`); the web adds the link and the label.
  */
 export type KnownForTile = Readonly<{
   id: number;

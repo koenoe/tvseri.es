@@ -297,9 +297,9 @@ describe('createSearchController', () => {
   });
 
   /**
-   * Nothing shows for an answer that lands within 250 ms of the
-   * first request of a pending period; after that the screen is stale until
-   * the answer lands. Later keys and requests never restart the wait.
+   * Nothing shows for an answer that lands within 250 ms of the first request
+   * of a pending period; after that the screen is stale until the answer lands.
+   * Later keys and requests never restart the wait.
    */
   describe('stalled', () => {
     const stalled = (search: ReturnType<typeof createSearchController>) =>

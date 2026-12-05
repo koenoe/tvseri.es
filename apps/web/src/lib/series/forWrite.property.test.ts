@@ -36,7 +36,6 @@ const { loadSeries } = await import('./loaders');
 
 fc.configureGlobal({ numRuns: 200, seed: 20261130 });
 
-/** How one API read of the show goes */
 type Answer =
   | Readonly<{ kind: 'show' }>
   | Readonly<{ kind: 'unknown' }>

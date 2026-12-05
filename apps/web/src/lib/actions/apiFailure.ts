@@ -11,7 +11,6 @@ type StatusMap<E extends string> = Readonly<
   Partial<Record<number, Override<E>>>
 >;
 
-/** Every action: a 401 is signed out, a 404 is gone */
 const BASE: StatusMap<ActionError> = {
   401: 'unauthenticated',
   404: 'not-found',

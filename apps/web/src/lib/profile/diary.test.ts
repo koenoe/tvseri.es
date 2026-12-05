@@ -266,7 +266,6 @@ describe('createDiary: pages keep what they did not change', () => {
     ]);
     expect(next[0]).toBe(first[0]);
     expect(next[1]).not.toBe(first[1]);
-    // the same months as a build from scratch
     expect(next).toEqual(
       buildDiary([...april, ...marchTop, ...marchRest, ...february]),
     );

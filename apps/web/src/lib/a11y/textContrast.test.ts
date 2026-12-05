@@ -27,7 +27,6 @@ type Use = Readonly<{
   text: string;
 }>;
 
-/** Every low step in the app, with whether its line (or the one above) carries the marker */
 const lowUses = (): ReadonlyArray<Use> =>
   sourceFiles(SRC).flatMap((path) => {
     const file = relative(SRC, path);

@@ -13,10 +13,9 @@ import {
 } from './views';
 
 /**
- * One page of a profile's lists, history or follows (signed-in
- * readers only, so always with the viewer's token). Shared by the
- * sub-pages' first render and the `/api/u/*` route handlers that load the
- * next pages.
+ * Signed-in readers only, so always with the viewer's token. Shared by the
+ * sub-pages' first render and the `/api/u/*` route handlers that load the next
+ * pages.
  */
 
 type Read = Readonly<{
@@ -99,8 +98,8 @@ export async function loadHistoryPage({
 const WATCHING_PAGE = 24;
 
 /**
- * A follow list's page for someone else's Circle: each person with what
- * they are watching now (`include=watching`), 24 rows a page.
+ * A follow list's page for someone else's Circle: each person with what they
+ * are watching now (`include=watching`).
  */
 export async function loadFollowPage(
   type: 'followers' | 'following',

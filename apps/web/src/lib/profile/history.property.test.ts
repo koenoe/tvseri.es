@@ -76,7 +76,6 @@ const readArb = fc.record({
 const fromArb = fc.option(fc.constantFrom(...WATCH_SOURCES), { nil: null });
 const monthArb = fc.option(monthKeyArb, { nil: null });
 
-/** Every mock answers; the zone is `zone` */
 const answerAll = (zone: string) => {
   loadHistoryPage.mockReset().mockResolvedValue(PAGE);
   getYears.mockReset().mockResolvedValue(yearsAnswer(4));

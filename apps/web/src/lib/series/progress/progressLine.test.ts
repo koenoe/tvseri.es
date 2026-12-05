@@ -23,7 +23,6 @@ const textOf = (line: ProgressLine) =>
 const sizeText = (...args: Parameters<typeof sizeLine>) =>
   sizeLine(...args).join(' · ');
 
-/** TMDB's next episode, one in the middle of a season */
 const midSeason = (airDate: string) => ({
   airDate,
   episodeNumber: 99,

@@ -29,7 +29,6 @@ export const WEEKDAY_NAMES = [
   'Saturday',
 ] as const;
 
-/** "Sun", by weekday index */
 export const SHORT_WEEKDAYS = [
   'Sun',
   'Mon',
@@ -40,7 +39,6 @@ export const SHORT_WEEKDAYS = [
   'Sat',
 ] as const;
 
-/** "Jan", by month index */
 export const SHORT_MONTHS = [
   'Jan',
   'Feb',

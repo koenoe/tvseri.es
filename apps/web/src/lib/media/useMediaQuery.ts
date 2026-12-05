@@ -49,11 +49,10 @@ function queryFor(query: string): Query {
 const getServerSnapshot = () => false;
 
 /**
- * Whether a media query matches, kept in sync with the viewport:
- * the app's one media-query hook, for the queries in `./breakpoints`. False
- * on the server and during hydration, so server and client markup agree.
- * Every reader of a query shares one `MediaQueryList` and one listener, and
- * a render reads its cached `matches` instead of calling `matchMedia`.
+ * The app's one media-query hook, for the queries in `./breakpoints`. False on
+ * the server and during hydration, so server and client markup agree. Every
+ * reader of a query shares one `MediaQueryList` and one listener, and a render
+ * reads its cached `matches` instead of calling `matchMedia`.
  */
 export default function useMediaQuery(query: string): boolean {
   const entry = typeof window === 'undefined' ? null : queryFor(query);

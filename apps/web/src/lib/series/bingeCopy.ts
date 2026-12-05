@@ -2,8 +2,9 @@ import { formatAirDayMonth, formatAirWeekdayDate } from '@/lib/format/airDate';
 
 /**
  * The binge day's words, one place for all of them: the tickets (every
- * member's), and waiting for the full season's in the Remote's B, the
- * progress line, the season header, the Library and the toast. Dates are air dates ("Fri Dec 18", short "Dec 18").
+ * member's), and waiting for the full season's in the Remote's B, the progress
+ * line, the season header, the Library and the toast. Dates are air dates ("Fri
+ * Dec 18", short "Dec 18").
  */
 
 type Binge = Readonly<{ count: number; date: string | null }>;
@@ -35,7 +36,6 @@ export const waitingText = (binge: Binge, short = false): string =>
     ? `Waiting for all ${binge.count} · ${dayOf(binge.date, short)}`
     : `Waiting for all ${binge.count}`;
 
-/** "Moved from Dec 18" */
 export const movedFromText = (day: string) =>
   `Moved from ${formatAirDayMonth(day)}`;
 

@@ -15,9 +15,8 @@ export type ActionError =
   | 'outdated';
 
 /**
- * What a failed multi-request write did save before it failed (the server
- * keeps it): the watched records written, the episodes unmarked, skipped
- * and un-skipped, so the client can settle exactly that.
+ * What a failed multi-request write did save before it failed (the server keeps
+ * it), so the client can settle exactly that.
  */
 export type PartialWrite = Readonly<{
   watched?: ReadonlyArray<

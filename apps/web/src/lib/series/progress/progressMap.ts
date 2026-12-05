@@ -6,11 +6,9 @@ import {
 import type { EpisodeCode, EpisodeRef, SeriesMarks } from '@/lib/marking/types';
 
 /**
- * The progress bar as a map of the show in episode order: watched solid,
- * skipped dashed, still to watch quiet, not aired yet quieter at the end.
- * Episodes → runs (same-state neighbours joined) → runs placed at the
- * bar's real width, where a run under 2px is drawn in its neighbour's
- * state (drawing only: the counts in the line never change). Pure.
+ * Episodes → runs (same-state neighbours joined) → runs placed at the bar's
+ * real width, where a run under 2px is drawn in its neighbour's state (drawing
+ * only: the counts in the line never change). Pure.
  */
 
 export type RunState = 'watched' | 'skipped' | 'open' | 'unaired';
@@ -23,7 +21,6 @@ export type DrawnRun = Readonly<{ state: RunState; from: number; to: number }>;
 /** The narrowest run the bar draws in its own state, in px */
 const MIN_RUN_PX = 2;
 
-/** Appends one episode (or `count`) to the runs, joining a same-state neighbour */
 function push(runs: Run[], state: RunState, count = 1) {
   const last = runs.at(-1);
   if (last?.state === state) {
@@ -34,12 +31,11 @@ function push(runs: Run[], state: RunState, count = 1) {
 }
 
 /**
- * The show in one pass over its aired regular episodes: the runs (watched
- * wins over skipped), the open episodes (neither watched nor skipped, in
- * order: what is left, `openEpisodes`). A season airs while episodes are still to come and the
- * next has a date (`nextAirs`): those close the bar as not aired;
- * otherwise (no date yet) they draw as still to watch, as the bar always
- * has.
+ * The show in one pass over its aired regular episodes: the runs (watched wins
+ * over skipped), the open episodes (neither watched nor skipped, in order: what
+ * is left, `openEpisodes`). A season airs while episodes are still to come and
+ * the next has a date (`nextAirs`): those close the bar as not aired; otherwise
+ * (no date yet) they draw as still to watch, as the bar always has.
  */
 export type EpisodeMap = Readonly<{
   runs: ReadonlyArray<Run>;

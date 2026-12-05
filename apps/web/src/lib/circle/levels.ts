@@ -11,7 +11,6 @@ export type LevelStyle = Readonly<{
   hex: string;
   rgb: string;
   tint: number;
-  /** The text colour, for the level word */
   text: string;
   /** The lane dot's fill (`Lane`'s `dotColour`) */
   dot: string;
@@ -68,7 +67,7 @@ export const LEVELS: Readonly<Record<TasteLevel, LevelStyle>> = {
   },
 };
 
-/** No level (under 5 shared shows): white, quiet */
+/** No level (under 5 shared shows) */
 const NO_LEVEL: LevelStyle = {
   dot: 'bg-white',
   hex: 'rgb(255 255 255 / 0.75)',
@@ -90,7 +89,6 @@ export const STRONGEST_FIRST: ReadonlyArray<TasteLevel> = [
 export const levelStep = (level: TasteLevel | null): number =>
   level ? TASTE_LEVELS.indexOf(level) + 1 : 0;
 
-/** "59 shared series", beside the meter */
 export const sharedSeries = (count: number): string =>
   plural(count, 'shared series', 'shared series');
 

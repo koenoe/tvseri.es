@@ -46,10 +46,7 @@ describe('the admin image refresh', () => {
     'updateTag',
   );
 
-  /**
-   * The API answers that carry a show's picked backdrop or title treatment
-   * (the show with its images, the trending collection, Duration's rows)
-   */
+  /** The API answers that carry a show's picked backdrop or title treatment */
   const carriesPicks = (apiPath: string) =>
     apiPath === '/series/:id' ||
     apiPath === '/collection/trending' ||
@@ -86,7 +83,6 @@ describe('the admin image refresh', () => {
         ? []
         : [path.relative(SRC, file)];
     });
-    // The show, the trending collection and Duration are all in the scan
     expect(checked).toEqual(
       expect.arrayContaining([
         'lib/series/loaders.ts',

@@ -29,7 +29,6 @@ const MODULES = {
 
 const SRC = path.resolve(import.meta.dirname, '..');
 
-/** Packages that only run in the browser or in React's tree */
 const CLIENT_PACKAGE =
   /^(?:react|react-dom|next|zustand|motion|client-only)(?:\/|$)/;
 

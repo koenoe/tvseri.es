@@ -1,6 +1,6 @@
 /**
- * Small text helpers for the person page. Dates are calendar days
- * (`YYYY-MM-DD`), formatted in UTC so the server and every viewer agree.
+ * Dates are calendar days (`YYYY-MM-DD`), formatted in UTC so the server and
+ * every viewer agree.
  */
 
 import {
@@ -91,9 +91,8 @@ export function summary(text?: string): string | undefined {
 }
 
 /**
- * The Career card's link to Shows filtered to Series: "All 26 series" (
- * "All 26" on a phone). One is just "1 series": "All 1" reads like a
- * template beside the Shows header's bigger "All" count.
+ * "All 26 series" ("All 26" on a phone). One is just "1 series": "All 1" reads
+ * like a template beside the Shows header's bigger "All" count.
  */
 export const allSeriesLabel = (count: number, size: 'long' | 'short') =>
   count === 1

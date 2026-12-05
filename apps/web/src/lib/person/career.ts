@@ -10,9 +10,8 @@ import { formatDay, formatMonthDay, yearSpan } from './format';
 import { VOICE_ROLE } from './shows';
 
 /**
- * The Career chart's layout: one row per series, years across, positions in % of the track
- * so the same server HTML fits the 620px desktop track and the 210px phone
- * track. A linear year scale is all it needs.
+ * Positions in % of the track so the same server HTML fits the 620px desktop
+ * track and the 210px phone track. A linear year scale is all it needs.
  */
 
 /** Nine series are shown, with a link "All N series" for the rest */

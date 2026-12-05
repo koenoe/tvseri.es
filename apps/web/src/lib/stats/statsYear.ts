@@ -16,8 +16,6 @@ export const FIRST_STATS_YEAR = 2000;
 export const nextUtcYear = (now: Date = new Date()): number =>
   now.getUTCFullYear() + 1;
 
-// Module scope, not render: Cache Components rejects reading the clock in a
-// prerender. Next year is allowed for time zones ahead of the server's.
 const NEXT_YEAR = nextUtcYear();
 
 /**
@@ -35,7 +33,6 @@ export function parseStatsYear(
   return hasStatsPage(year, lastYear) ? year : null;
 }
 
-/** Whether a year has a Stats page: 2000 to next year */
 export const hasStatsPage = (
   year: number,
   lastYear: number = NEXT_YEAR,

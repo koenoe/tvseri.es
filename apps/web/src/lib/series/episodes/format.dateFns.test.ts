@@ -15,7 +15,6 @@ import { airDayStart, formatAirDate } from './format';
 
 const DAY_MS = 86_400_000;
 
-/** Every calendar day from 2023 to 2026 as `YYYY-MM-DD` */
 const DAYS = Array.from({ length: 4 * 366 }, (_, index) =>
   new Date(Date.UTC(2023, 0, 1) + index * DAY_MS).toISOString().slice(0, 10),
 );

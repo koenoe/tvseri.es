@@ -1,4 +1,3 @@
-/** A chunk loaded once for the page (`createLoader`) */
 export type Loader<T> = Readonly<{
   /** The loaded value, or null before it is in (and after a failure) */
   get: () => T | null;

@@ -77,7 +77,7 @@ type Outcome = Readonly<
   | { unauthenticated: true }
 >;
 
-/** Match one row; a doubtful or failing row becomes a problem. Never rejects. */
+/** A doubtful or failing row becomes a problem. Never rejects. */
 async function matchRow(
   row: ImportRow,
   match: (row: ImportRow) => Promise<MatchResult>,

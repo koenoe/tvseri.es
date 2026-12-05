@@ -7,7 +7,6 @@ const FOLD_OVER = { desktop: 3, phone: 2 } as const;
 
 export type FoldViewport = keyof typeof FOLD_OVER;
 
-/** Whether a list that would hide `hidden` items folds on `viewport`. */
 export const shouldFold = (hidden: number, viewport: FoldViewport): boolean =>
   hidden > FOLD_OVER[viewport];
 

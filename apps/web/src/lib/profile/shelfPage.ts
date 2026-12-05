@@ -10,7 +10,6 @@ import { type TileView, toTileView } from './tileView';
 /** A Library read: the viewer's token and the profile as `@username` (the API resolves it) */
 export type LibraryRead = Readonly<{ accessToken: string; userId: string }>;
 
-/** One page of a shelf as the client draws it: tiles instead of items */
 export type ShelfPageView = Readonly<
   Omit<LibraryPage, 'items'> & { items: ReadonlyArray<TileView> }
 >;
@@ -26,10 +25,9 @@ export const isShelfNotFound = (error: unknown): boolean =>
 export type PageAt = Readonly<{ cursor?: string; before?: string }>;
 
 /**
- * One page of a shelf (`GET /user/:id/library/:shelf`), trimmed to tile
- * views on the server. Shared by the page's first render and the route
- * handler's next and previous pages. Throws `ApiError` (`isShelfNotFound`
- * is the caller's to turn into a 404).
+ * Trimmed to tile views on the server. Shared by the page's first render and
+ * the route handler's next and previous pages. Throws `ApiError`
+ * (`isShelfNotFound` is the caller's to turn into a 404).
  */
 export async function loadShelfPage(
   { accessToken, userId }: LibraryRead,

@@ -7,17 +7,12 @@ import { apiFetch } from '@/lib/api/client';
 import { isUnavailable, type Unavailable } from '@/lib/cache/unavailable';
 import { loadSeries } from '@/lib/series/loaders';
 
-/**
- * The admin image picker's reads (`/api/admin/series/:id/*`): the show's
- * choices and the page colour of its backdrops. Admin-only, never cached.
- */
+/** The admin image picker's reads. Admin-only, never cached. */
 
 /**
- * `GET /series/:id/images?language=`: the picker's choices, the automatic
- * pair and the saved pick. Not cached: only an admin opening the tray reads
- * it, and the tray must show what is stored now: a cached copy (a day,
- * tagged with the show) can outlive a save, and would hide a pick stored or
- * reset elsewhere until it expired.
+ * Not cached: only an admin opening the tray reads it, and the tray must show
+ * what is stored now: a cached copy (a day, tagged with the show) can outlive a
+ * save, and would hide a pick stored or reset elsewhere until it expired.
  */
 async function loadSeriesImages(
   id: number,

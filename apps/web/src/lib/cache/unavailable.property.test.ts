@@ -18,7 +18,6 @@ fc.configureGlobal({ numRuns: 200, seed: 20261130 });
 
 const SRC = path.resolve(import.meta.dirname, '../..');
 
-/** What an API read can throw */
 const failure = fc.oneof(
   fc
     .record({
@@ -82,7 +81,6 @@ describe('tryApi', () => {
     );
   });
 
-  /** Functions whose body starts with `'use cache'`, by name */
   const cachedLoaders = new Set(
     sourceFiles(SRC).flatMap((file) =>
       [

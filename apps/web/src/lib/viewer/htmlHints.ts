@@ -118,7 +118,6 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   LEGACY_RECENTS_KEY,
 ];
 
-/** Every hint the pre-paint script reads, by name */
 export type HintKeys = Readonly<
   Record<
     'circle' | 'library' | 'plex' | 'prompt' | 'shelves' | 'slot' | 'week',

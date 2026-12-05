@@ -9,7 +9,6 @@ import { tags } from './tags';
 
 const SRC = path.resolve(import.meta.dirname, '../..');
 
-/** The arguments of a call, split on its top-level commas */
 const splitArgs = (args: string): ReadonlyArray<string> => {
   const parts: string[] = [];
   let depth = 0;

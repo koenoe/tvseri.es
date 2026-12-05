@@ -22,7 +22,6 @@ export const EXTENSION_IDS: ReadonlyArray<string> = [
   'midgpplaihphccejepaigffjjlbcjkmc',
 ];
 
-/** Where every Add to Chrome goes, in a new tab */
 export const EXTENSION_STORE_URL =
   'https://chromewebstore.google.com/detail/gnejijlljabmdidklojkipaflnpameok';
 

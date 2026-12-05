@@ -12,7 +12,6 @@ import * as v from 'valibot';
  * (`applyHtmlHints`): it is embedded as source and can't import this.
  */
 
-/** A hint's storage key and its version */
 export type HintKey = readonly [key: string, version: number];
 
 const StoredSchema = v.looseObject({

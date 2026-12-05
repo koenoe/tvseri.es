@@ -28,12 +28,11 @@ import { type KnownForTile, toKnownForTile } from './knownFor';
 import { buildShows, type ShowsView } from './shows';
 
 /**
- * The person page's cached reads, one entry per person id, trimmed
- * to what the page draws inside the cached scope. Shared content prerenders
- * into the person's static shell: every
- * read goes through `tryApi`, with one `cacheLife` per run, the API's
- * profile or `unavailable` (revalidated after 30 s) when Unavailable.
- * The viewer's watched line is not here: it is private (`WatchedHole`).
+ * Trimmed to what the page draws inside the cached scope. Shared content
+ * prerenders into the person's static shell: every read goes through `tryApi`,
+ * with one `cacheLife` per run, the API's profile or `unavailable` (revalidated
+ * after 30 s) when Unavailable. The viewer's watched line is not here: it is
+ * private (`WatchedHole`).
  */
 
 const UNAVAILABLE: Unavailable = { unavailable: true };
@@ -43,7 +42,7 @@ export type PersonResult =
   | Readonly<{ status: 'not-found' }>
   | Unavailable;
 
-/** `GET /person/:id`: found, not found (or adult), or Unavailable. */
+/** Found, not found (or adult), or Unavailable. */
 export async function loadPerson(id: number): Promise<PersonResult> {
   'use cache';
   cacheTag(tags.person(id));
@@ -70,7 +69,7 @@ export async function loadPerson(id: number): Promise<PersonResult> {
   };
 }
 
-/** `GET /person/:id/shows`: merged credits; null for an unknown person. */
+/** Merged credits; null for an unknown person. */
 export async function loadShows(
   id: number,
 ): Promise<PersonShows | null | Unavailable> {
@@ -86,7 +85,7 @@ export async function loadShows(
   return shows;
 }
 
-/** `GET /person/:id/career` (raw: the Shows list takes its years). */
+/** Raw: the Shows list takes its years. */
 async function loadCareer(
   id: number,
 ): Promise<PersonCareer | null | Unavailable> {
@@ -102,7 +101,6 @@ async function loadCareer(
   return career;
 }
 
-/** Known for: the API's five, ranked and worded, as the page's tiles. */
 export async function loadKnownFor(
   id: number,
 ): Promise<ReadonlyArray<KnownForTile> | Unavailable> {
@@ -173,7 +171,6 @@ export async function loadCareerView(
   });
 }
 
-/** The Shows list, with the career's years for each series. */
 export async function loadShowsView(
   id: number,
   gender: Person['gender'],
@@ -192,7 +189,6 @@ export async function loadShowsView(
   return buildShows(shows, career?.rows ?? [], gender);
 }
 
-/** `GET /person/:id/external-ids`: IMDb and socials. */
 export async function loadLinks(
   id: number,
 ): Promise<PersonLinks['links'] | Unavailable> {
@@ -251,8 +247,8 @@ export async function loadCollaborators(
 }
 
 /**
- * `GET /person/:id/family-and-awards` (Wikidata): Unavailable when Wikidata
- * is down (`degraded`); "nothing known" lives a day, like the API's miss.
+ * Unavailable when Wikidata is down (`degraded`); "nothing known" lives a day,
+ * like the API's miss.
  */
 export async function loadFamilyAndAwards(
   id: number,

@@ -1,11 +1,7 @@
 import type { CrewCredit, Person } from '@tvseri.es/schemas';
 import { plural } from '@tvseri.es/utils';
 
-/**
- * One face of a show's cast and crew, as the show page draws it: in the
- * desktop row, the phone stack and the cast & crew sheet. `role` is the
- * character, or "Creator".
- */
+/** `role` is the character, or "Creator". */
 export type CastCrewPerson = Readonly<{
   id: number;
   image: string;
@@ -14,7 +10,6 @@ export type CastCrewPerson = Readonly<{
   slug: string;
 }>;
 
-/** What a face needs of anyone: cast, creator or crew */
 type Face = Pick<Person, 'id' | 'image' | 'name' | 'slug'>;
 
 type Credit = Face & Pick<Person, 'character'>;
@@ -29,7 +24,6 @@ const toPerson = (person: Face, role: string): CastCrewPerson => ({
   slug: person.slug,
 });
 
-/** A cast member as a face: the role is the character */
 export const toCastPerson = (person: Credit): CastCrewPerson =>
   toPerson(person, person.character);
 
@@ -37,8 +31,8 @@ export const toCastPerson = (person: Credit): CastCrewPerson =>
 const STACK_SIZE = 5;
 
 /**
- * The phone stack's faces: the first five of the cast with a photo, so the
- * stack never draws an empty ring. Those skipped still count in its "+N".
+ * The first five of the cast with a photo, so the stack never draws an empty
+ * ring. Those skipped still count in its "+N".
  */
 export const toCastStack = (
   cast: ReadonlyArray<Credit>,
@@ -48,13 +42,11 @@ export const toCastStack = (
     .slice(0, STACK_SIZE)
     .map(toCastPerson);
 
-/** One of the sheet's crew sections, under its IMDb-style name */
 export type CrewSection = Readonly<{
   people: ReadonlyArray<CastCrewPerson>;
   title: string;
 }>;
 
-/** The cast & crew sheet: the cast, then the crew in sections */
 export type CastAndCrew = Readonly<{
   cast: ReadonlyArray<CastCrewPerson>;
   crew: ReadonlyArray<CrewSection>;
@@ -122,7 +114,6 @@ export function crewSectionOf(
 
 type CrewJob = CrewCredit['jobs'][number];
 
-/** A person's credit in one section */
 type SectionCredit = Readonly<{
   episodes: number;
   jobs: ReadonlyArray<CrewJob>;
@@ -130,9 +121,9 @@ type SectionCredit = Readonly<{
 }>;
 
 /**
- * " · 12 episodes", or nothing when TMDB doesn't say. Several jobs, or
- * several departments' rows, in one section can be the same episodes: the
- * section takes the largest count, never a sum that could outnumber the show.
+ * Several jobs, or several departments' rows, in one section can be the same
+ * episodes: the section takes the largest count, never a sum that could
+ * outnumber the show.
  */
 const episodesSuffix = (episodes: number) =>
   episodes > 0 ? ` · ${plural(episodes, 'episode')}` : '';
@@ -147,10 +138,7 @@ function sectionRole(credit: SectionCredit): string {
 const byEpisodesThenName = (a: SectionCredit, b: SectionCredit) =>
   b.episodes - a.episodes || a.person.name.localeCompare(b.person.name);
 
-/**
- * A crew row's jobs by the section each belongs to; a row without a job is
- * still listed, in its department's section
- */
+/** A row without a job is still listed, in its department's section */
 function jobsBySection(
   person: CrewCredit,
 ): Map<CrewSectionTitle, ReadonlyArray<CrewJob>> {
@@ -214,8 +202,7 @@ export function toCrewSections(
 }
 
 /**
- * The sheet's sections: the whole cast in billing order, then the crew. A
- * creator who also acts is in both, so the Cast section always matches the
+ * A creator who also acts is in both, so the Cast section always matches the
  * cast counts the page shows.
  */
 export const toCastAndCrew = (
@@ -232,7 +219,6 @@ export const countPeople = (
   ...groups: ReadonlyArray<ReadonlyArray<Pick<Credit, 'id'>>>
 ): number => new Set(groups.flat().map((person) => person.id)).size;
 
-/** "21 people", "1 person", "1,204 people" */
 export const peopleCount = (total: number): string =>
   plural(total, 'person', 'people');
 

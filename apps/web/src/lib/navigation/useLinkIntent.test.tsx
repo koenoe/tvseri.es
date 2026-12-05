@@ -9,7 +9,6 @@ import useLinkIntent, {
   resetIntents,
 } from './useLinkIntent';
 
-/** `matchMedia` saying whether the viewer asks for reduced motion */
 const stubMotion = (reduce: boolean) =>
   vi.stubGlobal(
     'matchMedia',
@@ -22,7 +21,6 @@ const stubMotion = (reduce: boolean) =>
       }) as unknown as MediaQueryList,
   );
 
-/** A pointer event of this kind, as React hands it over */
 const pointer = (pointerType: string) =>
   ({ pointerType }) as unknown as PointerEvent<Element>;
 const mouse = pointer('mouse');

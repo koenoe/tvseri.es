@@ -119,21 +119,18 @@ export const dayRangeText = formats.dayRangeText;
 /** The year after a day written without one: ", 2025" (UK: " 2025") */
 export const yearSuffix = formats.yearSuffix;
 
-/** The date-fns style patterns for places that format with a pattern */
 export const DAY_MONTH_PATTERN = formats.dayMonthPattern;
 export const DAY_MONTH_YEAR_PATTERN = formats.dayMonthYearPattern;
 /** "August 19, 2026" (UK: "19 August 2026") */
 export const LONG_DAY_MONTH_YEAR_PATTERN = formats.longDayMonthYearPattern;
 export const WEEKDAY_PATTERN = formats.weekdayPattern;
 
-/** A UTC day as numbers */
 export const utcParts = (date: Date): DayParts => ({
   day: date.getUTCDate(),
   month: date.getUTCMonth(),
   year: date.getUTCFullYear(),
 });
 
-/** The day an instant falls on in an IANA zone, as numbers */
 export const zonedDayParts = (at: number, timeZone: string): DayParts => {
   const { day, month, year } = zonedParts(at, timeZone);
   return { day, month: month - 1, year };

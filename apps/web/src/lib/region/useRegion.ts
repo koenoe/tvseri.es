@@ -31,7 +31,6 @@ function notify() {
 
 const currentUser = () => readDisplayUsername(document.cookie);
 
-/** This viewer's region: in memory, else the browser's fresh stored hint */
 function known(user: string | null): string | null {
   const region = regions.get(user);
   if (region || checked.has(user)) {

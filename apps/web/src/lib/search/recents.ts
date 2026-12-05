@@ -13,7 +13,6 @@ import { browserStorage } from '@/lib/browserStorage';
 import { VIEWER_RECENTS_KEY, VISITOR_RECENTS_KEY } from './recentsKeys';
 import type { SearchCell } from './sections';
 
-/** “Recent”: the last four things opened from search. */
 export const MAX_RECENTS = 4;
 
 /** `list` with `cell` first: one entry per show or person, the last four, only what a chip draws. */

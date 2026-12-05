@@ -13,7 +13,6 @@ import getHistoryKey from '@/lib/navigation/getHistoryKey';
 
 export type PaginationStatus = 'idle' | 'loading' | 'error' | 'unauthorized';
 
-/** What is loaded: the items, and where the pages below and above them start */
 type Loaded<T> = Readonly<{
   items: ReadonlyArray<T>;
   nextCursor: string | null;
@@ -70,7 +69,6 @@ type Shared<T> = Readonly<{
   restoreKey?: string;
 }>;
 
-/** Pages fetched from an endpoint: below the first, and above it too */
 type FromEndpoint = Readonly<{
   /** The query parameter that asks for the page above (`before`) */
   beforeParam?: string;
@@ -81,9 +79,9 @@ type FromEndpoint = Readonly<{
 }>;
 
 /**
- * Pages read by the caller (a server action, for a list the browser cannot
- * ask the API for): a `Page<T>`, or anything else for a failure. Only the
- * pages after the first: nothing is ever read above it.
+ * Pages read by the caller, for a list the browser cannot ask the API for: a
+ * `Page<T>`, or anything else for a failure. Nothing is ever read above the
+ * first.
  */
 type FromRead = Readonly<{
   beforeParam?: never;
@@ -264,9 +262,8 @@ export default function usePaginated<T>(options: PaginatedOptions<T>) {
           setLoaded(next);
           setFor('idle');
         } else {
-          // React does not keep a Transition across an `await`: a page
-          // landing below would render at blocking priority while the
-          // reader scrolls. It is a Transition again here.
+          // React does not keep a Transition across an `await`: a page landing
+          // below would render at blocking priority while the reader scrolls.
           startTransition(() => {
             setLoaded(next);
             setFor('idle');

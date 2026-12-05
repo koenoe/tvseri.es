@@ -10,7 +10,6 @@ const DAY_MS = 86_400_000;
 /** The promise: a page names the new day by 00:15 UTC */
 const LATEST_NEW_DAY_SECONDS = 15 * 60;
 
-/** Any moment between 2000 and 2100, to the millisecond */
 const moment = fc.integer({
   max: Date.UTC(2100, 0, 1),
   min: Date.UTC(2000, 0, 1),

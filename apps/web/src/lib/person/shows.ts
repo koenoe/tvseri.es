@@ -10,10 +10,8 @@ import showPath from '@/lib/routing/showPath';
 import { formatMonthDay, yearSpan } from './format';
 
 /**
- * The Shows list: text rows, cast and crew merged,
- * filtered by the pills (All, Series, Guest roles, Behind the camera), an
- * Upcoming group first and "As himself" folded at the end. Only what a row
- * draws crosses to the client.
+ * The Shows list: cast and crew merged, an Upcoming group first and "As
+ * himself" folded at the end. Only what a row draws crosses to the client.
  */
 
 export const SHOW_FILTERS = ['all', 'series', 'guest', 'crew'] as const;

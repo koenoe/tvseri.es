@@ -58,7 +58,6 @@ const ignore = { addListener: () => undefined };
 
 type InstalledListener = (details: Readonly<{ reason: string }>) => unknown;
 
-/** A port the popup holds to the worker, as Chrome hands it over */
 type Port = Readonly<{
   disconnect: () => void;
   name: string;
@@ -73,7 +72,6 @@ const connectListeners: Array<(port: Port) => void> = [];
 /** Every port a test opened, closed after it */
 const ports: Array<Port> = [];
 
-/** The popup opening: a port to the worker, from `sender` */
 const connectPopup = (sender = 'self', name = 'popup'): Port => {
   const onMessage: Array<(message: unknown) => void> = [];
   const onDisconnect: Array<() => void> = [];
@@ -189,7 +187,6 @@ type StorageListener = (
   area: string,
 ) => void;
 const storageListeners: Array<StorageListener> = [];
-/** Chrome telling the worker a stored key changed */
 const changed = async (area: string, key: string) => {
   for (const listener of storageListeners) {
     listener({ [key]: {} }, area);
@@ -274,7 +271,6 @@ beforeEach(() => {
   }
 });
 
-/** Lets the worker's async replies settle */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const fromSite = (origin: string, message: unknown) => {
@@ -284,7 +280,6 @@ const fromSite = (origin: string, message: unknown) => {
   return { async, sendResponse };
 };
 
-/** A message from the extension's own popup */
 const fromPopup = async (message: unknown) => {
   const sendResponse = vi.fn();
   const async = listeners.internal[0]?.(message, { id: 'self' }, sendResponse);
@@ -908,7 +903,6 @@ describe('Sync now from the site', () => {
     });
     expect(chrome.action.openPopup).toHaveBeenCalled();
     expect(posted()).toHaveLength(1);
-    // Done: the request goes, the site hears it linked
     expect(chrome.storage.session.data.has('pending')).toBe(false);
     expect(chrome.storage.session.data.get('outcomes')).toMatchObject({
       4829: { phase: 'linked' },

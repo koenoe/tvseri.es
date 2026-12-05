@@ -36,7 +36,6 @@ export type CameFrom = Readonly<{
   caption: string | null;
 }>;
 
-/** The row above the sources: every episode, whatever its source */
 export const EVERYTHING = 'Everything';
 
 const countName = (label: string, count: number) =>
@@ -66,7 +65,6 @@ export function cameFrom(counts: WatchSourceCounts): CameFrom | null {
   };
 }
 
-/** "200 older marks have no source to show.", or null */
 function unknownLine(unknown: number): string | null {
   if (unknown <= 0) {
     return null;

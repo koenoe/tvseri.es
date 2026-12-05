@@ -12,7 +12,6 @@ vi.mock('./extension', async (importOriginal) => {
 
 const sendMessage = vi.fn();
 
-/** One card's view of the ping */
 function Probe({ name }: Readonly<{ name: string }>) {
   const ping = useExtensionPing(true, 'supported');
   const text =

@@ -12,7 +12,6 @@ export function finishedLabel(finishedAt: number, now: number): string {
   return `Finished ${whenOf(finishedAt, now)}`;
 }
 
-/** A caught-up series' word (`caughtUpState`): "Finished" or "Up to date" */
 export const caughtUpWord = (state: 'finished' | 'up-to-date') =>
   state === 'finished' ? 'Finished' : 'Up to date';
 

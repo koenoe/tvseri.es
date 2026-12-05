@@ -21,7 +21,7 @@ const TAKEN = {
   409: { code: 'UsernameAlreadyTaken', error: 'taken' },
 } as const;
 
-/** What a profile form sends: checked by the adapter before it signs in */
+/** Checked by the adapter before it signs in */
 export const ProfileInputSchema = v.object({
   name: v.pipe(v.string(), v.maxLength(128)),
   username: v.pipe(v.string(), v.maxLength(128)),
@@ -35,7 +35,7 @@ type ProfileInput = v.InferOutput<typeof ProfileInputSchema>;
  */
 type ExpireUser = (userId: string, usernames: ReadonlyArray<string>) => void;
 
-/** What was saved: `saved` false when nothing differed; `renamed` on a new username */
+/** `saved` false when nothing differed; `renamed` on a new username */
 type SavedProfile = ProfileInput &
   Readonly<{ renamed: boolean; saved: boolean }>;
 

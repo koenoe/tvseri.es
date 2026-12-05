@@ -173,7 +173,6 @@ export async function loadAiringBinge(id: number): Promise<AiringBinge | null> {
   return isUnavailable(binge) ? null : binge;
 }
 
-/** `GET /series/:id/watch-providers?region=` (per id and region). */
 export async function loadWatchProviders(
   id: number,
   region: string,
@@ -209,7 +208,6 @@ export async function loadEpisodeWithCredits(
   );
 }
 
-/** A show's credits as the web reads them: the regulars and the crew */
 type SeriesCast = Readonly<{
   cast: ReadonlyArray<Person>;
   crew: ReadonlyArray<CrewCredit>;

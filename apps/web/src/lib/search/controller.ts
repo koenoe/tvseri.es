@@ -17,9 +17,9 @@ import {
 export const DEBOUNCE_MS = 150;
 
 /**
- * How long the first request of a pending period may be out
- * before the screen counts as stale (Algolia's stall threshold; React's
- * stale dim). Debounce + 250 ms is at most 400 ms after the last key.
+ * How long the first request of a pending period may be out before the screen
+ * counts as stale (Algolia's stall threshold; React's stale dim). Debounce +
+ * 250 ms is at most 400 ms after the last key.
  */
 export const STALL_MS = 250;
 
@@ -33,13 +33,12 @@ export type SearchEnv = Readonly<{
 }>;
 
 /**
- * Runs one open search: the session rules (`reduceSession`) plus time and
- * the network. 150 ms debounce; the request in flight is aborted when the
- * next one goes out; Enter during the debounce sends at once (Enter-ahead);
- * answers already fetched land without a request. 250 ms after the first
- * request of a pending period (later keys and requests don't restart it),
- * a request still out makes the screen `stalled` until an answer or a
- * failure lands, the field is emptied or the search closes.
+ * The request in flight is aborted when the next one goes out; Enter during the
+ * debounce sends at once (Enter-ahead); answers already fetched land without a
+ * request. 250 ms after the first request of a pending period (later keys and
+ * requests don't restart it), a request still out makes the screen `stalled`
+ * until an answer or a failure lands, the field is emptied or the search
+ * closes.
  */
 export function createSearchController(
   client: ReturnType<typeof createSearchClient> = createSearchClient(),

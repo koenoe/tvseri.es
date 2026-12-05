@@ -98,7 +98,6 @@ export function readProfileCounts(
   });
 }
 
-/** Shows the user has watched anything of: finished, up to date or in progress */
 export const showsWatched = ({
   finished,
   upToDate,

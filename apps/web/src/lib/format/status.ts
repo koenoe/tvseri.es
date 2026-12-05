@@ -7,7 +7,7 @@ import {
 
 import { isStartedSeason } from '@/lib/series/seasons';
 
-/** A show's status as a fact beside its title: the glyph kind and the words */
+/** A show's status as a fact beside its title */
 export type StatusFact = Readonly<{
   kind: 'ended' | 'ongoing';
   text: string;

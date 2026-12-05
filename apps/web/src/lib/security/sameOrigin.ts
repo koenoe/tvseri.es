@@ -31,7 +31,6 @@ export default function isSameOriginRequest(request: Request): boolean {
   }
 }
 
-/** The answer for a request that fails `isSameOriginRequest`. */
 export function crossSiteRefused(): Response {
   return Response.json(
     { error: 'Forbidden' },

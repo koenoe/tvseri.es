@@ -20,7 +20,6 @@ const SRC = path.resolve(import.meta.dirname, '../..');
 /** Next drops an entry from the prerender / static shell below 5 minutes */
 const PRERENDER_FLOOR_SECONDS = 300;
 
-/** The profiles the web's `use cache` scopes name */
 const usedProfiles = [
   ...new Set(
     sourceFiles(SRC).flatMap((file) =>
@@ -75,7 +74,6 @@ describe('the cacheLife profiles the web uses', () => {
   });
 });
 
-/** A header's `name=seconds` directives */
 const secondsIn = (header: string) =>
   Object.fromEntries(
     header

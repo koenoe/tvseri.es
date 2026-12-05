@@ -43,7 +43,6 @@ export type Loaded<T> = T | Unavailable;
 
 export { isUnavailable };
 
-/** The public identity the sidebar draws */
 export type StatsUser = Readonly<{
   id: string;
   username: string;
@@ -151,7 +150,6 @@ export async function getProfileCounts(
   return counts;
 }
 
-/** The art and season sizes a stats block needs from a show */
 export type SeriesArt = Readonly<{
   id: number;
   title: string;
@@ -201,7 +199,6 @@ const toSeriesArt = (series: TvSeries): SeriesArt => ({
   titleTreatmentImage: series.titleTreatmentImage ?? null,
 });
 
-/** A poster for "Popular unwatched" */
 export type PopularItem = Readonly<{
   id: number;
   title: string;
@@ -211,7 +208,6 @@ export type PopularItem = Readonly<{
   episodes: number | null;
 }>;
 
-/** `GET /popular/:year` (the catalogue's popular shows of the year) */
 export async function getPopular(
   year: number,
 ): Promise<Loaded<ReadonlyArray<PopularItem>>> {

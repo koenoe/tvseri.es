@@ -16,17 +16,11 @@ import {
   runtimeTotal,
 } from './marks';
 
-/**
- * The season facts line, one calm meta line that
- * updates live: not started (and signed out), in progress,
- * complete (with the eye), airing (the next day in pink), announced.
- */
 export type SeasonFacts = Readonly<{
   /** "Jun 26, 2024" or "Announced" (calendar icon). */
   date: string;
   /** "10 episodes" / "4 of 10 watched" (season icon). */
   count: string;
-  /** The last fact and how it's drawn. */
   last: Readonly<{
     text: string;
     /** clock = time; eye = complete ("Watched"); pink = next day / year. */
@@ -206,7 +200,6 @@ const breakText = (backDate: string) => {
   return back ? `On break · back ${back}` : 'On break · rest not dated';
 };
 
-/** The header's facts with the airing season's binge day after them */
 export type HeaderFacts = SeasonFacts &
   Readonly<{
     /** "All 10 out Dec 18", or "Waiting for all 10 · Dec 18" (binge glyph) */

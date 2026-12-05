@@ -98,7 +98,6 @@ type ShownState = Pick<
   'results' | 'selected' | 'shown' | 'stalled'
 >;
 
-/** What the panel draws for a state. */
 export function sessionView(
   state: ShownState,
   { layout, recents }: SessionContext,

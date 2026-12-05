@@ -51,12 +51,10 @@ export type LinePart = Readonly<{
 }>;
 
 /**
- * The show page's progress line (the hero and the history sheet): the bar,
- * a map of the show in episode order (`progressMap`), and the words. Done =
- * watched + skipped, of every regular episode. With no skips it reads
- * as it always has ("60% · 6 of 10 watched · 2h left"); with skips, "76% ·
- * 312 watched · 68 skipped · 46h left". Pure: the client islands feed it
- * the store's view.
+ * Done = watched + skipped, of every regular episode. With no skips it reads as
+ * it always has ("60% · 6 of 10 watched · 2h left"); with skips, "76% · 312
+ * watched · 68 skipped · 46h left". Pure: the client islands feed it the
+ * store's view.
  */
 export type ProgressLine = Readonly<{
   /** "76%" */
@@ -64,7 +62,6 @@ export type ProgressLine = Readonly<{
   /** The same share as a number, 0–100 */
   share: number;
   parts: ReadonlyArray<LinePart>;
-  /** Everything the line says, in words, for the label */
   label: string;
   /** Every regular episode in order, as runs */
   runs: ReadonlyArray<Run>;
@@ -130,7 +127,6 @@ export const nextAirOf = (
 type Options = Readonly<{
   /** Minutes per episode by season number (index = episode number − 1). */
   runtimes: SeriesRuntimes;
-  /** The next episode to air, while it is dated. */
   next: NextAir | null;
   /** The airing season to wait out and its binge day (the page's) */
   binge?: AiringBinge | null;
@@ -184,7 +180,6 @@ function bingePart(binge: AiringBinge, waiting: boolean): LinePart | null {
 const lowerFirst = (text: string) =>
   text.charAt(0).toLowerCase() + text.slice(1);
 
-/** A fact of the line, with its small icon or plain */
 const linePart = (
   kind: LinePart['kind'],
   text: string,

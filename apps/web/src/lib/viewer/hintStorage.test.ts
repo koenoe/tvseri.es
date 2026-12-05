@@ -6,7 +6,6 @@ import { type HintKey, readHint, removeHint, writeHint } from './hintStorage';
 const KEY: HintKey = ['tvseries:test-hint', 2];
 const Body = v.object({ ids: v.array(v.number()) });
 
-/** An in-memory `localStorage` */
 const memoryStorage = (entries: Record<string, string> = {}) => {
   const map = new Map(Object.entries(entries));
   return {

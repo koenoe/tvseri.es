@@ -200,9 +200,8 @@ export function createApiClient(transport: ApiTransport) {
   }
 
   /**
-   * Sends one request with the key, the client header and the viewer's
-   * token, and returns the response whatever its status. Throws `ApiError`
-   * (status 0) without a response: not configured, network, timeout.
+   * Returns the response whatever its status. Throws `ApiError` (status 0)
+   * without a response: not configured, network, timeout.
    */
   async function open(
     { accessToken, body, method, path }: Request,
@@ -381,10 +380,6 @@ export function createApiClient(transport: ApiTransport) {
   return { apiFetch, apiResponse };
 }
 
-/**
- * The app's API client: page loaders, server actions and route handlers call
- * the API through it.
- */
 export const { apiFetch, apiResponse } = createApiClient({
   config: readApiConfigFromEnv,
   dedupe: cache,

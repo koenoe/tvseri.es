@@ -3,9 +3,8 @@ import type { SeriesBase, WatchRecord } from '@/lib/marking/types';
 import type { ShowEpisode } from '@/lib/series/seasonEpisodes';
 
 /**
- * Test helpers: a season of episodes and a marking view. The episodes'
- * own `hasAired` is false, so the view's aired count decides unless a test
- * sets it (a full-season drop).
+ * The episodes' own `hasAired` is false, so the view's aired count decides
+ * unless a test sets it (a full-season drop).
  */
 export function season(
   seasonNumber: number,

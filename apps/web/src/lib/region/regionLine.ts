@@ -1,8 +1,8 @@
 /**
- * "Streaming in the United Kingdom" for `GB`. Self-contained
- * on purpose (no outer constants): the pre-paint region hint embeds its
- * source (`lib/region/regionHint`), so the line it draws before React and
- * the one React draws are the same text.
+ * "Streaming in the United Kingdom" for `GB`. Self-contained on purpose (no
+ * outer constants): the pre-paint region hint embeds its source
+ * (`lib/region/regionHint`), so the line it draws before React and the one
+ * React draws are the same text.
  */
 export function regionLine(code: string): string {
   const upper = code.toUpperCase();

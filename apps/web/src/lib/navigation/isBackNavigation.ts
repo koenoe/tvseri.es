@@ -1,6 +1,6 @@
 /**
- * Whether the current navigation is a browser back navigation. NavigationTracker
- * sets `window.__navIsBack` on popstate, before the page renders.
+ * NavigationTracker sets `window.__navIsBack` on popstate, before the page
+ * renders.
  */
 export default function isBackNavigation(): boolean {
   return (

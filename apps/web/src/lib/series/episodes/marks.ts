@@ -21,14 +21,12 @@ export type EpisodeMark =
 export type MarkedEpisode = Readonly<{
   episode: ShowEpisode;
   mark: EpisodeMark;
-  /** The watched record (date, no-date flag) when watched. */
   record: WatchRecord | undefined;
 }>;
 
 export const isWatchedMark = (mark: EpisodeMark) =>
   mark === 'watched' || mark === 'unknown';
 
-/** Marks every episode of a season from the live view and Next up. */
 export function markEpisodes(
   view: SeriesBase,
   seasonNumber: number,

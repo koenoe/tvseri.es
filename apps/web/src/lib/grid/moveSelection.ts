@@ -1,6 +1,5 @@
 export type ArrowKey = 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
 
-/** The keys that move in a grid: arrows, and Home / End (first, last). */
 export type GridKey = ArrowKey | 'End' | 'Home';
 
 const GRID_KEYS: ReadonlySet<string> = new Set<GridKey>([

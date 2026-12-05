@@ -39,7 +39,6 @@ const NO_HOLDS: Holds = {
   touch: false,
 };
 
-/** Below half on screen, it pauses */
 const VISIBLE_SHARE = 0.5;
 const THRESHOLDS = [0, 0.25, 0.5, 0.75, 1];
 
@@ -171,7 +170,6 @@ export default function useAutoAdvance({
     observe,
     pause,
     pauses,
-    /** the reader asked for reduced motion: it never advances by itself */
     reducedMotion: reduceMotion,
     running: hydrated && !hidden && !still && !paused && !reduceMotion,
   };

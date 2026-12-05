@@ -1,6 +1,5 @@
 import type { WatchProvider } from '@tvseri.es/schemas';
 
-/** A tap on a tile */
 export type ToggleAction = Readonly<{
   provider: WatchProvider;
   type: 'add' | 'remove';
@@ -61,7 +60,6 @@ export function movedOrder(
   return ids;
 }
 
-/** A tap on a tile: take it off when it is selected, else put it on. */
 export function toggleAction(
   state: ReadonlyArray<WatchProvider>,
   provider: WatchProvider,

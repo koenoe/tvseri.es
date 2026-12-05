@@ -65,12 +65,12 @@ import {
   unmark,
   watchedList,
 } from './show/marking.ts';
+import { libraryIds } from './show/placement.ts';
 import { profileStubShow, withProfileLibrary } from './show/profile-shows.ts';
 import {
   deletePreferred,
   episodeKey,
   getPreferred,
-  libraryIds,
   reset,
   seriesPrefs,
   seriesWatched,

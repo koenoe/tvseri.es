@@ -36,8 +36,9 @@ import {
   seasonNumbers,
 } from './show/catalog.ts';
 import { fail, isResponse, ok, requireViewer } from './show/http.ts';
+import { progressIn } from './show/placement.ts';
 import { profileStubShow } from './show/profile-shows.ts';
-import { progressIn, type UserState, userState } from './show/store.ts';
+import { type UserState, userState } from './show/store.ts';
 
 const markable = (id: number): StubShow | undefined =>
   findShow(id) ?? catalogueShow(id) ?? profileStubShow(id);

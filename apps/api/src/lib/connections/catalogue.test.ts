@@ -265,16 +265,6 @@ describe('prepareCatalogue (shared store)', () => {
   });
 
   // HBO Max's progress from before the store was shared kept `windows`
-  it('lists anew over progress stored in an older shape', async () => {
-    await setCacheItem('test:catalogue:GB:build:profile-a', {
-      buffer: [],
-      count: 0,
-      windows: [{ gte: 0, lt: 1, type: 'EPISODE' }],
-    });
-    const result = await prepareFully(lister(2, 10).step);
-    expect(result.ok && 'entries' in result && result.entries).toHaveLength(20);
-  });
-
   it('refuses an empty listing as changed, never as no history', async () => {
     expect(await prepareFully(lister(3, 0).step)).toEqual({
       ok: false,

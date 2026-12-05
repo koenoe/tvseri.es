@@ -129,11 +129,12 @@ export type StubPlex = {
   recent: RecentScrobble[];
 };
 
-const WEEK_MS = 8 * 24 * 60 * 60 * 1000;
+/** The API's reach for the week's marks: 8 days, a margin over 7 (watched/index.ts) */
+const WEEK_REACH_MS = 8 * 24 * 60 * 60 * 1000;
 
 /** The status's two lists, as the API reads them: the latest 5 and the last 8 days */
 export const plexMarks = (plex: StubPlex) => {
-  const since = Date.now() - WEEK_MS;
+  const since = Date.now() - WEEK_REACH_MS;
   return {
     recent: plex.recent.slice(0, 5),
     week: plex.recent.filter((mark) => mark.watchedAt >= since).slice(0, 200),

@@ -4,7 +4,7 @@ import type {
   User,
   WatchedItem,
 } from '@tvseri.es/schemas';
-
+import { fakeId } from '../user-profile/people.ts';
 import {
   DISNEY_PROVIDER,
   findShow,
@@ -22,10 +22,6 @@ import {
  */
 
 type Viewer = Readonly<{ id: string; user: User }>;
-
-/** A fake ULID-shaped id: `01STUB<NAME>` padded with zeros to 26 chars. */
-const fakeId = (name: string): string =>
-  `01STUB${name.toUpperCase()}`.padEnd(26, '0');
 
 const makeUser = (
   name: string,

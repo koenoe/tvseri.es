@@ -984,7 +984,7 @@ const RECENT_LIMIT = 5;
  * today" starts at most 7 days and a DST hour before now in any time zone,
  * and only the browser knows which zone that is.
  */
-const WEEK_MS = 8 * 24 * 60 * 60 * 1000;
+const WEEK_REACH_MS = 8 * 24 * 60 * 60 * 1000;
 
 type ScrobbleMark = Pick<
   WatchedItem,
@@ -1046,7 +1046,7 @@ export const getMarksByProvider = async ({
     week: ReadonlyArray<RecentScrobble>;
   }>
 > => {
-  const since = Date.now() - WEEK_MS;
+  const since = Date.now() - WEEK_REACH_MS;
   const marks: ScrobbleMark[] = [];
   let scanned = 0;
   for await (const page of queryPages({

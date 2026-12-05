@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { SHELVES } from '@/lib/library/shelves';
 import type { SearchParams } from '@/lib/profile/shelfQuery';
 import { type ProfileParams, profileMetadata } from '../../_data/profile';
+import { ShelfRouteMarker } from './ShelfGhosts';
 import ShelfPage from './ShelfPage';
 
 export type ShelfRouteProps = Readonly<{
@@ -22,7 +23,10 @@ export function shelfRoute(shelf: LibraryShelf) {
       profileMetadata(params, (username) => `@${username}’s ${noun}`),
     // biome-ignore lint/correctness/noComponentHookFactories: built once per shelf at module scope of its page.tsx, never during a render
     Page: ({ params, searchParams }: ShelfRouteProps) => (
-      <ShelfPage params={params} searchParams={searchParams} shelf={shelf} />
+      <>
+        <ShelfRouteMarker shelf={shelf} />
+        <ShelfPage params={params} searchParams={searchParams} shelf={shelf} />
+      </>
     ),
   };
 }

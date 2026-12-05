@@ -362,6 +362,23 @@ html[data-signing-out] body > * {
 }
 
 /*
+ * The Library's shelf ghosts (`ShelfGhosts`): a shelf the nav leaves out at
+ * 0 (`data-ghost-shelf`) is drawn only where the nav will draw it. Always
+ * the shelf on screen (its route's `ShelfRouteMarker`), whatever its count;
+ * yours keeps Stopped, the more common case. Unlayered, over the wrapper's
+ * `contents`; every showing rule outranks the hiding one.
+ */
+[data-ghost-shelf] {
+  display: none;
+}
+
+[data-profile-frame]:has([data-shelf-route=snoozed]) [data-ghost-shelf=snoozed],
+[data-profile-frame]:has([data-shelf-route=stopped]) [data-ghost-shelf=stopped],
+.ph-owner [data-ghost-shelf=stopped] {
+  display: contents;
+}
+
+/*
  * Toasts arrive in .3s, not sonner's own 400ms, moving on the compositor only
  * (no `height` or `box-shadow`, which sonner also transitions: each frame of
  * those is a layout or a paint). Unlayered and two attributes deep, so it

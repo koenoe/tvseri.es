@@ -15,6 +15,7 @@ import { SHELVES } from '@/lib/library/shelves';
 import useHydratedKey from '@/lib/navigation/useHydratedKey';
 import { libraryPath } from '@/lib/routing/profilePath';
 import { useShelfCounts } from '../../_lib/shelfCounts';
+import { shelvesFor } from '../_lib/shelfRows';
 import { NavRule, ROW, ShelvesHeading } from './shelfNavParts';
 import { SHELF_CHIP } from './toolbarStyles';
 
@@ -24,26 +25,6 @@ type Props = Readonly<{
   defaultShelf: LibraryShelf;
   username: string;
 }>;
-
-/** Shelves left out at 0: an empty one says nothing worth saying */
-const HIDDEN_AT_ZERO: ReadonlyArray<LibraryShelf> = ['stopped', 'snoozed'];
-
-/**
- * The shelves every viewer sees, the one on screen always (it stays,
- * highlighted, when its last series leaves): Stopped and Snoozed not at 0,
- * and Up to date only when counted (an API from before it doesn't)
- */
-function shelvesFor(counts: LibraryCounts | null, active: LibraryShelf) {
-  return LIBRARY_SHELVES.filter((shelf) => {
-    if (active === shelf) {
-      return true;
-    }
-    if (HIDDEN_AT_ZERO.includes(shelf)) {
-      return (counts?.[shelf] ?? 0) > 0;
-    }
-    return shelf !== 'up-to-date' || counts?.[shelf] !== undefined;
-  });
-}
 
 function useActiveShelf(defaultShelf: LibraryShelf): LibraryShelf {
   const pathname = usePathname();

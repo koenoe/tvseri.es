@@ -1,22 +1,15 @@
-import { LIBRARY_SHELVES, type LibraryShelf } from '@tvseri.es/schemas';
-import { Fragment, Suspense } from 'react';
+import { Suspense } from 'react';
 
-import { FLAT, PULSE } from '@/components/ui/ghost/ghosts';
-import Icon from '@/components/ui/icon/Icon';
-import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
-import OwnerVisitor from '@/components/ui/viewer/OwnerVisitor';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import cn from '@/lib/cn';
-import { SHELVES } from '@/lib/library/shelves';
 import { defaultShelf } from '@/lib/profile/shelfQuery';
 import BlockError from '../../_components/blocks/BlockError';
 import SidebarRule from '../../_components/shell/SidebarRule';
 import { libraryRead } from '../../_data/libraryRead';
 import { getProfile, type ProfileParams } from '../../_data/profile';
 import { loadLibrarySummary } from '../_data/library';
+import { ChipGhosts, NavGhostRows } from './ShelfGhosts';
 import { ShelfChips, ShelfNav } from './ShelfLinks';
-import { NavRule, ROW, ShelvesHeading } from './shelfNavParts';
-import { SHELF_CHIP } from './toolbarStyles';
+import { ShelvesHeading } from './shelfNavParts';
 
 type Props = Readonly<{ params: ProfileParams }>;
 
@@ -47,38 +40,7 @@ async function Chips({ params }: Props) {
   return <ShelfChips {...links} />;
 }
 
-/**
- * The ghost can't know the counts of the shelves left out at 0, so it
- * draws the more common case of each: Stopped yours keeps, someone else's
- * leaves out; Snoozed (a few months at most) both leave out
- */
-const OWNER_ROWS = LIBRARY_SHELVES.filter((shelf) => shelf !== 'snoozed');
-/** A shelf's count still to come */
-const COUNT_GHOST = cn('ml-auto h-3 w-6 rounded-4', GHOST_FILL, PULSE);
-const VISITOR_ROWS = OWNER_ROWS.filter((shelf) => shelf !== 'stopped');
-
-const GHOST_ROW_CLASS = cn(ROW, 'text-white/80');
-
-function GhostRows({
-  shelves,
-}: Readonly<{ shelves: ReadonlyArray<LibraryShelf> }>) {
-  return shelves.map((shelf) => (
-    <Fragment key={shelf}>
-      {shelf === 'all' ? <NavRule /> : null}
-      <span className={GHOST_ROW_CLASS}>
-        <Icon
-          className="text-white/60"
-          glyph={SHELVES[shelf].glyph}
-          size={16}
-        />
-        {SHELVES[shelf].label}
-        <span className={COUNT_GHOST} />
-      </span>
-    </Fragment>
-  ));
-}
-
-/** The nav before the counts land: its rows with ghost counts (owner 7, visitor 6) */
+/** The nav before the counts land: its rows with ghost counts */
 function NavSkeleton() {
   return (
     <div
@@ -87,10 +49,7 @@ function NavSkeleton() {
       data-placeholder="shelf-nav"
     >
       <ShelvesHeading />
-      <OwnerVisitor
-        owner={<GhostRows shelves={OWNER_ROWS} />}
-        visitor={<GhostRows shelves={VISITOR_ROWS} />}
-      />
+      <NavGhostRows />
     </div>
   );
 }
@@ -114,29 +73,12 @@ export function ShelfAside({ params }: Props) {
   );
 }
 
-/** A shelf chip as a flat pill sized by its unseen label and count (no real-looking controls in a skeleton) */
-const CHIP_GHOST = cn(SHELF_CHIP, FLAT);
-
-function ChipGhosts({
-  shelves,
-}: Readonly<{ shelves: ReadonlyArray<LibraryShelf> }>) {
-  return shelves.map((shelf) => (
-    <span className={CHIP_GHOST} key={shelf}>
-      {SHELVES[shelf].chip}
-      <span className="w-5" />
-    </span>
-  ));
-}
-
 /** The shelf chips under the tabs below `lg` (no sidebar); one row, so nothing moves when they land */
 export function ShelfChipRow({ params }: Props) {
   const ghosts = (
     <div aria-hidden="true" data-placeholder="shelf-chips">
       <div className="-mx-gutter flex animate-ghost gap-2 overflow-hidden px-gutter">
-        <OwnerVisitor
-          owner={<ChipGhosts shelves={OWNER_ROWS} />}
-          visitor={<ChipGhosts shelves={VISITOR_ROWS} />}
-        />
+        <ChipGhosts />
       </div>
     </div>
   );

@@ -169,7 +169,7 @@ const normalizeWatchedItem = <T extends Partial<WatchedItem>>(
     : undefined,
   posterImage: item.posterPath
     ? buildPosterImageUrl(item.posterPath)
-    : item.posterImage,
+    : undefined,
   watchProviderLogoImage: item.watchProviderLogoPath
     ? buildLogoImageUrl(item.watchProviderLogoPath)
     : undefined,

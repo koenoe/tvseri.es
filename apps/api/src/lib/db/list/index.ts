@@ -116,7 +116,7 @@ export const getListItems = async (
         const normalizedItem = unmarshall(item);
         const posterImage = normalizedItem.posterPath
           ? buildPosterImageUrl(normalizedItem.posterPath)
-          : normalizedItem.posterImage;
+          : '';
         return {
           createdAt: normalizedItem.createdAt,
           id: normalizedItem.id,

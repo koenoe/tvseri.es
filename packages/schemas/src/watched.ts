@@ -73,7 +73,8 @@ export const WatchedItemSchema = v.object({
   episodeTitle: v.optional(v.string()),
   /** Written by an import; Undo deletes only items that still carry it */
   importId: v.optional(v.string()),
-  posterImage: v.optional(v.string()), // deprecated
+  /** Built from `posterPath` on every read; never stored */
+  posterImage: v.optional(v.string()),
   posterPath: v.string(),
   runtime: v.fallback(v.number(), 0),
   seasonNumber: v.number(),

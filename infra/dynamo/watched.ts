@@ -22,7 +22,6 @@ export const watched = new sst.aws.Dynamo('Watched', {
     sk: 'string', // SERIES#<seriesId>#S001#E001
 
     // episodeNumber: 'number',
-    // posterImage: 'string', // deprecated
     // posterPath: 'string',
     // runtime: 'number',
     // seasonNumber: 'number',

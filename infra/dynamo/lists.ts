@@ -15,8 +15,8 @@ export const lists = new sst.aws.Dynamo('Lists', {
     pk: 'string', // USER#<userId>
     sk: 'string', // LIST#<LIST>#ITEM#<tmdbId> (LIST = WATCHED, IN_PROGRESS, WATCHLIST, FAVORITES, RESUMING_SOON), or PREF#SERIES#<tmdbId> (per-show prefs, no GSI keys)
 
-    // List items: id, title, slug, posterPath, posterImage (deprecated),
-    // status, createdAt, position (custom lists only)
+    // List items: id, title, slug, posterPath, status,
+    // createdAt, position (custom lists only)
     // Prefs: seriesId, skipped (string set), firstTrackingAnsweredAt,
     // neverAskBefore, paused, pausedAt, updatedAt
   },

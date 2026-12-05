@@ -92,8 +92,6 @@ type Prefs = Pick<
 
 export type Library = Readonly<{
   entries: ReadonlyArray<LibraryEntry>;
-  /** Poster URLs of items written before `posterPath` existed */
-  legacyPosters: ReadonlyMap<number, string>;
   prefs: ReadonlyMap<number, Prefs>;
 }>;
 
@@ -146,7 +144,7 @@ export const readLibrary = async (
     queryPrefix(
       userId,
       LIST_PREFIX,
-      ['sk', 'createdAt', 'title', 'slug', 'posterPath', 'posterImage'],
+      ['sk', 'createdAt', 'title', 'slug', 'posterPath'],
       consistent,
     ),
     queryPrefix(
@@ -191,7 +189,6 @@ export const readLibrary = async (
       upToDateAt: null,
       watchlistAt: null,
     };
-  const legacyPosters = new Map<number, string>();
   for (const item of listItems) {
     const parsed = parseListItemSk(String(item.sk));
     const list = parsed?.listId as ListName | undefined;
@@ -204,9 +201,6 @@ export const readLibrary = async (
     draft.title ||= String(item.title ?? '');
     draft.slug ||= String(item.slug ?? '');
     draft.posterPath ??= (item.posterPath as string | undefined) || null;
-    if (typeof item.posterImage === 'string' && item.posterImage) {
-      legacyPosters.set(id, item.posterImage);
-    }
     drafts.set(id, draft);
   }
 
@@ -233,7 +227,7 @@ export const readLibrary = async (
         : null,
     };
   });
-  return { entries, legacyPosters, prefs };
+  return { entries, prefs };
 };
 
 export const getLibrarySummary = async (
@@ -610,9 +604,7 @@ export const getShelfPage = async (
         finishedAt: entry.finishedAt,
         id: entry.id,
         on: shelvesOf(entry),
-        posterImage: posterPath
-          ? buildPosterImageUrl(posterPath)
-          : (library.legacyPosters.get(entry.id) ?? ''),
+        posterImage: posterPath ? buildPosterImageUrl(posterPath) : '',
         progress:
           drawsProgress && entry.activeAt !== null
             ? (progress.get(entry.id) ?? null)

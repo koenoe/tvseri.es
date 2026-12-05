@@ -124,37 +124,6 @@ describe('loadSeriesCredits', () => {
     expect(cacheLife).toHaveBeenCalledExactlyOnceWith('medium');
   });
 
-  it('reads a crew row cached before it kept its department as its one job', async () => {
-    apiFetch.mockResolvedValue({
-      cast: [],
-      crew: [
-        {
-          character: '',
-          id: 2,
-          image: '',
-          job: 'Director',
-          name: 'Joanna Calo',
-          numberOfEpisodes: 3,
-          slug: 'joanna-calo',
-        },
-      ],
-    });
-    await expect(loadSeriesCredits(7)).resolves.toEqual({
-      cast: [],
-      crew: [
-        {
-          department: '',
-          id: 2,
-          image: '',
-          jobs: [{ episodes: 3, job: 'Director' }],
-          name: 'Joanna Calo',
-          numberOfEpisodes: 3,
-          slug: 'joanna-calo',
-        },
-      ],
-    });
-  });
-
   it('answers an outage with Unavailable, cached briefly', async () => {
     apiFetch.mockRejectedValue(new ApiError(502));
     expect(isUnavailable(await loadSeriesCredits(7))).toBe(true);

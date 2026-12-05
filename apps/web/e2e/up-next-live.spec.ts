@@ -27,6 +27,8 @@ test('Continue watching moves on after the Remote, and back on Undo', async ({
   const tile = section.getByRole('article').first();
   await expect(tile.getByText('S03E05', { exact: true })).toBeVisible();
   await expect(tile.getByText('Children', { exact: true })).toBeVisible();
+  // the day the season kit waited for is all out
+  await expect(tile.getByText('All 10 out today')).toBeVisible();
 
   // the card's own text: the open Remote's menu, still closing on a slow
   // run, names the next episode too ("Watched next episode S03E06")
@@ -56,7 +58,9 @@ test('Continue watching moves on after the Remote, and back on Undo', async ({
   await expect(onCard('S03E06')).toBeVisible({ timeout: 15_000 });
   await expect(onCard('Napkins')).toBeVisible();
   await expect(tile.getByText('5 of 10 watched')).toBeVisible();
+  // the mark ended the wait: the comeback pill gives way to the last watch
   await expect(tile.getByText('Last watched S03E05 today')).toBeVisible();
+  await expect(tile.getByText('All 10 out today')).toHaveCount(0);
   // Continue watching has no eye button: the ⋯ is its one control
   await expect(
     section.getByRole('button', { name: /^Mark The Bear/ }),

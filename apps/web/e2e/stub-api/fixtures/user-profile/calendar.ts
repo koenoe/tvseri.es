@@ -49,6 +49,9 @@ const fromComingUp = (item: ComingUpItem): Placed => {
       seriesId: item.seriesId,
       slug: item.slug,
       title: item.title,
+      ...(item.waiting && {
+        waiting: { season: item.season, ...item.waiting },
+      }),
     },
     ticket: {
       ...(item.allOut && { allOut: item.allOut }),
@@ -58,8 +61,8 @@ const fromComingUp = (item: ComingUpItem): Placed => {
         kind: index === 0 ? EPISODE_KIND[item.kind] : 'episode',
         title: '',
       })),
-      // the stub's shows wait for no season in full: nothing is held
-      held: false,
+      // waited for in full, and not the day all of it is out (the API's rule)
+      held: Boolean(item.waiting) && item.allOut?.date !== item.date,
       kind: item.kind,
       release: item.release,
       season: item.season,
@@ -131,6 +134,8 @@ export function calendarOf(
       tickets: [...entries]
         .sort(
           (a, b) =>
+            // held tickets after all the others, as the API orders them
+            Number(a.ticket.held) - Number(b.ticket.held) ||
             RANK[a.ticket.kind] - RANK[b.ticket.kind] ||
             a.show.title.localeCompare(b.show.title),
         )

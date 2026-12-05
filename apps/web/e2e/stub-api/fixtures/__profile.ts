@@ -28,6 +28,7 @@ import {
 } from './user-profile/library.ts';
 import { isOutageId } from './user-profile/outage.ts';
 import {
+  alexHeldEpisodes,
   alexHeldLater,
   alexLedger,
   alexLedgerDetail,
@@ -232,6 +233,7 @@ const AIRED = {
 const extraDaysOf = (name: Name) =>
   name === 'alex'
     ? [
+        ...alexHeldEpisodes(),
         {
           ...identity('midsomer'),
           date: day(0),

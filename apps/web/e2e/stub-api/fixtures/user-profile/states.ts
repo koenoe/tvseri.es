@@ -182,6 +182,9 @@ export const kitOverview = (): Overview => {
     upNext: [
       {
         airDate: '2024-06-26',
+        // kit waited for season 3 in full and it is all out today: the
+        // comeback ("All 10 out today"), gone once the next episode is marked
+        allOutOn: day(0),
         code: 'S03E05',
         episode: 5,
         episodeTitle: 'Children',

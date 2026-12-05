@@ -1,4 +1,5 @@
 import type {
+  ComingUpItem,
   GetStartedStatus,
   HeldLaterItem,
   Ledger,
@@ -8,6 +9,41 @@ import type {
 } from '@tvseri.es/schemas';
 import { bulkKeys, identity, SHOWS } from './shows.ts';
 import { day, daysAgo } from './time.ts';
+
+/**
+ * alex waits for McMafia S2 in full: all 10 out in 14 days. Its one Coming
+ * up ticket is that day; the calendar also has two held episodes, one on a
+ * day of its own (so the grid draws the held glyph) and one behind today's
+ * Midsomer, both in this month whatever today is.
+ */
+const MCMAFIA_ALL_OUT = { count: 10, date: day(14) };
+
+const mcmafia = (
+  offset: number,
+  episode: number,
+  kind: ComingUpItem['kind'],
+): ComingUpItem => ({
+  ...identity('mcmafia'),
+  allOut: MCMAFIA_ALL_OUT,
+  date: day(offset),
+  daysToGo: offset,
+  episode,
+  kind,
+  onWatchlist: false,
+  provider: null,
+  release: 'weekly',
+  season: 2,
+  waiting: {},
+});
+
+/** The binge day's ticket: "All 10 out", tagged Waiting */
+const alexBingeTicket = () => mcmafia(14, 10, 'season-finale');
+
+/** The held drip, calendar only: grey on its days */
+export const alexHeldEpisodes = (): ReadonlyArray<ComingUpItem> => {
+  const ownDay = day(7).slice(0, 7) === day(0).slice(0, 7) ? 7 : -7;
+  return [mcmafia(0, 8, 'episode'), mcmafia(ownDay, 9, 'episode')];
+};
 
 /**
  * alex's tracker and calendar, dated relative to today (`day(2)` is two days
@@ -85,6 +121,7 @@ const alexCore = (): Overview => ({
       release: 'weekly',
       season: 2,
     },
+    alexBingeTicket(),
     {
       ...identity('gildedAge'),
       // that day's ticket: "All 5 out"

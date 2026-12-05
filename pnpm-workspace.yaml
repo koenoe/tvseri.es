@@ -27,3 +27,17 @@ patchedDependencies:
 # No trustPolicy: the Vercel CLI's own packages (@vercel/*) fail
 # `no-downgrade`, so it would only hold with them excluded.
 minimumReleaseAge: 1440
+
+# Agent skills that dependencies ship (skills/<name>/SKILL.md), which pnpm
+# links into .claude/skills once approved: denied, so no dependency writes
+# instructions for the agents working here (ours are pinned in
+# skills-lock.json), and installs stop listing them as awaiting approval.
+permissions:
+  '@tanstack/devtools-vite':
+    skills: false
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/react-table':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false

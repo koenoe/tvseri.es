@@ -33,7 +33,11 @@ vi.mock('@/lib/connections/pace', () => ({
 
 const QUEUE = 'https://sqs.test/connection-sync';
 const LISTED = Date.parse('2025-10-25T23:00:00Z');
-const WATCHED = Date.now() - 2 * 86_400_000;
+// A fixed day for the whole file: the member's weekly full sweep falls on a
+// night hashed from their id, and a play dated from the real clock lands on
+// either side of the pinned nights, so running on some days failed
+const NOW = Date.UTC(2026, 11, 4, 9);
+const WATCHED = NOW - 2 * 86_400_000;
 const IMPORT = '2022-09-02T22:55:43.734Z';
 
 let hbo: FakeHbo;
@@ -150,6 +154,11 @@ const expectDatedMarksWithinThrough = async () => {
   }
 };
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+});
+
 describe('the HBO Max sync', () => {
   it('lists the market in one step, then writes the plays with their dates', async () => {
     const sync = await request('/me/connections/hbomax/sync', {
@@ -229,11 +238,7 @@ describe('the HBO Max nights', () => {
     ).length;
 
   beforeEach(async () => {
-    // A fixed day: the member's weekly full sweep falls on a night hashed from
-    // their id, so starting from today made "night 1" a full sweep one day in seven
-    night0 = Date.UTC(2026, 11, 4, 9);
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(night0);
+    night0 = NOW;
     hbo.state.shows.set('show-two', 'Show Two');
     for (let n = 1; n <= 3; n++) {
       hbo.state.videos.push(twoEpisode(n));

@@ -154,6 +154,10 @@ const handedOver = () =>
     .filter((message) => message.type === 'sync');
 
 beforeEach(() => {
+  // Midday, before the page's one clock reading (useLoadedNow) is taken: near
+  // midnight the retry time read "Again Dec 7 at 00:08", the next day's wording
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.UTC(2026, 11, 4, 12));
   open.value = false;
   fetchMock.mockReset();
   refresh.mockReset();

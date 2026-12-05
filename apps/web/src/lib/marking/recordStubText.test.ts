@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { viewerTimeZone } from '@/lib/format/viewerZone';
-
 import { toRecordStub } from './recordStubText';
 
-// Local times: the stub formats in the viewer's zone, here the run's own
-const NOW = new Date(2026, 10, 12, 21, 40).getTime();
+// UTC times in the UTC zone: the phone line reads the UTC day, the desktop
+// line the zone's clock; local times made both depend on where the run is
+const NOW = Date.UTC(2026, 10, 12, 21, 40);
 const at = (y: number, m: number, d: number, h = 20, min = 58) =>
-  new Date(y, m - 1, d, h, min).getTime();
+  Date.UTC(y, m - 1, d, h, min);
 
 const base = {
   airDate: '2024-06-26',
@@ -15,7 +14,7 @@ const base = {
   now: NOW,
   record: undefined,
   state: 'none' as const,
-  timeZone: viewerTimeZone(),
+  timeZone: 'UTC',
 };
 
 describe('toRecordStub (phone lines)', () => {

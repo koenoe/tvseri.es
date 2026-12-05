@@ -55,7 +55,9 @@ describe('pickerModel: one episode', () => {
   });
 
   it('marks the current answer and selects its day', () => {
-    const watchedAt = new Date(2024, 10, 12, 20, 31).getTime();
+    // UTC: the "Currently" day is the UTC day, so a local time landed on
+    // another day west of UTC
+    const watchedAt = Date.UTC(2024, 10, 12, 20, 31);
     const model = one(
       view({ watched: { S02E05: { runtime: 30, watchedAt } } }),
     );

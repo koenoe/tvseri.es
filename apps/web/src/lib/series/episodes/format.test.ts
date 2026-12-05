@@ -47,9 +47,10 @@ describe('watched dates', () => {
     expect(formatWatchedDay(Date.UTC(2025, 6, 2, 20), utc)).toBe('Jul 2, 2025');
   });
 
-  it('formats in the viewer zone when local', () => {
-    const now = new Date(2026, 10, 12, 12).getTime();
-    const at = new Date(2026, 10, 11, 23, 30).getTime();
+  it('reads UTC days, whatever zone the runtime is in', () => {
+    // 23:30 to 00:30 UTC: a day apart, though 1 h apart
+    const now = Date.UTC(2026, 10, 12, 0, 30);
+    const at = Date.UTC(2026, 10, 11, 23, 30);
     expect(formatWatchedDay(at, { now })).toBe('Yesterday');
   });
 

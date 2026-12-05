@@ -209,44 +209,11 @@ export async function loadEpisodeWithCredits(
   );
 }
 
-/**
- * A crew row as the API sends it, or as it sent it before the crew kept its
- * department and jobs (one `job`): an old answer can still be in a cache
- */
-type CrewRow = Readonly<{
-  department?: string;
-  id: number;
-  image: string;
-  job?: string;
-  jobs?: CrewCredit['jobs'];
-  name: string;
-  numberOfEpisodes?: number;
-  slug: string;
-}>;
-
-type SeriesCredits = Readonly<{
-  cast: ReadonlyArray<Person>;
-  crew: ReadonlyArray<CrewRow>;
-}>;
-
 /** A show's credits as the web reads them: the regulars and the crew */
 type SeriesCast = Readonly<{
   cast: ReadonlyArray<Person>;
   crew: ReadonlyArray<CrewCredit>;
 }>;
-
-/** An old row lands in the Crew section with its one job */
-const toCrewCredit = (row: CrewRow): CrewCredit => ({
-  department: row.department ?? '',
-  id: row.id,
-  image: row.image,
-  jobs:
-    row.jobs ??
-    (row.job ? [{ episodes: row.numberOfEpisodes ?? 0, job: row.job }] : []),
-  name: row.name,
-  numberOfEpisodes: row.numberOfEpisodes ?? 0,
-  slug: row.slug,
-});
 
 /**
  * The credits response's shape. Bump it whenever that shape changes: it rides
@@ -272,7 +239,7 @@ async function loadSeriesCreditsShaped(
   'use cache';
   cacheTag(tags.series(id));
   const credits = await tryApi(() =>
-    apiFetch<SeriesCredits>('/series/:id/credits', {
+    apiFetch<SeriesCast>('/series/:id/credits', {
       notFound: 'null',
       params: { id },
       query: { shape },
@@ -285,7 +252,7 @@ async function loadSeriesCreditsShaped(
   return (
     credits && {
       cast: credits.cast,
-      crew: (credits.crew ?? []).map(toCrewCredit),
+      crew: credits.crew ?? [],
     }
   );
 }

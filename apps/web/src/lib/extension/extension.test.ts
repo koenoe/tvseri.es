@@ -235,7 +235,7 @@ describe('linkFailureText', () => {
 });
 
 describe('readRequestState', () => {
-  // From 0.5.3 `phase` says where it stands, and why a link failed
+  // `phase` says where it stands, and why a link failed
   it('reads the phase and why it failed', async () => {
     const runtime = runtimeOf(() => ({
       phase: 'failed',
@@ -246,15 +246,6 @@ describe('readRequestState', () => {
       phase: 'failed',
       reason: 'signed-out',
       state: 'waiting',
-    });
-  });
-
-  it('reads an older build’s state alone', async () => {
-    const runtime = runtimeOf(() => ({ state: 'gone' }));
-    expect(await readRequestState(runtime, ID, '4829')).toEqual({
-      phase: null,
-      reason: null,
-      state: 'gone',
     });
   });
 

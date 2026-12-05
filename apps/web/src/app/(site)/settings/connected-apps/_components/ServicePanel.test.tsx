@@ -102,8 +102,7 @@ const withExtension = (linkReply?: unknown) => {
 
 /**
  * An extension that asks the viewer to confirm, and answers the card's
- * `request-state` with `state()` (undefined: an older build that doesn't
- * know the question)
+ * `request-state` with `state()` (undefined: no answer)
  */
 const withConsent = (state: () => unknown) => {
   sendMessage.mockImplementation(
@@ -114,7 +113,9 @@ const withConsent = (state: () => unknown) => {
         reply({ ok: false, reason: 'pending-consent' });
       } else if (message.type === 'request-state') {
         const answer = state();
-        reply(answer === undefined ? undefined : { state: answer });
+        reply(
+          answer === undefined ? undefined : { phase: answer, state: answer },
+        );
       }
     },
   );
@@ -670,7 +671,7 @@ describe('the pairing’s poll', () => {
     expect(screen.getByText('Waiting for the first sync · Robin')).toBeTruthy();
   });
 
-  it('reads the server every 3 seconds when the extension can’t say (an older build)', async () => {
+  it('reads the server every 3 seconds when the extension gives no answer', async () => {
     serve();
     await pair(() => undefined);
     await act(async () => {
@@ -1003,7 +1004,7 @@ describe('ServicePanel and the extension', () => {
         } else if (message.type === 'link') {
           reply({ ok: false, reason: 'pending-consent' });
         } else if (message.type === 'request-state') {
-          reply({ state: 'declined' });
+          reply({ phase: 'declined', state: 'declined' });
         }
       },
     );

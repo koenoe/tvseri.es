@@ -5,33 +5,17 @@ import { describe, expect, it, vi } from 'vitest';
 
 import MotionProvider from '@/components/motion/MotionProvider';
 import MarkingProvider from '@/lib/marking/MarkingProvider';
+import { playFrames } from '@/test/playFrames';
 
 import CappedRows from './CappedRows';
 
-// Motion's clock is this file's: its frame loop takes requestAnimationFrame
-// as it loads, so the fake goes in before any import. A fold's middle and
-// end are then frames played, never a wait on a worker's real clock.
+// Motion's clock is this file's (`playFrames`): its frame loop takes
+// requestAnimationFrame as it loads, so the fake goes in before any import
 vi.hoisted(() => {
   vi.useFakeTimers({
     toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
   });
 });
-
-const FRAME = 16;
-
-/**
- * Plays `ms` of frames one at a time, each in its own act as a browser's
- * frame is its own task, letting the exits that finished leave the DOM
- * before the next
- */
-const play = async (ms: number) => {
-  for (let played = 0; played < ms; played += FRAME) {
-    act(() => {
-      vi.advanceTimersByTime(FRAME);
-    });
-    await act(async () => {});
-  }
-};
 
 /** Past any fold, leave or sweep in these lanes */
 const SETTLE = 1000;
@@ -165,7 +149,7 @@ describe('CappedRows', () => {
     fireEvent.click(screen.getByRole('button', { expanded: true }));
     // the fold shuts with Three in it: Three doesn't move up meanwhile
     expect(screen.getAllByRole('link', { name: 'Three' })).toHaveLength(1);
-    await play(SETTLE);
+    await playFrames(SETTLE);
     expect(document.querySelector('[data-rest]')).toBeNull();
     // then it takes the free place above the cut
     expect(screen.getAllByRole('link', { name: 'Three' })).toHaveLength(1);
@@ -178,9 +162,9 @@ describe('CappedRows', () => {
       document.querySelector('[data-leaving-item].overflow-hidden'),
     ).toBeNull();
     rerender(lane(TITLES.slice(1)));
-    await play(48);
+    await playFrames(48);
     expect(itemOf('Three')?.className).toContain('overflow-hidden');
-    await play(SETTLE);
+    await playFrames(SETTLE);
     expect(itemOf('Three')?.className).not.toContain('overflow-hidden');
   });
 
@@ -189,7 +173,7 @@ describe('CappedRows', () => {
     rerender(lane(TITLES.slice(1)));
     // still drawn while it leaves, but no press reaches it
     expect(itemOf('One')?.hasAttribute('inert')).toBe(true);
-    await play(SETTLE);
+    await playFrames(SETTLE);
     expect(screen.queryByRole('link', { name: 'One' })).toBeNull();
     // the next one moved up under the cut
     expect(screen.getByRole('link', { name: 'Three' })).toBeTruthy();
@@ -219,11 +203,11 @@ describe('CappedRows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show all 5' }));
     rerender(lane([], { onSettled, sweeping: true }));
     expect(onSettled).not.toHaveBeenCalled();
-    await play(SETTLE);
+    await playFrames(SETTLE);
     expect(document.querySelector('[data-leaving-item]')).toBeNull();
     // the list above the cut finished first: it didn't speak for the rest
     expect(onSettled).toHaveBeenCalledOnce();
-    await play(SETTLE);
+    await playFrames(SETTLE);
     expect(onSettled).toHaveBeenCalledOnce();
   });
 });

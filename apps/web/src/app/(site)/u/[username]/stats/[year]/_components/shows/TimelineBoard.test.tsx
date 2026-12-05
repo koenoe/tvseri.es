@@ -1,9 +1,27 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { playFrames } from '@/test/playFrames';
 
 import type { TimelineRow } from './model';
 import TimelineBoard from './TimelineBoard';
+
+// The fold plays on this file's frames (`playFrames`), not on a real clock:
+// waiting on one gave a starved worker's render a second, and the fold's
+// clip lives only while it moves. Motion takes requestAnimationFrame as it
+// loads, so the fake goes in before any import.
+vi.hoisted(() => {
+  vi.useFakeTimers({
+    toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+  });
+});
 
 // Motion's full features are in (the board loads them before it opens)
 vi.mock('@/components/motion/useMaxFeatures', async () => {
@@ -64,6 +82,9 @@ const board = () => (
 /** A row past the top 20, and the box it opens in */
 const rest = () => screen.getByRole('img', { name: 'Show 22' });
 
+/** Past the fold (320 ms) */
+const SETTLE = 1000;
+
 describe('TimelineBoard', () => {
   it('folds the rest of the series in on a wide screen', async () => {
     screenIs(true);
@@ -71,17 +92,20 @@ describe('TimelineBoard', () => {
     expect(screen.queryByRole('img', { name: 'Show 22' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'All 22 series' }));
-    await vi.waitFor(() =>
-      expect(rest().parentElement?.className).toContain('overflow-hidden'),
-    );
+    // Motion's load settles, then the rows render and the fold starts
+    await act(async () => {});
+    await playFrames(48);
+    expect(rest().parentElement?.className).toContain('overflow-hidden');
+
+    await playFrames(SETTLE);
+    expect(rest().parentElement?.className).not.toContain('overflow-hidden');
   });
 
-  it('shows the rest at once on a phone, as its CSS-hidden rows do', async () => {
+  it('shows the rest at once on a phone, as its CSS-hidden rows do', () => {
     screenIs(false);
     render(board());
 
     fireEvent.click(screen.getByRole('button', { name: 'All 22' }));
-    await vi.waitFor(() => expect(rest()).toBeTruthy());
     expect(rest().parentElement?.className).not.toContain('overflow-hidden');
     expect(rest().parentElement?.style.opacity).not.toBe('0');
   });
@@ -90,11 +114,10 @@ describe('TimelineBoard', () => {
     screenIs(false);
     render(board());
     fireEvent.click(screen.getByRole('button', { name: 'All 22' }));
-    await vi.waitFor(() => expect(rest()).toBeTruthy());
+    expect(rest()).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Top 20' }));
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('img', { name: 'Show 22' })).toBeNull(),
-    );
+    await playFrames(32);
+    expect(screen.queryByRole('img', { name: 'Show 22' })).toBeNull();
   });
 });

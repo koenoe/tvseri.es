@@ -5,7 +5,7 @@ import { neverAskMessage } from '../copy';
 import type { Core } from './core';
 
 /** The show's quiet prefs: Wait for the full season, Never for this show */
-export function createPrefs({ actions, deps, run, view }: Core) {
+export function createPrefs({ deps, savePrefs, view }: Core) {
   return {
     /**
      * "Never for this show" (with Undo); `value: false` is the sheet's quiet
@@ -13,9 +13,7 @@ export function createPrefs({ actions, deps, run, view }: Core) {
      */
     setNeverAskBefore(seriesId: number, title: string, value = true) {
       const save = (neverAskBefore: boolean) =>
-        run(seriesId, [{ kind: 'prefs', patch: { neverAskBefore } }], () =>
-          actions.updateSeriesPrefs(seriesId, { neverAskBefore }),
-        );
+        savePrefs(seriesId, { neverAskBefore }, { neverAskBefore });
       if (!value) {
         void save(false);
         return;
@@ -45,10 +43,10 @@ export function createPrefs({ actions, deps, run, view }: Core) {
     ): Promise<boolean> {
       const prior = view(seriesId)?.prefs?.waitSeason ?? null;
       const save = (waitSeason: WaitSeason | null) =>
-        run(seriesId, [{ kind: 'prefs', patch: { waitSeason } }], () =>
-          actions.updateSeriesPrefs(seriesId, {
-            waitSeason: waitSeason?.season ?? null,
-          }),
+        savePrefs(
+          seriesId,
+          { waitSeason },
+          { waitSeason: waitSeason?.season ?? null },
         );
       const done = save(
         value

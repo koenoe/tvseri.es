@@ -32,31 +32,42 @@ const scopeName = (seasonNumber?: number) =>
  * answers for the scope, not the tab's guess.
  */
 export function createScope(
-  { actions, command, deps, run, store }: Core,
+  { actions, command, deps, run, savePrefs, store }: Core,
   { undoToast, unmarkToast }: UndoToasts,
   { markedToast }: Marks,
 ) {
-  /** A mark of every open episode in `refs` with no date ("I don't remember") */
-  const markScopeUnknown = (
-    seriesId: number,
+  /**
+   * The API's scope mark of a season or the whole show (`scope`), drawn at
+   * once as a mark of its open `refs`; the store then takes the scope as the
+   * API answers it (`asSaved`)
+   */
+  const markScope = (
     refs: ReadonlyArray<EpisodeRef>,
+    scope: Readonly<{
+      seasonNumber?: number;
+      seriesId: number;
+      when: Readonly<{ kind: 'now' } | { kind: 'unknown' }>;
+    }>,
   ) =>
     run(
-      seriesId,
+      scope.seriesId,
       [
         {
           kind: 'mark',
           records: Object.fromEntries(
-            refs.map((ref) => [
-              codeOf(ref),
-              recordOf({ kind: 'unknown' }, deps.now()),
-            ]),
+            refs.map((ref) => [codeOf(ref), recordOf(scope.when, deps.now())]),
           ),
         },
       ],
-      () => actions.markScope({ seriesId, when: { kind: 'unknown' } }),
+      () => actions.markScope(scope),
       { asSaved: true },
     );
+
+  /** A mark of every open episode in `refs` with no date ("I don't remember") */
+  const markScopeUnknown = (
+    seriesId: number,
+    refs: ReadonlyArray<EpisodeRef>,
+  ) => markScope(refs, { seriesId, when: { kind: 'unknown' } });
 
   /**
    * Marks what is open in a season or the whole show Just now; skipped
@@ -74,25 +85,8 @@ export function createScope(
       }
       const what = scopeName(seasonNumber);
       return {
-        send: () => {
-          const records = Object.fromEntries(
-            open.map((ref) => [
-              codeOf(ref),
-              recordOf({ kind: 'now' }, deps.now()),
-            ]),
-          );
-          return run(
-            seriesId,
-            [{ kind: 'mark', records }],
-            () =>
-              actions.markScope({
-                seasonNumber,
-                seriesId,
-                when: { kind: 'now' },
-              }),
-            { asSaved: true },
-          );
-        },
+        send: () =>
+          markScope(open, { seasonNumber, seriesId, when: { kind: 'now' } }),
         toast: markedToast({
           choice: { kind: 'now' },
           prior,
@@ -116,9 +110,7 @@ export function createScope(
     ) {
       const patch = { firstTrackingAnsweredAt: deps.now() };
       const saveAnswer = () =>
-        run(seriesId, [{ kind: 'prefs', patch }], () =>
-          actions.updateSeriesPrefs(seriesId, { firstTrackingAnswered: true }),
-        );
+        savePrefs(seriesId, patch, { firstTrackingAnswered: true });
       if (answer !== 'finished') {
         void saveAnswer();
         return;

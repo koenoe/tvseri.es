@@ -247,6 +247,16 @@ export function createCore(deps: MarkingDeps) {
       restore: true,
     });
 
+  /** A pref write as a run: `patch` in the store at once, `body` to the API */
+  const savePrefs = (
+    seriesId: number,
+    patch: Extract<MarkingOp, { kind: 'prefs' }>['patch'],
+    body: Parameters<MarkingActions['updateSeriesPrefs']>[1],
+  ) =>
+    run(seriesId, [{ kind: 'prefs', patch }], () =>
+      actions.updateSeriesPrefs(seriesId, body),
+    );
+
   return {
     actions,
     command,
@@ -257,6 +267,7 @@ export function createCore(deps: MarkingDeps) {
     merge,
     run,
     runOps,
+    savePrefs,
     sendWithToast,
     signedIn,
     store,

@@ -51,7 +51,6 @@ function StatusFilterItem({
 
 StatusFilterItem.displayName = 'StatusFilterItem';
 
-/** Title, metric name and the status filter, shared by the dialog and the drawer. */
 export function ModalHeading({
   activeFilter,
   data,

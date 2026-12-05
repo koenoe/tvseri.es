@@ -12,7 +12,6 @@ import {
   getYAxisTicks,
 } from './utils';
 
-/** The chart's daily points and the y-axis that fits the visible percentiles. */
 export function useChartScale(
   series: ReadonlyArray<MetricSeriesItem>,
   days: number,

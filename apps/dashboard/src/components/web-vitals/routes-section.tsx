@@ -13,7 +13,6 @@ type RoutesSectionProps = Readonly<{
   statusConfig: Readonly<Record<RatingStatus, StatusConfig>>;
 }>;
 
-/** Columns on wide screens, an accordion on narrow ones. */
 export function RoutesSection({
   accordionKey,
   currentStatus,

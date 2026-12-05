@@ -25,7 +25,6 @@ export type GroupedMetricData = Readonly<{
   poor: ReadonlyArray<MetricItem>;
 }>;
 
-/** RES shows the bare score; the others show p75 with their unit. */
 function getDisplayValue(
   metric: MetricType,
   data: WebVitalsData,
@@ -37,10 +36,7 @@ function getDisplayValue(
   return `${formatMetricDisplay(metric, value)}${METRICS_CONFIG[metric].unit}`;
 }
 
-/**
- * Groups rows by their rating for `metric`, busiest first within a group.
- * A row with no samples of the metric has no rating, so it is in none.
- */
+/** A row with no samples of `metric` has no rating, so it is in no group. */
 function groupByStatus<T extends WebVitalsData>(
   rows: ReadonlyArray<T>,
   metric: MetricType,

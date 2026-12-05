@@ -13,7 +13,6 @@ type ChartToolbarProps = Readonly<{
   onPercentilesChange: (percentiles: Set<PercentileKey>) => void;
 }>;
 
-/** The active country filter (click to clear) and the percentile switches. */
 export function ChartToolbar({
   activePercentiles,
   country,

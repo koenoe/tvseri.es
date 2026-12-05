@@ -5,7 +5,6 @@ import { METRICS_CONFIG, type MetricType } from '@/lib/web-vitals';
 import { BLUE_500 } from './constants';
 import { formatValueForDisplay, getTickConfig } from './utils';
 
-/** A y-axis label, with a dot at the great threshold and a triangle at the poor one. */
 export function renderYAxisTick(
   metric: MetricType,
   { payload, x, y }: YAxisTickContentProps,

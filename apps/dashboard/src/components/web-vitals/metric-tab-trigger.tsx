@@ -81,7 +81,6 @@ function VitalValue({
 
 VitalValue.displayName = 'VitalValue';
 
-/** A tab with the metric's name and its p75 (or the RES ring) at a glance. */
 export function MetricTabTrigger({
   aggregated,
   isLoading,

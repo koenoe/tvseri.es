@@ -10,11 +10,10 @@ function withBearer(token: string): RequestInit {
 }
 
 /**
- * GETs an API URL with the admin's access token. When the API answers 401,
- * it renews the token once (shared with every other request refused with the
- * same token) and retries once. Throws `AuthUnavailableError` when the auth
- * server gives no verdict (the admin stays signed in) and `SessionEndedError`
- * when the session is over.
+ * On a 401, renews the token once (shared with every other request refused with
+ * the same token) and retries once. Throws `AuthUnavailableError` when the auth
+ * server gives no verdict (the admin stays signed in), `SessionEndedError` when
+ * the session is over.
  */
 export function createAuthorizedFetch({
   fetch: send,

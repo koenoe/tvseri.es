@@ -57,12 +57,12 @@ export type SessionDeps = Readonly<{
 const signedOut: AccessResult = { kind: 'signed-out' };
 
 /**
- * The dashboard's OpenAuth session. Tokens are read from storage on every
- * call, not kept in memory: localStorage is shared by every tab, so a tab
- * always refreshes with the latest refresh token another tab saved. Within a
- * tab, one refresh is in flight at a time and every caller shares it. Tabs
- * that refresh at the same moment with the same token get the same successor
- * from the auth server (its reuse window), so they never sign each other out.
+ * Tokens are read from storage on every call, not kept in memory: localStorage
+ * is shared by every tab, so a tab always refreshes with the latest refresh
+ * token another tab saved. Within a tab, every caller shares the one refresh in
+ * flight. Tabs refreshing at the same moment with the same token get the same
+ * successor (the auth server's reuse window), so they never sign each other
+ * out.
  */
 export function createSession({ refresh, storage }: SessionDeps) {
   let inflight: Promise<AccessResult> | undefined;

@@ -5,7 +5,6 @@ export function midline(width: number, height: number): string {
   return `M 0,${height / 2} L ${width},${height / 2}`;
 }
 
-/** Closes a line path along the bottom edge so it can be filled. */
 export function toAreaPath(
   linePath: string,
   width: number,

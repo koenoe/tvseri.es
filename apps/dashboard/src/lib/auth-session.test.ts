@@ -47,7 +47,6 @@ function setup() {
   const server = {
     apiCalls: [] as string[],
     tokenCalls: 0,
-    /** Access tokens the API accepts. */
     validAccess: new Set<string>(),
   };
 

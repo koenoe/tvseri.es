@@ -4,7 +4,6 @@ import { formatCountString } from '@/lib/api-metrics';
 import { cn } from '@/lib/utils';
 import { RATING_COLORS, type RatingStatus } from '@/lib/web-vitals';
 
-/** One dot under 50 page views, two up to 100, three above. */
 export function getDotsCount(pageViews: number): 1 | 2 | 3 {
   if (pageViews > 100) return 3;
   if (pageViews >= 50) return 2;
@@ -38,7 +37,6 @@ export function DataPointDots({
 
 DataPointDots.displayName = 'DataPointDots';
 
-/** The "Data points" bubble under the chart and map tooltips. */
 export function DataPointsBubble({
   pageViews,
 }: Readonly<{ pageViews: number }>) {
@@ -57,7 +55,6 @@ export function DataPointsBubble({
 
 DataPointsBubble.displayName = 'DataPointsBubble';
 
-/** A value outlined in its rating's colour. */
 export function RatingPill({
   children,
   status,

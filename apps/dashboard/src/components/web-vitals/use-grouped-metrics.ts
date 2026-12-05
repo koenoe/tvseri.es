@@ -17,10 +17,6 @@ type GroupedMetricsParams = Readonly<{
   metric: MetricType;
 }>;
 
-/**
- * Routes (for the selected country) and countries, grouped by rating, and
- * `failure` when either list failed to load.
- */
 export function useGroupedMetrics({
   country,
   days,

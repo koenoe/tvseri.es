@@ -16,8 +16,8 @@ type ApiTableMeta = Readonly<{
   maxRequestCount?: number;
 }>;
 
-// The API tables sort and paginate client-side and size their columns. The sort
-// functions are the ones `auto` picks for string and number columns.
+// Client-side sorting and paging; the sort functions are the ones `auto` picks
+// for string and number columns.
 export const apiTableFeatures = tableFeatures({
   columnSizingFeature,
   paginatedRowModel: createPaginatedRowModel(),

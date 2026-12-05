@@ -157,13 +157,11 @@ export function getYAxisMax(
   return Math.ceil(effectiveMax * 20) / 20;
 }
 
-/** 0, both thresholds and the top, in ascending order. */
 export function getYAxisTicks(metric: MetricType, yAxisMax: number): number[] {
   const { thresholdGreat, thresholdPoor } = METRICS_CONFIG[metric];
   return [0, thresholdGreat, thresholdPoor, yAxisMax].sort((a, b) => a - b);
 }
 
-/** Faint lines halfway between neighbouring ticks. */
 export function getGridLines(ticks: ReadonlyArray<number>): number[] {
   const midpoints: number[] = [];
   for (let i = 0; i < ticks.length - 1; i++) {

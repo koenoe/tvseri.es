@@ -16,7 +16,6 @@ const EndpointsTable = lazy(() =>
 
 const route = getRouteApi('/api/');
 
-/** The endpoints table, with its sort and page kept in the URL. */
 const EndpointsSection = memo(function EndpointsSection({
   days,
 }: Readonly<{ days: number }>) {

@@ -65,7 +65,6 @@ function MetricReading({
 
 MetricReading.displayName = 'MetricReading';
 
-/** The p75 (or the RES ring) and how it rates */
 function MetricRating({
   aggregated,
   metric,
@@ -101,7 +100,6 @@ function MetricRating({
 
 MetricRating.displayName = 'MetricRating';
 
-/** The metric's p75, how it rates, and what the metric measures. */
 export function MetricSummary({
   aggregated,
   device,

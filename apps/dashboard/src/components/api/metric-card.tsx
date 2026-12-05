@@ -21,7 +21,7 @@ const VALUE_CLASSES =
   'text-[clamp(2.5rem,12cqw,4rem)] leading-none font-bold text-foreground shrink-0';
 const CHART_SLOT_CLASSES = 'flex-1 h-14 min-w-0 flex justify-end';
 
-/** The ⋮ button that opens a card's popover; Radix triggers pass their props through. */
+/** Radix triggers pass their props through. */
 export function CardMenuButton({
   className = MENU_TRIGGER_CLASSES,
   ...props
@@ -41,7 +41,6 @@ export function CardMenuButton({
 
 CardMenuButton.displayName = 'CardMenuButton';
 
-/** The ⋮ button of a card with nothing to show. */
 export function DisabledCardMenuButton() {
   return (
     <Button
@@ -123,7 +122,6 @@ type AreaSparklineProps = Readonly<{
   strokeLinejoin?: 'miter' | 'round';
 }>;
 
-/** A line over a fading fill, stretched to the card's chart slot. */
 export function AreaSparkline({
   areaPath,
   color,

@@ -32,7 +32,6 @@ function getCountryFill(
   const countryData = data[country];
   const isHoveredCountryWithData = hoveredCountry && data[hoveredCountry];
 
-  // Hovering a country with data greys out all the others.
   if (isHoveredCountryWithData && country !== hoveredCountry) {
     return HOVERED_INACTIVE_COLOR;
   }

@@ -10,7 +10,6 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 
-/** Header of an API detail page: a breadcrumb back to API, then the date range. */
 export function ApiDetailHeader({
   children,
 }: Readonly<{ children: ReactNode }>) {

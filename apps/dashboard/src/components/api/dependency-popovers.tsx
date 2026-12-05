@@ -29,7 +29,7 @@ type DependencyPopoverProps = Readonly<{
 type DependencyListPopoverProps = DependencyPopoverProps &
   Readonly<{ renderMetric: (dependency: DependencyMetricItem) => ReactNode }>;
 
-/** Lists each dependency with one metric; without dependencies the trigger stays inert. */
+/** Without dependencies the trigger stays inert. */
 function DependencyListPopover({
   children,
   dependencies,

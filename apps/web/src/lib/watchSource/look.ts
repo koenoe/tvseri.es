@@ -1,19 +1,10 @@
-import {
-  APPLE_TV_WATCH_PROVIDER,
-  BBC_IPLAYER_WATCH_PROVIDER,
-  DISNEY_PLUS_WATCH_PROVIDER,
-  HBO_MAX_WATCH_PROVIDER,
-  NETFLIX_WATCH_PROVIDER,
-  PARAMOUNT_PLUS_WATCH_PROVIDER,
-  PLEX_WATCH_PROVIDER,
-  PRIME_VIDEO_WATCH_PROVIDER,
-} from '@tvseri.es/constants';
+import { PLEX_WATCH_PROVIDER } from '@tvseri.es/constants';
 import {
   type ConnectionService,
   serviceOfSource,
   type WatchSource,
 } from '@tvseri.es/schemas';
-import { generateTmdbImageUrl } from '@tvseri.es/utils';
+import { CONNECTION_PROVIDERS, generateTmdbImageUrl } from '@tvseri.es/utils';
 
 import { APP_NAMES } from '@/components/brand/appNames';
 
@@ -24,16 +15,8 @@ import { APP_NAMES } from '@/components/brand/appNames';
  */
 
 /** The logo each source's writes carry as their provider (TMDB's square logos) */
-const LOGO_PATHS: Readonly<Record<ConnectionService | 'plex', string>> = {
-  appletv: APPLE_TV_WATCH_PROVIDER.logoPath,
-  bbc: BBC_IPLAYER_WATCH_PROVIDER.logoPath,
-  disney: DISNEY_PLUS_WATCH_PROVIDER.logoPath,
-  hbomax: HBO_MAX_WATCH_PROVIDER.logoPath,
-  netflix: NETFLIX_WATCH_PROVIDER.logoPath,
-  paramount: PARAMOUNT_PLUS_WATCH_PROVIDER.logoPath,
-  plex: PLEX_WATCH_PROVIDER.logoPath,
-  prime: PRIME_VIDEO_WATCH_PROVIDER.logoPath,
-};
+const logoPathOf = (app: ConnectionService | 'plex'): string =>
+  (app === 'plex' ? PLEX_WATCH_PROVIDER : CONNECTION_PROVIDERS[app]).logoPath;
 
 /** The app a source is managed in (Connected apps), or null (CSV, here) */
 const appOf = (source: WatchSource): ConnectionService | 'plex' | null =>
@@ -61,7 +44,7 @@ export function sourceName(source: WatchSource): string {
 /** The source's logo at the tag's size; null draws a glyph (CSV, here) */
 export function sourceLogo(source: WatchSource): string | null {
   const app = appOf(source);
-  return app ? generateTmdbImageUrl(LOGO_PATHS[app], 'w92') : null;
+  return app ? generateTmdbImageUrl(logoPathOf(app), 'w92') : null;
 }
 
 /**

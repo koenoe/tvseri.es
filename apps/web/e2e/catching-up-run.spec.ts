@@ -81,6 +81,10 @@ test('marking up to the fourth chip moves the run on', async ({ page }) => {
     }
     await expect(chip(block, 15)).toBeVisible({ timeout: 2000 });
   }).toPass();
+  // The Undo below comes after the refresh, which can take longer than the
+  // toast's 6 s on a loaded machine: focus holds its timer (as it does for
+  // a keyboard user), outside the run, so the run's lines read as before
+  await page.getByRole('button', { name: 'Undo' }).last().focus();
   for (const episode of [15, 16, 17, 18]) {
     await expect(chip(block, episode)).toBeVisible();
   }

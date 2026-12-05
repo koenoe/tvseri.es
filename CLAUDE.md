@@ -88,7 +88,7 @@ Biome, not ESLint/Prettier: single quotes, semicolons, trailing commas, `(x) => 
   - Only the proxy refreshes tokens (one refresh per refresh token per instance, `src/auth/refresh.ts`). OpenAuth rotates refresh tokens and RSC can't write the new cookie, so a refresh in RSC would sign the user out. RSC and route handlers only read the cookie the proxy forwards.
   - Route handlers read the session with `readRouteSession(req)` and must be in the proxy's matcher (`src/proxyMatcher.test.ts` checks). `auth()` and `getViewer()` share one token check (`verifySubject`, `src/auth/requestSession.ts`).
   - A session ends only when its cookie can't be decrypted, the auth server refuses the refresh token (`invalid_grant`), or `/me` says the account is gone (`AccountGone`). Any other failure keeps it for the next request.
-  - The `__tvseries_user` display cookie is cosmetic. Read it only through `readDisplayUsername` (`src/auth/displayUsername.ts`); the proxy only renews or deletes it. It's for display, pre-paint hints and starting a profile owner's reads early (`(profile)/_data/ownerHint.ts`), never for who the viewer is.
+  - The `__tvseries_user` display cookie is cosmetic: for display, pre-paint hints and starting a profile owner's reads early (`(profile)/_data/ownerHint.ts`), never for who the viewer is.
 - Client state: Zustand. Animation: Motion. Styling: **Tailwind v4**, CSS-first, with the tokens in `src/app/globals.css` (`@theme`); merge classes with `cn()` from `@/lib/cn`. Tokens, components and motion: `DESIGN.md`.
 - Use `next/font`/`next/script`. For above-the-fold `next/image`, use `loading="eager"`; use `priority` sparingly.
 

@@ -13,8 +13,8 @@
  * reveal, not a tile.
  */
 
-const MOTION =
-  'transition-transform duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-coarse:active:scale-98';
+// `tile-motion` (tile.css): the transition, written once for every tile
+const MOTION = 'tile-motion pointer-coarse:active:scale-98';
 
 /** A poster (and any portrait tile) */
 export const TILE_HOVER = `${MOTION} hover:scale-104`;

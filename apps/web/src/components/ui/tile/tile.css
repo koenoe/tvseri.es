@@ -1,0 +1,21 @@
+/* The poster tile's class lists (`PosterArt`, `PosterTile`, `tileHover.ts`), once here: a page draws dozens of tiles */
+
+/* The 2:3 poster: the row's radius, the soft drop shadow (`--tile-shadow` for a page's own), the image rim */
+@utility poster-art {
+  @apply @container/poster relative block aspect-2/3 w-full rounded-[var(--tile-radius,12px)] bg-white/5 shadow-[var(--tile-shadow,0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-4px_rgb(0_0_0/0.1))] image-rim;
+}
+
+/* The poster's top-left slot: the Watched label, a New badge */
+@utility poster-overlay {
+  @apply absolute top-2 left-2 z-2 md:top-2.5 md:left-2.5;
+}
+
+/* The poster's link: its radius, keyboard focus 4px out (`--tile-focus-offset`) */
+@utility poster-link {
+  @apply block rounded-[var(--tile-radius,12px)] focus-visible:outline-offset-[var(--tile-focus-offset,4px)];
+}
+
+/* Every tile's grow and press (`TILE_HOVER`) */
+@utility tile-motion {
+  @apply transition-transform duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)];
+}

@@ -5,7 +5,6 @@ import cn from '@/lib/cn';
 import {
   ROW_INSET,
   ROW_LOOKS,
-  ROW_TILE_WIDTH,
   ROW_TILES,
   type RowInset,
   type RowLook,
@@ -36,7 +35,7 @@ export default function RowFrame({
   tiles,
   titleId,
 }: Props) {
-  const geometry = cn(ROW_INSET[inset], ROW_TILES[tiles], ROW_TILE_WIDTH);
+  const geometry = cn(ROW_INSET[inset], ROW_TILES[tiles]);
   const rail = look ? (
     <div className={ROW_LOOKS[look]}>{children}</div>
   ) : (

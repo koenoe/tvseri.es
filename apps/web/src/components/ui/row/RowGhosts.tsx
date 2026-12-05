@@ -74,7 +74,7 @@ const CAPTION: Readonly<Record<GhostCaption, (look: Look) => ReactNode>> = {
   ),
 };
 
-const SLOT = `flex w-(--row-tile) shrink-0 flex-col ${CAPTION_STACK_GAP}`;
+const SLOT = `row-ghost-slot ${CAPTION_STACK_GAP}`;
 
 /**
  * Empty card slots in the row's exact geometry, so a skeleton or an error
@@ -95,10 +95,7 @@ export default function RowGhosts({
   tile?: ReactNode;
 }>) {
   // a numbered row's ghost is its poster, at the poster's place (`--tile-ghost-inset`)
-  const card = cn(
-    'ml-(--tile-ghost-inset,0px) aspect-(--tile-aspect) h-[var(--tile-ghost-h,auto)] w-[calc(100%-var(--tile-ghost-inset,0px))] shrink-0 rounded-(--tile-radius)',
-    SLOT_LOOK[look],
-  );
+  const card = cn('row-ghost-card', SLOT_LOOK[look]);
   // one pulsing layer per row (failed rows stay static)
   const rail = cn(
     'flex items-start gap-(--row-gap) overflow-hidden pr-(--row-end) pl-(--row-start)',

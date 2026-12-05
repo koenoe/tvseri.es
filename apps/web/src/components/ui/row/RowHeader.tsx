@@ -68,7 +68,7 @@ export default function RowHeader({
     </h2>
   );
   return (
-    <div className="flex min-h-[var(--row-head-h,auto)] items-baseline gap-2.5 pr-(--row-end) pl-(--row-start) md:gap-[var(--row-head-gap,20px)]">
+    <div className="row-head">
       {description ? (
         <div className="flex min-w-0 flex-col gap-1">
           {heading}

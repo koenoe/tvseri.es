@@ -30,21 +30,16 @@ export type RowTiles = 'backdrop' | 'card' | 'poster' | 'ranked';
  */
 export type RowInset = 'column' | 'flush' | 'page';
 
-export const ROW_TILE_WIDTH =
-  '[--row-tile:calc((100cqw_-_var(--row-start)_-_var(--row-n)_*_var(--row-gap))_/_(var(--row-n)_+_var(--row-peek)))]';
-
 export const ROW_INSET: Readonly<Record<RowInset, string>> = {
   // the page gutter (`--gutter`); the page: 1280px wide with 32px padding, so 112px at 1440
   // the rail's clip moves 8px out from md, so a hovered first tile's grow isn't cut (Row)
-  column:
-    '[--row-start:var(--page-gutter)] [--row-end:var(--page-gutter)] md:[--row-start:0px] md:[--row-bleed:8px] md:[--row-end:max(var(--page-gutter),calc((100vw_-_1280px)/2_+_var(--page-gutter)))]',
-  flush: '[--row-start:0px] [--row-end:0px]',
-  page: '[--row-start:max(var(--page-gutter),calc((100cqw_-_1280px)/2_+_var(--page-gutter)))] [--row-end:max(var(--page-gutter),calc((100cqw_-_1280px)/2_+_var(--page-gutter)))]',
+  column: 'row-inset-column',
+  flush: 'row-inset-flush',
+  page: 'row-inset-page',
 };
 
 export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
-  backdrop:
-    '[--row-n:1] [--row-peek:0.25] [--row-gap:12px] [--tile-radius:12px] [--tile-aspect:16/9] @min-[640px]:[--row-n:2] @min-[768px]:[--row-peek:0.27] @min-[768px]:[--row-gap:16px] @min-[1024px]:[--row-n:3] @min-[1024px]:[--row-gap:24px] @min-[1680px]:[--row-n:4]',
+  backdrop: 'row-tiles-backdrop',
   /**
    * The Discover hub's Go deeper card: one at a time on phones inside both
    * page gutters, 960 + 36% of the next at 1440; between them (768 to 1279)
@@ -57,9 +52,8 @@ export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
    * 48 of padding, the captions' 54 and a 2:3 poster a quarter of what the
    * 290px column, the 32 gap, the padding and three 20px gaps leave.
    */
-  card: '[--row-n:1] [--row-peek:0] [--row-gap:12px] [--tile-radius:16px] [--tile-aspect:auto] @max-[767px]:[--row-tile:calc(100cqw_-_2_*_var(--page-gutter))] @max-[767px]:[--tile-ghost-h:calc(132px_+_var(--row-tile)_/_2)] @min-[768px]:@max-[1280px]:[--row-tile:560px] @min-[768px]:[--tile-ghost-h:416px] @min-[768px]:[--row-gap:24px] @min-[1280px]:[--tile-ghost-h:max(332px,calc(102px_+_(var(--row-tile)_-_430px)_*_3_/_8))] @min-[1280px]:[--row-peek:0.36]',
-  poster:
-    '[--row-n:2] [--row-peek:0.45] [--row-gap:12px] [--tile-radius:10px] [--tile-aspect:2/3] @max-[639px]:[--row-tile:140px] @min-[640px]:[--row-n:3] @min-[768px]:[--row-n:4] @min-[768px]:[--row-peek:0.49] @min-[768px]:[--row-gap:16px] @min-[768px]:[--tile-radius:12px] @min-[1024px]:[--row-n:5] @min-[1024px]:[--row-gap:24px] @min-[1680px]:[--row-n:6] @min-[2200px]:[--row-n:7]',
+  card: 'row-tiles-card',
+  poster: 'row-tiles-poster',
   /**
    * The numbered row: a tile is the numeral's room and the poster, 290 = 110
    * + 180 at 1024 and up, 18 apart (a 308px pitch); below that numeral and poster scale together
@@ -69,8 +63,7 @@ export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
    * (`--ranked-poster`). The ghost draws the poster only, at its place
    * (`--tile-ghost-inset`: what the numeral keeps).
    */
-  ranked:
-    '[--row-n:2] [--row-peek:0.45] [--row-gap:12px] [--tile-radius:10px] [--tile-aspect:2/3] [--ranked-poster:0.72] [--tile-ghost-inset:28%] @min-[640px]:[--ranked-poster:0.62069] @min-[640px]:[--tile-ghost-inset:37.931%] @min-[640px]:[--row-n:3] @min-[768px]:[--row-gap:16px] @min-[1024px]:[--row-tile:290px] @min-[1024px]:[--row-gap:18px]',
+  ranked: 'row-tiles-ranked',
 };
 
 /**

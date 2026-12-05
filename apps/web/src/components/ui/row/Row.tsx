@@ -54,15 +54,13 @@ type Props = RowHeading &
  * moves the clip out by `--row-bleed` and pads it back, so the first tile
  * stays where it was and its grow isn't cut.
  */
-export const ROW_RAIL =
-  'relative -ml-(--row-bleed,0px) flex snap-x snap-mandatory scroll-pr-(--row-end) scroll-pl-[calc(var(--row-start)+var(--row-bleed,0px))] items-start gap-(--row-gap) overflow-x-auto overscroll-x-contain scrollbar-none pt-[var(--row-rail-pt,24px)] pr-(--row-end) pb-6 pl-[calc(var(--row-start)+var(--row-bleed,0px))]';
+export const ROW_RAIL = 'row-rail overflow-x-auto';
 
 /**
  * A tile is the row's width, unless it sets its own (`data-own-width`: a
  * numbered row's two-digit tiles)
  */
-const ITEM =
-  'w-(--row-tile) shrink-0 snap-start has-[>[data-own-width]]:w-auto';
+const ITEM = 'row-item';
 const SWAP_ITEM = cn(ITEM, TAB_ARRIVE);
 
 /**

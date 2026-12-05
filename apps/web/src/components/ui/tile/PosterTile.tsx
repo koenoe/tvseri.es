@@ -32,7 +32,8 @@ type Props = Readonly<{
 /** Placeholders use it too */
 export const POSTER_TILE = `group/ptile flex flex-col ${CAPTION_STACK_GAP}`;
 
-const LINK = `block rounded-[var(--tile-radius,12px)] focus-visible:outline-offset-[var(--tile-focus-offset,4px)] ${TILE_HOVER}`;
+// `poster-link` (tile.css): the radius and the focus ring's offset
+const LINK = `poster-link ${TILE_HOVER}`;
 
 /**
  * A show's poster linking to its page, with an optional caption below

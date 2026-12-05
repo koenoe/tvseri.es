@@ -1,6 +1,15 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { ROW_IMAGE_SIZES, ROW_TILES } from './rowLayout';
+
+/** A row utility's class list in row.css */
+function rowUtility(name: string): string {
+  const css = readFileSync(new URL('./row.css', import.meta.url), 'utf8');
+  const body = css.split(`@utility ${name} {`)[1] ?? '';
+  return body.slice(0, body.indexOf('}'));
+}
 
 const GUTTER = 32;
 const PHONES = [360, 390, 430] as const;
@@ -23,7 +32,9 @@ const phoneTile = (viewport: number) => (viewport - GUTTER - 2 * 12) / 2.45;
 
 describe('ROW_IMAGE_SIZES on a phone', () => {
   it('asks for the poster row’s fixed 140px tile', () => {
-    expect(ROW_TILES.poster).toContain('@max-[639px]:[--row-tile:140px]');
+    expect(rowUtility(ROW_TILES.poster)).toContain(
+      '@max-[639px]:[--row-tile:140px]',
+    );
     for (const viewport of PHONES) {
       expect(phoneSize(ROW_IMAGE_SIZES.poster, viewport)).toBe(140);
     }

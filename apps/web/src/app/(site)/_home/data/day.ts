@@ -1,9 +1,4 @@
 import { daysBetweenUtc, todayUtc } from '@tvseri.es/utils';
-import { MONTH_NAMES } from '@/lib/format/months';
-
-/** "November" for "Top Picks for November" */
-export const monthName = (day: string) =>
-  MONTH_NAMES[Number(day.slice(5, 7)) - 1] ?? '';
 
 /**
  * Whether the API can answer for `day`: its home routes take yesterday,

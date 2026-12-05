@@ -1,6 +1,6 @@
 import type { FeatureKind, ToyKind } from '@tvseri.es/utils';
+import { monthName } from '@/lib/format/months';
 
-import { monthName } from './data/day';
 import type { HomeSectionKind } from './data/order';
 
 /**

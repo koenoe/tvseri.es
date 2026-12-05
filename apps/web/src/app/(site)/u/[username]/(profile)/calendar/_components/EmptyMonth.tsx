@@ -5,8 +5,7 @@ import { HIT_Y } from '@/components/ui/button/hitArea';
 import { calendarGlyph, chevronRightGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
-
-import { monthName } from '../_lib/calendarDates';
+import { monthName } from '@/lib/format/months';
 
 const BANNER =
   'relative flex items-center gap-3 rounded-12 bg-white/5 px-3.5 py-3 text-meta leading-5 text-white/75 max-md:px-3 max-md:py-2.5 max-md:text-caption';

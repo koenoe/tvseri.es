@@ -1,7 +1,5 @@
 import { addDaysUtc, addMonths } from '@tvseri.es/utils';
 
-import { MONTH_NAMES } from '@/lib/format/months';
-
 /**
  * Calendar days as `YYYY-MM-DD` and months as `YYYY-MM`, counted in UTC:
  * the API's air dates and its `today` are plain days, so no time zone may
@@ -37,10 +35,6 @@ export function shiftMonth(iso: string, count: number): string {
   const last = lastDayOf(month);
   return day > last ? last : day;
 }
-
-/** "December" */
-export const monthName = (month: string) =>
-  MONTH_NAMES[Number(month.slice(5, 7)) - 1] as string;
 
 export const dayNumber = (iso: string) => Number(iso.slice(8));
 

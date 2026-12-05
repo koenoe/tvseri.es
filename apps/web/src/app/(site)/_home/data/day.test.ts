@@ -1,13 +1,6 @@
 import { todayUtc } from '@tvseri.es/utils';
 import { describe, expect, it } from 'vitest';
-import { apiDate, isInApiWindow, monthName } from './day';
-
-describe('monthName', () => {
-  it('names the month of a day', () => {
-    expect(monthName('2026-11-11')).toBe('November');
-    expect(monthName('2027-01-01')).toBe('January');
-  });
-});
+import { apiDate, isInApiWindow } from './day';
 
 describe('the API window (the dev preview of other days)', () => {
   const today = '2026-11-13';

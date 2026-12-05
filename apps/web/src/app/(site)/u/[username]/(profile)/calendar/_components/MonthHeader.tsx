@@ -3,8 +3,8 @@
 import type { ComponentProps } from 'react';
 
 import PageSlide, { PAGE_HEAD } from '@/components/motion/PageSlide';
+import { monthName } from '@/lib/format/months';
 
-import { monthName } from '../_lib/calendarDates';
 import {
   MONTH_HEAD,
   MONTH_NAME,

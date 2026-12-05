@@ -6,8 +6,9 @@ import type {
   CalendarTicket,
 } from '@tvseri.es/schemas';
 import { spokenAirDate } from '@/lib/format/airDate';
+import { monthName } from '@/lib/format/months';
 
-import { monthName, monthOf } from './calendarDates';
+import { monthOf } from './calendarDates';
 
 /** A ticket as the grid reads it: an episode's number and code, never its title */
 export type GridTicket = Omit<CalendarTicket, 'episodes'> &

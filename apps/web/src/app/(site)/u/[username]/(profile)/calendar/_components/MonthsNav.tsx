@@ -5,7 +5,8 @@ import type { MouseEvent } from 'react';
 import { useRef } from 'react';
 import { usePillGlide } from '@/components/motion/usePillGlide';
 import cn from '@/lib/cn';
-import { monthName, monthOf } from '../_lib/calendarDates';
+import { monthName } from '@/lib/format/months';
+import { monthOf } from '../_lib/calendarDates';
 import { useCalendarUrl, writeCalendarUrl } from '../_lib/calendarUrl';
 import { MONTH_ROW } from './calendarStyles';
 

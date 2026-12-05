@@ -60,7 +60,7 @@ export function seriesLine(
   series: ProviderInput['series'],
   count: number,
 ): string | null {
-  if (!series || series.length === 0) {
+  if (series.length === 0) {
     return null;
   }
   return fitNames(

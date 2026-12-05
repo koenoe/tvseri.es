@@ -10,8 +10,7 @@ const SeriesFactsEpisodeSchema = readonlyObject({
   episodeNumber: v.number(),
   /**
    * TMDB's mark, when it has one: the season's (or show's) finale, or the
-   * last before a mid-season break. Absent from facts cached before it was
-   * read (they refresh within a day)
+   * last before a mid-season break
    */
   episodeType: EpisodeSchema.entries.episodeType,
   runtime: v.nullable(v.number()),

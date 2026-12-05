@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { SeriesSummaries } from '@tvseri.es/schemas';
-import { chunk, hasEndedStatus } from '@tvseri.es/utils';
+import { chunk } from '@tvseri.es/utils';
 import { cacheTag } from 'next/cache';
 
 import { apiFetch } from '@/lib/api/client';
@@ -71,11 +71,9 @@ export async function getShowSummaries(
       if (summary) {
         summaries[summary.id] = {
           episodes: summary.numberOfEpisodes,
-          // answers cached before the field existed lack it
-          lastAirYear: summary.lastAirYear ?? null,
+          lastAirYear: summary.lastAirYear,
           network: summary.networks[0]?.name ?? null,
-          // answers cached before the field existed have the status alone
-          over: summary.over ?? hasEndedStatus(summary.status),
+          over: summary.over,
           seasons: summary.numberOfSeasons,
           status: summary.status,
           totalMinutes: summary.totalMinutes,

@@ -101,9 +101,9 @@ export const StatsProviderItemSchema = v.object({
   name: v.string(),
   /**
    * The provider's top series by episodes (at most 3), for "Billions, Barry,
-   * The Pitt and 30 more". Optional: absent from answers cached before it.
+   * The Pitt and 30 more"
    */
-  series: v.optional(v.array(v.object({ id: v.number(), title: v.string() }))),
+  series: v.array(v.object({ id: v.number(), title: v.string() })),
   /** Some of its plays came through a sync or Plex, not a mark made here */
   synced: v.optional(v.boolean()),
 });

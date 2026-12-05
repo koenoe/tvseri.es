@@ -242,7 +242,7 @@ export function monthLine(
   loaded: number,
 ): string {
   const { month, year } = splitKey(key);
-  const stats = years?.find((row) => row.year === year)?.months?.[month];
+  const stats = years?.find((row) => row.year === year)?.months[month];
   if (!stats || stats.episodes === 0) {
     return plural(loaded, 'episode');
   }
@@ -437,7 +437,7 @@ export function monthIndex(years: Years): ReadonlyArray<JumpYear> {
     .filter((row) => row.episodes > 0)
     .map((row) => ({
       episodes: row.episodes,
-      months: (row.months ?? [])
+      months: row.months
         .map((stats, month) => {
           const key = monthKeyOf(row.year, month);
           const title = monthTitle(key);
@@ -459,7 +459,8 @@ export function monthIndex(years: Years): ReadonlyArray<JumpYear> {
 /**
  * The month the diary opens at, read from Jump to's index: the newest month
  * with episodes, or after a jump (`from`) the newest one up to it. Null
- * when the index can't tell (a year without its months).
+ * when the index can't tell (a year whose episodes are all specials, which
+ * no month counts).
  */
 export function openingMonth(
   index: ReadonlyArray<JumpYear>,

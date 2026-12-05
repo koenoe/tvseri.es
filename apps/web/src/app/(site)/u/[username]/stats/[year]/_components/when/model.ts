@@ -60,13 +60,13 @@ export function nightShareText(
 
 /**
  * "Daytime mostly on weekends": where the 06:00 to 18:00 episodes fall, by
- * count. More at weekends says weekends, otherwise weekdays. Nothing when the
- * field is missing (older cached answers) or both are 0.
+ * count. More at weekends says weekends, otherwise weekdays. Nothing when both
+ * are 0.
  */
 export function daytimeText(
-  daytime: Readonly<{ weekday: number; weekend: number }> | undefined,
+  daytime: Readonly<{ weekday: number; weekend: number }>,
 ): string | undefined {
-  if (!daytime || daytime.weekday + daytime.weekend === 0) {
+  if (daytime.weekday + daytime.weekend === 0) {
     return undefined;
   }
   return `Daytime mostly on ${daytime.weekend > daytime.weekday ? 'weekends' : 'weekdays'}`;

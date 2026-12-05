@@ -34,7 +34,7 @@ export default function HistorySection() {
   );
   const months = buildDiary(items, years.years);
   const index = monthIndex(years.years);
-  const undated = undatedLine(years.undated ?? 0, true);
+  const undated = undatedLine(years.undated, true);
   const week = thisWeek(statsDaily(all, 2025).days, NOW);
   return (
     <Section

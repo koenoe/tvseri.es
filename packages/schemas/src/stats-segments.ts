@@ -18,22 +18,18 @@ export type StatsYears = Readonly<{
       /**
        * 12 entries, January first, in `timeZone`: dated **regular** episodes only
        * (season 0 never counts), so the months can add up to less than
-       * `episodes`. Optional: absent in answers cached before it existed.
+       * `episodes`.
        */
-      months?: ReadonlyArray<StatsMonth>;
+      months: ReadonlyArray<StatsMonth>;
     }>
   >;
-  /**
-   * Regular episodes marked "I don't remember" (no date; in no year).
-   * Optional: absent in answers cached before it existed.
-   */
-  undated?: number;
+  /** Regular episodes marked "I don't remember" (no date; in no year) */
+  undated: number;
   /**
    * The zone the years and months count in: the user's (from their country,
    * as `when`), so a watch is on the same day as in the episode modal.
-   * Absent in answers cached before it (UTC).
    */
-  timeZone?: string;
+  timeZone: string;
 }>;
 
 /** One series of "The year in shows" */
@@ -130,9 +126,9 @@ export type StatsWhen = Readonly<{
   timeUnknown: number;
   /**
    * Episodes watched in the daytime (06:00 to 18:00 local) on weekdays and on
-   * weekends. Optional: absent from answers cached before it was added.
+   * weekends
    */
-  daytime?: Readonly<{ weekday: number; weekend: number }>;
+  daytime: Readonly<{ weekday: number; weekend: number }>;
   biggestNight: StatsNight | null;
   /** The next biggest nights ("Also big"), at most 3 */
   otherNights: ReadonlyArray<StatsNight>;

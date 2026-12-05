@@ -32,26 +32,20 @@ export default function SidebarTailSkeleton() {
     <div className={SIDEBAR_TAIL_CLASS} data-placeholder="profile-tail">
       <OwnerVisitor
         owner={
-          <>
-            <Ghost name="start-something-new">
-              <StartSomethingNewSkeleton />
-            </Ghost>
-            <Ghost name="this-year-so-far">
-              <YearSoFarSkeleton />
-            </Ghost>
-          </>
+          <Ghost name="start-something-new">
+            <StartSomethingNewSkeleton />
+          </Ghost>
         }
         visitor={
-          <>
-            <Ghost name="watchlist">
-              <WatchlistBlockSkeleton />
-            </Ghost>
-            <Ghost name="this-year-so-far">
-              <YearSoFarSkeleton />
-            </Ghost>
-          </>
+          <Ghost name="watchlist">
+            <WatchlistBlockSkeleton />
+          </Ghost>
         }
       />
+      {/* the same for both: drawn once, not in each variant */}
+      <Ghost name="this-year-so-far">
+        <YearSoFarSkeleton />
+      </Ghost>
     </div>
   );
 }

@@ -23,7 +23,16 @@ import { UpNextSkeleton } from './UpNext';
  */
 export default function OverviewSkeleton() {
   return (
-    <OwnerVisitor owner={<OwnerSkeleton />} visitor={<VisitorSkeleton />} />
+    <>
+      <OwnerVisitor owner={<OwnerSkeleton />} visitor={<VisitorSkeleton />} />
+      {/* both end on these: drawn once, not in each variant */}
+      <Ph name="favourites">
+        <FavouritesSkeleton />
+      </Ph>
+      <Ph name="recently-watched">
+        <RecentlyWatchedSkeleton />
+      </Ph>
+    </>
   );
 }
 
@@ -68,12 +77,6 @@ function OwnerSkeleton() {
       <Ph name="from-your-circle">
         <FromYourCircleSkeleton />
       </Ph>
-      <Ph name="favourites">
-        <FavouritesSkeleton />
-      </Ph>
-      <Ph name="recently-watched">
-        <RecentlyWatchedSkeleton />
-      </Ph>
     </>
   );
 }
@@ -99,12 +102,6 @@ function VisitorSkeleton() {
           </Ph>
         </div>
       </div>
-      <Ph name="favourites">
-        <FavouritesSkeleton />
-      </Ph>
-      <Ph name="recently-watched">
-        <RecentlyWatchedSkeleton />
-      </Ph>
     </>
   );
 }

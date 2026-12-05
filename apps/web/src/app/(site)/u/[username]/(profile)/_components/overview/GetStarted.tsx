@@ -1,7 +1,7 @@
 import { isGetStartedDone } from '@/lib/profile/getStartedDone';
 import { isNewAccount } from '@/lib/profile/isNewAccount';
 import { loadOwnAccount, type Profile } from '../../_data/profile';
-import GetStartedCard from './get-started/GetStartedCard';
+import GetStartedCard from './get-started/LazyGetStartedCard';
 import {
   loadGetStartedChoices,
   loadGetStartedStatus,

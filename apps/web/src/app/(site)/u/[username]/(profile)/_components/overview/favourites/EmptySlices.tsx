@@ -15,7 +15,6 @@ import AddToFavourites from './AddToFavourites';
 import { suggestionFacts } from './favouriteFacts';
 import type { Tile } from './loadFavourites';
 
-/** The open slice of an empty Favourites: says what this is, quietly */
 export function introSlice({
   text,
   withPicks,

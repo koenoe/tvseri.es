@@ -5,15 +5,14 @@ import { markedIn } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
 /**
- * An Almost done item (`GET /me/overview`) as the marking store has the
- * show now, the way `liveUpNext` follows Up next. Anchored on the episodes
- * the API named as still to watch: while none of them has a mark, the
- * server's item, untouched. Once one has (the row's eye, the Remote, the
- * show page in the same tab), it leaves the count and the segments, Next up
- * moves to the first one left, and the time left is summed again from the
- * season's minutes (`seasonRuntimes`, Up next's; none when not known); an
- * Undo brings it back. `null` once the season is finished (the show leaves
- * Almost done, as it does on the next load).
+ * An Almost done item (`GET /me/overview`) as the marking store has the show
+ * now, the way `liveUpNext` follows Up next. Anchored on the episodes the API
+ * named as still to watch: while none of them has a mark, the server's item,
+ * untouched. Once one has, it leaves the count and the segments, Next up moves
+ * to the first one left, and the time left is summed again from the season's
+ * minutes (`seasonRuntimes`; none when not known); an Undo brings it back.
+ * `null` once the season is finished (the show leaves Almost done, as it does
+ * on the next load).
  */
 export function liveAlmostDone(
   item: AlmostDoneItem,

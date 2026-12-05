@@ -40,11 +40,7 @@ const PILL: RelationPillLayout = {
   pill: 'flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-caption font-medium backdrop-blur-[12px]',
 };
 
-/**
- * The visitor's one pill per favourite: what the show is to you, the
- * strongest relation only. "New to you" is green with the sparkle; "You both
- * like this" glows.
- */
+/** The visitor's one pill per favourite: the strongest relation only. */
 export default function RelationPill({
   relation,
 }: Readonly<{ relation: Relation }>) {

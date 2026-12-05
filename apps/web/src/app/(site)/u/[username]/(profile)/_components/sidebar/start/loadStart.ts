@@ -47,7 +47,6 @@ async function watchlistItems(
   return page.items.filter((item) => item.posterImage);
 }
 
-/** The watchlist as deck cards, the first few with their network logo */
 async function watchlistCards(
   items: ReadonlyArray<ListItemWithFacts>,
 ): Promise<ReadonlyArray<StartCard>> {
@@ -112,7 +111,6 @@ export async function loadStartDeck(profile: Profile): Promise<StartDeck> {
     borrowedUpNextIds(profile),
     loadViewerLibrary(profile),
   ]);
-  // Never a show Up next borrowed, nor one already saved
   const taken = new Set([...upNext, ...watchlist.map((item) => item.id)]);
   const borrowed = (cards: ReadonlyArray<StartCard>) =>
     borrowable(cards, taken, library).slice(0, BORROWED);

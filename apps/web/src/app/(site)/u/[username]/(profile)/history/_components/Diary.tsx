@@ -25,12 +25,11 @@ import MonthHeader from './MonthHeader';
 import useRowRenderer from './useRowRenderer';
 
 /**
- * The History diary: months with their headers, days, one row per show per
- * day; 100 episodes a read as you scroll; after a jump, "Newer" above. The owner's rows carry the Remote (always shown); a
- * visitor's carry "New to you" and + once per show new to them. A jump
- * fades the list out (120ms) until the new one lands, then scrolls to its
- * top. Phones get Jump in each month header (the sheet). Each month has
- * its own Motion renderer, armed on first touch (`diaryMotion`).
+ * 100 episodes a read as you scroll; after a jump, "Newer" above. The owner's
+ * rows carry the Remote (always shown); a visitor's carry "New to you" and +
+ * once per show new to them. A jump fades the list out (120ms) until the new
+ * one lands, then scrolls to its top. Each month has its own Motion renderer,
+ * armed on first touch (`diaryMotion`).
  */
 export default function Diary({
   cameFrom,

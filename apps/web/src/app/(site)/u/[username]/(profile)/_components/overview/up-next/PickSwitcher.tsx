@@ -10,7 +10,6 @@ import { useRevealFocus } from '@/lib/a11y/useRevealFocus';
 import cn from '@/lib/cn';
 import { focusLaneHeading, headingOf } from '../../blocks/rowFocus';
 
-/** Over the card, where its controls sit */
 const NOT_NOW = cn(UP_NEXT_ACTIONS_OVER, 'z-30');
 
 /**
@@ -25,13 +24,12 @@ const takeDroppedFocus = (node: HTMLElement) => {
 };
 
 /**
- * The empty block's borrowed pick: the × "Not now" at the card's top right
- * swaps it for the next one, the cards cross-fading as Home's pick does
- * (`CrossFade`: they share one size) while the × stays put and keeps focus.
- * Each card arrives rendered; this only chooses. Out of picks, the ×
+ * The × "Not now" swaps it for the next one, the cards cross-fading as Home's
+ * pick does (`CrossFade`: they share one size) while the × stays put and keeps
+ * focus. Each card arrives rendered; this only chooses. Out of picks, the ×
  * goes with the last card, so focus moves to what replaces it rather than
- * falling to the page: the empty line, or with none (an empty shelf, its
- * own empty line already above) the heading of the section it is in.
+ * falling to the page: the empty line, or with none (an empty shelf, its own
+ * empty line already above) the heading of the section it is in.
  */
 export default function PickSwitcher({
   cards,

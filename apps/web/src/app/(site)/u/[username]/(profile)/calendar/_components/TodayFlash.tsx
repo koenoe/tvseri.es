@@ -2,7 +2,6 @@
 
 import FlashRing from '@/components/motion/FlashRing';
 
-/** Round the desktop cell it grows to 1.08; round the phone's date to 1.6 */
 const RING = {
   cell: { from: 0.9, grow: 1.08 },
   date: { from: 0.85, grow: 1.6 },

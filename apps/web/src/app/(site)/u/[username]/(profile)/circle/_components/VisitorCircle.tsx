@@ -3,12 +3,7 @@ import type { VisitorCircle as Lists } from '../_data/people';
 import CircleSection from './CircleSection';
 import VisitorList from './VisitorList';
 
-/**
- * Someone else's Circle under the page title: who they follow and who
- * follows them, as calm rows with your relation, what each is watching and
- * Follow. No match level: your match with that person lives on their
- * profile.
- */
+/** No match level: your match with that person lives on their profile. */
 export default function VisitorCircle({
   counts,
   lists,

@@ -16,9 +16,8 @@ import { sortLabel, sortsOf } from '@/lib/library/shelves';
 import { PILL } from './toolbarStyles';
 
 /**
- * The sort pill and its menu of the shelf's sorts:
  * `menuitemradio`s, arrow keys move, Enter or Space picks, Escape closes and
- * returns to the pill. A dark panel in the toolbar's language.
+ * returns to the pill.
  */
 export default function SortMenu({
   onSort,
@@ -98,7 +97,6 @@ export default function SortMenu({
   );
 }
 
-/** One sort in the menu: picks its own value */
 function SortItem({
   on,
   onPick,

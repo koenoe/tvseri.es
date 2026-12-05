@@ -10,7 +10,6 @@ const BAR = `block rounded-6 ${GHOST_FILL}`;
 
 const NAME_LINE = `flex items-center gap-2.5 ${LINE.name}`;
 const NAME_BAR = `h-[18px] w-[24%] ${BAR}`;
-/** "59 shared series" beside the name */
 const FACT_BAR = `h-3 w-[104px] ${BAR}`;
 const LEVEL_LINE = `flex items-center ${LINE.level}`;
 const LEVEL_BAR = `h-3 w-[52%] ${BAR}`;
@@ -50,9 +49,9 @@ function GhostRow({
 }
 
 /**
- * The Circle's rows while they load: five ghost rows in the rows' own
- * boxes, so the list doesn't move when it lands. `owner` draws the shared
- * count and the level line under the name; a visitor's rows have neither.
+ * Five ghost rows in the rows' own boxes, so the list doesn't move when it
+ * lands. `owner` draws the shared count and the level line under the name; a
+ * visitor's rows have neither.
  */
 export default function CircleGhost({ owner }: Readonly<{ owner: boolean }>) {
   return (

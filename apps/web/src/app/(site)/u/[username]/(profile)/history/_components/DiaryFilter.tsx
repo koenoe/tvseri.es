@@ -18,10 +18,9 @@ const CLEAR =
   'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 text-meta font-medium whitespace-nowrap text-white transition-[background-color,scale] duration-150 ease-out hover:bg-white/12 active:scale-96';
 
 /**
- * Over the diary while one source shows (HS Final 3 and 4): what is on and
- * how many, and Show everything, said here because the sidebar scrolls out
- * of sight on a long page (and a phone has none). Not sticky: the glass
- * header is the only sticky bar.
+ * Over the diary while one source shows (HS Final 3 and 4), because the sidebar
+ * scrolls out of sight on a long page (and a phone has none). Not sticky: the
+ * glass header is the only sticky bar.
  */
 export function FilterStatus({
   basePath,
@@ -59,18 +58,15 @@ export function FilterStatus({
 
 type Month = Readonly<{ key: MonthKey; title: string }>;
 
-/** Its way on: the status line's 32px pill */
 const GO = CLEAR;
 
-/** Show everything beside it, the same pill outlined */
 const EVERYTHING =
   'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-meta font-medium whitespace-nowrap text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)] transition-[background-color,scale] duration-150 ease-out hover:bg-white/6 active:scale-96 max-md:hidden';
 
 /**
- * A month the source never touched (HS States 5), under its unchanged
- * header: what was looked for, the nearest month with some (older first,
- * the one the diary goes on to; else the next newer one), and the ways
- * out. `month`: null for a source with nothing at all.
+ * A month the source never touched (HS States 5): the nearest month with some
+ * (older first, the one the diary goes on to; else the next newer one).
+ * `month`: null for a source with nothing at all.
  */
 export function FilterZero({
   basePath,

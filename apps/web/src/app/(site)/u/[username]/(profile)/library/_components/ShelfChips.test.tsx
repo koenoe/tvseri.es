@@ -68,7 +68,6 @@ const chips = (counts: LibraryCounts = COUNTS) => (
   <ShelfChips counts={counts} defaultShelf="watching" username="robin" />
 );
 
-/** The chips' names (their counts left out) */
 const chipNames = () =>
   screen
     .getAllByRole('link')
@@ -120,7 +119,6 @@ describe('the phone’s shelf chips', () => {
     expect(screen.queryByText('Snoozed')).toBeNull();
   });
 
-  // the shelves still to watch first, then the ones done with
   it('show all eight in order: the open ones, then the done ones', () => {
     render(chips({ ...COUNTS, snoozed: 2, 'up-to-date': 4 }));
     expect(chipNames()).toEqual([

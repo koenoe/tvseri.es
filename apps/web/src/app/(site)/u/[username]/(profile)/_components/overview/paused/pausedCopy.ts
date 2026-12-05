@@ -23,7 +23,6 @@ export function pausedEmptyLine(dayZero: boolean): string {
     : 'No series in progress has gone 3 months without a watch.';
 }
 
-/** The rows that stay after some were answered */
 export function withoutAnswered<T extends Readonly<{ seriesId: number }>>(
   rows: ReadonlyArray<T>,
   answered: ReadonlySet<number>,

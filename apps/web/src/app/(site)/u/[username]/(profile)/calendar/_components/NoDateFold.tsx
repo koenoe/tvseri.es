@@ -20,10 +20,8 @@ import {
 const STEP = 10;
 
 /**
- * A group of No date yet: the first five tiles (two on a phone), then
- * ten more per press of "Show 10 more", each ten opening as one fold; once
- * all show, "Show fewer" folds them away. The press moves focus to the
- * first tile it opened. The tiles are rendered on the server.
+ * The press moves focus to the first tile it opened. The tiles are rendered on
+ * the server.
  */
 export default function NoDateFold({
   tiles,

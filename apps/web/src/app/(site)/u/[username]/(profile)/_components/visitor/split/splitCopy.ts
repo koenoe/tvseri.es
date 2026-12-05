@@ -3,7 +3,6 @@ import { formatGrouped } from '@tvseri.es/utils';
 
 import { landingPathFor } from '@/lib/routing/landingPath';
 
-/** One person's line in a split row: the name, the bar and the count */
 export type SplitSide = Readonly<{
   /** "juno" or "You" */
   name: string;
@@ -17,7 +16,6 @@ export type SplitSide = Readonly<{
 
 export type SplitRow = Readonly<{
   genre: string;
-  /** The genre's landing */
   href: string;
   /** The row link's name: "Animation: juno has 41 series, you have 0" */
   label: string;

@@ -21,7 +21,6 @@ const POSTER = cn(
   'relative block shrink-0 overflow-hidden bg-white/6 shadow-[0_8px_24px_rgb(0_0_0/0.35)] image-rim',
 );
 
-/** The glow's bitmap: the poster at 8 × 12, in its own 2:3 */
 const GLOW_WIDTH = 8;
 const GLOW_HEIGHT = 12;
 
@@ -29,11 +28,10 @@ const GLOW_HEIGHT = 12;
 const GLOW_SATURATION = 1.3;
 
 /**
- * The poster, shrunk once into the glow's 8 × 12 canvas and saturated by
- * hand: WebKit has no canvas `filter`, and without the lift a dark poster's
- * glow came out flat grey in Safari. Reading the 96 pixels needs an
- * untainted canvas; if the poster still arrived without CORS, the plain
- * draw stays.
+ * The poster, saturated by hand: WebKit has no canvas `filter`, and without the
+ * lift a dark poster's glow came out flat grey in Safari. Reading the 96 pixels
+ * needs an untainted canvas; if the poster still arrived without CORS, the
+ * plain draw stays.
  */
 function paintGlow(canvas: HTMLCanvasElement, image: HTMLImageElement) {
   const context = canvas.getContext('2d');
@@ -106,11 +104,10 @@ export default function DiaryPoster({
 }
 
 /**
- * The card's light: its poster, shrunk to 8 × 12 and stretched over the
- * card (`object-cover`), so the browser's smooth upscale is the blur.
- * A CSS `blur()` gave every card its own compositor pass, redrawn each
- * frame of a scroll; this is a plain image, drawn once, by the poster
- * (`DiaryPoster`'s `glowRef`) when it has loaded.
+ * The poster, shrunk and stretched over the card (`object-cover`), so the
+ * browser's smooth upscale is the blur. A CSS `blur()` gave every card its own
+ * compositor pass, redrawn each frame of a scroll; this is a plain image, drawn
+ * once.
  */
 export function DiaryGlow({ ref }: Readonly<{ ref: Ref<HTMLCanvasElement> }>) {
   return (

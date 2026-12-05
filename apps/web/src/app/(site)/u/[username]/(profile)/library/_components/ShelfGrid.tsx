@@ -25,9 +25,8 @@ export type ShelfGridProps = Readonly<{
 }>;
 
 /**
- * The shelf's tiles: next pages load two rows before the end. Each new
- * first page is a new list (`list`, which keys `ShelfBody`): the old tiles
- * go at once (no exits) and the new ones fade in. `moving` turns on
+ * Each new first page is a new list (`list`, which keys `ShelfBody`): the old
+ * tiles go at once (no exits) and the new ones fade in. `moving` turns on
  * `layout` only while something leaves: never 300 tiles measuring at rest.
  */
 export default function ShelfGrid({

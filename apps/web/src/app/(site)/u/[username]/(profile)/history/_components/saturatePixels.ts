@@ -1,9 +1,8 @@
 /**
- * CSS `saturate(amount)` on RGBA pixels, in place: the Filter Effects
- * matrix applied to the sRGB values as they are, as Chrome's canvas
- * `filter` does (its output matches to the unit, see the test). WebKit has
- * no canvas `filter`, so the glow does it here and looks the same in every
- * browser. Alpha is left alone; the clamped array rounds and clamps.
+ * CSS `saturate(amount)` on RGBA pixels, in place: the Filter Effects matrix
+ * applied to the sRGB values as they are, as Chrome's canvas `filter` does (its
+ * output matches to the unit, see the test). WebKit has no canvas `filter`, so
+ * the glow does it here and looks the same in every browser.
  */
 export default function saturatePixels(
   data: Uint8ClampedArray,

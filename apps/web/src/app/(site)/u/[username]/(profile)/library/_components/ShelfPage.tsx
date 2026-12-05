@@ -70,10 +70,8 @@ async function Body({ params, searchParams, shelf }: Props) {
 const SECTION = 'flex flex-col gap-6 max-md:gap-4';
 
 /**
- * A Library shelf: the header, then the toolbar and the grid,
- * which stream (the session's read) over the shelf's own placeholders.
- * `/library` (`shelf: null`) resolves the viewer's default shelf in the
- * stream; its shell shows yours (Watching) or someone else's (Favourites).
+ * `/library` (`shelf: null`) resolves the viewer's default shelf in the stream;
+ * its shell shows yours (Watching) or someone else's (Favourites).
  */
 export default function ShelfPage({ params, searchParams, shelf }: Props) {
   const label = shelf ? SHELVES[shelf].label : 'Library';

@@ -35,9 +35,8 @@ const BANNER_BOX = '-mb-4.5 max-md:-mb-3';
 const BANNER_GAP = 'mb-4.5 max-md:mb-3';
 
 /**
- * The calendar: one month at a time (from the URL), its grid, and the open
- * day: a popover on its cell from md up, a bottom sheet on a phone. Every
- * month comes with the page's one read, so ‹ › switch on the client.
+ * One month at a time (from the URL). Every month comes with the page's one
+ * read, so ‹ › switch on the client.
  */
 export default function CalendarView({
   data,

@@ -15,7 +15,6 @@ export default function LoadAbove({
   className,
   onLoad,
 }: Readonly<{
-  /** Dims the row while it loads */
   busy?: boolean;
   children: ReactNode;
   /** The space below it */

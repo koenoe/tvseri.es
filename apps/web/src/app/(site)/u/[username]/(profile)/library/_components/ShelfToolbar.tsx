@@ -41,7 +41,6 @@ import { CHIP, FIELD, PILL, PILL_ON, SELECT_PILL } from './toolbarStyles';
  */
 const FIND_FOLD = '-mt-3 md:hidden';
 
-/** Select's marker (`SELECT_PILL`) */
 const SELECT_MARK = { [SELECT_PILL]: '' };
 
 export type ToolbarProps = Readonly<{
@@ -64,8 +63,8 @@ const FIND_SLOT = `${SMALL_INPUT_SLOT} h-5`;
 const FIND_INPUT = `${SMALL_INPUT} [&::-webkit-search-cancel-button]:hidden`;
 
 /**
- * "Find in Watchlist": a title prefix (`useFindText` asks for it); Escape
- * clears it. The desktop row and the phone's row share one text.
+ * A title prefix (`useFindText` asks for it); Escape clears it. The desktop row
+ * and the phone's row share one text.
  */
 function FindField({
   className,
@@ -114,7 +113,6 @@ function FindField({
   );
 }
 
-/** A visitor's New to you / You both chip */
 function FilterChip({
   count,
   filter,
@@ -161,12 +159,6 @@ function FilterChip({
   );
 }
 
-/**
- * The shelf's toolbar: the sort pill, Find, and the
- * owner's Select ↔ Done or a visitor's New to you and You both. On a phone:
- * the pill, a Find button that folds the field open under the row, and
- * Select.
- */
 export default function ShelfToolbar({
   canSelect,
   filter,

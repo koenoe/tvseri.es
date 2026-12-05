@@ -82,7 +82,6 @@ function HoleGhost() {
   );
 }
 
-/** The ledger's placeholder: the show, a two-column chart and three holes */
 export function SeasonLedgerSkeleton() {
   // as wide as "Next series ›": a header row wraps by its items' full
   // width, so a longer bar would wrap where the real link doesn't

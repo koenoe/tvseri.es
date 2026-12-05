@@ -51,7 +51,6 @@ function useShown(change: Change | undefined, count: number): number {
   return change && base === count ? count + change.delta : count;
 }
 
-/** The followers of `userId` to show: the server's count plus the follows made here */
 export function useFollowersShown(userId: string, count: number): number {
   const change = useFollowChanges((state) => state.byUser.get(userId));
   return useShown(change, count);

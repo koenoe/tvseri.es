@@ -7,10 +7,8 @@ export function compatibilityLead(username: string, hasLevel: boolean): string {
     : `Not enough shared yet to match you with ${username}.`;
 }
 
-/** How many shows the proof names */
 export const PROOF_SHOWS = 3;
 
-/** The words around the linked names of the proof line */
 export type ProofParts = Readonly<{ before: string; after: string }>;
 
 export function proofParts(

@@ -17,24 +17,19 @@ import {
   yourRow,
 } from './split/splitCopy';
 
-/** The row's two blocks: the genre line, 12px, the comparison */
 const SPLIT_LINES_CLASS = 'flex min-w-0 flex-1 flex-col gap-3';
 
-/** The genre (body-sm semibold) with the chevron at the end */
 const GENRE_LINE_CLASS =
   'flex items-center justify-between gap-2.5 text-body-sm font-semibold';
 
 /**
- * The comparison's columns: the name (fixed), the bar, the count (at least
- * four digits wide, so both rows' bars end at the same place)
+ * The count at least four digits wide, so both rows' bars end at the same place
  */
 const SIDES_CLASS =
   'grid grid-cols-[5rem_minmax(0,1fr)_minmax(2.5rem,auto)] items-center gap-x-2.5 gap-y-2 text-meta';
 
-/** The bar's 4px track */
 const TRACK_CLASS = 'h-1 overflow-hidden rounded-full bg-white/10';
 
-/** One person's line: the name, a bar as long as their share, the count */
 function SplitSideLine({ side }: Readonly<{ side: SplitSide }>) {
   const fill = cn(
     'block h-full min-w-1 rounded-full',
@@ -126,7 +121,6 @@ export default async function TasteSplit({
   );
 }
 
-/** One person's line still to come: the name, the track, the count */
 function SideGhost() {
   return (
     <>
@@ -154,7 +148,6 @@ function SplitRowGhost() {
   );
 }
 
-/** Where your tastes split's placeholder: the lane with its two rows */
 export function TasteSplitSkeleton() {
   return (
     <LaneGhost count={false} title="Where your tastes split">

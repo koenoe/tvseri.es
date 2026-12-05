@@ -8,7 +8,6 @@ import cn from '@/lib/cn';
 import type { CalendarDayModel } from '../_lib/calendarModel';
 import { COUNT_BADGE, HELD, HELD_BADGE, MARK_FILL } from './calendarStyles';
 
-/** A day's posters: 46 × 69 in its cell (desktop only: a phone shows marks) */
 const STACK = 'absolute top-[30px] left-1/2 -ml-[23px] block h-[69px] w-[46px]';
 
 const POSTER =
@@ -41,7 +40,6 @@ const LEAD = cn(
   MOVE,
 );
 
-/** The lead casts the stack's shadow */
 const LEAD_POSTER = cn(POSTER, 'shadow-[0_8px_16px_-8px_rgb(0_0_0/0.9)]');
 
 /** The lead's mark on its corner, cut out of the poster by a ground-coloured edge */
@@ -69,11 +67,8 @@ const FADE = { outside: 'opacity-35', past: 'opacity-40' } as const;
 const PICTURES = 'absolute inset-0';
 
 /**
- * One poster per day: the lead show on top, up to two cards behind it (the
- * next shows; a blank for one without a poster), the lead's premiere
- * dot or finale ring, and ×N for every episode that day. A held episode's
- * card is grey (`HELD`), and a held lead carries the binge glyph. Decorative:
- * the cell's name says it all in words.
+ * A held episode's card is grey (`HELD`), and a held lead carries the binge
+ * glyph. Decorative: the cell's name says it all in words.
  */
 export default function PosterStack({
   day,

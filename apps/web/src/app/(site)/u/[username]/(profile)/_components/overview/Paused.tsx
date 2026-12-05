@@ -35,7 +35,6 @@ import {
 } from './paused/pausedLayout';
 
 const POSTER = cn('row-span-2 shrink-0', PAUSED_POSTER);
-/** The title's line box, a bar in it */
 const TITLE = cn(PAUSED_TITLE, 'flex');
 
 /**
@@ -88,7 +87,6 @@ function PausedRowGhost() {
   );
 }
 
-/** Paused's placeholder: the capped lane (three rows and Show all) */
 export function PausedSkeleton() {
   const link = <LinkGhost width="w-14" />;
   return (

@@ -88,7 +88,6 @@ const heldRow = (
   };
 };
 
-/** Coming up's tickets and held Later rows as this tab has them */
 export type LiveComingUp = Readonly<{
   tickets: ReadonlyArray<ComingUpItem>;
   held: ReadonlyArray<HeldLaterItem>;

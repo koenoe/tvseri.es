@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 
 import { FailedBlock } from '../blocks/BlockError';
 
-/** Which variant shows: the full one but on a phone's sub-pages, the compact one only there */
 const FULL_SHOWN = 'max-lg:profile-subpage:hidden';
 const COMPACT_SHOWN = 'hidden max-lg:profile-subpage:block';
 
@@ -36,11 +35,10 @@ function IdentityUnavailable({ compact, full }: Props, { retry }: ErrorInfo) {
 }
 
 /**
- * The identity's failure (the profile read threw, a timeout or a 5xx): the
- * failed card lies over the identity's own placeholder, in the variant that
- * shows, so the sidebar keeps its size and the rest of the page renders
- * instead of one slow read taking the whole page to "Something broke". A
- * 404 or 401 passes through (`catchError` leaves Next's own errors alone).
+ * The failed card lies over the identity's own placeholder, in the variant that
+ * shows, so the sidebar keeps its size and the rest of the page renders instead
+ * of one slow read taking the whole page to "Something broke". A 404 or 401
+ * passes through (`catchError` leaves Next's own errors alone).
  */
 const IdentityError = catchError(IdentityUnavailable);
 

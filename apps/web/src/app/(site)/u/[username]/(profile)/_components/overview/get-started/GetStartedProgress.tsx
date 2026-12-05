@@ -13,10 +13,7 @@ const PROGRESS_TEXT = cn(
 const PROGRESS_SEGMENTS = cn(PROGRESS_BAR, 'flex gap-1');
 const SEGMENTS = [1, 2, 3];
 
-/**
- * "1 of 3 done" and its three-part bar: the count cross-fades as a step
- * completes (it keeps its width, tabular), the segments take their colour
- */
+/** The count cross-fades as a step completes (it keeps its width, tabular) */
 export default function GetStartedProgress({
   done,
 }: Readonly<{ done: number }>) {

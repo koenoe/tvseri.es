@@ -35,11 +35,10 @@ const UNDO = cn(
 const ANSWER_CELL = 'flex items-center justify-end';
 
 /**
- * One missing episode: code, "Aired Feb 2005", Watched and Skipped. Once
- * chosen the row settles and says which, with Undo: its surface fades (the
- * fill gives way to a hairline), so every line keeps white/60 or more, and
- * the answer cross-fades with the buttons (`CrossFade`, focus moving from
- * the button pressed to Undo and back).
+ * Once chosen the row settles and says which, with Undo: its surface fades (the
+ * fill gives way to a hairline), so every line keeps white/60 or more, and the
+ * answer cross-fades with the buttons (`CrossFade`, focus moving from the
+ * button pressed to Undo and back).
  */
 export default function LedgerRow({
   episode,

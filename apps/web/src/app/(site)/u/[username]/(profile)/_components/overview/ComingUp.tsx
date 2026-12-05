@@ -12,12 +12,10 @@ import ComingUpRows from './coming-up/ComingUpRows';
 import { nothingAhead } from './coming-up/tickets';
 
 /**
- * Coming up: the four nearest of its rows, near to far, and "Calendar ›" to
- * the rest. The tickets of the next 30 days come first (premieres pink,
- * finales cyan, how it airs and where), then Later: the finished shows
- * that return after them and the seasons waited for whose binge day is
- * past them or not dated; "Show all N" opens the lot. The renewed shows
- * with no date live on the calendar. Nothing ahead at all: one calm line
+ * The four nearest of its rows, near to far. The tickets of the next 30 days
+ * come first, then Later: the finished shows that return after them and the
+ * seasons waited for whose binge day is past them or not dated. The renewed
+ * shows with no date live on the calendar. Nothing ahead at all: one calm line
  * and no link (the calendar would be empty too). Owner only.
  */
 export default async function ComingUp({
@@ -72,10 +70,7 @@ const TICKET_GHOSTS = Array.from({ length: LANE_CAPS.comingUp }, (_, index) => {
   return <TicketGhost key={index} onWatchlist={onWatchlist} />;
 });
 
-/**
- * Coming up's placeholder: a busy month, as every lane's is (four tickets
- * and Show all), and the Calendar link
- */
+/** A busy month, as every lane's placeholder is. */
 export function ComingUpSkeleton() {
   const link = <LinkGhost width="w-20" />;
   return (

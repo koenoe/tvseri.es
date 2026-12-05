@@ -50,13 +50,9 @@ function returnFocus(bar: HTMLElement | null, toolbar: HTMLElement | null) {
 }
 
 /**
- * Select mode's bar, at the foot of the screen aligned
- * to the main column: "4 series selected", the shelf's one action and
- * Cancel; before a pick, how selecting works (the two cross-fade). The
- * phone's bar has the count and the action's short name. It reads the
- * count from the grid's selection itself, so a pick doesn't re-render the
- * grid; a screen reader hears it from `SelectionStatus`. The parent
- * mounts it in an `AnimatePresence`, so it can leave; focus held in it
+ * It reads the count from the grid's selection itself, so a pick doesn't
+ * re-render the grid; a screen reader hears it from `SelectionStatus`. The
+ * parent mounts it in an `AnimatePresence`, so it can leave; focus held in it
  * goes back to Select.
  */
 export default function ActionBar({
@@ -162,11 +158,11 @@ function SelectedCount({ count }: Readonly<{ count: number }>) {
 }
 
 /**
- * "4 series selected" for a screen reader: one region, mounted with the
- * shelf before the first pick (a phone's long-press starts select mode
- * with a pick) and outside the bar, whose hint and count swap and which a
- * phone hides before a pick. Empty while nothing is picked. Its own read
- * of the selection, so a pick doesn't re-render the grid.
+ * For a screen reader: one region, mounted with the shelf before the first pick
+ * (a phone's long-press starts select mode with a pick) and outside the bar,
+ * whose hint and count swap and which a phone hides before a pick. Empty while
+ * nothing is picked. Its own read of the selection, so a pick doesn't re-render
+ * the grid.
  */
 export function SelectionStatus({
   selection,

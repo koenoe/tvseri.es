@@ -25,7 +25,6 @@ const PILL_GHOST = flat(PILL);
 const SEARCH_GHOST = flat(cn(PILL, 'px-2.5 md:hidden'));
 const FIELD_GHOST = flat(cn(FIELD, 'max-md:hidden'));
 
-/** A visitor's filter chip: a flat pill as wide as the chip with a short count */
 function ChipGhost({ fresh }: Readonly<{ fresh: boolean }>) {
   return (
     <span className={CHIP_GHOST}>
@@ -37,9 +36,8 @@ function ChipGhost({ fresh }: Readonly<{ fresh: boolean }>) {
 }
 
 /**
- * The toolbar before the page streams (no real-looking
- * controls in a skeleton): each control as a flat pill in its own box, sized
- * by its default label, unseen
+ * No real-looking controls in a skeleton: each control as a flat pill in its
+ * own box, sized by its default label, unseen
  */
 function ToolbarGhost({
   owner,

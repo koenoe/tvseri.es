@@ -31,12 +31,10 @@ type Props = Readonly<{
 }>;
 
 /**
- * Get started: three steps that make the page run itself.
- * Services save as Settings saves them (`useSelectedServices`: the chips
- * settle on what the server has, a failed save says so), Already seen marks the
- * whole show through the marking core, history is two links. With the
- * third step done here the card folds away (`GetStartedFold`; Home's rule,
- * `isGetStartedDone`).
+ * Services save as Settings saves them (`useSelectedServices`: the chips settle
+ * on what the server has, a failed save says so), Already seen marks the whole
+ * show through the marking core. With the third step done here the card folds
+ * away (`GetStartedFold`; Home's rule, `isGetStartedDone`).
  */
 export default function GetStartedCard(props: Props) {
   const { selected, toggle } = useSelectedServices(props.selected, {

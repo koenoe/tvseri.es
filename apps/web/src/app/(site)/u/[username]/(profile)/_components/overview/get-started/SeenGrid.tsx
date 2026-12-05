@@ -23,12 +23,11 @@ const SEEN_DISC =
   'flex size-7 items-center justify-center rounded-full bg-white text-ink';
 
 /**
- * Already seen: popular posters to mark as seen. One way only: a tap marks
- * the show seen through the core's `markSeen` (every aired episode, "I don't
- * remember", as "Finished it all": out of this year's stats and history),
- * and never unmarks anything. Shows in your lists are never offered, a
- * finished one (`isFinished`) can't be tapped, and one with any history is
- * left alone. The core's toast carries the Undo.
+ * One way only: a tap marks the show seen through the core's `markSeen` (every
+ * aired episode, "I don't remember", as "Finished it all": out of this year's
+ * stats and history), and never unmarks anything. Shows in your lists are never
+ * offered, a finished one (`isFinished`) can't be tapped, and one with any
+ * history is left alone. The core's toast carries the Undo.
  */
 export default function SeenGrid({
   onSeen,
@@ -112,7 +111,6 @@ export function SeenTile({
           />
         ) : null}
       </span>
-      {/* the corner's eye goes, the check arrives in the middle */}
       <MarkSwap
         className={isSeen ? SEEN_MARK : EYE_MARK}
         swapKey={isSeen ? 'seen' : 'eye'}

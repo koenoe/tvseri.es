@@ -16,7 +16,6 @@ export function generateMetadata({ params }: Props): Promise<Metadata> {
   return profileMetadata(params, (username) => `@${username}`);
 }
 
-/** The profile overview: yours or someone else's */
 export default function ProfilePage({ params }: Props) {
   return (
     <Hole bare fallback={<OverviewSkeleton />} title="Overview">

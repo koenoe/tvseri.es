@@ -28,17 +28,12 @@ export type PopularPick = Readonly<{
 
 const PICK_LINK = `flex flex-col ${CAPTION_STACK_GAP} rounded-10`;
 
-/** Dimmed until the pointer or focus reaches the tile */
 const PICK_LINK_DIMMED = `${PICK_LINK} opacity-60 transition-opacity duration-160 group-hover/fp:opacity-100 focus-visible:opacity-100`;
 
 const PICK_CELL = `${GRID_CELL} group/fp relative`;
 
 const SEEN_CELL = `${GRID_CELL} [&>button]:w-full`;
 
-/**
- * A suggested show in the shelf's grid: the poster and its title as one
- * link, the pick's action over the poster's corner
- */
 function PickTile({
   action,
   dimmed = false,
@@ -65,7 +60,6 @@ function PickTile({
   );
 }
 
-/** An emptied Watchlist's "Popular this week": posters with + */
 export function PopularPicks({
   picks,
 }: Readonly<{ picks: ReadonlyArray<PopularPick> }>) {
@@ -108,7 +102,6 @@ export function SeenPicks({
   );
 }
 
-/** The heart on a suggested favourite: adds it; a check once it is in */
 function AddFavourite({ id, title }: Readonly<{ id: number; title: string }>) {
   const { isOn, toggle } = useListToggle(id, 'favorites');
   const label = isOn
@@ -129,10 +122,6 @@ function AddFavourite({ id, title }: Readonly<{ id: number; title: string }>) {
   );
 }
 
-/**
- * An empty Favourites: shows you finished, each dimmed until the pointer
- * or focus reaches it, with a heart that adds it.
- */
 export function FavouritePicks({
   picks,
 }: Readonly<{ picks: ReadonlyArray<PopularPick> }>) {

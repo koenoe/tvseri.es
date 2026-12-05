@@ -17,11 +17,6 @@ import {
 } from './almostDoneCopy';
 import { ALMOST_DONE_POSTER_FRAME, ALMOST_DONE_ROW } from './almostDoneLayout';
 
-/**
- * One season near its end, on the shared lane row: poster and title open
- * the show, "1 to go", the segments, the code and the time to finish, the
- * profile's toggling eye.
- */
 export default function AlmostDoneRow({
   item,
 }: Readonly<{ item: AlmostDoneItem }>) {

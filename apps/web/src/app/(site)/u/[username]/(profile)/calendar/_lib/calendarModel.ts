@@ -41,14 +41,12 @@ export type CalendarDayModel = Readonly<{
   tickets: ReadonlyArray<DayTicket>;
   /** The poster on top of the cell's stack */
   lead: CalendarShow;
-  /** The lead's ticket is held (grey) */
   leadHeld: boolean;
   /**
    * Up to two cards behind it, only for other shows: their posters (null: a
    * show without one). One show's several episodes are ×N alone.
    */
   behind: ReadonlyArray<string | null>;
-  /** Which of `behind` are held (grey) */
   behindHeld: ReadonlyArray<boolean>;
   /** Every episode that day, across its shows: the cell's ×N */
   episodes: number;
@@ -177,7 +175,6 @@ export function nearDated(
 export const monthSummary = (data: CalendarData, month: string) =>
   data.months.find((entry) => entry.month === month)?.summary ?? '';
 
-/** Whether anything is dated in this month or after it */
 export const datedFrom = (calendar: CalendarModel, month: string) =>
   calendar.dated.some((iso) => monthOf(iso) >= month);
 

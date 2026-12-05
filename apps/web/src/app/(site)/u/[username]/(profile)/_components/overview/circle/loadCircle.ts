@@ -4,7 +4,6 @@ import type { CirclePick, TvSeries } from '@tvseri.es/schemas';
 
 import { loadSeriesOrNull } from '@/lib/series/loaders';
 
-/** A pick with the show's own facts (backdrop, title treatment, years) */
 export type LoadedPick = Readonly<{ pick: CirclePick; series: TvSeries }>;
 
 /** The picks whose show could be read, in order */

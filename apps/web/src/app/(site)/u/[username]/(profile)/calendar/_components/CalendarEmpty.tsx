@@ -13,8 +13,8 @@ const LINK = cn(
 );
 
 /**
- * Nothing dated and nothing waiting for a date: a heading, one sentence and
- * the way to the library. A visitor's names the owner, never "you".
+ * Nothing dated and nothing waiting for a date. A visitor's names the owner,
+ * never "you".
  */
 export default function CalendarEmpty({
   owner,

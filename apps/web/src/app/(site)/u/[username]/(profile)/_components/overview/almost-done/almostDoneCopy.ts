@@ -37,7 +37,6 @@ export function seasonSegments(
   return { segments, total, watched };
 }
 
-/** "1 to go" */
 export const toGoLabel = (toGo: number) => `${toGo} to go`;
 
 /** The words after the time in "52m to finish the season" */
@@ -49,12 +48,10 @@ export function finishLabel(minutes: number | null): string | null {
   return time ? `${time} ${FINISH_WORDS}` : null;
 }
 
-/** "5 of 6 episodes watched": the progress's label */
 export function progressLabel(watched: number, total: number): string {
   return `${watched} of ${total} episodes watched`;
 }
 
-/** "4 episodes to go" */
 export function closestLabel(toGo: number): string {
   return `${plural(toGo, 'episode')} to go`;
 }

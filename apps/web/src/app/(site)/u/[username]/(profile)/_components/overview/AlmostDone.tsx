@@ -23,11 +23,10 @@ import {
 } from './almost-done/almostDoneLayout';
 
 /**
- * Almost done: seasons one or two episodes from their end, with the
- * time it takes and one tap on the eye. Empty names the closest show once
- * there is one, and describes itself on day 0. The lane follows the
- * viewer's marks (`AlmostDoneLane`): a row moves on to the next episode,
- * a finished season folds out, and the empty state rises in after the
+ * Almost done: seasons one or two episodes from their end. Empty names the
+ * closest show once there is one, and describes itself on day 0. The lane
+ * follows the viewer's marks (`AlmostDoneLane`): a row moves on to the next
+ * episode, a finished season folds out, and the empty state rises in after the
  * last, so the server draws it either way.
  */
 export default async function AlmostDone({
@@ -64,7 +63,6 @@ export default async function AlmostDone({
   return <AlmostDoneLane empty={empty} link={link} rows={rows} />;
 }
 
-/** A row's ghosts: the poster, the title and "1 to go", the time, the eye */
 const ROW_POSTER = <Ghost className={ALMOST_DONE_POSTER} />;
 const ROW_TITLE = (
   <>
@@ -89,7 +87,6 @@ function AlmostDoneRowGhost() {
   );
 }
 
-/** Almost done's placeholder: the capped lane (two rows and Show all) */
 export function AlmostDoneSkeleton() {
   const link = <LinkGhost width="w-28" />;
   return (

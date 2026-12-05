@@ -52,7 +52,10 @@ async function VisitorLine({
   return profile ? visitorDescription(shelf, profile.user.username) : null;
 }
 
-/** The shelf's header: the title and the owner's line are static; the count and a visitor's line (it names them) stream */
+/**
+ * The title and the owner's line are static; the count and a visitor's line (it
+ * names them) stream
+ */
 export default function ShelfHeader({
   ownerLine,
   params,

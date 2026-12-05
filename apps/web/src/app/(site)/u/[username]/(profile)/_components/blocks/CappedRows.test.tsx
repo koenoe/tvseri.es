@@ -162,7 +162,6 @@ describe('CappedRows', () => {
     const { rerender } = render(lane(TITLES), { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Show all 5' }));
     rerender(lane(TITLES.slice(1)));
-    // Show fewer
     fireEvent.click(screen.getByRole('button', { expanded: true }));
     // the fold shuts with Three in it: Three doesn't move up meanwhile
     expect(screen.getAllByRole('link', { name: 'Three' })).toHaveLength(1);

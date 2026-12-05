@@ -17,7 +17,6 @@ type Props = Readonly<{
   /** Empty: the dot as a ring */
   hollow?: boolean;
   id: string;
-  /** "All in progress ›": a `HeadLink` (or any node) at the end of the header */
   link?: ReactNode;
   title: string;
 }>;
@@ -35,15 +34,8 @@ export const LANE_LINK_CLASS = 'ml-auto flex min-w-0';
  */
 export const LANE_BODY = 'flex flex-col gap-2.5';
 
-/** A lane's row panel: poster, lines, a control */
 export const LANE_ROW = 'flex items-center gap-4 rounded-12 bg-white/4 p-3.5';
 
-/**
- * One block of the two lanes under Up next: the shared lane panel
- * (`PROFILE_LANE`) with the profile's dot, its count grouped ("1,234",
- * rolling as marks move it: `RollingCount`) and
- * the header link or action at the row's end.
- */
 export default function Lane({
   children,
   className,

@@ -13,7 +13,6 @@ const NUMBER =
 
 const PULSE_RING = `${TODAY_RING} motion-reduce:hidden`;
 
-/** Today's ring grows to 1.12 and fades once, after the first paint */
 const PULSE_FROM = { opacity: 0.9, scale: 1 } as const;
 const PULSE_TO = { opacity: 0, scale: 1.12 } as const;
 // Motion's gentle ease-out: on `EASE_OUT` the ring would be gone in its
@@ -21,10 +20,9 @@ const PULSE_TO = { opacity: 0, scale: 1.12 } as const;
 const PULSE_TIMING = { delay: 0.45, duration: 1.1, ease: 'easeOut' } as const;
 
 /**
- * A day on desktop: its number, today's first-paint pulse and Today's
- * flash, and the day's poster stack. Past days and the outside rows keep
- * their posters, faded. The wrapper passes the tile's corners on to the
- * rings: display: contents still takes part in inheritance.
+ * Past days and the outside rows keep their posters, faded. The wrapper passes
+ * the tile's corners on to the rings: display: contents still takes part in
+ * inheritance.
  */
 export default function CellPosters({
   day,

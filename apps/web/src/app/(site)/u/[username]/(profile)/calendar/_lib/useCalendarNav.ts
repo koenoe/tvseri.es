@@ -8,10 +8,8 @@ import { type CalendarModel, coversMonth, pickDay } from './calendarModel';
 import { useCalendarUrl, writeCalendarUrl } from './calendarUrl';
 
 /**
- * Where the calendar is: the month and the open day (from the URL), which
- * way the grid last slid, Today's flashes, the grid's Tab stop, and the
- * moves between them. Focus follows the keys, Today and a closed popover
- * into the day's cell once it is drawn: `claimFocus` is the Tab stop's ref.
+ * Focus follows the keys, Today and a closed popover into the day's cell once
+ * it is drawn: `claimFocus` is the Tab stop's ref.
  */
 export function useCalendarNav(calendar: CalendarModel, path: string) {
   const { today } = calendar;

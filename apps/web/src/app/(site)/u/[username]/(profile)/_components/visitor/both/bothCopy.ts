@@ -55,7 +55,6 @@ export function factsLine(
   };
 }
 
-/** The relation line: what the two of you have done with the show */
 export function relationLine(show: SharedShow): string {
   switch (show.relation) {
     case 'both-favourite':

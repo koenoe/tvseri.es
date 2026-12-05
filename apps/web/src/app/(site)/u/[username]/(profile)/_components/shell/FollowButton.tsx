@@ -27,9 +27,8 @@ type Props = Readonly<{
   followLabel?: string;
   initialFollowing: boolean;
   /**
-   * `sidebar`: Edit profile's slot (full width, 42px); `compact`: the phone
-   * sub-pages' identity, Edit's 32px pill; `circle`: a Circle row's (the
-   * compact 32px pill on the phone)
+   * `sidebar`: Edit profile's slot; `compact`: the phone sub-pages' identity;
+   * `circle`: a Circle row's
    */
   size?: keyof typeof SIZE;
   userId: string;
@@ -47,15 +46,13 @@ const CIRCLE = {
 } as const;
 
 /**
- * Follow / Following in Edit profile's slot: same size and corners; not
- * following is the white primary button, following the outline. Flips in
- * the same frame (`useOptimistic`), keeps the answer the API confirmed
- * (Circle rows past the first page are client-loaded, so no server render
- * would update them), and rolls back with a dark toast when the API says
- * no. The followers line counts a confirmed follow at once
- * (`recordFollow`): the API's counter follows from its stream a moment
- * later, after the action's refresh. A confirmed change forgets Your
- * circle's hint (`circleHint`), so the next show page fetches the new one.
+ * Flips in the same frame (`useOptimistic`), keeps the answer the API confirmed
+ * (Circle rows past the first page are client-loaded, so no server render would
+ * update them), and rolls back with a dark toast when the API says no. The
+ * followers line counts a confirmed follow at once (`recordFollow`): the API's
+ * counter follows from its stream a moment later, after the action's refresh. A
+ * confirmed change forgets Your circle's hint (`circleHint`), so the next show
+ * page fetches the new one.
  */
 export default function FollowButton({
   followLabel = 'Follow',

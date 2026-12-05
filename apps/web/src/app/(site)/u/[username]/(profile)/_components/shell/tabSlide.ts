@@ -2,7 +2,6 @@ import { boxAt, type GlideBox } from '@/components/motion/glide';
 
 import { iconSlide } from './tabs';
 
-/** An icon's slide under way: its animation and the boxes it runs between */
 type Slide = Readonly<{ animation: Animation; from: GlideBox; to: GlideBox }>;
 const sliding = new WeakMap<Element, Slide>();
 
@@ -45,11 +44,8 @@ export function iconBoxes(row: HTMLElement): ReadonlyMap<Element, GlideBox> {
 }
 
 /**
- * The phone tabs' icons move with the fill's glide (its `timing`) when the
- * row reflows: each from where it was (`before`, or mid-slide where it is
- * drawn) to its new place, by transform only. Every start is read before
- * any slide is cancelled, and every end after, so the row lays out once.
- * On desktop nothing moves: the pills keep their places.
+ * Every start is read before any slide is cancelled, and every end after, so
+ * the row lays out once. On desktop nothing moves: the pills keep their places.
  */
 export function slideIcons(
   row: HTMLElement,

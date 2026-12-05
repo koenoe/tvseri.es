@@ -45,7 +45,6 @@ const year = (open: boolean, animate: boolean) => (
   </MotionProvider>
 );
 
-/** The fold the months sit in (the box around their list) */
 const fold = () =>
   screen.getByRole('link', { name: /^January 2024/ }).closest('ul')
     ?.parentElement as HTMLElement;

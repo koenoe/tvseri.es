@@ -33,10 +33,8 @@ function Suggestions({
 }
 
 /**
- * An empty shelf: one calm line, and its own first step where one fits:
- * an emptied Watchlist gets Popular this week with +, Watching the Up next
- * pick, Favourites a few finished shows with a heart, Finished the Seen
- * grid. Someone else's shelf only says it is empty: it's their page.
+ * An empty shelf: one calm line, and its own first step where one fits. Someone
+ * else's shelf only says it is empty: it's their page.
  */
 export default async function ShelfEmpty({
   profile,

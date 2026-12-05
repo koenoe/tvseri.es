@@ -8,10 +8,6 @@ import cn from '@/lib/cn';
 
 const CLASSES = cn(HEAD_LINK, 'shrink-0');
 
-/**
- * The link at the end of a block header: "All in progress ›" in a lane,
- * "42 ›" / "Stats ›" by a section rule. Both draw the chevron at 13px.
- */
 export default function HeadLink({
   children,
   href,

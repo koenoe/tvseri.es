@@ -21,13 +21,10 @@ import {
   loadFinished,
 } from './favourites/loadFavourites';
 
-/** The heart as a plain line icon, for the calm line */
 const heartOutline: Glyph = { outline: heartGlyph.outline };
 
 /**
- * Favourites: the shows you love as an accordion of backdrops, one
- * open with its facts and your history, the rest quiet slices. On someone
- * else's page it shows three facts and one pill about you instead.
+ * On someone else's page it shows three facts and one pill about you instead.
  */
 export default async function Favourites({
   profile,
@@ -117,10 +114,7 @@ function Frame({
   );
 }
 
-/**
- * Favourites while it streams: the real title, the count as a bar, the
- * accordion's five slices (like `loadFavourites`).
- */
+/** The accordion's five slices (like `loadFavourites`). */
 export function FavouritesSkeleton() {
   const link = <LinkGhost alone width="w-8" />;
   return (

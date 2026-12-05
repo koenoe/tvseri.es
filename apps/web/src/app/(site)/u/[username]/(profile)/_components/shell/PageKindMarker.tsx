@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef } from 'react';
 
 type Props = Readonly<{
-  /** The overview, or a sub-page (History, Library, Circle) */
   kind: 'overview' | 'subpage';
 }>;
 

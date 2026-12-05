@@ -30,10 +30,6 @@ type Props = Readonly<{
   title: string;
 }>;
 
-/**
- * The profile's two failed looks: the card, and the one line of a small
- * block.
- */
 const LOOKS: Readonly<
   Record<
     'card' | 'line',
@@ -72,9 +68,8 @@ const LOOKS: Readonly<
 };
 
 /**
- * The failed card over a block's placeholder, with Try again. `className`
- * is the card's own box (a block drawn in two variants shows one card per
- * variant, each hidden with its variant).
+ * `className` is the card's own box (a block drawn in two variants shows one
+ * card per variant, each hidden with its variant).
  */
 export function FailedBlock({
   className,
@@ -113,10 +108,10 @@ function BlockErrorFallback(props: Props, { retry }: ErrorInfo) {
 }
 
 /**
- * A profile block's failure (the read threw): the card lies over the block's
- * own placeholder, so a failed block takes exactly the space it held while
- * loading and never spills out of a lane or the sidebar. Try again refetches
- * the page's stream; a profile is never cached, so the next visit retries too.
+ * The card lies over the block's own placeholder, so a failed block takes
+ * exactly the space it held while loading and never spills out of a lane or the
+ * sidebar. Try again refetches the page's stream; a profile is never cached, so
+ * the next visit retries too.
  */
 const BlockError = catchError(BlockErrorFallback);
 

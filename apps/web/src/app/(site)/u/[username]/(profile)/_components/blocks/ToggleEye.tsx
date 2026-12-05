@@ -9,11 +9,9 @@ import { useEpisodeToggle } from '@/lib/marking/toggles';
 import useIntentSeed from '@/lib/marking/useIntentSeed';
 
 /**
- * The 32px eye on a profile lane row: toggles the episode through the
- * marking core (optimistic, toast with Undo); outline until watched, filled
- * after, with the burst when it turns on. The show is seeded on intent
- * (pointer, focus or touch: `useIntentSeed`), and a press before the seed
- * lands draws pressed at once.
+ * Toggles the episode through the marking core (optimistic, toast with Undo).
+ * The show is seeded on intent (pointer, focus or touch: `useIntentSeed`), and
+ * a press before the seed lands draws pressed at once.
  */
 export default function ToggleEye({
   code,

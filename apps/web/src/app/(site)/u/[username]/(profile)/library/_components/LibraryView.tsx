@@ -29,12 +29,11 @@ import { TileContext } from './tileContext';
 const getId = (tile: TileView) => tile.id;
 
 /**
- * A shelf's toolbar, grid and Select, on
- * its first page from the server. Sort, find, letter and filter live in the
- * URL: a change replaces it in a transition, the old grid dims (60%,
- * `aria-busy`) until the server's new first page lands, which reseeds the
- * list. Next pages load two rows before the end; after an A–Z jump the
- * row above loads the shows before with the reader's place held.
+ * Sort, find, letter and filter live in the URL: a change replaces it in a
+ * transition, the old grid dims (60%, `aria-busy`) until the server's new first
+ * page lands, which reseeds the list. Next pages load two rows before the end;
+ * after an A–Z jump the row above loads the shows before with the reader's
+ * place held.
  */
 export default function LibraryView({
   first,

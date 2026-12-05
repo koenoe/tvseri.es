@@ -32,7 +32,6 @@ import { useLibrarySelect } from '@/lib/marking/hooks';
 import { useWatchlistAdd } from '../../_components/blocks/WatchlistAdd';
 import { RELATION_LABEL, type Relation, relationOf } from '../../_lib/relation';
 
-/** Watching: the progress line on the poster, over a shade */
 export function ProgressLine({
   aired,
   watched,
@@ -50,7 +49,6 @@ export function ProgressLine({
   );
 }
 
-/** The owner's favourite: the heart on the poster */
 export function HeartBadge() {
   return (
     <span
@@ -68,7 +66,6 @@ const CHECK_FROM = { opacity: 0, scale: 0.95 } as const;
 const CHECK_SHOWN = { opacity: 1, scale: 1 } as const;
 const CHECK_IN = { duration: 0.16, ease: EASE_OUT } as const;
 
-/** Select mode's circle: ringed, white with a check when picked */
 export function CheckCircle({ picked }: Readonly<{ picked: boolean }>) {
   const circleClass = cn(
     'absolute top-2 left-2 z-3 flex size-[26px] items-center justify-center rounded-full',
@@ -137,11 +134,7 @@ export function AddToMine({
   );
 }
 
-/**
- * A visitor's tile: one relation pill at the poster's
- * foot, and + on a show new to them. Drawn once the viewer's
- * library is known.
- */
+/** A visitor's tile. Drawn once the viewer's library is known. */
 export function VisitorOverlay({
   favourite,
   id,

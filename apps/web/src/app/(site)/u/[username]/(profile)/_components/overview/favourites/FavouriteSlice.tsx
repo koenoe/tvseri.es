@@ -8,11 +8,7 @@ import { favouriteFacts } from './favouriteFacts';
 import type { Tile } from './loadFavourites';
 import RelationPill from './RelationPill';
 
-/**
- * One favourite: backdrop, the title treatment and facts while
- * open, its name on a closed row below xl, the show's ⋯. A visitor gets the
- * relation pill top left and no history fact.
- */
+/** A visitor gets the relation pill top left and no history fact. */
 export function favouriteSlice({
   eager,
   now,

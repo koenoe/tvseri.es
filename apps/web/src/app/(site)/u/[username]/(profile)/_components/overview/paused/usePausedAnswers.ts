@@ -19,17 +19,14 @@ const without = (
 };
 
 /**
- * The lane's answers: a Snooze leaves without waiting for the API (its row
- * folds out) and goes through the marking core's `snooze`, whose toast says
- * when the series is back and offers Undo, which brings the row back at once (the refresh waits for the write, and a
- * refused write sends the row away again); a
- * refusal brings it back with the core's error toast. Once the API took it,
- * the page refreshes, as every "watch this now" lane leaves a snoozed
- * series out (`isSnoozed`). Stop all is
- * the Library's bulk stop (one server action, the toast with one Undo; at
- * most `BULK_LIBRARY_MAX` shows a press, the rest stay for the next): every
- * lane drops the shows at once (the store's `stopped`), and the page
- * refreshes so the next load agrees.
+ * A Snooze leaves without waiting for the API (its row folds out) and goes
+ * through the marking core's `snooze`; a refusal brings it back with the core's
+ * error toast. Once the API took it, the page refreshes, as every "watch this
+ * now" lane leaves a snoozed series out (`isSnoozed`). Stop all is the
+ * Library's bulk stop (one server action, the toast with one Undo; at most
+ * `BULK_LIBRARY_MAX` shows a press, the rest stay for the next): every lane
+ * drops the shows at once (the store's `stopped`), and the page refreshes so
+ * the next load agrees.
  */
 export default function usePausedAnswers() {
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());

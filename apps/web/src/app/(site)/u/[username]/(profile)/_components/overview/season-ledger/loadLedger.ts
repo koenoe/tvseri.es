@@ -22,7 +22,6 @@ export type LedgerEpisodeView = Readonly<{
   title: string;
 }>;
 
-/** One show with holes, ready for the lane: what the chart and the rows draw */
 export type LedgerView = Readonly<{
   episodes: ReadonlyArray<LedgerEpisodeView>;
   posterImage: string;

@@ -31,7 +31,6 @@ export type LeaveReason =
 /** `marked`: a mark made on this page made the show leave (N finished it) */
 export type LeaveHow = Readonly<{ marked?: boolean }>;
 
-/** How each way of leaving moves the shelf counts */
 const COUNT_CHANGE: Readonly<
   Record<LeaveReason, Partial<Record<LibraryShelf, number>>>
 > = {

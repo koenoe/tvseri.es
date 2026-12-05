@@ -6,12 +6,9 @@ import cn from '@/lib/cn';
 type Letter = (typeof LIBRARY_LETTERS)[number];
 
 /**
- * Plex's letter rail, right of the grid on an A–Z sort:
- * a live letter links to `?sort=az&from=<letter>`, one with no show is
- * dimmed and not a link, the letter jumped to is white. `#` (digits and
- * non-Latin titles) leads when the shelf has any. The letters stand 24px
- * apart, each 24px tall and 8px wider each side to the pointer (WCAG
- * 2.5.8), the white pill still 16px.
+ * Plex's letter rail. `#` (digits and non-Latin titles) leads when the shelf
+ * has any. The letters stand 24px apart, each 24px tall and 8px wider each side
+ * to the pointer (WCAG 2.5.8), the white pill still 16px.
  */
 export default function AzRail({
   active,

@@ -42,9 +42,8 @@ const JUMP_SCROLL = cn(
 );
 
 /**
- * History's sidebar under the identity: a rule, then Jump to.
- * A slot layout, so a `?month=` change never remounts it. With the sidebar
- * only (`lg`): below it the month header's Jump opens the same list.
+ * A slot layout, so a `?month=` change never remounts it. With the sidebar only
+ * (`lg`): below it the month header's Jump opens the same list.
  */
 export default function HistoryAside({
   children,

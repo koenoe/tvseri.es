@@ -38,11 +38,9 @@ const CARD = cn(
 const IN_VIEW = 0.6;
 
 /**
- * From your circle's picks as a row: one card in view, the next peeking and
- * dimmed. Each card arrives rendered by the server; this island only follows
- * which one is in view (an IntersectionObserver on the rail, no scroll
- * handler) and scrolls a dimmed card in when it takes focus. The header's
- * arrows (`RowArrows`) page it by a card, touch swipes it.
+ * Each card arrives rendered by the server; this island only follows which one
+ * is in view (an IntersectionObserver on the rail, no scroll handler) and
+ * scrolls a dimmed card in when it takes focus.
  */
 export default function PickStage({
   picks,

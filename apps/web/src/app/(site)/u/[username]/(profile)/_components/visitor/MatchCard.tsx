@@ -23,14 +23,9 @@ const MATCH_CARD =
 const LEAD =
   'm-0 min-h-[calc(1lh+0.25rem+var(--text-title-2--line-height))] text-body-sm text-white/80';
 
-/** The level meter and the shared count, under the level word */
 const METER_ROW = 'flex h-5 items-center gap-3.5';
 
-/**
- * The match card: the level word in its colour, the level meter with the
- * shared count, the proof you can point at, then New to you from them. No
- * level under five shared shows: a plain line and an unlit meter.
- */
+/** No level under five shared shows: a plain line and an unlit meter. */
 export default async function MatchCard({
   profile,
 }: Readonly<{ profile: Profile }>) {
@@ -93,16 +88,10 @@ export default async function MatchCard({
   );
 }
 
-/** The three picks new to you */
 const PICKS = [0, 1, 2];
 
 const GHOST_CARD = cn(MATCH_CARD, PULSE);
 
-/**
- * The match card while it streams: the card's flat panel, the level line,
- * the meter and the count, the proof line, the rule and the three picks new
- * to you (posters only), as ghosts.
- */
 export function MatchCardSkeleton() {
   return (
     <div aria-hidden="true" className={GHOST_CARD}>

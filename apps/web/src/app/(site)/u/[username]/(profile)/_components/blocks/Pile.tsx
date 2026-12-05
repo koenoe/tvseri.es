@@ -16,7 +16,6 @@ const OFFSET = 12;
 const VISIBLE = 3;
 const TRANSITION = { duration: 0.25, ease: [0.4, 0, 0.2, 1] } as const;
 
-/** The count chip */
 const CHIP =
   'absolute top-2 left-2 z-20 flex h-6 items-center gap-[5px] rounded-full bg-[rgb(15_20_20/0.6)] px-2 text-caption font-medium tabular-nums text-white backdrop-blur-[12px]';
 const COUNT_BADGE = `pointer-events-none ${CHIP}`;
@@ -24,9 +23,8 @@ const COUNT_BADGE = `pointer-events-none ${CHIP}`;
 export type PileCardData = Readonly<{ key: string; node: ReactNode }>;
 
 /**
- * Where the cards behind peek out: `above` for posters (Recently
- * watched), `below` for rows (History). Literal class names, so Tailwind
- * sees them.
+ * `above` for posters (Recently watched), `below` for rows (History). Literal
+ * class names, so Tailwind sees them.
  */
 const PEEK = {
   above: { origin: 'origin-top', pad: '', sign: -1 },
@@ -38,14 +36,11 @@ const PEEK = {
 } as const;
 
 /**
- * Episodes of one show watched in a row as a pile that spreads (Recently
- * watched and History): closed, one toggle button covers up to three cards
- * stacked behind each other (the others are inert and hidden from assistive
- * tech); open, the cards spread into `spreadClass`'s grid, each a real
- * link, and the count chip folds the pile again. Position, scale and
- * opacity animate (transforms only; Motion layout FLIP from the first
- * toggle on, so untouched piles measure nothing). Needs a `MaxMotion`
- * above. The parent owns `open` (a tile also widens its slot).
+ * Closed, one toggle button covers up to three cards stacked behind each other
+ * (the others are inert and hidden from assistive tech); open, each card is a
+ * real link. Transforms only (Motion layout FLIP from the first toggle on, so
+ * untouched piles measure nothing). Needs a `MaxMotion` above. The parent owns
+ * `open` (a tile also widens its slot).
  */
 export default function Pile({
   cards,
@@ -58,11 +53,9 @@ export default function Pile({
   spreadClass,
 }: Readonly<{
   cards: ReadonlyArray<PileCardData>;
-  /** Columns of the open spread */
   columns: number;
   /** Shown under the closed pile (the range label) */
   footer?: ReactNode;
-  /** The show's name, for the toggle's label */
   label: string;
   onToggle: () => void;
   open: boolean;

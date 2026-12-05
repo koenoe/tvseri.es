@@ -11,7 +11,6 @@ const HANDLE_GHOST = cn('h-[46px] w-40 rounded-8', GHOST_FILL, PULSE);
 const WATCHES_ON_GHOST = cn('h-[22px] w-full rounded-4', GHOST_FILL, PULSE);
 const COMPACT_HANDLE_GHOST = cn('h-8 w-32 rounded-8', GHOST_FILL, PULSE);
 
-/** The full identity's ghost: 48px handle, three meta lines, Watches on, the 42px button */
 export function FullIdentitySkeleton() {
   return (
     <div className={FULL_IDENTITY_CLASS}>
@@ -23,7 +22,6 @@ export function FullIdentitySkeleton() {
   );
 }
 
-/** The compact identity's ghost (a phone's sub-pages): 40px handle line, one 20px line, the 32px pill */
 export function CompactIdentitySkeleton() {
   return (
     <div className={COMPACT_IDENTITY_CLASS}>
@@ -38,10 +36,7 @@ export function CompactIdentitySkeleton() {
   );
 }
 
-/**
- * The identity before the profile resolves, at its real size, in both
- * variants like `Identity` (only one shows).
- */
+/** At its real size, in both variants like `Identity` (only one shows). */
 export default function IdentitySkeleton() {
   return (
     <div aria-hidden="true" data-placeholder="profile-identity">

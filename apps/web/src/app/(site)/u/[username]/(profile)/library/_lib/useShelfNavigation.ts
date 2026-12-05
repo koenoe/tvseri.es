@@ -14,10 +14,9 @@ import useFindText from './useFindText';
 type Letter = (typeof LIBRARY_LETTERS)[number];
 
 /**
- * Sort, find, letter and filter live in the URL: a change stops Select and
- * replaces the URL in a transition (`pending` dims the old grid until the
- * server's new first page lands). Find's text (`find`) is the field's own;
- * every other change carries it as it stands.
+ * A change stops Select and replaces the URL in a transition (`pending` dims
+ * the old grid until the server's new first page lands). Find's text (`find`)
+ * is the field's own; every other change carries it as it stands.
  */
 export default function useShelfNavigation(
   query: ShelfQuery,

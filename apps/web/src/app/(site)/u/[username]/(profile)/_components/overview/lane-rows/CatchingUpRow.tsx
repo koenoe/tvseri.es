@@ -36,11 +36,10 @@ const POSTER_IMAGE = cn(
 const POSTER_EMPTY = cn('block bg-white/6', CATCHING_UP_POSTER);
 
 /**
- * One Catching up show: the run of waiting episodes and the premiere runway.
  * It follows the viewer's marks in this tab (`live`, the lane's
- * `useLiveCatchingUp`): the count, the time left, the run and Next up move
- * on together. The lane takes the row out once nothing is waiting, so a
- * row leaving keeps the last run it drew while it folds out.
+ * `useLiveCatchingUp`): the count, the time left, the run and Next up move on
+ * together. The lane takes the row out once nothing is waiting, so a row
+ * leaving keeps the last run it drew while it folds out.
  */
 export default function CatchingUpRow({
   item,

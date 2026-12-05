@@ -52,7 +52,6 @@ const watched = (episodes: number) =>
     watchedAt: 1,
   }));
 
-/** A Watching tile and the store the Remote seeds with the show */
 function setup() {
   const onFinished = vi.fn();
   const hook = renderHook(

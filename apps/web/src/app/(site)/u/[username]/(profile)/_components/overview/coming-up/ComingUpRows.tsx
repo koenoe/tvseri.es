@@ -58,14 +58,10 @@ function LaterDivider() {
 }
 
 /**
- * Coming up near to far: the tickets of the next 30 days, then, past a
- * quiet Later divider, the finished shows coming back after them and the
- * seasons waited for whose binge day is past them or not dated, all under
- * one cap with one "Show all N". The four rows go to the nearest dates, so
- * Later shows when the tickets leave room. As this tab has them: B on a
- * tile here swaps a show's weekly ticket for its binge day's (it folds
- * out, the binge ticket or Later row folds in and flashes once) or B again
- * takes it away; Undo plays it backwards.
+ * The four rows go to the nearest dates, so Later shows when the tickets leave
+ * room. As this tab has them: B on a tile here swaps a show's weekly ticket for
+ * its binge day's (it folds out, the binge ticket or Later row folds in and
+ * flashes once) or B again takes it away; Undo plays it backwards.
  */
 export default function ComingUpRows({
   finished,

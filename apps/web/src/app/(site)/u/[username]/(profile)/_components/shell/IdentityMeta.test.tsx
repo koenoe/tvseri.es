@@ -32,7 +32,6 @@ describe('the sidebar counts', () => {
     apiFetch.mockRejectedValue(new ApiError(0, 'ApiTimeout'));
     render(await IdentityMeta({ profile }), { wrapper: MarkingProvider });
     expect(screen.getByText('Counts unavailable right now')).toBeTruthy();
-    // the followers line stays a link to Circle
     expect(
       screen
         .getByRole('link', { name: /Followers and following/ })

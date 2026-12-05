@@ -5,9 +5,8 @@ import Identity from './Identity';
 export const SIDEBAR_LABEL_ID = 'profile-about';
 
 /**
- * The identity at the top of every profile page's sidebar. It sits in the
- * profile layout, so it stays mounted across tab and shelf switches; only
- * the profile read decides whether the page exists.
+ * It sits in the profile layout, so it stays mounted across tab and shelf
+ * switches; only the profile read decides whether the page exists.
  */
 export default async function ProfileIdentity({
   params,

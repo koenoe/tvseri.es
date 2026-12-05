@@ -1,6 +1,5 @@
 /** The shelf nav's parts shared by the live nav (client) and its placeholder (server) */
 
-/** "Shelves" and its caption */
 export function ShelvesHeading() {
   return (
     <div className="mb-3 flex items-center justify-between">
@@ -12,7 +11,6 @@ export function ShelvesHeading() {
   );
 }
 
-/** The 1px rule before All series */
 export function NavRule() {
   return <span aria-hidden="true" className="mx-3 my-1.5 h-px bg-white/8" />;
 }

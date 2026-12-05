@@ -14,7 +14,6 @@ import {
 
 const STACK = `flex flex-col ${CAPTION_STACK_GAP}`;
 
-/** One episode on its own: the poster, its code and day, a link to the show */
 export default function SingleTile({ tile }: Readonly<{ tile: TileData }>) {
   const episode = tile.episodes[0];
   const label = `${tile.title}, ${tile.range}`;

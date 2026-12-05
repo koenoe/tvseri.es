@@ -3,7 +3,6 @@ import type { WatchingNow } from '@tvseri.es/schemas';
 import RowDetail from '@/components/circle/RowDetail';
 import { progressGlyph } from '@/components/ui/icon/glyphs';
 
-/** "◔ Watching Frieren", or "Not watching anything right now" */
 export default function WatchingLine({
   watching,
 }: Readonly<{ watching: WatchingNow | null }>) {

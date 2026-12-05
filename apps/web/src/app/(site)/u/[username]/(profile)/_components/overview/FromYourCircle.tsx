@@ -28,9 +28,7 @@ const FRAME =
 
 /**
  * From your circle: shows the people you follow like and you haven't seen.
- * Up to three picks as a row of 400px cards, one in view and the next
- * peeking, paged by the header's arrows. Owner only: a visitor's page has
- * no circle.
+ * Owner only: a visitor's page has no circle.
  */
 export default async function FromYourCircle({
   profile,
@@ -82,12 +80,9 @@ const FRAME_CLASS = 'flex flex-col gap-5';
 const HEAD_CLASS = 'flex flex-col gap-3';
 const LINE_CLASS = 'm-0 text-body-sm text-white/60';
 
-/** The row's flow; the cards pulse as one layer */
 const GHOST_ROW = cn(PICK_FLOW, 'overflow-hidden', PULSE);
-/** A card's box as a flat panel: the one in view and the one peeking */
 const GHOST_CARD = cn(PICK_BOX, PICK_WIDTH, 'bg-black/22');
 const REMOTE = ghostCircle('absolute top-4 right-4');
-/** The Feature variant's logo box */
 const PICK_LOGO_GHOST = cn(
   titleArt({ variant: 'feature' }).logo.box,
   'rounded-8',
@@ -135,11 +130,6 @@ function EmptyCircle({
   );
 }
 
-/**
- * The block while it streams: the real head and line, then the row: the
- * card in view with its words as ghosts (logo, facts, the reason, two
- * people) and the ⋯ as a flat shape, and the next card's edge peeking.
- */
 export function FromYourCircleSkeleton() {
   return (
     <div aria-hidden="true" className={FRAME_CLASS}>

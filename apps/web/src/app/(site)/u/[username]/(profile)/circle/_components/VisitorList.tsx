@@ -14,10 +14,6 @@ const getId = (person: FollowItem) => person.id;
 
 const PEOPLE_LIST = `${LIST} mt-4`;
 
-/**
- * One of someone else's two Circle lists, 24 rows a page, the next page
- * loading as you scroll (each row with what that person is watching).
- */
 export default function VisitorList({
   empty,
   endpoint,

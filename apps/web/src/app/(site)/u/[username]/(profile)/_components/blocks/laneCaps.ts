@@ -18,11 +18,9 @@ export const LANE_CAPS = {
 } as const;
 
 /**
- * The foot of a capped lane: "Show all 22" / "Show fewer", the fold's
- * dashed pill, centred under the rows with 10px more air above it than the
- * rows have between them, so it reads as the lane's foot, not another row
+ * Centred under the rows with 10px more air above it than the rows have between
+ * them, so it reads as the lane's foot, not another row
  */
 const SHOW_ALL_CLASS = `${FOLD_PILL_CLASS} mt-2.5 self-center`;
 
-/** The same control for the button */
 export const SHOW_ALL: ExpandLayout = { button: SHOW_ALL_CLASS, chevron: 15 };

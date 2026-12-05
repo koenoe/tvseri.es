@@ -16,11 +16,10 @@ import JumpMonthLink from './JumpMonthLink';
 import { JUMP_MONTHS, JUMP_YEAR } from './jumpStyles';
 
 /**
- * While a year the viewer opened folds open, its scroll box (the sidebar's,
- * the sheet's) follows the months into view, the box alone. Opened at the
- * box's foot they would fold out of sight, and the box's scroll would be
- * wherever the fold shutting above (faster than this one opens) clamped it.
- * A ref callback on the year's row: its list item is the year's whole part.
+ * While a year the viewer opened folds open, its scroll box (the sidebar's, the
+ * sheet's) follows the months into view, the box alone. Opened at the box's
+ * foot they would fold out of sight, and the box's scroll would be wherever the
+ * fold shutting above (faster than this one opens) clamped it.
  */
 const followMonths = (row: HTMLButtonElement | null) => {
   // null: React detaching a row this skipped (no box to follow in)
@@ -37,12 +36,11 @@ const followMonths = (row: HTMLButtonElement | null) => {
 const YEAR_ROW = `group/year ${JUMP_YEAR} text-body-sm max-lg:text-body font-medium text-white/80 transition-colors hover:bg-white/5 aria-expanded:font-semibold aria-expanded:text-white`;
 
 /**
- * A year in Jump to and, open, its months. Once the viewer has opened a year
- * the months fold open and shut (`FoldPresence`); before that (the first
- * paint, the scroll opening the reading month's year) and until Motion's
- * features are in (the list sits in a `MaxMotion`), they show and go at
- * once. Memoised: `active` is the reading month only for its own year, so a
- * scroll re-renders one or two years.
+ * Once the viewer has opened a year the months fold open and shut
+ * (`FoldPresence`); before that (the first paint, the scroll opening the
+ * reading month's year) and until Motion's features are in (the list sits in a
+ * `MaxMotion`), they show and go at once. Memoised: `active` is the reading
+ * month only for its own year, so a scroll re-renders one or two years.
  */
 function JumpYear({
   active,

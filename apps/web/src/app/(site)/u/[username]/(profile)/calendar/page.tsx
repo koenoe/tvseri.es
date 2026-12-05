@@ -26,11 +26,9 @@ export function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Calendar: when the owner's shows continue, a month at a time, and the
- * renewed shows that have no date yet under it. Any signed-in viewer sees
- * it (profiles are open to members). The page streams in one hole
- * over its skeleton; `?month=` and `?day=` (the client's) open a month and
- * a day. The phone frame draws no header.
+ * Any signed-in viewer sees it (profiles are open to members). The page streams
+ * in one hole over its skeleton; `?month=` and `?day=` (the client's) open a
+ * month and a day. The phone frame draws no header.
  */
 export default function CalendarPage({ params }: Props) {
   return (

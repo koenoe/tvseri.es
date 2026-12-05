@@ -32,7 +32,6 @@ const ROW_GHOST = cn(DIARY_ROW_GRID, DIARY_ROW_RADIUS, GHOST_FILL);
 const LINE_TITLE_BAR = cn(GHOST, 'h-3 w-1/3');
 const LINE_RUNTIME_BAR = cn(GHOST, 'ml-auto h-3 w-8');
 const POSTER_GHOST = cn(DIARY_POSTER, 'block', GHOST_FILL);
-/** The card's lines at their own heights (28 and 24; 24 and 24 on a phone) */
 const TITLE_LINE = cn('flex h-7 items-center max-md:h-6', DIARY_ROW_TITLE_CELL);
 const META_LINE = cn('flex h-6 items-center gap-2', DIARY_ROW_META_CELL);
 const TITLE_BAR = cn(GHOST, 'h-4 w-2/5 max-md:h-3.5 max-md:w-3/5');
@@ -43,15 +42,11 @@ const RUNTIME_BAR = cn(
   'h-5 w-14 max-md:h-3.5 max-md:w-10',
   DIARY_ROW_END_CELL,
 );
-/**
- * Below `lg`, the header's pills: Came from's (90px) and Jump's (74px), 8px
- * apart, as the month header lays them out
- */
+/** Below `lg`, the header's pills, as the month header lays them out */
 const PILL_GHOSTS = 'ml-auto flex gap-2 lg:hidden';
 const CAME_FROM_GHOST = cn('h-[30px] w-[90px] rounded-full', GHOST_FILL);
 const JUMP_GHOST = cn('h-[30px] w-[74px] rounded-full', GHOST_FILL);
 
-/** A card's head: poster, the show's and the code's lines, the runtime (the slot stays empty) */
 function GhostHead({ className }: Readonly<{ className: string }>) {
   return (
     <span className={className}>
@@ -70,7 +65,6 @@ function GhostHead({ className }: Readonly<{ className: string }>) {
   );
 }
 
-/** A card: its head, and a run's lines under it */
 function GhostRow({ lines }: Readonly<{ lines: number }>) {
   if (lines === 0) {
     return <GhostHead className={ROW_GHOST} />;
@@ -101,11 +95,7 @@ const MONTH_COUNT_GHOST = cn(GHOST, 'h-3 w-30');
 
 const MONTH_TITLE_GHOST = cn(GHOST, 'h-5 w-40');
 
-/**
- * History before its first page: a month header and six days with one or
- * two rows each (one a run with its lines), in the diary's own boxes; the ghosts share the loading
- * pulse.
- */
+/** History before its first page, in the diary's own boxes. */
 export default function DiarySkeleton() {
   return (
     <div

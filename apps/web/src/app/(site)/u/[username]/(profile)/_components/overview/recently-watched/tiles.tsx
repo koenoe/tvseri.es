@@ -34,7 +34,6 @@ export const NEW_TAG =
 /** The tag's words fit a poster from 112px (`Slot` is the container); narrower, the sparkle alone (its title says it) */
 export const NEW_TAG_TEXT = 'hidden @min-[112px]/slot:inline';
 
-/** The line under a poster: code chip left, day right */
 export function TileLabel({
   className,
   code,

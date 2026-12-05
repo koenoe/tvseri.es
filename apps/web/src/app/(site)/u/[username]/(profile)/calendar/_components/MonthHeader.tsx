@@ -40,7 +40,6 @@ export default function MonthHeader({
   return (
     <div className={MONTH_HEAD}>
       <div aria-live="polite" className={MONTH_TITLE}>
-        {/* the heading and its count slide 10px up or down with the month */}
         <PageSlide
           className="flex flex-col gap-1"
           direction={direction}

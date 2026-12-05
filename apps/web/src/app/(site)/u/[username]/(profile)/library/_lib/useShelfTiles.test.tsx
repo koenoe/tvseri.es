@@ -31,7 +31,6 @@ type Props = Readonly<{
   shelf: LibraryShelf;
 }>;
 
-/** The shelf's tiles and the shelf counts the page shows, for one profile */
 function setup(username: string, initial: Partial<Props> = {}) {
   const props: Props = {
     first: FIRST,

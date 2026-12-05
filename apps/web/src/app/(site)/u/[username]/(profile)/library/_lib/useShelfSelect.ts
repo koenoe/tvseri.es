@@ -13,17 +13,13 @@ import { bumpCounts } from '../../_lib/shelfCounts';
 import { createSelectionStore, SELECT_MAX } from './selection';
 import type { LeaveHow, LeaveReason } from './useShelfTiles';
 
-/** The pick past the cap */
 const capped = () =>
   showToast({ title: `Up to ${SELECT_MAX} at a time`, tone: 'error' });
 
 /**
- * A shelf's Select mode: the selection store (one per grid), whether it is
- * on, `leave` (a tile leaving its shelf also leaves the selection), Escape
- * to stop, and the tiles' context (leave, long press, pick with shift-range
- * over the tiles' current order), and `act`: the shelf's bulk action on the
- * picked tiles. Only `selecting` re-renders the grid: the count is the action
- * bar's own read, so a pick re-renders the bar and the picked tile.
+ * `leave`: a tile leaving its shelf also leaves the selection. Only `selecting`
+ * re-renders the grid: the count is the action bar's own read, so a pick
+ * re-renders the bar and the picked tile.
  */
 export default function useShelfSelect({
   comeBack,
@@ -95,7 +91,6 @@ export default function useShelfSelect({
     [leave, owner, selectable, selection, shelf],
   );
 
-  // Escape leaves select mode
   useEffect(() => {
     if (!selecting) {
       return;

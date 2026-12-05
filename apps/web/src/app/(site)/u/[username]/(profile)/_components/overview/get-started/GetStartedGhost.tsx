@@ -25,12 +25,10 @@ import {
 
 /** The region's six services as chips of typical widths (a logo and a name: Netflix, BBC iPlayer, Apple TV, Prime Video, Disney+, ITVX) */
 const CHIP_WIDTHS = ['w-22', 'w-29', 'w-26', 'w-30', 'w-24', 'w-20'];
-/** Already seen's eight posters */
 const POSTERS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 const PROGRESS_BAR_GHOST = cn(PROGRESS_BAR, 'h-1 rounded-2');
 
-/** "0 of 3 done" and its three-part bar */
 const progress = (
   <span className={PROGRESS}>
     <TextLine className="text-caption" width="w-16" />
@@ -76,11 +74,8 @@ const CONTROLS = [chips, posters, links] as const;
 const SECTION_GHOST = cn(GET_STARTED_SECTION, 'animate-ghost');
 
 /**
- * Get started while it can't be drawn (its failed card lies over this, so a
- * failure keeps the block's size): the heading with its dot, the intro and
- * the three steps as flat ghosts in the card's own layout, the static copy
- * as text. A new user's common state: no step done, six services, eight
- * posters.
+ * Its failed card lies over this, so a failure keeps the block's size. A new
+ * user's common state: no step done, six services, eight posters.
  */
 export default function GetStartedGhost() {
   return (

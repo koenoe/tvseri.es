@@ -14,7 +14,6 @@ import JumpList from './JumpList';
 /** The phone month header's Jump: 30px, 44px to the thumb */
 export const JUMP_PILL = `${HIT_Y[7]} relative inline-flex h-[30px] items-center gap-1.5 rounded-full bg-white/6 pr-3 pl-2.5 text-meta font-medium text-white/80 transition-[scale] duration-150 ease-out active:scale-96`;
 
-/** The phone month header's Jump */
 export function JumpButton({ onOpen }: Readonly<{ onOpen: () => void }>) {
   return (
     <button
@@ -29,7 +28,7 @@ export function JumpButton({ onOpen }: Readonly<{ onOpen: () => void }>) {
   );
 }
 
-/** The sheet's list: only mounted while the sheet is open */
+/** Only mounted while the sheet is open */
 function SheetList({
   basePath,
   from,

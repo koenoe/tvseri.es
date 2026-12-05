@@ -56,12 +56,10 @@ function moreTiers(counts: ReadonlyArray<number>) {
 }
 
 /**
- * The waiting episodes as chips, one row that never wraps: the
- * current season's next few (`runPlan` of the live item, so marked
- * episodes are never chips), "+N" to the rest of the season on the show
- * page, then the tick and one season chip. Hovering a chip lights the run
- * up to it and says what's left; a click marks the waiting chips up to it
- * (Just now), never anything else.
+ * One row that never wraps: the current season's next few (`runPlan` of the
+ * live item, so marked episodes are never chips), "+N" to the rest of the
+ * season on the show page, then the tick and one season chip. A click marks the
+ * waiting chips up to it (Just now), never anything else.
  */
 export default function CatchUpRun({
   href,

@@ -11,16 +11,13 @@ import { liveCatchingUp, needsFreshRun } from './live';
 
 /**
  * The lane's Catching up items as the marking store has their shows now
- * (`liveCatchingUp`: marks move a run on, a rollback or an Undo moves it
- * back, no state of its own; `null` once nothing waits), and the overview
- * read again (`router.refresh()`, as the lane's other answers do) once a
- * show's settled marks leave the server's item behind (`needsFreshRun`):
- * the run's chips, the Remote, the show page in the same tab, an Undo
- * after a refresh. It watches the store's settled truth (`base`, with no
- * write still out), so the overview it reads has the write (a mark's
- * request writes the show's summary). One refresh per item and state: an
- * overview that has nothing new yet isn't read again. `items` must keep
- * its identity between renders.
+ * (`liveCatchingUp`), and the overview read again (`router.refresh()`, as the
+ * lane's other answers do) once a show's settled marks leave the server's item
+ * behind (`needsFreshRun`). It watches the store's settled truth (`base`, with
+ * no write still out), so the overview it reads has the write (a mark's request
+ * writes the show's summary). One refresh per item and state: an overview that
+ * has nothing new yet isn't read again. `items` must keep its identity between
+ * renders.
  */
 export default function useLiveCatchingUp(
   items: ReadonlyArray<CatchingUpItem>,

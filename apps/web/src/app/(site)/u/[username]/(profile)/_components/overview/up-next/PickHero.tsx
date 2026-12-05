@@ -9,7 +9,6 @@ import type { HeroPick } from './loadUpNext';
 
 const PILL = { glyph: completeGlyph, text: 'Nothing in progress' };
 
-/** Empty Up next: a dimmed pick, "Nothing in progress", "Not started · 26 episodes" */
 export default function PickHero({ pick }: Readonly<{ pick: HeroPick }>) {
   const episodes = `${pick.episodes} episodes`;
   const facts = <UpNextFacts facts={pick.facts} />;

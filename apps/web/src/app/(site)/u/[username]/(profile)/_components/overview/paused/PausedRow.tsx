@@ -40,10 +40,6 @@ export type PausedRowView = Readonly<{
   title: string;
 }>;
 
-/**
- * One series not watched for 3 months: poster, title, code and last day,
- * Snooze ("Back in 3 months" under it) and Stop watching
- */
 export default function PausedRow({
   onSnooze,
   row,

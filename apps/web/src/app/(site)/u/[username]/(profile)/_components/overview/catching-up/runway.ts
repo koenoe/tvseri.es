@@ -24,7 +24,6 @@ const parse = (code: string) => {
   return ref ? { episode: ref.episodeNumber, season: ref.seasonNumber } : null;
 };
 
-/** Four chips at most */
 const MAX_RUN_CHIPS = 4;
 
 /**
@@ -69,7 +68,6 @@ export function minutesLeftWithout(
   return Math.max(0, left);
 }
 
-/** The minutes left once the first `count` episodes sent are watched */
 const minutesLeftAfter = (item: CatchingUpItem, count: number) =>
   minutesLeftWithout(
     item,
@@ -135,10 +133,8 @@ export type RunPlan = Readonly<{
 }>;
 
 /**
- * One row of chips, never wrapping: the current season's next
- * episodes, "+N" for the rest of it, then the tick and one season chip (the
- * next waiting season, else the premiere runway). As many chips as fit
- * beside the poster, up to four; a narrow card shows fewer.
+ * As many chips as fit beside the poster, up to four; a narrow card shows
+ * fewer.
  */
 export function runPlan(item: CatchingUpItem): RunPlan {
   const chips = runChips(item);
@@ -225,7 +221,6 @@ export type RunwayView = Readonly<
   | { kind: 'out'; chip: string; chipTitle: string; hint: string; date: string }
 >;
 
-/** The premiere chip and the line under the run */
 export function runwayView(item: CatchingUpItem): RunwayView | null {
   const runway = item.runway;
   if (!runway) {

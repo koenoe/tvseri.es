@@ -16,11 +16,8 @@ import SeasonLedger, { SeasonLedgerSkeleton } from './SeasonLedger';
 import UpNext, { UpNextSkeleton } from './UpNext';
 
 /**
- * Your own profile (top to bottom): Get started while you
- * are new, Up next, two lanes (left: Almost done, Season ledger, Paused;
- * right: Out now, Catching up, Coming up), From your circle,
- * Favourites, Recently watched. The overview is fetched once per render
- * (`loadOverview`); every block streams in its own hole.
+ * The overview is fetched once per render (`loadOverview`); every block streams
+ * in its own hole.
  */
 export default function OwnerOverview({
   profile,

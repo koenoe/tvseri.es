@@ -3,7 +3,6 @@
  * read values from the client lane's module).
  */
 
-/** The lane's line under its header */
 export const PAUSED_QUESTION = 'Not watched in over 3 months. Still watching?';
 export const PAUSED_QUESTION_CLASS =
   '-mt-1 mb-1 px-0.5 text-caption text-white/60';
@@ -17,9 +16,8 @@ export const PAUSED_QUESTION_CLASS =
 export const PAUSED_ROWS = '@container';
 
 /**
- * One row: the poster beside the title, the meta line, Snooze and Stop
- * watching, and Snooze's note under them; from 544px the buttons sit
- * beside the title and the note beside the meta line, under Snooze
+ * From 544px the buttons sit beside the title and the note beside the meta
+ * line, under Snooze
  */
 export const PAUSED_ROW =
   'grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-12 bg-white/4 py-2.5 pr-2.5 pl-3.5 [&>:first-child]:row-span-3 [&>:first-child]:self-start @min-[544px]:grid-cols-[40px_minmax(0,1fr)_auto] @min-[544px]:[&>:first-child]:row-span-2 @min-[544px]:[&>:first-child]:self-center';
@@ -37,7 +35,6 @@ export const PAUSED_META =
 export const PAUSED_ACTIONS =
   'col-start-2 row-start-3 flex min-h-7 shrink-0 flex-wrap items-center gap-1.5 @min-[544px]:col-start-3 @min-[544px]:row-start-1 @min-[544px]:h-6 @min-[544px]:min-h-0 @min-[544px]:flex-nowrap';
 
-/** What Snooze does, the small line under it */
 export const PAUSED_SNOOZE_NOTE = 'Back in 3 months';
 export const PAUSED_NOTE =
   'col-start-2 row-start-4 -mt-1 flex h-[22px] items-center whitespace-nowrap px-0.5 text-meta text-white/60 @min-[544px]:col-start-3 @min-[544px]:row-start-2 @min-[544px]:mt-0 @min-[544px]:self-start';

@@ -75,12 +75,10 @@ const EVERYTHING_ICON = <Icon glyph={routeGlyph} size={16} />;
 
 /**
  * Came from's list, shared by the sidebar's fold and the phone's sheet:
- * Everything (every episode, the header's count), then each source with a
- * count in a fixed order, so a row never moves; the picked one is white
- * and its fill glides to a row pressed (`usePillGlide`, as Jump to's
- * month). Each row is a link to `?from=` (Back, a reload and a shared
- * link keep it), read from the newest. Under them, once, why the rows
- * don't add up to Everything. `onPick` closes the sheet.
+ * Everything (every episode, the header's count), then each source with a count
+ * in a fixed order, so a row never moves. Each row is a link to `?from=` (Back,
+ * a reload and a shared link keep it), read from the newest. Under them, once,
+ * why the rows don't add up to Everything. `onPick` closes the sheet.
  */
 export default function CameFromList({
   basePath,

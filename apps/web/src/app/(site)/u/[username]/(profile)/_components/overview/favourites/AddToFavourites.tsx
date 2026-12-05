@@ -4,7 +4,6 @@ import Button from '@/components/ui/button/Button';
 import { heartGlyph } from '@/components/ui/icon/glyphs';
 import { useListToggle } from '@/lib/marking/toggles';
 
-/** "Add to favourites" on a suggested show: the heart, filled once it is one */
 export default function AddToFavourites({
   seriesId,
 }: Readonly<{ seriesId: number }>) {

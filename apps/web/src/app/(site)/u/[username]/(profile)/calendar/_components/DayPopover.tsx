@@ -33,14 +33,11 @@ const EXIT = {
 const focusPanel = (panel: HTMLElement) => panel.focus({ preventScroll: true });
 
 /**
- * A day's tickets in a popover on its cell: a non-modal dialog named by its
- * date, in the top layer against the window (under the cell when it fits,
- * else over it, else shortened on the roomier side), so it opens fully in
- * view without scrolling the page, which is locked while it is open. It
- * grows from its arrow, 6px toward the cell, in 200ms on the sheet curve
- * (after a month's slide when the day was in another month) and leaves in
- * 120ms. Esc and ✕ close it and return focus to the day; a press anywhere
- * outside closes it too. ‹ › go to the dated day before and after.
+ * A non-modal dialog named by its date, in the top layer against the window
+ * (under the cell when it fits, else over it, else shortened on the roomier
+ * side), so it opens fully in view without scrolling the page, which is locked
+ * while it is open. Esc and ✕ close it and return focus to the day; a press
+ * anywhere outside closes it too.
  */
 export default function DayPopover({
   afterSlide,
@@ -54,7 +51,6 @@ export default function DayPopover({
   stage,
 }: Readonly<{
   afterSlide: boolean;
-  /** The day's cell in the month's grid */
   cellOf: () => HTMLElement | null;
   day: CalendarDayModel;
   next: string | null;

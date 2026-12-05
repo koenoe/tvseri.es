@@ -1,4 +1,3 @@
-/** A sidebar heading's words: the title, and what its numbers count */
 export default function JumpHeadingText({
   id,
   title,

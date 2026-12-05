@@ -51,18 +51,14 @@ const WHEN_TONE: Readonly<Record<NextLabel['tone'], string>> = {
 
 const ROW_LINK = cn(LANE_ROW, 'transition-colors hover:bg-white/6');
 
-/**
- * The row's three lines beside the 48px poster: title and next, the show's
- * facts, the relation; 24 + 20 + 20 with 4px gaps, the poster's 72px
- */
+/** The row's three lines: 24 + 20 + 20 with 4px gaps, the poster's 72px */
 const LINES_CLASS = 'flex min-w-0 flex-1 flex-col gap-1';
 
-/** The first line: the title and the "what's next" label at its end */
 const TITLE_LINE_CLASS = 'flex items-baseline justify-between gap-2.5';
 
 /**
- * The facts and relation lines: one line each (`fit="drop"` keeps a
- * line's height when a show has no facts, so every row is as tall)
+ * `fit="drop"` keeps a line's height when a show has no facts, so every row is
+ * as tall
  */
 const META_LINE_CLASS = 'gap-2.5';
 
@@ -109,9 +105,8 @@ function BothRow({ show, tone }: Readonly<{ show: SharedShow; tone: string }>) {
 }
 
 /**
- * You both watch: shows in both libraries, strongest bond first, each with
- * what comes next, its year, seasons and genre, and what the two of you did
- * with it. The dot and the relation lines have the match level's colour.
+ * You both watch: shows in both libraries, strongest bond first. The dot and
+ * the relation lines have the match level's colour.
  */
 export default async function BothWatch({
   profile,
@@ -179,7 +174,6 @@ function BothRowGhost() {
   );
 }
 
-/** You both watch's placeholder: the lane with its four rows */
 export function BothWatchSkeleton() {
   const link = <LinkGhost width="w-20" />;
   return (

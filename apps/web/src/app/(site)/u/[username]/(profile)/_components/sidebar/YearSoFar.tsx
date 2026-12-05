@@ -51,11 +51,7 @@ const GHOST_BLOCK = `flex flex-col gap-4 ${PULSE}`;
 
 const MOTION_TYPES = [TO_STATS];
 
-/**
- * "{year} so far": one line of weeks and one sentence. The current UTC
- * year, public stats only (a visitor sees the owner's). With no episodes
- * yet: flat bars and "Your year starts with your first episode."
- */
+/** The current UTC year, public stats only (a visitor sees the owner's). */
 export default async function YearSoFar({
   profile,
 }: Readonly<{ profile: Profile }>) {
@@ -105,14 +101,9 @@ export default async function YearSoFar({
   );
 }
 
-/** A year's weeks, as even ghost bars */
 const WEEKS = Array.from({ length: 52 }, (_, n) => n);
 
-/**
- * The block while it streams: the title (the year is a bar: the clock
- * decides it), the Stats link as a bar, the weeks as even ghost bars and the
- * two-line sentence.
- */
+/** The year is a bar: the clock decides it. */
 export function YearSoFarSkeleton() {
   const link = <LinkGhost width="w-12" />;
   const title = <TextLine className="text-title-3" width="w-28" />;

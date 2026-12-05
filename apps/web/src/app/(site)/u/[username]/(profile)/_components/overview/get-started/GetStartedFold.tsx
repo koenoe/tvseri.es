@@ -17,12 +17,11 @@ const FOLD = '-mb-12';
 const GAP = 'pb-12';
 
 /**
- * Get started at the top of your profile: it folds away once its last step
- * is done (the owner's choice, 20 Nov: the lanes below rise into its place
- * rather than jump). It shows the card as it was before that last step
- * while it goes. That step is done inside the card (a service chip, a
- * poster), so focus held there moves to Up next's heading as it starts to
- * fold, before it turns inert. Nothing moves on the first render.
+ * It folds away once its last step is done (the owner's choice, 20 Nov: the
+ * lanes below rise into its place rather than jump). It shows the card as it
+ * was before that last step while it goes. That step is done inside the card (a
+ * service chip, a poster), so focus held there moves to Up next's heading as it
+ * starts to fold, before it turns inert. Nothing moves on the first render.
  */
 export default function GetStartedFold({
   children,

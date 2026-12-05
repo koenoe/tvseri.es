@@ -7,7 +7,6 @@ import showPath from '@/lib/routing/showPath';
 import { type LeaveReason, offWatchlistReason } from '../_lib/useShelfTiles';
 import { useTileContext } from './tileContext';
 
-/** The ⋯ shows on hover, focus and while open; always on touch screens */
 const MENU =
   'opacity-0 transition-opacity duration-160 group-hover/lt:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100';
 

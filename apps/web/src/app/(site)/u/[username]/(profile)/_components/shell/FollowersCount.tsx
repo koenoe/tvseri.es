@@ -7,8 +7,8 @@ import RollingCount from '@/components/motion/RollingCount';
 import { useFollowersShown } from './followCount';
 
 /**
- * "6 followers · 8 following", counting a follow made here at once: the
- * followers roll to it (`RollingCount`), as the episodes beside them do
+ * Counts a follow made here at once: the followers roll to it (`RollingCount`),
+ * as the episodes beside them do
  */
 export default function FollowersCount({
   followers,

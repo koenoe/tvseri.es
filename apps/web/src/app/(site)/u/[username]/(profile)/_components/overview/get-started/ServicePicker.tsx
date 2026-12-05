@@ -13,7 +13,6 @@ import { PILL_ROW } from './layout';
 
 const LOGO: ServiceIconLayout = { className: 'rounded-[5px]', size: 20 };
 
-/** The services chips: a logo, the name, a check while picked */
 export default function ServicePicker({
   onToggle,
   providers,

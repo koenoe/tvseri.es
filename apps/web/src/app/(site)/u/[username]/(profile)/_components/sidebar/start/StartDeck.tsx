@@ -43,7 +43,6 @@ const POSTER_LINK = 'absolute inset-0 z-6 rounded-14';
  */
 const TITLE_LINK = 'min-w-0 truncate rounded-4';
 
-/** The card on top: its provider and title, then what there is to know */
 function Face({
   card,
   dealt,
@@ -90,11 +89,9 @@ function Face({
 }
 
 /**
- * Pick one's card: the deck, the show on top and three buttons.
- * The top card's poster and title link to the show (the cards behind are
- * pictures only). ✕ Not now sends the top card to the back, Pick again
- * deals a random one, → opens the show. On the Popular this week deck (`add`)
- * the middle button saves the show on top instead.
+ * ✕ Not now sends the top card to the back, Pick again deals a random one, →
+ * opens the show. On the Popular this week deck (`add`) the middle button saves
+ * the show on top instead.
  */
 export default function StartDeck({
   badge,

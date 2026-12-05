@@ -31,7 +31,6 @@ import WeekdayRow from './WeekdayRow';
 
 const COUNT = <SubpageCountGhost width="w-44" />;
 
-/** A day: on desktop the tile and its number, on a phone the date's circle; no posters or marks */
 const NUMBER = cn(
   'absolute top-2.5 left-2.5 h-3.5 w-4 rounded-4 max-md:hidden',
   GHOST_FILL,
@@ -84,7 +83,6 @@ function MonthGhost() {
   );
 }
 
-/** A tile's three lines, filling the tile */
 const GHOST_LINES = cn(NO_DATE_LINES, 'flex-1');
 
 function TileGhost() {
@@ -115,7 +113,6 @@ const GHOST_TILES = cn(NO_DATE_TILES, 'max-md:[&>*:nth-child(n+3)]:hidden');
 const tiles = (count: number) =>
   Array.from({ length: count }, (_, index) => <TileGhost key={index} />);
 
-/** No date yet: a group of three, then the first five and the foot (two and two on a phone) */
 function NoDateGhost() {
   return (
     <div className={NO_DATE_PANEL}>
@@ -141,11 +138,8 @@ function NoDateGhost() {
 }
 
 /**
- * The calendar before it streams in, drawn from nothing but its shape: the
- * header, the month panel (its heading and buttons as ghosts, the weekday
- * names real, the 42 days as empty cells, on a phone dates without tiles,
- * the legend) and No date yet's
- * ghost. Six weeks always, so the month lands without a shift.
+ * The calendar before it streams in, drawn from nothing but its shape. Six
+ * weeks always, so the month lands without a shift.
  */
 export default function CalendarSkeleton() {
   return (

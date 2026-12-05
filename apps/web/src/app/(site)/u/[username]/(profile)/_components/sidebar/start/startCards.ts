@@ -1,6 +1,5 @@
 import { plural } from '@tvseri.es/utils';
 
-/** One card of Pick one's deck */
 export type StartCard = Readonly<{
   id: number;
   slug: string;
@@ -50,7 +49,6 @@ export function dealRandom(
     : [picked, ...order.filter((id) => id !== picked)];
 }
 
-/** Where the card at a position in the deck sits, and how dark it is */
 export type Slot = Readonly<{
   /** Black overlay opacity: brightness .55 / .75 / 1 */
   dim: number;

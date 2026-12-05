@@ -30,17 +30,13 @@ import JumpHeadingText from './JumpHeadingText';
 const ROW_PICKED = 'bg-white text-ink';
 const ROW_PLAIN = 'bg-white/5 text-white';
 
-/** The row's × (Show everything): 28px, 4px from the row's end */
 const CLEAR =
   'relative mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-[rgb(23_23_23/0.7)] transition-colors hover:bg-black/8';
 
 /**
  * Came from in History's sidebar (HS Final 3): at the top of Jump to's own
- * scroll box, so the sticky sidebar never grows. One 40px row, shut by
- * default, says the current choice (white while a source is picked, its ×
- * clearing it); open, it lists the sources with counts (`CameFromList`),
- * folding as the years do. The source comes from the URL (`?from=`), so
- * the diary's links and Back keep the row in step.
+ * scroll box, so the sticky sidebar never grows. The source comes from the URL
+ * (`?from=`), so the diary's links and Back keep the row in step.
  */
 export default function CameFromFold({
   basePath,

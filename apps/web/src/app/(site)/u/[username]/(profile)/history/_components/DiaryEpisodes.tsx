@@ -27,13 +27,12 @@ const LINE = cn(
 );
 
 /**
- * The card's pill (`FOLD_PILL_SMALL`), centred in the whole card (not
- * under the indented lines): 10px under the lines, 12px over the card's
- * foot (with the run's own 8px, a phone's 6px)
+ * The card's pill (`FOLD_PILL_SMALL`), centred in the whole card (not under the
+ * indented lines): 12px over the card's foot (with the run's own 8px, a phone's
+ * 6px)
  */
 const PILL = 'mt-2.5 mb-1 self-center max-md:mb-1.5';
 
-/** One episode: code, title, (a mixed run's tag,) runtime, opening the episode */
 function EpisodeLine({
   episode,
   ref,

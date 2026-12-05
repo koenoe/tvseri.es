@@ -16,7 +16,6 @@ type Props = Readonly<{ params: ProfileParams }>;
 
 const ROW_GHOST = cn(MONTH_ROW, 'animate-ghost');
 
-/** The months before they land: the heading's box and four rows */
 function MonthsGhost() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-0.5">
@@ -33,11 +32,7 @@ function MonthsGhost() {
   );
 }
 
-/**
- * The calendar's sidebar under the identity (from lg): a rule, then the
- * months that have dates and No date yet. Its months follow the grid's
- * (`?month=`). The page's own read, shared.
- */
+/** Its months follow the grid's (`?month=`). The page's own read, shared. */
 export default function CalendarAside({ params }: Props) {
   return (
     <>
@@ -57,7 +52,6 @@ export default function CalendarAside({ params }: Props) {
 async function Months({ params }: Props) {
   const profile = await getProfile(params);
   const { grid, noDate } = await loadCalendar(profile);
-  // only the months with something still to come
   const months = grid.months.flatMap(({ month, shows }) =>
     shows > 0 ? [{ month, shows }] : [],
   );

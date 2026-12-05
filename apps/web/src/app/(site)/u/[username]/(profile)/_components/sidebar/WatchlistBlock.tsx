@@ -17,7 +17,6 @@ import { LinkGhost } from '../blocks/LaneGhost';
 
 const SHOWN = 5;
 
-/** The fan: 72px posters, each 18px over the one before */
 const FAN = 'flex pl-[18px]';
 const TILE = '-ml-[18px] aspect-[2/3] w-[72px] shrink-0 rounded-8';
 
@@ -42,7 +41,6 @@ function Fan({ items }: Readonly<{ items: ReadonlyArray<ListItem> }>) {
   );
 }
 
-/** Five dashed ghost tiles where the posters would be */
 function Ghosts() {
   return (
     <span aria-hidden="true" className={FAN}>
@@ -62,11 +60,7 @@ function emptyLine(isOwner: boolean, dayZero: boolean) {
     : 'All clear. Everything you saved, you’ve started.';
 }
 
-/**
- * Watchlist: the five newest saved shows as a fan, with the count linking
- * to the full list. Empty ("all started", or "shows you save land here" on
- * day 0): ghost tiles and one calm line. Public to signed-in viewers.
- */
+/** Public to signed-in viewers. */
 export default async function WatchlistBlock({
   profile,
 }: Readonly<{ profile: Profile }>) {
@@ -109,7 +103,6 @@ export default async function WatchlistBlock({
   );
 }
 
-/** The block while it streams: the real title, the count as a bar, the fan's five posters as ghosts */
 export function WatchlistBlockSkeleton() {
   const link = <LinkGhost alone width="w-8" />;
   return (

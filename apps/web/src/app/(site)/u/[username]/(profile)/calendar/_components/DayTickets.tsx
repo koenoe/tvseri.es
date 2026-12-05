@@ -35,9 +35,9 @@ const itemOf = (
 });
 
 /**
- * A day's tickets, premieres first: the overview's Ticket, unchanged, each
- * a link to its show. A whole season on one day is one ticket ("Full
- * season · all 6"). `Item` wraps each (the sheet's stagger).
+ * A day's tickets, premieres first: the overview's Ticket, unchanged. A whole
+ * season on one day is one ticket ("Full season · all 6"). `Item` wraps each
+ * (the sheet's stagger).
  */
 export default function DayTickets({
   day,

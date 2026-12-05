@@ -45,10 +45,8 @@ const present = (list: ReadonlyArray<Fact | null>): ReadonlyArray<Fact> =>
   list.filter((fact): fact is Fact => fact !== null);
 
 /**
- * The open tile's line: size, status, hours, and the owner's
- * history ("Miniseries · Ended · 4h · Finished Nov 3"). A visitor gets the
- * three facts about the show and no history ("your history" is
- * owner-only).
+ * A visitor gets the three facts about the show and no history ("your history"
+ * is owner-only).
  */
 export function favouriteFacts(
   facts: ListItemFacts,

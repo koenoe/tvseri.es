@@ -11,12 +11,9 @@ import { getActiveMonth, setActiveMonth } from './activeMonth';
 const BAND = '-96px 0px -70% 0px';
 
 /**
- * Follows the scroll with an IntersectionObserver on the month sections
- * (no scroll handler): the topmost one in the band is the active month.
- * Before anything intersects (or with one month), the first month. When
- * the diary goes, so does its month: the next History visit starts from
- * the month its diary opens at (Jump to's first paint), not from where
- * this one was left.
+ * Before anything intersects (or with one month), the first month. When the
+ * diary goes, so does its month: the next History visit starts from the month
+ * its diary opens at (Jump to's first paint), not from where this one was left.
  */
 export default function useActiveMonthTracker(
   listRef: RefObject<HTMLElement | null>,

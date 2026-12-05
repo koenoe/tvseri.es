@@ -6,12 +6,11 @@ import TabLinks from './TabLinks';
 import TabsFrame from './TabsFrame';
 
 /**
- * The tab bar of a profile, named from the URL: every profile has all six
- * tabs, so it waits only for the session's own check (`getViewer`, no API
- * read), not for the profile read. Signed out it never draws: the profile
- * read answers the 401 (or the 404) as it does for the page. Another
- * spelling of the username links that spelling until the page's own hole
- * moves the URL to the canonical one (`getProfile`).
+ * Named from the URL: every profile has all six tabs, so it waits only for the
+ * session's own check (`getViewer`, no API read), not for the profile read.
+ * Signed out it never draws: the profile read answers the 401 (or the 404) as
+ * it does for the page. Another spelling of the username links that spelling
+ * until the page's own hole moves the URL to the canonical one (`getProfile`).
  */
 export default async function ProfileTabs({
   params,

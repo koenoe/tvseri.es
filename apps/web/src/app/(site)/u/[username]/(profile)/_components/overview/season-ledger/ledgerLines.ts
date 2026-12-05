@@ -61,10 +61,6 @@ export function splitColumns(seasons: number): [number, number] {
   return [first, seasons - first];
 }
 
-/**
- * The chart's columns of season numbers: one column for a short show, two
- * (the first the longer) from five seasons on.
- */
 export function chartColumns(seasons: number): number[][] {
   const all = Array.from({ length: Math.max(seasons, 0) }, (_, i) => i + 1);
   if (seasons <= ONE_COLUMN_MAX) {
@@ -109,7 +105,6 @@ export function chartLabel(seasons: number, open: number): string {
 export const holeKey = (seriesId: number, code: string) =>
   `${seriesId}:${code}`;
 
-/** One show's choices by episode code, out of the record of all of them */
 export function statesOf(
   seriesId: number,
   codes: ReadonlyArray<string>,

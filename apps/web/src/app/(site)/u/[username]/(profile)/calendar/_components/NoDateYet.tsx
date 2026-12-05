@@ -9,7 +9,6 @@ import NoDateTile from './NoDateTile';
 
 const NO_DATE_TITLE_ID = 'no-date-yet-title';
 
-/** Between the groups: its name in overline type, the count, a hairline */
 function GroupRule({
   count,
   label,
@@ -39,9 +38,9 @@ const tilesOf = (items: Calendar['noDateYet']['listed']) =>
 
 /**
  * The renewed shows with no date, under the calendar and never on a day:
- * grouped by what TMDB lists (the next season with its episodes, or only
- * the renewal), each likeliest back first (the API's order) and folded
- * alike. The anchor of the empty month's link and the sidebar's last row.
+ * grouped by what TMDB lists, each likeliest back first (the API's order) and
+ * folded alike. The anchor of the empty month's link and the sidebar's last
+ * row.
  */
 export default function NoDateYet({
   count,

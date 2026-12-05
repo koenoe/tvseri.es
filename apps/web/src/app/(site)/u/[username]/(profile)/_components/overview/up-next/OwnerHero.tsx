@@ -13,9 +13,8 @@ import { upNextWait } from '@/lib/profile/upNextWait';
 import showPath from '@/lib/routing/showPath';
 
 /**
- * Your own Up next: the shared card with the ⋯ Remote; it opens the show.
- * Its line slides as you mark; `finishing` (your mark finished the show)
- * draws it complete and dims its art, before the next show takes its place.
+ * `finishing` (your mark finished the show) draws it complete and dims its art,
+ * before the next show takes its place.
  */
 export default function OwnerHero({
   finishing = false,

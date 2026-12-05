@@ -62,7 +62,6 @@ const RUN: Row = {
   title: null,
 };
 
-/** The fold an opened line sits in: its `li`, inside the run's one list */
 const fold = (title: string) => {
   const line = screen.getByText(title).closest('li') as HTMLElement;
   expect(line.parentElement).toBe(screen.getByRole('list'));

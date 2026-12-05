@@ -8,14 +8,9 @@ import cn from '@/lib/cn';
 import { LANE_ROW } from '../../blocks/Lane';
 import { LANE_ROW_GHOST } from '../../blocks/LaneGhost';
 
-/*
- * Almost done's rows on the shared lane row.
- */
-
 /** The poster's box (its ghost takes the same) */
 export const ALMOST_DONE_POSTER = 'aspect-2/3 w-12 shrink-0 rounded-6';
 
-/** The poster's frame: the box, a fill behind the art, its shadow, the image rim */
 export const ALMOST_DONE_POSTER_FRAME = cn(
   'image-rim relative block overflow-hidden bg-white/8 shadow-[0_8px_16px_-8px_rgb(0_0_0/0.8)]',
   ALMOST_DONE_POSTER,
@@ -32,7 +27,6 @@ export const ALMOST_DONE_ROW: LaneRowLayout = {
   meta: 'gap-2.5',
   metaFit: 'drop',
   row: LANE_ROW,
-  // title line, segments, meta line: 10px apart
   text: 'flex min-w-0 flex-1 flex-col gap-2.5',
   title: 'min-w-0 truncate text-body-sm font-semibold hover:underline',
   titleLine: 'flex items-baseline justify-between gap-2.5',

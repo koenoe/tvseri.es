@@ -8,11 +8,8 @@ import cn from '@/lib/cn';
 export const SUBPAGE_TITLE_ID = 'subpage-title';
 
 /**
- * A sub-page's header (shared by Library, History and Circle): the title
- * (24/32, 20/28 on a phone), the 2px rule, the count at the end ("42",
- * "4,718 episodes", "8 following · 6 followers"), and a 13/20 description
- * under it, 8px down, not on a phone. Pass `count` and `description` as
- * ready nodes (a streamed count sits in its own hole).
+ * A sub-page's header (shared by Library, History and Circle). Pass `count` and
+ * `description` as ready nodes (a streamed count sits in its own hole).
  */
 export default function SubpageHeader({
   className,
@@ -44,7 +41,9 @@ export default function SubpageHeader({
   );
 }
 
-/** The header's count while it loads: a 12px bar about as wide as the count (`width`) */
+/**
+ * The header's count while it loads: a bar about as wide as the count (`width`)
+ */
 export function SubpageCountGhost({ width }: Readonly<{ width: string }>) {
   const classes = cn('inline-block h-3 rounded-6', GHOST_FILL, PULSE, width);
   return <span className={classes} />;

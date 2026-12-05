@@ -21,16 +21,10 @@ const DATE_GHOST = cn('h-3 w-[58%] rounded-6', FILL);
 const PROGRESS_GHOST = cn('absolute inset-x-2 bottom-2 h-1 rounded-2', FILL);
 const GHOST_TILE = `flex flex-col ${CAPTION_STACK_GAP}`;
 
-/** A 13px icon's ghost in a meta line */
 function IconGhost() {
   return <span className={ICON_GHOST} />;
 }
 
-/**
- * The ghost of one tile's meta line, shaped like the shelf's real one:
- * Watching's code badge and "5 to go", Watchlist's hours and status, one
- * icon and a date or state elsewhere.
- */
 function MetaGhost({ shelf }: Readonly<{ shelf: LibraryShelf }>) {
   if (shelf === 'watching') {
     return (
@@ -59,9 +53,8 @@ function MetaGhost({ shelf }: Readonly<{ shelf: LibraryShelf }>) {
 }
 
 /**
- * One ghost tile: the poster's box with the shelf's furniture (Watching's
- * 4px progress line; a favourite's heart is per tile, so no ghost) and the
- * caption's ghost, in the real tile's gaps.
+ * One ghost tile: the poster's box with the shelf's furniture (a favourite's
+ * heart is per tile, so no ghost).
  */
 function GhostTile({ shelf }: Readonly<{ shelf: LibraryShelf }>) {
   return (

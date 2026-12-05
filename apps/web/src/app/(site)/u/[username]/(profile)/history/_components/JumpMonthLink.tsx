@@ -11,11 +11,9 @@ import { historyHref } from '../_lib/historyHref';
 import { JUMP_MONTH } from './jumpStyles';
 
 /**
- * A month in Jump to: a link to the diary from that month down (its year
- * folds the months open, `JumpYear`); the month you're reading draws the
- * white pill, which glides to a month you press (`usePillGlide` in
- * `JumpList`, as the Library's shelves and the settings menu do); reading on
- * by scrolling moves it at once.
+ * The white pill glides to a month you press (`usePillGlide` in `JumpList`, as
+ * the Library's shelves and the settings menu do); reading on by scrolling
+ * moves it at once.
  */
 function JumpMonthLink({
   basePath,

@@ -39,10 +39,6 @@ function alsoWatching(
     );
 }
 
-/**
- * Also watching: what else they have going, with a green tag on
- * the shows that are in none of your lists and a + to save one.
- */
 export default async function AlsoWatching({
   profile,
 }: Readonly<{ profile: Profile }>) {
@@ -120,7 +116,6 @@ function AlsoRowGhost() {
   );
 }
 
-/** Also watching's placeholder: the lane with its two rows */
 export function AlsoWatchingSkeleton() {
   const link = <LinkGhost width="w-24" />;
   return (

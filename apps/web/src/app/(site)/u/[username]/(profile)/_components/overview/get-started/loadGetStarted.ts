@@ -17,7 +17,6 @@ import { orNull } from '../../../_lib/orNull';
 import { loadStartDeck } from '../../sidebar/start/loadStart';
 import { borrowedUpNextIds } from '../up-next/loadUpNext';
 
-/** Providers shown as chips, six of them */
 const PROVIDERS = 6;
 /** Posters in Already seen: eight, a row on desktop */
 const SHOWS = 8;

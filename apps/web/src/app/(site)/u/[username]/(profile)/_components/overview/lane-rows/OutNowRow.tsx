@@ -65,8 +65,7 @@ function useSeasonNextUp(seriesId: number, season: number) {
 }
 
 /**
- * One Out now row: a new episode, or a season on the day it completes. The
- * eye marks the new episode, or the season's next to watch
+ * The eye marks the new episode, or the season's next to watch
  * (`useSeasonNextUp`; E01 until the show is seeded).
  */
 export default function OutNowRow({

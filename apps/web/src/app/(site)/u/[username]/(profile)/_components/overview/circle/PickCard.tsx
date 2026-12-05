@@ -30,12 +30,7 @@ const tint = (ink: string, percent: number) =>
  */
 export const PICK_WORDS_INSET = 'xl:right-auto xl:w-[504px]';
 
-/**
- * One pick of From your circle, the Feature variant (`TitleArt`): the
- * backdrop fading in from the right, the title treatment, the meta line, why
- * it is here and who picked it. The whole card is one link; the ⋯ (the
- * show's Remote) sits above it.
- */
+/** The whole card is one link; the ⋯ (the show's Remote) sits above it. */
 export default function PickCard({
   eager,
   loaded,

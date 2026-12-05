@@ -51,17 +51,14 @@ export const WEEK_SLOT = 'flex flex-1 items-end';
 /** The bars' tips: the first waits, the next opens at once */
 const BARS = cn(WEEK_BARS, 'tip-group');
 
-/** An empty year's 4px stub, this week cyan */
 const STUB = 'block h-1 w-full rounded-2';
 const STUB_CURRENT = `${STUB} bg-cyan`;
 const STUB_OTHER = `${STUB} bg-white/10`;
 
 /**
- * The weekly bars, each showing its week on hover. Screen readers get a
- * hidden table instead (`ChartTable`, as on Stats), not a tab stop per
- * week. `flat` is the empty year: 4px stubs, this week cyan. Following the
- * block's Stats link, the bars grow into the year's week chart
- * (`yearWeeks.ts`).
+ * Screen readers get a hidden table instead (`ChartTable`, as on Stats), not a
+ * tab stop per week. `flat` is the empty year. Following the block's Stats
+ * link, the bars grow into the year's week chart (`yearWeeks.ts`).
  */
 export default function WeekBars({
   bars,

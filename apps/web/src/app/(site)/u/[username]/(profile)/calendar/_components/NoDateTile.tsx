@@ -34,7 +34,6 @@ const factOf = (item: NoDateYetItem) => {
     : `Renewed for ${code}`;
 };
 
-/** Line 2: the pink season, when it is probably back and the meter for how sure */
 function EstimateLine({
   code,
   confidence,
@@ -70,11 +69,8 @@ const nameOf = (
 };
 
 /**
- * A renewed show with no date: its poster, name, when it is probably back
- * (or, without an estimate, the one fact TMDB gives) and when it last
- * aired. An estimate, never a date: it always says "probably", carries its
- * confidence, and its reason is one click away in the show's Information.
- * A link to the show.
+ * An estimate, never a date: it always says "probably", carries its confidence,
+ * and its reason is one click away in the show's Information.
  */
 export default function NoDateTile({
   item,

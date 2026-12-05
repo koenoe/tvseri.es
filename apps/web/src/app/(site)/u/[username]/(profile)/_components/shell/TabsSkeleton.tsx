@@ -6,9 +6,8 @@ import TabsFrame from './TabsFrame';
 import { PROFILE_TABS, TAB, tabParts } from './tabs';
 
 /**
- * A tab as a flat pill the size of its unseen icon and label. On a phone
- * only the open tab is a pill; a shut one is the square of its icon, on its
- * `::after` (FLAT hides the tab's contents, not its pseudo-elements), so
+ * On a phone only the open tab is a pill; a shut one is the square of its icon,
+ * on its `::after` (FLAT hides the tab's contents, not its pseudo-elements), so
  * the five don't run together into one bar.
  */
 const OPEN_GHOST = cn(TAB, tabParts(true).tab, FLAT, 'animate-ghost');

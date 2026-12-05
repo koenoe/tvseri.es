@@ -16,7 +16,6 @@ const YEARS = 5;
 
 const COUNT = 'ml-auto text-meta';
 
-/** The This week pill, flat: its box, no tint or ring */
 const WEEK = `${JUMP_WEEK} ${GHOST_FILL}`;
 
 function YearGhost() {

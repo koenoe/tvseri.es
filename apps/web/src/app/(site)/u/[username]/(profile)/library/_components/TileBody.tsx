@@ -28,7 +28,6 @@ function OwnerHeart({ id, served }: Readonly<{ id: number; served: boolean }>) {
   return favourite ? <HeartBadge /> : null;
 }
 
-/** The poster with what sits on it */
 export function Poster({
   children,
   eager,

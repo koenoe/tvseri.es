@@ -69,11 +69,6 @@ function Season({
   );
 }
 
-/**
- * Each season is one numbered line (two columns from five seasons on); a
- * hole is a gap in its line, and the season's number lights up while it is
- * open. Watching or skipping a hole closes the gap.
- */
 export default function SeasonChart({ states, view }: Props) {
   const open = view.episodes.filter(
     (episode) => (states[episode.code] ?? 'open') === 'open',

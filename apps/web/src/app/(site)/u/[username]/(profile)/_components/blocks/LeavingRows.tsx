@@ -8,9 +8,9 @@ import LeavingItem from '@/components/motion/LeavingItem';
 import { handOverToNextRow } from './rowFocus';
 
 /**
- * A lane's gap between rows. A row leaving shuts its gap with it: each row
- * takes the list's gap back (`pull`) and draws it itself (`push`), as
- * Connected apps' review groups do, so the gap goes as the height does.
+ * A row leaving shuts its gap with it: each row takes the list's gap back
+ * (`pull`) and draws it itself (`push`), as Connected apps' review groups do,
+ * so the gap goes as the height does.
  */
 export const ROW_GAPS = {
   '2.5': { list: 'gap-2.5', pull: '-mt-2.5', push: 'pt-2.5' },
@@ -21,7 +21,6 @@ export const ROW_GAPS = {
 
 export type RowGap = keyof typeof ROW_GAPS;
 
-/** The row's key: the lanes key each row by its show */
 export const rowKey = (row: ReactElement, index: number) =>
   row.key ?? String(index);
 

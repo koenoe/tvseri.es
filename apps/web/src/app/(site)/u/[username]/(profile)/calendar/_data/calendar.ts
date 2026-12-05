@@ -39,14 +39,11 @@ const gridOf = (
 });
 
 /**
- * The profile owner's calendar: every dated episode of their shows for
- * twelve months and the renewed shows with no date. Yours is
- * `GET /me/calendar`, someone else's `GET /user/{id}/calendar`, keyed by
- * that owner's id. The tickets' services are the viewer's: the API takes
- * their saved country first, and `region` (where they are, `profile.region`)
- * without one; so no `GET /me` waits in front of the read. Private and computed per request, so never
- * `use cache`; the API client memoises the GET, so the page and its sidebar
- * share one read.
+ * The tickets' services are the viewer's: the API takes their saved country
+ * first, and `region` (where they are, `profile.region`) without one; so no
+ * `GET /me` waits in front of the read. Private and computed per request, so
+ * never `use cache`; the API client memoises the GET, so the page and its
+ * sidebar share one read.
  */
 export async function loadCalendar(profile: Profile): Promise<LoadedCalendar> {
   const { noDateYet, ...calendar } = await readCalendar(profile);

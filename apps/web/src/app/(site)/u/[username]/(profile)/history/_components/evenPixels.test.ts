@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import evenPixels from './evenPixels';
 
-/** Four pixels of one colour (RGBA) */
 const of = (red: number, green: number, blue: number) =>
   new Uint8ClampedArray(
     Array.from({ length: 4 }, () => [red, green, blue, 255]).flat(),

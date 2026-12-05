@@ -56,7 +56,6 @@ function emptyLine(overview: Overview) {
   );
 }
 
-/** A row's ghosts: the poster, the title, the facts, the eye and the ⋯ */
 const ROW_POSTER = (
   <Ghost className="h-[51px] w-[34px] shrink-0 rounded-[5px]" />
 );
@@ -83,7 +82,6 @@ function OutNowRowGhost() {
   );
 }
 
-/** Out now's placeholder: the capped lane (two rows and Show all), untinted */
 export function OutNowSkeleton() {
   return (
     <LaneGhost title="Out now">

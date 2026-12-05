@@ -20,16 +20,11 @@ import { JUMP_WEEK, JUMP_YEARS, JUMP_YEARS_FOLD } from './jumpStyles';
 const WEEK = `${JUMP_WEEK} bg-[rgb(0_255_255/0.07)] text-body-sm font-semibold text-white shadow-[inset_0_0_0_1px_rgb(0_255_255/0.18)] max-lg:text-body`;
 
 /**
- * Jump to: This week (the owner's way back to now), then the years with
- * their episodes; the open year lists its months with episodes, and the
- * month you're reading is white. A month is a link to the list from that
- * month down (`?month=`). Reading on into another year opens that year,
- * whichever year you opened before; within a year your pick stays, so a
- * nudge of the page while you pick a month never shuts it. A year you open
- * folds into its scroll box's view (`JumpYear`). Shared by the sidebar and
- * the phone's sheet (`onPick` closes the sheet). The sidebar folds the years like Stats does
- * (`fold`), keeping the year the page opened at in view; the sheet lists
- * them all.
+ * Reading on into another year opens that year, whichever year you opened
+ * before; within a year your pick stays, so a nudge of the page while you pick
+ * a month never shuts it. Shared by the sidebar and the phone's sheet (`onPick`
+ * closes the sheet). The sidebar folds the years like Stats does (`fold`),
+ * keeping the year the page opened at in view; the sheet lists them all.
  */
 export default function JumpList({
   active,

@@ -11,7 +11,6 @@ const MOST = 3;
 const MARK = {
   episode: 'size-1.5 rounded-full bg-white/50',
   finale: cn('size-2 rounded-full', MARK_FILL.finale),
-  /** A held episode: a hollow ring, the episode's size */
   held: cn('size-2 rounded-full', HELD_MARK),
   premiere: cn('size-2 rounded-full', MARK_FILL.premiere),
 } as const;
@@ -26,12 +25,10 @@ const MORE = 'text-[10px] leading-[10px] font-semibold tabular-nums';
 const FADED = 'opacity-40';
 
 /**
- * A day on a phone: the date on top (today a filled white circle, the open
- * day a white ring round it) and one mark per show under it: a small dim
- * dot for an episode, a filled pink dot for a premiere, a cyan ring for a
- * finale, a hollow ring for a held episode (the legend names it);
- * filled or ring and size carry it, not colour alone. Past dates
- * are white/60, the outside rows' white/50 (both ≥4.5:1).
+ * One mark per show: a small dim dot for an episode, a filled pink dot for a
+ * premiere, a cyan ring for a finale, a hollow ring for a held episode (the
+ * legend names it); filled or ring and size carry it, not colour alone. Past
+ * dates are white/60, the outside rows' white/50 (both ≥4.5:1).
  */
 export default function CellDots({
   day,

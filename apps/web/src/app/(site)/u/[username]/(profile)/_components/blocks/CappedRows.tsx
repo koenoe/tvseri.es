@@ -18,14 +18,12 @@ import { LANE_ROWS } from './rowFocus';
 /** The first row link in the tab order (a poster link sits out of it) */
 const FIRST_LINK = 'a[href]:not([tabindex="-1"])';
 
-/** A capped lane's foot: "Show all 22" / "Show fewer" */
 function ShowAll({
   controls,
   open,
   toggle,
   total,
 }: Readonly<{
-  /** the rows' id */
   controls: string;
   open: boolean;
   toggle: () => void;

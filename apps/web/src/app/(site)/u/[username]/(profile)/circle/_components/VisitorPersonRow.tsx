@@ -5,10 +5,8 @@ import { relationTags } from '../../_lib/circleCopy';
 import WatchingLine from './WatchingLine';
 
 /**
- * A row on someone else's Circle: the name, your relation (It's you,
- * Follows you), what they're watching, and Follow (not on yourself): your
- * own rows without the match line, as your match with each person lives on
- * their profile.
+ * A row on someone else's Circle: your own rows without the match line, as your
+ * match with each person lives on their profile.
  */
 export default function VisitorPersonRow({
   first,

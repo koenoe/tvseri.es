@@ -39,7 +39,7 @@ type SearchParams = Promise<
 >;
 type Props = Readonly<{ params: ProfileParams; searchParams: SearchParams }>;
 
-/** SubpageHeader's description line (13/20, white/60) */
+/** SubpageHeader's description line */
 const DESCRIPTION = 'text-meta text-white/60';
 const DESCRIPTION_GHOST = `block h-3 w-80 rounded-6 ${GHOST_FILL} ${PULSE}`;
 const COUNT_GHOST = <SubpageCountGhost width="w-24" />;
@@ -52,11 +52,10 @@ export function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * History: the only place that lists everything someone watched, by day.
  * The header and the frame are the static shell; the count, a visitor's
- * description and the diary stream in. `?month=` opens the diary at that
- * month (a jump); `?from=` shows one source's watches (Came from). The
- * phone frame has no header.
+ * description and the diary stream in. `?month=` opens the diary at that month
+ * (a jump); `?from=` shows one source's watches (Came from). The phone frame
+ * has no header.
  */
 export default function HistoryPage({ params, searchParams }: Props) {
   const count = (
@@ -95,10 +94,10 @@ export default function HistoryPage({ params, searchParams }: Props) {
 }
 
 /**
- * "4,718 episodes": every episode marked watched, undated ones included
- * (they "count in your totals", as the diary's end says). The sidebar's
- * count on the same screen, from the same counter (`readCount`), so the
- * two never disagree; nothing on day 0.
+ * Every episode marked watched, undated ones included (they "count in your
+ * totals", as the diary's end says). The sidebar's count on the same screen,
+ * from the same counter (`readCount`), so the two never disagree; nothing on
+ * day 0.
  */
 async function HistoryCount({ params }: Readonly<{ params: ProfileParams }>) {
   const profile = await getProfileOrNull(params);

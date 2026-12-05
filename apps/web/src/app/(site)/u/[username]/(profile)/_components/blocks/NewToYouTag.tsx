@@ -4,24 +4,19 @@ import cn from '@/lib/cn';
 
 type Variant = 'art' | 'hero' | 'inline';
 
-/** Poster and hero corners: a dark glass pill over the picture */
 const GLASS =
   'bg-[linear-gradient(rgb(143_220_90/0.18),rgb(143_220_90/0.18)),rgb(15_21_17/0.8)] shadow-[0_6px_14px_-6px_rgb(0_0_0/0.7)] backdrop-blur-[8px]';
 
 const VARIANT: Readonly<Record<Variant, string>> = {
-  // The poster corner, 12px/500
   art: cn(GLASS, 'h-5 gap-1 pr-[7px] pl-1.5 text-caption font-medium'),
-  // The hero: a 32px pill
   hero: cn(GLASS, 'h-8 gap-1.5 pr-3 pl-[11px] text-caption font-medium'),
-  // plain: in a line of text or a row, on its own flat tint
   inline:
     'h-5 gap-[5px] bg-[rgb(143_220_90/0.13)] pr-2 pl-[7px] text-caption font-medium',
 };
 
 /**
- * The green "New to you" tag: the show is in none of your lists. `art` is
- * the poster corner, `inline` the plain tag in a row or the match card, the
- * default the hero's.
+ * The show is in none of your lists. `art` is the poster corner, `inline` the
+ * plain tag in a row or the match card, the default the hero's.
  */
 export default function NewToYouTag({
   className,

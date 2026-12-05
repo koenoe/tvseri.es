@@ -13,18 +13,15 @@ import MonthHeader from './MonthHeader';
 
 const defaultRow = (row: Row) => <DiaryRow key={row.key} row={row} />;
 
-/** Draws one row; `isNew`: a visitor's first row of a show new to them */
+/** `isNew`: a visitor's first row of a show new to them */
 export type RenderRow = (row: Row, isNew: boolean) => ReactNode;
 
 /**
- * One month of the diary: its header and its days. Each day off screen is
- * skipped (`content-visibility`, `DIARY_DAY_SKIPPED`) at its own height
- * from its rows (`daySize`), so a long diary costs little to scroll; a
- * run opening its rest inside it moves the rows below (`diaryMotion`). The page renders
- * each row (`renderRow`: the ⋯ for the owner, a tag for a visitor) and the
- * phone's Jump (`jump`). Memoised: a page landing below re-renders only the
- * months it changed (`createDiary` keeps the others' objects; `renderRow`
- * and `newRows` are stable).
+ * Each day off screen is skipped (`content-visibility`, `DIARY_DAY_SKIPPED`) at
+ * its own height from its rows (`daySize`), so a long diary costs little to
+ * scroll. Memoised: a page landing below re-renders only the months it changed
+ * (`createDiary` keeps the others' objects; `renderRow` and `newRows` are
+ * stable).
  */
 function DiaryMonth({
   jump,

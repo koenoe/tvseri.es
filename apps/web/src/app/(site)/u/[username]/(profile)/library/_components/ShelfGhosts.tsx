@@ -35,7 +35,6 @@ function GhostShelves({
   return <OwnerVisitor owner={shelves} visitor={shelves} />;
 }
 
-/** A shelf's count still to come */
 const COUNT_GHOST = cn('ml-auto h-3 w-6 rounded-4', GHOST_FILL, PULSE);
 
 const GHOST_ROW_CLASS = cn(ROW, 'text-white/80');
@@ -51,12 +50,14 @@ const navRow = (shelf: LibraryShelf) => (
   </>
 );
 
-/** The nav's rows before the counts land, with ghost counts */
 export function NavGhostRows() {
   return <GhostShelves>{navRow}</GhostShelves>;
 }
 
-/** A shelf chip as a flat pill sized by its unseen label and count (no real-looking controls in a skeleton) */
+/**
+ * A flat pill sized by its unseen label and count (no real-looking controls in
+ * a skeleton)
+ */
 const CHIP_GHOST = cn(SHELF_CHIP, FLAT);
 
 const chip = (shelf: LibraryShelf) => (
@@ -66,7 +67,6 @@ const chip = (shelf: LibraryShelf) => (
   </span>
 );
 
-/** The phone's shelf chips before the counts land */
 export function ChipGhosts() {
   return <GhostShelves>{chip}</GhostShelves>;
 }

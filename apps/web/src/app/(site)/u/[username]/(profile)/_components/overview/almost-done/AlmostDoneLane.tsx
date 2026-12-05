@@ -20,13 +20,11 @@ export type AlmostDoneRowView = Readonly<{
 }>;
 
 /**
- * Almost done as the viewer's marks in this tab have it (`liveAlmostDone`,
- * read through the marking core as Catching up and Up next are): a mark
- * moves a row on to the season's next episode (the eye, "1 to go", the
- * segments and the time with it), a finished season (or a show hidden from
- * in progress anywhere in the tab) folds out of the lane, the count follows
- * the rows left, and the empty state (`empty`, the server's) rises in once
- * the last row has gone.
+ * Almost done as the viewer's marks in this tab have it (`liveAlmostDone`, read
+ * through the marking core as Catching up and Up next are): a finished season
+ * (or a show hidden from in progress anywhere in the tab) folds out of the
+ * lane, and the empty state (`empty`, the server's) rises in once the last row
+ * has gone.
  */
 export default function AlmostDoneLane({
   empty: emptyState,

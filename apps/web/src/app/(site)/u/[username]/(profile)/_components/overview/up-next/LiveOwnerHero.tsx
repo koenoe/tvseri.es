@@ -22,14 +22,13 @@ type Props = Readonly<{
 }>;
 
 /**
- * The owner's Up next read through the marking core (`useLiveUpNext`): the
- * Remote's "Watched next episode" (or a mark anywhere in the tab) moves the
- * hero on at once; a show with nothing aired left gives its place to the
- * next one, as the next load would. A new show cross-fades in (keyed on the
- * show, so the next episode of the same one is a plain update); the empty
- * state, a different height, rises in once the last show has left. When
- * your own mark finished the show, it completes first: its line fills and
- * its art dims, and a beat later the next one comes (`useFinishHold`).
+ * The owner's Up next read through the marking core (`useLiveUpNext`): a show
+ * with nothing aired left gives its place to the next one, as the next load
+ * would. A new show cross-fades in (keyed on the show, so the next episode of
+ * the same one is a plain update); the empty state, a different height, rises
+ * in once the last show has left. When your own mark finished the show, it
+ * completes first: its line fills and its art dims, and a beat later the next
+ * one comes (`useFinishHold`).
  */
 export default function LiveOwnerHero({ art, empty, items, now }: Props) {
   const live = useLiveUpNext(items);

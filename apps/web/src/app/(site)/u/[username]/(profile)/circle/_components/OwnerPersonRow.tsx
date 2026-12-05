@@ -16,13 +16,6 @@ const NO_TAGS = [] as const;
 const TAG_BESIDE_NAME = `${TAG} max-md:hidden`;
 const TAG_BY_BUTTON = `${TAG} ml-auto md:hidden`;
 
-/**
- * A row on your own Circle: the name with the shared count and "Follows
- * you" on a mutual (at the end of the button's row on a phone), the level
- * meter, the level and its one-line reason, what they're watching,
- * and Following (or Follow back for someone who follows you and you don't
- * follow).
- */
 export default function OwnerPersonRow({
   first,
   row,

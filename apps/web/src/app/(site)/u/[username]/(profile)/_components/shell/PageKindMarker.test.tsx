@@ -29,7 +29,6 @@ describe('PageKindMarker', () => {
     rerender(<Frame shown="subpage" />);
     expect(frame.dataset.profilePage).toBe('subpage');
 
-    // Back: the overview is shown again
     rerender(<Frame shown="overview" />);
     expect(frame.dataset.profilePage).toBe('overview');
   });

@@ -28,15 +28,14 @@ import SeasonChart from './SeasonChart';
 const NEXT_LINK = cn(HEAD_LINK, 'min-w-0 cursor-pointer');
 
 /**
- * Season ledger: one show's holes at a time, most holes first. "Next: <show>"
- * steps to the next one. A card lists three holes at most (`LEDGER_ROWS`), so
- * its height is bounded; the chart shows every gap and "+N more" opens the
- * rest in the show's history. Watched marks the episode on its release day,
- * Skipped closes the hole for good; both are the marking core's (toast with
- * Undo, rolls back on an error), and the row answers at once with its own
- * Undo. On Next the show line cross-fades (`CrossFade`: it keeps its
- * height) and the chart and rows swap in (`SwapIn`: one to three rows, so
- * the height changes at once rather than holding the card open).
+ * A card lists three holes at most (`LEDGER_ROWS`), so its height is bounded;
+ * the chart shows every gap and "+N more" opens the rest in the show's history.
+ * Watched marks the episode on its release day, Skipped closes the hole for
+ * good; both are the marking core's (toast with Undo, rolls back on an error),
+ * and the row answers at once with its own Undo. On Next the show line
+ * cross-fades (`CrossFade`: it keeps its height) and the chart and rows swap in
+ * (`SwapIn`: one to three rows, so the height changes at once rather than
+ * holding the card open).
  */
 export default function LedgerLane({
   shows: allShows,

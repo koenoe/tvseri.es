@@ -19,12 +19,11 @@ import { PROFILE_TABS, TAB, tabParts } from './tabs';
 const NO_BOXES: ReadonlyMap<Element, GlideBox> = new Map();
 
 /**
- * The tabs; the active one follows the URL (a soft navigation keeps the
- * layout, so only this island re-renders). Every profile shows all six:
- * an empty page says how it fills. A tab opens at the top of the page, as
- * every new page does (`NavigationTracker`). On a phone the other tabs are
- * icons: each keeps its name (visually hidden) and, once hydrated, a
- * tooltip.
+ * The active one follows the URL (a soft navigation keeps the layout, so only
+ * this island re-renders). Every profile shows all six: an empty page says how
+ * it fills. A tab opens at the top of the page, as every new page does
+ * (`NavigationTracker`). On a phone the other tabs are icons: each keeps its
+ * name (visually hidden) and, once hydrated, a tooltip.
  */
 export default function TabLinks({
   statsHref,
@@ -38,7 +37,6 @@ export default function TabLinks({
   const segment = !selected || selected.startsWith('__') ? '' : selected;
   const phone = useMediaQuery(PHONE);
   const hydrated = useHydratedKey();
-  // finds the row the tabs sit in
   const marker = useRef<HTMLSpanElement>(null);
   const row = () => marker.current?.parentElement;
   // the icons' places at a press, before the row reflows (phone)

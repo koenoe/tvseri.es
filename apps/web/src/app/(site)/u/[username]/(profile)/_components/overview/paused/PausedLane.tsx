@@ -26,14 +26,10 @@ const STOP_ALL = cn(HEAD_LINK, 'shrink-0 cursor-pointer');
 const LANE_ID = 'paused';
 
 /**
- * Paused: not watched in over 3 months. Still watching? Snooze (back in 3
- * months) or Stop watching per series, or Stop all. An answered row folds
- * out without waiting for the API (the owner's choice: the rows under it
- * close up rather than jump); if
- * the API refuses, it comes back with an error toast. A show watched since
- * in this tab (`watchedSince`) folds out too. Stop all sweeps the rows out
- * one after another with one Undo, and "Nothing paused" rises in once the
- * last has gone.
+ * An answered row folds out without waiting for the API (the owner's choice:
+ * the rows under it close up rather than jump); if the API refuses, it comes
+ * back with an error toast. A show watched since in this tab (`watchedSince`)
+ * folds out too. Stop all sweeps the rows out one after another with one Undo.
  */
 export default function PausedLane({
   emptyLine,

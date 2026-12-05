@@ -5,13 +5,12 @@ import { markedIn, openEpisodes } from '@/lib/marking/progress';
 import type { SeriesBase } from '@/lib/marking/types';
 
 /**
- * An Out now row (`GET /me/overview`) as the marking store has the show
- * now, as `liveAlmostDone` follows Almost done. A new episode leaves once
- * it has a mark (the row's eye, the Remote, the show page in the same tab).
- * A full season counts down as its episodes get marks, its time summed
- * again from the season's minutes (`seasonRuntimes`, Up next's; none when
- * not known), and leaves once none is open. An Undo brings it back; the
- * server's row, untouched, while the store agrees with it.
+ * An Out now row (`GET /me/overview`) as the marking store has the show now, as
+ * `liveAlmostDone` follows Almost done. A new episode leaves once it has a
+ * mark. A full season counts down as its episodes get marks, its time summed
+ * again from the season's minutes (`seasonRuntimes`; none when not known), and
+ * leaves once none is open. An Undo brings it back; the server's row,
+ * untouched, while the store agrees with it.
  */
 export function liveOutNow(
   item: OutNowItem,

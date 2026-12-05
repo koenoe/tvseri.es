@@ -14,10 +14,8 @@ import { TILE_SIZES } from './gridStyles';
 import LibraryTile from './LibraryTile';
 
 /**
- * One grid cell: the Motion `li` (its exit and its FLIP while something
- * leaves, `gridExit`; its rise in) around the tile. Memoised: a page landing, a
- * transition starting or a pick re-renders only the cells whose props
- * changed, not every Motion `li` of a 300-tile shelf.
+ * Memoised: a page landing, a transition starting or a pick re-renders only the
+ * cells whose props changed, not every Motion `li` of a 300-tile shelf.
  */
 function LibraryCell({
   eager,

@@ -10,7 +10,6 @@ import { LEDGER_SHOW_ROW, LEDGER_SHOW_TEXT } from './ledgerLayout';
 import { missingLabel, type moreHoles } from './ledgerLines';
 import type { LedgerView } from './loadLedger';
 
-/** The show being checked: poster, title, "26 seasons", "3 episodes missing" */
 export default function LedgerShowRow({
   more,
   open,

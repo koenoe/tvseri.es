@@ -49,8 +49,8 @@ export function rangeBetween(
 const EMPTY: ReadonlySet<number> = new Set();
 
 /**
- * Select mode's state, one store per shelf view: a click
- * toggles, Shift-click adds a run from the last click, at most 50.
+ * One store per shelf view: a click toggles, Shift-click adds a run from the
+ * last click, at most 50.
  */
 export function createSelectionStore(): SelectionStore {
   return createStore<SelectionState & SelectionActions>((set, get) => ({

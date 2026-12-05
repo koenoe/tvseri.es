@@ -14,10 +14,9 @@ import { useActiveMonth } from '../_lib/activeMonth';
 import JumpList from './JumpList';
 
 /**
- * The sidebar's Jump to: the white month follows the diary's scroll. Until
- * the diary has said (its tracker runs after hydration), it is the month
- * the diary opens at, so the first paint already has it white and its year
- * open.
+ * Until the diary has said (its tracker runs after hydration), the white month
+ * is the month the diary opens at, so the first paint already has it white and
+ * its year open.
  */
 export default function JumpTo({
   basePath,

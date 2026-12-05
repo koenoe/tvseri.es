@@ -25,11 +25,8 @@ type Props = Readonly<{
 }>;
 
 /**
- * One Library tile: the poster (10px corners, the 4px
- * progress line on Watching, the heart on a favourite), one title line and
- * one meta line. Browsing it is a link with the owner's ⋯ (the Remote) or a
- * visitor's relation pill and +; in select mode it is a toggle
- * (`aria-pressed`) with the check circle, scaled to .96 when picked.
+ * Browsing it is a link with the owner's ⋯ (the Remote) or a visitor's relation
+ * pill and +; in select mode it is a toggle (`aria-pressed`).
  */
 function LibraryTile({ eager, sizes, tile: served }: Props) {
   const { leave, longPress, owner, pick, selection, shelf } = useTileContext();

@@ -16,10 +16,8 @@ const SHOW_ALL_GHOST = cn(
 );
 
 /**
- * A lane while it streams (skeletons mirror the component):
- * the lane's own panel and header with the real title, the dot and the
- * count as flat shapes, the link as a bar, then the rows' ghosts. The panel
- * pulses as one layer; the ghosts inside carry the fill only.
+ * Skeletons mirror the component: the lane's own panel and header with the real
+ * title. The panel pulses as one layer; the ghosts inside carry the fill only.
  */
 export default function LaneGhost({
   children,
@@ -33,7 +31,6 @@ export default function LaneGhost({
   count?: boolean;
   /** The panel's own size or tint where the lane sets one */
   className?: string;
-  /** The header link's ghost (`LinkGhost`) */
   link?: ReactNode;
   title: string;
 }>) {
@@ -53,12 +50,11 @@ export default function LaneGhost({
   );
 }
 
-/** A lane row's box with the ghost fill in place of the row's own */
 export const LANE_ROW_GHOST = cn(LANE_ROW, GHOST_FILL);
 
 /**
- * A header link ("All in progress ›"): a bar in its line box. `alone`: in a
- * section head over a block that pulses on its own, so the bar pulses too
+ * `alone`: in a section head over a block that pulses on its own, so the bar
+ * pulses too
  */
 export function LinkGhost({
   alone = false,
@@ -68,12 +64,10 @@ export function LinkGhost({
   return <TextLine className={line} width={width} />;
 }
 
-/** A capped lane's foot ("Show all 22"): a flat pill in the dashed pill's box */
 export function ShowAllGhost() {
   return <span className={SHOW_ALL_GHOST} />;
 }
 
-/** A ghost row of `count` copies (the lane's typical rows) */
 export function GhostRows({
   children,
   className,

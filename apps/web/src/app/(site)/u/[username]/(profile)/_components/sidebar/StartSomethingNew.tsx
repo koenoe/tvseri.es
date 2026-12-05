@@ -38,7 +38,6 @@ const NOT_NOW = circleButtonStyles({ className: FLAT, size: 44 });
 /** Keeps the block's 408px when there is no deck, so nothing below it moves */
 const CALM = 'h-[368px] rounded-16 bg-black/22';
 
-/** The pill above a borrowed deck */
 const BADGES: Readonly<
   Record<Exclude<StartSource, 'watchlist'>, { glyph: Glyph; text: string }>
 > = {
@@ -62,11 +61,11 @@ function Badge({
 export const PICK_ONE_TITLE = 'Pick one';
 
 /**
- * Pick one: one show from your watchlist, with the rest fanned
- * behind it, and the way to the whole watchlist in its header (the owner's
- * sidebar has no Watchlist row beside it). Owner only. With fewer than
- * three saved shows the deck is shows your circle finished, else Popular
- * this week (where the middle button saves the show instead of dealing).
+ * Pick one: one show from your watchlist, with the way to the whole watchlist
+ * in its header (the owner's sidebar has no Watchlist row beside it). Owner
+ * only. With fewer than three saved shows the deck is shows your circle
+ * finished, else Popular this week (where the middle button saves the show
+ * instead of dealing).
  */
 export default async function StartSomethingNew({
   profile,
@@ -118,12 +117,6 @@ const FAN = [4, 3, 2, 1, 0].map(slotAt);
 
 const GHOST_DECK = cn(DECK_FRAME, DECK_TOP, PULSE);
 
-/**
- * The block while it streams: the real title and the watchlist link as a
- * bar, the card as a flat panel with
- * the fan's five cards in their places, the face's two lines and the three
- * buttons as flat shapes (the watchlist deck: no source badge).
- */
 export function StartSomethingNewSkeleton() {
   const link = <LinkGhost alone width="w-20" />;
   return (

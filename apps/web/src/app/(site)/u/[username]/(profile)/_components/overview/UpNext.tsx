@@ -24,9 +24,8 @@ import VisitorHero from './up-next/VisitorHero';
 const OWNER_ITEMS = 2;
 
 /**
- * Up next: the hero card of the one episode to watch next. A
- * visitor reads it as Watching now. With nothing in progress the
- * owner gets a dimmed pick, a visitor the calm empty line.
+ * A visitor reads it as Watching now. With nothing in progress the owner gets a
+ * dimmed pick, a visitor the calm empty line.
  */
 export default async function UpNext({
   profile,
@@ -137,10 +136,6 @@ function EmptyPick({
 const ACTION_CIRCLE = ghostCircle();
 const ACTION = <span className={ACTION_CIRCLE} />;
 
-/**
- * Up next (or Watching now) while it streams: the real title and the shared
- * card's ghost, pulsing as one layer.
- */
 export function UpNextSkeleton({ title }: Readonly<{ title: string }>) {
   return (
     <div aria-hidden="true" className="flex flex-col gap-6">

@@ -15,10 +15,8 @@ export const PICK_FLOW =
 export const PICK_WIDTH =
   'w-[calc(100%+var(--page-gutter)-40px)] md:w-[calc(100%-80px)]';
 
-/** A single pick has the row to itself */
 export const PICK_ALONE = 'w-full';
 
-/** The card's box: the 400px stage each pick is drawn on */
 export const PICK_BOX =
   'relative h-[400px] shrink-0 overflow-hidden rounded-14';
 

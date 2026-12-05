@@ -19,7 +19,6 @@ function Pill({
   );
 }
 
-/** Your history elsewhere: a connected app (Netflix, Prime Video, Disney+, HBO Max, Paramount+, Apple TV+, iPlayer, Plex), or a file */
 export default function HistoryLinks() {
   return (
     <div className={PILL_ROW}>

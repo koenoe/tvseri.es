@@ -26,10 +26,8 @@ export function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Circle: your follows ranked by taste match and who to follow back; on
- * someone else's profile, who they follow and who follows them. The page
- * streams in one hole over its exact placeholder; the phone frame draws no
- * header.
+ * The page streams in one hole over its exact placeholder; the phone frame
+ * draws no header.
  */
 export default function CirclePage({ params }: Props) {
   return (

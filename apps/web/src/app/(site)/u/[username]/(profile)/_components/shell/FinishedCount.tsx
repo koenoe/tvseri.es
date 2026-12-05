@@ -9,12 +9,11 @@ import { useShelfCount, useShelfLanding } from '../../_lib/shelfCounts';
 const RING_BOX = '-inset-x-px';
 
 /**
- * "218 finished": the Finished shelf's number (`useShelfCount`), real
- * finishes only (a series caught up on while it still runs is Up to date,
- * not here), so a series finished or removed on this page moves both at
- * once; the number rolls to its new value. A show that N finishes here (it
- * leaves Watching for Finished) also rings the count once, the calendar's
- * Today ring: it went here.
+ * The Finished shelf's number (`useShelfCount`), real finishes only (a series
+ * caught up on while it still runs is Up to date, not here), so a series
+ * finished or removed on this page moves both at once. A show that N finishes
+ * here (it leaves Watching for Finished) also rings the count once, the
+ * calendar's Today ring: it went here.
  */
 export default function FinishedCount({
   finished,

@@ -45,10 +45,8 @@ function Fact({
 }
 
 /**
- * A Later row: a caught-up series coming back (pink) or a season waited for
- * (cyan), past Coming up's 30 days. The 4px line runs to the day the row
- * counts to, filled to today. Fixed lines (24,
- * 4, 20px), so the row keeps one height whatever its words.
+ * The 4px line runs to the day the row counts to, filled to today. Fixed lines
+ * (24, 4, 20px), so the row keeps one height whatever its words.
  */
 export default function LaterRow({ row }: Readonly<{ row: Row }>) {
   const leadClass = cn('max-w-full', TONES[row.tone]);
@@ -79,10 +77,7 @@ export default function LaterRow({ row }: Readonly<{ row: Row }>) {
         <Track label={row.label} look={TRACK_LOOK.wait}>
           <TrackFill at={row.at} tone={row.tone} />
         </Track>
-        {/* one line: what it counts to stays whole at the left; what
-            follows drops whole when it doesn't fit (it wraps out of the
-            clipped line), as the old Later row did. On a phone the title
-            has its line to itself and "44 days to go" joins this one */}
+        {/* One line: what it counts to stays whole at the left; what follows drops whole when it doesn't fit (it wraps out of the clipped line). On a phone the title has its line to itself and "44 days to go" joins this one */}
         <span className="flex h-5 flex-wrap content-start justify-between gap-x-2.5 gap-y-8 overflow-clip whitespace-nowrap text-caption text-white/60">
           <Fact className={leadClass} fact={row.lead} />
           <span className={TO_GO_PHONE}>{row.toGo}</span>

@@ -38,7 +38,6 @@ const RAIL_ID = 'recently-watched-rail';
 
 const GHOST_SLOT = `flex flex-col gap-2.5 ${SLOT_WIDTH}`;
 
-/** The ghost tiles pulse as one row */
 const GHOST_ROW = cn(TILE_ROW, PULSE);
 
 /** "Yesterday", "Nov 7"; an episode marked without a date says so */
@@ -68,9 +67,8 @@ function toTile(
 }
 
 /**
- * Recently watched: five posters of your latest episodes, newest first, each
- * with its code and day. Consecutive episodes of one show stack; a click
- * spreads the stack. A visitor also sees which shows are new to them.
+ * Consecutive episodes of one show stack; a click spreads the stack. A visitor
+ * also sees which shows are new to them.
  */
 export default async function RecentlyWatched({
   profile,
@@ -123,10 +121,7 @@ export default async function RecentlyWatched({
   );
 }
 
-/**
- * Five dashed ghosts and one calm line. A visitor reads it
- * about the owner (`who`), never as "your".
- */
+/** A visitor reads it about the owner (`who`), never as "your". */
 function NothingWatched({ who }: Readonly<{ who: string | null }>) {
   const line = who
     ? `Nothing watched yet. ${who}’s latest episodes line up here, newest first.`

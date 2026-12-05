@@ -14,10 +14,6 @@ import YearSoFar, { YearSoFarSkeleton } from './YearSoFar';
 
 const MATCH_RULE = `h-0.5 rounded-2 bg-white/8 ${MATCH_RULE_CLASS}`;
 
-/**
- * The sidebar under the identity (`@aside`): someone else's match card and
- * a rule; nothing of your own. Streams in its own hole.
- */
 export function SidebarHead({ profile }: Readonly<{ profile: Profile }>) {
   if (profile.viewer === 'owner') {
     return null;
@@ -35,11 +31,9 @@ export function SidebarHead({ profile }: Readonly<{ profile: Profile }>) {
 }
 
 /**
- * The sidebar's last blocks (`@tail`), after the page in the DOM
- * (`overviewLayout.ts`). Owner: Pick one, which is their watchlist and
- * links to it, on every screen (the owner's call: one picker everywhere),
- * then the year so far. Visitor: the Watchlist row, their year. Each block
- * streams in its own hole.
+ * After the page in the DOM (`overviewLayout.ts`). Owner: Pick one, which is
+ * their watchlist and links to it, on every screen (the owner's call: one
+ * picker everywhere).
  */
 export function SidebarTail({ profile }: Readonly<{ profile: Profile }>) {
   return (

@@ -6,12 +6,11 @@ const LEAST = 0.35;
 const MOST = 1.6;
 
 /**
- * Brings a row glow's brightness to one shared level, in place: a bright
- * poster (a pale title card) no longer lights its row up while a dark one
- * barely shows. Each pixel's RGB is scaled by one factor, so the poster's
- * hue stays; the factor is capped both ways, so near-black art isn't blown
- * up and a white poster isn't crushed to grey. Mean luma: Rec. 709 weights
- * on the sRGB values, good enough for 96 pixels. Alpha is left alone.
+ * In place: a bright poster (a pale title card) no longer lights its row up
+ * while a dark one barely shows. Each pixel's RGB is scaled by one factor, so
+ * the poster's hue stays; the factor is capped both ways, so near-black art
+ * isn't blown up and a white poster isn't crushed to grey. Mean luma: Rec. 709
+ * weights on the sRGB values, good enough for 96 pixels.
  */
 export default function evenPixels(data: Uint8ClampedArray) {
   let sum = 0;

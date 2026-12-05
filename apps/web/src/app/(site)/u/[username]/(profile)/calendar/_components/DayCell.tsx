@@ -9,11 +9,9 @@ import CellDots from './CellDots';
 import CellPosters from './CellPosters';
 import { DAY_CELL } from './calendarStyles';
 
-/** Presses scale to .96; on desktop hover lightens the ground in 100ms */
 const PRESSABLE =
   'cursor-pointer transition-[scale,background-color] duration-[150ms,100ms] ease-out active:scale-96 motion-reduce:active:scale-100 md:hover:bg-white/7';
 
-/** Desktop: today is a white border; the open day is lifted (a lighter fill and a faint border); both: the border on the fill */
 const TODAY = 'md:shadow-[inset_0_0_0_2px_rgb(255_255_255/0.8)]';
 const OPEN = 'md:bg-white/10 md:hover:bg-white/10';
 const OPEN_EDGE = 'md:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)]';
@@ -31,7 +29,6 @@ type Props = Readonly<{
   today: boolean;
   /** The grid's one Tab stop */
   tabbable: boolean;
-  /** The Tab stop's ref, which focuses it when asked */
   focusRef?: (cell: HTMLElement | null) => void;
   /** Its popover or sheet is open */
   open: boolean;
@@ -43,11 +40,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * One day of the month grid: on desktop a tile with its poster stack, on a
- * phone the date and a mark per show (both drawn, CSS picks, so the server
- * HTML is right at either width). A day you can't open from here (an
- * outside day with nothing, or beyond the calendar) is decoration. The
- * grid handles the presses and keys (`data-day`).
+ * Both drawn, CSS picks, so the server HTML is right at either width. A day you
+ * can't open from here (an outside day with nothing, or beyond the calendar) is
+ * decoration. The grid handles the presses and keys (`data-day`).
  */
 function DayCell({
   day,

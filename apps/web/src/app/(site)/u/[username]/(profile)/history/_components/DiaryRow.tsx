@@ -32,7 +32,7 @@ const TITLE = cn(
   DIARY_ROW_TITLE_CELL,
 );
 
-/** The code line: static, so a single's link covers the whole head */
+/** Static, so a single's link covers the whole head */
 const META = cn(
   'static h-6 gap-2 text-[14px] leading-5 text-white/85 max-md:text-[13px] max-md:leading-[18px]',
   DIARY_ROW_META_CELL,
@@ -45,27 +45,22 @@ const META = cn(
 const RANGE = 'block min-w-0 shrink truncate text-center leading-[22px]';
 
 /**
- * The head's end: where it came from, then the runtime, on one centre line;
- * the tag as far from the runtime as the runtime is from the ⋯ (20px, a
- * phone's 12). Neither ever truncates: the show and the count give way.
+ * The tag as far from the runtime as the runtime is from the ⋯ (20px, a phone's
+ * 12). Neither ever truncates: the show and the count give way.
  */
 const END = cn(
   'flex shrink-0 items-center gap-5 max-md:gap-3',
   DIARY_ROW_END_CELL,
 );
 
-/** The runtime, a 22px figure (15px on a phone) */
 const RUNTIME =
   'whitespace-nowrap text-[22px] font-semibold leading-7 tabular-nums max-md:text-[15px] max-md:leading-6';
 
 /**
- * One show on one day, lit by its poster: poster, the show, the code with
- * the episode's title or "N episodes", the runtime and a 32px slot. A
- * one-episode row opens that episode; a run lists its episodes under the
- * head, always open (`DiaryEpisodes`: three lines, then Show all). The
- * page passes the slot's control (`action`: the owner's ⋯ or a visitor's
- * +, always shown, at every width) and a visitor's tag. Where it came from
- * sits by the runtime (`HeadTag`), or per line in a mixed run.
+ * A one-episode row opens that episode; a run lists its episodes under the
+ * head, always open (`DiaryEpisodes`: three lines, then Show all). The page
+ * passes the slot's control (`action`: the owner's ⋯ or a visitor's +, always
+ * shown, at every width) and a visitor's tag.
  */
 function DiaryRow({
   action,

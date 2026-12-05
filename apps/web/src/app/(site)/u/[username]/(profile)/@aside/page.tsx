@@ -10,9 +10,8 @@ import { getProfile, type ProfileParams } from '../_data/profile';
 type Props = Readonly<{ params: ProfileParams }>;
 
 /**
- * The overview's sidebar under the identity: a rule, then someone else's
- * match card. The rest of the sidebar is `@tail`, after the page
- * (`overviewLayout.ts`). Every block fails alone.
+ * The rest of the sidebar is `@tail`, after the page (`overviewLayout.ts`).
+ * Every block fails alone.
  */
 export default function OverviewAside({ params }: Props) {
   return (

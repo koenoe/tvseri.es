@@ -33,9 +33,7 @@ function useActiveShelf(defaultShelf: LibraryShelf): LibraryShelf {
 }
 
 /**
- * The sidebar's shelf navigator: "Shelves · a series can
- * sit on two", a row per shelf with its count, a rule before All series. A
- * shelf at 0 is dimmed and not a link. Counts follow this page's changes,
+ * A shelf at 0 is dimmed and not a link. Counts follow this page's changes,
  * rolling to their new value; a row's name keeps the number.
  */
 export function ShelfNav({ counts, defaultShelf, username }: Props) {
@@ -134,11 +132,9 @@ function ShelfRow({
 const EMPTY_CHIP = cn(SHELF_CHIP, 'bg-white/6 text-white/35');
 
 /**
- * The phone's shelves: one row of chips under the
- * tabs, scrolling sideways; the active one white, one at 0 dimmed and not a
- * link. The white fill glides from the open shelf to the one pressed, as
- * the desktop's highlight does (`useLinkGlide`). The rail's 6px padding, taken back by its margin, holds the chips'
- * reach (a scroller clips what overflows it).
+ * The white fill glides from the open shelf to the one pressed, as the
+ * desktop's highlight does (`useLinkGlide`). The rail's 6px padding, taken back
+ * by its margin, holds the chips' reach (a scroller clips what overflows it).
  */
 export function ShelfChips({ counts, defaultShelf, username }: Props) {
   const live = useShelfCounts(username, counts);

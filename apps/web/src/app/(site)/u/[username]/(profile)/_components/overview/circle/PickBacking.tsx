@@ -50,10 +50,6 @@ const AMBIENT_AT: Readonly<Record<Rest, string>> = {
 
 const LAYER = 'pointer-events-none absolute inset-0 z-0';
 
-/**
- * What sits behind the row and follows the card in view: the blurred
- * backdrops (xl) and the stage's shadow
- */
 export default function PickBacking({
   active,
   picks,

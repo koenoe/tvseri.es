@@ -51,7 +51,6 @@ async function Chips({ params }: Props) {
   return <ShelfChips {...links} />;
 }
 
-/** The nav before the counts land: its rows with ghost counts */
 function NavSkeleton() {
   return (
     <div
@@ -65,10 +64,6 @@ function NavSkeleton() {
   );
 }
 
-/**
- * The Library's sidebar under the identity (from `lg`): a rule,
- * then the shelves. Below `lg` (no sidebar) the chips sit under the tabs.
- */
 export function ShelfAside({ params }: Props) {
   return (
     <div className="-mt-2 flex flex-col gap-7 max-lg:hidden">
@@ -84,7 +79,7 @@ export function ShelfAside({ params }: Props) {
   );
 }
 
-/** The shelf chips under the tabs below `lg` (no sidebar); one row, so nothing moves when they land */
+/** One row, so nothing moves when they land */
 export function ShelfChipRow({ params }: Props) {
   const ghosts = (
     <div aria-hidden="true" data-placeholder="shelf-chips">

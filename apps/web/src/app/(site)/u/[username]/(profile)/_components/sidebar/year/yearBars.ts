@@ -1,9 +1,8 @@
 /**
- * The year-so-far bars: one bar per ISO week of the year up to the current
- * one. The API returns 53 weeks (`/user/:id/stats/:year/weekly`, index 0 to
- * 52), counted as `yearWeekIndex` counts: early January days before ISO
- * week 1 fall in week 1, late December days after the last ISO week in
- * week 53. Dates are UTC.
+ * The API returns 53 weeks (`/user/:id/stats/:year/weekly`, index 0 to 52),
+ * counted as `yearWeekIndex` counts: early January days before ISO week 1 fall
+ * in week 1, late December days after the last ISO week in week 53. Dates are
+ * UTC.
  */
 
 import { plural, yearWeekIndex } from '@tvseri.es/utils';

@@ -29,15 +29,13 @@ const GRID = `${PROFILE_GROUP_CLASS} mx-auto grid w-full max-w-page items-start 
 const MAIN = `flex min-w-0 flex-col gap-12 max-lg:profile-subpage:gap-6 ${OVERVIEW_MAIN}`;
 
 /**
- * Every profile page but Stats: the sticky 300px sidebar and the main
- * column with the tab bar. The sidebar is the identity (in this layout, so
- * it stays mounted across tabs) and the `@aside` slot under it: the
- * overview's blocks, or a sub-page's navigator. The frame and its skeletons
- * are the static shell; who is looking at whose profile streams in (signed
- * out: the 401 page). A failed profile read fails the identity and the
- * blocks that need it, each in its own box; the tabs still link every page.
- * The `@tail` slot is the overview's last blocks, after the main column
- * (`overviewLayout.ts`).
+ * Every profile page but Stats. The sidebar is the identity (in this layout, so
+ * it stays mounted across tabs) and the `@aside` slot under it: the overview's
+ * blocks, or a sub-page's navigator. The frame and its skeletons are the static
+ * shell; who is looking at whose profile streams in (signed out: the 401 page).
+ * A failed profile read fails the identity and the blocks that need it, each in
+ * its own box; the tabs still link every page. The `@tail` slot is the
+ * overview's last blocks, after the main column (`overviewLayout.ts`).
  */
 export default function ProfileLayout({
   aside,

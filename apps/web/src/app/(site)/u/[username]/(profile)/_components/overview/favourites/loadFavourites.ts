@@ -14,7 +14,6 @@ import { type Profile, withToken } from '../../../_data/profile';
 
 type ListPage = Readonly<{ items: ReadonlyArray<ListItemWithFacts> }>;
 
-/** One tile: the row, its facts and the show for its title treatment */
 export type Tile = Readonly<{
   facts: ListItemFacts | null;
   item: ListItemWithFacts;
@@ -54,6 +53,5 @@ export const loadFavourites = (profile: Profile) =>
 export const loadFinished = (profile: Profile) =>
   loadList(profile, 'watched', 4);
 
-/** "98 ›": how many favourites */
 export const loadFavouriteCount = (profile: Profile): Promise<number> =>
   readCount(profile.user.id, 'favourites');

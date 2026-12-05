@@ -13,13 +13,12 @@ import DiaryRow from './DiaryRow';
 import { RowNewTag } from './RowActions';
 import RowRemote from './RowRemote';
 
-/** The owner's row with its ⋯: the ⋯'s element is made inside the memo, once per row */
+/** The ⋯'s element is made inside the memo, once per row */
 const OwnerRow = memo(function OwnerRow({ row }: Readonly<{ row: Row }>) {
   return <DiaryRow action={<RowRemote row={row} />} owner row={row} />;
 });
 OwnerRow.displayName = 'OwnerRow';
 
-/** A visitor's row: "New to you" and + on the first row of a show new to them */
 const VisitorRow = memo(function VisitorRow({
   isNew,
   row,
@@ -103,12 +102,9 @@ function isNewOf(
 }
 
 /**
- * Each row's extras: the owner's ⋯ (the Remote), or for a visitor "New to
- * you" and + on the first (newest) row of each show new to them (as the
- * page opened: + then shows a check while the show is on their watchlist).
- * The first page's answer comes from the server (`newAtOpen`), later
- * pages' from the library once it is known. `renderRow` changes only with
- * `owner`: months a page did not touch skip their render.
+ * The first page's answer comes from the server (`newAtOpen`), later pages'
+ * from the library once it is known. `renderRow` changes only with `owner`:
+ * months a page did not touch skip their render.
  */
 export default function useRowRenderer(
   owner: boolean,

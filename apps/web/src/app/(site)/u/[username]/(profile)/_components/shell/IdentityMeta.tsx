@@ -21,7 +21,6 @@ const LINES_GHOST = `${LINES} ${PULSE}`;
 const COMPACT_LINE_GHOST = `flex h-5 items-center ${PULSE}`;
 const COMPACT_COUNT_GHOST = `h-[13px] w-48 rounded-4 ${GHOST_FILL}`;
 
-/** The two count lines before they load (one 17px line each) */
 export function IdentityMetaSkeleton() {
   return (
     <div aria-hidden="true" className={LINES_GHOST}>
@@ -31,7 +30,6 @@ export function IdentityMetaSkeleton() {
   );
 }
 
-/** The compact identity's count line before it loads (one 20px line) */
 export function CompactMetaSkeleton() {
   return (
     <span aria-hidden="true" className={COMPACT_LINE_GHOST}>
@@ -44,9 +42,8 @@ export function CompactMetaSkeleton() {
 export const IDENTITY_META_CLASS = LINES;
 
 /**
- * The identity's count lines: "5,341 episodes, 218 finished" and
- * "6 followers · 8 following" with "Follows you". Counts that did not load
- * keep their lines and say so, so the sidebar never goes down with a read.
+ * Counts that did not load keep their lines and say so, so the sidebar never
+ * goes down with a read.
  */
 export default async function IdentityMeta({
   profile,
@@ -102,10 +99,6 @@ function episodesLine(
   );
 }
 
-/**
- * The compact identity's one count line: "5,341 episodes · 218 finished",
- * 13px, the eye at 13px
- */
 export async function CompactIdentityMeta({
   profile,
 }: Readonly<{ profile: Profile }>) {

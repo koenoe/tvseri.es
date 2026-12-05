@@ -15,10 +15,8 @@ const FollowInputSchema = v.object({
 });
 
 /**
- * Follow or unfollow a profile (`POST /user/:id/follow`,
- * `DELETE /user/:id/unfollow`). A server action, so the proxy refreshes the
- * session first and the token never reaches the browser; on success it
- * refreshes the route (`refresh()` from `next/cache`), so the counts follow.
+ * A server action, so the proxy refreshes the session first and the token never
+ * reaches the browser.
  */
 export async function setFollowing(
   userId: string,

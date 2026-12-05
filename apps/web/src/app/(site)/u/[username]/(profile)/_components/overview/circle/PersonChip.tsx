@@ -5,7 +5,6 @@ import { LEVELS, levelLabel } from '@/lib/circle/levels';
 
 const CHIP_CLASS = `inline-flex h-8 max-w-full items-center gap-[7px] whitespace-nowrap rounded-full bg-white/5 pr-3 pl-2 text-caption text-white/80 ${GLASS}`;
 
-/** One person behind a pick: level meter, name, "Super match" */
 export default function PersonChip({
   person,
 }: Readonly<{ person: CirclePerson }>) {

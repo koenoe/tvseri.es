@@ -11,6 +11,20 @@ vi.mock('@/lib/db/client', async () => ({
   default: (await import('./db')).db,
 }));
 
+// The upstream retry's fixed 250 ms pause is the one real wait ~40 tests sat
+// through on a failing TMDB. Nothing here reads it: the retry's budget check
+// is the constants' arithmetic (upstreamPolicy.property.test.ts), and no test
+// asserts on the pause itself. Any other sleep stays real.
+vi.mock('@tvseri.es/utils', async (original) => {
+  const utils = await original<typeof import('@tvseri.es/utils')>();
+  const { UPSTREAM_RETRY_DELAY } = await import('@/constants');
+  return {
+    ...utils,
+    sleep: (ms: number) =>
+      ms === UPSTREAM_RETRY_DELAY ? Promise.resolve() : utils.sleep(ms),
+  };
+});
+
 // OpenAuth's token check is the auth issuer boundary: a test token is
 // `test-token:<userId>` (role `user`) or `test-token:<userId>:admin`
 vi.mock('@openauthjs/openauth/client', () => ({

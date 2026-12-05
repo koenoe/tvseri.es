@@ -216,10 +216,17 @@ describe('a personal read never waits on refreshing facts it has', () => {
   });
 
   it('still waits for facts it doesn’t have', async () => {
+    vi.useFakeTimers({
+      now: T0,
+      toFake: ['setTimeout', 'clearTimeout', 'Date'],
+    });
     show(2);
     setUpstreamConditions({ latencyMs: 600 });
 
-    const facts = await getSeriesFacts([2]);
+    const { value: facts } = await timeToSettle(
+      () => getSeriesFacts([2]),
+      3_000,
+    );
 
     expect(facts.get(2)?.title).toBe('Show 2');
   });

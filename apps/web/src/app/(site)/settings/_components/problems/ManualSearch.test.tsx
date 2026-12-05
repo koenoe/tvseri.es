@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ManualSearch from './ManualSearch';
 
@@ -19,10 +19,23 @@ const answer = (
     }),
   );
 
+// The search starts 250 ms after the last keystroke: on the fake clock, so
+// the tests don't sit through it
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
+
+/** Lets the debounce run out and the answer land */
+const settled = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(250);
+  });
 
 const search = (query: string) =>
   render(<ManualSearch onPick={vi.fn()} onSkip={vi.fn()} query={query} />);
@@ -34,9 +47,8 @@ describe('ManualSearch', () => {
     const region = screen.getByRole('status');
     expect(region.textContent).toBe('');
 
-    await waitFor(() =>
-      expect(region.textContent).toContain('“Cobra Kai” · no series.'),
-    );
+    await settled();
+    expect(region.textContent).toContain('“Cobra Kai” · no series.');
     expect(screen.getByRole('status')).toBe(region);
   });
 
@@ -51,16 +63,16 @@ describe('ManualSearch', () => {
     search('Top');
     const region = screen.getByRole('status');
 
-    await waitFor(() => expect(region.textContent).toBe('2 series found'));
+    await settled();
+    expect(region.textContent).toBe('2 series found');
     expect(screen.getByRole('button', { name: 'Top Boy' })).toBeTruthy();
   });
 
   it('opens again with a known answer through an empty region, then says it', async () => {
     vi.stubGlobal('fetch', answer([{ id: 3, title: 'Dark' }]));
     const first = search('Dark');
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe('1 series found'),
-    );
+    await settled();
+    expect(screen.getByRole('status').textContent).toBe('1 series found');
     first.unmount();
 
     // Undo a pick and the search opens again on the same query, answered
@@ -74,9 +86,8 @@ describe('ManualSearch', () => {
       </div>,
     );
     expect(texts[0]).toBe('');
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe('1 series found'),
-    );
+    await settled();
+    expect(screen.getByRole('status').textContent).toBe('1 series found');
   });
 
   it('says so when search isn’t answering', async () => {
@@ -87,10 +98,9 @@ describe('ManualSearch', () => {
     search('Trust No One');
     const region = screen.getByRole('status');
 
-    await waitFor(() =>
-      expect(region.textContent).toBe(
-        'Search isn’t answering. Try again in a moment.',
-      ),
+    await settled();
+    expect(region.textContent).toBe(
+      'Search isn’t answering. Try again in a moment.',
     );
   });
 });

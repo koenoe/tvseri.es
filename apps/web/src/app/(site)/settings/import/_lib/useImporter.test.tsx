@@ -383,8 +383,11 @@ describe('useImporter', () => {
     });
     expect(undoImport).not.toHaveBeenCalled();
 
+    // The undo then waits its first poll (2 s) before it ends
+    vi.useFakeTimers();
     await act(async () => {
       release();
+      await vi.advanceTimersByTimeAsync(2000);
       await undoing;
     });
     expect(undoImport).toHaveBeenCalledWith('imp-1');

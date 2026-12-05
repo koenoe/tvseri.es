@@ -131,6 +131,10 @@ test.describe('session refresh', () => {
     context,
     page,
   }) => {
+    // A cold-start allowance: first in file order, it meets `next start` cold
+    // beside the other first tests (its loads took up to 40 s on a loaded
+    // machine). Its checks wait for states, not for time.
+    test.slow();
     const show = '/136315/the-bear';
     // Ten minutes left: no refresh while the page loads, however slowly
     const session = await signInRotating(context, 'alex', baseURL ?? '', {
@@ -168,14 +172,19 @@ test.describe('session refresh', () => {
     await expect(
       page.getByText('Please sign in to use this feature'),
     ).toBeVisible();
+    // The toast's action (the header's Sign in is a link). The toast closes
+    // after 6 s unless a pointer rests on it, as a reader's would: on a
+    // loaded machine the checks below outlasted that and the click waited
+    // for a toast that had gone.
+    const signIn = page.getByRole('button', { name: 'Sign in' });
+    await signIn.hover();
     await expect(progress).toHaveCount(0);
     expect(new URL(page.url()).pathname).toBe(show);
     expect(await sessionCookie(context)).toBeUndefined();
     expect(await session.stats()).toMatchObject({ calls: 1, rejected: 1 });
 
     const login = page.waitForRequest(/\/api\/auth\/login/);
-    // The toast's action (the header's Sign in is a link).
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signIn.click();
     expect(new URL((await login).url()).searchParams.get('returnTo')).toBe(
       show,
     );

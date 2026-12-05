@@ -90,6 +90,26 @@ describe('bulk', () => {
     expect(toasts).toHaveLength(1);
   });
 
+  it('Undo tells the page only once the undoing write has answered', async () => {
+    const { bulk, bulkLibrary, toasts } = setup(allDone);
+    const onUndone = vi.fn();
+    await bulk('stop', [{ id: 3 }], { onUndone });
+    let land: () => void = () => {};
+    bulkLibrary.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          land = () => resolve({ data: { done: [3], failed: [] }, ok: true });
+        }) as never,
+    );
+
+    toasts[0]?.action?.onClick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onUndone).not.toHaveBeenCalled();
+
+    land();
+    await vi.waitFor(() => expect(onUndone).toHaveBeenCalledTimes(1));
+  });
+
   it('Stop all: every lane drops the shows at once; Undo takes the stops back as before', async () => {
     const { bulk, bulkLibrary, store, toasts } = setup(allDone);
     const stopped = () => {

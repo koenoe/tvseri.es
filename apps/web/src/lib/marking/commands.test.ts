@@ -1815,11 +1815,54 @@ describe('Snoozed: set aside for 3 months, with Undo', () => {
 
     t.toasts[0]?.action?.onClick();
     expect(t.view().prefs).toMatchObject({ paused: null, snoozedUntil: null });
-    expect(onUndone).toHaveBeenCalled();
     await flush();
+    expect(onUndone).toHaveBeenCalled();
     expect(t.actions.updateSeriesPrefs).toHaveBeenLastCalledWith(SERIES, {
       paused: null,
     });
+  });
+
+  it('Undo tells the page only once the write that undid the snooze has landed', async () => {
+    const t = setup();
+    const onUndone = vi.fn();
+    await t.commands.snooze(SERIES, 'The Bear', { onUndone });
+    let land: () => void = () => {};
+    t.actions.updateSeriesPrefs.mockImplementationOnce(
+      (_id: number, patch: Readonly<{ paused?: string | null }>) =>
+        new Promise((resolve) => {
+          land = () =>
+            resolve({
+              data: {
+                firstTrackingAnsweredAt: null,
+                neverAskBefore: false,
+                paused: patch.paused ?? null,
+                pausedAt: null,
+                skipped: [],
+              },
+              ok: true,
+            } as never);
+        }),
+    );
+
+    t.toasts[0]?.action?.onClick();
+    await flush();
+    expect(onUndone).not.toHaveBeenCalled();
+
+    land();
+    await vi.waitFor(() => expect(onUndone).toHaveBeenCalledTimes(1));
+  });
+
+  it('Undo that the API refuses does not tell the page, and shows the error toast', async () => {
+    const t = setup();
+    const onUndone = vi.fn();
+    await t.commands.snooze(SERIES, 'The Bear', { onUndone });
+    t.actions.updateSeriesPrefs.mockImplementationOnce(failed);
+
+    t.toasts[0]?.action?.onClick();
+    await flush();
+
+    expect(onUndone).not.toHaveBeenCalled();
+    expect(t.toasts.at(-1)?.tone).toBe('error');
   });
 
   it('Back to watching ends it as Keep, at once and quietly', async () => {

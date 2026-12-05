@@ -123,9 +123,12 @@ describe('PausedLane: Snooze or Stop watching', () => {
     );
     expect(within(lane).getByText('1', SAID)).toBeTruthy();
     act(() => showToast.mock.lastCall?.[0].action.onClick());
-    expect(within(lane).getByText('2', SAID)).toBeTruthy();
     await vi.waitFor(() =>
       expect(updateSeriesPrefs).toHaveBeenLastCalledWith(1, { paused: null }),
+    );
+    // the row comes back once the undoing write has landed
+    await vi.waitFor(() =>
+      expect(within(lane).getByText('2', SAID)).toBeTruthy(),
     );
   });
 

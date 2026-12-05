@@ -268,9 +268,21 @@ test.describe('someone else’s Library', () => {
       page.getByRole('button', { name: 'Sort: Binge day' }),
     ).toBeVisible();
 
+    await expect(
+      tiles(page)
+        .first()
+        .getByText(/^All 10 out \w{3} \w{3} \d{1,2}$/),
+    ).toBeVisible();
+
     await filters.getByRole('button', { name: /^Snoozed/ }).click();
     await page.waitForURL(/\/u\/mira\/library\/watching\?filter=snoozed$/);
     await expect(tiles(page)).toHaveCount(2);
+    // a 158px tile has no room for "Snoozed · back Dec 30": the day alone
+    await expect(
+      tiles(page)
+        .first()
+        .getByText(/^Back \w{3} \d{1,2}$/),
+    ).toBeVisible();
 
     await filters.getByRole('button', { name: /^Snoozed/ }).click();
     await page.waitForURL(/\/u\/mira\/library\/watching$/);

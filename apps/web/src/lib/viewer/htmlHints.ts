@@ -51,10 +51,10 @@ import type { HintKey } from './hintStorage';
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
- * - `data-shelves="stopped watching-filters"` on a Library, for a signed-in
+ * - `data-shelves="stopped watching-snoozed"` on a Library, for a signed-in
  *   viewer: the shelves left out at 0 that their own nav drew on their last
- *   visit here (`ShelvesHint`), and whether their Watching drew its filter
- *   row (`WatchingFilterChips`), so its ghost draws them (`globals.css`;
+ *   visit here (`ShelvesHint`), and the filter chips their Watching drew
+ *   beside All (`WatchingFilterChips`), so its ghost draws them (`globals.css`;
  *   only your own Library shows that ghost). Without a hint, the ghost's
  *   guess.
  *
@@ -97,8 +97,8 @@ export const CIRCLE_HINT_VERSION = 1;
 
 /**
  * The shelves left out at 0 (`HIDDEN_AT_ZERO`) that the viewer's own Library
- * nav drew last, and `watching-filters` when their Watching drew its filter
- * row, `{ v, u, s }` with `s` space-separated (`persistShelvesHint`), one
+ * nav drew last, and `watching-waiting` / `watching-snoozed` for the filter
+ * chips their Watching drew, `{ v, u, s }` with `s` space-separated (`persistShelvesHint`), one
  * entry per browser.
  */
 export const SHELVES_HINT_KEY = 'tvseries:shelves-hint';

@@ -39,15 +39,17 @@ function Chip({
 }
 
 /**
- * Writes whether your Watching draws its filter row into your shelves hint,
- * so the next first paint's ghost reserves it (a browser store, so an
- * effect). Yours only: the hint is for your own first paint.
+ * Writes the filter chips your Watching draws beside All into your shelves
+ * hint, so the next first paint's ghost reserves the row as it is (a
+ * browser store, so an effect). Yours only: the hint is for your own first
+ * paint.
  */
-function useRowHint(owner: boolean, drawn: boolean) {
+function useRowHint(owner: boolean, chips: ReadonlyArray<WatchingChip>) {
+  const drawn = chips.flatMap((chip) => chip.filter ?? []).join(' ');
   useEffect(() => {
     if (owner) {
       persistShelvesHint(readDisplayUsername(document.cookie), {
-        watchingFilters: drawn,
+        watchingFilters: drawn ? (drawn.split(' ') as WatchingFilter[]) : [],
       });
     }
   }, [drawn, owner]);
@@ -71,7 +73,7 @@ export default function WatchingFilterChips({
   owner?: boolean;
 }>) {
   const chips = counts ? watchingChips(counts, active) : [];
-  useRowHint(owner && counts !== undefined, chips.length > 0);
+  useRowHint(owner && counts !== undefined, chips);
   if (chips.length === 0) {
     return null;
   }

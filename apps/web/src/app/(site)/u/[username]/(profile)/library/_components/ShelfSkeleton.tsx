@@ -47,17 +47,24 @@ function ChipGhost({
 }
 
 /**
- * Watching's filter row, drawn only where your Watching drew it last
- * (`globals.css`: the shelves hint's `watching-filters`); else no box
+ * Watching's filter row with the chips your Watching drew last
+ * (`globals.css`: the shelves hint's `watching-waiting`,
+ * `watching-snoozed`), so a phone's row wraps as it will; no box without
+ * either
  */
 const FiltersGhost = () => (
   <div className={FILTERS_GHOST} data-ghost-filters="">
     {(['all', 'waiting', 'snoozed'] as const).map((filter) => (
-      <ChipGhost
-        glyph={WATCHING_FILTER_CHIPS[filter].glyph}
+      <span
+        className="contents"
+        data-ghost-filter={filter === 'all' ? undefined : filter}
         key={filter}
-        label={WATCHING_FILTER_CHIPS[filter].label}
-      />
+      >
+        <ChipGhost
+          glyph={WATCHING_FILTER_CHIPS[filter].glyph}
+          label={WATCHING_FILTER_CHIPS[filter].label}
+        />
+      </span>
     ))}
   </div>
 );

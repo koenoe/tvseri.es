@@ -1,5 +1,5 @@
-import { instant } from '@next/playwright';
 import { open } from './helpers';
+import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { expect, type Page, test } from './helpers/test';
 

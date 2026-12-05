@@ -1,5 +1,5 @@
-import { instant } from '@next/playwright';
 import { PREFETCH_FETCH_LIMIT } from '../src/components/ui/tile/prefetchBudget';
+import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';

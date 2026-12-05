@@ -12,10 +12,13 @@ const isPageSegment = (request: Request) => {
 
 /**
  * Resolves once a router prefetch of the page segment whose pathname passes
- * `matches` has fully arrived. Start it before the page loads. The first
- * prefetch response for a path is only its route tree (`/_tree`); a lock
- * taken then caught the page segment still in flight, and the tap's
- * navigation never committed (run 46995449495).
+ * `matches` has fully arrived (the first response for a path is only its
+ * route tree, `/_tree`). Start it before the page loads. With the segment
+ * cached, a tap under `instant()`'s lock sends no segment request of its
+ * own. Without it the tap fetches the segment then; that recovers from one
+ * that failed before the lock or was in flight at it, but if the tap's own
+ * request fails the navigation can't commit until the release
+ * (`helpers/instant.ts` fails the test then, naming it).
  */
 export const prefetched = async (
   page: Page,

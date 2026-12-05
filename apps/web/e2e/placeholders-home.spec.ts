@@ -1,5 +1,5 @@
-import { instant } from '@next/playwright';
 import { SLOT_HINT_KEY, WEEK_HINT_KEY } from '../src/lib/viewer/htmlHints';
+import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { expectParity, parityTable, TOLERANCE } from './helpers/parity';
 import { namedViewports } from './helpers/placeholders';

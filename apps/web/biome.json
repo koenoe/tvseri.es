@@ -16,6 +16,10 @@
           "level": "error",
           "options": {
             "paths": {
+              "@next/playwright": {
+                "importNames": ["instant"],
+                "message": "Import `instant` from './helpers/instant' (e2e/helpers/instant.ts): a destination prefetch that fails under the lock then fails the test at once, naming it, instead of hanging until the test timeout."
+              },
               "@playwright/test": {
                 "importNames": ["test"],
                 "message": "Import `test` from './helpers/test' (e2e/helpers/test.ts): its auto fixture answers TMDB's image URLs locally, so a run never goes out to TMDB."

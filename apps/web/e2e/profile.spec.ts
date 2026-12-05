@@ -1,5 +1,6 @@
-import { instant } from '@next/playwright';
+import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
+import { navigationArrived } from './helpers/navigationFetches';
 import { signInAs } from './helpers/session';
 import { expect, test } from './helpers/test';
 import { pageSettled, phoneScrollbars } from './helpers/viewport';
@@ -259,8 +260,12 @@ test('coming back to the overview after Show all moves no focus and no scroll', 
   const tabs = page.getByRole('navigation', { name: 'Profile' });
   await tabs.getByRole('link', { name: 'Library' }).click();
   await page.waitForURL('**/u/marathonwatcher-2026/library');
+  // A link back fetches the kept overview again, its blocks on their
+  // placeholders meanwhile: the checks below need them back
+  const back = navigationArrived(page, '/u/marathonwatcher-2026');
   await tabs.getByRole('link', { name: 'Overview' }).click();
   await page.waitForURL((url) => url.pathname === '/u/marathonwatcher-2026');
+  await back;
   await expect(comingUp).toBeVisible();
   await pageSettled(page);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);

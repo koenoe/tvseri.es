@@ -1,4 +1,10 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
+
+/** An RSC render the router asked for to navigate: not a prefetch */
+export const isNavigationFetch = (request: Request) => {
+  const headers = request.headers();
+  return Boolean(headers.rsc) && !('next-router-prefetch' in headers);
+};
 
 /**
  * Every document load and RSC navigation fetch the page makes, by URL: what
@@ -11,11 +17,24 @@ import type { Page } from '@playwright/test';
 export function recordNavigationFetches(page: Page): string[] {
   const fetches: string[] = [];
   page.on('request', (request) => {
-    const headers = request.headers();
-    const prefetch = 'next-router-prefetch' in headers;
-    if (request.isNavigationRequest() || (headers.rsc && !prefetch)) {
+    if (request.isNavigationRequest() || isNavigationFetch(request)) {
       fetches.push(request.url());
     }
   });
   return fetches;
 }
+
+/**
+ * Resolves once the RSC navigation fetch to `pathname` has fully arrived:
+ * every hole the destination streams has its content. Start it before the
+ * click. Bounded by the test's timeout, not an expectation's 10s: on a
+ * loaded machine a profile's stream outlasted that.
+ */
+export const navigationArrived = async (page: Page, pathname: string) => {
+  const response = await page.waitForResponse(
+    (candidate) =>
+      isNavigationFetch(candidate.request()) &&
+      new URL(candidate.url()).pathname === pathname,
+  );
+  await response.finished();
+};

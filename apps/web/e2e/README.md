@@ -20,6 +20,7 @@ The browser suite covers what only a real browser can show. It should be green o
 - **Prefer unit tests** (Vitest, next to the code) for rules: marking, dates, counts, permissions, import parsing. A test earns its place only if it fails when something real breaks. Don't pin class lists or internals.
 - **Wait for state, never for time** (nor a frame count): `layoutSettled` for a page that should be still, `watchRequests` (`helpers/network.ts`) for the requests a check depends on.
 - **No image leaves the machine.** Specs import `test` and `expect` from `helpers/test.ts`: every context answers the fixtures' TMDB-shaped image URLs with TMDB's 404 locally; a spec that needs one to load answers it with `context.route` (`helpers/png.ts`).
+- **`instant` comes from `helpers/instant.ts`**, not `@next/playwright` (lint enforces it): when the tap's page-segment request fails under the lock, the navigation can't commit until the release, and the test fails at once with `destination prefetch failed after lock: <status> …` instead of hanging until its timeout.
 - Placeholder parity (the first paint matches the loading skeleton): one check per page type is enough.
 - A layout check runs at one phone and one desktop width per page kind. Add another width only where a bug was, and name it.
 - A WebKit twin (`*.webkit.spec.ts`) only where Safari behaves differently and it has bitten us: focus on click, sheets, scroll anchoring.

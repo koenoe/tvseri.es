@@ -1,5 +1,5 @@
-import { instant } from '@next/playwright';
 import { expectHydrated } from './helpers';
+import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { prefetched } from './helpers/prefetched';
 import { signInAs } from './helpers/session';

@@ -1,4 +1,4 @@
-import { instant } from '@next/playwright';
+import { instant } from './helpers/instant';
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
 import { answerTmdbImages, expect, type Page, test } from './helpers/test';

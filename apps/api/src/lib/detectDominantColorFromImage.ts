@@ -75,14 +75,10 @@ const readStoredColors = async (paths: ReadonlyArray<string>) => {
 // when detection fails; failures are never cached.
 const detectAndCache = async (path: string, size: string) => {
   try {
-    // The Lambda applies the rule itself; applied again (a no-op) so a
-    // Lambda from before the rule can't store an older colour under v2
-    const dominantColor = groundColor(
-      await invokeDominantColorLambda(generateTmdbImageUrl(path, size)),
+    // The Lambda applies the rule (`groundColor`) itself
+    const dominantColor = await invokeDominantColorLambda(
+      generateTmdbImageUrl(path, size),
     );
-    if (!dominantColor) {
-      throw new Error('DominantColor Lambda returned an invalid color');
-    }
     await setCacheItem<string>(cacheKey(path), dominantColor, {
       ttl: null,
     }).catch((error: unknown) => {

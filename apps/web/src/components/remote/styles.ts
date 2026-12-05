@@ -27,10 +27,15 @@ export const BIG_KEY = cn(
 const ROW_KEY =
   'remote-key flex min-w-0 flex-col items-center justify-start gap-1 rounded-8 text-center';
 
+/**
+ * A key in a row of two or three: 88px (104 in the sheet), taller with a
+ * reason under its label, whose two lines `KeyButton` always keeps, so the
+ * pair in This series stays even and never grows as its reasons load
+ */
 export const SMALL_KEY = cn(
   ROW_KEY,
-  'h-22 px-2 pt-4 pb-2.5',
-  'group-data-[layout=sheet]/remote:h-26 group-data-[layout=sheet]/remote:pt-5.5 group-data-[layout=sheet]/remote:pb-3',
+  'min-h-22 px-2 pt-4 pb-2.5',
+  'group-data-[layout=sheet]/remote:min-h-26 group-data-[layout=sheet]/remote:pt-5.5 group-data-[layout=sheet]/remote:pb-3',
   SHEET,
   DISABLED_FOCUS,
 );

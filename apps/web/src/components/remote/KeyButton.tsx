@@ -28,7 +28,11 @@ type Props = RemoteKey &
     latched?: boolean;
     /** Waiting for the server: the ring replaces the icon; not runnable again. */
     pending?: boolean;
-    /** `wide`: a key alone in its row, growing with its reason (B) */
+    /**
+     * `small`: one of two or three in a row, its reason kept at two lines
+     * (S and Q in This series); `wide`: a key alone in its row, growing
+     * with its reason (B)
+     */
     shape?: 'small' | 'wide';
   }>;
 
@@ -57,6 +61,14 @@ function KeyIcon({
   );
 }
 
+/** 12/16, the meta step */
+const META = 'text-balance text-caption leading-4 text-rk-meta';
+/**
+ * A small key's reason: two lines kept whatever it says ("Checking…" while
+ * the prefs load), clamped at two, so a row of them stays even and still
+ */
+const SMALL_META = cn(META, 'line-clamp-2 min-h-8');
+
 function KeyBody({
   checked,
   chip,
@@ -65,6 +77,7 @@ function KeyBody({
   label,
   meta,
   pending,
+  shape,
 }: Readonly<{
   checked?: boolean;
   chip: ReactNode;
@@ -74,6 +87,7 @@ function KeyBody({
   label: string;
   meta?: string;
   pending: boolean;
+  shape: 'small' | 'wide';
 }>) {
   return (
     <>
@@ -89,11 +103,7 @@ function KeyBody({
         {label}
       </span>
       {meta ? (
-        // 12/16, the meta step
-        <span
-          className="text-balance text-caption leading-4 text-rk-meta"
-          id={ids?.meta}
-        >
+        <span className={shape === 'small' ? SMALL_META : META} id={ids?.meta}>
           {meta}
         </span>
       ) : null}
@@ -158,6 +168,7 @@ export default function KeyButton({
       label={label}
       meta={meta}
       pending={pending}
+      shape={shape}
     />
   );
 

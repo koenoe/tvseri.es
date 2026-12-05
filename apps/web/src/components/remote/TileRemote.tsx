@@ -20,7 +20,7 @@ type KeysProps = SeasonSectionProps &
     episodes?: ReadonlyArray<RemoteEpisode>;
     /** Edit watch history: the show page's sheet on the tile's season. */
     historyHref: string;
-    /** After Q (a stop, or Watching again on a stopped show): animate the tile out. */
+    /** After S or Q (a snooze or stop, or their end): animate the tile out. */
     onLeave?: () => void;
     seriesId: number;
   }>;
@@ -83,8 +83,9 @@ function TileKeys({
  * The ⋯ on the owner's In progress tile and its Remote: Watched next episode
  * (N), Edit watch history (E), while a season airs weekly its Season
  * section: Wait for the full season (B, closes as Q does; the lanes fold the
- * show out), then This show: Stopped watching (Q; latched on a stopped show,
- * the Library's Stopped shelf: Watching again). Opens under the ⋯.
+ * show out), then This series: Snooze (S; latched on the Library's Snoozed
+ * shelf: Back to watching) and Stopped watching (Q; latched on its Stopped
+ * shelf: Watching again). Opens under the ⋯.
  *
  * @example
  * <TileRemote seriesId={136315} seriesName="The Bear" ink={tile.backdropColor} historyHref="/136315/the-bear?season=3&history" episodes={season} onLeave={animateOut} />

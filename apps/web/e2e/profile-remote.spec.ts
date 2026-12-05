@@ -64,7 +64,7 @@ test.describe('the ⋯ Remote on the profile', () => {
     }
   });
 
-  test('opens from a Watching tile (N E Q), and Q (Stopped watching) takes the tile out', async ({
+  test('opens from a Watching tile (N E S Q), and Q (Stopped watching) takes the tile out', async ({
     page,
   }) => {
     const errors = watchForCrashes(page);
@@ -85,7 +85,7 @@ test.describe('the ⋯ Remote on the profile', () => {
         .evaluateAll((keys) =>
           keys.map((key) => key.getAttribute('aria-keyshortcuts')),
         ),
-    ).resolves.toEqual(['N', 'E', 'Q']);
+    ).resolves.toEqual(['N', 'E', 'S', 'Q']);
     await expectNoCrash(page, errors);
 
     await page.getByRole('menuitem', { name: 'Stopped watching' }).click();

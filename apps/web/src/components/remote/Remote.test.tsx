@@ -544,7 +544,7 @@ describe('Q: Stopped watching', () => {
     expect(
       document.getElementById(q.getAttribute('aria-describedby') ?? '')
         ?.textContent,
-    ).toMatch(/^Stopped at S03E04 · \w{3} \d{4}$/);
+    ).toMatch(/^Stopped at S03E04\s·\s\w{3}\s\d{4}$/);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'q' });
     expect(onStop).toHaveBeenCalledWith(false);
     expect(onLeave).toHaveBeenCalledOnce();

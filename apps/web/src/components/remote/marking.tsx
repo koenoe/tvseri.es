@@ -38,10 +38,15 @@ export type RemoteMarking = Readonly<{
   /** Marks Next up, Just now. Resolves at once on a seeded show, else when the server answered. */
   markNext: () => Promise<unknown>;
   toggleList: (list: MarkingList) => void;
-  /** Stopped as the store has it (Q) */
+  /** Stopped or snoozed as the store has it (Q and S) */
   stop: RemoteStop;
   /** Q: stop (`true`; the toast names the show) or Watching again */
   setStopped: (title: string, value: boolean) => void;
+  /**
+   * S: snooze (`true`; the Paused lane's snooze, its toast says when it is
+   * back, with Undo) or Back to watching
+   */
+  setSnoozed: (title: string, value: boolean) => void;
   /** Wait for the full season, as the store has it (B) */
   wait: RemoteWait;
   /** B: wait for the binge season (or stop), the toast says when it is back */
@@ -58,7 +63,7 @@ export type RemoteWait = Readonly<{
   pending: boolean;
 }>;
 
-/** Stopped as the Remote's Q reads it */
+/** Stopped and snoozed as the Remote's Q and S read them */
 export type RemoteStop = Readonly<{
   /** undefined while the viewer's prefs load */
   stopped: boolean | undefined;
@@ -70,7 +75,7 @@ export type RemoteStop = Readonly<{
   keep: string | null;
   /** The viewer's prefs didn't load: Q can't say */
   unavailable: boolean;
-  /** The write is on its way */
+  /** A `paused` write (a stop, a snooze or their end) is on its way */
   pending: boolean;
 }>;
 
@@ -198,6 +203,11 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
       listPending: { favorites: favoritesPending, watchlist: watchlistPending },
       markNext: () => marking.markNext(seriesId),
       nextEpisode,
+      setSnoozed: (title: string, value: boolean) => {
+        void (value
+          ? marking.snooze(seriesId, title)
+          : marking.resume(seriesId));
+      },
       setStopped: (title: string, value: boolean) => {
         void (value ? marking.stop(seriesId, title) : marking.resume(seriesId));
       },

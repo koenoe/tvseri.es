@@ -277,7 +277,8 @@ describe('stopKey: Q, Stopped watching', () => {
       disabled: false,
       label: 'Watching again',
       latched: true,
-      meta: 'Stopped at S02E03 · Dec 2026',
+      // the place unbroken: a half-width key wraps after "Stopped at"
+      meta: 'Stopped at S02E03\u00a0·\u00a0Dec\u00a02026',
     });
   });
 

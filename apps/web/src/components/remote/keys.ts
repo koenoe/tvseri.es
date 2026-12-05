@@ -1,6 +1,6 @@
 import type { AiringBinge, StoppedAt, WaitSeason } from '@tvseri.es/schemas';
 import { episodeCode, parseEpisodeCode } from '@tvseri.es/schemas';
-import { movedFrom } from '@tvseri.es/utils';
+import { movedFrom, SNOOZE_MS } from '@tvseri.es/utils';
 import { formatMonthDay, formatMonthDayYear } from '@/lib/format/calendarDay';
 import { formatMonthYear } from '@/lib/format/date';
 import type { EstimateNote } from '@/lib/format/returnEstimate';
@@ -168,8 +168,8 @@ const HISTORY: SmallKeyModel = {
 
 /**
  * The small keys, in focus order. Show page: Edit watch history, favourites,
- * watchlist. A tile: Edit watch history (Stopped is the This show section's
- * Q, on both). The toggles flip their label.
+ * watchlist. A tile: Edit watch history (Snooze and Stopped are the This
+ * series section's S and Q, on both). The toggles flip their label.
  */
 export function smallKeys(
   variant: RemoteVariant,
@@ -246,7 +246,7 @@ export function waitKey({
       checked: false,
       disabled: true,
       label: WAIT,
-      meta: 'You stopped this series',
+      meta: STOPPED_META,
     };
   }
   if (state === 'unavailable') {
@@ -271,18 +271,24 @@ export function waitKey({
 /** The prefs didn't load: B says so quietly, as the page's controls do */
 const UNAVAILABLE_META = 'Your progress didn’t load';
 
+/** B and S are off on a stopped series: it waits for nothing */
+const STOPPED_META = 'You stopped this series';
+
+/** A key of the This series section: Q (stop) or S (snooze) */
 export type StopKeyModel = Readonly<{
   disabled: boolean;
   label: string;
   /**
-   * Latched (Watching again): the key's fill and a filled icon, as F and B,
-   * though Q stays a plain menuitem: its label is the action
+   * Latched (Watching again, Back to watching): the key's fill and a filled
+   * icon, as F and B, though the key stays a plain menuitem: its label is
+   * the action
    */
   latched: boolean;
-  /** The line under the label: the place it keeps, or where it stopped */
+  /** The line under the label: the place it keeps, where it stopped, the day it is back */
   meta: string;
 }>;
 
+/** What Q and S read: the same series, one `paused` answer between them */
 export type StopKeyInput = Readonly<{
   /** The viewer finished a show that is over: nothing left to stop */
   finished: boolean;
@@ -290,7 +296,7 @@ export type StopKeyInput = Readonly<{
   keep: string | null;
   /** Next up; null: caught up ("Not continuing after S02") */
   nextEpisode: EpisodeRef | null | undefined;
-  /** The write is on its way: "Saving…" */
+  /** This key's write is on its way: "Saving…" */
   pending: boolean;
   /** Where it stopped, while it is */
   place: StoppedAt | null;
@@ -303,24 +309,41 @@ export type StopKeyInput = Readonly<{
 
 const STOP = 'Stopped watching';
 const RESUME = 'Watching again';
-/** A snoozed show's Q: its answer, as Watching again is a stop's */
+const SNOOZE = 'Snooze';
+/** A snoozed series' S: its answer, as Watching again is a stop's */
 const UNSNOOZE = 'Back to watching';
 
-/** "S02E03 · Dec 2026": where and when a show stopped */
+/** "Back Mar 4": the day a snooze runs out, as the Snoozed shelf's tile says it */
+const backOn = (until: number) => `Back ${formatMonthDay(until)}`;
+
+/**
+ * "S02E03 · Dec 2026": where and when a series stopped, unbroken, so a
+ * half-width key wraps before it, never at the dot
+ */
 const stopPlace = (place: StoppedAt) =>
-  `${place.code} · ${formatMonthYear(place.at)}`;
+  `${place.code} · ${formatMonthYear(place.at)}`.replaceAll(' ', '\u00a0');
 
 /** "S02": a season as the codes write it */
 const seasonOf = (code: string) =>
   `S${String(parseEpisodeCode(code)?.seasonNumber ?? 0).padStart(2, '0')}`;
 
+/** The rules both keys share: the prefs' state, then the latched answer */
+const offKey =
+  (label: string) =>
+  (meta: string): StopKeyModel => ({
+    disabled: true,
+    label,
+    latched: false,
+    meta,
+  });
+
 /**
- * Q in the Remote's This show section: "Stopped watching" with the place it
- * keeps, latched "Watching again" with where and when it stopped; on a
- * snoozed show latched "Back to watching" with the day it is back. Off with
- * its reason before anything is watched or with nothing left; a caught-up
- * show on its way back may stop ("Not continuing after S02"). It keeps its
- * slot while the prefs load ("Checking…").
+ * Q in the Remote's This series section: "Stopped watching" with the place
+ * it keeps, latched "Watching again" with where and when it stopped. A
+ * snoozed series may stop too (the stop replaces the snooze). Off with its
+ * reason before anything is watched or with nothing left; a caught-up
+ * series on its way back may stop ("Not continuing after S02"). It keeps
+ * its slot while the prefs load ("Checking…").
  */
 export function stopKey({
   finished,
@@ -328,35 +351,15 @@ export function stopKey({
   nextEpisode,
   pending,
   place,
-  snoozedUntil = null,
   state,
   stopped,
 }: StopKeyInput): StopKeyModel {
-  const off = (meta: string): StopKeyModel => ({
-    disabled: true,
-    label: STOP,
-    latched: false,
-    meta,
-  });
+  const off = offKey(STOP);
   if (state === 'loading') return off('Checking…');
   if (state === 'unavailable') return off(UNAVAILABLE_META);
-  const snoozed = !stopped && snoozedUntil !== null;
-  const label = stopped ? RESUME : snoozed ? UNSNOOZE : STOP;
+  const label = stopped ? RESUME : STOP;
   if (pending) {
-    return {
-      disabled: false,
-      label,
-      latched: stopped || snoozed,
-      meta: 'Saving…',
-    };
-  }
-  if (snoozed) {
-    return {
-      disabled: false,
-      label,
-      latched: true,
-      meta: `Snoozed · back ${formatMonthDay(snoozedUntil)}`,
-    };
+    return { disabled: false, label, latched: stopped, meta: 'Saving…' };
   }
   if (stopped) {
     return {
@@ -382,5 +385,51 @@ export function stopKey({
     label,
     latched: false,
     meta: `Keeps your place at ${keep}`,
+  };
+}
+
+/**
+ * S beside Q: "Snooze" with the day it would be back (`SNOOZE_MS` from
+ * `now`, as the API dates it), latched "Back to watching" with the day it
+ * is. Only a series in progress snoozes (the Snoozed shelf is In progress
+ * and snoozed): off before anything is watched, when caught up, and on a
+ * stopped series, as B is. A snoozed series can always come back.
+ */
+export function snoozeKey({
+  finished,
+  keep,
+  nextEpisode,
+  now,
+  pending,
+  snoozedUntil = null,
+  state,
+  stopped,
+}: StopKeyInput & Readonly<{ now: number }>): StopKeyModel {
+  const off = offKey(SNOOZE);
+  if (state === 'loading') return off('Checking…');
+  if (state === 'unavailable') return off(UNAVAILABLE_META);
+  const snoozed = !stopped && snoozedUntil !== null;
+  const label = snoozed ? UNSNOOZE : SNOOZE;
+  if (pending) {
+    return { disabled: false, label, latched: snoozed, meta: 'Saving…' };
+  }
+  if (snoozed) {
+    return {
+      disabled: false,
+      label,
+      latched: true,
+      meta: backOn(snoozedUntil),
+    };
+  }
+  if (stopped) return off(STOPPED_META);
+  if (!keep) return off('Nothing watched yet');
+  if (nextEpisode === null) {
+    return off(finished ? 'Finished: nothing left to snooze' : 'All caught up');
+  }
+  return {
+    disabled: false,
+    label,
+    latched: false,
+    meta: backOn(now + SNOOZE_MS),
   };
 }

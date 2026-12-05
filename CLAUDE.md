@@ -152,7 +152,7 @@ Always load these when working on React/frontend code:
 - **vercel-composition-patterns**: component APIs, compound components, context.
 - **make-interfaces-feel-better**: UI polish: motion, surfaces, typography, icons, hit areas.
 
-Load these when the task touches their area (installed in `.claude/skills`, sources in `skills-lock.json`):
+Load these when the task touches their area (installed in `.claude/skills`; most sources in `skills-lock.json`):
 
 - **next-dev-loop**: verify a web change in the running app (its `/_next/mcp` half; browser checks use the Chrome plugin).
 - **next-cache-components-optimizer**, **next-partial-prefetching-adoption**, **next-bundle-optimizer**: caching, prefetching and bundle work in `apps/web`.

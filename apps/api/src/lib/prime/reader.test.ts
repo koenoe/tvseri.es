@@ -1034,12 +1034,12 @@ describe('the linked profile', () => {
 });
 
 describe('primeReader: a page against the sync’s cut-off', () => {
-  /** Season 1's two episodes, a film, then season 3's episode */
+  /** Season 2's two episodes, a film, then season 3's episode */
   const MIXED = historyPage([
     item('season', 'The Quiet Line - Season 2', 1, T, {
       children: [
         item('episode', 'Episode 5: Low Tide', 2, T),
-        item('episode', 'Episode 4: High Water', 3, T - 20 * MIN),
+        item('episode', 'Episode 4: High Water', 3, T - 40 * MIN),
       ],
     }),
     item('movie', 'Untouchable [French Audio]', 4, T - 10 * MIN),
@@ -1071,13 +1071,13 @@ describe('primeReader: a page against the sync’s cut-off', () => {
     answers.set(PAGE_URL, json(MIXED));
     const stopBefore = T - 30 * MIN;
     const cut = await readFirst(stopBefore);
-    // Season 1 has a play on each side of the cut-off: read as a whole
+    // Season 2 has a play on each side of the cut-off: read as a whole
     expect(detailCalls()).toEqual([`${ORIGIN}/detail/0DETAIL1`]);
     const whole = await readFirst(null);
     expect(takenBySync(cut.entries, stopBefore)).toEqual(
       takenBySync(whole.entries, stopBefore),
     );
-    expect(takenBySync(cut.entries, stopBefore)).toHaveLength(3);
+    expect(takenBySync(cut.entries, stopBefore)).toHaveLength(2);
     expect(endsRun(cut.entries, stopBefore)).toBe(true);
   });
 });

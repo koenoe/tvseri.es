@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import useSheetSwipe from './useSheetSwipe';
 
-/** A phone bottom sheet: the panel in its dialog, over its dim */
 function Sheet({ onClose }: Readonly<{ onClose: () => void }>) {
   const panel = useRef<HTMLDivElement>(null);
   const swipe = useSheetSwipe(panel, onClose);

@@ -42,12 +42,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * An error page: a still from a show everyone knows,
- * faded into its own ground colour, with the problem in an episode-code
- * kicker, a title-1 headline, one line of what to do, and the way out right
- * under it. The quote and credit sit bottom right (desktop) or last (phone).
- * Static: no request data. Its own `<style>` hides the site footer while it
- * is on the page.
+ * An error page: a still from a show everyone knows, faded into its own ground
+ * colour. Static: no request data. Its own `<style>` hides the site footer
+ * while it is on the page.
  */
 export default function ErrorState({
   actions,

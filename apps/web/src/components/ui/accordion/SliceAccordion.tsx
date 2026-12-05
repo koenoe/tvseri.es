@@ -39,16 +39,13 @@ const SLICE_CLASS = `${SLICE} ${TEXT_ARRIVAL_GROUP} bg-ground-deep`;
 const OPEN = { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] } as const;
 
 /**
- * The backdrop accordion, one component for the profile's
- * Favourites and Stats' Finished in the year: the first slice is open; hovering or focusing
- * another opens it and the rest narrow to slices; leaving puts the first
- * back. The widths change at once and Motion's layout (FLIP) animation
- * plays them as transforms, with the content only translating, so no layout
- * or paint runs per frame. Each slice arrives rendered; this tracks which is
- * open (`data-open`). On a touch screen (no hover) the first tap on a
- * closed slice opens it; the second follows the link. A mouse has opened
- * the slice by hovering it, so its click always follows the link, and so
- * does Enter on a focused one.
+ * The backdrop accordion, one component for the profile's Favourites and Stats'
+ * Finished in the year. The widths change at once and Motion's layout (FLIP)
+ * animation plays them as transforms, with the content only translating, so no
+ * layout or paint runs per frame. On a touch screen (no hover) the first tap on
+ * a closed slice opens it; the second follows the link. A mouse has opened the
+ * slice by hovering it, so its click always follows the link, and so does Enter
+ * on a focused one.
  */
 export default function SliceAccordion({
   slices,
@@ -160,11 +157,7 @@ function Slice({
       style={RADIUS}
       transition={OPEN}
     >
-      {/* the picture, its veil and its shade: one layer, so the slice's
-          rounded corners clip them together, also while it grows. Inside
-          it the picture keeps the open slice's size and only follows the
-          slice's position: the slice reveals it, the picture never stretches
-          while the slice grows or shrinks */}
+      {/* the picture, its veil and its shade: one layer, so the slice's rounded corners clip them together, also while it grows. The picture keeps the open slice's size and only follows the slice's position: it never stretches while the slice grows or shrinks */}
       <div className={PICTURE_LAYER}>
         <PositionLayout className={SLICE_PICTURE} transition={OPEN}>
           {slice.backdrop}

@@ -3,7 +3,6 @@ import PosterCaption from '@/components/ui/tile/caption/PosterCaption';
 import type { TileView } from '@/lib/profile/tileView';
 import { FACT_GLYPH } from './factGlyphs';
 
-/** A grid tile's caption: the title and its facts, each with its kind's glyph (a Library tile's, a landing's) */
 export default function TileText({
   tile,
 }: Readonly<{ tile: Pick<TileView, 'code' | 'meta' | 'title'> }>) {

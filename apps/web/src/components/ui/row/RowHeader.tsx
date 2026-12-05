@@ -6,21 +6,18 @@ import type { Glyph } from '@/components/ui/icon/types';
 export type RowHeading = Readonly<{
   /** controls before the arrows, pushed to the end with them (a `RowLink`: "All 2,955 series") */
   actions?: ReactNode;
-  /** a number after the title, e.g. the watchlist's 42 */
   count?: number;
   /**
    * a line under the title at every width ("Our curated list, in order"):
    * what the section holds, where a subtitle beside it would not fit
    */
   description?: ReactNode;
-  /** the 13px line icon before the description */
   descriptionGlyph?: Glyph;
   /**
    * one plain line after the title, e.g. "Loved by the few who found them";
    * desktop only: phones have no room for it
    */
   subtitle?: string;
-  /** the 13px line icon before the subtitle */
   subtitleGlyph?: Glyph;
   title: string;
   /**
@@ -42,11 +39,10 @@ type Props = RowHeading &
   }>;
 
 /**
- * Title (title-2), then the optional count and subtitle, then the actions
- * (a `RowLink`) and the arrows. The words share the title's baseline (a
- * 14px subtitle centred on a 24px title sat 3px high); the controls sit
- * centred on the line. One line whose box is the title's line box: the 40px arrows
- * overflow it (−6px), so title-2 → cards is the rhythm's 24.
+ * The words share the title's baseline (a 14px subtitle centred on a 24px title
+ * sat 3px high); the controls sit centred on the line. One line whose box is
+ * the title's line box: the 40px arrows overflow it (−6px), so title-2 → cards
+ * is the rhythm's 24.
  */
 export default function RowHeader({
   actions,

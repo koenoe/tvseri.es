@@ -9,13 +9,12 @@ import useOpenedOnce from '@/lib/lazy/useOpenedOnce';
 import useBackCloses from './useBackCloses';
 
 /**
- * A sheet whose code loads with its first press (`createLoader`): `show`
- * loads it and opens it; `Sheet` is its component once it has been opened
- * and its code is in (null before), kept mounted after so it can animate
- * out; Back closes it, as every side panel without a URL, and so does
+ * A sheet whose code loads with its first press (`createLoader`): `show` loads
+ * it and opens it; `Sheet` is its component once it has been opened and its
+ * code is in (null before), kept mounted after so it can animate out; Back
+ * closes it, as every side panel without a URL, and so does
  * `onOpenChange(false)` (✕, Escape, the dim), going back over the entry it
- * pushed. The show page's cast & crew and Your circle, the synopsis and the
- * biography.
+ * pushed.
  */
 export default function useLazySheet<T>(loader: Loader<T>) {
   const [open, setOpen] = useState(false);

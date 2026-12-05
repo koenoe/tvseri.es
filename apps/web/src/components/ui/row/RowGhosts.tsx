@@ -21,7 +21,6 @@ export const GHOST_FILL_OVER = '!bg-white/5';
  * globals.css); failed stays static.
  */
 export const GHOST_LOOK = {
-  // dashed outlines where the cards would be
   failed: 'border border-dashed border-white/14',
   loading: `${GHOST_FILL} animate-ghost`,
   // the error pulse (white/2 → white/6) as an opacity pulse on white/6

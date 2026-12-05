@@ -13,7 +13,6 @@ const HIDDEN = cn(WORD, 'invisible opacity-0');
 const HUG_HIDDEN = 'invisible absolute top-0 left-0 opacity-0';
 
 type Words = Readonly<{
-  /** the folded label: "Show all 22" */
   label: string;
   open: boolean;
   /** the open label: "Show fewer" unless the place says otherwise ("Hide") */
@@ -23,10 +22,9 @@ type Words = Readonly<{
 }>;
 
 /**
- * A fold's two labels in one grid cell, so the control keeps its width when
- * it flips (or, with `hug`, sized to the shown one): the leaving word fades out while the new one fades in, both in
- * 150ms (`CROSSFADE`), and only the shown one is read out.
- * For a control with its own icon (Edit / Hide columns); with the turning
+ * A fold's two labels in one grid cell, so the control keeps its width when it
+ * flips (or, with `hug`, sized to the shown one); only the shown one is read
+ * out. For a control with its own icon (Edit / Hide columns); with the turning
  * chevron, `FoldLabel`.
  */
 export function FoldWords({
@@ -51,11 +49,10 @@ export function FoldWords({
 }
 
 /**
- * The inside of every Show all / Show fewer button (one button in both
- * states): the two labels (`FoldWords`, sized to the shown one, so the
- * chevron sits just after "Show fewer" and the frame narrows), then the
- * chevron that turns. The button itself (its frame, `aria-expanded`, the
- * click) is the caller's.
+ * The inside of every Show all / Show fewer button (one button in both states):
+ * the labels sized to the shown one, so the chevron sits just after "Show
+ * fewer" and the frame narrows. The button itself (its frame, `aria-expanded`,
+ * the click) is the caller's.
  */
 export default function FoldLabel({
   size,

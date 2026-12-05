@@ -14,9 +14,9 @@ const SMALL_POSTER_WORD = '@max-[7.5rem]/poster:sr-only';
 const LABEL = `inline-flex h-5.5 items-center gap-1.5 rounded-full pr-2 pl-1.5 md:h-6.5 md:pr-2.25 md:pl-1.75 bg-[rgb(23_23_23/0.55)] text-caption font-medium text-white ${GLASS_LIGHT} ${SMALL_POSTER_ROUND}`;
 
 /**
- * The glass "Watched" label on a poster (the eye alone on a small one). Put it in PosterTile's `overlay`
- * slot (from a client island when the cached row can't know the viewer); its
- * text joins the link's name: "Severance Watched".
+ * Put it in PosterTile's `overlay` slot (from a client island when the cached
+ * row can't know the viewer); its text joins the link's name: "Severance
+ * Watched".
  */
 export default function WatchedLabel() {
   return (

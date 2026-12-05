@@ -35,7 +35,6 @@ type Props = Readonly<{
   fill?: ReactNode;
   /** What pressing the pill or Space does, for screen readers ("Press Space to pause the slideshow") */
   hint?: string;
-  /** The row's name ("Trending series") */
   label: string;
   /** Each dot's value text, by index; it says the position ("3 of 10: Andor") */
   labels: ReadonlyArray<string>;
@@ -104,23 +103,18 @@ const TIP_AT = {
   ),
 } as const;
 
-/** The window's width: the pill, the other dots it shows and the row's padding */
 const WINDOW_STYLE = {
   width: `${dotsWidth(DOT_WINDOW) + 2 * ROW_PAD_PX}px`,
 } as const;
 
 /**
- * Page dots, Apple TV's: 8px dots 8px apart, the current one a 24 × 8 pill
- * (solid, or the `fill` it is given: the spotlight's countdown). The row is
- * one control, as UIPageControl is: one 44px-tall target (no small targets
- * side by side), a press goes to the nearest dot, the pill's position calls
- * `onPressCurrent`, a drag scrubs (`useDotsPointer`). For the keyboard and
- * screen readers it is the APG slider: one tab stop, the arrows, Home and
- * End move it, Space or Enter presses the pill (`hint` says what that
- * does). Past `DOT_WINDOW` dots only a window of them shows, sliding with
- * the current one, its ends smaller where more lie beyond (`dotWindow`);
- * the row slides and the dots fade and scale (compositor only; reduced
- * motion makes it instant). Placement and any live announcement are the
+ * Page dots, Apple TV's. The row is one control, as UIPageControl is: one
+ * 44px-tall target (no small targets side by side), a press goes to the nearest
+ * dot, a drag scrubs (`useDotsPointer`). For the keyboard and screen readers it
+ * is the APG slider: one tab stop, the arrows, Home and End move it, Space or
+ * Enter presses the pill. Past `DOT_WINDOW` dots only a window of them shows
+ * (`dotWindow`); the row slides and the dots fade and scale (compositor only;
+ * reduced motion makes it instant). Placement and any live announcement are the
  * caller's.
  */
 export default function PageDots({
@@ -150,7 +144,6 @@ export default function PageDots({
   const before = slotStart(view.first, current);
   const stripStyle =
     count > DOT_WINDOW ? { translate: `${-before}px 0` } : undefined;
-  // the tip stands over the hovered dot, else the current one
   const tipAt = pointer.hover ?? current;
   const tipLeft = slotStart(tipAt, current) - before + ROW_PAD_PX;
   const tipWidth = tipAt === current ? PILL_PX : DOT_PX;

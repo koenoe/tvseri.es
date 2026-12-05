@@ -22,7 +22,7 @@ const both =
 
 type Props = Omit<ComponentProps<typeof Link>, 'href' | 'prefetch'> &
   Readonly<{
-    /** The show's backdrop: decoded on intent, so its page opens with it */
+    /** Decoded on intent, so its page opens with it */
     backdrop?: string | null;
     href: string;
     /** The place's own warm-up on intent (a resume card's episode modal) */

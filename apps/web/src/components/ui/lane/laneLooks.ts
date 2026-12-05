@@ -3,7 +3,6 @@ import { BAR_GLASS } from '@/components/ui/glass/glass';
 import { GHOST_FILL } from '@/components/ui/row/RowGhosts';
 import cn from '@/lib/cn';
 
-/** How one place draws the lane panel and its head */
 export type LaneLook = Readonly<{
   /** The count pill's additions to `Badge variant="count"` */
   count: string;
@@ -18,9 +17,8 @@ export type LaneLook = Readonly<{
 /**
  * Home's In progress lane beside the Up next card: the card's glass bar's
  * surface (`BAR_GLASS`) and the card's 12px corners, so the two read as one
- * section; under the card on a phone and a tablet, its height beside it from
- * lg (the grid stretches it). Its placeholder sits in a grid that pulses as
- * one layer and shows no glass: the ghost fill in the glass's place.
+ * section. Its placeholder sits in a grid that pulses as one layer and shows no
+ * glass: the ghost fill in the glass's place.
  */
 export const HOME_LANE: LaneLook = {
   count: '',

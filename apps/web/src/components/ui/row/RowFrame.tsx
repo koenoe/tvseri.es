@@ -16,7 +16,6 @@ type Props = Readonly<{
   'aria-busy'?: boolean;
   children: ReactNode;
   inset: RowInset;
-  /** a page's own tokens (`ROW_LOOKS`) */
   look?: RowLook;
   /** the parity checks' name: `data-placeholder` while busy, else `data-slot` */
   name?: string;
@@ -25,7 +24,6 @@ type Props = Readonly<{
 }>;
 
 /**
- * The row's region, named by its header, and its geometry (rowLayout.ts).
  * The bottom margin takes back the rail's 24px shadow room, so the next
  * section's 64 counts from the cards.
  */

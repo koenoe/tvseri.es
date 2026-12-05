@@ -13,7 +13,6 @@ const PANEL = cn(
   'flex h-dvh w-150 max-w-full flex-col self-stretch justify-self-end',
   SURFACE.sheet,
   SHADOW.sheet,
-  // phones: full screen
   'max-sm:w-full',
 );
 

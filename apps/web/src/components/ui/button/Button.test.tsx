@@ -28,7 +28,6 @@ describe('Button’s icon', () => {
     const { rerender } = render(button(false));
     const idle = icon();
     rerender(button(true));
-    // the ring spins inside its drawing
     await vi.waitFor(() =>
       expect(icon()?.querySelector('.animate-spin')).not.toBeNull(),
     );

@@ -22,7 +22,6 @@ afterAll(() => {
 
 const ignore = () => {};
 
-/** The panel: the dialog's box that holds the header */
 const panelOf = (name: string): HTMLElement => {
   const header = screen.getByRole('dialog', { name }).querySelector('header');
   if (!header?.parentElement) {
@@ -71,7 +70,6 @@ describe('PanelSheet', () => {
     const classes = panelOf('Synopsis').classList;
     expect(classes).toContain('max-md:max-h-[80dvh]');
     expect(classes).not.toContain('max-md:h-[80dvh]');
-    // the side panel stays the full height from md
     expect(classes).toContain('md:h-dvh');
   });
 

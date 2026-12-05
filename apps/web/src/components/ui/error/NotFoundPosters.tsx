@@ -11,17 +11,15 @@ import type { NotFoundShow } from './notFoundShow';
 
 const SMALL_POSTER: CSSProperties = { '--tile-radius': '8px' } as CSSProperties;
 
-/** “Or start something new” shows five posters. */
 const POSTERS = 5;
 
 const POSTER_LINK = `block rounded-8 [&>span]:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.25)] ${TILE_HOVER}`;
 
 /**
- * “Or start something new”: five trending posters, 64 ×
- * 96 (58 × 87 on phones), each a link to its show, with a single
- * shadow (darker than the row tiles' `shadow-lg`). The one tile hover
- * (`tileHover`): a 4% grow. Never a series the viewer already has
- * (`useNewToViewer`): the first five of the pool that are new to them.
+ * “Or start something new”: five trending posters, each a link to its show,
+ * with a single shadow (darker than the row tiles' `shadow-lg`). Never a series
+ * the viewer already has (`useNewToViewer`): the first five of the pool that
+ * are new to them.
  */
 export default function NotFoundPosters({
   pool,

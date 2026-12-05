@@ -14,14 +14,12 @@ export type CloudChip = Readonly<{
 /** The cloud's chip: 38 tall, the label medium */
 const CHIP = 'h-auto py-2 font-medium';
 
-/** The cloud's line: chips 8 apart that wrap onto as many rows as they need */
 const CLOUD = 'flex max-w-full flex-wrap gap-2';
 
 /**
- * Keyword chips that wrap onto rows, never a swipe line: a show's keywords
- * and a landing's chips (sub-genres, "Often tagged with"). A chip
- * with an `href` links to its landing; the rest stay plain, dimmer, so the
- * ones that lead somewhere stand out.
+ * Keyword chips that wrap onto rows, never a swipe line. A chip with an `href`
+ * links to its landing; the rest stay plain, dimmer, so the ones that lead
+ * somewhere stand out.
  */
 export default function ChipCloud({
   chips,

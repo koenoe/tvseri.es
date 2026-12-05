@@ -13,10 +13,9 @@ const fromLocation = () => searchFromPath(window.location.pathname);
 const onServer = () => '';
 
 /**
- * The 404's search field, prefilled from the broken URL.
- * The page is static, so the prefill is read from `location` after
- * hydration (empty on the server). The Enter chip sits 12px in, so the
- * field's corners are the chip's 6 plus 12.
+ * The page is static, so the prefill is read from `location` after hydration
+ * (empty on the server). The Enter chip sits 12px in, so the field's corners
+ * are the chip's 6 plus 12.
  */
 export default function NotFoundSearch() {
   const prefill = useSyncExternalStore(subscribe, fromLocation, onServer);

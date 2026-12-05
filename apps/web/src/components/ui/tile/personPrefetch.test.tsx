@@ -27,7 +27,6 @@ vi.mock('next/link', () => import('@/test/policyLink'));
 
 const SRC = path.join(import.meta.dirname, '../../..');
 
-/** Every place that links to a person page with a `TileLink` */
 const PERSON_LINK_PLACES = [
   'app/(site)/[id]/[[...slug]]/_components/cast/CreatedBy.tsx',
   'app/(site)/[id]/[[...slug]]/_components/episode-modal/CreditBlocks.tsx',

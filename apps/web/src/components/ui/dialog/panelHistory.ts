@@ -11,7 +11,6 @@
 /** Marks the history entry an open panel pushed */
 const PANEL_ENTRY = 'tvPanel';
 
-/** Is the current history entry an open panel's? */
 const isPanelEntry = (): boolean => {
   const state: unknown = window.history.state;
   return (

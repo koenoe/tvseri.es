@@ -7,14 +7,8 @@ import { ACCORDION, SLICE } from './sliceLayout';
 
 const ROW = cn(ACCORDION, PULSE);
 const SLICE_GHOST = cn(SLICE, 'rounded-12', GHOST_FILL);
-/** The Feature variant's logo box (`TitleArt`) */
 const LOGO = cn(titleArt({ variant: 'feature' }).logo.box, 'rounded-8');
 
-/**
- * The accordion while its slices stream: the slices in their boxes, the
- * first open, as one pulsing layer; the open slice carries its logo and
- * facts line as ghosts where they land (bottom left).
- */
 export default function SliceAccordionGhost({
   slices,
 }: Readonly<{ slices: number }>) {

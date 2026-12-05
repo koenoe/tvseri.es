@@ -4,10 +4,7 @@ import ErrorState from './ErrorState';
 import HomeButton from './HomeButton';
 import { FORBIDDEN_STILL } from './stills';
 
-/**
- * The 403: S04E03 · Not for you, and Home.
- * `forbidden()` renders it through `app/forbidden.tsx`.
- */
+/** The 403. `forbidden()` renders it through `app/forbidden.tsx`. */
 export default function ForbiddenView({
   header,
 }: Readonly<{ header?: ReactNode }>) {

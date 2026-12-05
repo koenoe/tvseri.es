@@ -11,7 +11,6 @@ export type PanelMotion = Readonly<{
    * them, so the content can follow frame by frame).
    */
   style?: MotionStyle;
-  /** Motion values for a wrapper around the panel's content. */
   contentStyle?: MotionStyle;
 }>;
 
@@ -20,7 +19,6 @@ export type PanelMotion = Readonly<{
  * close would feel late.
  */
 
-/** Phones: every dialog slides up 24px and fades. */
 export const PHONE_MOTION: PanelMotion = {
   animate: {
     opacity: 1,
@@ -31,7 +29,6 @@ export const PHONE_MOTION: PanelMotion = {
   initial: { opacity: 0, y: 24 },
 };
 
-/** A fade and an 8px rise over 200ms */
 export const CENTER_MOTION: PanelMotion = {
   animate: { opacity: 1, transition: { duration: 0.2, ease: EASE_OUT }, y: 0 },
   exit: { opacity: 0, transition: { duration: 0.12, ease: EASE_OUT }, y: 8 },
@@ -43,8 +40,7 @@ const SIDE_EXIT = { duration: 0.2, ease: SHEET_EASE } as const;
 
 /**
  * Every desktop side panel (the watch-history sheet, the menu, the awards
- * sheet) slides in from the right edge: 260ms on the sheet curve,
- * out in 200ms.
+ * sheet) slides in from the right edge.
  */
 export const SIDE_MOTION: PanelMotion = {
   animate: { transition: { duration: 0.26, ease: SHEET_EASE }, x: 0 },
@@ -89,7 +85,6 @@ export const LARGE_MOTION: PanelMotion = {
   initial: { opacity: 0, scale: 0.96 },
 };
 
-/** The dim fades in over 200ms, with the panel it sits under */
 export const BACKDROP_MOTION: PanelMotion = {
   animate: { opacity: 1, transition: { duration: 0.2, ease: EASE_OUT } },
   exit: { opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } },

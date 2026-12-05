@@ -35,26 +35,22 @@ type VariantSize = Readonly<{
   tile: 'm' | 'l';
 }>;
 
-/** What a place picks: the variant, and its size where it has more than one */
 export type TitleArtKind = {
   [V in TitleArtVariant]: Readonly<{ size?: VariantSize[V]; variant: V }>;
 }[TitleArtVariant];
 
-/** The written title's classes (`lines` wraps the words for a line limit inside a box that aligns them) */
+/** `lines` wraps the words for a line limit inside a box that aligns them */
 type TitleText = Readonly<{ lines?: string; text: string }>;
 
 type TitleArtSpec = Readonly<{
-  /** The backdrop's classes, where the place draws it: cover, cropped from 30% down */
+  /** The backdrop's classes, where the place draws it */
   backdrop: string;
-  /** The bottom-left stack the logo heads: its insets and the gap to the next line */
   foot: string;
   logo: TitleLogoLook;
-  /** The fade layers between the picture and the logo */
   shade: ReadonlyArray<string>;
   text: TitleText;
 }>;
 
-/** On the box's foot, at its left: the one anchor */
 const FIT = 'object-contain object-left-bottom';
 
 /** One soft shadow under the logo or the written title (Tile, Card, Feature) */
@@ -62,22 +58,21 @@ const SHADOW = 'drop-shadow-[0_2px_12px_rgb(0_0_0/0.45)]';
 
 const LOGO = `${FIT} ${SHADOW}`;
 
-/** The written title: two lines at most, balanced, a long word broken */
 const WRITTEN = `line-clamp-2 text-balance wrap-break-word text-white ${SHADOW}`;
 
 /** Every variant but the Hero crops the picture from 30% down: faces sit high */
 const BACKDROP = 'object-cover object-[center_30%]';
 
 /**
- * Black from the foot, to nothing at 62%: a pixel past the frame, so the
- * frame's edge cuts through it while the tile grows on hover
+ * A pixel past the frame, so the frame's edge cuts through it while the tile
+ * grows on hover
  */
 const TILE_FADE =
   'absolute -inset-px bg-linear-to-t from-black/72 to-transparent to-62%';
 
 /**
- * The foot shade, in the picture's colour (`--color-art-shade`), so what
- * sits there reads on any picture
+ * In the picture's colour (`--color-art-shade`), so what sits there reads on
+ * any picture
  */
 const FOOT_SHADE =
   'absolute inset-0 bg-linear-to-t from-art-shade/96 via-art-shade/60 via-45% to-art-shade/0 to-80% md:via-art-shade/72 md:via-42% md:to-78%';
@@ -86,7 +81,6 @@ const FOOT_SHADE =
 const SIDE_FADE =
   'absolute inset-0 bg-linear-to-r from-art-shade/96 via-art-shade/70 via-45% to-art-shade/10 to-85%';
 
-/** From md only */
 const SIDE_SHADE = `${SIDE_FADE} max-md:hidden`;
 
 /**
@@ -188,7 +182,6 @@ const SPECS = {
   },
 } as const satisfies Readonly<Record<string, TitleArtSpec>>;
 
-/** The spec of a place's variant and size */
 export function titleArt(kind: TitleArtKind): TitleArtSpec {
   switch (kind.variant) {
     case 'hero':

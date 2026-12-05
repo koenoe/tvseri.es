@@ -60,11 +60,9 @@ const CARD_ROOM =
 
 /**
  * What a row shows when its data failed: the header stays, dashed slots keep
- * the row's space, and one card says only
- * this row failed, with Try again. While it retries the slots pulse and the
- * card says so. Use it through RowErrorBoundary; render it directly only to
- * show it (style guide) or, `state="unavailable"`, for a cached section
- * whose data is `Unavailable`.
+ * the row's space. Use it through RowErrorBoundary; render it directly only to
+ * show it (style guide) or, `state="unavailable"`, for a cached section whose
+ * data is `Unavailable`.
  */
 export default function RowError({
   caption,
@@ -112,11 +110,10 @@ export default function RowError({
 }
 
 /**
- * A section that isn't a tile row, failed (the header stays, the slots keep
- * the space, one card says only this section failed): its own placeholder, settled (no pulse) and out of
- * the accessibility tree, under the card. A read that fails after the
- * placeholder was on screen (a 10 s timeout) then moves nothing below it,
- * and a hero fails as a hero, not as a row of tiles. While it retries the
+ * A section that isn't a tile row, failed: its own placeholder, settled (no
+ * pulse) and out of the accessibility tree, under the card. A read that fails
+ * after the placeholder was on screen (a 10 s timeout) then moves nothing below
+ * it, and a hero fails as a hero, not as a row of tiles. While it retries the
  * placeholder pulses again.
  */
 export function SectionError({
@@ -167,7 +164,6 @@ export function RowErrorCard(props: Readonly<{ title: string }> & State) {
   );
 }
 
-/** the show glyph in the round mark */
 const showMark = (
   <ErrorMark>
     <Icon glyph={showGlyph} size={24} />

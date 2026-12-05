@@ -27,7 +27,6 @@ const finish = (motion: Motion | undefined) =>
     );
   });
 
-/** The media the page answers: reduced motion, and whether it is a phone */
 const media = (reduced: boolean, phone = false) =>
   vi.stubGlobal(
     'matchMedia',
@@ -76,11 +75,10 @@ beforeEach(() => {
   );
 });
 
-/** Whether the text is cut to its three lines (jsdom draws no lines: the clamp's class) */
+/** jsdom draws no lines: the clamp's class */
 const isClamped = () =>
   screen.getByText(LONG).classList.contains('line-clamp-3');
 
-/** The height a motion starts from */
 const startHeight = (motion: Motion | undefined) => {
   const height = motion?.frames.height;
   return Array.isArray(height) ? height[0] : height;

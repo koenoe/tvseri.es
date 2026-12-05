@@ -8,13 +8,11 @@ const BOX = `block ${LATE_FADE}`;
 
 /**
  * The glass Watched label on a poster whose HTML is the same for everyone (a
- * cached row, a cached search result): put it in `PosterTile`'s `overlay`.
- * It comes from the viewer's library ids, loaded once per tab after
- * hydration (`useLibrarySelect`: nothing signed out, nothing until they arrive,
- * kept current by every mark), so the cached page never varies per user. It
- * fades in (`LATE_FADE`) so the late arrival doesn't pop. It reads one
- * answer (`useIsWatched`), so a mark re-renders only the labels
- * it changes, not every tile on the page.
+ * cached row, a cached search result): put it in `PosterTile`'s `overlay`. It
+ * comes from the viewer's library ids, loaded once per tab after hydration, so
+ * the cached page never varies per user. It fades in (`LATE_FADE`) so the late
+ * arrival doesn't pop. It reads one answer (`useIsWatched`), so a mark
+ * re-renders only the labels it changes, not every tile on the page.
  */
 export default function WatchedOverlay({ id }: Readonly<{ id: number }>) {
   const watched = useIsWatched(id);

@@ -4,10 +4,8 @@ import { DOT_BOX, DOT_PX, DOTS_ROW, DOTS_STRIP, PILL_BOX } from './dotStyles';
 import { dotWindow } from './dotWindow';
 
 /**
- * `PageDots`' placeholder: its row and the dots it shows for `count`, the
- * first one current (the window, `dotWindow`), each in the ghost `fill` the
- * placeholder uses (pulsing on its own, or in a block that pulses). Renders
- * on the server.
+ * `PageDots`' placeholder: its row and the dots it shows for `count`, the first
+ * one current (the window, `dotWindow`). Renders on the server.
  */
 export default function PageDotsGhost({
   count,

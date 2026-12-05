@@ -7,10 +7,8 @@ import TitleArt, { TitleArtFoot, TitleArtShade } from './TitleArt';
 
 const LOGO = 'https://image.tmdb.org/t/p/w500/logo.png';
 
-/** The logo's box: the element around the image */
 const boxOf = (img: HTMLElement) => img.parentElement?.className ?? '';
 
-/** Every class of an element, as a set */
 const classes = (element: Element | null | undefined) =>
   new Set((element?.getAttribute('class') ?? '').split(/\s+/));
 

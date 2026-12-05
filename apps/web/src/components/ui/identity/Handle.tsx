@@ -8,9 +8,7 @@ type Size = 'compact' | 'full';
 type SizeStyle = Readonly<{
   /** `handleFontSize`'s range and the @'s size in em */
   fit: Parameters<typeof handleFontSize>[1];
-  /** the @ */
   mark: string;
-  /** the handle's line */
   line: string;
 }>;
 
@@ -32,12 +30,12 @@ const SIZES: Readonly<Record<Size, SizeStyle>> = {
 };
 
 /**
- * "@alex": Jakarta 800 on one line, the @ smaller and dimmer. The size is fitted to the column (`@container` on it:
- * the 300px sidebar, the page width on a phone) from the handle's measured
- * width, so every generated handle fits; a chosen handle still too long at
- * the minimum ends with an ellipsis, the full name on hover. `compact` is
- * the phone sub-pages' identity beside its button; the full identity's
- * handle is display:none whenever it shows, so there is one h1 at a time.
+ * The size is fitted to the column (`@container` on it: the 300px sidebar, the
+ * page width on a phone) from the handle's measured width, so every generated
+ * handle fits; a chosen handle still too long at the minimum ends with an
+ * ellipsis, the full name on hover. `compact` is the phone sub-pages' identity
+ * beside its button; the full identity's handle is display:none whenever it
+ * shows, so there is one h1 at a time.
  */
 export default function Handle({
   as: Tag = 'h1',

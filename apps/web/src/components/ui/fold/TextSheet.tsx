@@ -5,11 +5,9 @@ import PanelSheet from '@/components/ui/dialog/PanelSheet';
 import paragraphs from './paragraphs';
 
 /**
- * A long text read whole (`ReadMoreText`) in the side panel the cast & crew
- * use (`PanelSheet`): headed by what the text is ("Synopsis", "Biography")
- * and, on desktop, whose (`subtitle`); a bottom sheet as tall as the text on
- * phones, up to 80% of the screen. Its paragraphs kept apart. Loaded with
- * the first Read more.
+ * A long text read whole in the side panel the cast & crew use (`PanelSheet`);
+ * a bottom sheet as tall as the text on phones, up to 80% of the screen. Loaded
+ * with the first Read more.
  */
 export default function TextSheet({
   onOpenChange,

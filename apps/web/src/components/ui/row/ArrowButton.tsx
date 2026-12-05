@@ -23,10 +23,8 @@ const HIT_TARGET = 'before:absolute before:-inset-1 before:rounded-full';
 const ARROW_INK = 'text-[color:var(--row-arrow-ink,rgb(255_255_255/0.8))]';
 
 /**
- * One of the row's two round arrows: the shared circle, 40px (32 on a
- * picture). At an end it dims and ignores clicks but stays focusable. A
- * `::before` 4px outside the padding box makes the hit target 48 (40 at 32px),
- * so two 8px apart never overlap.
+ * A `::before` 4px outside the padding box makes the hit target 48 (40 at
+ * 32px), so two 8px apart never overlap.
  */
 export default function ArrowButton({
   className,

@@ -4,9 +4,8 @@ import RefreshButton from './RefreshButton';
 import { DATA_DOWN_STILL } from './stills';
 
 /**
- * Data down: the API or TMDB isn't answering. S05E03 · Can’t load series,
- * Try again and Home. A page renders it itself, so Try again refreshes the
- * route.
+ * Data down: the API or TMDB isn't answering. A page renders it itself, so Try
+ * again refreshes the route.
  */
 export default function DataDownView() {
   const actions = (

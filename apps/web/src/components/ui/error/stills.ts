@@ -9,10 +9,10 @@ import stranger from './stills/stranger.webp';
 import xfiles from './stills/xfiles.webp';
 
 /**
- * A still from a show everyone knows, bundled (never from TMDB at runtime:
- * the error pages must work when TMDB or the API is down). `ground` is the
- * colour the page and scrims fade into, measured from the still's calm
- * area. Positions: desktop frame, phone frame (the top 520px).
+ * Bundled, never from TMDB at runtime: the error pages must work when TMDB or
+ * the API is down. `ground` is the colour the page and scrims fade into,
+ * measured from the still's calm area. Positions: desktop frame, phone frame
+ * (the top 520px).
  */
 export type ErrorStill = Readonly<{
   credit: string;
@@ -58,7 +58,6 @@ export const NOT_FOUND_STILLS = [
 
 export type NotFoundStill = (typeof NOT_FOUND_STILLS)[number];
 
-/** 401: “Where everybody knows your name.” */
 export const SIGN_IN_STILL: ErrorStill = {
   credit: 'Cheers · the theme song',
   ground: '#16191d',
@@ -69,7 +68,7 @@ export const SIGN_IN_STILL: ErrorStill = {
   quote: '“Where everybody knows your name.”',
 };
 
-/** 401 on someone's profile: Mark heading to the severed floor. */
+/** 401 on someone's profile. */
 export const PROFILE_STILL: ErrorStill = {
   credit: 'Severance · S01E01 · Good News About Hell',
   ground: '#0f2129',
@@ -92,7 +91,6 @@ export const SERVER_ERROR_STILL: ErrorStill = {
   position: 'center 50%',
 };
 
-/** Data down: “We were on a break!” */
 export const DATA_DOWN_STILL: ErrorStill = {
   credit: 'Friends · Ross, season 3',
   ground: '#16110c',

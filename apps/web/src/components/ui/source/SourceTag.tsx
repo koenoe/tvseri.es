@@ -11,14 +11,14 @@ import cn from '@/lib/cn';
 import { sourceLabel, sourceLogo, sourceName } from '@/lib/watchSource/look';
 
 /**
- * Where a watch came from, drawn the same everywhere (History's rows and
- * lines, the show's history sheet, the episode modal): the quiet outline
- * badge (`badgeStyles` label, the spotlight's "#3 trending this week") with
- * the source's 16px logo 3px in. Presentational: each place decides
- * whether it shows, and whether it is the owner's link (`href`).
+ * Where a watch came from, drawn the same everywhere (History's rows and lines,
+ * the show's history sheet, the episode modal): the quiet outline badge
+ * (`badgeStyles` label, the spotlight's "#3 trending this week").
+ * Presentational: each place decides whether it shows, and whether it is the
+ * owner's link (`href`).
  */
 
-/** The 16px round logo (ServiceIcon's own rim keeps a black logo off the ground) */
+/** ServiceIcon's own rim keeps a black logo off the ground */
 const LOGO: ServiceIconLayout = {
   className: 'size-4 shrink-0 rounded-full',
   size: 16,
@@ -37,10 +37,7 @@ const TAG_LOGO: ServiceIconLayout = {
 const GLYPH = 'flex size-4 shrink-0 items-center justify-center';
 const TAG_GLYPH = 'flex size-3.5 shrink-0 items-center justify-center';
 
-/**
- * The logo or glyph alone, decorative: the words or a name come with it.
- * `small`: the tag's 14px one
- */
+/** Decorative: the words or a name come with it. `small`: the tag's 14px one */
 export function SourceLogo({
   small = false,
   source,
@@ -58,16 +55,14 @@ export function SourceLogo({
   );
 }
 
-/** "Imported CSV: open your last import" / "Netflix sync: open Netflix in Connected apps" */
 const linkName = (source: WatchSource) =>
   source === 'csv'
     ? `${sourceLabel(source)}: open your last import`
     : `${sourceLabel(source)}: open ${sourceName(source)} in Connected apps`;
 
 /**
- * Its glyph a step brighter than its words (white/70 on white/60). The
- * caption size, not the label's 13px: beside the row's runtime it reads as
- * a note on it; the logo 4px in, the words 10px from the end
+ * The caption size, not the label's 13px: beside the row's runtime it reads as
+ * a note on it
  */
 const TAG = badgeStyles({
   className: 'pl-1 text-caption [&>span:first-child]:text-white/70',
@@ -81,8 +76,8 @@ const LINK_TAG = cn(
 );
 
 /**
- * The tag: `[logo] Netflix sync`. With `href` (the owner's, desktop) a link
- * to where that source is managed; without it plain, nothing to press.
+ * With `href` (the owner's, desktop) a link to where that source is managed;
+ * without it plain, nothing to press.
  */
 export default function SourceTag({
   className,
@@ -111,10 +106,7 @@ export default function SourceTag({
   return <span className={classes}>{content}</span>;
 }
 
-/**
- * The phone's mark: the 16px logo alone, named for assistive tech and as a
- * tooltip; never pressable (a 16px target in a stretched-link row)
- */
+/** The phone's mark: never pressable (a 16px target in a stretched-link row) */
 export function SourceMark({
   className,
   source,

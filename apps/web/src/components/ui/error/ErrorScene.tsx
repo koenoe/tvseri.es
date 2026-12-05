@@ -6,10 +6,8 @@ import type { ErrorBackdrop } from './stills';
 import TestCard from './TestCard';
 
 /**
- * The picture behind an error page: a full-bleed still on desktop, the top
- * 520px on a phone, faded into the still's ground by the scrims. The
- * offline page draws the CSS test card instead (no network needed).
- * Decorative.
+ * The picture behind an error page. The offline page draws the CSS test card
+ * instead (no network needed). Decorative.
  */
 export default function ErrorScene({
   backdrop,

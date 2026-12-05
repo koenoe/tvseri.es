@@ -13,7 +13,6 @@ const tree = (children: ReactNode) => (
   </LazyMotion>
 );
 
-/** The browser's next frames */
 const frames = (count: number): Promise<void> =>
   new Promise((resolve) => {
     let left = count;

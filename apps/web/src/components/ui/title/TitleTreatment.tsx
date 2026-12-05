@@ -34,9 +34,8 @@ export type TitleLogoProps = Readonly<{
 }>;
 
 /**
- * The show's logo as `look` draws it, its alt the title. Over a picture,
- * `TitleArt` draws it in the place's variant (and writes the title when
- * there is no logo).
+ * Over a picture, `TitleArt` draws it in the place's variant (and writes the
+ * title when there is no logo).
  */
 export function TitleTreatmentLogo({
   alt,

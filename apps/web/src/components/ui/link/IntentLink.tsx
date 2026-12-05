@@ -24,12 +24,11 @@ type Props = Omit<
   }>;
 
 /**
- * A single link whose page is worth having before the click: on intent
- * (`useLinkIntent`) it asks for a per-link prefetch (`prefetch={true}`),
- * which carries the page's URL-specific cached content, so the click can
- * commit it at once. Never on sight: one request per page per session,
- * only when it is about to be followed. Until then, Next's default (the
- * route's App Shell in view). For one link, never a grid of them.
+ * A single link whose page is worth having before the click: on intent it asks
+ * for a per-link prefetch (`prefetch={true}`), which carries the page's
+ * URL-specific cached content, so the click can commit it at once. Never on
+ * sight: one request per page per session, only when it is about to be
+ * followed. For one link, never a grid of them.
  */
 export default function IntentLink({ href, motionTypes, ...rest }: Props) {
   const { handlers, intent, motion } = useLinkIntent(href);

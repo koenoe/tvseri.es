@@ -9,7 +9,6 @@ import { matchesNow } from '@/lib/media/useMediaQuery';
 /** Clamped and at rest, opening, open, or shutting (still whole) */
 type Fold = 'folded' | 'opening' | 'open' | 'shutting';
 
-/** The fold's height pace (`fold.ts`) for Web Animations */
 const paceOf = (
   timing: Readonly<{ duration: number; ease: ReadonlyArray<number> }>,
 ) => ({

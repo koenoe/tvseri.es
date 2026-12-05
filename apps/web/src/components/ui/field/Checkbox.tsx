@@ -10,19 +10,15 @@ const LABEL = cn(
   'relative flex cursor-pointer items-center gap-2.5 text-meta text-white',
   HIT_Y[12],
 );
-/**
- * The native box, drawn: a ring, filled white when ticked; the browser's own
- * focus ring stays the keyboard's cue
- */
+/** The browser's own focus ring stays the keyboard's cue */
 const BOX =
   'peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-6 shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.45)] transition-[background-color,box-shadow] duration-150 ease-out checked:bg-white checked:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 const TICK =
   'pointer-events-none relative text-[#111] opacity-0 transition-opacity duration-150 ease-out peer-checked:opacity-100';
 
 /**
- * A tick box with its label, on one line: a native checkbox (keyboard,
- * screen readers and forms as the browser does them), drawn in the site's
- * look.
+ * A native checkbox (keyboard, screen readers and forms as the browser does
+ * them), drawn in the site's look.
  */
 export default function Checkbox({
   checked,

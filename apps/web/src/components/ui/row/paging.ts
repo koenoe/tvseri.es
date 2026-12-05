@@ -1,7 +1,7 @@
 /**
- * The row's paging maths: pure, so the arrows island only
- * reads the rail and scrolls it. All values are in the rail's scroll
- * coordinates: an item's `left` is its `offsetLeft` inside the rail.
+ * Pure, so the arrows island only reads the rail and scrolls it. All values are
+ * in the rail's scroll coordinates: an item's `left` is its `offsetLeft` inside
+ * the rail.
  */
 
 /** Browsers report sub-pixel offsets; anything within a pixel is "there". */

@@ -16,13 +16,13 @@ type Props = Readonly<{
 }>;
 
 /**
- * The outlined numeral: 240px Inter 800 at a 290px tile, outlined: a 2px line at white/32, standing on the
+ * The outlined numeral: 240px Inter 800 at a 290px tile, standing on the
  * poster's baseline with its right edge 22px behind the poster. The font is
  * variable, so its glyphs overlap inside (the 4's bar, the 1's foot): a bare
- * stroke draws those seams. The stroke is drawn twice as wide under a fill
- * of the page colour (`paint-order`), which leaves the outer 2px only.
- * Sizes are in `cqw` of the tile, so numeral and poster scale together.
- * Decorative: the rank is in the link's name and the list's order.
+ * stroke draws those seams. The stroke is drawn twice as wide under a fill of
+ * the page colour (`paint-order`), which leaves the outer 2px only. Sizes are
+ * in `cqw` of the tile, so numeral and poster scale together. Decorative: the
+ * rank is in the link's name and the list's order.
  */
 const NUMERAL =
   'pointer-events-none absolute bottom-0 font-sans font-[800] leading-[0.8] text-page select-none [paint-order:stroke_fill] [-webkit-text-stroke:max(3px,calc(var(--row-tile)*0.0138))_rgb(255_255_255/0.32)]';

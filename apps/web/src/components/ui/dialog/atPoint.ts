@@ -38,10 +38,9 @@ export const atPointVars = (point: Point) =>
   }) as CSSProperties;
 
 /**
- * Its motion on desktop: it grows from the control's corner (`origin`,
- * from the panel's top left), 0.96 to full size with a fade, 200ms on the
- * sheet curve; out in 120ms. Phones keep the sheet's rise. With reduced
- * motion the scale snaps and the fade stays.
+ * Its motion on desktop: it grows from the control's corner (`origin`, from the
+ * panel's top left). Phones keep the sheet's rise. With reduced motion the
+ * scale snaps and the fade stays.
  */
 export const atPointMotion = (origin: Point): PanelMotion => ({
   animate: {

@@ -18,8 +18,7 @@ export const READ_MORE_ROW = 'h-5';
 export type ClampFit = Readonly<{ base: number; md?: number }>;
 
 /**
- * Whether a text of `length` may overflow three lines, per breakpoint: the
- * guess `ClampedText` paints its toggle by before it can measure the clamp,
+ * The guess `ClampedText` paints its toggle by before it can measure the clamp,
  * and the room a caller holds for that toggle (`heroDescriptionClass`).
  */
 export function guessOver(

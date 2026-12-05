@@ -15,10 +15,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The 2:3 poster itself: radius from the row (`--tile-radius`, 12 by
- * default), the soft drop shadow (`--tile-shadow` for a page's own), the
- * image rim and, without art, a dashed placeholder with the title. No link
- * and no hover of its own, so a non-clickable tile can use it too.
+ * The 2:3 poster itself: radius from the row (`--tile-radius`, 12 by default),
+ * the soft drop shadow (`--tile-shadow` for a page's own). No link and no hover
+ * of its own, so a non-clickable tile can use it too.
  */
 export default function PosterArt({
   alt,
@@ -53,9 +52,8 @@ export default function PosterArt({
 }
 
 /**
- * The placeholder for missing art: a dark gradient with a dashed
- * inset outline and, for a poster, the title. Fills its positioned box. The
- * outline sits 10px in, so its corners are the tile's radius less 10.
+ * Fills its positioned box. The outline sits 10px in, so its corners are the
+ * tile's radius less 10.
  */
 export function ArtPlaceholder({ title }: Readonly<{ title?: string }>) {
   return (

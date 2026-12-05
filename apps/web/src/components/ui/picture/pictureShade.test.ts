@@ -13,7 +13,6 @@ const mixWithBlack = (color: string): Rgb => {
   ];
 };
 
-/** The shade at `alpha` over a white picture */
 const overWhite = ([r, g, b]: Rgb, alpha: number): Rgb => {
   const over = (value: number) => Math.round(value * alpha + 255 * (1 - alpha));
   return [over(r), over(g), over(b)];

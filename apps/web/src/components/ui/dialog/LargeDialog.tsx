@@ -20,7 +20,6 @@ const PANEL = cn(
   'h-[min(880px,calc(100dvh-48px))] w-[min(1320px,calc(100vw-48px))] self-center justify-self-center overflow-clip rounded-20',
   SURFACE.large,
   SHADOW.large,
-  // phones: full screen
   'max-sm:h-dvh max-sm:w-full max-sm:rounded-none',
 );
 

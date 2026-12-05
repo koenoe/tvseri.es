@@ -3,11 +3,6 @@ import cn from '@/lib/cn';
 import { HIT_ALL } from './hitArea';
 import type { PosterCircleLook } from './PosterCircle';
 
-/*
- * Both share
- * the press (0.96) and a 40px target around the 32px circle.
- */
-
 const PRESS =
   'transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-96';
 /** 40px to the pointer; a bordered circle reaches 2px further (its reach starts inside the border) */

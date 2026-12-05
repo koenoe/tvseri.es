@@ -11,8 +11,8 @@ import {
 } from './SectionHead';
 
 /**
- * A `SectionHead` while its block streams: the dot as a flat shape (filled
- * or hollow is data), the real title, the rule, and the link's ghost.
+ * A `SectionHead` while its block streams: the dot as a flat shape (filled or
+ * hollow is data).
  */
 export default function SectionHeadGhost({
   alone = false,

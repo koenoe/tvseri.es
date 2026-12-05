@@ -12,10 +12,9 @@ const SIZES = {
 export type LogoSize = keyof typeof SIZES;
 
 /**
- * The lock-up (the white dot): the TV mark plus `tvseri.es` as Plus Jakarta
- * Sans 800 outlines, in the text colour, drawn from the geometry `apps/auth`
- * shares (`@tvseri.es/constants`). The viewBox is exactly 1em tall, so the
- * size is the height.
+ * The lock-up (the white dot), drawn from the geometry `apps/auth` shares
+ * (`@tvseri.es/constants`). The viewBox is exactly 1em tall, so the size is the
+ * height.
  */
 export default function Logo({
   className,

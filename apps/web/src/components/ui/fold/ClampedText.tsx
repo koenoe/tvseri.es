@@ -15,9 +15,8 @@ import FoldLabel from './FoldLabel';
 import useClampFold from './useClampFold';
 
 /**
- * Phones read the whole text in the caller's sheet: `open` gets the Read
- * more button (focus goes back to it on close), `preload` fetches the
- * sheet's code on a sign of intent.
+ * `open` gets the Read more button (focus goes back to it on close), `preload`
+ * fetches the sheet's code on a sign of intent.
  */
 export type ReadMore = Readonly<{
   open: (opener: HTMLElement) => void;
@@ -25,13 +24,10 @@ export type ReadMore = Readonly<{
 }>;
 
 type Props = Readonly<{
-  /** the wrapper's classes: its place in the caller's layout */
   className?: string;
   fit: ClampFit;
-  /** Below md, Read more opens the text in a sheet instead of in place */
   readMore?: ReadMore;
   text: string;
-  /** the text's own type and colour */
   textClassName: string;
 }>;
 

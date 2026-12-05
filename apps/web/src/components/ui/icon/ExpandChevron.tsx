@@ -5,9 +5,9 @@ import Icon from './Icon';
 import type { IconSize } from './types';
 
 /**
- * The chevron of every Show all / Show fewer control: down while folded, turned
- * 180° when open, with the season select's 180ms turn. One drawing and one
- * timing for the show page's wall and the person page's lists.
+ * The chevron of every Show all / Show fewer control, with the season select's
+ * 180ms turn. One drawing and one timing for the show page's wall and the
+ * person page's lists.
  */
 export default function ExpandChevron({
   className,

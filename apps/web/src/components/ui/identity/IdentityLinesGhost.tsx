@@ -2,8 +2,8 @@ import { Ghost } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
 
 /**
- * The three meta lines' ghost (17px each), for each place's own placeholder;
- * `className` is the place's pulse when its block does not pulse as a whole
+ * The three meta lines' ghost, for each place's own placeholder; `className` is
+ * the place's pulse when its block does not pulse as a whole
  */
 export default function IdentityLinesGhost({
   className,

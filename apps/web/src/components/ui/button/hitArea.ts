@@ -25,7 +25,6 @@ export const HIT_Y = {
   12: 'after:absolute after:inset-x-0 after:-inset-y-3',
 } as const;
 
-/** All round, following the control's corners */
 export const HIT_ALL = {
   4: 'after:absolute after:-inset-1 after:rounded-[inherit]',
   6: 'after:absolute after:-inset-1.5 after:rounded-[inherit]',

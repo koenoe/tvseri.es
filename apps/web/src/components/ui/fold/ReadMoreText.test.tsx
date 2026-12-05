@@ -72,7 +72,6 @@ describe('ReadMoreText', () => {
 
     const sheet = await screen.findByRole('dialog', { name: 'Synopsis' });
     expect(sheet.textContent).toContain(TEXT);
-    // whose synopsis, under the heading (desktop)
     expect(sheet.textContent).toContain('The Bear');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -95,7 +94,6 @@ describe('ReadMoreText', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Read more' }));
     const sheet = await screen.findByRole('dialog', { name: 'Biography' });
-    // the body's paragraphs, not the header's line
     const parts = [...sheet.querySelectorAll('p')]
       .filter((p) => !p.closest('header'))
       .map((p) => p.textContent);

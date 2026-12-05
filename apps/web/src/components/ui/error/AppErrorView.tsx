@@ -25,11 +25,10 @@ const digestOf = (error: unknown) =>
     : undefined;
 
 /**
- * What an error boundary shows: offline when the browser
- * has no connection (it retries by itself once it's back), else the 500 with
- * the Error ID. Try again is the
- * boundary's `retry()`, in a transition, so the button shows it's working
- * and the offline page stays up until the retry settles.
+ * Offline when the browser has no connection (it retries by itself once it's
+ * back), else the 500 with the Error ID. Try again is the boundary's `retry()`,
+ * in a transition, so the button shows it's working and the offline page stays
+ * up until the retry settles.
  */
 export default function AppErrorView({ error, retry }: Props) {
   const header = <Header />;

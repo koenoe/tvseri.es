@@ -12,9 +12,8 @@ const LIFT = cn(
 );
 
 /**
- * A grid tile's poster with what sits on it (`children`: a progress line,
- * a Watched label, a heart): it lifts 2px with its tile's hover
- * (`group/lt`, `GRID_TILE`).
+ * A grid tile's poster: it lifts 2px with its tile's hover (`group/lt`,
+ * `GRID_TILE`).
  */
 export default function GridPoster({
   children,

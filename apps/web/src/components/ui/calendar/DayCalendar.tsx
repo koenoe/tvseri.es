@@ -30,7 +30,6 @@ const NAV = cn(
   HIT_ALL[6],
 );
 
-/** The month grid on react-day-picker's markup (36px cells, 38 on phones). */
 const CLASS_NAMES = {
   [UI.Root]: 'w-full',
   [UI.Months]: 'w-full',
@@ -69,9 +68,9 @@ function Chevron({ orientation }: ChevronProps) {
 }
 
 /**
- * The picker's column. The weeks sliding 40px sideways are clipped 4px out
- * (a day's focus ring reaches that far), so a dialog never scrolls sideways
- * while they move; up and down nothing is clipped.
+ * The weeks sliding 40px sideways are clipped 4px out (a day's focus ring
+ * reaches that far), so a dialog never scrolls sideways while they move; up and
+ * down nothing is clipped.
  */
 const FRAME = '-mx-1 flex min-w-0 flex-col gap-2.5 overflow-x-clip px-1';
 
@@ -84,8 +83,8 @@ const ShownContext = createContext<Shown>({
 });
 
 /**
- * The month's weeks: a month change slides them the way you travel, as the
- * profile calendar's months do (`PageSlide`); the weekdays stay
+ * A month change slides the weeks the way you travel, as the profile calendar's
+ * months do (`PageSlide`); the weekdays stay
  */
 function Weeks({ children, className }: WeeksProps) {
   const { direction, month } = use(ShownContext);
@@ -108,11 +107,8 @@ const FORMATTERS = {
 };
 
 /**
- * "Or pick a day": the month grid from react-day-picker, weeks
- * from Monday, other months' days faded (no next month's on phones),
- * future days disabled, today ringed, the current day white. A tap applies.
- * The arrows slide the weeks the way you travel (`Weeks`).
- * The date pickers' shared grid: marking an episode, a sync's first day.
+ * A tap applies. The date pickers' shared grid: marking an episode, a sync's
+ * first day.
  */
 export default function DayCalendar({
   now,

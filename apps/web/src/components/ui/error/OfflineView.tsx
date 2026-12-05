@@ -4,9 +4,8 @@ import ErrorState from './ErrorState';
 import { TEST_CARD } from './stills';
 
 /**
- * Offline: “You’re off air.” on the CSS test card (the still
- * couldn't load), with Try again. The error boundary also retries by itself
- * when the browser is back online.
+ * Offline: on the CSS test card (the still couldn't load). The error boundary
+ * also retries by itself when the browser is back online.
  */
 export default function OfflineView({
   header,

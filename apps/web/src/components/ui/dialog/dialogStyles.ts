@@ -5,11 +5,9 @@
  * (lighter), the dim rgba(20,17,13,.72). Not expressible as white/black steps.
  */
 export const SURFACE = {
-  /** #1f1b17 on The Bear */
   dialog: 'bg-[color-mix(in_srgb,var(--color-page)_75%,black)]',
-  /** the episode modal's ground (#35302a) */
+  /** the episode modal's ground */
   large: 'bg-[color-mix(in_srgb,var(--color-page)_95%,white)]',
-  /** #2f2a24 */
   sheet: 'bg-[color-mix(in_srgb,var(--color-page)_97%,white)]',
 } as const;
 
@@ -35,10 +33,8 @@ export const SHADOW = {
 } as const;
 
 /**
- * A sheet list's section name (cast & crew's Cast, Your circle's Likes
- * it): an overline that stays at the top of the sheet's scroll until the
- * next one covers it, on the sheet's own ground. Its own compositing layer
- * (transform-gpu): Safari paints the rows' image layers over a sticky
- * element without one, whatever its z-index. Each list adds its spacing.
+ * A sheet list's section name. Its own compositing layer (transform-gpu):
+ * Safari paints the rows' image layers over a sticky element without one,
+ * whatever its z-index. Each list adds its spacing.
  */
 export const SHEET_SECTION_TITLE = `sticky top-0 z-10 transform-gpu text-overline text-white/80 uppercase ${SURFACE.sheet}`;

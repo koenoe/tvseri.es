@@ -23,7 +23,6 @@ function mountRow(restoreKey: string) {
   return { rail, unmount: view.unmount };
 }
 
-/** The user scrolls the row, then navigates away. */
 function leaveScrolledTo(restoreKey: string, scrollLeft: number) {
   const { rail, unmount } = mountRow(restoreKey);
   rail.scrollLeft = scrollLeft;

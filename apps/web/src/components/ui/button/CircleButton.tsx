@@ -30,11 +30,9 @@ type Props = Omit<ComponentProps<'button'>, 'aria-label' | 'children'> &
 const TOGGLE_ICON =
   'inline-flex transition-[scale] duration-150 ease-out group-active/circle:scale-60 group-disabled/circle:scale-100';
 
-/** The burst's disc: behind the icon, the button's size, unseen at rest */
 const BURST =
   'pointer-events-none absolute inset-0 -z-1 rounded-full bg-white opacity-0';
 
-/** A white disc grows to twice the button and fades */
 const BURST_FRAMES: Keyframe[] = [
   { opacity: 1, scale: 0 },
   { opacity: 0, scale: 2 },
@@ -89,7 +87,6 @@ export default function CircleButton({
     tone,
   });
   const iconSize = iconSizeOverride ?? CIRCLE_ICON_SIZE[size ?? 32];
-  // A toggle's icon swaps with its state (outline ↔ filled, + ↔ check)
   const glyph = isToggle ? (
     <IconSwap active={pressed} glyph={icon} size={iconSize} />
   ) : (

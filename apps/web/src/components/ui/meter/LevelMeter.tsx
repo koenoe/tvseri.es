@@ -4,9 +4,7 @@ import { LEVELS, levelStep } from '@/lib/circle/levels';
 import cn from '@/lib/cn';
 
 type MeterLook = Readonly<{
-  /** The meter's box: its height and the gap between steps */
   box: string;
-  /** One step's width and corners */
   step: string;
   /** The steps' heights, rising; the last may stand above the box */
   heights: ReadonlyArray<string>;
@@ -40,7 +38,6 @@ const LOOKS = {
   },
 } as const satisfies Record<string, MeterLook>;
 
-/** Unlit steps: white/14 on the ground, lit ones are the level's colour */
 const UNLIT = 'bg-white/14';
 
 /**
@@ -64,7 +61,6 @@ type Props =
   /** "Next season, probably": how sure the estimate is; null, none to give */
   | Readonly<{ confidence: ReturnConfidence | null }>;
 
-/** The steps lit, and their fills */
 function paintOf(props: Props) {
   if ('confidence' in props) {
     return {
@@ -85,12 +81,9 @@ function paintOf(props: Props) {
 }
 
 /**
- * Rising steps, lit up to a level. The compatibility level: six, lit in
- * its colour, none without a level; `ghost`, its placeholder: every step in
- * the ghost fill, so a ghost line is the real line's shape. An estimate's
- * confidence: three, in the line's colour, none lit without an estimate. A picture only: the word beside
- * it (or the link's name) carries the meaning, so it is hidden from
- * assistive tech.
+ * `ghost`, its placeholder: every step in the ghost fill, so a ghost line is
+ * the real line's shape. A picture only: the word beside it (or the link's
+ * name) carries the meaning, so it is hidden from assistive tech.
  */
 export default function LevelMeter(props: Props) {
   const { fill, lit, look, off } = paintOf(props);

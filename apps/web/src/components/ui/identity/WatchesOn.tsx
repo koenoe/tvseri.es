@@ -22,7 +22,6 @@ const LOGO: ServiceIconLayout = {
   size: 22,
 };
 
-/** What a logo needs of a service */
 type Service = Pick<WatchProvider, 'id' | 'logo' | 'name'>;
 
 /**

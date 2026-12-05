@@ -127,7 +127,6 @@ describe('AppErrorView', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'You’re off air.' }),
     ).toBeTruthy();
-    // the test card, no image
     expect(document.querySelector('img')).toBeNull();
 
     setOnline(true);
@@ -138,7 +137,6 @@ describe('AppErrorView', () => {
   });
 });
 
-/** The view's root holds the rule that hides the footer and its air */
 const hidesFooter = (container: HTMLElement) =>
   container.firstElementChild?.querySelector(':scope > style')?.textContent ===
   '[data-site-footer],[data-footer-air]{display:none}';

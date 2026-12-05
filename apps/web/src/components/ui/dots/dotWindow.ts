@@ -3,10 +3,8 @@ import { DOT_PX, GAP_PX, PILL_PX } from './dotStyles';
 /** At most this many dots show at once, at every width (about Apple TV's row) */
 export const DOT_WINDOW = 8;
 
-/** A dot's drawn size (px) */
 const FULL = DOT_PX;
 
-/** One dot and the gap after it */
 const PITCH = DOT_PX + GAP_PX;
 
 /** The dot at a window's edge with more beyond it, and the one next to it */
@@ -49,7 +47,6 @@ export const slotStart = (index: number, current: number) =>
 export const dotCentre = (index: number, current: number) =>
   slotStart(index, current) + (index === current ? PILL_PX : DOT_PX) / 2;
 
-/** The drawn row's width: the pill and the other dots shown */
 export const dotsWidth = (count: number) =>
   PILL_PX + (Math.min(count, DOT_WINDOW) - 1) * PITCH;
 

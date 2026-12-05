@@ -10,16 +10,14 @@ type Head = Readonly<{
   aside?: ReactNode;
   /** The count pill's text, already formatted the place's way; left out: no pill */
   count?: ReactNode;
-  /** The 8px dot */
   dot: ReactNode;
   look: LaneLook;
   title: ReactNode;
 }>;
 
 /**
- * A lane: a dark panel headed by a dot, the lane's title and a count pill,
- * then its body. Each place gives its look (`laneLooks.ts`), its dot and its
- * count as it formats it; what is in the body is the place's own.
+ * Each place gives its look (`laneLooks.ts`), its dot and its count as it
+ * formats it; what is in the body is the place's own.
  */
 export default function Lane({
   aside,
@@ -34,7 +32,6 @@ export default function Lane({
 }: Head &
   Readonly<{
     children: ReactNode;
-    /** The panel's own size or padding where the place sets one */
     className?: string;
     id: string;
     /** The parity marker the place's placeholder checks against */
@@ -79,7 +76,6 @@ export function LaneGhost({
   Readonly<{
     children: ReactNode;
     className?: string;
-    /** The count pill's ghost */
     count?: ReactNode;
     /** The parity marker (`data-placeholder`) */
     placeholder?: string;

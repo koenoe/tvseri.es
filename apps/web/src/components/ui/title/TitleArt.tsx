@@ -17,11 +17,8 @@ type TitleArtProps = TitleArtKind &
   }>;
 
 /**
- * A show's title on its picture: its logo (the title treatment) in the
- * variant's box, on the box's bottom left, or, when the show has none, its
- * title in the variant's type. A clamped title keeps the whole of it on
- * hover. Presentational: the place picks the variant (`titleArtSpec.ts`), the
- * element, and the loading.
+ * Presentational: the place picks the variant (`titleArtSpec.ts`), the element,
+ * and the loading.
  */
 export default function TitleArt(props: TitleArtProps) {
   const { as: Text = 'span', oneLine, src, title } = props;
@@ -51,10 +48,8 @@ export default function TitleArt(props: TitleArtProps) {
 }
 
 /**
- * The bottom-left stack the logo heads (the facts, a line, the buttons
- * under it): the variant's insets and gap. `inset` is a place's own edge
- * where something else holds it (a poster, the controls); the place says
- * why where it passes it.
+ * `inset` is a place's own edge where something else holds it (a poster, the
+ * controls); the place says why where it passes it.
  */
 export function TitleArtFoot({
   as: Box = 'span',

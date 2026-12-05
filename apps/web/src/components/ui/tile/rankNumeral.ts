@@ -18,7 +18,6 @@ export const TILE = {
    * second one's fill cuts the first one's line
    */
   track: -50,
-  /** two digits: the numeral starts this far inside its tile */
   twoDigitStart: 2 / 290,
   /** two digits: how far the last digit runs behind the poster */
   twoDigitTuckPx: 40,

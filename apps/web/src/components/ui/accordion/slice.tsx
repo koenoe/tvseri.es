@@ -16,8 +16,6 @@ import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import { titleArt } from '@/components/ui/title/titleArtSpec';
 
-/** The pieces every accordion slice is made of */
-
 /** What a fact under a slice's title is about: it picks the fact's icon */
 export type FactKind =
   | 'ended'
@@ -28,7 +26,6 @@ export type FactKind =
   | 'up-to-date'
   | 'watching';
 
-/** One fact under the open slice's title: "2 seasons", "Finished Apr 11" */
 export type Fact = Readonly<{ kind: FactKind; text: string }>;
 
 const FACT_ICON: Readonly<Record<FactKind, Glyph | ToggleGlyph>> = {
@@ -58,13 +55,12 @@ const FACT_ICON: Readonly<Record<FactKind, Glyph | ToggleGlyph>> = {
 export const OPEN_HIDES_AT_ONCE =
   'group-data-[open=true]/fv:opacity-0 group-data-[open=true]/fv:duration-0';
 
-/** The Feature variant's crop of the backdrop (`TitleArt`) */
 const { backdrop: FEATURE_BACKDROP } = titleArt({ variant: 'feature' });
 
 /**
- * The slice's backdrop, desaturated and under a black veil that lifts as it
- * opens (an override the Feature variant doesn't have): the closed slices
- * step back so the open one leads
+ * Desaturated and under a black veil that lifts as it opens (an override the
+ * Feature variant doesn't have): the closed slices step back so the open one
+ * leads
  */
 export function SliceBackdrop({
   dim,
@@ -102,23 +98,20 @@ export function SliceBackdrop({
 }
 
 /**
- * The inner 1px ring of the slice at rest. No hover state: the
- * slice opening is the hover's feedback. It hides at once
+ * No hover state: the slice opening is the hover's feedback. It hides at once
  * while the slice's size animates (`data-moving`) and fades back once it
  * settles, so it never shows at one size inside the other.
  */
 export function SliceRing({ dim }: Readonly<{ dim?: boolean }>) {
-  // a dimmed slice's ring dims with it: the same rim, a little fainter
   const ring = dim ? 'opacity-60' : '';
   const ringClass = `pointer-events-none absolute inset-0 rounded-12 shadow-image-rim transition-opacity duration-200 group-data-[moving=true]/fv:opacity-0 group-data-[moving=true]/fv:duration-0 ${ring}`;
   return <span aria-hidden="true" className={ringClass} />;
 }
 
 /**
- * The open slice's content: title treatment, facts, an action. The Feature
- * variant's stack (`TitleArt`), but on the open slice's own fixed geometry
- * (an override, 24 in and 26 up at xl): the slice's size animates, so the
- * content can't follow its box (see above).
+ * The Feature variant's stack (`TitleArt`), but on the open slice's own fixed
+ * geometry (an override, 24 in and 26 up at xl): the slice's size animates, so
+ * the content can't follow its box (see above).
  */
 export function SliceFull({
   children,

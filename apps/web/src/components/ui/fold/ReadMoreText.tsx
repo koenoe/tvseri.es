@@ -14,11 +14,7 @@ const sheet = createLoader(() =>
 );
 
 /**
- * Long prose clamped to three lines with a quiet Read more under it (only
- * when the clamp cuts it) that opens the whole text, in paragraphs, in a
- * panel headed `title` (`TextSheet`), whose it is under it on desktop
- * (`subtitle`): the show page's synopsis, the person page's biography. The
- * sheet's code loads on a sign of intent or the press; Back closes it, as
+ * The sheet's code loads on a sign of intent or the press; Back closes it, as
  * every side panel.
  */
 export default function ReadMoreText({

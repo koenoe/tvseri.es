@@ -17,12 +17,10 @@ import {
 export type SliceParts = Readonly<{ backdrop: ReactNode; content: ReactNode }>;
 
 /**
- * A show as a slice of the accordion (the profile's Favourites, Stats'
- * Finished in the year), the Feature variant (`TitleArt`): its backdrop and
- * shade, the title treatment and facts while open, its name on a closed row below xl, the ring, the link to
- * the show and the show's ⋯. A place with something more (the visitor's
- * relation pill) passes it as `left`, the corner it sits in. Presentational:
- * every value is already loaded and formatted.
+ * A show as a slice of the accordion, the Feature variant (`TitleArt`). A place
+ * with something more (the visitor's relation pill) passes it as `left`, the
+ * corner it sits in. Presentational: every value is already loaded and
+ * formatted.
  */
 export function showSlice({
   backdrop,
@@ -36,7 +34,6 @@ export function showSlice({
 }: Readonly<{
   backdrop: string | null | undefined;
   facts: ReadonlyArray<Fact>;
-  /** the show's page */
   href: string;
   left?: ReactNode;
   loading: 'eager' | 'lazy';

@@ -8,16 +8,13 @@ import cn from '@/lib/cn';
 import type { FailedLook, TryAgainLook } from './failedLooks';
 
 type Props = Readonly<{
-  /** the place's own control after the text (its Try again), if it has one */
   action?: ReactNode;
-  /** `aria-busy` on the card, where the place sets it there */
   'aria-busy'?: boolean;
   /** the line under the title; none in a one-line card */
   body?: string;
   /** the place's own box classes on top of its look (the space it holds) */
   className?: string;
   look: FailedLook;
-  /** the mark before the text: the place's glyph, bare or on a disc */
   mark: ReactNode;
   /** how the card is announced: `alert` when it fails, `status` while it retries or once settled */
   role?: AriaRole;
@@ -25,11 +22,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The card that says a part of a page didn't load: a mark, the title, a
- * line, and the place's own control. It only draws: what it says, how it
- * is announced and what Try again does come from the place, which keeps
- * its own error boundary, retry and the frame around the card. `look` is
- * the place's drawing (`failedLooks`).
+ * It only draws: what it says, how it is announced and what Try again does come
+ * from the place, which keeps its own error boundary, retry and the frame
+ * around the card.
  */
 export default function FailedCard({
   action,
@@ -64,17 +59,15 @@ export default function FailedCard({
 const IDLE = 'Try again';
 const RETRYING = 'Loading…';
 
-/** A retry in flight, the same in every place: dimmed and not pressable */
+/** A retry in flight, the same in every place. */
 const PENDING = 'aria-disabled:cursor-progress aria-disabled:opacity-50';
 
 /**
- * A failed card's Try again: the refresh glyph and its label. It only
- * draws; the place passes what a press does (`onClick`: re-run its error
- * boundary, refresh the route) and whether that retry is in flight
- * (`pending`). While it is, the button stays where it is, says "Loading…"
- * with the glyph turning, dimmed, and ignores presses (`aria-disabled`, so
- * it keeps focus, as every busy `Button`); it is as wide
- * as its longer label either way, so nothing moves.
+ * It only draws; the place passes what a press does (`onClick`: re-run its
+ * error boundary, refresh the route) and whether that retry is in flight
+ * (`pending`). While it is, the button ignores presses (`aria-disabled`, so it
+ * keeps focus, as every busy `Button`); it is as wide as its longer label
+ * either way, so nothing moves.
  */
 export function TryAgain({
   look,

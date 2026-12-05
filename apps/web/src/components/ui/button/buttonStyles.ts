@@ -20,7 +20,6 @@ import { HIT_ALL, HIT_Y } from './hitArea';
  * header row) would shrink under the pointer mid-press.
  */
 
-/** The press: 0.96, held at 1 while disabled */
 const PRESS =
   'active:scale-96 disabled:active:scale-100 aria-disabled:active:scale-100';
 
@@ -60,10 +59,8 @@ const pill = cva(
         /** frosted, for buttons over a still */
         glass:
           'border-2 border-white/20 bg-white/8 text-white backdrop-blur-md hover:border-white/50 disabled:opacity-30 aria-disabled:opacity-30',
-        /** transparent with a 2px edge */
         outline:
           'border-2 border-white/25 text-white hover:border-white/50 disabled:opacity-30 aria-disabled:opacity-30',
-        /** solid white */
         primary: [
           'border-2 border-white bg-white text-ink hover:bg-white/88',
           'disabled:border-transparent disabled:bg-white/20 disabled:text-white/60',
@@ -92,7 +89,6 @@ export function buttonStyles({
   return cn(pill(variants), className);
 }
 
-/** Icon size per button size: 16 with a label, 20 on the 44px pill. */
 export const BUTTON_ICON_SIZE: Readonly<Record<ButtonSize, IconSize>> = {
   lg: 20,
   md: 16,
@@ -141,7 +137,6 @@ export function circleButtonStyles({
   return cn(circle(variants), className);
 }
 
-/** Icon size per circle size: 16 in 32, 20 in 40/44, 24 in 48. */
 export const CIRCLE_ICON_SIZE: Readonly<Record<CircleButtonSize, IconSize>> = {
   32: 16,
   40: 20,
@@ -214,7 +209,6 @@ export function badgeStyles({
   return cn(badge(variants), className);
 }
 
-/** The row switch. */
 export function segmentedStyles({ className }: WithClassName = {}) {
   return cn(
     'inline-flex items-center gap-1 rounded-full bg-black/22 p-1',
@@ -239,7 +233,6 @@ export function segmentedItemStyles({ className }: WithClassName = {}) {
   );
 }
 
-/** Underlined text action. */
 export function textLinkStyles({ className }: WithClassName = {}) {
   return cn(
     'cursor-pointer text-body-sm font-medium text-white/80 underline underline-offset-2 transition-colors hover:text-white',

@@ -12,11 +12,10 @@ const TONE: Readonly<Record<SheetTone, string>> = {
 };
 
 /**
- * The grab handle (36 × 5) atop a phone bottom sheet: it says the sheet
- * swipes down to close. Decorative (`aria-hidden`); the swipe itself is the
- * shell's (`useSheetSwipe`), and a press on the bar starts it like anywhere
- * else on the sheet. Only for sheets that sit at the bottom, never for a
- * full-screen panel. `className` places it in its sheet.
+ * The grab handle: it says the sheet swipes down to close. Decorative
+ * (`aria-hidden`); the swipe itself is the shell's (`useSheetSwipe`), and a
+ * press on the bar starts it like anywhere else on the sheet. Only for sheets
+ * that sit at the bottom, never for a full-screen panel.
  */
 export default function SheetHandle({
   className,

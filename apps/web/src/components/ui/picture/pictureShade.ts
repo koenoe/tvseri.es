@@ -11,12 +11,11 @@ import type { CSSProperties } from 'react';
 export const PICTURE_SHADE_SHARE = 0.5;
 
 /**
- * The shade's colour for a picture whose shade follows it (Did you know,
- * and every title-art shade: `TitleArtShade`): the picture's colour (the
- * API's `backdropColor`), darkened, as `--picture-shade` on the element
- * holding the picture and its shade. The shades read it with a near-black
- * fallback, so without a known colour ('#000000', missing or not a
- * six-digit hex) nothing is set and the shade stays near-black.
+ * The picture's colour (the API's `backdropColor`), darkened, as
+ * `--picture-shade` on the element holding the picture and its shade. The
+ * shades read it with a near-black fallback, so without a known colour
+ * ('#000000', missing or not a six-digit hex) nothing is set and the shade
+ * stays near-black.
  */
 export function pictureShade(
   color: string | undefined,

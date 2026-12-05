@@ -17,20 +17,16 @@ import {
 import cn from '@/lib/cn';
 
 /**
- * The pieces Home's placeholders are built from (`Skeletons.tsx` and each
- * section's `…Ghost`), inside the section's own layout. Ghosts carry the fill
- * only: the block they sit in pulses once (`PULSE`), so a card pulses as one
- * layer, never per shape out of phase.
+ * Ghosts carry the fill only: the block they sit in pulses once (`PULSE`), so a
+ * card pulses as one layer, never per shape out of phase.
  */
 
-/** The one pulsing layer of a placeholder block (globals.css `animate-ghost`) */
 export const PULSE = 'animate-ghost';
 
 /**
- * A finished surface or control reused for its box only (a
- * skeleton shows no glass, gradients, shadows, rings or real-looking
- * controls): the ghost fill, nothing else; its contents keep their size but
- * don't show.
+ * A finished surface or control reused for its box only (a skeleton shows no
+ * glass, gradients, shadows, rings or real-looking controls); its contents keep
+ * their size but don't show.
  */
 export const FLAT = cn(
   GHOST_FILL,
@@ -38,7 +34,6 @@ export const FLAT = cn(
   '!bg-none !shadow-none !ring-0 !border-transparent !backdrop-blur-none !text-transparent pointer-events-none [&_*]:!invisible',
 );
 
-/** A block of data still to come (an image, a poster, a logo) */
 export function Ghost({
   className,
   style,
@@ -47,7 +42,7 @@ export function Ghost({
   return <span className={classes} style={style} />;
 }
 
-/** A line of text still to come, as a bar in the text's line box (`className` sets the line's height) */
+/** A bar in the text's line box (`className` sets the line's height) */
 export function Line({
   className,
   width,
@@ -61,9 +56,9 @@ export function Line({
 const ZERO_WIDTH = '\u200b';
 
 /**
- * A line of text still to come in the text's own type style (`className`,
- * the class the loaded text uses): its line box comes from the style, the
- * bar sits in it, so the line is as tall as the text that replaces it.
+ * A line of text still to come in the text's own type style (`className`, the
+ * class the loaded text uses), so the line is as tall as the text that replaces
+ * it.
  */
 export function TextLine({
   bar = 'h-3',
@@ -87,7 +82,6 @@ export function TextLine({
   );
 }
 
-/** A round control still to come: a flat circle in the control's box */
 export const ghostCircle = (className?: string) =>
   circleButtonStyles({ className: cn(className, FLAT) });
 

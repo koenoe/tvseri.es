@@ -16,7 +16,7 @@ type Props = Omit<ComponentProps<'button'>, 'children'> &
   ButtonVariantProps &
   Readonly<{
     children: ReactNode;
-    /** Leading icon; a toggle glyph fills while `pressed`. */
+    /** A toggle glyph fills while `pressed`. */
     icon?: Glyph | ToggleGlyph;
     iconSize?: IconSize;
     /** Busy: the icon becomes the pending ring and clicks are ignored. */

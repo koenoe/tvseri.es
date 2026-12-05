@@ -12,7 +12,6 @@ type Props = Readonly<{
    * the overlay's state still follows it ("1. Severance Watched")
    */
   alt?: string;
-  /** under the poster: a meta line, a progress line… */
   children?: ReactNode;
   id: number | string;
   /**
@@ -30,7 +29,7 @@ type Props = Readonly<{
   title: string;
 }>;
 
-/** The poster over its caption (`CAPTION_STACK_GAP`); placeholders use it too */
+/** Placeholders use it too */
 export const POSTER_TILE = `group/ptile flex flex-col ${CAPTION_STACK_GAP}`;
 
 const LINK = `block rounded-[var(--tile-radius,12px)] focus-visible:outline-offset-[var(--tile-focus-offset,4px)] ${TILE_HOVER}`;
@@ -76,5 +75,4 @@ export default function PosterTile({
   );
 }
 
-/** A tile's: the one tile hover, the focus ring 4px out */
 const TILE_LINK: PosterLinkLook = { link: LINK };

@@ -51,7 +51,6 @@ export function iconAttributes(size: IconSize) {
   } as const;
 }
 
-/** The drawing: a toggle glyph's filled one while `active` */
 export const drawingOf = (glyph: Glyph | ToggleGlyph, active?: boolean) =>
   active && glyph.filled ? glyph.filled : glyph.outline;
 

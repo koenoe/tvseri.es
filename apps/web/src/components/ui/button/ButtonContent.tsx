@@ -4,12 +4,10 @@ import Icon from '@/components/ui/icon/Icon';
 import type { Glyph, IconSize, ToggleGlyph } from '@/components/ui/icon/types';
 
 /**
- * The inside of every pill: leading icon, label, trailing icon. A string
- * label truncates (the pill is never wider than its container). The icons
- * are plain server-drawn `Icon`s; a pill whose icon changes (`Button`'s
- * `pressed` or `pending`) draws its own leading icon (`leading`). It doesn't
- * import that swap itself, so a static pill (`ButtonLink`, a card's
- * "Open" label) never brings Motion's swap to a page that only shows it.
+ * A pill whose icon changes (`Button`'s `pressed` or `pending`) draws its own
+ * leading icon (`leading`). It doesn't import that swap itself, so a static
+ * pill (`ButtonLink`, a card's "Open" label) never brings Motion's swap to a
+ * page that only shows it.
  */
 export default function ButtonContent({
   children,

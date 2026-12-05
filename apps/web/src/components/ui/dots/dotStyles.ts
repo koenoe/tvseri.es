@@ -1,8 +1,7 @@
 /**
- * The page dots' sizes and boxes, shared by `PageDots`, its maths
- * (`dotWindow`) and the placeholders that draw the dots (a plain module:
- * placeholders render on the server). Apple-tight: 8px dots 8px apart, the
- * current one a 24 × 8 pill. The classes and the px below must agree.
+ * The page dots' sizes and boxes, shared by `PageDots`, its maths (`dotWindow`)
+ * and the placeholders that draw the dots (a plain module: placeholders render
+ * on the server). The classes and the px below must agree.
  */
 
 /** A drawn dot (`size-2`) */

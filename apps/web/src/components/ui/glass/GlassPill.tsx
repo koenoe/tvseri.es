@@ -5,9 +5,8 @@ import cn from '@/lib/cn';
 import { GLASS } from './glass';
 
 /**
- * A glass label on a picture: an icon and a short line on a 32px glass pill
- * (the Up next card's "Last watched S02E01 yesterday"), the icon's side
- * 2px closer than the text's.
+ * A glass label on a picture (the Up next card's "Last watched S02E01
+ * yesterday"), the icon's side 2px closer than the text's.
  */
 export default function GlassPill({
   children,

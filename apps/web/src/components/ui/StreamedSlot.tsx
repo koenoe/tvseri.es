@@ -30,9 +30,8 @@ export default function StreamedSlot({
   className?: string;
   fallback: ReactNode;
   /**
-   * The slot's error boundary around the hole, given the (marked)
-   * placeholder so a failure can keep its size. None: a failure goes to
-   * the nearest boundary above.
+   * Given the (marked) placeholder so a failure can keep its size. None: a
+   * failure goes to the nearest boundary above.
    */
   guard?: (slot: ReactNode, placeholder: ReactNode) => ReactNode;
   name?: string;

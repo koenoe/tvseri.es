@@ -74,8 +74,8 @@ export const ROW_TILES: Readonly<Record<RowTiles, string>> = {
 };
 
 /**
- * `sizes` for the images in each kind of row: the widest card per viewport
- * range (the TMDB loader picks the TMDB size from it).
+ * The widest card per viewport range (the TMDB loader picks the TMDB size from
+ * it).
  */
 export const ROW_IMAGE_SIZES: Readonly<Record<RowTiles, string>> = {
   backdrop: '(min-width: 640px) 422px, 80vw',
@@ -113,17 +113,14 @@ export type RowLook =
 
 const THICK_ARROWS = '[--row-arrow-stroke:2]';
 
-/** The Discover hub's header line from md: 44px, 14px gaps */
 export const HUB_HEAD = 'md:[--row-head-h:44px] md:[--row-head-gap:14px]';
 
-// the hub's header line, the track's 6px below the cards; white chevrons
+// The track's 6px below the cards
 const HUB_LINE = `${THICK_ARROWS} [--row-arrow-ink:#fff] ${HUB_HEAD} md:pb-1.5`;
 
-// the hub's posters: r10 and the deep shadow at every width, 132px on phones
 const HUB_POSTERS = `${TILE_SHADOW_DEEP} [--tile-radius:10px] @max-[639px]:[--row-tile:132px]`;
 
 export const ROW_LOOKS: Readonly<Record<RowLook, string>> = {
-  /** Home: the arrows' chevron at stroke 2 */
   home: THICK_ARROWS,
   /** a hub section: 24 + the track's 4px from the header to the cards */
   hub: `${HUB_LINE} md:[--row-rail-pt:28px]`,
@@ -131,11 +128,9 @@ export const ROW_LOOKS: Readonly<Record<RowLook, string>> = {
   hubOpen: `${HUB_LINE} md:[--row-rail-pt:20px] ${HUB_POSTERS}`,
   hubPoster: `${HUB_LINE} md:[--row-rail-pt:28px] ${HUB_POSTERS}`,
   /**
-   * the hub's numbered row: its posters' shadow, the tile sizes its own
-   * (`ranked`); a phone's tile 157 wide (a 113px poster), about 2.3 across
-   * with the next cut at the edge (Discover's board)
+   * The tile sizes its own (`ranked`); a phone's tile 157 wide (a 113px
+   * poster), about 2.3 across with the next cut at the edge (Discover's board)
    */
   hubRanked: `${HUB_LINE} md:[--row-rail-pt:28px] ${TILE_SHADOW_DEEP} @max-[639px]:[--row-tile:157px]`,
-  /** the landings: 14px header icons, a 2px focus offset, no poster shadow on phones */
   landing: `${THICK_ARROWS} [--row-meta-icon:14px] [--tile-focus-offset:2px] max-md:[--tile-shadow:none]`,
 };

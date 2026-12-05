@@ -31,10 +31,9 @@ const PANEL = {
 } as const;
 
 /**
- * The title row, then a hairline at both widths: the list scrolls under it.
- * On a phone the row stays 36px and the line sits 10px under it, spanning
- * the sheet edge to edge (the gutter is the panel's padding, so the header
- * steps out of it and back in).
+ * The title row, then a hairline at both widths: the list scrolls under it. On
+ * a phone the line spans the sheet edge to edge (the gutter is the panel's
+ * padding, so the header steps out of it and back in).
  */
 const HEADER =
   'flex shrink-0 items-center justify-between gap-3 border-white/8 border-b max-md:-mx-gutter max-md:box-content max-md:h-9 max-md:px-gutter max-md:pb-2.5 md:h-19 md:pr-6 md:pl-8';
@@ -42,8 +41,8 @@ const HEADER =
 const TITLE = 'font-semibold text-[17px] leading-6 md:text-[20px] md:leading-7';
 
 /**
- * The side panel's second line (white/60, the app's contrast floor); the
- * sheet has none. A longer line wraps, balanced.
+ * The side panel's second line (white/60, the app's contrast floor); the sheet
+ * has none.
  */
 const SUBTITLE =
   'mt-0.5 text-[13px] text-white/60 leading-[18px] max-md:hidden text-balance';

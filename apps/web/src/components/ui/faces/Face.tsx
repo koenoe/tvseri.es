@@ -5,9 +5,8 @@ import TileLink from '@/components/ui/tile/TileLink';
 import { PERSON_PREFETCH } from '@/components/ui/tile/tilePrefetch';
 
 /**
- * How one place draws a cast face: the link's place in its row, the photo's
- * ring, size and grow, and the name and role under it. `size` is the photo's
- * intrinsic size (a square), `sizes` its widest drawn width.
+ * `size` is the photo's intrinsic size (a square), `sizes` its widest drawn
+ * width.
  */
 export type FaceLook = Readonly<{
   /** the circle of a person without a photo, where a place shows them */
@@ -38,9 +37,8 @@ type Props = Omit<
   }>;
 
 /**
- * One cast face linking to the person: a round photo with a 2px white ring,
- * and the name and role under it. Only the drawing: each place passes its
- * look, and its own link behaviour (a tap that reveals first) as props.
+ * Only the drawing: each place passes its look, and its own link behaviour (a
+ * tap that reveals first) as props.
  */
 export default function Face({
   alt,

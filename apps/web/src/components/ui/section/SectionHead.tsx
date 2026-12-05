@@ -9,7 +9,6 @@ export const SECTION_HEAD_ROW = 'flex items-center gap-3.5';
 export const SECTION_RULE = 'ml-1.5 flex-1';
 export const SECTION_TITLE = 'whitespace-nowrap text-title-2';
 
-/** One place's look for the heading: its row, its title and its rule's slot */
 export type SectionHeadLayout = Readonly<{
   row: string;
   /** the rule's slot: spacing and flex, not the line */
@@ -18,9 +17,9 @@ export type SectionHeadLayout = Readonly<{
 }>;
 
 /**
- * The heading's 2px rule. Its slot is a size container so a rule squeezed
- * under 24px (a long title and a link in a sidebar) drops out instead of
- * leaving a stub; CSS only, no measuring.
+ * Its slot is a size container so a rule squeezed under 24px (a long title and
+ * a link in a sidebar) drops out instead of leaving a stub; CSS only, no
+ * measuring.
  */
 export function SectionRule({ className }: Readonly<{ className: string }>) {
   const slot = cn('@container', className);
@@ -37,11 +36,7 @@ const MAIN: SectionHeadLayout = {
   title: SECTION_TITLE,
 };
 
-/**
- * A section heading with a rule: an optional leading mark (the profile's
- * block dot), the title, an optional count pill, a 2px rule that fills the
- * row, then an optional end slot (a link, a count, a control). `size="side"` is the sidebars' title-3.
- */
+/** `size="side"` is the sidebars' title-3. */
 export default function SectionHead({
   count,
   id,
@@ -51,17 +46,12 @@ export default function SectionHead({
   size = 'main',
   title,
 }: Readonly<{
-  /**
-   * the count right after the title ("Series 67"): a number is drawn as the
-   * pill, a node as given
-   */
+  /** A number is drawn as the pill, a node as given */
   count?: ReactNode;
   id: string;
   /** a place's own spacing and title (each keeps its own look) */
   layout?: SectionHeadLayout;
-  /** before the title: the profile's block dot */
   leading?: ReactNode;
-  /** after the rule */
   link?: ReactNode;
   size?: 'main' | 'side';
   title: ReactNode;

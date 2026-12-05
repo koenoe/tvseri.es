@@ -37,13 +37,11 @@ const SHOW_ALL: ExpandLayout = {
 };
 
 /**
- * A sidebar's years (Stats, History), folded to the newest five and the
- * `selected` year (`visibleYears`). The server or the parent drew every row,
- * so "Show all" opens them with no request; the rows it reveals fold open
- * (and shut again on Show fewer), as History's months do under each year.
- * When `reveal` moves to a year the fold hides (History's scroll), the
- * whole list opens at once and stays open: only the button folds it again.
- * Each row's content is the caller's; the list item is this list's.
+ * The server or the parent drew every row, so "Show all" opens them with no
+ * request; the rows it reveals fold open (and shut again on Show fewer), as
+ * History's months do under each year. When `reveal` moves to a year the fold
+ * hides (History's scroll), the whole list opens at once and stays open: only
+ * the button folds it again.
  */
 export default function YearsFold({
   className,

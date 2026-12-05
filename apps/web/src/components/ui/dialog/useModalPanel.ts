@@ -7,11 +7,6 @@ import {
 import { untintEdges } from './EdgeTint';
 import useSheetSwipe from './useSheetSwipe';
 
-/**
- * The panel of a `ModalShell`: its node for the toast and the edge strips,
- * the swipe that closes it as a bottom sheet, and whether its entry has
- * played.
- */
 export default function useModalPanel(open: boolean, close: () => void) {
   // The panel, for the toast: it rises above a bottom sheet while the sheet
   // is open and goes back in the commit that starts the sheet's exit.
@@ -24,7 +19,6 @@ export default function useModalPanel(open: boolean, close: () => void) {
       release?.();
     };
   }, []);
-  // Phones: a swipe down closes the sheet (Vaul's feel)
   const swipe = useSheetSwipe(panelNode, close);
   useLayoutEffect(() => {
     if (!open && panelNode.current) {

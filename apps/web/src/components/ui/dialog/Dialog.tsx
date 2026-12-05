@@ -23,15 +23,13 @@ const HANDLE = 'absolute top-2 left-1/2 -translate-x-1/2 sm:hidden';
 const PANEL = cn(
   'flex max-h-[calc(100dvh-32px)] max-w-[calc(100vw-32px)] flex-col gap-5 self-center justify-self-center overflow-y-auto overscroll-contain rounded-18 p-6 *:shrink-0',
   SHADOW.dialog,
-  // phones: a bottom sheet
   'max-sm:max-h-[calc(100dvh-48px)] max-sm:w-full max-sm:max-w-none max-sm:gap-4.5 max-sm:self-end max-sm:rounded-b-none max-sm:px-gutter max-sm:pt-5.5 max-sm:pb-7',
 );
 
 /**
- * `tinted` (default): the show page's dialog, 560px, its
- * surface mixed from the page colour, title-3. `plain`: Settings' dialogs
- * (Undo import, Delete account), 520px on the plain ground
- * #1b2122, a 16/28 title. Both are bottom sheets on phones.
+ * `tinted` (default): the show page's dialog, its surface mixed from the page
+ * colour. `plain`: Settings' dialogs (Undo import, Delete account), on the
+ * plain ground. Both are bottom sheets on phones.
  */
 export type DialogVariant = 'plain' | 'tinted';
 
@@ -126,10 +124,6 @@ export function Dialog({
   );
 }
 
-/**
- * The footer under a hairline: an optional note on the left, buttons on the
- * right.
- */
 export function DialogFooter({
   children,
   note,

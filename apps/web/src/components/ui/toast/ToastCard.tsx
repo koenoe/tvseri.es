@@ -83,7 +83,6 @@ export default function ToastCard({
   action?: ToastAction;
   duration: number;
   icon: ReactNode;
-  /** A quiet second line under the title */
   note?: string;
   secondaryAction?: ToastAction;
   title: string;

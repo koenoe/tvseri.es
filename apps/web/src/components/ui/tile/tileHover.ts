@@ -16,10 +16,10 @@
 const MOTION =
   'transition-transform duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-coarse:active:scale-98';
 
-/** A poster (and any portrait tile): grows 4% */
+/** A poster (and any portrait tile) */
 export const TILE_HOVER = `${MOTION} hover:scale-104`;
 
-/** A backdrop tile, a ticket or a treemap cell: grows 3% */
+/** A backdrop tile, a ticket or a treemap cell */
 export const TILE_HOVER_WIDE = `${MOTION} hover:scale-103`;
 
 /**

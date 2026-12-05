@@ -59,6 +59,8 @@ type Planned = Readonly<{
   /** Days back from now: entries come newest first */
   daysBack: number;
   unfinished: boolean;
+  /** Marked watched by hand in the service's app: dated when marked */
+  marked?: boolean;
 }>;
 
 /** One history entry as the fake service lists it */
@@ -66,8 +68,9 @@ const entryOf = (planned: Planned, index: number): HistoryEntry => {
   const key = `k${index}`;
   const watchedAt = NOW - planned.daysBack * DAY;
   const unfinished = planned.unfinished ? { unfinished: true as const } : {};
+  const marked = planned.marked ? { marked: true as const } : {};
   if (planned.kind === 'film') {
-    return { key, row: null, watchedAt, ...unfinished };
+    return { key, row: null, watchedAt, ...unfinished, ...marked };
   }
   const nowhere = planned.kind === 'nowhere';
   return {
@@ -81,6 +84,7 @@ const entryOf = (planned: Planned, index: number): HistoryEntry => {
     },
     watchedAt,
     ...unfinished,
+    ...marked,
   };
 };
 
@@ -96,6 +100,7 @@ const historyArb = (withUnfinished: boolean): fc.Arbitrary<History> =>
       fc.record({
         gap: fc.integer({ max: 3, min: 1 }),
         kind: fc.constantFrom<Kind>('ep1', 'ep2', 'ep3', 'nowhere', 'film'),
+        marked: fc.boolean(),
         unfinished: withUnfinished ? fc.boolean() : fc.constant(false),
       }),
       { maxLength: 10 },
@@ -540,7 +545,14 @@ const expectedOf = (
       }
     }
   }
-  const newest = Math.max(0, ...[...scope].map(({ watchedAt }) => watchedAt));
+  // A hand mark is dated when it was marked, not watched: it never moves
+  // where the next sync starts (past bug 99590eba4)
+  const newest = Math.max(
+    0,
+    ...[...scope]
+      .filter((entry) => !entry.marked)
+      .map(({ watchedAt }) => watchedAt),
+  );
   return {
     marks: [...marked]
       .map(([episode, at]) => `1:1:${episode}@${at}|true`)
@@ -682,6 +694,28 @@ describe('a sync chain (property)', () => {
         },
       ),
       { numRuns: 40 },
+    );
+  });
+
+  it('import-42: a hand-marked entry is written but never moves where the next sync starts', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        historyArb(false),
+        sinceArb,
+        async (history, sinceDays) => {
+          await fresh(false);
+          const since = sinceDays === null ? null : NOW - sinceDays * DAY;
+          const scope = sinceDays === null ? undefined : { since };
+          const { outcome } = await drive(history, new Map(), scope);
+          const real = inScope(history, since)
+            .filter((entry) => !entry.marked)
+            .map(({ watchedAt }) => watchedAt);
+          expect(outcome.syncedThrough).toBe(
+            Math.max(0, since ?? 0, ...real) || null,
+          );
+        },
+      ),
+      { numRuns: 30 },
     );
   });
 

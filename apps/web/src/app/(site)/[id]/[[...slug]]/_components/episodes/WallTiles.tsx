@@ -194,7 +194,7 @@ export const UpcomingTile = memo(function UpcomingTile({
         />
       </div>
       <div className={TILE_BODY}>
-        <span className="inline-flex items-center gap-1.5 font-semibold text-[13px] text-pink leading-[18px]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[13px] text-pink-light leading-[18px]">
           <Icon glyph={calendarGlyph} size={13} />
           {formatCountdown(episode.airDate, clock)}
         </span>

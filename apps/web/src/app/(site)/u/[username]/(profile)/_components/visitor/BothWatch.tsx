@@ -45,7 +45,7 @@ const RELATION_GLYPH = {
 
 const WHEN_TONE: Readonly<Record<NextLabel['tone'], string>> = {
   cyan: 'text-cyan',
-  pink: 'text-pink',
+  pink: 'text-pink-light',
   white: 'text-white/80',
 };
 

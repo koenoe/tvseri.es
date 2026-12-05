@@ -80,7 +80,7 @@ const PROVIDER: ServiceIconLayout = {
 const STUB = {
   episode: '',
   finale: 'bg-[rgb(0_255_255/0.05)] [&_.sn]:text-cyan',
-  premiere: 'bg-[rgb(255_0_128/0.07)] [&_.sn]:text-pink',
+  premiere: 'bg-[rgb(255_0_128/0.07)] [&_.sn]:text-pink-light',
 } as const;
 
 /**

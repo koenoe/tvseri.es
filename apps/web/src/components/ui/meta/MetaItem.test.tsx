@@ -7,7 +7,7 @@ import MetaItem from './MetaItem';
 
 describe('MetaItem', () => {
   // pink is 4.27:1 on the page's ground and 3.71:1 on a card, under AA for
-  // a caption; the light pink is 5.27:1 and 4.57:1
+  // a caption; the light pink is 5.40:1 and 4.68:1
   it('writes the pink tone in the light pink that reads AA on every ground', () => {
     const html = renderToStaticMarkup(
       <MetaItem icon={calendarGlyph} tone="pink">

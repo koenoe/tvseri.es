@@ -193,3 +193,65 @@ describe('the page width', () => {
     expect(widerThanPage(SOURCES), message).toEqual([]);
   });
 });
+
+/**
+ * The files that may set text in plain pink (`#ff0080`). It is under AA for
+ * small text on every ground (4.27:1 on the page's, 3.71:1 on a card), so
+ * text takes `text-pink-light` (`tokenContrast.test.ts` holds both to the
+ * grounds); plain pink stays for marks (dots, fills, rings, bars).
+ */
+const PLAIN_PINK_TEXT_SETTERS: Readonly<Record<string, string>> = {
+  'app/(site)/dev/style-guide/_sections/TypeSection.tsx':
+    'the style guide shows the token itself',
+};
+
+/**
+ * Plain pink as a text colour, in any spelling: `text-pink` (any variant or
+ * modifier, `[&_.sn]:text-pink`), `text-[#ff0080]`, `text-[rgb(255_0_128)]`,
+ * `text-(--color-pink)`, or CSS `color:` with the hex, the rgb() or the token
+ */
+const PLAIN_PINK_TEXT =
+  /\btext-pink(?![\w-])|\btext-\[(?:#ff0080|rgb\(255_0_128)|\btext-\((?:color:)?--color-pink\)|(?<![\w-])color\s*:\s*(?:#ff0080|rgb\(255[\s,]+0[\s,]+128|var\(--color-pink\))/i;
+
+describe('pink text', () => {
+  it('catches a seeded plain pink, not the light pink or a mark', () => {
+    expect(
+      filesMatching(
+        [
+          seed('a.tsx', "const TONE = { pink: 'font-medium text-pink' };"),
+          seed('b.tsx', "'bg-[rgb(255_0_128/0.07)] [&_.sn]:text-pink'"),
+          seed('c.tsx', "cn('text-caption', 'text-pink/80')"),
+          seed('d.css', '.x { color: var(--color-pink); }'),
+          seed('e.tsx', "'text-pink-light bg-pink from-pink'"),
+          seed('f.css', '.x { background-color: var(--color-pink); }'),
+          seed('g.tsx', '// the date in text-pink'),
+          seed('h.tsx', "'text-[#FF0080]'"),
+          seed('i.tsx', "'text-[rgb(255_0_128/0.9)]'"),
+          seed('j.tsx', "'text-(--color-pink)'"),
+          seed('k.css', '.x { color: #ff0080; }'),
+          seed('l.css', '.x { color: rgb(255 0 128 / 0.8); }'),
+          seed('m.css', '.x { background-color: #ff0080; }'),
+          seed('n.tsx', "'bg-[rgb(255_0_128/0.18)] text-(--color-pink-light)'"),
+        ],
+        PLAIN_PINK_TEXT,
+      ),
+    ).toEqual([
+      'a.tsx',
+      'b.tsx',
+      'c.tsx',
+      'd.css',
+      'h.tsx',
+      'i.tsx',
+      'j.tsx',
+      'k.css',
+      'l.css',
+    ]);
+  });
+
+  it('is the light pink everywhere text is drawn', () => {
+    expect(
+      filesMatching(SOURCES, PLAIN_PINK_TEXT, PLAIN_PINK_TEXT_SETTERS),
+      'Pink text is text-pink-light: plain pink is under 4.5:1 (WCAG AA) for small text on the page and on cards',
+    ).toEqual([]);
+  });
+});

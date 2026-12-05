@@ -18,7 +18,7 @@ export default function TicketStub({ daysAway }: Props) {
       {count === null ? (
         <i className="block size-2 rounded-full bg-pink" />
       ) : (
-        <b className="text-title-2 text-pink tabular-nums">{count}</b>
+        <b className="text-title-2 text-pink-light tabular-nums">{count}</b>
       )}
       <small className="text-overline text-white/60 uppercase">{unit}</small>
     </span>

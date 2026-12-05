@@ -21,7 +21,7 @@ export default async function DayBanner({ day }: Readonly<{ day: string }>) {
         replaces the feature when the next big premiere is 3 days away or less.
       </p>
       {outside ? (
-        <p className="text-pink">
+        <p className="text-pink-light">
           Outside the API&apos;s window (yesterday to tomorrow): the feature and
           the toy are today&apos;s build of the kinds this day plans, the rows
           and personal rows today&apos;s answers; the deck, Hidden gems and the

@@ -104,7 +104,7 @@ export default function CatchUpRun({
     'cursor-default',
     runway?.out
       ? 'bg-[rgb(0_255_255/0.1)] text-cyan'
-      : 'bg-[rgb(255_0_128/0.18)] text-pink',
+      : 'bg-[rgb(255_0_128/0.18)] text-pink-light',
   );
 
   return (

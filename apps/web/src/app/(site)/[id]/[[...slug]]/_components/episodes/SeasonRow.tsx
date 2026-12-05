@@ -19,7 +19,7 @@ const SEGMENT: Readonly<Record<PanelSegment['kind'], string>> = {
 const TONE = {
   default: 'text-white/60',
   done: 'text-white/80',
-  pink: 'font-medium text-pink',
+  pink: 'font-medium text-pink-light',
 } as const;
 
 /**

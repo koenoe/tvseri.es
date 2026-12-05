@@ -129,10 +129,12 @@
   /* accents: cyan = next up, progress, positive delta; pink = upcoming, premieres */
   --color-cyan: #00ffff;
   --color-pink: #ff0080;
-  /* pink for small text (12px captions) on a lane's rows: #ff0080 is about
-     4.1:1 there; this step is the nearest that keeps 4.5:1 (WCAG AA) on a
-     ticket's hover (white/8 over the lane) */
-  --color-pink-light: #ff4da6;
+  /* pink for text: #ff0080 is under 4.5:1 (WCAG AA) for small text (4.27:1
+     on the ground, 3.70:1 on a card); this step keeps 4.5:1 on the fixed
+     grounds and their tightest stacks, a premiere ticket's tinted stub on
+     hover and the season panel's selected row (tokenContrast.test.ts).
+     Plain pink is for marks */
+  --color-pink-light: #ff52a9;
   /* destructive: Delete account's dot and its refusal line */
   --color-danger: #ff8f8f;
   /* app brands on Settings → Connected apps */

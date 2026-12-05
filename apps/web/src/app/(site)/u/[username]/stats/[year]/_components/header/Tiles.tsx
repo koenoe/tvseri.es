@@ -94,7 +94,7 @@ function Delta({ delta }: Readonly<{ delta: TileDelta }>) {
   const word = directionWord(direction);
   const arrowClass = cn(
     'inline-flex items-center gap-0.5 whitespace-nowrap font-medium text-caption tabular-nums',
-    direction === 'up' ? 'text-cyan' : 'text-pink',
+    direction === 'up' ? 'text-cyan' : 'text-pink-light',
   );
   const arrowGlyph = direction === 'up' ? arrowUpGlyph : arrowDownGlyph;
   // one line: where the tile is narrower than the change and its "vs." (a

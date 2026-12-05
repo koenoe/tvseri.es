@@ -76,7 +76,7 @@ const SeasonFactsLine = memo(function SeasonFactsLine({
       ) : last ? (
         <MetaItem icon={clockGlyph} title={last.text}>
           {last.kind === 'pink' ? (
-            <span className="text-pink">{last.text}</span>
+            <span className="text-pink-light">{last.text}</span>
           ) : (
             last.text
           )}

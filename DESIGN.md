@@ -16,7 +16,7 @@ The values live in code. This file says how to use them.
 - Inter for everything, Plus Jakarta Sans 800 for page names only (`font-display`). Fonts load in `apps/web/src/app/fonts.ts`.
 - Use the tokens in `apps/web/src/app/globals.css`: type (`text-title-2`, `text-body`, `text-meta`…) and radii (`rounded-{px}`). Tailwind's default scale, palette and radii are cleared, so a raw value has no token to use.
 - Dark only. Text is white in steps: `/80` body, `/60` meta and captions, `/40` the quietest.
-- Accents: cyan is next up, progress and a positive change; pink is upcoming and premieres (`pink-light` for small pink text, to keep 4.5:1).
+- Accents: cyan is next up, progress and a positive change; pink is upcoming and premieres (`pink-light` for pink text: 4.5:1 on the fixed grounds; plain pink for dots, fills and rings).
 - A series page takes its ground from its artwork's dominant colour.
 - Numbers that change or stack use `tabular-nums`.
 - Contrast and focus meet WCAG 2.2 AA.

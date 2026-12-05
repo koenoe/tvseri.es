@@ -12,7 +12,7 @@ import { readBingeDay } from '@/lib/bingeDay';
 import { getSeriesStatus } from '@/lib/db/list';
 import { getSeriesPrefs, updateSeriesPrefs } from '@/lib/db/prefs';
 import { getSeriesWatchSummary } from '@/lib/db/watched';
-import { syncListsForPrefs } from '@/lib/listSync';
+import { placeIfUnlisted, syncListsForSkips } from '@/lib/listSync';
 import { listedEpisodeCodes } from '@/lib/marking/listedEpisodes';
 import { getSeriesCircle } from '@/lib/seriesCircle';
 import { getSeriesFactsReport } from '@/lib/seriesFacts';
@@ -125,18 +125,21 @@ app.patch(
       return writeAnswer(c, await getSeriesPrefs(user.id, id), 200, target);
     }
     const prefs = await updateSeriesPrefs(user.id, id, update);
-    // A skipped episode counts as done for Finished. A snooze, Back to
-    // watching, Watching again (paused null) and Wait for the full season say
-    // the series is being
-    // watched: one taken out of In progress by hand (an old Hide) is placed
-    // again, or it lands on no shelf. Keep answers for a series In progress
-    // already; a stop keeps whatever list holds it
-    const placesAgain =
+    // A skipped episode counts as done for Finished
+    if (update.skip || update.unskip) {
+      await syncListsForSkips(user.id, [id]);
+    }
+    // A snooze, Back to watching, Watching again (paused null) and Wait for
+    // the full season say the series is being watched: one taken out of In
+    // progress by hand (an old Hide) is placed again, or it lands on no
+    // shelf. Keep answers for a series In progress already; a stop keeps
+    // whatever list holds it
+    if (
       update.paused === 'snooze' ||
       update.paused === null ||
-      Boolean(update.waitSeason);
-    if (update.skip || update.unskip || placesAgain) {
-      await syncListsForPrefs(user.id, [id]);
+      update.waitSeason
+    ) {
+      await placeIfUnlisted(user.id, [id]);
     }
     return writeAnswer(c, prefs, 200, target);
   },

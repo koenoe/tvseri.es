@@ -33,19 +33,28 @@ export const syncListsForMark = (
 ) => syncInRequest(userId, seriesIds, { known, sync: resyncShow });
 
 /**
- * Places a show after its prefs changed: its skips (a skip or unskip, an
- * Undo of an import putting skips back) or a paused answer that says the
- * series is being watched (a snooze, Back to watching, Watching again): one
- * taken out of In progress by hand is placed again.
+ * Places a show after its skips changed (a skip or unskip, an Undo of an
+ * import putting skips back).
  * Prefs are no watched items, so no stream follows. The same bound, rules
  * and conditional write as a mark; its summary is left alone (it counts
  * watches only). Never throws: what it can't do waits for the show's next
  * sync or the nightly job.
  */
-export const syncListsForPrefs = (
+export const syncListsForSkips = (
   userId: string,
   seriesIds: ReadonlyArray<number>,
 ) => syncInRequest(userId, seriesIds, { sync: placeShow });
+
+/**
+ * Places a show that is in no list (taken out of In progress by hand, an
+ * old Hide) after an answer that says it is being watched: a snooze, Back to
+ * watching, Watching again, Wait for the full season. A listed show is left
+ * where it is. The same bound and rules as `syncListsForSkips`.
+ */
+export const placeIfUnlisted = (
+  userId: string,
+  seriesIds: ReadonlyArray<number>,
+) => syncInRequest(userId, seriesIds, { sync: placeShow, unlistedOnly: true });
 
 const syncInRequest = async (
   userId: string,
@@ -53,8 +62,11 @@ const syncInRequest = async (
   {
     known,
     sync,
+    unlistedOnly = false,
   }: Readonly<{
     known?: PlacementSeries;
+    /** Leave a show already in one of the placed lists alone */
+    unlistedOnly?: boolean;
     sync: (
       input: PlaceInput & Readonly<{ read: ReadPlacement }>,
     ) => Promise<ListState | null | undefined>;
@@ -72,6 +84,12 @@ const syncInRequest = async (
             [seriesId],
             PLACED_LISTS,
           );
+          if (
+            unlistedOnly &&
+            PLACED_LISTS.some((listId) => entries.get(listId)?.has(seriesId))
+          ) {
+            return;
+          }
           // getListEntries reads a missing createdAt as 0
           const read = readPlacementOf((listId): ReadEntry => {
             const list = entries.get(listId);

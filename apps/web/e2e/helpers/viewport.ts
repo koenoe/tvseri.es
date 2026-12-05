@@ -157,7 +157,9 @@ export async function untilStable(
       {
         intervals: [100],
         message: options.message,
-        timeout: options.timeout ?? 10_000,
+        // The config's expect timeout by default: it grows with E2E_SLOW,
+        // where a starved renderer loads a page's images for over 10 s
+        timeout: options.timeout,
       },
     )
     .toBeGreaterThanOrEqual(quietMs);

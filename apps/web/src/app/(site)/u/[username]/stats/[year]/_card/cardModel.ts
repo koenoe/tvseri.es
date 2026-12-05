@@ -39,7 +39,7 @@ export type CardStreak = Readonly<{
 export type CardModel = Readonly<{
   username: string;
   year: number;
-  /** "Fewer hours," / "more shows."; null without a year to compare with */
+  /** "Fewer hours," / "more series."; null without a year to compare with */
   headline: readonly [string, string] | null;
   runtime: string;
   episodes: string;
@@ -54,7 +54,7 @@ export type CardModel = Readonly<{
   topHours: string | null;
 }>;
 
-/** "Fewer hours, more shows" → ["Fewer hours,", "more shows."] */
+/** "Fewer hours, more series" → ["Fewer hours,", "more series."] */
 export function headlineLines(
   line: string | null,
 ): readonly [string, string] | null {

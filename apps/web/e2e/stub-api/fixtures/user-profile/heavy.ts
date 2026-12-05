@@ -30,7 +30,7 @@ import { day, daysAgo } from './time.ts';
  * cap: 22 shows catching up with 8 to 32 episodes waiting across seasons (the
  * API sends at most 8 codes), 28 paused, 9 almost done, 5 out now (dates this
  * year and last), 14 tickets, 15 returns, a show with 23 holes, long and
- * non-Latin titles, 80-character episode titles, four-digit counts and "999h
+ * non-Latin titles, 81-character episode titles, four-digit counts and "999h
  * 59m".
  */
 
@@ -41,7 +41,7 @@ const h = (index: number): HeavyKey =>
 const code = (season: number, episode: number) =>
   `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;
 
-/** An episode title of 80 characters */
+/** An episode title of 81 characters */
 const LONG_EPISODE =
   'The One Where Everybody Finally Remembers What Happened at the Lake House in 1987';
 

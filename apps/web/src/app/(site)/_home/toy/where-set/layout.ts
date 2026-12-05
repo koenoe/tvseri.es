@@ -19,8 +19,8 @@ export const MAP_BOX = 'relative aspect-[680/293] w-full lg:w-[680px]';
 /**
  * The place's show: 16:9 on a phone (166px at 360, room for the chip, the logo
  * and the facts), the map's own ratio from md (the two read as equal panels,
- * 286px at 768). The frame that draws it is the link (`DETAIL_LINK`); the dots
- * sit beside it, above.
+ * 286px at 768). The frame that draws it is the link (`PlaceDetail`'s `FRAME`); the
+ * arrows sit on it.
  */
 export const DETAIL =
   'relative min-w-0 aspect-video md:aspect-[680/293] lg:aspect-auto';

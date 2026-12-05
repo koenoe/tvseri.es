@@ -48,7 +48,7 @@ type SheetBelow = keyof typeof SHEET_BELOW;
 
 type Props = Readonly<{
   backdropClassName: string;
-  /** Desktop motion of the dim (default: fade in .3s, out with the panel). */
+  /** Desktop motion of the dim (default: fade in .2s, out with the panel). */
   backdropMotion?: PanelMotion;
   children: ReactNode;
   describedBy?: string;

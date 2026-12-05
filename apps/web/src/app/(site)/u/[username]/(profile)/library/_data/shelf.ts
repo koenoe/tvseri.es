@@ -24,8 +24,8 @@ import {
 } from '../../_data/profile';
 import { loadLibrarySummary } from './library';
 
-export /** The shelf the page shows: its own, or `/library`'s default */
-async function resolveShelf(
+/** The shelf the page shows: its own, or `/library`'s default */
+export async function resolveShelf(
   read: LibraryRead,
   viewer: ProfileViewer,
   shelf: LibraryShelf | null,
@@ -37,11 +37,11 @@ async function resolveShelf(
   return defaultShelf(viewer, isUnavailable(counts) ? null : counts);
 }
 
-export /**
+/**
  * Day 0 with a few shows marked seen: nothing in progress,
  * on the watchlist or loved yet. Finished then keeps offering the Seen grid.
  */
-async function isDayZero(
+export async function isDayZero(
   profile: Profile,
   read: LibraryRead,
 ): Promise<boolean> {

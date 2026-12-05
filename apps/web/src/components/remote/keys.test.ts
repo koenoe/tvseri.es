@@ -333,7 +333,8 @@ describe('stopKey: Q, Stopped watching', () => {
 });
 
 describe('snoozeKey: S, Snooze', () => {
-  // Dec 5, 2026: a snooze from today is back 90 days on, Mar 5
+  // Dec 5, 2026: a snooze from today is back 90 days on, Mar 5;
+  // BACK is another day (Mar 4) for a series that is already snoozed
   const NOW = Date.UTC(2026, 11, 5, 12);
   const BACK = Date.UTC(2027, 2, 4);
   const ready = {

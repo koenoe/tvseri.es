@@ -158,7 +158,7 @@ function ServiceRow({
   line: string | null;
   logo: string | null;
   name: string;
-  /** "33 shows", "No shows" */
+  /** "33 series", "No series" */
   shows: string;
   /** A fuller bar: a synced or a listed service */
   strong: boolean;

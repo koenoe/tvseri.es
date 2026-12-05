@@ -24,7 +24,7 @@ export type UsedService = Readonly<{
   logo: string | null;
   /** "Billions, Barry, The Pitt and 30 more", "Bought, not streamed"; null: no line */
   line: string | null;
-  /** "33 shows" */
+  /** "33 series" */
   shows: string;
   /** Width of the bar, in percent of the top service (one decimal) */
   bar: number;

@@ -24,7 +24,7 @@ const SHOW_PICTURE = 'absolute inset-0';
 /**
  * The map and every show's image, title (its logo when it has one) and facts
  * are rendered here; the explorer island only picks the pin and, with the
- * tile's dots, the show. The block starts with the card: its title is a
+ * tile's arrows, the show. The block starts with the card: its title is a
  * visually hidden heading, for headings navigation and the region's name.
  */
 export default function WhereSet({

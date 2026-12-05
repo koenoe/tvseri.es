@@ -16,7 +16,7 @@ const roundEstimate = (value: number) =>
  * The subtitle of "{network} originals": how many of the
  * network's shows first aired there. Exact when every show was scanned
  * ("All 244 of its shows first aired on Apple TV"), otherwise scaled from the
- * scanned sample ("First aired on HBO: about 340 of its 381 shows"). Null
+ * scanned sample ("First aired on HBO: about 340 of its 381 series"). Null
  * when it has no originals: then the row is left out.
  */
 export function originalsLine(

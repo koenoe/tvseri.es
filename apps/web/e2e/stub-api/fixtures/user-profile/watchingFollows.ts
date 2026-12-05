@@ -13,7 +13,7 @@ const WATCHING_MAX_LIMIT = 24;
 /**
  * `?include=watching` on `/user/:id/followers|following` (a visitor's
  * Circle): each row gains `watching` (their latest In progress show they
- * haven't hidden, or null). 400 for another `include` or `limit` above 24.
+ * haven't stopped, or null). 400 for another `include` or `limit` above 24.
  */
 export const withWatching = (
   query: URLSearchParams,

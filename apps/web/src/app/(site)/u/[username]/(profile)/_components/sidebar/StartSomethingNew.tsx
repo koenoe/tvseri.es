@@ -35,7 +35,7 @@ import WatchlistLink from './start/WatchlistLink';
 
 const NOT_NOW = circleButtonStyles({ className: FLAT, size: 44 });
 
-/** Keeps the block's 408px when there is no deck, so nothing below it moves */
+/** The deck's 368px under the head, so the block keeps its 408px when there is no deck and nothing below it moves */
 const CALM = 'h-[368px] rounded-16 bg-black/22';
 
 const BADGES: Readonly<

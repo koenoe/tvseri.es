@@ -39,7 +39,7 @@ export default async function LandingShowCount({
   );
 }
 
-/** The count's place: a bar of a five-digit count's width ("41,800 shows") */
+/** The count's place: a bar of a five-digit count's width ("41,800 series") */
 export function LandingShowCountSkeleton({
   className,
   look = 'loading',

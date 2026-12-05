@@ -6,7 +6,7 @@ export const PHONE_ROWS = 6;
 
 export type GenreRow = Readonly<{
   name: string;
-  /** "48 shows", "1 show" */
+  /** "48 series", "1 series" */
   value: string;
   /** The bar's width against the top genre: "52.1%" */
   width: string;

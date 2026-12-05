@@ -88,8 +88,8 @@ export default function ShelfHeader({
   );
 }
 
-export /** `/library` before it resolves: the default shelf's header and placeholders */
-function DefaultSkeleton({ shelf }: Readonly<{ shelf: LibraryShelf }>) {
+/** `/library` before it resolves: the default shelf's header and placeholders */
+export function DefaultSkeleton({ shelf }: Readonly<{ shelf: LibraryShelf }>) {
   const meta = SHELVES[shelf];
   return (
     <>

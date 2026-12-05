@@ -20,7 +20,7 @@ function firstVisible(list: HTMLElement, selector?: string): Element | null {
 
 /**
  * Holds the reader's place while items are added above (the Library's
- * "A–O · 131 shows · load", History's "Newer: April 2024"): call `capture`
+ * "A–O · 131 series · load", History's "Newer: April 2024"): call `capture`
  * just before the prepend lands (`usePaginated`'s `onPrepend`); when the
  * new `items` commit, a layout effect scrolls by however far the first
  * visible item moved, before paint. Instant, never smooth, and not CSS

@@ -92,7 +92,7 @@ export const IN_PROGRESS_ROW_GHOST: LaneRowGhostLayout = {
   segment: cn(SEGMENT_CLASS, SEGMENT_OFF),
 };
 
-/** Home's ⋯ on the Up next card and the rows: white glyph, a 2px white/20 ring, hover brightens only the ring */
+/** Home's ⋯ on the Up next card and the rows: white glyph, the circle's own 2px white/20 border, hover brightens only the border */
 export const CONTINUE_REMOTE =
   'bg-transparent text-white hover:bg-transparent aria-expanded:bg-transparent';
 

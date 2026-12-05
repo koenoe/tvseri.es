@@ -44,7 +44,7 @@ function CountryHeroFrame({
   );
 }
 
-/** "7,240 shows": the landing's count, the only part of the hero from the API */
+/** "7,240 series": the landing's count, the only part of the hero from the API */
 async function ShowCount({ slug }: Readonly<{ slug: string }>) {
   const facts = await getLandingFacts('country', slug);
   if (isUnavailable(facts)) {

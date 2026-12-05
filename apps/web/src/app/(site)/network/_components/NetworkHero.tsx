@@ -44,7 +44,7 @@ export const networkCrumb = <LandingCrumb href="/network" label="Networks" />;
 const LOGO_BAR = `${BAR} h-12 w-40 md:h-18 md:w-56`;
 const logoGhost = <span aria-hidden className={LOGO_BAR} />;
 
-/** The meta line's place while it loads: the width of "United States · 381 shows · Since 1972" (215 on a phone, which drops the year) */
+/** The meta line's place while it loads: the width of "United States · 381 series · Since 1972" (215 on a phone, which drops the year) */
 const META_BAR = `${BAR} mt-3 h-5 w-54 md:mt-4 md:w-76`;
 const metaGhost = <span aria-hidden className={META_BAR} />;
 
@@ -73,7 +73,7 @@ const failedItem = (size: string) => {
   return <span aria-hidden className={barClass} />;
 };
 
-/** Country · "381 shows" · "Since 1972" (the year is dropped on a phone) */
+/** Country · "381 series" · "Since 1972" (the year is dropped on a phone) */
 async function NetworkMeta({ network }: Readonly<{ network: NetworkEntry }>) {
   const [details, facts, firstShow] = await Promise.all([
     getNetworkDetails(network.id),

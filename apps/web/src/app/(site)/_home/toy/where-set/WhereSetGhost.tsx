@@ -22,7 +22,7 @@ const LOGO = cn(titleArt({ variant: 'card' }).logo.box, 'rounded-6');
 /**
  * Where are they set?'s placeholder: the card with a flat ghost in the map's
  * box (the dotted map reads as the finished card: no finished surfaces in a
- * skeleton). No dots: a place may have one show.
+ * skeleton). No arrows: a place may have one show.
  */
 export default function WhereSetGhost() {
   return (

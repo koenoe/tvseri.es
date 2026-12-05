@@ -11,8 +11,9 @@ import { expect, type Page, test } from './helpers/test';
  * identity and the blocks that need it, each in its own box.
  */
 
-// A hang costs the web's 10 s timeout per read: every read fails with a
-// 500, and the profile read (the one that once took the page down) hangs too
+// A hang costs the web's 10 s timeout per read: the per-read tests fail with
+// a 500 only; the profile read (the one that once took the page down) also
+// hangs, in its own tests below
 const MODES = ['500'] as const;
 
 const expectNoDataDownPage = async (page: Page) => {

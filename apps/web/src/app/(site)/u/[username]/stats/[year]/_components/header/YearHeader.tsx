@@ -146,7 +146,7 @@ export function YearHeaderSkeleton() {
               before the first paint): the circle, or the pill from md */}
           <div className={SHARE_GHOST} />
         </div>
-        {/* the sentence: two lines from lg, four below (three for a current
+        {/* the sentence: two lines from md, four below (three for a current
             year on a phone) */}
         <div className="flex max-w-[640px] flex-col">
           <TextLine className="text-body" width="w-full" />

@@ -154,7 +154,11 @@ export function datesLine(
   }
 }
 
-/** The import's dates note (only when some dates could be read both ways). */
+/**
+ * The import's dates note: how dates written year first are read, else (only
+ * when some dates could be read both ways) the order they were assumed in;
+ * null when nothing was assumed
+ */
 export function assumedDatesLine(
   source: DetectedSource,
   dateOrder: DateOrder,

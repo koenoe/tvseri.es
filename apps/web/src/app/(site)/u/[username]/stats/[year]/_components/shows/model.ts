@@ -17,7 +17,7 @@ import {
 } from '@/lib/stats/weeks';
 import { formatYearHours } from '../../_lib/format';
 
-/** Rows listed before "All 71 shows" (the top 20 by hours) */
+/** Rows listed before "All 71 series" (the top 20 by hours) */
 export const TOP_ROWS = 20;
 /** The phone shows the first 16 of those */
 export const PHONE_ROWS = 16;

@@ -9,8 +9,12 @@ import {
   ticketDateLine,
 } from './Ticket';
 
-/** The watchlist tag's ghost: its bookmark and word (75px), the bookmark alone where the word goes */
-const WATCHLIST_GHOST = 'text-meta @max-[180px]:w-3.5';
+/**
+ * The watchlist tag's ghost: its bookmark and word (75px), the bookmark alone
+ * where the real tag drops its word (`TAG_WORD_FITS`). On the bar, not its
+ * line: the bar doesn't shrink, so a narrow line left it sticking out.
+ */
+const WATCHLIST_GHOST_WIDTH = 'w-[75px] @max-[180px]:w-3.5';
 const DATE_LINE = ticketDateLine(false);
 const DATE_LINE_TAGGED = ticketDateLine(true);
 
@@ -39,7 +43,7 @@ export default function TicketGhost({
             {/* a date with its icon ("Thu Nov 19") */}
             <TextLine className="text-meta" width="w-21" />
             {onWatchlist ? (
-              <TextLine className={WATCHLIST_GHOST} width="w-[75px]" />
+              <TextLine className="text-meta" width={WATCHLIST_GHOST_WIDTH} />
             ) : null}
           </MetaRow>
         </span>

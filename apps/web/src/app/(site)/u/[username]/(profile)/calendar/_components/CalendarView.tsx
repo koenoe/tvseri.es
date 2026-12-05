@@ -1,5 +1,6 @@
 'use client';
 
+import { addMonths } from '@tvseri.es/utils';
 import { AnimatePresence } from 'motion/react';
 import { useId, useMemo, useRef } from 'react';
 
@@ -7,7 +8,6 @@ import FoldPresence from '@/components/motion/FoldPresence';
 import { PHONE } from '@/lib/media/breakpoints';
 import useMediaQuery from '@/lib/media/useMediaQuery';
 
-import { addMonths } from '../_lib/calendarDates';
 import {
   buildCalendar,
   type CalendarData,

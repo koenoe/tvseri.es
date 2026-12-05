@@ -1,4 +1,4 @@
-import { addDaysUtc } from '@tvseri.es/utils';
+import { addDaysUtc, addMonths } from '@tvseri.es/utils';
 
 import { MONTH_NAMES } from '@/lib/format/months';
 
@@ -12,12 +12,6 @@ const utc = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 const isoOf = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 export const monthOf = (iso: string) => iso.slice(0, 7);
-
-export function addMonths(month: string, count: number): string {
-  const date = new Date(`${month}-01T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() + count);
-  return isoOf(date.getTime()).slice(0, 7);
-}
 
 /** Monday 0 … Sunday 6 */
 const weekdayOf = (iso: string) => (new Date(utc(iso)).getUTCDay() + 6) % 7;

@@ -135,6 +135,7 @@ export {
   todayUtc,
 } from './time/utc';
 export {
+  addMonths,
   calendarMonthOf,
   monthIndexOf,
   yearOf,

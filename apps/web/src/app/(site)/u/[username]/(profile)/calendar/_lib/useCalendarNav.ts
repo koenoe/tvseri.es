@@ -1,8 +1,9 @@
 'use client';
 
+import { addMonths } from '@tvseri.es/utils';
 import { useCallback, useRef, useState } from 'react';
 
-import { addMonths, monthOf } from './calendarDates';
+import { monthOf } from './calendarDates';
 import { type CalendarModel, coversMonth, pickDay } from './calendarModel';
 import { useCalendarUrl, writeCalendarUrl } from './calendarUrl';
 

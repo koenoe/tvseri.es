@@ -128,10 +128,11 @@ export function createPause({
     /**
      * Snooze (Paused's Snooze): the `paused: 'snooze'` pref, which the API
      * dates to end in 3 months (`snoozedUntil`). The toast says when it is
-     * back. A lane that let the show go takes it back at once on Undo
-     * (`onUndo`, optimistic); the page refreshes only once the write has
-     * landed (`onUndone`), and a refused write puts the snooze back
-     * (`onUndoFailed`). Back to watching is `resume`.
+     * back, and its Undo puts the prefs back as they were. A lane that let
+     * the show go takes it back at once (`onUndo`, optimistic); the page
+     * refreshes only once the write has landed (`onUndone`), and a refused
+     * write puts the snooze back (`onUndoFailed`). Back to watching is
+     * `resume`. Resolves whether the API took it.
      */
     snooze(
       seriesId: number,
@@ -169,7 +170,9 @@ export function createPause({
      * Stopped (Paused's Stopped, the Remote's Q): the `paused: 'stop'` pref,
      * placed by the API at the last watch. The show keeps its lists and
      * leaves every lane at once; the toast says where ("Stopped The Bear at
-     * S02E03"), on a first stop ever who sees it.
+     * S02E03"), on a first stop ever who sees it, and its Undo puts the
+     * prefs back as they were (the wait the stop ended too). Resolves
+     * whether the API took it.
      */
     stop(seriesId: number, title: string): Promise<boolean> {
       return pauseWith(seriesId, 'stop', (stored, undo) => ({

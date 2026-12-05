@@ -1,3 +1,8 @@
+'use client';
+
+// A client component for its paths, not for state: they ship once in the
+// shared JS instead of in every page's RSC payload, twice.
+
 import type { SVGProps } from 'react';
 
 type Props = Readonly<Omit<SVGProps<SVGSVGElement>, 'children' | 'viewBox'>>;

@@ -1,3 +1,8 @@
+'use client';
+
+// A client component for its path, not for state: the path ships once in
+// the shared JS instead of in every page's RSC payload, twice.
+
 import { LOGO_PATH, LOGO_VIEWBOX } from '@tvseri.es/constants';
 import type { SVGProps } from 'react';
 

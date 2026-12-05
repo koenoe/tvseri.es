@@ -48,6 +48,7 @@ type Lines = SpotlightLines['lines'];
 const EMPTY: Lines = {};
 
 let lines: Lines = EMPTY;
+let loaded = false;
 let requested = false;
 const listeners = new Set<() => void>();
 
@@ -61,18 +62,39 @@ function load() {
     SpotlightLinesSchema,
   ).then((body) => {
     lines = body?.lines ?? EMPTY;
+    loaded = true;
     for (const listener of listeners) {
       listener();
     }
   });
 }
 
+export type SpotlightLinesState = Readonly<{
+  lines: Lines;
+  /**
+   * Not known yet whether a personal line replaces the hook: signed in (or
+   * not known to be signed out, as in the server's render) before the call
+   * answers. A failed call answers with none: the hook lines stay.
+   */
+  pending: boolean;
+}>;
+
+const PENDING: SpotlightLinesState = { lines: EMPTY, pending: true };
+const SETTLED: SpotlightLinesState = { lines: EMPTY, pending: false };
+let state: SpotlightLinesState = PENDING;
+const snapshot = () => {
+  if (loaded && (state.pending || state.lines !== lines)) {
+    state = { lines, pending: false };
+  }
+  return state;
+};
+
 /**
  * Signed in, the personal line per spotlight show (one call per tab, for the
- * API's own trending list); empty signed out and until it arrives, so the
- * hook line shows first and the personal one replaces it.
+ * API's own trending list), `pending` until it answers so the slide holds a
+ * ghost rather than swapping its hook in view; signed out, the hook lines.
  */
-export function useSpotlightLines(): Lines {
+export function useSpotlightLines(): SpotlightLinesState {
   const signedIn = useIsSignedIn();
   // Subscribing starts the one fetch (signed in only)
   const subscribe = useCallback(
@@ -87,9 +109,6 @@ export function useSpotlightLines(): Lines {
     },
     [signedIn],
   );
-  return useSyncExternalStore(
-    subscribe,
-    () => lines,
-    () => EMPTY,
-  );
+  const known = useSyncExternalStore(subscribe, snapshot, () => PENDING);
+  return signedIn === false ? SETTLED : known;
 }

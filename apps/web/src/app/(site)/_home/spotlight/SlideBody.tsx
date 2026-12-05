@@ -20,6 +20,7 @@ import Icon from '@/components/ui/icon/Icon';
 import MetaItem from '@/components/ui/meta/MetaItem';
 import MetaRow from '@/components/ui/meta/MetaRow';
 import TileLink from '@/components/ui/tile/TileLink';
+import { SIGNED_IN_ONLY, SIGNED_OUT_ONLY } from '@/components/ui/viewer/reveal';
 import cn from '@/lib/cn';
 import type { Slide } from './slide';
 import { SLIDE_BODY } from './slideFrame';
@@ -60,6 +61,15 @@ const releaseLogoBox = (event: SyntheticEvent<HTMLImageElement>) => {
   event.currentTarget.style.removeProperty(LOGO_RATIO);
 };
 
+/**
+ * The hook line's ghost while a signed-in viewer's own line loads: one line
+ * tall (`1lh`), so the text that lands takes its place without a shift
+ */
+const HOOK_GHOST =
+  'hidden h-[1lh] w-[min(24rem,80%)] animate-ghost rounded-4 bg-white/10 max-md:mx-auto';
+const SIGNED_IN = { [SIGNED_IN_ONLY]: '' };
+const SIGNED_OUT = { [SIGNED_OUT_ONLY]: '' };
+
 const TITLE_LINK =
   'pointer-events-auto block rounded-4 transition-opacity duration-200 hover:opacity-85 active:opacity-70';
 
@@ -73,6 +83,7 @@ const TITLE_LINK =
 function SlideBody({
   entering = false,
   hook,
+  hookPending = false,
   label,
   leaving = false,
   slide,
@@ -81,6 +92,12 @@ function SlideBody({
   entering?: boolean;
   /** the hook line, or the viewer's personal line; '' leaves it out */
   hook: string;
+  /**
+   * A signed-in viewer's own line is on its way: the display cookie picks,
+   * before paint, a ghost (signed in) or the hook (signed out), so the line
+   * is never swapped in view
+   */
+  hookPending?: boolean;
   label: string;
   /** fading out under the slide switched to */
   leaving?: boolean;
@@ -88,7 +105,7 @@ function SlideBody({
 }>) {
   const metaClasses = cn(
     'justify-center gap-3 md:justify-start md:gap-4',
-    hook && 'md:mb-4',
+    (hook || hookPending) && 'md:mb-4',
   );
   const titleClasses = slide.logo ? 'm-0 md:mb-6' : 'm-0 md:mb-2';
 
@@ -165,7 +182,12 @@ function SlideBody({
           {slide.genre}
         </MetaItem>
       </MetaRow>
-      {hook ? (
+      {hookPending ? (
+        <p className="m-0 max-w-full truncate text-body text-white/80">
+          {hook ? <span {...SIGNED_OUT}>{hook}</span> : null}
+          <span {...SIGNED_IN} aria-hidden className={HOOK_GHOST} />
+        </p>
+      ) : hook ? (
         <p className="m-0 max-w-full truncate text-body text-white/80">
           {hook}
         </p>

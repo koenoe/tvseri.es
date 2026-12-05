@@ -86,14 +86,16 @@ function TextLayers({
     if (!item) {
       return null;
     }
-    const line = previewLine ?? lines[String(item.id)];
+    const line = previewLine ?? lines.lines[String(item.id)];
     const hook = line ? spotlightLineText(line) : item.hook;
+    const hookPending = !previewLine && lines.pending;
     const label = `${layer.index + 1} of ${slides.length}: ${item.title}`;
     const leaving = layer !== top;
     return (
       <SlideBody
         entering={layer.entering}
         hook={hook}
+        hookPending={hookPending}
         key={layer.key}
         label={label}
         leaving={leaving}

@@ -53,3 +53,35 @@ describe('the spotlight logo holds its box', () => {
     );
   });
 });
+
+describe('the hook line while a signed-in viewer’s own line loads', () => {
+  it('holds a ghost for the signed in and the tagline for the signed out, chosen before paint', () => {
+    const { container } = render(
+      <SlideBody
+        hook="Everyone's favorite food inspector is back."
+        hookPending
+        label="1 of 10"
+        slide={SLIDE}
+      />,
+    );
+    const tagline = screen.getByText(
+      "Everyone's favorite food inspector is back.",
+    );
+    expect(tagline.closest('[data-signed-out-only]')).not.toBeNull();
+    const ghost = container.querySelector('[data-signed-in-only]');
+    expect(ghost?.getAttribute('aria-hidden')).toBe('true');
+    expect(ghost?.textContent).toBe('');
+  });
+
+  it('draws the line alone once it is known', () => {
+    const { container } = render(
+      <SlideBody
+        hook="Like The Bear, which you finished"
+        label="1 of 10"
+        slide={SLIDE}
+      />,
+    );
+    expect(screen.getByText('Like The Bear, which you finished')).toBeTruthy();
+    expect(container.querySelector('[data-signed-in-only]')).toBeNull();
+  });
+});

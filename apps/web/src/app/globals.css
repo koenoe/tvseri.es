@@ -365,8 +365,10 @@ html[data-signing-out] body > * {
  * The Library's shelf ghosts (`ShelfGhosts`): a shelf the nav leaves out at
  * 0 (`data-ghost-shelf`) is drawn only where the nav will draw it. Always
  * the shelf on screen (its route's `ShelfRouteMarker`), whatever its count;
- * yours keeps Stopped, the more common case. Unlayered, over the wrapper's
- * `contents`; every showing rule outranks the hiding one.
+ * yours, the ones your nav drew last here (`data-shelves`,
+ * `lib/viewer/htmlHints`), or without that hint Stopped, the more common
+ * case. Unlayered, over the wrapper's `contents`; every showing rule
+ * outranks the hiding one.
  */
 [data-ghost-shelf] {
   display: none;
@@ -374,7 +376,9 @@ html[data-signing-out] body > * {
 
 [data-profile-frame]:has([data-shelf-route=snoozed]) [data-ghost-shelf=snoozed],
 [data-profile-frame]:has([data-shelf-route=stopped]) [data-ghost-shelf=stopped],
-.ph-owner [data-ghost-shelf=stopped] {
+html[data-shelves~=snoozed] .ph-owner [data-ghost-shelf=snoozed],
+html[data-shelves~=stopped] .ph-owner [data-ghost-shelf=stopped],
+html:not([data-shelves]) .ph-owner [data-ghost-shelf=stopped] {
   display: contents;
 }
 

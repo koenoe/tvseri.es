@@ -7,7 +7,7 @@ import {
 /** Shelves left out at 0: an empty one says nothing worth saying */
 export const HIDDEN_AT_ZERO = ['stopped', 'snoozed'] as const;
 
-type OptionalShelf = (typeof HIDDEN_AT_ZERO)[number];
+export type OptionalShelf = (typeof HIDDEN_AT_ZERO)[number];
 
 export const isOptional = (shelf: LibraryShelf): shelf is OptionalShelf =>
   (HIDDEN_AT_ZERO as ReadonlyArray<LibraryShelf>).includes(shelf);

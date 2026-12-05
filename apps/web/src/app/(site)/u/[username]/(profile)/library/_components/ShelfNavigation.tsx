@@ -9,6 +9,7 @@ import { getProfile, type ProfileParams } from '../../_data/profile';
 import { loadLibrarySummary } from '../_data/library';
 import { ChipGhosts, NavGhostRows } from './ShelfGhosts';
 import { ShelfChips, ShelfNav } from './ShelfLinks';
+import ShelvesHint from './ShelvesHint';
 import { ShelvesHeading } from './shelfNavParts';
 
 type Props = Readonly<{ params: ProfileParams }>;
@@ -24,19 +25,29 @@ async function shelfLinks(params: ProfileParams) {
   const [profile, summary] = await Promise.all([getProfile(params), counted]);
   const counts = summary === null || isUnavailable(summary) ? null : summary;
   return {
-    counts,
-    defaultShelf: defaultShelf(profile.viewer, counts),
-    username: profile.user.username,
+    links: {
+      counts,
+      defaultShelf: defaultShelf(profile.viewer, counts),
+      username: profile.user.username,
+    },
+    owner: profile.viewer === 'owner',
   } as const;
 }
 
 async function Nav({ params }: Props) {
-  const links = await shelfLinks(params);
-  return <ShelfNav {...links} />;
+  const { links, owner } = await shelfLinks(params);
+  return (
+    <>
+      <ShelfNav {...links} />
+      {owner && links.counts ? (
+        <ShelvesHint counts={links.counts} username={links.username} />
+      ) : null}
+    </>
+  );
 }
 
 async function Chips({ params }: Props) {
-  const links = await shelfLinks(params);
+  const { links } = await shelfLinks(params);
   return <ShelfChips {...links} />;
 }
 

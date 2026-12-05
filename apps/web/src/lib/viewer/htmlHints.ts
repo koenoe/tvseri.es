@@ -51,6 +51,10 @@ import type { HintKey } from './hintStorage';
  * - `data-plex="none|wait|on|paused"` on `/settings/connected-apps`, for a
  *   signed-in viewer whose Plex hint is on this browser: the closed card's
  *   placeholder says the viewer's last known state.
+ * - `data-shelves="stopped snoozed"` on a Library, for a signed-in viewer:
+ *   the shelves left out at 0 that their own nav drew on their last visit
+ *   here (`ShelvesHint`), so its ghost draws them (`globals.css`; only your
+ *   own Library shows that ghost). Without a hint, the ghost's guess.
  *
  * Cosmetic only, like the display cookie: nothing is ever authorised on it.
  */
@@ -91,7 +95,8 @@ export const CIRCLE_HINT_VERSION = 1;
 
 /**
  * The shelves left out at 0 (`HIDDEN_AT_ZERO`) that the viewer's own Library
- * nav drew last, `{ v, u, s }` (`persistShelvesHint`), one entry per browser.
+ * nav drew last, `{ v, u, s }` with `s` space-separated
+ * (`persistShelvesHint`), one entry per browser.
  */
 export const SHELVES_HINT_KEY = 'tvseries:shelves-hint';
 export const SHELVES_HINT_VERSION = 1;
@@ -108,13 +113,17 @@ export const VIEWER_HINT_KEYS: ReadonlyArray<string> = [
   WEEK_HINT_KEY,
   SLOT_HINT_KEY,
   CIRCLE_HINT_KEY,
+  SHELVES_HINT_KEY,
   VIEWER_RECENTS_KEY,
   LEGACY_RECENTS_KEY,
 ];
 
 /** Every hint the pre-paint script reads, by name */
 export type HintKeys = Readonly<
-  Record<'circle' | 'library' | 'plex' | 'prompt' | 'slot' | 'week', HintKey>
+  Record<
+    'circle' | 'library' | 'plex' | 'prompt' | 'shelves' | 'slot' | 'week',
+    HintKey
+  >
 >;
 
 export const HINT_KEYS: HintKeys = {
@@ -122,6 +131,7 @@ export const HINT_KEYS: HintKeys = {
   library: [LIBRARY_HINT_KEY, LIBRARY_HINT_VERSION],
   plex: [PLEX_HINT_KEY, PLEX_HINT_VERSION],
   prompt: [PROMPT_HINT_KEY, PROMPT_HINT_VERSION],
+  shelves: [SHELVES_HINT_KEY, SHELVES_HINT_VERSION],
   slot: [SLOT_HINT_KEY, SLOT_HINT_VERSION],
   week: [WEEK_HINT_KEY, WEEK_HINT_VERSION],
 };
@@ -168,6 +178,7 @@ export function applyHtmlHints({
       'show-circle',
       'stats-year',
       'plex',
+      'shelves',
     ]) {
       root.removeAttribute(`data-${name}`);
     }
@@ -208,6 +219,14 @@ export function applyHtmlHints({
         root.setAttribute('data-plex', plex.s);
       }
       return;
+    }
+    // a Library: the shelves your nav drew last here, space-separated for
+    // CSS's `~=`; it styles only your ghost (hidden on someone else's)
+    const drawn = /^\/u\/[^/]+\/library/.test(path)
+      ? read(keys.shelves, user)?.s
+      : null;
+    if (drawn != null) {
+      root.setAttribute('data-shelves', drawn);
     }
     const home = path === '/';
     if (!home && !show) {

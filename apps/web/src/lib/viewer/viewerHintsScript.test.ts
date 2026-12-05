@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('the pre-paint script (inlined in every document)', () => {
-  it('stays small: 3,696 bytes minified (SWC, as a production build)', async () => {
+  it('stays small: 3,868 bytes minified (SWC, as a production build)', async () => {
     const swc = await import('next/dist/build/swc');
     await swc.loadBindings();
     const { code } = await swc.minify(viewerHintsScript, {
@@ -67,13 +67,15 @@ describe('the pre-paint script (inlined in every document)', () => {
     // account)/Stats/Plex 1,160, Your circle's line 119 (its key, the
     // read, the attribute and its clearing signed out), its arguments as
     // one named object (the keys too) 163 more than positional, the
+    // Library's shelves hint 172 (its key in both lists, the read, the
+    // attribute and its clearing), the
     // viewer's hint keys as the one list `forgetViewer` drops too 83 (and
     // search's recents keys in it 52), region
     // about 830 (its line carries the English "the" rule; 26 keep it to
     // Discover, off every other first paint), the signed-in
     // rule and owner/visitor about 430, the wrapper (keys, storage, the
     // stylesheet helpers, the header's handle and flat-glass flag) about 430.
-    expect(code.length).toBeLessThanOrEqual(3696);
+    expect(code.length).toBeLessThanOrEqual(3868);
     // self-contained: no import of a module the embedded source would need
     // (`!important` in its CSS is fine)
     expect(viewerHintsScript).not.toMatch(/\bimport\b|__vite_ssr_import/);

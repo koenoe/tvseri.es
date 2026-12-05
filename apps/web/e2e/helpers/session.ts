@@ -355,7 +355,7 @@ export async function setShelvesHint(
   shelves: ReadonlyArray<string>,
 ): Promise<void> {
   await setStoredHint(context, SHELVES_HINT_KEY, {
-    s: shelves,
+    s: shelves.join(' '),
     u: viewer,
     v: SHELVES_HINT_VERSION,
   });

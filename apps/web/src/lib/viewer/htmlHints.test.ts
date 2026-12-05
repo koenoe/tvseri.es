@@ -17,6 +17,7 @@ import {
   PLEX_HINT_VERSION,
   PROMPT_HINT_KEY,
   PROMPT_HINT_VERSION,
+  SHELVES_HINT_KEY,
   SLOT_HINT_KEY,
   SLOT_HINT_VERSION,
   VIEWER_HINT_KEYS,
@@ -189,6 +190,7 @@ describe('show library hint (the first-tracking prompt)', () => {
       WEEK_HINT_KEY,
       SLOT_HINT_KEY,
       CIRCLE_HINT_KEY,
+      SHELVES_HINT_KEY,
       // search's recents are the viewer's too (`lib/search/recentsKeys`)
       VIEWER_RECENTS_KEY,
       LEGACY_RECENTS_KEY,

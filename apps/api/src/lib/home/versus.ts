@@ -3,6 +3,8 @@ import { formatSeriesYears, rotationIndex } from '@tvseri.es/utils';
 
 import { logWarn } from '@/utils/logWarn';
 
+import type { Report } from './momentOfDay';
+
 /** Pairs in the day's deck (the viewer's filter on the web leaves some out) */
 export const VERSUS_DECK_SIZE = 6;
 /** Seeds tried before the deck stops short: bounds the cold build's calls */
@@ -15,9 +17,6 @@ const VOTE_RATIO = 3;
 const LEFT_OUT_GENRES: ReadonlySet<number> = new Set([
   10762, 10763, 10764, 10766, 10767,
 ]);
-
-/** Called with the number of lookups that failed while building */
-type Report = (failed: number) => void;
 
 export type VersusSource = Readonly<{
   /** The series' details: aired seasons and episodes, status, last air date */

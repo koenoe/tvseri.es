@@ -16,7 +16,10 @@ import {
   type WatchingNow,
 } from '@tvseri.es/schemas';
 import {
+  airedEpisodesAt,
+  analyzeShow,
   buildPosterImageUrl,
+  episodeTotalAt,
   hasAiredAt,
   isOnShelf,
   isOver,
@@ -27,10 +30,13 @@ import {
   type LibraryLetter,
   lastWatchOf,
   queryShelf,
+  seasonCountAt,
+  seasonsOutlookAt,
   shelfCounts,
   shelfDate,
   shelvesOf,
   stoppedAtOf,
+  type WatchedEpisode,
 } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { bingeKey, readBingeDays } from '@/lib/bingeDay';
@@ -47,15 +53,8 @@ import {
 import { EMPTY_PREFS, getSeriesPrefsMany, toSeriesPrefs } from '@/lib/db/prefs';
 import { queryAll } from '@/lib/db/query';
 import { renewalOfFacts } from '@/lib/nextSeason';
-import { analyzeShow, type WatchedEpisode } from '@/lib/overview/analyze';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts, peekSeriesFacts } from '@/lib/seriesFacts';
-import {
-  airedEpisodesAt,
-  episodeTotalAt,
-  seasonCountAt,
-  seasonsOutlookAt,
-} from '@/lib/seriesFacts/aired';
 import { createLimiter } from '@/utils/limit';
 
 /**

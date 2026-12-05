@@ -8,11 +8,11 @@ import type {
 import {
   byExpectedReturn,
   daysBetweenUtc,
+  episodeKindOf,
   isOver,
   todayUtc,
 } from '@tvseri.es/utils';
 import { getAllListItems } from '@/lib/db/list';
-import { episodeKindOf } from '@/lib/episodeKind';
 import { type Renewal, renewalOfFacts } from '@/lib/nextSeason';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 

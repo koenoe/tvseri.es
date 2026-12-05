@@ -1,4 +1,4 @@
-import { firstEpisodeOf } from '@tvseri.es/utils';
+import { firstEpisodeOf } from './episodeNumbers';
 
 /** What a coming episode is to its season */
 export type EpisodeKind = 'episode' | 'season-finale' | 'season-premiere';

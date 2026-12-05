@@ -12,23 +12,20 @@ import type {
   WaitingFor,
   WaitingForItem,
 } from '@tvseri.es/schemas';
+import { buildPosterImageUrl } from '../buildImageUrl';
 import {
-  buildPosterImageUrl,
-  DAY_MS,
-  daysBetweenUtc,
   episodeMinutes,
-  isOver,
-  isSeasonPremiere,
-  isSetAside as isSetAsideByWait,
-  isStopped,
   minutesFor,
-  movedFrom,
   resolveSeasonMinutes,
-  todayUtc,
-} from '@tvseri.es/utils';
-import { allOutDayOf } from '@/lib/bingeDay';
-import { episodeKindOf, seasonBounds } from '@/lib/episodeKind';
-import { codeOf, type EpisodeRef, type ShowState } from './analyze';
+} from '../runtime/minutesFor';
+import { allOutDayOf } from '../series/bingeDay';
+import { episodeKindOf, seasonBounds } from '../series/episodeKind';
+import { isSeasonPremiere } from '../series/episodeNumbers';
+import { isOver } from '../series/status';
+import { isStopped } from '../series/stopped';
+import { isSetAside as isSetAsideByWait, movedFrom } from '../series/wait';
+import { DAY_MS, daysBetweenUtc, todayUtc } from '../time/utc';
+import { codeOf, type EpisodeRef, type ShowState } from './showState';
 
 const PAUSED_AFTER = 90 * DAY_MS;
 const ALMOST_DONE_MAX = 2;

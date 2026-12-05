@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildAlmostDone, buildUpNext } from './blocks';
-import {
-  DAY,
-  day,
-  ep,
-  facts,
-  NOW,
-  range,
-  state,
-  watched,
-} from './blocks.fixtures';
+import { DAY, day, ep, facts, NOW, range, state, watched } from './fixtures';
 
 describe('Up next', () => {
   it('is the first unwatched episode after the last watched one', () => {

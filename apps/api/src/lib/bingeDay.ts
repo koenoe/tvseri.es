@@ -1,18 +1,14 @@
-import type {
-  AiringBinge,
-  AllOutDay,
-  BingeDay,
-  SeriesFacts,
-} from '@tvseri.es/schemas';
+import type { AiringBinge, BingeDay, SeriesFacts } from '@tvseri.es/schemas';
 import {
+  airedEpisodesAt,
   airingBingeOf,
   airingSeasonOf,
   bingeDayOf,
+  listedSeasonsAt,
   previousSeasonCount,
 } from '@tvseri.es/utils';
 
 import { seasonEpisodes } from '@/lib/seasonEpisodes';
-import { airedEpisodesAt, listedSeasonsAt } from '@/lib/seriesFacts/aired';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { createLimiter } from '@/utils/limit';
@@ -36,21 +32,6 @@ export const bingeDayFor = (
     ),
     status: facts.status,
   });
-
-/**
- * A binge day as a ticket carries it: only once dated ("Weekly until Dec
- * 29", "All 10 out"); undefined otherwise, so the ticket says "Weekly"
- */
-export const allOutDayOf = (
-  binge: BingeDay | null | undefined,
-): AllOutDay | undefined =>
-  binge?.date
-    ? {
-        count: binge.count,
-        date: binge.date,
-        ...(binge.parts && { parts: binge.parts }),
-      }
-    : undefined;
 
 /**
  * A season's episodes through the shared season cache (`seasonEpisodes`);

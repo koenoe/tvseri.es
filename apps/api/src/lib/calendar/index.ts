@@ -6,6 +6,7 @@ import type {
   WaitSeason,
 } from '@tvseri.es/schemas';
 import {
+  allOutSeasonsAt,
   buildPosterImageUrl,
   isOver,
   movedFrom,
@@ -24,7 +25,6 @@ import {
 } from '@/lib/followed';
 import { type SeasonEpisode, seasonEpisodes } from '@/lib/seasonEpisodes';
 import { getSeriesFacts } from '@/lib/seriesFacts';
-import { allOutSeasonsAt } from '@/lib/seriesFacts/aired';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { readWaitingFor } from '@/lib/waitingFor';

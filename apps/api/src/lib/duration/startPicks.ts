@@ -1,7 +1,5 @@
 import type { SeriesFacts, WhereToStartPick } from '@tvseri.es/schemas';
-import { isOver } from '@tvseri.es/utils';
-
-import { seasonCountAt } from '@/lib/seriesFacts/aired';
+import { isOver, seasonCountAt } from '@tvseri.es/utils';
 
 const NIGHT_MAX_MINUTES = 300;
 const WEEKEND_MAX_MINUTES = 600;

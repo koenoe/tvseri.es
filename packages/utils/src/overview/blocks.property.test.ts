@@ -1,9 +1,9 @@
 import type { SeriesPrefs } from '@tvseri.es/schemas';
-import { isSetAside, isSnoozed, isStopped } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
-import { analyzeShow } from './analyze';
+import { isSnoozed } from '../series/snoozed';
+import { isStopped } from '../series/stopped';
+import { isSetAside } from '../series/wait';
 import {
   buildAlmostDone,
   buildCatchingUp,
@@ -11,7 +11,8 @@ import {
   buildPaused,
   buildUpNext,
 } from './blocks';
-import { DAY, day, facts, NOW } from './blocks.fixtures';
+import { DAY, day, facts, NOW } from './fixtures';
+import { analyzeShow } from './showState';
 
 fc.configureGlobal({ numRuns: 400, seed: 20261130 });
 

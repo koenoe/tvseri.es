@@ -5,13 +5,12 @@ import type {
   TvSeries,
 } from '@tvseri.es/schemas';
 import {
+  airedEpisodesAt,
   comingSeasonOf,
   isOver,
   returnOutlook,
   todayUtc,
 } from '@tvseri.es/utils';
-
-import { airedEpisodesAt } from '@/lib/seriesFacts/aired';
 
 /** A regular season with episodes, as both the facts and a show's details have it */
 type SeasonFact = Readonly<{

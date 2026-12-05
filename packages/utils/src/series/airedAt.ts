@@ -2,19 +2,15 @@ import type { SeriesFacts } from '@tvseri.es/schemas';
 import {
   type AllOut,
   allOutOf,
-  countedSeasons,
-  episodeTotal,
-  firstEpisodeOf,
   hasAiredAt,
-  isOver,
   previousSeasonCount,
-  type SeasonsOutlook,
-  type ShowProgress,
-  seasonsOutlook,
-  showProgress,
-} from '@tvseri.es/utils';
-
-import { isPlaceholderIn } from './placeholder';
+} from './aired';
+import { firstEpisodeOf } from './episodeNumbers';
+import { countedSeasons, episodeTotal } from './placeholder';
+import { isPlaceholderIn } from './placeholderIn';
+import { type ShowProgress, showProgress } from './progress';
+import { type SeasonsOutlook, seasonsOutlook } from './seasons';
+import { isOver } from './status';
 
 type Episode = Readonly<{ seasonNumber: number; episodeNumber: number }>;
 

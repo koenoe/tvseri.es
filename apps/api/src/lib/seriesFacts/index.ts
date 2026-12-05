@@ -3,7 +3,7 @@ import type {
   SeriesRuntimes,
   TmdbTvSeries,
 } from '@tvseri.es/schemas';
-import { minutesFor, toSlug } from '@tvseri.es/utils';
+import { countedSeasonsAt, minutesFor, toSlug } from '@tvseri.es/utils';
 
 import { getCacheEntries, setCacheItems } from '@/lib/db/cache';
 import { loadMissingAndStale } from '@/lib/db/cache/loadMissingAndStale';
@@ -17,7 +17,6 @@ import {
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { createLimiter } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
-import { countedSeasonsAt } from './aired';
 import { regularSeasonsOf, toEpisode } from './seasons';
 
 const HOUR_MS = 60 * 60 * 1000;

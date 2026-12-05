@@ -5,8 +5,11 @@ import type {
   WriteState,
 } from '@tvseri.es/schemas';
 import {
+  analyzeShow,
+  buildUpNext,
   isStopped,
   lastWatchOf,
+  type ShowState,
   shelfCounts,
   shelvesOf,
   stoppedAtOf,
@@ -15,8 +18,6 @@ import {
 import { EMPTY_PREFS } from '@/lib/db/prefs';
 import { getSeriesWatchSummary } from '@/lib/db/watched';
 import { readLibrary } from '@/lib/library';
-import { analyzeShow, type ShowState } from '@/lib/overview/analyze';
-import { buildUpNext } from '@/lib/overview/blocks';
 import { peekSeriesFacts } from '@/lib/seriesFacts';
 import { seriesViewerState } from '@/lib/seriesStates';
 import { createLimiter } from '@/utils/limit';

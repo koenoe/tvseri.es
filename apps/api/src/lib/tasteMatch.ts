@@ -6,9 +6,7 @@ import type {
   TasteLevel,
   TasteShow,
 } from '@tvseri.es/schemas';
-import { buildPosterImageUrl } from '@tvseri.es/utils';
-
-import { seasonCountAt } from '@/lib/seriesFacts/aired';
+import { buildPosterImageUrl, seasonCountAt } from '@tvseri.es/utils';
 
 /** Under this many shared shows there is no level yet */
 const MIN_SHARED = 5;

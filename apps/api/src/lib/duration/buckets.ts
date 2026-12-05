@@ -11,9 +11,8 @@ import {
   formatRuntime,
   isOver,
   plural,
+  seasonCountAt,
 } from '@tvseri.es/utils';
-
-import { seasonCountAt } from '@/lib/seriesFacts/aired';
 
 const HOUR = 60;
 

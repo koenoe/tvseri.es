@@ -7,7 +7,7 @@ import {
   listedSeasonsAt,
   seasonCountAt,
   seasonsOutlookAt,
-} from './aired';
+} from './airedAt';
 
 const facts = (overrides: Partial<SeriesFacts> = {}): SeriesFacts => ({
   backdropPath: null,

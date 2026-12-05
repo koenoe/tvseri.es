@@ -1,8 +1,6 @@
-import { episodeNumbersOf } from '@tvseri.es/utils';
+import { episodeKindOf, episodeNumbersOf } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
-import { episodeKindOf } from '@/lib/episodeKind';
 
 const RUNS = { numRuns: 300, seed: 20261130 } as const;
 

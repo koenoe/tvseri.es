@@ -4,15 +4,19 @@ import type {
   SeriesFacts,
   SeriesPrefs,
 } from '@tvseri.es/schemas';
-import { buildBackdropImageUrl, isStopped } from '@tvseri.es/utils';
+import {
+  analyzeShow,
+  buildBackdropImageUrl,
+  isStopped,
+  seasonsOutlookAt,
+  type WatchedEpisode,
+} from '@tvseri.es/utils';
 
 import { getListEntries } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
-import { analyzeShow, type WatchedEpisode } from '@/lib/overview/analyze';
 import { pickedBackdrop, readPreferredImages } from '@/lib/preferredBackdrops';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
-import { seasonsOutlookAt } from '@/lib/seriesFacts/aired';
 
 const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 

@@ -6,22 +6,18 @@ import {
   type SeriesRuntimes,
   type WaitSeason,
 } from '@tvseri.es/schemas';
-import {
-  type AllOut,
-  DAY_MS,
-  hasAiredAt,
-  isOver,
-  isSnoozed,
-  lastWatchOf,
-  type ShowProgress,
-  waitingSeason,
-} from '@tvseri.es/utils';
-
+import { type AllOut, hasAiredAt } from '../series/aired';
 import {
   airedEpisodesAt,
   allOutSeasonsAt,
   progressAt,
-} from '@/lib/seriesFacts/aired';
+} from '../series/airedAt';
+import { lastWatchOf } from '../series/lastWatch';
+import type { ShowProgress } from '../series/progress';
+import { isSnoozed } from '../series/snoozed';
+import { isOver } from '../series/status';
+import { waitingSeason } from '../series/wait';
+import { DAY_MS } from '../time/utc';
 
 export type WatchedEpisode = Readonly<{
   seasonNumber: number;

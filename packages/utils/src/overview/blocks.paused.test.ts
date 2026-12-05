@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest';
-
-import type { ShowInput } from './analyze';
 import { buildPaused, buildUpNext, needsNextAirDate } from './blocks';
-import {
-  DAY,
-  day,
-  ep,
-  facts,
-  NOW,
-  range,
-  state,
-  watched,
-} from './blocks.fixtures';
+import { DAY, day, ep, facts, NOW, range, state, watched } from './fixtures';
+import type { ShowInput } from './showState';
 
 describe('Paused', () => {
   const stale = (overrides: Partial<ShowInput> = {}) =>

@@ -59,6 +59,28 @@ export {
 export { LibraryQueryError, queryShelf } from './library/shelf';
 export { initialOf, type LibraryLetter } from './library/title';
 export { normalizeSearchQuery } from './normalizeSearchQuery';
+export {
+  buildAlmostDone,
+  buildCatchingUp,
+  buildComingUp,
+  buildHeldLater,
+  buildOutNow,
+  buildPaused,
+  buildUpNext,
+  datedLater,
+  isStale,
+  needsNextAirDate,
+  returnsSoon,
+  seasonProgress,
+  upNextStates,
+  waitingForLater,
+} from './overview/blocks';
+export {
+  analyzeShow,
+  bingeSeasonOf,
+  type ShowState,
+  type WatchedEpisode,
+} from './overview/showState';
 export { crewWork } from './person/crewWork';
 export { rankKnownFor } from './person/knownFor';
 export { default as pick } from './pick';
@@ -80,17 +102,23 @@ export {
 export {
   episodeMinutes,
   minutesFor,
-  resolveSeasonMinutes,
 } from './runtime/minutesFor';
+export { hasAiredAt, previousSeasonCount } from './series/aired';
 export {
-  type AllOut,
-  allOutOf,
-  hasAiredAt,
-  previousSeasonCount,
-} from './series/aired';
+  airedBySeason,
+  airedEpisodesAt,
+  allOutSeasonsAt,
+  countedSeasonsAt,
+  episodeTotalAt,
+  listedSeasonsAt,
+  progressAt,
+  seasonCountAt,
+  seasonsOutlookAt,
+} from './series/airedAt';
 export { airingBingeOf, airingSeasonOf } from './series/airingBinge';
-export { bingeDayOf } from './series/bingeDay';
+export { allOutDayOf, bingeDayOf } from './series/bingeDay';
 export { caughtUpState } from './series/caughtUp';
+export { episodeKindOf, seasonBounds } from './series/episodeKind';
 export {
   episodeNumbersOf,
   firstEpisodeNumbers,
@@ -102,8 +130,8 @@ export { lastWatchOf } from './series/lastWatch';
 export {
   countedSeasons,
   episodeTotal,
-  isPlaceholderSeason,
 } from './series/placeholder';
+export { isPlaceholderIn } from './series/placeholderIn';
 export {
   isDone,
   type ListState,

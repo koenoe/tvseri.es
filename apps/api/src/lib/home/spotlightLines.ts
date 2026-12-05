@@ -3,10 +3,10 @@ import type {
   SpotlightLine,
   SpotlightLines,
 } from '@tvseri.es/schemas';
+import { analyzeShow } from '@tvseri.es/utils';
 import { readThrough, readThroughMany } from '@/lib/db/cache/readThrough';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import { fetchTrending } from '@/lib/mdblist';
-import { analyzeShow } from '@/lib/overview/analyze';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
 import { fetchTvSeriesForPicks } from '@/lib/tmdb/series';

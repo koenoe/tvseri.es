@@ -1,11 +1,14 @@
 import { episodeCode, type Ledger, type LedgerShow } from '@tvseri.es/schemas';
-import { buildPosterImageUrl } from '@tvseri.es/utils';
+import {
+  buildPosterImageUrl,
+  progressAt,
+  seasonCountAt,
+} from '@tvseri.es/utils';
 
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
 import { readInProgress } from '@/lib/followed';
 import { readShowItems } from '@/lib/rollups';
 import { getSeriesFacts } from '@/lib/seriesFacts';
-import { progressAt, seasonCountAt } from '@/lib/seriesFacts/aired';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { mapSettled } from '@/utils/limit';
 

@@ -1,6 +1,6 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
 
-import { analyzeShow, type ShowInput } from './analyze';
+import { analyzeShow, type ShowInput } from './showState';
 
 /** The overview blocks' tests share these: one show, its facts and watches */
 export const NOW = Date.parse('2026-11-12T12:00:00Z');

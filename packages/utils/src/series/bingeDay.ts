@@ -1,4 +1,4 @@
-import type { BingeDay, Episode } from '@tvseri.es/schemas';
+import type { AllOutDay, BingeDay, Episode } from '@tvseri.es/schemas';
 
 import { daysBetweenUtc } from '../time/utc';
 import { endsSeason } from './aired';
@@ -87,3 +87,18 @@ export const bingeDayOf = (
     ...(parts !== undefined && { parts }),
   };
 };
+
+/**
+ * A binge day as a ticket carries it: only once dated ("Weekly until Dec
+ * 29", "All 10 out"); undefined otherwise, so the ticket says "Weekly"
+ */
+export const allOutDayOf = (
+  binge: BingeDay | null | undefined,
+): AllOutDay | undefined =>
+  binge?.date
+    ? {
+        count: binge.count,
+        date: binge.date,
+        ...(binge.parts && { parts: binge.parts }),
+      }
+    : undefined;

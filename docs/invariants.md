@@ -167,14 +167,14 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | library-3 | the Library’s shelves from the stored prefs: a show in progress is on exactly one of Watching, Snoozed or Stopped, by isStopped and isSnoozed at the read | `apps/api/test/libraryShelves.property.test.ts` |
 | lists-1 | Waiting for: adds a Finished show resuming soon only while it is still Finished as read | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
 | lists-2 | listWrites: puts the show's own list fields, the same on every run | `apps/api/src/lib/listSync/writes.property.test.ts` |
-| lists-3 | decideListState: is Finished exactly when a regular episode is watched and no aired one is open; rows outside the aired episodes never close one | `apps/api/src/lib/listSync/state.property.test.ts`, `apps/api/src/lib/seriesFacts/aired.property.test.ts` |
+| lists-3 | decideListState: is Finished exactly when a regular episode is watched and no aired one is open; rows outside the aired episodes never close one | `apps/api/src/lib/listSync/state.property.test.ts`, `packages/utils/src/series/airedAt.property.test.ts` |
 | lists-4 | listPlaceOf: is the newest dated regular watch (the one lastWatchOf names); with only undated ones, the newest of those; null with none | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
 | lists-6 | a mark's stream sync re-puts the show between the job's read and its write | `apps/api/src/lib/listSync/budget.property.test.ts`, `apps/api/test/listSync.property.test.ts` |
 | lists-7 | the nightly reconcile: heals what the stream missed, never undoes a hand removal, claims the cap only for a real change, and never overwrites a mark made meanwhile | `apps/api/test/listSync.property.test.ts`, `apps/api/test/listSyncTmdb.property.test.ts` |
 | lists-8, lists-9 | resyncShow: writes the summary and places the show independently (one failing never skips the other), and never takes a watched show TMDB lists nothing aired for out of its lists | `apps/api/test/listSync.property.test.ts` |
 | lists-10 | the watchlist entry is parked while the show is watched, and put back at its place only once nothing regular is | `apps/api/src/lib/listSync/writes.property.test.ts`, `apps/api/test/listSync.property.test.ts` |
 | lists-11 | the stream places a show while TMDB is down: places it from its stored facts by the same aired rule | `apps/api/test/listSyncTmdb.property.test.ts` |
-| lists-12 | the seasons every total counts: every season whose air date has passed, and none still to start once one has, whatever TMDB names as last aired | `apps/api/src/lib/seriesFacts/aired.property.test.ts` |
+| lists-12 | the seasons every total counts: every season whose air date has passed, and none still to start once one has, whatever TMDB names as last aired | `packages/utils/src/series/airedAt.property.test.ts` |
 | marking-1 | episode codes: round-trip: parse(code(ref)) is ref | `packages/schemas/src/episode-code.property.test.ts` |
 | marking-2 | the Watched key formats: an episode sort key parses back to its show, season and episode | `apps/api/src/lib/db/watched/watched.property.test.ts` |
 | marking-3 | applyOp: mark, unmark, skip and unskip do what they say and nothing else | `apps/web/src/lib/marking/state.property.test.ts` |
@@ -226,7 +226,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | nightly-2 | queueWatchedStatusValidation: sends batches of at most 10 ids only, retries exactly the refused once, and counts what still failed | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-3 | recheckWatchedStatusIfInactive: queues a returning user at most once per window, only when both dates are older, and never throws | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-4 | eachRecordInTime: handles or reports every record; a record never starts without its reserve; one failure never fails the others | `apps/api/test/nightlyQueue.property.test.ts` |
-| overview-1 | the overview’s watch-this-now blocks: a stopped, snoozed or waiting series is in none of Up next, Almost done, Catching up or Paused | `apps/api/src/lib/overview/blocks.property.test.ts` |
+| overview-1 | the overview’s watch-this-now blocks: a stopped, snoozed or waiting series is in none of Up next, Almost done, Catching up or Paused | `packages/utils/src/overview/blocks.property.test.ts` |
 | summaries-1 | a summary is the newest read's, whatever order the writes land in; an emptied show keeps a tombstone an older write loses to | `apps/api/test/rollups.property.test.ts` |
 | summaries-2 | a later build from a changed read rewrites exactly the shows that changed, to what it read | `apps/api/test/rollups.property.test.ts` |
 | summaries-3 | until the summaries are complete, a show without one is read from its items | `apps/api/test/rollups.property.test.ts` |

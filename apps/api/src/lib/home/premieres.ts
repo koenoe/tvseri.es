@@ -4,10 +4,14 @@ import type {
   Premieres,
   TvSeries,
 } from '@tvseri.es/schemas';
-import { addDaysUtc, daysBetweenUtc, todayUtc } from '@tvseri.es/utils';
+import {
+  addDaysUtc,
+  daysBetweenUtc,
+  episodeKindOf,
+  todayUtc,
+} from '@tvseri.es/utils';
 import { getShow } from '@/lib/catalogue';
 import { readDayBuild } from '@/lib/db/cache/readThroughDay';
-import { episodeKindOf } from '@/lib/episodeKind';
 import { fetchTvSeriesSeason } from '@/lib/tmdb/seasons';
 import { mapSettledPartial } from '@/utils/limit';
 import { withTitleTreatment } from './artwork';

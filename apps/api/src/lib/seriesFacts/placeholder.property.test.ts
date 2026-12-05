@@ -1,10 +1,10 @@
 import type { TmdbTvSeries } from '@tvseri.es/schemas';
+import { listedSeasonsAt } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { normalizeTvSeries } from '@/lib/tmdb/helpers';
 
-import { listedSeasonsAt } from './aired';
 import { regularSeasonsOf, toEpisode } from './seasons';
 
 fc.configureGlobal({ numRuns: 1000, seed: 20261204 });

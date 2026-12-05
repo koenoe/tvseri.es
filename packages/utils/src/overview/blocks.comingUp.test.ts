@@ -6,7 +6,7 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import { buildComingUp, waitingForLater } from './blocks';
-import { day, ep, facts, NOW, state } from './blocks.fixtures';
+import { day, ep, facts, NOW, state } from './fixtures';
 
 describe('Coming up', () => {
   const source = (overrides: Partial<SeriesFacts>, onWatchlist = false) => ({

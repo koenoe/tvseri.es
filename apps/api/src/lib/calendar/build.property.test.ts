@@ -1,9 +1,8 @@
 import { episodeCode } from '@tvseri.es/schemas';
 import { addDaysUtc, daysBetweenUtc } from '@tvseri.es/utils';
+import { facts } from '@tvseri.es/utils/overviewFixtures';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-
-import { facts } from '@/lib/overview/blocks.fixtures';
 import type { SeasonEpisode } from '@/lib/seasonEpisodes';
 
 import { buildDays, type CalendarWindow, type ShowSeasons } from './build';

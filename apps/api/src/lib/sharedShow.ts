@@ -1,7 +1,11 @@
 import type { SeriesFacts, SharedShowNext } from '@tvseri.es/schemas';
-import { DAY_MS, isSeasonPremiere, todayUtc } from '@tvseri.es/utils';
-import { seasonBounds } from '@/lib/episodeKind';
-import { analyzeShow } from '@/lib/overview/analyze';
+import {
+  analyzeShow,
+  DAY_MS,
+  isSeasonPremiere,
+  seasonBounds,
+  todayUtc,
+} from '@tvseri.es/utils';
 
 /** "S02 out now": the season finished airing at most this many days ago (as Out now) */
 const SEASON_OUT_DAYS = 14;

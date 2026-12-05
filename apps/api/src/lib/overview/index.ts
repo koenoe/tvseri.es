@@ -9,14 +9,28 @@ import type {
   WaitingFor,
 } from '@tvseri.es/schemas';
 
-import { isStopped } from '@tvseri.es/utils';
-
 import {
   allOutDayOf,
-  bingeDayFor,
-  bingeKey,
-  readBingeDays,
-} from '@/lib/bingeDay';
+  analyzeShow,
+  bingeSeasonOf,
+  buildAlmostDone,
+  buildCatchingUp,
+  buildComingUp,
+  buildHeldLater,
+  buildOutNow,
+  buildPaused,
+  buildUpNext,
+  datedLater,
+  isStale,
+  isStopped,
+  needsNextAirDate,
+  returnsSoon,
+  type ShowState,
+  upNextStates,
+  waitingForLater,
+} from '@tvseri.es/utils';
+
+import { bingeDayFor, bingeKey, readBingeDays } from '@/lib/bingeDay';
 import { EMPTY_PREFS, getAllSeriesPrefs } from '@/lib/db/prefs';
 import {
   type FollowedShow,
@@ -39,23 +53,6 @@ import { withTmdbCap } from '@/lib/upstream/requestCap';
 import { readWaitingFor } from '@/lib/waitingFor';
 import { createLimiter } from '@/utils/limit';
 import { orLeaveOut } from '@/utils/orLeaveOut';
-
-import { analyzeShow, bingeSeasonOf, type ShowState } from './analyze';
-import {
-  buildAlmostDone,
-  buildCatchingUp,
-  buildComingUp,
-  buildHeldLater,
-  buildOutNow,
-  buildPaused,
-  buildUpNext,
-  datedLater,
-  isStale,
-  needsNextAirDate,
-  returnsSoon,
-  upNextStates,
-  waitingForLater,
-} from './blocks';
 
 // Enrichment per request: titles of the first Up next tiles, and release,
 // binge day and provider of the first tickets (seasons cached and shared,

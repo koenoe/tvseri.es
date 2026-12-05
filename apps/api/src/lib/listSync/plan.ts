@@ -1,8 +1,7 @@
 import type { SeriesFacts, TvSeries } from '@tvseri.es/schemas';
-import { isOver } from '@tvseri.es/utils';
+import { airedEpisodesAt, isOver } from '@tvseri.es/utils';
 
 import type { SeriesWatchSummary } from '@/lib/db/watched';
-import { airedEpisodesAt } from '@/lib/seriesFacts/aired';
 import { decideListState } from './state';
 import { listPlaceOf, type PlacementSeries, type Plan } from './writes';
 

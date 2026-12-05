@@ -14,6 +14,7 @@ import type {
   TvSeries,
 } from '@tvseri.es/schemas';
 import {
+  airedBySeason,
   buildBackdropImageUrl,
   buildPosterImageUrl,
   buildProfileImageUrl,
@@ -25,13 +26,11 @@ import {
   formatSeriesYears,
   generateTmdbImageUrl,
   hasAiredAt,
+  isPlaceholderIn,
   regionName,
   toSlug,
   UNKNOWN_COLOR,
 } from '@tvseri.es/utils';
-
-import { airedBySeason } from '@/lib/seriesFacts/aired';
-import { isPlaceholderIn } from '@/lib/seriesFacts/placeholder';
 
 export const GLOBAL_GENRES_TO_IGNORE = [10763, 10767, 10766, 10762];
 
@@ -297,7 +296,7 @@ export function normalizeTvSeries(
     })),
     { last, next },
   );
-  // The one aired rule for regular seasons (lib/seriesFacts/aired.ts): a
+  // The one aired rule for regular seasons (`airedBySeason`): a
   // special as TMDB's last aired episode doesn't zero them. The next episode
   // counts as aired from the start of its air date (`hasAiredAt`).
   const airedPerSeason = airedBySeason({

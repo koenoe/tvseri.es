@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-
-import type { ShowInput } from './analyze';
 import {
   buildCatchingUp,
   buildComingUp,
@@ -9,16 +7,8 @@ import {
   buildPaused,
   buildUpNext,
 } from './blocks';
-import {
-  DAY,
-  day,
-  ep,
-  facts,
-  NOW,
-  range,
-  state,
-  watched,
-} from './blocks.fixtures';
+import { DAY, day, ep, facts, NOW, range, state, watched } from './fixtures';
+import type { ShowInput } from './showState';
 
 describe('Wait for the full season', () => {
   // S3: ten weekly episodes from day −42; seven out (the latest yesterday),

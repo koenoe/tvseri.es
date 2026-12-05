@@ -1,5 +1,5 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
-import { isPlaceholderSeason } from '@tvseri.es/utils';
+import { isPlaceholderSeason } from './placeholder';
 
 /**
  * Is a season of these facts a placeholder (`isPlaceholderSeason`), given

@@ -1,7 +1,5 @@
 import type { SeriesFacts } from '@tvseri.es/schemas';
 import { describe, expect, it } from 'vitest';
-
-import type { ShowInput } from './analyze';
 import {
   buildAlmostDone,
   buildCatchingUp,
@@ -9,7 +7,8 @@ import {
   buildOutNow,
   buildUpNext,
 } from './blocks';
-import { day, ep, facts, NOW, range, state, watched } from './blocks.fixtures';
+import { day, ep, facts, NOW, range, state, watched } from './fixtures';
+import type { ShowInput } from './showState';
 
 describe('Time left (the show page’s rule: each episode’s own runtime)', () => {
   // Season 2's lengths vary; the show-level runtime (55) fits none of them

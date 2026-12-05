@@ -7,10 +7,13 @@ import {
   episodeCode,
   type SeriesFacts,
 } from '@tvseri.es/schemas';
-import { daysBetweenUtc, hasEndedStatus } from '@tvseri.es/utils';
+import {
+  allOutDayOf,
+  daysBetweenUtc,
+  episodeKindOf,
+  hasEndedStatus,
+} from '@tvseri.es/utils';
 
-import { allOutDayOf } from '@/lib/bingeDay';
-import { episodeKindOf } from '@/lib/episodeKind';
 import { releaseOf, type SeasonEpisode } from '@/lib/seasonEpisodes';
 
 export type CalendarWindow = Readonly<{

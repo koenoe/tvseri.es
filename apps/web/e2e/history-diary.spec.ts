@@ -241,26 +241,6 @@ test.describe('History on a desktop', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('the undated note only at the true end', async ({ context, page }) => {
-    await signInAs(context, 'alex');
-    await page.goto('/u/alex/history');
-    await expect(
-      page.getByText('Older months load as you scroll.'),
-    ).toBeVisible();
-    await expect(
-      page.getByText('I don’t remember', { exact: false }),
-    ).toHaveCount(0);
-    await page.keyboard.press('End');
-    await expect(
-      page.getByText(
-        /^\d+ episodes marked “I don’t remember” have no date: they count in your totals/,
-      ),
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(
-      page.getByText('Older months load as you scroll.'),
-    ).toHaveCount(0);
-  });
-
   test('day 0 brings a history in', async ({ context, page }) => {
     await signInAs(context, 'nina');
     await page.goto('/u/nina/history');

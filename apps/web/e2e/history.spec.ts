@@ -99,61 +99,54 @@ test.describe('Back closes the sheet, like the episode modal', () => {
   });
 });
 
-test('a tap marks a chip, Escape closes and drops ?history', async ({
+// The sheet's three modes on one load, each on the next open episode
+test('Up to here, a tap and Tap sets a date mark chips; Escape closes and drops ?history', async ({
   page,
 }) => {
   await page.goto(`${SHOW}?history&season=3`);
-  await sheet(page).getByRole('button', { name: 'Tap marks' }).click();
-  const e5 = chip(page, 3, 5);
-  await expect(e5).toHaveAttribute('aria-pressed', 'false');
-  await e5.click();
-  await expect(e5).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    page.getByText('Marked S03E05 Children · Just now'),
-  ).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(sheet(page)).toBeHidden();
-  await expect(page).not.toHaveURL(/history/);
-});
 
-test('a drag paints a run with a live label and one toast', async ({
-  page,
-}) => {
-  await page.goto(`${SHOW}?history&season=3`);
-  await sheet(page).getByRole('button', { name: 'Tap marks' }).click();
-  const from = chip(page, 3, 6);
-  const to = chip(page, 3, 9);
-  await from.scrollIntoViewIfNeeded();
-  await from.hover();
-  await page.mouse.down();
-  const box = await to.boundingBox();
-  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2, {
-    steps: 8,
+  await sheet(page).getByRole('button', { name: 'Up to here' }).click();
+  await chip(page, 3, 7).click();
+  const upTo = page.getByRole('dialog', {
+    name: 'Which episode did you watch last?',
   });
-  await expect(season(page, 3).getByText('Mark E06–E09')).toBeVisible();
-  await page.mouse.up();
-  await expect(page.getByText('Marked S03E06–S03E09 · Just now')).toBeVisible();
-  for (const e of [6, 7, 8, 9]) {
-    await expect(chip(page, 3, e)).toHaveAttribute('aria-pressed', 'true');
-  }
-});
+  await expect(upTo).toBeVisible();
+  // The viewer's skipped S02E05 stays skipped
+  await expect(
+    upTo.getByText('Up to S03E07 Legacy · marks 3 (S03E05–S03E07)'),
+  ).toBeVisible();
+  await upTo
+    .getByRole('button', { name: 'Mark 3 episodes · just now' })
+    .click();
+  await expect(upTo).toBeHidden();
+  await expect(chip(page, 3, 7)).toHaveAttribute('aria-pressed', 'true');
 
-test('Tap sets a date opens the picker; a choice applies', async ({ page }) => {
-  await page.goto(`${SHOW}?history&season=3`);
   await sheet(page).getByRole('button', { name: 'Tap marks' }).click();
+  const e8 = chip(page, 3, 8);
+  await expect(e8).toHaveAttribute('aria-pressed', 'false');
+  await e8.click();
+  await expect(e8).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByText('Marked S03E08 Ice Chips · Just now'),
+  ).toBeVisible();
+
   await sheet(page).getByRole('button', { name: 'Tap sets a date' }).click();
-  await chip(page, 3, 5).click();
-  const picker = page.getByRole('dialog', { name: 'When did you watch E05?' });
+  await chip(page, 3, 9).click();
+  const picker = page.getByRole('dialog', { name: 'When did you watch E09?' });
   await expect(picker).toBeVisible();
   await expect(
-    picker.getByText('S03E05 · Children · Not watched yet'),
+    picker.getByText('S03E09 · Apologies · Not watched yet'),
   ).toBeVisible();
   await picker.getByRole('button', { name: /^Yesterday/ }).click();
   await expect(picker).toBeHidden();
-  await expect(chip(page, 3, 5)).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(page, 3, 9)).toHaveAttribute('aria-pressed', 'true');
   await expect(
-    page.getByText(/Marked S03E05 Children · Yesterday/),
+    page.getByText(/Marked S03E09 Apologies · Yesterday/),
   ).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).toBeHidden();
+  await expect(page).not.toHaveURL(/history/);
 });
 
 test('the whole series’ calendar dates every aired episode with the picked day', async ({
@@ -199,27 +192,6 @@ test('the whole series’ calendar dates every aired episode with the picked day
   for (const name of aired) {
     expect(name).toMatch(/ · \D*\b15\b[^·]*, 21:00$/);
   }
-});
-
-test('Up to here opens I’m up to… and marks up to the target', async ({
-  page,
-}) => {
-  await page.goto(`${SHOW}?history&season=3`);
-  await sheet(page).getByRole('button', { name: 'Up to here' }).click();
-  await chip(page, 3, 7).click();
-  const upTo = page.getByRole('dialog', {
-    name: 'Which episode did you watch last?',
-  });
-  await expect(upTo).toBeVisible();
-  // The viewer's skipped S02E05 stays skipped
-  await expect(
-    upTo.getByText('Up to S03E07 Legacy · marks 3 (S03E05–S03E07)'),
-  ).toBeVisible();
-  await upTo
-    .getByRole('button', { name: 'Mark 3 episodes · just now' })
-    .click();
-  await expect(upTo).toBeHidden();
-  await expect(chip(page, 3, 7)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('I’m up to… previews what it would change before anything is written', async ({

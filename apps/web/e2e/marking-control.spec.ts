@@ -1,5 +1,4 @@
 import { formatAirWeekdayDate } from '../src/lib/format/airDate';
-import { expectHydrated } from './helpers';
 import { CLS_LIMIT, readShifts, SHIFT_OBSERVER } from './helpers/parity';
 import {
   answerStates,
@@ -16,8 +15,7 @@ import { untilStable } from './helpers/viewport';
  * Signed in, the control is a ghost at first paint and streams in already in
  * the viewer's state (the stub's read is held until the ghost has been
  * measured, `answerStates`), in the same box: the row is measured before and
- * after, and the page's layout shift stays at 0. Writes (server actions) are
- * held, so the presses stay optimistic, as on a slow network.
+ * after, and the page's layout shift stays at 0.
  */
 
 const DRAWN: Readonly<Record<StateName, RegExp>> = {
@@ -28,14 +26,6 @@ const DRAWN: Readonly<Record<StateName, RegExp>> = {
   watching: /^Continue S01E043 of 8$/,
   watchlist: /^On watchlist$/,
 };
-
-const holdWrites = (page: Page) =>
-  page.route('**/*', (route) =>
-    route.request().method() === 'POST' &&
-    route.request().headers()['next-action']
-      ? undefined
-      : route.fallback(),
-  );
 
 /** The visible row's text: only the shown layer's (the hidden one is `invisible`) */
 const shownText = (row: Locator) =>
@@ -158,7 +148,8 @@ test.describe('a Premieres ticket', () => {
   test.use({ viewport: { height: 900, width: 1440 } });
   const TICKET = '[data-slot="premieres"] li:first-child article';
 
-  test('the ghost, then On watchlist in the same box; a press removes it with Undo', async ({
+  // a press and its Undo: WatchlistToggle.test.tsx
+  test('the ghost, then On watchlist in the same box', async ({
     context,
     page,
   }) => {
@@ -170,7 +161,6 @@ test.describe('a Premieres ticket', () => {
     await ticket.scrollIntoViewIfNeeded();
     const href = await ticket.locator('a').first().getAttribute('href');
     await lateState(page, 'watchlist', idOfHref(href));
-    await holdWrites(page);
     await page.goto('/', { waitUntil: 'commit' });
     await ticket.scrollIntoViewIfNeeded();
     const loading = ticket.locator('[data-watchlist-toggle="loading"]');
@@ -183,16 +173,5 @@ test.describe('a Premieres ticket', () => {
       ghost,
     );
     await expect(on.getByRole('button')).toHaveText('On watchlist');
-    // the viewer's own row streams in over the shared one, its toggle in its
-    // own Suspense boundary as server HTML: React drops a click on a boundary
-    // it hasn't hydrated yet, so press it once hydrated
-    await expectHydrated(on.getByRole('button'));
-    await on.getByRole('button').click();
-    await expect(
-      page.getByText(/^Removed .+ from your watchlist$/),
-    ).toBeVisible();
-    await expect(ticket.locator('[data-watchlist-toggle="off"]')).toBeVisible();
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(on).toBeVisible();
   });
 });

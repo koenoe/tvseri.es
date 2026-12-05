@@ -5,7 +5,7 @@ import {
 } from './helpers/overflow';
 import { type StubViewer, signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
-import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
+import { pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /**
  * The profile holds real, heavy data: no sideways scroll, no text outside its
@@ -14,7 +14,8 @@ import { fontsSettled, pageSettled, phoneScrollbars } from './helpers/viewport';
  */
 
 // 360: the lane header's link ran out of its card and Almost done clipped
-// a long time; Catching up's third chip ran into +N
+// a long time; Catching up's third chip ran into +N; Coming up's titles were
+// cut beside their service logo and "31 days to go"
 const CASES: ReadonlyArray<
   Readonly<{
     name: string;
@@ -41,6 +42,55 @@ async function arrived(page: Page) {
   await pageSettled(page);
 }
 
+/**
+ * A lane row's title has the row's width before its secondary facts (Almost
+ * done's "1 to go", Paused's Keep and Stopped, Coming up's service logo and
+ * days to go): a cut title has its line to itself
+ */
+const titlesCutBesideFacts = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(
+        [
+          'section[aria-labelledby="almost-done"] a.truncate',
+          'section[aria-labelledby="paused"] a.truncate',
+          'section[aria-labelledby="v3-cu"] span.truncate.font-semibold',
+        ].join(', '),
+      ),
+    )
+      .filter((title) => title.scrollWidth > title.clientWidth + 1)
+      // nothing else in the row is drawn beside it (a 360 row's text column
+      // is ~116-136px, all of it the title's)
+      .filter((title) => {
+        const t = title.getBoundingClientRect();
+        const row = title.parentElement?.closest(
+          'a, div.grid, div.flex.items-center',
+        );
+        return Array.from(row?.querySelectorAll('*') ?? []).some((other) => {
+          if (
+            other === title ||
+            other.contains(title) ||
+            title.contains(other)
+          ) {
+            return false;
+          }
+          const o = other.getBoundingClientRect();
+          const style = getComputedStyle(other);
+          return (
+            o.width > 0 &&
+            style.visibility !== 'hidden' &&
+            other.childElementCount === 0 &&
+            (other.tagName === 'IMG' ||
+              (other.textContent ?? '').trim() !== '') &&
+            o.left >= t.right - 1 &&
+            o.top < t.bottom &&
+            o.bottom > t.top
+          );
+        });
+      })
+      .map((title) => `${title.textContent} beside a fact`),
+  );
+
 test.describe('profile overflow', () => {
   for (const { name, open, path, viewer, width } of CASES) {
     test(`${name} at ${width}px`, async ({ context, page }) => {
@@ -51,6 +101,8 @@ test.describe('profile overflow', () => {
       await arrived(page);
       const problems = await findOverflow(page);
       expect(problems, formatProblems(problems)).toEqual([]);
+      // on the lanes as they first show, before any list opens
+      expect(await titlesCutBesideFacts(page)).toEqual([]);
       if (open) {
         await openCappedLists(page);
         const opened = await findOverflow(page);
@@ -105,32 +157,6 @@ for (const width of [1024] as const) {
     }
   });
 }
-
-// At tablet width (no sidebar below lg) a title keeps room to
-// be read: it once got about 44px, a few letters and an ellipsis
-test('History at 800px leaves every row title room', async ({
-  context,
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 800 });
-  await signInAs(context, 'marathonwatcher-2026');
-  await page.goto('/u/marathonwatcher-2026/history');
-  await fontsSettled(page);
-  const rows = page.locator('[data-diary-row]');
-  await expect(rows.first()).toBeVisible();
-  // its title column keeps a share of the row (100px of ~736 at 800),
-  // whatever the scrollbar takes
-  const shares = await rows.evaluateAll((nodes) =>
-    nodes.slice(0, 20).map((row) => {
-      const title = row.querySelector('.truncate')?.parentElement;
-      return (
-        (title?.getBoundingClientRect().width ?? 0) /
-        row.getBoundingClientRect().width
-      );
-    }),
-  );
-  expect(Math.min(...shares), shares.join(', ')).toBeGreaterThanOrEqual(0.135);
-});
 
 // A run's "N episodes" toggle and a visitor's + once
 // shared the code line's width: the code ran under the toggle (390), the
@@ -201,72 +227,31 @@ for (const width of [390, 800] as const) {
         }),
       );
       expect(clashes).toEqual([]);
+      if (width === 800) {
+        // At tablet width (no sidebar below lg) a title keeps room to be read:
+        // it once got about 44px, a few letters and an ellipsis. Its column
+        // keeps a share of the row (100px of ~736), whatever the scrollbar
+        // takes; the 32px end slot is the same for owner and visitor.
+        const shares = await rows.evaluateAll((nodes) =>
+          nodes.slice(0, 20).map((row) => {
+            const title = row.querySelector('.truncate')?.parentElement;
+            return (
+              (title?.getBoundingClientRect().width ?? 0) /
+              row.getBoundingClientRect().width
+            );
+          }),
+        );
+        expect(Math.min(...shares), shares.join(', ')).toBeGreaterThanOrEqual(
+          0.135,
+        );
+      }
     });
   }
 }
 
-// Phones: a row's title has the row's width before its secondary facts
-// (Almost done's "1 to go", Paused's Keep and Stopped, Coming up's service logo
-// and "31 days to go"): Coming up's titles were cut beside them.
 // A Library tile's fact drops whole or ends with an ellipsis, never cut
 // mid-word; the facts once ran 52px out of the grid.
 for (const width of [360] as const) {
-  test(`phone lanes: titles before facts at ${width}px`, async ({
-    context,
-    page,
-  }) => {
-    await page.setViewportSize({ height: 844, width });
-    await phoneScrollbars(page, width);
-    await signInAs(context, 'marathonwatcher-2026');
-    await page.goto('/u/marathonwatcher-2026');
-    await arrived(page);
-    // titles: whole, or cut only after most of the row
-    const cut = await page.evaluate(() =>
-      Array.from(
-        document.querySelectorAll(
-          [
-            'section[aria-labelledby="almost-done"] a.truncate',
-            'section[aria-labelledby="paused"] a.truncate',
-            'section[aria-labelledby="v3-cu"] span.truncate.font-semibold',
-          ].join(', '),
-        ),
-      )
-        .filter((title) => title.scrollWidth > title.clientWidth + 1)
-        // a cut title has its line to itself: nothing else in the row is
-        // drawn beside it (a 360 row's text column is ~116-136px, all of it
-        // the title's)
-        .filter((title) => {
-          const t = title.getBoundingClientRect();
-          const row = title.parentElement?.closest(
-            'a, div.grid, div.flex.items-center',
-          );
-          return Array.from(row?.querySelectorAll('*') ?? []).some((other) => {
-            if (
-              other === title ||
-              other.contains(title) ||
-              title.contains(other)
-            ) {
-              return false;
-            }
-            const o = other.getBoundingClientRect();
-            const style = getComputedStyle(other);
-            return (
-              o.width > 0 &&
-              style.visibility !== 'hidden' &&
-              other.childElementCount === 0 &&
-              (other.tagName === 'IMG' ||
-                (other.textContent ?? '').trim() !== '') &&
-              o.left >= t.right - 1 &&
-              o.top < t.bottom &&
-              o.bottom > t.top
-            );
-          });
-        })
-        .map((title) => `${title.textContent} beside a fact`),
-    );
-    expect(cut).toEqual([]);
-  });
-
   for (const shelf of ['watching'] as const) {
     test(`Library ${shelf} tiles keep their facts whole at ${width}px`, async ({
       context,

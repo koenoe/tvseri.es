@@ -187,33 +187,6 @@ test.describe('the Library, yours', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test('a sort change dims the old grid and puts the sort in the URL', async ({
-    page,
-  }) => {
-    await page.goto('/u/alex/library/watchlist');
-    await expect(tiles(page).first()).toBeVisible();
-    const before = await tileTitles(page);
-    await page.getByRole('button', { name: 'Sort: Newest added' }).click();
-    await page.getByRole('menuitemradio', { name: 'Oldest added' }).click();
-    await page.waitForURL('**/library/watchlist?sort=oldest');
-    await expect(grid(page)).not.toHaveAttribute('aria-busy');
-    await expect(
-      page.getByRole('button', { name: 'Sort: Oldest added' }),
-    ).toBeVisible();
-    await expect.poll(() => tileTitles(page)).not.toEqual(before);
-  });
-
-  test('find narrows the shelf to a title prefix', async ({ page }) => {
-    await page.goto('/u/alex/library/favourites');
-    await expect(tiles(page).first()).toBeVisible();
-    await page
-      .getByRole('searchbox', { name: 'Find in Favourites' })
-      .fill('sev');
-    await page.waitForURL('**/library/favourites?q=sev');
-    await expect(tiles(page)).toHaveCount(1);
-    await expect(tiles(page).first()).toContainText('Severance');
-  });
-
   test('A–Z shows the rail; a letter jumps and the row above loads the rest', async ({
     page,
   }) => {

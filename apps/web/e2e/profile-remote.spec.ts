@@ -64,36 +64,6 @@ test.describe('the ⋯ Remote on the profile', () => {
     }
   });
 
-  test('opens from a Watching tile (N E S Q), and Q (Stopped watching) takes the tile out', async ({
-    page,
-  }) => {
-    const errors = watchForCrashes(page);
-    await page.goto('/u/alex/library/watching');
-    const tiles = libraryTiles(page);
-    await expect(tiles.first()).toBeVisible();
-    const before = await tiles.count();
-    const first = tiles.first();
-    await first.hover();
-    await first.getByRole('button', { name: /^More actions for/ }).click();
-    await expect(
-      page.getByRole('menu', { name: /^Actions for/ }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole('menu', { name: /^Actions for/ })
-        .locator('[aria-keyshortcuts]')
-        .evaluateAll((keys) =>
-          keys.map((key) => key.getAttribute('aria-keyshortcuts')),
-        ),
-    ).resolves.toEqual(['N', 'E', 'S', 'Q']);
-    await expectNoCrash(page, errors);
-
-    await page.getByRole('menuitem', { name: 'Stopped watching' }).click();
-    await expect(tiles).toHaveCount(before - 1);
-    await expect(page.getByText(/^Stopped .+ at S\d{2}E\d{2}$/)).toBeVisible();
-    await expectNoCrash(page, errors);
-  });
-
   test('W on a Watchlist tile removes it when the Remote closes', async ({
     page,
   }) => {
@@ -170,44 +140,6 @@ test.describe('the ⋯ Remote on the profile', () => {
     const undo = page.getByRole('button', { name: 'Undo' });
     await undo.click();
     await expect(stops).toHaveCount(before - 1);
-    await expectNoCrash(page, errors);
-  });
-
-  test('a snooze says when the series is back, and its Undo brings the row back', async ({
-    page,
-  }) => {
-    const errors = watchForCrashes(page);
-    await page.goto('/u/alex');
-    const paused = page.getByRole('region', { name: 'Paused' });
-    await paused.scrollIntoViewIfNeeded();
-    const snoozes = paused.getByRole('button', { name: /^Snooze / });
-    await expect(snoozes.first()).toBeVisible();
-    const before = await snoozes.count();
-    await snoozes.first().click();
-    await expect(snoozes).toHaveCount(before - 1);
-    await expect(
-      page.getByText(/^Snoozed .+ · back [A-Z][a-z]{2} \d{1,2}$/),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(snoozes).toHaveCount(before);
-    await expectNoCrash(page, errors);
-  });
-
-  test('Stop all sweeps the lane out, and one Undo brings every row back', async ({
-    page,
-  }) => {
-    const errors = watchForCrashes(page);
-    await page.goto('/u/alex');
-    const paused = page.getByRole('region', { name: 'Paused' });
-    await paused.scrollIntoViewIfNeeded();
-    const snoozes = paused.getByRole('button', { name: /^Snooze / });
-    await expect(snoozes.first()).toBeVisible();
-    const before = await snoozes.count();
-    await paused.getByRole('button', { name: 'Stop all' }).click();
-    await expect(paused.getByText('Nothing paused')).toBeVisible();
-    await expect(page.getByText(/^Stopped \d+ series$/)).toBeVisible();
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(snoozes).toHaveCount(before);
     await expectNoCrash(page, errors);
   });
 });

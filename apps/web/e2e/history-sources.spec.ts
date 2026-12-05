@@ -2,11 +2,11 @@ import { signInAs } from './helpers/session';
 import { expect, type Page, test } from './helpers/test';
 
 /**
- * History by source (HS Final 3, HS States 5) on a production build. The
+ * History by source (HS Final 3) on a production build. The
  * stub's alex: Dexter and Black Doves from the Netflix sync, Wednesday a
  * mixed run (Plex, then marked here), Severance marked here
- * (`fixtures/user-profile/sources.ts`). The heavy profile: a fifth of its
- * shows per source, nothing at all in February 2025.
+ * (`fixtures/user-profile/sources.ts`). A month the source never touched:
+ * filterZero.test.ts and DiaryFilter.test.tsx.
  */
 
 const diary = (page: Page) => page.locator('[data-diary]');
@@ -53,26 +53,5 @@ test.describe('History by source on a desktop', () => {
     await expect(page).toHaveURL(/\/u\/alex\/history$/);
     await expect(diary(page).getByText('Wednesday').first()).toBeVisible();
     await expect(status(page)).toHaveCount(0);
-  });
-
-  test('a jump to a month the source never touched says so and points on', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await page.goto('/u/marathonwatcher-2026/history?month=2025-02&from=plex');
-    await expect(
-      diary(page).getByText('Nothing from Plex in February 2025'),
-    ).toBeVisible();
-    await expect(
-      diary(page).getByText('The next month with some is January 2025.'),
-    ).toBeVisible();
-    await diary(page)
-      .getByRole('link', { name: /Go to the next month with some/ })
-      .click();
-    await expect(page).toHaveURL(/month=2025-01&from=plex/);
-    await expect(
-      diary(page).locator('section[data-month]').first(),
-    ).toHaveAttribute('data-month', '2025-01');
   });
 });

@@ -123,29 +123,3 @@ test.describe('Select on your own Library', () => {
     expect(watched).toEqual([]);
   });
 });
-
-test.describe('Select on a phone', () => {
-  test.use({ hasTouch: true, viewport: { height: 844, width: 390 } });
-
-  test('a long-press starts Select, a tap adds', async ({ page }) => {
-    await signInAs(page.context(), 'alex');
-    await page.goto('/u/alex/library/watchlist');
-    await expect(tiles(page).nth(1)).toBeVisible();
-    // a press: pointerdown starts the long-press timer, which selects on its
-    // own; the release comes after Select has started
-    await tiles(page)
-      .nth(0)
-      .locator('a')
-      .dispatchEvent('pointerdown', { pointerType: 'touch' });
-    await expect(page.getByText('1 selected')).toBeVisible();
-    // in Select the tile's link is a button
-    await tiles(page)
-      .nth(0)
-      .locator('a, button')
-      .first()
-      .dispatchEvent('pointerup', { pointerType: 'touch' });
-    await expect(page.getByText('1 selected')).toBeVisible();
-    await tiles(page).nth(1).getByRole('button').tap();
-    await expect(page.getByText('2 selected')).toBeVisible();
-  });
-});

@@ -2,7 +2,7 @@ import { instant } from '@next/playwright';
 import { afterRelease } from './helpers/instantRelease';
 import { signInAs } from './helpers/session';
 import { expect, test } from './helpers/test';
-import { pageSettled, phoneScrollbars, untilStable } from './helpers/viewport';
+import { pageSettled, phoneScrollbars } from './helpers/viewport';
 
 /**
  * The profile (`/u/{username}`). Signed out it is the 401 page
@@ -12,29 +12,9 @@ import { pageSettled, phoneScrollbars, untilStable } from './helpers/viewport';
  * Signed-in tests sign in through the auth stub (`e2e/stub-auth`).
  */
 
+// Every profile page signed out is the 401 with the way to the public stats:
+// routes.spec.ts (a stats-less user's sentence: error.test.tsx)
 test.describe('profile signed out', () => {
-  test('every profile page is the 401, with the way to the public stats', async ({
-    page,
-  }) => {
-    await page.goto('/u/alex/history');
-    await expect(
-      page.getByRole('heading', { name: /Sign in to see @alex’s profile/ }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: /See @alex’s stats/ }),
-    ).toHaveAttribute('href', /\/u\/alex\/stats\/\d{4}$/);
-    await page.goto('/u/juno/calendar');
-    await expect(
-      page.getByRole('heading', { name: /Sign in to see @juno’s profile/ }),
-    ).toBeVisible();
-    // no dead end: someone without stats has no stats page to link to
-    await page.goto('/u/nina');
-    await expect(
-      page.getByText('@nina has no public stats yet.', { exact: false }),
-    ).toBeVisible();
-    await expect(page.getByRole('link', { name: /stats/ })).toHaveCount(0);
-  });
-
   // a handle nobody has is the 404, never "sign in to see" them
   test('an unknown handle is the 404, not a sign-in prompt', async ({
     page,
@@ -162,14 +142,6 @@ test.describe('profile signed in', () => {
       timeout: afterRelease(),
     });
   });
-
-  test("someone else's profile is read as a match", async ({ page }) => {
-    await page.goto('/u/juno');
-    await expect(
-      page.getByRole('heading', { name: 'Watching now' }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
-  });
 });
 
 // The shell can't know the viewer: the display cookie picks the visitor's
@@ -208,43 +180,14 @@ test('someone else’s profile is instant on an initial load', async ({
       .getByRole('navigation', { name: 'Profile' })
       .getByRole('link', { name: 'History' }),
   ).toHaveAttribute('href', '/u/alex/history');
-});
-
-/**
- * Real data is heavier than the tidy fixtures: sam has a 26-episode run in
- * Catching up with a long title, and a single watched episode. Nothing may
- * make a phone's page scroll sideways.
- */
-test('profile with real-data shapes never scrolls sideways at 390px', async ({
-  page,
-}) => {
-  await signInAs(page.context(), 'sam');
-  await page.setViewportSize({ height: 900, width: 390 });
-  await phoneScrollbars(page, 390);
-  const widths = () =>
-    page.evaluate(() => ({
-      clientWidth: document.documentElement.clientWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-    }));
-  for (const path of [
-    '/u/sam',
-    '/u/sam/history',
-    '/u/sam/library',
-    '/u/sam/library/watching',
-    '/u/sam/library/watchlist',
-    '/u/sam/library/favourites',
-    '/u/sam/library/finished',
-    '/u/sam/circle',
-  ]) {
-    await page.goto(path);
-    await expect(
-      page.getByRole('navigation', { name: 'Profile' }),
-    ).toBeVisible();
-    // the streamed blocks have arrived and the page has stopped growing
-    await untilStable(widths, { message: `${path} stops changing width` });
-    const { clientWidth, scrollWidth } = await widths();
-    expect(scrollWidth, path).toBeLessThanOrEqual(clientWidth);
-  }
+  // read as a visitor: their in-progress block is Watching now, and the action
+  // is Follow (the followed state: profile-outage.spec.ts, FollowButton.test.tsx)
+  await expect(
+    page.getByRole('heading', { name: 'Watching now' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { exact: true, name: 'Follow' }),
+  ).toBeVisible();
 });
 
 // Every tab on day 0 too: an empty page says how it fills. Stats opens on

@@ -1,13 +1,13 @@
 # CLAUDE.md
 
-tvseri.es is a TV series tracker: what you've watched, where you are in a show, and when the shows you follow continue. Discovery lives on Home and Discover. It's a pnpm + Turborepo monorepo in strict TypeScript, deployed with SST v4 on AWS (the web app runs on Vercel).
+tvseri.es is a TV series tracker: what you've watched, where you are in a series, and when the series you follow continue. Discovery lives on Home and Discover. It's a pnpm + Turborepo monorepo in strict TypeScript, deployed with SST v4 on AWS (the web app runs on Vercel).
 
 ## Ownership
 
 - Work as the owner, not as a guest. In the code that your task touches, merge duplicate code, fix the bugs you find, and change the structure when it's in the way. Don't add a new function beside an old one that does the same job.
 - You maintain this code for the long term. Keep it secure, performant and accessible to WCAG 2.2 level AA.
 - The user still sets the task and makes the product decisions. Make the engineering choices yourself, and say what you chose.
-- Ownership doesn't lift any other rule. The repo's own `CLAUDE.md` still applies. A destructive, hard-to-reverse or outward-facing action still needs the user's confirmation.
+- Ownership doesn't lift any other rule: a destructive, hard-to-reverse or outward-facing action still needs the user's confirmation.
 - A problem in code that the task doesn't touch gets reported, not fixed. Don't fix it until the user asks.
 
 ## Layout
@@ -33,6 +33,12 @@ tools/
 ```
 
 Packages ship raw TypeScript. Apps bundle them directly, so there's no build step.
+
+## Where rules live
+
+The web is one client of the API; native apps will be others. A rule every client needs (a series' state, which shelf it sits on, the words that describe it) lives in `apps/api`, in `packages/*`, or in a server-safe module in `apps/web/src/lib`, never only inside a component. Modules listed in `apps/web/src/lib/serverSafe.test.ts` must import without React, Next or `'use client'`; add new ones there. Series data comes from TMDB: cache it, don't copy it into stores of our own.
+
+Design rules (words, type, colour, layout, motion) are in `DESIGN.md`.
 
 ## Commands
 
@@ -79,9 +85,12 @@ Biome, not ESLint/Prettier: single quotes, semicolons, trailing commas, `(x) => 
 - Fetch data in Server Components. Avoid `cookies()`/`headers()` where they'd make a route dynamic for no reason.
 - Watch the size of props serialised from RSC to client components.
 - Request interception lives in `src/proxy.ts` (Next 16), not `middleware.ts`.
-- **Auth**: use `auth()` from `src/auth`. It resolves the OpenAuth session per context (`RSC`, `RouteHandler`, `Proxy`). Only the proxy refreshes tokens (one refresh per refresh token per instance, `src/auth/refresh.ts`); RSC and route handlers are read-only and read the cookie it forwards. OpenAuth rotates refresh tokens and RSC can't write the new cookie, so refreshing there would log the user out. Route handlers read it with `readRouteSession(req)`, and `auth()` and `getViewer()` share one token check (`verifySubject`, `src/auth/requestSession.ts`). A route handler that reads the session must be in the proxy's matcher (`src/proxyMatcher.test.ts` checks). A session ends only when its cookie can't be decrypted, the auth server refuses the refresh token (`invalid_grant`), or `/me` says the account is gone (`AccountGone`); any other failure keeps it for the next request. The `__tvseries_user` display cookie is cosmetic: read it only through `readDisplayUsername` (`src/auth/displayUsername.ts`); the proxy only renews or deletes it. The browser uses it for display and pre-paint hints; the server only as a hint to start a profile owner's reads early (`(profile)/_data/ownerHint.ts`). Never trust it for who the viewer is. Sign-in links use `loginHref` (`src/auth/loginHref.ts`). Sign-in is `apps/auth`: Google OIDC or an email code.
-- Client state: Zustand. Animation: Motion. Styling: **Tailwind v4**, CSS-first: the tokens live in `src/app/globals.css` (`@theme`) and Tailwind's default palette, type scale and radii are cleared. Use the type tokens (`text-title-2`, `text-meta`…), the colour steps (`text-white/80`, `/60`, `/40`, `text-cyan`, `text-pink`) and `rounded-{px}`; merge classes with `cn()` from `@/lib/cn`.
-- UI primitives live in `src/components/ui` (no primitives library: native `<dialog>`, the Popover API and Motion). `/dev/style-guide` shows them in `next dev`.
+- **Auth**: sign-in is `apps/auth` (Google OIDC or an email code); sign-in links use `loginHref` (`src/auth/loginHref.ts`). Use `auth()` from `src/auth`, which resolves the OpenAuth session per context (`RSC`, `RouteHandler`, `Proxy`).
+  - Only the proxy refreshes tokens (one refresh per refresh token per instance, `src/auth/refresh.ts`). OpenAuth rotates refresh tokens and RSC can't write the new cookie, so a refresh in RSC would sign the user out. RSC and route handlers only read the cookie the proxy forwards.
+  - Route handlers read the session with `readRouteSession(req)` and must be in the proxy's matcher (`src/proxyMatcher.test.ts` checks). `auth()` and `getViewer()` share one token check (`verifySubject`, `src/auth/requestSession.ts`).
+  - A session ends only when its cookie can't be decrypted, the auth server refuses the refresh token (`invalid_grant`), or `/me` says the account is gone (`AccountGone`). Any other failure keeps it for the next request.
+  - The `__tvseries_user` display cookie is cosmetic. Read it only through `readDisplayUsername` (`src/auth/displayUsername.ts`); the proxy only renews or deletes it. It's for display, pre-paint hints and starting a profile owner's reads early (`(profile)/_data/ownerHint.ts`), never for who the viewer is.
+- Client state: Zustand. Animation: Motion. Styling: **Tailwind v4**, CSS-first, with the tokens in `src/app/globals.css` (`@theme`); merge classes with `cn()` from `@/lib/cn`. Tokens, components and motion: `DESIGN.md`.
 - Use `next/font`/`next/script`. For above-the-fold `next/image`, use `loading="eager"`; use `priority` sparingly.
 
 ## apps/api
@@ -90,7 +99,15 @@ Hono on Lambda behind an SST Router (CloudFront), deployed as two functions with
 
 Upstreams: TMDB (series data, watch providers via JustWatch), OMDb (IMDb ratings), MDBList (our curated lists only), Wikidata (a person's family and awards). Each has a circuit breaker and a per-instance budget or daily allowance (`src/lib/upstream`); answers are cached and served stale while they refresh.
 
-`src/lambdas/` holds the non-HTTP handlers: DynamoDB stream subscribers (`watched`: lists and per-show summaries; `follow`), the Plex scrobble, the streaming-service history sync (`connectionSync`: one resumable loop for every connected service, each read through its reader in `src/lib/connections/readers.ts`; the first sync is the viewer's own Sync now, from the day they choose ("How far back"), and after it `connectionSyncNightly` queues one a night, reading on from the last; the only function that may decrypt stored sessions), metrics, account-deletion and import-undo queues, dominant-color extraction, and daily crons (watched-status validation and summary repair, metrics aggregation, the nightly connection sync).
+`src/lambdas/` holds the non-HTTP handlers:
+
+- DynamoDB stream subscribers: `watched` (lists and per-series summaries) and `follow`.
+- The Plex scrobble.
+- The streaming-service history sync, `connectionSync`: one resumable loop for every connected service, each read through its reader in `src/lib/connections/readers.ts`. The first sync is the member's own Sync now, from the day they choose ("How far back"); after it, `connectionSyncNightly` queues one a night that reads on from the last. It's the only function that may decrypt stored sessions.
+- Queues for metrics, account deletion and import undo; dominant-colour extraction.
+- Daily crons: watched-status validation and summary repair, metrics aggregation, the nightly connection sync.
+
+Each series in a member's Library sits on one shelf: Watching, Up to date, Watchlist, Snoozed, Stopped or Finished (`LIBRARY_SHELVES` in `packages/schemas/src/library-page.ts`, beside Favourites and All series). `src/lib/listSync` decides the shelf; the `watched` stream and the daily watched-status job run it.
 
 Every watched write stores where it came from (`source`, `WatchSource` in `packages/schemas/src/watch-source.ts`); older items get theirs from `watchSourceOf`, and History's `?from=` filter, the per-source counters and the members' views (`routes/user/watchedView.ts`, never `importId`) all follow it. A sync skips a match the viewer marked "Not this show" (`lib/db/connections/notThisShow.ts`).
 
@@ -100,6 +117,8 @@ Every watched write stores where it came from (`source`, `WatchSource` in `packa
 - Global transforms in `sst.config.ts`: every Lambda is arm64/Node 24 with the AWS SDK bundled; every CloudFront distribution gets geo-blocking (`infra/blockedCountries.ts`), Origin Shield (except the dashboard's: internal and low-traffic, where it only adds cost) and HTTP/3.
 - **SST links**: a Lambda can only use `Resource.X` if X is in its `link` array. If you forget the link, it fails at runtime with "Resource not found".
 - The CloudFront budget kill switch (`infra/distributionDisabler.ts`) is deployed in production only.
+- The web's firewall (Vercel WAF) is set in the Vercel dashboard, not in `infra/`: the repo is public, and the rules describe how scrapers are caught. Firewall changes need the user's approval.
+- The budget is small and fixed. On Vercel, every request counts towards the CDN tier, link prefetches included, so weigh new routes and prefetching against it.
 
 ## CI/CD
 
@@ -143,6 +162,12 @@ Load these when the task touches their area (installed in `.claude/skills`, pinn
 - **amazon-dynamodb**, **aws-sdk-js-v3-usage**, **aws-serverless**: tables, SDK calls, Lambdas and queues.
 - **turborepo**: pipeline and workspace config.
 - **chrome-extensions**: the tvseri.es browser extension (Manifest V3, Chrome Web Store).
-- **Emil Kowalski's design-engineering skills** (emilkowalski/skills): **apple-design**, **gestures** and **choreograph** for motion and interaction design (web and the iOS app's designs); **animate**, **review-animations**, **improve-animations**, **animation-performance**, **find-animation-opportunities** and **remove-animations** for motion on the web; **mobile-native**, **break-ui** and **fix-layout-shift** for the web on phones, worst-case data and layout shift; **write-swift** when writing Swift. **apple-hig** (dickwu/apple-design-skill, vendored under that name): Apple HIG reviews of the iOS app's designs, including iPhone Duo layouts. Their web code examples are CSS/Motion: keep our tokens and `components/motion` pieces, never a parallel set.
+- Emil Kowalski's design-engineering skills (emilkowalski/skills):
+  - **apple-design**, **gestures**, **choreograph**: motion and interaction design, on the web and in the iOS app's designs.
+  - **animate**, **review-animations**, **improve-animations**, **animation-performance**, **find-animation-opportunities**, **remove-animations**: motion on the web.
+  - **mobile-native**, **break-ui**, **fix-layout-shift**: the web on phones, worst-case data, layout shift.
+  - **write-swift**: writing Swift.
+- **apple-hig** (dickwu/apple-design-skill): Apple HIG reviews of the iOS app's designs, iPhone Duo layouts included.
+- Where a skill's examples use plain CSS or Motion, keep our tokens and `components/motion` pieces; never build a parallel set.
 
 User-invoked only: `/improve-codebase-architecture`, `/grill-with-docs`.

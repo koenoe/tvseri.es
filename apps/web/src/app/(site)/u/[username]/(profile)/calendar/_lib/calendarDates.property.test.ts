@@ -1,14 +1,8 @@
-import { addDaysUtc, monthIndexOf } from '@tvseri.es/utils';
+import { addDaysUtc, addMonths, monthIndexOf } from '@tvseri.es/utils';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import {
-  addMonths,
-  monthCells,
-  monthOf,
-  parseDay,
-  shiftMonth,
-} from './calendarDates';
+import { monthCells, monthOf, parseDay, shiftMonth } from './calendarDates';
 
 fc.configureGlobal({ numRuns: 500, seed: 20261130 });
 

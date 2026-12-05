@@ -51,18 +51,18 @@ const toDynamoItem = (record: MetricRecord) => {
 };
 
 /**
- * A raw row's identity: its type and sort key. The shard in its pk is random,
- * so the same metric read twice (SQS delivers at least once) would land on a
- * different pk; deduplicating on this instead keeps one row per metric.
+ * Not the pk: its shard is random, so the same metric read twice (SQS delivers
+ * at least once) would land on a different pk. Type and sort key keep one row
+ * per metric.
  */
 const rowKey = (type: string | undefined, sk: string | undefined) =>
   `${type}#${sk}`;
 
 /**
- * Writes batched metrics from SQS to DynamoDB. Returns partial batch failures to avoid reprocessing successful messages
- * (pk uses a random shard, so a re-processed message becomes a duplicate row).
- * DynamoDB UnprocessedItems are retried with backoff by writeBatch; only
- * messages whose items remain unprocessed are reported as failures.
+ * Partial batch failures, so successful messages aren't reprocessed: the random
+ * pk shard would turn one into a duplicate row. writeBatch retries
+ * UnprocessedItems with backoff; only messages whose items stay unprocessed
+ * fail.
  */
 export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
   const batchItemFailures: SQSBatchItemFailure[] = [];

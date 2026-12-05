@@ -17,15 +17,13 @@ const nightlyDelay = () => Math.floor(Math.random() * SPREAD_SECONDS);
 const AT_ONCE = 10;
 
 /**
- * Queues a run for every linked connection. A signed-out session is skipped
- * (only linking again fixes it), and so is one whose first sync the viewer
- * hasn't started: they choose when, and how far back. A manual-sync
- * service is never queued: its token lasts hours, and only the member's
- * Sync now hands over another. A handed-over token that has run out is
- * deleted on the way (`expired`): one a Connect left with no sync after it,
- * or a run that stalled. A run already queued is busy, not an error. A
- * failed scan throws so EventBridge retries the night; the claims make a
- * second queue harmless.
+ * A signed-out session is skipped (only linking again fixes it), and so is a
+ * first sync the viewer hasn't started (they choose when, and how far back). A
+ * manual-sync service is never queued: its token lasts hours and only the
+ * member's Sync now hands over another; one that has run out is deleted on the
+ * way (`expired`): a Connect with no sync after it, or a stalled run. A run
+ * already queued is busy, not an error. A failed scan throws so EventBridge
+ * retries the night; the claims make a second queue harmless.
  */
 export const handler = async () => {
   const counts = {

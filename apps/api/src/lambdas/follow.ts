@@ -34,7 +34,6 @@ const updateUserCount = async (
       pk: { S: userKey(userId) },
     },
     TableName: Resource.Users.name,
-    // One atomic SET: the field plus the delta, counting from 0 when it doesn't exist yet
     UpdateExpression: 'SET #field = if_not_exists(#field, :zero) + :delta',
   });
 
@@ -48,12 +47,9 @@ const updateUserCount = async (
 };
 
 /**
- * Keeps the follower/following counts on User records: a follow's INSERT
- * increments both sides, its REMOVE decrements them.
- *
- * A failing batch throws; the event source mapping bisects it and retries,
- * then sends it to the DLQ. Deltas that were already applied before the
- * failure are applied again on retry (rare, accepted for the batching).
+ * A failing batch throws; the event source mapping bisects it and retries, then
+ * sends it to the DLQ. Deltas applied before the failure are applied again on
+ * retry (rare, accepted for the batching).
  */
 export const handler = async (event: DynamoDBStreamEvent) => {
   // One counter update per user per batch, however many follows changed

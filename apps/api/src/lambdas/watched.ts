@@ -21,9 +21,9 @@ type SeriesGroup = Readonly<{
 }>;
 
 /**
- * One user+series of the batch: one consistent read of the show's watched
- * items places it in the lists and rewrites its summary (whole, so a retried
- * or replayed batch writes the same again): `resyncShow`, unconditional.
+ * One consistent read of the show's watched items places it in the lists and
+ * rewrites its summary, whole and unconditional, so a retried or replayed batch
+ * writes the same again.
  */
 const syncSeries = ({ seriesId, userId }: SeriesGroup) =>
   resyncShow({ seriesId, userId });
@@ -84,7 +84,6 @@ const markUsersActive = async (userIds: ReadonlySet<string>) => {
  */
 export const handler = async (event: DynamoDBStreamEvent) => {
   const groups = new Map<string, SeriesGroup>();
-  // Users whose years list (the all-time segment) is cleared
   const allTimeToInvalidate = new Set<string>();
   const runtimeChanges = new Map<string, number>();
   const countChanges = new Map<string, number>();
@@ -160,7 +159,6 @@ export const handler = async (event: DynamoDBStreamEvent) => {
       activeUserIds.add(watchedItem.userId);
     }
 
-    // One sync per user+series; it reads the show's current state
     groups.set(`${watchedItem.userId}#${watchedItem.seriesId}`, {
       seriesId: watchedItem.seriesId,
       userId: watchedItem.userId,
@@ -174,9 +172,8 @@ export const handler = async (event: DynamoDBStreamEvent) => {
   const ofLive = <V>(byUser: ReadonlyMap<string, V>) =>
     new Map([...byUser].filter(([userId]) => isLive(userId)));
 
-  // The idempotent steps; any failure fails the batch, which is retried as a
-  // whole (safe, they write final state only): the lists, then the years
-  // list's cache. The year sections keep their day (the stats profile).
+  // Idempotent: any failure fails the batch, which is retried as a whole (safe,
+  // they write final state only).
   await Promise.all([
     ...[...groups.values()]
       .filter(({ userId }) => isLive(userId))

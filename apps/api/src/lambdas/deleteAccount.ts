@@ -8,10 +8,9 @@ import {
 import { resumableStepHandler } from '@/lib/sqs';
 
 /**
- * Delete account, one step per message (batch size 1). A step that
- * doesn't fit one run continues in a new message; the next step is queued
- * with a delay. Failures are reported per message, retried, then
- * dead-lettered (alarmed).
+ * One step per message (batch size 1). A step that doesn't fit one run
+ * continues in a new message; the next step is queued with a delay. Failures
+ * retry per message, then dead-letter (alarmed).
  */
 export const handler = resumableStepHandler({
   label: 'DELETE ACCOUNT',

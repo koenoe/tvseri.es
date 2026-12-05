@@ -111,9 +111,8 @@ const processScrobble = async (record: SQSRecord) => {
     }
   }
 
-  // Else a title search (it needs the title and both numbers). As in the
-  // imports, a doubtful match is never written: only the one show with
-  // exactly that title
+  // As in the imports, a doubtful match is never written: only the one show
+  // with exactly that title.
   const { episodeNumber, seasonNumber, seriesTitle } = metadata;
   const canSearch =
     !!seriesTitle && seasonNumber !== undefined && episodeNumber !== undefined;

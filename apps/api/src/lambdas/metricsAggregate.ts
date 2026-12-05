@@ -9,9 +9,9 @@ const aggregations: Readonly<
 };
 
 /**
- * The daily metrics aggregation Lambda. Each schedule in infra/metrics.ts
- * passes the aggregation to run: `{ "aggregation": "api" }` or
- * `{ "aggregation": "web-vitals" }` (plus an optional `date` for manual runs).
+ * Each schedule in infra/metrics.ts passes the aggregation to run:
+ * `{ "aggregation": "api" }` or `{ "aggregation": "web-vitals" }` (plus an
+ * optional `date` for manual runs).
  */
 export const handler = async (event: unknown): Promise<void> => {
   const name: unknown =

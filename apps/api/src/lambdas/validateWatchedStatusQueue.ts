@@ -11,11 +11,10 @@ const FULL_CHECK_WEEKDAY = 1;
 const USER_RESERVE_MS = 20_000;
 
 /**
- * The nightly list check for each queued user (`validateUserLists`). Each
- * message is handled on its own, so one failing user is retried (and
- * eventually sent to the DLQ) without re-running the others. One change
- * budget per invocation caps how much the run may move. Sequential on
- * purpose: each user already fans out over their series.
+ * Per message, so one failing user is retried (then sent to the DLQ) without
+ * re-running the others. One change budget per invocation caps how much the run
+ * may move. Sequential on purpose: each user already fans out over their
+ * series.
  */
 export const handler = (
   event: SQSEvent,

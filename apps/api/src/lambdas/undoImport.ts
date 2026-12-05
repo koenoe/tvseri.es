@@ -4,9 +4,9 @@ import { type UndoImportMessage, undoImport } from '@/lib/imports/undo';
 import { resumableStepHandler } from '@/lib/sqs';
 
 /**
- * Undo import. One message per undo (batch size 1). A big import that
- * doesn't fit one run continues in a new message; a failure is reported per
- * message (partial batch response), retried, then dead-lettered (alarmed).
+ * One message per undo (batch size 1). A big import that doesn't fit one run
+ * continues in a new message; a failure retries per message (partial batch
+ * response), then dead-letters (alarmed).
  */
 export const handler = resumableStepHandler({
   label: 'UNDO IMPORT',

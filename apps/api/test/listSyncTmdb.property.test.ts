@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe('Waiting for (lists-1)', () => {
-  it('adds a Finished show resuming soon only while it is still Finished as read', async () => {
+  it('moves a running Finished show to Up to date and adds it to Resuming soon only while it is still there as read', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom(Date.UTC(2026, 9, 30), Date.UTC(2026, 10, 9)),
@@ -68,7 +68,7 @@ describe('Waiting for (lists-1)', () => {
               status: 'Returning Series',
             },
           ]);
-          // An unmark's stream sync takes the show out of Finished between
+          // An unmark's stream sync takes the show out of its list between
           // the job's read and its write
           const send = db.send.bind(db);
           const spy = vi
@@ -79,10 +79,12 @@ describe('Waiting for (lists-1)', () => {
                 command.constructor.name === 'TransactWriteItemsCommand' &&
                 JSON.stringify(command.input).includes('RESUMING_SOON')
               ) {
-                db.table('Lists').delete({
-                  pk: `USER#${USER_ID}`,
-                  sk: `LIST#WATCHED#ITEM#${RESUMING}`,
-                });
+                for (const list of ['WATCHED', 'UP_TO_DATE']) {
+                  db.table('Lists').delete({
+                    pk: `USER#${USER_ID}`,
+                    sk: `LIST#${list}#ITEM#${RESUMING}`,
+                  });
+                }
                 db.table('Watched').delete({
                   pk: `USER#${USER_ID}`,
                   sk: `SERIES#${RESUMING}#S001#E005`,
@@ -91,11 +93,15 @@ describe('Waiting for (lists-1)', () => {
               return send(command);
             });
           try {
-            await validateUserLists({
-              budget: { refund: () => undefined, take: () => true },
-              isFullCheck,
-              userId: USER_ID,
-            });
+            // The first night moves it to Up to date, the next adds it to
+            // Resuming soon
+            for (const _night of [1, 2]) {
+              await validateUserLists({
+                budget: { refund: () => undefined, take: () => true },
+                isFullCheck,
+                userId: USER_ID,
+              });
+            }
           } finally {
             spy.mockRestore();
             vi.useRealTimers();
@@ -105,9 +111,10 @@ describe('Waiting for (lists-1)', () => {
             `LIST#RESUMING_SOON#ITEM#${RESUMING}`,
           );
           expect(resumingSoon).toBe(!unmarkMeanwhile);
-          // Waiting for stays inside Finished
+          // The renewal moved it out of Finished; Waiting for stays beside it
           if (resumingSoon) {
-            expect(sks).toContain(`LIST#WATCHED#ITEM#${RESUMING}`);
+            expect(sks).toContain(`LIST#UP_TO_DATE#ITEM#${RESUMING}`);
+            expect(sks).not.toContain(`LIST#WATCHED#ITEM#${RESUMING}`);
           }
         },
       ),

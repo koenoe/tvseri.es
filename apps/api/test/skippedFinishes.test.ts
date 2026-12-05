@@ -56,6 +56,7 @@ const item = (sk: string) =>
   listItems(USER_ID).find((candidate) => candidate.sk === sk);
 const finished = (show: number) => item(`LIST#WATCHED#ITEM#${show}`);
 const inProgress = (show: number) => item(`LIST#IN_PROGRESS#ITEM#${show}`);
+const upToDate = (show: number) => item(`LIST#UP_TO_DATE#ITEM#${show}`);
 const lists = () =>
   listItems(USER_ID)
     .map((entry) => String(entry.sk))
@@ -396,7 +397,7 @@ const MONDAY = Date.UTC(2026, 10, 9, 3);
 const TUESDAY = Date.UTC(2026, 10, 10, 3);
 
 describe('the nightly job agrees with skips', () => {
-  it('leaves a show finished through skips alone, night after night', async () => {
+  it('moves a running show finished through skips to Up to date once, then leaves it alone', async () => {
     vi.useFakeTimers({ now: MONDAY, toFake: ['Date'] });
     seedUser();
     const show = newShow(5, { episodes: 8, status: 'Returning Series' });
@@ -415,7 +416,8 @@ describe('the nightly job agrees with skips', () => {
     vi.setSystemTime(TUESDAY);
     await runNightly();
 
-    expect(finished(show)).toMatchObject({ createdAt: finishedAt });
+    expect(upToDate(show)).toMatchObject({ createdAt: finishedAt });
+    expect(finished(show)).toBeUndefined();
     expect(inProgress(show)).toBeUndefined();
     // Its skips come from batch reads, never a read per show
     const prefsReads = db.calls

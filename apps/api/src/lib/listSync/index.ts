@@ -545,20 +545,11 @@ type CaughtUpList = Extract<PlacedList, 'UP_TO_DATE' | 'WATCHED'>;
 type CaughtUpRead = Readonly<{ listId: CaughtUpList; read: ReadEntry }>;
 
 /**
- * Switches on the nightly Finished -> Up to date move for a running series
- * (a renewal, or a show stored in Finished before Up to date existed). Off
- * until the one-off migration has moved every member's running shows: until
- * then this would move them 10 a night under the cap. With it off, such a
- * show stays in Finished until a new episode moves it to In progress.
+ * A show already where it belongs: its plan's list. A running series in
+ * Finished doesn't (a renewal, or a show stored there before Up to date
+ * existed): it moves to Up to date, its place kept.
  */
-const RENEWAL_TO_UP_TO_DATE = false;
-
-/**
- * A show already where it belongs: its plan's list, or, with the renewal
- * move off, Finished for a caught-up running series
- */
-const staysIn = (from: PlacedList, to: PlacedList | null, renewal: boolean) =>
-  to === from || (!renewal && from === 'WATCHED' && to === 'UP_TO_DATE');
+const staysIn = (from: PlacedList, to: PlacedList | null) => to === from;
 
 /**
  * Adds a caught-up show to RESUMING_SOON when new episodes air within two
@@ -655,9 +646,9 @@ const caughtUpShows = async (
 /**
  * The caught-up shows, against what aired since and whether the series is
  * over: still caught up (maybe resuming soon), a new episode aired (to In
- * progress, surfaced now), or Up to date and over (to Finished, its place
- * kept). With the renewal move on, a running series in Finished moves to Up
- * to date, its place kept. Unless it's the weekly full check, a show with
+ * progress, surfaced now), Up to date and over (to Finished, its place
+ * kept), or in Finished with the series still running (to Up to date, its
+ * place kept: a renewal). Unless it's the weekly full check, a show with
  * nothing aired since its last dated regular watch is not counted. TMDB
  * listing nothing aired leaves the show as it is. Returns the shows it
  * moved.
@@ -667,12 +658,10 @@ const checkCaughtUpShows = async (
   {
     budget,
     isFullCheck,
-    renewal,
     watchedBySeries,
   }: Readonly<{
     budget: ChangeBudget;
     isFullCheck: boolean;
-    renewal: boolean;
     watchedBySeries: WatchedBySeries;
   }>,
 ): Promise<ReadonlySet<number>> => {
@@ -719,7 +708,7 @@ const checkCaughtUpShows = async (
         });
         if (
           !isFullCheck &&
-          staysIn(listId, stillCaughtUp, renewal) &&
+          staysIn(listId, stillCaughtUp) &&
           hasNothingAiredSince(
             tvSeries,
             lastWatchOf(watchedBySeries.get(item.id)?.items ?? [])?.watchedAt ??
@@ -740,7 +729,7 @@ const checkCaughtUpShows = async (
           return;
         }
         const to = placedListOf(plan);
-        if (staysIn(listId, to, renewal)) {
+        if (staysIn(listId, to)) {
           await syncResumingSoon(tvSeries, caughtUp);
           return;
         }
@@ -851,12 +840,10 @@ const reconcileUserLists = async (
   {
     budget,
     justMoved,
-    renewal,
     watchedBySeries,
   }: Readonly<{
     budget: ChangeBudget;
     justMoved: ReadonlySet<number>;
-    renewal: boolean;
     watchedBySeries: WatchedBySeries;
   }>,
 ) => {
@@ -934,7 +921,7 @@ const reconcileUserLists = async (
               [],
             userId,
           });
-          if (!plan || !changesLists(plan, listsOf(seriesId), renewal)) {
+          if (!plan || !changesLists(plan, listsOf(seriesId))) {
             return;
           }
           if (!budget.take(userId)) {
@@ -966,11 +953,7 @@ const reconcileUserLists = async (
  * the list is kept), and a plan that can't place it (`cannotPlace`) changes
  * nothing.
  */
-const changesLists = (
-  plan: Plan,
-  current: ReadonlyArray<PlacedList>,
-  renewal: boolean,
-) => {
+const changesLists = (plan: Plan, current: ReadonlyArray<PlacedList>) => {
   if (cannotPlace(plan)) {
     return false;
   }
@@ -979,7 +962,7 @@ const changesLists = (
   if (only === undefined) {
     return to !== null;
   }
-  return more.length > 0 || !staysIn(only, to, renewal);
+  return more.length > 0 || !staysIn(only, to);
 };
 
 /**
@@ -987,19 +970,16 @@ const changesLists = (
  * caught-up check, then the reconcile (which reads the lists as the check
  * left them), then the counter heal and the per-show summaries from that
  * same read (no extra read). Every list change counts against `budget`;
- * what it refuses is left for a later night. `renewal` overrides the
- * renewal move's switch (`RENEWAL_TO_UP_TO_DATE`).
+ * what it refuses is left for a later night.
  */
 export const validateUserLists = async (
   input: Readonly<{
     userId: string;
     isFullCheck: boolean;
     budget: ChangeBudget;
-    renewal?: boolean;
   }>,
 ) => {
   const { budget, isFullCheck, userId } = input;
-  const renewal = input.renewal ?? RENEWAL_TO_UP_TO_DATE;
   // The counters as they are before the watched read: the heal replaces
   // only values no mark changed since
   const counters = await readWatchedCounters(userId);
@@ -1008,13 +988,11 @@ export const validateUserLists = async (
   const moved = await checkCaughtUpShows(userId, {
     budget,
     isFullCheck,
-    renewal,
     watchedBySeries: bySeries,
   });
   await reconcileUserLists(userId, {
     budget,
     justMoved: moved,
-    renewal,
     watchedBySeries: bySeries,
   });
   await healWatchedCounters(userId, counters, totals);

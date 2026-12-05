@@ -81,14 +81,11 @@ const countingBudget = () => {
   return { budget, counts };
 };
 
-const nightly = (
-  options: Readonly<{ isFullCheck?: boolean; renewal?: boolean }> = {},
-) => {
+const nightly = (options: Readonly<{ isFullCheck?: boolean }> = {}) => {
   const { budget, counts } = countingBudget();
   return validateUserLists({
     budget,
     isFullCheck: options.isFullCheck ?? false,
-    renewal: options.renewal,
     userId: USER_ID,
   }).then(() => counts);
 };
@@ -201,7 +198,7 @@ describe('nightly: Up to date shows (rows 6, 7, 10)', () => {
     expect(listsOf(show)).toEqual(['UP_TO_DATE', 'RESUMING_SOON']);
   });
 
-  it('row 10, before the migration: a legacy Finished running show still goes to Resuming soon', async () => {
+  it('row 10: a Finished running show moves to Up to date and goes to Resuming soon', async () => {
     vi.useFakeTimers({ now: TUESDAY, toFake: ['Date'] });
     const show = newShow([{ airDate: '2020-01-01', episodes: 4 }], {
       next: ['2026-11-17', 2, 1],
@@ -210,8 +207,11 @@ describe('nightly: Up to date shows (rows 6, 7, 10)', () => {
     seedListItem('WATCHED', show, 12345);
 
     await nightly();
+    expect(listsOf(show)).toEqual(['UP_TO_DATE']);
 
-    expect(listsOf(show)).toEqual(['WATCHED', 'RESUMING_SOON']);
+    // Resuming soon follows the next night, as for any show that just moved
+    await nightly();
+    expect(listsOf(show)).toEqual(['UP_TO_DATE', 'RESUMING_SOON']);
   });
 });
 
@@ -228,35 +228,13 @@ describe('nightly: legacy Finished running shows (rows 8, 9)', () => {
     expect(item('IN_PROGRESS', show)).toMatchObject({ createdAt: TUESDAY });
   });
 
-  it('row 9, switched off (default): a caught-up running show stays in Finished, even on the full check and with prefs changed lately', async () => {
-    vi.useFakeTimers({ now: MONDAY, toFake: ['Date'] });
-    const show = newShow([{ airDate: '2020-01-01', episodes: 4 }]);
-    seedWatched(USER_ID, show, episodes(1, 1, 4), LAST_WATCH);
-    seedListItem('WATCHED', show, 12345);
-    db.seed('Lists', [
-      {
-        pk: `USER#${USER_ID}`,
-        seriesId: show,
-        sk: `PREF#SERIES#${show}`,
-        skipped: [],
-        updatedAt: MONDAY - 60_000,
-      },
-    ]);
-    const before = listItems(USER_ID);
-
-    const counts = await nightly({ isFullCheck: true });
-
-    expect(listItems(USER_ID)).toEqual(before);
-    expect(counts.takes).toBe(0);
-  });
-
-  it('row 9, switched on: a renewed series moves from Finished to Up to date, its place kept', async () => {
+  it('row 9: a renewed series moves from Finished to Up to date, its place kept', async () => {
     vi.useFakeTimers({ now: TUESDAY, toFake: ['Date'] });
     const show = newShow([{ airDate: '2020-01-01', episodes: 4 }]);
     seedWatched(USER_ID, show, episodes(1, 1, 4), LAST_WATCH);
     seedListItem('WATCHED', show, 12345);
 
-    await nightly({ renewal: true });
+    await nightly();
 
     expect(listsOf(show)).toEqual(['UP_TO_DATE']);
     expect(item('UP_TO_DATE', show)).toMatchObject({ createdAt: 12345 });

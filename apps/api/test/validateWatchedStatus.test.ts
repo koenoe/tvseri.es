@@ -81,14 +81,29 @@ describe('nightly validation: finished shows', () => {
   it('leaves a still finished show as it is (no rewrite)', async () => {
     vi.useFakeTimers({ now: MONDAY, toFake: ['Date'] });
     seedUser();
+    const show = newShow([{ airDate: '2020-01-01', episodes: 4 }], {
+      status: 'Ended',
+    });
+    seedWatched(USER_ID, show, episodes(1, 1, 4), LAST_WATCH);
+    seedListItem('WATCHED', show, 12345, 'Ended');
+
+    await run();
+
+    expect(finished(show)).toMatchObject({ createdAt: 12345 });
+    expect(inProgress(show)).toBeUndefined();
+  });
+
+  it('moves a finished show that is still running to Up to date, its place kept', async () => {
+    vi.useFakeTimers({ now: MONDAY, toFake: ['Date'] });
+    seedUser();
     const show = newShow([{ airDate: '2020-01-01', episodes: 4 }]);
     seedWatched(USER_ID, show, episodes(1, 1, 4), LAST_WATCH);
     seedListItem('WATCHED', show, 12345);
 
     await run();
 
-    expect(finished(show)).toMatchObject({ createdAt: 12345 });
-    expect(inProgress(show)).toBeUndefined();
+    expect(upToDate(show)).toMatchObject({ createdAt: 12345 });
+    expect(finished(show)).toBeUndefined();
   });
 
   it('leaves a finished show alone when TMDB lists nothing aired', async () => {
@@ -239,9 +254,11 @@ describe('nightly validation: which finished shows it checks', () => {
   it('still skips counting a show nothing aired for since its last regular watch', async () => {
     vi.useFakeTimers({ now: TUESDAY, toFake: ['Date'] });
     seedUser();
-    const show = newShow([{ airDate: '2026-10-01', aired: 5, episodes: 8 }]);
+    const show = newShow([{ airDate: '2026-10-01', aired: 5, episodes: 8 }], {
+      status: 'Ended',
+    });
     seedWatched(USER_ID, show, episodes(1, 1, 5), '2026-11-08T20:00:00Z');
-    seedListItem('WATCHED', show, 12345);
+    seedListItem('WATCHED', show, 12345, 'Ended');
     const from = db.calls.length;
 
     await run();

@@ -37,17 +37,17 @@ Each writer covers a real gap: the request can time out, the stream can lag or d
 `index.ts` is the entry callers import. The rule and the nightly decisions are pure (no reads or writes, tested without the DynamoDB double); the rest reads and writes around them.
 
 ```
-state.ts             decideListState: the list state from watched, skipped and aired (pure)
-writes.ts            listWrites, placedListOf, listPlaceOf: a plan to list writes (pure)
-plan.ts              planOf, cannotPlace, fromFacts: a show's plan from what was read (pure)
-io.ts                planSeriesLists and the reads behind it: the show (TMDB, else stored facts), its watched items, its skips
-apply.ts             the two executors: applyPlan (stream, unconditional), applyPlanIfUnchanged (request and nightly, conditional)
-resync.ts            resyncShow: the stream's and the mark request's sync (summary + lists)
-inRequest.ts         syncListsForMark, syncListsForSkips: bounded at MARK_SYNC_MS
-budget.ts            createChangeBudget: the nightly cap
-nightly/index.ts     validateUserLists: caught-up check, reconcile, counter heal, summaries
-nightly/rules.ts     the nightly decisions (pure): which shows, counted or not, Resuming soon, reconcile candidates
-nightly/caughtUp.ts  the caught-up check: renewals, new episodes, over
+state.ts                 decideListState: the list state from watched, skipped and aired (pure)
+writes.ts                listWrites, placedListOf, listPlaceOf: a plan to list writes (pure)
+plan.ts                  planOf, cannotPlace, fromFacts: a show's plan from what was read (pure)
+io.ts                    planSeriesLists and the reads behind it: the show (TMDB, else stored facts), its watched items, its skips
+apply.ts                 the two executors: applyPlan (stream, unconditional), applyPlanIfUnchanged (request and nightly, conditional)
+resync.ts                resyncShow: the stream's and the mark request's sync (summary + lists)
+inRequest.ts             syncListsForMark, syncListsForSkips: bounded at MARK_SYNC_MS
+budget.ts                createChangeBudget: the nightly cap
+nightly/index.ts         validateUserLists: caught-up check, reconcile, counter heal, summaries
+nightly/rules.ts         the nightly decisions (pure): which shows, counted or not, Resuming soon, reconcile candidates
+nightly/caughtUp.ts      the caught-up check: renewals, new episodes, over
 nightly/resumingSoon.ts  Resuming soon
-nightly/reconcile.ts the reconcile: what the stream missed
+nightly/reconcile.ts     the reconcile: what the stream missed
 ```

@@ -1,8 +1,3 @@
-export { createChangeBudget } from './budget';
-export { MARK_SYNC_MS, syncListsForMark, syncListsForSkips } from './inRequest';
-export { validateUserLists } from './nightly';
-export { resyncShow } from './resync';
-
 /**
  * List placement: which of WATCHED (Finished), UP_TO_DATE, IN_PROGRESS,
  * RESUMING_SOON and the watchlist a show is in for a user, derived from their
@@ -13,3 +8,8 @@ export { resyncShow } from './resync';
  * or unskip (`syncListsForSkips`) and by the nightly job
  * (`validateUserLists`), which heals what they missed.
  */
+
+export { createChangeBudget } from './budget';
+export { MARK_SYNC_MS, syncListsForMark, syncListsForSkips } from './inRequest';
+export { validateUserLists } from './nightly';
+export { resyncShow } from './resync';

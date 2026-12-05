@@ -3,9 +3,12 @@ import 'server-only';
 import type { LibraryShelf } from '@tvseri.es/schemas';
 import { notFound } from 'next/navigation';
 
-import { ApiError } from '@/lib/api/client';
 import { isUnavailable } from '@/lib/cache/unavailable';
-import { type LibraryRead, loadShelfPage } from '@/lib/profile/shelfPage';
+import {
+  isShelfNotFound,
+  type LibraryRead,
+  loadShelfPage,
+} from '@/lib/profile/shelfPage';
 import {
   defaultShelf,
   parseShelfQuery,
@@ -59,10 +62,7 @@ async function firstPage(read: LibraryRead, query: ShelfQuery) {
   try {
     return await loadShelfPage(read, query);
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      (error.status === 403 || error.status === 404)
-    ) {
+    if (isShelfNotFound(error)) {
       notFound();
     }
     throw error;

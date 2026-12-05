@@ -2,7 +2,7 @@ import 'server-only';
 
 import { LIBRARY_PAGE_SIZE, type LibraryPage } from '@tvseri.es/schemas';
 
-import { apiFetch } from '@/lib/api/client';
+import { ApiError, apiFetch } from '@/lib/api/client';
 
 import type { ShelfQuery } from './shelfQuery';
 import { type TileView, toTileView } from './tileView';
@@ -15,14 +15,21 @@ export type ShelfPageView = Readonly<
   Omit<LibraryPage, 'items'> & { items: ReadonlyArray<TileView> }
 >;
 
+/**
+ * A shelf the API won't show this viewer (403) or a profile gone (404): no
+ * such shelf, to the page and the route handler alike
+ */
+export const isShelfNotFound = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 403 || error.status === 404);
+
 /** Where a page starts: the first page (the URL's letter), or after or above a cursor */
 export type PageAt = Readonly<{ cursor?: string; before?: string }>;
 
 /**
  * One page of a shelf (`GET /user/:id/library/:shelf`), trimmed to tile
  * views on the server. Shared by the page's first render and the route
- * handler's next and previous pages. Throws `ApiError` (a 403 or 404 is the
- * caller's to turn into a 404).
+ * handler's next and previous pages. Throws `ApiError` (`isShelfNotFound`
+ * is the caller's to turn into a 404).
  */
 export async function loadShelfPage(
   { accessToken, userId }: LibraryRead,

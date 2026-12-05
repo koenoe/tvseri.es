@@ -3,7 +3,7 @@ import * as v from 'valibot';
 import { privateJson } from '@/app/api/_lib/answers';
 import { routeViewer } from '@/auth/viewerContext';
 import { ApiError } from '@/lib/api/client';
-import { loadShelfPage } from '@/lib/profile/shelfPage';
+import { isShelfNotFound, loadShelfPage } from '@/lib/profile/shelfPage';
 import { parseShelfQuery } from '@/lib/profile/shelfQuery';
 import { viewerRoute } from '../../../../handlers';
 import requireProfile from '../../../requireProfile';
@@ -47,7 +47,7 @@ export const GET = viewerRoute(async (signedIn, req, { params }: Context) => {
     });
     return Response.json(page);
   } catch (error) {
-    // the API's 4xx is the answer (a 403 as a 404); a 401 is the session's
+    // the API's 4xx is the answer (`isShelfNotFound` as a 404); a 401 is the session's
     // (`viewerRoute` passes `AccountGone` through)
     if (
       error instanceof ApiError &&
@@ -57,7 +57,7 @@ export const GET = viewerRoute(async (signedIn, req, { params }: Context) => {
     ) {
       return privateJson(
         { error: 'Not available' },
-        error.status === 403 ? 404 : error.status,
+        isShelfNotFound(error) ? 404 : error.status,
       );
     }
     throw error;

@@ -15,7 +15,8 @@ vi.mock('@/auth/viewer', () => ({
 vi.mock('@/lib/profile/user', () => ({
   resolveProfileUser: (...args: unknown[]) => resolveProfileUser(...args),
 }));
-vi.mock('@/lib/profile/shelfPage', () => ({
+vi.mock('@/lib/profile/shelfPage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/profile/shelfPage')>()),
   loadShelfPage: (...args: unknown[]) => loadShelfPage(...args),
 }));
 
@@ -123,5 +124,20 @@ describe('/api/u/:username/library/:shelf', () => {
     expect(
       (await get('/api/u/juno/library/watchlist?cursor=x', 'watchlist')).status,
     ).toBe(400);
+  });
+
+  it('answers a profile gone (the API’s 404) as a 404, privately', async () => {
+    loadShelfPage.mockRejectedValue(new ApiError(404));
+    const response = await get('/api/u/juno/library/watchlist', 'watchlist');
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(await response.json()).toEqual({ error: 'Not available' });
+  });
+
+  it('answers a failed API read (a 5xx) as a 502', async () => {
+    loadShelfPage.mockRejectedValue(new ApiError(503));
+    expect(
+      (await get('/api/u/juno/library/watchlist', 'watchlist')).status,
+    ).toBe(502);
   });
 });

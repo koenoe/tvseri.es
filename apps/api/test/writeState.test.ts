@@ -6,8 +6,7 @@ import { getSeriesFacts } from '@/lib/seriesFacts';
 import { db } from './db';
 import { requestedUrls, resetRequests } from './fakeHttp';
 import { fakeShow } from './fixtures/tmdb';
-import { listItem, seedLibrary, seedWatched } from './library';
-import { markEpisode } from './markEpisode';
+import { seedLibrary, seedWatched } from './library';
 import { request } from './request';
 import { seedUser, USER_ID } from './seed';
 
@@ -254,18 +253,40 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     });
   });
 
-  it('answers as before without it', async () => {
+  it('answers byte for byte as before without it', async () => {
     seedUser();
-    const show = newShow();
-    db.seed('Lists', [listItem(USER_ID, 'WATCHLIST', show)]);
+    // its own id: the literals below carry it
+    const show = 9690;
+    fakeShow({ id: show, seasons: [{ airDate: '2020-01-01', episodes: 3 }] });
+    await getSeriesFacts([show]);
+    seedWatched(USER_ID, show, [[1, 1]]);
 
-    const marked = await markEpisode({ episode: 1, show });
-    expect(Array.isArray(await marked.json())).toBe(true);
+    const marked = await mark(show, [2], '');
+    expect(await marked.text()).toMatchInlineSnapshot(
+      `"[{"source":"here","episodeAirDate":"2020-01-01","episodeNumber":2,"episodeStillPath":null,"episodeTitle":"E2","posterPath":"/p.jpg","runtime":30,"seasonNumber":1,"seriesId":9690,"slug":"s","title":"S","userId":"01JUSERAAAAAAAAAAAAAAAAAAA","watchedAt":1794355200000,"watchProviderId":null,"watchProviderLogoPath":null,"watchProviderName":null}]"`,
+    );
     const listed = await request(`/user/${USER_ID}/list/favorites`, {
       as: USER_ID,
       body: listBody(show),
       method: 'POST',
     });
-    expect(await listed.json()).toEqual({ message: 'OK' });
+    expect(await listed.text()).toMatchInlineSnapshot(`"{"message":"OK"}"`);
+    const stopped = await request(`/me/series/${show}/prefs`, {
+      as: USER_ID,
+      body: { paused: 'stop' },
+      method: 'PATCH',
+    });
+    expect(await stopped.text()).toMatchInlineSnapshot(
+      `"{"firstTrackingAnsweredAt":null,"neverAskBefore":false,"paused":"stop","pausedAt":1794484800000,"skipped":[],"snoozedUntil":null,"stoppedAt":{"at":1794484800000,"code":"S01E02"},"waitSeason":null,"firstStop":true}"`,
+    );
+    // A skip of nothing TMDB lists changes nothing: the prefs as they are
+    const unchanged = await request(`/me/series/${show}/prefs`, {
+      as: USER_ID,
+      body: { skip: ['S09E09'] },
+      method: 'PATCH',
+    });
+    expect(await unchanged.text()).toMatchInlineSnapshot(
+      `"{"firstTrackingAnsweredAt":null,"neverAskBefore":false,"paused":"stop","pausedAt":1794484800000,"skipped":[],"snoozedUntil":null,"stoppedAt":{"at":1794484800000,"code":"S01E02"},"waitSeason":null}"`,
+    );
   });
 });

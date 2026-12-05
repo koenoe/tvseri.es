@@ -7,6 +7,7 @@ import { analyzeShow } from './analyze';
 import {
   buildAlmostDone,
   buildCatchingUp,
+  buildOutNow,
   buildPaused,
   buildUpNext,
 } from './blocks';
@@ -107,7 +108,7 @@ const stateArb = fc
   });
 
 describe('the overview’s watch-this-now blocks (overview-1)', () => {
-  it('a stopped, snoozed or waiting series is in none of Up next, Almost done, Catching up or Paused', () => {
+  it('a stopped, snoozed or waiting series is in none of Up next, Out now, Almost done, Catching up or Paused', () => {
     fc.assert(
       fc.property(stateArb, ({ prefs, state }) => {
         const setAside =
@@ -119,6 +120,7 @@ describe('the overview’s watch-this-now blocks (overview-1)', () => {
         expect(almostDone.closest).toBeNull();
         const ids = [
           ...buildUpNext([state]),
+          ...buildOutNow([state], NOW),
           ...almostDone.items,
           ...buildCatchingUp([state], NOW),
           ...buildPaused([state], NOW),

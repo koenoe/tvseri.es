@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildAlmostDone, buildCatchingUp, buildOutNow } from './blocks';
-import { day, ep, facts, NOW, range, state, watched } from './blocks.fixtures';
+import {
+  DAY,
+  day,
+  ep,
+  facts,
+  NOW,
+  range,
+  state,
+  watched,
+} from './blocks.fixtures';
 
 describe('Out now, Season complete, Catching up', () => {
   it('leaves a show in Almost done out of Catching up', () => {
@@ -64,6 +73,29 @@ describe('Out now, Season complete, Catching up', () => {
     expect(buildOutNow([old], NOW)).toEqual([]);
     expect(buildOutNow([recent], NOW)).toHaveLength(1);
     expect(buildOutNow([older], NOW)).toEqual([]);
+  });
+
+  it('leaves a snoozed series out, an episode row and a Season complete row alike, until the snooze runs out', () => {
+    const snoozed = (
+      snoozedUntil: number,
+      list: ReadonlyArray<readonly [number, number]>,
+    ) =>
+      state({
+        prefs: {
+          paused: 'snooze',
+          pausedAt: NOW - DAY,
+          skipped: [],
+          snoozedUntil,
+        },
+        watched: watched(list),
+      });
+    const oneBehind = [...range(1, 1, 8), ...range(2, 1, 7)];
+    const seasonBehind = range(1, 1, 8);
+
+    expect(buildOutNow([snoozed(NOW + 1, oneBehind)], NOW)).toEqual([]);
+    expect(buildOutNow([snoozed(NOW + 1, seasonBehind)], NOW)).toEqual([]);
+    expect(buildOutNow([snoozed(NOW, oneBehind)], NOW)).toHaveLength(1);
+    expect(buildOutNow([snoozed(NOW, seasonBehind)], NOW)).toHaveLength(1);
   });
 
   it('has nothing when the latest episode is watched', () => {

@@ -15,9 +15,7 @@ type Props = Readonly<{
 }>;
 
 /**
- * The one line under the field when there is nothing to list: no results
- * (“Nothing found”) or a failed request, with Try again. It
- * starts on the field's edge (the list's gutter, no inset of its own), and
+ * It starts on the field's edge (the list's gutter, no inset of its own), and
  * Try again's 10px hover pad sits outside its word, so a wrapped "Try again"
  * starts where the sentence does.
  */

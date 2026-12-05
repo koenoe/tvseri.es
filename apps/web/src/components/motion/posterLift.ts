@@ -1,9 +1,7 @@
 /**
- * A poster deck's lead lifting under the pointer (the calendar's day stack,
- * Pick one's deck), on the DeckFan spring's curve but in 150ms: a CSS
- * transition on `translate` / `rotate` / `scale`, so it retargets as the
- * pointer moves on and never fights a Motion `transform` on the same card.
- * Each place writes its own `group-…:` lift classes (Tailwind needs them
+ * On the DeckFan spring's curve but in 150ms: a CSS transition, so it retargets
+ * as the pointer moves on and never fights a Motion `transform` on the same
+ * card. Each place writes its own `group-…:` lift classes (Tailwind needs them
  * literal): the lead goes up 3px and to 104%.
  */
 export const POSTER_LIFT_MOVE =

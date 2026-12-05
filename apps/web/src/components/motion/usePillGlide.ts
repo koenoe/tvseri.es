@@ -10,10 +10,8 @@ import { glideTiming } from '@/components/motion/glide';
 import { REDUCED_MOTION } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
 
-/** The active row's pill (`[data-pill]`, inside its row) */
 const PILL = '[data-pill]';
 
-/** A glide under way: its animation and the offset it started from */
 type Glide = Readonly<{ animation: Animation; offset: number }>;
 
 /**
@@ -30,20 +28,15 @@ function drawnOffset(glide: Glide | null): number {
 }
 
 /**
- * A nav's pill (the Library's shelves, the calendar's months, the Stats
- * years, What's on's channels) glides
- * from the old row to the new one (FLIP), after a click on a row. Measured
- * within the nav (the row's `offsetTop`), never on screen: a new shelf
- * opens at the top of the page,
- * and the sticky sidebar moves on screen in that same frame, which a
- * page-coordinate measurement takes for the pill's own move. The old row
- * is measured at the press, so rows that opened above it since (a fold, a
- * shelf) don't throw the start off. No glide on
- * the first render, after Back or Forward (the browser puts the page back as
- * it was) or with reduced motion: the pill is just on its row. Each row
- * draws its own pill, so the server's HTML already has it in place. A pick
- * mid-glide glides on from where the pill is drawn, never from the row it
- * was heading for.
+ * Measured within the nav (the row's `offsetTop`), never on screen: a new shelf
+ * opens at the top of the page, and the sticky sidebar moves on screen in that
+ * same frame, which a page-coordinate measurement takes for the pill's own
+ * move. The old row is measured at the press, so rows that opened above it
+ * since (a fold, a shelf) don't throw the start off. No glide on the first
+ * render, after Back or Forward (the browser puts the page back as it was) or
+ * with reduced motion. Each row draws its own pill, so the server's HTML
+ * already has it in place. A pick mid-glide glides on from where the pill is
+ * drawn, never from the row it was heading for.
  */
 export function usePillGlide(
   nav: RefObject<HTMLElement | null>,

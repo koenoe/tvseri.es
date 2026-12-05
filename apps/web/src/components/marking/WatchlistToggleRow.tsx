@@ -39,13 +39,10 @@ type Props = ToggleProps &
   }>;
 
 /**
- * The watchlist-only toggle in its fixed box: outlined, two states, "+
- * Watchlist" and "On watchlist" (filled bookmark, a faint fill). The box is
- * the wider of the two (`ToggleSizers`), so a press changes the label in
- * place. A press adds or removes, with the toast and Undo; signed out it
- * asks to sign in. With a streamed state it follows the tab's store (a
- * press, its Undo, a mark elsewhere); without one it draws "+ Watchlist"
- * until the tab knows the series (a press seeds it).
+ * The box is the wider of the two (`ToggleSizers`), so a press changes the
+ * label in place. With a streamed state it follows the tab's store (a press,
+ * its Undo, a mark elsewhere); without one it draws "+ Watchlist" until the tab
+ * knows the series (a press seeds it).
  */
 export default function WatchlistToggleRow({
   className,

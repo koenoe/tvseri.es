@@ -34,9 +34,8 @@ const PANEL: Readonly<Record<RemoteLayout, string>> = {
 };
 
 /**
- * The menu (`role="menu"`): its keys, the arrows between them, the letters,
- * Escape and Tab. Keys are found in the DOM (`data-remote-key`, rows by
- * `data-remote-row`), so extra rows need no registration.
+ * Keys are found in the DOM (`data-remote-key`, rows by `data-remote-row`), so
+ * extra rows need no registration.
  */
 export default function RemotePanel({
   children,

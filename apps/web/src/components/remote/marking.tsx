@@ -18,9 +18,9 @@ import useMarking from '@/lib/marking/useMarking';
 import type { EpisodeRef, ListStatus, MarkingList } from './types';
 
 /**
- * The Remote's seam to the marking core (`lib/marking`): everything the Remote reads or changes about a show. The core
- * owns optimism, every toast (the mark with Undo, errors, the sign-in prompt
- * when signed out) and the API; the Remote never toasts.
+ * The Remote's seam to the marking core (`lib/marking`). The core owns
+ * optimism, every toast (the mark with Undo, errors, the sign-in prompt when
+ * signed out) and the API; the Remote never toasts.
  */
 export type RemoteMarking = Readonly<{
   /**
@@ -59,7 +59,6 @@ export type RemoteWait = Readonly<{
   stored: WaitSeason | null | undefined;
   /** The viewer's prefs didn't load (the status read failed): B can't say */
   unavailable: boolean;
-  /** The write is on its way */
   pending: boolean;
 }>;
 
@@ -152,7 +151,6 @@ const listPendingOf =
       ),
     );
 
-/** The marking core behind the seam. */
 const useCoreMarking: UseRemoteMarking = (seriesId) => {
   const marking = useMarking();
   // a tile's show may not be seeded: fetched once, when the Remote opens
@@ -236,7 +234,6 @@ const useCoreMarking: UseRemoteMarking = (seriesId) => {
   );
 };
 
-/** The adapter for one show: the injected one, else the marking core. */
 export function useRemoteMarking(seriesId: number): RemoteMarking {
   const useAdapter = use(RemoteMarkingContext) ?? useCoreMarking;
   return useAdapter(seriesId);

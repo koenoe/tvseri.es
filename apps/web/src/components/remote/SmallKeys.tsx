@@ -69,7 +69,6 @@ function ModelKey({
   );
 }
 
-/** The row of small keys for a variant's key models. */
 export default function SmallKeys({
   models,
   ...rest

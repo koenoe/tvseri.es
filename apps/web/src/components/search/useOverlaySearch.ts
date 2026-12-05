@@ -42,19 +42,15 @@ const client = createSearchClient({
 });
 
 /**
- * The overlay's search: one controller per open (restored for this history
- * entry when a result was opened from it before), the recents, and what
- * opening a result does (remember it, save the search for Back, go, close).
- * The marked result (what Enter opens) opens whole once an arrow rests on
- * it (`createTargetPrefetch`, `wholeKey`): a show's link asks for its page,
- * once per session.
+ * The marked result (what Enter opens) opens whole once an arrow rests on it
+ * (`createTargetPrefetch`, `wholeKey`): a show's link asks for its page, once
+ * per session.
  */
 export default function useOverlaySearch({
   initialQuery,
   onClose,
 }: Readonly<{ initialQuery?: string; onClose: () => void }>) {
   const router = useRouter();
-  // below `md`: the full-screen phone layout
   const phone = useMediaQuery(PHONE);
   const recents = useRecents((store) => store.recents);
   const [wholeKey, setWholeKey] = useState<string | null>(null);

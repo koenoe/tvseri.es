@@ -9,7 +9,6 @@ import AnchoredPopover from '@/components/ui/popover/AnchoredPopover';
 
 import { placeRemote, type RemotePlacement } from './place';
 
-/** Grows from the ⋯ it opens from */
 const GROW = {
   animate: {
     opacity: 1,
@@ -21,11 +20,9 @@ const GROW = {
 } as const;
 
 /**
- * Desktop: the Remote in an anchored popover by the ⋯ (the top layer, so a
- * tile's `overflow: hidden` can't clip it), kept there on scroll and
- * resize; a press outside it (and outside the ⋯) dismisses. While it is
- * open the page does not scroll, with no dim: the lock goes the moment it
- * closes, before its fade out.
+ * The top layer, so a tile's `overflow: hidden` can't clip it. While it is open
+ * the page does not scroll, with no dim: the lock goes the moment it closes,
+ * before its fade out.
  */
 export default function RemotePopover({
   children,

@@ -20,20 +20,12 @@ type Common = Readonly<{
   label: string;
 }>;
 
-/**
- * One word in the menu: a page (`link`), Sign in (the auth route) or
- * Sign out (a form post). No icons.
- */
 export type MenuItem = Common &
   (
     | Readonly<{ href: string; kind: 'link' }>
     | Readonly<{ kind: 'signIn' | 'signOut' }>
   );
 
-/**
- * The menu's groups: Watch, then signed in You · @handle
- * and the account line, signed out Sign in.
- */
 export type MenuModel = Readonly<{
   /** Signed in: Settings, Sign out */
   account: ReadonlyArray<MenuItem>;
@@ -43,7 +35,6 @@ export type MenuModel = Readonly<{
   you: Readonly<{ handle: string; items: ReadonlyArray<MenuItem> }> | null;
 }>;
 
-/** `path` is `base` or a page under it */
 const within = (path: string, base: string) =>
   path === base || path.startsWith(`${base}/`);
 

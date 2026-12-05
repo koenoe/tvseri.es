@@ -8,13 +8,8 @@ import { backText, waitOffer } from '@/lib/series/bingeCopy';
 
 import type { EpisodeRef, ListStatus, NextToAir, RemoteEpisode } from './types';
 
-/**
- * The Remote's key model, pure:
- * which keys, their labels and states, from the marking state and what the
- * page knows about the episodes.
- */
+/** The Remote's key model, pure. */
 
-/** “Season 3 has no date yet” / “S03E06 airs Jul 2, 2027”. */
 function airNote(next: NextToAir): string {
   if (!next.airDate) {
     return `Season ${next.seasonNumber} has no date yet`;
@@ -83,7 +78,6 @@ function episodeKey(
   };
 }
 
-/** The big key: Watched next episode with the still of the episode it marks. */
 export function bigKey({
   episodes,
   finished = false,
@@ -167,9 +161,9 @@ const HISTORY: SmallKeyModel = {
 };
 
 /**
- * The small keys, in focus order. Show page: Edit watch history, favourites,
- * watchlist. A tile: Edit watch history (Snooze and Stopped are the This
- * series section's S and Q, on both). The toggles flip their label.
+ * The small keys, in focus order. Snooze and Stopped are the This series
+ * section's S and Q, on the show page and a tile. The toggles flip their
+ * label.
  */
 export function smallKeys(
   variant: RemoteVariant,

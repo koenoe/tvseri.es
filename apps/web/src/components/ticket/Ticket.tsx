@@ -17,7 +17,7 @@ import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import showPath from '@/lib/routing/showPath';
 import { countdown, type TicketText } from './ticketText';
 
-/** The ticket's grid, its stub and its body (the ghost ticket takes the same) */
+/** The ticket's grid (the ghost ticket takes the same) */
 export const TICKET_GRID =
   'relative grid min-h-[84px] grid-cols-[78px_minmax(0,1fr)] rounded-12 bg-white/5';
 export const TICKET_STUB =
@@ -64,9 +64,8 @@ function TicketTag({ item }: Readonly<{ item: ComingUpItem }>) {
 }
 
 /**
- * The punched notches either side of the tear and the hover. The notches
- * are the ground showing through: the profile's deep ground, or where the
- * ticket sits on another one, its `--ticket-ground` (Home's)
+ * The notches are the ground showing through: the profile's deep ground, or
+ * where the ticket sits on another one, its `--ticket-ground` (Home's)
  */
 const TICKET_LOOK =
   'transition-colors hover:bg-white/8 before:absolute before:-top-[7px] before:left-[71px] before:size-3.5 before:rounded-full before:bg-[var(--ticket-ground,var(--color-ground-deep))] after:absolute after:-bottom-[7px] after:left-[71px] after:size-3.5 after:rounded-full after:bg-[var(--ticket-ground,var(--color-ground-deep))]';
@@ -85,10 +84,8 @@ const STUB = {
 } as const;
 
 /**
- * One ticket: the countdown stub behind a dashed tear with two punched
- * notches, then poster, title, what airs, the date, and where. On a phone
- * the service's logo drops: beside it the title would be cut to a few
- * letters, and on the date line it would cut the date.
+ * On a phone the service's logo drops: beside it the title would be cut to a
+ * few letters, and on the date line it would cut the date.
  */
 export default function Ticket({
   item,

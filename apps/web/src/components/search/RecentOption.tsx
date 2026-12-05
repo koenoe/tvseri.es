@@ -9,8 +9,7 @@ import OptionLink, { type OptionProps } from './OptionLink';
 import { MARKED_RING, OPTION_PRESS } from './optionStyles';
 
 /**
- * A recent show or person as a chip: a small poster or face and the name. A
- * member (found by their handle; members have no picture) gets the person
+ * A member (found by their handle; members have no picture) gets the person
  * icon in the face's place.
  */
 export default function RecentOption({ cell, marked, onChoose }: OptionProps) {

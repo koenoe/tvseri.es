@@ -12,7 +12,6 @@ import { SHOW } from './resultLayout';
 
 const POSTER_SIZES = '(min-width: 768px) 144px, 33vw';
 
-/** A show: the clean poster, its title and year (the poster grid). */
 export default function ShowOption({ cell, marked, onChoose }: OptionProps) {
   const classes = cn('group', SHOW.tile, OPTION_PRESS);
   const facts = [{ glyph: calendarGlyph, text: cell.year ?? '' }];

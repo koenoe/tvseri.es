@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { REDUCED_MOTION } from '@/lib/media/breakpoints';
 import { matchesNow } from '@/lib/media/useMediaQuery';
 
-/** A count rolls to its new value in 400ms, easing out */
 const ROLL_MS = 400;
 
 const easeOut = (progress: number) => 1 - (1 - progress) ** 3;

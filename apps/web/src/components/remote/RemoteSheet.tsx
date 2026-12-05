@@ -9,14 +9,12 @@ import SheetHandle from '@/components/ui/dialog/SheetHandle';
 const SHEET =
   'w-full self-end bg-white rounded-t-16 px-gutter pt-2 pb-8.5 shadow-[0_-20px_40px_-12px_rgb(0_0_0/0.5)]!';
 
-/** The dim: the page colour at 40% (the tile's ink when it has one). */
 const DIM =
   'bg-[color-mix(in_srgb,var(--remote-ink,var(--color-page))_40%,transparent)]';
 
 /**
- * Phones (< 768px): the Remote as a modal bottom sheet on the shared
- * `<dialog>` shell (focus trap, Escape, the dim closes, focus returns to the
- * ⋯), sliding up 24px with a fade over 240 ms.
+ * On the shared `<dialog>` shell (focus trap, Escape, the dim closes, focus
+ * returns to the ⋯).
  */
 export default function RemoteSheet({
   children,

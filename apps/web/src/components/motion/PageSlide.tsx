@@ -9,11 +9,10 @@ import cn from '@/lib/cn';
 import { EASE_OUT, SHEET_EASE } from './ease';
 
 /**
- * A page change with arrows (the calendar's month, a ranked list's ten, a
- * date picker's month): the new page slides 40px in from the way you travel
- * and fades in over 280ms; the old one slides 40px the other way and fades
- * in 200ms. They overlap, so quick presses interrupt cleanly. `direction`
- * is 1 forward, -1 back.
+ * A page change with arrows (the calendar's month, a ranked list's ten, a date
+ * picker's month): the new page slides in from the way you travel; the old one
+ * slides the other way. They overlap, so quick presses interrupt cleanly.
+ * `direction` is 1 forward, -1 back.
  */
 export const PAGE_SLIDE: Variants = {
   center: {

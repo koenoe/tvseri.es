@@ -30,10 +30,7 @@ export type MenuLook = Readonly<{
 const NOTE = 'An email code or Google. No password.';
 
 /**
- * The menu's groups from one item model: WATCH home,
- * discover; signed in YOU · @handle with overview, library, history, stats
- * and the account line; signed out ACCOUNT with sign in and its note. One
- * component for both layouts, so content, order and the current-page mark
+ * One component for both layouts, so content, order and the current-page mark
  * are defined once.
  */
 export default function MenuGroups({

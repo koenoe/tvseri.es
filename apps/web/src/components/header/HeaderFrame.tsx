@@ -24,10 +24,7 @@ const HEADER_VARIANTS = {
 } as const;
 
 /*
- * The geometry. The bar: the 1280px page container, 32px from the
- * top (64px tall on a phone), the page gutter at the sides. The pill:
- * 1024px wide, 24px from the top, padded 16px 24px, radius 12; on
- * a phone 12px from the edges and the top, padded 16px 20px, so
+ * The pill on a phone: 12px from the edges and the top, padded 16px 20px, so
  * its content sits 32px in, on the page gutter.
  */
 // Its own compositor layer: sliding and fading the header (and the page
@@ -42,9 +39,7 @@ const headerStyles = cva(
         floating: 'fixed',
         // scrolled away: no clicks, but keyboard focus brings it back
         hidden: 'pointer-events-none fixed',
-        // over the phone menu: the bar, fixed at the top of the screen
         menu: 'fixed',
-        // the phone's name bar: fixed on the page ground, no line
         named: 'fixed',
         static: 'absolute',
       },
@@ -74,19 +69,17 @@ const contentStyles = cva('relative z-4 flex items-center', {
   variants: {
     layout: {
       floating: 'justify-between gap-8 px-5 py-4 md:px-6',
-      // 64px tall on phones (PHONE_BAR_HEIGHT), 32px top from md in the
-      // 1280px page container; the sides are the page gutter
+      // 64px tall on phones (PHONE_BAR_HEIGHT)
       static: 'h-16 w-full justify-stretch px-gutter md:h-auto md:pt-8',
     },
   },
 });
 
 /**
- * The header's five looks: the static bar, the frosted floating pill,
- * hidden, the phone page's name bar and the bar over the open phone menu. The mode comes from the header store
- * (HeaderScrollTracker); only changes to or from the pill animate. Motion
- * respects reduced motion here (moves and layout morphs become instant).
- * Keyboard focus moving into the hidden header shows the pill.
+ * The mode comes from the header store (HeaderScrollTracker); only changes to
+ * or from the pill animate. Motion respects reduced motion here (moves and
+ * layout morphs become instant). Keyboard focus moving into the hidden header
+ * shows the pill.
  */
 function HeaderFrame({ children }: Readonly<{ children: ReactNode }>) {
   const { mode, previousMode, revealOnFocus } = useHeaderStore(

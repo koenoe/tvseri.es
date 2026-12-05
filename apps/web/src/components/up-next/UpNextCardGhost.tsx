@@ -21,7 +21,6 @@ import {
 } from './upNextLayout';
 
 const BOX = cn(UP_NEXT_BOX, GHOST_FILL);
-/** The Hero variant's card-size logo box */
 const LOGO = cn(
   titleArt({ size: 'card', variant: 'hero' }).logo.box,
   GHOST_FILL,
@@ -31,10 +30,8 @@ const BAR = cn(UP_NEXT_BAR, FLAT);
 const PILL = cn(GHOST_FILL, 'h-7 w-52 max-w-full rounded-full md:h-8');
 
 /**
- * The Up next card while it streams, in the card's own boxes
- * (`upNextLayout.ts`): the logo, the facts line, the glass bar as one flat
- * block, the pill; the place's controls as flat shapes in their slots. It
- * carries the fill only: the placeholder around it pulses once.
+ * In the card's own boxes (`upNextLayout.ts`). It carries the fill only: the
+ * placeholder around it pulses once.
  */
 export default function UpNextCardGhost({
   actions,

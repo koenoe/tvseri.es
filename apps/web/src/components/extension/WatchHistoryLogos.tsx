@@ -23,10 +23,9 @@ const ROW = 26;
 const PER_ROW = 3;
 
 /**
- * Each logo, its box in the drawing's units, `dy` setting a wordmark on its
- * row's middle, and its ink. Every service needs one: a new service doesn't
- * compile until it is sized here. The logos are imported one by one, not
- * through `APP_TILES`, which brings Plex's too.
+ * `dy` sets a wordmark on its row's middle. Every service needs one: a new
+ * service doesn't compile until it is sized here. The logos are imported one by
+ * one, not through `APP_TILES`, which brings Plex's too.
  */
 const GLYPHS: Readonly<
   Record<

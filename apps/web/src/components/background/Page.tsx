@@ -18,7 +18,6 @@ export type PageProps = Readonly<{
   /** Six-digit hex (the API's `backdropColor`); anything else is the ground. */
   backgroundColor?: string;
   backgroundImage?: string;
-  /** Crossfade when the store's background changes (carousel pages). */
   animateBackground?: boolean;
   /**
    * `page`: the backdrop and its hero shade; `none`: the page colour only (the

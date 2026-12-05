@@ -31,13 +31,11 @@ export const drawnComplete = <
 });
 
 /**
- * An Up next card's show (`shown`: the profile's hero, Home's Continue
- * watching tile). When the viewer's own mark in this tab
- * finishes the show on it (`useCulmination`: never a load, an Undo or a
- * sync), the show stays a beat, `finishing` (drawn complete, its art dimmed),
- * before the next one (or the empty state) takes its place; any other change hands over at once, as
- * does everything with reduced motion (the beat is choreography, not
- * information).
+ * When the viewer's own mark in this tab finishes the show on it
+ * (`useCulmination`: never a load, an Undo or a sync), the show stays a beat,
+ * `finishing` (drawn complete, its art dimmed), before the next one (or the
+ * empty state) takes its place; any other change hands over at once, as does
+ * everything with reduced motion (the beat is choreography, not information).
  */
 export default function useFinishHold<T extends Readonly<{ seriesId: number }>>(
   current: T | undefined,

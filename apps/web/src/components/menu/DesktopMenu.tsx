@@ -43,14 +43,10 @@ const PANEL_LOOK: MenuLook = {
 };
 
 /**
- * The desktop menu: a glass panel the
- * full height of the window, flush with its right edge, under the header
- * (380px wide, 420px from 1280). The words start 120px down, the account
- * line sits at the bottom. It behaves as every desktop side panel does (the
- * watch-history sheet): the page becomes a dimmed
- * (`BACKDROP.side`), inert, scroll-locked background, the panel slides in and
- * out (`SIDE_MOTION`), and a click on the dimmed page closes it. The header
- * stays above it, live (the menu's toggle is its ✕).
+ * It behaves as every desktop side panel does (the watch-history sheet): the
+ * page becomes a dimmed (`BACKDROP.side`), inert, scroll-locked background, the
+ * panel slides in and out (`SIDE_MOTION`), and a click on the dimmed page
+ * closes it. The header stays above it, live (the menu's toggle is its ✕).
  */
 /*
  * The menu's dim rides with its panel (an override of the side panels' dim,

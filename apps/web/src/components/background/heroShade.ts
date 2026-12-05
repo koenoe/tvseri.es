@@ -31,7 +31,6 @@ type Layers = Readonly<{
   tint: string;
 }>;
 
-/** The colour at half brightness: each channel halved */
 export function halfBrightness(color: string): Rgb {
   const [r, g, b] = hexToRgb(color);
   return [Math.round(r / 2), Math.round(g / 2), Math.round(b / 2)];
@@ -134,7 +133,6 @@ const RECIPE = {
   >
 >;
 
-/** One width's layers, as CSS values */
 export function heroShadeLayers(
   color: string,
   kind: HeroKind,

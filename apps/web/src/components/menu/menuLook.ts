@@ -31,8 +31,8 @@ const GLASS_BLUR =
   'backdrop-blur-[20px] backdrop-saturate-120 [html[data-flat-glass]_&]:backdrop-filter-none [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none [html[data-flat-glass]_&]:bg-[linear-gradient(rgb(255_255_255/0.05),rgb(255_255_255/0.05)),linear-gradient(rgb(17_19_20/0.94),rgb(17_19_20/0.94))] [@media(prefers-reduced-transparency:reduce)]:bg-[linear-gradient(rgb(255_255_255/0.05),rgb(255_255_255/0.05)),linear-gradient(rgb(17_19_20/0.94),rgb(17_19_20/0.94))]';
 
 /**
- * The open menu's glass, the same on desktop (the side panel) and phones
- * (full screen): an 84% tint under the 5% white wash.
+ * The open menu's glass, the same on desktop (the side panel) and phones (full
+ * screen).
  */
 export const MENU_GLASS = `bg-[linear-gradient(rgb(255_255_255/0.05),rgb(255_255_255/0.05)),linear-gradient(rgb(17_19_20/0.84),rgb(17_19_20/0.84))] ${GLASS_BLUR}`;
 

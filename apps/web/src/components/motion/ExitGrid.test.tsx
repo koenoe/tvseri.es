@@ -157,7 +157,6 @@ describe('ExitGrid, folded to its first cells (Popular capped at 7)', () => {
     fold.remove();
   });
 
-  /** A cell, shown or folded away */
   const cellOf = (name: string) =>
     screen.getByRole('button', { hidden: true, name })
       .parentElement as HTMLElement;

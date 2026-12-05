@@ -30,10 +30,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The field: search icon, the input (a combobox; focus never
- * leaves it) and the cross once there is text (always on a phone, the only
- * way out of the full-screen sheet). Nothing here shows loading: a slow
- * answer fades what is stale in the body instead.
+ * The input is a combobox; focus never leaves it. The cross always shows on a
+ * phone, the only way out of the full-screen sheet. Nothing here shows
+ * loading: a slow answer fades what is stale in the body instead.
  */
 export default function SearchField(props: Props) {
   const { activeId, hasOptions, onEnter, onInput, onMove, query } = props;

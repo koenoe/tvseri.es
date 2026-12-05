@@ -20,15 +20,14 @@ const RESUME_FILLED = (
   />
 );
 
-/** Q's icon: the stop square, swapped for a filled play once latched */
 const Q_GLYPH: ToggleGlyph = {
   filled: RESUME_FILLED,
   outline: stopGlyph.outline,
 };
 
 /**
- * S's icon: pause bars in Q's circle (the Paused lane's pause, drawn at
- * the stop's size so the pair matches), a filled play once latched
+ * Pause bars in Q's circle (the Paused lane's pause, drawn at the stop's size
+ * so the pair matches).
  */
 const S_GLYPH: ToggleGlyph = {
   filled: RESUME_FILLED,
@@ -40,7 +39,6 @@ const S_GLYPH: ToggleGlyph = {
   ),
 };
 
-/** The section head draws the stop square */
 const HEAD_GLYPH: Glyph = { outline: stopGlyph.outline };
 
 /** The section's note: the privacy rule at the moment of choice (members see both shelves) */
@@ -66,13 +64,10 @@ const pendingKey = (
 };
 
 /**
- * The Remote's This series section: S, Snooze (latched: Back to watching),
- * and Q, Stopped watching (latched: Watching again), side by side, the same
- * on the show page and every tile. One `paused` answer between them: a stop
- * replaces a snooze, and a stopped series can't snooze. Signed out there is
- * none (the ⋯ asks to sign in). On the show page the Remote stays open
- * after S or Q, as for F and W; a tile closes and leaves (`onLeave`), as
- * its list no longer holds the series.
+ * One `paused` answer between them: a stop replaces a snooze, and a stopped
+ * series can't snooze. Signed out there is none (the ⋯ asks to sign in). On the
+ * show page the Remote stays open after S or Q, as for F and W; a tile closes
+ * and leaves (`onLeave`), as its list no longer holds the series.
  */
 export default function StopSection({
   marking,

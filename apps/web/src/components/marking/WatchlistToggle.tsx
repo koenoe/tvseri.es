@@ -25,11 +25,10 @@ const signedOutOnly = { [SIGNED_OUT_ONLY]: '' };
 const signedInOnly = { [SIGNED_IN_ONLY]: '' };
 
 /**
- * The watchlist-only control: Premieres' tickets, Pick one for me, Versus
- * and Binge. With the page's read it
- * streams in its own Suspense boundary: a ghost of its box for a signed-in
- * viewer until the state lands, "+ Watchlist" for everyone else. A state
- * already in the browser (a block drawn after a roll) draws at once.
+ * With the page's read it streams in its own Suspense boundary: a ghost of its
+ * box for a signed-in viewer until the state lands, "+ Watchlist" for everyone
+ * else. A state already in the browser (a block drawn after a roll) draws at
+ * once.
  */
 export default function WatchlistToggle({ states, ...props }: Props) {
   if (!states) {

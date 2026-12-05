@@ -8,10 +8,9 @@ import { HeaderStoreProvider } from './HeaderStoreProvider';
 import RootHeaderMode from './RootHeaderMode';
 
 /**
- * The site header: static bar, frosted pill on
- * scroll-up, hidden on scroll-down. No session read: the username comes from
- * a display cookie on the client, so the header is part of the static shell
- * and its HTML is the same signed in and out.
+ * No session read: the username comes from a display cookie on the client, so
+ * the header is part of the static shell and its HTML is the same signed in and
+ * out.
  */
 export default function Header() {
   return (

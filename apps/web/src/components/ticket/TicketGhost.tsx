@@ -15,8 +15,8 @@ const DATE_LINE = ticketDateLine(false);
 const DATE_LINE_TAGGED = ticketDateLine(true);
 
 /**
- * A ticket's ghost. `onWatchlist`: its date line carries the tag's ghost
- * at its end, as the real tag sits
+ * `onWatchlist`: its date line carries the tag's ghost at its end, as the real
+ * tag sits
  */
 export default function TicketGhost({
   onWatchlist,

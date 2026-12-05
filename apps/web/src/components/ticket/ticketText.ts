@@ -60,10 +60,10 @@ const releaseText = (item: ComingUpItem) => {
 };
 
 /**
- * What a ticket says about the episode. A calendar ticket that holds more
- * than one episode says so: "Full season · all 6", or "2 episodes". The
- * ticket of the day all of a weekly season is out leads with "All 10 out",
- * for every member (and the one ticket of a season waited for).
+ * A calendar ticket that holds more than one episode says so: "Full season ·
+ * all 6", or "2 episodes". The ticket of the day all of a weekly season is out
+ * leads with "All 10 out", for every member (and the one ticket of a season
+ * waited for).
  */
 export function ticketText(
   item: ComingUpItem,

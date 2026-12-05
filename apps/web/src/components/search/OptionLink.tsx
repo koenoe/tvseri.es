@@ -13,11 +13,9 @@ export type OptionProps = Readonly<{
 }>;
 
 /**
- * A result's link as the listbox's option: its id (the input's
- * `aria-activedescendant`), selected while marked, out of the tab order
- * (the arrows move the mark). Each option draws its own inside. Its page
- * opens whole only once an arrow rests on it (`WholeResult`), never on a
- * hover: search counts its arrows alone.
+ * Out of the tab order (the arrows move the mark). Its page opens whole only
+ * once an arrow rests on it (`WholeResult`), never on a hover: search counts
+ * its arrows alone.
  */
 export default function OptionLink({
   cell,

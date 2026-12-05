@@ -24,8 +24,7 @@ const transition = {
 } as const;
 
 /**
- * Animated variant: crossfades to the new image when the store changes (a
- * carousel slide). On an Activity re-show BackgroundProvider sets
+ * On an Activity re-show BackgroundProvider sets
  * `MotionGlobalConfig.instantAnimations` first, so the sync is instant.
  */
 function BackgroundDynamic({

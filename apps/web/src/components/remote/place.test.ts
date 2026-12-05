@@ -5,7 +5,6 @@ import { placeRemote } from './place';
 const VIEWPORT = { height: 900, width: 1440 };
 const PANEL = { height: 232, width: 336 };
 
-/** A 40px ⋯ with its top-left corner at (x, y). */
 const trigger = (x: number, y: number, size = 40) => ({
   bottom: y + size,
   left: x,

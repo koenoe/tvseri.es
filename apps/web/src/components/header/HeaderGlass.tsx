@@ -7,14 +7,10 @@ import { memo, useMemo } from 'react';
 import cn from '@/lib/cn';
 
 /*
- * The header's glass: four layers, in this order.
- * Under everything shadow-lg (clipped by the pill's overflow); the
- * page under the pill blurred 4px and run through the turbulence displacement
- * (`#glass-distortion`), saturate 120% and brightness 115%; white/10 over it;
- * a 1px light edge top left. No tint of our own.
- * The blur only works while no ancestor is a backdrop root: the header
- * promotes itself with `will-change: transform` only (an `opacity` there
- * would make it one, and the pill would show the page sharp under white/10).
+ * No tint of our own. The blur only works while no ancestor is a backdrop root:
+ * the header promotes itself with `will-change: transform` only (an `opacity`
+ * there would make it one, and the pill would show the page sharp under
+ * white/10).
  */
 // On a slow device (`data-flat-glass`) the
 // distortion is the one thing the pill drops.
@@ -59,7 +55,6 @@ type Props = Readonly<{
   transition: Transition;
 }>;
 
-/** The floating pill's glass, its four layers fading together. */
 function HeaderGlass({ shown, transition }: Props) {
   const opacity = useMemo(() => ({ opacity: shown ? 1 : 0 }), [shown]);
   return (

@@ -6,10 +6,7 @@ import UpNextCaption from './UpNextCaption';
 import { airedPercent, progressLabel, watchedPercent } from './upNextCopy';
 import { UP_NEXT_PROGRESS } from './upNextLayout';
 
-/**
- * How far through the season: the 4px line and "1 of 8 watched · 1 to
- * watch"; `slide` for a hero whose line slides as the viewer marks
- */
+/** `slide` for a hero whose line slides as the viewer marks */
 export default function UpNextProgress({
   item,
   slide,

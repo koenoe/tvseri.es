@@ -56,7 +56,6 @@ const hide = () => {
   document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
 };
 
-/** Every record beaconed so far */
 const sent = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls.flatMap(([, init]) =>
     JSON.parse((init as RequestInit).body as string),

@@ -16,7 +16,6 @@ export type UpNextArt = Readonly<
 /** The comeback's pill: cyan, as the season facts it answers */
 const ALL_OUT_PILL = 'bg-[rgb(0_255_255/0.16)] font-semibold text-cyan';
 
-/** The pill: "All 10 out today" on the comeback, else "Last watched …" */
 function pillOf(item: UpNextItem, now: number) {
   const allOut = allOutTodayLabel(item, now);
   if (allOut) {
@@ -27,9 +26,8 @@ function pillOf(item: UpNextItem, now: number) {
 }
 
 /**
- * The card of a show in progress, yours or someone else's: "Last watched …"
- * in the pill ("All 10 out today" the day a season waited for is all out), the next episode in the glass bar with how far through the
- * season it is. The facts line, the controls and the link are the place's.
+ * The card of a show in progress, yours or someone else's. The facts line, the
+ * controls and the link are the place's.
  */
 export default function UpNextItemCard({
   actions,

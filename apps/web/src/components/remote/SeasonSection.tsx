@@ -50,9 +50,8 @@ const stateOf = (
 };
 
 /**
- * The Remote's Season section, while a season airs weekly: "Season 4 ·
- * Airing weekly", then B, Wait for the full season (latched: Waiting for
- * the full season). One way to act, the same on the show page and tiles.
+ * The Remote's Season section, while a season airs weekly. One way to act, the
+ * same on the show page and tiles.
  */
 export default function SeasonSection({
   binge: given,

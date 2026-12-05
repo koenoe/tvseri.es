@@ -30,11 +30,10 @@ export type NextToAir = Readonly<{
 }>;
 
 /**
- * One small key, as the Remote draws its own and the extra section's (the
- * show page's Admin row). A link (`href`, `external` opens a new tab) or a
- * button (`onSelect`); `letter` is the chip and `aria-keyshortcuts` and runs
- * the key while the Remote is open; `meta` is the reason under the label
- * (“1 backdrop, no logos: nothing to choose”).
+ * A link (`href`, `external` opens a new tab) or a button (`onSelect`);
+ * `letter` is the chip and `aria-keyshortcuts` and runs the key while the
+ * Remote is open; `meta` is the reason under the label (“1 backdrop, no logos:
+ * nothing to choose”).
  */
 export type RemoteKey = Readonly<{
   disabled?: boolean;

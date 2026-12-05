@@ -10,7 +10,6 @@ import { formatAirWeekdayDate } from '@/lib/format/airDate';
 import type { ControlState } from '@/lib/marking/controlState';
 import episodePath from '@/lib/routing/episodePath';
 
-/** The series a marking control is for */
 export type MarkShow = Readonly<{
   /** the series page (`showPath`) */
   href: string;
@@ -35,10 +34,9 @@ export type LinkFace = Readonly<{
 }>;
 
 /**
- * The one button for a series the viewer has (what a press
- * does): Continue opens the next episode on the series page, with the
- * season's progress at its end; Up to date and Finished open the series page
- * (nothing is marked), with the next air date or the tile's seasons at the end.
+ * Continue opens the next episode on the series page, with the season's
+ * progress at its end; Up to date and Finished open the series page (nothing is
+ * marked), with the next air date or the tile's seasons at the end.
  */
 export function linkFace(state: LinkState, show: MarkShow): LinkFace {
   const { href } = show;

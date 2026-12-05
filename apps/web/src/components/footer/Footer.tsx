@@ -35,11 +35,10 @@ const TOP = cn(
 );
 
 /**
- * The site footer. OMDb is credited by name: its CC BY-NC 4.0 licence asks
- * for credit. The band's colour is painted by BackgroundStyle
- * (`[data-site-footer]`). Static: no data, one empty client island. Top is
- * the document's `#top` (the HTML spec scrolls to the top when no element
- * has that id). Not shown under an error view (`ErrorState`).
+ * OMDb is credited by name: its CC BY-NC 4.0 licence asks for credit. The
+ * band's colour is painted by BackgroundStyle (`[data-site-footer]`). Top is
+ * the document's `#top` (the HTML spec scrolls to the top when no element has
+ * that id). Not shown under an error view (`ErrorState`).
  */
 export default function Footer() {
   return (
@@ -93,9 +92,9 @@ export default function Footer() {
 }
 
 /**
- * The credits sentence plus the OMDb credit. The logos rest at the line's
- * strength and come up to full white on hover, as the text links do.
- * `text-balance`: a wrapped sentence never leaves one word on its last line.
+ * The logos rest at the line's strength and come up to full white on hover, as
+ * the text links do. `text-balance`: a wrapped sentence never leaves one word
+ * on its last line.
  */
 function Credits() {
   return (

@@ -18,17 +18,13 @@ import {
 } from './markControlStyles';
 import { type LinkState, linkFace, type MarkShow } from './singleFace';
 
-/** A state the one button draws: every state but new to you */
 export type SingleState = Exclude<ControlState, { kind: 'new' }>;
 
 type Props = Readonly<{ look: MarkLook; show: MarkShow; state: SingleState }>;
 
 /**
- * The paired control's one button for a series the viewer has: outlined,
- * the pair's full width (the row's), icon and label at its start and a
- * second fact at its end, or centred without one. "On watchlist" (filled
- * bookmark) removes the series from the watchlist; the others open the
- * series page (`linkFace`).
+ * "On watchlist" (filled bookmark) removes the series from the watchlist; the
+ * others open the series page (`linkFace`).
  */
 export default function MarkSingle({ look, show, state }: Props) {
   if (state.kind === 'watchlist') {

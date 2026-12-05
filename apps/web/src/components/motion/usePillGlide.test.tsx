@@ -71,7 +71,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The pill's start offset in each glide */
 const glides = () =>
   animate.mock.calls.map(([frames]) => (frames as Keyframe[])[0]?.transform);
 

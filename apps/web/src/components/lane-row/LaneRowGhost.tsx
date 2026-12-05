@@ -12,10 +12,8 @@ import type { LaneRowGhostLayout, LaneRowLayout } from './laneRowLayout';
 const SEGMENTS = Array.from({ length: 8 }, (_, n) => n);
 
 /**
- * A lane row while it streams, in the row's own boxes (`LaneRowLayout`): the
- * place's poster and title-line ghosts, the empty segments, the code badge as
- * a flat box and the facts' ghost, the controls' ghosts at the end. It carries
- * the fill only: the placeholder around it pulses once.
+ * A lane row while it streams, in the row's own boxes (`LaneRowLayout`). It
+ * carries the fill only: the placeholder around it pulses once.
  */
 export default function LaneRowGhost({
   className,

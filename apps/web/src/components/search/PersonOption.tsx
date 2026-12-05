@@ -9,11 +9,6 @@ import OptionLink, { type OptionProps } from './OptionLink';
 import { HOVER_RING, MARKED_RING, OPTION_PRESS } from './optionStyles';
 import { PERSON } from './resultLayout';
 
-/**
- * A person: a round face, the name, the role and what they're known for
- * (the people row). On a phone the cell is 96 px wide in a sideways
- * strip, with a 64 px face, the name on up to two lines and no known-for.
- */
 export default function PersonOption({ cell, marked, onChoose }: OptionProps) {
   const classes = cn('group', PERSON.tile, OPTION_PRESS);
   const nameClasses = cn(

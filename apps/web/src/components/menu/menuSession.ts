@@ -59,16 +59,14 @@ const followsLink = (event: MouseEvent) => {
 };
 
 /**
- * Everything that holds while the menu is open: the page scroll locked
- * (the shared counted lock); the page beside the header (main content, footer) inert, never the header, so
- * the username, Sign in and search stay usable; focus cycling through the
- * header and the menu; Escape and Android Back (a close request, where the
- * browser has `CloseWatcher`) close it. Back closes it too, as on every
- * side panel (`panelHistory.ts`): the menu holds one history entry
- * while open, and a close that doesn't follow a link goes back over it (a
+ * While the menu is open the page beside the header is inert, never the header,
+ * so the username, Sign in and search stay usable; Escape and Android Back (a
+ * close request, where the browser has `CloseWatcher`) close it. Back closes it
+ * too, as on every side panel (`panelHistory.ts`): the menu holds one history
+ * entry while open, and a close that doesn't follow a link goes back over it (a
  * page chosen in the menu replaces it: `MenuEntry`). Returns the undo, which
- * also puts focus back on the toggle when it was in the menu (not when it
- * moved on, e.g. to search).
+ * also puts focus back on the toggle when it was in the menu (not when it moved
+ * on, e.g. to search).
  */
 export function startMenuSession({
   header,

@@ -5,10 +5,8 @@ import { MarkingStoreBridge } from '@/lib/marking/MarkingProvider';
 import useSearchLauncher from './useSearchLauncher';
 
 /**
- * Search, everywhere (root layout): the only part on every page. It listens
- * for `openSearch()` (the header button, the floating pill, the 404 field)
- * and ⌘K/⌘F (Ctrl elsewhere), which opens and closes it. The overlay itself
- * loads on idle, or on the first open.
+ * Search, everywhere (root layout): the only part on every page. The overlay
+ * itself loads on idle, or on the first open.
  */
 export default function SearchLauncher() {
   const { opening, Overlay, setOpening } = useSearchLauncher();

@@ -13,7 +13,6 @@ export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 /** One curve for sheets, popovers, the header pill and the pending ring, so they move alike */
 export const SHEET_EASE = [0.32, 0.72, 0, 1] as const;
 
-/** A curve as CSS and Web Animations take it */
 const cssCurve = (curve: Readonly<[number, number, number, number]>) =>
   `cubic-bezier(${curve.join(', ')})`;
 

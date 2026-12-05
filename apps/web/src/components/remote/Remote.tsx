@@ -33,10 +33,9 @@ type RemoteProps = RemoteMount &
   }>;
 
 /**
- * The ⋯ and its Remote: a popover by the ⋯ on desktop, a bottom sheet on
- * phones. Enter, Space or ↓ on the ⋯ opens it on the big key; a click opens
- * it on the menu (letters work at once). Escape closes and returns focus to
- * the ⋯; Tab and a click outside close.
+ * Enter, Space or ↓ on the ⋯ opens it on the big key; a click opens it on the
+ * menu (letters work at once). Escape closes and returns focus to the ⋯; Tab
+ * and a click outside close.
  */
 export default function Remote({
   children,
@@ -64,7 +63,6 @@ export default function Remote({
     toggle,
     triggerRef,
   } = useRemoteOpen({ focusOnMount, onClose, openOnMount });
-  // the sheet below 768px
   const phone = useMediaQuery(PHONE);
 
   const layout = phone ? 'sheet' : 'popover';

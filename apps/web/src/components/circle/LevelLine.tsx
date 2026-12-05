@@ -7,9 +7,8 @@ import { LINE, ROW_LINE } from './rowBoxes';
 const LEVEL_LINE = `${ROW_LINE} text-white/60 ${LINE.level}`;
 
 /**
- * A person row's level line: the meter, "Super match" in the level's
- * colour, then what the row adds (`children`: your own Circle's one-line
- * reason; Your circle's sheet adds nothing)
+ * What the row adds (`children`): your own Circle's one-line reason; Your
+ * circle's sheet adds nothing.
  */
 export default function LevelLine({
   children,

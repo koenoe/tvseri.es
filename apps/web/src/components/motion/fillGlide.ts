@@ -4,7 +4,6 @@ import { matchesNow } from '@/lib/media/useMediaQuery';
 import { isPlainClick } from '@/lib/navigation/isPlainClick';
 import { boxAt, type GlideBox, glideTiming, sidewaysGlide } from './glide';
 
-/** A glide under way in a group: its animation and the boxes it runs between */
 type Glide = Readonly<{ animation: Animation; from: GlideBox; to: GlideBox }>;
 const glidingIn = new WeakMap<Element, Glide>();
 
@@ -44,18 +43,14 @@ function cornerOf(item: HTMLElement): number {
 }
 
 /**
- * A row of choices whose selected one is filled (a `Segmented`, the
- * profile's tabs): the fill, the item's `::before`, glides sideways from
- * the item selected before to the new one (`sidewaysGlide`; `glideTiming`: 240ms
- * to a neighbour, longer for a longer jump), without
- * moving either item's words. A change mid-glide glides on from where the
- * fill is drawn. Items share their offset parent (`group`). Nothing moves
- * without Web Animations (jsdom) or with reduced motion: the fill is
- * on its item. In a row that wraps, a choice on another line is a jump: a
- * sideways glide would run along the wrong line. `resting` is the old
- * item's box before a reflow the change caused (the profile's phone tabs
- * widen the open one). Returns the glide's timing, for parts that move
- * with it; nothing when the fill doesn't glide.
+ * The fill, the item's `::before`, glides without moving either item's words. A
+ * change mid-glide glides on from where the fill is drawn. Items share their
+ * offset parent (`group`). Nothing moves without Web Animations (jsdom) or with
+ * reduced motion: the fill is on its item. In a row that wraps, a choice on
+ * another line is a jump: a sideways glide would run along the wrong line.
+ * `resting` is the old item's box before a reflow the change caused (the
+ * profile's phone tabs widen the open one). Returns the glide's timing, for
+ * parts that move with it; nothing when the fill doesn't glide.
  */
 export function glideFill(
   group: Element,

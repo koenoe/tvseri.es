@@ -1,9 +1,9 @@
 import cn from '@/lib/cn';
 
 /**
- * The ↵ chip on the marked option: the remote's letter chip in its white
- * “on a key” variant; over an image it adds a soft shadow so it keeps an
- * edge on pale posters. Hidden on touch, like the remote's letters.
+ * The remote's letter chip in its white “on a key” variant; over an image it
+ * adds a soft shadow so it keeps an edge on pale posters. Hidden on touch, like
+ * the remote's letters.
  */
 export default function EnterChip({
   className,

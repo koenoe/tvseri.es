@@ -28,7 +28,6 @@ export type LaneRowLayout = Readonly<{
   code: CodeBadgeSize;
 }>;
 
-/** A lane row's placeholder at one place: its box and its segments' fill */
 export type LaneRowGhostLayout = Readonly<{
   row: string;
   /** One empty segment (8 are drawn); left out, no segments */

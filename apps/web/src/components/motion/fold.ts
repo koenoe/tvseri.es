@@ -1,9 +1,8 @@
 import { EASE_OUT, SHEET_EASE } from './ease';
 
 /**
- * One fold for every part that opens to its own height (the calendar's No
- * date yet, a Connected apps card): it opens in 320ms with a 200ms fade and
- * shuts in 240ms. With reduced motion it snaps.
+ * One fold for every part that opens to its own height (the calendar's No date
+ * yet, a Connected apps card). With reduced motion it snaps.
  */
 export const FOLD_OPEN = { height: 'auto', opacity: 1 } as const;
 export const FOLD_SHUT = { height: 0, opacity: 0 } as const;

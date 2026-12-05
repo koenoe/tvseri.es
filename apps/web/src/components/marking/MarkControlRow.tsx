@@ -32,15 +32,10 @@ type Press = Readonly<{ at: number; box: DOMRect }>;
 type Drawn = Readonly<{ id: number; state: SingleState }>;
 
 /**
- * The paired control's reserved row: the pair and the one button in the
- * same grid cell. The pair is always laid out (it sizes the row), shown
- * while the series is new to you; any other state shows the one button over
- * it at the row's full width. A change crossfades the two in place (150ms,
- * opacity only); after a press on the pair, the one button also opens out
- * of the button pressed (`growFromBox`), so the result reads as that
- * press's (an Undo, a sync or another tab just crossfades); the last one button stays drawn while it fades out. Focus
- * follows a press to the layer that takes its place. Streamed in over the
- * ghost, the row fades in (`LATE_FADE`, on insertion only).
+ * The pair is always laid out (it sizes the row). After a press on the pair,
+ * the one button also opens out of the button pressed (`growFromBox`), so the
+ * result reads as that press's (an Undo, a sync or another tab just
+ * crossfades). Focus follows a press to the layer that takes its place.
  */
 export default function MarkControlRow({
   fadeIn,

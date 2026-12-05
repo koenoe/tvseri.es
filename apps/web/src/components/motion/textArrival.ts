@@ -1,14 +1,11 @@
 import { EASE_OUT } from './ease';
 
 /**
- * Text arriving behind its picture, the favourites accordion's reveal (also
- * Did you know, the Countdown, Where set and Versus): the
- * picture comes first, then the text rises 6px and fades in over 200ms,
- * 80ms behind it: quick, as it plays on every step of a deck. Leaving text
- * falls back 6px and fades over 200ms at once. It eases out (the
- * transitions' default curve, `EASE_OUT`); reduced motion keeps the fade and
- * drops the rise and the wait (globals.css, `MotionProvider`). Class names
- * stay literal so Tailwind sees them.
+ * Text arriving behind its picture: the picture comes first, then the text
+ * rises 6px and fades in over 200ms, 80ms behind it: quick, as it plays on
+ * every step of a deck. Reduced motion keeps the fade and drops the rise and
+ * the wait (globals.css, `MotionProvider`). Class names stay literal so
+ * Tailwind sees them.
  */
 
 /**

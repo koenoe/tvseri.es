@@ -8,10 +8,8 @@ import { useHeaderStore } from './HeaderStoreProvider';
 import useNamedHeader from './useNamedHeader';
 
 /**
- * The lock-up, home link: 20px on a phone and in the pill, 24px in the
- * desktop bar; 12px above and below make it a 44px target (it fits the
- * 64px bar and the pill). It stays live over the open menu; following it closes the
- * menu.
+ * 12px above and below make it a 44px target (it fits the 64px bar and the
+ * pill). It stays live over the open menu; following it closes the menu.
  */
 export default function HeaderLogo() {
   const isPill = useHeaderStore((state) => state.mode !== 'static');

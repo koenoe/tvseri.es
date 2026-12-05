@@ -2,12 +2,11 @@
 const HEADER_ICON = 'header [data-search-trigger]';
 
 /**
- * The panel grows out of the search icon and shrinks back into it: its
- * `transform-origin` is the trigger's centre, in
- * the panel's own coordinates. Opened with the shortcut, the header's icon
- * is the trigger. Offsets, not the panel's
- * `getBoundingClientRect`, because the panel is already scaled by its
- * starting style. With no icon on screen it grows from its top centre.
+ * Its `transform-origin` is the trigger's centre, in the panel's own
+ * coordinates. Opened with the shortcut, the header's icon is the trigger.
+ * Offsets, not the panel's `getBoundingClientRect`, because the panel is
+ * already scaled by its starting style. With no icon on screen it grows from
+ * its top centre.
  */
 export default function growOrigin(
   trigger: HTMLElement | null,

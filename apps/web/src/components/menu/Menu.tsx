@@ -20,10 +20,8 @@ import { startMenuSession } from './menuSession';
 import Username from './Username';
 
 /**
- * The right side of the header: the username (or Sign in), search and the
- * menu button, and the menu itself: the glass to the edges on a
- * phone, a side panel on desktop. The menu renders into the body under the
- * header, so the header's links stay above it and clickable.
+ * The menu renders into the body under the header, so the header's links stay
+ * above it and clickable.
  */
 export default function Menu() {
   const isOpen = useHeaderStore((state) => state.menuOpen);
@@ -65,9 +63,7 @@ export default function Menu() {
     <>
       {/* pl-4: a long handle truncates before it touches the logo */}
       <div className="ml-auto flex min-w-0 items-center gap-4 pl-4 md:gap-5">
-        {/* Scrolled on a phone: the name bar draws search and menu only.
-            From md the name stands 28px from the search icon, the icons 20px
-            from each other */}
+        {/* Scrolled on a phone: the name bar draws search and menu only. */}
         <div className="flex min-w-0 items-center max-md:[[data-header-named=true]_&]:hidden md:mr-2">
           <Username />
         </div>

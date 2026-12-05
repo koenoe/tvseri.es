@@ -223,7 +223,6 @@ it('a keystroke re-renders the field, not the results, until its answer lands', 
   expect(field()).toHaveProperty('value', 'badg');
   expect(blockRenders.count).toBe(0);
 
-  // its answer lands: the results draw again
   await waitFor(() => expect(blockRenders.count).toBeGreaterThan(0));
 });
 

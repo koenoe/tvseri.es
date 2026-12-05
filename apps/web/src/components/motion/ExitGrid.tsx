@@ -142,11 +142,9 @@ function ExitCell({
 /**
  * A grid whose items leave on the viewer's own press (`leave`, handed to
  * `renderItem`; Popular's Add): the item fades and shrinks out and the rest
- * FLIP to their cells (`gridExit`, as the Library's tiles leave), and focus
- * moves to the item after it, else the one before, else the first control
- * of the grid's `section`. Any other change (a
- * filter typed, Show fewer) lands at once. `empty` takes the grid's place
- * once its last item has gone.
+ * FLIP to their cells (`gridExit`, as the Library's tiles leave). Any other
+ * change (a filter typed, Show fewer) lands at once. `empty` takes the grid's
+ * place once its last item has gone.
  */
 export default function ExitGrid<T>({
   className,

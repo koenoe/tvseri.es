@@ -14,7 +14,6 @@ export const OPEN_KEYS: ReadonlySet<string> = new Set([
   'ArrowDown',
 ]);
 
-/** The Remote's name and its ⋯'s: “Actions for The Bear”, “More actions for The Bear” */
 export const remoteLabels = (seriesName: string) =>
   ({
     menu: `Actions for ${seriesName}`,
@@ -38,7 +37,6 @@ type Props = Omit<
   }>;
 
 /**
- * The Remote's ⋯: a circle button that opens a menu, inside the ink's scope.
  * `Remote` draws it with its popover or sheet; `LazyRemote` draws it alone
  * until the Remote arrives, so both look and read the same.
  */

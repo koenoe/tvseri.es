@@ -5,7 +5,6 @@ import { PICTURE_LAYER } from '@/components/ui/picture/pictureSurface';
 import TileLink from '@/components/ui/tile/TileLink';
 import cn from '@/lib/cn';
 
-/** A phone's fade from the foot */
 const PHONE_SHADE =
   'absolute inset-0 bg-[linear-gradient(0deg,rgb(22_27_29)_0%,rgb(22_27_29/0.5)_45%,rgb(22_27_29/0)_100%)] md:hidden';
 
@@ -16,9 +15,8 @@ const VIGNETTE =
   'absolute inset-0 bg-[radial-gradient(rgb(22_27_29/0)_0%,rgb(22_27_29/0.7)_100%)] max-md:hidden';
 
 /**
- * The Up next card's link, under everything else on the card: the backdrop
- * and its shades, one picture layer (`PICTURE_LAYER`). The words and controls sit above it, so its name is the
- * card's `label`.
+ * The card's link, under everything else on the card. The words and controls
+ * sit above it, so its name is the card's `label`.
  */
 export default function UpNextArt({
   backdrop,

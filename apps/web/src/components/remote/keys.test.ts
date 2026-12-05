@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { bigKey, smallKeys, snoozeKey, stopKey, waitKey } from './keys';
 import type { RemoteEpisode } from './types';
 
-/** The Bear, season 3. */
 const BEAR: ReadonlyArray<RemoteEpisode> = [
   { episodeNumber: 5, seasonNumber: 3, still: '/e5.jpg', title: 'Children' },
   { episodeNumber: 6, seasonNumber: 3, still: '/e6.jpg', title: 'Napkins' },

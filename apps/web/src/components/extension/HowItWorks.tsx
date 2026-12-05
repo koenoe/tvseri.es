@@ -131,9 +131,9 @@ const openHowItWorksProps = {
 } as const;
 
 /**
- * How it works, wherever it is offered: one outline button. `className`
- * fits it to its row's buttons (Settings' 14px icons); `context` names what
- * it explains to a screen reader where the page doesn't (a service's row).
+ * `className` fits it to its row's buttons (Settings' 14px icons); `context`
+ * names what it explains to a screen reader where the page doesn't (a service's
+ * row).
  */
 export function HowItWorksButton({
   className,

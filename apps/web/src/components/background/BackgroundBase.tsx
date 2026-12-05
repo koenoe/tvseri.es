@@ -6,11 +6,11 @@ import BackgroundImage from './BackgroundImage';
 import HeroArt from './HeroArt';
 
 /**
- * The backdrop's layer. Only a crossfading one (`animated`, BackgroundDynamic)
- * is kept on its own compositor layer between fades; a static backdrop never
- * animates, so it holds no viewport-sized GPU layer for nothing. Its paint
- * containment (`content-visibility`) also ends the ambient glow at the
- * backdrop's foot, where the shade's foot tint is the page colour.
+ * Only a crossfading backdrop (`animated`, BackgroundDynamic) is kept on its
+ * own compositor layer between fades; a static backdrop never animates, so it
+ * holds no viewport-sized GPU layer for nothing. Its paint containment
+ * (`content-visibility`) also ends the ambient glow at the backdrop's foot,
+ * where the shade's foot tint is the page colour.
  */
 export const backgroundBaseStyles = cva(
   'absolute inset-0 z-0 h-screen w-screen [content-visibility:auto]',
@@ -23,8 +23,7 @@ export const backgroundBaseStyles = cva(
 );
 
 /**
- * The show page's desktop backdrop with the hero shade (`HeroArt`), in the
- * colour it is given (not the CSS variable): during a crossfade the old
+ * In the colour it is given (not the CSS variable): during a crossfade the old
  * layer keeps its own colour.
  */
 function BackgroundBase({

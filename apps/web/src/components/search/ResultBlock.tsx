@@ -18,7 +18,6 @@ const LABEL: Readonly<Record<BlockKind, string>> = {
   shows: 'Series',
 };
 
-/** A member draws as a recent chip */
 const OPTION = {
   members: RecentOption,
   people: PersonOption,
@@ -42,10 +41,6 @@ type Props = Readonly<{
   }>;
 }>;
 
-/**
- * One block of results under its overline (“Series”, “People”, “Members”),
- * or the last four things opened from search (“Recent”).
- */
 export default function ResultBlock({
   first,
   markedKey,

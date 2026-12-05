@@ -60,13 +60,11 @@ const SHOWN = {
 } as const;
 
 /**
- * Under the field: the recents (empty field), the result blocks (the best
- * block first), or one status line. Scrolls inside the panel. The previous
- * results stay while the next ones load; a request out for over 250 ms fades
- * them (and a status line) to 50%, or, on the first query, puts ghost rows
- * where the recents were. Memoised: a keystroke re-renders the
- * field, and the body only once what it draws changes (`useOverlaySearch`
- * keeps `view` and the handlers stable while typing).
+ * The previous results stay while the next ones load; a request out for over
+ * 250 ms fades them (and a status line) to 50%, or, on the first query, puts
+ * ghost rows where the recents were. Memoised: a keystroke re-renders the
+ * field, and the body only once what it draws changes (`useOverlaySearch` keeps
+ * `view` and the handlers stable while typing).
  */
 function SearchBody({ layout, onChoose, onRetry, view }: Props) {
   const markedKey = view.cells[view.selected]?.key;

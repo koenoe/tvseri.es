@@ -10,12 +10,10 @@ import type { LaneRowLayout } from './laneRowLayout';
 
 type Props = Readonly<{
   className?: string;
-  /** The place's look (`laneRowLayout.ts`) */
   layout: LaneRowLayout;
   /** The show page: the poster and the title open it. Left out, the row is no link */
   href?: string;
   title: string;
-  /** The poster, as the place draws it */
   poster: ReactNode;
   /** "1 to go", beside the title (and in the meta line where the layout says) */
   count?: string;
@@ -25,7 +23,6 @@ type Props = Readonly<{
   code: string;
   /** The meta line's facts after the code ("52m to finish the season") */
   facts?: ReactNode;
-  /** A line under the meta line */
   footnote?: ReactNode;
   /** The controls at the row's end (the place's eye) */
   end: ReactNode;

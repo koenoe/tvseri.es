@@ -28,16 +28,15 @@ type Look = Readonly<{
 }>;
 
 /**
- * A ⋯ that is the Remote's own trigger, drawn exactly as `Remote` draws it
- * (same classes, name, `aria-haspopup`, closed), without the Remote: no
- * popover or sheet, no media-query subscription, no marking hooks. The
- * first pointer-enter, focus or press loads the Remote (once for the page)
- * and swaps it in, in one commit; a click or key that started it then opens
- * it as it would have (the ⋯ reads busy until then), and focus stays on
- * the ⋯. One press is always enough. A list of hundreds of rows
- * mounts hundreds of buttons, not hundreds of Remotes. A mouse
- * preloads it on enter; a touch loads it on press and swaps it in only
- * with its click, whatever order the browser sends `pointerleave` in.
+ * A ⋯ drawn exactly as `Remote` draws it, without the Remote: no popover or
+ * sheet, no media-query subscription, no marking hooks. The first
+ * pointer-enter, focus or press loads the Remote (once for the page) and swaps
+ * it in, in one commit; a click or key that started it then opens it as it
+ * would have (the ⋯ reads busy until then), and focus stays on the ⋯. One press
+ * is always enough. A list of hundreds of rows mounts hundreds of buttons, not
+ * hundreds of Remotes. A mouse preloads it on enter; a touch loads it on press
+ * and swaps it in only with its click, whatever order the browser sends
+ * `pointerleave` in.
  */
 function LazyRemote<P extends RemoteMount>({
   look,

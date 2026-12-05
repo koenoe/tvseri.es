@@ -7,11 +7,10 @@ import { type MouseEvent, memo, type Ref } from 'react';
 import { HEADER_MENU_BUTTON } from '@/components/header/headerIconButton';
 
 /*
- * The menu's two lines (M4 8h16 M8 16h12) and the cross of
- * `closeGlyph` (M6 6l12 12 M18 6 6 18), as separate paths so they can morph.
- * Opening: the short line extends, then both turn into the cross. Closing
- * plays it backwards. Each morph starts from where the path is (`null`), so a
- * toggle mid-morph turns back without a jump.
+ * The menu's two lines and the cross of `closeGlyph`, as separate paths so they
+ * can morph. Opening: the short line extends, then both turn into the cross.
+ * Closing plays it backwards. Each morph starts from where the path is
+ * (`null`), so a toggle mid-morph turns back without a jump.
  */
 const TOP = { closed: 'M 4 8 L 20 8', open: 'M 6 6 L 18 18' } as const;
 const BOTTOM = {
@@ -38,10 +37,7 @@ const bottomVariants: Variants = {
   },
 };
 
-/**
- * The header's menu button: the two lines turn into the cross (and back) in
- * 240ms. A 44px-tall target around the 18px (phone) or 20px icon.
- */
+/** A 44px-tall target around the 18px (phone) or 20px icon. */
 function MenuToggle({
   controls,
   isOpen,

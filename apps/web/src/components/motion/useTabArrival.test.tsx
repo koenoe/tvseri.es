@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import useTabArrival from './useTabArrival';
 
-/** A transition's end, from a rail's tile or from something inside one */
 function transitionEnd(from: 'tile' | 'inside', propertyName = 'opacity') {
   const rail = document.createElement('ul');
   const tile = document.createElement('li');

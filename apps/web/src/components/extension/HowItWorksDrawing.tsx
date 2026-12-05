@@ -10,7 +10,6 @@ import WatchHistoryLogos from './WatchHistoryLogos';
 const LABEL =
   'How a sign-in moves: your browser and the tvseri.es extension send it over HTTPS with a one-time code to the tvseri.es API (once on Connect; for Disney+, a sign-in that lasts a few hours at each Sync now), which checks it works and encrypts it with a key held in AWS KMS (envelope encryption, AES-256-GCM, tied to your account and the service), storing it in a database in London. Only the sync job can decrypt it; after you connect, then every night (Disney+: each time you press Sync now), it reads your watch history on the service and marks episodes watched in your tvseri.es history.';
 
-/** Each layout's svg: its width rule, its height from the viewBox */
 const ACROSS_DRAWING = cn(ACROSS, 'h-auto', styles.build);
 const DOWN_DRAWING = cn(DOWN, 'h-auto', styles.build, styles.phone);
 

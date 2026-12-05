@@ -50,9 +50,7 @@ export default function useOverlayClose({
   panelRef: RefObject<HTMLDivElement | null>;
   search: Search;
 }>) {
-  // Hands the page back: stop the search, release the modal (the page is
-  // inert until then) and give focus back. Once, as the close starts or when
-  // the browser closes the dialog on its own.
+  // Once, as the close starts or when the browser closes the dialog on its own.
   const released = useRef(false);
   const release = () => {
     if (released.current) {

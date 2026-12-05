@@ -1,6 +1,5 @@
 import cn from '@/lib/cn';
 
-/** The bar's caption, "**1 of 8 watched** · 1 to watch" */
 export default function UpNextCaption({
   className,
   lead,

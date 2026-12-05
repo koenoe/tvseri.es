@@ -27,9 +27,9 @@ let isInitialized = false;
 let restoredPath: string | null = null;
 
 /**
- * The path a metric belongs to: the navigation it measures (the landing URL
- * for a load, the new URL for a soft navigation), not the page current when
- * it's reported. CLS and INP arrive at page-hide, often routes later.
+ * The path a metric belongs to: the navigation it measures, not the page
+ * current when it's reported. CLS and INP arrive at page-hide, often routes
+ * later.
  */
 function metricPath(metric: Metric): string {
   // A bfcache restore carries the first load's URL; the page restored is
@@ -57,7 +57,6 @@ function deliverySignals(metric: Metric) {
   return navigationSignals(entry as PerformanceNavigationTiming | undefined);
 }
 
-/** Send metrics using fetch with keepalive (preferred) or sendBeacon fallback. */
 function sendBeacon(metrics: QueuedRecord[]): void {
   if (metrics.length === 0) return;
 
@@ -91,9 +90,9 @@ function flush(): void {
 }
 
 /**
- * Queue a metric. The queue is sent when the page is hidden (CLS and INP are
- * only final then anyway), so a session costs one request however many soft
- * navigations it reports.
+ * The queue is sent when the page is hidden (CLS and INP are only final then
+ * anyway), so a session costs one request however many soft navigations it
+ * reports.
  */
 function queueMetric(metric: Metric): void {
   const path = metricPath(metric);
@@ -160,10 +159,8 @@ function initWebVitals(): void {
 }
 
 /**
- * Web Vitals collection (LCP, INP, CLS, FCP, TTFB) for a sample of page
- * loads, sent in one batch when the page is hidden. Each record carries the
- * path of the navigation it measures and its route template
- * (`/[id]/[[...slug]]`). Render once, in the root layout.
+ * Web Vitals collection (LCP, INP, CLS, FCP, TTFB) for a sample of page loads.
+ * Render once, in the root layout.
  */
 export default function WebVitals() {
   // Starts collection once, after hydration: there is no render output, so

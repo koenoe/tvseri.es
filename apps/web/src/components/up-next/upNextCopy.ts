@@ -7,10 +7,9 @@ import { formatWhen } from '@/lib/format/when';
 import { allOutTodayText } from '@/lib/series/bingeCopy';
 
 /**
- * The Up next card's words (the profile hero, Home's Continue watching
- * tile), as pure functions with an injected clock. Days are UTC calendar days: the
- * card renders on the server and hydrates in the viewer's zone, and both
- * must write the same words.
+ * Pure functions with an injected clock. Days are UTC calendar days: the card
+ * renders on the server and hydrates in the viewer's zone, and both must write
+ * the same words.
  */
 
 /** One fact of the card's facts line; the line picks the glyph by `kind` */

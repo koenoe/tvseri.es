@@ -8,10 +8,6 @@ import { LINE, ROW_LINE } from './rowBoxes';
 
 const DETAIL = `${ROW_LINE} text-white/80 ${LINE.watching}`;
 
-/**
- * A person row's last line: a 13px icon (in its `tone`), then the words.
- * The Circle's "◔ Watching Frieren", Your circle's "♡ Likes it".
- */
 export default function RowDetail({
   children,
   glyph,

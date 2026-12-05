@@ -13,7 +13,6 @@ afterEach(() => {
   setCookie(`${USER_DISPLAY_COOKIE_NAME}=; max-age=0; path=/`);
 });
 
-/** Submits, then Back restores the page from the bfcache */
 function signOutThenBack() {
   render(
     <SignOutForm>

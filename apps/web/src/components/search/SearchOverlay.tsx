@@ -24,15 +24,12 @@ export type SearchOverlayProps = Readonly<{
 }>;
 
 /**
- * The motion: the dim fades to the page colour at 70% in 200 ms; the panel
- * grows from the header's search icon, scale 0 → 1 and opacity 0 → 1 in
- * 500 ms on the sheet curve, and shrinks back into the icon (scale .03)
- * in 200 ms, easing out: ⌘K closes as often as it opens. Opening
- * a result only fades it, in place (`data-closing="open"`). The
- * modal is released as the close starts (`useOverlayClose`), so the page
- * takes clicks while the panel shrinks. `transform-origin` is
- * the icon's centre (`growOrigin`), so only `scale` and `opacity` animate,
- * on the compositor.
+ * The panel shrinks back into the icon (scale .03) in 200 ms, easing out: ⌘K
+ * closes as often as it opens. Opening a result only fades it, in place
+ * (`data-closing="open"`). The modal is released as the close starts
+ * (`useOverlayClose`), so the page takes clicks while the panel shrinks.
+ * `transform-origin` is the icon's centre (`growOrigin`), so only `scale` and
+ * `opacity` animate, on the compositor.
  */
 const EASE = 'ease-sheet';
 
@@ -51,12 +48,6 @@ const DIM = `absolute inset-0 bg-page/70 ${FADE}`;
 
 const PANEL = `remote-surface absolute inset-0 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] md:inset-x-0 md:top-32 md:bottom-auto md:mx-auto md:w-[672px] md:max-w-[calc(100vw-32px)] md:rounded-16 md:p-2 ${MOTION}`;
 
-/**
- * The search overlay: a native modal
- * `<dialog>` over the page colour at 70%, with the white 672 px panel 128 px
- * down (full screen on a phone). It grows out of the header's search icon
- * and shrinks back into it, or fades where it is as a result opens.
- */
 export default function SearchOverlay({
   initialQuery,
   onClose,

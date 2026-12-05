@@ -8,8 +8,7 @@ import { useHeaderStore } from './HeaderStoreProvider';
 import { HEADER_SEARCH_BUTTON } from './headerIconButton';
 
 /**
- * Opens the search overlay (see `openSearch`). Live under the open menu
- * too: the menu closes at once, without waiting for
+ * Live under the open menu too: the menu closes at once, without waiting for
  * its exit, and search grows from this button.
  */
 export default function SearchButton() {

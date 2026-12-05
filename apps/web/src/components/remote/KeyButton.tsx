@@ -36,7 +36,6 @@ type Props = RemoteKey &
     shape?: 'small' | 'wide';
   }>;
 
-/** The key's icon: the pending ring while it waits, else its glyph, filled while latched */
 function KeyIcon({
   checked,
   icon,
@@ -61,7 +60,6 @@ function KeyIcon({
   );
 }
 
-/** 12/16, the meta step */
 const META = 'text-balance text-caption leading-4 text-rk-meta';
 /**
  * A small key's reason: two lines kept whatever it says ("Checking…" while
@@ -113,9 +111,8 @@ function KeyBody({
 }
 
 /**
- * A small key: icon, label up to two lines, an optional
- * reason under it, the letter chip. A link (`href`, `external` for a new tab)
- * or a button (`onSelect`); it closes the Remote unless `keepOpen`.
+ * A link (`href`, `external` for a new tab) or a button (`onSelect`); it closes
+ * the Remote unless `keepOpen`.
  */
 export default function KeyButton({
   checked,

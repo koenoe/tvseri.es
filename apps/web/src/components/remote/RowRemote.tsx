@@ -7,9 +7,8 @@ import { LazyTileRemote } from './LazyRemote';
 import type { SeasonSectionProps } from './SeasonSection';
 
 /**
- * The ⋯ on an in-progress show's row or card (the profile's Up next and
- * lanes, Home's Continue watching): the tile Remote (N mark next, E edit
- * watch history, Q stopped watching), loaded on first intent.
+ * The ⋯ on an in-progress show's row or card: the tile Remote, loaded on first
+ * intent.
  */
 export default function RowRemote({
   binge,

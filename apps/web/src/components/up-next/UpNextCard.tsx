@@ -38,7 +38,6 @@ type Props = Readonly<{
   /** `eager` above the fold */
   loading?: 'eager' | 'lazy';
   logo?: string;
-  /** The link's click, before it navigates */
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   /** The place's warm-up when the card is pointed at (`TileLink`) */
   onIntent?: () => void;
@@ -54,11 +53,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The Up next card, one component for Home's Continue watching and the
- * profile's Up next / Watching now: the backdrop under its shades (the whole
- * card is one link), the title treatment (the Hero variant at card size,
- * `TitleArt`), the facts line and the glass bar at its foot, bottom left, the place's tag and a glass pill top left (the tag first)
- * and the place's own controls top right. The words sit above the link and let presses through to it.
+ * One component for Home's Continue watching and the profile's Up next /
+ * Watching now (the whole card is one link). The words sit above the link and
+ * let presses through to it.
  */
 export default function UpNextCard({
   actions,

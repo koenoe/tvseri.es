@@ -6,9 +6,9 @@ import { HIT_ALL } from '@/components/ui/button/hitArea';
 import cn from '@/lib/cn';
 
 /**
- * Key geometry of the big key, a row key and the panel. The look (fill, edge, press, latched, focus ring,
- * disabled) is the shared `remote-key` utility in globals.css. The phone sheet
- * sets `data-layout="sheet"` on the menu (`group/remote`).
+ * The look (fill, edge, press, latched, focus ring, disabled) is the shared
+ * `remote-key` utility in globals.css. The phone sheet sets
+ * `data-layout="sheet"` on the menu (`group/remote`).
  */
 
 const SHEET = 'group-data-[layout=sheet]/remote:rounded-12';
@@ -52,9 +52,8 @@ export const WIDE_KEY = cn(
 );
 
 /**
- * The letter chip on a key (white; outlined when
- * disabled). Its 4px corner sits 4px in from the key's 8 (8px in from the
- * sheet's 12), so the corners stay concentric.
+ * Its 4px corner sits 4px in from the key's 8 (8px in from the sheet's 12), so
+ * the corners stay concentric.
  */
 export const KEY_CHIP = cn(
   'remote-chip absolute top-1 right-1 group-data-[layout=sheet]/remote:top-2 group-data-[layout=sheet]/remote:right-2',
@@ -74,11 +73,10 @@ const HIT_AREA: Readonly<Record<CircleButtonSize, string>> = {
 };
 
 /**
- * The ⋯ that opens a Remote: the shared outline circle (white/20 ring, no
- * fill), white once open (and while a first press waits for the Remote's
- * code, `aria-busy`), like the icon buttons beside it (no
- * dark fill). A soft shadow under the glyph keeps it readable on a bright
- * still; on the page colour it doesn't show.
+ * White once open (and while a first press waits for the Remote's code,
+ * `aria-busy`), like the icon buttons beside it (no dark fill). A soft shadow
+ * under the glyph keeps it readable on a bright still; on the page colour it
+ * doesn't show.
  */
 export function remoteTriggerStyles(
   size: CircleButtonSize,

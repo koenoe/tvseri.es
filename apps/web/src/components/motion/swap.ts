@@ -1,12 +1,10 @@
 import { EASE_OUT } from './ease';
 
 /**
- * Something that replaces something else in place (a card's status line, a
- * body that swaps): the new one rises 6px into place and fades in over
- * 200ms; the old one fades out in 120ms. Reduced motion drops the rise
- * (`MotionProvider`); the fade stays. A tab panel whose body swaps (bodies
- * of different heights) takes `SwapIn`; a tab's rail or grid of tiles takes
- * `TAB_ARRIVE` (`tabArrive.ts`).
+ * Something that replaces something else in place (a card's status line, a body
+ * that swaps). Reduced motion drops the rise (`MotionProvider`); the fade
+ * stays. A tab panel whose body swaps (bodies of different heights) takes
+ * `SwapIn`; a tab's rail or grid of tiles takes `TAB_ARRIVE` (`tabArrive.ts`).
  */
 export const SWAP_FROM = { opacity: 0, y: 6 } as const;
 
@@ -19,8 +17,8 @@ export const SWAP_IN = {
 const SWAP_OUT = { opacity: 0, transition: { duration: 0.12 } } as const;
 
 /**
- * The swap's labels (`SwapIn`, `CrossFade`): a part inside (the status dot)
- * that takes its own values under the same names moves with the swap.
+ * A part inside (the status dot) that takes its own values under the same names
+ * moves with the swap.
  */
 export const SWAP_VARIANTS = {
   from: SWAP_FROM,
@@ -38,14 +36,10 @@ export const SWAP_ARRIVE =
   'transition-[opacity,translate] duration-200 ease-out starting:translate-y-1.5 starting:opacity-0';
 
 /**
- * Colour's pace: 360ms, easing out (`ease.ts`). For a colour that
- * can't sit on a layer of its own (a frame's ground under its picture),
- * with the property it moves.
+ * For a colour that can't sit on a layer of its own (a frame's ground under its
+ * picture), with the property it moves.
  */
 export const TINT_TIMING = 'duration-360 ease-out';
 
-/**
- * Colour means data is flowing, so it arrives and drains slowly: 360ms of
- * opacity, easing out (`ease.ts`), on a layer of its own.
- */
+/** Colour means data is flowing, so it arrives and drains slowly. */
 export const TINT_FADE = `transition-opacity ${TINT_TIMING}`;

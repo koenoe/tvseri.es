@@ -13,7 +13,6 @@ import PrimeVideoLogo from './logos/PrimeVideoLogo';
 /** Full class strings, so Tailwind sees each one */
 export type AppTileLook = Readonly<{
   Logo: ComponentType<Readonly<{ className: string }>>;
-  /** The app's name, as every card, tag and list says it */
   name: string;
   tile: Readonly<{
     ground: string;

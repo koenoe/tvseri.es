@@ -8,17 +8,11 @@ import profilePath from '@/lib/routing/profilePath';
 const NAME_LINE = `flex min-w-0 items-center gap-2.5 text-[16px] leading-6 font-semibold md:text-[17px] ${LINE.name}`;
 
 /**
- * One person you follow or who follows you: the Circle's rows (owner's and
- * visitor's) and Your circle's sheet on the show page. The name starts
- * the row, with an optional fact and its tags, an optional line under it, the last line (`detail`:
- * what they are watching, or what they do with the show), the Follow
- * button and the chevron. The whole row opens their profile:
- * the name's link covers it, and the Follow button sits above that.
- * Desktop is one line (text, button, chevron); the phone moves the
- * button under the text. A row without a button (yourself, on someone
- * else's Circle) puts its tags there on a phone, so every row is the
- * height of its placeholder; a row with neither (the sheet) has no second
- * line.
+ * The whole row opens their profile: the name's link covers it, and the Follow
+ * button sits above that. The phone moves the button under the text. A row
+ * without a button (yourself, on someone else's Circle) puts its tags there on
+ * a phone, so every row is the height of its placeholder; a row with neither
+ * (the sheet) has no second line.
  */
 export default function PersonRow({
   action,

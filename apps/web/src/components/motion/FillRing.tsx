@@ -14,10 +14,9 @@ const FULL = { strokeDashoffset: 6 };
 const FILL = { duration: 0.9, ease: SHEET_EASE } as const;
 
 /**
- * A ring that fills once while something is under way (a tray's Save and
- * its loading line, the Remote's pending key): a 7px circle in an 18 or
- * 20px box, its track and its line drawn by the place (`track`, `ink`:
- * stroke classes; the stroke width on the svg's `className`).
+ * A ring that fills once while something is under way; its track and its line
+ * drawn by the place (`track`, `ink`: stroke classes; the stroke width on the
+ * svg's `className`).
  */
 export default function FillRing({
   className,

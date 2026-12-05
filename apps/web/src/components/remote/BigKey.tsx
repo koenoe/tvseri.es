@@ -21,7 +21,6 @@ import { BIG_KEY, KEY_CHIP } from './styles';
 const STILL =
   'relative flex h-15.75 w-28 shrink-0 items-center justify-center overflow-hidden rounded-6 group-data-[layout=sheet]/remote:h-20 group-data-[layout=sheet]/remote:w-36';
 
-/** The veil over the still while it marks: it fades in and out */
 const VEIL = cn(
   'absolute inset-0 z-1 flex items-center justify-center bg-white/55',
   CROSSFADE,
@@ -74,10 +73,8 @@ type Props = Omit<BigKeyInput, 'finished' | 'nextEpisode' | 'pending'> &
   Readonly<{ marking: RemoteMarking; seriesId: number }>;
 
 /**
- * “Watched next episode”: the full-width key with the still of the episode it
- * marks (“S03E05 · Children”). A press marks it, shows “Marking S03E05…” with
- * the ring while the server answers, then closes (the marking core toasts).
- * Disabled with its reason when there is nothing to mark.
+ * A press marks it, then closes (the marking core toasts). Disabled with its
+ * reason when there is nothing to mark.
  */
 export default function BigKey({ marking, seriesId, ...input }: Props) {
   const { close, layout, openId } = useRemote();
@@ -134,7 +131,6 @@ export default function BigKey({ marking, seriesId, ...input }: Props) {
         <span className="truncate text-body-sm font-medium">{key.label}</span>
         <span className={metaClasses}>{meta}</span>
         {key.estimate ? (
-          // why the key is off: when the next season is probably back
           <span className="flex min-w-0 items-center gap-1.5 text-meta font-medium text-rk-text">
             {/* the words, then the meter, as on the calendar's tile; spoken
                 in full, with the confidence the meter only draws */}

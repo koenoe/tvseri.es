@@ -3,9 +3,8 @@ import type { IconSize } from '@/components/ui/icon/types';
 import cn from '@/lib/cn';
 
 /**
- * Where a paired control stands, and so how its buttons are drawn: the
- * Discover landing's Start here tile and the decade card (40 tall, 16 on
- * both sides, a 15px icon).
+ * Where a paired control stands, and so how its buttons are drawn: the Discover
+ * landing's Start here tile and the decade card.
  */
 export type MarkLook = 'decade' | 'landing';
 

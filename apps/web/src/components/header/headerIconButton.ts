@@ -1,7 +1,6 @@
 /**
- * The header's controls. Each control's padding is
- * cancelled by a negative margin, so the bar's layout keeps the icon's or
- * the text's own size.
+ * Each control's padding is cancelled by a negative margin, so the bar's layout
+ * keeps the icon's or the text's own size.
  */
 
 /**

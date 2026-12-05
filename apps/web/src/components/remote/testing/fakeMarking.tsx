@@ -59,11 +59,9 @@ const OFF: ListStatus = { isFavorited: false, isWatchlisted: false };
 const markedIcon = <Icon active glyph={eyeGlyph} size={16} />;
 
 /**
- * An in-memory adapter for the style guide and the tests (no store, no
- * actions): optimistic like the core, with the core's toast copy. Returns a
- * module-level hook for `RemoteMarkingProvider`. State lives in the open
- * Remote, so a fake starts over when the Remote reopens; good enough to show
- * every state.
+ * Optimistic like the core, with the core's toast copy. Returns a module-level
+ * hook for `RemoteMarkingProvider`. State lives in the open Remote, so a fake
+ * starts over when the Remote reopens; good enough to show every state.
  */
 export function createFakeMarking(config: FakeConfig): UseRemoteMarking {
   let nextEpisode = config.nextEpisode;

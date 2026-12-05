@@ -31,10 +31,9 @@ const PHONE_LOOK: MenuLook = {
 };
 
 /**
- * The phone menu: the glass spreads over the whole screen and
- * the grouped words stand at the bottom, by the thumb, on the page gutter.
- * The header stays above it as the transparent bar. A tap on the glass
- * (anywhere but a word) closes it.
+ * The grouped words stand at the bottom, by the thumb, on the page gutter. The
+ * header stays above it as the transparent bar. A tap on the glass (anywhere
+ * but a word) closes it.
  */
 const GLASS = cn('absolute inset-0', MENU_GLASS);
 

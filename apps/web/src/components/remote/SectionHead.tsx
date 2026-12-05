@@ -2,9 +2,8 @@ import Icon from '@/components/ui/icon/Icon';
 import type { Glyph } from '@/components/ui/icon/types';
 
 /**
- * A section's head after a rule (the Admin row, a Season): its icon, the
- * overline title and the note on the right. Drawn for the eye; the row it
- * heads carries the same words for screen readers.
+ * Drawn for the eye; the row it heads carries the same words for screen
+ * readers.
  */
 export default function SectionHead({
   glyph,

@@ -72,13 +72,11 @@ function PersonGhost() {
 }
 
 /**
- * The ghost rows: the result rows with their content removed, for
- * a first query that takes longer than 250 ms (nothing related on screen
- * yet). Built from the rows' own grid and line classes (`resultLayout`), so
- * the results fill into the same boxes: a typical first answer, Shows (8
- * posters, 6 on a phone) then People (4). The Enter chip and the Watched
- * label are absolute in the results and take no space, so they have no
- * ghost. Static; fades in over 200 ms.
+ * For a first query that takes longer than 250 ms (nothing related on screen
+ * yet). Built from the rows' own grid and line classes (`resultLayout`), so the
+ * results fill into the same boxes: a typical first answer, Shows (8 posters, 6
+ * on a phone) then People (4). The Enter chip and the Watched label are
+ * absolute in the results and take no space, so they have no ghost.
  */
 export default function GhostResults({
   layout,

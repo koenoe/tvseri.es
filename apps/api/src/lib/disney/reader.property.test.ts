@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageCursor } from '@/lib/connections/reader';
 
 import { db } from '../../../test/db';
-import { ACCESS_TOKEN, fakeDisney } from '../../../test/fakeDisney';
+import {
+  ACCESS_TOKEN,
+  fakeDisney,
+  filmTile,
+  pidOf,
+} from '../../../test/fakeDisney';
 import { disneyReader } from './reader';
 import { toSecret } from './secret';
 
@@ -96,6 +101,55 @@ describe('disneyReader’s batches (property)', () => {
         },
       ),
       { numRuns: 25, seed: 20261130 },
+    );
+  });
+});
+
+/**
+ * Past bug 34a68958b: one play per title name, so of two films called The
+ * Jungle Book only the first watched one was kept.
+ */
+describe('disneyReader’s titles that share a name (property)', () => {
+  it('import-43: keeps every dated catalogue title once, newest first, whatever names they share', async () => {
+    const AT = Date.parse('2025-03-08T18:00:00Z');
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(
+          fc.record({
+            name: fc.constantFrom('The Glass Orchard', 'Up'),
+            played: fc.boolean(),
+          }),
+          { maxLength: 6, minLength: 1 },
+        ),
+        async (films) => {
+          db.reset();
+          const disney = fakeDisney();
+          vi.stubGlobal('fetch', disney.fetch);
+          disney.seedNavigation();
+          disney.addSeries('series-x', 'X', [1]);
+          disney.addToHome(
+            ...films.map(({ name }, index) => filmTile(`film-${index}`, name)),
+          );
+          const played = films.flatMap(({ played }, index) =>
+            played ? [index] : [],
+          );
+          for (const index of played) {
+            disney.play(pidOf(`film-${index}`), {
+              percent: 100,
+              playhead: 0,
+              secondsRemaining: 0,
+              // a minute apart, the later film the later play
+              timestamp: new Date(AT + index * 60_000)
+                .toISOString()
+                .replace('.000', ''),
+            });
+          }
+          expect(await readKeys()).toEqual(
+            played.reverse().map((index) => `film-${index}`),
+          );
+        },
+      ),
+      { numRuns: 30, seed: 20261205 },
     );
   });
 });

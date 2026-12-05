@@ -55,7 +55,8 @@ There is no runtime choice of site.
 ## Talking to the site (`externally_connectable`)
 
 Only the build's site may message the extension
-(`chrome.runtime.sendMessage(EXTENSION_ID, message)`); preview stages
+(`chrome.runtime.sendMessage` to each of `EXTENSION_IDS`, in
+`apps/web/src/lib/extension/extension.ts`); preview stages
 (`pr-N`) can't. The worker also checks `sender.origin` and posts only to
 its own site, never to one a message names. A malformed message, or one
 from any other site, gets no reply.

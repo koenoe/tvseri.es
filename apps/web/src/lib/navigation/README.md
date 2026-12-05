@@ -18,7 +18,7 @@ Used to restore state on Back, from module-level maps keyed by history key:
 - paged lists, the profile's and the Discover landings' (`lib/pagination/usePaginated.ts`);
 - the search overlay's query and results (`lib/search/restore.ts`).
 
-Read the key and direction in a layout effect, not during render: `history.state` is external, mutable state.
+Read the key and direction in a layout effect, not during render: `history.state` is external, mutable state. The exception is a component that only mounts after hydration, on a click: the search overlay reads the key once, in its state initialiser (`components/search/useOverlaySearch.ts`).
 
 ## Every new page opens at the top
 

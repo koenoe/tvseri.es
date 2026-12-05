@@ -1,6 +1,6 @@
 # Import and Undo import
 
-A CSV of watched episodes (Netflix's viewing history or any file with mappable columns) goes into the user's history, with an Undo for the last import. The flow across browser, web route and API is described in `apps/web/src/lib/import/contract.ts`. This folder is the API side: `index.ts` (start, check, write), `undo.ts`, `unskipped.ts`.
+A CSV of watched episodes (Netflix's viewing history or any file with mappable columns) goes into the user's history, with an Undo for the last import. The flow across browser, web route and API is described in `apps/web/src/lib/import/contract.ts`. This folder is the API side: `index.ts` (start, check, write), `write.ts` (planning and writing a batch), `undo.ts`, `unskipped.ts`.
 
 ## Reading the file (browser)
 

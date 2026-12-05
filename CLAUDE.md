@@ -21,7 +21,7 @@ apps/
   extension/  Chrome extension (Manifest V3, plain JS): hands a streaming service's session to the server sync
 packages/
   constants/          Shared constants, including CACHE_LIFE and its Cache-Control builder
-  import/             Watch-history rows (Netflix, Prime Video, BBC iPlayer) and title matching, for the web's CSV import and the API's sync
+  import/             Watch-history rows (one per streaming service) and title matching, for the web's CSV import and the API's sync
   schemas/            Valibot schemas and shared types
   utils/              Shared utilities
   kill-switch/        Budget kill-switch handlers
@@ -152,7 +152,7 @@ Always load these when working on React/frontend code:
 - **vercel-composition-patterns**: component APIs, compound components, context.
 - **make-interfaces-feel-better**: UI polish: motion, surfaces, typography, icons, hit areas.
 
-Load these when the task touches their area (installed in `.claude/skills`, pinned in `skills-lock.json`):
+Load these when the task touches their area (installed in `.claude/skills`, sources in `skills-lock.json`):
 
 - **next-dev-loop**: verify a web change in the running app (its `/_next/mcp` half; browser checks use the Chrome plugin).
 - **next-cache-components-optimizer**, **next-partial-prefetching-adoption**, **next-bundle-optimizer**: caching, prefetching and bundle work in `apps/web`.
@@ -163,10 +163,10 @@ Load these when the task touches their area (installed in `.claude/skills`, pinn
 - **chrome-extensions**: the tvseri.es browser extension (Manifest V3, Chrome Web Store).
 - Emil Kowalski's design-engineering skills (emilkowalski/skills):
   - **apple-design**, **gestures**, **choreograph**: motion and interaction design, on the web and in the iOS app's designs.
-  - **animate**, **review-animations**, **improve-animations**, **animation-performance**, **find-animation-opportunities**, **remove-animations**: motion on the web.
+  - **animate**, **improve-animations**, **animation-performance**, **find-animation-opportunities**, **remove-animations**: motion on the web.
   - **mobile-native**, **break-ui**, **fix-layout-shift**: the web on phones, worst-case data, layout shift.
   - **write-swift**: writing Swift.
 - **apple-hig** (dickwu/apple-design-skill): Apple HIG reviews of the iOS app's designs, iPhone Duo layouts included.
 - Where a skill's examples use plain CSS or Motion, keep our tokens and `components/motion` pieces; never build a parallel set.
 
-User-invoked only: `/improve-codebase-architecture`, `/grill-with-docs`.
+User-invoked only: `/improve-codebase-architecture`, `/grill-with-docs`, `/review-animations`.

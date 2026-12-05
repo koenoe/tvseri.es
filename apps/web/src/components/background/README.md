@@ -89,7 +89,7 @@ Page.tsx (server)
 | `BackgroundImage.tsx` | Server | Responsive `<img>` through the TMDB loader, `preload()` when `priority` |
 | `store.ts` | Shared | Zustand store; validates the colour |
 | `cache.ts` | Client | `Map<historyKey, state>`; `saveBackground`, `restoreBackground` |
-| `pageColor.ts` | Shared | `toPageColor`, `DEFAULT_PAGE_COLOR` (`#1c2223`), `PAGE_COLOUR_LIVE`, `contrast` |
+| `pageColor.ts` | Shared | `toPageColor`, `DEFAULT_PAGE_COLOR` (`#1c2223`), `PAGE_COLOUR_LIVE` |
 | `getMainBackgroundColor.ts` | Client | The current colour, validated |
 | `heroShade.ts` | Shared | The hero shade's recipe per hero (spotlight, show) and width, the ambient's 300px file |
 | `hexToRgb.ts`, `preloadImage.ts` | Shared | Helpers |

@@ -41,8 +41,8 @@ import {
  * write core (`server/write.ts`). Each validates its input and
  * authenticates (the proxy has refreshed the session before an action runs;
  * actions only read it); the core acts on the caller's own account. Clients
- * call them through `useMarking()`, never directly: that's where optimism,
- * toasts and Undo live.
+ * call them through `useMarking()` (the Library's bulk edits through
+ * `useBulk()`), never directly: that's where optimism, toasts and Undo live.
  */
 
 type SignedIn = Readonly<{

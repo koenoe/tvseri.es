@@ -11,7 +11,7 @@ SECRET_KEY=local-stub-only STUB_AUTH_PORT=4216 STUB_IMG_DIR=<local image folder>
 - `SECRET_KEY` must be the same value the web runs with. It is a made-up test value: never use a real secret here, never commit one.
 - `--conditions=react-server` lets Node load the web's `src/auth/crypto.ts` (it imports `server-only`), so the session cookie is encrypted by the web's own code.
 - `GET /.well-known/oauth-authorization-server` and `/.well-known/jwks.json`: what the web's `verify` reads (ES256 key generated at start, so restart = new key; sessions issued before are rejected, sign in again).
-- `POST /token` (`grant_type=refresh_token`): issues new tokens. The refresh token is `stub-refresh.<alex|nina|sam>`.
+- `POST /token` (`grant_type=refresh_token`): issues new tokens. The refresh token is `stub-refresh.<viewer>[.<ns>]`, for any viewer in `store.ts`.
 - `GET /__session?user=alex`: the session cookie value (`&format=json` for `{ name, userId, value }`). `GET /__token?user=alex`: a raw access token.
 - `GET /img/<name>`: files from `STUB_IMG_DIR` (not committed). Fixtures use `STUB_ASSETS_URL/img/<name>`; set `STUB_ASSETS_URL` on the stub API to this server's URL.
 - Access tokens last ten years, so a session never refreshes unless a test forces it.

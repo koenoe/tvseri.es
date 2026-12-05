@@ -11,6 +11,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
     - `data-home-slot`: what Continue watching's slot drew on the viewer's last visit here (Continue watching, Get started or nothing), so its placeholder matches;
     - `data-home-week`: how many tickets Home's This week for you drew on the viewer's last visit here (`none`, `1`, `2`, `3`, `4+`): nothing held when empty, and on a phone that many ticket placeholders;
     - `data-show-prompt`: whether the "Seen it before?" prompt applies;
+    - `data-show-circle`: on a series page, whether this browser's circle hint has the series, so Your circle's line is reserved;
     - `data-stats-year`: whether the year is finished, so it has a Share row;
     - `data-plex`: the Plex settings card's last known shape;
   - `applyRegionHint` (`lib/region/regionHint.ts`): Discover's "Streaming in …" line;
@@ -23,7 +24,7 @@ Pages are cached (Cache Components), so the server HTML is the same for every vi
 
 - **Cosmetic only.** The cookie and storage are readable and writable by the user. Nothing is ever authorised or hidden for privacy on a hint; the server decides that.
 - **Self-contained.** The script embeds the functions with `.toString()`, so `applyHtmlHints`, `applyRegionHint` and friends must not reference anything outside themselves.
-- **One way in and out.** Everything else that keeps a hint (circle, prompt, Plex, week, Home's slot, library, the history sheet's mode) reads and writes it through `hintStorage.ts`: `{ …body, u, v }`, checked against a schema on the way in. The script's own read is a cut-down copy of it, for the reason above.
+- **One way in and out.** Everything else that keeps a hint (circle, prompt, Plex, week, Home's slot, library, the history sheet's mode) reads and writes it through `hintStorage.ts`: `{ …body, u, v }`, checked against a schema on the way in. The script's own read is a cut-down copy of it, for the reason above. The region hint (`lib/region/regionHint.ts`, `{ v, u, r, t }` with its fetch time) keeps its own reader and writer, since the script embeds that reader too.
 - **Small.** Every HTML response carries it; its size is pinned in `viewerHintsScript.test.ts`.
 - **Never throws past a rule.** Every storage access can throw (private mode, blocked storage); the stylesheet rules run first in their own `try`, so a failing hint can't leave signed-in space hidden.
 - `<html>` carries `suppressHydrationWarning` because React would report these attributes as a mismatch. That covers one element deep only.

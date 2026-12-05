@@ -80,7 +80,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | history-31 | the filtered diary and its total: counterexample: the total counts an undated regular episode, the rows a dated special | `apps/api/test/historySources.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts` |
 | history-32 | every History query parameter is bounded: a request with any value out of bounds is a 400; within bounds, at most min(limit, 100) items | `apps/api/test/historySources.property.test.ts` |
 | history-33 | a cursor goes on under its own range and source: reads the jump’s range in the owner’s zone with the same source and cursor; `within` wins over `month` | `apps/web/src/app/api/u/[username]/watched/route.property.test.ts` |
-| history-34 | History invariant history-34: new server data (a new ?from=/?month=, a | `apps/web/src/app/(site)/u/[username]/(profile)/_lib/pagination/usePaginated.property.test.ts` |
+| history-34 | History invariant history-34: new server data (a new ?from=/?month=, a | `apps/web/src/lib/pagination/usePaginated.property.test.ts` |
 | home-1 | no row draws a show a row above it draws or starts from | `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-2 | draws an order-kept part of its own list, never more than its limit | `apps/web/src/app/(site)/_home/data/claims.property.test.ts`, `apps/web/src/app/(site)/_home/data/rows.property.test.ts` |
 | home-3 | draws nothing or at least its minimum; under it, hands the same claims on | `apps/web/src/app/(site)/_home/data/claims.property.test.ts` |

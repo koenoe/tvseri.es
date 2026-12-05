@@ -1,13 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 
 import { HIT_ALL, HIT_Y } from '@/components/ui/button/hitArea';
 import { closeGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 import cn from '@/lib/cn';
 
+import { dismissToast } from './sonner';
 import useToastTimer from './useToastTimer';
 
 export type ToastAction = Readonly<{
@@ -93,7 +93,7 @@ export default function ToastCard({
   version: number;
 }>) {
   const pauseHandlers = useToastTimer({ duration, toastId, version });
-  const dismiss = () => toast.dismiss(toastId);
+  const dismiss = () => dismissToast(toastId);
   const run = (chosen: ToastAction) => () => {
     chosen.onClick();
     if (!chosen.stays) {

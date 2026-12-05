@@ -5,9 +5,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { toast } from 'sonner';
-
 import usePageHidden from '@/lib/media/usePageHidden';
+
+import { dismissToast } from './sonner';
 
 /**
  * Closes the toast after `duration`, paused while it is hovered, has focus
@@ -37,7 +37,7 @@ export default function useToastTimer({
       return;
     }
     const startedAt = Date.now();
-    const timer = setTimeout(() => toast.dismiss(toastId), remaining.current);
+    const timer = setTimeout(() => dismissToast(toastId), remaining.current);
     return () => {
       clearTimeout(timer);
       remaining.current -= Date.now() - startedAt;

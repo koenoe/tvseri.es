@@ -2,8 +2,7 @@
 
 import { type CSSProperties, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Toaster as Sonner } from 'sonner';
-
+import { useSonnerToaster } from './sonner';
 import { getToastHost } from './toastHost';
 
 /**
@@ -48,6 +47,7 @@ const STYLE = { '--width': '720px', fontFamily: 'inherit' } as CSSProperties;
  * at a time. Rendered into a host that follows the topmost open dialog.
  */
 export default function Toaster() {
+  const Sonner = useSonnerToaster();
   const [host, setHost] = useState<HTMLElement | null>(null);
   // Created after mount (never on the server); a ref callback, not an effect.
   const mount = useCallback((node: HTMLSpanElement | null) => {
@@ -59,7 +59,7 @@ export default function Toaster() {
   return (
     <>
       <span hidden ref={mount} />
-      {host
+      {host && Sonner
         ? createPortal(
             <Sonner
               mobileOffset={MOBILE_OFFSET}

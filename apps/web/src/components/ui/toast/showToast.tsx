@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 
 import { checkGlyph, warningGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
+import { dismissToast, withSonner } from './sonner';
 import ToastCard, { type ToastAction } from './ToastCard';
 import { setToastShowing } from './toastShowing';
 
@@ -74,7 +74,7 @@ export function showToast({
   created += 1;
   const toastId = id ?? `toast-${created}`;
   if (current !== undefined && current !== toastId) {
-    toast.dismiss(current);
+    dismissToast(current);
   }
   current = toastId;
   setToastShowing(true);
@@ -83,27 +83,32 @@ export function showToast({
   const toneGlyph = tone === 'error' ? warningGlyph : checkGlyph;
   const disc = icon ?? <Icon glyph={toneGlyph} size={16} />;
 
-  toast.custom(
-    (sonnerId) => (
-      <ToastCard
-        action={action}
-        duration={duration}
-        icon={disc}
-        note={note}
-        secondaryAction={secondaryAction}
-        title={title}
-        toastId={sonnerId}
-        tone={tone}
-        version={shownVersion}
-      />
-    ),
-    {
-      // ToastCard runs the timer (sonner's doesn't pause on focus).
-      duration: Number.POSITIVE_INFINITY,
-      id: toastId,
-      onAutoClose: forget(toastId),
-      onDismiss: forget(toastId),
-    },
+  withSonner(
+    ({ toast }) =>
+      toast.custom(
+        (sonnerId) => (
+          <ToastCard
+            action={action}
+            duration={duration}
+            icon={disc}
+            note={note}
+            secondaryAction={secondaryAction}
+            title={title}
+            toastId={sonnerId}
+            tone={tone}
+            version={shownVersion}
+          />
+        ),
+        {
+          // ToastCard runs the timer (sonner's doesn't pause on focus).
+          duration: Number.POSITIVE_INFINITY,
+          id: toastId,
+          onAutoClose: forget(toastId),
+          onDismiss: forget(toastId),
+        },
+      ),
+    // No sonner, no toast: nothing may wait for it to go
+    forget(toastId),
   );
   return toastId;
 }

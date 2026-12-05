@@ -35,6 +35,7 @@ const withItemSeason = (view: SeriesBase, item: UpNextItem) =>
       (item.seasonDone ?? 0) + item.toWatch,
     ),
     episodeCount: item.seasonTotal,
+    firstEpisodeNumber: item.firstEpisodeNumber,
     seasonNumber: item.season,
   });
 
@@ -81,7 +82,8 @@ export function liveUpNext(
   item: UpNextItem,
   view: SeriesBase | undefined,
 ): UpNextItem | null {
-  if (!view) {
+  // not seeded, or its marks failed to load: no evidence
+  if (!view || view.unavailable) {
     return item;
   }
   const seen = withItemSeason(view, item);
@@ -98,11 +100,18 @@ export function liveUpNext(
     return null;
   }
   const last = lastWatched(view);
-  const live = { ...place, lastWatchedAt: last.at, lastWatchedCode: last.code };
+  const sameEpisode = place.code === item.code;
+  const live = {
+    ...place,
+    // marks never change which episode aired last; the overview may know
+    // of a later season the seed doesn't
+    isLatest: sameEpisode ? item.isLatest : place.isLatest,
+    lastWatchedAt: last.at,
+    lastWatchedCode: last.code,
+  };
   if (says(item, live)) {
     return item;
   }
-  const sameEpisode = place.code === item.code;
   // Time by the overview's rule (each episode's own runtime), from the
   // season's minutes it sent; another season's aren't known here: nothing
   const sameSeason =

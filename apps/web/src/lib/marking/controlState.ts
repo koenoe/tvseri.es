@@ -125,13 +125,11 @@ function withStreamedSeason(
   const season = view.seasons.find(
     (candidate) => candidate.seasonNumber === seasonNumber,
   );
-  return season
-    ? withServerSeason(view, {
-        airedCount: episodeNumber - firstEpisodeOf(season) + 1,
-        episodeCount: streamed.seasonTotal ?? 0,
-        seasonNumber,
-      })
-    : view;
+  return withServerSeason(view, {
+    airedCount: episodeNumber - (season ? firstEpisodeOf(season) : 1) + 1,
+    episodeCount: streamed.seasonTotal ?? 0,
+    seasonNumber,
+  });
 }
 
 /**
@@ -163,6 +161,10 @@ function stateOfView(
         progress: () => progressOf(seen),
         seasons: seen.seasons,
       },
+      // the list says Up to date, facts or not, until a write places it again
+      upToDate:
+        placement.upToDate ||
+        (placement.finished && streamed.kind === 'up-to-date'),
     }),
   );
 }

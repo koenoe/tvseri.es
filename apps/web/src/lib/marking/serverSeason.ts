@@ -6,7 +6,8 @@ import type { SeriesBase } from './types';
  * the store keeps can be a day old: its aired count lags on release day and
  * TMDB's episode count grows, while that answer was worked out when it was
  * read. Both counts only grow, so the larger stands, and a warm-up seed
- * never moves what the server drew. The same view when nothing is ahead, so
+ * never moves what the server drew. A season the seed doesn't list yet (a
+ * premiere listed since) is added. The same view when nothing is ahead, so
  * its progress stays cached (`progressOf`).
  */
 export function withServerSeason(
@@ -15,15 +16,27 @@ export function withServerSeason(
     seasonNumber: number;
     airedCount: number;
     episodeCount: number;
+    /** absent: 1 */
+    firstEpisodeNumber?: number;
   }>,
 ): SeriesBase {
   const season = view.seasons.find(
     (candidate) => candidate.seasonNumber === read.seasonNumber,
   );
+  if (!season) {
+    const added = {
+      airedEpisodeCount: read.airedCount,
+      episodeCount: Math.max(read.episodeCount, read.airedCount),
+      seasonNumber: read.seasonNumber,
+      ...(read.firstEpisodeNumber === undefined || read.firstEpisodeNumber === 1
+        ? {}
+        : { firstEpisodeNumber: read.firstEpisodeNumber }),
+    };
+    return { ...view, seasons: [...view.seasons, added] };
+  }
   if (
-    !season ||
-    (season.airedEpisodeCount >= read.airedCount &&
-      season.episodeCount >= read.episodeCount)
+    season.airedEpisodeCount >= read.airedCount &&
+    season.episodeCount >= read.episodeCount
   ) {
     return view;
   }

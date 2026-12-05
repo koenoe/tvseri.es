@@ -65,6 +65,26 @@ describe('liveUpNext', () => {
     expect(liveUpNext(older, view())).toBe(older);
   });
 
+  it('an unavailable view is no evidence: the server item stays', () => {
+    const unavailable = {
+      ...view({ watched: {} }),
+      unavailable: true as const,
+    };
+    expect(liveUpNext(item, unavailable)).toBe(item);
+  });
+
+  it('a seed that hasn’t listed the season yet keeps the item: the overview saw it', () => {
+    const unlisted = view({
+      seasons: [{ airedEpisodeCount: 3, episodeCount: 3, seasonNumber: 1 }],
+    });
+    expect(liveUpNext(item, unlisted)).toBe(item);
+  });
+
+  it('a seed that knows less of a later season keeps Latest episode as the overview said', () => {
+    const latest = { ...item, isLatest: true };
+    expect(liveUpNext(latest, view())).toBe(latest);
+  });
+
   it('a seed a day behind on release day keeps the item: the overview saw its episodes aired', () => {
     const behind = view({
       seasons: [

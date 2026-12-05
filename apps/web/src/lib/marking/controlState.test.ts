@@ -191,6 +191,23 @@ describe('liveControlState: the server’s state until the tab knows better', ()
     expect(liveControlState(WATCHING, behind, null, ID)).toBe(WATCHING);
   });
 
+  it('a seed that hasn’t listed the season yet keeps the streamed state', () => {
+    const unlisted = view([...all(1, 8), 'S02E01', 'S02E02', 'S02E03'], false, [
+      { airedEpisodeCount: 8, episodeCount: 8, seasonNumber: 1 },
+    ]);
+    expect(liveControlState(WATCHING, unlisted, null, ID)).toBe(WATCHING);
+  });
+
+  it('Up to date by the list stays Up to date on a warm-up, the series over or not', () => {
+    const upToDate: ControlState = {
+      kind: 'up-to-date',
+      nextAirDate: null,
+      onWatchlist: false,
+    };
+    const over = view([...all(1, 8), ...all(2, 6)], false, undefined, true);
+    expect(liveControlState(upToDate, over, null, ID)).toBe(upToDate);
+  });
+
   it('a mark past Continue’s episode recounts the season, as the server does', () => {
     const seeded = view([...all(1, 8), 'S02E01', 'S02E02', 'S02E03', 'S02E05']);
     expect(liveControlState(WATCHING, seeded, null, ID)).toEqual({

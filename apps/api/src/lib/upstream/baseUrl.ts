@@ -4,12 +4,11 @@ import { Resource } from 'sst';
 import { logWarn } from '@/utils/logWarn';
 
 /**
- * The load rig's seam (tools/load): `TMDB_BASE_URL`, `MDBLIST_BASE_URL` or
- * `OMDB_BASE_URL` points that client at a stub upstream instead of the real
- * service. Honoured ONLY when it is http(s) on localhost or 127.0.0.1, and
- * never on the production stage: anything else is ignored (logged), so a
- * stray variable can neither send keys to another host nor reroute
- * production. Unset, the real base URL is used.
+ * Load rig seam (tools/load): `TMDB_BASE_URL`, `MDBLIST_BASE_URL` or
+ * `OMDB_BASE_URL` points that client at a stub. Honoured ONLY for http(s) on
+ * localhost or 127.0.0.1, never on the production stage; anything else is
+ * ignored (logged), so a stray variable can't send keys to another host or
+ * reroute production.
  */
 export type UpstreamName = 'MDBLIST' | 'OMDB' | 'TMDB';
 
@@ -21,7 +20,6 @@ const stageOf = () => {
   }
 };
 
-/** Whether `override` may replace a real base URL on `stage` */
 export const isAllowedOverride = (
   override: string,
   stage: string | undefined,

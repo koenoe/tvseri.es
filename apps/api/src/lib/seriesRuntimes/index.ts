@@ -47,7 +47,6 @@ type Entry = Readonly<{ expired: boolean; value: Stored | null }>;
 const liveValue = (entry: Entry | undefined) =>
   entry && !entry.expired ? (entry.value ?? undefined) : undefined;
 
-/** A regular season and its episodes, as the series facts list it */
 type SeasonCount = Pick<
   SeriesFacts['seasons'][number],
   'episodeCount' | 'firstEpisodeNumber' | 'seasonNumber'
@@ -63,9 +62,8 @@ type Request = Readonly<{
 export type StoredRuntimes = ReadonlyMap<string, Entry>;
 
 /**
- * The stored runtimes of many shows in one read, for a caller that then
- * asks for them one show at a time (`fetchSeriesWithRuntimes`). Best-effort:
- * a failed read is a miss.
+ * For a caller that then asks for them one show at a time
+ * (`fetchSeriesWithRuntimes`). Best-effort: a failed read is a miss.
  */
 export const readStoredRuntimes = (
   ids: ReadonlyArray<number>,
@@ -77,7 +75,6 @@ export const readStoredRuntimes = (
         return new Map();
       });
 
-/** A show's runtimes as read, and when it was last read whole */
 type Read = Readonly<{ readAt: number; runtimes: SeriesRuntimes }>;
 
 const writeCache = (
@@ -99,7 +96,6 @@ const writeCache = (
   );
 };
 
-/** The details' regular seasons, for a caller that didn't name them */
 const seasonsFromTmdb = async (id: number) => {
   const series = await fetchRawTvSeries(id);
   return series ? regularSeasonsOf(series) : undefined;
@@ -164,14 +160,13 @@ const load = async (
   );
 };
 
-/** Whether a request names a season the stored runtimes lack */
 const lacksSeason = (request: Request, stored: SeriesRuntimes) =>
   (request.seasons ?? []).some((season) => !stored[season.seasonNumber]);
 
 /**
- * The runtimes of the requested shows from what is stored, TMDB asked as
- * `getSeriesRuntimes` says. `failed`: the shows that had to be read before
- * answering and couldn't (in `found` anyway when something is stored).
+ * TMDB is asked as `getSeriesRuntimes` says. `failed`: the shows that had to be
+ * read before answering and couldn't (in `found` anyway when something is
+ * stored).
  */
 const resolve = async (
   requests: ReadonlyArray<Request>,

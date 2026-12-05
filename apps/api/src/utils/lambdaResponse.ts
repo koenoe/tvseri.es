@@ -6,6 +6,5 @@
  */
 const MAX_ENVELOPE_BODY_BYTES = 5_800_000;
 
-/** Whether a text body fits a Lambda response once JSON-escaped */
 export const fitsLambdaResponse = (body: string): boolean =>
   Buffer.byteLength(JSON.stringify(body)) <= MAX_ENVELOPE_BODY_BYTES;

@@ -110,7 +110,6 @@ describe('playsOf', () => {
   it('leaves a lone floor episode unfinished, for review', () => {
     const plays = playsOf([
       played(episodeOf(7), AT, FLOOR),
-      // The next one hours later
       played(episodeOf(8), AT + 200 * MINUTE),
     ]);
     expect(plays.find(({ title }) => title.key === 'ep-a-7')).toMatchObject({

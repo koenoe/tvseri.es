@@ -70,9 +70,9 @@ export type HboMe = Readonly<{
 }>;
 
 /**
- * What the service's answers say, besides a plain refusal. Its only word on
- * the session is a 400 `invalid.token` (verified: never a 401 or 403), so
- * any other refusal is an edge or the app, the same for every member.
+ * The service's only word on the session is a 400 `invalid.token` (verified:
+ * never a 401 or 403), so any other refusal is an edge or the app, the same for
+ * every member.
  */
 const refusalOf = (answer: Answer): ReadFailure | 'no-context' => {
   if (answer.status === 400 && answer.text.includes('invalid.token')) {
@@ -81,7 +81,7 @@ const refusalOf = (answer: Answer): ReadFailure | 'no-context' => {
   if (answer.text.includes('missing required request context')) {
     return 'no-context';
   }
-  // AWS's addresses may read as a VPN; the spike's open question
+  // AWS's addresses may read as a VPN
   if (/access\.denied|geoblock/i.test(answer.text)) {
     console.warn(`[${LABEL}] refused as out of region or a VPN`);
     return readFailure('read-failed');
@@ -127,9 +127,8 @@ const claimsOf = (token: string) => {
 };
 
 /**
- * The bearer an answer's `Set-Cookie` renews, or the one it was. Only the
- * same member's signed-in token is taken: an anonymous one (an edge or a
- * cookieless mint sets those too) would read every history as empty.
+ * Only the same member's signed-in token is taken: an anonymous one (an edge or
+ * a cookieless mint sets those too) would read every history as empty.
  */
 const renewedBearer = (lines: ReadonlyArray<string>, bearer: string) => {
   const renewed = renewedCookie(lines, SESSION_COOKIE);
@@ -345,8 +344,8 @@ export const openHbo = async (
 };
 
 /**
- * A read with the session's state. A state the service no longer takes is
- * replaced once (`/users/me` issues another), then the read fails.
+ * A state the service no longer takes is replaced once (`/users/me` issues
+ * another), then the read fails.
  */
 export const getHbo = async (
   session: HboSession,

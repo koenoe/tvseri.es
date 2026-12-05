@@ -29,16 +29,14 @@ export async function fetchTvSeriesSeason(
 /** TMDB answers at most 20 appended sub-requests per call. */
 const APPEND_LIMIT = 20;
 
-/** A show with up to 20 of its seasons appended (`season/N`) */
 const fetchWithSeasons = (id: number, numbers: ReadonlyArray<number>) =>
   tmdbFetch(`/3/tv/${id}`, {
     append: numbers.map((number) => `season/${number}` as const),
   });
 
 /**
- * Several seasons of a show with their episodes (as `fetchTvSeriesSeason`),
- * in one `/tv/:id` call per 20 seasons (`append_to_response=season/N,…`).
- * A season TMDB doesn't list is absent; undefined for an unknown show.
+ * As `fetchTvSeriesSeason`, in one `/tv/:id` call per 20 seasons. A season TMDB
+ * doesn't list is absent; undefined for an unknown show.
  */
 export async function fetchTvSeriesSeasons(
   id: number,
@@ -153,12 +151,10 @@ const runtimesFrom = (
 };
 
 /**
- * The runtimes of the given seasons in minutes (0 where TMDB has none), by
- * season number, index = episode number − 1. One `/tv/:id` call per 20
- * seasons (`append_to_response=season/1,…`) instead of a request per season.
- * A season the answer leaves out comes back empty: TMDB has none for it. A
- * call that fails fails the read, so no partial answer is ever kept.
- * Undefined for an unknown show.
+ * Minutes (0 where TMDB has none) by season number, index = episode number − 1,
+ * in one `/tv/:id` call per 20 seasons, not one per season. A season the answer
+ * leaves out comes back empty: TMDB has none. A failed call fails the read, so
+ * no partial answer is ever kept. Undefined for an unknown show.
  */
 export async function fetchTvSeriesRuntimes(
   id: number,
@@ -185,11 +181,10 @@ export async function fetchTvSeriesRuntimes(
 const FIRST_SEASONS = Array.from({ length: APPEND_LIMIT - 1 }, (_, i) => i + 1);
 
 /**
- * A show's first read: its details (with its external ids) and seasons
- * 1…19's runtimes, appended blind to the one details call (TMDB leaves out
- * the seasons a show lacks). `appended` names the seasons that call asked
- * for: none when TMDB refused it and the plain details answered. Undefined
- * for an unknown show.
+ * Details (with external ids) and seasons 1…19's runtimes in one call, appended
+ * blind: TMDB leaves out seasons a show lacks. `appended`: the seasons asked
+ * for; none when TMDB refused and plain details answered. Undefined for an
+ * unknown show.
  */
 export async function fetchTvSeriesWithFirstSeasons(id: number) {
   const withSeasons = await tmdbFetch(`/3/tv/${id}`, {
@@ -246,7 +241,6 @@ export async function fetchTvSeriesSeasonPoster(
     : undefined;
 }
 
-/** The stills (episode images) TMDB has for one episode, with size and votes */
 export async function fetchTvSeriesEpisodeStills(
   id: number,
   season: number,
@@ -278,7 +272,6 @@ export async function fetchTvSeriesEpisode(
   return response ? normalizeTvSeriesEpisode(response) : undefined;
 }
 
-/** The episode plus its guest stars and crew, in the same TMDB call */
 export async function fetchTvSeriesEpisodeWithCredits(
   id: number,
   season: number,

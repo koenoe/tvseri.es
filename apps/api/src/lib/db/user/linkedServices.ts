@@ -19,14 +19,13 @@ import { linkedServices } from '../connections/linked';
 import { findUser, type UserRecord, updateUser } from '.';
 
 /**
- * A connected service is always one of the member's services, but before
- * that rule a member could remove one. The first time a member is read
- * without the mark, their connected services that are missing join the end
- * of their list, and the mark is set, in one write: every write since keeps
- * them there (a link adds it, a save keeps it, only Disconnect takes it out),
- * so this is a query once per member, never per request. A full list makes
- * room (`withLinkedServices`), so none is left out under the mark. A failure
- * leaves the member as read, and the next request tries again.
+ * A connected service is always one of the member's services; before that rule
+ * a member could remove one. The first read without the mark appends the
+ * missing ones and sets the mark in one write; every write since keeps them (a
+ * link adds it, a save keeps it, only Disconnect takes it out), so this queries
+ * once per member, never per request. A full list makes room
+ * (`withLinkedServices`), so none is left out. A failure leaves the member as
+ * read; the next request tries again.
  */
 export const keepLinkedServices = async (
   record: UserRecord,
@@ -82,10 +81,9 @@ export const keepLinkedServices = async (
 };
 
 /**
- * What a save of the whole list stores: the list, with every connected
- * service kept, in its stored place when the page left it out (the page
- * never offers removing one; a page open since a link elsewhere doesn't know
- * it). Read consistently: a save right after a link must see it.
+ * Every connected service is kept, in its stored place when the page left it
+ * out (the page never offers removing one; a page open since a link elsewhere
+ * doesn't know it). Read consistently: a save right after a link must see it.
  */
 export const keptOnSave = async (
   user: User,

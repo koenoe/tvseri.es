@@ -65,7 +65,6 @@ export type HistoryAnswer = Readonly<{
   profileName: string | null;
 }>;
 
-/** How many levels `findValue` looks into an answer */
 const MAX_DEPTH = 12;
 
 const findValue = <T>(
@@ -103,10 +102,6 @@ const hasName = (value: unknown): value is Readonly<{ name: string }> =>
 /** Amazon's sign-in form: a page that only links to sign-in isn't one */
 const SIGN_IN_FORM = /name="signIn"/i;
 
-/**
- * A 200 that isn't JSON: Amazon's bot check (try later), its sign-in form,
- * or something else
- */
 const notJson = (text: string): ReadFailure => {
   if (/robot check|captcha/i.test(text)) {
     return readFailure('unavailable');
@@ -256,7 +251,6 @@ const isSeasonNumber = (value: unknown): value is number | string =>
 export const detailId = (href: string | null): string | null =>
   href ? (/\/detail\/([\w.-]+)/.exec(href)?.[1] ?? null) : null;
 
-/** Every object in `value` that holds `key` (as deep as `findValue` looks) */
 const objectsWith = (
   value: unknown,
   key: string,
@@ -347,7 +341,6 @@ export type PrimeProfile = Readonly<{ id: string; name: string }>;
 const isProfile = (value: unknown): value is PrimeProfile =>
   hasName(value) && isText((value as Record<string, unknown>).id);
 
-/** The page's JSON blocks (`<script type="application/json">`) */
 const JSON_SCRIPT =
   /<script\b[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi;
 

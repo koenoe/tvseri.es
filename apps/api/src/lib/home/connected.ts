@@ -19,7 +19,6 @@ export type ConnectionSource<S extends KnownShow = KnownShow> = Readonly<{
   castOf: (showId: number) => Promise<ReadonlyArray<CastMember>>;
   /** Whether there is time to start the next round of lookups */
   hasTime: () => boolean;
-  /** The shows a person has acted in */
   showsOf: (personId: number) => Promise<ReadonlyArray<S>>;
 }>;
 
@@ -53,7 +52,6 @@ const MAX_BRIDGES = 4;
 const BRIDGE_PEOPLE = 2;
 /** The ends whose cast is read to be sure they share no one with the start */
 const ENDS_CHECKED = 10;
-/** The paths returned */
 export const MAX_PATHS = 8;
 
 /**
@@ -316,7 +314,6 @@ export const findPathsFrom = async <S extends KnownShow>(
       if (!cast || shareSomeone(startCast, cast)) {
         return [];
       }
-      // `second`'s part in the end
       const there = cast.find((member) => member.id === second.id);
       return [
         {

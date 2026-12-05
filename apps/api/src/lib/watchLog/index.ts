@@ -57,7 +57,6 @@ import {
 export type Writer = 'viewer' | 'restore' | 'import' | 'scrobble';
 
 type Rule = Readonly<{
-  /** The prefs side of the written episodes */
   prefs: (items: ReadonlyArray<WatchedItem>) => Promise<void>;
   /** Which written episodes are new watching that ends a wait for the full season */
   endsWaits: (item: WatchedItem) => boolean;
@@ -266,7 +265,6 @@ export const recordScopeMark = async (
   return items;
 };
 
-/** One episode to erase */
 export type EpisodeRef = Readonly<{
   episodeNumber: number;
   seasonNumber: number;
@@ -329,7 +327,6 @@ export const eraseMarks = async (
   return true;
 };
 
-// The show, when TMDB has it and it has started airing
 const fetchAiredSeries = async (id: number) => {
   const tvSeries = await readShow(id, 'mark');
   return tvSeries?.firstAirDate && tvSeries.hasAired ? tvSeries : undefined;
@@ -368,7 +365,6 @@ const fetchAiredSeason = async (
   return season;
 };
 
-// The writes for a season's aired episodes that are neither watched nor skipped
 const seasonPuts = ({
   existingWatched,
   season,

@@ -13,9 +13,7 @@ export type NewSeriesDraft = Readonly<{
 export type DiscoveredWindow = Readonly<{
   /** Shows with an episode in the window, each once, not in `newSeries` */
   airing: ReadonlyArray<TvSeries>;
-  /** The discover reads that failed */
   failed: number;
-  /** Series whose first air date is in the window */
   newSeries: ReadonlyArray<NewSeriesDraft>;
 }>;
 

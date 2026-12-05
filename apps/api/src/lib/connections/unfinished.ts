@@ -32,7 +32,6 @@ type Suggested = Pick<
   'unfinished' | 'unresolved' | 'unresolvedOverflow'
 >;
 
-/** The play as it waits on the run */
 const waitingOf = (play: UnfinishedPlay): UnfinishedPlay => ({
   episodeNumber: play.episodeNumber,
   key: play.key,

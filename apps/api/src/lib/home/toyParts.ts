@@ -21,7 +21,6 @@ const CHANNEL_ICON_PROVIDERS: ReadonlyMap<
   [2739, [337]], // Disney+
 ]);
 
-/** The square service icon for a channel, or undefined when TMDB has none */
 export const channelIcon = (
   networkId: number,
   providers: ReadonlyArray<Readonly<{ id: number; logo: string }>>,
@@ -51,7 +50,6 @@ export const channelMarks = (
     : { logo: wordmark, logoKind: 'wordmark', wordmark };
 };
 
-/** A place's shows with the day's pick first, then the others in table order */
 export const placeShowOrder = (
   showIds: ReadonlyArray<number>,
   pick: number,

@@ -22,11 +22,6 @@ const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 
 type Progress = ListItemFacts['progress'];
 
-/**
- * Where the owner is in an in-progress show they haven't stopped: up to date
- * when every aired, unskipped regular episode is watched, else the season of
- * the episode they watched most recently.
- */
 const inProgressState = (
   facts: SeriesFacts,
   watched: ReadonlyArray<WatchedEpisode>,

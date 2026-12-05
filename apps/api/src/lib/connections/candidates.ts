@@ -37,8 +37,8 @@ const OVERLAP_MS = 2 * DAY_MS;
 const nightOf = (at: number) => Math.floor(at / DAY_MS);
 
 /**
- * The member's own night of the week for the full sweep, so the members'
- * sweeps spread over the week instead of all landing on one night
+ * Spreads the members' full sweeps over the week instead of all landing on one
+ * night.
  */
 const sweepNightOf = (userId: string) =>
   createHash('sha256').update(userId).digest().readUInt32BE(0) % 7;

@@ -27,13 +27,11 @@ const credentials = () => {
 };
 
 /**
- * Every TMDB request goes through the instance's TMDB budget (calls in
- * flight and started per second, per kind of Lambda: lib/upstream/budget.ts)
- * and the TMDB circuit breaker (lib/upstream/breaker.ts), inside the
- * instrumented fetch. Both live as long as the Lambda instance, not the
+ * The TMDB budget (lib/upstream/budget.ts) and circuit breaker
+ * (lib/upstream/breaker.ts) live as long as the Lambda instance, not the
  * request: an instance serves one request at a time, but work a timed-out
- * request left running resumes in the next invocation and still holds its
- * slots (as its `dedupe` entries do).
+ * request left running resumes in the next invocation and still holds its slots
+ * (as its `dedupe` entries do).
  */
 const $fetch = createInstrumentedFetch(
   'tmdb',

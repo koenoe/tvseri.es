@@ -19,9 +19,8 @@ export const MAX_IN_PROGRESS = 60;
 const MAX_WATCHLIST = 100;
 
 /**
- * The In progress shows the profile reads, most recent first: the first
- * `MAX_IN_PROGRESS`, or up to `limit` (the overview's Paused looks further).
- * The list is one Query either way.
+ * Most recent first; the overview's Paused passes a larger `limit`. The list is
+ * one Query either way.
  */
 export const readInProgress = async (userId: string, limit = MAX_IN_PROGRESS) =>
   (
@@ -48,10 +47,9 @@ export type FollowedShow =
   | Readonly<{ from: 'finished'; item: WaitingForItem; seriesId: number }>;
 
 /**
- * The shows Coming up and the calendar follow, in Coming up's order: in
- * progress, then the watchlist, then the finished shows that come back. A
- * show is in once, as its first entry. A stopped show is in none, whichever
- * list holds it: a caught-up stop says "not going on with S3".
+ * Coming up's and the calendar's shows, in Coming up's order. A stopped show is
+ * in none, whichever list holds it: a caught-up stop says "not going on with
+ * S3".
  */
 export const followedShows = ({
   finished,

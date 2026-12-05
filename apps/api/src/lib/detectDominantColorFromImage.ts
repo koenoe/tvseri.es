@@ -71,8 +71,6 @@ const readStoredColors = async (paths: ReadonlyArray<string>) => {
   return colors;
 };
 
-// Runs the detection and caches the colour permanently. Returns `undefined`
-// when detection fails; failures are never cached.
 const detectAndCache = async (path: string, size: string) => {
   try {
     // The Lambda applies the rule (`groundColor`) itself
@@ -92,15 +90,13 @@ const detectAndCache = async (path: string, size: string) => {
 };
 
 /**
- * Detects the dominant colour of a TMDB image (cached permanently per path).
- *
- * The URL is always built server-side from a validated TMDB path and size,
- * and the cache key is the path, so callers can't make the DominantColor
- * Lambda fetch arbitrary URLs or overwrite another image's colour.
- *
+ * Cached permanently per path. The URL is always built server-side from a
+ * validated TMDB path and size, and the cache key is the path, so callers can't
+ * make the DominantColor Lambda fetch arbitrary URLs or overwrite another
+ * image's colour.
  * The colour follows the page colour rule (`groundColor`), whichever rule it
- * was stored under. Returns `undefined` when detection fails. Failures are
- * never cached.
+ * was stored under. `undefined` when detection fails; failures are never
+ * cached.
  */
 const detectDominantColorFromImage = async ({
   path,
@@ -118,7 +114,6 @@ const detectDominantColorFromImage = async ({
   );
 };
 
-// Parallel DominantColor Lambda invocations per request
 const DETECT_CONCURRENCY = 8;
 
 /**

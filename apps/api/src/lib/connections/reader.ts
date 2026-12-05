@@ -7,9 +7,8 @@ import type {
 } from '@tvseri.es/schemas';
 
 /**
- * What the sync needs from a streaming service, one module per service. A
- * reader only sees the plaintext session; KMS stays with the link route and
- * the sync loop.
+ * One module per service. A reader only sees the plaintext session; KMS stays
+ * with the link route and the sync loop.
  */
 
 /**
@@ -131,7 +130,7 @@ export type SweepPlan = Readonly<{
   titles: ReadonlyArray<string>;
 }>;
 
-/** A run with no plan reads everything, as before plans */
+/** A run with no plan reads everything */
 export const FULL_SWEEP: SweepPlan = {
   full: true,
   newSince: null,

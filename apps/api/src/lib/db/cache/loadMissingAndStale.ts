@@ -15,15 +15,13 @@ type Options<K, V> = Readonly<{
 }>;
 
 /**
- * The many-key half of stale-while-revalidate, once a caller has read its
- * stored entries and sorted the keys into missing and stale: both loaded at
- * TMDB's concurrency and stored per batch. Only the missing hold the answer.
- * The stale refresh goes behind every other call of the instance
- * (`atLowPriority`) and is waited for only what is left of the request's
- * refresh wait (`refreshWaitMs`): what ends by then is returned, the rest
- * stores when it ends. On Lambda that may be a later invocation (the
- * environment freezes once the handler returns; Hono on Lambda has no
- * waitUntil); a refresh that never ends is lost and a later read retries.
+ * Stale-while-revalidate for many keys: missing and stale load at TMDB's
+ * concurrency, stored per batch; only the missing hold the answer. The stale
+ * refresh queues behind the instance's other calls (`atLowPriority`) and gets
+ * what is left of the request's refresh wait (`refreshWaitMs`): what ends by
+ * then is returned, the rest stores when it ends, perhaps in a later invocation
+ * (Lambda freezes once the handler returns; Hono on Lambda has no waitUntil).
+ * One that never ends is lost; a later read retries.
  */
 export const loadMissingAndStale = async <K, V>({
   load,

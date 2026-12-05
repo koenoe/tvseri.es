@@ -107,7 +107,6 @@ const PAGE_URL = `${ORIGIN}/api/getWatchHistorySettingsPage`;
 const pageUrl = (token: string) =>
   `${PAGE_URL}?widgetArgs=${encodeURIComponent(JSON.stringify({ nextToken: token }))}`;
 
-/** Any way a request can go wrong at Prime Video */
 type Fault =
   | Readonly<{ status: number }>
   | Readonly<{ location: string }>

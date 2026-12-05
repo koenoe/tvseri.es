@@ -19,9 +19,8 @@ import {
 } from '@/lib/tmdb/helpers';
 
 /**
- * A show's details as TMDB answers them, undefined when TMDB doesn't know it.
- * The external ids (IMDb), and the cast when asked, ride along in the same
- * request; the images, when asked, are a second one.
+ * Undefined for a show TMDB doesn't know. External ids (IMDb), and the cast
+ * when asked, ride along; the images, when asked, are a second request.
  */
 export const fetchRawTvSeries = async (
   id: number,
@@ -44,10 +43,6 @@ export const fetchRawTvSeries = async (
   return images ? { ...series, images } : series;
 };
 
-/**
- * The show, its keywords and its recommendations in one TMDB call
- * (append_to_response), for the home picks.
- */
 export async function fetchTvSeriesForPicks(id: number) {
   const response = await tmdbFetch(`/3/tv/${id}`, {
     append: ['keywords', 'recommendations'],
@@ -72,9 +67,7 @@ export async function fetchTvSeriesForPicks(id: number) {
 }
 
 /**
- * A show's images on TMDB: text-free backdrops and every logo in TMDB's vote
- * order (logos with size and language), and the images the series object
- * uses when no admin pick is saved (`automatic`).
+ * `automatic`: the images the series object uses when no admin pick is saved.
  */
 export async function fetchTvSeriesImages(
   id: number,
@@ -154,7 +147,6 @@ export async function fetchTvSeriesCredits(
   };
 }
 
-/** `/tv/:id/aggregate_credits`: everyone who worked on a show, with counts */
 export async function fetchTvSeriesAggregateCredits(
   id: number,
 ): Promise<TmdbAggregateCredits | undefined> {
@@ -171,10 +163,7 @@ export async function fetchTvSeriesRecommendations(
     .map((series) => normalizeTvSeries(series));
 }
 
-/**
- * What's needed to pick a Latin-script title: the original name, the origin
- * countries and the alternative titles, in one request.
- */
+/** For picking a Latin-script title, in one request. */
 export async function fetchTvSeriesTitles(id: number) {
   const response = await tmdbFetch(`/3/tv/${id}`, {
     append: ['alternative_titles'],

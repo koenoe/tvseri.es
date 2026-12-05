@@ -9,14 +9,13 @@ import { getCacheItems, setCacheItem } from '@/lib/db/cache';
 import { BOT_CHECK, getList, LABEL } from './client';
 
 /**
- * A show's episodes as its page lists them: numbers, titles and runtimes by
- * content id. The records name only a content id and a position, so this
- * names a played episode and gives the runtime the finished rule needs.
- * Not personal (the same list answers signed out), so it's shared per
- * market and show in the cache table, read the first time a member has a
- * play of the show, and read again when a play names an episode it lacks
- * (a new one) or it was stored without the show's title. Only what the row needs is kept, never the viewer's own
- * progress the list also carries.
+ * A show's episodes as its page lists them. The records name only a content id
+ * and a position, so this names a played episode and gives the runtime the
+ * finished rule needs. Not personal (the same list answers signed out): shared
+ * per market and show in the cache table, read on a member's first play of the
+ * show and again when a play names an episode it lacks (a new one) or it was
+ * stored without the show's title. Keeps only what the row needs, never the
+ * viewer's own progress the list also carries.
  */
 
 export type Episode = Readonly<{
@@ -55,7 +54,7 @@ const StoredSchema = v.object({
 
 type Stored = v.InferOutput<typeof StoredSchema>;
 
-/** 50 a page, as the site asks */
+/** As the site asks. */
 const PAGE = 50;
 /** Past any show's length (2,000 episodes) */
 const MAX_PAGES = 40;

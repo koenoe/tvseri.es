@@ -12,7 +12,7 @@ import { readThroughMany } from '@/lib/db/cache/readThrough';
 import { fetchTvSeriesTitles } from '@/lib/tmdb/series';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 
-const CACHE_TTL = 30 * 24 * 60 * 60; // 30 days
+const CACHE_TTL = 30 * 24 * 60 * 60;
 
 const cacheKey = (id: number) => `romanized-title:v1:${id}`;
 
@@ -32,11 +32,9 @@ type TitleInput = Readonly<{
 }>;
 
 /**
- * `null` when the original title is already Latin or no alternative title
- * looks like its romanisation: a title typed as romaji (or romanised /
- * transliterated) wins, else the first Latin title registered for one of the
- * show's own countries. An English title for another market is not a
- * romanisation, so it's ignored.
+ * A title typed as romaji (or romanised / transliterated) wins, else the first
+ * Latin title registered for one of the show's own countries: an English title
+ * for another market is not a romanisation.
  */
 export const pickRomanizedTitle = ({
   alternativeTitles,

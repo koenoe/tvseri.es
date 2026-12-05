@@ -92,10 +92,6 @@ const halves = (window: CatalogueWindow): CatalogueWindow[] => {
   ];
 };
 
-/**
- * The top window's next page: its ids, or, on a first page with too many
- * pages, the window split in two
- */
 const readNext =
   (listPage: ListPage): CatalogueStep<ReadonlyArray<Pending>, CatalogueVideo> =>
   async (windows) => {
@@ -181,9 +177,8 @@ type Prepared<Entry> =
   | ReadFailure;
 
 /**
- * What the market's video list points at, looked up 20 a request and shared
- * like the list: the first build looks up every id, a refresh only those of
- * the videos listed since
+ * Shared like the list: the first build looks up every id the market's video
+ * list points at, a refresh only those of the videos listed since.
  */
 const prepareLookup = async <Entry extends Readonly<{ id: string }>>({
   builder,
@@ -297,14 +292,12 @@ export const prepareSeasonShows = async ({
     : prepared;
 };
 
-/** A show of the market, by its name on HBO Max */
 export type CatalogueShow = Readonly<{ id: string; name: string }>;
 
 /**
- * The market's shows by name, for a night that asks about the shows on a
- * member's watchlist and In progress: HBO Max carries no TMDB or IMDb id,
- * so only a name can place them. The shows the video list names (each
- * video placed in its show already), named by `/content/shows`.
+ * For a night that asks about a member's watchlist and In progress shows: HBO
+ * Max carries no TMDB or IMDb id, so only a name places them. Named by
+ * `/content/shows`, from the video list's (already placed) shows.
  */
 export const prepareShowNames = async ({
   nameShows,

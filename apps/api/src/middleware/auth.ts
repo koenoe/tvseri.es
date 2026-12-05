@@ -21,20 +21,20 @@ export type Variables = Readonly<{
 }>;
 
 /**
- * What requireAuth() (and the other require* guards) leave: a signed-in
- * viewer. A router whose every route sits behind one (`app.use`, or a parent
- * router's) declares it, so its handlers read `auth.user` without a check.
+ * What the require* guards leave. A router whose every route sits behind one
+ * (`app.use`, or a parent router's) declares it, so its handlers read
+ * `auth.user` without a check.
  */
 export type SignedInVariables = Readonly<{
   auth: Auth;
 }>;
 
-/** A guard that lets only a signed-in viewer through, typed so routes after it narrow */
+/** Typed so the routes after it narrow to a signed-in viewer. */
 export type SignedInGuard = MiddlewareHandler<{ Variables: SignedInVariables }>;
 
 /**
- * `user` is set by routes/user/middleware.ts on /user/:id routes, which run it
- * before auth(). When it's the authenticated user, it's reused.
+ * Set by routes/user/middleware.ts on /user/:id routes, before auth(); reused
+ * when it's the authenticated user.
  */
 type AuthMiddlewareVariables = Variables &
   Readonly<{
@@ -49,16 +49,10 @@ const authClient = () => {
 };
 
 /**
- * Auth middleware - populates auth context if token is present.
- *
- * Every response that passes through this middleware is forced to
- * `private` caching. `Authorization` is deliberately NOT part of the
- * CloudFront cache key (infra/api.ts), so this is what keeps user data out of
- * the shared cache.
- * Routes may still opt into browser caching with
- * `cacheHeader(profile, { scope: 'private' })`.
- *
- * Only use on routes that need auth data.
+ * Forces `private` caching: `Authorization` is deliberately not in the
+ * CloudFront cache key (infra/api.ts), so this keeps user data out of the
+ * shared cache. Routes may still opt into browser caching with cacheHeader's
+ * private scope. Only for routes that need auth data.
  */
 export const auth = (): MiddlewareHandler<{
   Variables: AuthMiddlewareVariables;
@@ -79,14 +73,13 @@ export const auth = (): MiddlewareHandler<{
       }
 
       const userId = verified.subject.properties.id;
-      // Don't fetch the same user twice when /user/:id already loaded it
       const loadedUser = c.get('user');
       const userRecord =
         loadedUser?.id === userId ? loadedUser : await findUser({ userId });
 
-      // A user whose account is being deleted (or is gone) is signed out
-      // everywhere. Its own code tells the web "this user is gone" apart from
-      // a token that couldn't be verified (which may be an auth outage).
+      // An account being deleted (or gone) is signed out everywhere. Its own
+      // code tells the web "this user is gone" apart from an unverifiable
+      // token, which may be an auth outage.
       if (!userRecord || userRecord.deletionRequestedAt) {
         throw new HTTPException(401, { message: ACCOUNT_GONE });
       }
@@ -148,13 +141,7 @@ const checkAuthAdmin = (): MiddlewareHandler<{ Variables: Variables }> => {
   };
 };
 
-/**
- * Requires authentication. Automatically runs auth() first.
- */
 export const requireAuth = (): SignedInGuard => every(auth(), checkAuth());
 
-/**
- * Requires admin role. Automatically runs auth() first.
- */
 export const requireAuthAdmin = (): SignedInGuard =>
   every(auth(), checkAuthAdmin());

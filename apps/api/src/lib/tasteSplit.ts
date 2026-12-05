@@ -18,10 +18,7 @@ const SAMPLE_LISTS = [
   'IN_PROGRESS',
 ] as const;
 
-/**
- * The user’s most recently added library shows (favourites, caught up and in
- * progress), newest first, at most `GENRE_SAMPLE`: one bounded Query per list.
- */
+/** Newest first, at most `GENRE_SAMPLE`: one bounded Query per list. */
 export const getRecentLibraryIds = async (userId: string) => {
   const pages = await Promise.all(
     SAMPLE_LISTS.map((listId) =>
@@ -49,7 +46,6 @@ export const getGenreNames = async (): Promise<ReadonlyMap<number, string>> => {
   }
 };
 
-/** How many of the shows carry each genre */
 export const genreCounts = (
   ids: ReadonlyArray<number>,
   facts: ReadonlyMap<number, SeriesFacts>,
@@ -69,7 +65,6 @@ type SplitCandidate = Readonly<{
   otherCount: number;
 }>;
 
-/** Genres `mine` has at least 3 shows of and `other` at most 2 */
 const splitCandidates = (
   mine: ReadonlyMap<number, number>,
   other: ReadonlyMap<number, number>,
@@ -85,7 +80,6 @@ const splitCandidates = (
         candidate.count >= SPLIT_MIN && candidate.otherCount <= SPLIT_MAX_OTHER,
     );
 
-/** The candidate with most shows; ties alphabetical. Unnamed genres are left out */
 const bestNamed = (
   candidates: ReadonlyArray<SplitCandidate>,
   names: ReadonlyMap<number, string>,

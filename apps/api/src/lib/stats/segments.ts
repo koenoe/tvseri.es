@@ -1,7 +1,4 @@
-/**
- * The segments of the stats page, as pure functions of a
- * year's watched items. No I/O: the callers read items, lists and zones.
- */
+/** Pure: no I/O, the callers read items, lists and zones. */
 
 import type {
   ListItem,
@@ -107,10 +104,9 @@ export const calculateShows = (
 };
 
 /**
- * The shows that reached Finished in the year, with what was watched of them
- * in it: `items` are the year's dated regular watches, and a show none of
- * them is of didn't finish in the year (its stored date came from a special
- * or an "I don't remember" mark)
+ * `items` are the year's dated regular watches: a show none of them is of
+ * didn't finish in the year (its stored date came from a special or an "I don't
+ * remember" mark).
  */
 export const calculateFinished = (
   items: ReadonlyArray<SegmentItem>,
@@ -141,9 +137,8 @@ export const calculateFinished = (
 };
 
 /**
- * Per-day counts, the busiest day and week, and the longest run of days, in
- * the user's zone (a watch's day is the same in History, This week and
- * the episode modal; an import at local midnight was the day before in UTC).
+ * In the user's zone, so a watch's day is the same as in History, This week and
+ * the episode modal (an import at local midnight was the day before in UTC).
  * The answer names its zone.
  */
 export const calculateDaily = (
@@ -166,7 +161,6 @@ export const calculateDaily = (
 
   const perWeek = new Map<string, number>();
   for (const { date, episodes } of days) {
-    // Monday of the day's week
     const weekday = (new Date(dayMs(date)).getUTCDay() + 6) % 7;
     const monday = todayUtc(dayMs(date) - weekday * DAY_MS);
     perWeek.set(monday, (perWeek.get(monday) ?? 0) + episodes);
@@ -215,11 +209,10 @@ const DAY_STARTS_AT_HOUR = 6;
 const DAY_ENDS_AT_HOUR = 18;
 
 /**
- * Hour-of-day, weekday and the biggest nights, in the user's zone. Items that
- * share a timestamp with another were marked watched in bulk (Mark season
- * writes one time for all), and items at exactly local midnight carry a date
- * with no time (date-only imports and syncs; a mark made here has its
- * milliseconds): neither says when anyone watched, so both are left out.
+ * Leaves out items that share a timestamp with another (a bulk mark: Mark
+ * season writes one time for all) and items at exactly local midnight (a date
+ * with no time from date-only imports and syncs; a mark made here has its
+ * milliseconds): neither says when anyone watched.
  */
 export const calculateWhen = (
   items: ReadonlyArray<SegmentItem>,
@@ -314,7 +307,6 @@ export type AllTimeItem = Readonly<
     Partial<Pick<WatchedItem, 'runtime' | 'seasonNumber'>>
 >;
 
-/** What the all-time segment keeps: episodes per year and the first watch per series */
 export type AllTimeStats = Readonly<{
   years: StatsYears['years'];
   /** The zone the years and months are counted in */
@@ -328,9 +320,9 @@ const emptyMonths = () =>
   Array.from({ length: 12 }, () => ({ episodes: 0, minutes: 0 }));
 
 /**
- * Years with dated regular episodes, each with its 12 months (in the user's
- * zone) of episodes and their minutes, the undated regular episodes, and the
- * first-ever regular watch per series. Season 0 never counts (countsInStats).
+ * Only dated regular episodes fill the years, each with its 12 months in the
+ * user's zone; the undated are counted apart. Season 0 never counts
+ * (countsInStats).
  */
 export const calculateAllTime = (
   items: ReadonlyArray<AllTimeItem>,
@@ -380,10 +372,9 @@ type Spotted = Readonly<{
 }>;
 
 /**
- * The year's first or last watch from a few items read from that end:
- * the earliest or the latest `watchedAt`, and among items marked in one go
- * (one time) the lowest episode first, the highest last, as Home's "Last
- * watched".
+ * From a few items read from that end: the earliest or latest `watchedAt`, and
+ * among items marked in one go the lowest episode first, the highest last, as
+ * Home's "Last watched".
  */
 export const spotlightItem = <T extends Spotted>(
   items: ReadonlyArray<T>,

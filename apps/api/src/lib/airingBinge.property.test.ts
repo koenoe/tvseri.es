@@ -118,7 +118,6 @@ const seasonEpisodes = fc
 
 type Episodes = Parameters<typeof airingBingeOf>[1];
 
-/** The binge on the series answer, built at NOW */
 const fromAnswer = (show: TmdbTvSeries, episodes: Episodes) => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   const answer = normalizeTvSeries(show);
@@ -126,7 +125,6 @@ const fromAnswer = (show: TmdbTvSeries, episodes: Episodes) => {
   return airingBingeOf(answer, episodes, NOW);
 };
 
-/** The binge from the show's facts (`airingBingeAt`), read at NOW */
 const fromFacts = (show: TmdbTvSeries, episodes: Episodes) =>
   airingBingeAt(
     {

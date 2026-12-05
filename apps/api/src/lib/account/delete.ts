@@ -28,10 +28,9 @@ import { profileCounterCacheKeys } from '@/lib/profileCounters';
 import { getStatsInvalidationKeys } from '@/lib/stats/keys';
 
 /**
- * Deletes the email's claim when it names this user (written by the auth
- * service with every new user; users from before have none, and deleting a
- * missing item is a no-op). Without this, the address could never sign up
- * again.
+ * Only when the claim names this user. The auth service writes one with every
+ * new user; older users have none, and deleting a missing item is a no-op.
+ * Without this, the address could never sign up again.
  */
 const releaseEmailClaim = async (email: string, userId: string) => {
   try {
@@ -51,10 +50,9 @@ const releaseEmailClaim = async (email: string, userId: string) => {
 };
 
 /**
- * The user's claims: their handle (`HANDLE#<username>`) and their email
- * (`EMAIL#…`), each deleted only when it names this user, so another
- * user's is never touched. Read before the Users item goes; a re-run finds
- * no user and stops.
+ * Handle (`HANDLE#<username>`) and email (`EMAIL#…`) claims, each deleted only
+ * when it names this user. Read before the Users item goes; a re-run finds no
+ * user and stops.
  */
 const deleteClaims = async (userId: string) => {
   const { Item } = await client.send(
@@ -94,13 +92,11 @@ export type DeleteAccountStep = (typeof DELETE_ACCOUNT_STEPS)[number];
 /** User ids are ULIDs (26 upper-case letters and digits) */
 const USER_ID = /^[0-9A-Z]{26}$/;
 
-/** SQS message body of the delete-account queue */
 export type DeleteAccountMessage = Readonly<{
   userId: string;
   step: DeleteAccountStep;
 }>;
 
-/** What comes after each step, and after how long */
 export const NEXT_STEP: Readonly<
   Record<
     DeleteAccountStep,
@@ -116,7 +112,6 @@ type Key = Record<string, AttributeValue>;
 
 const FIRST_YEAR = 2000;
 
-/** Deletes every item a Query returns (keys only), page by page */
 const deleteQueried = async (
   tableName: string,
   query: Readonly<{
@@ -177,9 +172,8 @@ const deleteLists = (userId: string, hasTime: () => boolean) =>
   );
 
 /**
- * The user's sign-ins (refresh rows) in the auth service's storage: one
- * partition per role, as a role changed later keeps the subject the user
- * signed in with
+ * Refresh rows in the auth service's storage, one partition per role: a later
+ * role change keeps the subject the user signed in with.
  */
 const deleteSignIns = async (userId: string, hasTime: () => boolean) => {
   for (const role of RoleSchema.options) {
@@ -257,8 +251,8 @@ const userCacheKeys = (userId: string, now: Date) => {
 };
 
 /**
- * Runs one step for one user. Returns 'continue' when it ran out of time
- * (the caller queues the same step again).
+ * Returns 'continue' when it ran out of time (the caller queues the same step
+ * again).
  */
 export const runDeleteAccountStep = async (
   { step, userId }: DeleteAccountMessage,
@@ -269,7 +263,7 @@ export const runDeleteAccountStep = async (
     !USER_ID.test(userId) ||
     // Only a user who asked (the API stamps `deletionRequestedAt` before
     // queueing), or one whose Users item is already gone (a later step's
-    // re-run): a user who never asked is never touched
+    // re-run).
     (await isLiveUser(userId))
   ) {
     return 'refused';

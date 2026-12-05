@@ -72,11 +72,7 @@ export const seasonEpisodes = async (
   );
 };
 
-/**
- * How a season comes out, from its episodes' dates: `full-season` when all
- * of them land on one day, `weekly` when they don't (an undated episode
- * counts as another day), null for a single episode
- */
+/** An undated episode counts as another day. */
 export const releaseOf = (
   episodes: ReadonlyArray<SeasonEpisode>,
 ): 'full-season' | 'weekly' | null => {

@@ -1,7 +1,6 @@
 const DEFAULT_TIME_ZONE = 'Europe/London';
 
-// The main zone of the country (most people); countries that span several
-// zones use their most populous one
+// Countries that span several zones use their most populous one.
 const COUNTRY_TIME_ZONES: Readonly<Record<string, string>> = {
   AR: 'America/Argentina/Buenos_Aires',
   AT: 'Europe/Vienna',

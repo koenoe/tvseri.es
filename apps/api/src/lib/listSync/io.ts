@@ -70,14 +70,12 @@ export const placementForMark = async (
   return outcome.timedOut ? undefined : (outcome.value ?? null);
 };
 
-/** The user's skips of a show, read consistently */
 export const readSkips = async (userId: string, seriesId: number) =>
   (await getSeriesPrefs(userId, seriesId, { consistent: true })).skipped;
 
 /**
- * Every writer's plan for a show: reads its watched items, its skips (prefs)
- * and its aired episodes, whichever the writer didn't read already, and
- * plans from them (`planOf`).
+ * Every writer's plan for a show: reads whichever of its watched items, skips
+ * (prefs) and aired episodes the writer didn't read already.
  */
 export const planSeriesLists = async ({
   userId,
@@ -86,7 +84,6 @@ export const planSeriesLists = async ({
   summary,
   tvSeries: known,
 }: SyncInput): Promise<Plan | null> => {
-  // Independent reads: TMDB series and the show's watched items
   const [tvSeries, watched] = await Promise.all([
     known === undefined ? placementSeries(seriesId) : known,
     summary ?? getSeriesWatchSummary({ tvSeriesId: seriesId, userId }),

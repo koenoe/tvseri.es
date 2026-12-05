@@ -57,7 +57,6 @@ type Box = Readonly<{
   top: number;
 }>;
 
-/** The bounding box of the opaque pixels, or null when there are none */
 const opaqueBox = (opaque: Uint8Array, width: number): Box | null => {
   let left = width;
   let top = Number.POSITIVE_INFINITY;

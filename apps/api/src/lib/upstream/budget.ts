@@ -202,7 +202,6 @@ export const createBudget = (
 
 const budgets = new Map<BudgetSource, Budget>();
 
-/** This instance's budget for `source` */
 export const budgetFor = (source: BudgetSource): Budget => {
   let budget = budgets.get(source);
   if (!budget) {

@@ -58,10 +58,8 @@ const whatsOn = async (
   });
 
   /**
-   * The channel's marks: its service icon on the remote (none without one),
-   * its wordmark in the caption ('' when TMDB has none). The network is a
-   * stored read (`fetchNetwork`), so a day's build asks TMDB only for a
-   * network not read this month
+   * `fetchNetwork` is a stored read, so a day's build asks TMDB only for a
+   * network not read this month.
    */
   const marks = async (networkId: number) => {
     const network = await fetchNetwork(networkId).catch((error: unknown) => {
@@ -161,12 +159,11 @@ const whereSet = async (
 };
 
 /**
- * Connected by, signed out: from one of this week's trending shows (a
- * different one each day) to well-liked shows that aren't trending, two
- * steps each. A start with no path (or failed lookups) gives way to the
- * next trending show instead of the slot. The paths are the start's shared
- * day build (`GET /home/connected` answers the same), so a signed-in viewer
- * who falls back to this start reads what this build stored.
+ * Signed out: from one of this week's trending shows to well-liked shows that
+ * aren't trending, two steps each. A start with no path or failed lookups gives
+ * way to the next start, not the slot. The paths are the start's shared day
+ * build (`GET /home/connected` answers the same), so a signed-in fallback to
+ * this start reads what this build stored.
  */
 const connectedBy = async (
   date: string,
@@ -228,10 +225,9 @@ const BUILDERS: Readonly<
 };
 
 /**
- * The toy of the day, a day build (`readMomentOfDay`): the day's kind first,
- * then the next ones, never yesterday's kind. `result` is undefined when
- * there is nothing to show. `only` builds that one kind with no fall-through
- * (the dev preview).
+ * A day build (`readMomentOfDay`): the day's kind first, then the next ones,
+ * never yesterday's kind. `only` builds that one kind with no fall-through (the
+ * dev preview).
  */
 export const fetchToyOfTheDay = (
   date: string,

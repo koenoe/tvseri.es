@@ -77,8 +77,8 @@ const isOversized = (key: string, item: Readonly<{ value: string | null }>) => {
 };
 
 /**
- * Stores `value` under `key`; a value too large for one item is skipped
- * (logged). Returns whether it was stored.
+ * A value too large for one item is skipped (logged). Returns whether it was
+ * stored.
  */
 export const setCacheItem = async <T>(
   key: string,
@@ -225,8 +225,8 @@ export const getCacheItem = async <T>(
 };
 
 /**
- * Batch version of `getCacheItem` (one BatchGetItem per 100 keys). Returns the
- * found values by key; missing keys are absent from the map.
+ * `getCacheItem` for many keys (one BatchGetItem per 100); missing keys are
+ * absent from the map.
  */
 export const getCacheItems = async <T>(
   keys: ReadonlyArray<string>,
@@ -264,11 +264,10 @@ export const getCacheEntries = async <T>(
 };
 
 /**
- * Deletes cache items by key, for keys that are mostly absent (e.g. stats
- * nobody viewed): reads which exist first and only deletes those. A delete
- * costs a write unit even when there's nothing to delete; a strongly
- * consistent read of a missing key costs a read unit, which is ~5x cheaper.
- * Strongly consistent, so an item written just before is never missed.
+ * For mostly absent keys (stats nobody viewed): reads which exist, strongly
+ * consistent so an item written just before is never missed, and deletes only
+ * those. A delete costs a write unit even with nothing to delete; a read of a
+ * missing key costs a read unit, ~5x cheaper.
  */
 export const deleteExistingCacheItems = async (
   keys: ReadonlyArray<string>,
@@ -319,7 +318,6 @@ export const getCounter = async (key: string): Promise<number | undefined> => {
   }
 };
 
-/** Writes a counter, replacing whatever is stored under the key */
 export const setCounter = async (
   key: string,
   value: number,

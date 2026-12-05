@@ -59,9 +59,8 @@ export const profileCounterCacheKeys = (userId: string) => [
 ];
 
 /**
- * Applies per-user deltas to existing counters, one atomic update per user, in
- * parallel. A missing counter is left alone: the API computes it fresh on
- * the next request.
+ * A missing counter is left alone: the API computes it fresh on the next
+ * request.
  */
 const applyCounterDeltas = async (
   deltas: ReadonlyMap<string, number>,
@@ -117,9 +116,8 @@ export const applyWatchedCounterDeltas = async ({
 };
 
 /**
- * All-time watched regular episode count. Reads the counter, and falls back
- * to a full COUNT (seeding the permanent counter) when it's missing, or an
- * old daily one that expired.
+ * Regular episodes only. Falls back to a full COUNT (seeding the permanent
+ * counter) when the counter is missing or an expired old daily one.
  */
 export const getAllTimeWatchedCount = async (userId: string) => {
   const key = watchedCountCacheKey(userId);
@@ -136,9 +134,8 @@ export const getAllTimeWatchedCount = async (userId: string) => {
 };
 
 /**
- * All-time watched runtime of regular episodes. Reads the permanent counter,
- * and recomputes it from every watched item when it's missing, negative, or
- * zero while the user has watched episodes.
+ * Regular episodes only. Recomputed from every watched item when the permanent
+ * counter is missing, negative, or zero while the user has watched episodes.
  */
 export const getAllTimeWatchedRuntime = async (userId: string) => {
   const key = watchedRuntimeCacheKey(userId);
@@ -151,7 +148,6 @@ export const getAllTimeWatchedRuntime = async (userId: string) => {
     return 0;
   }
 
-  // Only the runtimes and seasons are needed (ProjectionExpression)
   const items = await getAllWatched({
     attributes: ['runtime', 'seasonNumber'],
     userId,

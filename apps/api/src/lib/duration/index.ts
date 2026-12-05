@@ -99,7 +99,6 @@ const candidatesOf = async (
   };
 };
 
-/** Both images first, then a backdrop alone, then a poster alone, then none */
 const artRank = (show: DurationShow) =>
   show.backdropImage ? (show.posterImage ? 0 : 1) : show.posterImage ? 2 : 3;
 
@@ -187,14 +186,13 @@ export const fetchDurationTiles = (): Promise<Reported<DurationTiles>> =>
   });
 
 /**
- * A tile's list, built once a day: its discover query's pages in order,
- * each show kept when its facts fit the tile, until `LIST_TARGET` shows or
- * `LIST_MAX_PAGES` pages (20 candidates and up to 20 facts lookups each;
- * facts are stored for a day and shared with every other route). The
- * queries are chosen so most candidates fit (`BUCKETS`): the hub shows all
- * five tiles only when every list fills. A build that runs short of time, or meets a
- * show TMDB fails on, stops between pages with what it has, kept an hour
- * (partial); a page with nothing new (the end of TMDB's list) ends it too.
+ * Built once a day, until `LIST_TARGET` shows or `LIST_MAX_PAGES` pages (20
+ * candidates and up to 20 facts lookups each; facts are stored for a day and
+ * shared with every other route). The queries are chosen so most candidates fit
+ * (`BUCKETS`): the hub shows all five tiles only when every list fills. A build
+ * short of time, or meeting a show TMDB fails on, stops between pages with what
+ * it has, kept an hour (partial); a page with nothing new (the end of TMDB's
+ * list) ends it too.
  */
 export const fetchDurationList = (
   bucket: DurationBucket,

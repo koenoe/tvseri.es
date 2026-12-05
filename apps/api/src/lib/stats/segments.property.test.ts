@@ -26,7 +26,6 @@ const RUNS = { numRuns: 200, seed: SEED } as const;
 const sum = (values: ReadonlyArray<number>) =>
   values.reduce((total, value) => total + value, 0);
 
-/** Items whose `watchedAt` no other item shares */
 const unbulked = (items: ReadonlyArray<SegmentItem>) =>
   items.filter(
     (item) =>
@@ -152,7 +151,6 @@ const countBy = <K>(values: ReadonlyArray<K>) => {
   return counts;
 };
 
-/** The entry with the most, the smallest key on a tie */
 const busiest = (counts: ReadonlyMap<string, number>) =>
   [...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0];
 
@@ -217,7 +215,6 @@ describe('calculateShows', () => {
           expect(show.weeks).toHaveLength(53);
           expect(sum(show.weeks)).toBe(show.episodes);
           expect(show.episodes).toBe(perSeries.get(show.id));
-          // Each episode in the week of its local day
           const weeks = Array<number>(53).fill(0);
           for (const item of items.filter((i) => i.seriesId === show.id)) {
             weeks[localWeekIndex(item.watchedAt, zone, 2025)]! += 1;
@@ -260,7 +257,6 @@ describe('calculateNewOrBack', () => {
                   .filter((item) => item.seriesId === id)
                   .map((item) => item.watchedAt),
               );
-            // New when the first watch's local day is in 2025 or later
             expect(newIds.includes(id)).toBe(
               dayKeyIn(first, zone) >= '2025-01-01',
             );

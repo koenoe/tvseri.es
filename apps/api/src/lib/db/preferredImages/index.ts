@@ -49,10 +49,7 @@ export const findPreferredImages = async (
   }
 };
 
-/**
- * Batch version of `findPreferredImages` (one BatchGetItem per 100 ids).
- * Returns the preferred images by series id; ids without any are absent.
- */
+/** One BatchGetItem per 100 ids; ids without preferred images are absent. */
 export const findPreferredImagesForMany = async (
   ids: ReadonlyArray<number>,
 ): Promise<Map<number, PreferredImages>> => {

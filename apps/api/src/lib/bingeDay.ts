@@ -19,7 +19,6 @@ type BingeFacts = Pick<
   'id' | 'lastEpisodeToAir' | 'nextEpisodeToAir' | 'seasons' | 'status'
 >;
 
-/** A season's binge day (`bingeDayOf`) from its episodes and the show's facts */
 export const bingeDayFor = (
   facts: BingeFacts,
   season: number,
@@ -33,10 +32,7 @@ export const bingeDayFor = (
     status: facts.status,
   });
 
-/**
- * A season's episodes through the shared season cache (`seasonEpisodes`);
- * undefined when the read fails or TMDB doesn't list the season
- */
+/** Undefined when the read fails or TMDB doesn't list the season */
 const readSeason = async (seriesId: number, season: number) =>
   (
     await orLeaveOut('Binge day: season', () =>
@@ -44,11 +40,7 @@ const readSeason = async (seriesId: number, season: number) =>
     )
   )?.get(season);
 
-/**
- * A season's binge day (`bingeDayFor`), its episodes read through the
- * shared season cache; undefined when the read fails (the caller goes on
- * without it)
- */
+/** Undefined when the read fails (the caller goes on without it) */
 export const readBingeDay = async (
   facts: BingeFacts,
   season: number,
@@ -81,7 +73,6 @@ const bingeSeriesAt = (facts: BingeFacts, now: number) => {
   };
 };
 
-/** The airing binge (`airingBingeOf`) of a show's facts, from its season's episodes */
 export const airingBingeAt = (
   facts: BingeFacts,
   episodes: Parameters<typeof airingBingeOf>[1],
@@ -110,7 +101,6 @@ export const readAiringBinge = async (
 /** TMDB calls one request's binge days may make (cached reads are free) */
 const MAX_BINGE_CALLS = 10;
 
-/** One season to read the binge day of */
 type BingeRead = Readonly<{
   facts: BingeFacts;
   season: number;

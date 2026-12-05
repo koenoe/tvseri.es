@@ -19,7 +19,6 @@ const BATCH_CONCURRENCY = 4;
 
 type Key = Record<string, AttributeValue>;
 
-/** How unprocessed items/keys are retried: exponential backoff, capped */
 type BatchRetry = Readonly<{
   baseDelayMs: number;
   /** Full jitter (random delay up to the backoff) instead of a fixed delay */
@@ -62,9 +61,8 @@ const unprocessedError = (
   );
 
 /**
- * Writes one batch (max 25 requests) to one table, retrying `UnprocessedItems`
- * with exponential backoff. Returns the requests that are still unprocessed
- * after all attempts (empty on success).
+ * Max 25 requests. Returns the requests that are still unprocessed after all
+ * attempts (empty on success).
  */
 export const writeBatch = async (
   tableName: string,
@@ -111,12 +109,9 @@ const writeChunk = async (
 };
 
 /**
- * Writes (puts/deletes) any number of items to one table.
- *
- * Splits into 25-item batches (bounded concurrency) and retries
- * `UnprocessedItems` with exponential backoff. Throws if anything is still
- * unprocessed, so callers never report success for writes that didn't happen.
- * `retry` overrides the backoff (e.g. AGGREGATE_RETRY).
+ * Any number of items. Throws if anything is still unprocessed, so callers
+ * never report success for writes that didn't happen. `retry` overrides the
+ * backoff (e.g. AGGREGATE_RETRY).
  */
 export const batchWrite = async (
   tableName: string,
@@ -174,13 +169,8 @@ const getChunk = async (
 };
 
 /**
- * Reads any number of items from one table by key.
- *
- * Splits into 100-key batches (bounded concurrency) and retries
- * `UnprocessedKeys` with exponential backoff. Missing items are absent
- * from the result; order is not guaranteed. Duplicate keys are removed
- * (BatchGetItem rejects them).
- *
+ * Any number of items, by key. Missing items are absent from the result; order
+ * is not guaranteed. Duplicate keys are removed (BatchGetItem rejects them).
  * `dynamo` defaults to the instrumented client; pass another one where calls
  * shouldn't be recorded as dependency metrics (e.g. the metrics routes).
  */

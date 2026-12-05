@@ -19,13 +19,12 @@ import type { StoredSync } from './index';
 import { connectionKey, syncKey } from './keys';
 
 /**
- * A sync run lives on its own item beside the connection (`SYNC#{service}`),
- * so the checkpoint after every history page writes a small item, not the
- * connection with its sealed session. The connection keeps the run's id
- * (`syncRunId`), so the run's session writes check their claim on it alone.
- * Every write after the claim is conditional on the run's id: a stale run's
- * update never lands, and Disconnect deletes both items, so it can't bring
- * one back. Writes to both (the claim, a run's end) are one transaction.
+ * Its own item (`SYNC#{service}`), so a checkpoint per history page writes a
+ * small item, not the sealed session. The connection keeps `syncRunId`, so the
+ * run's session writes check their claim there alone. Every later write is
+ * conditional on the run's id: a stale run's update never lands, and Disconnect
+ * deletes both items so it can't bring one back. Writes to both (the claim, a
+ * run's end) are one transaction.
  */
 
 /** A run whose last checkpoint is older than this is dead: a new one may start */
@@ -221,7 +220,6 @@ const HOLDS_CLAIM = 'attribute_exists(pk) AND sync.runId = :runId';
  * on its first)
  */
 const ON_STEP = `${HOLDS_CLAIM} AND (attribute_not_exists(sync.step) OR sync.step = :step)`;
-/** The connection is still there, and its run is `:runId` */
 const LINKED_TO_RUN = 'attribute_exists(pk) AND syncRunId = :runId';
 
 /** So a Disconnect's sweep can't miss a review-entry write that lands after it began */

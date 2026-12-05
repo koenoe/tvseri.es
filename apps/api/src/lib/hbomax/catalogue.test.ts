@@ -242,7 +242,6 @@ describe('prepareCatalogue', () => {
     const later = lister([...old, ...added]);
     const { result } = await prepareFully(later.listPage, { now: NOW + DAY });
     expect(idsOf(result)).toHaveLength(225);
-    // Only windows from the last listing on were asked
     for (const { window } of later.calls) {
       expect(window.gte).toBeGreaterThanOrEqual(NOW);
     }

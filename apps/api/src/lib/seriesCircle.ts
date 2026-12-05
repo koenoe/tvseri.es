@@ -47,11 +47,9 @@ const ItemSchema = v.object({
 
 type Item = v.InferOutput<typeof ItemSchema>;
 
-/** The prefs item among a person's items, if they have one */
 const prefsOf = (items: ReadonlyArray<Item>) =>
   items.find((item) => !parseListItemSk(item.sk));
 
-/** One person's shelves for the show, from the items found under their key */
 const shelvesFrom = (items: ReadonlyArray<Item>, now: number): LibraryOn => {
   const lists = new Set(
     items.flatMap((item) => parseListItemSk(item.sk)?.listId ?? []),

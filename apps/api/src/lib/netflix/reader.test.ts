@@ -89,7 +89,6 @@ describe('netflixReader: a page against the sync’s cut-off', () => {
 
   /** Ids asked for positions, per call */
   let positionsAsked: number[][];
-  /** Played partway: short of the credits */
   let partway: ReadonlySet<number>;
 
   const netflix = (items: ReadonlyArray<unknown>) =>

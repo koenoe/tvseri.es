@@ -1,27 +1,19 @@
 /**
- * The Watched table's key formats, built here for every reader and writer.
- * A user's partition (`USER#<userId>`) holds one item per watched episode,
- * sorted by `SERIES#<seriesId>#S<season>#E<episode>`. gsi1 groups a user's
- * episodes of one show (`USER#<userId>#SERIES#<seriesId>`, sorted by
- * `S<season>#E<episode>`); gsi2 holds the dated ones by time
- * (`USER#<userId>#WATCHED`). Never change a format: stored items keep the
- * one they were written with.
+ * Built here for every reader and writer: one item per watched episode in the
+ * user's partition; gsi1 groups a user's episodes of one show, gsi2 holds the
+ * dated ones by time. Never change a format: stored items keep the one they
+ * were written with.
  */
 
-/** Season and episode numbers are zero-padded to three digits (or more) */
 const padded = (value: number) => value.toString().padStart(3, '0');
 
-/** The partition key of a user's watched episodes */
 export const watchedPk = (userId: string) => `USER#${userId}`;
 
-/** Sort-key prefix of every watched episode */
 export const WATCHED_SK_PREFIX = 'SERIES#';
 
-/** Sort-key prefix of one show's episodes: `begins_with` for that show */
 export const seriesSkPrefix = (seriesId: number | string) =>
   `${WATCHED_SK_PREFIX}${seriesId}#`;
 
-/** The base-table sort key of one episode */
 export const episodeSk = (
   seriesId: number | string,
   seasonNumber: number,
@@ -48,7 +40,6 @@ export const seriesSkRange = (
  */
 export const EPISODE_SK = /^SERIES#(\d+)#S(\d{3,})#E(\d{3,})/;
 
-/** gsi1's partition key: one user's episodes of one show */
 export const seriesIndexPk = (userId: string, seriesId: number | string) =>
   `USER#${userId}#SERIES#${seriesId}`;
 
@@ -56,9 +47,7 @@ export const seriesIndexPk = (userId: string, seriesId: number | string) =>
 export const seasonIndexPrefix = (seasonNumber: number) =>
   `S${padded(seasonNumber)}#`;
 
-/** gsi1's sort key of one episode */
 export const episodeIndexSk = (seasonNumber: number, episodeNumber: number) =>
   `${seasonIndexPrefix(seasonNumber)}E${padded(episodeNumber)}`;
 
-/** gsi2's partition key: a user's dated episodes, sorted by when */
 export const historyIndexPk = (userId: string) => `USER#${userId}#WATCHED`;

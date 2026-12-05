@@ -55,7 +55,6 @@ export const getFavoritesCount = async (
 /** Items read from each end of the year: a season marked in one go fits */
 const SPOTLIGHT_READ = 50;
 
-/** One end of the spotlight: the episode with its show's artwork */
 const toSpotlight = async (item: WatchedItem | undefined) => {
   if (!item) {
     return null;

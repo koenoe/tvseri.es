@@ -56,8 +56,8 @@ const verdictOf = (status: number, retryAfterMs?: number): Verdict =>
       : { kind: 'ok' };
 
 /**
- * An abort signal that fires after `ms`, built on setTimeout (so tests can
- * drive it with fake timers), merged with the caller's own signal.
+ * On setTimeout so tests can drive it with fake timers; merged with the
+ * caller's own signal.
  */
 const attemptSignal = (ms: number, signal?: AbortSignal | null) => {
   const controller = new AbortController();
@@ -75,10 +75,9 @@ const attemptSignal = (ms: number, signal?: AbortSignal | null) => {
 };
 
 /**
- * Creates a fetch client for an external service that times out each attempt,
- * retries per `policy` and tracks every attempt's duration and status for the
- * metrics. Returns `{ data, error }` like better-fetch; a timeout or network
- * error on the last attempt throws.
+ * Times out each attempt, retries per `policy` and records every attempt's
+ * duration and status for the metrics. Returns `{ data, error }` like
+ * better-fetch; a timeout or network error on the last attempt throws.
  */
 export const createInstrumentedFetch = (
   source: string,

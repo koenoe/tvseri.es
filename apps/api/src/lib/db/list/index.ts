@@ -241,7 +241,6 @@ type AddToListInput = Readonly<{
     }>;
 }>;
 
-/** A list item as stored, with its table and index keys */
 const toListItemRecord = (input: AddToListInput) => {
   const createdAt = input.item.createdAt || Date.now();
   return marshall({
@@ -397,13 +396,11 @@ export const moveListItems = async (
 };
 
 /**
- * A watchlist entry the watched stream took off the watchlist because the
- * show got watched episodes. It sits next to the list items in the user's
- * Lists partition as `sk PARKED#WATCHLIST#<seriesId>`, with the original
- * item (keys included) kept whole in the `item` map. It carries no top-level
- * GSI keys, so no list index sees it, and its prefix is outside `LIST#` and
- * `PREF#`, so no list, prefs or export Query reads it. Delete account removes
- * it with the rest of the partition.
+ * A watchlist entry the watched stream took off the watchlist because the show
+ * got watched episodes, kept whole (keys included) in the `item` map. It
+ * carries no top-level GSI keys, so no list index sees it, and its prefix is
+ * outside `LIST#` and `PREF#`, so no list, prefs or export Query reads it.
+ * Delete account removes it with the rest of the partition.
  */
 const parkedWatchlistKey = (userId: string, id: number) => ({
   pk: userPk(userId),

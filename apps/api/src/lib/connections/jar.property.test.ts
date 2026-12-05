@@ -80,7 +80,6 @@ describe('jarHeader (property)', () => {
   });
 });
 
-/** A `Set-Cookie` line: its name, value and attributes, and what it means */
 const lineArb = fc
   .record({
     domain: fc.option(fc.constantFrom(SITE, `auth.${SITE}`), { nil: null }),

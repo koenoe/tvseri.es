@@ -79,7 +79,6 @@ const SITE = 'tv.apple.com';
 /** Shelf slots per page: Apple's, fixed */
 const SHELF_SLOTS = 20;
 
-/** Entries per page past the shelf */
 const PAST_PAGE = 100;
 
 /** Part 2's `token` is its swept pages' own (`TOP` before the first) */
@@ -272,7 +271,6 @@ const historyOf = (uts: Uts, pace: () => Promise<void>) => {
     };
   };
 
-  /** Part 2's swept pages, their cursors in this reader's tokens */
   const readPastPart = async (
     page: number,
     token: string | null,

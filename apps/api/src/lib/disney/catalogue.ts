@@ -82,7 +82,6 @@ type Read = Readonly<{
   entries: ReadonlyArray<DisneyTitle>;
   /** Asked before the rest: a series' seasons finish with it */
   first?: ReadonlyArray<Task>;
-  /** Asked after the rest */
   later?: ReadonlyArray<Task>;
 }>;
 

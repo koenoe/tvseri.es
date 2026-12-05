@@ -130,9 +130,8 @@ type Ranked = Readonly<{
 }>;
 
 /**
- * Closest taste match first: by score, then username; "No level yet"
- * (under 5 shared) after every level. The Circle page's order and Your
- * circle's on the show page.
+ * "No level yet" (under 5 shared) after every level. The Circle page's order
+ * and Your circle's on the show page.
  */
 export const byClosestMatch = (a: Ranked, b: Ranked): number =>
   Number(a.level === null) - Number(b.level === null) ||
@@ -182,16 +181,14 @@ export const newToViewerPicks = (
   return picks;
 };
 
-/** Shows `owner` favourited or finished that are in none of the viewer's lists */
 export const newToViewer = (viewer: LibraryIds, owner: LibraryIds) =>
   newToViewerPicks(viewer, owner)
     .filter((pick) => pick.reason !== 'watching')
     .map((pick) => pick.id);
 
 /**
- * A shared show's own facts for its You both watch row (first air year,
- * season count, first genre), from the facts the match already holds;
- * each left out when unknown.
+ * For its You both watch row, from the facts the match already holds; each left
+ * out when unknown.
  */
 export const sharedShowLine = (
   facts: SeriesFacts,

@@ -44,7 +44,6 @@ const paint = (
   }
 };
 
-/** A PNG drawn as a ground colour with layers of rectangles on top */
 const png = async (
   ground: Rgba,
   layers: ReadonlyArray<Readonly<{ colour: Rgba; rects: ReadonlyArray<Rect> }>>,
@@ -61,7 +60,6 @@ const png = async (
     .toBuffer();
 };
 
-/** A filled disc of the given colour, inside a 60 × 60 square at x 0 */
 const disc = (pixels: Uint8Array, colour: Rgba) => {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < H; x++) {

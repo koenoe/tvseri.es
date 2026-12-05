@@ -90,7 +90,6 @@ const pageOf = (read: PageRead | ReadFailure): HistoryPage => {
   return read.page;
 };
 
-/** Every page the sync would read, until the end */
 const readAll = async (session: HistorySession) => {
   const pages: HistoryPage[] = [];
   let from: PageCursor | null | undefined;

@@ -57,14 +57,12 @@ const base = (id: number): SeriesFacts => ({
   voteCount: 500,
 });
 
-/** Per tile: facts that fit its rule, and facts that do not */
 const RULES: Readonly<
   Record<
     DurationBucket,
     Readonly<{ fits: Partial<SeriesFacts>; misses: Partial<SeriesFacts> }>
   >
 > = {
-  // ended
   'complete-stories': {
     fits: { status: 'Ended' },
     misses: { status: 'Returning Series' },
@@ -136,7 +134,6 @@ describe('fetchDurationList: each tile’s rule', () => {
 
   for (const bucket of DURATION_BUCKETS) {
     it(`${bucket}: reads on until it holds ${LIST_TARGET} shows that fit`, async () => {
-      // three in twenty candidates fit
       tmdb(bucket, (id) => id % 20 < 3);
       const { partial, value } = await fetchDurationList(bucket);
 
@@ -147,7 +144,6 @@ describe('fetchDurationList: each tile’s rule', () => {
       for (const show of value) {
         expect(show.id % 20).toBeLessThan(3);
       }
-      // every page asked the tile's own discover query
       for (const query of queriesSent()) {
         expect(query).toMatchObject({ ...BUCKETS[bucket].query });
       }

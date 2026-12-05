@@ -167,6 +167,5 @@ export const openJar = (secret: string, site: string): CookieJar | null => {
   return cookies ? cookieJar(cookies, site) : null;
 };
 
-/** The renewed jar, or the stored secret unchanged when nothing was renewed */
 export const jarSecret = (jar: CookieJar, stored: string): string =>
   jar.renewed() ? secretFromCookies(jar.cookies()) : stored;

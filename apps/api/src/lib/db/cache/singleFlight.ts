@@ -72,13 +72,11 @@ export const claim = async (
   }
 };
 
-/** A live claim's value, or undefined when there is none */
 export const readClaim = async <T>(key: string): Promise<T | undefined> => {
   const entry = await getCacheEntry<T>(claimKey(key));
   return entry && !entry.expired ? (entry.value ?? undefined) : undefined;
 };
 
-/** Ends a claim this caller won, once its work is done */
 export const release = async (key: string): Promise<void> => {
   await client.send(
     new DeleteItemCommand({

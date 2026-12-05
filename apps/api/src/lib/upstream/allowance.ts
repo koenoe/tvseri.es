@@ -10,10 +10,9 @@ const ALLOWANCE_TTL = 2 * 24 * 60 * 60;
 const LABEL = { mdblist: 'MDBList', omdb: 'OMDb' } as const;
 
 /**
- * Takes one call from an upstream's allowance for the UTC day, shared by
- * every Lambda (one counter per day in the Cache table): false once `cap`
- * calls were taken. Best effort: when the counter can't be read the call
- * goes ahead (the breaker still guards the upstream).
+ * Per UTC day, one counter shared by every Lambda (Cache table): false once
+ * `cap` calls were taken. Best effort: an unreadable counter lets the call go
+ * ahead (the breaker still guards the upstream).
  */
 export const takeDailyAllowance = async (
   source: keyof typeof LABEL,

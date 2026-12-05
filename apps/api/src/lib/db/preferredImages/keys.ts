@@ -7,5 +7,4 @@ const PREFIX = 'SERIES#';
 export const preferredImagesPk = (seriesId: number | string) =>
   `${PREFIX}${seriesId}`;
 
-/** The show id of a `SERIES#<id>` key */
 export const seriesIdOfPk = (pk: string) => Number(pk.slice(PREFIX.length));

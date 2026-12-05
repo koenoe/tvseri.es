@@ -6,7 +6,6 @@ const getOperationName = (command: {
   constructor: { name: string };
 }): string => {
   const name = command.constructor.name;
-  // Remove 'Command' suffix: 'GetItemCommand' -> 'GetItem'
   return name.endsWith('Command') ? name.slice(0, -7) : name;
 };
 

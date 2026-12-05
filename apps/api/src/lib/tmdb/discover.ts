@@ -33,8 +33,8 @@ export async function fetchDiscoverTvSeries(query?: TmdbDiscoverTvSeriesQuery) {
 }
 
 /**
- * How many shows a discover query matches (TMDB's `total_results`), for facts.
- * Counts every show with an air date: no vote floor, unlike discover lists.
+ * For facts: counts every show with an air date (no vote floor, unlike discover
+ * lists).
  */
 export async function fetchDiscoverCount(
   query: TmdbDiscoverTvSeriesQuery,
@@ -60,10 +60,9 @@ export async function fetchPopularTvSeriesByYear(year: number | string) {
     without_genres: withoutGenres.join(','),
   } as const;
 
-  // Pages 1-5 in parallel; pages past the last one are dropped, so the result
-  // is the same as fetching page 1 first and then only the pages that exist.
-  // Only page 1 failing fails the response: a failed page 2-5 is skipped
-  // (logged), and an empty one adds nothing
+  // Pages 1-5 in parallel, those past the last page dropped: the same result as
+  // page 1 first, then only the pages that exist. Only page 1 failing fails the
+  // response; a failed page 2-5 is skipped (logged).
   const [firstPage, ...otherPages] = await Promise.all([
     fetchDiscoverTvSeries({ ...query, page: 1 }),
     ...[2, 3, 4, 5].map((page) =>

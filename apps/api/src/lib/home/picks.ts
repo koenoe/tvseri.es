@@ -19,7 +19,6 @@ import { isDrawablePick, withGenreNames } from './pickItems';
 const SHARED_TTL = 7 * 86400;
 const GENRES_TTL = 30 * 86400;
 const GENRE_SAMPLE = 8;
-/** Shows whose genres are asked of TMDB at once */
 const GENRES_CONCURRENCY = 8;
 
 type Candidates = Readonly<{
@@ -135,8 +134,8 @@ const inLibrary = (ids: LibraryIds) =>
   ]);
 
 /**
- * Picks one of the viewer's shows with a date-pure rotation and returns shows
- * like it that they have not got in any list.
+ * One of the viewer's shows by a date-pure rotation, and shows like it in none
+ * of their lists.
  */
 export const becauseYouWatched = async (
   ids: LibraryIds,

@@ -25,8 +25,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const TTL_SECONDS = 24 * 60 * 60;
 
 /**
- * Facts stay in the Cache table this long (DynamoDB TTL): the personal
- * routes serve them up to this age, refreshing a few at a time.
+ * DynamoDB TTL: the personal routes serve facts up to this age, refreshing a
+ * few at a time.
  */
 const HARD_LIFE_SECONDS = 7 * 24 * 60 * 60;
 
@@ -181,13 +181,11 @@ const store = async (found: ReadonlyArray<SeriesFacts>, now: number) => {
 };
 
 /**
- * The facts of many shows, by id, for the shared CDN-cached routes
- * (duration, summaries). Facts are cached per show in the Cache table and
- * shared by every user; older than a day they are fetched again (one TMDB
- * details call each, bounded concurrency). Shows TMDB doesn't know are absent
- * from `facts`. A TMDB failure for one show leaves it out of `facts` and lists
- * it in `failed` (unless older facts are still stored: those are served),
- * instead of failing the rest: a caller whose answer is cached must not cache
+ * For the shared CDN-cached routes (duration, summaries). Cached per show,
+ * shared by every user, fetched again after a day (one TMDB details call each,
+ * bounded concurrency). A show TMDB doesn't know is absent from `facts`; one
+ * TMDB fails on is listed in `failed` instead (older facts still stored are
+ * served), not failing the rest: a caller whose answer is cached must not cache
  * it with a show missing.
  */
 export const getSeriesFactsReport = async (

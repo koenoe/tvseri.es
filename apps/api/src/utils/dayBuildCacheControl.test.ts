@@ -11,7 +11,6 @@ import {
 const SATURDAY = '2026-11-14';
 const FRIDAY = '2026-11-13';
 
-/** The seconds a shared cache (the CDN) may keep it */
 const sharedLife = (header: string) =>
   Number(/s-maxage=(\d+)/.exec(header)?.[1] ?? Number.NaN);
 

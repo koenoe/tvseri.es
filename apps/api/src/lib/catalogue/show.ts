@@ -23,11 +23,7 @@ import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { mapSettled } from '@/utils/limit';
 import { logWarn } from '@/utils/logWarn';
 
-/**
- * Applies the preferred backdrop (and title treatment) when the series has
- * one; otherwise the backdrop's dominant colour, when it was detected.
- * `images`: the show's TMDB images, where a picked logo's aspect ratio is.
- */
+/** `images`: the show's TMDB images, where a picked logo's aspect ratio is. */
 const withPreferredImages = (
   tvSeries: TvSeries,
   preferredImages: PreferredImages | null | undefined,
@@ -67,7 +63,6 @@ const withPreferredImages = (
   return tvSeries;
 };
 
-/** The network's logo check (see `detectLogoSilhouette`), when it has an answer */
 const withLogoSilhouette = (
   tvSeries: TvSeries,
   logoSilhouette: boolean | undefined,
@@ -76,7 +71,6 @@ const withLogoSilhouette = (
     ? { ...tvSeries, network: { ...tvSeries.network, logoSilhouette } }
     : tvSeries;
 
-/** The backdrop whose dominant colour is detected: one without an admin's pick */
 const backdropToDetect = (
   tvSeries: TvSeries,
   preferredImages: PreferredImages | null | undefined,
@@ -100,10 +94,9 @@ type ShowOptions = Readonly<{
 }>;
 
 /**
- * A show from TMDB, undefined when TMDB doesn't know it. Without options only
- * TMDB's details (one call): for where artwork and colour aren't drawn
- * (stats, mutations, posters), which saves the DynamoDB reads and the image
- * Lambda.
+ * Undefined when TMDB doesn't know it. Without options, TMDB's details alone
+ * (one call): for where artwork and colour aren't drawn (stats, mutations,
+ * posters), saving the DynamoDB reads and the image Lambda.
  */
 export async function getShow(
   id: number,
@@ -149,11 +142,10 @@ type ShowListOptions = ShowOptions &
   }>;
 
 /**
- * `getShow` for a list, in its order, with bounded concurrency. Shows TMDB
- * doesn't know are dropped; more than 10% failures throw (see mapSettled).
- * The admin's picks and the colours are read in one batch each; the colours
- * are best-effort (without them a show keeps its default colour), and no
- * network logo is checked.
+ * In order; shows TMDB doesn't know are dropped, more than 10% failures throw
+ * (see mapSettled). Picks and colours are read in one batch each; colours are
+ * best-effort (without them a show keeps its default colour), and no network
+ * logo is checked.
  */
 export async function getShows(
   ids: ReadonlyArray<number>,

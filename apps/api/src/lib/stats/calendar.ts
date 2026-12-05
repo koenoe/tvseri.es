@@ -20,7 +20,6 @@ type SeriesCalendar = Readonly<{
 
 type CalendarItem = SeriesCalendar & Readonly<{ seriesId: number }>;
 
-/** One series' calendar from all its watched items (specials never count) */
 export const seriesCalendar = (
   items: ReadonlyArray<
     Pick<AllTimeItem, 'watchedAt' | 'runtime' | 'seasonNumber'> &
@@ -49,7 +48,6 @@ export const seriesCalendar = (
   return { f: first, m: months, u: undated };
 };
 
-/** The all-time segment folded from every series' calendar */
 export const foldCalendar = (
   shows: ReadonlyArray<CalendarItem>,
   timeZone: string,

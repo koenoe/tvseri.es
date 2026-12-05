@@ -25,7 +25,6 @@ const RUNNING_STATUSES = ['Returning Series', 'In Production', 'Pilot'];
 const toWeight = (episodeCount: number): PersonCareerWeight =>
   episodeCount <= 5 ? 1 : episodeCount <= 20 ? 2 : 3;
 
-/** The shows that become chart rows: series, not guest roles */
 export const careerSeries = (shows: PersonShows) =>
   shows.shows.filter((show) => !show.isGuest);
 

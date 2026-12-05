@@ -23,10 +23,9 @@ export const readPreferredImages = (
   });
 
 /**
- * The backdrop a show is drawn with, the show page's rule: the admin's pick,
- * else `backdropImage` (TMDB's). Picks are read per answer, never stored in
- * a cached build, so a new pick shows as soon as the answer's own cache
- * lets it.
+ * The show page's rule: the admin's pick, else TMDB's. Picks are read per
+ * answer, never stored in a cached build, so a new pick shows once the answer's
+ * own cache lets it.
  */
 export const pickedBackdrop = (
   picks: ReadonlyMap<number, PreferredImages>,
@@ -39,10 +38,6 @@ export const pickedBackdrop = (
 
 type Drawn = Readonly<{ id: number; backdropImage: string }>;
 
-/**
- * Reads the picks of `ids` in one batch and answers how to draw each of
- * those shows: with its pick, else as it was.
- */
 export const preferredBackdropsOf = async (ids: ReadonlyArray<number>) => {
   const picks = await readPreferredImages(ids);
   return <T extends Drawn>(show: T): T => ({

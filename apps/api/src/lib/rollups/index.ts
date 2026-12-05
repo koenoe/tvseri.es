@@ -136,10 +136,6 @@ export const writeRollup = async (
 const isComplete = (meta: Record<string, unknown> | undefined) =>
   meta?.v === VERSION;
 
-/**
- * Every stored summary of the user (one Query: a few KB per show), and
- * whether they are complete (the `AGG#META` item says so)
- */
 const readStoredRollups = async (
   userId: string,
 ): Promise<
@@ -271,10 +267,10 @@ const QUERY_CONCURRENCY = 20;
 
 /**
  * The nightly job's build and repair, from the read of every watched item it
- * already does (`asOf`: when that read started): writes each show whose
- * summary is missing or differs (a summary from a newer read wins), empties
- * those of shows with nothing watched, then marks the summaries complete. Returns how many it rewrote (`[ROLLUP-DRIFT]` once complete: a
- * write path that missed something).
+ * already does (`asOf`: when it started): rewrites each show whose summary is
+ * missing or differs (a newer read's wins), empties those with nothing watched,
+ * then marks the summaries complete. Returns how many it rewrote
+ * (`[ROLLUP-DRIFT]` once complete: a write path that missed something).
  */
 export const buildRollups = async (
   userId: string,
@@ -314,10 +310,8 @@ export const buildRollups = async (
 };
 
 /**
- * The watched items of some shows (season, episode, watchedAt, undated,
- * runtime): from their summaries in one BatchGetItem, and for any show
- * without a usable summary (not built yet, or overflow) one Query of that
- * show.
+ * From the shows' summaries in one BatchGetItem; a show without a usable
+ * summary (not built yet, or overflow) costs one Query of its own.
  */
 export const readShowItems = async (
   userId: string,

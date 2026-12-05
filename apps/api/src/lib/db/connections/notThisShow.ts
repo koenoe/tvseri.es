@@ -102,9 +102,8 @@ export const matchedTitles = async (
 };
 
 /**
- * Remembers that these service titles are not the show, one item per title
- * as the matcher reads it; remembering one again renews its date. Returns
- * what it remembered.
+ * One item per title as the matcher reads it; remembering one again renews its
+ * date. Returns what it remembered.
  */
 export const rememberNotThisShow = async (
   userId: string,

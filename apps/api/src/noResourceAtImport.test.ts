@@ -3,11 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
- * A Lambda may only read the resources linked to it in infra, and a read at
- * import runs in every Lambda whose bundle merely contains the module (the
- * account deletion Lambda crashed at init on the TMDB key that way). So no
- * module reads `Resource` at import: every read waits for the code that uses
- * it.
+ * A Lambda may only read the resources linked to it, and a read at import runs
+ * in every Lambda whose bundle merely contains the module (the account deletion
+ * Lambda crashed at init on the TMDB key that way). So no module reads
+ * `Resource` at import.
  */
 const root = fileURLToPath(new URL('.', import.meta.url));
 const modules = readdirSync(root, { recursive: true })

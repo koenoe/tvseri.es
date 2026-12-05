@@ -127,7 +127,6 @@ describe('decideSweep: a candidate reader’s full sweeps', () => {
       const now = NIGHT + night * DAY;
       const next = run(now, now - DAY, previous, true, userId);
       if (skip.has(night)) {
-        // The night's run failed: nothing finished
         previous = { ...next, state: 'failed' };
         continue;
       }

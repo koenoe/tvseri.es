@@ -30,13 +30,11 @@ export type VersusSource = Readonly<{
   similarTo: (id: number) => Promise<ReadonlyArray<TvSeries>>;
 }>;
 
-/** Well known, with a poster, and not a kind of TV the toy leaves out */
 const isPairable = (series: TvSeries) =>
   !!series.posterImage &&
   series.voteCount >= VERSUS_MIN_VOTES &&
   !series.genres.some((genre) => LEFT_OUT_GENRES.has(genre.id));
 
-/** Two different series that share a genre and are close in votes */
 export const areSimilar = (a: TvSeries, b: TvSeries) => {
   if (a.id === b.id || a.voteCount <= 0 || b.voteCount <= 0) {
     return false;
@@ -72,19 +70,16 @@ export const toVersusSide = (series: TvSeries): VersusSide | undefined => {
   };
 };
 
-/** The day's seeds, starting at a date-pure place in the list and wrapping */
 const inDayOrder = (date: string, seeds: ReadonlyArray<TvSeries>) => {
   const start = rotationIndex(date, seeds.length, 'versus');
   return [...seeds.slice(start), ...seeds.slice(0, start)];
 };
 
 /**
- * The day's Versus deck: from well-known seeds (in the day's order), each
- * seed's first TMDB recommendation that shares a genre with it and has
- * votes within three times of its own makes a pair, never a series twice.
- * Up to VERSUS_DECK_SIZE pairs from at most MAX_SEEDS seeds: one call for
- * the seeds, one per seed tried and two per pair (the details). The same
- * for everyone; built once a day (toy.ts).
+ * Each well-known seed pairs with its first TMDB recommendation that shares a
+ * genre and has votes within three times its own, never a series twice. At most
+ * MAX_SEEDS seeds: one call for the seeds, one per seed tried and two per pair
+ * (the details). The same for everyone; built once a day (toy.ts).
  */
 export async function buildVersusDeck(
   date: string,

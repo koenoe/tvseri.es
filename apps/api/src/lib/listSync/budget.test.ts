@@ -30,8 +30,6 @@ describe('createChangeBudget', () => {
     error.mockRestore();
   });
 
-  // A refund is for a change that wasn't made: it must free the room again,
-  // and never make more room than was claimed
   it('frees a refunded claim for the user and the run, and no more', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const budget = createChangeBudget({ perRun: 2, perUser: 1 });

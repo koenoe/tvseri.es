@@ -49,7 +49,6 @@ export const findCollaborators = (
 ): PersonCollaborator[] => {
   const tallies = new Map<number, Tally>();
 
-  /** The person's tally, with this credit's photo and `castShow` (0 or 1) added */
   const tallyFor = (entry: AggregateEntry, castShow: 0 | 1 = 0) => {
     const current: Tally = tallies.get(entry.id) ?? {
       castShows: 0,

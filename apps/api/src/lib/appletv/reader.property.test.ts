@@ -154,7 +154,6 @@ const build = ({ cap, gaps, plays }: Generated): Built => {
     }
   });
 
-  // The shelf: the newest `cap` finished plays, some slots filtered
   const shelf: Array<string | null> = [];
   for (const play of finished.slice(0, cap)) {
     while (gaps.includes(shelf.length)) {

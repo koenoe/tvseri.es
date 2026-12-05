@@ -11,11 +11,9 @@ export const sampleMultiplier = (sampleRate: number) =>
   Math.round(1 / sampleRate);
 
 /**
- * A daily aggregation: reads one day's raw metrics (every shard of
- * `<source>#<date>`), aggregates them and writes the aggregates.
- *
- * By default it aggregates the previous day, so all metrics are collected.
- * A manual run can name the day: `{ "aggregation": "api", "date": "2025-12-11" }`.
+ * Reads every shard of `<source>#<date>`. Defaults to the previous day, so all
+ * metrics are collected; a manual run can name the day:
+ * `{ "aggregation": "api", "date": "2025-12-11" }`.
  */
 export const dailyAggregationHandler =
   <RawRecord, Aggregate extends Record<string, unknown>>({

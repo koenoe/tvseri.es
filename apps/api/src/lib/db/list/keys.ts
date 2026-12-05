@@ -23,22 +23,18 @@ const DEFAULT_LISTS: ReadonlyArray<string> = [
 /** Any list id but the default lists (a custom list's ULID) */
 export const isCustomList = (listId: string) => !DEFAULT_LISTS.includes(listId);
 
-/** The partition key of a user's items */
 export const userPk = (userId: string) => `USER#${userId}`;
 
 /** Sort-key prefix of every list item (prefs, parked copies and summaries sit outside it) */
 export const LIST_PREFIX = 'LIST#';
 
-/** Sort-key prefix of every per-show prefs record */
 export const PREF_PREFIX = 'PREF#';
 
-/** Sort-key prefix of a per-show prefs record, before the show's id */
 export const PREF_SERIES_PREFIX = `${PREF_PREFIX}SERIES#`;
 
 /** Sort-key prefix of the per-show watch summaries and their meta row */
 export const ROLLUP_PREFIX = 'AGG#';
 
-/** Sort-key prefix of one show's watch summary, before the show's id */
 export const ROLLUP_SHOW_PREFIX = `${ROLLUP_PREFIX}SHOW#`;
 
 /** Sort key of the row that says every show has a summary */
@@ -54,7 +50,6 @@ export const listItemSk = (listId: string, id: number) =>
     ? `${LIST_PREFIX}CUSTOM#${listId}#ITEM#${id}`
     : `${listItemPrefix(listId)}${id}`;
 
-/** A default list item's sort key, parsed: its list and show id */
 const LIST_ITEM_SK = /^LIST#([A-Z_]+)#ITEM#(\d+)$/;
 
 export const parseListItemSk = (
@@ -71,12 +66,10 @@ export const listIndexPk = (userId: string, listId: string) =>
 /** The partition key on gsi4: every user's items for one show */
 export const seriesIndexPk = (seriesId: number) => `SERIES#${seriesId}`;
 
-/** A per-show prefs record's sort key */
 export const prefSk = (seriesId: number) => `${PREF_SERIES_PREFIX}${seriesId}`;
 
 const PREF_SK = /^PREF#SERIES#(\d+)$/;
 
-/** A prefs record's sort key, parsed: the show's id, or null */
 export const parsePrefSk = (sk: string): number | null => {
   const match = PREF_SK.exec(sk);
   return match ? Number(match[1]) : null;

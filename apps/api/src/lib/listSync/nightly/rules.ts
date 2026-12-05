@@ -25,7 +25,6 @@ export type PlacedLists = Readonly<
   Record<PlacedList, ReadonlyMap<number, number | undefined>>
 >;
 
-/** The placed lists a show is in, as read */
 export const listsOf = (placed: PlacedLists, seriesId: number) =>
   PLACED_LISTS.filter((listId) => placed[listId].has(seriesId));
 
@@ -35,7 +34,6 @@ export const listsOf = (placed: PlacedLists, seriesId: number) =>
  */
 export type CaughtUpList = Extract<PlacedList, 'UP_TO_DATE' | 'WATCHED'>;
 
-/** A caught-up show as the nightly job read it: its list and its item there */
 export type CaughtUpRead = Readonly<{ listId: CaughtUpList; read: ReadEntry }>;
 
 /**
@@ -49,12 +47,11 @@ export const isReturning = (item: Pick<ListItem, 'status'>) =>
   item.status === 'Returning Series';
 
 /**
- * The caught-up shows the nightly job checks, with the list each was read
- * in: every Up to date show, and the Finished shows not over. Those are
- * Finished shows renewed since: their list item says Returning Series, or
- * their stored facts say the series is not over (`isOver`; TMDB calls a show
- * Canceled while its last episodes air). A show without stored facts is
- * judged by its item. A show in both lists is left to the reconcile.
+ * Every Up to date show, and the Finished shows renewed since: their list item
+ * says Returning Series, or their stored facts say the series is not over
+ * (`isOver`; TMDB calls a show Canceled while its last episodes air). A show
+ * without stored facts is judged by its item. A show in both lists is left to
+ * the reconcile.
  */
 export const caughtUpShowsOf = <T extends Pick<ListItem, 'id' | 'status'>>({
   facts,
@@ -131,7 +128,6 @@ export const needsCount = ({
   isFullCheck: boolean;
   listId: CaughtUpList;
   tvSeries: AirDates & Parameters<typeof isOver>[0];
-  /** The show's watched items */
   watched: Parameters<typeof lastWatchOf>[0];
 }>) =>
   isFullCheck ||
@@ -155,7 +151,6 @@ export const placeAfterMove = (
 /** How far ahead a next episode puts a caught-up show in Resuming soon */
 const RESUMING_SOON_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** New episodes air within two weeks */
 export const isResumingSoon = (tvSeries: AirDates, now: number) =>
   Boolean(
     tvSeries.nextEpisodeToAir &&
@@ -189,7 +184,6 @@ export const reconcileCandidates = ({
   placed: PlacedLists;
   watchlist: ReadonlySet<number>;
   watchedBySeries: WatchedBySeries;
-  /** Shows whose prefs changed lately */
   prefsChanged: Iterable<number>;
   recentSince: number;
 }>) => {
@@ -218,9 +212,8 @@ export const reconcileCandidates = ({
 };
 
 /**
- * Whether applying a reconcile plan changes the lists as read: a show
- * already where it belongs (`staysIn`) is not written again (its place in
- * the list is kept), and a plan that can't place it (`cannotPlace`) changes
+ * A show already where it belongs (`staysIn`) is not written again (its place
+ * in the list is kept), and a plan that can't place it (`cannotPlace`) changes
  * nothing.
  */
 export const changesLists = (

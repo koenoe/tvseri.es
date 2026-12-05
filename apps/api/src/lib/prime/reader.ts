@@ -395,9 +395,8 @@ const createHistory = (
     if (read.ok || lastRead !== before) {
       return read;
     }
-    // Whatever Prime Video answers a token it no longer takes (a refusal,
-    // an error, a sign-in bounce), the first page's answer is the one
-    // that stands: forget the cursor and walk from there
+    // Whatever Prime Video answers a token it no longer takes (a refusal, an
+    // error, a sign-in bounce), the first page's answer stands.
     cursors.delete(from.page);
     return walkTo(page, hasTime);
   };

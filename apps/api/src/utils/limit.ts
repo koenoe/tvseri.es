@@ -9,10 +9,10 @@ export { createLimiter };
 const MAX_FAILURE_RATIO = 0.1;
 
 /**
- * Maps over items with bounded concurrency. Nullish results (e.g. a 404) are
- * dropped, and the order of the remaining results is kept. An odd rejected
- * item is dropped too (logged), but if more than 10% reject, it throws so the
- * caller fails with an uncached error and the next request retries.
+ * Nullish results (e.g. a 404) are dropped, keeping the order of the rest. An
+ * odd rejected item is dropped too (logged), but past MAX_FAILURE_RATIO it
+ * throws, so the caller fails with an uncached error and the next request
+ * retries.
  */
 export const mapSettled = async <T, R>(
   items: ReadonlyArray<T>,

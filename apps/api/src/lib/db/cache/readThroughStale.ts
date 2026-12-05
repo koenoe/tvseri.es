@@ -6,20 +6,16 @@ import { getCacheEntry, setCacheItem } from './index';
 import { claim } from './singleFlight';
 
 /**
- * Read-through with a long stale ceiling: the stored value is used while
- * fresh (`freshSeconds`); past that it is fetched again, and when that fails
- * (TMDB down, a breaker open) the stored copy is served, however old, for as
- * long as it is kept (`keepSeconds`, the DynamoDB TTL). Unlike readThrough,
- * whose stale-if-error only finds what the TTL sweep hasn't deleted yet, a
+ * Fresh for `freshSeconds`; past that it is fetched again, and if that fails
+ * (TMDB down, a breaker open) the stored copy is served however old, while it
+ * is kept (`keepSeconds`, the DynamoDB TTL). Unlike readThrough's
+ * stale-if-error, which only finds what the TTL sweep hasn't deleted yet, a
  * copy here outlives its freshness by design.
- *
- * Stored as `{ freshUntil, value }`. A `null` load (unknown id) is stored
- * too, so an unknown id isn't asked again while fresh. `freshSeconds` may be a
- * function of the value: `false` returns it without storing it (an answer
- * that is not a fact, like a hit quota).
+ * A `null` load (unknown id) is stored too, so it isn't asked again while
+ * fresh. `freshSeconds` may be a function of the value: `false` returns it
+ * without storing it (an answer that is not a fact, like a hit quota).
  */
 
-/** A stored copy and when it stops being fresh (also readThroughDay's) */
 export type Stored<T> = Readonly<{ freshUntil: number; value: T }>;
 
 /**

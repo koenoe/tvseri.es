@@ -21,7 +21,6 @@ const ITEMS_PER_CARD = 3;
 const ESSENTIALS_ROW_SIZE = 20;
 /** Trending shows the cards start from (the home spotlight shows 10) */
 const MAX_SEEDS = 10;
-/** Themes tried per seed before moving on to the next seed */
 const THEMES_PER_SEED = 3;
 /** Votes a destination's shows need, so a card leads to something worth it */
 const MIN_THEME_VOTES = 300;
@@ -44,7 +43,6 @@ type Seed = Readonly<{
 
 type Candidate = Omit<GoDeeperCard, 'from' | 'kind'>;
 
-/** Shows with a poster that are neither the seed nor already on this part of the page */
 const fresh = (
   items: ReadonlyArray<TvSeries>,
   seed: TvSeries,
@@ -55,7 +53,7 @@ const fresh = (
       series.posterImage && series.id !== seed.id && !shown.has(series.id),
   );
 
-/** Three shows, or nothing when too few are left (the card is skipped) */
+/** Too few left: the card is skipped. */
 const pickItems = (items: ReadonlyArray<TvSeries>) =>
   items.length >= ITEMS_PER_CARD ? items.slice(0, ITEMS_PER_CARD) : undefined;
 

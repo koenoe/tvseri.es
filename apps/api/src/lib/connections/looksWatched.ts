@@ -28,7 +28,6 @@ export type LooksWatched = Readonly<{
   key: string;
 }>;
 
-/** TMDB order: season, then episode */
 const compare = (a: EpisodeNumber, b: EpisodeNumber) =>
   a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber;
 

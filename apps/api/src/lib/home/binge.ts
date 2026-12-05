@@ -4,8 +4,8 @@ import type { BingeShow, TvSeries } from '@tvseri.es/schemas';
 const CHOICES = 4;
 
 /**
- * Aired episodes per regular season, in season order. Seasons with nothing
- * aired yet are dropped, so the plan only counts what can be watched tonight.
+ * Seasons with nothing aired yet are dropped, so the plan only counts what can
+ * be watched tonight.
  */
 export const episodesPerSeason = (series: TvSeries): number[] =>
   (series.seasons ?? [])
@@ -36,7 +36,6 @@ export const bingeShowOf = (
   };
 };
 
-/** The day's pick first, then the next shows in the pool, wrapping around */
 export const choicesFrom = <T>(pool: ReadonlyArray<T>, start: number): T[] =>
   Array.from(
     { length: Math.min(CHOICES, pool.length) },

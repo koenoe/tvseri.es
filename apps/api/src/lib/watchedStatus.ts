@@ -35,12 +35,9 @@ const sendBatch = async (
 };
 
 /**
- * Queues users to have their watched lists validated by
- * validateWatchedStatusQueue. Only the id goes in the message: keep PII
- * (email, name) out of SQS. Entries SQS refuses (throttling, a blip) get one
- * more try; the cron must not throw for them, as a rerun would queue every
- * active user again.
- *
+ * Only the id goes in the message: keep PII (email, name) out of SQS. Entries
+ * SQS refuses (throttling, a blip) get one more try; the cron must not throw
+ * for them, as a rerun would queue every active user again.
  * Returns how many users still failed to queue.
  */
 export const queueWatchedStatusValidation = async (

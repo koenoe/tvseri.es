@@ -11,7 +11,6 @@ import { buildLogoImageUrl, regionName, UNKNOWN_COLOR } from '@tvseri.es/utils';
 
 import { detectDominantColorsFromImages } from '@/lib/detectDominantColorFromImage';
 
-/** The series fields the genre and country stats read */
 export type StatsSeriesMeta = Readonly<{
   countries: ReadonlyArray<
     Pick<TvSeries['countries'][number], 'code' | 'name'>

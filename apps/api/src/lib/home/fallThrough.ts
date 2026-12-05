@@ -1,9 +1,8 @@
 /**
- * One line whenever Home's feature or toy of the day is not the kind the
- * date planned (`featureKindOfDay`, `toyKindOfDay`): which slot, which day,
- * what was planned, what took the slot (null: nothing), and why each kind
- * before it gave way. The web reserves the planned kind's space, so these
- * are the days its placeholder was the wrong size.
+ * When Home's feature or toy of the day is not the kind the date planned
+ * (`featureKindOfDay`, `toyKindOfDay`), with why each kind before it gave way.
+ * The web reserves the planned kind's space, so these are the days its
+ * placeholder was the wrong size.
  */
 export const logFallThrough = (
   slot: 'feature' | 'toy',

@@ -7,9 +7,8 @@ export class InvalidCursorError extends Error {
 }
 
 /**
- * Decodes a client-supplied pagination cursor; InvalidCursorError when it's
- * malformed. (A well-formed cursor for another index is rejected by DynamoDB
- * and mapped to 400 in app.onError.)
+ * Throws InvalidCursorError when malformed. A well-formed cursor for another
+ * index is rejected by DynamoDB and mapped to 400 in app.onError.
  */
 export function decodeCursor(cursor: string | null | undefined) {
   if (!cursor) return undefined;

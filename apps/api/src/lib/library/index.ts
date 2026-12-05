@@ -124,13 +124,11 @@ type Draft = {
 };
 
 /**
- * A user's whole library: the list items (`LIST#`) and the prefs (`PREF#`)
- * of their Lists partition, in two Queries (parked watchlist copies,
- * `PARKED#`, sit between the two prefixes and are never read). Custom
- * lists and RESUMING_SOON (a subset of Up to date) are left out. Every
- * listed show is an entry, and every stopped one, listed or not.
- * `consistent`: right after a write, which it must see. `now`: when a
- * snooze is read as still running (`isSnoozed`).
+ * Parked watchlist copies (`PARKED#`) sit between `LIST#` and `PREF#` and are
+ * never read. Custom lists and RESUMING_SOON (a subset of Up to date) are left
+ * out. Every listed show is an entry, and every stopped one, listed or not.
+ * `consistent`: right after a write, which it must see. `now`: when a snooze is
+ * read as still running (`isSnoozed`).
  */
 export const readLibrary = async (
   userId: string,
@@ -386,7 +384,6 @@ const fractionOf = (progress: LibraryProgress) =>
       (progress.aired - progress.toWatch) / progress.aired
     : 1;
 
-/** The shelves whose tiles draw progress */
 const PROGRESS_SHELVES: ReadonlyArray<LibraryShelf> = [
   'watching',
   'stopped',
@@ -670,7 +667,6 @@ const readWatchingNow = async (userId: string): Promise<WatchingNow | null> => {
     : null;
 };
 
-/** `readWatchingNow` for each id, 10 at a time */
 export const readWatchingNowMany = async (
   userIds: ReadonlyArray<string>,
 ): Promise<ReadonlyMap<string, WatchingNow | null>> => {

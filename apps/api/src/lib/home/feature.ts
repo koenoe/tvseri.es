@@ -69,10 +69,7 @@ const fetchTopPool = async () =>
 
 const ARCHIVE_VOTES = 2000;
 
-/**
- * Old and top rated, and not in what's popular right now; plus the all-time
- * top rated list (same vote floor) for "Top 5 all time"
- */
+/** The all-time top rated list is for "Top 5 all time". */
 const fetchArchivePool = async (date: string) => {
   const cutoff = new Date(`${date}T00:00:00Z`);
   cutoff.setUTCFullYear(cutoff.getUTCFullYear() - ARCHIVE_YEARS);
@@ -192,7 +189,6 @@ const stillsFor = async (
   report: Report,
 ): Promise<StillsPick | undefined> => {
   const series = await getShow(candidate.id);
-  // The newest season that has fully aired and has enough episodes
   const target = [...(series?.seasons ?? [])]
     .reverse()
     .find(

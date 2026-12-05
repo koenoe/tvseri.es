@@ -32,7 +32,6 @@ export type UserActivity = Readonly<{
   linkedServicesKeptAt?: string;
 }>;
 
-/** A user as stored, including the internal fields */
 export type UserRecord = Readonly<User & UserActivity>;
 
 /** Constant hash key of the sparse `active` index (activePk) */
@@ -121,10 +120,6 @@ export const findUser = async (
   };
 };
 
-/**
- * Splits the internal fields off a stored user, so the user can be
- * returned in a response.
- */
 export const splitUserRecord = ({
   deletionRequestedAt,
   lastActiveAt,
@@ -223,12 +218,10 @@ export const markUserActive = async (userId: string): Promise<boolean> => {
 };
 
 /**
- * Claims the on-visit watched-status re-check for a user who hasn't watched
- * anything since `since` and wasn't re-checked since then either. The
- * condition repeats the staleness check, so concurrent requests can't both
- * claim it.
- *
- * Returns true when this caller claimed it (and should queue the re-check).
+ * The on-visit re-check, for a user with no watch and no re-check since
+ * `since`. The condition repeats the staleness check, so concurrent requests
+ * can't both claim it. True when this caller claimed it (and should queue the
+ * re-check).
  */
 export const claimWatchedStatusRecheck = async (
   userId: string,

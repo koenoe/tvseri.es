@@ -86,7 +86,6 @@ const getPublic = async (url: string): Promise<PublicAnswer> => {
   if (answer.ok) {
     return answer;
   }
-  // A public page's 401/403 is a block on us, never the viewer's session
   return answer.reason === 'read-failed'
     ? { ok: false, reason: 'read-failed' }
     : { ...answer, reason: 'unavailable' };

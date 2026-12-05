@@ -79,7 +79,6 @@ const unique = (values: ReadonlyArray<string | undefined>) => [
   ),
 ];
 
-/** The ids of shows that may be upcoming: no air date yet, or in the future */
 export const findUndatedOrFuture = (credits: PersonTvCredits, today: string) =>
   [...groupByShow(credits)]
     .filter(([, { first }]) => {
@@ -88,7 +87,6 @@ export const findUndatedOrFuture = (credits: PersonTvCredits, today: string) =>
     })
     .map(([id]) => id);
 
-/** Per distinct crew job: the most episodes TMDB gives for it (0 if none) */
 const toCrewJobs = (crew: ReadonlyArray<TmdbPersonCredit>) => {
   const episodes = new Map<string, number>();
   for (const credit of crew) {

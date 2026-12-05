@@ -22,11 +22,10 @@ import { PREF_SERIES_PREFIX, parsePrefSk, prefSk, userPk } from '../list/keys';
 import { queryAll } from '../query';
 
 /**
- * Per-user, per-show prefs live in the Lists table next to the list items:
- * `pk USER#<userId>`, `sk PREF#SERIES#<seriesId>`. They carry no GSI keys, so
- * no list index ever sees them. Any Query on `pk = USER#...` must therefore
- * use `begins_with(sk, 'LIST#')` (or `PREF#`). Delete account removes them
- * with the rest of the partition.
+ * In the Lists table beside the list items (`sk PREF#SERIES#<seriesId>`), with
+ * no GSI keys, so no list index sees them; any Query on `pk = USER#...` must
+ * use `begins_with(sk, 'LIST#')` (or `PREF#`). Delete account removes them with
+ * the partition.
  */
 export const prefsKey = (userId: string, seriesId: number) => ({
   pk: userPk(userId),
@@ -284,7 +283,6 @@ type MarkedItem = Pick<
   'episodeNumber' | 'seasonNumber' | 'seriesId' | 'userId'
 >;
 
-/** Just-written watched items per user and show */
 const bySeries = (items: ReadonlyArray<MarkedItem>) => {
   const groups = new Map<
     string,
@@ -303,7 +301,6 @@ const bySeries = (items: ReadonlyArray<MarkedItem>) => {
   return [...groups.values()];
 };
 
-/** Un-skips every episode in a set of just-written watched items */
 export const clearSkipped = async (items: ReadonlyArray<MarkedItem>) => {
   await Promise.all(
     bySeries(items).map((group) =>
@@ -527,8 +524,8 @@ export const restoreSkipped = async (
 };
 
 /**
- * The prefs of many shows in batched reads (BatchGetItem); shows without prefs are absent
- * from the map. `consistent`: as `getSeriesPrefs`.
+ * Batched (BatchGetItem); shows without prefs are absent from the map.
+ * `consistent`: as `getSeriesPrefs`.
  */
 export const getSeriesPrefsMany = async (
   userId: string,

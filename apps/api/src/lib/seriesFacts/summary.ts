@@ -1,7 +1,6 @@
 import type { SeriesFacts, SeriesSummary } from '@tvseri.es/schemas';
 import { isOver, seasonCountAt } from '@tvseri.es/utils';
 
-/** What a meta line on a list of shows needs, from the show's facts */
 export const toSeriesSummary = (facts: SeriesFacts): SeriesSummary => ({
   genreIds: facts.genreIds,
   id: facts.id,

@@ -74,9 +74,8 @@ type RawImages = Readonly<{
 }>;
 
 /**
- * A logo's width over its height, as TMDB's images response gives it, so a
- * page can reserve the logo's box before it loads; undefined when the logo
- * isn't in the response or has no usable ratio
+ * Width over height, so a page can reserve the logo's box before it loads;
+ * undefined when the logo isn't in the response or has no usable ratio.
  */
 export function logoAspectRatio(
   images: RawImages | undefined,
@@ -95,12 +94,10 @@ const isPngOrSvg = (path: string | null | undefined) =>
   (path.toLowerCase().includes('png') || path.toLowerCase().includes('svg'));
 
 /**
- * The images a show uses when no admin pick is saved ("Automatic"), from
- * TMDB's own image order: the first text-free backdrop and the first English
- * PNG/SVG logo (else one without a language; never one in another language,
- * which an English page can't read: the title is drawn as text instead).
- * Shared by the series object and the admin picker's "Auto"
- * badges.
+ * The images a show uses when no admin pick is saved ("Automatic"; also the
+ * admin picker's "Auto" badges), in TMDB's own image order. Never a logo in
+ * another language: an English page can't read it, so the title is drawn as
+ * text instead.
  */
 export function pickAutomaticImages(images: RawImages) {
   const titleTreatmentPath =
@@ -192,9 +189,9 @@ export function normalizePersons(
 }
 
 /**
- * A show's crew from `aggregate_credits`, one row per person per department,
- * with every job: the sheet groups them by department and job. Unlike the
- * cast, crew without a photo stay (a blank face).
+ * One row per person per department, with every job: the sheet groups them by
+ * department and job. Unlike the cast, crew without a photo stay (a blank
+ * face).
  */
 export function normalizeAggregateCrew(
   crew: TmdbTvSeriesCredits['crew'],
@@ -564,7 +561,6 @@ export type TmdbCastCredits = Readonly<{
 /** The hook line names at most three of the cast */
 const TOP_CAST = 3;
 
-/** The top-billed cast's names, in billing order */
 export function topCastNames(credits: TmdbCastCredits | undefined): string[] {
   return [...(credits?.cast ?? [])]
     .filter((member) => !!member.name)
@@ -586,7 +582,6 @@ export type CreatedShow = Readonly<{
  */
 const CREATED_SHOWS_KEPT = 3;
 
-/** The shows a person created (crew job "Creator"), most voted first */
 export function createdShowsOf(
   crew: ReadonlyArray<
     Readonly<{ id?: number; job?: string; name?: string; vote_count?: number }>

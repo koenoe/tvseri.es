@@ -16,7 +16,7 @@ import { networkFacts } from './network';
 import { createCounter, createLimited } from './shared';
 import { themeFacts } from './theme';
 
-const CACHE_TTL = 7 * 24 * 60 * 60; // 7 days
+const CACHE_TTL = 7 * 24 * 60 * 60;
 
 const cacheKey = (type: LandingType, slug: string) =>
   `landing-facts:v3:${type}:${slug}`;
@@ -46,10 +46,9 @@ const compute = async (
 };
 
 /**
- * The numbers a landing draws, computed on read from TMDB discover counts and
- * kept in the Cache table for 7 days. `undefined` when the slug isn't a
- * landing. A TMDB failure throws (or serves the expired answer, when the
- * table still holds one), so a partial answer is never kept.
+ * Computed on read from TMDB discover counts, kept 7 days in the Cache table.
+ * `undefined` when the slug isn't a landing. A TMDB failure throws (or serves
+ * the expired answer the table still holds), so a partial answer is never kept.
  */
 export const getLandingFacts = async (
   type: LandingType,
@@ -68,9 +67,9 @@ export const getLandingFacts = async (
 };
 
 /**
- * Each landing's show count, the number its facts report as `count`, without
- * the rest of the facts. Slugs that aren't landings are left out. A TMDB
- * failure throws, so a partial answer is never served.
+ * Each landing's `count` without the rest of its facts. Slugs that aren't
+ * landings are left out. A TMDB failure throws, so a partial answer is never
+ * served.
  */
 export const getLandingCounts = async (
   type: LandingType,

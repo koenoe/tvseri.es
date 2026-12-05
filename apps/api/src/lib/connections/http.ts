@@ -4,11 +4,6 @@ import { sleep } from '@tvseri.es/utils';
 import type { CookieJar } from './jar';
 import type { ReadFailure, ReadFailureReason } from './reader';
 
-/**
- * HTTP shared by every service reader. Redirects are followed by hand so the
- * jar only goes to the service's own endpoints.
- */
-
 const TIMEOUT_MS = 10_000;
 
 /** A proxy's or load balancer's refusals, worth one more try */
@@ -206,7 +201,6 @@ export const parseJson = (text: string): unknown => {
   }
 };
 
-/** Redirects followed before a read gives up */
 const MAX_REDIRECTS = 3;
 
 type GetOptions = RefusalOptions &

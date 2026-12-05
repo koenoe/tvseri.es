@@ -63,8 +63,8 @@ export const assertImportOpen = (
 };
 
 /**
- * The import check step: what a batch would write and which episodes
- * are already watched (their dates are kept). Nothing is written.
+ * The import's check step: nothing is written, and episodes already watched
+ * keep their dates.
  */
 export const checkImportBatch = async (
   userId: string,
@@ -108,12 +108,9 @@ const updateLastImport = (
   );
 
 /**
- * Writes one import batch (`writeWatchedBatch`), counted on the import. The
- * caller checked the import is open (`assertImportOpen`).
- *
- * Accepted race: an episode the user marks by hand in the moment between the
- * check and the write is overwritten by the import (with its date) and would
- * go with an Undo.
+ * The caller checked the import is open (`assertImportOpen`).
+ * Accepted race: an episode the user marks by hand between the check and the
+ * write is overwritten by the import (with its date) and would go with an Undo.
  */
 export const writeImportBatch = async (
   userId: string,
@@ -154,9 +151,8 @@ export const writeImportBatch = async (
 const UNDO_DELAY_SECONDS = 60;
 
 /**
- * Undo: marks the import as being undone and queues the delete. The
- * queue Lambda deletes only items that still carry the import id. Safe to ask
- * again until it has finished (a re-run deletes what's left).
+ * The queue Lambda deletes only items that still carry the import id. Safe to
+ * ask again until it has finished (a re-run deletes what's left).
  */
 export const requestUndoImport = async (userId: string, importId: string) => {
   await client.send(

@@ -43,7 +43,6 @@ const FAILURE_WINDOW_MS = 10_000;
 /** How long an instance trusts its last read of the shared state */
 export const SHARED_REFRESH_MS = 2000;
 
-/** How a call went, as far as the breaker cares */
 export type Verdict =
   /** An answer, also a 404 or another 4xx: the service is up */
   | Readonly<{ kind: 'ok' }>
@@ -114,7 +113,6 @@ export const createBreaker = (
 ): Breaker => {
   let state: State = CLOSED;
   let consecutiveOpens = 0;
-  /** The window's calls: when, and whether they failed */
   let recent: Array<Readonly<{ at: number; failed: boolean }>> = [];
 
   let sharedUntil = 0;
@@ -279,7 +277,6 @@ export const createBreaker = (
 
 const breakers = new Map<string, Breaker>();
 
-/** This instance's breaker for `source` (one per external service) */
 export const breakerFor = (
   source: string,
   options?: BreakerOptions,

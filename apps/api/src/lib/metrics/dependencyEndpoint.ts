@@ -17,7 +17,6 @@ const TMDB_KEYWORDS = new Set([
   'upcoming',
 ]);
 
-/** TMDB resources that require numeric IDs */
 const TMDB_NUMERIC_ID_RESOURCES = new Set([
   'account',
   'collection',
@@ -45,10 +44,8 @@ const TMDB_ID_RESOURCES = new Set([
   'tv',
 ]);
 
-/** MDBList supported ID providers */
 const MDBLIST_PROVIDERS = new Set(['imdb', 'mal', 'tmdb', 'trakt', 'tvdb']);
 
-/** MDBList supported media types */
 const MDBLIST_MEDIA_TYPES = new Set(['any', 'movie', 'show']);
 
 const compileOpts = { encode: false } as const;

@@ -44,9 +44,9 @@ app.use(metricsMiddleware());
 // Must wrap timeout() so 504s are covered too
 app.use(errorCacheControl());
 
-// Request timeout (Lambda timeout is 15s, use 14s to allow graceful response).
-// Reads keep it too: past the web's 10 s nobody waits for the answer, but a
-// cold read that finishes still fills the Cache table and the CDN.
+// 14s, under the Lambda's 15s, so the answer is graceful. Reads keep it too:
+// past the web's 10 s nobody waits, but a cold read that finishes still fills
+// the Cache table and the CDN.
 app.use(timeout(14_000));
 
 // Reads only retry an external call while the retry can still answer the web
@@ -94,8 +94,8 @@ app.onError((thrown, c) => {
   const error = toHttpException(thrown) ?? thrown;
   const isHttpException = error instanceof HTTPException;
 
-  // Log server errors (incl. 5xx HTTPExceptions such as timeout()'s 504) - no
-  // stack traces or sensitive details (webhook tokens are redacted from the path)
+  // No stack traces or sensitive details: webhook tokens are redacted from the
+  // path.
   if (!isHttpException || error.status >= 500) {
     console.error(
       JSON.stringify({

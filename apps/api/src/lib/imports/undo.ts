@@ -15,8 +15,8 @@ export type UndoImportMessage = Readonly<{ userId: string; importId: string }>;
 const DELETE_CONCURRENCY = 10;
 
 /**
- * Deletes one item if it still carries the import id: an episode the user
- * marked again after the import (a new write without the id) is kept.
+ * An episode the user marked again after the import (a new write without the
+ * id) is kept.
  */
 const deleteIfImported = (key: Record<string, unknown>, importId: string) =>
   writeIf(
@@ -29,12 +29,8 @@ const deleteIfImported = (key: Record<string, unknown>, importId: string) =>
   );
 
 /**
- * Undoes an import: puts back the skips the import cleared
- * (`restoreUnskipped`), pages through the user's watched items, deleting
- * the ones written by the import (conditional deletes, so it's safe to
- * re-run), and stamps `lastImport.undoneAt` when done. Stops early when
- * `hasTime` says so and returns `'continue'`; the caller queues the rest.
- *
+ * Conditional deletes, so a re-run is safe. Stops early when `hasTime` says so
+ * and returns `'continue'`; the caller queues the rest.
  * Only reads and deletes `pk = USER#<userId>` items with this import id: the
  * user id comes from the message the API queued for the signed-in user.
  */

@@ -17,7 +17,6 @@ const SHARED_TTL = 7 * 86400;
 const MISSING_TTL = 86400;
 const TRENDING_TTL = 3600;
 const CONCURRENCY = 5;
-/** In-progress shows checked for "up to date" */
 const MAX_UP_TO_DATE_CHECKS = 6;
 /** "Top rated": a show many people rate highly */
 const TOP_RATED = { minAverage: 8, minVotes: 1000 } as const;
@@ -127,10 +126,9 @@ const lineFor = (
 const NO_PREFS = { paused: null, pausedAt: null, skipped: [] } as const;
 
 /**
- * Which of these in-progress shows the viewer is up to date with: no aired
- * episode left that they haven't watched or skipped (the overview's own
- * analysis, with the loaders `getOverview` uses). Best-effort: a failed
- * read means no up-to-date line, never a failed request.
+ * Up to date = no aired episode left unwatched or unskipped (the overview's own
+ * analysis, with the loaders `getOverview` uses). Best-effort: a failed read
+ * means no up-to-date line, never a failed request.
  */
 const upToDateOf = async (
   userId: string,

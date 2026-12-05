@@ -42,7 +42,6 @@ export const readThroughDay = async <T>({
 }: Readonly<{
   /** YYYY-MM-DD the build is for */
   day: string;
-  /** The Cache-table key of a day's build */
   key: (day: string) => string;
   load: () => Promise<T>;
   /** Seconds a build stays fresh, or false to not store it */

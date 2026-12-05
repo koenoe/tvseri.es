@@ -31,7 +31,6 @@ describe('groundColor', () => {
   });
 
   it.each([
-    // dark grounds pass unchanged
     ['The Bear', '#29251f'],
     ['the default ground', '#1c2223'],
     ['near-black', '#0b0c0e'],

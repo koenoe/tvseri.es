@@ -8,10 +8,7 @@ import {
   PRIVATE_NO_STORE,
 } from '@/utils/cacheHeader';
 
-/**
- * Forces a response to be uncacheable by shared caches.
- * Keeps an existing private directive (e.g. `private, max-age=86400`).
- */
+/** Keeps an existing private directive (e.g. `private, max-age=86400`). */
 export const enforcePrivateCache = (c: Context) => {
   if (!isPrivateCacheControl(c.res.headers.get('Cache-Control'))) {
     c.header('Cache-Control', PRIVATE_NO_STORE);

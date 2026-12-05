@@ -33,11 +33,9 @@ export type StatsWatchedItem = Readonly<
 >;
 
 /**
- * A year's watched regular episodes in the user's zone (only the attributes
- * stats read; specials never count, see countsInStats): the watches whose
- * local day is in the year (`localYear`). New Year's Eve in New York belongs
- * to the old year, New Year's morning in Tokyo to the new one. Deduplicates
- * concurrent requests for the same user, year and zone.
+ * The watches whose local day is in the year (`localYear`), specials never
+ * counted (see countsInStats): New Year's Eve in New York belongs to the old
+ * year, New Year's morning in Tokyo to the new one.
  */
 export const getWatchedItemsForYear = (
   userId: string,
@@ -55,9 +53,9 @@ export const getWatchedItemsForYear = (
   );
 
 /**
- * Every watched regular episode of a user, all years (base table, the few
- * attributes the all-time segment reads: projecting more costs nothing, reads
- * are billed by item size; specials never count, see countsInStats).
+ * Base table, the few attributes the all-time segment reads (projecting more
+ * costs nothing: reads are billed by item size); specials never count, see
+ * countsInStats.
  */
 export const getAllTimeWatchedItems = (userId: string) =>
   dedupe(`watched:${userId}:all`, async () =>

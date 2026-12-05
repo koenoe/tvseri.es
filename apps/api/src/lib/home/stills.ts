@@ -6,7 +6,6 @@ const STILLS_RULE = Object.freeze({
   minVoteAverage: 5.2,
   minVoteCount: 2,
   minWidth: 1280,
-  /** Stills needed for the season to qualify */
   needed: 6,
   /** At most this many tiles: the card's grid fills its height for 6 to 12 */
   shown: 12,

@@ -8,11 +8,10 @@ import { mondayOfIsoWeek, rotationIndex } from '@tvseri.es/utils';
 export const HIDDEN_GEMS_SIZE = 28;
 
 /**
- * The week's Hidden gems from the pool (rated 8 or more, TMDB's order):
- * date-pure, so the same week gives everyone the same set. Last week's set
- * is left out while the pool still has a full set without it, so two weeks
- * in a row never repeat; then `rotationIndex` picks where in the rest the
- * week's run starts (wrapping), so the row also moves through the pool.
+ * From the pool in TMDB's order, date-pure: the same week gives everyone the
+ * same set. Last week's set is left out while the pool still has a full set
+ * without it, so two weeks in a row never repeat; the start rotates by week, so
+ * the row also moves through the pool.
  */
 export function pickHiddenGems(
   pool: ReadonlyArray<TvSeries>,

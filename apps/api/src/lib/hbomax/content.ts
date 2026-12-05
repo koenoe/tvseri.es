@@ -7,8 +7,6 @@ import type { ReadFailure } from '@/lib/connections/reader';
 import type { ListPage, Lookup } from './catalogue';
 import { getHbo, type HboSession, LABEL } from './client';
 
-/** HBO Max's content API: the catalogue's listing, and naming played videos */
-
 /** The listing's most rows a page */
 const PAGE_SIZE = 20;
 
@@ -121,7 +119,6 @@ const ListingSchema = v.object({
   meta: v.optional(v.object({ totalPages: v.number() })),
 });
 
-/** One page of a date window's episodes or films */
 export const listPageOf =
   (session: HboSession): ListPage =>
   async (window, page) => {
@@ -236,15 +233,13 @@ const SeasonsSchema = v.object({
 });
 
 /**
- * Seasons' shows, season id to show id, asked of `/content/seasons` by id,
- * 20 a request. The episodes link only their season since 3 Dec 2026 and
- * `include=season` sends none along (production, 3-4 Dec: route, image,
- * contentRating and contentDescriptor only). That a season answers by id
- * there, linking its `show` as JSON:API does, is inferred: never seen
- * answering. So a season answer that places none, or a failed one, is
- * logged once an instance by its keys and fails as it came (`changed` for
- * another shape), for the night to ask about every title. A season id that
- * isn't URL-safe is never asked.
+ * Season id to show id, from `/content/seasons` by id. The episodes link only
+ * their season since 3 Dec 2026 and `include=season` sends none along
+ * (production, 3-4 Dec: route, image, contentRating and contentDescriptor
+ * only); that a season answers there, linking its `show` as JSON:API does, is
+ * inferred, never seen. So an answer that places none, or fails, is logged once
+ * an instance by its keys and fails as it came (`changed` for another shape),
+ * and the night asks about every title.
  */
 const showsOfSeasons = async (
   session: HboSession,
@@ -292,7 +287,6 @@ const showsOfSeasons = async (
   return { found: shows, ok: true };
 };
 
-/** A video's show: its own link, or its season's */
 const showOfLinks = (
   links: VideoLinks,
   seasonShows: ReadonlyMap<string, string>,
@@ -303,7 +297,6 @@ const showOfLinks = (
   );
 };
 
-/** The seasons of the videos that link no show of their own */
 const seasonsOf = (links: ReadonlyArray<VideoLinks>): ReadonlyArray<string> =>
   links.flatMap((link) => {
     const season = link?.season?.data?.id;
@@ -311,10 +304,8 @@ const seasonsOf = (links: ReadonlyArray<VideoLinks>): ReadonlyArray<string> =>
   });
 
 /**
- * Episodes' shows, by episode id, asked of one episode a season: by id, as
- * naming asks (`/content/videos` by id is seen answering). An episode that
- * still links its show is placed by that; else its season is asked of
- * `/content/seasons` (`showsOfSeasons`).
+ * Episodes' shows by episode id, asked of one episode a season, by id as naming
+ * asks: `/content/videos` by id is seen answering.
  */
 export const placeSeasons = async (
   session: HboSession,

@@ -32,7 +32,6 @@ const reset = () => {
 
 type Step = () => Response;
 
-/** Answers each request with the next step; the last repeats */
 const answering = (...steps: ReadonlyArray<Step>) => {
   const fetchMock = vi.fn(async () => {
     const step =

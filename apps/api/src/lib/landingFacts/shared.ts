@@ -21,7 +21,6 @@ const SAMPLE_PAGES = [1, 2];
 const POOL_SIZE = 12;
 export const MAX_CHIPS = 6;
 
-/** Decades 1950s-2020s, newest last */
 const DECADE_SLUGS = [
   '1950s',
   '1960s',
@@ -34,8 +33,8 @@ const DECADE_SLUGS = [
 ];
 
 /**
- * Counts shows for a filter. One limiter per landing keeps all its TMDB calls
- * (which run side by side) within `TMDB_CONCURRENCY` in total.
+ * One limiter per landing keeps all its TMDB calls (which run side by side)
+ * within `TMDB_CONCURRENCY` in total.
  */
 export type Limited = <T>(fn: () => Promise<T>) => Promise<T>;
 export type Counter = (filter: LandingFilter) => Promise<number>;
@@ -56,7 +55,6 @@ export const byCountThenId = (
   b: Readonly<{ count: number; id: number }>,
 ) => b.count - a.count || a.id - b.id;
 
-/** Decades' first-air-date windows merged into a base filter */
 export const decadeFilters = (base: LandingFilter) =>
   DECADE_SLUGS.map((slug) => ({
     filter: { ...base, ...landingFilter('decade', slug) },
@@ -76,7 +74,6 @@ export const genreShares = async ({
 }: Readonly<{
   count: Counter;
   exceptId?: number;
-  /** The landing's own filter: each genre is counted together with it */
   filter: LandingFilter;
   total: number;
 }>): Promise<LandingGenreShare[]> => {
@@ -166,7 +163,6 @@ export const themeCandidates = async ({
 export const chipFilter = (chip: Readonly<{ slug: string }>): LandingFilter =>
   landingFilter('theme', chip.slug) ?? {};
 
-/** Counts each candidate with `countFor`, keeping those with shows, biggest first */
 export const rankThemes = async (
   candidates: ReadonlyArray<Omit<LandingThemeChip, 'count'>>,
   countFor: (theme: LandingFilter) => Promise<number>,

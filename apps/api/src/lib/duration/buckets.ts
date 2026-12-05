@@ -19,9 +19,7 @@ const HOUR = 60;
 const seasonCount = (facts: SeriesFacts) => seasonCountAt(facts, Date.now());
 
 type Bucket = Readonly<{
-  /** Where the candidates come from (TMDB discover) */
   query: TmdbDiscoverTvSeriesQuery;
-  /** Whether a show belongs in the tile, judged by its facts */
   includes: (facts: SeriesFacts) => boolean;
   /**
    * Only shows that first aired in the last so many years: where most

@@ -83,7 +83,6 @@ const calculateWatchedSeries = (
   }));
 };
 
-/** What a segment is computed from */
 type SegmentInput = Readonly<{
   /** The year's watches (local year), read only by the segments that use them */
   load: () => Promise<StatsWatchedItem[]>;
@@ -140,7 +139,6 @@ const SEGMENTS = {
 
 export type YearSegment = keyof typeof SEGMENTS;
 
-/** A year's section as cached: a segment, or the year's metrics */
 type YearSection = YearSegment | 'metrics';
 
 type User = Readonly<{ timeZone: string; userId: string }>;
@@ -186,7 +184,6 @@ const computeSection = async (
   });
 };
 
-/** Computes a section and caches it (best-effort) */
 const storeSection = async (user: User, year: number, section: YearSection) => {
   const result = await computeSection(user, year, section);
   await setStatsCache(user.userId, year, section, result);
@@ -196,7 +193,6 @@ const storeSection = async (user: User, year: number, section: YearSection) => {
 /** Read alone elsewhere: computed alone on a miss, never part of a fill */
 const ALONE = new Set<YearSection>(['daily', 'metrics']);
 
-/** The sections a fill computes and stores */
 const SECTIONS = (Object.keys(SEGMENTS) as YearSegment[]).filter(
   (segment) => !ALONE.has(segment),
 );
@@ -269,7 +265,6 @@ const yearSection = async (
   );
 };
 
-/** One segment on a cache miss (see `yearSection`) */
 export const computeYearSegment = (
   user: User,
   year: number,
@@ -280,9 +275,8 @@ export const computeYearSegment = (
 type CachedMetrics = StatsMetrics & Readonly<{ timeZone?: string }>;
 
 /**
- * A cached StatsMetrics is used only when counted in the user's zone (one
- * from before a country change, or from before the tiles counted local
- * days, is computed again), and not with zero runtime but watched episodes
+ * Used only when counted in the user's zone (else it predates a country change
+ * or the tiles' local days), and not with zero runtime but watched episodes
  * (cached before runtimes were backfilled).
  */
 const isUsableMetrics = (

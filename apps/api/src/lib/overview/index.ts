@@ -90,7 +90,6 @@ const readTitleSeasons = async (
     ),
   );
 
-/** Episode titles and air dates for the first few Up next tiles */
 const withEpisodeTitles = (
   items: ReadonlyArray<UpNextItem>,
   seasons: ReadonlyMap<number, ReadonlyArray<SeasonEpisode> | undefined>,
@@ -110,11 +109,11 @@ const withEpisodeTitles = (
 type KnownBingeDays = ReadonlyMap<string, BingeDay | null>;
 
 /**
- * The first tickets' seasons, through the shared season cache, for a
- * premiere's release and a weekly season's binge day. A premiere's read is
- * as it always was, uncapped; only the episode tickets' reads count against
- * `MAX_TICKET_SEASON_CALLS`. A held ticket has its binge day already, and a
- * season `withBingeDays` read isn't read again.
+ * The first tickets' seasons, through the shared season cache, for a premiere's
+ * release and a weekly season's binge day. A premiere's read is uncapped; only
+ * the episode tickets' reads count against `MAX_TICKET_SEASON_CALLS`. A held
+ * ticket has its binge day already, and a season `withBingeDays` read isn't
+ * read again.
  */
 const readTicketSeasons = async (
   tickets: ReadonlyArray<ComingUpItem>,
@@ -319,11 +318,6 @@ const olderStates = async (
   });
 };
 
-/**
- * Paused: the shows the other blocks read (`states`) and the older In
- * progress ones, with the next episode's air date where only its season has
- * it
- */
 const readPaused = async (
   userId: string,
   states: ReadonlyArray<ShowState>,

@@ -21,8 +21,7 @@ import {
 } from './rules';
 
 /**
- * The caught-up shows the nightly job checks (`caughtUpShowsOf`). The facts
- * are a read of the Cache table, no TMDB call, made only for the Finished
+ * The facts are a Cache-table read, no TMDB call, made only for the Finished
  * shows whose item doesn't already say they're returning.
  */
 const caughtUpShows = async (userId: string) => {

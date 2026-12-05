@@ -66,13 +66,11 @@ const factsOf = async (ids: ReadonlyArray<number>) => {
   return facts;
 };
 
-/** What the merged credits read from a show's `/tv/:id` */
 const toShowDetails = (facts: SeriesFacts): ShowDetails => ({
   first_air_date: facts.firstAirDate || null,
   status: facts.status,
 });
 
-/** What the career chart reads from a show's `/tv/:id` */
 const toCareerDetails = (facts: SeriesFacts): CareerShowDetails => ({
   first_air_date: facts.firstAirDate || null,
   last_air_date: facts.lastAirDate || null,
@@ -95,11 +93,6 @@ type StoredCredits = Readonly<{
   details: ReadonlyArray<readonly [number, ShowDetails]>;
 }>;
 
-/**
- * The person's TV credits with the status of their undated or upcoming
- * shows (from series facts), stored once per person and shared by Shows,
- * Career, Collaborators and the signed-in Watched line
- */
 const personCredits = (id: number) =>
   readThroughStale<StoredCredits | null>(
     `person-credits:v3:${id}`,

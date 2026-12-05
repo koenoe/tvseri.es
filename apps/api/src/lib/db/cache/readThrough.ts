@@ -17,12 +17,10 @@ const secondsFor = <T>(ttl: Ttl<T>, value: T) =>
   typeof ttl === 'function' ? ttl(value) : ttl;
 
 /**
- * Cache-table read-through: returns the cached value, else loads it and stores
- * it for `ttl` seconds (a function of the value, e.g. a shorter TTL for a
- * negative or partial result; `false` when the value must not be stored at
- * all, e.g. nothing could be built). Best-effort: a cache failure is a miss
- * and never fails the request. A cached `null` is a hit.
- *
+ * `ttl` may be a function of the value: a shorter TTL for a negative or partial
+ * result, `false` to store nothing (nothing could be built). Best-effort: a
+ * cache failure is a miss and never fails the request. A cached `null` is a
+ * hit.
  * Stale if error: when `load` fails and the table still holds an expired value
  * for the key (DynamoDB deletes expired items up to about 48 h late), that
  * value is returned instead of the error, and not stored again, so the next
@@ -71,7 +69,6 @@ export const readThrough = async <T>(
 type Entry<T> = Readonly<{ expired: boolean; value: T | null }>;
 
 type ManyOptions<K, T> = Readonly<{
-  /** The Cache-table key of one item */
   key: (item: K) => string;
   ttl: Ttl<T>;
   load: (item: K) => Promise<T>;
@@ -86,13 +83,11 @@ type ManyOptions<K, T> = Readonly<{
 }>;
 
 /**
- * `readThrough` for many items at once: one batch read (BatchGetItem, 100
- * keys a call) instead of one read per key, `load` for the misses only, and
- * the loaded values stored in batch writes (one per TTL). Per item it keeps
- * readThrough's rules: a cache failure is a miss, a cached `null` is a hit,
- * `ttl` may decline to store a value, and an expired value still in the table
- * is served (not stored again) when its load fails. The answer is in the
- * order asked; an item asked twice is read and loaded once.
+ * `readThrough` for many items: one BatchGetItem per 100 keys, `load` for the
+ * misses only, batch writes (one per TTL), and readThrough's rules per item (a
+ * cache failure is a miss, a cached `null` is a hit, `ttl` may decline to
+ * store, an expired value in the table is served, not stored again, when its
+ * load fails). In the order asked; an item asked twice is read and loaded once.
  */
 export const readThroughMany = async <K, T>(
   items: ReadonlyArray<K>,

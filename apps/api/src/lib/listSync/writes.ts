@@ -63,11 +63,6 @@ export const PLACED_LISTS = ['IN_PROGRESS', 'UP_TO_DATE', 'WATCHED'] as const;
 
 export type PlacedList = (typeof PLACED_LISTS)[number];
 
-/**
- * The list a plan puts the show in: In progress, or caught up
- * (`caughtUpState`: Finished once the series is over, Up to date while it
- * runs); null for none
- */
 export const placedListOf = ({
   over,
   state,
@@ -81,7 +76,6 @@ export const placedListOf = ({
   return caughtUpState({ over }) === 'finished' ? 'WATCHED' : 'UP_TO_DATE';
 };
 
-/** The list writes a plan comes to, before anyone executes them */
 export type ListWrites = Readonly<{
   /** The item to put (absent: the show leaves every list) */
   put?: Readonly<{

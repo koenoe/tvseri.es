@@ -106,9 +106,8 @@ const CHECKPOINT_MS = 15_000;
 export const wholeSecond = (at: number) => Math.floor(at / 1000) * 1000;
 
 /**
- * A build being listed, with each buffered entry's JSON size beside it
- * (`sizes[i]` is `buffer[i]`'s): measured once, when the entry is listed or
- * the progress read, not on every request
+ * `sizes[i]` is `buffer[i]`'s JSON size, measured once (when the entry is
+ * listed or the progress read), not on every request
  */
 type Listing<Work, Entry> = Readonly<{
   build: Build<Work, Entry>;

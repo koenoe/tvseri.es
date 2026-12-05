@@ -8,7 +8,6 @@ import { refreshWaitMs } from '@/lib/deadline';
 import { tmdbFetch } from '@/lib/tmdb/client';
 import { toWatchProvider } from '@/lib/watchProviders';
 
-/** A TMDB watch provider (a show's offer or the region's list) as served */
 const fromTmdbProvider = (
   provider: Readonly<{
     logo_path: string;

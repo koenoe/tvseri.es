@@ -25,10 +25,9 @@ export type MomentOfDay<T> = Readonly<{
 }>;
 
 /**
- * The first kind in `order` that builds something: the planned kind first;
- * when it has nothing today or fails, the next one takes the slot (a logged
- * fall-through). Undefined when none builds, or when the request runs out of
- * time before the next one (reported as a failed lookup).
+ * The planned kind first; one with nothing today or that fails gives the slot
+ * to the next (a logged fall-through). Undefined when none builds, or when time
+ * runs out before the next (reported as a failed lookup).
  */
 export const buildFirstKind = async <K extends string, M>({
   builders,

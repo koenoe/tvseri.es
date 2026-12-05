@@ -238,7 +238,6 @@ const entriesOf = async (page = 0, from?: PageCursor | null) => {
   return read.page;
 };
 
-/** Where the sync reads on from after `read` */
 const nextOf = (read: Read) => (read.ok ? read.next : undefined);
 
 describe('a bearer HBO Max renews on a read', () => {
@@ -422,7 +421,6 @@ describe('hbomaxReader.readPage', () => {
       more: false,
       shows: [{ at: T0, id: 'show-hg' }],
     });
-    // Page 1 is the end
     expect(await entriesOf(1, nextOf(first))).toEqual({
       entries: [],
       invalid: 0,
@@ -801,7 +799,6 @@ describe('hbomaxReader.readPage', () => {
 describe('a nightly HBO Max run', () => {
   const HOUR = 3_600_000;
   const DAY = 24 * HOUR;
-  /** When the market was first listed */
   const LISTED_AT = Date.parse('2026-11-20T04:00:00Z');
   const LAST_SYNC = LISTED_AT + 6 * DAY;
   const NIGHT = LAST_SYNC + DAY;

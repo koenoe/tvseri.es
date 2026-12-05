@@ -23,7 +23,6 @@ const entry = (n: number): Entry => ({
   title: `A title of some length, number ${n}`,
 });
 
-/** Pages of `size` entries, `pages` of them; counts the requests */
 const lister = (pages: number, size: number) => {
   const asked: number[] = [];
   const step: CatalogueStep<number, Entry> = async (page) => {

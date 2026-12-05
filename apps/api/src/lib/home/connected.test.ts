@@ -29,7 +29,6 @@ type World = Readonly<{
   failing?: ReadonlyArray<number>;
 }>;
 
-/** A fake TMDB: casts per show, shows per person, counting every lookup */
 const fake = ({ casts, failing = [], shows }: World, hasTime = () => true) => {
   const calls: string[] = [];
   const source: ConnectionSource = {

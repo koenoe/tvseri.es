@@ -7,8 +7,8 @@ import {
 import { DAY_MS, startOfDayUtc, todayUtc } from '@tvseri.es/utils';
 
 /**
- * For anything user-specific or behind authentication: these responses must
- * never be stored by a shared cache.
+ * For anything user-specific or behind authentication: never stored by a shared
+ * cache.
  */
 export const PRIVATE_NO_STORE = 'private, no-store';
 
@@ -68,9 +68,6 @@ export const isPrivateCacheControl = (value: string | null | undefined) => {
   return isPrivateOrNoStore && !allowsSharedCache;
 };
 
-/**
- * True when a Cache-Control value allows a shared cache (CDN) to store it.
- */
 export const isSharedCacheControl = (value: string | null | undefined) => {
   if (!value) {
     return false;
@@ -96,12 +93,11 @@ export const dayBuildCacheControl = (
 };
 
 /**
- * The Cache-Control of today's day build served at a URL without the day in
- * it (`GET /premieres`): another day's build stands in for 30 s, and today's
- * (complete: the `short` profile; incomplete: an hour) is never kept by a
- * cache past the end of the UTC day. A copy kept past midnight would be
- * yesterday's list on a URL that means today, and the web's day caches
- * would keep asking for today's again every 30 s until it expired.
+ * For today's day build at a URL without the day in it (`GET /premieres`): a
+ * stand-in keeps 30 s, and today's (complete: `short`; incomplete: an hour) is
+ * never cached past the end of the UTC day. A copy kept past midnight would be
+ * yesterday's list on a URL that means today, and the web's day caches would
+ * keep asking for today's again every 30 s until it expired.
  */
 export const todayBuildCacheControl = (
   answer: Readonly<{ date: string }>,

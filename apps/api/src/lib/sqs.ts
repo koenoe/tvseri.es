@@ -10,7 +10,6 @@ import type {
 /** The one SQS client of every Lambda (the SDK keeps its connections alive) */
 export const sqs = new SQSClient({ requestHandler: awsHttpOptions() });
 
-/** Sends one JSON message to a queue, after `delaySeconds` when given */
 export const sendMessage = (
   queueUrl: string,
   body: unknown,
@@ -28,11 +27,10 @@ export const sendMessage = (
 const SAFETY_MS = 60_000;
 
 /**
- * A queue handler for work done in resumable steps, one message per step
- * (batch size 1). `run` gets a `hasTime` check; when it answers `continue`
- * the same message is queued again and the step goes on in a new run, and
- * `next` may queue what follows. A failure is reported per message (partial
- * batch response), retried, then dead-lettered (alarmed).
+ * One message per step (batch size 1). When `run` answers `continue` the same
+ * message is queued again and the step goes on in a new run; `next` may queue
+ * what follows. A failure is reported per message (partial batch response),
+ * retried, then dead-lettered (alarmed).
  */
 export const resumableStepHandler =
   <Message, Outcome extends object | string>({
@@ -104,11 +102,9 @@ export const resumableStepHandler =
   };
 
 /**
- * Handles a batch's messages one after another, each reported back on its
- * own (partial batch response) when it throws. A message only starts while
- * `reserveMs` (its worst case) is left before the Lambda timeout; the rest
- * go back as failures, because a timeout would lose the partial response
- * and redeliver the whole batch.
+ * A message only starts while `reserveMs` (its worst case) is left before the
+ * Lambda timeout; the rest go back as failures, because a timeout would lose
+ * the partial batch response and redeliver the whole batch.
  */
 export const eachRecordInTime = async (
   event: SQSEvent,

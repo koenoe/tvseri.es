@@ -7,7 +7,6 @@ describe('reachedCredits: one finished rule for every service', () => {
     // A 22-minute episode
     expect(reachedCredits({ position: 1188, runtime: 1320 })).toBe(true);
     expect(reachedCredits({ position: 1187, runtime: 1320 })).toBe(false);
-    // An hour-long one
     expect(reachedCredits({ position: 3240, runtime: 3600 })).toBe(true);
     expect(reachedCredits({ position: 3239, runtime: 3600 })).toBe(false);
   });

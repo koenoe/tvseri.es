@@ -63,9 +63,8 @@ export type FollowStatuses = Readonly<{
 }>;
 
 /**
- * Loads the users of one follow-list page and, when a viewer is given, the
- * viewer's follow statuses for them. Both only need the user ids, so they run
- * in parallel.
+ * The users and the viewer's follow statuses only need the user ids, so they
+ * load in parallel.
  */
 async function resolveFollowPage(
   userIds: ReadonlyArray<string>,
@@ -151,7 +150,6 @@ const getFollowPage = async (
   };
 };
 
-/** One page of the people who follow `userId` */
 export const getFollowers = (input: FollowListInput) =>
   getFollowPage(input, {
     index: 'gsi1',
@@ -159,7 +157,6 @@ export const getFollowers = (input: FollowListInput) =>
     pk: followersPk(input.userId),
   });
 
-/** One page of the people `userId` follows */
 export const getFollowing = (input: FollowListInput) =>
   getFollowPage(input, {
     index: 'gsi2',

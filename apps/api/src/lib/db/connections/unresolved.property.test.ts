@@ -46,7 +46,6 @@ const connectionItem = (runId: string) => ({
   via: 'extension',
 });
 
-/** The connection's run, on its own item */
 const runItem = (runId: string, chainId = runId) => ({
   pk: `USER#${USER}`,
   service: 'netflix',

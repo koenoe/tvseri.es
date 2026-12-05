@@ -5,6 +5,5 @@
  */
 export const webhookPk = (value: string) => `TOKEN#${value}`;
 
-/** gsi1: a user's webhooks for one provider */
 export const userTypeIndexPk = (userId: string, type: string) =>
   `USER#${userId}#TYPE#${type}`;

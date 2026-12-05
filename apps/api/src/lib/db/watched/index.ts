@@ -44,7 +44,6 @@ import {
 
 const BASE_QUERY_CONCURRENCY = 10;
 
-/** Table and index keys stored on every watched item */
 const KEY_ATTRIBUTES: ReadonlySet<string> = new Set([
   'gsi1pk',
   'gsi1sk',
@@ -55,9 +54,8 @@ const KEY_ATTRIBUTES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Drops the table/index keys from a stored watched item: they're storage
- * details, not part of the WatchedItem contract. Every read that returns
- * watched items in a response goes through this.
+ * Table/index keys are storage details, not part of the WatchedItem contract;
+ * every read that returns watched items in a response goes through this.
  */
 const toWatchedItemResponse = <T extends Partial<WatchedItem>>(item: T): T =>
   Object.fromEntries(
@@ -65,8 +63,8 @@ const toWatchedItemResponse = <T extends Partial<WatchedItem>>(item: T): T =>
   ) as T;
 
 /**
- * The fields progress UI reads (`?view=progress`): season, episode, runtime,
- * watchedAt and dateUnknown (only present when true).
+ * The fields progress UI reads (`?view=progress`); dateUnknown is only present
+ * when true.
  */
 export const PROGRESS_ATTRIBUTES = [
   'dateUnknown',
@@ -76,10 +74,7 @@ export const PROGRESS_ATTRIBUTES = [
   'watchedAt',
 ] as const satisfies ReadonlyArray<keyof WatchedItem>;
 
-/**
- * A ProjectionExpression (with attribute name placeholders, so reserved words
- * are never an issue) for reads that only need a few attributes.
- */
+/** Attribute name placeholders, so reserved words are never an issue. */
 const projection = (attributes: ReadonlyArray<keyof WatchedItem>) => ({
   ExpressionAttributeNames: Object.fromEntries(
     attributes.map((attribute, index) => [`#p${index}`, attribute]),
@@ -127,10 +122,9 @@ const createWatchedItem = ({
 });
 
 /**
- * The stored record: the item plus its table and index keys. An undated item
- * ("I don't remember") gets no gsi2 keys, so it's left out of gsi2: history,
- * date ranges and year stats never see it, while the base table and gsi1
- * (progress, counts) do.
+ * An undated item ("I don't remember") gets no gsi2 keys, so it's left out of
+ * gsi2: history, date ranges and year stats never see it, while the base table
+ * and gsi1 (progress, counts) do.
  */
 const toWatchedRecord = (item: WatchedItem) =>
   marshall({
@@ -151,7 +145,6 @@ type WatchedItemImages = Pick<
   'episodeStillImage' | 'posterImage' | 'watchProviderLogoImage'
 >;
 
-/** A watched item as read: the projected attributes plus the image URLs */
 type ReadWatchedItem<K extends keyof WatchedItem> = Pick<WatchedItem, K> &
   WatchedItemImages;
 
@@ -175,7 +168,6 @@ const normalizeWatchedItem = <T extends Partial<WatchedItem>>(
     : undefined,
 });
 
-/** One episode's watched item to write */
 export type WatchedPut = WatchedWhen &
   Readonly<{
     episode: EpisodeForWatched;
@@ -187,7 +179,6 @@ export type WatchedPut = WatchedWhen &
     watchProvider?: WatchProvider | null;
   }>;
 
-/** One episode's watched item, by its key */
 export type WatchedKey = Readonly<{
   episodeNumber: number;
   seasonNumber: number;
@@ -272,7 +263,6 @@ const seriesKeyCondition = (input: SeriesInput) => ({
   KeyConditionExpression: 'gsi1pk = :pk',
 });
 
-/** The items of a read, normalised for a response (keys dropped, image URLs) */
 const toReadWatchedItems = <K extends keyof WatchedItem>(
   items: ReadonlyArray<Record<string, AttributeValue>> | undefined,
 ): ReadWatchedItem<K>[] =>
@@ -280,7 +270,6 @@ const toReadWatchedItems = <K extends keyof WatchedItem>(
     normalizeWatchedItem(unmarshall(item) as Pick<WatchedItem, K>),
   ) ?? [];
 
-/** Every page of a watched-item Query, normalised, in the Query's order */
 const readAllPages = async <K extends keyof WatchedItem>(
   input: QueryInput,
 ): Promise<ReadWatchedItem<K>[]> => {
@@ -391,10 +380,6 @@ export type CalendarInput = Readonly<{
   dateUnknown?: boolean;
 }>;
 
-/**
- * A watched item as the summaries read it: its sort key's series, season
- * and episode, three attributes and where it came from
- */
 type SummaryRow = Readonly<{
   seriesId: number;
   seasonNumber: number;
@@ -469,10 +454,8 @@ const toCalendarInput = (row: SummaryRow): CalendarInput | undefined =>
     : undefined;
 
 /**
- * What the watched stream needs to place a show in the lists and in the
- * watch calendar: the regular episode count and its items' dates and
- * runtimes. One consistent Query
- * of the show's items (`readSummaryRows`): it runs right after a write.
+ * For the watched stream to place a show in the lists and the watch calendar.
+ * One consistent Query (`readSummaryRows`): it runs right after a write.
  */
 export const getSeriesWatchSummary = async (
   input: SeriesInput,
@@ -505,13 +488,10 @@ export const getSeriesWatchSummary = async (
 };
 
 /**
- * Per show the user has watched items of: how many regular episodes (season
- * 1 and up; a show with specials only is there with 0), the newest
- * `watchedAt` of any of its items, and its items as the watch calendar
- * counts them; and the user's totals of regular episodes, their minutes and
- * their sources (the stored counters' true values). One consistent
- * base-table Query of the user's partition, a few attributes (the nightly
- * job, and the source counters' first read).
+ * Regular episodes are season 1 and up (a show with specials only is there with
+ * 0); the totals are the stored counters' true values. One consistent
+ * base-table Query of the user's partition, a few attributes: the nightly job,
+ * and the source counters' first read.
  */
 export const getWatchedBySeries = async (
   userId: string,
@@ -731,7 +711,6 @@ const historyKeyOf = (item: Readonly<Record<string, AttributeValue>>) =>
     ),
   );
 
-/** One user's dated items, newest first (or oldest), with a source's filter */
 const sourceQuery = (
   input: Readonly<{
     from: WatchSource;
@@ -913,7 +892,6 @@ export const getWatchedCount = async (
   });
 };
 
-/** Who wrote a watched episode, and its date */
 type WatchedEpisodeKey = Readonly<{
   /** The import (or sync chain) that wrote it; null: marked any other way */
   importId: string | null;
@@ -924,8 +902,7 @@ type WatchedEpisodeKey = Readonly<{
 
 /**
  * The episode codes (`SERIES#<id>#S001#E001` sort keys) a user has of some
- * shows, each with who wrote it, where it came from and when it was watched:
- * one consistent base-table Query per show (bounded concurrency).
+ * shows: one consistent base-table Query per show (bounded concurrency).
  */
 export const getWatchedEpisodeKeys = async (
   userId: string,
@@ -977,7 +954,6 @@ const SCROBBLE_PAGE = 100;
 const SCROBBLE_SCAN_CAP = 2000;
 /** At most this many media server marks are kept for the week */
 const SCROBBLE_WEEK_CAP = 200;
-/** The latest marks a status shows */
 const RECENT_LIMIT = 5;
 /**
  * The week's marks reach back 8 days: the viewer's "last seven days ending
@@ -1014,19 +990,16 @@ const toRecent = ({
 });
 
 /**
- * The marks made through a media server or a sync (`watchProviderName`,
- * e.g. "Plex", "Netflix"), newest first, for a status: `recent` is the
- * latest 5 of them, `week` every one of the last 8 days (at most 200), from
- * one Query on gsi2 (a user's dated marks by time) with the provider as a
- * filter. The filter applies after a
+ * The marks made through a media server or a sync (`watchProviderName`, e.g.
+ * "Plex", "Netflix"), newest first: `recent` the latest 5, `week` every one of
+ * the last 8 days (at most 200). The provider filter on gsi2 applies after a
  * page's `Limit`, so the Query keeps paging (100 marks a page, any source)
- * until a page ends before `since` with 5 marks in (most users: one page),
- * 200 media server marks are in, or 2,000 marks were read: only a week with
- * more hand marks than that loses its oldest days. Past the week it reads on
- * until `recent` is full, so a service whose plays are all older (a first
- * sync of last year's) still shows its latest. `through` starts the read at
- * that time instead of the newest mark: a sync's newest play, so the marks
- * made since from elsewhere are never read.
+ * until a page ends before `since` with 5 marks in (most users: one page), 200
+ * media server marks are in, or 2,000 marks were read: only a week with more
+ * hand marks than that loses its oldest days. Past the week it reads on until
+ * `recent` is full, so a service whose plays are all older (a first sync of
+ * last year's) still shows its latest. `through`, a sync's newest play, starts
+ * the read there, so marks made since from elsewhere are never read.
  */
 export const getMarksByProvider = async ({
   importIdPrefix,

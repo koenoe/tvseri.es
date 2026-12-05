@@ -24,7 +24,6 @@ const PROFILES = Object.keys(CACHE_LIFE) as ReadonlyArray<CacheLifeProfile>;
 const profile = fc.constantFrom(...PROFILES);
 const scope = fc.constantFrom('public', 'private', 'cdn' as const);
 
-/** A header's directives: `name` or `name=value`, in order */
 const directives = (header: string) =>
   header.split(', ').map((part) => {
     const [name = '', value] = part.split('=');
@@ -34,7 +33,6 @@ const directives = (header: string) =>
 const directiveValue = (header: string, name: string) =>
   directives(header).find((directive) => directive.name === name)?.value;
 
-/** Any moment between 2000 and 2100 (epoch ms) */
 const moment = fc.integer({
   max: Date.UTC(2100, 0, 1),
   min: Date.UTC(2000, 0, 1),

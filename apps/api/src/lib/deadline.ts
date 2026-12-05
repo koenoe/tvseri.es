@@ -55,7 +55,6 @@ export const startDeadline = (): number =>
  */
 const ANOTHER_ATTEMPT_MS = 2000;
 
-/** Whether there's time to start another optional attempt */
 export const hasTimeForAnother = (): boolean =>
   remainingMs() >= ANOTHER_ATTEMPT_MS;
 

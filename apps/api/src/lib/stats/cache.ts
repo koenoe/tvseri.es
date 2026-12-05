@@ -26,8 +26,8 @@ export const getStatsCache = async <T>(
 };
 
 /**
- * Several of a user's stats values in one batched read, in the order asked;
- * misses are `undefined`. Best-effort: a cache failure is all misses.
+ * In the order asked; misses are `undefined`. Best-effort: a cache failure is
+ * all misses.
  */
 export const getStatsCaches = async <T>(
   entries: ReadonlyArray<readonly [year: number, key: StatsCacheKey]>,

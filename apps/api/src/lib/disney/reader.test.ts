@@ -51,7 +51,6 @@ const storage = (
   ...over,
 });
 
-/** A JWT Disney+ takes, good until `expiresAt` */
 const tokenUntil = (expiresAt: number) => {
   const token = jwt(expiresAt);
   disney.state.sessions.set(token, 'profile-alex');
@@ -387,7 +386,6 @@ describe('disneyReader’s history', () => {
         timestamp: iso(AT + at * 25 * MINUTE),
       });
     }
-    // Days later, alone
     disney.play(episodes[3]?.pid ?? '', {
       ...FLOOR,
       timestamp: iso(AT + 5 * 1440 * MINUTE),

@@ -22,9 +22,7 @@ import {
 import { toPercent } from '@/lib/metrics/percent';
 
 const AGGREGATE_TTL_DAYS = 30;
-/** Rows kept in each leaderboard */
 const TOP_ITEMS_LIMIT = 25;
-/** Scales counts from sampled data back up to totals (10 for a 10% sample) */
 const SAMPLE_RATE_MULTIPLIER = sampleMultiplier(API_METRICS_SAMPLE_RATE);
 
 /** Latency thresholds for ratings (in ms) */
@@ -666,7 +664,6 @@ export const aggregateApiMetrics = (
   return aggregates;
 };
 
-/** Writes a day's raw API metrics as pre-computed aggregates */
 export const apiAggregation = dailyAggregationHandler({
   aggregate: aggregateApiMetrics,
   label: 'api-aggregate',

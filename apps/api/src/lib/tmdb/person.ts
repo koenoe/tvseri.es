@@ -173,9 +173,8 @@ export async function fetchPersonExternalIds(
 }
 
 /**
- * A person's TV credits as `/person/:id/tv_credits` gives them, trimmed to
- * what the person page reads (lib/person/load.ts caches them per person);
- * undefined for a person TMDB doesn't know.
+ * Trimmed to what the person page reads (lib/person/load.ts caches them per
+ * person); undefined for a person TMDB doesn't know.
  */
 export async function fetchPersonCredits(
   id: number,

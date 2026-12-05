@@ -29,10 +29,9 @@ type PlacementEntry = Readonly<{
 }>;
 
 /**
- * The container's copies for list placement, kept between warm invocations:
- * a show is the same for every user. They expire so aired counts and next
- * episodes don't go stale on a long-lived container, and the size is bounded
- * (oldest out first).
+ * Kept between warm invocations: a show is the same for every user. They expire
+ * so aired counts and next episodes don't go stale on a long-lived container;
+ * the size is bounded, oldest out first.
  */
 const placementCopies = new Map<number, PlacementEntry>();
 

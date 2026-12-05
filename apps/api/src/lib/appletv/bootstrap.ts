@@ -4,12 +4,11 @@ import { getText, parseJson, readFailure } from '@/lib/connections/http';
 import type { ReadFailure } from '@/lib/connections/reader';
 
 /**
- * Apple's TV API wants a developer token and a few query parameters (`utsk`,
- * `utscf`, the storefront, the API version) beside the member's token. All of
- * them are public: every visitor's copy of tv.apple.com carries the same in
- * its server data. Read from the live page on every link and every run
- * rather than kept: they rotate, and a stale developer token would make the
- * signed-in check refuse a good member token.
+ * Apple's TV API wants a developer token and query parameters (`utsk`, `utscf`,
+ * the storefront, the API version) beside the member's token. All public: every
+ * visitor's copy of tv.apple.com carries them. Read from the live page on every
+ * link and run, not kept: they rotate, and a stale developer token would make
+ * the signed-in check refuse a good member token.
  */
 
 /** The UK web app, as the members' own browsers load it */
@@ -72,7 +71,6 @@ const parseBootstrap = (page: string): Bootstrap | null => {
   return null;
 };
 
-/** Apple's own site only */
 const appleOnly = (location: URL) =>
   location.protocol === 'https:' && location.hostname === 'tv.apple.com'
     ? ('follow' as const)

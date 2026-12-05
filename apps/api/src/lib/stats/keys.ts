@@ -51,11 +51,7 @@ export const buildStatsCacheKey = (
   return `stats:${userId}:${year}:${key}${version ? `:${version}` : ''}`;
 };
 
-/**
- * Every cache key that can change when the user's watched items of `year`
- * change: all of that year's keys (next year's summary reads this year's
- * `metrics`).
- */
+/** All of `year`'s keys: next year's summary reads this year's `metrics`. */
 export const getStatsInvalidationKeys = (
   userId: string,
   year: number,

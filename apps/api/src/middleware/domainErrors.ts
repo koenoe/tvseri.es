@@ -12,7 +12,6 @@ import {
 
 type ErrorClass = new (...args: never[]) => Error;
 
-/** The HTTP status of each error the data layer throws for a client to see */
 const STATUSES: ReadonlyArray<readonly [ErrorClass, ContentfulStatusCode]> = [
   [InvalidCursorError, 400],
   [NoSeasonsError, 400],

@@ -14,7 +14,6 @@ import {
   type Plan,
 } from './writes';
 
-/** The show's watchlist entry as the plan's writes say */
 const writeWatchlist = (
   userId: string,
   id: number,
@@ -63,7 +62,6 @@ export const applyPlan = async (userId: string, plan: Plan) => {
 /** The placed lists as read before the show's watched items */
 export type ReadPlacement = Readonly<Record<PlacedList, ReadEntry>>;
 
-/** A show's placed lists as read, from its entry in each */
 export const readPlacementOf = (
   entryIn: (listId: PlacedList) => ReadEntry,
 ): ReadPlacement => ({
@@ -108,5 +106,4 @@ export const applyPlanIfUnchanged = async (
   return moved;
 };
 
-/** A show read in none of the placed lists */
 export const NONE_READ = readPlacementOf(() => null);

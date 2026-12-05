@@ -110,7 +110,6 @@ const answerOf = (fault: Fault, retryAfter: string | null): Response => {
   });
 };
 
-/** Serves the faults in turn, the last again for any request after them */
 const serving = (faults: ReadonlyArray<Fault>, retryAfter: string | null) => {
   const calls: string[] = [];
   vi.stubGlobal('fetch', async (input: string | URL | Request) => {
@@ -235,7 +234,6 @@ describe('redirects (property)', () => {
                   : refused,
             },
           );
-          // Every request after the first went to an allowed host
           for (const url of asked.slice(1)) {
             expect(url.protocol).toBe('https:');
             expect(OWN_HOSTS).toContain(url.hostname);

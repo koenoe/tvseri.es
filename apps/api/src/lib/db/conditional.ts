@@ -41,11 +41,10 @@ type Counter = Readonly<{
 }>;
 
 /**
- * Takes one from a counter shared by every Lambda: one conditional
- * UpdateItem adds 1 while it is below `cap`, so a parallel burst can't slip
- * past a read. False once it has reached `cap`. The counter's key names its
- * window (a day, an hour), so the expiry set by the first take is the
- * window's: later takes never move it.
+ * Shared by every Lambda: one conditional UpdateItem adds 1 while below `cap`,
+ * so a parallel burst can't slip past a read; false at `cap`. The key names its
+ * window (a day, an hour), so the first take's expiry is the window's and later
+ * takes never move it.
  */
 export const takeBelowCap = ({
   attributes,

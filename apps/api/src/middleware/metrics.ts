@@ -42,13 +42,10 @@ export const toRouteLabel = (routePath: string): string => {
 };
 
 /**
- * Records a sample of requests (API_METRICS_SAMPLE_RATE, to keep SQS
- * costs down) on the metrics queue: latency, status, client platform and
- * country, and every dependency call (TMDB, MDBList, DynamoDB...).
- *
- * When a handler throws, Hono runs app.onError and sets its response on
- * `c.res` before control returns here, so `c.res.status` is the status the
- * client actually got (e.g. 409/503 mapped by onError, 504 from timeout()).
+ * Samples requests (API_METRICS_SAMPLE_RATE) to keep SQS costs down.
+ * When a handler throws, Hono runs app.onError and sets its response on `c.res`
+ * before control returns here, so `c.res.status` is the status the client
+ * actually got (e.g. 409/503 mapped by onError, 504 from timeout()).
  */
 export const metrics = (): MiddlewareHandler<{ Variables: Variables }> => {
   return async (c, next) => {
@@ -60,7 +57,6 @@ export const metrics = (): MiddlewareHandler<{ Variables: Variables }> => {
 
     const start = performance.now();
 
-    // The context collects the dependency calls the request makes
     const store = await runWithMetrics(async () => {
       await next();
       // Read while still inside the context: it's gone after
@@ -87,7 +83,6 @@ export const metrics = (): MiddlewareHandler<{ Variables: Variables }> => {
     const contentLength = c.res.headers.get('content-length');
     const responseSize = contentLength ? parseInt(contentLength, 10) : 0;
 
-    // Already the onError response when the request failed (see above)
     const statusCode = c.res.status;
 
     const record: ApiMetricRecord = {

@@ -10,7 +10,6 @@ import { queryAll } from '@/lib/db/query';
  */
 export const RAW_SHARD_COUNT = 10;
 
-/** A random shard for a raw metric write */
 export const randomRawShard = (): number =>
   Math.floor(Math.random() * RAW_SHARD_COUNT);
 

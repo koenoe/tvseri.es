@@ -32,7 +32,6 @@ export async function* queryPages(
   } while (start);
 }
 
-/** Every item of a Query, unmarshalled, page after page */
 export const queryAll = async <T = Record<string, unknown>>(
   input: QueryInput,
   dynamo?: DynamoDBClient,

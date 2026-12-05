@@ -38,7 +38,6 @@ import { claimCheck } from './sync';
 
 /** Open entries kept per service */
 export const MAX_OPEN = 500;
-/** Open entries per page of the list */
 const PAGE_SIZE = 50;
 
 const table = () => Resource.Connections.name;
@@ -373,7 +372,6 @@ export const resolveOpenOf = async (
   );
 };
 
-/** The entry kinds each review group holds */
 const GROUP_KINDS: Readonly<
   Record<UnresolvedGroup, ReadonlyArray<ConnectionUnresolved['kind']>>
 > = {

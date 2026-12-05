@@ -65,6 +65,5 @@ export function groundColor(value: unknown): string | undefined {
   return '#000000';
 }
 
-/** `groundColor` for a colour that may be missing or malformed: `fallback` then */
 export const groundColorOr = (value: unknown, fallback: string): string =>
   groundColor(value) ?? fallback;

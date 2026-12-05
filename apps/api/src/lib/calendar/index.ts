@@ -104,9 +104,8 @@ const seasonsToRead = (facts: SeriesFacts, window: CalendarWindow) => {
 };
 
 /**
- * The show's seasons as read; when a read fails, the next episode from the
- * facts alone stands in, so a show on the overview's Coming up is never
- * missing here
+ * When a read fails, the next episode from the facts alone stands in, so a show
+ * on the overview's Coming up is never missing here.
  */
 const readShowSeasons = async (
   facts: SeriesFacts,

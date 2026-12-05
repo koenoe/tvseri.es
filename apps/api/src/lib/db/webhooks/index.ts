@@ -74,16 +74,14 @@ const updateEdgeTokens = async (
 };
 
 /**
- * Creates the user's token for a provider, replacing (revoking) every one
- * they had. DynamoDB is the source of truth (the scrobble route reads the
- * user id from it); the edge store is only a filter in front of it. The edge
- * store is written first, in one update that also removes the old tokens, so
- * a failure there changes nothing. If the DynamoDB transaction then fails,
- * the old tokens are already revoked and the new key is an orphan nobody
- * knows (the route 401s it); generating again fixes both.
- *
+ * Replaces (revokes) every token the user had for the provider. DynamoDB is the
+ * source of truth (the scrobble route reads the user id from it); the edge
+ * store is only a filter. The edge store is written first, in one update that
+ * also removes the old tokens, so a failure there changes nothing. If the
+ * DynamoDB transaction then fails, the old tokens are revoked and the new key
+ * is an orphan (the route 401s it); generating again fixes both.
  * The transaction deletes each old row only if it still exists: a create
- * that overlaps another (two tabs) and finds its old row gone answers 409
+ * overlapping another (two tabs) that finds its old row gone answers 409
  * instead of adding a second row, and takes its new edge key back.
  */
 export const generateWebhookToken = async (input: {
@@ -188,7 +186,6 @@ const findAllWebhookTokensByUserAndType = async ({
   return rows.filter((row) => row.userId === userId);
 };
 
-/** The user's token row for a provider, or null */
 export const findWebhookTokenByUserAndType = async (
   input: Readonly<{ userId: string; type: string }>,
 ): Promise<WebhookToken | null> =>
@@ -264,7 +261,6 @@ export const updateWebhookSettings = async (
   return unmarshall(result.Attributes!) as WebhookToken;
 };
 
-/** Notes a received scrobble on the token row (status, last account) */
 export const recordScrobbleReceived = async (
   token: string,
   account: ScrobbleAccount | undefined,

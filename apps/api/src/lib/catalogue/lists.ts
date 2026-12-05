@@ -23,7 +23,6 @@ const NO_CREATED_SHOWS_TTL = 24 * 60 * 60;
 // Creators looked up per show: writers' rooms can list many
 const MAX_CREATORS = 2;
 
-// Parallel person lookups for one trending list
 const CREATOR_CONCURRENCY = 10;
 
 /** The shows a person created, most voted first (Cache table, 7 days) */
@@ -38,9 +37,9 @@ const fetchCreatedShows = (personId: number) =>
   );
 
 /**
- * `creatorOf` on each show (the hook line's "From the creator of {X}"):
- * one cached lookup per creator, the first two creators of a show only.
- * Best-effort: a failed lookup counts as no other show.
+ * For the hook line's "From the creator of {X}": one cached lookup per creator,
+ * a show's first two only. Best-effort: a failed lookup counts as no other
+ * show.
  */
 async function withCreatorOf(
   seriesList: ReadonlyArray<TvSeries>,

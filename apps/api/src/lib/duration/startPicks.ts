@@ -17,7 +17,6 @@ type Slot = Readonly<{
   by: 'voteAverage' | 'voteCount';
 }>;
 
-/** The slots in order: a night (a country: its favourite), a weekend, the long haul */
 const slotsOf = (
   pool: ReadonlyArray<SeriesFacts>,
   country: boolean,
@@ -51,10 +50,9 @@ const slotsOf = (
 };
 
 /**
- * Which show each Where to start slot shows: a night (or, for a country, its
- * favourite), a weekend and the long haul. A show is picked once: a slot takes
- * the best candidate no earlier slot took, and is left out when none is left
- * (a small country has fewer slots, not a repeat).
+ * A show is picked once: a slot takes the best candidate no earlier slot took,
+ * or is left out when none is left (a small country gets fewer slots, not a
+ * repeat).
  */
 export function chooseStartPicks(
   pool: ReadonlyArray<SeriesFacts>,
@@ -72,10 +70,9 @@ export function chooseStartPicks(
 }
 
 /**
- * The next best shows for each slot that has a pick, up to `perSlot` each,
- * never a pick or another backup: a landing whose rows above already show a
- * pick fills that slot from these, so it keeps its three cards (a block
- * needs three posters).
+ * Up to `perSlot` runners-up per picked slot, none a pick or another backup: a
+ * landing whose rows above already show a pick refills that slot from these,
+ * keeping the three posters a block needs.
  */
 export function chooseStartBackups(
   pool: ReadonlyArray<SeriesFacts>,

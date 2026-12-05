@@ -257,7 +257,6 @@ export type ShowEpisode = Readonly<
   }
 >;
 
-/** Every episode of a show with its play events, in parts of 100 */
 export const readShowEpisodes = async (
   uts: Uts,
   showId: string,

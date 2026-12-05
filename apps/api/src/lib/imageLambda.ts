@@ -11,9 +11,8 @@ const lambda = new LambdaClient({
 });
 
 /**
- * Runs the image Lambda (`DominantColor`: sharp on one image URL) in one
- * of its modes and returns its parsed answer, for the caller to validate.
- * Throws when the function itself errors.
+ * The image Lambda (`DominantColor`: sharp on one image URL); the caller
+ * validates its parsed answer. Throws when the function itself errors.
  */
 export async function invokeImageLambda(
   payload: Readonly<{ mode?: 'color' | 'logo'; url: string }>,

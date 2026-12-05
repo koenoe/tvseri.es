@@ -14,7 +14,6 @@ const series = (id: number, firstAirDate = '2020-01-01') =>
 
 type Query = Readonly<Record<string, unknown>>;
 
-/** Answers each read by its kind (first air date or air date) and page */
 const answer = (
   lists: Readonly<{
     fresh?: ReadonlyArray<TvSeries> | Error;

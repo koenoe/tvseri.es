@@ -57,8 +57,8 @@ export type StartedRead =
   | ReadFailure;
 
 /**
- * Every episode the profile started, across `slugs`. The query answers for
- * the user id it's given only, and with nothing for any other.
+ * The query answers for the user id it's given only, and with nothing for any
+ * other.
  */
 export const readStarted = async ({
   hasTime,
@@ -129,9 +129,8 @@ export const readStarted = async ({
 };
 
 /**
- * `hasWatched`/`timestamp` for a video asked about: false/0 for one never
- * played. Null (a session the receiver doesn't see) or anything missing is
- * a changed receiver.
+ * `hasWatched`/`timestamp`: false/0 for a video never played. Null (a session
+ * the receiver doesn't see) or anything missing is a changed receiver.
  */
 const StreamHistorySchema = v.object({
   hasWatched: v.boolean(),

@@ -447,7 +447,6 @@ describe('a Paramount+ history', () => {
     ]);
   });
 
-  // A play named by nothing is never dropped: the slug names it, marked as a guess
   it('names a show whose episode list gives no title by its slug', async () => {
     seedHistory();
     paramount.addShow('blue_bloods', '', 2);
@@ -538,7 +537,6 @@ describe('a Paramount+ history', () => {
     ]);
   });
 
-  // Read again only for its title: a busy list still names what it holds
   it('names a show from its stored list when reading it again for its title is busy', async () => {
     seedHistory();
     paramount.addShow('blue_bloods', '', 2);
@@ -559,7 +557,6 @@ describe('a Paramount+ history', () => {
     });
   });
 
-  // A list read again drops an episode since withdrawn: its play stays named
   it('names a play its stored list holds when the list read again leaves it out', async () => {
     seedHistory();
     paramount.addShow('blue_bloods', '', 2);
@@ -576,7 +573,6 @@ describe('a Paramount+ history', () => {
     });
   });
 
-  // A list read again for a new episode in a glitch keeps the title it had
   it('keeps a stored title when the list read again for a new episode gives none', async () => {
     paramount.addShow('tulsa-king', 'Tulsa King', 4);
     paramount.state.films.push('film-a');
@@ -695,7 +691,6 @@ describe('a Paramount+ history', () => {
     expect(read.ok && read.entries.map(({ key }) => key)).toEqual(['film-b']);
   });
 
-  // The shows after one read past are still named, never dropped unasked
   it('names the shows after a busy one it reads past', async () => {
     seedHistory();
     paramount.play('lioness-e1', 2700, NOW - 5 * DAY);

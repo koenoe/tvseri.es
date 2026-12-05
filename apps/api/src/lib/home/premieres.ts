@@ -174,9 +174,9 @@ const compute = async (
 type Cached = Readonly<{ partial: boolean; premieres: Premieres }>;
 
 /**
- * Computed on read, then cached for the day (Cache table, 24 h; 1 h when some
- * lookups failed, so a partial list is replaced soon). `partial` says whether
- * the list is incomplete, so the route can keep it out of the CDN for long.
+ * Cached for the day (Cache table, 24 h; 1 h when some lookups failed, so a
+ * partial list is replaced soon). `partial` lets the route keep an incomplete
+ * list out of the CDN for long.
  */
 export const fetchPremieresWithStatus = (today = todayUtc()): Promise<Cached> =>
   // A day build: yesterday's list stands in while today's is built or when

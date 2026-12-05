@@ -1,10 +1,9 @@
 import type { Genre, PickItem, TvSeries } from '@tvseri.es/schemas';
 
 /**
- * A TMDB list item (a recommendation, a discover result) carries genre ids
- * without names. Names them from the genre list, and leaves out an id the
- * list doesn't know, so no reason or meta line draws an empty genre (an
- * icon and a lone comma).
+ * TMDB list items carry genre ids without names. An id the genre list doesn't
+ * know is left out, so no reason or meta line draws an empty genre (an icon and
+ * a lone comma).
  */
 export const withGenreNames = (
   series: TvSeries,
@@ -26,6 +25,5 @@ export const withGenreNames = (
   };
 };
 
-/** A pick the row can draw: it has a title and a poster */
 export const isDrawablePick = (item: PickItem): boolean =>
   item.series.title.trim() !== '' && item.series.posterImage !== '';

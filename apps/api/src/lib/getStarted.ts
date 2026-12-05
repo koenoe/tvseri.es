@@ -22,9 +22,8 @@ const hasConnection = async (userId: string) =>
   ).some(Boolean);
 
 /**
- * The Get started card: three steps derived from what the user
- * already has, so nothing is stored per step. The first time all three are
- * done the time is stamped on the user (`getStartedDoneAt`).
+ * The Get started card's steps come from what the user already has, so nothing
+ * is stored per step.
  */
 export const getGetStartedStatus = async (
   user: User,

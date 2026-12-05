@@ -34,7 +34,6 @@ const BOT_USER_AGENT =
 const isSoftNavigation = (record: WebVitalRecord) =>
   record.navigationType === 'soft-navigation';
 
-/** A soft navigation's route row is the route's, marked */
 const routeLabel = (record: WebVitalRecord) =>
   isSoftNavigation(record) ? `${record.route} (soft)` : record.route;
 
@@ -70,7 +69,6 @@ const lastReports = (records: WebVitalRecord[]) => {
   return [...byId.values()];
 };
 
-/** By its user agent, or by the browser saying it is driven (`navigator.webdriver`) */
 const isFromBot = (record: WebVitalRecord) =>
   record.webdriver === true ||
   BOT_USER_AGENT.test(record.client.userAgent ?? '');
@@ -274,7 +272,6 @@ export const aggregateWebVitals = (
   return aggregates;
 };
 
-/** Writes a day's raw Web Vitals as pre-computed aggregates */
 export const webVitalsAggregation = dailyAggregationHandler({
   aggregate: aggregateWebVitals,
   label: 'web-vitals-aggregate',

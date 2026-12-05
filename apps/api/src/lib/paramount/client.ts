@@ -132,9 +132,9 @@ export const getList = (
   });
 
 /**
- * A GraphQL query to one of the site's apps. Any `errors` or an answer
- * without `data` is `changed`: the receiver is a TV app's, which can change
- * without notice, and half an answer must never read as no history.
+ * Any `errors` or an answer without `data` is `changed`: the receiver is a TV
+ * app's, which can change without notice, and half an answer must never read as
+ * no history.
  */
 export const postGraph = async (
   jar: CookieJar,

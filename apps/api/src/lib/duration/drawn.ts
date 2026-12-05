@@ -27,7 +27,6 @@ export const drawnTiles = async (
   };
 };
 
-/** A tile's page of shows */
 export const drawnShows = async <
   T extends Readonly<{ items: ReadonlyArray<DurationShow> }>,
 >(

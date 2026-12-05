@@ -32,9 +32,9 @@ export const archiveStanding = (
 };
 
 /**
- * The day's archive show (`start` in the pool) and the next ones, wrapping
- * round: Home draws the first one no row above it already draws. All from
- * the same pool read, so the next ones cost no request.
+ * `start` is the day's archive show; the next ones wrap round. Home draws the
+ * first no row above it already draws; all come from the same pool read, so
+ * they cost no request.
  */
 export const archivePicks = (
   pool: ReadonlyArray<TvSeries>,

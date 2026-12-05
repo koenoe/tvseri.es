@@ -355,7 +355,6 @@ const ERROR_OF: Readonly<
   'signed-out': 'signed-out',
 };
 
-/** Where in the run a step is: the history's page it reads, or the review re-check */
 const stepOf = (sync: StoredSync) =>
   sync.recheckFrom === undefined ? `page ${sync.page}` : 'review';
 
@@ -791,7 +790,6 @@ export const runSync = async (
   return (await advanceStep(userId, service, runId, step)) ? outcome : 'stale';
 };
 
-/** The message for the step after `message`'s */
 export const nextStep = (
   message: ConnectionSyncMessage,
 ): ConnectionSyncMessage => ({ ...message, step: (message.step ?? 0) + 1 });

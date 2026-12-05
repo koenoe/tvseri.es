@@ -5,7 +5,6 @@ import {
 } from '@tvseri.es/schemas';
 import * as v from 'valibot';
 
-/** A positive integer id in a path segment (TMDB ids), as a number */
 export const NumericIdSchema = v.pipe(
   v.string(),
   v.regex(/^[1-9]\d{0,9}$/, 'Expected a numeric id'),
@@ -46,7 +45,6 @@ export const UserRefSchema = v.union([
   ),
 ]);
 
-/** A stats year: four digits, 2000 to 2100 */
 export const YearParamSchema = v.pipe(
   v.string(),
   v.regex(/^\d{4}$/),
@@ -55,7 +53,6 @@ export const YearParamSchema = v.pipe(
   v.maxValue(2100),
 );
 
-/** `/:id`: a show's, person's, keyword's or network's TMDB id */
 export const IdParamSchema = v.object({ id: NumericIdSchema });
 
 /** A season or episode number in a path segment (0 for specials), as a number */
@@ -67,19 +64,16 @@ const numberParam = (max: number) =>
     v.maxValue(max),
   );
 
-/** `/series/:id/season/:season` */
 export const SeasonParamSchema = v.object({
   ...IdParamSchema.entries,
   season: numberParam(MAX_SEASON_NUMBER),
 });
 
-/** `/series/:id/season/:season/episode/:episode` */
 export const EpisodeParamSchema = v.object({
   ...SeasonParamSchema.entries,
   episode: numberParam(9999),
 });
 
-/** A list item's show id in a path segment */
 export const ItemIdParamSchema = v.object({ 'item-id': NumericIdSchema });
 
 /** The mark routes' `/series/:series-id`, as numbers (EpisodeForWatchedSchema's bounds) */
@@ -91,13 +85,9 @@ export const MarkSeasonParamSchema = v.object({
 });
 const MAX_IDS = 50;
 
-/**
- * `?ids=3,1,2`: up to 50 distinct ids. Clients should send them sorted, so
- * equal lists share one CDN key.
- */
+/** Clients should send them sorted, so equal lists share one CDN key. */
 export const IdListQuerySchema = v.object({ ids: idListSchema(MAX_IDS) });
 
-/** Searches: a trimmed `q` of 1 to 100 characters */
 const SearchTextSchema = v.pipe(
   v.string(),
   v.trim(),
@@ -112,10 +102,7 @@ export const SeriesSearchQuerySchema = v.object({
   year: v.optional(v.pipe(v.string(), v.regex(/^\d{4}$/))),
 });
 
-/**
- * `?region=gb`: a country code, written upper case. An empty value counts as
- * absent.
- */
+/** An empty value counts as absent. */
 export const RegionQuerySchema = v.object({
   region: v.optional(
     v.pipe(v.string(), v.trim(), v.toUpperCase(), v.regex(/^(?:[A-Z]{2})?$/)),

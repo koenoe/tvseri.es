@@ -24,12 +24,11 @@ type Waiting = Readonly<{
 }>;
 
 /**
- * What each finished show is waiting for, from TMDB's current state: a dated
- * next episode or season premiere (countdown), or renewed without a date.
- * Ended and cancelled shows are left out. No history: "renewed" is just
- * "returning, no date". Dated shows come first, soonest first; the renewed
- * ones follow by when they are probably back (`returnOutlook`), the same
- * estimate the calendar words, so its order and words can't disagree.
+ * From TMDB's current state: a dated next episode or premiere (countdown), or
+ * renewed without a date; ended and cancelled shows are left out. "Renewed" is
+ * just "returning, no date" (no history). The renewed follow the dated by
+ * likely return (`returnOutlook`), the calendar's estimate, so its order and
+ * words can't disagree.
  */
 const buildWaitingFor = (
   finished: ReadonlyArray<ListItem>,

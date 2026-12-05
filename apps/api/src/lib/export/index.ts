@@ -29,7 +29,6 @@ import { WATCHED_SK_PREFIX, watchedPk } from '@/lib/db/watched/keys';
 import { findWebhookTokenByUserAndType } from '@/lib/db/webhooks';
 import { toCsv } from './csv';
 
-/** Every item of one user's partition whose sort key starts with `prefix` */
 const partitionQuery = (table: string, pk: string, prefix: string) => ({
   ExpressionAttributeValues: marshall({
     ':pk': pk,
@@ -93,9 +92,8 @@ const fetchWatched = async (
 };
 
 /**
- * The watch history as the importer reads it: title, season, episode, date,
- * watchProvider. `date` is the day (YYYY-MM-DD, UTC); an "I don't remember"
- * episode has an empty `date`.
+ * As the importer reads it. `date` is the day (YYYY-MM-DD, UTC); an "I don't
+ * remember" episode has an empty `date`.
  */
 export const exportHistoryCsv = async (userId: string) => {
   const watched = await fetchWatched(userId);
@@ -214,7 +212,6 @@ const isoOrNull = (ms: number | null | undefined) =>
 /** `UNRESOLVED#<service>#<key>` or `CLOSED#<service>#<key>` */
 const REVIEW_SK = /^(UNRESOLVED|CLOSED)#([a-z]+)#(.+)$/;
 
-/** The review entry an item is, if it is one */
 const reviewEntryOf = (
   item: Readonly<Record<string, unknown>>,
 ): ExportedReviewEntry | null => {

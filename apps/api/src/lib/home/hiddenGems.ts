@@ -14,10 +14,8 @@ const POOL_TTL = 7 * 86_400;
 const WEEK_TTL = 21 * 86_400;
 
 /**
- * "Hidden gems": rated 8 or more by 50 to 1,000 voters, first aired on or
- * after 1 January ten years before the week's year, with a poster.
- * The same for everyone: one Cache-table entry per year, refreshed weekly
- * (4 TMDB calls a week, never per request).
+ * The same for everyone: one Cache-table entry per year, refreshed weekly (4
+ * TMDB calls a week, never per request).
  */
 const fetchPool = (year: number) =>
   readThrough(`home:hidden-gems:pool:v1:${year}`, POOL_TTL, async () => {
@@ -51,10 +49,8 @@ const fetchPool = (year: number) =>
 const weekKey = (week: string) => `home:hidden-gems:v1:${week}`;
 
 /**
- * The week's Hidden gems (`YYYY-Www`, ISO, UTC), kept in the Cache table
- * under the week's key, so the set holds all week even when the pool
- * refreshes. Last week's set (its entry, or worked out again from the pool
- * when it is gone) is left out.
+ * The week is `YYYY-Www` (ISO, UTC), stored under its own key so the set holds
+ * all week even when the pool refreshes. Last week's set is left out.
  */
 export const fetchHiddenGems = (
   week: string,

@@ -1,10 +1,7 @@
 import { NETWORKS } from '@tvseri.es/constants';
 import { rotationIndex } from '@tvseri.es/utils';
 
-/**
- * Networks the Discover hub's Essentials row cycles through, one per day. All
- * of them have enough well-rated shows to fill the row.
- */
+/** One a day; each has enough well-rated shows to fill the row. */
 const ESSENTIALS_ROTATION = [
   'apple-tv',
   'hbo',
@@ -33,7 +30,6 @@ export const essentialsNetwork = (date: string) => {
   return network;
 };
 
-/** The seeds starting at the day's place in the rotation, wrapping around */
 export const rotateSeeds = <T>(items: ReadonlyArray<T>, date: string): T[] => {
   const start = rotationIndex(date, items.length, SEEDS_SALT);
   return [...items.slice(start), ...items.slice(0, start)];

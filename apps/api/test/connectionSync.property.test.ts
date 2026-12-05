@@ -802,6 +802,60 @@ describe('a sync chain (property)', () => {
   });
 });
 
+/** The same entries on other pages: a service pages its history as it likes */
+const repaged = (
+  entries: ReadonlyArray<HistoryEntry>,
+  sizes: ReadonlyArray<number>,
+): History => {
+  const pages: HistoryEntry[][] = [];
+  let at = 0;
+  for (const size of sizes) {
+    if (at >= entries.length) {
+      break;
+    }
+    pages.push(entries.slice(at, at + size));
+    at += size;
+  }
+  if (at < entries.length) {
+    pages.push(entries.slice(at));
+  }
+  return { entries, pages };
+};
+
+describe('a sync run again over the same history (import-41)', () => {
+  it('writes nothing new: Watched and the review list stay exactly as the first chain left them', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        historyArb(true),
+        fc.array(fc.integer({ max: 4, min: 1 }), { maxLength: 10 }),
+        // each run: its own (a first one reads it all, a later one from the
+        // last synced watch), or Everything (after a reconnect)
+        fc.constantFrom<SyncScope | undefined>(undefined, { since: null }),
+        fc.constantFrom<SyncScope | undefined>(undefined, { since: null }),
+        troubleArb,
+        async (history, sizes, first, again, trouble) => {
+          await fresh(false);
+          await drive(history, new Map(), first);
+          const watched = db.dump('Watched');
+          const review = (await listUnresolved(USER_ID, 'netflix', null)).items;
+
+          const { outcome } = await drive(
+            repaged(history.entries, sizes),
+            trouble,
+            again,
+          );
+          expect(db.dump('Watched')).toEqual(watched);
+          expect(outcome.sync.written).toBe(0);
+          expect(
+            (await listUnresolved(USER_ID, 'netflix', null)).items,
+          ).toEqual(review);
+        },
+      ),
+      { numRuns: 30 },
+    );
+  });
+});
+
 describe('a play waiting from before Not this show (property)', () => {
   /** A title the viewer said is not Show One, after its play began waiting */
   const REJECTED = 'Show One Remastered';

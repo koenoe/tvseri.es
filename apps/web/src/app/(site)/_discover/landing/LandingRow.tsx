@@ -49,11 +49,9 @@ export default async function LandingRow({
       />
     );
   }
-  // under `MIN_POSTERS` the plan has no shows: the row steps aside
   if (!hasEnoughPosters(plannedShows(plan))) {
     return null;
   }
-  // a switch keeps the tabs that have enough shows, in their order
   const kept =
     plan.kind === 'tabs' && tabs
       ? tabs.filter((tab) => tab.key in plan.tabs)

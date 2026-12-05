@@ -9,7 +9,6 @@ import cn from '@/lib/cn';
 import PerBreakpoint from './PerBreakpoint';
 
 type Props = Readonly<{
-  /** one plain line: "Try another genre next." */
   line: string;
   /** the title on a phone, where it reads differently */
   phoneTitle?: string;
@@ -19,7 +18,6 @@ type Props = Readonly<{
   titleGhost?: boolean;
 }>;
 
-/** A row on desktop, stacked on a phone */
 const CARD = cn(
   'flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between md:gap-8',
   CARD_SURFACE,

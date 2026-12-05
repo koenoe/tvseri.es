@@ -6,11 +6,7 @@ import { joinAnd } from '@/lib/text/fitNames';
 import { formatPercent } from '../../_discover/landing/format';
 import type { LandingFact } from '../../_discover/landing/LandingHero';
 
-/**
- * The four facts under the genre's line: the count, the share also
- * in its closest genre, the peak decade, and what's new in the last year. A
- * fact the API couldn't work out is left out, never shown as 0.
- */
+/** A fact the API couldn't work out is left out, never shown as 0. */
 export function genreFacts(
   facts: GenreLandingFacts,
 ): ReadonlyArray<LandingFact> {

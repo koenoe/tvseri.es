@@ -27,10 +27,8 @@ import EssentialsFrame, {
 } from './EssentialsFrame';
 
 /**
- * Today's network Essentials, opening the Network section: the network's
- * logo and "Essentials", its essential series and its landing ("All 99
- * series"). The network changes each day (API). Desktop: seven posters
- * across; a phone: a row of posters, the next cut at the card's edge.
+ * Today's network Essentials, opening the Network section. The network changes
+ * each day (API).
  */
 const ALL_LINK = cn(ESSENTIALS_ALL_ROW, 'text-meta font-medium text-white/80');
 
@@ -83,7 +81,6 @@ export default async function EssentialsCard() {
 }
 
 const POSTER_GHOST = `block aspect-2/3 rounded-10 ${GHOST_LOOK.loading}`;
-/** The "All 99 FX series" line's bar */
 const ALL_BAR = cn('h-3 w-36 rounded-6', GHOST_LOOK.loading);
 const titleGhost = <EssentialsTitleGhost />;
 const allGhost = (
@@ -111,7 +108,6 @@ function EssentialsGhost() {
 
 const essentialsGhost = <EssentialsGhost />;
 
-/** Essentials while it loads */
 export function EssentialsSkeleton() {
   return (
     <div aria-busy data-placeholder="essentials">

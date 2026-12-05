@@ -4,13 +4,11 @@ import HubTile from '../tile/HubTile';
 import TileGhost from '../tile/TileGhost';
 import { THEME_GRID } from '../tile/tileStyles';
 
-/** The lead tile: a phone's whole row at 132, desktop's tall left cell; the others 172 on a phone */
 const cellOf = (index: number) =>
   index === 0
     ? 'col-span-2 h-33 md:col-span-1 md:row-span-2 md:h-auto'
     : 'h-43 md:h-auto';
 
-/** Theme while its counts load */
 export function ThemeSkeleton() {
   return (
     <div aria-busy className={THEME_GRID} data-placeholder="themes">
@@ -25,7 +23,6 @@ export function ThemeSkeleton() {
   );
 }
 
-/** Themes from TMDB's keywords: the big tile and four (a phone: one across, then two by two) */
 export default async function ThemeTiles() {
   const tiles = await getThemeHubTiles();
   return (

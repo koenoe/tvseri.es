@@ -68,7 +68,7 @@ const listSkeleton = (
   <LandingShowGridSkeleton id={LIST_ID} title={LIST_TITLE} />
 );
 
-/** The page before the slug is known: no colour of its own, the frame and every section's place */
+/** The page before the slug is known */
 export function DurationLandingShell() {
   return (
     <LandingShell>
@@ -84,9 +84,9 @@ export function DurationLandingShell() {
 }
 
 /**
- * How many series fit, from the hub's tiles (`GET /duration`, cached): only
- * where TMDB counts them exactly (three of the five are estimates scaled
- * from a sample, never printed as a number)
+ * From the hub's tiles (`GET /duration`, cached): only where TMDB counts them
+ * exactly (three of the five are estimates scaled from a sample, never printed
+ * as a number)
  */
 async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   const tiles = await getDurationTiles();
@@ -106,9 +106,8 @@ async function DurationCount({ bucket }: Readonly<{ bucket: DurationBucket }>) {
 }
 
 /**
- * Every show of the length, most watched first: the first page here, the
- * rest as the reader scrolls (`loadMoreDuration`). Under `MIN_POSTERS` the list
- * steps aside, like a poster row does.
+ * The first page here, the rest as the reader scrolls (`loadMoreDuration`).
+ * Under `MIN_POSTERS` the list steps aside, like a poster row does.
  */
 async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
   const page = await getDurationPage(bucket);
@@ -135,10 +134,6 @@ async function DurationShows({ bucket }: Readonly<{ bucket: DurationBucket }>) {
 const endTitle = (name: string) =>
   `That’s ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 
-/**
- * `/duration/{length}`: the length's name, its range and count, one plain
- * line, then every series that fits as a poster grid, and the end card.
- */
 export default async function DurationLanding({
   params,
 }: Readonly<{ params: Promise<{ slug: string }> }>) {

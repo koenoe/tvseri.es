@@ -11,10 +11,8 @@ import {
 import { getDiscoverShows } from './discover';
 
 /**
- * A landing's lead show's colour (`GET /series/:id`'s `backdropColor`: the
- * admin's pick or the backdrop's dominant colour), for `landingLook`. The
- * show page's cached read (`loadSeries`), so a landing whose Start here tile
- * already read its show asks nothing more. Null when the show has none or
+ * The show page's cached read (`loadSeries`), so a landing whose Start here
+ * tile already read its show asks nothing more. Null when the show has none or
  * the API can't answer (that read is cached briefly, so the page regenerates
  * with the colour once it can).
  */
@@ -39,10 +37,9 @@ export async function getLandingColour(
 }
 
 /**
- * The look of a landing led by a discover list (a language's or a decade's
- * most-rated, the same cached list its page draws): from its shows' colour
- * (`getLandingColour`), else `fallback`. No cache scope of its own: its reads
- * are cached, so the prerendered page has its colour in the shell.
+ * From its shows' colour (`getLandingColour`), else `fallback`. No cache scope
+ * of its own: its reads are cached, so the prerendered page has its colour in
+ * the shell.
  */
 export async function getDiscoverLook(
   query: string,

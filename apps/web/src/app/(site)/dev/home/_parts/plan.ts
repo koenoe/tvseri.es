@@ -31,7 +31,6 @@ export const planOf = (day: string): DayPlan => ({
   toy: toyKindOfDay(day),
 });
 
-/** The plans of `count` days from `from` on */
 export const plansFrom = (from: string, count: number) =>
   Array.from({ length: count }, (_, index) => planOf(addDaysUtc(from, index)));
 

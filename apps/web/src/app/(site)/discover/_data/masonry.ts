@@ -1,13 +1,11 @@
 /**
- * Genre's masonry: tiles whose width follows √(series) on one scale, packed
- * into rows that sit flush on both edges. Pure, so the cached page renders
- * the same rows every time; the widths are weights (`flex-grow`) at the
- * width they were packed for, so a row stays flush at any width.
+ * Pure, so the cached page renders the same rows every time; the widths are
+ * weights (`flex-grow`) at the width they were packed for, so a row stays flush
+ * at any width.
  */
 
 export type MasonryItem = Readonly<{
   key: string;
-  /** the tile's name */
   label: string;
   /** the count line under it ("10,980 series"), '' without one */
   meta: string;
@@ -33,7 +31,6 @@ export type MasonryOptions = Readonly<{
   rows: ReadonlyArray<number>;
   /** the name's font size, for its estimated width */
   fontSize: number;
-  /** the tile's side padding */
   padding: number;
   /** a phone tile may wrap its name to two lines and drops the count's icon */
   wrap: boolean;

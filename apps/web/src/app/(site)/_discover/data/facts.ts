@@ -14,10 +14,9 @@ import {
 } from '@/lib/cache/unavailable';
 
 /**
- * A landing's facts (count, chips, tabs, Originals, Made for), computed
- * by the API on read: a cold call is TMDB-heavy, so only ever call it here
- * (cached `medium`, like the API). Null for a slug the API doesn't know
- * (a real answer, cached `medium` too: the page calls `notFound()`).
+ * Computed by the API on read: a cold call is TMDB-heavy, so only ever call it
+ * here (cached `medium`, like the API). Null for a slug the API doesn't know (a
+ * real answer, cached `medium` too: the page calls `notFound()`).
  */
 export async function getLandingFacts(
   type: LandingType,

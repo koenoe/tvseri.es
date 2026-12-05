@@ -22,7 +22,6 @@ export type TreemapCell = Readonly<{
   height: number;
   /** the tile's width at the map's full size, for the backdrop's `sizes` */
   tileWidth: number;
-  /** a big enough tile adds the votes line under the title */
   votesLine: boolean;
 }>;
 

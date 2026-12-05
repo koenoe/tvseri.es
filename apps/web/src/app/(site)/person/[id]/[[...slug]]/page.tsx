@@ -44,9 +44,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * The person page. A cached shell per
- * person: the params resolve inside Suspense, the sections read cached
- * loaders, and only the viewer's watched line is a request-time hole.
+ * A cached shell per person: the params resolve inside Suspense, the sections
+ * read cached loaders, and only the viewer's watched line is a request-time
+ * hole.
  */
 export default function Page({ params }: Props) {
   return (

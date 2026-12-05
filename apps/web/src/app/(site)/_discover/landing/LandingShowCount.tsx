@@ -19,10 +19,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * "41,800 shows": a landing's count as a meta item, from its facts (cached,
- * so it is in the prerendered shell; a dashed outline of its size while
- * the API can't answer). Put it in `<Suspense fallback={<LandingShowCountSkeleton />}>`
- * inside the hero's `MetaRow`.
+ * From its facts (cached, so it is in the prerendered shell; a dashed outline
+ * of its size while the API can't answer). Put it in `<Suspense
+ * fallback={<LandingShowCountSkeleton />}>` inside the hero's `MetaRow`.
  */
 export default async function LandingShowCount({
   className,

@@ -54,7 +54,6 @@ const LABEL_CELL = cn('flex', LATE_FADE);
 type Props = Readonly<{
   id: string;
   items: ReadonlyArray<RankedShow>;
-  /** "Highest rated on TMDB, 1,000+ votes" (with a star) */
   subtitle: string;
   title: string;
 }>;
@@ -66,13 +65,11 @@ const FIRST_PAGE = { direction: 0, page: 0 } as const;
 const PAGES = 'relative max-md:hidden';
 
 /**
- * "The 50 best": a bounded ranked list, 10 a page with the row
- * arrows and "1–10 of 50" on desktop; 5 at a time on a phone with "Show 6
- * to 10 of 50" until the last. Every show is already here: a page slides
- * in the way the arrow points, as the calendar's months do (`PageSlide`),
- * and Show more folds the next five in (`FoldPresence`). Rank, title,
- * year and network; the Watched label at the end once the viewer's marks
- * are in.
+ * "The 50 best": a bounded ranked list, 10 a page with the row arrows and "1–10
+ * of 50" on desktop; 5 at a time on a phone with "Show 6 to 10 of 50" until the
+ * last. Every show is already here: a page slides in the way the arrow points,
+ * as the calendar's months do (`PageSlide`), and Show more folds the next five
+ * in (`FoldPresence`).
  */
 export default function RankedList({ id, items, subtitle, title }: Props) {
   const [{ direction, page }, setView] =

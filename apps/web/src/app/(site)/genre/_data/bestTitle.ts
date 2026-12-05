@@ -4,9 +4,9 @@ const BEST_COUNT = 50;
 const MIN_NAMED = 3;
 
 /**
- * The ranked list's title ("The 50 best crime shows"). The number in
- * the title is the number shown: a small genre ("The 6 best western
- * shows") says how many it has, a tiny one drops the count ("The best ...").
+ * The number in the title is the number shown: a small genre ("The 6 best
+ * western shows") says how many it has, a tiny one drops the count ("The best
+ * ...").
  */
 export function bestTitle(lower: string, shown: number): string {
   if (shown >= BEST_COUNT) {

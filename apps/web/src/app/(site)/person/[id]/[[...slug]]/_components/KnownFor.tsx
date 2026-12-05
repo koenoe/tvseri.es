@@ -15,7 +15,6 @@ import type { KnownForTile } from '@/lib/person/knownFor';
 import { loadKnownFor } from '@/lib/person/loaders';
 import { PERSON_SECTION, PERSON_SNAP_ROW } from './layout';
 
-/** Desktop: five across; phones: a snap row of 128px posters */
 const ROW = cn(PERSON_SNAP_ROW, 'lg:grid-cols-5 lg:gap-5');
 const TILE = `group flex w-32 shrink-0 snap-start flex-col ${CAPTION_STACK_GAP} lg:w-auto lg:min-w-0`;
 const POSTER =
@@ -57,10 +56,7 @@ function TileBody({ tile }: Readonly<{ tile: KnownForTile }>) {
   );
 }
 
-/**
- * Known for: shows link to the
- * show page, films are shown but not clickable.
- */
+/** Shows link to the show page, films are shown but not clickable. */
 export default async function KnownFor({ id }: Readonly<{ id: number }>) {
   const tiles = await loadKnownFor(id);
   if (isUnavailable(tiles)) {
@@ -108,7 +104,6 @@ export default async function KnownFor({ id }: Readonly<{ id: number }>) {
   );
 }
 
-/** The same space while Known for loads */
 export function KnownForSkeleton() {
   return (
     <section

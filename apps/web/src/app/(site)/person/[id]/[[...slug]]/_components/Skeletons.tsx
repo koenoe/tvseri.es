@@ -90,7 +90,7 @@ export function CollaboratorsSkeleton() {
         id="person-collaborators-loading"
         title="Frequent collaborators"
       />
-      {/* below lg a snap row (170px); from lg six faces whose height follows their column (aspect 4/5), with the row's and the tile's gaps, as `Collaborators` draws them */}
+      {/* from lg six faces whose height follows their column (aspect 4/5), as `Collaborators` draws them */}
       <div className={COLLABORATORS_ROW}>
         {[0, 1, 2, 3, 4, 5].map((index) => (
           <div

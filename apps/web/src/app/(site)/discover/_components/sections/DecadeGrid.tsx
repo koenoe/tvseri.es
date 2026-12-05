@@ -59,17 +59,13 @@ const PLACES: Readonly<Record<string, Place>> = {
 
 const NEWEST = '2020s';
 
-/** "now", at the newest decade's end of the ruler */
 const NOW_LABEL = cn(RULER_LABEL, 'right-0');
 
-/** The lead decade (2020s) is the big tile; the others small */
 export const decadeTileSize = (name: string): HubTileSize =>
   name === NEWEST ? 'big' : 'small';
 
-/** A door's height: 150 on a phone; on desktop its grid cell's */
 export const DECADE_TILE_HEIGHT = 'h-37.5 md:h-full';
 
-/** Desktop: the year axis over the grid's three columns */
 function YearAxis() {
   const spans = ['Before 2000', '2000 to 2019', '2020 to now'];
   return (
@@ -93,10 +89,9 @@ function YearAxis() {
 export type DecadeCell = Readonly<{ name: string; tile: ReactNode }>;
 
 /**
- * Decade's shape: the decades on a year axis, oldest on the left, the
- * newest the biggest. A phone's row opens at now and swipes back in time
- * (a reversed row, so no script), its ruler scrolling with the doors; the
- * reading order is oldest first everywhere.
+ * A phone's row opens at now and swipes back in time (a reversed row, so no
+ * script), its ruler scrolling with the doors; the reading order is oldest
+ * first everywhere.
  */
 export default function DecadeGrid({
   cells,

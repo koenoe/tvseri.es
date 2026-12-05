@@ -18,10 +18,9 @@ const SAMPLE_ITEM = 'inline-flex items-center gap-1.5';
 const MARK_ITEM = cn(SAMPLE_ITEM, LATE_FADE);
 
 /**
- * The Career key: only marks on screen, each a real
- * bar. Watched and Not watched only once the viewer's marks are drawn; then
- * "Thicker = more episodes" in the bars' own fill (outlined with marks).
- * A stale display cookie (marks never come) keeps the signed-out key.
+ * Only marks on screen, each a real bar. Watched and Not watched only once the
+ * viewer's marks are drawn. A stale display cookie (marks never come) keeps the
+ * signed-out key.
  */
 function Key({
   className,

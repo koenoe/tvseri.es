@@ -14,17 +14,13 @@ import type {
   TileDress,
 } from './hubTiles';
 
-/**
- * A network's wordmark (TMDB's logo), its width / height, and whether it
- * can be drawn white (false: on a light chip, `NetworkWordmark`)
- */
+/** Whether it can be drawn white (false: on a light chip, `NetworkWordmark`) */
 export type TileWordmark = Readonly<{
   src: string;
   ratio: number;
   silhouette: boolean;
 }>;
 
-/** What a hub tile draws: name, one meta line, its dress, and the page it opens */
 export type HubTileView = Readonly<{
   /** the page it opens; also its key */
   href: string;
@@ -81,10 +77,7 @@ export const wordmarkNetwork = (entry: LinkTileEntry): string | undefined =>
     ? entry.count.slug
     : undefined;
 
-/**
- * Country, Language, Network and Theme: every tile opens its landing; a
- * network's tile draws its wordmark where `wordmarks` (by `href`) has one
- */
+/** A network's tile draws its wordmark where `wordmarks` (by `href`) has one */
 export const buildLinkTiles = (
   entries: ReadonlyArray<LinkTileEntry>,
   counts: ReadonlyMap<string, number>,
@@ -118,12 +111,10 @@ export const buildDecadeTiles = (
     name: entry.name,
   }));
 
-/** A Duration tile's landing */
 const durationPath = (bucket: DurationBucket): string => `/duration/${bucket}`;
 
 type PreviewShow = Art & Readonly<{ id: number }>;
 
-/** A deck fans three posters */
 const DECK = 3;
 
 export type DurationTileInput = Readonly<{
@@ -146,10 +137,9 @@ const bucketOrder = (tile: DurationTileInput) =>
   DURATION_BUCKETS.indexOf(tile.bucket);
 
 /**
- * Duration: the API's tiles in a fixed order, dressed with their own
- * preview shows, without the ones whose list is too short to open; each
- * line is its count where the API's is exact, else its hand-written line
- * (the range is the ruler's)
+ * The API's tiles without the ones whose list is too short to open; each line
+ * is its count where the API's is exact, else its hand-written line (the range
+ * is the ruler's)
  */
 export const buildDurationTiles = (
   tiles: ReadonlyArray<DurationTileInput>,

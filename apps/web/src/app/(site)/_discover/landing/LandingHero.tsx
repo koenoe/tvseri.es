@@ -21,7 +21,6 @@ type HeroProps = Readonly<{
    * Desktop only: phones show the plain ground.
    */
   glow?: string;
-  /** the h1's id */
   labelledBy: string;
   /** the hero's placeholder (`data-placeholder`, else this is the content's `data-slot="landing-hero"`) */
   placeholder?: boolean;
@@ -93,8 +92,7 @@ export function LandingHero({
 
 /**
  * The hero of a landing whose heading needs no `LandingHero` tile or glow
- * (language, decade): 72 under the header on
- * desktop, 16 on a phone, the static crumb, then the heading (`children`).
+ * (language, decade): 72 under the header on desktop, 16 on a phone.
  */
 export function PlainHeroFrame({
   children,
@@ -104,7 +102,6 @@ export function PlainHeroFrame({
   children: ReactNode;
   /** the kind's `LandingCrumb` */
   crumb: ReactNode;
-  /** the h1's id */
   labelledBy: string;
 }>) {
   return (
@@ -119,9 +116,9 @@ export function PlainHeroFrame({
 }
 
 /**
- * "Discover › Genres": a static part of the
- * page, the same for every slug of a kind, so it is in the cached shell.
- * A kind's own index (`/country`) is one step from Discover: "Discover" alone.
+ * A static part of the page, the same for every slug of a kind, so it is in the
+ * cached shell. A kind's own index (`/country`) is one step from Discover:
+ * "Discover" alone.
  */
 export function LandingCrumb({
   href,
@@ -165,7 +162,6 @@ export const TITLE_SPACE = 'max-md:mt-2 max-md:mb-1';
 
 const TITLE_CLASS = cn('font-display text-display text-white', TITLE_SPACE);
 
-/** The kind's name, the biggest thing on the page (display, Jakarta 800) */
 export function LandingTitle({
   children,
   id,
@@ -186,7 +182,6 @@ export function LandingTitle({
   );
 }
 
-/** The one plain line under the meta line: body on desktop, body-sm on a phone */
 export function LandingLine({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <p className="mt-3 max-w-[600px] text-body-sm text-white/80 md:text-body">
@@ -201,10 +196,6 @@ export type LandingFact = Readonly<{ value: string; caption: string }>;
 export const FACTS_GRID =
   'mt-6 grid w-full grid-cols-2 gap-x-6 gap-y-4 md:mt-10 md:flex md:w-auto md:gap-12';
 
-/**
- * The hero's big numbers: numeral over a caption, in a
- * row 48 apart on desktop, 2 × 2 on a phone.
- */
 export function LandingFacts({
   facts,
 }: Readonly<{ facts: ReadonlyArray<LandingFact> }>) {
@@ -231,8 +222,7 @@ export type LandingChip = Readonly<{ href: string; label: string }>;
 export const CHIPS_LINE = 'mt-9';
 
 /**
- * Chips that link to other landings (sub-genres, "Often tagged with"):
- * the show page's keyword chips, wrapping onto rows at every width. With a
+ * The show page's keyword chips, wrapping onto rows at every width. With a
  * `heading` (an overline, desktop only) as on a theme landing.
  */
 export function LandingChips({

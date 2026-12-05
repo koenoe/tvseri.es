@@ -29,7 +29,6 @@ import { onDay } from '../../../_home/data/premiereDays';
 export type Asked<T> = Readonly<{
   /** what the API drew; undefined when it had nothing or failed */
   value?: T;
-  /** what the preview says about it */
   note: string;
 }>;
 

@@ -59,7 +59,10 @@ function NetworkRowsSkeleton({ name }: Readonly<{ name?: string }>) {
   );
 }
 
-/** The whole body before the slug is known (the shell of a network nobody has visited): the rows and the end card */
+/**
+ * The whole body before the slug is known (the shell of a network nobody has
+ * visited)
+ */
 export function NetworkSectionsSkeleton() {
   return (
     <div className="md:pt-14">
@@ -71,7 +74,6 @@ export function NetworkSectionsSkeleton() {
   );
 }
 
-/** The rows when the facts are `Unavailable`: the failed row each */
 function NetworkRowsUnavailable({ name }: Readonly<{ name: string }>) {
   const title = titles(name);
   return (
@@ -92,9 +94,8 @@ function NetworkRowsUnavailable({ name }: Readonly<{ name: string }>) {
 }
 
 /**
- * "The best of {network}" with the switch the data picks, "Still running"
- * (minus the row above), "{network} originals" with how many first aired
- * there. A row with fewer than three shows is left out; each streams and fails on its own.
+ * A row with fewer than three shows is left out; each streams and fails on its
+ * own.
  */
 async function NetworkRows({ network }: Readonly<{ network: NetworkEntry }>) {
   const facts = await getLandingFacts('network', network.slug);

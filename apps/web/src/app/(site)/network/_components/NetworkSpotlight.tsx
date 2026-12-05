@@ -12,10 +12,9 @@ import { Spotlight, SpotlightSkeleton } from '../../_discover/landing';
 import { getNetworkSpotlight } from '../_data/spotlight';
 
 /**
- * The network's recommendation tile: its most popular returning
- * show, "Returning Tue Nov 17", year · seasons · genre, a short overview and
- * the Watchlist + Seen it control, in the viewer's state (its own read,
- * streamed). Nothing when the network has no shows.
+ * Its most popular returning show, the Watchlist + Seen it control in the
+ * viewer's state (its own read, streamed). Nothing when the network has no
+ * shows.
  */
 export default async function NetworkSpotlight({
   networkId,

@@ -35,12 +35,6 @@ const OVER = {
 /** Desktop stops short of the Today label; phones keep 10px clear */
 const LIMIT = { desktop: TRACK.desktop - 24, phone: TRACK.phone - 10 };
 
-/**
- * One series' bar and the viewer's count ("Watched"). Signed out
- * (or until the marks arrive) one soft fill; signed in, the watched stretch
- * solid white and the rest an outlined track, with "62 of 62 watched" (✓)
- * or "10 of 20 watched" (eye) beside the bar.
- */
 export default function CareerMarks({
   bar,
   personId,

@@ -21,9 +21,8 @@ const BEST = bestRated(50);
 const RUNNING = { with_status: '0' } as const;
 
 /**
- * One loader per row of the page, top to bottom, so no row
- * repeats a show above it (`planRow`): the tile's show, the best of (one list
- * per switch tab), still running, the originals.
+ * One loader per row of the page, top to bottom, so no row repeats a show above
+ * it (`planRow`)
  */
 export function networkRowLoaders(
   networkId: number,

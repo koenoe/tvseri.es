@@ -27,9 +27,8 @@ export const bestRated = (votes: number) =>
   ({ sort_by: 'vote_average.desc', 'vote_count.gte': String(votes) }) as const;
 
 /**
- * A landing's poster row from one discover list (`discoverQueryString`).
- * `first`: the row is only the list's first N (Trending's five, a
- * language's Start here). `life` as `getDiscoverShows`.
+ * `first`: the row is only the list's first N (Trending's five, a language's
+ * Start here). `life` as `getDiscoverShows`.
  */
 export async function discoverRowSource(
   query: string,
@@ -46,9 +45,8 @@ export async function discoverRowSource(
 }
 
 /**
- * A landing's switch row: one discover list per tab, in the tabs' order.
- * `Unavailable` when any tab's read failed (a switch never shows a tab that
- * is only empty because the API was down).
+ * `Unavailable` when any tab's read failed (a switch never shows a tab that is
+ * only empty because the API was down).
  */
 export async function discoverTabsSource(
   switchId: string,

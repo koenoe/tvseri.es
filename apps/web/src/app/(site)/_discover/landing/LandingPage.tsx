@@ -25,10 +25,9 @@ export default function LandingPage({ children, ground }: Props) {
 }
 
 /**
- * A landing before its slug is known (the shell every slug shares): the
- * page's frame with no colour of its own, so the first frame of a hard
- * load never paints a ground that the landing's own then replaces (the
- * show page's skeleton does the same). Children are the skeletons.
+ * The page's frame with no colour of its own, so the first frame of a hard load
+ * never paints a ground that the landing's own then replaces (the show page's
+ * skeleton does the same).
  */
 export function LandingShell({ children }: Readonly<{ children: ReactNode }>) {
   return (

@@ -31,7 +31,6 @@ type Props = Readonly<{
   id: string;
   /** the title on a phone, where it reads differently ("New from the UK") */
   phoneTitle?: string;
-  /** the row's plan from `planRow` (`neverRepeat`) */
   plan: PlannedRow<RowShow>;
   subtitle?: string;
   subtitleGlyph?: Glyph;
@@ -42,14 +41,10 @@ type Props = Readonly<{
 }>;
 
 /**
- * A landing's poster row: the shared
- * `Row` and `PosterTile`, the Watched label (`WatchedOverlay`) and the
- * "You’ve seen" line from the viewer's marks, and, for a tabs row, the
- * switch beside the title. Every tab's shows come from the server, so
- * switching swaps the posters in the same frame, and they rise in
- * (`useTabArrival`) as Discover's tiles do; a row below a switch drops
- * the pressed tab's shows. It re-renders only for the switches it reads:
- * a mark re-renders only the labels and line it changes.
+ * Every tab's shows come from the server, so switching swaps the posters in the
+ * same frame, and they rise in (`useTabArrival`) as Discover's tiles do; a row
+ * below a switch drops the pressed tab's shows. It re-renders only for the
+ * switches it reads: a mark re-renders only the labels and line it changes.
  */
 export default function LandingShowRow({
   eager = false,

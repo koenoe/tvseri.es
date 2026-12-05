@@ -71,13 +71,10 @@ const GENRE_NOTE = (
 );
 
 /**
- * The Discover hub: one page, each way in laid out like what it offers
- * (a ruler of lengths, a timeline, a pair, a strip of networks, genres
- * sized by what is in them), the same page for every visitor, cached whole.
- * Every tile opens its own page. The viewer's parts load on the client: the
- * region line (`/api/region`) and the Watched labels. Each section streams
- * on its own and fails on its own; the names and lines above them are in
- * the shell.
+ * The same page for every visitor, cached whole. The viewer's parts load on the
+ * client: the region line (`/api/region`) and the Watched labels. Each section
+ * streams on its own and fails on its own; the names and lines above them are
+ * in the shell.
  */
 export default function DiscoverPage() {
   const goDeeper = (

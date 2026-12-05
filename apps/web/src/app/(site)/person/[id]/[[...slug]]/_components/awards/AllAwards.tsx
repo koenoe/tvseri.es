@@ -19,10 +19,10 @@ const AwardsSheet = dynamic(loadSheet);
 type AwardList = ReadonlyArray<PersonAward> | 'failed';
 
 /**
- * "All 87 nominations ›": opens every award in a side sheet. A list that
- * fails to load opens the sheet with the failure inside it (a rejection
- * must not reach the section's error boundary, which would replace the
- * loaded Awards card); only a sheet whose code can't load says so in a toast.
+ * A list that fails to load opens the sheet with the failure inside it (a
+ * rejection must not reach the section's error boundary, which would replace
+ * the loaded Awards card); only a sheet whose code can't load says so in a
+ * toast.
  */
 export default function AllAwards({
   children,

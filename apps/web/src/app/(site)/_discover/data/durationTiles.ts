@@ -1,10 +1,6 @@
 import type { DurationBucket } from '@tvseri.es/schemas';
 
-/**
- * Discover's five lengths, as the hub's Duration doors and their landings
- * (`/duration/{length}`) name and describe them; the counts and art come
- * from the API.
- */
+/** The counts and art come from the API. */
 export type DurationTileEntry = Readonly<{
   name: string;
   dress: 'backdrop' | 'deck';
@@ -19,7 +15,6 @@ export type DurationTileEntry = Readonly<{
   range: string;
   /** the count line's icon: One weekend keeps its clock */
   glyph?: 'clock';
-  /** its landing's one plain line */
   about: string;
   position?: string;
 }>;

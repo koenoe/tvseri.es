@@ -4,10 +4,7 @@ import AddToChrome from '@/components/extension/AddToChrome';
 import { Ghost, PULSE } from '@/components/ui/ghost/ghosts';
 import cn from '@/lib/cn';
 
-/**
- * The call-to-action's shared pieces. Server-safe, so the streamed slot's
- * fallback draws the same boxes.
- */
+/** Server-safe, so the streamed slot's fallback draws the same boxes. */
 
 export const CTA_ROW = 'flex flex-wrap items-center gap-3';
 
@@ -34,7 +31,7 @@ export function EdgeNote({ hidden = false }: Readonly<{ hidden?: boolean }>) {
   );
 }
 
-/** How it works (130 wide) and the status line (170) as they wait */
+/** How it works and the status line as they wait */
 const BUTTON_GHOST = cn('h-10 w-32.5 rounded-full', PULSE);
 const LINE_GHOST = cn('h-3 w-42.5 rounded-6', PULSE);
 

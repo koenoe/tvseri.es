@@ -8,10 +8,7 @@ import NetworkHeroSkeleton from './NetworkHeroSkeleton';
 import NetworkSections, { NetworkSectionsSkeleton } from './NetworkSections';
 import NetworkWash from './NetworkWash';
 
-/**
- * The page before the slug is known (the cached shell of every network):
- * no colour of its own (`LandingShell`), the real crumb, and every section's place.
- */
+/** The page before the slug is known (the cached shell of every network) */
 export function NetworkLandingShell() {
   return (
     <LandingShell>
@@ -21,10 +18,6 @@ export function NetworkLandingShell() {
   );
 }
 
-/**
- * `/network/{slug}`: the network's ground and wash
- * (static per slug), then the hero and the rows, each streamed on its own.
- */
 export default async function NetworkLanding({
   params,
 }: Readonly<{ params: Promise<{ slug: string }> }>) {

@@ -20,14 +20,12 @@ import {
   type PlaceholderLook,
 } from '../landing';
 
-/** The landings' ground */
 const GROUND = '#121718';
 
 type Props = Readonly<{
   /** the list, or its place while it loads (`LandingIndexChips` in a Suspense) */
   children: ReactNode;
   end: Readonly<{ title: string; line: string }>;
-  /** the meta line's item: "60 countries" */
   meta: ReactNode;
   metaGlyph: Glyph;
   title: string;
@@ -36,9 +34,8 @@ type Props = Readonly<{
 const TITLE_ID = 'landing-index-title';
 
 /**
- * `/country`, `/language`, `/network` (the hub's calm tiles link here): the landing template's look, minimal. The crumb back to
- * Discover, the title, one meta line with the count, a chip per landing,
- * the end card.
+ * `/country`, `/language`, `/network` (the hub's calm tiles link here): the
+ * landing template's look, minimal.
  */
 export default function LandingIndex({
   children,

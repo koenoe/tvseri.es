@@ -30,12 +30,6 @@ async function Occupation({
   return label ? <Fact icon={briefcaseGlyph}>{label}</Fact> : null;
 }
 
-/**
- * Who he is: sticky
- * 300px sidebar on desktop; on phones the header of the page, a 112px
- * portrait beside the name and facts. Order: portrait, name, (years), facts,
- * links, bio, family and awards, the viewer's watched line.
- */
 export default function Sidebar({ person }: Readonly<{ person: Person }>) {
   const life = lifeFacts(person);
   const department = departmentLabel(person.knownForDepartment);

@@ -17,11 +17,9 @@ const HALF_LABELS: Readonly<Record<Half, string>> = {
   language: 'Language',
 };
 
-/** Desktop: the half's lead tile 230 tall across its three columns, then three at 160 */
 export const WHERE_LEAD = 'col-span-3 h-57.5';
 export const WHERE_REST = 'h-40';
 
-/** One half's tiles as its pieces: the lead, the three after it, and its "All" page */
 export type WhereHalf = Readonly<{
   /** the four tiles, as each breakpoint draws them */
   tiles: ReadonlyArray<ReactNode>;
@@ -44,7 +42,7 @@ function HalfHead({
   );
 }
 
-/** A phone row: the tile's art as a thumbnail, its name and count */
+/** A phone row */
 export function WhereRow({ tile }: Readonly<{ tile: HubTileView }>) {
   const image = tile.look.kind === 'backdrop' ? tile.look.image : null;
   const position =
@@ -81,7 +79,6 @@ export function WhereRow({ tile }: Readonly<{ tile: HubTileView }>) {
   );
 }
 
-/** A phone row while it loads */
 function WhereRowGhost() {
   return (
     <span className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)] items-center gap-2.5 border-t border-white/7 py-2">
@@ -95,9 +92,8 @@ function WhereRowGhost() {
 }
 
 /**
- * Country and language as a pair. Desktop: two halves, each its lead tile
- * over three and its "All" pill; a phone: two short lists side by side
- * (Letterboxd's "Browse by" rows), the "All" page the last row.
+ * A phone: two short lists side by side (Letterboxd's "Browse by" rows), the
+ * "All" page the last row.
  */
 export default function WherePair({
   halves,
@@ -181,7 +177,6 @@ const ghostHalf = (entries: ReadonlyArray<LinkTileEntry>): WhereHalf => {
   };
 };
 
-/** The pair while its counts load: the names, "All" links and every tile's place */
 export function WhereSkeleton({
   country,
   language,

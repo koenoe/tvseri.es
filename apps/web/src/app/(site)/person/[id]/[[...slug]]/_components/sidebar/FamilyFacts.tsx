@@ -34,7 +34,6 @@ async function nextLine(id: number, died: boolean) {
   return `Next: ${next.name}, ${when}`;
 }
 
-/** A spouse or child with their own person page */
 function FamilyLink({ href, name }: Readonly<{ href: string; name: string }>) {
   return (
     <Link className="text-white hover:text-[#d4d4d4]" href={href}>
@@ -85,8 +84,8 @@ export function FamilyFactsSkeleton() {
 }
 
 /**
- * The sidebar's family, awards and Next lines (Wikidata). Each line is left out when there is nothing to say; with none the
- * block is absent.
+ * Each line is left out when there is nothing to say; with none the block is
+ * absent.
  */
 export default async function FamilyFacts({
   died,

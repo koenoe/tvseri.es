@@ -29,9 +29,8 @@ const BEST_VOTES = 50;
 const NEW_YEARS = 3;
 
 /**
- * "New from {country}": its shows first aired in the last 3 years, most
- * popular first. The window starts on the first of the month, so the query
- * (and its cache key) changes once a month, not every day. Cached `medium`.
+ * The window starts on the first of the month, so the query (and its cache key)
+ * changes once a month, not every day. Cached `medium`.
  */
 async function getNewFrom(code: string): Promise<DiscoverShows | Unavailable> {
   'use cache';
@@ -55,9 +54,8 @@ async function getNewFrom(code: string): Promise<DiscoverShows | Unavailable> {
 }
 
 /**
- * One loader per row of `/country/{code}`, top to bottom, so no
- * row repeats a show above it (`planRow`): Where to start's three picks,
- * Made for (one list per broadcaster) or Best from, then New from.
+ * One loader per row of `/country/{code}`, top to bottom, so no row repeats a
+ * show above it (`planRow`).
  */
 export function countryRowLoaders(
   code: string,

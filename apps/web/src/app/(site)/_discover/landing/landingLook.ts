@@ -24,7 +24,7 @@ export type LandingLook = Readonly<{
   glow?: string;
 }>;
 
-/** The hero's glow in one colour (`r g b`): from the top left, fading out on every side */
+/** The hero's glow in one colour (`r g b`) */
 const glowOf = (rgb: string) =>
   `radial-gradient(ellipse 70% 90% at 15% 0%, rgb(${rgb} / 0.16), rgb(${rgb} / 0) 60%)`;
 

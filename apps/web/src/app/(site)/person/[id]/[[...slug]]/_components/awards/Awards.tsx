@@ -16,9 +16,8 @@ const SECTION = cn(PERSON_SECTION, 'scroll-mt-20');
 const ALL_LINK = cn(SECTION_LINK, 'cursor-pointer');
 
 /**
- * Awards (from Wikidata): a big number per award family, four across on desktop,
- * a 2×2 grid on phones; one family alone takes the whole lane. "All 87
- * nominations" opens the full list. Absent when Wikidata has none.
+ * Awards (from Wikidata): one family alone takes the whole lane. Absent when
+ * Wikidata has none.
  */
 export default async function Awards({
   id,

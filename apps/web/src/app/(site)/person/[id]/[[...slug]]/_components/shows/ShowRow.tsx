@@ -20,12 +20,9 @@ const ROW = cn(
 );
 
 /**
- * One show: the title and its
- * years, then one meta line: the role (the crew work in Behind the camera
- * or for crew-only credits), the episodes or, for announced work, when it
- * comes (pink), and signed in the viewer's mark. No hooks of its own, so the
- * server draws the list and the client draws the folded self credits alike.
- * The filter flags are data attributes (`shows.module.css`).
+ * No hooks of its own, so the server draws the list and the client draws the
+ * folded self credits alike. The filter flags are data attributes
+ * (`shows.module.css`).
  */
 export default function ShowRow({
   personId,

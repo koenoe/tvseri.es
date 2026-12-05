@@ -3,7 +3,6 @@ import { getNetworkHubTiles } from '../../_data/loaders';
 import HubTile from '../tile/HubTile';
 import NetworkGrid, { NETWORK_TILE_HEIGHT, NetworkLogo } from './NetworkGrid';
 
-/** The network tiles (counts and wordmarks from the API, `getNetworkHubTiles`) */
 export default async function NetworkTiles() {
   const tiles = await getNetworkHubTiles();
   const desktop = tiles.map((tile) => (

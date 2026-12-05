@@ -71,7 +71,6 @@ export const BACKDROPS = [
 
 type Show = (typeof SHOWS)[number];
 
-/** A poster with the Watched label, as a signed-in visitor sees it. */
 export function ShowPoster({ show }: Readonly<{ show: Show }>) {
   const overlay = show.watched ? <WatchedLabel /> : null;
   return (
@@ -96,7 +95,6 @@ async function FailingRow(): Promise<ReactNode> {
 
 const LIVE_TITLE = 'Live: GuardedSection (press Try again)';
 
-/** The real boundary around a streamed row that fails. */
 function LiveRowError() {
   const skeleton = <RowSkeleton id="sg-live" title={LIVE_TITLE} />;
   return (

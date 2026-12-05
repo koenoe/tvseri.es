@@ -158,7 +158,6 @@ function ColorControls() {
   );
 }
 
-/** Dev only: the header modes and the page colour system, to check in Chrome. */
 export default function ChromeSection() {
   return (
     <Section

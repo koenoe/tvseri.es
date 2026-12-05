@@ -41,7 +41,6 @@ const FAILED_BAR = cn('block rounded-8', GHOST_LOOK.failed);
 
 export const networkCrumb = <LandingCrumb href="/network" label="Networks" />;
 
-/** The logo's place while it loads (48 / 72 tall) */
 const LOGO_BAR = `${BAR} h-12 w-40 md:h-18 md:w-56`;
 const logoGhost = <span aria-hidden className={LOGO_BAR} />;
 
@@ -49,7 +48,6 @@ const logoGhost = <span aria-hidden className={LOGO_BAR} />;
 const META_BAR = `${BAR} mt-3 h-5 w-54 md:mt-4 md:w-76`;
 const metaGhost = <span aria-hidden className={META_BAR} />;
 
-/** TMDB's logo (white unless it has a colour), or the name without one */
 async function NetworkMark({
   keep,
   network,
@@ -70,7 +68,6 @@ async function NetworkMark({
   );
 }
 
-/** One meta item whose read failed: a dashed bar of its size */
 const failedItem = (size: string) => {
   const barClass = cn(FAILED_BAR, 'h-5 shrink-0', size);
   return <span aria-hidden className={barClass} />;
@@ -112,11 +109,9 @@ async function NetworkMeta({ network }: Readonly<{ network: NetworkEntry }>) {
 }
 
 /**
- * The network hero: the logo as the title, the meta line
- * and the network's one line, left; the recommendation tile right (under it
- * on a phone). The crumb, the name and the line need no API; the logo, the
- * meta line and the tile come from cached loaders, each in its own
- * Suspense. All of it prerenders per slug.
+ * The crumb, the name and the line need no API; the logo, the meta line and the
+ * tile come from cached loaders, each in its own Suspense. All of it prerenders
+ * per slug.
  */
 export default function NetworkHero({
   look,

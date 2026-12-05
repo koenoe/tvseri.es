@@ -2,8 +2,6 @@ import Image from 'next/image';
 
 import cn from '@/lib/cn';
 
-// The fan: the two back posters at 86%, turned 9°
-// and pushed out 46% (12° and 56% on hover); the front one straight.
 const BACK = [
   '-translate-x-[46%] -rotate-9 scale-86 opacity-75 group-hover/tile:-translate-x-[56%] group-hover/tile:-rotate-12',
   'translate-x-[46%] rotate-9 scale-86 opacity-75 group-hover/tile:translate-x-[56%] group-hover/tile:rotate-12',
@@ -26,7 +24,6 @@ const SIZES = { fromLg: '88px', regular: '88px', short: '72px' } as const;
 
 export type DeckSize = keyof typeof DECK;
 
-/** Three posters fanned at the top of a hub tile (decorative) */
 export default function TileDeck({
   loading,
   posters,

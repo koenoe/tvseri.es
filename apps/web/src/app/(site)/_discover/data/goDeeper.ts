@@ -36,16 +36,13 @@ export type GoDeeperView = Readonly<{
   cards: ReadonlyArray<GoDeeperCardView>;
 }>;
 
-/** `YYYY-MM-DD` in UTC */
 const today = () => new Date().toISOString().slice(0, 10);
 
 /**
- * Today's network Essentials row and Go deeper cards
- * (`GET /discover/go-deeper?date=`), cached `short` like the API. The UTC day
- * is read inside the cached scope (never at the top of a page): it is the day
- * the entry was generated, so the prerendered hub can lag a day behind the
- * rotation; a day-old value is still one
- * the API accepts, and `date` says which day it is.
+ * The UTC day is read inside the cached scope (never at the top of a page): it
+ * is the day the entry was generated, so the prerendered hub can lag a day
+ * behind the rotation; a day-old value is still one the API accepts, and `date`
+ * says which day it is.
  */
 export async function getGoDeeper(): Promise<GoDeeperView | Unavailable> {
   'use cache';

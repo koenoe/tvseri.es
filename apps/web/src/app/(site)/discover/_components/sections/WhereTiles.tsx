@@ -31,7 +31,6 @@ const halfOf = (
   };
 };
 
-/** Country and language: where a series was made, and its language */
 export default async function WhereTiles() {
   const { country, language } = await getWhereHubTiles();
   const halves = {

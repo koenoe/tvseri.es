@@ -25,9 +25,8 @@ export const metadata: Metadata = {
 const ISSUES_URL = 'https://github.com/koenoe/tvseri.es/issues';
 
 /**
- * The privacy page: a static text page in the settings pages' type, plain
- * on the page (no cards), written from what the code does. No data, no viewer:
- * the whole page is the static shell.
+ * The privacy page, written from what the code does. No data, no viewer: the
+ * whole page is the static shell.
  */
 export default function PrivacyPage() {
   return (

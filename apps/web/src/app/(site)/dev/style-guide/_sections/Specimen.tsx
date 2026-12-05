@@ -27,7 +27,6 @@ export function Specimen({
   );
 }
 
-/** One state or size under a specimen, with its name beneath. */
 export function State({
   children,
   name,

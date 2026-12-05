@@ -14,10 +14,9 @@ import {
 } from '@/lib/cache/unavailable';
 
 /**
- * Every show of each landing (`GET /discover/landing/:type/counts?slugs=`,
- * the same number as the facts' `count`), cached `medium` like the API.
- * Pass the slugs sorted and comma-joined (`landingCountsKey`): one cache
- * entry and one API CDN key per list. Unknown slugs are left out.
+ * The same number as the facts' `count`. Pass the slugs sorted and comma-joined
+ * (`landingCountsKey`): one cache entry and one API CDN key per list. Unknown
+ * slugs are left out.
  */
 export async function getLandingCounts(
   type: LandingType,
@@ -47,6 +46,5 @@ export async function getLandingCounts(
   return response.counts;
 }
 
-/** The canonical `slugs` value: deduped, sorted, comma-joined */
 export const landingCountsKey = (slugs: ReadonlyArray<string>): string =>
   [...new Set(slugs)].sort().join(',');

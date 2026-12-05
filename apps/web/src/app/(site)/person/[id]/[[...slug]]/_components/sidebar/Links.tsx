@@ -58,10 +58,7 @@ export function LinksFallback({
   );
 }
 
-/**
- * The Socials row: an IMDb pill, then a 32px circle
- * per social account. Wikidata is a source, not a social: not drawn.
- */
+/** Wikidata is a source, not a social: not drawn. */
 export default async function Links({
   id,
   imdbId,

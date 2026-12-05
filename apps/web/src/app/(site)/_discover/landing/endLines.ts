@@ -1,9 +1,8 @@
 import type { LandingType } from '@tvseri.es/constants';
 
 /**
- * The end card's line per landing type: one plain sentence that
- * invites the next step. The card's button already says "Back to Discover",
- * so the line does not repeat it.
+ * The card's button already says "Back to Discover", so the line does not
+ * repeat it.
  */
 export const END_LINE: Readonly<Record<LandingType | 'duration', string>> = {
   country: 'Try another country next.',

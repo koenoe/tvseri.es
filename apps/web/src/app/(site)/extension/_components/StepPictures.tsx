@@ -83,7 +83,6 @@ function ChromeWindow({
   );
 }
 
-/** The extension's tile as Chrome lists it: the cyan dot on the ground */
 function ExtensionTile() {
   return (
     <span className="flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-[#1c2223]">

@@ -19,7 +19,6 @@ import showPath from '@/lib/routing/showPath';
 import type { StartPick } from '../data/whereToStart';
 import SeenNote from './SeenNote';
 
-/** The kicker per pick */
 const KICKER: Readonly<Record<StartPick['kind'], string>> = {
   favourite: 'Everyone’s favourite',
   'long-haul': 'The long haul',
@@ -54,11 +53,8 @@ type Props = Readonly<{
 }>;
 
 /**
- * "Where to start" (genre, theme, country): up to three cards, each
- * a kicker, the poster, the title, a meta line and the reason. Three columns
- * on desktop, stacked on a phone. Nothing under `MIN_POSTERS` picks: the
- * section steps aside, and the rows below keep those shows
- * (`neverRepeat` leaves out the same block).
+ * Nothing under `MIN_POSTERS` picks: the section steps aside, and the rows
+ * below keep those shows (`neverRepeat` leaves out the same block).
  */
 export default function WhereToStart({
   id,

@@ -14,7 +14,6 @@ export type Script = 'english' | 'native' | 'romanized';
 export type TitleCard = Readonly<{
   id: number;
   slug: string;
-  /** the title in each script */
   titles: Readonly<Record<Script, string>>;
   year: number | null;
   kind: 'Animation' | 'Live action';

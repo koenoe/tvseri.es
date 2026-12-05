@@ -6,10 +6,8 @@ type WashStyle = CSSProperties &
   Readonly<{ '--wash-desktop': string; '--wash-phone': string }>;
 
 /**
- * The network's colour (one wash): one radial wash on the page
- * itself, from the very top under the header, ending fully transparent, so
- * it has no box and no edge. A static layer behind everything (no per-frame
- * work); the phone's is smaller.
+ * One radial wash ending fully transparent, so it has no box and no edge. A
+ * static layer behind everything (no per-frame work); the phone's is smaller.
  */
 export default function NetworkWash({
   wash,

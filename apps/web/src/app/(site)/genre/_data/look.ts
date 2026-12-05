@@ -32,10 +32,9 @@ export function genreCandidates(
 }
 
 /**
- * A genre landing's ground and glow, from its candidates (`genreCandidates`).
  * No cache scope of its own: it derives from cached reads, whose lives
- * (`unavailable` after an outage) set the page's; an outer scope would cap
- * them at Next's 15-minute default, or pin a fallback with its own profile.
+ * (`unavailable` after an outage) set the page's; an outer scope would cap them
+ * at Next's 15-minute default, or pin a fallback with its own profile.
  */
 export async function genreLook(slug: string): Promise<LandingLook> {
   const best = await getDiscoverShows(bestInGenreQuery(slug));

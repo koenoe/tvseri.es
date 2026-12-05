@@ -5,7 +5,6 @@ import { formatSeasons } from '../../../_discover/landing/format';
 import { decadeKicker, decadeReason } from './reason';
 import { layoutTreemap, type TreemapCell, voteBars } from './treemap';
 
-/** The decade's eleven most-rated shows */
 export const LANDSCAPE_SIZE = 11;
 
 /** One show of the landscape: its tile, its phone row and its card */
@@ -29,8 +28,7 @@ export type LandscapeShow = Readonly<{
 
 /**
  * The landscape's view model, trimmed to what the client island draws: the
- * treemap layout (on the server, so the client does no layout work), the
- * phone's bars, and each card's kicker, meta and reason.
+ * treemap layout (on the server, so the client does no layout work).
  */
 export function buildLandscape(
   shows: ReadonlyArray<TileShow>,

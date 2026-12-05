@@ -41,9 +41,8 @@ export const summaryIds = (ids: ReadonlyArray<number>): string =>
   [...new Set(ids)].sort((a, b) => a - b).join(',');
 
 /**
- * Networks, seasons and lengths for a list of shows (`GET /series/summaries`,
- * cached `medium` like the API), keyed by id. A show TMDB doesn't know is
- * left out. Takes `summaryIds(ids)` so the key is one primitive.
+ * Keyed by id. A show TMDB doesn't know is left out. Takes `summaryIds(ids)` so
+ * the key is one primitive.
  */
 export async function getShowSummaries(
   ids: string,

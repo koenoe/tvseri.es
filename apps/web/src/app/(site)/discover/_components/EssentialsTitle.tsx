@@ -17,11 +17,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * The Essentials row's title: the network's logo (its landing's link), then
- * "Essentials". The logo is centred on the line, which in Inter is the
- * capitals' middle: on the baseline its 20px stood 3px above words 13px
- * tall. The logo's box takes the file's own ratio before it loads, so
- * "Essentials" never moves.
+ * The logo is centred on the line, which in Inter is the capitals' middle: on
+ * the baseline its 20px stood 3px above words 13px tall. The logo's box takes
+ * the file's own ratio before it loads, so "Essentials" never moves.
  */
 export default function EssentialsTitle({
   href,

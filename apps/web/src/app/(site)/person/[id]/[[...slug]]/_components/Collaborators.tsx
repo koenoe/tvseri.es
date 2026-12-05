@@ -18,7 +18,6 @@ import {
 } from './layout';
 import { CollaboratorsSkeleton } from './Skeletons';
 
-/** Six across from lg, a snap row of 96px faces below */
 const ROW = cn(PERSON_SNAP_ROW, COLLABORATOR_GRID);
 
 const TILE = cn('group snap-start', COLLABORATOR_TILE);
@@ -28,10 +27,6 @@ const FACE = `image-rim relative block h-[120px] w-24 overflow-hidden rounded-10
 
 const ROLE = `truncate text-white/60 ${COLLABORATOR_ROLE_LINE}`;
 
-/**
- * Frequent collaborators (snap row):
- * six faces with name and role, each linking to their person page.
- */
 export default async function Collaborators({ id }: Readonly<{ id: number }>) {
   const people = await loadCollaborators(id);
   if (isUnavailable(people)) {

@@ -15,10 +15,8 @@ import { useWatchedCount } from '@/lib/marking/useWatched';
 const LINE = cn('flex min-w-0 items-baseline gap-1.5', LATE_FADE);
 
 /**
- * The signed-in line after a row's title: an eye and
- * "You’ve seen N of M" for the shows the row draws. Nothing while the marks
- * load, for a visitor, or when none is watched. Desktop only, like the
- * subtitle (pass it as `Row`'s `note`).
+ * Nothing while the marks load, for a visitor, or when none is watched. Desktop
+ * only, like the subtitle (pass it as `Row`'s `note`).
  */
 export default function SeenNote({
   ids,

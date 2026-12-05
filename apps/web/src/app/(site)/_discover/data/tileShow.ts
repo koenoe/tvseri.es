@@ -1,9 +1,8 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 
 /**
- * A show as the discover pages draw it (poster tiles, rows, lists). Trimmed
- * inside the cached loaders, so the RSC payload and the cache entries carry
- * only these fields.
+ * Trimmed inside the cached loaders, so the RSC payload and the cache entries
+ * carry only these fields.
  */
 export type TileShow = Readonly<{
   id: number;

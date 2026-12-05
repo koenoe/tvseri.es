@@ -5,10 +5,8 @@ import type { ScriptTab } from '../_data/language';
 import { SCRIPT_SWITCH, WALL_ID } from './wallIds';
 
 /**
- * The script switch (the shared row switch): 日本語 /
- * Rōmaji / English. A press changes every title on the wall in the same
- * frame (all scripts are on the page). On a phone it scrolls with the page
- * on its own swipe line.
+ * A press changes every title on the wall in the same frame (all scripts are on
+ * the page). On a phone it scrolls with the page on its own swipe line.
  */
 export default function ScriptSwitch({
   tabs,

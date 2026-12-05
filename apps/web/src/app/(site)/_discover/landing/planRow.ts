@@ -26,13 +26,12 @@ const loadAbove = (load: RowLoader) =>
   );
 
 /**
- * The plan for the row at `index` against every row above it (`neverRepeat`).
  * Each row streams on its own: it loads the rows above too (the same cached
- * calls, deduped), so it needs no other row to render first. A row above
- * that failed counts as empty (it shows its error or placeholder, not
- * shows); this row's own failure throws to its `RowErrorBoundary`, and its
- * own `Unavailable` is passed on (the row draws its placeholder). A row or
- * block under `MIN_POSTERS` plans no shows: it steps aside.
+ * calls, deduped), so it needs no other row to render first. A row above that
+ * failed counts as empty (it shows its error or placeholder, not shows); this
+ * row's own failure throws to its `RowErrorBoundary`, and its own `Unavailable`
+ * is passed on (the row draws its placeholder). A row or block under
+ * `MIN_POSTERS` plans no shows: it steps aside.
  */
 export async function planRow(
   loaders: ReadonlyArray<RowLoader>,

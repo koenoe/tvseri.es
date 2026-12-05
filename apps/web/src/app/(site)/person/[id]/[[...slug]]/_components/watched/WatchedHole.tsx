@@ -9,9 +9,8 @@ import Fact, { FACTS } from '../sidebar/Fact';
 import SeedWatched from './SeedWatched';
 
 /**
- * The line's frame:
- * a 2px rule, 28px (16 on phones) above one 24px line. The placeholder and
- * the line share it, so the line lands in the space already there.
+ * The placeholder and the line share it, so the line lands in the space already
+ * there.
  */
 const FRAME = 'border-t-2 border-white/8 pt-4 lg:pt-7';
 const PLACEHOLDER_FRAME = `${FRAME} box-content h-6`;
@@ -24,9 +23,8 @@ export function WatchedPlaceholder() {
 }
 
 /**
- * The viewer's watched line (private): "Watched 74 episodes, 3 of 67
- * shows", and the marks for Career and Shows. A request-time hole in the
- * cached page; signed out it draws nothing.
+ * The viewer's watched line (private), and the marks for Career and Shows. A
+ * request-time hole in the cached page; signed out it draws nothing.
  */
 export default async function WatchedHole({
   gender,

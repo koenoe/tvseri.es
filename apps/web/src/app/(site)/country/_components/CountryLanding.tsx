@@ -48,11 +48,6 @@ export function CountryLandingShell() {
   );
 }
 
-/**
- * `/country/{code}`: the dotted world window behind
- * the title (static SVG, desktop 1440 × 600 under the header, phone 390 ×
- * 420 from the top of the screen), the hero, then the sections.
- */
 export default async function CountryLanding({
   params,
 }: Readonly<{ params: Promise<{ slug: string }> }>) {

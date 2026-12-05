@@ -1,7 +1,6 @@
 /**
- * The decade card's kicker and reason line, built from
- * the data only: the show's place by TMDB votes, its length and whether it
- * ended. Plain template sentences, never an invented fact.
+ * The decade card's kicker and reason line, built from the data only. Plain
+ * template sentences, never an invented fact.
  */
 
 const WORDS = [

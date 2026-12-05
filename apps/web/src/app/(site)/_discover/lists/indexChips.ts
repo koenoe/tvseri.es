@@ -18,7 +18,6 @@ import type { LandingChip } from '../landing';
 const byLabel = (a: LandingChip, b: LandingChip) =>
   a.label.localeCompare(b.label, 'en');
 
-/** The slugs of the TMDB countries or languages that have a landing */
 export function landingSlugs(
   type: Extract<LandingType, 'country' | 'language'>,
   entries: ReadonlyArray<CountryOrLanguage>,
@@ -57,7 +56,6 @@ export function chipsWithShows(
     .sort(byLabel);
 }
 
-/** Every network with a landing (`NETWORKS`) */
 export const networkChips = (): ReadonlyArray<LandingChip> =>
   NETWORKS.map((network) => ({
     href: landingPath('network', network.slug),

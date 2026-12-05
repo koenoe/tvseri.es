@@ -19,7 +19,6 @@ import { ShowsSkeleton } from './shows/Shows';
 import { FamilyFactsSkeleton } from './sidebar/FamilyFacts';
 import { WatchedPlaceholder } from './watched/WatchedHole';
 
-/** A bar inside one of the sidebar's pulsing blocks */
 const BAR = cn('block rounded-4', GHOST_FILL);
 const HEADER_GHOST = cn(PERSON_SIDE_HEADER, 'max-lg:min-h-[192px]', PULSE);
 const PORTRAIT_GHOST = cn(
@@ -32,15 +31,12 @@ const BIOGRAPHY_GHOST = cn('flex flex-col gap-2', PULSE);
 const NAME_BAR = `${BAR} h-10 w-4/5 lg:h-14`;
 const FACT_BAR = `${BAR} h-4 w-3/5`;
 const SHORT_FACT_BAR = `${BAR} h-4 w-1/2`;
-/** Read more's line (`ReadMoreText`), 8px under the three lines */
 const READ_MORE_BAR = `${BAR} h-3 w-16`;
 
 /**
  * While the person resolves (a first visit, a client navigation): the whole
- * page in the person page's own grid. The sidebar (portrait, name and
- * facts, the IMDb pill, three biography lines, the family lines) and the
- * five sections at the median person's sizes, so the page keeps its height
- * and nothing below moves when the person arrives.
+ * page at the median person's sizes, so the page keeps its height and nothing
+ * below moves when the person arrives.
  */
 export default function PersonSkeleton() {
   return (

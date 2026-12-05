@@ -44,8 +44,7 @@ function AwardList({
 }
 
 /**
- * The list's read failed: the error card, in the sheet, with Try again; the
- * card's own inset (12px, 32 from md) taken back, so it lines up with the
+ * The card's own inset (12px, 32 from md) taken back, so it lines up with the
  * sheet's title
  */
 function AwardsFailed({
@@ -73,9 +72,8 @@ const countLine = (won: number, nominated: number) =>
     .join(', ');
 
 /**
- * Every award and nomination from Wikidata, wins first then newest (in the Shows
- * rows' style, in the shared side sheet).
- * A list that failed to load says so inside the sheet.
+ * Every award and nomination from Wikidata, wins first then newest (in the
+ * Shows rows' style, in the shared side sheet).
  */
 export default function AwardsSheet({
   items,

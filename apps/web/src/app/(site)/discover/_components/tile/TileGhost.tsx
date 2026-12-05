@@ -9,11 +9,7 @@ const NAME_GHOST: Readonly<Record<HubTileSize, string>> = {
   small: 'h-7 md:h-8',
 };
 
-/**
- * A hub tile while it loads: its box at the size its place gives it
- * (`className`), its name and line as bars where `HubTileBody` puts them. A
- * failed section settles it under its card (`SectionError`).
- */
+/** A failed section settles it under its card (`SectionError`). */
 export default function TileGhost({
   className,
   size,

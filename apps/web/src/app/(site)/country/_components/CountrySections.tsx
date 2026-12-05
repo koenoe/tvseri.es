@@ -146,9 +146,7 @@ export function CountrySectionsSkeleton() {
 }
 
 /**
- * Below the country hero: Where to start (favourite, one weekend, the long
- * haul; the network as the middle meta item), the rows, the end card. Each
- * block streams and fails on its own; titles and the end card are static.
+ * Each block streams and fails on its own; titles and the end card are static.
  */
 export default function CountrySections({
   names,

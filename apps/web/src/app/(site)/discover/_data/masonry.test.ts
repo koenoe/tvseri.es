@@ -82,7 +82,6 @@ describe('packMasonry (Discover’s genre tiles, sized by series)', () => {
     const packed = packMasonry(GENRES, GENRE_MASONRY.desktop);
     expect(packed.rows).toHaveLength(3);
     expectWellPacked(packed.rows, GENRES, { gap, width });
-    // rows stretch less than 20% to sit flush
     expect(packed.stretch).toBeLessThan(1.2);
   });
 
@@ -93,7 +92,6 @@ describe('packMasonry (Discover’s genre tiles, sized by series)', () => {
     expect(packed.rows.length).toBeLessThanOrEqual(7);
     expectWellPacked(packed.rows, GENRES, { gap, width });
     expect(packed.stretch).toBeLessThan(1.2);
-    // two or three to a row on a phone
     for (const row of packed.rows) {
       expect(row.length).toBeGreaterThanOrEqual(2);
       expect(row.length).toBeLessThanOrEqual(3);

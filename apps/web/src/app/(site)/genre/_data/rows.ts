@@ -30,9 +30,7 @@ import { getShowSummaries, summaryIds } from '../../_discover/data/summaries';
 import type { RankedShow, RowLoader } from '../../_discover/landing';
 import { toRowShow } from '../../_discover/landing/types';
 
-/** "Trending in Crime" is five shows */
 const TRENDING = 5;
-/** "The 50 best": highest rated with 1,000+ votes */
 const BEST = 50;
 const BEST_VOTES = 1000;
 
@@ -72,14 +70,11 @@ async function getNewInGenre(
   return shows;
 }
 
-/** "The 50 best": TMDB rating with 1,000+ votes (its first page also picks the landing's lead show) */
+/** Its first page also picks the landing's lead show */
 export const bestInGenreQuery = (slug: string) =>
   discoverQueryString({ ...bestRated(BEST_VOTES), ...genreFilter(slug) });
 
-/**
- * "The 50 best {genre} shows": the first 50 by TMDB rating with 1,000+
- * votes, with year and network for the list (`/series/summaries`).
- */
+/** With year and network for the list (`/series/summaries`). */
 export async function getBestInGenre(
   slug: string,
 ): Promise<ReadonlyArray<RankedShow> | Unavailable> {
@@ -131,9 +126,8 @@ export async function getBestInGenre(
 export const GENRE_ROW = { fresh: 3, kind: 2, start: 1, trending: 0 } as const;
 
 /**
- * The genre landing's poster rows, top to bottom, for never-repeat:
- * Trending (5), Where to start (its picks), by kind (a tab per `byKind`
- * chip), New in. The ranked list is not one of them (its ranks can't skip).
+ * The genre landing's poster rows, top to bottom, for never-repeat. The ranked
+ * list is not one of them (its ranks can't skip).
  */
 export function genreRows(slug: string): ReadonlyArray<RowLoader> {
   const genre = genreFilter(slug);

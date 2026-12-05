@@ -17,7 +17,6 @@ const CARD = cn(
   CARD_GAP,
 );
 
-/** The one card: the surface, its padding, and the header's kicker and title (static). */
 export default function CardSection() {
   return (
     <Section

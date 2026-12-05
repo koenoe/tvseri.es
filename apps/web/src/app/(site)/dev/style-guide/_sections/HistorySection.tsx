@@ -20,12 +20,7 @@ const FROM = Date.UTC(2025, 5, 1);
 const TO = Date.UTC(2026, 0, 1);
 const NOW = Date.UTC(2025, 11, 10, 12);
 
-/**
- * The History diary's parts with the stub's heavy
- * diary: Jump to (2025 open, December white, This week), month headers,
- * day rows (open one; a bulk day) and the end note. At 390 the phone frame
- * applies (Jump to lives in the page's sheet there).
- */
+/** At 390 the phone frame applies (Jump to lives in the page's sheet there). */
 export default function HistorySection() {
   const all = heavyDiary();
   const years = statsYears(all, 600);

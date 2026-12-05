@@ -36,7 +36,6 @@ export function decadeOf(slug: string) {
   return { filter, from, label: slug, slug, to: from + 9 } as const;
 }
 
-/** The decade's shows, most-rated first (the treemap) */
 export const landscapeQuery = (slug: string): string =>
   discoverQueryString({
     ...landingFilter('decade', slug),
@@ -58,10 +57,9 @@ export const missedQuery = (slug: string): string =>
   });
 
 /**
- * The landscape for a decade slug (cached `medium`, like discover and the
- * summaries it reads): the eleven most-rated shows laid out as the treemap,
- * with each card's meta and reason. `Unavailable` (cached for seconds) when
- * the API can't answer, so the prerender never fails on it.
+ * Cached `medium`, like discover and the summaries it reads. `Unavailable`
+ * (cached for seconds) when the API can't answer, so the prerender never fails
+ * on it.
  */
 export async function getLandscape(
   slug: string,

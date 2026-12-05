@@ -22,10 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * `/decade/{yyyy}s`: the decade's landscape, a
- * treemap of its most-rated shows with the selected show's card, then the
- * shows most people missed. The frame and crumb are the cached shell; the
- * slug's parts stream in from cached loaders.
+ * The frame and crumb are the cached shell; the slug's parts stream in from
+ * cached loaders.
  */
 export default function Page({ params }: Props) {
   return (

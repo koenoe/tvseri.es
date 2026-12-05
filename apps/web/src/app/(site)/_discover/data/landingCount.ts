@@ -13,9 +13,8 @@ import {
 import { getLandingFacts } from './facts';
 
 /**
- * A landing's show count (its facts' `count`, cached `medium`), null for a
- * slug the API doesn't know, `Unavailable` when the API can't answer (then
- * cached for seconds, so the prerender leaves it out and it regenerates).
+ * Null for a slug the API doesn't know, `Unavailable` when the API can't answer
+ * (then cached for seconds, so the prerender leaves it out and it regenerates).
  */
 export async function getLandingCount(
   type: LandingType,

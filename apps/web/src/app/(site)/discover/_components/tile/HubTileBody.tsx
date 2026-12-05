@@ -13,7 +13,6 @@ import type { HubTileView } from '../../_data/hubTileModel';
 import TileDeck, { type DeckSize } from './TileDeck';
 import { type HubTileSize, tileCaption } from './tileStyles';
 
-/** The fade from the foot, under the name */
 const FADE =
   'absolute inset-0 bg-linear-to-t from-[rgb(18_22_23/0.9)] to-transparent to-65% md:to-60%';
 
@@ -34,8 +33,8 @@ const NAME: Readonly<Record<HubTileSize, string>> = {
 
 /**
  * The wordmark a little taller than the name's capitals (`1.3cap`: at cap
- * height a stacked logo was too small to read): 30px on the big tile, 23 on
- * the others; a compact tile's name is smaller, so its wordmark keeps 23
+ * height a stacked logo was too small to read); a compact tile's name is
+ * smaller, so its wordmark keeps 23
  */
 const WORDMARK: Readonly<Record<HubTileSize, string>> = {
   big: 'h-[1.3cap]',
@@ -46,10 +45,6 @@ const WORDMARK: Readonly<Record<HubTileSize, string>> = {
 /** The wordmark's tallest box (the big tile's, 30px) at 2× */
 const WORDMARK_HEIGHT_2X = 60;
 
-/**
- * A network's wordmark in the name's place: white, its bottom on the name's
- * baseline, as wide as its ratio allows within the tile
- */
 function TileWordmark({
   loading,
   name,
@@ -84,11 +79,8 @@ function TileWordmark({
 }
 
 /**
- * What a hub tile shows: its backdrop dimmed under a dark fade, a fanned
- * deck of three posters, or a calm icon; the name and one meta line at the
- * bottom (a network's white wordmark in the name's place where it has one);
- * a 1px ring that turns 2px white on hover. Hover lifts the dimming and
- * grows the picture 2% (opacity and transform only).
+ * Hover lifts the dimming and grows the picture 2% (opacity and transform
+ * only).
  */
 export default function HubTileBody({
   calmGlyph,
@@ -124,7 +116,7 @@ export default function HubTileBody({
             src={look.image}
             style={position}
           />
-          {/* brightness .55 → .8 on hover, as a fading veil; saturate .8 → .95 and the zoom are the image's own (filter and veil .2s, zoom .6s; Tailwind's `scale-*` sets `scale`, not `transform`) */}
+          {/* brightness .55 → .8 on hover, as a fading veil (Tailwind's `scale-*` sets `scale`, not `transform`) */}
           <span className="absolute inset-0 bg-black/45 transition-opacity duration-200 group-hover/tile:opacity-44" />
           <span className={FADE} />
         </span>

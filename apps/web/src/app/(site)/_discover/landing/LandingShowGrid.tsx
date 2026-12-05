@@ -15,7 +15,6 @@ type Props = Readonly<{
   nextCursor: string | null;
   /** reads the page at a cursor (a server action): `{ items, nextCursor }` */
   readPage: (cursor: string) => Promise<unknown>;
-  /** the first page */
   shows: ReadonlyArray<GridShow>;
   /** names the section for screen readers: the page's own heading already names the list */
   title: string;
@@ -25,11 +24,10 @@ type Props = Readonly<{
 const BODY = 'pr-(--row-end) pb-6 pl-(--row-start)';
 
 /**
- * A landing's all-shows grid: every show of a list as poster, title and meta-line tiles with
- * the Watched label, as the Library draws its shelves (`ShowGridList`): the first
- * page from the server, the rest read as the reader scrolls. It takes a poster row's frame (so it
- * sits in the page's rhythm and its edges), and `LandingShowGridSkeleton`
- * stands in for it while it streams. Put it in a `GuardedSection`.
+ * Every show of a list as the Library draws its shelves (`ShowGridList`): the
+ * first page from the server, the rest read as the reader scrolls. It takes a
+ * poster row's frame (so it sits in the page's rhythm and its edges). Put it in
+ * a `GuardedSection`.
  */
 export default function LandingShowGrid({
   id,

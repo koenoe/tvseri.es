@@ -26,11 +26,9 @@ import { genreForSlug } from './genreSlug';
 const TITLE_ID = 'genre-title';
 
 /**
- * The genre hero, typographic: the genre is the page name and the biggest
- * thing on it; then the meta line, the genre's line, four facts and the
- * sub-genre chips (each a theme landing). No show's backdrop or buttons.
- * The crumb, the name and the line need no API; the facts come from a
- * cached loader (`GenreHeroDetails`). All of it prerenders per slug.
+ * No show's backdrop or buttons. The crumb, the name and the line need no API;
+ * the facts come from a cached loader (`GenreHeroDetails`). All of it
+ * prerenders per slug.
  */
 export default async function GenreHero({
   glow,

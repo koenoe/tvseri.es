@@ -21,11 +21,6 @@ import TitleWall from './TitleWall';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
-/**
- * A title card's lines while it loads (`TitleCard`): the title (title-2),
- * the other script's line and the meta row at the bottom, each a bar in its
- * line box
- */
 function TitleCardGhost() {
   return (
     <>
@@ -41,7 +36,7 @@ function TitleCardGhost() {
   );
 }
 
-/** The wall's place while it loads (or failed): its title and two rows of cards */
+/** The wall's place while it loads (or failed) */
 function TitleWallSkeleton({
   look = 'loading',
   title,
@@ -73,7 +68,7 @@ function TitleWallSkeleton({
   );
 }
 
-/** The page's place before the slug is known: Start here (a static title), the wall, the end card */
+/** The page's place before the slug is known */
 export function LanguageSectionsSkeleton() {
   return (
     <LandingSections placeholder start="loose">
@@ -84,7 +79,7 @@ export function LanguageSectionsSkeleton() {
   );
 }
 
-/** The wall's cards, in the prerendered shell; the failed look while the API can't answer */
+/** In the prerendered shell; the failed look while the API can't answer */
 async function Wall({
   lang,
   title,
@@ -98,11 +93,6 @@ async function Wall({
   ) : null;
 }
 
-/**
- * Below the hero: Start here (the five most-rated, the only
- * poster row), the title wall without them, and the end card with only
- * "Back to Discover".
- */
 export default async function LanguageSections({ params }: Props) {
   const { slug } = await params;
   const language = languageName(slug);

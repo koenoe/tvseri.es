@@ -12,7 +12,6 @@ import { SCRIPT_SWITCH, WALL_ID } from './wallIds';
 type Props = Readonly<{
   cards: ReadonlyArray<TitleCard>;
   lang: string;
-  /** "More in Japanese" */
   title: string;
 }>;
 
@@ -26,9 +25,8 @@ const isScript = (value: string | undefined): value is Script =>
   value !== undefined && SCRIPTS.has(value);
 
 /**
- * The title wall ("More in Japanese"): four columns of title
- * cards on desktop, two on a phone, every title in the script the hero's
- * switch has pressed (the first, the original, until then).
+ * Every title in the script the hero's switch has pressed (the first, the
+ * original, until then).
  */
 export default function TitleWall({ cards, lang, title }: Props) {
   const pressed = usePressedTab(SCRIPT_SWITCH);

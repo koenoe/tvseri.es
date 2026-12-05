@@ -1,9 +1,6 @@
 /**
- * A network landing's colour (one wash): the page's ground, one
- * large radial wash that fades fully into the page from the top left (no box,
- * no edge), and whether the logo keeps its own colours. A monochrome logo
- * (HBO, Apple TV) is drawn white on a white wash; only a coloured logo
- * (Netflix red) gives the wash its colour.
+ * A monochrome logo (HBO, Apple TV) is drawn white on a white wash; only a
+ * coloured logo (Netflix red) gives the wash its colour.
  */
 
 import { channelsToHex, hexChannels } from '@tvseri.es/utils';

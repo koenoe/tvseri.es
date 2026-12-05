@@ -9,11 +9,10 @@ import DurationRow, {
 } from './DurationRow';
 
 /**
- * Duration's doors, from the API's five lists (`getDurationHubTiles`): each
- * opens its landing. The first section under the title, so every door loads
- * eagerly: from lg all five are on the first screen (the long haul's
- * backdrop is desktop's LCP), and a phone fetches the cut-off ones at once
- * anyway (they are within the browser's lazy-load distance).
+ * The first section under the title, so every door loads eagerly: from lg all
+ * five are on the first screen (the long haul's backdrop is desktop's LCP), and
+ * a phone fetches the cut-off ones at once anyway (they are within the
+ * browser's lazy-load distance).
  */
 export default async function DurationTiles() {
   const tiles = await getDurationHubTiles();

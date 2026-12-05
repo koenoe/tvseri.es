@@ -23,13 +23,11 @@ type Props = Readonly<{
   nextCursor: string | null;
   /** reads the page at a cursor (a server action): `{ items, nextCursor }`, null on a failure */
   readPage: (cursor: string) => Promise<unknown>;
-  /** the first page */
   shows: ReadonlyArray<GridShow>;
 }>;
 
 const idOf = (show: GridShow) => show.id;
 
-/** The tile's facts as `TileText` draws them: the runtime, with its clock */
 const metaOf = (show: GridShow) =>
   show.runtime ? [{ kind: 'runtime', text: show.runtime } as const] : [];
 
@@ -62,11 +60,9 @@ const MemoShowTile = memo(ShowTile);
 MemoShowTile.displayName = 'ShowTile';
 
 /**
- * The all-shows grid, as the Library's: tiles with the poster over the
- * title and one meta line, the Watched label on a poster the viewer has
- * seen, and the next page read when the reader is two rows from the end
- * (`InfiniteScroll`), until every show is here. The first page comes from
- * the server; Back keeps what was loaded (`usePaginated`).
+ * The all-shows grid, as the Library's: the next page read when the reader is
+ * two rows from the end (`InfiniteScroll`), until every show is here. The first
+ * page comes from the server; Back keeps what was loaded (`usePaginated`).
  */
 export default function ShowGridList({ nextCursor, readPage, shows }: Props) {
   const { canLoadMore, items, loadMore, status } = usePaginated<GridShow>({

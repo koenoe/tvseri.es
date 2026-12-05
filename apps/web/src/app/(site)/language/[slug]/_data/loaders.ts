@@ -21,7 +21,6 @@ import { discoverRowSource } from '../../../_discover/data/rowSources';
 import type { RowLoader } from '../../../_discover/landing/planRow';
 import { type TitleCard, toTitleCard } from './language';
 
-/** Start here is the five most-rated, one poster row */
 const START_SIZE = 5;
 /** The title wall's eight cards (two rows of four) */
 const WALL_SIZE = 8;
@@ -53,10 +52,9 @@ async function getRomanizedTitles(
 }
 
 /**
- * "More in Japanese" (the title wall): the next eight most-rated
- * after Start here, so it never repeats the row above, each in every
- * script (cached `medium`, like discover). `Unavailable` (cached for
- * seconds) when the API can't answer.
+ * The next eight most-rated after Start here, so it never repeats the row above
+ * (cached `medium`, like discover). `Unavailable` (cached for seconds) when the
+ * API can't answer.
  */
 export async function getTitleWall(
   code: string,
@@ -82,7 +80,6 @@ export async function getTitleWall(
   return shows.map((show) => toTitleCard(show, romanized[show.id]));
 }
 
-/** The page's poster rows top to bottom: Start here */
 export const languageRows = (code: string): ReadonlyArray<RowLoader> => [
   () => discoverRowSource(languageQuery(code), { first: START_SIZE }),
 ];

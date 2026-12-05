@@ -66,7 +66,6 @@ async function mostPopular(
   return shows.items.find((show) => show.backdrop) ?? shows.items[0];
 }
 
-/** The pick and its details (status, next episode, title treatment) */
 async function readSpotlight(
   networkId: number,
 ): Promise<

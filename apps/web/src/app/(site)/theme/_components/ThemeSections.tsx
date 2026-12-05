@@ -21,7 +21,7 @@ import { themeForSlug } from './themeSlug';
 /** The star's outline (a row subtitle takes a plain glyph) */
 const STAR: Glyph = { outline: starGlyph.outline };
 
-/** The page's place before the slug is known: every section as drawn, titles from the theme's name as bars */
+/** The page's place before the slug is known */
 export function ThemeSectionsSkeleton() {
   return (
     <LandingSections placeholder start="loose">
@@ -39,11 +39,7 @@ export function ThemeSectionsSkeleton() {
   );
 }
 
-/**
- * Everything under the theme hero: Where to start, the best, Next
- * door (tabs) and the end card. Never repeats the Start here pick or a show
- * of a row above.
- */
+/** Never repeats the Start here pick or a show of a row above. */
 export default async function ThemeSections({
   params,
 }: Readonly<{ params: Promise<{ slug: string }> }>) {

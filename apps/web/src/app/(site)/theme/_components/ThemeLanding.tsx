@@ -20,7 +20,7 @@ const heroSkeleton = (
   <LandingHeroSkeleton aside chipsHeading crumb={CRUMB} line={false} />
 );
 
-/** The page before the slug is known: no colour of its own (`LandingShell`), the crumb, every section's place */
+/** The page before the slug is known */
 export function ThemeLandingShell() {
   return (
     <LandingShell>
@@ -31,9 +31,8 @@ export function ThemeLandingShell() {
 }
 
 /**
- * `/theme/{slug}` on the theme's own ground, from its
- * Start here show (`themeLook`), prerendered per slug with it; then the hero
- * and the rows, each streamed on its own.
+ * On the theme's own ground, from its Start here show (`themeLook`),
+ * prerendered per slug with it.
  */
 export default async function ThemeLanding({ params }: Props) {
   const { slug } = await params;

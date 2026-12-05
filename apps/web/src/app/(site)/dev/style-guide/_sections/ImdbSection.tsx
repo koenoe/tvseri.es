@@ -6,7 +6,6 @@ import {
 import Section from './Section';
 import { OnStill, Specimen, State } from './Specimen';
 
-/** The show page's IMDb badge, rated and unrated (phone sizes below 768px). */
 export default function ImdbSection() {
   return (
     <Section id="imdb" source="the IMDb rating badge" title="IMDb badge">

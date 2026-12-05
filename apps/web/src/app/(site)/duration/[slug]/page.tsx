@@ -23,10 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * `/duration/{length}`: one of Discover's Duration doors, its list of the
- * series that fit (most watched first, from the same daily list as the
- * hub's tile). The frame and crumb are the cached shell; the list and its
- * count stream in from cached loaders.
+ * The frame and crumb are the cached shell; the list and its count stream in
+ * from cached loaders.
  */
 export default function Page({ params }: Props) {
   return (

@@ -21,9 +21,8 @@ const UPDATED_GHOST = (
 );
 
 /**
- * Discover, one line about the page, and the region meta.
- * The region line is the viewer's (a client piece); from the second visit
- * on the pre-paint hint draws it at first paint, so "Updated" never moves.
+ * The region line is the viewer's (a client piece); from the second visit on
+ * the pre-paint hint draws it at first paint, so "Updated" never moves.
  */
 export default function HubTitle() {
   return (

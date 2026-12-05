@@ -18,7 +18,6 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 
-/** A show as the Duration tiles and their landings draw it */
 export type DurationTileShow = Readonly<{
   id: number;
   slug: string;
@@ -53,7 +52,6 @@ const toDurationTileShow = (show: DurationShow): DurationTileShow => ({
   year: show.year,
 });
 
-/** The five Duration tiles (`GET /duration`), cached `medium` like the API */
 export async function getDurationTiles(): Promise<
   ReadonlyArray<DurationTileView> | Unavailable
 > {
@@ -79,7 +77,6 @@ export async function getDurationTiles(): Promise<
   }));
 }
 
-/** One page of a Duration tile's shows (`GET /duration/:bucket?page=`), `medium` */
 export async function getDurationPage(
   bucket: DurationBucket,
   page = 1,

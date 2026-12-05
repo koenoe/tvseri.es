@@ -71,7 +71,6 @@ const COPY: Readonly<Record<IndexKind, IndexCopy>> = {
   },
 };
 
-/** An index page's metadata */
 export const indexMetadata = (kind: IndexKind): Metadata => ({
   description: COPY[kind].description,
   title: COPY[kind].title,
@@ -122,10 +121,9 @@ async function Chips({ kind }: Readonly<{ kind: ListKind }>) {
 }
 
 /**
- * `/country`, `/language`, `/network`, `/decade`: every landing of a kind
- * as a chip. Countries and languages are TMDB's list cut by the landing
- * counts (cached loaders, in the prerendered page); networks (`NETWORKS`)
- * and decades are static.
+ * Countries and languages are TMDB's list cut by the landing counts (cached
+ * loaders, in the prerendered page); networks (`NETWORKS`) and decades are
+ * static.
  */
 export default function IndexPage({ kind }: Readonly<{ kind: IndexKind }>) {
   const copy = COPY[kind];

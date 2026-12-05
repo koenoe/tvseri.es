@@ -18,10 +18,9 @@ import showPath from '@/lib/routing/showPath';
 
 import { cardTitles, type Script, type TitleCard } from '../_data/language';
 
-/** The other title, in its place under the title */
 const OTHER_LINE = 'mt-1 block truncate text-meta text-white/60 md:mt-2';
 
-/** The card's own padding and height; its radius is the card's 16 on a phone too */
+/** Its radius is the card's 16 on a phone too */
 const WALL_CARD = cn(
   'relative flex h-full min-h-33 flex-col overflow-hidden px-4 pt-5 pb-3.5 transition-colors duration-200 hover:bg-white/8 md:min-h-48 md:px-6 md:pt-7 md:pb-5',
   CARD_SURFACE,
@@ -36,13 +35,7 @@ type Props = Readonly<{
   script: Script;
 }>;
 
-/**
- * A card of the title wall: the
- * coloured top rule, the title in the chosen script (title-2, two lines at
- * most), the other title below (always), then
- * year · Animation/Live action (the phone keeps the year). A script switch
- * cross-fades the two titles in place, as one.
- */
+/** A script switch cross-fades the two titles in place, as one. */
 function TitleWallCard({ card, lang, script }: Props) {
   const watched = useIsWatched(card.id);
   const titles = cardTitles(card, script, lang);

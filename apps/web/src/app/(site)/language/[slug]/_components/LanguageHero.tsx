@@ -20,10 +20,7 @@ const TITLE_ID = 'language-title';
 
 const crumb = <LandingCrumb href="/language" label="Languages" />;
 
-/**
- * The hero without the shared hero's tile: the crumb, then the title, meta line and script switch
- * (`children`).
- */
+/** The hero without the shared hero's tile */
 export function LanguageHeroFrame({
   children,
 }: Readonly<{ children: ReactNode }>) {
@@ -34,7 +31,6 @@ export function LanguageHeroFrame({
   );
 }
 
-/** The title, meta line and switch's place while the slug resolves */
 export function LanguageHeadingSkeleton() {
   return (
     <PlainHeadingSkeleton id={TITLE_ID}>
@@ -46,12 +42,7 @@ export function LanguageHeadingSkeleton() {
   );
 }
 
-/**
- * "日本語": the page name in its own script, the meta line (the English
- * name, the language's shows and, on desktop, "Titles as they were
- * written"), and the switch that changes every title on the wall. Only the
- * count needs the API (streamed in); the rest is the cached shell.
- */
+/** Only the count needs the API (streamed in); the rest is the cached shell. */
 export async function LanguageHeading({
   params,
 }: Readonly<{ params: Promise<{ slug: string }> }>) {

@@ -82,13 +82,9 @@ const goDeeperHref = (card: GoDeeperCardView): string =>
     : landingPath(card.kind, card.to.slug);
 
 /**
- * One rabbit hole: on desktop the left half is the
- * link (why, the trending show it starts from, the line, then the thread to
- * where it leads, and a 36px arrow), then three posters and "All N". Phones
- * stack it: from and to side by side, the posters, a
- * 36px "Dystopia · 146 shows" button. The desktop layout needs a card of
- * about 900px (its posters 117px from 1280); below 1280 the card is the
- * phone's stack at 560px (`ROW_TILES.card`), its posters about 170px.
+ * The desktop layout needs a card of about 900px (its posters 117px from 1280);
+ * below 1280 the card is the phone's stack at 560px (`ROW_TILES.card`), its
+ * posters about 170px.
  */
 export default function GoDeeperCard({
   card,
@@ -126,7 +122,6 @@ export default function GoDeeperCard({
   });
   return (
     <article aria-label={label} className={GO_DEEPER_CARD}>
-      {/* phones and tablets: from → to, side by side */}
       <div className="flex items-end justify-between gap-3 xl:hidden">
         <div className="flex min-w-0 flex-col gap-1.5">
           <small className={CARD_KICKER}>{kicker}</small>
@@ -137,7 +132,6 @@ export default function GoDeeperCard({
           <b className="truncate text-body font-semibold">{card.to.name}</b>
         </div>
       </div>
-      {/* desktop: the left half is the link */}
       <TileLink
         aria-label={openLabel}
         className="group/rh relative -m-3 flex flex-col gap-6 rounded-12 p-4 pb-16 transition-colors hover:bg-white/5 max-xl:hidden"
@@ -180,7 +174,6 @@ export default function GoDeeperCard({
           <span>{total}</span>
         </TileLink>
       </div>
-      {/* Phones: name, dot and count are separate items, 6px apart */}
       <TileLink
         aria-label={button}
         className={PHONE_BUTTON}

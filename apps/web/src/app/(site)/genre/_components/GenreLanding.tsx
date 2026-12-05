@@ -16,7 +16,7 @@ type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 /** "Discover › Genres": static, so it is in the cached shell */
 const CRUMB = <LandingCrumb label="Genres" />;
 
-/** The page before the slug is known: no colour of its own (`LandingShell`), the crumb, every section's place */
+/** The page before the slug is known */
 export function GenreLandingShell() {
   return (
     <LandingShell>
@@ -27,9 +27,8 @@ export function GenreLandingShell() {
 }
 
 /**
- * `/genre/{slug}` on the genre's own ground and glow
- * (`genreLook`), prerendered per slug with them, so the first frame has the
- * colour; then the hero and the rows, each streamed on its own.
+ * On the genre's own ground and glow (`genreLook`), prerendered per slug with
+ * them, so the first frame has the colour.
  */
 export default async function GenreLanding({ params }: Props) {
   const { slug } = await params;

@@ -31,7 +31,6 @@ type Props = Readonly<{
   /** "3 seasons", the end of the control's Finished */
   seasons?: string | null;
   show: SpotlightShow;
-  /** the viewer's state for the show (`loadSeriesStates`) */
   states?: ControlStatesRead;
 }>;
 
@@ -42,17 +41,14 @@ type Props = Readonly<{
  */
 const SPOTLIGHT_BACKDROP = `${titleArt({ variant: 'feature' }).backdrop} brightness-62 saturate-80`;
 
-/** The logo's (or the written title's) link: it dims a little on hover */
 const TITLE_LINK =
   'pointer-events-auto mt-2 block transition-opacity duration-200 hover:opacity-85 md:mt-4';
 
 /**
- * The hero's recommendation tile (title left, recommendation tile right),
- * the Feature variant (`TitleArt`): the backdrop dimmed under its shade, a kicker,
- * the show's logo (its name without one), then 16px under it a meta line,
- * the reason and the Watchlist + Seen it control (one button in the viewer's state
- * once they have the show). The whole tile opens the show. Never the show page's rating or
- * circles. 440 tall in the hero's 640 column, 300 at full width on a phone (the backdrop shows above the text).
+ * The hero's recommendation tile, the Feature variant (`TitleArt`). The whole
+ * tile opens the show. Never the show page's rating or circles. 440 tall in the
+ * hero's 640 column, 300 at full width on a phone (the backdrop shows above the
+ * text).
  */
 export default function Spotlight({
   kicker,
@@ -94,7 +90,6 @@ export default function Spotlight({
         tabIndex={-1}
       />
       <TitleArtFoot as="div" passThrough variant="feature">
-        {/* the kicker, then the logo 16 under it (8 on a phone) */}
         <div className="flex flex-col items-start">
           <p className="text-overline text-white/60 uppercase">{kicker}</p>
           <Link aria-label={show.title} className={TITLE_LINK} href={href}>

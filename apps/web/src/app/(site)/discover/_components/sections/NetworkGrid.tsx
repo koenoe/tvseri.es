@@ -39,7 +39,7 @@ function StripWordmark({
   );
 }
 
-/** A phone's network: its logo (or name) and count, no art, like a streaming-service picker */
+/** A phone's network: no art, like a streaming-service picker */
 export function NetworkLogo({ tile }: Readonly<{ tile: HubTileView }>) {
   const { wordmark } = tile;
   return (
@@ -56,11 +56,6 @@ export function NetworkLogo({ tile }: Readonly<{ tile: HubTileView }>) {
   );
 }
 
-/**
- * The networks under today's Essentials. Desktop: five tiles, each its
- * wordmark in the name's place, the last "All networks"; a phone: the four
- * networks' logos in one strip ("All" is the section's pill).
- */
 export default function NetworkGrid({
   logos,
   tiles,
@@ -76,7 +71,6 @@ export default function NetworkGrid({
   );
 }
 
-/** The networks while their counts and logos load */
 export function NetworkSkeleton() {
   const tiles = NETWORK_TILES.map((entry) => (
     <TileGhost

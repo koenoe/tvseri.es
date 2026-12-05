@@ -9,11 +9,8 @@ import {
 import type { Glyph } from '@/components/ui/icon/types';
 
 /**
- * The hub's hand-picked tiles: which countries,
- * languages, networks, themes and decades get a tile, which show dresses
- * each one (TMDB id and image paths, stored here) and the hand-written
- * lines. Counts come from the API. Edit the lists here; nothing else
- * depends on their wording.
+ * The hub's hand-picked tiles. Counts come from the API. Edit the lists here;
+ * nothing else depends on their wording.
  */
 
 /** Each browse section's icon: a calm tile's, and the pair's halves' */
@@ -33,7 +30,6 @@ export type DressShow = Readonly<{
   backdrop: string;
 }>;
 
-/** How a tile is dressed: one backdrop, a fanned deck of three posters, or a calm icon tile */
 export type TileDress =
   | Readonly<{ kind: 'backdrop'; show: DressShow; position?: string }>
   | Readonly<{
@@ -42,7 +38,6 @@ export type TileDress =
     }>
   | Readonly<{ kind: 'calm' }>;
 
-/** Where a tile's "7,240 shows" comes from */
 export type CountSource =
   | Readonly<{
       type: 'country' | 'language' | 'network' | 'theme';
@@ -61,9 +56,8 @@ export type LinkTileEntry = Readonly<{
 }>;
 
 /**
- * The shows that dress the tiles: TMDB id, poster and backdrop paths (TMDB's
- * main images, read once from themoviedb.org), so the grid needs no API read
- * for decoration. A path TMDB later replaces still serves the old image.
+ * TMDB's main images, read once from themoviedb.org, so the grid needs no API
+ * read for decoration. A path TMDB later replaces still serves the old image.
  */
 const SHOW = {
   babylonBerlin: {
@@ -366,7 +360,7 @@ export type DecadeTileEntry = Readonly<{
   line?: string;
 }>;
 
-/** The Decade section's tiles, newest first; each opens its landing */
+/** Newest first */
 export const DECADE_TILES: ReadonlyArray<DecadeTileEntry> = [
   {
     dress: { kind: 'backdrop', position: 'center 25%', show: SHOW.pluribus },

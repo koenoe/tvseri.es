@@ -1,9 +1,8 @@
 import { genreName, landingSlugForId } from '@tvseri.es/constants';
 
 /**
- * Genre names without a call to `/genres` (for a genre landing's title and a
- * meta line's genre): the names of the genre landings, TMDB's own for its
- * genres (`genreName` in @tvseri.es/constants).
+ * Genre names without a call to `/genres`: the names of the genre landings,
+ * TMDB's own for its genres (`genreName` in @tvseri.es/constants).
  */
 
 /** "Crime" for `crime`, "Horror" for `horror`; undefined for a slug that isn't a genre landing */

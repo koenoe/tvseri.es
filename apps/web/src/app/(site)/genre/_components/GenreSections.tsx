@@ -26,9 +26,8 @@ import {
 import { genreForSlug } from './genreSlug';
 
 /**
- * The page's place before the slug is known (the cached shell of a genre
- * nobody has visited): every section, the titles that come with the
- * genre's name as bars.
+ * The page's place before the slug is known (the cached shell of a genre nobody
+ * has visited).
  */
 export function GenreSectionsSkeleton() {
   return (
@@ -49,11 +48,7 @@ export function GenreSectionsSkeleton() {
   );
 }
 
-/**
- * Everything under the genre hero: Trending, Where to start, by
- * kind (tabs), New in, the 50 best and the end card. Each streams on its own
- * and never repeats a show of a row above it.
- */
+/** Each streams on its own and never repeats a show of a row above it. */
 export default async function GenreSections({
   params,
 }: Readonly<{ params: Promise<{ slug: string }> }>) {

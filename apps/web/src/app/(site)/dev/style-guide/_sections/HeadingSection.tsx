@@ -21,10 +21,6 @@ const SHORT_TEXT = 'A made-up biography that three lines hold.';
 const DOT = <Dot tone="cyan" />;
 const LINK = <HeadLink href="#headings">Stats</HeadLink>;
 
-/**
- * The shared section heading (`SectionHead`), the fold's label (`FoldLabel`)
- * and three-line text with More (`ClampedText`).
- */
 export default function HeadingSection() {
   return (
     <Section

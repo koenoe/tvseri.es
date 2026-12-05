@@ -11,11 +11,7 @@ type Props = Readonly<{
   show: Pick<LandscapeShow, 'bar' | 'title' | 'votes'>;
 }>;
 
-/**
- * A phone row of the landscape: the rank, the title, a
- * 4px bar proportional to the votes, the count. Tapping opens the show's
- * card as a sheet; the selected row is lit.
- */
+/** Tapping opens the show's card as a sheet; the selected row is lit. */
 function DecadeListRow({ index, onOpen, selected, show }: Props) {
   const onClick = useCallback(() => onOpen(index), [index, onOpen]);
   const bar: CSSProperties = { width: `${show.bar}%` };

@@ -36,7 +36,6 @@ const STEPS = [
 
 const DOT = <Dot tone="white" />;
 
-/** The hero shade, the page gutter and its left edge, the contrast floor. */
 export default function EdgeSection() {
   const bright = shaded(ARTWORK.bright);
   const dark = shaded(ARTWORK.dark);

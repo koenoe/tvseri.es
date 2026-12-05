@@ -18,7 +18,6 @@ import {
   packMasonry,
 } from '../../_data/masonry';
 
-/** A genre tile: name (up to two lines) and count together at its bottom left, 6px apart; 80 tall on a phone, 112 from md */
 const TILE = cn(
   'flex h-20 flex-col justify-end gap-1.5 rounded-12 bg-white/4 md:h-28 md:rounded-14',
   TILE_INSET.compact.pad,
@@ -28,9 +27,8 @@ const NAME =
   'line-clamp-2 text-[15px] leading-5 font-semibold md:text-body md:leading-6';
 
 /**
- * One packing's rows: each tile's width its weight in a flush row, never
- * under its label; where the screen is narrower than the packing, the row
- * wraps a tile onto a line of its own rather than squeeze it (reflow)
+ * Where the screen is narrower than the packing, the row wraps a tile onto a
+ * line of its own rather than squeeze it (reflow)
  */
 function Rows({
   className,
@@ -68,17 +66,14 @@ function Rows({
 }
 
 /**
- * Genre's masonry: a tile per `GENRE_TILES`, its width from √(series) on one
- * scale, packed into rows flush on both edges (`packMasonry`): three rows
- * from md, rows of two or three on a phone. Without counts every genre weighs
- * the same and the count's place stays (`placeholder` while they load).
+ * Without counts every genre weighs the same and the count's place stays
+ * (`placeholder` while they load).
  */
 export default function GenreMasonry({
   counts,
   placeholder,
 }: Readonly<{
   counts: Readonly<Record<string, number>> | null;
-  /** in each count's place while the counts load */
   placeholder?: ReactNode;
 }>) {
   const items: ReadonlyArray<MasonryItem> = GENRE_TILES.map((genre) => {
@@ -130,7 +125,6 @@ export default function GenreMasonry({
 
 const COUNT_GHOST = <GhostLine className="h-5" look="loading" width="w-20" />;
 
-/** Genre while its counts load: the names in their rows (every genre the same weight), a ghost per count */
 export function GenreSkeleton() {
   return (
     <div aria-busy data-placeholder="genres">

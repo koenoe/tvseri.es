@@ -41,7 +41,6 @@ import styles from './shows.module.css';
  */
 const PREVIEW = 6;
 
-/** The filtered list and its folds, at the section's own spacing */
 const LIST_BOX = cn(styles.root, PERSON_SECTION);
 
 /**
@@ -54,7 +53,6 @@ const WIDE_BUTTON =
   'flex h-12 w-full cursor-pointer items-center rounded-12 px-4 text-body-sm font-medium text-white transition-colors';
 const TOGGLE_BUTTON = cn(WIDE_BUTTON, 'gap-3 bg-white/4 text-left');
 
-/** The full-width bar under the person's lists */
 const EXPAND: ExpandLayout = {
   button: `${WIDE_BUTTON} justify-center gap-2 bg-white/5 hover:bg-white/8`,
   chevron: 15,
@@ -162,12 +160,10 @@ function SelfFold({
 }
 
 /**
- * The Shows list's island: the heading, the filter pills, Show all / Show
- * fewer and the self fold. The rows are the server's (`children`); the
- * filter is a data attribute on their root, so switching it re-renders
- * nothing. One number: the heading counts what the active filter lists, and
- * the pills carry none (a "Series 69" heading beside a "Series 27" pill reads
- * as a contradiction).
+ * The rows are the server's (`children`); the filter is a data attribute on
+ * their root, so switching it re-renders nothing. One number: the heading
+ * counts what the active filter lists, and the pills carry none (a "Series 69"
+ * heading beside a "Series 27" pill reads as a contradiction).
  */
 export default function ShowsList({
   children,

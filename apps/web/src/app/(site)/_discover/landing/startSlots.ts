@@ -45,7 +45,6 @@ const drawnBy = (source: RowSource<RowShow> | Unavailable): number[] => {
   );
 };
 
-/** Where to start as a landing's row source, its slots filled around the rows above */
 export function startSource(
   candidates: ReadonlyArray<StartPick>,
   above: ReadonlyArray<RowSource<RowShow> | Unavailable>,

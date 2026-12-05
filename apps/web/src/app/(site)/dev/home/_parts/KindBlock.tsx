@@ -43,7 +43,6 @@ const verdict = (kind: string, onNext: string | null | undefined) => {
     : `The API falls through that day: it draws ${onNext}.`;
 };
 
-/** A dev label over a moment: its kind, when it next appears, and what the API does then */
 export default function KindBlock({
   children,
   id,

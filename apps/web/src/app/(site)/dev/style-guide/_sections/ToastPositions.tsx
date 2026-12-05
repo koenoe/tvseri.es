@@ -6,7 +6,6 @@ type Place = Readonly<{
   name: string;
   /** where the frame's toast sits (the Toaster's offsets, scaled) */
   toast: string;
-  /** what the frame draws besides the toast */
   extra?: string;
   phone?: boolean;
 }>;

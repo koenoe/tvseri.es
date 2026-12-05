@@ -2,7 +2,6 @@ import Image from 'next/image';
 import { userGlyph } from '@/components/ui/icon/glyphs';
 import Icon from '@/components/ui/icon/Icon';
 
-/** 112 × 150 on phones, 300 × 400 on desktop */
 const FRAME =
   'image-rim relative block h-[150px] w-[112px] overflow-hidden rounded-12 lg:h-[400px] lg:w-[300px] lg:rounded-16 lg:shadow-[0_24px_40px_-18px_rgba(0,0,0,0.8)]';
 // contrast-exempt: the no-photo person icon

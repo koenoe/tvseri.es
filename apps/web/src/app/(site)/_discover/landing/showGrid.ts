@@ -1,6 +1,5 @@
 import { GRID_GAP } from '@/components/ui/tile/grid/tileGrid';
 
-/** What the all-shows grid draws per show: the poster, the title and one meta line */
 export type GridShow = Readonly<{
   id: number;
   poster: string | null;

@@ -34,10 +34,8 @@ import CareerMarks from './CareerMarks';
 import CareerTouch from './CareerTouch';
 import styles from './career.module.css';
 
-/** The chart's lane */
 const LANE = cn(PERSON_LANE, 'px-4 pt-4 pb-3 lg:px-6 lg:pt-5 lg:pb-4');
 
-/** Label column 104px (phone) / 168px (desktop), 12 / 16px to the track */
 const COLUMNS =
   'grid grid-cols-[104px_minmax(0,1fr)] gap-3 lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-4';
 /**
@@ -295,11 +293,9 @@ function GuestRow({
 }
 
 /**
- * Career: a
- * server-drawn chart, one row per series, the viewer's stretches filled
- * (client marks), Today or the date of death, announced work in pink past
- * Today, guest roles as ticks. Rows link to the show; a first tap on touch
- * lights the row.
+ * Career: a server-drawn chart, one row per series, the viewer's stretches
+ * filled (client marks). Rows link to the show; a first tap on touch lights the
+ * row.
  */
 export default async function Career({
   person,

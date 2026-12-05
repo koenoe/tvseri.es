@@ -13,7 +13,6 @@ import {
 } from '@/lib/cache/unavailable';
 import { imageRatio } from '@/lib/imageRatio';
 
-/** What the network hero and the hub's Essentials title need from `GET /network/:id` */
 export type NetworkDetails = Readonly<{
   /** TMDB's logo (w500), null when TMDB has none: then the name is the title */
   logo: string | null;
@@ -26,9 +25,8 @@ export type NetworkDetails = Readonly<{
 }>;
 
 /**
- * The network's logo and origin country (`GET /network/:id`), cached
- * `long` like the API: one entry per network for every page that shows it.
- * Null when TMDB has no such network.
+ * Cached `long` like the API: one entry per network for every page that shows
+ * it. Null when TMDB has no such network.
  */
 export async function getNetworkDetails(
   id: number,

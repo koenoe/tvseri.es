@@ -31,10 +31,8 @@ const ACTION_GHOST = cn(
 const GHOST_CARD = cn('h-full', GO_DEEPER_CARD);
 
 /**
- * A Go deeper card while it loads (`GoDeeperCard`): its frame, the from and
- * to lines (desktop: the left column with its arrow), three posters with
- * their lines and the "All" tile, the phone's button; ghosts in the text's
- * line boxes. Inside a pulsing row: the shapes don't pulse on their own.
+ * Ghosts in the text's line boxes. Inside a pulsing row: the shapes don't pulse
+ * on their own.
  */
 export function GoDeeperCardGhost() {
   return (

@@ -41,7 +41,6 @@ const series = (id: number) => ({
   voteCount: 2000,
 });
 
-/** One `GET /discover` answer with these show ids */
 export const discoverPage = (...ids: number[]) => ({
   items: ids.map(series),
   totalNumberOfItems: ids.length,

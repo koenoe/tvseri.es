@@ -23,12 +23,10 @@ const createSwitchStore = (): SwitchStore =>
 const SwitchContext = createContext<SwitchStore>(createSwitchStore());
 
 /**
- * The pressed tab of every row switch on a landing, shared by the switch's
- * row and the rows below it (they drop that tab's shows: `neverRepeat`).
- * Every tab's shows are already on the page, so a press swaps the row in
- * the same frame, with no request. One store per landing, and each reader
- * subscribes to the switches it depends on: a press re-renders the
- * switch's own row and the rows below that drop its shows, nothing else.
+ * Every tab's shows are already on the page, so a press swaps the row in the
+ * same frame, with no request. One store per landing, and each reader
+ * subscribes to the switches it depends on: a press re-renders the switch's own
+ * row and the rows below that drop its shows, nothing else.
  */
 export function LandingSwitchProvider({
   children,

@@ -15,10 +15,9 @@ export const GO_DEEPER_HEADING = {
 } as const;
 
 /**
- * Keep exploring: rabbit holes from this week's trending shows. The API
- * leaves out a card whose shows repeat today's Essentials (in Network,
- * further down). Desktop pages them with the arrows; phones swipe one card
- * at a time.
+ * The API leaves out a card whose shows repeat today's Essentials (in Network,
+ * further down). Desktop pages them with the arrows; phones swipe one card at a
+ * time.
  */
 export default async function GoDeeper() {
   const goDeeper = await getGoDeeper();

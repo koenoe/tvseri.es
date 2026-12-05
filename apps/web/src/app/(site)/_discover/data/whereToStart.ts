@@ -12,7 +12,6 @@ import {
   type Unavailable,
 } from '@/lib/cache/unavailable';
 
-/** One Where to start card (genre, theme, country) */
 export type StartPick = Readonly<{
   kind: WhereToStartPick['kind'];
   /** The numeric line from the API ("4 episodes, 4h 8m in all") */
@@ -35,12 +34,10 @@ export type StartPick = Readonly<{
 export type StartFor = 'country' | 'genre' | 'theme';
 
 /**
- * A landing's Where to start picks (`GET /duration/where-to-start`):
- * a night, a weekend and the long haul (a country's first is its favourite),
- * any of them left out when nothing fits, then the backups (`backup`, the
- * next best per slot). Draw them through `fillStartSlots`. Computed from
- * TMDB on a cold call, so only ever called here (cached `medium`, like the
- * API).
+ * A night, a weekend and the long haul (a country's first is its favourite),
+ * any of them left out when nothing fits, then the backups. Draw them through
+ * `fillStartSlots`. Computed from TMDB on a cold call, so only ever called here
+ * (cached `medium`, like the API).
  */
 export async function getWhereToStart(
   by: StartFor,

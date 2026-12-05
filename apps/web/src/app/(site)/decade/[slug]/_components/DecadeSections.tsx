@@ -46,11 +46,8 @@ const WIDE_PILL = cn('h-10 w-31 rounded-full', GHOST_FILL);
 const NARROW_PILL = cn('h-10 w-27 rounded-full', GHOST_FILL);
 
 /**
- * The landscape's place while it loads, built from the loaded parts: the
- * treemap's cells (`layoutTreemap`, a tile 4px inside each, its title and
- * votes line where the tile draws them), the selected show's card (kicker,
- * title, meta, reason, the two pills), and on a phone the eleven list rows
- * (rank, title, bar, votes). Dashed shapes when it failed.
+ * The landscape's place while it loads, built from the loaded parts. Dashed
+ * shapes when it failed.
  */
 function DecadeLandscapeSkeleton({
   look = 'loading',
@@ -174,7 +171,6 @@ export function DecadeLandscapeFallback() {
   );
 }
 
-/** The landscape when its data is `Unavailable`: the failed look and card */
 function DecadeLandscapeUnavailable() {
   return (
     <section aria-label={LANDSCAPE} className={PAGE_COLUMN}>

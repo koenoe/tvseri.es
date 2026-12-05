@@ -10,7 +10,6 @@ import { getAllTimeFavourites } from '../_data/rows';
 
 const ID = 'all-time-favourites';
 const TITLE = 'All-time favourites';
-/** what the row is, under its title */
 const HEADING = {
   description: 'Our curated list, in order',
   descriptionGlyph: ruleGlyph,
@@ -52,9 +51,8 @@ async function RankedRow() {
 }
 
 /**
- * The site's curated MDBList list as the page's one numbered row (a numbered top
- * 10, at 20 here): outlined numerals behind the posters, no filter, and a
- * line saying what it is. Below the fold, so every poster loads lazily.
+ * The site's curated MDBList list as the page's one numbered row (a numbered
+ * top 10, at 20 here). Below the fold, so every poster loads lazily.
  */
 export default function AllTimeFavourites() {
   const skeleton = (

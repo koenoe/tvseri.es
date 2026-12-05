@@ -2,15 +2,13 @@ import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
 
-/** A ruler's words ("1990", "now"): 5px over its line */
 export const RULER_LABEL =
   'absolute bottom-1.25 text-[12px] leading-4 font-medium text-white/72';
 
 /**
- * A stretch of a section's ruler over its tile: a grey line with a tick
- * where the stretch starts and its label once, after the tick. A `join`ed
- * stretch runs on through the gap to the next (one line under a row);
- * `off` drops the line and tick (Duration's ended series, which sit apart).
+ * A `join`ed stretch runs on through the gap to the next (one line under a
+ * row); `off` drops the line and tick (Duration's ended series, which sit
+ * apart).
  */
 export default function Ruler({
   children,

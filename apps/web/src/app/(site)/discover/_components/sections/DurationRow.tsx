@@ -30,7 +30,6 @@ const CELL: Readonly<Record<DurationBucket, string>> = {
   'under-6-hours': 'w-35 lg:grow-[2]',
 };
 
-/** A door's tile height: 172 on a phone, 260 from lg */
 export const DURATION_TILE_HEIGHT = 'h-43 lg:h-65';
 
 export type DurationCell = Readonly<{
@@ -38,7 +37,6 @@ export type DurationCell = Readonly<{
   tile: ReactNode;
 }>;
 
-/** Where a length's stretch of the ruler starts and how it ends */
 function LengthRuler({
   bucket,
   first,
@@ -67,10 +65,9 @@ function LengthRuler({
 }
 
 /**
- * Duration's shape: four lengths on one ruler, shortest first, a wider door
- * for a longer watch; the ended series apart, past a hairline. A phone's
- * row swipes; from lg the doors share the column. `cells` in the buckets'
- * order (a bucket without enough shows is left out by the caller).
+ * Duration's shape: four lengths on one ruler, shortest first, a wider door for
+ * a longer watch; the ended series apart, past a hairline. `cells` in the
+ * buckets' order (a bucket without enough shows is left out by the caller).
  */
 export default function DurationRow({
   cells,

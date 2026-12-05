@@ -8,10 +8,6 @@ import type { HubShow } from '../_data/hubShow';
 /** Essentials' posters: seven across 1216 on desktop, 112 wide on a phone */
 const SIZES = '(min-width: 768px) 160px, 112px';
 
-/**
- * A poster in the hub (Essentials): the poster, its title and year, at
- * every width
- */
 export default function HubPoster({ show }: Readonly<{ show: HubShow }>) {
   const overlay = <WatchedOverlay id={show.id} />;
   const facts = [{ glyph: calendarGlyph, text: String(show.year ?? '') }];

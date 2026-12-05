@@ -68,11 +68,9 @@ type DetailsSkeletonProps = Readonly<{
 }>;
 
 /**
- * Everything under the hero's title while its data loads, at the loaded
- * size: the meta line, the line, the facts and the chips. Put it in the
- * `<Suspense>` around the hero's gated details; the crumb and the title
- * (from the slug) stay real in the shell. `look="failed"` when the data is
- * `Unavailable`.
+ * Put it in the `<Suspense>` around the hero's gated details; the crumb and the
+ * title (from the slug) stay real in the shell. `look="failed"` when the data
+ * is `Unavailable`.
  */
 export function LandingHeroDetailsSkeleton({
   chipsHeading = false,
@@ -130,7 +128,6 @@ const SPOTLIGHT_GHOST = cn(
   'relative block h-75 rounded-16 md:h-110',
   GHOST_LOOK.loading,
 );
-/** The Feature variant's logo box, 16 under the kicker (8 on a phone) */
 const SPOTLIGHT_LOGO_GHOST = cn(
   titleArt({ variant: 'feature' }).logo.box,
   'mt-2 rounded-8 md:mt-4',
@@ -140,10 +137,8 @@ const SPOTLIGHT_PILL_WIDE = cn('h-10 w-31 rounded-full', GHOST_FILL);
 const SPOTLIGHT_PILL_NARROW = cn('h-10 w-27 rounded-full', GHOST_FILL);
 
 /**
- * The recommendation tile while it loads, built from `Spotlight`'s layout
- * (the Feature variant's foot, `TitleArtFoot`): the kicker, the logo's box,
- * the meta line (desktop), the reason and the two pills, at the bottom of
- * the tile.
+ * The recommendation tile while it loads, built from `Spotlight`'s layout (the
+ * Feature variant's foot, `TitleArtFoot`).
  */
 function SpotlightGhost() {
   return (
@@ -242,7 +237,6 @@ export function TitleLineGhost({
   fill?: string;
   /** `data-placeholder` of the line box; the bar's is `{name}-bar` */
   name?: string;
-  /** the bar's width classes */
   width: string;
 }>) {
   const lineClass = cn('flex h-12 items-center md:h-16', className);
@@ -266,8 +260,7 @@ type HeroSkeletonProps = DetailsSkeletonProps &
 
 /**
  * The whole hero before the slug is known (the shell of a slug that wasn't
- * prerendered): the real crumb, a bar for the title, then
- * `LandingHeroDetailsSkeleton` and the tile (`aside`).
+ * prerendered).
  */
 export function LandingHeroSkeleton({
   aside = false,
@@ -343,10 +336,9 @@ type SectionProps = Readonly<{
 }>;
 
 /**
- * A section that isn't a poster row, before it has its data: its title over
- * slots of the loaded size. Loading, the region is busy; failed (the data
- * is `Unavailable`), the error card over the slots says it didn't load,
- * with Try again (it refreshes the route).
+ * Loading, the region is busy; failed (the data is `Unavailable`), the error
+ * card over the slots says it didn't load, with Try again (it refreshes the
+ * route).
  */
 export function SectionPlaceholder({
   children,
@@ -378,9 +370,8 @@ export function SectionPlaceholder({
 }
 
 /**
- * Where to start's place: the title (a bar when it comes with the data) and
- * the cards: three across from lg (the column is too narrow for three below it), stacked before.
- * The section is only drawn with three cards (`MIN_POSTERS`, a slot
+ * Three across from lg (the column is too narrow for three below it), stacked
+ * before. The section is only drawn with three cards (`MIN_POSTERS`, a slot
  * shown above is filled from its backups), so all three stack on a phone.
  */
 export function WhereToStartSkeleton({
@@ -434,10 +425,6 @@ function RankedRowGhost({
   );
 }
 
-/**
- * The ranked list's place: the title and the rows as drawn (ten in two
- * columns of five on desktop; five and a "Show 6 to 10" button on a phone).
- */
 export function RankedListSkeleton({
   look = 'loading',
   title,

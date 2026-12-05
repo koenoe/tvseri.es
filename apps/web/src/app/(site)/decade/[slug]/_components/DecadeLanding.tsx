@@ -32,8 +32,8 @@ export function DecadeLandingShell() {
 }
 
 /**
- * `/decade/{yyyy}s` on the decade's own ground, from its most-rated show
- * (the treemap's first, the same cached list), prerendered per slug with it.
+ * On the decade's own ground, from its most-rated show (the treemap's first,
+ * the same cached list), prerendered per slug with it.
  */
 export default async function DecadeLanding({ params }: Props) {
   const { slug } = await params;

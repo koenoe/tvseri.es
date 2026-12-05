@@ -28,11 +28,9 @@ type Props = Readonly<{
 }>;
 
 /**
- * One tile of the landscape: the backdrop under one
- * scrim (bottom 66%), the title (body 600) and, on a big enough tile, the
- * votes line; smaller tiles show the title on up to two lines. The cell's
- * place comes from the server's layout; the tile sits 4px inside it, so the
- * gaps stay 8px at every width. Pressed = the selected tile (white ring).
+ * The cell's place comes from the server's layout; the tile sits 4px inside it,
+ * so the gaps stay 8px at every width. Pressed = the selected tile (white
+ * ring).
  */
 function TreemapTile({ index, onSelect, selected, show }: Props) {
   const { cell } = show;

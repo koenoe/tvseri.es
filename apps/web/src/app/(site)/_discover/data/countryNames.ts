@@ -1,10 +1,6 @@
 /**
- * What a country landing says about the country: its English
- * name ("United Kingdom", "South Korea"), its name in its own main language
- * ("대한민국", "Danmark"; empty when that is the English name) and that
- * language ("Mostly in Korean"). From the Intl APIs (CLDR), so every ISO code
- * works without a table: the main language is CLDR's likely language for the
- * region.
+ * From the Intl APIs (CLDR), so every ISO code works without a table: the main
+ * language is CLDR's likely language for the region.
  */
 
 import { countryInSentence, languageName, regionName } from '@tvseri.es/utils';

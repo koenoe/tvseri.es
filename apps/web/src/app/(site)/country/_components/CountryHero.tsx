@@ -54,10 +54,7 @@ async function ShowCount({ slug }: Readonly<{ slug: string }>) {
 }
 
 /**
- * The country hero: the crumb, the country's name (and its
- * own-language name in white 40%), and the meta line (code, count, "Mostly
- * in English"; the language is dropped on a phone). All
- * of it comes from the code but the count (a cached loader); it all
+ * All of it comes from the code but the count (a cached loader); it all
  * prerenders per slug.
  */
 export default function CountryHero({
@@ -107,7 +104,6 @@ export function CountryHeroSkeleton() {
       <h1 className="sr-only" id="country-loading">
         Loading
       </h1>
-      {/* the title's lines, each a bar in its line box, with the title's margins */}
       <span aria-hidden className={TITLE_LINES}>
         <TitleLineGhost fill={FILL} width="w-64 md:w-96" />
         {/* most countries have a name of their own, which is a second line on a phone */}

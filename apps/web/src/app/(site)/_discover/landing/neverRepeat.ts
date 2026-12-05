@@ -41,7 +41,6 @@ export type PlannedRow<T extends WithId> =
       kind: 'shows';
       shows: ReadonlyArray<T>;
       drops: DropsByTab;
-      /** how many it draws */
       limit: number;
     }>
   | Readonly<{
@@ -101,7 +100,6 @@ export const withoutShown = <T extends WithId>(
   );
 };
 
-/** Every id of one or more lists */
 export const idsOf = (
   ...lists: ReadonlyArray<ReadonlyArray<WithId>>
 ): ReadonlySet<number> =>
@@ -110,7 +108,6 @@ export const idsOf = (
 const ids = <T extends WithId>(shows: ReadonlyArray<T>) =>
   shows.map((show) => show.id);
 
-/** Whether a row drawing `count` of `limit` shows is left out for the minimum */
 const tooFew = (count: number, limit: number, min: number) =>
   Math.min(count, limit) < min;
 

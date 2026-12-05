@@ -19,7 +19,6 @@ const ROW_GHOSTS = [0, 1, 2, 3, 4, 5];
 const SKELETON = cn(PERSON_SECTION, 'animate-ghost');
 const SECTION = cn(PERSON_SECTION, 'scroll-mt-20');
 
-/** The section's height while it streams (header, pills, six rows, Show all) */
 export function ShowsSkeleton() {
   return (
     <section
@@ -53,10 +52,8 @@ export function ShowsSkeleton() {
 }
 
 /**
- * Shows: every show of his, cast and crew merged,
- * with the count, filters and the viewer's marks. The rows are server HTML;
- * the island only sets the filter, and the folded self credits load when
- * opened. Absent without credits.
+ * The rows are server HTML; the island only sets the filter, and the folded
+ * self credits load when opened. Absent without credits.
  */
 export default async function Shows({
   person,

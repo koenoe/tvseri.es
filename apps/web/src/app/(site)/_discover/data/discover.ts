@@ -32,19 +32,17 @@ export type DiscoverShows = Readonly<{
 }>;
 
 /**
- * The canonical query string for a discover filter: the same
- * function the API uses, so equal filters share one web cache entry and one
- * API CDN key. Pass the result to `getDiscoverShows`.
+ * The same function the API uses, so equal filters share one web cache entry
+ * and one API CDN key.
  */
 export const discoverQueryString = (
   filter: Readonly<Partial<Record<keyof DiscoverQuery, string>>>,
 ): string => normalizeDiscoverQuery(filter).queryString.replace(/^\?/, '');
 
 /**
- * One page of `GET /discover` as tiles (cached `medium`, like the API).
- * Takes the canonical query string (`discoverQueryString`) so the cache key
- * is a primitive. `Unavailable` when the API fails. `life: 'short'` for rows that change daily (a landing's
- * Trending row: TMDB popularity).
+ * Takes the canonical query string (`discoverQueryString`) so the cache key is
+ * a primitive. `Unavailable` when the API fails. `life: 'short'` for rows that
+ * change daily (a landing's Trending row: TMDB popularity).
  */
 export async function getDiscoverShows(
   queryString: string,

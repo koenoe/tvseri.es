@@ -24,8 +24,7 @@ const FRAME = cn(
 export const ESSENTIALS_POSTERS = [0, 1, 2, 3, 4, 5, 6];
 
 /**
- * Desktop: seven posters across the card. A phone: a row 112 wide each that
- * swipes and runs out at the card's edge, with room round the posters for
+ * A phone's row runs out at the card's edge, with room round the posters for
  * their focus ring.
  */
 const POSTERS = cn(
@@ -37,13 +36,11 @@ const POSTERS = cn(
 
 const KICKER = cn('inline-flex items-center gap-1.5', CARD_KICKER);
 
-/** A phone's "All 99 FX series" row (the link, and its ghost): 44px tall, gone from md */
+/** A phone's "All 99 FX series" row (the link, and its ghost) */
 export const ESSENTIALS_ALL_ROW = 'flex min-h-11 items-center gap-2 md:hidden';
 
 /**
- * The Essentials card's frame (`EssentialsCard`, its skeleton and failed
- * state): the kicker, the title, the "All" pill on desktop, the posters,
- * and a phone's "All" row under them
+ * The Essentials card's frame (`EssentialsCard`, its skeleton and failed state)
  */
 export default function EssentialsFrame({
   all,

@@ -7,10 +7,6 @@ import type { Glyph } from '@/components/ui/icon/types';
 const SECTION =
   'flex flex-col gap-4 border-t border-white/8 pt-8 first:border-t-0 first:pt-0';
 
-/**
- * One topic of the privacy page: a small line icon beside the heading, then
- * short lines of body text (a list when there is more than one thing).
- */
 export default function PrivacySection({
   children,
   icon,

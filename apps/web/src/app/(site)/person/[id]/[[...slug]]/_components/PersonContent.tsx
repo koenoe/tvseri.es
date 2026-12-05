@@ -16,11 +16,9 @@ import Shows, { ShowsSkeleton } from './shows/Shows';
 import Sidebar from './sidebar/Sidebar';
 
 /**
- * The person page: the sidebar (the header on phones), then Known for, Career, Shows, Frequent collaborators
- * and Awards (the three TV sections only for a person with a TV credit). Shared content is cached per person and prerendered; each
- * slower section streams on its own, never blocking the hero (a failure stays
- * in that section, with Try again); the viewer's
- * watched line is the one request-time hole.
+ * Shared content is cached per person and prerendered; each slower section
+ * streams on its own, never blocking the hero (a failure stays in that section,
+ * with Try again); the viewer's watched line is the one request-time hole.
  */
 export default function PersonContent({
   person,

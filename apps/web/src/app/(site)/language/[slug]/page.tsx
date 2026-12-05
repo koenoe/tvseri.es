@@ -23,10 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * `/language/{code}`: the language's name
- * in its own script with the script switch, Start here, the title wall and
- * the end card. The frame and crumb are the cached shell; the slug's parts
- * stream in from cached loaders.
+ * The frame and crumb are the cached shell; the slug's parts stream in from
+ * cached loaders.
  */
 export default function Page({ params }: Props) {
   return (

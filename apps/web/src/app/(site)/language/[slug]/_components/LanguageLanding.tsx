@@ -12,7 +12,7 @@ import LanguageSections, { LanguageSectionsSkeleton } from './LanguageSections';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
-/** The page before the slug is known: no colour of its own (`LandingShell`), the frame and every section's place */
+/** The page before the slug is known */
 export function LanguageLandingShell() {
   return (
     <LandingShell>
@@ -25,8 +25,8 @@ export function LanguageLandingShell() {
 }
 
 /**
- * `/language/{code}` on the language's own ground, from its most-rated show
- * (Start here's first, the same cached list), prerendered per slug with it.
+ * On the language's own ground, from its most-rated show (Start here's first,
+ * the same cached list), prerendered per slug with it.
  */
 export default async function LanguageLanding({ params }: Props) {
   const { slug } = await params;

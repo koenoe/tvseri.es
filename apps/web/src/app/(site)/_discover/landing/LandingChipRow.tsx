@@ -13,19 +13,15 @@ type Props = Readonly<{
   /** this row's index in `loaders` */
   index: number;
   loaders: ReadonlyArray<RowLoader>;
-  /** the slug's tabs from the facts' chips (`chipTabs`), a keyword or theme each */
   loadTabs: (slug: string) => Promise<ReadonlyArray<ChipTab> | Unavailable>;
   slug: string;
-  /** the switch's group name */
   switchLabel: string;
   title: string;
 }>;
 
 /**
- * A poster row with a switch of keyword tabs (Genre's by kind, Theme's
- * Next door): the tabs labelled as chips (`keywordLabel`), the failed row
- * when the facts are `Unavailable`, nothing without tabs. Put it in a
- * `LandingRowSlot` with `switcher`.
+ * The failed row when the facts are `Unavailable`, nothing without tabs. Put it
+ * in a `LandingRowSlot` with `switcher`.
  */
 export default async function LandingChipRow({
   id,

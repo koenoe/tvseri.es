@@ -145,7 +145,6 @@ export async function getDecadeHubTiles(): Promise<ReadonlyArray<HubTileView>> {
   return buildDecadeTiles(DECADE_TILES, await before1990Count());
 }
 
-/** Country and language, a pair */
 export async function getWhereHubTiles(): Promise<
   Readonly<{
     country: ReadonlyArray<HubTileView>;

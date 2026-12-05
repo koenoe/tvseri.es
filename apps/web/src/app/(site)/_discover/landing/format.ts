@@ -1,9 +1,3 @@
-/**
- * How the landings write their numbers (grouped counts are
- * `formatGrouped`): whole percentages ("71%"), lengths in hours
- * ("4h", "7h 30m", "49h") and page ranges ("1–10 of 50").
- */
-
 import { plural, upperFirst } from '@tvseri.es/utils';
 
 import { pluralCapped } from '@/lib/format/text';
@@ -12,7 +6,6 @@ import { pluralCapped } from '@/lib/format/text';
 // that imports this module would pay on load
 let percent: Intl.NumberFormat | undefined;
 
-/** A whole percentage, 71 → "71%" */
 export const formatPercent = (value: number): string => {
   percent ??= new Intl.NumberFormat('en-GB', {
     maximumFractionDigits: 0,

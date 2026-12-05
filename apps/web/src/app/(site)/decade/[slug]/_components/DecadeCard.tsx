@@ -22,9 +22,8 @@ type Show = Pick<
 >;
 
 /**
- * The selected show's words (the phone's sheet too): the
- * kicker (its rank), the title, year · network · length, the reason. No
- * rating block and no show-page circles: this is a decade page.
+ * The selected show's words (the phone's sheet too). No rating block and no
+ * show-page circles: this is a decade page.
  */
 export function DecadeCardText({
   show,
@@ -58,7 +57,6 @@ type Actions = Readonly<{
   states: ControlStatesRead;
 }>;
 
-/** The Watchlist + Seen it control for the selected show, in the viewer's state */
 export function DecadeCardActions({ show, states }: Actions) {
   const mark = {
     href: showPath(show.id, show.slug),
@@ -80,8 +78,8 @@ const CARD = cn(
 );
 
 /**
- * Under the treemap on desktop: the card for the selected tile. The card
- * stays; a newly picked show's words cross-fade in its place (`CrossFade`)
+ * The card stays; a newly picked show's words cross-fade in its place
+ * (`CrossFade`)
  */
 export default function DecadeCard({
   show,

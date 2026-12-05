@@ -13,7 +13,6 @@ import TreemapTile from './TreemapTile';
 
 const loadSheet = () => import('./DecadeSheet');
 
-/** The phone's sheet: its code is fetched while the phone is idle (`useSheetPreload`) */
 // next/dynamic on purpose: this piece is also rendered on the server, which a client-only loader cannot do.
 const DecadeSheet = dynamic(loadSheet);
 
@@ -33,11 +32,9 @@ function useSheetPreload() {
 }
 
 /**
- * The landscape's selection: the treemap and its card
- * on desktop, the ranked list and its sheet on a phone. Both come laid out
- * from the server; the island only keeps which show is selected (the first
- * at the start) and whether the phone's sheet is open, so a tap swaps the
- * card in the same frame.
+ * Both come laid out from the server; the island only keeps which show is
+ * selected (the first at the start) and whether the phone's sheet is open, so a
+ * tap swaps the card in the same frame.
  */
 export default function DecadeLandscape({
   shows,

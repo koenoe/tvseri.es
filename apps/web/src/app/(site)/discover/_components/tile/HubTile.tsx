@@ -9,10 +9,8 @@ import type { DeckSize } from './TileDeck';
 import { type HubTileSize, hubTileStyles } from './tileStyles';
 
 /**
- * A hub tile: a link to the page it names (a landing, or an index for
- * its "All" tile), at the size its place gives it (`className` sets its
- * height or grid cell). Its name is its text: the name (or the wordmark's
- * alt) and its count, so a screen reader hears both
+ * Its name is its text: the name (or the wordmark's alt) and its count, so a
+ * screen reader hears both
  */
 export default function HubTile({
   calmGlyph,

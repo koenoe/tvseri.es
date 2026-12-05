@@ -33,10 +33,8 @@ import { themeForSlug } from './themeSlug';
 const TITLE_ID = 'theme-title';
 
 /**
- * The theme hero: title, meta and "Often tagged with" chips on the left,
- * the Start here tile on the right (under the chips on a phone). The crumb
- * and the title come from the theme list; the facts and the tile from cached
- * loaders, each in its own Suspense. All of it prerenders per slug.
+ * The crumb and the title come from the theme list; the facts and the tile from
+ * cached loaders, each in its own Suspense. All of it prerenders per slug.
  */
 export default async function ThemeHero({
   params,

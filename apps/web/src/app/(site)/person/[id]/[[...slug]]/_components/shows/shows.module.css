@@ -1,8 +1,6 @@
 /*
- * The Shows list, filtered without a re-render: the
- * rows are server HTML with their filter flags; the island sets
- * `data-filter` and `data-fold` on the root. Six rows of the filter, then
- * Show all, when the fold rule folds the list.
+ * Filtered without a re-render: the rows are server HTML with their filter
+ * flags; the island sets `data-filter` and `data-fold` on the root.
  */
 
 .root[data-filter='series'] .row:not([data-series]),

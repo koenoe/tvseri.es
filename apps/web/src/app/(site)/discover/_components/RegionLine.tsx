@@ -51,10 +51,10 @@ function Placeholder() {
 }
 
 /**
- * "Streaming in the United Kingdom": the viewer's saved country, else where
- * the request comes from (`/api/region`). A client piece, so the Discover
- * page stays fully static and no view runs a function for it; drawn before
- * first paint from the second visit on, so "Updated" after it never moves.
+ * The viewer's saved country, else where the request comes from
+ * (`/api/region`). A client piece, so the Discover page stays fully static and
+ * no view runs a function for it; drawn before first paint from the second
+ * visit on, so "Updated" after it never moves.
  */
 export default function RegionLine() {
   const region = useRegion();

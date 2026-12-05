@@ -209,6 +209,11 @@ export const web = $dev
             NEXT_DEPLOYMENT_ID: deploymentId(),
             SECRET_KEY: secretKey,
             SITE_URL: siteUrl,
+            // next.config.ts reads both (its guards, the preview CSP); a
+            // prebuilt build gets no system variables, so they are stated
+            // here rather than left to the CLI and the pulled env file
+            VERCEL: '1',
+            VERCEL_ENV: environment,
           },
         });
 

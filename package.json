@@ -19,6 +19,7 @@
   "scripts": {
     "agents:checks": "node tools/agents/agents.ts checks",
     "agents:e2e": "node tools/agents/agents.ts e2e",
+    "agents:gate": "node tools/agents/agents.ts gate",
     "agents:gc": "node tools/agents/agents.ts gc",
     "agents:git-guard": "node tools/agents/agents.ts git-guard",
     "agents:heavy": "node tools/agents/agents.ts heavy",

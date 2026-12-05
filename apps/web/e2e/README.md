@@ -1,6 +1,6 @@
 # E2E
 
-Run through `pnpm agents:e2e` (`tools/agents/README.md`). Checks measure relatively (`helpers/viewport.ts`).
+Run through `pnpm agents:e2e` (`tools/agents/README.md`); before a push to main, `pnpm agents:gate` runs the checks, this suite and the slow placeholder pass in one go. Checks measure relatively (`helpers/viewport.ts`).
 
 `E2E_CLASSIC_SCROLLBARS=1 pnpm agents:e2e` renders as CI does (`e2e-suite.yml` sets it): Chromium draws a classic 15px scrollbar instead of the Mac's overlay one. Without it on a machine with classic scrollbars (the runner), Playwright's `--hide-scrollbars` leaves the page reserving the gutter while `clientWidth` reads the whole window, which no browser does.
 Run it before pushing a layout check: a spec that passes only without it measures the machine, not the page.

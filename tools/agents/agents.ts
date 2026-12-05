@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Shared tooling for parallel coding agents: see tools/agents/README.md.
 import { BASE } from './src/base.ts';
-import { checks } from './src/checks.ts';
+import { checks, gate } from './src/checks.ts';
 import { resolveContext } from './src/context.ts';
 import { e2e } from './src/e2e.ts';
 import { gitGuard, sync } from './src/gitGuard.ts';
@@ -22,6 +22,7 @@ const HELP = `Usage: pnpm agents:<command> (or node tools/agents/agents.ts <comm
                      run a heavy job in one of the machine-wide slots (FIFO queue)
   heavy --status     who holds the slots, who waits
   checks [--quick]   pre-commit checks in one heavy slot
+  gate               what goes to main: the checks, the whole e2e suite, the slow placeholder pass
   e2e [-- <playwright args>]
                      the web's Playwright run in a heavy slot, on a claimed port block
   status [--json]    every worktree: branch, ahead/behind ${BASE}, dirty files, servers, slots
@@ -40,6 +41,7 @@ type Command = (
 const COMMANDS: Readonly<Record<string, Command>> = {
   checks,
   e2e,
+  gate,
   gc: (ctx) => {
     gcServers(ctx);
     const removed = pruneStale(heavyDir(ctx.shared), liveness());

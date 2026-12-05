@@ -33,6 +33,45 @@ const WEB_BUILD: Step = {
   name: 'web build',
 };
 
+const CHECK_TYPES: Step = {
+  argv: ['pnpm', 'check-types', TURBO_LIMIT],
+  name: 'check-types',
+};
+const KNIP: Step = { argv: ['pnpm', 'knip'], name: 'knip' };
+const TEST: Step = { argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' };
+
+/** Drawn as CI's runners draw them (e2e-suite.yml) */
+const CLASSIC_SCROLLBARS = { E2E_CLASSIC_SCROLLBARS: '1' };
+
+/**
+ * What goes to main (`agents:gate`): the checks, the whole Playwright suite,
+ * and the placeholder specs again as slow as a macOS runner, where parity
+ * races show (e2e/README.md). The suite's `next build` is the checks' web
+ * build, with its own TypeScript pass, and the slow pass serves that same
+ * build when the tree is unchanged (apps/web/e2e/build.ts). `--no-deps`
+ * leaves out the admin teardown: it guards the shells the suite measured,
+ * and the slow pass measures placeholders only.
+ */
+export const gatePhases = (): readonly Phase[] => [
+  [LINT, CHECK_TYPES, KNIP],
+  [TEST],
+  [{ argv: ['pnpm', 'agents:e2e'], env: CLASSIC_SCROLLBARS, name: 'e2e' }],
+  [
+    {
+      argv: [
+        'pnpm',
+        'agents:e2e',
+        '--',
+        '--project=chromium-macos',
+        '--no-deps',
+        'e2e/placeholders-',
+      ],
+      env: { ...CLASSIC_SCROLLBARS, E2E_SLOW: '1' },
+      name: 'e2e slow placeholders',
+    },
+  ],
+];
+
 export const checkPhases = (quick: boolean): readonly Phase[] => {
   if (quick) {
     // One step at a time: a lint failure reports before the tests run.
@@ -73,14 +112,10 @@ export const checkPhases = (quick: boolean): readonly Phase[] => {
     ];
   }
   return [
-    [
-      LINT,
-      { argv: ['pnpm', 'check-types', TURBO_LIMIT], name: 'check-types' },
-      { argv: ['pnpm', 'knip'], name: 'knip' },
-    ],
+    [LINT, CHECK_TYPES, KNIP],
     // Test and build stay apart: the build's workers beside two test tasks
     // would be more than a slot's share of the machine.
-    [{ argv: ['pnpm', 'test', TURBO_LIMIT], name: 'test' }],
+    [TEST],
     [WEB_BUILD],
   ];
 };
@@ -116,11 +151,13 @@ const runStep = async (
   };
 };
 
-/** The pre-commit checks in one heavy slot; stops after the first phase with a failure. */
-export const checks = async (ctx: Context, argv: readonly string[]) => {
-  const quick = argv.includes('--quick');
-  const phases = checkPhases(quick);
-  const label = `agents:checks${quick ? ' --quick' : ''} (${phases.map((phase) => phase.map((s) => s.name).join(' + ')).join(', then ')})`;
+/** Phases in one heavy slot; stops after the first phase with a failure. */
+const runPhases = async (
+  ctx: Context,
+  name: string,
+  phases: readonly Phase[],
+) => {
+  const label = `${name} (${phases.map((phase) => phase.map((s) => s.name).join(' + ')).join(', then ')})`;
   const results: string[] = [];
   const code = await withHeavySlot(ctx, { label }, async (slotEnv, onChild) => {
     const started = Date.now();
@@ -146,7 +183,21 @@ export const checks = async (ctx: Context, argv: readonly string[]) => {
     return finish(0);
   });
   process.stderr.write(
-    `\n[checks] ${quick ? 'quick ' : ''}summary for ${ctx.worktreeName}:\n${results.map((r) => `  ${r}`).join('\n')}\n`,
+    `\n[checks] ${name} summary for ${ctx.worktreeName}:\n${results.map((r) => `  ${r}`).join('\n')}\n`,
   );
   return code;
 };
+
+/** The pre-commit checks in one heavy slot. */
+export const checks = (ctx: Context, argv: readonly string[]) => {
+  const quick = argv.includes('--quick');
+  return runPhases(
+    ctx,
+    `agents:checks${quick ? ' --quick' : ''}`,
+    checkPhases(quick),
+  );
+};
+
+/** The checks and both e2e passes in one heavy slot (the e2e runs reuse it). */
+export const gate = (ctx: Context) =>
+  runPhases(ctx, 'agents:gate', gatePhases());

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkPhases } from './checks.ts';
+import { checkPhases, gatePhases } from './checks.ts';
 
 const phaseOf = (quick: boolean, name: string) =>
   checkPhases(quick).findIndex((phase) => phase.some((s) => s.name === name));
@@ -29,5 +29,42 @@ describe('checkPhases', () => {
     expect(
       checkPhases(true).flatMap((phase) => phase.map((s) => s.name)),
     ).toEqual(['format-and-lint', 'check-types (affected)', 'test (affected)']);
+  });
+});
+
+describe('gatePhases', () => {
+  const steps = () => gatePhases().flat();
+
+  it('runs the checks, then the suite, then the slow placeholder pass', () => {
+    expect(steps().map((s) => s.name)).toEqual([
+      'format-and-lint',
+      'check-types',
+      'knip',
+      'test',
+      'e2e',
+      'e2e slow placeholders',
+    ]);
+  });
+
+  it("leaves the web build to the suite's own next build", () => {
+    expect(steps().some((s) => s.name === 'web build')).toBe(false);
+  });
+
+  it('runs the slow pass on the macOS text project, slowed, without the admin teardown', () => {
+    const slow = steps().find((s) => s.name === 'e2e slow placeholders');
+    expect(slow?.env).toMatchObject({ E2E_SLOW: '1' });
+    expect(slow?.argv).toEqual(
+      expect.arrayContaining([
+        '--project=chromium-macos',
+        '--no-deps',
+        'e2e/placeholders-',
+      ]),
+    );
+  });
+
+  it('draws classic scrollbars in both e2e passes, as CI does', () => {
+    for (const step of steps().filter((s) => s.name.startsWith('e2e'))) {
+      expect(step.env).toMatchObject({ E2E_CLASSIC_SCROLLBARS: '1' });
+    }
   });
 });

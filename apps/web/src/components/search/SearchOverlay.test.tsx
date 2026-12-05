@@ -1,11 +1,5 @@
 // @vitest-environment jsdom
-import {
-  act,
-  configure,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   type MouseEvent,
@@ -69,10 +63,6 @@ vi.mock('./ResultBlock', async (importActual) => {
 
 // jsdom 31 has HTMLDialogElement but no showModal/close.
 beforeAll(() => {
-  // An answer comes after the debounce, the fetch and a render: on a busy CI
-  // runner that outlasted the default second (a deploy failed on it). These
-  // tests check what is shown, not how fast
-  configure({ asyncUtilTimeout: 5000 });
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
   };

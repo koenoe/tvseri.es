@@ -219,7 +219,7 @@ export const readLibrary = async (
   }
 
   // Stopped whatever list holds the show (a caught-up, finished or favourite
-  // one too); a stop from before Stopped sorts by when it was stopped. A
+  // one too); a stop with no place stored sorts by when it was stopped. A
   // snooze holds only until it runs out: nothing is written then
   const entries = [...drafts.values()].map((draft): LibraryEntry => {
     const showPrefs = prefs.get(draft.id);
@@ -402,7 +402,7 @@ const PROGRESS_SHELVES: ReadonlyArray<LibraryShelf> = [
 
 /**
  * Where each stopped show of the page stopped (`stoppedAtOf`): as recorded,
- * else (a stop from before Stopped) from its watched items
+ * else (a stop with no place stored) from its watched items
  */
 const stopsOf = (
   entries: ReadonlyArray<LibraryEntry>,
@@ -555,7 +555,7 @@ export const getShelfPage = async (
     : [];
   const unplaced = unplacedStops(result.items, library.prefs);
   // The page's facts and its shows' watched items (progress, "Seen, no
-  // date" and the places of stops from before Stopped share one summaries
+  // date" and the places of stops with no place stored share one summaries
   // read) side by side
   const [pageFacts, items] = await Promise.all([
     getSeriesFacts(missingFacts),

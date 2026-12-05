@@ -75,8 +75,8 @@ type Named = SeriesCirclePerson & Readonly<{ prefs: Item | undefined }>;
 /**
  * Each stop's season ("stopped after S1", "in S2") against the show's
  * seasons (its cached facts), read only when someone stopped it. A stop
- * from before Stopped has no place stored: its person's last watch gives
- * it (one summaries read each, rare). Left out when the place is unknown.
+ * with no place stored (`stoppedAtOf`): its person's last watch gives it
+ * (one summaries read each, rare). Left out when the place is unknown.
  */
 const withStoppedSeasons = async (
   seriesId: number,

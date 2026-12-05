@@ -36,8 +36,7 @@ export const prefsKey = (userId: string, seriesId: number) => ({
 type StoredPrefs = Readonly<{
   firstTrackingAnsweredAt?: number;
   neverAskBefore?: boolean;
-  /** `'hide'` on rows from before Stopped: a stop (`isStopped`) */
-  paused?: PausedChoice | 'hide';
+  paused?: PausedChoice;
   pausedAt?: number;
   seriesId?: number;
   skipped?: ReadonlySet<string>;
@@ -61,13 +60,13 @@ export const EMPTY_PREFS: SeriesPrefs = {
   waitSeason: null,
 };
 
-/** The answer a stored `paused` is: a hide stored before Stopped is the stop it is */
+/** The answer a stored `paused` is; anything else is no answer */
 const pausedOf = (stored: StoredPrefs): SeriesPrefs['paused'] =>
-  isStopped(stored)
-    ? 'stop'
-    : stored.paused === 'keep' || stored.paused === 'snooze'
-      ? stored.paused
-      : null;
+  stored.paused === 'keep' ||
+  stored.paused === 'snooze' ||
+  stored.paused === 'stop'
+    ? stored.paused
+    : null;
 
 export const toSeriesPrefs = (stored: StoredPrefs | undefined): SeriesPrefs =>
   stored
@@ -336,9 +335,9 @@ export const clearSkippedCodes = async (
  * Watching a stopped or snoozed show again ends the stop or snooze as Keep,
  * so Paused asks only after more watching; a stop's place stays
  * (`stoppedAt`), so Undo of that mark stops it at the same place and month.
- * Only a record that is stopped (a hide from before Stopped too,
- * `isStopped`) or snoozed (`before`: snoozed before that time): any other
- * show costs one failed conditional write and creates nothing.
+ * Only a record that is stopped or snoozed (`before`: snoozed before that
+ * time): any other show costs one failed conditional write and creates
+ * nothing.
  */
 const endPause = async (
   userId: string,
@@ -349,7 +348,7 @@ const endPause = async (
     await client.send(
       new UpdateItemCommand({
         ConditionExpression: [
-          stops ? 'paused IN (:stop, :hide, :snooze)' : 'paused = :snooze',
+          stops ? 'paused IN (:stop, :snooze)' : 'paused = :snooze',
           before === undefined ? '' : 'pausedAt < :before',
         ]
           .filter(Boolean)
@@ -358,7 +357,7 @@ const endPause = async (
           ':keep': 'keep',
           ':now': Date.now(),
           ':snooze': 'snooze',
-          ...(stops && { ':hide': 'hide', ':stop': 'stop' }),
+          ...(stops && { ':stop': 'stop' }),
           ...(before !== undefined && { ':before': before }),
         }),
         Key: marshall(prefsKey(userId, seriesId)),
@@ -617,8 +616,8 @@ export const getSeriesPrefsChangedSince = async (
  *   none watched), or the prompt answered (Not now too, on any device).
  *   With the watched shows (`readStartedIds`) they make `/me/library-ids`'
  *   `started`, so the page hides the prompt before its first paint.
- * - `stopped`: the shows they stopped (`isStopped`, hides from before
- *   Stopped too), for the taste match and the relation pills.
+ * - `stopped`: the shows they stopped (`isStopped`), for the taste match
+ *   and the relation pills.
  */
 export const readPrefIds = async (
   userId: string,

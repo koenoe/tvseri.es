@@ -8,12 +8,11 @@ import {
 /**
  * Stopped, the one rule for every place that reads it (the overview's
  * blocks, Coming up and the calendar, the Library, Your circle, the taste
- * match, the Remote). Nothing reads `paused` raw: rows stored before
- * Stopped existed say `'hide'`, and they are stops too.
+ * match, the Remote)
  */
 export const isStopped = (
   prefs: Readonly<{ paused?: string | null }> | null | undefined,
-): boolean => prefs?.paused === 'stop' || prefs?.paused === 'hide';
+): boolean => prefs?.paused === 'stop';
 
 type StoppedPrefs = Readonly<{
   paused?: string | null;
@@ -28,9 +27,10 @@ type LastWatch = Readonly<{
 }>;
 
 /**
- * Where a stopped show stopped: as recorded at the press, else (a hide from
- * before Stopped) its last watch (`lastWatchOf`) and that watch's month,
- * or when it was stopped for an undated one. null when it isn't stopped,
+ * Where a stopped show stopped: as recorded at the press, else (stopped
+ * with nothing regular watched, watched since by an import, which doesn't
+ * end a stop) its last watch (`lastWatchOf`) and that watch's month, or
+ * when it was stopped for an undated one. null when it isn't stopped,
  * whatever place an earlier stop left, or when nothing regular is watched.
  */
 export const stoppedAtOf = (

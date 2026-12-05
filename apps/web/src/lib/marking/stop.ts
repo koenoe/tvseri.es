@@ -26,8 +26,8 @@ const lastWatchIn = (view: SeriesBase) =>
   );
 
 /**
- * Where the show is stopped (`stoppedAtOf`): as recorded, else (a stop from
- * before Stopped, or one this tab just made) its last watch. null when it
+ * Where the show is stopped (`stoppedAtOf`): as recorded, else (a stop with
+ * no place stored, or one this tab just made) its last watch. null when it
  * isn't stopped, or nothing regular is watched.
  */
 export const stoppedPlace = (

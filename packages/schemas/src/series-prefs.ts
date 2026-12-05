@@ -25,8 +25,6 @@ export type EpisodeCode = v.InferOutput<typeof EpisodeCodeSchema>;
  * through `isSnoozed`); Stop takes it out of everything that says "watch
  * this now" (Stopped). Keep, no longer offered, asks again only after new
  * watching; the API still writes it when watching ends a stop or a snooze.
- * Stored rows from before Stopped may still say `'hide'`: read them through
- * `isStopped`.
  */
 export const PausedChoiceSchema = v.picklist(['keep', 'snooze', 'stop']);
 

@@ -32,6 +32,10 @@ test('a deleted account ends cleanly on its other browsers', async ({
   baseURL,
   browser,
 }) => {
+  // A cold-start allowance: first in file order, its six loads in two
+  // browsers meet `next start` cold beside the other first tests (the first
+  // load took 24 s on a loaded machine). Its checks wait for states.
+  test.slow();
   // Both contexts sign in within this test: one copy of the stub's state
   const here = await browser.newContext({ baseURL });
   const elsewhere = await browser.newContext({ baseURL });

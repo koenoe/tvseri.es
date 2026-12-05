@@ -345,7 +345,9 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     const stopped = await prefs({ paused: 'stop' });
     // the prefs as before, beside the state
     expect(stopped).toMatchObject({ firstStop: true, paused: 'stop' });
+    // set aside, not unknown: no Up next with the facts stored
     expect(stopped.series).toMatchObject({
+      factsKnown: true,
       inProgress: true,
       library: { stopped: true, watching: false },
       stop: { at: { code: 'S01E01' }, stopped: true },
@@ -371,6 +373,32 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     const unchanged = await prefs({ skip: ['S09E09'] });
     expect(unchanged).toMatchObject({ paused: 'keep' });
     expect(unchanged.series).toMatchObject({ library: { watching: true } });
+  });
+
+  it('a skip that leaves nothing to watch: the series moves to Finished', async () => {
+    seedUser();
+    const show = newShow();
+    await getSeriesFacts([show]);
+    seedLibrary(USER_ID, { IN_PROGRESS: [show] });
+    seedWatched(USER_ID, show, [
+      [1, 1],
+      [1, 2],
+    ]);
+
+    const { state } = await answer(
+      await request(`/me/series/${show}/prefs${STATE}`, {
+        as: USER_ID,
+        body: { skip: ['S01E03'] },
+        method: 'PATCH',
+      }),
+    );
+
+    expect(state.series[String(show)]).toMatchObject({
+      inProgress: false,
+      library: { finished: true, watching: false },
+      seriesState: { state: 'finished' },
+      upNext: null,
+    });
   });
 
   it('asks TMDB nothing more than the write itself does', async () => {

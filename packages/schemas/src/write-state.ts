@@ -60,12 +60,13 @@ export const SeriesAfterWriteSchema = v.object({
    * for them): `seriesState` is then the lists' word alone (watching with no
    * next episode, finished where it may be up to date, no air date) and
    * `upNext` is null because it isn't known, not because nothing is left.
-   * `GET /me/series-states` or the series page read the facts.
+   * It matters for a started series only. `GET /me/series-states` or the
+   * series page read the facts.
    */
   factsKnown: v.boolean(),
   /**
-   * On In progress (the profile's Up next and Library's In progress), also
-   * while stopped or snoozed, which `library.watching` leaves out
+   * On the In progress list, stopped and snoozed included (`library.watching`
+   * leaves those out)
    */
   inProgress: v.boolean(),
   /** Which shelves it sits on now */

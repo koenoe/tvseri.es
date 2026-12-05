@@ -594,6 +594,45 @@ describe('POST /connections/netflix/link', () => {
     expect(encrypted).toHaveLength(1);
   });
 
+  // The read budget's timer must not outlive a fast read: it would stay
+  // pending on the warm Lambda for the rest of the budget
+  it('leaves no budget timer pending after a fast read', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    netflixAnswers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const response = await request('/connections/netflix/link', {
+        body: { code, cookies: [NETFLIX_ID] },
+        method: 'POST',
+      });
+      expect(response.status).toBe(201);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('answers a read that outlasts its budget as failed', async () => {
+    const { code } = await mintLinkCode(USER_ID, 'netflix');
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = request('/connections/netflix/link', {
+        body: { code, cookies: [NETFLIX_ID] },
+        method: 'POST',
+      });
+      await vi.advanceTimersByTimeAsync(11_000);
+      const response = await pending;
+      expect(response.status).toBe(422);
+      await expect(response.json()).resolves.toEqual({
+        ok: false,
+        reason: 'test-read-failed',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('stores nothing when the code expires during the read', async () => {
     const { code } = await mintLinkCode(USER_ID, 'netflix');
     vi.useFakeTimers({ toFake: ['Date'] });

@@ -4,7 +4,6 @@ import {
   ConnectionLinkRequestSchema,
   isManualSync,
 } from '@tvseri.es/schemas';
-import { sleep } from '@tvseri.es/utils';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import * as v from 'valibot';
@@ -28,6 +27,7 @@ import { findUser } from '@/lib/db/user';
 import { addWatchProvider } from '@/lib/db/user/linkedServices';
 import type { Variables } from '@/middleware/auth';
 import { SERVICE_PARAM, serviceParam } from '@/routes/serviceParam';
+import { within } from '@/utils/within';
 
 /** Within the API's 15s, with room to store the result */
 const LINK_READ_BUDGET_MS = 11_000;
@@ -151,10 +151,11 @@ app.post(
 
     // Past its budget the test read answers as failed, so the 15s function
     // timeout never cuts the answer off
-    const read = await Promise.race([
+    const outcome = await within(
       asBrowser(userAgent, () => READERS[service].link(cookies, storage)),
-      sleep(LINK_READ_BUDGET_MS).then(() => readFailure('unavailable')),
-    ]);
+      LINK_READ_BUDGET_MS,
+    );
+    const read = outcome.timedOut ? readFailure('unavailable') : outcome.value;
     if (!read.ok) {
       // The member only sees "didn't answer the check": this says which way
       console.warn(`[LINK] ${service}: the test read failed (${read.reason})`);

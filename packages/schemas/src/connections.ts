@@ -120,7 +120,7 @@ export const ConnectionLinkRequestSchema = v.object({
   storage: v.optional(ConnectionStorageSchema),
   /**
    * The sync reads as this browser, which a service may have tied the session
-   * to. Older extensions don't send it.
+   * to. A failure report (`failed`, an empty jar) has none.
    */
   userAgent: v.optional(
     v.pipe(

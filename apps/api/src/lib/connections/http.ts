@@ -108,7 +108,8 @@ const browser = new AsyncLocalStorage<Readonly<{ userAgent: string }>>();
 
 /**
  * Runs `read` with the viewer's own user agent, which a service may have tied
- * the session to. Older extensions send none: desktop Chrome's then.
+ * the session to. Without one (a failure report sends none), desktop
+ * Chrome's.
  */
 export const asBrowser = <T>(
   userAgent: string | null,

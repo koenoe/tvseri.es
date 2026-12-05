@@ -7,7 +7,9 @@ import cn from '@/lib/cn';
 import { HIT_ALL, HIT_Y } from './hitArea';
 
 /**
- * Class lists for every shared pressable control. Each takes an optional
+ * Class lists for every shared pressable control. The bases are utilities
+ * (controls.css), written once in the stylesheet instead of into every
+ * button's HTML and RSC payload. Each takes an optional
  * `className` that wins over the variant (merged by `cn`), so a page can
  * express a one-off state without a new variant. Focus rings come from the
  * global `:focus-visible` rule. The style guide (ButtonSection) shows each
@@ -20,62 +22,43 @@ import { HIT_ALL, HIT_Y } from './hitArea';
  * header row) would shrink under the pointer mid-press.
  */
 
-const PRESS =
-  'active:scale-96 disabled:active:scale-100 aria-disabled:active:scale-100';
+/** The press (0.96, held at 1 while disabled), the busy and disabled cursors */
+const PILL_STATES =
+  'active:scale-96 disabled:active:scale-100 aria-disabled:active:scale-100 disabled:cursor-default aria-disabled:cursor-default aria-busy:cursor-progress aria-busy:opacity-50';
 
-const pill = cva(
-  [
-    'inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium select-none',
-    'transition-[background-color,border-color,color,opacity,scale] duration-150',
-    PRESS,
-    'disabled:cursor-default aria-disabled:cursor-default',
-    'aria-busy:cursor-progress aria-busy:opacity-50',
-  ],
-  {
-    defaultVariants: { size: 'md', variant: 'outline' },
-    variants: {
-      /*
-       * The icon side sits closer than the text side (an icon's box has air
-       * in it), leading or trailing alike. Under 40px the target reaches
-       * above and below the pill to 40.
-       */
-      size: {
-        /** 44: phone targets and the Focus tile pill (0 20 0 16) */
-        lg: 'h-11 gap-2.5 px-5 text-body-sm has-[>svg:first-child]:pl-4 has-[>svg:last-child]:pr-4',
-        /** 40: the default (0 16 0 14) */
-        md: 'h-10 px-4 text-body-sm has-[>svg:first-child]:pl-3.5 has-[>svg:last-child]:pr-3.5',
-        /** 36: compact actions */
-        sm: [
-          'relative h-9 px-3.5 text-body-sm has-[>svg:first-child]:pl-3 has-[>svg:last-child]:pr-3',
-          HIT_Y[2],
-        ],
-        /** 32: the eye pill on a still (0 14 0 10) */
-        xs: [
-          'relative h-8 px-3.5 text-caption has-[>svg:first-child]:pl-2.5 has-[>svg:last-child]:pr-2.5',
-          HIT_Y[4],
-        ],
-      },
-      variant: {
-        /** frosted, for buttons over a still */
-        glass:
-          'border-2 border-white/20 bg-white/8 text-white backdrop-blur-md hover:border-white/50 disabled:opacity-30 aria-disabled:opacity-30',
-        outline:
-          'border-2 border-white/25 text-white hover:border-white/50 disabled:opacity-30 aria-disabled:opacity-30',
-        primary: [
-          'border-2 border-white bg-white text-ink hover:bg-white/88',
-          'disabled:border-transparent disabled:bg-white/20 disabled:text-white/60',
-          'aria-disabled:border-transparent aria-disabled:bg-white/20 aria-disabled:text-white/60',
-        ],
-        /** text only until hovered: Cancel, Not now */
-        quiet:
-          'text-white/80 hover:bg-white/8 hover:text-white disabled:opacity-30 aria-disabled:opacity-30',
-        /** filled, no edge: sheet and card actions */
-        tonal:
-          'bg-white/8 text-white hover:bg-white/16 aria-pressed:bg-white aria-pressed:text-black/90 disabled:opacity-30 aria-disabled:opacity-30',
-      },
+/** Dimmed while disabled */
+const DIM = 'disabled:opacity-30 aria-disabled:opacity-30';
+
+// Each size and each variant's look at rest is one utility (controls.css)
+const pill = cva(PILL_STATES, {
+  defaultVariants: { size: 'md', variant: 'outline' },
+  variants: {
+    size: {
+      /** 44: phone targets and the Focus tile pill */
+      lg: 'pill-lg text-body-sm',
+      /** 40: the default */
+      md: 'pill-md text-body-sm',
+      /** 36: compact actions */
+      sm: 'pill-sm text-body-sm',
+      /** 32: the eye pill on a still */
+      xs: 'pill-xs text-caption',
+    },
+    variant: {
+      /** frosted, for buttons over a still */
+      glass: `pill-glass hover:border-white/50 ${DIM}`,
+      outline: `pill-outline hover:border-white/50 ${DIM}`,
+      primary: [
+        'pill-primary hover:bg-white/88',
+        'disabled:border-transparent disabled:bg-white/20 disabled:text-white/60',
+        'aria-disabled:border-transparent aria-disabled:bg-white/20 aria-disabled:text-white/60',
+      ],
+      /** text only until hovered: Cancel, Not now */
+      quiet: `pill-quiet hover:bg-white/8 hover:text-white ${DIM}`,
+      /** filled, no edge: sheet and card actions */
+      tonal: `pill-tonal hover:bg-white/16 aria-pressed:bg-white aria-pressed:text-black/90 ${DIM}`,
     },
   },
-);
+});
 
 export type ButtonVariantProps = VariantProps<typeof pill>;
 export type ButtonSize = NonNullable<ButtonVariantProps['size']>;
@@ -98,8 +81,7 @@ export const BUTTON_ICON_SIZE: Readonly<Record<ButtonSize, IconSize>> = {
 
 const circle = cva(
   [
-    'relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-white/20 text-white/80',
-    'transition-[background-color,border-color,color,opacity,scale] duration-150',
+    'circle-base',
     'hover:border-white/45 hover:bg-white/6 hover:text-white active:scale-96 active:bg-white/10',
     'aria-pressed:border-white aria-pressed:text-white',
     'disabled:cursor-default disabled:opacity-30 disabled:hover:border-white/20 disabled:hover:bg-transparent disabled:active:scale-100',
@@ -145,14 +127,7 @@ export const CIRCLE_ICON_SIZE: Readonly<Record<CircleButtonSize, IconSize>> = {
 };
 
 const chip = cva(
-  [
-    'relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full text-caption font-medium',
-    'transition-[background-color,border-color,color,scale] duration-150 ease-out',
-    PRESS,
-    // 8px more above and below: a cloud's rows are 8px apart
-    HIT_Y[4],
-    'aria-pressed:bg-white aria-pressed:text-black/90',
-  ],
+  'chip-base text-caption active:scale-96 disabled:active:scale-100 aria-disabled:active:scale-100 aria-pressed:bg-white aria-pressed:text-black/90',
   {
     defaultVariants: { variant: 'subtle' },
     variants: {
@@ -179,23 +154,22 @@ export function chipStyles({
   return cn(chip(variants), className);
 }
 
-const badge = cva('inline-flex shrink-0 items-center whitespace-nowrap', {
+// the type stays out of the utilities, so a size's own type replaces it (`cn`)
+const badge = cva('', {
   defaultVariants: { variant: 'new' },
   variants: {
     variant: {
       /** S04E02 */
-      code: 'h-6 min-w-14 justify-center rounded-6 bg-white/10 px-1.5 text-caption font-medium text-white tabular-nums',
+      code: 'badge-code text-caption',
       /** a count beside a title */
-      count:
-        'h-5.5 min-w-5.5 justify-center rounded-full bg-white/10 px-1.75 text-caption font-medium text-white tabular-nums',
+      count: 'badge-count text-caption',
       /**
        * A quiet label over artwork (the spotlight's "#3 trending this week"):
        * an outline only, no fill or glass, so it reads as part of the type
        */
-      label:
-        'h-6 gap-1.5 rounded-full border border-white/20 px-2.5 text-meta text-white/60',
+      label: 'badge-label text-meta',
       /** "New" on an option */
-      new: 'h-4.5 rounded-full bg-white/12 px-1.5 text-overline uppercase text-white/80',
+      new: 'badge-new text-overline',
     },
   },
 });

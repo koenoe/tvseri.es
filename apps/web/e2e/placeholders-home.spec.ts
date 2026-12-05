@@ -394,7 +394,7 @@ const toyBoxes = (kind: string) => {
         [...frame.querySelectorAll('button, span')].find(
           (element) =>
             element.textContent?.trim() === 'Another path' &&
-            String(element.className).includes('rounded-full') &&
+            getComputedStyle(element).borderRadius !== '0px' &&
             element.getBoundingClientRect().width > 0,
         ),
       );

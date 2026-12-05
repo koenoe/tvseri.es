@@ -1,0 +1,81 @@
+/*
+ * The shared controls' class lists (`buttonStyles.ts`), written once here
+ * instead of into every button's HTML and twice into the RSC payload. A
+ * custom utility sorts before the single-purpose utilities, so a size, a
+ * variant or a caller's `className` still wins, as `cn()` made it.
+ *
+ * Only the look at rest goes in. Hover, press, pressed, busy and disabled
+ * stay classes in the lists: a caller's own state class (`hover:bg-white`)
+ * must keep Tailwind's order against them, which a rule nested in a utility
+ * would lose. Type sizes stay too: `cn()` drops a token's line height with
+ * it when a caller sets only a size.
+ */
+@utility pill-base {
+  @apply inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full font-medium select-none transition-[background-color,border-color,color,opacity,scale] duration-150;
+}
+
+@utility pill-glass {
+  @apply pill-base border-2 border-white/20 bg-white/8 text-white backdrop-blur-md;
+}
+
+@utility pill-outline {
+  @apply pill-base border-2 border-white/25 text-white;
+}
+
+@utility pill-primary {
+  @apply pill-base border-2 border-white bg-white text-ink;
+}
+
+@utility pill-quiet {
+  @apply pill-base text-white/80;
+}
+
+@utility pill-tonal {
+  @apply pill-base bg-white/8 text-white;
+}
+
+/*
+ * The pill's sizes: none of their properties is a variant's, so the two
+ * utilities never compete. The icon side sits closer than the text side
+ * (an icon's box has air in it). Under 40px the target reaches above and
+ * below the pill to 40 (`HIT_Y` in hitArea.ts).
+ */
+@utility pill-lg {
+  @apply h-11 gap-2.5 px-5 has-[>svg:first-child]:pl-4 has-[>svg:last-child]:pr-4;
+}
+
+@utility pill-md {
+  @apply h-10 gap-2 px-4 has-[>svg:first-child]:pl-3.5 has-[>svg:last-child]:pr-3.5;
+}
+
+@utility pill-sm {
+  @apply relative h-9 gap-2 px-3.5 has-[>svg:first-child]:pl-3 has-[>svg:last-child]:pr-3 after:absolute after:inset-x-0 after:-inset-y-0.5;
+}
+
+@utility pill-xs {
+  @apply relative h-8 gap-2 px-3.5 has-[>svg:first-child]:pl-2.5 has-[>svg:last-child]:pr-2.5 after:absolute after:inset-x-0 after:-inset-y-1;
+}
+
+@utility circle-base {
+  @apply relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-white/20 text-white/80 transition-[background-color,border-color,color,opacity,scale] duration-150;
+}
+
+@utility chip-base {
+  @apply relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-[background-color,border-color,color,scale] duration-150 ease-out after:absolute after:inset-x-0 after:-inset-y-1;
+}
+
+@utility badge-code {
+  @apply inline-flex h-6 min-w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-6 bg-white/10 px-1.5 font-medium text-white tabular-nums;
+}
+
+@utility badge-count {
+  @apply inline-flex h-5.5 min-w-5.5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-white/10 px-1.75 font-medium text-white tabular-nums;
+}
+
+@utility badge-label {
+  @apply inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 px-2.5 text-white/60;
+}
+
+@utility badge-new {
+  @apply inline-flex h-4.5 shrink-0 items-center whitespace-nowrap rounded-full bg-white/12 px-1.5 text-white/80 uppercase;
+}

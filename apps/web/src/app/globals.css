@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* Shared pieces' class lists, written once here instead of into every
+   element of every page's HTML and RSC payload: */
+@import '../components/ui/button/controls.css';
 
 /* Only the app's own code: class names in tests, e2e specs and notes would
    otherwise ship in the one stylesheet every page waits for. The dev style

@@ -11,10 +11,10 @@ describe('CodeBadge', () => {
   it('keeps the code look at 24px and 54px wide on a Stats card', () => {
     render(<CodeBadge code="S01E01" size="card" />);
     const classes = classesOf('S01E01');
-    expect(classes).toContain('h-6');
+    // the code look (24px tall) is `badge-code`, widened by a later class
+    expect(classes).toContain('badge-code');
     expect(classes).toContain('min-w-[54px]');
-    expect(classes).not.toContain('min-w-14');
-    expect(classes).toContain('font-medium');
+    expect(classes).toContain('text-caption');
   });
 
   it('draws the tile caption’s smaller 20px badge in its own type, not the code’s', () => {
@@ -23,14 +23,8 @@ describe('CodeBadge', () => {
     for (const kept of ['h-5', 'px-[5px]', 'text-[11px]', 'font-semibold']) {
       expect(classes).toContain(kept);
     }
-    for (const replaced of [
-      'h-6',
-      'px-1.5',
-      'text-caption',
-      'font-medium',
-      'min-w-14',
-    ]) {
-      expect(classes).not.toContain(replaced);
-    }
+    // the code's box (24px, 1.5 in, medium) is `badge-code`, which these
+    // classes sort after; its type is a class that cn() replaces
+    expect(classes).not.toContain('text-caption');
   });
 });

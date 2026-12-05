@@ -313,7 +313,7 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     });
     expect(await favourite(snoozed)).toMatchObject({
       inProgress: true,
-      library: { snoozed: true, watching: false },
+      library: { snoozed: true, watching: true },
     });
     expect(await favourite(watchlisted)).toMatchObject({ inProgress: false });
     expect(await favourite(finished)).toMatchObject({
@@ -358,7 +358,7 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     const snoozed = await prefs({ paused: 'snooze' });
     expect(snoozed.series).toMatchObject({
       inProgress: true,
-      library: { snoozed: true, stopped: false, watching: false },
+      library: { snoozed: true, stopped: false, watching: true },
       stop: { stopped: false },
     });
 

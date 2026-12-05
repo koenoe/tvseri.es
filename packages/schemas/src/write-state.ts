@@ -65,7 +65,7 @@ export const SeriesAfterWriteSchema = v.object({
   factsKnown: v.boolean(),
   /**
    * On the In progress list, stopped and snoozed included (`library.watching`
-   * leaves those out)
+   * leaves a stop out)
    */
   inProgress: v.boolean(),
   library: LibraryOnSchema,

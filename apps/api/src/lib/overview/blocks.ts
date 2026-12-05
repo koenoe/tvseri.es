@@ -348,7 +348,7 @@ export const buildOutNow = (
   const rows: OutNowItem[] = [];
 
   for (const state of states) {
-    if (isStopped(state)) continue;
+    if (isSetAside(state)) continue;
     const done = completeSeason(state, now);
 
     if (done) {
@@ -372,7 +372,6 @@ export const buildOutNow = (
         episode.season === latest.season && episode.episode === latest.episode,
     );
     if (
-      !isWaiting(state) &&
       waiting > 0 &&
       waiting < CATCHING_UP_MIN &&
       latestIsWaiting &&

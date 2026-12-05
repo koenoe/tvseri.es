@@ -7,6 +7,7 @@ import type {
   StoppedAt,
   UpNextItem,
 } from '@tvseri.es/schemas';
+import { isSnoozed } from '@tvseri.es/utils';
 import {
   useCallback,
   useEffect,
@@ -155,7 +156,8 @@ const knownBingesOf = (items: ReadonlyArray<Readonly<{ seriesId: number }>>) =>
 
 /**
  * The shows of these items this tab set aside: stopped (Q),
- * or waiting for the full season (B, `setAsideByWait`, with the binge day
+ * snoozed until a date still to come (`isSnoozed`; one that ran out counts as
+ * watching again), or waiting for the full season (B, `setAsideByWait`, with the binge day
  * its Remote read). Every "watch this now" lane folds them out with this
  * one rule, as the next load leaves them out.
  */
@@ -171,18 +173,18 @@ export function useSetAsideShows(
   );
   // `known` changes when a binge day lands: the rule reads it below
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
-  return useMemo(
-    () =>
-      new Set(
-        items.flatMap((item, index) =>
-          stopped[item.seriesId] === true ||
-          setAsideByWait(views[index], knownBinge(item.seriesId))
-            ? [item.seriesId]
-            : [],
-        ),
+  return useMemo(() => {
+    const now = Date.now();
+    return new Set(
+      items.flatMap((item, index) =>
+        stopped[item.seriesId] === true ||
+        isSnoozed(views[index]?.prefs, now) ||
+        setAsideByWait(views[index], knownBinge(item.seriesId))
+          ? [item.seriesId]
+          : [],
       ),
-    [stopped, items, known, views],
-  );
+    );
+  }, [stopped, items, known, views]);
 }
 
 /**

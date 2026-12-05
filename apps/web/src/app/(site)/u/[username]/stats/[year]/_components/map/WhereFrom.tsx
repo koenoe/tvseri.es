@@ -30,10 +30,13 @@ const LIST_CLASS = cn('flex flex-col', LIST_BOX);
 /**
  * A country's row, inset and lifted as Stats' list rows are (`ROW_LIFT`).
  * Its divider is a hairline of its own: a border on the rounded row would
- * curve up at both ends.
+ * curve up at both ends. A lifted row (hovered, or `data-active` from the
+ * map) hides the hairlines it touches, its own and the next row's, so they
+ * don't cut into its rounded fill; they fade with the fill.
  */
 const COUNTRY_ROW = cn(
-  'relative flex justify-between gap-3 pt-[9px] pb-2 text-body-sm before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-white/6',
+  'relative flex justify-between gap-3 pt-[9px] pb-2 text-body-sm before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-white/6 before:[transition:opacity_.15s]',
+  'hover:before:opacity-0 data-active:before:opacity-0 hoverable:[:hover+&]:before:opacity-0 [[data-active]+&]:before:opacity-0',
   ROW_LIFT,
 );
 /** The list's foot and the placeholder's lines, at the rows' inset */

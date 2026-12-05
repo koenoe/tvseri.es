@@ -51,6 +51,20 @@ describe('ToastCard', () => {
     expect(actions?.classList).toContain('max-[600px]:ml-0');
   });
 
+  // The toaster sits 24px in from the right: a card capped at the phone's
+  // 100vw - 32px sat 8px from the left at 669 (iPhone Duo held tall)
+  it('past a phone, the widest card keeps 24px clear on its left too', () => {
+    const { container } = renderCard({
+      action: { label: 'Undo', onClick: ignore },
+    });
+
+    const card = container.firstElementChild;
+    expect(card?.classList).toContain(
+      'max-w-[min(var(--width),calc(100vw-48px))]',
+    );
+    expect(card?.classList).toContain('max-[600px]:max-w-none');
+  });
+
   it('keeps one action beside the message', () => {
     const { container } = renderCard({
       action: { label: 'Undo', onClick: ignore },

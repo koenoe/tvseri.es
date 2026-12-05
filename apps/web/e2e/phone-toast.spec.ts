@@ -43,10 +43,16 @@ test('the mark toast sits above the episode sheet’s record stub', async ({
   // Its two actions stack under the message, inside the card: Undo stuck
   // 4px out of the card's right edge on every phone (iPhone Duo, 466)
   const card = toast.locator('> div');
-  const cardBox = await card.boundingBox();
-  const undo = await card.getByRole('button', { name: 'Undo' }).boundingBox();
-  expect(cardBox && undo).toBeTruthy();
-  if (cardBox && undo) {
-    expect(undo.x + undo.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
-  }
+  const parts = card.locator('p, button');
+  await expect(parts).toHaveCount(4);
+  const outside = await card.evaluate((node) => {
+    const edge = node.getBoundingClientRect();
+    return [...node.querySelectorAll('p, button')]
+      .filter((part) => {
+        const box = part.getBoundingClientRect();
+        return box.left < edge.left || box.right > edge.right;
+      })
+      .map((part) => part.textContent || part.getAttribute('aria-label'));
+  });
+  expect(outside).toEqual([]);
 });

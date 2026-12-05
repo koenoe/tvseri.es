@@ -30,10 +30,12 @@ const DISMISS = `${HIT_ALL[6]} relative flex size-7 shrink-0 cursor-pointer item
 
 /**
  * As wide as its content: 280px at least, the toaster's `--width` (720) at
- * most, where a long message wraps to its second line. Phones: full width.
+ * most, where a long message wraps to its second line; on a narrow screen
+ * past a phone, 24px clear on both sides (the toaster's offset, Toaster.tsx).
+ * Phones: full width.
  */
 const CARD =
-  'flex min-h-13 w-max min-w-70 max-w-[min(var(--width),calc(100vw-32px))] items-center gap-3 rounded-14 bg-[color-mix(in_srgb,var(--color-page)_50%,black)] py-1.5 pr-2 pl-3.5 text-white shadow-[0_20px_40px_-12px_rgb(0_0_0/0.8),0_0_0_1px_rgb(255_255_255/0.09)] max-[600px]:w-full';
+  'flex min-h-13 w-max min-w-70 max-w-[min(var(--width),calc(100vw-48px))] items-center gap-3 rounded-14 bg-[color-mix(in_srgb,var(--color-page)_50%,black)] py-1.5 pr-2 pl-3.5 text-white shadow-[0_20px_40px_-12px_rgb(0_0_0/0.8),0_0_0_1px_rgb(255_255_255/0.09)] max-[600px]:w-full max-[600px]:max-w-none';
 /** Phones, two actions: a second line for them under the message */
 const CARD_STACKS =
   'max-[600px]:flex-wrap max-[600px]:gap-y-1 max-[600px]:pb-2';

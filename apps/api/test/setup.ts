@@ -1,11 +1,15 @@
 import { CloudFrontClient } from '@aws-sdk/client-cloudfront';
 import { LambdaClient } from '@aws-sdk/client-lambda';
 import { SQSClient } from '@aws-sdk/client-sqs';
+import { pinTestClock } from '@tvseri.es/utils/pinTestClock';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 import { sqsMessages } from './db';
 import { fakeFetch } from './fakeHttp';
 import { resetTestState } from './state';
+
+// Every test starts on the same odd day, not the machine's (see pinTestClock)
+pinTestClock();
 
 vi.mock('@/lib/db/client', async () => ({
   default: (await import('./db')).db,

@@ -1,21 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
-    "@tvseri.es/api#test": {
-      "dependsOn": ["transit"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/infra/**",
-        "$TURBO_ROOT$/apps/auth/src/**",
-        "$TURBO_ROOT$/packages/kill-switch/**"
-      ],
-      "outputs": []
-    },
-    "@tvseri.es/web#test": {
-      "dependsOn": ["transit"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/extension/**"],
-      "outputs": []
-    },
     "//#check-types:infra": {
       "inputs": [
         "sst.config.ts",
@@ -33,8 +18,8 @@
       "dependsOn": ["transit"]
     },
     "test": {
-      "dependsOn": ["transit"],
-      "outputs": []
+      "cache": false,
+      "dependsOn": ["transit"]
     },
     "transit": {
       "dependsOn": ["^transit"]

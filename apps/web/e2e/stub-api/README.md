@@ -42,7 +42,6 @@ Open `http://localhost:3116/136315/the-bear`. Image fields are `STUB_ASSETS_URL/
 | 900005 | Before the Premiere | Premieres Sun 15 Nov 2026: nothing aired, no stills (no prompt, no marks) |
 | 900006 | Lantern Bay (`lantern-bay`) | Two seasons (6, 8) and three specials (season 0, served as `specials` like the API), the third out Thu 24 Dec 2026 (TMDB's next episode) |
 | 930001, 930002, 930003 | Salt Flats, Greenfield Rovers, Morning Desk | Returning, Information's Next season: S04 probably 2027 (Low), no estimate (gaps of 11 to 41 months), dated S21 Thu Jan 28, 2027 (`fixtures/show/nextSeason.ts`); alex's calendar lists every No date yet case |
-| 900097, 900098 | No Rating, Rating Down | The Bear without an IMDb rating, and with its rating read failing (500) |
 
 Your circle (`fixtures/show-circle.ts`): `alex`'s follows have The Bear (juno likes it, tamsin is watching it, oskar finished it, bea wants to watch it) and Harbour Lights (juno, oskar), with the levels of his Circle page; the other viewers follow no one there (nina's answers unavailable: no snapshot yet), but for `marathonwatcher-2026`, whose 20 closest (33-character usernames) all have The Bear: the long-name case. Put its pre-paint hint in place with `setCircleHint` (`e2e/helpers/session.ts`).
 

@@ -12,27 +12,6 @@ import { phoneScrollbars } from './helpers/viewport';
 const members = (page: Page) =>
   dialog(page).getByRole('group', { name: 'Members' });
 
-test('a handle typed with @ finds the member first; Enter opens their profile', async ({
-  context,
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
-  await signInAs(context, 'alex');
-  await open(page);
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: 'Search' })
-    .click();
-  await field(page).fill('@Juno');
-  const juno = option(page, '@juno');
-  await expect(juno).toBeVisible();
-  await expect(members(page)).toBeVisible();
-  await expect(juno).toHaveAttribute('aria-selected', 'true');
-  await expect(juno).toHaveAttribute('href', '/u/juno');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/u/juno');
-});
-
 const findPeople = async (page: Page, context: BrowserContext) => {
   await page.setViewportSize({ height: 844, width: 390 });
   await phoneScrollbars(page, 390);
@@ -44,7 +23,7 @@ const findPeople = async (page: Page, context: BrowserContext) => {
   return find;
 };
 
-test('Find people on the empty circle opens search ready for a handle', async ({
+test('Find people on the empty circle opens search ready for a handle; the member comes first and Enter opens their profile', async ({
   context,
   page,
 }) => {
@@ -54,6 +33,13 @@ test('Find people on the empty circle opens search ready for a handle', async ({
   await expect(field(page)).toHaveValue('@');
   // a lone @ asks nothing: the recents stay
   await expect(dialog(page).getByText(/^Nothing for/)).toHaveCount(0);
-  await page.keyboard.type('juno');
-  await expect(option(page, '@juno')).toBeVisible();
+  // a capital in the handle still finds them
+  await page.keyboard.type('Juno');
+  const juno = option(page, '@juno');
+  await expect(juno).toBeVisible();
+  await expect(members(page)).toBeVisible();
+  await expect(juno).toHaveAttribute('aria-selected', 'true');
+  await expect(juno).toHaveAttribute('href', '/u/juno');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/u/juno');
 });

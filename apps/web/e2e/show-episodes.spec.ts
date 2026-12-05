@@ -1,4 +1,5 @@
 import { expectHydrated, open } from './helpers';
+import { isAction, watchRequests } from './helpers/network';
 import { signInAs } from './helpers/session';
 import {
   episodes,
@@ -75,7 +76,7 @@ async function openLongRun(page: Page) {
     .toBe(true);
 }
 
-test('switches to the viewer’s Next-up season without a fetch', async ({
+test('switches to the viewer’s Next-up season without a fetch; ?season wins over it', async ({
   page,
 }) => {
   const seasonFetches: string[] = [];
@@ -91,6 +92,16 @@ test('switches to the viewer’s Next-up season without a fetch', async ({
   await expect(seasonSelect(page)).toHaveText('Season 3');
   await expect(nextUp(page, /Next up · S03E\d{2}/)).toBeVisible();
   expect(seasonFetches).toEqual([]);
+
+  // ?season is a URL input: it needs a load of its own
+  await open(page, `${BEAR}?season=1`);
+  await expectHydrated(seasonSelect(page));
+  await expect(seasonSelect(page)).toHaveText('Season 1');
+  // on the page itself: the streamed copy waiting to be swapped in also
+  // holds the line for a moment, outside the page's root and hidden
+  await expect(
+    page.getByTestId('route-show').getByText('8 episodes', { exact: true }),
+  ).toBeVisible();
 });
 
 test('the viewer’s progress, season and marks are in the HTML, before any JS', async ({
@@ -134,18 +145,9 @@ for (const [query, season] of [
   });
 }
 
-test('?season wins over the viewer’s season', async ({ page }) => {
-  await open(page, `${BEAR}?season=1`);
-  await expectHydrated(seasonSelect(page));
-  await expect(seasonSelect(page)).toHaveText('Season 1');
-  // on the page itself: the streamed copy waiting to be swapped in also
-  // holds the line for a moment, outside the page's root and hidden
-  await expect(
-    page.getByTestId('route-show').getByText('8 episodes', { exact: true }),
-  ).toBeVisible();
-});
-
-test('a tap on the season line toggles one episode', async ({ page }) => {
+test('the season line: a tap toggles one episode, a drag paints a run with one toast, Undo takes it back', async ({
+  page,
+}) => {
   await openLongRun(page);
   const segment = seasonLine(page).locator('button').nth(5);
   const saved = page.waitForResponse(
@@ -159,6 +161,7 @@ test('a tap on the season line toggles one episode', async ({ page }) => {
   // and the page shows nothing for it: tap again only while the episode
   // is still marked, so a tap that landed is never repeated.
   await (await saved).finished();
+  const unmark = watchRequests(page, isAction);
   await expect(async () => {
     if (/Unmark$/.test((await segment.getAttribute('aria-label')) ?? '')) {
       await segment.click();
@@ -167,12 +170,9 @@ test('a tap on the season line toggles one episode', async ({ page }) => {
       timeout: 1000,
     });
   }).toPass({ timeout: 10_000 });
-});
+  // the drag starts on the segment just unmarked: its write answered first
+  await unmark.settled({ atLeast: 1 });
 
-test('a drag on the season line paints a run with one toast', async ({
-  page,
-}) => {
-  await openLongRun(page);
   await seasonLine(page).scrollIntoViewIfNeeded();
   const centres = await settledCentres(page);
   const [fromX, y] = centres[5]!;
@@ -184,10 +184,15 @@ test('a drag on the season line paints a run with one toast', async ({
   }
   await expect(page.getByText('Mark E06–E09', { exact: true })).toBeVisible();
   await page.mouse.up();
-  await expect(page.getByText('Marked S01E06–S01E09 · Just now')).toBeVisible();
+  const run = page
+    .locator('[data-sonner-toast]')
+    .filter({ hasText: 'Marked S01E06–S01E09 · Just now' });
+  await expect(run).toBeVisible();
   await expect(page.getByText('4 of 10 watched')).toBeVisible();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  // the taps' toasts may still be up: the run's own Undo
+  await run.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('5h 25m', { exact: true })).toBeVisible();
+  await expect(page.getByText('4 of 10 watched')).toHaveCount(0);
 });
 
 test('the season select works from the keyboard', async ({ page }) => {

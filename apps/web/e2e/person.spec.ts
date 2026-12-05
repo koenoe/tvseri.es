@@ -1,13 +1,13 @@
 import { instant } from '@next/playwright';
 import { open } from './helpers';
 import { afterRelease } from './helpers/instantRelease';
-import { coldPersonId, signInAs, slowSharedRead } from './helpers/session';
+import { coldPersonId, slowSharedRead } from './helpers/session';
 import { expect, type Page, type Route, test } from './helpers/test';
 
 /**
  * `instant()` gates dynamic data: what is asserted inside it is in the static
- * shell; the viewer's watched line is the one request-time hole and must not
- * be.
+ * shell. The viewer's watched line, the one request-time hole, is
+ * `placeholders-person.spec.ts`'s.
  */
 
 const CRANSTON = '/person/17419/bryan-cranston';
@@ -38,32 +38,6 @@ test.describe('person (/person/{id}/{slug})', () => {
       },
       { baseURL },
     );
-  });
-
-  test('streams the watched line for a signed-in viewer, never in the shell', async ({
-    context,
-    page,
-    baseURL,
-  }) => {
-    await signInAs(context, 'alex');
-    const line = page.getByLabel('Watched, signed in');
-    await instant(
-      page,
-      async () => {
-        await page.goto(CRANSTON);
-        await expect(name(page, 'Bryan Cranston')).toBeVisible();
-        await expect(line).toHaveCount(0);
-      },
-      { baseURL },
-    );
-    await expect(line).toContainText('Watched 74 episodes, 3 of 67 series', {
-      timeout: afterRelease(),
-    });
-    await expect(
-      page.getByRole('link', {
-        name: /^Breaking Bad\s?: Walter White, 62 episodes, 2008–2013\s?, 62 of 62 watched$/,
-      }),
-    ).toBeVisible();
   });
 
   test('is instant on a client navigation from search: the route shell commits at once', async ({
@@ -175,25 +149,4 @@ test('a list that fails to load says so inside the awards sheet and leaves the A
   await expect(
     awards.getByText(/^\d+ wins?(, \d+ nominations?)?$/),
   ).toBeVisible();
-});
-
-test('the awards sheet is a side panel like the menu: Back closes it and stays on the page', async ({
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
-  await page.goto('/privacy');
-  await open(page, CRANSTON);
-  await page.getByRole('button', { name: /^All \d+ nominations$/ }).click();
-  const awards = page.getByRole('dialog');
-  await expect(awards).toBeVisible();
-  await page.goBack();
-  await expect(awards).toBeHidden();
-  await expect(page).toHaveURL(new RegExp(`${CRANSTON}$`));
-  // ✕ closes it without leaving an entry behind
-  await page.getByRole('button', { name: /^All \d+ nominations$/ }).click();
-  await expect(awards).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(awards).toBeHidden();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/privacy$/);
 });

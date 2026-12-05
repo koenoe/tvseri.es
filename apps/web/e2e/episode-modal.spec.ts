@@ -51,32 +51,6 @@ test.describe('episode modal', () => {
     await expect(modal(page).getByText('IMDb')).toHaveCount(0);
   });
 
-  test('steps with the arrows and the keyboard, across seasons; Previous is off only at the first episode', async ({
-    page,
-  }) => {
-    await page.goto(`${SHOW}?season=1&episode=1`);
-    const first = modal(page);
-    await expect(
-      first.getByRole('button', { name: 'Previous episode' }),
-    ).toHaveAttribute('aria-disabled', 'true');
-    await expect(
-      first.getByRole('button', { name: 'Next episode' }),
-    ).toHaveAttribute('aria-disabled', 'false');
-    await page.keyboard.press('ArrowLeft');
-    await expect(page).toHaveURL(/season=1&episode=1$/);
-
-    await page.goto(`${SHOW}?season=1&episode=8`);
-    const dialog = modal(page);
-    await expect(dialog.getByText('Episode 8 of 8')).toBeVisible();
-
-    await page.keyboard.press('ArrowRight');
-    await expect(page).toHaveURL(/season=2&episode=1$/);
-    await expect(dialog.getByText('Episode 1 of 10')).toBeVisible();
-
-    await dialog.getByRole('button', { name: 'Previous episode' }).click();
-    await expect(page).toHaveURL(/season=1&episode=8$/);
-  });
-
   test.describe('history', () => {
     /** Opens S01E02 from its tile, scrolled into the middle of the page. */
     async function openFromTile(page: Page) {
@@ -100,7 +74,8 @@ test.describe('episode modal', () => {
       return { length, scrollY, tile };
     }
 
-    test('opening from a tile pushes one entry, stepping replaces it, × goes back: no dead entry', async ({
+    // Crossing into the next season is `episodeSteps.test.ts`'s
+    test('opening from a tile pushes one entry, stepping (the arrows, the keyboard; Previous off at the first episode) replaces it, × goes back: no dead entry', async ({
       page,
     }) => {
       const { length, scrollY } = await openFromTile(page);
@@ -108,6 +83,20 @@ test.describe('episode modal', () => {
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
       await expect(page).toHaveURL(/\?season=1&episode=4$/);
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page).toHaveURL(/\?season=1&episode=2$/);
+      const dialog = modal(page);
+      await dialog.getByRole('button', { name: 'Previous episode' }).click();
+      await expect(page).toHaveURL(/\?season=1&episode=1$/);
+      await expect(
+        dialog.getByRole('button', { name: 'Previous episode' }),
+      ).toHaveAttribute('aria-disabled', 'true');
+      await expect(
+        dialog.getByRole('button', { name: 'Next episode' }),
+      ).toHaveAttribute('aria-disabled', 'false');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page).toHaveURL(/\?season=1&episode=1$/);
       expect(await page.evaluate(() => window.history.length)).toBe(length + 1);
       await modal(page).getByRole('button', { name: 'Close' }).click();
       await expect(modal(page)).toBeHidden();

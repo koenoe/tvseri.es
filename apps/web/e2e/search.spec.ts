@@ -58,7 +58,11 @@ test('opens and closes from the shortcuts, the header button and the floating pi
   await expect(field(page)).toBeFocused();
 });
 
-test('Enter opens the marked first result (the ranking’s best match), and Back restores the query and the results', async ({
+// Which result is first, how the arrows move and the recents' keys are the
+// session's (`lib/search/sections.test.ts`, `session.test.ts`); the field's
+// link to the marked option and the recent an opened result leaves are
+// tested only here
+test('Enter opens the marked first result (the ranking’s best match), Back restores the query and the results, and it comes back as a recent', async ({
   page,
 }) => {
   await open(page);
@@ -79,6 +83,21 @@ test('Enter opens the marked first result (the ranking’s best match), and Back
 
   await expect(field(page)).toHaveValue('bre');
   await expect(option(page, /La Brea/)).toBeVisible();
+
+  // an arrow moves the marker; focus stays in the field, which names it
+  await page.keyboard.press('ArrowRight');
+  await expect(marked(page)).not.toHaveAttribute('href', '/1396/breaking-bad');
+  await expect(field(page)).toBeFocused();
+  const active = await field(page).getAttribute('aria-activedescendant');
+  await expect(marked(page)).toHaveAttribute('id', active ?? '');
+
+  // an empty field shows the recents: what was opened is a chip
+  await field(page).fill('');
+  await expect(
+    dialog(page)
+      .getByRole('group', { name: 'Recent' })
+      .locator('[role="option"][href="/1396/breaking-bad"]'),
+  ).toBeVisible();
 });
 
 // Enter-ahead once pushed before the page was prefetched, so the URL waited
@@ -87,65 +106,6 @@ test('Enter-ahead shows the page’s shell at once, without waiting for its dyna
   page,
 }) => {
   await enterAhead(page);
-});
-
-test('people: a person as the best match comes first; the arrows move the marker, focus stays in the field, Enter opens the person page', async ({
-  page,
-}) => {
-  await open(page);
-  await openSearch(page);
-  await field(page).fill('bryan');
-
-  const groups = dialog(page).getByRole('group');
-  await expect(groups.first()).toHaveAccessibleName('People');
-  await expect(groups.nth(1)).toHaveAccessibleName('Series');
-  await expect(marked(page)).toHaveAttribute(
-    'href',
-    '/person/17419/bryan-cranston',
-  );
-  await expect(marked(page)).toContainText('Actor');
-  await expect(marked(page)).toContainText('Breaking Bad, Isle of Dogs');
-
-  await page.keyboard.press('ArrowRight');
-  await expect(marked(page)).toHaveAttribute(
-    'href',
-    '/person/29092/bryan-brown',
-  );
-  // ↓ crosses from the people row to the same column in the posters
-  await page.keyboard.press('ArrowDown');
-  await expect(marked(page)).toHaveAttribute('href', '/236732/bryans-all-in');
-  await page.keyboard.press('ArrowUp');
-  await expect(marked(page)).toHaveAttribute(
-    'href',
-    '/person/29092/bryan-brown',
-  );
-
-  await expect(field(page)).toBeFocused();
-  const active = await field(page).getAttribute('aria-activedescendant');
-  await expect(marked(page)).toHaveAttribute('id', active ?? '');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/person/29092/bryan-brown');
-});
-
-test('recents: what was opened comes back as a chip, unmarked until ↓', async ({
-  page,
-}) => {
-  await open(page);
-  await openSearch(page);
-  await field(page).fill('the bear');
-  await option(page, /^The Bear/).click();
-  await expect(page).toHaveURL('/136315/the-bear');
-
-  await openSearch(page);
-  await expect(
-    dialog(page).getByRole('group', { name: 'Recent' }),
-  ).toBeVisible();
-  await expect(marked(page)).toHaveCount(0);
-  await page.keyboard.press('Enter');
-  await expect(dialog(page)).toBeVisible();
-
-  await page.keyboard.press('ArrowDown');
-  await expect(marked(page)).toHaveAttribute('href', '/136315/the-bear');
 });
 
 test('the 404 field opens search with its query', async ({ page }) => {

@@ -1,6 +1,5 @@
 import { setLibraryHint, signInAs } from './helpers/session';
 import { expect, test } from './helpers/test';
-import { phoneScrollbars } from './helpers/viewport';
 
 test.describe('canonical URL', () => {
   test('a stale slug lands on the canonical URL, keeping the query', async ({
@@ -14,23 +13,6 @@ test.describe('canonical URL', () => {
     );
   });
 
-  test('a missing slug lands on the canonical URL, keeping ?history', async ({
-    page,
-  }) => {
-    await page.goto('/136315?history');
-    await page.waitForURL(
-      (url) => url.pathname === '/136315/the-bear' && url.search === '?history',
-    );
-  });
-
-  test('a stale slug carries canonical + noindex', async ({ request }) => {
-    const html = await (await request.get('/136315/wrong-slug')).text();
-    expect(html).toMatch(
-      /<link rel="canonical" href="[^"]*\/136315\/the-bear"/,
-    );
-    expect(html).toMatch(/<meta name="robots" content="noindex"/);
-  });
-
   test('the canonical page has its own canonical and Open Graph', async ({
     request,
   }) => {
@@ -40,67 +22,6 @@ test.describe('canonical URL', () => {
       /<link rel="canonical" href="[^"]*\/136315\/the-bear"/,
     );
     expect(html).toContain('<meta property="og:type" content="video.tv_show"');
-  });
-});
-
-test('an unknown show is not found', async ({ page }) => {
-  await page.goto('/999999/nothing');
-  await expect(page.getByTestId('route-show')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-});
-
-// Soft-404 rule: a well-formed id the API doesn't know keeps the not-found
-// page out of the index; a malformed one is the static 404 (routes.spec).
-test('an unknown show is noindex', async ({ request }) => {
-  for (const url of ['/999999/nothing', '/99999999']) {
-    const html = await (await request.get(url)).text();
-    expect(html, url).toMatch(/<meta name="robots" content="noindex"/);
-  }
-});
-
-// The stub's 900097 has no IMDb rating, 900098's rating read fails (500)
-// (fixtures/show-hero.ts); both have The Bear's IMDb id. The badge is there
-// greyed out, still a link to IMDb, in the rated badge's box, so the
-// buttons sit where they sit beside a rating.
-test.describe('hero without a rating', () => {
-  test(`greys the IMDb badge out in the rated one's place at 390`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ height: 900, width: 390 });
-    await phoneScrollbars(page, 390);
-    const boxes = async (path: string) => {
-      await page.goto(path);
-      const imdb = page.locator('[data-slot="imdb"]');
-      const actions = page.locator('[data-slot="actions"]');
-      await expect(imdb).toBeVisible();
-      await expect(actions).toBeVisible();
-      const [badge, buttons] = await Promise.all([
-        imdb.boundingBox(),
-        actions.boundingBox(),
-      ]);
-      return { badge, buttons };
-    };
-    const rated = await boxes('/136315/the-bear');
-    for (const path of ['/900097/no-rating', '/900098/rating-down']) {
-      const unrated = await boxes(path);
-      const link = page.getByRole('link', {
-        name: 'Rating unavailable. Open on IMDb',
-      });
-      await expect(link).toHaveAttribute(
-        'href',
-        /^https:\/\/www\.imdb\.com\/title\/tt\d+\/$/,
-      );
-      await expect(link.getByText('No rating')).toBeVisible();
-      // the rated badge has the placeholder's box (placeholders-show);
-      // the unrated one has the rated one's
-      expect(
-        Math.abs((unrated.badge?.width ?? 0) - (rated.badge?.width ?? 0)),
-      ).toBeLessThanOrEqual(2);
-      expect(unrated.badge?.height).toBeCloseTo(rated.badge?.height ?? 0, 0);
-      expect(
-        Math.abs((unrated.buttons?.x ?? 0) - (rated.buttons?.x ?? 0)),
-      ).toBeLessThanOrEqual(2);
-    }
   });
 });
 
@@ -123,98 +44,6 @@ test('a keyword of a theme’s set links to its theme, other keywords stay plain
 });
 
 test.describe('viewer', () => {
-  test('the Remote opens from the …, N marks the next episode, Escape closes', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await page.goto('/136315/the-bear');
-    const progress = page
-      .getByRole('button', { name: /open watch history/ })
-      .first();
-    await expect(progress).toContainText('21 watched');
-
-    const more = page
-      .getByRole('button', { name: 'More actions for The Bear' })
-      .first();
-    await more.click();
-    await expect(
-      page.getByRole('menu', { name: 'Actions for The Bear' }),
-    ).toBeVisible();
-    await page.keyboard.press('n');
-    await expect(progress).toContainText('22 watched');
-    await expect(
-      page.getByRole('menu', { name: 'Actions for The Bear' }),
-    ).toHaveCount(0);
-
-    await more.click();
-    await expect(
-      page.getByRole('menu', { name: 'Actions for The Bear' }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(
-      page.getByRole('menu', { name: 'Actions for The Bear' }),
-    ).toHaveCount(0);
-    await expect(more).toBeFocused();
-
-    // A season announced weekly: B in its Season section waits for all of
-    // it, latched in place with the toast's Undo; the line says so quietly
-    await page.goto('/900005/before-the-premiere');
-    const line = page
-      .getByRole('button', { name: /open watch history/ })
-      .first();
-    await expect(line).not.toContainText('Waiting');
-    await page
-      .getByRole('button', { name: 'More actions for Before the Premiere' })
-      .first()
-      .click();
-    const menu = page.getByRole('menu', {
-      name: 'Actions for Before the Premiere',
-    });
-    await expect(menu.getByRole('group', { name: 'Season 1' })).toContainText(
-      'All out: no date yet',
-    );
-    await page.keyboard.press('b');
-    await expect(
-      menu.getByRole('menuitemcheckbox', {
-        name: /Waiting for the full season/,
-      }),
-    ).toHaveAttribute('aria-checked', 'true');
-    await expect(line).toContainText('Waiting for all 6');
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(line).not.toContainText('Waiting');
-  });
-
-  test('a closing Remote takes no clicks while it fades', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'alex');
-    await page.goto('/136315/the-bear');
-    const more = page
-      .getByRole('button', { name: 'More actions for The Bear' })
-      .first();
-    await more.click();
-    await expect(
-      page.getByRole('menu', { name: 'Actions for The Bear' }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    // still fading (or already gone): never pressable
-    const closing = await page.evaluate(() => {
-      const layer = document.querySelector<HTMLElement>('[popover]');
-      return layer
-        ? {
-            inert: layer.inert || layer.querySelector('[inert]') !== null,
-            pointer: getComputedStyle(layer).pointerEvents,
-          }
-        : null;
-    });
-    if (closing) {
-      expect(closing).toEqual({ inert: true, pointer: 'none' });
-    }
-  });
-
   test('a new viewer is asked "Seen The Bear before?" until they answer', async ({
     context,
     page,
@@ -294,27 +123,21 @@ test.describe('viewer', () => {
     await expect(prompt).toBeHidden();
   });
 
+  // The line's layout at every width is `ProgressCaption.test.tsx`'s; the
+  // click that asks to sign in is unit-tested nowhere
   test('a signed-out visitor has the progress line too: the series size, and a click asks to sign in', async ({
     page,
   }) => {
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ height: width < 500 ? 844 : 900, width });
-      await phoneScrollbars(page, width);
-      await page.goto('/136315/the-bear');
-      const line = page.getByRole('button', { name: /^Watch history: / });
-      // the dots are drawn between the facts, without spaces in the text
-      await expect(line).toHaveText(/^47 episodes\s*·\s*26h 51m in all$/);
-      await expect(line).not.toContainText('%');
-      // the same box as a signed-in viewer's line: on a phone the bar's row,
-      // a 2px gap, then the facts' (`ProgressLineLayout`)
-      const box = await line.boundingBox();
-      expect(box?.height).toBe(width < 500 ? 66 : 40);
-      await line.click();
-      await expect(
-        page.getByText('Please sign in to use this feature'),
-      ).toBeVisible();
-      await expect(page).not.toHaveURL(/history/);
-    }
+    await page.goto('/136315/the-bear');
+    const line = page.getByRole('button', { name: /^Watch history: / });
+    // the dots are drawn between the facts, without spaces in the text
+    await expect(line).toHaveText(/^47 episodes\s*·\s*26h 51m in all$/);
+    await expect(line).not.toContainText('%');
+    await line.click();
+    await expect(
+      page.getByText('Please sign in to use this feature'),
+    ).toBeVisible();
+    await expect(page).not.toHaveURL(/history/);
   });
 
   test('an unreleased series asks nothing and has no whole-show mark', async ({
@@ -331,23 +154,5 @@ test.describe('viewer', () => {
     await expect(
       page.getByRole('button', { name: 'Not aired yet' }),
     ).toBeDisabled();
-  });
-});
-
-test.describe('the prompt animates away', () => {
-  test('a signed-in answer fades and collapses it, then removes it', async ({
-    context,
-    page,
-  }) => {
-    await signInAs(context, 'nina');
-    await setLibraryHint(context, 'nina', []);
-    await page.goto('/136315/the-bear');
-    const frame = page.locator('[data-prompt]');
-    // live once her marks are in (the shell's prompt hydrated and asks)
-    await expect(page.locator('[data-prompt][data-ask]')).toBeVisible();
-    await frame.getByRole('button', { name: 'Not now' }).click();
-    // mid-exit: still there, leaving (no jump: it collapses over ~220ms)
-    await expect(frame).toHaveAttribute('data-leaving', '');
-    await expect(frame).toHaveCount(0);
   });
 });

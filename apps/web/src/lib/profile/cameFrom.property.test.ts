@@ -12,10 +12,15 @@ import { cameFrom, parseFrom } from './cameFrom';
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
 
 const countArb = fc.oneof(fc.constant(0), fc.nat({ max: 5000 }));
+/**
+ * A source counter can drift below zero (past bug 3eae8afd4: such a source
+ * got a row reading "-3 episodes"): it has no episodes
+ */
+const sourceCountArb = fc.oneof(countArb, fc.integer({ max: -1, min: -50 }));
 const countsArb = fc.record({
   sources: fc.record(
     Object.fromEntries(
-      WATCH_SOURCES.map((source) => [source, countArb]),
+      WATCH_SOURCES.map((source) => [source, sourceCountArb]),
     ) as Record<WatchSource, fc.Arbitrary<number>>,
   ),
   unknown: countArb,
@@ -33,7 +38,7 @@ describe('history-28: Came from’s counts add up', () => {
     );
   });
 
-  it('lists the sources with episodes in WATCH_SOURCES order, and Everything is every episode', () => {
+  it('lists the sources with episodes in WATCH_SOURCES order, never one counted below zero, and Everything is every episode', () => {
     fc.assert(
       fc.property(countsArb, (counts) => {
         const list = cameFrom(counts);
@@ -47,7 +52,7 @@ describe('history-28: Came from’s counts add up', () => {
           list.rows.every((row) => row.count === counts.sources[row.source]),
         ).toBe(true);
         const all = WATCH_SOURCES.reduce(
-          (sum, source) => sum + counts.sources[source],
+          (sum, source) => sum + Math.max(0, counts.sources[source]),
           0,
         );
         expect(list.everything).toBe(

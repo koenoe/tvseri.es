@@ -79,7 +79,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | history-25 | filtered pages: follow the cursor to exactly the unfiltered read’s items from the source, once each, in order | `apps/api/test/historySources.property.test.ts` |
 | history-26 | and `older` | `apps/api/test/historySources.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts`, `apps/web/src/lib/profile/pages.property.test.ts` |
 | history-27 | a filtered page holds a watch unless the source is done: reads on through empty pages until a watch, the end, or 20 reads | `apps/web/src/lib/profile/pages.property.test.ts` |
-| history-28 | Came from’s counts add up: is null exactly when fewer than two sources have episodes | `apps/web/src/lib/profile/cameFrom.property.test.ts` |
+| history-28 | Came from’s counts add up: is null exactly when fewer than two sources have episodes; a source counted below zero has none | `apps/web/src/lib/profile/cameFrom.property.test.ts` |
 | history-29 | the stream keeps every source counter at the stored items’ count | `apps/api/test/historySourceCounts.property.test.ts` |
 | history-30 | a malformed month, within or source is a 400: refuses before reading anything | `apps/api/test/historySources.property.test.ts`, `apps/web/src/app/api/u/[username]/watched/route.property.test.ts`, `apps/web/src/lib/profile/cameFrom.property.test.ts`, `packages/schemas/src/watch-source.property.test.ts` |
 | history-31 | the filtered diary and its total: counterexample: the total counts an undated regular episode, the rows a dated special | `apps/api/test/historySources.property.test.ts`, `apps/web/src/lib/profile/history.property.test.ts` |

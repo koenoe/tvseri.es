@@ -64,11 +64,11 @@ The pre-commit hook runs `biome check --write` through lint-staged.
 
 ## Code style
 
-Biome, not ESLint/Prettier: single quotes, semicolons, trailing commas, `(x) => x`, template literals over concatenation, imports sorted. `noExplicitAny` is an error.
+Biome enforces formatting and most style (`pnpm format-and-lint:fix`). What it can't check:
 
 - **No copy-paste.** Shared logic goes in `packages/*` (cross-app), a dedicated file in the app (app-wide), or a shared file in the feature folder. Check for existing code before writing new code.
 - Unify by default: one shared component with variants; a place deviates only when its context needs it, as a commented override on the shared component, never a copy.
-- **TypeScript**: no `any`; use `unknown` and narrow. Wrap object types in `Readonly<>`. Use `import type` for type-only imports. Shared types live in `packages/schemas` and are exported from its barrel.
+- **TypeScript**: narrow `unknown` rather than casting. Wrap object types in `Readonly<>`. Shared types live in `packages/schemas` and are exported from its barrel.
 
 ### React
 
@@ -121,11 +121,7 @@ Every watched write stores where it came from (`source`, `WatchSource` in `packa
 
 ## CI/CD
 
-`.github/workflows/`:
-
-- `e2e.yml` ("e2e"): format-and-lint, knip, check-types and unit tests on PRs (`gate.yml`); the web's Playwright suite (stub API, cold builds: Chromium on four Linux shards; the placeholder-parity specs and WebKit on two macOS shards) and the auth pages' suite (Linux) on PRs (`e2e-suite.yml`). The ruleset's `checks` also fails when a macOS shard or the auth suite does.
-- `deploy.yml`: production on push to `main`, waiting for the same gate and the same Playwright suite; one deploy at a time, never cancelled once running. Hotfix: cancel the push's run while it's still in e2e, then run the workflow by hand on `main` with `skip-e2e`.
-- `deploy-pr.yml` / `cleanup-pr.yml`: preview stage per PR.
+A push to `main` deploys production (`deploy.yml`) after the same checks and Playwright suites as a PR (`gate.yml`, `e2e-suite.yml`). One deploy runs at a time and is never cancelled once running. Hotfix: cancel the push's run while it's still in e2e, then run the workflow by hand on `main` with `skip-e2e`.
 
 Domains: `www.tvseri.es` (Vercel, primary); `tvseri.es` redirects to www via CloudFront; previews at `www.pr-{n}.dev.tvseri.es`. `api.`, `auth.` and `dashboard.tvseri.es` are on AWS.
 
@@ -155,7 +151,7 @@ Always load these when working on React/frontend code:
 Load these when the task touches their area (installed in `.claude/skills`; most sources in `skills-lock.json`):
 
 - **next-dev-loop**: verify a web change in the running app (its `/_next/mcp` half; browser checks use the Chrome plugin).
-- **next-cache-components-optimizer**, **next-partial-prefetching-adoption**, **next-bundle-optimizer**: caching, prefetching and bundle work in `apps/web`.
+- **next-cache-components-optimizer**, **next-partial-prefetching-optimizer**, **next-bundle-optimizer**: caching, prefetching and bundle work in `apps/web` (Cache Components and Partial Prefetching are already on).
 - **hono**: `apps/api` routes and middleware.
 - **valibot**: schemas in `packages/schemas` and validation.
 - **amazon-dynamodb**, **aws-sdk-js-v3-usage**, **aws-serverless**: tables, SDK calls, Lambdas and queues.

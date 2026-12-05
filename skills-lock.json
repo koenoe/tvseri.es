@@ -179,12 +179,6 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
-    "implement-spec": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/implement-spec/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
     "improve-animations": {
       "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "computedHash": "5c33add82a79754bec0d7ee3376525e24e77b34575d5ae29d0c204f730356eab",
@@ -224,12 +218,6 @@
       "source": "vercel/next.js",
       "sourceType": "github"
     },
-    "next-cache-components-adoption": {
-      "computedHash": "",
-      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
-      "source": "vercel/next.js",
-      "sourceType": "github"
-    },
     "next-cache-components-optimizer": {
       "computedHash": "",
       "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
@@ -239,12 +227,6 @@
     "next-dev-loop": {
       "computedHash": "",
       "skillPath": "skills/next-dev-loop/SKILL.md",
-      "source": "vercel/next.js",
-      "sourceType": "github"
-    },
-    "next-partial-prefetching-adoption": {
-      "computedHash": "",
-      "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
       "source": "vercel/next.js",
       "sourceType": "github"
     },
@@ -272,12 +254,6 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
-    "pulumi-best-practices": {
-      "computedHash": "",
-      "skillPath": "pulumi/skills/pulumi-best-practices/SKILL.md",
-      "source": "pulumi/agent-skills",
-      "sourceType": "github"
-    },
     "remove-animations": {
       "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "computedHash": "22491898575c9eed57fc1add66a072bfb5ed2cc946289c54f41c3d10b6be4204",
@@ -302,18 +278,6 @@
       "computedHash": "",
       "skillPath": "skills/.curated/security-best-practices/SKILL.md",
       "source": "openai/skills",
-      "sourceType": "github"
-    },
-    "setup-matt-pocock-skills": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "setup-ts-deep-modules": {
-      "computedHash": "",
-      "skillPath": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
-      "source": "mattpocock/skills",
       "sourceType": "github"
     },
     "shadcn": {
@@ -349,24 +313,6 @@
     "tdd": {
       "computedHash": "",
       "skillPath": "skills/engineering/tdd/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "to-spec": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/to-spec/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "to-tickets": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/to-tickets/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "triage": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/triage/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
@@ -410,12 +356,6 @@
       "computedHash": "",
       "skillPath": "skills/vitest/SKILL.md",
       "source": "antfu/skills",
-      "sourceType": "github"
-    },
-    "wayfinder": {
-      "computedHash": "",
-      "skillPath": "skills/engineering/wayfinder/SKILL.md",
-      "source": "mattpocock/skills",
       "sourceType": "github"
     },
     "write-swift": {

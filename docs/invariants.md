@@ -159,6 +159,7 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | import-41 | a sync run again over the same history: writes nothing new; Watched and the review list stay exactly as the first chain left them | `apps/api/test/connectionSync.property.test.ts` |
 | import-42 | a hand-marked entry is written but never moves where the next sync starts: syncedThrough is the newest real watch read | `apps/api/test/connectionSync.property.test.ts` |
 | import-43 | Disney+’s sweep keeps every dated catalogue title once, newest first, whatever names they share | `apps/api/src/lib/disney/reader.property.test.ts` |
+| import-44 | a history swept again in each step: a play that stayed is handed out once, none twice, newest first, whatever was added or removed between steps | `apps/api/src/lib/connections/sweptPages.property.test.ts` |
 | library-1 | seek pagination over any shelf and sort: either cursor reads every show on the shelf once, in the order of one unpaged read; a show added or removed between reads never repeats or skips one that stayed | `packages/utils/src/library/shelf.property.test.ts` |
 | library-2 | shelf counts: a shelf’s count is the total its owner pages through | `packages/utils/src/library/shelf.property.test.ts` |
 | library-3 | the Library’s shelves from the stored prefs: a show in progress is on exactly one of Watching, Snoozed or Stopped, by isStopped and isSnoozed at the read | `apps/api/test/libraryShelves.property.test.ts` |

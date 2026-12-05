@@ -1,13 +1,17 @@
-import type { ReadEntry } from '@/lib/db/list';
 import { getAllListItems, getListPlacements } from '@/lib/db/list';
 import { getSeriesPrefsChangedSince, getSeriesPrefsMany } from '@/lib/db/prefs';
 import { TMDB_CONCURRENCY } from '@/lib/upstream/budget';
 import { createLimiter } from '@/utils/limit';
-import { applyPlanIfUnchanged } from '../apply';
+import { applyPlanIfUnchanged, readPlacementOf } from '../apply';
 import type { ChangeBudget } from '../budget';
 import { planSeriesLists } from '../io';
-import { PLACED_LISTS, type PlacedList } from '../writes';
-import { changesLists, type WatchedBySeries } from './rules';
+import {
+  changesLists,
+  listsOf,
+  type PlacedLists,
+  reconcileCandidates,
+  type WatchedBySeries,
+} from './rules';
 
 /**
  * A stream batch dropped after its retries is from a recent mark (the
@@ -32,9 +36,7 @@ const readPlacedLists = async (
   userId: string,
 ): Promise<
   Readonly<{
-    placed: Readonly<
-      Record<PlacedList, ReadonlyMap<number, number | undefined>>
-    >;
+    placed: PlacedLists;
     watchlist: ReadonlySet<number>;
   }>
 > => {
@@ -60,6 +62,7 @@ const readPlacedLists = async (
  *
  * - in a list, no regular episode watched
  * - in more than one list
+ * - in a list, prefs changed in the last 48 hours
  * - regular episodes watched, in no list, only when the newest watch is
  *   under 48 hours old, the show isn't on the watchlist and isn't paused or
  *   hidden (a hand removal from In progress looks the same, and is never
@@ -92,57 +95,25 @@ export const reconcileUserLists = async (
     readPlacedLists(userId),
     getSeriesPrefsChangedSince(userId, Date.now() - PREFS_CHANGED_WINDOW_MS),
   ]);
-  const listsOf = (seriesId: number) =>
-    PLACED_LISTS.filter((listId) => placed[listId].has(seriesId));
-  const listed = new Set(
-    PLACED_LISTS.flatMap((listId) => [...placed[listId].keys()]),
-  );
-  const recentSince = Date.now() - DROPPED_BATCH_WINDOW_MS;
-
-  const disagree = new Set<number>();
-  // Listed with nothing regular watched (an unmark or Undo the stream
-  // missed), or in more than one list: no route lets a user put a show there
-  for (const seriesId of listed) {
-    if (
-      !(watchedBySeries.get(seriesId)?.regular ?? 0) ||
-      listsOf(seriesId).length > 1
-    ) {
-      disagree.add(seriesId);
-    }
-  }
-  const listedDisagreeing = [...disagree];
-  // Listed, with prefs changed lately: a skip or unskip whose own placement
-  // failed. An unlisted one is left alone: placing it would undo a removal
-  // from In progress by hand
-  for (const seriesId of prefsChanged.keys()) {
-    if (listed.has(seriesId)) {
-      disagree.add(seriesId);
-    }
-  }
-  // Watched, in no list: only a recent mark (a dropped batch). Older, it
-  // was healed already or removed from In progress by hand, which leaves
-  // exactly this state; a show on the watchlist is left alone too
-  const unlisted = [...watchedBySeries]
-    .filter(
-      ([seriesId, { lastWatchedAt, regular }]) =>
-        regular > 0 &&
-        !listed.has(seriesId) &&
-        !watchlist.has(seriesId) &&
-        lastWatchedAt >= recentSince,
-    )
-    .map(([seriesId]) => seriesId);
-  // ...and never a show the user paused or hid. The same read gives every
-  // show to plan its skips
-  const toRead = [...listedDisagreeing, ...unlisted];
+  const { listedPrefsChanged, listedWrong, unlisted } = reconcileCandidates({
+    placed,
+    prefsChanged: prefsChanged.keys(),
+    recentSince: Date.now() - DROPPED_BATCH_WINDOW_MS,
+    watchedBySeries,
+    watchlist,
+  });
+  // The unlisted ones never when the user paused or hid them. The same read
+  // gives every show to plan its skips
+  const toRead = [...listedWrong, ...unlisted];
   const prefs =
     toRead.length > 0
       ? await getSeriesPrefsMany(userId, toRead, { consistent: true })
       : null;
-  for (const seriesId of unlisted) {
-    if (!prefs?.get(seriesId)?.paused) {
-      disagree.add(seriesId);
-    }
-  }
+  const disagree = new Set([
+    ...listedWrong,
+    ...listedPrefsChanged,
+    ...unlisted.filter((seriesId) => !prefs?.get(seriesId)?.paused),
+  ]);
 
   const limit = createLimiter(TMDB_CONCURRENCY);
   await Promise.all(
@@ -158,21 +129,21 @@ export const reconcileUserLists = async (
               [],
             userId,
           });
-          if (!plan || !changesLists(plan, listsOf(seriesId))) {
+          if (!plan || !changesLists(plan, listsOf(placed, seriesId))) {
             return;
           }
           if (!budget.take(userId)) {
             return;
           }
-          const readEntry = (listId: PlacedList): ReadEntry =>
-            placed[listId].has(seriesId)
-              ? { createdAt: placed[listId].get(seriesId) }
-              : null;
-          const changed = await applyPlanIfUnchanged(userId, plan, {
-            IN_PROGRESS: readEntry('IN_PROGRESS'),
-            UP_TO_DATE: readEntry('UP_TO_DATE'),
-            WATCHED: readEntry('WATCHED'),
-          });
+          const changed = await applyPlanIfUnchanged(
+            userId,
+            plan,
+            readPlacementOf((listId) =>
+              placed[listId].has(seriesId)
+                ? { createdAt: placed[listId].get(seriesId) }
+                : null,
+            ),
+          );
           if (!changed) {
             // A mark changed the lists meanwhile: the stream's sync stands
             budget.refund(userId);

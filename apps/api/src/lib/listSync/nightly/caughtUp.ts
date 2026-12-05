@@ -1,5 +1,4 @@
-import type { ListItem, SeriesFacts, SeriesPrefs } from '@tvseri.es/schemas';
-import { isOver, lastWatchOf } from '@tvseri.es/utils';
+import type { SeriesFacts, SeriesPrefs } from '@tvseri.es/schemas';
 import { readShow } from '@/lib/catalogue';
 import { getAllListItems } from '@/lib/db/list';
 import { getSeriesPrefsMany } from '@/lib/db/prefs';
@@ -12,54 +11,31 @@ import { planSeriesLists } from '../io';
 import { placedListOf } from '../writes';
 import { createResumingSoon } from './resumingSoon';
 import {
-  type CaughtUpList,
   type CaughtUpRead,
-  hasNothingAiredSince,
+  caughtUpShowsOf,
+  isReturning,
+  needsCount,
+  placeAfterMove,
   staysIn,
   type WatchedBySeries,
 } from './rules';
 
 /**
- * The caught-up shows the nightly job checks, with the list each was read
- * in: every Up to date show, and the Finished shows not over. Those are
- * Finished shows renewed since: their list item says Returning Series, or
- * their stored facts say the series is not over (`isOver`; TMDB calls a show
- * Canceled while its last episodes air). The facts are a read of the Cache table, no TMDB call; a show
- * without stored facts is judged by its item. A show in both lists is left
- * to the reconcile.
+ * The caught-up shows the nightly job checks (`caughtUpShowsOf`). The facts
+ * are a read of the Cache table, no TMDB call, made only for the Finished
+ * shows whose item doesn't already say they're returning.
  */
-const caughtUpShows = async (
-  userId: string,
-): Promise<
-  ReadonlyArray<Readonly<{ item: ListItem; listId: CaughtUpList }>>
-> => {
+const caughtUpShows = async (userId: string) => {
   const [upToDate, finished] = await Promise.all([
     getAllListItems({ listId: 'UP_TO_DATE', userId }),
     getAllListItems({ listId: 'WATCHED', userId }),
   ]);
-  const isReturning = (item: ListItem) => item.status === 'Returning Series';
   const others = finished.filter((item) => !isReturning(item));
   const facts =
     others.length > 0
       ? await peekSeriesFacts(others.map((item) => item.id))
       : new Map<number, SeriesFacts>();
-  const notOver = (item: ListItem) => {
-    const show = facts.get(item.id);
-    return show !== undefined && !isOver(show);
-  };
-  const upToDateIds = new Set(upToDate.map((item) => item.id));
-  const finishedIds = new Set(finished.map((item) => item.id));
-  return [
-    ...upToDate
-      .filter((item) => !finishedIds.has(item.id))
-      .map((item) => ({ item, listId: 'UP_TO_DATE' as const })),
-    ...finished
-      .filter(
-        (item) =>
-          !upToDateIds.has(item.id) && (isReturning(item) || notOver(item)),
-      )
-      .map((item) => ({ item, listId: 'WATCHED' as const })),
-  ];
+  return caughtUpShowsOf({ facts, finished, upToDate });
 };
 
 /**
@@ -119,20 +95,13 @@ export const checkCaughtUpShows = async (
           listId,
           read: { createdAt: item.createdAt },
         };
-        // Nothing new aired: still caught up, so only whether the series is
-        // over can move it
-        const stillCaughtUp = placedListOf({
-          over: isOver(tvSeries),
-          state: 'watched',
-        });
         if (
-          !isFullCheck &&
-          staysIn(listId, stillCaughtUp) &&
-          hasNothingAiredSince(
+          !needsCount({
+            isFullCheck,
+            listId,
             tvSeries,
-            lastWatchOf(watchedBySeries.get(item.id)?.items ?? [])?.watchedAt ??
-              null,
-          )
+            watched: watchedBySeries.get(item.id)?.items ?? [],
+          })
         ) {
           await syncResumingSoon(tvSeries, caughtUp);
           return;
@@ -156,15 +125,13 @@ export const checkCaughtUpShows = async (
         if (!budget.take(userId)) {
           return;
         }
-        // A new episode is a reason to surface the show: placed now. A move
-        // between the caught-up lists keeps its place (its last watch). Read
-        // in its list and in no other; a mark meanwhile changed that and the
-        // write is skipped (no slot of the cap used)
+        // Read in its list and in no other; a mark meanwhile changed that
+        // and the write is skipped (no slot of the cap used)
         const changed = await applyPlanIfUnchanged(
           userId,
           plan,
           { ...NONE_READ, [listId]: caughtUp.read },
-          to === 'IN_PROGRESS' ? Date.now() : item.createdAt,
+          placeAfterMove(to, item.createdAt, Date.now()),
         );
         if (!changed) {
           budget.refund(userId);

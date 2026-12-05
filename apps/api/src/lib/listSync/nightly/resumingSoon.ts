@@ -1,7 +1,7 @@
 import type { TvSeries } from '@tvseri.es/schemas';
 
 import { getAllListItems, moveListItems } from '@/lib/db/list';
-import type { CaughtUpRead } from './rules';
+import { type CaughtUpRead, isResumingSoon } from './rules';
 
 /**
  * Adds a caught-up show to RESUMING_SOON when new episodes air within two
@@ -10,11 +10,7 @@ import type { CaughtUpRead } from './rules';
 export const createResumingSoon = (userId: string) => {
   let ids: Promise<ReadonlySet<number>> | undefined;
   return async (tvSeries: TvSeries, caughtUp: CaughtUpRead) => {
-    const twoWeeksFromNow = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-    const isResumingSoon =
-      tvSeries.nextEpisodeToAir &&
-      new Date(tvSeries.nextEpisodeToAir.airDate) <= twoWeeksFromNow;
-    if (!isResumingSoon) {
+    if (!isResumingSoon(tvSeries, Date.now())) {
       return;
     }
 

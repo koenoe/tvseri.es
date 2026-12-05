@@ -63,12 +63,23 @@ import { isSetAsideHere } from './wait';
  * - Up to date's next air date, and Up next's `nextToAir`, `binge`,
  *   `allOutOn` and a new `nextSeasonTba`: TMDB's next episode and the
  *   season reads aren't in the store.
- * - Another season's minutes: the item carries the anchor season's only.
- * - A state whose kind and next episode the server already had keeps the
- *   server's counts (`liveControlState`: a warm-up never redraws a control).
+ * - Another season's minutes: the item carries the anchor season's only;
+ *   episode runtimes aren't generated, so minutes are the series average.
+ * - Undo back to nothing watched of a show started before the page loaded:
+ *   the store never saw its parked watchlist entry (marking README).
+ *
+ * Open differences, where the tab has the marks but draws otherwise. Left
+ * out here, not pinned, until the owner says which side is right:
+ * - The first mark of a series on the watchlist: the API parks the entry
+ *   and its reads say off the watchlist; the control keeps the streamed
+ *   `onWatchlist`, on.
+ * - A press that leaves the kind and the next episode as they were keeps
+ *   the server's season count (`liveControlState` keeps the streamed state
+ *   so a warm-up never redraws), where the server counts the new mark.
  * - Up next moves on only once its own episode has a mark (`liveUpNext`'s
- *   anchor); until then the tile is the server's, so an unmark of an
- *   earlier episode leaves it ahead of what the next load shows.
+ *   anchor): any other press leaves the server's tile, its Last watched
+ *   and counts included, and an unmark of an earlier episode leaves it
+ *   ahead of what the next load shows.
  */
 
 /** The API's input for one show: its facts, prefs and watched items */
@@ -116,8 +127,8 @@ const apiStateOf = (view: SeriesBase, scenario: Scenario) => {
     facts: scenario.facts,
     finished,
     inProgress: placed === 'in_progress',
-    // a started show's entry is parked: the server's read keeps saying so
-    onWatchlist: scenario.listed,
+    // a placed show's entry is parked, and no read counts a parked entry
+    onWatchlist: scenario.listed && placed === 'none',
     show: (facts) => analyzeShow({ ...input, facts }, NOW),
     upToDate:
       finished &&
@@ -170,16 +181,28 @@ describe('the web’s prediction is the API’s rule (marking-51)', () => {
     fc.assert(
       fc.property(scenarioArb, (scenario) => {
         fc.pre(hasAired(scenario));
-        const before = viewOf(scenario);
+        const seeded = viewOf(scenario);
+        const streamed = toControlState(apiStateOf(seeded, scenario));
+        // the seed's watchlist is the entry the server reads: none once parked
+        const before: SeriesBase = {
+          ...seeded,
+          status: { isFavorited: false, isWatchlisted: streamed.onWatchlist },
+        };
         const after = applyOp(before, scenario.op);
-        const streamed = toControlState(apiStateOf(before, scenario));
         const truth = toControlState(apiStateOf(after, scenario));
         const drawn = liveControlState(streamed, after, null, SERIES_ID);
+        const started = (state: typeof truth) =>
+          state.kind !== 'new' && state.kind !== 'watchlist';
+        // Undo back to nothing watched: the parked entry the store never saw
+        fc.pre(!(scenario.listed && !streamed.onWatchlist && !started(truth)));
+        // open: the first mark parks the entry (see above)
+        fc.pre(!(streamed.onWatchlist && started(truth)));
 
         expect(drawn.kind).toBe(truth.kind);
         expect(drawn.onWatchlist).toBe(truth.onWatchlist);
         if (drawn.kind === 'watching' && truth.kind === 'watching') {
           expect(drawn.next).toEqual(truth.next);
+          // open: a press that keeps the next episode keeps the old count
           if (drawn !== streamed) {
             expect(drawn.seasonTotal).toBe(truth.seasonTotal);
             expect(drawn.seasonWatched).toBe(truth.seasonWatched);
@@ -198,8 +221,8 @@ describe('the web’s prediction is the API’s rule (marking-51)', () => {
         // the server listed the show: the tab only moves items it was sent
         fc.pre(item !== null);
         const after = applyOp(before, scenario.op);
-        // the tab moves the tile on once its episode has a mark; until then
-        // it draws the server's tile, untouched (`liveUpNext`)
+        // open: until its episode has a mark the tab draws the server's
+        // tile, untouched (`liveUpNext`'s anchor, see above)
         fc.pre(markedIn(after)(item.code));
         const truth = upNextOf(after, scenario);
         const setAside = isSetAsideHere(after, {

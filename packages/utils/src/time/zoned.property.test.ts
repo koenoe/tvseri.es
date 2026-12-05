@@ -195,7 +195,10 @@ describe('instantIn and offsetIn, against the runtime in the zone', () => {
   });
 
   /** Runs per zone: about 2,000 wall times and 300 instants in all */
-  const PER_ZONE = { instant: 12, seed: RUNS.seed, wall: 80 } as const;
+  const PER_ZONE = { instant: 12, wall: 80 } as const;
+  /** Each zone its own seed, so the zones draw different times between them */
+  const seedOf = (zone: string) =>
+    RUNS.seed + (ZONES as ReadonlyArray<string>).indexOf(zone);
 
   const wallIn = (zone: string) =>
     fc.record({
@@ -227,7 +230,7 @@ describe('instantIn and offsetIn, against the runtime in the zone', () => {
           ).getTime();
           expect(instantIn(parts, zone)).toBe(expected);
         }),
-        { numRuns: PER_ZONE.wall, seed: PER_ZONE.seed },
+        { numRuns: PER_ZONE.wall, seed: seedOf(zone) },
       );
     },
   );
@@ -246,7 +249,7 @@ describe('instantIn and offsetIn, against the runtime in the zone', () => {
             );
           },
         ),
-        { numRuns: PER_ZONE.instant, seed: PER_ZONE.seed },
+        { numRuns: PER_ZONE.instant, seed: seedOf(zone) },
       );
     },
   );

@@ -28,6 +28,19 @@ const TONES = {
   pink: 'font-medium text-pink-light',
 } as const;
 
+/** A fact's words, and on a phone their short form where it differs */
+function Words({ fact }: Readonly<{ fact: LaterText }>) {
+  if (!fact.short) {
+    return fact.text;
+  }
+  return (
+    <>
+      <span className="max-md:hidden">{fact.text}</span>
+      <span className="md:hidden">{fact.short}</span>
+    </>
+  );
+}
+
 /** One fact of the date line: the binge glyph before a held season's wait */
 function Fact({
   className,
@@ -36,7 +49,7 @@ function Fact({
   if (fact.glyph) {
     return (
       <MetaItem className={className} icon={bingeGlyph} shrink>
-        {fact.text}
+        <Words fact={fact} />
       </MetaItem>
     );
   }

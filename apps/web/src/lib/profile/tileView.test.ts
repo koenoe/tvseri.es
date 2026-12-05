@@ -123,7 +123,7 @@ describe('toTileView on Watching', () => {
     expect(waiting(null, 10)).toEqual([
       {
         kind: 'binge',
-        narrow: { below: 165, text: 'Date to come' },
+        narrow: { below: 165, text: 'No date yet' },
         spoken: 'Waiting to binge: all 10 out, date to come',
         text: 'All 10 out: date to come',
       },
@@ -154,6 +154,7 @@ describe('toTileView on Watching', () => {
     // never more than three months off, so the day is enough
     expect(snoozed(Date.UTC(2027, 2, 5, 21))).toEqual([
       {
+        bare: true,
         kind: 'snoozed',
         narrow: { below: 165, text: 'Back Mar 5' },
         text: 'Snoozed · back Mar 5',

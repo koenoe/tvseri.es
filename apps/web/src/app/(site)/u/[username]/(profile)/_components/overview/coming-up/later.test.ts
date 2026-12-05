@@ -51,7 +51,12 @@ describe('laterRows', () => {
     const [row] = laterRows([], [held()], NOW);
     expect(row).toMatchObject({
       aside: { glyph: false, text: 'Starts Jan 15' },
-      lead: { glyph: true, text: 'Waiting to binge · all 8 out Mar 5, 2027' },
+      // a phone's row has no room for the season's size (250px at 360)
+      lead: {
+        glyph: true,
+        short: 'Waiting to binge · Mar 5, 2027',
+        text: 'Waiting to binge · all 8 out Mar 5, 2027',
+      },
       toGo: '93 days to go',
       tone: 'cyan',
     });

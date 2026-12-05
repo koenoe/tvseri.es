@@ -22,9 +22,9 @@ describe('the binge copy', () => {
 
   it('says the viewer waits', () => {
     expect(waitingText(BINGE)).toBe('Waiting to binge · all 10 out Fri Dec 18');
-    expect(waitingText(BINGE, true)).toBe(
-      'Waiting to binge · all 10 out Dec 18',
-    );
+    // a phone's line and the season header: the day alone
+    expect(waitingText(BINGE, true)).toBe('Waiting to binge · Dec 18');
+    expect(waitingText(UNDATED, true)).toBe('Waiting to binge');
     expect(waitingText(UNDATED)).toBe(
       'Waiting to binge · all 10 out: date to come',
     );
@@ -50,7 +50,10 @@ describe('the binge copy', () => {
       spoken: 'Waiting to binge: all 10 out Friday December 18',
       text: 'All 10 out Fri Dec 18',
     });
-    expect(bingeTileWords(UNDATED).text).toBe('All 10 out: date to come');
+    expect(bingeTileWords(UNDATED)).toMatchObject({
+      narrow: { below: 165, text: 'No date yet' },
+      text: 'All 10 out: date to come',
+    });
     expect(waitToast('Tulsa King', BINGE)).toBe(
       'Tulsa King: waiting to binge · all 10 out Fri Dec 18',
     );

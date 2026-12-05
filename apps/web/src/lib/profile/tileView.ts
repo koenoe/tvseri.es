@@ -128,9 +128,10 @@ function leftText(
 
 /**
  * "Snoozed · back Mar 4" ("Back Mar 4" on a narrow tile: "Snoozed · back
- * Dec 30" is 162px with its glyph): the day it is back in Up next, never
- * more than three months off, so no year; "Snoozed" from an API that sends
- * no date
+ * Dec 30" is 162px with its glyph; on a phone without the glyph, as
+ * "Back Dec 30" and it are 91px, a 360px phone's whole line): the day it
+ * is back in Up next, never more than three months off, so no year;
+ * "Snoozed" from an API that sends no date
  */
 const snoozeFact = (snoozedUntil: number | undefined): TileFact => {
   if (snoozedUntil === undefined) {
@@ -138,6 +139,7 @@ const snoozeFact = (snoozedUntil: number | undefined): TileFact => {
   }
   const day = formatMonthDay(snoozedUntil);
   return {
+    bare: true,
     kind: 'snoozed',
     narrow: { below: 165, text: `Back ${day}` },
     text: `Snoozed · back ${day}`,

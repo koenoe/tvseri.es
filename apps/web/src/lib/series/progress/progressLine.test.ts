@@ -573,7 +573,7 @@ describe('the binge day in the line (Wait to binge)', () => {
     expect(line.parts.at(-1)).toMatchObject({
       kind: 'waiting',
       // a phone drops the weekday
-      short: 'Waiting to binge · all 10 out Dec 18',
+      short: 'Waiting to binge · Dec 18',
     });
     expect(progressLine(marks, options).parts.at(-1)?.short).toBe(
       'all 10 out Dec 18',

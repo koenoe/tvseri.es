@@ -253,7 +253,7 @@ describe('withBinge: the season header’s binge day', () => {
 
   it('while the viewer waits: the waiting text takes the next day’s place', () => {
     expect(withBinge(airing, binge, waiting)).toEqual({
-      binge: 'Waiting to binge · all 10 out Dec 18',
+      binge: 'Waiting to binge · Dec 18',
       count: '0 of 6 watched',
       date: 'Jun 26, 2024',
       last: null,
@@ -263,7 +263,7 @@ describe('withBinge: the season header’s binge day', () => {
 
   it('waiting with no date yet: the wait alone, no next day', () => {
     expect(withBinge(airing, undated, waiting)).toMatchObject({
-      binge: 'Waiting to binge · all 10 out: date to come',
+      binge: 'Waiting to binge',
       last: null,
     });
   });
@@ -279,7 +279,7 @@ describe('withBinge: the season header’s binge day', () => {
       true,
     );
     expect(withBinge(estimate, binge, waiting)).toEqual({
-      binge: 'Waiting to binge · all 10 out Dec 18',
+      binge: 'Waiting to binge · Dec 18',
       count: '0 of 6 watched',
       date: 'Jun 26, 2024',
       last: null,

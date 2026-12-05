@@ -16,7 +16,12 @@ import { caughtUpLabel, caughtUpWord } from '@/lib/format/finished';
 import { laterWaitingText, startsText } from '@/lib/series/bingeCopy';
 
 /** One line of a Later row: its words, with the binge glyph before a held season's wait */
-export type LaterText = Readonly<{ glyph: boolean; text: string }>;
+export type LaterText = Readonly<{
+  glyph: boolean;
+  text: string;
+  /** The words on a phone, when they differ */
+  short?: string;
+}>;
 
 /**
  * A Later row: a caught-up series coming back after Coming up's 30 days
@@ -61,7 +66,6 @@ const toGoOf = (date: string, now: number) =>
   `${plural(daysBetweenUtc(todayUtc(now), date), 'day')} to go`;
 
 const plain = (text: string): LaterText => ({ glyph: false, text });
-const waitFact = (text: string): LaterText => ({ glyph: true, text });
 
 /**
  * What a caught-up series waits for: a season ("S03"), or, in a season
@@ -112,11 +116,11 @@ const backRow = (
 };
 
 /**
- * A held season counts to its binge day ("Waiting · all 8 out Mar 5,
- * 2027"), "Starts Jan 15" beside it before the premiere
+ * A held season counts to its binge day ("Waiting to binge · all 8 out Mar
+ * 5, 2027"), "Starts Jan 15" beside it before the premiere
  */
 const heldRow = (item: HeldLaterItem, now: number): LaterRow => {
-  const lead = laterWaitingText(item.count, item.date, now);
+  const { short, text: lead } = laterWaitingText(item.count, item.date, now);
   const at = along(item.since, item.date, now);
   return {
     ...identity(item),
@@ -125,7 +129,7 @@ const heldRow = (item: HeldLaterItem, now: number): LaterRow => {
     date: item.date,
     key: `held-${item.seriesId}`,
     label: `${lead}; today ${Math.round(at)}% of the way`,
-    lead: waitFact(lead),
+    lead: { glyph: true, short, text: lead },
     toGo: toGoOf(item.date, now),
     tone: 'cyan',
   };

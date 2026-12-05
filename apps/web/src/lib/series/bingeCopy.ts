@@ -36,15 +36,24 @@ export const allOutText = (binge: Binge, short = false): string | null =>
 
 /**
  * "Waiting to binge · all 10 out Fri Dec 18"; "Waiting to binge · all 10
- * out: date to come" with no date yet
+ * out: date to come" with no date yet. Short (a phone's line, the season
+ * header) the day alone, "Waiting to binge · Dec 18", or the name alone:
+ * at 360px the line has 296px, and "21 of 25 watched" with the long form
+ * (225px) or "· date to come" pushes the wait out
  */
-export const waitingText = (binge: Binge, short = false): string =>
-  `Waiting to binge · ${waitingFacts(binge, short)}`;
+export const waitingText = (binge: Binge, short = false): string => {
+  if (!short) {
+    return `Waiting to binge · ${waitingFacts(binge)}`;
+  }
+  return binge.date
+    ? `Waiting to binge · ${dayOf(binge.date, true)}`
+    : 'Waiting to binge';
+};
 
 /** "all 10 out Fri Dec 18", "all 10 out: date to come": what a wait waits for */
-const waitingFacts = (binge: Binge, short = false): string =>
+const waitingFacts = (binge: Binge): string =>
   binge.date
-    ? `all ${binge.count} out ${dayOf(binge.date, short)}`
+    ? `all ${binge.count} out ${formatAirWeekdayDate(binge.date)}`
     : `all ${binge.count} out: date to come`;
 
 export const movedFromText = (day: string) =>
@@ -71,15 +80,21 @@ export const waitOffer = (binge: Binge) =>
 
 /**
  * A Later row's held season: "Waiting to binge · all 8 out Mar 5, 2027"
- * (the year when it isn't this one); "Waiting to binge · all out …"
- * without its size
+ * (the year when it isn't this one; "all out …" without its size), and the
+ * day alone on a phone ("Waiting to binge · Mar 5, 2027": the size would
+ * clip at 360px)
  */
 export const laterWaitingText = (
   count: number | null,
   date: string,
   now: number,
-) =>
-  `Waiting to binge · all ${count === null ? '' : `${count} `}out ${formatAirWeekdayDate(date, now)}`;
+): Readonly<{ short: string; text: string }> => {
+  const day = formatAirWeekdayDate(date, now);
+  return {
+    short: `Waiting to binge · ${day}`,
+    text: `Waiting to binge · all ${count === null ? '' : `${count} `}out ${day}`,
+  };
+};
 
 /** "Starts Jan 15": a held season still to premiere */
 export const startsText = (date: string) => `Starts ${formatAirDayMonth(date)}`;
@@ -87,7 +102,8 @@ export const startsText = (date: string) => `Starts ${formatAirDayMonth(date)}`;
 /**
  * A Library tile waiting to binge: "All 10 out Fri Dec 18", "All 10 out:
  * date to come"; "All out …" when the season's size isn't known. On a
- * narrower tile the day alone ("Fri Dec 18", "Date to come"): the widest
+ * narrower tile the day alone ("Fri Dec 18", "No date yet": "Date to come"
+ * clips a 360px phone's 91px line): the widest
  * forms, "All 13 out Wed Dec 30" and "All 13 out: date to come", are 154
  * and 163px with the glyph. Screen readers hear the wait first.
  */
@@ -102,7 +118,7 @@ export function bingeTileWords({
   const all = count === undefined ? 'All out' : allOutLabel(count);
   if (!date) {
     return {
-      narrow: { below: 165, text: 'Date to come' },
+      narrow: { below: 165, text: 'No date yet' },
       spoken: `Waiting to binge: ${lowerAll(all)}, date to come`,
       text: `${all}: date to come`,
     };

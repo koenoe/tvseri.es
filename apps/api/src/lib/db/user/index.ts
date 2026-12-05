@@ -1,5 +1,4 @@
 import {
-  ConditionalCheckFailedException,
   DeleteItemCommand,
   GetItemCommand,
   QueryCommand,
@@ -13,6 +12,7 @@ import { DAY_MS, handleClaimKey, userKey, usernameKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 import { readWatchProviders } from '@/lib/watchProviders';
 import client from '../client';
+import { isConditionFailure, writeIf } from '../conditional';
 
 /**
  * Internal fields on the user item (a pending account deletion, the
@@ -193,28 +193,20 @@ export const clearDeletionRequested = async (userId: string) => {
 export const markUserActive = async (userId: string): Promise<boolean> => {
   const now = Date.now();
 
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression:
-          'attribute_exists(pk) AND (attribute_not_exists(lastActiveAt) OR lastActiveAt < :dayAgo)',
-        ExpressionAttributeValues: marshall({
-          ':active': ACTIVE_PK,
-          ':dayAgo': new Date(now - DAY_MS).toISOString(),
-          ':now': new Date(now).toISOString(),
-        }),
-        Key: marshall({ pk: userKey(userId) }),
-        TableName: Resource.Users.name,
-        UpdateExpression: 'SET lastActiveAt = :now, activePk = :active',
+  return writeIf(
+    new UpdateItemCommand({
+      ConditionExpression:
+        'attribute_exists(pk) AND (attribute_not_exists(lastActiveAt) OR lastActiveAt < :dayAgo)',
+      ExpressionAttributeValues: marshall({
+        ':active': ACTIVE_PK,
+        ':dayAgo': new Date(now - DAY_MS).toISOString(),
+        ':now': new Date(now).toISOString(),
       }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
-    throw error;
-  }
+      Key: marshall({ pk: userKey(userId) }),
+      TableName: Resource.Users.name,
+      UpdateExpression: 'SET lastActiveAt = :now, activePk = :active',
+    }),
+  );
 };
 
 /**
@@ -227,27 +219,19 @@ export const claimWatchedStatusRecheck = async (
   userId: string,
   since: Date,
 ): Promise<boolean> => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression:
-          'attribute_exists(pk) AND (attribute_not_exists(lastActiveAt) OR lastActiveAt < :since) AND (attribute_not_exists(lastRecheckAt) OR lastRecheckAt < :since)',
-        ExpressionAttributeValues: marshall({
-          ':now': new Date().toISOString(),
-          ':since': since.toISOString(),
-        }),
-        Key: marshall({ pk: userKey(userId) }),
-        TableName: Resource.Users.name,
-        UpdateExpression: 'SET lastRecheckAt = :now',
+  return writeIf(
+    new UpdateItemCommand({
+      ConditionExpression:
+        'attribute_exists(pk) AND (attribute_not_exists(lastActiveAt) OR lastActiveAt < :since) AND (attribute_not_exists(lastRecheckAt) OR lastRecheckAt < :since)',
+      ExpressionAttributeValues: marshall({
+        ':now': new Date().toISOString(),
+        ':since': since.toISOString(),
       }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
-    throw error;
-  }
+      Key: marshall({ pk: userKey(userId) }),
+      TableName: Resource.Users.name,
+      UpdateExpression: 'SET lastRecheckAt = :now',
+    }),
+  );
 };
 
 /**
@@ -255,20 +239,14 @@ export const claimWatchedStatusRecheck = async (
  * deleted only when it names this user; another user's stays. Throws on anything but that condition.
  */
 export const releaseHandleClaim = async (username: string, userId: string) => {
-  try {
-    await client.send(
-      new DeleteItemCommand({
-        ConditionExpression: 'userId = :userId',
-        ExpressionAttributeValues: marshall({ ':userId': userId }),
-        Key: marshall({ pk: handleClaimKey(username) }),
-        TableName: Resource.Users.name,
-      }),
-    );
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+  await writeIf(
+    new DeleteItemCommand({
+      ConditionExpression: 'userId = :userId',
+      ExpressionAttributeValues: marshall({ ':userId': userId }),
+      Key: marshall({ pk: handleClaimKey(username) }),
+      TableName: Resource.Users.name,
+    }),
+  );
 };
 
 /** A profile update that lost a race with another one (its version moved) */
@@ -386,7 +364,7 @@ export const updateUser = async (
       throw new Error('UsernameAlreadyTaken');
     }
     if (
-      error instanceof ConditionalCheckFailedException ||
+      isConditionFailure(error) ||
       error instanceof TransactionCanceledException
     ) {
       throw new ProfileUpdateConflictError(
@@ -420,24 +398,18 @@ export const markGetStartedDone = async (
   userId: string,
   now: number,
 ): Promise<number | null> => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression:
-          'attribute_exists(pk) AND attribute_not_exists(getStartedDoneAt)',
-        ExpressionAttributeValues: marshall({ ':now': now }),
-        Key: marshall({ pk: userKey(userId) }),
-        TableName: Resource.Users.name,
-        UpdateExpression: 'SET getStartedDoneAt = :now',
-      }),
-    );
-    return now;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return null;
-    }
-    throw error;
-  }
+  return (await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression:
+        'attribute_exists(pk) AND attribute_not_exists(getStartedDoneAt)',
+      ExpressionAttributeValues: marshall({ ':now': now }),
+      Key: marshall({ pk: userKey(userId) }),
+      TableName: Resource.Users.name,
+      UpdateExpression: 'SET getStartedDoneAt = :now',
+    }),
+  ))
+    ? now
+    : null;
 };
 
 /**
@@ -448,22 +420,14 @@ export const markStoppedNotice = async (
   userId: string,
   now: number,
 ): Promise<boolean> => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression:
-          'attribute_exists(pk) AND attribute_not_exists(stoppedNoticeAt)',
-        ExpressionAttributeValues: marshall({ ':now': now }),
-        Key: marshall({ pk: userKey(userId) }),
-        TableName: Resource.Users.name,
-        UpdateExpression: 'SET stoppedNoticeAt = :now',
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
-    throw error;
-  }
+  return writeIf(
+    new UpdateItemCommand({
+      ConditionExpression:
+        'attribute_exists(pk) AND attribute_not_exists(stoppedNoticeAt)',
+      ExpressionAttributeValues: marshall({ ':now': now }),
+      Key: marshall({ pk: userKey(userId) }),
+      TableName: Resource.Users.name,
+      UpdateExpression: 'SET stoppedNoticeAt = :now',
+    }),
+  );
 };

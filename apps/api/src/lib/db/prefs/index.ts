@@ -1,8 +1,4 @@
-import {
-  ConditionalCheckFailedException,
-  GetItemCommand,
-  UpdateItemCommand,
-} from '@aws-sdk/client-dynamodb';
+import { GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
   type EpisodeCode,
@@ -18,6 +14,7 @@ import { Resource } from 'sst';
 
 import { batchGet } from '../batch';
 import client from '../client';
+import { writeIf } from '../conditional';
 import { PREF_SERIES_PREFIX, parsePrefSk, prefSk, userPk } from '../list/keys';
 import { queryAll } from '../query';
 
@@ -261,21 +258,15 @@ const clearSkippedForSeries = async (
   if (codes.length === 0) {
     return;
   }
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'attribute_exists(skipped)',
-        ExpressionAttributeValues: marshall({ ':codes': new Set(codes) }),
-        Key: marshall(prefsKey(userId, seriesId)),
-        TableName: Resource.Lists.name,
-        UpdateExpression: 'DELETE skipped :codes',
-      }),
-    );
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+  await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'attribute_exists(skipped)',
+      ExpressionAttributeValues: marshall({ ':codes': new Set(codes) }),
+      Key: marshall(prefsKey(userId, seriesId)),
+      TableName: Resource.Lists.name,
+      UpdateExpression: 'DELETE skipped :codes',
+    }),
+  );
 };
 
 type MarkedItem = Pick<
@@ -341,33 +332,27 @@ const endPause = async (
   seriesId: number,
   { before, stops }: Readonly<{ before?: number; stops: boolean }>,
 ) => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: [
-          stops ? 'paused IN (:stop, :snooze)' : 'paused = :snooze',
-          before === undefined ? '' : 'pausedAt < :before',
-        ]
-          .filter(Boolean)
-          .join(' AND '),
-        ExpressionAttributeValues: marshall({
-          ':keep': 'keep',
-          ':now': Date.now(),
-          ':snooze': 'snooze',
-          ...(stops && { ':stop': 'stop' }),
-          ...(before !== undefined && { ':before': before }),
-        }),
-        Key: marshall(prefsKey(userId, seriesId)),
-        TableName: Resource.Lists.name,
-        UpdateExpression:
-          'SET paused = :keep, pausedAt = :now REMOVE snoozedUntil',
+  await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: [
+        stops ? 'paused IN (:stop, :snooze)' : 'paused = :snooze',
+        before === undefined ? '' : 'pausedAt < :before',
+      ]
+        .filter(Boolean)
+        .join(' AND '),
+      ExpressionAttributeValues: marshall({
+        ':keep': 'keep',
+        ':now': Date.now(),
+        ':snooze': 'snooze',
+        ...(stops && { ':stop': 'stop' }),
+        ...(before !== undefined && { ':before': before }),
       }),
-    );
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+      Key: marshall(prefsKey(userId, seriesId)),
+      TableName: Resource.Lists.name,
+      UpdateExpression:
+        'SET paused = :keep, pausedAt = :now REMOVE snoozedUntil',
+    }),
+  );
 };
 
 /**
@@ -381,24 +366,18 @@ const endWait = async (
   season: number,
   watchedAt: number,
 ) => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'waitSeason = :season AND waitAt < :watchedAt',
-        ExpressionAttributeValues: marshall({
-          ':season': season,
-          ':watchedAt': watchedAt,
-        }),
-        Key: marshall(prefsKey(userId, seriesId)),
-        TableName: Resource.Lists.name,
-        UpdateExpression: `REMOVE ${WAIT_ATTRIBUTES.join(', ')}`,
+  await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'waitSeason = :season AND waitAt < :watchedAt',
+      ExpressionAttributeValues: marshall({
+        ':season': season,
+        ':watchedAt': watchedAt,
       }),
-    );
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+      Key: marshall(prefsKey(userId, seriesId)),
+      TableName: Resource.Lists.name,
+      UpdateExpression: `REMOVE ${WAIT_ATTRIBUTES.join(', ')}`,
+    }),
+  );
 };
 
 type WatchedMark = MarkedItem & Pick<WatchedItem, 'watchedAt'>;
@@ -502,25 +481,19 @@ export const restoreSkipped = async (
   if (codes.length === 0) {
     return;
   }
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'attribute_exists(pk)',
-        ExpressionAttributeValues: marshall({
-          ':codes': new Set(codes),
-          ':now': Date.now(),
-        }),
-        Key: marshall(prefsKey(userId, seriesId)),
-        TableName: Resource.Lists.name,
-        // Stamped like the prefs route: the nightly job re-checks the show
-        UpdateExpression: 'SET updatedAt = :now ADD skipped :codes',
+  await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'attribute_exists(pk)',
+      ExpressionAttributeValues: marshall({
+        ':codes': new Set(codes),
+        ':now': Date.now(),
       }),
-    );
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+      Key: marshall(prefsKey(userId, seriesId)),
+      TableName: Resource.Lists.name,
+      // Stamped like the prefs route: the nightly job re-checks the show
+      UpdateExpression: 'SET updatedAt = :now ADD skipped :codes',
+    }),
+  );
 };
 
 /**

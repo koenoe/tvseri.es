@@ -1,7 +1,4 @@
-import {
-  ConditionalCheckFailedException,
-  UpdateItemCommand,
-} from '@aws-sdk/client-dynamodb';
+import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
 import {
   type ConnectionService,
@@ -15,6 +12,7 @@ import { Resource } from 'sst';
 
 import { toWatchProvider, withLinkedServices } from '@/lib/watchProviders';
 import client from '../client';
+import { writeIf } from '../conditional';
 import { linkedServices } from '../connections/linked';
 import { findUser, type UserRecord, updateUser } from '.';
 
@@ -53,7 +51,7 @@ export const keepLinkedServices = async (
       list = 'watchProviders = :list, ';
     }
     const now = new Date().toISOString();
-    await client.send(
+    const written = await writeIf(
       new UpdateItemCommand({
         ConditionExpression:
           'attribute_exists(pk) AND attribute_not_exists(linkedServicesKeptAt)',
@@ -70,12 +68,12 @@ export const keepLinkedServices = async (
         UpdateExpression: `SET ${list}linkedServicesKeptAt = :now`,
       }),
     );
-    return { ...record, linkedServicesKeptAt: now, watchProviders: kept };
-  } catch (error) {
     // Another request kept them a moment ago: this read is a little behind
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      console.error(`[SERVICES] keeping linked services failed: ${record.id}`);
-    }
+    return written
+      ? { ...record, linkedServicesKeptAt: now, watchProviders: kept }
+      : record;
+  } catch {
+    console.error(`[SERVICES] keeping linked services failed: ${record.id}`);
     return record;
   }
 };

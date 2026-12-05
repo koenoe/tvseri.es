@@ -1,12 +1,9 @@
-import {
-  ConditionalCheckFailedException,
-  DeleteItemCommand,
-  PutItemCommand,
-} from '@aws-sdk/client-dynamodb';
+import { DeleteItemCommand, PutItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall } from '@aws-sdk/util-dynamodb';
 import { Resource } from 'sst';
 
 import client from '../client';
+import { writeIf } from '../conditional';
 
 import { getCacheEntry } from './index';
 
@@ -45,31 +42,21 @@ export const claim = async (
   value: unknown = null,
 ): Promise<boolean> => {
   const now = nowInSeconds();
-  try {
-    await client.send(
-      new PutItemCommand({
-        ConditionExpression: 'attribute_not_exists(pk) OR expiresAt <= :now',
-        ExpressionAttributeValues: marshall({ ':now': now }),
-        Item: marshall({
-          createdAt: new Date().toISOString(),
-          expiresAt: now + Math.max(1, Math.ceil(seconds)),
-          pk: `CACHE#${claimKey(key)}`,
-          value: JSON.stringify(value),
-        }),
-        TableName: Resource.Cache.name,
+  return writeIf(
+    new PutItemCommand({
+      ConditionExpression: 'attribute_not_exists(pk) OR expiresAt <= :now',
+      ExpressionAttributeValues: marshall({ ':now': now }),
+      Item: marshall({
+        createdAt: new Date().toISOString(),
+        expiresAt: now + Math.max(1, Math.ceil(seconds)),
+        pk: `CACHE#${claimKey(key)}`,
+        value: JSON.stringify(value),
       }),
-    );
-    return true;
-  } catch (error) {
-    if (
-      error instanceof ConditionalCheckFailedException ||
-      (error instanceof Error &&
-        error.name === 'ConditionalCheckFailedException')
-    ) {
-      return false;
-    }
+      TableName: Resource.Cache.name,
+    }),
+  ).catch((error: unknown) => {
     throw new Error(`Failed to claim ${key}`, { cause: error });
-  }
+  });
 };
 
 export const readClaim = async <T>(key: string): Promise<T | undefined> => {

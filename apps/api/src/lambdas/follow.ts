@@ -1,14 +1,11 @@
 import type { AttributeValue } from '@aws-sdk/client-dynamodb';
-import {
-  ConditionalCheckFailedException,
-  UpdateItemCommand,
-} from '@aws-sdk/client-dynamodb';
+import { UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { unmarshall } from '@aws-sdk/util-dynamodb';
 import { userKey } from '@tvseri.es/utils';
 import type { DynamoDBStreamEvent } from 'aws-lambda';
 import { Resource } from 'sst';
 
-import client from '@/lib/db/client';
+import { writeIf } from '@/lib/db/conditional';
 
 type FollowItem = {
   followerId: string;
@@ -37,13 +34,7 @@ const updateUserCount = async (
     UpdateExpression: 'SET #field = if_not_exists(#field, :zero) + :delta',
   });
 
-  try {
-    await client.send(command);
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+  await writeIf(command);
 };
 
 /**

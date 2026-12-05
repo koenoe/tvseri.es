@@ -1,12 +1,10 @@
-import {
-  ConditionalCheckFailedException,
-  PutItemCommand,
-} from '@aws-sdk/client-dynamodb';
+import { PutItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import { Resource } from 'sst';
 
 import { batchGet } from '@/lib/db/batch';
 import client from '@/lib/db/client';
+import { writeIf } from '@/lib/db/conditional';
 import {
   ROLLUP_META_SK,
   ROLLUP_PREFIX,
@@ -116,20 +114,12 @@ export const writeRollup = async (
     ExpressionAttributeValues: marshall({ ':asOf': asOf }),
     TableName: Resource.Lists.name,
   };
-  try {
-    await client.send(
-      new PutItemCommand({
-        ...guard,
-        Item: marshall(toRecord(userId, seriesId, items, asOf)),
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
-    throw error;
-  }
+  return writeIf(
+    new PutItemCommand({
+      ...guard,
+      Item: marshall(toRecord(userId, seriesId, items, asOf)),
+    }),
+  );
 };
 
 /** Whether every show of the user has a summary (the nightly job built them) */

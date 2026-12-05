@@ -1,6 +1,5 @@
 import {
   type AttributeValue,
-  ConditionalCheckFailedException,
   DeleteItemCommand,
   GetItemCommand,
 } from '@aws-sdk/client-dynamodb';
@@ -17,6 +16,7 @@ import { circleSnapshotKey } from '@/lib/circleSnapshotKey';
 import { batchWrite } from '@/lib/db/batch';
 import { deleteExistingCacheItems } from '@/lib/db/cache';
 import client from '@/lib/db/client';
+import { writeIf } from '@/lib/db/conditional';
 import { connectionsPk } from '@/lib/db/connections/keys';
 import { revokeLinkCode } from '@/lib/db/connections/linkCode';
 import { followersPk, followingPk } from '@/lib/db/follow/keys';
@@ -33,20 +33,14 @@ import { getStatsInvalidationKeys } from '@/lib/stats/keys';
  * Without this, the address could never sign up again.
  */
 const releaseEmailClaim = async (email: string, userId: string) => {
-  try {
-    await client.send(
-      new DeleteItemCommand({
-        ConditionExpression: 'userId = :userId',
-        ExpressionAttributeValues: marshall({ ':userId': userId }),
-        Key: marshall({ pk: emailKey(email) }),
-        TableName: Resource.Users.name,
-      }),
-    );
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+  await writeIf(
+    new DeleteItemCommand({
+      ConditionExpression: 'userId = :userId',
+      ExpressionAttributeValues: marshall({ ':userId': userId }),
+      Key: marshall({ pk: emailKey(email) }),
+      TableName: Resource.Users.name,
+    }),
+  );
 };
 
 /**

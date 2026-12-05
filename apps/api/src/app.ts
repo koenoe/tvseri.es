@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import { requestId } from 'hono/request-id';
 import { timeout } from 'hono/timeout';
 
+import { isConditionFailure } from './lib/db/conditional';
 import { setLambdaKind } from './lib/upstream/budget';
 import { findUpstreamUnavailable } from './lib/upstream/errors';
 import { requireApiKey } from './middleware/apiKey';
@@ -122,7 +123,7 @@ app.onError((thrown, c) => {
   }
 
   // Never leak internal (e.g. AWS) error messages to clients
-  if (error.name === 'ConditionalCheckFailedException') {
+  if (isConditionFailure(error)) {
     return c.json({ message: 'Conflict', status: 409 }, 409);
   }
 

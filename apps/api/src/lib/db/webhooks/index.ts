@@ -8,7 +8,6 @@ import {
   type UpdateKeysCommandInput,
 } from '@aws-sdk/client-cloudfront-keyvaluestore';
 import {
-  ConditionalCheckFailedException,
   DeleteItemCommand,
   GetItemCommand,
   TransactionCanceledException,
@@ -25,6 +24,7 @@ import type {
 import { HTTPException } from 'hono/http-exception';
 import { Resource } from 'sst';
 import client from '../client';
+import { writeIf } from '../conditional';
 import { queryAll } from '../query';
 import { userTypeIndexPk, webhookPk } from './keys';
 
@@ -265,27 +265,21 @@ export const recordScrobbleReceived = async (
   token: string,
   account: ScrobbleAccount | undefined,
 ) => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'attribute_exists(pk)',
-        ExpressionAttributeValues: marshall({
-          ':now': Date.now(),
-          ...(account && { ':account': account }),
-        }),
-        Key: marshall({ pk: webhookPk(token) }),
-        TableName: Resource.WebhookTokens.name,
-        UpdateExpression: account
-          ? 'SET lastReceivedAt = :now, lastAccount = :account'
-          : 'SET lastReceivedAt = :now',
+  // Disconnected meanwhile: nothing to note
+  await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'attribute_exists(pk)',
+      ExpressionAttributeValues: marshall({
+        ':now': Date.now(),
+        ...(account && { ':account': account }),
       }),
-    );
-  } catch (error) {
-    // Disconnected meanwhile: nothing to note
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+      Key: marshall({ pk: webhookPk(token) }),
+      TableName: Resource.WebhookTokens.name,
+      UpdateExpression: account
+        ? 'SET lastReceivedAt = :now, lastAccount = :account'
+        : 'SET lastReceivedAt = :now',
+    }),
+  );
 };
 
 /**
@@ -307,20 +301,14 @@ export const deleteWebhookToken = async (
   });
 
   for (const { token } of rows) {
-    try {
-      await client.send(
-        new DeleteItemCommand({
-          ConditionExpression: 'userId = :userId',
-          ExpressionAttributeValues: marshall({ ':userId': input.userId }),
-          Key: marshall({ pk: webhookPk(token) }),
-          TableName: Resource.WebhookTokens.name,
-        }),
-      );
-    } catch (error) {
-      if (!(error instanceof ConditionalCheckFailedException)) {
-        throw error;
-      }
-    }
+    await writeIf(
+      new DeleteItemCommand({
+        ConditionExpression: 'userId = :userId',
+        ExpressionAttributeValues: marshall({ ':userId': input.userId }),
+        Key: marshall({ pk: webhookPk(token) }),
+        TableName: Resource.WebhookTokens.name,
+      }),
+    );
   }
 };
 
@@ -345,9 +333,10 @@ export const ensureEdgeKey = async (
     await updateEdgeTokens({
       Puts: [{ Key: toKvKey(webhookToken.token), Value: webhookToken.type }],
     });
-    await client.send(
+    // A row removed meanwhile (disconnect, new URL) stays removed: the key
+    // is written all the same
+    await writeIf(
       new UpdateItemCommand({
-        // A row removed meanwhile (disconnect, new URL) stays removed
         ConditionExpression: 'attribute_exists(pk)',
         ExpressionAttributeValues: marshall({
           ':at': Date.now(),
@@ -360,9 +349,6 @@ export const ensureEdgeKey = async (
     );
     return true;
   } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return true;
-    }
     console.error('[WEBHOOK EDGE] could not write a missing key:', error);
     return false;
   }

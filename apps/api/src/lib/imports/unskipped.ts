@@ -1,8 +1,4 @@
-import {
-  ConditionalCheckFailedException,
-  GetItemCommand,
-  UpdateItemCommand,
-} from '@aws-sdk/client-dynamodb';
+import { GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import {
   episodeCode,
@@ -13,6 +9,7 @@ import { userKey } from '@tvseri.es/utils';
 import { Resource } from 'sst';
 
 import client from '@/lib/db/client';
+import { writeIf } from '@/lib/db/conditional';
 import { getSeriesPrefsMany, restoreSkipped } from '@/lib/db/prefs';
 import { getWatchedEpisodeKeys } from '@/lib/db/watched';
 import { episodeSk } from '@/lib/db/watched/keys';
@@ -67,31 +64,25 @@ export const recordUnskipped = async (
   }
 
   const entries = [...codesBySeries];
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'importUnskipped.importId = :importId',
-        ExpressionAttributeNames: Object.fromEntries(
-          entries.map(([seriesId], index) => [`#s${index}`, String(seriesId)]),
+  await writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'importUnskipped.importId = :importId',
+      ExpressionAttributeNames: Object.fromEntries(
+        entries.map(([seriesId], index) => [`#s${index}`, String(seriesId)]),
+      ),
+      ExpressionAttributeValues: marshall({
+        ':importId': importId,
+        ...Object.fromEntries(
+          entries.map(([, codes], index) => [`:c${index}`, codes]),
         ),
-        ExpressionAttributeValues: marshall({
-          ':importId': importId,
-          ...Object.fromEntries(
-            entries.map(([, codes], index) => [`:c${index}`, codes]),
-          ),
-        }),
-        Key: userItemKey(userId),
-        TableName: Resource.Users.name,
-        UpdateExpression: `ADD ${entries
-          .map((_, index) => `importUnskipped.codes.#s${index} :c${index}`)
-          .join(', ')}`,
       }),
-    );
-  } catch (error) {
-    if (!(error instanceof ConditionalCheckFailedException)) {
-      throw error;
-    }
-  }
+      Key: userItemKey(userId),
+      TableName: Resource.Users.name,
+      UpdateExpression: `ADD ${entries
+        .map((_, index) => `importUnskipped.codes.#s${index} :c${index}`)
+        .join(', ')}`,
+    }),
+  );
   return codesBySeries;
 };
 

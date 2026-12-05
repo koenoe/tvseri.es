@@ -11,8 +11,13 @@ import { marshall } from '@aws-sdk/util-dynamodb';
 
 import client from './client';
 
+/**
+ * By name too: an error from another copy of the SDK (a bundled Lambda
+ * layer, the tests' DynamoDB double) fails `instanceof`
+ */
 export const isConditionFailure = (error: unknown) =>
-  error instanceof ConditionalCheckFailedException;
+  error instanceof ConditionalCheckFailedException ||
+  (error instanceof Error && error.name === 'ConditionalCheckFailedException');
 
 /** False when its condition failed; any other error throws */
 export const writeIf = async (

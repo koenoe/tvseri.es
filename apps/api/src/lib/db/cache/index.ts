@@ -1,5 +1,4 @@
 import {
-  ConditionalCheckFailedException,
   GetItemCommand,
   PutItemCommand,
   UpdateItemCommand,
@@ -10,7 +9,7 @@ import { Resource } from 'sst';
 
 import { batchGet, batchWrite } from '../batch';
 import client from '../client';
-import { takeBelowCap } from '../conditional';
+import { takeBelowCap, writeIf } from '../conditional';
 
 const DEFAULT_TTL = 86400;
 const KEY_PREFIX = 'CACHE#';
@@ -121,22 +120,16 @@ export const setCacheItemAsOf = async <T>(
   if (isOversized(key, item)) {
     return false;
   }
-  try {
-    await client.send(
-      new PutItemCommand({
-        ConditionExpression: 'attribute_not_exists(asOf) OR asOf < :asOf',
-        ExpressionAttributeValues: marshall({ ':asOf': asOf }),
-        Item: marshall({ ...item, asOf }),
-        TableName: Resource.Cache.name,
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
+  return writeIf(
+    new PutItemCommand({
+      ConditionExpression: 'attribute_not_exists(asOf) OR asOf < :asOf',
+      ExpressionAttributeValues: marshall({ ':asOf': asOf }),
+      Item: marshall({ ...item, asOf }),
+      TableName: Resource.Cache.name,
+    }),
+  ).catch((error: unknown) => {
     throw new Error(`Failed to set cache for key: ${key}`, { cause: error });
-  }
+  });
 };
 
 /**
@@ -354,26 +347,20 @@ export const addToCounter = async (
   key: string,
   delta: number,
 ): Promise<boolean> => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: 'attribute_exists(pk)',
-        ExpressionAttributeNames: { '#value': 'value' },
-        ExpressionAttributeValues: marshall({ ':delta': delta }),
-        Key: toKey(key),
-        TableName: Resource.Cache.name,
-        UpdateExpression: 'ADD #value :delta',
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
+  return writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: 'attribute_exists(pk)',
+      ExpressionAttributeNames: { '#value': 'value' },
+      ExpressionAttributeValues: marshall({ ':delta': delta }),
+      Key: toKey(key),
+      TableName: Resource.Cache.name,
+      UpdateExpression: 'ADD #value :delta',
+    }),
+  ).catch((error: unknown) => {
     throw new Error(`Failed to update counter for key: ${key}`, {
       cause: error,
     });
-  }
+  });
 };
 
 /**
@@ -386,32 +373,26 @@ export const replaceCounter = async (
   expected: number,
   value: number,
 ): Promise<boolean> => {
-  try {
-    await client.send(
-      new UpdateItemCommand({
-        ConditionExpression: '#value = :expected',
-        ExpressionAttributeNames: {
-          '#expiresAt': 'expiresAt',
-          '#value': 'value',
-        },
-        ExpressionAttributeValues: marshall({
-          ':expected': expected,
-          ':value': value,
-        }),
-        Key: toKey(key),
-        TableName: Resource.Cache.name,
-        UpdateExpression: 'SET #value = :value REMOVE #expiresAt',
+  return writeIf(
+    new UpdateItemCommand({
+      ConditionExpression: '#value = :expected',
+      ExpressionAttributeNames: {
+        '#expiresAt': 'expiresAt',
+        '#value': 'value',
+      },
+      ExpressionAttributeValues: marshall({
+        ':expected': expected,
+        ':value': value,
       }),
-    );
-    return true;
-  } catch (error) {
-    if (error instanceof ConditionalCheckFailedException) {
-      return false;
-    }
+      Key: toKey(key),
+      TableName: Resource.Cache.name,
+      UpdateExpression: 'SET #value = :value REMOVE #expiresAt',
+    }),
+  ).catch((error: unknown) => {
     throw new Error(`Failed to replace counter for key: ${key}`, {
       cause: error,
     });
-  }
+  });
 };
 
 /**

@@ -56,6 +56,14 @@ export const UpNextItemSchema = v.object({
 /** One series after a write */
 export const SeriesAfterWriteSchema = v.object({
   /**
+   * False when the series' facts aren't stored yet (a write never asks TMDB
+   * for them): `seriesState` is then the lists' word alone (watching with no
+   * next episode, finished where it may be up to date, no air date) and
+   * `upNext` is null because it isn't known, not because nothing is left.
+   * `GET /me/series-states` or the series page read the facts.
+   */
+  factsKnown: v.boolean(),
+  /**
    * On In progress (the profile's Up next and Library's In progress), also
    * while stopped or snoozed, which `library.watching` leaves out
    */
@@ -71,8 +79,7 @@ export const SeriesAfterWriteSchema = v.object({
   }),
   /**
    * Its Up next item; null when nothing aired is left to watch, it is set
-   * aside (stopped, waiting), or its facts aren't stored yet (a write never
-   * asks TMDB for them)
+   * aside (stopped, waiting), or its facts aren't stored yet (`factsKnown`)
    */
   upNext: v.nullable(UpNextItemSchema),
 });

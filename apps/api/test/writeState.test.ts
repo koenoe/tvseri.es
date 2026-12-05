@@ -235,6 +235,41 @@ describe('a write answers the series’ new state when asked (?include=state)', 
     expect(removed.state.counts.watchlist).toBe(0);
   });
 
+  it('says when the facts behind its state aren’t stored: not known, not “nothing left”', async () => {
+    seedUser();
+    const show = newShow();
+    // In progress with nothing stored of the show (a write never asks TMDB)
+    seedLibrary(USER_ID, { IN_PROGRESS: [show] });
+    seedWatched(USER_ID, show, [[1, 1]]);
+
+    const { state } = await answer(
+      await request(`/user/${USER_ID}/list/favorites${STATE}`, {
+        as: USER_ID,
+        body: listBody(show),
+        method: 'POST',
+      }),
+    );
+
+    expect(state.series[String(show)]).toMatchObject({
+      factsKnown: false,
+      seriesState: { state: 'watching' },
+      upNext: null,
+    });
+
+    await getSeriesFacts([show]);
+    const known = await answer(
+      await request(`/user/${USER_ID}/list/favorites/${show}${STATE}`, {
+        as: USER_ID,
+        method: 'DELETE',
+      }),
+    );
+    expect(known.state.series[String(show)]).toMatchObject({
+      factsKnown: true,
+      seriesState: { next: { episodeNumber: 2, seasonNumber: 1 } },
+      upNext: { code: 'S01E02' },
+    });
+  });
+
   it('says whether a series is In progress, stopped and snoozed ones too', async () => {
     seedUser();
     const [stopped, snoozed, watchlisted, finished] = [

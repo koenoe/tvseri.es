@@ -38,8 +38,8 @@ const ON_NO_SHELF: LibraryOn = {
  * consistently, so the write just made counts (the stream-built summaries
  * lag it). Facts come from the store only (`peekSeriesFacts`): the write
  * function asks TMDB nothing more for this, and a show without stored facts
- * has no Up next. Up next and the state follow the profile's rules
- * (`analyzeShow`, `buildUpNext`, `seriesViewerState`).
+ * has no Up next and says so (`factsKnown`). Up next and the state follow
+ * the profile's rules (`analyzeShow`, `buildUpNext`, `seriesViewerState`).
  */
 export const readWriteState = async (
   userId: string,
@@ -89,6 +89,7 @@ export const readWriteState = async (
         ? (buildUpNext([stateOf(showFacts)])[0] ?? null)
         : null;
     return {
+      factsKnown: showFacts !== undefined,
       inProgress,
       library: entry ? shelvesOf(entry) : ON_NO_SHELF,
       seriesState,

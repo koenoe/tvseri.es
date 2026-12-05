@@ -24,7 +24,7 @@ import {
   settled,
   unmarkedOf,
   watchedOf,
-} from './chain';
+} from '../chain';
 import {
   allSkippedMessage,
   beforeTooLabel,
@@ -51,8 +51,8 @@ import {
   unskippedMessage,
   WATCHING_AGAIN,
   WHOLE_SHOW,
-} from './copy';
-import { culminationOf } from './culmination';
+} from '../copy';
+import { culminationOf } from '../culmination';
 import {
   airedInSeason,
   airedRegularEpisodes,
@@ -68,22 +68,22 @@ import {
   seriesProgress,
   upToPlan,
   watchedInSeason,
-} from './progress';
+} from '../progress';
 import {
   libraryAfter,
   recordOf,
   recordsFrom,
   restoreOps,
   withMembership,
-} from './state';
+} from '../state';
 import {
   isStoppedHere,
   placeToStop,
   stopChangeOf,
   stopEndedBy,
   stopRestoredBy,
-} from './stop';
-import type { MarkingStoreApi } from './store';
+} from '../stop';
+import type { MarkingStoreApi } from '../store';
 import {
   createMergeRun,
   markToast,
@@ -92,10 +92,10 @@ import {
   runToast,
   type ToastInput,
   type Undoable,
-} from './toasts';
-import type { EpisodeCode, MarkingOp, SeriesBase, WatchRecord } from './types';
-import { waitEndedBy, waitRestoredBy } from './wait';
-import { toMarkWhen, type WhenChoice } from './when';
+} from '../toasts';
+import type { EpisodeCode, MarkingOp, SeriesBase, WatchRecord } from '../types';
+import { waitEndedBy, waitRestoredBy } from '../wait';
+import { toMarkWhen, type WhenChoice } from '../when';
 
 /** The boundaries of the command layer; `useMarking` passes the real ones. */
 export type MarkingDeps = Readonly<{

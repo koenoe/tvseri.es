@@ -68,16 +68,15 @@ export {
   returnsSoon,
   waitingForLater,
 } from './overview/comingUp';
-export { buildOutNow } from './overview/outNow';
-export { buildPaused, isStale, needsNextAirDate } from './overview/paused';
 export {
   type AlmostDonePlace,
   almostDonePlaceOf,
   type CatchingUpRun,
   catchingUpRunOf,
-  type UpNextPlace,
-  upNextPlaceOf,
-} from './overview/place';
+} from './overview/lanePlace';
+export { buildOutNow } from './overview/outNow';
+export { buildPaused, isStale, needsNextAirDate } from './overview/paused';
+export { type UpNextPlace, upNextPlaceOf } from './overview/place';
 export {
   analyzeShow,
   bingeSeasonOf,

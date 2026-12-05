@@ -1,8 +1,8 @@
 import type { CatchingUpItem, PremiereRunway } from '@tvseri.es/schemas';
 import { isSeasonPremiere } from '../series/episodeNumbers';
 import { DAY_MS, daysBetweenUtc, todayUtc } from '../time/utc';
+import { CATCHING_UP_RUN, catchingUpRunOf } from './lanePlace';
 import { completeSeason } from './outNow';
-import { CATCHING_UP_RUN, catchingUpRunOf } from './place';
 import {
   byRecent,
   identity,

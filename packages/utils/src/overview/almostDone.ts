@@ -1,5 +1,5 @@
 import type { AlmostDoneItem, Overview } from '@tvseri.es/schemas';
-import { ALMOST_DONE_MAX, almostDonePlaceOf } from './place';
+import { ALMOST_DONE_MAX, almostDonePlaceOf } from './lanePlace';
 import {
   byRecent,
   identity,

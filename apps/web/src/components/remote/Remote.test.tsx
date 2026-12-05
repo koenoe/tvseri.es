@@ -703,8 +703,11 @@ describe('S: Snooze', () => {
   });
 
   it('only the key pressed says Saving… while the write is on its way', async () => {
+    // The write is held on a fake clock, as the other keys' Saving… tests do:
+    // a real 50 ms write could land before a busy machine read the key
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const signOut = signedIn();
-    renderShow(fake({ delayMs: () => 50, keep: 'S03E04' }));
+    renderShow(fake({ delayMs: () => 900, keep: 'S03E04' }));
     await userEvent.click(trigger());
     await flush();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 's' });
@@ -714,8 +717,10 @@ describe('S: Snooze', () => {
     const q = screen.getByRole('menuitem', { name: 'Stopped watching' });
     expect(describedText(q)).toBe('Keeps your place at S03E04');
     expect(q.getAttribute('aria-busy')).toBeNull();
-    await waitFor(() => expect(describedText(s)).toMatch(/^Back /));
+    await act(() => vi.advanceTimersByTimeAsync(900));
+    expect(describedText(s)).toMatch(/^Back /);
     signOut();
+    vi.useRealTimers();
   });
 
   it('S is off with its reason before anything is watched', async () => {

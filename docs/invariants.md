@@ -205,6 +205,8 @@ The ids that test titles cite, as `(home-13)` or `import-10:`: one rule each, st
 | marking-45 | yourService: is the first of your services, in your order, that streams the show, never a channel, else none | `apps/web/src/lib/watchProviders/yourService.property.test.ts` |
 | marking-46 | marking commands against the API (marking-8, -10, -11, -25, -46): ends every run, and the store holds exactly what the server saved | `apps/web/src/lib/marking/commands.property.test.ts` |
 | marking-47 | a service's recent marks: `recent` reaches back past a quiet week for the latest five, `week` holds only the last 8 days, and the read stops at 2,000 marks | `apps/api/src/lib/db/watched/watched.property.test.ts` |
+| marking-48 | firstEpisodeNumbers: starts every regular season at 1, or numbers them on without a gap or an overlap; reads the same in any order of the seasons, and specials never move a number | `packages/utils/src/series/episodeNumbers.property.test.ts` |
+| marking-49 | Up to: leaves everything up to the target done and nothing after it in its season watched; the same target again changes nothing | `apps/web/src/lib/marking/progress.property.test.ts` |
 | nightly-1 | the nightly cron: queues exactly the users active within the window, never throws for refused sends, and throws when the index read fails | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-2 | queueWatchedStatusValidation: sends batches of at most 10 ids only, retries exactly the refused once, and counts what still failed | `apps/api/test/nightlyQueue.property.test.ts` |
 | nightly-3 | recheckWatchedStatusIfInactive: queues a returning user at most once per window, only when both dates are older, and never throws | `apps/api/test/nightlyQueue.property.test.ts` |

@@ -10,6 +10,7 @@ import {
   hasEpisodeAired,
   isStarted,
   lastAiredIn,
+  nextEpisode,
   openBefore,
   openEpisodes,
   openInSeason,
@@ -18,7 +19,8 @@ import {
   toPercentage,
   upToPlan,
 } from './progress';
-import { progressBase } from './testing/arbitraries';
+import { applyOp } from './state';
+import { NOW, progressBase } from './testing/arbitraries';
 import type { EpisodeCode, EpisodeRef, SeriesBase } from './types';
 
 fc.configureGlobal({ numRuns: 300, seed: 20261130 });
@@ -138,6 +140,60 @@ describe('what a mark writes leaves skips skipped (marking-11)', () => {
             .sort((a, b) => a.episodeNumber - b.episodeNumber)
             .map(code),
         );
+      }),
+    );
+  });
+});
+
+describe('Up to (marking-49)', () => {
+  it('leaves everything up to the target done and nothing after it in its season watched; the same target again changes nothing', () => {
+    const scenario = progressBase.chain((view) => {
+      const aired = airedRegularEpisodes(view);
+      return fc.tuple(
+        fc.constant(view),
+        aired.length > 0
+          ? fc.constantFrom(...aired)
+          : fc.constant({ episodeNumber: 1, seasonNumber: 1 }),
+      );
+    });
+    fc.assert(
+      fc.property(scenario, ([view, target]) => {
+        const plan = upToPlan(view, target);
+        const record = {
+          dateUnknown: true,
+          runtime: 0,
+          watchedAt: NOW,
+        } as const;
+        const after = applyOp(
+          applyOp(view, {
+            kind: 'mark',
+            records: Object.fromEntries(
+              plan.mark.map((ref) => [code(ref), record]),
+            ),
+          }),
+          { codes: plan.unmark.map(code), kind: 'unmark' },
+        );
+        expect(upToPlan(after, target)).toEqual({ mark: [], unmark: [] });
+        // Everything aired up to the target is done, nothing after it in its
+        // season is watched, and Next up is past it
+        const aired = airedRegularEpisodes(after);
+        const at = aired.findIndex((ref) => code(ref) === code(target));
+        for (const ref of aired.slice(0, at + 1)) {
+          expect(marked(after, ref)).toBe(true);
+        }
+        for (const each of Object.keys(after.watched)) {
+          const ref = parseEpisodeCode(each)!;
+          expect(
+            ref.seasonNumber === target.seasonNumber &&
+              ref.episodeNumber > target.episodeNumber,
+          ).toBe(false);
+        }
+        const next = nextEpisode(after);
+        if (next) {
+          expect(
+            aired.findIndex((ref) => code(ref) === code(next)),
+          ).toBeGreaterThan(at);
+        }
       }),
     );
   });

@@ -6,6 +6,7 @@ import {
   cellLabel,
   dayCounts,
   intensityStep,
+  MONTH_ROWS,
   monthGrids,
   streakText,
   yearGrid,
@@ -93,10 +94,21 @@ describe('monthGrids', () => {
     expect(months).toHaveLength(12);
     expect(months[0]?.label).toBe('Jan');
     expect(months[0]?.cells[0]).toMatchObject({ col: 2, row: 0 });
-    expect(months[0]?.rows).toBe(5);
-    expect(months[2]?.rows).toBe(6);
     expect(months[7]?.cells[0]).toMatchObject({ col: 4, row: 0 });
-    expect(months[7]?.rows).toBe(5);
+  });
+
+  // Every month is drawn MONTH_ROWS tall, so the rows of months keep one
+  // rhythm: March 2025 (Saturday the 1st) reaches the sixth week
+  it('fits every month in MONTH_ROWS weeks, the longest filling them', () => {
+    const lastRow = (index: number) =>
+      Math.max(...(months[index]?.cells.map((cell) => cell.row) ?? []));
+    expect(lastRow(2)).toBe(MONTH_ROWS - 1);
+    expect(lastRow(0)).toBe(4);
+    for (const year of [2024, 2025, 2026, 2027, 2028]) {
+      for (const month of monthGrids(year, dayCounts(year, []))) {
+        expect(month.cells.every((cell) => cell.row < MONTH_ROWS)).toBe(true);
+      }
+    }
   });
 
   it('keeps each day’s step', () => {

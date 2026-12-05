@@ -108,10 +108,14 @@ export function yearGrid(year: number, counts: DayCounts): HeatGrid {
   return { cells, columns: Math.ceil((lead + counts.length) / 7), months };
 }
 
+/**
+ * The most weeks (rows of Monday to Sunday) a month spans: every month is
+ * drawn this tall, so the rows of months keep one rhythm
+ */
+export const MONTH_ROWS = 6;
+
 export type MonthGrid = Readonly<{
   label: string;
-  /** Weeks the month spans (rows of Monday to Sunday) */
-  rows: number;
   /** col = weekday (Monday 0), row = week of the month */
   cells: ReadonlyArray<HeatCell>;
 }>;
@@ -136,11 +140,7 @@ export function monthGrids(
         step: intensityStep(counts[day] ?? 0),
       };
     });
-    return {
-      cells,
-      label: shortMonth(month),
-      rows: Math.ceil((lead + length) / 7),
-    };
+    return { cells, label: shortMonth(month) };
   });
 }
 

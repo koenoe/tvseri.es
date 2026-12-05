@@ -9,6 +9,7 @@ import {
   cellLabel,
   type DayCounts,
   type HeatCell,
+  MONTH_ROWS,
   monthGrids,
   STEP_FILLS,
   yearGrid,
@@ -17,6 +18,7 @@ import {
   MONTH_CELL,
   MONTH_COLUMN,
   MONTH_FIT,
+  MONTHS_FRAME,
   MONTHS_GRID,
 } from './phoneMonths';
 import YearFrame, { CELL, GAP, PITCH } from './YearFrame';
@@ -103,25 +105,27 @@ function PhoneMonths({
   year,
 }: Readonly<{ counts: DayCounts; year: number }>) {
   return (
-    <div className={MONTHS_GRID}>
-      {monthGrids(year, counts).map((month, index) => (
-        <div className={MONTH_COLUMN} key={month.label}>
-          <span className="text-caption text-white/60">{month.label}</span>
-          <Heatmap
-            cells={month.cells}
-            className={MONTH_FIT}
-            columns={7}
-            counts={counts}
-            defines={index === 0}
-            gap={2}
-            label={`${month.label} ${year}`}
-            rows={month.rows}
-            shape={MONTH_SQUARE}
-            size={MONTH_CELL}
-            year={year}
-          />
-        </div>
-      ))}
+    <div className={MONTHS_FRAME}>
+      <div className={MONTHS_GRID}>
+        {monthGrids(year, counts).map((month, index) => (
+          <div className={MONTH_COLUMN} key={month.label}>
+            <span className="text-caption text-white/60">{month.label}</span>
+            <Heatmap
+              cells={month.cells}
+              className={MONTH_FIT}
+              columns={7}
+              counts={counts}
+              defines={index === 0}
+              gap={2}
+              label={`${month.label} ${year}`}
+              rows={MONTH_ROWS}
+              shape={MONTH_SQUARE}
+              size={MONTH_CELL}
+              year={year}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

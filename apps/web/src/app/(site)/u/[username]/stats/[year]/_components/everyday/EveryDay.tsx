@@ -16,7 +16,12 @@ import {
   STEP_FILLS,
   streakText,
 } from './model';
-import { MONTH_COLUMN, MONTH_FIT, MONTHS_GRID } from './phoneMonths';
+import {
+  MONTH_COLUMN,
+  MONTH_FIT,
+  MONTHS_FRAME,
+  MONTHS_GRID,
+} from './phoneMonths';
 import YearFrame, { GAP, PITCH } from './YearFrame';
 
 export default async function EveryDay({ user, year }: SectionProps) {
@@ -96,27 +101,24 @@ const drawingGhostStyle = {
 
 /**
  * A phone's months while they load: the drawings' grid, each month its label
- * and its drawing's box, as tall as a usual year's (weeks a month spans: rows
- * of 6, 6, 5 and 5), scaling with its column as the drawings do
+ * and its drawing's box (7 × `MONTH_ROWS` squares, every month as tall),
+ * scaling with its column as the drawings do
  */
-const GHOST_MONTHS = Array.from({ length: 12 }, (_, month) => ({
-  box: cn(
-    MONTH_FIT,
-    'rounded-6',
-    month < 6 ? 'aspect-[103/88]' : 'aspect-[103/73]',
-  ),
-  month,
-}));
+const GHOST_MONTH_BOX = cn(MONTH_FIT, 'rounded-6 aspect-[103/88]');
+
+const GHOST_MONTHS = Array.from({ length: 12 }, (_, month) => month);
 
 function PhoneMonthsGhost() {
   return (
-    <div className={MONTHS_GRID}>
-      {GHOST_MONTHS.map(({ box, month }) => (
-        <div className={MONTH_COLUMN} key={month}>
-          <TextLine className="text-caption" width="w-6" />
-          <Ghost className={box} />
-        </div>
-      ))}
+    <div className={MONTHS_FRAME}>
+      <div className={MONTHS_GRID}>
+        {GHOST_MONTHS.map((month) => (
+          <div className={MONTH_COLUMN} key={month}>
+            <TextLine className="text-caption" width="w-6" />
+            <Ghost className={GHOST_MONTH_BOX} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
